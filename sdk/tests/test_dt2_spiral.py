@@ -44,7 +44,7 @@ class DigitaktIntro(unittest.TestCase):
             self.skipTest('no host C compiler')
         with tempfile.TemporaryDirectory() as work:
             binary = Path(work) / 'spiral'
-            subprocess.run([cc, '-include', Path(__file__).with_name('dt2_host_output.h'),
+            subprocess.run([cc, Path(__file__).with_name('dt2_host_output.c'),
                             '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-I', BASE,
                             '-x', 'c', '-', '-o', binary], input=DRIVER.encode(), check=True)
             data = subprocess.check_output([binary])
