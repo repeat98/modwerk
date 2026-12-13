@@ -146,7 +146,7 @@
           "unit": "cycles/event",
           "method": "emulator",
           "conditions": {
-            "parameterExtremes": "The dearest event is a book switch away from book 1: stock's writer saves arr01-08, the module writes book 1's backup (arr01.bak-arr08.bak) and reads the next book's 8 files, then fingerprints the 8 slots (90,440 bytes). 14,522,952 instructions from the writer's entry (0x400915ac) to its return (0x40091a76) on book 1 to 2; book 2 to 1 (backup read back) 9,066,567. From 0.2.3 a slot whose fingerprint matches the file it came from is not written again; the emulator run starts from a fresh project, so every slot is still written here. On the MKII (timing build, 13 Dec 2026) the module's own writes took 0.03 s for unchanged books; stock's SYNC TO CARD job around them takes about 0.3-0.5 s.",
+            "parameterExtremes": "The dearest event is a book switch away from book 1: stock's writer saves arr01-08, the module writes book 1's backup (arr01.bak-arr08.bak) and reads the next book's 8 files, then fingerprints the 8 slots (90,440 bytes). 13,782,211 instructions from the writer's entry (0x400915ac) to its return into stock's job 15 (0x40085a52) on book 1 to 2; book 2 to 1 (backup read back) 8,957,272. From 0.2.3 a slot whose fingerprint matches the file it came from is not written again; the emulator run starts from a fresh project, so every slot is still written here. On the MKII (timing builds, 13-14 Dec 2026) the whole switch takes about 0.2 s since 0.2.4 posts stock's arrangements-only job 15; under SYNC TO CARD's job before it, 1.3-1.6 s.",
             "parameterModulation": "Not applicable: no parameters or audio; one switch per LEFT/RIGHT or trig press in ARR > BOOKS, stopped (over a setlist, YES on another book's arrangement), or one return after a project load.",
             "modeSwitching": "Both directions measured; a switch between two other books writes and reads 8 files each and no backup, so it lies between the two.",
             "maxLoad": "Executed ColdFire instructions under ot_emu, interrupts and every other task in that window included; one instance (the module is project-wide). Budget: 100 ms of ColdFire time at 266 MHz, a responsiveness target for a key press, as Apply Scene's; the switch runs inside stock's SYNC TO CARD job on the card task, refused while playing.",
@@ -250,7 +250,7 @@
         "page": "ARR > BOOKS",
         "shows": "location",
         "firmware": "1.40C",
-        "moduleVersion": "0.2.3-experimental",
+        "moduleVersion": "0.2.4-experimental",
         "imageSha256": "24fcf9165af1a87bd725553d6327ae938333190bdfa00ce6e705ad408108863e",
         "setup": "Headless ot_emu; MKI panel; stopped transport; Modwerk beta base 0.7.13 with the package over the emulated USB; 128x64 LCD as the panel link carries it, integer scale 6."
       }
@@ -267,7 +267,7 @@
         "page": "ARR > BOOKS",
         "shows": "controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.2.3-experimental",
+        "moduleVersion": "0.2.4-experimental",
         "imageSha256": "24fcf9165af1a87bd725553d6327ae938333190bdfa00ce6e705ad408108863e",
         "setup": "Headless ot_emu; MKI panel; stopped transport; Modwerk beta base 0.7.13 with the package over the emulated USB; 128x64 LCD as the panel link carries it, integer scale 6."
       }
@@ -284,7 +284,7 @@
         "page": "SETLSTS",
         "shows": "location-and-controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.2.3-experimental",
+        "moduleVersion": "0.2.4-experimental",
         "imageSha256": "24fcf9165af1a87bd725553d6327ae938333190bdfa00ce6e705ad408108863e",
         "setup": "Headless ot_emu; MKI panel; stopped transport; Modwerk beta base 0.7.13 with the package over the emulated USB; 128x64 LCD as the panel link carries it, integer scale 6."
       }
@@ -301,7 +301,7 @@
         "page": "MAIN",
         "shows": "controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.2.3-experimental",
+        "moduleVersion": "0.2.4-experimental",
         "imageSha256": "24fcf9165af1a87bd725553d6327ae938333190bdfa00ce6e705ad408108863e",
         "setup": "Headless ot_emu; MKI panel; stopped transport; Modwerk beta base 0.7.13 with the package over the emulated USB; 128x64 LCD as the panel link carries it, integer scale 6."
       }
@@ -318,7 +318,7 @@
         "page": "MAIN",
         "shows": "controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.2.3-experimental",
+        "moduleVersion": "0.2.4-experimental",
         "imageSha256": "24fcf9165af1a87bd725553d6327ae938333190bdfa00ce6e705ad408108863e",
         "setup": "Headless ot_emu; MKI panel; transport running; Modwerk beta base 0.7.13 with the package over the emulated USB; 128x64 LCD as the panel link carries it, integer scale 6."
       }
