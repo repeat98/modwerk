@@ -447,7 +447,7 @@ function report(title, lines, tiered = false) {
   return lines.every(line => line.state !== 'fail')
 }
 
-// The agent board (docs/AGENT_BOARD.md): one read per run; a new module needs your claim, and someone else's claim stops it.
+// The agent board (docs/AGENT_BOARD.md): one read per run; the claim line informs and is never red.
 // Open questions and findings on the module or its machine are a line to read, never a red one.
 const board = await import('./agent-board.mjs'), boardView = await board.boardSnapshot({ kind: 'module' }, { messages: { moduleContext: true } })
 const boardLines = (machine, id, folder) => [board.moduleClaimLine({ root, machine, id, folder, ...boardView, pullRequest: () => board.branchPullRequest(root) }), board.moduleMessagesLine({ machine, id, ...boardView })].filter(Boolean)

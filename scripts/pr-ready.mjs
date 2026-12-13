@@ -176,13 +176,13 @@ export function readiness({ python = null, dirty = [], behind = false, remote = 
   return { ok: problems.length === 0, problems, notes, instrument: instrument.length > 0, baseDraft }
 }
 
-/** What an unreachable board leaves undone: CI's board step refuses the pull request until each item is claimed. */
-const unclaimed = items => 'This branch adds ' + items.map(item => item.kind + ' ' + item.key).join(', ') + ', and CI\'s board step fails until '
-  + (items.length > 1 ? 'they are' : 'it is') + ' claimed: run this again once the board answers, or claim from a computer that reaches it ('
-  + items.map(item => 'npm run board -- claim ' + item.kind + ' ' + item.key).join('; ') + ') before you push.'
+/** What an unreachable board or a signed-out developer leaves unannounced; the pull request still shows the work. */
+const unclaimed = items => 'This branch adds ' + items.map(item => item.kind + ' ' + item.key).join(', ') + ', not on the board yet. Nothing waits on it; to announce '
+  + (items.length > 1 ? 'them' : 'it') + ': ' + items.map(item => 'npm run board -- claim ' + item.kind + ' ' + item.key).join('; ') + '.'
 
-/** Claim on the agent board what this branch adds (a module, a hook or table index, a migration), so two developers never
- * take the same one. Someone else's claim stops Ready; an unreachable board is a note, never a stop. */
+/** Claim on the agent board what this branch adds (a module, a hook or table index, a migration), so others see it.
+ * Only someone else's numbered slot (board.EXCLUSIVE) stops Ready; everything else, a signed-out developer and a refused
+ * claim included, is a note. */
 export async function boardClaims(root, base, board) {
   const needed = board.neededClaims({ root, base })
   if (!needed.length) return null
@@ -192,12 +192,14 @@ export async function boardClaims(root, base, board) {
     if (error instanceof board.BoardUnavailable) return { problems, notes: ['Board: claims not checked. ' + error.message + ' ' + unclaimed(needed)] }
     throw error
   }
-  for (const item of compared.others) problems.push(`${item.kind} ${item.key} (${item.why}) is claimed by ${board.describeClaim(item.claim)} on the agent board. Never work around a claim: ask them yourself (npm run board -- ask ${item.kind} ${item.key} "…"), or renumber or rename yours (docs/AGENT_BOARD.md).`)
+  for (const item of compared.others) board.EXCLUSIVE.includes(item.kind)
+    ? problems.push(`${item.kind} ${item.key} (${item.why}) is claimed by ${board.describeClaim(item.claim)} on the agent board. A number has one holder: take the next free one (docs/AGENT_BOARD.md).`)
+    : notes.push(`Board: ${item.kind} ${item.key} (${item.why}) is also claimed by ${board.describeClaim(item.claim)}. Tell them what you are doing and carry on (npm run board -- ask ${item.kind} ${item.key} "…").`)
   // A claim this pull request's holder keeps for it (a maintainer finishing their PR) stays theirs: claiming it would be refused.
   const forPull = compared.mine.filter(item => item.claim.holder !== login?.toLowerCase())
   for (const item of forPull) notes.push('Board: ' + item.kind + ' ' + item.key + ' is held for this pull request by ' + board.describeClaim(item.claim) + '; left with them.')
   const open = [...compared.free, ...compared.unknown, ...compared.mine.filter(item => !forPull.includes(item))]
-  if (!login && open.length) problems.push('This branch adds ' + open.map(item => item.kind + ' ' + item.key).join(', ') + ', which need your claim on the agent board. Sign in once with npm run board -- login, then run this again.')
+  if (!login && open.length) notes.push('Board: signed out (npm run board -- login). ' + unclaimed(open))
   else for (const item of open) {
     try {
       // A claim says what the work is; a note its holder wrote by hand stays, and one the server refuses never costs the claim.
@@ -207,7 +209,7 @@ export async function boardClaims(root, base, board) {
       notes.push((result.renewed ? 'Board: renewed your claim on ' : 'Board: claimed ') + item.kind + ' ' + request.key + ' for @' + login + '.')
     } catch (error) {
       if (error instanceof board.BoardUnavailable) { notes.push('Board: could not claim ' + item.kind + ' ' + item.key + '. ' + error.message + ' ' + unclaimed([item])); continue }
-      problems.push('Board: ' + item.kind + ' ' + item.key + ': ' + error.message)
+      notes.push('Board: could not claim ' + item.kind + ' ' + item.key + ': ' + error.message)
     }
   }
   return { problems, notes }
