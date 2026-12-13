@@ -229,10 +229,12 @@ def write_wrapper(entry, feature, body, denied='', before='', capture='', after=
 '''
 
 
-# Sidechain's frame hook writes only to reset a COMPRESSOR whose KEY is above 8 (sc_norm, sn_fix): the same
-# checks, reading only, in the same two copies (the working store and the live lane, each by its own FX id).
-_SC_NORM_PRECHECK = '''        lea     -32(%sp),%sp
-        movem.l %d0/%d2-%d4/%a0-%a3,(%sp)
+# Sidechain's frame hook writes only where sc_norm's sn_fix would (0.2.3): a COMPRESSOR whose KEY is above 8, whose
+# KEY 8 / KGN 0 / KBAS OFF / KWID 0 is the set a stock-saved COMPRESSOR loads as, or whose MON (the byte before KEY)
+# is neither 2 nor 3 (#2789). The same checks, reading only, in the same two copies (the working store and the live
+# lane, each by its own FX id); mw_sn_chk reads one page-2 block by its KEY byte.
+_SC_NORM_PRECHECK = r'''        lea     -40(%sp),%sp
+        movem.l %d0-%d4/%a0-%a4,(%sp)
         move.w  %sr,%d4
         moveq   #0,%d0
         move.b  CUR_PART,%d0
@@ -243,36 +245,29 @@ _SC_NORM_PRECHECK = '''        lea     -32(%sp),%sp
         lea     (0x2f2+14,%a0),%a1          | track 0's FX1 KEY there (FX2's at +6), 30 bytes a track
         lea     LIVE_IDS,%a2                | live FX ids at +0 / +8
         lea     LANE,%a3                    | track 0's lane (KEY at +0x34 / +0x3a), 72 bytes a track
+        moveq   #COMP_ID,%d1
         moveq   #8,%d3
         moveq   #0,%d2                      | the track
-mw_sn_scan:
-        move.b  (0,%a0,%d2.l),%d0
-        cmpi.b  #COMP_ID,%d0
+mw_sn_scan:                                 | each FX id compared in memory (32 a frame); a COMPRESSOR's page 2 checked
+        cmp.b   (0,%a0,%d2.l),%d1
         bne.s   mw_sn_s2
-        mvz.b   (%a1),%d0
-        cmp.l   %d3,%d0
-        bhi.s   mw_sn_write
+        movea.l %a1,%a4
+        bsr.s   mw_sn_chk
 mw_sn_s2:
-        move.b  (8,%a0,%d2.l),%d0
-        cmpi.b  #COMP_ID,%d0
+        cmp.b   (8,%a0,%d2.l),%d1
         bne.s   mw_sn_l1
-        mvz.b   (6,%a1),%d0
-        cmp.l   %d3,%d0
-        bhi.s   mw_sn_write
+        lea     (6,%a1),%a4
+        bsr.s   mw_sn_chk
 mw_sn_l1:
-        move.b  (0,%a2,%d2.l),%d0
-        cmpi.b  #COMP_ID,%d0
+        cmp.b   (0,%a2,%d2.l),%d1
         bne.s   mw_sn_l2
-        mvz.b   (0x34,%a3),%d0
-        cmp.l   %d3,%d0
-        bhi.s   mw_sn_write
+        lea     (0x34,%a3),%a4
+        bsr.s   mw_sn_chk
 mw_sn_l2:
-        move.b  (8,%a2,%d2.l),%d0
-        cmpi.b  #COMP_ID,%d0
+        cmp.b   (8,%a2,%d2.l),%d1
         bne.s   mw_sn_next
-        mvz.b   (0x3a,%a3),%d0
-        cmp.l   %d3,%d0
-        bhi.s   mw_sn_write
+        lea     (0x3a,%a3),%a4
+        bsr.s   mw_sn_chk
 mw_sn_next:
         lea     (30,%a1),%a1
         lea     (72,%a3),%a3
@@ -280,14 +275,30 @@ mw_sn_next:
         cmp.l   %d3,%d2
         bne.s   mw_sn_scan
         move.w  %d4,%ccr                    | nothing to reset: as a refused lease, without one
-        movem.l (%sp),%d0/%d2-%d4/%a0-%a3
-        lea     32(%sp),%sp
+        movem.l (%sp),%d0-%d4/%a0-%a4
+        lea     40(%sp),%sp
         lea     0x80000a50,%a3              | displaced
         rts
+| One page-2 block at %a4, KEY KGN KBAS KWID as one long (MON the byte before): back to the scan when sc_norm
+| would leave it, else straight to mw_sn_write (its return address dropped). KEY above 8, or KEY 8 with KGN,
+| KBAS and KWID 0 (stock's 127 pulled down at load), or MON neither 2 nor 3.
+mw_sn_chk:
+        move.l  (%a4),%d0
+        cmpi.l  #0x08000000,%d0
+        beq.s   mw_sn_hit
+        cmpi.l  #0x09000000,%d0
+        bcc.s   mw_sn_hit                   | KEY 9..255
+        mvz.b   (-1,%a4),%d0                | MON: d0 >> 1 == 1 for 2 and 3
+        lsr.l   #1,%d0
+        subq.l  #1,%d0
+        bne.s   mw_sn_hit
+        rts
+mw_sn_hit:
+        addq.l  #4,%sp
 mw_sn_write:
         move.w  %d4,%ccr
-        movem.l (%sp),%d0/%d2-%d4/%a0-%a3
-        lea     32(%sp),%sp
+        movem.l (%sp),%d0-%d4/%a0-%a4
+        lea     40(%sp),%sp
 '''
 # Output Matrix's frame hook writes, outside MATRIX, only $3b's clear: with it already clear, nothing.
 _PAGE_LEVELS_PRECHECK = '''        lea     -8(%sp),%sp
