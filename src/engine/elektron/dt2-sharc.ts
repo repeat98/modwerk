@@ -3,7 +3,7 @@ import { unpackSection } from '../aplib.ts'
 import { classifySection, packedStream } from './ele3.ts'
 import { sha256Hex } from './hash.ts'
 import { FX_CACHE_ADDRESS, fxCacheBlock, fxReceiver } from './dt2-fx-receiver.ts'
-import { FX_TAGS, FX_VOICES, FX_WIDE } from './dt2-fx-slots.ts'
+import { FX_DEV_TAGS, FX_TAGS, FX_VOICES, FX_WIDE } from './dt2-fx-slots.ts'
 import { assembleSharc } from './sharc-asm.ts'
 
 const STOCK_SECTION = '0f514a12a2255f5c081e292c47f1f29462003177658da4bbae0a22fd737fffa2'
@@ -778,8 +778,10 @@ export function dt2InsertDispatcher(
   const timeSave = options.sends ? sendScratch + 2 : sendOut
   const timing = !!options.timing
   const readyAt = timeSave + (timing ? TIME_KEPT.length : 0)
-  const owners = words + readyAt + FX_TAGS.length + 5
-  const dataWords = readyAt + (options.packages ? FX_TAGS.length + 5 + FX_VOICES.length : 0)
+  const extended = effects.length === FX_DEV_TAGS.length
+  const slots = extended ? FX_DEV_TAGS.length : FX_TAGS.length
+  const owners = words + readyAt + slots + 5
+  const dataWords = readyAt + (options.packages ? slots + 5 + FX_VOICES.length : 0)
   const ready = (e: number, skip: string) => options.packages ? `
   R1 = DM(${words + readyAt + e})
   R1 = PASS R1
@@ -787,7 +789,7 @@ export function dt2InsertDispatcher(
   const packageReceiver = options.packages ? fxReceiver(words + readyAt, REPLY_RECORDS.map(a => a + 4 * DT2_INSERT_ECHO),
     [0, 1, SEEN, SEEN + 1, GOOD, owners - words, owners + 1 - words, ...Array.from({ length: BUS_TRACKS }, (_, i) => NUMBERS + i), ...Array.from({ length: DT2_SENDS }, (_, i) =>
       DT2_INSERT_PARAMS_AT + DT2_INSERT_PARAM_WORDS * (DT2_SEND_CHANNEL + i) + DT2_SEND_NUMBER_SLOT).flatMap(i => [i - 1, i])]
-      .map(i => '  DM(' + (words + i) + ') = R0').join('\n')) : ''
+      .map(i => '  DM(' + (words + i) + ') = R0').join('\n'), extended) : ''
   const quiet = QUIET_REGISTERS.length
   const store = (index: number) => `  DM(${save + index}) = ${kept[index]}`
   const load = (index: number) => `  ${kept[index]} = DM(${save + index})`

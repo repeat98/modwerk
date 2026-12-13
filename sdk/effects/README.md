@@ -14,7 +14,19 @@ to compile the independent USB files. A controller export alone cannot install a
 Each folder here is one effect for the Digitakt II's sound chip (ADSP-21569, 32-bit float, 48 kHz, 32-sample
 blocks). On a development base the records generated from each effect.json supply the tag, controls,
 and provisional prices. The sound code is installed independently in one USB module per effect.
-Only acknowledged engines appear in the FX and send lists. The release base still has no loader for them.
+Only acknowledged engines appear in the FX and send lists. The 0.3.0 release uses layout 3 with fourteen fixed slots.
+
+## Development layout 4
+
+With the VRBN descriptor in `sdk/digitakt-ii/verberation`, a `--dev` base build adds slot 15.
+Only the control record goes into the base. Install the engine separately as a USB package.
+A full OS update is needed when changing the sound chip layout. RAM boot changes the controller alone.
+Without that descriptor or on a release build, the builder keeps layout 3.
+
+On layout 4 an effect can declare `voicings`, one row per word of the stepped Setup B selector.
+Each row holds the six main and six setup values in panel order, each from 0 to 127.
+Turning into a new type loads that row for the current insert or send. Send MIX stays fully wet.
+Recall keeps the saved values.
 
 The first twelve engines have one 16 KiB slot apiece. [Midiverb](../digitakt-ii/midiverb/), a package-only
 port, has a 64 KiB slot for its code and programs. Updates replace only the chosen engine and its static data. Changes to the slot contract, control layout or prices still require a matching base.
