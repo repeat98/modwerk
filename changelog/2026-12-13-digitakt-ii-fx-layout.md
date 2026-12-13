@@ -1,1 +1,1 @@
-Digitakt II development builds can load a fifteenth USB effect with separate delay memory for each track and send. Changing an effect type can now bring up its starting settings. The released 0.3.0 base is unchanged.
+Digitakt II development builds can load a fifteenth USB effect with separate delay memory for each track and send. Changing an effect type can now bring up its starting settings. A development trial can stay connected during long knob turns. The released 0.3.0 base is unchanged.

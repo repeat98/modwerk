@@ -302,6 +302,8 @@ def stage(machine, config, root, sites=None, add=True, recipe_sites=None, dev=Fa
     dt2_effects = machine == 'digitakt-ii' and (dev or (add and 'release' in config))
     if dt2_effects:
         overlays = ['fx-loader.patch', 'menu-empty.patch']
+        if dev:
+            overlays.append('trial-hello.patch')
         if dev_fx_slots(dev):
             overlays.append('fx-slot15.patch')
         for overlay in overlays:
