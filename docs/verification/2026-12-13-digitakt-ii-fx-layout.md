@@ -36,3 +36,11 @@ Ran `npm run test:procedure -- --base digitakt-ii --no-unit --no-emulator --pack
 A later timed panel trial stalled in macOS MIDIPortDispose. The DT2 dropped the RAM package. The FX page showed VRBN MISSING until Default was reselected. A fresh USB session verified the original five modules, generation 171, with no pending or failed transfers. Reuse an open MIDI pair for long trial heartbeats.
 
 Long playback, stored assignments across restart and the cumulative controller still require a hardware run before promotion.
+
+## Panel trial follow-up
+
+With the original VR02 development image, two track 1 trials ended early during the owner's panel use. The owner reported hearing the effect and liking the sound. Continuous panel priority blocked even a read-only HELLO. When the trial rolled back, the owner could no longer find VERBRATION in the list. The unit returned to the five saved modules. Track 1 was returned to Default.
+
+The development-only change allows an empty HELLO during a live trial. The host test keeps panel priority active for three disconnect intervals, rejects other commands and malformed frames, and verifies rollback to the previous set when polls stop. All 38 heartbeat and link host cases passed. The release build still produced 9e34f3de.
+
+The new offline candidate VR04 has controller f381de20 over 153,448 bytes, base SHA-256 `2788135cd4c63994e4d65594f14238bec01173929428494d7fc3246cbe22d5e0` and image SHA-256 `0a3c96f9ba0c598acbebcd9acbbdcc8bd18b0aee0867e2d57c6038b8212d6c9e`. No flash or hardware test of this candidate. Retest long panel edits, unplug rollback and the SRC grouping on the combined base before promotion.
