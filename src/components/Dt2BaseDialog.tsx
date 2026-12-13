@@ -101,7 +101,6 @@ export function Dt2BaseDialog({ link, update, hostedBase, diagnosticsStep, onSte
   const [downloadError, setDownloadError] = useState('')
   const device = DEVICES_BY_ID['digitakt-ii'], firmware = useDigiFirmware('digitakt-ii', source === 'build'), name = device.name
   const ready = firmware.state === 'ready' && !!firmware.file, release = ready ? firmware.firmware?.release : undefined
-  const state = useOctatrackLink(link)
   // A first install starts with the intro; the build waits for Show me how.
   const [view, setView] = useState<'intro' | 'steps' | 'done'>(update ? 'steps' : 'intro')
   const [stage, setStage] = useState<Stage>('prepare'), [accepted, setAccepted] = useState(false)
@@ -160,6 +159,8 @@ export function Dt2BaseDialog({ link, update, hostedBase, diagnosticsStep, onSte
     void link.hold().then(free => { if (gone) free(); else release = free })
     return () => { gone = true; release?.() }
   }, [link, holding])
+  // Hold before this view starts the link. Otherwise opening Setup can queue a full inventory read.
+  const state = useOctatrackLink(link)
   // One check, then one build, as soon as there is a file: the base alone needs no choice.
   const started = useRef('')
   useEffect(() => {
