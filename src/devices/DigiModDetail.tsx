@@ -37,7 +37,7 @@ function DigiResourceIndicators({ mod }: { mod: DigiMod }) {
   return <ModuleResourceSummary indicators={indicators} evidence={<>
     <h3>Resource estimates</h3>
     <p className="resource-evidence-date">v{document.version}</p>
-    <p>{mod.loadUnmeasured && 'CPU and DSP load have no separate measurements yet. '}{document.resources.load.display}. {document.resources.load.conditions}</p>
+    <p>CPU and DSP load have no separate measurements yet. {document.resources.load.display}. {document.resources.load.conditions}</p>
     <p>{memory === null ? 'Memory has not been measured.' : <>Memory shows this module’s code and data as a share of the {kib(core.areaBytes)} mod area. {kib(core.ramBytes)} is reserved separately for the core and alignment.</>} The build’s own checks decide whether a configuration fits.</p>
     <a href={documentUrl(mod, document.tests.report)} target="_blank" rel="noreferrer">Read record ↗</a>
   </>} />
