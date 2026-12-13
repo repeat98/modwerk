@@ -323,6 +323,35 @@ difference by less than 0.004 dB. The stalled chain still failed the quiet
 A01 check. [Synthetic recordings](../../sdk/tests/test_dt2_transitions.py)
 also exercise fully silent entries and a drifting grid.
 
+### A03 can change sound at nearly the same level
+
+On the earlier FX21 recordings of 023, the first A03 hit sometimes had a
+different waveform from the one two seconds later. The level changed by
+less than 0.7 dB in every pair. Checking only for a quiet hit misses this.
+
+| FX21 chain | A03 pairs | Different waveform | Similar waveform |
+| --- | ---: | ---: | ---: |
+| 244.992 s | 15 | 6 | 9 |
+| 901.291 s | 56 | 27 | 29 |
+
+To repeat on the same four-pattern fixture, run
+`python3 scripts/digitakt-ii-transitions.py take.wav --patterns 4 --check-a03`.
+Use the A02 timing grid. Compare both channels together over the first
+5,984 frames of A03, ending at the next trigger. The normalized dot product
+was −0.028 to −0.023 for the different hits and 0.987 to 0.990 for the others.
+The tool flags silent hits and scores below 0.90 for listening. An incomplete
+pair or repeat below 0.02 stereo RMS stops this comparison. The
+[synthetic tests](../../sdk/tests/test_dt2_a03.py) include a displaced hit
+and a changed waveform at the same level.
+
+In the longer chain, 15 sampled controller overruns coincided with the A03
+change. Nine were on entries with the different waveform and six were on
+similar entries. The peaks overlapped. These results identify a repeatable
+difference on FX21. They do not identify its cause. Compare stock and the
+final build with the same project and both passes. Varying samples, effects
+and live controls can also change the result. Use fixed settings for this
+comparison.
+
 ## Short comparison on FX32
 
 Controller package `b47ced26`, image SHA-256

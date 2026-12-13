@@ -4,7 +4,8 @@
 Record just before PLAY. A01 is quiet, A02 starts with a loud hit, every pattern
 lasts two seconds and plays twice. Use --patterns 4 for the A01 to A04 chain.
 If every entry is missing, use --reference with a separate good recording
-of the same chain to align to the repeats instead.
+of the same chain to align to the repeats instead. With four patterns,
+--check-a03 also compares the first A03 hit with its repeat on that grid.
 """
 import argparse
 import wave
@@ -88,15 +89,56 @@ def compare(take, patterns, reference_take=None):
             yield start, first, second, reference, delta
 
 
+def compare_a03(take, rows):
+    # In 023 the next trigger lands 5,984 frames after the first. Keep
+    # whole 32-sample blocks and never realign an individual hit.
+    length = STEP // 32 * 32
+    with wave.open(str(take), 'rb') as wav:
+        for a02, *_ in rows:
+            start = a02 + 2 * PATTERN
+            pair = []
+            for pos in (start, start + PATTERN):
+                if pos + length > wav.getnframes():
+                    raise ValueError(f'Incomplete A03 pair at frame {start}.')
+                wav.setpos(pos)
+                data = wav.readframes(length)
+                if len(data) != length * 4:
+                    raise ValueError(f'Incomplete A03 pair at frame {start}.')
+                pair.append(np.frombuffer(data, dtype='<i2').astype(float) / 32768)
+            entry, repeat = pair
+            first, reference = (np.sqrt(np.mean(hit ** 2)) for hit in pair)
+            if reference < 0.02:
+                raise ValueError(f'Too quiet A03 repeat at frame {start + PATTERN}.')
+            delta = 20 * np.log10(max(first, 1e-12) / reference)
+            similarity = np.mean(entry * repeat) / (first * reference) if first else None
+            yield start, delta, similarity
+
+
 if __name__ == '__main__':
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument('take', type=Path)
     args.add_argument('--patterns', type=int, choices=(2, 4), default=2)
     args.add_argument('--reference', type=Path,
                       help='Time silent entries from repeats matching a good take of the same chain')
+    args.add_argument('--check-a03', action='store_true',
+                      help='Compare A03 entry and repeat waveforms on the four-pattern grid')
     opts = args.parse_args()
-    rows = list(compare(opts.take, opts.patterns, opts.reference))
+    if opts.check_a03 and opts.patterns != 4:
+        args.error('--check-a03 requires --patterns 4')
+    try:
+        rows = list(compare(opts.take, opts.patterns, opts.reference))
+        pairs = list(compare_a03(opts.take, rows)) if opts.check_a03 else []
+    except (ValueError, wave.Error, OSError, EOFError) as exc:
+        args.error(str(exc) or 'Incomplete WAV recording.')
     print('entry_frame  step1_rms  step2_rms  repeat_rms  step1_vs_repeat_dB')
     for start, first, second, reference, delta in rows:
         print(f'{start:11d}  {first:9.5f}  {second:9.5f}  {reference:10.5f}  {delta:+18.2f}')
     print(f'{sum(row[-1] < -6 for row in rows)} of {len(rows)} entries more than 6 dB below repeat')
+
+    if opts.check_a03:
+        print('A03_frame  entry_vs_repeat_dB  waveform_similarity')
+        for start, delta, similarity in pairs:
+            label = 'silent' if similarity is None else f'{similarity:.4f}'
+            print(f'{start:9d}  {delta:+18.2f}  {label:>19}')
+        flagged = sum(score is None or score < 0.90 for _, _, score in pairs)
+        print(f'{flagged} of {len(pairs)} A03 entries silent or below 0.90 similarity to repeat')

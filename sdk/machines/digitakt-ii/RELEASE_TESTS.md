@@ -65,6 +65,12 @@ One hour on the image, in Overbridge mode with the main output recorded over USB
 
 Pass: no freeze, reset or stuck note, the screen responds throughout, every setting comes back after the reloads and the power cycle, and the recording scans clean.
 
+On a separate four-pattern take with fixed controls, a quiet end to A01
+and a loud first hit on A02, compare the first hits of A02 and A03 with
+their repeats. A03 can change sound at the same level. See the
+[120 BPM recording example](../../../docs/verification/2026-12-12-digitakt-ii-endurance.md#a03-can-change-sound-at-nearly-the-same-level)
+before using `--patterns 4 --check-a03`.
+
 The click scan works on any WAV the recorder wrote:
 
 ```
