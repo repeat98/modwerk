@@ -3,6 +3,7 @@ import { CardSetButton } from './UnitPanel'
 import { loadStep, staysOff, type Inventory, type InventoryTarget } from '../config/inventory'
 import { recordSync, rememberSuccessfulSync } from '../config/octatrack-progress'
 import { LINK_BUSY, LinkBusyError } from '../engine/elekloader/octatrack-link'
+import { Dt2DownloadError } from '../engine/elektron/dt2-module-set'
 import type { UnitLink } from '../engine/unit-link'
 import { OCTATRACK_SYNC, type SyncMachine } from './sync-machine'
 import { BaseLayoutRequired, BaseUpdateRequired, ModuleSetError, setLayout, SetLimitError } from '../engine/elekloader/module-set'
@@ -81,9 +82,10 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
   const connected = !!state.identity?.canSubmit && status === 'ready'
   const review = inventory && machine.review(set, inventory, state.identity)
   const reviewKey = JSON.stringify([set, inventory, state.identity?.base, state.identity?.capabilities])
+  const downloads = useRef<AbortController | undefined>(undefined)
   const latestReview = useRef(reviewKey), mounted = useRef(false)
   useEffect(() => { latestReview.current = reviewKey }, [reviewKey])
-  useEffect(() => { mounted.current = true; return () => { mounted.current = false } }, [])
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; downloads.current?.abort() } }, [])
   const changes = review?.changes, updates = review?.updates ?? []
   const problem = preparationError?.review === reviewKey ? preparationError.error : machine.needsBase(state.identity) ? new BaseUpdateRequired() : review?.problem
   const needsBase = problem instanceof BaseUpdateRequired
@@ -123,12 +125,20 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
     if (ot) recordSync({ name: set.name, modules: set.moduleIds.length, outcome: failure ? 'failed' : 'kept', ...(failure ? { message: failure.slice(0, 300) } : {}) })
   }, [step, started, error, notice, set]) // eslint-disable-line react-hooks/exhaustive-deps -- followDownloads is a new function each render
 
+  function cancel() {
+    if (!preparing) { link.cancel(); return }
+    downloads.current?.abort()
+    downloads.current = undefined
+    setPreparing(false)
+  }
   async function load() {
-    if (!prepareUpdate || !review?.needsSync || problem || tooMany) return
+    if (!prepareUpdate || !review?.needsSync || problem || tooMany || downloads.current) return
+    const download = ot ? undefined : new AbortController()
+    downloads.current = download
     const preparedFor = link.getState()
     // Fetching packages may outlive this dialog or the exact set and connection the user reviewed.
     const stale = () => {
-      if (!mounted.current) return true
+      if (!mounted.current || download?.signal.aborted) return true
       if (latestReview.current === reviewKey && link.getState() === preparedFor) return false
       setPreparing(false)
       setError('Review the sync again; nothing was sent because the module set or ' + name + ' connection changed.')
@@ -137,12 +147,19 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
     setPreparing(true); setError(''); setPreparationError(undefined)
     installing.current = [...changes?.add ?? [], ...updates]
     let prepared
-    try { prepared = await prepareUpdate(set) }
+    try { prepared = await (download ? prepareUpdate(set, download.signal) : prepareUpdate(set)) }
     catch (failure) {
-      if (stale()) return
-      console.error(failure); setPreparing(false)
+      const obsolete = stale()
+      download?.abort()
+      if (obsolete) return
+      setPreparing(false)
+      if (failure instanceof Dt2DownloadError) { setError(failure.message); return }
+      console.error(failure)
       setPreparationError({ review: reviewKey, error: failure instanceof ModuleSetError ? failure : new ModuleSetError(failure instanceof LinkBusyError ? failure.message : 'This module set couldn’t be prepared, so nothing was sent.') })
       return
+    } finally {
+      // A late response from a cancelled request must leave a newer attempt alone.
+      if (downloads.current === download) downloads.current = undefined
     }
     if (stale()) return
     if (!ot) setOrder(prepared.changes.map(change => change.module))
@@ -257,7 +274,7 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
           {needsBase ? <button type="button" className="button button-primary" onClick={() => onInstallBase(problem instanceof BaseLayoutRequired ? problem.layout : undefined)}><Icon name="download" size={16} />{problem instanceof BaseLayoutRequired ? 'Install base with this layout' : 'Install latest base'}</button>
             : <button type="button" className="button button-primary" disabled={!connected || !review?.needsSync || !!problem || paused.length > 0 || !!tooMany || !prepareUpdate} onClick={() => void load()}><Icon name="download" size={16} />{installedOnly ? 'Update modules' : 'Sync to ' + name}</button>}</>}
         {(transferring || (step === 'loading' && !preparing && progress < 1)) &&
-          <button type="button" className="button button-quiet" disabled={transferring && (preparing || status !== 'sending')} onClick={() => link.cancel()}>Cancel</button>}
+          <button type="button" className="button button-quiet" disabled={transferring && !preparing && status !== 'sending'} onClick={cancel}>Cancel</button>}
         {status === 'trial' && notice?.tone === 'error' && <button type="button" className="button button-primary" onClick={() => void keep()}>Try again</button>}
         {failed && onReport && <button type="button" className="button button-quiet" aria-haspopup="dialog" onClick={onReport}><Icon name="message" size={16} />Report a problem</button>}
         {failed && connected && <button type="button" className="button button-quiet" onClick={reviewAgain}>Try again</button>}

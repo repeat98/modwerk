@@ -221,7 +221,7 @@ export function Dt2Sync({ link, set, onClose, onEdit, onInstallBase, onReport }:
   const kept = link.kept(), inventory = kept && dt2Inventory(kept)
   const target = set ? { name: set.name, moduleIds: set.moduleIds } : dt2InstalledTarget(inventory ?? dt2Inventory([]))
   return <LoadDialog link={link} machine={DT2_SYNC} set={target} installedOnly={!set} inventory={inventory}
-    prepareUpdate={async target => prepareDt2Set(target, inventory ?? dt2Inventory([]))} onClose={onClose} onEdit={onEdit} onInstallBase={onInstallBase} onReport={onReport} />
+    prepareUpdate={(target, signal) => prepareDt2Set(target, inventory ?? dt2Inventory([]), undefined, signal)} onClose={onClose} onEdit={onEdit} onInstallBase={onInstallBase} onReport={onReport} />
 }
 
 /** The Digitakt II in the sidebar, as the Octatrack's card (the same InstrumentItem and OctatrackSidebarStatus): the

@@ -73,7 +73,10 @@ export function dt2RemovalPackage(id: string) {
   return out
 }
 
-const fetchPackage = async (row: Dt2Package) => {
+/** A failed package download can be retried from the same review, before any USB changes. */
+export class Dt2DownloadError extends Error {}
+
+const fetchPackage = async (row: Dt2Package, signal?: AbortSignal) => {
   const image = dt2Preview?.images[row.id]
   if (image) {
     const data = Uint8Array.from(atob(image), ch => ch.charCodeAt(0))
@@ -84,22 +87,30 @@ const fetchPackage = async (row: Dt2Package) => {
   // After a site update the browser may still have the previous bytes. Give
   // the server one fresh read before refusing the whole sync, still before USB.
   for (const refresh of [false, true]) {
-    const response = refresh ? await fetch(url, { cache: 'reload' }) : await fetch(url)
-    if (!response.ok) throw new Error('Couldn’t download ' + row.name + '. Check your connection and try again.')
-    const data = new Uint8Array(await response.arrayBuffer())
+    signal?.throwIfAborted()
+    const options = signal && { signal }
+    let data: Uint8Array
+    try {
+      const response = await fetch(url, refresh ? { ...options, cache: 'reload' } : options)
+      if (!response.ok) throw new Error()
+      data = new Uint8Array(await response.arrayBuffer())
+    } catch {
+      signal?.throwIfAborted()
+      throw new Dt2DownloadError('Couldn’t download ' + row.name + '. Nothing was sent. Check your connection and try again.')
+    }
     if (data.length === row.bytes && sha(data) === row.sha256) return data
   }
-  throw new Error(row.name + ' arrived damaged. Reload Modwerk and try again.')
+  throw new Dt2DownloadError(row.name + ' arrived damaged. Nothing was sent. Reload Modwerk and try again.')
 }
 
 /** The packages a sync sends, removals first: each change is one trial and Keep on the unit (dt2-unit-link.ts). */
-export async function prepareDt2Set(target: InventoryTarget, current: Inventory, load = fetchPackage): Promise<{ name: string; changes: SetChange[] }> {
+export async function prepareDt2Set(target: InventoryTarget, current: Inventory, load = fetchPackage, signal?: AbortSignal): Promise<{ name: string; changes: SetChange[] }> {
   const { changes, updates, problem } = dt2Review(target, current)
   if (problem) throw problem
   const removals = changes.remove.map(id => ({ module: id, data: dt2RemovalPackage(id), removes: true }))
   const sends = await Promise.all([...changes.add, ...updates].map(async id => {
     const row = DT2_PACKAGES.find(item => item.id === id)!
-    return { module: id, data: await load(row) }
+    return { module: id, data: await load(row, signal) }
   }))
   return { name: target.name, changes: [...removals, ...sends] }
 }

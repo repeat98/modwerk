@@ -3,7 +3,7 @@ import type { SetChange } from '../engine/elekloader/octatrack-link'
 import './octatrack-link.css'
 
 /** The builder: the target set as what the base loads, change by change. */
-export type PrepareUpdate = (target: InventoryTarget) => Promise<{ name: string; changes: SetChange[] }>
+export type PrepareUpdate = (target: InventoryTarget, signal?: AbortSignal) => Promise<{ name: string; changes: SetChange[] }>
 /** The base: what is on the unit. */
 export type ReadInventory = () => Promise<Inventory>
 /** What the unit's project names that the unit lacks: library names, names the library does not know, and how to add
