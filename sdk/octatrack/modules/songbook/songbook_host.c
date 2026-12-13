@@ -985,6 +985,9 @@ int main(void)
       as_key(FUNC, 1);
       check("FUNC + PATTERN while a setlist plays: refused, stopping first", as_key(0x2e, 1) == 1 && as_key(0x2e, 0) == 1);
       as_key(FUNC, 0);
+      as_key(FUNC, 1);
+      check("MKII: FUNC + ARR while a setlist plays: refused too", as_key(0x1f, 1) == 1 && as_key(0x1f, 0) == 1);
+      as_key(FUNC, 0);
       playing = 0; as_tick(0);
       as_key(FUNC, 1);
       check("stopped, FUNC + PATTERN is stock's", as_key(0x2e, 1) == 0 && as_key(0x2e, 0) == 0);

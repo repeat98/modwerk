@@ -32,6 +32,7 @@
 #define K_LEFT 0x34
 #define K_FUNC 0x2d
 #define K_PATTERN 0x2e
+#define K_ARR 0x1f                                        /* MKII: FUNC + ARR is its arranger-mode switch */
 #define K_CUE 0x2a
 #define K_YES 0x31
 #define K_NO 0x32
@@ -1916,13 +1917,13 @@ int as_key(int code, int pressed)
         if (pressed) { s->trig_alone = (uint8_t)(s->trig_held >= 6u); s->trig_held = 0; }
     }
     /* A setlist playing stays in arranger mode: FUNC + PATTERN waits for STOP (the developer's MKI, 9 December 2026). */
-    if (code == K_PATTERN && s->pattern_held) { if (!pressed) s->pattern_held = 0; return 1; }
-    if (code == K_PATTERN && pressed && s->func_down && s->sl_active && rd32(ARR_MODE) && !stopped()) {
+    if ((code == K_PATTERN || code == K_ARR) && s->pattern_held) { if (!pressed) s->pattern_held = 0; return 1; }
+    if ((code == K_PATTERN || code == K_ARR) && pressed && s->func_down && s->sl_active && rd32(ARR_MODE) && !stopped()) {
         s->pattern_held = 1;
         message("STOP TO LEAVE SETLIST");
         return 1;
     }
-    if (code == K_PATTERN && pressed && s->func_down) { s->mode_key = 1; s->mode_key_ticks = 0; }  /* stock's again */
+    if ((code == K_PATTERN || code == K_ARR) && pressed && s->func_down) { s->mode_key = 1; s->mode_key_ticks = 0; }  /* stock's again */
     if (code == K_CUE) {
         s->cue_down = (uint8_t)!!pressed;
         if (pressed) s->cue_main = rd32(KEYS + K_YES * 0x18u) == MAIN_YES;   /* before stock's CUE layer routes YES */
