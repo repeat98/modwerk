@@ -130,6 +130,16 @@ if (!['serve', 'status', 'stats', 'usb', 'try', 'set', 'recover', 'remove', 'lif
   process.exit(2)
 }
 
+// No --socket and no bridge on the default path, while a `serve --share` session holds the unit: say which socket to pass
+// instead of a connection stack trace (12 December 2026: status and do failed so while the session served on a TCP bridge).
+const answers = path => new Promise(resolve => { const c = createConnection(benchEndpoint(path), () => { c.end(); resolve(true) }); c.on('error', () => resolve(false)) })
+if (command !== 'serve' && !values.emulator && !process.argv.some(a => a === '--socket' || a.startsWith('--socket=')) && !await answers(values.socket)) {
+  const shared = process.env.MODWERK_SHARE_SOCKET ?? '/tmp/modwerk-share.sock'
+  console.error(await answers(shared) ? `No bridge on ${values.socket}; a device session shares the unit on ${shared}: pass \`--socket ${shared}\`.`
+    : `No bridge on ${values.socket} and no device session sharing the unit: start one (\`npm run device -- serve --share /tmp/modwerk-share.sock\` in its loop, docs/OCTATRACK_DRIVING.md) or pass --socket.`)
+  process.exit(2)
+}
+
 // The unit's turn (scripts/unit-queue.mjs): a command that drives the unit waits in line for it and gives it back when it
 // exits. `serve` is the shared link and takes none. Reads (IDENTIFY, RAM, the report, the screen, a read-only `do`) go
 // beside another session's turn; `status` does not, since its HELLO moves on the upload session another process may be
