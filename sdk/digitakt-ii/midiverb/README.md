@@ -29,4 +29,17 @@ The port follows Eric Brombaugh's [description of the DSP](https://github.com/em
 
 Import an authorised export once with `python3 -B sdk/digitakt-ii/midiverb/tests/mvot.py <directory>`. The directory supplies `programs.json` and the selector map in `stream.h`. The reference export for this build is the one at revision `3501db60815594a25d4e196962a5af73b5f5d44c`. The importer pins the complete bank and selector map by SHA-256 and writes `~/.cache/modwerk-local/dt2/midiverb-bank.json`. Set `MODWERK_MIDIVERB_BANK` to choose a different location for both the import and build. The package comparison test imports the pinned reference into a temporary directory and never touches this cache.
 
-The package builder uses only that private input and the Digitakt II sources. It creates a temporary header and includes the packed programs in the USB package. Only the comparison tests load the Octatrack reference model. Keep the bank, header and package outside Git.
+The package builder uses only that private input and the Digitakt II sources. It creates a temporary header and includes the packed programs in the USB package. Only the comparison tests load the Octatrack reference model. Keep the bank, header and complete package outside Git.
+
+## Publishing the Digitakt II module
+
+The owner confirmed distribution permission for the 225 programs in this Digitakt II package.
+The engine licence stays separate. The public `.mwre` is a non-installable engine export.
+Its linker layout reserves the program arrays and the export removes them entirely.
+The ordinary `.mwrm` build always needs the verified private bank.
+
+After regenerating the module exports, run `node scripts/digitakt-ii-midiverb-publish.mjs`.
+It compares the complete USB build to the pin in `src/engine/elektron/dt2-midiverb.ts`
+and its engine to the public export. The owner adds `--publish` to upload the complete
+package to the private hosted bucket and verify the download before merging.
+Sync checks both digests before touching the unit and uses the full digest for updates.

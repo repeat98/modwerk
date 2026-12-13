@@ -4,7 +4,7 @@
 
 Keep the sound engine and its controls in the effect's source folder. The registration in
 `sdk/digitakt-ii/modules/<id>` exports its control record for the controller toolchain.
-Its `effect.json` is the export recipe. The sound compiler reads the engine descriptor from
+Its `build.json` is the controller export recipe. The sound compiler reads the engine descriptor from
 the source folder. Run `node scripts/digitakt-ii-fx-packages.mjs controls <id>` into
 `src/controls.c` inside the registration. This binds the record to the descriptor and source
 files. The package builder rejects a stale record. Run `npm run digitakt-ii:module-packages`

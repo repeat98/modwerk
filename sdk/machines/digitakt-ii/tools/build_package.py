@@ -119,18 +119,16 @@ def base_symbols():
     return {**core.get('defsym', {}), **base['add'].get('defsym', {})}
 
 
-def effect_package(folder, release):
+def effect_package(folder, release, engine_only=False):
     """Compile exactly one fixed-slot sound package from its canonical SDK source."""
     manifest = folder / 'modwerk.module.json'
     if not manifest.is_file():
         return None
     doc = json.loads(manifest.read_text())
     platform = doc.get('platform', {})
-    if platform.get('build') != 'effect.json':
+    if doc.get('category') != 'effects':
         return None
-    if (folder / 'build.json').exists():
-        raise ValueError('Choose an effect or a controller module, not both.')
-    spec = json.loads((folder / 'effect.json').read_text())
+    spec = json.loads((folder / 'build.json').read_text())
     expected = dict(schemaVersion=1, sources=['src/controls.c'], cflags=['-Wextra', '-Werror'],
                     defsym={}, weak=[], subscribe=[], contribute=[], collections={}, copied=[],
                     regions=[], claims=[], requires=[], derive=None,
@@ -144,7 +142,7 @@ def effect_package(folder, release):
         raise ValueError('Wrong Digitakt II effect folder or identity.')
     compat = doc.get('compatibility', {})
     if (release != '1.17' or compat.get('releases') != [release] or compat.get('requires') != [] or
-            platform != {'kind': 'elemod', 'core': '1.1', 'build': 'effect.json', 'events': [], 'claims': []}):
+            platform != {'kind': 'elemod', 'core': '1.1', 'build': 'build.json', 'events': [], 'claims': []}):
         raise ValueError('Expected an independent sound package for OS 1.17 with no controller hooks.')
     version = doc.get('version')
     if not isinstance(version, str) or not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+(?:-experimental)?', version):
@@ -154,6 +152,13 @@ def effect_package(folder, release):
     if (folder / 'src/controls.c').read_bytes() != controls:
         raise ValueError('Stale effect source or controls. Regenerate src/controls.c for ' + name)
     with tempfile.TemporaryDirectory() as output:
+        if engine_only:
+            path = Path(output) / 'engine.mwre'
+            subprocess.run(['node', str(program), 'engine', name, str(path)], cwd=ROOT, check=True)
+            data = path.read_bytes()
+            if data[:4] != b'MWRE' or data[80:88] != b'DFX1MVRB':
+                raise ValueError('Not a Midiverb engine export.')
+            return data
         run = subprocess.run(['node', str(program), 'package', name, output],
                              cwd=ROOT, capture_output=True, text=True)
         if run.returncode:
@@ -230,7 +235,14 @@ def main():
     parser.add_argument('--cross', default='m68k-elf-')
     args = parser.parse_args()
     try:
-        data = build_package(args.module, args.os, args.cross)
+        if args.output.suffix == '.mwre':
+            if args.module.name != 'midiverb':
+                raise ValueError('Only Midiverb distributes a separate engine export.')
+            data = effect_package(args.module, args.os, engine_only=True)
+            if data is None:
+                raise ValueError('Expected a Digitakt II sound module.')
+        else:
+            data = build_package(args.module, args.os, args.cross)
     except ValueError as error:
         sys.exit(str(error))
     args.output.write_bytes(data)

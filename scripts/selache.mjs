@@ -9,7 +9,7 @@
 // tree stays as pinned: cargo writes only into the cache. Needs Rust's cargo (rustup; GitHub's Ubuntu runners have it).
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -30,32 +30,36 @@ export function selacheBin(base = root) {
   return join(cache, selachePin(base).sha256.slice(0, 16), 'bin')
 }
 
-const built = bin => SELACHE_TOOLS.every(tool => existsSync(join(bin, tool))) && existsSync(join(bin, 'pin.sha256'))
+const executable = tool => process.platform === 'win32' ? tool + '.exe' : tool
+const built = bin => SELACHE_TOOLS.every(tool => existsSync(join(bin, executable(tool)))) && existsSync(join(bin, 'pin.sha256'))
 
 /** The built tools (building them first when needed): { bin, selcc, selas, seld, selsim, seldump, libsel }. */
 export function selacheTools(base = root, log = message => process.stderr.write(message + '\n')) {
   const bin = selacheBin(base), pin = selachePin(base)
   if (!built(bin)) {
-    const work = join(dirname(bin), 'target')
+    // Several package builds can start from an empty cache at the same time.
+    // Give each process private intermediates and publish a complete directory atomically.
+    mkdirSync(dirname(bin), { recursive: true })
+    const work = mkdtempSync(join(dirname(bin), 'target-'))
     log('Building the vendored Selache tools (' + SELACHE_TOOLS.join(', ') + ') into ' + dirname(bin) + ' ...')
     try {
       execFileSync('cargo', ['build', '--release', '--locked', '--manifest-path', join(base, 'vendor/selache/Cargo.toml'),
         ...SELACHE_TOOLS.flatMap(tool => ['-p', tool])],
       { stdio: ['ignore', 'inherit', 'inherit'], env: { ...process.env, CARGO_TARGET_DIR: work } })
+      const next = join(work, 'bin')
+      mkdirSync(next)
+      for (const tool of SELACHE_TOOLS) copyFileSync(join(work, 'release', executable(tool)), join(next, executable(tool)))
+      writeFileSync(join(next, 'pin.sha256'), pin.sha256 + '\n')
+      try { renameSync(next, bin) } catch (error) {
+        if (!built(bin) || readFileSync(join(bin, 'pin.sha256'), 'utf8').trim() !== pin.sha256) throw error
+      }
     } catch (error) {
-      throw new Error('cargo could not build vendor/selache (' + (error.code === 'ENOENT' ? 'no cargo on PATH: install Rust with rustup' : error.message) + ')', { cause: error })
+      throw new Error('Could not build vendor/selache (' + error.message + ')', { cause: error })
+    } finally {
+      rmSync(work, { recursive: true, force: true })
     }
-    const next = bin + '.new'
-    rmSync(next, { recursive: true, force: true })
-    mkdirSync(next, { recursive: true })
-    for (const tool of SELACHE_TOOLS) copyFileSync(join(work, 'release', tool), join(next, tool))
-    writeFileSync(join(next, 'pin.sha256'), pin.sha256 + '\n')
-    rmSync(bin, { recursive: true, force: true })
-    renameSync(next, bin)
-    // The intermediate build (about 50 MB) is not needed once the five tools are copied out.
-    rmSync(work, { recursive: true, force: true })
   }
-  return { bin, ...Object.fromEntries(SELACHE_TOOLS.map(tool => [tool, join(bin, tool)])), libsel: join(base, 'vendor/selache/libsel') }
+  return { bin, ...Object.fromEntries(SELACHE_TOOLS.map(tool => [tool, join(bin, executable(tool))])), libsel: join(base, 'vendor/selache/libsel') }
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

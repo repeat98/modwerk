@@ -15,6 +15,8 @@ import {
 } from '../elektron/builder.ts'
 import { VERSION as BUILDER_VERSION } from '../elektron/builder-version.ts'
 import { sha } from '../elektron/bytes.ts'
+import { DT2_PIN } from '../elektron/dt2-base-catalog.ts'
+import dt2Modules from '../assets/digitakt-ii-module-packages.json' with { type: 'json' }
 import { localInstall } from '../elektron/dt2-local-install.ts'
 import { checkLock, type Lock } from '../elektron/store.ts'
 import type { BuilderResult } from './protocol'
@@ -27,7 +29,11 @@ export type { Builder }
 export const MACHINE_DEVICE = { octatrack: 'octatrack', digitakt: 'digitakt-mk1', 'digitakt-ii': 'digitakt-mk2', digitone: 'digitone-mk1', 'analog-rytm-mkii': 'analog-rytm-mk2', 'analog-four-mkii': 'analog-four-mk2', 'model-cycles': 'model-cycles' } as const
 export type ElekloaderMachine = keyof typeof MACHINE_DEVICE
 carryDevices()
-export const BUILDER_CATALOG: Catalog = parseCatalog(CATALOG_JSON)
+// Old saved selections can still request the pinned base from the shared planner.
+// Setup and USB sync have their own Modwerk catalogues. Never fall back to another core.
+const sharedCatalog = parseCatalog(CATALOG_JSON)
+export const BUILDER_CATALOG: Catalog = sharedCatalog.cores.some(row => row.sha256 === DT2_PIN.sha256)
+  ? sharedCatalog : { ...sharedCatalog, cores: [...sharedCatalog.cores, DT2_PIN] }
 export const BUILDER_SOURCE = { repository: 'https://github.com/repeat98/modwerk/tree/main/src/engine/elektron', version: BUILDER_VERSION, protocol: PROTOCOL, catalogRevision: BUILDER_CATALOG.revision }
 
 export function createMachineBuilder(folder = 'elekloader/'): Builder {
@@ -95,6 +101,8 @@ export function planBuild(machine: ElekloaderMachine, release: string, moduleIds
 }
 
 export function builderReleases(machine: ElekloaderMachine, moduleId: string, catalog: Catalog = BUILDER_CATALOG) {
+  if (machine === 'digitakt-ii' && catalog === BUILDER_CATALOG && dt2Modules.packages.some(row => row.id === moduleId))
+    return [DT2_PIN.os]
   return releases(catalog, MACHINE_DEVICE[machine], moduleId)
 }
 

@@ -14,7 +14,10 @@ export type DigiMachine = 'digitakt' | 'digitakt-ii' | 'digitone' | 'analog-rytm
 
 export type DigiMod = {
   id: string
+  /** A local effect without a registered module folder. */
   fxPackage?: boolean
+  /** Both published and local sound packages require the FX receiver. */
+  soundEffect?: boolean
   device: DigiMachine
   title: string
   version: string
@@ -62,7 +65,8 @@ const documents = [...registered, ...previewModules] as (ModwerkModule & Pick<Di
 export const DIGI_MODS: DigiMod[] = documents.filter((module): module is ElemodModule => module.platform.kind === 'elemod').map(module => {
   const [libraryCategory, type] = libraryClassification(module.machine, module)
   return {
-    ...(module.machine === 'digitakt-ii' && module.platform.build === 'effect.json' ? { fxPackage: true } : {}),
+    ...(module.machine === 'digitakt-ii' && (module.category === 'effects' || module.platform.build === 'effect.json')
+      ? { soundEffect: true, fxPackage: module.platform.build === 'effect.json' } : {}),
     id: module.id, device: module.machine as DigiMod['device'], title: module.name, version: module.version.split('-')[0],
     updatedAt: moduleReleasedAt(module.machine + '-' + module.id, module.version),
     author: displayName(module.author.github, module.author.name), authorLogin: module.author.github, repository: module.source?.repository ?? 'https://github.com/' + module.author.github,

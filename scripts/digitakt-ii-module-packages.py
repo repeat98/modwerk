@@ -3,6 +3,8 @@
 """Publish the Digitakt II's runtime packages for the site's sync, as octatrack-module-packages.py does the Octatrack's:
 every module in sdk/digitakt-ii/modules built from its own source (sdk/machines/digitakt-ii/tools/build_package.py) to
 public/digitakt-ii-modules/<id>/<version>.mwrm, listed in src/engine/assets/digitakt-ii-module-packages.json.
+The Midiverb export (.mwre) contains the engine alone. The publisher and the installer both verify it against
+the full member download, which also includes the licensed bank.
 
     node scripts/python.mjs -B scripts/digitakt-ii-module-packages.py           # build and write
     node scripts/python.mjs -B scripts/digitakt-ii-module-packages.py --check   # rebuild and compare, write nothing
@@ -35,8 +37,9 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         for folder in sorted(p for p in MODULES.iterdir() if (p / 'modwerk.module.json').is_file()):
             manifest = json.loads((folder / 'modwerk.module.json').read_text())
-            data = build(folder, Path(tmp) / (folder.name + '.mwrm'))
-            path = 'digitakt-ii-modules/%s/%s.mwrm' % (folder.name, manifest['version'])
+            suffix = '.mwre' if folder.name == 'midiverb' else '.mwrm'
+            data = build(folder, Path(tmp) / (folder.name + suffix))
+            path = 'digitakt-ii-modules/%s/%s%s' % (folder.name, manifest['version'], suffix)
             rows.append({'id': folder.name, 'version': manifest['version'], 'name': manifest['name'],
                          'module': data[28:32].hex(), 'bytes': len(data), 'sha256': hashlib.sha256(data).hexdigest(), 'path': path})
             if args.check:

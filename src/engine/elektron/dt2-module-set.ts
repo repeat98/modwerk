@@ -11,13 +11,22 @@ import type { Dt2SetModule } from './dt2-link'
 import { dt2Preview } from './dt2-preview'
 import { sha } from './bytes'
 import { assetUrl } from '../../hosting'
+import { apiFetch } from '../../community/api'
+import { midiverbEngine, MIDIVERB_USB } from './dt2-midiverb'
 
 export type Dt2Package = (typeof MANIFEST.packages)[number]
 // A local build may replace a registered effect without changing its runtime ID.
 const previewPackages = dt2Preview?.packages ?? []
 const overridden = new Set(previewPackages.map(row => row.id))
+const engine = MANIFEST.packages.find(row => row.id === MIDIVERB_USB.id && row.path?.endsWith('.mwre'))
+function usbIdentity(row: Dt2Package) {
+  if (row !== engine) return row
+  if (row.module !== MIDIVERB_USB.module || row.version !== MIDIVERB_USB.version)
+    throw new Error('Update the hosted Midiverb package for this release.')
+  return { ...row, ...MIDIVERB_USB, path: '/digitakt-ii/midiverb/' + MIDIVERB_USB.sha256 }
+}
 export const DT2_PACKAGES: readonly Dt2Package[] = [
-  ...MANIFEST.packages.filter(row => !overridden.has(row.id)), ...previewPackages,
+  ...MANIFEST.packages.filter(row => !overridden.has(row.id)).map(usbIdentity), ...previewPackages,
 ]
 const byModule = (module: string) => DT2_PACKAGES.find(row => row.module === module)
 
@@ -90,7 +99,8 @@ const fetchPackage = async (row: Dt2Package, signal?: AbortSignal) => {
     if (sha(data) !== row.sha256) throw new Error('Rebuild the development package for ' + row.name + '.')
     return data
   }
-  const url = assetUrl(row.path)
+  const hosted = row.id === MIDIVERB_USB.id && engine
+  const url = hosted ? row.path : assetUrl(row.path)
   // After a site update the browser may still have the previous bytes. Give
   // the server one fresh read before refusing the whole sync, still before USB.
   for (const refresh of [false, true]) {
@@ -98,14 +108,22 @@ const fetchPackage = async (row: Dt2Package, signal?: AbortSignal) => {
     const options = signal && { signal }
     let data: Uint8Array
     try {
-      const response = await fetch(url, refresh ? { ...options, cache: 'reload' } : options)
+      const init: RequestInit = refresh ? { ...options, cache: 'reload' } : options ?? {}
+      const response = hosted ? await apiFetch(url, init) : await fetch(url, init)
+      if (hosted && (response.status === 401 || response.status === 403))
+        throw new Dt2DownloadError('Sign in with a verified account to download Midiverb. Nothing was sent.')
       if (!response.ok) throw new Error()
       data = new Uint8Array(await response.arrayBuffer())
-    } catch {
+    } catch (error) {
+      if (error instanceof Dt2DownloadError) throw error
       signal?.throwIfAborted()
       throw new Dt2DownloadError('Couldn’t download ' + row.name + '. Nothing was sent. Check your connection and try again.')
     }
-    if (data.length === row.bytes && sha(data) === row.sha256) return data
+    if (data.length === row.bytes && sha(data) === row.sha256) {
+      if (hosted && sha(midiverbEngine(data)) !== hosted.sha256)
+        throw new Dt2DownloadError('The Midiverb engine differs from this release. Nothing was sent. Reload Modwerk.')
+      return data
+    }
   }
   throw new Dt2DownloadError(row.name + ' arrived damaged. Nothing was sent. Reload Modwerk and try again.')
 }

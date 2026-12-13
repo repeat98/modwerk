@@ -40,7 +40,8 @@ export function runtimeEffects(base) {
   return effects
 }
 
-export async function fxPackage(effect, index, base) {
+export async function fxPackage(effect, index, base, engineOnly = false) {
+  if (engineOnly && effect.folder !== 'midiverb') throw new Error('Only Midiverb has a separate bank')
   const slot = requireSlot(effect, index)
   const start = slot.address, end = start + slot.bytes
   const memory = { code: start + 16, data: start + (slot.tag === 'MVRB' ? 0x5000 : slot.tag === 'SCAT' ? 0x3800 : 0x2400), l2State: end, end: end + 0x10000 }
@@ -48,7 +49,7 @@ export async function fxPackage(effect, index, base) {
   if (ring && (ring.STATE !== slot.state || ring.STRIDE !== slot.capacity ||
       ring.DDR < 0x9d500000 || ring.DDR + 64 + ring.TRACKS * (192384 + 64) > 0x9f000000))
     throw new Error('Invalid capture layout')
-  const part = await buildEffects(base, undefined, { effect, memory, ring })
+  const part = await buildEffects(base, undefined, { effect, memory, ring, engineOnly })
   const { c, init } = part
   if (part.block > slot.capacity) throw new Error(slot.tag + ' needs more state than its slot provides')
   const image = Buffer.alloc(slot.bytes)
@@ -81,7 +82,12 @@ export async function fxPackage(effect, index, base) {
   header.write('DFX1' + slot.tag, 80)
   header.writeUInt32BE(index + 1, 88)
   header.writeUInt32BE(bytes, 92)
-  return Buffer.concat([header, image.subarray(0, bytes)])
+  const data = Buffer.concat([header, image.subarray(0, bytes)])
+  if (!engineOnly) return data
+  // Only export the engine around the seven linked bank arrays. Never let
+  // the linker layout file produce something the USB receiver can run.
+  if (data.length !== 59552) throw new Error('Review the Midiverb bank layout and release pin')
+  return Buffer.concat([Buffer.from('MWRE'), data.subarray(4, 20576), data.subarray(57988)])
 }
 
 // The source export compiles the control record for each effect. Its digest
@@ -121,6 +127,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     console.log(JSON.stringify(await buildPackages(out)))
   } else if (command === 'controls' && args.length === 1) {
     process.stdout.write(effectControls(runtimeEffect(args[0])))
+  } else if (command === 'engine' && args.length === 2 && args[0] === 'midiverb') {
+    writeFileSync(args[1], await fxPackage(runtimeEffect(args[0]), ids.indexOf(args[0]), undefined, true))
   } else if (command === 'package' && args.length === 2 && args.every(Boolean)) {
     const [id, dir] = args
     console.log(JSON.stringify(await buildPackages(dir, undefined, id)))

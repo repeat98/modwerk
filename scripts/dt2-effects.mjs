@@ -271,7 +271,9 @@ export async function buildEffects(base = root, log = message => process.stderr.
       }
       if (doc.tag === 'MVRB') {
         // Keep generated program data out of both the checkout and the base.
-        execFileSync('python3', ['-B', join(path, 'tests/gen_tables.py'), join(work, 'fx_midiverb_tables.h')])
+        const header = join(work, 'fx_midiverb_tables.h')
+        if (single?.engineOnly) writeFileSync(header, readFileSync(join(path, 'bank-layout.h')))
+        else execFileSync('python3', ['-B', join(path, 'tests/gen_tables.py'), header])
         flags.splice(2, 0, '-I' + work)
       }
       const units = sources.map(file => join(path, file))

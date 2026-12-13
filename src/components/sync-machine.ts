@@ -42,7 +42,7 @@ export const OCTATRACK_SYNC: SyncMachine = {
 }
 
 const dt2Effects = new Set([
-  ...DIGI_MODS.filter(mod => mod.device === 'digitakt-ii' && mod.fxPackage).map(mod => mod.id),
+  ...DIGI_MODS.filter(mod => mod.device === 'digitakt-ii' && mod.soundEffect).map(mod => mod.id),
   ...dt2Preview?.packages.map(row => row.id) ?? [],
 ])
 

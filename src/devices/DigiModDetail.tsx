@@ -37,7 +37,7 @@ function DigiResourceIndicators({ mod }: { mod: DigiMod }) {
   return <ModuleResourceSummary indicators={indicators} evidence={<>
     <h3>Resource estimates</h3>
     <p className="resource-evidence-date">v{document.version}</p>
-    <p>CPU and DSP load have no separate measurements yet. {document.resources.load.display}. {document.resources.load.conditions}</p>
+    <p>{mod.loadUnmeasured && 'CPU and DSP load have no separate measurements yet. '}{document.resources.load.display}. {document.resources.load.conditions}</p>
     <p>{memory === null ? 'Memory has not been measured.' : <>Memory shows this module’s code and data as a share of the {kib(core.areaBytes)} mod area. {kib(core.ramBytes)} is reserved separately for the core and alignment.</>} The build’s own checks decide whether a configuration fits.</p>
     <a href={documentUrl(mod, document.tests.report)} target="_blank" rel="noreferrer">Read record ↗</a>
   </>} />
@@ -68,7 +68,7 @@ function DigiModuleGuide({ mod, device }: { mod: DigiMod; device: DeviceProfile 
         <section className="detail-section"><h2>Credits</h2><ul>{document.author.credits.map(credit => <li key={credit}>{credit}</li>)}</ul></section>
       </div>
     </details>
-    {mod.fxPackage ? <ModuleControls id={mod.id} supplied={controls} machine={device.name} /> : <details className="module-disclosure controls-section">
+    {mod.soundEffect ? <ModuleControls id={mod.id} supplied={controls} machine={device.name} /> : <details className="module-disclosure controls-section">
       <summary><span>Controls & defaults{controls.length > 0 && <small>{controls.length} controls</small>}</span><Icon name="plus" size={16} /></summary>
       <div className="disclosure-content">
         {controls.length ? <><p className="service-note">Starting values · adjust on your {device.name}.</p><dl className="control-docs">{controls.map(control => <div key={control.name}><dt>{control.name}<span>{control.default === null ? '—' : control.labels?.[control.default] ?? control.default}</span></dt><dd>{control.doc}{control.labels && control.labels.length <= 8 && <small>{control.labels.join(' · ')}</small>}</dd></div>)}</dl></> : <p>{'noUiReason' in access ? access.noUiReason : 'Use the controls described in “How to use it”. No additional defaults are declared for this module.'}</p>}
