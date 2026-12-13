@@ -37,7 +37,7 @@ export function DigiConfiguration({ device, configuration, configurations, onSel
   const kit = device.id === 'digitakt-ii' && kitRelease ? dt2KitBudget(planBuild(device.id, kitRelease, ids).mods) : undefined
   // Mod storage (Rytm, Analog Four): a set whose fields do not fit is refused here, before the build.
   const storage = kitRelease && ids.length ? storageBudget(MACHINE_DEVICE[device.id], planBuild(device.id, kitRelease, ids)) : undefined
-  const budgetProblem = (kit && dt2KitProblem(kit)) || storageProblem(storage, device.name)
+  const budgetProblem = (kit && dt2KitProblem(kit)) || storageProblem(storage, MACHINE_DEVICE[device.id])
   const usbPool = device.id === 'digitakt-ii'
   const memoryLabel = usbPool ? 'USB module memory' : 'Shared mod memory'
   const percent = Math.min(100, estimate.usedBytes / estimate.areaBytes * 100)
@@ -81,7 +81,7 @@ export function DigiConfiguration({ device, configuration, configurations, onSel
           <div ref={setBuildResults} className="build-results" />
         </div>
         <div className="configuration-checkout">
-          <DigiCompatibilityPanel incompatible={!estimate.fits || !!estimate.clashes.length} hasSelection={!!selection.length} mobile={mobile} kit={kit} storage={storage} machineName={device.name} />
+          <DigiCompatibilityPanel incompatible={!estimate.fits || !!estimate.clashes.length} hasSelection={!!selection.length} mobile={mobile} kit={kit} storage={storage} builderDevice={MACHINE_DEVICE[device.id]} />
           <div className="checkout-card">{mobile
             ? <ConfigurationHandoff onExport={() => { if (configuration) { downloadDigiSelection(configuration, device.id); setExported(exportKey) } }} exported={exported === exportKey} canExport={!!configuration} />
             : budgetProblem ? buildPanel : <MemberGate action="build firmware" next={device.id + '/configuration'}>{buildPanel}</MemberGate>}</div>

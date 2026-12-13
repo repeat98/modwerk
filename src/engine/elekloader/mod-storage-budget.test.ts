@@ -6,7 +6,7 @@ import { ModError } from '../elektron/module-package'
 import { allocate, type Decl } from '../elektron/store'
 import type { Pin } from '../elektron/builder-catalog'
 
-const RYTM = 'analog-rytm-mkii', DEVICE = MACHINE_DEVICE[RYTM], OS = '1.74', NAME = 'Analog Rytm MKII'
+const RYTM = 'analog-rytm-mkii', DEVICE = MACHINE_DEVICE[RYTM], OS = '1.74', NAME = DEVICE
 const budget = (ids: string[]) => storageBudget(DEVICE, planBuild(RYTM, OS, ids))
 const sound = (ids: string[]) => budget(ids)?.scopes.find(scope => scope.scope === 'sound')
 

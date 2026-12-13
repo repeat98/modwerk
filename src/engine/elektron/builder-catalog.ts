@@ -60,7 +60,6 @@ function pin(v: unknown, at: string): Pin {
   return p as Pin
 }
 
-/** A catalog, checked: every pin whole, file names unique, the cores cores. Throws CatalogError. */
 function checkStorageBits(p: Pin, at: string) {
   const bits = p.storageBits
   if (bits === undefined || bits === null) return
@@ -69,6 +68,7 @@ function checkStorageBits(p: Pin, at: string) {
   if (!good) throw new CatalogError(at + ': "storageBits" gives a positive count of bits per storage scope (' + SCOPES.join(', ') + '), or is null')
 }
 
+/** A catalog, checked: every pin whole, file names unique, the cores cores. Throws CatalogError. */
 export function parseCatalog(value: unknown): Catalog {
   const c = value as Record<string, unknown>
   if (!c || typeof c !== 'object' || c.kind !== KIND) throw new CatalogError('not a builder catalog')

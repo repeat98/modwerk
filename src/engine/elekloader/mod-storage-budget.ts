@@ -6,6 +6,7 @@
 // split, so the build decides those.
 import type { Pin, Plan } from '../elektron/builder-catalog.ts'
 import { capacity, supports } from '../elektron/store.ts'
+import { devices } from '../elektron/devices.ts'
 
 export const FIXED_SCOPES = ['sound', 'kit', 'global'] as const
 export type FixedScope = typeof FIXED_SCOPES[number]
@@ -33,10 +34,12 @@ export function storageBudget(device: string, plan: Plan): StorageBudget | undef
   return { scopes, unknown }
 }
 
-/** Why the set cannot build, one sentence per full scope, or undefined when every scope fits. */
-export function storageProblem(budget: StorageBudget | undefined, machineName: string): string | undefined {
+/** Why the set cannot build on `device` (a builder device key), one sentence per full scope, or undefined when every
+ * scope fits. */
+export function storageProblem(budget: StorageBudget | undefined, device: string): string | undefined {
   const over = budget?.scopes.filter(scope => scope.used > scope.room) ?? []
   if (!over.length) return undefined
+  const machineName = devices().find(entry => entry.key === device)?.name ?? device
   return over.map(({ scope, used, room, users }) => {
     const who = users.map(user => user.title + ' ' + user.bits).join(', ')
     return `${capital(scope)} storage is full: this set needs ${used} bits per ${PER[scope]} (${who}) and the ${machineName} keeps ${room}.`

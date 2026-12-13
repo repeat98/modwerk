@@ -4,11 +4,11 @@ import { dt2KitProblem, type dt2KitBudget } from '../engine/elekloader/dt2-kit-b
 import { storageProblem, type StorageBudget } from '../engine/elekloader/mod-storage-budget'
 import { Icon } from './Icon'
 
-export function DigiCompatibilityPanel({ incompatible, hasSelection, mobile, kit, storage, machineName = '' }: {
+export function DigiCompatibilityPanel({ incompatible, hasSelection, mobile, kit, storage, builderDevice = '' }: {
   incompatible: boolean; hasSelection: boolean; mobile: boolean; kit?: ReturnType<typeof dt2KitBudget<CatalogMod>>
-  storage?: StorageBudget; machineName?: string
+  storage?: StorageBudget; builderDevice?: string
 }) {
-  const kitProblem = (kit && dt2KitProblem(kit)) || storageProblem(storage, machineName)
+  const kitProblem = (kit && dt2KitProblem(kit)) || storageProblem(storage, builderDevice)
   const conflict = incompatible || !!kitProblem
   return <section className={'compatibility-panel compatibility-' + (conflict ? 'conflict' : 'clear')} aria-live="polite" aria-labelledby="digi-compatibility-title">
     <div className="compatibility-heading">
@@ -31,7 +31,7 @@ export function DigiCompatibilityPanel({ incompatible, hasSelection, mobile, kit
         </li>
       })}</ul>}
     </div>}
-    {storage && storage.scopes.length > 0 && <div className="build-report">
+    {storage && (storage.scopes.length > 0 || storage.unknown.length > 0) && <div className="build-report">
       {storage.scopes.map(({ scope, used, room, users }) => <p key={scope}><strong>{scope[0].toUpperCase() + scope.slice(1)} storage</strong> · {used} / {room} bits · {users.map(user => user.title + ' ' + user.bits).join(', ')}</p>)}
       {storage.unknown.length > 0 && <p>Storage unknown for {storage.unknown.join(', ')}: the build checks it.</p>}
     </div>}
