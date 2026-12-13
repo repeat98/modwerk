@@ -48,6 +48,8 @@ function DigiModuleGuide({ mod, device }: { mod: DigiMod; device: DeviceProfile 
   const document = digiModuleDocument(mod), core = DIGI_CORES[mod.device]
   const others = DIGI_MODS.filter(other => other.device === mod.device && other.id !== mod.id)
   const access = document.access, controls = document.controls
+  const folder = communityModule(mod.device + '-' + mod.id)?.sourcePath
+  const source = mod.device === 'digitakt-ii' ? folder && issueRepository() + '/tree/main/' + folder : mod.repository
   return <>
     <details className="module-disclosure">
       <summary><span>About & credits</span><Icon name="plus" size={16} /></summary>
@@ -61,7 +63,7 @@ function DigiModuleGuide({ mod, device }: { mod: DigiMod; device: DeviceProfile 
             <div><dt>Module version</dt><dd>{document.version}</dd></div>
             <div><dt>Licence</dt><dd><a href={documentUrl(mod, document.license.file)} target="_blank" rel="noreferrer">{mod.license}</a></dd></div>
             <div><dt>Catalog</dt><dd>Experimental</dd></div>
-          </dl><a className="source-link" href={mod.repository} target="_blank" rel="noreferrer">Module source <Icon name="arrow" size={14} /></a></aside>
+          </dl>{source && <a className="source-link" href={source} target="_blank" rel="noreferrer">Module source <Icon name="arrow" size={14} /></a>}</aside>
         </div>
         <section className="detail-section"><h2>Credits</h2><ul>{document.author.credits.map(credit => <li key={credit}>{credit}</li>)}</ul></section>
       </div>
