@@ -1,0 +1,146 @@
+--- a/base/fx-packages.h
++++ b/base/fx-packages.h
+@@ -2,7 +2,14 @@
+ #ifndef DT2_FX_PACKAGES_H
+ #define DT2_FX_PACKAGES_H
+ #include <stdint.h>
++#ifdef MODWERK_FX_SLOT15
++#define DT2_FX_SLOTS 15u
++#define DT2_FX_STATE_MASK 0x3fffffffu
++#else
+ #define DT2_FX_SLOTS 14u
++#define DT2_FX_STATE_MASK 0x0fffffffu
++#endif
++#define DT2_FX_PENDING_MASK ((1u << DT2_FX_SLOTS) - 1u)
+ #define DT2_FX_MVRB 13u
+ extern const uint32_t dt2_fx_ids[DT2_FX_SLOTS];
+ extern volatile uint32_t dt2_fx_ready;
+--- a/base/fx-packages.c
++++ b/base/fx-packages.c
+@@ -48,6 +48,9 @@
+     const uint8_t *p = to->image;
+     if (to->requires != FX_FEATURE || to->flags || !p || to->image_bytes < 16u + BLOCK ||
+         to->image_bytes > 16u + (slot == DT2_FX_MVRB ? 4u : 1u) * SLOT_BYTES || (to->image_bytes - 16u) % BLOCK ||
++#ifdef MODWERK_FX_SLOT15
++        (slot == 15u && to->image_bytes > 16u + SLOT_BYTES / 2u) ||
++#endif
+         word(p) != 0x44465831u || word(p + 8) != slot || word(p + 12) != to->image_bytes - 16u ||
+         !core_fx[slot - 1u] || word(p + 4) != word((const uint8_t *)core_fx[slot - 1u]->tag))
+         return RUNTIME_MALFORMED;
+@@ -74,7 +77,10 @@
+ uint32_t dt2_fx_status(void)
+ {
+     const uint32_t sr = modwerk_machine_mask();
+-    const uint32_t result = 0xe0000000u | failed << 14 | pending;
++    /* Layout 3 has a four-bit marker. Layout 4 uses 10 followed by
++     * two fifteen-bit masks so slot 15 can never shadow another slot. */
++    const uint32_t marker = DT2_FX_SLOTS == 15u ? 0x80000000u : 0xe0000000u;
++    const uint32_t result = marker | failed << DT2_FX_SLOTS | pending;
+     modwerk_machine_unmask(sr);
+     return result;
+ }
+--- a/base/transfer.c
++++ b/base/transfer.c
+@@ -112,7 +112,7 @@
+         next = RECEIVE;
+         fill = upload->received * 100u / upload->offer.length;
+     } else if (upload->phase == MU_VERIFIED || upload->phase == MU_PUBLISHING ||
+-               ((upload->phase == MU_PENDING || upload->phase == MU_TRIAL) && (dt2_fx_status() & 0x3fffu))) {
++               ((upload->phase == MU_PENDING || upload->phase == MU_TRIAL) && (dt2_fx_status() & DT2_FX_PENDING_MASK))) {
+         next = START;
+         fill = (++step / 2) % 40;
+         if (fill > 20) fill = 40 - fill;
+--- a/base/link.c
++++ b/base/link.c
+@@ -837,7 +837,7 @@
+     else {
+         int frame = unpack(m + HEADER, len - HEADER - 1, upload_frame, sizeof upload_frame);
+         /* A delayed or failed engine must never become part of the kept set. Undo stays available. */
+-        if (frame >= 8 && upload_frame[7] == MU_ACCEPT && (dt2_fx_status() & 0x0fffffffu)) {
++        if (frame >= 8 && upload_frame[7] == MU_ACCEPT && (dt2_fx_status() & DT2_FX_STATE_MASK)) {
+             send(begin(seq, CMD_UPLOAD, ST_BUSY));
+             return;
+         }
+--- a/base/insert-fx.c
++++ b/base/insert-fx.c
+@@ -250,7 +250,7 @@
+
+ /* A new choice on a track: its six main values start at the effect's initial values (a knob it leaves unused, and
+  * Default, at stock's defaults), in the kit's sound, which the page shows and a save keeps, and in the targets. */
+-void core_fx_load_main(unsigned int track, unsigned int number)
++void core_fx_main_values(unsigned int track, unsigned int number, const uint8_t *preset)
+ {
+     const struct dt2_fx *fx = effect_of(number);
+     if (track >= TRACKS || !TRACK_SOUNDS) return;
+@@ -260,11 +260,16 @@
+         const uint32_t slot = row[ROW_SLOT];
+         if (slot >= TARGET_COUNT) continue;
+         const struct dt2_fx_value *v = fx && fx->main[i].name ? &fx->main[i] : 0;
+-        const uint32_t steps = steps_of(v), initial = v ? v->initial & 127u : 0u;
++        const uint32_t steps = steps_of(v), initial = preset ? preset[i] : v ? v->initial & 127u : 0u;
+         const uint16_t value = v ? (uint16_t)((steps ? initial * steps / 128u : initial) << 8) : (uint16_t)row[ROW_DEFAULT];
+         sound[slot] = value;
+         TARGETS[TARGET_COUNT * track + slot] = value;
+     }
++}
++
++void core_fx_load_main(unsigned int track, unsigned int number)
++{
++    core_fx_main_values(track, number, 0);
+ }
+
+ /* The lookup's last question and how many there were: insert-fx-setup.c tells from them whether the FX page shows. */
+--- a/base/insert-fx-setup.c
++++ b/base/insert-fx-setup.c
+@@ -1226,7 +1226,7 @@
+ /* Each detent advances a choice. On a send, spread the three BANK positions
+  * across the dial so a quick turn can stop in the middle. Store the position
+  * in that slot's own seven-bit value. The display and engine use the same zones. */
+-static void turn_value(uint8_t *values, int i, const struct dt2_fx_value *value, int32_t *event)
++static void turn_value(uint8_t *values, int i, const struct dt2_fx_value *value, int32_t *event, int setup)
+ {
+     const int detents = event[4] < -128 ? -128 : event[4] > 128 ? 128 : (int)event[4];
+     const int delta = fw_enc_list(&encoders, event, fw_enc_param) / 256;
+@@ -1244,8 +1244,24 @@
+     }
+     v = v < 0 ? 0 : v > 127 ? 127 : v;
+     if (values[i] != (uint8_t)v) {
++        /* Only a manual turn into a different Setup B zone loads a voicing.
++         * Never rewrite saved values on recall or overwrite another track. */
++        const unsigned track = active_track();
++        const unsigned choice = sends ? core_fx_send[slot] : core_fx_choice[track];
++        const struct dt2_fx *fx = effect(choice);
++        extern const uint8_t *dt2_fx_voicing(const struct dt2_fx *, unsigned);
++        extern void core_fx_main_values(unsigned, unsigned, const uint8_t *);
++        const uint8_t *row = setup && i == 0 && steps && fx && values[i] * steps / 128 != v * steps / 128
++            ? dt2_fx_voicing(fx, (unsigned)(v * steps / 128)) : 0;
+         values[i] = (uint8_t)v;
+-        save();
++        if (row) {
++            for (unsigned k = 1; k < SETUP_VALUES; ++k) values[k] = row[SETUP_VALUES + k];
++            if (sends) {
++                for (unsigned k = 0; k < SETUP_VALUES; ++k)
++                    core_fx_send_values[slot][k] = is_mix(main_value(choice, k)) ? 127u : row[k];
++            } else core_fx_main_values(track, choice, row);
++        }
++        save_edit(row && !sends ? track : TRACKS);
+     }
+     turned = (uint8_t)i, turned_ticks = TURN_TICKS, refused_ticks = 0, dirty = 1;
+ }
+@@ -1274,7 +1290,7 @@
+         const int i = main_at(s, (unsigned int)encoder - 1u);
+         const struct dt2_fx_value *value = i < 0 ? 0 : send_value(core_fx_send[s], (unsigned int)i);
+         if (value) {
+-            turn_value(core_fx_send_values[s], i, value, event);
++            turn_value(core_fx_send_values[s], i, value, event, 0);
+             turned_send = (uint8_t)s;
+         }
+         return 1;
+@@ -1290,6 +1306,6 @@
+     const int i = SETUP_OF[encoder];
+     uint8_t *values = sends ? core_fx_send_values[slot] + SETUP_VALUES : core_fx_setup[track];
+     const struct dt2_fx_value *value = i < 0 ? 0 : setup_value(sends ? core_fx_send[slot] : core_fx_choice[track], (unsigned int)i);
+-    if (value) turn_value(values, i, value, event);
++    if (value) turn_value(values, i, value, event, 1);
+     return 1;
+ }

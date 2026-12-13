@@ -151,6 +151,7 @@
       }
     ],
     "defsym": {
+      "STOCK_MACHINE_GROUP": "0x4005e204",
       "FW_FILLRECT": "0x401131ae",
       "FW_TEXTF": "0x40113dc8",
       "FW_FONT": "0x44d2e70c",
@@ -273,6 +274,20 @@
         "stockSha256": "3df2a4fe58f85e06d5e747d7222e4f771af0e1b77b0543ac228c30636a57aecc",
         "op": "jmp",
         "target": "core_machine_list_entry"
+      },
+      {
+        "addr": "0x4005ec9a",
+        "len": 6,
+        "stockSha256": "ae55fae6cbe6958d1fde8f4f582f26d6715d50f178e9282b774c0015a97830f1",
+        "op": "jsr",
+        "target": "core_machine_group"
+      },
+      {
+        "addr": "0x40060ff4",
+        "len": 6,
+        "stockSha256": "ae55fae6cbe6958d1fde8f4f582f26d6715d50f178e9282b774c0015a97830f1",
+        "op": "jsr",
+        "target": "core_machine_group"
       },
       {
         "addr": "0x400da6ac",

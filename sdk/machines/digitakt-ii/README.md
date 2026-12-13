@@ -10,6 +10,8 @@ The [Modwerk base](elekloader/README.md) adds the audio sequencer pitch and phra
 
 The USB link, the runtime loader and their tools are in [LINK.md](LINK.md): every base answers identity, load and log and loads modules without a reflash; development bases add keys, the screen and RAM boot.
 
+The [development FX layout](../../effects/README.md#development-layout-4) adds a fifteenth USB slot and private delay memory per track and send. The development controller and sound chip must be installed together. RAM boot alone leaves the previous receiver running.
+
 ## Core hooks
 
 The [core contract](../../digitakt-ii/core-profile/interface.json) describes the UI and sequencer hooks supplied by the Modwerk base. A mod that needs one of those sites proposes a core hook first and never patches the site itself ([propose a hook](../../../docs/module-guides/README.md#propose-a-hook-on-the-digitakt-digitone-or-digitakt-ii)); the hook goes into the Digitakt II's Modwerk base ([Modwerk stack](#modwerk-stack)).
