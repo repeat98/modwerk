@@ -105,7 +105,7 @@ export function Dt2Hub({ view, link: given, sets, selectedId, header, grid, onSe
   const [line, action, hint]: [ReactNode, ReactNode, ReactNode?] = status === 'unsupported' ? ['This browser can’t use MIDI', null, 'Open Modwerk in Chrome or Edge on a computer.']
     : busy ? [status === 'connecting' ? 'Connecting…' : 'Syncing…', null]
     : status === 'stock' ? ['Connected · original OS', localProblem ? null : <button key="install" className="button button-primary" onClick={onInstall}>Install the base</button>]
-    : status === 'busy' ? ['Digitakt II isn’t answering', <button key="retry" className="button button-quiet" onClick={() => void link.retry()}>Try again</button>, state.notice?.text]
+    : status === 'busy' ? ['Digitakt II is busy', <button key="retry" className="button button-quiet" onClick={() => void link.retry()}>Try again</button>, state.notice?.text]
     : restore === 'waiting' ? ['Loading installed modules…', null]
     : restore === 'incomplete' ? ['Check your installed modules', <button key="retry" className="button button-quiet" onClick={() => void link.retry()}>Check again</button>, identity?.dt2RestoreMessage ?? 'The +Drive or sound chip did not confirm every module.']
     : newer ? ['Newer base on unit', null, newerHint]
@@ -182,7 +182,7 @@ export function Dt2Hub({ view, link: given, sets, selectedId, header, grid, onSe
           {restore || newer || preview || (compatible && localInstall) || localProblem ? null : connected || status === 'stock'
             ? <button type="button" className={'button ' + (status === 'stock' || needsBase ? 'button-primary' : 'button-quiet')} onClick={onInstall}><Icon name="download" size={16} />{status === 'stock' ? 'Install the base' : needsBase || compatible ? 'Update the base' : 'Install the base again'}</button>
             : <div className="hub-base-actions">{busy ? <button type="button" className="button button-primary" disabled>Connecting…</button> : status !== 'unsupported' && <button type="button" className="button button-primary" onClick={() => void (status === 'busy' ? link.retry() : link.connect())}>{status === 'busy' ? 'Try again' : 'Connect'}</button>}
-              {!localInstall && <button type="button" className="button button-quiet" onClick={onInstall}><Icon name="download" size={16} />Install the base</button>}</div>}
+              {!busy && status !== 'busy' && !localInstall && <button type="button" className="button button-quiet" onClick={onInstall}><Icon name="download" size={16} />Install the base</button>}</div>}
           <p className="link-hint">{DT2_BACK_TO_STOCK} To start once without modules, hold SETTINGS while switching it on. <a className="text-button" href="#faq/digi-recovery">If it won’t start</a></p>
         </section>
         <BaseChangelog machine="digitakt-ii" />

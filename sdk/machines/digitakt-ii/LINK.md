@@ -196,7 +196,11 @@ The first twenty identity words stay unchanged. Word 21 carries 0xe in the high 
 a 14-bit pending mask. A Keep needs both masks clear. Word 22 records the last packet sent, with
 the one-based slot in the high byte and bytes sent in the low 24 bits. Zero bytes marks a reset
 or start. A timeout preserves this value. Only word 21 confirms receipt. The upload controller's
-HELLO keeps a trial alive. An identity poll alone cannot do that.
+HELLO keeps a trial alive. Never poll it to discover another client's trial. An explicit
+base update on a release with FX checks it once before sending. Tabs on the same origin
+use a Web Lock for the whole sync or base transfer. A trial removal can shorten SET
+without changing any remaining hash. Compare its size with the saved count before
+remembering the list.
 Pin the trial reply. Check its base, session, transaction, generation and active set on every
 HELLO before Keep or Undo, including automatic saves and retries. If the trial changed, stop
 pinging and leave the new trial and its display alone. If ENTER returns unsafe during the

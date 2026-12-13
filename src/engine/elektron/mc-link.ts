@@ -300,8 +300,9 @@ export function mcRemovalPackage(name: string): Uint8Array {
 
 /** Put a package on trial: staged, published and running, the previous set kept for an undo. The unit undoes it by
  * itself after ten seconds without a link request (mcUploadSession's hello is one). */
-export async function mcTry(call: McCall, data: Uint8Array, progress?: (received: number, length: number) => void, reviewed?: UploadStatus): Promise<UploadStatus | null> {
-  const session = await mcUploadSession(call)
+export async function mcTry(source: McCall | UploadSession, data: Uint8Array, progress?: (received: number, length: number) => void, reviewed?: UploadStatus): Promise<UploadStatus | null> {
+  // A Digitakt II can check the session before displaying the batch. Reuse that same HELLO.
+  const session = typeof source === 'function' ? await mcUploadSession(source) : source
   if (!session) return null
   const current = session.status
   if (reviewed && (current.phase !== 'normal' || !mcSameTransaction(current, reviewed) ||

@@ -13,7 +13,7 @@ import { sha } from './bytes'
 import { localInstall, localInstallProblem } from './dt2-local-install'
 import { dt2BaseHasFx, dt2Build, dt2CanSyncFx } from './dt2-base'
 import { DT2_PORT, readDt2Identity, Dt2Refused, dt2Modules, dt2Set, dt2SyncDisplay, parseDt2Ident, readDt2LinkLog, withDt2, type Dt2Identity, type Dt2SetModule } from './dt2-link'
-import { McRefused, McTrialChanged, mcFinish, mcSameTrial, mcTry, mcUploadSession, type McCall, parseMcLoad, type McLoad, type McModules } from './mc-link'
+import { McRefused, McTrialChanged, mcFinish, mcSameTrial, mcTry, mcUploadBase, mcUploadSession, type McCall, parseMcLoad, type McLoad, type McModules } from './mc-link'
 import { findUnit, type MidiAccessLike } from './os-upgrade-midi'
 import { browserMidi } from './usb-upgrade'
 
@@ -23,6 +23,25 @@ const FIRST_SYNCING = [0, 2, 0]
 const POLL_MS = 2000, PING_MS = 3000, TIMEOUT_MS = 2000
 /** The set and the live modules are read again at least this often; between, only when the identity says they changed. */
 const SET_MS = 30000
+class OtherTab extends Error {
+  constructor() { super('Another Modwerk tab is using your Digitakt II. Finish there and try again.') }
+}
+class OtherTransfer extends Error {
+  constructor() { super('Finish the other module transfer or trial, then try again.') }
+}
+const UNCONFIRMED = 'The live modules differ from the saved list. Finish any trial or sync, then check again.'
+
+// Keep the MIDI line through the decision and the final inventory read. Ordinary reads
+// take a short turn so two visible tabs cannot overwrite each other's pending request.
+function midiTurn() {
+  const locks = globalThis.window?.navigator?.locks
+  if (!locks) return
+  return new Promise<() => void>((resolve, reject) => {
+    void locks.request('modwerk-digitakt-ii-midi', { signal: AbortSignal.timeout(1000) },
+      () => new Promise<void>(release => resolve(release))).catch(() => reject(new OtherTab()))
+  })
+}
+
 const hidden = () => typeof document !== 'undefined' && document.visibilityState === 'hidden'
 
 /** What changes in the identity when the set does: a module tried, kept, undone or switched on or off on the unit
@@ -95,6 +114,21 @@ export function dt2Matches(actual: readonly Dt2SetModule[] | null | undefined, e
     now.id === before.id && !!now.sha && now.sha === before.sha && now.on === before.on && now.live === before.live))
 }
 
+// During a removal trial SET can return a shorter list with valid hashes, even an empty list.
+// Development controllers predating the effect loader can also include unsaved test modules.
+function unconfirmed(identity: Dt2Identity, set: readonly Dt2SetModule[] | null) {
+  return !!set && (set.some(module => !module.sha) ||
+    (!!identity.stored && (identity.release || !!identity.fx) && identity.stored.modules !== set.length))
+}
+
+async function idleUpload(call: McCall, crc: number) {
+  const session = await mcUploadSession(call)
+  if (!session || session.status.base !== mcUploadBase(crc))
+    throw new Error('The Digitakt II connection changed. Reconnect before sending.')
+  if (session.status.phase !== 'normal') throw new OtherTransfer()
+  return session
+}
+
 function afterChange(before: readonly Dt2SetModule[], { data, removes }: SetChange) {
   const id = new DataView(data.buffer, data.byteOffset, data.byteLength).getUint32(28).toString(16).padStart(8, '0')
   const after = before.filter(module => module.id !== id)
@@ -129,6 +163,9 @@ export class Dt2Link {
   private access?: MidiAccessLike & Partial<Pick<EventTarget, 'addEventListener' | 'removeEventListener'>>
   private users = 0
   private held = 0
+  private displayOpen = false
+  private releaseSync?: () => void
+  private releaseInstall?: () => void
   private timer?: ReturnType<typeof setTimeout>
   private ping?: ReturnType<typeof setInterval>
   private trial?: { status: UploadStatus; paused?: boolean; resume?: (saved?: Dt2SetModule[]) => Promise<void> }
@@ -164,7 +201,13 @@ export class Dt2Link {
   private set(state: LinkState) { this.state = state; for (const listener of this.listeners) listener() }
   private serial<T>(job: () => Promise<T>): Promise<T> { const run = this.queue.then(job); this.queue = run.catch(() => {}); return run }
   private call<T>(work: Parameters<typeof withDt2<T>>[2]): Promise<T | null> {
-    return this.serial(() => this.access ? withDt2(this.access, TIMEOUT_MS, work) : Promise.resolve(null))
+    return this.serial(async () => {
+      if (!this.access) return null
+      const turn = this.releaseSync ? undefined : midiTurn()
+      const release = turn && await turn
+      try { return await withDt2(this.access, TIMEOUT_MS, work) }
+      finally { release?.() }
+    })
   }
 
   // A transfer spans several queued exchanges. A fresh port can have the
@@ -177,8 +220,16 @@ export class Dt2Link {
       throw new Error('The Digitakt II connection changed. Check the installed modules.')
     return this.access
   }
-  private syncCall<T>(work: Parameters<typeof withDt2<T>>[2]): Promise<T | null> {
-    return this.serial(() => withDt2(this.reviewedAccess(), TIMEOUT_MS, work))
+  private syncCall<T>(work: Parameters<typeof withDt2<T>>[2], begin = false): Promise<T | null> {
+    return this.serial(async () => {
+      if (begin) this.releaseSync = await midiTurn()
+      return withDt2(this.reviewedAccess(), TIMEOUT_MS, work)
+    })
+  }
+  private endSync() {
+    this.displayOpen = false
+    this.releaseSync?.()
+    this.releaseSync = undefined
   }
 
   // A second tab can otherwise poll the same MIDI port during a transfer. Pause only
@@ -227,9 +278,10 @@ export class Dt2Link {
       if (--this.users) return
       this.unwatch?.()
       clearTimeout(this.timer)
-      // No remaining view can confirm a paused save. Let the unit expire that trial after STOP.
-      if (this.trial?.paused) {
+      // Without a view to decide, let the trial expire and give the MIDI line back.
+      if (this.state.status === 'trial') {
         clearInterval(this.ping)
+        this.endSync()
         this.trial = undefined
         this.pending = undefined
         this.reviewed = undefined
@@ -258,11 +310,21 @@ export class Dt2Link {
   retry() { this.setRead = undefined; return this.access ? this.read() : this.connect() }
   /** Probe the actual port again immediately before an OS send, while polling is held. */
   async checkInstall(access: MidiAccessLike, update: boolean) {
+    if (['sending', 'trial', 'finishing'].includes(this.state.status)) throw new Error('Finish the current sync before installing the base.')
+    await this.queue
+    const release = this.releaseInstall ?? await midiTurn()
+    try { await this.checkInstallOnLine(access, update) }
+    catch (error) {
+      release?.()
+      this.releaseInstall = undefined
+      throw error
+    }
+    if (this.held) this.releaseInstall = release
+    else release?.()
+  }
+  private async checkInstallOnLine(access: MidiAccessLike, update: boolean) {
     const pair = findUnit(access, DT2_PORT)
     if (!pair) throw new Error('Connect one Digitakt II over USB, close Elektron Transfer and try again.')
-    // The guide can reach Send before hold() finishes a silent stock poll.
-    // Wait for that reader to give back the MIDI input handler.
-    await this.queue
     const previous = this.last, reviewed = this.reviewed
     const changed = 'The Digitakt II connection changed. Close this guide and reconnect before sending.'
     // A fresh permission request can return new objects for the same port IDs.
@@ -301,6 +363,14 @@ export class Dt2Link {
       checkPorts()
       if (!dt2Matches(installed, previous.set))
         throw new Error('The installed modules changed. Close this guide and check the module list before updating.')
+      if (unconfirmed(read, installed)) throw new Error(UNCONFIRMED)
+      // A trial of a version still on the +Drive can have a complete SET with valid hashes.
+      // Ask once on an explicit FX base update. Polling HELLO would keep another trial alive.
+      if (read.release && read.fx && read.set) {
+        const { crc } = read.set
+        if (!await withDt2(access, TIMEOUT_MS, call => idleUpload(call, crc))) throw new Error(changed)
+        checkPorts()
+      }
     }
     // The guide may have been open since boot. Use this newer tick count
     // when it later compares a reinstall of the very same controller.
@@ -313,7 +383,14 @@ export class Dt2Link {
     await this.queue
     let released = false
     // The install's send dialog asked for MIDI: once it hands the line back, the link takes it without another prompt.
-    return () => { if (!released) { released = true; this.held--; if (!this.held) this.autoConnect() } }
+    return () => {
+      if (released) return
+      released = true
+      if (--this.held) return
+      this.releaseInstall?.()
+      this.releaseInstall = undefined
+      this.autoConnect()
+    }
   }
   /** The base's own log (base/diag.c), read on the line's queue between syncs, for a member who shares diagnostics
    * (Dt2Hub): null without a unit or an answer, while an OS update holds the line or a sync runs, and from a base
@@ -338,7 +415,10 @@ export class Dt2Link {
     // Publish the result and that inventory together, never a success over an old set.
     const syncing = () => ['sending', 'trial', 'finishing'].includes(this.state.status)
     if (!this.access || this.held || (!result && syncing())) {
-      if (result) this.set({ status: 'busy', notice: { tone: 'error', text: 'Reconnect to check the modules on your Digitakt II.' } })
+      if (result) {
+        this.endSync()
+        this.set({ status: 'busy', notice: { tone: 'error', text: 'Reconnect to check the modules on your Digitakt II.' } })
+      }
       if (this.users > 0) this.poll()
       return
     }
@@ -371,17 +451,17 @@ export class Dt2Link {
         if (supportsSet && !set) throw new Error('Lost contact while reading the Digitakt II module list. Reconnect and check which modules were saved.')
         const modules = await optional(() => dt2Modules(call, set))
         let notice = result?.notice
-        if (notice?.tone === 'success' && (!set || dt2RestoreState(identity) ||
+        if (notice?.tone === 'success' && (!set || dt2RestoreState(identity) || unconfirmed(identity, set) ||
             (result?.expected && (previous?.crc !== identity.set?.crc || previous?.bytes !== identity.set?.bytes ||
               !dt2Matches(set, result.expected))) ||
             (result?.keep && identity.stored && !['saved', 'restored'].includes(identity.stored.result))))
           notice = { tone: 'error', text: 'Couldn’t confirm the +Drive save. Check the set on your unit before switching it off.' }
-        if (result && !result.skipDisplay && identity.syncDisplay && this.state.syncItem) {
+        if (result && !result.skipDisplay && this.displayOpen && identity.syncDisplay && this.state.syncItem) {
           const saved = result.keep && notice?.tone === 'success'
           // A lost display acknowledgement cannot undo or invalidate a confirmed save.
           try { await dt2SyncDisplay(call, 0, saved ? this.state.syncItem.total : 0) } catch { /* the display expires */ }
         }
-        if (version === this.portVersion) this.setRead = { at: now, key }
+        if (version === this.portVersion) this.setRead = unconfirmed(identity, set) ? undefined : { at: now, key }
         return { identity, set, modules, load, notice }
       })
       if (!result && (syncing() || version !== this.portVersion)) return
@@ -393,7 +473,8 @@ export class Dt2Link {
         this.set({ status: 'busy', notice: { tone: 'error', text: 'Lost contact with your Digitakt II. Reconnect to check which modules were saved.' } })
         return
       }
-      if (read?.set && !dt2RestoreState(read.identity) && read.set !== this.last?.set && read.set.every(module => module.sha))
+      const transient = read && unconfirmed(read.identity, read.set)
+      if (read?.set && !dt2RestoreState(read.identity) && !transient && read.set !== this.last?.set)
         rememberInventory(dt2BaseName(read.identity), dt2Inventory(read.set))
       // A reinstall can return the exact same public state. Wake subscribers
       // on the reset, without repainting Status at every ordinary poll.
@@ -406,9 +487,10 @@ export class Dt2Link {
       if (!read) { this.set({ status: 'stock' }); return }
       const canSubmit = !!read.set
       const notice = read.notice ?? (this.state.status === 'ready' ? this.state.notice : undefined)
-      const dt2Restore = dt2RestoreState(read.identity)
+      const restore = dt2RestoreState(read.identity)
+      const dt2Restore = restore ?? (transient ? 'incomplete' as const : undefined)
       const identity = { canSubmit, dt2Build: dt2Build(read.identity), dt2Restore, base: dt2BaseName(read.identity), model: 'Digitakt II',
-        dt2RestoreMessage: dt2Restore === 'incomplete' ? dt2RestoreMessage(read.identity) : undefined }
+        dt2RestoreMessage: restore === 'incomplete' ? dt2RestoreMessage(read.identity) : transient ? UNCONFIRMED : undefined }
       const next: LinkState = { status: 'ready', identity, active: this.liveKey(), notice }
       if (restarted || JSON.stringify(next) !== JSON.stringify(this.state)) this.set(next)
     } catch (error) {
@@ -416,7 +498,10 @@ export class Dt2Link {
       this.setRead = undefined
       if (result || !syncing())
         this.set({ status: 'busy', notice: { tone: 'error', text: explain(error) } })
-    } finally { if (this.users > 0) this.poll() }
+    } finally {
+      if (result) this.endSync()
+      if (this.users > 0) this.poll()
+    }
   }
   /** What runs and is kept, as one key: a module switched on or off on the unit, kept or undone, changes it. */
   private liveKey() {
@@ -432,7 +517,7 @@ export class Dt2Link {
   /** Sends a sync: every change but the last tried and kept at once, the last left on trial until keep() or undo().
    * Resolves once the last runs on trial, or the sync failed (the notice says why). */
   async update(module: string, changes: readonly SetChange[]) {
-    if (!changes.length || this.state.status !== 'ready' || !this.state.identity?.canSubmit) return
+    if (this.held || !changes.length || this.state.status !== 'ready' || !this.state.identity?.canSubmit) return
     if (this.state.identity.dt2Restore === 'incomplete') {
       this.set({ ...this.state, notice: { tone: 'error', text: this.state.identity.dt2RestoreMessage ?? 'Check the installed modules before syncing.' } })
       return
@@ -474,16 +559,21 @@ export class Dt2Link {
           const restore = dt2RestoreState(read)
           if (restore === 'incomplete') throw new Error(dt2RestoreMessage(read))
           if (expected && base) {
-            if (restore || !dt2Matches(await dt2Set(call), expected))
+            const installed = await dt2Set(call)
+            if (restore || unconfirmed(read, installed) || !dt2Matches(installed, expected))
               throw new Error('The installed modules changed or are still loading. Check the list and try again.')
             this.pending = { before: expected, after: afterChange(expected, change), base }
           }
           abort.signal.throwIfAborted()
+          // The FX release shares its display across saves. Check ownership before opening it.
+          const source = read.release && read.fx && read.syncDisplay && read.set ? await idleUpload(call, read.set.crc) : call
+          abort.signal.throwIfAborted()
           if (read.syncDisplay) {
             await dt2SyncDisplay(call, i + 1, total)
+            this.displayOpen = true
             abort.signal.throwIfAborted()
           }
-          const result = await mcTry(call, change.data, (received, length) => {
+          const result = await mcTry(source, change.data, (received, length) => {
             const progress = (i + received / length / 2) / total
             if (progress - (this.state.progress ?? 0) >= 0.01) this.set({ ...this.state, progress })
           })
@@ -491,7 +581,7 @@ export class Dt2Link {
           if (result && sound) await awaitDt2Fx(call, abort.signal)
           abort.signal.throwIfAborted()
           return result
-        })
+        }, i === 0)
         if (!tried) throw new Error('The Digitakt II stopped answering.')
         if (i < total - 1) {
           this.set({ status: 'finishing', identity, module: change.module, syncItem, progress: (i + 0.5) / total })
@@ -517,10 +607,15 @@ export class Dt2Link {
   private async failedTrial(error: unknown, saved = 0) {
     this.trial = undefined
     this.pending = undefined
+    if (error instanceof OtherTab) {
+      this.setRead = undefined
+      this.set({ status: 'busy', notice: { tone: 'error', text: error.message } })
+      return
+    }
     const cancelled = error instanceof DOMException && error.name === 'AbortError'
     const progress = saved ? ' ' + saved + (saved === 1 ? ' change was' : ' changes were') + ' saved. Review the remaining changes before trying again.' : ''
     // Another sync can now own the progress display too.
-    await this.read({ skipDisplay: error instanceof McTrialChanged, notice: { tone: 'error', text: (cancelled ? 'Cancelled.' : explain(error)) + progress } })
+    await this.read({ skipDisplay: error instanceof McTrialChanged || error instanceof OtherTransfer, notice: { tone: 'error', text: (cancelled ? 'Cancelled.' : explain(error)) + progress } })
   }
   cancel() { this.abort?.abort() }
   /** The Octatrack's wait for its own USB reconnect: the Digitakt II never reconnects during a sync. */
