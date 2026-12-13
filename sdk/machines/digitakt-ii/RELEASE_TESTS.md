@@ -15,7 +15,9 @@ From the checkout's committed HEAD, run
 Use a new private folder outside the checkout. The command builds 0.3.0
 in a temporary source tree. It leaves out the test machine, remote controls
 and RAM boot, checks the slot contract, and writes the package, image and
-digests. The sound code stays in the [individual packages](LINK.md#development-fx-packages).
+digests. After installation, compare the controller reported over USB with
+`run.crc32` and `run.bytes` in `candidate.json`. The package section length omits the linked
+tables. The sound code stays in the [individual packages](LINK.md#development-fx-packages).
 Keep the existing installer pins until the candidate is qualified. A RAM
 trial of a development controller does not test the installed release.
 

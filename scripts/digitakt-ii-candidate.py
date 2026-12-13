@@ -97,14 +97,19 @@ def main():
         if hashlib.sha256(package.read_bytes()).hexdigest() != binding['identity']:
             raise ValueError('The build and its private binding differ.')
         image = build / 'Modwerk_Digitakt_II_0.3.0-candidate.syx'
-        subprocess.run(['node', 'scripts/link-image.mjs', '--stock', stock, '--elemod', package,
-                        '--version', '2.0a', '--out', image], cwd=tree, check=True)
-        note = {'revision': head, 'base': binding, 'image': hashlib.sha256(image.read_bytes()).hexdigest(),
+        linked = json.loads(subprocess.check_output(
+            ['node', 'scripts/link-image.mjs', '--stock', stock, '--elemod', package,
+             '--version', '2.0a', '--out', image], cwd=tree))
+        digest = hashlib.sha256(image.read_bytes()).hexdigest()
+        if linked['sha256'] != digest or not linked.get('run'):
+            raise ValueError('The linked Digitakt II image or its controller identity is missing or inconsistent.')
+        note = {'revision': head, 'base': binding, 'image': digest, 'run': linked['run'],
                 'size': image.stat().st_size, 'file': image.name, 'slots': 14, 'installed': 0}
         (build / 'candidate.json').write_text(json.dumps(note, indent=2) + '\n')
         out.mkdir(mode=0o700, parents=True)
         for file in build.iterdir():
             shutil.copyfile(file, out / file.name)
+        print(f"Controller {note['run']['crc32']} ({note['run']['bytes']} bytes), image {digest}")
         print('Private candidate only. No installer pins or hosted files changed.')
 
 
