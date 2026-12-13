@@ -62,6 +62,23 @@ timing between the voices. Both now read G from the leading voice. A +18.28 semi
 that clearing the fractional sample position at grain joins lowered the pitch
 by 3.6 Hz. The player now changes only the whole-word part of that position.
 
+### Coupled results for player revision `baf353dc8`
+
+The simulated track supplied 7,058 frames per step. No missing blocks or
+processor halts in these runs. Each run used the same generated mono tone.
+The frequency measurements below were the same on both output channels.
+
+| Setting | Observation |
+| --- | --- |
+| 1 bar at 1x | 112,946 audible frames for a 112,928-frame target, within one 32-frame block. 1,000.000 Hz over 24,800 steady frames |
+| 2 bars at 1/4 | Both voices agreed in position and phase at all 20 snapshots. 1,000.000 Hz over 11,000 frames. Short excerpt only |
+| 1 bar at 1x, TUNE +18.28125 | 2,874.751 Hz over 15,000 frames against 2,874.752 expected. Residual power 0.015% |
+
+Duration counts from the first to last absolute sample above 0.005 on the
+left mix channel. The check includes the filter and fade tail. The default
+frequency window ends 960 frames before that tail. The other windows end
+at the end of their captures. This measures a simple input on one track.
+
 ## Test procedure and remaining work
 
 `npm run test:procedure -- digitakt-ii:elastic --package <private-image.syx> --no-unit`
