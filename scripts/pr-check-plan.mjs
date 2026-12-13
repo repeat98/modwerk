@@ -13,7 +13,7 @@ const testFile = /^(?:src\/.*\.test\.ts|(?:scripts|desktop\/src)\/.*\.test\.mjs)
 const code = /\.(?:[cm]?js|tsx?)$/
 // The checker: every file VERDICT_FILES (scripts/checks.mjs) marks `full`.
 const checker = path => VERDICT_FILES.some(item => item.full && (item.path.endsWith('/') ? path.startsWith(item.path) : item.path === path))
-const catalog = /^(?:sdk\/|vendor\/|public\/(?:licenses|octatrack-modules|zoom-effects|module-media)\/|public\/module-[^/]+\.json$|src\/(?:catalog\/|engine\/assets\/|devices\/(?:machine-contract|machines\.generated|registry)\.)|\.github\/module-authors\.json$)/
+const catalog = /^(?:sdk\/|vendor\/|public\/(?:licenses|octatrack-modules|digitakt-ii-modules|zoom-effects|module-media)\/|public\/module-[^/]+\.json$|src\/(?:catalog\/|engine\/assets\/|devices\/(?:machine-contract|machines\.generated|registry)\.)|\.github\/module-authors\.json$)/
 const asset = /^(?:public|src)\/.*\.(?:png|webp|jpe?g|gif|svg|ico|woff2?|wav|mp3)$/
 // Paths no area rule claims, which plan every check. A tracked path that matches no rule and is not listed here fails
 // scripts/ownership.test.mjs: give it an area above, or list it here (scripts/area-snapshot.json pins the areas of 8 Dec 2026).
@@ -27,11 +27,11 @@ const FULL = [
   // Scripts no family names: device and unit tools, renderers, probes, exporters and helpers.
   ...['admin-key.mjs', 'asan-preflight.mjs', 'capture-digi-module-ui.py', 'capture-euclid-filter.py', 'capture-module-ui.py', 'changelog.mjs', 'chooser-name.mjs', 'coldfire-cases.json',
     'community-backup.mjs', 'conflict-ids.mjs', 'cycle-scan.mjs', 'device-panel.mjs', 'device-send.py', 'digi-link-all.ts', 'docs.mjs', 'domain-check.mjs', 'draft-stage.mjs',
-    'dt2-link-preflight.mjs', 'dt2-render-probe.ts', 'engine-asset.mjs', 'export-dsp-packages.py', 'export-module-menus.py', 'export-stock-dsp-metadata.py',
+    'dt2-effects.mjs', 'dt2-link-preflight.mjs', 'dt2-render-probe.ts', 'engine-asset.mjs', 'export-dsp-packages.py', 'export-module-menus.py', 'export-stock-dsp-metadata.py',
     'forum-preview-seed.mjs', 'fx-audit-analysis.mjs', 'fx-audit.mjs', 'link-image.mjs', 'loader-refusals.mjs', 'm68k-preflight.mjs', 'midistomp-import.ts',
     'platform-licenses.mjs', 'platform-licenses.node-test.mjs', 'pr-body.mjs', 'project-thumbnails.mjs', 'published-elemod-rollback.mjs', 'push-keys.mjs', 'python.mjs',
     'render-email-brand.py', 'render-email-sleeves.ts', 'render-favicon.mjs', 'render-page-preview.mjs', 'render-social-preview.mjs', 'repitch-original-tempo-probe.cpp',
-    'require-node.mjs', 'retained-evidence.mjs', 'scaffold-machine.mjs', 'scaffold-module.mjs', 'site-live.mjs', 'social-cards.ts', 'source-runtime-package.py',
+    'require-node.mjs', 'retained-evidence.mjs', 'scaffold-machine.mjs', 'scaffold-module.mjs', 'selache.mjs', 'site-live.mjs', 'social-cards.ts', 'source-runtime-package.py',
     'stamp-module-build.mjs', 'stream-probe.mjs', 'synth-release.mjs', 'test-base-bound.sh', 'test-coldfire-cases.sh', 'unit-queue.mjs', 'unit_turn.py', 'upload-recovery.mjs', 'upstream-tools.py',
     'usb-bench.mjs', 'usb-rollback-confirmation.mjs', 'zdl-binaries.mjs', 'zdl-vendor.ts', 'zoom.ts'].map(name => 'scripts/' + name),
   // The sleeve cache renders beside scripts/module-pages.ts (site tooling); it stays full until the owner moves it there.
@@ -59,7 +59,7 @@ export function areaRule(path) {
   if (/^scripts\/(?:maintenance-bot\/|agent-|discord|diagnostics-|lane\.|directory-lock\.|pr-triage\.|retest-queue\.|hosted-bases-)/.test(path)) return 'repository tools'
   if (/^scripts\/(?:module-pages|forum-pages|site-pages|page-html|seo(?:-content)?|retain-module-media)\./.test(path)) return 'site tooling'
   if (/^scripts\/(?:author-|release-|verify-merge-|sync-module-releases|auto-merge-author-)/.test(path)) return 'release'
-  if (/^scripts\/(?:module|machine|build-|verify-|import-|sdk-|base-|octatrack|elemod|elekloader|dsp-|package-|mirror-|prepare-|frontend-mcp|runtime|license|perf-|firmware-|stock-|zoom-)/.test(path)
+  if (/^scripts\/(?:module|machine|build-|verify-|import-|sdk-|base-|octatrack|digitakt-ii-|elemod|elekloader|dsp-|package-|mirror-|prepare-|frontend-mcp|runtime|license|perf-|firmware-|stock-|zoom-)/.test(path)
     || /^scripts\/(?:device|test-procedure)\.mjs$/.test(path)) return 'tooling'
   if (asset.test(path) || /^(?:public\/(?:_headers|app-startup\.js|push-sw\.js|manifest\.webmanifest|robots\.txt|auth\/.*\.html)$|redirect\/|index\.html$)/.test(path)) return 'site assets'
   if (/^src\//.test(path) && code.test(path)) return 'frontend'

@@ -15,6 +15,9 @@ import {
 } from '../elektron/builder.ts'
 import { VERSION as BUILDER_VERSION } from '../elektron/builder-version.ts'
 import { sha } from '../elektron/bytes.ts'
+import { DT2_PIN } from '../elektron/dt2-base-catalog.ts'
+import dt2Modules from '../assets/digitakt-ii-module-packages.json' with { type: 'json' }
+import { localInstall } from '../elektron/dt2-local-install.ts'
 import { checkLock, type Lock } from '../elektron/store.ts'
 import type { BuilderResult } from './protocol'
 import { BETA_BASES, withoutBetaBases } from './beta-bases.ts'
@@ -26,12 +29,16 @@ export type { Builder }
 export const MACHINE_DEVICE = { octatrack: 'octatrack', digitakt: 'digitakt-mk1', 'digitakt-ii': 'digitakt-mk2', digitone: 'digitone-mk1', 'analog-rytm-mkii': 'analog-rytm-mk2', 'analog-four-mkii': 'analog-four-mk2', 'model-cycles': 'model-cycles' } as const
 export type ElekloaderMachine = keyof typeof MACHINE_DEVICE
 carryDevices()
-export const BUILDER_CATALOG: Catalog = parseCatalog(CATALOG_JSON)
+// Old saved selections can still request the pinned base from the shared planner.
+// Setup and USB sync have their own Modwerk catalogues. Never fall back to another core.
+const sharedCatalog = parseCatalog(CATALOG_JSON)
+export const BUILDER_CATALOG: Catalog = sharedCatalog.cores.some(row => row.sha256 === DT2_PIN.sha256)
+  ? sharedCatalog : { ...sharedCatalog, cores: [...sharedCatalog.cores, DT2_PIN] }
 export const BUILDER_SOURCE = { repository: 'https://github.com/repeat98/modwerk/tree/main/src/engine/elektron', version: BUILDER_VERSION, protocol: PROTOCOL, catalogRevision: BUILDER_CATALOG.revision }
 
-export function createMachineBuilder(): Builder {
+export function createMachineBuilder(folder = 'elekloader/'): Builder {
   return createBuilder({
-    base: new URL('elekloader/', document.baseURI).href,
+    base: new URL(folder, document.baseURI).href,
     worker: () => new Worker(new URL('./kit-worker.ts', import.meta.url), { type: 'module' }),
   })
 }
@@ -82,7 +89,10 @@ export function selectionCatalog(machine: ElekloaderMachine, moduleIds: readonly
   const base = MODWERK_BASES[machine]
   if (!base) return catalog
   if (base.beta && !betaUi) return withoutBetaBases(catalog)
-  const identities = [base.variants[base.variant(moduleIds)]].flat()
+  // The loopback installer has its own pin. Only that exact, base-only catalog
+  // can select it. Published builds and all module selections keep their bindings.
+  const rehearsal = machine === 'digitakt-ii' && !moduleIds.length && catalog === localInstall?.catalog
+  const identities = rehearsal ? [catalog.cores[0].sha256] : [base.variants[base.variant(moduleIds)]].flat()
   return { ...catalog, cores: catalog.cores.filter(core => core.device !== MACHINE_DEVICE[machine] || identities.includes(core.sha256)) }
 }
 
@@ -91,6 +101,8 @@ export function planBuild(machine: ElekloaderMachine, release: string, moduleIds
 }
 
 export function builderReleases(machine: ElekloaderMachine, moduleId: string, catalog: Catalog = BUILDER_CATALOG) {
+  if (machine === 'digitakt-ii' && catalog === BUILDER_CATALOG && dt2Modules.packages.some(row => row.id === moduleId))
+    return [DT2_PIN.os]
   return releases(catalog, MACHINE_DEVICE[machine], moduleId)
 }
 
@@ -150,15 +162,7 @@ export async function prepareLocalBuild(builder: Builder, input: { machine: Elek
   return check.ok ? { ok: true, enabled, check, device: stock.dev } : { ok: false, error: check.headline ?? 'These mods cannot be built together.', check, device: stock.dev }
 }
 
-/** builder.build with a configuration's mod-storage lockfile (null for a new layout). The kit's client has no store
- * argument, so this sends the bridge's build call itself; a core that keeps mod storage returns the new lockfile as `store`. */
-export function buildWithLock(builder: Builder, enabled: readonly string[], version: string, name: string, store: Lock | null, log?: (line: string) => void) {
-  return builder.call<BuilderResult>('build', { enabled, version, name, store }, undefined, log)
-}
-/** The lockfile a successful build returned, or null (a core without mod storage). */
-export function builtLock(result: BuilderResult): Lock | null {
-  return result.ok && result.store && typeof result.store === 'object' ? result.store as Lock : null
-}
+export { buildWithLock, builtLock } from '../elektron/builder-steps.ts'
 /** A lockfile from a backup, checked as the kit checks it for this machine. Throws with the kit's reason. */
 export function checkStorageLock(machine: ElekloaderMachine, value: unknown): Lock {
   checkLock(value, MACHINE_DEVICE[machine])

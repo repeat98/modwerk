@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "kind": "elekloader-catalog",
+  "revision": "modwerk-base-digitakt-ii-2026-12-09-usb-sync",
+  "about": "Modwerk's Digitakt II base 0.2.0 for OS 1.17 (09b2d185): the a60c529b base plus the USB link with the runtime loader, the module set kept on the +Drive, SETTINGS > MODWERK and the base version, built by npm run machine:base -- digitakt-ii. Author Modwerk.",
+  "cores": [
+    {
+      "file": "modwerk-base-digitakt-ii-09b2d185.elemod",
+      "sha256": "09b2d185b816fceedb4e7848b13378f6c675fa84f469df626ccda42b82932cc6",
+      "id": "core",
+      "version": "1.1",
+      "device": "digitakt-mk2",
+      "os": "1.17",
+      "license": "GPL-2.0-or-later",
+      "source": {
+        "repo": "repeat98/modwerk",
+        "commit": "beeccdea96142749b59fa3a60da61b1553cc7bc6",
+        "path": "sdk/imports/packages/modwerk-base-digitakt-ii/modwerk-base-digitakt-ii-09b2d185.elemod"
+      }
+    }
+  ],
+  "mods": []
+}
