@@ -14,9 +14,11 @@ import { assetUrl } from '../../hosting'
 
 export type Dt2Package = (typeof MANIFEST.packages)[number]
 // A local build may replace a registered effect without changing its runtime ID.
-export const DT2_PACKAGES: readonly Dt2Package[] = dt2Preview
-  ? [...MANIFEST.packages.filter(row => !dt2Preview.packages.some(preview => preview.id === row.id)), ...dt2Preview.packages]
-  : MANIFEST.packages
+const previewPackages = dt2Preview?.packages ?? []
+const overridden = new Set(previewPackages.map(row => row.id))
+export const DT2_PACKAGES: readonly Dt2Package[] = [
+  ...MANIFEST.packages.filter(row => !overridden.has(row.id)), ...previewPackages,
+]
 const byModule = (module: string) => DT2_PACKAGES.find(row => row.module === module)
 
 /** A kept module's id on the site: its package's, or the unit's runtime id for one the site doesn't publish. */
