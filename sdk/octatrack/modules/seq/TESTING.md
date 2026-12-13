@@ -13,8 +13,17 @@ restored the prompt, and CUE on SEQ-owned trigs skipped it. Timed trial ended
 with Undo and no Keep; no loader refusals. The developer MCP read unit status.
 The developer also reports passing manual MIDI trig and bank-switch checks;
 these are developer-reported results, separate from the agent's observations.
-`npm run test:procedure -- seq` stopped at step 1 because versioned release
-evidence still names 0.1.2. No power cycle was requested for this trial.
+`npm run test:procedure -- seq --no-emulator --out /private/tmp/seq013-procedure`
+on the same package passed steps 1-4, 6-7 and a 120-second, 2,400-operation
+soak. It stopped at step 8 because the soak left T1, T2, T4 and T5 muted;
+the Part restore could not put them back. The agent cleared those mutes over
+MIDI CC 49 and read mute bits `00000000`. Steps 9-12 did not run there.
+`npm run device:price -- seq --seconds 3 --readings 3 --pick-pattern 2
+--measure-pattern 3 --write` measured the current package separately on A03:
+at rest frame +0, CPU +0 points. A03 has a trig every four steps on T1, T2,
+T3, T5, T6 and T7; its eight audio masks were read back as `1111,1111,1111,
+0000,1111,1111,1111,0000`. Samples on T2 and T5 were not verified, so this
+is not yet the specified medium-pattern scene. No power cycle was requested.
 
 
 ## Issue 2606: PTCH locks per machine (4 Dec 2026)

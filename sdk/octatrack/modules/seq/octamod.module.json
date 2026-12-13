@@ -109,8 +109,8 @@
       "unit": "percent-of-frame",
       "measure": "frame-interrupt",
       "tool": "npm run device:price -- --write",
-      "date": "2026-12-04",
-      "conditions": "author's project, bank A pattern 2, Part 1, stopped (release base eb667962 via RAM twin); base Octatrack release base eb6679620d0c9ed7, RAM-booted twin 43ac24652a89f28b, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 24.1 % before, 24.1 % installed and used nowhere; CPU meter 35.9 % before, 36 % at rest.",
+      "date": "2026-12-13",
+      "conditions": "A03, trigs every four steps on T1 T2 T3 T5 T6 T7; no samples assigned; base development twin 2b3834113bafed5a, MKII, OS 1.40C; 3 readings of 3 s a state. Frame interrupt 30.4 % before, 30.4 % installed and used nowhere; CPU meter 43.7 % before, 43.7 % at rest.",
       "source": "evidence/cpu-price.json"
     }
   },

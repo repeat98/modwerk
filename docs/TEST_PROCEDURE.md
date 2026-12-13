@@ -81,10 +81,8 @@ Unit runs edit the Part they play and switch patterns, so they run on one bank k
 
 Every release of an Octatrack module proves these on a unit, on the version it ships (owner, 23 November 2026). `module:doctor` and `modules:check` refuse a release dated from 24 November 2026 without them, whenever its module was first listed; step 9 runs the unit part. Only the owner can excuse a curve's first reading or admission run, or a frame-interrupt figure at rest over the limit, for one exact version: `release-cost` in the module's approval (`sdk/approvals/<id>-build-approval.json`). The curve itself is still read on that version.
 
-On the owner's unit, agents may run trig edits and confirmation checks in the
-designated test bank without asking before each change. Record the edits and
-observed dialog. This standing permission does not cover contributors' units,
-flashing, or power cycles.
+Owner-unit trig checks need no per-change approval. Use the test bank; record
+edits and dialogs. Contributor units, flashing and power cycles need approval.
 
 | Figure | What it is | Command | Record |
 | --- | --- | --- | --- |
