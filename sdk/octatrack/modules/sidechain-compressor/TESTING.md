@@ -20,6 +20,33 @@ Version **0.2.3-experimental**, recorded **11 December 2026** (0.2.2: 3 November
 - **Packages:** rebuilt in the isolated toolchain and imported; the DSP package keeps 677 words.
 - **Test procedure:** `npm run test:procedure -- sidechain-compressor --no-emulator` stops at step 1: `module:doctor`'s red lines are this run's own outputs (price, captures) and the base rebuild (USB package version, cost at rest). The unit steps below ran by hand with the same tools, as Mute Modes 0.2.5's USB run did.
 
+### DSP load and stress (`evidence/performance.json`, 12 December 2026)
+
+Emulator figures (dsp_host's executed instructions and the cycle scan's model), not hardware. Harness: Zac-Kyoti/octatrack-kyoti-fw `a560838` `tools/modwerk_sc_perf.py`, after RINGMOD SC's `perf.py`, run from this branch's `sdk/octabam` with the author's OS 1.40C extraction and `sdk/cycle-scan/build-tools.sh`'s tools:
+
+```
+python3 <octatrack-kyoti-fw>/tools/modwerk_sc_perf.py bench  OUT
+python3 <octatrack-kyoti-fw>/tools/modwerk_sc_perf.py stress OUT --seconds 32
+python3 <octatrack-kyoti-fw>/tools/modwerk_sc_perf.py stress OUT --seconds 2 --stock   # the control
+npm run perf:audit -- check sdk/octatrack/modules/sidechain-compressor/evidence/performance.json --stamp
+node scripts/cycle-scan.mjs record sidechain-compressor
+```
+
+| check | result |
+|---|---|
+| record | dsp record for sidechain-compressor@0.2.3-experimental |
+| cycles | 8 x 211 = 1,688 of 3,120 per sample per core (54 %), measured 153.38 per instance: over half a core (below) |
+| stock benchmark | 153.38 vs COMPRESSOR 72.06 (2.13x); the dearest stock effect is 330.94 (below) |
+| stress | 8 per core, eight tracks, 3 LFOs and 12 locked slots, 32 s, no clobber, no hang |
+
+- **Per setting** (executed instructions a sample, worst block, unsplit / with a trig split): KEY OFF 68.81 / 74.81 (stock COMPRESSOR 67.44 / 72.06); keyed, filters off 100.19 / 106.12; keyed with KBAS and KWID on 140.81 / 146.75; the same with MON ON 145.00 / 150.94; the moving-knob pattern 147.44 / 153.38. A key on the same core and on the other core cost the same.
+- **What the extra cost buys:** reading another track's audio from the key bus or the cross-core window (+31), the key's 18 dB/oct high-pass and 12 dB/oct low-pass (+41) and MON (+4). With KEY OFF the module costs stock COMPRESSOR plus about 1.4.
+- **Over half a core:** only with all eight slots of a core keyed with their filters on. What stays free, 1,432 a sample, is more than eight stock COMPRESSORs (577) or four DJ EQs, the dearest stock effect (1,324), need.
+- **Stress:** 16 guarded instances, 0 clobbers, per-core peak 627.5 / 627.2. dsp_host's stray write regions all fall in Y:$61..$e7, stock COMPRESSOR's own scratch; the same load with stock COMPRESSOR on the original image writes the same span (461,523 regions in 2 s, against 472,582).
+- **Not in these figures:** the base's key bus tap (`sctap`, 25 executed instructions a sample a core, 42.2 chip cycles on an MKII, `dsp-sites.json`) and MON's per-track commit (`moncommit`), which run in the dispatcher.
+- **Cycle scan** (`sdk/cycle-scan/records/sidechain-compressor.json`): 106.69 cycles a sample, 73 instructions, at MON=OFF/def. The scan's sweep never reaches the keyed path: it runs a module with dsp_host's default audio location, where SIDECHAIN COMPRESSOR, stock COMPRESSOR's code, reads no key. With the audio block at X:0, as the scan runs stock effects, the dearest steady setting (KEY T1, filters on, MON ON) models 210.38 cycles and 139.50 instructions: `static` above.
+- **Found on the way:** Modwerk's static-stock build (`OCTABAM_STATIC_STOCK=1`) writes null stubs for ids 0x20-0x22 past each payload's 64-word dispatch record, the last three over the next record's header, so `send_probe.dump_mem` stops there and no module's `perf.py` finds its entry (Ring SC's image fails the same way). The harness restores those 18 bytes to stock's before dumping.
+
 ### USB package on the Modwerk base (MKI, 12 December 2026)
 
 The author's Octatrack MKI (OS 1.40C) with the release base 0.8.6 flashed (identity `e05aee5b…`). Development twin `d293ee75` (identity `5b44d8c5…`, this branch's Sidechain and Output Matrix controller rows, `--dev`, no `--sample-editor`) RAM-booted. Package `f85bb987…`, always as a trial (`device try`) that was rolled back; nothing kept, nothing flashed. Scene: the author's project, bank A, Part 1 reloaded to its saved copy, pattern A01 with trigs on all 8 tracks, T5 FX1 CHORUS.
@@ -39,7 +66,7 @@ The author's Octatrack MKI (OS 1.40C) with the release base 0.8.6 flashed (ident
 
 - **Cost at rest against 0.2.2, same unit and scene.** 0.2.2 read +0.4 frame at rest on the owner's MKII (32.6 % baseline). To tell the version from the conditions, 0.2.2's released package (`ba32f3bb…`) was priced on a twin of this branch's base commit (`4cbb5b63f`, twin `01f817f8`), then this package again on `d293ee75`, back to back after the power cycle: 0.2.2 58.2 % before, 58.8 % at rest (+0.6 frame, +0.3 CPU); 0.2.3 58.1 % before, 58.9 % at rest (+0.8 frame, +0.8 CPU). At rest, both run the same 155 instructions a frame in the precheck with no COMPRESSOR anywhere (Unicorn, both prechecks; 0.2.3's code is longer only on the COMPRESSOR path). The difference to the MKII reading is the unit and the scene; both versions are above the 0.2 limit.
 - **Captures.** The three OT UI pictures retaken from this unit's LCD with this package in a trial (`media/capture.json`); they replace 0.2.2's ot_emu captures (MKII panel).
-- **Not tested on the Modwerk base.** The package kept through Keep, a power cycle and a project reload (every check above ran in trials); FX2; two instances on both cores; the rebuilt base with this controller row; an MKII; `evidence/performance.json` (`perf:audit`).
+- **Not tested on the Modwerk base.** The package kept through Keep, a power cycle and a project reload (every check above ran in trials); FX2; two instances on both cores; the rebuilt base with this controller row; an MKII.
 
 ## 0.2.2-experimental
 
