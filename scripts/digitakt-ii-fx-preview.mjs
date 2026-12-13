@@ -2,7 +2,8 @@
 // Generate an isolated catalogue for vite build --mode dt2-preview. No OS or
 // development base is read or served. Each package is produced by the real linker.
 import { readFileSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { buildPackages, runtimeEffects } from './digitakt-ii-fx-packages.mjs'
 import ot from '../src/catalog/module-documents.json' with { type: 'json' }
 
@@ -29,15 +30,21 @@ export function previewDocument({ doc, folder }, row) {
   const original = ot.modules.find(item => item.id === folder)
   const { name, presentation, author } = original
   const [summary, overview] = copy[doc.tag]
-  const insert = 'Double-tap FX, select ' + doc.name + ' with UP or DOWN and press YES. Turn B, C, D, F, G and H on FX and FX Setup.'
-  const send = 'Press FUNC + FX, select a send with UP or DOWN and press YES. Choose ' + doc.name + ' and press YES again.'
+  const setup = doc.setup.some(Boolean)
+  const insert = 'Double-tap FX, select ' + doc.name + ' with UP or DOWN and press YES. ' +
+    (setup ? 'Adjust the setup controls here. ' : '') + 'Press NO to return to the FX page for the main controls.'
+  const send = 'Press FUNC + FX, select a send with UP or DOWN and press YES. Choose ' + doc.name + ' and press YES to return to the send page.' +
+    (setup ? ' Press YES again for the setup controls.' : '')
   const steps = doc.sendOnly ? [send] : doc.trackOnly ? [insert] : [insert, send]
   const controls = [...doc.main, ...doc.setup].flatMap((knob, i) => {
     if (!knob) return []
     const k = i % 6, track = 'BCDFGH'[k], bus = 'ABCEFG'[k]
     const placement = i >= 6 ? 'Setup knob ' + track
       : doc.trackOnly ? 'FX knob ' + track : [!doc.sendOnly && 'FX knob ' + track, knob.label === 'MIX' ? 'fixed fully wet on sends' : 'send knob ' + bus + (k === 5 ? ' (D on Chorus)' : '')].filter(Boolean).join(' · ')
-    return [{ name: knob.name + ' (' + knob.label + ')', doc: placement, default: knob.initial, labels: knob.words ?? null }]
+    // The page expects a label index or a displayed number. The engine stores a seven-bit position (mk2/fx.h).
+    const value = knob.words ? Math.floor(knob.initial * knob.words.length / 128)
+      : knob.kind === 'bipolar' ? knob.initial - 64 : knob.initial
+    return [{ name: knob.name + ' (' + knob.label + ')', doc: placement, default: value, labels: knob.words ?? null }]
   })
   const { first, each } = doc.price
   const version = row.version
@@ -61,9 +68,11 @@ export function previewDocument({ doc, folder }, row) {
   }
 }
 
-const root = 'node_modules/.cache/dt2-fx'
-const packages = await buildPackages(root)
-const modules = runtimeEffects().map((effect, i) => previewDocument(effect, packages[i]))
-const images = Object.fromEntries(packages.map(row => [row.id, readFileSync(join(root, row.path)).toString('base64')]))
-writeFileSync(root + '-preview.json', JSON.stringify({ modules, images, packages }))
-console.log('Digitakt II preview contains ' + packages.length + ' USB engines.')
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const root = 'node_modules/.cache/dt2-fx'
+  const packages = await buildPackages(root)
+  const modules = runtimeEffects().map((effect, i) => previewDocument(effect, packages[i]))
+  const images = Object.fromEntries(packages.map(row => [row.id, readFileSync(join(root, row.path)).toString('base64')]))
+  writeFileSync(root + '-preview.json', JSON.stringify({ modules, images, packages }))
+  console.log('Digitakt II preview contains ' + packages.length + ' USB engines.')
+}

@@ -88,6 +88,9 @@ The dispatcher calls `c(bus, state, params)` once a block for every track (and s
 shifted left by 8 (the low 8 bits carry a modulated fraction), slots 12 and 13 the timing record (below). `state` is
 the track's (or send's) block.
 
+The module guide shows the panel value. A bipolar control displays the stored value minus 64.
+A stepped control displays the word at zero-based index `floor(initial * words.length / 128)`.
+
 Where the knobs sit: on a track's FX page the six main values are on knobs B, C, D and F, G, H (the delay and reverb
 sends stay on A and E). On a send page they are on A, B, C and E, F, G, except on the chorus send, where G is stock's
 routing and the sixth value is on D. The setup values are on B, C, D and F, G, H of the effect list. On a send, a
