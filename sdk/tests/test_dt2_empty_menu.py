@@ -22,6 +22,7 @@ class MenuTests(unittest.TestCase):
             for flags in ([], ['-DMODWERK_DEV']):
                 with self.subTest(flags=flags):
                     subprocess.run(['cc', '-std=c11', '-O2', '-ffunction-sections', '-fdata-sections', link,
+                                    *(['-flto', '-fwhole-program'] if sys.platform == 'win32' else []),
                                     *flags, '-I', out, '-Isdk/runtime/loader', '-Isdk/runtime/upload',
                                     'sdk/tests/dt2_empty_menu_host.c', '-o', out / 'menu'], cwd=APP, check=True)
                     subprocess.run([out / 'menu'], check=True)

@@ -74,7 +74,9 @@ describe('two local installers with the same base version', () => {
     vi.stubGlobal('__DT2_LOCAL_INSTALL__', update)
     vi.resetModules()
     expect((await import('./dt2-local-install')).localInstall).toBeUndefined()
-    const { dt2Build, DT2_RUN } = await import('./dt2-base')
-    expect(dt2Build({ ...read, release: true, set: DT2_RUN })).toBe('current')
+    const { dt2Build, DT2_RUN, DT2_BASE_VERSION } = await import('./dt2-base')
+    const published = { ...read, release: true, set: DT2_RUN, baseVersion: DT2_BASE_VERSION }
+    expect(dt2Build(published)).toBe('current')
+    expect(dt2Build({ ...published, baseVersion: '0.1.0' })).toBe('replace')
   })
 })
