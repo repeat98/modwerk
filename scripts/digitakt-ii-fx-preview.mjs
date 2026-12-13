@@ -18,12 +18,44 @@ const copy = {
   V160: ['Compress a part with a VCA model that responds to the level of the music.', 'Set the threshold and ratio, then match the level with OUT. Attack and release follow the signal.'],
   FT76: ['Drive a fast FET peak limiter and choose how quickly it releases.', 'Select a ratio and push INPT. Use OUTP to compare the compressed signal at the same level.'],
   RESO: ['Turn a short hit into a ringing chord with eight tuned partials.', 'Pick a type and voice count in Setup. Set the chord and pitch, then lengthen the decay.'],
-  TCMB: ['Tune a comb filter by note and fine pitch.', 'Set PTCH and FINE to the key of the pattern. Raise FB for longer ringing and lower LP to darken it.'],
+  TCMB: ['Tune a comb filter by note and fine pitch.', 'On an insert, raise MIX to hear the comb. Set PTCH and FINE to the key of the pattern. Raise FB for longer ringing and lower LP to darken it.'],
   VIBR: ['Add a gentle pitch wobble, a two-note trill or a stepped random sweep.', 'Choose a shape in Setup. Set the depth in cents and smooth the transitions with SLEW.'],
-  LOF2: ['Combine a ring modulator or frequency shifter with sample-rate and bit reduction.', 'Pick a mode and range in Setup, sweep FREQ and then turn up SRR or BRR.'],
+  LOF2: ['Combine a ring modulator or frequency shifter with sample-rate and bit reduction.', 'Pick a mode and range in Setup. Raise MIX on an insert to hear FREQ change the tone. SRR and BRR work even at MIX 0.'],
   SCAT: ['Repeat slices of a track in a seeded 16-step cycle.', 'Raise DENS to hear more repeats. Change SEED for a different pattern. Set the slice size with SIZE, then try REV or SWAP in FX Setup.'],
   MVRB: ['Play 225 Midiverb, Midiverb II and Midifex programs.', 'Select MV1, MV2 or FEX with BANK. Turn PROG to choose a program. For a grainy fade, try raising LEVL and lowering the return to match. Start at 64 or back off towards 32 if loud notes crunch.'],
   AIRC: ['Widen a send with Chris Johnson’s Airwindows Chorus.', 'Set the speed and range, then use DEP to bring in more movement. Only one send can use Air Chorus at a time.'],
+}
+
+// The short guide also appears after download. Use the insert layout for the first example
+// whenever possible. A send pins MIX fully wet and the Chorus page moves its sixth knob to D.
+const firstListen = {
+  FUZZ: ['a bass note', 'Turn B (DIST) from 16 to 96. Listen for a rougher edge as the note sustains.'],
+  MACK: ['a snare', 'Lower C (PAD) to 32 first. Raise B (TRIM) from 13 to 26 and listen for the peaks rounding off.'],
+  PHAS: ['a sustained chord', 'Raise C (DEP) from 0 to 96. Listen for a hollow sweep through the chord.'],
+  FLNG: ['a sustained chord', 'Move C (DEP) from 0 to 96. Listen for the delayed copy sweeping across the original.'],
+  TRNS: ['a snare', 'Raise B (ATCK) from 0 to 8. Listen for a sharper hit at the start of each snare.'],
+  V160: ['a drum loop with loud and quiet hits', 'Lower B (THRS) from 96 to 48. Listen for the louder hits getting quieter.'],
+  FT76: ['a drum loop', 'Set C (OUTP) to −12. Turn B (INPT) from −16 to 16. Listen for the loudest hits flattening out.'],
+  RESO: ['a short click', 'Raise D (DCAY) from 24 to 88. Listen for the chord ringing between clicks.'],
+  TCMB: ['a short click', 'Raise H (MIX) from 0 to 80 to hear a pitched ring. At 0 you hear only the original click.'],
+  VIBR: ['a sustained note', 'Raise C (DEP) from 0 to 64. Listen for the pitch bending above and below the note.'],
+  LOF2: ['a sustained note', 'Set B (FREQ) to 56 and raise C (MIX) from 0 to 80. Listen for a metallic tone joining the note.'],
+  MVRB: ['a short hit', 'Set F (BANK) to MV1 and B (PROG) to 28. Raise H (MIX) from 0 to 80 to hear the tail.'],
+  SCAT: ['a drum loop', 'Raise C (DENS) from 0 to 112. Listen for more slices repeating in the loop.'],
+}
+
+function firstSteps(doc) {
+  if (doc.tag === 'AIRC') return [
+    'Start with a sustained chord routed to Chorus. Press FUNC + FX, select Chorus and press YES. Choose AIR CHORUS and press YES.',
+    'Press PLAY and raise D (DEP) from 0 to 96. Listen for movement in the returning chord.',
+    'Press STOP. To restore the original chorus, press YES on the Chorus page, choose CHORUS and press YES.',
+  ]
+  const [sound, move] = firstListen[doc.tag]
+  return [
+    'On a track with ' + sound + ', double-tap FX. Choose ' + doc.name + ' and press YES, then NO to return to the FX page.',
+    'Press PLAY. ' + move,
+    'Press STOP. To replace the insert with the stock effects, double-tap FX, choose Default and press YES, then NO.',
+  ]
 }
 
 export function previewDocument({ doc, folder }, row) {
@@ -55,7 +87,7 @@ export function previewDocument({ doc, folder }, row) {
     schemaVersion: 3, id: folder, machine: 'digitakt-ii', name, version, category: 'effects', exclusive: false,
     author: { ...author, credits: [doc.credits, ...author.credits] }, maintainers: [],
     presentation: { label: doc.tag, family: presentation.family, summary, overview,
-      highlights: [doc.sendOnly ? 'Send only' : doc.trackOnly ? 'Track insert only' : 'Track insert or send', 'Assignments and settings follow the kit.'], usage: [overview, ...limitations] },
+      highlights: [doc.sendOnly ? 'Send only' : doc.trackOnly ? 'Track insert only' : 'Track insert or send', 'Assignments and settings follow the kit.'], usage: firstSteps(doc) },
     access: { location: doc.sendOnly ? 'FUNC + FX → YES' : doc.trackOnly ? 'Double-tap FX → YES' : 'FX Setup or FUNC + FX → YES', steps, screenshots: [] },
     controls, compatibility: { releases: ['1.17'], requires: [], conflicts: [], limitations },
     platform: { kind: 'elemod', core: '1.1', build: 'effect.json', events: [], claims: [] }, patchSites: {},
