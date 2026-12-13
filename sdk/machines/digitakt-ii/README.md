@@ -71,6 +71,7 @@ A machine module's sound-chip player is a `.sharc` source named by `build.sharc`
 ## Memory
 
 - Shared DDR: `0x47F00000–0x47F40000` (262,144 bytes for core and linked mods).
+- USB modules use a separate 640 KiB pool starting at `0x47F40000`. The library counts the aligned loader record, image and zero-filled data for each selected package. This meter does not measure DSP load.
 - Fast-code SRAM: `0x8000F100–0x80010000` (3,840 bytes). The core copies `.fast` code on its first UI tick.
 - Modwerk base footprint: 10,448 bytes `.run` plus 9,884 bytes `.bss`; the linker remains authoritative for combined sizes and overlap.
 - Hook collections have no fixed count: the core walks each table to its zero word and the linker sizes it for the selected set. In each mod's `collections`, `entry` is the size of one entry in bytes: 4 for a handler pointer, 16 for a `core_fast` copy entry. Fixed counts apply only where a reader says so: `core_mixer_pages` and `core_machines` read at most four entries (`DT2_MIXER_EXTENSION_COUNT`, `DT2_MACHINE_COUNT`). Project and kit data are bounded in bytes, by the header gap and the room after each kit record. Handlers on `ev_draw`, `ev_tick` and `ev_audio_frame` share the UI frame and the DSP transfer: their time budget is not measured yet.

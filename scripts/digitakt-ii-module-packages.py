@@ -12,6 +12,7 @@ the full member download, which also includes the licensed bank.
 import argparse
 import hashlib
 import json
+import struct
 import subprocess
 import sys
 import tempfile
@@ -29,6 +30,17 @@ def build(folder, out):
     return out.read_bytes()
 
 
+def runtime_bytes(data):
+    """ColdFire allocation in loader.c, including the complete image described by an MWRE header."""
+    abi, = struct.unpack_from('>H', data, 4)
+    image, bss, _, _, sites = struct.unpack_from('>5I', data, 8)
+    # DT2 FX carry their sound code inside the image. A separate DSP tail would need its own allocation.
+    if abi > 9 or (abi >= 5 and any(data[32:38])) or (abi >= 9 and any(data[78:80])):
+        raise ValueError('Update Digitakt II memory accounting for this package format.')
+    # loader.h with the Digitakt II runtime_events.h: sizeof(runtime_module) = 286, sizeof(runtime_site) = 74.
+    return ((286 + sites * 74 + 15) & ~15) + ((image + bss + 15) & ~15)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--check', action='store_true', help='rebuild every listed package and compare, writing nothing')
@@ -41,7 +53,8 @@ def main():
             data = build(folder, Path(tmp) / (folder.name + suffix))
             path = 'digitakt-ii-modules/%s/%s%s' % (folder.name, manifest['version'], suffix)
             rows.append({'id': folder.name, 'version': manifest['version'], 'name': manifest['name'],
-                         'module': data[28:32].hex(), 'bytes': len(data), 'sha256': hashlib.sha256(data).hexdigest(), 'path': path})
+                         'module': data[28:32].hex(), 'bytes': len(data), 'runtimeBytes': runtime_bytes(data),
+                         'sha256': hashlib.sha256(data).hexdigest(), 'path': path})
             if args.check:
                 published = PUBLIC / path
                 if not published.is_file() or published.read_bytes() != data:
@@ -49,7 +62,9 @@ def main():
             else:
                 (PUBLIC / path).parent.mkdir(parents=True, exist_ok=True)
                 (PUBLIC / path).write_bytes(data)
-    text = json.dumps({'packages': rows}, indent=2) + '\n'
+    flags = json.loads((BUILD.parents[1] / 'elekloader/base.json').read_text())['add']['cflags']
+    pool = next(int(flag.split('=')[1], 0) for flag in flags if flag.startswith('-DRUNTIME_POOL_BYTES='))
+    text = json.dumps({'poolBytes': pool, 'packages': rows}, indent=2) + '\n'
     if args.check:
         if not MANIFEST.is_file() or MANIFEST.read_text() != text:
             sys.exit('%s is not what the sources build. Run without --check.' % MANIFEST.relative_to(APP))

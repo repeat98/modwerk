@@ -35,6 +35,8 @@ export function DigiConfiguration({ device, configuration, configurations, onSel
   const kitRelease = firmware.firmware?.release ?? (releases?.length === 1 ? releases[0] : undefined)
   const kit = device.id === 'digitakt-ii' && kitRelease ? dt2KitBudget(planBuild(device.id, kitRelease, ids).mods) : undefined
   const kitProblem = kit && dt2KitProblem(kit)
+  const usbPool = device.id === 'digitakt-ii'
+  const memoryLabel = usbPool ? 'USB module memory' : 'Shared mod memory'
   const percent = Math.min(100, estimate.usedBytes / estimate.areaBytes * 100)
   const exportKey = JSON.stringify(configuration)
   const buildPanel = <DigiBuildPanel key={configuration?.id} device={device} firmware={firmware} moduleIds={ids} kitProblem={kitProblem}
@@ -60,10 +62,12 @@ export function DigiConfiguration({ device, configuration, configurations, onSel
               : <div className="selection-empty"><Icon name="grid" size={26} /><strong>No modules selected</strong><p>{'Find something in the library and add it to your ' + w.set + '.'}</p><a className="button button-quiet" href={deviceHref(device.id)}>Browse modules</a></div>}
           </section>
           <section className="configuration-section" aria-labelledby="digi-resources-title"><div className="section-title"><h2 id="digi-resources-title">Resources</h2><span className="subtle">core {DIGI_CORES[device.id].version}{DIGI_CORES[device.id].slots && ' · ' + DIGI_CORES[device.id].slots}</span></div>
-            <div className={'resource-meter' + (estimate.fits ? '' : ' is-over')} role="meter" aria-valuemin={0} aria-valuemax={estimate.areaBytes} aria-valuenow={estimate.usedBytes} aria-label="Shared mod memory">
-              <div className="resource-meter-head"><strong>Shared mod memory</strong><span>{formatModuleSize(estimate.usedBytes)} of {formatModuleSize(estimate.areaBytes)}</span></div>
+            <div className={'resource-meter' + (estimate.fits ? '' : ' is-over')} role="meter" aria-valuemin={0} aria-valuemax={estimate.areaBytes} aria-valuenow={estimate.usedBytes} aria-label={memoryLabel}>
+              <div className="resource-meter-head"><strong>{memoryLabel}</strong><span>{formatModuleSize(estimate.usedBytes)} of {formatModuleSize(estimate.areaBytes)}</span></div>
               <div className="resource-meter-track"><span style={{ width: percent + '%' }} /></div>
-              <small>{estimate.fits ? 'Estimated from each mod’s code and data sizes; the build’s own check decides.' : 'Over the shared area: this set will not link. Remove a mod.'}</small>
+              <small>{usbPool
+                ? estimate.fits ? 'Estimated module memory. The base uses separate memory.' : 'Over the USB module memory limit. Remove a module.'
+                : estimate.fits ? 'Estimated from each mod’s code and data sizes; the build’s own check decides.' : 'Over the shared area: this set will not link. Remove a mod.'}</small>
             </div>
             {estimate.clashes.map((clash, index) => <p key={clash.claim + index} className="file-error" role="alert">{clash.mods.join(' and ')} cannot be used together: {clash.claim}.</p>)}
             {estimate.unmeasured.length > 0 && <p className="service-note">{estimate.unmeasured.length === 1 ? estimate.unmeasured[0] + ' has' : estimate.unmeasured.length + ' of these modules have'} no CPU cost measured on a unit{estimate.unmeasured.length > 1 ? ' (' + estimate.unmeasured.join(', ') + ')' : ''}. Large sets are untested; start with a few.</p>}
