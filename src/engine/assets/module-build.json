@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "kind": "source-packages",
-  "sourceCommit": "80caa4951468723d99f4e7303d5f4735e49a43dc",
+  "sourceCommit": "6909ae1e1e9093704829a40b65ce7ae97b6b466a",
   "nativeRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
-  "sourceTreeSha256": "713d99ec1a057aea7645336ddd9b78fedc74c837fc645ded8e8cb04d5275f0a4",
+  "sourceTreeSha256": "88917a238c49c1b737ecf160007d9f7a662f16418a997ed6de3efd90d45c8cc0",
   "compilerSha256": "789272aede18147c254bfb7f6797b16fc72d872a81878ab7b456a6fae94e9105",
   "moduleVersions": {
     "miniverb": "0.2.3-experimental",
@@ -62,7 +62,7 @@
     "slow-lfo": "0.1.0-experimental",
     "bar-led": "0.1.0-experimental",
     "stem-rec": "0.1.0-experimental",
-    "songbook": "0.2.3-experimental",
+    "songbook": "0.2.4-experimental",
     "arr-rows": "0.2.0-experimental",
     "smart-reload": "0.1.0-experimental",
     "defrost": "0.1.0-experimental",
@@ -104,8 +104,8 @@
       "sha256": "6f4823e51ae30e79f387f2e83dc684c74c7547be223f2e4246c7d51096aa6df5"
     },
     "requested-packages.json": {
-      "bytes": 1627091,
-      "sha256": "9a051de237a438214e819448a0d20c4fea182420a9595c696a490ffa0f3c2ddc"
+      "bytes": 1627491,
+      "sha256": "1cd7db6b02436df415cc5a03866a5223692a270debeeeaf92c489c1536abf2ff"
     },
     "utility-packages.json": {
       "bytes": 11735,
