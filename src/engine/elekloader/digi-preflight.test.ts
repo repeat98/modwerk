@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
+import { DT2_PIN } from '../elektron/dt2-base-catalog'
 import { describe, expect, it } from 'vitest'
 import { packSection } from '../aplib'
 import { ELE3_DEVICES } from '../elektron/ele3'
@@ -154,8 +155,18 @@ describe('Digitakt II build preflight', () => {
   })
 
   it('finds no Digitakt II package in the builder catalogue that reaches the raw card write', () => {
-    const files = [...BUILDER_CATALOG.cores, ...BUILDER_CATALOG.mods].filter(pin => pin.device === DT2.key).map(pin => pin.file)
-    const mods = parseBuildMods(files.map(name => ({ name, bytes: readFileSync(new URL('../../../vendor/elekloader/catalog/' + name, import.meta.url)) })))
+    const pins = [...BUILDER_CATALOG.cores, ...BUILDER_CATALOG.mods].filter(pin => pin.device === DT2.key)
+    expect(pins.some(pin => pin.sha256 === DT2_PIN.sha256)).toBe(true)
+    const mods = parseBuildMods(pins.map(pin => {
+      // The independent installer publishes the controller from the reviewed
+      // SDK import. Continue inspecting every older catalogue file as well.
+      const path = pin.sha256 === DT2_PIN.sha256 && 'path' in DT2_PIN.source
+        ? DT2_PIN.source.path : 'vendor/elekloader/catalog/' + pin.file
+      const bytes = readFileSync(new URL('../../../' + path, import.meta.url))
+      expect(createHash('sha256').update(bytes).digest('hex')).toBe(pin.sha256)
+      return { name: pin.file, bytes }
+    }))
+    expect(mods).toHaveLength(pins.length)
     expect(mods.length).toBeGreaterThan(1)
     expect(mods.filter(rawCardWrite).map(found => found.id + ' ' + found.version)).toEqual([])
   })
