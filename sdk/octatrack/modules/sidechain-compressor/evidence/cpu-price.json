@@ -1,177 +1,119 @@
 {
   "module": "sidechain-compressor",
-  "version": "0.2.2-experimental",
-  "base": "8850f5399c453b9c (development twin, ef6099b0a)",
-  "scene": "Octatrack MKII, owner scratch A01 and saved Part 4 with trigs on tracks 1–7. T5 FX1 NONE at baseline, COMPRESSOR on T5 FX1 keyed from T1 in use. The stock-compressor reading is also retained.",
+  "version": "0.2.3-experimental",
+  "base": "Modwerk base 0.8.6 + development twin d293ee75 of this branch (RAM boot), MKI",
+  "scene": "Octatrack MKI, the author's project, bank A, Part 1 (its saved copy), pattern A01 with trigs on all 8 tracks, playing. T5 FX1 CHORUS at baseline; in use: COMPRESSOR on T5 FX1 keyed from T3, picked and set by hand during the trial and read with device:price's measure (the package declares no slot). The stock-compressor reading (COMPRESSOR on T5 FX1, no module) is also retained.",
+  "inputs": {
+    "transport": "playing"
+  },
   "seconds": 8,
-  "measuredAt": "2026-11-21T08:03:10.478Z",
+  "readings": 3,
+  "measuredAt": "2026-12-13T05:24:13.446Z",
   "result": {
     "id": "sidechain-compressor",
     "version": "file",
-    "packageSha256": "9f22861f282565e9a95e272220faf49bc403cf0ac7065f50cd5e941217481622",
+    "packageSha256": "f85bb9876c68f4ebecaa5f7f7feec9296560474ea9989e6742c7eebc82d13676",
     "before": {
-      "frame": 32.6,
-      "frameMax": 70.4,
-      "frames": 22871,
+      "frame": 61.7,
+      "frameMax": 102.4,
+      "frames": 67235,
       "skipped": 0,
-      "cpu": 45,
-      "dsp1to4": 43.4,
-      "dsp5to8": 38.2,
-      "allocation": {
-        "modulePoolBytes": 2960,
-        "dspProgramWordsT1to4": 1504,
-        "dspProgramWordsT5to8": 702
+      "cpu": 75.2,
+      "dsp1to4": 55.7,
+      "dsp5to8": 53.4,
+      "dsp1to4Peak": 59.5,
+      "dsp5to8Peak": 55.6,
+      "readings": 3,
+      "spread": {
+        "frame": 0,
+        "cpu": 0.5,
+        "dsp1to4": 0.1,
+        "dsp5to8": 1,
+        "frameMax": 2.9,
+        "dsp1to4Peak": 0.2,
+        "dsp5to8Peak": 0.6
       }
     },
     "atRest": {
-      "frame": 33,
-      "frameMax": 71.1,
-      "frames": 22772,
+      "frame": 62.5,
+      "frameMax": 99.3,
+      "frames": 67193,
       "skipped": 0,
-      "cpu": 45.7,
-      "dsp1to4": 45.7,
-      "dsp5to8": 38.9,
-      "allocation": {
-        "modulePoolBytes": 2960,
-        "dspProgramWordsT1to4": 1504,
-        "dspProgramWordsT5to8": 702
+      "cpu": 75.7,
+      "dsp1to4": 58.2,
+      "dsp5to8": 54.2,
+      "dsp1to4Peak": 61,
+      "dsp5to8Peak": 56.6,
+      "readings": 3,
+      "spread": {
+        "frame": 0,
+        "cpu": 0.3,
+        "dsp1to4": 0.9,
+        "dsp5to8": 0.8,
+        "frameMax": 1.7,
+        "dsp1to4Peak": 0.2,
+        "dsp5to8Peak": 0.4
       }
     },
-    "stockCompressor": {
-      "frame": 32.6,
-      "frameMax": 70.7,
-      "frames": 22785,
-      "skipped": 0,
-      "cpu": 45,
-      "dsp1to4": 45.8,
-      "dsp5to8": 41,
-      "allocation": {
-        "modulePoolBytes": 2960,
-        "dspProgramWordsT1to4": 1504,
-        "dspProgramWordsT5to8": 882
-      }
-    },
-    "inUse": {
-      "frame": 33.1,
-      "frameMax": 71.2,
-      "frames": 22850,
-      "skipped": 0,
-      "cpu": 45.3,
-      "dsp1to4": 49.7,
-      "dsp5to8": 43.7,
-      "allocation": {
-        "modulePoolBytes": 2960,
-        "dspProgramWordsT1to4": 1504,
-        "dspProgramWordsT5to8": 882
-      }
-    },
-    "inUseOn": "T5 FX1",
     "atRestAdds": {
-      "frame": 0.4,
-      "cpu": 0.7,
-      "dsp1to4": 2.3,
-      "dsp5to8": 0.7
-    },
-    "inUseAdds": {
-      "frame": 0.5,
-      "cpu": 0.3,
-      "dsp1to4": 6.3,
-      "dsp5to8": 5.5
+      "frame": 0.8,
+      "cpu": 0.5,
+      "dsp1to4": 2.5,
+      "dsp5to8": 0.8,
+      "dsp1to4Peak": 1.5,
+      "dsp5to8Peak": 1
     },
     "rolledBack": true,
-    "repetitions": [
-      {
-        "measuredAt": "2026-11-21T08:02:02.532Z",
-        "before": {
-          "frame": 32.6,
-          "frameMax": 70.6,
-          "frames": 22818,
-          "skipped": 0,
-          "cpu": 44.9,
-          "dsp1to4": 45.9,
-          "dsp5to8": 39.4,
-          "allocation": {
-            "modulePoolBytes": 2960,
-            "dspProgramWordsT1to4": 1504,
-            "dspProgramWordsT5to8": 702
-          }
-        },
-        "atRest": {
-          "frame": 33,
-          "frameMax": 71.2,
-          "frames": 23298,
-          "skipped": 0,
-          "cpu": 45.3,
-          "dsp1to4": 48.8,
-          "dsp5to8": 39.8,
-          "allocation": {
-            "modulePoolBytes": 2960,
-            "dspProgramWordsT1to4": 1504,
-            "dspProgramWordsT5to8": 702
-          }
-        },
-        "inUse": {
-          "frame": 33,
-          "frameMax": 71,
-          "frames": 23132,
-          "skipped": 0,
-          "cpu": 45.3,
-          "dsp1to4": 49.9,
-          "dsp5to8": 43.2,
-          "allocation": {
-            "modulePoolBytes": 2960,
-            "dspProgramWordsT1to4": 1504,
-            "dspProgramWordsT5to8": 882
-          }
-        }
-      },
-      {
-        "measuredAt": "2026-11-21T08:03:10.478Z",
-        "before": {
-          "frame": 32.6,
-          "frameMax": 70.4,
-          "frames": 22871,
-          "skipped": 0,
-          "cpu": 45,
-          "dsp1to4": 43.4,
-          "dsp5to8": 38.2,
-          "allocation": {
-            "modulePoolBytes": 2960,
-            "dspProgramWordsT1to4": 1504,
-            "dspProgramWordsT5to8": 702
-          }
-        },
-        "atRest": {
-          "frame": 33,
-          "frameMax": 71.1,
-          "frames": 22772,
-          "skipped": 0,
-          "cpu": 45.7,
-          "dsp1to4": 45.7,
-          "dsp5to8": 38.9,
-          "allocation": {
-            "modulePoolBytes": 2960,
-            "dspProgramWordsT1to4": 1504,
-            "dspProgramWordsT5to8": 702
-          }
-        },
-        "inUse": {
-          "frame": 33.1,
-          "frameMax": 71.2,
-          "frames": 22850,
-          "skipped": 0,
-          "cpu": 45.3,
-          "dsp1to4": 49.7,
-          "dsp5to8": 43.7,
-          "allocation": {
-            "modulePoolBytes": 2960,
-            "dspProgramWordsT1to4": 1504,
-            "dspProgramWordsT5to8": 882
-          }
-        }
+    "inUse": {
+      "frame": 62.7,
+      "frameMax": 100.3,
+      "frames": 67277,
+      "skipped": 0,
+      "cpu": 75.8,
+      "dsp1to4": 57.5,
+      "dsp5to8": 50.1,
+      "dsp1to4Peak": 60.8,
+      "dsp5to8Peak": 52.3,
+      "readings": 3,
+      "spread": {
+        "frame": 0,
+        "cpu": 0.5,
+        "dsp1to4": 0.6,
+        "dsp5to8": 1.6,
+        "frameMax": 3.3,
+        "dsp1to4Peak": 1.5,
+        "dsp5to8Peak": 0.6
       }
-    ],
-    "releaseSourceVersion": "0.2.2-experimental",
-    "releaseSourceCommit": "ef6099b0a29b971a23ab397cd284819ca6774727"
+    },
+    "inUseAdds": {
+      "frame": 1,
+      "cpu": 0.6,
+      "dsp1to4": 1.8,
+      "dsp5to8": -3.3,
+      "dsp1to4Peak": 1.3,
+      "dsp5to8Peak": -3.3
+    },
+    "inUseOn": "T5 FX1",
+    "stockCompressor": {
+      "frame": 61.7,
+      "frameMax": 99.1,
+      "frames": 67191,
+      "skipped": 0,
+      "cpu": 75,
+      "dsp1to4": 56.8,
+      "dsp5to8": 47.5,
+      "dsp1to4Peak": 59.6,
+      "dsp5to8Peak": 49.6,
+      "readings": 3,
+      "spread": {
+        "frame": 0,
+        "cpu": 0.2,
+        "dsp1to4": 1.1,
+        "dsp5to8": 0.3,
+        "frameMax": 0.5,
+        "dsp1to4Peak": 0,
+        "dsp5to8Peak": 0
+      }
+    }
   }
 }

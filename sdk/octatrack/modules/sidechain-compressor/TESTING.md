@@ -18,7 +18,28 @@ Version **0.2.3-experimental**, recorded **11 December 2026** (0.2.2: 3 November
 
 - **Precheck against `sc_norm` (Unicorn, ColdFire V4e):** the precheck and the module's own `sc_norm` linked together, run on 4,000 random fixtures of the working store, the live FX ids and the lane: the precheck says "write" exactly when `sc_norm` changes a byte (1,951 write, 2,049 nothing), and on the nothing path every register and the CCR are as on entry (a3 = `0x80000a50`, the displaced instruction). The precheck on main fails the same check at the second fixture.
 - **Packages:** rebuilt in the isolated toolchain and imported; the DSP package keeps 677 words.
-- **Test procedure:** `npm run test:procedure -- sidechain-compressor`, package `f85bb987` (bound to development twin `d293ee75`, which carries this branch's controller row): to be run.
+- **Test procedure:** `npm run test:procedure -- sidechain-compressor --no-emulator` stops at step 1: `module:doctor`'s red lines are this run's own outputs (price, captures) and the base rebuild (USB package version, cost at rest). The unit steps below ran by hand with the same tools, as Mute Modes 0.2.5's USB run did.
+
+### USB package on the Modwerk base (MKI, 12 December 2026)
+
+The author's Octatrack MKI (OS 1.40C) with the release base 0.8.6 flashed (identity `e05aee5b…`). Development twin `d293ee75` (identity `5b44d8c5…`, this branch's Sidechain and Output Matrix controller rows, `--dev`, no `--sample-editor`) RAM-booted. Package `f85bb987…`, always as a trial (`device try`) that was rolled back; nothing kept, nothing flashed. Scene: the author's project, bank A, Part 1 reloaded to its saved copy, pattern A01 with trigs on all 8 tracks, T5 FX1 CHORUS.
+
+- **#2789 on this package.** With no module, picking COMPRESSOR on T5 FX1 stores page 2 as `00 01 7f 00 00 00` (RMS, MON 1, KEY 127, KGN, KBAS, KWID 0): the reported bytes. With the package installed over it, the Part store and the live lane both read `00 02 00 40 00 7f`: MON OFF, KEY OFF, the side-chain defaults. The SETUP page shows MON OFF and KEY OFF.
+- **A real setting is kept.** KEY turned to T8 with KGN 64: `00 02 08 40 00 7f`, unchanged, the page showing T8. KEY T3 and KEY T2 likewise.
+- **MON switch.** MON byte 3: the switch shows ON; byte 2: OFF.
+- **Trials.** Four trials, each ending "no crash, stall, freeze or skipped track logged" and rolled back cleanly. During one, the author listened (reported, every check passing): ducking from a playing KEY track, MON ON playing the key and OFF restoring the track, and a COMPRESSOR set up on stock firmware loading KEY OFF / MON OFF with the track not silent. The author then power-cycled the unit, with that trial still open; it came back on the flashed base (the trial not kept) with no crash record in the diagnostic log.
+- **CPU price** (`device:price`, 3 readings of 8 s each state, playing; the in-use and stock-COMPRESSOR states read by hand with the same measure, since the package declares no slot): `evidence/cpu-price.json`, `resources.cpuPrice` 1.0.
+
+| state | frame interrupt | longest frame | CPU meter | DSP T1-4 | DSP T5-8 | skipped |
+|---|---|---|---|---|---|---|
+| before (T5 FX1 CHORUS) | 61.7 % | 102.4 % | 75.2 % | 55.7 % | 53.4 % | 0 |
+| stock COMPRESSOR on T5 FX1, no module | 61.7 % | 99.1 % | 75.0 % | 56.8 % | 47.5 % | 0 |
+| installed, used nowhere | 62.5 % | 99.3 % | 75.7 % | 58.2 % | 54.2 % | 0 |
+| on T5 FX1, keyed from T3 | 62.7 % | 100.3 % | 75.8 % | 57.5 % | 50.1 % | 0 |
+
+- **Cost at rest against 0.2.2, same unit and scene.** 0.2.2 read +0.4 frame at rest on the owner's MKII (32.6 % baseline). To tell the version from the conditions, 0.2.2's released package (`ba32f3bb…`) was priced on a twin of this branch's base commit (`4cbb5b63f`, twin `01f817f8`), then this package again on `d293ee75`, back to back after the power cycle: 0.2.2 58.2 % before, 58.8 % at rest (+0.6 frame, +0.3 CPU); 0.2.3 58.1 % before, 58.9 % at rest (+0.8 frame, +0.8 CPU). At rest, both run the same 155 instructions a frame in the precheck with no COMPRESSOR anywhere (Unicorn, both prechecks; 0.2.3's code is longer only on the COMPRESSOR path). The difference to the MKII reading is the unit and the scene; both versions are above the 0.2 limit.
+- **Captures.** The three OT UI pictures retaken from this unit's LCD with this package in a trial (`media/capture.json`); they replace 0.2.2's ot_emu captures (MKII panel).
+- **Not tested on the Modwerk base.** The package kept through Keep, a power cycle and a project reload (every check above ran in trials); FX2; two instances on both cores; the rebuilt base with this controller row; an MKII; `evidence/performance.json` (`perf:audit`).
 
 ## 0.2.2-experimental
 

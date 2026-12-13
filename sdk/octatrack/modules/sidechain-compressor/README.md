@@ -68,9 +68,9 @@ Every download carries Modwerk's core logger; the module's pages are identical w
 
 ### Limitations
 
-- Original OS **1.40C**, Octatrack MKI/MKII; the captured panel is MKII.
+- Original OS **1.40C**, Octatrack MKI/MKII; the captured panel is MKI.
 - Its core-private keybus and cross-core window overlap BusDelay and BusVerb, which Modwerk does not carry; the native resource ledger refuses them beside it.
-- A COMPRESSOR whose KEY holds a value above T8 is treated as never set up and reset to the side-chain defaults (MON OFF, KEY OFF, KGN 64, KBAS OFF, KWID OFF). Only stock firmware leaves such a value; a KEY of OFF or T1-T8 is never changed.
+- A COMPRESSOR set up on stock firmware is treated as never set up and reset to the side-chain defaults (MON OFF, KEY OFF, KGN 64, KBAS OFF, KWID OFF): a KEY above T8, or KEY T8 with KGN 0, KBAS OFF and KWID 0 (stock's KEY 127 arrives as T8), or a MON byte other than OFF or ON. Any other KEY of OFF or T1-T8 is kept as set.
 - Over USB it needs the beta base that carries 0.2.0's engine; that base also recognises 0.2.0's page 2 at power-up, so a bank holding a side-chain COMPRESSOR is restored as saved.
 - The DSP figures are emulator measurements of whole core loops on a real project, not chip timing; see TESTING.md.
 - Firmware, private project/card state and extracted stock bytes stay local.
@@ -93,7 +93,7 @@ No Elektron firmware or private project/card is part of this source distribution
 
 ## Screens and audio
 
-These unedited MKII framebuffer captures, taken on Modwerk's build of the module, show selection/SETUP, the main page and KEY T2 chosen with encoder C. [Capture provenance](media/capture.json) preserves the exact panel plan, source/image/emulator/card hashes and setup. [Media rights](media/LICENSE.md) reserves underlying Elektron rights. No audio is included.
+These unedited LCD captures, taken over USB on an MKI with this version's package installed, show selection/SETUP, the main page and KEY T2 chosen with encoder C. [Capture provenance](media/capture.json) records the navigation, the base, image and package hashes and the setup. [Media rights](media/LICENSE.md) reserves underlying Elektron rights. No audio is included.
 
 ![COMPRESSOR selected in FX1 SETUP](media/ot-compressor-selection.png)
 

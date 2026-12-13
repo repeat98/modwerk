@@ -217,12 +217,12 @@
       }
     },
     "cpuPrice": {
-      "value": 0.5,
+      "value": 1,
       "unit": "percent-of-frame",
       "measure": "frame-interrupt",
       "tool": "npm run device:price -- --write",
-      "date": "2026-11-21",
-      "conditions": "Octatrack MKII, owner scratch A01 and saved Part 4 with trigs on tracks 1–7. T5 FX1 NONE at baseline, COMPRESSOR on T5 FX1 keyed from T1 in use. The stock-compressor reading is also retained.; base 8850f5399c453b9c (development twin, ef6099b0a); 8 s per reading. Frame interrupt 32.6 % before, 33 % installed and used nowhere, 33.1 % on T5 FX1; CPU meter 45 % before, 45.7 % at rest, 45.3 % in use.",
+      "date": "2026-12-13",
+      "conditions": "Octatrack MKI, the author's project, bank A, Part 1 (its saved copy), pattern A01 with trigs on all 8 tracks, playing. T5 FX1 CHORUS at baseline; in use: COMPRESSOR on T5 FX1 keyed from T3, picked and set by hand during the trial and read with device:price's measure (the package declares no slot). The stock-compressor reading (COMPRESSOR on T5 FX1, no module) is also retained.; base Modwerk base 0.8.6 + development twin d293ee75 of this branch (RAM boot), MKI; 3 readings of 8 s a state. Frame interrupt 61.7 % before, 62.5 % installed and used nowhere, 62.7 % on T5 FX1; CPU meter 75.2 % before, 75.7 % at rest, 75.8 % in use.",
       "source": "evidence/cpu-price.json"
     }
   },
@@ -438,53 +438,53 @@
   "media": [
     {
       "path": "media/ot-compressor-selection.png",
-      "captureType": "emulator",
+      "captureType": "hardware",
       "caption": "Select the track to duck, hold FUNC and press FX1, turn LEVEL to COMPRESSOR and press YES.",
-      "alt": "Actual Octatrack FX1 SETUP chooser with COMPRESSOR selected: RMS, MON OFF, the KEY switch, KGN, KBAS and KWID with its link clip.",
-      "credit": "Modwerk contributors (capture plan); actual ot_emu LCD, 24 October 2026.",
+      "alt": "Actual Octatrack MKI EFFECT 1 SETUP chooser with COMPRESSOR selected: RMS, the MON switch at OFF, the KEY switch at OFF, KGN, KBAS and KWID with its link clip.",
+      "credit": "Zac Kyoti; underlying Octatrack UI by Elektron",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
       "otUi": {
         "page": "FX1 SETUP",
         "shows": "location-and-controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.2.2-experimental",
-        "imageSha256": "fb7c5e31ce9535f86b3bcc86830df75eba409bb4c5570f48cd9da3bd6545d2cc",
-        "setup": "Headless ot_emu; MKII panel; stopped transport; 128×64 LCD at integer scale 6. Empty scratch card; no project loaded."
+        "moduleVersion": "0.2.3-experimental",
+        "imageSha256": "635244ee0f4f814c75c134c2ad5a367b1ef056d0d4f901a2b12f402470ba1029",
+        "setup": "Captured over USB from the LCD of the author's Octatrack MKI (OS 1.40C, a development twin d293ee75 of the Modwerk base carrying this branch's Sidechain controller row, built without --sample-editor and RAM-booted beside the flashed release base 0.8.6; imageSha256 is that twin's MAIN image) with the development session's png step on 12 December 2026, with this version's package f85bb987 in a trial on the author's project (bank A, Part 1, stopped). 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited."
       }
     },
     {
       "path": "media/ot-compressor-main.png",
-      "captureType": "emulator",
+      "captureType": "hardware",
       "caption": "Press FX1, then raise RAT and lower THRS for more compression. MIX 0 is dry.",
-      "alt": "Actual Octatrack COMPRESSOR FX1 main page showing the six retained stock compression controls.",
-      "credit": "Modwerk contributors (capture plan); actual ot_emu LCD, 24 October 2026.",
+      "alt": "Actual Octatrack MKI COMPRESSOR FX1 main page showing the six retained stock compression controls.",
+      "credit": "Zac Kyoti; underlying Octatrack UI by Elektron",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
       "otUi": {
         "page": "FX1 main",
         "shows": "controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.2.2-experimental",
-        "imageSha256": "fb7c5e31ce9535f86b3bcc86830df75eba409bb4c5570f48cd9da3bd6545d2cc",
-        "setup": "Headless ot_emu; MKII panel; stopped transport; 128×64 LCD at integer scale 6. Empty scratch card; no project loaded."
+        "moduleVersion": "0.2.3-experimental",
+        "imageSha256": "635244ee0f4f814c75c134c2ad5a367b1ef056d0d4f901a2b12f402470ba1029",
+        "setup": "Captured over USB from the LCD of the author's Octatrack MKI (OS 1.40C, a development twin d293ee75 of the Modwerk base carrying this branch's Sidechain controller row, built without --sample-editor and RAM-booted beside the flashed release base 0.8.6; imageSha256 is that twin's MAIN image) with the development session's png step on 12 December 2026, with this version's package f85bb987 in a trial on the author's project (bank A, Part 1, stopped). 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited."
       }
     },
     {
       "path": "media/ot-sidechain-key-selected.png",
-      "captureType": "emulator",
+      "captureType": "hardware",
       "caption": "Back in SETUP, set KEY with encoder C: T2, shown here, ducks this track whenever T2 plays.",
-      "alt": "Actual Octatrack COMPRESSOR FX1 SETUP showing the KEY switch at T2 beside MON, KGN, KBAS and KWID.",
-      "credit": "Modwerk contributors (capture plan); actual ot_emu LCD, 24 October 2026.",
+      "alt": "Actual Octatrack MKI COMPRESSOR EFFECT 1 SETUP showing the KEY switch at T2 beside the MON switch at OFF, KGN, KBAS and KWID.",
+      "credit": "Zac Kyoti; underlying Octatrack UI by Elektron",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
       "otUi": {
         "page": "FX1 SETUP",
         "shows": "controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.2.2-experimental",
-        "imageSha256": "fb7c5e31ce9535f86b3bcc86830df75eba409bb4c5570f48cd9da3bd6545d2cc",
-        "setup": "Headless ot_emu; MKII panel; stopped transport; 128×64 LCD at integer scale 6. Empty scratch card; no project loaded."
+        "moduleVersion": "0.2.3-experimental",
+        "imageSha256": "635244ee0f4f814c75c134c2ad5a367b1ef056d0d4f901a2b12f402470ba1029",
+        "setup": "Captured over USB from the LCD of the author's Octatrack MKI (OS 1.40C, a development twin d293ee75 of the Modwerk base carrying this branch's Sidechain controller row, built without --sample-editor and RAM-booted beside the flashed release base 0.8.6; imageSha256 is that twin's MAIN image) with the development session's png step on 12 December 2026, with this version's package f85bb987 in a trial on the author's project (bank A, Part 1, stopped). 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited."
       }
     }
   ]
