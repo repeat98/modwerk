@@ -13,7 +13,7 @@ devices (Zoom and the rest) build only from the musician's own file.
 | Served | `GET /api/bases` (the manifest: machine, identity, layout or OS, SHA-256, size; public) and `GET /api/bases/<machine>/<identity>` (the file for verified members), `server/base-images.ts` |
 | Checked | The site (`src/config/hosted-bases.ts`) refuses a file whose bytes differ from the manifest, an image whose identity is not the published one for its layout, and an OS file that is not a supported release; the Octatrack's IDENTIFY then confirms the base on the unit |
 | Octatrack | The install guide offers the prebuilt base; when the current base has none yet, it builds the base in the browser from Modwerk's copy of OS 1.40C. "Use my own OS 1.40C file" stays |
-| Digitakt II | Setup downloads the prebuilt SYX for both install and update. The package identity, OS, file length and SHA-256 must match the site. If missing, use hosted stock or a personal OS file. Local rehearsals keep their own pins. |
+| Digitakt II | Setup downloads the prebuilt SYX for both install and update. The package identity, OS, file length and SHA-256 must match the site. Retry an interrupted download in Setup. If no prebuilt image is listed, use hosted stock or a personal OS file. Local rehearsals keep their own pins. |
 | Other machines | The Configuration page takes Modwerk's copy of the newest supported OS (a verified member's browser, never saved), with the other hosted releases to pick and "Use my own file". A musician's own saved file wins |
 
 ## Publish

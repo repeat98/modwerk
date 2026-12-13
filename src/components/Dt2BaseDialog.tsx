@@ -111,9 +111,10 @@ export function Dt2BaseDialog({ link, update, hostedBase, diagnosticsStep, onSte
   const result = buildState.phase === 'built' ? buildState.result : undefined
   const image = source === 'build' ? dt2InstallImage(result?.files) : source === 'host' ? undefined : source
   useEffect(() => {
-    if (source !== 'host' || stage !== 'build' || !hostedBase || !accepted) return
+    if (source !== 'host' || stage !== 'build' || !accepted) return
+    // Losing the verified session while waiting also returns to the local OS picker.
     let live = true
-    void hostedBase().then(bytes => {
+    void Promise.resolve().then(() => live ? hostedBase?.() : undefined).then(bytes => {
       if (live) setSource(bytes ?? 'build')
     }, error => {
       if (!live) return
@@ -288,6 +289,8 @@ export function Dt2BaseDialog({ link, update, hostedBase, diagnosticsStep, onSte
       </>}
       {stage === 'build' && source === 'build' && <>
         {downloadError && <p role="alert">{downloadError} You can still build from OS 1.17 below.</p>}
+        {downloadError && hostedBase && !localInstall && firmware.state === 'empty' && !firmware.hostedLoading &&
+          <button type="button" className="button button-quiet" onClick={() => { setDownloadError(''); setSource('host') }}>Retry download</button>}
         <h3 id="base-stage-title" data-stage-title tabIndex={-1}>{ready ? 'Build the base' : 'The OS it builds from'}</h3>
         <DigiFirmwarePanel name={name} releases={device.firmware?.releases ?? []} firmware={firmware} />
         <p role={failed ? 'alert' : 'status'}>{buildMessage}</p>

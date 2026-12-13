@@ -8,9 +8,14 @@ import { baseLayout, buildLayout, type BaseLayout } from '../engine/elekloader/b
 import { STEP_IDENTITIES } from '../engine/elekloader/base-step'
 import type { BaseImage } from '../components/BaseInstallDialog'
 
-let manifest: Promise<HostedBase[]> | undefined
-/** The hosted images, read once per page; none when the service is unreachable. */
-export const hostedBases = () => manifest ??= api<HostedBaseManifest>('/bases').then(value => Array.isArray(value?.images) ? value.images : [], () => [])
+let manifest: Promise<HostedBase[] | undefined> | undefined
+/** Share concurrent reads. Only a valid index (including an empty one) lasts for the page. */
+function hostedIndex() {
+  const unavailable = () => { manifest = undefined; return undefined }
+  return manifest ??= api<HostedBaseManifest>('/bases').then(value =>
+    Array.isArray(value?.images) && value.images.every(image => image && typeof image === 'object') ? value.images : unavailable(), unavailable)
+}
+export const hostedBases = async () => await hostedIndex() ?? []
 
 /** The hosted Octatrack image the site would build for this layout, if one is hosted. */
 export function hostedOctatrackEntry(images: readonly HostedBase[], layout?: BaseLayout, step = false) {
@@ -34,7 +39,9 @@ export async function hostedOctatrackBase(layout?: BaseLayout, step = false): Pr
 // A stock image, a different base or a corrupt copy can never fill this slot.
 export async function hostedDigitaktIIBase(): Promise<ArrayBuffer | undefined> {
   const { DT2_HOSTED: pin } = await import('../engine/elektron/dt2-base-catalog')
-  const entry = (await hostedBases()).find(image => image.machine === pin.machine && image.identity === pin.identity && !image.stock && !image.step)
+  const images = await hostedIndex()
+  if (!images) throw new Error('Modwerk couldn’t load the list of prebuilt bases.')
+  const entry = images.find(image => image.machine === pin.machine && image.identity === pin.identity && !image.stock && !image.step)
   if (!entry) return undefined
   if (entry.os !== pin.os || entry.sha256 !== pin.sha256 || entry.size !== pin.size)
     throw new Error('The hosted Digitakt II base does not match this installer.')
