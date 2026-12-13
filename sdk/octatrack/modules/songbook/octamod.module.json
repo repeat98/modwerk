@@ -73,10 +73,10 @@
     "effectId": null
   },
   "resources": {
-    "recorded": "2026-12-09",
+    "recorded": "2026-12-13",
     "storage": {
       "label": "ColdFire code",
-      "display": "134632 bytes",
+      "display": "137748 bytes",
       "value": null,
       "unit": "see display",
       "method": "static",
@@ -85,7 +85,7 @@
     },
     "processing": {
       "label": "ColdFire worst event",
-      "display": "13997734 cycles/event",
+      "display": "14522952 cycles/event",
       "value": null,
       "unit": "see display",
       "method": "emulator",
@@ -118,8 +118,8 @@
       "unit": "percent-of-frame",
       "measure": "frame-interrupt",
       "tool": "npm run device:price -- --write",
-      "date": "2026-12-09",
-      "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); base development twin 355cfdfa of base 0.8.6, MKI, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 62.4 % before, 62.5 % installed and used nowhere; CPU meter 69.8 % before, 70.1 % at rest.",
+      "date": "2026-12-13",
+      "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); base development twin 355cfdfa of base 0.8.6, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 34 % before, 34.1 % installed and used nowhere; CPU meter 49.5 % before, 49.6 % at rest.",
       "source": "evidence/cpu-price.json"
     }
   },
@@ -127,27 +127,27 @@
     "report": "TESTING.md",
     "summary": "Host gate (verify.py, 97 checks, a missing, unreadable or partly written book 1 backup, a file that fails to open once and a reload after it among them; several replaying the unit's event orders and stock's two load jobs); stock's file format for arr09 and up, the list redraw and per-book choice under ot_emu. On the developer's MKI (OS 1.40C): switching books 1-16, per-book choice, the playing refusal, ARR SAVE/RELOAD, FUNC + PLAY clears and their undo, a power cycle and arranger mode after LOAD (build c5027552c, base 0.7.5); LOAD and RELOAD returning to book 2 in arranger mode with book 1 intact, the main screen and PLAY on the returned book (build f068cd608, base 0.7.13, beside USB AUDIO), as the developer reported them; distinct books 1 and 2 kept through a power cycle and through a trial of another build with Undo, each followed by SYNC TO CARD (build b976e98ff, package 37f7e94f, base 0.7.13), as the developer reported them; a LOAD of another project and back, each on its own book and arrangement with the list cursor on it, PLAY and LEFT/RIGHT after it (build 85d544a68, package 81eb7172, base 0.7.13), as the developer reported them.",
     "hardwareStatus": "reported",
-    "evidenceRevision": "f217e75e3990e337cc8e1ed2e2f8455158473c95",
+    "evidenceRevision": "0520176cd494d2ba9528c0c86d96caddb1f50cae",
     "gates": [
       "Worst-case cycles under parameter modulation and maximum load",
       "Exact memory region and maximum-instance totals",
       "Owner-reviewed real-hardware evidence with actual coverage and limitations"
     ],
     "qualification": {
-      "moduleVersion": "0.2.2-experimental",
-      "sourceSha256": "226088b01eba080fc6d8bcbeef7d03313666c42cde1bda4a66b70b8a513c8107",
+      "moduleVersion": "0.2.3-experimental",
+      "sourceSha256": "482778aa9178b53b425f00dfedb0c8b7723642a6a97fa7932ff4d6c405ed7312",
       "cycles": [
         {
           "processor": "coldfire",
-          "worstCase": 13997734,
-          "maxConfiguration": 13997734,
+          "worstCase": 14522952,
+          "maxConfiguration": 14522952,
           "maxInstances": 1,
           "budget": 26600000,
           "unit": "cycles/event",
           "method": "emulator",
           "conditions": {
-            "parameterExtremes": "The dearest event is a book switch away from book 1: stock's writer saves arr01-08, the module writes book 1's backup (arr01.bak-arr08.bak) and reads the next book's 8 files, then fingerprints the 8 slots (90,440 bytes). 13,997,734 instructions from the writer's entry (0x400915ac) to its return (0x40091a76) on book 1 to 2; book 2 to 1 (backup read back) 7,967,323.",
-            "parameterModulation": "Not applicable: no parameters or audio; one switch per LEFT/RIGHT or trig press in ARR > BOOKS, stopped, or one return after a project load.",
+            "parameterExtremes": "The dearest event is a book switch away from book 1: stock's writer saves arr01-08, the module writes book 1's backup (arr01.bak-arr08.bak) and reads the next book's 8 files, then fingerprints the 8 slots (90,440 bytes). 14,522,952 instructions from the writer's entry (0x400915ac) to its return (0x40091a76) on book 1 to 2; book 2 to 1 (backup read back) 9,066,567. From 0.2.3 a slot whose fingerprint matches the file it came from is not written again; the emulator run starts from a fresh project, so every slot is still written here. On the MKII (timing build, 13 Dec 2026) the module's own writes took 0.03 s for unchanged books; stock's SYNC TO CARD job around them takes about 0.3-0.5 s.",
+            "parameterModulation": "Not applicable: no parameters or audio; one switch per LEFT/RIGHT or trig press in ARR > BOOKS, stopped (over a setlist, YES on another book's arrangement), or one return after a project load.",
             "modeSwitching": "Both directions measured; a switch between two other books writes and reads 8 files each and no backup, so it lies between the two.",
             "maxLoad": "Executed ColdFire instructions under ot_emu, interrupts and every other task in that window included; one instance (the module is project-wide). Budget: 100 ms of ColdFire time at 266 MHz, a responsiveness target for a key press, as Apply Scene's; the switch runs inside stock's SYNC TO CARD job on the card task, refused while playing.",
             "inputConditions": "Empty arrangements; the arrangement blocks are fixed-size, so their content does not change the writes, reads or the fingerprint. Executed instructions, not cycles: cache and wait states are not modelled, and card time on the unit is not measured."
@@ -160,17 +160,17 @@
           {
             "name": "ColdFire code and data of the USB package",
             "space": "cpu-ram",
-            "words": 33212,
+            "words": 34204,
             "wordBits": 8,
-            "bytes": 33212,
+            "bytes": 34204,
             "scope": "shared"
           },
           {
             "name": "ColdFire bss of the USB package",
             "space": "cpu-ram",
-            "words": 101420,
+            "words": 103544,
             "wordBits": 8,
-            "bytes": 101420,
+            "bytes": 103544,
             "scope": "shared"
           },
           {
@@ -183,28 +183,29 @@
           }
         ],
         "perInstanceBytes": 0,
-        "sharedBytes": 134652,
+        "sharedBytes": 137768,
         "maxInstances": 1,
-        "totalBytes": 134652,
-        "conditions": "The unit as the USB package 0f04d409 carries it: 33,212 bytes of code and data and 101,420 of bss (the package header; 90,432 of it the setlist's 16 song blocks), plus the 20-byte battery RAM record at 0x100f8f10. On the card: arr09.work-arr128.work and their .strd copies (stock arrangement files), arr01.bak-arr08.bak, arrbook.work/.strd, the setlist file, and arrNN.sl with arrlend.work (the book's arrangements 7 and 8 while a setlist borrows them) in the project folder. No DSP memory.",
+        "totalBytes": 137768,
+        "conditions": "The unit as the USB package 5b8d659d carries it: 34,204 bytes of code and data and 103,544 of bss (the package header; 90,432 of it the setlist's 16 song blocks and 2,048 the cache of the 16 books' arrangement names), plus the 20-byte battery RAM record at 0x100f8f10. On the card: arr09.work-arr128.work and their .strd copies (stock arrangement files), arr01.bak-arr08.bak, arrbook.work/.strd, the setlist file, and arrNN.sl with arrlend.work (the book's arrangements 7 and 8 while a setlist borrows them) in the project folder. No DSP memory.",
         "report": "TESTING.md"
       },
-      "imageSha256": "0f04d409f42ce91b91886530fc672e18451c3a3c390f4d7de0e1c71bafe918de",
+      "imageSha256": "5b8d659dbc01fbad8c9f95bd9f0a325327f2af32a30da954aa4344ec328217df",
       "hardware": {
         "kind": "functional",
         "status": "reported",
-        "model": "MKI",
-        "testedOn": "2026-12-09",
+        "model": "MKII",
+        "testedOn": "2026-12-13",
         "tester": "Andrey-Sidorkin",
-        "sourceRevision": "f217e75e3990e337cc8e1ed2e2f8455158473c95",
-        "imageSha256": "0f04d409f42ce91b91886530fc672e18451c3a3c390f4d7de0e1c71bafe918de",
-        "summary": "On the developer's Octatrack MKI (OS 1.40C), package 0f04d409 built from f217e75e: npm run test:procedure steps 1-4 and 6-10 passed on the development twin 355cfdfa of base 0.8.6, booted in RAM over the flashed release base 0.8.6, on a scratch project (scripted pass, soak, cost at rest, put back). By hand on the flashed base 0.8.6 in the developer's set of 12 modules, on the same code but for the start-up name check (e1e0536e): with per-pattern tempo on, a setlist left for pattern mode and CUE + YES there no longer write a song's tempo into the pattern in front (D02 stays 70 after D01 and back); CUE + YES in pattern mode is stock's; FUNC + PATTERN while a setlist plays shows STOP TO LEAVE SETLIST; stopped, pattern mode and back returns to the setlist on the same song. Earlier versions' hand results (books, setlists, power cycles, LOAD and RELOAD) are in TESTING.md.",
+        "sourceRevision": "0520176cd494d2ba9528c0c86d96caddb1f50cae",
+        "imageSha256": "5b8d659dbc01fbad8c9f95bd9f0a325327f2af32a30da954aa4344ec328217df",
+        "summary": "On the developer's Octatrack MKII (OS 1.40C), package 5b8d659d built from 0520176c: npm run test:procedure steps 1-10 passed on the development twin 355cfdfa of base 0.8.6, booted in RAM over the flashed release base 0.8.6, on a scratch project (emulator rehearsal, scripted pass, soak, cost at rest, put back). By hand on the flashed base 0.8.6 with 120 s trials of the same package: ARR > BOOKS opened over a playing setlist keeps it; LEFT, RIGHT and trig keys there show other books' names without switching; CUE + YES adds from the book shown; YES on a shown book's arrangement ends the setlist, switches and chooses it; FUNC + ARR while a setlist plays shows STOP TO LEAVE SETLIST. A timing build measured a book switch at about 0.5-0.8 s, most of it stock's SYNC TO CARD job; unchanged slots are no longer written. Earlier versions' hand results (books, setlists, power cycles, LOAD and RELOAD) are in TESTING.md.",
         "limitations": [
           "Step 11 not done: no png: screenshot of each screen compared with the README, no MAIN and CUE recording over USB (the module plays no sound of its own).",
           "A setlist hand-over where the next song starts on the same pattern the last one ended on was not played on the unit (the developer's sets have none); the host gate covers the reset there.",
           "USB DISK MODE left from the unit while the Mac still holds the card froze the unit once in stock's mass-storage code (freeze PC 0x4001d078), the open failure in sdk/octabam/docs/FAILURE_MODES.md; leaving by Eject on the Mac did not.",
           "A power cycle in the middle of a book switch or a SAVE TO NEW copy was not tried.",
-          "Twice on 9 December 2026 an update installed on the developer's MKI left book 1 showing book 2's arrangements until RELOAD (card files intact); not reproduced on the development twin with one module or with the developer's set. 0.2.2 compares the slots' names with book 1's files after every start and keeps another book's slots as that book; on package 0f04d409 the developer's MKI kept book 1 through a Keep and a power cycle, kept book 2 open through a power cycle, and kept book 1 with an unsaved rename through a power cycle."
+          "Twice on 9 December 2026 an update installed on the developer's MKI left book 1 showing book 2's arrangements until RELOAD (card files intact); not reproduced on the development twin with one module or with the developer's set. 0.2.2 compares the slots' names with book 1's files after every start and keeps another book's slots as that book; on package 0f04d409 the developer's MKI kept book 1 through a Keep and a power cycle, kept book 2 open through a power cycle, and kept book 1 with an unsaved rename through a power cycle.",
+          "0.2.3 was tested on the MKII only, in 120 s trials and RAM boots: no Keep, no power cycle with 0.2.3 saved; persistence rests on 0.2.2's MKI results and the host checks (325, 0 failed)."
         ],
         "report": "TESTING.md"
       },
@@ -217,7 +218,7 @@
             "Back in ARR > BOOKS, press CUE + YES on it: it goes to setlist 1.",
             "Press LEFT: BOOK 1, your original arrangements. Add one of them with CUE + YES too.",
             "Open SETLSTS, press YES on the first song, close the menu with NO and press PLAY: book 2's song, then book 1's, without a gap.",
-            "Stop and open ARR > BOOKS to end the setlist; step back to book 1 before you finish."
+            "Stop, open ARR > BOOKS and press YES on an arrangement of book 1 to end the setlist."
           ]
         },
         "screenshots": [
