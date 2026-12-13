@@ -9,6 +9,7 @@ import { OCTATRACK_SYNC, type SyncMachine } from './sync-machine'
 import { BaseLayoutRequired, BaseUpdateRequired, ModuleSetError, setLayout, SetLimitError } from '../engine/elekloader/module-set'
 import { baseLayout, layoutName, type BaseLayout } from '../engine/elekloader/base-variants'
 import { comesWithBase, USB_AUDIO_MODULE, USB_AUDIO_PACKAGED } from '../config/usb-audio'
+import { siteUpdated } from '../hooks/useBaseInstallPrompt'
 import { useOctatrackLink } from '../hooks/useOctatrackLink'
 import { moduleCaution } from '../catalog/module-cautions'
 import { isModuleAvailable } from '../catalog/availability'
@@ -149,8 +150,12 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
     setPreparing(true); setError(''); setPreparationError(undefined)
     installing.current = [...changes?.add ?? [], ...updates]
     let prepared
-    try { prepared = await (download ? prepareUpdate(set, download.signal) : prepareUpdate(set)) }
-    catch (failure) {
+    try {
+      prepared = await (download ? prepareUpdate(set, download.signal) : prepareUpdate(set))
+      // A cached package can match this tab's hash yet roll back a newer module on the same base.
+      if (download && updates.length && await siteUpdated(download.signal))
+        throw new Dt2DownloadError('Modwerk has changed. Nothing was sent. Reload this page before updating modules.')
+    } catch (failure) {
       const obsolete = stale()
       download?.abort()
       if (obsolete) return

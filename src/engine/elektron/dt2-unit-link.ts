@@ -475,7 +475,8 @@ export class Dt2Link {
         return
       }
       const transient = read && unconfirmed(read.identity, read.set)
-      if (read?.set && !dt2RestoreState(read.identity) && !transient && read.set !== this.last?.set)
+      // An older tab may know only runtime ids for newer effects. Leave the newer site’s update list intact.
+      if (read?.set && read.set !== this.last?.set && !transient && !dt2RestoreState(read.identity) && dt2Build(read.identity) !== 'newer')
         rememberInventory(dt2BaseName(read.identity), dt2Inventory(read.set))
       // A reinstall can return the exact same public state. Wake subscribers
       // on the reset, without repainting Status at every ordinary poll.

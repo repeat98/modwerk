@@ -6,6 +6,7 @@
 import MANIFEST from '../assets/digitakt-ii-module-packages.json'
 import type { Inventory, InventoryChanges, InventoryTarget } from '../../config/inventory'
 import type { SetChange } from '../elekloader/octatrack-link'
+import type { Dt2Build } from './dt2-base'
 import type { Dt2SetModule } from './dt2-link'
 import { dt2Preview } from './dt2-preview'
 import { sha } from './bytes'
@@ -19,14 +20,15 @@ const byModule = (module: string) => DT2_PACKAGES.find(row => row.module === mod
 export const dt2ModuleId = (module: Pick<Dt2SetModule, 'id'>) => byModule(module.id)?.id ?? module.id
 
 /** Map the unit's runtime ids to site ids. Preserve unknown modules by id and switched-off packages in offIds. */
-export function dt2Inventory(kept: readonly Dt2SetModule[]): Inventory {
+export function dt2Inventory(kept: readonly Dt2SetModule[], build?: Dt2Build): Inventory {
   const id = dt2ModuleId
   const on = kept.filter(module => module.on), local = kept.filter(module => !byModule(module.id))
   return {
     moduleIds: on.map(id), removedStockFx: [],
     offIds: kept.filter(module => !module.on).map(id),
     // Publishing a replacement activates it. Defer an off module until the musician turns it on.
-    outdated: on.filter(module => module.sha && byModule(module.id) && !byModule(module.id)!.sha256.startsWith(module.sha)).map(id),
+    // Different hashes on a newer base may already be ahead of this tab.
+    outdated: build === 'newer' ? [] : on.filter(module => module.sha && byModule(module.id) && !byModule(module.id)!.sha256.startsWith(module.sha)).map(id),
     ...local.length ? { localNames: Object.fromEntries(local.map(module => [module.id, 'Module ' + module.id])) } : {},
   }
 }

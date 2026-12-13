@@ -200,7 +200,9 @@ HELLO keeps a trial alive. Never poll it to discover another client's trial. An 
 base update on a release with FX checks it once before sending. Tabs on the same origin
 use a Web Lock for the whole sync or base transfer. A trial removal can shorten SET
 without changing any remaining hash. Compare its size with the saved count before
-remembering the list.
+remembering the list. An older site must leave a newer base’s remembered inventory alone.
+A different package hash cannot tell which version came first. If the site has changed,
+reload before replacing modules, even when the base version still matches.
 Pin the trial reply. Check its base, session, transaction, generation and active set on every
 HELLO before Keep or Undo, including automatic saves and retries. If the trial changed, stop
 pinging and leave the new trial and its display alone. If ENTER returns unsafe during the
