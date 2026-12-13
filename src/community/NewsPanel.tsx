@@ -3,7 +3,7 @@ import { api, post } from './api'
 import { BETA_INVITATION_PLACEHOLDER, BETA_TESTER_LIMIT, betaInvitationRoute } from '../config/beta-invitation'
 import { ForumPostBody } from './ForumPostBody'
 
-type Campaign = { id: string; subject: string; body: string; beta_invitation: number; status: 'draft' | 'sending' | 'sent' | 'cancelled'; created_at: string; scheduled_at: string | null; recipient_count: number; sent: number; failed: number; skipped: number; queued: number }
+type Campaign = { templateUnavailable?: boolean; id: string; subject: string; body: string; beta_invitation: number; status: 'draft' | 'sending' | 'sent' | 'cancelled'; created_at: string; scheduled_at: string | null; recipient_count: number; sent: number; failed: number; skipped: number; queued: number }
 type Overview = { optIns: number; dailyLimit: number; emailAvailable: boolean; testAvailable: boolean; campaigns: Campaign[] }
 const errorText = (error: unknown) => error instanceof Error ? error.message : 'The request could not be completed.'
 const when = (value: string) => new Date(value.replace(' ', 'T') + 'Z').toLocaleString()
@@ -60,7 +60,7 @@ export function NewsPanel() {
     {note && <p className="success-note" role="status">{note}</p>}
     <h3>Campaigns</h3>
     {loading ? <p className="service-note" role="status">Loading campaigns…</p> : overview?.campaigns.length ? <ul className="notification-list">{overview.campaigns.map(item => <li key={item.id}>
-      <strong>{item.subject}</strong>{!!item.beta_invitation && <span className="pill">Beta invitation</span>} <span className="pill">{STATUS[item.status]}</span>
+      <strong>{item.subject}</strong>{!!item.beta_invitation && <span className="pill">Beta invitation</span>} <span className="pill">{item.templateUnavailable ? 'On hold · earlier template unavailable' : STATUS[item.status]}</span>
       <small>{when(item.created_at)}{item.status === 'draft' ? '' : ` · ${item.recipient_count} recipients · ${item.sent} sent · ${item.queued} queued · ${item.failed} failed · ${item.skipped} skipped`}</small>{' '}
       {item.status === 'draft' && <><button type="button" className="text-button" disabled={busy} onClick={() => { setEditing(item.id); setSubject(item.subject); setBody(item.body); setBetaInvitation(!!item.beta_invitation); setPreview(false); window.scrollTo({ top: 0 }) }}>Edit</button>{' '}
         <button type="button" className="text-button" disabled={busy} onClick={() => { if (window.confirm('Discard this draft?')) void run(() => api('/admin/news/' + item.id, { method: 'DELETE' })) }}>Discard</button></>}
