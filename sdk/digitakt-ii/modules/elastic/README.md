@@ -32,17 +32,19 @@ python3 -B reference/render.py break.wav slow.wav --bpm 95 --bars 1 --tune -7
 
 Try `--mode beat` for percussion, `--mode flow` for a held note or `--mode grain` for regular grain crossings. BEAT crossfades the sustain when a grain runs long and blends back into the original audio just before each hit. The reference treats the selected region as the stated number of bars at normal rate. It renders that many bars of output. At double rate the region repeats twice. Negative rates reverse both channels together. Zero freezes the source near the region start while the grains keep playing. The CLI refuses to overwrite an existing output file.
 
-### CYCLIC stretch
+### GRAIN cycle and crossfade
 
-For the metallic flutter of the Amiga stretch, try a loop whose original tempo differs from the target.
+GRAIN restarts playback at regular intervals. The default is 256 frames (5.33 ms) with a smooth fade across the whole cycle. Try a loop at a different tempo to hear the effect.
+
+For the metallic flutter of the Amiga stretch, set GRN to 64 and use a half-cycle fade.
 
 ```sh
-python3 -B reference/render.py break.wav cyclic.wav --bpm 95 --bars 1 --mode cyclic --grn 64
+python3 -B reference/render.py break.wav flutter.wav --bpm 95 --bars 1 --mode grain --grn 64 --xfade half
 ```
 
-GRN sets the time between restarts. Try 24 for a fast buzz (5 ms), 64 for flutter (25 ms, the default) and 112 for a stutter (73 ms). The full range is 0–127, about 2–94 ms. Each restart follows the tempo and blends the previous read into the new one in a straight line over half a cycle. Small timing differences can wait until the next cycle. GRAIN uses a fixed interval and fades throughout it.
-
-Use `--rate .5` for half speed or `--rate 0` to repeat the first cycle at the selected start. Change `--tune` to pitch the sound inside each cycle. CYCLIC uses full-resolution playback without Amiga's bit reduction or low-pass filter.
+- `--grn` sets the cycle length from 0 to 127 (about 2–94 ms). Try 24 for a buzz (5 ms), 64 for flutter (25 ms) or 112 for a stutter (73 ms). Omit it for the original 256 frames.
+- `--xfade full` blends the two reads smoothly over the whole cycle. With `--xfade half` the blend is linear over the first half, then the new read plays alone. This shorter fade lets small timing corrections wait until the next cycle.
+- Use `--rate .5` for half speed or `--rate 0` to repeat one cycle at the selected start. Change `--tune` to pitch the sound inside each cycle.
 
 ### Extra detail for quieter hits
 
@@ -64,7 +66,7 @@ Higher sensitivity helps BEAT catch quieter hits. Return to the default .6 if it
 
 Elastic takes the duration of a sixteenth from the shared machine wire. RATE advances the position within the number of bars set by G. TUNE controls the pitch of each short grain. At each join the player looks near the target for a similar waveform, uses one offset for both sides, then fades from the outgoing grain over 32 frames. Each new target comes from the track timing, so the offset cannot accumulate. The first waveform search is staggered across tracks.
 
-This is an early instrument implementation. PLAY retains the sample machine's modes. BEAT, FLOW, GRAIN, CYCLIC and freeze are desktop options only. Native timing uses the whole sample length and the base's integer step duration. Region edits, reverse and loop endpoints need more work. Short samples below 512 packed words use ordinary playback. Use the desktop reference for drum attack protection.
+This is an early instrument implementation. PLAY retains the sample machine's modes. BEAT, FLOW, GRAIN and freeze are desktop options only. Native timing uses the whole sample length and the base's integer step duration. Region edits, reverse and loop endpoints need more work. Short samples below 512 packed words use ordinary playback. Use the desktop reference for drum attack protection.
 
 ## Compatibility and limitations
 

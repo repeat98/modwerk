@@ -126,14 +126,41 @@ class Elastic(unittest.TestCase):
             self.assertLess(max(abs(v - .25) for v in short[::2]), 1e-6)
             self.assertLess(max(abs(v + .5) for v in short[1::2]), 1e-6)
 
-    def test_cyclic_restarts_and_half_cycle_fades(self):
+    def test_grain_controls_belong_to_one_mode(self):
+        self.assertEqual(MODES, ('beat', 'flow', 'grain'))
+        audio = array('f', [.5, -.5]) * 64
+        for mode in ('beat', 'flow'):
+            for options in ({'grn': 0}, {'xfade': 'full'}, {'xfade': 'half'}):
+                with self.assertRaises(ValueError):
+                    render(self.engine, audio, 128, 128, mode=mode, **options)
+        with self.assertRaises(ValueError):
+            render(self.engine, audio, 128, 128, mode='grain', xfade='invalid')
+
+    def test_grain_cycle_and_fade_are_independent(self):
+        # The original 256-frame interval lies between two GRN settings.
+        n = 4096
+        src = array('f', (i // 2 / n for i in range(2 * n)))
+        for grn, cycle in ((None, 256), (64, 1219)):
+            for xfade in (None, 'full', 'half'):
+                with self.subTest(grn=grn, xfade=xfade):
+                    out, _ = render(self.engine, src, 2 * cycle, 2 * n, mode='grain',
+                                    grn=grn, xfade=xfade)
+                    self.assertEqual(out[:2 * cycle], src[:2 * cycle])
+                    for age in range(cycle):
+                        t = age / cycle
+                        blend = min(1, age / (cycle // 2)) if xfade == 'half' else t*t*(3 - 2*t)
+                        pos = cycle + age - blend * cycle / 2
+                        self.assertAlmostEqual(out[2 * (cycle + age)], pos / n, delta=1e-7)
+
+    def test_grain_restarts_and_half_cycle_fades(self):
         # A ramp makes the read position measurable in both channels.
         n = 16384
         src = array('f', (x for i in range(n) for x in (i / n, -i / n)))
         for grn, cycle in ((0, 104), (64, 1219), (127, 4493)):
             for tune, step in ((0, 1), (12, 2)):
                 with self.subTest(grn=grn, tune=tune):
-                    out, hits = render(self.engine, src, 3 * cycle, 2 * n, tune, 'cyclic', grn=grn)
+                    out, hits = render(self.engine, src, 3 * cycle, 2 * n, tune, 'grain',
+                                       grn=grn, xfade='half')
                     self.assertEqual(hits, 0)
                     self.assertEqual(out[::2], array('f', (-v for v in out[1::2])))
                     for i in range(3 * cycle):
@@ -147,29 +174,29 @@ class Elastic(unittest.TestCase):
                         expected = (tail + (head - tail) * blend) / n
                         self.assertAlmostEqual(out[2 * i], expected, delta=1e-7)
 
-    def test_cyclic_small_drift_and_wrapped_targets(self):
+    def test_grain_small_drift_and_wrapped_targets(self):
         n, cycle = 8192, 1219
         src = array('f', (i // 2 / n for i in range(2 * n)))
         # A ~12 frame error at the first restart is left alone. At the
         # next cycle it has doubled and the reader must catch up.
-        out, _ = render(self.engine, src, 25 * cycle, n / .99, mode='cyclic')
+        out, _ = render(self.engine, src, 25 * cycle, n / .99, mode='grain', grn=64, xfade='half')
         self.assertEqual(out[:4 * cycle], src[:4 * cycle])
         for k in range(2, 25, 2):
             i = k * cycle + cycle // 2
             target = (k * cycle * .99 + cycle // 2) % n
             self.assertAlmostEqual(out[2 * i], target / n, delta=1e-7)
 
-    def test_cyclic_freeze_and_grn_limits(self):
+    def test_grain_freeze_and_grn_limits(self):
         root = Path(self.work.name)
         src, dest = root / 'ramp.wav', root / 'freeze.wav'
         audio = array('f', (x for i in range(4096) for x in (i / 8192, -i / 8192)))
         write(src, audio)
         cmd = [sys.executable, '-B', str(Path(__file__).parent / 'reference/render.py'),
                str(src), str(dest), '--start', '.25', '--length', '.5', '--bpm', '120',
-               '--bars', '.125', '--mode', 'cyclic', '--rate', '0', '--grn']
+               '--bars', '.125', '--mode', 'grain', '--xfade', 'half', '--rate', '0', '--grn']
         for grn in (-1, 128, 2 ** 32):
             with self.assertRaises(ValueError):
-                render(self.engine, audio, 100, 200, mode='cyclic', grn=grn)
+                render(self.engine, audio, 100, 200, mode='grain', grn=grn, xfade='half')
             rejected = subprocess.run(cmd + [str(grn)], capture_output=True)
             self.assertIn(b'--grn needs', rejected.stderr)
             self.assertFalse(dest.exists())
@@ -180,7 +207,7 @@ class Elastic(unittest.TestCase):
         self.assertEqual(frozen[208:-208], frozen[416:])
         # At minimum pitch a short cycle moves less than the usual
         # drift tolerance. Freeze still restarts on every cycle.
-        low, _ = render(self.engine, audio, 1040, math.inf, -60, 'cyclic', grn=0)
+        low, _ = render(self.engine, audio, 1040, math.inf, -60, 'grain', grn=0, xfade='half')
         self.assertEqual(low[208:-208], low[416:])
 
     def test_freeze_holds_the_initial_region(self):

@@ -11,8 +11,8 @@ import tempfile
 import wave
 
 RATE = 48000
-MODES = ('beat', 'flow', 'grain', 'cyclic')
-DEFAULT_GRN = 64
+MODES = ('beat', 'flow', 'grain')
+XFADES = ('full', 'half')
 
 
 def library(work):
@@ -21,19 +21,27 @@ def library(work):
                     '-fPIC', str(Path(__file__).with_name('stretch.c')), '-o', str(path), '-lm'], check=True)
     fn = ct.CDLL(str(path)).elastic_render
     fn.argtypes = [ct.c_void_p, ct.c_int, ct.c_void_p, ct.c_int, ct.c_double,
-                   ct.c_double, ct.c_int, ct.c_float, ct.c_int, ct.c_int]
+                   ct.c_double, ct.c_int, ct.c_float, ct.c_int, ct.c_int, ct.c_int]
     fn.restype = ct.c_int
     return fn
 
 
-def render(fn, audio, frames, period, tune=0, mode='beat', sensitivity=.6, sinc=False, grn=DEFAULT_GRN):
+def check_grain(mode, grn, xfade):
+    if grn is not None and (mode != 'grain' or type(grn) is not int or not 0 <= grn <= 127):
+        raise ValueError('--grn needs --mode grain and an integer from 0 to 127')
+    if xfade is not None and (mode != 'grain' or xfade not in XFADES):
+        raise ValueError('--xfade needs --mode grain and full or half')
+
+
+def render(fn, audio, frames, period, tune=0, mode='beat', sensitivity=.6, sinc=False,
+           grn=None, xfade=None):
     if audio.typecode != 'f' or len(audio) % 2 or not (1 <= frames <= 100000000):
         raise ValueError('Expected interleaved float stereo and a valid frame count')
-    if not isinstance(grn, int) or not 0 <= grn <= 127:
-        raise ValueError('GRN must be an integer from 0 to 127')
+    check_grain(mode, grn, xfade)
     result = array('f', [0]) * (frames * 2)
     hits = fn(audio.buffer_info()[0], len(audio) // 2, result.buffer_info()[0], frames,
-              period, 2 ** (tune / 12), MODES.index(mode), sensitivity, int(sinc), grn)
+              period, 2 ** (tune / 12), MODES.index(mode), sensitivity, int(sinc),
+              -1 if grn is None else grn, int(xfade == 'half'))
     if hits < 0:
         raise ValueError('Invalid stretch parameters or insufficient memory')
     return result, hits
@@ -63,7 +71,8 @@ if __name__ == '__main__':
     cli.add_argument('source', type=Path)
     cli.add_argument('output', type=Path)
     cli.add_argument('--mode', choices=MODES, default='beat')
-    cli.add_argument('--grn', type=int, help='CYCLIC cycle length, 0 to 127 (default 64, about 25 ms)')
+    cli.add_argument('--grn', type=int, help='GRAIN cycle length, 0 to 127 (default 256 frames, 5.33 ms)')
+    cli.add_argument('--xfade', choices=XFADES, help='GRAIN crossfade, smooth full cycle (default) or linear half cycle')
     cli.add_argument('--bpm', type=float, required=True)
     cli.add_argument('--bars', type=float, default=1, help='source length in 4/4 bars')
     cli.add_argument('--tune', type=float, default=0, help='semitones')
@@ -73,9 +82,10 @@ if __name__ == '__main__':
     cli.add_argument('--start', type=float, default=0, help='fraction of full sample')
     cli.add_argument('--length', type=float, default=1, help='fraction of full sample')
     args = cli.parse_args()
-    if args.grn is not None and (args.mode != 'cyclic' or not 0 <= args.grn <= 127):
-        cli.error('--grn needs --mode cyclic and a value from 0 to 127')
-    grn = DEFAULT_GRN if args.grn is None else args.grn
+    try:
+        check_grain(args.mode, args.grn, args.xfade)
+    except ValueError as error:
+        cli.error(str(error))
     if args.output.exists():
         cli.error('Choose an unused output path')
     if not (30 <= args.bpm <= 300 and 0 < args.bars <= 128 and -8 <= args.rate <= 8
@@ -91,10 +101,10 @@ if __name__ == '__main__':
         region = array('f', (region[i + k] for i in range(len(region) - 2, -1, -2) for k in (0, 1)))
     duration = RATE * 240 * args.bars / args.bpm
     period = duration / abs(args.rate) if args.rate else math.inf
-    mode = args.mode if args.rate or args.mode == 'cyclic' else 'flow'
+    mode = args.mode if args.rate or args.mode == 'grain' else 'flow'
     with tempfile.TemporaryDirectory() as work:
         result, markers = render(library(work), region, round(duration), period,
-                                 args.tune, mode, args.sensitivity, args.sinc, grn)
+                                 args.tune, mode, args.sensitivity, args.sinc, args.grn, args.xfade)
     if args.sinc:
         peak = max(map(abs, result))
         if peak > 32767 / 32768:
@@ -102,5 +112,8 @@ if __name__ == '__main__':
             result = array('f', (x * gain for x in result))
             print(f'Applied {20 * math.log10(gain):.2f} dB to both channels to avoid clipping')
     write(args.output, result)
-    detail = f'CYCLIC GRN {grn}' if mode == 'cyclic' else f'{markers} protected segments'
+    detail = f'{markers} protected segments'
+    if mode == 'grain':
+        cycle = '256 frames' if args.grn is None else f'GRN {args.grn}'
+        detail = f'GRAIN {cycle}, {args.xfade or "full"} crossfade'
     print(f'{len(result)//2} frames, {detail}')
