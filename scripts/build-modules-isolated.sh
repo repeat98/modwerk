@@ -2,6 +2,14 @@
 # SPDX-License-Identifier: Elastic-2.0
 # Copyright (c) 2026 Jannik Aßfalg (repeat98)
 set -euo pipefail
+# The hash a toolchain image carries as its label. CI passes hashFiles('sdk/build/Dockerfile'): the SHA-256 of the file's SHA-256.
+dockerfile_hash() {
+  node -e '
+const { createHash } = require("node:crypto"), sha256 = bytes => createHash("sha256").update(bytes)
+console.log(sha256(sha256(require("node:fs").readFileSync(process.argv[1] + "/sdk/build/Dockerfile")).digest()).digest("hex"))' "$1"
+}
+# For a local docker build: --build-arg DOCKERFILE_HASH="$(bash scripts/build-modules-isolated.sh --dockerfile-hash)"
+if [ "$#" -eq 1 ] && [ "$1" = --dockerfile-hash ]; then dockerfile_hash "$(dirname "$0")/.."; exit; fi
 # Supply a clean checkout root, NEW output directory and locally built image ID.
 [ "$#" -eq 3 ] || { echo 'usage: build-modules-isolated.sh clean-checkout new-output image-id' >&2; exit 2; }
 source_dir=$(cd "$1" && pwd -P)
@@ -29,6 +37,13 @@ if ! command -v docker > /dev/null; then
   problem 'Docker is not installed. On a Mac, run brew install --cask docker-desktop in your own Terminal (it asks for your password), then open Docker once.'
 elif ! docker info > /dev/null 2>&1; then
   problem 'Docker is installed but not running: open Docker (or colima start) and run this again.'
+else
+  # An image from another Dockerfile is another toolchain: its packages need not match CI's. The label names the one it was built from.
+  expected=$(dockerfile_hash "$source_dir" 2> /dev/null || true)
+  labelled=$(docker image inspect "$image_id" --format '{{index .Config.Labels "app.modwerk.dockerfile-hash"}}' 2> /dev/null || true)
+  if [ -n "$expected" ] && [ "$labelled" != "$expected" ]; then
+    problem "The image does not match this checkout's sdk/build/Dockerfile (its label: ${labelled:-none}): in the checkout, run docker build --build-arg DOCKERFILE_HASH=$expected --file sdk/build/Dockerfile --tag modwerk-source-tools . and pass its new ID. Docker reuses the layers that did not change."
+  fi
 fi
 [ -z "$problems" ] || { printf 'The isolated build cannot start:\n%s' "$problems" >&2; exit 2; }
 mkdir -p "$output_dir"

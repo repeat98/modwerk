@@ -26,14 +26,14 @@
 
 const MODULE_FOLDERS = ['sdk/*/modules/**', 'sdk/drafts/**']
 // What the planner calls the module area (scripts/pr-check-plan.mjs): module sources and everything served or generated from them.
-const MODULE_AREA = ['sdk/**', 'vendor/**', 'public/licenses/**', 'public/octatrack-modules/**', 'public/zoom-effects/**', 'public/module-media/**',
+const MODULE_AREA = ['sdk/**', 'vendor/**', 'public/licenses/**', 'public/octatrack-modules/**', 'public/digitakt-ii-modules/**', 'public/zoom-effects/**', 'public/module-media/**',
   'public/module-*.json', 'src/catalog/**', 'src/engine/assets/**', 'src/devices/machine-contract.*', 'src/devices/machines.generated.*',
   'src/devices/registry.*', '.github/module-authors.json', 'src/community/module-changelogs/**', 'src/community/module-changelogs.ts']
 // ... and the tooling area: the scripts that build, judge and import modules.
 const TOOLING_AREA = ['scripts/module**', 'scripts/machine**', 'scripts/build-**', 'scripts/verify-**', 'scripts/import-**', 'scripts/sdk-**',
   'scripts/base-**', 'scripts/octatrack**', 'scripts/elemod**', 'scripts/elekloader**', 'scripts/dsp-**', 'scripts/package-**', 'scripts/mirror-**',
   'scripts/prepare-**', 'scripts/frontend-mcp**', 'scripts/runtime**', 'scripts/license**', 'scripts/perf-**', 'scripts/firmware-**',
-  'scripts/stock-**', 'scripts/zoom-**', 'scripts/device.mjs', 'scripts/test-procedure.mjs', '!scripts/module-pages.*', '!scripts/verify-merge-**', '!scripts/machine-slots.mjs']
+  'scripts/stock-**', 'scripts/zoom-**', 'scripts/digitakt-ii-**', 'scripts/device.mjs', 'scripts/test-procedure.mjs', '!scripts/module-pages.*', '!scripts/verify-merge-**', '!scripts/machine-slots.mjs']
 const SHARED_SOURCE = ['src/engine/**', 'src/catalog/**', 'src/config/**', 'src/devices/**', '!src/**/*.tsx']
 const TESTS = ['!src/**/*.test.ts', '!scripts/**/*.test.mjs', '!desktop/src/**/*.test.mjs']
 // Paths the change scope (scripts/change-scope.mjs: elemod, windows) makes native whatever their area, tests and pages included.

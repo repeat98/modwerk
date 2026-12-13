@@ -21,7 +21,23 @@ async function manifest(env: Env): Promise<HostedBaseManifest> {
 
 export async function baseImageRoutes(request: Request, env: Env, user: User | null): Promise<Response | null> {
   const path = new URL(request.url).pathname
-  if (request.method !== 'GET' || (path !== '/api/bases' && !IMAGE.test(path))) return null
+  if (request.method !== 'GET') return null
+  // Only serve the complete release. The bank is never a separate download.
+  const midiverb = /^\/api\/digitakt-ii\/midiverb\/([0-9a-f]{64})$/.exec(path)
+  if (midiverb) {
+    needMember(user)
+    const object = await env.BASES?.get('digitakt-ii/modules/midiverb/' + midiverb[1])
+    if (!object) throw new HttpError(404, 'The Midiverb package is unavailable.')
+    const bytes = new Uint8Array(await new Response(object.body).arrayBuffer())
+    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))
+    if (Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('') !== midiverb[1])
+      throw new HttpError(502, 'The hosted Midiverb package did not verify.')
+    return new Response(bytes, { headers: {
+      'Content-Type': 'application/octet-stream', 'X-Content-Type-Options': 'nosniff',
+      'Cache-Control': 'private, max-age=31536000, immutable',
+    } })
+  }
+  if (path !== '/api/bases' && !IMAGE.test(path)) return null
   if (path === '/api/bases') return response(await manifest(env))
   needMember(user)
   const [, machine, identity] = path.match(IMAGE)!

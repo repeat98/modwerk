@@ -285,12 +285,12 @@
     },
     "stack": {
       "base": "started",
-      "link": "open",
-      "flash": "open",
-      "loader": "open",
-      "status": "open",
-      "diagnostics": "open",
-      "tools": "open"
+      "link": "done",
+      "flash": "done",
+      "loader": "done",
+      "status": "started",
+      "diagnostics": "started",
+      "tools": "done"
     },
     "art": {
       "body": "compact",
@@ -338,7 +338,7 @@
         "version": "1.1",
         "path": "sdk/digitakt-ii/core-profile"
       },
-      "toolchain": "m68k-elf GCC and binutils and the pinned Elekloader kit; firmware builds start from the owner's exact OS 1.17 .syx.",
+      "toolchain": "Use m68k-elf GCC and binutils with the Modwerk SDK in this repository. Firmware builds start from your exact OS 1.17 .syx.",
       "budgets": [
         {
           "name": "Shared mod memory",
@@ -349,8 +349,8 @@
         {
           "name": "Core image",
           "unit": "bytes",
-          "value": 27810,
-          "note": "Pinned Modwerk base: 15,574 bytes .run plus 12,236 bytes .bss. The linker measures each selected set."
+          "value": 229787,
+          "note": "Pinned Modwerk base 0.3.0: 145,323 bytes .run plus 84,464 bytes .bss. The linker measures each selected set."
         },
         {
           "name": "Fast SRAM for code",

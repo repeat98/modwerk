@@ -124,6 +124,27 @@
         "Zoom effect library previews (src/devices/zoom-previews)",
         "MS-70CDR Editor controls (src/devices/zoom-control-choices.ts)"
       ]
+    },
+    {
+      "id": "selache",
+      "name": "Selache (SHARC+ C compiler, assembler, linker and simulator by Jakob Kastelic)",
+      "spdx": "GPL-3.0-only AND MIT",
+      "noticeFile": "selache.txt",
+      "sources": [
+        {
+          "path": "vendor/selache/LICENSE"
+        },
+        {
+          "path": "vendor/selache/libsel/LICENSE"
+        },
+        {
+          "url": "https://github.com/js216/selache/tree/e672ba3f183a99ae5aa4d50b1738de82541fa65d",
+          "revision": "e672ba3f183a99ae5aa4d50b1738de82541fa65d"
+        }
+      ],
+      "usedIn": [
+        "vendor/selache (the toolchain for Digitakt II sound-chip insert effects, built on the developer's computer; nothing built from it is served)"
+      ]
     }
   ]
 }

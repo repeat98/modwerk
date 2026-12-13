@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "captured": "2026-11-29",
+  "moduleId": "midi-cc-slots",
+  "moduleVersion": "0.0.23-experimental",
+  "packageSha256": "38706fb127660fd5e293cd389847a843466045800f09b4093dca6e649212054f",
+  "baseIdentity": "5af431bd3e42d93ce766747f4ed77505df88ce3b49e26ff7ce4dc32af7795829",
+  "stockMainSha256": "164f31224bf61181e3f50e7dec40df9afcae5b16dbf6e4c0d0cc5e986af0a84e",
+  "emulatorSha256": "64b68b9af46df3434b3c77ba431fdf1bcd9cf27364001f87c00afe72ebcaeecc",
+  "verificationScriptSha256": "31632261b1736de1687c92079562b61f79d3049b3fc883de9b84f0e396ea5de0",
+  "images": {
+    "25-level-bar.png": {
+      "sha256": "1f753f56e2626e6e3bfd879bb0f1dc2185bc71238fbc8a1d21baf9ff09cc5ade",
+      "planeSha256": "f9422d1112bbf3afef1f6239e21abb6130d9abe67533d12b70c00ac108093db6"
+    }
+  },
+  "rendering": "Actual final composed native 128\u00d764 framebuffer, unmodified pixels at integer scale 6, white/black palette.",
+  "nativeComparison": "Every pixel in the 15\u00d733 LEVEL field matches stock audio-track LEVEL at 0, 64 and 127; native audio values reached through panel turns only. The MIDI display remains identical after 3 seconds idle.",
+  "limitations": [
+    "ColdFire/UI/UART only, DSP and frame interrupts disabled. No physical hardware or audio claim.",
+    "Read-only UART TX command on the stock-gate-verified native RTOS adapter. Firmware, raw planes, scratch cards and logs remain private."
+  ],
+  "sourceRevision": "1aa6c24c849c91cf93bff5dca5897f875258ad28"
+}
