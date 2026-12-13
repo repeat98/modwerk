@@ -2124,9 +2124,8 @@ void as_tick(void *api)
         if (books_front()) draw_change();
     }
     if (s->redraw_list && s->names_req < 0) { s->redraw_list = 0; if (books_front()) draw_change(); }
-    if (tm_due == 1 && !s->redraw && s->pending < 0) { tm_due = 2; tm[6] = tm_now(); }
-    if (tm_due >= 2 && ++tm_due >= 120) {             /* two seconds on: after stock's NOW SAFE TO EJECT! */
-        tm_due = 0;
+    if (tm_due && !s->redraw && s->pending < 0) {
+        tm_due = 0; tm[6] = tm_now();
         char *t = s->msg;
         if (!tm[3]) tm[3] = tm[2];                         /* no backup of book 1 written */
         static const char tag[6] = {'K', 'W', 'B', 'R', 'L', 'D'};
