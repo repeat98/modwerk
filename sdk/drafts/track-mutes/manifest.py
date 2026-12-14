@@ -47,7 +47,7 @@ MODULE = Module(
     author="jonathanwardle1992-beep",
     author_url="https://github.com/jonathanwardle1992-beep",
     proof=Proof.UNTESTED,
-    proof_note="0.2.0 moves the setting to PROJ > MODWERK > SETTINGS (ot_settings) and ships as a USB package. Not yet run on a unit; the T/FUNC+T handlers are 0.1.33's, whose 0.1.32 card was reported on hardware by one tester.",
+    proof_note="0.2.1 selects through stock 0x40083bf8; 0.2.0 and 0.1.x wrote the track number over the current Part. Not yet run on a unit.",
     doc="PROJ > MODWERK > SETTINGS -> TRACK MUTES: OFF keeps stock T=select / FUNC+T=mute; ON makes T mute and FUNC+T select.",
     linked=(
         Linked("trackmutes", os.path.join(_HERE, "trackmutes.s")),

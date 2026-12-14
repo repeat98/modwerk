@@ -32,10 +32,16 @@
 | 0.1.30: select on press only, stock-like double-tap window, and never
 | create that overlay for T8 in MASTER mode.
 |
-| FUNC+T select must rebind the track's sample record into 0x46c8d1a0
-| (stock 0x4006de34) and refresh the current page / AED (0x400554e0,
-| 0x4002f2f8). 0.1.31 only jsr'd 0x40078850(1) and 0x4002f2f8, so AED
-| kept the previous waveform.
+| FUNC+T selects with stock's own function, 0x40083bf8 (track 0-7 as a
+| long): it leaves the old track, stores the new one, rebinds the sample
+| and redraws the page and AED. 0.1.x and 0.2.0 carried a copy of it that
+| wrote the track into 0x80000003 (the current Part, 0-3), passed two
+| words from the wrong table to 0x4006de34 and passed 0x40043728 a track
+| whose upper bytes were not cleared. Do not copy it again.
+|
+| The double-tap follows stock 0x40083ab4: nothing while 0x460d10d0 or
+| 0x460d10d4 is set; close an open sample list; with AED open, close AED
+| and stop; else open the list.
 
     .equ CUE_LATCH,    0x460d168c
     .equ CUE_KEYB,     0x46c7dce1
@@ -46,24 +52,8 @@
     .equ MUTE_SHADOW,  0x100b14d4
     .equ MUTE_MIDI_W,  0x8000000c
     .equ MUTE_MIDI_SH, 0x100b14d8
-    .equ EDIT_TRACK,   0x80000000
-    .equ EDIT_TRACK_SH,0x100b14cc
     .equ TRACK_CONT,   0x40040256
     .equ FUNC_CONT,    0x40083e02
-    .equ LEAVE_TRACK,  0x40043728
-    .equ TRACK_BIND,   0x40097460
-    .equ TRACK_PAGES,  0x400326a0
-    .equ TRACK_ENC,    0x4004d780
-    .equ SAMP_BIND,    0x40078850
-    .equ AED_DRAW,     0x4002f2f8
-    .equ OV_DRAW,      0x4007b780
-    .equ PAGE_NOW,     0x460d1684
-    .equ PAGE_REF,     0x400554e0
-    .equ MIX_ROW,      0x400486cc
-    .equ SAMP_PTR,     0x4006de34
-    .equ SAMP_TAB,     0x46c82456
-    .equ SLOT_TRK,     0x80000003
-    .equ SLOT_LCD,     0x4004d640
     .equ MUTE_LED,     0x40033e3c
     .equ AFTER_UI,     0x4001529c
     .equ UI_CONT,      0x40052284
@@ -78,6 +68,12 @@
     .equ SAMP_HAS,     0x40077a8c
     .equ SAMP_PREP,    0x400789e4
     .equ SAMP_LIST,    0x400791e4
+    .equ SEL_TRACK,    0x40083bf8
+    .equ DT_HOLD1,     0x460d10d0
+    .equ DT_HOLD2,     0x460d10d4
+    .equ DT_RESET,     0x40033e20
+    .equ AED_OPEN,     0x4006dbcc
+    .equ AED_CLOSE,    0x4006dd18
     .equ WINDOW,       5
 
     .text
@@ -189,10 +185,10 @@ tm_func_track:
     bne.w   ft_eaten
     move.l  tm_tapk,%d0
     cmp.l   %d1,%d0
-    bne.b   ft_new
+    bne.w   ft_new
     moveq   #20,%d2
     cmp.l   tm_tapt,%d2
-    blt.b   ft_new
+    blt.w   ft_new
     moveq   #-1,%d0
     move.l  %d0,tm_tapk
     clr.l   tm_tapt
@@ -205,22 +201,32 @@ tm_func_track:
     tst.b   MASTER_ON
     bne.w   ft_eaten
 ft_samp:
+    tst.l   DT_HOLD1
+    bne.b   ft_eaten
+    tst.l   DT_HOLD2
+    bne.b   ft_eaten
     jsr     SAMP_HAS
     tst.l   %d0
-    beq.b   ft_list
+    beq.b   ft_aed
     jsr     SAMP_PREP
+    jsr     DT_RESET
+ft_aed:
+    jsr     AED_OPEN
+    tst.l   %d0
+    beq.b   ft_list
+    jsr     AED_CLOSE
+    jsr     DT_RESET
+    bra.b   ft_eaten
 ft_list:
     jsr     SAMP_LIST
     bra.b   ft_eaten
 ft_new:
     move.l  %d1,tm_tapk
     clr.l   tm_tapt
-ft_sel:
-    move.l  %d2,-(%sp)
     subi.l  #0x10,%d1
-    move.l  %d1,%d2
-    bsr.w   tm_set_track
-    move.l  (%sp)+,%d2
+    move.l  %d1,-(%sp)
+    jsr     SEL_TRACK
+    addq.l  #4,%sp
 ft_eaten:
     move.l  (%sp)+,%d2
     rts
@@ -536,54 +542,6 @@ ap_midi:
     eor.l   %d1,%d2
     move.l  %d2,MUTE_MIDI_W
     move.l  %d2,MUTE_MIDI_SH
-    rts
-
-tm_set_track:
-    move.l  %d0,-(%sp)
-    move.l  %d1,-(%sp)
-    move.l  %a0,-(%sp)
-    move.l  %d2,-(%sp)
-    move.b  EDIT_TRACK_SH,%d0
-    move.l  %d0,-(%sp)
-    jsr     LEAVE_TRACK
-    addq.l  #4,%sp
-    move.l  (%sp)+,%d2
-    move.b  %d2,EDIT_TRACK
-    move.b  %d2,EDIT_TRACK_SH
-    move.b  %d2,SLOT_TRK
-    jsr     TRACK_BIND
-    jsr     TRACK_PAGES
-    jsr     TRACK_ENC
-    move.l  PAGE_NOW,%d0
-    move.l  %d0,-(%sp)
-    jsr     PAGE_REF
-    addq.l  #4,%sp
-    jsr     MIX_ROW
-    move.l  SAMP_TAB,%a0
-    move.l  %a0,%d0
-    beq.b   st_nobind
-    moveq   #0,%d0
-    move.b  EDIT_TRACK_SH,%d0
-    move.l  %d0,%d1
-    asl.l   #3,%d1
-    move.l  %d1,%d0
-    add.l   %d1,%d0
-    add.l   %d1,%d0
-    adda.l  %d0,%a0
-    move.l  8(%a0),-(%sp)
-    move.l  (%a0),-(%sp)
-    jsr     SAMP_PTR
-    addq.l  #8,%sp
-st_nobind:
-    clr.l   -(%sp)
-    jsr     SAMP_BIND
-    addq.l  #4,%sp
-    jsr     SLOT_LCD
-    jsr     AED_DRAW
-    jsr     OV_DRAW
-    move.l  (%sp)+,%a0
-    move.l  (%sp)+,%d1
-    move.l  (%sp)+,%d0
     rts
 
     .align 2

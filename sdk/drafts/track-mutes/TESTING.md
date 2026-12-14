@@ -1,5 +1,20 @@
 # Track Mutes testing
 
+## 0.2.1-experimental (FUNC+T selects through stock)
+
+Not yet run on a unit. `verify.py` checks the source: it never names the current-Part bytes and selects only through stock `0x40083bf8`.
+
+**What was wrong in 0.2.0 and 0.1.x, TRACK MUTES ON** (read in the source against stock 1.40C, not reproduced):
+
+- FUNC+T wrote the track (0-7) to `0x80000003`, the current Part (0-3).
+- It passed `0x4006de34` two words read at `bank + track*24`; stock passes the track's machine type and sample slot from the Part.
+- It passed `0x40043728` the old track without clearing the upper bytes; after a load or a FUNC+double-tap they were `0xffffff`.
+- FUNC+double-tap opened the sample list without stock's check for an open audio editor (`0x4006dbcc`).
+
+**Seen on a MKII, 14 December 2026, with 0.2.0 installed:** three freezes with no crash, stall or freeze record, the last on FUNC+double-press T7; then a format-error crash record (vector 14, the OS's task resume) on the flashed base. With TRACK MUTES OFF, a 20-minute trial of another module ran clean. Whether TRACK MUTES was ON at each freeze was not recorded.
+
+**To run on a unit, TRACK MUTES ON:** FUNC+T1 to T8 from Part 1 and from Part 2, reading that the Part stays; FUNC+double-press T7 stopped and playing, with AED closed and open; T mutes; the MIDI TRACKS page; OFF again.
+
 ## 0.2.0-experimental (USB package, PROJ > MODWERK > SETTINGS)
 
 Build: `npm run module:dev -- track-mutes --build-only` from `sdk/drafts/track-mutes`, m68k-elf binutils from MSYS2 on PATH and `PYTHONUTF8=1` (Windows Python otherwise fails to read the build's UTF-8 files). Package `track-mutes.mwrm`, module id `0f84e27b`, 1688 bytes of code and data, 0 bss, 45 relocations, one ot_settings record, five stock-code sites. SHA-256 `904e35b6217aee943c0099061534a5315c0e43c9abd5a94eaf14d498df7c7cd2`.
@@ -10,7 +25,7 @@ Unit: the author's Octatrack, OS 1.40C, flashed Modwerk base `e05aee5b…` (0.8.
 - RAM trial, 180 s (`npm run device -- try track-mutes.mwrm --seconds 180`): verdict clean (no crash, stall, freeze or skipped track), rolled back. During it the author checked by hand: TRACK MUTES on PROJ > MODWERK > SETTINGS, ON, T1 and several T keys at once, FUNC+T3, then OFF. Reported: it worked. The individual steps were not reported separately.
 - Keep, 20 s trial with `--accept`: refused `unsafe` while the transport played; after [STOP], verdict clean, accepted. Inventory then listed 25 modules with Track Mutes and `do saved` read card set 7, 25 saved, 25 live. Track Solo and Mute Modes are in the same kept set.
 
-Not tested on 0.2.0: a power cycle with the choice ON, a USB sync and Undo, removal from a kept set, QUICK MUTE, FUNC+double-tap T sample list, FUNC+REC1/2 on the MIDI page, Track Solo's hold beside Track Mutes ON, an MKI, the emulator, CPU price (`device:price`) and `module:doctor` (this worktree lacks the generated `src/community/module-changelogs.json`).
+Not tested on 0.2.0: a power cycle with the choice ON, a USB sync and Undo, removal from a kept set, QUICK MUTE, FUNC+double-tap T sample list (later froze, see 0.2.1), FUNC+REC1/2 on the MIDI page, Track Solo's hold beside Track Mutes ON, an MKI, the emulator, CPU price (`device:price`) and `module:doctor` (this worktree lacks the generated `src/community/module-changelogs.json`).
 
 ## Commands and exact revision
 
