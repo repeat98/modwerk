@@ -157,7 +157,19 @@ export async function awaitDt2Saved(call: McCall, expected: readonly Dt2SetModul
   throw new Error('Couldn’t confirm the +Drive save. Check the set on your unit before switching it off.')
 }
 
+export type Dt2Observation = Dt2Reading | 'disconnected' | 'missing'
+
 export class Dt2Link {
+  private readonly observers = new Set<(value: Dt2Observation) => void>()
+  subscribeReadings(listener: (value: Dt2Observation) => void) {
+    this.observers.add(listener)
+    return () => { this.observers.delete(listener) }
+  }
+  private observe(value: Dt2Observation) {
+    for (const listener of this.observers) {
+      try { listener(value) } catch { /* Optional reporting must never interrupt the link. */ }
+    }
+  }
   private state: LinkState
   private readonly listeners = new Set<() => void>()
   private access?: MidiAccessLike & Partial<Pick<EventTarget, 'addEventListener' | 'removeEventListener'>>
@@ -429,6 +441,7 @@ export class Dt2Link {
       const pair = findUnit(this.access, DT2_PORT)
       if (!pair) {
         if (result) throw new Error('Reconnect to check the modules on your Digitakt II.')
+        this.observe('disconnected')
         this.last = undefined
         this.clearLoadHistory()
         this.reviewed = undefined
@@ -470,6 +483,7 @@ export class Dt2Link {
       // A missed reply after a known Modwerk connection is not proof of stock OS.
       // Keep the last reading until a fresh inventory arrives, and never sync from it.
       if (!read && this.last) {
+        this.observe('missing')
         this.setRead = undefined
         this.set({ status: 'busy', notice: { tone: 'error', text: 'Lost contact with your Digitakt II. Reconnect to check which modules were saved.' } })
         return
@@ -496,6 +510,7 @@ export class Dt2Link {
       // which USB ports were present when it offered the installation.
       this.reviewed = { version, pair }
       if (!read) { this.set({ status: 'stock' }); return }
+      this.observe(read)
       const canSubmit = !!read.set
       const notice = read.notice ?? (this.state.status === 'ready' ? this.state.notice : undefined)
       const restore = dt2RestoreState(read.identity)
@@ -506,6 +521,7 @@ export class Dt2Link {
       if (restarted || JSON.stringify(next) !== JSON.stringify(this.state)) this.set(next)
     } catch (error) {
       if (!result && version !== this.portVersion) return
+      if (!result && !syncing() && !(error instanceof OtherTab) && !hidden() && !this.held) this.observe('missing')
       this.setRead = undefined
       if (result || !syncing())
         this.set({ status: 'busy', notice: { tone: 'error', text: explain(error) } })
