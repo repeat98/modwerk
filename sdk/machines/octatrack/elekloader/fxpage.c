@@ -207,10 +207,13 @@ void modwerk_fxpage_names(uint32_t page, uint32_t track, uint32_t part, uint32_t
 
 /* Walk the entire recipe, including each padded record, before either path
  * writes a descriptor, formatter fixup or chooser entry. */
+#ifndef MODWERK_HOST
+__attribute__((optimize("Oz")))
+#endif
 static int recipe_end(unsigned id,const uint8_t *p,uint32_t bytes,unsigned slots,uint32_t *records)
 {
-    if (!fx_in(modwerk_fx_modules,id) || !p || bytes<52u || !slots || slots>3u || be32(p)!=0x4d575047u) return 0;
-    uint32_t donor=be32(p+4), low=ADDR(p), at=52u, wides=0;
+    if (!fx_in(modwerk_fx_modules,id) || !p || bytes<52u || !slots || slots>3u || p[45] || be32(p)!=0x4d575047u) return 0;
+    uint32_t donor=be32(p+4), low=ADDR(p), at=52u, wides=0, widget_mask=0, widget_min=UINT32_MAX;
     if (bytes>UINT32_MAX-low || donor-DONOR_LOW>DONOR_HIGH-PAGE-DONOR_LOW) return 0;
     uint8_t digest[MU_DIGEST_BYTES];mu_sha256(AT(donor),PAGE,digest);
     for(unsigned i=0;i<MU_DIGEST_BYTES;++i) if(digest[i]!=p[8+i]) return 0;
@@ -218,6 +221,17 @@ static int recipe_end(unsigned id,const uint8_t *p,uint32_t bytes,unsigned slots
         if(at>bytes || bytes-at<8u) return 0;
         uint32_t address=be16(p+at),width=p[at+2];
         if((width!=1u && width!=4u) || address>PAGE-width) return 0;
+        uint32_t widget_offset=address-0xfau;
+        if(width==4u && widget_offset<=44u && !(widget_offset&3u)) {
+            uint32_t code=be32(p+at+4u);
+            if(!code) continue;
+            unsigned slot=widget_offset>>2;
+            if(widget_mask&(1u<<slot)) return 0;
+            widget_mask|=1u<<slot;
+            uint32_t offset=code-low;
+            if(offset>=bytes || code&1u) return 0;
+            if(offset<widget_min) widget_min=offset;
+        }
     }
     for(unsigned i=0;i<p[43];++i) {
         if(at>bytes || bytes-at<4u) return 0;
@@ -247,6 +261,7 @@ static int recipe_end(unsigned id,const uint8_t *p,uint32_t bytes,unsigned slots
         next=code-low+length;
         record+=(12u+2u*f[1]+3u)&~3u;
     }
+    if(widget_min<next) return 0;
     if(records) *records=at;
     return 1;
 }
