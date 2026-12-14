@@ -232,69 +232,71 @@ def write_wrapper(entry, feature, body, denied='', before='', capture='', after=
 # Sidechain's frame hook writes only where sc_norm's sn_fix would (0.2.3): a COMPRESSOR whose KEY is above 8, whose
 # KEY 8 / KGN 0 / KBAS OFF / KWID 0 is the set a stock-saved COMPRESSOR loads as, or whose MON (the byte before KEY)
 # is neither 2 nor 3 (#2789). The same checks, reading only, in the same two copies (the working store and the live
-# lane, each by its own FX id); mw_sn_chk reads one page-2 block by its KEY byte.
+# lane, each by its own FX id). The four sites share one page-2 check by branches alone: each names itself in %d3,
+# and a block that passes goes back to the site after it, so the precheck returns in one place.
 _SC_NORM_PRECHECK = r'''        lea     -40(%sp),%sp
         movem.l %d0-%d4/%a0-%a4,(%sp)
         move.w  %sr,%d4
-        moveq   #0,%d0
-        move.b  CUR_PART,%d0
+        mvz.b   CUR_PART,%d0
         mulu.w  #0x18b2,%d0
         movea.l DBPTR,%a0
         adda.l  %d0,%a0
         adda.l  #0x8ed80,%a0                | the current part's working store: FX ids at +0 / +8
-        lea     (0x2f2+14,%a0),%a1          | track 0's FX1 KEY there (FX2's at +6), 30 bytes a track
+        lea     (0x2f2+14+7*30,%a0),%a1     | track 7's FX1 KEY there (FX2's at +6), 30 bytes a track
         lea     LIVE_IDS,%a2                | live FX ids at +0 / +8
-        lea     LANE,%a3                    | track 0's lane (KEY at +0x34 / +0x3a), 72 bytes a track
+        lea     LANE+7*72,%a3               | track 7's lane (KEY at +0x34 / +0x3a), 72 bytes a track
         moveq   #COMP_ID,%d1
-        moveq   #8,%d3
-        moveq   #0,%d2                      | the track
+        moveq   #7,%d2                      | the track, 7 down to 0
 mw_sn_scan:                                 | each FX id compared in memory (32 a frame); a COMPRESSOR's page 2 checked
         cmp.b   (0,%a0,%d2.l),%d1
         bne.s   mw_sn_s2
         movea.l %a1,%a4
-        bsr.s   mw_sn_chk
+        moveq   #2,%d3                      | back to mw_sn_s2
+        bra.s   mw_sn_chk
 mw_sn_s2:
         cmp.b   (8,%a0,%d2.l),%d1
         bne.s   mw_sn_l1
         lea     (6,%a1),%a4
-        bsr.s   mw_sn_chk
+        moveq   #0,%d3                      | back to mw_sn_l1
+        bra.s   mw_sn_chk
 mw_sn_l1:
         cmp.b   (0,%a2,%d2.l),%d1
         bne.s   mw_sn_l2
         lea     (0x34,%a3),%a4
-        bsr.s   mw_sn_chk
+        moveq   #1,%d3                      | back to mw_sn_l2
+        bra.s   mw_sn_chk
 mw_sn_l2:
         cmp.b   (8,%a2,%d2.l),%d1
         bne.s   mw_sn_next
         lea     (0x3a,%a3),%a4
-        bsr.s   mw_sn_chk
+        moveq   #3,%d3                      | on to mw_sn_next
+| One page-2 block at %a4, KEY KGN KBAS KWID as one long (MON the byte before): to mw_sn_write when sc_norm would
+| change it, else back to the site after this one (%d3). KEY above 8, or KEY 8 with KGN, KBAS and KWID 0 (stock's 127
+| pulled down at load), or MON neither 2 nor 3.
+mw_sn_chk:
+        move.l  (%a4),%d0
+        cmpi.l  #0x08000000,%d0
+        beq.s   mw_sn_write
+        cmpi.l  #0x09000000,%d0
+        bcc.s   mw_sn_write                 | KEY 9..255
+        mvz.b   (-1,%a4),%d0                | MON: d0 >> 1 == 1 for 2 and 3
+        lsr.l   #1,%d0
+        subq.l  #1,%d0
+        bne.s   mw_sn_write
+        lsr.l   #1,%d3                      | back to the site after this one: C and Z name it
+        bhi.s   mw_sn_s2                    | 2
+        bcc.s   mw_sn_l1                    | 0
+        beq.s   mw_sn_l2                    | 1, else 3
 mw_sn_next:
-        lea     (30,%a1),%a1
-        lea     (72,%a3),%a3
-        addq.l  #1,%d2
-        cmp.l   %d3,%d2
-        bne.s   mw_sn_scan
+        lea     (-30,%a1),%a1
+        lea     (-72,%a3),%a3
+        subq.l  #1,%d2
+        bpl.s   mw_sn_scan
         move.w  %d4,%ccr                    | nothing to reset: as a refused lease, without one
         movem.l (%sp),%d0-%d4/%a0-%a4
         lea     40(%sp),%sp
         lea     0x80000a50,%a3              | displaced
         rts
-| One page-2 block at %a4, KEY KGN KBAS KWID as one long (MON the byte before): back to the scan when sc_norm
-| would leave it, else straight to mw_sn_write (its return address dropped). KEY above 8, or KEY 8 with KGN,
-| KBAS and KWID 0 (stock's 127 pulled down at load), or MON neither 2 nor 3.
-mw_sn_chk:
-        move.l  (%a4),%d0
-        cmpi.l  #0x08000000,%d0
-        beq.s   mw_sn_hit
-        cmpi.l  #0x09000000,%d0
-        bcc.s   mw_sn_hit                   | KEY 9..255
-        mvz.b   (-1,%a4),%d0                | MON: d0 >> 1 == 1 for 2 and 3
-        lsr.l   #1,%d0
-        subq.l  #1,%d0
-        bne.s   mw_sn_hit
-        rts
-mw_sn_hit:
-        addq.l  #4,%sp
 mw_sn_write:
         move.w  %d4,%ccr
         movem.l (%sp),%d0-%d4/%a0-%a4
