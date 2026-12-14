@@ -43,6 +43,7 @@ Developer's stage (14 December 2026, their MKII on the flashed base 0.8.6 e05aee
 - On build b521876c8 (600 s trial, no crash, stall or skipped track logged): "вроде все хорошо".
 - TUBE at 127 (the series curve): "a little of the bass's weight goes, and little else of TUBE is heard". Rebuilt as parallel harmonics (9a025ebe0); not heard on the unit yet.
 - CPS and KPS changed while playing: no clicks heard.
+- "After a new trial the module sometimes does nothing, DELTA too": base issue #2550, reproduced 14 December 2026 on the MKII, RAM-booted development twin 355cfdfa (`device ui` reads the running FX ids). Part 1 saved with PUSH PULL on T4 FX1. Trial 1: T4 ran PUSH PULL by itself. After its rollback T4 ran NONE, and in trial 2 it stayed NONE while FUNC+FX1 opened with the cursor on PUSH PULL and its SETUP page shown; YES there changed nothing, so the knobs drew but did not reach the audio. Picking LO-FI, then PUSH PULL again, loaded it (T4 ran PUSH PULL). Not a fault of this module; the earlier "turning, no change" reports were probably this.
 - Not reported yet: Part save and reload, a power cycle with it kept.
 
 ## Stock flows
