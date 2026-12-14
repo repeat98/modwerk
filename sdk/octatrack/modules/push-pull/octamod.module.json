@@ -179,7 +179,7 @@
     ],
     "qualification": {
       "moduleVersion": "0.1.0-experimental",
-      "sourceSha256": "cb21a4abb0139f5d14e8d063505a63b62026833c27a58e9957e212ce60452f9d",
+      "sourceSha256": "8d1506392cbe8bf34d829d2fd9200787258d626425c4a05be79da0b98bd08b53",
       "cycles": [
         {
           "processor": "dsp",
@@ -258,10 +258,9 @@
         "tutorial": {
           "title": "Quick tutorial",
           "steps": [
-            "Install PUSH PULL on a unit running the Modwerk USB base and select an audio track that plays a kick and bass loop.",
-            "Hold FUNC and press FX1 (or FX2), turn LEVEL to PUSH PULL and press YES.",
-            "Press FX1 and turn LBA to about 60: the low end fills out while the low mids clear.",
-            "Press FX1 again for the SETUP page and turn DELTA ON to hear only what the EQ changes; LBA, HBA and TUBE at 0 bring back the dry sound."
+            "Put PUSH PULL on a kick or bass track, leave CPS at 60 and turn LBA to about 60: the low end grows and tightens.",
+            "Lower OUT until the level matches the dry track, then turn DELTA ON to hear just the boost and the dip.",
+            "Turn DELTA OFF, set KPS to 10 and HBA to about 40 for air on top; turn TUBE up to taste. LBA, HBA and TUBE at 0 and OUT at 0 bring back the dry sound."
           ]
         },
         "screenshots": [

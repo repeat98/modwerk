@@ -26,6 +26,10 @@ SETUP page (press FX1 or FX2 again, or hold FUNC and press it):
 
 Hold FUNC and press FX1 (or FX2) on an audio track, turn LEVEL to PUSH PULL and press YES. Press FX1 (or FX2) for CPS, LBA, KPS, HQ and HBA; press it again (or hold FUNC and press it) for TUBE, OUT and DELTA on its SETUP page.
 
+![FX1 SETUP list with PUSH PULL selected](media/push-pull-chooser.png)
+![FX1 page: CPS, LBA, KPS, HQ, HBA](media/push-pull-page.png)
+![FX1 SETUP page: TUBE, OUT, DELTA](media/push-pull-setup.png)
+
 ## Quick tutorial
 
 1. Put PUSH PULL on a kick or bass track, leave CPS at 60 and turn LBA to about 60: the low end grows and tightens.
