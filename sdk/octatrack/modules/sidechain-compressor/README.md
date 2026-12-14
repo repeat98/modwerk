@@ -70,7 +70,7 @@ Every download carries Modwerk's core logger; the module's pages are identical w
 
 - Original OS **1.40C**, Octatrack MKI/MKII; the captured panel is MKI.
 - Its core-private keybus and cross-core window overlap BusDelay and BusVerb, which Modwerk does not carry; the native resource ledger refuses them beside it.
-- A COMPRESSOR set up on stock firmware is treated as never set up and reset to the side-chain defaults (MON OFF, KEY OFF, KGN 64, KBAS OFF, KWID OFF): a KEY above T8, or KEY T8 with KGN 0, KBAS OFF and KWID 0 (stock's KEY 127 arrives as T8), or a MON byte other than OFF or ON. Any other KEY of OFF or T1-T8 is kept as set. A KEY T8 with KGN 0, KBAS OFF and KWID 0 that you dial in yourself is reset too: after a load it cannot be told apart from stock's.
+- A COMPRESSOR set up on stock firmware is treated as never set up and reset to the side-chain defaults (MON OFF, KEY OFF, KGN centred at 0, KBAS OFF, KWID OFF): a KEY above T8, or KEY T8 with KGN -64, KBAS OFF and KWID 0.5 (stock's KEY 127 arrives as T8), or a MON byte other than OFF or ON. Any other KEY of OFF or T1-T8 is kept as set. KEY T8 with KGN -64, KBAS OFF and KWID 0.5 that you dial in yourself is reset too: after a load it cannot be told apart from stock's.
 - Over USB it needs the beta base that carries 0.2.0's engine; that base also recognises 0.2.0's page 2 at power-up, so a bank holding a side-chain COMPRESSOR is restored as saved.
 - The DSP figures are emulator measurements of whole core loops on a real project, not chip timing; see TESTING.md.
 - Firmware, private project/card state and extracted stock bytes stay local.
