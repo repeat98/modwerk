@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "module": "push-pull",
+  "version": "0.1.0-experimental",
+  "sourceSha256": "1cffcc8efdd2e15fcc73422f51c80c0ae45600e9d2a7f41fc68c6a91e9acd752",
+  "kind": "dsp",
+  "cycles": {
+    "unit": "instructions/sample",
+    "static": 320,
+    "measured": 365.5,
+    "instancesPerCore": 4,
+    "method": "static: cycle_count.py refuses the branching per-channel subroutine (pp_chan), so this is dsp_host's meter on the dearest setting unsplit (the per-sample path with every stage on plus the per-block setup, which runs once a block). measured: dsp_host -meter on the draft's own assembled image (verify.py's run), one instance, 65,536 frames of 0.7-RMS stereo noise, the defaults and the dearest setting (verify.py DEAR: CPS 4, LBA 127, KPS 6, HQ 0, HBA 127, TUBE 127, OUT 127, DELTA ON), each unsplit and with a trig split at every frame 1-15 (32 renders): defaults 247.2 unsplit, 290.0 worst (split 1); dearest 320.0 unsplit, 365.5 worst (split 1). A split runs the per-block setup (knob lerps, coefficient rows) twice. TUBE 0 skips the harmonic stage. The trial packages declared 330 executed cycles; a release declares at least 366."
+  },
+  "stock": {
+    "comparator": "EQUALIZER",
+    "comparatorWorst": 138,
+    "dearestWorst": 293.4,
+    "baseline": "benchmark_stock_dsp.py on the author's own OS 1.40C image, 14 December 2026 (4,096 blocks, one instance a core, the null stub subtracted; fixed and moving knobs): EQUALIZER 138.0, SPRING REV 257.5 (the cost target for new FX), LO-FI 275.4, DJ EQ 293.4, the dearest stock effect. The same image and run as Bus Comp's record. Only the figures and the image's SHA-256 are copied here; results.json stays private.",
+    "stockSha256": "164f31224bf61181e3f50e7dec40df9afcae5b16dbf6e4c0d0cc5e986af0a84e",
+    "justification": "A passive program EQ: per channel a low shelf boost with a dip just above it, a high peak with its own bandwidth and a shelf cut above it, each with per-sample glides so the knobs do not zipper, a 3 kHz split for TUBE's 2nd and 3rd harmonics, a 10 Hz DC blocker and the DELTA path. Stock EQUALIZER is two fixed bands without glides or saturation. At the defaults it runs 247 a sample (under SPRING REV, 257.5), at the dearest setting 320 (1.24 x SPRING REV) and 366 with a trig split at frame 1 (1.42 x). The stress run at four instances a core was clean, and on the unit six instances held the CPU at 69 % with no stall (TESTING.md)."
+  },
+  "stress": {
+    "instancesPerCore": 4,
+    "tracks": 8,
+    "lfosPerTrack": 3,
+    "lockedSlots": 12,
+    "seconds": 2,
+    "guard": true,
+    "dirty": true,
+    "clobbers": 0,
+    "hangs": 0,
+    "method": "dsp_host on the draft's own assembled image, both cores: eight instances, four a core, each its own stems (decaying 50 Hz kicks, a full-level chord, noise bursts and silence, a full-scale square, noise) and trig split (0, 3, 8, 15, 1, 7, 12, 0); all twelve slots (the eight knobs and the four empty ones) locked to random values each sixteenth at 120 BPM plus three LFOs (sine on LBA, triangle on HBA, square on TUBE, 0/127); -guard -guard-shared -dirty 0x5a, 2 s and a 2 s tail (11,025 blocks): exit 0, 0 stray write regions, 0 clobbers, 0 hangs, per-core peaks 1416.5 and 1416.5 instructions a sample (block 0, the inits)."
+  }
+}

@@ -54,4 +54,15 @@ Not tested.
 
 ## Performance
 
-Not measured on a unit. evidence/performance.json not written yet.
+`evidence/performance.json` (14 December 2026, source 1cffcc8efdd2…, stamped by `npm run perf:audit -- check sdk/drafts/push-pull/evidence/performance.json --stamp`):
+
+| check | result |
+| --- | --- |
+| record | dsp record for push-pull@0.1.0-experimental |
+| cycles | 4 x 320 = 1280 of 3120 per sample per core (41 %), measured 365.5 per instance |
+| stock benchmark | 365.5 vs EQUALIZER 138 (2.65 x); the dearest stock effect is DJ EQ, 293.4; justified in the record |
+| stress | 4 per core, eight tracks, 3 LFOs and 12 locked slots, 2 s, no clobber, no hang |
+
+- Cycles: dsp_host `-meter` through verify.py's `run`, one instance, 65,536 frames of 0.7-RMS stereo noise, every trig split 0-15. Defaults 247.2 unsplit, 290.0 worst (split 1); dearest setting 320.0 unsplit, 365.5 worst (split 1). Stock figures: `benchmark_stock_dsp.py` on the author's own OS 1.40C image (EQUALIZER 138.0, SPRING REV 257.5, DJ EQ 293.4).
+- Stress: dsp_host, both cores, eight instances, `-guard -guard-shared -dirty 0x5a`, 2 s and a 2 s tail: 0 stray write regions, 0 clobbers, 0 hangs; per-core peak 1416.5 a sample (block 0, the inits).
+- On the unit (test procedure, twin 355cfdfa): six instances at once, CPU 69.1 %, peak 70.3 %, longest frame 382 µs; `device:price` at rest: frame +0.1, CPU -0.1.
