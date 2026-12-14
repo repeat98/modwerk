@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { deviceLogWanted, reportDeviceLog } from '../community/octatrack-diagnostics'
+import { observeDt2 } from '../community/dt2-status'
+import { deviceLogWanted, reportDeviceLog, dt2Reporter } from '../community/octatrack-diagnostics'
 import type { Inventory } from '../config/inventory'
 import type { Configuration } from '../config/workspace'
 import { DEVICES_BY_ID, DT2_SET_ROUTE, DT2_UNIT_ROUTE } from '../devices/registry'
@@ -74,6 +75,7 @@ export function Dt2Hub({ view, link: given, sets, selectedId, header, grid, onSe
   const connected = status === 'ready' && !!identity, canSync = connected && !!identity?.canSubmit
   // For a member who shares diagnostics, the base's own log at the first reading and every ten minutes, as the other
   // machines' pages send theirs (ModelCyclesUnit.tsx); nothing is read for it otherwise. A failed read waits its turn.
+  useEffect(() => link.subscribeReadings?.(observeDt2(() => dt2Reporter())), [link])
   const logAt = useRef(0)
   useEffect(() => {
     if (!connected) return

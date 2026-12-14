@@ -1,5 +1,8 @@
 # Analog Rytm MKII base
 
+This base started with irpina and Iced-Cream’s Elekloader core-ar2 0.7.
+[Original files, contributors and Modwerk changes](../../../imports/ELEKLOADER.md#cores)
+
 Modwerk's own base for the Analog Rytm MKII on OS 1.74 ([recipe](../../../../docs/MACHINE_RECIPE.md)). Its core is
 Modwerk's own (GPL-2.0-or-later, 28 November 2026): `core-ar2/` (`mod.json`, `store.c` and `store.s` for mod
 storage, `route.s` for the velocity routes' field bytes, `pages.s` for pages and page-key lists, `machines.c`, `load.s`
