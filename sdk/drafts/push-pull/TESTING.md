@@ -45,7 +45,8 @@ Developer's stage (14 December 2026, their MKII on the flashed base 0.8.6 e05aee
 - CPS and KPS changed while playing: no clicks heard.
 - "After a new trial the module sometimes does nothing, DELTA too": base issue #2550, reproduced 14 December 2026 on the MKII, RAM-booted development twin 355cfdfa (`device ui` reads the running FX ids). Part 1 saved with PUSH PULL on T4 FX1. Trial 1: T4 ran PUSH PULL by itself. After its rollback T4 ran NONE, and in trial 2 it stayed NONE while FUNC+FX1 opened with the cursor on PUSH PULL and its SETUP page shown; YES there changed nothing, so the knobs drew but did not reach the audio. Picking LO-FI, then PUSH PULL again, loaded it (T4 ran PUSH PULL). Not a fault of this module; the earlier "turning, no change" reports were probably this.
 - The same on the developer's flashed base 0.8.6 (e05aee5b) with its 7 kept modules, 14 December 2026, by ear (DELTA ON, LBA, HBA and TUBE at 0: silence means PUSH PULL runs): right after a new trial, without picking again, the track played its sound (the slot empty); after FUNC+FX1, LO-FI, YES, then FUNC+FX1, PUSH PULL, YES, silence (it runs).
-- Not reported yet: Part save and reload, a power cycle with it kept.
+- Keep and power cycle (14 December 2026, flashed base 0.8.6 e05aee5b, kept beside the 7 modules; package 0b6604aa…, `device try --accept`: "kept on the card", card set 8 modules saved, 8 live). The developer picked it again right after the Keep (#2550), set the knobs, saved the project and power-cycled: no MISSING MODULES entry for PUSH PULL, the knob values came back, and it played at once without picking it again.
+- Not reported yet: Part save and reload on its own (without a power cycle).
 
 ## Stock flows
 
