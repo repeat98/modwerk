@@ -119,8 +119,8 @@ Static estimate of the authored unit: 1688 bytes (instruction-length sum of `tra
 
 ## Hardware
 
-`0.1.0`–`0.1.32` same-unit, 24–26 October 2026, as above. Hardware LCD photographs 25 October 2026 show SYSTEM STATUS `TM 0.1.32` and TRACK MUTES empty then ticked. AED follow of FUNC+T on this card is reported, not photographed, and not verified under stress. See [evidence/hardware.md](evidence/hardware.md).
+`0.1.0`–`0.1.32` same-unit, 24–26 October 2026, as above. Hardware LCD photographs 25 October 2026 show SYSTEM STATUS `TM 0.1.32` and TRACK MUTES empty then ticked. AED follow of FUNC+T on this card is reported, not photographed, and not verified under stress. The evidence file is in [#931](https://github.com/repeat98/modwerk/pull/931).
 
 ## OT UI capture evidence
 
-Hardware LCD photographs, 25 October 2026, in `media/` (`capture.json`). SYSTEM STATUS stamp reads `TM 0.1.32`. PERSONALIZE shows TRACK MUTES empty and ticked. Never commit firmware, dumps or cards.
+Hardware LCD photographs of the card build, 25 October 2026, in [#931](https://github.com/repeat98/modwerk/pull/931); none of the SETTINGS row yet. SYSTEM STATUS stamp reads `TM 0.1.32`. PERSONALIZE shows TRACK MUTES empty and ticked. Never commit firmware, dumps or cards.
