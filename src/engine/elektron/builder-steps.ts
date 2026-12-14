@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Elekloader kit by irpina and contributors (3b31ef3, js/src/kit/build.ts). Modwerk browser version, 2026-11-27.
 // What a build page does around the builder: load a selection from the catalog and check it, follow a build in three
 // steps, and keep its log as text for a bug report.
 import { planBuild, type Catalog, type Pin } from './builder-catalog.ts'

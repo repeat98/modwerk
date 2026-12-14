@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Elekloader kit by irpina and contributors (3b31ef3, js/src/kit/catalog.ts). Modwerk browser version, 2026-11-27.
 // The catalog the site serves its builder: the cores and packages it may fetch, each pinned by sha256 to a file the
 // site serves beside catalog.json, with where it comes from (an author's GitHub release, or a repository at a commit).
 import { cmpVersions, pickCore } from './module-package.ts'

@@ -29,7 +29,10 @@ export type Lock = { schema: number; kind: string; catalog: { revision: string; 
 /** The kit's notice as Modwerk ships it, after a note on what it covers now. */
 export function kitNotice(notice: string) {
   return 'Modwerk\'s firmware builder (src/engine/elektron) is Modwerk\'s own implementation of the package and firmware '
-    + 'formats this kit reads and writes, checked byte for byte against its outputs. The kit\'s notice stays with it.\n\n' + notice
+    + 'formats this kit reads and writes, checked byte for byte against its outputs. The kit\'s notice stays with it.\n\n'
+    + 'The TypeScript kit and Python SDK by irpina and the Elekloader contributors (3b31ef3) were the starting point '
+    + 'for the Modwerk browser builder (27 November 2026) and sdk/firmware_builder (28 November 2026). '
+    + 'See sdk/imports/ELEKLOADER.md for file history and credits.\n\n' + notice
 }
 type Pin = { file: string; sha256: string; id: string; version: string; device: string; os: string; requires?: string[]; kitDataBytes?: number | null; storageBits?: StorageBits | null; source?: { repo?: string; path?: string } }
 export type CatalogFile = { schema?: number; kind?: string; about?: string; revision: string; cores: Pin[]; mods: Pin[] }
