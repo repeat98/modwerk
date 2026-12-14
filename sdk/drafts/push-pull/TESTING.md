@@ -16,9 +16,24 @@ Record what you ran, on which build and which unit, and what you saw. "Not teste
 
 A 438.75 Hz tone at 0.3 FS while each knob turns: LBA -88.6, HBA -77.3, HQ -95.5, OUT -90.6, TUBE -62.5, CPS -70.0, KPS -69.4 dBFS. LBA's two gains glide per sample (was -55.3 before). TUBE, CPS and KPS still step once a call: not yet fixed.
 
-## On the unit
+## On the unit (14 December 2026, MKII, OS 1.40C, development base 355cfdfa, package fdd6a9f882cb, commit 27c5ce01)
 
-Not tested. Waiting for the Songbook session to finish with the MKII.
+Agent's stage (`npm run test:procedure -- push-pull --package …`, the development package built with `--cycles 330 --cycles-kind executed --state 82`; the default 600 modeled cycles was refused by the loader as RUNTIME_CYCLES):
+
+- Steps 1, 3, 4, 6–10 passed: the base accepted the package, selftest passed with modules 1/1 intact; device:test placed PUSH PULL on six tracks at once (peaks CPU 70.3 %, longest frame 382 µs); a 120 s soak of 2400 operations passed; Part 1 on D02 was put back, working = saved.
+- device:price: at rest frame +0.1, CPU −0.1; in use frame +0, CPU +0, DSP +4.1 points. PUSH PULL on T1: core 1 54.2 %, on T5: core 0 52.3 %; all at once CPU 69.1 %.
+- By hand, in a 120 s trial: PUSH PULL is the last row of T1's FX1 chooser; picked with YES. Page 1 shows CPS, LBA, KPS, HQ, HBA as in the README; SETUP (FUNC+FX1) shows TUBE, OUT and DELTA. Turned CPS to 150, LBA to 60, KPS to 16, HBA to 40, TUBE to 64 and DELTA to ON; every value showed on screen. CPS, KPS and DELTA move one word per several encoder steps. The trial ended with no crash, stall, freeze or skipped track logged and rolled back; FUNC+FX1's chooser then no longer listed it; a Part reload brought EQUALIZER back on T1.
+- `device try --pick T1:FX1:PUSH PULL` (and `PUSH_PULL`) did not find it in the chooser, while device:test's own pick did; picked by hand instead.
+- Not run: audio over USB (`rec`) with a sustained sound, FX2, a Part with it saved, the edge cases below.
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| Six instances, both cores | DSP cost 330 executed a sample | device:test, all at once | passed, CPU 69.1 % |
+| Pick on a busy pattern | admission at the 85 % line | not run: preflight asks for at most 6 tracks with trigs | not run |
+| Save in a Part, reload, power cycle | stored knob bytes, stepped knobs | not run: needs a Keep, the developer's | not run |
+| Loud kick and bass at LBA 127, OUT 0 | +14 dB shelf reaches full scale | not run on the unit: offline renders peak under 0 dBFS at OUT 32 | not run |
+
+Developer's stage: not yet.
 
 ## Stock flows
 
