@@ -67,6 +67,13 @@ With REV above 0, PHASER LT's return is added to what the tracks send to the rev
 
 See [TESTING.md](TESTING.md).
 
+## Screens and audio
+
+Screenshots are rytm-emu captures of build PL02 ([media/capture.json](media/capture.json)). No audio preview yet.
+
+![SEND on a sound track](media/send-page.png) ![SEND FX with PHASER LT](media/send-fx-phaser-lite.png)
+![4POLE turned off](media/send-fx-2-poles.png) ![REV turned up](media/send-fx-rev.png)
+
 ## Authorship and licences
 
 Derived from PHASER by stigmagit (its all-pass table and stage arithmetic), under GPL-3.0-or-later ([LICENSE](LICENSE)).

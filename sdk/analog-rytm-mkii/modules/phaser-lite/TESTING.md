@@ -73,6 +73,10 @@ Not tested on the unit.
 
 Not tested.
 
+## rytm-emu
+
+In rytm-emu 2ac0f1f (14 December 2026), build PL02 (the base's send-bus variant 9e3a63be and this module's library package 860b0500, linked by `scripts/link-image.mjs` on stock OS 1.74, sha256 `44c8008c…`): the SEND page opens behind AMP on BD, and on the FX track the SRC key (DELAY there) switches between DELAY and SEND FX, which opens on PHASER LT, the build's only send effect, with its controls. Turning E down sets 4POLE to OFF (shown as 2P while it turns), F up redraws WIDTH as two circles, and G shows REV's value while it turns ([media/capture.json](media/capture.json)). The sound is not modelled there.
+
 ## Unit
 
 Not run on a unit.
