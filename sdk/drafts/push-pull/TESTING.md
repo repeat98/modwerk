@@ -33,7 +33,15 @@ Agent's stage (`npm run test:procedure -- push-pull --package …`, the developm
 | Save in a Part, reload, power cycle | stored knob bytes, stepped knobs | not run: needs a Keep, the developer's | not run |
 | Loud kick and bass at LBA 127, OUT 0 | +14 dB shelf reaches full scale | not run on the unit: offline renders peak under 0 dBFS at OUT 32 | not run |
 
-Developer's stage: not yet.
+Developer's stage (14 December 2026, their MKII on the flashed base 0.8.6 e05aee5b, `npm run module:dev` trials of 120 to 600 s, as reported):
+
+- LBA on a kick and bass loop: the low end fills out ("вроде да").
+- DELTA: heard the mids rather than the bass; explained (the dip and the phase shift), kept as it is.
+- KPS drew as a round dial, not a switch: the set became 3, 4, 5, 8, 10, 12, 16 kHz; stock's switch draws at most five, so it stays a labelled dial.
+- "I turn it and hear no change": LBA and HBA bunched their boost in the top third. Made even in dB along the knob, and the high shelf cut halved, as asked.
+- DELTA drawn as the horizontal two-state switch, as asked.
+- On build b521876c8 (600 s trial, no crash, stall or skipped track logged): "вроде все хорошо".
+- Not reported yet: TUBE at 127 on the unit, clicks when CPS or KPS change, Part save and reload, a power cycle with it kept.
 
 ## Stock flows
 
