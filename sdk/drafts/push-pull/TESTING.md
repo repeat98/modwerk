@@ -41,7 +41,9 @@ Developer's stage (14 December 2026, their MKII on the flashed base 0.8.6 e05aee
 - "I turn it and hear no change": LBA and HBA bunched their boost in the top third. Made even in dB along the knob, and the high shelf cut halved, as asked.
 - DELTA drawn as the horizontal two-state switch, as asked.
 - On build b521876c8 (600 s trial, no crash, stall or skipped track logged): "вроде все хорошо".
-- Not reported yet: TUBE at 127 on the unit, clicks when CPS or KPS change, Part save and reload, a power cycle with it kept.
+- TUBE at 127 (the series curve): "a little of the bass's weight goes, and little else of TUBE is heard". Rebuilt as parallel harmonics (9a025ebe0); not heard on the unit yet.
+- CPS and KPS changed while playing: no clicks heard.
+- Not reported yet: Part save and reload, a power cycle with it kept.
 
 ## Stock flows
 
