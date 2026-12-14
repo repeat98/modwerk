@@ -14,7 +14,7 @@ Page 1:
 - **LBA** (0–127, default 0): low boost and cut together. Flat at 0, about +6.5 dB at 64 and +11.5 dB with a −5 dB dip above it at 127, evenly in dB along the knob.
 - **KPS** (3, 4, 5, 8, 10, 12, 16 kHz; default 10): the high peak. The shelf cut above it follows.
 - **HQ** (0–127, default 64): the high peak's width, sharp at 0, broad at 127.
-- **HBA** (0–127, default 0): high boost with a shelf cut above it at half the amount. Flat at 0, a +11 dB peak at 127 (+18 dB with HQ sharp, +8 dB with it broad), evenly in dB along the knob.
+- **HBA** (0–127, default 0): high boost with a gentle shelf cut above it. Flat at 0, a +11 dB peak at 127 (+18 dB with HQ sharp, +8 dB with it broad), evenly in dB along the knob.
 
 Page 2:
 

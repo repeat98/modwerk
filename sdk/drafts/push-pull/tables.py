@@ -249,8 +249,12 @@ def low_words(x):
     return ((10 ** (a_db / 20) - 1) / 16, rs / 16, ad / 4, 1 / (2 * q * ad) / 4, rd / 16)
 
 
+HIGH_CUT = 0.5      # the shelf cut above the peak at half the fitted depth: the developer heard it eat the boost
+
+
 def high_words(g, j, i):
     gp, rp, q, b_db, p4 = high_design(g, j, i)
+    b_db *= HIGH_CUT
     ap = 10 ** (gp / 40)
     return (ap / 4, 1 / (2 * q * ap) / 4, rp / 16, 1 - 10 ** (b_db / 20),
             (math.log2(1000 / F0) + p4) / 16)
