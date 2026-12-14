@@ -136,17 +136,6 @@ class Model:
         y1 = lim(a)
         self.W(dst + 2, lim(asl(mpy(x0, y1), 2)))
 
-    @staticmethod
-    def half(c):
-        """F(c)/2 = c/2 - c^3/6, in b (the accumulator)."""
-        a = mpy(c, c)
-        y1 = lim(a)
-        a = mpy(c, y1)
-        b = ld(c) >> 1
-        x0 = lim(a)
-        a = mpy(x0, C["SIXTH"])
-        return w56(b - a)
-
     def setup(self, w):
         """proc's per-call part; w = the nine knob words (r6+0..5, $c, $d, $e)."""
         p = self.p
@@ -217,7 +206,6 @@ class Model:
             t = hi(asl(and1(ld(x0), 0x0f0000), 3))
             r1 = T.OFF_TUBE + 3 * i
             self.lerp(r1, r1 + 3, t, 3, 0x20)
-            self.W(0x23, lim(self.half(self.X(0x21))))
         # OUT, DELTA
         x0 = hi(and1(ld(w[7]), 0x7f0000))
         self.W(0x24, lim(mpy(x0, x0)))
@@ -284,12 +272,12 @@ class Model:
             lp = lim(w56(b - a))
             W(o, hi(b))
             W(o + 1, lo(b))
-            hp = lim(w56(ld(x1) - ld(lp)))
-            a = asl(mpy(lp, X(0x20)), 8)
-            c = lim(w56(a + ld(X(0x21))))
-            b = w56(self.half(c) - ld(X(0x23)))
-            a = mpy(lim(b), X(0x22)) >> 2
-            x1 = lim(w56(a + ld(hp)))
+            u = lim(asl(ld(lp), 4))
+            u2 = lim(mpy(u, u))
+            b = mpy(u2, X(0x20))
+            u3 = lim(mpy(u2, u))
+            b = w56(b + mpy(u3, X(0x21)))
+            x1 = lim(w56(ld(x1) + b))
             o = s + 0x10
             b = w56(ld(X(o)) | lo(X(o + 1)))
             a = w56(ld(x1) - ld(X(o)))

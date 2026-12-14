@@ -9,7 +9,7 @@ Record what you ran, on which build and which unit, and what you saw. "Not teste
 ## Sound quality (npm run fx:audit, dsp_host renders, this draft)
 
 - Flat (defaults) and EQ only at its dearest (LBA, HBA 127, KPS 16, HQ 0): every row ok, aliasing under -94 dBc, idle digital silence, DC ok.
-- TUBE curves only the part below 3 kHz (the highs pass beside it), at 1x for budget. Its range ends at half the fitted drive: at the old full drive the bass drowned in the overdrive (developer, by ear on the dsp_host renders, 13 December 2026). TUBE 64 and 127: every row ok but a 9.1 kHz tone at -1 dBFS (-59.1 and -51.1 dBc, audit limit -60). Dearest setting (HBA 127 at KPS 16 adds about 16 dB at 9 kHz): the -1 dBFS tones at 5.3 and 9.1 kHz hit the output rails, which is OUT's level, not TUBE; every other row ok.
+- TUBE (14 December 2026, parallel harmonics): TUBE 64 and 127, every tone row ok, aliasing at or under -62.8 dBc, the output level of a -12 dBFS tone unchanged (-12.0). At TUBE 127 a -1 dBFS 1.1 kHz tone at OUT 0 touches full scale (the harmonics add level). The series curve before it took up to 4 dB off a loud bass's fundamental (developer: the low end lost its weight at 127). Dearest setting: only the -1 dBFS tones at 5.3 and 9.1 kHz hit the rails, from HBA's +18 dB at OUT 0.
 - Idle: digital silence at every setting. DC after 1.5 s: at most -54 dBFS (limit -45).
 
 ## Knob clicks (block-phase step census, dsp_host, this draft)

@@ -18,7 +18,7 @@ Page 1:
 
 Page 2:
 
-- **TUBE** (0–127, default 0): a soft tube curve on the part below 3 kHz, after the EQ. Off at 0, well driven at 127 with the low end still whole. The highs pass beside it.
+- **TUBE** (0–127, default 0): tube colour. It adds a 2nd and a little 3rd harmonic to the part below 3 kHz, beside the signal, so the bass keeps its weight; off at 0, at 127 a loud bass's 2nd harmonic sits 12 dB under it. The highs pass untouched.
 - **OUT** (−64…+63, default 0): output level (OUT/64)², silence at −64, 0 dB at 0, +12 dB at +63.
 - **DELTA** (OFF, ON; default OFF): ON plays only what PUSH PULL adds or takes away (wet minus dry).
 
@@ -36,7 +36,7 @@ Hold FUNC and press FX1 (or FX2) on an audio track, turn LEVEL to PUSH PULL and 
 
 - Installs beside every other module and the base (`modules:compat`). Over USB the base gives it its effect id; there is no free id left for a card build.
 - CPS and KPS switch their frequency at once, so changing them while audio plays can click softly. The other knobs glide.
-- TUBE runs without oversampling, to keep the DSP cost near stock SPRING REV. It curves only the part below 3 kHz, so aliasing stays low; a loud tone near 9 kHz folds back at about −51 dBc at TUBE 127.
+- TUBE runs without oversampling, to keep the DSP cost near stock SPRING REV. It adds only the 2nd and 3rd harmonics of the part below 3 kHz, so nothing folds back.
 - Big boosts at OUT 0 can reach full scale: lower OUT as you raise LBA or HBA.
 - No latency: DELTA and the dry path are aligned sample for sample.
 - DELTA plays everything PUSH PULL changes, not only the added bass: the dip's cut in the low mids, and the phase shift any analogue-style EQ puts around its corners, are heard too (at CPS 60 and LBA 64 the difference at 1 kHz is only 8 dB below the one at 60 Hz).

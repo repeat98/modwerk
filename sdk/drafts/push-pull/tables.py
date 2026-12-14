@@ -180,7 +180,6 @@ HIGH_ROWS = {
 # measured: halfway between 3 and 5 kHz on a log2 scale
 KPS_TRIM = {3: (0.0, 0.0), 4: (0.128, 0.0253), 5: (0.228, 0.0449), 8: (-0.2289, -0.0313), 10: (0.2288, -0.0712), 12: (-0.2551, 0.0866), 16: (-0.0913, 0.0177)}
 # TUBE: drive -> (d, b) of the curve (cubic soft clip), fitted at five drives
-TUBE_FIT = {0.0: (0.838, 0.14), 0.25: (0.8781, 0.22), 0.5: (1.4007, 0.14), 0.75: (2.9567, 0.06), 1.0: (6.8522, 0.02)}
 
 
 def q23(v):
@@ -260,22 +259,21 @@ def high_words(g, j, i):
             (math.log2(1000 / F0) + p4) / 16)
 
 
+TUBE_H2 = 0.56      # TUBE 127: a full-scale bass gets its 2nd harmonic at -12 dBc
+TUBE_H3 = -1 / 8    # the 3rd at an eighth of the 2nd's coefficient, its sign taking a hair off the fundamental
+
+
 def tube_params(t):
-    """TUBE knob 0..128 -> (d, b): drive (t - 1)/252 over the fitted drives, log d and b linear.
-    TUBE 127 is the fit's half-way drive: past it the low end drowned in the overdrive (developer, by ear)."""
-    drive = min(max((t - 1) / 252, 0.0), 0.5)
-    pts = sorted((float(k), v) for k, v in TUBE_FIT.items())
-    for (d0, (a0, b0)), (d1, (a1, b1)) in zip(pts, pts[1:]):
-        if drive <= d1:
-            f = (drive - d0) / (d1 - d0)
-            return math.exp(math.log(a0) + f * (math.log(a1) - math.log(a0))), b0 + f * (b1 - b0)
-    return pts[-1][1]
+    """TUBE knob 0..128 -> (c2, c3): y = x + c2 u^2 + c3 u^3 on the part below 3 kHz, u its full-scale level.
+    In parallel, so the fundamental stays whole: the series curve before took up to 4 dB off a loud bass
+    (developer: the low end lost its weight at 127) while its harmonics stayed quiet."""
+    c2 = TUBE_H2 * min(max(t, 0), 127) / 127
+    return c2, c2 * TUBE_H3
 
 
 def tube_words(t):
-    d, b = tube_params(t)
-    db = d * b
-    return (d / 16, db, 0.5 / (d * (1 - db * db)))
+    c2, c3 = tube_params(t)
+    return (c2 / 16, c3 / 16, 0.0)
 
 
 def freq_row(n):
@@ -332,7 +330,6 @@ CONST = {
     "LMAX": q23((NF - 1.001) / 128),
     "SEED1": q23(_C1 / 8),
     "SEED2": q23(_C2 / 8),
-    "SIXTH": q23(1 / 6),
     "KDC": q23(1 - math.exp(-2 * math.pi * DC_HZ / FS)),
     "KTUBE": q23(math.tan(math.pi * TUBE_SPLIT_HZ / FS) / (1 + math.tan(math.pi * TUBE_SPLIT_HZ / FS))),
 }

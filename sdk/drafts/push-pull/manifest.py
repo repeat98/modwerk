@@ -5,7 +5,7 @@ buffer). Page 1 is the low and the high side of a passive boost-and-cut
 equalizer: CPS picks the low corner and LBA turns its boost and the cut
 just above it together (the low-end trick, one knob), KPS picks the high
 peak and HBA turns its boost with a shelf cut above it at half the amount,
-HQ its width. Page 2: TUBE (a soft curve after the EQ, off at 0), OUT and
+HQ its width. Page 2: TUBE (harmonics added after the EQ, off at 0), OUT and
 DELTA (the change alone). The curves are fitted to sweeps we measured
 through two software equalizers of this kind (tables.py); only the fitted
 numbers are kept. verify.py holds the assembly to reference.py's model bit
@@ -54,7 +54,7 @@ MODULE = Module(
         Param(b"HBA", 0, 128, active=True, formatter=P,
               doc="High boost with a shelf cut above it, even in dB along the knob: flat at 0, a +11 dB peak at 127 (+18 dB with HQ sharp, +8 dB broad)"),
         Param(b"TUBE", 0, 128, active=True, formatter=P,
-              doc="Tube colour below 3 kHz after the EQ: off at 0, warm from 1, well driven at 127 with the low end still whole"),
+              doc="Tube colour: 2nd and a little 3rd harmonic added to the part below 3 kHz, beside it, so the bass keeps its weight; off at 0, a loud bass's 2nd harmonic at -12 dB at 127"),
         BLANK,
         Param(b"OUT", 64, 128, active=True, formatter=B,
               doc="Output level (OUT/64)^2: silence at -64, 0 dB at 0, +12 dB at +63"),

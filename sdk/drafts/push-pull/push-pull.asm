@@ -3,7 +3,7 @@
 ; A buffer-free stereo insert for FX1 or FX2: no allocator, no bus role, no
 ; absolute Y. Each side runs the same chain (tables.py has the design):
 ;   low shelf (LBA at CPS) -> low dip above it -> high peak (HBA at KPS, HQ
-;   wide) -> high shelf cut -> TUBE (a soft curve, 10 Hz DC blocker) -> DELTA
+;   wide) -> high shelf cut -> TUBE (2nd and 3rd harmonics added in parallel, 10 Hz DC blocker) -> DELTA
 ;   (wet minus dry) -> OUT.
 ; Each band is y = x + g BP(x): the shelves' BP is the bilinear one-pole
 ; (low: g = As - 1 on the low-pass; high: -(1 - B) on the high-pass), the dip's
@@ -32,7 +32,7 @@
 ;   $00..$13 scratch for the call's arithmetic (two blended rows, cos sin G, the band's q, u, d, ...)
 ;   $14..$1f the coefficient block, in the order pp_chan reads it:
 ;     G(low shelf) LS, dip k/2 c/a0 -a2/2 g, peak k/2 c/a0 -a2/2 g, G(high shelf) SH
-;   $20 d/16  $21 d b  $22 N/2  $23 F(d b)/2     (TUBE)
+;   $20 c2/16  $21 c3/16  $22 0  $23 unused     (TUBE: harmonics added to the part below 3 kHz)
 ;   $24/$25 OUT target/run   $26 DELTA   $27 TUBE (0 off)   $28 seeded
 ;   each side's block, L at $29, R at $3c (r5 in pp_chan):
 ;     +0/+1 low shelf hi/lo   +2..+6 dip x1 x2 y1 y2 residual   +7..+b peak the same
@@ -267,19 +267,6 @@ pp_hq:
         lua     (r7+$20),r4
         move    #>3,n0
         bsr     pp_blend
-; F(d b)/2 by the sample loop's own steps, so silence stays exact silence
-        move    x:(r7+$21),x0
-        move    x0,y1
-        mpy     x0,y1,a
-        move    a,y1
-        mpy     x0,y1,a
-        move    x0,b
-        asr     b
-        move    a,x0
-        move    #>$155555,y1
-        mpy     x0,y1,a
-        sub     a,b
-        move    b,x:(r7+$23)
 pp_tubeoff:
 ; OUT: (k/128)^2 = (k/64)^2 / 4; DELTA: nonzero is on
         move    x:(r6+$d),a
@@ -546,8 +533,7 @@ pp_chan:
         sub     a,b
         move    b,x1
 ; TUBE: the part below 3 kHz (a one-pole low-pass at KTUBE, its state at +e) through the curve, the rest
-; past it, so the curve's harmonics of the highs do not fold back. r4 reads on into $20..$23.
-; c = d x 16 lp + d b, limited to [-1, 1); (F(c) - F(d b))/2 x N/2 / 4, F(c) = c - c^3/3
+; past it, so the harmonics of the highs do not fold back. r4 reads on into $20, $21.
         move    x:(r7+$27),a
         tst     a
         beq     pp_dry
@@ -558,27 +544,25 @@ pp_chan:
         mpy     x0,y1,a
         add     a,b
         add     a,b             b,x0
-        tfr     x1,a            b1,x:(r3)+
-        sub     x0,a            b0,x:(r3)+
-        move    a,x1
-        move    x:(r4)+,y1
-        mpy     x0,y1,a         x:(r4)+,y0
-        asl     #8,a,a
-        add     y0,a
+        tfr     x0,a            b1,x:(r3)+
+        move    b0,x:(r3)+
+; u = 16 lp, limited to [-1, 1); the signal plus c2 u^2 + c3 u^3: harmonics added beside it, the
+; fundamental left whole (a curve in series took up to 4 dB off a loud bass)
+        asl     #4,a,a
         move    a,x0
+        move    x0,y0
         move    x0,y1
         mpy     x0,y1,a
-        move    a,y1
-        mpy     x0,y1,a         x0,b
-        asr     b               a,x0
-        move    #>$155555,y1
-        mpy     x0,y1,a         x:(r4)+,y1
-        sub     a,b             x:(r4)+,y0
-        sub     y0,b
-        move    b,x0
+        move    a,x0
+        move    x:(r4)+,y1
+        mpy     x0,y1,b
+        move    y0,y1
         mpy     x0,y1,a
-        asr     #2,a,a
-        add     x1,a
+        move    a,x0
+        move    x:(r4)+,y1
+        mac     x0,y1,b
+        tfr     x1,a
+        add     b,a
         move    a,x1
 ; DC blocker after the curve: s += KDC (u - s), y = u - s (48-bit state)
         tfr     x1,a            x:(r3)+,b

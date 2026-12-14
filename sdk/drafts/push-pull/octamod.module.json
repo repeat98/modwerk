@@ -16,11 +16,11 @@
     "label": "PUSH PULL",
     "family": "EQ",
     "summary": "A passive program EQ that boosts and cuts at once: a deep, tight low end on one knob, an airy top on another.",
-    "overview": "Like the classic passive program equalizers, each side boosts and cuts together. CPS picks the low corner (20 to 150 Hz) and LBA turns a low shelf up and, with it, a dip a few octaves above, so a kick or bass gets weight without mud: the low-end trick on one knob. KPS picks a high peak (3 to 16 kHz), HQ its width and HBA its boost, with a gentle shelf cut above it. On page 2, TUBE adds a soft tube colour to the part below 3 kHz, OUT sets the level and DELTA plays only what the EQ changes. The curves were fitted to responses measured through software equalizers of this kind; the code and numbers are Modwerk's own.",
+    "overview": "Like the classic passive program equalizers, each side boosts and cuts together. CPS picks the low corner (20 to 150 Hz) and LBA turns a low shelf up and, with it, a dip a few octaves above, so a kick or bass gets weight without mud: the low-end trick on one knob. KPS picks a high peak (3 to 16 kHz), HQ its width and HBA its boost, with a gentle shelf cut above it. On page 2, TUBE adds a tube-like 2nd harmonic to the part below 3 kHz, beside the signal so the low end keeps its weight, OUT sets the level and DELTA plays only what the EQ changes. The curves were fitted to responses measured through software equalizers of this kind; the code and numbers are Modwerk's own.",
     "highlights": [
       "LBA: low shelf boost and the dip above it on one knob, at 20, 30, 60, 100 or 150 Hz",
       "KPS, HQ and HBA: a high peak from 3 to 16 kHz with its width, and a shelf cut above it",
-      "TUBE: a warm soft curve on the lows and mids, the highs untouched",
+      "TUBE: warm 2nd-harmonic colour on the lows and mids, the bass keeps its weight",
       "DELTA: hear only what PUSH PULL adds or takes away"
     ],
     "usage": [
@@ -81,7 +81,7 @@
       "name": "TUBE",
       "default": 0,
       "count": 128,
-      "doc": "Tube colour below 3 kHz after the EQ: off at 0, warm from 1, well driven at 127 with the low end still whole",
+      "doc": "Tube colour: 2nd and a little 3rd harmonic added to the part below 3 kHz, beside it, so the bass keeps its weight; off at 0, a loud bass's 2nd harmonic at -12 dB at 127",
       "labels": null
     },
     {
@@ -111,8 +111,8 @@
       "Experimental draft: rendered bit for bit against its model in dsp_host; not yet run on a unit.",
       "No free effect id is left for card builds (docs/OCTATRACK_MORE_EFFECT_IDS.md); over USB the base assigns the live id.",
       "CPS and KPS switch their frequency at once, so changing them while audio plays can click softly.",
-      "TUBE runs at the sample rate without oversampling; it curves only the part below 3 kHz, so aliasing stays low, but a loud tone near 9 kHz folds back at about -51 dBc at TUBE 127 (TESTING.md, Sound quality).",
-      "Big boosts at OUT 0 can reach full scale: lower OUT as you raise LBA or HBA."
+      "Big boosts at OUT 0 can reach full scale: lower OUT as you raise LBA or HBA.",
+      "TUBE adds its harmonics without oversampling; it works on the part below 3 kHz only, so they do not fold back (TESTING.md, Sound quality)."
     ],
     "effectId": 10
   },
