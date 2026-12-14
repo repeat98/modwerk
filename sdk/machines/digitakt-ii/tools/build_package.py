@@ -6,9 +6,9 @@ base's loader over USB (dt2_link.py try, the MCP's device_trial):
     python3 -B sdk/machines/digitakt-ii/tools/build_package.py sdk/digitakt-ii/modules/track-names -o track-names.mwrm
 
 The module's build.json is read as the flashed build reads it: its sources, its cflags and defsyms, and the OS
-release's (--os, 1.17 by default). Each subscription becomes the loader's handler through a one-line adapter, since
-the base passes a handler stock's own arguments after its own (runtime.c): ev_draw (bmp, ctrl), ev_key and ev_enc
-(brain, event), ev_tick (ctrl, given 0). The base's tables (sdk/machines/digitakt-ii/events.json) take a module's
+release's (--os, 1.17 by default). The base passes ev_draw (bmp, ctrl), ev_key and ev_enc (brain, event) their
+stock arguments (runtime.c). For ev_tick the loader passes only its API, so the adapter gets the view controller
+from the OS. The base's tables (sdk/machines/digitakt-ii/events.json) take a module's
 function or record as the flashed build does: ev_settings, ev_seq_note and ev_seq_audio_phrase, and a contribution
 to core_project_archive or core_kitdata. What the module reaches in the base comes with the package (SUPPORT): its own
 copy of the project generation, which the base keeps current; core_kit_on; memset; core_additem through the base's
@@ -33,7 +33,16 @@ _spec.loader.exec_module(build)
 
 # event: (the loader's handler, the adapter around the module's function FN)
 ADAPTERS = {
-    'ev_tick': ('module_tick', 'extern void FN(void *);\nvoid module_tick(void *api) { (void)api; FN(0); }\n'),
+    'ev_tick': ('module_tick', '''#include "mk2/core.h"
+extern void FN(void *);
+void module_tick(void *api)
+{
+    (void)api;
+    /* OS 1.17: the same view controller as ev_draw and brain + 0x40 in ev_key. */
+    const uintptr_t brain = fw_brain();
+    if (brain) FN((void *)(brain + 0x40u));
+}
+'''),
     'ev_draw': ('module_draw', 'extern void FN(void *, void *);\nvoid module_draw(void *bmp, void *ctrl) { FN(bmp, ctrl); }\n'),
     'ev_key': ('module_key', 'extern int FN(void *, void *);\n'
                'int module_key(int code, int pressed, void *brain, void *event) { (void)code; (void)pressed; return FN(brain, event); }\n'),
@@ -209,14 +218,16 @@ def build_package(folder, release, cross='m68k-elf-'):
             support = tmp / 'support.c'
             support.write_text('#define PATTERN_OBJ %s\n' % stock['PATTERN_OBJ'] + SUPPORT)
             units.append(support)
+            raises = ('mw_additem',)
+            if GENERATION.search(text):
+                tables.append({'event': 'core_generation_mirror', 'fn': 'core_project_generation', 'order': 0})
+        # A core-only tick subscriber also needs the OS binding for fw_brain.
+        if tables or any(s['event'] == 'ev_tick' for s in core):
             for i, name in enumerate(('modwerk/fw-bindings.s', 'core-dt2/fw.s')):  # each defines its FW macro
                 bindings = tmp / ('fw%d.s' % i)
                 bindings.write_text(''.join('\t.set %s, %s\n' % kv for kv in stock.items())
                                     + '\t.include "%s"\n' % (DT2 / 'elekloader' / name))
                 units.append(bindings)
-            raises = ('mw_additem',)
-            if GENERATION.search(text):
-                tables.append({'event': 'core_generation_mirror', 'fn': 'core_project_generation', 'order': 0})
         site_events, cflags = build.site_events, list(build.CFLAGS)
         build.site_events = events.load
         build.CFLAGS[:] = cflags + ['-I', str(DT2 / 'include')]

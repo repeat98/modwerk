@@ -1,0 +1,1 @@
+On Digitakt II, pressing YES on Chord Arp in Modwerk → Settings could leave you on the menu. Sync your modules over USB to get the screen fix for Chord Arp and Euclidean Scale. The same sync updates Mute Latch. You can keep base 0.3.0.

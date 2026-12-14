@@ -32,12 +32,13 @@ host that stops reading never holds the UI task.
 ## Loading modules
 
 A module's own folder builds as a runtime package with
-[`tools/build_package.py`](tools/build_package.py): its `build.json` sources, defines and symbols for OS 1.17, and a
-one-line adapter for each `ev_tick`, `ev_draw`, `ev_key` or `ev_enc` subscription. The base hands a package handler
-stock's own arguments after its own (`runtime.c`), so the handler runs as it does when flashed. The base's tables
-([`events.json`](events.json); `events.py --write` regenerates the loader's header) take the rest as the flashed
-build does: `ev_settings`, `ev_seq_note`, `ev_seq_audio_phrase`, and a record for `core_project_archive` or
-`core_kitdata`. The base walks each table's linked records first, then the packages' (`base/runtime-rows.c`):
+[`tools/build_package.py`](tools/build_package.py) using its `build.json` sources, defines and symbols for OS 1.17.
+The base passes the stock arguments to `ev_draw`, `ev_key` and `ev_enc`. For `ev_tick` it passes only the loader API.
+The package adapter gets the view controller from `fw_brain() + 0x40` on each tick, including before the first draw.
+The [base's tables](events.json) take the same subscriptions as the flashed build, including
+`ev_settings`, `ev_seq_note`, `ev_seq_audio_phrase`, and a record for `core_project_archive` or
+`core_kitdata`. Run `events.py --write` to regenerate the loader's header.
+The base walks each table's linked records first, then the packages' (`base/runtime-rows.c`):
 
 - a package's kit-data block follows the flashed ones as tag, size byte and bytes, found by its tag, so the flashed
   layout and its id never change;
