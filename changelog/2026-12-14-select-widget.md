@@ -1,0 +1,1 @@
+An Octatrack effect select can now give its own widget and keep its words: a four-value select can be drawn as stock's four-position switch, where the five-tick dial stopped its last value at two o'clock.
