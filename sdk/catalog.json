@@ -383,6 +383,11 @@
       "addedAt": "2026-12-03T22:31:23Z"
     },
     {
+      "id": "cx-osc",
+      "version": "0.1.0-experimental",
+      "addedAt": "2026-12-03T22:36:54Z"
+    },
+    {
       "id": "micro-timing",
       "version": "0.1.1-experimental",
       "addedAt": "2026-11-25T20:30:00Z"
