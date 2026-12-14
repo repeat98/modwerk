@@ -52,7 +52,7 @@ static const struct mw_dsp_region mw_dsp_regions[] = {
  * after the hooked code when it has an exit (0: none, or no such payload). */
 struct mw_dsp_site { uint8_t feature, chain; uint16_t exit[2]; };
 static const struct mw_dsp_site mw_dsp_sites[] = {
-    {8u, 0u, {0x0u, 0x0u}}, /* 0 dsp_fx1_dispatch */
+    {8u, 1u, {0x0u, 0x0u}}, /* 0 dsp_fx1_dispatch */
     {1u, 0u, {0x0u, 0x0u}}, /* 1 dsp_compressor_proc */
     {1u, 0u, {0x0u, 0x0u}}, /* 2 dsp_track_commit */
     {2u, 0u, {0x0u, 0x0u}}, /* 3 dsp_core0_mixdown */

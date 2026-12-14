@@ -55,13 +55,17 @@ def load(path=REGISTRY):
                              '"feature" (exclusive) or a "features" list (a chain)' % n)
         if s['kind'] == 'exclusive' and (s['feature'] not in bits or s['feature'] in packaged):
             raise ValueError('dsp-sites.json: exclusive site %d has an unknown or a packaged feature' % n)
-        # A chain: the base's stub calls each listed packaged feature's engine in turn, so every one of them must run
-        # on each payload the site exists on, and leave through its exit.
-        if s['kind'] == 'chain' and (not s['features'] or len(set(s['features'])) != len(s['features']) or
-                                     any(f not in packaged or set(packaged[f]['cores']) != {'A', 'B'} & set(s)
-                                         for f in s['features']) or 'exit' not in s):
-            raise ValueError('dsp-sites.json: chain site %d lists a feature that is not packaged, runs on other '
-                             'payloads than the site, or appears twice; or it has no exit' % n)
+        # A chain: the base's stub calls each listed feature's engine in turn, so every packaged one of them must run
+        # on each payload the site exists on. Base features (the key bus at site 0) come first, packaged ones after
+        # them. A chain with an exit lets a member skip the stock code after the site; one without (site 0, before
+        # FX1) has every member return.
+        if s['kind'] == 'chain':
+            members = [f for f in s['features'] if f in packaged]
+            if (not s['features'] or len(set(s['features'])) != len(s['features']) or
+                    any(f not in bits for f in s['features']) or s['features'][len(s['features']) - len(members):] != members or
+                    any(set(packaged[f]['cores']) != {'A', 'B'} & set(s) for f in members)):
+                raise ValueError('dsp-sites.json: chain site %d lists an unknown feature, a base feature after a packaged '
+                                 'one, a packaged feature for other payloads than the site, or one twice' % n)
         chained += s.get('features', [])
         if not {'A', 'B'} & set(s) or len(s['guardSha256']) != 64:
             raise ValueError('dsp-sites.json: site %s names no payload or no guard' % s['name'])
@@ -71,7 +75,7 @@ def load(path=REGISTRY):
         if 'exit' in s and (set(s['exit']) != {'A', 'B'} & set(s) or
                             not all(0 <= _int(v, s['name']) < 0x2000 for v in s['exit'].values())):
             raise ValueError('dsp-sites.json: site %s has an exit outside stock P or for a payload it lacks' % s['name'])
-    if sorted(chained) != sorted(packaged):
+    if sorted(f for f in chained if f in packaged) != sorted(packaged) or len(chained) != len(set(chained)):
         raise ValueError('dsp-sites.json: every packaged feature is in exactly one chain site, and only those are')
     for r in reg['regions']:
         start, words = _int(r['start'], 'start'), _int(r['words'], 'words')

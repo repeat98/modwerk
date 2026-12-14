@@ -150,7 +150,7 @@ export function unitReport(base = root) {
     const row = packages.find(item => item.id === id), requires = row?.requires ?? 0
     const extra = features.filter(f => requires & f.bit && typeof f.hardware === 'number').map(f => ({ name: f.name, cycles: f.hardware, bases: timedOn(f) }))
     // A key-bus reader: its package requires the key bus, or the module owns a key-bus site (Sidechain Compressor's tap).
-    const keyBus = keyBusBits.some(bit => requires & bit) || sites.sites.some(site => site.module === id && keyBusBits.includes(site.feature))
+    const keyBus = keyBusBits.some(bit => requires & bit) || sites.sites.some(site => site.module === id && (site.features ?? [site.feature]).some(bit => keyBusBits.includes(bit)))
     return unitLine({ id, record, price: existsSync(pricePath) ? readJson(pricePath) : null, extra, row, keyBus })
   })
   return { lines, missing: lines.filter(line => line.unit == null).map(line => line.id) }
