@@ -199,20 +199,48 @@ def group(kps_index):
     return "A" if hz <= 3000 else "B" if hz <= 8000 else "C"
 
 
+def _fitted_low(x):
+    """The fitted LBA design at plugin position x (0..10, fractional): rows lerped parameter by parameter."""
+    r1 = LOW_ROWS[0]
+    rows = [(0.0, r1[1], 0.0, r1[3], r1[4])] + list(LOW_ROWS)
+    return _lerp_rows(rows, x)
+
+
+def _fitted_high(g, j, x):
+    r1 = HIGH_ROWS[g][j][0]
+    rows = [(0.0, r1[1], r1[2], 0.0, r1[4])] + list(HIGH_ROWS[g][j])
+    return _lerp_rows(rows, x)
+
+
+def _lerp_rows(rows, x):
+    i = min(int(x), len(rows) - 2)
+    f = x - i
+    return tuple(a + f * (b - a) for a, b in zip(rows[i], rows[i + 1]))
+
+
+def _even(design, n):
+    """Knob row n (0..10) -> the plugin position whose boost (the design's first value, in dB) is n/10 of
+    the most: the knob's travel spreads the boost evenly in dB. The plugins' own 0..10 scale bunched it
+    into the top third (LBA 38 gave +0.9 dB, 64 gave +3.9; developer: "I turn it and hear no change")."""
+    top = design(10.0)[0]
+    lo, hi = 0.0, 10.0
+    for _ in range(60):
+        mid = (lo + hi) / 2
+        if design(mid)[0] < top * n / 10:
+            lo = mid
+        else:
+            hi = mid
+    return hi
+
+
 def low_design(x):
     """LBA row x (0..10): shelf dB, log2 ratio, dip dB, log2 ratio, dip Q."""
-    if x == 0:
-        r = LOW_ROWS[0]
-        return (0.0, r[1], 0.0, r[3], r[4])
-    return LOW_ROWS[x - 1]
+    return _fitted_low(_even(_fitted_low, x))
 
 
 def high_design(g, j, i):
     """Group g, HQ row j (0..2), HBA row i (0..10): peak dB, log2 ratio, Q, shelf dB, log2(shelf/1k)."""
-    if i == 0:
-        r = HIGH_ROWS[g][j][0]
-        return (0.0, r[1], r[2], 0.0, r[4])
-    return HIGH_ROWS[g][j][i - 1]
+    return _fitted_high(g, j, _even(lambda x: _fitted_high(g, j, x), i))
 
 
 def low_words(x):

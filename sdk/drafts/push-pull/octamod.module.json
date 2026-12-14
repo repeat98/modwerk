@@ -45,7 +45,7 @@
       "name": "LBA",
       "default": 0,
       "count": 128,
-      "doc": "Low boost and cut together: flat at 0, up to +14 dB shelf with a -7 dB dip at 127",
+      "doc": "Low boost and cut together, even in dB along the knob: flat at 0, about +6.5 dB at 64, +11.5 dB at the corner with a -5 dB dip above at 127",
       "labels": null
     },
     {
@@ -74,7 +74,7 @@
       "name": "HBA",
       "default": 0,
       "count": 128,
-      "doc": "High boost with a shelf cut above it at half the amount: flat at 0, about +20 dB peak at 127",
+      "doc": "High boost with a shelf cut above it, even in dB along the knob: flat at 0, a +11 dB peak at 127 (+18 dB with HQ sharp, +8 dB broad)",
       "labels": null
     },
     {
