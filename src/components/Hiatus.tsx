@@ -43,7 +43,7 @@ export function SiteHiatus({ children }: { children?: ReactNode }) {
   return <div className="hiatus-page">
     <header className="hiatus-masthead">
       <a className="hiatus-brand" href="#hiatus"><BrandMark size={32} />Modwerk</a>
-      <a className="hiatus-legacy" href="#overview">Visit the old interface<Icon name="arrow" size={14} /></a>
+      <a className="hiatus-legacy" href="#overview">Visit the interface<Icon name="arrow" size={14} /></a>
     </header>
     <nav className="hiatus-tabs" aria-label="Modwerk">
       {pages.map(item => <a key={item.id} href={'#' + item.id} aria-current={page === item ? 'page' : undefined}>
