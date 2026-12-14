@@ -48,6 +48,19 @@ Developer's stage (14 December 2026, their MKII on the flashed base 0.8.6 e05aee
 - Keep and power cycle (14 December 2026, flashed base 0.8.6 e05aee5b, kept beside the 7 modules; package 0b6604aa…, `device try --accept`: "kept on the card", card set 8 modules saved, 8 live). The developer picked it again right after the Keep (#2550), set the knobs, saved the project and power-cycled: no MISSING MODULES entry for PUSH PULL, the knob values came back, and it played at once without picking it again.
 - Not reported yet: Part save and reload on its own (without a power cycle).
 
+## Qualification run (14 December 2026, MKII, development twin 355cfdfa of base 0.8.6, release package 83cfa048, developer's OK for the Keeps)
+
+`npm run device:qualify -- --keeps-ok --testing-entry run.md push-pull.mwrm` (package `83cfa048386060c92af5f7693e94080a5c297ed072004569901921c069f47968`, built with `--cycles 366 --cycles-kind executed --state 82`; the same DSP source as fdd6a9f8 and 0b6604aa, only the declared cycles differ):
+
+- Installed and kept, then removed and kept.
+- PUSH PULL on FX2 alone: T1 peak 482 ‰ of a frame, admitted in 116 ms; T5 peak 525 ‰, admitted in 115 ms.
+- All at once, playing: PUSH PULL on six tracks, refused on two (T4, T8) by admission, as intended; CPU 722 ‰, T1-4 peak 764 ‰, T5-8 peak 695 ‰.
+- Part switches: 12 of 12 ran their own effects within 3 s.
+- Crash test: not run. Result: passed, no failures.
+- Not covered: listening, the power cycle after it, MIDI, scenes and recording, modules beside other installed modules.
+
+Afterwards the developer power-cycled; the flashed base 0.8.6 started with no modules, as the Keeps on the twin replaced both set files. Their set was restored with `device set … --accept`: Arr Rows 0.2.0, Defrost 0.1.0, Mute Modes 0.2.5, Play Modes 0.2.1, SIDECHAIN COMP 0.2.2 (bound to e05aee5b), Smart Reload 0.1.0, Songbook 0.2.4 (603a2f3e) and PUSH PULL 83cfa048. Trial verdict: no crash, stall, freeze or skipped track; kept on the card, card set 8 modules saved, 8 live.
+
 ## Stock flows
 
 Not tested.
