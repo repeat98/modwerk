@@ -11,7 +11,15 @@
 // crack, as in PHASER). Each stage's difference is held within the most that the block's largest |a| can multiply
 // in 32 bits (one divide a block, one unsigned test a stage), so nothing wraps. The stages' products are rounded
 // towards zero (q15), so the chain falls to silence when the send stops.
+//
+// REV (G) sends the return, dry and wet together (the phasing is in their sum), into stock's reverb, as the DELAY
+// page's REV does: render keeps each block's return, and the base's ev_fx_sends handler (phaser_lite_rev) adds it
+// to the reverb's send in the block after, before the reverb runs. A full block renders twice and a light one not
+// at all, so the kept returns are a queue of two; the handler takes one a block, brought up to 48 kHz linearly,
+// REV's gain stepped across it. With REV at 0, or with another effect chosen, nothing is kept or added, and the
+// reverb rests as before.
 #include "modwerk/fx.h"
+#include "modwerk/fx-sends.h"
 #include "allpass.h"
 
 #define N24 MW_FX_N24
@@ -20,6 +28,50 @@
 static int z0, z1, z2, z3, z4;     // the chain's input and the four stages' outputs, the sample before
 static int ap_a, ph_last, mix = 64;      // mix: the 4-pole output's share, 0..64 (Q6), fading after the switch
 static unsigned phase;
+
+// REV: the returns kept for the reverb (chunk, side, sample), the chunks written and read, REV's gain as render
+// last read it (Q15) and as the handler last left it, and the last value added a side (the linear step).
+static int rq[2][2][N24];
+static unsigned rq_w, rq_r;
+static int rev_g, rev_h, rev_l, rev_r;
+
+// A saturating add for the reverb's send words, as stock's send mixer saturates them: sats on the ColdFire.
+static inline int sat_add(int a, int b)
+{
+#ifdef __mcoldfire__
+    __asm__("add.l %1,%0\n\tsats.l %0" : "+d"(a) : "d"(b) : "cc");
+    return a;
+#else
+    long long s = (long long)a + b;
+    return s > 0x7fffffff ? 0x7fffffff : s < -0x7fffffff - 1 ? -0x7fffffff - 1 : (int)s;
+#endif
+}
+
+// ev_fx_sends: one kept return into the reverb's send, 32 stereo frames. A sample's word is 2 v g, v the return
+// (within +-65535) and g REV's gain (Q15, so v g fits 32 bits), and the frame before it gets the mean of it and
+// the sample before; both saturate, as the send's words do. At REV 127 the return goes in as v << 16, half the
+// level of the sends that came in, and a return past the send's full scale clips there. Squared as stock's levels
+// are: 90 is -6 dB of it.
+void phaser_lite_rev(int *delay_send, int *reverb_send)
+{
+    int f, g, dg, l, r, a, b;
+    const int *ql, *qr;
+    (void)delay_send;
+    if (rq_w == rq_r) return;                   // PHASER LT does not run, or REV is at 0
+    ql = rq[rq_r & 1][0]; qr = rq[rq_r & 1][1];
+    rq_r++;
+    g = rev_h; dg = (rev_g - g) >> 4;
+    a = rev_l; b = rev_r;
+    for (f = 0; f < N24; f++, reverb_send += 4) {
+        g += dg;
+        l = ql[f] * g; r = qr[f] * g;
+        reverb_send[0] = sat_add(reverb_send[0], sat_add(a, l)); reverb_send[1] = sat_add(reverb_send[1], sat_add(b, r));
+        reverb_send[2] = sat_add(reverb_send[2], sat_add(l, l)); reverb_send[3] = sat_add(reverb_send[3], sat_add(r, r));
+        a = l; b = r;
+    }
+    rev_h = rev_g;
+    rev_l = a; rev_r = b;
+}
 
 static int clamp(int v, int lim) { return v > lim ? lim : v < -lim ? -lim : v; }
 
@@ -60,6 +112,8 @@ static void reset(int *work)
     z0 = z1 = z2 = z3 = z4 = 0;
     ap_a = ph_last = 0;
     mix = 64;                                   // a fade from 4 to 2 if 4POLE is off: four blocks, from silence
+    rq_r = rq_w;                                // REV: nothing kept, the gain from 0
+    rev_g = rev_h = rev_l = rev_r = 0;
 }
 
 static void render(const int *x, int *L, int *R, const unsigned char *par, int *work)
@@ -133,6 +187,15 @@ static void render(const int *x, int *L, int *R, const unsigned char *par, int *
     z0 = s0; z1 = s1; z2 = s2; z3 = s3; z4 = s4;
     ap_a = a;
     ph_last = last;
+
+    // REV: the return kept for the handler (the oldest dropped if a third would wait).
+    rev_g = par[6] * par[6] * 2;                // 0..32258, Q15
+    if (rev_g | rev_h) {
+        int *ql = rq[rq_w & 1][0], *qr = rq[rq_w & 1][1];
+        for (f = 0; f < N24; f++) { ql[f] = L[f]; qr[f] = R[f]; }
+        rq_w++;
+        if (rq_w - rq_r > 2) rq_r = rq_w - 2;
+    }
 }
 
 static const char *text(int k, int v)
@@ -146,6 +209,6 @@ const struct mw_fx phaser_lite_fx = {
     MW_FX_ABI, 5, 0, MW_FX_24K | MW_FX_LIFT, 256, 0, "PHASER LT",
     { { "FREQ", MW_IC_TUNE, 80, 0 }, { "RES", MW_IC_DIAL, 64, 0 }, { "RATE", MW_IC_DIAL, 50, 0 },
       { "DEPTH", MW_IC_DEPTH, 80, 0 }, { "4POLE", MW_IC_SWITCH, 1, 0 }, { "WIDTH", MW_IC_WIDTH, 0, 0 },
-      { "", MW_IC_EMPTY, 0, 0 }, { "", MW_IC_EMPTY, 0, 0 } },
+      { "REV", MW_IC_DIAL, 0, 0 }, { "", MW_IC_EMPTY, 0, 0 } },
     reset, render, text
 };

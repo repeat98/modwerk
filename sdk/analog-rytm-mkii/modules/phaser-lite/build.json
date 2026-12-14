@@ -6,7 +6,13 @@
   "defsym": {},
   "cflags": [],
   "weak": [],
-  "subscribe": [],
+  "subscribe": [
+    {
+      "event": "ev_fx_sends",
+      "fn": "phaser_lite_rev",
+      "order": 70
+    }
+  ],
   "contribute": [
     {
       "to": "mw_fx",
