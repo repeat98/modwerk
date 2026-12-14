@@ -171,7 +171,7 @@
     "report": "TESTING.md",
     "summary": "MKII, 14 December 2026: test:procedure on package fdd6a9f8 (5 of 5 unit steps passed), device:qualify on the release package 83cfa048 (Keeps, six instances, 12 Part switches, passed), a Keep and a power cycle with the knobs restored, by-ear checks by the author; perf:audit worst 365.5 instructions a sample.",
     "hardwareStatus": "reported",
-    "evidenceRevision": "27c5ce0109ef1c7b2387d9803309a86680867c7e",
+    "evidenceRevision": "1e0aca80a059585369b825c4ab2274350541753d",
     "gates": [
       "Worst-case cycles under parameter modulation and maximum load",
       "Exact memory region and maximum-instance totals",
@@ -233,15 +233,15 @@
         "conditions": "From the package header (ABI 6): 1463 program words, 82 X state words, 996 bytes of ColdFire code. It reuses no stock block, keeps no delay or Y buffer and calls nothing, so it adds no stack beyond the host's call; it has no scratch outside its state words.",
         "report": "TESTING.md"
       },
-      "imageSha256": "fdd6a9f882cb07ec4c8f25a485c5fb83cc81c7e64e146962bc4a3a6607a3b8e7",
+      "imageSha256": "83cfa048386060c92af5f7693e94080a5c297ed072004569901921c069f47968",
       "hardware": {
         "kind": "functional",
         "status": "reported",
         "model": "MKII",
         "testedOn": "2026-12-14",
         "tester": "Andrey-Sidorkin",
-        "sourceRevision": "27c5ce0109ef1c7b2387d9803309a86680867c7e",
-        "imageSha256": "fdd6a9f882cb07ec4c8f25a485c5fb83cc81c7e64e146962bc4a3a6607a3b8e7",
+        "sourceRevision": "1e0aca80a059585369b825c4ab2274350541753d",
+        "imageSha256": "83cfa048386060c92af5f7693e94080a5c297ed072004569901921c069f47968",
         "summary": "Octatrack MKII, OS 1.40C, 14 December 2026. test:procedure on package fdd6a9f8 (commit 27c5ce01, development twin 355cfdfa): software checks, read the unit, scripted unit pass with six instances (CPU 70.3 %), a 120 s soak, cost on the unit and put back passed. device:qualify on the release package 83cfa048: install and removal kept, alone on both cores, six at once, 12 Part switches, passed. On the flashed base 0.8.6 with seven other modules: a Keep, the project saved and a power cycle; it played at once with its knobs restored. CPU price 0.2 % of a frame, instance curve first 0.8, each 0.",
         "limitations": [
           "Not run: emulator rehearsal.",
