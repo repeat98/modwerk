@@ -24,7 +24,7 @@ function describeUnreadable(error: unknown, record: unknown): UnreadableSet {
   return { name, reason: error instanceof Error ? error.message : 'It could not be read.' }
 }
 
-export function useWorkspace() {
+export function useWorkspace({ restoreFirmware = true } = {}) {
   const betaAccess = hasBetaAccess(useCommunity().session)
   const [configurations, setConfigurations] = useState<Configuration[]>([])
   const [activeId, setActiveId] = useState('')
@@ -82,6 +82,8 @@ export function useWorkspace() {
         replaceConfigurations(items)
         changeActive(items.some(item => item.id === rememberedId) ? rememberedId! : items[0].id)
         // The saved sets are open by now: a firmware record that cannot be read or forgotten must not replace them.
+        // A paused installer has no use for the saved OS. Leave it untouched, even when the worker is unavailable.
+        if (!restoreFirmware) return
         const stored = await store.readFirmware().catch(() => undefined)
         if (cancelled) return
         if (stored) {
@@ -107,7 +109,7 @@ export function useWorkspace() {
       } finally { if (!cancelled) setReady(true) }
     })()
     return () => { cancelled = true; alive.current = false; ++requestGeneration.current; client.dispose(); clientRef.current = null; storeRef.current = null; databaseRef.current?.close(); databaseRef.current = null }
-  }, [])
+  }, [restoreFirmware])
 
   function persist(operation: (store: DeviceStore) => Promise<void>) {
     setSaving(true)

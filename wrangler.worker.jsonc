@@ -8,6 +8,7 @@
   "observability": { "enabled": true },
   // Production values. Local development overrides vars through the ignored .dev.vars file.
   "vars": {
+    "FIRMWARE_PAUSED": "true",
     // Production push is enabled after VAPID setup; devices still opt in independently.
     "WEB_PUSH_ENABLED": "true",
     // Immutable GitHub identities allowed to notify after the reviewed Pages deployment.

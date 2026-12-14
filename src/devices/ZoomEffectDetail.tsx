@@ -1,3 +1,4 @@
+import { useHiatus } from '../components/hiatus-context'
 // A Zoom MultiStomp effect in the library: its card and its page. It goes in a set, which the pedal page syncs to the
 // pedal over USB; the file itself is there for Zoom Effect Manager. It is the author's release, pinned and served by the site.
 import type { CatalogBrowse } from '../catalog/catalog-browse'
@@ -52,6 +53,7 @@ export function ZoomEffectCard({ effect, selected, onToggle, statistics, compare
 }
 
 function ZoomEffectGuide({ effect, device }: { effect: ZoomEffect; device: DeviceProfile }) {
+  const paused = useHiatus()
   const { access, controls, platform } = effect
   return <>
     <details className="module-disclosure">
@@ -78,7 +80,7 @@ function ZoomEffectGuide({ effect, device }: { effect: ZoomEffect; device: Devic
       <div className="disclosure-content">
         <section className="detail-section module-access"><h2>Find it on your {device.name}</h2>{'location' in access ? <><p>{access.location}</p><ol>{access.steps.map(step => <li key={step}>{step}</li>)}</ol></> : <p>{access.noUiReason}</p>}</section>
         <ModuleUsageInstructions module={{ id: effect.machine + '-' + effect.id, name: effect.name, version: effect.version }} title={effect.tests.documentation?.tutorial.title} steps={effect.presentation.usage} />
-        <p>Add it to your set and sync the set from the pedal page, or <a href={zoomEffectUrl(effect)} download={platform.file}>download {platform.file}</a> and install it with Zoom Effect Manager. Power-cycle the pedal afterwards.</p>
+        {!paused && <p>Add it to your set and sync the set from the pedal page, or <a href={zoomEffectUrl(effect)} download={platform.file}>download {platform.file}</a> and install it with Zoom Effect Manager. Power-cycle the pedal afterwards.</p>}
         <a href={documentUrl(effect, 'README.md')} target="_blank" rel="noreferrer">Read the complete guide ↗</a>
       </div>
     </details>
