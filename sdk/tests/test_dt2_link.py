@@ -20,6 +20,10 @@ def pack7(data):
 
 
 class Dt2Link(unittest.TestCase):
+    def test_only_a_base_with_transport_support_reports_playback(self):
+        for suffix, expected in (([], 'unknown'), ([1], 'unknown'), ([5], 'unknown'), ([3], 'stopped'), ([7], 'playing')):
+            self.assertEqual(link.playback([0] * 22 + suffix), expected)
+
     def test_requests_are_the_rytm_links_frames(self):
         self.assertEqual(link.request(5, "ident"), bytes([0xF0, 0x7D, 0x4D, 0x57, 0x4C, 1, 5, 0x01, 0xF7]))
         shot = link.request(9, "screen", 384)

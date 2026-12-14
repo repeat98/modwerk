@@ -16,6 +16,11 @@ Overbridge stay as stock has them.
 | `upload` 0x30, `mods` 0x33 | the runtime loader: one whole upload-controller frame a request, the pool and the live modules | the same, while armed |
 | `set` 0x35 | from the n-th, three a reply: the count, the stored set's state, then each live or stored module's id, on, live and the first 16 bytes of its kept package's SHA-256 (zeros on trial), so the site can offer updates | the same |
 
+IDENT word 23 uses bit 0 for the batch display. On controllers with bit 1 set, bit 2 reports
+the sequencer at this read (playing or recording when set, stopped when clear). Arming RECORD
+alone leaves it stopped. Read it with `dt2_link.py ident`. On older controllers including 0.3.0, playback is unknown. A lower
+tick count on reconnect is evidence of a counter reset, never a diagnosis of a crash.
+
 A reply goes out only while at most 256 bytes are in stock's USB ring; otherwise it is dropped and counted, so a
 host that stops reading never holds the UI task.
 

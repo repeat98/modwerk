@@ -42,6 +42,13 @@ STORED = ['waiting', 'empty', 'restored', 'partly restored', 'skipped (SETTINGS 
           'stop playback first', 'refused', 'busy']
 
 
+def playback(words):
+    """IDENT word 23, only on bases announcing the transport bit."""
+    if len(words) < 23 or not (words[22] & 2):
+        return 'unknown'
+    return 'playing' if words[22] & 4 else 'stopped'
+
+
 def stored(word):
     return '%s, %d modules, generation %d' % (STORED[word & 0xff] if word & 0xff < len(STORED) else word & 0xff,
                                               word >> 8 & 0xff, word >> 16)
@@ -707,7 +714,7 @@ def main():
             line += '; stored set: %s' % stored(v[18])
         if len(v) >= 20:
             line += '; base %d.%d.%d' % (v[19] >> 16 & 0xff, v[19] >> 8 & 0xff, v[19] & 0xff)
-        print(line)
+        print(line + ', playback ' + playback(v))
 
 
 if __name__ == '__main__':

@@ -39,6 +39,9 @@ static void frame(unsigned phase)
 }
 int main(void)
 {
+    assert(dt2_link_features(1) == 3u);
+    assert(dt2_link_features(0) == 7u);
+    assert(dt2_link_features(1) == 3u);
     assert(!dt2_transfer_batch(2, 1) && !dt2_transfer_batch(1, 128));
     for (unsigned n = 1; n <= 8; ++n) {
         assert(dt2_transfer_batch(n, 8));

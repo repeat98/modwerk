@@ -20,7 +20,7 @@ diff --git a/base/link.c b/base/link.c
          p = put32(p, mw_base_version_word);        // the base's version: major << 16 | minor << 8 | patch (version.c)
 +        p = put32(p, dt2_fx_status());
 +        p = put32(p, dt2_fx_progress());
-+        p = put32(p, 1);              // one progress display across a batch of packages
++        p = put32(p, dt2_link_features(modwerk_machine_stopped()));
          send(p);
          return;
 +    case CMD_SYNC_DISPLAY:
