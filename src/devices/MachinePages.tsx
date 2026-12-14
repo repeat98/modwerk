@@ -1,3 +1,4 @@
+import { useHiatus } from '../components/hiatus-context'
 import { useRef, useState } from 'react'
 import { deviceHref, type DeviceProfile } from './registry'
 import { DIGI_CORES, DIGI_MODS, estimateCombination, formatModuleSize, type DigiMod } from './digi-mods'
@@ -28,7 +29,8 @@ export function DigiConfiguration({ device, configuration, configurations, onSel
   const w = useSetWords()
   const importRef = useRef<HTMLInputElement>(null), [buildResults, setBuildResults] = useState<HTMLDivElement | null>(null), [importError, setImportError] = useState(''), [importNotes, setImportNotes] = useState<string[]>([]), [exported, setExported] = useState('')
   const mobile = useMobileWorkspace()
-  const firmware = useDigiFirmware(device.id, !mobile)
+  const paused = useHiatus()
+  const firmware = useDigiFirmware(device.id, !mobile && !paused)
   const ids = configuration?.moduleIds ?? []
   const selection = DIGI_MODS.filter(mod => mod.device === device.id && ids.includes(mod.id))
   const estimate = estimateCombination(device.id, ids, firmware.firmware?.release)
@@ -75,14 +77,14 @@ export function DigiConfiguration({ device, configuration, configurations, onSel
             {estimate.clashes.map((clash, index) => <p key={clash.claim + index} className="file-error" role="alert">{clash.mods.join(' and ')} cannot be used together: {clash.claim}.</p>)}
             {estimate.unmeasured.length > 0 && <p className="service-note">{estimate.unmeasured.length === 1 ? estimate.unmeasured[0] + ' has' : estimate.unmeasured.length + ' of these modules have'} no CPU cost measured on a unit{estimate.unmeasured.length > 1 ? ' (' + estimate.unmeasured.join(', ') + ')' : ''}. Large sets are untested; start with a few.</p>}
           </section>
-          {!mobile && <section className="configuration-section" aria-labelledby="digi-firmware-title"><div className="section-title"><h2 id="digi-firmware-title">Base firmware</h2><span className="subtle">Read locally</span></div>
+          {!mobile && !paused && <section className="configuration-section" aria-labelledby="digi-firmware-title"><div className="section-title"><h2 id="digi-firmware-title">Base firmware</h2><span className="subtle">Read locally</span></div>
             <DigiFirmwarePanel name={device.name} releases={device.firmware?.releases ?? []} firmware={firmware} />
           </section>}
           <div ref={setBuildResults} className="build-results" />
         </div>
         <div className="configuration-checkout">
           <DigiCompatibilityPanel incompatible={!estimate.fits || !!estimate.clashes.length} hasSelection={!!selection.length} mobile={mobile} kit={kit} storage={storage} builderDevice={MACHINE_DEVICE[device.id]} />
-          <div className="checkout-card">{mobile
+          <div className="checkout-card">{mobile || paused
             ? <ConfigurationHandoff onExport={() => { if (configuration) { downloadDigiSelection(configuration, device.id); setExported(exportKey) } }} exported={exported === exportKey} canExport={!!configuration} />
             : budgetProblem ? buildPanel : <MemberGate action="build firmware" next={device.id + '/configuration'}>{buildPanel}</MemberGate>}</div>
         </div>

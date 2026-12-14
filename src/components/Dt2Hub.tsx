@@ -1,3 +1,5 @@
+import { useHiatus } from './hiatus-context'
+import { InstallPause } from './Hiatus'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { observeDt2 } from '../community/dt2-status'
 import { deviceLogWanted, reportDeviceLog, dt2Reporter } from '../community/octatrack-diagnostics'
@@ -63,6 +65,7 @@ export function Dt2Hub({ view, link: given, sets, selectedId, header, grid, onSe
   onSelect: (id: string) => void; onSync: (id?: string) => void; onInstall: () => void
   onNew: () => void; onImport?: () => void; onSetAction: (id: string, action: SetAction) => void
 }) {
+  const paused = useHiatus()
   const link = given ?? noMidiDt2Link()
   const state = useOctatrackLink(link), { status, identity } = state
   // shortcut: the readings refresh with the page every two seconds rather than through the link's subscription, which
@@ -109,13 +112,13 @@ export function Dt2Hub({ view, link: given, sets, selectedId, header, grid, onSe
   const connect = <button key="connect" className="button button-primary" onClick={() => void link.connect()}>Connect</button>
   const [line, action, hint]: [ReactNode, ReactNode, ReactNode?] = status === 'unsupported' ? ['This browser can’t use MIDI', null, 'Open Modwerk in Chrome or Edge on a computer.']
     : busy ? [status === 'connecting' ? 'Connecting…' : 'Syncing…', null]
-    : status === 'stock' ? ['Connected · original OS', localProblem ? null : <button key="install" className="button button-primary" onClick={onInstall}>Install the base</button>]
+    : status === 'stock' ? ['Connected · original OS', paused || localProblem ? null : <button key="install" className="button button-primary" onClick={onInstall}>Install the base</button>]
     : status === 'busy' ? ['Digitakt II is busy', <button key="retry" className="button button-quiet" onClick={() => void link.retry()}>Try again</button>, state.notice?.text]
     : restore === 'waiting' ? ['Loading installed modules…', null]
     : restore === 'incomplete' ? ['Check your installed modules', <button key="retry" className="button button-quiet" onClick={() => void link.retry()}>Check again</button>, identity?.dt2RestoreMessage ?? 'The +Drive or sound chip did not confirm every module.']
     : newer ? ['Newer base on unit', null, newerHint]
     : connected ? [<>Connected · {inventory ? modules(inventory.moduleIds.length) + ' on it' : 'Modwerk base'}{selected && onUnit(selected) && <> · same as <b>{selected.name}</b></>}</>,
-      needsBase && !localProblem ? <button key="update" className="button button-primary" onClick={onInstall}>Update the base</button> : null]
+      !paused && needsBase && !localProblem ? <button key="update" className="button button-primary" onClick={onInstall}>Update the base</button> : null]
     : state.noDevice ? ['No Digitakt II over USB', connect, 'Plug it in with a data cable and switch it on.']
     : state.notice?.tone === 'error' ? ['Not connected', connect, state.notice.text]
     : ['Not connected', connect]
@@ -169,7 +172,7 @@ export function Dt2Hub({ view, link: given, sets, selectedId, header, grid, onSe
         </section>
         <section className="hub-cell hub-cell-history" aria-labelledby="dt2-modules-cell">
           <div className="hub-cell-head"><h3 id="dt2-modules-cell">{restore ? 'Saved modules' : <>On your Digitakt II{kept && <> · {kept.length}</>}</>}</h3>
-            {outdated.length > 0 && !newer && !identity?.dt2Restore && <button type="button" className="text-button" onClick={() => onSync()}>{outdated.length === 1 ? '1 module update' : outdated.length + ' module updates'}</button>}</div>
+            {!paused && outdated.length > 0 && !newer && !identity?.dt2Restore && <button type="button" className="text-button" onClick={() => onSync()}>{outdated.length === 1 ? '1 module update' : outdated.length + ' module updates'}</button>}</div>
           {!connected ? offCell : restore === 'waiting' ? <p className="hub-empty">Reading your saved set…</p>
             : restore && !kept?.length ? <p className="hub-empty">The saved module list is unavailable.</p>
             : !kept ? <p className="hub-empty">Update the base to see what it keeps.</p> : !kept.length ? <p className="hub-empty">No modules. Sync a module set to put some on it.</p>
@@ -180,7 +183,7 @@ export function Dt2Hub({ view, link: given, sets, selectedId, header, grid, onSe
       </div>,
       setup: <>
         <h2 className="hub-view-title">Setup</h2>
-        <section className="hub-section hub-base" aria-labelledby="dt2-setup-base-title">
+        {paused ? <InstallPause machine="digitakt-ii" /> : <section className="hub-section hub-base" aria-labelledby="dt2-setup-base-title">
           <h3 id="dt2-setup-base-title">Modwerk base</h3>
           {localInstall && !compatible && <p className="link-hint">Local test · {localInstall.version} · {localInstall.previous ? 'Update' : 'First install'}</p>}
           <p>{restore ? 'Your Digitakt II runs the Modwerk base ' + version + '. Confirm the saved modules before updating.' : newer ? newerHint : localProblem ?? (localInstall && preview
@@ -199,7 +202,7 @@ export function Dt2Hub({ view, link: given, sets, selectedId, header, grid, onSe
             : <div className="hub-base-actions">{busy ? <button type="button" className="button button-primary" disabled>Connecting…</button> : status !== 'unsupported' && <button type="button" className="button button-primary" onClick={() => void (status === 'busy' ? link.retry() : link.connect())}>{status === 'busy' ? 'Try again' : 'Connect'}</button>}
               {!busy && status !== 'busy' && !localInstall && <button type="button" className="button button-quiet" onClick={onInstall}><Icon name="download" size={16} />Install the base</button>}</div>}
           <p className="link-hint">{DT2_BACK_TO_STOCK} To start once without modules, hold SETTINGS while switching it on. <a className="text-button" href="#faq/digi-recovery">If it won’t start</a></p>
-        </section>
+        </section>}
         <BaseChangelog machine="digitakt-ii" />
         <details className="hub-section hub-help" open={state.noDevice || undefined}>
           <summary>Can’t connect?</summary>
@@ -210,11 +213,11 @@ export function Dt2Hub({ view, link: given, sets, selectedId, header, grid, onSe
       </>,
       set: selected ? <>
         <HubSetHead set={selected} kicker={modules(selected.moduleIds.length)} onSetAction={onSetAction}
-          status={localProblem ?? (syncing ? 'Syncing…' : !connected ? 'Connect to sync.' : needsBase ? <span role="alert">Update the base to sync this set.</span> : !review ? 'Reading the Digitakt II…'
+          status={paused ? 'USB sync is paused.' : localProblem ?? (syncing ? 'Syncing…' : !connected ? 'Connect to sync.' : needsBase ? <span role="alert">Update the base to sync this set.</span> : !review ? 'Reading the Digitakt II…'
             : review.problem ? <span role="alert">{review.problem.message}</span>
             : review.needsSync ? [review.changes?.add.length && 'Adds ' + review.changes.add.length, review.changes?.remove.length && 'Removes ' + review.changes.remove.length, review.updates?.length && 'Updates ' + review.updates.length].filter(Boolean).join(' · ')
             : selected.moduleIds.length ? <span className="hub-insync"><span className="unit-led is-on" aria-hidden="true" />On your Digitakt II</span> : 'Nothing to sync.')}
-          action={localProblem ? <a className="button button-quiet" href="#digitakt-ii/setup">Setup</a> : <button type="button" className="button button-primary" disabled={!needsBase && (!review || !review.needsSync || !!review.problem)} onClick={() => needsBase ? onInstall() : onSync(selected.id)}><Icon name="download" size={16} />{needsBase ? 'Update the base' : 'Sync to Digitakt II'}</button>} />
+          action={paused ? null : localProblem ? <a className="button button-quiet" href="#digitakt-ii/setup">Setup</a> : <button type="button" className="button button-primary" disabled={!needsBase && (!review || !review.needsSync || !!review.problem)} onClick={() => needsBase ? onInstall() : onSync(selected.id)}><Icon name="download" size={16} />{needsBase ? 'Update the base' : 'Sync to Digitakt II'}</button>} />
         {grid}
       </> : <div className="hub-empty-set"><Icon name="grid" size={24} /><h2 className="hub-view-title">No module sets yet</h2><p>Start one, then add modules from the library.</p><button type="button" className="button button-primary" onClick={onNew}><Icon name="plus" size={16} />New module set</button></div>,
     }} />

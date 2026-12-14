@@ -6,6 +6,8 @@ import { INDEPENDENCE_NOTICE, FLASHING_RISKS, BASE_RECOVERY_NOTICE, BETA_REPORTI
 import { BASE_FIRMWARE } from '../engine/base'
 import { CARD_SET_FILE } from '../engine/elekloader/card-set'
 import { DEVELOPMENT_DISCORD_URL } from '../config/development-discord'
+import { RELEASE_NOTES, SYSEX_GUIDE, TRANSFER_GUIDE } from './recovery-faq'
+export { RELEASE_NOTES, TRANSFER_GUIDE } from './recovery-faq'
 import { OfficialLink } from './OfficialLink'
 
 export type FaqMachine = 'octatrack' | 'digi' | 'rytm'
@@ -31,11 +33,8 @@ export const FAQ_ALIASES: Record<string, string> = {
 }
 
 const OFFICIAL_OS = 'https://www.elektron.se/wp-content/uploads/2025/03/OCTATRACK_OS1.40C_dist.zip'
-export const RELEASE_NOTES = 'https://www.elektron.se/wp-content/uploads/2025/03/OCTATRACK_OS1.40C_readme.pdf'
 const MKII_MANUAL = 'https://www.elektron.se/wp-content/uploads/2024/09/Octatrack-MKII-User-Manual_ENG_OS1.40A_210414.pdf'
 const MKI_MANUAL = 'https://www.elektron.se/wp-content/uploads/2024/09/Octatrack-User-Manual_ENG-OS1.40A_220204.pdf'
-export const TRANSFER_GUIDE = 'https://support.elektron.se/support/solutions/articles/43000662890-how-to-update-your-device'
-const SYSEX_GUIDE = 'https://support.elektron.se/support/solutions/articles/43000662701-how-to-update-your-device-via-sysex-transfer'
 const ELEKTRON_SUPPORT = 'https://www.elektron.se/support'
 
 

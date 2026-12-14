@@ -1,3 +1,4 @@
+import { useHiatus } from './hiatus-context'
 import { useMobileWorkspace } from '../hooks/useMobileWorkspace'
 import { AVAILABLE_MODULES } from '../catalog/availability'
 import { LIBRARY_CATEGORY_LABELS, type ModuleCategory } from '../catalog/modules'
@@ -45,8 +46,9 @@ const TYPE_CATEGORY = new Map<string, ModuleCategory>([
 // On the Octatrack base path, loading happens from the Octatrack hub's guided load, not a .bin; #octatrack/set opens it.
 // A beta join (join) is no build: it keeps its words and its label, which says how many places are open, on phones too.
 export function BuildButton({ href = '#octatrack/set', label, text, join = false }: { href?: string | null; label?: string; text?: string; join?: boolean }) {
-  const usb = useOctatrackBase() && href === '#octatrack/set', mobile = useMobileWorkspace(), plain = !join && (mobile || usb)
-  return <a className="button button-primary" href={href ?? undefined} aria-disabled={!href || undefined} tabIndex={href ? undefined : -1} aria-label={plain ? undefined : label} title={plain ? undefined : label}><Icon name="sliders" size={16}/>{text ?? (mobile ? 'Open configuration' : usb ? 'Your Octatrack' : 'Build firmware')}</a>
+  const paused = useHiatus()
+  const usb = useOctatrackBase() && href === '#octatrack/set', mobile = useMobileWorkspace(), plain = !join && (mobile || usb || paused)
+  return <a className="button button-primary" href={href ?? undefined} aria-disabled={!href || undefined} tabIndex={href ? undefined : -1} aria-label={plain ? undefined : label} title={plain ? undefined : label}><Icon name="sliders" size={16}/>{paused && !join ? 'Open module set' : text ?? (mobile ? 'Open configuration' : usb ? 'Your Octatrack' : 'Build firmware')}</a>
 }
 
 export function LibraryTools({ family, families, onFamilyChange, liveOnly = false, onLiveOnlyChange, sort, onSortChange, comparisonCount, onCompare, buildHref = '#octatrack/set', buildLabel, machine, categoryNav, categoryLabel, disabled = false, build = true, buildText, buildJoin = false }: LibraryToolsProps) {
