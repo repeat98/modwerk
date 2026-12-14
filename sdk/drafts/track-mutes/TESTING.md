@@ -4,6 +4,8 @@
 
 **MKII, OS 1.40C, 14 December 2026:** package SHA-256 `6d29e5a0…` in place of 0.2.0, on RAM-booted beta base b6581da6 with 23 other modules, Kits and Track Solo among them. 1200 s, verdict no crash, stall, freeze or skipped track, 0 refusals, rolled back. The log shows about 4.5 minutes of it playing. The tester did the listed steps with TRACK MUTES ON (FUNC+T1-T8, FUNC+double-press T7 repeatedly, with AED open, mutes, playing) and reported that everything seemed fine; the steps were not reported one by one. The Kit and its sounds stayed the same after FUNC+T1-T8 (tester's report; Kits hides the Part, so the Part number itself was not read). No run of 0.2.0 reproduced the freeze on purpose, so this does not prove its cause.
 
+**Keep, same unit and day:** the same package in place of 0.2.0 on the flashed base e05aee5b, 60 s trial with `--accept`, nobody playing or pressing keys. Verdict no crash, stall, freeze or skipped track, 0 refusals, accepted, kept on the card. `do saved` then read card set 7, 25 saved, 25 live, nothing missing, and no new fault record. Not tested yet: loading after a power cycle, and TRACK MUTES ON on this base.
+
 `verify.py` checks the source: it never names the current-Part bytes and selects only through stock `0x40083bf8`.
 
 **What was wrong in 0.2.0 and 0.1.x, TRACK MUTES ON** (read in the source against stock 1.40C, not reproduced):
