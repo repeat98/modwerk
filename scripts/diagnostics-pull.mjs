@@ -50,14 +50,18 @@ export async function pullAll(page, from) {
 export const when = iso => new Date(iso).toLocaleString('sv-SE', { dateStyle: 'short', timeStyle: 'short' })
 /** Fresh half-second LOAD samples and the last observation before a loss are separate from the volatile log.
  * A backwards tick count also fits a replug or replacement. Never count either as a crash. */
-const dt2Problem = data => data.event === 'dt2_status' && ['missing', 'disconnected', 'meter-stalled', 'counter-reset', 'high-load'].includes(data.dt2.signal)
+const dt2Problem = ({ event, dt2 }) => event === 'dt2_status' && (
+  ['missing', 'disconnected', 'meter-stalled', 'counter-reset', 'high-load'].includes(dt2.signal) ||
+  ['connected', 'counter-reset', 'resumed', 'changed'].includes(dt2.signal) &&
+    (['incomplete', 'effect-failed'].includes(dt2.restore) || dt2.cpu?.peak >= 900 || dt2.dsp?.peak >= 900))
 const dt2Line = ({ dt2: d, set }) => {
   const meter = m => [m.mean !== undefined && percent(m.mean) + ' mean', m.peak !== undefined && percent(m.peak) + ' peak'].filter(Boolean).join(' ')
   const modules = d.modules?.map(m => m.id + (m.version ? '@' + m.version : ' (version unknown)') + (!m.on ? ' off' : '') + (!m.live ? ' inactive' : ''))
   if (d.unknown) modules.push(d.unknown + ' unlisted')
   return ['Digitakt II', set.crc.toString(16).padStart(8, '0') + '/' + set.bytes, d.signal,
     ['missing', 'disconnected', 'before-reset'].includes(d.signal) && 'last read ' + d.ageSeconds + ' s earlier',
-    d.ticks + ' ticks', d.playing === undefined ? 'playback unknown' : d.playing ? 'playing' : 'stopped',
+    d.ticks + ' ticks', d.windows !== undefined && d.windows / 2 + ' s of audio windows', d.restore && 'restore ' + d.restore,
+    d.playing === undefined ? 'playback unknown' : d.playing ? 'playing' : 'stopped',
     d.cpu && 'CPU ' + meter(d.cpu), d.dsp && 'DSP ' + meter(d.dsp) + ' (' + d.dsp.measured + '/750 blocks)',
     modules && 'modules ' + (modules.join(', ') || 'none')].filter(Boolean).join(' · ')
 }

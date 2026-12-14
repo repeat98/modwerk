@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import type { Dt2Status, Dt2StatusEvent, Dt2Signal } from './octatrack-diagnostics-contract'
-import type { Dt2Observation, Dt2Reading } from '../engine/elektron/dt2-unit-link'
+import { dt2RestoreState, type Dt2Observation, type Dt2Reading } from '../engine/elektron/dt2-unit-link'
 import { DT2_DSP_BLOCK_CYCLES } from '../engine/elektron/mc-link'
 import published from '../engine/assets/digitakt-ii-module-packages.json'
 import { MIDIVERB_USB } from '../engine/elektron/dt2-midiverb'
@@ -16,6 +16,9 @@ function snapshot(read: Dt2Reading, fresh: boolean): Sample | undefined {
   const { identity, set, load } = read
   if (!identity.set) return
   const dt2: Sample['dt2'] = { ticks: identity.counts.ticks }
+  if (load) dt2.windows = load.windows
+  const restore = identity.fx?.failed ? 'effect-failed' : identity.stored?.result === 'skipped (SETTINGS held)' ? 'skipped' : dt2RestoreState(identity)
+  if (restore) dt2.restore = restore
   if (identity.playing !== undefined) dt2.playing = identity.playing
   if (set) {
     dt2.modules = set.flatMap(({ id, on, live, sha }) => {
@@ -82,7 +85,7 @@ export function observeDt2(reporter: () => Dt2Reporter | undefined) {
     const stuck = !!window && now - moved >= 6000
     const sample = snapshot(reading, !!fresh)
     if (!sample) return
-    const inventory = JSON.stringify([sample.dt2.modules, sample.dt2.unknown])
+    const inventory = JSON.stringify([sample.dt2.modules, sample.dt2.unknown, sample.dt2.restore])
     const high = (sample.dt2.cpu?.peak ?? 0) >= 900 || (sample.dt2.dsp?.peak ?? 0) >= 900
     const signal = !same ? 'connected' : reset ? 'counter-reset' : lost ? 'resumed'
       : stuck && !stalled ? 'meter-stalled' : stalled && fresh && window ? 'meter-resumed'

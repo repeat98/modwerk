@@ -18,12 +18,15 @@ export const OCTATRACK_DIAGNOSTICS_VERSION = '2026-12-11.1'
 /** Only after a separate choice. Earlier consent continues to cover its original reports. */
 export const DT2_STATUS_VERSION = '2026-12-14.1'
 export const DT2_SIGNALS = ['connected', 'sample', 'changed', 'missing', 'disconnected', 'resumed', 'counter-reset', 'before-reset', 'high-load', 'meter-stalled', 'meter-resumed'] as const
+export const DT2_RESTORE_STATES = ['waiting', 'skipped', 'incomplete', 'effect-failed'] as const
 export type Dt2Signal = typeof DT2_SIGNALS[number]
 /** One observed half-second window. CPU and DSP in tenths of a percent. A partial DSP
  * window has a block count and possibly a peak, never a full-window average. */
 export interface Dt2Status {
   signal: Dt2Signal
   ticks: number
+  windows?: number
+  restore?: typeof DT2_RESTORE_STATES[number]
   ageSeconds: number
   playing?: boolean
   cpu?: { mean: number; peak: number }

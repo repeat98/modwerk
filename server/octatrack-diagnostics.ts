@@ -3,8 +3,8 @@ import { needMember, sameDigest, throttle } from './auth'
 import { boundedBody, digest, HttpError, response } from './security'
 import { MODULES } from '../src/catalog/modules'
 import { stabilityCleanup } from './stability'
-import dt2Packages from '../src/engine/assets/digitakt-ii-module-packages.json'
-import { DT2_SIGNALS, DT2_STATUS_VERSION, isStagingCommand, STAGING_SET_BYTES, STAGING_FRAME_BYTES, STAGING_RESTARTS } from '../src/community/octatrack-diagnostics-contract'
+import { COMMUNITY_MODULES } from '../src/community/modules'
+import { DT2_RESTORE_STATES, DT2_SIGNALS, DT2_STATUS_VERSION, isStagingCommand, STAGING_SET_BYTES, STAGING_FRAME_BYTES, STAGING_RESTARTS } from '../src/community/octatrack-diagnostics-contract'
 import { DIAGNOSTICS_GUEST, DIAGNOSTIC_LOG_MACHINES, DEVICE_INCIDENTS, DEVICE_LOG_INCIDENTS, DEVICE_LOG_LOADS, DIAGNOSTIC_CONSENT_DAYS, DIAGNOSTIC_BUILD_ERRORS, DIAGNOSTIC_BUILD_KINDS, DIAGNOSTIC_BUILD_PHASES, DIAGNOSTIC_ERROR_KINDS, DIAGNOSTIC_ERRORS, DIAGNOSTIC_EVENTS, DIAGNOSTIC_PHASES, DIAGNOSTIC_RESULTS, DIAGNOSTIC_RETENTION_DAYS, DIAGNOSTIC_SITE_AREAS, DIAGNOSTIC_SYNC_STEPS, DIAGNOSTIC_UNRESPONSIVE, DIAGNOSTIC_USB_ERRORS, DIAGNOSTIC_USB_PHASES, DIAGNOSTIC_BROWSERS, DIAGNOSTIC_SYSTEMS, PRE_LINK_FAILURES, TRIAL_RECONNECT_FAILURES, OCTATRACK_DIAGNOSTICS_VERSION, OCTATRACK_DIAGNOSTICS_ACCEPTED, type DiagnosticConsent, type OctatrackDiagnostic } from '../src/community/octatrack-diagnostics-contract'
 
 const since = (now: Date, days: number) => new Date(now.getTime() - days * 86400000).toISOString()
@@ -80,8 +80,9 @@ const USB_EXTRAS: Record<string, { allowed: string[]; required: string[] }> = {
 }
 /** Bound every field. Runtime IDs, hashes, local names and arbitrary version strings never leave the browser. */
 function dt2Status(v: unknown) {
-  if (!object(v) || !fields(v, ['signal','ticks','ageSeconds','playing','cpu','dsp','modules','unknown']) ||
+  if (!object(v) || !fields(v, ['signal','ticks','windows','restore','ageSeconds','playing','cpu','dsp','modules','unknown']) ||
       !DT2_SIGNALS.some(s => s === v.signal) || !uint(v.ticks) || !upTo(v.ageSeconds, 86400) ||
+      ('windows' in v && !uint(v.windows)) || ('restore' in v && !DT2_RESTORE_STATES.some(s => s === v.restore)) ||
       ('playing' in v && typeof v.playing !== 'boolean')) return false
   if ('cpu' in v && !(object(v.cpu) && exactly(v.cpu, 'mean,peak') && upTo(v.cpu.mean, 4000) && upTo(v.cpu.peak, 4000))) return false
   if ('dsp' in v) {
@@ -94,7 +95,7 @@ function dt2Status(v: unknown) {
   return Array.isArray(v.modules) && upTo(v.unknown, 64 - v.modules.length) &&
     v.modules.every(m => object(m) && fields(m, ['id','version','on','live']) &&
       typeof m.on === 'boolean' && typeof m.live === 'boolean' &&
-      dt2Packages.packages.some(p => p.id === m.id && (!('version' in m) || p.version === m.version))) &&
+      COMMUNITY_MODULES.some(p => p.machine === 'digitakt-ii' && p.moduleId === m.id && (!('version' in m) || p.version === m.version))) &&
     new Set(v.modules.map(m => m.id)).size === v.modules.length
 }
 const eventId = (id: unknown) => typeof id === 'string' && /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(id)

@@ -19,6 +19,15 @@ describe('diagnostics pull', () => {
     expect(text).not.toContain('crash record')
     expect(text).not.toContain('no load records')
   })
+  it('shows the age of the audio clock and highlights a failed restore or a high first sample', () => {
+    const status = dt2 => ({ event: 'dt2_status', machine: 'digitakt-ii', phase: 'ready', set: {crc: 1, bytes: 42},
+      dt2: { signal: 'connected', ticks: 99, windows: 501, ageSeconds: 0, ...dt2 } })
+    const events = [{ restore: 'skipped' }, { restore: 'waiting' }, { restore: 'incomplete' }, { cpu: {mean: 250, peak: 900} }]
+      .map((dt2, i) => entry(i, 'tester', status(dt2)))
+    const text = summary({ events, counts: [] })
+    expect(text).toContain('250.5 s of audio windows · restore incomplete')
+    expect(text).toContain('Problems (2, newest first')
+  })
   it('prints the staging command, byte offset and measured residual, including zero', () => {
     const failure = { event: 'sync_failed', phase: 'sending', step: 'stage', error: 'transport' }
     const events = [{command: 'chunk', chunkOffset: 0, remainingBytes: 0}, {command: 'verify'}]

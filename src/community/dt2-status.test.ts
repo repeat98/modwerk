@@ -8,7 +8,7 @@ import { MIDIVERB_USB } from '../engine/elektron/dt2-midiverb'
 import { validateDiagnostic } from '../../server/octatrack-diagnostics'
 
 const identity = (features: number) => parseDt2Ident(Uint8Array.from(Array.from({ length: 23 }, (_, i) =>
-  u32(i === 22 ? features : i === 17 ? 200 : i === 16 ? 7 : 0)).flat()))
+  u32(i === 22 ? features : i === 17 ? 200 : i === 18 ? 2 : i === 16 ? 7 : 0)).flat()))
 const row = published.packages[0]
 const sample = (ticks = 100, measured = 750): Dt2Reading => ({
   identity: { ...identity(7), counts: { ...identity(7).counts, ticks } },
@@ -33,15 +33,39 @@ describe('Digitakt II connection reports', () => {
     read.set![0].sha = ''
     observe(read)
     const event = send.mock.calls[0][0]
-    expect(event.dt2).toEqual({ signal: 'connected', ticks: 10, ageSeconds: 0, playing: true,
+    expect(event.dt2).toEqual({ signal: 'connected', ticks: 10, windows: 5, ageSeconds: 0, playing: true,
       cpu: { mean: 334, peak: 756 }, dsp: { measured: 350, peak: 750 }, unknown: 1,
       modules: [{ id: row.id, on: true, live: true }, { id: 'midiverb', version: MIDIVERB_USB.version, on: true, live: true }] })
     const payload = { ...event, id: crypto.randomUUID(), client: { browser: 'chrome', os: 'macos' } }
     expect(validateDiagnostic(payload)).toEqual(payload)
     for (const bad of [{ text: 'private' }, { modules: read.set }, { modules: [{ id: row.id, version: 'unknown', live: true, on: true }] },
-      { dsp: { measured: 749, mean: 230 } }, { dsp: { measured: 751 } }, { playing: 1 }, { signal: 'crash' }])
+      { dsp: { measured: 749, mean: 230 } }, { dsp: { measured: 751 } }, { playing: 1 }, { signal: 'crash' }, { restore: 'private' }, { windows: -1 }])
       expect(() => validateDiagnostic({ ...payload, dt2: { ...event.dt2, ...bad } })).toThrow()
     expect(() => validateDiagnostic({ ...payload, log: {} })).toThrow()
+  })
+  it('accepts each published package against the public catalogue used by the Worker', () => {
+    const send = vi.fn<Dt2Reporter>(), observe = observeDt2(() => send)
+    const read = sample()
+    read.set = published.packages.map(row => {
+      const pkg = row.id === MIDIVERB_USB.id ? MIDIVERB_USB : row
+      return { id: pkg.module, sha: pkg.sha256.slice(0, 32), live: true, on: true }
+    })
+    observe(read)
+    const event = send.mock.calls[0][0]
+    expect(event.dt2.modules?.map(m => m.version)).toEqual(published.packages.map(p => p.version))
+    expect(() => validateDiagnostic({ ...event, id: crypto.randomUUID(), client: { browser: 'chrome', os: 'macos' } })).not.toThrow()
+  })
+  it('reports a restore transition even if the installed list stays the same', () => {
+    const send = vi.fn<Dt2Reporter>(), observe = observeDt2(() => send)
+    const read = sample()
+    observe(read)
+    for (const result of ['waiting', 'partly restored', 'skipped (SETTINGS held)', 'restored']) {
+      read.identity.stored = { result, modules: 2, generation: 1 }
+      observe(read)
+    }
+    read.identity.fx = { pending: 0, failed: 1 }
+    observe(read)
+    expect(send.mock.calls.map(([e]) => e.dt2.restore)).toEqual([undefined, 'waiting', 'incomplete', 'skipped', undefined, 'effect-failed'])
   })
   it('reports the reading before a direct counter reset and limits high load notices', () => {
     vi.useFakeTimers()
