@@ -20,7 +20,7 @@ Select the sample, open AED, press AMP for SLICE, then YES, and choose CREATE TH
 | YES | When the scan has finished, opens the stock CREATE SLICES? or REPLACE SLICES? question. Markers change only after that second YES. |
 | NO | Close the popup. Nothing is written. |
 
-The right side shows the scan as a percent, then CREATE or REPLACE, or EMPTY, SHORT, OVER64, CHECK, WAIT, REFUSED or NO READ. EMPTY means no hit peaked above the threshold. OVER64 means the result would pass 64 slices; raise the threshold or the gap. NO READ means this base cannot hand the module the waveform yet.
+The right side shows the scan as a percent, then CREATE or REPLACE, or EMPTY, SHORT, OVER64, CHECK, WAIT, REFUSED or NO READ. EMPTY means no hit peaked above the threshold. OVER64 means the result would pass 64 slices; raise the threshold or the gap. The count reads 0 SLICE with any of these refusals. NO READ means this base cannot hand the module the waveform yet.
 
 ## Usage
 
@@ -44,7 +44,7 @@ The right side shows the scan as a percent, then CREATE or REPLACE, or EMPTY, SH
 
 ## Tests and measurements
 
-Host scan of synthetic peaks: `python -m unittest sdk.tests.test_threshold_slices`. The base host fixtures cover the peak read. No cycle measurement and no unit trial yet. See [TESTING.md](TESTING.md).
+Host scan of synthetic peaks: `python -m unittest sdk.tests.test_threshold_slices`. The base host fixtures cover the peak read. Hand trials on a MKII are in [TESTING.md](TESTING.md). No cycle measurement yet.
 
 ## Authorship and licences
 

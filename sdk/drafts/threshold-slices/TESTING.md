@@ -1,6 +1,6 @@
 # Threshold Slices testing
 
-0.1.1-experimental: the host scan passes, including a sweep showing a lower threshold never finds fewer slices and the busy-loop THR 10 shape (THR 10 finds all 12 hits, THR 40 the 8 loud ones; 0.1.0 found none at THR 10). Not yet on a unit: the hand trials below are 0.1.0, whose scan re-armed only at half the threshold.
+0.1.1-experimental: the host scan passes, including a sweep showing a lower threshold never finds fewer slices and the busy-loop THR 10 shape (THR 10 finds all 12 hits, THR 40 the 8 loud ones; 0.1.0 found none at THR 10). On a unit, 14 December 2026: a clean 20-minute trial on a MKII with the transport stopped, after two earlier trials froze (see "Hardware and audio quality"). Nothing was kept.
 
 - `python -m unittest sdk.tests.test_threshold_slices` — PASS, 2026-12-10, MSYS2 mingw64 gcc as `cc` (`-std=c99 -Wall -Wextra -Werror`).
 
@@ -26,6 +26,8 @@ MKII, OS 1.40C, hand trials only (each rolled back, nothing kept). No MKI run, n
 - 6 December 2026, package 0acae5fc on twin e572c345 (#2699 with 1 ms windows): a full scan of an Amen loop took about 8 s, and YES wrote 23 slices on its hits (tester's report, screens seen).
 - 7 December 2026, package 0acae5fc beside Tempo LFO on twin 6ac5d297 (#2699 a807403f6 with #2751): while Tempo LFO's TMPO moved the tempo, the page closed within a second, sequencer running or not. The module's state in the trial log shows the page open for 1 s in 550. With the LFO's depth at 0, a scan finished in about 14 s and reached the REPLACE question.
 - 7 December 2026, package 34d927ca (this head, with `MODWERK_SAMPLE_ACTION_TEMPO_FREE`) beside Tempo LFO on twin 215a01e9 (#2699 a22e0bbf8 with #2751): with TMPO moving the tempo, two scans finished, each 8–9 s waiting for the engine and then the stock question (tester's report, and the module's state in the trial log). No fault or refusal in the 15-minute trial.
+- 14 December 2026, package d78d6a7c (0.1.1) on RAM-booted beta base b6581da6, trials 1 and 2: the unit froze and left USB 38 s and 35 s in, before the page was opened (the trial log never shows it open). No crash, stall or freeze record. Between them it also froze on its flashed base e05aee5b, without this module. Before trial 2's freeze the tester pressed FUNC and double-pressed T7 to open the sample list, a gesture the author's unpublished Track Mutes draft handles. That draft was installed for all three freezes and has a bug on that path (a track number passed with its upper bytes not cleared). Cause not proven.
+- 14 December 2026, trial 3, same package and base, 24 modules installed, TRACK MUTES set to OFF before the boot: 1200 s, verdict no crash, stall, freeze or skipped track, 0 refusals, rolled back. Transport stopped throughout. Amen loop, GAP 50: THR 40, 30, 20 and 10 gave 28, 48, 57 and 63 slices; each was written through the stock question and played as expected (tester's report). THR 10 with GAP 10 showed 0 SLICE; the module's state in the trial log has four scans ending OVER64 and none ending EMPTY, and the page prints 0 for every refusal. Creation was refused at OVER64; whether the old slices were unchanged was not reported. CREATE BEAT GRID still worked beside it. One scan ended in a failed read (CHECK) for about 2 s and recovered on the next change; cause not known.
 
 ## Stock flows
 
@@ -41,4 +43,4 @@ Unmeasured.
 
 ## Hardware
 
-See "Hardware and audio quality". Not yet run: more than 64 slices on a unit, beside Beat Slicer, the test procedure, the CPU price and an audio capture.
+See "Hardware and audio quality". Not yet run: a scan of 0.1.1 with the pattern playing, the old slices after an OVER64 refusal, a project save and reload, the test procedure, the CPU price and an audio capture.
