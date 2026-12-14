@@ -29,6 +29,7 @@ import { ANALOG_BD_DSP_COMPANIONS } from '../src/engine/analog-bd-layout.ts'
 import { crlfModuleFiles, moduleEarlierPerformanceSourceSha256, moduleNativeSourceSha256, modulePerformanceSourceSha256 } from './module-qualification.mjs'
 import { judgeRecord, ownerWaivedPerformanceRow, priceLimits, approvalCoversSource, stampVerdict } from './perf-audit-analysis.mjs'
 import { LINK_DEVICES } from '../src/engine/elektron/elemod.ts'
+import { dt2RuntimePin } from './digitakt-ii-runtime-pin.mjs'
 import { checkModuleKitData } from './module-doctor-kit-data.ts'
 import { stageDraft } from './draft-stage.mjs'
 import { requireZdlBinary, zdlPath } from './zdl-binaries.mjs'
@@ -397,15 +398,26 @@ function machineModule({ id, machine, folder, zdl = false }) {
     else lines.push({ state: 'ok', name: 'module rules', detail: 'contract v3 (zdl), evidence tier, documentation (npm run modules:check)' })
     return lines
   }
-  // The browser builds only from the files elekloader's catalog pins (vendor/elekloader/catalog/catalog.json); a mod's id is its catalog id.
-  // elekloader names the Rytm's and the Four's devices analog-rytm-mk2 and analog-four-mk2, which their machine ids do not start with,
-  // and the Digitakt II's digitakt-mk2, which the Digitakt's id does: match the link device's key where there is one.
-  const device = LINK_DEVICES.find(item => item.machine === machine)?.key
-  const pins = json('vendor/elekloader/catalog/catalog.json').mods.filter(mod => mod.id === id && (device ? mod.device === device : mod.device.startsWith(machine)))
-  if (pins.length) lines.push({ state: 'ok', name: 'browser builder', detail: 'pinned in the elekloader catalog for OS ' + pins.map(mod => mod.os).join(', ') })
-  else lines.push({ state: 'fail', name: 'browser builder', detail: 'no pinned .elemod file for ' + machine + ', so the browser cannot build it', fix: 'npm run elekloader:update -- ... (vendor/elekloader/README.md, Updating; docs/ADD_A_MODULE.md, Digitakt and Digitone)' })
-  if (machine === 'digitakt-ii' && manifest) for (const pin of pins.filter(pin => pin.version === manifest.version))
-    lines.push(checkModuleKitData(resolve(root, 'vendor/elekloader/catalog'), pin, manifest.resources?.kitDataBytes))
+  // The Digitakt II installs its sound engines over USB. A controller .elemod
+  // cannot install one, even if it happens to share a name with an effect.
+  if (machine === 'digitakt-ii' && manifest?.category === 'effects') {
+    try {
+      const pin = dt2RuntimePin(root, id, manifest.version)
+      lines.push({ state: 'ok', name: 'USB package', detail: pin.path + ', USB SHA-256 ' + pin.sha256 })
+    } catch (error) {
+      lines.push({ state: 'fail', name: 'USB package', detail: error.message, fix: 'npm run digitakt-ii:module-packages' })
+    }
+  } else {
+    // The browser builds only from the files elekloader's catalog pins (vendor/elekloader/catalog/catalog.json); a mod's id is its catalog id.
+    // elekloader names the Rytm's and the Four's devices analog-rytm-mk2 and analog-four-mk2, which their machine ids do not start with,
+    // and the Digitakt II's digitakt-mk2, which the Digitakt's id does: match the link device's key where there is one.
+    const device = LINK_DEVICES.find(item => item.machine === machine)?.key
+    const pins = json('vendor/elekloader/catalog/catalog.json').mods.filter(mod => mod.id === id && (device ? mod.device === device : mod.device.startsWith(machine)))
+    if (pins.length) lines.push({ state: 'ok', name: 'browser builder', detail: 'pinned in the elekloader catalog for OS ' + pins.map(mod => mod.os).join(', ') })
+    else lines.push({ state: 'fail', name: 'browser builder', detail: 'no pinned .elemod file for ' + machine + ', so the browser cannot build it', fix: 'npm run elekloader:update -- ... (vendor/elekloader/README.md, Updating; docs/ADD_A_MODULE.md, Digitakt and Digitone)' })
+    if (machine === 'digitakt-ii' && manifest) for (const pin of pins.filter(pin => pin.version === manifest.version))
+      lines.push(checkModuleKitData(resolve(root, 'vendor/elekloader/catalog'), pin, manifest.resources?.kitDataBytes))
+  }
   if (rulesProblem) lines.push({ state: 'fail', name: 'module rules', detail: 'npm run modules:check fails: ' + rulesProblem.slice(0, 220), fix: 'fix what it names' })
   else lines.push({ state: 'ok', name: 'module rules', detail: 'contract v3, evidence tier, documentation (npm run modules:check)' })
   return lines
@@ -435,10 +447,10 @@ function report(title, lines, tiered = false) {
   return lines.every(line => line.state !== 'fail')
 }
 
-// The agent board (docs/AGENT_BOARD.md): one read per run; a new module needs your claim, and someone else's claim stops it.
+// The agent board (docs/AGENT_BOARD.md): one read per run; the claim line informs and is never red.
 // Open questions and findings on the module or its machine are a line to read, never a red one.
 const board = await import('./agent-board.mjs'), boardView = await board.boardSnapshot({ kind: 'module' }, { messages: { moduleContext: true } })
-const boardLines = (machine, id, folder) => [board.moduleClaimLine({ root, machine, id, folder, ...boardView }), board.moduleMessagesLine({ machine, id, ...boardView })].filter(Boolean)
+const boardLines = (machine, id, folder) => [board.moduleClaimLine({ root, machine, id, folder, ...boardView, pullRequest: () => board.branchPullRequest(root) }), board.moduleMessagesLine({ machine, id, ...boardView })].filter(Boolean)
 let green = true
 const octatrackIds = all ? catalog.modules.map(item => item.id) : ids.filter(id => exists('sdk/octatrack/modules/' + id))
 function dspReports(script) {

@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "kind": "source-packages",
-  "sourceCommit": "91474eba0f760711e621429f641c91b5dad6ea5d",
+  "sourceCommit": "e167965db11c043540c0df354cdc4a728095605a",
   "nativeRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
-  "sourceTreeSha256": "2d10a9165dc20fc6a87a8ae5ca6866c3fd6411789e48fc5f5e96191fc5b70dff",
-  "compilerSha256": "b0ebc97d0e0c602cc05da2a37530e64bb05f2fb16474a063420d0f996d4e16cf",
+  "sourceTreeSha256": "93314f034b723c5c8d4fa2407b6d4d3dde50288464818554376c27e1ad7b3646",
+  "compilerSha256": "789272aede18147c254bfb7f6797b16fc72d872a81878ab7b456a6fae94e9105",
   "moduleVersions": {
     "miniverb": "0.2.3-experimental",
     "tapeecho": "0.1.9-experimental",
@@ -47,7 +47,7 @@
     "sidechain-compressor": "0.2.2-experimental",
     "vector": "0.3.2-experimental",
     "playmodes": "0.2.1-experimental",
-    "mute-modes": "0.2.4-experimental",
+    "mute-modes": "0.2.5-experimental",
     "recorder-loop-fix": "0.1.0-experimental",
     "poly8": "0.3.3-experimental",
     "output-matrix": "0.2.0-experimental",
@@ -66,7 +66,9 @@
     "arr-rows": "0.2.0-experimental",
     "smart-reload": "0.1.0-experimental",
     "defrost": "0.1.0-experimental",
-    "bounce": "0.5.0-experimental"
+    "bounce": "0.5.0-experimental",
+    "pickup-free-loop": "0.1.0-experimental",
+    "play-start": "0.2.0-experimental"
   },
   "files": {
     "dsp-packages.json": {
@@ -102,8 +104,8 @@
       "sha256": "6f4823e51ae30e79f387f2e83dc684c74c7547be223f2e4246c7d51096aa6df5"
     },
     "requested-packages.json": {
-      "bytes": 1606029,
-      "sha256": "f85cd50ffc8f9d756c93b5cf57c61f3cc122eb185b5340575fb1fbe10be6fe9a"
+      "bytes": 1624595,
+      "sha256": "5b61e9bec23fe105b834307c06f828e718b568a9967cb5ff48cf1ceca700de92"
     },
     "utility-packages.json": {
       "bytes": 11735,

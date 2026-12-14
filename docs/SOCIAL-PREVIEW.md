@@ -5,8 +5,10 @@
 Every page that is shared has a 1200 × 630 link-preview card in the library's
 [sleeve](MODULE_SLEEVES.md) style: paper, ink and one red (`#e0543a`), the
 headline on the left and one large cut-paper drawing on the right. No rows of small
-icons, no second colour, and no drawing of a maker's product: instruments are
-generic.
+icons and no second colour. Site cards draw generic instruments. A machine's own
+card may draw that instrument so its owners recognise the shape and layout of its
+controls, but as original cut-paper artwork: no logo, brand name or panel lettering,
+and nothing traced from or embedded out of a photograph or press image.
 
 | Page | Source | Image in `public/` | Image and alt text |
 |---|---|---|---|
@@ -16,12 +18,18 @@ generic.
 | `/projects/` | [projects.svg](social-preview/projects.svg) | `projects-social-preview-v3.jpg` | `src/projects/projects.ts` |
 | `/forum/` | [forum.svg](social-preview/forum.svg) | `forum-social-preview-v1.jpg` | `scripts/forum-pages.ts` |
 | A machine's page | [machine.svg](social-preview/machine.svg) | `<path>-social-preview-v1.jpg` | `machinePage` in `scripts/site-pages.ts` |
+| `/digitakt-ii/` | [digitakt-ii.svg](social-preview/digitakt-ii.svg) | `digitakt-ii-social-preview-v2.jpg` | `MACHINE_CARDS` in `scripts/site-pages.ts` |
 
 Re-export under Node 24 with `node scripts/render-page-preview.mjs <page>`, and a
 machine's card with `node scripts/render-page-preview.mjs machine <path> "<Name>"`
-(the Octatrack's path is `library`). The script inserts the current mark and
+(the Octatrack's path is `library`). A machine with its own drawing adds its source
+and version: `node scripts/render-page-preview.mjs machine digitakt-ii "Digitakt II"
+--svg digitakt-ii --version 2` made the Digitakt II's card, and `MACHINE_CARDS`
+names the same version. The script inserts the current mark and
 draws the card in Chrome with the site's own Host Grotesk file, so no font needs
-installing. A new machine with a public page needs its card in the same pull
+installing. Under WSL, `CHROME` may name the Windows browser, for example
+`CHROME="/mnt/c/Program Files/Google/Chrome/Application/chrome.exe"`; the script
+hands it Windows paths. A new machine with a public page needs its card in the same pull
 request; `scripts/site-pages.test.mjs` fails without it. Change the versioned
 filename wherever the table names it when replacing published artwork, because
 sharing services cache by URL; earlier versions stay in `public/` for links

@@ -1,0 +1,13 @@
+[
+  {
+    "version": "0.1.0-experimental",
+    "date": "2026-12-11",
+    "changes": [
+      "First Modwerk release: every knob an LFO modulates shows an LFO dial on the parameter pages, with its range and the value you hear.",
+      "Hold UP and turn a knob for its LFOs' speed, DOWN for their depth; trigs 11-13 pick LFOs 1-3.",
+      "In LFO SETUP, YES jumps to the parameter that LFO modulates.",
+      "Turn it on in PROJ > MODWERK > SETTINGS > LFO VIEW. It starts OFF, and the unit remembers your choice.",
+      "Ported from the elekloader mod LFO VIEW, without its NONE destination for now."
+    ]
+  }
+]

@@ -1,0 +1,278 @@
+{
+  "schemaVersion": 3,
+  "id": "tuned-comb",
+  "machine": "digitakt-ii",
+  "name": "Tuned Comb",
+  "version": "0.1.0-experimental",
+  "category": "effects",
+  "exclusive": false,
+  "author": {
+    "github": "repeat98",
+    "credits": [
+      "TUNED COMB by Bryan T, contributed to octabam (Sam Banks' SDK), from the Octatrack module sdk/octatrack/modules/tuned-comb; C port for SHARC devices by Modwerk under the same licence.",
+      "Bryan T (bryantysinger): TUNED COMB's design, Faust prototype, DSP56300 code, float reference, tables, declaration, render gate and hardware testing, contributed to octabam (pull request 1299, merged 30 November 2026).",
+      "Sam Banks: the octabam SDK, schema and render harness the module is written against.",
+      "Modwerk: the port (no SLOTS setting, live on FX1 and FX2; octabam's FUNC stops left out), README, TESTING.md, octamod.module.json and thumbnail.",
+      "Modwerk (repeat98) · Digitakt II port"
+    ],
+    "contributors": [
+      {
+        "github": "bryantysinger",
+        "name": "Bryan T"
+      }
+    ]
+  },
+  "maintainers": [
+    "repeat98"
+  ],
+  "presentation": {
+    "label": "TCMB",
+    "family": "Filter",
+    "summary": "Tune a comb filter by note and fine pitch.",
+    "overview": "On an insert, raise MIX to hear the comb. Set PTCH and FINE to the key of the pattern. Raise FB for longer ringing and lower LP to darken it.",
+    "highlights": [
+      "Track insert or send",
+      "Assignments and settings follow the kit."
+    ],
+    "usage": [
+      "On a track with a short click, double-tap FX. Choose TUNED COMB and press YES, then NO to return to the FX page.",
+      "Press PLAY. Raise H (MIX) from 0 to 80 to hear a pitched ring. At 0 you hear only the original click.",
+      "Press STOP. To replace the insert with the stock effects, double-tap FX, choose Default and press YES, then NO."
+    ]
+  },
+  "access": {
+    "location": "FX Setup or FUNC + FX → YES",
+    "steps": [
+      "Double-tap FX, select TUNED COMB with UP or DOWN and press YES. Press NO to return to the FX page for the main controls.",
+      "Press FUNC + FX, select a send with UP or DOWN and press YES. Choose TUNED COMB and press YES to return to the send page."
+    ],
+    "screenshots": [
+      "media/controls.png"
+    ]
+  },
+  "controls": [
+    {
+      "name": "Pitch (PTCH)",
+      "doc": "FX knob B · send knob A",
+      "default": 26,
+      "labels": [
+        "A#0",
+        "B0",
+        "C1",
+        "C#1",
+        "D1",
+        "D#1",
+        "E1",
+        "F1",
+        "F#1",
+        "G1",
+        "G#1",
+        "A1",
+        "A#1",
+        "B1",
+        "C2",
+        "C#2",
+        "D2",
+        "D#2",
+        "E2",
+        "F2",
+        "F#2",
+        "G2",
+        "G#2",
+        "A2",
+        "A#2",
+        "B2",
+        "C3",
+        "C#3",
+        "D3",
+        "D#3",
+        "E3",
+        "F3",
+        "F#3",
+        "G3",
+        "G#3",
+        "A3",
+        "A#3",
+        "B3",
+        "C4",
+        "C#4",
+        "D4",
+        "D#4",
+        "E4",
+        "F4",
+        "F#4",
+        "G4",
+        "G#4",
+        "A4",
+        "A#4",
+        "B4",
+        "C5",
+        "C#5",
+        "D5",
+        "D#5",
+        "E5",
+        "F5",
+        "F#5",
+        "G5",
+        "G#5",
+        "A5",
+        "A#5",
+        "B5",
+        "C6",
+        "C#6",
+        "D6",
+        "D#6",
+        "E6",
+        "F6",
+        "F#6",
+        "G6",
+        "G#6",
+        "A6",
+        "A#6",
+        "B6",
+        "C7",
+        "C#7",
+        "D7",
+        "D#7",
+        "E7",
+        "F7",
+        "F#7",
+        "G7",
+        "G#7",
+        "A7",
+        "A#7",
+        "B7",
+        "C8",
+        "C#8",
+        "D8",
+        "D#8",
+        "E8",
+        "F8",
+        "F#8",
+        "G8",
+        "G#8",
+        "A8"
+      ]
+    },
+    {
+      "name": "Fine Tune (FINE)",
+      "doc": "FX knob C · send knob B",
+      "default": 0,
+      "labels": null
+    },
+    {
+      "name": "Lowpass (LP)",
+      "doc": "FX knob D · send knob C",
+      "default": 127,
+      "labels": null
+    },
+    {
+      "name": "Feedback (FB)",
+      "doc": "FX knob F · send knob E",
+      "default": 32,
+      "labels": null
+    },
+    {
+      "name": "Mix (MIX)",
+      "doc": "FX knob H · fixed fully wet on sends",
+      "default": 0,
+      "labels": null
+    }
+  ],
+  "compatibility": {
+    "releases": [
+      "1.17"
+    ],
+    "requires": [],
+    "conflicts": [],
+    "limitations": [
+      "A kit can save four distinct effects in eight slots. An insert takes one slot and a send takes two."
+    ]
+  },
+  "platform": {
+    "kind": "elemod",
+    "core": "1.1",
+    "build": "build.json",
+    "events": [],
+    "claims": []
+  },
+  "resources": {
+    "memoryBytes": 6944,
+    "fastBytes": null,
+    "load": {
+      "method": "hardware",
+      "display": "A03 with one instance, 62.66% mean DSP, 69.03% peak",
+      "conditions": "Whole pattern on OS 1.17, controller c6667539. Peak controller load 78.1%. Ten seconds on track 16. Other patterns can use more."
+    }
+  },
+  "evidence": {
+    "tier": "author-hardware",
+    "moduleVersion": "0.1.0-experimental",
+    "sourceSha256": "1ff89822ee4ab2bb9fcf95206856fa919456fbc776bc2cbfe35ef04b7fc856d3",
+    "reports": [
+      "TESTING.md"
+    ],
+    "hardware": {
+      "model": "Digitakt II",
+      "release": "1.17",
+      "testedOn": "2026-12-12",
+      "tester": "Modwerk USB session on repeat98’s Digitakt II",
+      "durationMinutes": null,
+      "summary": "USB package df9d7ea4e8b2611af01d7e7f7aef87bb3359993feecbeadcfd678422ba183a63 on the owner’s Digitakt II. The display showed the effect on track 16 with controller 92ea33af. A03 with one instance, 62.66% mean DSP, 69.03% peak. Whole pattern on OS 1.17, controller c6667539. Peak controller load 78.1%. Ten seconds on track 16. Other patterns can use more.",
+      "limitations": [
+        "These measurements used development controllers. The active pattern test on the 0.3.0 release controller remains open."
+      ]
+    },
+    "verifiedBy": null
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "A03 with one instance, 62.66% mean DSP, 69.03% peak. These measurements used development controllers. The active pattern test on the 0.3.0 release controller remains open.",
+    "documentation": {
+      "tutorial": {
+        "title": "First listen",
+        "steps": [
+          "On a track with a short click, double-tap FX. Choose TUNED COMB and press YES, then NO to return to the FX page.",
+          "Press PLAY. Raise H (MIX) from 0 to 80 to hear a pitched ring. At 0 you hear only the original click.",
+          "Press STOP. To replace the insert with the stock effects, double-tap FX, choose Default and press YES, then NO."
+        ]
+      },
+      "screenshots": [
+        "media/controls.png"
+      ],
+      "captureRecord": "capture.json"
+    }
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "TUNED COMB by Bryan T, contributed to octabam (Sam Banks' SDK), from the Octatrack module sdk/octatrack/modules/tuned-comb; C port for SHARC devices by Modwerk under the same licence."
+  },
+  "media": [
+    {
+      "path": "media/thumbnail.svg",
+      "kind": "thumbnail",
+      "caption": "Tuned Comb",
+      "alt": "Tuned Comb module cover",
+      "credit": "Modwerk",
+      "license": "LicenseRef-Modwerk-Artwork",
+      "source": "Modwerk library cover for Tuned Comb"
+    },
+    {
+      "path": "media/controls.png",
+      "kind": "screenshot",
+      "caption": "Tuned Comb on track 16 during the OS 1.17 development run.",
+      "alt": "Digitakt II controls for Tuned Comb",
+      "credit": "Modwerk hardware capture, Elektron user interface",
+      "license": "LicenseRef-Digi-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "hardware",
+        "release": "1.17",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "e2bfb85ac2520d0afc1549833714a63869594da30ea56317263bfaed092fd7e5",
+        "setup": "Choose track 16 on A04, open FX Setup, select Tuned Comb and return to the FX page. Capture the active controls over USB on controller 92ea33af."
+      }
+    }
+  ]
+}

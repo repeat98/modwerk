@@ -13,6 +13,8 @@ coverage/
 # User firmware and captures must never enter source control.
 *.bin
 *.syx
+# The complete package contains the licensed program bank. Only the engine is public source output.
+/public/digitakt-ii-modules/midiverb/*.mwrm
 *.zip
 *.wav
 firmware/
