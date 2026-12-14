@@ -4,7 +4,7 @@ Version: `0.2.1-experimental` · author: [@jonathanwardle1992-beep](https://gith
 
 A global panel setting: **T1-T8 mute and unmute (several at once); FUNC + a track button selects that track for editing.** Turn it on in PROJ > MODWERK > SETTINGS. The default, **OFF**, is stock (T selects, FUNC+T mutes), so installing the module changes nothing until you enable it.
 
-**Experimental.** `0.2.1` has not been run on a unit. **Do not use `0.2.0` or older with TRACK MUTES ON:** FUNC+T wrote the track number over the current Part, which is likely behind freezes seen on one MKII. `0.2.1` selects through the stock function instead.
+**Experimental.** `0.2.1` has had one clean 20-minute trial on a MKII and was not kept. **Do not use `0.2.0` or older with TRACK MUTES ON:** FUNC+T wrote the track number over the current Part, which is likely behind freezes seen on one MKII. `0.2.1` selects through the stock function instead.
 
 ## Overview
 
@@ -42,14 +42,14 @@ To restore stock T=select / FUNC+T=mute, set it to OFF, or remove the module.
 
 ## Compatibility and limitations
 
-- OS 1.40C and a Modwerk base with the SETTINGS page. `0.2.1` is not yet run on a unit; `ot_emu` is untested.
+- OS 1.40C and a Modwerk base with the SETTINGS page. `0.2.1` has one hand trial on a MKII; `ot_emu` is untested.
 - **Conflicts with Play Modes** (`playmodes`), **Track Solo** (`track-solo`) **and Pattern Mute** (`pattern-mute`): they use the same track-key gestures.
 - CUE+T is not taken. Audio-page mutes and MIDI-page mutes are independent. Not tested: MKI panel, USB Keep/Undo, `ot_emu`.
 - Versions before `0.2.0` were card builds with a PERSONALIZE checkbox; the pictures below show that one.
 
 ## Tests and measurements
 
-See [TESTING.md](TESTING.md) and [evidence/hardware.md](evidence/hardware.md). Same-unit cards of `0.1.0`–`0.1.31` failed as listed there. The `0.1.32` card reported FUNC+T AED follow. `0.1.33` was not flashed. `0.2.1` has not been run on a unit. Static ColdFire size/cycle bounds are in TESTING; they are not chip wall-clock.
+See [TESTING.md](TESTING.md) and [evidence/hardware.md](evidence/hardware.md). Same-unit cards of `0.1.0`–`0.1.31` failed as listed there. The `0.1.32` card reported FUNC+T AED follow. `0.1.33` was not flashed. `0.2.1` has one clean hand trial. Static ColdFire size/cycle bounds are in TESTING; they are not chip wall-clock.
 
 ## Authorship and licences
 

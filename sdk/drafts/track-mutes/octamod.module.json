@@ -63,7 +63,7 @@
       "key:FUNC+TRACK"
     ],
     "limitations": [
-      "OS 1.40C. 0.2.1 has not been run on a unit yet. Do not use 0.2.0 with TRACK MUTES ON: FUNC+T sets the wrong Part.",
+      "OS 1.40C. 0.2.1 has had one 20-minute hand trial on a MKII. Do not use 0.2.0 with TRACK MUTES ON: FUNC+T sets the wrong Part.",
       "Needs a base with the ot_settings table (PROJ > MODWERK > SETTINGS).",
       "Conflicts with Play Modes (both detour the TRACK key handler and the trig-key dispatcher), Track Solo (TRACK) and Pattern Mute (FUNC+TRACK) until the base shares those keys as hooks.",
       "CUE+T is not taken. Audio-track mutes and MIDI-track mutes are separate pages, as on stock FUNC+T."
@@ -95,7 +95,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "0.2.1 has not been run on a unit. It selects tracks through the stock function; 0.2.0 and 0.1.x wrote the track number over the current Part.",
+    "summary": "0.2.1 has had one 20-minute hand trial on a MKII. It selects tracks through the stock function; 0.2.0 and 0.1.x wrote the track number over the current Part.",
     "hardwareStatus": "untested",
     "gates": [
       "modules/track-mutes/verify.py"

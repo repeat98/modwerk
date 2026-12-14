@@ -5,7 +5,7 @@
     "changes": [
       "Fixed: with TRACK MUTES ON, FUNC+T wrote the track number over the current Part, so T5-T8 selected a Part that does not exist and T1-T4 could switch the Part. It also gave the sample editor two values from the wrong table. FUNC+T now selects through the stock function.",
       "Fixed: FUNC+double-tap T opens the sample list the way stock does. With the audio editor open it closes the editor instead of opening the list over it.",
-      "Likely behind the freezes seen on one MKII on 14 December 2026, not proven. Not yet run on a unit. Do not use 0.2.0 or older with TRACK MUTES ON."
+      "Likely behind the freezes seen on one MKII on 14 December 2026, not proven. One clean 20-minute trial on that unit; that the Part stays put is not yet confirmed there. Do not use 0.2.0 or older with TRACK MUTES ON."
     ]
   },
   {
