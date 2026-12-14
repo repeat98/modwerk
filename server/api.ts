@@ -265,7 +265,7 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
       if(body.visibility!==undefined&&body.visibility!=='forum'&&body.visibility!=='private')throw new HttpError(400,'Choose a public forum report or a private report.')
       const publicReport=body.visibility==='forum'
       const title=required(body.title,'Issue title',160),steps=optional(body.steps,'Steps to reproduce',3000),expected=optional(body.expected,'Expected result',1000),actual=required(body.actual,'What happened',2000)
-      const module=communityModule(match[1]),digi=module?.machine==='digitakt'||module?.machine==='digitone'
+      const module=communityModule(match[1]),digi=!!module&&module.machine!=='octatrack'
       if(!digi && body.context && typeof body.context==='object' && (body.context as Record<string,unknown>).machine && (body.context as Record<string,unknown>).machine!=='octatrack')throw new HttpError(400,'The report belongs to a different machine.')
       if(body.maintainerSharing!==undefined&&typeof body.maintainerSharing!=='boolean')throw new HttpError(400,'Choose whether to share with verified maintainers.')
       const attached=body.log!==undefined&&body.log!==null&&body.log!==''

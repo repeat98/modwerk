@@ -12,8 +12,9 @@ import { useDigiFirmware } from '../hooks/useDigiFirmware'
 import { DigiFirmwarePanel } from '../components/DigiFirmwarePanel'
 import { DigiBuildPanel } from '../components/DigiBuildPanel'
 import { DigiCompatibilityPanel } from '../components/DigiCompatibilityPanel'
-import { planBuild } from '../engine/elekloader/machine-build'
+import { MACHINE_DEVICE, planBuild } from '../engine/elekloader/machine-build'
 import { dt2KitBudget, dt2KitProblem } from '../engine/elekloader/dt2-kit-budget'
+import { storageBudget, storageProblem } from '../engine/elekloader/mod-storage-budget'
 import { ConfigurationHeader } from '../components/ConfigurationLayout'
 import { useSetWords } from '../community/beta-ui'
 
@@ -34,12 +35,14 @@ export function DigiConfiguration({ device, configuration, configurations, onSel
   const releases = device.firmware?.releases
   const kitRelease = firmware.firmware?.release ?? (releases?.length === 1 ? releases[0] : undefined)
   const kit = device.id === 'digitakt-ii' && kitRelease ? dt2KitBudget(planBuild(device.id, kitRelease, ids).mods) : undefined
-  const kitProblem = kit && dt2KitProblem(kit)
+  // Mod storage (Rytm, Analog Four): a set whose fields do not fit is refused here, before the build.
+  const storage = kitRelease && ids.length ? storageBudget(MACHINE_DEVICE[device.id], planBuild(device.id, kitRelease, ids)) : undefined
+  const budgetProblem = (kit && dt2KitProblem(kit)) || storageProblem(storage, MACHINE_DEVICE[device.id])
   const usbPool = device.id === 'digitakt-ii'
   const memoryLabel = usbPool ? 'USB module memory' : 'Shared mod memory'
   const percent = Math.min(100, estimate.usedBytes / estimate.areaBytes * 100)
   const exportKey = JSON.stringify(configuration)
-  const buildPanel = <DigiBuildPanel key={configuration?.id} device={device} firmware={firmware} moduleIds={ids} kitProblem={kitProblem}
+  const buildPanel = <DigiBuildPanel key={configuration?.id} device={device} firmware={firmware} moduleIds={ids} budgetProblem={budgetProblem}
     storage={configuration && { lock: configuration.storageLock, save: lock => onStorageLock(configuration.id, lock) }}
     onExport={() => { if (configuration) { downloadDigiSelection(configuration, device.id); setExported(exportKey) } }}
     exported={exported === exportKey} canExport={!!configuration} results={buildResults} />
@@ -78,10 +81,10 @@ export function DigiConfiguration({ device, configuration, configurations, onSel
           <div ref={setBuildResults} className="build-results" />
         </div>
         <div className="configuration-checkout">
-          <DigiCompatibilityPanel incompatible={!estimate.fits || !!estimate.clashes.length} hasSelection={!!selection.length} mobile={mobile} kit={kit} />
+          <DigiCompatibilityPanel incompatible={!estimate.fits || !!estimate.clashes.length} hasSelection={!!selection.length} mobile={mobile} kit={kit} storage={storage} builderDevice={MACHINE_DEVICE[device.id]} />
           <div className="checkout-card">{mobile
             ? <ConfigurationHandoff onExport={() => { if (configuration) { downloadDigiSelection(configuration, device.id); setExported(exportKey) } }} exported={exported === exportKey} canExport={!!configuration} />
-            : kitProblem ? buildPanel : <MemberGate action="build firmware" next={device.id + '/configuration'}>{buildPanel}</MemberGate>}</div>
+            : budgetProblem ? buildPanel : <MemberGate action="build firmware" next={device.id + '/configuration'}>{buildPanel}</MemberGate>}</div>
         </div>
       </div>
     </div>

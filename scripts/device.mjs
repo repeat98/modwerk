@@ -334,11 +334,11 @@ async function until(test, ms = 5000) {
   for (const start = Date.now(); Date.now() - start < ms; await wait(50)) if (await test()) return true
   return false
 }
-/** Is the unit an MKII? Stock's boot probe sets the flag at 0x46c8d18c on an MKII and clears it on an MKI. */
-let isMkii
+/** Is the unit an MKII? Stock's boot probe sets the flag at 0x46c8d18c on an MKII and clears it on an MKI. Read every
+ * time: a share server outlives the unit it started with, and one started on an MKI drove an MKII's Part menu the
+ * MKI's way (13 December 2026). */
 async function mkii() {
-  if (isMkii === undefined) isMkii = (await mem(0x46c8d18c, 4)).some(b => b)
-  return isMkii
+  return (await mem(0x46c8d18c, 4)).some(b => b)
 }
 /** Select Part n (1 up, 2 right, 3 down, 4 left), then wait for the Part to change. An MKII holds PART and taps the arrow.
  * An MKI has no PART key, and stock checks FUNC there instead: FUNC + MIDI opens its Part window on the current Part, an

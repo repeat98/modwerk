@@ -114,6 +114,14 @@ describe('the install guide’s diagnostics step', () => {
     await render(createElement(DiagnosticsInvitationGate, { memberId: 'member', link, eligible: true }))
     expect(dialog()).toBeNull()
   })
+  it('keeps the extra Digitakt II readings optional in Setup', async () => {
+    await render(createElement(DiagnosticsGuideStep, { machine: 'digitakt-ii' }))
+    const box = container.querySelector<HTMLInputElement>('input[type=checkbox]')!
+    expect(box.checked).toBe(false)
+    await act(async () => box.click())
+    await act(async () => { button('Share diagnostics').click(); await flush() })
+    expect(mocked.share).toHaveBeenCalledWith(true, true)
+  })
   it('names the Digitakt II in its guide, says where to switch it off, and counts its answers apart', async () => {
     await render(createElement(DiagnosticsGuideStep, { machine: 'digitakt-ii' }))
     expect(container.textContent).toContain('Help make this work on every Digitakt II')

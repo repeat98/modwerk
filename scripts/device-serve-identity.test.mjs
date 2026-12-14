@@ -14,3 +14,11 @@ it('serve reads the unit identity again before each install, removal and recover
     expect(body.indexOf('await reidentify()')).toBeLessThan(body.indexOf('UploadSession.connect('))
   }
 })
+
+// A share server started on 9 December for an MKI opened an MKII's Part menu the MKI's way on 13 December 2026.
+it('reads the MKI or MKII flag from the unit each time, never from a cache', () => {
+  const source = readFileSync(join(import.meta.dirname, 'device.mjs'), 'utf8')
+  const body = source.slice(source.indexOf('async function mkii() {'), source.indexOf('async function part('))
+  expect(body).toContain('return (await mem(0x46c8d18c, 4)).some(b => b)')
+  expect(source).not.toMatch(/let isMkii/)
+})

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Elekloader kit by irpina and contributors (3b31ef3, js/src/kit/worker.ts). Modwerk browser version, 2026-11-27.
 // The builder worker. A site starts it as a module worker from its own origin and talks to it in builder-protocol.ts's
 // messages, usually through builder-client.ts. It keeps to the site it was started from: before anything loads, fetch
 // and XMLHttpRequest refuse other origins, and WebSocket, EventSource, WebTransport and RTCPeerConnection are gone (a
