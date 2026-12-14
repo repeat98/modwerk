@@ -1,5 +1,4 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Elekloader SDK by irpina and contributors (3b31ef3, elekloader/devices/model_samples.py). Modwerk version, 2026-11-28.
 """Model:Samples: the Model:Cycles platform with its own image (1,733,184 bytes unpacked on 1.13) and seal seed
 ("DELAY TIME"). It shares the Model:Cycles linker area and SRAM tail; it has no CHORD, so no CHORD areas.
 """

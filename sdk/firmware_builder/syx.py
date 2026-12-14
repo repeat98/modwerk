@@ -1,5 +1,4 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Elekloader SDK by irpina and contributors (3b31ef3, elekloader/syx.py). Modwerk version, 2026-11-28.
 """ELE3 OS files (.syx): parse, rebuild with a new main OS, verify.
 
 Rebuilding changes exactly one thing, the stored bytes of the main OS section. Every other section's stored bytes,

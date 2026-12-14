@@ -1,5 +1,4 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Elekloader SDK by irpina and contributors (3b31ef3, elekloader/mkmod.py). Modwerk version, 2026-11-28.
 """Package-writing helpers shared by the SDK builder: storing bytes that repeat the stock image as copies from the
 musician's own image instead of shipping them."""
 

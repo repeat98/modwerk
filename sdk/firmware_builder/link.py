@@ -1,5 +1,4 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Elekloader SDK by irpina and contributors (3b31ef3, elekloader/link.py). Modwerk version, 2026-11-28.
 """The linker: format-2 packages and a stock main OS -> one patched main OS.
 
 A format-2 package is a relocatable object written as JSON: its sections (.boot for the core only, .run, .fast,

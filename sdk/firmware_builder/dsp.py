@@ -1,5 +1,4 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Elekloader SDK by irpina and contributors (3b31ef3, elekloader/dsp.py). Modwerk version, 2026-11-28.
 """DSP code inside a main OS: the payloads the ColdFire uploads to the DSP cores at boot.
 
 A device profile names them (`dsp_payloads`: tag -> (address, length)). A payload is a sequence of 24-bit

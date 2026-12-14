@@ -1,5 +1,4 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Elekloader SDK by irpina and contributors (3b31ef3, elekloader/patch.py). Modwerk version, 2026-11-28.
 """A stock OS file and .elemod packages -> a custom OS file (also a command line).
 
     python -m firmware_builder.patch --stock Digitakt_OS1.53.syx \

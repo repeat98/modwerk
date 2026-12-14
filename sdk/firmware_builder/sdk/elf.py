@@ -1,5 +1,4 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Elekloader SDK by irpina and contributors (3b31ef3, elekloader/sdk/elf.py). Modwerk version, 2026-11-28.
 """ELF reader for the relocatable objects the ColdFire cross toolchain writes (32-bit, big-endian, m68k).
 
 It reads what the SDK build needs and nothing more: the section headers and their bytes, the first symbol

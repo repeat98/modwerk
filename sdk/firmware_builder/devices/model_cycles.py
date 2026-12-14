@@ -1,5 +1,4 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Elekloader SDK by irpina and contributors (3b31ef3, elekloader/devices/model_cycles.py). Modwerk version, 2026-11-28.
 """Model:Cycles: ColdFire MCF54415 (V4m, EMAC, no FPU), main OS in DDR from 0x40000400.
 
 Sections 5, 2, 3 (packed, 1,744,192 bytes unpacked on 1.13) and 4 (raw). Sealed like the Digitakt II, the key's

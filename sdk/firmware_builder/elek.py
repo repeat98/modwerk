@@ -1,5 +1,4 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Elekloader SDK by irpina and contributors (3b31ef3, elekloader/elek.py). Modwerk version, 2026-11-28.
 """The Octatrack family's OS files: the ELEK container, its legacy SysEx transport (.syx) and the ELUP card file
 (.bin). Parse, rebuild with a new main OS, verify.
 

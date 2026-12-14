@@ -1,5 +1,4 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Elekloader SDK by irpina and contributors (3b31ef3, elekloader/elemod.py). Modwerk version, 2026-11-28.
 """The .elemod package: the validation both formats share, format 1 (a whole build in one file), the
 instruction-boundary check and applying format-1 packages. Format 2 (linkable packages) is link.py.
 

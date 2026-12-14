@@ -55,8 +55,8 @@ Modwerk switched to the [in-tree TypeScript builder](../../src/engine/elektron),
 keeping the worker protocol, catalog, package and firmware formats. On
 [28 November 2026](https://github.com/repeat98/modwerk/commit/2e33d1c6a75dfd9ff62a3d55ade13fc940e11c49)
 Modwerk added the [Python builder](../firmware_builder) with compatible device
-profiles, packaging, linking and patching. File headers identify the corresponding
-Elekloader sources at the kit revision. The [original notice](../../vendor/licenses/elekloader.txt)
+profiles, packaging, linking and patching. The [Python file map](../firmware_builder/README.md)
+and TypeScript headers identify the corresponding Elekloader sources at the kit revision. The [original notice](../../vendor/licenses/elekloader.txt)
 also credits Em D and irpina for Digikit’s codec and ColdFire work and records the
 direction of the TypeScript ColdFire port.
 

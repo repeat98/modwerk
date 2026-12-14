@@ -1,5 +1,4 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Elekloader SDK by irpina and contributors (3b31ef3, elekloader/devices/octatrack.py). Modwerk version, 2026-11-28.
 """Octatrack (MKI and MKII, one 1.40C file): ColdFire MCF5445x (V4e, EMAC) and a DSP56721; main OS in SDRAM from
 0x40000400.
 
