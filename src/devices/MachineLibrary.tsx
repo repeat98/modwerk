@@ -1,3 +1,4 @@
+import { useHiatus } from '../components/hiatus-context'
 import { useMobileWorkspace } from '../hooks/useMobileWorkspace'
 import { isLiveModule } from '../catalog/module-cautions'
 import { DigiModPreview } from './DigiModPreview'
@@ -176,6 +177,7 @@ export function MachineLibrary({ device, query, category, octatrackModules, octa
     effects: ZOOM_EFFECTS.filter(effect => effect.machine === item.id && kept(item.id + '-' + effect.id) && (!category || effect.category === category) && (libraryFamily === 'all' || effect.type === libraryFamily) && matchesZoomEffect(effect, query))
       .sort((a, b) => compareModules({id: item.id + '-' + a.id, name: a.name, authorName: zoomEffectAuthor(a), updatedAt: zoomEffectReleasedAt(a)}, {id: item.id + '-' + b.id, name: b.name, authorName: zoomEffectAuthor(b), updatedAt: zoomEffectReleasedAt(b)}, sort, statistics)),
   }))
+  const paused = useHiatus()
   const mobile = useMobileWorkspace()
   function browseResults() {
     onBrowse?.({
@@ -221,7 +223,7 @@ export function MachineLibrary({ device, query, category, octatrackModules, octa
     </div>}
     {(!device || device.id === 'octatrack') && Object.values(octatrackBlocks ?? {}).some(block => block.kind === 'limit') && <p className="library-limit-note" role="status"><Icon name="lock" size={16} /><span>{LIMIT_REACHED}</span></p>}
     {shownGroups.map(group => <section key={group.device.id} className={'machine-section' + (onlyGroup ? ' is-only-group' : '')} aria-labelledby={!device ? 'machine-' + group.device.id : undefined}>
-      {!device && <div className="library-subheading"><span id={'machine-' + group.device.id}>{group.device.name} <span className="subtle">· {group.count} {group.count === 1 ? 'module' : 'modules'}{group.device.status === 'preview' ? ' · preview' : ''}</span></span><div className="machine-library-actions"><a className="text-button" href={deviceHref(group.device.id)}>Open {group.device.name} library <Icon name="arrow" size={13} /></a>{group.device.family === 'zoom' && isZoomSetDevice(group.device.id) && <a className="button button-primary" href={zoomHubHref(group.device.id)}><Icon name="sliders" size={16}/>Your {group.device.name}</a>}{group.device.id !== 'octatrack' && group.device.family !== 'zoom' && canOpenBuild(group.device.id) && (betaJoin(group.device) ? <BuildButton join {...betaJoin(group.device)} /> : <a className="button button-primary" href={deviceHref(group.device.id,'configuration')} aria-label={(mobile ? 'Open configuration for ' : 'Build firmware for ') + group.device.name}><Icon name="sliders" size={16}/>{mobile ? 'Open configuration' : 'Build firmware'}</a>)}</div></div>}
+      {!device && <div className="library-subheading"><span id={'machine-' + group.device.id}>{group.device.name} <span className="subtle">· {group.count} {group.count === 1 ? 'module' : 'modules'}{group.device.status === 'preview' ? ' · preview' : ''}</span></span><div className="machine-library-actions"><a className="text-button" href={deviceHref(group.device.id)}>Open {group.device.name} library <Icon name="arrow" size={13} /></a>{group.device.family === 'zoom' && isZoomSetDevice(group.device.id) && <a className="button button-primary" href={zoomHubHref(group.device.id)}><Icon name="sliders" size={16}/>Your {group.device.name}</a>}{group.device.id !== 'octatrack' && group.device.family !== 'zoom' && canOpenBuild(group.device.id) && (betaJoin(group.device) ? <BuildButton join {...betaJoin(group.device)} /> : <a className="button button-primary" href={deviceHref(group.device.id,'configuration')} aria-label={(paused ? 'Open module set for ' : mobile ? 'Open configuration for ' : 'Build firmware for ') + group.device.name}><Icon name="sliders" size={16}/>{paused ? 'Open module set' : mobile ? 'Open configuration' : 'Build firmware'}</a>)}</div></div>}
       <div className="module-grid">{group.cards}</div>
     </section>)}
     {hasMods ? <>
@@ -271,7 +273,7 @@ export function EmptyMachine({ device, machinePicker, embedded = false }: { devi
   // hasBetaUi, not useBetaUi: that context is the Octatrack base path's, open to everyone since its release.
   const repository = issueRepository(), mobile = useMobileWorkspace(), betaUi = hasBetaUi(useCommunity().session)
   const page = FAMILY_PAGE[device.family], ready = readyForMods(device), steps = deviceSteps(device)
-  const preview = coreBuildPreviewOpen(device.id, betaUi) && !!device.sdk
+  const preview = !useHiatus() && coreBuildPreviewOpen(device.id, betaUi) && !!device.sdk
   return (
     <div className="device-page">
       {machinePicker && <div className="discovery-tools">{machinePicker}</div>}

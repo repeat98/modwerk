@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { MidiAccessLike, MidiIn, MidiOut } from './os-upgrade-midi'
+import { observeDt2 } from '../../community/dt2-status'
 import { pack7 } from './link-wire'
 import { DT2_RUN, DT2_BASE_VERSION } from './dt2-base'
 
@@ -55,6 +56,23 @@ describe('the Digitakt II link', () => {
       expect(link.getState().status).toBe('ready')
       expect(send.mock.calls.map(([packet]) => packet[7])).toContain(0x35)
     } finally { vi.useRealTimers() }
+  })
+  it('shares the ordinary poll without adding a single MIDI command and isolates a broken listener', async () => {
+    const access = unit({ 0x01: [...ident(0x00000300), ...[0, 0, 7].flatMap(put32)], 0x35: SET,
+      0x23: [300, 600, 800, 12, 9000, 300000, 500000, 540000, 750, 0].flatMap(put32) })
+    const sent = vi.spyOn((access.outputs as Map<string, MidiOut>).get('o')!, 'send')
+    const link = new Dt2Link(async () => access)
+    const report = vi.fn()
+    link.subscribeReadings(() => { throw new Error('test observer') })
+    const stop = link.subscribeReadings(observeDt2(() => report))
+    await link.connect()
+    expect(link.getState().status).toBe('ready')
+    expect(sent.mock.calls.map(([packet]) => packet[7])).toEqual([1, 0x23, 0x35, 0x33])
+    expect(report.mock.calls[0][0].dt2).toMatchObject({ signal: 'connected', playing: true,
+      cpu: { mean: 300, peak: 600 }, dsp: { measured: 750, mean: 450, peak: 750 } })
+    stop()
+    await link.retry()
+    expect(report).toHaveBeenCalledTimes(1)
   })
   it('connects to a base that syncs and names it by its version', async () => {
     const link = new Dt2Link(async () => unit({ 0x01: ident(0x00000200), 0x35: SET }))
