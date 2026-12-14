@@ -159,6 +159,8 @@ struct as_state {
     uint8_t mode_on;         /* after a load: the project was left in arranger mode, so turn it on again */
     uint8_t mode_pref;       /* arranger mode as the musician left it: off only after their own FUNC + PATTERN */
     uint8_t func_down, mode_key, mode_key_ticks, mode_seen;
+    uint8_t check1;          /* after a start: slots taken for book 1 are compared with its names once */
+    uint8_t pattern_held;    /* FUNC + PATTERN refused while a setlist plays: its release is ours too */
     uint8_t quiet;           /* frames since the last job, switch or mode change, after a load */
     uint16_t since_hook;     /* frames since stock's last project event: a load is several jobs */
     uint8_t loading;         /* a load or reload began: the slots hold the old book until stock's new-project step */
@@ -1177,6 +1179,26 @@ static int names_are(struct as_state *s, unsigned book)
 /* The record's book unless the slots are book 1 as stock read it, by its names: anything else (an arrangement named or
  * renamed and not saved before a power cycle) stays the record's book, written only as edited (the owner's review of
  * #2431: book 2 taken for book 1 was synced over arr01-08). */
+static int any_name(void)
+{
+    for (unsigned n = 0; n < SLOTS; ++n) {
+        if (n >= 6u && lent()) continue;
+        char name[NAME_LEN];
+        slot_name(name, n);
+        if (name[0]) return 1;
+    }
+    return 0;
+}
+/* Taken for book 1 at a start, slots that hold another book by their names stay that book, written only as edited:
+ * twice on the developer's MKI (9 December 2026, an update installed after a setlist of book 2's songs) book 1 showed
+ * book 2's arrangements until RELOAD; a save then would have written them over arr01-08. */
+static void book1_check(struct as_state *s)
+{
+    s->check1 = 0;
+    if (s->book != 0 || !any_name() || names_are(s, 0)) return;
+    for (unsigned b = 1; b < BOOKS; ++b)
+        if (names_are(s, b)) { s->book = (uint8_t)b; s->backup = 0; s->damaged = 1; ev(0xd); remember(s); return; }
+}
 static void book_check(struct as_state *s)
 {
     s->verify = 0;
@@ -1204,6 +1226,7 @@ int as_writer(uint32_t a1, uint32_t a2, uint32_t a3, uint32_t a4)
     if (s->ours) { s->ours = 0; s->hush = 1; }
     if (s->new_check) new_resolve(s);                     /* stock's new-project step is done: the slots tell */
     if (s->verify && !s->load_read) book_check(s);
+    if (s->check1 && !s->load_read && !s->loading && !s->new_check) book1_check(s);
     if (s->dir[0] && !s->load_read && !s->loading && !same_dir(s->dir, projdir())) {
         place_path(s->path, "work");                      /* a directory of the module's own already: never written over */
         if (!file_exists(s)) { s->hush = 1; copy_project(s); }   /* SAVE TO NEW: the module's files into the copy */
@@ -1579,6 +1602,7 @@ unsigned as_modules_ready(void)
      * apart: base 0.8.1 brings the module up before stock touches them (the developer's MKI, 24 November 2026). */
     if ((s->rec7 & 0x80u) && slots_are_foreign()) s->boot_place = 1;
     else s->rec7 = 0;
+    s->check1 = 1;                                        /* book 1 by the names too, in the next card job */
     dir_keep(s);
     remember(s);
     return 0;
@@ -1891,6 +1915,13 @@ int as_key(int code, int pressed)
          * only now and then). */
         if (pressed) { s->trig_alone = (uint8_t)(s->trig_held >= 6u); s->trig_held = 0; }
     }
+    /* A setlist playing stays in arranger mode: FUNC + PATTERN waits for STOP (the developer's MKI, 9 December 2026). */
+    if (code == K_PATTERN && s->pattern_held) { if (!pressed) s->pattern_held = 0; return 1; }
+    if (code == K_PATTERN && pressed && s->func_down && s->sl_active && rd32(ARR_MODE) && !stopped()) {
+        s->pattern_held = 1;
+        message("STOP TO LEAVE SETLIST");
+        return 1;
+    }
     if (code == K_PATTERN && pressed && s->func_down) { s->mode_key = 1; s->mode_key_ticks = 0; }  /* stock's again */
     if (code == K_CUE) {
         s->cue_down = (uint8_t)!!pressed;
@@ -1913,7 +1944,10 @@ int as_key(int code, int pressed)
         }
     }
     /* CUE + YES on the main screen while a setlist plays (stock does nothing with it there). */
-    if (code == K_YES && pressed && s->cue_down && s->sl_active && !s->sl_go && !s->sl_end && !s->page && s->cue_main) {
+    /* Only in arranger mode: in pattern mode the setlist waits (the developer's MKI, 9 December 2026: a restart chose
+     * the song with the arranger off, and stock wrote its first row's 140 BPM into the pattern in front, D02). */
+    if (code == K_YES && pressed && s->cue_down && s->sl_active && !s->sl_go && !s->sl_end && !s->page && s->cue_main
+        && rd32(ARR_MODE)) {
         unsigned next = s->sl_cur_slot == SL_A ? 1u : 0u;
         s->peek = 1;
         s->cue_yes = 1;                                       /* this YES opens; its release is ours too */
@@ -1972,7 +2006,10 @@ void as_tick(void *api)
         /* A return after a load in pattern mode: select_arr also applies the arrangement's first row (its mutes, tempo
          * and pattern) with the arranger off, where nothing shows or clears them (the developer's MKI, 7 December
          * 2026: after RELOAD every track but T5 silent, 60 BPM, until a power cycle). Chosen once arranger mode is on. */
-        int later = s->reapply && !rd32(ARR_MODE) && s->resume < 0 && !s->sl_go && !s->sl_active;
+        /* Also after a setlist ends in pattern mode, or a book switch there (MKII's arranger menu): never with the
+         * arranger off (the developer's MKI, 9 December 2026: a choice then wrote its first row's tempo into the
+         * pattern in front). */
+        int later = !rd32(ARR_MODE) && s->resume < 0 && !s->sl_go && !s->sl_active;
         if (later) { s->select_due = 1; s->due_index = (uint8_t)(rd8(INDEX) & 7u); }
         int r = later || (s->reapply && (s->resume >= 0 || s->sl_go || s->sl_active)) ? 0 : select_arr(s->last[s->book]);
         /* Returning after a LOAD of another project, the arranger's run state can stay set with nothing playing (the
@@ -2062,6 +2099,8 @@ void as_tick(void *api)
     }
     if (rd32(ARR_MODE)) s->mode_pref = 1;
     else if (s->mode_key) { s->mode_pref = 0; s->mode_key = 0; }
+    /* Pattern mode keeps a setlist waiting, untouched: arranger mode on again comes back into it on the row stock kept
+     * (the developer's MKI, 9 December 2026: ending it there was confusing). */
     if (s->mode_key && ++s->mode_key_ticks > 60) s->mode_key = 0;
     /* After a load: stock's LOAD starts in pattern mode; a project left in arranger mode gets it back, once its book
      * and arrangement are chosen (RELOAD keeps the mode, and then this does nothing). */
@@ -2079,7 +2118,7 @@ void as_tick(void *api)
     if (s->peek_go && !s->cue_down) {                     /* CUE + YES stopped: the restart, CUE now up */
         unsigned k = s->peek_go - 1u;
         s->peek_go = 0;
-        if (s->sl_active && !s->sl_end && k < s->sl_n && stopped()) {
+        if (s->sl_active && !s->sl_end && k < s->sl_n && stopped() && rd32(ARR_MODE)) {
             uint8_t open = s->lists.open;
             s->lists.open = s->sl_list;                   /* the restart reads the open setlist: the one playing */
             s->sl_end = 1; s->sl_restart = (int8_t)k;
@@ -2090,7 +2129,11 @@ void as_tick(void *api)
      * playing, as can a STOP's hold. A setlist starts its first song from its first row, so after half a second of
      * refusals, stopped, the arranger is reset as stock resets it for a new project (the chain is set just below). */
     int go = 0;
-    if (s->sl_go && s->pending < 0) {
+    /* The first song is chosen in arranger mode only: chosen with the arranger off, stock applies its first row to the
+     * pattern in front and writes the row's tempo into it (the developer's MKI, 9 December 2026). Arranger mode first,
+     * stopped; after a load, the load's own switch (mode_on) comes first. */
+    if (s->sl_go && s->pending < 0 && !rd32(ARR_MODE) && !s->mode_on && stopped()) arr_mode_on();
+    if (s->sl_go && s->pending < 0 && rd32(ARR_MODE)) {
         /* Stopped, the song starts at its first row: after a power cycle the arranger kept the last position, and the
          * list showed only END OF ARR (the developer's MKI, 26 November 2026). */
         if (!s->go_tries && stopped()) arr_reset();

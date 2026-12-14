@@ -17,6 +17,7 @@ export function DiagnosticDetails() {
     <p>The Octatrack also keeps a small log of its own, also while this site is closed: its load and whether it was playing, overloads, freezes and crashes, a module it couldn’t load at start with the check that refused it and how much module memory was in use, and at such a moment each track’s machine type and effects, playing or stopped, the tempo, the screen that was open and the last 16 keys pressed. The site sends that log the next time you connect.</p>
     <p>An Analog Rytm MKII with a Modwerk base keeps the same kind of log: its load and whether it was playing, overloads and freezes, and at such a moment the last 16 keys pressed. While its page Your Analog Rytm is open, the site sends that log with the checksum and size of the firmware set the unit runs.</p>
     <p>A Model:Cycles with a Modwerk base keeps the same kind of log: its load, overloads and freezes, and at such a moment the six tracks’ machines and the last 16 keys pressed. While its page Your Model:Cycles is open, the site sends that log in the same way.</p>
+    <p>A Digitakt II with a Modwerk base keeps a log of its own from the moment it is switched on: when it started, each freeze with how long its screen stood still and the last 16 keys pressed, and every five minutes how steadily its screen kept up. It keeps no CPU or DSP load, and the log starts empty after a power cycle. While its page Your Digitakt II is open, the site sends that log in the same way.</p>
     <p>Every report except these logs also names your browser with its main version and your operating system, such as Chrome 131 on Windows, never the full browser identification.</p>
     <p>No firmware, samples, audio, project, sample or set names, device serial numbers, raw memory or crash dumps. Reports use Modwerk’s Cloudflare service and aren’t posted to GitHub or shared with module authors. I may have an AI assistant (Anthropic’s Claude) help me read them; for that, they are sent to Anthropic. If your reports show a problem, I may email you about it, and again when it’s fixed; each email has a link to stop them.</p>
     <p>Consent is optional under GDPR Article 6(1)(a). You can stop sharing and delete reports under Diagnostics in Your Octatrack. Signed in, your account data download includes them; without an account they are kept under a random ID stored in this browser. Reports are hidden after 30 days and deleted by hourly cleanup, with at most 1,000 entries per account or browser. <a href="#privacy" target="_blank" rel="noreferrer">Privacy and your rights</a>.</p>
@@ -69,15 +70,24 @@ export function DiagnosticsInvitation({onClose,preview=false,placement,reason}: 
   </dialog>
 }
 
-/** The base install guide's last step (BaseInstallDialog's `diagnosticsStep`): why a report helps, what is and is never
+/** What a machine's install guide asks with: its name, what its reports hold, where sharing is switched off, and the
+ * placement its answers are counted under. The Digitakt II's reports are its own log (base/diag.c: starts, freezes with
+ * the last 16 keys, five-minute windows without load) and the browser's; its diagnostics settings are in the account. */
+export const GUIDE_ASKS = {
+  octatrack: { name: 'Octatrack', readings: 'Sync results, CPU and DSP load, freezes and crashes with what your Octatrack was doing at that moment, your browser and system.', where: 'Diagnostics in Your Octatrack', placement: 'guide' },
+  'digitakt-ii': { name: 'Digitakt II', readings: 'When your Digitakt II started, each freeze with the last keys pressed, failed builds, your browser and system.', where: 'Security & data in your account', placement: 'guide-digitakt-ii' },
+} as const satisfies Record<string, { name: string; readings: string; where: string; placement: DiagnosticInvitationPlacement }>
+export type GuideAskMachine = keyof typeof GUIDE_ASKS
+
+/** The base install guide's last step (BaseInstallDialog's `diagnosticsStep`, Dt2BaseDialog's): why a report helps, what is and is never
  * sent, and one free choice. Share diagnostics is the main button, Not now beside it the same size; both finish it (`onDone`); the guide's
  * Continue waits for one of them. Renders nothing for a member who already shares under the current consent version, or
- * where sharing isn't possible. */
-export function DiagnosticsGuideStep({onDone}: {onDone?: (shared: boolean) => void}) {
+ * where sharing isn't possible. `machine` names the unit the guide installed on (GUIDE_ASKS). */
+export function DiagnosticsGuideStep({onDone, machine = 'octatrack'}: {onDone?: (shared: boolean) => void; machine?: GuideAskMachine}) {
   const state = useSyncExternalStore(subscribeDiagnosticPreference,diagnosticPreference,diagnosticPreference)
   const [answer,setAnswer] = useState<'shared' | 'not-now'>()
-  const offer = !answer && diagnosticsStepNeeded(state), live = useRef(true)
-  const count = useInvitationCounts('guide', offer)
+  const offer = !answer && diagnosticsStepNeeded(state), live = useRef(true), ask = GUIDE_ASKS[machine]
+  const count = useInvitationCounts(ask.placement, offer)
   useEffect(() => { live.current = true; return () => { live.current = false } }, [])
   async function share() {
     if (!await changeDiagnosticSharing(true) || !live.current) return
@@ -85,15 +95,15 @@ export function DiagnosticsGuideStep({onDone}: {onDone?: (shared: boolean) => vo
   }
   // Not now here answers the first-connection invitation too, so it doesn't follow the guide.
   function notNow() { count('not-now'); declineForThisVisit(state.accountId); if (state.accountId) rememberInvitationAnswer(state.accountId); setAnswer('not-now'); onDone?.(false) }
-  if (answer) return <section className="diagnostics-step" aria-label="Diagnostics"><p role="status">{answer === 'shared' ? 'Thanks. Diagnostics sharing is on.' : 'Nothing is shared. You can turn diagnostics on any time under Diagnostics in Your Octatrack.'}</p></section>
+  if (answer) return <section className="diagnostics-step" aria-label="Diagnostics"><p role="status">{answer === 'shared' ? 'Thanks. Diagnostics sharing is on.' : `Nothing is shared. You can turn diagnostics on any time under ${ask.where}.`}</p></section>
   if (!offer) return null
   return <section className="diagnostics-step" aria-labelledby="diagnostics-step-title">
-    <h3 id="diagnostics-step-title">Help make this work on every Octatrack</h3>
-    <p className="diagnostics-step-lead">Modules over USB are new, and every Octatrack setup is different. If something goes wrong on yours, a diagnostics report shows us what happened, so it gets fixed for you and for everyone else.</p>
+    <h3 id="diagnostics-step-title">Help make this work on every {ask.name}</h3>
+    <p className="diagnostics-step-lead">Modules over USB are new, and every {ask.name} setup is different. If something goes wrong on yours, a diagnostics report shows us what happened, so it gets fixed for you and for everyone else.</p>
     <ul className="diagnostics-facts">
-      <li><Icon name="search" size={19}/><div><strong>Technical readings only</strong><p>Sync results, CPU and DSP load, freezes and crashes with what your Octatrack was doing at that moment, your browser and system.</p></div></li>
+      <li><Icon name="search" size={19}/><div><strong>Technical readings only</strong><p>{ask.readings}</p></div></li>
       <li><Icon name="lock" size={19}/><div><strong>Never your music</strong><p>No samples, audio, projects or their names, no firmware and no serial number. Reports are private and hidden after 30 days.</p></div></li>
-      <li><Icon name="check" size={19}/><div><strong>Yours to switch off</strong><p>Stop sharing and delete your reports any time under Diagnostics in Your Octatrack. Everything works either way.</p></div></li>
+      <li><Icon name="check" size={19}/><div><strong>Yours to switch off</strong><p>Stop sharing and delete your reports any time under {ask.where}. Everything works either way.</p></div></li>
     </ul>
     <DiagnosticDetails/>
     <p className="diagnostics-choice">Optional. Sharing applies to {state.accountId === DIAGNOSTICS_GUEST ? 'this browser, under a random ID kept here instead of an account,' : 'your signed-in sessions'} for 90 days.</p>

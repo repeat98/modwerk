@@ -1,0 +1,1 @@
+Tools: the three Rytm rig cases for Improved AMP's HLD (`improved-amp-hld`, `-hld-func`, `-hld-speed`) wait after setting the page by CC. In the emulator the first screen still showed those values as text, so it never matched the later screens and the cases failed on any image.
