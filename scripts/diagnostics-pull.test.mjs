@@ -77,6 +77,34 @@ describe('diagnostics pull', () => {
     expect(text).toContain("  Model:Cycles's log (set f2fe7324, 5764 bytes): no load records")
     expect(text).toContain('  model-cycles: #3 +1m30s freeze 5.0 s, cpu 74.0%, keys 12')
   })
+  it('keeps Digitakt II controllers apart and reports UI gaps without inventing load or playback readings', () => {
+    const upload = (n, set, loads, incidents = []) => entry(n, 'tester', { event: 'device_log', phase: 'ready', machine: 'digitakt-ii', set, log: { loads, incidents } })
+    const load = { seq: 2, boot: 1, minute: 5, cpu: [0, 0], dsp1to4: [0, 0], dsp5to8: [0, 0], samples: 9000, playing: 0, frameGap: 0, tickGap: 51 }
+    const freeze = { seq: 3, boot: 1, second: 360, kind: 'freeze', a: 8250, cpu: 0, playing: false, keys: [255, 0x12] }
+    const first = { crc: 1, bytes: 100 }, second = { crc: 1, bytes: 200 }
+    const events = [upload(1, first, [load]), upload(2, first, [load, { ...load, seq: 4, minute: 10, tickGap: 8250 }], [freeze]),
+      upload(3, second, [load]), upload(4, undefined, [{ ...load, tickGap: undefined }])]
+    const text = summary({ events, counts: [] })
+    const lines = text.split('\n').filter(line => /Digitakt II|digitakt-ii/.test(line))
+    expect(lines).toEqual([
+      "  Digitakt II's log (controller 00000001, 100 bytes): 2 five-minute records, longest UI tick gap 5500 ms",
+      '  digitakt-ii: #3 +6m0s freeze 5.5 s, keys 12',
+      "  Digitakt II's log (controller 00000001, 200 bytes): 1 five-minute record, longest UI tick gap 34 ms",
+      "  Digitakt II's log: 1 five-minute record",
+    ])
+  })
+  it('reports the anonymous Digitakt II setup counts once across pages, apart from member logs', async () => {
+    const all = Array.from({ length: 501 }, (_, n) => entry(n))
+    const result = await pullAll(async since => ({
+      events: all.filter(row => row.createdAt >= since).slice(0, 500), counts: [],
+      steps: [{ day: '2026-10-15', event: 'dt2_base_guide_step', detail: 'confirmed', count: 2 },
+        { day: '2026-10-14', event: 'dt2_base_guide_step', detail: 'confirmed', count: 1 },
+        { day: '2026-10-15', event: 'dt2_base_guide_step', detail: 'send-failed', count: 1 },
+        { day: '2026-10-15', event: 'base_guide_step', detail: 'opened', count: 19 }],
+    }), '2026-09-15T00:00:00.000Z')
+    expect(summary(result)).toContain('Digitakt II setup (anonymous step counts): send-failed 1, confirmed 3\n')
+    expect(summary({ events: [], counts: [] })).not.toContain('Digitakt II setup')
+  })
   it('shows how a disconnected trial ended in Problems', () => {
     const event = entry(1, 'tester', { event: 'sync_failed', phase: 'trial', error: 'disconnected', step: 'trial', reconnect: 'closed' })
     expect(summary({ events: [event], counts: [] }).split('Problems (')[1]).toContain('error=disconnected step=trial reconnect=closed')
