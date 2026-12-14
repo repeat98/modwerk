@@ -9,6 +9,7 @@ import { PAUSE_MESSAGE } from '../config/hiatus'
 import { newConfiguration } from '../config/workspace'
 import { startRouting } from '../routing'
 import { ConfigurationHandoff } from './ConfigurationHandoff'
+import { CREDIT_SECTIONS, DSP56300_CREDIT } from './credits'
 import { Dt2Hub } from './Dt2Hub'
 import { HiatusNotice, SiteHiatus } from './Hiatus'
 import { OctatrackHub } from './OctatrackHub'
@@ -103,4 +104,15 @@ it('opens saved sets without starting a worker or forgetting a saved OS during t
     expect(worker).not.toHaveBeenCalled()
     expect((await store.readFirmware())?.name).toBe('saved.bin')
   } finally { db.close() }
+})
+
+it('shows the remaining credits below the project link with one page title', async () => {
+  window.history.replaceState(null, '', '/#octabam')
+  await act(() => root.render(createElement(SiteHiatus)))
+  expect(container.querySelectorAll('h1')).toHaveLength(1)
+  const credits = container.querySelector('.hiatus-letter + .credits-page')!
+  expect(credits.querySelector('.credits-origin h2')?.textContent).toBe(DSP56300_CREDIT.name)
+  const projects = CREDIT_SECTIONS.flatMap(section => section.projects.map(project => project.name))
+  expect([...credits.querySelectorAll('.credit-project h3')].map(h => h.textContent)).toEqual(projects)
+  expect(credits.querySelector('a[href$="THIRD_PARTY_NOTICES.html"]')).toBeTruthy()
 })

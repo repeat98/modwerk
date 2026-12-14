@@ -4,6 +4,7 @@ import { setPageMetadata } from '../page-metadata'
 import { HIATUS_DESCRIPTION, HIATUS_TITLE, PAUSE_MESSAGE } from '../config/hiatus'
 import { ModdingGuidelines } from '../legal/ModdingGuidelines'
 import { getRoute } from '../routing'
+import { CreditsPage } from './CreditsPage'
 import { OCTABAM_CREDIT } from './credits'
 import { OfficialLink } from './OfficialLink'
 import { BrandMark } from './BrandMark'
@@ -67,11 +68,14 @@ export function SiteHiatus({ children }: { children?: ReactNode }) {
 }
 
 function Octabam() {
-  return <div className="hiatus-letter">
-    <p><strong>There’s only one original flasher this platform was built on and that is Octabam.</strong></p>
-    <p>Thank you, Sam, for what you built and for everything it made possible for the rest of us.</p>
-    <p><OfficialLink href={OCTABAM_CREDIT.links[0].href}>Octabam on GitHub</OfficialLink></p>
-  </div>
+  return <>
+    <div className="hiatus-letter">
+      <p><strong>There’s only one original flasher this platform was built on and that is Octabam.</strong></p>
+      <p>Thank you, Sam, for what you built and for everything it made possible for the rest of us.</p>
+      <p><OfficialLink href={OCTABAM_CREDIT.links[0].href}>Octabam on GitHub</OfficialLink></p>
+    </div>
+    <CreditsPage belowOctabam />
+  </>
 }
 
 export function HiatusNotice({ machine }: { machine: string }) {
