@@ -18,6 +18,7 @@ export function DiagnosticDetails() {
     <p>An Analog Rytm MKII with a Modwerk base keeps the same kind of log: its load and whether it was playing, overloads and freezes, and at such a moment the last 16 keys pressed. While its page Your Analog Rytm is open, the site sends that log with the checksum and size of the firmware set the unit runs.</p>
     <p>A Model:Cycles with a Modwerk base keeps the same kind of log: its load, overloads and freezes, and at such a moment the six tracks’ machines and the last 16 keys pressed. While its page Your Model:Cycles is open, the site sends that log in the same way.</p>
     <p>A Digitakt II with a Modwerk base keeps a log of its own from the moment it is switched on: when it started, each freeze with how long its screen stood still and the last 16 keys pressed, and every five minutes how steadily its screen kept up. It keeps no CPU or DSP load, and the log starts empty after a power cycle. While its page Your Digitakt II is open, the site sends that log in the same way.</p>
+    <p>If you choose to include live Digitakt II readings, the open device page also reports sampled CPU and DSP load, playback when available, the controller checksum and size, public module IDs, verified versions and on/off and running states. Unlisted modules are counted only. Reports include the last reading before a lost connection, meter stalls and changes in the startup counter.</p>
     <p>Every report except these logs also names your browser with its main version and your operating system, such as Chrome 131 on Windows, never the full browser identification.</p>
     <p>No firmware, samples, audio, project, sample or set names, device serial numbers, raw memory or crash dumps. Reports use Modwerk’s Cloudflare service and aren’t posted to GitHub or shared with module authors. I may have an AI assistant (Anthropic’s Claude) help me read them; for that, they are sent to Anthropic. If your reports show a problem, I may email you about it, and again when it’s fixed; each email has a link to stop them.</p>
     <p>Consent is optional under GDPR Article 6(1)(a). You can stop sharing and delete reports under Diagnostics in Your Octatrack. Signed in, your account data download includes them; without an account they are kept under a random ID stored in this browser. Reports are hidden after 30 days and deleted by hourly cleanup, with at most 1,000 entries per account or browser. <a href="#privacy" target="_blank" rel="noreferrer">Privacy and your rights</a>.</p>
@@ -86,11 +87,12 @@ export type GuideAskMachine = keyof typeof GUIDE_ASKS
 export function DiagnosticsGuideStep({onDone, machine = 'octatrack'}: {onDone?: (shared: boolean) => void; machine?: GuideAskMachine}) {
   const state = useSyncExternalStore(subscribeDiagnosticPreference,diagnosticPreference,diagnosticPreference)
   const [answer,setAnswer] = useState<'shared' | 'not-now'>()
+  const [includeDt2, setIncludeDt2] = useState(false)
   const offer = !answer && diagnosticsStepNeeded(state), live = useRef(true), ask = GUIDE_ASKS[machine]
   const count = useInvitationCounts(ask.placement, offer)
   useEffect(() => { live.current = true; return () => { live.current = false } }, [])
   async function share() {
-    if (!await changeDiagnosticSharing(true) || !live.current) return
+    if (!await (machine === 'digitakt-ii' && includeDt2 ? changeDiagnosticSharing(true, true) : changeDiagnosticSharing(true)) || !live.current) return
     count('shared'); setAnswer('shared'); onDone?.(true)
   }
   // Not now here answers the first-connection invitation too, so it doesn't follow the guide.
@@ -106,6 +108,7 @@ export function DiagnosticsGuideStep({onDone, machine = 'octatrack'}: {onDone?: 
       <li><Icon name="check" size={19}/><div><strong>Yours to switch off</strong><p>Stop sharing and delete your reports any time under {ask.where}. Everything works either way.</p></div></li>
     </ul>
     <DiagnosticDetails/>
+    {machine === 'digitakt-ii' && <label className="diagnostics-choice"><input type="checkbox" checked={includeDt2} disabled={state.busy} onChange={event => setIncludeDt2(event.target.checked)} /> Include live Digitakt II load, playback, module and connection readings</label>}
     <p className="diagnostics-choice">Optional. Sharing applies to {state.accountId === DIAGNOSTICS_GUEST ? 'this browser, under a random ID kept here instead of an account,' : 'your signed-in sessions'} for 90 days.</p>
     {state.error && <p className="file-error" role="alert">{state.error}</p>}
     <div className="diagnostics-step-actions"><button type="button" className="button button-quiet" onClick={notNow}>Not now</button><button type="button" className="button button-primary" disabled={!state.ready || state.busy} onClick={()=>void share()}>{state.busy ? 'Saving…' : 'Share diagnostics'}</button></div>

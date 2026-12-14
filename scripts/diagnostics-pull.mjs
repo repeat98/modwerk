@@ -47,8 +47,21 @@ export async function pullAll(page, from) {
 
 /** This computer's local time, as Discord shows it. */
 export const when = iso => new Date(iso).toLocaleString('sv-SE', { dateStyle: 'short', timeStyle: 'short' })
+/** Fresh half-second LOAD samples and the last observation before a loss are separate from the volatile log.
+ * A backwards tick count also fits a replug or replacement. Never count either as a crash. */
+const dt2Problem = data => data.event === 'dt2_status' && ['missing', 'disconnected', 'meter-stalled', 'counter-reset', 'high-load'].includes(data.dt2.signal)
+const dt2Line = ({ dt2: d, set }) => {
+  const meter = m => [m.mean !== undefined && percent(m.mean) + ' mean', m.peak !== undefined && percent(m.peak) + ' peak'].filter(Boolean).join(' ')
+  const modules = d.modules?.map(m => m.id + (m.version ? '@' + m.version : ' (version unknown)') + (!m.on ? ' off' : '') + (!m.live ? ' inactive' : ''))
+  if (d.unknown) modules.push(d.unknown + ' unlisted')
+  return ['Digitakt II', set.crc.toString(16).padStart(8, '0') + '/' + set.bytes, d.signal,
+    ['missing', 'disconnected', 'before-reset'].includes(d.signal) && 'last read ' + d.ageSeconds + ' s earlier',
+    d.ticks + ' ticks', d.playing === undefined ? 'playback unknown' : d.playing ? 'playing' : 'stopped',
+    d.cpu && 'CPU ' + meter(d.cpu), d.dsp && 'DSP ' + meter(d.dsp) + ' (' + d.dsp.measured + '/750 blocks)',
+    modules && 'modules ' + (modules.join(', ') || 'none')].filter(Boolean).join(' · ')
+}
 const line = ({ createdAt, username, data }) => [when(createdAt), '@' + username, data.event, data.phase,
-  data.failure && 'failure=' + data.failure, data.client && [data.client.browser, data.client.major].filter(Boolean).join(' ') + '/' + data.client.os,
+  data.dt2 && dt2Line(data), data.failure && 'failure=' + data.failure, data.client && [data.client.browser, data.client.major].filter(Boolean).join(' ') + '/' + data.client.os,
   cardSaveFailed(data) && 'card=' + SAVED[data.reading.saved],
   data.error && 'error=' + data.error, data.result && 'result=' + data.result, data.refusal !== undefined && 'refusal=' + data.refusal,
   data.buildKind, data.area && 'area=' + data.area, data.kind && 'type=' + data.kind, data.step && 'step=' + data.step, data.reconnect && 'reconnect=' + data.reconnect, data.reason && 'reason=' + data.reason,
@@ -296,6 +309,12 @@ export function members(events) {
     const member = found.get(username) ?? { last: '', kinds: {}, bases: [], reloads: [], selftest: undefined }
     member.last = createdAt
     member.kinds[data.event] = (member.kinds[data.event] ?? 0) + 1
+    if (data.event === 'dt2_status') {
+      const status = member.dt2 ??= []
+      status.push(entry)
+      found.set(username, member)
+      continue
+    }
     if (data.base && member.bases.at(-1) !== data.base) member.bases.push(data.base)
     // A connection's first reading says what the boot's restore did, until a save replaces it (7, 8, 9).
     if (data.event === 'connected') member.connected = true
@@ -442,7 +461,7 @@ export function summary({ events, counts }, { base = '', layouts = {}, reports =
   const kept = Map.groupBy(events.filter(({ data }) => data.event === 'kept'), entry => entry.username)
   const race = ({ username, createdAt, data }) => data.event === 'link_failed' && data.failure === 'claim-failed' &&
     (kept.get(username) ?? []).some(k => { const ms = Date.parse(k.createdAt) - Date.parse(createdAt); return ms >= 0 && ms <= 10_000 })
-  const problems = events.filter(entry => !selection(entry) && !race(entry) && (saveFailures.has(entry) || PROBLEMS.includes(entry.data.event) || entry.data.error || (entry.data.result && entry.data.result !== 'ok')))
+  const problems = events.filter(entry => !selection(entry) && !race(entry) && (saveFailures.has(entry) || dt2Problem(entry.data) || PROBLEMS.includes(entry.data.event) || entry.data.error || (entry.data.result && entry.data.result !== 'ok')))
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
   const checks = Object.entries(Object.groupBy(events.filter(selection), entry => entry.username)).sort((a, b) => b[1].length - a[1].length)
   const days = Map.groupBy(counts, row => row.day)
@@ -470,6 +489,8 @@ export function summary({ events, counts }, { base = '', layouts = {}, reports =
         ...[describeStallFrames(member.stall.frames, member.stall)].filter(Boolean).map(line => '    ' + line)] : [],
       ...unitLines([...member.incidents?.values() ?? []], names),
       ...machineLines(member),
+      ...(member.dt2 ?? []).filter((entry, i, all) => entry.data.dt2.signal !== 'sample' || i === all.length - 1)
+        .slice(-12).map(entry => '  ' + when(entry.createdAt) + ' ' + dt2Line(entry.data)),
       '  ' + Object.entries(member.kinds).map(([kind, n]) => kind + ' ' + n).join(', '),
     ]),
     '', 'Self-test peaks are measured only while DSP modules run. Live load comes from the site while connected; the unit\'s log covers the time without it. Screen codes are stock input layers, keys stock key codes.',

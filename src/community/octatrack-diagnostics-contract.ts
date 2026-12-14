@@ -14,9 +14,33 @@
  * A consent given under an earlier version keeps sharing (owner, 14 Nov 2026): a new version is what new choices record,
  * never a reason to ask members again. */
 export const OCTATRACK_DIAGNOSTICS_VERSION = '2026-12-11.1'
-/** The versions the server takes reports and choices under: the current one and the one before, so a page still open on
- * the previous text keeps sending after a deploy instead of being refused until it is reloaded. */
-export const OCTATRACK_DIAGNOSTICS_ACCEPTED: readonly string[] = [OCTATRACK_DIAGNOSTICS_VERSION, '2026-12-03.1']
+
+/** Only after a separate choice. Earlier consent continues to cover its original reports. */
+export const DT2_STATUS_VERSION = '2026-12-14.1'
+export const DT2_SIGNALS = ['connected', 'sample', 'changed', 'missing', 'disconnected', 'resumed', 'counter-reset', 'before-reset', 'high-load', 'meter-stalled', 'meter-resumed'] as const
+export type Dt2Signal = typeof DT2_SIGNALS[number]
+/** One observed half-second window. CPU and DSP in tenths of a percent. A partial DSP
+ * window has a block count and possibly a peak, never a full-window average. */
+export interface Dt2Status {
+  signal: Dt2Signal
+  ticks: number
+  ageSeconds: number
+  playing?: boolean
+  cpu?: { mean: number; peak: number }
+  dsp?: { measured: number; peak?: number; mean?: number }
+  modules?: { id: string; version?: string; on: boolean; live: boolean }[]
+  unknown?: number
+}
+export interface Dt2StatusEvent {
+  event: 'dt2_status'
+  phase: 'ready'
+  machine: 'digitakt-ii'
+  set: { crc: number; bytes: number }
+  dt2: Dt2Status
+}
+
+/** Ordinary sharing, the previous text for a page left open, and the optional Digitakt II extension. */
+export const OCTATRACK_DIAGNOSTICS_ACCEPTED: readonly string[] = [OCTATRACK_DIAGNOSTICS_VERSION, '2026-12-03.1', DT2_STATUS_VERSION]
 /** The invitation's Not now is remembered under this version, not the current one, so a new text never asks again. */
 export const DIAGNOSTICS_INVITATION_VERSION = '2026-11-11.1'
 export const DIAGNOSTIC_RETENTION_DAYS = 30
@@ -250,12 +274,13 @@ export interface DiagnosticReading {
 }
 export interface OctatrackDiagnostic {
   id: string
-  event: typeof DIAGNOSTIC_EVENTS[number]
+  event: typeof DIAGNOSTIC_EVENTS[number] | 'dt2_status'
+  dt2?: Dt2Status
   phase: typeof DIAGNOSTIC_PHASES[number]
   buildKind?: DiagnosticBuildKind
   base?: string
   active?: string
-  /** A `device_log` from another machine than the Octatrack (DIAGNOSTIC_LOG_MACHINES), and its set identity. */
+  /** A machine log or opt-in Digitakt II status and its controller identity. */
   machine?: DiagnosticLogMachine
   set?: { crc: number; bytes: number }
   error?: typeof DIAGNOSTIC_ERRORS[number]
