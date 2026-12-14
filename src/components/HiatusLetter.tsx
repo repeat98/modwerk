@@ -23,7 +23,7 @@ export function HiatusLetter() {
     <p>But I'm exhausted. And this has started affecting my personal life and my mental health in ways I'm no longer willing to accept.</p>
     <p><strong className="hiatus-emphasis">So I've decided to put Modwerk on an indefinite hiatus.</strong></p>
     <p>I don't know how long that will be... Could be a couple of weeks, could be months? I don't want to put a date on it or make any promises right now. Maybe it's never coming back.</p>
-    <p>I really hope that at some point I'll get back to feeling the way I did about this project when I started it.</p>
+    <p>Or maybe we can all just relax for the rest of the year, enjoy some time with our families and come back next year. I really hope that at some point I'll get back to feeling the way I did about this project when I started it.</p>
 
     <p>I'm incredibly proud of what we've achieved together. Seeing people who'd never written a line of code before build their first mod, seeing developers help each other out, seeing what you guys actually do with all of this musically. That's what made all those ridiculously long nights worth it.</p>
     <p>And a special thank you to Sam Banks for <a href="#octabam">Octabam</a>. So much of what we did on the Octatrack started there.</p>
