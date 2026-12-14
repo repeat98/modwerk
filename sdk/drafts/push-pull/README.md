@@ -12,7 +12,7 @@ Page 1:
 
 - **CPS** (20, 30, 60, 100, 150 Hz; default 60): the low corner. The dip sits about three octaves above.
 - **LBA** (0–127, default 0): low boost and cut together. Flat at 0, up to a +14 dB shelf with a −7 dB dip at 127.
-- **KPS** (1, 1.5, 3, 5, 8, 10, 12, 16 kHz; default 10): the high peak. The shelf cut above it follows.
+- **KPS** (3, 4, 5, 8, 10, 12, 16 kHz; default 10): the high peak. The shelf cut above it follows.
 - **HQ** (0–127, default 64): the high peak's width, sharp at 0, broad at 127.
 - **HBA** (0–127, default 0): high boost with a shelf cut above it at half the amount. Flat at 0, about +20 dB peak at 127.
 

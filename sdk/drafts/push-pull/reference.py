@@ -12,7 +12,7 @@ import tables as T
 
 FS = T.FS
 Q = T.Q
-KNOB_DEFAULTS = {"CPS": 2, "LBA": 0, "KPS": 5, "HQ": 64, "HBA": 0, "TUBE": 0, "OUT": 64, "DELTA": 0}
+KNOB_DEFAULTS = {"CPS": 2, "LBA": 0, "KPS": 4, "HQ": 64, "HBA": 0, "TUBE": 0, "OUT": 64, "DELTA": 0}
 KNOBS = ("CPS", "_1", "LBA", "KPS", "HQ", "HBA", "TUBE", "_7", "OUT", "_9", "DELTA", "_11")
 TABLE = [((w ^ 0x800000) - 0x800000) for w in T.TABLE]
 C = T.CONST
@@ -172,8 +172,8 @@ class Model:
         self.W(0x50, lim(w56(mpy(self.X(0x02), self.X(0x02)) - ld(0x080000))))
         # HIGH
         a = and1(ld(w[3]), 0x7f0000) >> 16
-        if a > ld(7):
-            a = ld(7)
+        if a > ld(6):
+            a = ld(6)
         k = hi(a)
         r1 = T.OFF_KPSL + 3 * k
         self.W(0x10, p[r1])
@@ -359,7 +359,7 @@ def float_params(k):
     i = int(lpos)
     lw = _blend(T.low_words(i), T.low_words(i + 1), lpos - i)
     base = T.LOW_BASE[int(T.CPS_NAMES[min(k["CPS"], 4)])]
-    ki = min(k["KPS"], 7)
+    ki = min(k["KPS"], 6)
     lk, qt2, _ = T.KPSL[3 * ki:3 * ki + 3]
     g = T.group(ki)
     hpos = min(k["HBA"] * 10 / 127, 9.999)

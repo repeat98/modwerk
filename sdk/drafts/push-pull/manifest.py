@@ -47,8 +47,8 @@ MODULE = Module(
         BLANK,
         Param(b"LBA", 0, 128, active=True, formatter=P,
               doc="Low boost and cut together: flat at 0, up to +14 dB shelf with a -7 dB dip at 127"),
-        Param(b"KPS", 5, 8, active=True, formatter=W, labels=_T["KPS_NAMES"],
-              doc="High peak in kHz: 1, 1.5, 3, 5, 8, 10, 12 or 16; the shelf cut above it follows"),
+        Param(b"KPS", 4, 7, active=True, formatter=W, labels=_T["KPS_NAMES"],
+              doc="High peak in kHz: 3, 4, 5, 8, 10, 12 or 16; the shelf cut above it follows"),
         Param(b"HQ", 64, 128, active=True, formatter=P,
               doc="The high peak's width: sharp at 0, broad at 127"),
         Param(b"HBA", 0, 128, active=True, formatter=P,
@@ -80,5 +80,5 @@ MODULE = Module(
     gates=(Gate("modules/push-pull/verify.py", remix_arg=False),),
     # TUBE on is the dearer loop (the curve and the DC blocker); every other
     # knob costs the same at any setting, and DELTA adds two instructions.
-    dear={"CPS": 4, "LBA": 127, "KPS": 7, "HQ": 0, "HBA": 127, "TUBE": 127, "OUT": 127, "DELTA": 1},
+    dear={"CPS": 4, "LBA": 127, "KPS": 6, "HQ": 0, "HBA": 127, "TUBE": 127, "OUT": 127, "DELTA": 1},
 )

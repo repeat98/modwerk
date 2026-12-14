@@ -11,13 +11,13 @@ biquad (Audio EQ Cookbook).
 LOW (LBA): a low shelf at CPS base x 2^RS and a broad dip above it, both
 moving with the amount, as on the passive circuit when boost and cut turn
 together. HIGH (HBA): a peak at KPS x 2^RP with HQ's width, and a shelf
-that cuts above it by half as much, at 5 kHz (KPS up to 3), 10 kHz (5 to 8)
+that cuts above it by half as much, at 5 kHz (KPS 3), 10 kHz (4 to 8)
 or 20 kHz (10 and up).
 
 Table layout (words, Q23 fractions; push-pull.asm carries the offsets, verify.py checks them):
   FREQ   NF rows of (cos w, sin w, G), w = 2 pi f / FS, f = F0 x 2^(n/8), G = K/(1 + K), K = tan(w/2)
   CPSL   5 words: log2(CPS base / F0) / 16
-  KPSL   8 rows of (log2(KPS x trim / F0) / 16, Q trim / 2, the group's HIGH offset as an integer word)
+  KPSL   7 rows of (log2(KPS x trim / F0) / 16, Q trim / 2, the group's HIGH offset as an integer word)
   LOW    11 rows (LBA 0..10) of 5: (As - 1)/16, log2(shelf corner / base)/16,
          Ad/4, 1/(2 Qd Ad)/4, log2(dip / base)/16
   HIGH   3 groups x 3 HQ rows x 11 HBA rows (0..10) of 5:
@@ -37,8 +37,8 @@ Q = 1 << 23
 F0 = 12.0
 NF = 88                       # 12 Hz .. 22 kHz at 1/8 octave
 CPS_NAMES = ("20", "30", "60", "100", "150")
-KPS_NAMES = ("1", "1.5", "3", "5", "8", "10", "12", "16")
-KPS_HZ = (1000.0, 1500.0, 3000.0, 5000.0, 8000.0, 10000.0, 12000.0, 16000.0)
+KPS_NAMES = ("3", "4", "5", "8", "10", "12", "16")
+KPS_HZ = (3000.0, 4000.0, 5000.0, 8000.0, 10000.0, 12000.0, 16000.0)
 HQ_ROWS = 3
 HBA_ROWS = tuple(range(11))
 DC_HZ = 10.0
@@ -176,8 +176,9 @@ HIGH_ROWS = {
         ),
     ),
 }
-# per KPS: log2 Q factor, log2 frequency factor (the gain factor was dropped)
-KPS_TRIM = {3: (0.0, 0.0), 5: (0.228, 0.0449), 8: (-0.2289, -0.0313), 10: (0.2288, -0.0712), 12: (-0.2551, 0.0866), 16: (-0.0913, 0.0177)}
+# per KPS: log2 Q factor, log2 frequency factor (the gain factor was dropped); 4 kHz was not
+# measured: halfway between 3 and 5 kHz on a log2 scale
+KPS_TRIM = {3: (0.0, 0.0), 4: (0.128, 0.0253), 5: (0.228, 0.0449), 8: (-0.2289, -0.0313), 10: (0.2288, -0.0712), 12: (-0.2551, 0.0866), 16: (-0.0913, 0.0177)}
 # TUBE: drive -> (d, b) of the curve (cubic soft clip), fitted at five drives
 TUBE_FIT = {0.0: (0.838, 0.14), 0.25: (0.8781, 0.22), 0.5: (1.4007, 0.14), 0.75: (2.9567, 0.06), 1.0: (6.8522, 0.02)}
 

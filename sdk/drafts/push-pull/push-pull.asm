@@ -21,7 +21,7 @@
 ; Knobs (value<<16; page-1 words carry an LFO's fraction bits in 8-15):
 ;   CPS  x:(r6+0): 0..4 = 20, 30, 60, 100, 150 Hz (above 4 is 150)
 ;   LBA  x:(r6+2): low boost-and-cut, 0..127 over the rows 0..10
-;   KPS  x:(r6+3): 0..7 = 1, 1.5, 3, 5, 8, 10, 12, 16 kHz (above 7 is 16)
+;   KPS  x:(r6+3): 0..6 = 3, 4, 5, 8, 10, 12, 16 kHz (above 6 is 16)
 ;   HQ   x:(r6+4): the peak's width, sharp at 0, broad at 127 (rows 0..2)
 ;   HBA  x:(r6+5): high boost-and-cut, 0..127 over the rows 0..10
 ;   TUBE x:(r6+$c) (slot 6): 0 off (the curve skipped), 1..127 drive, rows every 16
@@ -91,7 +91,7 @@ proc:
         tfr     x0,a
         asl     #2,a,a
         add     x0,a
-        move    #>293,x0
+        move    #>290,x0
         add     x0,a
         move    a1,n1
         move    r2,r1
@@ -125,7 +125,7 @@ proc:
         move    x:(r6+$3),a
         and     #>$7f0000,a
         asr     #16,a,a
-        move    #>7,x0
+        move    #>6,x0
         cmp     x0,a
         tgt     x0,a
         move    a1,x0
@@ -159,7 +159,7 @@ proc:
         and     #>$1fffff,a
         asl     #2,a,a
         move    a1,x:(r7+$12)
-; the rows' start: HIGH (table word 348) + the group's offset + 55 j
+; the rows' start: HIGH (table word 345) + the group's offset + 55 j
         move    b1,x0
         tfr     x0,a
         asl     #3,a,a
@@ -168,7 +168,7 @@ proc:
         sub     x0,a
         move    x:(r7+$13),x0
         add     x0,a
-        move    #>348,x0
+        move    #>345,x0
         add     x0,a
         move    a1,x:(r7+$13)
 ; HBA: pos/16 = k/128 x POS10, limited below row 10; row i = >> 19, t = the rest x 16
@@ -241,7 +241,7 @@ pp_hq:
         move    x0,x:(r7+$1e)
         move    x:(r7+$03),x0
         move    x0,x:(r7+$1f)
-; ---- TUBE: 0 skips the curve; else rows every 16 (TUBE, table word 843), t = (k & 15)/16 ----
+; ---- TUBE: 0 skips the curve; else rows every 16 (TUBE, table word 840), t = (k & 15)/16 ----
         move    x:(r6+$c),a
         and     #>$7f0000,a
         move    a1,x:(r7+$27)
@@ -258,7 +258,7 @@ pp_hq:
         tfr     x0,a
         asl     #1,a,a
         add     x0,a
-        move    #>843,x0
+        move    #>840,x0
         add     x0,a
         move    a1,n1
         move    r2,r1

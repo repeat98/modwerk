@@ -168,7 +168,7 @@ def rms(v):
     return math.sqrt(sum(s * s for s in v) / len(v)) or 1e-30
 
 
-DEAR = {"CPS": 4, "LBA": 127, "KPS": 7, "HQ": 0, "HBA": 127, "TUBE": 127, "OUT": 127, "DELTA": 1}
+DEAR = {"CPS": 4, "LBA": 127, "KPS": 6, "HQ": 0, "HBA": 127, "TUBE": 127, "OUT": 127, "DELTA": 1}
 
 
 class Checks:
@@ -239,13 +239,13 @@ def main():
             k = {"CPS": c, "LBA": 100, "HBA": 60}
             (got,), _, _ = run(work, mem, syms, [(t, nl, {0: k})], tag="cps")
             same(f"2 CPS {T.CPS_NAMES[c]}", got, t, nl, {0: k})
-        for c in range(8):
+        for c in range(len(T.KPS_NAMES)):
             k = {"KPS": c, "HBA": 127, "HQ": 30 * (c % 5), "LBA": 40}
             (got,), _, _ = run(work, mem, syms, [(nl, hot, {0: k})], tag="kps")
             same(f"2 KPS {T.KPS_NAMES[c]}", got, nl, hot, {0: k})
         rows = {0: {}, 10: {"LBA": 127, "HBA": 0}, 20: {"LBA": 0, "HBA": 127, "HQ": 0}, 30: {"HQ": 127, "OUT": 127},
                 40: {"LBA": 64, "HBA": 64, "HQ": 64, "CPS": 0}, 60: {"KPS": 0, "OUT": 0}, 61: {"OUT": 90, "LBA": 13},
-                62: {"KPS": 7, "CPS": 4, "HBA": 1}, 70: {"TUBE": 1}, 80: {"TUBE": 127, "OUT": 40},
+                62: {"KPS": 6, "CPS": 4, "HBA": 1}, 70: {"TUBE": 1}, 80: {"TUBE": 127, "OUT": 40},
                 90: {"TUBE": 0, "DELTA": 1}, 100: {"DELTA": 0, "TUBE": 64}, 120: dict(R.KNOB_DEFAULTS)}
         (got,), _, _ = run(work, mem, syms, [(nl, nr, rows)], tag="auto")
         same("2 knob automation", got, nl, nr, rows)
@@ -281,7 +281,7 @@ def main():
             gate(f"3 silence in, silence out at {k or 'the defaults'}", not any(s24(got[0]) + s24(got[1])))
         m3 = 44100 * 3
         burst = noise(4410, 0.5, 3) + [0] * (m3 - 4410)
-        for k in ({**DEAR, "DELTA": 0}, {"LBA": 127, "CPS": 0, "HBA": 127, "HQ": 0, "KPS": 7}, {"TUBE": 64, "LBA": 60}):
+        for k in ({**DEAR, "DELTA": 0}, {"LBA": 127, "CPS": 0, "HBA": 127, "HQ": 0, "KPS": 6}, {"TUBE": 64, "LBA": 60}):
             (got,), _, _ = run(work, mem, syms, [(burst, burst, {0: k})], tag="tail")
             gate(f"3 a burst's tail at {k} ends in exact silence",
                  not any(s24(got[0][-44100:]) + s24(got[1][-44100:])))
