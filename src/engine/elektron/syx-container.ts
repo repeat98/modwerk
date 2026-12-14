@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Elekloader kit by irpina and contributors (3b31ef3, js/src/syx.ts). Modwerk browser version, 2026-11-27.
 // Elektron OS .syx files of the ELE3 family (Digitakt mk1 and II, Digitone mk1, Analog Rytm MKII, Analog Four MKII,
 // Model:Cycles, Model:Samples): read one, rebuild it with a new main OS, and verify the result.
 //

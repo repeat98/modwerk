@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Elekloader SDK by irpina and contributors (3b31ef3, elekloader/devices/analog_four_mk2.py). Modwerk version, 2026-11-28.
 """Analog Four MKII: the Analog Rytm MKII's platform, main OS in DDR from 0x40000400.
 
 Sections 5, 2, 1 (FPGA bitstream), 3 (packed) and 8; no updater and no trailer. The bootstrap stages section 3 at

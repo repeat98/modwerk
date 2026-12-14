@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Elekloader SDK by irpina and contributors (3b31ef3, elekloader/sdk/build.py). Modwerk version, 2026-11-28.
 """The module build: a folder with mod.json and its sources -> one format-2 .elemod.
 
     python -m <package>.sdk.build MODDIR --stock <stock OS file> [--out DIR]

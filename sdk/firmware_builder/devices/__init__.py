@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Elekloader SDK by irpina and contributors (3b31ef3, elekloader/devices/__init__.py). Modwerk version, 2026-11-28.
 """Device profiles: what the builder knows about each supported instrument.
 
 A profile lists the stock OS releases it accepts, recognised by SHA-256 rather than by file name, and the firmware

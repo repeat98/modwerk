@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Elekloader SDK by irpina and contributors (3b31ef3, elekloader/devices/digitone_mk1.py). Modwerk version, 2026-11-28.
 """Digitone (mk1) and Digitone Keys, which share one OS file: two ColdFire MCF5441x CPUs, main OS in DDR from
 0x40000400.
 

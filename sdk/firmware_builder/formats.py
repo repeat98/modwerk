@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Elekloader SDK by irpina and contributors (3b31ef3, elekloader/formats.py). Modwerk version, 2026-11-28.
 """One interface over the OS file families a device profile names (`Device.container`): 'ele3' (syx.py) and
 'elek' (elek.py, the Octatrack's SysEx and card files).
 

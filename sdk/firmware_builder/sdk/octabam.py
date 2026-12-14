@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Elekloader SDK by irpina and contributors (3b31ef3, elekloader/sdk/octabam.py). Modwerk version, 2026-11-28.
 """Octatrack source ports: modules written in the octabam layout (sdk/octabam/modules/<name>/manifest.py, in the
 vocabulary of its tools/remix/schema.py) as format-2 package folders.
 

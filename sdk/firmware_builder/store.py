@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Elekloader SDK by irpina and contributors (3b31ef3, elekloader/store.py). Modwerk version, 2026-11-28.
 """Package storage: the lockfile and the allocator that places each storage field.
 
 A core that keeps package storage imports `__store_gen`. Packages declare fields,
