@@ -135,6 +135,15 @@
       "method": "unmeasured",
       "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
       "source": "TESTING.md"
+    },
+    "cpuPrice": {
+      "value": 0.2,
+      "unit": "percent-of-frame",
+      "measure": "frame-interrupt",
+      "tool": "npm run device:price -- --write",
+      "date": "2026-12-14",
+      "conditions": "the bank and Part the unit was on (pattern 1 grid-recorded as the medium pattern if lighter), transport stopped; base development twin 355cfdfa of base 0.8.6, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 62.3 % before, 62.1 % installed and used nowhere, 62.5 % on T1 FX2; CPU meter 71.1 % before, 70.9 % at rest, 71.1 % in use.",
+      "source": "evidence/cpu-price.json"
     }
   },
   "tests": {
