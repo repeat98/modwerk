@@ -2,7 +2,7 @@
 
 ## 0.2.1-experimental (FUNC+T selects through stock)
 
-**MKII, OS 1.40C, 14 December 2026:** package SHA-256 `6d29e5a0…` in place of 0.2.0, on RAM-booted beta base b6581da6 with 23 other modules, Kits and Track Solo among them. 1200 s, verdict no crash, stall, freeze or skipped track, 0 refusals, rolled back. The log shows about 4.5 minutes of it playing. The tester did the listed steps with TRACK MUTES ON (FUNC+T1-T8, FUNC+double-press T7 repeatedly, with AED open, mutes, playing) and reported that everything seemed fine; the steps were not reported one by one. **Not confirmed:** that the Part or Kit stayed the same (Kits hides the Part). No run of 0.2.0 reproduced the freeze on purpose, so this does not prove its cause.
+**MKII, OS 1.40C, 14 December 2026:** package SHA-256 `6d29e5a0…` in place of 0.2.0, on RAM-booted beta base b6581da6 with 23 other modules, Kits and Track Solo among them. 1200 s, verdict no crash, stall, freeze or skipped track, 0 refusals, rolled back. The log shows about 4.5 minutes of it playing. The tester did the listed steps with TRACK MUTES ON (FUNC+T1-T8, FUNC+double-press T7 repeatedly, with AED open, mutes, playing) and reported that everything seemed fine; the steps were not reported one by one. The Kit and its sounds stayed the same after FUNC+T1-T8 (tester's report; Kits hides the Part, so the Part number itself was not read). No run of 0.2.0 reproduced the freeze on purpose, so this does not prove its cause.
 
 `verify.py` checks the source: it never names the current-Part bytes and selects only through stock `0x40083bf8`.
 
@@ -15,7 +15,7 @@
 
 **Seen on a MKII, 14 December 2026, with 0.2.0 installed:** three freezes with no crash, stall or freeze record, the last on FUNC+double-press T7; then a format-error crash record (vector 14, the OS's task resume) on the flashed base. With TRACK MUTES OFF, a 20-minute trial of another module ran clean. Whether TRACK MUTES was ON at each freeze was not recorded.
 
-**Still to run, TRACK MUTES ON, with the Part or Kit read before and after:** FUNC+T1 to T8 from Part 1 and from Part 2, reading that the Part stays; FUNC+double-press T7 stopped and playing, with AED closed and open; T mutes; the MIDI TRACKS page; OFF again.
+**Still to run, TRACK MUTES ON, without Kits, reading the Part before and after:** FUNC+T1 to T8 from Part 1 and from Part 2, reading that the Part stays; FUNC+double-press T7 stopped and playing, with AED closed and open; T mutes; the MIDI TRACKS page; OFF again.
 
 ## 0.2.0-experimental (USB package, PROJ > MODWERK > SETTINGS)
 
