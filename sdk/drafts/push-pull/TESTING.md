@@ -70,4 +70,4 @@ Not tested.
 
 ## Screenshots (14 December 2026, MKII, development twin 355cfdfa, package 83cfa048, a 110 s trial)
 
-Read over USB with `device screen --png` and kept as captured (no edits): `media/push-pull-chooser.png` (FX1 SETUP list, PUSH PULL its last row), `media/push-pull-page.png` (FX1 page: CPS, LBA, KPS, HQ, HBA), `media/push-pull-setup.png` (FX1 SETUP: TUBE, OUT, DELTA). The screens showed that TUBE, OUT and DELTA sit on the SETUP page (FUNC+FX1), not on a second press of FX1 as the README had said; the README and the access steps now say so.
+Read over USB with `device screen --png` and kept as captured (no edits): `media/push-pull-chooser.png` (FX1 SETUP list, PUSH PULL its last row), `media/push-pull-page.png` (FX1 page: CPS, LBA, KPS, HQ, HBA), `media/push-pull-setup.png` (FX1 SETUP: TUBE, OUT, DELTA). TUBE, OUT and DELTA sit on the SETUP page. A second FX1 press sent over USB left the FX1 page on screen; at the unit the author reports that a second FX1 press opens SETUP too (14 December 2026). The README and the access steps name both ways.

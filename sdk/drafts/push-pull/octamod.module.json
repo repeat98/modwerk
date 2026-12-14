@@ -200,7 +200,7 @@
     {
       "path": "media/push-pull-setup.png",
       "captureType": "hardware",
-      "caption": "Hold FUNC and press FX1 again for TUBE, OUT and DELTA on the SETUP page.",
+      "caption": "Press FX1 again, or hold FUNC and press it, for TUBE, OUT and DELTA on the SETUP page.",
       "alt": "Octatrack FX1 SETUP page with PUSH PULL selected in the list and the knobs TUBE and OUT and the DELTA switch set to OFF.",
       "credit": "PUSH PULL by Andrey-Sidorkin; underlying Octatrack interface by Elektron Music Machines.",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -221,7 +221,7 @@
       "Install PUSH PULL on a unit running the Modwerk USB base, then select an audio track.",
       "Hold FUNC and press FX1 (or FX2), turn LEVEL to PUSH PULL and press YES.",
       "Press FX1 (or FX2) for CPS, LBA, KPS, HQ and HBA.",
-      "Hold FUNC and press FX1 (or FX2) again for TUBE, OUT and DELTA on its SETUP page; press NO to close it."
+      "Press FX1 (or FX2) again, or hold FUNC and press it, for TUBE, OUT and DELTA on its SETUP page; press NO to close it."
     ],
     "screenshots": [
       "media/push-pull-chooser.png",
