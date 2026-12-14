@@ -2,7 +2,7 @@
   "schema": 1,
   "module": "push-pull",
   "version": "0.1.0-experimental",
-  "sourceSha256": "1cffcc8efdd2e15fcc73422f51c80c0ae45600e9d2a7f41fc68c6a91e9acd752",
+  "sourceSha256": "5b1a382417d3c5034b1e2d71eec719a5dd53a96e91f036a805758f154e821e9e",
   "kind": "dsp",
   "cycles": {
     "unit": "instructions/sample",

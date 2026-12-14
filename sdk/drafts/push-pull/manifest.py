@@ -5,11 +5,11 @@ buffer). Page 1 is the low and the high side of a passive boost-and-cut
 equalizer: CPS picks the low corner and LBA turns its boost and the cut
 just above it together (the low-end trick, one knob), KPS picks the high
 peak and HBA turns its boost with a shelf cut above it at half the amount,
-HQ its width. Page 2: TUBE (harmonics added after the EQ, off at 0), OUT and
+HQ its width. The SETUP page: TUBE (harmonics added after the EQ, off at 0), OUT and
 DELTA (the change alone). The curves are fitted to sweeps we measured
 through two software equalizers of this kind (tables.py); only the fitted
 numbers are kept. verify.py holds the assembly to reference.py's model bit
-for bit. Hardware operation is untested.
+for bit. Run on an MKII unit over USB (TESTING.md).
 
 The FX2 id: the card's 32 ids are all taken (docs/OCTATRACK_MORE_EFFECT_IDS.md),
 so this draft keeps 0x0a as the scaffold left it. Over USB the base assigns
@@ -31,7 +31,7 @@ MODULE = Module(
     kind=Kind.DSP_EFFECT,
     doc="A passive program EQ: low boost-and-cut at CPS, a high peak at KPS with a shelf cut, tube and DELTA.",
     category=Category.TRACK, author="Andrey-Sidorkin", author_url="https://github.com/Andrey-Sidorkin",
-    proof=Proof.RENDER, proof_note="verify.py renders it in dsp_host bit for bit against the model; hardware untested",
+    proof=Proof.HARDWARE, proof_note="the author's MKII, OS 1.40C, development twin 355cfdfa of base 0.8.6 and flashed base 0.8.6, 13 and 14 December 2026 (TESTING.md); verify.py renders it in dsp_host bit for bit against the model",
 
     menu=MenuEntry(
         fx2_id=0x0a,                  # no card id is free; the base assigns the live one over USB

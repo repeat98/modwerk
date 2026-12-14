@@ -54,7 +54,7 @@ Not tested.
 
 ## Performance
 
-`evidence/performance.json` (14 December 2026, source 1cffcc8efdd2…, stamped by `npm run perf:audit -- check sdk/drafts/push-pull/evidence/performance.json --stamp`):
+`evidence/performance.json` (14 December 2026, source 5b1a382417d3… (restamped after a docstring change; the DSP source is unchanged), stamped by `npm run perf:audit -- check sdk/drafts/push-pull/evidence/performance.json --stamp`):
 
 | check | result |
 | --- | --- |
@@ -67,3 +67,7 @@ Not tested.
 - Stress: dsp_host, both cores, eight instances, `-guard -guard-shared -dirty 0x5a`, 2 s and a 2 s tail: 0 stray write regions, 0 clobbers, 0 hangs; per-core peak 1416.5 a sample (block 0, the inits).
 - CPU price, written by `npm run device:price -- --write --curve T1,T3,T6,T7` (package `83cfa048` declaring 366 executed cycles, development twin 355cfdfa of base 0.8.6, MKII, OS 1.40C, the bank and Part the unit was on, 14 December 2026): 0.2 % of a frame (`resources.cpuPrice`, `evidence/cpu-price.json`); at rest frame -0.2, CPU -0.2; in use frame +0.2, CPU +0, DSP +5.4 / +0.3. Curve on T1 T3 T6 T7: +0.8, -1.7, -2.3, -3.3 (first 0.8, each 0, `evidence/frame-cost.json`); admitted on the empty pattern (longest frame 93.7 %) and the medium one (98.2 %), 0 dropped, 0 stalls.
 - On the unit (test procedure, twin 355cfdfa): six instances at once, CPU 69.1 %, peak 70.3 %, longest frame 382 µs; `device:price` at rest: frame +0.1, CPU -0.1.
+
+## Screenshots (14 December 2026, MKII, development twin 355cfdfa, package 83cfa048, a 110 s trial)
+
+Read over USB with `device screen --png` and kept as captured (no edits): `media/push-pull-chooser.png` (FX1 SETUP list, PUSH PULL its last row), `media/push-pull-page.png` (FX1 page: CPS, LBA, KPS, HQ, HBA), `media/push-pull-setup.png` (FX1 SETUP: TUBE, OUT, DELTA). The screens showed that TUBE, OUT and DELTA sit on the SETUP page (FUNC+FX1), not on a second press of FX1 as the README had said; the README and the access steps now say so.

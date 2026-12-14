@@ -1,6 +1,6 @@
 # Push Pull
 
-Version 0.1.0-experimental · by @Andrey-Sidorkin · a draft, rendered offline, not yet run on a unit.
+Version 0.1.0-experimental · by @Andrey-Sidorkin · a draft, tried on the author's MKII (RAM trials, the test procedure's unit steps, a Keep and a power cycle, 13 and 14 December 2026); not released.
 
 ## Overview
 
@@ -16,7 +16,7 @@ Page 1:
 - **HQ** (0–127, default 64): the high peak's width, sharp at 0, broad at 127.
 - **HBA** (0–127, default 0): high boost with a gentle shelf cut above it. Flat at 0, a +11 dB peak at 127 (+18 dB with HQ sharp, +8 dB with it broad), evenly in dB along the knob.
 
-Page 2:
+SETUP page (hold FUNC and press FX1 or FX2):
 
 - **TUBE** (0–127, default 0): tube colour. It adds a 2nd and a little 3rd harmonic to the part below 3 kHz, beside the signal, so the bass keeps its weight; off at 0, at 127 a loud bass's 2nd harmonic sits 12 dB under it. The highs pass untouched.
 - **OUT** (−64…+63, default 0): output level (OUT/64)², silence at −64, 0 dB at 0, +12 dB at +63.
@@ -24,7 +24,7 @@ Page 2:
 
 ## Usage
 
-Hold FUNC and press FX1 (or FX2) on an audio track, turn LEVEL to PUSH PULL and press YES. Press FX1 (or FX2) for its knobs; press it again for page 2.
+Hold FUNC and press FX1 (or FX2) on an audio track, turn LEVEL to PUSH PULL and press YES. Press FX1 (or FX2) for CPS, LBA, KPS, HQ and HBA; hold FUNC and press it for TUBE, OUT and DELTA on its SETUP page.
 
 ## Quick tutorial
 
