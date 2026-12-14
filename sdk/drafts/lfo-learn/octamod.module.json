@@ -37,10 +37,10 @@
       "key:A@LFO SETUP"
     ],
     "limitations": [
-      "Prototype: waits on two new base hooks the owner has not yet reviewed; not built or tested.",
+      "Needs a base with the hooks ev_knob_turned and ev_lfo_setup_store (in the base draft, not yet released); run in the emulator only, not yet on a unit.",
       "Audio tracks only; MIDI tracks keep stock behaviour.",
       "The remembered parameter is kept in RAM only and is forgotten at a power cycle.",
-      "Changes what the first PMTR turn (knob A on LFO SETUP) does for an LFO at DEP 0, so it claims that turn."
+      "Changes only the first PMTR turn (knob A on LFO SETUP) of an LFO at DEP 0 after a parameter was turned; every other LFO SETUP turn is passed on."
     ],
     "effectId": null
   },
@@ -67,7 +67,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "No tests have been run. Add tests.qualification with worst-case cycles, exact memory and attributed owner-reviewed hardware evidence before submitting. This scaffold cannot pass publication checks.",
+    "summary": "Host test of the C core and emulator runs (TESTING.md); not yet run on a unit. Listing needs performance evidence and owner-reviewed hardware evidence.",
     "hardwareStatus": "untested",
     "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
     "gates": [

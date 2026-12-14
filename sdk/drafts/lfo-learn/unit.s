@@ -1,17 +1,23 @@
-| <Module name> -- one linked unit. GNU as, ColdFire ISA A+ (m68k-elf-as).
-|
-| Symbols you `.global` here are what the manifest's Detours name. Absolute
-| references to stock code are fine (`jsr (0x40001e50).l`); references to
-| your own labels are resolved by the link wherever the build places this,
-| so write `lea SYM:l,%a0` for a same-unit address you need as a pointer
-| (a bare `lea SYM,%a0` assembles pc-relative -- correct, but four bytes
-| shorter than a hand-assembled original if you are matching one).
-        .text
-        .global my_hook
+| SPDX-License-Identifier: MIT
+| LFO LEARN: the base's events reach lfo_learn.s (compiled from lfo_learn.c) through runtime.json: ev_knob_turned
+| calls lfo_learn_knob_turned, and ev_lfo_setup_store asks lfo_learn_claims, then runs the entry below for a claimed
+| turn. Stock addresses: OS 1.40C.
 
-| A "jsr" detour lands here and expects an rts. A "jmp" detour's target
-| must first REPLAY the instructions the six-byte jmp displaced, then jump
-| back to site+6 (or wherever those instructions would have continued).
-my_hook:
-        nop
+        .text
+        .align  2
+
+| ev_lfo_setup_store (jsr entry), LFO SETUP about to store a claimed PMTR turn: every register and the stack as at
+| the site; d3 the new value, a5 + a4 the battery-backed copy, fp the Part byte. The learned value goes into d3,
+| then into both, as the site stores it; rts returns past the site.
+        .globl  lfo_learn_entry
+lfo_learn_entry:
+        mvz.b   lfo_learn_pmtr,%d3
+        move.b  %d3,(%a5,%a4.l)
+        move.b  %d3,(%fp)
         rts
+
+| The take record (struct modwerk_take {claims, entry}): PMTR turns of an LFO at DEP 0, once after each learned turn;
+| every other turn is declined and goes on to the next subscriber.
+        .globl  lfo_learn_take
+lfo_learn_take:
+        .long   lfo_learn_claims, lfo_learn_entry
