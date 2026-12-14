@@ -5,6 +5,7 @@
 // and XMLHttpRequest refuse other origins, and WebSocket, EventSource, WebTransport and RTCPeerConnection are gone (a
 // worker takes its Content Security Policy from its own response, which a static host may not send). The owner's
 // files stay in this worker's memory and go nowhere.
+import { SITE_HIATUS, PAUSE_MESSAGE } from '../../config/hiatus.ts'
 import { createService } from './builder-service.ts'
 import type { Answer, Call } from './builder-protocol.ts'
 
@@ -30,6 +31,7 @@ const post = (answer: Answer, transfer: Transferable[] = []) => (self as unknown
 self.onmessage = async (event: MessageEvent<Call>) => {
   const { id } = event.data
   try {
+    if (SITE_HIATUS && event.data.call === 'build') throw new Error(PAUSE_MESSAGE)
     const result = await handle(event.data, line => post({ id, log: line }))
     const files = (result as { files?: { data?: unknown }[] } | null)?.files ?? []
     post({ id, ok: true, result }, files.map(f => f.data).filter((d): d is ArrayBuffer => d instanceof ArrayBuffer))

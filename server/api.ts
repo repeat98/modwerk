@@ -98,6 +98,12 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
       return (await maintenanceBotRoutes(request,env,env.DB,path))!
     }
     checkOrigin(request,env)
+    // Also cover clients opened before the hiatus, including guests and administrators.
+    if (env.FIRMWARE_PAUSED === 'true') {
+      if (path === '/api/bases') return response({ schema: 1, images: [] })
+      if (path === '/api/auth/build-access' || path.startsWith('/api/bases/') || path.startsWith('/api/digitakt-ii/midiverb/'))
+        throw new HttpError(403, 'Firmware builds, downloads and new installs are paused.')
+    }
     const auth = await authentication(request,env,path)
     if (auth) return auth
     if (/^\/api\/(submissions|review|repository)(?:\/|$)/.test(path)) throw new HttpError(410,'Module contributions and updates are accepted through GitHub pull requests only.')
