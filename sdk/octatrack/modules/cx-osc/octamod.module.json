@@ -35,7 +35,13 @@
       "On a FLEX audio track: FUNC+SRC, or SELECT MACHINE TYPE, pick CX OSC (YES). Part signature reads CX.",
       "PLAYBACK: PTCH, RATO, INDX, FINE, FOLD, MIX. SRC SETUP (FUNC+PLAYBACK): CAR, MOD, DEC, SYMM, FDBK, PWM.",
       "Trig the track, tweak knobs, save the Part. Only one CX OSC track per Part is allowed."
-    ]
+    ],
+    "externalGuide": {
+      "url": "https://ilia-murzinov.github.io/octabam/reference/modules/cxosc.html",
+      "label": "Full CX OSC reference",
+      "note": "See the full CX OSC reference on octabam.",
+      "detail": "Covers the upstream module's controls and implementation."
+    }
   },
   "access": {
     "location": "FLEX audio track → FUNC+SRC or machine list → CX OSC.",
