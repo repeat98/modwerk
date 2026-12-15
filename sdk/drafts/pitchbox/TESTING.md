@@ -525,3 +525,41 @@ At the developer's request (several of their effects side by side on T1-T4 met M
 - `module:doctor -- --draft pitchbox` (Python 3.12): the experimental lines green, host tests and the performance stamp green; the open release lines are the listing's (catalog, sleeve, CPU price, packages), as before.
 - **Package:** `npm run module:dev -- pitchbox --build-only --cycles 341 --cycles-kind executed --state 114 --buffer 15426 --slots fx2`: `pitchbox.mwrm`, SHA-256 `cdc466c592e7708f35367f3a2dd4523165612b77b3a4fee91944ea13ee30f99c` (DSP effect 10, 1,461 words, 6 relocations: the three new `do` loops' ends, as the three before). **Not run on a unit:** it sounds as 0326bb5a by construction, but the new placement and the new loops want the test procedure on the unit before it replaces the kept build.
 - **Not done, would save more:** naming the state past $3f through a pointer such as r1 (about 57 words; state accesses verify.py's gate cannot read from the instructions); the two voices in the sample loop as one routine (about 95 words; about 10 more instructions a sample, past the declared 341); the knob reads as a routine (about 25 words; about 20 more instructions a full call).
+
+### Test procedure on package cdc466c5, the shrink (14 December 2026, twin 117eb07f, A01 Part 1)
+
+`npm run test:procedure -- pitchbox --package <scratchpad>/shrink2/pitchbox.mwrm --share /tmp/modwerk-share.sock --no-emulator --soak-pc-channel 11 --soak-auto-channel 11` on revision 805cb1d89 (clean), package SHA-256 `cdc466c592e7708f35367f3a2dd4523165612b77b3a4fee91944ea13ee30f99c`, 607 s, on the developer's MKII: development twin 117eb07f RAM-booted from the flashed base ddb56b72, test project bank A, Part 1. Record: scratchpad `unit-pitchbox9b/`. **Result: passed on the unit.**
+
+| # | Step | Result |
+|---|---|---|
+| 1 | Software checks | passed |
+| 2 | Beside every other module | not run: a draft is judged beside every other module by module:doctor --draft (its compatibility line, step 1) |
+| 3 | Name the build | passed |
+| 4 | DSP cost model | passed |
+| 5 | Emulator rehearsal | not run: no emulator session: left out with --no-emulator |
+| 6 | Read the unit | passed |
+| 7 | Scripted unit pass | passed |
+| 8 | Soak | passed |
+| 9 | Cost on the unit | passed |
+| 10 | Put back | passed |
+| 11 | Agent by hand | to do |
+| 12 | Submitter's own stage | to do |
+
+- **Self-test (step 7):** selftest passed; modules 1/1 intact, 1 with DSP effects; together 1/1 ran (last batch - - - - 0xa - - -), peaks CPU 69.5% T1-4 34.7% T5-8 50.2%; longest frame 380 us; card set 4, 0/1.
+- **Alone (step 7):** PITCHBOX on FX2 alone: T1 peak 470 per mille of a frame, admitted in 119 ms, T5 peak 553 per mille of a frame, admitted in 119 ms.
+- **All at once, playing (PITCHBOX, PITCHBOX, PITCHBOX, refused, PITCHBOX, PITCHBOX, PITCHBOX, refused): CPU 725, T1-4 peak 713, T5-8 peak 791** per mille.
+- **Part switches: 12 of 12 ran their own effects within 3 s.**
+- **Soak (step 8):** 2400 operations in 122 s, 0 pattern changes, health median 12 ms (p95 13, most 20), CPU peak 475 per mille; the trial's verdict: no crash, stall, freeze or skipped track logged during the trial. The soak's program changes moved no pattern (0 pattern changes, CPU peak 475 against about 950 in the soaks earlier that evening), so this soak did not load the unit with pattern switching.
+- **Cost on the unit (step 9, T1 FX2, transport playing):** at rest frame +0, cpu -0.7; in use frame +0, cpu -0.1, DSP +12.5/-0.8 (peak +12.2/+27.5). Curve on T1 T3 T6 T7: +4.8, +-0.8, +-0.9, +-1.1 -> rest 0, first 4.8, each 0. Admission: empty admitted, longest frame 37.2 %, 0 dropped, 0 stalls; medium admitted, longest frame 86 %, 0 dropped, 0 stalls. The model (evidence/performance.json): 338.6 executed instructions a sample at its dearest, 10.9 % of a core's 3,120.
+- **Earlier attempt:** `unit-pitchbox9/` (357 s): steps 1-7 passed; step 8's soak lost the USB link at operation 2322 of 2400 (121.1 s in, "the unit went away: [Errno 19] No such device"), so steps 9, 11 and 12 did not run; step 10 then read the twin still active (base 117eb07f), its inventory empty, and put Part 1 back (working = saved). No new crash or stall record was found afterwards. Record: scratchpad `unit-pitchbox9/`.
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| an effect slot | FX1 and FX2, both DSP cores, eight instances at once; one edited while another plays | - | not run: two instances with different settings on both FX slots, one edited while another plays, is step 11 by hand (step 7 only picked it everywhere at once) |
+| persistence | saved in a Part, then a Part reload, a project reload and a power cycle; removed while a saved Part still names it | - | not run: Part save, project reload and power cycle need the Keep and the power cycle, which are the author's (step 12) |
+| the loader | install, replace, remove and Undo; a set the base refuses rolls back whole; the pool full; a trial that expires with a page open | - | not run: install, replace, remove and Undo by hand are step 11; nothing was kept |
+| DSP code | DSP FULL; both cores; the receiver window; pipeline stalls the instruction count hides | - | not run: DSP FULL beside other modules on both cores is step 11 by hand |
+| the USB link | USB unplugged mid-transfer; the host silent until the base rolls back; a reconnect | - | not run: unplugging USB mid-transfer is step 11 by hand |
+| load and admission | the pick at the 85 % line with the delays quiet and open; the guard counters while playing | - | not run: the pick at the 85 % line by hand is step 11 (step 9's admission readings are above) |
+
+Not yet heard by the author; step 11 (agent by hand) to do, then the author's own stage (step 12). Nothing was kept: every trial rolled back.
