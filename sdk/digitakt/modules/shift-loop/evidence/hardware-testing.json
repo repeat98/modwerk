@@ -74,8 +74,14 @@
     },
     {
       "build": "SL05",
-      "step": "Queued pattern A02 while A01 plays, back to A01, a MIDI track if a synth is connected; any lag",
+      "step": "Queued pattern A02 while A01 plays, back to A01; any lag",
       "reported": "Alles wie erwartet"
+    },
+    {
+      "build": "SL05",
+      "step": "MIDI track A (TRK + TRIG 9), channel set to the connected synth, trigs on 1, 5, 9, 13, LFO twice (header M1), ON, MUT 0, PLAY; then MUT 20, then 0",
+      "reported": "Klappt wie erwartet (2026-12-15): the synth plays four different notes from the second pass that repeat, MUT drifts, MUT 0 locks",
+      "reportedOn": "2026-12-15"
     }
   ]
 }

@@ -28,7 +28,7 @@ Build with SHA-256 `0837ab4d…bef81` (the drawing of the register boxes changed
 
 ## Hardware (10 December 2026)
 
-Shift Loop 0.1.0-experimental on the author's Digitakt 1 with OS 1.54, flashed with Elektron Transfer. Core 4.4 and Shift Loop only. The unit has no USB link for Modwerk's device tools yet, so the agent read out each step and the author reported what they heard and saw; the agent could not drive or read the unit. Their words are in [evidence/hardware-testing.json](evidence/hardware-testing.json). About 30 minutes.
+Shift Loop 0.1.0-experimental on the author's Digitakt 1 with OS 1.54, flashed with Elektron Transfer. Core 4.4 and Shift Loop only. The unit has no USB link for Modwerk's device tools yet, so the agent read out each step and the author reported what they heard and saw; the agent could not drive or read the unit. Their words are in [evidence/hardware-testing.json](evidence/hardware-testing.json). About 30 minutes, and a MIDI-track run on 15 December, after digiemu had shown that M1's data sits where Shift Loop looks for it.
 
 | Build | SHA-256 of the `.syx` | Shift Loop source |
 | --- | --- | --- |
@@ -43,7 +43,8 @@ Shift Loop 0.1.0-experimental on the author's Digitakt 1 with OS 1.54, flashed w
 | SL04 | MUT 20, then 0; save, power-cycle, reload, PLAY | as expected: notes drift, then lock; the pattern comes back as saved, with Shift Loop off |
 | SL05 | LFO twice opens and closes; one LFO press; FUNC + LFO | as expected: one press is the stock LFO page, FUNC + LFO the compressor |
 | SL05 | Track speed 2x and 1/2x, track length 7, swing 60 % | clean: no late, doubled or wrong notes |
-| SL05 | Queued pattern A02, back to A01, a MIDI track; any lag | as expected; the MIDI track has no separate result |
+| SL05 | Queued pattern A02, back to A01; any lag | as expected |
+| SL05 | MIDI track A (TRK + TRIG 9) on the synth's channel, trigs on 1, 5, 9, 13, LFO twice (header M1), ON, MUT 0, PLAY; MUT 20, then 0 (15 December) | as expected: four different notes from the second pass that repeat, MUT drifts, 0 locks |
 
 The automatic procedure (`npm run test:procedure -- digitakt:shift-loop`) stops at its first step for a new Digitakt mod, because `module:doctor` asks for the load the unit run is to measure; its other steps need a USB link the Digitakt does not have.
 
