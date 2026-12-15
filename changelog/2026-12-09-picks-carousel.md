@@ -1,0 +1,1 @@
+The arrows on each row of Picks now glide to the next cards on a computer and stop on a card's edge instead of jumping. Going back from a module opened on Picks returns to that maintainer's row instead of the library, and the back link names their picks.

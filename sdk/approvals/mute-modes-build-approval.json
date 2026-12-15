@@ -1,15 +1,13 @@
 {
   "kind": "owner-approved-update",
   "id": "mute-modes",
-  "version": "0.2.4-experimental",
+  "version": "0.2.5-experimental",
   "approvedBy": "repeat98",
-  "approvedOn": "2026-11-26",
+  "approvedOn": "2026-12-03",
   "waived": [
-    "current-build-hardware",
-    "release-documentation"
+    "current-build-hardware"
   ],
-  "sourceSha256": "e547021885f8ff950aa3dae0c30b2c51e70e408ee17237d7892a905163f28031",
-  "ownerStatement": "Release Mute Modes 0.2.4-experimental. I waive Zac's upstream merge: import my unmerged pull request Zac-Kyoti/octatrack-kyoti-fw#5 at its head 72d115f01. I also waive the hardware qualification of this exact build and fresh UI captures for this version; keep 0.2.3's captures.",
-  "reason": "0.2.4 rests while MUTE MODE is OT, the default: mm_in_use answers ev_in_use, and the base puts stock's bytes back under five of its detours. Its source is the head of the owner's own pull request to the author's repository, Zac-Kyoti/octatrack-kyoti-fw#5 (72d115f01 on repeat98/octatrack-kyoti-fw, branch mute-modes-0.2.4-rest), still unmerged; it is imported under the owner's waiver of the author's merge (sdk/imports/mute-modes-72d115f.json). Measured on the owner's MKII on a development twin of base 0.8.1 (493c9cc5) that admits package 7542f10c as table owner, 25 November 2026, trials rolled back: at rest +0.0 points of the frame interrupt (0.2.3: +0.9), CPU meter +0.2 (evidence/cpu-price.json); every MUTE MODE switch to OTFX, OTFX-T and DT-T woke it, with T1 still muted in the mute word, and it rested again on OT, with no stall, error or crash. On a development twin of base 0.8.2 with the UI-tick caching (cd450fed) it added about 1.8 us of module UI ticks. Not run: the exact release package on a unit running released base 0.8.2 (device:qualify, a power cycle, removal), and the listen that a muted track stays silent right after a mode change; nor an MKI. The native units are unchanged (the new code is under MODWERK_EVENTS only), so the native probe and the ot_emu load and stress record of 0.2.3 describe this version's native code; no static cycle count of mm_in_use was made (five instructions on the UI tick). It needs base 0.8.2, which admits a table owner with resting sites. Its screens are 0.2.3's, so 0.2.3's five captures stay.",
-  "retainedUiVersion": "0.2.3-experimental"
+  "sourceSha256": "c62022304419e7dbf87bb72564ef89d6e7fdf0bde9519c4a55cb2b669aeae4dd",
+  "ownerStatement": "Mute Modes 0.2.5 is approved. What I approve: Mute Modes 0.2.5-experimental as an owner-approved update, package 0c80d1a1…, table-owner declaration 8683b095…, native source c6202230…. I waive a run of this exact build on a released base, an MKII, and a muted SIDE-CHAIN KEY track or keyed chain on the Modwerk base. Your MKI record on 0c80d1a1 stands as the hardware evidence. (repeat98, 3 December 2026, https://github.com/repeat98/modwerk/pull/2564#issuecomment-7372876693)",
+  "reason": "0.2.5 (#2564, Zac-Kyoti) adds NEIGHBOR chains, THRU and PICKUP, and keeps a muted trig's parameter locks (a new lockflags site at 0x4000c42c, clear of the base and every other module). Its hardware evidence is the author's MKI (OS 1.40C), 2 December 2026: the USB package 0c80d1a1 (3,222 bytes, the same bytes from the isolated build and build.py --octabam-tables) on a development twin of the Modwerk base that admits it as the PERSONALIZE table owner, with install, rest while MUTE MODE is OT, every mode, removal, a power cycle that restored it from the card set, and its price; and the author's native KYOTI V1.8BC images MM025 BC1-BC3 with the same mm_softmute source, every mode, NEIGHBOR chains, a muted SIDE-CHAIN key and keyed chains. Base 0.8.6 on main admits this package as a table owner beside 0.2.4 (declaration 8683b095). Not run: this exact release on a released base, an MKII, and a muted SIDE-CHAIN KEY track or keyed NEIGHBOR chain on the Modwerk base; a machine asking ev_trig_muted while the module wakes."
 }

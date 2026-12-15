@@ -1,4 +1,6 @@
-# FM Synth — 0.1.5 experimental
+# FM Synth — 0.1.6 experimental
+
+FM Synth 0.1.6 is 0.1.5 built for Modwerk base 0.8.6. That base owns the 22 places in the Octatrack's code that FM Synth's engine hangs on as shared hooks, so 0.1.5, which patched them itself, is refused there; 0.1.6 subscribes to the hooks instead. A double press of the track key on an FM SYNTH track now opens the machine list. Its CPU price is 10 % of a frame a track (0.1.5: 4), as measured on base 0.8.6. Sound and controls are unchanged, and it needs base 0.8.6 or later. What follows describes 0.1.5, whose behaviour 0.1.6 keeps.
 
 FM Synth 0.1.5 rests while nothing in the project uses it: while no track of any Part is FM SYNTH, no FLEX slot holds a legacy FMSYNTH sample and GLIDE is off, its frame-interrupt sites hold the stock bytes and the frame never enters its code. Picking FM SYNTH wakes it before the pick commits; a project load that brings an FM track wakes it within a UI tick. A silent FM track was meant to cost less, but on an MKII a track that had played notes still cost about 11 points of the frame interrupt on an empty pattern and while stopped; a fix is to follow (TESTING.md). Sound and controls are 0.1.4's (TESTING.md). Its CPU price, measured again on 0.1.5 on an MKII, is 4 % of a frame a track (0.1.4: 6), so the base's CPU budget no longer refuses an FM Synth track of a Part on its own.
 

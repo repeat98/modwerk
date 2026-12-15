@@ -20,6 +20,7 @@ import { validateDigiIssueContext } from '../src/community/digi-issue-context'
 import { recordAnonymousCount, recordUsage, recordModuleDownload, usageStatistics } from './usage'
 import { kofiCoverage, kofiSupporters, kofiWebhook } from './kofi'
 import { deviceSupportRoutes, maintainerSupportRoute } from './device-support'
+import { picksEditRoute, picksLatestRoute, picksRoute } from './maintainer-picks'
 import { sharedModuleStatistics } from './module-statistics'
 import { readStability } from './stability'
 import { sharedStability, stabilityShareRoutes } from './stability-shares'
@@ -97,6 +98,12 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
       return (await maintenanceBotRoutes(request,env,env.DB,path))!
     }
     checkOrigin(request,env)
+    // Also cover clients opened before the hiatus, including guests and administrators.
+    if (env.FIRMWARE_PAUSED === 'true') {
+      if (path === '/api/bases') return response({ schema: 1, images: [] })
+      if (path === '/api/auth/build-access' || path.startsWith('/api/bases/') || path.startsWith('/api/digitakt-ii/midiverb/'))
+        throw new HttpError(403, 'Firmware builds, downloads and new installs are paused.')
+    }
     const auth = await authentication(request,env,path)
     if (auth) return auth
     if (/^\/api\/(submissions|review|repository)(?:\/|$)/.test(path)) throw new HttpError(410,'Module contributions and updates are accepted through GitHub pull requests only.')
@@ -110,6 +117,8 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
     if (path === '/api/usage/count' && request.method === 'POST') return await recordAnonymousCount(request,env,db)
     if (path === '/api/support/coverage' && request.method === 'GET') return await kofiCoverage(env,db)
     if (path === '/api/support/maintainers' && request.method === 'GET') return await maintainerSupportRoute(db)
+    if (path === '/api/community/picks' && request.method === 'GET') return await picksRoute(db)
+    if (path === '/api/community/picks/latest' && request.method === 'GET') return await picksLatestRoute(db)
     if (path === '/api/support/supporters' && request.method === 'GET') return await kofiSupporters(db)
     if (path === '/api/catalog' && request.method === 'GET') return response((await db.prepare("SELECT s.module_id,s.title,s.repository_url,s.description,s.usage,s.resource_notes,s.test_report_url,s.reviewed_at,strftime('%Y-%m-%dT%H:%M:%SZ',s.reviewed_at) AS updated_at,(SELECT strftime('%Y-%m-%dT%H:%M:%SZ', MIN(first.reviewed_at)) FROM submissions first WHERE first.module_id=s.module_id AND first.status='approved') AS added_at,u.github_login AS author FROM module_publications p JOIN submissions s ON s.id=p.submission_id JOIN users u ON u.id=s.owner_id ORDER BY s.reviewed_at DESC").all()).results)
     if(path==='/api/community/summary'&&request.method==='GET')return response(await sharedModuleStatistics(db,url.searchParams.get('fresh')==='1'&&await throttle(db,'summary-fresh:'+(request.headers.get('CF-Connecting-IP')??'local'),30).then(()=>true,()=>false))) // past the limit, the shared answer
@@ -152,6 +161,8 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
     if(support)return support
     const deviceSupport = await deviceSupportRoutes(request,env,db,signedDeveloper)
     if(deviceSupport)return deviceSupport
+    const picks = await picksEditRoute(request,db,signedDeveloper)
+    if(picks)return picks
     const developer = await developerApi(request,db,user,admin,signedDeveloper,adminId,env)
     if(developer)return developer
     const bases = await baseImageRoutes(request,env,user)
@@ -260,7 +271,7 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
       if(body.visibility!==undefined&&body.visibility!=='forum'&&body.visibility!=='private')throw new HttpError(400,'Choose a public forum report or a private report.')
       const publicReport=body.visibility==='forum'
       const title=required(body.title,'Issue title',160),steps=optional(body.steps,'Steps to reproduce',3000),expected=optional(body.expected,'Expected result',1000),actual=required(body.actual,'What happened',2000)
-      const module=communityModule(match[1]),digi=module?.machine==='digitakt'||module?.machine==='digitone'
+      const module=communityModule(match[1]),digi=!!module&&module.machine!=='octatrack'
       if(!digi && body.context && typeof body.context==='object' && (body.context as Record<string,unknown>).machine && (body.context as Record<string,unknown>).machine!=='octatrack')throw new HttpError(400,'The report belongs to a different machine.')
       if(body.maintainerSharing!==undefined&&typeof body.maintainerSharing!=='boolean')throw new HttpError(400,'Choose whether to share with verified maintainers.')
       const attached=body.log!==undefined&&body.log!==null&&body.log!==''

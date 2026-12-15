@@ -4,6 +4,7 @@
   "compatibility_date": "2026-09-30",
   "compatibility_flags": ["nodejs_compat"],
   "vars": {
+    "FIRMWARE_PAUSED": "true",
     "APP_URL": "http://127.0.0.1:5173",
     "REGISTRATION_OPEN": "false",
     "PRIVACY_READY": "false"
