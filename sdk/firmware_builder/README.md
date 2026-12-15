@@ -21,7 +21,8 @@ beside those inputs.
 | Building and reading object files | `mkmod.py`, `sdk/build.py`, `sdk/elf.py`, `sdk/octabam.py` |
 | Linking and patching | `link.py`, `patch.py` |
 
-The `codec/` and `isa/` modules here expose [firmware_codec](../firmware_codec).
+The `codec/` and `isa/` modules here expose [firmware_codec](../firmware_codec/README.md).
+The [Digikit file history](../imports/DIGIKIT.md) links each earlier implementation.
 The [original notice](../../vendor/licenses/elekloader.txt) credits Em D’s Digikit
 compression and transport work, irpina’s changes and the ColdFire decoder.
 See also the [browser builder and core history](../imports/ELEKLOADER.md).

@@ -95,9 +95,9 @@ export const CREDIT_SECTIONS: readonly CreditSection[] = [
         links: [repo('elekloader/elekloader')],
       },
       {
-        name: 'Digikit', author: 'Em D and irpina',
-        description: 'Compression, transport and ColdFire decoding tools used in the original Elekloader kit.',
-        links: [repo('m-dwyer/digikit')],
+        name: 'Digikit', author: 'Em D and contributors',
+        description: 'Modwerk used Digikit’s emulator and research on Digitakt II and Digitone II. Its fork Digiemu also powered screen captures and tests on other instruments. The original Elekloader tools included Em D’s compression and SysEx code, with changes by irpina, and irpina’s ColdFire decoder from the Digiemu fork.',
+        links: [{ label: 'digikit by Em D - https://github.com/ElekLabs/digikit', href: 'https://github.com/ElekLabs/digikit' }, repo('elekloader/digiemu'), { label: 'Code and research credits', href: 'https://github.com/repeat98/modwerk/blob/main/sdk/imports/DIGIKIT.md' }],
       },
     ],
   },

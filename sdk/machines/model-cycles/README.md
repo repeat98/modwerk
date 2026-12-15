@@ -67,7 +67,7 @@ A normal OS update uses Elektron Transfer. For recovery, hold FUNC while powerin
 ## Status
 
 - The base builds from Modwerk's own source and keeps everything of the core-mc 0.3 release it replaced; Modwerk adds `ev_key_leds`.
-- With a test module on `ev_key_leds`, it runs on a unit and in digiemu as expected ([record](../../../docs/verification/2026-11-23-model-cycles-base.md)). Recovery with the stock `.syx` after it is not tested.
+- With a test module on `ev_key_leds`, it runs on a unit and in [Digiemu, a fork of Em D’s Digikit](../../imports/DIGIKIT.md), as expected ([record](../../../docs/verification/2026-11-23-model-cycles-base.md)). Recovery with the stock `.syx` after it is not tested.
 - The site builds the base alone from OS 1.13 as a local preview, pinned by identity in `sdk/imports/elekloader-modwerk-base-model-cycles-2026-11-24.json`; downloads are open to beta testers only.
 - The machine table runs on a unit: a test machine on trial plays in its slot, and leaves it silent and "----" when it is taken out ([record](../../../docs/verification/2026-11-23-model-cycles-base.md#the-machine-table-base-375717e1)).
 - No module. The first planned are MAXSAW, a machine on `mw_machines`, and Control All Config.
