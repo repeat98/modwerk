@@ -183,7 +183,7 @@ fzfading:
         move    x:(r6+$3),a
         and     #>$7fffff,a
         move    a1,x0
-        move    #>$7f0000,a
+        move    #$7f,a
         cmp     x0,a
         move    #>$7fffff,a
         tgt     x0,a
@@ -205,30 +205,23 @@ fzfading:
 fzsnapend:
         move    #>63,x0
         move    x0,x:(r7+$2c)
-; One sample loop for SUST, one for VINT, CLIP and OCTV.
+; One sample loop; fz_ch's shared front jumps through r3 to the mode's middle
+; (SUST's two stages, or VINT, CLIP and OCTV's one).
+        move    #>fz_sust,r3
         move    x:(r7+$1f),a
         tst     a
-        bne     fzloopone
-        do      n7,>fzsdone
+        beq     fzpick
+        move    #>fz_one,r3
+fzpick:
+        do      n7,>fzloopend
         bsr     fz_glide
         move    r7,r5
-        bsr     fz_sust
+        bsr     fz_ch
         move    a,x:(r0)+
         lua     (r7+$10),r5
-        bsr     fz_sust
+        bsr     fz_ch
         move    a,x:(r0)+
-fzsdone:
-        rts
-fzloopone:
-        do      n7,>fzodone
-        bsr     fz_glide
-        move    r7,r5
-        bsr     fz_one
-        move    a,x:(r0)+
-        lua     (r7+$10),r5
-        bsr     fz_one
-        move    a,x:(r0)+
-fzodone:
+fzloopend:
         rts
 
 ; The active mode's constants for the pending mode in a: the values most
@@ -263,7 +256,7 @@ fzmode:
         beq     fzsust
         cmp     y0,a
         beq     fzclip
-        move    #>$010000,y0
+        move    #$01,y0
         cmp     y0,a
         beq     fzvint
 ; OCTV (and any word past CLIP)
@@ -340,47 +333,26 @@ fz_glide:
         cmp     x0,a
         tlt     x0,a
         move    a,x:(r7+$0f)
-        move    #>$7e0000,y1
-        move    x:(r7+$20),a
+        move    #$7e,y1
+        lua     (r7+$20),r4
+        do      #6,>fzglend
+        move    x:(r4)+,a
         asr     #6,a,a
-        move    x:(r7+$21),x0
+        move    x:(r4),x0
         mac     x0,y1,a
-        move    a1,x:(r7+$21)
-        move    x:(r7+$22),a
-        asr     #6,a,a
-        move    x:(r7+$23),x0
-        mac     x0,y1,a
-        move    a1,x:(r7+$23)
-        move    x:(r7+$24),a
-        asr     #6,a,a
-        move    x:(r7+$25),x0
-        mac     x0,y1,a
-        move    a1,x:(r7+$25)
-        move    x:(r7+$26),a
-        asr     #6,a,a
-        move    x:(r7+$27),x0
-        mac     x0,y1,a
-        move    a1,x:(r7+$27)
-        move    x:(r7+$28),a
-        asr     #6,a,a
-        move    x:(r7+$29),x0
-        mac     x0,y1,a
-        move    a1,x:(r7+$29)
-        move    x:(r7+$2a),a
-        asr     #6,a,a
-        move    x:(r7+$2b),x0
-        mac     x0,y1,a
-        move    a1,x:(r7+$2b)
+        move    a1,x:(r4)+
+fzglend:
         move    #>$7fffff,x0
         eor     x0,a
         move    a1,x:(r7+$1b)
         rts
 
-; SUST, one channel: in x:(r0), state block at r5; out in a (the caller's
-; store limits it to full scale). Each one-pole subtracts its state's
-; high word while b0 is still clear, then loads the low word (48-bit
-; states). Straight-line, one rts.
-fz_sust:
+; One channel: in x:(r0), state block at r5; out in a (the caller's store
+; limits it to full scale). The shared front, then jmp (r3) to the mode's
+; middle; SUST's middle runs on into the shared tail, the one-stage middle
+; branches to it. Each one-pole subtracts its state's high word while b0 is
+; still clear, then loads the low word (48-bit states). One rts.
+fz_ch:
 ; Half scale (the dry sample stays at x:(r0) for MIX).
         move    x:(r0),a
         asr     #1,a,a
@@ -414,6 +386,63 @@ fz_sust:
         tpl     y0,b
         add     b,a
         move    a,x0
+        jmp     (r3)
+
+; VINT, CLIP and OCTV's middle: the bias, one stage and a low-pass tone; OCTV
+; adds the rectifier after SPUT.
+fz_one:
+; OCTV only: the full-wave rectifier, its mean taken off by a 40 Hz
+; high-pass (s += KO (r - s), r - s), so the clipper hears the octave up.
+        move    x:(r7+$1e),b
+        tst     b
+        beq     fzonemid
+        move    x0,a
+        abs     a
+        move    a,x1
+        move    x:(r5+$c),b
+        sub     b,a
+        move    x:(r5+$d),b0
+        move    a,x0
+        move    #>$00ba37,y1
+        mac     x0,y1,b
+        move    b1,x:(r5+$c)
+        move    b0,x:(r5+$d)
+        move    x1,a
+        move    b1,y0
+        sub     y0,a
+        move    a,x0
+fzonemid:
+; Gain and bias, the curve, less the curve of the bias, quarter scale.
+        move    x:(r7+$21),y1
+        mpy     x0,y1,a
+        asl     #9,a,a
+        move    x:(r7+$33),y0
+        add     y0,a
+        move    a,x0
+        move    x0,y1
+        mpy     x0,y1,b
+        move    b,y1
+        move    x0,b
+        mac     -x0,y1,b
+        move    x0,a
+        move    b,y1
+        move    x:(r7+$32),x0
+        mac     x0,y1,a
+        move    x:(r7+$34),y0
+        sub     y0,a
+        asr     #2,a,a
+; Tone low-pass: t = lp (a holds q).
+        move    x:(r5+$4),b
+        sub     b,a
+        move    a,x0
+        move    x:(r7+$25),y1
+        mac     x0,y1,b
+        move    b1,x:(r5+$4)
+        move    b1,x0
+        bra     fzsuf
+
+; SUST's middle: two stages and the blended tone.
+fz_sust:
 ; Stage 1: gain (G x 512 at half scale), the curve on the clamp (it stays
 ; inside full scale, W being 1/2). The curve: t = c - c^3 (c^3 as c x the
 ; limited c^2), then c + W t.
@@ -474,6 +503,7 @@ fz_sust:
         mpy     x0,y1,a
         add     y0,a
         move    a,x0
+fzsuf:
 ; VOL, x64 (the makeup is in VOL's run), limited; then the 10 Hz DC blocker
 ; on that, so a clip of the wet signal leaves no DC.
         move    x:(r7+$29),y1
@@ -494,116 +524,6 @@ fz_sust:
         sub     y0,a
         move    a,x0
 ; MIX: wet m + dry N.
-        move    x:(r7+$2b),y1
-        mpy     x0,y1,a
-        move    x:(r0),x0
-        move    x:(r7+$1b),y1
-        mac     x0,y1,a
-        rts
-
-; VINT, CLIP and OCTV, one channel: as fz_sust with the bias, one stage and
-; a low-pass tone; OCTV adds the rectifier after SPUT. One forward branch,
-; one rts.
-fz_one:
-        move    x:(r0),a
-        asr     #1,a,a
-        move    a1,x1
-; Input high-pass.
-        move    x:(r5+$0),b
-        sub     b,a
-        move    x:(r5+$1),b0
-        move    a,x0
-        move    x:(r7+$35),y1
-        mac     x0,y1,b
-        move    b1,x:(r5+$0)
-        move    b0,x:(r5+$1)
-        move    x1,a
-        move    b1,y0
-        sub     y0,a
-; Band-limit.
-        move    x:(r5+$2),b
-        sub     b,a
-        move    a,x0
-        move    x:(r7+$23),y1
-        mac     x0,y1,b
-        move    b1,x:(r5+$2)
-; SPUT.
-        move    b1,a
-        move    x:(r7+$0b),x0
-        move    x:(r7+$0e),y0
-        sub     x0,a
-        tmi     y0,a
-        add     x0,b
-        tpl     y0,b
-        add     b,a
-        move    a,x0
-; OCTV only: the full-wave rectifier, its mean taken off by a 40 Hz
-; high-pass (s += KO (r - s), r - s), so the clipper hears the octave up.
-        move    x:(r7+$1e),b
-        tst     b
-        beq     fzonemid
-        move    x0,a
-        abs     a
-        move    a,x1
-        move    x:(r5+$c),b
-        sub     b,a
-        move    x:(r5+$d),b0
-        move    a,x0
-        move    #>$00ba37,y1
-        mac     x0,y1,b
-        move    b1,x:(r5+$c)
-        move    b0,x:(r5+$d)
-        move    x1,a
-        move    b1,y0
-        sub     y0,a
-        move    a,x0
-fzonemid:
-; Gain and bias, the curve, less the curve of the bias, quarter scale.
-        move    x:(r7+$21),y1
-        mpy     x0,y1,a
-        asl     #9,a,a
-        move    x:(r7+$33),y0
-        add     y0,a
-        move    a,x0
-        move    x0,y1
-        mpy     x0,y1,b
-        move    b,y1
-        move    x0,b
-        mac     -x0,y1,b
-        move    x0,a
-        move    b,y1
-        move    x:(r7+$32),x0
-        mac     x0,y1,a
-        move    x:(r7+$34),y0
-        sub     y0,a
-        asr     #2,a,a
-; Tone low-pass: t = lp (a holds q).
-        move    x:(r5+$4),b
-        sub     b,a
-        move    a,x0
-        move    x:(r7+$25),y1
-        mac     x0,y1,b
-        move    b1,x:(r5+$4)
-        move    b1,x0
-; VOL, x64, limited; then the 10 Hz DC blocker.
-        move    x:(r7+$29),y1
-        mpy     x0,y1,a
-        asl     #6,a,a
-        move    a,x1
-        move    x1,a
-        move    x:(r5+$8),b
-        sub     b,a
-        move    x:(r5+$9),b0
-        move    a,x0
-        move    #>$002ea7,y1
-        mac     x0,y1,b
-        move    b1,x:(r5+$8)
-        move    b0,x:(r5+$9)
-        move    x1,a
-        move    b1,y0
-        sub     y0,a
-        move    a,x0
-; MIX.
         move    x:(r7+$2b),y1
         mpy     x0,y1,a
         move    x:(r0),x0
