@@ -1214,7 +1214,7 @@
       "author": "Zac-Kyoti",
       "sources": {
         "modules/sidechain-compressor/patch_sc_dsp3.asm": "5fb088d39f0fbd325699c9ef870fd3121323f425fffeaaa89a9b6db49a599cca",
-        "modules/sidechain-compressor/manifest.py": "a351dc64c40766fb754d925d913d86f01bf51832ad48521387002374be670f0c"
+        "modules/sidechain-compressor/manifest.py": "1f1baa9128169f65d8483dbbe4d35130e260355c38402a556e1fda4ec48e8b18"
       },
       "fxId": 24,
       "tag": "A",
@@ -1295,7 +1295,7 @@
       "author": "Zac-Kyoti",
       "sources": {
         "modules/sidechain-compressor/patch_sc_dsp3.asm": "5fb088d39f0fbd325699c9ef870fd3121323f425fffeaaa89a9b6db49a599cca",
-        "modules/sidechain-compressor/manifest.py": "a351dc64c40766fb754d925d913d86f01bf51832ad48521387002374be670f0c"
+        "modules/sidechain-compressor/manifest.py": "1f1baa9128169f65d8483dbbe4d35130e260355c38402a556e1fda4ec48e8b18"
       },
       "fxId": 24,
       "tag": "B",
