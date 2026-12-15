@@ -32,8 +32,8 @@ _spec = importlib.util.spec_from_file_location('stock_hook_private_paths', _ROOT
 _private = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(_private)
 
 SOURCE_PINS = {
-    'modules/sidechain-compressor/manifest.py': 'ad3a66d0644a61a8b388f4ca75cd59987e61f527c26c603c71e96bd1ecce7418',
-    'modules/sidechain-compressor/patch_sidechain.s': '0cbd52f14497253f067f91f54e9bbeb96176e73bb8a438edb89aaf3d09abd325',
+    'modules/sidechain-compressor/manifest.py': 'a351dc64c40766fb754d925d913d86f01bf51832ad48521387002374be670f0c',
+    'modules/sidechain-compressor/patch_sidechain.s': '83e09ba658525f82510d3c9cbc17478863110c5923cd13840b92a938bb87de27',
     'modules/sidechain-compressor/ui_switch.s': '643c8e68a6f914896740406599369c5d6e0112f1b2f388233a2bfcda10b7b4ab',
     'modules/output-matrix/manifest.py': 'd127a26b6d4b32ce90d1dba2bd966b0071dcccb05065b8797b6e8099db05746b',
     'modules/output-matrix/matrix.s': 'b7ae0b9378502c35333b260ae857e19cd2fd83af7be61407fff24ce2c97519b1',
@@ -126,8 +126,8 @@ sk_next:
         rts
 '''
 # Sidechain's units as the author built them (manifest.py's references): source, origin, bytes, SHA-256.
-SC_REFERENCES = (('modules/sidechain-compressor/patch_sidechain.s', 0x400d7000, 698,
-                  '976f9f958bf378f54d92f66719f9f59388aec7170efbe78c80b74d7ac7771a35'),
+SC_REFERENCES = (('modules/sidechain-compressor/patch_sidechain.s', 0x400d7000, 730,
+                  '345ab0446d929d10c81dcd9899052c065168aaedf0469dd26de6f0ceea379888'),
                  ('modules/sidechain-compressor/ui_switch.s', 0x400d7300, 616,
                   'b2c45834b780a1e8b361c1104fca7a875ad25fdcc89a578b6d13d2ec9d2d6978'))
 

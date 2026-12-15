@@ -6,7 +6,7 @@ from pathlib import Path
 import unittest
 
 APP = Path(__file__).resolve().parents[2]
-RECORD = json.loads((APP / 'sdk/imports/sidechain-compressor-ad7ecd2.json').read_text())
+RECORD = json.loads((APP / 'sdk/imports/sidechain-compressor-324399e.json').read_text())
 FOLDER = APP / RECORD['root']
 IMAGE = 'fb7c5e31ce9535f86b3bcc86830df75eba409bb4c5570f48cd9da3bd6545d2cc'
 # 0.2.2's hardware report: the module beside Direct Jump, its ColdFire units in the DRAM runtime (#1175).
@@ -22,7 +22,7 @@ def proofs(name):
 class SidechainCompressor(unittest.TestCase):
     def test_pins_and_authored_file_identities(self):
         # The author's own Modwerk copy of the module (modwerk-modules/sidechain-compressor), byte for byte.
-        self.assertEqual(RECORD['revision'], 'ad7ecd2e85fc9622007601b56a7d18b6c031d7c2')
+        self.assertEqual(RECORD['revision'], '324399ec35f3bea5a6bed42da5631f35fe8f87cf')
         self.assertEqual(RECORD['authorPin']['revision'], RECORD['revision'])
         paths = [entry['path'] for entry in RECORD['files']]
         self.assertEqual(len(paths), len(set(paths)))
@@ -90,21 +90,23 @@ class SidechainCompressor(unittest.TestCase):
         self.assertEqual(document['source']['path'], 'modwerk-modules/sidechain-compressor')
         for version in (capture['moduleVersion'], q['moduleVersion']):
             self.assertEqual(version, document['version'])
-        # The screenshots and the composition proofs: the shared builder's native image of the module alone (0.2.1's bytes,
-        # unchanged in 0.2.2). The hardware report: the image flashed, with the units in the DRAM runtime.
-        self.assertEqual(capture['imageSha256'], IMAGE)
+        # The hardware report: the image flashed, with the units in the DRAM runtime.
         for sha in (q['imageSha256'], q['hardware']['imageSha256']):
             self.assertEqual(sha, FLASHED)
         self.assertEqual(q['hardware']['sourceRevision'], RECORD['revision'])
-        self.assertEqual(capture['source']['manifestSha256'], hashlib.sha256((FOLDER / 'manifest.py').read_bytes()).hexdigest())
+        # The screenshots (0.2.3): the LCD of a unit over USB, this version's package in a trial on a development twin of the
+        # base; the record names the twin's MAIN image, its base identity, the package and the source revision.
+        self.assertTrue(capture['hardware'])
+        self.assertEqual(capture['sourceRevision'], RECORD['revision'])
+        shots = {image['path']: image['sha256'] for image in capture['images']}
         self.assertEqual(len(document['media']), 3)
         for entry in document['media']:
-            self.assertEqual(entry['captureType'], 'emulator')
+            self.assertEqual(entry['captureType'], 'hardware')
             self.assertEqual(entry['otUi']['moduleVersion'], document['version'])
-            self.assertEqual(entry['otUi']['imageSha256'], IMAGE)
+            self.assertEqual(entry['otUi']['imageSha256'], capture['imageSha256'])
             name = Path(entry['path']).name
-            self.assertEqual(hashlib.sha256((FOLDER / entry['path']).read_bytes()).hexdigest(), capture['screenshots'][name])
-            self.assertEqual(capture['composedImage']['screenshots'][name], capture['screenshots'][name])
+            self.assertEqual(hashlib.sha256((FOLDER / entry['path']).read_bytes()).hexdigest(), shots[name])
+        # The composition proofs: the shared builder's native image of the module alone (0.2.1's bytes, unchanged since).
         # The committed fingerprints pin the flashed image and the documented counts.
         composition, visible = proofs('sidechain-composition-proofs.json'), proofs('sidechain-visible-proofs.json')
         alone = next(p for p in composition if p['moduleIds'] == ['sidechain-compressor'] and p['keepStockFx2'])
