@@ -2,6 +2,7 @@
 """Writes engine.asm from reference.py's constants: python3 -B gen_engine.py. verify.py holds the result to the
 model bit for bit; edit this file, not engine.asm."""
 import pathlib
+import re
 import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -13,12 +14,66 @@ def h(v):
     return "$%06x" % (v & 0xffffff)
 
 
+# A displaced move with a data-ALU register is one word for displacements -64..63 and two past them, so four words named
+# only through X() (never walked by r1) sit under $40 in place of words named less often: the code names each word by its
+# meaning (reference.py's offset) and X() places it.
+PLACE = {0x4b: 0x34, 0x5b: 0x36, 0x36: 0x5b, 0x5a: 0x37, 0x37: 0x5a, 0x63: 0x3c, 0x3c: 0x63}
+
+
+R1 = None   # while set, r1 holds r7 + R1 and X() names the words past $3f through it (one word, as x:(r1+d) is)
+
+
 def X(off):
+    off = PLACE.get(off, off)
+    if R1 is not None and off > 0x3f:
+        return "x:(r1+$%02x)" % (off - R1)
     return "x:(r7+$%02x)" % off
 
 
+def r1_on():
+    """r1 = r7 + $3f for the code that follows (lua, one word), so it names the state past $3f in one-word moves."""
+    global R1
+    R1 = 0x3f
+    return L("lua     (r7+$3f),r1")
+
+
+def r1_off():
+    global R1
+    R1 = None
+    return ""
+
+
+SHORT_MOVE = re.compile(r"^move    #>\$?([0-9a-f]+),(x0|x1|y0|y1|a|b|n[0-7])$")
+SHORT_ALU = re.compile(r"^(cmp|add|sub)     #>\$([0-9a-f]{6}),(a|b)$")
+
+
+def short(i):
+    """The chip's one-word immediate where it has one for the same value, in the forms shipped modules run on units: a
+    word whose low 16 bits are clear into x0-y1, a or b (`move #$xx`, the byte is bits 23-16, sign-extended as the long
+    form is), 0-255 into an n register (`move #<`), and 0-63 into cmp, add or sub (`#<`)."""
+    m = SHORT_MOVE.match(i)
+    if m:
+        v, reg = int(m.group(1), 16), m.group(2)
+        if reg.startswith("n"):
+            return f"move    #<${v:x},{reg}" if v < 256 else i
+        if v & 0xffff == 0:
+            return f"move    #${v >> 16:x},{reg}"
+        return i
+    m = SHORT_ALU.match(i)
+    if m and int(m.group(2), 16) < 64:
+        return f"{m.group(1)}     #<${int(m.group(2), 16):x},{m.group(3)}"
+    return i
+
+
 def L(*ins):
-    return "".join("        " + i + "\n" for i in ins)
+    return "".join("        " + note(short(i)) + "\n" for i in ins)
+
+
+def note(i):
+    """A word X() names through r1 carries its r7 offset as a comment, so verify.py's state gate (which reads the
+    source's x:(r7+$nn)) sees every state word the engine names."""
+    m = re.search(r"x:\(r1\+\$([0-9a-f]{2})\)", i) if R1 is not None else None
+    return f"{i:<40}; x:(r7+${R1 + int(m.group(1), 16):02x})" if m else i
 
 
 def knob(off, mask, dst):
@@ -113,9 +168,9 @@ def init():
 def mode_logic():
     s = "; MODE: at once on the first call; a change fades the wet out and swaps once it is nearly silent\n"
     s += L("move    x:(r6+$c),a", "and     #>$7f0000,a", "move    #>$030000,x0", "cmp     x0,a", "tgt     x0,a",
-           f"move    a1,{X(0x27)}", f"move    {X(0x22)},a", "tst     a", "bne     pbm1", "bsr     pbmd", "clr     a",
-           f"move    a,{X(0x21)}", "bra     pbm9")
-    s += "pbm1:\n" + L(f"move    {X(0x21)},a", "tst     a", "beq     pbm2", f"move    {X(0x11)},a", "cmp     #>$001000,a", "bge     pbm9", "bsr     pbmd", "clr     a", f"move    a,{X(0x21)}", "bra     pbm9")
+           f"move    a1,{X(0x27)}", f"move    {X(0x22)},a", "tst     a", "beq     pbmx")
+    s += L(f"move    {X(0x21)},a", "tst     a", "beq     pbm2", f"move    {X(0x11)},a", "cmp     #>$001000,a", "bge     pbm9")
+    s += "pbmx:\n" + L("bsr     pbmd", "clr     a", f"move    a,{X(0x21)}", "bra     pbm9")
     s += "pbm2:\n" + L(f"move    {X(0x27)},a", f"move    {X(0x20)},x0", "cmp     x0,a", "beq     pbm9", "move    #>$1,x0",
                       f"move    x0,{X(0x21)}")
     s += "pbm9:\n"
@@ -149,7 +204,7 @@ def full_call():
     s += "; split anywhere: 10 December 2026, bcab56a8 latched them). Not the dispatcher's a register (6a28f3c6)\n"
     s += L("clr     b", "move    #>$1,y0", "move    n7,a", "asl     a", "move    r0,x0", "add     x0,a", "and     #>$00001f,a",
            "teq     y0,b", f"move    {X(0x22)},a", "tst     a", "teq     y0,b", f"move    {X(0x35)},a", "tst     a", "tne     y0,b",
-           f"move    b1,{X(0x34)}", "tst     b", "bne     pbfu", f"move    y0,{X(0x35)}", "clr     a", f"move    a,{X(0x10)}",
+           "tst     b", "bne     pbfu", f"move    y0,{X(0x35)}", "clr     a", f"move    a,{X(0x10)}",
            f"move    a,{X(0x07)}", "bra     pblp")
     s += "pbfu:\n" + L("clr     a", f"move    a,{X(0x35)}", "move    #>$ffffff,m1", "move    #>$ffffff,m3")
     s += mode_logic()
@@ -195,26 +250,29 @@ def pitch():
     s += knob(0x1, 0x7fffff, "x0") + L("move    x0,b", "sub     #>$400000,b", "move    b,x0",
                                          f"move    #>{h(R.K_FINE)},y1", "mpy     x0,y1,a", f"move    a,{X(0x1a)}")
     s += knob(0xe, 0x7f0000, "x0") + L(f"move    #>{h(R.K_DTUN)},y1", "mpy     x0,y1,a", f"move    a,{X(0x2c)}")
-    v1 = (knob(0x0, 0x7fffff, "x0") + L(f"move    x0,{X(0x1e)}", f"move    {X(0x2c)},x0", f"move    x0,{X(0x1b)}", "move    r7,r1",
-          "move    #>$40,n1", "move    (r1)+n1", f"move    {X(0x3d)},a", "bsr     pbvp"))
-    v2 = (knob(0x2, 0x7fffff, "x0") + L(f"move    x0,{X(0x1e)}", f"move    {X(0x2c)},a", "neg     a", f"move    a,{X(0x1b)}",
-          "move    r7,r1", "move    #>$50,n1", "move    (r1)+n1", f"move    {X(0x3d)},a", "add     #>$400000,a", "move    a1,x0",
+    v1 = (knob(0x0, 0x7fffff, X(0x1e)) + L(f"move    {X(0x2c)},x0", f"move    x0,{X(0x1b)}", "lua     (r7+$20),r1",
+          "lua     (r1+$20),r1", f"move    {X(0x3d)},a", "bsr     pbvp"))
+    v2 = (knob(0x2, 0x7fffff, X(0x1e)) + L(f"move    {X(0x2c)},a", "neg     a", f"move    a,{X(0x1b)}",
+          "lua     (r7+$28),r1", "lua     (r1+$28),r1", f"move    {X(0x3d)},a", "add     #>$400000,a", "move    a1,x0",
           "move    x0,a", "bsr     pbvp"))
-    s += L(f"move    {X(0x22)},a", "tst     a", "bne     pbv1") + v1 + v2 + L("bra     pbv9")
-    s += "pbv1:\n" + L(f"move    {X(0x63)},a", "tst     a", "bne     pbv2", "move    #>$1,x0", f"move    x0,{X(0x63)}") + v1 + L("bra     pbv9")
-    s += "pbv2:\n" + L("clr     a", f"move    a,{X(0x63)}") + v2
-    s += "pbv9:\n"
+    # one copy of each voice's call: the first call runs voice 1 then voice 2 (pbv1 asks again), later calls one in turn
+    s += L(f"move    {X(0x22)},a", "tst     a", "beq     pbva", f"move    {X(0x63)},a", "tst     a", "bne     pbv2", "move    #>$1,x0",
+           f"move    x0,{X(0x63)}")
+    s += "pbva:\n" + v1 + L(f"move    {X(0x22)},a", "tst     a", "bne     pbv9", "bra     pbv1")
+    s += "pbv2:\n" + L("clr     a", f"move    a,{X(0x63)}")
+    s += "pbv1:\n" + v2
+    s += "pbv9:\n" + r1_on()
     s += "; GLID: the lower half glides by g = (c0 - GLID c1)^32 a call (1 at 0: at once); the upper half is at once, and a\n"
     s += "; trig (this full call is the frame's last: under a split, the one starting at the trig) starts the dive at\n"
     s += "; q/4 = min(2 GLID - 1/2, QMAX), falling by k = (c0' - GLID c1')^4 a call; squared as mpy x0,y1\n"
     s += knob_low(0xd, "x0") + L("move    x0,a", "cmp     #>$400000,a", "bge     pbg1", f"move    #>{h(R.GL_C1)},y1",
                                  f"move    #>{h(R.GL_C0)},b", "mac     -x0,y1,b")
-    s += L("move    b,x0", "move    b,y1", "mpy     x0,y1,b") * R.GL_M
+    s += L(f"do      #{R.GL_M},>pbgq", "move    b,x0", "move    b,y1", "mpy     x0,y1,b") + "pbgq:\n"
     s += L("move    #>$7fffff,x0", "tst     a", "teq     x0,b", f"move    b,{X(0x25)}",
            f"move    #>{h(R.QUARTER)},x0", f"move    x0,{X(0x08)}", "bra     pbdq")
     s += "pbg1:\n" + L("move    #>$7fffff,x1", f"move    x1,{X(0x25)}", "move    x:(r6+$12),b", f"and     #>{h(R.TRIG)},b",
                       "beq     pbg2", f"move    #>{h(R.DV_C1)},y1", f"move    #>{h(R.DV_C0)},b", "mac     -x0,y1,b")
-    s += L("move    b,x0", "move    b,y1", "mpy     x0,y1,b") * R.DV_M
+    s += L(f"do      #{R.DV_M},>pbgk", "move    b,x0", "move    b,y1", "mpy     x0,y1,b") + "pbgk:\n"
     s += L(f"move    b,{X(0x3c)}", "asl     a", "sub     #>$400000,a", f"move    #>{h(R.QMAX)},y0", "cmp     y0,a", "tgt     y0,a",
            f"move    a,{X(0x08)}", "bra     pbdw")
     s += "; the dive falls: q/4 - k q/4, no lower than 1/4 (QUARTER, where it lands exactly)\n"
@@ -291,15 +349,17 @@ def quiet_and_targets():
     s += "; voice 1's delay base: DMIN + K (voice 2's slides to its target a sample a sample in the loop)\n"
     s += L(f"move    {X(0x38)},a", f"add     #>{h(R.DMIN)},a", f"move    a1,{X(0x4c)}")
     s += "; the splice: each voice's silent head tries one more offset (or the window changes); not on the first call\n"
-    s += L(f"move    {X(0x22)},a", "tst     a", "beq     pbsy", "move    r7,r1", "move    #>$40,n1", "move    #>$10,n3",
-           "move    (r1)+n1", "move    #>$10,n1", "move    #>$10,n5", "bsr     pbss", "move    (r1)+n1", "bsr     pbss",
+    # r1 is still r7 + $3f here: one up, voice 1
+    s += r1_off() + L(f"move    {X(0x22)},a", "tst     a", "beq     pbsy", "lua     (r1+1),r1", "move    #>$10,n3",
+           "move    #>$10,n1", "move    #>$10,n5", "bsr     pbss", "move    (r1)+n1", "bsr     pbss",
            "move    (r1)-n1")
     s += "pbsy:\n" + L("move    #>$1,x0", f"move    x0,{X(0x22)}", "bsr     pbpp")
     return s
 
 
 def sample_loop():
-    s = "; The sample loop\n" + "pblp:\n" + L("move    #>$1,n0", "move    #>$2,n5", "do      n7,>pbsl")
+    s = "; The sample loop (r1 = r7 + $3f and linear: a light call comes here straight from proc)\n" + "pblp:\n" + r1_on()
+    s += L("move    #>$ffffff,m1", "move    #>$1,n0", "move    #>$2,n5", "do      n7,>pbsl")
     for r in R.RUNS:
         s += L(f"move    {X(r)},a", f"move    {X(r + 1)},x0", "add     x0,a", f"move    a,{X(r)}")
     s += "; the frame; the call's input OR'd (nonzero: something came in)\n"
@@ -339,7 +399,7 @@ def sample_loop():
            "mac     x0,y1,a", "move    a,x:(r0)+")
     s += L(f"move    {X(0x29)},x0", "mpy     x0,y1,a", "add     x0,a", f"move    {X(0x0e)},x0", "move    x1,y1", "mac     x0,y1,a",
            "mac     x0,y1,a", "move    a,x:(r0)+")
-    s += "pbsl:\n" + L("nop", "rts")
+    s += "pbsl:\n" + L("nop", "rts") + r1_off()
     return s
 
 
@@ -453,8 +513,7 @@ def search():
     s += "pbsg:\n" + L(f"move    {X(0x32)},b", "move    x:(r1+7),x0", "add     x0,b")
     s += wrap("b", "a")
     s += L("asl     b", f"move    {X(0x00)},x0", "add     x0,b", "move    b1,r3", f"move    {X(0x31)},r5", "clr     b")
-    for _ in range(4):
-        s += L("move    y:(r5)+n5,a", "move    y:(r3)+n3,x0", "sub     x0,a", "abs     a", "add     a,b")
+    s += L("do      #4,>pbse", "move    y:(r5)+n5,a", "move    y:(r3)+n3,x0", "sub     x0,a", "abs     a", "add     a,b") + "pbse:\n"
     s += L("move    b,x0", "move    x:(r1+9),a", "cmp     x0,a", "ble     pbsh", "move    x0,x:(r1+9)", "move    x:(r1+7),x0",
            "move    x0,x:(r1+8)", "move    x:(r1+6),a", "cmp     #>$000001,a", "bne     pbsi", "move    x0,x:(r1+3)",
            "bra     pbsh")
@@ -469,22 +528,39 @@ def search():
 def modes():
     s = "; The mode asked for ($27): the crossfade, K, the search's step, the window's limits and the three windows; both\n"
     s += "; voices on the mode's middle window; offsets and searches clear\n"
-    s += "pbmd:\n" + L(f"move    {X(0x27)},a", f"move    a1,{X(0x20)}", "clr     b", f"move    b,{X(0x43)}", f"move    b,{X(0x44)}",
+    s += "pbmd:\n" + r1_on() + L(f"move    {X(0x27)},a", f"move    a1,{X(0x20)}", "clr     b", f"move    b,{X(0x43)}", f"move    b,{X(0x44)}",
                       f"move    b,{X(0x46)}", f"move    b,{X(0x53)}", f"move    b,{X(0x54)}", f"move    b,{X(0x56)}", "move    #>$010000,x0",
                       "cmp     x0,a", "beq     pbd1", "move    #>$020000,x0", "cmp     x0,a", "beq     pbd2")
 
-    def table(m):
+    # Each mode writes its own words; the words SMTH and TIGHT share are written once (pbd3), and every mode leaves its
+    # middle window in x1, its up window in y0 and 2^25 / the middle window in y1 for the tail (pbd9), which writes the
+    # words made from them and the start phase P0. The same values land in the same words as one table a mode did.
+    def own(m):
         mm, k, st, c, hwm, twoc, ls, lm, lu = R.MODES[m]
         for w in (ls, lm, lu):
             assert w & (w - 1) == 0      # L a power of two: whole(p + 1/2) = whole(p) xor L/2
-        vals = ((mm, 0x0b), (k, 0x38), (st, 0x39), (R.HALF - c, 0x3f), (hwm, 0x3a), (twoc, 0x3b), (ls, 0x09), (lm, 0x0a),
-                (lu, 0x23), (lm, 0x41), (lm, 0x51), (lm >> 1, 0x4e), (lm >> 1, 0x5e), ((1 << 25) // lm, 0x60),
-                ((1 << 25) // lm, 0x70), (R.P0, 0x40), (R.P0, 0x45), (R.P0, 0x50), (R.P0, 0x55), (lm, 0x4f), (lm, 0x5f))
-        return "".join(L(f"move    #>{h(v)},x0", f"move    x0,{X(off)}") for v, off in vals)
-    s += table(0) + L("bra     pbd9")
-    s += "pbd1:\n" + table(1) + L("bra     pbd9")
-    s += "pbd2:\n" + table(2)
-    s += "pbd9:\n"
+        return ({0x0b: mm, 0x38: k, 0x39: st, 0x3f: R.HALF - c, 0x3a: hwm, 0x3b: twoc, 0x09: ls},
+                (lm, lu, (1 << 25) // lm))
+
+    def words(vals):
+        return "".join(L(f"move    #>{h(v)},x0", f"move    x0,{X(off)}") for off, v in vals.items())
+
+    def regs(r):
+        lm, lu, inv = r
+        return L(f"move    #>{h(lm)},x1", "move    x1,y0" if lu == lm else f"move    #>{h(lu)},y0", f"move    #>{h(inv)},y1")
+    (w0, r0), (w1, r1), (w2, r2) = own(0), own(1), own(2)
+    both = {off: v for off, v in w0.items() if w1[off] == v}
+    s += words({o: v for o, v in w0.items() if o not in both}) + regs(r0) + L("bra     pbd3")
+    s += "pbd1:\n" + words({o: v for o, v in w1.items() if o not in both}) + regs(r1)
+    s += "pbd3:\n" + words(both) + L("bra     pbd9")
+    s += "pbd2:\n" + words(w2) + regs(r2)
+    s += "pbd9:\n" + L(f"move    x1,{X(0x0a)}", f"move    y0,{X(0x23)}")
+    for off in (0x41, 0x51, 0x4f, 0x5f):
+        s += L(f"move    x1,{X(off)}")
+    s += L("move    x1,a", "asr     a", f"move    a1,{X(0x4e)}", f"move    a1,{X(0x5e)}", f"move    y1,{X(0x60)}", f"move    y1,{X(0x70)}",
+           f"move    #>{h(R.P0)},x0")
+    for off in (0x40, 0x45, 0x50, 0x55):
+        s += L(f"move    x0,{X(off)}")
     s += phase_steps()
     return s
 
@@ -493,13 +569,13 @@ def phase_steps():
     """Each voice's step x Lr a sample, rounded to 24 bits at $v+d, and voice 1's heads' delay bases + offsets ($4a A, $62 B):
     at the end of a full call (the steps, the base, the windows and the splice's offsets set) and when MODE sets them."""
     s = "; each voice's phase step x Lr and voice 1's heads' bases, for the loop (falls through from pbmd)\n"
-    s += "pbpp:\n"
+    s += "pbpp:\n" + r1_on()
     for v in (0x40, 0x50):
         s += L(f"move    {X(v + 0x20)},y1", "clr     a", "move    #>$800000,a0", f"move    {X(v + 2)},x0", "mac     x0,y1,a",
                f"move    a1,{X(v + 13)}")
     s += L(f"move    {X(0x4c)},a", f"move    {X(0x4c)},b", f"move    {X(0x43)},x0", "add     x0,a", f"move    {X(0x44)},x0",
            "add     x0,b", f"move    a1,{X(0x4a)}", f"move    b1,{X(0x62)}")
-    return s + L("rts")
+    return s + L("rts") + r1_off()
 
 
 def proc():
