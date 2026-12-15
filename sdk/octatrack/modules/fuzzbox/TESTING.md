@@ -296,3 +296,42 @@ At the developer's request (several of their effects on T1-T4 met MEMORY FULL: t
 - **Bit for bit:** `verify.py` every gate passes against `reference.py`; `test_reference.py` 19/19. Before/after renders of the kept build's engine (package 0ddbf0c5, rebuilt first from this branch: same SHA-256) against the new one in dsp_host on the same inputs and knob rows: 54 cases, 1,204,224 output samples, **every sample identical**: the defaults and the dearest in each MODE, every knob at 0 and 127, each knob alone at 0, 1, 64, 126 and 127, the dearest split at 7, a near-silent input, silence into a burst, four moving patterns (every knob swept and jumped, MODE through all four and one past), the moving pattern at every split 1-15, garbage state, two instances, four instances over two cores.
 - **Package:** `npm run module:dev -- fuzzbox --build-only`: SHA-256 `756c26df539bcc61ab9b0a4db1b11fcb7e4ef5dc35d1fb33e8a9b1a42c133fe8` (module e2b0ff5e, DSP effect 10, 476 words). **Not run on a unit:** it sounds as 0ddbf0c5 by construction, but the new code's placement and the `jmp (r3)` dispatch want the test procedure on the unit before it replaces the kept build. `module:doctor` stays red on the qualification hash and the committed package's fingerprint until then.
 - **Not done:** the six glides as a DO loop (about 22 words) would write their runs through r4, which verify.py's state gate cannot see; they stay six r7-displaced glides.
+
+### Test procedure on package 756c26df, the shrink (14 December 2026, twin 117eb07f, A01 Part 1)
+
+`npm run test:procedure -- fuzzbox --package <scratchpad>/shrink2/fuzzbox.mwrm --share /tmp/modwerk-share.sock --no-emulator --soak-pc-channel 11 --soak-auto-channel 11` on revision 55bf5e597 (clean), package SHA-256 `756c26df539bcc61ab9b0a4db1b11fcb7e4ef5dc35d1fb33e8a9b1a42c133fe8`, 555 s, on the developer's MKII: development twin 117eb07f RAM-booted from the flashed base ddb56b72, test project bank A, Part 1. Record: scratchpad `unit-fuzzbox9b/`. **Result: passed on the unit.**
+
+| # | Step | Result |
+|---|---|---|
+| 1 | Software checks | passed |
+| 2 | Beside every other module | passed |
+| 3 | Name the build | passed |
+| 4 | DSP cost model | passed |
+| 5 | Emulator rehearsal | not run: no emulator session: left out with --no-emulator |
+| 6 | Read the unit | passed |
+| 7 | Scripted unit pass | passed |
+| 8 | Soak | passed |
+| 9 | Cost on the unit | passed |
+| 10 | Put back | passed |
+| 11 | Agent by hand | to do |
+| 12 | Submitter's own stage | to do |
+
+- **Self-test (step 7):** selftest passed; modules 1/1 intact, 1 with DSP effects; together 1/1 ran (last batch - - - - 0xa - - -), peaks CPU 70.9% T1-4 34.6% T5-8 52.6%; longest frame 380 us; card set 4, 0/1.
+- **Alone (step 7):** FUZZBOX on FX2 alone: T1 peak 442 per mille of a frame, admitted in 118 ms, T5 peak 525 per mille of a frame, admitted in 118 ms.
+- **All at once, playing (FUZZBOX, FUZZBOX, FUZZBOX, FUZZBOX, FUZZBOX, FUZZBOX, FUZZBOX, refused): CPU 732, T1-4 peak 729, T5-8 peak 718** per mille.
+- **Part switches: 12 of 12 ran their own effects within 3 s.**
+- **Soak (step 8):** 2400 operations in 122 s, 0 pattern changes, health median 12 ms (p95 13, most 18), CPU peak 460 per mille; the trial's verdict: no crash, stall, freeze or skipped track logged during the trial. The soak's program changes moved no pattern (0 pattern changes, CPU peak 460 against about 950 in the soaks earlier that evening), so this soak did not load the unit with pattern switching.
+- **Cost on the unit (step 9, T1 FX2, transport playing):** at rest frame +0, cpu -0.4; in use frame +0, cpu +0.1, DSP +9.1/+0.3 (peak +9.8/+0.1). Curve on T1 T3 T6 T7: +-0.9, +-6.5, +-0.6, +-7.8 -> rest 5.9, first 0, each 0. Admission: empty admitted, longest frame 37.2 %, 0 dropped, 0 stalls; medium admitted, longest frame 91.1 %, 0 dropped, 0 stalls. The model (evidence/performance.json): 283.7 executed instructions a sample at its dearest, 9.1 % of a core's 3,120.
+- **Earlier attempt:** `unit-fuzzbox9/` (revision 353218c1f, 36 s): step 1 failed: `module:doctor --procedure` said "package fingerprint: the committed packages were built from different module code"; the packages had not yet been rebuilt and imported. Nothing reached the unit.
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| an effect slot | FX1 and FX2, both DSP cores, eight instances at once; one edited while another plays | - | not run: two instances with different settings on both FX slots, one edited while another plays, is step 11 by hand (step 7 only picked it everywhere at once) |
+| memory | the module pool nearly full; a delay buffer next to it; the largest set it can join | - | not run: beside other modules on the same core (MEMORY FULL) is step 11 by hand or the author's set |
+| persistence | saved in a Part, then a Part reload, a project reload and a power cycle; removed while a saved Part still names it | - | not run: Part save, project reload and power cycle need the Keep and the power cycle, which are the author's (step 12) |
+| the loader | install, replace, remove and Undo; a set the base refuses rolls back whole; the pool full; a trial that expires with a page open | - | not run: install, replace, remove and Undo by hand are step 11; nothing was kept |
+| DSP code | DSP FULL; both cores; the receiver window; pipeline stalls the instruction count hides | - | not run: DSP FULL beside other modules on both cores is step 11 by hand |
+| the USB link | USB unplugged mid-transfer; the host silent until the base rolls back; a reconnect | - | not run: unplugging USB mid-transfer is step 11 by hand |
+| load and admission | the pick at the 85 % line with the delays quiet and open; the guard counters while playing | - | not run: the pick at the 85 % line by hand is step 11 (step 9's admission readings are above) |
+
+Not yet heard by the author; step 11 (agent by hand) to do, then the author's own stage (step 12). Nothing was kept: every trial rolled back.
