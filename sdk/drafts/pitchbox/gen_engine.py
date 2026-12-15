@@ -20,27 +20,8 @@ def h(v):
 PLACE = {0x4b: 0x34, 0x5b: 0x36, 0x36: 0x5b, 0x5a: 0x37, 0x37: 0x5a, 0x63: 0x3c, 0x3c: 0x63}
 
 
-R1 = None   # while set, r1 holds r7 + R1 and X() names the words past $3f through it (one word, as x:(r1+d) is)
-
-
 def X(off):
-    off = PLACE.get(off, off)
-    if R1 is not None and off > 0x3f:
-        return "x:(r1+$%02x)" % (off - R1)
-    return "x:(r7+$%02x)" % off
-
-
-def r1_on():
-    """r1 = r7 + $3f for the code that follows (lua, one word), so it names the state past $3f in one-word moves."""
-    global R1
-    R1 = 0x3f
-    return L("lua     (r7+$3f),r1")
-
-
-def r1_off():
-    global R1
-    R1 = None
-    return ""
+    return "x:(r7+$%02x)" % PLACE.get(off, off)
 
 
 SHORT_MOVE = re.compile(r"^move    #>\$?([0-9a-f]+),(x0|x1|y0|y1|a|b|n[0-7])$")
@@ -66,14 +47,8 @@ def short(i):
 
 
 def L(*ins):
-    return "".join("        " + note(short(i)) + "\n" for i in ins)
+    return "".join("        " + short(i) + "\n" for i in ins)
 
-
-def note(i):
-    """A word X() names through r1 carries its r7 offset as a comment, so verify.py's state gate (which reads the
-    source's x:(r7+$nn)) sees every state word the engine names."""
-    m = re.search(r"x:\(r1\+\$([0-9a-f]{2})\)", i) if R1 is not None else None
-    return f"{i:<40}; x:(r7+${R1 + int(m.group(1), 16):02x})" if m else i
 
 
 def knob(off, mask, dst):
@@ -261,7 +236,7 @@ def pitch():
     s += "pbva:\n" + v1 + L(f"move    {X(0x22)},a", "tst     a", "bne     pbv9", "bra     pbv1")
     s += "pbv2:\n" + L("clr     a", f"move    a,{X(0x63)}")
     s += "pbv1:\n" + v2
-    s += "pbv9:\n" + r1_on()
+    s += "pbv9:\n"
     s += "; GLID: the lower half glides by g = (c0 - GLID c1)^32 a call (1 at 0: at once); the upper half is at once, and a\n"
     s += "; trig (this full call is the frame's last: under a split, the one starting at the trig) starts the dive at\n"
     s += "; q/4 = min(2 GLID - 1/2, QMAX), falling by k = (c0' - GLID c1')^4 a call; squared as mpy x0,y1\n"
@@ -349,8 +324,7 @@ def quiet_and_targets():
     s += "; voice 1's delay base: DMIN + K (voice 2's slides to its target a sample a sample in the loop)\n"
     s += L(f"move    {X(0x38)},a", f"add     #>{h(R.DMIN)},a", f"move    a1,{X(0x4c)}")
     s += "; the splice: each voice's silent head tries one more offset (or the window changes); not on the first call\n"
-    # r1 is still r7 + $3f here: one up, voice 1
-    s += r1_off() + L(f"move    {X(0x22)},a", "tst     a", "beq     pbsy", "lua     (r1+1),r1", "move    #>$10,n3",
+    s += L(f"move    {X(0x22)},a", "tst     a", "beq     pbsy", "lua     (r7+$20),r1", "lua     (r1+$20),r1", "move    #>$10,n3",
            "move    #>$10,n1", "move    #>$10,n5", "bsr     pbss", "move    (r1)+n1", "bsr     pbss",
            "move    (r1)-n1")
     s += "pbsy:\n" + L("move    #>$1,x0", f"move    x0,{X(0x22)}", "bsr     pbpp")
@@ -358,8 +332,7 @@ def quiet_and_targets():
 
 
 def sample_loop():
-    s = "; The sample loop (r1 = r7 + $3f and linear: a light call comes here straight from proc)\n" + "pblp:\n" + r1_on()
-    s += L("move    #>$ffffff,m1", "move    #>$1,n0", "move    #>$2,n5", "do      n7,>pbsl")
+    s = "; The sample loop\n" + "pblp:\n" + L("move    #>$1,n0", "move    #>$2,n5", "do      n7,>pbsl")
     for r in R.RUNS:
         s += L(f"move    {X(r)},a", f"move    {X(r + 1)},x0", "add     x0,a", f"move    a,{X(r)}")
     s += "; the frame; the call's input OR'd (nonzero: something came in)\n"
@@ -399,7 +372,7 @@ def sample_loop():
            "mac     x0,y1,a", "move    a,x:(r0)+")
     s += L(f"move    {X(0x29)},x0", "mpy     x0,y1,a", "add     x0,a", f"move    {X(0x0e)},x0", "move    x1,y1", "mac     x0,y1,a",
            "mac     x0,y1,a", "move    a,x:(r0)+")
-    s += "pbsl:\n" + L("nop", "rts") + r1_off()
+    s += "pbsl:\n" + L("nop", "rts")
     return s
 
 
@@ -528,7 +501,7 @@ def search():
 def modes():
     s = "; The mode asked for ($27): the crossfade, K, the search's step, the window's limits and the three windows; both\n"
     s += "; voices on the mode's middle window; offsets and searches clear\n"
-    s += "pbmd:\n" + r1_on() + L(f"move    {X(0x27)},a", f"move    a1,{X(0x20)}", "clr     b", f"move    b,{X(0x43)}", f"move    b,{X(0x44)}",
+    s += "pbmd:\n" + L(f"move    {X(0x27)},a", f"move    a1,{X(0x20)}", "clr     b", f"move    b,{X(0x43)}", f"move    b,{X(0x44)}",
                       f"move    b,{X(0x46)}", f"move    b,{X(0x53)}", f"move    b,{X(0x54)}", f"move    b,{X(0x56)}", "move    #>$010000,x0",
                       "cmp     x0,a", "beq     pbd1", "move    #>$020000,x0", "cmp     x0,a", "beq     pbd2")
 
@@ -569,13 +542,13 @@ def phase_steps():
     """Each voice's step x Lr a sample, rounded to 24 bits at $v+d, and voice 1's heads' delay bases + offsets ($4a A, $62 B):
     at the end of a full call (the steps, the base, the windows and the splice's offsets set) and when MODE sets them."""
     s = "; each voice's phase step x Lr and voice 1's heads' bases, for the loop (falls through from pbmd)\n"
-    s += "pbpp:\n" + r1_on()
+    s += "pbpp:\n"
     for v in (0x40, 0x50):
         s += L(f"move    {X(v + 0x20)},y1", "clr     a", "move    #>$800000,a0", f"move    {X(v + 2)},x0", "mac     x0,y1,a",
                f"move    a1,{X(v + 13)}")
     s += L(f"move    {X(0x4c)},a", f"move    {X(0x4c)},b", f"move    {X(0x43)},x0", "add     x0,a", f"move    {X(0x44)},x0",
            "add     x0,b", f"move    a1,{X(0x4a)}", f"move    b1,{X(0x62)}")
-    return s + L("rts") + r1_off()
+    return s + L("rts")
 
 
 def proc():

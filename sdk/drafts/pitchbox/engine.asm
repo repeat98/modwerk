@@ -238,7 +238,6 @@ pbv1:
         move    x0,a
         bsr     pbvp
 pbv9:
-        lua     (r7+$3f),r1
 ; GLID: the lower half glides by g = (c0 - GLID c1)^32 a call (1 at 0: at once); the upper half is at once, and a
 ; trig (this full call is the frame's last: under a split, the one starting at the trig) starts the dive at
 ; q/4 = min(2 GLID - 1/2, QMAX), falling by k = (c0' - GLID c1')^4 a call; squared as mpy x0,y1
@@ -278,7 +277,7 @@ pbg1:
         move    b,y1
         mpy     x0,y1,b
 pbgk:
-        move    b,x:(r1+$24)                    ; x:(r7+$63)
+        move    b,x:(r7+$63)
         asl     a
         sub     #>$400000,a
         move    #$7f,y0
@@ -289,7 +288,7 @@ pbgk:
 ; the dive falls: q/4 - k q/4, no lower than 1/4 (QUARTER, where it lands exactly)
 pbg2:
         move    x:(r7+$08),x0
-        move    x:(r1+$24),y1                   ; x:(r7+$63)
+        move    x:(r7+$63),y1
         move    x0,b
         mac     -x0,y1,b
         move    #$20,x0
@@ -302,13 +301,13 @@ pbg9:
         cmp     #>$200000,a
         bne     pbdw
 pbdq:
-        move    x:(r1+$22),x0                   ; x:(r7+$61)
+        move    x:(r7+$61),x0
         move    x0,x:(r7+$34)
-        move    x:(r1+$32),x0                   ; x:(r7+$71)
+        move    x:(r7+$71),x0
         move    x0,x:(r7+$36)
         bra     pbdv
 pbdw:
-        move    x:(r1+$22),a                    ; x:(r7+$61)
+        move    x:(r7+$61),a
         sub     #>$200000,a
         move    a,x0
         move    x:(r7+$08),y1
@@ -316,7 +315,7 @@ pbdw:
         asl     #2,a,a
         add     #>$200000,a
         move    a,x:(r7+$34)
-        move    x:(r1+$32),a                    ; x:(r7+$71)
+        move    x:(r7+$71),a
         sub     #>$200000,a
         move    a,x0
         move    x:(r7+$08),y1
@@ -476,29 +475,29 @@ pbz3:
         tst     a
         bne     pbs1
         move    x:(r7+$34),x0
-        move    x0,x:(r1+$03)                   ; x:(r7+$42)
+        move    x0,x:(r7+$42)
         move    x:(r7+$36),x0
-        move    x0,x:(r1+$13)                   ; x:(r7+$52)
+        move    x0,x:(r7+$52)
         move    x:(r7+$1f),x0
         move    x0,x:(r7+$11)
         move    x:(r7+$3e),x0
-        move    x0,x:(r1+$1d)                   ; x:(r7+$5c)
+        move    x0,x:(r7+$5c)
         bra     pbs2
 pbs1:
-        move    x:(r1+$03),a                    ; x:(r7+$42)
+        move    x:(r7+$42),a
         move    x:(r7+$34),b
         sub     a,b
         move    b,x0
         move    x:(r7+$25),y1
         mac     x0,y1,a
-        move    a,x:(r1+$03)                    ; x:(r7+$42)
-        move    x:(r1+$13),a                    ; x:(r7+$52)
+        move    a,x:(r7+$42)
+        move    x:(r7+$52),a
         move    x:(r7+$36),b
         sub     a,b
         move    b,x0
         move    x:(r7+$25),y1
         mac     x0,y1,a
-        move    a,x:(r1+$13)                    ; x:(r7+$52)
+        move    a,x:(r7+$52)
         move    x:(r7+$1f),a
         move    x:(r7+$11),x0
         sub     x0,a
@@ -531,12 +530,13 @@ pbr2:
 ; voice 1's delay base: DMIN + K (voice 2's slides to its target a sample a sample in the loop)
         move    x:(r7+$38),a
         add     #<$4,a
-        move    a1,x:(r1+$0d)                   ; x:(r7+$4c)
+        move    a1,x:(r7+$4c)
 ; the splice: each voice's silent head tries one more offset (or the window changes); not on the first call
         move    x:(r7+$22),a
         tst     a
         beq     pbsy
-        lua     (r1+1),r1
+        lua     (r7+$20),r1
+        lua     (r1+$20),r1
         move    #<$10,n3
         move    #<$10,n1
         move    #<$10,n5
@@ -548,10 +548,8 @@ pbsy:
         move    #>$1,x0
         move    x0,x:(r7+$22)
         bsr     pbpp
-; The sample loop (r1 = r7 + $3f and linear: a light call comes here straight from proc)
+; The sample loop
 pblp:
-        lua     (r7+$3f),r1
-        move    #>$ffffff,m1
         move    #<$1,n0
         move    #<$2,n5
         do      n7,>pbsl
@@ -573,11 +571,11 @@ pblp:
         or      y0,a
         move    a1,x:(r7+$18)
 ; the two voices (each returns b = L, a = R)
-        move    x:(r1+$01),a                    ; x:(r7+$40)
-        move    x:(r1+$0e),x0                   ; x:(r7+$4d)
+        move    x:(r7+$40),a
+        move    x:(r7+$4d),x0
         add     x0,a
         and     #>$7fffff,a
-        move    a1,x:(r1+$01)                   ; x:(r7+$40)
+        move    a1,x:(r7+$40)
         move    a1,b
         sub     #>$400000,b
         abs     b
@@ -590,9 +588,9 @@ pblp:
         asl     #7,a,a
         tlt     b,a
         move    a,x:(r7+$2e)
-        move    x:(r1+$01),x0                   ; x:(r7+$40)
+        move    x:(r7+$40),x0
 ; head A: mpy by L puts the whole frames in a1 and twice the fraction in a0
-        move    x:(r1+$02),y1                   ; x:(r7+$41)
+        move    x:(r7+$41),y1
         mpy     x0,y1,a
         move    a0,b
         lsr     b
@@ -600,7 +598,7 @@ pblp:
         move    a1,x1
         move    x:(r7+$02),b
         add     x1,b
-        move    x:(r1+$0b),x0                   ; x:(r7+$4a)
+        move    x:(r7+$4a),x0
         add     x0,b
         tfr     b,a
         sub     #>7680,a
@@ -629,11 +627,11 @@ pblp:
         move    a,x:(r7+$30)
 ; head B
         move    b,y1
-        move    x:(r1+$0f),a                    ; x:(r7+$4e)
+        move    x:(r7+$4e),a
         eor     x1,a
         move    x:(r7+$02),x0
         add     x0,a
-        move    x:(r1+$23),x0                   ; x:(r7+$62)
+        move    x:(r7+$62),x0
         add     x0,a
         tfr     a,b
         sub     #>7680,b
@@ -665,7 +663,7 @@ pblp:
         move    b,x:(r7+$2a)
         move    a,x:(r7+$2b)
 ; voice 2's delay slides a sample a sample toward its target; + the write frame, its heads' base
-        move    x:(r1+$1d),b                    ; x:(r7+$5c)
+        move    x:(r7+$5c),b
         move    x:(r7+$3e),x0
         clr     a
         move    #>$1,y0
@@ -674,15 +672,15 @@ pblp:
         tlt     y0,a
         tgt     y1,a
         add     a,b
-        move    b1,x:(r1+$1d)                   ; x:(r7+$5c)
+        move    b1,x:(r7+$5c)
         move    x:(r7+$02),x0
         add     x0,b
         move    b1,x:(r7+$37)
-        move    x:(r1+$11),a                    ; x:(r7+$50)
-        move    x:(r1+$1e),x0                   ; x:(r7+$5d)
+        move    x:(r7+$50),a
+        move    x:(r7+$5d),x0
         add     x0,a
         and     #>$7fffff,a
-        move    a1,x:(r1+$11)                   ; x:(r7+$50)
+        move    a1,x:(r7+$50)
         move    a1,b
         sub     #>$400000,b
         abs     b
@@ -695,9 +693,9 @@ pblp:
         asl     #7,a,a
         tlt     b,a
         move    a,x:(r7+$2e)
-        move    x:(r1+$11),x0                   ; x:(r7+$50)
+        move    x:(r7+$50),x0
 ; head A: mpy by L puts the whole frames in a1 and twice the fraction in a0
-        move    x:(r1+$12),y1                   ; x:(r7+$51)
+        move    x:(r7+$51),y1
         mpy     x0,y1,a
         move    a0,b
         lsr     b
@@ -705,7 +703,7 @@ pblp:
         move    a1,x1
         move    x:(r7+$37),b
         add     x1,b
-        move    x:(r1+$14),x0                   ; x:(r7+$53)
+        move    x:(r7+$53),x0
         add     x0,b
         tfr     b,a
         sub     #>7680,a
@@ -734,11 +732,11 @@ pblp:
         move    a,x:(r7+$30)
 ; head B
         move    b,y1
-        move    x:(r1+$1f),a                    ; x:(r7+$5e)
+        move    x:(r7+$5e),a
         eor     x1,a
         move    x:(r7+$37),x0
         add     x0,a
-        move    x:(r1+$15),x0                   ; x:(r7+$54)
+        move    x:(r7+$54),x0
         add     x0,a
         tfr     a,b
         sub     #>7680,b
@@ -814,7 +812,7 @@ pblp:
         add     x0,a
         move    a1,r5
         add     #>15360,a
-        move    x:(r1+$1b),b                    ; x:(r7+$5a)
+        move    x:(r7+$5a),b
         cmp     a,b             x:(r0),x0
         tgt     a,b
         move    b1,r4
@@ -1243,16 +1241,15 @@ pbvp:
 ; The mode asked for ($27): the crossfade, K, the search's step, the window's limits and the three windows; both
 ; voices on the mode's middle window; offsets and searches clear
 pbmd:
-        lua     (r7+$3f),r1
         move    x:(r7+$27),a
         move    a1,x:(r7+$20)
         clr     b
-        move    b,x:(r1+$04)                    ; x:(r7+$43)
-        move    b,x:(r1+$05)                    ; x:(r7+$44)
-        move    b,x:(r1+$07)                    ; x:(r7+$46)
-        move    b,x:(r1+$14)                    ; x:(r7+$53)
-        move    b,x:(r1+$15)                    ; x:(r7+$54)
-        move    b,x:(r1+$17)                    ; x:(r7+$56)
+        move    b,x:(r7+$43)
+        move    b,x:(r7+$44)
+        move    b,x:(r7+$46)
+        move    b,x:(r7+$53)
+        move    b,x:(r7+$54)
+        move    b,x:(r7+$56)
         move    #$1,x0
         cmp     x0,a
         beq     pbd1
@@ -1306,44 +1303,43 @@ pbd2:
 pbd9:
         move    x1,x:(r7+$0a)
         move    y0,x:(r7+$23)
-        move    x1,x:(r1+$02)                   ; x:(r7+$41)
-        move    x1,x:(r1+$12)                   ; x:(r7+$51)
-        move    x1,x:(r1+$10)                   ; x:(r7+$4f)
-        move    x1,x:(r1+$20)                   ; x:(r7+$5f)
+        move    x1,x:(r7+$41)
+        move    x1,x:(r7+$51)
+        move    x1,x:(r7+$4f)
+        move    x1,x:(r7+$5f)
         move    x1,a
         asr     a
-        move    a1,x:(r1+$0f)                   ; x:(r7+$4e)
-        move    a1,x:(r1+$1f)                   ; x:(r7+$5e)
-        move    y1,x:(r1+$21)                   ; x:(r7+$60)
-        move    y1,x:(r1+$31)                   ; x:(r7+$70)
+        move    a1,x:(r7+$4e)
+        move    a1,x:(r7+$5e)
+        move    y1,x:(r7+$60)
+        move    y1,x:(r7+$70)
         move    #$2e,x0
-        move    x0,x:(r1+$01)                   ; x:(r7+$40)
-        move    x0,x:(r1+$06)                   ; x:(r7+$45)
-        move    x0,x:(r1+$11)                   ; x:(r7+$50)
-        move    x0,x:(r1+$16)                   ; x:(r7+$55)
+        move    x0,x:(r7+$40)
+        move    x0,x:(r7+$45)
+        move    x0,x:(r7+$50)
+        move    x0,x:(r7+$55)
 ; each voice's phase step x Lr and voice 1's heads' bases, for the loop (falls through from pbmd)
 pbpp:
-        lua     (r7+$3f),r1
-        move    x:(r1+$21),y1                   ; x:(r7+$60)
+        move    x:(r7+$60),y1
         clr     a
         move    #>$800000,a0
-        move    x:(r1+$03),x0                   ; x:(r7+$42)
+        move    x:(r7+$42),x0
         mac     x0,y1,a
-        move    a1,x:(r1+$0e)                   ; x:(r7+$4d)
-        move    x:(r1+$31),y1                   ; x:(r7+$70)
+        move    a1,x:(r7+$4d)
+        move    x:(r7+$70),y1
         clr     a
         move    #>$800000,a0
-        move    x:(r1+$13),x0                   ; x:(r7+$52)
+        move    x:(r7+$52),x0
         mac     x0,y1,a
-        move    a1,x:(r1+$1e)                   ; x:(r7+$5d)
-        move    x:(r1+$0d),a                    ; x:(r7+$4c)
-        move    x:(r1+$0d),b                    ; x:(r7+$4c)
-        move    x:(r1+$04),x0                   ; x:(r7+$43)
+        move    a1,x:(r7+$5d)
+        move    x:(r7+$4c),a
+        move    x:(r7+$4c),b
+        move    x:(r7+$43),x0
         add     x0,a
-        move    x:(r1+$05),x0                   ; x:(r7+$44)
+        move    x:(r7+$44),x0
         add     x0,b
-        move    a1,x:(r1+$0b)                   ; x:(r7+$4a)
-        move    b1,x:(r1+$23)                   ; x:(r7+$62)
+        move    a1,x:(r7+$4a)
+        move    b1,x:(r7+$62)
         rts
 pbzz:
         rts
