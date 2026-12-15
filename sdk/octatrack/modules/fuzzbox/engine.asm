@@ -334,14 +334,36 @@ fz_glide:
         tlt     x0,a
         move    a,x:(r7+$0f)
         move    #$7e,y1
-        lua     (r7+$20),r4
-        do      #6,>fzglend
-        move    x:(r4)+,a
+        move    x:(r7+$20),a
         asr     #6,a,a
-        move    x:(r4),x0
+        move    x:(r7+$21),x0
         mac     x0,y1,a
-        move    a1,x:(r4)+
-fzglend:
+        move    a1,x:(r7+$21)
+        move    x:(r7+$22),a
+        asr     #6,a,a
+        move    x:(r7+$23),x0
+        mac     x0,y1,a
+        move    a1,x:(r7+$23)
+        move    x:(r7+$24),a
+        asr     #6,a,a
+        move    x:(r7+$25),x0
+        mac     x0,y1,a
+        move    a1,x:(r7+$25)
+        move    x:(r7+$26),a
+        asr     #6,a,a
+        move    x:(r7+$27),x0
+        mac     x0,y1,a
+        move    a1,x:(r7+$27)
+        move    x:(r7+$28),a
+        asr     #6,a,a
+        move    x:(r7+$29),x0
+        mac     x0,y1,a
+        move    a1,x:(r7+$29)
+        move    x:(r7+$2a),a
+        asr     #6,a,a
+        move    x:(r7+$2b),x0
+        mac     x0,y1,a
+        move    a1,x:(r7+$2b)
         move    #>$7fffff,x0
         eor     x0,a
         move    a1,x:(r7+$1b)

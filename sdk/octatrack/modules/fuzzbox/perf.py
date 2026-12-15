@@ -4,9 +4,8 @@
     python3 -B perf.py              (the tools verify.py finds; a few minutes)
     python3 -B perf.py --stress     (the stress run only)
 
-static    the words SUST's per-sample loop executes, from the assembled listing: the loop body, fz_glide (its
-          six-glide DO body counted six times) and SUST's channel twice (fz_ch's shared front with its jmp, then
-          fz_sust's middle and the shared tail), priced as sdk/octabam/tools/build/cycle_count.py prices
+static    the words SUST's per-sample loop executes, from the assembled listing: the loop body, fz_glide and
+          SUST's channel twice (fz_ch's shared front with its jmp, then fz_sust's middle and the shared tail), priced as sdk/octabam/tools/build/cycle_count.py prices
           straight-line code, one cycle a word. VINT, CLIP and OCTV run fz_one's shorter middle instead, so SUST
           is the floor's worst mode.
 measured  executed instructions a sample from dsp_host's meter, one instance on verify.py's synthetic image:
@@ -36,7 +35,7 @@ SECONDS = 2
 
 
 def static(asm):
-    """SUST's per-sample words: the loop body, fz_glide (its DO body six times) and SUST's channel twice."""
+    """SUST's per-sample words: the loop body, fz_glide and SUST's channel twice."""
     syms = asm.syms
     lines = G.listing(asm)  # address -> Line
 
@@ -46,7 +45,7 @@ def static(asm):
         return syms[end_label] - (max(do) + 2)
 
     body = do_body(syms["fzpick"], "fzloopend")
-    glide = syms["fz_ch"] - syms["fz_glide"] + 5 * do_body(syms["fz_glide"], "fzglend")
+    glide = syms["fz_ch"] - syms["fz_glide"]
     sust = (syms["fz_one"] - syms["fz_ch"]) + (asm.org + len(asm.words) - syms["fz_sust"])
     return body + glide + 2 * sust, body, glide, sust
 
