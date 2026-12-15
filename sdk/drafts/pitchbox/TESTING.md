@@ -606,3 +606,7 @@ Not yet heard by the author; step 11 (agent by hand) to do, then the author's ow
 | load and admission | the pick at the 85 % line with the delays quiet and open; the guard counters while playing | - | not run: the pick at the 85 % line by hand is step 11 (step 9's admission readings are above) |
 
 Not yet heard by the author; step 11 (agent by hand) to do, then the author's own stage (step 12). Nothing was kept: every trial rolled back.
+
+### Kept on the author's card, and the author's power cycle: package cdc466c5 (15 December 2026, flashed base ddb56b72)
+
+At the author's word ("keep"), after the author's power cycle back to the flashed base ddb56b72: one `npm run device -- set … --seconds 60 --accept` of twelve approved builds together (Rustbox 4d47c8e5, Filterbox 52051445, Cyclebox 43054c7a, Grainbox 689231f7, Glitchbox 8f205801, Loopbox 57668e29, Shimmerbox 48750608, Fuzzbox 756c26df, Cassettebox a4c5887e, Pitchbox cdc466c5, Corruptbox ce37f155, Drivebox 7c5d22ba): 12 changes, 90,628 bytes; the 60 s trial logged no crash, stall, freeze or skipped track; accepted, generation 1, active set 4244ad14. `device inuse` lists Pitchbox kept. Reported by the author after a power cycle: "everything loads".
