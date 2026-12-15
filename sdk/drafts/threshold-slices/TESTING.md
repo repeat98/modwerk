@@ -1,5 +1,7 @@
 # Threshold Slices testing
 
+0.1.2-experimental: only the page changes; the scan is the same as 0.1.1. The slice count now shows only when a scan finishes with CREATE, REPLACE or EMPTY, so an OVER64 refusal no longer reads 0 SLICE. The host scan passes again (`sdk/drafts/threshold-slices/verify.py`, 15 December 2026). Not tested on a unit yet: the new page, a scan with the pattern playing, the old slices after an OVER64 refusal, and a project save and reload.
+
 0.1.1-experimental: the host scan passes, including a sweep showing a lower threshold never finds fewer slices and the busy-loop THR 10 shape (THR 10 finds all 12 hits, THR 40 the 8 loud ones; 0.1.0 found none at THR 10). On a unit, 14 December 2026: a clean 20-minute trial on a MKII with the transport stopped, after two earlier trials froze (see "Hardware and audio quality"). Nothing was kept.
 
 - `python -m unittest sdk.tests.test_threshold_slices` — PASS, 2026-12-10, MSYS2 mingw64 gcc as `cc` (`-std=c99 -Wall -Wextra -Werror`).
