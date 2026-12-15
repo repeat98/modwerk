@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.2.3-experimental",
+    "date": "2026-12-13",
+    "changes": [
+      "Opening ARR > BOOKS no longer ends a setlist. LEFT and RIGHT there show other books to add songs from with CUE + YES.",
+      "YES on an arrangement ends the setlist and opens that book on it.",
+      "Fixed: on the MKII, FUNC + ARR could leave a playing setlist. It now waits for STOP, like FUNC + PATTERN.",
+      "A book switch no longer writes arrangements again that did not change."
+    ]
+  },
+  {
     "version": "0.2.2-experimental",
     "date": "2026-12-09",
     "changes": [
