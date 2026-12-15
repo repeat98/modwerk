@@ -335,3 +335,44 @@ At the developer's request (several of their effects on T1-T4 met MEMORY FULL: t
 | load and admission | the pick at the 85 % line with the delays quiet and open; the guard counters while playing | - | not run: the pick at the 85 % line by hand is step 11 (step 9's admission readings are above) |
 
 Not yet heard by the author; step 11 (agent by hand) to do, then the author's own stage (step 12). Nothing was kept: every trial rolled back.
+
+### Test procedure on package 756c26df, the shrink, soak rerun (15 December 2026, twin 117eb07f, A01 Part 1)
+
+`npm run test:procedure -- fuzzbox --package <scratchpad>/shrink2/fuzzbox.mwrm --share /tmp/modwerk-share.sock --no-emulator --soak-pc-channel 11 --soak-auto-channel 11` on revision 43af2e783 (clean), package SHA-256 `756c26df539bcc61ab9b0a4db1b11fcb7e4ef5dc35d1fb33e8a9b1a42c133fe8`, 585 s, on the developer's MKII: development twin 117eb07f RAM-booted from the flashed base ddb56b72, test project bank A, Part 1. Record: scratchpad `unit-fuzzbox12/`. **Result: passed on the unit.**
+
+| # | Step | Result |
+|---|---|---|
+| 1 | Software checks | passed |
+| 2 | Beside every other module | passed |
+| 3 | Name the build | passed |
+| 4 | DSP cost model | passed |
+| 5 | Emulator rehearsal | not run: no emulator session: left out with --no-emulator |
+| 6 | Read the unit | passed |
+| 7 | Scripted unit pass | passed |
+| 8 | Soak | passed |
+| 9 | Cost on the unit | passed |
+| 10 | Put back | passed |
+| 11 | Agent by hand | to do |
+| 12 | Submitter's own stage | to do |
+
+- **Self-test (step 7):** selftest passed; modules 1/1 intact, 1 with DSP effects; together 1/1 ran (last batch - - - - 0xa - - -), peaks CPU 70.5% T1-4 34.6% T5-8 51.7%; longest frame 379 us; card set 4, 0/1.
+- **Alone (step 7):** FUZZBOX on FX2 alone: T1 peak 442 per mille of a frame, admitted in 117 ms, T5 peak 521 per mille of a frame, admitted in 117 ms.
+- **All at once, playing (FUZZBOX, FUZZBOX, FUZZBOX, FUZZBOX, FUZZBOX, FUZZBOX, FUZZBOX, refused): CPU 731, T1-4 peak 729, T5-8 peak 718** per mille.
+- **Part switches: 12 of 12 ran their own effects within 3 s.**
+- **Soak (step 8):** 2400 operations in 122.1 s, 274 pattern changes, health median 12 ms (p95 14, most 55), CPU peak 957 per mille; the trial's verdict: note the CPU at 90 % or more for 3.5 s, no fault logged.
+- **Cost on the unit (step 9, T1 FX2, transport playing):** at rest frame -0.1, cpu -0.4; in use frame -0.1, cpu -0.2, DSP +9.4/+0 (peak +9.7/+6.3). Curve on T1 T3 T6 T7: +-3.5, +-4.2, +0.9, +-4.9 -> rest 4.2, first 0.9, each 0.9. Admission: empty admitted, longest frame 37.4 %, 0 dropped, 0 stalls; medium admitted, longest frame 87.8 %, 0 dropped, 0 stalls. The model (evidence/performance.json): 283.7 executed instructions a sample at its dearest, 9.1 % of a core's 3,120.
+- **Earlier attempt:** `unit-fuzzbox9b/` (14 December): passed steps 1-10, but its soak moved no pattern (0 pattern changes): the MIDI bridge had gone stale after a USB drop, so that soak did not load the unit with pattern switching. This run replaces it.
+- **Earlier attempt:** `unit-fuzzbox10/`: step 1 failed: the module's host test `test_reference.py` timed out on the computer (`spawnSync ... ETIMEDOUT`); nothing reached the unit.
+- **Earlier attempt:** `unit-fuzzbox11/`: passed steps 1-10, but its soak moved no pattern (0 pattern changes): the MIDI bridge had gone stale after a USB drop, so that soak did not load the unit with pattern switching.
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| an effect slot | FX1 and FX2, both DSP cores, eight instances at once; one edited while another plays | - | not run: two instances with different settings on both FX slots, one edited while another plays, is step 11 by hand (step 7 only picked it everywhere at once) |
+| memory | the module pool nearly full; a delay buffer next to it; the largest set it can join | - | not run: beside other modules on the same core (MEMORY FULL) is step 11 by hand or the author's set |
+| persistence | saved in a Part, then a Part reload, a project reload and a power cycle; removed while a saved Part still names it | - | not run: Part save, project reload and power cycle need the Keep and the power cycle, which are the author's (step 12) |
+| the loader | install, replace, remove and Undo; a set the base refuses rolls back whole; the pool full; a trial that expires with a page open | - | not run: install, replace, remove and Undo by hand are step 11; nothing was kept |
+| DSP code | DSP FULL; both cores; the receiver window; pipeline stalls the instruction count hides | - | not run: DSP FULL beside other modules on both cores is step 11 by hand |
+| the USB link | USB unplugged mid-transfer; the host silent until the base rolls back; a reconnect | - | not run: unplugging USB mid-transfer is step 11 by hand |
+| load and admission | the pick at the 85 % line with the delays quiet and open; the guard counters while playing | - | not run: the pick at the 85 % line by hand is step 11 (step 9's admission readings are above) |
+
+Not yet heard by the author; step 11 (agent by hand) to do, then the author's own stage (step 12). Nothing was kept: every trial rolled back.
