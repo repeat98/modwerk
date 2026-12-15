@@ -86,8 +86,18 @@ export const CREDIT_SECTIONS: readonly CreditSection[] = [
       },
       {
         name: 'elekloader', author: 'irpina and contributors',
-        description: 'The earlier vendored TypeScript kit for Digitakt and Digitone browser builds, and the original shared cores and package format that Modwerk’s machine stack started from. Its public ABI and adaptation guides also informed Modwerk’s core research. Builds now run on Modwerk’s own builder, and each machine moves to Modwerk’s own base and core.',
-        links: [repo('irpina/elekloader')],
+        description: 'Modwerk’s browser and Python builders grew out of Elekloader’s TypeScript kit and Python SDK. The project supplied the original package format, shared cores and guides for adapting them. Builds now run on Modwerk’s own builder, and each machine moves to Modwerk’s own base and core.',
+        links: [repo('elekloader/elekloader'), { label: 'Builder and core history', href: 'https://github.com/repeat98/modwerk/blob/main/sdk/imports/ELEKLOADER.md' }],
+      },
+      {
+        name: 'Elekloader cores and shared hooks', author: 'irpina, toonst, Iced-Cream, drumkilla, durchgemacht and Simon Johansson',
+        description: 'irpina wrote the original Octatrack core and worked with toonst on Digitakt II and Iced-Cream on Analog Rytm MKII. drumkilla built Model:Cycles on irpina’s hook bus. durchgemacht and Simon Johansson contributed to the shared hooks.',
+        links: [repo('elekloader/elekloader')],
+      },
+      {
+        name: 'Digikit', author: 'Em D and irpina',
+        description: 'Compression, transport and ColdFire decoding tools used in the original Elekloader kit.',
+        links: [repo('m-dwyer/digikit')],
       },
     ],
   },
