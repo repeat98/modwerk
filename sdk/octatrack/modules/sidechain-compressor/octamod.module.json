@@ -347,7 +347,7 @@
             "scope": "shared"
           },
           {
-            "name": "ColdFire authored code (sc_cf 730 B, sc_ui 616 B; in the DRAM runtime instead when the set carries one)",
+            "name": "ColdFire authored code (sc_cf 682 B, sc_ui 616 B; in the DRAM runtime instead when the set carries one)",
             "space": "cpu-flash",
             "words": 1314,
             "wordBits": 8,

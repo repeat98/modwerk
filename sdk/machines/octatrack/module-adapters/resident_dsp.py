@@ -30,7 +30,7 @@ ALLOWED = {tag: sum(f['bit'] for f in LEDGER['features'] if tag in f['cores']) f
 if FEATURES[:4] != (SIDECHAIN, MATRIX, ANALOG_BD, KEYBUS) or ALLOWED['A'] & 15 != 15 or ALLOWED['B'] & 15 != 13:
     raise ValueError('dsp-sites.json: the base features moved')
 SOURCES = {
-    'modules/sidechain-compressor/manifest.py': 'a351dc64c40766fb754d925d913d86f01bf51832ad48521387002374be670f0c',
+    'modules/sidechain-compressor/manifest.py': '1f1baa9128169f65d8483dbbe4d35130e260355c38402a556e1fda4ec48e8b18',
     'modules/sidechain-compressor/patch_sc_dsp3.asm': '5fb088d39f0fbd325699c9ef870fd3121323f425fffeaaa89a9b6db49a599cca',
     'modules/sidechain-compressor/sc_tables.py': '5f6acb60c5c332b5a32be6458a389fbddf5b27bae76e6e18e45102b6143af178',
     'modules/sidechain-compressor/sc_keyfilt.py': '8e68216a2ec8ec366c686fd7d6ab0690776b66065de58ab2aa807a5e88438edb',
