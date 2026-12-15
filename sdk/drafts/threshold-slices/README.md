@@ -1,6 +1,6 @@
 # Threshold Slices
 
-Version: `0.1.1-experimental` · author: @jonathanwardle1992-beep · draft.
+Version: `0.1.2-experimental` · author: @jonathanwardle1992-beep · draft.
 
 ## Overview
 
@@ -20,7 +20,7 @@ Select the sample, open AED, press AMP for SLICE, then YES, and choose CREATE TH
 | YES | When the scan has finished, opens the stock CREATE SLICES? or REPLACE SLICES? question. Markers change only after that second YES. |
 | NO | Close the popup. Nothing is written. |
 
-The right side shows the scan as a percent, then CREATE or REPLACE, or EMPTY, SHORT, OVER64, CHECK, WAIT, REFUSED or NO READ. EMPTY means no hit peaked above the threshold. OVER64 means the result would pass 64 slices; raise the threshold or the gap. The count reads 0 SLICE with any of these refusals. NO READ means this base cannot hand the module the waveform yet.
+The right side shows the scan as a percent, then CREATE or REPLACE, or EMPTY, SHORT, OVER64, CHECK, WAIT, REFUSED or NO READ. EMPTY means no hit peaked above the threshold. OVER64 means the result would pass 64 slices; raise the threshold or the gap. The slice count shows once a scan finishes with CREATE, REPLACE or EMPTY; while scanning, and after OVER64, SHORT or CHECK, it is left blank. NO READ means this base cannot hand the module the waveform yet.
 
 ## Usage
 
