@@ -38,7 +38,9 @@ To restore stock T=select / FUNC+T=mute, set it to OFF, or remove the module.
 - **Why.** Live mute on the track keys without holding FUNC. A new page would cost more presses than one setting.
 - **What you see and do differently.** With it ON, tap a track button to mute; hold several to mute them together; hold FUNC and tap to edit that track; hold FUNC and double-tap T to browse and assign a sample on an audio track (with the audio editor open, that closes the editor, as on stock). With it OFF, the keys behave as on stock.
 - **Turning it off.** PROJ > MODWERK > SETTINGS, TRACK MUTES, OFF, or remove the module. OFF is the default.
-- **Neighbouring flows.** CUE+T is left to stock. Mute Modes, Play Start and Play Modes cannot be chosen together.
+- **QUICK MUTE latches trig presses.** While TRACK MUTES is ON, trig keys pressed together in QUICK MUTE are gathered into one chord, so the tracks they name mute or unmute together, where stock acts on each press. With CUE or FUNC held, the trig keys behave as on stock. Set TRACK MUTES to OFF for stock QUICK MUTE.
+- **FUNC+REC1/REC2 on the MIDI TRACKS page.** While TRACK MUTES is ON, FUNC+REC1 and FUNC+REC2 open the recorder buffers from the MIDI TRACKS page too; stock skips them there. On the audio tracks nothing changes. Set TRACK MUTES to OFF for stock.
+- **Neighbouring flows.** CUE+T is left to stock. Play Modes, Track Solo and Pattern Mute cannot be chosen together with Track Mutes, because they act on the same track keys. Mute Modes and Play Start work beside it.
 
 ## Compatibility and limitations
 
