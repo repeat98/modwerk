@@ -1,0 +1,192 @@
+{
+  "schemaVersion": 3,
+  "id": "vibrato",
+  "machine": "digitakt-ii",
+  "name": "Vibrato",
+  "version": "0.1.0-experimental",
+  "category": "effects",
+  "exclusive": false,
+  "author": {
+    "github": "repeat98",
+    "credits": [
+      "VIBRATO by Bryan T, contributed to octabam (Sam Banks' SDK), from the Octatrack module sdk/octatrack/modules/vibrato; C port for SHARC devices by Modwerk under the same licence.",
+      "Bryan T (bryantysinger): VIBRATO's design, Faust prototype, DSP56300 code, float reference, tables, declaration, render gate and hardware testing, contributed to octabam (pull request 1045, 5 November 2026) with his SPD and DEP glide of the same day.",
+      "Sam Banks: the octabam SDK, schema and render harness the module is written against.",
+      "Modwerk: the port (no SLOTS setting, live on FX1 and FX2, one random seed for both cores), README, TESTING.md, octamod.module.json and thumbnail.",
+      "Modwerk (repeat98) · Digitakt II port"
+    ],
+    "contributors": [
+      {
+        "github": "bryantysinger",
+        "name": "Bryan T"
+      }
+    ]
+  },
+  "maintainers": [
+    "repeat98"
+  ],
+  "presentation": {
+    "label": "VIBR",
+    "family": "Modulation",
+    "summary": "Add a gentle pitch wobble, a two-note trill or a stepped random sweep.",
+    "overview": "Choose a shape in Setup. Set the depth in cents and smooth the transitions with SLEW.",
+    "highlights": [
+      "Track insert or send",
+      "Assignments and settings follow the kit."
+    ],
+    "usage": [
+      "On a track with a sustained note, double-tap FX. Choose VIBRATO and press YES, then NO to return to the FX page.",
+      "Press PLAY. Raise C (DEP) from 0 to 64. Listen for the pitch bending above and below the note.",
+      "Press STOP. To replace the insert with the stock effects, double-tap FX, choose Default and press YES, then NO."
+    ]
+  },
+  "access": {
+    "location": "FX Setup or FUNC + FX → YES",
+    "steps": [
+      "Double-tap FX, select VIBRATO with UP or DOWN and press YES. Adjust the setup controls here. Press NO to return to the FX page for the main controls.",
+      "Press FUNC + FX, select a send with UP or DOWN and press YES. Choose VIBRATO and press YES to return to the send page. Press YES again for the setup controls."
+    ],
+    "screenshots": [
+      "media/controls.png"
+    ]
+  },
+  "controls": [
+    {
+      "name": "Speed (SPD)",
+      "doc": "FX knob B · send knob A",
+      "default": 80,
+      "labels": null
+    },
+    {
+      "name": "Depth (DEP)",
+      "doc": "FX knob C · send knob B",
+      "default": 48,
+      "labels": null
+    },
+    {
+      "name": "Slew (SLEW)",
+      "doc": "FX knob D · send knob C",
+      "default": 0,
+      "labels": null
+    },
+    {
+      "name": "Width (WID)",
+      "doc": "FX knob F · send knob E",
+      "default": 0,
+      "labels": null
+    },
+    {
+      "name": "Mix (MIX)",
+      "doc": "FX knob H · fixed fully wet on sends",
+      "default": 127,
+      "labels": null
+    },
+    {
+      "name": "Shape (SHP)",
+      "doc": "Setup knob B",
+      "default": 0,
+      "labels": [
+        "SINE",
+        "TRI",
+        "SQR",
+        "RND"
+      ]
+    }
+  ],
+  "compatibility": {
+    "releases": [
+      "1.17"
+    ],
+    "requires": [],
+    "conflicts": [],
+    "limitations": [
+      "A kit can save four distinct effects in eight slots. An insert takes one slot and a send takes two."
+    ]
+  },
+  "platform": {
+    "kind": "elemod",
+    "core": "1.1",
+    "build": "build.json",
+    "events": [],
+    "claims": []
+  },
+  "resources": {
+    "memoryBytes": 9728,
+    "fastBytes": null,
+    "load": {
+      "method": "hardware",
+      "display": "A03 with one instance, 62.49% mean DSP, 69.02% peak",
+      "conditions": "Whole pattern on OS 1.17, controller c6667539. Peak controller load 79.6%. Ten seconds on track 16. Other patterns can use more."
+    }
+  },
+  "evidence": {
+    "tier": "author-hardware",
+    "moduleVersion": "0.1.0-experimental",
+    "sourceSha256": "f040b9f8a1f831faf86ce6c21ec5b6bc0b21e1abce1eededf0a0d8585d510562",
+    "reports": [
+      "TESTING.md"
+    ],
+    "hardware": {
+      "model": "Digitakt II",
+      "release": "1.17",
+      "testedOn": "2026-12-12",
+      "tester": "Modwerk USB session on repeat98’s Digitakt II",
+      "durationMinutes": null,
+      "summary": "USB package c32e1f4dc005f49cf233ffcbfd711509108b29459f7ddac5c543ed82754e77fc on the owner’s Digitakt II. The display showed the effect on track 16 with controller 92ea33af. A03 with one instance, 62.49% mean DSP, 69.02% peak. Whole pattern on OS 1.17, controller c6667539. Peak controller load 79.6%. Ten seconds on track 16. Other patterns can use more.",
+      "limitations": [
+        "These measurements used development controllers. The active pattern test on the 0.3.0 release controller remains open."
+      ]
+    },
+    "verifiedBy": null
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "A03 with one instance, 62.49% mean DSP, 69.02% peak. These measurements used development controllers. The active pattern test on the 0.3.0 release controller remains open.",
+    "documentation": {
+      "tutorial": {
+        "title": "First listen",
+        "steps": [
+          "On a track with a sustained note, double-tap FX. Choose VIBRATO and press YES, then NO to return to the FX page.",
+          "Press PLAY. Raise C (DEP) from 0 to 64. Listen for the pitch bending above and below the note.",
+          "Press STOP. To replace the insert with the stock effects, double-tap FX, choose Default and press YES, then NO."
+        ]
+      },
+      "screenshots": [
+        "media/controls.png"
+      ],
+      "captureRecord": "capture.json"
+    }
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "VIBRATO by Bryan T, contributed to octabam (Sam Banks' SDK), from the Octatrack module sdk/octatrack/modules/vibrato; C port for SHARC devices by Modwerk under the same licence."
+  },
+  "media": [
+    {
+      "path": "media/thumbnail.svg",
+      "kind": "thumbnail",
+      "caption": "Vibrato",
+      "alt": "Vibrato module cover",
+      "credit": "Modwerk",
+      "license": "LicenseRef-Modwerk-Artwork",
+      "source": "Modwerk library cover for Vibrato"
+    },
+    {
+      "path": "media/controls.png",
+      "kind": "screenshot",
+      "caption": "Vibrato on track 16 during the OS 1.17 development run.",
+      "alt": "Digitakt II controls for Vibrato",
+      "credit": "Modwerk hardware capture, Elektron user interface",
+      "license": "LicenseRef-Digi-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "hardware",
+        "release": "1.17",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "e2bfb85ac2520d0afc1549833714a63869594da30ea56317263bfaed092fd7e5",
+        "setup": "Choose track 16 on A04, open FX Setup, select Vibrato and return to the FX page. Capture the active controls over USB on controller 92ea33af."
+      }
+    }
+  ]
+}

@@ -130,6 +130,11 @@
     },
     "research": [
       {
+        "label": "Digikit",
+        "url": "https://github.com/ElekLabs/digikit",
+        "note": "The original 128 KiB memory map credited Digikit and Elekloader. Elekloader also included Em D’s compression and SysEx code."
+      },
+      {
         "label": "elekloader",
         "url": "https://github.com/irpina/elekloader",
         "note": "Device profile, OS file writer and a core with shared hooks, verified in an emulator and on units by the mods’ authors."
@@ -231,6 +236,11 @@
     },
     "research": [
       {
+        "label": "Digikit",
+        "url": "https://github.com/ElekLabs/digikit",
+        "note": "The original 128 KiB memory map credited Digikit and Elekloader. Elekloader also included Em D’s compression and SysEx code."
+      },
+      {
         "label": "elekloader",
         "url": "https://github.com/irpina/elekloader",
         "note": "Device profile, OS file writer and a core with shared hooks, verified in an emulator and on units by the mods’ authors."
@@ -285,12 +295,12 @@
     },
     "stack": {
       "base": "started",
-      "link": "open",
-      "flash": "open",
-      "loader": "open",
-      "status": "open",
-      "diagnostics": "open",
-      "tools": "open"
+      "link": "done",
+      "flash": "done",
+      "loader": "done",
+      "status": "started",
+      "diagnostics": "started",
+      "tools": "done"
     },
     "art": {
       "body": "compact",
@@ -314,9 +324,14 @@
     },
     "research": [
       {
+        "label": "Digikit",
+        "url": "https://github.com/ElekLabs/digikit",
+        "note": "Em D and contributors provided the emulator for OS 1.17 boot, screen and sequencer tests. Their research on track buses and DSP cycle counts informed the effects design."
+      },
+      {
         "label": "elekloader DTII core and OS 1.17 tests",
         "url": "https://github.com/irpina/elekloader/tree/3acac10/mods/core-dt2",
-        "note": "Experimental OS 1.17 profile, sealed firmware writer and shared-event core. Its DTII tests verify byte-exact stock rebuilding, seal checks and linked builds. Core builds boot in an emulator; this is not Modwerk hardware qualification."
+        "note": "Experimental OS 1.17 profile, sealed firmware writer and shared-event core. Its DTII tests verify byte-exact stock rebuilding, seal checks and linked builds. Core builds booted in Digikit. Hardware qualification requires a unit."
       },
       {
         "label": "toonst's Digitakt II perform mods 1.0",
@@ -338,7 +353,7 @@
         "version": "1.1",
         "path": "sdk/digitakt-ii/core-profile"
       },
-      "toolchain": "m68k-elf GCC and binutils and the pinned Elekloader kit; firmware builds start from the owner's exact OS 1.17 .syx.",
+      "toolchain": "Use m68k-elf GCC and binutils with the Modwerk SDK in this repository. Firmware builds start from your exact OS 1.17 .syx.",
       "budgets": [
         {
           "name": "Shared mod memory",
@@ -349,8 +364,8 @@
         {
           "name": "Core image",
           "unit": "bytes",
-          "value": 27810,
-          "note": "Pinned Modwerk base: 15,574 bytes .run plus 12,236 bytes .bss. The linker measures each selected set."
+          "value": 229787,
+          "note": "Pinned Modwerk base 0.3.0: 145,323 bytes .run plus 84,464 bytes .bss. The linker measures each selected set."
         },
         {
           "name": "Fast SRAM for code",
@@ -415,6 +430,11 @@
       "recovery": "Hold FUNC while powering on, choose TRIG 4 (OS UPGRADE), then send the owner's stock .syx over MIDI DIN; recovery mode does not use USB. Checked on toonst's unit with stock 1.12 (23 October 2026, elekloader's build guide); on a second unit only the normal Transfer update back to stock 1.12 was tried (18 November 2026)."
     },
     "research": [
+      {
+        "label": "Digikit",
+        "url": "https://github.com/ElekLabs/digikit",
+        "note": "Em D and contributors published the OS 1.12 memory map, container research and panel codes. We used their ColdFire emulator to test boot and menus."
+      },
       {
         "label": "Digitone II OS research",
         "url": "https://github.com/repeat98/modwerk/blob/main/docs/DIGITONE_II_OS_RESEARCH.md",
@@ -522,7 +542,7 @@
       {
         "label": "digiemu Syntakt port",
         "url": "https://github.com/irpina/digiemu/pull/33",
-        "note": "Emulator boots OS 1.40A to the live UI with the second ColdFire rendering its digital machines; analog tracks and the FPGA are not modelled. Open PR."
+        "note": "Digiemu, a fork of Em D’s Digikit, boots OS 1.40A to the live UI with the second ColdFire rendering its digital machines; analog tracks and the FPGA are not modelled. Open PR."
       },
       {
         "label": "Modwerk Syntakt OS research",
@@ -635,6 +655,11 @@
       "recovery": "Recovery mode is MIDI DIN ONLY — it does NOT work over USB: the startup menu never enumerates USB, so once a non-stock OS is on the unit a MIDI-DIN sender is REQUIRED (a USB-MIDI interface, or a hand-wired FT232RL serial adapter at 31250 baud: +5V/220 ohm to DIN 4, TXD/220 ohm to DIN 5, GND to DIN 2, raw .syx). Hold FUNC at power-on, TRIG 4 (OS UPGRADE), send the owner's stock .syx."
     },
     "research": [
+      {
+        "label": "Digikit",
+        "url": "https://github.com/ElekLabs/digikit",
+        "note": "The original Elekloader builder included Em D’s Digikit compression and SysEx code, with changes by irpina."
+      },
       {
         "label": "rytm-fw-re",
         "url": "https://github.com/ethernet8023/rytm-fw-re",
@@ -854,6 +879,11 @@
       "recovery": "Recovery mode is MIDI DIN only, as on the Analog Rytm MKII: hold FUNC at power-on for the STARTUP menu, press TRIG 4 (OS UPGRADE) and send the owner's stock .syx over MIDI DIN (a USB-MIDI interface or a serial adapter at 31250 baud), not USB."
     },
     "research": [
+      {
+        "label": "Digikit",
+        "url": "https://github.com/ElekLabs/digikit",
+        "note": "The original Elekloader builder included Em D’s Digikit compression and SysEx code, with changes by irpina."
+      },
       {
         "label": "elektron-firmware-tool",
         "url": "https://github.com/mischa85/elektron-firmware-tool",
@@ -1111,6 +1141,11 @@
       "recovery": "Hold FUNC while powering on for the STARTUP MENU, press TRIG 4 (OS UPGRADE), then send the owner's stock .syx to MIDI IN, the 3.5 mm TRS jack (a DIN interface through a TRS-to-DIN adapter); recovery mode does not use USB."
     },
     "research": [
+      {
+        "label": "Digiemu",
+        "url": "https://github.com/elekloader/digiemu",
+        "note": "The Model:Cycles base tests used Digiemu, a fork of Em D’s Digikit, for boot, playback and LED checks."
+      },
       {
         "label": "elekloader core-mc",
         "url": "https://github.com/elekloader/elekloader/tree/v0.11.0/mods/core-mc",

@@ -1,20 +1,57 @@
-import { defineConfig, loadEnv } from 'vite'
+import { readFileSync } from 'node:fs'
+import { cp } from 'node:fs/promises'
+import { SITE_HIATUS, PAUSE_MESSAGE } from './src/config/hiatus.ts'
+import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import { modulePages } from './scripts/module-pages.ts'
 import { forumPages } from './scripts/forum-pages.ts'
 import { sitePages } from './scripts/site-pages.ts'
+import { dt2BaseSite } from './scripts/digitakt-ii-base-site.ts'
 import { elekloaderSite } from './scripts/elekloader-vendor.ts'
 import { moduleReleases } from './scripts/module-releases'
 import { octatrackPublishedDownloads } from './scripts/octatrack-published-downloads.ts'
 import { seo } from './scripts/seo.ts'
 
+// Keep documentation, previews and licensing available, but don't publish packages
+// to previously opened installers or direct file links during the hiatus.
+function pausedDownloads(): Plugin {
+ const packageFile = /\.(elemod|mwrm|mwre|zdl|bin|syx)$/i
+ let publicDir: string
+ return {
+  name: 'modwerk-paused-downloads',
+  configResolved(config) { publicDir = config.publicDir },
+  configureServer(server) {
+   server.middlewares.use((request, response, next) => {
+    let path: string
+    try { path = decodeURIComponent(new URL(request.url ?? '/', 'http://localhost').pathname) }
+    catch { response.writeHead(400).end(); return }
+    if (path === '/api/bases') {
+     response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ schema: 1, images: [] }))
+     return
+    }
+    if (!packageFile.test(path) && !/^\/api\/(bases(?:\/|$)|auth\/build-access$|digitakt-ii\/midiverb\/)/.test(path)) return next()
+    response.writeHead(403, { 'Content-Type': 'application/json' }).end(JSON.stringify({ error: PAUSE_MESSAGE }))
+   })
+  },
+  generateBundle: { order: 'post', handler(_, bundle) {
+   for (const name of Object.keys(bundle)) if (packageFile.test(name)) delete bundle[name]
+  } },
+  async writeBundle({ dir }) {
+   if (dir) await cp(publicDir, dir, { recursive: true, force: false, filter: path => !packageFile.test(path) })
+  },
+ }
+}
+
 export default defineConfig(({ command, mode }) => {
+ const preview = mode === 'dt2-preview' ? readFileSync('node_modules/.cache/dt2-fx-preview.json', 'utf8') : undefined
  const api = loadEnv(mode, process.cwd(), 'VITE_').VITE_COMMUNITY_API_URL
  const origin = api ? new URL(api).origin : ''
  if (api && !['https:', 'http:'].includes(new URL(api).protocol)) throw new Error('Invalid community API protocol.')
  const csp = `default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: ${origin}; media-src 'self' blob: ${origin}; font-src 'self'; worker-src 'self'; manifest-src 'self'; connect-src 'self' ${origin}; frame-src https://www.youtube-nocookie.com https://ko-fi.com https://w.soundcloud.com; base-uri 'self'; form-action 'none'; object-src 'none'`
  return {
-  plugins: [react(), modulePages(), forumPages(api), sitePages(), seo(), octatrackPublishedDownloads(), moduleReleases(), elekloaderSite(process.cwd()), { name:'static-security-policy', transformIndexHtml() {
+  // Local dt2-preview mode only. Neither images nor unqualified modules enter a public build.
+  define: { __DT2_PREVIEW__: preview ?? 'null' },
+  plugins: [SITE_HIATUS && pausedDownloads(), react(), modulePages(), forumPages(api), sitePages(), seo(SITE_HIATUS), !SITE_HIATUS && octatrackPublishedDownloads(), moduleReleases(), dt2BaseSite(process.cwd(), preview), elekloaderSite(process.cwd()), { name:'static-security-policy', transformIndexHtml() {
    // GitHub Pages does not apply Cloudflare's _headers file. Vite HMR needs a separate dev policy.
    return command === 'build' ? [
     { tag:'meta', attrs:{ 'http-equiv':'Content-Security-Policy', content:csp }, injectTo:'head-prepend' },
@@ -24,6 +61,6 @@ export default defineConfig(({ command, mode }) => {
   } }],
   base: './',
   server: { fs: { deny: ['.env', '.env.*', '.dev.vars', '.dev.vars.*', '**/*.crt', '**/*.pem', '**/*.key', '**/*.bin', '**/*.syx', '**/.git/**', '**/downloads/**', '**/out/**'] }, port: 5173, strictPort: true, proxy: { '/api': 'http://127.0.0.1:8788' } },
-  build: { sourcemap: false },
+  build: { sourcemap: false, copyPublicDir: !SITE_HIATUS },
  }
 })

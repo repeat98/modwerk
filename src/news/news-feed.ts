@@ -32,7 +32,7 @@ const aboutOneModule = (item: NewsAnnouncement) => !!item.module_id || /^#(?:[a-
 
 /** News mails, the announcements that are not a module's release, and every machine's base releases in one list, newest first.
  * A base release counts from the end of its release day, so it sorts above a mail sent the same day, which is usually about it. */
-export function newsFeed(news: NewsResponse | null, releases: Record<BaseMachineId, BaseRelease[]> = BASE_RELEASES): NewsItem[] {
+export function newsFeed(news: NewsResponse | null, releases: Partial<Record<BaseMachineId, BaseRelease[]>> = BASE_RELEASES): NewsItem[] {
   const items: NewsItem[] = []
   for (const mail of news?.mails ?? []) {
     const at = instant(mail.sent_at)
@@ -44,7 +44,7 @@ export function newsFeed(news: NewsResponse | null, releases: Record<BaseMachine
   }
   for (const machine of Object.keys(releases) as BaseMachineId[]) {
     const days = baseReleaseDays(machine, releases[machine])
-    releases[machine].forEach((release, index) => {
+    releases[machine]?.forEach((release, index) => {
       const day = days[index], at = Date.parse(day + 'T23:59:59Z')
       // Within one machine the changelog's order wins: a release listed earlier is newer, even on the same day.
       if (!Number.isNaN(at)) items.push({ kind: 'base', id: 'base-' + machine + '-' + (release.version ?? release.note), threadId: newsBaseThreadId(machine, release), day, at: at - index, machine, machineName: BASE_MACHINE_NAMES[machine], release })
