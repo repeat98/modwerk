@@ -931,8 +931,8 @@
       "fills": 0,
       "name": "Fuzzbox",
       "module": "e2b0ff5e",
-      "bytes": 2944,
-      "sha256": "0ddbf0c53adb611f2157c66023cfcd7e6b10f9baecc8fad5e344eeea5cef5654"
+      "bytes": 2698,
+      "sha256": "756c26df539bcc61ab9b0a4db1b11fcb7e4ef5dc35d1fb33e8a9b1a42c133fe8"
     },
     {
       "id": "glitchbox",
