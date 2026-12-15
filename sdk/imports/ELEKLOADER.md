@@ -56,9 +56,10 @@ keeping the worker protocol, catalog, package and firmware formats. On
 [28 November 2026](https://github.com/repeat98/modwerk/commit/2e33d1c6a75dfd9ff62a3d55ade13fc940e11c49)
 Modwerk added the [Python builder](../firmware_builder) with compatible device
 profiles, packaging, linking and patching. The [Python file map](../firmware_builder/README.md)
-and TypeScript headers identify the corresponding Elekloader sources at the kit revision. The [original notice](../../vendor/licenses/elekloader.txt)
-also credits Em D and irpina for Digikit’s codec and ColdFire work and records the
-direction of the TypeScript ColdFire port.
+and TypeScript headers identify the corresponding Elekloader sources at the kit revision. The [Digikit history](DIGIKIT.md)
+traces Em D’s compression and SysEx code through Elekloader, irpina’s changes
+and the ColdFire decoder from the Digiemu fork. The [original notice](../../vendor/licenses/elekloader.txt)
+records the direction of the TypeScript ColdFire port.
 
 ## Recording a package
 

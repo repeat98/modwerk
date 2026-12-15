@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Earlier kit encoders and checksums by Em D (Digikit), with changes by irpina (Elekloader). See sdk/imports/DIGIKIT.md.
 // Modwerk's encoder for the .syx wire format of Elektron OS updates: 8-in-7 packing, checksums and
 // the data messages between two framing messages.
 
