@@ -2,6 +2,19 @@
 
 Version: 0.2.2-experimental · author: [Jannik Aßfalg](https://github.com/repeat98)
 
+## C05 playback on the 0.8.7 development build, 16 December 2026
+
+Tested on an Octatrack MKII with OS 1.40C, development twin `04ff9c35`, boot 1335. Revision `77c68814f`, 0.2.2-experimental package SHA-256 `e3c37df63692c4a91675f0e8741d47837929ea6256fecb03d082d059c94b02b7`. The same C05 pattern played throughout the comparisons. The numbers are the percentage of the whole audio frame used, including the base and pattern.
+
+| Installed alone | Unused during playback | T1 STATIC, TSTR set to RPCH | After Part reload |
+| --- | ---: | ---: | ---: |
+| 0.2.1 | 42.519% | 42.619% | 42.294% |
+| 0.2.2 | 39.587% | 42.610% | 39.517% |
+
+Unused readings are medians of three 8 s windows per package, with the order varied and four empty controls (median 39.382%). The draft saved 2.93 percentage points here. Each assigned reading covers one 8 s window, followed by one 5.8 s window after reload with the package still installed. The draft’s rate and pitch detours were absent before selection, present with RPCH and absent again after reload. Both stayed installed throughout the 0.2.1 trial. The first encoder move only reached BEAT, so the Part was reloaded before retrying. The live TSTR and Part values both reached 4 on the repeat. I could not verify the bound sample tempo through the development link.
+
+No held frames, skipped renders or new incidents in the completed comparisons. Undo restored the empty set and digest, and the working Part matched the saved copy. Software procedure steps 1–4 and the 80 module-set and memory tests passed. A separate 20 s trial on an emulated MKII with both DSPs returned to the empty set. These measurements do not replace the release price, an audible check, a soak or a test of the shipping base.
+
 ## 0.2.2: rests while no track uses REPITCH (released 26 November 2026 as an owner-approved update)
 
 Repitch answers `ev_in_use` (`repitch_in_use`: REPITCH in force on a track of the live Part, by the same `rp_find` the
