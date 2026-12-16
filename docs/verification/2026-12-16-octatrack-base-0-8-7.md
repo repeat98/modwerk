@@ -1,4 +1,6 @@
-# Octatrack 0.8.7 candidate, 16 December 2026
+# Octatrack 0.8.7 before the timing change, 16 December 2026
+
+For the revised candidate and the six new stopped trials, see [Octatrack 0.8.7 with 77 modules](2026-12-16-octatrack-large-set-timing.md). The hashes and results below describe the earlier build.
 
 [Draft #2870](https://github.com/repeat98/modwerk/pull/2870) on OS 1.40C, source revision `5fc7aa45c947`. The shipped 0.8.5 unit had reproduced two publication timeouts before this change. See [the reproducer](2026-12-16-octatrack-effect-handles.md) for what the order and prior trials change.
 
