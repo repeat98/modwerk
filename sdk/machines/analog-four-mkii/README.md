@@ -2,11 +2,11 @@
 
 **Platform:** elemod · **OS:** 1.56 · **Core:** Modwerk base from core-a4 0.5 · **Modules:** [`sdk/analog-four-mkii/modules/`](../../analog-four-mkii/modules/) · **Status:** research
 
-The Analog Four MKII runs on the Analog Rytm MKII's platform, a ColdFire MCF5441x: its OS entry, bootstrap loader and UI loop are the Rytm's, instruction for instruction apart from addresses. Its core is elekloader's core-a4, which builds the Digitakt mk1's `core.s`, `settings.s` and `render.s` with the A4's addresses as core-ar2 does for the Rytm, and adds mod storage and parameter pages. The core hooks the shared sites and calls every subscribed mod's handler, in order, from tables the linker builds, so any set of mods that fits the budgets combines. Every hook below has run on a unit. Modwerk's linker has an A4 profile (`src/engine/elektron/elemod.ts`): on the owner's stock 1.56 file it links core-a4 0.2 alone, with each of elekloader's five A4 examples and with three of them together to the same main OS image and storage lockfile as `elekloader.patch`.
+The Analog Four MKII runs on the Analog Rytm MKII's platform, a ColdFire MCF5441x: its OS entry, bootstrap loader and UI loop are the Rytm's, instruction for instruction apart from addresses. Its core runs Modwerk's hook bus, the Rytm's `core.s`, `settings.s` and `render.s` with the A4's addresses, and adds core-a4's mod storage and parameter pages. The core hooks the shared sites and calls every subscribed mod's handler, in order, from tables the linker builds, so any set of mods that fits the budgets combines. Every hook below has run on a unit on elekloader's core-a4 builds on OS 1.56 (HC56 and the others under [Status](#status)), and base `b687298c`, built from core-a4 0.5's source, booted and played on one, as its author reported (A4B1). Modwerk's hook bus on the A4 has not run on a unit yet: it is untested, and has not been built with the OS 1.56 file, so `base-binding.json` still names `b687298c`. Modwerk's linker has an A4 profile (`src/engine/elektron/elemod.ts`): on the owner's stock 1.56 file it links core-a4 0.2 alone, with each of elekloader's five A4 examples and with three of them together to the same main OS image and storage lockfile as `elekloader.patch`.
 
 ## Modwerk stack
 
-The beta build preview uses the source-built Modwerk base for OS 1.56. It starts from Elekloader core-a4 0.5 and uses the same [base build process](../../../docs/MACHINE_RECIPE.md) as the Analog Rytm MKII. The 0.2 SDK profile describes the module-facing contract below. The preview selects the source-built core-a4 0.5 implementation through the base binding. The preview checks the owner's stock file locally. Downloads remain disabled pending review.
+The beta build preview uses the source-built Modwerk base for OS 1.56. It starts from Elekloader core-a4 0.5 and uses the same [base build process](../../../docs/MACHINE_RECIPE.md) as the Analog Rytm MKII. Modwerk's own in the base: the hook bus, the audio load (`core-ar2/load.s`), the OS-upgrade restart (`core-ar2/finish.s`), the storage and MIDI entry stubs (`core-a4/store.s`, `midi.s`) and the two headers in `include/`, all GPL-2.0-or-later. Still core-a4 0.5's source: `store.c`, `pages.s`, `lock.c`, `rows.c`, `rows.s`, `dests.c`, `dests.s`, `value.c` and `midi.c`. The 0.2 SDK profile describes the module-facing contract below. The preview selects the source-built core-a4 0.5 implementation through the base binding. The preview checks the owner's stock file locally. Downloads remain disabled pending review.
 
 ## Create a mod
 
@@ -34,7 +34,7 @@ The A4's voices are analog. The audio interrupt is the digital path: the effects
 
 ## Parameter pages
 
-Core owns the entries of the four routines every parameter page goes through (page_info, page_get_value, param_apply_delta, param_value_text) and asks mods through three tables, with elekloader's `analog-four-mk2/pages.h` (copied in [`include/`](include/analog-four-mk2/pages.h)):
+Core owns the entries of the four routines every parameter page goes through (page_info, page_get_value, param_apply_delta, param_value_text) and asks mods through three tables, with `analog-four-mk2/pages.h` (in [`include/`](include/analog-four-mk2/pages.h)):
 
 - `core_pages`: a mod's own page, `{page, name, ids[10]}`. A page has ten knobs, A to J; stock's pages are 0 to 47, so a mod's page id is 48 or more and no other mod's.
 - `core_params`: how a range of parameter ids reads, turns and prints, `{first, last, get, delta, text}`. Entries are asked in `order`; the first that answers wins, then stock.
@@ -44,7 +44,7 @@ The full rules are in elekloader's [ADAPTING.md](https://github.com/irpina/elekl
 
 ## Mod storage
 
-Declare each field in `build.json`, then read and write it through the core with `analog-four-mk2/store.h` (copied unchanged in [`include/`](include/analog-four-mk2/store.h), `sdk/imports/core-a4-headers-f02be99.json`):
+Declare each field in `build.json`, then read and write it through the core with `analog-four-mk2/store.h` (in [`include/`](include/analog-four-mk2/store.h)):
 
 ```json
 "storage": [{ "sym": "my_accent", "scope": "track", "bits": 4 }]

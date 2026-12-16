@@ -45,6 +45,9 @@ HOOK_BUS = {
     "sdk/machines/analog-rytm-mkii/elekloader/core/settings.s",
     "sdk/machines/analog-rytm-mkii/elekloader/core/render.s",
     "sdk/machines/model-cycles/elekloader/core/core.s",
+    "sdk/machines/analog-four-mkii/elekloader/core/core.s",
+    "sdk/machines/analog-four-mkii/elekloader/core/settings.s",
+    "sdk/machines/analog-four-mkii/elekloader/core/render.s",
 }
 # Modwerk's own Digitakt II core (28 November 2026) took the place of the rest of the imported core-dt2, at the same
 # paths, written from a behavioural specification of core-dt2 1.1's interface and saved formats.
@@ -70,6 +73,12 @@ OWN_CORE = DT2_CORE | MC_CORE
 RYTM_CORE = {"sdk/machines/analog-rytm-mkii/elekloader/core-ar2/" + name for name in (
     "mod.json", "store.c", "store.s", "route.s", "pages.s", "load.s", "machines.c", "finish.s")} | {
     "sdk/machines/analog-rytm-mkii/include/analog-rytm-mk2/" + name for name in ("load.h", "machines.h", "pages.h", "store.h")}
+
+# The Analog Four MKII base's own files (6 December 2026, base/analog-four-mkii-next) beside the hook bus, at the paths
+# of the core-a4 files they took the place of: load, finish, the storage and MIDI entry stubs and the two headers.
+A4_OWN = {"sdk/machines/analog-four-mkii/elekloader/" + name for name in (
+    "core-ar2/load.s", "core-ar2/finish.s", "core-a4/store.s", "core-a4/midi.s")} | {
+    "sdk/machines/analog-four-mkii/include/analog-four-mk2/" + name for name in ("store.h", "pages.h")}
 
 
 def still_imported(record):
@@ -121,6 +130,30 @@ class MachineBases(unittest.TestCase):
                            check=True, capture_output=True)
             result = subprocess.run([temp + "/t"], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_analog_four_protects_lock_and_route_stores(self):
+        # GCC 16.2 otherwise folds the base register but keeps the old offset in rows.c and dests.c (#2608).
+        config = json.loads((APP / "sdk/machines/analog-four-mkii/elekloader/base.json").read_text())
+        self.assertIn("-fno-fold-mem-offsets", machine_base.parts(config)["cflags"])
+
+    def test_analog_four_core_files_are_modwerk_s_own_or_their_import(self):
+        # Each file the two core-a4 imports brought is either Modwerk's own (GPL-2.0-or-later, no longer the recorded
+        # bytes) or still exactly what its record names, and mod.json builds nothing else.
+        own = A4_OWN | {path for path in HOOK_BUS if "/analog-four-mkii/" in path}
+        recorded = set()
+        for name in ("core-a4-source-0f990f2", "core-a4-headers-f02be99"):
+            for item in json.loads((APP / "sdk/imports" / (name + ".json")).read_text())["files"]:
+                recorded.add(item["to"])
+                if item["to"] in own:
+                    self.assertNotEqual(sha(APP / item["to"]), item["sha256"], item["to"])
+                    self.assertRegex((APP / item["to"]).read_text().splitlines()[0],
+                                     r"^(\||/\*) SPDX-License-Identifier: GPL-2\.0-or-later\b", item["to"])
+                else:
+                    self.assertEqual(sha(APP / item["to"]), item["sha256"], item["to"])
+        self.assertLessEqual(own, recorded)
+        folder = APP / "sdk/machines/analog-four-mkii/elekloader/core-a4"
+        for source in json.loads((folder / "mod.json").read_text())["sources"]:
+            self.assertIn((folder / source).resolve().relative_to(APP).as_posix(), recorded, source)
 
     def test_digitakt_ii_core_is_modwerk_s_own_source(self):
         # Nothing of the imported core-dt2 is left: every source mod.json builds, and its header, is Modwerk's.

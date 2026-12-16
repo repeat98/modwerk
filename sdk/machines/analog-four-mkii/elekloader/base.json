@@ -23,13 +23,13 @@
       "contribute",
       "collections",
       "requires",
-      "conflicts",
-      "build"
+      "conflicts"
     ]
   },
   "add": {
     "cflags": [
-      "-fno-late-combine-instructions"
+      "-fno-late-combine-instructions",
+      "-fno-fold-mem-offsets"
     ],
     "sites": [
       {
