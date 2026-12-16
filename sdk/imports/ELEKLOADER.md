@@ -11,8 +11,8 @@ changes have their own commits. The package links identify the exact files serve
   [1.1 work](core-dt2-source-0df8409.json). On [8 December 2026](https://github.com/repeat98/modwerk/commit/efd4814727ba5b0d065616d56e41b4b991c638f1)
   Modwerk replaced the frame, LED, PERSONALIZE, firmware, row and storage sources in
   [core-dt2](../machines/digitakt-ii/elekloader/core-dt2) and the SDK header, retaining
-  the event interface and saved formats. The [USB build](modwerk-base-digitakt-ii-2026-12-13-usb-fx.json)
-  is `17ba7bc2`.
+  the event interface and saved formats. The [USB build](modwerk-base-digitakt-ii-2026-12-16-boot-animation.json)
+  is `7747115e`.
 - **Analog Rytm MKII** · irpina and Iced-Cream wrote [core-ar2 0.7](core-ar2-source-fb58292.json).
   The [page, machine and load headers](core-ar2-headers-fb58292.json) and
   [storage header](core-ar2-store-header-769d9aa.json) have separate records.

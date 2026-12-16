@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The USB installer builds only this base. Independent modules arrive via the USB link after installation.
 import binding from '../../../sdk/machines/digitakt-ii/base-binding.json' with { type: 'json' }
-import release from '../../../sdk/imports/modwerk-base-digitakt-ii-2026-12-13-usb-fx.json' with { type: 'json' }
+import release from '../../../sdk/imports/modwerk-base-digitakt-ii-2026-12-16-boot-animation.json' with { type: 'json' }
 import { parseCatalog } from './builder-catalog.ts'
 
 export const DT2_INSTALL = parseCatalog(release)
@@ -15,8 +15,8 @@ if (DT2_INSTALL.cores.length !== 1 || DT2_INSTALL.mods.length || DT2_PIN.device 
 // from stock OS 1.17 and the package used to build it.
 export const DT2_HOSTED = {
   machine: 'digitakt-ii', identity: DT2_PIN.sha256, os: DT2_PIN.os,
-  sha256: 'e40cbc271e497b5ee867486634b9d1a5589654e75f8a7aef0809cd4a8c5ba073',
-  size: 2332192, file: 'Modwerk_Digitakt_II_' + DT2_PIN.sha256.slice(0, 8) + '.syx',
+  sha256: 'e0b2e0cd0132a395e0b118d15b5d4a5c8985b06df52d9260cab6f3150d95e3d8',
+  size: 2333344, file: 'Modwerk_Digitakt_II_' + DT2_PIN.sha256.slice(0, 8) + '.syx',
 } as const
 
 /** The worker also writes a build log and map. Validate and send the same, unambiguous OS file. */

@@ -8,7 +8,7 @@
     dt2_link.py hold KEY / let KEY   # press, or let go of, one key (FUNC + TRIG: hold FUNC, press TRIG1, let FUNC)
     dt2_link.py turn ENC DELTA       # an encoder (A-H, LEVEL) by DELTA detents, up to 8 a message
     dt2_link.py release / disarm     # let go of every key the link holds / and turn the arm off
-    dt2_link.py load                 # the audio's share of the CPU: the last half second, its dearest frame, since boot
+    dt2_link.py load [--cycles]      # CPU and DSP load, optionally with exact DSP peak and remaining cycles
     dt2_link.py diag [--save F]      # the diagnostics log (the Octatrack's layout): its size, and its bytes into F
     dt2_link.py store-test           # armed: /MODWERK made or recognised, a test file written, read back, deleted
     dt2_link.py freeze SECONDS       # armed: the UI stands still that long (audio goes on), to test FREEZE logging
@@ -24,7 +24,8 @@
     dt2_link.py keep / undo          # keep, or roll back, the open trial (a trial a host leaves for 10 s rolls back)
 Keys and turns need SETTINGS > MODWERK > SETTINGS > REMOTE CTRL on (it is at every boot); a person at the panel stops them for about 2 s.
 
-Needs a development base on the unit (npm run machine:base -- digitakt-ii --dev) and mido with a MIDI backend.
+Identity, load and inventory work on release bases. Remote controls and RAM boot require a development base.
+Use mido with a MIDI backend.
 The wire format is the Analog Rytm MKII link's (sdk/machines/analog-rytm-mkii/LINK.md)."""
 import argparse
 import binascii
@@ -545,7 +546,7 @@ def main():
         trial.add_argument('--keep', action='store_true')
     sub.add_parser('keep')
     sub.add_parser('undo')
-    sub.add_parser('load')
+    sub.add_parser('load').add_argument('--cycles', action='store_true', help='show the exact DSP peak and observed margin')
     diag = sub.add_parser('diag')
     diag.add_argument('--save', help='write the log, read in parts with log, to this file')
     shot = sub.add_parser('screen')
@@ -652,6 +653,13 @@ def main():
             share = lambda c: 100.0 * c / 666667
             print('sound chip %.1f %% a block (last half second, %d blocks measured), dearest block %.1f %%, since boot %.1f %%'
                   % (share(davg), measured, share(dmax), share(dpeak)))
+            if a.cycles:
+                if measured != 750 or not 0 < davg <= dmax <= dpeak:
+                    raise SystemExit('Incomplete DSP reading. Check for 750 measured blocks and a valid peak.')
+                print('DSP cycles: window peak %d, peak since boot %d, remaining at that peak %d of 666667'
+                      % (dmax, dpeak, 666667 - dpeak))
+        elif a.cycles:
+            raise SystemExit('No DSP measurements on this controller.')
         return
     if a.cmd == 'diag':
         p = ok('diag', port=a.port)
