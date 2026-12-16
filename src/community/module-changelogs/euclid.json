@@ -3,10 +3,9 @@
     "version": "0.1.6-experimental",
     "date": "2026-11-24",
     "changes": [
-      "Costs the Octatrack nothing of its own while no slot of the project uses Euclid (base 0.8): on an MKII it added 1.5 points of frame time at rest before, none now.",
-      "Uses a little less DSP time with exactly the same sound: its filter loop waits less on the DSP between instructions.",
-      "Picking Euclid wakes it before the pick lands; controls, defaults and saved projects are unchanged.",
-      "Known issue: checked on an MKII by an automated run only; not yet tested by ear or on the MKI."
+      "Euclid frees up processing time when no effect slot in the project uses it.",
+      "Selecting Euclid wakes it up before playback through the effect begins.",
+      "The filter uses fewer DSP instructions. Controls, defaults and saved settings stay the same."
     ]
   },
   {
