@@ -1,0 +1,147 @@
+{
+  "module": "void",
+  "version": "0.1.1-experimental",
+  "base": "0c8b6906b80812ae",
+  "scene": "void 0.1.1-experimental SHA 6a126086; empty project bank A Part 1; A01 medium / A02 empty; pickid 33 (pick:NAME blocked by twin MEM)",
+  "inputs": {
+    "transport": "playing"
+  },
+  "seconds": 8,
+  "readings": 3,
+  "measuredAt": "2026-12-04T13:51:18.075Z",
+  "result": {
+    "id": "void",
+    "version": "0.1.1-experimental",
+    "packageSha256": "6a12608622c77e3d60d06be8faf6c0b2004cdfa6b726f0b351431e35d2998cff",
+    "before": {
+      "frame": 37.9,
+      "frameMax": 86.1,
+      "frames": 67172,
+      "skipped": 0,
+      "cpu": 52.1,
+      "dsp1to4": 38.1,
+      "dsp5to8": 45.5,
+      "dsp1to4Peak": 39.4,
+      "dsp5to8Peak": 48.1,
+      "readings": 3,
+      "spread": {
+        "frame": 0,
+        "cpu": 0.5,
+        "dsp1to4": 0.5,
+        "dsp5to8": 1.2,
+        "frameMax": 6.2,
+        "dsp1to4Peak": 0,
+        "dsp5to8Peak": 0.9
+      }
+    },
+    "atRest": {
+      "frame": 37.9,
+      "frameMax": 84.8,
+      "frames": 67124,
+      "skipped": 0,
+      "cpu": 52.1,
+      "dsp1to4": 37.7,
+      "dsp5to8": 46.1,
+      "dsp1to4Peak": 39.4,
+      "dsp5to8Peak": 47.9,
+      "readings": 3,
+      "spread": {
+        "frame": 0,
+        "cpu": 0.2,
+        "dsp1to4": 1.2,
+        "dsp5to8": 1.8,
+        "frameMax": 5.8,
+        "dsp1to4Peak": 0.1,
+        "dsp5to8Peak": 0.4
+      }
+    },
+    "atRestAdds": {
+      "frame": 0,
+      "cpu": 0,
+      "dsp1to4": -0.4,
+      "dsp5to8": 0.6,
+      "dsp1to4Peak": 0,
+      "dsp5to8Peak": -0.2
+    },
+    "inUse": {
+      "frame": 38,
+      "frameMax": 83.4,
+      "frames": 67151,
+      "skipped": 0,
+      "cpu": 52.2,
+      "dsp1to4": 46,
+      "dsp5to8": 45.8,
+      "dsp1to4Peak": 47.5,
+      "dsp5to8Peak": 48,
+      "readings": 3,
+      "spread": {
+        "frame": 0,
+        "cpu": 0.1,
+        "dsp1to4": 0.7,
+        "dsp5to8": 0.8,
+        "frameMax": 2.8,
+        "dsp1to4Peak": 0,
+        "dsp5to8Peak": 0.6
+      }
+    },
+    "inUseAdds": {
+      "frame": 0.1,
+      "cpu": 0.1,
+      "dsp1to4": 7.9,
+      "dsp5to8": 0.3,
+      "dsp1to4Peak": 8.1,
+      "dsp5to8Peak": -0.1
+    },
+    "inUseOn": "T1 FX2",
+    "rolledBack": true,
+    "note": "pickid 33 place; device:price pick:VOID refused MEM on this twin (#2519)",
+    "curve": {
+      "rest": 0,
+      "first": -4.9,
+      "each": -2.3,
+      "points": [
+        84.8,
+        79.9,
+        84,
+        86.6,
+        82.5
+      ],
+      "adds": [
+        -4.9,
+        -0.8,
+        1.8,
+        -2.3
+      ],
+      "admission": [
+        {
+          "pattern": "empty",
+          "number": 2,
+          "track": "T1",
+          "seconds": 8,
+          "admitted": true,
+          "frameMax": 51,
+          "frame": 31.9,
+          "dropped": 0,
+          "stalls": 0
+        },
+        {
+          "pattern": "medium",
+          "number": 1,
+          "track": "T1",
+          "seconds": 8,
+          "admitted": true,
+          "frameMax": 83.8,
+          "frame": 38,
+          "dropped": 0,
+          "stalls": 0
+        }
+      ],
+      "tracks": [
+        "T1",
+        "T3",
+        "T6",
+        "T7"
+      ]
+    }
+  }
+}

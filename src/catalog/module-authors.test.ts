@@ -11,6 +11,9 @@ describe('module credits', () => {
     const mackity = MODULES.find(module => module.id === 'mackity')!
     expect(mackity).toMatchObject({ author: 'repeat98', authorName: 'Chris Johnson', authorUrl: 'https://github.com/airwindows' })
     expect(mackity.contributors ?? []).toEqual([])
+    for (const id of ['flanger', 'phaser', 'pattern-mute']) {
+      expect(MODULES.find(module => module.id === id)).toMatchObject({ authorName: 'Sam Banks', authorUrl: 'https://github.com/sambanks' })
+    }
   })
   it('never pings a display author on reports: maintainers come from the manifest author', () => {
     for (const [id, shown] of Object.entries(DISPLAY_AUTHORS)) {

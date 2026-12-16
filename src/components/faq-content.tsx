@@ -6,6 +6,8 @@ import { INDEPENDENCE_NOTICE, FLASHING_RISKS, BASE_RECOVERY_NOTICE, BETA_REPORTI
 import { BASE_FIRMWARE } from '../engine/base'
 import { CARD_SET_FILE } from '../engine/elekloader/card-set'
 import { DEVELOPMENT_DISCORD_URL } from '../config/development-discord'
+import { RELEASE_NOTES, SYSEX_GUIDE, TRANSFER_GUIDE } from './recovery-faq'
+export { RELEASE_NOTES, TRANSFER_GUIDE } from './recovery-faq'
 import { OfficialLink } from './OfficialLink'
 
 export type FaqMachine = 'octatrack' | 'digi' | 'rytm'
@@ -31,11 +33,8 @@ export const FAQ_ALIASES: Record<string, string> = {
 }
 
 const OFFICIAL_OS = 'https://www.elektron.se/wp-content/uploads/2025/03/OCTATRACK_OS1.40C_dist.zip'
-export const RELEASE_NOTES = 'https://www.elektron.se/wp-content/uploads/2025/03/OCTATRACK_OS1.40C_readme.pdf'
 const MKII_MANUAL = 'https://www.elektron.se/wp-content/uploads/2024/09/Octatrack-MKII-User-Manual_ENG_OS1.40A_210414.pdf'
 const MKI_MANUAL = 'https://www.elektron.se/wp-content/uploads/2024/09/Octatrack-User-Manual_ENG-OS1.40A_220204.pdf'
-export const TRANSFER_GUIDE = 'https://support.elektron.se/support/solutions/articles/43000662890-how-to-update-your-device'
-const SYSEX_GUIDE = 'https://support.elektron.se/support/solutions/articles/43000662701-how-to-update-your-device-via-sysex-transfer'
 const ELEKTRON_SUPPORT = 'https://www.elektron.se/support'
 
 
@@ -48,13 +47,13 @@ const OS = BASE_FIRMWARE.version
 const supportedMachines: Question = {
   id: 'supported-machines',
   title: 'Which machines and OS versions does Modwerk support?',
-  keywords: 'compatibility supported model hardware device octatrack mki mkii digitakt mk1 digitone keys analog rytm mkii digitakt ii 1.40c 1.53 1.54 1.43 1.44 1.74 1.17 preview research syntakt zoom lxr',
+  keywords: 'compatibility supported model hardware device octatrack mki mkii digitakt mk1 digitone keys analog rytm mkii digitakt ii 1.40c 1.53 1.54 1.43 1.44 1.74 1.17 preview beta research syntakt zoom lxr',
   answer: <>
     <ul>
       <li><strong>Octatrack MKI and MKII:</strong> original OS {OS}. Modules load over USB or from the card, on the Modwerk base.</li>
       <li><strong>Digitakt mk1:</strong> OS 1.53 or 1.54. <strong>Digitone mk1 and Digitone Keys:</strong> OS 1.43 or 1.44. In preview: you build and download a .syx.</li>
       <li><strong>Analog Rytm MKII:</strong> OS 1.74, in preview: you build and download a .syx.</li>
-      <li><strong>Digitakt II:</strong> OS 1.17, in research. Its builds run in your browser for checks only; there are no downloads yet.</li>
+      <li><strong>Digitakt II:</strong> OS 1.17, in beta. Its library is open to everyone; beta testers load its modules over USB on the Modwerk base, from its page.</li>
     </ul>
     <p>Every other machine, such as the Digitone II, Syntakt, Analog Four or the Zoom pedals, has a page that shows how far it has come. A machine page alone does not mean you can build firmware for it. Check each module’s supported OS releases before you choose an OS file.</p>
   </>,
@@ -169,18 +168,18 @@ const octatrack: FaqSection[] = [
         title: 'What is the Modwerk base?',
         keywords: 'base firmware loader core usb link what is install once update version id',
         answer: <>
-          <p>The base is your original OS {OS} with Modwerk’s module loader and USB link added. It is built in your browser from your own OS file, which stays on your computer, and you install it once like any OS update.</p>
+          <p>The base is your original OS {OS} with Modwerk’s module loader and USB link added. Modwerk provides it ready to install, so you need no OS file of your own, and you install it once like any OS update. You can still build it in your browser from your own OS file, which then stays on your computer.</p>
           <p>The base holds no modules itself. They come with a sync, and you change them whenever you like without flashing again. <a href="#octatrack/setup">Setup</a> shows which base your Octatrack runs.</p>
           <p>Every later base update goes over USB, with the card as the fallback. The site tells you when your module set needs a newer base.</p>
         </>,
       },
       {
         id: 'base-firmware',
-        title: 'Where do I get the original OS file?',
+        title: 'Do I need the original OS file?',
         keywords: 'download base original stock official elektron os 1.40c bin syx zip extract',
         answer: <>
-          <p>From Elektron. Download <OfficialLink href={OFFICIAL_OS}>the original OS {OS} archive</OfficialLink>, unzip it and choose <code>{BASE_FIRMWARE.filename}</code> when the install guide asks for it. Choose the .bin, not the ZIP or the .syx.</p>
-          <p>It has to be exactly this version, even if Elektron releases a newer one. Modwerk verifies the file: a renamed, modified or different OS can’t be used. Don’t take a firmware file from another person.</p>
+          <p>You don’t need one. Signed in with a verified account, the install guide uses Modwerk’s prebuilt base, or Modwerk’s copy of OS {OS} when a new base has no prebuilt image yet.</p>
+          <p>To use your own file instead, download <OfficialLink href={OFFICIAL_OS}>the original OS {OS} archive</OfficialLink> from Elektron, unzip it and choose <code>{BASE_FIRMWARE.filename}</code> with “Use my own OS {OS} file”. Choose the .bin, not the ZIP or the .syx. It has to be exactly this version, even if Elektron releases a newer one: Modwerk verifies the file, and a renamed, modified or different OS can’t be used.</p>
         </>,
       },
       {
@@ -212,10 +211,10 @@ const octatrack: FaqSection[] = [
       {
         id: 'module-sets',
         title: 'What is a module set?',
-        keywords: 'module set configuration list several new starting points import json export saved browser',
+        keywords: 'module set configuration list several new import json export saved browser',
         answer: <>
           <p>A module set is your list of modules for the Octatrack. A sync makes the Octatrack match it. You can keep several, for example one for the studio and one for playing live, and switch between them with a sync.</p>
-          <p>Sets are saved in this browser. <strong>New module set</strong> starts an empty one, <strong>Starting points</strong> offers ready-made ones, and a set’s <strong>⋯</strong> menu exports it as JSON for another computer.</p>
+          <p>Sets are saved in this browser. <strong>+</strong> starts an empty one, and a set’s <strong>⋯</strong> menu exports it as JSON for another computer.</p>
         </>,
       },
       {
@@ -321,7 +320,8 @@ const octatrack: FaqSection[] = [
           <ul>
             <li><strong>Skipped at startup:</strong> PROJ or FUNC was held while it started. The modules load at the next start.</li>
             <li><strong>Held at startup:</strong> the last start crashed or froze while loading your modules. They load at the next start.</li>
-            <li><strong>Saved by another base,</strong> or the saved modules couldn’t be read: this happens after a base change. Sync your modules again.</li>
+            <li><strong>Not all loaded at startup</strong> after a base update: a few modules are built for one exact base (Analog BD, Sidechain Compressor, Output Matrix, CC Map, Recorder Loop, USB Audio). The others load by themselves. Sync your modules to put those back.</li>
+            <li><strong>Saved by another base,</strong> or the saved modules couldn’t be read: on a base before 0.8.4 this happens after every base change. Sync your modules again.</li>
           </ul>
         </>,
       },
@@ -491,18 +491,18 @@ function syxMachine(machine: 'digi' | 'rytm'): FaqSection[] {
         },
         {
           id: 'base-firmware',
-          title: 'Where do I get the original OS file?',
+          title: 'Do I need the original OS file?',
           keywords: 'download base original stock official elektron os syx zip extract older release',
           answer: <>
-            <p>From Elektron. Download the OS archive for your exact machine from {support}, unzip it and choose the .syx on the Configuration page. Supported: {releases}.</p>
-            <p>Modwerk verifies the file: a renamed, modified or unsupported OS can’t be used. If Elektron no longer offers a supported release, ask Elektron; don’t take a firmware file from another person.</p>
+            <p>You don’t need one. Signed in with a verified account, the Configuration page uses Modwerk’s copy of the newest supported OS, and your unit takes that OS with the build. Supported: {releases}.</p>
+            <p>To use your own file instead, download the OS archive for your exact machine from {support}, unzip it and choose the .syx with “Use my own file”. Modwerk verifies it: a renamed, modified or unsupported OS can’t be used.</p>
           </>,
         },
         {
           id: 'preview',
           title: 'What does “preview” mean for this machine?',
           keywords: 'preview status available build verification download module library growing',
-          answer: <p>Builds and .syx downloads work, and the module library is small and still growing. Fewer people have run these builds than on the Octatrack, so read each module’s test records before you flash.{rytm ? '' : ' Digitakt II and Digitone II are separate machines and are not included.'}</p>,
+          answer: <p>Builds and .syx downloads work, and the module library is small and still growing. Fewer people have run these builds than on the Octatrack, so read each module’s test records before you flash.{rytm ? '' : ' The Digitakt II is a separate machine, in beta with its own page; the Digitone II is not included.'}</p>,
         },
         {
           id: 'risks',
@@ -593,7 +593,7 @@ function syxMachine(machine: 'digi' | 'rytm'): FaqSection[] {
           id: 'download-status',
           title: 'Why is there no download button?',
           keywords: 'paused disabled missing ready built download syx button build first',
-          answer: <p><strong>Download .syx</strong> appears only after a build has finished. Choose the original OS file, add modules, resolve every compatibility message and acknowledge the flashing risks, then build. After the build, confirm that you know how to get back to the original OS.{rytm ? '' : ' Digitakt II builds run for checks only and offer no download yet.'}</p>,
+          answer: <p><strong>Download .syx</strong> appears only after a build has finished. Choose the original OS file, add modules, resolve every compatibility message and acknowledge the flashing risks, then build. After the build, confirm that you know how to get back to the original OS.{rytm ? '' : ' The Digitakt II has no .syx download: in its beta, the base installs over USB from Your Digitakt II → Setup.'}</p>,
         },
         {
           id: 'module-fit',

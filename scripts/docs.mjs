@@ -54,6 +54,19 @@ export function checkDocs(root, base = null) {
       if (!existsSync(join(root, normalize(join(dirname(file), path))))) problems.push(`${file} links to ${target}, which does not exist. Point it at what replaced it, or drop the link.`)
     }
   }
+  // A command a guide gives runs: a script it starts exists, from the repository or the guide's own folder, and an npm
+  // script it names is in package.json. Dated records keep the commands of their day.
+  const npmScripts = existsSync(join(root, 'package.json')) ? Object.keys(JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).scripts ?? {}) : []
+  const guides = [...documents, ...markdownUnder(root, 'sdk/machines')].filter(file => !Object.values(FROZEN).some(folder => file.startsWith(folder)))
+  for (const file of guides) {
+    const body = readFileSync(join(root, file), 'utf8')
+    for (const [command, script] of body.matchAll(/\b(?:node|python3?|bash|sh)(?: -[A-Za-z]+)* (scripts\/[\w./-]+\.(?:mjs|js|ts|py|sh))\b/g)) {
+      if (!existsSync(join(root, script)) && !existsSync(join(root, dirname(file), script))) problems.push(`${file} gives \`${command}\`, but ${script} does not exist. Name what replaced it, or drop the command.`)
+    }
+    for (const [, name] of body.matchAll(/\bnpm run ([a-z][\w:-]*\w)/g)) {
+      if (npmScripts.length && !npmScripts.includes(name)) problems.push(`${file} gives \`npm run ${name}\`, which package.json does not have. Name what replaced it, or drop the command.`)
+    }
+  }
   // AGENTS.md's commands and the skills name each other one to one; Codex's .agents/skills is Claude Code's .claude/skills byte for byte.
   const listed = existsSync(join(root, 'AGENTS.md')) ? [...new Set([...readFileSync(join(root, 'AGENTS.md'), 'utf8').matchAll(/`\/(modwerk-[a-z0-9-]+)[^`]*`/g)].map(match => match[1]))] : []
   const skills = existsSync(join(root, '.claude/skills')) ? readdirSync(join(root, '.claude/skills')) : []

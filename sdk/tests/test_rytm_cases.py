@@ -42,6 +42,18 @@ class RytmCases(unittest.TestCase):
             refs = "/refs"
         self.assertEqual(rytm_test.refs_dir(Args, case, "unit"), pathlib.Path("/refs/cases/link-global-menu/unit"))
 
+    def test_the_report_names_silent_audio_windows(self):
+        def run(peaks):
+            results = [{"name": "a", "status": "pass", "checks": [], "audio": {k: {"peak": v} for k, v in peaks.items()}}]
+            with tempfile.TemporaryDirectory() as folder:
+                rytm_test.report(pathlib.Path(folder), "unit", {}, results, lambda line: None)
+                return (pathlib.Path(folder) / "report.txt").read_text()
+        text = run({"take": -84.2, "tail": -3.0})
+        self.assertIn("audio take: silence (peak -84.2 dBFS)", text)
+        self.assertNotIn("audio tail", text)
+        self.assertNotIn("Every audio window read silence", text)
+        self.assertIn("Every audio window read silence", run({"take": -84.2, "tail": -83.0}))
+
     def test_midi_events_reads_nrpn_and_cc(self):
         data = bytes.fromhex("b06301 b06214 b00640 b02611 b007f864 f00102f7 0630 b06505 b06400 b00610")
         self.assertEqual(rytm_test.midi_events(data), [
@@ -49,6 +61,39 @@ class RytmCases(unittest.TestCase):
             ("cc", 1, 7, 100),                      # a clock byte inside a message is skipped
             ("cc", 1, 101, 5), ("cc", 1, 100, 0),   # SysEx ended running status; an RPN ends the NRPN
             ("cc", 1, 6, 16)])                      # so its data entry is a plain CC
+
+    def test_midi_events_reads_notes_and_poly_pressure(self):
+        data = bytes.fromhex("9d2464 ad241e 2400 9d2400 8d2400 b00740")
+        self.assertEqual(rytm_test.midi_events(data), [
+            ("note", 14, 36, 100), ("polyat", 14, 36, 30),
+            ("polyat", 14, 36, 0),                  # running status; a pressure of 0 is kept
+            ("cc", 1, 7, 64)])                      # a note on with velocity 0 and a note off are no notes
+
+    def test_midi_checks_count_by_kind(self):
+        got = [("note", 14, 36, 100), ("polyat", 14, 36, 30), ("cc", 14, 74, 3)]
+        check = lambda field, op, want, how='count': rytm_test.check_midi(
+            {"field": field, "op": op, "want": (how, want)}, got)[0]
+        self.assertTrue(check("count", "==", 1))    # .count: parameter messages only, as before notes were read
+        self.assertTrue(check("notes", "==", 1))
+        self.assertTrue(check("polyat", "==", 1))
+        self.assertTrue(check("", "has", ("polyat", 36, 30, None), how="has"))
+        self.assertTrue(check("", "lacks", ("polyat", 60, None, None), how="lacks"))
+
+    def test_pad_steps(self):
+        path = pathlib.Path(self.id().replace(".", "_") + ".case")
+        try:
+            path.write_text("pad BD down 100\npad SD pressure 255\npad BD up\nmidi m begin\nmidi m end\n"
+                            "expect m has polyat 36 30\nexpect m.polyat > 1\n")
+            case = rytm_test.Case(path)
+            self.assertEqual([op.values for op in case.ops if op.name == "pad"], [(0, 1, 100), (1, 2, 255), (0, 0, 0)])
+            for bad in ("pad BD down 0", "pad BD down 128", "pad BD pressure 256", "pad BD up 5", "pad BD down",
+                        "pad XX up", "midi m begin\nmidi m end\nexpect m has note 128",
+                        "target: emu\nemu press LFO 500\npad BD down 100"):
+                path.write_text(bad + "\n")
+                with self.assertRaises(rytm_test.CaseError, msg=bad):
+                    rytm_test.Case(path)
+        finally:
+            path.unlink(missing_ok=True)
 
     def test_nrpn_step_and_emu_steps(self):
         case = rytm_test.find_cases([TOOLS / "cases/link-midi-out.case"])[0]
@@ -95,9 +140,6 @@ class RytmCases(unittest.TestCase):
             path.unlink(missing_ok=True)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
     def test_a_channel_on_cc_nrpn_and_midi_expectations(self):
         text = ("name: chan\nstate: changes\n\ncc 74 100 ch2\nmidi a begin\nnrpn 1:20 64 ch3\nwait 100\nmidi a end\n"
                 "expect a has nrpn 5:0 1 ch2\nexpect a lacks nrpn 5:0 ch1\n")
@@ -119,3 +161,16 @@ if __name__ == "__main__":
                     rytm_test.find_cases([path])
         plain = rytm_test.find_cases([TOOLS / "cases/link-midi-out.case"])[0]
         self.assertTrue(all(len(op.values) == 2 for op in plain.ops if op.name == "cc"))   # no channel: as before
+
+    def test_screen_compares_skip_the_old_armed_mark(self):
+        lit = [[1] * 128 for _ in range(64)]
+        marked = [row[:] for row in lit]
+        for y in range(2, 7):
+            marked[y][126] = marked[y][127] = 0
+        self.assertEqual(rytm_test.screen_diff(marked, lit, None), (0, None))
+        marked[1][127] = 0                                  # a pixel beside it still counts
+        self.assertEqual(rytm_test.screen_diff(marked, lit, None), (1, (127, 1, 1, 1)))
+
+
+if __name__ == "__main__":
+    unittest.main()

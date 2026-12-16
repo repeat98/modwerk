@@ -8,6 +8,14 @@ import { readHardwareReport } from './hardware-report'
 
 const render = (body: string) => renderToStaticMarkup(createElement(ForumPostBody, {body}))
 describe('forum post formatting', () => {
+  it('shows only the site’s own pictures, and only in news mails', () => {
+    const body = '- ![](/module-thumbnails/miniverb.jpg) **[Mini Verb](https://modwerk.app/#module/miniverb)**\n\n![](https://tracker.example/pixel.gif) ![](/../secret.png) ![](//evil.example/x.png)'
+    const news = renderToStaticMarkup(createElement(ForumPostBody, { body, sitePictures: true }))
+    expect(news.match(/<img /g)).toHaveLength(1)
+    expect(news).toContain('<img src="/module-thumbnails/miniverb.jpg" alt="" loading="lazy" decoding="async"/>')
+    expect(news).not.toMatch(/tracker\.example|secret\.png|evil\.example/)
+    expect(render(body)).not.toContain('<img')
+  })
   const savedReport = '**Works on my Octatrack** (OS 1.40C) · Tape Echo 0.1.2-experimental, built together with Mini Verb 0.1.2-experimental, Euclid 0.1.4-experimental, Scale Quantizer 0.1.2-experimental, VECTOR 0.2.3-experimental.'
   it('separates an existing hardware report from the member’s comment without losing build versions', () => {
     const comment = 'It sounds very good! **Freeze** would be useful.\n\n- Keep the original delay.'

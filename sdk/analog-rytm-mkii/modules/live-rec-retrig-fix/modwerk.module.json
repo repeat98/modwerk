@@ -170,7 +170,7 @@
     {
       "path": "media/seq-config.png",
       "kind": "screenshot",
-      "caption": "GLOBAL > CONTROL > SEQUENCER CONFIG: the QUANT RTRG TO SEQ row, last, checked.",
+      "caption": "In GLOBAL > CONTROL > SEQUENCER CONFIG, QUANT RTRG TO SEQ keeps pad retrigs on the swung grid; uncheck it to keep rolls where you play them.",
       "alt": "SEQUENCER CONFIG rows QUANTIZE LIVE REC, KIT RELOAD ON CHG, AUTO TRK SWITCH, SAMPLE POS RES and QUANT RTRG TO SEQ, the last one selected and checked.",
       "credit": "npp1993",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -186,7 +186,7 @@
     {
       "path": "media/retrig-always-on.png",
       "kind": "screenshot",
-      "caption": "RTRG held: YES on the RETRIG row turns ALWAYS ON over.",
+      "caption": "Hold RTRG and press YES on ALWAYS ON, then live-record the pad: every hit of the roll records as its own trig.",
       "alt": "RETRIG menu over the kit screen: RETRIG 1/16, LENGTH 1/4, VEL.CUR OFF, ALWAYS ON checked.",
       "credit": "npp1993",
       "license": "LicenseRef-Rytm-UI-Documentation",

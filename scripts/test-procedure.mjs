@@ -33,16 +33,25 @@
 // (scripts/octatrack-preflight.py) reads the unit before step 1 and again as the turn starts: a release base, a changed Part,
 // a busy pick pattern or a dead MIDI bridge then fails step 6 in seconds, with the fix, before anything is installed.
 import { spawn, execFileSync } from 'node:child_process'
+import { pythonCommand } from './python.mjs'
 import { createHash } from 'node:crypto'
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { homedir, tmpdir } from 'node:os'
 import { basename, dirname, join, relative, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { pathToFileURL } from 'node:url'
 import { emulatorArgs, sessionEnv, sessionSockets, startSession } from './octatrack-emulator/session.mjs'
 import { bankPrograms } from './octatrack-part-state.mjs'
+import { hasInstances } from './octatrack-price.mjs'
+import { moduleNativeSourceSha256 } from './module-qualification.mjs'
 
 export const ROOT = resolve(import.meta.dirname, '..')
+
+/* The session's answer while the unit is off USB (usb-bench.mjs). */
+const UNIT_AWAY = /the unit (?:is|went) away/
+/* Commands that only read the unit: the status, the inventory and the Part reading. */
+const reads = argv => argv.some(a => /octatrack-part-state\.mjs$/.test(a)) && argv.includes('read') ||
+  argv.some(a => /device\.mjs$/.test(a)) && (argv.includes('status') || argv.includes('inventory'))
 
 // The soak's program changes and MIDI channels: its own defaults (programs 0-3, bank A, on channel 1) unless the
 // project receives them elsewhere, as a project with PROG CH RECEIVE on CH AUTO does (docs/OCTATRACK_DRIVING.md).
@@ -50,7 +59,7 @@ const SOAK_OPTIONS = [['programs', 'programs', 'soak-programs'], ['pcChannel', '
 const soakOptions = ctx => SOAK_OPTIONS.flatMap(([key, flag]) => ctx.soak?.[key] ? ['--' + flag, String(ctx.soak[key])] : [])
 const soakFlags = ctx => SOAK_OPTIONS.flatMap(([key, , flag]) => ctx.soak?.[key] ? ['--' + flag, String(ctx.soak[key])] : [])
 const SOAK_TOOL = 'scripts/octatrack-soak.mjs', SCAN_TOOL = 'scripts/cycle-scan.mjs', PREFLIGHT_TOOL = 'scripts/octatrack-preflight.py'
-const SOAK_MIDI = '127.0.0.1:50124' // the MIDI bridge the soak sends through (its default --midi)
+const SOAK_MIDI = process.env.MODWERK_SOAK_MIDI ?? '127.0.0.1:50124' // the MIDI bridge the soak sends through (its default --midi)
 const NOT_READY = 'stopped: the preflight found the unit not ready (step 6)'
 // The Part the run starts on: step 6 reads it (and SAVEs a clean one once, so RELOAD works after a RAM boot), the soak's end
 // and step 10 put the bank, pattern and Part back and RELOAD a Part that was clean at the start (docs/TEST_PROCEDURE.md).
@@ -58,12 +67,21 @@ const PART_TOOL = 'scripts/octatrack-part-state.mjs', NOT_PUT_BACK = /^not (?:pu
 const partFile = ctx => join(ctx.out, 'part-start.json')
 const partRead = ctx => node(PART_TOOL, 'read', '--socket', ctx.share, '--out', partFile(ctx), ...(ctx.soak?.programs ? ['--programs', String(ctx.soak.programs)] : []))
 const partRestore = ctx => node(PART_TOOL, 'restore', '--socket', ctx.share, '--start', partFile(ctx))
-/** The soak's program changes: those given, else patterns 1 to 4 of the bank the run started on, never the owner's bank A. */
+/** The soak's program changes: those given, else patterns 1 to 4 of the bank the run started on, never the owner's bank A.
+ * A program change reaches banks A to H only: the preflight (--soak-bank) stops a run that starts on banks I to P at step 6. */
 const soakPrograms = ctx => !ctx.soak?.programs && ctx.partStart ? ['--programs', bankPrograms(ctx.partStart.bank)] : []
 /** The part tool's JSON line ({"part": …}) in a step's output. */
 const partReading = text => { for (const line of (text ?? '').trim().split('\n').reverse()) { try { const part = JSON.parse(line).part; if (part) return part } catch { /* not this line */ } } return undefined }
 const REFUSED = /^refused: .*$/m // device.mjs set prints a refusal and exits 0, so the large-set steps read their output
 const CURVE_TRACKS = 'T1,T3,T6,T7' // empty tracks of the test bank (docs/MODULE_PERFORMANCE.md)
+/** An explicit module curve scope; the normal four-track procedure stays the default. */
+export function priceTracks(value = CURVE_TRACKS) {
+  const tracks = value.split(',').map(track => track.trim().toUpperCase())
+  if (!tracks.length || tracks.some(track => !/^T[1-8]$/.test(track)) || new Set(tracks).size !== tracks.length)
+    throw new Error('--price-tracks takes distinct T1-T8 tracks, separated by commas')
+  return tracks.join(',')
+}
+
 const DEFAULT_SCENE = 'the bank, pattern and Part the unit was on, transport stopped (test:procedure)'
 
 /** What the developer, the submitter, judges at their own unit after the agent's steps passed on this build (modwerk-test-on-unit,
@@ -78,10 +96,22 @@ export const DEVELOPER = {
 /** What the agent does by hand on the unit inside a trial, which no script covers yet (modwerk-test-on-unit, stage 1). */
 export const BY_HAND = {
   module: ['every control and screen by the README\'s button steps, a png: screenshot of each, compared with the README and its UI claims',
-    'MAIN and CUE recorded over USB (rec) with a sustained sound, checked for dropouts (runs of exact zeros, a block played twice)'],
+    'MAIN and CUE recorded over USB (rec) with a sustained sound on a track that plays a sample, checked for dropouts (runs of exact zeros, a block played twice)'],
   base: ['RAM boot the candidate\'s development build and back to the starting base, and check the starting modules came back (nothing is kept; a flash or a power cycle is always the unit owner\'s)',
     'USB captures of MAIN with the large set installed, across Part switches and pattern changes, checked for dropouts'],
 }
+
+// Scope the manual release work. The runner still reports every unobserved hardware step as not run.
+const dt2Base = ctx => ctx.kind === 'base' && ctx.machine === 'digitakt-ii'
+const dt2Checks = 'sdk/machines/digitakt-ii/RELEASE_TESTS.md'
+const byHand = ctx => dt2Base(ctx) ? [
+  'Compare the candidate with the published base using scripts/digitakt-ii-test-plan.mjs. Review the controller diff and record the scope using ' + dt2Checks + '',
+  'Check the exact controller and saved modules over USB. Measure playback load and compare the restored set.',
+] : BY_HAND[ctx.kind]
+const developerItems = ctx => dt2Base(ctx) ? [
+  'Follow ' + dt2Checks + '. Use the full plan unless the comparison and review support focused testing',
+  'Check each changed control, both cold starts, recovery, project recall, USB and Overbridge. Record the playback run and DSP peak.',
+] : DEVELOPER[ctx.kind]
 
 /** The fixed steps, in order. `unit` steps need the shared session; `hand` steps are never automated. */
 export const STEPS = [
@@ -126,12 +156,36 @@ export function rehearsal(values, env, exists = existsSync, read = path => readF
       : !exists(image) ? `no MAIN.raw at ${image} (MODWERK_OT_TWIN or --twin names a development twin's build folder)` : null,
   ].filter(Boolean)
   if (gaps.length) return { missing: gaps.join('; ') }
-  let identity
-  try { identity = JSON.parse(read(join(dirname(image), 'proofs.json'))).configurationHash?.slice(0, 16) } catch { /* a bare MAIN.raw */ }
-  return { emulator: resolve(emulator), image, identity }
+  const { identity, channel } = twinProofs(dirname(image), read) // a bare MAIN.raw has neither
+  return { emulator: resolve(emulator), image, identity: identity?.slice(0, 16), channel }
 }
 /** Whether a .mwrm carries DSP code (its header's DSP length, as octatrack-qualify.py reads it): ot_emu then needs --dsp. */
 export const packageRunsDsp = bytes => bytes.length >= 36 && bytes.readUInt32BE(32) > 0
+
+/** A twin's identity and whether it has the stream channel: build_core.py --stream-channel lists the channel's source in
+ * the proofs.json it writes beside MAIN.raw. Empty when unread. */
+export function twinProofs(dir, read = path => readFileSync(path, 'utf8')) {
+  try {
+    const proofs = JSON.parse(read(join(dir, 'proofs.json')))
+    return { identity: proofs.configurationHash, channel: 'sdk/machines/octatrack/module-adapters/stream_channel.c' in (proofs.sources ?? {}) }
+  } catch { return {} }
+}
+/** The folder `npm run device -- boot DIR` last RAM-booted (device.mjs LAST_BOOT). */
+const LAST_BOOT = join(homedir(), '.cache/modwerk-octatrack/last-boot')
+/** Header bytes by package ABI, before the hook words (src/engine/elekloader/module-set.ts HEADERS). */
+const MWRM_HEADER = { 6: 68, 7: 72, 8: 76, 9: 80, 10: 80 }
+const DSP_EFFECTS = JSON.parse(readFileSync(join(ROOT, 'sdk/machines/octatrack/site-events.json'), 'utf8')).events.find(e => e.event === 'ot_dsp_effects').index
+/** Whether a .mwrm asks for the stream: its ot_dsp_effects hook word points at its struct modwerk_dsp_effect, whose
+ * stream_in and stream_out are bytes 16 and 18 (events.json). */
+export function packageStreams(bytes) {
+  const header = bytes.length >= 32 && bytes.toString('latin1', 0, 4) === 'MWRM' && MWRM_HEADER[bytes.readUInt16BE(4)], hooks = header && bytes.readUInt32BE(20)
+  if (!header || hooks <= DSP_EFFECTS || bytes.readUInt32BE(header + 4 * DSP_EFFECTS) === 0xffffffff) return false
+  const at = header + 4 * hooks + (bytes.readUInt32BE(header + 4 * DSP_EFFECTS) & 0xffffff)
+  return at + 20 <= bytes.length && (bytes.readUInt16BE(at + 16) || bytes.readUInt16BE(at + 18)) > 0
+}
+/** A stream module on a base without the channel: the base refuses every pick without a word (Scat Johnson, 7 December 2026). */
+export const NO_STREAM = 'this module streams, but the base under test was built without the stream channel, so it refuses every pick: ' +
+  'rebuild the twin with build_core.py --stream-channel (with --dev, leave out --sample-editor, or the flash slot overflows by 1,332 bytes)'
 
 const RYTM = 'sdk/machines/analog-rytm-mkii/tools/'
 const py = (...args) => ['python3', '-B', ...args]
@@ -169,8 +223,13 @@ function machinePlan(step, ctx) {
   }
   const own = MACHINE_STEPS[ctx.machine]?.[step.id]
   if (own) return own(ctx, image)
+  if (dt2Base(ctx) && step.unit) return { skip: 'Digitakt II needs a manual USB run. See ' + dt2Checks + ' for the release plan.' }
   return { skip: (GAP[step.id] ?? GAP.unit)(name) }
 }
+
+// A listed module whose record the run replaces: an update (the record names the version before it), or a first release
+// whose code changed after its qualification, before it was published (recordStale: the record names an earlier source).
+const updateOf = ctx => !!ctx.manifest?.tests?.qualification && (ctx.manifest.tests.qualification.moduleVersion !== ctx.manifest.version || !!ctx.recordStale)
 
 /** The commands each step runs for this target, or why it is not run. Pure: everything it reads is in ctx. */
 export function plan(step, ctx) {
@@ -181,7 +240,8 @@ export function plan(step, ctx) {
     case 'software':
       if (!module) return { commands: [npmRun('sdk:check')] }
       if (!ctx.source) return { skip: 'no module source for ' + ctx.id + ' in this checkout' }
-      return { commands: [npmRun('module:doctor', ...(ctx.draft ? ['--draft'] : []), ctx.id)] }
+      // A listed module's update: its qualification record names the version before it until this run's evidence is written in.
+      return { commands: [npmRun('module:doctor', ...(ctx.draft ? ['--draft'] : updateOf(ctx) ? ['--procedure'] : []), ctx.id)] }
     case 'compat':
       if (!module) return { commands: [npmRun('modules:compat')] }
       if (!ctx.source) return { skip: 'no module source for ' + ctx.id + ' in this checkout' }
@@ -200,6 +260,7 @@ export function plan(step, ctx) {
         : node('scripts/device.mjs', 'set', set, '--seconds', '20', '--split', '--emulator', '--socket', ctx.emulatorSocket)], emulator: true, failOn: REFUSED }
       const r = ctx.rehearsal
       if (!r || r.missing) return { skip: 'no emulator session: ' + (r?.missing ?? 'pass --emulator OT_EMU and --twin DIR') }
+      if (ctx.streams && r.channel === false) return { skip: NO_STREAM + ' (the development twin ' + (r.identity ?? r.image) + ')' }
       // Its own session (scripts/octatrack-emulator/session.mjs), and in it the unit's cases: read, the scripted pass, put back.
       const sockets = sessionSockets(r.dir)
       const emu = { ...ctx, target: 'emulator', share: sockets.share, devSocket: sockets.dev, out: join(ctx.out, 'emulator') }
@@ -231,13 +292,14 @@ export function plan(step, ctx) {
       // A module also reads its instance curve and runs the admission test (alone on the empty and the medium pattern: admitted,
       // nothing dropped), and device:price fails the step when either does not carry a release (owner, 23 November 2026).
       // --price-base names the base for the record: then the price and the curve land in the module's folder, a draft's too.
+      // Only an effect or a machine has instances to curve; another module (USB Audio, a utility) is priced at rest alone.
       return { commands: [npmRun('device:price', '--share', ctx.share, '--out', join(ctx.out, 'price.json'), '--scene', ctx.scene ?? DEFAULT_SCENE,
         ...(module && ctx.priceBase && ctx.source ? ['--write', '--base', ctx.priceBase] : []),
-        ...(module ? ['--curve', CURVE_TRACKS, ...(ctx.pickPattern ? ['--pick-pattern', ctx.pickPattern] : []), ...(ctx.measurePattern ? ['--measure-pattern', ctx.measurePattern] : []), pkg] : ctx.priceModules ?? []))] }
+        ...(module ? [...(ctx.instances !== false ? ['--curve', ctx.curveTracks ?? CURVE_TRACKS] : []), ...(ctx.pickPattern ? ['--pick-pattern', ctx.pickPattern] : []), ...(ctx.measurePattern ? ['--measure-pattern', ctx.measurePattern] : []), pkg] : ctx.priceModules ?? []))] }
     case 'restore':
       return { commands: [node('scripts/device.mjs', 'do', 'inventory', '--socket', ctx.share), partRestore(ctx)], compare: 'unit-read', compareAt: 0, why: NOT_PUT_BACK }
-    case 'by-hand': return { todo: BY_HAND[ctx.kind] }
-    case 'developer': return { todo: DEVELOPER[ctx.kind] }
+    case 'by-hand': return { todo: byHand(ctx) }
+    case 'developer': return { todo: developerItems(ctx) }
   }
   throw new Error('No step ' + step.id)
 }
@@ -260,6 +322,10 @@ export async function runSteps(ids, ctx, deps, results = []) {
     if (step.unit && ctx.target === 'emulator') result.emulator = true
     results.push(result)
     const stop = failed()
+    // Step 9 asks for an instance curve only when the package has instances: read here, as the unit steps run in a process of their own.
+    if (step.id === 'cost-unit' && ctx.kind === 'module' && ctx.instances === undefined) try { ctx.instances = deps.instances?.(ctx.id, ctx.pkg ?? builtPackage(ctx)) } catch { /* unread: it still asks */ }
+    // Steps 5 and 6 judge a stream module's base: the package is built by then.
+    if (['emulator', 'unit-read'].includes(step.id) && ctx.kind === 'module' && !other(ctx) && ctx.streams === undefined) try { ctx.streams = deps.streams?.(ctx.pkg ?? builtPackage(ctx)) } catch { /* unread: not judged */ }
     const p = plan(step, ctx)
     result.commands = [...(p.trial ? [p.trial] : []), ...(p.commands ?? [])].map(shown)
     if (p.emulator) result.emulator = true
@@ -299,7 +365,13 @@ export async function runSteps(ids, ctx, deps, results = []) {
       const outputs = [], codes = []
       let code = 0
       for (const argv of p.commands) {
-        const run = await deps.exec(argv, log, env)
+        let run = await deps.exec(argv, log, env)
+        // A USB function's install or removal (USB Audio) takes the unit off USB while the host enumerates it again: a
+        // reading that found it away is asked again for up to 40 s. Only readings: nothing they send presses a key.
+        for (const until = deps.now() + 40000; run.code !== 0 && UNIT_AWAY.test(run.output ?? '') && reads(argv) && deps.now() < until;) {
+          await deps.wait(2000)
+          run = await deps.exec(argv, log, env)
+        }
         outputs.push(run.output ?? ''); codes.push(run.code)
         if (run.code !== 0) { code = run.code; result.reason = (p.why && (run.output ?? '').match(p.why)?.[0].slice(0, 400)) || `exit ${run.code}: ${shown(argv)}`; break }
       }
@@ -317,6 +389,9 @@ export async function runSteps(ids, ctx, deps, results = []) {
         if (!deps.exists(ctx.pkg)) { code = 1; result.reason = 'no package at ' + ctx.pkg }
         else ctx.build.package = { path: ctx.pkg, sha256: deps.sha256(ctx.pkg) }
       }
+      // The base step 6's status names is the twin `device boot` last started: one without the channel fails here, before any pick.
+      const booted = ctx.booted?.identity?.slice(0, 16)
+      if (code === 0 && step.id === 'unit-read' && ctx.streams && ctx.booted?.channel === false && outputs[0]?.includes('base ' + booted)) { code = 1; result.reason = NO_STREAM + ' (base ' + booted + ')' }
       if (code === 0 && step.id === 'unit-read') { ctx.startInventory = reading(outputs.at(-1)); if (part?.banks) ctx.partStart = part }
       // The inventory is compared whenever its own command ran, also when the Part could not be put back after it.
       const at = p.compareAt ?? p.commands.length - 1
@@ -354,7 +429,7 @@ export async function runSteps(ids, ctx, deps, results = []) {
 export function preflightCommand(ctx) {
   if (other(ctx) || !ctx.unit?.available) return null
   const unit = ctx.target !== 'emulator'
-  return py(PREFLIGHT_TOOL, ...(unit && ctx.kind === 'module' ? ['--pick-pattern', String(ctx.pickPattern ?? 2)] : []), ...(unit && ctx.tools?.soak ? ['--midi', SOAK_MIDI] : []))
+  return py(PREFLIGHT_TOOL, ...(unit && ctx.kind === 'module' ? ['--pick-pattern', String(ctx.pickPattern ?? 2)] : []), ...(unit && ctx.tools?.soak ? ['--midi', SOAK_MIDI, ...(ctx.soak?.programs ? [] : ['--soak-bank'])] : []))
 }
 
 /** The problems the preflight printed, one with its fix each; none when it passed or had nothing to check. */
@@ -389,15 +464,18 @@ export async function runProcedure(ctx, deps) {
   // The preflight before step 1, unless another session's turn holds the unit: what it reads then is that run's (a Part it
   // changed), so it waits for this run's own turn, where it runs again.
   const early = join(ctx.out, 'logs', '00-preflight.log')
-  const problems = ctx.tools?.unitQueue && ctx.target !== 'emulator' && await deps.unitBusy?.() ? [] : await preflight(ctx, deps, early)
+  const problems = ctx.tools?.unitQueue && ctx.target !== 'emulator' && await deps.unitBusy?.(ctx.machine || 'octatrack') ? [] : await preflight(ctx, deps, early)
   if (problems.length) return notReady(ctx, await runSteps(STEPS.map(step => step.id), { ...ctx, halt: NOT_READY + ', before step 1' }, deps), problems, early)
   const results = await runSteps(local, ctx, deps)
   const blocked = results.some(result => result.status === 'failed')
   if (!blocked && ctx.unit?.available && ctx.tools?.unitQueue && ctx.target !== 'emulator') {
     const file = join(ctx.out, 'unit-steps.json')
-    const argv = ['npm', 'run', 'unit', '--', 'run', '--note', `test:procedure ${ctx.id ?? 'base'} ${ctx.build.revision.slice(0, 8)}`, '--expect', ctx.kind === 'base' ? '45m' : '15m', '--',
+    const argv = ['npm', 'run', 'unit', '--', 'run', '--unit', ctx.machine || 'octatrack', '--note', `test:procedure ${ctx.id ?? 'base'} ${ctx.build.revision.slice(0, 8)}`, '--expect', ctx.kind === 'base' ? '45m' : '15m', '--',
       'node', 'scripts/test-procedure.mjs', ...(ctx.kind === 'base' ? ['--base', ...(other(ctx) ? [ctx.machine] : [])] : [other(ctx) ? ctx.machine + ':' + ctx.id : ctx.id]), '--package', ctx.pkg, '--share', ctx.share, '--out', ctx.out, ...(ctx.passOn ?? []),
-      '--soak-seconds', String(ctx.soakSeconds), ...soakFlags(ctx), ...(ctx.scene ? ['--scene', ctx.scene] : []), ...(ctx.pickPattern ? ['--pick-pattern', ctx.pickPattern] : []), ...(ctx.measurePattern ? ['--measure-pattern', ctx.measurePattern] : []), ...(ctx.devSocket ? ['--dev-socket', ctx.devSocket] : []), '--unit-phase', file]
+      '--soak-seconds', String(ctx.soakSeconds), ...soakFlags(ctx), ...(ctx.scene ? ['--scene', ctx.scene] : []), ...(ctx.pickPattern ? ['--pick-pattern', ctx.pickPattern] : []), ...(ctx.measurePattern ? ['--measure-pattern', ctx.measurePattern] : []), ...(ctx.devSocket ? ['--dev-socket', ctx.devSocket] : []),
+      // step 9 runs in here: without these it priced the module without writing it (USB Audio 0.4.2, 27 November 2026)
+      ...(ctx.curveTracks ? ['--price-tracks', ctx.curveTracks] : []),
+      ...(ctx.priceBase ? ['--price-base', ctx.priceBase] : []), ...(ctx.priceModules ? ['--price-modules', ctx.priceModules.join(',')] : []), '--unit-phase', file]
     const started = deps.now(), run = await deps.exec(argv, join(ctx.out, 'logs', 'unit-queue.log'))
     const inner = deps.exists(file) ? JSON.parse(deps.read(file)) : null
     if (inner) results.push(...inner)
@@ -416,7 +494,7 @@ export async function runProcedure(ctx, deps) {
  * answer (docs/TEST_PROCEDURE.md#edge-cases). */
 export const TOUCHES = [
   { when: c => c.manifest?.compatibility?.effectId != null, touches: 'an effect slot', ask: 'FX1 and FX2, both DSP cores, eight instances at once; one edited while another plays', see: 'MODULE_QUALIFICATION.md#essential-persistence-and-instance-checks--8-october-2026' },
-  { when: c => (c.manifest?.compatibility?.uiClaims ?? []).some(claim => claim.startsWith('key:')), touches: 'a key gesture', ask: 'the gesture in menus, SETUP pages, dialogs and the message box; a quick second press; a module holding a neighbouring gesture', see: 'OCTATRACK_MODULE_EDGE_CASES.md#key-gestures-in-windows' },
+  { when: c => (c.manifest?.compatibility?.uiClaims ?? []).some(claim => claim.startsWith('key:')), touches: 'a key gesture', ask: 'the gesture in menus, SETUP pages, dialogs and the message box; a quick second press; a module holding a neighbouring gesture; each modifier (FUNC, SCENE A, SCENE B, a held trig) held before the window opens and pressed once it is open, the Part\'s working copy still equal to its saved one after (a screen check misses a silent lock)', see: 'OCTATRACK_MODULE_EDGE_CASES.md#key-gestures-in-windows' },
   { when: c => (c.manifest?.compatibility?.uiClaims ?? []).some(claim => claim.startsWith('screen:')), touches: 'a page of its own', ask: 'the page open when the trial ends or Undo runs; the page open during a Part or bank change', see: 'OCTATRACK_DRIVING.md' },
   { when: c => c.manifest?.category === 'machines', touches: 'a track machine', ask: 'the project naming it after it is removed (MISSING); a Part change into a Part that uses it while playing', see: 'OCTATRACK_MODULE_EDGE_CASES.md#projects-and-the-installed-modules' },
   { when: c => ['playback', 'midi-usb', 'scenes'].includes(c.manifest?.category), touches: 'timing', ask: 'the slowest and fastest tempo, track speed and swing; pattern and bank changes on the beat; the arranger', see: 'module-guides/sequencing.md' },
@@ -450,7 +528,7 @@ export function recordMarkdown(record) {
     'Derive them from what the change touches and run each one (docs/TEST_PROCEDURE.md#edge-cases). A start, from the manifest and the changed files:', '',
     ...(record.edgeCases.suggested.length ? record.edgeCases.suggested.map(s => `- ${s.touches}: ${s.ask} (docs/${s.see})`) : ['- nothing matched: read the diff']), '',
     '| Case | Why this change makes it a risk | How run | Result |', '|---|---|---|---|', '| | | | |', '',
-    '#### Left for the submitter at their unit', '', ...DEVELOPER[target.kind].map(item => '- ' + item), '',
+    '#### Left for the submitter at their unit', '', ...developerItems(target).map(item => '- ' + item), '',
     '#### For the pull request', '',
     unitRan && sha ? `Tested on a unit: package ${sha.slice(0, 12)}, <model and OS>, test:procedure steps ${steps.map((s, i) => s.unit && s.status === 'passed' ? i + 1 : null).filter(Boolean).join(', ')}; the developer's stage <done or not yet>.`
       : emulated ? 'Not tested on a unit: steps 6 to 10 ran on the emulator only (--target emulator), which is not hardware evidence.'
@@ -501,7 +579,7 @@ export function context(root, values, positionals, env = process.env) {
   let ctx = { kind: values.base ? 'base' : 'module', share, target, devSocket,
     // The session's line socket for device:test's steps; an emulator takes no turn of the unit queue.
     env: { ...(devSocket ? { MODWERK_DEV_SOCKET: devSocket } : {}), ...(target === 'emulator' ? { MODWERK_UNIT: 'emulator' } : {}) }, soakSeconds: Number(values['soak-seconds'] ?? 120),
-    soak: { programs: values['soak-programs'], pcChannel: values['soak-pc-channel'], autoChannel: values['soak-auto-channel'] }, scene: values.scene, priceBase: values['price-base'], pickPattern: values['pick-pattern'], measurePattern: values['measure-pattern'], emulatorSocket: values['emulator-socket'],
+    soak: { programs: values['soak-programs'], pcChannel: values['soak-pc-channel'], autoChannel: values['soak-auto-channel'] }, scene: values.scene, priceBase: values['price-base'], curveTracks: priceTracks(values['price-tracks']), pickPattern: values['pick-pattern'], measurePattern: values['measure-pattern'], emulatorSocket: values['emulator-socket'],
     tools: { cycleScan: existsSync(join(root, SCAN_TOOL)), soak: existsSync(join(root, SOAK_TOOL)), unitQueue: !!scripts.unit },
     build: { revision: git('rev-parse', 'HEAD') || 'unknown', dirty: !!git('status', '--porcelain', '--untracked-files=no') } }
   const named = positionals[0]
@@ -544,6 +622,7 @@ export function context(root, values, positionals, env = process.env) {
   ctx.out = resolve(values.out ?? join(tmpdir(), 'modwerk-procedure', `${ctx.id ?? ctx.machine + '-base'}-${stamp}-${ctx.build.revision.slice(0, 8)}`))
   // Step 5's session sockets go in a short folder of their own: a Unix socket path is limited to about 104 characters.
   if (!other(ctx)) ctx.rehearsal = { ...rehearsal(values, env), dir: join(tmpdir(), 'mw-emu-' + process.pid) }
+  if (!other(ctx)) try { ctx.booted = twinProofs(readFileSync(LAST_BOOT, 'utf8').trim()) } catch { /* nothing RAM-booted from this computer */ }
   ctx.unit = values['no-unit'] ? { available: false, reason: 'left alone with --no-unit' }
     : other(ctx) ? (values.link ? { available: true } : { available: false, reason: MACHINE_STEPS[ctx.machine]?.['unit-read'] ? 'no --link: pass it to drive the unit over its development link (a RAM boot restarts it: with its owner\'s OK)' : GAP.unit(ctx.machineName) })
     : /^\d+$/.test(share) || existsSync(share) ? { available: true }
@@ -560,11 +639,11 @@ export function record(ctx, steps, { started, finished, command }) {
     target: ctx.kind === 'base' ? { kind: 'base', machine: ctx.machine, version: ctx.version } : { kind: 'module', id: ctx.id, version: ctx.version, machine: ctx.machine, draft: !!ctx.draft },
     build: ctx.build, unit: { ...ctx.unit, share: ctx.share, target: ctx.target ?? 'unit' },
     steps, edgeCases: { suggested: suggestEdgeCases({ kind: ctx.kind, manifest: ctx.manifest, files: ctx.files ?? [] }), cases: [] },
-    developer: { status: 'to do', items: DEVELOPER[ctx.kind] } }
+    developer: { status: 'to do', items: developerItems(ctx) } }
 }
 
 function realDeps(root) {
-  const npm = argv => argv[0] === 'npm' && process.env.npm_execpath ? [process.execPath, process.env.npm_execpath, ...argv.slice(1)] : argv[0] === 'node' ? [process.execPath, ...argv.slice(1)] : argv
+  const npm = argv => argv[0] === 'npm' && process.env.npm_execpath ? [process.execPath, process.env.npm_execpath, ...argv.slice(1)] : argv[0] === 'node' ? [process.execPath, ...argv.slice(1)] : argv[0] === 'python3' ? [pythonCommand(), ...argv.slice(1)] : argv
   const launch = (argv, log, env = {}) => {
     mkdirSync(dirname(log), { recursive: true })
     appendFileSync(log, '$ ' + shown(argv) + '\n')
@@ -579,9 +658,12 @@ function realDeps(root) {
   }
   return {
     now: () => Date.now(),
+    wait: ms => new Promise(resolve => setTimeout(resolve, ms)),
     exists: path => existsSync(path),
     read: path => readFileSync(path, 'utf8'),
     sha256: path => createHash('sha256').update(readFileSync(path)).digest('hex'),
+    instances: (id, path) => hasInstances({ root, id, data: readFileSync(path) }),
+    streams: path => packageStreams(readFileSync(path)),
     exec: async (argv, log, env) => { const { state } = launch(argv, log, env); const code = await state.done; return { code, output: state.output } },
     session: async (spec, log) => {
       const { package: pkg, ...own } = spec
@@ -591,9 +673,9 @@ function realDeps(root) {
       appendFileSync(log, '$ ' + line); console.log('\n$ ' + line.trimEnd())
       return startSession({ ...own, dsp, log: text => { process.stdout.write(text); appendFileSync(log, text) } })
     },
-    // Another session's turn (not a hold of this checkout's): its first line, which the run prints, else null.
-    unitBusy: async () => {
-      const { checkoutOf, describe } = await import('./unit-queue.mjs'), queue = describe()
+    // Another session's turn on this machine's line (not a hold of this checkout's): its first line, which the run prints, else null.
+    unitBusy: async machine => {
+      const { checkoutOf, describe, laneDirectory, unitDirectory } = await import('./unit-queue.mjs'), queue = describe(laneDirectory(unitDirectory(), machine))
       if (queue.state !== 'held' || process.env.MODWERK_UNIT_TURN || queue.holder?.checkout === checkoutOf(root).checkout) return null
       console.log(`\n${queue.text.split('\n')[0]} The preflight waits for this run's own turn.`)
       return queue.text.split('\n')[0]
@@ -611,10 +693,25 @@ function realDeps(root) {
           throw new Error('the trial did not start: ' + state.output.trim().split('\n').slice(-3).join(' / '))
         },
         async stop() {
+          // Windows: child.kill('SIGINT') ends the process without its handler rolling back
+          // (octatrack-price.mjs). Recover afterwards so soak / unit trials leave an empty inventory.
           if (!ended) child.kill('SIGINT')
-          const code = await Promise.race([state.done, new Promise(r => setTimeout(() => r('timeout'), 60000))])
+          let code = await Promise.race([state.done, new Promise(r => setTimeout(() => r('timeout'), 60000))])
           if (code === 'timeout') { child.kill('SIGKILL'); return { code: 1, output: state.output + '\nthe trial did not end within 60 s: unplug USB, the base rolls back what was not kept' } }
-          return { code, output: state.output }
+          let output = state.output
+          if (process.platform === 'win32' && !/^rolled back/m.test(output) && !/^recovered from /m.test(output)) {
+            const share = env?.MODWERK_SHARE_SOCKET ?? process.env.MODWERK_SHARE_SOCKET ?? '47813'
+            const recover = await new Promise(resolve => {
+              const r = spawn(process.execPath, ['scripts/device.mjs', 'recover', '--socket', share], { cwd: root, env: { ...process.env, ...env } })
+              let text = ''
+              r.stdout?.on('data', c => { text += c }); r.stderr?.on('data', c => { text += c })
+              r.on('exit', c => resolve({ code: c ?? 1, output: text }))
+            })
+            output += recover.output
+            appendFileSync(log, recover.output)
+            if (/recovered from |now normal,/m.test(recover.output)) output += '\nrolled back (Windows recover after SIGINT kill)\n'
+          }
+          return { code, output }
         },
       }
     },
@@ -624,7 +721,7 @@ function realDeps(root) {
 const OPTIONS = { base: { type: 'boolean' }, package: { type: 'string' }, published: { type: 'boolean' }, plan: { type: 'boolean' }, out: { type: 'string' },
   share: { type: 'string' }, 'no-unit': { type: 'boolean' }, 'emulator-socket': { type: 'string' }, 'soak-seconds': { type: 'string' }, 'soak-programs': { type: 'string' },
   'soak-pc-channel': { type: 'string' }, 'soak-auto-channel': { type: 'string' }, scene: { type: 'string' }, 'pick-pattern': { type: 'string' }, 'measure-pattern': { type: 'string' },
-  'price-modules': { type: 'string' }, 'price-base': { type: 'string' }, target: { type: 'string' }, 'dev-socket': { type: 'string' }, 'unit-phase': { type: 'string' }, help: { type: 'boolean', short: 'h' },
+  'price-modules': { type: 'string' }, 'price-tracks': { type: 'string' }, 'price-base': { type: 'string' }, target: { type: 'string' }, 'dev-socket': { type: 'string' }, 'unit-phase': { type: 'string' }, help: { type: 'boolean', short: 'h' },
   stock: { type: 'string' }, elemod: { type: 'string' }, label: { type: 'string' }, link: { type: 'boolean' }, cases: { type: 'string' }, emu: { type: 'string' },
   emulator: { type: 'string' }, twin: { type: 'string' }, 'no-emulator': { type: 'boolean' } }
 
@@ -632,12 +729,15 @@ async function main() {
   const { values, positionals } = parseArgs({ allowPositionals: true, options: OPTIONS })
   if (values.help || (!values.base && !positionals.length)) {
     console.log('Usage: npm run test:procedure -- <module id> | FILE.mwrm | --base [machine]  [--plan] [--package FILE] [--published] [--share SOCKET] [--no-unit]\n' +
-      '         [--emulator OT_EMU --twin DIR | --no-emulator | --emulator-socket SOCK] [--target unit|emulator] [--dev-socket SOCK] [--out DIR] [--soak-seconds 120] [--soak-programs 0-3] [--soak-pc-channel 1] [--soak-auto-channel 1] [--scene TEXT] [--pick-pattern 2] [--measure-pattern 1] [--price-modules a,b] [--price-base TEXT]\n' +
+      '         [--emulator OT_EMU --twin DIR | --no-emulator | --emulator-socket SOCK] [--target unit|emulator] [--dev-socket SOCK] [--out DIR] [--soak-seconds 120] [--soak-programs 0-3] [--soak-pc-channel 1] [--soak-auto-channel 1] [--scene TEXT] [--pick-pattern 2] [--measure-pattern 1] [--price-modules a,b] [--price-tracks T1,T3,T6,T7] [--price-base TEXT]\n' +
       '         another machine: [--stock STOCK.syx --elemod BASE.elemod --label XX01] [--link] [--cases DIR] [--emu DTBOOT]   (docs/TEST_PROCEDURE.md)')
     process.exit(values.help ? 0 : 2)
   }
   let ctx
   try { ctx = context(ROOT, values, positionals) } catch (error) { console.error(error.message); process.exit(2) }
+  // A listed module's record covers an earlier source of this version (a first release changed after its qualification).
+  const tested = ctx.kind === 'module' && !ctx.draft && ctx.machine === 'octatrack' && ctx.manifest?.tests?.qualification, listedFolder = tested && join(ROOT, 'sdk/octatrack/modules', ctx.id)
+  if (tested && existsSync(listedFolder)) ctx.recordStale = (await moduleNativeSourceSha256(listedFolder, ctx.manifest)) !== tested.sourceSha256
   const deps = realDeps(ROOT)
   if (values['unit-phase']) {
     // One turn of the unit queue: only the unit steps, their results for the run that started it.

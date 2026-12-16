@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // EP0 vendor transport for the upload session: browser peer of sdk/runtime/upload/vendor.c.
 // The interface has no endpoints, so EP3 OUT stays free for USB Audio In.
-import { UPLOAD_HEADER, UPLOAD_MAX_FRAME, UPLOAD_RESPONSE, UPLOAD_VERSION } from './upload-wire.ts'
+import { UploadCommand, UPLOAD_HEADER, UPLOAD_MAX_FRAME, UPLOAD_RESPONSE, UPLOAD_VERSION } from './upload-wire.ts'
 import type { UploadTransport } from './upload-session.ts'
 import { LOAD_BYTES, parseLoadReading, type LoadReading, SAVED_SET_METADATA_BYTES, SAVED_SET_CHUNK_BYTES,
   SAVED_SET_CHUNK_DATA, parseSavedSetMetadata, parseSavedSetChunk, ZERO_DIGEST, type SavedSetMetadata, type SavedSetSnapshot } from './upload-wire.ts'
-import { sha, toHex } from '../../../vendor/elekloader/kit/src/bytes.ts'
-import { DEVICE_LOG_PAGE, DEVICE_LOG_PAGES, DEVICE_LOG_REQUEST, parseDeviceLog, type DeviceLog } from './device-log.ts'
+import { sha, toHex } from '../elektron/bytes.ts'
+import { DEVICE_LOG_PAGE, DEVICE_LOG_PAGES, DEVICE_LOG_REQUEST, DEVICE_LOG_SHEDS_PAGE, parseDeviceLog, parseShedsPage, type DeviceLog } from './device-log.ts'
 import { parseSetIdentity } from './set-package.ts'
+import { MWVS_STATUS_REQUEST, MWVS_STATUS_BYTES, mwvsPending } from './card-write.ts'
 
 export const VENDOR_CLASS = 0xff
 export const VENDOR_SUBCLASS = 0x4d // 'M'; must match the base's interface descriptor.
@@ -24,7 +25,7 @@ export const MISSING_PAGE = 13 // entries a MISSING reply holds; wValue is the f
 export const VENDOR_INVENTORY = 27 // the modules installed on the unit, in MISSING's form (sdk/runtime/loader/loader.c)
 export const VENDOR_CAPABILITIES = 29 // loader capabilities; older bases stall this read-only request
 export const CAPABILITIES_BYTES = 12
-export const RuntimeFeature = { sites: 1, stockCopies: 2, fills: 4, tables: 8, machineGroups: 16, sidechain: 32, siteEvents: 128, baseUpdate: 256, moduleSets: 512, uiRoots: 1024, judgedRests: 2048, frameCosts: 4096, screen: 8192 } as const
+export const RuntimeFeature = { sites: 1, stockCopies: 2, fills: 4, tables: 8, machineGroups: 16, sidechain: 32, siteEvents: 128, baseUpdate: 256, moduleSets: 512, uiRoots: 1024, judgedRests: 2048, frameCosts: 4096, screen: 8192, inUse: 16384 } as const
 export interface RuntimeCapabilities { abi: number; features: number; maxSites: number; maxCopies: number }
 /** MWCP v1. Unknown feature bits are retained: they do not imply features this client requires. */
 export function parseRuntimeCapabilities(view: DataView): RuntimeCapabilities {
@@ -38,12 +39,39 @@ const VENDOR_SETTING_PRESETS = 42
 export const VENDOR_OFF = 40 // the modules switched off on the unit (elekloader/modset.c's shelf); older bases stall it
 export const OFF_PAGE = 5 // entries an OFF reply holds; wValue is the first (elekloader/status.h)
 export const OFF_BYTES = 8 + 56 * OFF_PAGE
+/** IN USE (elekloader/in_use.h, feature bit 14): where the unit would refuse a change of one installed module as in use,
+ * asked before anything is sent. wValue is its INVENTORY entry | how << 8 (1 removed, 2 replaced by the same module). */
+export const VENDOR_IN_USE = 44
+export const IN_USE_BYTES = 24
+export const InUseHow = { removed: 1, replaced: 2 } as const
+/** An answered IN USE: the module at that entry; the refusal these checks give (0 none, 7 in use, 11 a window open);
+ * `slots` its effect's slots in the current Part (bit i FX1 of track i + 1, bit 8 + i FX2); `parts` a removed machine's
+ * Part copies (index copy * 4 + part, copy 0 working and 1 saved; bit t track t + 1); and what holds it. */
+export interface InUseAnswer { module: string; refusal: number; effect: boolean; inParts: boolean; page: boolean; elsewhere: boolean; slots: number; parts: number[] }
+/** PENDING (ask again), the answer, no module at that entry, or BUSY (the loader is held: not known now). */
+export type InUseReply = { status: 'pending' | 'none' | 'busy' } | { status: 'answered'; answer: InUseAnswer }
+export function parseInUse(view: DataView, entry: number, how: number): InUseReply {
+  if (view.byteLength !== IN_USE_BYTES || view.getUint32(0) !== 0x4d574955 || view.getUint8(4) !== 1 ||
+    view.getUint8(6) !== how || view.getUint8(7) !== entry) throw new VendorTransportError('Not an IN USE reply.')
+  const status = view.getUint8(5)
+  if (status === 0) return { status: 'pending' }
+  if (status === 2) return { status: 'none' }
+  if (status === 3) return { status: 'busy' }
+  if (status !== 1) throw new VendorTransportError('Not an IN USE reply.')
+  const held = view.getUint8(13)
+  return { status: 'answered', answer: { module: view.getUint32(8).toString(16).padStart(8, '0'), refusal: view.getUint8(12),
+    effect: !!(held & 1), inParts: !!(held & 2), page: !!(held & 4), elsewhere: !!(held & 8), slots: view.getUint16(14),
+    parts: Array.from({ length: 8 }, (_, i) => view.getUint8(16 + i)) } }
+}
 export const VENDOR_RESTORE = 43 // what this start's restore did with each saved package (elekloader/modset.c); older bases stall it
 export const RESTORE_PAGE = 5 // entries a RESTORE reply holds; wValue is the first (elekloader/status.h)
 export const RESTORE_BYTES = 8 + 32 * RESTORE_PAGE
 /** A RESTORE entry's refusal when the boot guard left the module out (the last start crashed or froze loading it), past
  * the loader's own codes (sdk/runtime/loader-refusals.json). */
 export const RESTORE_GUARD = 0x100
+/** A RESTORE entry's refusal when the set was saved by another base and this module is linked to that base (modset.c
+ * BOUND_LEFT): after a base update, every other module loads by itself. */
+export const RESTORE_BOUND = 0x102
 export const SLOTS_BYTES = 24
 /** Where the base lives in the unit's flash (docs/OCTATRACK_TWO_SLOT_BASE.md). `fellBack`: the newest slot's base did
  * not start three times, so the boot stub started the previous one. Null before the base's first look after a start. */
@@ -103,6 +131,9 @@ export interface Ep0Diagnostics { counts: number[]; token: number; supportsRemai
 
 export interface VendorIdentity {
   canSubmit: boolean; base: string; model: string
+  dt2Build?: import('../elektron/dt2-base').Dt2Build
+  dt2Restore?: 'waiting' | 'incomplete'
+  dt2RestoreMessage?: string
   /** Read separately through MWCP after IDENTIFY; absent on older bases. */
   capabilities?: RuntimeCapabilities
 }
@@ -440,6 +471,22 @@ export class UsbVendorTransport implements UploadTransport {
     }
     return parseDeviceLog(data)
   }
+  /** The frame guard's live counts (LOG's last page alone); undefined from a base that stalls LOG or doesn't page them. */
+  async sheds(signal?: AbortSignal) {
+    signal?.throwIfAborted()
+    const reply = await this.device.controlTransferIn(this.setup(DEVICE_LOG_REQUEST, DEVICE_LOG_SHEDS_PAGE), DEVICE_LOG_PAGE)
+    if (reply.status === 'stall') return undefined
+    if (reply.status !== 'ok' || reply.data?.byteLength !== DEVICE_LOG_PAGE) throw new VendorTransportError('The Octatrack did not answer the diagnostics log request.')
+    return parseShedsPage(new Uint8Array(reply.data.buffer, reply.data.byteOffset, DEVICE_LOG_PAGE))
+  }
+  /** Read only the live card-write flags from MWVS. A stalled or unrecognised reply proves nothing. */
+  async cardWrite(signal?: AbortSignal) {
+    signal?.throwIfAborted()
+    const reply = await this.device.controlTransferIn(this.setup(MWVS_STATUS_REQUEST, 0), MWVS_STATUS_BYTES)
+    signal?.throwIfAborted()
+    const data = reply.data
+    return reply.status === 'ok' && data ? mwvsPending(new Uint8Array(data.buffer, data.byteOffset, data.byteLength)) : undefined
+  }
   /** The unit's self-test: start it (`start`), or read where it stands. Answered by the USB interrupt; undefined
    * when the base stalls the request (one built before the self-test). */
   async selftest(start: boolean, signal?: AbortSignal): Promise<SelftestRecord | undefined> {
@@ -456,6 +503,26 @@ export class UsbVendorTransport implements UploadTransport {
   missing(signal?: AbortSignal) { return this.modules(VENDOR_MISSING, parseMissing, signal) }
   /** The modules installed on the unit, the same way; undefined from a base built before INVENTORY. */
   inventory(signal?: AbortSignal) { return this.modules(VENDOR_INVENTORY, parseInventory, signal) }
+  /** IN USE for the installed module at INVENTORY `entry`: its answer once the base has looked (it asks again while the
+   * reply is PENDING, every `pollMs`, at most `tries` times), 'busy' or 'none' as the base says, or undefined when the
+   * base stalls the request (one before it) or never answers in time. */
+  async inUse(entry: number, how: number, signal?: AbortSignal, { tries = 40, pollMs = 25 } = {}): Promise<InUseAnswer | 'busy' | 'none' | undefined> {
+    for (let attempt = 0; attempt < tries; attempt++) {
+      signal?.throwIfAborted()
+      const reply = await this.device.controlTransferIn(this.setup(VENDOR_IN_USE, entry | how << 8), IN_USE_BYTES)
+      signal?.throwIfAborted()
+      if (reply.status === 'stall') return undefined
+      if (reply.status !== 'ok' || !reply.data) throw new VendorTransportError('The device did not answer the IN USE request.')
+      const answer = parseInUse(reply.data, entry, how)
+      // A new question is always PENDING first, so an answer to the first request is a leftover: one a host asked for
+      // earlier and never read (it gave up, or was aborted), possibly from before a track changed. Ask again.
+      if (answer.status === 'answered' && attempt === 0) continue
+      if (answer.status === 'answered') return answer.answer
+      if (answer.status !== 'pending') return answer.status
+      await wait(pollMs, signal ?? AbortSignal.timeout(2000))
+    }
+    return undefined
+  }
   /** The modules switched off on the unit, a page of 5 at a time; undefined from a base built before the MODULES page.
    * The base also stalls the request for the moment its list moves (a switch being made), so the first page is asked
    * a few times before a stall means an older base. */
@@ -545,9 +612,16 @@ export class UsbVendorTransport implements UploadTransport {
       // Unconfirmed submission: the device's result says whether it was accepted.
       const state = await this.result(signal)
       if (state.sequence === sequence && (state.status === 'pending' || state.status === 'ready')) return sequence
-      const refused = sent?.status === 'stall' && (state.sequence !== sequence || state.status === 'refused')
-      if (!refused) throw new VendorTransportError('The submission failed without a device refusal.', false, transferError)
-      if (attempt >= retries) throw new VendorTransportError('The device kept refusing the submission.', true)
+      // A short OUT may return a byte count or raise NetworkError (#2936). mv_data refuses a short frame before
+      // queueing it. Only a matching REFUSED proves we can resend that piece without starting the set over.
+      const command = new DataView(frame.buffer, frame.byteOffset).getUint16(6)
+      const shortWrite = sent?.status === 'ok' && Number.isInteger(sent.bytesWritten) && sent.bytesWritten >= 0 && sent.bytesWritten < frame.length
+      const networkError = transferError instanceof DOMException && transferError.name === 'NetworkError'
+      const refusedPiece = (shortWrite || networkError) && state.sequence === sequence && state.status === 'refused' &&
+        (command === UploadCommand.begin || command === UploadCommand.chunk)
+      const stalled = sent?.status === 'stall' && (state.sequence !== sequence || state.status === 'refused')
+      if (!stalled && !refusedPiece) throw new VendorTransportError('The submission failed without a device refusal.', false, transferError)
+      if (attempt >= retries) throw new VendorTransportError('The device kept refusing the submission.', true, transferError)
       await wait(2 ** Math.min(attempt, 5), signal)
     }
   }

@@ -18,6 +18,10 @@ export function widgetProblems(native) {
     else if (formatter === 'stepped' && !labels) problems.push(`${where}: a switch without labels shows numbers; give each position a word`)
     if ((formatter === 'plain' || formatter === 'bipolar') && count >= 2 && count <= 5) problems.push(`${where}: a knob for ${count} values; ${count} choices are a switch (STEPPED with labels)`)
     if (formatter === 'plain' && labels) problems.push(`${where}: a plain knob never draws its labels; use WIDE_STEPPED for a labelled list, or drop the labels`)
+    // The name field holds five letters (sdk/octabam/tools/remix/schema.py, Param.name), so a mode select's longer word is cut
+    // in its header: Cassettebox's STUDIO showed as STUDI on the unit.
+    const long = param.mode ? (labels ?? []).map(word => String(word).trim()).filter(word => word.length > 5) : []
+    if (long.length) problems.push(`${where}: the mode select shows its value's word in its five-letter name field, so ${long.join(' / ')} ${long.length === 1 ? 'is' : 'are'} cut to ${long.map(word => word.slice(0, 5)).join(' / ')}; use words of at most five letters`)
     if (param.mode && labels?.some(word => NAMELESS.has(String(word).trim().toUpperCase())))
       problems.push(`${where}: the mode select names itself with its value, so ${labels.map(word => String(word).trim()).join(' / ')} leaves it without a name; use words that say what each mode is (FREE / BEAT, NOTE / COLUN)`)
   }

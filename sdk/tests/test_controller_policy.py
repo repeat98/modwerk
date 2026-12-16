@@ -50,7 +50,7 @@ class ControllerPolicy(unittest.TestCase):
                 self.assertRegex(symbols, r'(?m)^[0-9a-f]+ T ' + name + r'$')
             self.assertNotIn(' W ', symbols)
             result = subprocess.run(['m68k-elf-gcc', '-mcpu=54455', '-Os', '-Wall', '-Wextra', '-Werror',
-                '-ffreestanding', '-fno-builtin', '-c', str(POLICY / 'controller_association.c'), '-o', str(obj)],
+                '-ffreestanding', '-fno-builtin', '-I' + str(RUNTIME), '-c', str(POLICY / 'controller_association.c'), '-o', str(obj)],
                 capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
 

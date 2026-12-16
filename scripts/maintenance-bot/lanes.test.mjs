@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Elastic-2.0
 import { expect, it } from 'vitest'
-import { HARD_CAP, plan } from './lanes.mjs'
+import { HARD_CAP, earlierReviews, plan } from './lanes.mjs'
 
 const pr = (number, extra = {}) => ({ number, head: 'a' + number, draft: false, checks: 'green', comments: 0, labels: [], waitingRuns: 0, updated: '2026-11-25T10:00:00Z', ...extra })
 const quietWorld = { prs: [], issues: [], threads: [], rooms: [], forum: [], shouts: [] }
@@ -41,4 +41,20 @@ it('sweeps issues, board threads and week-quiet pull requests on the daily run, 
   const world = { ...quietWorld, prs: [pr(1), pr(2, { updated: '2026-11-10T10:00:00Z' })], issues: [{ number: 9, comments: 1, labels: [] }], threads: [{ id: 't1', replies: [] }] }
   const seen = plan({ ...world, now }).items
   expect(plan({ ...world, seen, daily: true, now })).toMatchObject({ hard: [], light: { issues: [9], pullRequests: [2], board: ['t1'], discord: [] } })
+})
+
+it('hands the hard lane the bot’s own earlier reviews in full, without people’s reviews', () => {
+  const bot = (id, body, at) => ({ id, user: { login: 'github-actions[bot]', type: 'Bot' }, state: 'COMMENTED', commit_id: 'abcdef0123456789', submitted_at: at, body: body + '\n\n<!-- modwerk-maintenance-bot -->' })
+  const reviews = [
+    bot(1, 'First.', '2026-11-29T03:00:00Z'),
+    { id: 2, user: { login: 'repeat98', type: 'User' }, state: 'APPROVED', body: 'ok <!-- modwerk-maintenance-bot -->' },
+    { id: 3, user: { login: 'github-actions[bot]', type: 'Bot' }, state: 'APPROVED', body: 'another workflow' },
+    bot(4, 'Second.', '2026-11-29T15:00:00Z'), bot(5, 'Third.', '2026-11-29T19:00:00Z'), bot(6, 'Fourth.', '2026-11-29T22:00:00Z'),
+  ]
+  expect(earlierReviews(reviews)).toEqual([
+    { at: '2026-11-29T15:00:00Z', head: 'abcdef012', event: 'COMMENTED', body: 'Second.' },
+    { at: '2026-11-29T19:00:00Z', head: 'abcdef012', event: 'COMMENTED', body: 'Third.' },
+    { at: '2026-11-29T22:00:00Z', head: 'abcdef012', event: 'COMMENTED', body: 'Fourth.' },
+  ])
+  expect(earlierReviews({ message: 'Not Found' })).toEqual([])
 })

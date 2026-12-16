@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "kind": "elekloader-catalog",
+  "revision": "modwerk-base-model-cycles-2026-12-01-machine-params-knob-jmp",
+  "about": "Modwerk's Model:Cycles base for OS 1.13 (12c3fee4): the machine table of 7b0c96d9 with the machines' params P1-P4 and the stock fallback (an added machine saved as CHORD where stock reads it), the knob lookup through a jmp at its start, built by npm run machine:base -- model-cycles.",
+  "cores": [
+    {
+      "file": "modwerk-base-model-cycles-12c3fee4.elemod",
+      "sha256": "12c3fee4e2412a3a69118c229a8214d254b2af33fe4503060dc1e855f140aada",
+      "id": "core",
+      "version": "0.3",
+      "device": "model-cycles",
+      "os": "1.13",
+      "license": "GPL-2.0-or-later",
+      "source": {
+        "repo": "repeat98/modwerk",
+        "commit": "51a4ff7aceaedef71840e26258a4402a203e80e6",
+        "path": "sdk/imports/packages/modwerk-base-model-cycles/modwerk-base-model-cycles-12c3fee4.elemod"
+      }
+    }
+  ],
+  "mods": []
+}

@@ -4,7 +4,7 @@ import { testServer } from './test-server'
 import { digest } from '../../server/security'
 import { cleanupOctatrackDiagnostics, octatrackDiagnosticRoutes } from '../../server/octatrack-diagnostics'
 import type { User } from '../../server/platform'
-import { DIAGNOSTIC_BUILD_ERRORS, DIAGNOSTIC_BUILD_KINDS, DIAGNOSTIC_BUILD_PHASES, OCTATRACK_DIAGNOSTICS_VERSION as version } from './octatrack-diagnostics-contract'
+import { DT2_STATUS_VERSION, DIAGNOSTIC_BUILD_ERRORS, DIAGNOSTIC_BUILD_KINDS, DIAGNOSTIC_BUILD_PHASES, OCTATRACK_DIAGNOSTICS_VERSION as version } from './octatrack-diagnostics-contract'
 import { handleCommunity } from '../../server/transport'
 const databases: DatabaseSync[] = []
 afterEach(()=>{vi.useRealTimers();vi.unstubAllGlobals();databases.splice(0).forEach(db=>db.close())})
@@ -50,6 +50,30 @@ describe('diagnostics from a visitor without an account',()=>{
   })
 })
 describe('private consented Octatrack diagnostics',()=>{
+  it('requires the extra DT2 choice on both the saved consent and the request, for guests and members', async () => {
+    const { call, env, db } = await fixture()
+    for (const guest of [false, true]) {
+      const request = (path: string, method: string, body: unknown) => guest
+        ? handleCommunity(new Request('https://api.example.test/api/octatrack/diagnostics' + path, { method,
+          headers: { Origin: 'https://octamod.test', 'CF-Connecting-IP': '192.0.2.9', 'Content-Type': 'application/json', 'X-Modwerk-Diagnostics-Guest': '9'.repeat(64) },
+          body: JSON.stringify(body) }), env)
+        : call('/octatrack/diagnostics' + path, method, body, 'a'.repeat(64))
+      const choose = (v: string) => request('/consent', 'PUT', { enabled: true, version: v })
+      const report = async (v: string) => (await request('', 'POST', { version: v, data: {
+        id: crypto.randomUUID(), event: 'dt2_status', machine: 'digitakt-ii', phase: 'ready', set: { crc: 1, bytes: 2 },
+        dt2: { signal: 'connected', ticks: 7, ageSeconds: 0 }, client: { browser: 'chrome', os: 'macos' },
+      } })).json()
+      expect((await choose(version)).status).toBe(200)
+      expect(await report(DT2_STATUS_VERSION)).toMatchObject({ stored: false })
+      expect((await choose(DT2_STATUS_VERSION)).status).toBe(200)
+      expect(await report(version)).toMatchObject({ stored: false })
+      expect(await report(DT2_STATUS_VERSION)).toMatchObject({ stored: true })
+      await choose(version)
+      expect(await report(DT2_STATUS_VERSION)).toMatchObject({ stored: false })
+      const table = guest ? 'octatrack_guest_diagnostic_events' : 'octatrack_diagnostic_events'
+      expect(db.prepare('SELECT consent_version FROM ' + table).all()).toEqual([{ consent_version: DT2_STATUS_VERSION }])
+    }
+  })
   it('requires current explicit consent from verified members; never publishes reports',async()=>{
     const {call,db,consent,send}=await fixture()
     expect((await send(undefined,'')).status).toBe(401)

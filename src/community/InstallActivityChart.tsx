@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { installSeries, type installActivityDays } from './install-activity'
+import { columnKeyDown } from '../components/chart-columns'
 
 const changeDay = '2026-11-12'
 const dateLabel = (day: string) => new Date(day+'T00:00:00Z').toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' })
@@ -20,15 +21,7 @@ export function InstallActivityChart({ days }: { days: ReturnType<typeof install
       {days.map((row, index) => <button key={row.day} type="button" className={row.day === changeDay ? 'install-change' : undefined}
         aria-pressed={row.day === selected.day} tabIndex={row.day === selected.day ? 0 : -1}
         aria-label={describe(row)+'. '+breakdown(row)} title={describe(row)+'. '+breakdown(row)} onClick={() => setSelection(row.day)}
-        onKeyDown={event => {
-          const next = event.key === 'ArrowRight' ? Math.min(index+1,days.length-1) : event.key === 'ArrowLeft' ? Math.max(index-1,0)
-            : event.key === 'Home' ? 0 : event.key === 'End' ? days.length-1 : null
-          if (next === null) return
-          event.preventDefault()
-          setSelection(days[next].day)
-          const button = event.currentTarget.parentElement?.children[next] as HTMLButtonElement | undefined
-          button?.focus()
-        }}>
+        onKeyDown={event => columnKeyDown(event, index, days.length, next => setSelection(days[next].day))}>
         {installSeries.map(([key], i) => <span key={key} data-series={key} style={{height: ((row.values[i] ?? 0) / max * 100)+'%'}}/>)}
       </button>)}
     </div>

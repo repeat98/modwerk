@@ -1,0 +1,1 @@
+Improvement: `npm run module:dev` can try a draft effect whose page starts from a stock descriptor no listed effect uses yet. It reads the donor's guard from `scripts/build-module-packages.py` once the developer has hashed it on their own OS 1.40C and added it there, as `module:list` already asks, so the trial no longer waits for the release to regenerate the committed recipes.

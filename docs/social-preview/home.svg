@@ -1,0 +1,53 @@
+<!-- Modwerk link preview, home. Full sleeve: paper, ink and one spot ink (vermilion). The renderer inserts the brand mark. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <style>.k{fill:#1e1c1a}.s{fill:#e0543a;mix-blend-mode:multiply}.p{fill:#e9e3d6}.c{fill:none;stroke:#1e1c1a;stroke-width:16;stroke-linecap:round;stroke-linejoin:round}</style>
+  <defs>
+    <pattern id="ht" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle class="k" cx="5" cy="5" r="3"/></pattern>
+    <filter id="cut" filterUnits="userSpaceOnUse" x="-40" y="-40" width="1280" height="710" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="3" seed="7"/><feDisplacementMap in="SourceGraphic" scale="10" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="cut-s" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="3" seed="3"/><feDisplacementMap in="SourceGraphic" scale="6" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="grain" filterUnits="userSpaceOnUse" x="0" y="0" width="1200" height="630" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.45" numOctaves="2" seed="11" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.118  0 0 0 0 0.11  0 0 0 0 0.102  0.24 0 0 0 -0.065"/></filter>
+  </defs>
+  <rect class="p" width="1200" height="630"/>
+
+  <!-- Still life: a keyboard edge under a groovebox, a freshly swapped-in pedal on top, one cable looping in. -->
+  <g filter="url(#cut)">
+    <path class="c" d="M727 193C718 120 700 40 650 44C600 48 590 130 640 140C700 152 780 90 880 70"/>
+    <g transform="rotate(-10 1040 90)">
+      <rect x="806" y="4" width="560" height="160" rx="20" fill="url(#ht)"/>
+      <rect class="k" x="820" y="-10" width="560" height="160" rx="20"/>
+      <g class="p"><rect x="840" y="10" width="44" height="124" rx="6"/><rect x="892" y="10" width="44" height="124" rx="6"/><rect x="944" y="10" width="44" height="124" rx="6"/><rect x="996" y="10" width="44" height="124" rx="6"/><rect x="1048" y="10" width="44" height="124" rx="6"/><rect x="1100" y="10" width="44" height="124" rx="6"/><rect x="1152" y="10" width="44" height="124" rx="6"/><rect x="1204" y="10" width="44" height="124" rx="6"/><rect x="1256" y="10" width="44" height="124" rx="6"/></g>
+      <g class="k"><rect x="874" y="0" width="28" height="80" rx="5"/><rect x="926" y="0" width="28" height="80" rx="5"/><rect x="1030" y="0" width="28" height="80" rx="5"/><rect x="1082" y="0" width="28" height="80" rx="5"/><rect x="1134" y="0" width="28" height="80" rx="5"/><rect x="1238" y="0" width="28" height="80" rx="5"/></g>
+    </g>
+    <g transform="rotate(4 1010 280)">
+      <rect x="776" y="144" width="470" height="300" rx="26" fill="url(#ht)"/>
+      <rect class="k" x="790" y="130" width="470" height="300" rx="26"/>
+      <rect class="p" x="924" y="166" width="128" height="84" rx="10"/><rect x="924" y="166" width="128" height="84" rx="10" fill="url(#ht)"/>
+      <circle class="p" cx="1112" cy="208" r="30"/><rect class="k" x="1107" y="176" width="10" height="32" rx="5" transform="rotate(-40 1112 208)"/>
+      <circle class="p" cx="1190" cy="208" r="30"/><rect class="k" x="1185" y="176" width="10" height="32" rx="5" transform="rotate(35 1190 208)"/>
+      <g class="p"><rect x="822" y="284" width="54" height="54" rx="10"/><rect x="890" y="284" width="54" height="54" rx="10"/><rect x="958" y="284" width="54" height="54" rx="10"/><rect x="1026" y="284" width="54" height="54" rx="10"/><rect x="1094" y="284" width="54" height="54" rx="10"/><rect x="1162" y="284" width="54" height="54" rx="10"/><rect x="822" y="352" width="54" height="54" rx="10"/><rect x="890" y="352" width="54" height="54" rx="10"/><rect x="958" y="352" width="54" height="54" rx="10"/><rect x="1026" y="352" width="54" height="54" rx="10"/><rect x="1094" y="352" width="54" height="54" rx="10"/><rect x="1162" y="352" width="54" height="54" rx="10"/></g>
+    </g>
+    <g transform="translate(668 236) rotate(-8)">
+      <rect x="-24" y="24" width="220" height="290" rx="26" fill="url(#ht)"/>
+      <rect class="k" x="50" y="-34" width="28" height="44" rx="6"/>
+      <rect class="k" x="-16" y="120" width="24" height="46" rx="5"/>
+      <rect class="p" width="220" height="290" rx="26"/><rect class="s" width="220" height="290" rx="26"/>
+      <circle class="k" cx="52" cy="64" r="23"/><rect class="p" x="48" y="42" width="8" height="24" rx="4" transform="rotate(-35 52 64)"/>
+      <circle class="k" cx="110" cy="64" r="23"/><rect class="p" x="106" y="42" width="8" height="24" rx="4" transform="rotate(20 110 64)"/>
+      <circle class="k" cx="168" cy="64" r="23"/><rect class="p" x="164" y="42" width="8" height="24" rx="4" transform="rotate(70 168 64)"/>
+      <circle class="p" cx="110" cy="204" r="47"/><circle class="k" cx="110" cy="204" r="34"/>
+    </g>
+  </g>
+
+  <!-- Words. Mark tile 78 at (56 52); no kicker, so a third headline line takes its place: 96/90 at 238, 328 and 418; supporting line 472; bottom row 568. -->
+  <g filter="url(#cut-s)"><rect class="k" x="56" y="52" width="78" height="78" rx="16"/></g>
+  <g transform="translate(62 58)"><!-- MODWERK_MARK --></g>
+  <g fill="#1e1c1a" font-family="Host Grotesk, sans-serif" font-weight="700">
+    <text x="154" y="107" font-size="46" letter-spacing="-1">Modwerk</text>
+    <g font-size="96" letter-spacing="-3"><text x="52" y="238">Mods for</text><text x="52" y="328">music</text><text x="52" y="418">hardware.</text></g>
+    <text x="56" y="472" fill="#2d2d2d" font-size="30" font-weight="500">A community library, built in your browser.</text>
+    <text x="56" y="568" font-size="26" font-weight="600">Mod library · Firmware builder · Forum · SDK</text>
+    <text x="1144" y="568" font-size="28" text-anchor="end">modwerk.app</text>
+  </g>
+
+  <rect width="1200" height="630" filter="url(#grain)"/>
+</svg>

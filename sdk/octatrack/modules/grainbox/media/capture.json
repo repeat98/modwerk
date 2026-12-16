@@ -1,0 +1,22 @@
+{
+  "firmware": "1.40C",
+  "baseIdentity": "ddb56b72d1ac0b606f5969bc4984b6b22662e87d1b1d56a480ef0da1aac53b49",
+  "packageSha256": "7ee24439c27ae9d29e8f094f6c5d2ff0e202f76af74611de4be08823c1b1a3f0",
+  "setup": "The author's Octatrack on its flashed Modwerk base ddb56b72, Grainbox 0.1.0-experimental (package 7ee24439) kept beside 27 modules; the author's project, pattern A01, a track's FX2 on Grainbox with TYPE ORBIT and the other knobs as the author set them; transport stopped. The author pressed the keys; the agent read each frame over USB. imageSha256 is the MAIN image of base 0.8.5 ddb56b72, as recorded for Fuzzbox's, Glitchbox's and Loopbox's captures on the same base.",
+  "method": "python3 -B scripts/device-send.py png:FILE through npm run device -- serve: the base's on-demand screen frame (Screen capability), 256x128, unmodified.",
+  "screens": [
+    {
+      "path": "media/ot-location.png",
+      "sha256": "66eab57cb2eb58a5b8398bdef30aedf3338da68339f6b800f13cee5e14bbbcbf",
+      "keys": "TRACK, FUNC+FX2",
+      "shows": "FX2 SETUP: Grainbox selected at the end of the effect list; TYPE (ORBIT), TONE, VAR, WIDE, BLUR and FDBK"
+    },
+    {
+      "path": "media/ot-controls.png",
+      "sha256": "c764a2f3e9a5e2ce100e54117e2f9341fae87e2979f03ed3f5c04c4b6ed48a94",
+      "keys": "FX2",
+      "shows": "FX2 main page: TIME, ACT, SHAP, RPT, MIX, TAIL"
+    }
+  ],
+  "imageSha256": "2f7286525f0a4e84fc70fc6d48f8dab2171b6afd386be59a40a8b96eecfe3237"
+}

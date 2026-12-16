@@ -4,7 +4,7 @@
   "defsym": {},
   "cflags": [],
   "weak": [],
-  "subscribe": [{ "event": "ev_draw", "fn": "mod_draw", "order": 50 }],
+  "subscribe": [{ "event": "ev_draw", "fn": "__SYMBOL___draw", "order": 50 }],
   "contribute": [],
   "collections": {},
   "copied": [],

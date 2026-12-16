@@ -1,0 +1,1 @@
+Developer tools: `npm run module:dev -- <id> --pick T1:FX2` picks the module's effect on that slot once each trial runs, so it no longer has to be picked again by hand after every rollback. A pick that does not take (the slot stays on its old effect or NONE, as in #2550) is said plainly, again after the verdict, and fails the trial instead of passing as a running effect.

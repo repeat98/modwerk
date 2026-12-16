@@ -77,7 +77,7 @@ describe('runtime package upgrade review', () => {
     expect(unit.kept).toEqual(['+0000000b'])
     // The updated module gets credit and a follow-up. The unchanged one receives neither.
     await vi.waitFor(() => expect(counted).toHaveBeenCalledTimes(1)); expect(counted).toHaveBeenCalledWith(['everb'])
-    expect(followed).toHaveBeenCalledTimes(1); expect(followed).toHaveBeenCalledWith(['everb'], { machine: 'Octatrack', os: '1.40C', modules: [expect.objectContaining({ id: 'everb' })] })
+    expect(followed).toHaveBeenCalledTimes(1); expect(followed).toHaveBeenCalledWith(['everb'], { machine: 'Octatrack', os: '1.40C', install: 'usb', modules: [expect.objectContaining({ id: 'everb' })] })
     expect(keep).toHaveBeenCalledTimes(1); expect(undo).not.toHaveBeenCalled(); expect(selftest).not.toHaveBeenCalled()
     release()
   })

@@ -1,8 +1,10 @@
 import { post } from './api'
 import { isAdminRoute } from './admin-navigation'
+import { isStabilityViewRoute } from '../routing'
 export function accountHref(mode: 'login' | 'register', next = 'forum') { return '#account/' + mode + '?next=' + encodeURIComponent(safeNext(next)) }
 export function safeNext(value: string | null) {
-  if (!value || value.length > 500 || !/^[a-z][a-z0-9_/?=&%-]*$/i.test(value) || value.startsWith('account')) return 'forum'
+  // A private Stability link holds its secret in the route: never carry it into a sign-in address or browser storage.
+  if (!value || value.length > 500 || !/^[a-z][a-z0-9_/?=&%-]*$/i.test(value) || value.startsWith('account') || isStabilityViewRoute(value.toLowerCase())) return 'forum'
   return value.startsWith('admin') && !isAdminRoute(value) ? 'forum' : value
 }
 const nextKey = 'modwerk.account.next'

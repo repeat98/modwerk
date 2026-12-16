@@ -1,10 +1,11 @@
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
+import { DT2_PIN } from '../elektron/dt2-base-catalog'
 import { describe, expect, it } from 'vitest'
 import { packSection } from '../aplib'
 import { ELE3_DEVICES } from '../elektron/ele3'
 import { LINK_DEVICES, type ParsedMod } from '../elektron/elemod'
-import { contentChecksum, encodeSyx } from '../elektron/sysex'
+import { contentChecksum, encodeSyx, splitMessages } from '../elektron/sysex'
 import { PreflightError, appendLimit, parseBuildMods, preflightBuild, rawCardWrite } from './digi-preflight'
 import { BUILDER_CATALOG } from './machine-build'
 
@@ -70,6 +71,30 @@ describe('Digitakt II build preflight', () => {
     expect(facts.appendLimit).toBe(32 + 15 + 0x40000)
   })
 
+  it('checks the same Kit limit from actual package descriptors, including the published Euclidean Scale', async () => {
+    const pin = BUILDER_CATALOG.mods.find(mod => mod.device === 'digitakt-mk2' && mod.id === 'euclidean-scale')!
+    const packageBytes = readFileSync(new URL('../../../vendor/elekloader/catalog/' + pin.file, import.meta.url))
+    const [euclidean] = parseBuildMods([{ name: pin.file, bytes: packageBytes }])
+    // This synthetic stock fixture cannot satisfy Euclidean Scale's actual stock guards.
+    const known = { ...euclidean, sites: [], copied: [] }
+    const companion = (id: string, size: number | null) => {
+      const bytes = new Uint8Array(16)
+      new DataView(bytes.buffer).setUint32(4, size ?? 0)
+      return mod({
+        id, sites: [], sections: { '.run': { align: 2, length: 16, parts: [{ kind: 'hex', bytes }] } },
+        contribute: [{ to: 'core_kitdata', order: 0, index: 0, data: new Uint8Array(4), claims: [],
+          relocs: [{ offset: 0, type: 'abs32', addend: 0, target: size === null ? 'sym:unresolved' : 'sec:.run' }] }],
+      })
+    }
+    const unknown = companion('unknown', null)
+    await expect(preflightBuild('digitakt-ii', stock, stock, [mod(), known])).resolves.toBeDefined()
+    await expect(preflightBuild('digitakt-ii', stock, stock, [mod(), known, unknown])).resolves.toBeDefined()
+    await expect(preflightBuild('digitakt-ii', stock, stock, [mod(), known, companion('77-bytes', 77), companion('shared', 2), companion('shared', 2)]))
+      .resolves.toBeDefined()
+    expect(await problems(preflightBuild('digitakt-ii', stock, stock, [mod(), known, companion('80-bytes', 80), unknown])))
+      .toEqual(['Kit data exceeds the limit (144 / 143 bytes). Remove a module to build.'])
+  })
+
   it('refuses a build that changes another section, or main OS bytes outside every site', async () => {
     expect(await problems(preflightBuild('digitakt-ii', stock, syx(main([[0x40000500, JMP]]), { section4: filler(300, 9) }), [mod()]))).toEqual(['section 4 is not byte for byte stock'])
     expect(await problems(preflightBuild('digitakt-ii', stock, syx(main([[0x40000500, JMP], [0x40000700, [0]]])), [mod()])))
@@ -130,8 +155,18 @@ describe('Digitakt II build preflight', () => {
   })
 
   it('finds no Digitakt II package in the builder catalogue that reaches the raw card write', () => {
-    const files = [...BUILDER_CATALOG.cores, ...BUILDER_CATALOG.mods].filter(pin => pin.device === DT2.key).map(pin => pin.file)
-    const mods = parseBuildMods(files.map(name => ({ name, bytes: readFileSync(new URL('../../../vendor/elekloader/catalog/' + name, import.meta.url)) })))
+    const pins = [...BUILDER_CATALOG.cores, ...BUILDER_CATALOG.mods].filter(pin => pin.device === DT2.key)
+    expect(pins.some(pin => pin.sha256 === DT2_PIN.sha256)).toBe(true)
+    const mods = parseBuildMods(pins.map(pin => {
+      // The independent installer publishes the controller from the reviewed
+      // SDK import. Continue inspecting every older catalogue file as well.
+      const path = pin.sha256 === DT2_PIN.sha256 && 'path' in DT2_PIN.source
+        ? DT2_PIN.source.path : 'vendor/elekloader/catalog/' + pin.file
+      const bytes = readFileSync(new URL('../../../' + path, import.meta.url))
+      expect(createHash('sha256').update(bytes).digest('hex')).toBe(pin.sha256)
+      return { name: pin.file, bytes }
+    }))
+    expect(mods).toHaveLength(pins.length)
     expect(mods.length).toBeGreaterThan(1)
     expect(mods.filter(rawCardWrite).map(found => found.id + ' ' + found.version)).toEqual([])
   })
@@ -148,5 +183,29 @@ describe('Digitakt II build preflight', () => {
     expect(core.device.machine).toBe('digitakt-ii')
     expect(core.sites.length).toBeGreaterThan(0)
     expect(core.sites.every(s => /^[0-9a-f]{64}$/.test(s.stockSha256))).toBe(true)
+  })
+})
+
+describe('Digitone II Kit preflight', () => {
+  const device = LINK_DEVICES.find(item => item.machine === 'digitone-ii')!
+  const stock = syx(stockMain)
+  for (const message of splitMessages(stock)) message[4] = device.sysexId
+  const block = (id: string, size: number | null) => {
+    const bytes = new Uint8Array(16)
+    new DataView(bytes.buffer).setUint32(4, size ?? 0)
+    return mod({ id, device, release: device.releases[0], sites: [],
+      sections: { '.run': { align: 2, length: 16, parts: [{ kind: 'hex', bytes }] } },
+      contribute: [{ to: 'core_kitdata', order: 0, index: 0, data: new Uint8Array(4), claims: [],
+        relocs: [{ offset: 0, type: 'abs32', addend: 0, target: size === null ? 'sym:external' : 'sec:.run' }] }],
+    })
+  }
+  it('counts shared blocks once and allows exactly 334 bytes', async () => {
+    const shared = block('shared', 14)
+    await expect(preflightBuild('digitone-ii', stock, stock, [block('voices', 320), shared, shared, block('unknown', null)]))
+      .resolves.toBeDefined()
+  })
+  it('refuses 335 known bytes even with another unknown size', async () => {
+    expect(await problems(preflightBuild('digitone-ii', stock, stock, [block('voices', 320), block('other', 15), block('unknown', null)])))
+      .toEqual(['Kit data exceeds the limit (335 / 334 bytes). Remove a module to build.'])
   })
 })

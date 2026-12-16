@@ -90,6 +90,16 @@ describe('developer account verification',()=>{
   expect(html).toContain('Verified developer: @irpina')
   expect(html).toContain('href="#developer"')
  })
+ it('offers to link a verified developer identity to the signed-in member by name, and names the account that holds it (#2546)',()=>{
+  const unlinked=render('account/developer',{available:true,user:{login:'irpina',linked:false,member:null}})
+  expect(unlinked).toContain('Link to @member');expect(unlinked).not.toContain('Unlink')
+  const elsewhere=render('account/developer',{available:true,user:{login:'irpina',linked:false,member:'other'}})
+  expect(elsewhere).toContain('Linked to the Modwerk account @other');expect(elsewhere).toContain('moves it from @other');expect(elsewhere).toContain('Link to @member')
+  const linked=render('account/developer',{available:true,user:{login:'irpina',linked:true,member:'member'}})
+  expect(linked).toContain('Linked to the Modwerk account @member');expect(linked).toContain('Unlink');expect(linked).not.toContain('Link to @')
+  expect(render('account/developer',{available:true,user:{login:'irpina',linked:true,member:null}})).not.toContain('Link to @')
+  expect(render('account/developer',{available:true,user:null})).toContain('you can link it to your Modwerk account')
+ })
  it('explains an unmatched GitHub account without showing a workspace link',()=>{
   const html=render('account/developer/unlisted',{available:true,user:null})
   expect(html).toContain('not listed as an author or maintainer')
@@ -126,5 +136,13 @@ describe('combined Modwerk account layout',()=>{
   expect(newsletter).not.toMatch(/checked|required/)
   expect(html).toContain('Verify developer account with GitHub')
   expect(html).not.toContain('href="#developer"')
+ })
+})
+describe('leaving the beta',()=>{
+ const page=(betaTester:boolean)=>renderToStaticMarkup(createElement(CommunityContext.Provider,{value:{session:{...session,user:{...session.user!,betaTester}},developer:null,catalog:[],refresh:async()=>{},refreshDeveloper:async()=>{}}},createElement(AccountPage,{route:'account'})))
+ it('offers Leave beta to a tester among the account actions, and to nobody else',()=>{
+  expect(page(true)).toMatch(/<div class="account-member-actions">.*<button class="text-button">Leave beta<\/button>.*<\/div>/)
+  expect(page(false)).not.toContain('Leave beta')
+  expect(render('account')).not.toContain('Leave beta')
  })
 })
