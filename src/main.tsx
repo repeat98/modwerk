@@ -5,11 +5,12 @@ import './styles.css'
 import './desktop-shell.css'
 import { markDesktopShell } from './desktop-shell'
 import { startRouting } from './routing'
-import { MODULES } from './catalog/modules'
+import catalog from '../sdk/catalog.json'
 import { PageError } from './components/PageError'
 import { RenderBoundary } from './components/RenderBoundary'
 
-startRouting(MODULES.map(module => module.id))
+// Only the catalog IDs are needed for old module links. The workspace loads the full documents.
+startRouting(catalog.modules.map(module => module.id))
 markDesktopShell(document.documentElement)
 const ReportingPreview = import.meta.env.DEV ? lazy(() => import('./components/ReportingPreview')) : () => null
 const AudioPreviewPrototype = import.meta.env.DEV ? lazy(() => import('./components/AudioPreviewPrototype')) : () => null
