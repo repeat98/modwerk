@@ -1122,8 +1122,12 @@ export class OctatrackLink {
     const busySet = step === 'activate' && why === 5 && error instanceof UploadUnconfirmedError &&
       !error.upload && error.lastConfirmed?.result === 'progress' && error.lastConfirmed.phase === 'publishing' &&
       cause instanceof DOMException && cause.name === 'TimeoutError'
+    // Before CHUNK, changing the size of the set or its pieces cannot help. Only advise a replug after recovery.
+    const early = failed?.command === 'enter' || failed?.command === 'begin'
     const recoveredText = busySet
       ? 'The Octatrack ran out of time starting this set. Press STOP and try a smaller set. If that works, add the other modules one at a time.'
+      : early ? 'USB stopped before any module data was sent. Nothing changed. Reconnect the USB cable directly to your computer and try again.'
+      : card && failed?.command === 'chunk' ? 'USB stopped again while sending the modules. Nothing changed. Try a different cable or USB port.'
       : RECOVERED
     const reason = recovered && clean ? recoveredText : busySet ? 'The Octatrack couldn’t confirm which set is running.' :
       refusedAs === 'unsafe' ? unsafeText(busy) : why === 0 && record?.saved === 0 ? NOT_RESTORED : why === 0 && record?.saved === 8 ? NOT_SAVED : why === 5 ? STILL_SAVING :
