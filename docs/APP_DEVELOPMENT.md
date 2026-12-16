@@ -156,7 +156,7 @@ WaveSurfer's full BSD notice is included by `npm run licenses:generate`.
 
 ## Optional site support
 
-`src/config/support.ts` holds the Ko-fi page (empty hides it) and `SUPPORT_COSTS`; a [webhook](KOFI_WEBHOOK.md) fills the bar. “Support Modwerk” opens `#support` (`SupportPage.tsx`): ways to help and a Ko-fi card per device maintainer. Install screens carry a Ko-fi line; frequent users get a thank-you on a later visit (triggers in `src/community/support-prompt.ts`, preview `?preview=support-thanks`). Ko-fi opens in a new tab and takes payment. Clicks count by place ([statistics](STATISTICS.md)).
+`src/config/support.ts` sets the Ko-fi URL (empty hides it) and `SUPPORT_COSTS`. A [webhook](KOFI_WEBHOOK.md) fills the bar. `#support` (`SupportPage.tsx`) lists ways to help and each device maintainer’s Ko-fi. Show the Ko-fi line after card file and firmware downloads only. Frequent users get a thank-you on a later visit (`src/community/support-prompt.ts`, `?preview=support-thanks`). Ko-fi handles payment in a new tab. [Statistics](STATISTICS.md) count clicks by place.
 
 ## Module creator support
 
