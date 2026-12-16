@@ -1,3 +1,5 @@
+import { HiatusNotice } from './components/Hiatus'
+import { useHiatus } from './components/hiatus-context'
 import { BetaInvitationPage } from './community/BetaInvitationPage'
 import { BETA_JOIN_MACHINES, betaJoinButton, useBetaPlaces } from './community/beta-join'
 import { isLiveModule } from './catalog/module-cautions'
@@ -102,7 +104,7 @@ import type { Dt2Link } from './engine/elektron/dt2-unit-link'
 import { DIGI_DEVICES, DIGI_MODS, isDigiDevice, type DigiMod } from './devices/digi-mods'
 import { configurationDevice, type Configuration } from './config/workspace'
 import './devices/devices.css'
-import { LiveGoalCelebration, LiveSupportGoalChip, SupportMilestone, SupportMilestonePreview } from './components/SupportDialog'
+import { LiveSupportGoalChip, SupportMilestone, SupportMilestonePreview } from './components/SupportDialog'
 import { SupportPage } from './components/SupportPage'
 import { NewsPage } from './news/NewsPage'
 import { NEWS_DESCRIPTION } from './news/news-feed'
@@ -194,6 +196,7 @@ function getAppRoute() { return getRoute('overview') }
 const DEVELOP_HIGHLIGHT = developHighlight()
 
 export default function App() {
+  const paused = useHiatus()
   const locationRoute = useSyncExternalStore(subscribeRoute, getAppRoute, () => 'library')
   const guidelineTarget = /^modding-guidelines\/[a-z0-9-]+$/.test(locationRoute) ? locationRoute : undefined
   const route = guidelineTarget ? 'modding-guidelines' : locationRoute
@@ -269,18 +272,19 @@ export default function App() {
   // Another USB Audio layout a module set asked the base installer for (base-variants.ts). Otherwise the installer
   // takes the layout of the set being synced or edited (loadingTarget ?? active), or USB Audio off.
   // The guide's own Reload page (a deploy since the page opened) opens it again here, as it was opened (baseGuideToReopen).
-  const [reopenGuide] = useState(() => usbPreview ? undefined : baseGuideToReopen())
+  const [reopenGuide] = useState(() => paused || usbPreview ? undefined : baseGuideToReopen())
   useEffect(() => { if (reopenGuide) forgetBaseGuideReopen() }, [reopenGuide])
   const [baseLayoutWanted, setBaseLayoutWanted] = useState<BaseLayout | undefined>(() => {
     const layout = reopenGuide?.layout
     return layout === 'off' || USB_AUDIO_LAYOUTS.some(item => item.id === layout) ? layout as BaseLayout : undefined
   })
-  const [baseInstall, setBaseInstall] = useState<'welcome' | 'manual' | 'preview' | null>(() => usbPreview === 'diagnostics' ? null : usbPreview === 'base-install' ? 'preview' : reopenGuide ? 'manual' : null)
+  const [baseInstall, setBaseInstall] = useState<'welcome' | 'manual' | 'preview' | null>(() => paused || usbPreview === 'diagnostics' ? null : usbPreview === 'base-install' ? 'preview' : reopenGuide ? 'manual' : null)
   // The module set the guided load dialog is open for: the only way anything goes onto the unit.
   const [loadingSet, setLoadingSet] = useState<string | undefined>(() => reopenGuide?.returnSetId)
   const remoteSessionSeen = useRemoteSessionSeen()
   const firstInstall = useFirstBaseInstall(session.user?.verified ? session.user.id : null, !usbLinkPreview ? usbLink ?? null : null)
   const openBaseInstall = (layout?: BaseLayout) => {
+    if (paused) return
     setBaseLayoutWanted(layout)
     setBaseInstall(OCTATRACK_BASE_RELEASED && firstInstall ? 'welcome' : 'manual')
   }
@@ -289,7 +293,7 @@ export default function App() {
   // each run of the guide got to (BaseGuideStage, with a BaseGuideFailure for 'failed'), counted without any identifier.
   // The step is for a member who doesn't share diagnostics; once offered it stays until the guide closes, so the answer
   // stays in view above Continue, which waits for an answer (diagnostics.css). Its Not now also counts as the answer to the first-connection invitation.
-  const guideOpen = !!usbLink && (baseInstall === 'manual' || baseInstall === 'preview'), diagnosticsStepNeeded = useDiagnosticsStepNeeded()
+  const guideOpen = !paused && !!usbLink && (baseInstall === 'manual' || baseInstall === 'preview'), diagnosticsStepNeeded = useDiagnosticsStepNeeded()
   const [guideOffersDiagnostics, setGuideOffersDiagnostics] = useState(false)
   const guideStepWanted = guideOpen && (guideOffersDiagnostics || diagnosticsStepNeeded)
   if (guideStepWanted !== guideOffersDiagnostics) setGuideOffersDiagnostics(guideStepWanted)
@@ -389,12 +393,12 @@ export default function App() {
   const brandCategory = libraryCategory ?? detailModule?.category ?? digiMod?.libraryCategory ?? zoomEffect?.category
   const onLibrary = allMachines ? allRoute : currentDevice.id === 'octatrack' ? route === 'library' || !!octatrackCategoryRoute : machineView === 'library'
   // A beta-only machine's library offers visitors without beta access Join beta with the places taken instead of a build.
-  const betaJoin = session.available && !sessionLoading && !betaUi && onLibrary && (allMachines || BETA_JOIN_MACHINES.includes(currentDevice.id))
+  const betaJoin = !paused && session.available && !sessionLoading && !betaUi && onLibrary && (allMachines || BETA_JOIN_MACHINES.includes(currentDevice.id))
   const betaPlaces = useBetaPlaces(betaJoin || (overviewRoute && !betaAccess && !sessionLoading))
   // The overview's numbers for visitors, and for beta testers, whose library also lists beta modules.
   const overview = machineOverview(availableModules(betaAccess, modulePauses))
   const machineCounts: Record<string, number> = { octatrack: accessibleModules.length, ...Object.fromEntries(DIGI_DEVICES.map(id => [id, DIGI_MODS.filter(mod => mod.device === id).length])) }
-  const workspace = useWorkspace()
+  const workspace = useWorkspace({ restoreFirmware: !paused })
   const { active: storedActive, ready, firmware, fileError, fileState, readFile } = workspace
   // Modwerk's hosted base (docs/HOSTED_BASES.md) stands in for the OS file while the musician has chosen none. When the
   // current base has no prebuilt image yet, Modwerk's copy of OS 1.40C does, and the browser builds the base from it:
@@ -409,7 +413,7 @@ export default function App() {
       const images = await hostedBases(), prebuilt = !!hostedOctatrackEntry(images, baseLayoutWanted)
       if (!live) return
       setHostedReady(prebuilt)
-      if (prebuilt || firmware || !ready || fileState === 'reading' || !verifiedMember || stockTried.current) return
+      if (prebuilt || firmware || !ready || fileState === 'reading' || workspace.retrySaved || !verifiedMember || stockTried.current) return
       const [entry] = hostedStockEntries(images, 'octatrack', [{ version: BASE_FIRMWARE.version, sha256: BASE_FIRMWARE.sha256 }])
       if (!entry) return
       stockTried.current = true
@@ -648,7 +652,7 @@ export default function App() {
   // The status bar names no machine status where the unit's own card speaks for it: the Octatrack linked without an OS
   // file, and the Digitakt II, which has no build in the browser.
   const machineStatusShown = !(!allMachines && (currentDevice.id === 'digitakt-ii' || (octatrackUi && usbLink && currentDevice.id === 'octatrack' && !firmware)))
-  const machineStatus = allMachines ? 'All machines' : currentDevice.id !== 'octatrack' ? currentDevice.name + (machineHasMods ? digiDownloadsEnabled(currentDevice.id) ? ' · local builds' : ' · builds in preview' : machineBuildPreview ? ' · core build preview' : ' · no mods yet') : firmware ? 'OS 1.40C verified' : 'No base firmware selected'
+  const machineStatus = paused ? 'Firmware paused' : allMachines ? 'All machines' : currentDevice.id !== 'octatrack' ? currentDevice.name + (machineHasMods ? digiDownloadsEnabled(currentDevice.id) ? ' · local builds' : ' · builds in preview' : machineBuildPreview ? ' · core build preview' : ' · no mods yet') : firmware ? 'OS 1.40C verified' : 'No base firmware selected'
   const saveStatus = workspace.saving ? "Saving…" : workspace.storageError ? "Changes not saved" : "Workspace saved on device"
   const legalLinks = <nav className="legal-links" aria-label="Project and legal information">
     {phoneLayout && <><a href="#credits" aria-current={route === 'credits' ? 'page' : undefined}>Credits</a><a href="#modding-guidelines" aria-current={route === 'modding-guidelines' ? 'page' : undefined}>Modding guidelines</a></>}
@@ -667,7 +671,7 @@ export default function App() {
   // Your Octatrack (#octatrack and #octatrack/set), on the base path: the sets beside the unit, with the configuration page's
   // header and module grid in it, and the set as a file for the card.
   const hubPage = <Suspense fallback={null}><OctatrackHub view={hubView} link={usbLink ?? null} inventory={inventory} sets={configurationsFor('octatrack')} selectedId={active?.id} needs={projectNeeds} username={session.user?.username} onSelect={changeConfiguration} onSync={setLoadingSet} onInstall={openBaseInstall}
-    onNew={() => newConfiguration('octatrack')} onImport={() => importRef.current?.click()} onSetAction={setAction} onSaveUnit={saveUnitAsSet} onWelcome={OCTATRACK_BASE_RELEASED ? () => setBaseInstall('welcome') : undefined}
+    onNew={() => newConfiguration('octatrack')} onImport={() => importRef.current?.click()} onSetAction={setAction} onSaveUnit={saveUnitAsSet} onWelcome={!paused && OCTATRACK_BASE_RELEASED ? () => setBaseInstall('welcome') : undefined}
     onFill={ids => { workspace.addModules(ids) }}
     onReport={id => { const target = id ?? active?.id; if (target) setReportingConfiguration({ machine: 'octatrack', id: target }) }}
     header={<><header className="hub-page-heading">
@@ -681,7 +685,7 @@ export default function App() {
       </div></header>
       <input ref={importRef} type="file" accept="application/json,.json" hidden onChange={event=>void importSelection(event)} aria-label="Import module set backup"/>{importError&&<p className="file-error" role="alert">{importError}</p>}</>}
     grid={<>{availabilityError && <p className="file-error" role="alert">{availabilityError}</p>}<ModuleGrid ids={selectedIds} inventory={inventory} describe={id => id === USB_AUDIO_MODULE && active?.usbAudio ? usbAudioLayout(active.usbAudio.layout).name : !isModuleAvailable(id, betaAccess) ? 'Temporarily unavailable' : MODULES.find(module => module.id === id)?.detail ?? ''} onOpen={setOpenModule} onRemove={toggleModule} onKeep={toggleModule} onSaveUnit={unitSet ? undefined : saveUnitAsSet} /></>}
-    card={<><CardSetDownload set={active && { name: active.name, moduleIds: active.moduleIds, removedStockFx: active.removedStockFx, usbAudio: active.usbAudio }} onInstall={openBaseInstall} /><OctatrackModulesOverview /></>} /></Suspense>
+    card={<>{!paused && <CardSetDownload set={active && { name: active.name, moduleIds: active.moduleIds, removedStockFx: active.removedStockFx, usbAudio: active.usbAudio }} onInstall={openBaseInstall} />}<OctatrackModulesOverview /></>} /></Suspense>
   const categoryNav = <nav className={phoneLayout ? 'sidebar-nav' : 'library-categories'} aria-label="Module library" ref={phoneLayout ? libraryNavRef : undefined}>
     <a href={libraryHref()} className={onLibrary && !libraryCategory ? 'active' : ''} aria-current={onLibrary && !libraryCategory ? 'page' : undefined}>
       {phoneLayout && <Icon name="grid" />}<span>All modules</span><small>{libraryCount()}</small>
@@ -747,7 +751,7 @@ export default function App() {
                 <div className="sidebar-section-label configuration-label"><span>Configurations</span><button className="icon-button" aria-label={'New ' + (machineCanConfigure ? currentDevice.name : 'Octatrack') + ' configuration'} disabled={!ready} onClick={() => newConfiguration(machineCanConfigure ? currentDevice.id : 'octatrack')}><Icon name="plus" size={18} /></button></div>
                 <div className="configuration-launcher"><button type="button" className="configuration-browse" onClick={event => { event.currentTarget.focus(); setConfigurationsOpen(true) }}><Icon name="file" size={17} /><span>Browse configurations</span><small>{workspace.configurations.length}</small></button><button type="button" className="configuration-recent" disabled={!sidebarConfiguration} onClick={() => { const item = allMachines ? storedActive : machineActive; if (item) changeConfiguration(item.id) }}>{sidebarConfiguration ? <><span>{sidebarConfiguration.name}</span><small>{DEVICES_BY_ID[configurationDevice(sidebarConfiguration)].name} · current</small></> : <><span>No configuration yet</span><small>Saved on this device</small></>}</button></div>
               </>}
-              {mobileWorkspace ? <a className="sidebar-build" href={configurationHref}><Icon name="sliders" size={16} /><span className="sidebar-build-copy"><strong>Open configuration</strong></span></a> : (octatrackUi && usbLink && currentDevice.id === 'octatrack') || currentDevice.id === 'digitakt-ii' ? null : allMachines ? <div className="sidebar-build"><span className="status-dot" /><span className="sidebar-build-copy"><strong>Builds are per machine</strong><small>Choose a machine in the library to build its firmware.</small></span></div> : currentDevice.id === 'octatrack' ? <a className="sidebar-build" href="#octatrack/setup">
+              {paused ? null : mobileWorkspace ? <a className="sidebar-build" href={configurationHref}><Icon name="sliders" size={16} /><span className="sidebar-build-copy"><strong>Open configuration</strong></span></a> : (octatrackUi && usbLink && currentDevice.id === 'octatrack') || currentDevice.id === 'digitakt-ii' ? null : allMachines ? <div className="sidebar-build"><span className="status-dot" /><span className="sidebar-build-copy"><strong>Builds are per machine</strong><small>Choose a machine in the library to build its firmware.</small></span></div> : currentDevice.id === 'octatrack' ? <a className="sidebar-build" href="#octatrack/setup">
                 <span className="status-dot" />
                 <span className="sidebar-build-copy"><strong>Set up your Octatrack</strong></span>
                 <Icon name="arrow" size={14} />
@@ -779,7 +783,7 @@ export default function App() {
     <BetaUi.Provider value={octatrackUi}><OctatrackLinkContext.Provider value={usbLink ?? null}>
       {diagnosticsSubject && !usbLinkPreview && usbPreview !== 'diagnostics' && <Suspense fallback={null}><OctatrackDiagnosticsCollector memberId={diagnosticsSubject} link={usbLink ?? null} inventory={inventory}/></Suspense>}
       {diagnosticsSubject && !usbLinkPreview && <Suspense fallback={null}><DiagnosticsInvitationGate key={diagnosticsSubject} memberId={diagnosticsSubject} link={usbLink ?? null} eligible={hubRoute || configuration || machineView === 'configuration'} blocked={dialogOpen} preview={import.meta.env.DEV && usbPreview === 'diagnostics'}/></Suspense>}
-      {usbLink && <Suspense fallback={null}><PutBackModules link={usbLink} inventory={inventory} waiting={dialogOpen} onPutBack={putBack}/></Suspense>}
+      {!paused && usbLink && <Suspense fallback={null}><PutBackModules link={usbLink} inventory={inventory} waiting={dialogOpen} onPutBack={putBack}/></Suspense>}
     <div className={'app-shell' + (phoneLayout ? (phoneLibrary ? ' has-library-nav' : '') + (toolbarHidden ? ' is-toolbar-hidden' : '') + (libraryDock ? ' has-library-dock' : '') : '')}>
       <a className="skip-link" href="#main-content" onClick={(event) => { event.preventDefault(); mainRef.current?.focus() }}>Skip to content</a>
       {drawerLayout ? <dialog ref={drawerRef} id="navigation-drawer" className="navigation-drawer" aria-label="Navigation" onClick={event => {
@@ -794,7 +798,7 @@ export default function App() {
       {/* While an administrator keeps the public round open: the beta runs over USB, so only on a computer. */}
       {baseInstall === 'welcome' && <Suspense fallback={null}><OctatrackWelcome link={usbLink ?? null} usbBrowser={usbBrowser} savedSets={configurationsFor('octatrack').some(set => set.moduleIds.length > 0)}
         onLater={() => { setBaseLayoutWanted(undefined); setBaseInstall(null) }} onSetUp={() => setBaseInstall('manual')} /></Suspense>}
-      {session.available && !sessionLoading && !betaAccess && !baseInstall && !touchOnly && !mobileWorkspace && !accountRoute && !faqRoute && !['privacy', 'impressum', 'community-rules', 'modding-guidelines', 'report-content'].includes(route) && <Suspense fallback={null}><BetaJoinPrompt machine={currentDevice.id === 'digitakt-ii' ? 'digitakt-ii' : 'octatrack'} /></Suspense>}
+      {!paused && session.available && !sessionLoading && !betaAccess && !baseInstall && !touchOnly && !mobileWorkspace && !accountRoute && !faqRoute && !['privacy', 'impressum', 'community-rules', 'modding-guidelines', 'report-content'].includes(route) && <Suspense fallback={null}><BetaJoinPrompt machine={currentDevice.id === 'digitakt-ii' ? 'digitakt-ii' : 'octatrack'} /></Suspense>}
       {/* A beta tester's lapsed diagnostics offer: everywhere but the FAQ, the legal pages and the account (export, deletion). */}
       {betaAccess && <Suspense fallback={null}><LapsedDiagnosticsGate key={session.user!.id} link={usbLink ?? null} enabled={!accountRoute && !faqRoute && !['privacy', 'impressum', 'community-rules', 'modding-guidelines', 'report-content'].includes(route)} /></Suspense>}
       <Suspense fallback={null}>
@@ -810,9 +814,9 @@ export default function App() {
         const step = (at: number) => { const id = index >= 0 ? order[at] : undefined; return id ? { title: MODULES.find(item => item.id === id)!.name, go: () => setOpenModule(id) } : undefined }
         const state = unitState(openModule, selectedIds, inventory)
         return module && <ModuleDialog title={module.name} index={index >= 0 ? index : undefined} total={order.length} prev={step(index - 1)} next={step(index + 1)} status={state && <StateChip state={state}>{UNIT_STATE[state]}</StateChip>} actions={<ShareModuleButton id={module.id} title={module.name} />} onClose={() => setOpenModule(undefined)}><ModuleDetail key={module.id} modal module={module} statistics={statistics?.find(item => item.module_id === module.id)} selected={selectedIds.includes(module.id)} addBlock={addBlockMap[module.id]} onSwap={removeIds => swapModule(module.id, removeIds)} usbAudio={active?.usbAudio} configurationName={active?.name} configurationId={active?.id} onConfigureUsbAudio={configureUsbAudio} onToggle={() => toggleModule(module.id)} /></ModuleDialog> })()}
-      {usbKit && loadingTarget && !baseInstall && <LoadDialog key={loadingTarget.id} link={usbKit.link} set={{ name: loadingTarget.name, moduleIds: loadingTarget.moduleIds, removedStockFx: loadingTarget.removedStockFx, usbAudio: loadingTarget.usbAudio }} putBack={putBackId === loadingTarget.id} comesBackOn={putBackId === loadingTarget.id ? putBackOff : undefined} inventory={inventory} prepareUpdate={usbKit.prepareUpdate} onClose={() => { setLoadingSet(undefined); setPutBackId(undefined) }} onInstallBase={openBaseInstall} onEdit={() => { setLoadingSet(undefined); changeConfiguration(loadingTarget.id) }} onReport={() => { setLoadingSet(undefined); setReportingConfiguration({ machine: 'octatrack', id: loadingTarget.id }) }} />}
-      {usbLink && guideOpen && <BaseInstallDialog link={usbLink} returnSetId={loadingSet} launch={baseInstall === 'preview'} account={!session.user ? 'visitor' : !session.user.verified ? 'unverified' : undefined} gate={buildGate.passed ? undefined : { next: route, skip: buildGate.skip }} onAccount={leaveGuideForAccount} diagnosticsStep={baseGuideDiagnosticsStep} onStage={onBaseGuideStage} onStep={countBaseGuideStep} firmwareReady={!!firmware || hosted} hostedBase={hosted ? (layout, step) => import('./config/hosted-bases').then(({ hostedOctatrackBase }) => hostedOctatrackBase(layout, step)) : undefined} firmwareError={fileError} modwerkStock={modwerkStock && !!firmware} onChooseFirmware={file => { setModwerkStock(false); void readFile(file) }} layout={baseLayoutWanted} set={loadingTarget ?? active} buildBase={(layout, step) => workspace.firmwareClient.current?.buildBase(layout, step) ?? Promise.reject(new Error('Reload the page.'))} onClose={() => { setBaseLayoutWanted(undefined); setBaseInstall(null) }} onReady={() => { setBaseLayoutWanted(undefined); setBaseInstall(null); openEditedSet('octatrack') }}/>}
-      {dt2Link && dt2Sync && !dt2Install && (() => {
+      {!paused && usbKit && loadingTarget && !baseInstall && <LoadDialog key={loadingTarget.id} link={usbKit.link} set={{ name: loadingTarget.name, moduleIds: loadingTarget.moduleIds, removedStockFx: loadingTarget.removedStockFx, usbAudio: loadingTarget.usbAudio }} putBack={putBackId === loadingTarget.id} comesBackOn={putBackId === loadingTarget.id ? putBackOff : undefined} inventory={inventory} prepareUpdate={usbKit.prepareUpdate} onClose={() => { setLoadingSet(undefined); setPutBackId(undefined) }} onInstallBase={openBaseInstall} onEdit={() => { setLoadingSet(undefined); changeConfiguration(loadingTarget.id) }} onReport={() => { setLoadingSet(undefined); setReportingConfiguration({ machine: 'octatrack', id: loadingTarget.id }) }} />}
+      {usbLink && guideOpen && <BaseInstallDialog link={usbLink} returnSetId={loadingSet} launch={baseInstall === 'preview'} account={!session.user ? 'visitor' : !session.user.verified ? 'unverified' : undefined} gate={buildGate.passed ? undefined : { next: route, skip: buildGate.skip }} onAccount={leaveGuideForAccount} diagnosticsStep={baseGuideDiagnosticsStep} onStage={onBaseGuideStage} onStep={countBaseGuideStep} firmwareReady={!!firmware || hosted} hostedBase={hosted ? (layout, step) => import('./config/hosted-bases').then(({ hostedOctatrackBase }) => hostedOctatrackBase(layout, step)) : undefined} firmwareError={fileError} onRetrySaved={workspace.retrySaved} modwerkStock={modwerkStock && !!firmware} onChooseFirmware={file => { setModwerkStock(false); void readFile(file) }} layout={baseLayoutWanted} set={loadingTarget ?? active} buildBase={(layout, step) => workspace.firmwareClient.current?.buildBase(layout, step) ?? Promise.reject(new Error('Reload the page.'))} onClose={() => { setBaseLayoutWanted(undefined); setBaseInstall(null) }} onReady={() => { setBaseLayoutWanted(undefined); setBaseInstall(null); openEditedSet('octatrack') }}/>}
+      {!paused && dt2Link && dt2Sync && !dt2Install && (() => {
         const set = workspace.configurations.find(item => item.id === dt2Sync.setId)
         if (dt2Sync.setId && !set) return null
         return <Dt2Sync key={set?.id ?? 'installed'} link={dt2Link} set={set} onClose={() => setDt2Sync(undefined)}
@@ -820,8 +824,8 @@ export default function App() {
           onInstallBase={() => setDt2Install('update')}
           onReport={set && (() => setReportingConfiguration({ machine: 'digitakt-ii', id: set.id }))} />
       })()}
-      {dt2Link && dt2Install && <Dt2BaseDialog link={dt2Link} hostedBase={session.user?.verified ? loadDigitaktIIBase : undefined} update={dt2Install === 'update'} diagnosticsStep={dt2GuideDiagnosticsStep} onStep={countDt2BaseGuideStep} onClose={() => setDt2Install(undefined)} />}
-      {zoomLink && zoomInstall && <ZoomBaseDialog link={zoomLink} device={DEVICES_BY_ID['zoom-ms-70cdr']} onClose={() => setZoomInstall(false)} />}
+      {!paused && dt2Link && dt2Install && <Dt2BaseDialog link={dt2Link} hostedBase={session.user?.verified ? loadDigitaktIIBase : undefined} update={dt2Install === 'update'} diagnosticsStep={dt2GuideDiagnosticsStep} onStep={countDt2BaseGuideStep} onClose={() => setDt2Install(undefined)} />}
+      {!paused && zoomLink && zoomInstall && <ZoomBaseDialog link={zoomLink} device={DEVICES_BY_ID['zoom-ms-70cdr']} onClose={() => setZoomInstall(false)} />}
       </Suspense>
       <HardwareFeedbackCheckIn enabled={!accountRoute && !developerRoute && !adminRoute && !['privacy', 'impressum', 'community-rules', 'modding-guidelines', 'report-content', 'submit'].includes(route.split('/')[0]) && !firmwareFeedbackPreview}/>
       <SupportMilestone enabled={!accountRoute && !developerRoute && !adminRoute && !['privacy', 'impressum', 'community-rules', 'modding-guidelines', 'report-content', 'submit', 'support'].includes(route.split('/')[0])}/>
@@ -849,9 +853,9 @@ export default function App() {
           </div>
         </header>
         <main className="workspace-content" id="main-content" ref={mainRef} tabIndex={-1}>
+          <HiatusNotice machine={currentDevice.id} />
           {firmwareFeedbackPreview && <Suspense fallback={null}><FirmwareFeedbackPreview/></Suspense>}
           {supportThanksPreview && <SupportMilestonePreview/>}
-          <LiveGoalCelebration/>
           {!accountRoute && <SignupWelcome key={route} />}
           {!accountRoute && !developerRoute && !configuration && machineView !== 'configuration' && !adminRoute && !['privacy', 'impressum', 'community-rules', 'modding-guidelines', 'report-content'].includes(route) && <HardwareFeedbackReminder />}
           {workspace.storageError && <div className="file-error" role="alert">{workspace.storageError} Export important configurations before closing this tab.</div>}

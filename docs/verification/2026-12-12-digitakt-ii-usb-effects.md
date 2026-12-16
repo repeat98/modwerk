@@ -401,7 +401,7 @@ The owner reported that the FX38 timing looked right. The SDK procedure ran
 
 ## Private 0.3.0 candidate
 
-[Rehearsal](../../sdk/machines/digitakt-ii/RELEASE_TESTS.md#rehearse-the-optional-effects)
+[Rehearsal](../../sdk/machines/digitakt-ii/RELEASE_TESTS.md#rehearse-the-release)
 from source revision `ac7582581`. Two independent builds produced the following files.
 
 | Item | Result |

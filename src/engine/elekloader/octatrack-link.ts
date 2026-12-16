@@ -1117,9 +1117,22 @@ export class OctatrackLink {
     this.session = undefined
     await this.release()
     const card = label === 'transport' && step === 'stage' ? ++this.stageDrops > 1 : (this.stageDrops = 0, false)
-    // An untrusted connection that could not be read again leaves the running set unknown.
-    const text = recovered && clean ? RECOVERED : (refusedAs === 'unsafe' ? unsafeText(busy) : why === 0 && record?.saved === 0 ? NOT_RESTORED : why === 0 && record?.saved === 8 ? NOT_SAVED : why === 5 ? STILL_SAVING :
-      why === RUNTIME_IN_USE ? inUseText(record?.inUseSlot ?? 0, this.replaced) : REJECTED[why ?? 0] ?? explainLinkError(error)) + (clean ? '' : ' ' + UNPLUG) + (card ? CARD_INSTEAD : '')
+    // A reply saying "still publishing" right up to the deadline isn't a lost reply. Refusal 5 here can mean a
+    // set the loader cannot switch in (#2990). A timeout of the USB command itself carries error.upload instead.
+    const busySet = step === 'activate' && why === 5 && error instanceof UploadUnconfirmedError &&
+      !error.upload && error.lastConfirmed?.result === 'progress' && error.lastConfirmed.phase === 'publishing' &&
+      cause instanceof DOMException && cause.name === 'TimeoutError'
+    // Before CHUNK, changing the size of the set or its pieces cannot help. Only advise a replug after recovery.
+    const early = failed?.command === 'enter' || failed?.command === 'begin'
+    const recoveredText = busySet
+      ? 'The Octatrack ran out of time starting this set. Press STOP and try a smaller set. If that works, add the other modules one at a time.'
+      : early ? 'USB stopped before any module data was sent. Nothing changed. Reconnect the USB cable directly to your computer and try again.'
+      : card && failed?.command === 'chunk' ? 'USB stopped again while sending the modules. Nothing changed. Try a different cable or USB port.'
+      : RECOVERED
+    const reason = recovered && clean ? recoveredText : busySet ? 'The Octatrack couldn’t confirm which set is running.' :
+      refusedAs === 'unsafe' ? unsafeText(busy) : why === 0 && record?.saved === 0 ? NOT_RESTORED : why === 0 && record?.saved === 8 ? NOT_SAVED : why === 5 ? STILL_SAVING :
+      why === RUNTIME_IN_USE ? inUseText(record?.inUseSlot ?? 0, this.replaced) : REJECTED[why ?? 0] ?? explainLinkError(error)
+    const text = reason + (clean ? '' : ' ' + UNPLUG) + (card ? CARD_INSTEAD : '')
     if (this.device && connection === this.connection) {
       const notice = { tone: 'error', text, ...(card ? { card } : {}) } as const
       if (this.transport) this.ready(notice, session ? settled?.status.active : this.state.active)

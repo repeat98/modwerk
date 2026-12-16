@@ -21,7 +21,7 @@ host that stops reading never holds the UI task.
 
 ## Tools
 
-- `tools/dt2_link.py`: `ident`, `load`, `diag`, `screen`, `press`/`hold`/`let`/`turn`, `ramboot`, `loader`, `mods`, `set`,
+- `tools/dt2_link.py` supports `ident`, `load [--cycles]`, `diag`, `screen`, `press`/`hold`/`let`/`turn`, `ramboot`, `loader`, `mods`, `set`,
   `try MODULE.mwrm [--seconds N] [--keep]`, `remove`, `keep`, `undo`.
 - The developer MCP with `--elektron-midi` ([FRONTEND_MCP.md](../../../docs/FRONTEND_MCP.md#a-digitakt-ii-over-its-link)):
   `device_status` (and the image in `--elektron-images` whose set the unit runs), `device_load`, `device_log`, and
@@ -104,7 +104,7 @@ Redraw the icons with `tools/menu_icons.py`. The released title icon uses `publi
   and a page inside one uses 4. With equal tags, NO jumps two levels. Bitmaps and icons count rows upward from the
   bottom. Rows on a plain page start their label 12 px in, after an icon slot. A switch row belongs on a
   settings page (`0x4011ac88`, columns 0x40 and 0x80, as SYNC) with its box at the row's x + 11.
-- **Package admission** checks memory. The [0.3.0 candidate](#development-fx-packages) also checks sound-chip load when selecting effects.
+- **Package admission** checks memory. The [USB effects loader](#development-fx-packages) also checks sound-chip load when selecting effects.
 - **Universal SysEx:** stock answers `F0 7E 7F 06 01 F7` with `F0 7E 00 7C 00 F7` (its RPC's wait), not an identity
   reply; `F0 7E` branches off at 0x4011fffc, before the link's site.
 - **`screen` runs one frame behind** a key press: read it twice. Over the link, press one key and look before the
@@ -186,7 +186,7 @@ btzz5w8w5d-star's work. Stock firmware stays private.
 
 ## Development FX packages
 
-The private 0.3.0 candidate and matching development builds support these packages.
+Bases 0.3.0 and 0.3.1 and matching development builds support these packages.
 The released 0.2.1 does not. Match the controller CRC, length and release flag for sync.
 Before an OS update, check the USB port pair, running base and saved module hashes and switches again.
 Only the exact installer target confirms the update. For a reinstall, compare ticks with the last
@@ -196,7 +196,10 @@ The first twenty identity words stay unchanged. Word 21 carries 0xe in the high 
 a 14-bit pending mask. A Keep needs both masks clear. Word 22 records the last packet sent, with
 the one-based slot in the high byte and bytes sent in the low 24 bits. Zero bytes marks a reset
 or start. A timeout preserves this value. Only word 21 confirms receipt. The upload controller's
-HELLO keeps a trial alive. Never poll it to discover another client's trial. An explicit
+HELLO keeps a trial alive. On the development draft, a live trial accepts the empty HELLO
+during panel use. Writes still wait until the player stops editing. Keep the same MIDI pair
+open between polls. Older development builds can refuse HELLO during a long turn and roll
+back after ten seconds. Never poll it to discover another client's trial. An explicit
 base update on a release with FX checks it once before sending. Tabs on the same origin
 use a Web Lock for the whole sync or base transfer. A trial removal can shorten SET
 without changing any remaining hash. Compare its size with the saved count before

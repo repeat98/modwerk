@@ -339,7 +339,7 @@
     },
     {
       "id": "seq",
-      "version": "0.1.2-experimental",
+      "version": "0.1.3-experimental",
       "addedAt": "2026-11-27T20:30:00Z"
     },
     {
@@ -349,7 +349,7 @@
     },
     {
       "id": "songbook",
-      "version": "0.2.2-experimental",
+      "version": "0.2.3-experimental",
       "addedAt": "2026-11-24T09:10:19Z"
     },
     {
@@ -381,6 +381,11 @@
       "id": "bounce",
       "version": "0.5.0-experimental",
       "addedAt": "2026-12-03T22:31:23Z"
+    },
+    {
+      "id": "cx-osc",
+      "version": "0.1.0-experimental",
+      "addedAt": "2026-12-03T22:36:54Z"
     },
     {
       "id": "micro-timing",

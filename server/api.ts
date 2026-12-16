@@ -98,6 +98,12 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
       return (await maintenanceBotRoutes(request,env,env.DB,path))!
     }
     checkOrigin(request,env)
+    // Also cover clients opened before the hiatus, including guests and administrators.
+    if (env.FIRMWARE_PAUSED === 'true') {
+      if (path === '/api/bases') return response({ schema: 1, images: [] })
+      if (path === '/api/auth/build-access' || path.startsWith('/api/bases/') || path.startsWith('/api/digitakt-ii/midiverb/'))
+        throw new HttpError(403, 'Firmware builds, downloads and new installs are paused.')
+    }
     const auth = await authentication(request,env,path)
     if (auth) return auth
     if (/^\/api\/(submissions|review|repository)(?:\/|$)/.test(path)) throw new HttpError(410,'Module contributions and updates are accepted through GitHub pull requests only.')
@@ -265,7 +271,7 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
       if(body.visibility!==undefined&&body.visibility!=='forum'&&body.visibility!=='private')throw new HttpError(400,'Choose a public forum report or a private report.')
       const publicReport=body.visibility==='forum'
       const title=required(body.title,'Issue title',160),steps=optional(body.steps,'Steps to reproduce',3000),expected=optional(body.expected,'Expected result',1000),actual=required(body.actual,'What happened',2000)
-      const module=communityModule(match[1]),digi=module?.machine==='digitakt'||module?.machine==='digitone'
+      const module=communityModule(match[1]),digi=!!module&&module.machine!=='octatrack'
       if(!digi && body.context && typeof body.context==='object' && (body.context as Record<string,unknown>).machine && (body.context as Record<string,unknown>).machine!=='octatrack')throw new HttpError(400,'The report belongs to a different machine.')
       if(body.maintainerSharing!==undefined&&typeof body.maintainerSharing!=='boolean')throw new HttpError(400,'Choose whether to share with verified maintainers.')
       const attached=body.log!==undefined&&body.log!==null&&body.log!==''

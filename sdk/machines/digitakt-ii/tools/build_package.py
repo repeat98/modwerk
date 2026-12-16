@@ -169,7 +169,8 @@ def effect_package(folder, release, engine_only=False):
             raise ValueError('The effect and module IDs and versions must match.')
         data = (Path(output) / path).read_bytes()
     if (data[:8] != b'MWRM\0\x09\0\0' or int.from_bytes(data[76:78], 'big') != 0x8000 or
-            data[78:84] != b'\0\0DFX1' or not 1 <= int.from_bytes(data[88:92], 'big') <= 14 or
+            data[78:84] != b'\0\0DFX1' or not 1 <= int.from_bytes(data[88:92], 'big') <= 15 or
+            (int.from_bytes(data[88:92], 'big') == 15) != (name == 'verberation' and data[84:88] == b'VRBN') or
             len(data) < 128 or len(data) % 32 or
             data[28:32] != hashlib.sha256(name.encode()).digest()[:4] or
             int.from_bytes(data[8:12], 'big') != len(data) - 80 or

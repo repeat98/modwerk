@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// repeat98 ported irpina’s Digiemu (Digikit fork) decoder via Elekloader before this replacement. See sdk/imports/DIGIKIT.md.
 // The ColdFire classifier with Modwerk's API: bitop and btsti name the bit ops, and an FPU word whose
 // EA extension cannot be read keeps a shortened fpu length.
 import { decode, wholeInstructions as whole } from './codec/coldfire.ts'

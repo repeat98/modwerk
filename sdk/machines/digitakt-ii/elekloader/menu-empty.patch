@@ -82,7 +82,7 @@
  static void open_page(void *storage)
 --- a/base/runtime-rows.c
 +++ b/base/runtime-rows.c
-@@ -107,11 +107,12 @@
+@@ -107,11 +107,13 @@
  static unsigned proxies_used;
  extern const void *const mw_proxy_rows[PROXIES][4];
 
@@ -92,7 +92,8 @@
      proxies_used = 0;
      for (const uintptr_t volatile *row = mw_runtime_row(MW_ROW_SETTINGS); *row; ++row)
          ((void (*)(void *))*row)(menu);
-+    return proxies_used;
++    extern unsigned mw_boot_settings(void *menu);
++    return proxies_used + mw_boot_settings(menu);
  }
 
  void mw_runtime_additem(void *menu, const void *const row[4])

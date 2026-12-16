@@ -116,7 +116,7 @@ type CardStage = 'download' | 'copy' | 'install' | 'connect'
  * holding up the install. `gate` is the firmware build gate (MemberGate.tsx useBuildGate) for whoever has not passed
  * it: Download base .bin and Update over USB then open the card build's sign-in prompt first, which a guest may skip.
  */
-export function BaseInstallDialog({ link, launch = false, layout, set, firmwareReady, hostedBase, modwerkStock = false, firmwareError, onChooseFirmware, buildBase: ownBuild, returnSetId, account, gate, onAccount, diagnosticsStep, onStage, onStep, onClose, onReady }: {
+export function BaseInstallDialog({ link, launch = false, layout, set, firmwareReady, hostedBase, modwerkStock = false, firmwareError, onRetrySaved, onChooseFirmware, buildBase: ownBuild, returnSetId, account, gate, onAccount, diagnosticsStep, onStage, onStep, onClose, onReady }: {
   link: OctatrackLink
   launch?: boolean
   firmwareReady: boolean
@@ -126,6 +126,7 @@ export function BaseInstallDialog({ link, launch = false, layout, set, firmwareR
   modwerkStock?: boolean
   /** Why the chosen OS file was refused (not the original 1.40C). */
   firmwareError?: string
+  onRetrySaved?: () => void
   onChooseFirmware: (file: File) => void
   /** Another USB Audio layout for the base the unit runs (base-variants.ts): the dialog switches the base to it. */
   layout?: BaseLayout
@@ -215,6 +216,7 @@ export function BaseInstallDialog({ link, launch = false, layout, set, firmwareR
     step(overUsb ? 'usb-update-shown' : stage === 'download' ? 'card-download' : stage === 'connect' && noUsb ? 'card-load-from-card' : `card-${stage}`)
   }, [view, outdated, overUsb, stage, noUsb]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (firmwareReady && view === 'steps') step(hosted ? 'hosted-base-ready' : 'os-file-ready') }, [firmwareReady, hosted, view]) // eslint-disable-line react-hooks/exhaustive-deps
+  const verificationError = firmwareError && <p className="file-error" role="alert">{firmwareError}{onRetrySaved && <> <button type="button" className="text-button" onClick={onRetrySaved}>Retry saved OS verification</button></>}</p>
   useEffect(() => { if (firmwareError) step('os-file-refused') }, [firmwareError]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (accepted) step('risk-accepted') }, [accepted]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (signIn) step('sign-in-asked') }, [signIn]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -344,7 +346,7 @@ export function BaseInstallDialog({ link, launch = false, layout, set, firmwareR
           <details className="base-install-recovery"><summary>If something goes wrong</summary><p>{USB_RECOVERY}{skipHint} Keep the original OS 1.40C .bin and .syx on your computer. <a href="#faq/recover" target="_blank" rel="noreferrer">Recovery in the FAQ</a></p></details>
         </>}
         <input ref={fileRef} type="file" accept=".bin" hidden aria-label="Choose your original OS 1.40C file" onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (file) onChooseFirmware(file) }}/>
-        {firmwareError && <p className="file-error" role="alert">{firmwareError}</p>}
+        {verificationError}
       </>
     })()}
     {cardDownload && <>
@@ -361,7 +363,7 @@ export function BaseInstallDialog({ link, launch = false, layout, set, firmwareR
         <span className="base-download-file-status" role="status">{firmwareReady && <><Icon name="check" size={16}/>Verified</>}</span>
       </div>
       <input ref={fileRef} type="file" accept=".bin" hidden aria-label="Choose your original OS 1.40C file" onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (file) onChooseFirmware(file) }}/>
-      {firmwareError && <p className="file-error" role="alert">{firmwareError}</p>}
+      {verificationError}
       {/* One warning: the risks the checkbox under it accepts, then the way back. */}
       <div className="base-download-recovery" role="note" aria-labelledby="base-recovery-title">
         <Icon name="warn" size={18}/>

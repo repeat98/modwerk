@@ -40,7 +40,7 @@ These measurements used development controllers. The active pattern test on the 
 
 ## Authorship and licences
 
-VIBRATO by Bryan T, contributed to octabam (Sam Banks' SDK), from the Octatrack module sdk/octatrack/modules/vibrato; C port for SHARC devices by Modwerk under the same licence.
+VIBRATO by Bryan T, contributed to octabam (Sam Banks' SDK), from the Octatrack module sdk/octatrack/modules/vibrato.
 
 [Licence](LICENSE) · [Engine and controls](../../../effects/vibrato/)
 
