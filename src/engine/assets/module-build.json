@@ -1,15 +1,15 @@
 {
   "schemaVersion": 1,
   "kind": "source-packages",
-  "sourceCommit": "0f6ace8b686bdd458e5681a7ce0087d9542ccab6",
+  "sourceCommit": "7a36b453b57eb7a958a3d15a8eff8f1dcdbc5c87",
   "nativeRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
-  "sourceTreeSha256": "f331d16bdae64c29fa06e13129bbf1ee27029e21fd9292d2ac2fab9af6c7ee6f",
+  "sourceTreeSha256": "29e6881772a5311932e50d436968e7f6fa3658d36a3301f6ad7f61c6662db856",
   "compilerSha256": "0ae65ae8385564e1055396922933f5a20bc2e250853a7ad746e6c2e118ef4043",
   "moduleVersions": {
     "miniverb": "0.2.3-experimental",
     "tapeecho": "0.1.9-experimental",
     "euclid": "0.1.5-experimental",
-    "repitch": "0.2.1-experimental",
+    "repitch": "0.2.2-experimental",
     "tapehead": "0.1.2-experimental",
     "airwindows-chorus": "0.1.3-experimental",
     "everb": "0.1.2-experimental",
@@ -86,7 +86,7 @@
     },
     "rom-packages.json": {
       "bytes": 28500,
-      "sha256": "68d9f0e5f388910e20cd00f5b00cbc1eb606258921d90d4a0d87dab934f835cb"
+      "sha256": "392446c2a784a3d5cd0589c6ca65bc5685da621877187638feec6f30c4964a69"
     },
     "bootstrap-package.json": {
       "bytes": 2607,
@@ -106,7 +106,7 @@
     },
     "requested-packages.json": {
       "bytes": 1779309,
-      "sha256": "cc4cbd59088620d3e5ef023fe54f30a44fafcb55f1672d57a9d78f1f5ce12f45"
+      "sha256": "b798557124a1b409a610fcc9006c15d575c005934affd4225dbb2b8aa36d0aab"
     },
     "utility-packages.json": {
       "bytes": 11735,
