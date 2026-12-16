@@ -281,6 +281,48 @@ export function parseElemod(doc: Record<string, unknown>, name = '<mod>', device
   return mod
 }
 
+/** Read a big-endian word directly from initialized package bytes. */
+function initializedWord(section: Section | undefined, offset: number): number | null {
+  if (!section || !('parts' in section) || !Number.isSafeInteger(offset) || offset < 0 || offset + 4 > section.length) return null
+  let start = 0, value = 0
+  for (const part of section.parts) {
+    const end = start + (part.kind === 'hex' ? part.bytes.length : part.length)
+    const first = Math.max(start, offset), last = Math.min(end, offset + 4)
+    if (first < last) {
+      if (part.kind !== 'hex') return null
+      for (const byte of part.bytes.subarray(first - start, last - start)) value = value * 256 + byte
+      if (last === offset + 4) return value
+    }
+    start = end
+  }
+  return null
+}
+
+/** The Digitakt II core_kitdata table holds pointers to descriptors with a tag and a u32 byte count.
+ * A linkable package with no entries uses zero bytes. An entry whose size needs linking is unknown. */
+export function kitDataBytes(mod: ParsedMod): number | null {
+  if (mod.device.machine !== 'digitakt-ii' || mod.format !== 2) return null
+  let bytes = 0
+  for (const entry of mod.contribute.filter(entry => entry.to === 'core_kitdata')) {
+    const [pointer] = entry.relocs
+    if (entry.data.length !== 4 || entry.relocs.length !== 1 || pointer.offset !== 0 || pointer.type !== 'abs32') return null
+    const target = pointer.target.slice(4)
+    const location = pointer.target.startsWith('sec:') ? [target, 0] as const
+      : pointer.target.startsWith('sym:') ? mod.symbols.get(target) : undefined
+    if (!location || location[0] === 'abs') return null
+    const [section, at] = location, content = mod.sections[section as SectionName]
+    const descriptorAt = at + pointer.addend
+    if (!content || !('length' in content) || descriptorAt < 0 || descriptorAt + 16 > content.length) return null
+    const sizeAt = descriptorAt + 4
+    if (mod.relocs.some(reloc => reloc.section === section && reloc.offset < sizeAt + 4 &&
+        reloc.offset + (reloc.type === 'pc16' ? 2 : 4) > sizeAt)) return null
+    const size = initializedWord(content, sizeAt)
+    if (size === null) return null
+    bytes += size
+  }
+  return bytes
+}
+
 /** elekloader's store.ts throws its own ModError: the same message, as this linker's. */
 function storeCall<T>(run: () => T, prefix = ''): T {
   try { return run() } catch (error) { if (error instanceof KitModError) throw new ModError(prefix + error.message); throw error }

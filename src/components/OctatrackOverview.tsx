@@ -4,7 +4,7 @@ import { lastInventory, sameModules, SAVED_BY_ANOTHER_BASE, type Inventory } fro
 import { syncHistory, type SyncRecord } from '../config/octatrack-progress'
 import type { Configuration } from '../config/workspace'
 import type { DiagnosticReading } from '../community/octatrack-diagnostics-contract'
-import type { OctatrackLink } from '../engine/elekloader/octatrack-link'
+import type { OctatrackLink, UnitHealth } from '../engine/elekloader/octatrack-link'
 import { SELFTEST_FAILURES, selftestFaults } from '../engine/elekloader/selftest'
 import { useOctatrackLink } from '../hooks/useOctatrackLink'
 import { useRestoreOutcomes } from '../hooks/useOctatrackHealth'
@@ -24,7 +24,10 @@ const OUTCOME: Record<SyncRecord['outcome'], [string, string]> = { kept: ['Kept'
  * at startup, 10 some left out and 11 all held because the last start crashed or froze while loading them, 3 the skip key held,
  * 5 damaged, 8 and 9 save failed, 4 another base's, 2 nothing saved). After a partial restore, a base with the RESTORE
  * request names each module left out and why; an older one keeps the plain line. */
-function cardLine(health: DiagnosticReading, restore?: RestoreReport): { text: string; led: string; left?: ReturnType<typeof leftOutAtStartup> } {
+function cardLine(health: UnitHealth, restore?: RestoreReport): { text: string; led: string; left?: ReturnType<typeof leftOutAtStartup> } {
+  if (health.card === 'pending') return { text: 'Waiting to save. Press STOP and leave the Octatrack switched on.', led: 'load' }
+  if (health.card === 'failed') return { text: 'Saving failed. The Octatrack will try again when stopped.', led: 'leaving' }
+  if (health.card === 'unknown') return { text: 'Card save unconfirmed. Press STOP before switching off.', led: 'leaving' }
   const left = (health.saved === 6 || health.saved === 10) && restore ? leftOutAtStartup(restore, MODULES) : undefined
   if (left) return { text: `Not all loaded at startup · ${health.live} of ${modules(restore!.count)} running. Sync your modules to put the rest back.`, led: 'leaving', left }
   return health.saved === 7 ? { text: `Saved and checked · ${modules(health.savedCount)}`, led: 'on' } : health.saved === 1 ? { text: `Restored at startup · ${modules(health.savedCount)}`, led: 'on' }
@@ -49,7 +52,7 @@ function selftestLine(health: DiagnosticReading) {
  * their cell. The load is recorded on every page; other unit readings happen only while it shows. Without a unit every cell stays in place, showing what it can.
  */
 export function OctatrackOverview({ link, inventory, sets, needs, health, active, selected, onOpen, onSync, onSaveUnit, onReport }: {
-  link: OctatrackLink | null; inventory?: Inventory; sets: Configuration[]; needs?: ProjectNeeds; health?: DiagnosticReading | null; active: boolean; selected?: Configuration
+  link: OctatrackLink | null; inventory?: Inventory; sets: Configuration[]; needs?: ProjectNeeds; health?: UnitHealth | null; active: boolean; selected?: Configuration
   onOpen: (id: string) => void; onSync: (id: string) => void; onSaveUnit: () => void; onReport: (id?: string) => void
 }) {
   const state = useOctatrackLink(link), { status, identity } = state

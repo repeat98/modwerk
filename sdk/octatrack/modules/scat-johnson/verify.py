@@ -137,6 +137,46 @@ def main():
         same("2 garbage state before init", G.Instance(nl, nr, rows=rows), dirty=0x5a5a5a, **words(120))
         gate.two_seeds("2 the same output from state filled with two seeds: nothing read before it is written",
                        asm, [G.Instance(nl, nr, rows=rows)], pwords=[(0, 0x13, tempo(120))])
+        gap = [v if i < G.FS or i >= G.FS * 6 else 0 for i, v in enumerate(G.noise(G.FS * 8, 0.6, 5))]
+        same("2 a trig word every frame through 5 s of silence and back (the cycle restarts on the first hit)",
+             G.Instance(gap, gap, knobs=knobs(dense, mode=1)), split=5, **words(120, trig=True))
+        # the transport through the base's stream (ot_dsp_effects): the gate's lane names the block's first input
+        # word as the in-block (host bank X:$207 = 0, every slot's record), so the input's bit 0 is the stopped
+        # flag, block by block (no split: the one call reads the block as the host wrote it)
+        lane = asm.image(x={0x207: 0, **{0x7fb1 + 4 * k: 0x80 for k in range(16)}}, name="stream")
+        sl, sr = G.noise(G.FS * 5, 0.6, 6), G.noise(G.FS * 5, 0.6, 7)
+
+        def flagged(sig, stopped):
+            out = list(sig)
+            for b in range(0, len(out), 16):
+                out[b] = (out[b] & ~1) | int(stopped(b // 16))
+            return out
+
+        def same_stream(name, left, row, trig, stream=True):
+            w = words(120, trig=trig)
+            r = G.run(asm, [G.Instance(left, sr, knobs=row)], image=lane, pwords=w["pwords"], tag="lane")
+            gate.same(name, r.outputs[0], R.render(left, sr, {0: row}, raw=w["raw"], stream=stream)[:2])
+
+        bps = G.FS / 16
+        twice = flagged(sl, lambda b: 1.5 * bps <= b < 2.2 * bps or 3.7 * bps <= b < 3.76 * bps)
+        for trig, how in ((False, "no trigs: the cycle starts as the transport runs"),
+                          (True, "a trig word every frame: the first hit after STOP is step 0")):
+            same_stream(f"2 the stream, STOP and PLAY twice, {how}", twice, knobs(dense, mode=1), trig)
+        hush = flagged([0 if 1.5 * G.FS <= i < 2.9 * G.FS else v for i, v in enumerate(sl)],
+                       lambda b: 1.5 * bps <= b < 2.9 * bps)
+        for trig, how in ((False, "no trigs"), (True, "a trig word every frame")):
+            same_stream(f"2 the stream, a silent 1.4 s stop then PLAY with SWAP, {how}", hush,
+                        knobs(dense, mode=1, swap=127), trig)
+        long = G.noise(G.FS * 8, 0.6, 8)
+        hush5 = flagged([0 if 1.5 * G.FS <= i < 6.2 * G.FS else v for i, v in enumerate(long)],
+                        lambda b: 1.5 * bps <= b < 6.2 * bps)
+        for trig, how in ((False, "no trigs"), (True, "a trig word every frame")):
+            w = words(120, trig=trig)
+            r = G.run(asm, [G.Instance(hush5, long, knobs=knobs(dense, mode=1, swap=127))], image=lane, pwords=w["pwords"], tag="lane")
+            gate.same(f"2 the stream, a silent 4.7 s stop (past the 4 s rule) then PLAY, {how}", r.outputs[0],
+                      R.render(hush5, long, {0: knobs(dense, mode=1, swap=127)}, raw=w["raw"], stream=True)[:2])
+        same_stream("2 the stream running all along gives what no lane gives", flagged(sl, lambda b: 0),
+                    knobs(dense, mode=1), False, stream=False)
         same("2 an FX1-sized slot passes the track dry", G.Instance(nl, nr, knobs=knobs(dense, mode=1)),
              image=asm.image(x={G.ALLOC_AT: 0x2000}, name="fx1"), base=0x2000, **words(120))
 
@@ -169,6 +209,125 @@ def main():
                 model.call(list(zip(nl[b:b + 16], nr[b:b + 16])), p)
             gate(f"3 SIZE {R.SIZE_LABELS[size]} at {bpm} BPM: every repeat plays its captured slice, not a 32-sample blip",
                  bool(gates) and all(src > 0 and g > 32 for src, g in gates))
+
+        # 3c. the read head stays within one ring length of its anchor: the chip's modulo addressing wraps an
+        # offset only once, so past +-R it reads outside the ring (#2756: SIZE 1/4 stopped the DSP on a unit).
+        # The output cannot show it, the gate being closed by then, so this watches the model's head.
+        for size, bpm, ptch, rev in ((5, 120, 64, 0), (5, 160, 64, 0), (5, 120, 127, 0), (5, 120, 127, 127),
+                                     (4, 60, 127, 64), (3, 30, 127, 64), (5, 120, 0, 127)):
+            model, far = R.Model(), [0]
+            sample = model.sample
+            def watch(left, right, listen, model=model, sample=sample, far=far):
+                out = sample(left, right, listen)
+                far[0] = max(far[0], abs(model.x[0x17]) + 1)
+                return out
+            model.sample = watch
+            p = R.pblock(knobs(dense, dens=127, mode=1, size=size, len=7, ptch=ptch, rev=rev), {0x13: tempo(bpm)})
+            for b in range(0, len(nl) - 16, 16):
+                model.call(list(zip(nl[b:b + 16], nr[b:b + 16])), p)
+            gate(f"3 SIZE {R.SIZE_LABELS[size]} at {bpm} BPM, PTCH {ptch}, REV {rev}: the read head stays within "
+                 f"one ring length of its anchor (furthest {far[0]} of {R.R})", far[0] <= R.R)
+
+        # 3d. after four seconds of silence the first hit is step 0 of the cycle, wherever the free-running grid
+        # stood: before, a hit in the first half of a step played as step 15 (stop, wait, PLAY shifted the pattern)
+        late = []
+        for wait in range(0, 5513, 401):            # 5513 samples a 1/16 step at 120 BPM: every phase of it
+            model = R.Model()
+            quiet, hit = R.pblock(knobs(dense, mode=1), {0x13: tempo(120)}), R.pblock(knobs(dense, mode=1), {0x13: tempo(120), 0x12: TRIG})
+            for b in range(0, G.FS * 5 + wait, 16):
+                model.call([(0, 0)] * 16, quiet)
+            model.call(list(zip(nl[:16], nr[:16])), hit, a=1)
+            if model.x[0x09] != 0:
+                late.append((wait, model.x[0x09]))
+        gate("3 after 4 s of silence the first hit starts the cycle at step 0, at every phase of the grid", not late, str(late))
+
+        # 3f. STOP then PLAY starts the cycle again (the stream): the output after PLAY is the same wherever the
+        # cycle stood at STOP, with no trigs, and with a trig every step whose first hit lands while the stream
+        # still says stopped (it runs about three frames behind)
+        row = knobs(dense, mode=1, swap=0)
+        quiet, hit = R.pblock(row, {0x13: tempo(120)}), R.pblock(row, {0x13: tempo(120), 0x12: TRIG})
+        step = 5512                                  # a 1/16 at 120 BPM, whole blocks of 16 frames apart
+        for trigs, lag, name in ((False, 0, "no trigs"), (True, 3, "a trig every step, the stream 3 frames late")):
+            outs = []
+            for played in (G.FS, G.FS * 137 // 100, G.FS * 181 // 100):
+                model = R.Model()
+                for b in range(0, played // 16 * 16, 16):
+                    model.call(list(zip(nl[b:b + 16], nr[b:b + 16])), hit if trigs and b % step < 16 else quiet, stopped=0)
+                for b in range(0, G.FS // 2, 16):
+                    model.call(list(zip(nl[b:b + 16], nr[b:b + 16])), quiet, stopped=1)
+                out = []
+                for k, b in enumerate(range(0, G.FS * 2, 16)):
+                    out += model.call(list(zip(tl[b:b + 16], nl[b:b + 16])), hit if trigs and b % step < 16 else quiet,
+                                      stopped=int(k < lag))
+                outs.append(out)
+            gate(f"3 STOP then PLAY, {name}: the same output after PLAY wherever the cycle stood at STOP",
+                 outs[0] == outs[1] == outs[2], str([sum(a != b for a, b in zip(outs[0], o)) for o in outs[1:]]))
+
+        # 3g. PLAY gives the same output however long the stop and its silence lasted (under 1 s, over 1 s, over
+        # 4 s: the silence rules), with SWAP on, the first hit 3 frames before, with, or 3 frames after the flag
+        row = knobs(dense, mode=1, swap=127)
+        quiet, hit = R.pblock(row, {0x13: tempo(120)}), R.pblock(row, {0x13: tempo(120), 0x12: TRIG})
+        for lag in (-3, 0, 3):
+            outs = []
+            for stop in (G.FS * 3 // 10, G.FS * 3 // 2, G.FS * 5):
+                model = R.Model()
+                for b in range(0, G.FS, 16):
+                    model.call(list(zip(nl[b:b + 16], nr[b:b + 16])), quiet, stopped=0)
+                for b in range(0, stop + max(0, -lag) * 16, 16):
+                    model.call([(0, 0)] * 16, quiet, stopped=int(b < stop))
+                out = []
+                for k, b in enumerate(range(0, G.FS * 2, 16)):
+                    out += model.call(list(zip(tl[b:b + 16], nl[b:b + 16])), quiet if k else hit, stopped=int(k < lag))
+                outs.append(out)
+            gate(f"3 PLAY after a silent stop of 0.3, 1.5 and 5 s, the first hit {lag:+d} frames from the flag: the same output",
+                 outs[0] == outs[1] == outs[2], str([sum(a != b for a, b in zip(outs[0], o)) for o in outs[1:]]))
+
+        # 3h. a hit while stopped (the track's key by hand), then PLAY: the same output as with no such hit, but
+        # for the release of an event still sounding at PLAY
+        row = knobs(dense, mode=1, swap=127)
+        quiet, hit = R.pblock(row, {0x13: tempo(120)}), R.pblock(row, {0x13: tempo(120), 0x12: TRIG})
+        outs = []
+        for at in (None, G.FS // 10, G.FS * 3 // 2, G.FS * 29 // 10):
+            model = R.Model()
+            for b in range(0, G.FS, 16):
+                model.call(list(zip(nl[b:b + 16], nr[b:b + 16])), quiet, stopped=0)
+            for b in range(0, G.FS * 3, 16):
+                played = at is not None and at <= b < at + 4410
+                model.call(list(zip(tl[b:b + 16], tl[b:b + 16])) if played else [(0, 0)] * 16,
+                           hit if played and b - at < 16 else quiet, stopped=1)
+            out = []
+            for k, b in enumerate(range(0, G.FS * 2, 16)):
+                out += model.call(list(zip(tl[b:b + 16], nl[b:b + 16])), quiet if k else hit, stopped=0)
+            outs.append(out[128:])
+        gate("3 a hit played 0.1, 1.5 and 2.9 s into a 3 s stop, then PLAY: the same output as without it",
+             outs[0] == outs[1] == outs[2] == outs[3], str([sum(a != b for a, b in zip(outs[0], o)) for o in outs[1:]]))
+
+        # 3e. a repeat starts only with its gate closed: a unit's end lands up to a call after the release was
+        # due, and a trig (swing, micro timing) can end a step early, so the head jumped with the gate up to a
+        # third open, a click on the unit (defaults: 32 of 49 restarts with a trig every step)
+        for swing in (0, 600, 1500):
+            for name, row in (("the defaults", R.DEFAULTS), ("RAND DENS 127 LEN 8", knobs(dense, dens=127, mode=1, len=5))):
+                model, open_at = R.Model(), []
+                start = model.start_unit
+                def spy(model=model, start=start, open_at=open_at):
+                    if model.x[0x0f] and model.x[0x10] >= 1 and model.x[0x1e]:
+                        open_at.append(model.x[0x1e])
+                    start()
+                model.start_unit = spy
+                step = G.FS * 60 / 120 / 4
+                trigs = sorted(int(k * step + (swing if k % 2 else 0)) for k in range(int(len(nl) / step) + 1))
+                q, t = R.pblock(row, {0x13: tempo(120)}), R.pblock(row, {0x13: tempo(120), 0x12: TRIG})
+                i = ti = 0
+                while i < len(nl):
+                    while ti < len(trigs) and trigs[ti] < i:
+                        ti += 1
+                    hit = ti < len(trigs) and trigs[ti] == i
+                    nxt = trigs[ti + hit] if ti + hit < len(trigs) else len(nl)
+                    b = min(16, nxt - i, len(nl) - i)
+                    model.call(list(zip(nl[i:i + b], nr[i:i + b])), t if hit else q, a=1)
+                    i += b
+                gate(f"3 {name}, a trig every step, swing +{swing}: every repeat starts with the gate closed",
+                     not open_at, f"{len(open_at)} open, widest {max(open_at or [0]) / 0x800000:.2f}")
 
         # 4. cost
         for m, mname in enumerate(R.MODE_NAMES):

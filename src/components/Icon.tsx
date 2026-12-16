@@ -1,4 +1,4 @@
-export type IconName = 'menu' | 'home' | 'share' | 'bell' | 'grid' | 'wave' | 'sliders' | 'search' | 'plus' | 'check' | 'arrow' | 'back' | 'download' | 'file' | 'shield' | 'star' | 'close' | 'message' | 'help' | 'heart' | 'bookmark' | 'pin' | 'lock' | 'quote' | 'play' | 'pause' | 'image' | 'display' | 'mail' | 'sort' | 'filter' | 'external' | 'swap' | 'more' | 'warn'
+export type IconName = 'menu' | 'news' | 'home' | 'share' | 'bell' | 'grid' | 'wave' | 'sliders' | 'search' | 'plus' | 'check' | 'arrow' | 'back' | 'download' | 'file' | 'shield' | 'star' | 'close' | 'message' | 'help' | 'heart' | 'bookmark' | 'pin' | 'lock' | 'quote' | 'play' | 'pause' | 'image' | 'display' | 'mail' | 'sort' | 'filter' | 'external' | 'swap' | 'more' | 'warn'
 const paths: Record<IconName, string> = {
   menu: 'M3 5h18v14H3zM9 5v14',
   home: 'M3 11 12 4l9 7M5 10v10h5v-6h4v6h5V10',
@@ -6,6 +6,7 @@ const paths: Record<IconName, string> = {
   swap: 'M4 8h16m-4-4 4 4-4 4M20 16H4m4-4-4 4 4 4',
   more: 'M5 11a1 1 0 1 0 0 2 1 1 0 1 0 0-2m7 0a1 1 0 1 0 0 2 1 1 0 1 0 0-2m7 0a1 1 0 1 0 0 2 1 1 0 1 0 0-2',
   share: 'M12 3v12m-4-8 4-4 4 4M5 12v8h14v-8',
+  news: 'M4 4h12v15a1 1 0 0 0 1 1H5a1 1 0 0 1-1-1zM16 8h4v11a1 1 0 0 1-1 1h-2M7 8h6M7 12h6M7 16h4',
   bell: 'M6 9a6 6 0 1 1 12 0c0 6 3 8 3 8H3s3-2 3-8M10.3 21a2 2 0 0 0 3.4 0',
   bookmark: 'M6 3h12v18l-6-4-6 4z',
   pin: 'm16 3 5 5-4 1-3 5 1 3-8-8 3 1 5-3zM9 15l-6 6',

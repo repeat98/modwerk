@@ -126,7 +126,11 @@ def log(*a): print(*a, file=sys.stderr, flush=True)
 
 def session_socket(path):
     """The session's socket: a port number is TCP on this computer (Windows Python has no AF_UNIX), anything else a Unix socket."""
-    return socket.socket(socket.AF_INET) if path.isdigit() else socket.socket(socket.AF_UNIX)
+    if path.isdigit(): return socket.socket(socket.AF_INET)
+    if not hasattr(socket, 'AF_UNIX'):
+        raise OSError(f'{path} is a Unix socket, which Windows Python cannot open: set MODWERK_DEV_SOCKET to the TCP port '
+                      'the session serves on (start it with MODWERK_DEV_SOCKET=47812 npm run device -- serve --share 47813)')
+    return socket.socket(socket.AF_UNIX)
 
 
 def session_address(path): return ('127.0.0.1', int(path)) if path.isdigit() else path

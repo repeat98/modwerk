@@ -16,6 +16,12 @@ export interface Inventory {
    * USB Audio is a module package; absent while it comes with the base, or for a number the site does not know. */
   usbAudioInstallPreset?: number
   usbAudioLayout?: UsbAudioPackageKind
+  /** Running single modules whose package on the unit isn't the one the site publishes now (module-set.ts
+   * outdatedOnUnit): a sync replaces them. Absent when there are none or the site couldn't tell. */
+  outdated?: string[]
+  /** The names the unit gives the modules the site doesn't list (kept from a computer: a developer's own build or an open
+   * pull request), by their runtime id. A sync from the site removes them (issue #2850). */
+  localNames?: Record<string, string>
 }
 /** What a load makes the unit match: a module set, or the device page's edits. `usbAudio` holds the set's USB Audio
  * layout, which the base itself provides (engine/elekloader/base-variants.ts). */
@@ -67,11 +73,12 @@ export function loadStep(status: string, started: boolean, preparing: boolean): 
 
 /** What this browser last read from each unit, by its base, so the sidebar and the hub can show it while the unit is away. */
 const LAST_SEEN = 'modwerk.octatrack.last-seen'
+const DIGITAKT_SEEN = 'modwerk.digitakt-ii.last-seen'
 /** `offIds`: those of `moduleIds` switched off on the unit then (PROJ > MODWERK > MODULES). A base update drops that
  * state, so a put-back brings them back on, and the sync says which (owner, 16 November 2026). */
-export interface LastSeen { usbAudioInstallPreset?: number; usbAudio?: UsbAudioConfiguration; base: string; moduleIds: string[]; removedStockFx: string[]; at: string; offIds?: string[] }
-function allSeen(): Record<string, Omit<LastSeen, 'base'>> {
-  try { const value = JSON.parse(localStorage.getItem(LAST_SEEN) ?? '{}'); return value && typeof value === 'object' && !Array.isArray(value) ? value : {} } catch { return {} }
+export interface LastSeen { runtimeGroups?: Inventory['runtimeGroups']; outdated?: string[]; usbAudioInstallPreset?: number; usbAudio?: UsbAudioConfiguration; base: string; moduleIds: string[]; removedStockFx: string[]; at: string; offIds?: string[] }
+function allSeen(key = LAST_SEEN): Record<string, Omit<LastSeen, 'base'>> {
+  try { const value = JSON.parse(localStorage.getItem(key) ?? '{}'); return value && typeof value === 'object' && !Array.isArray(value) ? value : {} } catch { return {} }
 }
 /** A linked base identifies its layout. Only the matching saved setup knows its destination and routing. */
 export function inventoryUsbAudio(base: string | undefined, inventory: Pick<Inventory, 'usbAudioInstallPreset' | 'moduleIds'>): Pick<LastSeen, 'moduleIds' | 'usbAudio' | 'usbAudioInstallPreset'> {
@@ -105,18 +112,21 @@ export function matchesUsbAudio(configuration: UsbAudioSetPreset | undefined, se
 export function rememberInventory(base: string, inventory: Inventory, at = new Date().toISOString()) {
   // With the ones switched off on the unit: they are installed there, and a put-back after a base update brings them along.
   const offIds = (inventory.offIds ?? []).filter(id => !inventory.moduleIds.includes(id))
-  try { localStorage.setItem(LAST_SEEN, JSON.stringify({ ...allSeen(), [base]: { moduleIds: [...new Set([...inventory.moduleIds, ...offIds])], removedStockFx: inventory.removedStockFx, usbAudioInstallPreset: inventory.usbAudioInstallPreset, at, ...offIds.length ? { offIds } : {} } })) } catch { /* without storage it says Not connected */ }
+  const key = base.startsWith('digitakt-ii@') ? DIGITAKT_SEEN : LAST_SEEN
+  try { localStorage.setItem(key, JSON.stringify({ ...allSeen(key), [base]: { moduleIds: [...new Set([...inventory.moduleIds, ...offIds])], removedStockFx: inventory.removedStockFx, usbAudioInstallPreset: inventory.usbAudioInstallPreset, runtimeGroups: inventory.runtimeGroups, outdated: inventory.outdated, at, ...offIds.length ? { offIds } : {} } })) } catch { /* without storage it says Not connected */ }
 }
 const strings = (value: unknown): value is string[] => Array.isArray(value) && value.every(id => typeof id === 'string')
 /** The newest record (or one base's, or the newest of any other base); undefined when this browser never read one or the record is damaged. */
-export function lastInventory(base?: string, except?: string): LastSeen | undefined {
-  const [found] = Object.entries(allSeen())
+export function lastInventory(base?: string, except?: string, machine: 'octatrack' | 'digitakt-ii' = base?.startsWith('digitakt-ii@') ? 'digitakt-ii' : 'octatrack'): LastSeen | undefined {
+  const [found] = Object.entries(allSeen(machine === 'digitakt-ii' ? DIGITAKT_SEEN : LAST_SEEN))
     .filter(([key, seen]) => (!base || key === base) && key !== except && strings(seen?.moduleIds) && typeof seen.at === 'string')
     .sort((a, b) => b[1].at.localeCompare(a[1].at))
   const offIds = found && strings(found[1].offIds) ? found[1].offIds.filter(id => found[1].moduleIds.includes(id)) : []
   if (!found) return undefined
-  const audio = inventoryUsbAudio(found[0], found[1])
-  return { base: found[0], ...audio, removedStockFx: strings(found[1].removedStockFx) ? found[1].removedStockFx : [], at: found[1].at, ...offIds.length ? { offIds } : {} }
+  const audio = machine === 'digitakt-ii' ? { moduleIds: found[1].moduleIds } : inventoryUsbAudio(found[0], found[1])
+  // The machine packages' layouts, so the sidebar can name module updates while the unit is away.
+  const groups = found[1].runtimeGroups, runtimeGroups = Array.isArray(groups) && groups.every(group => typeof group?.id === 'string' && Number.isInteger(group.layout)) ? groups : undefined
+  return { base: found[0], ...audio, removedStockFx: strings(found[1].removedStockFx) ? found[1].removedStockFx : [], at: found[1].at, ...offIds.length ? { offIds } : {}, ...runtimeGroups ? { runtimeGroups } : {}, ...strings(found[1].outdated) ? { outdated: found[1].outdated } : {} }
 }
 /** The self-test record's `saved` when this boot loaded nothing because the card's set is another base's (modset.c FOREIGN):
  * after a base update, or a power cycle back to an older flashed base. The base can't load it itself, since some packages
@@ -134,4 +144,14 @@ export function modulesToPutBack(base: string, saved: number | undefined, invent
 export function listboxMove(key: string, index: number, count: number): number | undefined {
   if (!count) return undefined
   return key === 'ArrowDown' ? Math.min(count - 1, index + 1) : key === 'ArrowUp' ? Math.max(0, index - 1) : key === 'Home' ? 0 : key === 'End' ? count - 1 : undefined
+}
+
+/** The package SHA-256s (by module id, 8 hex digits) this browser last confirmed running on each base, against the unit's
+ * own digest: they name which module is older once a release changes the published one. */
+const CONFIRMED = 'modwerk.octatrack.confirmed-packages'
+export function rememberPackages(base: string, sums: ReadonlyMap<string, string>) {
+  try { const all = JSON.parse(localStorage.getItem(CONFIRMED) ?? '{}'); localStorage.setItem(CONFIRMED, JSON.stringify({ ...all && typeof all === 'object' ? all : {}, [base]: Object.fromEntries(sums) })) } catch { /* storage is optional */ }
+}
+export function rememberedPackages(base: string): Record<string, string> {
+  try { const value = JSON.parse(localStorage.getItem(CONFIRMED) ?? '{}')?.[base]; return value && typeof value === 'object' && Object.values(value).every(sum => typeof sum === 'string' && /^[0-9a-f]{64}$/.test(sum)) ? value : {} } catch { return {} }
 }

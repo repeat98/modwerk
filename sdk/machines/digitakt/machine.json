@@ -41,6 +41,11 @@
   },
   "research": [
     {
+      "label": "Digikit",
+      "url": "https://github.com/ElekLabs/digikit",
+      "note": "The original 128 KiB memory map credited Digikit and Elekloader. Elekloader also included Em D’s compression and SysEx code."
+    },
+    {
       "label": "elekloader",
       "url": "https://github.com/irpina/elekloader",
       "note": "Device profile, OS file writer and a core with shared hooks, verified in an emulator and on units by the mods’ authors."

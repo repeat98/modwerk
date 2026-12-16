@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-200 -39 700 250" preserveAspectRatio="xMidYMid slice">
+<style>.k{fill:#1e1c1a}.s{fill:#8b8780;mix-blend-mode:multiply}.p{fill:#cfc6b5}</style>
+<rect class="p" x="-200" y="-39" width="700" height="250"/>
+<defs>
+    <pattern id="sleeve-ht-slice-mem" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle class="k" cx="2.5" cy="2.5" r="1.5"/></pattern>
+    <filter id="sleeve-cut-slice-mem" x="-5%" y="-10%" width="110%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" seed="71"/><feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="sleeve-grain-slice-mem" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="63" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.118  0 0 0 0 0.11  0 0 0 0 0.102  0.2 0 0 0 -0.055"/></filter>
+  </defs>
+  <g filter="url(#sleeve-cut-slice-mem)">
+    <!-- the sliced loop: eight slices, the one just played in spot ink -->
+    <rect class="k" x="40" y="44" width="24" height="44" rx="4"/>
+    <rect class="k" x="70" y="28" width="24" height="76" rx="4"/>
+    <rect class="k" x="100" y="52" width="24" height="28" rx="4"/>
+    <rect class="k" x="130" y="36" width="24" height="60" rx="4"/>
+    <rect class="s" x="160" y="16" width="24" height="100" rx="4"/>
+    <rect class="k" x="190" y="40" width="24" height="52" rx="4"/>
+    <rect class="k" x="220" y="56" width="24" height="20" rx="4"/>
+    <rect class="k" x="250" y="32" width="24" height="68" rx="4"/>
+    <!-- the remembered slice drops onto the grid -->
+    <rect class="s" x="168" y="120" width="8" height="18" rx="4"/>
+    <!-- the grid: an old trig in black, empty steps in halftone, the new trigs carry the slice -->
+    <rect fill="url(#sleeve-ht-slice-mem)" x="58" y="142" width="20" height="20" rx="5"/>
+    <rect class="k" x="88" y="142" width="20" height="20" rx="5"/>
+    <rect fill="url(#sleeve-ht-slice-mem)" x="118" y="142" width="20" height="20" rx="5"/>
+    <rect class="s" x="148" y="142" width="20" height="20" rx="5"/>
+    <rect fill="url(#sleeve-ht-slice-mem)" x="178" y="142" width="20" height="20" rx="5"/>
+    <rect class="s" x="208" y="142" width="20" height="20" rx="5"/>
+    <rect fill="url(#sleeve-ht-slice-mem)" x="238" y="142" width="20" height="20" rx="5"/>
+    <rect class="s" x="268" y="142" width="20" height="20" rx="5"/>
+  </g>
+  <rect x="-270" y="-39" width="840" height="250" filter="url(#sleeve-grain-slice-mem)"/>
+</svg>

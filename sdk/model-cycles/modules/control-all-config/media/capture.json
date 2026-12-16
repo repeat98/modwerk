@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "machine": "model-cycles",
+  "moduleId": "control-all-config",
+  "moduleVersion": "0.1.0-experimental",
+  "firmware": "1.13",
+  "capturedAt": "2026-12-03T15:38:43Z",
+  "imageSha256": "1856201b12e2eea168a81613dfb89ed4f259614dfe6b869b5ff3846afabec733",
+  "stockSha256": "44fe586269631a0ca7da25a3383fc6733c314809505fc3cc52f1e0ed9800640c",
+  "packageSha256": "f777df2bc8b57c98650d33fe68b6d2dbdafa5d8ea647f7e1c096771efc6ce992",
+  "build": "elekloader patch: the owner's stock OS 1.13 + modwerk-base-model-cycles-6ecdd4b9.elemod, the author's MAXSAW, attack-0.1.0-experimental-os1.13.elemod and control-all-config-0.1.0-experimental-os1.13.elemod, --version MX03.",
+  "hardware": {
+    "device": "Model:Cycles",
+    "source": "the unit's answer to Elektron's screenshot request over USB MIDI (F0 00 20 3C 10 00 ... cmd 0x04), decoded column by column; on the Model:Cycles a set bit is a dark pixel"
+  },
+  "conditions": "The frame was requested over USB while TRACK was held and the display showed Perc Sweep. The module draws nothing: the display is the OS's own.",
+  "captures": [
+    {
+      "path": "media/control-all-sweep.png",
+      "frame": "control-all-sweep-3.syx",
+      "plan": "hold TRACK, turn SWEEP, keep TRACK held",
+      "sha256": "f212c0b9fa41aecf9a18d45edc7763a7aff0a395f0fb68803ed8ad82ff623649"
+    }
+  ]
+}

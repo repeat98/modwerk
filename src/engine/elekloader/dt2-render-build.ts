@@ -10,6 +10,7 @@ import { ELE3_DEVICES } from '../elektron/ele3.ts'
 import { parseElemod, type ParsedMod } from '../elektron/elemod.ts'
 import { sharcProgramCounter } from '../elektron/sharc-asm.ts'
 import { preflightBuild } from './digi-preflight.ts'
+import { planDt2InsertPart, readDt2InsertPart } from './dt2-effects.ts'
 
 const MACHINE = 'digitakt-ii'
 const SHARC_SECTION = 7
@@ -37,9 +38,9 @@ export async function buildDt2RenderFirmware(
   // authenticates the stock seal before writing and verifies the new seal after writing.
   stock.stored.set(SHARC_SECTION, packMain(render))
   const output = write(stock, kitBuild.stored.get(mainSection)!, DIGITAKT_MK2, kitBuild.version)
-  verify(output, stock, mainImage, DIGITAKT_MK2, kitBuild.version)
+  const verified = verify(output, stock, mainImage, DIGITAKT_MK2, kitBuild.version)
   const facts = await preflightBuild(MACHINE, stockBytes, output, mods, ELE3_DEVICES[MACHINE], plan)
-  return { output, facts }
+  return { output, facts, verified }
 }
 
 /** The sound-chip part a machine module carries in its package (`build.dt2_sharc`, version 2): its code and data at
@@ -103,19 +104,33 @@ export function readDt2SharcPart(name: string, document: unknown): Dt2SharcPart 
   return { module: name, allocations, players }
 }
 
-/** The bytes of `section` in a mod, from its own hex parts (a record never copies stock bytes). */
-function sectionBytes(mod: ParsedMod, section: string): Uint8Array | null {
+/** `length` bytes at `offset` of `section` in a mod. A package holds no stock bytes: where a run of a section equals
+ * the stock image, the package copies it from there, and a short record can fall in such a run (the development base's
+ * test machine does). Those bytes come from `stockMain`, the stock main image; without it such a range is unreadable. */
+function sectionRange(mod: ParsedMod, section: string, offset: number, length: number, stockMain?: Uint8Array): Uint8Array | null {
   const found = mod.sections[section as keyof ParsedMod['sections']]
-  if (!found || !('parts' in found) || found.parts.some(part => part.kind !== 'hex')) return null
-  const out = new Uint8Array(found.length)
-  let at = 0
-  for (const part of found.parts) if (part.kind === 'hex') { out.set(part.bytes, at); at += part.bytes.length }
-  return out
+  if (!found || !('parts' in found) || offset < 0) return null
+  const out = new Uint8Array(length)
+  let at = 0, filled = 0
+  for (const part of found.parts) {
+    const size = part.kind === 'hex' ? part.bytes.length : part.length
+    const from = Math.max(offset, at), to = Math.min(offset + length, at + size)
+    if (from < to) {
+      if (part.kind === 'stock' && !stockMain) return null
+      const source = part.kind === 'hex' ? part.bytes : stockMain!.subarray(part.addr - DIGITAKT_MK2.mainLoad, part.addr - DIGITAKT_MK2.mainLoad + part.length)
+      if (source.length !== size) return null
+      out.set(source.subarray(from - at, to - at), from - offset)
+      filled += to - from
+    }
+    at += size
+  }
+  return filled === length ? out : null
 }
 
 /** The machines a module registers: each core_machines entry is a pointer to its struct dt2_machine record
- * (mk2/machines.h), whose first two big-endian words are the type and the stock type it stands for. */
-export function dt2RegisteredMachines(name: string, mod: ParsedMod): Dt2Machine[] {
+ * (mk2/machines.h), whose first two big-endian words are the type and the stock type it stands for. `stockMain` is
+ * the stock main image, for a record the package copies from it. */
+export function dt2RegisteredMachines(name: string, mod: ParsedMod, stockMain?: Uint8Array): Dt2Machine[] {
   return mod.contribute.filter(entry => entry.to === 'core_machines').map(entry => {
     const reloc = entry.relocs.find(item => item.offset === 0 && item.type === 'abs32')
     let section: string | undefined, offset = reloc?.addend ?? 0
@@ -123,9 +138,9 @@ export function dt2RegisteredMachines(name: string, mod: ParsedMod): Dt2Machine[
       const symbol = mod.symbols.get(reloc.target.slice(4))
       if (symbol && symbol[0] !== 'abs') { section = symbol[0]; offset += symbol[1] }
     } else if (reloc?.target.startsWith('sec:')) section = reloc.target.slice(4)
-    const bytes = section ? sectionBytes(mod, section) : null
-    if (!bytes || offset < 0 || offset + 8 > bytes.length) throw new Error(name + ': a core_machines entry whose record cannot be read')
-    const view = new DataView(bytes.buffer, bytes.byteOffset + offset, 8)
+    const bytes = section ? sectionRange(mod, section, offset, 8, stockMain) : null
+    if (!bytes) throw new Error(name + ': a core_machines entry whose record cannot be read')
+    const view = new DataView(bytes.buffer, bytes.byteOffset, 8)
     return { module: name, type: view.getUint32(0), standsFor: view.getUint32(4) }
   })
 }
@@ -163,21 +178,34 @@ export async function planDt2MachineParts(
 }
 
 /** The selected packages' machines and sound-chip parts, read from their documents. */
-export function readDt2MachineSet(documents: readonly { name: string; document: unknown }[]) {
-  const machines = documents.flatMap(({ name, document }) => dt2RegisteredMachines(name, parseElemod(document as Record<string, unknown>, name)))
+export function readDt2MachineSet(documents: readonly { name: string; document: unknown }[], stockMain?: Uint8Array) {
+  const machines = documents.flatMap(({ name, document }) => dt2RegisteredMachines(name, parseElemod(document as Record<string, unknown>, name), stockMain))
   const parts = documents.map(({ name, document }) => readDt2SharcPart(name, document)).filter((part): part is Dt2SharcPart => part !== null)
   return { machines, parts }
 }
 
 /** A finished kit build with the base's sound-chip parts and the selected modules', checked by the preflight with that
- * plan; null when no selected module registers a machine or carries a sound-chip part, so the kit build stands as it
- * is. The website's preflight and scripts/link-image.mjs both compose through this, so the same stock file, packages
- * and version give the same image. */
+ * plan; null when no selected module registers a machine or carries a sound-chip part and no package carries insert
+ * effects, so the kit build stands as it is. A base package's insert effects (`build.dt2_inserts`, dt2-effects.ts) add
+ * the insert dispatcher with its send slots and the effects' code, and its frame receiver joins the base's. The
+ * website's preflight and scripts/link-image.mjs both compose through this, so the same stock file, packages and
+ * version give the same image. */
 export async function composeDt2MachineBuild(stockBytes: Uint8Array, kitBuildBytes: Uint8Array, mods: readonly ParsedMod[],
   documents: readonly { name: string; document: unknown }[]) {
-  const { machines, parts } = readDt2MachineSet(documents)
-  if (!machines.length && !parts.length) return null
-  const sharc = unpackDt2SharcSection(new Syx(stockBytes).stored.get(SHARC_SECTION))
-  const plan = await planDt2MachineParts(sharc, machines, parts)
+  const stock = new Syx(stockBytes)
+  const { machines, parts } = readDt2MachineSet(documents, stock.section(DIGITAKT_MK2.mainSection))
+  const inserts = documents.flatMap(({ name, document }) => { const part = readDt2InsertPart(name, document); return part ? [part] : [] })
+  if (inserts.length > 1) throw new Error('Two packages carry insert effects: only the base does')
+  if (!machines.length && !parts.length && !inserts.length) return null
+  const sharc = unpackDt2SharcSection(stock.stored.get(SHARC_SECTION))
+  const insertPlan = inserts.length ? await planDt2InsertPart(sharc, inserts[0]) : null
+  const { frameReceivers = [], ...dispatch } = insertPlan ?? {}
+  const machinePlan = await planDt2MachineParts(sharc, machines, parts, frameReceivers)
+  for (const { address, bytes } of inserts[0]?.state ?? []) {
+    if (machinePlan?.allocations.some(block => block.address < address + bytes && address < block.address + block.bytes.length)) {
+      throw new Error('A sound-chip part overlaps the insert effects\' state')
+    }
+  }
+  const plan = combineDt2Plans(machinePlan, insertPlan ? dispatch as Dt2RenderPlan : null)
   return plan ? buildDt2RenderFirmware(stockBytes, kitBuildBytes, mods, plan) : null
 }

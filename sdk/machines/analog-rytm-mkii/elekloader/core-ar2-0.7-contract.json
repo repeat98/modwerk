@@ -1,0 +1,1040 @@
+{
+  "id": "core",
+  "version": "0.7",
+  "sites": [
+    {
+      "addr": "0x4009f4ec",
+      "len": 10,
+      "stock_sha256": "0a947d56ed9ad4c513e20639d67994e1ee900933f7e76e61e3da571e0c823837",
+      "new": "4eb9000000004e714e71",
+      "kind": "code",
+      "relocs": [
+        [
+          2,
+          "abs32",
+          "sym:core_finish_drain",
+          0
+        ]
+      ]
+    },
+    {
+      "addr": "0x400008c0",
+      "len": 6,
+      "stock_sha256": "ec49f003974d6144b6e534659eb6be29bb4edb34a26d1b4fbcf3e50f958a0748",
+      "new": "4eb900000000",
+      "kind": "code",
+      "relocs": [
+        [
+          2,
+          "abs32",
+          "sym:boot",
+          0
+        ]
+      ]
+    },
+    {
+      "addr": "0x400a2c5a",
+      "len": 6,
+      "stock_sha256": "a5f585f812b17ff36cb7196f9bfd8db2ad57e4ae0fb696cddb4b63e6b6e6bf26",
+      "new": "4eb900000000",
+      "kind": "code",
+      "relocs": [
+        [
+          2,
+          "abs32",
+          "sym:core_tick",
+          0
+        ]
+      ]
+    },
+    {
+      "addr": "0x400a2cc2",
+      "len": 6,
+      "stock_sha256": "9a44e6fb184eadb34e834aadb7e6808684300875f7b06c75000f27ba038eaacb",
+      "new": "4eb900000000",
+      "kind": "code",
+      "relocs": [
+        [
+          2,
+          "abs32",
+          "sym:core_draw",
+          0
+        ]
+      ]
+    },
+    {
+      "addr": "0x400a4838",
+      "len": 6,
+      "stock_sha256": "e98c3f525aa4365514859e4f90b39d8e540e9ff503663f8ce5009c5f804db48d",
+      "new": "4eb900000000",
+      "kind": "code",
+      "relocs": [
+        [
+          2,
+          "abs32",
+          "sym:core_key",
+          0
+        ]
+      ]
+    },
+    {
+      "addr": "0x400a4882",
+      "len": 6,
+      "stock_sha256": "1caa50bdb2222f55598804b87663524d536b664ceb4798a3141a21bb6f2056a0",
+      "new": "4eb900000000",
+      "kind": "code",
+      "relocs": [
+        [
+          2,
+          "abs32",
+          "sym:core_enc",
+          0
+        ]
+      ]
+    },
+    {
+      "addr": "0x400db8ea",
+      "len": 6,
+      "stock_sha256": "c7589861366d298dd3e07f1f5ebce25db0435f9cad638eae321d68e7542f6c74",
+      "new": "4ef900000000",
+      "kind": "code",
+      "relocs": [
+        [
+          2,
+          "abs32",
+          "sym:core_settings",
+          0
+        ]
+      ]
+    },
+    {
+      "addr": "0x4011fb6e",
+      "len": 6,
+      "stock_sha256": "0682088f8b8f8b0760d2f195d03bf17728bc872575efaf90dff0ac96d30db5ba",
+      "new": "4eb900000000",
+      "kind": "code",
+      "relocs": [
+        [
+          2,
+          "abs32",
+          "sym:core_render_in",
+          0
+        ]
+      ]
+    },
+    {
+      "addr": "0x401216c2",
+      "len": 6,
+      "stock_sha256": "f0c3947f32ea557bb99695da0660a5c85f3d391a76b3b7accec7dd1143704004",
+      "new": "4eb900000000",
+      "kind": "code",
+      "relocs": [
+        [
+          2,
+          "abs32",
+          "sym:core_render_out",
+          0
+        ]
+      ]
+    },
+    {
+      "addr": "0x4000937c",
+      "len": 8,
+      "stock_sha256": "4997842f477c42235c625d7ba815c13fc3a07a0c57335d4361007e1288ff0795",
+      "new": "4ef9000000004e71",
+      "kind": "code",
+      "relocs": [
+        [
+          2,
+          "abs32",
+          "sym:st_pat_save",
+          0
+        ]
+      ]
+    },
+    {
+      "addr": "0x40009146",
+      "len": 8,
+      "stock_sha256": "534e5693c800e439722db3cb8a0b817470f23c204088f74f23049608ad80afa9",
+      "new": "4ef9000000004e71",
+      "kind": "code",
+      "relocs": [
+        [
+          2,
+          "abs32",
+          "sym:st_pat_load",
+          0
+        ]
+      ]
+    },
+    {
+      "addr": "0x40011ab8",
+      "len": 8,
+      "stock_sha256": "14607b32e7a5a2eae6fcb2e63e1770b2f2387c64c63e6289faf0eb8e75f9aa40",
+      "new": "4ef9000000004e71",
+      "kind": "code",
+      "relocs": [
+        [
+          2,
+          "abs32",
+          "sym:st_pat_init",
+          0
+        ]
+      ]
+    },
+    {
+      "addr": "0x400118e8",
+      "len": 6,
+      "stock_sha256": "161b08c0167a0df82b4a43ab1e1d16d59a23130addd0fdb761ee4cb877c7fca9",
+      "new": "4ef900000000",
+      "kind": "code",
+      "relocs": [
+        [
+          2,
+          "abs32",
+          "sym:st_track_init",
+          0
+        ]
+      ]
+    },
+    {
+      "addr": "0x400122b6",
+      "len": 8,
+      "stock_sha256": "b5b6e831367ce9c5a497296649caa35c475cae14de260d4175eccd1fc9d8a544",
+      "new": "4ef9000000004e71",
+      "kind": "code",
+      "relocs": [
+        [
+          2,
+          "abs32",
+          "sym:st_sound_init",
+          0
+        ]
+      ]
+    },
+    {
+      "addr": "0x40011d38",
+      "len": 8,
+      "stock_sha256": "3df2a4fe58f85e06d5e747d7222e4f771af0e1b77b0543ac228c30636a57aecc",
+      "new": "4ef9000000004e71",
+      "kind": "code",
+      "relocs": [
+        [
+          2,
+          "abs32",
+          "sym:st_proj_init",
+          0
+        ]
+      ]
+    },
+    {
+      "addr": "0x4000843a",
+      "len": 8,
+      "stock_sha256": "4997842f477c42235c625d7ba815c13fc3a07a0c57335d4361007e1288ff0795",
+      "new": "4ef9000000004e71",
+      "kind": "code",
+      "relocs": [
+        [
+          2,
+          "abs32",
+          "sym:st_sound_save",
+          0
+        ]
+      ]
+    },
+    {
+      "addr": "0x400081f6",
+      "len": 8,
+      "stock_sha256": "74c9188127d3241e9b2f750392fda1550a0be1780b7e06291e415aaa6d20de19",
+      "new": "4ef9000000004e71",
+      "kind": "code",
+      "relocs": [
+        [
+          2,
+          "abs32",
+          "sym:st_sound_load",
+          0
+        ]
+      ]
+    },
+    {
+      "addr": "0x400088d6",
+      "len": 8,
+      "stock_sha256": "57ce6a873a72d55110bfba4569069ecc773810ea4134eb9191e9c6c1ccaa0714",
+      "new": "4ef9000000004e71",
+      "kind": "code",
+      "relocs": [
+        [
+          2,
+          "abs32",
+          "sym:st_kit_save",
+          0
+        ]
+      ]
+    },
+    {
+      "addr": "0x4000863e",
+      "len": 8,
+      "stock_sha256": "3e47fdc2a5af6492a822beaa4ccd4bb53d5f5b2111c689c9f6f1cca2a3df15e2",
+      "new": "4ef9000000004e71",
+      "kind": "code",
+      "relocs": [
+        [
+          2,
+          "abs32",
+          "sym:st_kit_load",
+          0
+        ]
+      ]
+    },
+    {
+      "addr": "0x40007a5c",
+      "len": 8,
+      "stock_sha256": "9b78b6778f56449ca9429e734d2140df96316ae0e9eea0b9d6eea089f82ddbd0",
+      "new": "4ef9000000004e71",
+      "kind": "code",
+      "relocs": [
+        [
+          2,
+          "abs32",
+          "sym:st_glob_save",
+          0
+        ]
+      ]
+    },
+    {
+      "addr": "0x4000763c",
+      "len": 8,
+      "stock_sha256": "9b78b6778f56449ca9429e734d2140df96316ae0e9eea0b9d6eea089f82ddbd0",
+      "new": "4ef9000000004e71",
+      "kind": "code",
+      "relocs": [
+        [
+          2,
+          "abs32",
+          "sym:st_glob_load",
+          0
+        ]
+      ]
+    },
+    {
+      "addr": "0x4000cd2e",
+      "len": 8,
+      "stock_sha256": "52dccc03e103dca3839c839017cffce1d4a1e675d8dfb2804764141e86c63841",
+      "new": "4ef9000000004e71",
+      "kind": "code",
+      "relocs": [
+        [
+          2,
+          "abs32",
+          "sym:st_proj_load",
+          0
+        ]
+      ]
+    },
+    {
+      "addr": "0x40034d86",
+      "len": 6,
+      "stock_sha256": "a0eb69d6341ca84f70c335c8ba9ace70998aa9c8917e9f32673e4c5146d91eba",
+      "new": "4eb900000000",
+      "kind": "code",
+      "relocs": [
+        [
+          2,
+          "abs32",
+          "sym:st_file_save",
+          0
+        ]
+      ]
+    },
+    {
+      "addr": "0x400b0870",
+      "len": 6,
+      "stock_sha256": "a0eb69d6341ca84f70c335c8ba9ace70998aa9c8917e9f32673e4c5146d91eba",
+      "new": "4eb900000000",
+      "kind": "code",
+      "relocs": [
+        [
+          2,
+          "abs32",
+          "sym:st_file_save",
+          0
+        ]
+      ]
+    },
+    {
+      "addr": "0x40035000",
+      "len": 6,
+      "stock_sha256": "4d31145b2e339ac065f6e65e0da712da0c24a1c9e2a40edf27fc2c394d0efb1e",
+      "new": "4eb900000000",
+      "kind": "code",
+      "relocs": [
+        [
+          2,
+          "abs32",
+          "sym:st_file_load",
+          0
+        ]
+      ]
+    },
+    {
+      "addr": "0x4018b8b8",
+      "len": 6,
+      "stock_sha256": "d3ca164685ae2c4d6c0321bb6432df5254e59aa77c7004cc3e14d11e86740596",
+      "new": "4eb900000000",
+      "kind": "code",
+      "relocs": [
+        [
+          2,
+          "abs32",
+          "sym:st_song_copy",
+          0
+        ]
+      ]
+    },
+    {
+      "addr": "0x4018c266",
+      "len": 6,
+      "stock_sha256": "d3ca164685ae2c4d6c0321bb6432df5254e59aa77c7004cc3e14d11e86740596",
+      "new": "4eb900000000",
+      "kind": "code",
+      "relocs": [
+        [
+          2,
+          "abs32",
+          "sym:st_song_copy",
+          0
+        ]
+      ]
+    },
+    {
+      "addr": "0x4018c488",
+      "len": 6,
+      "stock_sha256": "50b8534f0b72b497f8564c84afcc146a9ee912c41f3f48b199a28d18d7781cb5",
+      "new": "45f900000000",
+      "kind": "code",
+      "relocs": [
+        [
+          2,
+          "abs32",
+          "sym:st_song_copy",
+          0
+        ]
+      ]
+    },
+    {
+      "addr": "0x4018bc5c",
+      "len": 6,
+      "stock_sha256": "d3ca164685ae2c4d6c0321bb6432df5254e59aa77c7004cc3e14d11e86740596",
+      "new": "4eb900000000",
+      "kind": "code",
+      "relocs": [
+        [
+          2,
+          "abs32",
+          "sym:st_pattern_copy",
+          0
+        ]
+      ]
+    },
+    {
+      "addr": "0x4018c902",
+      "len": 6,
+      "stock_sha256": "d3ca164685ae2c4d6c0321bb6432df5254e59aa77c7004cc3e14d11e86740596",
+      "new": "4eb900000000",
+      "kind": "code",
+      "relocs": [
+        [
+          2,
+          "abs32",
+          "sym:st_pattern_copy",
+          0
+        ]
+      ]
+    },
+    {
+      "addr": "0x4018cb34",
+      "len": 6,
+      "stock_sha256": "50b8534f0b72b497f8564c84afcc146a9ee912c41f3f48b199a28d18d7781cb5",
+      "new": "45f900000000",
+      "kind": "code",
+      "relocs": [
+        [
+          2,
+          "abs32",
+          "sym:st_pattern_copy",
+          0
+        ]
+      ]
+    },
+    {
+      "addr": "0x400bf818",
+      "len": 6,
+      "stock_sha256": "6cffa6822c108234fbac201ae03b4f8c3ac08c8034de8a2b293a9c09dee6c71d",
+      "new": "4eb900000000",
+      "kind": "code",
+      "relocs": [
+        [
+          2,
+          "abs32",
+          "sym:st_track_save",
+          0
+        ]
+      ]
+    },
+    {
+      "addr": "0x400aacc4",
+      "len": 6,
+      "stock_sha256": "0e84d044d2502171dc13846894c13ff1c4a89b537920c6d1e0ab302a1b518fc9",
+      "new": "4eb900000000",
+      "kind": "code",
+      "relocs": [
+        [
+          2,
+          "abs32",
+          "sym:st_settings_save",
+          0
+        ]
+      ]
+    },
+    {
+      "addr": "0x400ac2ce",
+      "len": 6,
+      "stock_sha256": "038723b572b41ea3b1c754ce6172b3911a73fc7558cc44f6e61aa7714b8d328b",
+      "new": "4eb900000000",
+      "kind": "code",
+      "relocs": [
+        [
+          2,
+          "abs32",
+          "sym:st_lock_save",
+          0
+        ]
+      ]
+    },
+    {
+      "addr": "0x400ac2ec",
+      "len": 6,
+      "stock_sha256": "c214eca54117b044d982301100b37c4244801e69476bd212366ee755f8d2bc31",
+      "new": "4eb900000000",
+      "kind": "code",
+      "relocs": [
+        [
+          2,
+          "abs32",
+          "sym:st_locks_save",
+          0
+        ]
+      ]
+    },
+    {
+      "addr": "0x4011f6a8",
+      "len": 6,
+      "stock_sha256": "8419784fcdb83d4f51e9510b458ebf27b2c90b8ccac4dfd57ce2483132feb9d8",
+      "new": "4ef900000000",
+      "kind": "code",
+      "relocs": [
+        [
+          2,
+          "abs32",
+          "sym:st_vel_push",
+          0
+        ]
+      ]
+    },
+    {
+      "addr": "0x400c5326",
+      "len": 6,
+      "stock_sha256": "6d9168474a9e887d1bfef3a6f395ccced6751004c46c0f4471ca3935d44fcfa2",
+      "new": "4ef900000000",
+      "kind": "code",
+      "relocs": [
+        [
+          2,
+          "abs32",
+          "sym:st_vel_get",
+          0
+        ]
+      ]
+    },
+    {
+      "addr": "0x400c52b2",
+      "len": 10,
+      "stock_sha256": "a9315d15a628808084f751ee5a8fad31e2fab77a9a578685cb7711e8b87a1e01",
+      "new": "4ef9000000004e714e71",
+      "kind": "code",
+      "relocs": [
+        [
+          2,
+          "abs32",
+          "sym:st_vel_set",
+          0
+        ]
+      ]
+    },
+    {
+      "addr": "0x400c51b4",
+      "len": 8,
+      "stock_sha256": "46ff016b47fff8c9941e757c158a9852ae7bb95eb7182617115899dafddcce7f",
+      "new": "4ef9000000004e71",
+      "kind": "code",
+      "relocs": [
+        [
+          2,
+          "abs32",
+          "sym:st_vel_route",
+          0
+        ]
+      ]
+    },
+    {
+      "addr": "0x4003391e",
+      "len": 8,
+      "stock_sha256": "46ff016b47fff8c9941e757c158a9852ae7bb95eb7182617115899dafddcce7f",
+      "new": "4ef9000000004e71",
+      "kind": "code",
+      "relocs": [
+        [
+          2,
+          "abs32",
+          "sym:st_at_route",
+          0
+        ]
+      ]
+    },
+    {
+      "addr": "0x400c542c",
+      "len": 6,
+      "stock_sha256": "0d4d6e1e21aa7b85665f55f4a50aa5c52ee39b1270e8f05f1344f9b58aec923b",
+      "new": "4eb900000000",
+      "kind": "code",
+      "relocs": [
+        [
+          2,
+          "abs32",
+          "sym:st_vel_defaults",
+          0
+        ]
+      ]
+    },
+    {
+      "addr": "0x400ff5e0",
+      "len": 6,
+      "stock_sha256": "b1a513b4f05a032b8428ab4b2639b2520bd2e1b43e09e9e9127f0049657961fd",
+      "new": "4ef900000000",
+      "kind": "code",
+      "relocs": [
+        [
+          2,
+          "abs32",
+          "sym:core_page_info",
+          0
+        ]
+      ]
+    },
+    {
+      "addr": "0x40038462",
+      "len": 8,
+      "stock_sha256": "d43e64e0210fdd98e9dd8476d7cea57c93492ec611d50eddcbf6fd90ea80cef7",
+      "new": "4ef9000000004e71",
+      "kind": "code",
+      "relocs": [
+        [
+          2,
+          "abs32",
+          "sym:core_param_get",
+          0
+        ]
+      ]
+    },
+    {
+      "addr": "0x400378a6",
+      "len": 8,
+      "stock_sha256": "d43e64e0210fdd98e9dd8476d7cea57c93492ec611d50eddcbf6fd90ea80cef7",
+      "new": "4ef9000000004e71",
+      "kind": "code",
+      "relocs": [
+        [
+          2,
+          "abs32",
+          "sym:core_param_delta",
+          0
+        ]
+      ]
+    },
+    {
+      "addr": "0x400a864c",
+      "len": 8,
+      "stock_sha256": "a04973fb79ed0896aa768e97902a85f61a10ad9d106955b3fe7a112c76d0e51f",
+      "new": "4ef9000000004e71",
+      "kind": "code",
+      "relocs": [
+        [
+          2,
+          "abs32",
+          "sym:core_param_text",
+          0
+        ]
+      ]
+    },
+    {
+      "addr": "0x400caf04",
+      "len": 10,
+      "stock_sha256": "67093d6b45a51f02951da68e3570fd3ea36ada649c31612e4dc8b92f2c431580",
+      "new": "4ef9000000004e714e71",
+      "kind": "code",
+      "relocs": [
+        [
+          2,
+          "abs32",
+          "sym:core_view_0",
+          0
+        ]
+      ]
+    },
+    {
+      "addr": "0x400caf7e",
+      "len": 10,
+      "stock_sha256": "a24cfcff959adb7307c3e812761568529ae2c98a16c26cf5844dacca3a28ca83",
+      "new": "4ef9000000004e714e71",
+      "kind": "code",
+      "relocs": [
+        [
+          2,
+          "abs32",
+          "sym:core_view_1",
+          0
+        ]
+      ]
+    },
+    {
+      "addr": "0x400cafee",
+      "len": 10,
+      "stock_sha256": "8ba6b5b8e3acd8fd7b22b035cf3232468bdc92f0d906dddec34f2d9ec77226b1",
+      "new": "4ef9000000004e714e71",
+      "kind": "code",
+      "relocs": [
+        [
+          2,
+          "abs32",
+          "sym:core_view_2",
+          0
+        ]
+      ]
+    },
+    {
+      "addr": "0x400cb040",
+      "len": 10,
+      "stock_sha256": "6635afecc4e332599a29db7e0b8dfac93ef41efba474b4f05fabc29c6cdcce4f",
+      "new": "4ef9000000004e714e71",
+      "kind": "code",
+      "relocs": [
+        [
+          2,
+          "abs32",
+          "sym:core_view_3",
+          0
+        ]
+      ]
+    },
+    {
+      "addr": "0x400cb096",
+      "len": 10,
+      "stock_sha256": "35ab11949954c4a06b5552c4e60c5b27da2383533cfa6f229045b5d952319c0f",
+      "new": "4ef9000000004e714e71",
+      "kind": "code",
+      "relocs": [
+        [
+          2,
+          "abs32",
+          "sym:core_view_4",
+          0
+        ]
+      ]
+    },
+    {
+      "addr": "0x400cb0e8",
+      "len": 10,
+      "stock_sha256": "a7a9b40b8d3e3882a04732f1b57d6c0ac3487b92be42f8917495dd00e89a42ca",
+      "new": "4ef9000000004e714e71",
+      "kind": "code",
+      "relocs": [
+        [
+          2,
+          "abs32",
+          "sym:core_view_5",
+          0
+        ]
+      ]
+    },
+    {
+      "addr": "0x400cb144",
+      "len": 10,
+      "stock_sha256": "9e14407e5429ad8a9103fe9309ca5f3f11e47f6f04fc72c8494d176791df821c",
+      "new": "4ef9000000004e714e71",
+      "kind": "code",
+      "relocs": [
+        [
+          2,
+          "abs32",
+          "sym:core_view_6",
+          0
+        ]
+      ]
+    },
+    {
+      "addr": "0x400cb196",
+      "len": 10,
+      "stock_sha256": "e89a80a0d2238eb9d4af5f643d1d802091062acba70fc651ad72290ff7402156",
+      "new": "4ef9000000004e714e71",
+      "kind": "code",
+      "relocs": [
+        [
+          2,
+          "abs32",
+          "sym:core_view_7",
+          0
+        ]
+      ]
+    },
+    {
+      "addr": "0x400cb1ee",
+      "len": 10,
+      "stock_sha256": "56c018c9911c2434d313a307e7be3178c35f2054044bb5bc5fc5eb112eeca6dd",
+      "new": "4ef9000000004e714e71",
+      "kind": "code",
+      "relocs": [
+        [
+          2,
+          "abs32",
+          "sym:core_view_8",
+          0
+        ]
+      ]
+    },
+    {
+      "addr": "0x400cb25a",
+      "len": 10,
+      "stock_sha256": "6113ec1e6e7d7eaf1164ad8ed8506c468d111b480e7f317a1e237a02f0cb4a6f",
+      "new": "4ef9000000004e714e71",
+      "kind": "code",
+      "relocs": [
+        [
+          2,
+          "abs32",
+          "sym:core_view_9",
+          0
+        ]
+      ]
+    },
+    {
+      "addr": "0x4003ab86",
+      "len": 22,
+      "stock_sha256": "265f5129e99d54d1c81650fbe08b4f5b37d220b5911a49b9f46689db605d6f06",
+      "new": "4ef9000000004e714e714e714e714e714e714e714e71",
+      "kind": "code",
+      "relocs": [
+        [
+          2,
+          "abs32",
+          "sym:core_cycle",
+          0
+        ]
+      ]
+    },
+    {
+      "addr": "0x400cbd3e",
+      "len": 2,
+      "stock_sha256": "f447f492ae401aea5bc08877f390ea60cb6d8e674aff13b04e0b1d3f0cd9c4c5",
+      "new": "6010",
+      "kind": "code",
+      "relocs": []
+    }
+  ],
+  "exports": [
+    "boot",
+    "core_additem",
+    "core_audio_load",
+    "core_boot_init",
+    "core_cycle",
+    "core_draw",
+    "core_enc",
+    "core_finish_drain",
+    "core_key",
+    "core_load_in",
+    "core_load_out",
+    "core_page_info",
+    "core_param_delta",
+    "core_param_get",
+    "core_param_text",
+    "core_render_in",
+    "core_render_out",
+    "core_settings",
+    "core_store_get",
+    "core_store_globals",
+    "core_store_set",
+    "core_tick",
+    "core_view_0",
+    "core_view_1",
+    "core_view_2",
+    "core_view_3",
+    "core_view_4",
+    "core_view_5",
+    "core_view_6",
+    "core_view_7",
+    "core_view_8",
+    "core_view_9",
+    "core_zero",
+    "st_at_route",
+    "st_file_load",
+    "st_file_save",
+    "st_glob_load",
+    "st_glob_load_body",
+    "st_glob_save",
+    "st_glob_save_body",
+    "st_kit_load",
+    "st_kit_load_body",
+    "st_kit_save",
+    "st_kit_save_body",
+    "st_lock_save",
+    "st_locks_save",
+    "st_pat_init",
+    "st_pat_init_body",
+    "st_pat_load",
+    "st_pat_load_body",
+    "st_pat_save",
+    "st_pat_save_body",
+    "st_pattern_copy",
+    "st_proj_init",
+    "st_proj_init_body",
+    "st_proj_load",
+    "st_proj_load_body",
+    "st_settings_save",
+    "st_song_copy",
+    "st_sound_init",
+    "st_sound_init_body",
+    "st_sound_load",
+    "st_sound_load_body",
+    "st_sound_save",
+    "st_sound_save_body",
+    "st_track_init",
+    "st_track_init_body",
+    "st_track_save",
+    "st_vel_defaults",
+    "st_vel_get",
+    "st_vel_push",
+    "st_vel_route",
+    "st_vel_set"
+  ],
+  "imports": [
+    "__bss_start",
+    "__bss_words",
+    "__run_load",
+    "__run_start",
+    "__run_words",
+    "__store_gen",
+    "__store_gen2",
+    "core_machines",
+    "core_page_fns",
+    "core_pages",
+    "core_params",
+    "core_store_ids",
+    "core_view_pages",
+    "ev_draw",
+    "ev_enc",
+    "ev_key",
+    "ev_project",
+    "ev_render_in",
+    "ev_render_out",
+    "ev_settings",
+    "ev_tick"
+  ],
+  "weak": [],
+  "contribute": [
+    {
+      "to": "ev_render_in",
+      "order": 0,
+      "data": "00000000",
+      "relocs": [
+        [
+          0,
+          "abs32",
+          "sym:core_load_in",
+          0
+        ]
+      ],
+      "claims": []
+    },
+    {
+      "to": "ev_render_out",
+      "order": 100,
+      "data": "00000000",
+      "relocs": [
+        [
+          0,
+          "abs32",
+          "sym:core_load_out",
+          0
+        ]
+      ],
+      "claims": []
+    }
+  ],
+  "collections": {
+    "ev_tick": {
+      "entry": 4
+    },
+    "ev_draw": {
+      "entry": 4
+    },
+    "ev_key": {
+      "entry": 4
+    },
+    "ev_enc": {
+      "entry": 4
+    },
+    "ev_settings": {
+      "entry": 4
+    },
+    "ev_render_in": {
+      "entry": 4
+    },
+    "ev_render_out": {
+      "entry": 4
+    },
+    "ev_project": {
+      "entry": 4
+    },
+    "core_store_ids": {
+      "entry": 4
+    },
+    "core_pages": {
+      "entry": 4
+    },
+    "core_params": {
+      "entry": 4
+    },
+    "core_view_pages": {
+      "entry": 4
+    },
+    "core_machines": {
+      "entry": 4
+    },
+    "core_page_fns": {
+      "entry": 4
+    }
+  },
+  "requires": [],
+  "conflicts": [],
+  "sections": {
+    ".boot": {
+      "size": 94
+    },
+    ".run": {
+      "size": 10692
+    },
+    ".bss": {
+      "size": 1368
+    }
+  }
+}

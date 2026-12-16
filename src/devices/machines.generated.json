@@ -67,7 +67,10 @@
         }
       ]
     },
-    "deviceMaintainer": "repeat98"
+    "deviceMaintainers": [
+      "Lasl00",
+      "repeat98"
+    ]
   },
   {
     "schemaVersion": 1,
@@ -126,6 +129,11 @@
       "recovery": "Hold FUNC while powering on, choose OS UPGRADE and send the stock .syx."
     },
     "research": [
+      {
+        "label": "Digikit",
+        "url": "https://github.com/ElekLabs/digikit",
+        "note": "The original 128 KiB memory map credited Digikit and Elekloader. Elekloader also included Em D’s compression and SysEx code."
+      },
       {
         "label": "elekloader",
         "url": "https://github.com/irpina/elekloader",
@@ -228,6 +236,11 @@
     },
     "research": [
       {
+        "label": "Digikit",
+        "url": "https://github.com/ElekLabs/digikit",
+        "note": "The original 128 KiB memory map credited Digikit and Elekloader. Elekloader also included Em D’s compression and SysEx code."
+      },
+      {
         "label": "elekloader",
         "url": "https://github.com/irpina/elekloader",
         "note": "Device profile, OS file writer and a core with shared hooks, verified in an emulator and on units by the mods’ authors."
@@ -247,8 +260,8 @@
         {
           "name": "Shared mod memory",
           "unit": "bytes",
-          "value": 1310720,
-          "note": "Core 5.4’s area, shared by the core (about 110 KB) and every mod: the builder’s ram_area for core-dn1-5.4. Sets that build on core 2.0a or 2.2 keep their 131,072 bytes."
+          "value": 131072,
+          "note": "0x47BE0000–0x47C00000, shared by the core and every mod: Modwerk’s Digitone base (version 3.0, about 8 KB) and interface 2.2’s area. While site builds still take the catalogue’s cores, a set built on core-dn1 4.0 or newer gets that core’s 1.25 MiB (about 110 KB of it the core’s own)."
         },
         {
           "name": "Parameter slots",
@@ -282,12 +295,12 @@
     },
     "stack": {
       "base": "started",
-      "link": "open",
-      "flash": "open",
-      "loader": "open",
-      "status": "open",
-      "diagnostics": "open",
-      "tools": "open"
+      "link": "done",
+      "flash": "done",
+      "loader": "done",
+      "status": "started",
+      "diagnostics": "started",
+      "tools": "done"
     },
     "art": {
       "body": "compact",
@@ -311,9 +324,14 @@
     },
     "research": [
       {
+        "label": "Digikit",
+        "url": "https://github.com/ElekLabs/digikit",
+        "note": "Em D and contributors provided the emulator for OS 1.17 boot, screen and sequencer tests. Their research on track buses and DSP cycle counts informed the effects design."
+      },
+      {
         "label": "elekloader DTII core and OS 1.17 tests",
         "url": "https://github.com/irpina/elekloader/tree/3acac10/mods/core-dt2",
-        "note": "Experimental OS 1.17 profile, sealed firmware writer and shared-event core. Its DTII tests verify byte-exact stock rebuilding, seal checks and linked builds. Core builds boot in an emulator; this is not Modwerk hardware qualification."
+        "note": "Experimental OS 1.17 profile, sealed firmware writer and shared-event core. Its DTII tests verify byte-exact stock rebuilding, seal checks and linked builds. Core builds booted in Digikit. Hardware qualification requires a unit."
       },
       {
         "label": "toonst's Digitakt II perform mods 1.0",
@@ -321,9 +339,9 @@
         "note": "Released core, perform-direct and perform-levels packages for OS 1.17. The author reports individual hardware results, including an earlier perform-direct version; the combined build is not hardware-tested. Modwerk listings remain to be added."
       },
       {
-        "label": "core-dt2 1.1 source (Elekloader PR #221)",
+        "label": "core-dt2 1.1 interface (Elekloader PR #221)",
         "url": "https://github.com/elekloader/elekloader/tree/0df84098c8e29472208c9629e70d24012fe82555/mods/core-dt2",
-        "note": "Adds frame values, key LEDs and project and kit data to core 1.0's events. Modwerk's base uses this reviewed source and adds its own sequencer and project hooks."
+        "note": "Adds frame values, key LEDs and project and kit data to core 1.0's events. Modwerk's own core keeps this interface and its saved formats, so mods built for it link unchanged, and the base adds its own sequencer and project hooks."
       }
     ],
     "sdk": {
@@ -335,7 +353,7 @@
         "version": "1.1",
         "path": "sdk/digitakt-ii/core-profile"
       },
-      "toolchain": "m68k-elf GCC and binutils and the pinned Elekloader kit; firmware builds start from the owner's exact OS 1.17 .syx.",
+      "toolchain": "Use m68k-elf GCC and binutils with the Modwerk SDK in this repository. Firmware builds start from your exact OS 1.17 .syx.",
       "budgets": [
         {
           "name": "Shared mod memory",
@@ -346,8 +364,8 @@
         {
           "name": "Core image",
           "unit": "bytes",
-          "value": 28302,
-          "note": "Pinned Modwerk base: 15,638 bytes .run plus 12,664 bytes .bss. The linker measures each selected set."
+          "value": 229787,
+          "note": "Pinned Modwerk base 0.3.0: 145,323 bytes .run plus 84,464 bytes .bss. The linker measures each selected set."
         },
         {
           "name": "Fast SRAM for code",
@@ -363,7 +381,9 @@
         }
       ]
     },
-    "deviceMaintainer": "btzz5w8w5d-star"
+    "deviceMaintainers": [
+      "btzz5w8w5d-star"
+    ]
   },
   {
     "schemaVersion": 1,
@@ -411,6 +431,11 @@
     },
     "research": [
       {
+        "label": "Digikit",
+        "url": "https://github.com/ElekLabs/digikit",
+        "note": "Em D and contributors published the OS 1.12 memory map, container research and panel codes. We used their ColdFire emulator to test boot and menus."
+      },
+      {
         "label": "Digitone II OS research",
         "url": "https://github.com/repeat98/modwerk/blob/main/docs/DIGITONE_II_OS_RESEARCH.md",
         "note": "OS 1.12: container, seal, staging, reset memory map, free DDR and SRAM, the seven core sites and the emulator checks. Stock-free: hashes and addresses only."
@@ -431,7 +456,9 @@
         "note": "prodbysmolec's unit: stock 1.12 with core-dn2 0.3 and hello-marker, then hooks-check-dn2, built with toonst's elekloader at 3d7c2e3 and flashed with Transfer; boot, normal playback, all six UI events and the return to stock 1.12 observed."
       }
     ],
-    "deviceMaintainer": "prodbysmolec"
+    "deviceMaintainers": [
+      "prodbysmolec"
+    ]
   },
   {
     "schemaVersion": 1,
@@ -515,7 +542,7 @@
       {
         "label": "digiemu Syntakt port",
         "url": "https://github.com/irpina/digiemu/pull/33",
-        "note": "Emulator boots OS 1.40A to the live UI with the second ColdFire rendering its digital machines; analog tracks and the FPGA are not modelled. Open PR."
+        "note": "Digiemu, a fork of Em D’s Digikit, boots OS 1.40A to the live UI with the second ColdFire rendering its digital machines; analog tracks and the FPGA are not modelled. Open PR."
       },
       {
         "label": "Modwerk Syntakt OS research",
@@ -523,7 +550,9 @@
         "note": "Static analysis of the owner's 1.40 and 1.42 files: boot chain, memory ownership with verdicts, hook sites with guards, cross-release diff, the boot-probe core. Nothing run on a unit."
       }
     ],
-    "deviceMaintainer": "GSM1980"
+    "deviceMaintainers": [
+      "GSM1980"
+    ]
   },
   {
     "schemaVersion": 1,
@@ -627,6 +656,11 @@
     },
     "research": [
       {
+        "label": "Digikit",
+        "url": "https://github.com/ElekLabs/digikit",
+        "note": "The original Elekloader builder included Em D’s Digikit compression and SysEx code, with changes by irpina."
+      },
+      {
         "label": "rytm-fw-re",
         "url": "https://github.com/ethernet8023/rytm-fw-re",
         "note": "Static analysis of OS 1.74: format, boot contract, startup-menu recovery, display pipeline, plus a from-source replacement OS. Hardware-verified: flashed over USB, booted (display + memory probe), recovered to stock 1.74 over MIDI DIN via a hand-wired FT232RL adapter. No firmware hosted."
@@ -704,7 +738,9 @@
         }
       ]
     },
-    "deviceMaintainer": "npp1993"
+    "deviceMaintainers": [
+      "npp1993"
+    ]
   },
   {
     "schemaVersion": 1,
@@ -791,7 +827,9 @@
         }
       ]
     },
-    "deviceMaintainer": "npp1993"
+    "deviceMaintainers": [
+      "npp1993"
+    ]
   },
   {
     "schemaVersion": 1,
@@ -841,6 +879,11 @@
       "recovery": "Recovery mode is MIDI DIN only, as on the Analog Rytm MKII: hold FUNC at power-on for the STARTUP menu, press TRIG 4 (OS UPGRADE) and send the owner's stock .syx over MIDI DIN (a USB-MIDI interface or a serial adapter at 31250 baud), not USB."
     },
     "research": [
+      {
+        "label": "Digikit",
+        "url": "https://github.com/ElekLabs/digikit",
+        "note": "The original Elekloader builder included Em D’s Digikit compression and SysEx code, with changes by irpina."
+      },
       {
         "label": "elektron-firmware-tool",
         "url": "https://github.com/mischa85/elektron-firmware-tool",
@@ -1099,6 +1142,11 @@
     },
     "research": [
       {
+        "label": "Digiemu",
+        "url": "https://github.com/elekloader/digiemu",
+        "note": "The Model:Cycles base tests used Digiemu, a fork of Em D’s Digikit, for boot, playback and LED checks."
+      },
+      {
         "label": "elekloader core-mc",
         "url": "https://github.com/elekloader/elekloader/tree/v0.11.0/mods/core-mc",
         "note": "drumkilla's Model:Cycles core on irpina's hook bus: boot copier, UI hooks, firmware locations and ev_boot (0.3, Elekloader v0.11.0). The Modwerk base starts from its source."
@@ -1149,7 +1197,9 @@
         }
       ]
     },
-    "deviceMaintainer": "durchgemacht"
+    "deviceMaintainers": [
+      "durchgemacht"
+    ]
   },
   {
     "schemaVersion": 1,
@@ -1308,7 +1358,9 @@
     "deviceReviewers": [
       2836170
     ],
-    "deviceMaintainer": "themanro"
+    "deviceMaintainers": [
+      "themanro"
+    ]
   },
   {
     "schemaVersion": 1,

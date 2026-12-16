@@ -2,7 +2,7 @@
 
 One standard for every Elektron machine: a machine profile, a module contract, one set of commands and one review process. Machines differ only in their **platform**: how mods are built and combined on that hardware.
 
-Modwerk never hosts, uploads or redistributes Elektron firmware. Every build starts from the stock OS file each owner downloads from Elektron, identified by its hash. Module folders contain only their authors' own source, documentation and media.
+Every build starts from an unmodified stock OS file, identified by its hash: Modwerk's hosted copy ([hosted bases](HOSTED_BASES.md)) or the musician's own download from Elektron. Neither ever enters Git or CI. Module folders contain only their authors' own source, documentation and media.
 
 ## Machines
 
@@ -113,4 +113,4 @@ Maintainers listed in a module's manifest are its contacts for updates, reviews 
 
 ## Licences
 
-The Modwerk browser frontend and original SDK/tooling code remain GPL-3.0-or-later unless a component declares another licence. The independent platform API/backend is source available under Elastic-2.0; its licence does not apply to firmware modules or vendored builders. See [licence scope](../LICENSE) and [platform licensing](PLATFORM_LICENSING.md). Vendored components keep their licences: octabam is MIT, and modules carry their authors' licences. The firmware builder (`src/engine/elektron`) is Modwerk's own, GPL-3.0-or-later, and implements the formats of the elekloader kit (GPL-3.0-or-later), whose notice ships with the site's licence notices; the catalog's cores and modules keep their authors' licences. Reuse must satisfy those licences, including attribution and applicable source/distribution obligations. Elektron product names identify the machines only; Modwerk is not affiliated with Elektron.
+The Modwerk browser frontend and original SDK/tooling code remain GPL-3.0-or-later unless a component declares another licence. The independent platform API/backend is source available under Elastic-2.0; its licence does not apply to firmware modules or vendored builders. See [licence scope](../LICENSE) and [platform licensing](PLATFORM_LICENSING.md). Vendored components keep their licences: octabam is MIT, and modules carry their authors' licences. The firmware builder (`src/engine/elektron`) is Modwerk's own, GPL-3.0-or-later, and implements the formats of the elekloader kit (GPL-3.0-or-later), whose notice ships with the site's licence notices; the catalog's cores and modules keep their authors' licences. See the [Digikit credits](../sdk/imports/DIGIKIT.md) for the earlier code included in Elekloader, the licences at those revisions and the research used here. Reuse must satisfy those licences, including attribution and applicable source/distribution obligations. Elektron product names identify the machines only; Modwerk is not affiliated with Elektron.

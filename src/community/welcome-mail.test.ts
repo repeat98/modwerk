@@ -6,6 +6,10 @@ import { COMMUNITY_RULES_VERSION } from '../legal/policy'
 import { digest } from '../../server/security'
 import { sendMemberWelcomes } from '../../server/welcome-mail'
 import { welcomeEmail, welcomeEmailVersions, WELCOME_EMAIL_VERSION } from '../../server/welcome-email-template'
+import { FONT_FACE, LOGO_SRC } from '../../server/email-layout'
+
+/** The shell's own logo picture and web font, so a check for other pictures and remote loads can look past them. */
+const withoutShell = (html: string) => html.replace(FONT_FACE, '').replace(new RegExp(`<img src="${LOGO_SRC.replace(/\./g, '\\.')}"[^>]*>`), '')
 import worker from '../../worker'
 
 type Sent = { to: string[]; subject: string; text: string; html: string }
@@ -70,7 +74,7 @@ describe('new member welcome email', () => {
     expect(welcomeEmail.html).toContain('href="https://discord.gg/vzfAdMBtn5"')
     expect(welcomeEmail.text).toContain('Join the development Discord:\nhttps://discord.gg/vzfAdMBtn5')
     expect(welcomeEmail.html).toContain('https://modwerk.app/#account" style')
-    expect(welcomeEmail.html).not.toMatch(/opted in|<script|<img|<iframe|<form|mailto:|—/i)
+    expect(withoutShell(welcomeEmail.html)).not.toMatch(/opted in|<script|<img|<iframe|<form|mailto:|—/i)
   })
 
   it('keeps the earlier template payloads byte for byte, so queued retries resend what was first attempted', () => {

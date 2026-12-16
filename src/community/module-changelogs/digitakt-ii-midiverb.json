@@ -1,0 +1,9 @@
+[
+  {
+    "version": "0.1.0-experimental",
+    "date": "2026-12-12",
+    "changes": [
+      "Choose MV1, MV2 or FEX with BANK, then turn PROG to select a program. Start with LEVL at 64 and lower it if loud hits distort."
+    ]
+  }
+]

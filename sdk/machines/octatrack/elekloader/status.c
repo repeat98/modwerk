@@ -665,6 +665,44 @@ static uint32_t pattern_reserve(unsigned most, unsigned tracks) /* a pattern's, 
  * or the same one with other trigs, goes by the ladder until it has played. */
 #define MEASURED_SAMPLE 25u /* what a sample track's render was worth to a machine's first instance there, per mille */
 static uint32_t played_stock, played_shape = 0xffffffffu; /* that stock, and its pattern's busiest step << 4 | tracks */
+/* Patterns played before keep that figure a while, so the same pattern gets the same answer stopped, after a switch
+ * and before its four seconds (field, 0.8.4, 30 November 2026: UNGEMACH refused on a pattern stopped with everything
+ * muted, admitted on it playing busier). A pick on the pattern that plays takes the last figure measured on it with
+ * the same Part and trigs, at most ten minutes old. A project load or a set change clears them; a queued pattern and
+ * the predicted brake keep the ladder. shortcut: a stock edit that keeps the trigs (a sample, a machine, an effect)
+ * keeps the figure until it ages out; key a Part fingerprint too if the field shows drops after one. */
+#define PLAYED_PATTERNS 8u
+#define PLAYED_AGE 1200u /* readings: ten minutes */
+static struct { uint16_t id, stock; uint8_t part, shape; uint32_t at; } played[PLAYED_PATTERNS]; /* at 0: empty */
+static uint32_t played_load = 0xffffffffu, played_epoch;
+extern volatile uint32_t modwerk_project_loaded; /* fxmap.c: each completed project load */
+unsigned modwerk_machine_part_index(void);       /* machine_registry.c: the Part in use, 0-3 */
+static void played_check(void)
+{
+    uint32_t epoch = modwerk_runtime_owner_epoch();
+    if (modwerk_project_loaded == played_load && epoch == played_epoch) return;
+    played_load = modwerk_project_loaded, played_epoch = epoch;
+    for (unsigned k = 0; k < PLAYED_PATTERNS; ++k) played[k].at = 0;
+}
+static void played_note(unsigned id, uint32_t stock, uint32_t shape)
+{
+    played_check();
+    unsigned part = modwerk_machine_part_index(), k = 0, oldest = 0;
+    for (; k < PLAYED_PATTERNS && !(played[k].at && played[k].id == id && played[k].part == part); ++k)
+        if (played[k].at < played[oldest].at) oldest = k;
+    if (k == PLAYED_PATTERNS) k = oldest;
+    played[k].id = (uint16_t)id, played[k].part = (uint8_t)part, played[k].shape = (uint8_t)shape;
+    played[k].stock = (uint16_t)(stock < 0xffffu ? stock : 0xffffu), played[k].at = ticks / 30u + 1u;
+}
+static int played_stock_of(unsigned id, unsigned shape, uint32_t *stock)
+{
+    played_check();
+    unsigned part = modwerk_machine_part_index();
+    for (unsigned k = 0; k < PLAYED_PATTERNS; ++k)
+        if (played[k].at && played[k].id == id && played[k].part == part && played[k].shape == shape &&
+            ticks / 30u + 1u - played[k].at <= PLAYED_AGE) return *stock = played[k].stock, 1;
+    return 0;
+}
 static void note_stock(void)
 {
     uint8_t most[2] = {0, 0}, tracks[2] = {0, 0}; uint16_t id[2];
@@ -675,21 +713,26 @@ static void note_stock(void)
     uint32_t modules = modwerk_machine_frame_booked_but(modwerk_machine_silent_tracks(), MEASURED_SAMPLE) + effects_booked(16u) + modwerk_machine_rest_booked();
     played_stock = frame_played > modules ? frame_played - modules : 0u;
     played_shape = n && id[0] == played_pattern ? (uint32_t)most[0] << 4 | tracks[0] : 0xffffffffu;
+    if (played_shape != 0xffffffffu) played_note(played_pattern, played_stock, played_shape);
 }
 /* `*measured` 1 when the figure is the pattern's own measured stock: a machine's first instance then nets what a sample
  * track's render was worth in it (MEASURED_SAMPLE), as on the measured figure, since that stock already holds the sample
  * its track played; the ladder's is a sample track's share (mw_track_stock). Twin 30: netting 7 off a measured stock
  * admitted a second Amiga that took C03 to 115.7 %. */
+static uint32_t measured_stock(uint32_t stock, uint32_t ladder, int *measured) /* with the margin, floor to ladder */
+{
+    uint32_t m = stock + tuned(MEASURED_MARGIN_ID, MEASURED_MARGIN), floor = tuned(RESERVE_FLOOR_ID, RESERVE_FLOOR);
+    if (m < floor) m = floor;
+    if (m >= ladder) return ladder;
+    *measured = 1;
+    return m;
+}
 static uint32_t pattern_stock(unsigned p, unsigned most, unsigned tracks, unsigned id, int *measured) /* p 0: the pattern that plays */
 {
     uint32_t v = pattern_reserve(most, tracks);
     *measured = 0;
     if (p || mw_stock_reserve != RESERVE_ADAPTIVE || id != played_pattern || played_shape != (most << 4 | tracks)) return v;
-    uint32_t m = played_stock + tuned(MEASURED_MARGIN_ID, MEASURED_MARGIN), floor = tuned(RESERVE_FLOOR_ID, RESERVE_FLOOR);
-    if (m < floor) m = floor;
-    if (m >= v) return v;
-    *measured = 1;
-    return m;
+    return measured_stock(played_stock, v, measured);
 }
 static int reserve_measured; /* the last reserve was a pattern's own measured stock, not the ladder (diag.c's DETAIL) */
 /* The stock reserve; in *net (when given) what a machine's first instance nets against it. */
@@ -699,7 +742,9 @@ static uint32_t stock_reserve(uint32_t *net)
     unsigned patterns = modwerk_machine_pattern_trigs(most, tracks, id);
     uint32_t r = pattern_reserve(0, 0); int from_measured = 0;
     for (unsigned p = 0; p < patterns && p < 2u; ++p) {
-        int m; uint32_t v = pattern_stock(p, most[p], tracks[p], id[p], &m);
+        int m; uint32_t v = pattern_stock(p, most[p], tracks[p], id[p], &m), kept;
+        if (!p && !m && mw_stock_reserve == RESERVE_ADAPTIVE && played_stock_of(id[p], (unsigned)most[p] << 4 | tracks[p], &kept))
+            v = measured_stock(kept, v, &m); /* played before: its own figure, not the ladder */
         if (v > r || (!p && v == r)) r = v, from_measured = m;
     }
     if (net) *net = from_measured ? MEASURED_SAMPLE : tuned(TRACK_STOCK_ID, mw_track_stock);

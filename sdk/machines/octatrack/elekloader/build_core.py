@@ -22,21 +22,10 @@ import firmware_codec  # noqa: E402
 _spec = importlib.util.spec_from_file_location('modwerk_usb_post', HERE / 'usb_post.py')
 usb_post = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(usb_post)
 VERSION = '1.0.0-modwerk-dev.1'
-# The update name the resident bootloader shows while flashing (the ELEK header's ten-character field, right-justified);
-# src/engine/elekloader/octatrack-base.ts writes the same.
+# The name the unit shows at boot and while flashing (the ELEK header's ten-character field, right-justified);
+# octatrack-base.ts writes the same. Always MODWERK (owner, 8 December 2026): a USB base update writes only the
+# image, so a version here stayed at the last card install's (0.8.5 units showed MW 0.8.4). STATUS shows the version.
 UPDATE_NAME = 'MODWERK'
-
-
-def update_name(identity):
-    """The ten-cell name the Octatrack shows at boot: MW and the base's version (base-versions.json), as
-    octatrack-base.ts names it; UPDATE_NAME for a base without a released version."""
-    for base in json.loads((HERE.parent/'base-versions.json').read_text())['bases']:
-        if identity in base['identities']:
-            name = 'MW ' + base['version']
-            if len(name) > 10:
-                raise ValueError('The boot name holds ten characters: ' + name)
-            return name
-    return UPDATE_NAME
 # Resident controller trust: association, the scoped write lease, its resolver and the board-compiled policy table.
 CONTROLLER_POLICY_SOURCES = ('controller_policy.c', 'controller_policy.h', 'controller_association.c', 'controller_association.h',
                              'controller_write_lease.c', 'controller_write_lease.h', 'controller_write_policy.c',
@@ -50,7 +39,7 @@ CONTROLLER_POLICY_SOURCES = ('controller_policy.c', 'controller_policy.h', 'cont
 # settings, diag, the saved-set session/export and modset export-idle seam) and units holding or called under a
 # mask for longer (loader, dsp, stock hooks, metadata admission/lifetime/Part helpers, the sample editor, the
 # LFO PMTR table and controller association/write leases) stay at the kit's -O2.
-SIZE_OPTIMIZED = ('wire.c', 'upload.c', 'boot_anim.c', 'saved_set_reader.c', 'part_menu.c', 'midi_generators.c')
+SIZE_OPTIMIZED = ('wire.c', 'upload.c', 'boot_anim.c', 'saved_set_reader.c', 'part_menu.c', 'midi_generators.c', 'ep0.c')
 VOLATILE_SERVICE_SOURCES = ('volatile_service.c', 'volatile_service.h')
 # Fixed, default-empty private trust storage; no public admission flags.
 MACHINE_TRUST_SOURCES = ('machine_admission.c', 'machine_admission.h',
@@ -1126,6 +1115,55 @@ ON_DEMAND_EDITS = {
 for _name, _edits in ON_DEMAND_EDITS.items():
     WIDTH_EDITS[_name] = WIDTH_EDITS.get(_name, ()) + _edits
 
+# An effect whose init reads its Y buffer base reads it from its slot's table entry the moment its id reaches the slot. A
+# Part or bank change, or stock's own apply, puts it there before the manager plans, and the entry still names the block
+# the slot last ran a reader on, which the planner may since have freed and handed to another slot: both effects then ran
+# in one block (#2274). The planner prefers that block when it is free, so the plan matches what such an init read, and
+# tells the manager when another slot holds it (SHARED_BUFFER_EDITS parks the slot until its entry is rewritten).
+# Applied with WIDTH_EDITS, so test_window_buffers.c covers it.
+BUFFER_ENTRY_EDITS = {
+    'buffers.h': (
+        ('unsigned dl_buffers_entry(unsigned i);\n',
+         'unsigned dl_buffers_entry(unsigned i);\n'
+         '/* Modwerk (#2274): the block slot i\'s table entry names (what its effect\'s init reads now), DL_BUF_NONE when none of\n'
+         ' * its kind; 1 when another slot holds that block (live, or planned while a plan is open) or it names none; 1 when the\n'
+         ' * entry holds the block planned for the slot. */\n'
+         'unsigned dl_buffers_held(const struct dl_buffers *,unsigned i);\n'
+         'unsigned dl_buffers_shared(const struct dl_buffers *,unsigned i);\n'
+         'unsigned dl_buffers_ready(const struct dl_buffers *,unsigned i);\n'),
+    ),
+    'buffers.c': (
+        ('        if(b->live[i]!=DL_BUF_NONE && (free>>b->live[i]&1u)) n=b->live[i];\n'
+         '        else while(!((free>>n)&1u)) ++n;\n',
+         '        unsigned held=dl_buffers_held(b,i);\n'
+         '        if(b->live[i]!=DL_BUF_NONE && (free>>b->live[i]&1u)) n=b->live[i];\n'
+         '        else if(held!=DL_BUF_NONE && (free>>held&1u)) n=held;   /* what an init there reads now (#2274) */\n'
+         '        else while(!((free>>n)&1u)) ++n;\n'),
+        ('        for(unsigned e=0;e<8;++e) b->want[c][e]=b->saved[c][e];\n    b->open=0;\n}\n',
+         '        for(unsigned e=0;e<8;++e) b->want[c][e]=b->saved[c][e];\n    b->open=0;\n}\n'
+         'unsigned dl_buffers_held(const struct dl_buffers *b,unsigned i) {\n'
+         '    unsigned c=dl_buffers_core(i),k=kind_of(i);\n'
+         '    for(unsigned n=0;n<DL_BUF_BLOCKS;++n)\n'
+         '        if((b->valid[c][k]>>n&1u) && b->table[c][dl_buffers_entry(i)]==dl_buffers_base(c,k,n)) return n;\n'
+         '    return DL_BUF_NONE;\n'
+         '}\n'
+         'unsigned dl_buffers_shared(const struct dl_buffers *b,unsigned i) {\n'
+         '    unsigned n=dl_buffers_held(b,i);\n'
+         '    if(n==DL_BUF_NONE) return 1;\n'
+         '    for(unsigned j=0;j<16;++j)\n'
+         '        if(j!=i && dl_buffers_core(j)==dl_buffers_core(i) && kind_of(j)==kind_of(i) &&\n'
+         '           (b->live[j]==n || (b->open && b->target[j]==n))) return 1;\n'
+         '    return 0;\n'
+         '}\n'
+         'unsigned dl_buffers_ready(const struct dl_buffers *b,unsigned i) {\n'
+         '    unsigned n=b->open ? b->target[i] : b->live[i];\n'
+         '    return n!=DL_BUF_NONE && dl_buffers_held(b,i)==n;\n'
+         '}\n'),
+    ),
+}
+for _name, _edits in BUFFER_ENTRY_EDITS.items():
+    WIDTH_EDITS[_name] = WIDTH_EDITS.get(_name, ()) + _edits
+
 # DSP FULL and DSP MEMORY FULL say why (owner, 20 October 2026: testers took the bare popup for a bug): the manager
 # notes what a refused set asked for, and dl_ui shows status.c's refusal box instead when it can. Applied after every
 # other seam but zero_state's, to the text they leave.
@@ -1158,6 +1196,29 @@ PART_FOLLOW_EDITS = {
          '    }\n'
          '}\n'
          'static void reinit(void) {\n    volatile uint8_t *ids=(volatile uint8_t *)0x80000ec4u;\n    if(!dl_reinit_enabled) return;\n    follow(ids);\n'),
+    ),
+}
+# The manager's half of #2274 (BUFFER_ENTRY_EDITS): a buffer-reading effect, stock or module, bound or not, that reaches a
+# slot whose table entry names a block another slot holds is parked at NONE like an unbound id, and gets its id back, so
+# that its init runs again, only once the plan has written the slot's own block into the entry. Before the first
+# transaction every slot holds its stock block and nothing is parked for this. Applied after PART_FOLLOW_EDITS.
+SHARED_BUFFER_EDITS = {
+    'manager.c': (
+        ('static void reinit(void) {\n    volatile uint8_t *ids=(volatile uint8_t *)0x80000ec4u;\n    if(!dl_reinit_enabled) return;\n    follow(ids);\n',
+         '/* A parked slot\'s id is ready: its code bound (or resident), and a reader\'s table entry holds its planned block. */\n'
+         'static unsigned owed_ready(unsigned c,unsigned i) {\n'
+         '    unsigned p=owed_id[i];\n'
+         '    if(!dl_catalog[p].resident && !slot_bound(c,p)) return 0;\n'
+         '    return !dl_catalog[p].buffer || !initialized || dl_buffers_ready(&buffers,i);\n'
+         '}\n'
+         'static void reinit(void) {\n    volatile uint8_t *ids=(volatile uint8_t *)0x80000ec4u;\n    if(!dl_reinit_enabled) return;\n    follow(ids);\n'),
+        ('                if(slot_bound(c,owed_id[i])) { ids[i]=owed_id[i];',
+         '                if(owed_ready(c,i)) { ids[i]=owed_id[i];'),
+        ('        if(p!=last[i] && p<DL_PACKAGES && !dl_catalog[p].resident && !slot_bound(c,p) &&\n'
+         '           (fx_in(stubbed[c],p) || fx_in(dl_stub_at_boot,p))) {',
+         '        if(p!=last[i] && p<DL_PACKAGES && ((!dl_catalog[p].resident && !slot_bound(c,p) &&\n'
+         '           (fx_in(stubbed[c],p) || fx_in(dl_stub_at_boot,p))) ||\n'
+         '           (dl_catalog[p].buffer && initialized && dl_buffers_shared(&buffers,i)))) {'),
     ),
 }
 REFUSAL_EDITS = {
@@ -1940,7 +2001,7 @@ def main():
                 text = saved_set_wiring.transfer(text, args.resident_stock_hooks)
             elif saved_set_wiring and name == 'selection.c':
                 text = saved_set_wiring.selection(text)
-            for old, new in REFUSAL_EDITS.get(name, ()) + PART_FOLLOW_EDITS.get(name, ()):
+            for old, new in REFUSAL_EDITS.get(name, ()) + PART_FOLLOW_EDITS.get(name, ()) + SHARED_BUFFER_EDITS.get(name, ()):
                 if text.count(old) != 1:
                     raise ValueError('Octabam DSP loader refusal seam changed in %s; review the port.' % name)
                 text = text.replace(old, new)
@@ -2546,7 +2607,7 @@ modwerk_retained_end:
                       'arena_base','__arena_pages','__arena_fill','__arena_clear',
                       'ev_tick','ev_draw','ev_key','ev_enc','ev_midi','ev_frame'}:
         raise ValueError('Core has unexpected unresolved imports: ' + str(mod.imports))
-    outputs, manifest = patch.build(str(args.stock), [path], version=update_name(identity))
+    outputs, manifest = patch.build(str(args.stock), [path], version=UPDATE_NAME)
     mapping = manifest.pop('_map')
     # MAIN stores .run packed (run_pack.py): the linked image again without its plain copy, repacked and verified as
     # patch.build does, so the RAM boot bound and every hash below are the packed image's.
@@ -2596,9 +2657,12 @@ modwerk_retained_end:
                          % (len(main_out), len(main_out) - USB_UPDATE_BYTES, USB_UPDATE_BYTES))
     print('MAIN image: %d bytes, %d under what the bases on units take over USB' % (len(main_out), USB_UPDATE_BYTES - len(main_out)))
     slot = len(formats.parse(str(out/'NOT_FLASH_CANDIDATE.bin'), device).container)
-    if slot > FLASH_SLOT_BYTES:
+    # A development base only RAM-boots (its MAIN may pass the USB update's size above too). Were one written to NOR,
+    # flash.c refuses a container past the slot (FLASH_FORMAT) before it erases anything.
+    if slot > FLASH_SLOT_BYTES and not args.dev:
         raise ValueError('The packed base is %d bytes: %d more than a flash slot holds (%d, flash.h).' % (slot, slot - FLASH_SLOT_BYTES, FLASH_SLOT_BYTES))
-    print('Packed base: %d bytes, %d under what a flash slot holds' % (slot, FLASH_SLOT_BYTES - slot))
+    print('Packed base: %d bytes, %d %s what a flash slot holds%s' % (slot, abs(FLASH_SLOT_BYTES - slot), 'under' if slot <= FLASH_SLOT_BYTES else 'more than',
+          '' if slot <= FLASH_SLOT_BYTES else ': a development base, RAM boot only'))
     (out/'MAIN.raw').write_bytes(main_out)
     report = dict(schema=1, kind='modwerk-elekloader-base-prototype', coreVersion=VERSION,
                   builder=builder_version, sources=inputs, configuration=configuration, configurationHash=identity,

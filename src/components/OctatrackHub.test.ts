@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { newConfiguration } from '../config/workspace'
 import { recordSync } from '../config/octatrack-progress'
-import { moduleSetReview } from '../engine/elekloader/module-set'
+import { moduleSetReview, moduleUpdates } from '../engine/elekloader/module-set'
 import type { LinkState, OctatrackLink } from '../engine/elekloader/octatrack-link'
 import type { DiagnosticReading } from '../community/octatrack-diagnostics-contract'
 import { OctatrackHub, type HubView } from './OctatrackHub'
@@ -16,7 +16,7 @@ import { MODULES } from '../catalog/modules'
 import { sha } from '../engine/elektron/bytes.ts'
 
 vi.mock('./OctatrackDiagnostics', () => ({ OctatrackDiagnosticsSettings: () => null }))
-vi.mock('../engine/elekloader/module-set', async original => ({ ...await original<typeof import('../engine/elekloader/module-set')>(), moduleSetReview: vi.fn() }))
+vi.mock('../engine/elekloader/module-set', async original => ({ ...await original<typeof import('../engine/elekloader/module-set')>(), moduleSetReview: vi.fn(), moduleUpdates: vi.fn(() => []) }))
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); sessionStorage.clear(); localStorage.clear() })
 
 const ready: LinkState = { status: 'ready', identity: { canSubmit: true, base: baseBinding.identity, model: 'OCTATRACK MKII' } }
@@ -117,6 +117,21 @@ describe('the Octatrack page', () => {
     expect(open().querySelector('h3')?.textContent).toBe('Screen preview needs USB')
     expect(open().textContent).toContain('Chrome, Edge or another Chromium browser on a computer')
     expect(open().querySelector('button')).toBeNull()
+  })
+
+  it('refreshes a pending card write before showing Saved and checked', async () => {
+    const link = unit()
+    link.health.mockResolvedValueOnce({ ...reading, card: 'pending' }).mockResolvedValueOnce({ ...reading, card: 'saved' })
+    vi.useFakeTimers({ toFake: ['setTimeout'] })
+    try {
+      await act(() => root.render(createElement(OctatrackHub, { ...callbacks(), view: 'status', link, sets: [], selectedId: '', header: null, grid: null, card: null })))
+      expect(open().textContent).toContain('Waiting to save')
+      expect(open().textContent).not.toContain('Saved and checked')
+      await act(async () => { await vi.advanceTimersByTimeAsync(2000) })
+      expect(open().textContent).toContain('Saved and checked')
+      await act(async () => { await vi.advanceTimersByTimeAsync(2000) })
+      expect(link.health).toHaveBeenCalledTimes(2)
+    } finally { vi.useRealTimers() }
   })
 
   it('shows the unit’s status from its own records and this browser’s syncs', async () => {
@@ -269,6 +284,16 @@ describe('the sidebar Octatrack step', () => {
     expect(onInstall).toHaveBeenCalledOnce()
     await render(ready)
     expect(container.querySelector('.instrument-action')).toBeNull()
+  })
+  it('names the module updates beside any step, from what the unit last showed', async () => {
+    vi.mocked(moduleUpdates).mockReturnValue(['synth', 'vector'])
+    await act(() => root.render(createElement(OctatrackSidebarStatus, { link: unit({ status: 'busy' }), onInstall: vi.fn() })))
+    expect([...container.querySelectorAll('.instrument-action')].map(item => item.textContent)).toEqual(['Try connecting again', '2 module updates'])
+    expect(container.querySelector('a.instrument-action')?.getAttribute('href')).toBe('#octatrack/set')
+    vi.mocked(moduleUpdates).mockReturnValue(['synth'])
+    await act(() => root.render(createElement(OctatrackSidebarStatus, { link: unit(ready), onInstall: vi.fn(), inventory: { moduleIds: ['synth'], removedStockFx: [] } })))
+    expect(vi.mocked(moduleUpdates)).toHaveBeenLastCalledWith({ moduleIds: ['synth'], removedStockFx: [] })
+    expect(container.querySelector('a.instrument-action')?.textContent).toBe('FM Synth update')
   })
 })
 

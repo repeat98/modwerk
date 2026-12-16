@@ -3,9 +3,10 @@
 // send a module set's runtime packages, run the last as a trial, then keep or
 // undo it. The base itself undoes anything not kept when USB goes quiet or away,
 // so every failure here ends in "unplug to undo" at worst.
+import { cardWriteVerdict } from './card-write.ts'
 import { runSelftest, waitUntilSaved } from './selftest.ts'
 import { sha } from '../elektron/bytes.ts'
-import { UploadDeviceError, UploadSession, UploadUnconfirmedError } from './upload-session.ts'
+import { setBudget, UploadDeviceError, UploadSession, UploadUnconfirmedError } from './upload-session.ts'
 import { UPLOAD_CHUNK, type UploadResultName } from './upload-wire.ts'
 import { findVendorInterface, RuntimeFeature, UsbVendorTransport, VendorTransportError, type BaseSlots, type ControlDevice, type MissingModule, type OffModule, type RestoreReport, type SelftestRecord, type VendorIdentity } from './upload-usb.ts'
 import * as formats from '../elektron/firmware-formats.ts'
@@ -21,6 +22,7 @@ import { diagnosticErrorKind } from '../../community/site-diagnostic-events'
 import loaderRefusals from '../../../sdk/runtime/loader-refusals.json' with { type: 'json' }
 import { IN_USE_REFUSAL, inUseBeforeSyncText, packageTarget, UI_OPEN_REFUSAL, type InUseFinding } from './in-use.ts'
 
+export type UnitHealth = DiagnosticReading & { card?: ReturnType<typeof cardWriteVerdict> }
 export type LinkDiagnostic = Omit<OctatrackDiagnostic, 'id' | 'modules'>
 /** Numeric status fields only; exclude the device's free-text culprit name. */
 export function diagnosticReading(record: SelftestRecord): DiagnosticReading {
@@ -57,9 +59,6 @@ const KEEPALIVE_MS = 1000
 const EP0_DIAGNOSTIC_MS = 1000
 /** Asked while playing, the base presses STOP itself and answers `unsafe` that once; ask again until it has stopped. */
 const STOP_RETRY_MS = 200
-/** A whole set publishes and restores one row per engine turn (20 rows took 3.8 s at the 200 ms retry interval):
- * 500 ms a row, 10 s at least, so a set of up to 128 changes is not cut off midway. */
-const setBudget = (rows: number) => Math.max(10000, 500 * rows)
 /** How often a unit another window or app holds is tried again, so it connects once they let go. */
 const BUSY_RETRY_MS = 3000
 const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
@@ -79,12 +78,13 @@ function rememberedChunk(): number {
   } catch { return UPLOAD_CHUNK }
 }
 /** A CHUNK whose transfer the browser reported failed or that got no reply in time: no refusal from the unit (a
- * SUBMIT it kept stalling at its SETUP or reported refused, which no piece size changes), no malformed reply, not
+ * SUBMIT it kept stalling at SETUP). A short OUT refused after a NetworkError can still benefit from smaller
+ * pieces after its own retries run out. No malformed reply, not
  * cancelled or unplugged. */
 function stalledChunk(error: unknown) {
   if (!(error instanceof UploadUnconfirmedError) || error.upload?.command !== 'chunk') return false
   const cause = error.cause
-  return cause instanceof VendorTransportError ? !cause.notExecuted : ['NetworkError', 'TimeoutError'].includes(errorName(cause))
+  return cause instanceof VendorTransportError ? !cause.notExecuted || errorName(cause.cause) === 'NetworkError' : ['NetworkError', 'TimeoutError'].includes(errorName(cause))
 }
 
 /** The base on the unit stages less than this image needs (its upload capacity). Nothing was sent. */
@@ -166,7 +166,9 @@ export interface LinkState {
   /** HELLO's running set: the base's own digest while no module runs; null or absent when unknown. */
   readonly active?: string | null
   readonly module?: string
-  /** 0–1 while sending. */
+  /** Current package in a multi-module sync, including the save after its transfer. */
+  readonly syncItem?: { id: string; position: number; total: number }
+  /** 0–1 across the entire sync. */
   readonly progress?: number
   /** `card`: the sync dialog offers the set as the card file beside the text (a sync that keeps failing in transport). */
   readonly notice?: { tone: 'success' | 'error'; text: string; card?: boolean }
@@ -752,8 +754,19 @@ export class OctatrackLink {
       finally { await this.release(); if (connection === this.connection) this.set({ status: 'ready', identity, active }) }
     })
   }
-  /** Existing read-only status record; background diagnostics call this only after explicit consent. */
-  health(signal?: AbortSignal, allowed: () => boolean = () => true) { return this.read('diagnostic status', transport => transport.selftest(false), signal, allowed).then(record => record ? diagnosticReading(record) : undefined) }
+  /** Only the Status view requests the live card flags. Keep the consented diagnostic reading unchanged. */
+  health(signal?: AbortSignal, allowed: () => boolean = () => true, withCard = false): Promise<UnitHealth | undefined> {
+    return this.read('diagnostic status', async transport => {
+      const record = await transport.selftest(false, signal)
+      if (!record) return undefined
+      const reading: UnitHealth = diagnosticReading(record)
+      if (withCard && allowed()) {
+        const flags = await transport.cardWrite(signal).catch(() => undefined)
+        if (flags?.saving || record.saved === 7) reading.card = cardWriteVerdict(record, flags, record.saved)
+      }
+      return reading
+    }, signal, allowed)
+  }
   /** The existing meter windows, without running a self-test or starting DSP work. */
   liveLoad(signal?: AbortSignal, allowed: () => boolean = () => true) { return this.read('load', transport => transport.load(signal), signal, allowed) }
   screen(signal: AbortSignal) {
@@ -1021,16 +1034,22 @@ export class OctatrackLink {
     this.set({ ...this.state, status: 'finishing', notice: undefined })
     try {
       await this.whenStopped(() => session.holdTrial())
+      const before = keep ? (await this.transport?.selftest(false).catch(() => undefined))?.saved : undefined
+      this.live(connection)
       if (keep) await session.accept()
       else await this.whenStopped(() => session.rollback(), Math.max(this.stopWaitMs, setBudget(this.rows)))
-      const saved = !keep || !this.transport || await waitUntilSaved(this.transport).catch(() => false), unsaved = saved === false
+      this.live(connection)
+      const saved = !keep || !this.transport || await waitUntilSaved(this.transport, { before, signal: this.abort?.signal }).catch(() => 'unknown' as const)
+      const unsaved = saved === false || saved === 'too-big'
       this.live(connection)
       await session.leaveUploadMode()
       this.live(connection)
       await this.release()
       this.live(connection) // a reply that arrived after the unit went away confirms nothing
       this.stageDrops = 0
-      this.ready(unsaved ? { tone: 'error', text: `Kept, but the Octatrack couldn’t save ${module} to the card yet. It keeps trying while it’s stopped and takes no other change until then. If Status doesn’t show “Saved and checked” soon, the card may be full: switch off and on (it starts with the modules saved before), make room on the card, then sync again.` }
+      this.ready(saved === 'too-big' ? { tone: 'error', text: `Kept, but ${module} is too large to save to the card. Sync a smaller set before switching off.` }
+        : saved === 'unknown' ? { tone: 'success', text: `Synced. The Octatrack is running ${module}, but the card save is unconfirmed. Press STOP and leave it switched on until Status shows “Saved and checked”.` }
+        : unsaved ? { tone: 'error', text: `Kept, but the Octatrack couldn’t save ${module} to the card yet. It keeps trying while it’s stopped and takes no other change until then. If Status doesn’t show “Saved and checked” soon, the card may be full: switch off and on (it starts with the modules saved before), make room on the card, then sync again.` }
         // Not saved yet is not a failed save: the base saves by itself once the unit is idle, and Status shows it.
         : saved === 'pending' ? { tone: 'success', text: `Synced. The Octatrack is still busy and saves ${module} to the card once it is stopped and idle. Leave it switched on until Status shows “Saved and checked”.` }
         : { tone: 'success', text: keep ? `Synced. ${module} stays on your Octatrack, also after a restart.` : 'Undone. Your Octatrack is back to how it was.' },
@@ -1061,6 +1080,10 @@ export class OctatrackLink {
     // The six counters over the sync, then the last descriptor's status byte as it stands (#1596: a short stage or an error).
     const counts = after && usb ? [...after.counts.map((count, i) => (count - usb.counts[i]) >>> 0), after.token] : undefined
     const remaining = counts && counts[2] === 0 && counts[3] > 0 ? after?.remainingBytes : undefined
+    // A publication left unconfirmed (December 2026: sets of 11-23 modules ran out of time at `activate` on four units, while
+    // smaller sets went through) keeps the loader's last refusal, 0 for none, read before the rollback below changes it.
+    const publishing = this.step === 'activate' && error instanceof UploadUnconfirmedError ?
+      await this.transport?.selftest(false).catch(() => undefined) : undefined
     if (connection !== this.connection) return
     let clean = !session, settled = session?.connectionTrusted ? session : undefined, recovered = false
     if (session && !session.connectionTrusted && error instanceof UploadUnconfirmedError && this.transport && this.state.identity?.base) {
@@ -1075,7 +1098,7 @@ export class OctatrackLink {
     const refusedAs = error instanceof UploadDeviceError ? error.status.result : undefined
     const record = refusedAs && ['rejected', 'backend', 'unsafe'].includes(refusedAs) ?
       await this.transport?.selftest(false).catch(() => undefined) : undefined
-    const why = refusedAs === 'unsafe' ? undefined : record?.refusal, busy = refusedAs === 'unsafe' ? record?.busy : undefined
+    const why = refusedAs === 'unsafe' ? undefined : record?.refusal ?? publishing?.refusal, busy = refusedAs === 'unsafe' ? record?.busy : undefined
     if (connection !== this.connection) return
     const label = error instanceof UploadDeviceError ? 'device' : error instanceof UploadUnconfirmedError ? 'transport' : error instanceof StaleLoadError ? 'stale' : error instanceof DOMException && error.name === 'AbortError' ? 'cancelled' : 'unknown'
     // An unclassified failure names its error type (never the message), so the diagnostics can tell a bug from a refusal;
