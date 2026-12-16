@@ -4,6 +4,7 @@ import { lastInventory, sameModules, SAVED_BY_ANOTHER_BASE, type Inventory } fro
 import { syncHistory, type SyncRecord } from '../config/octatrack-progress'
 import type { Configuration } from '../config/workspace'
 import type { DiagnosticReading } from '../community/octatrack-diagnostics-contract'
+import { CARD_SET } from '../engine/elekloader/card-write'
 import type { OctatrackLink, UnitHealth } from '../engine/elekloader/octatrack-link'
 import { SELFTEST_FAILURES, selftestFaults } from '../engine/elekloader/selftest'
 import { useOctatrackLink } from '../hooks/useOctatrackLink'
@@ -22,11 +23,11 @@ const OUTCOME: Record<SyncRecord['outcome'], [string, string]> = { kept: ['Kept'
 
 /** What the card holds, from the self-test record (modset.c: 7 saved and read back, 1 restored at startup, 6 some refused
  * at startup, 10 some left out and 11 all held because the last start crashed or froze while loading them, 3 the skip key held,
- * 5 damaged, 8 and 9 save failed, 4 another base's, 2 nothing saved). After a partial restore, a base with the RESTORE
+ * 5 damaged, 8 save failed, 9 too large, 4 another base's, 2 nothing saved). After a partial restore, a base with the RESTORE
  * request names each module left out and why; an older one keeps the plain line. */
 function cardLine(health: UnitHealth, restore?: RestoreReport): { text: string; led: string; left?: ReturnType<typeof leftOutAtStartup> } {
   if (health.card === 'pending') return { text: 'Waiting to save. Press STOP and leave the Octatrack switched on.', led: 'load' }
-  if (health.card === 'failed') return { text: 'Saving failed. The Octatrack will try again when stopped.', led: 'leaving' }
+  if (health.card === 'failed' || health.saved === CARD_SET.saveFailed) return { text: 'Saving failed. Press STOP and leave the Octatrack on while it retries.', led: 'leaving' }
   if (health.card === 'unknown') return { text: 'Card save unconfirmed. Press STOP before switching off.', led: 'leaving' }
   if (health.saved === 0) return { text: 'Checking the saved modules at startup…', led: 'load' }
   const left = (health.saved === 6 || health.saved === 10) && restore ? leftOutAtStartup(restore, MODULES) : undefined
@@ -37,7 +38,7 @@ function cardLine(health: UnitHealth, restore?: RestoreReport): { text: string; 
     : health.saved === 11 ? { text: 'Held at startup: the last start crashed or froze while loading your modules. They load at the next start.', led: 'leaving' }
     : health.saved === 3 ? { text: 'Skipped at startup (PROJ or FUNC held). The saved modules load at the next start.', led: 'off' }
     : health.saved === 5 ? { text: 'The saved modules couldn’t be read, so none loaded. Sync your modules again.', led: 'leaving' }
-    : health.saved === 8 || health.saved === 9 ? { text: 'Saving failed. The modules run until you switch the Octatrack off.', led: 'leaving' }
+    : health.saved === CARD_SET.tooBig ? { text: 'The last set was too large to save. Sync fewer modules.', led: 'leaving' }
     : health.saved === SAVED_BY_ANOTHER_BASE ? { text: 'Saved by another base, so not loaded. Sync your modules again.', led: 'leaving' }
     : health.saved === 2 ? { text: 'Nothing saved on it yet', led: 'off' } : { text: 'Card status unknown', led: 'off' }
 }
