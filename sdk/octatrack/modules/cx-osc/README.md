@@ -35,7 +35,7 @@ Double-tap the track key for PLAYBACK; the stock LFO page lists CAR/MOD/SYMM/FDB
 
 - Declared conflicts with **SYNTH MACHINE** and
   **BLACKPYRAMIDS_303**: same machine-list and MIDI hook families as on octabam.
-- Additional CX OSC tracks depend on available capacity. The 13 December unit run
+- Additional CX OSC tracks depend on available capacity. The 12 December unit run
   played CX OSC on T1–T3 and refused further picks under load. The submitter also
   reported CX OSC and FM Synth playing together on base 0.8.6.
 - Octabam **HOOKS** chaining beside ANALOG BD / OCTA303 is out of scope: each
