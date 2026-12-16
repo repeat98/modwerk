@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { packSection } from '../aplib'
 import { ELE3_DEVICES } from '../elektron/ele3'
 import { LINK_DEVICES, type ParsedMod } from '../elektron/elemod'
-import { contentChecksum, encodeSyx } from '../elektron/sysex'
+import { contentChecksum, encodeSyx, splitMessages } from '../elektron/sysex'
 import { PreflightError, appendLimit, parseBuildMods, preflightBuild, rawCardWrite } from './digi-preflight'
 import { BUILDER_CATALOG } from './machine-build'
 
@@ -183,5 +183,29 @@ describe('Digitakt II build preflight', () => {
     expect(core.device.machine).toBe('digitakt-ii')
     expect(core.sites.length).toBeGreaterThan(0)
     expect(core.sites.every(s => /^[0-9a-f]{64}$/.test(s.stockSha256))).toBe(true)
+  })
+})
+
+describe('Digitone II Kit preflight', () => {
+  const device = LINK_DEVICES.find(item => item.machine === 'digitone-ii')!
+  const stock = syx(stockMain)
+  for (const message of splitMessages(stock)) message[4] = device.sysexId
+  const block = (id: string, size: number | null) => {
+    const bytes = new Uint8Array(16)
+    new DataView(bytes.buffer).setUint32(4, size ?? 0)
+    return mod({ id, device, release: device.releases[0], sites: [],
+      sections: { '.run': { align: 2, length: 16, parts: [{ kind: 'hex', bytes }] } },
+      contribute: [{ to: 'core_kitdata', order: 0, index: 0, data: new Uint8Array(4), claims: [],
+        relocs: [{ offset: 0, type: 'abs32', addend: 0, target: size === null ? 'sym:external' : 'sec:.run' }] }],
+    })
+  }
+  it('counts shared blocks once and allows exactly 334 bytes', async () => {
+    const shared = block('shared', 14)
+    await expect(preflightBuild('digitone-ii', stock, stock, [block('voices', 320), shared, shared, block('unknown', null)]))
+      .resolves.toBeDefined()
+  })
+  it('refuses 335 known bytes even with another unknown size', async () => {
+    expect(await problems(preflightBuild('digitone-ii', stock, stock, [block('voices', 320), block('other', 15), block('unknown', null)])))
+      .toEqual(['Kit data exceeds the limit (335 / 334 bytes). Remove a module to build.'])
   })
 })

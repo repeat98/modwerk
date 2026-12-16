@@ -112,11 +112,11 @@ export function readPinnedStorageBits(folder: string, pin: Pick<Pin, 'file' | 's
   return mod ? storageBitsOf(mod.storage) : null
 }
 
-/** Keep the pin-based revision and derive the DT2 kit sizes and the Rytm and Analog Four storage bits from the
+/** Keep the pin-based revision and derive the Digitakt II and Digitone II Kit sizes and the Rytm and Analog Four storage bits from the
  * installed package bytes. */
 export function catalogWithKitData(catalog: CatalogFile, folder: string) {
   const withStorage = (pin: Pin) => keepsModStorage(pin.device) ? { ...pin, storageBits: readPinnedStorageBits(folder, pin) } : pin
-  const enriched = { ...catalog, cores: catalog.cores.map(withStorage), mods: catalog.mods.map(pin => pin.device === 'digitakt-mk2'
+  const enriched = { ...catalog, cores: catalog.cores.map(withStorage), mods: catalog.mods.map(pin => pin.device === 'digitakt-mk2' || pin.device === 'digitone-mk2'
     ? { ...pin, kitDataBytes: readPinnedKitDataBytes(folder, pin) } : withStorage(pin)) }
   return { catalog: enriched, text: JSON.stringify(enriched, null, 1) + '\n' }
 }

@@ -22,7 +22,7 @@ import { checkLock, type Lock } from '../elektron/store.ts'
 import type { BuilderResult } from './protocol'
 import { BETA_BASES, withoutBetaBases } from './beta-bases.ts'
 import { carryDevices } from './carried-devices.ts'
-import { dt2KitBudget, dt2KitProblem } from './dt2-kit-budget.ts'
+import { kitBudget, kitCapacityProblem, kitLimit } from './kit-budget.ts'
 import { storageBudget, storageProblem } from './mod-storage-budget.ts'
 
 export { buildStep } from '../elektron/builder.ts'
@@ -114,9 +114,10 @@ export type PreparedBuild = Prepared
 export async function prepareBuild(builder: Builder, input: { machine: ElekloaderMachine; release: string; stock: File; moduleIds: readonly string[]; betaUi?: boolean }, catalog: Catalog = BUILDER_CATALOG): Promise<PreparedBuild> {
   const device = MACHINE_DEVICE[input.machine], forOs = (core: Catalog['cores'][number]) => core.device === device && core.os === input.release
   let cut = selectionCatalog(input.machine, input.moduleIds, catalog, input.betaUi), first: PreparedBuild | undefined
-  if (input.machine === 'digitakt-ii') {
+  const limit = kitLimit(input.machine)
+  if (limit !== undefined) {
     const plan = kitPlanBuild(cut, device, input.release, input.moduleIds)
-    const problem = dt2KitProblem(dt2KitBudget(plan.mods))
+    const problem = kitCapacityProblem(kitBudget(plan.mods, limit))
     if (problem) return { ok: false, error: problem }
   }
   {
