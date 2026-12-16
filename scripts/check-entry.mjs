@@ -152,6 +152,8 @@ export function judgeUnits(records, { judged, scope, counts, changed = {}, chang
 export async function changedSleeves(root, files = [], env = process.env) {
   const pages = join(root, 'scripts/module-pages.ts')
   if (!existsSync(pages)) return undefined
+  // Vite defaults NODE_ENV to development in this process. Do not pass that on to subsequent steps.
+  const previous = process.env.NODE_ENV
   try {
     const { runnerImport } = await import('vite')
     const { module } = await runnerImport(pages)
@@ -161,6 +163,10 @@ export async function changedSleeves(root, files = [], env = process.env) {
     return readdirSync(join(root, 'public/module-sleeves')).filter(name => name.endsWith('.svg')).map(name => name.slice(0, -4))
       .filter(name => diff.has(name) || !sleeves.listed(module.sleeveSvg(name))).length
   } catch { return undefined }
+  finally {
+    if (previous === undefined) delete process.env.NODE_ENV
+    else process.env.NODE_ENV = previous
+  }
 }
 
 // --- The lines that close a run ------------------------------------------------------------------------------------------------
