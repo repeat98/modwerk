@@ -224,7 +224,7 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
           {putBack && comesBackOn.length > 0 && <p className="base-install-intro">{list([...comesBackOn])} {comesBackOn.length === 1 ? 'was' : 'were'} switched off on your {name} and {comesBackOn.length === 1 ? 'comes' : 'come'} back on. To switch {comesBackOn.length === 1 ? 'it' : 'them'} off again, use <code className="menu-path">{machine.menu}</code> after the sync.</p>}
           <p className="load-summary">Adds {changes.add.length} · Removes {changes.remove.length}{updates.length > 0 && <> · Updates {updates.length}</>}</p>
         </>}
-      {/* Why Sync is greyed out comes first, right under the counts, before a list that can run to 24 rows. */}
+      {/* Why Sync is greyed out comes first, right under the counts, before the list of modules. */}
       {tooMany && <div className="load-blocked" role="alert">
         <p>{tooManyToPutBack || tooMany}</p>
         <p><button type="button" className="text-button" onClick={onEdit}>Edit {set.name}</button></p>

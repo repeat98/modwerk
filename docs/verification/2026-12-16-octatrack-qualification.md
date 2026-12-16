@@ -2,7 +2,7 @@
 
 **Playback with the current 76 packages ran for 290,991 measured frames without a held frame or skipped render on the development build.** The release image restored the saved eight modules and passed two stopped trials with six more effects. There was a CPU warning during loading. The release image also had 67 late entries by the first counter read. See the limits below.
 
-Tested on a unit: MKII, OS 1.40C, RAM boots 1339 and 1340. See the [build identities, software checks, emulator and earlier 77-module trials](2026-12-16-octatrack-large-set-timing.md) and [individual profiles](2026-12-16-octatrack-module-load.md). No POLY8 or unpublished module updates in these runs.
+Tested on a unit: MKII, OS 1.40C, RAM boots 1339, 1340 and 1342. See the [build identities, software checks, emulator and earlier 77-module trials](2026-12-16-octatrack-large-set-timing.md) and [individual profiles](2026-12-16-octatrack-module-load.md). No POLY8 or unpublished module updates in these runs.
 
 ## Playback on the development build
 
@@ -18,7 +18,7 @@ Boot 1339, `04ff9c35`. The start of the boot already had 64 waits. Read and clea
 | C05, current 76 | 11 | 246,259 | 48.557% | 94.661% | 61.884% | 10.985 µs |
 | C01, no trigs, current 76 | 2 | 44,732 | 34.683% | 52.287% | 49.847% | 8.326 µs |
 
-The stopped set averaged 34.489% of a frame and peaked at 51.899%. The empty C05 controls were 39.071% before and 39.385% after. The set added **9.329 percentage points** over their mean. The [run with the two draft updates](2026-12-16-octatrack-module-load.md#combined-playback-repeat-on-boot-1337) added 3.126 points. The difference of 6.203 points is encouraging, but the drafts had just one C05 window on another boot. Neither draft ships here.
+The stopped set averaged 34.489% of a frame and peaked at 51.899%. The empty C05 controls were 39.071% before and 39.385% after, with peaks of 80.466% and 79.990%. Both kept the same stock FILTER and DELAY assignments as the 76-module trial. System functions can run automatically. Average DSP readings on T1–4 and T5–8 went from 38.36% and 45.39% in the controls to 39.51% and 45.07% with 76. The frame peak cannot be assigned to an individual module. The set added **9.329 percentage points** over their mean. The [run with the two draft updates](2026-12-16-octatrack-module-load.md#combined-playback-repeat-on-boot-1337) added 3.126 points. The difference of 6.203 points is encouraging, but the drafts had just one C05 window on another boot. Neither draft ships here.
 
 ## Two trials on the release image
 
@@ -36,6 +36,31 @@ Add VCA160, E-Verb, Tuned Comb, Air Chorus, TZ Flanger and Mini Verb in that ord
 | Return to installed base | A RAM boot can change the restored set | Compare 0.8.5 `ddb56b72` on boot 1341 with boot 1338 | Stopped, eight saved and live modules in order, same effect numbers and full digest. No missing references. |
 
 Only the already matching test Part was saved for RELOAD. No project save, card sync, Keep or flash. No recovery required in this pass.
+
+## Set limit of 48
+
+On the MKII, 0.8.7 release `34f819c1` boot 1342, a 30 s stopped trial added 40 packages to the eight restored from the card. The 523,176-byte USB update took 8.977 s to reach trial. All 48 runtime IDs matched and 21 effects had distinct numbers. The log showed zero skipped renders and zero entries beyond 190 µs before load, immediately after, every five seconds and after Undo. No new incidents. Undo took 8.523 s. The eight saved and live modules, order, effect numbers and full set digest matched boot 1341 with zero missing references.
+
+The site prepared three 48-module sets for both USB and card, using the release catalogue. The small and large examples sort the 84 available individual USB packages by installed allocation and take the lowest and highest 48. USB Audio variants are outside this comparison. The mixed example is the one tried on the unit.
+
+| 48 installed | Module pool used | Remaining out of 2 MiB |
+| --- | ---: | ---: |
+| Smallest allocations | 159,552 B | 1,937,600 B |
+| Mixed | 902,704 B | 1,194,448 B |
+| Largest allocations | 1,238,176 B | 858,976 B |
+
+The current 76 used 1,221,552 B in the same calculation. Module memory alone cannot predict playback cost. Sync also has to fit the outgoing packages until it can roll back safely. A 49th selection was blocked, USB review and card preparation refused 49, and an older base missing screen support still refused the 48 with Tuner. No live sync or card write was attempted with 49.
+
+<details>
+<summary>Mixed set in order</summary>
+
+The first eight were already installed. USB update SHA-256 `8f6d950f4eed49b6a1313b065d8d4b479e601409882fa366b0de3ffaad67105b`.
+
+`scat-johnson`, `midiverb`, `loopbox`, `grainbox`, `cassettebox`, `amiga`, `fuzzbox`, `glitchbox`, `tuner`, `seq`, `repitch`, `euclid`, `everb`, `miniverb`, `vca160`, `tapehead`, `airwindows-chorus`, `lofi2`, `ring-sc`, `previewvol`, `apply-scene`, `vector`, `quantizer`, `tapeecho`, `bbd`, `playmodes`, `mute-modes`, `quantize-live-rec-toggle`, `direct-jump-kyoti`, `dejavu`, `arp-key-locks`, `beat-slicer`, `temp-save`, `slow-lfo`, `bar-led`, `tiempos`, `syntiz`, `ungemach`, `track-solo`, `pattern-sample-locks`, `midi-scenes`, `kits`, `scope`, `vibrato`, `ringbank`, `resonator`, `mackity`, `butter-fingers`.
+
+</details>
+
+The return to 0.8.5 on boot 1343 matched the original eight, their effect numbers and the full digest, with the transport stopped and no references missing. That 0.8.5 boot reported 75 entries beyond the wait window and zero skipped renders at the first read. The trial above was on the previous boot.
 
 ## Limits and player checks
 
