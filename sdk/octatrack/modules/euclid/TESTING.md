@@ -2,6 +2,19 @@
 
 Version: 0.1.6-experimental · author: [Jannik Aßfalg](https://github.com/repeat98)
 
+## C05 playback on the 0.8.7 development build, 16 December 2026
+
+Tested on an Octatrack MKII with OS 1.40C, development twin `04ff9c35`, boot 1335. Revision `161304221`, 0.1.6-experimental package SHA-256 `27263940b8322448b69e13dc1d11108c6b909f9ba2b2c33bb96824e44093adf6`. The same C05 pattern played throughout the comparisons. The numbers are the percentage of the whole audio frame used, including the base and pattern.
+
+| Installed alone | Unused during playback | T1 FX2, Euclid replacing DELAY | After Part reload |
+| --- | ---: | ---: | ---: |
+| 0.1.5 | 41.815% | 46.418% | 41.632% |
+| 0.1.6 | 39.380% | 46.429% | 39.260% |
+
+Unused readings are medians of three 8 s windows per package, with the order varied and four empty controls (median 39.382%). The draft saved 2.43 percentage points here. Each assigned reading covers one 8 s window, followed by one 5.8 s window after reload with the package still installed. The chooser and the live FX2 slot agreed before and after playback. RELOAD restored DELAY. The two assigned readings are too close to infer an improvement while the effect is running.
+
+No held frames, skipped renders or new incidents in the completed comparisons. Undo restored the empty set and digest, and the working Part matched the saved copy. Software procedure steps 1–4 and the 80 module-set and memory tests passed. A separate 20 s trial on an emulated MKII with both DSPs returned to the empty set. These measurements do not replace the release price, an audible check, a soak or a test of the shipping base.
+
 ## 0.1.6-experimental: one release, at rest on base 0.8.1 (25 November 2026)
 
 0.1.6 is now one release: the resting detours below (#1868) together with octabam's three DSP speed-ups (#2057, `filter.asm`), on main `75a8c5c69`. Packages were rebuilt in the pinned image (`build-modules-isolated.sh`, `modules:import --development`), and Euclid's and Tape Echo's standalone recipes re-pinned to the new `dsp-packages.json` and `filter.asm`. `octatrack:module-packages -- --check`: every package identical (Play Modes held, #764). Published package `27263940…`.
