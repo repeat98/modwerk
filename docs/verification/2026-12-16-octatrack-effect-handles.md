@@ -36,8 +36,8 @@ VCA160 also ran alone before the solo E-Verb trial. Each took 27 alone. The thre
 
 The original map of unused numbers was unavailable over USB. In a host replay with the seven occupied effect numbers, trying VCA160 alone and undoing it left 27 mapped to VCA160 without a live owner. The old loader then chose 27 twice even with E-Verb first. A solo E-Verb trial and Undo changed the next result to 27 and 15. The same sequence reproduced with the other pairs. With the allocator change each history published both rows in two calls. The new 32- and 128-ID tests cover a prior solo trial.
 
-An unchanged inventory does not imply an unchanged map. Reproduce against both histories when checking an ordering fix. The released unit demonstrated the symptom. The allocator change has only run on the host.
+An unchanged inventory does not imply an unchanged map. Reproduce against both histories when checking an ordering fix. The released unit demonstrated the symptom. The [0.8.7 development twin](2026-12-16-octatrack-base-0-8-7.md) then ran both orders of all three pairs, the six together and all 14 versions from #2990 on the unit. All trials and Undos completed. The separate 77-package stress trial logged a late entry.
 
-## Unit check still needed on the rebuilt base
+## Still to check
 
-On a test build, try each pair together and in reverse order, then a Part already using E-Verb. Check effect names, sound and Undo. Repeat with the larger set and verify Keep and reload on a test project. The host checks cover allocation and publication only.
+Repeat against the previous release and the candidate on the same bank. Exercise a Part already using E-Verb on hardware, verify effect names and sound, then test Keep and reload on a dedicated test project.

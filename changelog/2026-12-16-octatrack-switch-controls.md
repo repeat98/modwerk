@@ -1,1 +1,1 @@
-Effects with switches, including E-Verb, stay in the FX chooser when modules with custom knob icons are installed.
+Effects with stepped switches, including E-Verb, stay in the Octatrack FX chooser on the new base.
