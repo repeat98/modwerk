@@ -2,11 +2,11 @@
 
 ## 0.1.4-experimental
 
-**Private timing test, 16 December 2026.** On an Octatrack MKII running OS 1.40C, the repeats stayed in time for a 96-second USB recording at 134 BPM. The owner asked to keep this build for later listening. Listening and release qualification are pending.
+**Private timing test, 16 December 2026.** On an Octatrack MKII running OS 1.40C, the repeats stayed in time for a 96-second USB recording at 134 BPM. The owner reported a successful listening test after Keep. The owner approved release of 0.1.4 with the missing hardware checks disclosed.
 
 The tested package SHA-256 is `35690729fba9e330d68df624efb6fddb973d65ba90328d4a2c2948a59c088ac4`. The private package was built with `npm run module:dev -- scat-johnson --build-only` from local changes to `60b8c6f8402c`. A second build after adding the regression cases was byte-identical.
 
-See [timing measurements, edge cases and checks](evidence/2026-12-16-timing.md). All 26 isolated transitions were within 0.07 ms of the kick attack grid after a pattern-specific +1/192 shift of the loop trig. The DSP gate, host stress and compatibility checks passed. The release procedure stopped at step 1. The earlier owner approval and cost records cover the previous version, and the published packages still need a rebuild.
+See [timing measurements, edge cases and checks](evidence/2026-12-16-timing.md). All 26 isolated transitions were within 0.07 ms of the kick attack grid after a pattern-specific +1/192 shift of the loop trig. The DSP gate, host stress and compatibility checks passed. The MKII timing test used private package 35690729. The USB release package dc38e26a has the same code and data. Its cost and admission tests ran on the MKII. The scripted pass, soak, isolation with different settings, Part and project recall with the effect installed, and a cold restart after Keep are unverified on this version. The owner waived the outstanding hardware checks for 0.1.4 only.
 
 ## 0.1.2-experimental
 
