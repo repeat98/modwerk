@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import packageManifest from '../engine/assets/octatrack-module-packages.json'
 import { ModuleDetail } from '../components/ModuleDetail'
 import { AVAILABLE_MODULES, listedModules } from '../catalog/availability'
-import { MODULES } from '../catalog/modules'
+import { MODULES, PORT_AUTHORS } from '../catalog/modules'
 import { digiMatchesQuery } from '../catalog/module-search'
 import { communityModule } from '../community/modules'
 import { MODULE_DOCUMENTS_BY_ID } from '../catalog/documents'
@@ -84,6 +84,10 @@ describe('module detail parity across machines', () => {
       author: 'repeat98', authorName: original.authorName, maintainers: ['repeat98'],
     })
     expect(html).toContain('For @repeat98')
+  })
+
+  it('uses Sam Banks’ byline for the Digitakt II Verberation draft', () => {
+    expect(PORT_AUTHORS['digitakt-ii-verberation']).toEqual({ github: 'sambanks', name: 'Sam Banks' })
   })
 
   it.each(['resonator', 'scat-johnson'])('keeps the original %s author without a separate port credit', id => {

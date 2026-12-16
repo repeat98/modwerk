@@ -10,7 +10,7 @@ import { DISPLAY_AUTHORS, displayName, type ModuleContributor } from './module-a
 // unrelated modules on different machines can share an id. Ownership stays in the manifest.
 const digitaktIIPorts = new Set([
   'airwindows-chorus', 'fet76', 'flanger', 'fuzzbox', 'lofi2', 'mackity', 'midiverb',
-  'phaser', 'transient', 'tuned-comb', 'vca160', 'vibrato',
+  'phaser', 'transient', 'tuned-comb', 'vca160', 'verberation', 'vibrato',
 ])
 export const PORT_AUTHORS: Readonly<Record<string, Required<ModuleContributor>>> = {
   ...DISPLAY_AUTHORS,
