@@ -87,8 +87,8 @@ the tiles from the middle one round the ring. The lamps stay dark while the mark
 builds. The empty corner, the socket, blinks, and a light far off at trig 1 answers. The module runs along the
 trig row, turns up through the keys under the screen, enters it from below and docks;
 the screen's rows shudder. Its wave bends the screen like a lens as it passes,
-reveals MODWERK, **NEW / BETA** and the running base version and rolls on across
-the whole panel. It takes 3.5 s.
+reveals MODWERK and **NEW / BETA** and rolls on across the whole panel. It takes 3.5 s and ends on the same frame each
+time (`base_art.final_pixels`).
 
 Screen and lamps are one plane: the LCD sits in the panel (lamp positions from the
 stock lamp table at run time, 54.2 hundredths of a millimetre per pixel), so the
@@ -100,9 +100,9 @@ fixed colours, so there they are red.
 
 The base has its own compact art in `base.json`, with room between the elements: the
 mark at 29 px (the same frame, 3 x 3 grid of 5 px tiles and detached tile), MODWERK
-at 11 px tall, NEW and BETA in small 7 px type. On the Octatrack base,
-`build_core.py` gives the same `base-version.json` label to STATUS and the animation.
-Use `base_art.final_pixels(version, show_version=True)` for that frame.
+at 11 px tall, NEW and BETA in a small 7 px type, and where each sits. Since
+the 12 October 2026 merge of main the base uses the beta docking edition's art below
+(owner: the newer one); the version is in `boot_art.h` but not on the screen.
 `base_art.py` writes it as C data (`boot_art.h`) for `build_core.py` and gives the
 final frame to the tests. Changing either file changes the committed base
 (`src/engine/assets/octatrack-base-sources.json` records both), so the card builds'

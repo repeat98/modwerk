@@ -8,7 +8,7 @@
  * Docking: the mark's ninth dot is a module arriving. First the mark flies in: every pixel of the frame
  * and the tiles comes from far beyond the screen and lands, the frame clockwise, the tiles from the middle
  * one round the ring. The empty corner, the socket, blinks while a light far off on the trig row answers.
- * The module runs along the trig row, turns up into the screen and docks; its wave reveals MODWERK, NEW, BETA and
+ * The module runs along the trig row, turns up into the screen and docks; its wave reveals MODWERK, NEW and
  * the version and rolls on across the whole panel. The lamps stay dark while the mark builds, so the
  * module's light and then its wave are all the panel shows.
  *

@@ -1,1 +1,0 @@
-The Octatrack now shows the running base version below MODWERK during startup. After a USB update, an older card install’s name may still appear first. The animation shows the same version as PROJECT > MODWERK > STATUS.

@@ -227,13 +227,7 @@ stock. The base draws its own compact art from `base.json`, with room between th
 elements: the mark at 29 px (5 px tiles), MODWERK at 11 px tall, and NEW and BETA
 in the panel's small 7 px type.
 
-From Octatrack base 0.8.7, the animation also shows the running version below
-MODWERK. The build reads `base-version.json` once for both the animation and
-PROJECT > MODWERK > STATUS. The earlier name comes from the last card install.
-USB updates and RAM trials leave that header alone, so an older name can still
-appear first. Check the animation or STATUS for the running version.
-
-![Earlier MKII startup in the emulator, before the version line](media/startup/base-startup.gif)
+![MKII LCD capture of the base startup, from the real base image in the emulator](media/startup/base-startup.gif)
 
 Screen and lamps are one plane, so the module and the wave cross the screen's edge
 without a break; the lamps show nothing else, so the module's run and the wave stand
@@ -252,12 +246,8 @@ time, the stock compositor and LED routines, and the frame through the core's
 run time. The LCD's place on the MKII panel was measured against the panel drawing;
 on the MKI it is an estimate.
 
-Use `scripts/verify-startup-base.py --running-base` with the current checkout to
-check the exact digits, panel lamps and handover on both models. Supply the
-private build, stock MAIN and emulator paths with `--image`, `--stock` and `--emulator`.
-
-[Original verification record](media/startup/base-verification.json).
-The startup check boots the real base image (built with
+[Verification record](media/startup/base-verification.json).
+`scripts/verify-startup-base.py` boots the real base image (built with
 `build_core.py`, checked with `check_flash_safety.py`) and the stock image in the
 emulator with the boot logo on:
 
