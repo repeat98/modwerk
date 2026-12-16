@@ -38,6 +38,51 @@ async function fixture() {
 // Any catalog module will do; the announcement links to its page.
 const release = { slug: 'miniverb-update-2026-10-05', title: 'Mini Verb has a new release', body: 'Plain words about what changed and where to find it.', moduleId: 'miniverb' }
 
+describe('email frequency survey in the announcement card slot', () => {
+  it('lets admins open and close voting and read only aggregate totals', async () => {
+    const { call, member, admin } = await fixture(), reader = await member('surveyreader')
+    const settings = '/admin/email-frequency-survey', ballot = '/announcements/email-frequency-survey'
+    const feed = async () => (await (await call('/announcements/mine', 'GET', undefined, reader.session)).json()).showEmailFrequencySurvey
+    const setOpen = (open: boolean) => call(settings, 'PATCH', { open }, '', admin)
+    expect(await feed()).toBe(false)
+    expect((await call(settings, 'GET', undefined, reader.session)).status).toBe(403)
+    expect((await call(settings, 'PATCH', { open: true }, reader.session)).status).toBe(403)
+    expect((await call(settings, 'PATCH', { open: 'true' }, '', admin)).status).toBe(400)
+    expect(await (await setOpen(true)).json()).toEqual({ open: true, counts: { 'too-often': 0, 'about-right': 0, 'not-often-enough': 0 } })
+    expect(await feed()).toBe(true)
+    expect(await (await call('/announcements')).json()).toEqual({ items: [] })
+    expect((await call(ballot, 'POST', { answer: 'about-right' })).status).toBe(401)
+    expect((await call(ballot, 'POST', { answer: 'invalid' }, reader.session)).status).toBe(400)
+    expect((await setOpen(false)).status).toBe(200)
+    expect(await feed()).toBe(false)
+    // A card already visible when voting closes cannot add a late vote.
+    expect(await (await call(ballot, 'POST', { answer: 'about-right' }, reader.session)).json()).toEqual({ answer: null })
+  })
+
+  it('keeps the first decision across visits and excludes dismissals from totals', async () => {
+    const { call, member, announce, admin, db } = await fixture()
+    const voter = await member('surveyvoter'), skipper = await member('surveyskips'), other = await member('surveyother')
+    const settings = '/admin/email-frequency-survey', ballot = '/announcements/email-frequency-survey'
+    await announce({ ...release, visibility: 'public' })
+    await call(settings, 'PATCH', { open: true }, '', admin)
+    const submit = async (session: string, answer: string) => (await (await call(ballot, 'POST', { answer }, session)).json())
+
+    expect(await submit(voter.session, 'too-often')).toEqual({ answer: 'too-often' })
+    expect(await submit(voter.session, 'about-right')).toEqual({ answer: 'too-often' })
+    expect(await submit(skipper.session, 'dismissed')).toEqual({ answer: 'dismissed' })
+    expect(await submit(skipper.session, 'not-often-enough')).toEqual({ answer: 'dismissed' })
+    for (const [member, show] of [[voter, false], [skipper, false], [other, true]] as const) {
+      expect(await (await call('/announcements/mine', 'GET', undefined, member.session)).json()).toMatchObject({
+        showEmailFrequencySurvey: show, items: [{ title: release.title, seen: false }],
+      })
+    }
+    expect(await (await call(settings, 'GET', undefined, '', admin)).json()).toEqual({ open: true, counts: { 'too-often': 1, 'about-right': 0, 'not-often-enough': 0 } })
+    expect(await (await call('/auth/data-export', 'POST', { password }, voter.session)).json()).toMatchObject({ data: { emailFrequencySurvey: [{ answer: 'too-often' }] } })
+    expect((await call('/auth/account', 'DELETE', { confirm: 'DELETE', password }, voter.session)).status).toBe(200)
+    expect(db.prepare('SELECT answer FROM email_frequency_survey_responses').all()).toEqual([{ answer: 'dismissed' }])
+  })
+})
+
 describe('operator announcements in the bell', () => {
   it('lets only the operator send, list and remove them', async () => {
     const { call, member, announce, admin } = await fixture(), reader = await member('readerone')

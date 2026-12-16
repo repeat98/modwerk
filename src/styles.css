@@ -1346,6 +1346,7 @@ h1 { font-size: var(--text-xl); }
 .announcement-hint { margin: -8px 0 0; color: var(--muted); font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
 .announcement-preview .announcement-hint { margin: 10px 0 0; }
 .announcement-actions { display: flex; justify-content: flex-start; }
+.email-frequency-survey-admin .announcement-actions { gap: 8px; margin-top: 16px; }
 .announcement-preview { position: sticky; top: 16px; }
 .announcement-preview-label { margin: 0 0 9px; color: var(--text-secondary); font-size: 13px; }
 .announcement-preview-card { border: 1px solid var(--line); border-radius: var(--radius-md); overflow: hidden; background: var(--surface); }
@@ -1366,7 +1367,8 @@ h1 { font-size: var(--text-xl); }
 .public-announcement-credits:hover { color: var(--text); }
 .public-announcement-credits + .public-announcement-action { margin-top: 4px; }
 .public-announcement-action { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: var(--control-h); margin-top: 16px; padding: 4px 12px; border: 1px solid var(--control-border); border-radius: var(--radius-sm); background: var(--surface-raised); color: var(--text); font-size: 12px; font-weight: 600; }
-.public-announcement-action:hover { background: var(--surface-hover); }
+.public-announcement-action:not(:disabled):hover { background: var(--surface-hover); }
+.public-announcement-action:disabled { opacity: .6; }
 .public-announcement-action img { flex-shrink: 0; }
 .public-announcement-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
 .public-announcement-actions .public-announcement-action { margin-top: 0; }
