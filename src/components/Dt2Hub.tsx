@@ -190,7 +190,7 @@ export function Dt2Hub({ view, link: given, sets, selectedId, header, grid, onSe
             ? <>Your Digitakt II runs {localInstall.version}. You can sync effects from <a className="text-button" href="#digitakt-ii/set">your set</a>.
               {!localInstall.previous && <> After you Keep the set, <a className="text-button" href="?dt2-update#digitakt-ii/setup">test the update</a>.</>}</>
             : compatible ? <>This base can sync effects from <a className="text-button" href="#digitakt-ii/set">your set</a>.
-              {!localInstall && <> Update the base for one progress bar on the Digitakt II throughout the sync.</>}</>
+              {!localInstall && <> Update to base {DT2_BASE_VERSION} to choose your startup animation.</>}</>
             : localInstall?.previous && connected
             ? <>The first test build is installed. Leave your effects assigned. This update checks the saved modules after restart.</>
             : connected ? <>Your Digitakt II runs the Modwerk base {version}.{needsBase && <> {differentBuild ? 'Update to the matching build of this version to sync your sets.' : `Update to base ${DT2_BASE_VERSION} to sync your sets.`} Your kept modules stay on the +Drive.</>}</>

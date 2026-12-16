@@ -213,8 +213,14 @@ export const BASE_HISTORY: Record<BaseMachineId, [BaseRelease, ...BaseRelease[]]
 
 // The installer and Setup read the same version pin. Keep the Worker independent
 // of the browser installer, including its local development builds.
-export const DT2_BASE_VERSION: string = '0.3.0'
-if (DT2_BASE_VERSION === '0.3.0') BASE_HISTORY['digitakt-ii'].unshift({
+export const DT2_BASE_VERSION: string = '0.3.1'
+BASE_HISTORY['digitakt-ii'].unshift({
+  version: DT2_BASE_VERSION, title: 'Choose your startup animation', note: '2026-12-16-digitakt-ii-boot-animation',
+  changes: [
+    { area: 'Startup', detail: 'The original Elektron animation plays by default. To see the Modwerk spiral, stop playback and choose MODWERK in SETTINGS › MODWERK › SETTINGS › BOOT ANIMATION. Choose ORIGINAL to switch back. The change takes effect on the next start.' },
+    { area: 'SRC', detail: 'Added audio machines appear after GRID and above the MIDI divider in both selectors.' },
+  ],
+}, {
   version: '0.3.0', title: 'Choose your insert and send effects', note: '2026-12-12-digitakt-ii-beta-candidate',
   changes: [
     { area: 'Sync', detail: 'Follow the whole set on one progress bar on your Digitakt II.' },

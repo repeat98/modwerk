@@ -14,7 +14,7 @@ to compile the independent USB files. A controller export alone cannot install a
 Each folder here is one effect for the Digitakt II's sound chip (ADSP-21569, 32-bit float, 48 kHz, 32-sample
 blocks). On a development base the records generated from each effect.json supply the tag, controls,
 and provisional prices. The sound code is installed independently in one USB module per effect.
-Only acknowledged engines appear in the FX and send lists. The 0.3.0 release uses layout 3 with fourteen fixed slots.
+Only acknowledged engines appear in the FX and send lists. Bases 0.3.0 and 0.3.1 use layout 3 with fourteen fixed slots.
 
 ## Development layout 4
 

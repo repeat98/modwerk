@@ -104,7 +104,7 @@ Redraw the icons with `tools/menu_icons.py`. The released title icon uses `publi
   and a page inside one uses 4. With equal tags, NO jumps two levels. Bitmaps and icons count rows upward from the
   bottom. Rows on a plain page start their label 12 px in, after an icon slot. A switch row belongs on a
   settings page (`0x4011ac88`, columns 0x40 and 0x80, as SYNC) with its box at the row's x + 11.
-- **Package admission** checks memory. The [0.3.0 candidate](#development-fx-packages) also checks sound-chip load when selecting effects.
+- **Package admission** checks memory. The [USB effects loader](#development-fx-packages) also checks sound-chip load when selecting effects.
 - **Universal SysEx:** stock answers `F0 7E 7F 06 01 F7` with `F0 7E 00 7C 00 F7` (its RPC's wait), not an identity
   reply; `F0 7E` branches off at 0x4011fffc, before the link's site.
 - **`screen` runs one frame behind** a key press: read it twice. Over the link, press one key and look before the
@@ -186,7 +186,7 @@ btzz5w8w5d-star's work. Stock firmware stays private.
 
 ## Development FX packages
 
-The private 0.3.0 candidate and matching development builds support these packages.
+Bases 0.3.0 and 0.3.1 and matching development builds support these packages.
 The released 0.2.1 does not. Match the controller CRC, length and release flag for sync.
 Before an OS update, check the USB port pair, running base and saved module hashes and switches again.
 Only the exact installer target confirms the update. For a reinstall, compare ticks with the last
