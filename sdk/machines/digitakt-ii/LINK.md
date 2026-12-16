@@ -21,7 +21,7 @@ host that stops reading never holds the UI task.
 
 ## Tools
 
-- `tools/dt2_link.py`: `ident`, `load`, `diag`, `screen`, `press`/`hold`/`let`/`turn`, `ramboot`, `loader`, `mods`, `set`,
+- `tools/dt2_link.py` supports `ident`, `load [--cycles]`, `diag`, `screen`, `press`/`hold`/`let`/`turn`, `ramboot`, `loader`, `mods`, `set`,
   `try MODULE.mwrm [--seconds N] [--keep]`, `remove`, `keep`, `undo`.
 - The developer MCP with `--elektron-midi` ([FRONTEND_MCP.md](../../../docs/FRONTEND_MCP.md#a-digitakt-ii-over-its-link)):
   `device_status` (and the image in `--elektron-images` whose set the unit runs), `device_load`, `device_log`, and

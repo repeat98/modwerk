@@ -1,12 +1,29 @@
 # Digitakt II: release tests a unit runs by hand
 
-Use the [USB link](LINK.md) for identity, inventory, load and trials during [steps 6 to 10](../../../docs/TEST_PROCEDURE.md). A base release or module that adds sound processing still needs these three checks on the exact image identified by its SHA-256.
+Use the [USB link](LINK.md) for identity, inventory, load and trials during [steps 6–10](../../../docs/TEST_PROCEDURE.md#what-a-base-adds). Test the installed image named by its SHA-256. Label tester reports as reported and missing observations as “not run”.
 
-1. USB and Overbridge with the base installed.
-2. A long session.
-3. Headroom, measured on the unit.
+## Choose the test plan
 
-They prove what they measure on the unit that ran them, nothing else. "Not run" is a valid result. Write down what you saw, and keep what a tester reports labelled as reported.
+Use **full testing** (sections 1–3) for first releases and modules that add sound processing. Base updates also take the full plan unless the comparison and review below support **focused testing**. An unverified build, a changed audio path or a regression always requires full testing.
+
+For a base update, [build the private candidate](#rehearse-the-release) first. Before changing the installer pins, use the published release's merge commit and your own stock OS file. Save the output alongside the candidate.
+
+```sh
+node scripts/digitakt-ii-test-plan.mjs --from RELEASE_COMMIT --stock /private/OS1.17.syx --candidate /private/new-candidate
+```
+
+The command rebuilds the published image and relinks the candidate. It checks the images, controller identity, sections, FX slots and sends, package identities and files, shared code, source hashes and hooks. Only MAIN may differ. Errors or a full recommendation rule out the shorter run.
+
+A focused recommendation still needs a review of **every change since that release**, including the preference header `setstore.h`, build settings and controller hooks. Record which changes reach production. A new menu, separate preference or display order can qualify. Changes to sound, real-time scheduling, USB protocols, memory ownership, loader behavior, saved set or kit formats, firmware recovery or the DSP guard require full testing even with identical sound-chip bytes. Link earlier observations with their original builds and workloads. Missing evidence cannot be carried forward. If an earlier qualification was incomplete, limit a focused update to beta and list the open checks.
+
+## Focused update
+
+Use the [same preparations](#before-you-start) and run [USB and Overbridge](#1-usb-and-overbridge-with-the-base-installed) on the candidate. Keep the software, compatibility, set trial, Undo and restore checks. Exercise every changed path, its failure cases and the neighboring controls. The following replaces only the hour and load ladder in sections 2–3.
+
+1. Verify the release controller CRC and length, enabled modules, hashes and saved generation. Compare before and after normal restarts. A SETTINGS-held start must skip restore once. The next normal start must recover the saved set. Exercise the new behavior in both directions. Check the original kit and module settings after saving and reloading the scratch project.
+2. Record **15–20 minutes** of playback with the same USB setup as section 2. Include at least five minutes of busy A03, pattern changes through A01–A04 and the live edits from section 2. Repeat a project switch and reload. Listen, check the panel and scan the recording. Apply section 2's pass criteria.
+3. Include at least one continuous minute of A03 with the heaviest supported assignments actually processing. In the [unit queue](../../../docs/UNIT_QUEUE.md), sample `dt2_link.py load --cycles` before, during and after, allowing a full half-second window after playback. Record the workload, active effects, advancing windows, measured block count and worst peak since boot before restarting. Require at least **100,000 cycles remaining** (peak at most 566,667 of 666,667). This measures the observed run only. It cannot establish the ladder boundary.
+4. An unexpected identity, incomplete measurement, load regression, bypass, audio fault, freeze or failed recall stops qualification. Investigate and return to the full plan. If the set or workload cannot be verified, leave it open. Only the owner installs or power cycles the instrument.
 
 ## Rehearse the release
 
@@ -84,8 +101,7 @@ Use `--grid` with the pattern's step length on a pattern of short drums, so the 
 
 ## 3. Headroom, measured on the unit
 
-The 0.3.0 candidate uses the [controller’s live DSP guard](elekloader/base/insert-fx-setup.c).
-It estimates the cost of a new selection from the busiest block in the last four seconds,
+The [live DSP guard](elekloader/base/insert-fx-setup.c) estimates the cost of a new selection from the busiest block in the last four seconds,
 recent changes and provisional per-effect costs. It uses a stock floor of about 68%.
 An increase of up to 2% of a block can pass even above the normal 95% selection limit.
 Two consecutive half-second windows above 99% can temporarily bypass an effect.
@@ -108,16 +124,16 @@ shows how the same instruction count gave very different timings in L1 and L2.
 
 The last clean K is the headroom H, in cycles, with stock at its busiest and the image's modules at their worst case. Stock's real cost in that block is then 666,667 − H cycles. Over the emulator's 342,016 instructions for the same scene, that gives the real factor. Without modules, the budget becomes 0.85 × 666,667 − (666,667 − H) = H − 100,000 cycles: the 15 % margin stays free. A set of modules costs the difference between its H and the base-only H. That difference is the figure to compare with the cost the packages declare.
 
-Pass for a release: with the release's own set at its worst case, H is at least 100,000 (the 15 % margin). A set that leaves less has declared too low a cost, or the budget is too large.
+Pass for the full plan: with the release's own set at its worst case, H is at least 100,000 (the 15 % margin). A set that leaves less has declared too low a cost, or the budget is too large.
 
 ## The record
 
-Put the results in the release's verification record, one table per test:
+Name the plan and justify it in the verification record. Separate the candidate results, earlier evidence and checks still open. Include the following for each test.
 
 - the image's full SHA-256;
 - the unit, its OS (1.17) and the USB mode;
 - each step and what you saw;
 - each recording's scan summary;
-- for headroom, every ladder step you ran with its result, and the H you found.
+- for the full plan, each ladder step and measured H. For focused testing, the observed peak and remaining cycles. Mark the hour and ladder as outside the focused run.
 
 Record a skipped step as “not run” with the reason. For [USB effects](LINK.md#development-fx-packages), also record the individual package hashes. A controller-only RAM boot cannot test a change to the sound-chip receiver.

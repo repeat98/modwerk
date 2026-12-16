@@ -21,7 +21,23 @@
 
 USB binding preflight passed. The test procedure passed steps 1 and 3. The SDK reported 1,175 cases executed and 93 skips, excluding unchanged builder parity tests. All 208 focused installer, linker and FX tests passed in the private copy. The emulator ran separately.
 
-The owner still needs to check both visible intros, LEDs, SETTINGS recovery, restored modules, SRC, audio, USB and Overbridge, long playback and headroom on this exact build. The following earlier results concern different images.
+### Focused beta update from 0.3.0
+
+**Hardware pending.** The [comparison and controller review](../../sdk/machines/digitakt-ii/RELEASE_TESTS.md#choose-the-test-plan) support focused testing for this image. Reproduce before changing the installer pins with `node scripts/digitakt-ii-test-plan.mjs --from 7ee1aaf82b04 --stock /private/OS1.17.syx --candidate /private/new-candidate`.
+
+- Published image `e40cbc271e497b5ee867486634b9d1a5589654e75f8a7aef0809cd4a8c5ba073`. The command reproduced that image and the exact 0.3.1 image and controller above. Only MAIN changed. Both sound-chip sections hash to `e7aeb4d59a9a4a231c77eeae4948ebafb5612a682bb6e3d46ad37df1b02c5ed8`.
+- Both use layout 3, the same 14 slots and sends, shared runtime and machine includes. All 18 package identities matched (digest `b8729203e592d660006f06f98ac6ba7dc0ee93269c02de91f47a83ed257c6f9c`), as did the public package files and member download pin. Earlier per-effect measurements retain their original scope.
+- Nine compiled controller sources differ. The setstore.h change only declares the new preference functions. The intro starts after mount, the menu and runtime rows expose the setting, and the set store recognizes a separate BOOT.MWB record. The boot read samples SETTINGS earlier and honors the existing restore skip. The set indexes, kit format and firmware recovery path are unchanged. The new sites enter the two intro hooks and the SRC grouping function in both selectors. The remaining changes cover version and comments. The fifteenth FX slot and trial heartbeat patch are development-only.
+- [0.3.0 on USB](2026-12-12-digitakt-ii-isolated-usb.md) ran isolated notes for an hour with transport stopped. The [development playback runs](2026-12-12-digitakt-ii-endurance.md) measured individual workloads. Neither proves an uninterrupted sequencer hour or a calibrated headroom boundary. Both remain open for full qualification.
+
+Use the [focused run](../../sdk/machines/digitakt-ii/RELEASE_TESTS.md#focused-update) on the installed 0.3.1 controller. The owner performs the installation, power cycles and listening.
+
+| Candidate check | Expected result | Status |
+| --- | --- | --- |
+| Startup and recovery | ORIGINAL on a clean start. Highlighting, NO and attempts during playback leave the choice alone. MODWERK after YES while stopped, ORIGINAL again after switching back. Observe animation and LEDs. SETTINGS skips restore once. The next normal start restores the set. | Not run |
+| Saved set, Undo, SRC and recall | Compare hashes, switches, generation and kit assignments. Save and reload a scratch project. Check both SRC selectors and preserved machine types. | Not run |
+| USB modes and Overbridge | Run section 1 on the installed image and compare with stock. | Not run |
+| Busy playback and load | Record 15–20 minutes including A03 and pattern changes. Scan the recording. Require at least 100,000 observed cycles remaining with no bypass. Escalate a fault or uncertain measurement to full testing. | Not run |
 
 ## Earlier builds
 

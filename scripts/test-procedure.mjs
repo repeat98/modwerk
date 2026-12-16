@@ -101,6 +101,18 @@ export const BY_HAND = {
     'USB captures of MAIN with the large set installed, across Part switches and pattern changes, checked for dropouts'],
 }
 
+// Scope the manual release work. The runner still reports every unobserved hardware step as not run.
+const dt2Base = ctx => ctx.kind === 'base' && ctx.machine === 'digitakt-ii'
+const dt2Checks = 'sdk/machines/digitakt-ii/RELEASE_TESTS.md'
+const byHand = ctx => dt2Base(ctx) ? [
+  'Compare the candidate with the published base using scripts/digitakt-ii-test-plan.mjs. Review the controller diff and record the scope using ' + dt2Checks + '',
+  'Check the exact controller and saved modules over USB. Measure playback load and compare the restored set.',
+] : BY_HAND[ctx.kind]
+const developerItems = ctx => dt2Base(ctx) ? [
+  'Follow ' + dt2Checks + '. Use the full plan unless the comparison and review support focused testing',
+  'Check each changed control, both cold starts, recovery, project recall, USB and Overbridge. Record the playback run and DSP peak.',
+] : DEVELOPER[ctx.kind]
+
 /** The fixed steps, in order. `unit` steps need the shared session; `hand` steps are never automated. */
 export const STEPS = [
   { id: 'software', title: 'Software checks', applies: 'both' },
@@ -211,6 +223,7 @@ function machinePlan(step, ctx) {
   }
   const own = MACHINE_STEPS[ctx.machine]?.[step.id]
   if (own) return own(ctx, image)
+  if (dt2Base(ctx) && step.unit) return { skip: 'Digitakt II needs a manual USB run. See ' + dt2Checks + ' for the release plan.' }
   return { skip: (GAP[step.id] ?? GAP.unit)(name) }
 }
 
@@ -285,8 +298,8 @@ export function plan(step, ctx) {
         ...(module ? [...(ctx.instances !== false ? ['--curve', ctx.curveTracks ?? CURVE_TRACKS] : []), ...(ctx.pickPattern ? ['--pick-pattern', ctx.pickPattern] : []), ...(ctx.measurePattern ? ['--measure-pattern', ctx.measurePattern] : []), pkg] : ctx.priceModules ?? []))] }
     case 'restore':
       return { commands: [node('scripts/device.mjs', 'do', 'inventory', '--socket', ctx.share), partRestore(ctx)], compare: 'unit-read', compareAt: 0, why: NOT_PUT_BACK }
-    case 'by-hand': return { todo: BY_HAND[ctx.kind] }
-    case 'developer': return { todo: DEVELOPER[ctx.kind] }
+    case 'by-hand': return { todo: byHand(ctx) }
+    case 'developer': return { todo: developerItems(ctx) }
   }
   throw new Error('No step ' + step.id)
 }
@@ -515,7 +528,7 @@ export function recordMarkdown(record) {
     'Derive them from what the change touches and run each one (docs/TEST_PROCEDURE.md#edge-cases). A start, from the manifest and the changed files:', '',
     ...(record.edgeCases.suggested.length ? record.edgeCases.suggested.map(s => `- ${s.touches}: ${s.ask} (docs/${s.see})`) : ['- nothing matched: read the diff']), '',
     '| Case | Why this change makes it a risk | How run | Result |', '|---|---|---|---|', '| | | | |', '',
-    '#### Left for the submitter at their unit', '', ...DEVELOPER[target.kind].map(item => '- ' + item), '',
+    '#### Left for the submitter at their unit', '', ...developerItems(target).map(item => '- ' + item), '',
     '#### For the pull request', '',
     unitRan && sha ? `Tested on a unit: package ${sha.slice(0, 12)}, <model and OS>, test:procedure steps ${steps.map((s, i) => s.unit && s.status === 'passed' ? i + 1 : null).filter(Boolean).join(', ')}; the developer's stage <done or not yet>.`
       : emulated ? 'Not tested on a unit: steps 6 to 10 ran on the emulator only (--target emulator), which is not hardware evidence.'
@@ -626,7 +639,7 @@ export function record(ctx, steps, { started, finished, command }) {
     target: ctx.kind === 'base' ? { kind: 'base', machine: ctx.machine, version: ctx.version } : { kind: 'module', id: ctx.id, version: ctx.version, machine: ctx.machine, draft: !!ctx.draft },
     build: ctx.build, unit: { ...ctx.unit, share: ctx.share, target: ctx.target ?? 'unit' },
     steps, edgeCases: { suggested: suggestEdgeCases({ kind: ctx.kind, manifest: ctx.manifest, files: ctx.files ?? [] }), cases: [] },
-    developer: { status: 'to do', items: DEVELOPER[ctx.kind] } }
+    developer: { status: 'to do', items: developerItems(ctx) } }
 }
 
 function realDeps(root) {
