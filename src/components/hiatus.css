@@ -28,7 +28,7 @@
   color: var(--faint);
   font-size: .8125rem;
 }
-.hiatus-legacy:hover, .hiatus-footer a:hover, .hiatus-notice a:hover {
+.hiatus-legacy:hover, .hiatus-footer a:hover {
   color: var(--text);
   text-decoration: underline;
   text-underline-offset: .22em;
@@ -218,27 +218,19 @@
 .hiatus-page .guidelines-index { top: 5rem; }
 .hiatus-page .guidelines-rules h2 { scroll-margin-top: 5.5rem; }
 .hiatus-footer { justify-content: center; gap: 1.5rem; border-top: 1px solid var(--line); padding-block: 1rem; }
-.hiatus-notice {
+.sidebar-bottom:has(> .hiatus-note) { padding-top: 0; }
+.sidebar-bottom .hiatus-note {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0 16px;
-  margin: -4px 0 20px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--chrome-edge);
-}
-.hiatus-notice a {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: var(--text-base);
-  font-weight: 500;
-  min-height: var(--control-h);
+  gap: 10px;
+  min-height: max(42px, var(--control-h));
+  padding: 4px 10px;
+  box-shadow: inset 0 1px var(--chrome-edge);
   color: var(--muted);
+  font-size: var(--text-sm);
 }
-.hiatus-notice a:first-child { color: var(--accent); font-weight: 600; }
-.hiatus-notice svg:first-child { color: var(--brand); stroke-width: 3; }
+.sidebar-bottom .hiatus-note:hover { color: var(--text); background: var(--surface-hover); border-radius: var(--radius-sm); }
+.hiatus-note svg, .mobile-menu-group > a[href="#hiatus"] svg { color: var(--brand); stroke-width: 3; }
 :root[data-shell='desktop'] .hiatus-masthead { -webkit-app-region: drag; padding-right: var(--window-controls); }
 :root[data-shell='desktop'] .hiatus-masthead a { -webkit-app-region: no-drag; }
 :root[data-shell='desktop'][data-platform='darwin'] .hiatus-masthead { padding-left: 4rem; }
