@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react'
 
-/** In the old interface, browsing and backups remain available throughout the hiatus. */
+/** Only the firmware pause limits the workspace. The home page may still show the note. */
 export const HiatusContext = createContext(false)
 export const useHiatus = () => useContext(HiatusContext)

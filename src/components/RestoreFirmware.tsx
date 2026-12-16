@@ -17,10 +17,10 @@ const machines: Record<string, string> = {
 const elektron = 'https://www.elektron.se/support-downloads/'
 const zoom = 'https://zoomcorp.com/en/us/multi-effects/multistomp-pedals/ms-70cdr/ms-70cdr-support/'
 
-export function RestoreFirmware({ machine }: { machine?: string }) {
+export function RestoreFirmware({ machine, firmwarePaused }: { machine?: string; firmwarePaused: boolean }) {
   const [id, setId] = useState(machine && Object.hasOwn(machines, machine) ? machine : 'octatrack')
   return <div className="hiatus-restore-layout">
-    <RestoreNote id={id} />
+    <RestoreNote id={id} firmwarePaused={firmwarePaused} />
     <div className="hiatus-restore">
       <p>Choose your instrument to find the original firmware and instructions from the manufacturer.</p>
       <label htmlFor="restore-model">Your instrument</label>
@@ -34,7 +34,7 @@ export function RestoreFirmware({ machine }: { machine?: string }) {
   </div>
 }
 
-function RestoreNote({ id }: { id: string }) {
+function RestoreNote({ id, firmwarePaused }: { id: string; firmwarePaused: boolean }) {
   const pedal = id === 'zoom-ms-70cdr'
   const samples = ['octatrack', 'digitakt', 'digitakt-ii', 'analog-rytm-mkii'].includes(id)
   const backup = pedal ? 'effects and patches' : samples ? 'projects, sounds, samples and module sets' : 'projects, sounds and module sets'
@@ -44,7 +44,7 @@ function RestoreNote({ id }: { id: string }) {
     <h3><Icon name="shield" size={18} />Before you restore</h3>
     <div aria-live="polite" aria-atomic="true">
       <p>Back up your {backup} first.</p>
-      <p>During the hiatus, you won’t be able to reinstall {pedal ? 'the base or effects' : 'the Modwerk base'} through this site.</p>
+      {firmwarePaused && <p>During the hiatus, you won’t be able to reinstall {pedal ? 'the base or effects' : 'the Modwerk base'} through this site.</p>}
     </div>
   </aside>
 }
