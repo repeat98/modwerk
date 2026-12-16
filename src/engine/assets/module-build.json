@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "kind": "source-packages",
-  "sourceCommit": "b5227f0752ddf3de408ea0780e757bcfeb6049bc",
+  "sourceCommit": "0f6ace8b686bdd458e5681a7ce0087d9542ccab6",
   "nativeRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
-  "sourceTreeSha256": "d7cb725e551e2f0e5d4e418c86e0dcc4665556d9fd48bc28386ef1b19bc90356",
-  "compilerSha256": "0db5d3a614c5b07a05cabea5044d6275205dec92008d9fa1bdcb8ec607bdb356",
+  "sourceTreeSha256": "f331d16bdae64c29fa06e13129bbf1ee27029e21fd9292d2ac2fab9af6c7ee6f",
+  "compilerSha256": "0ae65ae8385564e1055396922933f5a20bc2e250853a7ad746e6c2e118ef4043",
   "moduleVersions": {
     "miniverb": "0.2.3-experimental",
     "tapeecho": "0.1.9-experimental",
@@ -36,6 +36,8 @@
     "verberation": "0.1.0-experimental",
     "flanger": "0.1.0-experimental",
     "phaser": "0.1.0-experimental",
+    "tuned-comb": "0.1.0-experimental",
+    "echohall": "0.1.0",
     "analog-bassdrum": "0.1.7-experimental",
     "usb-audio-out-tracks-main-cue": "0.4.3-experimental",
     "quantizer": "0.1.5-experimental",
@@ -45,7 +47,7 @@
     "sidechain-compressor": "0.2.2-experimental",
     "vector": "0.3.2-experimental",
     "playmodes": "0.2.1-experimental",
-    "mute-modes": "0.2.4-experimental",
+    "mute-modes": "0.2.5-experimental",
     "recorder-loop-fix": "0.1.0-experimental",
     "poly8": "0.3.3-experimental",
     "output-matrix": "0.2.0-experimental",
@@ -60,16 +62,19 @@
     "slow-lfo": "0.1.0-experimental",
     "bar-led": "0.1.0-experimental",
     "stem-rec": "0.1.0-experimental",
-    "songbook": "0.2.1-experimental",
+    "songbook": "0.2.3-experimental",
     "arr-rows": "0.2.0-experimental",
     "smart-reload": "0.1.0-experimental",
     "defrost": "0.1.0-experimental",
-    "bounce": "0.4.0-experimental"
+    "bounce": "0.5.0-experimental",
+    "cx-osc": "0.1.0-experimental",
+    "pickup-free-loop": "0.1.0-experimental",
+    "play-start": "0.2.0-experimental"
   },
   "files": {
     "dsp-packages.json": {
-      "bytes": 202920,
-      "sha256": "6def9a6a75f8f727a099fac3c73bb0bb3877fe1759d300ed5cd15e5a1ad4de3c"
+      "bytes": 219788,
+      "sha256": "6b03bac99d3f251ede356c1c8644ac48994a617e608dbccf801083eda897f220"
     },
     "resident-dsp.json": {
       "bytes": 6981,
@@ -88,20 +93,20 @@
       "sha256": "f4b17e0eb4e297e6dbfc61781fe5aed41262c1e7263e42579184c7cc15fa843e"
     },
     "menu-recipes.json": {
-      "bytes": 52522,
-      "sha256": "6f57f47350f66121ee6e94b7fba96a9d9f141c967e8aef6e6468d3da16ce145e"
+      "bytes": 55100,
+      "sha256": "521a113a0567eb187168fb4ea8a57fa5c71d0041a90469a6aaea6fbb2cd88800"
     },
     "descriptor-recipes.json": {
-      "bytes": 204533,
-      "sha256": "0da2e3ce60ce91fed4284e427d63897a04169384634bf54c55020e0478efe1b2"
+      "bytes": 217736,
+      "sha256": "e2965d86708e4e86409d0b8d8179f96e5e69b6639dc947e09f573337f352d86c"
     },
     "platform-writes.json": {
       "bytes": 15585,
       "sha256": "6f4823e51ae30e79f387f2e83dc684c74c7547be223f2e4246c7d51096aa6df5"
     },
     "requested-packages.json": {
-      "bytes": 1578125,
-      "sha256": "4985f573c9dda63630ce19241241c784faa701f578c25be4f997b6819705f23c"
+      "bytes": 1779309,
+      "sha256": "cc4cbd59088620d3e5ef023fe54f30a44fafcb55f1672d57a9d78f1f5ce12f45"
     },
     "utility-packages.json": {
       "bytes": 11735,

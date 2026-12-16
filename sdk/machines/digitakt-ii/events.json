@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "device": "digitakt-ii",
+  "os": "1.17",
+  "about": "The Digitakt II base's hooks and tables a runtime package can reach, by the runtime loader's hook index (sdk/runtime/loader/loader.h). 0-3 are every core's events, dispatched by base/runtime.c. From 4 on: a table is a row the loader fills with each live module's handler or record, in (order, module id) order, which the base walks after the records linked into the build (the flashed modules'); a raise is a base entry the loader writes into a package's zero word raise_<event> when it loads it, so a package reaches base code and data without binding to a base build. events.py generates the loader's header (elekloader/base/runtime_events.h) and the empty dispatch range (runtime_events.s).",
+  "events": [
+    {"event": "ev_tick", "index": 0, "kind": "core", "prototype": "void f(void *ctrl)"},
+    {"event": "ev_draw", "index": 1, "kind": "core", "prototype": "void f(void *bmp, void *ctrl)"},
+    {"event": "ev_key", "index": 2, "kind": "core", "prototype": "int f(void *brain, void *event)"},
+    {"event": "ev_enc", "index": 3, "kind": "core", "prototype": "int f(void *brain, void *event)"},
+    {"event": "ev_settings", "index": 4, "kind": "table", "room": 4, "prototype": "void f(void *menu)",
+     "walker": "base/runtime.c mw_runtime_settings, after the linked ev_settings handlers; a row a package adds runs through a base proxy that does nothing once the module is gone"},
+    {"event": "ev_seq_note", "index": 5, "kind": "table", "room": 4, "prototype": "int32_t f(const struct dt2_seq_note_context *context, uint32_t pitch)",
+     "walker": "modwerk/seq-note.c, after the linked handlers"},
+    {"event": "ev_seq_audio_phrase", "index": 6, "kind": "table", "room": 4,
+     "prototype": "uint32_t f(const struct dt2_seq_grid_window *window, uint32_t pitch, uint32_t velocity, struct dt2_seq_phrase_note *notes)",
+     "walker": "modwerk/seq-phrase.c, after the linked handlers; a carried phrase drops a handler no longer in either list"},
+    {"event": "core_project_archive", "index": 7, "kind": "table", "room": 4, "record": "const dt2_project_archive_t *",
+     "walker": "modwerk/project-archive.c, by tag: a module's block is found whatever else is installed"},
+    {"event": "core_kitdata", "index": 8, "kind": "table", "room": 4, "record": "const core_kitdata_t *",
+     "walker": "core-dt2/store.c: after the linked modules' blocks, each found by its tag, so the flashed layout and its id never change"},
+    {"event": "mw_additem", "index": 9, "kind": "raise", "prototype": "void f(void *menu, const void *row)",
+     "about": "core_additem for a package's SETTINGS rows, through the base's proxies"},
+    {"event": "core_generation_mirror", "index": 10, "kind": "table", "room": 8, "record": "volatile uint32_t",
+     "walker": "base/runtime-rows.c mw_runtime_sync: a package's own copy of core_project_generation (and core_project_kitdata_generation, the same word), written by the base when the counter moves and when the package arrives, before any of its callbacks runs"}
+  ]
+}

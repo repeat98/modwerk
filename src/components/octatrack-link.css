@@ -167,8 +167,8 @@ button.octatrack-status { width: 100%; border: 0; border-top: 1px solid var(--li
 .instrument-action:hover { background: var(--surface-hover); }
 .instrument-action:disabled { color: var(--muted); cursor: wait; }
 /* A base the site no longer syncs to: the one next step that blocks everything else, so it is filled. */
-.instrument-action.is-update { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); font-weight: 700; }
-.instrument-action.is-update:hover { background: var(--accent-hover); }
+.instrument-action[data-install], .instrument-action.is-update { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.instrument-action[data-install]:hover, .instrument-action.is-update:hover { background: var(--accent-hover); }
 /* The Octatrack page: the unit's hero on top, then a list of its pages and your module sets beside the one open. */
 .workspace-content:has(> .octatrack-hub) { display: flex; flex-direction: column; padding-bottom: 1rem; }
 .workspace-content:has(> .octatrack-hub) > :not(.octatrack-hub) { flex-shrink: 0; }
@@ -465,10 +465,15 @@ button.octatrack-status { width: 100%; border: 0; border-top: 1px solid var(--li
 .load-change strong { display: block; font-size: 14px; font-weight: 500; }
 .load-change small { display: block; margin-top: 3px; color: var(--muted); font-size: 12px; }
 .load-change.is-on { background: none; }
+.load-dialog .sync-placeholder { display: grid; place-items: center; color: var(--muted); }
+.load-transfer { margin-top: 16px; }
+.load-transfer .load-change-name strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.load-transfer .load-position { flex: none; color: var(--text-secondary); font-size: 13px; font-variant-numeric: tabular-nums; }
+.load-dialog .progress-bar[aria-valuenow='0'] > span { min-width: 0; }
 .load-blocked { margin: 12px 0 16px; padding: 12px 16px; border: 1px solid var(--warn-line); border-radius: var(--radius-md); background: var(--warn-soft); color: var(--text); font-size: 13px; line-height: 1.5; }
 .load-dialog .module-caution { margin: 12px 0 16px; padding: 12px 16px; font-size: 13px; line-height: 1.5; }
-.load-in-use strong { display: block; }
-.load-in-use p { margin: 2px 0 0; }
+.load-in-use strong, .load-local strong { display: block; }
+.load-in-use p, .load-local p { margin: 2px 0 0; }
 .load-dialog .file-error, .load-dialog .success-note { max-width: none; }
 .load-blocked p { margin: 0; }
 .load-studio-only > div > strong { display: block; margin-bottom: 8px; }

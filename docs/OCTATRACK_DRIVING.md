@@ -42,22 +42,23 @@ On Windows keep the default chunk size, so a transfer fits WinUSB. The `serve` l
 - A Keep on a RAM-booted base overwrites the owner's kept modules. The kept set lives in two card files,
   `/MODWERK0.SET` and `/MODWERK1.SET`, written alternately and stamped with the writing base's identity
   (`modset.c`); a base loads neither file another base wrote. Two Keeps on a twin (a `try`, then a `remove`)
-  replace both, and after the power cycle the flashed base starts with no modules (23 October 2026, MKII, flashed
-  `a408c505`, twin `8dc7692c`). A base with no set of its own on the card saves first to `/MODWERK1.SET`, then to each
+  replace both, and after the power cycle the flashed base starts with no modules. A base with no set of its own on the card saves first to `/MODWERK1.SET`, then to each
   other file in turn (`modset.c` `slot`), so one Keep on a twin replaces only that file. The kept set's whole-set identity
   (USB request 38, order-free: `journal.h` `runtime_journal_set_digest`) names its exact packages: hash candidate files
-  the same way to find them before a twin overwrites anything (flashed `dfa43813`, 20 November 2026). A twin's RAM boot
+  the same way to find them before a twin overwrites anything. A twin's RAM boot
   that restores its kept set can take 72 s to answer on USB, past `boot`'s 60 s wait: keep polling `status`. Boot into a kept twin from another image: the one boot from a twin into itself, seconds
   after its Keep, never enumerated (Windows, `a328967d`, same day). Before a twin, note the flashed set (`inventory`) and where its packages are; base-bound
   ones (Analog BD, Output Matrix) must be the copies bound to that base, from the commit that built it. Afterwards,
-  power-cycle and `try` each again. `npm run device -- lifecycle` is such a pair too: it accepts a test module, then
-  its removal. It is not a read; never run it on a unit whose kept set matters (30 October 2026, MKII, twin `04e94075`).
-  The flashed base can also come back short of a machine with no Keep at all (30 October 2026, MKII, flashed
-  `b30d9b09`, after a twin `04e94075` whose `try` ended needs-recovery): the boot's restore loaded FM Synth but refused
+  power-cycle and `try` each again. `npm run device -- lifecycle` Keeps a test module, then
+  its removal: never run it on a unit whose kept set matters.
+  The flashed base can also come back short of a machine with no Keep at all (after a twin whose `try` ended
+  needs-recovery): the boot's restore loaded FM Synth but refused
   SYNTIZ as busy while the project played (`diaglog`'s set record names the refused module; code 5), and every later
   submission was refused ("The device kept refusing the submission"; `recover` found nothing). A RAM boot of the
   flashed base's own image, transport stopped, restored both. Check `inventory` after any twin and any power cycle,
   and leave the transport stopped for the first seconds after a boot.
+- A sync from the site sends its set as the whole set: a kept module the site doesn't list (your own build, an open
+  pull request) is gone afterwards. The sync review names it; Keep it again after the sync (#2850).
   To listen to a machine on a twin, start its `try` first, then load the project: a project loaded while the machine
   was absent keeps its tracks drawn as FLEX until a trig or a Part change. Listen during the trial, and load a project
   without the machine before it ends. A machine's trial that ends while tracks name it answers needs-recovery, and
@@ -66,10 +67,10 @@ On Windows keep the default chunk size, so a transfer fits WinUSB. The `serve` l
   its recaptured recipe in place): the twin build's own `rows/<id>-work` package is the controller alone, and the
   base refuses that machine's pick with no box and no refusal counted, the track staying on its old machine (Analog
   BD, 17 November 2026); `device:price` reads the track's machine to catch it.
-- Verify an Undo's active identity and inventory after the reply; a ready host UI alone is insufficient. On a contributor's MKII (25 October 2026, private base `52c291c2…`), a 12-module timed Undo left recovery/active unknown and standard
-  rollback retries still returned needs-recovery. Stop installing and ask the owner to power-cycle when recovery cannot finish;
-  a USB replug does not end it, and a RAM boot from it fails (22 November 2026, #1386), as did one right after a
-  `recover` that finished (26 November 2026): after a recovery, ask for a power cycle before the next RAM boot.
+- Verify the active identity and inventory after Undo. A ready screen can hide incomplete recovery (#1386).
+  Stop installing if recovery fails and ask the owner to power-cycle. A USB replug alone cannot end recovery.
+  After recovery, even when it finishes, power-cycle before the next RAM boot (#2290). For a USB drop, compare
+  the reconnect and forced counts from `device -- usb` before the trial with what Undo or `recover` prints.
 - After a crash restart, or finding the unit on the flashed base with no power cycle you know of, ask for a power
   cycle before the next RAM boot: one such boot hung at the logo (12 October 2026,
   [traps](OCTATRACK_HARDWARE_TRAPS.md#dsp-loader-dynamic-dsp-code)).
@@ -92,9 +93,9 @@ owner's priority and stuck holders are in [UNIT_QUEUE.md](UNIT_QUEUE.md).
 A kept `try FILE --accept` or `set` changes only the modules it names: an earlier package of the same module goes, and
 every other kept module stays, another session's included (`modset.c` `modwerk_modset_accepted`, `test_modset.c`). When a
 fix seems to change nothing on the unit, run `npm run device -- do inventory` first. `status` shows generation 0 and the
-base's own hash after every start, restored set or not ([habits](#fast-and-safe-habits)): it says only that nothing was
-installed over USB since the unit started, for example after another session's RAM boot of a base, which loads no set
-another base wrote.
+base's own hash after every start, restored set or not: nothing was installed over USB since. A Keep made while
+playing reaches the card only after a panel STOP; a power cycle before that loses it
+([why](OCTATRACK_CARD_WRITES.md#a-keep-waits-for-stop)).
 
 ## Start the link
 
@@ -174,7 +175,7 @@ error and moves on. macOS `nc -U` hangs up before the reply, so use the script.
 | `+KEY`, `-KEY` | hold, let go |
 | `encA+3`, `encLEVEL-2`, `fader128` | encoders A-F, LEVEL, the crossfader. Some setup values take several detents a step: MIDI NOTE SETUP's CHAN, BANK and PROG did not move on `encA+3`, and `encA+20` moved CHAN by 6 (21 October 2026); LFO SETUP's WAVE takes about four detents a step; SRC SETUP's TSTR (encoder E) moved only on a large turn (`encE+40` went OFF to BEAT after seven `encE+2` did nothing, 27 October 2026). A step is one signed byte: keep it within ±127, as `encB+200` turned WAVE backwards (24 October 2026) |
 | `w300` | wait 300 ms (rarely needed: the steps below wait for their own result) |
-| `pick:T1:FX2:SPRING_REV` | pick an effect by name (spaces as `_`), FX1 or FX2: the chooser opens, LEVEL scrolls the exact rows, YES; done once the track runs it (about 120 ms after YES); fails at once if the loader refuses. A notice on screen eats its first keys and it times out after 5 s: after removing a module the bank names (MISSING MODULES) send `YES` first |
+| `pick:T1:FX2:SPRING_REV` | FX1 or FX2 by name (spaces as `_`). Confirms the live slot, fails on loader refusal or after 5 s. Dismiss MISSING MODULES with `YES` first. If the selected row still runs NONE, try a stock effect then the module. A failed `try --pick` rolls back even with `--accept`. |
 | `pickid:T1:FX2:31` | pick by FX id from `inventory`'s `handle`; uses the chooser's id-to-row table and does not read effect names from MEM |
 | `part1`-`part4` | switch Parts (PART + an arrow; an MKI: Parts below), done once the Part changed |
 | `ui` | each track's FX1/FX2 as they run, the current track, Part, transport |
@@ -224,9 +225,10 @@ stall. Each CC was checked on its own against the Part's bytes and the screen: l
 34-39, FX2 knobs A-F 40-45, scenes A and B 55 and 56, the crossfader 48.
 
 - MIDI goes through `scripts/octatrack-midi-bridge.py` on the computer the unit is plugged into (on Windows the device
-  venv's Python, through winmm; port 50124, beside the USB bridge's: on a Windows host with WSL's mirrored
-  networking 47812 refused the bind, 19 November 2026). Start it before the run and stop it after: while it runs it holds the
-  unit's MIDI port. After a RAM boot it reopens the port on a failed send (copies before 25 November 2026 must restart).
+  venv's Python, through winmm), on port 50124; where Windows reserves it (`netsh int ipv4 show excludedportrange
+  protocol=tcp`), start it on another (`octatrack-midi-bridge.py 50224`) and set `MODWERK_SOAK_MIDI=127.0.0.1:50224`.
+  Start it before the run and stop it after: while it runs it holds the unit's MIDI port. After a RAM boot it reopens
+  the port on a failed send.
 - The project: track channels 1-8, and TRANSP RECV and PROG CH RECV on in PROJECT > MIDI > SYNC. A project with
   them off ignores START and program changes without an error: the summary then shows no pattern changes and the
   stopped CPU. Program changes arrive on the channel PROG CH RECV names; set to CH AUTO, that is MIDI > CHANNELS'

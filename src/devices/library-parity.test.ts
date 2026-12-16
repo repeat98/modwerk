@@ -33,6 +33,14 @@ const props = {
 }
 
 describe('machine switching layout', () => {
+  it('omits the stack roadmap on Digitakt II and keeps it on other developing machines', () => {
+    const library = (id: string) => renderToStaticMarkup(createElement(MachineLibrary, { ...props, device: DEVICES_BY_ID[id] }))
+    const dt2 = library('digitakt-ii')
+    expect(dt2).toContain('class="module-grid"')
+    expect(dt2).not.toContain('device-stack')
+    expect(library('digitakt')).toContain('device-stack')
+  })
+
   it.each(['octatrack', 'digitakt', 'digitone', 'syntakt'])('keeps the search tools and build action in the %s library without the local-build banner', id => {
     const html = renderToStaticMarkup(createElement(MachineLibrary, {...props, device: DEVICES_BY_ID[id]}))
     const results = html.indexOf(id === 'syntakt' ? 'class="device-page"' : 'class="module-grid"')
@@ -60,6 +68,75 @@ describe('Digitakt II library', () => {
     const mods = DIGI_MODS.filter(mod => mod.device === 'digitakt-ii')
     expect(mods.length).toBeGreaterThan(0)
     for (const mod of mods) expect(mod.releases).toEqual(['1.17'])
+  })
+})
+
+// Its page is for beta testers only: everyone else gets the way into the beta where the build button was (beta-join.ts).
+describe('Digitakt II library for a visitor without beta access', () => {
+  const dt2 = { device: {...DEVICES_BY_ID['digitakt-ii'], id: 'digitakt-ii' as const}, category: undefined, query: '', selectedIds: [], onToggle: noop, family: 'all', onFamilyChange: noop, sort: 'collection', onSortChange: noop, statistics: props.statistics, comparison: [], onCompare: noop, onOpenComparison: noop, buildHref: '#digitakt-ii/configuration', buildLabel: 'Build firmware for Digitakt II' }
+  const action = (html: string) => html.match(/<div class="discovery-actions">.*?<\/a>/)?.[0] ?? ''
+
+  it('reads Join beta with the places taken in the pool and leads to the beta join page', () => {
+    const button = action(renderToStaticMarkup(createElement(DigiLibrary, {...dt2, betaPlaces: { placesLeft: 100, limit: 140 }})))
+    expect(button).toContain('href="#beta/join/public"')
+    expect(button).toContain('aria-label="Join beta, 40 of 140 places taken, to load modules onto your Digitakt II"')
+    expect(button).toContain('title="Join beta, 40 of 140 places taken, to load modules onto your Digitakt II"')
+    expect(button).toMatch(/>Join beta 40\/140<\/a>$/)
+    expect(button).not.toContain('aria-disabled')
+  })
+
+  it('reads Beta full, disabled and explained, when no place is open, and Join beta without numbers while they load', () => {
+    const full = action(renderToStaticMarkup(createElement(DigiLibrary, {...dt2, betaPlaces: { placesLeft: 0, limit: 140 }})))
+    expect(full).toMatch(/>Beta full<\/a>$/)
+    expect(full).toContain('aria-disabled="true"')
+    expect(full).toContain('tabindex="-1"')
+    expect(full).not.toContain('href=')
+    expect(full).toContain('title="Beta full: no beta places are open right now. The Digitakt II page is for beta testers; places open again when testers leave or a new round starts."')
+    const loading = action(renderToStaticMarkup(createElement(DigiLibrary, {...dt2, betaPlaces: null})))
+    expect(loading).toMatch(/>Join beta<\/a>$/)
+    expect(loading).toContain('href="#beta/join/public"')
+    expect(loading).toContain('aria-label="Join beta to load modules onto your Digitakt II"')
+  })
+
+  it('keeps Build firmware for testers, while the session loads and on other machines', () => {
+    for (const html of [
+      renderToStaticMarkup(createElement(DigiLibrary, {...dt2, betaUi: true, betaPlaces: { placesLeft: 100, limit: 140 }})),
+      renderToStaticMarkup(createElement(DigiLibrary, dt2)),
+    ]) {
+      const button = action(html)
+      expect(button).toContain('href="#digitakt-ii/configuration"')
+      expect(button).toContain('aria-label="Build firmware for Digitakt II"')
+      expect(button).toMatch(/>Build firmware<\/a>$/)
+    }
+    const digitakt = action(renderToStaticMarkup(createElement(DigiLibrary, {...dt2, device: {...DEVICES_BY_ID.digitakt, id: 'digitakt' as const}, buildHref: '#digitakt/configuration', buildLabel: 'Build firmware for Digitakt', betaPlaces: { placesLeft: 100, limit: 140 }})))
+    expect(digitakt).toContain('href="#digitakt/configuration"')
+    expect(digitakt).toMatch(/>Build firmware<\/a>$/)
+  })
+
+  it('offers Join beta in the Digitakt II row of all mods, and Build firmware in every other machine row', () => {
+    const html = renderToStaticMarkup(createElement(AllMachinesLibrary, {...props, statistics: null, betaPlaces: { placesLeft: 100, limit: 140 }}))
+    const row = html.slice(html.indexOf('id="machine-digitakt-ii"'), html.indexOf('</div></div>', html.indexOf('id="machine-digitakt-ii"')))
+    expect(row).toContain('href="#beta/join/public"')
+    expect(row).toContain('>Join beta 40/140</a>')
+    expect(html).not.toContain('href="#digitakt-ii/configuration"')
+    expect(html.match(/aria-label="Build firmware for/g)).toHaveLength(5)
+    for (const id of ['digitakt', 'digitone', 'analog-rytm-mkii', 'model-cycles']) expect(html).toContain('href="#' + id + '/configuration"')
+  })
+
+  it('offers Join beta in the all mods header while the active set is a Digitakt II set, and the set page to testers', () => {
+    const header = (html: string) => html.slice(html.indexOf('class="discovery-tools"'), html.indexOf('id="machine-octatrack"'))
+    const dt2Set = {...props, buildDevice: DEVICES_BY_ID['digitakt-ii'], buildHref: '#digitakt-ii/set', buildLabel: 'Build firmware for Digitakt II'}
+    const visitor = header(renderToStaticMarkup(createElement(AllMachinesLibrary, {...dt2Set, betaPlaces: { placesLeft: 100, limit: 140 }})))
+    expect(visitor).toContain('href="#beta/join/public"')
+    expect(visitor).toContain('>Join beta 40/140</a>')
+    expect(visitor).not.toContain('href="#digitakt-ii/set"')
+    const tester = header(renderToStaticMarkup(createElement(AllMachinesLibrary, dt2Set)))
+    expect(tester).toContain('href="#digitakt-ii/set"')
+    expect(tester).toContain('Build firmware</a>')
+    // An Octatrack set keeps Build firmware for everyone.
+    const octatrack = header(renderToStaticMarkup(createElement(AllMachinesLibrary, {...props, buildDevice: DEVICES_BY_ID.octatrack, buildHref: '#octatrack/set', betaPlaces: { placesLeft: 100, limit: 140 }})))
+    expect(octatrack).toContain('href="#octatrack/set"')
+    expect(octatrack).not.toContain('Join beta')
   })
 })
 
@@ -109,7 +186,6 @@ describe('All machines library parity', () => {
     expect(html).toContain(count('—', 'bookmarks'))
     expect(html).toContain(count('—', 'downloads'))
     expect(html).not.toContain(count('0', 'downloads'))
-    expect(html).toContain('Popularity counts are currently unavailable.')
     expect(html.match(/aria-label="Build firmware for/g)).toHaveLength(6)
     expect(html).toContain('href="#digitakt/configuration"')
     expect(html).toContain('href="#digitakt-ii/configuration"')
@@ -131,6 +207,33 @@ describe('All machines library parity', () => {
 })
 
 
+describe('the foot of the library', () => {
+  // The grade, download-counting and experimental-build notices were removed from every library view.
+  const gone = ['popularity-note', 'library-note', 'Popularity counts are currently unavailable', 'grade at the foot of each card', 'do not prove hardware reliability', 'experimental build', 'Review each module before preparing', 'pinned public release']
+  it.each(['octatrack', 'digitakt', 'digitone', 'syntakt'])('shows no stats or catalog notice under the %s library, only its link to other projects where it has one', id => {
+    for (const statistics of [props.statistics, null]) {
+      const html = renderToStaticMarkup(createElement(MachineLibrary, {...props, statistics, device: DEVICES_BY_ID[id]}))
+      for (const text of gone) expect(html, text).not.toContain(text)
+    }
+  })
+
+  it('shows no such notice in the all-machines library either', () => {
+    for (const statistics of [props.statistics, null]) {
+      const html = renderToStaticMarkup(createElement(AllMachinesLibrary, {...props, statistics}))
+      for (const text of gone) expect(html, text).not.toContain(text)
+    }
+  })
+
+  it('keeps the link to other projects and the note that a machine cannot sort by addition date', () => {
+    const octatrack = renderToStaticMarkup(createElement(MachineLibrary, {...props, device: DEVICES_BY_ID.octatrack}))
+    expect(octatrack).toContain('Other projects for Octatrack')
+    const dates = 'Addition dates are not available yet; this sort uses name order.'
+    expect(renderToStaticMarkup(createElement(MachineLibrary, {...props, sort: 'recent', device: DEVICES_BY_ID.digitone}))).toContain('<p class="popularity-note">' + dates + '</p>')
+    expect(renderToStaticMarkup(createElement(MachineLibrary, {...props, sort: 'recent', device: DEVICES_BY_ID.octatrack}))).not.toContain(dates)
+    expect(renderToStaticMarkup(createElement(MachineLibrary, {...props, sort: 'collection', device: DEVICES_BY_ID.digitone}))).not.toContain(dates)
+  })
+})
+
 describe('download periods in the library', () => {
   it('shows the period beside Most downloaded and counts that period on the cards', () => {
     const statistics = [{module_id: 'miniverb', average: 4.5, count: 2, likes: 7, downloads: 12, downloads7: 0, downloads30: 3, downloads90: 9, worksReports: 5, downloadsStarted: null, dailyStarted: '2026-10-06T21:44:12Z'}]
@@ -138,7 +241,8 @@ describe('download periods in the library', () => {
     expect(html).toContain('<option value="downloaded" selected="">Most downloaded</option>')
     expect(html).toContain('<option value="downloaded-30" selected="">Last 30 days</option>')
     expect(html).toContain('3<span class="sr-only"> downloads in the last 30 days</span>')
-    expect(html).toContain('Counts firmware download requests in the last 30 days.')
+    // The period is explained on the count itself, in its tooltip, not in a note at the foot of the page.
+    expect(html).toContain('title="Counts firmware download requests in the last 30 days.')
     const plain = renderToStaticMarkup(createElement(AllMachinesLibrary, {...props, statistics, sort: 'liked'}))
     expect(plain).not.toContain('Last 30 days')
     expect(plain).toContain('12<span class="sr-only"> downloads</span>')

@@ -1,0 +1,10 @@
+[
+  {
+    "version": "0.1.0-experimental",
+    "date": "2026-12-12",
+    "changes": [
+      "Sweep a delayed copy of your track through the dry signal for through-zero flanging.",
+      "Set the centre with MAN and the width with DEP."
+    ]
+  }
+]

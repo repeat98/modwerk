@@ -104,7 +104,37 @@ h1, h2, p { margin: 0; }
 /* The display font is for big type only: page titles and the brand. Smaller headings stay in the system font. */
 h1, .brand-name, .catalog-machine-trigger strong { font-family: var(--display); }
 h1 { font-size: 32px; line-height: 1.1; letter-spacing: -.03em; font-weight: 800; }
+/* The Octatrack page's title stands where the library shows the machine name, so it has the same weight (a strong in a button: 700). */
+.octatrack-categories .page-heading h1 { font-weight: 700; }
 h2 { font-size: var(--text-md); letter-spacing: -.15px; font-weight: 600; }
+/* The die-cut record sticker on the Digitakt II card and the home page. */
+.overview-beta-sticker, .hiatus-sticker {
+  --cut: polygon(50% 0, 59% 7%, 69% 4%, 75% 13%, 85% 15%, 87% 25%, 96% 31%, 93% 41%,
+    100% 50%, 93% 59%, 96% 69%, 87% 75%, 85% 85%, 75% 87%, 69% 96%, 59% 93%,
+    50% 100%, 41% 93%, 31% 96%, 25% 87%, 15% 85%, 13% 75%, 4% 69%, 7% 59%,
+    0 50%, 7% 41%, 4% 31%, 13% 25%, 15% 15%, 25% 13%, 31% 4%, 41% 7%);
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  box-sizing: border-box;
+  aspect-ratio: 1;
+  filter: drop-shadow(0 2px 0 #120b07aa) drop-shadow(0 5px 5px #0006);
+  color: #180e09;
+  text-align: center;
+  text-decoration: none;
+  text-wrap: balance;
+}
+.overview-beta-sticker::before, .hiatus-sticker::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  clip-path: var(--cut);
+  background: var(--accent);
+}
+@media (forced-colors: active) {
+  .overview-beta-sticker, .hiatus-sticker { background: Canvas; border: 2px solid; }
+}
 .seo-content { max-width: 960px; margin: 0 auto; padding: 32px 20px; line-height: 1.6; }
 .app-js .seo-content { display: none; }
 .seo-content h1, .seo-content h2, .seo-content h3, .seo-content p, .seo-content dl { margin: 0 0 16px; }
@@ -122,6 +152,9 @@ h2 { font-size: var(--text-md); letter-spacing: -.15px; font-weight: 600; }
 .sidebar > * { flex-shrink: 0; }
 .app-brand { display: flex; align-items: center; gap: 10px; padding: 0 8px; margin-bottom: 24px; }
 .app-brand > span { font-size: 17px; font-weight: 650; letter-spacing: -.3px; }
+/* The mod tile of the logo takes the colour of the category being browsed (BrandMark); brand red elsewhere. */
+.brand-mark { flex: none; }
+.brand-mark-tile { fill: var(--mark-tile, var(--brand)); transition: fill .3s ease; }
 .sidebar-section-label { font-size: var(--text-sm); font-weight: 500; color: var(--faint); padding: 0 12px 7px; }
 .sidebar-nav { display: flex; flex-direction: column; gap: 2px; }
 .sidebar-nav a { display: flex; align-items: center; gap: 10px; padding: 4px 10px; color: var(--muted); font-size: var(--text-base); border-radius: var(--radius-sm); min-height: var(--control-h); flex-shrink: 0; transition: background .15s; }
@@ -440,7 +473,6 @@ h2 { font-size: var(--text-md); letter-spacing: -.15px; font-weight: 600; }
 .reel-spoke { fill: var(--signal); opacity: .4; stroke: none; }
 .reel-head { fill: #2d2a26; stroke: var(--signal); stroke-width: 1; }
 .preview-controls { display: flex; justify-content: space-between; color: var(--signal); opacity: .42; font: 7px var(--mono); letter-spacing: .7px; padding: 0 16px 11px; height: 22px; flex-shrink: 0; }
-.library-note { display: flex; gap: 7px; align-items: baseline; color: var(--faint); font-size: 12px; line-height: 1.7; margin-top: 24px; padding-bottom: 3px; }
 .status-dot { display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: #838383; flex-shrink: 0; }
 .status-dot.verified { background: var(--grade-in-use); }
 .status-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid var(--line); color: var(--faint); padding: 0 var(--gutter); font-size: var(--text-sm); background: var(--surface); }
@@ -765,7 +797,7 @@ h2 { font-size: var(--text-md); letter-spacing: -.15px; font-weight: 600; }
 .risk-check input { margin-top: 2px; }
 
 .page-heading h1 { overflow-wrap: anywhere; }
-.app-brand img { width: 42px; height: 42px; }
+.app-brand .brand-mark { width: 42px; height: 42px; }
 .app-brand > span { font-size: 22px; letter-spacing: -.7px; }
 .preview-label { font-size: 10px; height: 30px; padding: 15px 18px 0; }
 .preview-controls { font-size: 9px; height: 25px; padding: 0 18px 12px; opacity: .85; }
@@ -812,27 +844,6 @@ select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .device-support-goal { display: grid; grid-template-columns: minmax(0, 1fr) 140px; gap: 12px; }
 .community-form label.device-support-consent { flex-direction: row; align-items: flex-start; gap: 9px; }
 .device-support-webhook code { overflow-wrap: anywhere; }
-/* The note scrolls between a fixed header and footer, so its buttons stay in view. */
-.app-dialog.owner-note { width: min(600px, calc(100% - 32px)); max-height: calc(100dvh - 32px); padding: 0; overflow: hidden; }
-.app-dialog.owner-note[open] { display: flex; flex-direction: column; }
-.owner-note-head { display: flex; align-items: center; gap: 10px; padding: 22px 32px 0; color: var(--muted); font-size: var(--text-base); font-weight: 500; }
-.owner-note-body { overflow-y: auto; padding: 18px 32px 26px; }
-.app-dialog.owner-note h2 { font-size: var(--text-lg); margin-bottom: 18px; }
-.owner-note h2:focus { outline: none; }
-.app-dialog.owner-note p, .owner-note-asks li { font-size: 14px; line-height: var(--reading-line-height); color: var(--text-secondary); }
-.owner-note p + p, .owner-note-asks + p { margin-top: 16px; }
-.owner-note-asks { display: grid; gap: 8px; margin: 12px 0 0; padding-left: 20px; }
-.owner-note strong { color: var(--text); }
-.app-dialog.owner-note .owner-note-warning { display: flex; gap: 12px; padding: 14px 16px; border: 1px solid var(--warn-line); border-radius: var(--radius-md); background: var(--warn-soft); color: var(--text-secondary); }
-.owner-note-warning svg { flex-shrink: 0; margin-top: 4px; color: var(--warn); }
-.owner-note .owner-note-warning strong { color: var(--text); }
-.owner-note-sign { margin-top: 22px; }
-.owner-note .owner-note-warning a { color: var(--text); text-decoration: underline; }
-.app-dialog .owner-note-accept { flex-direction: row; align-items: flex-start; gap: 12px; margin-top: 22px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius-md); color: var(--text); font-size: 14px; line-height: 1.6; }
-.app-dialog .owner-note-accept input { width: 20px; height: 20px; padding: 0; }
-.owner-note-actions { display: flex; align-items: center; gap: 10px; padding: 16px 32px; border-top: 1px solid var(--line); }
-.owner-note-close { margin-right: auto; padding: 8px 4px; border: 0; background: none; color: var(--muted); font-size: var(--text-base); font-variant-numeric: tabular-nums; }
-.owner-note-close:not(:disabled):hover { color: var(--text); }
 /* Destructive: a secondary button whose word is red; no red fill or outline. */
 .button-danger { background: var(--surface-raised); border-color: var(--control-border); color: var(--danger); }
 .app-dialog.firmware-download-dialog { max-height: calc(100dvh - 32px); overflow-y: auto; }
@@ -877,7 +888,7 @@ select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 820px) {
   .sidebar-nav a { font-size: 12px; gap: 8px; padding-left: 8px; padding-right: 8px; }
   .app-brand > span { font-size: 16px; }
-  .app-brand img { width: 29px; height: 29px; }
+  .app-brand .brand-mark { width: 29px; height: 29px; }
   .workspace-content { padding: 24px 20px; }
   .app-toolbar { padding: 0 var(--gutter); gap: 10px; }
   .preview-badge { display: none; }
@@ -960,16 +971,12 @@ select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .risk-note, .quality-note { padding: 17px; }
   .app-dialog { padding: 20px; }
   .dialog-actions { flex-wrap: wrap; }
-  .owner-note-head, .owner-note-body, .owner-note-actions { padding-left: 20px; padding-right: 20px; }
-  .owner-note-actions { flex-wrap: wrap; }
-  .owner-note-actions .button { flex: 1 1 100%; }
-  .owner-note-close { order: 1; margin: 0 auto; }
 }
 
 /* Compact surfaces retain a readable type scale. */
 h1 { font-size: 29px; }
 .app-brand { margin-bottom: 20px; }
-.app-brand img { width: 35px; height: 35px; }
+.app-brand .brand-mark { width: 35px; height: 35px; }
 .app-brand > span { font-size: 20px; }
 .workspace-content { padding: 24px 26px; }
 .page-heading { margin-bottom: 23px; }
@@ -2467,15 +2474,45 @@ h1 { font-size: var(--text-xl); }
 .brand-name { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
 .app-brand .brand-beta-badge, .toolbar-brand .brand-beta-badge { display: inline-flex; align-items: center; color: var(--muted); font-size: var(--text-xs); font-weight: 600; line-height: 14px; }
 
-.beta-invitation-page { max-width: 680px; margin: 16px auto; display: grid; gap: 22px; line-height: 1.65; }
-.beta-invitation-page > .pill { justify-self: start; }
-.beta-invitation-page p { color: var(--text-secondary); }
-.beta-invitation-risks, .beta-invitation-discord { display: grid; gap: 12px; padding: 22px; background: var(--surface); border-radius: var(--radius-md); }
-.beta-invitation-discord .button { justify-self: start; }
-.beta-invitation-accept { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 20px; }
-.beta-invitation-accept input { flex: none; width: 20px; height: 20px; margin-top: 3px; accent-color: var(--accent); }
-@media (max-width: 600px) {
-  .beta-invitation-page .dialog-actions { flex-wrap: wrap; }
+.beta-invitation-page {
+  max-width: 840px; margin: clamp(12px, 3vw, 36px) auto 48px; display: grid;
+  gap: 20px; font-size: 14px; line-height: 1.55; container-type: inline-size;
+}
+.beta-invitation-page p:not(.file-error) { color: var(--text-secondary); }
+.beta-invitation-page h2 { font-size: var(--text-md); margin-bottom: 4px; line-height: 1.3; }
+.beta-invitation-header { display: grid; gap: 10px; padding-bottom: 22px; border-bottom: 1px solid var(--line); }
+.beta-invitation-header h1 { font-size: clamp(30px, 5.3cqi, 42px); letter-spacing: -.045em; text-wrap: balance; }
+.beta-invitation-header p { font-size: var(--text-md); }
+.beta-invitation-capacity, .beta-invitation-actions, .beta-invitation-footer form { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.beta-invitation-capacity, .beta-invitation-footer > p:last-child { color: var(--muted); font-size: var(--text-base); }
+.beta-invitation-capacity strong { display: inline-flex; align-items: center; gap: 7px; color: var(--accent); }
+.beta-invitation-capacity strong::before { content: ''; width: 7px; height: 7px; border-radius: 2px; background: var(--brand); }
+.beta-invitation-actions { margin-top: 6px; }
+.beta-invitation-machines { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.beta-invitation-machines > section {
+  display: grid; align-content: start; gap: 16px; background: var(--surface);
+  padding: 18px 20px 20px; border-radius: var(--radius-lg); box-shadow: inset 0 0 0 1px var(--chrome-edge);
+}
+.beta-invitation-instrument { display: flex; align-items: center; gap: 18px; color: var(--muted); font-size: var(--text-base); }
+.beta-invitation-instrument .device-photo { object-fit: contain; width: 104px; max-width: 40%; height: 80px; filter: drop-shadow(0 5px 5px #0005); }
+.beta-invitation-instrument h2 { font: 700 var(--text-lg)/1.15 var(--display); letter-spacing: -.025em; color: var(--text); }
+.beta-invitation-risks, .beta-invitation-discord { display: grid; gap: 0 12px; grid-template-columns: auto 1fr; align-items: start; }
+.beta-invitation-risks > svg { color: var(--warn); }
+.beta-invitation-risks p + p { margin-top: 6px; }
+.beta-invitation-risks p:last-child { font-size: var(--text-base); }
+.beta-invitation-discord > svg { color: var(--accent); }
+.beta-invitation-discord a { grid-column: 2; justify-self: start; margin-top: 6px; font-size: var(--text-base); color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+.beta-invitation-footer { display: grid; gap: 12px; border-top: 1px solid var(--line); padding-top: 18px; }
+.beta-invitation-footer form { justify-content: space-between; gap: 16px; }
+.beta-invitation-accept { display: flex; align-items: flex-start; gap: 10px; flex: 1 1 300px; cursor: pointer; }
+.beta-invitation-accept input { flex: none; width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--accent); }
+.beta-invitation-page .button { min-height: 42px; }
+@container (max-width: 620px) {
+  .beta-invitation-machines { grid-template-columns: 1fr; }
+  .beta-invitation-machines > section { padding: 16px; gap: 12px; }
+  .beta-invitation-instrument .device-photo { width: 86px; height: 64px; }
+  .beta-invitation-footer form .button { width: 100%; }
+  .beta-invitation-actions .button { flex: 1 1 auto; }
 }
 
 /* Desktop navigation has a fixed brand and account, with one scrollable area between them. */
@@ -2543,6 +2580,9 @@ h1 { font-size: var(--text-xl); }
   .discovery-tools .catalog-commands { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; max-width: 100%; }
   .discovery-tools .catalog-machine-trigger { display: inline-flex; align-items: center; gap: .375rem; width: max-content; min-height: 2rem; margin: 0 0 0 -.375rem; padding: .125rem .375rem; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text); text-align: start; white-space: nowrap; }
   .catalog-machine-trigger strong { font-size: var(--text-xl); line-height: 1.1; letter-spacing: -.035em; }
+  /* The categories page title sits exactly where the library's machine name does (its button's padding and letter-spacing), so opening a category does not nudge it. The subtitle's margin takes back the padding. */
+  .library-page.octatrack-categories .page-heading h1 { padding-block: .125rem; letter-spacing: -.035em; }
+  .library-page.octatrack-categories .page-heading p { margin-top: 0; }
   .catalog-machine-trigger svg { flex: none; width: 1rem; height: 1rem; color: var(--muted); }
   .discovery-tools .catalog-machine-trigger:hover, .discovery-tools .catalog-machine-trigger[aria-expanded="true"] { background: var(--surface); }
   .catalog-machine-trigger[aria-expanded="true"] svg { transform: rotate(180deg); }

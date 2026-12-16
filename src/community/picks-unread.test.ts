@@ -27,3 +27,31 @@ it('shows only New, never a dot, while the latest picks cannot be read', async (
   await act(async () => { markPicksSeen(new Date('2026-12-08T00:00:00Z')) })
   expect(shown()).toBe('none')
 })
+
+it('lights the dot again in an open tab once a maintainer changes their picks', async () => {
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+  try {
+    let latest = '2026-12-09T10:00:00.000Z'
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ latest })))
+    markPicksSeen(new Date('2026-12-10T00:00:00Z'))
+    await act(async () => root.render(createElement(Badge)))
+    expect(shown()).toBe('none')
+    latest = '2026-12-10T13:00:00.000Z'
+    await act(async () => { vi.advanceTimersByTime(60000) })
+    await act(async () => { await Promise.resolve() })
+    expect(shown()).toBe('dot')
+  } finally { vi.useRealTimers() }
+})
+
+it('asks again when the tab becomes visible', async () => {
+  let latest = '2026-12-09T10:00:00.000Z'
+  const fetch = vi.fn(async () => Response.json({ latest }))
+  vi.stubGlobal('fetch', fetch)
+  markPicksSeen(new Date('2026-12-10T00:00:00Z'))
+  await act(async () => root.render(createElement(Badge)))
+  expect(shown()).toBe('none')
+  latest = '2026-12-10T13:00:00.000Z'
+  await act(async () => { document.dispatchEvent(new Event('visibilitychange')) })
+  expect(fetch).toHaveBeenCalledTimes(2)
+  expect(shown()).toBe('dot')
+})

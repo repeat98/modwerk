@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Elekloader kit by irpina and contributors (3b31ef3, js/src/py.ts). Modwerk browser version, 2026-11-27.
 // Python behaviours the firmware builder's messages and files follow, so a build says and writes the same as the
 // Python tools for the same inputs: repr() and str() of JSON values, int(x, 0), truthiness and json.dumps.
 

@@ -7,16 +7,17 @@
 // files; nothing runs and nothing is sent anywhere. The builder's own verification (framing, checksums, the seal, the
 // in-place depack) still runs first; this adds what it does not.
 import { ELE3_DEVICES, mainImage, readEle3Syx, type Ele3Device, type ElemodMachine } from '../elektron/ele3.ts'
-import { LINK_DEVICES, parseElemod, type ParsedMod } from '../elektron/elemod.ts'
+import { LINK_DEVICES, kitDataBytes, parseElemod, type ParsedMod } from '../elektron/elemod.ts'
 import { unpackDt2SharcSection, verifyDt2RenderSection, type Dt2RenderPlan } from '../elektron/dt2-sharc.ts'
 import { sha256Hex } from '../elektron/hash.ts'
 import { StockWriteError, checkStockWrites, type DeclaredSite, type StockMap } from '../elektron/stock-writes.ts'
 import { TRAILER } from '../elektron/store.ts'
 import { sha } from '../elektron/bytes.ts'
 import type { Catalog } from '../elektron/builder-catalog.ts'
-import { BUILDER_CATALOG } from './machine-build.ts'
+import { replaceDt2Image, type Dt2BuildSummary } from './dt2-build-report.ts'
+import { kitBudget, kitCapacityProblem, kitLimit } from './kit-budget.ts'
 /** Machines whose builds pass the preflight before the page offers them. */
-export const PREFLIGHT_MACHINES: readonly ElemodMachine[] = ['digitakt-ii']
+export const PREFLIGHT_MACHINES: readonly ElemodMachine[] = ['digitakt-ii', 'digitone-ii']
 
 export class PreflightError extends Error {
   readonly problems: string[]
@@ -34,6 +35,8 @@ export type PreflightFacts = {
   changed: { from: number; to: number; owner: string }[]
   /** Bytes appended after the stock main OS, and the most the mods may append. */
   appended: number; appendLimit: number
+  /** Only when the page added a sound-chip section after the worker finished. */
+  composed?: Dt2BuildSummary
 }
 
 const HEADER = 0x1c, VERSION_FIELD = [0x14, 0x18]
@@ -80,7 +83,9 @@ export function appendLimit(mods: readonly ParsedMod[], builtMain: Uint8Array, s
 }
 
 /** A catalogue file as the builder loaded it: from this site's elekloader/ folder, and only if it is the pinned file. */
-export async function loadCatalogFile(file: string, catalog: Catalog = BUILDER_CATALOG, base = new URL('elekloader/', document.baseURI).href): Promise<Uint8Array> {
+export async function loadCatalogFile(file: string, catalog?: Catalog, base = new URL('elekloader/', document.baseURI).href): Promise<Uint8Array> {
+  // Linking explicit files needs only their bytes. Resolve the site's catalogue for a catalogue fetch only.
+  catalog ??= (await import('./machine-build.ts')).BUILDER_CATALOG
   const pin = [...catalog.cores, ...catalog.mods].find(entry => entry.file === file)
   if (!pin) throw new Error(file + ' is not in the builder catalogue')
   const response = await fetch(new URL(file, base))
@@ -112,8 +117,8 @@ export async function preflightBuiltFile(machine: ElemodMachine, stock: Blob, en
       throw new PreflightError([error instanceof Error ? error.message : String(error)])
     }
     if (composed) {
-      built.data = composed.output.slice().buffer
-      return composed.facts
+      const summary = replaceDt2Image(built, files.find(file => file.name === built.name + '.json'), composed)
+      return { ...composed.facts, composed: summary }
     }
   }
   return preflightBuild(machine, original, output, mods)
@@ -127,6 +132,12 @@ export function parseBuildMods(files: readonly { name: string; bytes: Uint8Array
 /** Refuses (PreflightError) unless `builtSyx` is `stockSyx` changed only where `mods` say; returns the facts to show. */
 export async function preflightBuild(machine: ElemodMachine, stockSyx: Uint8Array, builtSyx: Uint8Array, mods: readonly ParsedMod[], device: Ele3Device = ELE3_DEVICES[machine], renderPlan?: Dt2RenderPlan): Promise<PreflightFacts> {
   const problems: string[] = []
+  const kitRoom = kitLimit(machine)
+  if (kitRoom !== undefined) {
+    const budget = kitBudget(mods.filter(mod => mod.id !== 'core').map(mod => ({ id: mod.id, kitDataBytes: kitDataBytes(mod) })), kitRoom)
+    const problem = kitCapacityProblem(budget)
+    if (problem) problems.push(problem)
+  }
   const stock = readEle3Syx(stockSyx), built = readEle3Syx(builtSyx)
   if (built.deviceId !== stock.deviceId || stock.deviceId !== device.sysexId) problems.push('the files are not both for this machine')
   if (built.table.map(s => s.id + ':' + s.destination).join() !== stock.table.map(s => s.id + ':' + s.destination).join()) problems.push('the sections or their destinations differ from stock')

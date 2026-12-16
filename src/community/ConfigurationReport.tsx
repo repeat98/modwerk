@@ -59,7 +59,7 @@ export function ConfigurationReportDialog({ machine, configurationId, workspaceC
     try {
       if (fields.actual.length > 2000) throw new Error('Keep the description under 2,000 characters.')
       const context: IssueContext = digi
-        ? { machine: machine as 'digitakt' | 'digitone', model: fields.model, flash: 'flashed', os: fields.os, moduleVersion: resolved.modules[0]?.version ?? '', modules: resolved.modules, keepStockFx2: null, build: '' }
+        ? { machine, model: fields.model, flash: 'flashed', os: fields.os, moduleVersion: resolved.modules[0]?.version ?? '', modules: resolved.modules, keepStockFx2: null, build: '' }
         : { model: model as OtModel, flash, os: file.log?.summary.os ?? REPORT_OS, modules: resolved.modules, keepStockFx2: resolved.keepStockFx2, build: resolved.build }
       const result = await post<BugReportResult>('/configuration-reports', { title: fields.title, steps: fields.steps, expected: fields.expected, actual: fields.actual, context, visibility: 'forum', notifyUpdates: fields.notifyUpdates === 'on', ...(file.log ? { log: file.log.text } : {}), ...(!digi && attach && attachment?.events.length ? { usbEvents: attachment } : {}) })
       setSent(result)

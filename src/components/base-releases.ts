@@ -12,21 +12,39 @@ export type BaseRelease = {
   noteLabel?: string
   changes: BaseChange[]
 }
-export type BaseMachineId = 'octatrack' | 'rytm' | 'zoom'
-export const BASE_MACHINE_NAMES: Record<BaseMachineId, string> = { octatrack: 'Octatrack', rytm: 'Analog Rytm', zoom: 'MS-70CDR' }
+export type BaseMachineId = 'octatrack' | 'rytm' | 'zoom' | 'digitakt-ii'
+export const BASE_MACHINE_NAMES: Record<BaseMachineId, string> = { 'digitakt-ii': 'Digitakt II', octatrack: 'Octatrack', rytm: 'Analog Rytm', zoom: 'MS-70CDR' }
 
 const releaseDays: Record<string, string> = octatrackReleaseDays.releases
 /** Each release's UTC day, in the changelog's order (newest first): the Octatrack's recorded release day
  * (sdk/machines/octatrack/base-releases.json) when it has one, else the day its release note was written. A note can be
  * written before an older release ships, so no release is dated before the one listed after it. */
-export function baseReleaseDays(machine: BaseMachineId, releases: readonly BaseRelease[] = BASE_RELEASES[machine]) {
+export function baseReleaseDays(machine: BaseMachineId, releases: readonly BaseRelease[] = BASE_HISTORY[machine]) {
   const days = releases.map(release => (machine === 'octatrack' && release.version && releaseDays[release.version]) || release.note.slice(0, 10))
   for (let index = days.length - 2; index >= 0; index--) if (days[index] < days[index + 1]) days[index] = days[index + 1]
   return days
 }
 
-export const BASE_RELEASES: Record<BaseMachineId, [BaseRelease, ...BaseRelease[]]> = {
+export const BASE_HISTORY: Record<BaseMachineId, [BaseRelease, ...BaseRelease[]]> = {
+  'digitakt-ii': [
+    { version: '0.2.1', title: 'See how hard the sound chip is working', note: '2026-12-10-digitakt-ii-load',
+      changes: [{ area: 'Status', detail: 'See average DSP load and the busiest audio block alongside the CPU meter.' }] },
+    { version: '0.2.0', title: 'Try modules over USB', note: '2026-12-09-digitakt-ii-usb-stack',
+      changes: [{ area: 'Modules', detail: 'Sync a set over USB MIDI. Try a module in memory, undo it or keep it on the +Drive.' },
+        { area: 'Startup', detail: 'Hold SETTINGS while switching on to start once without the kept modules.' }] },
+  ],
   octatrack: [
+    {
+      version: '0.8.7', title: 'Update effects on your tracks and sync effects together', note: '2026-12-16-octatrack-effect-handles',
+      changes: [
+        { area: 'Sync', detail: 'Two effects that prefer the same number can now load together when another number is free. Effects already used by your Parts keep their numbers.' },
+        { area: 'Tracks', detail: 'Leave an effect on its track when you update it. The track goes dry briefly, then the effect returns with its settings. To remove an effect, take it off the track first.', note: '2026-12-11-octatrack-update-effects-in-use' },
+        { area: 'Compressor', detail: 'With Sidechain Compressor installed, a COMPRESSOR saved on the original OS could open with MON on and silence the track. It now clears that stale setting.', note: '2026-12-13-octatrack-sidechain-precheck' },
+        { area: 'Card', detail: 'If a write fails halfway through saving your modules, the set file keeps its length. The log shows where the save stopped.', note: '2026-12-09-octatrack-save-failure-record' },
+        { area: 'Sample editor', detail: 'Slice actions can scan a whole loop for peaks and keep their page open when the tempo changes.', note: '2026-11-21-octatrack-sample-peak-read' },
+        { area: 'Controls', detail: 'Modules can draw their own parameter icons and respond to knob turns on audio tracks and in LFO SETUP.', note: '2026-12-12-octatrack-knob-turned-lfo-setup-store' },
+      ],
+    },
     {
       version: '0.8.6', title: 'A pattern you played keeps its CPU answer, and cleaner Part changes', note: '2026-11-30-octatrack-pattern-stock-cache',
       changes: [
@@ -202,4 +220,27 @@ export const BASE_RELEASES: Record<BaseMachineId, [BaseRelease, ...BaseRelease[]
       changes: [{ area: 'Setup', detail: 'Modwerk builds the same base as MIDISTOMP’s builder from your own MS-70CDR 2.10 updater. The updater stays on your computer.' }],
     },
   ],
+}
+
+// The installer and Setup read the same version pin. Keep the Worker independent
+// of the browser installer, including its local development builds.
+export const DT2_BASE_VERSION: string = '0.3.1'
+BASE_HISTORY['digitakt-ii'].unshift({
+  version: DT2_BASE_VERSION, title: 'Choose your startup animation', note: '2026-12-16-digitakt-ii-boot-animation',
+  changes: [
+    { area: 'Startup', detail: 'The original Elektron animation plays by default. To see the Modwerk spiral, stop playback and choose MODWERK in SETTINGS › MODWERK › SETTINGS › BOOT ANIMATION. Choose ORIGINAL to switch back. The change takes effect on the next start.' },
+    { area: 'SRC', detail: 'Added audio machines appear after GRID and above the MIDI divider in both selectors.' },
+  ],
+}, {
+  version: '0.3.0', title: 'Choose your insert and send effects', note: '2026-12-12-digitakt-ii-beta-candidate',
+  changes: [
+    { area: 'Sync', detail: 'Follow the whole set on one progress bar on your Digitakt II.' },
+    { area: 'Effects', detail: 'Sync any of 14 optional effects. Double-tap FX on a track or use FUNC + FX for a send.' },
+    { area: 'Updates', detail: 'Update an assigned effect over USB. Your kit keeps its settings.' },
+  ],
+})
+
+// Setup and Base firmware show beta builds too. News and forum threads describe general releases only.
+export const BASE_RELEASES: Omit<typeof BASE_HISTORY, 'digitakt-ii'> & Partial<Pick<typeof BASE_HISTORY, 'digitakt-ii'>> = {
+  octatrack: BASE_HISTORY.octatrack, rytm: BASE_HISTORY.rytm, zoom: BASE_HISTORY.zoom,
 }
