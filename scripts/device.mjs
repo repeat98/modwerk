@@ -54,6 +54,7 @@ import { sha } from '../src/engine/elektron/bytes.ts'
 import * as formats from '../src/engine/elektron/firmware-formats.ts'
 import { OCTATRACK } from '../src/engine/elektron/devices.ts'
 import { setBudget, UploadSession, UploadUnconfirmedError } from '../src/engine/elekloader/upload-session.ts'
+import { readUsbFunction, reportInventory, reportUsbRecovery, usbFunctionNote } from './octatrack-usb-function.mjs'
 import { confirmUsbRollback } from './usb-rollback-confirmation.mjs'
 import { recover, recoverUnconfirmed } from './upload-recovery.mjs'
 import { findVendorInterface, RuntimeFeature, UsbVendorTransport } from '../src/engine/elekloader/upload-usb.ts'
@@ -709,6 +710,7 @@ async function stopping(step, recoverMs = 20000) {
 async function retried(step) {
   for (const start = Date.now(); ; await wait(300)) {
     try { return await step() } catch (error) {
+      if (!bench.socket.writable) throw error
       const refusal = /rejected|backend/.test(error.message) ? (await transport.selftest(false).catch(() => undefined))?.refusal : undefined
       if (refusal === 5 && Date.now() - start < 5000) continue
       if (refusal !== undefined) error.message += ` (loader refusal ${describeRefusal(refusal)})`
@@ -721,7 +723,7 @@ async function retried(step) {
 async function trial(session, pkg, rows = 1) {
   try { return await trialOn(session, pkg, rows) } catch (error) {
     // An unconfirmed reply leaves this session silent and the unit perhaps in upload mode: recover on a fresh session.
-    if (!session.connectionTrusted) await recoverUnconfirmed(() => UploadSession.connect(transport, identity.base, { timeoutMs: 10000 }), stopping)
+    if (!session.connectionTrusted && bench.socket.writable) await recoverUnconfirmed(() => UploadSession.connect(transport, identity.base, { timeoutMs: 10000 }), stopping)
     throw error
   }
 }
@@ -783,10 +785,17 @@ async function trialOn(session, pkg, rows = 1) {
         const next = new Bench(values.socket, { timeoutMs: 2500 })
         try {
           await next.ready()
-          const found = new UsbVendorTransport(device(next), findVendorInterface(await enumerate(next, true)), { pollMs: 5 })
+          const usb = device(next), at = findVendorInterface(await enumerate(next, true))
+          const found = new UsbVendorTransport(usb, at, { pollMs: 5 })
           if ((await found.identify()).base !== identity.base) throw Object.assign(new Error('A different Base reconnected.'), { definitive: true })
           const fresh = await UploadSession.connect(found, identity.base)
-          return { session: fresh, setIdentity: () => found.setIdentity(), close: () => next.socket.end() }
+          return {
+            session: fresh, setIdentity: () => found.setIdentity(), close: () => next.socket.end(),
+            async confirmed() {
+              await reportUsbRecovery(usb, at, true)
+              if (command === 'set') await reportInventory(found)
+            },
+          }
         } catch (openError) { next.socket.end(); throw openError }
       })
       console.log('rolled back: confirmed after USB reconnect by fresh HELLO, exact transaction/generation and original module-set digest')
@@ -806,11 +815,10 @@ async function trialOn(session, pkg, rows = 1) {
 async function usbSettled() {
   const start = Date.now(), took = () => ((Date.now() - start) / 1000).toFixed(1) + ' s'
   for (; Date.now() - start < 40000; await wait(500)) {
-    const reply = await unit.controlTransferIn({ requestType: 'vendor', recipient: 'interface', request: 41, value: 0, index }, 8).catch(() => undefined)
-    if (!reply) continue // away: the reconnect is under way
-    if (reply.status !== 'ok' || reply.data?.byteLength !== 8) return // no ot_usb_functions
-    // live: the configuration the host read holds a module's function; table: a module asks for one (set as the trial publishes)
-    const [state, live, table] = new Uint8Array(reply.data.buffer, reply.data.byteOffset, 3)
+    let status
+    try { status = await readUsbFunction(unit, index) } catch { continue } // away during reconnect
+    if (!status) return // no ot_usb_functions
+    const { state, live, table } = status
     if (state === 0 && !live === !table) { if (Date.now() - start > 1000) console.log('USB function settled after ' + took()); return }
   }
   console.log('USB function not settled after ' + took())
@@ -877,6 +885,7 @@ if (command === 'serve') {
         else if (session.adopt()) await session.cancel() // staged by the session that lost its reply
         else if (phase === 'ready') await session.leaveUploadMode() // a published candidate: the base rolls it back after 10 s of quiet
         console.log(`now ${state(session.status)}`)
+        if (session.status.phase === 'normal') await reportUsbRecovery(unit, index, phase !== 'normal')
       } else if (verb === 'try' || verb === 'remove') {
         await reidentify()
         const session = await UploadSession.connect(transport, identity.base, { timeoutMs: 10000 })
@@ -966,12 +975,9 @@ if (command === 'serve') {
     console.log('probe core', file, (await devIn(12, Number(file), 1))[0] ? 'sent' : 'not sent (busy or not idle)'); process.exit(0)
   }
   if (command === 'usb') { // USB FUNCTION (0xC1, bRequest 41; usb_function.h): any base with ot_usb_functions, not only development ones
-    const reply = await unit.controlTransferIn({ requestType: 'vendor', recipient: 'interface', request: 41, value: 0, index }, 8)
-    if (reply.status !== 'ok' || reply.data?.byteLength !== 8) throw new Error('This base takes no USB function from a module (it has no ot_usb_functions).')
-    const [state, live, table, reconnects, forced] = new Uint8Array(reply.data.buffer, reply.data.byteOffset, 8)
-    console.log(`${['settled', 'a reconnect is due', 'off the bus', 'back on the bus, waiting for the host'][state] ?? 'state ' + state}; ` +
-      `the configuration the host read ${live ? "holds a module's function" : "is the base's own"}; ${table ? 'a module contributes one' : 'no module contributes one'}; ` +
-      `${reconnects} reconnects, ${forced} of them without an idle control endpoint`)
+    const status = await readUsbFunction(unit, index)
+    if (!status) throw new Error('This base did not answer the USB function request.')
+    console.log(usbFunctionNote(status))
     process.exit(0)
   }
   if (command === 'state') { const [stopped, recording] = await devIn(6, 0, 2); console.log(stopped ? 'stopped' : 'playing', recording ? '(recording)' : ''); process.exit(0) }
@@ -995,6 +1001,7 @@ if (command === 'serve') {
   if (command === 'recover') {
     const phase = await recover(session, stopping)
     console.log(phase === 'normal' ? 'nothing to recover' : 'recovered from ' + phase, '\n' + state(session.status))
+    await reportUsbRecovery(unit, index, phase !== 'normal')
   }
   if (command === 'set') {
     const id = data => { const view = new DataView(data.buffer); if (data.length < 32 || view.getUint32(0) !== 0x4d57524d || view.getUint16(4) < 4) throw new Error('Not an ABI 4+ runtime module.'); return view.getUint32(28) }
@@ -1009,10 +1016,12 @@ if (command === 'serve') {
     const costs = ((await transport.capabilities())?.features ?? 0) & RuntimeFeature.frameCosts ? (own ? frameCostTable(own.costs, own.stock ?? null) : frameCostTable()) : undefined
     if (own && !costs) throw new Error('--costs: this base keeps no frame cost table (no frame costs capability), so it would not be sent.')
     const offer = async packages => {
+      if (!bench.socket.writable) throw new Error('USB reconnected during Undo. Run the remaining packages in a new trial.')
       const data = encodeModuleSet(identity.base, await transport.setIdentity(), packages, costs)
       console.log(`set: ${packages.length} changes, ${data.length} bytes${costs ? `, ${costs.length} frame costs` : ''}`)
       try { console.log(state(await retried(() => trial(session, { base: identity.base, data, sha256: sha(data) }, packages.length)))) }
       catch (error) {
+        if (!bench.socket.writable) throw error // never clean up or retry a mismatched reconnect
         // 38 catalogue packages outgrew the module pool on 23 November 2026 (MKII, 0.8.1 twin): halves of 17 and 16 ran
         const split = values.split && packages.length > 1 && /RUNTIME_MEMORY/.test(error.message)
         console.log((split ? `too large for one trial (RUNTIME_MEMORY), in halves: ` : 'refused: ') + error.message)
@@ -1023,7 +1032,8 @@ if (command === 'serve') {
       }
     }
     await offer(packages)
-    console.log('installed:', (await transport.inventory())?.map(m => m.name).join(', ') || 'none')
+    // A reconnected Undo already read inventory on its verified peer, before closing it.
+    if (bench.socket.writable) await reportInventory(transport)
   }
   if (command === 'flash') {
     // The base writes its own container to NOR (flash.c): `boot DIR` first, then this on that base. The plain ELEK
