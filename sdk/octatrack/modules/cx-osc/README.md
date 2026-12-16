@@ -27,7 +27,7 @@ Assign CX OSC on a FLEX track. The submitter reports successful coexistence with
 1. Sync or trial CX OSC. The submitter reports it works beside FM Synth.
 2. FUNC+SRC on a FLEX track, pick CX OSC, press YES. Part signature reads CX.
 3. PLAYBACK: PTCH RATO INDX FINE FOLD MIX. SRC SETUP: CAR MOD DEC SYMM FDBK PWM.
-4. Trig the track and tune knobs. Additional CX OSC tracks depend on available capacity; the 13 December unit run played three and refused more under load.
+4. Trig the track and tune knobs. Additional CX OSC tracks depend on available capacity; the 12 December unit run played three and refused more under load.
 
 Double-tap the track key for PLAYBACK; the stock LFO page lists CAR/MOD/SYMM/FDBK/PWM as PMTR destinations 30-34.
 
