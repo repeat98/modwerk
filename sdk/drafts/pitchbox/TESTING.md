@@ -610,3 +610,64 @@ Not yet heard by the author; step 11 (agent by hand) to do, then the author's ow
 ### Kept on the author's card, and the author's power cycle: package cdc466c5 (15 December 2026, flashed base ddb56b72)
 
 At the author's word ("keep"), after the author's power cycle back to the flashed base ddb56b72: one `npm run device -- set … --seconds 60 --accept` of twelve approved builds together (Rustbox 4d47c8e5, Filterbox 52051445, Cyclebox 43054c7a, Grainbox 689231f7, Glitchbox 8f205801, Loopbox 57668e29, Shimmerbox 48750608, Fuzzbox 756c26df, Cassettebox a4c5887e, Pitchbox cdc466c5, Corruptbox ce37f155, Drivebox 7c5d22ba): 12 changes, 90,628 bytes; the 60 s trial logged no crash, stall, freeze or skipped track; accepted, generation 1, active set 4244ad14. `device inuse` lists Pitchbox kept. Reported by the author after a power cycle: "everything loads".
+
+## Step 11, by the device session: package cdc466c5 (15 December 2026, twin 117eb07f)
+
+Package cdc466c5 (SHA-256 `cdc466c5…0f99c`, the shrink), six 120 s trials on A01 Part 1 of the developer's MKII, development twin 117eb07f RAM-booted from the flashed base ddb56b72, the device session served from the local pick-fix lane (`pick:` falls back to the one unreadable chooser row, the trial effect, id 27; each pick confirmed in `ui` as PITCHBOX). Each pick followed a RELOAD and a pick of DELAY; crossfader at B (`fader255`); T2-T8 muted (mute word `fe00` read back after every trial), except in trial 6, which unmuted T3. MAIN recorded over the UR44 inputs 1-2. Nothing kept: every trial expired and rolled back, then STOP and a Part 1 RELOAD. The sources are T1's drum loop and T3's "Indus13 95". Neither has a clear note: T3's strongest peaks sit about 9.5 Hz apart, a buzz. So pitch is measured as the log-frequency shift that best matches a take's long-term spectrum to the dry take's, in eighth-semitone steps between 80 Hz and 8 kHz. That reads a whole-take shift, not a note's f0. Analogue takes: the numbers show level, spectrum and steps, not how it sounds. No USB drop in these six trials. **Result: pass, no fault found.**
+
+- **Pages:** main PTCH, FINE, INTV, VOC2, FDBK, MIX; setup MODE (shown as its value), TONE, WIDE, GLID, DTUN, DLY2, as in the README; defaults read PTCH +12, FINE 64, INTV +7, VOC2 0, FDBK 0, MIX 64, MODE SMTH. Every knob was turned and read back on screen.
+- **PTCH** (MIX 127, drum loop): +12 → shift +12.00 (match r 0.94), -12 → -12.00 (0.98), +3 → +3.00 (1.00), 0 → +0.00 (1.00). On T3 alone: +12.00, -12.00, +3.00 (r 0.97-1.00). A turn of +48 from -12 reads +3, and -10 from there reads 0.
+- **FINE** (PTCH +12): 0 → +11.62, 127 → +12.62, against the README's ±50 cents at the measure's 1/8-semitone resolution.
+- **INTV, VOC2** (PTCH +12, VOC2 127): INTV +7 → best match +7.0, INTV +12 → +12.1, INTV -12 → 0.0 (two voices an octave either side; one shift cannot match both). RMS -16.0 dBFS with VOC2 127, against -20.0 with voice 1 alone.
+- **MIX:** 0 → -19.7 dBFS RMS, shift 0; 64 → -18.5; 127 → -20.0 (PTCH +12). MIX jumped (0, 127, 64, 127, 0) and swept in steps of 8 (0 → 127 → 0) while playing: no step 3x above its neighbourhood (below).
+- **FDBK:** 80 → centroid 368 Hz, best match +12.25; 126 → centroid 668 Hz, best match +13.5, RMS -17.1 dBFS, against 278 Hz and +12.0 at 0: the spiral climbs with the pitch up.
+- **MODE:** a turn of 4 steps SMTH → TIGHT → GRIT; one more stays at GRIT; -12 returns to SMTH. TIGHT and GRIT both shift +12.00.
+- **TONE** (PTCH +12): 0 against 127, the share of power at 4-8 kHz is -42.0 against -28.7 dB, and at 8-16 kHz -46.2 against -28.8 dB.
+- **WIDE** (VOC2 127, INTV +7): 127 → left +12.1 (voice 1), right +7.0 (voice 2); side against mid -1.5 dB, L/R correlation 0.17. At 0 these read -4.7 dB and 0.50; the dry loop reads -4.3 dB and 0.46.
+- **DLY2, DTUN:** each read back 127 and played (RMS -16.1 and -15.9 dBFS with VOC2 127; shift +12.1). The delay time and the detune's drift were not measured.
+- **Dropouts:** no runs of exact zeros, no repeated 64-sample blocks, and no 5 ms window under -60 dBFS while playing, in any take.
+
+**The FDBK 127 freeze** (drum loop, MIX 127; PLAY, FDBK 127 about 2.2 s later, STOP about 4.3 s after that, recorded 12 s; then FDBK 0). The cells are half-second RMS in dBFS (mean removed), with the correlation against the same half second 7680 samples (one ring) earlier:
+
+| PTCH | Playing, before the freeze | Frozen, playing | After STOP, 5 s | FDBK 0 |
+|---|---|---|---|---|
+| -12 | -20 to -22, corr -0.02 to 0.15 | -19.4 to -20.3 | -19.6 to -20.0 held; repeats exactly every 30720 samples (four rings, corr 1.00) | -42 in 0.1 s, -90 in 2 s, peak no higher than held (0.341) |
+| +3 | -19.5 to -21.4 | -19.7 to -20.3 | -19.8 to -20.2 held; no exact repeat within 0.73 s (corr 0.30-0.45) | -47 in 0.1 s, -91 in 1.2 s, peak 0.355 against 0.365 held |
+| 0 | -19.2 to -21.2 | -19.4 to -19.7, corr 1.00 | -19.4 to -19.7, corr 1.00 | -52 in 0.1 s, -92 in 1.7 s, peak equal to held |
+| +12 | -19.3 to -21.5 | -18.9 to -19.4, corr 1.00 | -19.0 to -19.4, corr 1.00 | -41 in 0.1 s, -94 in 1.6 s, peak equal to held |
+
+So at -12 and +3 the drum loop no longer dies (46665a4c's fault): the level holds within 1 dB for 9 s, through STOP. Screens with FDBK 127: t3-*-held.png.
+
+**Steps and clicks.** The check takes every 1 ms block's largest one-sample second difference and compares it with the largest in the ±100 ms around it. On the dry loop the largest such ratio is 1.3x, with no blocks at 3x or more. Its sensitivity on this loop: a step of 0.05 full scale added to the dry take ranks top at 2.3x, and one of 0.02 at 1.6x. So a step under about 0.1 full scale would not reach 3x here. Results, with the largest ratio in each take:
+- MODE switched 7 times while playing, every 1.6 s (PTCH +12, VOC2 127, MIX 127): 1.8x, 0 blocks at 3x+. Each switch shows the mode fade: 10 ms RMS dips to -40 to -60 dBFS for 20-40 ms.
+- PTCH jumped while playing (turns of -127, +127, -48, +48, -127, +127 from +12): 1.4x. INTV jumped (turns of -127, +127, -60, +60, -127, +127 from +7): 1.4x. Values between the ends were not read on screen. MIX jumps and sweep: 1.3x.
+- Freeze takes and their releases: at most 1.3x. GLID takes: at most 1.3x. Two instances, and T1 edited while T3 plays: 2.2x, against T3's own dry take at 2.1x.
+
+**GLID** (drum loop, MIX 127, PTCH -1: a turn of -127 then +38 read -1, not 0). The pattern trigs T1 once every 2.53 s. Short-time shift in 93 ms windows:
+- **96:** each trig starts about +22 above the pitch and lands on it (-1.0) about 0.3 s later. README: two octaves over about 340 ms.
+- **127:** each trig starts +22.5 above, and the pitch falls about 8 semitones a second (+18.8 at 0.5 s, +3.2 at 2.45 s). The next trig at 2.53 s restarts it before it lands, as the README says a new trig does. README: two octaves over 3 s.
+- **64:** not resolved. 23 ms windows show a fall from about +9 to +4 over 40 ms after a trig, but the dry take's kick shows spurious readings of the same size there. GLID 0's take holds -1.0 throughout.
+- **Lower half, GLID 32:** -1 → -12 in about 0.2 s, and -12 → -1 in about 0.25 s. README: an octave in 180 ms.
+- **Lower half, GLID 63:** -1 → -12 reached -11.0 about 4 s after the turn and -11.5 (95 %) at about 5 s. -12 → -1 reached 95 % in about 3.6 s. README: 4 s for an octave jump. The README's figures are for an upward jump; a downward glide is slower in cents (see "GLID glides further" above).
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| Every control and screen against the README | the windows per pitch, the dive, MIX's law, the shrink's MODE tables | both pages png; every knob turned and read back; takes per control | pass: names, ranges and readbacks match; measured as above |
+| PTCH -12 / +3 / +12 pitch | the windows per pitch | MIX 127, drum loop (T1) and T3 alone | pass: -12.00, +3.00, +12.00 on both; neither source has a clear note, so a note's f0 was not read |
+| FDBK 127 freeze holds the ring | 46665a4c let a drum loop die at -12 and +3 | PTCH -12, +3, 0, +12: frozen while playing, through STOP, 5 s, then FDBK 0 | pass: held within 1 dB at all four; release with no burst |
+| MIX crossfade | the new law | 0 / 64 / 127 takes; jumps and a sweep while playing | pass: no step; 0 shifts by 0.00 |
+| MODE switched while playing | the mode fade, the shrink's one copy of the MODE swap | 7 switches in 13 s, recorded | pass: fades seen, largest step 1.8x (dry 1.3x) |
+| PTCH and INTV jumped while playing | window changes at a splice | 6 jumps each, recorded | pass: 1.4x |
+| GLID's dive on trigs | the trig word, the dive's loops in `do` | GLID 0, 64, 96, 127 on the pattern | pass at 96 and 127; 64 not resolved by the measure |
+| GLID glide (lower half) | the squarings now a `do` loop | GLID 32 and 63, PTCH -1 ↔ -12 | pass: about 0.2 s and about 4-5 s |
+| FX1 chooser | FX2-only; the README says an FX1-sized slot passes the track dry | `pick:T1:FX1:ZZZ` | FX1's chooser has no unreadable (trial) row: "No ZZZ in the FX1 chooser", so Pitchbox is not offered on FX1 (t6-fx1-setup.png). The README's "on an FX1-sized slot it passes the track dry" could not be tried by hand. Recorded, not edited |
+| Two instances, one edited while the other plays | the 15,426-word buffer, both on core T1-4 | T1 FX2 (PTCH +12, MIX 127) and T3 FX2 (PTCH +3, MIX 127), both unmuted; T1's PTCH, VOC2 and MIX turned | pass: T1-4 core 576 / peak 589 per mille against 455 / 468 with one; no step |
+| Both DSP cores | a second core | | not run: T5-T8 are muted in the test Part and no take covered core T5-8 |
+| A trial that expires with a page open | the loader | all six trials expired with the main or setup page open | pass: rolled back; no crash, stall, freeze or skipped track; the twin's MISSING MODULES notice then (expected) |
+| Persistence, Keep, replace, remove, Undo | the loader | | not run: no Keep or Part save in step 11; kept on the author's card earlier (above) |
+| DSP FULL beside other modules; the pick at the 85 % line; USB unplugged | load, admission, the link | | not run: no other module in the trial; USB is not unplugged by the session |
+| Put back | the rollback | STOP, RELOAD, `ui`, `inuse`, `inventory`, mute word | pass: part 1 stopped, T1 FX2 DELAY, nothing installed, inventory empty, mutes `fe00`; health stall count 2 throughout, unchanged |
+
+Also seen: in trial 1, a turn of -127 on PTCH followed 300 ms later by +40 left PTCH at +12 (t1-fine64.png). The other -127 turns registered. So the takes labelled VOC2 and INTV ran at PTCH +12.
+
+Screenshots and takes (scratchpad `s11e/pitchbox/`): t1-main-def.png, t1-setup-def.png, t1-mix0.png, t1-p12.png, t1-m12.png, t1-p3.png, t1-p0.png, t1-mix64.png, t1-fine0.png, t1-fine127.png, t1-voc127.png, t1-intvm12.png, t1-intvp12.png; t2-tone0.png, t2-tone127.png, t2-wide127.png, t2-wide0.png, t2-dly127.png, t2-dtun127.png, t2-fdbk80.png, t2-fdbk126.png, t2-tight.png, t2-grit.png, t2-past.png, t2-smth.png; t3-{m12,p3,p0,p12}-{set,held}.png; t4-main.png, t4-mix0.png; t5-p0.png, t5-g64.png, t5-g96.png, t5-g127.png, t5-g32.png, t5-g63.png; t6-fx1.png, t6-fx1-setup.png, t6-t1-main.png, t6-t3-mix0.png, t6-t3-p12.png, t6-t3-m12.png, t6-t3-p3.png, t6-t1-edited.png; t1-t6 preend and postend.png. Takes: t1-*.npy to t6-*.npy; scripts s11e/pb1-6.sh, the measures s11e/pbshift.py, pbtrack.py, pbfz.py, pbstep2.py, pbres.py.
