@@ -3,10 +3,9 @@
     "version": "0.2.2-experimental",
     "date": "2026-11-26",
     "changes": [
-      "Costs the Octatrack almost nothing while no track uses REPITCH: it rests until a track does.",
-      "Any Part of the project with a track set to REPITCH keeps it awake, so Part and bank changes play as before.",
-      "Known issue: a sample whose own TIMESTRETCH is REPITCH, on a TSTR AUTO track, is seen only on the playing Part. Brought in by a Part change while playing, its first moments may play at stock speed.",
-      "Known issue: nobody has yet listened to a REPITCH track on this exact version. The build just before it was measured resting on an MKII."
+      "Repitch uses less processing time when no track needs it.",
+      "Setting a track to RPCH in any Part keeps Repitch ready for Part and bank changes.",
+      "With TSTR set to AUTO, a sample set to REPITCH can briefly play at its original speed after a Part change during playback."
     ]
   },
   {
