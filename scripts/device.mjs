@@ -62,6 +62,7 @@ import { DSP_REPORT_NAMES as REPORT_NAMES, describeStallFrames, describeStallPac
 import { encodeModuleSet, frameCostTable } from '../src/engine/elekloader/set-package.ts'
 import { diagnostics, removal, runLifecycle, runtimePackage, ENTRY } from '../src/dev/octatrack-usb-lifecycle.ts'
 import { describeRefusal } from './loader-refusals.mjs'
+import { pickTimeout, trialDecision, trialProgress } from './octatrack-device-trial.mjs'
 import { chooserIndex } from './chooser-name.mjs'
 import { crashNames, keepSymbols, namesFor, withName } from '../src/dev/address-names.ts'
 import { trialVerdict } from '../src/dev/trial-verdict.ts'
@@ -383,8 +384,11 @@ async function pick(track, slot, wanted) {
   if (move) await run(`encLEVEL${move < 0 ? '-' : '+'}${Math.abs(move)} w100`) // LEVEL scrolls the chooser, a row a detent
   const refused = (await statusWords())(21), start = Date.now()
   await keys('YES')
-  let no = false
-  const ok = await until(async () => (await mem(0x80000ec4 + 8 * (slot - 1) + track, 1))[0] === id || (no = (await statusWords())(21) !== refused))
+  let no = false, running
+  const ok = await until(async () => {
+    running = (await mem(0x80000ec4 + 8 * (slot - 1) + track, 1))[0]
+    return running === id || (no = (await statusWords())(21) !== refused)
+  })
   if (no) { // the refusal's reason is on the screen (DSP MEMORY FULL, cycles, ...): keep it before NO clears it
     const shot = join(tmpdir(), `modwerk-refused-T${track + 1}-FX${slot}.png`)
     await screen(shot)
@@ -392,7 +396,7 @@ async function pick(track, slot, wanted) {
   }
   const took = Date.now() - start
   await keys('NO')
-  if (!ok) throw new Error(wanted + ' was not admitted on T' + (track + 1) + ' FX' + slot + ' within 5 s.')
+  if (!ok) throw new Error(pickTimeout(wanted, track, slot, running, move === 0))
   console.log(`T${track + 1} FX${slot} ${wanted} (running ${took} ms after YES)`)
 }
 const named = w => REPORT_NAMES.map((name, i) => name + '=' + (REPORT_HEX.has(name) ? '0x' + w(i).toString(16) : ['job0', 'job1', 'missCore', 'meterCore'].includes(name) ? w(i) | 0 : w(i))).join(' ')
@@ -753,19 +757,20 @@ async function trialOn(session, pkg, rows = 1) {
   // --pick: the effect on its slot now, as `pick:` does. One that does not take is said, and said again after the verdict, never
   // passed over: a slot left on its old effect or NONE sounds like a module that does nothing (#2550: until a Part RELOAD).
   const missed = values.pick && await run('pick:' + values.pick.replace(/ /g, '_')).then(() => '', error =>
-    `pick ${values.pick} did not take: ${error.message} This trial plays without it. On the unit, a Part RELOAD and picking it there may help (#2550).`)
+    `pick ${values.pick} did not take: ${error.message} The trial will be rolled back.`)
   if (missed) console.log(missed)
   for (let second = 1; second <= seconds && !interrupt.signal.aborted; second++) {
     await wait(1000)
     const d = await diag()
-    if (d) console.log(`  ${second}s: ticks ${d.ticks}, value 0x${d.value.toString(16)}, slot ${d.active ? 'running' : 'empty'}, refusals ${d.refusals}`)
+    if (d) console.log(trialProgress(second, d))
   }
   await stopping(() => session.holdTrial())
   const verdict = trialVerdict(before, await logged(), namesFor(identity.base))
   console.log('verdict: ' + verdict.lines.join('\n  '))
-  if (verdict.failed && command !== 'serve') process.exitCode = 1
-  if (missed) { console.log(missed); process.exitCode = 1 }
-  if (values.accept && !interrupt.signal.aborted && !verdict.failed) {
+  const decision = trialDecision({ accept: values.accept, aborted: interrupt.signal.aborted, failed: verdict.failed, missed })
+  if (decision.failed && command !== 'serve') process.exitCode = 1
+  if (missed) console.log(missed)
+  if (decision.keep) {
     const before = (await transport.selftest(false).catch(() => undefined))?.saved
     await session.accept(); console.log('accepted'); await keptOnCard(before)
   }
@@ -792,7 +797,7 @@ async function trialOn(session, pkg, rows = 1) {
       console.log('rolled back: confirmed after USB reconnect by fresh HELLO, exact transaction/generation and original module-set digest')
       return status
     }
-    console.log('rolled back' + (verdict.failed ? ': the trial logged a fault (above), so it is not kept' : values.accept ? '' : ' (pass --accept to keep it)'))
+    console.log('rolled back' + (decision.reason ? ': ' + decision.reason : values.accept ? '' : ' (pass --accept to keep it)'))
   }
   const left = Date.now(), status = await session.leaveUploadMode()
   console.log(`left upload mode in ${Date.now() - left} ms`) // the card-set save runs first, in the same task
