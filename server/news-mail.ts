@@ -1,3 +1,4 @@
+import { postPage } from './forum-pagination'
 import type { Database, Env } from './platform'
 import { tagMailLinks } from './site-link-tags'
 import { digest, HttpError, jsonBody, response } from './security'
@@ -117,7 +118,7 @@ export async function suggestNewsDigest(db: Database, env: Env, now = new Date()
       (SELECT COUNT(*) FROM forum_reactions r JOIN forum_posts p ON p.id=r.post_id WHERE p.thread_id=t.id AND p.hidden=0 AND p.created_at>=?) AS likes
       FROM forum_threads t WHERE t.hidden=0 AND t.category<>'issues' AND (replies>0 OR likes>0) ORDER BY replies+likes DESC,t.updated_at DESC,t.id LIMIT 5`).bind(since, since).all<{ id: string; title: string; replies: number; likes: number }>(),
     db.prepare(`SELECT p.id,p.thread_id,t.title,u.username,
-      (SELECT CAST(COUNT(*)/30 AS INTEGER) FROM forum_posts preceding WHERE preceding.thread_id=t.id AND (preceding.created_at<p.created_at OR (preceding.created_at=p.created_at AND preceding.rowid<p.rowid))) AS page
+      ${postPage()} AS page
       FROM forum_posts p JOIN forum_threads t ON t.id=p.thread_id JOIN users u ON u.id=p.user_id
       WHERE p.id IN (SELECT m.post_id FROM forum_media m WHERE m.removed=0 AND m.post_id IS NOT NULL) AND p.hidden=0 AND t.hidden=0 AND t.category<>'issues' AND p.created_at>=?
       ORDER BY p.created_at DESC,p.rowid DESC LIMIT 5`).bind(since).all<{ id: string; thread_id: string; title: string; username: string | null; page: number }>(),
