@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "reportedOn": "2026-12-12",
+  "source": "chevyone's rytm-emu runs (Modwerk's rytm_test.py, emu target) for the base hook mw_param_stores, with Iced-Cream's OK on repeat98/modwerk#2941. No firmware is recorded, only hashes.",
+  "reporter": "chevyone",
+  "statement": "1.2.2 moves LFO RND's DS1/DS2 list, value read and value write off the six stock sites it patched (setter, reader, the picker's two container-index calls, the knob's list call and the list builder) onto the base's mw_param_stores table, which owns those sites so several modules can share the stock destination list. The record lfo_rnd_store answers ids 1..4: read gives the destination index, write keeps 1.2.1's setter logic, list keeps the same entries, and MW_LIST_LEFT keeps the list at the left as before. On the same plans, an image with 1.2.2 on the hook base (ML01) gave screens identical to an image with 1.2.1 on the base without the hook (LR21): DS1's list opens at the left and follows turns, NO reverts, YES confirms, DP1 turns, and stock LFO DST is unchanged. Beside MOD ENV (a second module on the same table) DS1's list and MOD ENV's list each open and commit on their own, and turning DS2 while DS1's list is open does not move it.",
+  "status": "emulator-tested",
+  "scope": "lfo-rnd 1.2.2 on a dev build of Modwerk's Rytm base with mw_param_stores (plain 63e1e9b1, core-ar2 0.7.1), OS 1.74, rytm-emu.",
+  "modules": [
+    {
+      "id": "lfo-rnd",
+      "version": "1.2.2"
+    },
+    {
+      "id": "core",
+      "version": "0.7.1"
+    }
+  ],
+  "builds": [
+    {
+      "label": "ML01",
+      "image": "MOD ENV (draft) + lfo-rnd 1.2.2 on the hook base",
+      "syxSha256Prefix": "85b0dfff"
+    },
+    {
+      "label": "LR21",
+      "image": "lfo-rnd 1.2.1 on the base without the hook, for reference"
+    }
+  ],
+  "limitations": [
+    "Knob feel (DS1/DP1 records) is unchanged code from 1.2.1 and was compared by screens only.",
+    "Playback of the random offsets was not judged in the emulator; see the hardware report (ML03)."
+  ]
+}

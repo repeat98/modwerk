@@ -111,6 +111,18 @@ stock does, call `0x40078580` on the handler's own view (read from its frame), a
 (28 November 2026, ER02: this base with Improved Modulation, RAM-booted) the arrows answered at once; on stock 1.74 and on
 the base without the sites they lagged. Scene Mutes jumps into the scene edit handler and goes through the sites unchanged.
 
+## Parameters a module keeps
+
+Every variant owns stock's parameter setter (`0x400a906c`) and reader (`0x400a8e66`), and the LFO destination list's
+owner tests (`base/params.c`, `base/params.s`, 12 December 2026). A module whose hidden parameter ids keep their
+values in its own storage adds a `struct mw_param_store` to `mw_param_stores` ([params.h](../include/modwerk/params.h)):
+stock's reads and writes of those ids reach it first, and a knob whose ROM record has the list flag opens stock's
+LFO destination list, filtered by the entry's `list`. The list knows its knob only by container index, which every
+such hidden record shares (0), so the base remembers which id created the list: another id of the table never moves
+or confirms it. LFO RND 1.2.1 patched these six sites itself; MOD ENV is the second list knob. In rytm-emu (dev base
+plain `63e1e9b1`, MOD ENV ME06): MOD ENV's DST opened the list, a turn moved it, YES stored TUN and the envelope
+moved word 10, NO put the value back, and stock LFO DST's list behaved as before. Not yet tested on a unit.
+
 ## Beside elekloader's core-ar2
 
 This base is Modwerk's, not elekloader's core-ar2, and its core work happens here

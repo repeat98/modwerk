@@ -1,6 +1,6 @@
 # LFO RND — test report
 
-- Module: `lfo-rnd` 1.2.1 (1.2.0 below), for Analog Rytm MKII OS 1.74 on core-ar2 0.4 and later; Modwerk's base is core-ar2 0.7.
+- Module: `lfo-rnd` 1.2.2 (1.2.1 and 1.2.0 below), for Analog Rytm MKII OS 1.74 on core-ar2 0.4 and later; Modwerk's base is core-ar2 0.7.
 - Source: https://github.com/Iced-Cream/rytm2_mods at `e029f7540c2df2a5185620ca68b4c08579e120c6` (tag `v1.3`), `lfo-rnd`.
   `include/ar2-1.74.inc` (`c57431f7…874b`) and `shared/shared.s` (`8cc89465…62d6`) are byte-identical to it.
   `src/lfo-rnd.s` (`434dd93f…9c0b`) is rytm2_mods' `lfo-rnd/os1.74/lfo-rnd.s` (`9363d09a…f648`) with six comments
@@ -15,6 +15,22 @@
 - Tested build Q4A4 (core-ar2 0.4's second version + the same eleven, lfo-rnd's page-key list through `core_view_pages`, rytm2_mods `d20f352`): `.syx` `aeeefc50…`.
 - Tested build U4A4 (OS 1.74, core-ar2 0.4's final version + the same eleven, the bytes of rytm2_mods v1.3, this folder's source): `.syx`
   `18681f8709242b9d3c5117335a81cd5659ea01c583e3e8477d536e379517b785`.
+
+## 1.2.2: the destination list through the base (hardware ML03, 2026-12-13; emulator 2026-12-12)
+
+1.2.2 changes `src/lfo-rnd.s` and `build.json` only (`sourceSha256` `a4a418c1…a75d`): the six stock sites of the
+destination list (setter, reader, the picker's two container-index calls, the knob's list call, the list builder) are
+the base's `mw_param_stores` hook now, and LFO RND contributes one record, `lfo_rnd_store`, for ids 1..4. Read, write,
+the list's entries and its left position are 1.2.1's.
+
+| Check | How | Result |
+| --- | --- | --- |
+| Same screens as 1.2.1 | rytm-emu, the same plans on ML01 (1.2.2, hook base) and LR21 (1.2.1, base without it) | identical |
+| DS1 list: open at the left, turn, NO, YES; DP1 | rytm-emu ML01 | passes |
+| Beside MOD ENV on the same table | rytm-emu ML01: both lists open and commit on their own; DS2 turned while DS1's list is open does not move it | passes |
+| Stock LFO DST | rytm-emu ML01 | unchanged |
+| On a unit | ML03 in RAM (`60e9c692…66e8`): DS1's list opens at the left and NO closes it (ML01's screens); both modules played together by hand: "Todo bien" | passes, by ear |
+| Saved setting, power cycle | storage | unchanged from 1.2.0 (T207); not run on 1.2.2 |
 
 ## 1.2.1: the knobs turn like stock (hardware T582, 2026-12-02; emulator 2026-12-01)
 
