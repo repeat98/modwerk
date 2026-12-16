@@ -4,7 +4,7 @@ part of npm check.
 
 Boots a composed base MAIN image in the headless emulator with the boot logo on, records the panel stream
 (LCD blocks, LED levels, rows and colours) while it plays and checks, for MKI and MKII:
-  * the last startup frame equals the authored pixels exactly (mark, wordmark, NEW, version);
+  * the last startup frame equals the authored pixels exactly (mark, wordmark, NEW, BETA and the running version);
   * the LEDs use one channel (even ids) with levels 0-15, light while the cube is out over the panel
     and are all dark before the stock code takes over;
   * the unit hands over to the normal screen, with the same LED rows, levels and colours as the stock
@@ -12,7 +12,7 @@ Boots a composed base MAIN image in the headless emulator with the boot logo on,
 Firmware, images and captures stay private; only --gif / --png (authored boot graphics) and --record
 (hashes and results) write anything, and only where you point them.
 
-  verify-startup-base.py --image MAIN.raw --stock STOCK-MAIN.raw --version 0.3.1 --emulator ot_emu
+  verify-startup-base.py --image MAIN.raw --stock STOCK-MAIN.raw --running-base --emulator ot_emu
                          [--docker-image IMAGE] [--gif OUT.gif] [--png OUT.png] [--record OUT.json]
 
 --emulator is the Linux ot_emu; with --docker-image it runs in that image (Docker Desktop must be up).
@@ -34,6 +34,9 @@ def capture(args, mkii, image=None, step=10.0, total=4400.0):
     emu = Path(args.emulator).resolve()
     tail = ['--image', f'/b/{image.name}' if args.docker_image else str(image), '--boot-logo', '--ms', '50', '--main-level', 'off',
             '--interactive', '--rtc', 'off'] + (['--mkii'] if mkii else [])
+    # A full base needs the same instruction budget as the device emulator session.
+    if args.running_base:
+        tail += ['--max', '400000000000']
     cmd = (['docker', 'run', '-i', '--rm', '--shm-size=128m', '-v', f'{emu.parent}:/e:ro', '-v', f'{image.parent}:/b:ro', args.docker_image,
             f'/e/{emu.name}'] if args.docker_image else [str(emu)]) + tail
     p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, bufsize=1)
@@ -104,11 +107,20 @@ def led_story(led, length_ms=3500):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--image', required=True); ap.add_argument('--stock', required=True); ap.add_argument('--version', required=True)
+    ap.add_argument('--image', required=True); ap.add_argument('--stock', required=True)
+    label = ap.add_mutually_exclusive_group(required=True)
+    label.add_argument('--version', help='Check a legacy image with the unversioned NEW / BETA artwork')
+    label.add_argument('--running-base', action='store_true', help='Require the version from the current Octatrack base')
     ap.add_argument('--emulator', required=True); ap.add_argument('--docker-image')
     ap.add_argument('--gif'); ap.add_argument('--png'); ap.add_argument('--record')
     args = ap.parse_args()
-    expected, results = base_art.final_pixels(args.version), {}
+    if args.running_base:
+        recipe = ROOT / 'sdk/machines/octatrack/elekloader/build_core.py'
+        spec = importlib.util.spec_from_file_location('build_core', recipe)
+        core = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(core)
+        args.version = core.base_version()
+    expected, results = base_art.final_pixels(args.version, show_version=args.running_base), {}
     for model, mkii in (('MKI', False), ('MKII', True)):
         frames, led, rows, colours = capture(args, mkii)
         _, stock_led, stock_rows, stock_colours = capture(args, mkii, args.stock)

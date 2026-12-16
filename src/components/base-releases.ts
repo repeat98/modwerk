@@ -38,6 +38,7 @@ export const BASE_HISTORY: Record<BaseMachineId, [BaseRelease, ...BaseRelease[]]
       version: '0.8.7', title: 'Update effects on your tracks and sync effects together', note: '2026-12-16-octatrack-effect-handles',
       changes: [
         { area: 'Sync', detail: 'Two effects that prefer the same number can now load together when another number is free. Effects already used by your Parts keep their numbers.' },
+        { area: 'Startup', detail: 'The version below MODWERK now matches STATUS. An older card install’s name may still appear first.', note: '2026-12-16-octatrack-startup-version' },
         { area: 'Tracks', detail: 'Leave an effect on its track when you update it. The track goes dry briefly, then the effect returns with its settings. To remove an effect, take it off the track first.', note: '2026-12-11-octatrack-update-effects-in-use' },
         { area: 'Compressor', detail: 'With Sidechain Compressor installed, a COMPRESSOR saved on the original OS could open with MON on and silence the track. It now clears that stale setting.', note: '2026-12-13-octatrack-sidechain-precheck' },
         { area: 'Card', detail: 'If a write fails halfway through saving your modules, the set file keeps its length. The log shows where the save stopped.', note: '2026-12-09-octatrack-save-failure-record' },

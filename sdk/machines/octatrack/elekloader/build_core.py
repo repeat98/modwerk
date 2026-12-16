@@ -24,7 +24,7 @@ usb_post = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(usb_
 VERSION = '1.0.0-modwerk-dev.1'
 # The name the unit shows at boot and while flashing (the ELEK header's ten-character field, right-justified);
 # octatrack-base.ts writes the same. Always MODWERK (owner, 8 December 2026): a USB base update writes only the
-# image, so a version here stayed at the last card install's (0.8.5 units showed MW 0.8.4). STATUS shows the version.
+# image, so a version here stayed at the last card install's (0.8.5 units showed MW 0.8.4). Startup and STATUS use base_version().
 UPDATE_NAME = 'MODWERK'
 # Resident controller trust: association, the scoped write lease, its resolver and the board-compiled policy table.
 CONTROLLER_POLICY_SOURCES = ('controller_policy.c', 'controller_policy.h', 'controller_association.c', 'controller_association.h',
@@ -1687,6 +1687,15 @@ def strip(document, fills, words, image, load):
     return document
 
 
+def base_version(path=HERE / 'base-version.json'):
+    """The one label for startup and STATUS. Omit a missing or zero patch, as on the site."""
+    version = json.loads(path.read_text())
+    if not isinstance(version, dict) or set(version) not in ({'major', 'minor'}, {'major', 'minor', 'patch'}) or \
+            not all(type(n) is int and 0 <= n <= 999 for n in version.values()):
+        raise ValueError('base-version.json holds a major, a minor and an optional patch number, 0-999 each.')
+    return '%d.%d%s' % (version['major'], version['minor'], '.%d' % version['patch'] if version.get('patch') else '')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--stock', type=Path, required=True)
@@ -1915,7 +1924,8 @@ def main():
     # The startup (boot_anim.c) draws the art the shared startup sources describe, with this base's version.
     spec = importlib.util.spec_from_file_location('modwerk_base_art', APP / 'sdk/runtime/startup/base_art.py')
     base_art = importlib.util.module_from_spec(spec); spec.loader.exec_module(base_art)
-    (source / 'boot_art.h').write_text(base_art.header(VERSION.split('-')[0]))
+    display_version = base_version()
+    (source / 'boot_art.h').write_text(base_art.header(display_version, show_version=True))
     stream = STREAM_PROBE
     if args.stream_channel and not stream:
         sys.path.insert(0, str(APP / 'sdk/machines/octatrack/module-adapters'))
@@ -2247,15 +2257,7 @@ def main():
     # IDENTIFY reports this configuration identity as the installed base.
     definitions += 'const uint8_t modwerk_base_digest[32] = {%s};\n' % ','.join(
         '0x' + identity[i:i+2] for i in range(0, 64, 2))
-    # The base's version, for people (owner, 16 November 2026): base-version.json, raised with every base that is
-    # published. status.c shows it; the site names a unit's base by it (sdk/machines/octatrack/base-versions.json).
-    # A patch number (owner, 16 November 2026: 0.7.1) is optional and said only when it is not 0, so 0.7 stays 0.7.
-    version = json.loads((HERE / 'base-version.json').read_text())
-    if set(version) not in ({'major', 'minor'}, {'major', 'minor', 'patch'}) or \
-            not all(type(n) is int and 0 <= n <= 999 for n in version.values()):
-        raise ValueError('base-version.json holds a major, a minor and an optional patch number, 0-999 each.')
-    definitions += 'const char modwerk_base_version[] = "%d.%d%s";\n' % (
-        version['major'], version['minor'], '.%d' % version['patch'] if version.get('patch') else '')
+    definitions += 'const char modwerk_base_version[12] = "%s";\n' % display_version
     for key, size in FIELDS.items():
         if len(values[key]) >= size:
             raise ValueError('Logger identity field exceeds capacity: ' + key)
