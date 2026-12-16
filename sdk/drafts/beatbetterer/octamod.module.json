@@ -1,0 +1,138 @@
+{
+  "schemaVersion": 2,
+  "id": "beatbetterer",
+  "key": "BEATBETTERER",
+  "name": "Beatbetterer",
+  "version": "0.1.0-experimental",
+  "category": "effects",
+  "author": {
+    "github": "mayrakissa",
+    "credits": [
+      "mayrakissa"
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "BEAT",
+    "family": "Loudness",
+    "summary": "A one-knob loudness enhancer for FX1 or FX2, with four voicings of the same three-band dynamics process.",
+    "overview": "Beatbetterer splits the track into low, mid and high bands with two one-pole filters, follows each band's peak level, and eases quiet bands up and loud bands down around a per-mode baseline. A master follower adds the final lift. MODE only changes the weights and targets of this one process: PUNCH leans on the low end, GLOSS opens the top, SMOOTH brings the middle forward, and TIGHT holds the low end back. AMT blends the result with the dry track; at 0 the DSP copies the input bit for bit, so the effect can be left assigned with no color. All audio work is on the DSP; the ColdFire only forwards the knob words.",
+    "highlights": [
+      "One active knob: AMT blends from exact dry to the full enhancer",
+      "Four MODE voicings of one three-band dynamics process, not four unrelated effects",
+      "No buffer, no bus and no absolute Y memory: an insert on FX1 or FX2 of any track",
+      "Gains move 1/64 per sample, so knob and MODE changes have no zipper step"
+    ],
+    "usage": [
+      "Select an audio track, hold FUNC and press FX1 or FX2, turn LEVEL to BEATTER and press YES.",
+      "Press FX1 or FX2 for AMT; hold FUNC and press it again for MODE (knob A). Start at AMT 0, then raise it until the track sits forward in the mix.",
+      "Try PUNCH on kick and bass, GLOSS on hats or acoustic tracks, SMOOTH on vocals and leads, and TIGHT on busy loops. Set AMT back to 0 to hear the exact dry track."
+    ]
+  },
+  "controls": [
+    {
+      "name": "AMT",
+      "default": 0,
+      "count": 128,
+      "doc": "Loudness blend: 0 is the exact dry signal, 127 is the full effect. The change is smoothed over about 20 ms.",
+      "labels": null
+    },
+    {
+      "name": "MODE",
+      "default": 0,
+      "count": 4,
+      "doc": "PUNCH: low-heavy lift. GLOSS: airy top lift. SMOOTH: mid-forward. TIGHT: controlled low end. Changes glide in instead of stepping.",
+      "labels": [
+        "PUNCH",
+        "GLOSS",
+        "SMOOT",
+        "TIGHT"
+      ]
+    }
+  ],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "FX1 / FX2",
+    "conflicts": [],
+    "uiClaims": [],
+    "limitations": [
+      "Hardware has not been tested; this is a render-qualified experimental draft.",
+      "At AMT 0 the output is bit-exact dry; from 1 upward the process adds up to about 6 dB of band gain at 127.",
+      "dsp_host measured 368.9 executed-instructions/sample worst case at AMT 127 with a one-frame trig split (364.7 unsplit), about 1.17x stock SPRING REV's 314.19 in the same harness; chip timing on a unit is unmeasured."
+    ],
+    "effectId": 10
+  },
+  "resources": {
+    "recorded": "2026-12-16",
+    "storage": {
+      "label": "DSP program / state",
+      "display": "568 words / 84-word state",
+      "value": null,
+      "unit": "see display",
+      "method": "static",
+      "conditions": "engine.asm assembles to 568 DSP words. Per instance it uses 84 words (X:(r7+$00..$53)), all cleared by init; no delay buffer, no Y memory, no absolute addresses. Effect descriptor and menu only on the ColdFire.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "DSP instruction peak",
+      "display": "369 instructions/sample per instance",
+      "value": null,
+      "unit": "see display",
+      "method": "emulator",
+      "conditions": "perf.py in dsp_host: 368.9 executed instructions a sample at AMT 127, MODE PUNCH with a one-frame trig split, 364.7 unsplit; 7.0 unsplit at AMT 0. Static loop floor 416 cycles/sample, four instances a core. Executed instructions, not chip cycles. No hardware measurement yet.",
+      "source": "TESTING.md"
+    },
+    "impact": {
+      "conditions": "One instance at the dearest setting in dsp_host; no unit measurements yet.",
+      "cpu": {
+        "level": "low",
+        "basis": "source-estimate",
+        "rationale": "No ColdFire callback or state: only the effect descriptor and knob words, as for any stock DSP insert.",
+        "source": "TESTING.md"
+      },
+      "dsp": {
+        "level": "moderate",
+        "basis": "source-estimate",
+        "rationale": "368.9 executed instructions/sample worst case in dsp_host, close to stock SPRING REV's 314.19 in the same harness (1.17x) and above the dearest stock effect's 330.94; four instances a core cost 1,664 of 3,120 usable static cycles. Chip timing and whole-instrument contention are unmeasured.",
+        "source": "TESTING.md"
+      },
+      "memory": {
+        "level": "low",
+        "basis": "source-estimate",
+        "rationale": "568 DSP program words shared on each core and 84 state words an instance, with no buffer and no Y allocation.",
+        "source": "TESTING.md"
+      }
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "verify.py passed all host gates on 16 Dec 2026: bit-exact agreement with reference.py over defaults, the dearest setting, all MODE values, automation, 5-frame splits, LFO fraction bits, dirty state, two instances and two state seeds; exact passthrough at AMT 0 on odd samples in all four modes; exact silence and settled tails. The cycle meter read 7.0 instructions/sample at AMT 0, 364.7 unsplit and 368.9 with a one-frame split at the dearest setting. perf:audit passed with notes for the 53% static core share and the justified stock comparator; its eight-instance stress run was clean on both cores. fx:audit passed aliasing, clipping, DC, DC-hold and idle checks; its compare found both AMT ends and all four MODEs distinct. test_reference.py passed 8 tool-free tests. Hardware, packaging, qualification and CPU price remain untested.",
+    "hardwareStatus": "untested",
+    "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
+    "gates": [
+      "verify.py: bit-exact DSP/model render over all modes and automation, exact bypass, silence and two seeds",
+      "fx:audit: aliasing, clipping, DC, DC-hold, idle, and knob/preset comparison",
+      "test_reference.py: 8 tool-free constant and model checks",
+      "perf:audit: 416 static cycles/sample, worst 368.9, 4 instances a core, clean two-core stress; stock comparison justified",
+      "Worst-case cycles under parameter modulation and maximum load",
+      "Exact memory region and maximum-instance totals",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ]
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Original DSP, model and documentation by mayrakissa under the MIT licence in LICENSE. The design uses standard one-pole filters, peak followers and smoothed gains; no third-party code, tables, samples, branding or names. Never includes Elektron firmware, extracted routines or tables."
+  },
+  "media": [],
+  "access": {
+    "location": "FX1 or FX2 SETUP page of any audio track (the effect chooser).",
+    "steps": [
+      "Select an audio track with its TRACK key.",
+      "Hold FUNC and press FX1 or FX2 to open that effect's SETUP page.",
+      "Turn LEVEL to BEATTER and press YES to assign Beatbetterer.",
+      "Press FX1 or FX2 for AMT; hold FUNC and press it again for MODE on knob A."
+    ],
+    "screenshots": []
+  }
+}
