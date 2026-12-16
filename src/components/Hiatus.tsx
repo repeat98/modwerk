@@ -1,4 +1,4 @@
-import { useContext, useLayoutEffect, useSyncExternalStore, type ReactNode } from 'react'
+import { useLayoutEffect, useSyncExternalStore, type ReactNode } from 'react'
 import { HiatusStatement } from './HiatusStatement'
 import { setPageMetadata } from '../page-metadata'
 import { FIRMWARE_PAUSED, HIATUS_DESCRIPTION, HIATUS_TITLE, PAUSE_MESSAGE, SITE_HIATUS } from '../config/hiatus'
@@ -8,7 +8,7 @@ import { CreditsPage } from './CreditsPage'
 import { OCTABAM_CREDIT } from './credits'
 import { OfficialLink } from './OfficialLink'
 import { BrandMark } from './BrandMark'
-import { HiatusContext } from './hiatus-context'
+import { HiatusContext, useHiatusLinks } from './hiatus-context'
 import { Icon } from './Icon'
 import { RestoreFirmware } from './RestoreFirmware'
 import './hiatus.css'
@@ -80,12 +80,14 @@ function Octabam() {
   </>
 }
 
-export function HiatusNotice({ machine }: { machine: string }) {
-  if (useContext(HiatusContext) === null) return null
-  return <aside className="hiatus-notice" aria-label="Modwerk hiatus">
-    <a href="#hiatus"><Icon name="pause" size={15} />Modwerk is on hiatus</a>
-    <a href={'#restore/' + machine}>Restore stock firmware<Icon name="arrow" size={14} /></a>
-  </aside>
+export function HiatusNotice({ machine, only }: { machine: string; only?: 'note' | 'restore' }) {
+  const links = useHiatusLinks(machine)
+  if (!links) return null
+  const { note, restore } = links
+  return <>
+    {only !== 'note' && <a href={restore.href}><Icon name={restore.icon} /><span>{restore.label}</span></a>}
+    {only !== 'restore' && <a href={note.href} className="hiatus-note"><Icon name={note.icon} /><span>{note.label}</span></a>}
+  </>
 }
 
 export function InstallPause({ machine }: { machine: string }) {
