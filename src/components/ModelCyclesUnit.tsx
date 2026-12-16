@@ -1,9 +1,11 @@
+import { useHiatus } from './hiatus-context'
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { DeviceImage } from '../devices/DeviceImage'
-import { MC_UNIT_ROUTE, RYTM_UNIT_ROUTE, deviceHref, type DeviceProfile } from '../devices/registry'
+import { DT2_UNIT_ROUTE, MC_UNIT_ROUTE, RYTM_UNIT_ROUTE, deviceHref, type DeviceProfile } from '../devices/registry'
 import { findUnit, type MidiAccessLike } from '../engine/elektron/os-upgrade-midi'
 import { readMcLog, readMcStatus, type McLoad, type McModules } from '../engine/elektron/mc-link'
 import { RYTM_PORT, readRytmLog, readRytmStatus } from '../engine/elektron/rytm-link'
+import { DT2_PORT, readDt2Log, readDt2Status } from '../engine/elektron/dt2-link'
 import type { DeviceLog } from '../engine/elekloader/device-log'
 import { deviceLogWanted, diagnosticPreference, reportDeviceLog, subscribeDiagnosticPreference } from '../community/octatrack-diagnostics'
 import { browserRequestsPrivacy } from '../community/usage'
@@ -31,6 +33,8 @@ export const MC_UNIT: UnitKind = { port: 'Model:Cycles', route: MC_UNIT_ROUTE, r
   log: { machine: 'model-cycles', read: (access, stop) => readMcLog(access, 2000, stop) } }
 export const RYTM_UNIT: UnitKind = { port: RYTM_PORT, route: RYTM_UNIT_ROUTE, read: access => readRytmStatus(access), audio: 'the voices, the sample playback and the FX take',
   log: { machine: 'analog-rytm-mkii', read: (access, stop) => readRytmLog(access, 2000, stop) } }
+export const DT2_UNIT: UnitKind = { port: DT2_PORT, route: DT2_UNIT_ROUTE, read: access => readDt2Status(access), audio: 'the sixteen tracks’ sound and the FX take',
+  log: { machine: 'digitakt-ii', read: (access, stop) => readDt2Log(access, 2000, stop) } }
 
 const INTERVAL = 2000, HISTORY = 150
 const SERIES: { key: 'audio' | 'block'; title: string; className: string }[] = [{ key: 'audio', title: 'Audio', className: 'load-core1' }, { key: 'block', title: 'Busiest block', className: 'load-cpu' }]
@@ -89,13 +93,17 @@ type UnitProps = { device: DeviceProfile; header?: ReactNode; request?: (() => P
 export const ModelCyclesUnit = (props: UnitProps) => <ElektronUnit {...props} kind={MC_UNIT} />
 /** Your Analog Rytm MKII (rytm-link.ts). */
 export const RytmUnit = (props: UnitProps) => <ElektronUnit {...props} kind={RYTM_UNIT} />
+/** Your Digitakt II (dt2-link.ts). */
+export const Dt2Unit = (props: UnitProps) => <ElektronUnit {...props} kind={DT2_UNIT} />
 
 /**
  * Your unit: the Octatrack's Status (OctatrackHub.tsx, as ZoomHub.tsx has it) over a Modwerk base's link, USB MIDI SysEx:
- * the base it runs, its live modules and its audio load. The Model:Cycles and the Analog Rytm MKII share it (`kind`).
+ * the base it runs, its live modules and its audio load. The Model:Cycles, the Analog Rytm MKII and the Digitakt II share
+ * it (`kind`).
  * Beta only (App.tsx). `request` asks the browser for MIDI with SysEx; null where it has none.
  */
 export function ElektronUnit({ device, header, request = browserMidi(), kind }: UnitProps & { kind: UnitKind }) {
+  const paused = useHiatus()
   const mobile = useMobileWorkspace()
   const { status, read, points, now, error, connect, clear } = useUnit(kind, request)
   const sharing = useSyncExternalStore(subscribeDiagnosticPreference, diagnosticPreference, diagnosticPreference).enabled, privacy = browserRequestsPrivacy()
@@ -106,10 +114,10 @@ export function ElektronUnit({ device, header, request = browserMidi(), kind }: 
     : status === 'connecting' ? 'Looking for your ' + device.name + '…'
     : status === 'none' ? 'No ' + device.name + ' over USB. Plug one in and switch it on.'
     : status === 'stock' ? 'Connected · no Modwerk base'
-    : ready ? <>Connected · Modwerk base{modules && <> · {count(modules.modules.length, 'module', 'modules')}</>}</>
+    : ready ? <>Connected · Modwerk base{modules && <> · {count(modules.active, 'module', 'modules')}</>}</>
     : 'Not connected'
   const off = !ready ? 'Connect your ' + device.name + ' to see its load.' : !load ? 'This base doesn’t measure its load. A newer one does.' : undefined
-  const offCell = status === 'stock' ? <p className="hub-empty">It runs Elektron’s OS, or a base without the link. {build}, then send it over USB.</p>
+  const offCell = status === 'stock' ? <p className="hub-empty">It runs Elektron’s OS, or a base without the link.{paused ? ' New installs are paused.' : <> {build}, then send it over USB.</>}</p>
     : <p className="hub-empty">{status === 'none' ? 'No ' + device.name + ' over USB.' : 'Connect your ' + device.name + ' to read it.'}</p>
 
   if (mobile) return <div className="configuration-page">
@@ -133,7 +141,7 @@ export function ElektronUnit({ device, header, request = browserMidi(), kind }: 
           <h2 className="hub-nav-label">{device.name}</h2>
           <ul className="hub-nav-list">
             <li><a className="hub-nav-item" href={'#' + kind.route} aria-current="page"><Icon name="grid" size={16} /><span>Status</span></a></li>
-            <li><a className="hub-nav-item" href={deviceHref(device.id, 'configuration')}><Icon name="sliders" size={16} /><span>Build firmware</span></a></li>
+            <li><a className="hub-nav-item" href={deviceHref(device.id, 'configuration')}><Icon name="sliders" size={16} /><span>{paused ? 'Open module set' : 'Build firmware'}</span></a></li>
           </ul>
         </div>
       </nav>
@@ -161,8 +169,8 @@ export function ElektronUnit({ device, header, request = browserMidi(), kind }: 
             </>}
           </section>
           <section className="hub-cell hub-cell-history" aria-labelledby="mc-modules-cell">
-            <div className="hub-cell-head"><h3 id="mc-modules-cell">On your {device.name}{modules && <> · {modules.modules.length}</>}</h3></div>
-            {!ready ? offCell : !modules?.modules.length ? <p className="hub-empty">{modules ? 'No modules loaded. Modules kept over USB show here until the next power cycle.' : 'This base loads no modules over USB.'}</p>
+            <div className="hub-cell-head"><h3 id="mc-modules-cell">On your {device.name}{modules && <> · {modules.active}</>}</h3></div>
+            {!ready ? offCell : !modules?.modules.length ? <p className="hub-empty">{modules?.active ? 'The unit reports active modules without a list of names.' : modules ? 'No modules loaded. Modules kept over USB show here until the next power cycle.' : 'This base loads no modules over USB.'}</p>
               : <ul className="hub-history">{modules.modules.map(module => <li key={module.id}><span className="unit-led is-on" aria-hidden="true" /><span className="hub-history-name"><strong>{module.name || 'Unnamed module'}</strong></span><span className="hub-history-end"><small>{module.id}</small></span></li>)}</ul>}
           </section>
         </div></section>

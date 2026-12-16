@@ -10,6 +10,7 @@ import { existsSync, readdirSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { moduleFolders } from './machine-folders.mjs'
 import { skipsOf, toolchainSkip } from './sdk-skips.mjs'
+import { hostCompilerEnv } from './host-compiler.mjs'
 
 
 /** The host tests under `folder` (relative to `root`), as paths relative to `root`, sorted. */
@@ -41,9 +42,11 @@ export const moduleTestCommand = file => ({ command: pythonCommand(), args: ['-X
 
 /** Run `files` one after another: { file, ok, detail, skips }, `detail` the last lines of a failure's output, `skips` the skip reasons. */
 export function runModuleTests(root, files, timeout = 120_000) {
+  // On Windows, MSYS2's cc when PATH has none (scripts/host-compiler.mjs), so a module's C tests run instead of skipping.
+  const compiler = hostCompilerEnv().env
   return files.map(file => {
     const { command, args, env } = moduleTestCommand(file)
-    const run = spawnSync(command, args, { cwd: root, encoding: 'utf8', timeout, env: { ...process.env, ...env } })
+    const run = spawnSync(command, args, { cwd: root, encoding: 'utf8', timeout, env: { ...process.env, ...compiler, ...env } })
     const output = ((run.stdout ?? '') + (run.stderr ?? '')).trim().split('\n').filter(Boolean)
     // The exception or compiler error says the most; unittest's closing FAILED line says the least.
     const why = run.error ? run.error.message : output.findLast(line => /^\s*\w*(Error|Exception)\b|error:/.test(line)) ?? output.findLast(line => /^FAIL:/.test(line)) ?? output.at(-1) ?? 'exit ' + run.status

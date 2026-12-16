@@ -32,6 +32,11 @@
   },
   "research": [
     {
+      "label": "Digikit",
+      "url": "https://github.com/ElekLabs/digikit",
+      "note": "The original Elekloader builder included Em D’s Digikit compression and SysEx code, with changes by irpina."
+    },
+    {
       "label": "elektron-firmware-tool",
       "url": "https://github.com/mischa85/elektron-firmware-tool",
       "note": "Container and SysEx transport. OS 1.56 unpacks to five sections (meta, bootstrap, FPGA, packed main OS, ARM) with every checksum valid, and an unchanged repack is byte-identical to the stock file."

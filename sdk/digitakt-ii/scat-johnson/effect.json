@@ -1,0 +1,122 @@
+{
+  "tag": "SCAT",
+  "name": "SCAT JOHNS",
+  "order": 23,
+  "main": [
+    {
+      "name": "Seed",
+      "label": "SEED",
+      "kind": "plain",
+      "initial": 0
+    },
+    {
+      "name": "Density",
+      "label": "DENS",
+      "kind": "plain",
+      "initial": 32
+    },
+    {
+      "name": "Size",
+      "label": "SIZE",
+      "kind": "stepped",
+      "initial": 64,
+      "words": [
+        "1/64",
+        "1/32",
+        "1/24",
+        "1/16",
+        "1/8",
+        "1/4"
+      ]
+    },
+    {
+      "name": "Length",
+      "label": "LEN",
+      "kind": "stepped",
+      "initial": 0,
+      "words": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "6",
+        "8",
+        "12",
+        "16"
+      ]
+    },
+    {
+      "name": "Gate",
+      "label": "GATE",
+      "kind": "plain",
+      "initial": 127
+    },
+    {
+      "name": "Mix",
+      "label": "MIX",
+      "kind": "plain",
+      "initial": 127
+    }
+  ],
+  "setup": [
+    {
+      "name": "Mode",
+      "label": "MODE",
+      "kind": "stepped",
+      "initial": 0,
+      "words": [
+        "EVEN",
+        "RAND",
+        "FILL"
+      ]
+    },
+    {
+      "name": "Vary",
+      "label": "VARY",
+      "kind": "plain",
+      "initial": 32
+    },
+    {
+      "name": "Pitch",
+      "label": "PTCH",
+      "kind": "bipolar",
+      "initial": 64
+    },
+    {
+      "name": "Reverse",
+      "label": "REV",
+      "kind": "plain",
+      "initial": 0
+    },
+    {
+      "name": "Filter",
+      "label": "FILT",
+      "kind": "bipolar",
+      "initial": 64
+    },
+    {
+      "name": "Swap",
+      "label": "SWAP",
+      "kind": "plain",
+      "initial": 0
+    }
+  ],
+  "sendOnly": false,
+  "trackOnly": true,
+  "price": {
+    "first": 41357,
+    "each": 20551,
+    "provisional": true,
+    "note": "Provisional, not yet measured on a unit. Selsim, 11 December 2026: the dearest single call (EMUCLK around each of 4,000 calls) plus 30 % for the ring in DDR, whose cost on the unit is unknown (selsim held it in L2). first: 31,813 cycles with code in L2 and the cache off; each: 15,808 with code in L1. That call has a tick inside the block, a decision, a unit start with its cards (a SWAP slice) and both tempo divisions (dearest knobs at 1/24, LEN 1, the tempo changing every block, 300 BPM). At a steady tempo the dearest call is 27,521 / 13,831; the mean at the dearest setting (300 BPM 2X) is 20,222 / 10,709."
+  },
+  "sound": {
+    "sources": [
+      "src/fx_scat_johnson.c"
+    ],
+    "api": "params",
+    "stateBytes": 304
+  },
+  "license": "MIT",
+  "credits": "Scat Johnson by repeat98, from the Octatrack module sdk/octatrack/modules/scat-johnson",
+  "reference": "sdk/octatrack/modules/scat-johnson/reference.py"
+}

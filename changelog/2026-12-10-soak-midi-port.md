@@ -1,0 +1,1 @@
+Tools: the MIDI soak and `test:procedure` read the MIDI bridge's address from `MODWERK_SOAK_MIDI` (default 127.0.0.1:50124), so a Windows computer that reserves port 50124 runs the soak without editing the scripts.

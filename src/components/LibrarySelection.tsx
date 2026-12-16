@@ -3,7 +3,8 @@ import { atLimit, limitedCount, LIMIT_REACHED, overLimitMessage, SET_MODULE_LIMI
 import { STOCK_EFFECT_NAMES } from '../catalog/stock-effects'
 import { configurationDevice, type Configuration } from '../config/workspace'
 import { estimateCombination, isDigiDevice } from '../devices/digi-mods'
-import { DEVICES_BY_ID, deviceHref } from '../devices/registry'
+import { DEVICES_BY_ID } from '../devices/registry'
+import { machineSetHref } from '../devices/set-href'
 import { Icon } from './Icon'
 
 function selectionDetails(set: Configuration, betaAccess: boolean) {
@@ -27,7 +28,9 @@ function selectionDetails(set: Configuration, betaAccess: boolean) {
     const kib = (bytes: number) => (bytes / 1024).toFixed(1)
     return {
       meter: { fill: estimate.usedBytes / estimate.areaBytes, text: `${Math.round(100 * estimate.usedBytes / estimate.areaBytes)}%` },
-      resources: `Estimated memory use is ${kib(estimate.usedBytes)} of ${kib(estimate.areaBytes)} KiB`,
+      resources: device === 'digitakt-ii'
+        ? `Estimated USB module memory is ${kib(estimate.usedBytes)} of ${kib(estimate.areaBytes)} KiB. The base uses separate memory.`
+        : `Estimated memory use is ${kib(estimate.usedBytes)} of ${kib(estimate.areaBytes)} KiB`,
       issues: [
         ...(!estimate.fits ? ['Over the shared memory limit. Remove a module.'] : []),
         ...estimate.clashes.map(clash => `${clash.mods.join(' and ')} cannot be used together (${clash.claim}).`),
@@ -44,7 +47,7 @@ export function LibrarySelection({ sets, betaAccess, collapsible = false }: { se
   })
   const issueCount = entries.reduce((count, entry) => count + entry.issues.length, 0)
   const content = entries.map(({ set, device, resources, effects, issues }) => <div key={device} className="library-selection-device">
-    <a href={deviceHref(device, 'configuration')} aria-label={`Review ${DEVICES_BY_ID[device].name} configuration ${set.name}`}>
+    <a href={machineSetHref(device)} aria-label={`Review ${DEVICES_BY_ID[device].name} configuration ${set.name}`}>
       <span><strong>{DEVICES_BY_ID[device].name}</strong><small>{set.name}</small></span><Icon name="arrow" size={14} />
     </a>
     <p>{resources}</p>
@@ -57,7 +60,7 @@ export function LibrarySelection({ sets, betaAccess, collapsible = false }: { se
     {entries.length > 0 && (collapsible ? <details className="library-selection">
       <summary>Selection details{issueCount > 0 && <> <span>{issueCount} {issueCount === 1 ? 'issue' : 'issues'}</span></>}</summary>
       <div className="library-selection-list">{content}</div>
-    </details> : <a className={'load-widget selection-widget' + (issueCount > 0 ? ' is-near' : '')} href={deviceHref(entries[0].device, 'configuration')}
+    </details> : <a className={'load-widget selection-widget' + (issueCount > 0 ? ' is-near' : '')} href={machineSetHref(entries[0].device)}
       aria-label={`Review ${DEVICES_BY_ID[entries[0].device].name} configuration${entries.length > 1 ? 's' : ''}`}
       title={entries.map(entry => [entry.resources, entry.effects, ...entry.issues].filter(Boolean).join(' ')).join('\n')}>
       {entries.map(entry => <span key={entry.device} className={'load-widget-item' + (entry.issues.length ? ' is-near' : '')} aria-hidden="true">

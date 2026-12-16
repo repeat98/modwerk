@@ -1,3 +1,4 @@
+import { UPLOAD_CHUNK } from './upload-wire'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { sha } from '../elektron/bytes.ts'
 import { FAKE_BASE, fakeBaseOf, fakeSession, fakeUnit } from '../../dev/octatrack-link-fake'
@@ -290,6 +291,47 @@ describe('sending a module', () => {
     expect(failures).toEqual([{ error: 'transport', kind: 'NetworkError', upload },
       ...['TimeoutError', 'OtherError', 'NetworkError', 'VendorTransportError'].map(kind => ({ error: 'transport', kind, usb: [0, 8, 0, 0, 0, 0, 0x20], upload }))])
   })
+  it.each(['busy', 'lost reply', 'unknown', 'no recovery'] as const)('explains a timed-out set only after a confirmed recovery (%s)', async kind => {
+    const unit = fakeUnit(), base = fakeSession(unit)
+    let timedOut = false
+    const activate = vi.fn()
+    const connect: typeof base = async (...args) => {
+      if (timedOut && kind === 'no recovery') throw new Error('device gone')
+      const session = await base(...args)
+      if (timedOut) return session
+      return Object.create(session, {
+        connectionTrusted: { get: () => !timedOut },
+        activate: { value: activate.mockImplementation(async () => {
+          timedOut = true
+          unit.refusal = kind === 'unknown' ? 0 : 5
+          throw new UploadUnconfirmedError('timeout', { ...session.status, phase: 'publishing', result: 'progress' },
+            new DOMException('timeout', 'TimeoutError'), kind === 'lost reply' ? { command: 'commit' } : undefined)
+        }) },
+      })
+    }
+    const link = new OctatrackLink(unit.usb, connect, 300)
+    await link.connect()
+    await link.update('PREVIEW VOL', one)
+    expect(activate).toHaveBeenCalledOnce()
+    const text = link.getState().notice?.text
+    if (kind === 'busy') {
+      expect(text).toContain('Press STOP')
+      expect(text).toContain('smaller set')
+      expect(text).not.toContain('missed a reply')
+    } else if (kind === 'no recovery') {
+      expect(text).toContain('Unplug the USB cable')
+      expect(text).not.toContain('smaller set')
+    } else expect(text).toContain('missed a reply')
+  })
+
+  it('keeps the card instructions with the card action after two recovered transfer failures', async () => {
+    const { link, unit } = await linked()
+    unit.stallAbove = 100
+    await link.update('PREVIEW VOL', one)
+    await link.update('PREVIEW VOL', one)
+    expect(link.getState().notice).toMatchObject({ card: true, text: expect.stringContaining('load this set from the card') })
+  })
+
   it('records a publication that ran out of time apart from a reply that did not fit, with the loader’s last refusal', async () => {
     const failures: unknown[] = []
     for (const refusal of [6, 0]) {
@@ -581,6 +623,22 @@ describe('sending a module', () => {
       const again = new OctatrackLink(unit.usb, fakeSession(unit), 300)
       await again.connect(); await again.update('PREVIEW VOL', one)
       expect(unit.stagings.map(item => item.chunk)).toEqual([1024, 1024, 1024])
+    })
+    it('still tries smaller pieces after the unit repeatedly refused a short transfer with NetworkError', async () => {
+      const unit = fakeUnit(), base = fakeSession(unit)
+      const connect: typeof base = async (...args) => {
+        const session = await base(...args)
+        return Object.create(session, { stage: { value: (...stage: Parameters<typeof session.stage>) => {
+          if (stage[1]?.chunk === UPLOAD_CHUNK) throw new UploadUnconfirmedError('short transfer', session.status,
+            new VendorTransportError('refused', true, new DOMException('fixture', 'NetworkError')), { command: 'chunk', chunkOffset: 1024 })
+          return session.stage(...stage)
+        } } })
+      }
+      const link = new OctatrackLink(unit.usb, connect, 300)
+      await link.connect(); await link.update('PREVIEW VOL', one)
+      expect(link.getState().status).toBe('trial')
+      expect(unit.stagings.map(item => item.chunk)).toEqual([1024])
+      await link.undo()
     })
     it('fails as before when the smallest pieces stall too, and offers the card file the second time', async () => {
       const unit = fakeUnit(), base = fakeSession(unit), connect = vi.fn(base)
@@ -1062,6 +1120,31 @@ describe('loading a module set', () => {
     expect(unit.kept).toEqual(['-0000000a', '+0000000b', '+0000000c'])
     expect(link.getState().notice).toMatchObject({ tone: 'success', text: 'Synced. Live stays on your Octatrack, also after a restart.' })
     expect((await link.inventory())!.map(item => item.module)).toEqual(['0000000b', '0000000c'])
+  })
+  it('checks MWVS as well as a matching SAVED count before promising the set survives a restart', async () => {
+    const { link, unit } = await loaded()
+    unit.status = true
+    const device = (await unit.usb.getDevices())[0], transfer = device.controlTransferIn.bind(device)
+    let pending = true
+    vi.spyOn(device, 'controlTransferIn').mockImplementation(async (setup, length) => {
+      if (setup.request !== 36) return transfer(setup, length)
+      expect(setup.value).toBe(0)
+      expect(length).toBe(212)
+      const data = new DataView(new ArrayBuffer(length))
+      data.setUint32(0, 0x4d575653); data.setUint8(4, 1); data.setUint8(7, pending ? 16 : 0)
+      return { status: 'ok', data }
+    })
+    vi.useFakeTimers({ toFake: ['setTimeout', 'Date'] })
+    try {
+      const keeping = link.keep()
+      await vi.advanceTimersByTimeAsync(21000)
+      await keeping
+      expect(link.getState().notice?.text).toContain('Leave it switched on')
+      expect(await link.health(undefined, undefined, true)).toMatchObject({ card: 'pending' })
+      pending = false
+      expect(await link.health(undefined, undefined, true)).toMatchObject({ card: 'saved' })
+      expect(await link.health()).not.toHaveProperty('card')
+    } finally { vi.useRealTimers(); vi.restoreAllMocks() }
   })
   it('says a kept set is still to be saved when the unit has not saved it in time, and that a save failed only when it did', async () => {
     const reading = (saved: number) => ({ state: 0, failed: 0, modules: 0, dsp: 0, intact: 0, ran: 0, peaks: { cpu: 0, tracks1to4: 0, tracks5to8: 0 }, done: 0, total: 0, frameGap: 0, saved, savedCount: 0, live: 2, culprit: 0, culpritName: '', refusal: 0 })

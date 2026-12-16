@@ -240,6 +240,8 @@ While you build:
 
 ## Digitakt and Digitone
 
+On Digitakt II and Digitone II, all modules share 143 and 334 bytes per Kit respectively. Keep only settings that must change with the Kit and aim for at most a third of that space. Declare `resources.kitDataBytes` so Module Doctor can compare it with the package’s `core_kitdata` descriptors.
+
 Mods there are linked by one core per machine and built by elekloader's builder in the browser, so there is no native octabam comparison. Start from [the Digitakt guide](../../sdk/machines/digitakt/README.md) for the core hooks, budgets and claims, and test a two-mod build, since combinations are the point.
 
 On these machines, the Digitakt II and the Analog Rytm MKII, `npm run elekloader:check` refuses a package whose `jsr` or `jmp` to an absolute address has an odd target: the real CPU stops there with an address error, while the emulators run on. Keep every routine on an even address (`.balign 2` after byte data) and check a stock address you typed; the message names the package, the offset and the target.

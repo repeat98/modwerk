@@ -15,6 +15,14 @@ import { displayName } from '../catalog/module-authors'
 const MAINTAINER_OPT_OUTS: ReadonlySet<string> = new Set(['sambanks', 'markandrus'])
 const activeMaintainers = (logins: readonly string[]) => logins.filter(login => !MAINTAINER_OPT_OUTS.has(login.toLowerCase()))
 
+function sourcePath({ machine, id, platform }: ModwerkModule) {
+  // The Digitakt II website serves effect guides under modules/, but the engines live in two SDK folders.
+  if (machine === 'digitakt-ii' && platform.kind === 'elemod' && platform.build === 'effect.json')
+    return (id === 'midiverb' || id === 'scat-johnson' ? 'sdk/digitakt-ii/' : 'sdk/effects/') + id
+  const folder = (MACHINES as MachineProfile[]).find(profile => profile.id === machine)?.sdk?.modules
+  return (folder ?? 'sdk/' + machine + '/modules') + '/' + id
+}
+
 /** Community IDs are unique across machines; configuration IDs stay native to each SDK. */
 export const COMMUNITY_MODULES = [
   ...MODULES.map(module => ({
@@ -28,8 +36,7 @@ export const COMMUNITY_MODULES = [
     name: module.name, version: module.version, author: module.author.github, authorName: displayName(module.author.github, module.author.name),
     // Internal account-return and notification routes retain hashes; routing upgrades public navigation to paths.
     maintainers: activeMaintainers(module.maintainers), href: '#' + module.machine + '/module/' + module.id,
-    // The machine's module folder: sdk/<machine>/modules, or one a pedal family shares (sdk/zoom/modules).
-    sourcePath: ((MACHINES as MachineProfile[]).find(machine => machine.id === module.machine)?.sdk?.modules ?? 'sdk/' + module.machine + '/modules') + '/' + module.id, summary: module.presentation.summary,
+    sourcePath: sourcePath(module), summary: module.presentation.summary,
     evidence: module.evidence.tier,
   })),
 ]

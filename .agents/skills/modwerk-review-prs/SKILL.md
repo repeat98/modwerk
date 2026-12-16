@@ -17,7 +17,7 @@ description: Review Modwerk's open pull requests, answer their authors where som
    - judge it against `MODDING_GUIDELINES.md` and the whole stack: the base, the USB lifecycle, module splits, cross-compatibility and, for a machine, the recipe (the checklist names each);
    - the rules contributions most often break;
    - base work sent as a module (`AGENTS.md`, Modules): a speed-up, a fix to the stock OS or the base, or a load warning, with nothing new to play, pick or set, goes back to its author for the machine's cumulative base draft;
-   - claims that cut across pull requests, and the agent board's: a module, hook index or migration it adds that someone else holds, or that nobody claimed;
+   - claims that cut across pull requests, and the agent board's: a hook index, migration or machine id it adds that someone else holds (a module claim is a heads-up, and a missing claim is no fault);
    - the test record, for a change to what runs on an instrument (`docs/TEST_PROCEDURE.md#who-runs-it`): the submitter tests, you read. Is it there, on the named build (revision and package SHA-256), did the fixed steps run or say why not, do the edge cases match what the diff touches? If not, ask the submitter for it in your one comment; never test it in their place;
    - red checks, and whose fault they are;
    - runs waiting for approval (`action_required`): nothing else moves until they run. Approve only those on the current head (`headSha`): an older one, once approved, cancels the head's checks (`module-pr.yml` keeps one run per pull request);

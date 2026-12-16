@@ -1,3 +1,4 @@
+import { postPage } from './forum-pagination'
 import type { Database } from './platform'
 import { SYSTEM_AUTHOR } from './module-threads'
 
@@ -25,7 +26,7 @@ export function recordThreadRead(db: Database, memberId: string, threadId: strin
 
 /** After UNREAD_JOINS: `fu` is the first reply the member has not seen, for "Jump to first unread", with the page that holds it. */
 export const FIRST_UNREAD_JOIN = `LEFT JOIN forum_posts fu ON fu.id=(SELECT np.id FROM forum_posts np WHERE ${NEW_POST} ORDER BY np.created_at,np.rowid LIMIT 1)`
-export const FIRST_UNREAD_FIELDS = 'fu.id AS first_unread_id,(SELECT CAST(COUNT(*)/30 AS INTEGER) FROM forum_posts preceding WHERE preceding.thread_id=t.id AND (preceding.created_at<fu.created_at OR (preceding.created_at=fu.created_at AND preceding.rowid<fu.rowid))) AS first_unread_page'
+export const FIRST_UNREAD_FIELDS = `fu.id AS first_unread_id,${postPage('fu')} AS first_unread_page`
 
 export type ForumVisit = { since: string | null; newThreads: number; newReplies: number; unreadFollowed: number }
 /** Opening the forum home notes the visit and answers what is still unread: threads started and replies in followed
