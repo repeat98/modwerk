@@ -152,6 +152,12 @@ interpolated across the block with a four-point Catmull-Rom curve, and the reade
 Every other block is copied bit for bit. On the owner's MKII with Windows 11 (24 and 25 November 2026) the host ran 56 to 58 ppm fast, about 2.5 trims a second. Each trim is a
 pitch change of 1/16 for 0.36 ms. Vendor request 0x56 reports the trims as a sixteenth long, absorbed << 16 | repeated.
 
+If input goes silent, leave the stream open and read the counters before unplugging (#2421).
+Run `npm run device -- do 'usb-input w500 usb-input'` over the USB bridge. Compare `in_pkts` (packets retired),
+`in_produced` (frames into the ring), `in_consumed` (frames to the DSP), `in_reprimes` (restarts of the endpoint)
+and `in_err` between the two readings. The command reads the 64-byte Modwerk reply, including the absorbed and
+repeated frame counts. The imported `usb_counters.py --in` expects a different counter layout.
+
 Base 0.8.1 owns the frame-transfer interrupt. Its guarded DMA
 scheduler sends a staged input block to core 0 before an FX loader packet
 when both are due; from 0.8.4 a streaming effect's block goes between them
