@@ -1,0 +1,1 @@
+Octatrack Sync retries an incomplete USB transfer when the unit confirms it refused that piece. If the connection drops, Sync now distinguishes an interrupted start from a repeated failure partway through.
