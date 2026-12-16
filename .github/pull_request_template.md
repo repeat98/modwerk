@@ -1,7 +1,7 @@
 **A fix or improvement outside a module?** Title it `Fix: …`, `Improvement: …`, `Docs: …` or `Workflow: …` (it is labelled from that), keep it to one change, delete everything below and answer these questions in plain words:
 
 - **What was wrong or hard:**
-- **What this changes:**
+- **What this changes:** (if you built on earlier work, [link the source and say who did what](../CONTRIBUTING.md#attribution))
 - **How I checked it:** (`npm run pr:ready` and anything else you ran)
 - **Tested on a unit:** (a change to a built package or base: the exact build, the model and what ran; keep the pull request a draft until then, or write "Not tested on a unit:" and why)
 - **Edge cases:** (a change to a built package or base, draft or ready: below this line a table with one row a case, `| Case | Why this change makes it a risk | How run | Result |`, each result pass, fail or "not run: why" (a draft says what it has not run yet); or "none, because …". [How to find them](../docs/TEST_PROCEDURE.md#edge-cases))

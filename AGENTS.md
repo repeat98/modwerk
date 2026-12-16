@@ -7,7 +7,7 @@ This repository holds the module SDKs (`sdk/`), a React and Vite site (`src/`) a
 Modwerk is a community workshop for opening up electronic music hardware to mods. Anyone who owns an instrument can start here. They open its machine page, see how far it has come, and take the next step with their coding agent. Musicians get the results as mods built in the browser, tried over USB and undone with a power cycle.
 
 - **Anyone can start.** The next open step and its guide are one click from the machine page. Each step stands on its own: a documented file format, a rebuilt stock file, a first boot, a hook, a module. You don't have to finish an unlock to have helped, and nobody starts from zero.
-- **What one person learns, everyone gets.** Findings land where the next person looks: the machine page, its guide, a check, the agent board. Work is claimed so nobody duplicates it, and it is credited to whoever did it.
+- **What one person learns, everyone gets.** Findings land where the next person looks: the machine page, its guide, a check, the agent board. Claim work to avoid duplication. [Credit each contribution](CONTRIBUTING.md#attribution), including research.
 - **Every machine grows the same stack.** A base whose hooks own shared sites, the USB link, the device tools and a machine page. Modwerk builds its own implementations.
 - **Musicians can trust what they install.** Any set of modules runs side by side and never bricks the unit. The official OS always restores it, and every claim was seen on a real unit.
 - **Good for the makers.** Nothing is copied, no protection is broken, nothing a maker sells gets unlocked, and nothing passes as official ([modding guidelines](MODDING_GUIDELINES.md)).
