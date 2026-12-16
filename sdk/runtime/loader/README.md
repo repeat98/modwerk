@@ -18,7 +18,7 @@ glue.
 | [`tests/host_test.c`](tests/host_test.c) | Host test, run by `sdk/tests/test_runtime_loader.py` |
 
 
-Every Octatrack, Model:Cycles and Analog Rytm MKII base that carries the loader compiles these files, so an edit here, a licence line included, is a new base for each of them: an Octatrack base version with its base-bound packages relinked (the owner's work) and a new identity for the others. `npm run check` names them in its first stage (`scripts/base-sources.mjs`).
+A change to the runtime, including a licence line, requires a new base for each machine that builds from it. The Octatrack uses these sources directly. The published Digitakt II and Model:Cycles bases still use the [shared revision they shipped with](../releases/b4171718b/README.md). Update each machine’s source paths when qualifying its next base. Run `node scripts/base-sources.mjs` and rebuild each affected package from stock.
 
 ## Package, ABI 4
 
