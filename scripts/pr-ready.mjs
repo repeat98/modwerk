@@ -241,6 +241,15 @@ export function checkAndCommit(root, git, message, check) {
   return true
 }
 
+// The contract run leaves ownership.test.mjs to CI. The index covers both a staged --commit and a clean branch.
+// Count a rename's destination as a new path and ignore deleted files.
+export async function missingCheckAreas(git, base) {
+  const added = git('diff', '--cached', '--no-renames', '--diff-filter=A', '--name-only', '-z', base, '--')
+  if (!added) return []
+  const { areaRule } = await import('./pr-check-plan.mjs')
+  return added.split('\0').filter(path => path && areaRule(path) === null)
+}
+
 async function main(argv) {
   const root = fileURLToPath(new URL('../', import.meta.url))
   const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trimEnd()
@@ -294,6 +303,13 @@ async function main(argv) {
   // Assign before the expensive check. Ignored replay files leave the staged tree unchanged.
   const eligible = commit ? dirty.length && !git('ls-files', '--others', '--exclude-standard') && !git('diff', '--name-only') : !dirty.length && head !== base
   if (!python && !behind && eligible) {
+    const missing = await missingCheckAreas(git, base)
+    if (missing.length) {
+      console.error('No check area covers these new paths:\n' + missing.map(path => '  ' + path).join('\n'))
+      console.error('Use the naming pattern for the relevant area in scripts/pr-check-plan.mjs. See docs/CHECKS.md.')
+      console.log('Not ready yet. The full check has not run.')
+      return 1
+    }
     const { localReplay } = await import('./agent-eval/run.mjs')
     const tree = commit ? git('write-tree') : git('rev-parse', 'HEAD^{tree}')
     if (!localReplay(tree, remote, option('--eval-agent'))) return 2

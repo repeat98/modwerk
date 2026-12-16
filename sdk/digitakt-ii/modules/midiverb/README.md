@@ -39,7 +39,7 @@ These measurements used development controllers. The active pattern test on the 
 
 ## Authorship and licences
 
-MIT for the engine only. The Alesis programs are excluded (see LICENSE). Jannik Aßfalg (repeat98), from his Octatrack Midiverb module. Original programs by Keith Barr and Alesis. With thanks to Eric Brombaugh and thement for their reverse engineering.
+MIT for the engine only. The Alesis programs are excluded (see LICENSE). The Octatrack Midiverb module draws on reverse engineering by Eric Brombaugh and thement. Keith Barr and Alesis created the original programs.
 
 [Licence](LICENSE) · [Engine and controls](../../../digitakt-ii/midiverb/)
 

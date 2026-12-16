@@ -46,6 +46,16 @@ These rules protect the makers' copyright and the goodwill that lets modding exi
 - Other modding projects have their own rules and catalogues. Credit them, and follow their rules in their spaces.
 - Ideas, techniques and published algorithms are free to use.
 
+## How we give credit
+
+One person works out how an instrument saves a pattern. Another writes a tool to read it. A third brings that tool to the browser. All three deserve credit.
+
+- **Name the people and their work.** Link to the original project and describe what you used and what you added. If the work came through another project, credit the original authors and the people who adapted it along the way.
+- **Keep the history through rewrites.** When you port, rename or rewrite something, keep the earlier credits and notices. Show musicians who built it and who maintains it today on the module, machine or Credits page.
+- **Credit research too.** If you wrote the code independently using someone else's findings, cite those findings. Say what you measured or verified yourself.
+- **Check the sources yourself.** If an AI tool helped you write or review the work, you're still responsible for checking the sources and giving credit. If the origin is unclear, ask before using it.
+- **Help us fix mistakes.** If we missed someone or got their part wrong, send the page or file and the original source to [support@modwerk.app](mailto:support@modwerk.app) or [open an issue](https://github.com/repeat98/modwerk/issues).
+
 ## Talking with makers
 
 - Before an instrument from a new maker gets its first public download, Modwerk tells that maker.

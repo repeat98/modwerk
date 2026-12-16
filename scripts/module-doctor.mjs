@@ -415,7 +415,7 @@ function machineModule({ id, machine, folder, zdl = false }) {
     const pins = json('vendor/elekloader/catalog/catalog.json').mods.filter(mod => mod.id === id && (device ? mod.device === device : mod.device.startsWith(machine)))
     if (pins.length) lines.push({ state: 'ok', name: 'browser builder', detail: 'pinned in the elekloader catalog for OS ' + pins.map(mod => mod.os).join(', ') })
     else lines.push({ state: 'fail', name: 'browser builder', detail: 'no pinned .elemod file for ' + machine + ', so the browser cannot build it', fix: 'npm run elekloader:update -- ... (vendor/elekloader/README.md, Updating; docs/ADD_A_MODULE.md, Digitakt and Digitone)' })
-    if (machine === 'digitakt-ii' && manifest) for (const pin of pins.filter(pin => pin.version === manifest.version))
+    if ((machine === 'digitakt-ii' || machine === 'digitone-ii') && manifest) for (const pin of pins.filter(pin => pin.version === manifest.version))
       lines.push(checkModuleKitData(resolve(root, 'vendor/elekloader/catalog'), pin, manifest.resources?.kitDataBytes))
   }
   if (rulesProblem) lines.push({ state: 'fail', name: 'module rules', detail: 'npm run modules:check fails: ' + rulesProblem.slice(0, 220), fix: 'fix what it names' })

@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { fxSlot, FX_CAPTURE, FX_TAGS } from '../src/engine/elektron/dt2-fx-slots.ts'
+import { fxSlot, FX_CAPTURE, FX_DEV_TAGS, FX_TAGS, FX_TANK } from '../src/engine/elektron/dt2-fx-slots.ts'
 import { assembleSharc } from '../src/engine/elektron/sharc-asm.ts'
 import { buildEffects, readEffect, readEffects, fxRecordsSource, fxContributions } from './dt2-effects.mjs'
 
@@ -12,10 +12,10 @@ const digest = data => createHash('sha256').update(data).digest('hex')
 // The receiver checks the hash of the folder name as well as the four-character tag.
 // Keep this identity stable when building with only one effect folder present.
 const ids = ['fuzzbox', 'mackity', 'phaser', 'flanger', 'transient', 'vca160', 'fet76', 'resonator',
-  'tuned-comb', 'vibrato', 'lofi2', 'airwindows-chorus', 'midiverb', 'scat-johnson']
+  'tuned-comb', 'vibrato', 'lofi2', 'airwindows-chorus', 'midiverb', 'scat-johnson', 'verberation']
 
 function requireSlot({ folder, doc }, index) {
-  const slot = fxSlot(index)
+  const slot = fxSlot(index, index === FX_TAGS.length)
   if (folder !== ids[index] || doc.tag !== slot.tag || !doc.sound ||
       doc.sendOnly !== slot.sendOnly || !!doc.trackOnly !== (slot.tag === 'SCAT'))
     throw new Error(folder + ': the core_fx identity or placement changed. Assign a new FX ABI before building.')
@@ -33,10 +33,15 @@ export function runtimeEffect(id, base = fileURLToPath(new URL('../', import.met
   return effect
 }
 
-export function runtimeEffects(base) {
-  const effects = readEffects(base, ['sdk/digitakt-ii'])
-  if (effects.length !== FX_TAGS.length) throw new Error('The core_fx order or placement changed. Assign a new FX ABI before building.')
-  effects.forEach(requireSlot)
+export function runtimeEffects(base, extended = false) {
+  const all = readEffects(base, ['sdk/digitakt-ii'])
+  const effects = extended ? all : all.filter(fx => fx.folder !== 'verberation')
+  if (effects.length !== (extended ? FX_DEV_TAGS : FX_TAGS).length) throw new Error('The core_fx order or placement changed. Assign a new FX ABI before building.')
+  effects.forEach((effect, index) => {
+    requireSlot(effect, index)
+    if (effect.doc.sound.stateBytes > fxSlot(index, extended).capacity)
+      throw new Error(effect.folder + ' exceeds its state reservation')
+  })
   return effects
 }
 
@@ -44,10 +49,11 @@ export async function fxPackage(effect, index, base, engineOnly = false) {
   if (engineOnly && effect.folder !== 'midiverb') throw new Error('Only Midiverb has a separate bank')
   const slot = requireSlot(effect, index)
   const start = slot.address, end = start + slot.bytes
-  const memory = { code: start + 16, data: start + (slot.tag === 'MVRB' ? 0x5000 : slot.tag === 'SCAT' ? 0x3800 : 0x2400), l2State: end, end: end + 0x10000 }
+  const memory = { code: start + 16, data: start + (slot.tag === 'MVRB' ? 0x5000 : slot.tag === 'SCAT' ? 0x3800 : slot.tag === 'VRBN' ? 0x1f00 : 0x2400), l2State: end, end: end + 0x10000 }
   const ring = slot.tag === 'SCAT' ? FX_CAPTURE : undefined
   if (ring && (ring.STATE !== slot.state || ring.STRIDE !== slot.capacity ||
-      ring.DDR < 0x9d500000 || ring.DDR + 64 + ring.TRACKS * (192384 + 64) > 0x9f000000))
+      ring.DDR < 0x9d500000 || ring.DDR + 64 + ring.TRACKS * (192384 + 64) > FX_TANK.start ||
+      FX_TANK.start + FX_TANK.channels * FX_TANK.stride > 0x9f000000))
     throw new Error('Invalid capture layout')
   const part = await buildEffects(base, undefined, { effect, memory, ring, engineOnly })
   const { c, init } = part
@@ -115,12 +121,14 @@ export async function buildPackages(out, base, only) {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [command, ...args] = process.argv.slice(2)
+  const extended = (command === 'records' || command === 'base') && args.at(-1) === '--slot15'
+  if (extended) args.pop()
   const out = args.length === 1 ? args[0] : undefined
   if (command === 'base' && out) {
-    runtimeEffects()
-    writeFileSync(out, JSON.stringify({ version: 3, sends: true, slots: FX_TAGS }))
+    runtimeEffects(undefined, extended)
+    writeFileSync(out, JSON.stringify({ version: extended ? 4 : 3, sends: true, slots: extended ? FX_DEV_TAGS : FX_TAGS }))
   } else if (command === 'records' && out) {
-    const effects = runtimeEffects()
+    const effects = runtimeEffects(undefined, extended)
     writeFileSync(out, fxRecordsSource(effects))
     console.log(JSON.stringify(fxContributions(effects)))
   } else if (command === 'packages' && out) {

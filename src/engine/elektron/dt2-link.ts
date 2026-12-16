@@ -80,8 +80,10 @@ export function parseDt2Ident(payload: Uint8Array): Dt2Identity {
     stored: n >= 19 ? { result: STORED[v.storedSet & 0xff] ?? 'result ' + (v.storedSet & 0xff), modules: v.storedSet >> 8 & 0xff, generation: v.storedSet >>> 16 } : null,
     ...(v.features & 2 ? { playing: !!(v.features & 4) } : {}),
     ...(v.features & 1 ? { syncDisplay: true } : {}),
-    ...(v.fxState >>> 28 === 0xe ? { fx: {
-      pending: v.fxState & 0x3fff, failed: v.fxState >>> 14 & 0x3fff,
+    ...(v.fxState >>> 28 === 0xe || v.fxState >>> 30 === 2 ? { fx: {
+      ...(v.fxState >>> 30 === 2
+        ? { pending: v.fxState & 0x7fff, failed: v.fxState >>> 15 & 0x7fff }
+        : { pending: v.fxState & 0x3fff, failed: v.fxState >>> 14 & 0x3fff }),
       ...(v.fxProgress >>> 24 ? { lastPacket: { slot: v.fxProgress >>> 24, bytes: v.fxProgress & 0xffffff } } : {}),
     } } : {}),
     baseVersion: n >= 20 ? [v.baseVersion >>> 16 & 0xff, v.baseVersion >>> 8 & 0xff, v.baseVersion & 0xff].join('.') : null,

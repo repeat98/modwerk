@@ -20,6 +20,26 @@ def pack7(data):
 
 
 class Dt2Link(unittest.TestCase):
+    def read_cycles(self, dsp):
+        import io
+        from unittest import mock
+        payload = b''.join(link.u32(n) for n in [500, 530, 600, 4, 3000] + dsp)
+        with mock.patch.object(link, "ok", return_value=payload), \
+                mock.patch.object(link.sys, "argv", ["dt2_link.py", "load", "--cycles"]), \
+                mock.patch.object(link.sys, "stdout", new_callable=io.StringIO) as out:
+            link.main()
+            return out.getvalue()
+
+    def test_release_load_uses_the_unrounded_peak(self):
+        for peak, remaining in [(566667, 100000), (566668, 99999), (666668, -1)]:
+            out = self.read_cycles([320000, 490000, peak, 750, 0])
+            self.assertIn("remaining at that peak %d of 666667" % remaining, out)
+
+    def test_no_margin_from_a_missing_or_incomplete_measurement(self):
+        for dsp in [[], [0, 0, 0, 0, 0], [300000, 310000, 320000, 749, 0]]:
+            with self.assertRaises(SystemExit):
+                self.read_cycles(dsp)
+
     def test_requests_are_the_rytm_links_frames(self):
         self.assertEqual(link.request(5, "ident"), bytes([0xF0, 0x7D, 0x4D, 0x57, 0x4C, 1, 5, 0x01, 0xF7]))
         shot = link.request(9, "screen", 384)

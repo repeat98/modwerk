@@ -15,9 +15,9 @@ import { TRAILER } from '../elektron/store.ts'
 import { sha } from '../elektron/bytes.ts'
 import type { Catalog } from '../elektron/builder-catalog.ts'
 import { replaceDt2Image, type Dt2BuildSummary } from './dt2-build-report.ts'
-import { dt2KitBudget, dt2KitProblem } from './dt2-kit-budget.ts'
+import { kitBudget, kitCapacityProblem, kitLimit } from './kit-budget.ts'
 /** Machines whose builds pass the preflight before the page offers them. */
-export const PREFLIGHT_MACHINES: readonly ElemodMachine[] = ['digitakt-ii']
+export const PREFLIGHT_MACHINES: readonly ElemodMachine[] = ['digitakt-ii', 'digitone-ii']
 
 export class PreflightError extends Error {
   readonly problems: string[]
@@ -132,9 +132,10 @@ export function parseBuildMods(files: readonly { name: string; bytes: Uint8Array
 /** Refuses (PreflightError) unless `builtSyx` is `stockSyx` changed only where `mods` say; returns the facts to show. */
 export async function preflightBuild(machine: ElemodMachine, stockSyx: Uint8Array, builtSyx: Uint8Array, mods: readonly ParsedMod[], device: Ele3Device = ELE3_DEVICES[machine], renderPlan?: Dt2RenderPlan): Promise<PreflightFacts> {
   const problems: string[] = []
-  if (machine === 'digitakt-ii') {
-    const budget = dt2KitBudget(mods.filter(mod => mod.id !== 'core').map(mod => ({ id: mod.id, kitDataBytes: kitDataBytes(mod) })))
-    const problem = dt2KitProblem(budget)
+  const kitRoom = kitLimit(machine)
+  if (kitRoom !== undefined) {
+    const budget = kitBudget(mods.filter(mod => mod.id !== 'core').map(mod => ({ id: mod.id, kitDataBytes: kitDataBytes(mod) })), kitRoom)
+    const problem = kitCapacityProblem(budget)
     if (problem) problems.push(problem)
   }
   const stock = readEle3Syx(stockSyx), built = readEle3Syx(builtSyx)

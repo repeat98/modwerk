@@ -1,4 +1,4 @@
-export type IconName = 'menu' | 'news' | 'home' | 'share' | 'bell' | 'grid' | 'wave' | 'sliders' | 'search' | 'plus' | 'check' | 'arrow' | 'back' | 'download' | 'file' | 'shield' | 'star' | 'close' | 'message' | 'help' | 'heart' | 'bookmark' | 'pin' | 'lock' | 'quote' | 'play' | 'pause' | 'image' | 'display' | 'mail' | 'sort' | 'filter' | 'external' | 'swap' | 'more' | 'warn'
+export type IconName = 'menu' | 'news' | 'home' | 'share' | 'bell' | 'grid' | 'wave' | 'sliders' | 'search' | 'plus' | 'check' | 'arrow' | 'back' | 'download' | 'restore' | 'file' | 'shield' | 'star' | 'close' | 'message' | 'help' | 'heart' | 'bookmark' | 'pin' | 'lock' | 'quote' | 'play' | 'pause' | 'image' | 'display' | 'mail' | 'sort' | 'filter' | 'external' | 'swap' | 'more' | 'warn'
 const paths: Record<IconName, string> = {
   menu: 'M3 5h18v14H3zM9 5v14',
   home: 'M3 11 12 4l9 7M5 10v10h5v-6h4v6h5V10',
@@ -21,6 +21,7 @@ const paths: Record<IconName, string> = {
   check: 'm5 12 4 4L19 6',
   arrow: 'M5 12h14m-5-5 5 5-5 5',
   back: 'm14 5-7 7 7 7',
+  restore: 'M3.5 10a8.6 8.6 0 1 1 1.8 7.6M3.5 4v6h6',
   download: 'M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4',
   file: 'M6 2h8l4 4v16H6zM14 2v5h4M9 12h6m-6 4h6',
   shield: 'm12 2 8 3v7c0 5-8 10-8 10S4 17 4 12V5zM8 12l3 3 5-6',

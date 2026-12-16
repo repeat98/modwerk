@@ -39,7 +39,7 @@ These measurements used development controllers. The active pattern test on the 
 
 ## Authorship and licences
 
-TRANSIENT by Ignorato in octabam (Sam Banks' SDK), from the Octatrack module sdk/octatrack/modules/transient; C port for SHARC devices by Modwerk under the same licence.
+TRANSIENT by Ignorato in octabam (Sam Banks' SDK), from the Octatrack module sdk/octatrack/modules/transient.
 
 [Licence](LICENSE) · [Engine and controls](../../../effects/transient/)
 

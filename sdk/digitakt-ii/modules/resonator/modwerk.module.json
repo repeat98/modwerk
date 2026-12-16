@@ -10,9 +10,7 @@
     "github": "repeat98",
     "name": "Jannik Aßfalg",
     "credits": [
-      "Resonator by Jannik Aßfalg (repeat98), from the Octatrack module sdk/octatrack/modules/resonator; the Colundi frequencies are Aleksi Perälä's (colundi.net), used with permission.",
-      "Jannik Aßfalg",
-      "Modwerk (repeat98) · Digitakt II port"
+      "Jannik Aßfalg designed Resonator. Aleksi Perälä’s Colundi frequencies (colundi.net) are used with permission."
     ]
   },
   "maintainers": [

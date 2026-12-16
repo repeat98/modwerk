@@ -163,9 +163,17 @@ def pack_page(build, page):
     """The bytes build.page_section makes of a page recipe (scripts/module-dev.test.mjs checks the two agree)."""
     import struct
     inherited = sum(1 << slot for slot in page['inheritedEnable'])
+    integers = list(page['integers'])
+    widget_symbols = []
+    for widget in page.get('widgets', []):
+        offset = 0xfa + 4 * widget['slot']
+        if any(f['offset'] == offset for f in integers):
+            raise ValueError('FX widget duplicates an integer patch for slot %d.' % widget['slot'])
+        widget_symbols.append((52 + 8 * len(integers) + 4, widget['symbol']))
+        integers.append(dict(offset=offset, width=4, value=0))
     head = build.PAGE_MAGIC + struct.pack('>I', page['donor']) + bytes.fromhex(page['donorSha256']) + struct.pack(
-        '>HBBBBHI', inherited, len(page['integers']), len(page['strings']), len(page['formatters']), 0, 0, 0)
-    body = b''.join(struct.pack('>HBBI', f['offset'], f['width'], 0, f['value']) for f in page['integers'])
+        '>HBBBBHI', inherited, len(integers), len(page['strings']), len(page['formatters']), 0, 0, 0)
+    body = b''.join(struct.pack('>HBBI', f['offset'], f['width'], 0, f['value']) for f in integers)
     for f in page['strings']:
         text = f['value'].encode('latin-1')
         entry = struct.pack('>HBB', f['offset'], f['width'], len(text)) + text
@@ -182,7 +190,7 @@ def pack_page(build, page):
         relocations.append(entry_at + 4)
         relocations += [len(image) + r for r in f['relocations']]
         image += code + b'\0' * (-len(code) % 4)
-    return bytes(image), sorted(relocations)
+    return bytes(image), sorted(relocations), widget_symbols
 
 
 def main():

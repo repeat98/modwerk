@@ -74,6 +74,7 @@ describe('runtime package upgrade review', () => {
     expect(container.textContent).not.toMatch(/undo|self-test/i)
     await act(async () => button('Sync to Octatrack').click())
     await vi.waitFor(() => expect(container.textContent).toContain('Synced. Studio stays on your Octatrack, also after a restart.'))
+    expect(container.textContent).not.toContain('Support on Ko-fi')
     expect(unit.kept).toEqual(['+0000000b'])
     // The updated module gets credit and a follow-up. The unchanged one receives neither.
     await vi.waitFor(() => expect(counted).toHaveBeenCalledTimes(1)); expect(counted).toHaveBeenCalledWith(['everb'])

@@ -11,7 +11,7 @@ import { startRouting } from '../routing'
 import { ConfigurationHandoff } from './ConfigurationHandoff'
 import { CREDIT_SECTIONS, DSP56300_CREDIT } from './credits'
 import { Dt2Hub } from './Dt2Hub'
-import { HiatusNotice, SiteHiatus } from './Hiatus'
+import { HiatusNotice, Site, SiteHiatus } from './Hiatus'
 import { OctatrackHub } from './OctatrackHub'
 
 let container: HTMLDivElement, root: ReturnType<typeof createRoot>
@@ -115,4 +115,33 @@ it('shows the remaining credits below the project link with one page title', asy
   const projects = CREDIT_SECTIONS.flatMap(section => section.projects.map(project => project.name))
   expect([...credits.querySelectorAll('.credit-project h3')].map(h => h.textContent)).toEqual(projects)
   expect(credits.querySelector('a[href$="THIRD_PARTY_NOTICES.html"]')).toBeTruthy()
+})
+
+it('keeps the note on the home page while the interface offers installs and USB sync again', async () => {
+  const set = newConfiguration('Live', ['track-names'], undefined, undefined, 'digitakt-ii')
+  const onInstall = vi.fn(), noop = () => {}
+  const render = (view: 'setup' | 'set') => act(() => root.render(createElement(Site, { children: [
+    createElement(HiatusNotice, { key: 'note', machine: 'digitakt-ii' }),
+    createElement(Dt2Hub, { key: 'hub', view, link: null, header: null, grid: null, sets: [set], selectedId: set.id,
+      onSelect: noop, onNew: noop, onSetAction: noop, onInstall, onSync: noop }),
+  ] })))
+  await render('setup')
+  expect(container.querySelector('h1')?.textContent).toBe("We've completely lost the plot")
+  expect(container.querySelector('.hiatus-letter')?.textContent).toContain('indefinite hiatus')
+  expect(container.querySelector('.hiatus-badge strong')?.textContent).toBe('Downloads enabled again')
+  expect(container.querySelector('.hiatus-badge')?.textContent).toContain('Minimal support until after the holidays.')
+  expect(container.textContent).not.toContain(PAUSE_MESSAGE)
+  await follow('#overview')
+  expect(container.textContent).toContain('Modwerk is on hiatus')
+  const buttons = () => [...container.querySelectorAll<HTMLButtonElement>('.hub-view:not([hidden]) button')]
+  await act(() => buttons().find(button => button.textContent === 'Install the base')!.click())
+  expect(onInstall).toHaveBeenCalledOnce()
+  await render('set')
+  expect(buttons().find(button => button.textContent === 'Sync to Digitakt II')?.disabled).toBe(true) // No unit connected.
+  expect(container.textContent).not.toContain('USB sync is paused')
+  await follow('#restore/digitakt-ii')
+  expect(container.querySelector('select')?.value).toBe('digitakt-ii')
+  expect(container.textContent).not.toContain('you won’t be able to reinstall')
+  await follow('#hiatus')
+  expect(container.querySelector('.hiatus-badge')).toBeTruthy()
 })
