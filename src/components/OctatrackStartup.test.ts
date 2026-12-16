@@ -68,3 +68,39 @@ it('stops asking on disconnect and reserves empty for a confirmed empty card', a
   await act(async () => { await vi.advanceTimersByTimeAsync(4000) })
   expect(health).toHaveBeenCalledTimes(2)
 })
+
+it('follows a failed write even if the live flags did not answer and waits for positive confirmation', async () => {
+  const { render, health } = setup()
+  const saved = { ...reading(7), savedCount: 2, live: 2 }
+  health.mockResolvedValueOnce(reading(8)).mockResolvedValueOnce({ ...reading(8), card: 'failed' })
+    .mockResolvedValueOnce({ ...saved, card: 'saved' })
+  await render()
+  expect(container.textContent).toContain('Saving failed')
+  await act(async () => { await vi.advanceTimersByTimeAsync(2000) })
+  expect(health).toHaveBeenCalledTimes(2)
+  expect(container.textContent).toContain('Saving failed')
+  expect(container.textContent).not.toContain('Saved and checked')
+  await act(async () => { await vi.advanceTimersByTimeAsync(2000) })
+  expect(container.textContent).toContain('Saved and checked · 2 modules')
+  await act(async () => { await vi.advanceTimersByTimeAsync(4000) })
+  expect(health).toHaveBeenCalledTimes(3)
+})
+
+it('does not describe the old saved code as proof when the live flags are still unavailable', async () => {
+  const { render, health } = setup()
+  health.mockResolvedValueOnce(reading(8)).mockResolvedValueOnce({ ...reading(7), card: 'unknown' })
+  await render()
+  await act(async () => { await vi.advanceTimersByTimeAsync(2000) })
+  expect(container.textContent).toContain('Card save unconfirmed')
+  expect(container.textContent).not.toContain('Saved and checked')
+})
+
+it('reports a set that cannot fit separately from a card write that will retry', async () => {
+  const { render, health } = setup()
+  health.mockResolvedValueOnce(reading(9))
+  await render()
+  expect(container.textContent).toContain('too large to save')
+  expect(container.textContent).not.toContain('try again when stopped')
+  await act(async () => { await vi.advanceTimersByTimeAsync(4000) })
+  expect(health).toHaveBeenCalledOnce()
+})

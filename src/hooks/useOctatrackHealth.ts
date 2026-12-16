@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { DiagnosticReading } from '../community/octatrack-diagnostics-contract'
+import { CARD_SET } from '../engine/elekloader/card-write'
 import type { OctatrackLink, UnitHealth } from '../engine/elekloader/octatrack-link'
 import { PARTLY_RESTORED } from '../engine/elekloader/restore-outcomes'
 import type { RestoreReport } from '../engine/elekloader/upload-usb'
@@ -22,7 +23,9 @@ export function useOctatrackHealth(link: OctatrackLink | null) {
     link.health(controller.signal, undefined, true).then(value => {
       if (!live) return
       setHealth({ key, link, value: value ?? null })
-      if (value?.saved === 0 || value?.card === 'pending' || value?.card === 'failed') again = setTimeout(() => setAttempt(n => n + 1), 2000)
+      // A failed card write retries on the unit even when the separate live flags did not answer (#2255).
+      if (value?.saved === 0 || value?.saved === CARD_SET.saveFailed || value?.card === 'pending' || value?.card === 'failed')
+        again = setTimeout(() => setAttempt(n => n + 1), 2000)
     },
       error => { if (live && (error as { retry?: boolean })?.retry) again = setTimeout(() => setAttempt(n => n + 1), 2000) })
     return () => { live = false; controller.abort(); clearTimeout(again) }
