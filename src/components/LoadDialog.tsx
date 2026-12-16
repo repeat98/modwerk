@@ -193,9 +193,10 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
     }
   }
   const closable = step === 'review' || step === 'done'
-  // The modules this sync takes off a track's reach (removed or replaced by their update): the base refuses the whole sync
-  // while a track uses one (refusal 7), the most common failed sync in November 2026, so it is said before, not after.
-  const leaving = [...changes?.remove ?? [], ...updates]
+  // The modules this sync removes: the base refuses the whole sync while a track uses one (refusal 7), the most common
+  // failed sync in November 2026, so it is said before, not after. An update no longer needs the track freed: from base
+  // 0.8.7 the base parks an effect a track runs, swaps its code and gives it back (dsp.c), and a machine updates in place.
+  const leaving = changes?.remove ?? []
   // Modules the site doesn't list, kept from a computer (a developer's own build, an open pull request): the site sends
   // its set as the whole set, so a sync removes them, said by the name the unit gives them (issue #2850).
   const names = inventory?.localNames ?? {}, local = (changes?.remove ?? []).filter(id => !moduleName(id))
@@ -223,7 +224,7 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
           {putBack && comesBackOn.length > 0 && <p className="base-install-intro">{list([...comesBackOn])} {comesBackOn.length === 1 ? 'was' : 'were'} switched off on your {name} and {comesBackOn.length === 1 ? 'comes' : 'come'} back on. To switch {comesBackOn.length === 1 ? 'it' : 'them'} off again, use <code className="menu-path">{machine.menu}</code> after the sync.</p>}
           <p className="load-summary">Adds {changes.add.length} · Removes {changes.remove.length}{updates.length > 0 && <> · Updates {updates.length}</>}</p>
         </>}
-      {/* Why Sync is greyed out comes first, right under the counts, before a list that can run to 24 rows. */}
+      {/* Why Sync is greyed out comes first, right under the counts, before the list of modules. */}
       {tooMany && <div className="load-blocked" role="alert">
         <p>{tooManyToPutBack || tooMany}</p>
         <p><button type="button" className="text-button" onClick={onEdit}>Edit {set.name}</button></p>
@@ -237,7 +238,7 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
       {error && <p className="file-error" role="alert">{error}</p>}
       {connected && changes && (review?.needsSync || problem) && <>
           {local.length > 0 && <div className="module-caution load-local" role="note"><Icon name="warn" size={18} /><div><strong>This sync removes {list(local, 'conjunction', names)}, kept from a computer.</strong><p>The site doesn’t list {local.length === 1 ? 'it' : 'them'} (your own build, or one from an open pull request), and a sync leaves only the site’s modules. Keep {local.length === 1 ? 'it' : 'them'} again from that computer after the sync.</p></div></div>}
-          {ot && leaving.length > 0 && !paused.length && <div className="module-caution load-in-use" role="note"><Icon name="warn" size={18} /><div><strong>Before you sync: a track can’t keep a module that leaves or is updated.</strong><p>If a track uses {list(leaving, 'disjunction', names)} as its effect or machine, pick another one on that track first (check the bank’s other Parts too).</p></div></div>}
+          {ot && leaving.length > 0 && !paused.length && <div className="module-caution load-in-use" role="note"><Icon name="warn" size={18} /><div><strong>Before you sync: a track can’t keep a module that leaves.</strong><p>If a track uses {list(leaving, 'disjunction', names)} as its effect or machine, pick another one on that track first (check the bank’s other Parts too).</p></div></div>}
           {!blocked && <p className="base-install-intro">{!ot && updates.length
             ? <>Leave your effects assigned. Updated modules keep their track and send settings.{installedOnly && updatesOnly && ' Nothing will be added or removed.'}</>
             : <>The modules stay on your {name}, also after a restart. Your project isn’t changed.</>}</p>}

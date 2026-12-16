@@ -524,17 +524,17 @@
     ],
     "shared": {
       "base": [
-        "sdk/runtime/loader/loader.c",
-        "sdk/runtime/loader/loader.h",
-        "sdk/runtime/loader/context.h",
-        "sdk/runtime/loader/journal.h",
-        "sdk/runtime/loader/set_package.h",
-        "sdk/runtime/loader/modwerk_module.h",
-        "sdk/runtime/upload/upload.c",
-        "sdk/runtime/upload/upload.h",
-        "sdk/runtime/upload/wire.c",
-        "sdk/runtime/upload/wire.h",
-        "sdk/runtime/upload/sha256.c",
+        "sdk/runtime/releases/b4171718b/loader/loader.c",
+        "sdk/runtime/releases/b4171718b/loader/loader.h",
+        "sdk/runtime/releases/b4171718b/loader/context.h",
+        "sdk/runtime/releases/b4171718b/loader/journal.h",
+        "sdk/runtime/releases/b4171718b/loader/set_package.h",
+        "sdk/runtime/releases/b4171718b/loader/modwerk_module.h",
+        "sdk/runtime/releases/b4171718b/upload/upload.c",
+        "sdk/runtime/releases/b4171718b/upload/upload.h",
+        "sdk/runtime/releases/b4171718b/upload/wire.c",
+        "sdk/runtime/releases/b4171718b/upload/wire.h",
+        "sdk/runtime/releases/b4171718b/upload/sha256.c",
         "sdk/runtime/logging/freestanding.c"
       ]
     }

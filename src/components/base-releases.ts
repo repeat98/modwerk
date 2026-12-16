@@ -35,6 +35,19 @@ export const BASE_HISTORY: Record<BaseMachineId, [BaseRelease, ...BaseRelease[]]
   ],
   octatrack: [
     {
+      version: '0.8.7', title: 'Update effects on your tracks and sync effects together', note: '2026-12-16-octatrack-effect-handles',
+      changes: [
+        { area: 'Module sets', detail: 'Each set can hold up to 48 modules, up from 24. USB Audio counts as one. Sync still checks the memory needed for the set and Undo.', note: '2026-12-16-octatrack-set-limit-48' },
+        { area: 'Audio', detail: 'Syncing a large set or letting unused modules go idle leaves more time for audio processing.', note: '2026-12-16-octatrack-large-set-timing' },
+        { area: 'Sync', detail: 'Two effects that prefer the same number can now load together when another number is free. Effects already used by your Parts keep their numbers.' },
+        { area: 'Tracks', detail: 'Leave an effect on its track when you update it. The track goes dry briefly, then the effect returns with its settings. To remove an effect, take it off the track first.', note: '2026-12-11-octatrack-update-effects-in-use' },
+        { area: 'Compressor', detail: 'With Sidechain Compressor installed, a COMPRESSOR saved on the original OS could open with MON on and silence the track. It now clears that stale setting.', note: '2026-12-13-octatrack-sidechain-precheck' },
+        { area: 'Card', detail: 'If a write fails halfway through saving your modules, the set file keeps its length. The log shows where the save stopped.', note: '2026-12-09-octatrack-save-failure-record' },
+        { area: 'Sample editor', detail: 'Slice actions can scan a whole loop for peaks and keep their page open when the tempo changes.', note: '2026-11-21-octatrack-sample-peak-read' },
+        { area: 'Controls', detail: 'Modules can draw their own parameter icons and respond to knob turns on audio tracks and in LFO SETUP.', note: '2026-12-12-octatrack-knob-turned-lfo-setup-store' },
+      ],
+    },
+    {
       version: '0.8.6', title: 'A pattern you played keeps its CPU answer, and cleaner Part changes', note: '2026-11-30-octatrack-pattern-stock-cache',
       changes: [
         { area: 'CPU', detail: 'A pattern you have played keeps what the base measured on it for ten minutes. Back on it, stopped or right after a pattern change, a module pick gets the answer it got while the pattern played, not the cautious estimate from its trigs. Other trigs, another Part, a project load or a set change start it afresh.' },
