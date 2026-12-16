@@ -75,13 +75,6 @@ async function build() {
 }
 const trial = () => run(process.execPath, ['scripts/device.mjs', 'try', out, '--seconds', values.seconds, ...(pick ? ['--pick', pick] : []), ...device])
 
-if (!values.watch) {
-  if (!await build()) process.exit(1)
-  if (values['build-only']) process.exit(0)
-  console.log('Trying it on the unit for ' + values.seconds + ' s' + (pick ? ', picking ' + pick + ' once it runs' : '') + '. Ctrl-C undoes it now; to keep it: npm run device -- try ' + out + ' --accept')
-  process.exit(await finished(trial()))
-}
-
 // Watch: one build, one trial at a time. A change undoes the running trial (SIGINT, as Ctrl-C does), rebuilds and tries again.
 let current = null, pending = false, busy = false, timer = null
 async function cycle() {
@@ -99,9 +92,19 @@ async function cycle() {
   busy = false
   console.log('Watching ' + source + ' (Ctrl-C to stop).')
 }
-watch(source, { recursive: true }, (_, name) => {
-  if (!name || /(^|\/)(\.|__pycache__)|~$|\.sw.$/.test(name)) return
-  clearTimeout(timer); timer = setTimeout(cycle, 300)
-})
-process.on('SIGINT', () => { if (current) current.kill('SIGINT'); process.exit(130) })
-await cycle()
+
+if (values.watch) {
+  watch(source, { recursive: true }, (_, name) => {
+    if (!name || /(^|\/)(\.|__pycache__)|~$|\.sw.$/.test(name)) return
+    clearTimeout(timer); timer = setTimeout(cycle, 300)
+  })
+  process.on('SIGINT', () => { if (current) current.kill('SIGINT'); process.exit(130) })
+  await cycle()
+} else {
+  // Let Node drain the child exit callback. Forcing process.exit here can hang in V8 shutdown on Node 24.
+  if (!await build()) process.exitCode = 1
+  else if (!values['build-only']) {
+    console.log('Trying it on the unit for ' + values.seconds + ' s' + (pick ? ', picking ' + pick + ' once it runs' : '') + '. Ctrl-C undoes it now; to keep it: npm run device -- try ' + out + ' --accept')
+    process.exitCode = await finished(trial())
+  }
+}
