@@ -177,7 +177,7 @@
     "uiClaims": [],
     "limitations": [
       "Tested on one MKII (OS 1.40C, base ddb56b72); not on an MKI.",
-      "FX2 only (it needs the slot's buffer); on an FX1-sized slot it passes the track dry.",
+      "FX2 only (it needs the slot's buffer); the FX1 chooser does not offer it.",
       "A delay-line shifter: about half a window of latency plus the splice's reach, varying with the pitch (SMTH about 29 ms, 17 ms from +7 up; TIGHT 26, 15 or 9 ms; GRIT 15 or 9 ms) and a slight grain on long notes; the lowest notes shifted up in the shorter windows stay rougher.",
       "The GLID dive needs trigs on the track (Thru and live input without trigs hold the set pitch) and stops at 5 times the track's pitch. The FDBK 127 freeze holds the last 174 ms the effect heard as a loop, neither growing nor fading: a drum loop freezes into a stutter, a held chord into a steady drone.",
       "ARP (voice 1 stepping a figure at the tempo) was left out of this first release until the base gives DSP effects a step clock. A Part or lock saved with MODE on ARP is outside the new count: set MODE elsewhere before installing this build (the DSP plays SMTH for it).",

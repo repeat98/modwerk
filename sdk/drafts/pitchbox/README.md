@@ -1,6 +1,6 @@
 # Pitchbox
 
-Version 0.1.0-experimental · by @jrs1717 · the test procedure passed on the author's MKII (package 00d3425a); the author kept it, played it and power-cycled: "everything survived". Package 5c193596 (ARP removed, the ring cleared a chunk a call) passed the test procedure's steps 1-11 on the author's MKII and is kept on their card; they saved it in a Part, reloaded and power-cycled: "everything survived" (TESTING.md). The source here adds windows that follow the pitch, GLID's trig dive, MIX as a crossfade and the FDBK 127 freeze; package 46665a4c ran them on the author's MKII, where the freeze let a drum loop die at PTCH -12 and +3 (TESTING.md). The freeze now holds the ring instead: checked in dsp_host and the model only, not yet on a unit.
+Version 0.1.0-experimental · by @jrs1717 · a draft. Package cdc466c5 (windows that follow the pitch, GLID's trig dive, MIX as a crossfade, the FDBK 127 freeze that holds the ring, and the smaller program) passed the test procedure's steps 1-11 on the author's MKII and is kept on the author's card (15 December 2026); the freeze held a drum loop at PTCH -12, 0, +3 and +12. Earlier builds passed too and survived the author's power cycles. Details in TESTING.md.
 
 ## Overview
 
@@ -54,7 +54,7 @@ Select an audio track, hold FUNC and press FX2, turn LEVEL to PITCHBOX at the en
 
 ## Compatibility and limitations
 
-- FX2 of any audio track; on an FX1-sized slot it passes the track dry. It uses 15,426 words of the slot's buffer, ending before Sidechain Compressor's key window.
+- FX2 of any audio track; the FX1 chooser does not offer it. It uses 15,426 words of the slot's buffer, ending before Sidechain Compressor's key window.
 - Silence in gives exact silence out, and a tail ends in exact silence once the input is silent and the shifted sound has faded (with FDBK and DLY2 at full, a spiral can last about 8 seconds).
 - A shifter that reads a delay line has a latency of about half its window plus up to the splice's reach, and the window now follows the pitch: in SMTH about 29 ms at most shifts and 17 ms from +7 up; in TIGHT about 26 ms for small shifts and big drops, 15 ms between and 9 ms from +7 up; in GRIT 15 ms for small shifts and big drops, 9 ms otherwise. Long notes keep a slight grain; the waveform-matched splice keeps the pitch steady, and the lowest notes shifted up in the shorter windows stay rougher.
 - The dive multiplies each voice's ratio, and stops at 5 times the track's pitch (about 28 semitones up): from PTCH +12, a dive past an octave above is capped there. A trig on a light call is taken by the frame's last call, which is where the Octatrack splits the frame at the trig, so the drop starts on the trig's sample.
