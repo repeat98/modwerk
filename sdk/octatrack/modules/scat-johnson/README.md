@@ -7,7 +7,7 @@ Scat Johnson plays seeded 16-step cycles of repeats on the track's own audio, he
 - Slices of 1/64 to 1/4 note, repeated for 1 to 16 steps: bigger, more musical pieces than a stutter
 - Three pattern modes, EVEN, RAND and FILL, over a seeded 16-step cycle; SEED gives 128 patterns per setting
 - Seeded cards per repeat: octave, fifth and fourth pitch shifts, reversals, a filter that closes rung by rung, shorter gates, older slices
-- The grid follows the tempo and snaps to the track's trigs; DENS 0 or MIX 0 leave the track untouched
+- The grid follows the tempo and snaps to the track's trigs. DENS 0 or MIX 0 leaves the track untouched
 - Light: about 150 DSP instructions a sample at worst, well under SPRING REV
 
 ## Controls
@@ -39,13 +39,15 @@ Octatrack OS 1.40C, FX2. Not offered together with: analog-bassdrum.
 
 - FX2 only: the capture ring needs an FX2 slot's buffer (15,870 words). On FX1 it passes the track dry.
 - Mono capture: the repeats are the track's mono sum on both sides.
-- The step grid follows the project's tempo, re-anchored by the track's trigs; swing, track speed and the pattern's own step position wait for the base step clock asked for on issue #2491.
-- Qualified on an MKII with the test procedure (a development twin of the base, every trial rolled back): its Keep, a Part reload and a power cycle with it saved are not tested yet, nor an MKI.
+- Repeats follow the project tempo between trigs. Each track trig realigns the grid, including its microtiming. Track speed, swing between trigs and absolute pattern position await the base step clock in #2491.
+- Tested for timing and kept on an MKII. Part reload, a restart with this build saved and the MKI are still untested.
 - Analog BD currently requires stock DSP effects; Scat Johnson is declared incompatible with it like other custom DSP effects.
 - A 1/4 slice is cut to the ring's 0.36 s below about 167 BPM, a 1/8 below about 84 BPM; the rest of each repeat is silent.
 - The 16-step cycle starts at the first hit after PLAY (or as the transport runs, on a track that does not trig at once), not at the pattern's own step: a pattern longer than 16 steps, or a track that trigs late, shifts it against the pattern, until the base gives effects the sequencer's step. PLAY learns of the transport through the base's stream channel, which needs the current Modwerk base. Its eight lanes are shared by every effect that streams, one per slot: a pick past them is refused with STREAM FULL, and a slot a Part load brings in with no lane left runs with the cycle restarting after 4 s of silence instead, as in 0.1.1.
 
 ## Tests and measurements
+
+On an MKII at 134 BPM, 0.1.4 stopped the repeats creeping forward by about 7 ms a minute. A kick sample with a quiet lead-in can still sound late. On a loop with one trig, use that trig’s microtiming to line up the repeat with the kick attack. The right offset depends on the sample.
 
 verify.py is bit-exact against reference.py in dsp_host: every MODE, SIZE and LEN, three tempos, every knob swept while events play, a tempo change, a trig split and a trig word every frame, an LFO's fraction bits, garbage state, two seeds, an FX1-sized slot passing dry; silence in gives silence out, DENS 0 and MIX 0 leave the track bit for bit, every MODE falls silent within 6 s after the input stops; the read head stays within one ring length of its anchor (#2756); the first hit after 4 s of silence is step 0 at every phase of the grid; with the stream, STOP and PLAY with and without trigs match the model, and the output after PLAY is the same wherever the cycle stood at STOP; with a trig every step, swung or not, every repeat starts with its gate closed. npm run test:procedure on an MKII (7 December 2026, development twin of base 0.8.5) passed every unit step on an earlier 0.1.2 package without the stream: scripted pass, soak, CPU price 0 % of a frame, curve first 0.5, each 0 on a medium pattern. The released package with the stream was tried by the owner on his MKII ("ok fixed"), and its stream lane ran on both DSP cores; the procedure on it was waived by the owner. By hand on 0.1.1: six instances at SIZE 1/4, pitched and reversed, at 125, 80 and 60 BPM with no DSP stall. Prices and curve in [evidence/cpu-price.json](evidence/cpu-price.json) and [evidence/frame-cost.json](evidence/frame-cost.json). What ran where is in [TESTING.md](TESTING.md).
 
@@ -55,7 +57,7 @@ Original code by @repeat98 under the MIT licence in [LICENSE](LICENSE). Beat-rep
 
 ## How it works
 
-`reference.py` is the bit-exact model, `engine.asm` the DSP56300 engine, `verify.py` the gate that holds them together in dsp_host. The ring is the FX2 slot's own 16K Y instance buffer (15,870 words, stopping short of Sidechain Compressor's key window); on FX1 the effect passes dry. The grid comes from the tempo word; a trig word in the first half of a step snaps the grid to it, later it counts as the next step, and the first one after a STOP or 4 s of silence always starts step 0. The transport comes from the base's stream channel: `stream.s` contributes an `ot_dsp_effects` record (runtime.json) whose `fill()` writes, every frame, a halfword that is 1 while the transport word says stopped; the DSP finds it through word 1 of its slot's record at X:$7fb0 and ends the event on STOP, holds the cycle at its end and starts step 0 on the first hit or as the transport runs. A repeat's next pass waits until its gate has closed (at most about 1.5 ms), so the read head never jumps while the repeat sounds. Swing and the pattern's own position wait for the base step clock (issue #2491).
+`reference.py` is the bit-exact model, `engine.asm` the DSP56300 engine, `verify.py` the gate that holds them together in dsp_host. The ring is the FX2 slot's own 16K Y instance buffer (15,870 words, stopping short of Sidechain Compressor's key window); on FX1 the effect passes dry. The DSP reads bit 15 of the FX2 trig word at `r6+$12` on the call after the split. A trig in the first half of a step snaps the grid to it. Later it counts as the next step. Between trigs the DSP derives each tick from stock tempo24. It carries the fractional sample into the next tick, so long loops keep time even when a step contains a fraction of a sample. PLAY, a trig or a change of tempo or subdivision clears that fraction. The transport comes from the base's stream channel: `stream.s` contributes an `ot_dsp_effects` record (runtime.json) whose `fill()` writes, every frame, a halfword that is 1 while the transport word says stopped; the DSP finds it through word 1 of its slot's record at X:$7fb0 and ends the event on STOP, holds the cycle at its end and starts step 0 on the first hit or as the transport runs. A repeat's next pass waits until its gate has closed (at most about 1.5 ms), so the read head never jumps while the repeat sounds. Swing and the pattern's own position wait for the base step clock (issue #2491).
 
 ## Screens and audio
 
@@ -63,7 +65,7 @@ Original code by @repeat98 under the MIT licence in [LICENSE](LICENSE). Beat-rep
 
 ![FX2 main page of Scat Johnson with SEED, DENS, SIZE, LEN, GATE and MIX.](media/ot-controls.png)
 
-**Audio preview.** [Listen](media/audio-preview.mp3). Fifteen two-bar phrases at 124 BPM from ten rhythm, tone and texture loops: eighth-note stutters, RAND with pitched and reversed repeats or octave drops, gated chops, and FILL with a closing low-pass and swaps or a rising high-pass. Each phrase is level-matched. It is an offline render on a computer through the module's own DSP code, not a recording of an Octatrack. The loops, settings and method are in [audio-preview.json](media/audio-preview.json); rights are in [media rights](media/LICENSE.md). **Screens.** [FX2 SETUP](media/ot-setup.png) and [the FX2 page](media/ot-controls.png), read from the LCD of an MKII running 0.1.1 over USB, provenance in [capture.json](media/capture.json).
+**Audio preview.** [Listen](media/audio-preview.mp3). Fifteen two-bar phrases at 124 BPM from ten rhythm, tone and texture loops: eighth-note stutters, RAND with pitched and reversed repeats or octave drops, gated chops, and FILL with a closing low-pass and swaps or a rising high-pass. Each phrase is level-matched. It is an offline render on a computer through the module's own DSP code, not a recording of an Octatrack. The loops, settings and method are in [audio-preview.json](media/audio-preview.json); rights are in [media rights](media/LICENSE.md). **Screens.** [FX2 SETUP](media/ot-setup.png) and [the FX2 page](media/ot-controls.png), read from the LCD of an MKII running 0.1.4 over USB, provenance in [capture.json](media/capture.json).
 
 ## Files
 
