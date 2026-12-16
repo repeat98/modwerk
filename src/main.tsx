@@ -1,5 +1,4 @@
-import { SITE_HIATUS } from './config/hiatus'
-import { SiteHiatus } from './components/Hiatus'
+import { Site } from './components/Hiatus'
 import { lazy, StrictMode, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import './styles.css'
@@ -22,7 +21,7 @@ const workspace = <Suspense fallback={<p role="status">Opening Modwerk…</p>}><
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <RenderBoundary fallback={error => <PageError error={error} scope="app" />}>
-      {preview === 'audio' ? <Suspense fallback={<p>Opening audio previews…</p>}><AudioPreviewPrototype/></Suspense> : preview === 'reporting' || preview === 'reporting-module' ? <Suspense fallback={<p>Opening reporting previews…</p>}><ReportingPreview modulePage={preview === 'reporting-module'}/></Suspense> : SITE_HIATUS ? <SiteHiatus>{workspace}</SiteHiatus> : workspace}
+      {preview === 'audio' ? <Suspense fallback={<p>Opening audio previews…</p>}><AudioPreviewPrototype/></Suspense> : preview === 'reporting' || preview === 'reporting-module' ? <Suspense fallback={<p>Opening reporting previews…</p>}><ReportingPreview modulePage={preview === 'reporting-module'}/></Suspense> : <Site>{workspace}</Site>}
     </RenderBoundary>
   </StrictMode>,
 )

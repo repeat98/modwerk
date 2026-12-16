@@ -1,14 +1,14 @@
-import { useLayoutEffect, useSyncExternalStore, type ReactNode } from 'react'
-import { HiatusLetter } from './HiatusLetter'
+import { useContext, useLayoutEffect, useSyncExternalStore, type ReactNode } from 'react'
+import { HiatusStatement } from './HiatusStatement'
 import { setPageMetadata } from '../page-metadata'
-import { HIATUS_DESCRIPTION, HIATUS_TITLE, PAUSE_MESSAGE } from '../config/hiatus'
+import { FIRMWARE_PAUSED, HIATUS_DESCRIPTION, HIATUS_TITLE, PAUSE_MESSAGE, SITE_HIATUS } from '../config/hiatus'
 import { ModdingGuidelines } from '../legal/ModdingGuidelines'
 import { getRoute } from '../routing'
 import { CreditsPage } from './CreditsPage'
 import { OCTABAM_CREDIT } from './credits'
 import { OfficialLink } from './OfficialLink'
 import { BrandMark } from './BrandMark'
-import { HiatusContext, useHiatus } from './hiatus-context'
+import { HiatusContext } from './hiatus-context'
 import { Icon } from './Icon'
 import { RestoreFirmware } from './RestoreFirmware'
 import './hiatus.css'
@@ -27,9 +27,13 @@ function subscribe(callback: () => void) {
 
 const current = () => getRoute('hiatus')
 
+export function Site({ children }: { children: ReactNode }) {
+  return SITE_HIATUS ? <SiteHiatus firmwarePaused={FIRMWARE_PAUSED}>{children}</SiteHiatus> : children
+}
+
 /** Only the home page and its companion pages take over. Saved links, including
  * account verification and private reports, still open the original interface. */
-export function SiteHiatus({ children }: { children?: ReactNode }) {
+export function SiteHiatus({ children, firmwarePaused = true }: { children?: ReactNode; firmwarePaused?: boolean }) {
   const route = useSyncExternalStore(subscribe, current, () => 'hiatus')
   const [id, detail] = route.split('/')
   const page = pages.find(item => item.id === id)
@@ -39,7 +43,7 @@ export function SiteHiatus({ children }: { children?: ReactNode }) {
     if (page.id !== 'modding-guidelines' || !detail) window.scrollTo(0, 0)
   }, [page, detail])
 
-  if (!page) return <HiatusContext.Provider value={true}>{children}</HiatusContext.Provider>
+  if (!page) return <HiatusContext.Provider value={firmwarePaused ? 'paused' : 'open'}>{children}</HiatusContext.Provider>
   return <div className="hiatus-page">
     <header className="hiatus-masthead">
       <a className="hiatus-brand" href="#hiatus"><BrandMark size={32} />Modwerk</a>
@@ -51,13 +55,11 @@ export function SiteHiatus({ children }: { children?: ReactNode }) {
       </a>)}
     </nav>
     <main>
-      {id === 'modding-guidelines' ? <ModdingGuidelines embedded activeTopic={detail ? route : undefined} /> :
+      {id === 'hiatus' ? <HiatusStatement firmwarePaused={firmwarePaused} /> :
+        id === 'modding-guidelines' ? <ModdingGuidelines embedded activeTopic={detail ? route : undefined} /> :
         <article className={id === 'restore' ? 'hiatus-reading hiatus-recovery' : 'hiatus-reading'}>
           <h1>{page.title}</h1>
-          {id === 'restore' ? <RestoreFirmware key={detail} machine={detail} /> : id === 'octabam' ? <Octabam /> : <>
-            <p className="hiatus-status">{PAUSE_MESSAGE}</p>
-            <div className="hiatus-letter"><HiatusLetter /></div>
-          </>}
+          {id === 'restore' ? <RestoreFirmware key={detail} machine={detail} firmwarePaused={firmwarePaused} /> : <Octabam />}
         </article>}
     </main>
     <footer className="hiatus-footer">
@@ -79,8 +81,7 @@ function Octabam() {
 }
 
 export function HiatusNotice({ machine }: { machine: string }) {
-  const paused = useHiatus()
-  if (!paused) return null
+  if (useContext(HiatusContext) === null) return null
   return <aside className="hiatus-notice" aria-label="Modwerk hiatus">
     <a href="#hiatus"><Icon name="pause" size={15} />Modwerk is on hiatus</a>
     <a href={'#restore/' + machine}>Restore stock firmware<Icon name="arrow" size={14} /></a>
