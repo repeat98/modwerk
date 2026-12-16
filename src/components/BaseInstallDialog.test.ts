@@ -99,6 +99,30 @@ describe('the base dialog for a unit on an older base', () => {
     expect(container.querySelector('.base-update-hands-off')).toBeNull()
     expect(buttonNamed('Continue')).toBeDefined()
   })
+  it('explains the USB wait at 38% even when the new version is on screen, then clears the power prompt before saving', async () => {
+    const { update } = await older(true)
+    let resume = () => {}
+    update.mockImplementation(async (_bin, _base, report) => {
+      report?.('starting', undefined, true)
+      await new Promise<void>(resolve => { resume = resolve })
+      report?.('started')
+      report?.('writing', 0)
+      await new Promise<void>(resolve => { resume = resolve })
+      report?.('done')
+    })
+    click(container.querySelector('.risk-accept input')!); click(buttonNamed('Update over USB')!)
+    await vi.waitFor(() => expect(container.textContent).toContain('Switch your Octatrack off and on'))
+    expect(container.querySelector('.base-update-overall [role="progressbar"]')?.getAttribute('aria-valuenow')).toBe('38')
+    expect(container.querySelector('.base-update-step')?.textContent).toContain('reconnect over USB')
+    expect(container.querySelector('.base-update-hands-off')?.textContent).toContain('may already show the new version')
+    expect(buttonNamed('Continue')).toBeUndefined()
+    await act(async () => resume()); await settle()
+    expect(container.textContent).not.toContain('Switch your Octatrack off and on')
+    expect(container.textContent).toContain('Hands off your Octatrack')
+    expect(container.textContent).toContain('Sending the base once more')
+    await act(async () => resume()); await settle()
+    expect(buttonNamed('Continue')).toBeDefined()
+  })
   it('asks for a power cycle in place of hands off once a restart is not back, and says which base starts', async () => {
     const { update } = await older(true)
     let next = () => {}

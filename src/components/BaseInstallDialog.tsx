@@ -78,7 +78,7 @@ function stageOf(step: BaseUpdateStep): number {
 /** What is happening, as the link reports it. */
 const USB_STEPS: Record<BaseUpdateStep, string> = {
   staging: 'Sending the new base to your Octatrack',
-  starting: 'The Octatrack restarts on the new base. Nothing is saved yet',
+  starting: 'Waiting for your Octatrack to reconnect over USB. Nothing is saved yet',
   started: 'The new base runs. Nothing is saved yet',
   writing: 'Sending the base once more, so it can save itself. Nothing is saved yet',
   saving: 'The Octatrack is saving the new base. Keep the power on',
@@ -89,8 +89,8 @@ const USB_STEPS: Record<BaseUpdateStep, string> = {
 /** In place of HANDS_OFF once a restart is not back after POWER_CYCLE_MS: it may have lost USB, which only a power cycle
  * brings back. Safe at both restarts: before the save nothing is written, after it the saved base is checked. */
 const NOT_BACK: Partial<Record<BaseUpdateStep, string>> = {
-  starting: 'It hasn’t come back from its restart. Nothing is saved yet, so it starts your current base, and the update carries on from there.',
-  restarting: 'It hasn’t come back from its restart. The new base is saved and checked, so it starts on the new base.',
+  starting: 'Your Octatrack may already show the new version. Nothing is saved yet, so it starts your current base when you switch it back on. Keep this page open to continue.',
+  restarting: 'USB hasn’t reconnected. The new base is saved and checked, so it starts on the new base.',
 }
 // What the guide promises: only what the base does today. Cross-compatibility,
 // automatic stress tests and bug reports are still to be built (docs/OCTATRACK_ELEKLOADER_MIGRATION.md).
@@ -327,7 +327,7 @@ export function BaseInstallDialog({ link, launch = false, layout, set, firmwareR
         {step?.pass && updating && <p className="subtle" role="status">Update {step.pass} of 2. {TWO_UPDATES}</p>}
         {step && <div className="base-update-overall"><ProgressBar value={step.overall} label="Update progress" busy={updating} percent /></div>}
         {/* Mounted before the update starts so screen readers hear its first step; the bar carries the percentage. */}
-        <p className={!step ? undefined : 'base-update-step' + (step.step === 'done' ? ' is-done' : '')} role="status">{step && <>{updating ? <span className="status-dot is-updating" /> : <Icon name="check" size={16}/>}<span>{notBack ? 'Waiting for your Octatrack to start' : USB_STEPS[step.step]}{step.step === 'done' ? '' : '…'}</span></>}</p>
+        <p className={!step ? undefined : 'base-update-step' + (step.step === 'done' ? ' is-done' : '')} role="status">{step && <>{updating ? <span className="status-dot is-updating" /> : <Icon name="check" size={16}/>}<span>{notBack ? 'Waiting for your Octatrack to reconnect over USB' : USB_STEPS[step.step]}{step.step === 'done' ? '' : '…'}</span></>}</p>
         {failed && <div className="file-error base-update-error" role="alert">
           <strong>The update stopped.</strong>
           <p>{failed.error}{failed.stepped ? ' The first of the two updates is saved. Start the update again for the second.' : failed.at < save ? ' Nothing was saved: your Octatrack keeps its current base.' : ''}</p>
