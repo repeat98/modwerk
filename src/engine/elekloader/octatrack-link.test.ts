@@ -291,6 +291,47 @@ describe('sending a module', () => {
     expect(failures).toEqual([{ error: 'transport', kind: 'NetworkError', upload },
       ...['TimeoutError', 'OtherError', 'NetworkError', 'VendorTransportError'].map(kind => ({ error: 'transport', kind, usb: [0, 8, 0, 0, 0, 0, 0x20], upload }))])
   })
+  it.each(['busy', 'lost reply', 'unknown', 'no recovery'] as const)('explains a timed-out set only after a confirmed recovery (%s)', async kind => {
+    const unit = fakeUnit(), base = fakeSession(unit)
+    let timedOut = false
+    const activate = vi.fn()
+    const connect: typeof base = async (...args) => {
+      if (timedOut && kind === 'no recovery') throw new Error('device gone')
+      const session = await base(...args)
+      if (timedOut) return session
+      return Object.create(session, {
+        connectionTrusted: { get: () => !timedOut },
+        activate: { value: activate.mockImplementation(async () => {
+          timedOut = true
+          unit.refusal = kind === 'unknown' ? 0 : 5
+          throw new UploadUnconfirmedError('timeout', { ...session.status, phase: 'publishing', result: 'progress' },
+            new DOMException('timeout', 'TimeoutError'), kind === 'lost reply' ? { command: 'commit' } : undefined)
+        }) },
+      })
+    }
+    const link = new OctatrackLink(unit.usb, connect, 300)
+    await link.connect()
+    await link.update('PREVIEW VOL', one)
+    expect(activate).toHaveBeenCalledOnce()
+    const text = link.getState().notice?.text
+    if (kind === 'busy') {
+      expect(text).toContain('Press STOP')
+      expect(text).toContain('smaller set')
+      expect(text).not.toContain('missed a reply')
+    } else if (kind === 'no recovery') {
+      expect(text).toContain('Unplug the USB cable')
+      expect(text).not.toContain('smaller set')
+    } else expect(text).toContain('missed a reply')
+  })
+
+  it('keeps the card instructions with the card action after two recovered transfer failures', async () => {
+    const { link, unit } = await linked()
+    unit.stallAbove = 100
+    await link.update('PREVIEW VOL', one)
+    await link.update('PREVIEW VOL', one)
+    expect(link.getState().notice).toMatchObject({ card: true, text: expect.stringContaining('load this set from the card') })
+  })
+
   it('records a publication that ran out of time apart from a reply that did not fit, with the loader’s last refusal', async () => {
     const failures: unknown[] = []
     for (const refusal of [6, 0]) {
