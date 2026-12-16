@@ -15,7 +15,7 @@ A check that hangs or looks stuck is probably waiting for a slot: another sessio
 
 ## What a run runs for which change
 
-The planner (`scripts/pr-check-plan.mjs`) reads the changed paths against the base and names the areas they belong to. Each area selects steps; the union runs. A deleted file, a path no area names, a gate script (`VERDICT_FILES` in `scripts/checks.mjs`, which holds the planner and the workflows) and a path listed in `FULL` in `scripts/pr-check-plan.mjs` (settings, scripts no area names, test vectors, news and announcement files, and a few files under `public/`) plan the full check. `scripts/ownership.test.mjs` refuses a tracked path that has no area and is not in `FULL`, so a new file needs one of the two.
+The planner (`scripts/pr-check-plan.mjs`) reads the changed paths against the base and names the areas they belong to. Each area selects steps; the union runs. A deleted file, a path no area names, a gate script (`VERDICT_FILES` in `scripts/checks.mjs`, which holds the planner and the workflows) and a path listed in `FULL` in `scripts/pr-check-plan.mjs` (settings, scripts no area names, test vectors, news and announcement files, and a few files under `public/`) plan the full check. Before the replay, `pr:ready` names new paths with no area or `FULL` entry. CI checks every tracked path in `scripts/ownership.test.mjs`.
 
 | Area | Example paths | Runs |
 | --- | --- | --- |
