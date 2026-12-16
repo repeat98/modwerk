@@ -35,7 +35,7 @@
         .equ    PAGE_BYTES, 0x1ca
         .equ    AMP_PAGE, 0x400d3950        | stock's AMP page, 0x38 before 0x400d3988
         .equ    AMP_LINKS, 0x11111111       | six knobs, no link marks; AMP SETUP's 6-7 as stock
-        .equ    AMP_BUILT, 0x4d544132       | "MTA2": the page with THRU's slots
+        .equ    AMP_BUILT, 0x4d544134       | "MTA4": the page with THRU's slots
 
 | The AMP page's master branch (0x40031e7e).
 mt_amp:
@@ -50,12 +50,12 @@ mt_amp:
 
 | a0 <- the AMP page, built on first use. Keeps every other register.
 mt_build_amp:
-        lea     -16(%sp),%sp
-        movem.l %d1-%d2/%a1-%a2,(%sp)
+        lea     -20(%sp),%sp
+        movem.l %d1-%d3/%a1-%a2,(%sp)
         lea     mt_amp_page:l,%a0
         move.l  mt_amp_built:l,%d1
         cmpi.l  #AMP_BUILT,%d1
-        beq.s   9f
+        beq     9f
         lea     (AMP_PAGE).l,%a1
         move.l  %a0,%a2
         move.l  #PAGE_BYTES-1,%d1
@@ -76,8 +76,76 @@ mt_build_amp:
         bsr     mt_links
         move.l  #AMP_BUILT,%d1
         move.l  %d1,mt_amp_built:l
-9:      movem.l (%sp),%d1-%d2/%a1-%a2
-        lea     16(%sp),%sp
+9:      movem.l (%sp),%d1-%d3/%a1-%a2
+        lea     20(%sp),%sp
+        rts
+
+| Slot d2 becomes stock's THRU PLAYBACK slot d3, name included. a0 the page.
+| Keeps every register.
+mt_copy:
+        lea     -20(%sp),%sp
+        movem.l %d0-%d1/%d4/%a1-%a2,(%sp)
+        move.l  %d2,%d0                     | name at 0x4e + 6s
+        mulu.w  #6,%d0
+        lea     0x4e(%a0,%d0.l),%a1
+        move.l  %d3,%d4
+        mulu.w  #6,%d4
+        lea     (THRU_PAGE+0x4e).l,%a2
+        adda.l  %d4,%a2
+        moveq   #6,%d1
+4:      move.b  (%a2)+,(%a1)+
+        subq.l  #1,%d1
+        bne.s   4b
+        lea     0x96(%a0),%a1               | start at 0x96 + s
+        adda.l  %d2,%a1
+        lea     (THRU_PAGE+0x96).l,%a2
+        adda.l  %d3,%a2
+        move.b  (%a2),(%a1)
+        move.l  %d2,%d0                     | the five longs at 0xa2 + 4s, 0x30 apart
+        lsl.l   #2,%d0
+        lea     0xa2(%a0),%a1
+        adda.l  %d0,%a1
+        move.l  %d3,%d4
+        lsl.l   #2,%d4
+        lea     (THRU_PAGE+0xa2).l,%a2
+        adda.l  %d4,%a2
+        moveq   #5,%d1
+5:      move.b  (%a2),(%a1)
+        move.b  1(%a2),1(%a1)
+        move.b  2(%a2),2(%a1)
+        move.b  3(%a2),3(%a1)
+        lea     0x30(%a1),%a1
+        lea     0x30(%a2),%a2
+        subq.l  #1,%d1
+        bne.s   5b
+        movem.l (%sp),%d0-%d1/%d4/%a1-%a2
+        lea     20(%sp),%sp
+        rts
+
+| Slot d2's name becomes the four characters in d3. a0 the page. Keeps every register.
+mt_name:
+        lea     -8(%sp),%sp
+        movem.l %d0/%a1,(%sp)
+        move.l  %d2,%d0                     | name at 0x4e + 6s
+        mulu.w  #6,%d0
+        lea     0x4e(%a0,%d0.l),%a1
+        move.l  %d3,%d0                     | big-endian, byte by byte (no rol on ColdFire)
+        lsr.l   #8,%d0
+        lsr.l   #8,%d0
+        lsr.l   #8,%d0
+        move.b  %d0,(%a1)+
+        move.l  %d3,%d0
+        lsr.l   #8,%d0
+        lsr.l   #8,%d0
+        move.b  %d0,(%a1)+
+        move.l  %d3,%d0
+        lsr.l   #8,%d0
+        move.b  %d0,(%a1)+
+        move.b  %d3,(%a1)+
+        clr.b   (%a1)+
+        clr.b   (%a1)
+        movem.l (%sp),%d0/%a1
+        lea     8(%sp),%sp
         rts
 
 | Slot d2 becomes stock's THRU PLAYBACK slot d2, name included. a0 the page.
@@ -170,3 +238,45 @@ mt_amp_built:
 mt_amp_page:
         .space  PAGE_BYTES
         .balign 4
+
+| ev_audio_frame_prepare (runtime.json): stock never sends INAB and INCD (AMP
+| slots 0 and 3, ATK and REL) to the DSP, so while MASTER TRACK is on this puts
+| them, from the current Part's working store, into T8's DSP record of this
+| frame (0x80000110 + 512 f + 64*7, f at 0x800000e0), halfword 3, after
+| the frame builder has copied the record (0x4000cae8) and before it is sent.
+| A value past 4 (stock's REL default) is off. C convention: d0-d1/a0-a1 only.
+        .text
+        .global mt_frame
+        .equ    MASTER_ON, 0x80000034
+        .equ    CUR_PART, 0x80000003
+        .equ    DBPTR, 0x46c82456
+        .equ    AMP_T8, 0x8ed80 + 0x1c8             | T8's AMP slots in a Part's working store
+        .equ    FRAME_F, 0x800000e0
+mt_frame:
+        tst.b   MASTER_ON
+        beq.s   9f
+        movea.l DBPTR,%a0
+        moveq   #0,%d0
+        move.b  CUR_PART,%d0
+        mulu.w  #0x18b2,%d0
+        adda.l  %d0,%a0
+        adda.l  #AMP_T8,%a0
+        move.l  FRAME_F,%d0
+        moveq   #9,%d1
+        lsl.l   %d1,%d0
+        movea.l %d0,%a1
+        adda.l  #0x80000110+0x1c0,%a1
+        mvz.b   (%a0),%d0                   | INAB
+        moveq   #4,%d1
+        cmp.l   %d1,%d0
+        bls.s   1f
+        moveq   #0,%d0
+1:      lsl.l   #8,%d0
+        mvz.b   3(%a0),%d1                  | INCD
+        cmpi.l  #4,%d1
+        bls.s   2f
+        moveq   #0,%d1
+2:      or.l    %d1,%d0
+        move.w  %d0,6(%a1)                  | halfword 3: INAB << 8 | INCD (halfword 0 is
+                                            | rewritten after this hook; 3 is not, seen on the unit)
+9:      rts

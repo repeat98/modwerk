@@ -21,7 +21,7 @@ T8's AMP page while T8 is the master. Slots 0-5 are stock's THRU page's, so INAB
 | E | VOL | -64..+63 | Their level. |
 | F | PAN | -64..+63 | Their pan or balance. |
 
-All six take locks, LFOs and scenes as any AMP control does. LFO DEST lists them by stock's AMP names (ATK, HOLD, REL, VOL, BAL, XVOL).
+VOL and PAN take locks, LFOs and scenes as any AMP control does; LFO DEST lists them by stock's AMP names for slots 1, 2, 4 and 5. INAB and INCD are read from the Part as set (no locks, LFOs or scenes): stock never sends those two slots (0 and 3) to the DSP, so the module passes them on itself every frame (below).
 
 ## How to reach it
 
@@ -35,7 +35,7 @@ All six take locks, LFOs and scenes as any AMP control does. LFO DEST lists them
 
 ## How it works
 
-One detour in stock's page selector (0x40031e08), at 0x40031e7e: for the master it returns this module's AMP page, built once from the unit's own AMP and THRU pages (unit.s). Nothing runs per frame on the ColdFire.
+One detour in stock's page selector (0x40031e08), at 0x40031e7e: for the master it returns this module's AMP page, built once from the unit's own AMP and THRU pages (unit.s). Once a frame, through the base's `ev_audio_frame_prepare` and only while MASTER TRACK is on, `mt_frame` puts INAB and INCD into halfword 3 of T8's DSP record (INAB << 8 | INCD), since stock sends neither (seen on an MKI, 16 December 2026). On a release this write goes through the base's write lease (asked of the owner on #2604).
 
 The sound: a DSP engine on core 0 (engine.asm), a member of the base's `dsp_track_source` chain beside Analog BD. For every track but the master it returns at once. For the master it copies the master's mix as stock's raw path does, adds inputs A–D with eight coefficients it works out from the six AMP values every block, and leaves through the site's exit to T8's AMP, FX1 and FX2. Its tables (VOL curve, balance law) are its package's initial words (engine.py).
 

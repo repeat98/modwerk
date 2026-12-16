@@ -3,7 +3,7 @@
 
   python3 -B engine.py            # print the tables' first words and a few gains
   engine.text(tab, cont)          # engine.asm with its markers filled
-  engine.init()                   # the 392 initial words: VOL, PANL, PANR, eight zero coefficients
+  engine.init()                   # the 272 initial words: VOL, the balance table, padding, eight zero coefficients
   engine.coefficients(words)      # what the engine writes for the six control words (the reference model)
 
 Authored module code only; no stock words.
@@ -33,22 +33,27 @@ def vol_table():
     return [0 if gain_db(v) is None else frac(UNITY * 10 ** (gain_db(v) / 20)) for v in range(128)]
 
 
+def balance_table():
+    """One table for both sides, 129 words: R = T[PAN], L = T[128 - PAN]. 0 (stored 64) is centre with both sides at
+    unity; one side falls to silence at each end (and one step in from it). One table keeps the region clear of the
+    stream channel's X:$3840 (dsp-sites.json)."""
+    return [ONE if i >= 64 else frac(max(0, i - 1) / 63) for i in range(129)]
+
+
 def pan_tables():
-    """AMP BAL's law: 0 (stored 64) is centre with both sides at unity; one side falls to silence at each end."""
-    left = [ONE if p <= 64 else frac((127 - p) / 63) for p in range(128)]
-    right = [ONE if p >= 64 else frac(p / 64) for p in range(128)]
-    return left, right
+    """AMP BAL's law per side, as the engine reads it from balance_table."""
+    t = balance_table()
+    return [t[128 - p] for p in range(128)], [t[p] for p in range(128)]
 
 
 def init():
-    left, right = pan_tables()
-    return vol_table() + left + right + [0] * 8
+    return vol_table() + balance_table() + [0] * 7 + [0] * 8
 
 
 def text(tab, cont):
     if tab % 0x80:
         raise ValueError('The tables must start on a multiple of $80 (the coefficients are read modulo 8)')
-    marks = {'@TAB@': tab, '@PANL@': tab + 0x80, '@PANR@': tab + 0x100, '@COEF@': tab + 0x180, '@CONT@': cont}
+    marks = {'@TAB@': tab, '@PANL@': tab + 0x100, '@PANR@': tab + 0x80, '@COEF@': tab + 0x108, '@COEF4@': tab + 0x10c, '@CONT@': cont}
     out = (HERE / 'engine.asm').read_text()
     for mark, value in marks.items():
         out = out.replace(mark, '$%x' % value)
@@ -72,7 +77,7 @@ def coefficients(words):
         mode, v, p = _value(mode), _value(v), _value(p)
         gl, gr = _mul(left[p], vol[v]), _mul(right[p], vol[v])
         out += {1: [gl, 0, 0, gr], 2: [gl, gr, 0, 0], 3: [0, 0, gl, gr], 4: [gl, gr, gl, gr]}.get(mode, [0, 0, 0, 0])
-    return out
+    return out[4:] + out[:4]  # the top row drives the block's words 2-3 (input A), the bottom words 0-1 (input C)
 
 
 if __name__ == '__main__':

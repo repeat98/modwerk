@@ -17,14 +17,17 @@
 ; leaves X:$20b alone, and so does this.
 ;
 ; The controls: the master's AMP slots, words 0-5 of its parameter record (each
-; value << 16, with locks, LFOs and scenes applied and stock's smoothing): INAB,
-; VOL, PAN, INCD, VOL, PAN. The eight coefficients come from them every block:
-; no ColdFire work and no writes. INAB/INCD: 0 off, 1 the stereo pair (A left,
-; B right, PAN as balance), 2 the first input mono, 3 the second, 4 their sum,
-; mono. Tables at X:@TAB@ (this feature's region, initial words):
+; value << 16, with locks, LFOs and scenes applied and stock's smoothing): words
+; 1-2 VOL and PAN of input A, 4-5 those of input C. Words 0 and 3 are stock's
+; ATK and REL envelope words, not the slots (seen on the unit, 16 December
+; 2026), so the inputs are fixed: A, then C, each mono to both sides by PAN.
+; The eight coefficients come from them every block: no ColdFire work and no
+; writes (mt10 keeps the other modes, unused). Tables at X:@TAB@ (this feature's
+; region, initial words):
 ;   +$000 VOL[128]  gain, unity at 64 (see engine.py for the curve and scale)
-;   +$080 PANL[128] +$100 PANR[128]  balance: 0 is centre, both sides unity
-;   +$180 the eight coefficients this block (kAL kAR kBL kBR kCL kCR kDL kDR)
+;   +$080 T[129]    balance, one table for both sides: R = T[PAN], L = T[128 - PAN];
+;                   0 (stored 64) is centre, both sides unity
+;   +$108 the eight coefficients this block (kAL kAR kBL kBR kCL kCR kDL kDR)
 ;
 ; The inputs (A B C D a sample, 64 words a block) are where the mixdown read
 ; them: X:$202, less $140 while X:$437 is set, wrapped at $8100 by $240; a
@@ -37,10 +40,12 @@
 
 mt01:
         move    a,x:>$20e               ; the instruction the base's stub displaced
+mt00:
         move    x:>$419,r4              ; this track's parameter record
         nop
         move    x:(r4+$1e),b
-        brset   #$12,b,mt02             ; the master's raw path: ours
+        btst    #$12,b                  ; the master's raw path: ours (not brset: this dsp_asm
+        bcs     mt02                    ; writes its target absolute, not PC-relative)
         rts
 mt02:
         move    ssh,x0                  ; drop the site's return
@@ -50,9 +55,19 @@ mt02:
         move    #>$ffffff,m4
         move    #>$ffffff,m5
         move    r4,r0                   ; the controls, words 0-5
-        move    #>@COEF@,r1         ; the coefficients
-        bsr     mt10                    ; A/B: words 0-2
-        bsr     mt10                    ; C/D: words 3-5
+        move    x:(r4+$3),a             ; the modes: INAB << 16 | INCD << 8 (mt_frame, unit.s)
+        asr     #8,a,a
+        move    a1,y0                   ; INAB << 8 | INCD
+        move    y0,a
+        asr     #8,a,a
+        move    a1,r3                   ; INAB
+        move    #>@COEF4@,r1        ; the top row (words 0-2) to the block's words 2-3:
+        bsr     mt10                    ; input A there (heard on the unit, 16 December 2026)
+        move    y0,a
+        and     #>$ff,a
+        move    a1,r3                   ; INCD
+        move    #>@COEF@,r1         ; the bottom row (words 3-5) to words 0-1: input C
+        bsr     mt10
         move    x:>$202,b               ; the inputs, as the mixdown finds them
         move    x:>$437,a
         tst     a
@@ -95,8 +110,7 @@ mt05:
 ; One pair: its mode, VOL and PAN at X:(r0)+ (three words), its four
 ; coefficients to X:(r1)+ (first input L, R, second input L, R).
 mt10:
-        bsr     mt20                    ; the mode, 0..127
-        move    a,r3
+        move    (r0)+                   ; its first word: not the mode (r3 has it)
         bsr     mt20                    ; VOL
         move    #>@TAB@,b
         add     a,b
@@ -104,10 +118,10 @@ mt10:
         nop
         move    x:(r5),y1               ; gain
         bsr     mt20                    ; PAN
-        move    #>@PANL@,b
-        add     a,b
+        move    #>@PANL@,b          ; L: T[128 - PAN]
+        sub     a,b
         move    b,r5
-        move    #>@PANR@,b
+        move    #>@PANR@,b          ; R: T[PAN]
         add     a,b
         move    b,r4
         nop
