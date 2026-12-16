@@ -1,5 +1,30 @@
 # Digitakt II boot animation · 16 December 2026
 
+## Private 0.3.1 release candidate
+
+**Not tested on a unit.** Built from `dd339272ae80583e80b0b596a63d275dc4c9f619` after merging `171f1d2da`. The [candidate builder](../../sdk/machines/digitakt-ii/RELEASE_TESTS.md#rehearse-the-release) used `--version 0.3.1` on a private copy. The installer remains on 0.3.0.
+
+| OS 1.17 · label 2.0a | Identity |
+| --- | --- |
+| Image, 2,333,344 bytes | `e0b2e0cd0132a395e0b118d15b5d4a5c8985b06df52d9260cab6f3150d95e3d8` |
+| Base package | `7747115eba41c483227c83c010275c09f96d943d33446ed4bc435f9465d943cd` |
+| Linked controller | CRC32 `94259076`, 147,276 bytes |
+
+### Edge cases
+
+| Case | Check and result |
+| --- | --- |
+| A rehearsal uses a different version or build from Setup | Independently built with PATCH 1. The package matched byte for byte. The installer dry run reproduced the image. Both the controller string and USB word identified 0.3.1. Only MAIN differed from published 0.3.0. |
+| Development features leak into a release | Layout 3 with 14 FX slots, no bundled engines, RAM boot or remote controls. The five packages from the BT01 record matched the unit's saved hash prefixes and had slots in this layout. Restoration remains untested on this image. |
+| A restart ignores the setting or launches twice | Three fresh emulator processes shared one simulated +Drive. Each started the intro once. The scene list was original, Spiral, original. After switching back the selection screen matched the first one byte for byte. |
+| A machine changes the installer output | Both linking paths matched for the base alone and separately with Elastic from `25f36ae6b`. Elastic is absent from the candidate. |
+
+USB binding preflight passed. The test procedure passed steps 1 and 3. The SDK reported 1,175 cases executed and 93 skips, excluding unchanged builder parity tests. All 208 focused installer, linker and FX tests passed in the private copy. The emulator ran separately.
+
+The owner still needs to check both visible intros, LEDs, SETTINGS recovery, restored modules, SRC, audio, USB and Overbridge, long playback and headroom on this exact build. The following earlier results concern different images.
+
+## Earlier builds
+
 Private OS 1.17 builds on the cumulative draft at `05daa1c1e`. No release binding changed.
 
 | Build | Linked image SHA-256 | Controller CRC32 | Bytes |
