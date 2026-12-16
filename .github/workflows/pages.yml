@@ -189,6 +189,10 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        leg: ['1/3', '2/3', '3/3']
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -198,7 +202,7 @@ jobs:
         with:
           node-version: 24
       - run: npm ci
-      - run: npm run sdk:check
+      - run: npm run sdk:check -- --shard ${{ matrix.leg }}
   # Pull requests run only the tests their change selects, so every test runs once more on main. A red test shows on the
   # commit that broke it; the deploy does not wait for it.
   full-tests:

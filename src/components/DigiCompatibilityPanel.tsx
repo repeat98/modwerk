@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import type { CatalogMod } from '../engine/elektron/builder-catalog'
-import { dt2KitProblem, type dt2KitBudget } from '../engine/elekloader/dt2-kit-budget'
+import { kitCapacityProblem, type kitBudget } from '../engine/elekloader/kit-budget'
 import { storageProblem, type StorageBudget } from '../engine/elekloader/mod-storage-budget'
 import { Icon } from './Icon'
 
 export function DigiCompatibilityPanel({ incompatible, hasSelection, mobile, kit, storage, builderDevice = '' }: {
-  incompatible: boolean; hasSelection: boolean; mobile: boolean; kit?: ReturnType<typeof dt2KitBudget<CatalogMod>>
+  incompatible: boolean; hasSelection: boolean; mobile: boolean; kit?: ReturnType<typeof kitBudget<CatalogMod>>
   storage?: StorageBudget; builderDevice?: string
 }) {
-  const kitProblem = (kit && dt2KitProblem(kit)) || storageProblem(storage, builderDevice)
+  const kitProblem = (kit && kitCapacityProblem(kit)) || storageProblem(storage, builderDevice)
   const conflict = incompatible || !!kitProblem
   return <section className={'compatibility-panel compatibility-' + (conflict ? 'conflict' : 'clear')} aria-live="polite" aria-labelledby="digi-compatibility-title">
     <div className="compatibility-heading">

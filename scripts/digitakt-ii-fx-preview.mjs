@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Generate an isolated catalogue for vite build --mode dt2-preview. No OS or
 // development base is read or served. Each package is produced by the real linker.
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { buildPackages, runtimeEffects } from './digitakt-ii-fx-packages.mjs'
 import ot from '../src/catalog/module-documents.json' with { type: 'json' }
 
-// The instrument controls, ranges and credit come from the port. The Octatrack
-// catalogue supplies the common names, families, contributors and author credits.
+// The instrument controls and ranges come from the effect. The Octatrack
+// catalogue supplies the common names and families.
 const copy = {
   FUZZ: ['Shape a fuzz pedal with four voicings and a sputtering decay.', 'Choose SUST for long sustain or OCTV for an octave up. Turn SPUT to break up the tail.'],
   MACK: ['Drive the input stage of an Airwindows mixing desk emulation.', 'Push TRIM until the peaks round off, then lower PAD to compare at the same volume.'],
@@ -60,7 +60,10 @@ function firstSteps(doc) {
 
 export function previewDocument({ doc, folder }, row) {
   const original = ot.modules.find(item => item.id === folder)
-  const { name, presentation, author } = original
+  const { name, presentation } = original
+  // Use the reviewed credits once the effect has a module page.
+  const manifest = new URL('../sdk/digitakt-ii/modules/' + folder + '/modwerk.module.json', import.meta.url)
+  const published = existsSync(manifest) ? JSON.parse(readFileSync(manifest, 'utf8')) : null
   const [summary, overview] = copy[doc.tag]
   const setup = doc.setup.some(Boolean)
   const insert = 'Double-tap FX, select ' + doc.name + ' with UP or DOWN and press YES. ' +
@@ -85,7 +88,7 @@ export function previewDocument({ doc, folder }, row) {
   if (doc.tag === 'MVRB') limitations.push('Two instances can run across tracks and sends. Play the first for about five seconds so the unit can measure the load. With MVR1 on Delay and MVR2 on Reverb, H sends the first to the second.')
   return {
     schemaVersion: 3, id: folder, machine: 'digitakt-ii', name, version, category: 'effects', exclusive: false,
-    author: { ...author, credits: [doc.credits, ...author.credits] }, maintainers: [],
+    author: published?.author ?? original.author, maintainers: [],
     presentation: { label: doc.tag, family: presentation.family, summary, overview,
       highlights: [doc.sendOnly ? 'Send only' : doc.trackOnly ? 'Track insert only' : 'Track insert or send', 'Assignments and settings follow the kit.'], usage: firstSteps(doc) },
     access: { location: doc.sendOnly ? 'FUNC + FX → YES' : doc.trackOnly ? 'Double-tap FX → YES' : 'FX Setup or FUNC + FX → YES', steps, screenshots: [] },
@@ -96,7 +99,7 @@ export function previewDocument({ doc, folder }, row) {
       conditions: 'Hardware timing and listening checks are pending.' } },
     evidence: { tier: 'none', moduleVersion: version, sourceSha256: null, reports: [], hardware: null, verifiedBy: null },
     tests: { report: 'effect.json', summary: 'Development package. USB transfer, playback and persistence still need verification on a Digitakt II.' },
-    license: { spdx: doc.tag === 'MVRB' ? 'MIT AND LicenseRef-Alesis-Programs' : doc.license, file: 'LICENSE', declaration: doc.tag === 'MVRB' ? doc.license + ' ' + doc.credits : doc.credits }, media: [],
+    license: published?.license ?? { spdx: doc.tag === 'MVRB' ? 'MIT AND LicenseRef-Alesis-Programs' : doc.license, file: 'LICENSE', declaration: doc.tag === 'MVRB' ? doc.license + ' ' + doc.credits : doc.credits }, media: [],
   }
 }
 

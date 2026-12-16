@@ -15,11 +15,9 @@
       }
     ],
     "credits": [
-      "Jannik Aßfalg (repeat98), from his Octatrack Midiverb module. Original programs by Keith Barr and Alesis. With thanks to Eric Brombaugh and thement for their reverse engineering.",
       "Alesis and Keith Barr: the Midiverb (1986), Midiverb II and Midifex, and every program this module plays, read from their ROMs",
       "Eric Brombaugh (emeb/MIDIVerb_RE, MIT): the reverse engineering of the Midiverb's DSP, its schematic, microcode and semantics, which the program model follows",
-      "thement (thement/midiverb_emulator, GPL-3.0): the decompiled Midiverb, Midiverb II and Midifex programs and the ROM layout the extractor reads",
-      "Modwerk (repeat98) · Digitakt II port"
+      "thement (thement/midiverb_emulator, GPL-3.0): the decompiled Midiverb, Midiverb II and Midifex programs and the ROM layout the extractor reads"
     ]
   },
   "maintainers": [
@@ -251,7 +249,7 @@
   "license": {
     "spdx": "MIT AND LicenseRef-Alesis-Programs",
     "file": "LICENSE",
-    "declaration": "MIT for the engine only. The Alesis programs are excluded (see LICENSE). Jannik Aßfalg (repeat98), from his Octatrack Midiverb module. Original programs by Keith Barr and Alesis. With thanks to Eric Brombaugh and thement for their reverse engineering."
+    "declaration": "MIT for the engine only. The Alesis programs are excluded (see LICENSE). The Octatrack Midiverb module draws on reverse engineering by Eric Brombaugh and thement. Keith Barr and Alesis created the original programs."
   },
   "media": [
     {

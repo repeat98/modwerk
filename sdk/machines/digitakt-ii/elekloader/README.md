@@ -38,7 +38,15 @@ that toolchain and your own stock OS file. The build uses [Modwerk's SDK](../../
 npm run machine:base -- digitakt-ii --stock /private/Digitakt_II_OS1.17.syx --out /private/dt2-base
 ```
 
-The beta build (`--dev`) uses [Spiral](../art/spiral.gif) for its intro. The OS schedules each scene and hands
+The next base starts with the original animation. With playback stopped, open
+**SETTINGS > MODWERK > SETTINGS > BOOT ANIMATION**, highlight **MODWERK** for
+[Spiral](../art/spiral.gif) or **ORIGINAL** to switch back, and press YES. NO backs out.
+The choice applies at the next start across projects, even with no modules installed.
+
+[The init task](base/intro.c) launches the normal intro after the +Drive mount and
+preserves the OS's immediate skip signal. Only an exact eight-byte `MWB1MWON` record in
+`/MODWERK/BOOT.MWB` in a marked folder selects Spiral. Holding SETTINGS from power-on
+bypasses that read and the stored set. The OS schedules each scene and hands
 the display back to the project. [Spiral](base/spiral.c) reads the load meter's free-running timer
 to catch up if boot work delays a frame. The OLED and [panel](base/spiral-lights.h) use the same
 cue. Only changed keys are sent, with no replay of missed flashes. The waves use the TRK highlight

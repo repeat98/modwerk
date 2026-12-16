@@ -107,6 +107,34 @@ h1 { font-size: 32px; line-height: 1.1; letter-spacing: -.03em; font-weight: 800
 /* The Octatrack page's title stands where the library shows the machine name, so it has the same weight (a strong in a button: 700). */
 .octatrack-categories .page-heading h1 { font-weight: 700; }
 h2 { font-size: var(--text-md); letter-spacing: -.15px; font-weight: 600; }
+/* The die-cut record sticker on the Digitakt II card and the home page. */
+.overview-beta-sticker, .hiatus-sticker {
+  --cut: polygon(50% 0, 59% 7%, 69% 4%, 75% 13%, 85% 15%, 87% 25%, 96% 31%, 93% 41%,
+    100% 50%, 93% 59%, 96% 69%, 87% 75%, 85% 85%, 75% 87%, 69% 96%, 59% 93%,
+    50% 100%, 41% 93%, 31% 96%, 25% 87%, 15% 85%, 13% 75%, 4% 69%, 7% 59%,
+    0 50%, 7% 41%, 4% 31%, 13% 25%, 15% 15%, 25% 13%, 31% 4%, 41% 7%);
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  box-sizing: border-box;
+  aspect-ratio: 1;
+  filter: drop-shadow(0 2px 0 #120b07aa) drop-shadow(0 5px 5px #0006);
+  color: #180e09;
+  text-align: center;
+  text-decoration: none;
+  text-wrap: balance;
+}
+.overview-beta-sticker::before, .hiatus-sticker::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  clip-path: var(--cut);
+  background: var(--accent);
+}
+@media (forced-colors: active) {
+  .overview-beta-sticker, .hiatus-sticker { background: Canvas; border: 2px solid; }
+}
 .seo-content { max-width: 960px; margin: 0 auto; padding: 32px 20px; line-height: 1.6; }
 .app-js .seo-content { display: none; }
 .seo-content h1, .seo-content h2, .seo-content h3, .seo-content p, .seo-content dl { margin: 0 0 16px; }

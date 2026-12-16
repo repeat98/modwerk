@@ -871,7 +871,7 @@ static unsigned __attribute__((used)) in_use_context(unsigned key, uint8_t *out,
     if (!m) { modwerk_machine_unlock(lock); in_use_head(out, IN_USE_NO_MODULE, key); return 0; }
     uint8_t parts[8] = {0};
     unsigned refusal = 0, board = modwerk_machine_holds(&m->dsp, key >> 8 == IN_USE_REMOVED, context, parts, &refusal);
-    uint32_t slots = modwerk_dsp_in_use(&m->dsp), module = m->id;
+    uint32_t slots = key >> 8 == IN_USE_REMOVED ? modwerk_dsp_in_use(&m->dsp) : 0u, module = m->id; /* an update parks them */
     modwerk_machine_unlock(lock);
     unsigned holds = (slots ? IN_USE_HELD_EFFECT : 0u) | (board & (IN_USE_HELD_PARTS | IN_USE_HELD_PAGE | IN_USE_HELD_ELSEWHERE));
     /* The board's checks come first in a prepare (loader.c), the DSP's after them. */

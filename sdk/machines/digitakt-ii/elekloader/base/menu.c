@@ -5,7 +5,7 @@
  *             select), drawn over the stock page and redrawn twice a second while it is open
  *   MODULES   every live or stored module as a stock switch row (SYNC's page and box): YES toggles, RIGHT turns it on,
  *             LEFT off (mw_set_switch)
- *   SETTINGS  every module's ev_settings rows (and REMOTE CTRL on a dev base) on the same page type, a row's draw
+ *   SETTINGS  BOOT ANIMATION, module rows and REMOTE CTRL on a dev base, a row's draw
  *             getting the value column as x; the base's voices row stays in
  *             SETTINGS itself, where the released base put it
  * A page is a stock VerticalMenuView made once; stock wires NO back to the page that opened it. MODULES and SETTINGS
@@ -283,14 +283,64 @@ static void open_page(void *storage)
     MW_OPEN_CHILD(root.menu, &pg->sp);
 }
 
-static void add_entry(void *menu, const char *label, const struct icon *icon, const void *invoker, void *arg)
+static unsigned add_entry(void *menu, const char *label, const struct icon *icon, const void *invoker, void *arg)
 {
     struct function select = { { arg, 0 }, (uintptr_t)FN_MGR, invoker }, none = { { 0, 0 }, 0, 0 };
     void *const item = OP_NEW(0x54);
     if (!item)
-        return;
+        return 0;
     MW_SUBMENU_ITEM(item, label, &select, icon, &none);
     MENU_ADD(menu, item);
+    return 1;
+}
+
+/* A full-width entry opens two stock switch rows, so both names fit on
+ * screen. YES selects the highlighted row. NO alone never changes it. */
+static struct page boot_page;
+static struct row boot_rows[2];
+static const char *const boot_labels[] = {"ORIGINAL", "MODWERK"};
+
+static void boot_select(void *storage)
+{
+    struct row *r = ROW(storage);
+    int result = mw_boot_select(r->id);
+    for (unsigned i = 0; i < 2; ++i) boot_rows[i].label = boot_labels[i];
+    if (result == MW_SET_PLAYING) r->label = "STOP PLAYBACK";
+    else if (result == MW_SET_SKIPPED) r->label = "SKIPPED";
+    else if (result == MW_SET_WAITING || result == MW_SET_BUSY) r->label = "TRY AGAIN";
+    else if (result != MW_SET_SAVED) r->label = refusal(result);
+    fw_invalidate(VIEW(boot_page.menu));
+}
+
+static void boot_draw(void *storage, void *item, void *bitmap, int x, int y)
+{
+    (void)item;
+    mw_menu_checkbox(bitmap, x + 11, y, mw_boot_choice() == ROW(storage)->id);
+}
+
+static void open_boot(void *storage)
+{
+    (void)storage;
+    static const void *const callbacks[] = {
+        (const void *)core_value_label, (const void *)boot_select, (const void *)boot_draw, (const void *)nothing,
+    };
+    void *p = make(&boot_page, settings.menu, "ModwerkBoot", "BOOT", 5, 1);
+    if (!p) return;
+    clear(p);
+    for (unsigned i = 0; i < 2; ++i) {
+        struct row *r = &boot_rows[i];
+        r->self = r;
+        r->id = i;
+        r->label = boot_labels[i];
+        core_addrow(p, callbacks, &r->self);
+    }
+    to_top(p);
+    MW_OPEN_CHILD(settings.menu, &boot_page.sp);
+}
+
+unsigned mw_boot_settings(void *menu)
+{
+    return add_entry(menu, "BOOT ANIMATION", &mw_icon_settings, (const void *)open_boot, menu);
 }
 
 static void open_root(void *storage)
@@ -298,7 +348,7 @@ static void open_root(void *storage)
     void *const parent = *(void **)storage;
     if (root.menu && root_parent != parent) {
         /* A SETTINGS menu we have not seen: start over rather than return NO to a gone one (the old pages leak). */
-        root = status = modules = settings = (struct page){ 0 };
+        root = status = modules = settings = boot_page = (struct page){ 0 };
     }
     root_parent = parent;
     void *const p = make(&root, parent, "ModwerkMenu", "MODWERK", 3, 0);

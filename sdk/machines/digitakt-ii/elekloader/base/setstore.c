@@ -38,6 +38,8 @@ extern uint8_t mw_set_host_staging[];
 #define MARK_MAGIC 0x4d574449u        /* "MWDI" */
 #define INDEX_MAGIC 0x4d574453u       /* "MWDS" */
 #define PACKAGE_MAGIC 0x4d57524du     /* "MWRM": a package's own */
+#define BOOT_MAGIC 0x4d574231u        /* "MWB1": BOOT.MWB, followed by MWON or zero */
+#define BOOT_ON 0x4d574f4eu
 #define TEST_MAGIC 0x4d575454u        /* "MWTT" */
 #define ENTRY1 40u                     /* version 1: id, length, sha */
 #define ENTRY 60u                      /* version 2: id, length, flags (bit 0: switched off), sha, name[16] */
@@ -87,9 +89,9 @@ static void package_name(char *name, const uint8_t *sha)
 /* The magic a file of ours under this name starts with; 0 for a name that is not ours. */
 static uint32_t magic_of(const char *name)
 {
-    static const char *const fixed[] = {"MODWERK.ID", "S0.MWS", "S1.MWS", "TEST.MWT"};
-    static const uint32_t magic[] = {MARK_MAGIC, INDEX_MAGIC, INDEX_MAGIC, TEST_MAGIC};
-    for (unsigned k = 0; k < 4u; ++k) {
+    static const char *const fixed[] = {"MODWERK.ID", "S0.MWS", "S1.MWS", "TEST.MWT", "BOOT.MWB"};
+    static const uint32_t magic[] = {MARK_MAGIC, INDEX_MAGIC, INDEX_MAGIC, TEST_MAGIC, BOOT_MAGIC};
+    for (unsigned k = 0; k < sizeof fixed / sizeof *fixed; ++k) {
         unsigned i = 0;
         while (fixed[k][i] && fixed[k][i] == name[i]) ++i;
         if (!fixed[k][i] && !name[i]) return magic[k];
@@ -239,6 +241,56 @@ static int install(const struct entry *e)
 /* SETTINGS held from the start to the restore: this start touches the +Drive not at all, no read, no save, no test, so a base whose file
  * calls go wrong can still be started and replaced. */
 static int hands_off, skip_seen;
+static unsigned boot_choice;
+
+/* Read only an exact, marked record in a marked folder. Missing, damaged or
+ * unreadable settings always select the OS's own scene list. No implicit
+ * folder creation at startup, even on a completely empty +Drive. */
+static unsigned read_choice(void)
+{
+    struct mw_file f;
+    uint32_t mark;
+    uint8_t bytes[9];
+    if (first_word(DIR "MODWERK.ID", &mark) || mark != MARK_MAGIC ||
+        mw_fs_open(&f, DIR "BOOT.MWB", 0) != 0) return 0;
+    int n = mw_fs_read(&f, bytes, sizeof bytes);
+    return !mw_fs_close(&f) && n == 8 && be32(bytes) == BOOT_MAGIC && be32(bytes + 4) == BOOT_ON;
+}
+
+unsigned mw_boot_read(void)
+{
+    if (mw_skip_held()) skip_seen = 1;
+    boot_choice = skip_seen || !mw_fs_ready() ? 0u : read_choice();
+    return boot_choice;
+}
+
+unsigned mw_boot_choice(void) { return boot_choice; }
+
+int mw_boot_select(unsigned spiral)
+{
+    if (spiral > 1u) return MW_SET_REFUSED;
+    if (hands_off || skip_seen) return MW_SET_SKIPPED;
+    if (result == MW_SET_WAITING) return MW_SET_WAITING;
+    if (!mw_link_idle() || save_due) return MW_SET_BUSY;
+    if (!mw_fs_ready()) return MW_SET_PLAYING;
+    if (spiral == boot_choice && read_choice() == spiral) return MW_SET_SAVED;
+    /* Check ownership again after a possible format. Do not touch the set's
+     * indexes, generation, pending save or package staging area. */
+    mark_known = 0;
+    int error = folder();
+    if (error) return error;
+    uint8_t record[8];
+    put32(record, BOOT_MAGIC);
+    put32(record + 4, spiral ? BOOT_ON : 0u);
+    error = writable("BOOT.MWB", record, sizeof record);
+    if (error) {
+        boot_choice = read_choice();
+        return error;
+    }
+    folder_bytes -= sizeof record; /* fixed record, repeated changes don't grow the set */
+    boot_choice = spiral;
+    return MW_SET_SAVED;
+}
 
 static void restore(void)
 {
@@ -247,6 +299,7 @@ static void restore(void)
         return;
     }
     restoring = 1;
+    boot_choice = read_choice(); /* also populate SETTINGS after a skipped intro or late mount */
     read_index("S0.MWS", &slot[0]);
     read_index("S1.MWS", &slot[1]);
     folder_bytes = 2u * INDEX_BYTES;
@@ -500,7 +553,7 @@ int mw_set_store_test(uint8_t *out, unsigned room)
 #ifdef MODWERK_HOST
 void mw_set_host_reboot(void) /* the host test's power cycle: RAM forgets, the +Drive does not */
 {
-    slot[0].state = slot[1].state = NONE, ticks = folder_bytes = staged_bytes = 0;
+    slot[0].state = slot[1].state = NONE, ticks = folder_bytes = staged_bytes = boot_choice = 0;
     result = MW_SET_WAITING, restoring = save_due = mark_known = hands_off = skip_seen = 0, going_count = 0, staged = 0;
 }
 #endif

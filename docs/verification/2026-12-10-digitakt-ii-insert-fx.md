@@ -44,7 +44,7 @@ So besides the two sends that stay, the page owns four full-range parameters (BR
 
 ## The budget, from a unit
 
-Base 0.2.1 reads the sound chip's own block time ([README](../../sdk/machines/digitakt-ii/elekloader/README.md)). On the owner's unit on 10 December 2026 a block took 272,000 cycles of 666,667 with nothing playing and 339,000 with note-ons on all sixteen MIDI channels, the busiest block 365,000. That is 1.3 times the emulator's count, inside the effect slot proposal's 1.13-1.41. A loaded pattern with every stock effect busy is still to measure; the budget is then what keeps the busiest block under 85 %.
+Base 0.2.1 reads the sound chip's own block time ([README](../../sdk/machines/digitakt-ii/elekloader/README.md)). On the owner's unit on 10 December 2026 a block took 272,000 cycles of 666,667 with nothing playing and 339,000 with note-ons on all sixteen MIDI channels, the busiest block 365,000. At idle that is about 1.3 times the emulator's count, within the [1.13–1.41 range from Digikit’s cycle model](2026-11-25-digitakt-ii-fx-slot.md#cost-and-memory). A loaded pattern with every stock effect busy is still to measure; the budget is then what keeps the busiest block under 85 %.
 
 ## Proofs before code ships
 

@@ -41,7 +41,7 @@ These measurements used development controllers. The active pattern test on the 
 
 ## Authorship and licences
 
-Phaser 4-12 by Jannik Aßfalg (repeat98), from the Octatrack module sdk/octatrack/modules/phaser.
+Phaser 4-12 follows the PHSR mode of Sam Banks’ MODULATION in octabam, via the Octatrack module sdk/octatrack/modules/phaser.
 
 [Licence](LICENSE) · [Engine and controls](../../../effects/phaser/)
 

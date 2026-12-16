@@ -24,6 +24,10 @@ enum mw_set_result {
     MW_SET_BUSY,         /* MODULES: an upload or a save is under way */
 };
 
+/* BOOT ANIMATION is a machine preference, independent of stored module sets. */
+unsigned mw_boot_read(void);               /* init task after mount */
+unsigned mw_boot_choice(void);             /* cached menu value, never touches storage */
+int mw_boot_select(unsigned spiral);       /* MW_SET_SAVED or the refusal to display */
 void mw_set_tick(void);                                   /* UI task, every tick: the restore once, a pending save */
 void mw_set_kept(const uint8_t *staged, uint32_t bytes);  /* a trial was kept; `staged`: its package, if it added one */
 int mw_set_restoring(void);

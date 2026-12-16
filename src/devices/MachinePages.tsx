@@ -14,7 +14,7 @@ import { DigiFirmwarePanel } from '../components/DigiFirmwarePanel'
 import { DigiBuildPanel } from '../components/DigiBuildPanel'
 import { DigiCompatibilityPanel } from '../components/DigiCompatibilityPanel'
 import { MACHINE_DEVICE, planBuild } from '../engine/elekloader/machine-build'
-import { dt2KitBudget, dt2KitProblem } from '../engine/elekloader/dt2-kit-budget'
+import { kitBudget, kitCapacityProblem, kitLimit } from '../engine/elekloader/kit-budget'
 import { storageBudget, storageProblem } from '../engine/elekloader/mod-storage-budget'
 import { ConfigurationHeader } from '../components/ConfigurationLayout'
 import { useSetWords } from '../community/beta-ui'
@@ -36,10 +36,11 @@ export function DigiConfiguration({ device, configuration, configurations, onSel
   const estimate = estimateCombination(device.id, ids, firmware.firmware?.release)
   const releases = device.firmware?.releases
   const kitRelease = firmware.firmware?.release ?? (releases?.length === 1 ? releases[0] : undefined)
-  const kit = device.id === 'digitakt-ii' && kitRelease ? dt2KitBudget(planBuild(device.id, kitRelease, ids).mods) : undefined
+  const limit = kitLimit(device.id)
+  const kit = limit !== undefined && kitRelease ? kitBudget(planBuild(device.id, kitRelease, ids).mods, limit) : undefined
   // Mod storage (Rytm, Analog Four): a set whose fields do not fit is refused here, before the build.
   const storage = kitRelease && ids.length ? storageBudget(MACHINE_DEVICE[device.id], planBuild(device.id, kitRelease, ids)) : undefined
-  const budgetProblem = (kit && dt2KitProblem(kit)) || storageProblem(storage, MACHINE_DEVICE[device.id])
+  const budgetProblem = (kit && kitCapacityProblem(kit)) || storageProblem(storage, MACHINE_DEVICE[device.id])
   const usbPool = device.id === 'digitakt-ii'
   const memoryLabel = usbPool ? 'USB module memory' : 'Shared mod memory'
   const percent = Math.min(100, estimate.usedBytes / estimate.areaBytes * 100)
