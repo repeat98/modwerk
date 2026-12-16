@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later OR Elastic-2.0
 // Copyright (c) 2026 Jannik Aßfalg (repeat98)
-import { MODULES } from '../catalog/modules'
+import { MODULES, PORT_AUTHORS } from '../catalog/modules'
 import { moduleSlug } from '../catalog/module-links'
 import { MODULE_DOCUMENTS_BY_ID } from '../catalog/documents'
 import MACHINE_MODULES from '../catalog/machine-modules.json'
@@ -33,7 +33,8 @@ export const COMMUNITY_MODULES = [
   })),
   ...(MACHINE_MODULES.modules as ModwerkModule[]).map(module => ({
     id: module.machine + '-' + module.id, moduleId: module.id, machine: module.machine,
-    name: module.name, version: module.version, author: module.author.github, authorName: displayName(module.author.github, module.author.name),
+    name: module.name, version: module.version, author: module.author.github,
+    authorName: PORT_AUTHORS[module.machine + '-' + module.id]?.name ?? displayName(module.author.github, module.author.name),
     // Internal account-return and notification routes retain hashes; routing upgrades public navigation to paths.
     maintainers: activeMaintainers(module.maintainers), href: '#' + module.machine + '/module/' + module.id,
     sourcePath: sourcePath(module), summary: module.presentation.summary,

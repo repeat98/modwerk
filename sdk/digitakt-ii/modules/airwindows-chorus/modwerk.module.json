@@ -9,10 +9,7 @@
   "author": {
     "github": "repeat98",
     "credits": [
-      "Chorus by Chris Johnson (Airwindows); C port for SHARC devices by Modwerk under the same licence.",
-      "Chris Johnson / Airwindows: original Chorus algorithm and MIT-licensed source",
-      "Jannik Assfalg (repeat98): DSP56300 fixed-point port and control smoothing",
-      "Modwerk (repeat98) · Digitakt II port"
+      "Chris Johnson / Airwindows: original Chorus algorithm and MIT-licensed source"
     ]
   },
   "maintainers": [
@@ -129,7 +126,7 @@
   "license": {
     "spdx": "MIT",
     "file": "LICENSE",
-    "declaration": "Chorus by Chris Johnson (Airwindows); C port for SHARC devices by Modwerk under the same licence."
+    "declaration": "Chorus by Chris Johnson (Airwindows)."
   },
   "media": [
     {

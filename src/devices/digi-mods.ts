@@ -10,6 +10,7 @@ import MACHINES from './machines.generated.json'
 import type { MachineProfile } from './machine-contract'
 import type { ElemodPlatform, ModwerkModule } from '../catalog/module-contract-v3'
 import { displayName, type ModuleContributor } from '../catalog/module-authors'
+import { PORT_AUTHORS } from '../catalog/modules'
 import { moduleReleasedAt } from '../catalog/module-releases'
 
 export type DigiMachine = 'digitakt' | 'digitakt-ii' | 'digitone' | 'analog-rytm-mkii' | 'analog-four-mkii' | 'model-cycles'
@@ -71,14 +72,17 @@ const documents = [...registered, ...previewModules] as (ModwerkModule & Pick<Di
 export const DIGI_MODS: DigiMod[] = documents.filter((module): module is ElemodModule => module.platform.kind === 'elemod').map(module => {
   const allocation = module.machine === 'digitakt-ii' && !overridden.has(module.id)
     ? dt2Packages.packages.find(row => row.id === module.id && row.version === module.version)?.runtimeBytes : undefined
+  const original = PORT_AUTHORS[module.machine + '-' + module.id]
+  const { github, name } = original ?? module.author
   const [libraryCategory, type] = libraryClassification(module.machine, module)
   return {
     ...(module.machine === 'digitakt-ii' && (module.category === 'effects' || module.platform.build === 'effect.json')
       ? { soundEffect: true, fxPackage: module.platform.build === 'effect.json' } : {}),
     id: module.id, device: module.machine as DigiMod['device'], title: module.name, version: module.version.split('-')[0],
     updatedAt: moduleReleasedAt(module.machine + '-' + module.id, module.version),
-    author: displayName(module.author.github, module.author.name), authorLogin: module.author.github, repository: module.source?.repository ?? 'https://github.com/' + module.author.github,
-    contributors: module.author.contributors,
+    author: displayName(github, name), authorLogin: github,
+    repository: !original && module.source ? module.source.repository : 'https://github.com/' + github,
+    contributors: module.author.contributors?.filter(person => person.github.toLowerCase() !== github.toLowerCase()),
     license: module.license.spdx, category: type, sourceFamily: module.presentation.family, libraryCategory, summary: module.presentation.summary,
     ramBytes: allocation ?? module.resources.memoryBytes ?? 0, claims: module.platform.claims, conflicts: module.compatibility.conflicts, requires: module.compatibility.requires, exclusive: module.exclusive,
     releases: module.compatibility.releases, patchSites: module.patchSites,

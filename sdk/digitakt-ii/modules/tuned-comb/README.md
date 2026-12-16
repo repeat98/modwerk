@@ -39,7 +39,7 @@ These measurements used development controllers. The active pattern test on the 
 
 ## Authorship and licences
 
-TUNED COMB by Bryan T, contributed to octabam (Sam Banks' SDK), from the Octatrack module sdk/octatrack/modules/tuned-comb; C port for SHARC devices by Modwerk under the same licence.
+TUNED COMB by Bryan T, contributed to octabam (Sam Banks' SDK), from the Octatrack module sdk/octatrack/modules/tuned-comb.
 
 [Licence](LICENSE) · [Engine and controls](../../../effects/tuned-comb/)
 
