@@ -28,7 +28,8 @@
   },
   "add": {
     "cflags": [
-      "-fno-late-combine-instructions"
+      "-fno-late-combine-instructions",
+      "-fno-fold-mem-offsets"
     ],
     "sites": [
       {

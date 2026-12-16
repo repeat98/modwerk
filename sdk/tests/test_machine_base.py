@@ -131,6 +131,11 @@ class MachineBases(unittest.TestCase):
             result = subprocess.run([temp + "/t"], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_analog_four_protects_lock_and_route_stores(self):
+        # GCC 16.2 otherwise folds the base register but keeps the old offset in rows.c and dests.c (#2608).
+        config = json.loads((APP / "sdk/machines/analog-four-mkii/elekloader/base.json").read_text())
+        self.assertIn("-fno-fold-mem-offsets", machine_base.parts(config)["cflags"])
+
     def test_analog_four_core_files_are_modwerk_s_own_or_their_import(self):
         # Each file the two core-a4 imports brought is either Modwerk's own (GPL-2.0-or-later, no longer the recorded
         # bytes) or still exactly what its record names, and mod.json builds nothing else.
