@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { pickTimeout, trialDecision, trialProgress } from './device-trial.mjs'
+import { pickTimeout, trialDecision, trialProgress } from './octatrack-device-trial.mjs'
 
 const clean = { accept: true, failed: false, aborted: false }
 it('rolls back a missed pick even when --accept was requested and the log was clean', () => {

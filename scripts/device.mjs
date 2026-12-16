@@ -62,7 +62,7 @@ import { DSP_REPORT_NAMES as REPORT_NAMES, describeStallFrames, describeStallPac
 import { encodeModuleSet, frameCostTable } from '../src/engine/elekloader/set-package.ts'
 import { diagnostics, removal, runLifecycle, runtimePackage, ENTRY } from '../src/dev/octatrack-usb-lifecycle.ts'
 import { describeRefusal } from './loader-refusals.mjs'
-import { pickTimeout, trialDecision, trialProgress } from './device-trial.mjs'
+import { pickTimeout, trialDecision, trialProgress } from './octatrack-device-trial.mjs'
 import { chooserIndex } from './chooser-name.mjs'
 import { crashNames, keepSymbols, namesFor, withName } from '../src/dev/address-names.ts'
 import { trialVerdict } from '../src/dev/trial-verdict.ts'
