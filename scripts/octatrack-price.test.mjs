@@ -3,7 +3,7 @@
 import { expect, it } from 'vitest'
 import { createHash } from 'node:crypto'
 import { frameCostTable } from '../src/engine/elekloader/set-package.ts'
-import { READING_TRIES, added, allocationReading, combined, curveFit, curveRunProblems, measuringCosts, notPlaying, priceInputs, restCost, REST_NOISE, machinePick, stockFit, machineToStatic, pickFailure, pickVerdict, machineTook, trackMachineAt, priceFileTarget, effectHandleIn, reading, writePrice, allowanceOf, hasInstances, rolledBackIn, curveWriteTo, mediumPattern, trigCounts } from './octatrack-price.mjs'
+import { READING_TRIES, added, allocationReading, combined, curveFit, curveRunProblems, measuringCosts, notPlaying, priceInputs, restCost, REST_NOISE, machinePick, stockFit, machineToStatic, pickFailure, pickVerdict, machineTook, trackMachineAt, priceFileTarget, effectHandleIn, reading, writePrice, allowanceOf, hasInstances, trialStartedIn, rolledBackIn, curveWriteTo, mediumPattern, trigCounts } from './octatrack-price.mjs'
 
 function runtimeEffect(slots) {
   const data = Buffer.alloc(76)
@@ -309,4 +309,14 @@ it('stops before the curve without an empty pattern, or when grid recording neve
   await expect(mediumPattern({ ...fakeBank(full), skip: [2] })).rejects.toThrow(/no empty pattern in this bank/)
   await expect(mediumPattern({ ...fakeBank({}, 99), skip: [2] })).rejects.toThrow(/grid recording did not take on pattern 1/)
   expect(trigCounts(['0000000000001111\n', 'ffff', ''])).toEqual([4, 16, 0])
+})
+
+it('starts price readings only after the device announces a running trial', () => {
+  const stage = 'set: 1 changes, 8476 bytes, 68 frame costs\n'
+  const start = 'trial: 088c7660cdc11e95… running'
+  expect(trialStartedIn(stage)).toBe(false)
+  expect(trialStartedIn(stage + start.slice(0, -1))).toBe(false)
+  expect(trialStartedIn(stage + start + '\n  1s: ticks 4096, module active: yes')).toBe(true)
+  expect(trialStartedIn('  1s: ticks 4096, module active: yes')).toBe(false)
+  expect(trialStartedIn('error: trial: 088c7660cdc11e95… running')).toBe(false)
 })
