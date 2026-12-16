@@ -130,7 +130,13 @@ const logBase = (incidents, epoch) => {
 const STOCK_FLASH = [0x400205e4, 0x4002086e]
 const STOCK_USB_DISK = [[0x4001c8e6, 0x4001c8ee], [0x4001cc2c, 0x4001cc34], [0x4001cee6, 0x4001cef4], [0x4001d06e, 0x4001d07c]]
 const flashing = pc => pc >= STOCK_FLASH[0] && pc < STOCK_FLASH[1]
-const stockLoop = pc => flashing(pc) ? 'stock’s flash routines' : STOCK_USB_DISK.some(([from, to]) => pc >= from && pc < to) ? 'stock’s USB DISK reply wait' : ''
+const USB_FLUSH = [0x4001d6d8, 0x4001d6e0] // OS 1.40C bus reset waits for ENDPTFLUSH to clear
+const USB_WAITS = [...STOCK_USB_DISK, USB_FLUSH]
+const usbWait = pc => USB_WAITS.find(([from, to]) => pc >= from && pc < to)
+const stockLoop = pc => {
+  const wait = usbWait(pc)
+  return flashing(pc) ? 'stock’s flash routines' : wait === USB_FLUSH ? 'stock’s USB endpoint flush' : wait ? 'stock’s USB DISK reply wait' : ''
+}
 const PROJ = 0x1c, DOWN = 0x20, RIGHT = 0x21, YES = 0x31, UP = 0x33 // stock key codes (scripts/device.mjs)
 /** RIGHT then YES on the same row: a DOWN and an UP between them cancel, any other key or a net move breaks it. */
 const rightYes = keys => {
@@ -179,11 +185,11 @@ function hangNotes(all) {
     const keys = r.keys.filter(k => k !== 255)
     return r.kind === 'freeze' && !r.a && !r.playing && base.has(at(r)) && base.get(at(r)) === base.get(at(r, r.boot + 1)) && keys.includes(PROJ) && keys.at(-1) === YES && keys.at(-2) === YES
   }
-  // The freeze's own FREEZE_PC (diag.h, the record after it): every sample in stock's flash routines is a flash being written.
-  const flashed = r => {
-    const pcs = r.kind === 'freeze' && !r.a ? all.find(p => p.epoch === r.epoch && p.seq === r.seq + 1 && p.kind === 'freeze_pc') : undefined
-    const samples = pcs ? freezeSamples(pcs) : []
-    return samples.length > 0 && samples.every(s => flashing(s.pc))
+  // The freeze's own FREEZE_PC follows it (diag.h). A full run of samples in the same USB interrupt
+  // wait merits investigation even when the last keys look like an upgrade or entering disk mode.
+  const samplesFor = r => {
+    const pcs = r.kind === 'freeze' && !r.a && all.find(p => at(p) === at(r) && p.seq === r.seq + 1 && p.kind === 'freeze_pc')
+    return pcs ? freezeSamples(pcs) : []
   }
   const system = r => {
     if (r.kind !== 'stall') return false
@@ -197,8 +203,18 @@ function hangNotes(all) {
     const keys = r.keys.filter(k => k !== 255), from = keys.lastIndexOf(PROJ)
     return rightYes(from >= 0 ? keys.slice(from) : keys.length === 16 ? keys : [])
   }
-  return { at, base, note: r => upgrade(r) ? ' (an OS upgrade: this start runs another base; not a hang)' : upgraded(r) ? ' (an OS upgrade: the next start runs another base; not a hang)' : reflashed(r) ? ' (likely an OS upgrade of the same base: PROJ … YES YES before it; not a hang)' : flashed(r) ? ' (an OS upgrade or reflash: the processor sat in stock’s flash routines; not a hang)' : system(r) ? ' (likely an OS upgrade or USB disk mode, beta finding 72: the session before ended stopped at 95 %+ CPU after PROJ … RIGHT YES, no module installed)'
-    : diskMode(r) ? ' (likely USB disk mode or an upgrade prompt, beta finding 72: PROJ … RIGHT YES before it; not a hang)' : '' }
+  const note = r => {
+    if (upgrade(r)) return ' (an OS upgrade: this start runs another base; not a hang)'
+    if (upgraded(r)) return ' (an OS upgrade: the next start runs another base; not a hang)'
+    const samples = samplesFor(r)
+    const wait = samples.length === 4 && usbWait(samples[0].pc)
+    if (wait && samples.every(s => s.level === 4 && usbWait(s.pc) === wait)) return ''
+    if (reflashed(r)) return ' (likely an OS upgrade of the same base: PROJ … YES YES before it; not a hang)'
+    if (samples.length && samples.every(s => flashing(s.pc))) return ' (an OS upgrade or reflash: the processor sat in stock’s flash routines; not a hang)'
+    if (system(r)) return ' (likely an OS upgrade or USB disk mode, beta finding 72: the session before ended stopped at 95 %+ CPU after PROJ … RIGHT YES, no module installed)'
+    return diskMode(r) ? ' (likely USB disk mode or an upgrade prompt, beta finding 72: PROJ … RIGHT YES before it; not a hang)' : ''
+  }
+  return { at, base, note }
 }
 
 /** Per base the units ran: starts, the hours their load logs cover, and the hangs no OS upgrade or reflash explains

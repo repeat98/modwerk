@@ -387,6 +387,31 @@ describe('diagnostics pull', () => {
     expect(lines[0]).toBe('  unit: 2 hot spells under 5 s while stopped left out (key presses and project loads)')
     expect(lines.slice(1).map(l => l.slice(0, 12))).toEqual(['  unit: #3 s', '  unit: #4 s'])
   })
+  it('keeps a sustained USB interrupt wait visible even if the last keys look like disk mode or a reflash', () => {
+    const reply = 0x4001d078, flush = 0x4001d6d8
+    const run = (pc, changes = {}, key = 0x31, next = 0xaaaaaaaa) => {
+      const machines = Array(24).fill(0)
+      machines.splice(16, 6, 0x40, 1, pc >> 8 & 255, pc & 255, 0x24, 0)
+      const record = { boot: 1, second: 5, cpu: 0, dsp1to4: 0, dsp5to8: 0, machines: Array(24).fill(0), fx: Array(16).fill(0),
+        keys: [...Array(13).fill(255), 0x1c, key, 0x31], screen: 0, tempo24: 0, playing: false }
+      const incidents = [{ ...record, seq: 1, kind: 'base', a: 0xaaaaaaaa }, { ...record, seq: 2, boot: 2, kind: 'base', a: next },
+        { ...record, seq: 3, kind: 'freeze', a: 0 }, { ...record, seq: 4, kind: 'freeze_pc', a: pc, screen: pc, tempo24: pc,
+          cpu: 0x2400, dsp1to4: 0x2400, dsp5to8: 0x2400, machines, ...changes }]
+      const events = [entry(1, 'tester', { event: 'device_log', phase: 'ready', log: { incidents, loads: [] } })]
+      return summary({ events, counts: [] }, { versions: new Map([['aaaaaaaa', '0.8.6']]) })
+    }
+    const counted = 'freezes until a restart 1 (0 playing)'
+    expect(run(reply)).toContain(counted)
+    expect(run(reply, {}, 0x21)).toContain(counted)
+    expect(run(flush)).toContain(counted)
+    expect(run(flush)).toContain('USB endpoint flush')
+    expect(run(reply, { machines: Array(24).fill(0) })).not.toContain(counted)
+    expect(run(reply, { cpu: 0x2000 })).not.toContain(counted)
+    expect(run(reply, { screen: flush })).not.toContain(counted)
+    expect(run(reply, { boot: 2 })).not.toContain(counted)
+    expect(run(reply, { seq: 5 })).not.toContain(counted)
+    expect(run(reply, {}, 0x31, 0xbbbbbbbb)).not.toContain(counted)
+  })
   it('calls a stopped freeze until a restart after PROJ … RIGHT YES likely USB disk mode, and no other freeze', () => {
     const walk = [...Array(10).fill(255), 0x1c, 0x20, 0x33, 0x20, 0x21, 0x31], other = [...Array(14).fill(255), 0x27, 0x28]
     const at = (seq, boot, kind, a = 0, more = {}) => ({ seq, boot, second: 0, kind, a, cpu: 0, dsp1to4: 0, dsp5to8: 0, machines: Array(24).fill(0),
