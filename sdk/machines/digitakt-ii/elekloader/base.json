@@ -74,6 +74,7 @@
       "../base/insert-fx-routing.s",
       "../base/fx-packages.c",
       "../base/transfer.c",
+      "../base/intro.c",
       "../base/spiral-entry.s",
       "../base/spiral.c",
       "../base/fx-fixture.c"
@@ -188,9 +189,25 @@
       "MW_BOX_PX": "0x402c204c",
       "MW_TICK_PX": "0x402c2070",
       "MW_BOX_MASK": "0x402c2028",
-      "MW_VSMV_CTOR": "0x4011ac88"
+      "MW_VSMV_CTOR": "0x4011ac88",
+      "MW_START_INTRO": "0x400d1448",
+      "MW_AFTER_MOUNT": "0x400d3226"
     },
     "sites": [
+      {
+        "addr": "0x400cccf2",
+        "len": 6,
+        "stockSha256": "06ceca17a5bb6bd1cb9c37725b995df4e725b2be615282af56d098a5c39bafe8",
+        "op": "jsr",
+        "target": "mw_intro_request"
+      },
+      {
+        "addr": "0x400ccd96",
+        "len": 6,
+        "stockSha256": "673a13cd3d9bbed56bf80d862d847f9564c71f6a8fa321cd07b7dd62410c000d",
+        "op": "jsr",
+        "target": "mw_intro_resume"
+      },
       {
         "addr": "0x4002dd74",
         "len": 6,
