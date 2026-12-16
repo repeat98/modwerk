@@ -31,6 +31,6 @@
   },
   "sound": { "sources": ["src/fx_verberation.c"], "api": "params", "stateBytes": 75956 },
   "license": "MIT",
-  "credits": "Sam Banks (sambanks), after Émilie Gillet’s Clouds reverb. Octatrack ring sizing by Zac Kyoti and tap work by Yves Rosius. Digitakt II port by Jannik Aßfalg (repeat98).",
+  "credits": "Sam Banks (sambanks), after Émilie Gillet’s Clouds reverb. Octatrack ring sizing by Zac Kyoti and tap work by Yves Rosius.",
   "reference": "https://github.com/sambanks/octabam/blob/ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2/tools/verify/verify_verberation.py"
 }

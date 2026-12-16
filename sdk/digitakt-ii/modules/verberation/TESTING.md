@@ -4,6 +4,8 @@
 
 The [engine checks](../../verberation/README.md) passed. Host and SHARC simulator output matched on all ten SDK vectors, including moving controls, full scale, timing changes and reuse over NaNs. The host impulse tests covered all four sounds, a transparent dry path, 3,318 samples of maximum predelay, a ten-second decay, gate retriggering and separate state.
 
+On 16 December, the credit text in `effect.json` and a header comment changed. The regenerated controls differ only in their source digest (`6e871be836fc6c6b091357a73e750e41a80f3428fdc20735133787fef570da70`). The rebuilt USB package matched the one below byte for byte. The hardware evidence retains the source digest from the original run. No new unit test was performed.
+
 ## USB run on 13 December 2026
 
 Modwerk USB session on repeat98’s Digitakt II, OS 1.17. Private VR02 development image with slot 15, controller 8891122f (153,060 bytes), built from the base draft. The released 0.3.0 lacks this slot.

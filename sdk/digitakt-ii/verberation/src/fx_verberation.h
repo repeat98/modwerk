@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MIT
- * Verberation by Sam Banks, Digitakt II port by Jannik Aßfalg. */
+ * Verberation by Sam Banks. */
 #ifndef FX_VERBERATION_H
 #define FX_VERBERATION_H
 #include <stdint.h>

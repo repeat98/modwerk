@@ -5,7 +5,8 @@
     "changes": [
       "Choose ROOM, PLATE, HALL or gated 80S on a track or a shared send.",
       "Set PRE to leave space for the attack, then turn GATE to trim the tail.",
-      "On the VR02 development build, use one insert or one send at a time."
+      "On the VR02 development build, use one insert or one send at a time.",
+      "The effect page credits Sam Banks for Verberation (documentation only)."
     ]
   }
 ]

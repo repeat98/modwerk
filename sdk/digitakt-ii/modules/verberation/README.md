@@ -65,4 +65,4 @@ The [USB run](TESTING.md) covered all four types, track 16 and each send. PLATE 
 
 ## Authorship and licences
 
-Sam Banks (sambanks) designed [Verberation in octabam](https://github.com/sambanks/octabam/tree/ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2/modules/verberation) after Émilie Gillet’s reverb for Mutable Instruments Clouds. Zac Kyoti sized the Octatrack ring and Yves Rosius worked on its taps. Jannik Aßfalg (repeat98) maintains the [Digitakt II port](../../verberation/). The engine follows Sam's float model in C at 48 kHz. See [licences](LICENSE).
+Sam Banks (sambanks) designed [Verberation in octabam](https://github.com/sambanks/octabam/tree/ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2/modules/verberation) after Émilie Gillet’s reverb for Mutable Instruments Clouds. Zac Kyoti sized the Octatrack ring and Yves Rosius worked on its taps. The [Digitakt II engine](../../verberation/) follows Sam’s float model in C at 48 kHz. See [licences](LICENSE).
