@@ -41,7 +41,7 @@ These measurements used development controllers. The active pattern test on the 
 
 ## Authorship and licences
 
-TZ Flanger by repeat98, from the Octatrack module sdk/octatrack/modules/flanger; the idea from the FLNG and PHSR modes of Sam Banks' MODULATION in octabam.
+TZ Flanger follows the FLNG mode of Sam Banks’ MODULATION in octabam, via the Octatrack module sdk/octatrack/modules/flanger.
 
 [Licence](LICENSE) · [Engine and controls](../../../effects/flanger/)
 

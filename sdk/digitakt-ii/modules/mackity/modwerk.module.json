@@ -9,9 +9,7 @@
   "author": {
     "github": "repeat98",
     "credits": [
-      "Mackity by Chris Johnson (Airwindows); C port for SHARC devices by Modwerk under the same licence.",
-      "Chris Johnson / Airwindows: original Mackity algorithm and MIT-licensed source",
-      "Modwerk (repeat98) · Digitakt II port"
+      "Chris Johnson / Airwindows: original Mackity algorithm and MIT-licensed source"
     ]
   },
   "maintainers": [
@@ -123,7 +121,7 @@
   "license": {
     "spdx": "MIT",
     "file": "LICENSE",
-    "declaration": "Mackity by Chris Johnson (Airwindows); C port for SHARC devices by Modwerk under the same licence."
+    "declaration": "Mackity by Chris Johnson (Airwindows)."
   },
   "media": [
     {

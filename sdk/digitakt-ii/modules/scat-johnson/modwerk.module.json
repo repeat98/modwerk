@@ -9,9 +9,7 @@
   "author": {
     "github": "repeat98",
     "credits": [
-      "Scat Johnson by repeat98, from the Octatrack module sdk/octatrack/modules/scat-johnson",
-      "repeat98",
-      "Modwerk (repeat98) · Digitakt II port"
+      "Jannik Aßfalg created Scat Johnson for the Octatrack."
     ]
   },
   "maintainers": [

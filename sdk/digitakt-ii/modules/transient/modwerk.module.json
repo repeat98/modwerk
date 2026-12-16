@@ -18,12 +18,9 @@
       }
     ],
     "credits": [
-      "TRANSIENT by Ignorato in octabam (Sam Banks' SDK), from the Octatrack module sdk/octatrack/modules/transient; C port for SHARC devices by Modwerk under the same licence.",
       "Ignorato: TRANSIENT's design, law, float reference, DSP56300 code, tables, render gate and MKII testing, in octabam (pull request 560, October 2026).",
       "Yves Rosius (yvesrosius): the constant passes in octabam that load TRANSIENT's small constants as short immediates (pull request 1186, November 2026).",
-      "Sam Banks: the octabam SDK and render harness the module is written against; octabam's MIT licence (c) 2026 Sam Banks.",
-      "Modwerk: the port (manifest in this SDK's schema, the gate in this folder), README, TESTING.md and octamod.module.json.",
-      "Modwerk (repeat98) · Digitakt II port"
+      "Sam Banks: the octabam SDK and render harness the module is written against; octabam's MIT licence (c) 2026 Sam Banks."
     ]
   },
   "maintainers": [
@@ -153,7 +150,7 @@
   "license": {
     "spdx": "MIT",
     "file": "LICENSE",
-    "declaration": "TRANSIENT by Ignorato in octabam (Sam Banks' SDK), from the Octatrack module sdk/octatrack/modules/transient; C port for SHARC devices by Modwerk under the same licence."
+    "declaration": "TRANSIENT by Ignorato in octabam (Sam Banks' SDK), from the Octatrack module sdk/octatrack/modules/transient."
   },
   "media": [
     {

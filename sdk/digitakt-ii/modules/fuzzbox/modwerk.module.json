@@ -9,9 +9,7 @@
   "author": {
     "github": "repeat98",
     "credits": [
-      "Design and Octatrack engine by jrs1717 (sdk/octatrack/modules/fuzzbox); C port for SHARC devices by Modwerk under the same licence.",
-      "jrs1717",
-      "Modwerk (repeat98) · Digitakt II port"
+      "jrs1717 designed Fuzzbox and wrote its original Octatrack engine."
     ],
     "contributors": [
       {
@@ -157,7 +155,7 @@
   "license": {
     "spdx": "MIT",
     "file": "LICENSE",
-    "declaration": "Design and Octatrack engine by jrs1717 (sdk/octatrack/modules/fuzzbox); C port for SHARC devices by Modwerk under the same licence."
+    "declaration": "Design and Octatrack engine by jrs1717 (sdk/octatrack/modules/fuzzbox)."
   },
   "media": [
     {
