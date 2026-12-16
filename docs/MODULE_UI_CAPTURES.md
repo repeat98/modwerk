@@ -295,6 +295,8 @@ inject parameter state.
 These readbacks establish software parameter mapping, not audible behavior,
 hardware timing or save/reboot persistence.
 
+[Digiemu](https://github.com/elekloader/digiemu/blob/c1b5735835923e328f8b4950d6ba927875e5b669/README.md#L293-L302) is based on Em D’s [Digikit](https://github.com/ElekLabs/digikit). The [emulator credits](../sdk/imports/DIGIKIT.md#research-and-emulator-runs) also cover Digitakt II captures made directly with Digikit.
+
 For local emulator captures, use digiemu revision
 `c1b5735835923e328f8b4950d6ba927875e5b669` with its six pinned Unicorn patches.
 Install them with digiemu's `tools/install-patched-unicorn.sh`, then run

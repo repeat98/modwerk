@@ -1,5 +1,6 @@
 [
   "sdk/octatrack/modules/beat-slicer/test_device_module.py::__main__.DeviceModule.test_actual_package_descriptor_alignment",
+  "sdk/octatrack/modules/cx-osc/test_cx_osc_port.py::__main__.CxOscPort.test_cx_registration_assembles",
   "sdk/octatrack/modules/pickup-free-loop/test_pickup_free_loop.py::__main__.PickupFreeLoopTests.test_coldfire_isa_and_assembly",
   "sdk/octatrack/modules/seq/test_seq_port.py::__main__.SeqPort.test_assembles_and_defines_what_the_base_calls",
   "sdk/octatrack/modules/seq/test_seq_port.py::__main__.SeqPort.test_seq_work_layout_matches_octabam",
