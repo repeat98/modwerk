@@ -214,7 +214,7 @@ npm run sdk:check -- --list            # the jobs; add --shard to list one shard
 - **Host test cap.** A module's host test over 10 s of CPU here (30 s on CI) is reported on a `Module host tests:` line, and fails only under `"hostTestCap": "fail"`.
 - **Own builder.** `MODWERK_SKIP_OWN_BUILDER=1` leaves the own-builder tests out of the run but not out of the partition.
 
-Whether the SDK suite runs for your change is the planner's `sdk` field (`reachesSdkSuite` in `scripts/change-scope.mjs`). When it runs it runs whole, split into the shards.
+On pull requests the planner's `sdk` field (`reachesSdkSuite` in `scripts/change-scope.mjs`) selects the whole suite in two shards. On main, Pages always runs all SDK jobs in three parallel shards after approval. Deployment waits for the frontend and all three shards to pass.
 
 ### ColdFire cases
 
