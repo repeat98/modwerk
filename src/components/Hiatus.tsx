@@ -1,4 +1,4 @@
-import { useLayoutEffect, useSyncExternalStore, type ReactNode } from 'react'
+import { useContext, useLayoutEffect, useSyncExternalStore, type ReactNode } from 'react'
 import { HiatusStatement } from './HiatusStatement'
 import { setPageMetadata } from '../page-metadata'
 import { FIRMWARE_PAUSED, HIATUS_DESCRIPTION, HIATUS_TITLE, PAUSE_MESSAGE, SITE_HIATUS } from '../config/hiatus'
@@ -43,7 +43,7 @@ export function SiteHiatus({ children, firmwarePaused = true }: { children?: Rea
     if (page.id !== 'modding-guidelines' || !detail) window.scrollTo(0, 0)
   }, [page, detail])
 
-  if (!page) return <HiatusContext.Provider value={firmwarePaused}>{children}</HiatusContext.Provider>
+  if (!page) return <HiatusContext.Provider value={firmwarePaused ? 'paused' : 'open'}>{children}</HiatusContext.Provider>
   return <div className="hiatus-page">
     <header className="hiatus-masthead">
       <a className="hiatus-brand" href="#hiatus"><BrandMark size={32} />Modwerk</a>
@@ -81,7 +81,7 @@ function Octabam() {
 }
 
 export function HiatusNotice({ machine }: { machine: string }) {
-  if (!SITE_HIATUS) return null
+  if (useContext(HiatusContext) === null) return null
   return <aside className="hiatus-notice" aria-label="Modwerk hiatus">
     <a href="#hiatus"><Icon name="pause" size={15} />Modwerk is on hiatus</a>
     <a href={'#restore/' + machine}>Restore stock firmware<Icon name="arrow" size={14} /></a>
