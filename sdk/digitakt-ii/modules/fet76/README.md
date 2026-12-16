@@ -41,7 +41,7 @@ These measurements used development controllers. The active pattern test on the 
 
 ## Authorship and licences
 
-FET76 by MaMarko (Marko Brajković), contributed to octabam (Sam Banks' SDK), from the Octatrack module sdk/octatrack/modules/fet76; C port for SHARC devices by Modwerk under the same licence.
+FET76 by MaMarko (Marko Brajković), contributed to octabam (Sam Banks' SDK), from the Octatrack module sdk/octatrack/modules/fet76.
 
 [Licence](LICENSE) · [Engine and controls](../../../effects/fet76/)
 

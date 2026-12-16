@@ -4,7 +4,8 @@
     "date": "2026-12-12",
     "changes": [
       "Sweep a delayed copy of your track through the dry signal for through-zero flanging.",
-      "Set the centre with MAN and the width with DEP."
+      "Set the centre with MAN and the width with DEP.",
+      "The effect page now credits Sam Banks (documentation only)."
     ]
   }
 ]
