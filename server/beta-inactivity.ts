@@ -3,14 +3,14 @@ import { tagMailLinks } from './site-link-tags'
 import { emailReady, recordMail } from './email'
 import { reserveMailBudget } from './mail-budget'
 import { digest, HttpError } from './security'
-import { escape } from './account-email-template'
+import { button, escape, FOOTER_LINK, LINK, paragraph, shell, signature } from './email-layout'
 import { SUPPORT_EMAIL } from '../src/support'
 import { DEVELOPMENT_DISCORD_URL } from '../src/config/development-discord'
 
 /** Days without a signed-in visit before the one reminder, and again after it before the place is freed. */
 export const BETA_IDLE_DAYS = 5
 const IDLE_SECONDS = BETA_IDLE_DAYS * 86400
-export const BETA_IDLE_EMAIL_VERSION = 'modwerk-beta-idle-001'
+export const BETA_IDLE_EMAIL_VERSION = 'modwerk-beta-idle-002'
 // A spell starts at the later of the last visit (the bell's presence poll) and joining the beta.
 const TESTERS = `SELECT u.id,a.email,u.beta_reminded_at AS reminded,COALESCE(p.seen_at,0) AS seen,
  COALESCE((SELECT CAST(strftime('%s',MAX(m.created_at)) AS INTEGER) FROM forum_moderation m WHERE m.target=u.id AND m.action IN ('beta-tester:accept','beta-tester:grant')),0) AS joined
@@ -35,27 +35,16 @@ Thank you,
 Jannik
 
 You're getting this because you're a Modwerk beta tester.`,
-  html: `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Your Modwerk beta place</title></head>
-<body style="margin:0;padding:0;background-color:#171719;color:#ededf2;font-family:Arial,Helvetica,sans-serif;">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">Open Modwerk within ${BETA_IDLE_DAYS} days to keep it.</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#171719"><tr><td align="center" style="padding:32px 16px;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;">
-<tr><td style="padding:0 8px 24px;font-size:26px;font-weight:bold;letter-spacing:-1px;color:#ffffff;">Modwerk<span style="color:#c7a16c;"> ▪</span></td></tr>
-<tr><td bgcolor="#c7a16c" height="3" style="height:3px;line-height:3px;font-size:0;">&nbsp;</td></tr>
-<tr><td bgcolor="#232327" style="padding:32px 28px;border:1px solid #36363e;border-top:0;border-radius:0 0 12px 12px;">
-<p style="margin:0 0 16px;color:#c4c4ce;font-size:15px;line-height:25px;">Hey,</p>
-<p style="margin:0 0 18px;color:#c4c4ce;font-size:15px;line-height:25px;">you haven't been on Modwerk for ${BETA_IDLE_DAYS} days. Beta places are limited, and I'd like to keep them for people who are testing right now.</p>
-<p style="margin:0 0 24px;color:#c4c4ce;font-size:15px;line-height:25px;">If you're still in, just open Modwerk while signed in within the next ${BETA_IDLE_DAYS} days and your place stays yours. Otherwise it goes to someone else. If you want back in later, just <a href="${escape(DEVELOPMENT_DISCORD_URL)}" style="color:#c4c9ff;text-decoration:underline;">ask me on Discord</a>.</p>
-<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="#727dde" style="border-radius:7px;text-align:center;">
-<a href="${site}" style="display:inline-block;padding:15px 22px;border:1px solid #727dde;border-radius:7px;color:#ffffff;font-size:15px;font-weight:bold;line-height:20px;text-decoration:none;">Open Modwerk</a>
-</td></tr></table>
-<p style="margin:26px 0 0;color:#f4f4f8;font-size:15px;line-height:25px;">Thank you,<br><strong>Jannik</strong></p>
-</td></tr>
-<tr><td style="padding:24px 8px 8px;color:#90909e;font-size:12px;line-height:21px;">
-<p style="margin:0;">You're getting this because you're a Modwerk beta tester. Modwerk · <a href="${site}" style="color:#b9bdd7;text-decoration:underline;">modwerk.app</a></p>
-</td></tr></table>
-</td></tr></table></body></html>`,
+  html: shell({
+    title: 'Your Modwerk beta place',
+    preheader: `Open Modwerk within ${BETA_IDLE_DAYS} days to keep it.`,
+    body: `${paragraph('Hey,', '16px')}
+${paragraph(`you haven't been on Modwerk for ${BETA_IDLE_DAYS} days. Beta places are limited, and I'd like to keep them for people who are testing right now.`)}
+${paragraph(`If you're still in, just open Modwerk while signed in within the next ${BETA_IDLE_DAYS} days and your place stays yours. Otherwise it goes to someone else. If you want back in later, just <a href="${escape(DEVELOPMENT_DISCORD_URL)}" style="${LINK}">ask me on Discord</a>.`, '24px')}
+${button(site, 'Open Modwerk', true, '0')}
+${signature('Thank you,', '26px')}`,
+    footer: [`You're getting this because you're a Modwerk beta tester. Modwerk · <a href="${site}" style="${FOOTER_LINK}">modwerk.app</a>`],
+  }),
 }
 
 /** Hourly: one reminder after a quiet spell, then the place is freed if the tester still hasn't been back. */

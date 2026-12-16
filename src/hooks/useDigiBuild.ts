@@ -4,8 +4,12 @@ import { requireBuildAccount } from '../community/member-access'
 import { captureSiteDiagnosticContext, emitSiteDiagnosticEvent, isExpectedDiagnosticCancellation } from '../community/site-diagnostic-events'
 import { elekloaderBuildKind } from '../community/octatrack-diagnostics-contract'
 import { trackUsage } from '../community/usage'
-import { buildStep, buildWithLock, builtLock, createMachineBuilder, prepareBuild, type Builder } from '../engine/elekloader/machine-build'
-import { PREFLIGHT_MACHINES, PreflightError, preflightBuiltFile, type PreflightFacts } from '../engine/elekloader/digi-preflight'
+import { createBuilder, type Builder } from '../engine/elektron/builder-client'
+import * as installSteps from '../engine/elektron/builder-steps'
+import { DT2_INSTALL as publishedInstall, DT2_INSTALL_PATH as publishedPath } from '../engine/elektron/dt2-base-catalog'
+import { localInstall } from '../engine/elektron/dt2-local-install'
+import { finishDt2Report } from '../engine/elekloader/dt2-build-report'
+import { loadCatalogFile, PREFLIGHT_MACHINES, PreflightError, preflightBuiltFile, type PreflightFacts } from '../engine/elekloader/digi-preflight'
 import type { StorageLock } from '../config/workspace'
 import type { BuilderCheck, BuilderDevice, BuilderMachine, BuilderResult } from '../engine/elekloader/protocol'
 import type { BuildProgress } from '../engine/protocol'
@@ -27,25 +31,38 @@ export type BuildStorage = { lock?: StorageLock; save: (lock: StorageLock) => vo
 /** Local Digitakt/Digitone builds and the DTII and Rytm previews. The engine loads only when asked; changed inputs discard checks and results.
  * storage: each build starts from the configuration's lockfile and saves the one it returns, so a rebuild keeps every mod's
  * stored data where projects on the unit expect it. It is not part of the inputs: saving a lockfile keeps the result. */
-export function useDigiBuild(machine: BuilderMachine, file: File | undefined, release: string | undefined, moduleIds: readonly string[], storage?: BuildStorage) {
+export function useDigiBuild(machine: BuilderMachine, file: File | undefined, release: string | undefined, moduleIds: readonly string[], storage?: BuildStorage, betaUi = false) {
   const [engaged, setEngaged] = useState(false), [attempt, setAttempt] = useState(0), [loaded, setLoaded] = useState(false)
-  const inputs = JSON.stringify([machine, release ?? '', file ? [file.name, file.size, file.lastModified] : null, [...moduleIds].sort()])
+  const installing = machine === 'digitakt-ii' && moduleIds.length === 0
+  const installCatalog = localInstall?.catalog ?? publishedInstall
+  const installPath = localInstall ? 'digitakt-ii-base/' + installCatalog.cores[0].sha256 + '/' : publishedPath
+  const inputs = JSON.stringify([machine, release ?? '', file ? [file.name, file.size, file.lastModified] : null, [...moduleIds].sort(), betaUi])
   const key = inputs + '#' + attempt
   const [view, setView] = useState<DigiBuildState>({ phase: 'idle', key: '' })
-  // Local build outcomes include preview machines; their download gates remain separate.
-  const usageMachine = machine
   const client = useRef<Builder | null>(null), operation = useRef(0), storageRef = useRef(storage)
   useEffect(() => { storageRef.current = storage })
-  useEffect(() => () => { client.current?.dispose(); client.current = null }, [])
+  useEffect(() => () => { client.current?.dispose(); client.current = null }, [installing])
   useEffect(() => {
     if (!engaged || !file || !release) return
     const request = ++operation.current, controller = operation, context = captureSiteDiagnosticContext()
     let started = false
-    void requireBuildAccount().then(() => {
-      if(operation.current!==request)return
+    void requireBuildAccount().then(async () => {
+      if (operation.current !== request) return
       started = true
+      if (installing) {
+        // This installer uses one pinned core. Sound packages arrive after installation.
+        if (installCatalog.cores.length !== 1 || installCatalog.mods.length)
+          throw new Error('Expected only the Digitakt II base in the installer.')
+        client.current ??= createBuilder({
+          base: new URL(installPath, document.baseURI).href,
+          worker: () => new Worker(new URL('../engine/elektron/builder-worker.ts', import.meta.url), { type: 'module' }),
+        })
+        return installSteps.prepare(client.current, { catalog: installCatalog, device: 'digitakt-mk2', os: release, stock: file, ids: [], exactPackages: true })
+      }
+      const { createMachineBuilder, prepareBuild } = await import('../engine/elekloader/machine-build')
+      if (operation.current !== request) return
       client.current ??= createMachineBuilder()
-      return prepareBuild(client.current, { machine, release, stock: file, moduleIds })
+      return prepareBuild(client.current, { machine, release, stock: file, moduleIds, betaUi })
     }).then(prepared => {
       if (operation.current !== request || !prepared) return
       setLoaded(true)
@@ -72,7 +89,9 @@ export function useDigiBuild(machine: BuilderMachine, file: File | undefined, re
     let started = false
     try {
       await requireBuildAccount()
-      if(operation.current!==request)return
+      if (operation.current !== request) return
+      const { buildStep, buildWithLock, builtLock } = installing ? installSteps : await import('../engine/elekloader/machine-build')
+      if (operation.current !== request) return
       started = true
       const named = await builder.version(version, enabled)
       if (operation.current !== request) return
@@ -87,11 +106,16 @@ export function useDigiBuild(machine: BuilderMachine, file: File | undefined, re
       let preflight: PreflightFacts | undefined
       if (result.ok && file && (PREFLIGHT_MACHINES as readonly string[]).includes(machine)) {
         setView({ phase: 'building', key, enabled, device, log: 'Checking the build against the stock file…', step: 'verifying' })
-        try { preflight = await preflightBuiltFile(machine, file, enabled, result.files) } catch (error) {
+        try {
+          const load = installing ? (name: string) => loadCatalogFile(name, installCatalog, new URL(installPath, document.baseURI).href) : undefined
+          preflight = load ? await preflightBuiltFile(machine, file, enabled, result.files, load)
+            : await preflightBuiltFile(machine, file, enabled, result.files)
+          if (preflight.composed) finishDt2Report(result, preflight.composed)
+        } catch (error) {
           if (operation.current !== request) return
           emitSiteDiagnosticEvent({ event: 'build_failed', phase: 'verifying', buildKind: elekloaderBuildKind(machine), error: 'build' }, context)
           setView({ phase: 'failed', key, enabled, device, error: 'The build did not pass the preflight check, so it is not offered.', problems: error instanceof PreflightError ? error.problems : [message(error, 'The preflight could not run.')] })
-          trackUsage('build_failed', usageMachine)
+          if (machine !== 'analog-four-mkii') trackUsage('build_failed', machine)
           return
         }
         if (operation.current !== request) return
@@ -99,13 +123,13 @@ export function useDigiBuild(machine: BuilderMachine, file: File | undefined, re
       const lock = builtLock(result)
       if (lock && storage && JSON.stringify(lock) !== JSON.stringify(storage.lock)) storage.save(lock)
       setView(result.ok ? { phase: 'built', key, enabled, device, moduleIds: [...moduleIds], result, preflight } : { phase: 'failed', key, enabled, device, error: result.error, result })
-      trackUsage(result.ok ? 'build_succeeded' : 'build_failed', usageMachine)
+      if (machine !== 'analog-four-mkii') trackUsage(result.ok ? 'build_succeeded' : 'build_failed', machine)
     } catch (error) {
       if (operation.current !== request) return
       setView({ phase: 'failed', key, enabled, device, error: message(error, 'The build failed.') })
       // A refused sign-in is not a failed build; a rejected OS version name returns above without counting.
       if (started && !isExpectedDiagnosticCancellation(error)) emitSiteDiagnosticEvent({ event: 'build_failed', phase: step, buildKind: elekloaderBuildKind(machine), error: 'build' }, context)
-      if (started) trackUsage('build_failed', usageMachine)
+      if (started && machine !== 'analog-four-mkii') trackUsage('build_failed', machine)
     }
   }
   function cancel() {

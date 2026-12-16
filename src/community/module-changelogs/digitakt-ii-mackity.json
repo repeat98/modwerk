@@ -1,0 +1,10 @@
+[
+  {
+    "version": "0.1.0-experimental",
+    "date": "2026-12-12",
+    "changes": [
+      "Drive a track into saturation with TRIM. Use PAD to match the output level to the dry track.",
+      "The effect page now credits Chris Johnson (Airwindows) (documentation only)."
+    ]
+  }
+]

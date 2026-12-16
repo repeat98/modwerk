@@ -38,7 +38,12 @@ def host(test, *sources):
 class MachineEventTests(unittest.TestCase):
     def test_machine_can_ask_for_muted_tracks_without_a_subscription(self):
         with tempfile.TemporaryDirectory() as temp:
-            Path(temp, 'runtime.json').write_text(json.dumps({'schema': 1, 'raise': ['ev_trig_muted']}))
+            # Keep synth's ev_in_use so runtime_declaration accepts it. From 0.1.6 synth names no rests of its own: the
+            # base owns those sites as hooks 69 to 90.
+            own = json.loads((ROOT / 'sdk/octabam/modules/synth/runtime.json').read_text())
+            Path(temp, 'runtime.json').write_text(json.dumps({
+                'schema': 1, 'raise': ['ev_trig_muted'], 'subscribe': own['subscribe'],
+            }))
             declared = machine_ports.declaration('synth', folder=temp)
         self.assertEqual(declared['raise'], ['ev_trig_muted'])
         self.assertIn('ot_machines', [row['to'] for row in declared['contribute']])
@@ -56,6 +61,10 @@ class MachineEventTests(unittest.TestCase):
 
     def test_midi_generators_on_the_host(self):
         result = host(self, OT / 'elekloader/test_midi_generators.c')
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_lfo_pmtr_dest_on_the_host(self):
+        result = host(self, OT / 'elekloader/test_lfo_pmtr_dest.c')
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_part_menu_on_the_host(self):
@@ -127,12 +136,14 @@ class MachineEventTests(unittest.TestCase):
         if not gcc:
             self.skipTest('no ColdFire compiler')
         with tempfile.TemporaryDirectory() as temp:
-            for source in (OT / 'elekloader/machine_registry.c', ADAPTERS / 'machine_contributors.c',
-                           ADAPTERS / 'machine_admission_runtime.c'):
+            for source in (OT / 'elekloader/machine_registry.c', OT / 'elekloader/lfo_pmtr_dest.c',
+                           ADAPTERS / 'machine_contributors.c', ADAPTERS / 'machine_admission_runtime.c'):
                 subprocess.run([gcc, '-mcpu=5475', '-msoft-float', '-O2', '-std=c99', '-ffreestanding', '-fno-builtin', '-Wall', '-Wextra',
                             '-Werror', '-DMODWERK_RUNTIME_EVENTS', '-DRUNTIME_MODULES=128u', *INCLUDES, '-c',
                             source, '-o', temp + '/' + source.stem + '.o'], check=True, capture_output=True)
             subprocess.run(['m68k-elf-as', '-mcpu=5475', OT / 'elekloader/machine_registry.s', '-o', temp + '/s.o'],
+                           check=True, capture_output=True)
+            subprocess.run(['m68k-elf-as', '-mcpu=5475', OT / 'elekloader/lfo_pmtr_dest.s', '-o', temp + '/ls.o'],
                            check=True, capture_output=True)
 
     def test_assignment_counter_is_defined_once_with_or_without_the_controller_board(self):
@@ -160,6 +171,23 @@ class MachineEventTests(unittest.TestCase):
         for name in FIVE:
             with self.subTest(name):
                 machine_ports.check_sources(name, machine_ports.port(name))
+
+    def test_retarget_covers_a_wider_hook_without_changing_the_author_manifest(self):
+        from remix import registry
+        synth = next(m for m in registry.modules().values() if m.name == 'synth')
+        original = next(d for d in synth.detours if d.symbol == 'po_mtrig')
+        self.assertEqual(original.pad_to, 8)
+        ported = machine_ports.ported(synth)
+        self.assertNotIn('po_mtrig', {d.symbol for d in ported.detours})
+        self.assertNotIn('rests', machine_ports.declaration('synth'))
+        self.assertEqual(original.pad_to, 8)
+        doc = json.loads(machine_ports.PORTS.read_text())
+        del doc['ports']['synth']['retarget']['po_mtrig']['padTo']
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp, 'ports.json')
+            path.write_text(json.dumps(doc))
+            with self.assertRaisesRegex(ValueError, 'po_mtrig.*cover it'):
+                machine_ports.ported(synth, path=path)
 
     def test_glue_assembles_and_names_only_declared_records(self):
         asm = shutil.which('m68k-elf-as')

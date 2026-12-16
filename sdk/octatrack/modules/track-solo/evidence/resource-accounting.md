@@ -1,5 +1,13 @@
 # Track Solo resource accounting
 
+**0.2.6:** package `fe8758744e70e944c97beecf68c77796cc0bf5fc56caae39b7a79f505529b5a5`
+has a 1,568-byte image (zero BSS, 24 relocations, seven sites): 1,524 bytes of
+code and read-only data and the same 44 bytes of state. Against 0.2.5 the
+frame entry gains the MASTER TRACK test (`gate.s`, in both `TS_BEGIN`
+expansions) and `ts_effective_word` its host-model argument. The image is a
+multiple of 16, so it needs no rounding; the loader figures carry over. The
+figures below are the 0.2.2 accounting.
+
 **0.2.3:** package `1895ceecbfa74cd00cf07b2557ddbdf4668e32327d7c03fcf5c9f529547a5677` has the same size, image length, relocations and
 sites as the `0.2.2` package below. It differs in four byte ranges (see
 TESTING.md); `ts_frame_leave` keeps its instruction count, so the figures here

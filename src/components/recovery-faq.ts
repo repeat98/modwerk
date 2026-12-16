@@ -10,5 +10,9 @@ export const RECOVERY_FAQ: Record<RecoveryMachine, string> = {
   'digitakt-ii': 'digi-recovery',
   digitone: 'digi-recovery',
   'analog-rytm-mkii': 'digi-recovery',
+  'analog-four-mkii': 'digi-recovery',
   'model-cycles': 'cycles-recovery',
 }
+export const RELEASE_NOTES = 'https://www.elektron.se/wp-content/uploads/2025/03/OCTATRACK_OS1.40C_readme.pdf'
+export const TRANSFER_GUIDE = 'https://support.elektron.se/support/solutions/articles/43000662890-how-to-update-your-device'
+export const SYSEX_GUIDE = 'https://support.elektron.se/support/solutions/articles/43000662701-how-to-update-your-device-via-sysex-transfer'

@@ -3,7 +3,9 @@
 Drive an Octatrack, MKI or MKII, over USB with a development twin on your own unit: all of [the test
 procedure](TEST_PROCEDURE.md) runs there, the curve included. Build it with `build_core.py` and the flags that
 `scripts/octatrack-base.mjs` passes for `--beta`, without the controller rows, plus `--dev` and an `--output` outside Git,
-then `npm run device -- boot` that folder. Without the controller rows the twin trusts no base-bound module (Analog BD,
+then `npm run device -- boot` that folder. A stream module's twin needs `--stream-channel`, and with `--dev` no
+`--sample-editor`, or it overflows its flash slot by 1,332 bytes (7 December 2026); a twin without the channel silently
+refuses every stream module pick. Without the controller rows the twin trusts no base-bound module (Analog BD,
 Sidechain, Output Matrix). To test one on a twin, build it as `octatrack-base.mjs` does, plus `--dev`: the empty-row pass,
 `base_bound.py rows` against its `symbols.json`, then the build with `--controller-policies` and `--controller-layout`.
 Analog BD's reviewed recipe refuses the twin's layout, so capture a twin-only one (`build.py --octabam-machine
@@ -30,39 +32,45 @@ On Windows keep the default chunk size, so a transfer fits WinUSB. The `serve` l
   (11 October 2026: a RELOAD made before the unplug was gone, and picks from before it were back).
 - Keep each command short: a few steps, a time limit, its output read at once. A long run goes in the
   background and logs every step, and you look at the log.
+- A trial of new frame-interrupt code (a producer, a trim, a frame hook): read `late guard` within its first 30 s
+  and stop at the first waited entry or a frame over 100 %, before any long run. On the unit it shows as the
+  sequencer's step lights holding back (26 November 2026: interpolating whole USB packets made frames of 112-125 %).
 - Never power-cycle on your own; ask the owner. Never flash.
 - Leave the CF card in for a trial. A twin loads no set another base wrote (`do saved` reads card set 4, FOREIGN;
-  `do adopt` makes its next start load it, writing none) and a trial writes none: `device:test` fails if `saved` reads differently afterwards. `npm run device -- boot <flashed image>`
+  `do adopt` makes its next start load it but for the modules linked to the flashed base, writing none; a release base loads such a set by itself after a base update) and a trial writes none: `device:test` fails if `saved` reads differently afterwards. `npm run device -- boot <flashed image>`
   returns to the flashed base, which loads the owner's set from the card again. Ask for no card swap or power cycle.
 - A Keep on a RAM-booted base overwrites the owner's kept modules. The kept set lives in two card files,
   `/MODWERK0.SET` and `/MODWERK1.SET`, written alternately and stamped with the writing base's identity
   (`modset.c`); a base loads neither file another base wrote. Two Keeps on a twin (a `try`, then a `remove`)
-  replace both, and after the power cycle the flashed base starts with no modules (23 October 2026, MKII, flashed
-  `a408c505`, twin `8dc7692c`). A base with no set of its own on the card saves first to `/MODWERK1.SET`, then to each
+  replace both, and after the power cycle the flashed base starts with no modules. A base with no set of its own on the card saves first to `/MODWERK1.SET`, then to each
   other file in turn (`modset.c` `slot`), so one Keep on a twin replaces only that file. The kept set's whole-set identity
   (USB request 38, order-free: `journal.h` `runtime_journal_set_digest`) names its exact packages: hash candidate files
-  the same way to find them before a twin overwrites anything (flashed `dfa43813`, 20 November 2026). A twin's RAM boot
+  the same way to find them before a twin overwrites anything. A twin's RAM boot
   that restores its kept set can take 72 s to answer on USB, past `boot`'s 60 s wait: keep polling `status`. Boot into a kept twin from another image: the one boot from a twin into itself, seconds
   after its Keep, never enumerated (Windows, `a328967d`, same day). Before a twin, note the flashed set (`inventory`) and where its packages are; base-bound
   ones (Analog BD, Output Matrix) must be the copies bound to that base, from the commit that built it. Afterwards,
-  power-cycle and `try` each again. `npm run device -- lifecycle` is such a pair too: it accepts a test module, then
-  its removal. It is not a read; never run it on a unit whose kept set matters (30 October 2026, MKII, twin `04e94075`).
-  The flashed base can also come back short of a machine with no Keep at all (30 October 2026, MKII, flashed
-  `b30d9b09`, after a twin `04e94075` whose `try` ended needs-recovery): the boot's restore loaded FM Synth but refused
+  power-cycle and `try` each again. `npm run device -- lifecycle` Keeps a test module, then
+  its removal: never run it on a unit whose kept set matters.
+  The flashed base can also come back short of a machine with no Keep at all (after a twin whose `try` ended
+  needs-recovery): the boot's restore loaded FM Synth but refused
   SYNTIZ as busy while the project played (`diaglog`'s set record names the refused module; code 5), and every later
   submission was refused ("The device kept refusing the submission"; `recover` found nothing). A RAM boot of the
   flashed base's own image, transport stopped, restored both. Check `inventory` after any twin and any power cycle,
   and leave the transport stopped for the first seconds after a boot.
+- A sync from the site sends its set as the whole set: a kept module the site doesn't list (your own build, an open
+  pull request) is gone afterwards. The sync review names it; Keep it again after the sync (#2850).
   To listen to a machine on a twin, start its `try` first, then load the project: a project loaded while the machine
   was absent keeps its tracks drawn as FLEX until a trig or a Part change. Listen during the trial, and load a project
   without the machine before it ends. A machine's trial that ends while tracks name it answers needs-recovery, and
   what plays afterwards is not the module's sound (30 October 2026, MKII, twin `04e94075`).
   A machine with a DSP engine needs its whole package built for the twin (`base_bound.build` with the twin's binding,
   its recaptured recipe in place): the twin build's own `rows/<id>-work` package is the controller alone, and the
-  base refuses that machine's pick without a box, the track staying on its old machine (Analog BD, 17 November 2026).
-- Verify an Undo's active identity and inventory after the reply; a ready host UI alone is insufficient. On a contributor's MKII (25 October 2026, private base `52c291c2…`), a 12-module timed Undo left recovery/active unknown and standard
-  rollback retries still returned needs-recovery. Stop installing and ask the owner to power-cycle when recovery cannot finish;
-  a USB replug does not end it, and a RAM boot from it fails (22 November 2026, #1386).
+  base refuses that machine's pick with no box and no refusal counted, the track staying on its old machine (Analog
+  BD, 17 November 2026); `device:price` reads the track's machine to catch it.
+- Verify the active identity and inventory after Undo. A ready screen can hide incomplete recovery (#1386).
+  Stop installing if recovery fails and ask the owner to power-cycle. A USB replug alone cannot end recovery.
+  After recovery, even when it finishes, power-cycle before the next RAM boot (#2290). For a USB drop, compare
+  the reconnect and forced counts from `device -- usb` before the trial with what Undo or `recover` prints.
 - After a crash restart, or finding the unit on the flashed base with no power cycle you know of, ask for a power
   cycle before the next RAM boot: one such boot hung at the logo (12 October 2026,
   [traps](OCTATRACK_HARDWARE_TRAPS.md#dsp-loader-dynamic-dsp-code)).
@@ -81,6 +89,13 @@ before reporting success.
 Every session on one computer shares its one unit, and the device commands wait in line for it by themselves
 (`npm run unit -- status`): what waits, what goes beside a turn, holding and keeping the turn across commands, the
 owner's priority and stuck holders are in [UNIT_QUEUE.md](UNIT_QUEUE.md).
+
+A kept `try FILE --accept` or `set` changes only the modules it names: an earlier package of the same module goes, and
+every other kept module stays, another session's included (`modset.c` `modwerk_modset_accepted`, `test_modset.c`). When a
+fix seems to change nothing on the unit, run `npm run device -- do inventory` first. `status` shows generation 0 and the
+base's own hash after every start, restored set or not: nothing was installed over USB since. A Keep made while
+playing reaches the card only after a panel STOP; a power cycle before that loses it
+([why](OCTATRACK_CARD_WRITES.md#a-keep-waits-for-stop)).
 
 ## Start the link
 
@@ -160,7 +175,8 @@ error and moves on. macOS `nc -U` hangs up before the reply, so use the script.
 | `+KEY`, `-KEY` | hold, let go |
 | `encA+3`, `encLEVEL-2`, `fader128` | encoders A-F, LEVEL, the crossfader. Some setup values take several detents a step: MIDI NOTE SETUP's CHAN, BANK and PROG did not move on `encA+3`, and `encA+20` moved CHAN by 6 (21 October 2026); LFO SETUP's WAVE takes about four detents a step; SRC SETUP's TSTR (encoder E) moved only on a large turn (`encE+40` went OFF to BEAT after seven `encE+2` did nothing, 27 October 2026). A step is one signed byte: keep it within ±127, as `encB+200` turned WAVE backwards (24 October 2026) |
 | `w300` | wait 300 ms (rarely needed: the steps below wait for their own result) |
-| `pick:T1:FX2:SPRING_REV` | pick an effect by name (spaces as `_`), FX1 or FX2: the chooser opens, LEVEL scrolls the exact rows, YES; done once the track runs it (about 120 ms after YES); fails at once if the loader refuses. A notice on screen eats its first keys and it times out after 5 s: after removing a module the bank names (MISSING MODULES) send `YES` first |
+| `pick:T1:FX2:SPRING_REV` | FX1 or FX2 by name (spaces as `_`). Confirms the live slot, fails on loader refusal or after 5 s. Dismiss MISSING MODULES with `YES` first. If the selected row still runs NONE, try a stock effect then the module. A failed `try --pick` rolls back even with `--accept`. |
+| `pickid:T1:FX2:31` | pick by FX id from `inventory`'s `handle`; uses the chooser's id-to-row table and does not read effect names from MEM |
 | `part1`-`part4` | switch Parts (PART + an arrow; an MKI: Parts below), done once the Part changed |
 | `ui` | each track's FX1/FX2 as they run, the current track, Part, transport |
 | `stats` | CPU, each core's mean/peak per mille, idle passes. One reading is not a measurement: on 27 October 2026 (MKII, a dev twin, stopped, nothing changing) it swung between 41 % and 60 % within ten seconds. Take ten readings in each state, or time the hook itself with `modwerk_cost` (`profile`) |
@@ -178,10 +194,11 @@ error and moves on. macOS `nc -U` hangs up before the reply, so use the script.
 | `selftest:trace` | the same, printing each half second's phase, progress, the CPU the test recorded and the meter's latest window beside it: what a CPU or core peak came from |
 | `stall` | the last DSP stall record: why, the loader's whole report, each core's last packet header and what it was (BIND, WRITE, PEEK and the rest, and whether it was still in flight when the frames stopped), whether a pick, Part change or install was under way, the live FX ids, as they stood when the stall was seen (it survives the power cycle), then the 128 frames before it (46 ms): each frame's gap to the one before (363 µs on time) and how long the frame interrupt before it ran. A long gap after a long run is the frame interrupt's own work, after a short one something else held it off; `stalltest` writes one now |
 | `guard`, `guard:MILLE` | the longest frame interrupt, latest start and CPU share since the last read, plus the configured frame share. The skip count and track mask accumulate since boot. Subtract two counts to measure skips during a run. `guard:MILLE` sets the share (per mille of a frame, `guard:65535` turns it off) |
-| `late`, `late:off`, `late:on` | the late-entry wait since the last read: the latest frame-interrupt entry against the DSP's frame grid, the entries 80 to 190 µs late, how many of them waited and the longest wait; it is on in every base, `late:off` turns it off on a development base for a with/without comparison ([what it is](MODULE_PERFORMANCE.md)). Each wait skips a DSP frame, a click, so every base also logs a `late` incident with the count since boot, at most one in ten minutes, and the entries 190 µs or later, which no wait holds (also live in `diaglog`); a trial fails on either |
+| `late`, `late:off`, `late:on` | the late-entry wait since the last read: the latest frame-interrupt entry against the DSP's frame grid, the entries 80 to 190 µs late, how many of them waited and the longest wait; it is on in every base, `late:off` turns it off on a development base for a with/without comparison ([what it is](MODULE_PERFORMANCE.md)). Each wait skips a DSP frame, a click, so every base also logs a `late` incident with the count since boot, at most one in ten minutes (after 0.8.3 none for the start's own late entries, which held back the first real one), and the entries 190 µs or later, which no wait holds (also live in `diaglog`); a trial fails on either |
+| the log's `detail` record | from base 0.8.4, after each `cpu` or `late` record that `diaglog` prints: how many CPU refusals the frame line made and how many the Part budget, the last refused pick's name and why, and of the held late entries how many came after a frame of 450 µs or more and how many were less than 110 µs late, with what the start itself brought |
 | `try FILE`, `remove FILE` | install or remove a module package, accepted and kept at once: each one writes the card's set, so on a twin they replace the owner's kept modules (25 October 2026). For a trial that rolls back by itself, use `npm run device -- try FILE --seconds N --socket /tmp/modwerk-share.sock`; `npm run device:test` drives a package through such a trial ([the same run without a Keep](ADD_A_MODULE.md#octatrack-base-and-usb-lifecycle)). The `value` it prints each second is shared by every installed module's tick ([API](OCTATRACK_API.md#core-entry-points)). A table owner (Mute Modes) is not removed while its menu is open: the refusal is 7, `RUNTIME_IN_USE`, whose text speaks of tracks; leave the menus and remove again |
 | `cpu`, `cpu:PERCENT` | the CPU budget: its allowance, what the Part's machines book and the tracks refused; then each machine track's longest render since the last read, both passes of a frame, in percent of a frame (its peak; a machine's CPU price is its mean cost, [measured with `guard`](MODULE_PERFORMANCE.md)). `cpu:PERCENT` sets the allowance |
-| one-shot `npm run device:price -- [--out FILE.json] [ID or FILE.mwrm …]` | what a module costs, measured beside the running session (`serve --share /tmp/modwerk-share.sock`, a development twin): for each USB package, or each `.mwrm` file of an unpublished build, a timed trial, then the frame interrupt's share, the CPU meter and both DSPs while the selected pattern plays, before it, with it installed and used nowhere, and for an effect on one slot of `--slot` (T1) at its defaults (a `.mwrm` file of a published effect, named after its id, takes the effect's slots and name from its catalogue row; one of a new effect gets only the at-rest reading, 17 November 2026); `--socket` is the session's socket and `--share` the shared one; the trial is rolled back and the slot's effect picked back. It presses PLAY and STOP itself, so set the scene up first and leave the transport stopped. A machine in use and other settings are not measured. It waits for an upload however long it takes: cutting one short left MODWERK SYNC / RECEIVING MODULES at 57 % on the unit until `npm run device -- recover --socket /tmp/modwerk-share.sock` (14 November 2026). On that day, with four FLEX tracks sounding on an MKII, FM Synth 0.1.2 cost 19.1 points of the frame installed on no track, POLY8 0.3.1 13.5, Repitch 0.2.0 7.9, Euclid 3.0 and every other module under 1 |
+| one-shot `npm run device:price -- [--out FILE.json] [ID or FILE.mwrm …]` | what a module costs, measured beside the running session (`serve --share /tmp/modwerk-share.sock`, a development twin): for each USB package, or each `.mwrm` file of an unpublished build, a timed trial, then the frame interrupt's share, the CPU meter and both DSPs while the selected pattern plays, before it, with it installed and used nowhere, and for an effect on one slot of `--slot` (T1) at its defaults (a `.mwrm` file of a published effect, named after its id, takes the effect's slots and name from its catalogue row; one of a new effect gets only the at-rest reading, 17 November 2026); `--socket` is the session's socket and `--share` the shared one; the trial is rolled back and the slot's effect picked back. It presses PLAY and STOP itself, so set the scene up first and leave the transport stopped. A machine in use is read only by `--curve`. It waits for an upload however long it takes: cutting one short left MODWERK SYNC / RECEIVING MODULES at 57 % on the unit until `npm run device -- recover --socket /tmp/modwerk-share.sock` (14 November 2026) |
 | one-shot `npm run device -- lifecycle` | not a read-out: the single-slot loader test. It stages and accepts test modules, and on a base with module sets it stops at "removal empties the slot" and leaves an unnamed module 0 kept on the card, which a power cycle keeps (26 October 2026, MKII, flashed `92a13ff0`). `npm run device -- remove --seconds 3 --accept` takes it out. For the module list: `npm run device -- do inventory` |
 | `flash DIR` | after `boot DIR`: that base writes its own container (`DIR/NOT_FLASH_CANDIDATE.bin` deciphered) to NOR with stock's routines, verifies it and restarts on it; refuses any other base's. Not yet run on a unit; the owner's call ([traps](OCTATRACK_HARDWARE_TRAPS.md#writing-nor-over-usb)) |
 | `boot DIR`, `boot DIR 4096` | RAM boot a `build_core.py` output; the session restarts on the new base. Refused over a flashed update not yet confirmed: each restart spends one of its two starts (`--spend-tries` overrides). `node scripts/octatrack-bootsoak.mjs DIR --socket PATH` repeats it in batches of 15 until one does not come back (20 boots so far: up to one loss in seven). From the flashed `usbtest9` on macOS add 4096: it times out on the default 4,095-byte frames ([traps](OCTATRACK_HARDWARE_TRAPS.md#usb-and-ep0)) |
@@ -208,9 +225,10 @@ stall. Each CC was checked on its own against the Part's bytes and the screen: l
 34-39, FX2 knobs A-F 40-45, scenes A and B 55 and 56, the crossfader 48.
 
 - MIDI goes through `scripts/octatrack-midi-bridge.py` on the computer the unit is plugged into (on Windows the device
-  venv's Python, through winmm; port 50124, beside the USB bridge's: on a Windows host with WSL's mirrored
-  networking 47812 refused the bind, 19 November 2026). Start it before the run and stop it after: while it runs it holds the
-  unit's MIDI port. After a RAM boot it reopens the port on a failed send (copies before 25 November 2026 must restart).
+  venv's Python, through winmm), on port 50124; where Windows reserves it (`netsh int ipv4 show excludedportrange
+  protocol=tcp`), start it on another (`octatrack-midi-bridge.py 50224`) and set `MODWERK_SOAK_MIDI=127.0.0.1:50224`.
+  Start it before the run and stop it after: while it runs it holds the unit's MIDI port. After a RAM boot it reopens
+  the port on a failed send.
 - The project: track channels 1-8, and TRANSP RECV and PROG CH RECV on in PROJECT > MIDI > SYNC. A project with
   them off ignores START and program changes without an error: the summary then shows no pattern changes and the
   stopped CPU. Program changes arrive on the channel PROG CH RECV names; set to CH AUTO, that is MIDI > CHANNELS'
@@ -259,7 +277,9 @@ not isolated: verify each held-row transition and stock modifier release, and st
   (`PART+FUNC+PLAY`): it CLEARS the Part**, both working and saved copies, its knobs, machines and name
   (`PART 1`), and saves that (stock's Part Clear; 11 October 2026). FUNC+PLAY elsewhere clears the pattern.
   To reload, use `reload`: FUNC+PART opens RENAME, RELOAD, SAVE, SAVE ALL, keeps its cursor from last time and
-  stops at RENAME, so UP three times, DOWN, YES (`savepart`: DOWN twice). Do not use SAVE or SAVE ALL on a Part you changed.
+  stops at RENAME. The step reads the popup's cursor (`0x460e5e40`) after spare UPs and after DOWN, and presses YES
+  only on RELOAD (`savepart`: SAVE); otherwise NO, nothing chosen, as when a module such as Kits leaves PART out of
+  the menu. Do not use SAVE or SAVE ALL on a Part you changed.
   **An MKI has no PART key** (#2099): FUNC + MIDI opens the Part window, an arrow moves its cursor, YES selects;
   FUNC + BANK there opens the menu. Steps choose by the MKII flag (`0x46c8d18c`); `device:emulator -- --mki`. After a RAM boot
   every Part counts as never saved and RELOAD shows SAVE PART FIRST! (MKII, 20 November 2026), so `device:test`,
@@ -275,11 +295,10 @@ not isolated: verify each held-row transition and stock modifier release, and st
   also CUE+PROJ from anywhere), MODULE COST, MISSING, SELF TEST and, on a base with it, MODULES (every installed
   module, ON or OFF: UP and DOWN move, YES switches the one under the cursor at once, stopped, and the last line says
   why when it can't). Each page is a level of the menu (base 0.8.2): NO, and LEFT or RIGHT (on STATUS any arrow),
-  closes it back to the MODWERK list with the cursor on its row; PROJ closes the menu as stock's does. Before 0.8.2 NO
-  closed the whole menu. On a development base with SETTINGS, open it, then choose a module such as USB AUDIO.
+  closes it back to the MODWERK list with the cursor on its row; PROJ closes the menu as stock's does.
+  On a development base with SETTINGS, open it, then choose a module such as USB AUDIO.
   UP and DOWN highlight its options, YES applies the highlighted one, and NO returns to the module list. The PROJ menu keeps its cursor from
-  last time, like stock's, so go UP to its top before counting rows down. On older bases these were SYSTEM >
-  MODWERK and MODWERK TEST.
+  last time, like stock's, so go UP to its top before counting rows down.
 
 `device:price --memory --out FILE.json` also records bytes in the module pool and program words on each DSP core after every reading. These are tracked allocations. Pair them with the module's region inventory for state, existing reservations and buffers.
 
@@ -288,7 +307,7 @@ not isolated: verify each held-row transition and stock modifier release, and st
 | What | Where |
 |---|---|
 | current track, Part | byte `0x80000000`, byte `0x80000003` |
-| what each track runs (FX1 T1-8, then FX2) | 16 bytes at `0x80000ec4`; a Part's effects reach it at each track's next trig while playing, not at a stopped pattern change. A track without trigs keeps the last bank's effect (16 October 2026, twin of `38a0bde1`: B01's DELAY never reached trigless tracks that ran DARK REV), so test a pick's admission on tracks with trigs or in a blank project. A trigless track keeps the last bank's machine too: from bank A (Analog BD on T1) to bank B, T1 kept rendering Analog BD and asking for its lease (22 October 2026, twin `df19fdca`); a RELOAD of bank B's Part, then bank C, cleared it. On 24 October 2026 (twin of `f14e7fa3`, stopped) a RELOAD did not: switching to another Part and back (`part2 part1`) applied the Part's effects, and `pick:` of the effect the Part already names leaves the live slot as it is (it times out) |
+| what each track runs (FX1 T1-8, then FX2) | 16 bytes at `0x80000ec4`; stock hands a Part's effects to each track at its next trig while playing; from base 0.8.5 the loader writes them the tick a playing Part or bank change is seen, or when playback starts after a stopped one (`build_core.py` `PART_FOLLOW_EDITS`, counter `dl_part_follow`), because the new Part's knobs and scenes reach the old effect at once (29 November 2026, twin `92bc45bc`). Before 0.8.5 a trigless track kept the old effect. A trigless track keeps the last bank's machine too: from bank A (Analog BD on T1) to bank B, T1 kept rendering Analog BD and asking for its lease (22 October 2026, twin `df19fdca`); a RELOAD of bank B's Part, then bank C, cleared it. On 24 October 2026 (twin of `f14e7fa3`, stopped) a RELOAD did not: switching to another Part and back (`part2 part1`) applied the Part's effects, and `pick:` of the effect the Part already names leaves the live slot as it is (it times out) |
 | current bank | `0x46c82456` holds its base: `0x400e21e0 + bank * 0x9b340` |
 | a working Part's effects | 16 bytes at bank base `+ 0x8ed80 + part * 6322` (the whole Part is 6,322 bytes) |
 | the saved copy | bank base `+ 0x9504a + part * 6322` |
@@ -318,6 +337,11 @@ To compare a Part's working and saved copies: `mem:` both addresses with length 
 - If the screen does not change for a minute, the run is stuck: kill it, restart the session, read `ui`.
 - Audio: `~/.cache/modwerk-octatrack/tools/rec SECONDS OUT.wav Octatrack` records MAIN and CUE over USB
   (4 channels, 44.1 kHz, 32-bit). A sustained sound (a looped sample) shows clicks; a clap does not.
+  Compare a sound between PLAYs by 10 ms envelopes, not samples: a trig starts on a 16-sample DSP frame and a 16th
+  at 150 BPM is 275.6 frames, so stock's trigs land a frame apart from one PLAY to the next.
+  On macOS the terminal running it needs microphone access (System Settings, Privacy & Security, Microphone): without
+  it the USB input still enumerates but delivers zeros, which `scripts/octatrack-clicks.py` refuses (`--expect SECONDS`
+  also refuses a take cut short).
   Recording costs the ColdFire about 15 CPU points while it runs (20 October 2026, base `908f0107`: playing 61-64 %,
   recording 77-78 %), so read CPU without it. A dropout shows as a run of exact zeros or a block of 16-64 samples
   played twice inside sound; the `gap` step (longest time between frames, normally 380-420 us) is the DSP-side check.

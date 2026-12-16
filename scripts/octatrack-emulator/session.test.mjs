@@ -1,5 +1,5 @@
 import { EventEmitter } from 'node:events'
-import { mkdtempSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { PassThrough } from 'node:stream'
@@ -10,7 +10,10 @@ import { context } from '../test-procedure.mjs'
 it('starts ot_emu on its line protocol, so pace on can tie emulated time to the wall clock', () => {
   expect(emulatorArgs({ image: '/i/MAIN.raw', bench: '/s/bench.sock' })).toEqual(['--interactive', '--image', '/i/MAIN.raw', '--usb-host', '/s/bench.sock', '--max', '400000000000', '--mkii'])
   // The DSPs need the real-time cores (which need the line protocol) and the frame interrupt.
-  expect(emulatorArgs({ image: 'M', bench: 'B', dsp: true }).slice(-3)).toEqual(['--dsp', '--dsp-rt', '--frame'])
+  expect(emulatorArgs({ image: 'M', bench: 'B', dsp: true, lockstep: false }).slice(-3)).toEqual(['--dsp', '--dsp-rt', '--frame'])
+  // Lockstep (the macOS default): the cores step with the ColdFire, as --dsp-rt cannot run there.
+  expect(emulatorArgs({ image: 'M', bench: 'B', dsp: true, lockstep: true }).slice(-2)).toEqual(['--dsp', '--frame'])
+  expect(emulatorArgs({ image: 'M', bench: 'B', dsp: true }).includes('--dsp-rt')).toBe(process.platform !== 'darwin')
   // --mki: the port boots as an MKI when it is not told it is an MKII (its Part gestures differ, #2099).
   expect(emulatorArgs({ image: 'M', bench: 'B', mki: true })).not.toContain('--mkii')
 })
@@ -48,12 +51,31 @@ describe('startSession', () => {
     const session = await startSession({ emulator: '/e/ot_emu', image: '/t/MAIN.raw', dsp: true, dir, settle: 0, spawn, exists: path => files.has(path), log: () => {} })
     expect(spawned[0].command).toBe('/e/ot_emu')
     expect(spawned[0].args).toEqual(emulatorArgs({ image: '/t/MAIN.raw', bench: join(dir, 'bench.sock'), dsp: true }))
+    expect(spawned[0].args).not.toContain('--card')
     expect(spawned[0].child.stdin.read().toString()).toBe('pace on\n')
     expect(spawned[1].args).toEqual(['scripts/device.mjs', 'serve', '--emulator', '--socket', join(dir, 'bench.sock'), '--share', join(dir, 'share.sock')])
     expect(spawned[1].options.env).toMatchObject(sessionEnv(sessionSockets(dir)))
     expect(session.env).toEqual(sessionEnv(sessionSockets(dir)))
     await session.stop()
     expect(spawned.map(s => s.child.killed)).toEqual([['SIGTERM'], ['SIGTERM']])
+  })
+
+  it('boots on a copy of a card, so the base restores its set and the fixture is left as it was', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'mw-')), card = join(mkdtempSync(join(tmpdir(), 'mw-card-')), 'card.img'), files = new Set(), spawned = []
+    writeFileSync(card, 'card bytes')
+    const spawn = (command, args) => {
+      const child = fakeChild()
+      spawned.push({ args, child })
+      setTimeout(() => spawned.length === 1 ? (child.stdout.write('ready 1\n'), files.add(join(dir, 'bench.sock'))) : (files.add(join(dir, 'share.sock')), files.add(join(dir, 'dev.sock'))), 10)
+      return child
+    }
+    const session = await startSession({ emulator: '/e/ot_emu', image: '/t/MAIN.raw', dir, settle: 0, card, set: 'SET1', project: 'TEMPLATE LIVE', spawn, exists: path => files.has(path), log: () => {} })
+    expect(spawned[0].args.slice(-6)).toEqual(['--card', join(dir, 'card.img'), '--set', 'SET1', '--project', 'TEMPLATE LIVE'])
+    expect(readFileSync(join(dir, 'card.img'), 'utf8')).toBe('card bytes')
+    await session.stop()
+    expect(existsSync(join(dir, 'card.img'))).toBe(false)
+    expect(readFileSync(card, 'utf8')).toBe('card bytes')
+    await expect(startSession({ emulator: '/e/ot_emu', image: '/t/MAIN.raw', dir, card, settle: 0, spawn, log: () => {} })).rejects.toThrow('--card needs --set and --project')
   })
 
   it('says why when ot_emu ends before it is ready, and starts no session', async () => {

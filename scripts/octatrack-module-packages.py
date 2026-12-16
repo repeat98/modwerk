@@ -13,6 +13,7 @@ import tempfile
 from pathlib import Path
 
 APP = Path(__file__).resolve().parents[1]
+PROGRAM_AREAS = 0x100  # sdk/runtime/loader/abi9.py UNLEDGERED['programs'], module-set.ts PROGRAM_AREAS
 
 
 def preparing_ports():
@@ -100,16 +101,16 @@ def check_packages(builder):
         if entry.get('standalone'):
             recipe = standalone_runtime.reviewed(APP, name)
             current = standalone_runtime.sources(APP, upstream, name)
-            has_upstream = (upstream / 'elekloader/sdk/octabam.py').is_file()
+            has_upstream = True  # the builder's files are in the repository
             for detail in recipe_differences(recipe['sources'], current, has_upstream):
                 print(f'{name} standalone recipe: {detail}', file=sys.stderr)
         if not available:
             skipped.append(name)
         return available
 
-    def build_for_check(entry, *args, **kwargs):
+    def build_for_check(entry, out, *args, **kwargs):
         try:
-            return build(entry, *args, **kwargs)
+            return build(entry, out, *args, **kwargs)
         except subprocess.CalledProcessError:
             print(f"{entry['id']}: package rebuild failed", file=sys.stderr)
             raise
@@ -158,18 +159,18 @@ def keep_published(builder, action):
 
 
 def only_key_bus(capabilities):
-    """An ABI 9 package may require only the key bus: the one base feature the site accepts in a manifest
-    (src/engine/elekloader/module-set.ts, BASE_DSP_FEATURES), so a package needing any other bit would make the whole
-    published list inconsistent there and stop every USB sync. Checked here, not in the builder, whose source is a
-    base input."""
+    """An ABI 9 package may require only the key bus and program areas: the base features the site accepts in a
+    manifest (src/engine/elekloader/module-set.ts, BASE_DSP_FEATURES and PROGRAM_AREAS), so a package needing any other
+    bit would make the whole published list inconsistent there and stop every USB sync. Checked here, not in the
+    builder, whose source is a base input."""
     def checked(data):
         found = capabilities(data)
         if not found.get('requires'):
             return found
         registry = json.loads((APP / 'sdk/machines/octatrack/dsp-sites.json').read_text())
-        keybus = next(f['bit'] for f in registry['features'] if f['name'] == 'keybus')
-        if found['requires'] & ~keybus:
-            raise ValueError('A published package may require only the key bus (requires %#x).' % found['requires'])
+        allowed = next(f['bit'] for f in registry['features'] if f['name'] == 'keybus') | PROGRAM_AREAS
+        if found['requires'] & ~allowed:
+            raise ValueError('A published package may require only the key bus and program areas (requires %#x).' % found['requires'])
         return found
     return checked
 
@@ -246,21 +247,35 @@ def resting_references(data, addresses):
         raise ValueError('restingReferences: an ABI 7 or 8 package only.')
     image, _, count, hooks, sites = struct.unpack_from('>IIIII', data, 8)
     at = (72 if abi == 7 else 76) + 4 * hooks + image + 4 * count  # the first site record (build.py package())
-    wanted, out, rests = {int(a, 16): a for a in addresses}, bytearray(data), 0
+    wanted, out = {int(a, 16): a for a in addresses}, bytearray(data)
     if len(wanted) != len(addresses):
         raise ValueError('restingReferences: each address once.')
     for _ in range(sites):
         address, length, relocations = struct.unpack_from('>I', data, at)[0], data[at + 4], data[at + 7]
-        rests |= length & REST_FLAG
         if wanted.pop(address, None) is not None:
             if length & ~REST_FLAG != 4 or address & 3:
                 raise ValueError('restingReferences: %#x is no aligned 4-byte data site.' % address)
             out[at + 4] |= REST_FLAG
         at += 40 + (length & ~REST_FLAG) + 2 * relocations
-    if wanted or not rests:
-        raise ValueError('restingReferences: ' + (', '.join(wanted.values()) + ' is no site of the package' if wanted else
-                                                  'the package rests nothing of its own (no runtime.json "rests")'))
+    # dropRests may clear every runtime.json detour rest while STATIC/FLEX entries still rest through restingReferences.
+    if wanted:
+        raise ValueError('restingReferences: ' + ', '.join(wanted.values()) + ' is no site of the package')
     return bytes(out)
+
+
+def catalogue_documents(app):
+    """The module ids that have a catalogue document (src/catalog/module-documents.json, written by modules:generate)."""
+    return {m.get('id') for m in json.loads((app / 'src/catalog/module-documents.json').read_text()).get('modules', [])}
+
+
+def require_document(entry, documented):
+    """build.py names a package from its module's catalogue document and, without one (modules:generate stopped), from its
+    DSP key. Such a package differs from the one CI builds once the document exists (Tuned Comb 5aaeff8c against 522c2947,
+    9 December 2026), so refuse it. Here, not in the builder, whose source the base pins."""
+    if entry.get('id') not in documented:
+        raise SystemExit('%s has no catalogue document in src/catalog/module-documents.json, so its package would be named '
+                         'from its DSP key, not as CI builds it. Run npm run modules:generate until it passes, then build '
+                         'again.' % entry.get('id'))
 
 
 def main():
@@ -272,7 +287,11 @@ def main():
     # A catalogue name over the unit's 15 characters gets a shorter one on the unit: an entry's "unitName" becomes the
     # builder's --name. Here, not in the builder, whose source the base pins.
     build = getattr(builder, 'build', None)
+    documented = []
     def named_build(entry, *args, **kwargs):
+        if not documented:
+            documented.append(catalogue_documents(APP))
+        require_document(entry, documented[0])
         if not entry.get('unitName'):
             return build(entry, *args, **kwargs)
         run_process = builder.subprocess.run

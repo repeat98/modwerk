@@ -6,6 +6,8 @@ import modulePoolEvidence from '../../docs/verification/2026-11-21-octatrack-mod
 import playModesApproval from '../../sdk/approvals/playmodes-build-approval.json'
 import stemRecApproval from '../../sdk/approvals/stem-rec-build-approval.json'
 import packageManifest from '../engine/assets/octatrack-module-packages.json'
+import frameCosts from '../../sdk/machines/octatrack/frame-costs.json'
+import { moduleReleasedAt } from './module-releases'
 
 type AllocationReading = { modulePoolBytes: number; dspProgramWordsT1to4: number; dspProgramWordsT5to8: number }
 type LoadReading = { skipped: number; dsp1to4: number; dsp5to8: number; allocation?: Partial<AllocationReading> }
@@ -59,6 +61,11 @@ const records = import.meta.glob<DevicePriceRecord>(
 type FrameCostRecord = { module?: string; version?: string; base?: string; scene?: string; first?: number; each?: number; rest?: number; points?: number[] }
 const frameCostRecords = import.meta.glob<FrameCostRecord>(
   '../../sdk/octatrack/modules/*/evidence/frame-cost.json',
+  { eager: true, import: 'default' },
+)
+type PerformanceRecord = { module?: string; version?: string; load?: { stockIdlePercent?: number | null; moduleIdlePercent?: number | null; method?: string } }
+const performanceRecords = import.meta.glob<PerformanceRecord>(
+  '../../sdk/octatrack/modules/*/evidence/performance.json',
   { eager: true, import: 'default' },
 )
 const modulePoolReadings = new Map(modulePoolEvidence.measurements.map(record => [record.module, record]))
@@ -133,18 +140,43 @@ export function measuredActiveCpu(document: ModuleDocument) {
   }
 }
 
-/** The module's instance curve (evidence/frame-cost.json, device:price --curve), when it was measured on this version
- * and the frame still had room with the first copy: past 100 % the guard drops renders, so the reading is the
- * overload, not the module's cost (FM Synth 0.1.5's first pick read 107.9 %, #2030). */
+/** The CPU meter points the module takes while it works (evidence/performance.json: stock idle minus idle with the module under
+ * its own load), the top of the CPU gauge's range: a price read at rest says nothing about a stream or a full pattern. Only for this version. */
+export function measuredInUseCpu(document: ModuleDocument) {
+  const path = 'sdk/octatrack/modules/' + document.id + '/evidence/performance.json'
+  const record = performanceRecords['../../' + path]
+  const { stockIdlePercent: stock, moduleIdlePercent: module } = record?.load ?? {}
+  if (record?.module !== document.id || record.version !== document.version || typeof stock !== 'number' || typeof module !== 'number'
+    || ![stock, module].every(value => Number.isFinite(value) && value >= 0 && value <= 100)) return
+  return { points: Math.round((stock - module) * 10) / 10, method: record.load?.method ?? '', source: path }
+}
+
+/** What the base charges a pick of the module (frame-costs.json, generated from its instance curve: `first` for its first
+ * track or slot on a Part, `each` for every further one), the figure a musician pays, whatever its first reading was
+ * (owner, 26 November 2026). Only when it was read on this version: the module's own curve record, or the base's entry
+ * naming the version (a base-bound module's is the base's, whatever its version). */
 export function measuredFrameCost(document: ModuleDocument) {
-  const source = 'sdk/octatrack/modules/' + document.id + '/evidence/frame-cost.json'
-  const record = frameCostRecords['../../' + source]
-  const { first, each, points } = record ?? {}
-  const firstReading = points?.[1]
-  if (record?.module !== document.id || record.version !== document.version || !record.base || !record.scene
-    || typeof first !== 'number' || typeof each !== 'number' || !(first >= each && each >= 0 && first <= 100)
-    || typeof firstReading !== 'number' || !(firstReading < 100)) return
-  return { first, each, base: record.base, scene: record.scene, source }
+  const cost = (frameCosts.costs as Record<string, { first?: number; each?: number; measured?: string }>)[document.id]
+  const { first, each, measured = '' } = cost ?? {}
+  if (typeof first !== 'number' || typeof each !== 'number' || !(first >= each && each >= 0 && first <= 100)) return
+  const record = 'sdk/octatrack/modules/' + document.id + '/evidence/frame-cost.json'
+  const own = frameCostRecords['../../' + record]
+  if (own ? own.module !== document.id || own.version !== document.version
+    : !measured.includes(document.id + ' ' + document.version) && !(resourcePackage(document.id) as { requiredBase?: unknown } | undefined)?.requiredBase) return
+  return { first, each, measured, source: own ? record : 'sdk/machines/octatrack/frame-costs-base.json' }
+}
+
+/** The release's CPU price, only when it was read on this version: its evidence/cpu-price.json names the version, a price from
+ * before that file is dated on or after this version's release, and a machine's budget has its instance curve read on this
+ * version. Live rests on it (module-cautions.ts); a price carried over from an older version does not count. */
+export function currentCpuPrice(document: ModuleDocument) {
+  const price = document.resources.cpuPrice
+  if (!price) return
+  if (price.measure === 'machine-render') return measuredFrameCost(document) ? price : undefined
+  const record = recordedPrice(document.id)
+  if (record) return record.module === document.id && record.version === document.version ? price : undefined
+  const released = moduleReleasedAt(document.id, document.version)?.slice(0, 10)
+  return released && price.date >= released ? price : undefined
 }
 
 export function measuredStackedCpuLimit(document: ModuleDocument) {

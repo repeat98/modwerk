@@ -8,6 +8,7 @@ const call = (command, run_in_background = false) => refusal({ tool_name: 'Bash'
 describe('agent guard', () => {
   it('lets ordinary commands, short sleeps and the documented serve loop in the background run', () => {
     for (const command of ['npm run pr:ready', 'npm test', 'git log -1', 'sleep 5 && gh pr checks 1', 'tail -n 40 out.log', 'npm run device -- try A.mwrm --seconds 120',
+      'npm run module:dev -- vibrato', 'npm run module:dev -- vibrato --watch --seconds 120', 'node scripts/module-dev.mjs vibrato --seconds=90',
       'npm run device:price -- --base 945cc074 --scene "bank C pattern C01" vibrato', 'npm run device:price -- --out x.json FILE.mwrm', 'echo "npm run dev"',
       'grep -n "curve" scripts/octatrack-price.mjs', 'node --check scripts/octatrack-price.mjs', 'npx vitest run scripts/octatrack-price.test.mjs', 'git diff -- scripts/octatrack-price.mjs'])
       expect(call(command), command).toBeNull()
@@ -25,6 +26,8 @@ describe('agent guard', () => {
     expect(call('sleep 45; sleep 30; echo done')).toMatch(/75 s/)
     expect(call('sleep 2m')).toMatch(/120 s/)
     expect(call('npm run device -- try A.mwrm --seconds 1500')).toMatch(/two minutes/)
+    expect(call('npm run module:dev -- vibrato --watch --seconds 900')).toMatch(/900 s trial/)
+    expect(call('node scripts/module-dev.mjs vibrato --seconds=1200')).toMatch(/two minutes/)
     expect(call('npm run device:price -- --base 945cc074 --scene "bank A, pattern 1" --seconds 8')).toMatch(/every USB package/)
     expect(call('npm run device:price')).toMatch(/every USB package/)
     expect(call('node scripts/octatrack-price.mjs --seconds 8')).toMatch(/every USB package/)

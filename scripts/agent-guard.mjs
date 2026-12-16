@@ -25,8 +25,9 @@ export function refusal(input) {
     if (slept > 60) return 'this waits ' + slept + ' s in sleeps. Wait for the thing itself instead: run the job with run_in_background (you are told when it ends), or poll its condition in an until-loop with a short sleep.'
   }
 
-  // The owner, 16 November 2026: a trial on the unit lasts about two minutes, not 25.
-  for (const [, seconds] of plain.matchAll(/\bdevice(?:\.mjs|\s+--)\s+(?:try|set)\b[^;&|]*?--seconds[\s=]+(\d+)/g)) {
+  // The owner, 16 November 2026: a trial on the unit lasts about two minutes, not 25. module:dev starts its trial as a child
+  // process this hook never sees, so its --seconds counts here.
+  for (const [, seconds] of plain.matchAll(/\b(?:device(?:\.mjs|\s+--)\s+(?:try|set)|module:dev|module-dev\.mjs)\b[^;&|]*?--seconds[\s=]+(\d+)/g)) {
     if (Number(seconds) > 120) return 'a ' + seconds + ' s trial holds the unit; trials last about two minutes (--seconds 120 or less, owner, 16 November 2026). Fit the work into a shorter trial.'
   }
   // device:price with no module measures every USB package, one trial each: the unit is held for most of an hour. Only a run

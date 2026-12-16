@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { acquire, describe as describeQueue, HOLD_GRACE, judge, parseDuration, priorityRequest, processEntry, readTurn, sequenceDrives, UnitBusyError, unitDirectory, waiting, windowsLaunch } from './unit-queue.mjs'
+import { acquire, describe as describeQueue, HOLD_GRACE, judge, knownLane, laneDirectory, laneOf, parseDuration, priorityRequest, processEntry, readTurn, sequenceDrives, UnitBusyError, unitDirectory, waiting, windowsLaunch } from './unit-queue.mjs'
 
 const script = fileURLToPath(new URL('./unit-queue.mjs', import.meta.url))
 const goneProcess = () => Number(spawnSync(process.execPath, ['-e', 'process.stdout.write(String(process.pid))'], { encoding: 'utf8' }).stdout)
@@ -31,7 +31,7 @@ beforeEach(() => {
   directory = mkdtempSync(join(tmpdir(), 'unit-queue-'))
   places = mkdtempSync(join(tmpdir(), 'unit-places-'))
   env = { ...process.env, MODWERK_UNIT_DIR: directory }
-  for (const name of ['MODWERK_UNIT_TURN', 'MODWERK_UNIT', 'MODWERK_UNIT_WHO', 'MODWERK_UNIT_KEEP']) delete env[name]
+  for (const name of ['MODWERK_UNIT_TURN', 'MODWERK_UNIT', 'MODWERK_UNIT_WHO', 'MODWERK_UNIT_KEEP', 'MODWERK_UNIT_LANE']) delete env[name]
 })
 afterEach(() => { rmSync(directory, { recursive: true, force: true }); rmSync(places, { recursive: true, force: true }) })
 
@@ -342,8 +342,81 @@ describe('the unit queue', () => {
     holder.release()
   })
 
+  it('keeps one line per instrument: the Octatrack where it always was, another machine beside it', async () => {
+    const RYTM = 'analog-rytm-mkii', rytm = laneDirectory(directory, RYTM)
+    expect(laneDirectory(directory)).toBe(directory)
+    expect(rytm).toBe(join(directory, 'lanes', RYTM))
+    expect(knownLane(RYTM)).toBe(true); expect(knownLane('octatrack')).toBe(true); expect(knownLane('nope')).toBe(false); expect(knownLane('../x')).toBe(false)
+    expect(laneOf({ env: {} })).toBe('octatrack')
+    expect(laneOf({ unit: RYTM, env: {} })).toBe(RYTM)
+    expect(laneOf({ env: { MODWERK_UNIT_LANE: RYTM } })).toBe(RYTM)
+    expect(laneOf({ env: {}, command: ['python', '/x/sdk/machines/analog-rytm-mkii/tools/rytm_link.py', 'ident'] })).toBe(RYTM)
+    expect(laneOf({ env: {}, command: ['python', 'C:\\x\\sdk\\machines\\analog-rytm-mkii\\tools\\a.py'] })).toBe(RYTM)
+    expect(laneOf({ env: {}, command: ['python', '/x/sdk/machines/not-a-machine/a.py'] })).toBe('octatrack')
+    expect(laneOf({ env: {}, command: ['sh', '-c', 'python3 sdk/machines/analog-rytm-mkii/tools/x.py --go'] })).toBe(RYTM)
+    // The command's own path goes before MODWERK_UNIT_LANE: a leaked variable never moves an Octatrack tool off its line.
+    expect(laneOf({ env: { MODWERK_UNIT_LANE: RYTM }, command: ['python3', 'sdk/octabam/tools/hw/ot_spec.py'] })).toBe('octatrack')
+    expect(laneOf({ env: { MODWERK_UNIT_LANE: RYTM }, command: ['node', 'scripts/x.mjs'] })).toBe(RYTM)
+    expect(() => laneOf({ unit: 'rytm', env: {} })).toThrow(/Not a machine/)
+
+    // The Octatrack is held: a Rytm command goes beside it, named or found from its path; the Octatrack's next one waits.
+    const ot = await acquire({ directory, cwd: place('ot'), note: 'trial', env: {}, ...quiet })
+    expect(ot.id).not.toContain(':')
+    const named = cli(['run', '--unit', RYTM, '--wait', '1s', '--', process.execPath, '-e', 'console.log("rytm")'])
+    expect(await named.done).toBe(0)
+    expect(named.out).toContain('rytm')
+    const tool = join(place('sdk/machines/analog-rytm-mkii/tools'), 'probe.js')
+    writeFileSync(tool, 'console.log(process.env.MODWERK_UNIT_TURN)')
+    const found = cli(['run', '--wait', '1s', '--', process.execPath, tool])
+    expect(await found.done).toBe(0)
+    expect(found.out).toMatch(/^analog-rytm-mkii:[\da-f-]{36}/)
+    const otNext = cli(['run', '--wait', '1s', '--', process.execPath, '-e', ''])
+    expect(await otNext.done).toBe(3)
+    const unknown = cli(['run', '--unit', 'rytm', '--', process.execPath, '-e', ''])
+    expect(await unknown.done).toBe(2)
+    expect(unknown.err).toMatch(/Not a machine of this repository: rytm/)
+
+    // The same instrument still takes turns; a turn's id carries its lane, so an Octatrack command inside a Rytm turn
+    // still waits for the Octatrack, and a Rytm command inside it goes ahead.
+    const held = cli(['hold', '--unit', RYTM, '--note', 'mini verb rig'], { cwd: place('rig') })
+    expect(await held.done).toBe(0)
+    expect(held.out).toContain(`You hold the unit (${RYTM}) until`)
+    const rytmHold = readTurn(rytm).holder
+    expect(rytmHold.lane).toBe(RYTM)
+    expect(rytmHold.id.startsWith(RYTM + ':')).toBe(true)
+    const rytmNext = cli(['run', '--unit', RYTM, '--wait', '1s', '--', process.execPath, '-e', ''])
+    expect(await rytmNext.done).toBe(3)
+    const inside = cli(['run', '--unit', RYTM, '--wait', '1s', '--', process.execPath, '-e', ''], { extra: { MODWERK_UNIT_TURN: rytmHold.id } })
+    expect(await inside.done).toBe(0)
+    const otInside = cli(['run', '--wait', '1s', '--', process.execPath, '-e', ''], { extra: { MODWERK_UNIT_TURN: rytmHold.id } })
+    expect(await otInside.done).toBe(3)
+
+    // status: the Octatrack's line, then each other lane with someone in it; one lane when it is named.
+    const status = cli(['status'])
+    await status.done
+    expect(status.out).toMatch(/^\[octatrack\] The unit is in use: ot has it/)
+    expect(status.out).toMatch(/\n\[analog-rytm-mkii\] The unit is in use: rig has it .*\n {2}doing: mini verb rig/)
+    const json = cli(['status', '--json'])
+    await json.done
+    expect(JSON.parse(json.out)).toMatchObject({ lane: 'octatrack', state: 'held', holder: { note: 'trial' },
+      lanes: { octatrack: { state: 'held' }, [RYTM]: { state: 'held', holder: { kind: 'hold', note: 'mini verb rig' } } } })
+    const one = cli(['status', '--unit', RYTM])
+    await one.done
+    expect(one.out).toMatch(/^The unit is in use: rig has it/)
+
+    // release without --unit finds this checkout's hold in whichever lane it is.
+    const released = cli(['release'], { cwd: place('rig') })
+    expect(await released.done).toBe(0)
+    expect(released.out).toContain(`Released (${RYTM}).`)
+    expect(readTurn(rytm)).toBe(null)
+    ot.release()
+    const free = cli(['status'])
+    await free.done
+    expect(free.out).toBe('The unit is free.\nNobody is waiting.\n')
+  })
+
   it('tells reads from steps that drive the unit', () => {
-    for (const line of ['ui', 'png:/tmp/a.png stats', 'mem:0x80000ec4:16 inventory missing', 'report loader crash stall diaglog', 'ui w300 screen', 'dspmap'])
+    for (const line of ['ui', 'png:/tmp/a.png stats', 'mem:0x80000ec4:16 inventory missing inuse', 'report loader crash stall diaglog', 'ui w300 screen', 'dspmap'])
       expect(sequenceDrives(line), line).toBe(false)
     for (const line of ['T5 FX2', 'pick:T1:FX2:E-Verb', 'part2', 'try /tmp/x.mwrm', 'remove /tmp/x.mwrm', 'boot /tmp/build', 'recover', 'guard', 'cpu',
       'gap', 'selftest', 'reload', 'ui w5000', 'PLAY w2000 guard', 'encA+3', 'dspmap:watch:5', 'profile', 'crashtest'])

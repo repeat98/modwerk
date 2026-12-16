@@ -24,10 +24,22 @@ describe('frontend MCP protocol and isolated site workflows', () => {
     const reverb = await service.call('site_catalogue', { query: 'octatrack reverb' })
     expect(reverb.modules.some(module => module.id === 'everb')).toBe(true)
     expect(reverb.modules.every(module => module.machine === 'octatrack')).toBe(true)
-    const midi = await service.call('site_catalogue', { query: 'digitakt midi' })
+    // Global search matches word fragments in names, including the first four letters of Midiverb.
+    const allMidi = await service.call('site_catalogue', { query: 'digitakt midi' })
+    const midi = await service.call('site_catalogue', { machine: 'digitakt', query: 'digitakt midi' })
     expect(midi.modules.length).toBeGreaterThan(0)
     expect(midi.modules.every(module => module.machine === 'digitakt')).toBe(true)
-    expect((await service.call('site_catalogue', { query: 'air chorus' })).modules.map(module => module.id)).toEqual(['airwindows-chorus'])
+    expect(midi.modules.map(module => module.id)).toContain('midi-expression')
+    expect(allMidi.modules.map(module => module.machine + '/' + module.id).sort()).toEqual(
+      [...midi.modules.map(module => 'digitakt/' + module.id), 'digitakt-ii/midiverb'].sort())
+    const chorus = await service.call('site_catalogue', { query: 'air chorus' })
+    expect(chorus.modules.map(module => module.machine + '/' + module.id).sort()).toEqual([
+      'digitakt-ii/airwindows-chorus', 'octatrack/airwindows-chorus',
+    ])
+    for (const machine of ['octatrack', 'digitakt-ii']) {
+      const result = await service.call('site_catalogue', { machine, query: 'air chorus' })
+      expect(result.modules.map(module => [module.machine, module.id])).toEqual([[machine, 'airwindows-chorus']])
+    }
     // The tool runs its own bundle of the site, so a test cannot stand a beta module in; the paused gate holds with and without beta.
     for (const beta of [false, true]) expect((await service.call('site_catalogue', { query: 'stem rec', beta })).modules.map(module => module.id)).not.toContain('stem-rec')
   })
@@ -75,11 +87,13 @@ describe('frontend MCP protocol and isolated site workflows', () => {
     expect(usb.length).toBeGreaterThanOrEqual(4)
     expect(usb).toContain('usb-audio-out-tracks-main-cue')
     // Every published package alone and every pair, on the published base with site events (every subset of 19 would be
-    // 2^19 sets; preparing one only preflights each package). All together they need more than the base's module pool.
+    // 2^19 sets; preparing one only preflights each package). All together they fit the base's 2 MiB module pool (base 0.8.4;
+    // module-set-memory.test.ts refuses a set over it).
     const { identity: base } = publishedBinding
     const capabilities = { abi: 10, features: 7 | 128 | 512 | 1024 | 2048 | 4096, maxSites: 128, maxCopies: 128 } // ABI 10: Analog BD's engine; 1024: Tuner's window (base 0.7.5); 2048 | 4096: judged rests and frame costs (base 0.8, Tape Echo 0.1.9)
     const sets = [...usb.map(id => [id]), ...usb.flatMap((a, i) => usb.slice(i + 1).map(b => [a, b]))]
-    await expect(service.call('site_selection', { moduleIds: usb, usb: true, capabilities, base })).rejects.toThrow('module memory')
+    const all = await service.call('site_selection', { moduleIds: usb, usb: true, capabilities, base })
+    expect(all.changes).toHaveLength(publishedUsbAudioPackage ? usb.length : usb.length - 1)
     for (const moduleIds of sets) {
       const prepared = await service.call('site_selection', { moduleIds, usb: true, capabilities, base })
       // USB Audio comes with the base (here in its default layout, the set's), so it adds no package.

@@ -1,0 +1,13 @@
+[
+  {
+    "version": "0.2.4-experimental",
+    "date": "2026-11-27",
+    "changes": [
+      "Generate editable Euclidean patterns on the Analog Four MKII synth tracks from two NOTE pages.",
+      "Choose a scale and octave range or a fixed pitch, and set note lengths, velocities and accents.",
+      "Keep notes close with JUMP, including the return to the first note, or repeat pitches in groups with HOLD.",
+      "Reroll pitches or undo an untouched generation from VARY.",
+      "Save the project to recall separate generator settings on each synth track."
+    ]
+  }
+]

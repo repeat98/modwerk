@@ -1,36 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="320" height="192" viewBox="0 0 320 192" class="signal-art" fill="none" stroke-linecap="round" stroke-linejoin="round" role="img" aria-labelledby="title description">
-<title id="title">QUICK MOD ASSIGN</title>
-<desc id="description">Hold FIX and turn a knob: the turn fills the first of the sound's four velocity mod slots, shown as a +20 box. Hold SAMPLER and turn a knob: the same for the four aftertouch slots, +10. Hold LFO and turn a knob: that parameter, here SWT, becomes the LFO's destination and further turns set its depth, +12. A knob press sets a link back to 0, and the links save with the kit. Original conceptual illustration, not an instrument screen or a measured result.</desc>
+<title id="title">IMPROVED MODULATION</title>
+<desc id="description">Five held keys, FIX, CHRO, LFO, SCENE and PERF, meet at one knob: the turn becomes a velocity link (+20), an aftertouch link (+11), the LFO's depth (+12), a lock in the active scene (106) or a lock in the linked performances (+5). Below, performance moves (pads, the QPER knob, MIDI) recorded in LIVE RECORDING loop with the pattern, and RECORD + YES writes them into the pattern's steps as locks. Original conceptual illustration, not an instrument screen or a measured result.</desc>
 <style>.signal-grid{stroke:#fff;opacity:.035;stroke-width:.7}.signal-main{stroke:#9eb4ed;stroke-width:2.7}.signal-secondary{stroke:#9eb4ed;opacity:.65;stroke-width:1.7}.signal-ghost{stroke:#9eb4ed;opacity:.2;stroke-width:1.3}.signal-dot{fill:#9eb4ed}.signal-art text{fill:#9eb4ed;opacity:.8;font:10px monospace;letter-spacing:.7px;stroke:none}.signal-art text.signal-inverse{fill:#232328;opacity:1}</style>
 <rect width="320" height="192" fill="#232328"/>
-<g class="signal-grid"><path d="M20 85H300"/><path d="M20 127H300"/><path d="M64 28V170"/><path d="M128 28V170"/><path d="M192 28V170"/><path d="M256 28V170"/></g>
+<g class="signal-grid"><path d="M20 52H300"/><path d="M20 97H300"/><path d="M20 142H300"/><path d="M64 33V163"/><path d="M128 33V163"/><path d="M192 33V163"/><path d="M256 33V163"/></g>
 <g>
-<text x="36" y="36">HOLD + TURN</text>
-<text x="282" y="50" text-anchor="end">VEL MOD 1-4</text>
-<rect class="signal-main" x="36" y="56" width="60" height="16" rx="2"/><text x="66" y="67.5" text-anchor="middle">FIX</text>
-<path class="signal-secondary" d="M102 64H110M106 60V68"/>
-<circle class="signal-main" cx="128" cy="64" r="9"/><path class="signal-main" d="M128 64L133 59"/>
-<path class="signal-secondary" d="M115.9 57A14 14 0 0 1 140.1 57M136.4 56.2L140.1 57L140.6 53.2"/>
-<path class="signal-secondary" d="M148 64H160" stroke-dasharray="3 5"/>
-<rect class="signal-main signal-dot" x="166" y="56" width="26" height="16" rx="2"/><text class="signal-inverse" x="179" y="67.5" text-anchor="middle">+20</text>
-<g class="signal-ghost"><rect x="196" y="56" width="26" height="16" rx="2"/><rect x="226" y="56" width="26" height="16" rx="2"/><rect x="256" y="56" width="26" height="16" rx="2"/></g>
-<text x="282" y="92" text-anchor="end">AFT MOD 1-4</text>
-<rect class="signal-main" x="36" y="98" width="60" height="16" rx="2"/><text x="66" y="109.5" text-anchor="middle">SAMPLER</text>
-<path class="signal-secondary" d="M102 106H110M106 102V110"/>
-<circle class="signal-main" cx="128" cy="106" r="9"/><path class="signal-main" d="M128 106L133 101"/>
-<path class="signal-secondary" d="M115.9 99A14 14 0 0 1 140.1 99M136.4 98.2L140.1 99L140.6 95.2"/>
-<path class="signal-secondary" d="M148 106H160" stroke-dasharray="3 5"/>
-<rect class="signal-main signal-dot" x="166" y="98" width="26" height="16" rx="2"/><text class="signal-inverse" x="179" y="109.5" text-anchor="middle">+10</text>
-<g class="signal-ghost"><rect x="196" y="98" width="26" height="16" rx="2"/><rect x="226" y="98" width="26" height="16" rx="2"/><rect x="256" y="98" width="26" height="16" rx="2"/></g>
-<text x="282" y="134" text-anchor="end">LFO DST + DEP</text>
-<rect class="signal-main" x="36" y="140" width="60" height="16" rx="2"/><text x="66" y="151.5" text-anchor="middle">LFO</text>
-<path class="signal-secondary" d="M102 148H110M106 144V152"/>
-<circle class="signal-main" cx="128" cy="148" r="9"/><path class="signal-main" d="M128 148L133 143"/>
-<path class="signal-secondary" d="M115.9 141A14 14 0 0 1 140.1 141M136.4 140.2L140.1 141L140.6 137.2"/>
-<path class="signal-secondary" d="M148 148H160" stroke-dasharray="3 5"/>
-<rect class="signal-main signal-dot" x="166" y="140" width="30" height="16" rx="2"/><text class="signal-inverse" x="181" y="151.5" text-anchor="middle">SWT</text>
-<path class="signal-main" d="M204 148Q209 138 214 148T224 148T234 148T244 148"/>
-<rect class="signal-main" x="252" y="140" width="30" height="16" rx="2"/><text x="267" y="151.5" text-anchor="middle">+12</text>
-<text x="36" y="178">PRESS KNOB: 0</text><text x="282" y="178" text-anchor="end">SAVED WITH KIT</text>
+<text x="36" y="27">HOLD</text><text x="140" y="112" text-anchor="middle">TURN</text>
+<g class="signal-main"><rect x="36" y="35" width="48" height="14" rx="2"/><rect x="36" y="55" width="48" height="14" rx="2"/><rect x="36" y="75" width="48" height="14" rx="2"/><rect x="36" y="95" width="48" height="14" rx="2"/><rect x="36" y="115" width="48" height="14" rx="2"/></g>
+<text x="60" y="45.5" text-anchor="middle">FIX</text><text x="60" y="65.5" text-anchor="middle">CHRO</text><text x="60" y="85.5" text-anchor="middle">LFO</text><text x="60" y="105.5" text-anchor="middle">SCENE</text><text x="60" y="125.5" text-anchor="middle">PERF</text>
+<g class="signal-secondary"><path d="M88 42C108 42 112 78 126 80"/><path d="M88 62C106 62 112 79 126 81"/><path d="M88 82H126"/><path d="M88 102C106 102 112 83 126 83"/><path d="M88 122C108 122 112 86 126 84"/></g>
+<circle class="signal-main" cx="140" cy="82" r="10"/><path class="signal-main" d="M140 82L146 76"/>
+<path class="signal-secondary" d="M126.5 73A16 16 0 0 1 153.5 73M149.4 72.3L153.5 73L154.1 68.8"/>
+<g class="signal-secondary"><path d="M154 80C168 78 172 42 192 42"/><path d="M154 81C168 80 174 62 192 62"/><path d="M154 82H192"/><path d="M154 83C168 84 174 102 192 102"/><path d="M154 84C168 86 172 122 192 122"/></g>
+<g class="signal-main signal-dot"><rect x="196" y="35" width="28" height="14" rx="2"/><rect x="196" y="55" width="28" height="14" rx="2"/><rect x="196" y="75" width="28" height="14" rx="2"/><rect x="196" y="95" width="28" height="14" rx="2"/><rect x="196" y="115" width="28" height="14" rx="2"/></g>
+<text class="signal-inverse" x="210" y="45.5" text-anchor="middle">+20</text><text class="signal-inverse" x="210" y="65.5" text-anchor="middle">+11</text><text class="signal-inverse" x="210" y="85.5" text-anchor="middle">+12</text><text class="signal-inverse" x="210" y="105.5" text-anchor="middle">106</text><text class="signal-inverse" x="210" y="125.5" text-anchor="middle">+5</text>
+<text x="232" y="45.5">VEL</text><text x="232" y="65.5">AFT</text><text x="232" y="85.5">LFO DEP</text><text x="232" y="105.5">SCN LOCK</text><text x="232" y="125.5">PRF LOCK</text>
+<text x="36" y="160">LIVE REC</text><text x="36" y="173">PERF MOVES</text><text x="218" y="153" text-anchor="middle">YES</text>
+<path class="signal-main" d="M126 170C134 170 138 150 148 150S162 168 170 166S184 150 192 152S201 162 206 160"/>
+<path class="signal-ghost" d="M126 174H206"/>
+<path class="signal-secondary" d="M212 162H222" stroke-dasharray="3 5"/><path class="signal-secondary" d="M220 158L224 162L220 166"/>
+<g class="signal-main"><path d="M234 174V168"/><path d="M242 174V157"/><path d="M250 174V151"/><path d="M258 174V158"/><path d="M266 174V166"/><path d="M274 174V158"/><path d="M282 174V152"/><path d="M290 174V160"/></g>
 </g>
 </svg>

@@ -6,7 +6,6 @@ firmware_codec_vectors.json holds what the modules it stands in for return on sy
 sections, depacked streams and their refusals, .syx framing, ColdFire instruction sweeps)."""
 import hashlib
 import json
-import os
 from pathlib import Path
 import re
 import struct
@@ -22,7 +21,6 @@ import firmware_codec  # noqa: E402
 from firmware_codec import aplib, coldfire, elz, transport  # noqa: E402
 
 VECTORS = json.loads((Path(__file__).with_name('firmware_codec_vectors.json')).read_text())
-UPSTREAM = Path(os.environ.get('ELEKLOADER_UPSTREAM', Path.home() / '.cache/modwerk-upstream/elekloader'))
 
 
 def sha(data):
@@ -205,56 +203,40 @@ class Install(unittest.TestCase):
     def tearDown(self):
         self.folder.cleanup()
 
-    def test_the_checkout_runs_with_this_codec_and_none_of_its_own(self):
+    def test_the_builder_is_served_and_a_checkout_is_never_read(self):
         run = python(self.checkout, '''
             firmware_codec.use_elekloader(CHECKOUT)
-            assert sys.path[0] == CHECKOUT
+            assert CHECKOUT not in sys.path
             from elekloader import formats, devices
-            import elekloader, elekloader.codec.aplib
-            from firmware_codec import aplib, elz, transport, coldfire
-            assert (formats.aplib, formats.elz, formats.transport, devices.decoder()) == (aplib, elz, transport, coldfire)
-            assert elekloader.codec.aplib is aplib and elekloader.isa.coldfire is coldfire
-            assert aplib.__spec__.name == 'firmware_codec.aplib'
-            assert not any(m.__file__.startswith(CHECKOUT) for n, m in sys.modules.items()
-                           if n.startswith(('elekloader.codec', 'elekloader.isa')) and getattr(m, '__file__', None))
+            import elekloader, elekloader.codec.aplib, elekloader.isa.coldfire, firmware_builder.formats
+            from firmware_codec import aplib, coldfire
+            assert formats is firmware_builder.formats and elekloader.codec.aplib is aplib and elekloader.isa.coldfire is coldfire
+            assert not any(getattr(m, '__file__', None) and m.__file__.startswith(CHECKOUT) for m in list(sys.modules.values()))
             firmware_codec.use_elekloader(CHECKOUT)  # again: idempotent
             print('ok')
         ''')
         self.assertEqual((run.returncode, run.stdout.strip()), (0, 'ok'), run.stderr)
 
-    def test_refuses_a_codec_the_checkout_already_imported(self):
+    def test_the_reference_checkout_refuses_a_codec_it_already_imported(self):
         (self.checkout / 'elekloader/codec/__init__.py').write_text('')
         (self.checkout / 'elekloader/codec/aplib.py').write_text('')
         run = python(self.checkout, '''
             sys.path.insert(0, CHECKOUT)
             import elekloader.codec.aplib
-            firmware_codec.use_elekloader(CHECKOUT)
+            firmware_codec.use_reference_checkout(CHECKOUT)
         ''')
         self.assertNotEqual(run.returncode, 0)
         self.assertIn('was imported before firmware_codec.install_in_elekloader()', run.stderr)
 
-    def test_inputs_name_this_package_and_not_the_checkouts_codec(self):
+    def test_inputs_name_the_builder_and_this_package(self):
         found = firmware_codec.inputs(self.checkout)
-        self.assertEqual(sorted(found), sorted(['upstream/elekloader/__init__.py', 'upstream/elekloader/formats.py',
-                                                'upstream/elekloader/devices.py'] +
+        self.assertEqual(sorted(found), sorted(['sdk/firmware_builder/' + p.relative_to(firmware_codec.BUILDER).as_posix() for p in firmware_codec.builder_inputs()] +
                                                ['sdk/firmware_codec/' + p.name for p in firmware_codec.sources()]))
+        self.assertIn('sdk/firmware_builder/link.py', found)
+        self.assertFalse(any(name.startswith('upstream/') for name in found))
         self.assertEqual(found['sdk/firmware_codec/aplib.py'], sha((ROOT / 'sdk/firmware_codec/aplib.py').read_bytes()))
         self.assertEqual({p.name for p in firmware_codec.sources()},
                          {'__init__.py', 'aplib.py', 'elz.py', 'transport.py', 'coldfire.py'})
-
-    @unittest.skipUnless((UPSTREAM / 'elekloader/syx.py').is_file(), 'needs the pinned Elekloader checkout')
-    def test_the_pinned_checkout_runs_with_this_codec(self):
-        run = python(UPSTREAM, '''
-            firmware_codec.use_elekloader(CHECKOUT)
-            from elekloader import elek, formats, syx
-            from elekloader.devices import devices
-            import firmware_codec.aplib, firmware_codec.elz, firmware_codec.transport, firmware_codec.coldfire
-            assert syx.aplib is firmware_codec.aplib and syx.elz is firmware_codec.elz and syx.transport is firmware_codec.transport
-            assert elek.aplib is firmware_codec.aplib and elek.elz is firmware_codec.elz
-            assert {d.decoder() for d in devices() if d.isa == 'coldfire'} == {firmware_codec.coldfire}
-            print('ok')
-        ''')
-        self.assertEqual((run.returncode, run.stdout.strip()), (0, 'ok'), run.stderr)
 
 
 SCANNED = ('scripts', 'sdk', 'bin', 'tools', '.github')
@@ -309,7 +291,6 @@ class EveryScript(unittest.TestCase):
                              if not (name in NAMES_ONLY and why == 'names the checkout\'s codec or decoder files')]
         self.assertEqual(problems, [])
         self.assertIn('sdk/machines/octatrack/elekloader/build_core.py', users)  # the scan sees the builders
-        self.assertIn('scripts/verify-octatrack-elemods.mjs', users)  # and Python inside Node scripts
         for name, receipt in RECEIPT_PINNED.items():
             self.assertIn(sha((ROOT / name).read_bytes()), (ROOT / receipt).read_text(), name + ' is no longer pinned there')
             self.assertNotIn('use_elekloader(', (ROOT / name).read_text(), name + ' uses the codec now: drop it here')

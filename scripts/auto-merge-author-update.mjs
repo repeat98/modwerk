@@ -13,8 +13,15 @@ const template = readFileSync(new URL('../.github/pull_request_template.md', imp
 const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()
 const pulls = await pages(api, '/pulls?state=open')
 for (const candidate of pulls.filter(pr => pr.head?.sha === event.head && pr.base?.ref === 'main' && (!event.number || pr.number === event.number))) {
+  if (event.source && (candidate.head.repo?.id !== event.source.id || candidate.head.ref !== event.source.branch)) continue
   const pr = await api('/pulls/' + candidate.number)
+  if (pr.state !== 'open' || pr.base.ref !== 'main' || pr.head.sha !== event.head) continue
   if (pr.draft || !authorRequestedRelease(pr.body) || pr.base.repo.full_name !== repository) continue
+  // A push also starts the description check. If it wins the race, the module workflow will take its own turn.
+  if (event.source) {
+    const runs = await api('/actions/workflows/module-pr.yml/runs?event=pull_request&head_sha=' + event.head + '&per_page=1')
+    if (runs.workflow_runs[0]?.conclusion !== 'success') continue
+  }
   const base = (await api('/git/ref/heads/main')).object.sha, head = pr.head.sha
   if (git('rev-parse', 'HEAD') !== base) throw new Error('Main changed before author authorization; rebase and rerun checks.')
   // Fetch objects into a private ref without checkout, credentials, npm or module execution.

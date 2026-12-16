@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="576" viewBox="0 0 320 192" role="img" aria-labelledby="title description">
+  <title id="title">LFO View — see and set the LFOs on the knob they move</title>
+  <desc id="description">Original illustration: an LFO wave feeds a parameter knob; a ring around the knob spans the range the LFO reaches and a dot marks the value heard now. Three trig squares pick LFO 1 to 3. This is an illustration, not an Octatrack screenshot.</desc>
+  <rect width="320" height="192" fill="#232328"/>
+  <path d="M0 52H320M0 97H320M0 142H320M64 0V192M128 0V192M192 0V192M256 0V192" stroke="#ffffff" stroke-opacity=".035" stroke-width=".7"/>
+  <g fill="none" stroke="#b5a0ff" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M26 82C36 52 46 52 56 82S76 112 86 82S106 52 116 82" stroke-width="2.3"/>
+    <path d="M26 82H116" stroke-opacity=".2" stroke-width="1.3"/>
+    <path d="M128 82H168" stroke-opacity=".4" stroke-width="1.3" stroke-dasharray="3 4"/>
+    <path d="M168 82l-6-4M168 82l-6 4" stroke-opacity=".4" stroke-width="1.3"/>
+    <circle cx="222" cy="82" r="30" stroke-opacity=".2" stroke-width="1.3"/>
+    <circle cx="222" cy="82" r="20" stroke-width="2.3"/>
+    <path d="M222 82L208 68" stroke-width="2.3"/>
+    <path d="M192.4 77.0A30 30 0 0 1 247.9 67.0" stroke-width="3.2"/>
+  </g>
+  <g fill="#b5a0ff">
+    <circle cx="86" cy="82" r="2.6"/>
+    <circle cx="232.6" cy="53.9" r="3.4"/>
+  </g>
+  <rect x="190" y="132" width="10" height="10" rx="2" fill="#b5a0ff"/>
+  <rect x="207" y="132" width="10" height="10" rx="2" fill="#b5a0ff"/>
+  <rect x="224" y="132" width="10" height="10" rx="2" fill="#2c2837" stroke="#b5a0ff" opacity=".4"/>
+  <text x="190" y="124" fill="#b5a0ff" fill-opacity=".52" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7" letter-spacing=".7">LFO 1 2 3</text>
+  <text x="26" y="166" fill="#b5a0ff" fill-opacity=".52" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" letter-spacing=".7">SEE AND SET THE LFOS ON THE KNOB THEY MOVE</text>
+</svg>

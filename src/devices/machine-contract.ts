@@ -56,6 +56,10 @@ export type MachineProfile = {
   maintainers?: string[]
   /** Immutable GitHub user IDs empowered to merge first releases on this device. */
   deviceReviewers?: number[]
+  /** The GitHub logins who maintain this device, each shown with their Ko-fi on the support page and their own row on
+   * Picks (docs/KOFI_WEBHOOK.md). Naming someone here grants no review or merge rights; `maintainers` and
+   * `deviceReviewers` do that. */
+  deviceMaintainers?: string[]
   sdk?: {
     platform: MachinePlatform
     modules: string
@@ -104,7 +108,7 @@ function https(value: unknown, path: string): string {
 }
 
 export function parseMachineProfile(value: unknown): MachineProfile {
-  const item = object(value, 'machine', ['schemaVersion', 'id', 'order', 'name', 'status', 'summary', 'steps', 'art'], ['family', 'variants', 'firmware', 'research', 'sdk', 'stack', 'maintainers', 'deviceReviewers'])
+  const item = object(value, 'machine', ['schemaVersion', 'id', 'order', 'name', 'status', 'summary', 'steps', 'art'], ['family', 'variants', 'firmware', 'research', 'sdk', 'stack', 'maintainers', 'deviceReviewers', 'deviceMaintainers'])
   if (item.schemaVersion !== 1) fail('machine.schemaVersion', 'expected 1')
   const id = text(item.id, 'machine.id', 40)
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(id) || id === 'all') fail('machine.id', 'expected a lowercase kebab-case id other than "all"')
@@ -138,6 +142,14 @@ export function parseMachineProfile(value: unknown): MachineProfile {
       return name
     })
     if (new Set(profile.maintainers.map(name => name.toLowerCase())).size !== profile.maintainers.length) fail('machine.maintainers', 'lists a login twice')
+  }
+  if (item.deviceMaintainers !== undefined) {
+    profile.deviceMaintainers = list(item.deviceMaintainers, 'machine.deviceMaintainers', 1, 8).map((login, index) => {
+      const name = text(login, 'machine.deviceMaintainers[' + index + ']', 39)
+      if (!/^[A-Za-z0-9](?:-?[A-Za-z0-9])*$/.test(name)) fail('machine.deviceMaintainers[' + index + ']', 'expected a GitHub login')
+      return name
+    })
+    if (new Set(profile.deviceMaintainers.map(name => name.toLowerCase())).size !== profile.deviceMaintainers.length) fail('machine.deviceMaintainers', 'lists a login twice')
   }
 
   // A machine's status must agree with what it claims: mods need firmware, an SDK and every step done.

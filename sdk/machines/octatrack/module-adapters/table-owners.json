@@ -28,6 +28,15 @@
    "reviewedSha256": "64253fe395c591777ac01c89ceceb5f5166b64e81dbc5addcb47feda7c987009",
    "approval": "repeat98, 25 Nov 2026: Mute Modes 0.2.4 table owner approved for package 7542f10c, declaration 64253fe3 (\"We can do that base change and push the mute modes update\", in the session that built it); base 0.8.2 admits 0.2.2, 0.2.3 and 0.2.4",
    "sourceRoot": "sdk/machines/octatrack/module-adapters/table-owners/mute-modes/0.2.4/source"
+  },
+  {
+   "module": "mute-modes",
+   "package": "sdk/machines/octatrack/module-adapters/table-owners/mute-modes/0.2.5/mute-modes.mwrm",
+   "declaration": "sdk/machines/octatrack/module-adapters/table-owners/mute-modes/0.2.5/declaration.json",
+   "recipe": "sdk/machines/octatrack/module-adapters/table-owners/mute-modes/0.2.5/recipe.json",
+   "reviewedSha256": "8683b0955a8978f58a7e8959ef261e89f037b8fcb76fd40002a5631ebff9062f",
+   "approval": "repeat98, 3 Dec 2026: Mute Modes 0.2.5 table owner approved for package 0c80d1a1, declaration 8683b095 (https://github.com/repeat98/modwerk/pull/2564#issuecomment-7372876693); the base is rebuilt with it before 0.2.5 publishes",
+   "sourceRoot": "sdk/machines/octatrack/module-adapters/table-owners/mute-modes/0.2.5/source"
   }
  ]
 }

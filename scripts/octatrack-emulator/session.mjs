@@ -2,7 +2,9 @@
 // so every wait in device:test means the same as on the unit, served by `npm run device -- serve --emulator`.
 //
 //   npm run device:emulator -- --image MAIN.raw [--emulator PATH] [--dsp] [--mki] [--dir DIR]  # until Ctrl-C; --mki: an MKI
+//   --dsp on macOS runs the cores in lockstep (no --dsp-rt); --real-time or --lockstep chooses either on any system
 //   npm run device:emulator -- --image MAIN.raw -- npm run test:procedure -- <module id>        # the procedure on it, then stop
+//   ... --card CARD.img --set SET --project NAME                                              # a CF card image (a copy is used): a saved set restores, a base's set trial runs
 //
 // --image is a development twin's MAIN.raw (build_core.py --dev; your own OS stays on your computer). --emulator is the adapted
 // ot_emu from scripts/octatrack-emulator/build.py (MODWERK_OT_EMU); the plain port refuses a USB trial on a current twin.
@@ -10,7 +12,7 @@
 // after `--` gets the session in its environment (MODWERK_UNIT=emulator, MODWERK_SHARE_SOCKET, MODWERK_DEV_SOCKET), so
 // test:procedure runs its unit steps on the emulator and labels them so. Emulator results never count as hardware evidence.
 import { spawn } from 'node:child_process'
-import { existsSync, mkdirSync, rmSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
@@ -19,9 +21,18 @@ import { pathToFileURL } from 'node:url'
 const ROOT = resolve(import.meta.dirname, '../..')
 
 /** ot_emu's arguments: the line protocol on stdin (so `pace on` can tie emulated time to the wall clock), the USB bench. An MKII
- * unless `mki`: stock then takes the MKI's panel and its gestures (no PART key; device.mjs part() and the Part menu, #2099). */
-export function emulatorArgs({ image, bench, dsp = false, mki = false }) {
-  return ['--interactive', '--image', image, '--usb-host', bench, '--max', '400000000000', ...(mki ? [] : ['--mkii']), ...(dsp ? ['--dsp', '--dsp-rt', '--frame'] : [])]
+ * unless `mki`: stock then takes the MKI's panel and its gestures (no PART key; device.mjs part() and the Part menu, #2099).
+ * With `card`, a CF card image and the set and project it loads: without one the base's card gate never opens, so a saved set
+ * is never restored and a whole-set offer is refused. */
+export const LOCKSTEP_DEFAULT = process.platform === 'darwin'
+
+/** `lockstep` runs the DSP cores in step with the ColdFire instead of on their own threads (`--dsp-rt`): on macOS the real-time
+ * mode cannot start (shm_open: ot_emu's segment names pass the 31-character limit) or, with them shortened, left the frame
+ * interrupt at 0 frames, while lockstep ran it (10 December 2026, scripts/octatrack-emulator/README.md). */
+export function emulatorArgs({ image, bench, dsp = false, mki = false, card, set, project, lockstep = LOCKSTEP_DEFAULT }) {
+  return ['--interactive', '--image', image, '--usb-host', bench, '--max', '400000000000', ...(mki ? [] : ['--mkii']),
+    ...(dsp ? ['--dsp', ...(lockstep ? [] : ['--dsp-rt']), '--frame'] : []),
+    ...(card ? ['--card', card, '--set', set, '--project', project] : [])]
 }
 
 /** The sockets of a session in DIR, and the environment the unit's tools need to use it. */
@@ -44,9 +55,12 @@ async function until(test, ms, what, failed = () => null) {
 /** Start a session: ot_emu on IMAGE, settled, and `device.mjs serve --emulator` sharing it. Resolves once the shared and line
  * sockets exist, with stop() (ends both and removes the sockets) and `ended`, which resolves with a line when either process
  * stops by itself. `log` takes what both print (ot_emu's stderr); `spawn` and `exists` are the tests' seams. */
-export async function startSession({ emulator, image, dsp = false, mki = false, dir, settle = 20, log = text => process.stderr.write(text),
-  spawn: run = spawn, exists = existsSync, bootMs = 180000 }) {
+export async function startSession({ emulator, image, dsp = false, mki = false, lockstep = LOCKSTEP_DEFAULT, dir, settle = 20, log = text => process.stderr.write(text),
+  card, set, project, spawn: run = spawn, exists = existsSync, bootMs = 180000 }) {
   mkdirSync(dir, { recursive: true })
+  if (card && !(set && project)) throw new Error('--card needs --set and --project: the set and project on the card to load')
+  const copy = card && join(dir, 'card.img') // the emulator writes the card: a copy, so the fixture stays as it was
+  if (copy) copyFileSync(card, copy)
   const sockets = sessionSockets(dir)
   for (const path of Object.values(sockets)) rmSync(path, { force: true })
   const children = [], exited = new Map()
@@ -66,10 +80,11 @@ export async function startSession({ emulator, image, dsp = false, mki = false, 
     await Promise.race([Promise.all(running.map(({ child }) => new Promise(r => child.once('exit', r)))), wait(10000)])
     for (const { child, name } of running) if (!exited.has(name)) child.kill('SIGKILL')
     for (const path of Object.values(sockets)) rmSync(path, { force: true })
+    if (copy) rmSync(copy, { force: true })
   }
   try {
     // 1. The emulator, its emulated time following the wall clock from the start (`pace on`, its stdin left open).
-    const emu = run(emulator, emulatorArgs({ image: resolve(image), bench: sockets.bench, dsp, mki }), { stdio: ['pipe', 'pipe', 'pipe'] })
+    const emu = run(emulator, emulatorArgs({ image: resolve(image), bench: sockets.bench, dsp, mki, card: copy, set, project, lockstep }), { stdio: ['pipe', 'pipe', 'pipe'] })
     let ready = false
     emu.stdout?.on('data', data => { if (/^ready /m.test(data.toString())) ready = true })
     watch(emu, 'ot_emu', { stdout: false })
@@ -96,10 +111,11 @@ async function main() {
   const split = process.argv.indexOf('--')
   const own = split < 0 ? process.argv.slice(2) : process.argv.slice(2, split), command = split < 0 ? [] : process.argv.slice(split + 1)
   const { values } = parseArgs({ args: own, options: { image: { type: 'string' }, emulator: { type: 'string' }, dsp: { type: 'boolean' },
-    mki: { type: 'boolean' }, dir: { type: 'string' }, settle: { type: 'string', default: '20' } } })
+    lockstep: { type: 'boolean' }, 'real-time': { type: 'boolean' }, mki: { type: 'boolean' }, dir: { type: 'string' }, settle: { type: 'string', default: '20' }, card: { type: 'string' },
+    set: { type: 'string' }, project: { type: 'string' } } })
   const emulator = values.emulator ?? process.env.MODWERK_OT_EMU
   if (!values.image || !emulator) {
-    console.error('Usage: npm run device:emulator -- --image MAIN.raw --emulator OT_EMU [--dsp] [--mki] [--dir DIR] [--settle 20] [-- COMMAND…]\n' +
+    console.error('Usage: npm run device:emulator -- --image MAIN.raw --emulator OT_EMU [--dsp [--lockstep | --real-time]] [--mki] [--dir DIR] [--settle 20] [--card CARD.img --set SET --project NAME] [-- COMMAND…]\n' +
       '(MODWERK_OT_EMU names the adapted ot_emu from scripts/octatrack-emulator/build.py; docs/TEST_PROCEDURE.md, "One set of cases, two targets")')
     process.exit(2)
   }
@@ -107,7 +123,9 @@ async function main() {
   const end = async code => { await session?.stop(); process.exit(code) }
   process.on('SIGINT', () => end(130)); process.on('SIGTERM', () => end(143))
   try {
-    session = await startSession({ emulator, image: values.image, dsp: values.dsp, mki: values.mki, settle: Number(values.settle),
+    session = await startSession({ emulator, image: values.image, dsp: values.dsp, mki: values.mki,
+      lockstep: values.lockstep ? true : values['real-time'] ? false : LOCKSTEP_DEFAULT, settle: Number(values.settle),
+      card: values.card && resolve(values.card), set: values.set, project: values.project,
       dir: resolve(values.dir ?? join(tmpdir(), 'mw-emu-' + process.pid)) })
   } catch (error) { console.error(error.message); process.exit(1) }
   session.ended.then(why => { console.error(why); end(1) })

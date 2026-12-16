@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { OctatrackLink, RECONNECT_WAIT_MS, type LinkDiagnostic } from '../engine/elekloader/octatrack-link'
 import { fakeSession, fakeUnit } from '../dev/octatrack-link-fake'
-import { collectOctatrackDiagnostics, changeDiagnosticSharing, diagnosticPreference } from './octatrack-diagnostics'
+import { dt2Reporter, collectOctatrackDiagnostics, changeDiagnosticSharing, diagnosticPreference } from './octatrack-diagnostics'
 import { api, apiFetch, post } from './api'
 import { countOctatrackAction } from './usage'
-import { OCTATRACK_DIAGNOSTICS_VERSION as version } from './octatrack-diagnostics-contract'
+import { DT2_STATUS_VERSION, OCTATRACK_DIAGNOSTICS_VERSION as version } from './octatrack-diagnostics-contract'
 vi.mock('./api',()=>{
   const api=vi.fn(),apiFetch=vi.fn(),post=vi.fn()
   return {api,apiFetch,post,scopedApi:()=>({current:()=>true,request:(path:string,options?:RequestInit)=>options?.method==='PUT'?post(path,JSON.parse(String(options.body)),'PUT'):api(path,options),fetch:apiFetch})}
@@ -23,6 +23,26 @@ async function fixture() {
   return {health,emit:(event:LinkDiagnostic)=>listener?.(event)}
 }
 describe('beta diagnostic collection',()=>{
+  it('only sends DT2 status with its own permission, keeps Octatrack inventory out and forgets a withdrawn scope', async () => {
+    enabled = true
+    await fixture()
+    expect(dt2Reporter()).toBeUndefined()
+    vi.mocked(post).mockResolvedValueOnce({ ...consent(), version: DT2_STATUS_VERSION } as never)
+    expect(await changeDiagnosticSharing(true, true)).toBe(true)
+    const send = dt2Reporter()!
+    const event = { event: 'dt2_status', machine: 'digitakt-ii', phase: 'ready',
+      set: { crc: 7, bytes: 92 }, dt2: { signal: 'connected', ticks: 11, ageSeconds: 0 } } as const
+    send(event)
+    await vi.advanceTimersByTimeAsync(0)
+    const body = JSON.parse(String(vi.mocked(apiFetch).mock.calls[0][1]?.body))
+    expect(body).toMatchObject({ version: DT2_STATUS_VERSION, data: event })
+    expect(body.data.modules).toBeUndefined()
+    expect(body.data.client).toBeDefined()
+    expect(await changeDiagnosticSharing(true)).toBe(true)
+    expect(dt2Reporter()).toBeUndefined()
+    send(event)
+    expect(apiFetch).toHaveBeenCalledTimes(1)
+  })
   it('makes no diagnostic reads or uploads before opt-in, but counts fixed sync actions',async()=>{
     const {health,emit}=await fixture()
     emit({event:'sync_started',phase:'sending',base:'a'.repeat(64)})

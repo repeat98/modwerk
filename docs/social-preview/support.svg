@@ -1,0 +1,40 @@
+<!-- Modwerk link preview, support. Full sleeve: paper, ink and one spot ink (vermilion). The renderer inserts the brand mark. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <style>.k{fill:#1e1c1a}.s{fill:#e0543a;mix-blend-mode:multiply}.p{fill:#e9e3d6}.c{fill:none;stroke:#1e1c1a;stroke-width:16;stroke-linecap:round;stroke-linejoin:round}</style>
+  <defs>
+    <pattern id="ht" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle class="k" cx="5" cy="5" r="3"/></pattern>
+    <filter id="cut" filterUnits="userSpaceOnUse" x="-40" y="-40" width="1280" height="710" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="3" seed="7"/><feDisplacementMap in="SourceGraphic" scale="10" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="cut-s" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="3" seed="3"/><feDisplacementMap in="SourceGraphic" scale="6" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="grain" filterUnits="userSpaceOnUse" x="0" y="0" width="1200" height="630" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.45" numOctaves="2" seed="11" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.118  0 0 0 0 0.11  0 0 0 0 0.102  0.24 0 0 0 -0.065"/></filter>
+  </defs>
+  <rect class="p" width="1200" height="630"/>
+
+  <!-- A tip jar of coins: a big vermilion coin sinks behind its rim, the next one falls in from the top edge. Lifted coins cast farther shadows. -->
+  <g filter="url(#cut)">
+    <g transform="translate(-16 16)" fill="url(#ht)"><path d="M786 182H1104V206C1104 232 1166 232 1166 262V430A44 44 0 0 1 1122 474H768A44 44 0 0 1 724 430V262C724 232 786 232 786 206Z"/><rect x="768" y="146" width="354" height="44" rx="16"/></g>
+    <circle cx="1116" cy="28" r="62" fill="url(#ht)"/>
+    <circle class="p" cx="1140" cy="4" r="62"/><circle class="k" cx="1140" cy="4" r="47"/><circle class="p" cx="1140" cy="4" r="31"/><circle cx="1140" cy="4" r="31" fill="url(#ht)"/>
+    <circle cx="894" cy="94" r="92" fill="url(#ht)"/>
+    <circle class="p" cx="918" cy="70" r="92"/><circle class="s" cx="918" cy="70" r="92"/>
+    <circle class="k" cx="918" cy="70" r="69"/>
+    <circle class="p" cx="918" cy="70" r="48"/><circle class="s" cx="918" cy="70" r="48"/>
+    <path class="k" d="M786 182H1104V206C1104 232 1166 232 1166 262V430A44 44 0 0 1 1122 474H768A44 44 0 0 1 724 430V262C724 232 786 232 786 206Z"/>
+    <rect class="k" x="768" y="146" width="354" height="44" rx="16"/>
+    <circle class="p" cx="858" cy="322" r="56"/><circle class="k" cx="858" cy="322" r="41"/><circle class="p" cx="858" cy="322" r="26"/><circle cx="858" cy="322" r="26" fill="url(#ht)"/><circle class="p" cx="980" cy="314" r="56"/><circle class="k" cx="980" cy="314" r="41"/><circle class="p" cx="980" cy="314" r="26"/><circle cx="980" cy="314" r="26" fill="url(#ht)"/><circle class="p" cx="798" cy="404" r="54"/><circle class="k" cx="798" cy="404" r="40"/><circle class="p" cx="798" cy="404" r="25"/><circle cx="798" cy="404" r="25" fill="url(#ht)"/><circle class="p" cx="918" cy="398" r="54"/><circle class="k" cx="918" cy="398" r="40"/><circle class="p" cx="918" cy="398" r="25"/><circle cx="918" cy="398" r="25" fill="url(#ht)"/><circle class="p" cx="1038" cy="406" r="54"/><circle class="k" cx="1038" cy="406" r="40"/><circle class="p" cx="1038" cy="406" r="25"/><circle cx="1038" cy="406" r="25" fill="url(#ht)"/>
+    <rect class="p" x="1126" y="272" width="20" height="84" rx="10"/>
+  </g>
+
+  <!-- Words. Mark tile 78 at (56 52); kicker 226; headline 96/90 at 328 and 418; supporting line 472; bottom row 568. -->
+  <g filter="url(#cut-s)"><rect class="k" x="56" y="52" width="78" height="78" rx="16"/></g>
+  <g transform="translate(62 58)"><!-- MODWERK_MARK --></g>
+  <g fill="#1e1c1a" font-family="Host Grotesk, sans-serif" font-weight="700">
+    <text x="154" y="107" font-size="46" letter-spacing="-1">Modwerk</text>
+    <text x="56" y="226" fill="#a83f2b" font-size="28" font-weight="600">Keep it running</text>
+    <g font-size="96" letter-spacing="-3"><text x="52" y="328">Support</text><text x="52" y="418">Modwerk.</text></g>
+    <text x="56" y="472" fill="#2d2d2d" font-size="30" font-weight="500">Free for everyone, paid for by those who can.</text>
+    <text x="56" y="568" font-size="26" font-weight="600">Tips · Hosting · Maintainers · Help out</text>
+    <text x="1144" y="568" font-size="28" text-anchor="end">modwerk.app/support</text>
+  </g>
+
+  <rect width="1200" height="630" filter="url(#grain)"/>
+</svg>

@@ -1,0 +1,13 @@
+{
+  "kind": "owner-approved-update",
+  "id": "scat-johnson",
+  "version": "0.1.3-experimental",
+  "approvedBy": "repeat98",
+  "approvedOn": "2026-12-07",
+  "waived": [
+    "current-build-hardware"
+  ],
+  "sourceSha256": "c1dfcf816d353a4410bb0c14cd84987cdc6934126cdda549388119347424c5ba",
+  "ownerStatement": "Yes, release 0.1.3.",
+  "reason": "0.1.3 makes a hit under the stopped flag count as PLAY's only for 8 calls (about 3 ms), so a track played by hand while stopped no longer keeps the next PLAY from starting at step 0. Package 55391fe6 was measured on the owner's MKII (development twin 17abd3e0 with the stream channel in RAM, T4 FX2, MAIN over USB): nine PLAYs after stops of 1.3 to 3.7 s, two of them after TRACK+PLAY 1.5 s and 2.5 s before PLAY, had every gate edge of the first 300 ms at the same time; and seven PLAYs after stops of 0.6 to 5 s at the owner's knobs, on a slot that got the module by an install, gave the same pattern. Waived: the test procedure (scripted pass, soak, price and curve) on this exact package; the cost model (perf.py) was not rerun, the change is a decrement and a compare on calls while stopped."
+}

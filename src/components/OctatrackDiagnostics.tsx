@@ -28,11 +28,17 @@ export function OctatrackDiagnosticsSettings({username}: {username?: string | nu
   async function share() { if (await changeDiagnosticSharing(true)) count('shared') }
   return <section className="octatrack-diagnostics" aria-label="Diagnostics">
     <h3>Diagnostics</h3>
-    <p>{state.enabled ? 'You’re helping me find browser, build and Octatrack sync problems.' : 'Help me find browser, build and Octatrack sync problems by sharing private technical reports.'}</p>
+    <p>{state.enabled ? 'You’re helping me find browser, build, Octatrack sync, Analog Rytm, Model:Cycles and Digitakt II problems.' : 'Help me find browser, build, Octatrack sync, Analog Rytm, Model:Cycles and Digitakt II problems by sharing private technical reports.'}</p>
     {state.enabled && username && <p className="link-hint">They reach me as @{username}. {/^member_[a-z0-9]+$/i.test(username)
       ? <>That name was made up by the site: <a href="#account">choose your own</a>, ideally your Discord name, so I can match your messages to them.</>
       : 'Use the same name on Discord, so I can match your messages to them.'}</p>}
     <DiagnosticDetails/>
+    {state.enabled && <p className="link-hint">
+      {state.dt2Status ? 'Live Digitakt II readings are included.' : 'Live Digitakt II readings are off. Include load, playback, module and connection readings while its page is open.'}{' '}
+      <button type="button" className="text-button" disabled={privacy || !state.ready || state.busy} onClick={() => void changeDiagnosticSharing(true, !state.dt2Status)}>
+        {state.dt2Status ? 'Stop sharing live readings' : 'Include live Digitakt II readings'}
+      </button> Changing this choice renews sharing for 90 days.
+    </p>}
     {/* link-trail.ts TRAIL_EVENTS */}
     <p className="link-hint">Whether you share or not, this page keeps the last 100 USB events of your Octatrack in memory until it is reloaded, so you can copy or save them after an error. They stay on this computer unless you copy, save or attach them to a problem report you post.</p>
     {link && <p><SupportActions link={link} what="Saved from Diagnostics" /></p>}
@@ -60,6 +66,7 @@ export function OctatrackDiagnosticsAdmin() {
       {steps.funnel.map(row=><p key={row.event}>{STEP_NAMES[row.event]}: {row.count}</p>)}
       <p>Failed: {steps.failures.length ? steps.failures.map(row=>row.detail+' '+row.count).join(' · ') : 'none'}</p>
       {steps.guideSteps.length > 0 && <p>Guide steps reached (runs): {steps.guideSteps.map(row=>row.step+' '+row.count).join(' · ')}</p>}
+      {steps.dt2GuideSteps.length > 0 && <p>Digitakt II guide steps reached (runs): {steps.dt2GuideSteps.map(row=>row.step+' '+row.count).join(' · ')}</p>}
       {steps.syncFailures.length > 0 && <p>Failed syncs by reason: {steps.syncFailures.map(row=>row.detail+' '+row.count).join(' · ')}</p>}
       {steps.invitations.map(row=><p key={row.placement}>Invitation, {row.placement}: shown {row.shown} · shared {row.shared} · not now {row.notNow}{row.rate !== null && <> · {row.rate} % shared</>}</p>)}
     </details>}

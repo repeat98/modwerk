@@ -1,10 +1,78 @@
 # Improved AMP: testing
 
-Improved AMP 0.1.2-experimental (0.1.1-experimental from "0.1.1: the UI task's functions built cold" down, 0.1.0-experimental from "The package's own image flashed: IA15" down), Analog Rytm MKII OS 1.74, on the Modwerk base (core-ar2 0.7) with the
+Improved AMP 0.1.3-experimental (0.1.2-experimental from "0.1.2: stock's hold compare without a table" down, 0.1.1-experimental from "0.1.1: the UI task's functions built cold" down, 0.1.0-experimental from "The package's own image flashed: IA15" down), Analog Rytm MKII OS 1.74, on the Modwerk base (core-ar2 0.7) with the
 amp record hook. The sections from "Unit, ED02" down record the module's builds under its earlier name,
 Improved Envelopes (symbols `envelopes_*`, now `improved_amp_*`; HLD then read in ms). "ENV RESET AMP
 pre-fade" records the pre-fade's builds from before it moved into this module. The test builds' `.syx`
 files stayed on the tester's computer.
+
+## 0.1.3: ENV RESET AMP's fade at twice the rate, 4 Dec 2026
+
+The change: the pre-fade's rate words in `src/pre-fade.s` go from exponent 6 to exponent 5
+(`0xb006a7ec`/`0x3006a7ec` to `0xb005a7ec`/`0x3005a7ec`), twice the rate. Nothing else in the module
+reads them: `follow()` decodes any rate word, and the window (10 blocks, 6.7 ms) and the retrig
+half-spacing count blocks, not the ramp. Fingerprint (as below, the same seven files):
+`3fcc0ffa…c076`, `evidence.sourceSha256`. The test builds' `.syx` files stayed on the tester's
+computer.
+
+- **Why.** On 4 December 2026 the author's rig (Unit rig, below) put nine sequenced BD trigs 250 ms
+  apart on a voice still at the top of its hold (ATK 0, HLD 4 steps), ENV RESET AMP, on BD HARD
+  (stock), BD ANALOG (Analog BD 0.2.3) and a third BD machine. With 0.1.2's rate the voice was still 6
+  to 17 dB above silence when the next hit sounded (Hilbert envelope, 1 ms smoothing; the ramp took
+  about 7.5 ms from the top against the level model's 4 ms, longer than the window).
+- **Unit rig.** ER02 (sha256 `dcb0b1d6…fa30`, unpacked CRC `964f4d0c`): the same 25-module private set
+  as the run above on the development base with the USB test link (`22c40a35`), with this release's
+  fade and a private speed-up of the trig scan's idle path that is not in this release. Loaded to RAM on
+  the author's Analog Rytm MKII and run by the automated rig with the author's go, scratch project, the
+  main outputs recorded through an audio interface (inputs 11/12, 48 kHz). The same case, and two
+  retrig cases on BD HARD (four strikes a trig, HLD holding each into the next; 120 and 200 BPM).
+  - Peak level in 0.5 ms bins before every trig after the first, on all three machines: the voice falls
+    from the top to silence in about 2 ms, starting about 6.5 ms before the hit, and stays silent 4 to
+    5 ms. What remains there is a slow offset from the interface's input settling: with a straight
+    line taken out, the signal over the 3.5 ms before each hit is -93 to -103 dBFS (RMS) before every
+    later hit of every AMP take; at ENV RESET OFF it is -54 to -61 dBFS, the voice still sounding.
+  - The retrig cases: at AMP the same fall and gap before every strike after a pattern's first, 75
+    and 125 ms apart (-93 to -103 dBFS, 30 strikes); at OFF the voice still sounds there. Their own `dips` measure (a 30 dB fall of the peak) counts the
+    interface's offset as level, so it reads 9 of 15 and 0 of 9: a measure fault, not the module's.
+  - The attack stage (ATK 84, each hit still in its attack at the next trig): at AMP every hit
+    restarts the ramp, as for 0.1.2.
+- **Emulator.** IA20 (sha256 `578b518f…d745`: the Modwerk base's published plain variant `6dce8111`
+  and this release alone, linked by `scripts/link-image.mjs`) in rytm-emu `2ac0f1f` (the author's
+  local build): capture.json's two plans ran to 89 AMP page and 18 ENV RESET frames, and the three
+  committed captures came out byte for byte the same.
+- **Not run for 0.1.3:** this release alone on a unit (the rig ran it in the private set above), the
+  package flashed, a project save and load, a power cycle, the audio load (the fade's code is the
+  same size and runs the same instructions), pads and MIDI notes (no pre-fade, as before), a person
+  listening to the gap before each hit.
+
+## Test procedure, 0.1.3 (4 December 2026)
+
+Build: revision `d59de8c45c23` with this record's edits uncommitted (no source change), package `Rytm-IA20-os1.74.syx` SHA-256 `578b518f4adc9f4e633070b7bb7483222a06f9b28c100322e9f69f9377e3d745` (IA20, alone on the published plain base). `npm run test:procedure -- analog-rytm-mkii:improved-amp --no-unit --package ../amp-013/Rytm-IA20-os1.74.syx`, 30 s. Emulator results are not hardware evidence; only what ran on the unit is.
+
+| # | Step | Layer | Result |
+|---|---|---|---|
+| 1 | Software checks | host | passed (`npm run module:doctor -- improved-amp`) |
+| 2 | Beside every other module | contract | not run: the Rytm has no such gate yet; on the unit the fade ran beside 24 other modules (ER02) |
+| 3 | Name the build | host | passed: IA20 |
+| 4 | DSP cost model | contract | not run: Octatrack only |
+| 5 | Emulator rehearsal | emulator | not run from the runner: IA20's published base has no USB test link for the rig's cases; capture.json's plans replayed on IA20 to the committed screens byte for byte |
+| 6, 7, 10 | Read the unit, scripted pass, put back | unit | not run from the runner (`--no-unit`); the rig's cases ran on ER02 by hand (step 11) |
+| 8 | Soak | unit | not run: no Rytm soak yet |
+| 9 | Cost on the unit | unit | not run: the fade's code is the same size and runs the same instructions; only two constants change |
+| 11 | Agent by hand | unit | ER02 from RAM, the rig's three cases (0.1.3, above): passed by the peak level and the signal before each hit; the rig's own `dips` measure fails on the retrig cases (the interface's offset) |
+| 12 | Submitter's own stage | unit | the author's: not yet |
+
+Edge cases for this change (the pre-fade's ramp at twice the rate):
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| A trig on a voice at the top of its hold | The point of the change | Unit, ER02: nine trigs 250 ms apart, three BD machines, ENV RESET AMP and OFF | AMP: silent 4 to 5 ms before every later hit; OFF: still sounding |
+| A trig on a voice still in its attack | The ramp starts from wherever the attack is | Unit, ER02: ATK 84, each hit in its attack at the next trig | AMP: every hit restarts the ramp, as for 0.1.2 |
+| A retrig series (four strikes a trig) | Each strike's fade is its own | Unit, ER02: BD HARD at 120 BPM (125 ms apart) | AMP: silent before every later strike; OFF: still sounding |
+| A fast series (75 ms apart) | Less time between strikes | Unit, ER02: BD HARD at 200 BPM | AMP: silent before every later strike |
+| A roll faster than twice the fade | The code fades over half the spacing there | Not run on a unit | Not tested: a faster ramp only reaches silence sooner |
+| The level follower and the hold count | They read the fade record | Code review: `follow()` decodes any rate word; the hold count ignores the fade | Unchanged |
+| Pads and MIDI notes | No pre-fade, as before | Not run | Not tested; the code path is unchanged |
 
 ## 0.1.2: stock's hold compare without a table, 17 Nov 2026
 
