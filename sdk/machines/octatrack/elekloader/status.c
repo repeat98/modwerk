@@ -1243,6 +1243,12 @@ int modwerk_status_enc(int encoder, int delta)
 }
 
 /* Drawing: the frame is a quarter turn round, a row of 8 bytes per x, MSB first, pixel (x, y) at bit 63 - y. */
+/* Keep both intros in the flash slot by sharing the UI task's drawing
+ * helpers across the menu pages. Leave interrupts and admission at -O2. */
+#ifndef MODWERK_HOST
+#pragma GCC push_options
+#pragma GCC optimize ("Os")
+#endif
 static void fill(unsigned char *frame, unsigned x0, unsigned y0, unsigned x1, unsigned y1, int on) /* inclusive */
 {
     for (unsigned x = x0; x <= x1 && x < 128u; ++x)
@@ -1569,6 +1575,9 @@ static void memory_box(unsigned char *frame)
     }
 }
 /* transfer.c's dl_ui, reason 2 (DSP MEMORY FULL) or 3 (DSP FULL): 1 when the box shows instead of the bare popup. */
+#ifndef MODWERK_HOST
+#pragma GCC pop_options
+#endif
 int modwerk_status_refused(unsigned reason)
 {
     if ((open != CLOSED && open != MEMORY) || dl_refusal[1] > 15u || (reason == 3u) != (dl_refusal[0] == 1u)) return 0;
@@ -2001,6 +2010,9 @@ void modwerk_status_draw(unsigned char *frame)
     MW_STAMP(22); status_draw(frame); MW_STAMP(13);
 }
 #ifdef MODWERK_SETTINGS
+#ifndef MODWERK_HOST
+__attribute__((optimize("Os")))
+#endif
 static void settings_page(unsigned char *frame)
 {
     struct modwerk_setting_view view;

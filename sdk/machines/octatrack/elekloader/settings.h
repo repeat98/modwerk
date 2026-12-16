@@ -10,7 +10,7 @@
 #define MODWERK_SETTINGS_ROOM 8u /* the table's room (events.json) */
 /* Each UI tick: after the installed modules changed, every setting's kept choice is applied again. */
 void modwerk_settings_tick(void);
-/* The settings installed now, in table order: at most MODWERK_SETTINGS_ROOM. The page reads them once a draw or key. */
+/* Up to MODWERK_SETTINGS_ROOM module rows, followed by the base startup choice. */
 unsigned modwerk_settings_count(void);
 unsigned modwerk_settings_presets(uint8_t *out);
 /* A single draw's copy of an installed setting. Do not retain pointers into module images across an Undo. */

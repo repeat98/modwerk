@@ -1,9 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * Copyright (C) 2026 Modwerk contributors
  *
- * The base's startup, in place of the stock logo loop: boot_anim.s jumps here from the loop's first
- * instruction (0x400559c6) and goes on with the stock code after the loop (0x40055b7e), which resets
- * every LED.
+ * Optional docking intro. The stock loop and this renderer both hand back to the same LED reset.
  *
  * Docking: the mark's ninth dot is a module arriving. First the mark flies in: every pixel of the frame
  * and the tiles comes from far beyond the screen and lands, the frame clockwise, the tiles from the middle
@@ -304,6 +302,18 @@ static void light(int32_t t, int32_t dt)
         glow[i] = best * 16 > g ? best * 16 : g < 0 ? 0 : g;
         led_level(2 * i, glow[i] >> 4);
     }
+}
+
+#ifdef MODWERK_SETTINGS
+#include "boot_choice.h"
+#endif
+int modwerk_boot_enabled(void)
+{
+#ifdef MODWERK_SETTINGS
+    return boot_docking();
+#else
+    return 0;
+#endif
 }
 
 void modwerk_boot_run(void *window)

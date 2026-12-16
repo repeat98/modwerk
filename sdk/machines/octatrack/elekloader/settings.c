@@ -17,6 +17,9 @@
 #include <stdint.h>
 #include "modwerk_events.h"
 #include "settings.h"
+#ifdef MODWERK_SETTINGS
+#include "boot_choice.h"
+#endif
 #ifndef ST_HOST /* test_settings.c maps these onto a model of the unit */
 #include "loader.h"
 #define ST_TABLE (MODWERK_OT_SETTINGS - RUNTIME_EVENTS)
@@ -136,7 +139,11 @@ void modwerk_settings_tick(void)
 unsigned modwerk_settings_count(void)
 {
     const StEntry *e[MODWERK_SETTINGS_ROOM];
-    return st_entries(e);
+    unsigned n = st_entries(e);
+#ifdef MODWERK_SETTINGS
+    ++n; /* BOOT ANIMATION follows the module rows and takes none of their slots. */
+#endif
+    return n;
 }
 static void st_text(char out[16], const char *name)
 {
@@ -148,7 +155,21 @@ unsigned modwerk_settings_field(unsigned i, unsigned field, struct modwerk_setti
 {
     const StEntry *entries[MODWERK_SETTINGS_ROOM];
     uint32_t epoch = ST_EPOCH();
-    if ((epoch & 1u) || i >= st_entries(entries)) return 0;
+    if (epoch & 1u) return 0;
+    unsigned n = st_entries(entries);
+#ifdef MODWERK_SETTINGS
+    if (i == n && field == MODWERK_SETTING_FIELDS && epoch == ST_EPOCH()) {
+        view->epoch = epoch;
+        view->fields = 0;
+        view->count = 2;
+        view->active = boot_docking();
+        st_text(view->label, "BOOT ANIMATION");
+        st_text(view->choices[0], "ORIGINAL");
+        st_text(view->choices[1], "MODWERK");
+        return 1;
+    }
+#endif
+    if (i >= n) return 0;
     uint32_t mask = ST_MASK();
     if (epoch != ST_EPOCH()) { ST_UNMASK(mask); return 0; }
     const StEntry *e = entries[i];
@@ -187,7 +208,16 @@ void modwerk_settings_choose(unsigned i, uint32_t epoch, unsigned field, unsigne
     struct modwerk_setting_view view;
     const StEntry *entries[MODWERK_SETTINGS_ROOM];
     if (!modwerk_settings_field(i, field, &view) || view.fields == 1u || view.epoch != epoch ||
-        choice >= view.count || i >= st_entries(entries) || ST_EPOCH() != epoch) return;
+        choice >= view.count) return;
+    unsigned n = st_entries(entries);
+    if (ST_EPOCH() != epoch) return;
+#ifdef MODWERK_SETTINGS
+    if (i == n) {
+        boot_choose(choice);
+        return;
+    }
+#endif
+    if (i >= n) return;
     const StEntry *e = entries[i];
     if (e->abi == MODWERK_SETTING_ACTIONS_ABI) {
         const struct modwerk_setting_pages *actions = (const void *)e->choices;

@@ -1,0 +1,1 @@
+Octatrack MKI and MKII start with their original animation by default. Choose MODWERK under PROJ > MODWERK > SETTINGS > BOOT ANIMATION to see Docking, or ORIGINAL to switch back. The change takes effect at the next start.

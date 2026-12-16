@@ -159,8 +159,8 @@ FIELDS ={'build': 17, 'os': 17, 'modules': 4096, 'configuration': 65,
           'source': 65, 'fx1': 1024, 'fx2': 1024, 'hidden': 1024}
 # RAM boot (boot.s): the gate replaces the OS entry's `movea.l #0x48000000,%sp`.
 BOOT_GATE = (0x40000412, '2e7c48000000')
-# The startup (boot_anim.s) replaces the logo loop's first instructions, `pea -1; clr.l -(%sp)`.
-BOOT_LOGO = (0x400559c6, '4878ffff42a7')
+# Choose once, just before the stock logo loop. Its back edge stays in stock.
+BOOT_LOGO = (0x400559c0, '7638926b23ab48a0250066d6e46aca133d8d4c100e9a62416ea6b1d4a52ff101')
 # The frame guard (machine_registry.c): the frame interrupt's register save at its entry and its restore with rte
 # at its exit, which machine_registry.s replays around the guard's clock, and the frame builder's two renderer calls,
 # where a renderer a module put into a track's slots itself meets the guard. Address, bytes, their SHA-256, shim.
@@ -1895,7 +1895,7 @@ def main():
             ('part_menu.c', 'part_menu.s') if args.part_menu else ()):
         shutil.copyfile(HERE / name, source / name)
     if args.site_events and args.dsp_loader:  # PROJ > MODWERK > SETTINGS (events.json ot_settings; status.c's page)
-        for name in ('settings.c', 'settings.h', 'setting_presets.h'):
+        for name in ('settings.c', 'settings.h', 'setting_presets.h', 'boot_choice.h'):
             shutil.copyfile(HERE / name, source / name)
     # A module may add one USB function to the base's configuration (events.json ot_usb_functions, usb_function.c).
     usb_function_slots = bool(usb_functions) and not usb_profiles and args.site_events
@@ -2445,11 +2445,11 @@ modwerk_retained_end:
     if image[at:at+6].hex() != BOOT_GATE[1]:
         raise ValueError('The OS entry changed; review the RAM boot gate.')
     recipe['sites'].append(dict(addr=hex(BOOT_GATE[0]), stock=BOOT_GATE[1], op='jmp', target='modwerk_boot_gate'))
-    # The startup: boot_anim.s replaces the stock logo loop from its first instruction.
+    # boot_anim.s restores the lamp setter on the way to the original intro.
     at = BOOT_LOGO[0] - device.main_load
-    if image[at:at+6].hex() != BOOT_LOGO[1]:
+    if sha(image[at:at+6]) != BOOT_LOGO[1]:
         raise ValueError('The stock logo loop changed; review boot_anim.s.')
-    recipe['sites'].append(dict(addr=hex(BOOT_LOGO[0]), stock=BOOT_LOGO[1], op='jmp', target='modwerk_boot_loop'))
+    recipe['sites'].append(dict(addr=hex(BOOT_LOGO[0]), stock=image[at:at+6].hex(), op='jmp', target='modwerk_boot_loop'))
     for tag in ('A', 'B'):
         for lo, words in DSP_PARK.items():
             addr = dsp.p_span(image, device, tag, lo, lo + len(words)); at = addr - device.main_load
@@ -2506,14 +2506,7 @@ modwerk_retained_end:
                                  new='00000005'),
                             dict(addr=hex(ROOT_ROWS_POINTER), stock=image[ROOT_ROWS_POINTER - device.main_load:][:4].hex(), op='ptr',
                                  target='modwerk_root_rows')]
-    spec = importlib.util.spec_from_file_location('modwerk_startup', artwork.parent/'build.py')
-    startup = importlib.util.module_from_spec(spec); spec.loader.exec_module(startup)
-    for guard, authored in startup.writes():
-        at = guard['address'] - device.main_load
-        if sha(image[at:at+len(authored)]) != guard['sha256']:
-            raise ValueError('Startup stock table guard failed.')
-        recipe['sites'].append(dict(addr=hex(guard['address']), stock=image[at:at+len(authored)].hex(),
-                                    op='bytes', new=authored.hex(), kind='data'))
+    # Leave both original graphic tables in the owner's image. Docking has its own art.
     # A detour's way back must not land inside a patched site (fxmap.s once returned two bytes short).
     spans = [(int(site['addr'], 16), len(bytes.fromhex(site['stock']))) for site in recipe['sites']]
     inside = sorted({hex(t) for f in source.glob('*.s') for t in map(lambda h: int(h, 16), re.findall(

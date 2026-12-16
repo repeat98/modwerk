@@ -1,4 +1,20 @@
-# Modwerk Octatrack startup — 8 October 2026
+# Octatrack startup
+
+## Boot animation in the next base · 16 December 2026
+
+On MKI and MKII the base starts with the original screen and lights. Open
+**PROJ > MODWERK > SETTINGS > BOOT ANIMATION** and press YES on **MODWERK**
+for Docking, or **ORIGINAL** to switch back. NO backs out. The choice takes
+effect on the next boot across all projects, even with no modules installed.
+
+The base reads one word of [battery RAM](../sdk/machines/octatrack/battery-ram.json)
+before the OS logo loop. Only `MWB1` selects Docking. Both original artwork
+tables stay in the owner's image. When checking Docking in the emulator,
+start the candidate with the saved CS1 from an opted-in session. Also compare
+a clean start with the owner's stock image on both models.
+[Verification and unit checks](verification/2026-12-16-octatrack-boot-animation.md).
+
+The following notes describe earlier builds.
 
 ## Docking for every member — 14 October 2026
 

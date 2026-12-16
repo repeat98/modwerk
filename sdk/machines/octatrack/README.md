@@ -4,6 +4,7 @@
 
 Octatrack modules build on [octabam](https://github.com/sambanks/octabam) (MIT, © Sam Banks), vendored under `sdk/octabam/` with its provenance in `sdk/UPSTREAM.json` and `sdk/imports/`. DSP effects run on the DSP56300; machines, MIDI and USB modules run on the ColdFire CPU. Modwerk's browser engine composes them from each owner's stock 1.40C file.
 
+- The next base offers [BOOT ANIMATION](../../../docs/STARTUP_ANIMATION.md) under PROJ > MODWERK > SETTINGS. ORIGINAL is the default. Choose MODWERK to see Docking at startup.
 - To add, port or update a module, follow [Add or port a module](../../../docs/ADD_A_MODULE.md).
 - [The SDK README](../../README.md) describes the layout and the native verifiers.
 - [Card-build events](card/README.md): where two modules meet on a card build, which has no base events (`modwerk_card_ev_trig_muted`, the counterpart of `ev_trig_muted`).
