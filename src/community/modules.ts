@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later OR Elastic-2.0
 // Copyright (c) 2026 Jannik Aßfalg (repeat98)
-import { MODULES, PORT_AUTHORS } from '../catalog/modules'
+import { MODULES } from '../catalog/modules'
 import { moduleSlug } from '../catalog/module-links'
-import { MODULE_DOCUMENTS_BY_ID } from '../catalog/documents'
+import { MODULE_DOCUMENTS_BY_ID, PORT_AUTHORS } from '../catalog/documents'
 import MACHINE_MODULES from '../catalog/machine-modules.json'
 import type { ModwerkModule } from '../catalog/module-contract-v3'
 import MACHINES from '../devices/machines.generated.json'

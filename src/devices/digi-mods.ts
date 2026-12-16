@@ -10,7 +10,7 @@ import MACHINES from './machines.generated.json'
 import type { MachineProfile } from './machine-contract'
 import type { ElemodPlatform, ModwerkModule } from '../catalog/module-contract-v3'
 import { displayName, type ModuleContributor } from '../catalog/module-authors'
-import { PORT_AUTHORS } from '../catalog/modules'
+import { PORT_AUTHORS } from '../catalog/documents'
 import { moduleReleasedAt } from '../catalog/module-releases'
 
 export type DigiMachine = 'digitakt' | 'digitakt-ii' | 'digitone' | 'analog-rytm-mkii' | 'analog-four-mkii' | 'model-cycles'
