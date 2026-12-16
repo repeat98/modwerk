@@ -166,9 +166,9 @@ A small cup icon beside the creator name opens Ko-fi's embedded tip panel in a d
 
 ## Local workspace
 
-Create, rename, edit, duplicate and delete multiple configurations. They save in IndexedDB and can be exported as JSON. Verified original OS 1.40C firmware is saved separately in this browser, reverified on restore and removable from the device. Firmware is never uploaded, synchronized, logged or included in configuration exports.
+Configurations save in IndexedDB and export as JSON. The removable OS copy stays separate, never uploaded, synced, logged or exported. Reverify before use. If the Octatrack or Digi reader stops, retain the copy and retry with a fresh worker.
 
-The verifier accepts the original 469,852-byte OCTATRACK_OS1.40C.bin with SHA-256:
+Original OCTATRACK_OS1.40C.bin (469,852 bytes), SHA-256
 
 ```text
 34695b606eb00e1b4dded5fd0c4b66f3a460522a632e47d7416dbd220599e1ad

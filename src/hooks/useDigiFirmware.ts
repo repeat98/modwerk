@@ -14,7 +14,8 @@ type Hosted = { reader: Reader; entries: (HostedBase & { os: string })[]; os?: s
 export function useDigiFirmware(machine: DigiMachine, enabled = true) {
   const session = useRef<ReturnType<typeof createDigiFirmwareSession> | null>(null)
   // A return to the same instrument still needs a fresh read of its saved file.
-  const reader = useMemo(() => ({ machine, enabled }), [machine, enabled])
+  const [attempt, setAttempt] = useState(0)
+  const reader = useMemo(() => ({ machine, enabled, attempt }), [machine, enabled, attempt])
   const download = useRef<AbortController | null>(null)
   const [result, setResult] = useState<{ reader: Reader; view: DigiFirmwareView }>()
   const [hosted, setHosted] = useState<Hosted>({ reader, entries: [] })
@@ -69,10 +70,11 @@ export function useDigiFirmware(machine: DigiMachine, enabled = true) {
   }
   // Nothing saved on this device: take Modwerk's copy of the newest release, once.
   useEffect(() => {
-    if (enabled && view.state === 'empty' && wanted && tried.current !== machine + ':' + wanted.os) void take(wanted)
+    if (enabled && view.state === 'empty' && !view.retrySaved && wanted && tried.current !== machine + ':' + wanted.os) void take(wanted)
   })
   return {
     ...view,
+    ...view.retrySaved ? { retryVerification: () => { stopDownload(); setAttempt(value => value + 1) } } : {},
     hostedReleases: offer.entries.map(entry => entry.os),
     hostedLoading: !!offer.loading,
     hostedError: offer.error,
