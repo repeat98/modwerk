@@ -43,6 +43,25 @@ Edge cases
 
 The held entry was under 110 µs late and did not follow a frame of 450 µs or more. The diagnostic total of 161 includes 160 during startup. The independent counter read after Undo saw two held entries since the previous read, latest entry 95.3 µs late, longest wait 107.8 µs. No USB reconnect, over-window entry or skipped track render was recorded on this twin. A held entry can still skip a DSP frame. No listening test was made. On the returned 0.8.5 boot the first live counters showed 47 over-window entries and zero skipped renders.
 
-A [0.8.5 trial](2026-11-29-octatrack-base-0-8-5.md) also logged a short late entry around a large install. The current record cannot attribute the delay to a specific change or distinguish upload, publication and Undo. Repeat with the same set, layout and bank on matched 0.8.6 and 0.8.7 development builds, sampling the wait counters at each boundary. Also repeat the chooser check, a live update and removal, Sidechain, the card failure paths, sample editor, icons and LFO SETUP controls before promotion. The reported USB freezes remain a separate open investigation.
+A [0.8.5 trial](2026-11-29-octatrack-base-0-8-5.md) also logged a short late entry around a large install. The first run alone could not distinguish upload, publication and Undo. The comparison below narrows the interval. Also repeat the chooser check, a live update and removal, Sidechain, the card failure paths, sample editor, icons and LFO SETUP controls before promotion. The reported USB freezes remain a separate open investigation.
 
 The return build from `321999de0` matched the shipped 0.8.5 identity, package and fills. Browser and native builds agreed on a .bin starting `14ba0d5e`, different from the old verification note's `16126056`. The RAM boot used its MAIN (`2f728652`), and the unit confirmed the original base identity and set.
+
+## Matched 77-module trials on the same MKII
+
+Both builds held a DSP frame in one of three trials. The 0.8.6 comparison also shows the fault, so these runs cannot attribute it to the new allocation code. The release stays pending.
+
+- The 0.8.6 development build from `b4171718b` had identity `3478d4b51a71521748d17fbb4d2ae829009c9574d61a1db1f7c674bb6c0d4757` and MAIN SHA-256 `3551daee1597f93ce6db99580ba1779b3ca7bcc7631d9ad7d0ff6ead6fdfbfbb`. The 0.8.7 development build was the same `ebc51e3d` as above.
+- Each build ran three stopped 30 s trials on the same saved Part. The set header identifies the target build. The payload after that header had the same SHA-256, `e1608d48781f24ffb517dc63c97d6c626bbf87cc571c4a2e0c654c414b2390b9`. All 77 packages went live with the same 31 effect assignments every time. Each Undo restored the starting digest.
+- The first trial sampled each phase, the second also sampled each publication and Undo operation, and the third added one-second readings during the trial. Neither build recorded a hold during transfer, verification, publication or Undo. No new over-window entries or skipped track renders occurred. A held DSP frame is separate from the track render counter. Sound was not checked.
+
+| Development build | Startup counters before trials | Trial 1 | Trial 2 | Trial 3 |
+| --- | --- | --- | --- | --- |
+| 0.8.6, boot 1327 | 0 waits, 0 over window | CPU warning | 85.85 µs late between 1 and 10 s, held once | No incident |
+| 0.8.7, boot 1328 | 157 waits, 3 over window | No incident | CPU warning | 88.14 µs late between 1 and 2 s, held once |
+
+Count waits from the start of each phase. Boot totals include earlier activity. Check the second idle scan in `machine_registry.c` and the time spent updating event rows in `rest_poll_context` against the next late entry. Neither event was timed directly in these trials.
+
+On return to 0.8.5 `ddb56b72` at boot 1329, all eight saved and live modules, their numbers, order, full set digest and empty missing list matched the pre-comparison state at boot 1326. USB settled without a reconnect. No flash, Keep, save or recovery was needed.
+
+The owner saw **MW 0.8.4** before the animation. The [first header](../OCTATRACK_TWO_SLOT_BASE.md#layout) stays in the original startup sector on a two-slot USB update. Check PROJECT > MODWERK > STATUS for the running version. The startup animation remains unchanged.
