@@ -98,6 +98,7 @@
     "sdk/machines/octatrack/base-versions.json",
     "src/catalog/machine-modules.json",
     "src/catalog/module-documents.json",
+    "src/catalog/module-machines.json",
     "src/catalog/module-sets.json",
     "src/community/module-changelogs.json",
     "src/devices/machines.generated.json"
