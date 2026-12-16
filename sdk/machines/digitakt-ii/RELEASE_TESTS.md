@@ -8,12 +8,14 @@ Use the [USB link](LINK.md) for identity, inventory, load and trials during [ste
 
 They prove what they measure on the unit that ran them, nothing else. "Not run" is a valid result. Write down what you saw, and keep what a tester reports labelled as reported.
 
-## Rehearse the optional effects
+## Rehearse the release
 
 From the checkout's committed HEAD, run
 `python3 -B scripts/digitakt-ii-candidate.py --stock /private/OS1.17.syx --out /private/new-candidate`.
-Use a new private folder outside the checkout. The command builds 0.3.0
-in a temporary source tree. It leaves out the test machine, remote controls
+Use a new private folder outside the checkout. The command builds the committed base
+in a temporary source tree. Before promotion, add `--version 0.3.1` (or the next
+release number) to change only that tree’s version. After promotion, omit
+the flag and compare the rebuilt package and image hashes with the rehearsal. It leaves out the test machine, remote controls
 and RAM boot, checks the slot contract, and writes the package, image and
 digests. After installation, compare the controller reported over USB with
 `run.crc32` and `run.bytes` in `candidate.json`. The package section length omits the linked
