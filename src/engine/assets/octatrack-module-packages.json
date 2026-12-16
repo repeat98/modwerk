@@ -1354,6 +1354,25 @@
       "sha256": "4887548419aaa2f643e7ca0b721a6fba632a50a33a506f702d46acd440570bc4"
     },
     {
+      "id": "push-pull",
+      "slots": "both",
+      "cycles": 366,
+      "cyclesKind": "executed",
+      "state": 82,
+      "buffer": 0,
+      "version": "0.1.0-experimental",
+      "path": "octatrack-modules/push-pull/0.1.0-experimental.mwrm",
+      "abi": 6,
+      "features": 0,
+      "sites": 0,
+      "copies": 0,
+      "fills": 0,
+      "name": "Push Pull",
+      "module": "934bee98",
+      "bytes": 6780,
+      "sha256": "83cfa048386060c92af5f7693e94080a5c297ed072004569901921c069f47968"
+    },
+    {
       "id": "trig-mute",
       "octabam": true,
       "usbOnly": true,

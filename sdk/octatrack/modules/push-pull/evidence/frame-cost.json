@@ -1,0 +1,55 @@
+{
+  "module": "push-pull",
+  "version": "0.1.0-experimental",
+  "base": "development twin 355cfdfa of base 0.8.6, MKII, OS 1.40C",
+  "scene": "the bank and Part the unit was on (pattern 1 grid-recorded as the medium pattern if lighter), transport stopped",
+  "seconds": 8,
+  "measuredAt": "2026-12-14T13:42:07.930Z",
+  "tracks": [
+    "T1",
+    "T3",
+    "T6",
+    "T7"
+  ],
+  "rest": 0,
+  "first": 0.8,
+  "each": 0,
+  "points": [
+    98.6,
+    99.4,
+    96.9,
+    96.3,
+    95.3
+  ],
+  "adds": [
+    0.8,
+    -1.7,
+    -2.3,
+    -3.3
+  ],
+  "admission": [
+    {
+      "pattern": "empty",
+      "number": 2,
+      "track": "T1",
+      "seconds": 8,
+      "admitted": true,
+      "frameMax": 93.7,
+      "frame": 60,
+      "dropped": 0,
+      "stalls": 0
+    },
+    {
+      "pattern": "medium",
+      "number": 1,
+      "track": "T1",
+      "seconds": 8,
+      "admitted": true,
+      "frameMax": 98.2,
+      "frame": 62.3,
+      "dropped": 0,
+      "stalls": 0
+    }
+  ],
+  "notes": []
+}

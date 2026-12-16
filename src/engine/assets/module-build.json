@@ -38,6 +38,7 @@
     "phaser": "0.1.0-experimental",
     "tuned-comb": "0.1.0-experimental",
     "echohall": "0.1.0",
+    "push-pull": "0.1.0-experimental",
     "analog-bassdrum": "0.1.7-experimental",
     "usb-audio-out-tracks-main-cue": "0.4.3-experimental",
     "quantizer": "0.1.5-experimental",
@@ -73,8 +74,8 @@
   },
   "files": {
     "dsp-packages.json": {
-      "bytes": 219788,
-      "sha256": "6b03bac99d3f251ede356c1c8644ac48994a617e608dbccf801083eda897f220"
+      "bytes": 229670,
+      "sha256": "f4ac2ee5061d93d75c0a06569ef27772c726da6630bc5ebeda257f2731c3dd17"
     },
     "resident-dsp.json": {
       "bytes": 6981,
@@ -93,12 +94,12 @@
       "sha256": "f4b17e0eb4e297e6dbfc61781fe5aed41262c1e7263e42579184c7cc15fa843e"
     },
     "menu-recipes.json": {
-      "bytes": 55100,
-      "sha256": "521a113a0567eb187168fb4ea8a57fa5c71d0041a90469a6aaea6fbb2cd88800"
+      "bytes": 56411,
+      "sha256": "29aae31107559ea810def1e46b693670bb580d4eac74cdb8a1d05168717a42dd"
     },
     "descriptor-recipes.json": {
-      "bytes": 217736,
-      "sha256": "e2965d86708e4e86409d0b8d8179f96e5e69b6639dc947e09f573337f352d86c"
+      "bytes": 226281,
+      "sha256": "51cd8982a0add4e9aff1e8be623be7231741b6ccb3c7c81658ac13f1f65e04a7"
     },
     "platform-writes.json": {
       "bytes": 15585,

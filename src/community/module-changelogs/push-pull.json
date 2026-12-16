@@ -1,0 +1,13 @@
+[
+  {
+    "version": "0.1.0-experimental",
+    "date": "2026-12-14",
+    "changes": [
+      "New: PUSH PULL, a passive program EQ for any track's FX1 or FX2.",
+      "LBA boosts the low end at CPS while cutting just above it, for a fuller bass that does not get muddy.",
+      "HBA lifts the top at KPS (3 to 16 kHz) with HQ setting the width, and a gentle shelf cut above it.",
+      "TUBE adds a warm 2nd harmonic below 3 kHz beside the signal, so the bass keeps its weight.",
+      "DELTA plays only what the EQ adds or removes; OUT trims the level."
+    ]
+  }
+]
