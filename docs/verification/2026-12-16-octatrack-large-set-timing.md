@@ -35,7 +35,7 @@ Three more runs used the unmodified step 7 command without additional sampling. 
 | [#2990](https://github.com/repeat98/modwerk/issues/2990) | Smaller sets omit changes in the reported order | All 14 packages including Analog BD bound to the development build | 5.748 s to trial, eight distinct effect numbers, full digest restored. Different project from the report. |
 | Original set | Numbers of unused effects can move | Return by RAM boot to 0.8.5 `ddb56b72` and compare against boot 1330 | Boot 1334. All eight live and saved modules in order, same full digest, no missing entries, USB settled. Midiverb I/II moved from 30 to 10. The other seven numbers matched. All were reported free. |
 
-The saved Part and working copy matched on C05 before and after the development trials. The 0.8.5 release does not expose that Part readback. The tests used no Keep, flash, project save or recovery on the instrument. Patterns 1–4 of the selected bank had no trigs. A [follow-up on C05](2026-12-16-octatrack-module-load.md) measured individual playback load and two module updates. Sound and a soak remain untested. The release image still needs its own hardware run.
+The saved Part and working copy matched on C05 before and after the development trials. The 0.8.5 release does not expose that Part readback. The tests used no Keep, flash, project save or recovery on the instrument. Patterns 1–4 of the selected bank had no trigs. A [follow-up on C05](2026-12-16-octatrack-module-load.md) measured individual playback load and two module updates. The [later qualification](2026-12-16-octatrack-qualification.md) covers the soak, current 76-package set and release-image trials. Sound remains untested.
 
 ## Emulator check
 

@@ -70,4 +70,4 @@ The log first showed the 100% CPU warning between the pre-upload check and the l
 
 Undo restored the full empty digest and inventory at generation 2. Working and saved Part checksums, focus, mutes and all 16 bank C trig counts matched. After returning by RAM boot to 0.8.5 `ddb56b72`, boot 1338 matched boot 1336 on all eight saved and live modules, order, effect numbers and full set digest. No references were missing.
 
-This is one short playback test with the modules installed and the original track assignments. No all-effects stress test, listening check or release-image test was performed. There was no matching run of the 76 current packages, so the combined saving from the two drafts is unknown.
+This is one short playback test with the modules installed and the original track assignments. No all-effects stress test, listening check or release-image test was performed. The [later comparison](2026-12-16-octatrack-qualification.md) used the 76 current packages on another boot. It measured 9.329 points over empty on C05 across eleven windows. The difference of 6.203 points comes from unequal runs on two boots.
