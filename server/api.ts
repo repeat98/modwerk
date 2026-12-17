@@ -406,8 +406,10 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
     return response({error:error instanceof HttpError ? error.message : 'The community service could not complete this request.'},error instanceof HttpError ? error.status : 500)
   }
 }
-/** Logs an unexpected failure for Workers Logs: method, path and the error only, never a body, query or header. */
+/** Route groups are constant strings. Paths, headers, provider errors and stacks may carry secrets. */
 export function reportFailure(request: Request, error: unknown) {
-  const detail = error instanceof Error ? error.stack ?? error.message : String(error)
-  console.error(`Unhandled failure in ${request.method} ${new URL(request.url).pathname}: ${detail}`)
+  const group = new URL(request.url).pathname.split('/')[2]
+  const route = ['auth', 'admin', 'developer', 'community', 'forum', 'modules', 'remote-sessions', 'octatrack', 'issues'].includes(group) ? group : 'other'
+  const method = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'].includes(request.method) ? request.method : 'other'
+  console.error({ event: 'request_failed', method, route, kind: error instanceof TypeError ? 'type' : 'internal' })
 }
