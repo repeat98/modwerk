@@ -4,22 +4,27 @@
   "moduleId": "elastic",
   "moduleVersion": "0.1.0-experimental",
   "firmware": "1.17",
-  "imageSha256": "45c533a609dc582724c1e9c6e71e26f2ef0235764cac997fb84410ad8fae6642",
+  "imageSha256": "275aae27cb173a6b4bb0330ec19020959d4387c4a8ca9b1a81dcc748bddbb442",
   "captures": [
     {
       "path": "media/menu.png",
-      "sha256": "a8a50b17edc4f1f0c3c55db9b7dc545282e839f90f978bdc1925a4f3b69a5fe7",
-      "plan": "Digikit panel emulator, OS 1.17, base 9e34f3de with Elastic. Cold boot, NO, hold FUNC and tap SRC, release FUNC, DOWN seven times, UP once."
+      "sha256": "7208fe2a986ffef6c1bbdc7e53a92b575982cb60a6074ba42624f59889fae6bf",
+      "plan": "Digikit panel emulator, OS 1.17, base 0.3.1 (7747115e) with Elastic EL08. Cold boot, NO, hold FUNC and tap SRC, release FUNC, DOWN seven times, UP once."
     },
     {
       "path": "media/src.png",
-      "sha256": "e65e24c25e426216acd2f863687f128a6979e4f044b40694c216ffd385553a57",
-      "plan": "Digikit panel emulator, OS 1.17, base 9e34f3de with Elastic. Cold boot, NO, hold FUNC and tap SRC, release FUNC, DOWN seven times, UP once. Press YES twice and tap SRC twice."
+      "sha256": "938edc31cdc4ffa0a745ce9191ea5e8011776047b47ea773afd37c47d7b10a66",
+      "plan": "Digikit panel emulator, OS 1.17, base 0.3.1 (7747115e) with Elastic EL08. Cold boot, NO, hold FUNC and tap SRC, release FUNC, DOWN seven times, UP once. Press YES twice and tap SRC twice."
     },
     {
       "path": "media/grain.png",
-      "sha256": "d94f56e3377c3a0cb53f04c49b48d0fe3f1694f26dcfab3b6e2a87a28fa9c8c4",
-      "plan": "Digikit panel emulator, OS 1.17, base 9e34f3de with Elastic. Cold boot, NO, hold FUNC and tap SRC, release FUNC, DOWN seven times, UP once. Press YES twice and tap SRC twice. Turn C past FLOW to GRAIN."
+      "sha256": "96adb161d9b2351ea0304c9fb4be9a0b84795c7a5b5aee92ab7e4e46edf875f8",
+      "plan": "Digikit panel emulator, OS 1.17, base 0.3.1 (7747115e) with Elastic EL08. Cold boot, NO, hold FUNC and tap SRC, release FUNC, DOWN seven times, UP once. Press YES twice and tap SRC twice. Turn C past FLOW to GRAIN."
+    },
+    {
+      "path": "media/hold.png",
+      "sha256": "76ee44b0385cd7b558b213b307cda77babcc0efbd8776e47d37987350de9d9fb",
+      "plan": "Digikit panel emulator, OS 1.17, base 0.3.1 (7747115e) with Elastic EL08. Cold boot, NO, hold FUNC and tap SRC, release FUNC, DOWN seven times, UP once. Press YES twice and tap SRC twice. Turn C past FLOW to GRAIN. Trigger track 1 and turn E to 5.3 ms."
     }
   ]
 }

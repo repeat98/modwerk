@@ -22,12 +22,14 @@
     "overview": "Use BEAT for drums, FLOW for sustained notes and GRAIN for regular repeats. Match a loop to the track tempo and tune it independently. Hardware testing is pending.",
     "highlights": [
       "Move the loop in time independently of pitch.",
+      "Catch a grain and tune it while it repeats.",
       "Keep the stock sample chooser and filter."
     ],
     "usage": [
       "On a spare audio track press FUNC + SRC, choose SRC, select Elastic and press YES twice.",
-      "Press SRC, choose a one-bar drum loop with D, set G to 1 and select BEAT with C.",
-      "Trigger the track, turn C to FLOW and trigger again. Repeat for GRAIN, compare the downbeats, then press STOP."
+      "Press SRC, choose a trimmed one-bar loop with D and set G to 1. Use forward playback, full LEN, BEAT on C and HOLD off on E.",
+      "Trigger the track. Turn E to 5.3 ms, then 64 ms. Try TUNE on A and turn E back to OFF to continue.",
+      "Turn C to FLOW and trigger again. Repeat for GRAIN, compare the downbeats, then press STOP."
     ]
   },
   "access": {
@@ -40,7 +42,8 @@
     "screenshots": [
       "media/menu.png",
       "media/src.png",
-      "media/grain.png"
+      "media/grain.png",
+      "media/hold.png"
     ]
   },
   "controls": [
@@ -69,9 +72,9 @@
       "labels": null
     },
     {
-      "name": "STRT",
-      "default": null,
-      "doc": "Set the start of the region.",
+      "name": "HOLD",
+      "default": 0,
+      "doc": "Catch a grain while playing. Turn E up for longer repeats from 2.7 to 64 ms. Return to OFF to resume at the held position.",
       "labels": null
     },
     {
@@ -102,7 +105,7 @@
     "limitations": [
       "Local linked build only. The released USB installer cannot register this machine.",
       "Use a trimmed forward sample at full length for the native prototype. Reverse, region edits, loop endpoints and track changes need further work.",
-      "Select a mode before triggering. Freeze, continuous GRN selection and sinc filtering are desktop options only."
+      "Select a mode before triggering. HOLD replaces STRT. Continuous GRN selection and sinc filtering are desktop options only."
     ]
   },
   "platform": {
@@ -115,18 +118,18 @@
     ]
   },
   "resources": {
-    "memoryBytes": 34266,
+    "memoryBytes": 36736,
     "fastBytes": null,
     "load": {
-      "display": "16 stereo tracks in Digikit, peak 342,016 player instructions per 32 frames",
+      "display": "16 stereo tracks in Digikit, peak 330,096 player instructions per 32 frames",
       "method": "emulator",
-      "conditions": "EL07, OS 1.17. Isolated SHARC players including the stock sample reader, all tracks triggered together. The largest observed block was in BEAT with a generated stereo loop slowed from 120 to 102 BPM. Excludes mixing, effects and other engine work. Hardware load unknown."
+      "conditions": "EL08, OS 1.17. Isolated SHARC players including the stock sample reader, all tracks triggered together. The largest observed block was in BEAT with a generated stereo loop slowed from 120 to 102 BPM. Excludes mixing, effects and other engine work. Hardware load unknown."
     }
   },
   "evidence": {
     "tier": "emulator",
     "moduleVersion": "0.1.0-experimental",
-    "sourceSha256": "0080973530c247f5a45ad2d6c9c16f7aabbd3bed381a109b93e850504ac0e76c",
+    "sourceSha256": "f630d0b19566bc48c0a3d239a7a76eec5be405b473692bd9f5ebfd1cf376d166",
     "reports": [
       "TESTING.md"
     ],
@@ -135,20 +138,22 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "18 host tests, paired SHARC runs on 16 stereo tracks and single-track playback in the coupled emulator. Hardware qualification pending.",
+    "summary": "19 host tests, paired SHARC runs on 16 stereo tracks and single-track playback in the coupled emulator. Hardware qualification pending.",
     "documentation": {
       "tutorial": {
         "title": "Planned unit check",
         "steps": [
           "On a spare audio track press FUNC + SRC, choose SRC, select Elastic and press YES twice.",
-          "Press SRC, choose a one-bar drum loop with D, set G to 1 and select BEAT with C.",
-          "Trigger the track, turn C to FLOW and trigger again. Repeat for GRAIN, compare the downbeats, then press STOP."
+          "Press SRC, choose a trimmed one-bar loop with D and set G to 1. Use forward playback, full LEN, BEAT on C and HOLD off on E.",
+          "Trigger the track. Turn E to 5.3 ms, then 64 ms. Try TUNE on A and turn E back to OFF to continue.",
+          "Turn C to FLOW and trigger again. Repeat for GRAIN, compare the downbeats, then press STOP."
         ]
       },
       "screenshots": [
         "media/menu.png",
         "media/src.png",
-        "media/grain.png"
+        "media/grain.png",
+        "media/hold.png"
       ],
       "captureRecord": "media/capture.json"
     }
@@ -180,15 +185,15 @@
         "type": "emulator",
         "release": "1.17",
         "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "45c533a609dc582724c1e9c6e71e26f2ef0235764cac997fb84410ad8fae6642",
-        "setup": "Digikit panel emulator, OS 1.17, base 9e34f3de with Elastic. Cold boot, NO, hold FUNC and tap SRC, release FUNC, DOWN seven times, UP once."
+        "imageSha256": "275aae27cb173a6b4bb0330ec19020959d4387c4a8ca9b1a81dcc748bddbb442",
+        "setup": "Digikit panel emulator, OS 1.17, base 0.3.1 (7747115e) with Elastic EL08. Cold boot, NO, hold FUNC and tap SRC, release FUNC, DOWN seven times, UP once."
       }
     },
     {
       "path": "media/src.png",
       "kind": "screenshot",
-      "caption": "Press YES twice, then tap SRC to find MODE on C and BARS on G.",
-      "alt": "Elastic on track 1 with MODE and BARS on the SRC page.",
+      "caption": "Press YES twice, then tap SRC to find MODE on C, HOLD on E and BARS on G.",
+      "alt": "Elastic on track 1 with MODE, HOLD and BARS on the SRC page.",
       "credit": "repeat98 documentation capture, Elektron interface",
       "license": "LicenseRef-Digi-UI-Documentation",
       "source": "original",
@@ -196,8 +201,8 @@
         "type": "emulator",
         "release": "1.17",
         "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "45c533a609dc582724c1e9c6e71e26f2ef0235764cac997fb84410ad8fae6642",
-        "setup": "Digikit panel emulator, OS 1.17, base 9e34f3de with Elastic. Cold boot, NO, hold FUNC and tap SRC, release FUNC, DOWN seven times, UP once. Press YES twice and tap SRC twice."
+        "imageSha256": "275aae27cb173a6b4bb0330ec19020959d4387c4a8ca9b1a81dcc748bddbb442",
+        "setup": "Digikit panel emulator, OS 1.17, base 0.3.1 (7747115e) with Elastic EL08. Cold boot, NO, hold FUNC and tap SRC, release FUNC, DOWN seven times, UP once. Press YES twice and tap SRC twice."
       }
     },
     {
@@ -212,8 +217,24 @@
         "type": "emulator",
         "release": "1.17",
         "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "45c533a609dc582724c1e9c6e71e26f2ef0235764cac997fb84410ad8fae6642",
-        "setup": "Digikit panel emulator, OS 1.17, base 9e34f3de with Elastic. Cold boot, NO, hold FUNC and tap SRC, release FUNC, DOWN seven times, UP once. Press YES twice and tap SRC twice. Turn C past FLOW to GRAIN."
+        "imageSha256": "275aae27cb173a6b4bb0330ec19020959d4387c4a8ca9b1a81dcc748bddbb442",
+        "setup": "Digikit panel emulator, OS 1.17, base 0.3.1 (7747115e) with Elastic EL08. Cold boot, NO, hold FUNC and tap SRC, release FUNC, DOWN seven times, UP once. Press YES twice and tap SRC twice. Turn C past FLOW to GRAIN."
+      }
+    },
+    {
+      "path": "media/hold.png",
+      "kind": "screenshot",
+      "caption": "Trigger the track and turn E to 5.3 ms. Turn back to OFF to resume.",
+      "alt": "The Hold Grain popup on track 1 shows 5.3 ms.",
+      "credit": "repeat98 documentation capture, Elektron interface",
+      "license": "LicenseRef-Digi-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "emulator",
+        "release": "1.17",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "275aae27cb173a6b4bb0330ec19020959d4387c4a8ca9b1a81dcc748bddbb442",
+        "setup": "Digikit panel emulator, OS 1.17, base 0.3.1 (7747115e) with Elastic EL08. Cold boot, NO, hold FUNC and tap SRC, release FUNC, DOWN seven times, UP once. Press YES twice and tap SRC twice. Turn C past FLOW to GRAIN. Trigger track 1 and turn E to 5.3 ms."
       }
     }
   ]

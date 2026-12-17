@@ -12,14 +12,14 @@ An experimental Digitakt II SRC machine for stereo loops. The desktop reference 
 | B · PLAY | Playback mode inherited from the sample machine |
 | C · MODE | Choose BEAT, FLOW or GRAIN within a playback rate |
 | D · SAMP | Project sample |
-| E · STRT | Region start |
+| E · HOLD | Catch a grain, change its length and release it |
 | F · LEN | Region length |
 | G · BARS | One, two, four or eight bars |
 | H · LEV | Level |
 
 ## Usage
 
-Start with a trimmed loop of known length. On the prototype use forward playback, STRT at zero and the full LEN. The bar count refers to 4/4 bars. Two bars at half speed take four bars to play.
+Start with a trimmed loop of known length. On the prototype use forward playback, HOLD off and the full LEN. The bar count refers to 4/4 bars. Two bars at half speed take four bars to play.
 
 ### Choose the sound on the native prototype
 
@@ -35,6 +35,12 @@ Turn C from the left and trigger the track again to hear the new mode. These set
 | G24, G64, G112 | GRAIN with a linear half-cycle fade for a buzz, flutter or stutter |
 
 Keep turning C to repeat the same choices at half, double and quarter speed. At those rates the screen uses B, F, G, S, M and L in the same order, followed by the rate. For example, F1/2 is FLOW at half speed. Rate changes follow the track immediately. The mode changes on the next trig.
+
+### Catch a grain with E
+
+Trigger a loop and turn E up on a snare or a vowel. A short repeat makes a pitched buzz. Keep turning towards 64 ms to pull the sound apart into separate hits. Turn A to pitch the audio inside the grain. The eight lengths are 2.7, 5.3, 11, 16, 21, 32, 43 and 64 ms.
+
+Turn E back to OFF to continue from the held point. The loop pauses while held, so retrigger on a downbeat to line it up again. A new trig with HOLD on catches the start of the sample. Changes wait for the current crossfade to finish, up to 37 ms in G112. HOLD replaces the prototype's STRT control.
 
 ### Hear the reference
 
@@ -74,8 +80,9 @@ Higher sensitivity helps BEAT catch quieter hits. Return to the default .6 if it
 ### Planned unit check
 
 1. On a spare audio track press FUNC + SRC, choose SRC, select Elastic and press YES twice.
-2. Press SRC, choose a one-bar drum loop with D, set G to 1 and select BEAT with C.
-3. Trigger the track, turn C to FLOW and trigger again. Repeat for GRAIN, compare the downbeats, then press STOP.
+2. Press SRC, choose a trimmed one-bar loop with D and set G to 1. Use forward playback, full LEN, BEAT on C and HOLD off on E.
+3. Trigger the track. Turn E to 5.3 ms, then 64 ms. Try TUNE on A and turn E back to OFF to continue.
+4. Turn C to FLOW and trigger again. Repeat for GRAIN, compare the downbeats, then press STOP.
 
 ## Native player
 
@@ -83,9 +90,9 @@ The SHARC player takes the sixteenth duration from the shared machine wire. TUNE
 
 When two grains would read the same audio from identical playback states, Elastic renders them once. It keeps the outgoing state current so a live TUNE change can separate the two reads again. This saves the most work when the loop already matches the tempo.
 
-At zero pitch shift, GRAIN can reuse part of a previous read when slowing down a full forward loop. Each side keeps 64 frames of history. Pitched grains and wider jumps still use two reads during the fade. BEAT and FLOW unpack the outgoing waveform once per join and stop scoring a candidate when it cannot win.
+At zero pitch shift, GRAIN can reuse part of a previous read when speeding up or slowing down a full forward loop. Each side keeps 64 frames of history. Pitched grains and wider jumps still use two reads during the fade. BEAT and FLOW score the louder side first and stop scoring a candidate when it cannot win. The three smooth fades share one curve.
 
-This early build uses 32-frame blocks. The G24, G64 and G112 intervals are 256, 1,216 and 3,520 frames. The desktop reference offers finer control, offline attack analysis, freeze and optional sinc filtering. Native timing uses the whole sample length and the base's integer step duration. Region edits, reverse and loop endpoints need more work. Short samples below 512 packed words use ordinary playback.
+This early build uses 32-frame blocks. The G24, G64 and G112 intervals are 256, 1,216 and 3,520 frames. The desktop reference offers finer control, offline attack analysis and optional sinc filtering. Native timing uses the whole sample length and the base's integer step duration. Region edits, reverse and loop endpoints need more work. Short samples below 512 packed words use ordinary playback.
 
 ## Compatibility and limitations
 
@@ -101,10 +108,12 @@ Original work by @repeat98 under GPL-3.0-or-later. The [Driedger and Müller rev
 
 ## Screens and audio
 
-These panel emulator frames show the candidate base with the shared audio group. The same grouping is in base 0.3.1. This is a local linked build.
+These panel emulator frames show the local EL08 build on base 0.3.1.
 
 ![Elastic selected after GRID](media/menu.png)
 
 ![Elastic SRC page](media/src.png)
 
 ![Turn C to GRAIN and trigger the track again](media/grain.png)
+
+![Trigger the track and turn E to 5.3 ms. Turn back to OFF to resume.](media/hold.png)

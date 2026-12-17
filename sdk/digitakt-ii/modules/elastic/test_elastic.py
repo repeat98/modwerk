@@ -56,6 +56,28 @@ int main(void) {
                 expected = 'BBFFGSML'[slot] + ('1/2', '2x', '1/4')[c//32 - 1]
             self.assertEqual(label, expected)
 
+    def test_hold_labels(self):
+        module = Path(__file__).resolve().parent
+        include = module.parents[2] / 'machines/digitakt-ii/include'
+        if not (include / 'mk2/machines.h').is_file():
+            self.skipTest('Needs the shared Digitakt II headers')
+        check = Path(self.work.name) / 'hold'
+        source = """
+#include <stdio.h>
+#include <mk2/machines.h>
+extern const struct dt2_machine elastic_machine;
+int main(void) {
+    const struct dt2_machine_knob *knob = &elastic_machine.knobs[2];
+    puts(knob->label);
+    for (int i = 0; knob->values[i]; ++i) puts(knob->values[i]);
+}
+"""
+        subprocess.run(['cc', '-std=c11', '-I', str(include), str(module / 'src/main.c'),
+                        '-x', 'c', '-', '-o', str(check)], input=source, text=True, check=True)
+        labels = subprocess.check_output([str(check)], text=True).splitlines()
+        times = ('2.7ms', '5.3ms', '11ms', '16ms', '21ms', '32ms', '43ms', '64ms')
+        self.assertEqual(labels, ['HOLD', 'OFF'] + [times[e//16] for e in range(1, 121)])
+
     def test_benchmark_known_pitch_and_timing(self):
         try:
             import numpy as np

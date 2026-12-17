@@ -5,9 +5,9 @@
     "changes": [
       "Elastic is an experimental sample machine for changing the speed of a loop independently of its pitch.",
       "On desktop, BEAT smooths clicks between hits and --sinc helps keep treble when pitching down.",
-      "Elastic uses less processing power when a loop already matches the tempo, especially in GRAIN.",
+      "GRAIN uses less processing when speeding up a loop or matching its original tempo in emulator tests.",
       "In desktop GRAIN, adjust GRN and choose a full or half-cycle crossfade.",
-      "On the native prototype, choose BEAT, FLOW or GRAIN with C and set the bar count with G."
+      "On the prototype, turn E to catch a grain. Sweep from a buzz to a stutter, then turn back to OFF to continue."
     ]
   }
 ]
