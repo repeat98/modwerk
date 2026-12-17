@@ -148,7 +148,7 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
     if (path === '/api/announcements/email-frequency-survey') return await answerEmailFrequencySurvey(request, db, user)
     // Private history rows name the administrator account that acted; the key falls back to the fixed administrator row.
     const adminId = await adminActor(request,env,db), admin = !!adminId
-    const diagnostics = await octatrackDiagnosticRoutes(request,db,user,admin,env.DIAGNOSTICS_READ_KEY_SHA256)
+    const diagnostics = await octatrackDiagnosticRoutes(request,db,user,admin,env)
     if (diagnostics) return diagnostics
     const remote = await remoteSessionRoutes(request,env,db,user,adminId)
     if (remote) return remote
