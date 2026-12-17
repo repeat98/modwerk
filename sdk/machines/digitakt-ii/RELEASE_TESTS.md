@@ -1,6 +1,34 @@
-# Digitakt II: release tests a unit runs by hand
+# Digitakt II release tests
 
-Use the [USB link](LINK.md) for identity, inventory, load and trials during [steps 6–10](../../../docs/TEST_PROCEDURE.md#what-a-base-adds). Test the installed image named by its SHA-256. Label tester reports as reported and missing observations as “not run”.
+Name the tested build and its SHA-256. Label tester feedback as reported and missing observations as “not run”. Choose the [release plan](#choose-the-test-plan) before testing.
+
+## Automated checks
+
+Run from the repository root. Start with `--plan`. Without `--link` the runner leaves the unit alone. Use a fresh private output directory. Set `MODWERK_PYTHON` to a Python 3.12+ installation with `mido` and `python-rtmidi`. The [USB link](LINK.md) needs exactly one matching MIDI pair.
+
+```sh
+npm run test:procedure -- --base digitakt-ii --package /private/installed.syx --identity /private/candidate.json --link --out /private/check-a
+npm run test:procedure -- digitakt-ii:track-names --published --link --dt2-trial --soak-seconds 12 --out /private/check-b
+```
+
+- **Installed image.** Use the JSON from `digitakt-ii-candidate.py` or `link-image.mjs --receipt /private/linked.json`. With `--stock`, `--elemod` and `--label` the runner generates the receipt automatically. Install separately before the USB run. A linked module's receipt must list its file. The runner matches the local image hash, controller CRC and length. USB cannot independently attest the entire sound-chip image.
+- **Runtime package.** Use `--published` or `--package /private/module.mwrm`. The default check requires an enabled, live module with matching ID and 16-byte digest prefix. Supply the complete package for a separate engine export. With `--dt2-trial`, use a stopped scratch project. Steps 7 and 8 each load it to RAM, check the transaction, session and full digest, keep the trial alive, then Undo and compare the inventory. No Keep, flash or restart. If USB fails, allow the loader's 10-second rollback and check inventory again before any retry.
+- **Readings.** Steps 6–10 share a queue turn. Step 6 reads the controller and every page of the saved set. Step 7 checks progress and an optional screen. Step 8 samples CPU and DSP for `--soak-seconds` (default 120). Use `--scene` to describe the actual workload. Step 9 requires 100,000 free cycles at the peak since boot. Step 10 compares the controller, saved generation, enabled and live flags, digests and USB loss counters even after a later step failed. See `procedure.json`, `procedure.md`, `dt2-start.json` and `dt2-load.jsonl`. A quiet run measures the current setup only. Check playback, bypass, the full workload and persistence separately.
+
+### Paired emulator
+
+Step 5 takes a linked image, `--stock /private/OS.syx` and `--emu /private/examples/sharc_live`. Point `MODWERK_DIGIKIT_PYTHON` at the local Digikit Python environment, with its checkout on `PYTHONPATH`. Build Digikit’s `dsp_cold` and `sharc_live` examples side by side. The adapter starts both processors from the linked image in a fresh temporary directory. It checks startup, replies, idle time, missing blocks and the exact stereo render length. Emulation never provides hardware evidence.
+
+Optionally pass `--cases /private/case.json`. The file contains data only. Each section is optional.
+
+- `screen` checks the unit. Supply `rect` as [x, y, width, height] in the top-down 128 by 64 display and `sha256` over one byte per pixel (0 or 1) in row order. Omit `rect` for the whole display. Review the saved `dt2-screen.png` on a mismatch. Development base only.
+- `emulator.card` names a private card image relative to the case file. The adapter uses a copy. `emulator.audible` requires signal on both channels in the final second. For custom panel sequences, point `--emu` at a local panel-enabled driver beside the two examples. It receives the fresh paired snapshot via `CF_SNAPSHOT` and `emulator.actions` as comma-separated `ACTIONS`. Use `wait:N` (millions of instructions), `down:ID`, `up:ID`, `turn:encoder:delta` and one `frame:check`. The driver must write `check.raw` matching `emulator.frameSha256` (the packed 1,024-byte display). An unmodified example handles the default rehearsal only.
+
+### Optional audio
+
+`--dt2-audio` records stereo from the Digitakt II at 48 kHz during step 8 using Python `sounddevice`. It selects only an explicitly named Digitakt II input. Use Audio/MIDI mode, outside a RAM trial. Play the intended workload yourself. To audition one track automatically on a development base, add `--dt2-trig 1` through `16`. In a stopped scratch project, turn recording off and verify the whole screen, selected pattern and sound first. Supply `auditionScreen.sha256` in the case file using the full-screen format above. One press can sustain a loop until double STOP. The runner never starts transport. A USB fault during the LP12 capture stopped the check before the trig. Successful capture and audition together still need verification on a unit.
+
+Stream faults, missing frames or a silent channel fail the run. Review `dt2-main.wav` with the click scan below. A partial file cannot qualify. Reported [USB interruptions](../../../docs/verification/2026-12-12-digitakt-ii-endurance.md#usb-interruptions) have also affected MIDI. Stop on loss of identity, check the panel and reconnect before starting another run. Keep audio, card images, controller receipts and firmware local.
 
 ## Choose the test plan
 

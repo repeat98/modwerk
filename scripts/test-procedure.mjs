@@ -34,7 +34,7 @@
 // a busy pick pattern or a dead MIDI bridge then fails step 6 in seconds, with the fix, before anything is installed.
 import { spawn, execFileSync } from 'node:child_process'
 import { pythonCommand } from './python.mjs'
-import { createHash } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { basename, dirname, join, relative, resolve } from 'node:path'
@@ -43,6 +43,7 @@ import { pathToFileURL } from 'node:url'
 import { emulatorArgs, sessionEnv, sessionSockets, startSession } from './octatrack-emulator/session.mjs'
 import { bankPrograms } from './octatrack-part-state.mjs'
 import { hasInstances } from './octatrack-price.mjs'
+import { dt2RuntimePin } from './digitakt-ii-runtime-pin.mjs'
 import { moduleNativeSourceSha256 } from './module-qualification.mjs'
 
 export const ROOT = resolve(import.meta.dirname, '..')
@@ -102,15 +103,22 @@ export const BY_HAND = {
 }
 
 // Scope the manual release work. The runner still reports every unobserved hardware step as not run.
-const dt2Base = ctx => ctx.kind === 'base' && ctx.machine === 'digitakt-ii'
+const dt2 = ctx => ctx.machine === 'digitakt-ii'
+const dt2Base = ctx => dt2(ctx) && ctx.kind === 'base'
 const dt2Checks = 'sdk/machines/digitakt-ii/RELEASE_TESTS.md'
 const byHand = ctx => dt2Base(ctx) ? [
   'Compare the candidate with the published base using scripts/digitakt-ii-test-plan.mjs. Review the controller diff and record the scope using ' + dt2Checks + '',
   'Check the exact controller and saved modules over USB. Measure playback load and compare the restored set.',
+] : dt2(ctx) ? [
+  'Check the module on the intended track, including its controls, recall, simultaneous instances and other active modules.',
+  'Record the output and check for clicks and dropouts. The USB monitor measures load, not audio or playback.',
 ] : BY_HAND[ctx.kind]
 const developerItems = ctx => dt2Base(ctx) ? [
   'Follow ' + dt2Checks + '. Use the full plan unless the comparison and review support focused testing',
   'Check each changed control, both cold starts, recovery, project recall, USB and Overbridge. Record the playback run and DSP peak.',
+] : dt2(ctx) ? [
+  'Follow ' + dt2Checks + '. First releases and changes to sound processing require the full plan.',
+  'Listen under load, test USB and Overbridge, save and reload a scratch project, check Undo and verify a cold restart.',
 ] : DEVELOPER[ctx.kind]
 
 /** The fixed steps, in order. `unit` steps need the shared session; `hand` steps are never automated. */
@@ -129,7 +137,7 @@ export const STEPS = [
   { id: 'developer', title: 'Submitter\'s own stage', applies: 'both', hand: true },
 ]
 
-export const titleOf = (step, ctx) => (ctx.kind === 'base' && step.baseTitle) || step.title
+export const titleOf = (step, ctx) => dt2(ctx) && DT2_TITLES[step.id] || (ctx.kind === 'base' && step.baseTitle) || step.title
 const q = arg => /^[\w@%+=:,./-]+$/.test(arg) ? arg : `'${arg.replaceAll("'", "'\\''")}'`
 export const shown = argv => argv.map(q).join(' ')
 const npmRun = (script, ...args) => ['npm', 'run', script, ...(args.length ? ['--', ...args] : [])]
@@ -193,6 +201,9 @@ const rytmGap = (ctx, image) => !image ? 'no test image: step 3 named none' : !c
 /** Another machine's own tool for a step, where it has one (docs/TEST_PROCEDURE.md#every-machine). A step a machine has no entry for
  * is recorded not run, with what is missing (GAP), so the record shows what the machine still lacks. */
 export const MACHINE_STEPS = {
+  'digitakt-ii': Object.fromEntries(STEPS.filter(s => s.unit || s.id === 'emulator').map(step => [step.id,
+    (ctx, image) => image ? dt2Plan(step.id, ctx, image)
+      : { skip: dt2Base(ctx) ? 'Name the installed Digitakt II image first. See ' + dt2Checks : (GAP[step.id] ?? GAP.unit)('Digitakt II') }])),
   'analog-rytm-mkii': {
     emulator: (ctx, image) => rytmGap(ctx, image) ? { skip: rytmGap(ctx, image) } : !ctx.emu ? { skip: 'no rytm-emu: --emu DTBOOT or RYTM_EMU (npm run upstream:tools, then cargo build --release in its checkout)' }
       : { commands: [py(RYTM + 'rytm_test.py', 'emu', image, ...ctx.cases, '--emu', ctx.emu, '--out', join(ctx.out, 'emulator'))], emulator: true },
@@ -213,17 +224,37 @@ const GAP = {
   'cost-unit': name => `no price on the unit for ${name} yet (device:price reads the Octatrack's frame interrupt)`,
 }
 
+const DT2_TITLES = { 'unit-read': 'Read controller and saved modules', 'unit-pass': 'Check live build and audio counters',
+  soak: 'Monitor CPU and DSP windows', 'cost-unit': 'DSP headroom since boot', restore: 'Verify starting inventory' }
+
+function dt2Plan(step, ctx, image) {
+  const cases = ctx.cases?.length ? ['--cases', ctx.cases[0]] : []
+  const args = ['--package', image, '--sha256', ctx.build.package?.sha256 ?? ctx.unitDigest ?? '<step 3 SHA-256>', ...cases]
+  if (step === 'emulator') {
+    if (ctx.noEmulator) return { skip: 'left out with --no-emulator' }
+    if (!ctx.emu || !ctx.stock || !image.endsWith('.syx'))
+      return { skip: 'Digitakt II needs a linked .syx, --stock and --emu SHARC_LIVE for a paired cold boot' }
+    return { emulator: true, commands: [[ctx.digikitPython || 'python3', '-B', 'scripts/digitakt-ii-rehearse.py',
+      ...args, '--emu', ctx.emu, '--stock', ctx.stock]] }
+  }
+  if (!ctx.unit?.available) return { skip: ctx.unit?.reason ?? 'Digitakt II needs --link' }
+  return { commands: [py('scripts/digitakt-ii-bench.py', step, ...args, '--out', ctx.out,
+    ...(ctx.id ? ['--module', ctx.id] : []), ...(ctx.identity ? ['--identity', ctx.identity] : []),
+    ...(ctx.dt2Trial ? ['--trial'] : []), ...(ctx.dt2Audio ? ['--audio'] : []),
+    ...(ctx.dt2Trig ? ['--trig', ctx.dt2Trig] : []), ...(step === 'soak' ? ['--seconds', String(ctx.soakSeconds)] : []))],
+    ...(step === 'restore' ? { compare: 'unit-read' } : {}), why: /^(?:Digitakt II: |No answer: |Need exactly one MIDI ).+$/m }
+}
+
 /** A step for a machine other than the Octatrack: its own tool from MACHINE_STEPS, or the gap. */
 function machinePlan(step, ctx) {
   const name = ctx.machineName ?? ctx.machine, image = ctx.pkg ?? (ctx.linkable ? builtPackage(ctx) : undefined)
   if (step.id === 'build') {
     if (ctx.pkg) return { commands: [] }
-    if (ctx.linkable) return { commands: [node('scripts/link-image.mjs', '--stock', ctx.stock, '--version', ctx.label, '--out', image, '--elemod', ctx.elemod, ...(ctx.kind === 'module' ? ['--module', ctx.machine + ':' + ctx.id] : []))] }
+    if (ctx.linkable) return { commands: [node('scripts/link-image.mjs', '--stock', ctx.stock, '--version', ctx.label, '--out', image, '--elemod', ctx.elemod, ...(dt2(ctx) ? ['--receipt', ctx.identity] : []), ...(ctx.kind === 'module' ? ['--module', ctx.machine + ':' + ctx.id] : []))] }
     return { skip: ctx.platform === 'elemod' ? 'no test image: pass --package IMAGE.syx, or --stock STOCK.syx --elemod BASE.elemod --label XX01 to link one (scripts/link-image.mjs; a development base: npm run machine:base -- ' + ctx.machine + ' --stock STOCK.syx --dev --out DIR)' : 'name the build with --package FILE (its revision and SHA-256)' }
   }
   const own = MACHINE_STEPS[ctx.machine]?.[step.id]
   if (own) return own(ctx, image)
-  if (dt2Base(ctx) && step.unit) return { skip: 'Digitakt II needs a manual USB run. See ' + dt2Checks + ' for the release plan.' }
   return { skip: (GAP[step.id] ?? GAP.unit)(name) }
 }
 
@@ -407,6 +438,14 @@ export async function runSteps(ids, ctx, deps, results = []) {
         const [first, last] = p.same.map(index => reading(outputs[index]))
         if (JSON.stringify(first) !== JSON.stringify(last)) { code = 1; result.reason = 'the inventory differs from the one read first: ' + JSON.stringify(first) + ' then ' + JSON.stringify(last) }
       }
+      if (dt2(ctx) && code === 0 && (step.unit || step.id === 'emulator')) {
+        const measurement = lastJson(outputs.at(-1))
+        if (!measurement || typeof measurement !== 'object') throw new Error('Digitakt II step returned no evidence')
+        result.measurement = measurement
+        if (step.id === 'cost-unit') result.reason = measurement.freeCycles + ' DSP cycles free at the peak since boot. Observed workload only'
+        if (step.id === 'soak') result.reason = measurement.samples + ' readings in ' + measurement.seconds + ' s. ' +
+          (measurement.audio ? measurement.audio.frames + ' stereo frames captured at 48 kHz. Review dt2-main.wav' : 'No playback inference')
+      }
       result.status = code === 0 ? 'passed' : 'failed'
     } catch (error) {
       result.status = 'failed'
@@ -469,9 +508,10 @@ export async function runProcedure(ctx, deps) {
   const results = await runSteps(local, ctx, deps)
   const blocked = results.some(result => result.status === 'failed')
   if (!blocked && ctx.unit?.available && ctx.tools?.unitQueue && ctx.target !== 'emulator') {
-    const file = join(ctx.out, 'unit-steps.json')
+    const file = join(ctx.out, dt2(ctx) ? 'unit-steps-' + randomUUID() + '.json' : 'unit-steps.json')
     const argv = ['npm', 'run', 'unit', '--', 'run', '--unit', ctx.machine || 'octatrack', '--note', `test:procedure ${ctx.id ?? 'base'} ${ctx.build.revision.slice(0, 8)}`, '--expect', ctx.kind === 'base' ? '45m' : '15m', '--',
       'node', 'scripts/test-procedure.mjs', ...(ctx.kind === 'base' ? ['--base', ...(other(ctx) ? [ctx.machine] : [])] : [other(ctx) ? ctx.machine + ':' + ctx.id : ctx.id]), '--package', ctx.pkg, '--share', ctx.share, '--out', ctx.out, ...(ctx.passOn ?? []),
+      ...(dt2(ctx) ? ['--unit-digest', ctx.build.package.sha256] : []),
       '--soak-seconds', String(ctx.soakSeconds), ...soakFlags(ctx), ...(ctx.scene ? ['--scene', ctx.scene] : []), ...(ctx.pickPattern ? ['--pick-pattern', ctx.pickPattern] : []), ...(ctx.measurePattern ? ['--measure-pattern', ctx.measurePattern] : []), ...(ctx.devSocket ? ['--dev-socket', ctx.devSocket] : []),
       // step 9 runs in here: without these it priced the module without writing it (USB Audio 0.4.2, 27 November 2026)
       ...(ctx.curveTracks ? ['--price-tracks', ctx.curveTracks] : []),
@@ -507,7 +547,17 @@ export const TOUCHES = [
   { when: c => c.files.some(f => /boot|startup|restore|flash/i.test(f)), touches: 'boot and restore', ask: 'PROJ held at power-on; the restore held back; a RAM boot back to the flashed base', see: 'OCTATRACK_MODULE_EDGE_CASES.md#boot-and-power' },
   { when: c => c.kind === 'base', touches: 'every installed module', ask: 'the largest set installs and Undo restores the starting inventory; the starting modules after the RAM boot back', see: 'TEST_PROCEDURE.md#what-a-base-adds' },
 ]
-export const suggestEdgeCases = context => TOUCHES.filter(rule => rule.when({ files: [], ...context })).map(({ touches, ask, see }) => ({ touches, ask, see }))
+function dt2Cases(ctx) {
+  const cases = [
+    ['USB', 'check MIDI, Audio/MIDI and Overbridge, then reconnect during playback'],
+    ['load', 'record the busiest pattern with all intended effects active and check the worst DSP peak'],
+    ['recall', 'check saved settings after a project switch and both normal and SETTINGS-held startup'],
+  ]
+  if (ctx.kind === 'module') cases.push(['module set', 'try the module beside the saved set, Undo, then compare the inventory'])
+  if (ctx.manifest?.category === 'machines') cases.push(['track machine', 'trigger multiple tracks, change machines while playing and check sample locks, endpoints and note release'])
+  return cases.map(([touches, ask]) => ({ touches, ask, see: '../' + dt2Checks }))
+}
+export const suggestEdgeCases = context => dt2(context) ? dt2Cases(context) : TOUCHES.filter(rule => rule.when({ files: [], ...context })).map(({ touches, ask, see }) => ({ touches, ask, see }))
 
 const STATUS_WORD = { passed: 'passed', failed: '**failed**', 'not run': 'not run', 'to do': 'to do' }
 const cell = text => String(text ?? '').replaceAll('|', '\\|').replaceAll('\n', ' ')
@@ -518,19 +568,25 @@ export function recordMarkdown(record) {
   const what = target.kind === 'base' ? `${target.machine} base ${target.version ?? ''}`.trim() : `${target.id} ${target.version ?? ''}`.trim()
   // Reading the unit is not testing it: the line needs the scripted pass on the unit (a Rytm without cases reads it only).
   const unitRan = steps.some(step => step.id === 'unit-pass' && step.status === 'passed' && !step.emulator)
+  const dt2Take = dt2(target) && steps.find(s => s.id === 'soak' && s.status === 'passed')?.measurement?.audio
+  const dt2Failure = dt2(target) && steps.find(step => step.unit && step.status === 'failed')
   const emulated = steps.some(step => step.unit && step.status === 'passed' && step.emulator)
   const lines = [`### Test procedure: ${what}, ${record.date}`, '',
     `Build: revision \`${build.revision.slice(0, 12)}\`${build.dirty ? ' with uncommitted changes' : ''}, ${build.package ? `package \`${basename(build.package.path)}\` SHA-256 \`${sha}\`` : 'no package named'}. ` +
     `\`${record.command}\`, ${record.seconds} s. Emulator results are not hardware evidence; only what ran on the unit is.`, '',
+    ...(dt2(target) && record.scene ? ['Workload reported by the operator: ' + record.scene, ''] : []),
     '| # | Step | Layer | Result | Command | Evidence |', '|---|---|---|---|---|---|',
     ...steps.map((step, index) => `| ${index + 1} | ${step.title}${step.emulator ? ' (emulator)' : ''} | ${step.layer === 'target' ? (step.emulator ? 'emulator' : 'unit') : step.layer ?? ''} | ${STATUS_WORD[step.status]}${step.reason ? ': ' + cell(step.reason) : ''}${step.part && step.status === 'passed' ? (step.reason ? '; ' : ': ') + cell(step.part) : ''} | ${step.commands.map(c => '`' + cell(c) + '`').join('<br>')} | ${step.log ?? ''} |`),
     '', '#### Edge cases for this change', '',
     'Derive them from what the change touches and run each one (docs/TEST_PROCEDURE.md#edge-cases). A start, from the manifest and the changed files:', '',
     ...(record.edgeCases.suggested.length ? record.edgeCases.suggested.map(s => `- ${s.touches}: ${s.ask} (docs/${s.see})`) : ['- nothing matched: read the diff']), '',
     '| Case | Why this change makes it a risk | How run | Result |', '|---|---|---|---|', '| | | | |', '',
+    ...(dt2Take ? ['Stereo USB capture: ' + dt2Take.frames + ' frames at 48 kHz. PCM SHA-256 `' + dt2Take.pcmSha256 + '`. Check the recording for clicks and dropouts.', ''] : []),
     '#### Left for the submitter at their unit', '', ...developerItems(target).map(item => '- ' + item), '',
     '#### For the pull request', '',
-    unitRan && sha ? `Tested on a unit: package ${sha.slice(0, 12)}, <model and OS>, test:procedure steps ${steps.map((s, i) => s.unit && s.status === 'passed' ? i + 1 : null).filter(Boolean).join(', ')}; the developer's stage <done or not yet>.`
+    dt2Failure ? 'Unit check failed at ' + dt2Failure.title + '. Do not qualify this run.'
+      : dt2(target) && unitRan && sha ? 'Tested on a unit: Digitakt II ' + sha.slice(0, 12) + '. Controller, inventory and audio counters only. Playback and release checks remain manual.'
+      : unitRan && sha ? `Tested on a unit: package ${sha.slice(0, 12)}, <model and OS>, test:procedure steps ${steps.map((s, i) => s.unit && s.status === 'passed' ? i + 1 : null).filter(Boolean).join(', ')}; the developer's stage <done or not yet>.`
       : emulated ? 'Not tested on a unit: steps 6 to 10 ran on the emulator only (--target emulator), which is not hardware evidence.'
       : `Not tested on a unit: ${steps.find(step => step.unit)?.reason ?? 'the unit steps did not run'}.`,
     'Edge cases: the table above, one row a case (or "Edge cases: none, because …").', '']
@@ -592,6 +648,11 @@ export function context(root, values, positionals, env = process.env) {
     const row = ctx.machine === 'octatrack' ? rows.find(r => r.id === id) : undefined
     ctx.baseBound = !!row?.requiredBase
     if (file || values.package) ctx.pkg = resolve(values.package ?? file)
+    else if (values.published && dt2(ctx)) {
+      const pin = dt2RuntimePin(root, id, ctx.version)
+      if (pin.path.endsWith('.mwre')) throw new Error('Supply the complete member package with --package')
+      ctx.pkg = join(root, pin.path)
+    }
     else if (values.published) { if (!row) throw new Error(id + ' has no published Octatrack package'); ctx.pkg = join(root, 'public', row.path) }
     if (!ctx.source && !ctx.pkg) throw new Error('No module named ' + id + ' under sdk/octatrack/modules, sdk/drafts or another machine\'s module folder.')
   } else if ((positionals[0] ?? 'octatrack') === 'octatrack') {
@@ -613,6 +674,28 @@ export function context(root, values, positionals, env = process.env) {
       stock: values.stock && resolve(values.stock), elemod: values.elemod && resolve(values.elemod),
       passOn: [...(values.link ? ['--link'] : []), ...(values.label ? ['--label', values.label] : []), ...(values.cases ? ['--cases', values.cases] : [])] })
     ctx.linkable = profile?.sdk?.platform === 'elemod' && !!(ctx.stock && ctx.elemod && ctx.label)
+    if (dt2(ctx)) {
+      ctx.emu = values.emu && resolve(values.emu)
+      ctx.digikitPython = env.MODWERK_DIGIKIT_PYTHON
+      ctx.noEmulator = values['no-emulator']
+      ctx.dt2Trial = values['dt2-trial']
+      ctx.dt2Audio = values['dt2-audio']
+      ctx.dt2Trig = values['dt2-trig']
+      if (ctx.dt2Audio && ctx.dt2Trial) throw new Error('Run audio capture separately from a runtime trial')
+      if (ctx.dt2Audio && (!values.link || values['no-unit'] || ctx.soakSeconds > 7200))
+        throw new Error('--dt2-audio needs --link and at most 7200 seconds')
+      if (ctx.dt2Trig !== undefined && (!/^(?:[1-9]|1[0-6])$/.test(ctx.dt2Trig) || !ctx.dt2Audio || !values.cases || ctx.dt2Trial))
+        throw new Error('--dt2-trig takes 1–16 and requires --dt2-audio plus --cases on an installed build')
+      ctx.unitDigest = values['unit-digest']
+      ctx.identity = values.identity ? resolve(values.identity) : undefined
+      if (ctx.dt2Trial && (!values.link || values['no-unit'] || !ctx.pkg?.endsWith('.mwrm') || !ctx.id))
+        throw new Error('--dt2-trial needs a Digitakt II module, --link and a .mwrm package')
+      if (values.link && !values['no-unit']) {
+        if (!ctx.pkg && !ctx.linkable) throw new Error('Name the Digitakt II package or link an image before using --link')
+        if (ctx.pkg?.endsWith('.syx') && !ctx.identity) throw new Error('Use --identity with the JSON receipt for the installed .syx')
+        if (!Number.isInteger(ctx.soakSeconds) || ctx.soakSeconds < 1 || ctx.soakSeconds > 86400) throw new Error('Use 1 to 86400 whole seconds')
+      }
+    }
     const cases = join(root, RYTM, 'cases')
     // The Rytm's cases: a module's folder of them, or for a base the link's own (the top-level files; a folder runs every module's too).
     ctx.cases = values.cases ? [resolve(values.cases)] : ctx.machine !== 'analog-rytm-mkii' ? []
@@ -620,11 +703,18 @@ export function context(root, values, positionals, env = process.env) {
   }
   const stamp = new Date().toISOString().slice(0, 10)
   ctx.out = resolve(values.out ?? join(tmpdir(), 'modwerk-procedure', `${ctx.id ?? ctx.machine + '-base'}-${stamp}-${ctx.build.revision.slice(0, 8)}`))
+  if (dt2(ctx)) {
+    if (!ctx.pkg && ctx.linkable) ctx.identity = join(ctx.out, 'dt2-identity.json')
+    if (ctx.identity) ctx.passOn.push('--identity', ctx.identity)
+    if (ctx.dt2Trial) ctx.passOn.push('--dt2-trial')
+    if (ctx.dt2Audio) ctx.passOn.push('--dt2-audio')
+    if (ctx.dt2Trig) ctx.passOn.push('--dt2-trig', ctx.dt2Trig)
+  } else if (values['dt2-trial'] || values['dt2-audio'] || values['dt2-trig'] || values.identity) throw new Error('Digitakt II options require a Digitakt II target')
   // Step 5's session sockets go in a short folder of their own: a Unix socket path is limited to about 104 characters.
   if (!other(ctx)) ctx.rehearsal = { ...rehearsal(values, env), dir: join(tmpdir(), 'mw-emu-' + process.pid) }
   if (!other(ctx)) try { ctx.booted = twinProofs(readFileSync(LAST_BOOT, 'utf8').trim()) } catch { /* nothing RAM-booted from this computer */ }
   ctx.unit = values['no-unit'] ? { available: false, reason: 'left alone with --no-unit' }
-    : other(ctx) ? (values.link ? { available: true } : { available: false, reason: MACHINE_STEPS[ctx.machine]?.['unit-read'] ? 'no --link: pass it to drive the unit over its development link (a RAM boot restarts it: with its owner\'s OK)' : GAP.unit(ctx.machineName) })
+    : other(ctx) ? (values.link ? { available: true } : { available: false, reason: dt2(ctx) ? 'Digitakt II left alone. Use --link to check the running build' : MACHINE_STEPS[ctx.machine]?.['unit-read'] ? 'no --link: pass it to drive the unit over its development link (a RAM boot restarts it: with its owner\'s OK)' : GAP.unit(ctx.machineName) })
     : /^\d+$/.test(share) || existsSync(share) ? { available: true }
       : target === 'emulator' ? { available: false, reason: `no emulator session on ${share} (ot_emu --usb-host EMU, then MODWERK_DEV_SOCKET=DEV npm run device -- serve --emulator --socket EMU --share ${share}, and --dev-socket DEV here)` }
         : { available: false, reason: `no unit session on ${share} (npm run device -- serve --share ${share}; on a contributor's unit with their OK)` }
@@ -637,8 +727,9 @@ export function record(ctx, steps, { started, finished, command }) {
   return { procedure: 1, command, date: new Date(started).toISOString().slice(0, 10), started: new Date(started).toISOString(), finished: new Date(finished).toISOString(),
     seconds: Math.round((finished - started) / 1000),
     target: ctx.kind === 'base' ? { kind: 'base', machine: ctx.machine, version: ctx.version } : { kind: 'module', id: ctx.id, version: ctx.version, machine: ctx.machine, draft: !!ctx.draft },
+    ...(dt2(ctx) && ctx.scene ? { scene: ctx.scene } : {}),
     build: ctx.build, unit: { ...ctx.unit, share: ctx.share, target: ctx.target ?? 'unit' },
-    steps, edgeCases: { suggested: suggestEdgeCases({ kind: ctx.kind, manifest: ctx.manifest, files: ctx.files ?? [] }), cases: [] },
+    steps, edgeCases: { suggested: suggestEdgeCases({ kind: ctx.kind, machine: ctx.machine, manifest: ctx.manifest, files: ctx.files ?? [] }), cases: [] },
     developer: { status: 'to do', items: developerItems(ctx) } }
 }
 
@@ -722,6 +813,7 @@ const OPTIONS = { base: { type: 'boolean' }, package: { type: 'string' }, publis
   share: { type: 'string' }, 'no-unit': { type: 'boolean' }, 'emulator-socket': { type: 'string' }, 'soak-seconds': { type: 'string' }, 'soak-programs': { type: 'string' },
   'soak-pc-channel': { type: 'string' }, 'soak-auto-channel': { type: 'string' }, scene: { type: 'string' }, 'pick-pattern': { type: 'string' }, 'measure-pattern': { type: 'string' },
   'price-modules': { type: 'string' }, 'price-tracks': { type: 'string' }, 'price-base': { type: 'string' }, target: { type: 'string' }, 'dev-socket': { type: 'string' }, 'unit-phase': { type: 'string' }, help: { type: 'boolean', short: 'h' },
+  'dt2-audio': { type: 'boolean' }, 'dt2-trig': { type: 'string' }, identity: { type: 'string' }, 'dt2-trial': { type: 'boolean' }, 'unit-digest': { type: 'string' },
   stock: { type: 'string' }, elemod: { type: 'string' }, label: { type: 'string' }, link: { type: 'boolean' }, cases: { type: 'string' }, emu: { type: 'string' },
   emulator: { type: 'string' }, twin: { type: 'string' }, 'no-emulator': { type: 'boolean' } }
 
@@ -730,6 +822,7 @@ async function main() {
   if (values.help || (!values.base && !positionals.length)) {
     console.log('Usage: npm run test:procedure -- <module id> | FILE.mwrm | --base [machine]  [--plan] [--package FILE] [--published] [--share SOCKET] [--no-unit]\n' +
       '         [--emulator OT_EMU --twin DIR | --no-emulator | --emulator-socket SOCK] [--target unit|emulator] [--dev-socket SOCK] [--out DIR] [--soak-seconds 120] [--soak-programs 0-3] [--soak-pc-channel 1] [--soak-auto-channel 1] [--scene TEXT] [--pick-pattern 2] [--measure-pattern 1] [--price-modules a,b] [--price-tracks T1,T3,T6,T7] [--price-base TEXT]\n' +
+      '         Digitakt II: [--package IMAGE.syx --identity RECEIPT.json | --package FILE.mwrm | --published] [--link] [--dt2-trial] [--dt2-audio] [--dt2-trig 1..16] [--cases CASE.json] [--stock OS.syx --emu SHARC_LIVE]\n' +
       '         another machine: [--stock STOCK.syx --elemod BASE.elemod --label XX01] [--link] [--cases DIR] [--emu DTBOOT]   (docs/TEST_PROCEDURE.md)')
     process.exit(values.help ? 0 : 2)
   }
@@ -740,6 +833,8 @@ async function main() {
   if (tested && existsSync(listedFolder)) ctx.recordStale = (await moduleNativeSourceSha256(listedFolder, ctx.manifest)) !== tested.sourceSha256
   const deps = realDeps(ROOT)
   if (values['unit-phase']) {
+    if (dt2(ctx) && (!ctx.unit.available || ctx.unitDigest !== deps.sha256(ctx.pkg)))
+      throw new Error('Digitakt II unit turn does not match step 3')
     // One turn of the unit queue: only the unit steps, their results for the run that started it.
     const results = await unitSteps(ctx, deps)
     writeFileSync(values['unit-phase'], JSON.stringify(results, null, 1) + '\n')
