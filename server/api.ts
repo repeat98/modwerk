@@ -34,6 +34,7 @@ import { adminAccounts } from './admin-accounts'
 import { adminActivity, unansweredThreads } from './admin-activity'
 import { adminOctatrack } from './admin-octatrack'
 import { adminAnnouncements, publicAnnouncementItems, publicAnnouncementRoutes } from './announcements'
+import { adminEmailFrequencySurvey, answerEmailFrequencySurvey } from './email-frequency-survey'
 import { adminNews, newsUnsubscribe } from './news-mail'
 import { ensureNewsThreads, latestNewsActivity, newsThreadCounts } from './news-threads'
 import { adminDiagnosticsMail, diagnosticsMailUnsubscribe } from './diagnostics-mail'
@@ -144,9 +145,10 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
     }
     const announcements = await publicAnnouncementRoutes(request,db,user)
     if(announcements)return announcements
+    if (path === '/api/announcements/email-frequency-survey') return await answerEmailFrequencySurvey(request, db, user)
     // Private history rows name the administrator account that acted; the key falls back to the fixed administrator row.
     const adminId = await adminActor(request,env,db), admin = !!adminId
-    const diagnostics = await octatrackDiagnosticRoutes(request,db,user,admin,env.DIAGNOSTICS_READ_KEY_SHA256)
+    const diagnostics = await octatrackDiagnosticRoutes(request,db,user,admin,env)
     if (diagnostics) return diagnostics
     const remote = await remoteSessionRoutes(request,env,db,user,adminId)
     if (remote) return remote
@@ -319,6 +321,7 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
     }
     if (path.startsWith('/api/admin/')) {
       if (!admin) throw new HttpError(403,'Administrator access is required.')
+      if (path === '/api/admin/email-frequency-survey') return await adminEmailFrequencySurvey(request, db)
       if (path === '/api/admin/account-requests' && request.method === 'GET') {
         const view = url.searchParams.get('view')
         const active = "r.status IN ('requested','reviewing')"

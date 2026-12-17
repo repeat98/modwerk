@@ -1,12 +1,25 @@
 // SPDX-License-Identifier: Elastic-2.0
 // Copyright (c) 2026 Jannik Aßfalg (repeat98)
 import { describe, expect, it } from 'vitest'
+import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { hostLeft, members, pullAll, reportsByMember, saveFailure, shedLines, summary, unitLines, when } from './diagnostics-pull.mjs'
 
 const entry = (n, username = 'tester', data = { event: 'health', phase: 'ready' }) =>
   ({ eventId: 'e' + n, username, createdAt: new Date(Date.UTC(2026, 9, 15, 0, 0, n)).toISOString(), data })
 
 describe('diagnostics pull', () => {
+  it('initializes the delegate separately and prints only the selected key’s digest', () => {
+    const owner = '1'.repeat(64), delegate = '2'.repeat(64)
+    const init = (...args) => execFileSync(process.execPath, ['scripts/diagnostics-pull.mjs', '--init', ...args], {
+      encoding: 'utf8', env: { ...process.env, MODWERK_DIAGNOSTICS_KEY: owner, MODWERK_DIAGNOSTICS_DELEGATE_KEY: delegate },
+    })
+    const hash = key => createHash('sha256').update(key).digest('hex')
+    const result = init('--delegate')
+    expect(result).toContain(hash(delegate))
+    for (const text of [owner, delegate, hash(owner), 'DIAGNOSTICS_READ_KEY_SHA256']) expect(result).not.toContain(text)
+    expect(init()).toContain('DIAGNOSTICS_READ_KEY_SHA256 = ' + hash(owner))
+  })
   it('distinguishes a missing DT2 reply from a reboot or a crash in the report', () => {
     const data = { event: 'dt2_status', machine: 'digitakt-ii', phase: 'ready', set: { crc: 1, bytes: 42 },
       dt2: { signal: 'missing', ticks: 111, ageSeconds: 6, cpu: { mean: 120, peak: 700 }, dsp: { measured: 120, peak: 600 },
