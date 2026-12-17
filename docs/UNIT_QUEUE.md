@@ -31,6 +31,10 @@ device commands take turns on it by themselves (`scripts/unit-queue.mjs`), so no
   `npm run unit -- hold --note "…" [--for 30m]` keeps it across several commands, or while the owner plays it: commands
   from the same checkout go ahead inside the hold, everyone else's wait. `release` gives it back, `hold` again extends
   it, and `npm run unit -- run --note "…" [--expect 15m] -- COMMAND` puts any other command in a turn.
+- **Driving inside your own `try`: hold first.** A running `try` has the turn, and a driving `device-send.py` line from
+  the same checkout waits behind it like anyone's: its keys arrive after the trial rolled back, on a unit without the
+  module, and its screenshots show stock (17 December 2026). Run `npm run unit -- hold`, then the `try`, then the
+  lines, and `release` at the end. "Waiting for the unit" in a sender's output means its steps missed the trial.
 - **Several runs in one session** (a release's `test:procedure`, its rerun, the screenshots, the put-back): keep the turn
   between them, or another session takes the unit in the seconds between two commands (25 November 2026, twice in one
   release). `run --keep 10m` keeps the turn this checkout's for that long after its command ends, and
