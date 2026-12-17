@@ -1,1 +1,1 @@
-Signed-in members can tell us whether Modwerk sends too many notification emails, too few, or about the right amount in a short survey beside the site’s news.
+Signed-in members can say whether they get too many notification emails or about the right amount, with a shortcut to their email settings.

@@ -41,10 +41,15 @@ it('gives the survey the news slot only for members and resumes the news after a
     await render(member)
     await settle()
     expect(container.querySelectorAll('aside')).toHaveLength(1)
-    const vote = [...survey()!.querySelectorAll('button')].find(button => button.textContent === 'About right')!
+    const choices = [...survey()!.querySelectorAll<HTMLButtonElement>('.email-frequency-survey-actions button')]
+    expect(choices.map(button => button.textContent)).toEqual(['About right', 'Too often'])
+    expect(choices.every(button => button.querySelector('svg[aria-hidden="true"]'))).toBe(true)
+    expect(survey()!.querySelector('a')?.getAttribute('href')).toBe('#account/notifications')
+    const vote = choices[0]
     await act(() => vote.click())
     expect(mocks.request).toHaveBeenCalledWith('/announcements/email-frequency-survey', expect.objectContaining({ method: 'POST', body: JSON.stringify({ answer: 'about-right' }) }))
     expect(survey()!.querySelector('[role="status"]')?.textContent).toBe('Thanks for your feedback!')
+    expect(survey()!.querySelector('a')?.getAttribute('href')).toBe('#account/notifications')
 
     await act(() => survey()!.querySelector('button')!.click())
     await settle()

@@ -48,11 +48,12 @@ describe('email frequency survey in the announcement card slot', () => {
     expect((await call(settings, 'GET', undefined, reader.session)).status).toBe(403)
     expect((await call(settings, 'PATCH', { open: true }, reader.session)).status).toBe(403)
     expect((await call(settings, 'PATCH', { open: 'true' }, '', admin)).status).toBe(400)
-    expect(await (await setOpen(true)).json()).toEqual({ open: true, counts: { 'too-often': 0, 'about-right': 0, 'not-often-enough': 0 } })
+    expect(await (await setOpen(true)).json()).toEqual({ open: true, counts: { 'too-often': 0, 'about-right': 0 } })
     expect(await feed()).toBe(true)
     expect(await (await call('/announcements')).json()).toEqual({ items: [] })
     expect((await call(ballot, 'POST', { answer: 'about-right' })).status).toBe(401)
     expect((await call(ballot, 'POST', { answer: 'invalid' }, reader.session)).status).toBe(400)
+    expect((await call(ballot, 'POST', { answer: 'not-often-enough' }, reader.session)).status).toBe(400)
     expect((await setOpen(false)).status).toBe(200)
     expect(await feed()).toBe(false)
     // A card already visible when voting closes cannot add a late vote.
@@ -70,16 +71,17 @@ describe('email frequency survey in the announcement card slot', () => {
     expect(await submit(voter.session, 'too-often')).toEqual({ answer: 'too-often' })
     expect(await submit(voter.session, 'about-right')).toEqual({ answer: 'too-often' })
     expect(await submit(skipper.session, 'dismissed')).toEqual({ answer: 'dismissed' })
-    expect(await submit(skipper.session, 'not-often-enough')).toEqual({ answer: 'dismissed' })
+    expect(await submit(skipper.session, 'about-right')).toEqual({ answer: 'dismissed' })
     for (const [member, show] of [[voter, false], [skipper, false], [other, true]] as const) {
       expect(await (await call('/announcements/mine', 'GET', undefined, member.session)).json()).toMatchObject({
         showEmailFrequencySurvey: show, items: [{ title: release.title, seen: false }],
       })
     }
-    expect(await (await call(settings, 'GET', undefined, '', admin)).json()).toEqual({ open: true, counts: { 'too-often': 1, 'about-right': 0, 'not-often-enough': 0 } })
+    expect(await submit(other.session, 'about-right')).toEqual({ answer: 'about-right' })
+    expect(await (await call(settings, 'GET', undefined, '', admin)).json()).toEqual({ open: true, counts: { 'too-often': 1, 'about-right': 1 } })
     expect(await (await call('/auth/data-export', 'POST', { password }, voter.session)).json()).toMatchObject({ data: { emailFrequencySurvey: [{ answer: 'too-often' }] } })
     expect((await call('/auth/account', 'DELETE', { confirm: 'DELETE', password }, voter.session)).status).toBe(200)
-    expect(db.prepare('SELECT answer FROM email_frequency_survey_responses').all()).toEqual([{ answer: 'dismissed' }])
+    expect(db.prepare('SELECT answer FROM email_frequency_survey_responses ORDER BY answer').all()).toEqual([{ answer: 'about-right' }, { answer: 'dismissed' }])
   })
 })
 

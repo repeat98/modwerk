@@ -36,7 +36,7 @@ export async function adminEmailFrequencySurvey(request: Request, db: Database) 
   const rows = (await db.prepare(`SELECT s.open,r.answer,COUNT(r.answer) AS count FROM email_frequency_survey s
     LEFT JOIN email_frequency_survey_responses r ON r.answer<>'dismissed'
     WHERE s.id=1 GROUP BY s.open,r.answer`).all<{ open: number; answer: EmailFrequencyAnswer | null; count: number }>()).results
-  const results: EmailFrequencySurveyResults = { open: rows[0]?.open === 1, counts: { 'too-often': 0, 'about-right': 0, 'not-often-enough': 0 } }
+  const results: EmailFrequencySurveyResults = { open: rows[0]?.open === 1, counts: { 'about-right': 0, 'too-often': 0 } }
   for (const row of rows) {
     if (row.answer) results.counts[row.answer] = row.count
   }

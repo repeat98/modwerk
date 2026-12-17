@@ -6,6 +6,6 @@ INSERT INTO email_frequency_survey(id) VALUES(1);
 
 CREATE TABLE email_frequency_survey_responses (
   user_id TEXT PRIMARY KEY NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  answer TEXT NOT NULL CHECK(answer IN ('too-often','about-right','not-often-enough','dismissed')),
+  answer TEXT NOT NULL CHECK(answer IN ('about-right','too-often','dismissed')),
   answered_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );

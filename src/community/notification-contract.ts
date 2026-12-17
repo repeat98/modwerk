@@ -19,9 +19,8 @@ export const EMAIL_SETTING: Record<NotificationKind, 'replies' | 'likes' | 'modu
 export const DIGEST_HOURS = { hours: 6, daily: 24 } as const
 
 export const EMAIL_FREQUENCY_CHOICES = [
-  { value: 'too-often', label: 'Too often' },
   { value: 'about-right', label: 'About right' },
-  { value: 'not-often-enough', label: 'Not often enough' },
+  { value: 'too-often', label: 'Too often' },
 ] as const
 export type EmailFrequencyAnswer = typeof EMAIL_FREQUENCY_CHOICES[number]['value']
 export type EmailFrequencyResponse = EmailFrequencyAnswer | 'dismissed'
