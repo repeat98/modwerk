@@ -2,6 +2,32 @@
 
 Record what you ran, on which build and which unit, and what you saw. "Not tested" is a valid answer.
 
+## 0.1.1-experimental: UP/DOWN only when pressed first (17 December 2026)
+
+The author found that with LFO View and Play Modes both installed, Play Modes' TRACK + UP/DOWN did nothing: LFO View took UP/DOWN unless FUNC or a trig was held. 0.1.1 takes them only when no other key is down. Package SHA-256 `a0aab6dd18cbe66bfb4dd2e137a1b3bcaf005f9de8ee0abaddb396f7eb9a194b` (4,908 bytes of code and data, 104 of bss, no stock-code sites), built as below. The sections after this one are about 0.1.0's package `d7ce0cb7`.
+
+- Host gate: `python3 -B sdk/octatrack/modules/lfo-view/verify.py`, 65 passed, 0 failed. New: TRACK 1, TRACK 8, CUE, REC or TEMPO held, then UP or DOWN, left alone through repeats and release and taken again after; UP first, then TRACK; TRACK + DOWN while latched, the latch stays; FUNC + UP while latched ends it; a key held while the setting goes from OFF to ON.
+- ot_emu, not hardware evidence: twin `a726d533`, LFO VIEW ON, T1's SRC page, a watch on stock's UP/DOWN handler `0x400491a0`, the site Play Modes hooks. Play Modes itself was not installed: a trial of both as one set was refused on this twin (reason not found).
+
+| Gesture | 0.1.0 reaches the handler | 0.1.1 reaches the handler |
+| --- | --- | --- |
+| DOWN held alone + knob A | no | no |
+| TRACK 1 held + DOWN, + UP | no | yes |
+| CUE held + DOWN | no | yes |
+| UP tapped (latch, then unlatch) | no | no |
+| Latched, TRACK 1 held + DOWN | no | yes |
+
+- Cost in ot_emu, measured again (`evidence/performance.json`): the dearest call 160,843 instructions, a UI tick while playing; 20 YES jumps while playing without a hang. UP or DOWN costs up to 1,395.
+- On a unit: not tested yet.
+
+| Edge case | Why this change makes it a risk | How run | Result |
+| --- | --- | --- | --- |
+| TRACK + UP/DOWN beside Play Modes | The reported conflict | Handler reached in ot_emu | not tested on the unit |
+| TRACK + UP/DOWN while latched | The latch took every UP/DOWN | Host gate, ot_emu | passed there; not tested on the unit |
+| UP or DOWN first, then another key | Must stay LFO View's | Host gate | passed there; not tested on the unit |
+| The other key let go before UP/DOWN | The release must go where the press went | Host gate | passed there; not tested on the unit |
+| A release another module takes | Its key would count as held until pressed and let go again | Not run | not tested |
+
 ## Host gate
 
 `python3 -B sdk/drafts/lfo-view/verify.py`, 10 December 2026, on the draft's first commit: 49 passed, 0 failed. It compiles `lfo_view.c` for the host (`LV_HOST`) against a model of the OS 1.40C memory it reads and stubs of the stock routines it calls. It covers the SETTINGS record and OFF; the dial on a modulated knob only; the dotted outline at depth 0; no dial past PMTR 29, in another trig mode or in MIDI mode; UP/DOWN + knob through the page-1 writer, clamped; trigs 11-13; LED repaint only on change; tap latch; letting go off the page; FUNC + UP, MIDI, a window and a held trig staying stock's; another trig mode while held; OFF while latched; the YES jump. It proves logic only, not the drawing on a real screen.

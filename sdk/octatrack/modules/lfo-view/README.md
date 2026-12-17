@@ -1,6 +1,6 @@
 # LFO View
 
-Version 0.1.0-experimental · by @obbiie · a draft, not tested on a unit yet.
+Version 0.1.1-experimental · by @obbiie.
 
 ## Overview
 
@@ -39,7 +39,7 @@ On the stock Octatrack you can't see which knobs an LFO moves, or by how much, w
 These apply only while LFO VIEW is ON. With it OFF, as installed, every stock flow is unchanged.
 
 - **The Track Parameter pages draw a dial in place of stock's** on knobs an LFO modulates. Needed to show the LFO; considered instead: a page of its own, which would take you away from the knob you are adjusting. Stock's knob value still shows while you turn it.
-- **UP and DOWN on a Track Parameter page** are taken while a knob or trigs 11-13 are used with them. FUNC + UP/DOWN (trig mode), UP/DOWN with a trig held (locks) and UP/DOWN in lists and windows stay stock's. Considered instead: FUNC + knob, which stock uses for fine steps.
+- **UP and DOWN on a Track Parameter page** are taken only when pressed first. With any other key already held (FUNC, TRACK, CUE, a trig and so on) they stay stock's or another module's until let go, also while LFO View is latched; so do UP/DOWN in lists and windows. FUNC + UP/DOWN ends a latch, other combinations keep it. While latched, trigs 11-13 still pick LFOs. Considered instead: FUNC + knob, which stock uses for fine steps.
 - **YES in LFO SETUP** on LFO 1-3 jumps to the parameter. On DESIGN, and on a destination another module added, YES stays stock's.
 - **Trig LEDs** show the LFO selection while UP or DOWN is held or latched, then stock's come back. In another trig mode the page shows TRACKS while the key is held or latched, and the trig mode comes back on release or the second tap.
 
@@ -49,7 +49,7 @@ Neighbouring flows to check on a unit: parameter locks with a trig held, FUNC + 
 
 - OS 1.40C. Audio tracks in TRACKS trig mode; MIDI tracks are left alone.
 - Patches no stock code: it runs on the base's draw, key, encoder and tick hooks, and its OFF / ON row in SETTINGS.
-- It takes UP/DOWN + knobs A-F, UP/DOWN + trigs and YES in LFO SETUP, and draws on the Track Parameter pages (`compatibility.uiClaims`). A module that wants the same gestures cannot be chosen with it.
+- It takes UP/DOWN + knobs A-F, UP/DOWN + trigs and YES in LFO SETUP, and draws on the Track Parameter pages (`compatibility.uiClaims`). A module that wants the same gestures cannot be chosen with it. A module that uses UP/DOWN with another key held first works beside it, such as Play Modes' TRACK + UP/DOWN.
 - Stock's default puts all three LFOs on PITCH at depth 0, so with LFO VIEW ON the PITCH knob shows a dotted dial until you move those LFOs elsewhere. That dial is where DOWN + PITCH brings an idle LFO in.
 - Which LFOs UP/DOWN change (trigs 11-13) is kept in memory only: after a power cycle or a reinstall all three are on again. A new destination for an LFO also switches all three back on for that track.
 - Destinations other modules add to PMTR (past FX2's last knob) show no dial.
@@ -75,5 +75,5 @@ Captured on the developer's MKII over USB, LCD pixels as read from the unit ([ca
 ## Develop
 
 - Hear it: `npm run module:dev -- lfo-view` builds it and tries it on your unit over USB; `--watch` does that again on every save.
-- Check it: `npm run module:doctor -- --draft lfo-view`.
-- Host gate: `python3 -B sdk/drafts/lfo-view/verify.py` runs `lfo_view.c` against a model of the memory it reads (`LV_HOST`).
+- Check it: `npm run module:doctor -- lfo-view`.
+- Host gate: `python3 -B sdk/octatrack/modules/lfo-view/verify.py` runs `lfo_view.c` against a model of the memory it reads (`LV_HOST`).
