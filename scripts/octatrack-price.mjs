@@ -77,6 +77,8 @@ export function allocationReading(text) {
   if (!pool || !core1 || !core0) return { unavailable: 'The development base did not report the module pool and both DSP program arenas.' }
   return { modulePoolBytes: Number(pool[1]), dspProgramWordsT1to4: Number(core1[1]), dspProgramWordsT5to8: Number(core0[1]) }
 }
+// Both try and set print this after activation and USB settlement. A progress line says nothing about the FX slot.
+export const trialStartedIn = log => /^trial: [0-9a-f]{16}… running$/m.test(log)
 /** Whether a trial's output shows it rolled back: `try` says so on SIGINT, `device -- recover` by leaving the trial for normal
  *  ("recovered from trial", then "normal, …"; a served session's recover says "now normal, …"). */
 export const rolledBackIn = log => /rolled back/.test(log) || /^recovered from (trial|pending|recovery|publishing)\b/m.test(log) || /^now normal,/m.test(log)
@@ -501,8 +503,8 @@ if (import.meta.filename === process.argv[1]) {
     // A large package uploads for a minute: wait for the trial or the try's own end, never cut an upload short
     // (a 30 s limit here once interrupted Tape Echo's at 57 % and left the unit's sync dialog standing).
     let over = false; ended.then(() => { over = true })
-    for (let i = 0; i < 600 && !over && !/slot running/.test(log); i++) await wait(500)
-    if (!/slot running/.test(log)) {
+    for (let i = 0; i < 600 && !over && !trialStartedIn(log); i++) await wait(500)
+    if (!trialStartedIn(log)) {
       result.refused = log.split('\n').find(line => /refused|rejected/i.test(line))?.trim().slice(0, 200)
       if (!over || !result.refused) { // not a plain refusal: the unit may hold half an upload
         console.log(row.id + ': the trial neither started nor was refused. Stopped; run `npm run device -- recover --socket ' + args.share + '`.\n' + log.slice(-400))
