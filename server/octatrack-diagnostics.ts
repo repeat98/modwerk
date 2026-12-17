@@ -1,4 +1,5 @@
 import type { Database, Env, User } from './platform'
+import { diagnosticsUntil } from './diagnostics-access'
 import { needMember, sameDigest, throttle } from './auth'
 import { boundedBody, digest, HttpError, response } from './security'
 import { MODULES } from '../src/catalog/modules'
@@ -223,7 +224,7 @@ async function guestRoutes(request: Request, db: Database, token: string, path: 
 export async function octatrackDiagnosticRoutes(request: Request, db: Database, user: User | null, admin: boolean, keys: DiagnosticsKeys = {}): Promise<Response | null> {
   const url = new URL(request.url), path = url.pathname, now = new Date(), cutoff = since(now, DIAGNOSTIC_RETENTION_DAYS)
   if (path === '/api/admin/octatrack/diagnostics') {
-    if (!admin && !await diagnosticsReader(request, keys, now)) throw new HttpError(403, 'Administrator access required.')
+    if (!admin && !diagnosticsUntil(user) && !await diagnosticsReader(request, keys, now)) throw new HttpError(403, 'Administrator access required.')
     if (request.method !== 'GET') throw new HttpError(405, 'Use GET.')
     // Without `since`, the newest 100 for the admin page; with it, up to 500 from that time on, oldest first, to page through all of them.
     const after = url.searchParams.get('since')
