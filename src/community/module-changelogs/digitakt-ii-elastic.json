@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.1.0-experimental.1",
+    "date": "2026-12-17",
+    "changes": [
+      "Elastic is now LOOP in the SRC menu.",
+      "AUTO estimates the tempo and bars of a trimmed sample. Use /2 or X2 to correct it.",
+      "Turn G for quarter bars, odd lengths and long loops up to 128 bars.",
+      "Press SRC again to see the waveform and adjust the original BPM with A."
+    ]
+  },
+  {
     "version": "0.1.0-experimental",
     "date": "2026-12-13",
     "changes": [

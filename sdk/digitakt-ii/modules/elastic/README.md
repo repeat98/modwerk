@@ -1,29 +1,38 @@
-# Elastic
+# LOOP
 
 ## Overview
 
-An experimental Digitakt II SRC machine for stereo loops. The desktop reference lets you try the sound now with a recording of your own. The instrument build is still in development. Do not install it.
+LOOP fits trimmed mono and stereo loops to the track tempo on Digitakt II. Use AUTO for a quick estimate, then check the original BPM and bars above the waveform. The native build is experimental. The desktop reference below lets you try the stretch algorithms with your own recording.
 
 ## Controls
 
 | SRC | Function |
 | --- | --- |
-| A · TUNE | Pitch in semitones |
+| A · TUNE | Pitch on the knob page, original tempo on the waveform page |
 | B · PLAY | Playback mode inherited from the sample machine |
 | C · MODE | Choose BEAT, FLOW or GRAIN within a playback rate |
 | D · SAMP | Project sample |
 | E · HOLD | Catch a grain, change its length and release it |
 | F · LEN | Region length |
-| G · BARS | One, two, four or eight bars |
+| G · BARS | AUTO, /2, X2 or a manual length up to 128 bars |
 | H · LEV | Level |
 
 ## Usage
 
-Start with a trimmed loop of known length. On the prototype use forward playback, HOLD off and the full LEN. The bar count refers to 4/4 bars. Two bars at half speed take four bars to play.
+Hold FUNC and SRC, release FUNC, choose LOOP, press YES and release SRC. Choose a trimmed loop on D. Start with forward playback, full LEN, HOLD off and G fully left for AUTO. Tap SRC to switch between the knobs and waveform.
+
+### Check the tempo on the waveform
+
+A BPM shows the source tempo, G BARS shows the length in 4/4 bars and SYNC shows how LOOP chose it. For example, a 30-second sample at 128 BPM has 16 bars. At 120 BPM with the track at normal speed and C on BEAT, those bars take 32 seconds.
+
+- **AUTO** uses the whole sample duration. It tries a matching BPM in the first 16 characters of a name such as Break_174bpm, then powers of two around 85–170 BPM. A close project tempo can resolve half or double time when the sample loads. Subsequent project tempo changes move playback without changing the estimate for that loaded sample.
+- **/2 and X2** halve or double both the estimated bar count and the original BPM. Use X2 for a 174 BPM loop read as 87.
+- **MAN** sets the original length. Push and turn G to move quickly, then turn slowly. Choose 1/4, 1/2, 3/4, every whole bar through 64, even numbers to 96, then 100, 104, 108, 112, 116, 120 or 128.
+- **BPM** means you adjusted A on the waveform page. Push and turn A for larger changes. This adjustment is temporary. Turn G on the waveform page to clear it. On the knob page A still tunes the sound.
+
+AUTO estimates musical length. Leading silence, tails, odd lengths and untrimmed recordings can fool it. Set G manually when you know the length. The desktop renderer takes explicit bars and tempo.
 
 ### Choose the sound on the native prototype
-
-Use G for the bar count, as on the stock stretch machines. For example, an eight-second loop recorded at 120 BPM takes four bars. Elastic uses that length and the track tempo. It does not analyse a sample for its BPM.
 
 Turn C from the left and trigger the track again to hear the new mode. These settings play at normal speed.
 
@@ -38,7 +47,7 @@ Keep turning C to repeat the same choices at half, double and quarter speed. At 
 
 ### Catch a grain with E
 
-Trigger a loop and turn E up on a snare or a vowel. A short repeat makes a pitched buzz. Keep turning towards 64 ms to pull the sound apart into separate hits. Turn A to pitch the audio inside the grain. The eight lengths are 2.7, 5.3, 11, 16, 21, 32, 43 and 64 ms.
+Trigger a loop and turn E up on a snare or a vowel. Push and turn E to move quickly through the lengths. A short repeat makes a pitched buzz. Keep turning towards 64 ms to pull the sound apart into separate hits. Turn A to pitch the audio inside the grain. The eight lengths are 2.7, 5.3, 11, 16, 21, 32, 43 and 64 ms.
 
 Turn E back to OFF to continue from the held point. The loop pauses while held, so retrigger on a downbeat to line it up again. A new trig with HOLD on catches the start of the sample. Changes wait for the current crossfade to finish, up to 37 ms in G112. HOLD replaces the prototype's STRT control.
 
@@ -47,7 +56,7 @@ Turn E back to OFF to continue from the held point. The loop pauses while held, 
 Run these commands from this folder with Python 3, a C compiler and a one-bar, 48 kHz PCM16 mono or stereo WAV. The example changes the loop to 95 BPM and takes it down seven semitones.
 
 ```sh
-python3 -B test_elastic.py
+python3 -B -m unittest test_elastic test_loop
 python3 -B reference/render.py break.wav slow.wav --bpm 95 --bars 1 --tune -7
 ```
 
@@ -77,18 +86,18 @@ python3 -B reference/render.py break.wav detail.wav --bpm 95 --tune -7 --sensiti
 
 Higher sensitivity helps BEAT catch quieter hits. Return to the default .6 if it splits a ringing sound too often. The optional 32-tap sinc filter keeps more treble when pitching down and reduces aliasing when pitching up. It costs more processing time. If the filtered peaks would clip, the command reduces both channels by the same amount and prints the gain. Leave out `--sinc` to keep linear interpolation.
 
-### Planned unit check
+### Try it
 
-1. On a spare audio track press FUNC + SRC, choose SRC, select Elastic and press YES twice.
-2. Press SRC, choose a trimmed one-bar loop with D and set G to 1. Use forward playback, full LEN, BEAT on C and HOLD off on E.
-3. Trigger the track. Turn E to 5.3 ms, then 64 ms. Try TUNE on A and turn E back to OFF to continue.
-4. Turn C to FLOW and trigger again. Repeat for GRAIN, compare the downbeats, then press STOP.
+1. On a spare audio track hold FUNC and SRC, release FUNC, choose LOOP, press YES and release SRC.
+2. Choose a trimmed loop with D. Start with forward playback, full LEN, HOLD off and G fully left for AUTO.
+3. Press SRC for the waveform. Turn G to correct bars or A to adjust original BPM.
+4. On the knob page, turn A to tune, C to choose a mode and E to catch a grain. Turn E fully left to resume.
 
 ## Native player
 
 The SHARC player takes the sixteenth duration from the shared machine wire. TUNE sets the read speed inside each grain. At each join the player gets a fresh target from track time. BEAT checks for a rise on either side of the stereo sample and can restart just ahead of a hit. FLOW uses a longer interval. Both score offsets across the stereo pair. GRAIN skips waveform matching and follows the cycle length. Every voice has its own outgoing read and fade state.
 
-When two grains would read the same audio from identical playback states, Elastic renders them once. It keeps the outgoing state current so a live TUNE change can separate the two reads again. This saves the most work when the loop already matches the tempo.
+When two grains would read the same audio from identical playback states, LOOP renders them once. It keeps the outgoing state current so a live TUNE change can separate the two reads again. This saves the most work when the loop already matches the tempo.
 
 At zero pitch shift, GRAIN can reuse part of a previous read when speeding up or slowing down a full forward loop. Each side keeps 64 frames of history. Pitched grains and wider jumps still use two reads during the fade. BEAT and FLOW score the louder side first and stop scoring a candidate when it cannot win. The three smooth fades share one curve.
 
@@ -96,7 +105,7 @@ This early build uses 32-frame blocks. The G24, G64 and G112 intervals are 256, 
 
 ## Compatibility and limitations
 
-OS 1.17. The machine claims type 9 in the shared machine list. It owns no keys or stock sites. It requires the base's machine table and voice dispatcher. The released USB loader does not register machine players. Base 0.3.1 groups added audio machines after GRID in linked builds. Keep the existing set on your unit.
+OS 1.17. The machine claims type 9 in the shared machine list. The second SRC page uses A only while LOOP’s waveform is visible. It patches no stock sites. Check G before playing kits from the earlier Elastic prototype. Its saved values now select different lengths. It requires the base's machine table and voice dispatcher. The released USB loader does not register machine players. Base 0.3.1 groups added audio machines after GRID in linked builds. Keep the existing set on your unit.
 
 ## Tests and measurements
 
@@ -108,12 +117,14 @@ Original work by @repeat98 under GPL-3.0-or-later. The [Driedger and Müller rev
 
 ## Screens and audio
 
-These panel emulator frames show the local EL08 build on base 0.3.1.
+The LP11 development build includes TESTGRAIN before LOOP. The captures use a generated stereo sample in the emulator.
 
-![Elastic selected after GRID](media/menu.png)
+![LOOP in the SRC menu](media/menu.png)
 
-![Elastic SRC page](media/src.png)
+![LOOP knobs on the first SRC page](media/src.png)
 
-![Turn C to GRAIN and trigger the track again](media/grain.png)
+![Source tempo and bars above the waveform](media/wave.png)
 
-![Trigger the track and turn E to 5.3 ms. Turn back to OFF to resume.](media/hold.png)
+![GRAIN on C](media/grain.png)
+
+![HOLD on E](media/hold.png)

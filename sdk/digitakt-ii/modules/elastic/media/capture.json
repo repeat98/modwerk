@@ -2,29 +2,34 @@
   "schemaVersion": 1,
   "machine": "digitakt-ii",
   "moduleId": "elastic",
-  "moduleVersion": "0.1.0-experimental",
+  "moduleVersion": "0.1.0-experimental.1",
   "firmware": "1.17",
-  "imageSha256": "275aae27cb173a6b4bb0330ec19020959d4387c4a8ca9b1a81dcc748bddbb442",
+  "imageSha256": "c8149543faac96fd52874f86e59e5761e6b4998095980d187a9c2f74566d1558",
   "captures": [
     {
       "path": "media/menu.png",
-      "sha256": "7208fe2a986ffef6c1bbdc7e53a92b575982cb60a6074ba42624f59889fae6bf",
-      "plan": "Digikit panel emulator, OS 1.17, base 0.3.1 (7747115e) with Elastic EL08. Cold boot, NO, hold FUNC and tap SRC, release FUNC, DOWN seven times, UP once."
+      "sha256": "c75fccfe51abad2b83963ae771653e32fad5730a3d45c2f2a7d6d65ff77dff30",
+      "plan": "Digikit coupled emulator, LP11 OS 1.17 with development base 0.3.1. Generated stereo Break_174bpm in A7. Hold FUNC, tap SRC, release FUNC, DOWN eight times and UP once."
     },
     {
       "path": "media/src.png",
-      "sha256": "938edc31cdc4ffa0a745ce9191ea5e8011776047b47ea773afd37c47d7b10a66",
-      "plan": "Digikit panel emulator, OS 1.17, base 0.3.1 (7747115e) with Elastic EL08. Cold boot, NO, hold FUNC and tap SRC, release FUNC, DOWN seven times, UP once. Press YES twice and tap SRC twice."
+      "sha256": "46f6dd59462d443f5ef20e29bcc243d330f0eb46fa8e89f0df17c0820140dd49",
+      "plan": "Digikit coupled emulator, LP11 OS 1.17 with development base 0.3.1. Generated stereo Break_174bpm in A7. Hold FUNC, tap SRC, release FUNC, DOWN eight times and UP once. Press YES twice. Press SRC twice."
+    },
+    {
+      "path": "media/wave.png",
+      "sha256": "f9c39def3319879e7fae642541d447e5ca990654e07239af3b516b987899919b",
+      "plan": "Digikit coupled emulator, LP11 OS 1.17 with development base 0.3.1. Generated stereo Break_174bpm in A7. Hold FUNC, tap SRC, release FUNC, DOWN eight times and UP once. Press YES twice. Tap SRC."
     },
     {
       "path": "media/grain.png",
       "sha256": "96adb161d9b2351ea0304c9fb4be9a0b84795c7a5b5aee92ab7e4e46edf875f8",
-      "plan": "Digikit panel emulator, OS 1.17, base 0.3.1 (7747115e) with Elastic EL08. Cold boot, NO, hold FUNC and tap SRC, release FUNC, DOWN seven times, UP once. Press YES twice and tap SRC twice. Turn C past FLOW to GRAIN."
+      "plan": "Digikit coupled emulator, LP11 OS 1.17 with development base 0.3.1. Generated stereo Break_174bpm in A7. Hold FUNC, tap SRC, release FUNC, DOWN eight times and UP once. Press YES twice. Press SRC twice. Turn C past FLOW to GRAIN."
     },
     {
       "path": "media/hold.png",
-      "sha256": "76ee44b0385cd7b558b213b307cda77babcc0efbd8776e47d37987350de9d9fb",
-      "plan": "Digikit panel emulator, OS 1.17, base 0.3.1 (7747115e) with Elastic EL08. Cold boot, NO, hold FUNC and tap SRC, release FUNC, DOWN seven times, UP once. Press YES twice and tap SRC twice. Turn C past FLOW to GRAIN. Trigger track 1 and turn E to 5.3 ms."
+      "sha256": "97f1a44ae395a3a621069040403f2920ce580ae0fb03cf1b691b29c57220c7eb",
+      "plan": "Digikit coupled emulator, LP11 OS 1.17 with development base 0.3.1. Generated stereo Break_174bpm in A7. Hold FUNC, tap SRC, release FUNC, DOWN eight times and UP once. Press YES twice. Press SRC twice. Turn C past FLOW to GRAIN. Hold TRIG 1 and turn E up."
     }
   ]
 }

@@ -1,8 +1,95 @@
-# Elastic checks, 17 December 2026
+# LOOP checks, 17 December 2026
 
-Elastic 0.1.0-experimental. **Not tested on hardware.** A generated tone can catch
-pitch and timing errors. Hearing a mixed recording and measuring load on a
-Digitakt II are still required.
+**Experimental build LP11.** Same machine type 9 and module id
+`elastic`. Listening and full qualification pending.
+
+## LP11, OS 1.17 on development base 0.3.1
+
+Two independent links produced SHA-256
+`c8149543faac96fd52874f86e59e5761e6b4998095980d187a9c2f74566d1558`.
+Development controller `92b7f99b`, 161,384 bytes. The local package has
+7,327 bytes of controller code and data, 328 zero-initialized bytes,
+6,532 bytes of player code and 28,416 bytes of player data.
+The installer and Python sender agreed on all 1,149 USB messages.
+The binding preflight and 39 link tests passed offline.
+
+| Case | Check and observation |
+| --- | --- |
+| Host timing | All 20 tests passed, including every G label, filename bounds, half and double time, ambiguous durations, the 128-bar cap and 672 power-of-two loop and tempo combinations |
+| Sound-chip duration | Digikit isolated player, 19 durations from 1/8 to 128 bars at 1,200, 6,000, 7,058 and 192,000 frames per step. Both channels reached the expected period in all 152 checks |
+| Stereo rendering | Short multitrack regression against EL07. Existing HOLD and tap checks passed. Largest player count across 16 stereo tracks was 261,964 instructions in delay2. G at zero exercises the one-bar fallback in this isolated player run |
+| Mono | Earlier LP10 coupled emulator. One second at 48 kHz read as half a bar at 120 BPM. Turning A on the waveform page changed the estimate to 122 BPM without moving TUNE |
+| Stereo | LP11 coupled emulator with a generated 264,828-frame stereo Break_174bpm in A7, project at 102 BPM. AUTO showed four bars at 174.0. Both sides used a period of 1,806,848 quarter frames. Changing A to 176.0 gave 4.05 bars and a period of 1,827,140 |
+| G to 128 and back | With G pressed, the first snapshot during the change showed 120 bars in the player while the page already showed 128. Waiting for the transition gave 57,819,136 quarter frames on both sides. G fully left returned to AUTO at four bars. This checks the selected period, not an entire 128-bar performance |
+| HOLD | First unpressed E turn stayed at OFF. Pushing and turning E in GRAIN gave 64 ms, then OFF. Both sides agreed. Both integrated stereo runs had finite nonzero output and no missing blocks |
+
+The procedure `npm run test:procedure -- digitakt-ii:elastic --package
+<lp11.syx> --no-unit` stopped at step 1 on the missing browser pin and
+author-hardware evidence. No automatic release qualification. The tests
+above ran independently. The linked player needs a sound-chip update.
+The USB link acknowledged all 1,149 packets up to the physical prompt.
+
+### Unit check, LP11
+
+After confirmation on the instrument, USB identified controller
+`92b7f99b` with 161,384 bytes. All five modules were live at generation
+173 with unchanged package hash prefixes. On A01 T1, the selected
+stereo A17 sample showed its waveform on a second SRC press. The
+existing G position came up as MAN 128. Pushing and turning G left
+gave AUTO, 124.0 BPM and four bars at a project tempo of 127 BPM.
+A small turn of A changed the readout to 124.4 BPM and 4.01 bars.
+G left returned to AUTO, 124.0 BPM and four bars. Left there for
+listening. No transport start, audio capture, Keep or explicit project
+save on LP11. These are panel observations, not a listening report.
+
+**Still open.** Developer listening, saved projects, removal, other
+machines alongside LOOP, linked voices, sample locks, song changes,
+cropped and reverse loops, fades, sustained multi-track load and long-run
+sync on hardware. Check old Elastic kits with G fully left before playing.
+
+## Previous Elastic checks, 17 December 2026
+
+Elastic 0.1.0-experimental. **Single-track hardware check only.**
+The owner listening report and full hardware qualification are pending.
+
+## EL09 on a Digitakt II, 17 December 2026
+
+**Agent observations.** Private OS 1.17 build from `cde639af8590` with
+the 0.3.1 development controller. Two builds matched. The sound-chip
+section and emulated DSP image were byte-identical to EL08. The different
+controller permits panel input and adds TESTGRAIN to the SRC list.
+
+| Item | Identity |
+| --- | --- |
+| Development base | `a108eedbc72eb55455b7599eee06800f984fc09e29ab1ce7bd6b88738d310fe6` |
+| EL09 image | `15b29882e58282f6dff020658baa7a018141c8cdf4e0f42ff3b7b8ede125b767` |
+| USB controller after restart | `631317fb`, 155,872 bytes, flash boot, remote enabled |
+| Original 0.3.1 controller | `94259076`, 147,276 bytes |
+
+The same procedure as EL08 stopped at step 1 after seven seconds. No
+browser package pin or author qualification. Independent checks passed
+for the USB bindings, 39 link tests and the coupled emulator. The panel
+test reached type 9 and paused and resumed GRAIN with no missing blocks.
+The Python and site senders produced the same 1,146 USB messages.
+
+After the owner requested installation, USB acknowledged the complete
+transfer to the physical upgrade prompt. The link cannot confirm a flash.
+After restart the controller reported EL09's expected identity and the
+same five enabled, live modules with matching package hash prefixes at
+generation 173. The image hash identifies the local file sent. USB
+reports the controller identity, not a readback of the whole OS.
+
+| Case | What ran | Observation |
+| --- | --- | --- |
+| Find Elastic on the panel | On T16, hold FUNC, hold SRC, release FUNC, move down to ELASTIC, press YES and release SRC | Releasing SRC early closed the list. ELASTIC followed TESTGRAIN. The page showed MODE, HOLD and BARS |
+| Catch a grain in flight | A01 at 120 BPM, T16, sample A15, GRAIN, hold TRIG 16 and push and turn E up, then back | The screen showed 11 ms, then OFF. Across the held interval the left channel correlated at 1.00000 to five decimals at 512 frames (10.67 ms). After release it fell to 0.47092 in the measured window |
+| Output and short-term load | Dedicated 48 kHz stereo USB input, 192,512 frames during that gesture | Both channels peaked at 0.095 full scale. No nonfinite samples or stream warnings. Whole-engine peak since boot at handoff was 331,657 of 666,667 DSP cycles (49.75%) and 67.3% controller audio load |
+| Handoff | Recheck USB identity, inventory and SRC | EL09 remained on flash, all five restored modules live. T16 left on Elastic with GRAIN, sample A15 and HOLD off |
+
+The peak includes other work since boot. It cannot measure the cost of
+Elastic alone or establish a track limit. No Keep or explicit project
+save. Working-kit recall, removal and restoring 0.3.1 remain untested.
+
 
 ## Reproduce the host checks
 
@@ -94,7 +181,7 @@ blocks or halts in the following takes. Each had finite audio on both sides.
 | Changing length while playing breaks release | Catch after note-on, shorten 64 to 2.7 ms, move TUNE, release | Isolated GRAIN test kept a common nonzero anchor. Additional sweeps across the eight C slots included tempo changes and deferred transitions |
 
 The test procedure and the developer's outstanding checks are recorded
-at the end. No test above ran on the instrument.
+at the end. The EL08 runs were emulator-only.
 
 ### Reproduce the EL08 comparison
 
@@ -414,7 +501,7 @@ image locally reproduced the saved installer byte for byte.
 
 ### Developer listening and hardware checks
 
-**Not tested.** No developer listening report for EL08. Use the README's
+**Listening report pending for EL09.** Use the README's
 planned check only after confirming the running build. In particular,
 listen for a click when catching a transient or shortening a held grain,
 and check whether release and retrigger feel predictable.
@@ -428,4 +515,4 @@ and check whether release and retrigger feel predictable.
 | Kit reload, project reload, removal while selected and restart | Saved tracks lose their machine | Not tested |
 | USB trial, interrupted transfer, reconnect, Undo, soak and restart | Restore the starting inventory and project | Blocked by the machine registration limit |
 
-No installation, Keep, project save or hardware qualification.
+The EL09 installation and live gesture checks above do not qualify a release.

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Elastic, type 9. OS 1.17 voice contract in the base's MACHINES.md.
+// LOOP, type 9. OS 1.17 voice contract in the base's MACHINES.md.
 // L2 0x200e8000..0x200f0f00. The render loop is serial. Each voice owns
 // its phase, delay and position history. Searches and fades share scratch.
 // TUNE stays in the stock interpolator. RATE and the track step on the
@@ -186,18 +186,27 @@ elastic_play:
   I1 = R0
   M0 = 0x27
   R0 = DM(M0,I1)            // G normalized to the inherited 120 steps
-  R2 = 6                    // 16 sixteenths per bar, times four for Q2
-  R1 = 0x3e888889           // 32 / 120
-  COMP(F0,F1)
-  IF GE R2 = R2 + 1
-  R1 = 0x3f088889           // 64 / 120
-  COMP(F0,F1)
-  IF GE R2 = R2 + 1
-  R1 = 0x3f4ccccd           // 96 / 120
-  COMP(F0,F1)
-  IF GE R2 = R2 + 1
-  R0 = R2
-  R9 = LSHIFT R9 BY R0
+  // The frame hook maps G to a compact unsigned bar duration.
+  // Restore its exponent and high mantissa. Zero means no sample metadata.
+  R1 = 0x46f00000           // 120 * 256
+  F0 = F0 * F1
+  R1 = 0x3e000000           // tolerate either FIX rounding mode
+  F0 = F0 + F1
+  R0 = FIX F0
+  R1 = 2048
+  R2 = 8192
+  COMP(R0,R1)
+  IF LT R0 = PASS R2
+  R1 = 22528
+  COMP(R0,R1)
+  IF GT R0 = PASS R1
+  R1 = 12
+  R0 = LSHIFT R0 BY R1
+  R1 = 0x40800000           // 1/16 bar * 16 steps * 4 Q2 units
+  R0 = R0 + R1
+  F1 = FLOAT R9
+  F0 = F0 * F1
+  R9 = FIX F0
 
   // A new sample, a retrigger or a voice reset starts at the real onset.
   M0 = 0

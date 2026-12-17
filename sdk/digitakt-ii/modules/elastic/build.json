@@ -1,12 +1,34 @@
 {
   "schemaVersion": 1,
   "sources": [
-    "src/main.c"
+    "src/main.c",
+    "src/page.c"
   ],
   "defsym": {},
   "cflags": [],
   "weak": [],
-  "subscribe": [],
+  "subscribe": [
+    {
+      "event": "ev_frame_params",
+      "fn": "loop_frame",
+      "order": 50
+    },
+    {
+      "event": "ev_draw",
+      "fn": "loop_draw",
+      "order": 50
+    },
+    {
+      "event": "ev_enc",
+      "fn": "loop_encoder",
+      "order": 50
+    },
+    {
+      "event": "ev_tick",
+      "fn": "loop_tick",
+      "order": 50
+    }
+  ],
   "contribute": [
     {
       "to": "core_machines",
@@ -26,7 +48,8 @@
   "copied": [],
   "regions": [],
   "claims": [
-    "machine:9"
+    "machine:9",
+    "screen:LOOP-SRC2"
   ],
   "requires": [],
   "derive": null,
