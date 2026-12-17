@@ -115,25 +115,27 @@
     ]
   },
   "resources": {
-    "memoryBytes": 33950,
+    "memoryBytes": 34266,
     "fastBytes": null,
     "load": {
-      "display": "Not measured yet",
-      "method": "unmeasured",
-      "conditions": "Measure with every track playing, parameters modulated and the mod at its heaviest setting."
+      "display": "16 stereo tracks in Digikit, peak 342,016 player instructions per 32 frames",
+      "method": "emulator",
+      "conditions": "EL07, OS 1.17. Isolated SHARC players including the stock sample reader, all tracks triggered together. The largest observed block was in BEAT with a generated stereo loop slowed from 120 to 102 BPM. Excludes mixing, effects and other engine work. Hardware load unknown."
     }
   },
   "evidence": {
-    "tier": "none",
+    "tier": "emulator",
     "moduleVersion": "0.1.0-experimental",
-    "sourceSha256": null,
-    "reports": [],
+    "sourceSha256": "0080973530c247f5a45ad2d6c9c16f7aabbd3bed381a109b93e850504ac0e76c",
+    "reports": [
+      "TESTING.md"
+    ],
     "hardware": null,
     "verifiedBy": null
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Desktop reference, panel emulator and coupled ColdFire and SHARC tests against OS 1.17. No hardware qualification.",
+    "summary": "18 host tests, paired SHARC runs on 16 stereo tracks and single-track playback in the coupled emulator. Hardware qualification pending.",
     "documentation": {
       "tutorial": {
         "title": "Planned unit check",

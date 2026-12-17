@@ -9,11 +9,8 @@
   "author": {
     "github": "repeat98",
     "credits": [
-      "LOFI2 by Bryan T, from the Octatrack module sdk/octatrack/modules/lofi2 (octabam, Sam Banks' SDK); C port for SHARC devices by Modwerk under the same licence.",
       "Bryan T (bryantysinger): LOFI2's design, DSP56300 code, tables, declaration, render gate and hardware testing, contributed to octabam (pull requests 657, 704 and 843, MIT).",
-      "octabam: Sam Banks; SDK, schema and harness (MIT). LOFI2's stereo shifter uses the allpass coefficients of octabam's BodeShift and its ring carrier follows octabam's WarpFold.",
-      "Modwerk contributors: source import, effect ID/placement/letter adaptation, verifier image adaptation, documentation, captures and SVG thumbnail.",
-      "Modwerk (repeat98) · Digitakt II port"
+      "octabam: Sam Banks; SDK, schema and harness (MIT). LOFI2's stereo shifter uses the allpass coefficients of octabam's BodeShift and its ring carrier follows octabam's WarpFold."
     ],
     "contributors": [
       {
@@ -180,7 +177,7 @@
   "license": {
     "spdx": "MIT",
     "file": "LICENSE",
-    "declaration": "LOFI2 by Bryan T, from the Octatrack module sdk/octatrack/modules/lofi2 (octabam, Sam Banks' SDK); C port for SHARC devices by Modwerk under the same licence."
+    "declaration": "LOFI2 by Bryan T, from the Octatrack module sdk/octatrack/modules/lofi2 (octabam, Sam Banks' SDK)."
   },
   "media": [
     {

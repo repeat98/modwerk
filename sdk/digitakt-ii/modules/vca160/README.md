@@ -39,7 +39,7 @@ These measurements used development controllers. The active pattern test on the 
 
 ## Authorship and licences
 
-VCA160 by MaMarko (Marko Brajković), contributed to octabam (Sam Banks' SDK), from the Octatrack module sdk/octatrack/modules/vca160; C port for SHARC devices by Modwerk under the same licence.
+VCA160 by MaMarko (Marko Brajković), contributed to octabam (Sam Banks' SDK), from the Octatrack module sdk/octatrack/modules/vca160.
 
 [Licence](LICENSE) · [Engine and controls](../../../effects/vca160/)
 

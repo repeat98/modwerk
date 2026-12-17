@@ -54,6 +54,8 @@ import { sha } from '../src/engine/elektron/bytes.ts'
 import * as formats from '../src/engine/elektron/firmware-formats.ts'
 import { OCTATRACK } from '../src/engine/elektron/devices.ts'
 import { setBudget, UploadSession, UploadUnconfirmedError } from '../src/engine/elekloader/upload-session.ts'
+import { usbAudioInput } from './octatrack-usb-input.mjs'
+import { readUsbFunction, reportInventory, reportUsbRecovery, usbFunctionNote } from './octatrack-usb-function.mjs'
 import { confirmUsbRollback } from './usb-rollback-confirmation.mjs'
 import { recover, recoverUnconfirmed } from './upload-recovery.mjs'
 import { findVendorInterface, RuntimeFeature, UsbVendorTransport } from '../src/engine/elekloader/upload-usb.ts'
@@ -62,6 +64,7 @@ import { DSP_REPORT_NAMES as REPORT_NAMES, describeStallFrames, describeStallPac
 import { encodeModuleSet, frameCostTable } from '../src/engine/elekloader/set-package.ts'
 import { diagnostics, removal, runLifecycle, runtimePackage, ENTRY } from '../src/dev/octatrack-usb-lifecycle.ts'
 import { describeRefusal } from './loader-refusals.mjs'
+import { pickTimeout, trialDecision, trialProgress } from './octatrack-device-trial.mjs'
 import { chooserIndex } from './chooser-name.mjs'
 import { crashNames, keepSymbols, namesFor, withName } from '../src/dev/address-names.ts'
 import { trialVerdict } from '../src/dev/trial-verdict.ts'
@@ -110,6 +113,7 @@ const usage = `Usage: npm run device -- COMMAND [--socket PATH] [--emulator]
   recover | lifecycle
   boot BUILD_DIR [--chunk 1-4096] [--spend-tries] | flash BUILD_DIR
   key NAME[+NAME] | enc A+3 | fader 0-255 | do SEQUENCE
+  do 'usb-input w500 usb-input'  read USB Audio input counters twice
   mem ADDR LENGTH | probe 0|1 | meter 0|1
 
   -h, --help   Show this help`
@@ -334,11 +338,11 @@ async function until(test, ms = 5000) {
   for (const start = Date.now(); Date.now() - start < ms; await wait(50)) if (await test()) return true
   return false
 }
-/** Is the unit an MKII? Stock's boot probe sets the flag at 0x46c8d18c on an MKII and clears it on an MKI. */
-let isMkii
+/** Is the unit an MKII? Stock's boot probe sets the flag at 0x46c8d18c on an MKII and clears it on an MKI. Read every
+ * time: a share server outlives the unit it started with, and one started on an MKI drove an MKII's Part menu the
+ * MKI's way (13 December 2026). */
 async function mkii() {
-  if (isMkii === undefined) isMkii = (await mem(0x46c8d18c, 4)).some(b => b)
-  return isMkii
+  return (await mem(0x46c8d18c, 4)).some(b => b)
 }
 /** Select Part n (1 up, 2 right, 3 down, 4 left), then wait for the Part to change. An MKII holds PART and taps the arrow.
  * An MKI has no PART key, and stock checks FUNC there instead: FUNC + MIDI opens its Part window on the current Part, an
@@ -383,8 +387,11 @@ async function pick(track, slot, wanted) {
   if (move) await run(`encLEVEL${move < 0 ? '-' : '+'}${Math.abs(move)} w100`) // LEVEL scrolls the chooser, a row a detent
   const refused = (await statusWords())(21), start = Date.now()
   await keys('YES')
-  let no = false
-  const ok = await until(async () => (await mem(0x80000ec4 + 8 * (slot - 1) + track, 1))[0] === id || (no = (await statusWords())(21) !== refused))
+  let no = false, running
+  const ok = await until(async () => {
+    running = (await mem(0x80000ec4 + 8 * (slot - 1) + track, 1))[0]
+    return running === id || (no = (await statusWords())(21) !== refused)
+  })
   if (no) { // the refusal's reason is on the screen (DSP MEMORY FULL, cycles, ...): keep it before NO clears it
     const shot = join(tmpdir(), `modwerk-refused-T${track + 1}-FX${slot}.png`)
     await screen(shot)
@@ -392,7 +399,7 @@ async function pick(track, slot, wanted) {
   }
   const took = Date.now() - start
   await keys('NO')
-  if (!ok) throw new Error(wanted + ' was not admitted on T' + (track + 1) + ' FX' + slot + ' within 5 s.')
+  if (!ok) throw new Error(pickTimeout(wanted, track, slot, running, move === 0))
   console.log(`T${track + 1} FX${slot} ${wanted} (running ${took} ms after YES)`)
 }
 const named = w => REPORT_NAMES.map((name, i) => name + '=' + (REPORT_HEX.has(name) ? '0x' + w(i).toString(16) : ['job0', 'job1', 'missCore', 'meterCore'].includes(name) ? w(i) | 0 : w(i))).join(' ')
@@ -510,7 +517,7 @@ async function streamRead(op) {
  * (spaces in NAME as _; it waits until the track runs it). */
 /** Steps that only read: run() leaves out the 60 ms it puts after every other step (a health read cost 80 ms, 60 of
  * them this pause). Not `gap`, `guard` or `cpu`: their reads restart a window or can set a value. */
-export const READ_ONLY = /^(health|state|stats|ui|loader|crash|stall|saved|inventory|restore|missing|inuse|screen|png:\S+|mem:0x[0-9a-f]+:\d+)$/i
+export const READ_ONLY = /^(health|state|stats|ui|loader|crash|stall|saved|usb-input|inventory|restore|missing|inuse|screen|png:\S+|mem:0x[0-9a-f]+:\d+)$/i
 async function run(sequence, until = Infinity) { // serve: past its time limit a sequence stops before its next step
   for (const step of sequence.trim().split(/\s+/)) {
     if (Date.now() > until) throw new Error('stopped at the time limit before ' + step)
@@ -538,6 +545,7 @@ async function run(sequence, until = Infinity) { // serve: past its time limit a
     else if ((m = /^mask:(\d+)$/.exec(step))) await devIn(20, Math.min(Number(m[1]), 65535), 1) // development bases: interrupts off for N microseconds
     else if (step === 'missing') console.log(await missing())
     else if (step === 'inuse') console.log(await inUse())
+    else if (step === 'usb-input') console.log(JSON.stringify(await usbAudioInput(bench)))
     else if (step === 'inventory') console.log(JSON.stringify(await transport.inventory() ?? 'this base does not answer INVENTORY'))
     else if (step === 'off') console.log(JSON.stringify(await transport.off() ?? 'this base does not answer OFF')) // switched off in PROJ > MODWERK > MODULES
     else if (step === 'restore') console.log(JSON.stringify(await transport.restore() ?? 'this base does not answer RESTORE')) // what this start's restore did with each saved module
@@ -709,6 +717,7 @@ async function stopping(step, recoverMs = 20000) {
 async function retried(step) {
   for (const start = Date.now(); ; await wait(300)) {
     try { return await step() } catch (error) {
+      if (!bench.socket.writable) throw error
       const refusal = /rejected|backend/.test(error.message) ? (await transport.selftest(false).catch(() => undefined))?.refusal : undefined
       if (refusal === 5 && Date.now() - start < 5000) continue
       if (refusal !== undefined) error.message += ` (loader refusal ${describeRefusal(refusal)})`
@@ -721,7 +730,7 @@ async function retried(step) {
 async function trial(session, pkg, rows = 1) {
   try { return await trialOn(session, pkg, rows) } catch (error) {
     // An unconfirmed reply leaves this session silent and the unit perhaps in upload mode: recover on a fresh session.
-    if (!session.connectionTrusted) await recoverUnconfirmed(() => UploadSession.connect(transport, identity.base, { timeoutMs: 10000 }), stopping)
+    if (!session.connectionTrusted && bench.socket.writable) await recoverUnconfirmed(() => UploadSession.connect(transport, identity.base, { timeoutMs: 10000 }), stopping)
     throw error
   }
 }
@@ -753,19 +762,20 @@ async function trialOn(session, pkg, rows = 1) {
   // --pick: the effect on its slot now, as `pick:` does. One that does not take is said, and said again after the verdict, never
   // passed over: a slot left on its old effect or NONE sounds like a module that does nothing (#2550: until a Part RELOAD).
   const missed = values.pick && await run('pick:' + values.pick.replace(/ /g, '_')).then(() => '', error =>
-    `pick ${values.pick} did not take: ${error.message} This trial plays without it. On the unit, a Part RELOAD and picking it there may help (#2550).`)
+    `pick ${values.pick} did not take: ${error.message} The trial will be rolled back.`)
   if (missed) console.log(missed)
   for (let second = 1; second <= seconds && !interrupt.signal.aborted; second++) {
     await wait(1000)
     const d = await diag()
-    if (d) console.log(`  ${second}s: ticks ${d.ticks}, value 0x${d.value.toString(16)}, slot ${d.active ? 'running' : 'empty'}, refusals ${d.refusals}`)
+    if (d) console.log(trialProgress(second, d))
   }
   await stopping(() => session.holdTrial())
   const verdict = trialVerdict(before, await logged(), namesFor(identity.base))
   console.log('verdict: ' + verdict.lines.join('\n  '))
-  if (verdict.failed && command !== 'serve') process.exitCode = 1
-  if (missed) { console.log(missed); process.exitCode = 1 }
-  if (values.accept && !interrupt.signal.aborted && !verdict.failed) {
+  const decision = trialDecision({ accept: values.accept, aborted: interrupt.signal.aborted, failed: verdict.failed, missed })
+  if (decision.failed && command !== 'serve') process.exitCode = 1
+  if (missed) console.log(missed)
+  if (decision.keep) {
     const before = (await transport.selftest(false).catch(() => undefined))?.saved
     await session.accept(); console.log('accepted'); await keptOnCard(before)
   }
@@ -783,16 +793,23 @@ async function trialOn(session, pkg, rows = 1) {
         const next = new Bench(values.socket, { timeoutMs: 2500 })
         try {
           await next.ready()
-          const found = new UsbVendorTransport(device(next), findVendorInterface(await enumerate(next, true)), { pollMs: 5 })
+          const usb = device(next), at = findVendorInterface(await enumerate(next, true))
+          const found = new UsbVendorTransport(usb, at, { pollMs: 5 })
           if ((await found.identify()).base !== identity.base) throw Object.assign(new Error('A different Base reconnected.'), { definitive: true })
           const fresh = await UploadSession.connect(found, identity.base)
-          return { session: fresh, setIdentity: () => found.setIdentity(), close: () => next.socket.end() }
+          return {
+            session: fresh, setIdentity: () => found.setIdentity(), close: () => next.socket.end(),
+            async confirmed() {
+              await reportUsbRecovery(usb, at, true)
+              if (command === 'set') await reportInventory(found)
+            },
+          }
         } catch (openError) { next.socket.end(); throw openError }
       })
       console.log('rolled back: confirmed after USB reconnect by fresh HELLO, exact transaction/generation and original module-set digest')
       return status
     }
-    console.log('rolled back' + (verdict.failed ? ': the trial logged a fault (above), so it is not kept' : values.accept ? '' : ' (pass --accept to keep it)'))
+    console.log('rolled back' + (decision.reason ? ': ' + decision.reason : values.accept ? '' : ' (pass --accept to keep it)'))
   }
   const left = Date.now(), status = await session.leaveUploadMode()
   console.log(`left upload mode in ${Date.now() - left} ms`) // the card-set save runs first, in the same task
@@ -806,11 +823,10 @@ async function trialOn(session, pkg, rows = 1) {
 async function usbSettled() {
   const start = Date.now(), took = () => ((Date.now() - start) / 1000).toFixed(1) + ' s'
   for (; Date.now() - start < 40000; await wait(500)) {
-    const reply = await unit.controlTransferIn({ requestType: 'vendor', recipient: 'interface', request: 41, value: 0, index }, 8).catch(() => undefined)
-    if (!reply) continue // away: the reconnect is under way
-    if (reply.status !== 'ok' || reply.data?.byteLength !== 8) return // no ot_usb_functions
-    // live: the configuration the host read holds a module's function; table: a module asks for one (set as the trial publishes)
-    const [state, live, table] = new Uint8Array(reply.data.buffer, reply.data.byteOffset, 3)
+    let status
+    try { status = await readUsbFunction(unit, index) } catch { continue } // away during reconnect
+    if (!status) return // no ot_usb_functions
+    const { state, live, table } = status
     if (state === 0 && !live === !table) { if (Date.now() - start > 1000) console.log('USB function settled after ' + took()); return }
   }
   console.log('USB function not settled after ' + took())
@@ -877,6 +893,7 @@ if (command === 'serve') {
         else if (session.adopt()) await session.cancel() // staged by the session that lost its reply
         else if (phase === 'ready') await session.leaveUploadMode() // a published candidate: the base rolls it back after 10 s of quiet
         console.log(`now ${state(session.status)}`)
+        if (session.status.phase === 'normal') await reportUsbRecovery(unit, index, phase !== 'normal')
       } else if (verb === 'try' || verb === 'remove') {
         await reidentify()
         const session = await UploadSession.connect(transport, identity.base, { timeoutMs: 10000 })
@@ -966,12 +983,9 @@ if (command === 'serve') {
     console.log('probe core', file, (await devIn(12, Number(file), 1))[0] ? 'sent' : 'not sent (busy or not idle)'); process.exit(0)
   }
   if (command === 'usb') { // USB FUNCTION (0xC1, bRequest 41; usb_function.h): any base with ot_usb_functions, not only development ones
-    const reply = await unit.controlTransferIn({ requestType: 'vendor', recipient: 'interface', request: 41, value: 0, index }, 8)
-    if (reply.status !== 'ok' || reply.data?.byteLength !== 8) throw new Error('This base takes no USB function from a module (it has no ot_usb_functions).')
-    const [state, live, table, reconnects, forced] = new Uint8Array(reply.data.buffer, reply.data.byteOffset, 8)
-    console.log(`${['settled', 'a reconnect is due', 'off the bus', 'back on the bus, waiting for the host'][state] ?? 'state ' + state}; ` +
-      `the configuration the host read ${live ? "holds a module's function" : "is the base's own"}; ${table ? 'a module contributes one' : 'no module contributes one'}; ` +
-      `${reconnects} reconnects, ${forced} of them without an idle control endpoint`)
+    const status = await readUsbFunction(unit, index)
+    if (!status) throw new Error('This base did not answer the USB function request.')
+    console.log(usbFunctionNote(status))
     process.exit(0)
   }
   if (command === 'state') { const [stopped, recording] = await devIn(6, 0, 2); console.log(stopped ? 'stopped' : 'playing', recording ? '(recording)' : ''); process.exit(0) }
@@ -995,6 +1009,7 @@ if (command === 'serve') {
   if (command === 'recover') {
     const phase = await recover(session, stopping)
     console.log(phase === 'normal' ? 'nothing to recover' : 'recovered from ' + phase, '\n' + state(session.status))
+    await reportUsbRecovery(unit, index, phase !== 'normal')
   }
   if (command === 'set') {
     const id = data => { const view = new DataView(data.buffer); if (data.length < 32 || view.getUint32(0) !== 0x4d57524d || view.getUint16(4) < 4) throw new Error('Not an ABI 4+ runtime module.'); return view.getUint32(28) }
@@ -1009,10 +1024,12 @@ if (command === 'serve') {
     const costs = ((await transport.capabilities())?.features ?? 0) & RuntimeFeature.frameCosts ? (own ? frameCostTable(own.costs, own.stock ?? null) : frameCostTable()) : undefined
     if (own && !costs) throw new Error('--costs: this base keeps no frame cost table (no frame costs capability), so it would not be sent.')
     const offer = async packages => {
+      if (!bench.socket.writable) throw new Error('USB reconnected during Undo. Run the remaining packages in a new trial.')
       const data = encodeModuleSet(identity.base, await transport.setIdentity(), packages, costs)
       console.log(`set: ${packages.length} changes, ${data.length} bytes${costs ? `, ${costs.length} frame costs` : ''}`)
       try { console.log(state(await retried(() => trial(session, { base: identity.base, data, sha256: sha(data) }, packages.length)))) }
       catch (error) {
+        if (!bench.socket.writable) throw error // never clean up or retry a mismatched reconnect
         // 38 catalogue packages outgrew the module pool on 23 November 2026 (MKII, 0.8.1 twin): halves of 17 and 16 ran
         const split = values.split && packages.length > 1 && /RUNTIME_MEMORY/.test(error.message)
         console.log((split ? `too large for one trial (RUNTIME_MEMORY), in halves: ` : 'refused: ') + error.message)
@@ -1023,7 +1040,8 @@ if (command === 'serve') {
       }
     }
     await offer(packages)
-    console.log('installed:', (await transport.inventory())?.map(m => m.name).join(', ') || 'none')
+    // A reconnected Undo already read inventory on its verified peer, before closing it.
+    if (bench.socket.writable) await reportInventory(transport)
   }
   if (command === 'flash') {
     // The base writes its own container to NOR (flash.c): `boot DIR` first, then this on that base. The plain ELEK

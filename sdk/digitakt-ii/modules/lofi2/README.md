@@ -43,7 +43,7 @@ These measurements used development controllers. The active pattern test on the 
 
 ## Authorship and licences
 
-LOFI2 by Bryan T, from the Octatrack module sdk/octatrack/modules/lofi2 (octabam, Sam Banks' SDK); C port for SHARC devices by Modwerk under the same licence.
+LOFI2 by Bryan T, from the Octatrack module sdk/octatrack/modules/lofi2 (octabam, Sam Banks' SDK).
 
 [Licence](LICENSE) · [Engine and controls](../../../effects/lofi2/)
 

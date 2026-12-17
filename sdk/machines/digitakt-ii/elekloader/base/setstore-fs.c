@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 /* setstore.c's +Drive: OS 1.17's own file calls, read from the stock code (addresses from base.json's cflags).
- * Each takes the filesystem's mutex itself and blocks, so they run from the UI task only, never an interrupt, and
+ * Each takes the filesystem's mutex itself and blocks, so they run from the UI task (also the init task for the boot choice after mount), never an interrupt, and
  * never under a lock of ours on that mutex (it does not count). Every one returns -1 for any failure.
  *   open(path, mode, handle[4])  mode "w" creates in an existing folder; an existing file opens at 0 and is NOT
  *                                truncated (stock deletes it first, and so does setstore.c's writable())

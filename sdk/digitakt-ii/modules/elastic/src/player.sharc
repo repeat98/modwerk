@@ -19,7 +19,16 @@
 .equ second, 0x1c5576
 
 .data 0x200ea000
-.space 0x6b00
+.space 0x500
+// State ends at 0x200ea500. Index by the three mode bits of C.
+// Pairs of hop and fade lengths in blocks, from BEAT through G112.
+windows:
+.word 16, 1, 16, 1, 32, 4, 32, 4
+.word 8, 8, 8, 4, 38, 19, 110, 55
+// Exact reciprocals for the power-of-two fades only.
+fade_scale:
+.float 1, 1, 0.25, 0.25, 0.125, 0.25
+.space 0x65a8
 
 .code 0x200e8000
 elastic_play:
@@ -70,7 +79,7 @@ elastic_play:
   R0 = R0 + R1
   DM(save+31) = R0
   R0 = 0
-  DM(save+35) = R0          // this block needs no delayed copy by default
+  DM(save+35) = R0          // 0: ordinary reads, positive: delay tap, -1: identical
   I0 = R4
   M0 = 0
   R5 = DM(M0,I0)
@@ -260,14 +269,7 @@ onset:
 
 seam:
   // Keep the outgoing interpolator alive throughout the crossfade.
-  I0 = R4
-  I1 = DM(save+30)
-  M0 = 1
-  LCNTR = 59, DO copied UNTIL LCE
-  R0 = DM(I0,M0)
-  R1 = DM(I0,M0)
-  DM(I1,M0) = R0
-copied: DM(I1,M0) = R1
+  CALL copy_voice
   COMP(R11,R9)
   IF LT JUMP seek
   // At the musical end give the last word to PLAY. A one-shot ends
@@ -374,10 +376,10 @@ advance:
   DM(save+36) = R2
   R1 = 7
   COMP(R0,R1)
-  IF GE JUMP primary
+  IF GE JUMP read_main
   R1 = 2
   COMP(R0,R1)
-  IF LE JUMP primary
+  IF LE JUMP read_main
   I0 = R4
   M0 = 0x6d
   R0 = DM(M0,I0)
@@ -386,6 +388,39 @@ advance:
   DM(M0,I0) = R0
   JUMP rendered
 primary:
+  // At a join the outgoing record is an exact copy except for the
+  // position. After that, check every word when the positions coincide:
+  // a live edit can split the heads at any point in the crossfade.
+  R0 = PASS R0
+  IF EQ JUMP read_main
+  I0 = R4
+  I1 = DM(save+30)
+  M0 = 0x6d
+  R2 = DM(M0,I0)
+  R1 = DM(M0,I1)
+  COMP(R2,R1)
+  IF NE JUMP read_main
+  R1 = DM(save+29)
+  COMP(R0,R1)
+  IF EQ JUMP same_head
+  M0 = 0x6a                 // test a live pitch change before the full scan
+  R0 = DM(M0,I0)
+  R1 = DM(M0,I1)
+  COMP(R0,R1)
+  IF NE JUMP read_main
+  M0 = 1
+  R2 = 0
+  LCNTR = 118, DO compared UNTIL LCE
+  R0 = DM(I0,M0)
+  R1 = DM(I1,M0)
+  R0 = R0 XOR R1
+compared: R2 = R2 OR R0
+  R2 = PASS R2
+  IF NE JUMP read_main
+same_head:
+  R0 = -1                   // no delay tap or second read for this block
+  DM(save+35) = R0
+read_main:
   // Retain the base's choice of stock renderer for both channels.
   R8 = DM(save+8)
   R0 = DM(alt)
@@ -414,6 +449,9 @@ rendered:
   R0 = R0 - 1
   M0 = 7
   DM(M0,I2) = R0
+  R1 = DM(save+35)
+  R1 = PASS R1
+  IF LT JUMP identical
   R4 = DM(save+30)
   R13 = R4
   R8 = scratch
@@ -428,16 +466,27 @@ tail_second:
   R2 = I6
   CCALL second
 blend:
+  I0 = DM(save+8)
   R0 = DM(save+35)
   R0 = PASS R0
-  IF NE CALL delay
-  I0 = DM(save+8)
-  I1 = scratch
+  IF NE CALL read_delay
   I2 = DM(save+8)
-  M0 = 1
+  R4 = DM(save+27)
+  R5 = 6
+  COMP(R4,R5)
+  IF GE JUMP long_fade
+  M0 = R4
+  I1 = fade_scale
+  R0 = DM(M0,I1)
+  JUMP phase
+long_fade:
+  // Keep the original reciprocal rounding for G64 and G112.
   R0 = DM(save+29)
   F0 = FLOAT R0
   CALL inverse
+phase:
+  I1 = scratch
+  M0 = 1
   R1 = 0x3d000000
   F1 = F1 * F0              // increment = 1 / (fade blocks * 32)
   R2 = DM(save+29)
@@ -445,7 +494,6 @@ blend:
   R2 = R2 - R3
   F2 = FLOAT R2
   F0 = F0 * F2              // fade phase at this block's first frame
-  R4 = DM(save+27)
   R5 = 5
   COMP(R4,R5)
   IF GE JUMP linear
@@ -459,6 +507,9 @@ blend:
   F2 = F2 * F4
   F2 = F2 + F3
 mixed: F0 = F0 + F1, DM(I2,M0) = R2
+  R0 = DM(save+35)
+  R0 = PASS R0
+  IF NE CALL store_delay
   JUMP done
 linear:
   LCNTR = 32, DO linear_end UNTIL LCE
@@ -469,6 +520,24 @@ linear:
   F2 = F2 + F3
 linear_end: F0 = F0 + F1, DM(I2,M0) = R2
   JUMP done
+
+identical:
+  // Leave the tail current in case the next block needs both readers.
+  R0 = PASS R0
+  IF EQ JUMP done
+  R4 = DM(save+4)
+  CALL copy_voice
+  JUMP done
+copy_voice:
+  I0 = R4
+  I1 = DM(save+30)
+  M0 = 1
+  LCNTR = 59, DO copied UNTIL LCE
+  R0 = DM(I0,M0)
+  R1 = DM(I0,M0)
+  DM(I1,M0) = R0
+copied: DM(I1,M0) = R1
+  RTS
 
 idle:
   M0 = 0
@@ -653,16 +722,14 @@ lag:
   DM(M0,I1) = R0
   RTS
 
-// A tap at least one block behind is entirely in the voice's history.
-// For a shorter delay, put the previous block immediately before scratch.
-// The first two blocks fill history. Keep using the delayed signal while
-// the last two calls to the incoming reader restore its internal history.
-delay:
+// Blend directly from history. Taps shorter than a block span the
+// previous and current outgoing reads, so join those two in scratch.
+// During the first two blocks the incoming reader still supplies I0.
+read_delay:
   R1 = DM(save+23)
-  M0 = 1
   R2 = 7
   COMP(R1,R2)
-  IF GE JUMP fill_delay
+  IF GE RTS
   R1 = scratch - 128
   COMP(R0,R1)
   IF GT JUMP short_delay
@@ -670,29 +737,42 @@ delay:
   R0 = R0 - R1
   R1 = DM(save+36)
   R0 = R1 + R0
-  JUMP read_delay
+  I0 = R0
+  RTS
 short_delay:
+  M0 = 1
   R1 = DM(save+36)
   R2 = 128
   R1 = R1 + R2
   I0 = R1
   I1 = scratch - 128
   CALL copy_block
-read_delay:
   I0 = R0
-  I1 = DM(save+8)
-  CALL copy_block
-  R0 = DM(save+23)
-  R1 = 1
-  COMP(R0,R1)
+  RTS
+
+// Only advance the history once the blend has consumed it. A short
+// tap needs just the newest block. No following read on the last block.
+store_delay:
+  R1 = DM(save+23)
+  R2 = 7
+  COMP(R1,R2)
+  IF GE JUMP fill_delay
+  R2 = 1
+  COMP(R1,R2)
   IF EQ RTS
-  // Shift one block and append the current outgoing read.
   R1 = DM(save+36)
   I1 = R1
   R2 = 128
   R1 = R1 + R2
   I0 = R1
+  R2 = scratch - 128
+  COMP(R0,R2)
+  IF LE JUMP shift_delay
+  I1 = R1
+  JUMP append_delay
+shift_delay:
   CALL copy_block
+append_delay:
   I0 = scratch
   JUMP copy_block
 fill_delay:
@@ -732,41 +812,14 @@ bad_side:
   R0 = 0
   RTS
 
-// Windows in 32-frame blocks. GRAIN has an eight-block smooth
-// overlap. The three shorter linear fades use half of GRN 24/64/112.
 window:
   R0 = DM(save+27)
-  R1 = 2
-  COMP(R0,R1)
-  IF LT JUMP beat_window
-  R1 = 4
-  COMP(R0,R1)
-  IF LT JUMP flow_window
-  R1 = 8
-  R2 = 8
-  R3 = 4
-  COMP(R0,R3)
-  IF EQ JUMP window_done
-  R2 = 4
-  R3 = 5
-  COMP(R0,R3)
-  IF EQ JUMP window_done
-  R1 = 38
-  R2 = 19
-  R3 = 6
-  COMP(R0,R3)
-  IF EQ JUMP window_done
-  R1 = 110
-  R2 = 55
-  JUMP window_done
-flow_window:
-  R1 = 32
-  R2 = 4
-  JUMP window_done
-beat_window:
-  R1 = 16
-  R2 = 1
-window_done:
+  R0 = R0 + R0
+  M0 = R0
+  I1 = windows
+  R1 = DM(M0,I1)
+  I1 = windows + 4
+  R2 = DM(M0,I1)
   DM(save+28) = R1
   DM(save+29) = R2
   RTS
@@ -910,6 +963,20 @@ match:
   IF GT JUMP skipped
   R0 = PASS R0
   IF LT JUMP skipped
+  // At matching tempo the current position may be the target itself.
+  // Only short-circuit when the coarse pass visits that exact word.
+  // Its score is zero on both sides, and no other offset can tie it.
+  COMP(R0,R1)
+  IF NE JUMP search
+  R2 = 124
+  COMP(R1,R2)
+  IF LT JUMP search
+  R2 = DM(save+26)
+  R3 = 4
+  R2 = R2 - R3
+  COMP(R1,R2)
+  IF LE RTS
+search:
   R2 = 2
   R0 = LSHIFT R0 BY R2
   DM(save+25) = R0
@@ -980,7 +1047,19 @@ score:
   R0 = R0 + R6
   I1 = R0
   R6 = DM(I1,M1)
-  LCNTR = 7, DO scored UNTIL LCE
+  // Two samples often rule out a candidate. The caller tests the same
+  // bound before it can visit the other side or accept this score.
+  R6 = ASHIFT R6 BY R3, R0 = DM(I0,M0)
+  R0 = R0 - R6
+  R0 = ABS R0, R6 = DM(I1,M1)
+  R2 = R2 + R0
+  R6 = ASHIFT R6 BY R3, R0 = DM(I0,M0)
+  R0 = R0 - R6
+  R0 = ABS R0, R6 = DM(I1,M1)
+  R2 = R2 + R0
+  COMP(R2,R13)
+  IF GE RTS
+  LCNTR = 5, DO scored UNTIL LCE
   R6 = ASHIFT R6 BY R3, R0 = DM(I0,M0)
   R0 = R0 - R6
   R0 = ABS R0, R6 = DM(I1,M1)

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { assembleSharc } from './sharc-asm.ts'
-import { FX_L1_END, FX_SCAT_OFFSET, FX_BYTES, FX_START, FX_TAGS, FX_WIDE, FX_WIDE_BYTES } from './dt2-fx-slots.ts'
+import { FX_LAST_BYTES, FX_L1_END, FX_SCAT_OFFSET, FX_BYTES, FX_START, FX_TAGS, FX_WIDE, FX_WIDE_BYTES } from './dt2-fx-slots.ts'
 
 // The SHARC+ programming reference (chapters 8, 9 and 32) requires L1 execution
 // during cache maintenance and twelve unrelated 48-bit instructions after an MMR
@@ -41,8 +41,8 @@ ${wait}
 // A start packet (length zero) silences the slot before its first write.
 // The last packet is acknowledged only after writeback and invalidation.
 // Only the insert receiver's saved registers and the caller's free ones are used.
-export function fxReceiver(base: number, reply: number[], reset: string) {
-  const token = base + FX_TAGS.length, cursor = token + 1, total = token + 2
+export function fxReceiver(base: number, reply: number[], reset: string, extended = false) {
+  const token = base + FX_TAGS.length + Number(extended), cursor = token + 1, total = token + 2
   // Hash both incoming and stored words. The write acknowledgement includes
   // the checksum, position and token, so a lost reply only retries its packet.
   const hash = (label: string, count: number) => `
@@ -79,9 +79,16 @@ ${hash('fxhash', 11)}
   R4 = 0xfff8001f
   R4 = R2 AND R4
   IF NE JUMP done
+  R4 = ${FX_SCAT_OFFSET + FX_BYTES + (extended ? FX_LAST_BYTES : 0)}
+  COMP(R2, R4)
+  IF GE JUMP done${extended ? `
   R4 = ${FX_SCAT_OFFSET + FX_BYTES}
   COMP(R2, R4)
-  IF GE JUMP done
+  IF LT JUMP fxscat
+  R7 = ${FX_LAST_BYTES}
+  R4 = ${FX_TAGS.length}
+  JUMP fxslot
+fxscat:` : ''}
   R4 = ${FX_SCAT_OFFSET}
   COMP(R2, R4)
   IF LT JUMP fxoriginal

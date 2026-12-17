@@ -1,4 +1,4 @@
-# Elastic checks, 13 December 2026
+# Elastic checks, 17 December 2026
 
 Elastic 0.1.0-experimental. **Not tested on hardware.** A generated tone can catch
 pitch and timing errors. Hearing a mixed recording and measuring load on a
@@ -29,6 +29,94 @@ Eighteen tests passed with NumPy and the Digitakt II headers available. All audi
 | Freeze creeps | Contrasting regions, frozen near the first frame | First region held |
 | Reverse swaps channels or overwrites a file | Double speed and a cropped stereo WAV | Exact output, second write refused |
 | Short sample at extreme pitch | 1–1,951 frames at ±60 semitones | Constant signal retained |
+
+## EL07 multitrack cost, 17 December 2026
+
+The largest saving came when the loop already fit the tempo. On 16 stereo
+tracks at 120 BPM, GRAIN took 40% fewer player instructions on average.
+At 102 BPM the saving was under 1%. BEAT still had the busiest single
+block when the drum attacks lined up.
+
+These are isolated **player instructions per 32 frames** in Digikit
+`a9ac81377`, including the linked call and stock sample reader. They
+exclude the mixer, effects, controller and other engine work. Do not add
+these figures to the whole-engine numbers below or use them to set a
+hardware track limit.
+
+| 16 stereo tracks, EL06 to EL07 | Blocks | Mean | Peak |
+| --- | ---: | ---: | ---: |
+| BEAT, 120 to 102 BPM | 3,528 | 141,176 → 140,764 | 355,008 → 342,016 |
+| FLOW, 120 to 102 BPM | 3,528 | 142,358 → 141,890 | 162,129 → 161,495 |
+| GRAIN, 120 to 102 BPM | 3,528 | 199,135 → 197,523 | 263,712 → 263,744 |
+| BEAT, 120 BPM | 96 | 137,981 → 129,660 | 140,421 → 129,922 |
+| FLOW, 120 BPM | 96 | 135,883 → 126,140 | 159,251 → 129,598 |
+| GRAIN, 120 BPM | 96 | 240,075 → 144,309 | 260,160 → 147,712 |
+| GRAIN, 120 BPM with pitch changes | 96 | 240,041 → 168,233 | 260,160 → 261,144 |
+| GRAIN, 120 to 144 BPM | 96 | 240,075 → 240,221 | 260,160 → 260,384 |
+| Mixed modes, pitch changes and retriggers | 96 | 153,606 → 145,219 | 195,894 → 177,112 |
+
+For each block, call voices 0 through 31 in order and sum their costs
+before taking the peak. The 1, 4 and 8 track rows in the script use
+the first 2, 8 and 16 calls of the same block. In the mixed run the
+peaks for those groups were 19,356 → 8,767, 60,532 → 60,340 and
+98,106 → 92,315. The 96-block excerpts cover 64 ms from note-on.
+They miss later peaks such as BEAT at block 2,300 of the full bar.
+
+All 17 short runs and three full bars matched EL06 bit for bit on
+every voice before mixing. The two sides stayed together in fractional
+position, whole position and playing flag after each block. This checks
+for changes relative to EL06. It cannot catch a fault common to both.
+
+- On a coincident read, moving TUNE can make the old and new heads
+  diverge. The mixed test alternates the stereo probe with seeded noise,
+  changes the pitch for two blocks out of 24 and retriggers tracks one
+  at a time with a different mode. Some pitch changes raise the peak
+  even when the average falls.
+- Short and long delays use different parts of the history buffer.
+  Two 34-block runs assigned each even delay from 2 to 64 frames to a
+  stereo pair and checked the tap before moving TUNE. Cutting the two-block
+  warm-up changed the first samples after the next join, so both blocks
+  remain. G64 and G112 retain the original reciprocal calculation.
+- The tempo test changed the step length three times. G24 ran for
+  96 blocks and G64 and G112 for 180 each. The 18 host tests also passed.
+
+### Reproduce the comparison
+
+Use Node 24 and a local Digikit checkout with NumPy and its native SHARC
+library built. Use the packed DSP image from stock OS 1.17 and a matching
+`coupled-run --dump-dsp` state with track 1 playing a forward SAMPLE at
+zero tuning. The run here used Digikit's one-second test tone card,
+NO, then trig 1 held for 39 million controller instructions after a
+58 million instruction wait. Keep both inputs outside the repository.
+From the Elastic folder, with `DK` pointing to Digikit, run
+
+```sh
+git show 25f36ae6b:sdk/digitakt-ii/modules/elastic/src/player.sharc > /tmp/elastic-el06.sharc
+PYTHONPATH="$DK" "$DK/.venv/bin/python" -B reference/multitrack.py \
+  --image "$IMAGE" --state "$STATE" --baseline /tmp/elastic-el06.sharc --full-bar
+```
+
+Omit `--full-bar` for the short comparisons. The script assembles both
+sources with the repository assembler, loads their own initialized data,
+and replaces the test voice's sample with generated audio. It stops on
+a failed return, silence, nonfinite output, stereo drift or any difference
+in the audio or positions.
+
+EL07 linked twice with the same SHA-256
+`2cf2aaae5ca37bc95ac9de3cd2352c21dde0d0a115ca04cb05d97f5c11de1c85`
+on base 0.3.1 (`7747115e`), OS 1.17. Total allocation is 34,266 bytes
+including 1,282 controller bytes, 5,592 player code bytes and the same
+27,392 data bytes as EL06. The manifest fingerprints the compact JSON
+map of SHA-256 digests keyed by `build.json`, `src/main.c` and
+`src/player.sharc` in that order.
+
+In a separate coupled controller and DSP run, cold-boot EL07 with the
+one-second tone on track 1. Select Elastic via FUNC + SRC, then trig 1.
+From the saved boot point, repeat with C changed before triggering.
+The leading voice latched BEAT, FLOW, GRAIN and G24 in separate takes.
+Both sides ended each excerpt at matching read positions. Each take
+produced audio with zero missing blocks, halts or nonfinite samples.
+These short single-track runs check the link and panel path only.
 
 ## EL06 processing cost
 
@@ -244,9 +332,9 @@ at the end of their captures. This measures a simple input on one track.
 
 `npm run test:procedure -- digitakt-ii:elastic --package <private-image.syx> --no-unit`
 stopped at the module doctor. Publication needs a pinned release package,
-measured processor load and hardware evidence. The checks above were run
-independently. The connected unit reported base 0.3.0 and five live modules.
-Only identity and inventory were read. The current USB builder rejected
+load measurements on a unit and hardware evidence. The checks above were run
+independently. On 13 December the unit reported base 0.3.0 and five live modules.
+Only identity and inventory were read then. On 17 December the USB builder again rejected
 `core_machines`. A controller-only RAM boot does not install a SHARC player.
 Unit checks and the developer listening pass are pending.
 
@@ -255,7 +343,7 @@ Unit checks and the developer listening pass are pending.
 | Drum attacks, complex stereo recordings and pitched trigs | Flams, phase changes and audible seams | Desktop and emulator only |
 | Nonzero STRT, shortened LEN, reverse and repeated loop endpoints | Native seeks use the full sample | Unsupported in this prototype |
 | Tempo changes, swing, track speed, parameter locks and retriggers | Timing moves or resets | Not tested on the unit |
-| Multiple tracks at the busiest setting and alongside other modules | Peak cycle cost and dropouts | Link only |
+| Multiple tracks at the busiest setting and alongside other modules | Peak cycle cost and dropouts | Isolated 16-track player comparison only. Full mix and hardware pending |
 | Kit reload, project reload, removal while selected and restart | Saved tracks lose their machine | Not tested |
 | USB trial, Undo, soak and power cycle | Restore the starting inventory and project | Not tested |
 

@@ -30,6 +30,11 @@
   },
   "research": [
     {
+      "label": "Digikit",
+      "url": "https://github.com/ElekLabs/digikit",
+      "note": "Em D and contributors published the OS 1.12 memory map, container research and panel codes. We used their ColdFire emulator to test boot and menus."
+    },
+    {
       "label": "Digitone II OS research",
       "url": "https://github.com/repeat98/modwerk/blob/main/docs/DIGITONE_II_OS_RESEARCH.md",
       "note": "OS 1.12: container, seal, staging, reset memory map, free DDR and SRAM, the seven core sites and the emulator checks. Stock-free: hashes and addresses only."

@@ -48,6 +48,8 @@ export type Dt2Identity = {
   baseVersion: string | null
   /** The controller can keep one progress display open between package saves. */
   syncDisplay?: boolean
+  /** Absent on controllers without an explicit transport flag. */
+  playing?: boolean
   fx?: { pending: number; failed: number; lastPacket?: { slot: number; bytes: number } }
 }
 
@@ -76,9 +78,12 @@ export function parseDt2Ident(payload: Uint8Array): Dt2Identity {
     loader: { live: v.live, refusal: REFUSALS[v.refusal] ?? 'refusal ' + v.refusal },
     set: n >= 18 && v.setBytes ? { crc: v.setCrc, bytes: v.setBytes } : null,
     stored: n >= 19 ? { result: STORED[v.storedSet & 0xff] ?? 'result ' + (v.storedSet & 0xff), modules: v.storedSet >> 8 & 0xff, generation: v.storedSet >>> 16 } : null,
+    ...(v.features & 2 ? { playing: !!(v.features & 4) } : {}),
     ...(v.features & 1 ? { syncDisplay: true } : {}),
-    ...(v.fxState >>> 28 === 0xe ? { fx: {
-      pending: v.fxState & 0x3fff, failed: v.fxState >>> 14 & 0x3fff,
+    ...(v.fxState >>> 28 === 0xe || v.fxState >>> 30 === 2 ? { fx: {
+      ...(v.fxState >>> 30 === 2
+        ? { pending: v.fxState & 0x7fff, failed: v.fxState >>> 15 & 0x7fff }
+        : { pending: v.fxState & 0x3fff, failed: v.fxState >>> 14 & 0x3fff }),
       ...(v.fxProgress >>> 24 ? { lastPacket: { slot: v.fxProgress >>> 24, bytes: v.fxProgress & 0xffffff } } : {}),
     } } : {}),
     baseVersion: n >= 20 ? [v.baseVersion >>> 16 & 0xff, v.baseVersion >>> 8 & 0xff, v.baseVersion & 0xff].join('.') : null,

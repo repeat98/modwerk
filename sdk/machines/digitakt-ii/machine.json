@@ -31,9 +31,14 @@
   "stack": { "base": "started", "link": "done", "flash": "done", "loader": "done", "status": "started", "diagnostics": "started", "tools": "done" },
   "research": [
     {
+      "label": "Digikit",
+      "url": "https://github.com/ElekLabs/digikit",
+      "note": "Em D and contributors provided the emulator for OS 1.17 boot, screen and sequencer tests. Their research on track buses and DSP cycle counts informed the effects design."
+    },
+    {
       "label": "elekloader DTII core and OS 1.17 tests",
       "url": "https://github.com/irpina/elekloader/tree/3acac10/mods/core-dt2",
-      "note": "Experimental OS 1.17 profile, sealed firmware writer and shared-event core. Its DTII tests verify byte-exact stock rebuilding, seal checks and linked builds. Core builds boot in an emulator; this is not Modwerk hardware qualification."
+      "note": "Experimental OS 1.17 profile, sealed firmware writer and shared-event core. Its DTII tests verify byte-exact stock rebuilding, seal checks and linked builds. Core builds booted in Digikit. Hardware qualification requires a unit."
     },
     {
       "label": "toonst's Digitakt II perform mods 1.0",
@@ -66,8 +71,8 @@
       {
         "name": "Core image",
         "unit": "bytes",
-        "value": 229787,
-        "note": "Pinned Modwerk base 0.3.0: 145,323 bytes .run plus 84,464 bytes .bss. The linker measures each selected set."
+        "value": 231600,
+        "note": "Pinned Modwerk base 0.3.1 uses 147,052 bytes of .run and 84,548 bytes of .bss. The linker measures each selected set."
       },
       {
         "name": "Fast SRAM for code",

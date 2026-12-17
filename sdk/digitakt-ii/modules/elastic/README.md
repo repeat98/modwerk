@@ -81,13 +81,15 @@ Higher sensitivity helps BEAT catch quieter hits. Return to the default .6 if it
 
 The SHARC player takes the sixteenth duration from the shared machine wire. TUNE sets the read speed inside each grain. At each join the player gets a fresh target from track time. BEAT checks for a rise on either side of the stereo sample and can restart just ahead of a hit. FLOW uses a longer interval. Both score offsets across the stereo pair. GRAIN skips waveform matching and follows the cycle length. Every voice has its own outgoing read and fade state.
 
+When two grains would read the same audio from identical playback states, Elastic renders them once. It keeps the outgoing state current so a live TUNE change can separate the two reads again. This saves the most work when the loop already matches the tempo.
+
 At zero pitch shift, GRAIN can reuse part of a previous read when slowing down a full forward loop. Each side keeps 64 frames of history. Pitched grains and wider jumps still use two reads during the fade. BEAT and FLOW unpack the outgoing waveform once per join and stop scoring a candidate when it cannot win.
 
 This early build uses 32-frame blocks. The G24, G64 and G112 intervals are 256, 1,216 and 3,520 frames. The desktop reference offers finer control, offline attack analysis, freeze and optional sinc filtering. Native timing uses the whole sample length and the base's integer step duration. Region edits, reverse and loop endpoints need more work. Short samples below 512 packed words use ordinary playback.
 
 ## Compatibility and limitations
 
-OS 1.17. The machine claims type 9 in the shared machine list. It owns no keys or stock sites. It requires the base's machine table and voice dispatcher. The released USB loader does not register machine players. The separate base draft changes grouping for every added audio machine. Keep the existing set on your unit.
+OS 1.17. The machine claims type 9 in the shared machine list. It owns no keys or stock sites. It requires the base's machine table and voice dispatcher. The released USB loader does not register machine players. Base 0.3.1 groups added audio machines after GRID in linked builds. Keep the existing set on your unit.
 
 ## Tests and measurements
 
@@ -99,7 +101,7 @@ Original work by @repeat98 under GPL-3.0-or-later. The [Driedger and Müller rev
 
 ## Screens and audio
 
-These panel emulator frames show the candidate base with the shared audio group. The released base lists added types below MIDI. This is a local linked build.
+These panel emulator frames show the candidate base with the shared audio group. The same grouping is in base 0.3.1. This is a local linked build.
 
 ![Elastic selected after GRID](media/menu.png)
 

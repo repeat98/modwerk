@@ -1,12 +1,33 @@
 // SPDX-License-Identifier: Elastic-2.0
 // Copyright (c) 2026 Jannik Aßfalg (repeat98)
 import { describe, expect, it } from 'vitest'
-import { hostLeft, members, pullAll, reportsByMember, shedLines, summary, unitLines, when } from './diagnostics-pull.mjs'
+import { hostLeft, members, pullAll, reportsByMember, saveFailure, shedLines, summary, unitLines, when } from './diagnostics-pull.mjs'
 
 const entry = (n, username = 'tester', data = { event: 'health', phase: 'ready' }) =>
   ({ eventId: 'e' + n, username, createdAt: new Date(Date.UTC(2026, 9, 15, 0, 0, n)).toISOString(), data })
 
 describe('diagnostics pull', () => {
+  it('distinguishes a missing DT2 reply from a reboot or a crash in the report', () => {
+    const data = { event: 'dt2_status', machine: 'digitakt-ii', phase: 'ready', set: { crc: 1, bytes: 42 },
+      dt2: { signal: 'missing', ticks: 111, ageSeconds: 6, cpu: { mean: 120, peak: 700 }, dsp: { measured: 120, peak: 600 },
+        modules: [{ id: 'flanger', live: false, on: false }], unknown: 1 } }
+    const text = summary({ events: [entry(1, 'tester', data)], counts: [] })
+    expect(text).toContain('Digitakt II · 00000001/42 · missing · last read 6 s earlier')
+    expect(text).toContain('playback unknown · CPU 12.0% mean 70.0% peak · DSP 60.0% peak (120/750 blocks)')
+    expect(text).toContain('flanger (version unknown) off inactive, 1 unlisted')
+    expect(text).toContain('Problems (1, newest first')
+    expect(text).not.toContain('crash record')
+    expect(text).not.toContain('no load records')
+  })
+  it('shows the age of the audio clock and highlights a failed restore or a high first sample', () => {
+    const status = dt2 => ({ event: 'dt2_status', machine: 'digitakt-ii', phase: 'ready', set: {crc: 1, bytes: 42},
+      dt2: { signal: 'connected', ticks: 99, windows: 501, ageSeconds: 0, ...dt2 } })
+    const events = [{ restore: 'skipped' }, { restore: 'waiting' }, { restore: 'incomplete' }, { cpu: {mean: 250, peak: 900} }]
+      .map((dt2, i) => entry(i, 'tester', status(dt2)))
+    const text = summary({ events, counts: [] })
+    expect(text).toContain('250.5 s of audio windows · restore incomplete')
+    expect(text).toContain('Problems (2, newest first')
+  })
   it('prints the staging command, byte offset and measured residual, including zero', () => {
     const failure = { event: 'sync_failed', phase: 'sending', step: 'stage', error: 'transport' }
     const events = [{command: 'chunk', chunkOffset: 0, remainingBytes: 0}, {command: 'verify'}]
@@ -64,6 +85,34 @@ describe('diagnostics pull', () => {
     const text = summary({ events: [entry(1, 'cycler', { ...cycles, id: 'm', log: { loads: [], incidents: [record(1, 'start', 0), record(3, 'freeze', 7500)] } })], counts: [] })
     expect(text).toContain("  Model:Cycles's log (set f2fe7324, 5764 bytes): no load records")
     expect(text).toContain('  model-cycles: #3 +1m30s freeze 5.0 s, cpu 74.0%, keys 12')
+  })
+  it('keeps Digitakt II controllers apart and reports UI gaps without inventing load or playback readings', () => {
+    const upload = (n, set, loads, incidents = []) => entry(n, 'tester', { event: 'device_log', phase: 'ready', machine: 'digitakt-ii', set, log: { loads, incidents } })
+    const load = { seq: 2, boot: 1, minute: 5, cpu: [0, 0], dsp1to4: [0, 0], dsp5to8: [0, 0], samples: 9000, playing: 0, frameGap: 0, tickGap: 51 }
+    const freeze = { seq: 3, boot: 1, second: 360, kind: 'freeze', a: 8250, cpu: 0, playing: false, keys: [255, 0x12] }
+    const first = { crc: 1, bytes: 100 }, second = { crc: 1, bytes: 200 }
+    const events = [upload(1, first, [load]), upload(2, first, [load, { ...load, seq: 4, minute: 10, tickGap: 8250 }], [freeze]),
+      upload(3, second, [load]), upload(4, undefined, [{ ...load, tickGap: undefined }])]
+    const text = summary({ events, counts: [] })
+    const lines = text.split('\n').filter(line => /Digitakt II|digitakt-ii/.test(line))
+    expect(lines).toEqual([
+      "  Digitakt II's log (controller 00000001, 100 bytes): 2 five-minute records, longest UI tick gap 5500 ms",
+      '  digitakt-ii: #3 +6m0s freeze 5.5 s, keys 12',
+      "  Digitakt II's log (controller 00000001, 200 bytes): 1 five-minute record, longest UI tick gap 34 ms",
+      "  Digitakt II's log: 1 five-minute record",
+    ])
+  })
+  it('reports the anonymous Digitakt II setup counts once across pages, apart from member logs', async () => {
+    const all = Array.from({ length: 501 }, (_, n) => entry(n))
+    const result = await pullAll(async since => ({
+      events: all.filter(row => row.createdAt >= since).slice(0, 500), counts: [],
+      steps: [{ day: '2026-10-15', event: 'dt2_base_guide_step', detail: 'confirmed', count: 2 },
+        { day: '2026-10-14', event: 'dt2_base_guide_step', detail: 'confirmed', count: 1 },
+        { day: '2026-10-15', event: 'dt2_base_guide_step', detail: 'send-failed', count: 1 },
+        { day: '2026-10-15', event: 'base_guide_step', detail: 'opened', count: 19 }],
+    }), '2026-09-15T00:00:00.000Z')
+    expect(summary(result)).toContain('Digitakt II setup (anonymous step counts): send-failed 1, confirmed 3\n')
+    expect(summary({ events: [], counts: [] })).not.toContain('Digitakt II setup')
   })
   it('shows how a disconnected trial ended in Problems', () => {
     const event = entry(1, 'tester', { event: 'sync_failed', phase: 'trial', error: 'disconnected', step: 'trial', reconnect: 'closed' })
@@ -214,6 +263,16 @@ describe('diagnostics pull', () => {
       machines: Array(24).fill(1), fx: Array(16).fill(2), keys: Array(16).fill(3) }
     expect(unitLines([{ ...set, a: 13 }])[0]).toContain('set 13 installed:')
     expect(unitLines([{ ...set, a: 14 }])[0]).toContain('set at least 14 installed:')
+  })
+  it('says where a failed save stopped, from its set record (#2255)', () => {
+    // A sector write on MODWERK1.SET (check 2) gave 0 at sector 330: 198 KiB to write (12,672 units), the file 30 KiB before.
+    const set = { seq: 9, boot: 3, second: 40, kind: 'set', a: 6, machines: Array(24).fill(0), fx: Array(16).fill(0), keys: Array(16).fill(0),
+      screen: (330 << 16) | 3, tempo24: 0x104, cpu: 12672, dsp5to8: 1920, dsp1to4: 2, playing: false }
+    expect(saveFailure(set)).toBe('save to MODWERK1.SET failed at writing a sector (sector 330); 198 KiB to write, the file 30 KiB before')
+    expect(unitLines([set])[0]).toContain('; save to MODWERK1.SET failed at writing a sector (sector 330)')
+    // Opening the file failed with stock's -5 (its low byte), on MODWERK0.SET: no sector.
+    expect(saveFailure({ ...set, screen: (0xfb << 8) | 1, dsp1to4: 1, dsp5to8: 0 }))
+      .toBe('save to MODWERK0.SET failed at opening the file to write, stock gave -5; 198 KiB to write, the file 0 KiB before')
   })
   it('names a restore’s refused package from its set record', () => {
     const set = { seq: 4, boot: 3, second: 5, kind: 'set', a: 1, cpu: 0, dsp1to4: 0, dsp5to8: 0, machines: [0x3c, 0xbe, 0xdc, 0x9c, ...Array(20).fill(0)],

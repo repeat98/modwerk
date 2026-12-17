@@ -21,6 +21,6 @@ export function octatrackMatchesQuery(module: FirmwareModule, query: string) {
 }
 
 export function digiMatchesQuery(module: DigiMod, query: string) {
-  return matchesModuleQuery(query, module.title, module.summary, module.author, contributorSearchText(module.contributors),
+  return matchesModuleQuery(query, module.title, module.summary, module.author, module.authorLogin ?? '', contributorSearchText(module.contributors),
     DEVICES_BY_ID[module.device].name, module.category, module.sourceFamily ?? '', LIBRARY_CATEGORY_LABELS[module.libraryCategory])
 }

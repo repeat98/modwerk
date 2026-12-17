@@ -612,11 +612,13 @@ export class UsbVendorTransport implements UploadTransport {
       // Unconfirmed submission: the device's result says whether it was accepted.
       const state = await this.result(signal)
       if (state.sequence === sequence && (state.status === 'pending' || state.status === 'ready')) return sequence
-      // A short OUT can surface as NetworkError on Windows (#2936). mv_data refuses a short frame before
+      // A short OUT may return a byte count or raise NetworkError (#2936). mv_data refuses a short frame before
       // queueing it. Only a matching REFUSED proves we can resend that piece without starting the set over.
       const command = new DataView(frame.buffer, frame.byteOffset).getUint16(6)
-      const refusedPiece = transferError instanceof DOMException && transferError.name === 'NetworkError' &&
-        state.sequence === sequence && state.status === 'refused' && (command === UploadCommand.begin || command === UploadCommand.chunk)
+      const shortWrite = sent?.status === 'ok' && Number.isInteger(sent.bytesWritten) && sent.bytesWritten >= 0 && sent.bytesWritten < frame.length
+      const networkError = transferError instanceof DOMException && transferError.name === 'NetworkError'
+      const refusedPiece = (shortWrite || networkError) && state.sequence === sequence && state.status === 'refused' &&
+        (command === UploadCommand.begin || command === UploadCommand.chunk)
       const stalled = sent?.status === 'stall' && (state.sequence !== sequence || state.status === 'refused')
       if (!stalled && !refusedPiece) throw new VendorTransportError('The submission failed without a device refusal.', false, transferError)
       if (attempt >= retries) throw new VendorTransportError('The device kept refusing the submission.', true, transferError)

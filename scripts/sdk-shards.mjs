@@ -14,7 +14,7 @@ import { sdkJobReserve, workersFor } from './machine-slots.mjs'
 
 export const WEIGHTS_PATH = 'scripts/sdk-weights.json'
 
-/** The committed weights: seconds per job, from the unittest times of three CI runs of the suite (8 December 2026, the median,
+/** The committed weights: seconds per job, from the unittest times of three CI runs of the suite (median,
  * rounded up, at least 1: a job costs at least its process start). Throws for anything but whole seconds of 1 or more. */
 export function readWeights(root) {
   const weights = JSON.parse(readFileSync(resolve(root, WEIGHTS_PATH), 'utf8'))
@@ -92,15 +92,21 @@ export function planRun({ names, weights, times, shard }) {
  * test that starts an emulator only through a helper that names it is not seen: such a job keeps 1 GiB only if it has no record. */
 export const namesEmulator = text => /emulat|(?<![a-z])emu(?![a-z])|unicorn/i.test(text)
 
-/** The recorded peak of a job named in scripts/sdk-weights.json, in MB. Phase 1 (8 December 2026) ran every one of them twice
+/** The default peak for jobs in scripts/sdk-weights.json, in MB. Phase 1 (8 December 2026) ran the original jobs twice
  * under /usr/bin/time: no process of any of them held more than 282 MB, and the nine job trees sampled that start compilers or
- * emulators peaked at 42 to 197 MB. Weigh a new job there only with a measurement that stays below this. */
+ * emulators peaked at 42 to 197 MB. Measure new jobs and record higher peaks in PEAKS_SEEN. */
 export const RECORDED_PEAK_MB = 282
 
 /** Jobs whose largest process was seen above 400 MB since, with what was seen in MB: each job of the suite alone under
  * /usr/bin/time -l on the owner's 16 GB Mac, 8 December 2026 (macOS runs tools that phase 1's Linux run skipped or ran smaller;
  * test_dsp_programs.py with the upstream:tools DSP toolchain, ELEKLOADER_DSP_ASM and ELEKLOADER_DSP56300 set). */
-export const PEAKS_SEEN = { 'test_dsp_gate.py': 598, 'test_dsp_programs.py': 416, 'test_usb_hardware_probe.py': 863 }
+export const PEAKS_SEEN = {
+  'test_dsp_gate.py': 598, 'test_dsp_programs.py': 416, 'test_usb_hardware_probe.py': 863,
+  // 16 December 2026, /usr/bin/time -l with an empty Selache cache for each job (Rust 1.98.1).
+  'test_dt2_fx_packages.py': 1409,
+  'test_dt2_single_fx.py': 1343,
+  'test_effects.py': 1349,
+}
 
 /** A job's recorded peak in MB: what PEAKS_SEEN holds for it, else RECORDED_PEAK_MB when scripts/sdk-weights.json weighs it, else none. */
 export const recordedPeakMb = (name, weights) => Object.hasOwn(PEAKS_SEEN, name) ? PEAKS_SEEN[name] : Object.hasOwn(weights, name) ? RECORDED_PEAK_MB : undefined

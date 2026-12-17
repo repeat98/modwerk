@@ -56,6 +56,21 @@
           "path": "sdk/imports/core-mc-source-f20ffda.json"
         },
         {
+          "path": "sdk/imports/core-ar2-headers-fb58292.json"
+        },
+        {
+          "path": "sdk/imports/core-ar2-store-header-769d9aa.json"
+        },
+        {
+          "path": "sdk/imports/core-ot-source-3b31ef3.json"
+        },
+        {
+          "path": "sdk/imports/ELEKLOADER.md"
+        },
+        {
+          "path": "sdk/firmware_builder/README.md"
+        },
+        {
           "url": "https://github.com/irpina/elekloader/tree/3b31ef3c0e43c810e3acd0be6257e2484b20fc40/mods/core-ot",
           "revision": "3b31ef3c0e43c810e3acd0be6257e2484b20fc40"
         },

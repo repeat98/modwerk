@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Earlier kit encoder by Em D (Digikit), with the match finder and compression by irpina (Elekloader). See sdk/imports/DIGIKIT.md.
 // Modwerk's packer for Elektron firmware sections: a greedy LZ77 match finder writing the
 // aPLib-style bit stream that depack.ts depacks.
 

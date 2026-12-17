@@ -125,7 +125,7 @@ Follow checks, the author publisher and deployments; then verify the live versio
 
 ## Change a base
 
-A base update carries several developers' changes onto players' instruments at once, so it ships as one release and only after a long run on hardware. Each machine has one cumulative draft pull request from `base/<machine>-next`, and the owner decides when it ships (owner, 18 and 19 November 2026).
+Each machine ships one cumulative update from `base/<machine>-next` after the [hardware tests for its risk](TEST_PROCEDURE.md#what-a-base-adds). The owner decides when it ships (owner, 18 and 19 November 2026).
 
 - **Find the draft first.** Run `gh pr list --state open --head base/<machine>-next`. Add every base fix, hook and rebuild to that branch and update that pull request. From a fork, link your commits on the draft so a maintainer can apply them as yours. With none open, start one from `base/<machine>-next` into `main`.
 - **Share the branch.** Several developers commit to it: fetch first, add your commits on top, merge `main` in, and never rebase or force-push it. Keep the description's list of what is in it current.

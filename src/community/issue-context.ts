@@ -36,10 +36,11 @@ export type OctatrackIssueContext = {
   build: string
 }
 export type DigiIssueContext = Omit<OctatrackIssueContext, 'machine' | 'model' | 'keepStockFx2'> & {
-  machine: 'digitakt' | 'digitone'; model: string; keepStockFx2: null; moduleVersion: string
+  /** Any machine but the Octatrack: every newer machine reports through the same structured form. */
+  machine: string; model: string; keepStockFx2: null; moduleVersion: string
 }
 export type IssueContext = OctatrackIssueContext | DigiIssueContext
-export function isDigiIssue(context: IssueContext): context is DigiIssueContext { return context.machine === 'digitakt' || context.machine === 'digitone' }
+export function isDigiIssue(context: IssueContext): context is DigiIssueContext { return !!context.machine && context.machine !== 'octatrack' }
 export type LogMissing = { reason: LogMissingReason; note: string }
 
 const MODULE_ID = /^[a-z0-9][a-z0-9-]{0,47}$/, VERSION = /^[0-9]+\.[0-9]+\.[0-9]+(?:-[a-z0-9.]{1,24})?$/

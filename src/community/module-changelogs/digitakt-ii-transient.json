@@ -3,7 +3,8 @@
     "version": "0.1.0-experimental",
     "date": "2026-12-12",
     "changes": [
-      "Bring out the attack of a drum or soften its first hit. Use SUST to lengthen or shorten the tail."
+      "Bring out the attack of a drum or soften its first hit. Use SUST to lengthen or shorten the tail.",
+      "The effect page now credits Ignorato and Yves Rosius (documentation only)."
     ]
   }
 ]

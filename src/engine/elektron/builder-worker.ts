@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Elekloader kit by irpina and contributors (3b31ef3, js/src/kit/worker.ts). Modwerk browser version, 2026-11-27.
 // The builder worker. A site starts it as a module worker from its own origin and talks to it in builder-protocol.ts's
 // messages, usually through builder-client.ts. It keeps to the site it was started from: before anything loads, fetch
 // and XMLHttpRequest refuse other origins, and WebSocket, EventSource, WebTransport and RTCPeerConnection are gone (a
 // worker takes its Content Security Policy from its own response, which a static host may not send). The owner's
 // files stay in this worker's memory and go nowhere.
+import { FIRMWARE_PAUSED, PAUSE_MESSAGE } from '../../config/hiatus.ts'
 import { createService } from './builder-service.ts'
 import type { Answer, Call } from './builder-protocol.ts'
 
@@ -29,6 +31,7 @@ const post = (answer: Answer, transfer: Transferable[] = []) => (self as unknown
 self.onmessage = async (event: MessageEvent<Call>) => {
   const { id } = event.data
   try {
+    if (FIRMWARE_PAUSED && event.data.call === 'build') throw new Error(PAUSE_MESSAGE)
     const result = await handle(event.data, line => post({ id, log: line }))
     const files = (result as { files?: { data?: unknown }[] } | null)?.files ?? []
     post({ id, ok: true, result }, files.map(f => f.data).filter((d): d is ArrayBuffer => d instanceof ArrayBuffer))

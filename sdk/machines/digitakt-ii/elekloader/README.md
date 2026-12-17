@@ -1,11 +1,14 @@
 # Digitakt II base source
 
+This base started with irpina’s Elekloader core and toonst’s core-dt2 1.1 additions.
+[Original files, contributors and Modwerk changes](../../../imports/ELEKLOADER.md#cores)
+
 Modwerk's base for Digitakt II OS 1.17 runs on Modwerk's own core, written to the interface and saved formats of
 core-dt2 1.1 ([Elekloader PR #221](https://github.com/elekloader/elekloader/pull/221) at `0df8409`), so every mod built
 for that core links unchanged. `core/` (`core.s`, `settings.s`, `fast.s`, GPL-2.0-or-later) is the hook bus: the boot
 copier, `ev_tick`, `ev_draw`, `ev_key`, `ev_enc`, `ev_settings` with `core_additem`, and the `.fast` copy; the same
 `core.s` builds the Rytm MKII and Model:Cycles bases, each recipe's defsyms setting its addresses and switches.
-`core-dt2/` and `../include/digitakt-mk2/core.h` (GPL-2.0-or-later, 28 November 2026) hold the rest of the core: the
+`core-dt2/` and `../include/digitakt-mk2/core.h` (GPL-2.0-or-later, 8 December 2026) hold the rest of the core: the
 PERSONALIZE, frame and key-LED events, the value rows and the kit and project data store. The package keeps every
 site, export, import and table of the base it replaced (`d7ec4d3c`); only internal symbols differ. The
 [import record](../../../imports/core-dt2-source-0df8409.json) stays as history.
@@ -35,7 +38,15 @@ that toolchain and your own stock OS file. The build uses [Modwerk's SDK](../../
 npm run machine:base -- digitakt-ii --stock /private/Digitakt_II_OS1.17.syx --out /private/dt2-base
 ```
 
-The beta build (`--dev`) uses [Spiral](../art/spiral.gif) for its intro. The OS schedules each scene and hands
+The next base starts with the original animation. With playback stopped, open
+**SETTINGS > MODWERK > SETTINGS > BOOT ANIMATION**, highlight **MODWERK** for
+[Spiral](../art/spiral.gif) or **ORIGINAL** to switch back, and press YES. NO backs out.
+The choice applies at the next start across projects, even with no modules installed.
+
+[The init task](base/intro.c) launches the normal intro after the +Drive mount and
+preserves the OS's immediate skip signal. Only an exact eight-byte `MWB1MWON` record in
+`/MODWERK/BOOT.MWB` in a marked folder selects Spiral. Holding SETTINGS from power-on
+bypasses that read and the stored set. The OS schedules each scene and hands
 the display back to the project. [Spiral](base/spiral.c) reads the load meter's free-running timer
 to catch up if boot work delays a frame. The OLED and [panel](base/spiral-lights.h) use the same
 cue. Only changed keys are sent, with no replay of missed flashes. The waves use the TRK highlight

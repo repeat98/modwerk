@@ -1,3 +1,4 @@
+import { useHiatus } from '../components/hiatus-context'
 import { useRef, useState } from 'react'
 import { deviceHref, type DeviceProfile } from './registry'
 import { DIGI_CORES, DIGI_MODS, estimateCombination, formatModuleSize, type DigiMod } from './digi-mods'
@@ -12,8 +13,9 @@ import { useDigiFirmware } from '../hooks/useDigiFirmware'
 import { DigiFirmwarePanel } from '../components/DigiFirmwarePanel'
 import { DigiBuildPanel } from '../components/DigiBuildPanel'
 import { DigiCompatibilityPanel } from '../components/DigiCompatibilityPanel'
-import { planBuild } from '../engine/elekloader/machine-build'
-import { dt2KitBudget, dt2KitProblem } from '../engine/elekloader/dt2-kit-budget'
+import { MACHINE_DEVICE, planBuild } from '../engine/elekloader/machine-build'
+import { kitBudget, kitCapacityProblem, kitLimit } from '../engine/elekloader/kit-budget'
+import { storageBudget, storageProblem } from '../engine/elekloader/mod-storage-budget'
 import { ConfigurationHeader } from '../components/ConfigurationLayout'
 import { useSetWords } from '../community/beta-ui'
 
@@ -27,19 +29,23 @@ export function DigiConfiguration({ device, configuration, configurations, onSel
   const w = useSetWords()
   const importRef = useRef<HTMLInputElement>(null), [buildResults, setBuildResults] = useState<HTMLDivElement | null>(null), [importError, setImportError] = useState(''), [importNotes, setImportNotes] = useState<string[]>([]), [exported, setExported] = useState('')
   const mobile = useMobileWorkspace()
-  const firmware = useDigiFirmware(device.id, !mobile)
+  const paused = useHiatus()
+  const firmware = useDigiFirmware(device.id, !mobile && !paused)
   const ids = configuration?.moduleIds ?? []
   const selection = DIGI_MODS.filter(mod => mod.device === device.id && ids.includes(mod.id))
   const estimate = estimateCombination(device.id, ids, firmware.firmware?.release)
   const releases = device.firmware?.releases
   const kitRelease = firmware.firmware?.release ?? (releases?.length === 1 ? releases[0] : undefined)
-  const kit = device.id === 'digitakt-ii' && kitRelease ? dt2KitBudget(planBuild(device.id, kitRelease, ids).mods) : undefined
-  const kitProblem = kit && dt2KitProblem(kit)
+  const limit = kitLimit(device.id)
+  const kit = limit !== undefined && kitRelease ? kitBudget(planBuild(device.id, kitRelease, ids).mods, limit) : undefined
+  // Mod storage (Rytm, Analog Four): a set whose fields do not fit is refused here, before the build.
+  const storage = kitRelease && ids.length ? storageBudget(MACHINE_DEVICE[device.id], planBuild(device.id, kitRelease, ids)) : undefined
+  const budgetProblem = (kit && kitCapacityProblem(kit)) || storageProblem(storage, MACHINE_DEVICE[device.id])
   const usbPool = device.id === 'digitakt-ii'
   const memoryLabel = usbPool ? 'USB module memory' : 'Shared mod memory'
   const percent = Math.min(100, estimate.usedBytes / estimate.areaBytes * 100)
   const exportKey = JSON.stringify(configuration)
-  const buildPanel = <DigiBuildPanel key={configuration?.id} device={device} firmware={firmware} moduleIds={ids} kitProblem={kitProblem}
+  const buildPanel = <DigiBuildPanel key={configuration?.id} device={device} firmware={firmware} moduleIds={ids} budgetProblem={budgetProblem}
     storage={configuration && { lock: configuration.storageLock, save: lock => onStorageLock(configuration.id, lock) }}
     onExport={() => { if (configuration) { downloadDigiSelection(configuration, device.id); setExported(exportKey) } }}
     exported={exported === exportKey} canExport={!!configuration} results={buildResults} />
@@ -72,16 +78,16 @@ export function DigiConfiguration({ device, configuration, configurations, onSel
             {estimate.clashes.map((clash, index) => <p key={clash.claim + index} className="file-error" role="alert">{clash.mods.join(' and ')} cannot be used together: {clash.claim}.</p>)}
             {estimate.unmeasured.length > 0 && <p className="service-note">{estimate.unmeasured.length === 1 ? estimate.unmeasured[0] + ' has' : estimate.unmeasured.length + ' of these modules have'} no CPU cost measured on a unit{estimate.unmeasured.length > 1 ? ' (' + estimate.unmeasured.join(', ') + ')' : ''}. Large sets are untested; start with a few.</p>}
           </section>
-          {!mobile && <section className="configuration-section" aria-labelledby="digi-firmware-title"><div className="section-title"><h2 id="digi-firmware-title">Base firmware</h2><span className="subtle">Read locally</span></div>
+          {!mobile && !paused && <section className="configuration-section" aria-labelledby="digi-firmware-title"><div className="section-title"><h2 id="digi-firmware-title">Base firmware</h2><span className="subtle">Read locally</span></div>
             <DigiFirmwarePanel name={device.name} releases={device.firmware?.releases ?? []} firmware={firmware} />
           </section>}
           <div ref={setBuildResults} className="build-results" />
         </div>
         <div className="configuration-checkout">
-          <DigiCompatibilityPanel incompatible={!estimate.fits || !!estimate.clashes.length} hasSelection={!!selection.length} mobile={mobile} kit={kit} />
-          <div className="checkout-card">{mobile
+          <DigiCompatibilityPanel incompatible={!estimate.fits || !!estimate.clashes.length} hasSelection={!!selection.length} mobile={mobile} kit={kit} storage={storage} builderDevice={MACHINE_DEVICE[device.id]} />
+          <div className="checkout-card">{mobile || paused
             ? <ConfigurationHandoff onExport={() => { if (configuration) { downloadDigiSelection(configuration, device.id); setExported(exportKey) } }} exported={exported === exportKey} canExport={!!configuration} />
-            : kitProblem ? buildPanel : <MemberGate action="build firmware" next={device.id + '/configuration'}>{buildPanel}</MemberGate>}</div>
+            : budgetProblem ? buildPanel : <MemberGate action="build firmware" next={device.id + '/configuration'}>{buildPanel}</MemberGate>}</div>
         </div>
       </div>
     </div>

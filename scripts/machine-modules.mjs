@@ -216,6 +216,12 @@ for(const list of [machineDocuments,machineDependencies])list.sort((a,b)=>a.mach
 const machineTarget=resolve(root,'src/catalog/machine-modules.json'),machineGenerated=JSON.stringify({schemaVersion:3,modules:machineDocuments,dependencies:machineDependencies},null,2)+'\n'
 // Generated, not committed, so module PRs never edit the same lines; rewritten only when it changed.
 if(!includeDrafts&&(await readFile(machineTarget,'utf8').catch(()=>''))!==machineGenerated)await writeFile(machineTarget,machineGenerated)
+// The registry also runs on the home and recovery pages. Keep the full documents behind the workspace import.
+if(!includeDrafts){
+ const index=resolve(root,'src/catalog/module-machines.json')
+ const ids=JSON.stringify([...new Set(machineDocuments.map(document=>document.machine))])+'\n'
+ if((await readFile(index,'utf8').catch(()=>''))!==ids)await writeFile(index,ids)
+}
 return machineModules
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){

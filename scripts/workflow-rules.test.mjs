@@ -46,6 +46,21 @@ describe('caches', () => {
   })
 })
 
+describe('pages.yml', () => {
+  it('requires every shard of the full SDK suite before publishing', () => {
+    const { 'sdk-check': sdk, deploy } = workflow('pages.yml').jobs
+    const { leg } = sdk.strategy.matrix
+    expect(sdk.needs).toBe('approval')
+    expect(sdk.strategy['fail-fast']).toBe(false)
+    expect(leg.length).toBeGreaterThan(1)
+    expect(leg).toEqual(leg.map((_, i) => `${i + 1}/${leg.length}`))
+    const checks = sdk.steps.filter(step => step.run?.includes('npm run sdk:check'))
+    expect(checks).toEqual([{ run: 'npm run sdk:check -- --shard ${{ matrix.leg }}' }])
+    expect(deploy.needs).toContain('sdk-check')
+    expect(deploy.if).toContain("needs.sdk-check.result == 'success'")
+  })
+})
+
 describe('module-pr.yml', () => {
   it('never lets a job or step fail without failing', () => {
     expect(text('module-pr.yml')).not.toMatch(/continue-on-error/)
