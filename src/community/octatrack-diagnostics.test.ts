@@ -186,6 +186,45 @@ describe('private consented Octatrack diagnostics',()=>{
     expect((await read('/admin/octatrack/diagnostics','f'.repeat(64))).status).toBe(403)
     for(const path of ['/admin/insights','/admin/statistics','/admin/account-requests'])expect((await read(path)).status).toBe(403)
   })
+  it('limits a second, expiring key to the same consented GET and revokes it independently', async () => {
+    vi.useFakeTimers({toFake:['Date']})
+    vi.setSystemTime(new Date('2026-12-17T23:59:59Z'))
+    const { env, consent, send, data } = await fixture(), payload = data()
+    await consent()
+    await send(payload)
+    const path = '/admin/octatrack/diagnostics', owner = 'd'.repeat(64), delegate = '7'.repeat(64)
+    const read = (key = delegate, route = path, method = 'GET') => handleCommunity(new Request('https://api.example.test/api' + route, {
+      method, headers: { Origin: 'https://octamod.test', 'X-Modwerk-Diagnostics': key },
+    }), env)
+    env.DIAGNOSTICS_READ_KEY_SHA256 = await digest(owner)
+    const hash = await digest(delegate)
+    for (const invalid of ['', hash, hash + '@2027-02-29', hash + '@2026-12-17', delegate + '@2026-12-18']) {
+      env.DIAGNOSTICS_DELEGATE = invalid
+      expect((await read()).status).toBe(403)
+      expect((await read(owner)).status).toBe(200)
+    }
+    env.DIAGNOSTICS_DELEGATE = hash + '@2026-12-18'
+    const preflight = await handleCommunity(new Request('https://api.example.test/api' + path, { method: 'OPTIONS',
+      headers: { Origin: 'https://octamod.test', 'Access-Control-Request-Method': 'GET', 'Access-Control-Request-Headers': 'X-Modwerk-Diagnostics' },
+    }), env)
+    expect(preflight.status).toBe(403)
+    expect(await (await read(delegate, path + '?since=2026-12-17T00:00:00Z')).json()).toMatchObject({ events: [{ username: 'tester', data: payload }] })
+    expect((await read(hash)).status).toBe(403)
+    expect((await read(delegate, path, 'POST')).status).toBe(405)
+    for (const route of ['/admin/insights', '/admin/diagnostics-mail', '/admin/stability', '/admin/account-requests']) {
+      expect((await read(delegate, route)).status).toBe(403)
+    }
+    env.DIAGNOSTICS_DELEGATE = undefined
+    expect((await read()).status).toBe(403)
+    expect((await read(owner)).status).toBe(200)
+    env.DIAGNOSTICS_DELEGATE = hash + '@2026-12-18'
+    vi.setSystemTime(Date.now() + 1)
+    await consent(false)
+    expect((await (await read()).json()).events).toEqual([])
+    vi.setSystemTime(new Date('2026-12-18T00:00:00Z'))
+    expect((await read()).status).toBe(403)
+    expect((await read(owner)).status).toBe(200)
+  })
   it('rejects arbitrary text, raw logs, unknown modules, invalid readings and extra consent fields',async()=>{
     const {call,consent,send,data}=await fixture();await consent()
     for(const extra of [{log:'private raw log'},{project:'My private project'},{serial:'private'},{error:'free-form error'},{refusal:-1},{base:'not-a-hash'},{modules:[{id:'unknown',catalogVersion:'1'}]},{reading:{state:2}},{packages:[{sha256:'a'.repeat(64),bytes:1,data:'raw'}]}])expect((await send({...data(),...extra})).status).toBe(400)
