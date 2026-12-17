@@ -5,6 +5,7 @@ import { readFile, readdir } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { dt2RuntimePin } from './digitakt-ii-runtime-pin.mjs'
 import { requireSynthRelease } from './synth-release.mjs'
 import { requireRetainedEvidence } from './retained-evidence.mjs'
 import { requireModuleQualificationForPublication, requireModuleUiForPublication } from '../src/catalog/module-contract.ts'
@@ -90,14 +91,19 @@ export async function moduleNativeSourceSha256(folder, document) {
 // The source a performance record was measured on: the native source without evidence/, so the stamp written into
 // evidence/performance.json (npm run perf:audit -- check FILE --stamp) does not change what it stamps, and without
 // presentation/ (the library card's art; media/ is never native source), which no compiler reads, as the compiled-package
-// fingerprint leaves it out (module-source.mjs): new art needs no new numbers.
+// fingerprint leaves it out (module-source.mjs): new art needs no new numbers. Nor the files npm run module:list moves out
+// of a draft (its CHANGELOG.json and the scaffold's examples), so a draft stamped before it is listed stays stamped
+// (Tuned Comb, 9 December 2026).
+const LISTING_MOVES=['CHANGELOG.json','qualification.example.json','resource-impact.example.json']
 export async function modulePerformanceSourceSha256(folder, document) {
-  return fingerprint(folder,(await nativePaths(folder,document)).filter(path=>!path.startsWith('evidence/')&&!path.startsWith('presentation/')))
+  return fingerprint(folder,(await nativePaths(folder,document)).filter(path=>!path.startsWith('evidence/')&&!path.startsWith('presentation/')&&!LISTING_MOVES.includes(path)))
 }
-// What a stamp written before 25 November 2026 names: the same source with presentation/. A record stamped then still
-// holds while that source is unchanged; the next --stamp writes the hash above.
+// What stamps written earlier name, newest first: until 9 December 2026 the same source with the files a listing moves;
+// before 25 November 2026 with presentation/ too. A record stamped then still holds while that source is unchanged; the
+// next --stamp writes the hash above.
 export async function moduleEarlierPerformanceSourceSha256(folder, document) {
-  return fingerprint(folder,(await nativePaths(folder,document)).filter(path=>!path.startsWith('evidence/')))
+  const paths=(await nativePaths(folder,document)).filter(path=>!path.startsWith('evidence/'))
+  return [...new Set([await fingerprint(folder,paths.filter(path=>!path.startsWith('presentation/'))),await fingerprint(folder,paths)])]
 }
 // An owner-approved update publishes a new version without fresh evidence for
 // what the owner names in `waived`; an author the owner trusts may sign it for their own module. The approval lives in sdk/, outside the
@@ -167,7 +173,7 @@ export async function requireFolderQualification(folder, document, baseline, wai
     if(approved) return approved
   }
   requireModuleQualificationForPublication(document)
-  if(document.tests.qualification.sourceSha256!==await moduleNativeSourceSha256(folder,document)) throw new Error(document.id+': qualification source SHA-256 differs from current native source; remeasure and retest this source')
+  if(document.tests.qualification.sourceSha256!==await moduleNativeSourceSha256(folder,document)) throw new Error(document.id+': qualification source SHA-256 differs from current native source: if code changed, run the test procedure again; if not, npm run module:qualify -- '+document.id+' --rehash --write (--check lists what changed)')
   if(document.tests.qualification.hardware.kind==='owner-waived') {
     // The owner waived only fresh hardware evidence, for this exact version, source and image. Documentation and media are not part of that binding. The approval is a
     // separate record, so the module folder cannot grant it to itself; every software record must still describe the same build.
@@ -248,7 +254,7 @@ export function testingVersionProblem({ root, base, snapshot }) {
 }
 
 /** Every new version, first release or update, goes through docs/TEST_PROCEDURE.md (owner, 26 November 2026): its TESTING.md holds the
- * record of `npm run test:procedure -- <id>`, and for an Octatrack module the shipped package's SHA-256, so the record is of the build
+ * record of `npm run test:procedure -- <id>`, and for Octatrack and Digitakt II the shipped package's SHA-256, so the record is of the build
  * that ships. Five of the ten Octatrack releases before this had only a typed "Tested on a unit" line. Drafts in sdk/drafts/ ship nothing. */
 export function procedureRecordProblem({ root, base, snapshot }) {
   const problems = [], see = ' Every new version goes through the test procedure on the build it ships, with a unit or without one, and its record goes in TESTING.md (docs/TEST_PROCEDURE.md#where-the-record-goes).'
@@ -256,7 +262,16 @@ export function procedureRecordProblem({ root, base, snapshot }) {
     if (folder.startsWith('sdk/drafts/')) continue
     const id = folder.split('/').at(-1)
     if (!new RegExp('test:procedure -- (?:[a-z0-9-]+:)?' + id + '(?![\\w-])').test(text)) { problems.push(folder + '/TESTING.md has no record of `npm run test:procedure -- ' + id + '` for ' + version + '.'); continue }
-    // shortcut: only an Octatrack package has a fixed path here, so other machines' records are not matched to a package; add theirs when they commit one.
+    const machine = folder.split('/')[1]
+    if (machine === 'digitakt-ii') {
+      try {
+        const { path, sha256, exportSha } = dt2RuntimePin(root, id, version)
+        if (!text.includes(sha256.slice(0, 12)) || !text.includes(exportSha.slice(0, 12)))
+          problems.push(folder + '/TESTING.md must name the Digitakt II download ' + sha256.slice(0, 12) + ' and its export ' + path + ' (' + exportSha.slice(0, 12) + ').')
+      } catch (error) { problems.push(folder + ': ' + error.message) }
+      continue
+    }
+    if (machine !== 'octatrack') continue
     const pkg = resolve(root, 'public/octatrack-modules', id, version + '.mwrm')
     const sha = (() => { try { return createHash('sha256').update(readFileSync(pkg)).digest('hex') } catch { return null } })()
     if (sha && !text.includes(sha.slice(0, 8))) problems.push(folder + '/TESTING.md does not name the package that ships, public/octatrack-modules/' + id + '/' + version + '.mwrm (SHA-256 ' + sha.slice(0, 12) + '…), so its test procedure record is of another build.')

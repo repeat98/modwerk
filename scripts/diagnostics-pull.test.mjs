@@ -7,6 +7,27 @@ const entry = (n, username = 'tester', data = { event: 'health', phase: 'ready' 
   ({ eventId: 'e' + n, username, createdAt: new Date(Date.UTC(2026, 9, 15, 0, 0, n)).toISOString(), data })
 
 describe('diagnostics pull', () => {
+  it('distinguishes a missing DT2 reply from a reboot or a crash in the report', () => {
+    const data = { event: 'dt2_status', machine: 'digitakt-ii', phase: 'ready', set: { crc: 1, bytes: 42 },
+      dt2: { signal: 'missing', ticks: 111, ageSeconds: 6, cpu: { mean: 120, peak: 700 }, dsp: { measured: 120, peak: 600 },
+        modules: [{ id: 'flanger', live: false, on: false }], unknown: 1 } }
+    const text = summary({ events: [entry(1, 'tester', data)], counts: [] })
+    expect(text).toContain('Digitakt II · 00000001/42 · missing · last read 6 s earlier')
+    expect(text).toContain('playback unknown · CPU 12.0% mean 70.0% peak · DSP 60.0% peak (120/750 blocks)')
+    expect(text).toContain('flanger (version unknown) off inactive, 1 unlisted')
+    expect(text).toContain('Problems (1, newest first')
+    expect(text).not.toContain('crash record')
+    expect(text).not.toContain('no load records')
+  })
+  it('shows the age of the audio clock and highlights a failed restore or a high first sample', () => {
+    const status = dt2 => ({ event: 'dt2_status', machine: 'digitakt-ii', phase: 'ready', set: {crc: 1, bytes: 42},
+      dt2: { signal: 'connected', ticks: 99, windows: 501, ageSeconds: 0, ...dt2 } })
+    const events = [{ restore: 'skipped' }, { restore: 'waiting' }, { restore: 'incomplete' }, { cpu: {mean: 250, peak: 900} }]
+      .map((dt2, i) => entry(i, 'tester', status(dt2)))
+    const text = summary({ events, counts: [] })
+    expect(text).toContain('250.5 s of audio windows · restore incomplete')
+    expect(text).toContain('Problems (2, newest first')
+  })
   it('prints the staging command, byte offset and measured residual, including zero', () => {
     const failure = { event: 'sync_failed', phase: 'sending', step: 'stage', error: 'transport' }
     const events = [{command: 'chunk', chunkOffset: 0, remainingBytes: 0}, {command: 'verify'}]
@@ -65,9 +86,55 @@ describe('diagnostics pull', () => {
     expect(text).toContain("  Model:Cycles's log (set f2fe7324, 5764 bytes): no load records")
     expect(text).toContain('  model-cycles: #3 +1m30s freeze 5.0 s, cpu 74.0%, keys 12')
   })
+  it('keeps Digitakt II controllers apart and reports UI gaps without inventing load or playback readings', () => {
+    const upload = (n, set, loads, incidents = []) => entry(n, 'tester', { event: 'device_log', phase: 'ready', machine: 'digitakt-ii', set, log: { loads, incidents } })
+    const load = { seq: 2, boot: 1, minute: 5, cpu: [0, 0], dsp1to4: [0, 0], dsp5to8: [0, 0], samples: 9000, playing: 0, frameGap: 0, tickGap: 51 }
+    const freeze = { seq: 3, boot: 1, second: 360, kind: 'freeze', a: 8250, cpu: 0, playing: false, keys: [255, 0x12] }
+    const first = { crc: 1, bytes: 100 }, second = { crc: 1, bytes: 200 }
+    const events = [upload(1, first, [load]), upload(2, first, [load, { ...load, seq: 4, minute: 10, tickGap: 8250 }], [freeze]),
+      upload(3, second, [load]), upload(4, undefined, [{ ...load, tickGap: undefined }])]
+    const text = summary({ events, counts: [] })
+    const lines = text.split('\n').filter(line => /Digitakt II|digitakt-ii/.test(line))
+    expect(lines).toEqual([
+      "  Digitakt II's log (controller 00000001, 100 bytes): 2 five-minute records, longest UI tick gap 5500 ms",
+      '  digitakt-ii: #3 +6m0s freeze 5.5 s, keys 12',
+      "  Digitakt II's log (controller 00000001, 200 bytes): 1 five-minute record, longest UI tick gap 34 ms",
+      "  Digitakt II's log: 1 five-minute record",
+    ])
+  })
+  it('reports the anonymous Digitakt II setup counts once across pages, apart from member logs', async () => {
+    const all = Array.from({ length: 501 }, (_, n) => entry(n))
+    const result = await pullAll(async since => ({
+      events: all.filter(row => row.createdAt >= since).slice(0, 500), counts: [],
+      steps: [{ day: '2026-10-15', event: 'dt2_base_guide_step', detail: 'confirmed', count: 2 },
+        { day: '2026-10-14', event: 'dt2_base_guide_step', detail: 'confirmed', count: 1 },
+        { day: '2026-10-15', event: 'dt2_base_guide_step', detail: 'send-failed', count: 1 },
+        { day: '2026-10-15', event: 'base_guide_step', detail: 'opened', count: 19 }],
+    }), '2026-09-15T00:00:00.000Z')
+    expect(summary(result)).toContain('Digitakt II setup (anonymous step counts): send-failed 1, confirmed 3\n')
+    expect(summary({ events: [], counts: [] })).not.toContain('Digitakt II setup')
+  })
   it('shows how a disconnected trial ended in Problems', () => {
     const event = entry(1, 'tester', { event: 'sync_failed', phase: 'trial', error: 'disconnected', step: 'trial', reconnect: 'closed' })
     expect(summary({ events: [event], counts: [] }).split('Problems (')[1]).toContain('error=disconnected step=trial reconnect=closed')
+  })
+  it('fits a burst of matching browser failures on one line without losing the previous USB failure', () => {
+    const browser = { event: 'unhandled_rejection', phase: 'browser', kind: 'TypeError', area: 'configuration', client: { browser: 'chrome', major: 150, os: 'macos' } }
+    const burst = Array.from({ length: 41 }, (_, i) => entry(i + 3, 'tester', browser))
+    const events = [entry(1, 'tester', { event: 'sync_failed', phase: 'sending', step: 'activate', error: 'transport' }),
+      entry(2, 'other', browser), ...burst, entry(44, 'tester', { ...browser, area: 'forum' }),
+      entry(45, 'tester', { ...browser, client: { ...browser.client, os: 'windows' } }),
+      entry(46, 'tester', { ...browser, kind: 'RangeError' }), entry(47, 'tester', { ...browser, event: 'browser_error' }),
+      entry(110, 'tester', browser)]
+    const text = summary({ events, counts: [] })
+    const problems = text.split('Problems (')[1].split('Stability')[0]
+    expect(problems).toContain('48, newest first')
+    expect(problems).toContain('41 reports in 40 s')
+    expect(problems).toContain('@tester sync_failed')
+    expect(problems).toContain('@other unhandled_rejection')
+    expect(problems.match(/@tester unhandled_rejection/g)).toHaveLength(5)
+    expect(problems).toContain('@tester browser_error')
+    expect(text).toContain('unhandled_rejection 45')
   })
   it('lists failures before a USB connection with the reported reason and optional client', () => {
     const link = (n, failure, client) => entry(n, 'tester', { event: 'link_failed', phase: 'idle', failure, client })

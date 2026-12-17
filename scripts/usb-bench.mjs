@@ -103,6 +103,21 @@ export async function enumerate(bench, hardware) {
   return { interfaces }
 }
 
+/** `device.mjs serve`'s socket: one request line per connection, answered through `reply`, which ends the connection.
+ * A client that resets or hangs up before its answer raises 'error' on its socket; with no listener that error ended the
+ * whole serve loop, so the bridge had to be started again by hand. Returns the server. */
+export function requestServer(handle) {
+  return createServer(client => {
+    let line = ''
+    client.on('error', () => {})
+    client.setEncoding('utf8').on('data', chunk => {
+      line += chunk
+      if (!line.includes('\n')) return
+      handle(line.slice(0, line.indexOf('\n')), text => { if (!client.destroyed) client.end(text) })
+    })
+  })
+}
+
 /** A second client on an open bench (test plan T1: the frontend MCP beside `device.mjs serve`, one USB owner): a socket
  * speaking the same line protocol, whose control transfers each run inside `bench.transaction`, so their stages never
  * interleave with the owner's. Only EP0 transfers pass; `speed` and `reset` stay the owner's. Returns the server. */

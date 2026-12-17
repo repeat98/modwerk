@@ -1,7 +1,7 @@
 # Parameter widget icons
 
 Octatrack parameter descriptors point each slot at a widget function. FX page
-recipes now point at an exported module function. Machine pages provide their
+recipes can point at an exported module function. A stepped control with two to five values can keep the built-in switch. Check the effect appears in the FX chooser as well as in the USB inventory. Machine pages provide their
 own descriptor and can set the same pointer directly.
 
 ## Callback ABI

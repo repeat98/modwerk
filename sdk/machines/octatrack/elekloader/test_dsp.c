@@ -3,6 +3,7 @@
  * -DMODWERK_DSP_RESERVE=342):
  * admission against the arena, the instance block, cycles, free ids and
  * effects in use, and the catalog the DSP manager reads. */
+#define MODWERK_RUNTIME_SETS
 #include "sha256.c"
 volatile uint32_t modwerk_flash_refusal, modwerk_flash_quiesced; /* flash.c, not linked here */
 static int usb_disk; int modwerk_machine_usb_disk(void) { return usb_disk; } /* runtime.c, not linked here */
@@ -26,6 +27,12 @@ int modwerk_fxpage_current(unsigned i,const uint8_t *p,uint32_t n,unsigned s) { 
 int modwerk_fxpage_commit_checked(unsigned i,uint8_t *p,uint32_t n,unsigned s) { (void)i;(void)p;(void)n;(void)s;return 0; }
 const uint32_t modwerk_fx_legacy_count = 1;
 static char written[256];
+/* loader.c reserves handles for all other rows from prepare through publish and Undo. */
+static uint32_t reserved[MODWERK_FX_IDS];
+int modwerk_runtime_handle_reserved(uint32_t module, unsigned handle)
+{
+    return reserved[handle] && reserved[handle] != module;
+}
 static int capture(uint32_t file, const void *data, unsigned length)
 {
     (void)file;
@@ -228,6 +235,48 @@ int main(void)
     static const uint16_t relocations[1] = {0};
     struct runtime_dsp none = {0};
     struct runtime_dsp fx = {.words=words,.relocations=relocations,.count=3,.relocation_count=1,.init=1,.proc=2,.cycles=244,.id=26,.slots=1,.kind=RUNTIME_MODELED,.state=70,.module=70,.layout=1,.name="Test FX"};
+    { /* #2990: the first effect prefers an unused handle the project maps to the second.
+       * Neither is live until both have been admitted. Publishing rechecks each choice. */
+        struct runtime_dsp first = fx, second = fx;
+        first.id = second.id = 27;
+        second.module = 0x873d83ccu; /* E-Verb in the initial map */
+        CHECK(modwerk_fxmap_handle(second.module) == 27);
+        CHECK(modwerk_machine_dsp_admit(&none, &first) == RUNTIME_OK && first.id == 27);
+        reserved[27] = first.module;
+        second.pinned = 1;
+        CHECK(modwerk_machine_dsp_admit(&none, &second) == RUNTIME_FULL);
+        second.pinned = 0;
+        CHECK(modwerk_machine_dsp_admit(&none, &second) == RUNTIME_OK && second.id == 26);
+        reserved[26] = second.module;
+        CHECK(modwerk_machine_dsp_admit(&none, &first) == RUNTIME_OK && first.id == 27);
+        CHECK(modwerk_machine_dsp_admit(&none, &second) == RUNTIME_OK && second.id == 26);
+        reserved[26] = reserved[27] = 0;
+        /* A Part actually using the mapped handle keeps it for the mapped effect. */
+        modwerk_test_banks[0][0][0] = 27;
+        CHECK(modwerk_machine_dsp_admit(&none, &first) == RUNTIME_OK && first.id == 26);
+        CHECK(modwerk_machine_dsp_admit(&none, &second) == RUNTIME_OK && second.id == 27);
+        modwerk_test_banks[0][0][0] = 0;
+
+        /* A solo VCA160 trial followed by Undo leaves no live owner, but the project
+         * remembers VCA160 at 27. Even E-Verb first can then hit the same collision. */
+        first.id = second.id = 27;
+        first.module = 0x9d09a861u;
+        strcpy(first.name, "VCA160");
+        strcpy(second.name, "E-Verb");
+        CHECK(modwerk_machine_dsp_admit(&none, &first) == RUNTIME_OK && first.id == 27);
+        modwerk_machine_dsp_switch(&none, &first);
+        modwerk_machine_dsp_switch(&first, &none);
+        CHECK(!owner[27] && modwerk_fxmap_handle(first.module) == 27);
+        CHECK(modwerk_machine_dsp_admit(&none, &second) == RUNTIME_OK && second.id == 27);
+        reserved[27] = second.module;
+        CHECK(modwerk_machine_dsp_admit(&none, &first) == RUNTIME_OK && first.id == 26);
+        reserved[26] = first.module;
+        CHECK(modwerk_machine_dsp_admit(&none, &second) == RUNTIME_OK && second.id == 27);
+        modwerk_machine_dsp_switch(&none, &second);
+        CHECK(modwerk_machine_dsp_admit(&none, &first) == RUNTIME_OK && first.id == 26);
+        modwerk_machine_dsp_switch(&second, &none);
+        reserved[26] = reserved[27] = 0;
+    }
     CHECK(modwerk_machine_dsp_admit(&none, &none) == RUNTIME_OK && modwerk_machine_dsp_admit(&none, &fx) == RUNTIME_OK);
     /* The effect id is a handle: the preferred one when it is a free module id, else the lowest free module id. */
     fx.id = 27; CHECK(modwerk_machine_dsp_admit(&none, &fx) == RUNTIME_OK && fx.id == 27);

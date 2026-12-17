@@ -1,17 +1,20 @@
 {
  "schema": 1,
- "identity": "ebec2f632b24ce39e6ab079de6f6978ddfdf5ea350f468ecdee0ebd06518cfdd",
- "arena": 1092470240,
- "pool": 1087957168,
+ "identity": "34f819c183bcb9deb68e3e77f3b2529ccee413d7df051969bc8808ec9e8d4d6c",
+ "arena": 1092488672,
+ "pool": 1087976224,
  "symbols": {
   "modwerk_controller_write_begin": 1084873652,
   "modwerk_controller_write_end": 1084873680,
-  "modwerk_cue_cfg_clamp": 1085168452,
-  "modwerk_raise_ev_mute_keep": 1085173282
+  "modwerk_cue_cfg_clamp": 1085165340,
+  "modwerk_raise_ev_mute_keep": 1085170326
  },
  "controllers": {
-  "sidechain-compressor": "2f1de6874025f42ed1605f20c0015a775ba86a42f22a32fb75da83fba5c4112e",
+  "sidechain-compressor": "c9eb6c58afb8977f81ddf8a04f3a285643c77a31d7a612f28049f4840f9ce415",
   "output-matrix": "04ed0b89978f281d8d88232b716f7362483c2fb895bd600d6fff3c8798b56d85",
   "analog-bassdrum": "c629cffb54a686cc447e8dac900fe4ad4959bb25184f38cafbc21646a8b8afd3"
+ },
+ "variants": {
+  "off": "34f819c183bcb9deb68e3e77f3b2529ccee413d7df051969bc8808ec9e8d4d6c"
  }
 }
