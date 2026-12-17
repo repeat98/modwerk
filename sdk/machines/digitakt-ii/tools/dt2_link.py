@@ -29,6 +29,7 @@ Use mido with a MIDI backend.
 The wire format is the Analog Rytm MKII link's (sdk/machines/analog-rytm-mkii/LINK.md)."""
 import argparse
 import binascii
+from contextvars import ContextVar
 import struct
 import sys
 import time
@@ -130,6 +131,7 @@ class LinkError(Exception):
 # The sequence number: advanced for every request, so a late reply to an earlier one (this run or the last) never
 # matches the current one. Seeded from the clock so two runs in a row start apart.
 _seq = [int(time.time() * 10)]
+exchange_observer = ContextVar('dt2_exchange_observer', default=None)
 
 
 class MidiLine:
@@ -169,6 +171,9 @@ def exchange(line, name, *values, timeout=2.0, accept=None, raw=b''):
     _seq[0] += 1
     seq = _seq[0] & 0x7f
     line.drain()
+    observe = exchange_observer.get()
+    if observe:
+        observe('send', name, seq)
     line.send(request(seq, name, *values, raw=raw))
     end = time.time() + timeout
     while time.time() < end:
@@ -178,7 +183,12 @@ def exchange(line, name, *values, timeout=2.0, accept=None, raw=b''):
             continue
         got = parse(msg)
         if got and got[0] == seq and got[1] == CMD[name] and (accept is None or accept(got)):
+            if observe:
+                count = get32(got[3], 5) if name == 'ident' and not got[2] and len(got[3]) >= 10 else None
+                observe('reply', name, seq, got[2], count)
             return got
+    if observe:
+        observe('timeout', name, seq)
     raise LinkError('No answer: is a development base with the link on the unit, and USB MIDI connected?')
 
 

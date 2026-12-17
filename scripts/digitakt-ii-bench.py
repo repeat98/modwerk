@@ -170,6 +170,14 @@ def verify_trial(now, tx, session, digest):
 
 
 def run(args):
+    if args.step == 'soak' and args.audio:
+        from dt2_usb_trace import observe
+        with observe(args.out / 'dt2-usb.json') as trace:
+            return measure(args, trace)
+    return measure(args, None)
+
+
+def measure(args, trace):
     out = args.out
     data = args.package.read_bytes()
     receipt = json.loads(args.identity.read_text()) if args.identity else None
@@ -203,7 +211,7 @@ def run(args):
             audio = args.audio and not probe
             if audio:
                 from dt2_audio import capture
-            recording = capture(out / 'dt2-main.wav', args.seconds) if audio else nullcontext()
+            recording = capture(out / 'dt2-main.wav', args.seconds, trace) if audio else nullcontext()
             with recording as take:
                 if args.trig and not probe:
                     audition(args.trig, case, out)

@@ -1,1 +1,1 @@
-Digitakt II testers can now check an installed build, measure audio headroom and verify that Undo brought back the original module set. The test report separates emulator results, USB measurements and the listening checks that remain.
+Digitakt II testers can now check an installed build, measure audio headroom and verify that Undo brought back the original module set. The test report separates emulator results, USB measurements and the listening checks that remain. A local timing report helps track down USB interruptions without sending extra MIDI requests.

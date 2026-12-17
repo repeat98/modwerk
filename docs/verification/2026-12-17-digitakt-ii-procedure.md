@@ -17,6 +17,67 @@ OS 1.17, development base 0.3.1 linked with LOOP LP12 from local source `bda70c4
 
 At 13:37:03 CET macOS opened the USB stream. At 13:37:04 the kernel reported transaction errors for the Digitakt II. The interval included endpoints 0x00, 0x01, 0x81 and 0x83. The link still failed after the recorder closed. Compare the [earlier USB interruptions](2026-12-12-digitakt-ii-endurance.md#usb-interruptions). These observations cannot distinguish the host, cable or instrument.
 
+## USB isolation after recovery
+
+**17 December, macOS 26.6.2.** On this Mac both earlier failures affected
+the Digitakt II on one USB 2.1 hub. The first logged transaction error
+was on the control endpoint, followed within about one millisecond by
+MIDI IN (0x81). The Scarlett 18i8 on the same hub had no matching
+transaction errors. Core Audio showed an active Scarlett stream at the
+start of both failures and both successful checks with it connected.
+The host log alone cannot locate the original fault.
+
+| Earlier input stream | First control error after Core Audio started | Observation |
+| --- | ---: | --- |
+| LP12 at 13:37 CET | 1.068 s | Identity timed out before the trig. 0.939 s of silent input |
+| LP12 at 14:14 | None | 23.296 s of audio with MIDI. The Scarlett started during the final two seconds |
+| LP13 at 15:11 | 6.073 s | A02, six sounding tracks. Last load reply and entry into STOP handling both near 4.015 s. No confirmed STOP delivery. 5.973 s of input. The owner reported playback stopped and the panel froze |
+
+LP13 was the RAM trial in [the LOOP record](https://github.com/repeat98/modwerk/blob/6709113dbe61de6457afd9da1a8ff9d9b9437cdd/sdk/digitakt-ii/modules/elastic/TESTING.md#scratch-patterns-and-usb).
+The application used a monotonic timer starting just after opening the stream.
+The roughly two-second gap between entering STOP handling and the first kernel
+error is consistent with the MIDI timeout. The trace did not preserve the
+initial exception. The host can report a USB error while closing a stream.
+
+### Matched idle checks
+
+The owner restarted the Digitakt II and reported a working panel.
+The unit answered as installed LP12 above. Two MIDI-only checks returned
+62 of 62 replies each with advancing load windows. No playback commands,
+kit changes, trial, save or recording. The input callback counted and
+discarded 48 kHz stereo frames in blocks of 2,048. Same cable and port
+throughout this comparison.
+
+The first 12 s pilot with the Scarlett off ran without USB errors, but
+the unit counted 17 more Modwerk requests than the test sent. The Status
+page polls identity and load every two seconds while visible. Seven polls
+and one inventory refresh for five modules could account for 17 requests.
+We could not identify the sender. Excluded the pilot from the comparison.
+
+With the Status page hidden, the owner left the Scarlett off for the first
+pair and turned it on for the second. Both times we ran the input alone,
+then the same input with 18 pairs of identity and load requests beginning
+after 1.05 s. Each run checked MIDI before opening and after closing.
+
+| Scarlett | MIDI requests during input | Seconds open | Input frames | Additional requests | USB transaction errors |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Off | 0 | 12.002 | 573,440 | 0 | 0 |
+| Off | 36 | 12.011 | 573,440 | 0 | 0 |
+| On | 0 | 12.005 | 573,440 | 0 | 0 |
+| On | 36 | 12.001 | 573,440 | 0 | 0 |
+
+All four runs returned LP12, five live modules and saved generation 173.
+No input warning, lost reply or reported request drop. Maximum round trip
+35.37 ms. These checks cover only short, stopped streams. The hub, cable,
+instrument and host are still possible factors. There was no direct port
+or second hub to compare. The new host timing trace was tested separately
+using simulated MIDI and audio. No audio files were made for the five
+idle checks.
+
 ## Remaining checks
 
-Restore USB communication, verify the controller and inventory again, and isolate the interruption before repeating a capture. Repeat the [full release plan](../../sdk/machines/digitakt-ii/RELEASE_TESTS.md) on the actual candidate, including the worst workload, USB modes, Overbridge, listening, save and reload, recovery and power cycling. No developer listening report or release approval was recorded here.
+Repeat the short idle pair on a separate controller when available. Change
+one variable per comparison. Capture the host timeline before attempting
+another playback run. The [full release plan](../../sdk/machines/digitakt-ii/RELEASE_TESTS.md)
+remains open, including USB modes, Overbridge, listening, save and reload,
+busy patterns, recovery and power cycling. No release approval.
