@@ -18,12 +18,13 @@ The author found that with LFO View and Play Modes both installed, Play Modes' T
 | Latched, TRACK 1 held + DOWN | no | yes |
 
 - Cost in ot_emu, measured again (`evidence/performance.json`): the dearest call 160,843 instructions, a UI tick while playing; 20 YES jumps while playing without a hang. UP or DOWN costs up to 1,395.
-- On a unit: not tested yet.
+- On the unit, the author's test: Octatrack MKII, OS 1.40C, flashed base `e05aee5b` (0.8.7) with 23 kept modules, Play Modes `be4ff75a` among them. Package `a0aab6dd` in a 240 s RAM trial, rolled back, 17 December 2026. Asked whether TRACK + UP/DOWN and LFO View's own controls both worked as expected, the author reported: "Both worked". The steps given also covered TRACK + DOWN while latched; the report does not name it separately. The unit logged no fault and one note, the CPU at 90 % or more for 1 s; its log holds such peaks from before the trial too, without LFO View installed. All 23 modules were live afterwards.
+- On the unit, the agent's tests: not run yet. A development twin of 0.8.7 (`0d9702df`) started in ot_emu but hung on the unit after its RAM boot (blank or frozen screen, no USB); a power cycle brought the flashed base back. Cause not known.
 
 | Edge case | Why this change makes it a risk | How run | Result |
 | --- | --- | --- | --- |
-| TRACK + UP/DOWN beside Play Modes | The reported conflict | Handler reached in ot_emu | not tested on the unit |
-| TRACK + UP/DOWN while latched | The latch took every UP/DOWN | Host gate, ot_emu | passed there; not tested on the unit |
+| TRACK + UP/DOWN beside Play Modes | The reported conflict | Author's trial beside Play Modes | reported as working |
+| TRACK + UP/DOWN while latched | The latch took every UP/DOWN | Host gate, ot_emu; a step of the author's trial | passed in the first two; not reported separately on the unit |
 | UP or DOWN first, then another key | Must stay LFO View's | Host gate | passed there; not tested on the unit |
 | The other key let go before UP/DOWN | The release must go where the press went | Host gate | passed there; not tested on the unit |
 | A release another module takes | Its key would count as held until pressed and let go again | Not run | not tested |
