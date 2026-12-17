@@ -169,7 +169,7 @@ export function scopedApi() {
     request: <T>(path: string, options: RequestInit = {}) => api<T>(path, options, session),
     fetch: (path: string, options: RequestInit = {}) => apiFetch(path, options, session) }
 }
-export type CommunityUser = { id: string; displayName: string; username: string | null; avatar?: string | null; verified: boolean; betaTester?: boolean }
+export type CommunityUser = { id: string; displayName: string; username: string | null; avatar?: string | null; verified: boolean; betaTester?: boolean; diagnosticsUntil?: number }
 export type Session = { available: boolean; emailAvailable?: boolean; registrationAvailable?: boolean; forumMedia?: boolean; ssoProviders?: ('google' | 'github' | 'discord')[]; admin: boolean; user: CommunityUser | null }
 /** `linked`: the signed-in member acts as this developer identity (their GitHub sign-in, or verified while signed in). */
 export type DeveloperSession = { available: boolean; user: { login: string; linked?: boolean; member?: string | null } | null }

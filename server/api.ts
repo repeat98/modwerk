@@ -48,6 +48,7 @@ import { MODULES } from '../src/catalog/modules'
 import { handleGithubWebhook, githubConfig, mirrorIssue, setGithubIssueState } from './github'
 import { publicIssueReplies } from './issue-replies'
 import { createConfigurationReport } from './configuration-reports'
+import { adminDiagnosticsAccess } from './diagnostics-access'
 import { octatrackDiagnosticRoutes } from './octatrack-diagnostics'
 import { remoteSessionRoutes } from './remote-sessions'
 import { agentBoardRoutes } from './agent-board'
@@ -321,6 +322,7 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
     }
     if (path.startsWith('/api/admin/')) {
       if (!admin) throw new HttpError(403,'Administrator access is required.')
+      if (path === '/api/admin/diagnostics-access') return await adminDiagnosticsAccess(request, db, adminId!)
       if (path === '/api/admin/email-frequency-survey') return await adminEmailFrequencySurvey(request, db)
       if (path === '/api/admin/account-requests' && request.method === 'GET') {
         const view = url.searchParams.get('view')
