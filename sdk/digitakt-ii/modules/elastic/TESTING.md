@@ -1,5 +1,116 @@
 # LOOP checks, 17 December 2026
 
+**Experimental build LP13.** OS 1.17, development base 0.3.1
+`a4bf77b4`, module `0.1.0-experimental.3`. Full qualification pending.
+
+## LP13, active kit
+
+On the physical LP12 unit, copy A01 T1's LOOP preset to A02 T1 and T2.
+With the sequencer stopped, T2 showed a MODE knob instead of the selector
+and no BPM, BARS or SYNC on the waveform. T1 briefly showed GRAIN on a
+turn but highlighted BEAT when the label cleared. Returning to A01
+restored the original SRC screen. Stopped the test before playback, saving
+or opening USB audio.
+
+In Digikit on LP12 the active kit changed but the base kept sending
+A01's machine types. After selecting GRAIN on A02 T2, the sound chip
+received C at 127 but type 0 and the LOOP playhead did not move.
+Both the controller and the base need the live kit pointer.
+
+Two LP13 links produced SHA-256
+`da0fbce196483e02f806eaa1f949181b71411594b69b72c0697a71bae9214ac5`, controller
+`6bcc570c`, 163,272 bytes. Only MAIN differed from LP12. Module
+controller 9,149 bytes plus 1,424 zero-initialized, player 6,860 bytes
+plus 28,416 data. The player image matched LP12.
+
+| Check | Observation |
+| --- | --- |
+| Coupled emulator | A01 T1/T2 types 9/0, empty A02 0/0, paste T1 9/0, paste T2 9/9. Set T2 C to 127, open both SRC pages and trigger. Both stereo voices used GRAIN and the playhead advanced. A01 restored 9/0 and A02 restored 9/9 |
+| Stereo player | 24 generated ramp cases passed, both directions, one-shot and looping, all mode boundaries |
+| HOLD, release and STOP | Same generated stereo controls as LP12. Both loop directions sustained into the fourth pass after release and went silent after double STOP. Peak 235,520 DSP instructions per block in the single-track runs. No halt, missing blocks or blocks that failed to idle |
+| Host | 20 of 21 passed. The obsolete rate-bank expectation below still fails. The separate base regression checked the two kit layouts across 16 track indices and invalid pointers |
+
+### LP13 hardware
+
+**Agent-run RAM trial on Digitakt II.** The LP12 and LP13 linked
+sound-chip images matched byte for byte. LP13 booted from RAM with
+image CRC `1e9de32f` and the controller above. All five modules
+restored at generation 173 with matching hash prefixes. Active packages
+do not establish that the effects were processing. No Keep or flash.
+
+- On changing to A02, T1 highlighted GRAIN and T2 highlighted BEAT.
+  T2's waveform showed A17, AUTO, 124.0 BPM and four bars at 120 BPM
+  project tempo. This repeated the LP12 failure case on the same unit.
+- The separate [base draft](https://github.com/repeat98/modwerk/pull/3020)
+  passed the SDK run (1,192 cases, 93 skips). A separate Digikit trace
+  read the actual kit types before changes. A02 T7 was a different stock
+  type from A01 T7. All 16 types delivered on LP13 matched the active
+  kit at each of nine checkpoints, including both returns.
+
+### Scratch patterns and USB
+
+With audio capture closed, set A02 T1 to GRAIN and T2–T6 to BEAT,
+A03 to BEAT, all on A17 at LEV 40 and 120 BPM. One 16-step page per
+track, A02 steps 1, 5, 9 and 13, A03 every step. Reported peaks are
+for the observed windows of each short run. Each window measured 750
+blocks. The last column is a separate idle reading after double STOP.
+
+| Test pattern | Windows | Controller peak | DSP mean | DSP peak | Minimum free | After STOP, mean |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| A02, 2 tracks | 18 | 67.2% | 312,967 | 353,418 | 313,249 | 282,905 |
+| A02, 6 tracks | 27 | 76.6% | 350,406 | 464,223 | 202,444 | 284,154 |
+| A03, 4 tracks | 22 | 68.9% | 322,825 | 379,911 | 286,756 | 283,565 |
+| A03, 8 tracks | 22 | 71.3% | 360,256 | 448,962 | 217,705 | 285,009 |
+| A03, 12 tracks | 22 | 88.2% | 397,953 | 526,946 | 139,721 | 286,700 |
+
+- **Transition.** Switching A02 to A03 with twelve tracks reached 95.5%
+  controller load and 507,517 DSP cycles in one window. The local driver
+  stopped at its 94.5% precautionary limit. The unit returned to idle.
+  This was a test stop. No reset or USB loss was observed in this run.
+- **Reduced load.** Cleared only the trigs on A03 tracks 9–12. A02 →
+  A03 → A02 completed with six and eight sounding tracks. The 40.38 s
+  rehearsal peaked at 86.9% and 484,119 cycles. No USB drops or refused
+  commands. No claim for sixteen tracks, all FX, linked voices or the
+  full endurance session.
+- **USB interruption.** One attempt to record that rehearsal with
+  longer sections. Opened only the Digitakt II stereo input at 48 kHz,
+  PCM16. PLAY at 1.984 s. Last load reply at 4.015 s. The take aborted
+  before the first pattern switch. STOP was attempted. MIDI stopped
+  answering and cutoff could not be verified. The last three playing
+  windows peaked at 72.7% and 464,555 cycles. The Mac still enumerated
+  the USB device and both MIDI ports. Three more identity probes failed.
+  No second capture. The cause is unknown.
+- **Partial take only.** 286,720 frames, 5.973 s. PCM SHA-256
+  `869603d939ae0adf5a89dd8c82406b17df4b1cf5f5478d24b5635f988d6ef1cc`.
+  Signal from about 2.058 s to the last frame. Peaks 7.50% left and
+  8.22% right. `scripts/octatrack-clicks.py --channels 0,1 --grid 0.5`
+  flagged 20 candidates per side, no dropouts. No comparison recording
+  or listening verdict. This does not pass the audio check.
+
+**Stopped qualification.** The player reported that sound stopped and the
+panel was frozen. macOS logged USB transaction errors for the Digitakt
+about six seconds after Core Audio started, before the physical cable
+disconnect. Reconnecting USB alone did not recover either MIDI port.
+This is the second observed interruption around stereo capture on this
+setup, across LP12 and LP13. The short intervening LP12 take succeeded.
+No cause established. Do not treat the incomplete take or the MIDI-only
+rehearsal as an endurance pass. No explicit SAVE PROJECT or reload ran.
+
+**Recovery.** The player reported a working panel after a power cycle.
+Read-only USB checks confirmed LP12 `4e5ca12e`, 161,840 bytes,
+RAM boot status 0, all five packages active with matching hash prefixes
+at generation 173. Six advancing load snapshots, no reported drops,
+DSP mean 281,990 in the last window. A02 T2 showed A17 and LP12's
+ordinary MODE knob again. This is recovery of the installed image,
+not a save/reload test or evidence of LP13 persistence.
+
+### Test procedure: elastic 0.1.0-experimental.3, 2026-12-17
+
+`npm run test:procedure -- digitakt-ii:elastic --package <LP13.syx> --no-unit`
+stopped at step 1 on missing browser pin and author hardware evidence.
+Steps 2–12 did not run in that procedure. These separate observations
+on a development controller do not establish release readiness.
+
 **Experimental build LP12.** Same machine type 9 and module id
 `elastic`. Listening and full qualification pending.
 
@@ -34,11 +145,68 @@ waveform for A17, AUTO, 124.0 BPM and four bars at project tempo 127.
 
 Changed B from FWD to FWD.L. Pressing the AMP encoders showed HOLD
 NOTE and DEC INF already set on this track. The waveform kept its
-ordinary footer. The NOTE / 64 automatic override and the sound
-after releasing a key were verified in the emulator only. Left T1
-on SRC with FWD.L and BEAT. No remote trig, transport start, Keep
-or explicit project save. Listening, sustained hardware load, saved
-kits, removal and the other LP11 hardware cases below remain open.
+ordinary footer. This first check ended with T1 on SRC, FWD.L and BEAT.
+No remote trig, transport start, Keep or explicit project save in that check.
+
+### After reconnecting, 17 December
+
+This was a separate hardware run on the LP12 image above, source
+`bda70c425`. The [earlier USB interruption](https://github.com/repeat98/modwerk/blob/01038c82d847690a8d4ac82baf6158db01b12476/docs/verification/2026-12-17-digitakt-ii-procedure.md)
+remains unexplained. The linked base procedure stopped at step 6. The USB adapter
+from `01038c82d` ran steps 6–10 separately after reconnection. These
+observations do not complete the module procedure.
+
+- **Recovery.** OS 1.17, USB Audio/MIDI, controller CRC and length matched.
+  A01 T1 came up on FWD, BEAT, A17, AUTO and AMP NOTE / INF. All five
+  saved modules were live at generation 173. The read-only run returned
+  191 advancing windows in 120.362 s. Peak since boot was 314,988 DSP
+  cycles with 351,679 free. Transport remained stopped.
+- **Timing.** The stereo waveform read 124.0 BPM and four bars at 127 BPM
+  project tempo. G showed 62.0 and two bars on /2, 248.0 and eight on X2,
+  fractional lengths and MAN 128. The latter showed dashes for the
+  out-of-range BPM. A on the waveform changed the estimate to 124.4
+  and 4.01 bars. G returned it to AUTO. No 128-bar endurance claim.
+- **USB audio.** One local stereo take of BEAT, FWD.L, AMP NOTE / INF.
+  One T1 trig and release, 1,118,208 PCM16 frames at 48 kHz, 23.296 s.
+  PCM SHA-256 `cd0bf2b84e24d5cfa4c9701ec787733615fb59e8ed6d0950202de86cd850d1b8`.
+  Both channels repeated after 362,816 frames and again after 725,632
+  frames. That is 7.55867 s per pass against 7.55906 s at 127 BPM,
+  consistent with 64 steps of 5,669 frames.
+- **Scan.** `scripts/octatrack-clicks.py` on both channels reported no
+  dropouts and 67 left and 60 right click candidates. 124 of 127 had a
+  same-channel counterpart one pass away within 2 ms. None fell within
+  5 ms of either wrap measured from first signal. No stock reference
+  or listening verdict. Repetition alone cannot rule out a repeated click.
+- **STOP.** Two ordinary remote STOP presses left stereo signal through
+  the end of the take. In separate MIDI-only checks, two downs 155 ms
+  apart still left load elevated. The panel marks a double tap with
+  flag `0x04`. Setting that flag on the second down at 157 ms brought DSP averages
+  back near 283,000 from 295,000 before changing B. Verify the audible
+  cutoff at the panel. No second USB recording.
+- **PLAY and AMP.** FWD and REV load fell after one pass. FWD.L and
+  REV.L stayed elevated past one pass until the flagged double STOP.
+  Resetting only AMP DEC showed 64. With HOLD at NOTE the waveform read
+  AMP NOTE / INF in both loops and kept its usual footer on FWD. The AMP
+  page still read 64. At DEC 0 the loop kept the normal footer and AMP
+  still read 0. Load remained elevated in both cases. In a separate
+  coupled emulator run on the generated stereo sample, DEC 0 was silent
+  on both channels by 1.224 s, before STOP, and remained silent through
+  the end of the 2.767 s render. No missing blocks. Hardware load alone cannot prove silence.
+- **Performance controls.** All three C selections appeared and were
+  triggered on T1. In a GRAIN one-shot, E showed 64 ms and then OFF.
+  Load remained elevated past the normal end while held, increased on
+  release and returned to baseline before STOP.
+- **End state.** DSP peak since boot 341,747 cycles with 324,920 free,
+  CPU peak 66.6%. One track only. Original SRC pixels, controller, saved
+  generation, live flags and package hash prefixes matched. Zero USB
+  drops and remote refusals. No Keep, flash or explicit save. The panel
+  check cannot prove byte-identical kit data.
+
+**Open.** The host suite again passed 20 of 21. The obsolete rate-bank
+expectation, standalone USB machine support, browser pin and author
+evidence are unresolved. Listening, the full workload and load ladder,
+USB modes and Overbridge, kit and project recall, removal and restart on
+a release candidate remain open. No release approval.
 
 ## LP11, OS 1.17 on development base 0.3.1
 
@@ -128,32 +296,7 @@ Elastic alone or establish a track limit. No Keep or explicit project
 save. Working-kit recall, removal and restoring 0.3.1 remain untested.
 
 
-## Reproduce the host checks
-
-From this directory run `python3 -B test_elastic.py` with a C11 compiler available.
-Nineteen tests passed with NumPy and the Digitakt II headers available. All audio inputs are generated by the tests.
-
-| Risk | Host check | Result |
-| --- | --- | --- |
-| A rate bank shows the wrong mode | Compile the controller descriptor and enumerate C | All 128 labels matched |
-| HOLD label disagrees with E | Enumerate all 121 values, including both endpoints | OFF and all eight durations matched |
-| Benchmark misses an error | Measure the input, then detune it and omit one attack | Eight hits at 1 kHz, then seven at 850 Hz. Short or mismatched logs rejected |
-| Comparison hides a missed start or altered tail | Move one attack or change the last right sample | Both caught. Unequal lengths and NaN rejected |
-| Unity or a partial final block changes samples | Two identical passes through all three modes | Exact |
-| Drums move or double | Six off-grid hits on alternating sides, three repetitions at 75, 95, 123 and 170 BPM | Every hit once on the correct side within 32 frames |
-| A click appears just before a drum hit | Repeated 63 Hz kick with a smooth tail, two passes at 75, 95 and 170 BPM including ±7 semitones | Both channels stayed within 1.5 times the pitch-adjusted input slope. All four settings failed on the previous player |
-| Pitch drifts or channels collapse | Anti-phase 220 Hz tone at 95 and 155 BPM, TUNE −7, 0, +7 | Within 1 Hz, opposite polarity retained |
-| An out-of-phase join changes pitch | 1 kHz at 7,058 frames per step, with a 987.5 Hz negative control | Passed |
-| Treble loss and aliasing | Sinc interpolation at ±12 semitones with an 18 kHz stereo tone | Down an octave tracked 9 kHz with peak error below .001. The up-octave alias stayed below .001 |
-| A hit leaks into the preceding tail | Sinc interpolation on a one-sided impulse and one-frame regions | Silence before the hit and on the other side. Constant short loops preserved |
-| Extra modes or misplaced controls | Check the mode list and invalid combinations | Only BEAT, FLOW and GRAIN. GRN and crossfade are exclusive to GRAIN |
-| Changing the fade changes the cycle | Half-speed ramp, original interval and GRN 64, both fade lengths | Smooth full-cycle fade by default. Both settings kept their 256 or 1,219 frame interval |
-| GRAIN jumps or changes cycle time with pitch | Stereo ramps at half speed, GRN 0, 64 and 127, TUNE 0 and +12 | Linear fades over half of each 104, 1,219 or 4,493 frame cycle. The first frame continues the previous read |
-| GRAIN drifts near unity | 25 cycles at 99% speed over three loop wraps | Small offsets waited a cycle, then returned to the tempo target |
-| GRAIN freeze loses the chosen cycle | Cropped stereo ramp, zero rate, GRN 0 and invalid settings | Repeated every 104 frames after the first cycle. Invalid GRN rejected |
-| Freeze creeps | Contrasting regions, frozen near the first frame | First region held |
-| Reverse swaps channels or overwrites a file | Double speed and a cropped stereo WAV | Exact output, second write refused |
-| Short sample at extreme pitch | 1–1,951 frames at ±60 semitones | Constant signal retained |
+The [original host results](https://github.com/repeat98/modwerk/blob/cde639af859056acee91839920456a5c4062e9d0/sdk/digitakt-ii/modules/elastic/TESTING.md#reproduce-the-host-checks) cover the retired rate banks. Run `python3 -B -m unittest discover` from this folder for the current host suite.
 
 ## EL08 performance and HOLD, 17 December 2026
 
@@ -378,146 +521,7 @@ or a safe track count.
   sample boundaries retain both reads. Testing all tracks playing at
   once, modulation bursts and real processor headroom remain open.
 
-## Earlier EL03 builds
-
-Links used a private OS 1.17 file and version EL03. Only the second image was run in the emulator.
-
-| Base and set | Image SHA-256 |
-| --- | --- |
-| Published 17ba7bc2 and Elastic | `33c44611ee5ac8f4877ae3624289e9c9265213414a1751e0bff2e7d606659bb8` |
-| Audio grouping candidate 9e34f3de and Elastic | `45c533a609dc582724c1e9c6e71e26f2ef0235764cac997fb84410ad8fae6642` |
-| Same candidate plus Mute Latch, Euclidean Scale and Track Names | `4188a03784f793ae2ff3a13d0c1bbec7c3eca201565a8ef312f9ca7c939664b6` |
-
-EL03 occupied 24,374 bytes. The controller's .run section
-is 1,282 bytes before alignment. The SHARC allocations are 3,892 bytes of code
-and 19,200 bytes of data including the state for all 32 voices and serial scratch.
-Shared base and sample storage are excluded. The module owns no stock sites.
-The full set above with Chord Arp added exceeded controller RAM in the earlier
-link check. The same set without Elastic was already over budget.
-
-## EL03 emulator procedure
-
-On the second build above, Digikit panel showed GRID, ELASTIC, the divider
-and MIDI. Selecting Elastic with YES twice set the kit type to 9. Two SRC
-presses showed MODE and BARS. See [the capture record](media/capture.json).
-
-## EL03 compared with stock
-
-Digikit 70102087e, coupled ColdFire and SHARC, interpreter only. Cold-boot each
-image separately. Use stock 1.17 (SHA-256 `26c22f6652625ac2cfd47f7ee970d388ed8b6427dae3563c0a6a2f2d334350d5`) and EL03 with base 9e34f3de. Build the card with the probe as the only WAV.
-Wait for sample transfer to finish before taking a paired snapshot.
-
-```sh
-python3 -B reference/benchmark.py make probe.wav
-python3 -B reference/benchmark.py measure take.f32 --busy take.busy
-```
-
-The two-second stereo probe is one 4/4 bar at 120 BPM. Eight percussive
-bursts on the left test timing while a sustained 1 kHz sine on the right
-reveals pitch errors. On track 1 choose the machine through FUNC + SRC,
-set BARS to 1 (stock started at 4), leave TUNE at zero and trigger once.
-The project runs at 102 BPM. WERP uses its default 1/16 segments.
-On Elastic use C values 0, 10, 18 and 26 with G at zero.
-Capture the 48 kHz float stereo mix and FrameStat.busy for every 32 frames
-starting just before the trig, through the end of the bar.
-
-| Player | Strongest tone | Worst peak offset | Mean busy | Peak busy |
-| --- | ---: | ---: | ---: | ---: |
-| Stock STRETCH | 991 Hz | 4.98 ms | 213,023 | 214,016 |
-| Stock WERP | 997 Hz | 1.73 ms | 215,343 | 218,112 |
-| Stock REPITCH | 850 Hz | 1.96 ms | 216,430 | 218,112 |
-| STRETCH on EL03 | 991 Hz | 5.31 ms | 215,065 | 216,064 |
-| Elastic BEAT | 1,000 Hz | 0.81 ms | 220,218 | 237,568 |
-| Elastic FLOW | 1,000 Hz | 4.19 ms | 219,806 | 237,568 |
-| Elastic GRAIN | 1,038 Hz | 0.81 ms | 226,716 | 228,352 |
-| Elastic G64 | 1,008 Hz | 3.77 ms | 222,411 | 228,352 |
-
-Each row is one run. All eight eighth-note windows had a detectable peak.
-No missing blocks, processor halts or blocks failing to reach idle in the
-measured takes. All four Elastic runs showed matching left and right read
-positions at the sampled checkpoints. Changing C during playback held the
-existing mode until the next trigger. Both voices switched together from
-BEAT to FLOW to GRAIN. A separate FLOW run with TUNE at +30/256 of
-a semitone measured 1,006.792 Hz on the right, matching the target
-over the last 24,800 frames of a short capture. Short G24 and G112
-checks selected both sides on the same trig. G112 reached the second
-half of its cycle with the crossfade complete.
-
-- Timing uses the strongest 1 ms RMS window around each grid point, measured
-  from the first right-channel crossing of 2% of its peak. The grid uses
-  7,058 frames per sixteenth. Treat sub-millisecond differences cautiously.
-  This metric does not rule out doubled attacks or clicks.
-- Tone is the peak FFT bin in the middle second with a Hann window.
-  REPITCH changes pitch by design. GRAIN deliberately skips phase matching
-  and can emphasise a sideband. EL02 (`61b8e2935ef5`) matched only the left
-  channel. Its BEAT peak was 1,037 Hz and FLOW was 991 Hz. Including both
-  channels in the score restored the 1 kHz peak for both on this input.
-- Busy counts are estimated instructions for the **whole sound engine**
-  per block, averaged or maximised over 3,528 complete blocks. The emulator
-  checks for idle in chunks of 1,024. The STRETCH control on EL03 includes
-  the base overhead. These figures cannot establish hardware cycles,
-  polyphony limits or a safe load budget.
-
-Against unmodified STRETCH, the mean counts increased by 3.4% for BEAT,
-3.2% for FLOW and 6.4% for GRAIN. Against STRETCH on the same linked
-base the differences were 2.4%, 2.2% and 5.4%. GRAIN overlaps throughout
-the cycle and calls both readers most often. BEAT and FLOW have higher
-individual peaks during searches.
-
-### Musical loop
-
-A second cold boot of EL03 used the first 96,000 frames of an original
-120 BPM stereo loop, Nightline, in place of the probe. Same bar count,
-102 BPM and TUNE zero. The first 3,528 full blocks after signal onset
-gave these whole-engine counts. No missed blocks or halts in these takes.
-
-| Player on EL03 | Mean busy | Peak busy |
-| --- | ---: | ---: |
-| STRETCH | 215,055 | 216,064 |
-| BEAT | 219,695 | 237,568 |
-| FLOW | 219,803 | 236,544 |
-| GRAIN | 226,712 | 228,352 |
-
-The local listening comparison trims the lead-in, uses the same short edge
-fades for each take and matches levels with one gain per stereo pair.
-
-### Earlier mono regression
-
-For the earlier mono check, cold-boot the linked controller and sound chip together
-with a generated one-second mono 1 kHz, 48 kHz sample in slot 1. Select the
-machine through the panel, trigger track 1 and capture the stereo mix.
-Use a fresh cold boot for each changed player. A previous ready snapshot
-contains the previous sound code. The comparison command takes a PCM16 WAV
-trimmed to end on the steady part of the note.
-
-```sh
-python3 -B reference/check_tone.py capture.wav --frames 24800 --hz 1000
-```
-
-The check reports interpolated rising crossings and residual power outside
-the expected sinusoid on each side. It fails above 1 Hz error or 5% residual.
-The first grain player measured 987.415 Hz. Matching the waveform at the joins
-corrected that error. A second run with G set to two bars exposed different
-timing between the voices. Both now read G from the leading voice. A +18.28 semitone test also revealed
-that clearing the fractional sample position at grain joins lowered the pitch
-by 3.6 Hz. The player now changes only the whole-word part of that position.
-
-### Coupled results for player revision `baf353dc8`
-
-The simulated track supplied 7,058 frames per step. No missing blocks or
-processor halts in these runs. Each run used the same generated mono tone.
-The frequency measurements below were the same on both output channels.
-
-| Setting | Observation |
-| --- | --- |
-| 1 bar at 1x | 112,946 audible frames for a 112,928-frame target, within one 32-frame block. 1,000.000 Hz over 24,800 steady frames |
-| 2 bars at 1/4 | Both voices agreed in position and phase at all 20 snapshots. 1,000.000 Hz over 11,000 frames. Short excerpt only |
-| 1 bar at 1x, TUNE +18.28125 | 2,874.751 Hz over 15,000 frames against 2,874.752 expected. Residual power 0.015% |
-
-Duration counts from the first to last absolute sample above 0.005 on the
-left mix channel. The check includes the filter and fade tail. The default
-frequency window ends 960 frames before that tail. The other windows end
-at the end of their captures. This measures a simple input on one track.
+See [EL03 compared with stock](https://github.com/repeat98/modwerk/blob/cde639af859056acee91839920456a5c4062e9d0/sdk/digitakt-ii/modules/elastic/TESTING.md#earlier-el03-builds) for the early builds, generated tones, emulator procedure and measurements.
 
 ## Test procedure and remaining work
 

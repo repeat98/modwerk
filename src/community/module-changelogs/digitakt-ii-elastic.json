@@ -1,32 +1,13 @@
 [
   {
-    "version": "0.1.0-experimental.2",
+    "version": "0.1.0-experimental.3",
     "date": "2026-12-17",
     "changes": [
-      "B plays the entire sample forward or backward, once or looping.",
-      "Choose BEAT, FLOW or GRAIN with the three-way selector on C.",
-      "Forward and reverse loops sustain with the default AMP envelope. Turn DEC down for a shorter release."
-    ]
-  },
-  {
-    "version": "0.1.0-experimental.1",
-    "date": "2026-12-17",
-    "changes": [
-      "Elastic is now LOOP in the SRC menu.",
-      "AUTO estimates the tempo and bars of a trimmed sample. Use /2 or X2 to correct it.",
-      "Turn G for quarter bars, odd lengths and long loops up to 128 bars.",
-      "Press SRC again to see the waveform and adjust the original BPM with A."
-    ]
-  },
-  {
-    "version": "0.1.0-experimental",
-    "date": "2026-12-13",
-    "changes": [
-      "Elastic is an experimental sample machine for changing the speed of a loop independently of its pitch.",
-      "On desktop, BEAT smooths clicks between hits and --sinc helps keep treble when pitching down.",
-      "GRAIN uses less processing when speeding up a loop or matching its original tempo in emulator tests.",
-      "In desktop GRAIN, adjust GRN and choose a full or half-cycle crossfade.",
-      "On the prototype, turn E to catch a grain. Sweep from a buzz to a stutter, then turn back to OFF to continue."
+      "LOOP fits mono and stereo samples to your track tempo. Choose BEAT, FLOW or GRAIN on SRC.",
+      "Press SRC again to see the waveform, estimated BPM and bars. Correct the timing or set up to 128 bars.",
+      "Play the whole sample forward or backward, once or looping. Loops sustain with the default AMP settings.",
+      "Turn E to catch a grain. Tune it with A, then turn E back to OFF to continue.",
+      "Each track follows the current kit. Switching kits clears temporary BPM edits."
     ]
   }
 ]

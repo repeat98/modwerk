@@ -5,7 +5,6 @@
 
 // OS 1.17. Read the selected kit sound and fixed, bounded sample pool
 // arrays only. No file opens, sample scans or writes to project data.
-#define SOUND(t) ((const volatile uint8_t *)(uintptr_t)(0x426532ecu + 0x450u * (t)))
 #define SLOT_NAME(s) ((const volatile uint8_t *)(uintptr_t)(0x405b6368u + 16u * (s)))
 #define WORD(a) (*(const volatile uint32_t *)(uintptr_t)(a))
 #define HALF(a) (*(const volatile uint16_t *)(uintptr_t)(a))
@@ -14,6 +13,28 @@ enum {
     PLAY = 26, SLOT = 28, BARS = 33,
     AMP_HOLD = 51, AMP_DEC = 52, AMP_MODE = 60,
 };
+
+// A pattern change can swap kits. Use one snapshot per callback, as
+// the base does when choosing the player for each track.
+enum { KIT_HEADER = 0x34, SOUND_STRIDE = 0x450 };
+typedef const volatile uint8_t *Sounds;
+
+static Sounds kit_sounds(uintptr_t kit)
+{
+    if ((kit & 1u) || kit < 0x40000000u || kit > 0x48000000u - KIT_HEADER - TRACKS * SOUND_STRIDE)
+        return 0;
+    return (Sounds)(kit + KIT_HEADER);
+}
+
+static Sounds active_sounds(void)
+{
+    return kit_sounds(WORD(0x80004704u));
+}
+
+static int is_loop(Sounds kit, unsigned t)
+{
+    return kit && t < TRACKS && kit[SOUND_STRIDE * t + 0xa2] == LOOP;
+}
 
 static int sustain(unsigned play, unsigned mode, unsigned hold, unsigned decay)
 {
@@ -27,6 +48,8 @@ struct sample {
 };
 static volatile struct sample cache[TRACKS]; // owned by the frame interrupt
 static volatile unsigned correction[TRACKS]; // slot, G and tempo in one word
+static Sounds volatile frame_kit;
+static Sounds page_kit;
 static unsigned page_track = NO_TRACK, last_view, dirty;
 
 static unsigned project_tempo(void)
@@ -60,8 +83,10 @@ static unsigned span_for(unsigned t, unsigned slot, unsigned g, unsigned automat
 void loop_frame(int16_t *values, int stride)
 {
     if (stride != 71) return;
+    Sounds kit = active_sounds();
+    int changed = kit != frame_kit;
     for (unsigned t = 0; t < TRACKS; ++t, values += stride) {
-        if (SOUND(t)[0xa2] != LOOP) {
+        if (!is_loop(kit, t)) {
             if (cache[t].frames) { cache[t].frames = 0; correction[t] = 0; }
             continue;
         }
@@ -77,7 +102,7 @@ void loop_frame(int16_t *values, int stride)
         }
         unsigned key = WORD(0x405b1368u + 16 * slot);
         volatile struct sample *s = &cache[t];
-        if (s->slot != slot || s->frames != frames || s->key != key) {
+        if (changed || s->slot != slot || s->frames != frames || s->key != key) {
             s->slot = slot;
             s->key = key;
             s->automatic = detect(frames, name_tempo(SLOT_NAME(slot)), project_tempo());
@@ -87,17 +112,18 @@ void loop_frame(int16_t *values, int stride)
         // Only a change to the kit knob clears the temporary edit.
         // Parameter locks take precedence for the duration of their note.
         unsigned v = correction[t];
-        if (v && ((v >> 12) & 255) != SOUND(t)[0x56]) correction[t] = 0;
+        if (v && ((v >> 12) & 255) != kit[SOUND_STRIDE * t + 0x56]) correction[t] = 0;
         unsigned g = (uint16_t)values[BARS] >> 8;
         values[BARS] = pack_span(span_for(t, slot, g, s->automatic, frames));
     }
+    frame_kit = kit;
 }
 
-static unsigned selected(void)
+static unsigned selected(Sounds kit)
 {
     const uint8_t *ui = fw_pattern_ui;
     unsigned t = ui ? fw_track_at(ui + 0x30) : NO_TRACK;
-    return t < TRACKS && SOUND(t)[0xa2] == LOOP ? t : NO_TRACK;
+    return is_loop(kit, t) ? t : NO_TRACK;
 }
 
 static int on_main(const uint8_t *controller)
@@ -108,13 +134,15 @@ static int on_main(const uint8_t *controller)
     return view && *view == (uintptr_t)fw_vt_main;
 }
 
-static unsigned read_span(unsigned t, unsigned *frames, unsigned *g, unsigned *slot)
+static unsigned read_span(Sounds kit, unsigned t, unsigned *frames, unsigned *g, unsigned *slot)
 {
-    const volatile uint8_t *sound = SOUND(t);
+    Sounds sound = kit + SOUND_STRIDE * t;
     *slot = HALF(sound + 0x4c);
     *g = sound[0x56];
     *frames = frame_count(*slot);
     if (!*frames) return 0;
+    if (frame_kit != kit)
+        return choose_span(*g, detect(*frames, name_tempo(SLOT_NAME(*slot)), project_tempo()));
     struct sample s = cache[t];
     unsigned automatic = s.slot == *slot && s.frames == *frames && s.automatic
         ? s.automatic : detect(*frames, name_tempo(SLOT_NAME(*slot)), project_tempo());
@@ -129,7 +157,9 @@ void loop_tick(uint8_t *controller)
 int loop_encoder(const uint8_t *brain, const int32_t *event)
 {
     unsigned t = page_track;
-    if (t >= TRACKS || !event[4] || !on_main(brain + 0x40) || selected() != t) return 0;
+    if (t >= TRACKS || !event[4] || !on_main(brain + 0x40)) return 0;
+    Sounds kit = active_sounds();
+    if (kit != page_kit || selected(kit) != t) return 0;
     if (event[3] == 7) {
         correction[t] = 0;
         dirty = 1;
@@ -137,7 +167,7 @@ int loop_encoder(const uint8_t *brain, const int32_t *event)
     }
     if (event[3] != 1) return 0;
     unsigned frames, g, slot;
-    unsigned span = read_span(t, &frames, &g, &slot);
+    unsigned span = read_span(kit, t, &frames, &g, &slot);
     if (!span) return 1;
     int bpm = (int)tempo_of(frames, span);
     int delta = event[4];
@@ -176,10 +206,10 @@ static int caption(void *bmp, unsigned x, unsigned y, const char *text)
     return 1;
 }
 
-static void selector(void *bmp, unsigned t)
+static void selector(void *bmp, Sounds sound)
 {
     static const char *const labels[] = {"BEAT", "FLOW", "GRAIN"};
-    unsigned c = SOUND(t)[0x4a];
+    unsigned c = sound[0x4a];
     unsigned mode = c < 43 ? 0 : c < 85 ? 1 : 2;
     if (!caption(bmp, 85, 0, "BARS") && !caption(bmp, 33, 0, "HOLD")) return;
     if (!caption(bmp, 85, 27, "MODE") && !caption(bmp, 85, 27, labels[mode])) return;
@@ -198,15 +228,17 @@ void loop_draw(void *bmp, const uint8_t *controller)
     last_view = now;
     page_track = NO_TRACK;
     if (!on_main(controller)) return;
-    unsigned t = selected();
+    Sounds kit = active_sounds();
+    unsigned t = selected(kit);
     if (t >= TRACKS) return;
     if (!sample) {
-        selector(bmp, t);
+        selector(bmp, kit + SOUND_STRIDE * t);
         return;
     }
     page_track = t;
+    page_kit = kit;
     unsigned frames, g, slot;
-    unsigned span = read_span(t, &frames, &g, &slot);
+    unsigned span = read_span(kit, t, &frames, &g, &slot);
     // Keep the sample slot, status strip, waveform and level on screen.
     fw_fillrect(bmp, 18, 39, 98, 52, 0);
     fw_fillrect(bmp, 18, 0, 98, 8, 0);
@@ -227,10 +259,10 @@ void loop_draw(void *bmp, const uint8_t *controller)
     else if (bars % 100)
         fw_textf(bmp, fw_font_narrow, 52, 39, 0, "%d.%02d", bars/100, bars%100);
     else fw_textf(bmp, fw_font_narrow, 52, 39, 0, "%d", bars/100);
-    const char *mode = correction[t] && (correction[t] >> 12) == (slot << 8 | g) ? "BPM" :
+    const char *mode = frame_kit == kit && correction[t] && (correction[t] >> 12) == (slot << 8 | g) ? "BPM" :
         g < 4 ? "AUTO" : g < 8 ? "/2" : g < 12 ? "X2" : "MAN";
     fw_textf(bmp, fw_font_narrow, 81, 39, 0, "%s", mode);
-    const volatile uint8_t *sound = SOUND(t) + 0x14;
+    Sounds sound = kit + SOUND_STRIDE * t + 0x14;
     if (sustain(HALF(sound + 2*PLAY), HALF(sound + 2*AMP_MODE),
                 HALF(sound + 2*AMP_HOLD), HALF(sound + 2*AMP_DEC))) {
         fw_textf(bmp, fw_font_narrow, 59, 1, 2, "AMP NOTE / INF");

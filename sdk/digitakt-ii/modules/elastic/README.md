@@ -28,7 +28,7 @@ A BPM shows the source tempo, G BARS shows the length in 4/4 bars and SYNC shows
 - **AUTO** uses the whole sample duration. It tries a matching BPM in the first 16 characters of a name such as Break_174bpm, then powers of two around 85–170 BPM. A close project tempo can resolve half or double time when the sample loads. Subsequent project tempo changes move playback without changing the estimate for that loaded sample.
 - **/2 and X2** halve or double both the estimated bar count and the original BPM. Use X2 for a 174 BPM loop read as 87.
 - **MAN** sets the original length. Push and turn G to move quickly, then turn slowly. Choose 1/4, 1/2, 3/4, every whole bar through 64, even numbers to 96, then 100, 104, 108, 112, 116, 120 or 128.
-- **BPM** means you adjusted A on the waveform page. Push and turn A for larger changes. This adjustment is temporary. Turn G on the waveform page to clear it. On the knob page A still tunes the sound.
+- **BPM** means you adjusted A on the waveform page. Push and turn A for larger changes. This adjustment clears when you change kits. Turn G on the waveform page to clear it. On the knob page A still tunes the sound.
 
 AUTO estimates musical length. Leading silence, tails, odd lengths and untrimmed recordings can fool it. Set G manually when you know the length. The desktop renderer takes explicit bars and tempo.
 
@@ -111,7 +111,7 @@ This early build uses 32-frame blocks. The desktop reference offers finer contro
 
 ## Compatibility and limitations
 
-OS 1.17. The machine claims type 9 in the shared machine list. The second SRC page uses A only while LOOP’s waveform is visible. It patches no stock sites. Check G before playing kits from the earlier Elastic prototype. Its saved values now select different lengths. It requires the base's machine table and voice dispatcher. The released USB loader does not register machine players. Base 0.3.1 groups added audio machines after GRID in linked builds. Keep the existing set on your unit.
+OS 1.17. The machine claims type 9 in the shared machine list. The second SRC page uses A only while LOOP’s waveform is visible. It patches no stock sites. Check G before playing kits from the earlier Elastic prototype. Its saved values now select different lengths. Use a development base whose player selector follows the active kit. Earlier bases can play a different machine after a pattern change. The released USB loader does not register machine players. Base 0.3.1 groups added audio machines after GRID in linked builds. Keep the existing set on your unit.
 
 ## Tests and measurements
 
