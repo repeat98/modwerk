@@ -162,6 +162,7 @@ export const ENTRY_POINTS = ['check']
  * reads the workflows, so a command added to one of them without a pull-request twin fails there. */
 export const MAIN_ONLY = {
   'scripts/change-scope.mjs': 'decides what main rebuilds since the last successful release; a pull request is planned by scripts/pr-check-plan.mjs from the same rules',
+  'scripts/release-site-headers.mjs': 'verifies the live framing headers and sign-in route after Pages publishes the site on the configured production domain',
   'scripts/retain-module-media.mjs': 'copies the media the release drops from the live site into the deploy',
   'scripts/stamp-module-build.mjs': 'confirms on main that the committed packages match their source and records the approval; on a pull request scripts/module-source.test.mjs and scripts/utility-releases.test.mjs hold the same compiler and source-tree fingerprints',
   'scripts/sync-module-releases.mjs': 'queues release notifications after the deploy',
