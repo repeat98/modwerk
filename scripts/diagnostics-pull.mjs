@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: Elastic-2.0
 // Copyright (c) 2026 Jannik Aßfalg (repeat98)
-// Pulls the private Octatrack diagnostics members chose to share, for the owner and the owner's agents.
+// Pulls the private diagnostics members chose to share, for the owner or a designated diagnostics administrator.
 // It uses a read-only key that opens only GET /api/admin/octatrack/diagnostics; the Worker holds its SHA-256.
 // Not part of npm run check. See docs/APP_DEVELOPMENT.md#private-diagnostics.
 //
 //   npm run diagnostics:pull -- --init   # once: put a key in the macOS Keychain and print the Worker secret
 //   npm run diagnostics:pull             # write every retained record to ~/.cache/modwerk-local/diagnostics/latest.json
+//   npm run diagnostics:pull -- --delegate --init  # on the delegate's computer: print only their key's hash
+//   npm run diagnostics:pull -- --delegate         # print the summary without saving a copy of the records
 import { createHash, randomBytes } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { chmodSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -19,7 +21,9 @@ import { crashNames, namesFor, withName } from '../src/dev/address-names.ts'
 const OWNER = 'repeat98'
 
 const ROOT = new URL('..', import.meta.url)
-const SERVICE = 'modwerk-diagnostics-read'
+const delegate = process.argv.includes('--delegate')
+const SERVICE = delegate ? 'modwerk-diagnostics-delegate' : 'modwerk-diagnostics-read'
+const KEY_ENV = delegate ? 'MODWERK_DIAGNOSTICS_DELEGATE_KEY' : 'MODWERK_DIAGNOSTICS_KEY'
 const API = process.env.MODWERK_API_URL ?? 'https://octamod-community.octamod.workers.dev/api'
 const OUT = join(homedir(), '.cache/modwerk-local/diagnostics')
 /** Module ids (the package's `module`, 8 hex digits) to names, for the unit's `set` records. */
@@ -541,37 +545,60 @@ export function summary({ events, counts, steps = [] }, { base = '', layouts = {
 }
 
 function keychainKey() {
-  try { return execFileSync('security', ['find-generic-password', '-s', SERVICE, '-w'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim() }
+  if (process.platform !== 'darwin') return ''
+  try { return execFileSync('/usr/bin/security', ['find-generic-password', '-s', SERVICE, '-w'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim() }
   catch { return '' }
 }
 
 async function main() {
+  let key = process.env[KEY_ENV] || keychainKey()
   if (process.argv.includes('--init')) {
-    let key = keychainKey()
     if (!key) {
+      if (process.platform !== 'darwin') throw new Error('Provide 32 random bytes as lowercase hex in ' + KEY_ENV + '.')
       key = randomBytes(32).toString('hex')
-      execFileSync('security', ['add-generic-password', '-s', SERVICE, '-a', 'modwerk', '-w', key])
+      // Keep the key out of process arguments and errors. Only the fixed service and generated hex go to stdin.
+      execFileSync('/usr/bin/security', ['-i'], {
+        input: `add-generic-password -s ${SERVICE} -a modwerk -w ${key}\n`, stdio: ['pipe', 'ignore', 'ignore'],
+      })
+      if (keychainKey() !== key) throw new Error('Could not save the diagnostics key in the macOS Keychain.')
     }
-    console.log(`The read key is in the macOS Keychain as "${SERVICE}". Set this Worker secret on octamod-community`)
+    if (!/^[a-f0-9]{64}$/.test(key)) throw new Error('Expected 32 random bytes as lowercase hex.')
+    const hash = createHash('sha256').update(key).digest('hex')
+    if (delegate) {
+      console.log('Send only this SHA-256 hash privately to the site owner. Keep the key on this computer.')
+      console.log(hash)
+      return
+    }
+    console.log('Set this Worker secret on octamod-community')
     console.log('(Cloudflare dashboard: Workers & Pages > octamod-community > Settings > Variables and Secrets, type Secret):')
-    console.log('  DIAGNOSTICS_READ_KEY_SHA256 = ' + createHash('sha256').update(key).digest('hex'))
+    console.log('  DIAGNOSTICS_READ_KEY_SHA256 = ' + hash)
     return
   }
-  const key = process.env.MODWERK_DIAGNOSTICS_KEY || keychainKey()
-  if (!/^[a-f0-9]{64}$/.test(key)) throw new Error('No read key. Run npm run diagnostics:pull -- --init first.')
+  if (!/^[a-f0-9]{64}$/.test(key)) throw new Error('No read key. Run npm run diagnostics:pull -- ' + (delegate ? '--delegate ' : '') + '--init first.')
   const page = async since => {
-    const response = await fetch(API + '/admin/octatrack/diagnostics?since=' + encodeURIComponent(since), { headers: { 'X-Modwerk-Diagnostics': key } })
+    const response = await fetch(API + '/admin/octatrack/diagnostics?since=' + encodeURIComponent(since), { redirect: 'error', headers: { 'X-Modwerk-Diagnostics': key } })
     const body = await response.json().catch(() => ({}))
-    if (!response.ok) throw new Error(`HTTP ${response.status}: ${body.error ?? 'not JSON'}` + (response.status === 403 ? ' Is DIAGNOSTICS_READ_KEY_SHA256 the hash --init printed, and is the Worker deployed with this change?' : ''))
+    if (!response.ok) {
+      const hint = delegate ? ' Ask the owner to check the delegate hash and expiry.' : ' Check DIAGNOSTICS_READ_KEY_SHA256 against the hash from --init.'
+      throw new Error(`HTTP ${response.status}: ${body.error ?? 'not JSON'}` + (response.status === 403 ? hint : ''))
+    }
     return body
   }
   const from = new Date(Date.now() - 30 * 86400000).toISOString()
   const data = await pullAll(page, from)
-  // Replaced on every pull, so the copy never keeps records the server has expired or a member withdrew.
-  mkdirSync(OUT, { recursive: true, mode: 0o700 })
-  const file = join(OUT, 'latest.json')
-  writeFileSync(file, JSON.stringify({ pulledAt: new Date().toISOString(), ...data }, null, 2), { mode: 0o600 })
-  chmodSync(file, 0o600)
+  let reports = new Map(), note = ''
+  if (!delegate) {
+    // Replace the owner's copy on each successful pull. A delegate gets the terminal summary only.
+    const file = join(OUT, 'latest.json')
+    mkdirSync(OUT, { recursive: true, mode: 0o700 })
+    writeFileSync(file, JSON.stringify({ pulledAt: new Date().toISOString(), ...data }, null, 2), { mode: 0o600 })
+    chmodSync(file, 0o600)
+    try {
+      reports = reportsByMember(JSON.parse(execFileSync('gh', ['issue', 'list', '--label', 'issue-report', '--state', 'all', '--limit', '300',
+        '--search', 'created:>=' + from.slice(0, 10), '--json', 'number,title,state,body'], { cwd: fileURLToPath(ROOT), encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })))
+    } catch (error) { note = '\n\nGitHub reports not matched: ' + (error.stderr?.toString().trim() || error.message) }
+    note += '\n\nEvery record: ' + file
+  }
   // The site serves main's base; a checkout on an older commit would name current bases older.
   const fromMain = path => {
     try { return execFileSync('git', ['show', 'origin/main:' + path], { cwd: fileURLToPath(ROOT), encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }) }
@@ -579,13 +606,8 @@ async function main() {
   }
   const { identity: base, variants: layouts } = JSON.parse(fromMain('sdk/machines/octatrack/base-binding.json'))
   const versions = new Map(JSON.parse(fromMain('sdk/machines/octatrack/base-versions.json')).bases.flatMap(b => b.identities.map(id => [id.slice(0, 8), b.version])))
-  let reports = new Map(), note = ''
-  try {
-    reports = reportsByMember(JSON.parse(execFileSync('gh', ['issue', 'list', '--label', 'issue-report', '--state', 'all', '--limit', '300',
-      '--search', 'created:>=' + from.slice(0, 10), '--json', 'number,title,state,body'], { cwd: fileURLToPath(ROOT), encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })))
-  } catch (error) { note = '\n\nGitHub reports not matched: ' + (error.stderr?.toString().trim() || error.message) }
   const costs = JSON.parse(fromMain('sdk/machines/octatrack/frame-costs.json')).costs, sigs = machineSignatures(fileURLToPath(ROOT))
-  console.log(summary(data, { base, layouts, reports, versions, costs, sigs }) + note + '\n\nEvery record: ' + file)
+  console.log(summary(data, { base, layouts, reports, versions, costs, sigs }) + note)
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
