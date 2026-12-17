@@ -1,10 +1,11 @@
 // Hosted base images (docs/HOSTED_BASES.md): Octatrack and Digitakt II without the musician's own OS file. An image counts
-// only when its identity is the one this site publishes for the layout and its bytes match the manifest's SHA-256;
+// only when its identity is the one this site publishes for the layout and its bytes match an independent release digest;
 // the unit's IDENTIFY then confirms the identity once it runs.
 // The stock OS files (`stock: true`) let every machine build without the musician's own file.
 import type { HostedBase, HostedBaseManifest } from '../../server/base-images'
 import { api, apiFetch } from '../community/api'
 import { baseLayout, buildLayout, type BaseLayout } from '../engine/elekloader/base-variants'
+import { approvedImage } from '../engine/elekloader/hosted-pins'
 import { STEP_IDENTITIES } from '../engine/elekloader/base-step'
 import type { BaseImage } from '../components/BaseInstallDialog'
 
@@ -20,7 +21,7 @@ export const hostedBases = async () => await hostedIndex() ?? []
 /** The hosted Octatrack image the site would build for this layout, if one is hosted. */
 export function hostedOctatrackEntry(images: readonly HostedBase[], layout?: BaseLayout, step = false) {
   const wanted = buildLayout(layout, step)
-  return images.find(image => image.machine === 'octatrack' && !image.stock && !!image.step === step && image.layout === wanted &&
+  return images.find(image => approvedImage(image) && !!image.step === step && image.layout === wanted &&
     image.identity === (step ? STEP_IDENTITIES[wanted] : baseLayout(image.identity) === wanted ? image.identity : undefined))
 }
 
@@ -31,7 +32,7 @@ export async function hostedOctatrackBase(layout?: BaseLayout, step = false): Pr
   if (!response.ok) throw new Error(response.status === 401 || response.status === 403 ? 'Sign in with a verified account to download the prebuilt base.' : 'The prebuilt base did not download. Try again, or choose your own OS 1.40C file.')
   const buffer = await response.arrayBuffer()
   const sha256 = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', buffer)), byte => byte.toString(16).padStart(2, '0')).join('')
-  if (buffer.byteLength !== entry.size || sha256 !== entry.sha256) throw new Error('The prebuilt base arrived damaged. Try again, or choose your own OS 1.40C file.')
+  if (buffer.byteLength !== entry.size || sha256 !== entry.sha256 || !approvedImage({ ...entry, sha256, size: buffer.byteLength })) throw new Error('The prebuilt base arrived damaged. Try again, or choose your own OS 1.40C file.')
   return { buffer, sha256, base: entry.identity }
 }
 

@@ -10,7 +10,7 @@ import { REMOTE_SESSION_CONSENT_VERSION, type RemoteSessionView } from '../commu
 const calls = vi.hoisted(() => [] as { path: string; body: unknown }[])
 vi.mock('../community/api', () => ({
   api: vi.fn(async () => ({})),
-  post: vi.fn(async (path: string, body: unknown) => { calls.push({ path, body }); return path.endsWith('/accept') ? { session: {}, ticket: 'f'.repeat(64) } : { ok: true } }),
+  post: vi.fn(async (path: string, body: unknown) => { calls.push({ path, body }); return path.endsWith('/accept') ? { session: { endsAt: new Date(Date.now() + 60000).toISOString() }, ticket: 'f'.repeat(64) } : { ok: true } }),
 }))
 let root: Root, container: HTMLDivElement
 const session: RemoteSessionView = { id: '0f0e0d0c-0b0a-4908-8706-050403020100', status: 'pending', scope: 'read', requester: 'repeat98', reason: 'Your unit froze after a sync; I want to read its log.', minutes: 20,
@@ -74,7 +74,7 @@ it('keeps the request open when Chrome can’t open the Octatrack', async () => 
 })
 it('shows the running session with its requests and an End button', async () => {
   const unit = fakeUnit(), [device] = await unit.usb.getDevices()
-  const relay = new MemberRelay({ id: session.id, scope: 'read', device, vendorInterface: 5, ticket: async () => 'f'.repeat(64), open: () => ({ addEventListener() {}, send() {}, close() {} }) })
+  const relay = new MemberRelay({ id: session.id, endsAt: new Date(Date.now() + 60000).toISOString(), scope: 'read', device, vendorInterface: 5, ticket: async () => 'f'.repeat(64), open: () => ({ addEventListener() {}, send() {}, close() {} }) })
   await act(async () => root.render(createElement(RemoteSessionBanner, { relay, session: { ...session, status: 'active', endsAt: '2026-10-20T12:30:00.000Z' }, onClosed: vi.fn() })))
   expect(container.textContent).toContain('repeat98 can read your Octatrack')
   expect(container.textContent).toContain('Read-only; 0 requests so far')

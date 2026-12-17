@@ -46,7 +46,9 @@ The link itself is the site's: the same `OctatrackLink`, sync and base install a
 - Windows: TCP `127.0.0.1:50123`, so `--socket 50123` (WSL with mirrored networking reaches it too).
 - `--bridge-socket` or `MODWERK_BRIDGE_SOCKET` sets another address.
 
-It behaves like the Python bridge: control transfers only, it claims only the Modwerk vendor interface (class 0xff, subclass 0x4d, protocol 1), it never sends SET_ADDRESS or SET_CONFIGURATION, never resets the bus and never repeats a transfer. A unit that goes away (a RAM boot, a replug) is found again on the next request. Differences: it serves one client at a time and turns a second away, it waits for a unit instead of exiting, and it refuses to start over another bridge's live socket.
+Both bridges authenticate the bench before opening USB. The bench reads a per-launch key from the user's private `~/.modwerk-bridge` directory and answers a fresh challenge. Update both ends together. For WSL, copy the new key into a private directory on the Linux filesystem after each launch and point `MODWERK_BRIDGE_DIR` there. Keep directories at mode 0700 and keys at 0600. On Windows protect the user profile with its account ACL. Other programs running as this same user can also read the key.
+
+Both bridges handle only control transfers on the Modwerk vendor interface. They reject SET_ADDRESS and SET_CONFIGURATION, never reset the bus or retry a transfer, serve one client at a time and find the device again after a replug.
 
 The site and the bridge never share the unit: turning the bridge on or off reloads the page, and while it is on the site gets no USB access. The window title says when the bridge is on and where.
 

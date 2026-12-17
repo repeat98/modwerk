@@ -2,16 +2,18 @@
 // The USB bench's line protocol (sdk/octabam/tools/emu/ot_emu/usb.h), spoken by
 // ot_emu and by scripts/octatrack-usb-bridge.py for a real unit,
 // plus the WebUSB calls UsbVendorTransport makes, carried over it.
+import { protect, proof, readKey } from '../desktop/src/bridge-access.mjs'
 import { createConnection, createServer } from 'node:net'
 
 /** A bench socket: a Unix socket's path, or a TCP port on this computer (octatrack-usb-bridge.py on Windows, reached from WSL). */
-export const benchEndpoint = path => /^\d+$/.test(path) ? Number(path) : path
+export const benchEndpoint = path => /^\d+$/.test(path) ? { host: '127.0.0.1', port: Number(path) } : path
 
 /** One command, one reply line, in order. */
 export class Bench {
   constructor(path, { timeoutMs = 60000 } = {}) { // an emulated unit under --dsp runs far below real time
     this.lines = []; this.waiters = []; this.buffer = ''; this.timeoutMs = timeoutMs
     this.transfers = Promise.resolve()
+    const key = readKey(path)
     this.socket = createConnection(benchEndpoint(path))
     this.socket.setEncoding('utf8')
     this.socket.on('data', chunk => {
@@ -22,10 +24,26 @@ export class Bench {
         if (waiter) waiter(line); else this.lines.push(line)
       }
     })
+    this.socket.on('close', () => { for (const waiter of this.waiters.splice(0)) waiter('err bridge closed') })
+    this.connected = new Promise((resolve, reject) => { this.socket.once('connect', resolve); this.socket.on('error', reject) })
+      .then(async () => {
+        if (!key) return
+        const [type, nonce] = await this.receive('bridge challenge')
+        if (type !== 'challenge' || !/^[0-9a-f]{64}$/.test(nonce)) throw new Error('Invalid bridge challenge.')
+        this.socket.write('auth ' + proof(key, nonce) + '\n')
+        const [result] = await this.receive('bridge authentication')
+        if (result !== 'ok') throw new Error('Bridge authentication failed.')
+      })
+    this.connected.catch(() => this.socket.destroy())
   }
-  ready() { return new Promise((resolve, reject) => { this.socket.once('connect', resolve); this.socket.once('error', reject) }) }
+  ready() { return this.connected }
   async command(line) {
+    await this.ready()
     this.socket.write(line + '\n')
+    return this.receive(line)
+  }
+  async receive(line) {
+    if (this.socket.destroyed && !this.lines.length) throw new Error('Bridge closed.')
     const reply = this.lines.length ? this.lines.shift() : await new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error('No reply to ' + line)), this.timeoutMs)
       this.waiters.push(value => { clearTimeout(timer); resolve(value) })
@@ -122,7 +140,7 @@ export function requestServer(handle) {
  * speaking the same line protocol, whose control transfers each run inside `bench.transaction`, so their stages never
  * interleave with the owner's. Only EP0 transfers pass; `speed` and `reset` stay the owner's. Returns the server. */
 export function shareBench(bench, path) {
-  return createServer(client => {
+  return protect(createServer(), path, client => {
     const lines = []
     let buffer = '', wake
     const next = () => lines.length ? Promise.resolve(lines.shift()) : new Promise(resolve => { wake = resolve })
