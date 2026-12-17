@@ -5,11 +5,22 @@
 
 // OS 1.17. Read the selected kit sound and fixed, bounded sample pool
 // arrays only. No file opens, sample scans or writes to project data.
-#define SOUND(t) ((const volatile uint8_t *)(0x426532ecu + 0x450u * (t)))
-#define SLOT_NAME(s) ((const volatile uint8_t *)(0x405b6368u + 16u * (s)))
+#define SOUND(t) ((const volatile uint8_t *)(uintptr_t)(0x426532ecu + 0x450u * (t)))
+#define SLOT_NAME(s) ((const volatile uint8_t *)(uintptr_t)(0x405b6368u + 16u * (s)))
 #define WORD(a) (*(const volatile uint32_t *)(uintptr_t)(a))
 #define HALF(a) (*(const volatile uint16_t *)(uintptr_t)(a))
-enum { TRACKS = 16, LOOP = 9, SLOT = 28, BARS = 33, NO_TRACK = 16 };
+enum {
+    TRACKS = 16, LOOP = 9, NO_TRACK = 16,
+    PLAY = 26, SLOT = 28, BARS = 33,
+    AMP_HOLD = 51, AMP_DEC = 52, AMP_MODE = 60,
+};
+
+static int sustain(unsigned play, unsigned mode, unsigned hold, unsigned decay)
+{
+    // AHD's untouched envelope is NOTE / 64. Use NOTE / INF in the
+    // audio frame only. Custom envelopes, ADSR and one-shots pass through.
+    return (play == 0x100 || play == 0x200) && !mode && hold == 0x7f00 && decay == 0x4000;
+}
 
 struct sample {
     unsigned slot, frames, key, automatic;
@@ -54,6 +65,8 @@ void loop_frame(int16_t *values, int stride)
             if (cache[t].frames) { cache[t].frames = 0; correction[t] = 0; }
             continue;
         }
+        if (sustain(values[PLAY], values[AMP_MODE], values[AMP_HOLD], values[AMP_DEC]))
+            values[AMP_DEC] = 0x7f00;
         unsigned slot = (uint16_t)values[SLOT];
         unsigned frames = frame_count(slot);
         if (!frames) {
@@ -141,15 +154,56 @@ int loop_encoder(const uint8_t *brain, const int32_t *event)
     return 1;
 }
 
+// The stock first page has no page event. Verify its composed caption
+// with the device's own font, including temporary value labels. Other
+// pages on this track must keep their own controls.
+static int caption(void *bmp, unsigned x, unsigned y, const char *text)
+{
+    static uint32_t obj[16];
+    static uint8_t expected[1024];
+    const uint32_t *head = bmp;
+    if (head[1] != 128 || head[2] != 64 || !head[4]) return 0;
+    const uint8_t *pixels = (const uint8_t *)(uintptr_t)head[4];
+    for (unsigned i = 0; i < 16; ++i) obj[i] = head[i];
+    obj[4] = (uint32_t)(uintptr_t)expected;
+    for (unsigned i = x - 11; i <= x + 11; ++i) expected[8*i + y/8] = 0;
+    fw_textf(obj, fw_font, x, y, 2, "%s", text);
+    unsigned mask = 0xf8 >> (y % 8);
+    for (unsigned i = x - 11; i <= x + 11; ++i) {
+        unsigned offset = 8*i + y/8;
+        if ((pixels[offset] ^ expected[offset]) & mask) return 0;
+    }
+    return 1;
+}
+
+static void selector(void *bmp, unsigned t)
+{
+    static const char *const labels[] = {"BEAT", "FLOW", "GRAIN"};
+    unsigned c = SOUND(t)[0x4a];
+    unsigned mode = c < 43 ? 0 : c < 85 ? 1 : 2;
+    if (!caption(bmp, 85, 0, "BARS") && !caption(bmp, 33, 0, "HOLD")) return;
+    if (!caption(bmp, 85, 27, "MODE") && !caption(bmp, 85, 27, labels[mode])) return;
+    fw_fillrect(bmp, 72, 26, 98, 51, 0);
+    for (unsigned i = 0; i < 3; ++i) {
+        int y = 45 - 8 * i;
+        fw_textf(bmp, fw_font_narrow, 85, y, 2, "%s", labels[i]);
+        if (i == mode) fw_fillrect(bmp, 73, y - 1, 97, y + 5, -1);
+    }
+}
+
 void loop_draw(void *bmp, const uint8_t *controller)
 {
     unsigned now = core_machine_sample_views;
     int sample = now != last_view;
     last_view = now;
     page_track = NO_TRACK;
-    if (!sample || !on_main(controller)) return;
+    if (!on_main(controller)) return;
     unsigned t = selected();
     if (t >= TRACKS) return;
+    if (!sample) {
+        selector(bmp, t);
+        return;
+    }
     page_track = t;
     unsigned frames, g, slot;
     unsigned span = read_span(t, &frames, &g, &slot);
@@ -176,6 +230,12 @@ void loop_draw(void *bmp, const uint8_t *controller)
     const char *mode = correction[t] && (correction[t] >> 12) == (slot << 8 | g) ? "BPM" :
         g < 4 ? "AUTO" : g < 8 ? "/2" : g < 12 ? "X2" : "MAN";
     fw_textf(bmp, fw_font_narrow, 81, 39, 0, "%s", mode);
+    const volatile uint8_t *sound = SOUND(t) + 0x14;
+    if (sustain(HALF(sound + 2*PLAY), HALF(sound + 2*AMP_MODE),
+                HALF(sound + 2*AMP_HOLD), HALF(sound + 2*AMP_DEC))) {
+        fw_textf(bmp, fw_font_narrow, 59, 1, 2, "AMP NOTE / INF");
+        return;
+    }
     fw_textf(bmp, fw_font_narrow, 33, 1, 2, "HOLD");
     fw_textf(bmp, fw_font_narrow, 59, 1, 2, "LEN");
     fw_textf(bmp, fw_font_narrow, 85, 1, 2, "BARS");

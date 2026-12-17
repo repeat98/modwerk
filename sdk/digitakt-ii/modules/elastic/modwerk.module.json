@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "id": "elastic",
   "name": "LOOP",
-  "version": "0.1.0-experimental.1",
+  "version": "0.1.0-experimental.2",
   "machine": "digitakt-ii",
   "category": "machines",
   "exclusive": false,
@@ -29,7 +29,8 @@
       "On a spare audio track hold FUNC and SRC, release FUNC, choose LOOP, press YES and release SRC.",
       "Choose a trimmed loop with D. Start with forward playback, full LEN, HOLD off and G fully left for AUTO.",
       "Press SRC for the waveform. Turn G to correct bars or A to adjust original BPM.",
-      "On the knob page, turn A to tune, C to choose a mode and E to catch a grain. Turn E fully left to resume."
+      "On the knob page, turn A to tune, C to choose a mode and E to catch a grain. Turn E fully left to resume.",
+      "Set B to FWD.L or REV.L and trigger once. The default AMP settings sustain the loop. Press STOP twice to cut it."
     ]
   },
   "access": {
@@ -56,13 +57,13 @@
     {
       "name": "PLAY",
       "default": null,
-      "doc": "Select the sample playback direction and looping.",
+      "doc": "Play the entire sample forward or backward, once or looping. In either loop mode, the default AHD envelope sustains.",
       "labels": null
     },
     {
       "name": "MODE",
       "default": null,
-      "doc": "Choose BEAT, FLOW, GRAIN or one of its three half-cycle presets. The groups play at normal, half, double and quarter speed.",
+      "doc": "Select BEAT, FLOW or GRAIN. Trigger again to hear the new mode.",
       "labels": null
     },
     {
@@ -104,8 +105,8 @@
     "conflicts": [],
     "limitations": [
       "Local linked build only. The released USB installer cannot register this machine.",
-      "Use a trimmed forward sample at full length for the native prototype. Reverse, region edits, loop endpoints and track changes need further work.",
-      "Manual BPM on the waveform page is temporary. Saved G values from Elastic have new meanings. Check BARS on older kits."
+      "Use full LEN. The default AMP adjustment in loop modes affects playback. The AMP page still shows its saved decay of 64. Other settings pass through.",
+      "Manual BPM on the waveform page is temporary. Check BARS and MODE on older kits. C no longer includes playback rates or extra grain variants."
     ]
   },
   "platform": {
@@ -120,22 +121,23 @@
     ],
     "claims": [
       "machine:9",
+      "screen:LOOP-SRC1",
       "screen:LOOP-SRC2"
     ]
   },
   "resources": {
-    "memoryBytes": 42603,
+    "memoryBytes": 44473,
     "fastBytes": null,
     "load": {
-      "display": "16 stereo tracks in Digikit, peak 261,964 player instructions in short runs",
+      "display": "One stereo track in Digikit, peak 235,520 whole-engine DSP instructions per block",
       "method": "emulator",
-      "conditions": "LP11 player, OS 1.17. Short regression runs with the stock reader and a generated stereo loop. G at zero tests the one-bar fallback. Excludes the controller, mixing, effects and other engine work. Full-length and multitrack hardware load unknown."
+      "conditions": "LP12 on OS 1.17. Coupled emulator runs with a generated stereo loop, forward and reverse playback, key release and double STOP. Includes all other engine work. Sustained multitrack load on hardware unknown."
     }
   },
   "evidence": {
     "tier": "emulator",
-    "moduleVersion": "0.1.0-experimental.1",
-    "sourceSha256": "00ffe124d0a982c4da8c141df41052fa1b6e640ac9273e750d956c6987ad5eba",
+    "moduleVersion": "0.1.0-experimental.2",
+    "sourceSha256": "011617501e8455a216b5e16cbd7ef37b44988c9d27c5d2e113d29ced075747c6",
     "reports": [
       "TESTING.md"
     ],
@@ -144,7 +146,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "20 host tests, paired sound-chip tests and an integrated emulator check. Full hardware qualification pending.",
+    "summary": "24 stereo playback checks passed. Coupled emulator verified sustain and double STOP in both directions. 20 of 21 host tests passed. One still expects the removed rate banks. Full hardware qualification pending.",
     "documentation": {
       "tutorial": {
         "title": "Try it",
@@ -152,7 +154,8 @@
           "On a spare audio track hold FUNC and SRC, release FUNC, choose LOOP, press YES and release SRC.",
           "Choose a trimmed loop with D. Start with forward playback, full LEN, HOLD off and G fully left for AUTO.",
           "Press SRC for the waveform. Turn G to correct bars or A to adjust original BPM.",
-          "On the knob page, turn A to tune, C to choose a mode and E to catch a grain. Turn E fully left to resume."
+          "On the knob page, turn A to tune, C to choose a mode and E to catch a grain. Turn E fully left to resume.",
+          "Set B to FWD.L or REV.L and trigger once. The default AMP settings sustain the loop. Press STOP twice to cut it."
         ]
       },
       "screenshots": [
@@ -191,25 +194,25 @@
       "capture": {
         "type": "emulator",
         "release": "1.17",
-        "moduleVersion": "0.1.0-experimental.1",
-        "imageSha256": "c8149543faac96fd52874f86e59e5761e6b4998095980d187a9c2f74566d1558",
-        "setup": "Digikit coupled emulator, LP11 OS 1.17 with development base 0.3.1. Generated stereo Break_174bpm in A7. Hold FUNC, tap SRC, release FUNC, DOWN eight times and UP once."
+        "moduleVersion": "0.1.0-experimental.2",
+        "imageSha256": "0dc73a33330bb540582b49056a77cad29c8655b8ef76868669e46225140cf3d9",
+        "setup": "Digikit coupled emulator, LP12 OS 1.17 with development base 0.3.1. Generated stereo Break_174bpm in A7. Hold FUNC, tap SRC, release FUNC, DOWN eight times and UP once."
       }
     },
     {
       "path": "media/src.png",
       "kind": "screenshot",
       "caption": "Tap SRC for the knob page.",
-      "alt": "LOOP with MODE on C, HOLD on E and BARS on G.",
+      "alt": "BEAT highlighted above FLOW and GRAIN at C, with HOLD on E and BARS on G.",
       "credit": "repeat98 documentation capture, Elektron interface",
       "license": "LicenseRef-Digi-UI-Documentation",
       "source": "original",
       "capture": {
         "type": "emulator",
         "release": "1.17",
-        "moduleVersion": "0.1.0-experimental.1",
-        "imageSha256": "c8149543faac96fd52874f86e59e5761e6b4998095980d187a9c2f74566d1558",
-        "setup": "Digikit coupled emulator, LP11 OS 1.17 with development base 0.3.1. Generated stereo Break_174bpm in A7. Hold FUNC, tap SRC, release FUNC, DOWN eight times and UP once. Press YES twice. Press SRC twice."
+        "moduleVersion": "0.1.0-experimental.2",
+        "imageSha256": "0dc73a33330bb540582b49056a77cad29c8655b8ef76868669e46225140cf3d9",
+        "setup": "Digikit coupled emulator, LP12 OS 1.17 with development base 0.3.1. Generated stereo Break_174bpm in A7. Hold FUNC, tap SRC, release FUNC, DOWN eight times and UP once. Press YES twice. Press SRC twice."
       }
     },
     {
@@ -223,41 +226,41 @@
       "capture": {
         "type": "emulator",
         "release": "1.17",
-        "moduleVersion": "0.1.0-experimental.1",
-        "imageSha256": "c8149543faac96fd52874f86e59e5761e6b4998095980d187a9c2f74566d1558",
-        "setup": "Digikit coupled emulator, LP11 OS 1.17 with development base 0.3.1. Generated stereo Break_174bpm in A7. Hold FUNC, tap SRC, release FUNC, DOWN eight times and UP once. Press YES twice. Tap SRC."
+        "moduleVersion": "0.1.0-experimental.2",
+        "imageSha256": "0dc73a33330bb540582b49056a77cad29c8655b8ef76868669e46225140cf3d9",
+        "setup": "Digikit coupled emulator, LP12 OS 1.17 with development base 0.3.1. Generated stereo Break_174bpm in A7. Hold FUNC, tap SRC, release FUNC, DOWN eight times and UP once. Press YES twice. Tap SRC."
       }
     },
     {
       "path": "media/grain.png",
       "kind": "screenshot",
       "caption": "Select GRAIN and trigger the track.",
-      "alt": "Mode and Rate on GRAIN.",
+      "alt": "GRAIN highlighted below BEAT and FLOW.",
       "credit": "repeat98 documentation capture, Elektron interface",
       "license": "LicenseRef-Digi-UI-Documentation",
       "source": "original",
       "capture": {
         "type": "emulator",
         "release": "1.17",
-        "moduleVersion": "0.1.0-experimental.1",
-        "imageSha256": "c8149543faac96fd52874f86e59e5761e6b4998095980d187a9c2f74566d1558",
-        "setup": "Digikit coupled emulator, LP11 OS 1.17 with development base 0.3.1. Generated stereo Break_174bpm in A7. Hold FUNC, tap SRC, release FUNC, DOWN eight times and UP once. Press YES twice. Press SRC twice. Turn C past FLOW to GRAIN."
+        "moduleVersion": "0.1.0-experimental.2",
+        "imageSha256": "0dc73a33330bb540582b49056a77cad29c8655b8ef76868669e46225140cf3d9",
+        "setup": "Digikit coupled emulator, LP12 OS 1.17 with development base 0.3.1. Generated stereo Break_174bpm in A7. Hold FUNC, tap SRC, release FUNC, DOWN eight times and UP once. Press YES twice. Press SRC twice. Push and turn C past FLOW to GRAIN."
       }
     },
     {
       "path": "media/hold.png",
       "kind": "screenshot",
       "caption": "Turn E to catch a grain.",
-      "alt": "Hold Grain above the knobs.",
+      "alt": "Hold Grain set to 64 ms with GRAIN selected.",
       "credit": "repeat98 documentation capture, Elektron interface",
       "license": "LicenseRef-Digi-UI-Documentation",
       "source": "original",
       "capture": {
         "type": "emulator",
         "release": "1.17",
-        "moduleVersion": "0.1.0-experimental.1",
-        "imageSha256": "c8149543faac96fd52874f86e59e5761e6b4998095980d187a9c2f74566d1558",
-        "setup": "Digikit coupled emulator, LP11 OS 1.17 with development base 0.3.1. Generated stereo Break_174bpm in A7. Hold FUNC, tap SRC, release FUNC, DOWN eight times and UP once. Press YES twice. Press SRC twice. Turn C past FLOW to GRAIN. Hold TRIG 1 and turn E up."
+        "moduleVersion": "0.1.0-experimental.2",
+        "imageSha256": "0dc73a33330bb540582b49056a77cad29c8655b8ef76868669e46225140cf3d9",
+        "setup": "Digikit coupled emulator, LP12 OS 1.17 with development base 0.3.1. Generated stereo Break_174bpm in A7. Hold FUNC, tap SRC, release FUNC, DOWN eight times and UP once. Press YES twice. Press SRC twice. Push and turn C past FLOW to GRAIN. Hold TRIG 1 and push and turn E to 64 ms."
       }
     }
   ]

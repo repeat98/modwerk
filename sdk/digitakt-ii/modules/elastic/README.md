@@ -9,8 +9,8 @@ LOOP fits trimmed mono and stereo loops to the track tempo on Digitakt II. Use A
 | SRC | Function |
 | --- | --- |
 | A · TUNE | Pitch on the knob page, original tempo on the waveform page |
-| B · PLAY | Playback mode inherited from the sample machine |
-| C · MODE | Choose BEAT, FLOW or GRAIN within a playback rate |
+| B · PLAY | Whole sample, forward or reverse, once or looping |
+| C · MODE | Choose BEAT, FLOW or GRAIN |
 | D · SAMP | Project sample |
 | E · HOLD | Catch a grain, change its length and release it |
 | F · LEN | Region length |
@@ -32,31 +32,36 @@ A BPM shows the source tempo, G BARS shows the length in 4/4 bars and SYNC shows
 
 AUTO estimates musical length. Leading silence, tails, odd lengths and untrimmed recordings can fool it. Set G manually when you know the length. The desktop renderer takes explicit bars and tempo.
 
-### Choose the sound on the native prototype
+### Play the whole sample
 
-Turn C from the left and trigger the track again to hear the new mode. These settings play at normal speed.
+Choose B before triggering. FWD plays once from the first frame and REV once from the last. FWD.L and REV.L repeat the entire sample in that direction. G changes the musical duration and never sets an interior loop point. Use a trimmed sample with full LEN.
+
+On FWD.L and REV.L, LOOP sustains the stock AHD envelope with HOLD at NOTE and DEC at INF. The waveform footer shows AMP NOTE / INF when the saved settings are NOTE and 64. The adjustment happens during playback, so the AMP page still shows the stored value. Turn DEC below 64 for a shorter release. Other decay values, fixed HOLD times and ADSR use your settings. To cut playback, press STOP twice.
+
+### Choose the sound
+
+On the knob page, turn C to select one of three choices and trigger again. Press and turn for faster changes.
 
 | C | Listen for |
 | --- | --- |
 | BEAT | Drum hits lined up to the track, with short crossfades |
 | FLOW | Longer, waveform-matched grains for held notes |
 | GRAIN | Regular 5.33 ms grains with a smooth full-cycle crossfade |
-| G24, G64, G112 | GRAIN with a linear half-cycle fade for a buzz, flutter or stutter |
 
-Keep turning C to repeat the same choices at half, double and quarter speed. At those rates the screen uses B, F, G, S, M and L in the same order, followed by the rate. For example, F1/2 is FLOW at half speed. Rate changes follow the track immediately. The mode changes on the next trig.
+C now spans just these three choices. Check C on earlier kits. For a half-time or double-time interpretation of a sample use G.
 
 ### Catch a grain with E
 
 Trigger a loop and turn E up on a snare or a vowel. Push and turn E to move quickly through the lengths. A short repeat makes a pitched buzz. Keep turning towards 64 ms to pull the sound apart into separate hits. Turn A to pitch the audio inside the grain. The eight lengths are 2.7, 5.3, 11, 16, 21, 32, 43 and 64 ms.
 
-Turn E back to OFF to continue from the held point. The loop pauses while held, so retrigger on a downbeat to line it up again. A new trig with HOLD on catches the start of the sample. Changes wait for the current crossfade to finish, up to 37 ms in G112. HOLD replaces the prototype's STRT control.
+Turn E back to OFF to continue from the held point. The loop pauses while held, so retrigger on a downbeat to line it up again. A new trig with HOLD on catches the start of the sample. Changes wait for the current crossfade to finish, up to one GRAIN window. HOLD replaces the prototype's STRT control.
 
 ### Hear the reference
 
 Run these commands from this folder with Python 3, a C compiler and a one-bar, 48 kHz PCM16 mono or stereo WAV. The example changes the loop to 95 BPM and takes it down seven semitones.
 
 ```sh
-python3 -B -m unittest test_elastic test_loop
+python3 -B -m unittest test_elastic test_loop test_playback
 python3 -B reference/render.py break.wav slow.wav --bpm 95 --bars 1 --tune -7
 ```
 
@@ -92,6 +97,7 @@ Higher sensitivity helps BEAT catch quieter hits. Return to the default .6 if it
 2. Choose a trimmed loop with D. Start with forward playback, full LEN, HOLD off and G fully left for AUTO.
 3. Press SRC for the waveform. Turn G to correct bars or A to adjust original BPM.
 4. On the knob page, turn A to tune, C to choose a mode and E to catch a grain. Turn E fully left to resume.
+5. Set B to FWD.L or REV.L and trigger once. The default AMP settings sustain the loop. Press STOP twice to cut it.
 
 ## Native player
 
@@ -101,7 +107,7 @@ When two grains would read the same audio from identical playback states, LOOP r
 
 At zero pitch shift, GRAIN can reuse part of a previous read when speeding up or slowing down a full forward loop. Each side keeps 64 frames of history. Pitched grains and wider jumps still use two reads during the fade. BEAT and FLOW score the louder side first and stop scoring a candidate when it cannot win. The three smooth fades share one curve.
 
-This early build uses 32-frame blocks. The G24, G64 and G112 intervals are 256, 1,216 and 3,520 frames. The desktop reference offers finer control, offline attack analysis and optional sinc filtering. Native timing uses the whole sample length and the base's integer step duration. Region edits, reverse and loop endpoints need more work. Short samples below 512 packed words use ordinary playback.
+This early build uses 32-frame blocks. The desktop reference offers finer control, offline attack analysis and optional sinc filtering. Native timing uses the whole sample length and the base's integer step duration. Shortened regions and precise endpoint alignment still need listening tests. Short samples below 512 packed words use ordinary playback.
 
 ## Compatibility and limitations
 
@@ -117,7 +123,7 @@ Original work by @repeat98 under GPL-3.0-or-later. The [Driedger and Müller rev
 
 ## Screens and audio
 
-The LP11 development build includes TESTGRAIN before LOOP. The captures use a generated stereo sample in the emulator.
+The LP12 development build includes TESTGRAIN before LOOP. The captures use a generated stereo sample in the emulator.
 
 ![LOOP in the SRC menu](media/menu.png)
 

@@ -128,8 +128,14 @@ elastic_play:
   IF EQ JUMP idle
   M0 = 0x6e
   R0 = DM(M0,I0)
-  R0 = PASS R0
+  // The playing byte clears at the end of a one-shot. The reverse
+  // flag in the same word survives it, so testing the whole word lies.
+  R1 = 1
+  R1 = R0 AND R1
   IF EQ JUMP idle
+  R1 = 0x1000000
+  R0 = R0 AND R1
+  DM(save+46) = R0
   M0 = 0x69
   R6 = DM(M0,I0)            // sample length in packed words
   R0 = 0x4000000
@@ -154,28 +160,37 @@ elastic_play:
   R2 = R2 AND R1
   IF NE CALL hold_length
   DM(save+43) = R2
-  R1 = -10
-  R2 = LSHIFT R0 BY R1
-  R1 = 7
-  R2 = R2 AND R1
-  DM(save+27) = R2          // mode within the rate bank
-  R1 = -13
+  // Three equal positions on C. The rate always follows track time.
+  R1 = -8
   R0 = LSHIFT R0 BY R1
-  R1 = 3
+  R1 = 127
   R0 = R0 AND R1
+  R2 = 0
+  R1 = 43
+  R3 = 2
+  COMP(R0,R1)
+  IF GE R2 = PASS R3
+  R1 = 85
+  R3 = 4
+  COMP(R0,R1)
+  IF GE R2 = PASS R3
+  DM(save+27) = R2
   R10 = 128                 // Q2 frames advanced per 32 output frames
-  R1 = 1
-  R2 = 64
-  COMP(R0,R1)
-  IF EQ R10 = PASS R2
-  R1 = 2
-  R2 = 256
-  COMP(R0,R1)
-  IF EQ R10 = PASS R2
-  R1 = 3
-  R2 = 32
-  COMP(R0,R1)
-  IF EQ R10 = PASS R2
+
+  // G carries musical duration. Never let it become a PCM loop point.
+  // Keep the interpolator alive across an early edge (e.g. high TUNE).
+  // Only traversal of the whole sample may end the note. Restore PLAY
+  // before returning the voice to the base.
+  M0 = 0x6f
+  R0 = DM(M0,I0)
+  DM(save+47) = R0
+  R0 = 1
+  DM(M0,I0) = R0
+  R0 = 0
+  M0 = 0x64
+  DM(M0,I0) = R0
+  M0 = 0x65
+  DM(M0,I0) = R0
 
   // Only the leading voice reliably receives G. Use it for both sides,
   // even when a mono recording is assigned to the stereo track.
@@ -331,15 +346,9 @@ onset:
   I1 = holds
   R2 = DM(save+43)
   DM(M0,I1) = R2
-  R2 = PASS R2
-  IF EQ JUMP onset_window
-  // E inherits SAMPLE's start slot. A trig with HOLD already on
-  // starts a new texture at the beginning, independent of its length.
-  M0 = 0x6d
-  DM(M0,I0) = R0
-  M0 = 0x6c
-  DM(M0,I0) = R0
-onset_window:
+  // Both ordinary starts and a retrigger with HOLD active use
+  // the appropriate end of the sample. E is never a start offset.
+  CALL edge
   CALL window
   R3 = DM(save+28)
   R1 = 4
@@ -351,18 +360,51 @@ onset_window:
   DM(M0,I2) = R0
   JUMP advance
 
+// Start of one traversal. A packed word holds two PCM samples.
+edge:
+  I0 = R4
+  R0 = DM(save+46)
+  R1 = R6 - 1
+  R2 = 0x80000000
+  R3 = 0
+  R0 = PASS R0
+  IF EQ R1 = PASS R3
+  R0 = PASS R0
+  IF EQ R2 = PASS R3
+  M0 = 0x6d
+  DM(M0,I0) = R1
+  M0 = 0x6c
+  DM(M0,I0) = R2
+  RTS
+
 seam:
-  // Keep the outgoing interpolator alive throughout the crossfade.
-  CALL copy_voice
   COMP(R11,R9)
   IF LT JUMP seek
-  // At the musical end give the last word to PLAY. A one-shot ends
-  // through the stock renderer. A looping voice rejoins next block.
+  R0 = DM(save+47)
+  R0 = PASS R0
+  IF NE JUMP wrap
+  // One-shot: silence from the first block after the musical end.
+  I0 = R4
+  M0 = 0x6f
+  DM(M0,I0) = R0
+  M0 = 0x6e
+  R0 = DM(save+46)
+  DM(M0,I0) = R0
+  I2 = DM(save+22)
+  JUMP idle
+wrap:
+  // Keep the timing remainder. Start the new pass at the real edge
+  // without delaying its attack behind an outgoing grain.
   R11 = R11 - R9
-  R1 = R6 - 1
-  R3 = 1
-  JUMP move
+  CALL edge
+  I1 = DM(save+31)
+  M0 = 3
+  R0 = 0
+  DM(M0,I1) = R0
+  R3 = DM(save+28)
+  JUMP advance
 seek:
+  CALL copy_voice
   F0 = FLOAT R9
   CALL inverse
   F1 = FLOAT R11
@@ -381,7 +423,10 @@ seek:
   R2 = DM(M0,I0)
   R3 = 5
   R2 = LSHIFT R2 BY R3
+  R3 = 31
+  R0 = R0 AND R3            // Q31 fraction excludes the sign bit
   R2 = R2 + R0
+  R2 = ABS R2
   R2 = R2 + 1
   R3 = DM(save+28)
   R2 = R2 * R3 (SSI)
@@ -390,9 +435,21 @@ seek:
   R2 = R6 - R2
   R0 = 0
   R2 = MAX(R0,R2)
-  DM(save+26) = R2
   R1 = MIN(R2,R1)
   R1 = MAX(R0,R1)
+  R3 = DM(save+46)
+  R3 = PASS R3
+  IF EQ JUMP limits
+  // Mirror the musical playhead as well as the read inside each
+  // grain. Limit the waveform search to complete in-bounds windows.
+  R3 = R6 - 1
+  R1 = R3 - R1
+  R0 = R3 - R2
+  R3 = 24
+  R2 = R6 - R3
+limits:
+  DM(save+26) = R2
+  DM(save+48) = R0
   R0 = DM(save+27)
   R2 = 4
   COMP(R0,R2)
@@ -405,6 +462,8 @@ seek:
   CALL match
   R2 = DM(save+26)
   R1 = MIN(R2,R1)
+  R0 = DM(save+48)
+  R1 = MAX(R0,R1)
 exact:
   R3 = DM(save+28)
 move:
@@ -422,9 +481,6 @@ move:
   R1 = 4
   COMP(R2,R1)
   IF NE JUMP advance
-  R1 = 1
-  COMP(R3,R1)
-  IF EQ JUMP advance        // PLAY owns the last word, never delay it
   CALL lag
   R0 = DM(save+29)
 advance:
@@ -673,6 +729,9 @@ idle:
 done:
   I2 = DM(save+22)
   I0 = DM(save+4)
+  M0 = 0x6f
+  R0 = DM(save+47)
+  DM(M0,I0) = R0
   M0 = 0x6d
   R0 = DM(M0,I0)
   M0 = 1
@@ -1058,6 +1117,10 @@ check_cue:
   F0 = FLOAT R6
   F1 = F1 * F0
   R1 = FIX F1
+  R0 = DM(save+46)
+  R2 = R6 - 1
+  R0 = PASS R0
+  IF NE R1 = R2 - R1
   R0 = 48
   COMP(R1,R0)
   IF LT JUMP no_cue
@@ -1103,6 +1166,14 @@ rise:
   R1 = ABS R1
   R12 = R12 + R0
 power_end: R13 = R13 + R1
+  // Reverse traversal encounters the higher addresses first.
+  R2 = DM(save+46)
+  R2 = PASS R2
+  IF EQ JUMP rise_forward
+  R2 = PASS R12
+  R12 = PASS R13
+  R13 = PASS R2
+rise_forward:
   R2 = 16000
   R12 = R12 + R12
   R12 = R12 + R2

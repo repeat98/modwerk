@@ -1,7 +1,44 @@
 # LOOP checks, 17 December 2026
 
-**Experimental build LP11.** Same machine type 9 and module id
+**Experimental build LP12.** Same machine type 9 and module id
 `elastic`. Listening and full qualification pending.
+
+## LP12, OS 1.17 on development base 0.3.1
+
+Two independent links produced SHA-256
+`0dc73a33330bb540582b49056a77cad29c8655b8ef76868669e46225140cf3d9`.
+Development controller `4e5ca12e`, 161,840 bytes. The local package has
+7,781 bytes of controller code and data, 1,416 zero-initialized bytes,
+6,860 bytes of player code and 28,416 bytes of player data.
+The installer and Python sender agreed on all 1,149 USB messages.
+
+| Case | Check and observation |
+| --- | --- |
+| Host | 20 of 21 tests passed. The new check covers all C labels, both loop settings, both one-shots, custom AHD times and ADSR. The existing `test_native_mode_labels_in_each_rate_bank` still expects the removed rate banks and fails |
+| Stereo player | All 24 runs of `reference/playback.py` passed. A generated 9,600-frame ramp played for 12,000 frames per pass at C positions 0, 42, 43, 84, 85 and 127. Both channels followed the correct direction in all four PLAY modes. The one-shots stopped. The loops repeated from the edge even with a nonzero stock loop point |
+| Coupled emulator | Selected LOOP in the machine menu. C showed BEAT, FLOW and GRAIN. E held the musical phase at 64 ms and released it. REV moved down from the far end of the sample. The one-shot used 64/127 decay. Both looping modes sent 1.0 at the default AHD settings |
+| Key release and stop | Stereo Break_174bpm, 102 BPM project, quarter-bar period of 28,232 output frames. Both FWD.L and REV.L kept producing stereo sound after key release into the fourth pass. The last 6,000 frames after double STOP were silent on both channels. All coupled runs completed without missing blocks or a halt. Peak whole-engine count was 235,520 instructions per block |
+
+The offline procedure stopped at step 1 on the missing pinned browser
+package and author-hardware evidence. No automatic qualification or
+public release. The checks above ran separately.
+
+### Unit check, LP12
+
+The physical Digitakt II acknowledged all 1,149 USB packets. After
+confirmation on the panel and restart it identified as `4e5ca12e`,
+161,840 bytes. All five saved modules were live at generation 173 with
+the same package hash prefixes. On A01 T1, the first SRC page showed
+BEAT highlighted over FLOW and GRAIN. The second showed a stereo
+waveform for A17, AUTO, 124.0 BPM and four bars at project tempo 127.
+
+Changed B from FWD to FWD.L. Pressing the AMP encoders showed HOLD
+NOTE and DEC INF already set on this track. The waveform kept its
+ordinary footer. The NOTE / 64 automatic override and the sound
+after releasing a key were verified in the emulator only. Left T1
+on SRC with FWD.L and BEAT. No remote trig, transport start, Keep
+or explicit project save. Listening, sustained hardware load, saved
+kits, removal and the other LP11 hardware cases below remain open.
 
 ## LP11, OS 1.17 on development base 0.3.1
 

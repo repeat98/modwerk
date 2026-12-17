@@ -49,6 +49,7 @@
   "regions": [],
   "claims": [
     "machine:9",
+    "screen:LOOP-SRC1",
     "screen:LOOP-SRC2"
   ],
   "requires": [],

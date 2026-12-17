@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.1.0-experimental.2",
+    "date": "2026-12-17",
+    "changes": [
+      "B plays the entire sample forward or backward, once or looping.",
+      "Choose BEAT, FLOW or GRAIN with the three-way selector on C.",
+      "Forward and reverse loops sustain with the default AMP envelope. Turn DEC down for a shorter release."
+    ]
+  },
+  {
     "version": "0.1.0-experimental.1",
     "date": "2026-12-17",
     "changes": [
