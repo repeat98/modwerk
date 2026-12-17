@@ -85,3 +85,16 @@ it('shows the running session with its requests and an End button', async () => 
   expect(calls).toEqual([{ path: `/remote-sessions/${session.id}/end`, body: {} }])
   expect(container.textContent).toContain('Remote session ended. You ended it.')
 })
+
+it('keeps USB closed while the site and support service use different consent versions', async () => {
+  const unit = fakeUnit(), onStarted = vi.fn()
+  const usb = { ...unit.usb, getDevices: vi.fn(unit.usb.getDevices), requestDevice: vi.fn(unit.usb.requestDevice) }
+  await act(async () => root.render(createElement(RemoteSessionConsent, { session, version: 'previous', onStarted, onAnswered: vi.fn(), onLater: vi.fn(), usb })))
+  expect(button('Accept').disabled).toBe(true)
+  expect(container.querySelector('[role=alert]')?.textContent).toContain('Reload')
+  await click(button('Accept'))
+  expect(usb.getDevices).not.toHaveBeenCalled()
+  expect(usb.requestDevice).not.toHaveBeenCalled()
+  expect(calls).toEqual([])
+  expect(onStarted).not.toHaveBeenCalled()
+})
