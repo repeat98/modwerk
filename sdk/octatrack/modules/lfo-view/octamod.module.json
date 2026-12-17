@@ -77,32 +77,32 @@
     ]
   },
   "resources": {
-    "recorded": "2026-12-11",
+    "recorded": "2026-12-17",
     "storage": {
       "label": "ColdFire code",
-      "display": "4824 bytes",
+      "display": "5012 bytes",
       "value": null,
       "unit": "see display",
       "method": "static",
-      "conditions": "The USB package d7ce0cb7: 4,728 bytes of ColdFire code and data, 96 bytes of bss. It keeps nothing on the card beyond the base's SETTINGS choice.",
+      "conditions": "The USB package a0aab6dd: 4,908 bytes of ColdFire code and data, 104 bytes of bss. It keeps nothing on the card beyond the base's SETTINGS choice.",
       "source": "TESTING.md"
     },
     "processing": {
       "label": "ColdFire worst event",
-      "display": "175400 cycles/event",
+      "display": "160843 cycles/event",
       "value": null,
       "unit": "see display",
       "method": "emulator",
-      "conditions": "perf:audit key-press record: the dearest call 175,400 instructions (a UI tick while playing, stock's work included) of a 26,600,000-cycle budget, counted in ot_emu.",
+      "conditions": "perf:audit key-press record: the dearest call 160,843 instructions (a UI tick while playing, stock's work included) of a 26,600,000-cycle budget, counted in ot_emu.",
       "source": "evidence/performance.json"
     },
     "cpuPrice": {
-      "value": 0.2,
+      "value": 0.1,
       "unit": "percent-of-frame",
       "measure": "frame-interrupt",
       "tool": "npm run device:price -- --write",
-      "date": "2026-12-11",
-      "conditions": "H01, Part 1, stopped; base development twin a726d533 of base 0.8.6, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 35.4 % before, 35.6 % installed and used nowhere; CPU meter 51.5 % before, 52.5 % at rest.",
+      "date": "2026-12-17",
+      "conditions": "H01, Part 1, stopped; base development twin a726d533 of base 0.8.6, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 40 % before, 40.1 % installed and used nowhere; CPU meter 54.2 % before, 54.9 % at rest.",
       "source": "evidence/cpu-price.json"
     },
     "impact": {
@@ -110,7 +110,7 @@
       "cpu": {
         "level": "minimal",
         "basis": "measured-comparison",
-        "rationale": "On the unit the frame interrupt rose at most 0.2 points with it installed; it runs only on the UI task (keys, knobs, the UI tick and the screen draw), never in the frame interrupt.",
+        "rationale": "On the unit the frame interrupt rose 0.1 points with it installed; it runs only on the UI task (keys, knobs, the UI tick and the screen draw), never in the frame interrupt.",
         "source": "evidence/cpu-price.json"
       },
       "dsp": {
@@ -122,16 +122,16 @@
       "memory": {
         "level": "low",
         "basis": "source-estimate",
-        "rationale": "4,824 bytes of ColdFire memory for code, data and bss (the package header); no sample memory, no card file.",
+        "rationale": "5,012 bytes of ColdFire memory for code, data and bss (the package header); no sample memory, no card file.",
         "source": "TESTING.md"
       }
     }
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "On the developer's MKII, OS 1.40C, development twin a726d533 of base 0.8.6, package d7ce0cb7 (2026-12-11): the test procedure's unit steps passed; by hand with it ON, the dial, DOWN + knob depth, UP latch and speed, YES jump and OFF/ON; the developer's three trials as expected; install, Keep and removal kept on the unit passed. ot_emu: the dearest call 175,400 instructions, 20 YES jumps while playing without a hang. Not covered: a power cycle with it kept, project reload, MIDI tracks on the unit.",
+    "summary": "On the developer's MKII, OS 1.40C, package a0aab6dd (2026-12-17): the developer's trial beside Play Modes on base 0.8.7, TRACK + UP/DOWN and LFO View's own controls, \"Both worked\"; on a development twin of base 0.8.6 the test procedure's unit steps passed, and by hand with it ON the dials, DOWN + knob depth, the latch and the YES jump. ot_emu: the dearest call 160,843 instructions, 20 YES jumps while playing without a hang. Not covered: a Keep and a power cycle of 0.1.1 (0.1.0 passed both), project reload, MIDI tracks on the unit.",
     "hardwareStatus": "reported",
-    "evidenceRevision": "ad5a99c8a6fc568e0dec63d85382b00876dc2db0",
+    "evidenceRevision": "901d2c4424f526e5d57d316bda099011214e5e83",
     "gates": [
       "modules/lfo-view/verify.py"
     ],
@@ -154,23 +154,23 @@
       "screenshotStyle": "black-and-white"
     },
     "qualification": {
-      "moduleVersion": "0.1.0-experimental",
-      "sourceSha256": "7abb09e9447b43e58edd0d5a58527b7f6a54e19a3099e141e6f7802a9e2c1a0c",
+      "moduleVersion": "0.1.1-experimental",
+      "sourceSha256": "1fbde8ed72d693fd4253a031f50c6ed50e13168a10b27c7be815bdd8b4a3082d",
       "cycles": [
         {
           "processor": "coldfire",
-          "worstCase": 175400,
-          "maxConfiguration": 175400,
+          "worstCase": 160843,
+          "maxConfiguration": 160843,
           "maxInstances": 1,
           "budget": 26600000,
           "unit": "cycles/event",
           "method": "emulator",
           "conditions": {
-            "parameterExtremes": "The dearest calls with LFO VIEW ON and all three LFOs on one knob (PTCH reads 1.2.3, the widest dial): the YES jump in LFO SETUP (148,413 to 149,155 instructions, stock's page change included), DOWN + knob A writing the LFO depth through stock's page-1 writer (68,957; stock's own turn there 26,413), a page key while latched (up to 86,894), the screen draw with the dials (up to 33,003 while playing), and the UI tick while playing (175,400, the dearest). ot_emu watch/hits between the base's call sites and their returns (key 0x40061dc8, encoder 0x40061e00, tick 0x40061e94, draw 0x40013cae), octabam f7d72906 adapted, --dsp --dsp-rt --frame, pace on, MKII panel, twin a726d533 of base 0.8.6, package d7ce0cb7, 11 December 2026. Instructions, not cycles.",
+            "parameterExtremes": "The dearest calls with LFO VIEW ON and all three LFOs on one knob (PTCH reads 1.2.3, the widest dial): the YES jump in LFO SETUP (148,348 to 150,890 instructions, stock's page change included), DOWN + knob A writing the LFO depth through stock's page-1 writer (68,957), a page key while latched (up to 86,728), the screen draw with the dials (up to 22,887 while playing), and the UI tick while playing (160,843, the dearest). ot_emu watch/hits between the base's call sites and their returns (key 0x40061dc8, encoder 0x40061e00, tick 0x40061e94, draw 0x40013cae), octabam f7d72906 adapted, --dsp --dsp-rt --frame, pace on, MKII panel, twin a726d533 of base 0.8.6, package a0aab6dd, 17 December 2026. Instructions, not cycles.",
             "parameterModulation": "Not applicable as a cost: LFO View only reads the LFOs' speeds, depths and destinations and writes them on a key or knob; the dial's live pixel is redrawn in the screen draw already counted.",
-            "modeSwitching": "Latched and unlatched (UP tapped), page changes SRC, AMP, FX1, FX2, LFO while latched, STOP and PLAY, and a Part change (Part 1 to Part 2) during the stress run; on the unit, 12 Part switches in device:test and the soak's 285 pattern changes.",
+            "modeSwitching": "Latched and unlatched (UP tapped), page changes while latched, STOP and PLAY, and a Part change (Part 1 to Part 2) during the stress run; on the unit, device:test's Part switches and the soak's 300 pattern changes.",
             "maxLoad": "One instance only (ColdFire UI handlers); the widest dial (three LFOs on one knob) drawn on every frame while the sequencer plays.",
-            "inputConditions": "Not applicable: no audio input. The worst data is three LFOs on one knob and a page with an LFO on every knob."
+            "inputConditions": "Not applicable: no audio input. The worst data is three LFOs on one knob."
           },
           "report": "evidence/performance.json"
         }
@@ -180,43 +180,43 @@
           {
             "name": "ColdFire code and data of the USB package",
             "space": "cpu-ram",
-            "words": 4728,
+            "words": 4908,
             "wordBits": 8,
-            "bytes": 4728,
+            "bytes": 4908,
             "scope": "shared"
           },
           {
             "name": "ColdFire bss of the USB package",
             "space": "cpu-ram",
-            "words": 96,
+            "words": 104,
             "wordBits": 8,
-            "bytes": 96,
+            "bytes": 104,
             "scope": "shared"
           }
         ],
         "perInstanceBytes": 0,
-        "sharedBytes": 4824,
+        "sharedBytes": 5012,
         "maxInstances": 1,
-        "totalBytes": 4824,
-        "conditions": "From the header of the USB package d7ce0cb7 (ABI 8): code, data and bss. It borrows no stock blocks and no sample memory; it runs on the stack of the UI task that calls it, a few words deep, and keeps no scratch beyond its bss.",
+        "totalBytes": 5012,
+        "conditions": "From the header of the USB package a0aab6dd (ABI 8): code, data and bss. It borrows no stock blocks and no sample memory; it runs on the stack of the UI task that calls it, a few words deep, and keeps no scratch beyond its bss.",
         "report": "TESTING.md"
       },
-      "imageSha256": "d7ce0cb727a6ccdefd935762aad442280e45de9492d0cd995aa84176ef671ce3",
+      "imageSha256": "a0aab6dd18cbe66bfb4dd2e137a1b3bcaf005f9de8ee0abaddb396f7eb9a194b",
       "hardware": {
         "kind": "functional",
         "status": "reported",
         "model": "MKII",
-        "testedOn": "2026-12-11",
+        "testedOn": "2026-12-17",
         "tester": "obbiie",
-        "sourceRevision": "ad5a99c8a6fc568e0dec63d85382b00876dc2db0",
-        "imageSha256": "d7ce0cb727a6ccdefd935762aad442280e45de9492d0cd995aa84176ef671ce3",
-        "summary": "On the developer's Octatrack MKII, OS 1.40C, development twin a726d533 of base 0.8.6, 11 December 2026, package d7ce0cb7: test:procedure steps 6 to 10 passed (device:test trial, a 120 s soak with 285 pattern changes, the price at rest, put back); by hand with LFO VIEW ON: the SETTINGS row, the PTCH dial, DOWN + knob depth, UP latch and speed, the YES jump to FX2 SEND; the developer's three trials: the dials and live pixel while playing, trig LEDs 11-13, another trig mode while UP is held, stock gestures and the sound of speed and depth changes, all as expected; device:qualify --keeps-ok: install and removal each kept, passed.",
+        "sourceRevision": "901d2c4424f526e5d57d316bda099011214e5e83",
+        "imageSha256": "a0aab6dd18cbe66bfb4dd2e137a1b3bcaf005f9de8ee0abaddb396f7eb9a194b",
+        "summary": "On the developer's Octatrack MKII, OS 1.40C, 17 December 2026, package a0aab6dd. On development twin a726d533 of base 0.8.6: test:procedure steps 6 to 10 passed (device:test trial, a 120 s soak with 300 pattern changes, the price at rest, put back); by hand with LFO VIEW ON: the SETTINGS row, the dials on SRC and FX2, DOWN + knob depth there and back, a latch with TRACK 1 + DOWN pressed, the YES jump to FX2 BASE. On the flashed base e05aee5b (0.8.7) beside 23 kept modules, Play Modes among them: the developer's 240 s trial of TRACK + UP/DOWN and LFO View's own controls, reported as \"Both worked\".",
         "limitations": [
-          "Not run on the unit: a project save and reload with it ON. A Keep and a power cycle with it ON ran on the flashed base ddb56b72 afterwards: the setting stayed ON and the dial showed (TESTING.md).",
-          "Not run on the unit: MIDI tracks, scenes and recording with it ON (the host gate checks MIDI tracks stay stock's).",
-          "Not run: three LFOs on one knob, the limit flash and a Part change while latched on the unit (three LFOs on one knob ran in ot_emu).",
+          "0.1.1 was not kept on the unit or power-cycled; 0.1.0 (package d7ce0cb7) was, on 11 December 2026 (TESTING.md).",
+          "Not run on the unit: a project save and reload with it ON, MIDI tracks, scenes and recording with it ON (the host gate checks MIDI tracks stay stock's).",
+          "Not run on the unit: three LFOs on one knob (it ran in ot_emu), the limit flash and a Part change while latched.",
+          "TRACK + UP/DOWN while latched beside Play Modes: in the steps of the developer's trial, not named separately in the report; it ran in the host gate and ot_emu.",
           "Removal or a sync while latched leaves the trig LEDs dark until a power cycle (seen in ot_emu; README, limitations).",
-          "Not run beside other modules on the unit; module:doctor's compatibility line checks it beside every active module.",
           "No audio recording over USB: LFO View draws and edits, it makes no sound of its own."
         ],
         "report": "TESTING.md"
@@ -261,7 +261,7 @@
         "firmware": "1.40C",
         "moduleVersion": "0.1.0-experimental",
         "imageSha256": "00b8e72d240e121f8ce912f827a90d4fb83f461b3d734b453d4d0e0a41f3a4c6",
-        "setup": "The developer's MKII over USB, 11 December 2026: a development twin of Modwerk base 0.8.6 (MAIN SHA-256 in imageSha256) booted from RAM, LFO View 0.1.0-experimental installed alone in 60-second trials (package SHA-256 d7ce0cb7\u2026), the developer's scratch project in bank H, Part 1. The unit's LCD framebuffer read over USB (device-send png step) after each key, 256 x 128, joined into an animated WebP at the key timings. Each trial rolled back; Part 1 was put back byte for byte."
+        "setup": "The developer's MKII over USB, 11 December 2026: a development twin of Modwerk base 0.8.6 (MAIN SHA-256 in imageSha256) booted from RAM, LFO View 0.1.0-experimental installed alone in 60-second trials (package SHA-256 d7ce0cb7…), the developer's scratch project in bank H, Part 1. The unit's LCD framebuffer read over USB (device-send png step) after each key, 256 x 128, joined into an animated WebP at the key timings. Each trial rolled back; Part 1 was put back byte for byte."
       }
     },
     {
@@ -278,7 +278,7 @@
         "firmware": "1.40C",
         "moduleVersion": "0.1.0-experimental",
         "imageSha256": "00b8e72d240e121f8ce912f827a90d4fb83f461b3d734b453d4d0e0a41f3a4c6",
-        "setup": "The developer's MKII over USB, 11 December 2026: a development twin of Modwerk base 0.8.6 (MAIN SHA-256 in imageSha256) booted from RAM, LFO View 0.1.0-experimental installed alone in 60-second trials (package SHA-256 d7ce0cb7\u2026), the developer's scratch project in bank H, Part 1. The unit's LCD framebuffer read over USB (device-send png step) after each key, 256 x 128, joined into an animated WebP at the key timings. Each trial rolled back; Part 1 was put back byte for byte."
+        "setup": "The developer's MKII over USB, 11 December 2026: a development twin of Modwerk base 0.8.6 (MAIN SHA-256 in imageSha256) booted from RAM, LFO View 0.1.0-experimental installed alone in 60-second trials (package SHA-256 d7ce0cb7…), the developer's scratch project in bank H, Part 1. The unit's LCD framebuffer read over USB (device-send png step) after each key, 256 x 128, joined into an animated WebP at the key timings. Each trial rolled back; Part 1 was put back byte for byte."
       }
     },
     {
@@ -295,7 +295,7 @@
         "firmware": "1.40C",
         "moduleVersion": "0.1.0-experimental",
         "imageSha256": "00b8e72d240e121f8ce912f827a90d4fb83f461b3d734b453d4d0e0a41f3a4c6",
-        "setup": "The developer's MKII over USB, 11 December 2026: a development twin of Modwerk base 0.8.6 (MAIN SHA-256 in imageSha256) booted from RAM, LFO View 0.1.0-experimental installed alone in 60-second trials (package SHA-256 d7ce0cb7\u2026), the developer's scratch project in bank H, Part 1. The unit's LCD framebuffer read over USB (device-send png step) after each key, 256 x 128, joined into an animated WebP at the key timings. Each trial rolled back; Part 1 was put back byte for byte."
+        "setup": "The developer's MKII over USB, 11 December 2026: a development twin of Modwerk base 0.8.6 (MAIN SHA-256 in imageSha256) booted from RAM, LFO View 0.1.0-experimental installed alone in 60-second trials (package SHA-256 d7ce0cb7…), the developer's scratch project in bank H, Part 1. The unit's LCD framebuffer read over USB (device-send png step) after each key, 256 x 128, joined into an animated WebP at the key timings. Each trial rolled back; Part 1 was put back byte for byte."
       }
     },
     {
@@ -310,16 +310,16 @@
         "page": "PROJ > MODWERK > SETTINGS > LFO VIEW",
         "shows": "location",
         "firmware": "1.40C",
-        "moduleVersion": "0.1.0-experimental",
+        "moduleVersion": "0.1.1-experimental",
         "imageSha256": "00b8e72d240e121f8ce912f827a90d4fb83f461b3d734b453d4d0e0a41f3a4c6",
-        "setup": "The developer's MKII over USB, 11 December 2026: a development twin of Modwerk base 0.8.6 (MAIN SHA-256 in imageSha256) booted from RAM, LFO View 0.1.0-experimental installed alone as a 120-second trial (package SHA-256 d7ce0cb7\u2026), the developer's scratch project in bank H, Part 1, LFO VIEW ON. The unit's LCD framebuffer read over USB (device-send png step), 256 x 128, two pixels a dot. The trial rolled back and the Part was reloaded."
+        "setup": "The developer's MKII over USB, 17 December 2026: a development twin of Modwerk base 0.8.6 (MAIN SHA-256 in imageSha256) booted from RAM, LFO View 0.1.1-experimental installed alone in RAM trials (package SHA-256 a0aab6dd…), the developer's scratch project in bank H, Part 1, LFO VIEW ON. The unit's LCD framebuffer read over USB (device-send png step), 256 x 128, two pixels a dot. Each trial rolled back; Part 1 was put back byte for byte."
       }
     },
     {
       "path": "media/ot-src-dial.png",
       "captureType": "hardware",
-      "caption": "PTCH, moved by LFOs 2 and 3, shows 2.3 and a dial; hold DOWN and turn it to change their depth.",
-      "alt": "SRC page of track 1 playing: the PTCH knob reads 2.3 under its name and draws an LFO dial; the other knobs are stock.",
+      "caption": "PTCH, moved by LFO 3, shows 3 and a dial; hold DOWN and turn it to change the LFO's depth.",
+      "alt": "SRC page of track 1: the PTCH knob reads 3 under its name and draws an LFO dial; the other knobs are stock.",
       "credit": "Modwerk contributors (capture on the developer's MKII)",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
@@ -327,16 +327,16 @@
         "page": "SRC (Track Parameters)",
         "shows": "controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.1.0-experimental",
+        "moduleVersion": "0.1.1-experimental",
         "imageSha256": "00b8e72d240e121f8ce912f827a90d4fb83f461b3d734b453d4d0e0a41f3a4c6",
-        "setup": "The developer's MKII over USB, 11 December 2026: a development twin of Modwerk base 0.8.6 (MAIN SHA-256 in imageSha256) booted from RAM, LFO View 0.1.0-experimental installed alone as a 120-second trial (package SHA-256 d7ce0cb7\u2026), the developer's scratch project in bank H, Part 1, LFO VIEW ON. The unit's LCD framebuffer read over USB (device-send png step), 256 x 128, two pixels a dot. The trial rolled back and the Part was reloaded."
+        "setup": "The developer's MKII over USB, 17 December 2026: a development twin of Modwerk base 0.8.6 (MAIN SHA-256 in imageSha256) booted from RAM, LFO View 0.1.1-experimental installed alone in RAM trials (package SHA-256 a0aab6dd…), the developer's scratch project in bank H, Part 1, LFO VIEW ON. The unit's LCD framebuffer read over USB (device-send png step), 256 x 128, two pixels a dot. Each trial rolled back; Part 1 was put back byte for byte."
       }
     },
     {
       "path": "media/ot-yes-jump.png",
       "captureType": "hardware",
-      "caption": "In LFO SETUP, YES on an LFO opens the page it modulates: here LFO 1's SEND on FX2.",
-      "alt": "FX2 DELAY page: the SEND knob reads 1 under its name and draws an LFO dial.",
+      "caption": "In LFO SETUP, YES on an LFO opens the page it modulates: here LFO 1's BASE on FX2.",
+      "alt": "FX2 DELAY page: the BASE knob reads 1 under its name and draws an LFO dial.",
       "credit": "Modwerk contributors (capture on the developer's MKII)",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
@@ -344,9 +344,9 @@
         "page": "FX2 (after YES in LFO SETUP)",
         "shows": "controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.1.0-experimental",
+        "moduleVersion": "0.1.1-experimental",
         "imageSha256": "00b8e72d240e121f8ce912f827a90d4fb83f461b3d734b453d4d0e0a41f3a4c6",
-        "setup": "The developer's MKII over USB, 11 December 2026: a development twin of Modwerk base 0.8.6 (MAIN SHA-256 in imageSha256) booted from RAM, LFO View 0.1.0-experimental installed alone as a 120-second trial (package SHA-256 d7ce0cb7\u2026), the developer's scratch project in bank H, Part 1, LFO VIEW ON. The unit's LCD framebuffer read over USB (device-send png step), 256 x 128, two pixels a dot. The trial rolled back and the Part was reloaded."
+        "setup": "The developer's MKII over USB, 17 December 2026: a development twin of Modwerk base 0.8.6 (MAIN SHA-256 in imageSha256) booted from RAM, LFO View 0.1.1-experimental installed alone in RAM trials (package SHA-256 a0aab6dd…), the developer's scratch project in bank H, Part 1, LFO VIEW ON. The unit's LCD framebuffer read over USB (device-send png step), 256 x 128, two pixels a dot. Each trial rolled back; Part 1 was put back byte for byte."
       }
     }
   ],
