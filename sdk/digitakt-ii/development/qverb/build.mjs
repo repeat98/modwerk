@@ -1,18 +1,20 @@
 // SPDX-License-Identifier: MIT
 // Link for sizing only. No slot is reserved and this does not emit a USB image.
+import { Buffer } from 'node:buffer'
+import console from 'node:console'
 import { execFileSync } from 'node:child_process'
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { argv } from 'node:process'
 import { buildEffects, readEffect } from '../../../../scripts/dt2-effects.mjs'
 import { effectControls } from '../../../../scripts/digitakt-ii-fx-packages.mjs'
 
-const source = fileURLToPath(new URL('.', import.meta.url))
+const source = import.meta.dirname
 const control = join(source, 'controller/src/controls.c')
 const effect = readEffect(source)
 const expected = effectControls(effect)
-if (process.argv[2] === '--controls') {
+if (argv[2] === '--controls') {
   writeFileSync(control, expected)
 } else {
   if (readFileSync(control, 'utf8') !== expected) throw new Error('Refresh QVerb controls with --controls')

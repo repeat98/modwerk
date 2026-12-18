@@ -16,7 +16,7 @@
 
 ## What limits the trial
 
-[FX Setup](../../../../machines/digitakt-ii/elekloader/base/insert-fx-setup.c) uses a 666,667-cycle block, a 68% floor and a 95% line. Integer arithmetic gives 179,982 cycles between them before other effects. An equal split gives about 11,249 per instance. Sixteen times the observed fast-code peak is 2,709,584 cycles, an extrapolation from single-instance timings. These short simulations exclude dispatch and competition with other work. Even the fast single instance needs measurement on a unit. The provisional descriptor cost is deliberately above the allowance.
+[FX Setup](../../../../machines/digitakt-ii/elekloader/base/insert-fx-setup.c) uses a 666,667-cycle block, a 68% floor and a 95% line. Integer arithmetic gives 179,982 cycles between them before other effects. An equal split gives about 11,249 per instance. Even the lowest single-program mean with L1 code was 158,607.5 cycles. Multiplying that mean by 16 gives 2,537,720 cycles. Multiplying the observed peak by 16 gives 2,709,584 cycles. Both figures extrapolate from single-instance simulations. These short simulations exclude dispatch and competition with other work. Even the fast single instance needs measurement on a unit. The provisional descriptor cost is deliberately above the allowance.
 
 The [slot map](../../../../../src/engine/elektron/dt2-fx-slots.ts) has 14 permanent effects plus VRBN in the development layout. The 4-bit selection has no spare ID there. A kit also stores only eight insert records, with a send taking two. No existing slot or kit field was repurposed.
 
