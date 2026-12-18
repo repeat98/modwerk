@@ -415,6 +415,8 @@ export class Dt2Link {
    * The set and the live modules only when the identity changed or SET_MS has passed: Status reads lightly, two short
    * requests the base answers from memory. */
   private async read(result?: { notice: NonNullable<LinkState['notice']>; skipDisplay?: boolean; expected?: readonly Dt2SetModule[]; recovery?: Dt2Change }) {
+    // A missed reply can leave both MIDI ports connected. Verify even the first read.
+    if (result?.recovery) this.interrupted = result.recovery
     // Only the sync itself may refresh the inventory before returning to ready.
     // Publish the result and that inventory together, never a success over an old set.
     const syncing = () => ['sending', 'finishing'].includes(this.state.status)
@@ -482,10 +484,9 @@ export class Dt2Link {
       })
       if (!result && (syncing() || version !== this.portVersion || (recovery && recovery !== this.interrupted))) return
       if (version !== this.portVersion) throw new Error('The Digitakt II connection changed. Check the installed modules.')
-      if (result?.recovery && !read?.set) this.interrupted = result.recovery
       // A missed reply after a known Modwerk connection is not proof of stock OS.
       // Keep the last reading until a fresh inventory arrives, and never sync from it.
-      if (!read || (result?.recovery && !read.set)) {
+      if (!read) {
         if (this.last || this.interrupted) {
           this.observe('missing')
           this.setRead = undefined
@@ -525,7 +526,7 @@ export class Dt2Link {
         const proposed = recovery.after.filter(module => module.live)
         if (sameBase && !transient && dt2Matches(read.set, recovery.before)) {
           dt2Recovery = 'restored'
-          notice = { tone: 'error', text: 'Previous set restored.' }
+          notice = result?.notice ?? { tone: 'error', text: 'Previous set restored.' }
         } else if (sameBase && read.identity.stored?.generation === recovery.base.stored?.generation &&
             (dt2Matches(read.set, recovery.after) || (transient && live.length === proposed.length &&
               live.every(module => proposed.some(candidate => candidate.id === module.id))))) {
@@ -533,7 +534,7 @@ export class Dt2Link {
           notice = { tone: 'error', text: 'The running modules haven’t been saved. Stop playback and check again in ten seconds.' }
         } else {
           dt2Recovery = 'checked'
-          notice = { tone: 'error', text: 'Current modules read. Check the set on your Digitakt II.' }
+          notice = result?.notice ?? { tone: 'error', text: 'Current modules read. Check the set on your Digitakt II.' }
         }
         // Poll until the unit has saved or restored the set.
         if (dt2Recovery !== 'unsaved') this.interrupted = undefined
@@ -550,7 +551,6 @@ export class Dt2Link {
       if (restarted || JSON.stringify(next) !== JSON.stringify(this.state)) this.set(next)
     } catch (error) {
       if (!result && (version !== this.portVersion || (recovery && recovery !== this.interrupted))) return
-      if (result?.recovery) this.interrupted = result.recovery
       if (!result && !syncing() && !(error instanceof OtherTab) && !hidden() && !this.held) this.observe('missing')
       this.setRead = undefined
       if (result || !syncing())
