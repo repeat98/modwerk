@@ -24804,19 +24804,27 @@
         "label": "Complex oscillator",
         "family": "Synth machines",
         "summary": "Buchla-style FM complex oscillator: wavefolder, CAR/MOD morph, SYMM skew and modulator feedback on a mono FLEX track.",
-        "overview": "CX OSC is a sixth machine-list row on FLEX tracks (Part signature CX,1). PLAYBACK sets pitch, ratio, index, fine tuning, fold amount and the folder input mix. SRC SETUP adds carrier and modulator morphs, index decay, fold symmetry, feedback and PWM skew. One CX OSC track per Part. Stock LFO page; no VOIC/CHRD. Unit coexistence with FM Synth has been reported by the submitter.",
+        "overview": "CX OSC is a mono FLEX-track complex oscillator with two-operator FM and a sine wavefolder. Its signal runs from modulator through FM into the carrier, then through the MIX input crossfade and FOLD amount. PLAYBACK sets PTCH, RATO, INDX, FINE, FOLD and MIX; FUNC+PLAYBACK opens SRC SETUP for CAR and MOD waveform morphs, DEC index decay, SYMM fold skew, FDBK and PWM cycle lean. Additional CX OSC tracks depend on available capacity; the unit ran three and refused more under load. It uses the stock LFO page and has no VOIC or CHRD page.",
         "highlights": [
-          "Sixth machine-list row: CX OSC on FLEX, signature CX,1, mono render.",
-          "Sine wavefolder on PLAYBACK FOLD and MIX; CAR/MOD sine→saw→square morph on SRC SETUP.",
-          "DEC index envelope with HOLD at 127; SYMM bipolar fold skew; FDBK on SRC SETUP E.",
-          "FUNC snaps on PTCH and RATO; LFO PMTR lists CAR, MOD, SYMM, FDBK and PWM (30–34)."
+          "Choose CX OSC from the FLEX machine list; the Part signature is CX,1. Additional CX OSC tracks depend on available capacity.",
+          "Blend carrier or modulator into the folder input with MIX, then set wavefolder amount with FOLD.",
+          "Morph CAR and MOD from sine through saw to square; DEC shapes index after each trig, with 127 holding it.",
+          "Use SYMM to skew the fold, FDBK for modulator feedback, and PWM for cycle lean or pulse width.",
+          "FUNC snaps PTCH and RATO; stock LFO PMTR includes CAR, MOD, SYMM, FDBK and PWM (30–34)."
         ],
         "usage": [
-          "Sync or trial CX OSC. Submitter reports it works beside FM Synth.",
-          "On a FLEX audio track: FUNC+SRC, or SELECT MACHINE TYPE, pick CX OSC (YES). Part signature reads CX.",
-          "PLAYBACK: PTCH, RATO, INDX, FINE, FOLD, MIX. SRC SETUP (FUNC+PLAYBACK): CAR, MOD, DEC, SYMM, FDBK, PWM.",
-          "Trig the track, tweak knobs, save the Part. Only one CX OSC track per Part is allowed."
-        ]
+          "On a FLEX audio track, press FUNC+SRC or open the machine list, choose CX OSC, then press YES.",
+          "On PLAYBACK, set PTCH and RATO, then raise INDX to hear FM sidebands; use FINE to tune in cents.",
+          "Set MIX to choose carrier or modulator at the folder input, then raise FOLD to add wavefolding.",
+          "Press FUNC+PLAYBACK for SRC SETUP: shape CAR and MOD, set DEC (127 holds index), then try SYMM, FDBK and PWM.",
+          "Trig the track and save the Part. Additional tracks depend on available capacity; the stock LFO can modulate CAR, MOD, SYMM, FDBK and PWM."
+        ],
+        "externalGuide": {
+          "url": "https://ilia-murzinov.github.io/octabam/reference/modules/cxosc.html",
+          "label": "Octabam CX OSC sound and control reference",
+          "note": "See the Octabam CX OSC sound and control reference.",
+          "detail": "See the signal path, full control ranges, modulation destinations and saved-Part behavior."
+        }
       },
       "controls": [
         {
@@ -24858,14 +24866,14 @@
           "name": "MIX",
           "default": 0,
           "count": 128,
-          "doc": "PLAYBACK F: folder input crossfade carrier vs mod morph.",
+          "doc": "PLAYBACK F: folder input crossfade; 0 = carrier, 127 = modulator solo. Set FOLD separately for fold amount.",
           "labels": null
         },
         {
           "name": "FDBK",
           "default": 0,
           "count": 128,
-          "doc": "SRC SETUP E: modulator feedback (requires SETUP_ALL machine flag on Modwerk).",
+          "doc": "SRC SETUP E: feeds the modulator back into itself; 0 = off. Turn up INDX to hear its effect.",
           "labels": null
         }
       ],
@@ -24948,7 +24956,7 @@
               "1. Sync or trial CX OSC. The submitter reports it works beside FM Synth.",
               "FUNC+SRC on a FLEX track, pick CX OSC, press YES. Part signature reads CX.",
               "PLAYBACK: PTCH RATO INDX FINE FOLD MIX. SRC SETUP: CAR MOD DEC SYMM FDBK PWM.",
-              "Trig the track and tune knobs. Only one CX OSC track per Part."
+              "Trig the track and tune knobs. Additional CX OSC tracks depend on available capacity; the 12 December unit run played three and refused more under load."
             ]
           },
           "screenshots": [
