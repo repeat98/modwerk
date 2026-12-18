@@ -52,6 +52,7 @@ describe('diagnostics from a visitor without an account',()=>{
 describe('private consented Octatrack diagnostics',()=>{
   it('requires the extra DT2 choice on both the saved consent and the request, for guests and members', async () => {
     const { call, env, db } = await fixture()
+    vi.useFakeTimers({ toFake: ['Date'] })
     for (const guest of [false, true]) {
       const request = (path: string, method: string, body: unknown) => guest
         ? handleCommunity(new Request('https://api.example.test/api/octatrack/diagnostics' + path, { method,
@@ -65,10 +66,13 @@ describe('private consented Octatrack diagnostics',()=>{
       } })).json()
       expect((await choose(version)).status).toBe(200)
       expect(await report(DT2_STATUS_VERSION)).toMatchObject({ stored: false })
-      expect((await choose(DT2_STATUS_VERSION)).status).toBe(200)
+      vi.setSystemTime(Date.now() + 1)
+      expect(await (await choose(DT2_STATUS_VERSION)).json()).toMatchObject({ enabled: true, version: DT2_STATUS_VERSION })
       expect(await report(version)).toMatchObject({ stored: false })
       expect(await report(DT2_STATUS_VERSION)).toMatchObject({ stored: true })
-      await choose(version)
+      // At the same instant, removing live status wins in either arrival order.
+      expect(await (await choose(version)).json()).toMatchObject({ enabled: true, version })
+      expect(await (await choose(DT2_STATUS_VERSION)).json()).toMatchObject({ enabled: true, version })
       expect(await report(DT2_STATUS_VERSION)).toMatchObject({ stored: false })
       const table = guest ? 'octatrack_guest_diagnostic_events' : 'octatrack_diagnostic_events'
       expect(db.prepare('SELECT consent_version FROM ' + table).all()).toEqual([{ consent_version: DT2_STATUS_VERSION }])
