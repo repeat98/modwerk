@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-export { CARD_SET, MWVS_STATUS_REQUEST, MWVS_STATUS_BYTES, mwvsPending, cardWriteVerdict } from '../src/engine/elekloader/card-write.ts'
+import { CARD_SET, cardWriteVerdict } from '../src/engine/elekloader/card-write.ts'
+export { CARD_SET, cardWriteVerdict }
+export { MWVS_STATUS_REQUEST, MWVS_STATUS_BYTES, mwvsPending } from '../src/engine/elekloader/card-write.ts'
 
 /** What to print for a verdict. */
 export function cardWriteNote(verdict) {
@@ -13,4 +15,16 @@ export function cardWriteNote(verdict) {
     default: return 'could not tell whether the kept set reached the card (this base does not report a pending save, or the read failed): ' +
       'stop the unit with a panel STOP before a power cycle.'
   }
+}
+
+/** The count in SELFTEST is the in-memory set's, even after a failed write (#2255).
+ * The result code can also belong to the previous Keep until this one reaches the card. */
+export function cardSetLine(record, flags) {
+  const { saved, savedCount, live } = record
+  const prefix = `card set ${saved}, ${savedCount} in set, ${live} live`
+  if (flags?.saving || saved === CARD_SET.saved)
+    return prefix + ' · ' + cardWriteNote(cardWriteVerdict(record, flags, saved))
+  if (saved === CARD_SET.saveFailed) return prefix + ' · ' + cardWriteNote('failed')
+  if (saved === CARD_SET.tooBig) return prefix + ' · ' + cardWriteNote('too-big')
+  return prefix
 }

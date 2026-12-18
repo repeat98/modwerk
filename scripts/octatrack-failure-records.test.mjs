@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { expect, it } from 'vitest'
 import { describeSaveFailure } from '../src/community/octatrack-diagnostics-contract.ts'
+import { cardSetLine } from './octatrack-card-write.mjs'
 import { monitor, readHealth } from './octatrack-soak.mjs'
 
 it('decodes the large set and the first sector beyond the available 149 KiB (#2255)', () => {
@@ -38,4 +39,21 @@ it('forgets a recovered pause and includes a new loader stall only once', () => 
   const failure = judge(read(99, 3, 0, 1), 120)
   expect(failure.reason).toBe('stall')
   expect(failure.frameTrace.map(r => r.ticks)).toEqual([0, 2, 3])
+})
+
+it('never labels a live six-module count as saved after a failed or incomplete Keep', () => {
+  const set = { saved: 8, savedCount: 6, live: 6 }
+  for (const flags of [undefined, { saving: true, failed: true }, { saving: false, failed: false }]) {
+    const line = cardSetLine(set, flags)
+    expect(line).toContain('card set 8, 6 in set, 6 live')
+    expect(line).toContain('card write failed')
+    expect(line).not.toContain('modules saved')
+  }
+  const last = { ...set, saved: 7 }
+  expect(cardSetLine(last, { saving: true, failed: false })).toContain('not on the card yet')
+  expect(cardSetLine(last, undefined)).toContain('could not tell')
+  expect(cardSetLine(last, { saving: false, failed: false })).toContain('kept on the card')
+  expect(cardSetLine({ ...last, live: 5 }, { saving: false, failed: false })).toContain('could not tell')
+  expect(cardSetLine({ ...last, saved: 1 }, { saving: false, failed: false })).toBe('card set 1, 6 in set, 6 live')
+  expect(cardSetLine({ ...last, saved: 9 }, undefined)).toContain('too big')
 })
