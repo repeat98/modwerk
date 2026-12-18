@@ -1,0 +1,1 @@
+Octatrack SDK: modwerk_flex.h lets a NATIVE_FLEX machine restart stock's FLEX reader at a chosen frame, read its sample and find the packet a render wrote. It is header only, so the base image does not grow. Measured in the emulator, not yet on a unit.
