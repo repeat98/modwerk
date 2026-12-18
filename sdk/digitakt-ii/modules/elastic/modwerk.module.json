@@ -126,7 +126,7 @@
     ]
   },
   "resources": {
-    "memoryBytes": 45849,
+    "memoryBytes": 48624,
     "fastBytes": null,
     "load": {
       "method": "hardware",
@@ -157,7 +157,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "The author reported correct SRC and playback on Digitakt II 0.4.0. The release controller restored LOOP and verified an identical USB reinstall alongside five other modules. The recording ended early at the author’s request. One earlier host check still expects the removed rate banks.",
+    "summary": "The author reported correct SRC and playback on Digitakt II 0.4.0. The release controller restored LOOP and verified an identical USB reinstall alongside five other modules. The recording ended early at the author’s request. All 21 host tests passed, including every MODE position.",
     "documentation": {
       "tutorial": {
         "title": "Try it",

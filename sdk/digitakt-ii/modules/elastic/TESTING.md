@@ -18,6 +18,18 @@ The release recording lasted about 65 seconds on one repeating pattern. A differ
 
 The base came from 97e3d0b01 with version 0.4.0 and USB machines enabled. OS image SHA-256 `3bb0eb0071b115021bd83e70a89583c0b0950b4a69d5f876af0310c0ea89a540`. LOOP 0.1.0-experimental.3 came from the module sources at 77dd836ec. USB package SHA-256 `d4810532623725ad9c11b5bbde03381ca02713c28bf49fd48ab84ea62f9ceb38`.
 
+### Test procedure: elastic 0.1.0-experimental.3, 2026-12-18
+
+Ran `npm run test:procedure -- digitakt-ii:elastic --package public/digitakt-ii-modules/elastic/0.1.0-experimental.3.mwrm --no-unit` at `f745915e1d3e`. Step 1 passed the module checks and step 3 identified the package above. The 50,200-byte download uses 48,624 bytes of the base's module pool, including alignment and loader overhead. The earlier linked image had a different layout.
+
+The generic runner has no automated Digitakt II checks for steps 2 and 4–10. No new unit work ran. The manual USB checks and the author's listening report above are the separate evidence for steps 11 and 12.
+
+| Case | Risk | How checked | Result |
+| --- | --- | --- | --- |
+| MODE boundaries | Display disagrees with player | Ran `python3 -B -m unittest discover` in this folder | All 21 passed. The native knob returns BEAT at 0–42, FLOW at 43–84 and GRAIN at 85–127. The previous assertion expected retired rate banks. |
+| Identical reinstall | Lose another module | Earlier 0.4.0 USB check | Six hashes unchanged |
+| Device loss during sync, removal with a saved kit and project reload | Missing machine after restore | Release hardware | Not run at the owner's request |
+
 ## Standalone USB on UM03
 
 **Earlier development build.** LOOP 0.1.0-experimental.3 installed over USB on the
@@ -208,9 +220,8 @@ LP13. The paired Digikit cold boot ran 13,058 blocks with no missing
 block, halt or block that failed to idle. The generic boot case did
 not select LOOP or verify audible output. LP14 has not run on the unit.
 
-The export links into an image. The shipping USB loader cannot install
-the machine record and player as a standalone package. Release still
-requires installer support and full qualification on the shipping build.
+LP14 used the linked export. The 0.3.1 loader could not install the player
+separately. The 0.4.0 check above used the standalone USB package.
 
 ### Test procedure: elastic 0.1.0-experimental.3, 2026-12-18
 
@@ -374,239 +385,6 @@ machines alongside LOOP, linked voices, sample locks, song changes,
 cropped and reverse loops, fades, sustained multi-track load and long-run
 sync on hardware. Check old Elastic kits with G fully left before playing.
 
-## Previous Elastic checks, 17 December 2026
+## Earlier Elastic prototypes
 
-Elastic 0.1.0-experimental. **Single-track hardware check only.**
-The owner listening report and full hardware qualification are pending.
-
-## EL09 on a Digitakt II, 17 December 2026
-
-**Agent observations.** Private OS 1.17 build from `cde639af8590` with
-the 0.3.1 development controller. Two builds matched. The sound-chip
-section and emulated DSP image were byte-identical to EL08. The different
-controller permits panel input and adds TESTGRAIN to the SRC list.
-
-| Item | Identity |
-| --- | --- |
-| Development base | `a108eedbc72eb55455b7599eee06800f984fc09e29ab1ce7bd6b88738d310fe6` |
-| EL09 image | `15b29882e58282f6dff020658baa7a018141c8cdf4e0f42ff3b7b8ede125b767` |
-| USB controller after restart | `631317fb`, 155,872 bytes, flash boot, remote enabled |
-| Original 0.3.1 controller | `94259076`, 147,276 bytes |
-
-The same procedure as EL08 stopped at step 1 after seven seconds. No
-browser package pin or author qualification. Independent checks passed
-for the USB bindings, 39 link tests and the coupled emulator. The panel
-test reached type 9 and paused and resumed GRAIN with no missing blocks.
-The Python and site senders produced the same 1,146 USB messages.
-
-After the owner requested installation, USB acknowledged the complete
-transfer to the physical upgrade prompt. The link cannot confirm a flash.
-After restart the controller reported EL09's expected identity and the
-same five enabled, live modules with matching package hash prefixes at
-generation 173. The image hash identifies the local file sent. USB
-reports the controller identity, not a readback of the whole OS.
-
-| Case | What ran | Observation |
-| --- | --- | --- |
-| Find Elastic on the panel | On T16, hold FUNC, hold SRC, release FUNC, move down to ELASTIC, press YES and release SRC | Releasing SRC early closed the list. ELASTIC followed TESTGRAIN. The page showed MODE, HOLD and BARS |
-| Catch a grain in flight | A01 at 120 BPM, T16, sample A15, GRAIN, hold TRIG 16 and push and turn E up, then back | The screen showed 11 ms, then OFF. Across the held interval the left channel correlated at 1.00000 to five decimals at 512 frames (10.67 ms). After release it fell to 0.47092 in the measured window |
-| Output and short-term load | Dedicated 48 kHz stereo USB input, 192,512 frames during that gesture | Both channels peaked at 0.095 full scale. No nonfinite samples or stream warnings. Whole-engine peak since boot at handoff was 331,657 of 666,667 DSP cycles (49.75%) and 67.3% controller audio load |
-| Handoff | Recheck USB identity, inventory and SRC | EL09 remained on flash, all five restored modules live. T16 left on Elastic with GRAIN, sample A15 and HOLD off |
-
-The peak includes other work since boot. It cannot measure the cost of
-Elastic alone or establish a track limit. No Keep or explicit project
-save. Working-kit recall, removal and restoring 0.3.1 remain untested.
-
-
-The [original host results](https://github.com/repeat98/modwerk/blob/cde639af859056acee91839920456a5c4062e9d0/sdk/digitakt-ii/modules/elastic/TESTING.md#reproduce-the-host-checks) cover the retired rate banks. Run `python3 -B -m unittest discover` from this folder for the current host suite.
-
-## EL08 performance and HOLD, 17 December 2026
-
-**Agent checks on a private build.** OS 1.17 and base 0.3.1 (`7747115e`),
-from `ddbaf6bcb` with the EL08 changes. Two independent links produced SHA-256
-`275aae27cb173a6b4bb0330ec19020959d4387c4a8ca9b1a81dcc748bddbb442`.
-Controller CRC `a167e09c` over 149,112 bytes. Elastic occupies 36,736 bytes
-(1,832 controller, 6,488 player code, 28,416 data). The extra 1 KiB of data
-is one smoothstep curve shared by all tracks. The 64-frame history now
-works in either direction at unity pitch.
-
-### Isolated player cost
-
-Digikit `70102087e`, 16 stereo tracks, summed instructions per 32 frames.
-Same generated inputs and method as EL07 below. These figures exclude the
-mixer, effects and other engine work. They cannot establish hardware load.
-
-| EL07 to EL08 | Blocks | Mean | Peak |
-| --- | ---: | ---: | ---: |
-| BEAT, 120 to 102 BPM | 3,528 | 140,764 → 139,812 | 342,016 → 330,096 |
-| FLOW, 120 to 102 BPM | 3,528 | 141,890 → 140,568 | 161,495 → 160,614 |
-| GRAIN, 120 to 102 BPM | 3,528 | 197,523 → 194,730 | 263,744 → 261,152 |
-| BEAT, 120 BPM | 96 | 129,660 → 130,298 | 129,922 → 130,562 |
-| GRAIN, 120 BPM | 96 | 144,309 → 138,828 | 147,712 → 143,840 |
-| GRAIN, 120 to 144 BPM | 96 | 240,221 → 188,062 | 260,384 → 259,040 |
-| Mixed modes, pitch changes and retriggers | 96 | 145,219 → 144,745 | 177,112 → 176,693 |
-| GRAIN, 120 to 144 BPM | 2,500 | 250,404 → 193,730 | 260,384 → 259,040 |
-| GRAIN, 120 BPM | 3,000 | 146,360 → 140,357 | 260,320 → 257,120 |
-| Mixed modes, pitch changes and retriggers | 3,000 | 152,883 → 152,015 | 216,866 → 211,848 |
-
-Over the entire faster GRAIN bar, mean work fell 22.6% and peak work
-fell 0.5%. At matching tempo BEAT cost about 0.5% more in the short test.
-
-All 17 original short runs and three 102 BPM bars matched EL07 exactly
-for audio and playback positions. For the last three rows run each
-player's `render` separately with (`fast`, 2500), (`grain1`, 3000) and
-(`mixed`, 3000). Sum across voices for each block. Positions matched
-throughout. Both 3,000-block runs were bit-identical. In the 144 BPM bar
-the largest absolute float difference was 8 × 10⁻¹⁷, with identical
-samples rounded to signed PCM16.
-
-In two additional forward runs with noise on alternating tracks, check
-each even advance from 2 to 64 frames, then change pitch during the fade.
-The previous and new players agreed exactly until the pitch changes.
-Restoring the outgoing interpolator produced differences up to 3.66 × 10⁻⁷
-full scale (below 1/32 of one 16-bit step). All positions still matched.
-The original comparisons continue to require exact samples.
-
-### Panel and player checks
-
-Cold boot the linked image with Digikit's one-second test tone card. Choose
-Elastic on T1, press YES twice and open SRC. The images in `media/` are
-the emulated screen. The coupled controller and DSP returned no missing
-blocks or halts in the following takes. Each had finite audio on both sides.
-
-| Risk | Check | Result |
-| --- | --- | --- |
-| E still moves the sample start | Trigger BEAT, move E through 2.7 and 11 ms, then OFF | Both sides paused at 52,608 quarter-frames. After release both advanced to 157,184 and 179,072 |
-| A pitch turn moves the grain | Trigger GRAIN, move E through 2.7 and 5.3 ms, turn A and release E | Both sides held at 54,272 quarter-frames and advanced together after release |
-| E near maximum causes a silent trig | Retrigger with HOLD at 11 and 64 ms | Both sides played at phase zero, including with E at 120 |
-| A held repeat drifts | Isolated player, start with E active, alternate T1 and T16, compare two settled cycles at each length | All eight periods repeated exactly on both sides. OFF restored phase advance |
-| Changing length while playing breaks release | Catch after note-on, shorten 64 to 2.7 ms, move TUNE, release | Isolated GRAIN test kept a common nonzero anchor. Additional sweeps across the eight C slots included tempo changes and deferred transitions |
-
-The test procedure and the developer's outstanding checks are recorded
-at the end. The EL08 runs were emulator-only.
-
-### Reproduce the EL08 comparison
-
-Use Node 24 and a local Digikit checkout with NumPy and its native SHARC
-library built. Use the packed DSP image from stock OS 1.17 and a matching
-`coupled-run --dump-dsp` state with track 1 playing a forward SAMPLE at
-zero tuning. The run here used Digikit's one-second test tone card,
-NO, then trig 1 held for 39 million controller instructions after a
-58 million instruction wait. Keep both inputs outside the repository.
-From the Elastic folder, with `DK` pointing to Digikit, run
-
-```sh
-git show ddbaf6bcb:sdk/digitakt-ii/modules/elastic/src/player.sharc > /tmp/elastic-el07.sharc
-PYTHONPATH="$DK" "$DK/.venv/bin/python" -B reference/multitrack.py \
-  --image "$IMAGE" --state "$STATE" --baseline /tmp/elastic-el07.sharc --full-bar
-```
-
-Omit `--full-bar` for the short comparisons. The script assembles both
-sources with the repository assembler, loads their own initialized data,
-and replaces the test voice's sample with generated audio. It stops on
-a failed return, silence, nonfinite output, stereo drift or an unexpected
-change in audio or positions. For the historical EL07 comparison, use
-its checkout and the EL06 baseline from `25f36ae6b`.
-
-## EL07 multitrack cost, 17 December 2026
-
-The largest saving came when the loop already fit the tempo. On 16 stereo
-tracks at 120 BPM, GRAIN took 40% fewer player instructions on average.
-At 102 BPM the saving was under 1%. BEAT still had the busiest single
-block when the drum attacks lined up.
-
-These are isolated **player instructions per 32 frames** in Digikit
-`a9ac81377`, including the linked call and stock sample reader. They
-exclude the mixer, effects, controller and other engine work. Do not add
-these figures to the whole-engine numbers below or use them to set a
-hardware track limit.
-
-| 16 stereo tracks, EL06 to EL07 | Blocks | Mean | Peak |
-| --- | ---: | ---: | ---: |
-| BEAT, 120 to 102 BPM | 3,528 | 141,176 → 140,764 | 355,008 → 342,016 |
-| FLOW, 120 to 102 BPM | 3,528 | 142,358 → 141,890 | 162,129 → 161,495 |
-| GRAIN, 120 to 102 BPM | 3,528 | 199,135 → 197,523 | 263,712 → 263,744 |
-| BEAT, 120 BPM | 96 | 137,981 → 129,660 | 140,421 → 129,922 |
-| FLOW, 120 BPM | 96 | 135,883 → 126,140 | 159,251 → 129,598 |
-| GRAIN, 120 BPM | 96 | 240,075 → 144,309 | 260,160 → 147,712 |
-| GRAIN, 120 BPM with pitch changes | 96 | 240,041 → 168,233 | 260,160 → 261,144 |
-| GRAIN, 120 to 144 BPM | 96 | 240,075 → 240,221 | 260,160 → 260,384 |
-| Mixed modes, pitch changes and retriggers | 96 | 153,606 → 145,219 | 195,894 → 177,112 |
-
-For each block, call voices 0 through 31 in order and sum their costs
-before taking the peak. The 1, 4 and 8 track rows in the script use
-the first 2, 8 and 16 calls of the same block. In the mixed run the
-peaks for those groups were 19,356 → 8,767, 60,532 → 60,340 and
-98,106 → 92,315. The 96-block excerpts cover 64 ms from note-on.
-They miss later peaks such as BEAT at block 2,300 of the full bar.
-
-All 17 short runs and three full bars matched EL06 bit for bit on
-every voice before mixing. The two sides stayed together in fractional
-position, whole position and playing flag after each block. This checks
-for changes relative to EL06. It cannot catch a fault common to both.
-
-- On a coincident read, moving TUNE can make the old and new heads
-  diverge. The mixed test alternates the stereo probe with seeded noise,
-  changes the pitch for two blocks out of 24 and retriggers tracks one
-  at a time with a different mode. Some pitch changes raise the peak
-  even when the average falls.
-- Short and long delays use different parts of the history buffer.
-  Two 34-block runs assigned each even delay from 2 to 64 frames to a
-  stereo pair and checked the tap before moving TUNE. Cutting the two-block
-  warm-up changed the first samples after the next join, so both blocks
-  remain. G64 and G112 retain the original reciprocal calculation.
-- The tempo test changed the step length three times. G24 ran for
-  96 blocks and G64 and G112 for 180 each. The 18 host tests also passed.
-
-EL07 linked twice with the same SHA-256
-`2cf2aaae5ca37bc95ac9de3cd2352c21dde0d0a115ca04cb05d97f5c11de1c85`
-on base 0.3.1 (`7747115e`), OS 1.17. Total allocation is 34,266 bytes
-including 1,282 controller bytes, 5,592 player code bytes and the same
-27,392 data bytes as EL06. The manifest fingerprints the compact JSON
-map of SHA-256 digests keyed by `build.json`, `src/main.c` and
-`src/player.sharc` in that order.
-
-In a separate coupled controller and DSP run, cold-boot EL07 with the
-one-second tone on track 1. Select Elastic via FUNC + SRC, then trig 1.
-From the saved boot point, repeat with C changed before triggering.
-The leading voice latched BEAT, FLOW, GRAIN and G24 in separate takes.
-Both sides ended each excerpt at matching read positions. Each take
-produced audio with zero missing blocks, halts or nonfinite samples.
-These short single-track runs check the link and panel path only.
-
-[EL06 processing cost and regression cases](https://github.com/repeat98/modwerk/blob/6709113dbe61de6457afd9da1a8ff9d9b9437cdd/sdk/digitakt-ii/modules/elastic/TESTING.md#el06-processing-cost) remain in the earlier report.
-
-## Test procedure and remaining work
-
-### Test procedure: elastic 0.1.0-experimental, 2026-12-17
-
-`npm run test:procedure -- digitakt-ii:elastic --package <EL08.syx> --no-unit`
-stopped in step 1 after five seconds. The manifest and board checks passed.
-`npm run module:doctor -- elastic` found no pinned browser package and the
-publication check requires author hardware evidence. Steps 2–12 did not
-run. The EL08 image identification, measurements, emulator runs and edge
-cases above were checked independently.
-
-On 17 December, a separate read-only USB check found base 0.3.1,
-controller `94259076`, five restored modules and generation 173.
-The USB package builder rejected `core_machines`. A controller-only RAM
-boot cannot install the sound-chip player. Rebuilding the original 0.3.1
-image locally reproduced the saved installer byte for byte.
-
-### Developer listening and hardware checks
-
-**Listening report pending for EL09.** Use the README's
-planned check only after confirming the running build. In particular,
-listen for a click when catching a transient or shortening a held grain,
-and check whether release and retrigger feel predictable.
-
-| Remaining case | Risk | Status |
-| --- | --- | --- |
-| Drum attacks, complex stereo recordings and pitched trigs | Flams, phase changes and audible seams | Desktop and emulator only |
-| Shortened LEN, reverse and repeated loop endpoints | Native seeks use the full sample | Unsupported in this prototype |
-| Tempo changes, swing, track speed, parameter locks and retriggers | Timing moves or resets | Not tested on the unit |
-| Multiple tracks at the busiest setting and alongside other modules | Peak cycle cost and dropouts | Isolated 16-track player comparison only. Full mix and hardware pending |
-| Kit reload, project reload, removal while selected and restart | Saved tracks lose their machine | Not tested |
-| USB trial, interrupted transfer, reconnect, Undo, soak and restart | Restore the starting inventory and project | Blocked by the machine registration limit |
-
-The EL09 installation and live gesture checks above do not qualify a release.
+[EL06 through EL09 observations, costs and limits](https://github.com/repeat98/modwerk/blob/6709113dbe61de6457afd9da1a8ff9d9b9437cdd/sdk/digitakt-ii/modules/elastic/TESTING.md#previous-elastic-checks-17-december-2026) cover the retired rate banks and earlier play modes. They describe the original experimental release only.
