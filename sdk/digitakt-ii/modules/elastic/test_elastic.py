@@ -24,7 +24,7 @@ class Elastic(unittest.TestCase):
     def tearDownClass(cls):
         cls.work.cleanup()
 
-    def test_native_mode_labels_in_each_rate_bank(self):
+    def test_native_mode_labels_cover_the_three_selector_ranges(self):
         module = Path(__file__).resolve().parent
         include = module.parents[2] / 'machines/digitakt-ii/include'
         if not (include / 'mk2/machines.h').is_file():
@@ -48,13 +48,8 @@ int main(void) {
                         '-x', 'c', '-', '-o', str(check)], input=source, text=True, check=True)
         labels = subprocess.check_output([str(check)], text=True).splitlines()
         self.assertEqual(labels[0], 'MODE')
-        for c, label in enumerate(labels[1:]):
-            slot = (c % 32) // 4
-            if c < 32:
-                expected = ('BEAT', 'BEAT', 'FLOW', 'FLOW', 'GRAIN', 'G24', 'G64', 'G112')[slot]
-            else:
-                expected = 'BBFFGSML'[slot] + ('1/2', '2x', '1/4')[c//32 - 1]
-            self.assertEqual(label, expected)
+        # SRC MODE selects BEAT at 0–42, FLOW at 43–84 and GRAIN at 85–127.
+        self.assertEqual(labels[1:], ['BEAT'] * 43 + ['FLOW'] * 42 + ['GRAIN'] * 43)
 
     def test_hold_labels(self):
         module = Path(__file__).resolve().parent
