@@ -183,20 +183,15 @@ describe('private device push', () => {
     db.prepare('INSERT INTO users(id,display_name,github_id,github_login) VALUES(?,?,?,?)').run('github-developer', '@synthetic', '4242', 'synthetic')
     db.prepare("INSERT INTO auth_accounts(id,accountId,providerId,userId,createdAt,updatedAt) VALUES(?,?,'github',?,?,?)").run('github-link', '4242', owner.id, new Date().toISOString(), new Date().toISOString())
     await call('/push/subscriptions', 'POST', { topic: 'activity', subscription: receiver.subscription }, owner.session)
-    db.prepare("INSERT INTO notifications(id,user_id,kind,actor_id,module_id) VALUES(?,?,'module_rating',?,'miniverb')").run('linked', 'github-developer', actor.id)
+    db.prepare("INSERT INTO notifications(id,user_id,kind,actor_id,module_id) VALUES(?,?,'module_like',?,'miniverb')").run('linked', 'github-developer', actor.id)
     expect(count(db)).toBe(1); expect(await dispatchPush(env, env.DB!)).toEqual({ sent: 1 })
-    db.prepare("INSERT INTO notifications(id,user_id,kind,actor_id,module_id) VALUES(?,?,'module_rating',?,'repitch')").run('revoked', 'github-developer', actor.id)
+    db.prepare("INSERT INTO notifications(id,user_id,kind,actor_id,module_id) VALUES(?,?,'module_like',?,'repitch')").run('revoked', 'github-developer', actor.id)
     db.prepare("DELETE FROM auth_accounts WHERE id='github-link'").run()
     expect(await dispatchPush(env, env.DB!)).toEqual({ sent: 0 }); expect(captured).toHaveLength(1)
     // A member who verified the developer identity while signed in with email or Google is linked to it (#2546).
     db.prepare("INSERT INTO developer_member_links(developer_id,member_id) VALUES('github-developer',?)").run(owner.id)
-    db.prepare("INSERT INTO notifications(id,user_id,kind,actor_id,module_id) VALUES(?,?,'module_rating',?,'tapeecho')").run('verified-link', 'github-developer', actor.id)
+    db.prepare("INSERT INTO notifications(id,user_id,kind,actor_id,module_id) VALUES(?,?,'module_like',?,'tapeecho')").run('verified-link', 'github-developer', actor.id)
     expect(await dispatchPush(env, env.DB!)).toEqual({ sent: 1 }); expect(captured).toHaveLength(2)
-    // A single bookmark stays in the bell: its queued push is dropped unsent, while its milestone is pushed.
-    db.prepare("INSERT INTO notifications(id,user_id,kind,actor_id,module_id) VALUES(?,?,'module_like',?,'tapeecho')").run('bookmark', 'github-developer', actor.id)
-    expect(count(db)).toBe(1); expect(await dispatchPush(env, env.DB!)).toEqual({ sent: 0 }); expect(count(db)).toBe(0); expect(captured).toHaveLength(2)
-    db.prepare("INSERT INTO notifications(id,user_id,kind,module_id,excerpt) VALUES(?,?,'module_milestone','tapeecho','likes:10')").run('milestone', 'github-developer')
-    expect(await dispatchPush(env, env.DB!)).toEqual({ sent: 1 }); expect(captured).toHaveLength(3)
   })
   it('retries failures, claims concurrent work once, and drops expired endpoints', async () => {
     const { call, member, env, db } = await fixture(), admin = await member('retryadmin', true), receiver = await device('retry')

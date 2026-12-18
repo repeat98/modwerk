@@ -6,7 +6,7 @@
 
 No firmware is read: the harness is sdk/octatrack/tools/dsp_gate.py, a synthetic image and dsp_host, whose
 allocator hands the instance Y:$4000 (an FX2-sized slot). Knobs arrive as value << 16; MODE is slot 6 (bits 16-23
-of r6+$c); the tempo word, tempo24 << 8, is r6+$13 and the trig word r6+$12 (negative in a trig's frame). What
+of r6+$c); the tempo word, tempo24 << 8, is r6+$13 and the trig word r6+$12 (bit 15 in a trig's frame). What
 this cannot see: the composed image, the real dispatcher and allocator, the panel and the sound on a unit.
 
 Gates:
@@ -43,7 +43,7 @@ import reference as R  # noqa: E402
 SOURCE = HERE / "engine.asm"
 STATE_LAST = 0x5f
 NAMES = {n.lower(): i for i, n in enumerate(R.KNOBS)}
-TRIG = 0x800000     # the trig word: bit 15 of the frame record's halfword, published << 8
+TRIG = 0x008000     # bit 15 of the DSP word at FX2 r6+$12, as measured for SHRED
 
 
 def knobs(base=R.DEFAULTS, **kw):
@@ -156,6 +156,51 @@ def main():
             w = words(120, trig=trig)
             r = G.run(asm, [G.Instance(left, sr, knobs=row)], image=lane, pwords=w["pwords"], tag="lane")
             gate.same(name, r.outputs[0], R.render(left, sr, {0: row}, raw=w["raw"], stream=stream)[:2])
+
+        # An audible boundary in the actual DSP, independent of the model. With one silent
+        # channel each mono repeat ducks the other. At full density and minimum LEN
+        # it begins two steps after PLAY, then every four. Only the first block is
+        # stopped. No further trigs can hide a clock that loses a fraction each tick.
+        frames = 16 * 20000
+        level = 1 << 20
+        left = [level + 1] + [level] * (frames - 1)
+        row = knobs(dens=127, size=4, len=0, vary=0, mix=127)
+        sig = G.Instance(left, [0] * frames, knobs=row)
+        wave = G.run(asm, [sig], image=lane, pwords=words(134)["pwords"], tag="grid").outputs[0][0]
+        edges = [i for i in range(1, frames) if wave[i] < level * .99 <= wave[i - 1]]
+        # Round each absolute deadline down to a sample, then up to the next dispatch.
+        due = [16 + ((k * 15 * G.FS // 134 + 15) // 16) * 16 for k in range(2, 66, 4)]
+        gate("2 134 BPM, continuous loop: every repeat lands in the correct DSP block",
+             edges == due, str([i - j for i, j in zip(edges, due)]))
+
+        # A late first hit on a loop track must move the following boundaries by
+        # the same amount, even when PLAY arrived first. Use the actual frame bit
+        # and a nonzero sample offset in a split call. Count ticks, not gated hits.
+        for size, d in ((0, 4), (2, 3), (4, 1)):
+            model = R.Model()
+            p = R.pblock(knobs(size=size, dens=0), {0x13: tempo(134)})
+            model.call([(0, 0)] * 16, p, stopped=1)
+            for _ in range(25):
+                model.call([(0, 0)] * 16, p, stopped=0)
+            hit = {**p, 0x12: 0x008500}
+            model.call([(0, 0)] * 5, hit, a=0)
+            model.call([(0, 0)] * 11, hit, a=1)
+            deadlines = []
+            model.tick = lambda step: deadlines.append(sample)
+            calls = range(11, 40 * G.FS, 16)
+            for sample in calls:
+                model.call([(0, 0)] * 16, p)
+            # Derive the number of expected ticks independently. A clock that
+            # stops early can still agree with a prefix of the expected sequence.
+            want = []
+            while True:
+                due = (len(want) + 1) * 15 * G.FS // (134 * d)
+                if due > calls[-1]:
+                    break
+                want.append(due)
+            gate(f"3 {d} ticks per step after a late trig: every tick within one call for 40 seconds",
+                 len(deadlines) == len(want) and all(0 <= got - due < 16 for got, due in zip(deadlines, want)),
+                 f"{len(deadlines)} of {len(want)} expected ticks")
 
         bps = G.FS / 16
         twice = flagged(sl, lambda b: 1.5 * bps <= b < 2.2 * bps or 3.7 * bps <= b < 3.76 * bps)

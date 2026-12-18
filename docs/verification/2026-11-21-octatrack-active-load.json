@@ -668,7 +668,8 @@
           ]
         }
       ],
-      "reboundReleasePackageSha256": "ba32f3bb59a18aa4342b7ad927ef547c8aafd6e1253c402f3f731611e92a41dc"
+      "reboundReleasePackageSha256": "ba32f3bb59a18aa4342b7ad927ef547c8aafd6e1253c402f3f731611e92a41dc",
+      "dspOnlyReleasePackageSha256": "6f6f9d212745c8ae235a5ee4f6be936f919bb54b4c73bd05d4111c81a3af013a"
     },
     {
       "module": "usb-audio-out-tracks-main-cue",

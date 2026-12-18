@@ -7,7 +7,8 @@ import type { DeviceLog } from '../engine/elekloader/device-log'
 import { PARTLY_RESTORED, restoreDiagnostic } from '../engine/elekloader/restore-outcomes'
 import { browserRequestsPrivacy, countOctatrackAction } from './usage'
 import { diagnosticClient } from './diagnostic-client'
-import { OCTATRACK_DIAGNOSTICS_VERSION, DIAGNOSTICS_GUEST, syncFailureReason, DIAGNOSTIC_USB_EVENTS, type PreLinkFailure, type DiagnosticLogMachine, DEVICE_LOG_INCIDENTS, DEVICE_LOG_LOADS, type SiteDiagnosticEvent, type DiagnosticConsent, type DiagnosticLive, type OctatrackDiagnostic } from './octatrack-diagnostics-contract'
+import type { Dt2Reporter } from './dt2-status'
+import { DT2_STATUS_VERSION, OCTATRACK_DIAGNOSTICS_VERSION, DIAGNOSTICS_GUEST, syncFailureReason, DIAGNOSTIC_USB_EVENTS, type PreLinkFailure, type DiagnosticLogMachine, DEVICE_LOG_INCIDENTS, DEVICE_LOG_LOADS, type SiteDiagnosticEvent, type DiagnosticConsent, type DiagnosticLive, type OctatrackDiagnostic } from './octatrack-diagnostics-contract'
 import { subscribeSiteDiagnosticEvents, collectBrowserDiagnosticEvents } from './site-diagnostic-events'
 
 /** A visitor's random ID (DIAGNOSTICS_GUEST): made only when they agree to share, removed when they stop, kept in this
@@ -25,11 +26,12 @@ function guestId(make = false) {
   } catch { return '' }
 }
 const guestHeaders = (member: string | null): Record<string, string> => member === DIAGNOSTICS_GUEST ? {'X-Modwerk-Diagnostics-Guest': guestId()} : {}
-export interface DiagnosticPreference { accountId: string | null; available: boolean; enabled: boolean; ready: boolean; busy: boolean; error: string; notice: string; hasChoice: boolean; saved: boolean; lastSent: string | null }
+export interface DiagnosticPreference { dt2Status?: boolean; accountId: string | null; available: boolean; enabled: boolean; ready: boolean; busy: boolean; error: string; notice: string; hasChoice: boolean; saved: boolean; lastSent: string | null }
 const listeners = new Set<() => void>()
 const locallyStopped = new Set<string>()
+const stoppedLive = new Set<string>()
 /** `hasChoice`: a choice that hasn't expired, under any text version, so the invitation stays away. `saved`: any earlier choice, whose reports can still be deleted. */
-const choice = (saved: DiagnosticConsent) => ({ hasChoice: !!saved.changedAt && Date.parse(saved.expiresAt ?? '') > Date.now(), saved: !!saved.changedAt })
+const choice = (saved: DiagnosticConsent) => ({ dt2Status: saved.enabled && saved.version === DT2_STATUS_VERSION, hasChoice: !!saved.changedAt && Date.parse(saved.expiresAt ?? '') > Date.now(), saved: !!saved.changedAt })
 let snapshot: DiagnosticPreference = {accountId:null,available:false,enabled:false,ready:false,busy:false,error:'',notice:'',hasChoice:false,saved:false,lastSent:null}
 let owner: string | null = null, blocked = false, expires = 0
 let preferenceRevision = 0
@@ -39,24 +41,29 @@ let healthRead: AbortController | undefined
 const publish = (value: Partial<DiagnosticPreference>) => { snapshot = {...snapshot,...value}; listeners.forEach(listener=>listener()) }
 export const diagnosticPreference = () => snapshot
 export const subscribeDiagnosticPreference = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener) } }
-export async function changeDiagnosticSharing(enabled: boolean) {
+export async function changeDiagnosticSharing(enabled: boolean, dt2Status = false) {
+  const version = enabled && dt2Status ? DT2_STATUS_VERSION : OCTATRACK_DIAGNOSTICS_VERSION
   if (!owner || !accountApi?.current() || !snapshot.ready || snapshot.busy || enabled && browserRequestsPrivacy()) return false
   const member = owner, client = accountApi, currentGeneration = generation, revision = ++preferenceRevision
   const current = () => owner === member && generation === currentGeneration && preferenceRevision === revision && client.current()
+  const stopLive = enabled && !dt2Status && snapshot.dt2Status
+  if (stopLive) stoppedLive.add(member)
   if (!enabled) { locallyStopped.add(member); blocked = true; transfer?.abort(); healthRead?.abort(); publish({enabled:false}) }
   publish({busy:true,error:'',notice:''})
   try {
     if (member === DIAGNOSTICS_GUEST && !guestId(enabled)) { if (enabled) throw new Error('Enable site storage to share diagnostics without an account.'); publish({notice:'Sharing stopped. Your shared diagnostics were deleted.'}); return true }
-    const saved = await client.request<DiagnosticConsent>('/octatrack/diagnostics/consent',{method:'PUT',headers:{'Content-Type':'application/json',...guestHeaders(member)},body:JSON.stringify({enabled,version:OCTATRACK_DIAGNOSTICS_VERSION})})
+    const saved = await client.request<DiagnosticConsent>('/octatrack/diagnostics/consent',{method:'PUT',headers:{'Content-Type':'application/json',...guestHeaders(member)},body:JSON.stringify({enabled,version})})
     if (!current()) return false
-    if (saved.accountId !== member || !enabled && saved.enabled || enabled && (!saved.enabled || saved.version !== OCTATRACK_DIAGNOSTICS_VERSION || !(Date.parse(saved.expiresAt ?? '') > Date.now()))) throw new Error('Your sign-in or diagnostic choice changed in another tab. Refresh and try again.')
+    if (saved.accountId !== member || !enabled && saved.enabled || enabled && (!saved.enabled || saved.version !== version || !(Date.parse(saved.expiresAt ?? '') > Date.now()))) throw new Error('Your sign-in or diagnostic choice changed in another tab. Refresh and try again.')
+    stoppedLive.delete(member)
     if (enabled && saved.enabled) locallyStopped.delete(member)
     if (member === DIAGNOSTICS_GUEST && !saved.enabled) try { localStorage.removeItem(GUEST_KEY) } catch { /* the server holds nothing under it any more */ }
     blocked = !saved.enabled; expires = Date.parse(saved.expiresAt ?? '')
     publish({enabled:saved.enabled,ready:true,available:true,...choice(saved),notice:saved.enabled?'Diagnostics sharing is on.':'Sharing stopped. Your shared diagnostics were deleted.',...(!saved.enabled ? {lastSent:null} : {})})
     return true
   } catch (error) {
-    if (current()) publish({error:enabled ? error instanceof Error ? error.message : 'Couldn’t enable diagnostics.' : 'Sharing stopped on this page. I couldn’t confirm deletion on the server; please try Stop sharing and delete again.'})
+    if (current() && stopLive) publish({error:'Live Digitakt II readings stopped on this page. Couldn’t save the change. Try Stop sharing live readings again.'})
+    else if (current()) publish({error:enabled ? error instanceof Error ? error.message : 'Couldn’t enable diagnostics.' : 'Sharing stopped on this page. I couldn’t confirm deletion on the server; please try Stop sharing and delete again.'})
   } finally { if (preferenceRevision === revision) publish({busy:false}) }
   return false
 }
@@ -72,8 +79,9 @@ let linkFailures: ((failure: PreLinkFailure) => void) | undefined
  * most once in ten minutes. */
 export function reportLinkFailure(failure: PreLinkFailure) { try { linkFailures?.(failure) } catch { /* Diagnostics never affect USB work. */ } }
 
-/** The running collector's way to take another machine's log (DIAGNOSTIC_LOG_MACHINES); none while none runs. */
-let machineLogs: { wanted: () => boolean; send: (machine: DiagnosticLogMachine, log: DeviceLog, set: { crc: number; bytes: number } | null) => Promise<void> } | undefined
+/** A new reporter for every consent scope keeps a previous user's last reading out of a reconnect. */
+export function dt2Reporter() { return machineLogs?.reporter() }
+let machineLogs: { reporter: () => Dt2Reporter | undefined; wanted: () => boolean; send: (machine: DiagnosticLogMachine, log: DeviceLog, set: { crc: number; bytes: number } | null) => Promise<void> } | undefined
 /** Whether a machine's page should read its unit's log now: only while the member or visitor shares diagnostics, so a
  * page reads nothing for this before consent. */
 export function deviceLogWanted() { try { return !!machineLogs?.wanted() } catch { return false } }
@@ -92,11 +100,18 @@ export function collectOctatrackDiagnostics(memberId: string, link: OctatrackLin
   const requests = new AbortController()
   const currentGeneration = ++generation, client = accountApi = scopedApi(), busy = snapshot.busy
   owner = memberId; blocked = locallyStopped.has(memberId); expires = 0
-  publish({accountId:memberId,available:false,enabled:false,ready:false,busy,error:'',notice:'',hasChoice:false,saved:false,lastSent:null})
+  publish({dt2Status:false,accountId:memberId,available:false,enabled:false,ready:false,busy,error:'',notice:'',hasChoice:false,saved:false,lastSent:null})
   const current = () => !stopped && generation === currentGeneration && owner === memberId && client.current()
   const allowed = () => current() && snapshot.enabled && !blocked && expires > Date.now() && !browserRequestsPrivacy()
+  const liveAllowed = () => allowed() && snapshot.dt2Status && !snapshot.busy && !stoppedLive.has(memberId)
+  let liveRequest: AbortController | undefined, report: Dt2Reporter | undefined
   let siteCleanup: (() => void) | undefined
   const syncSiteCollection = () => {
+    if (!liveAllowed()) {
+      report = undefined
+      liveRequest?.abort()
+      for (let i = queue.length - 1; i >= 0; i--) if (queue[i].event === 'dt2_status') queue.splice(i, 1)
+    }
     if (!allowed()) { siteCleanup?.(); siteCleanup=undefined; return }
     if (siteCleanup) return
     const unsubscribe=subscribeSiteDiagnosticEvents(event=>send(event),allowed)
@@ -138,10 +153,13 @@ export function collectOctatrackDiagnostics(memberId: string, link: OctatrackLin
       while (queue.length && allowed()) {
         if (Date.now()-budgetAt>=3600000) {budgetAt=Date.now();sent=0}
         if (sent >= 100) break
-        const data = queue.shift()!, controller = transfer = new AbortController()
+        const data = queue.shift()!
+        if (data.event === 'dt2_status' && !liveAllowed()) continue
+        const controller = transfer = new AbortController()
+        if (data.event === 'dt2_status') liveRequest = controller
         sent++
         try {
-          const result = await client.fetch('/octatrack/diagnostics',{method:'POST',headers:{'Content-Type':'application/json',...guestHeaders(memberId)},body:JSON.stringify({version:OCTATRACK_DIAGNOSTICS_VERSION,data}),signal:controller.signal,keepalive:true})
+          const result = await client.fetch('/octatrack/diagnostics',{method:'POST',headers:{'Content-Type':'application/json',...guestHeaders(memberId)},body:JSON.stringify({version:data.event === 'dt2_status' ? DT2_STATUS_VERSION : OCTATRACK_DIAGNOSTICS_VERSION,data}),signal:controller.signal,keepalive:true})
           if (!current() || controller.signal.aborted) break
           if (result.status === 403) { publish({enabled:false}); break }
           if (result.ok) {
@@ -150,7 +168,10 @@ export function collectOctatrackDiagnostics(memberId: string, link: OctatrackLin
             if (body.stored && allowed() && !controller.signal.aborted) publish({lastSent:new Date().toISOString()})
           }
         } catch { /* No retry or disk queue; a later event can succeed. */ }
-        finally { if (transfer === controller) transfer = undefined }
+        finally {
+          if (transfer === controller) transfer = undefined
+          if (liveRequest === controller) liveRequest = undefined
+        }
       }
     } finally { queue.length=0; sending=false }
   }
@@ -278,7 +299,15 @@ export function collectOctatrackDiagnostics(memberId: string, link: OctatrackLin
       send({event:'device_log',...fields,log:{loads:[],incidents:[],...(log.crash ? {crash:log.crash} : {}),...(log.stall ? {stall:log.stall} : {})}}, eventId(id), () => {})
     }
   }
-  const machineLog = { wanted: allowed, async send(machine: DiagnosticLogMachine, log: DeviceLog, set: { crc: number; bytes: number } | null) { if (allowed()) await sendLog(log, {phase:'ready',machine,...(set ? {set} : {})}) } }
+  const reporter = () => {
+    if (!liveAllowed()) return report = undefined
+    if (!report) {
+      const scoped: Dt2Reporter = event => { if (report === scoped && liveAllowed()) send(event) }
+      report = scoped
+    }
+    return report
+  }
+  const machineLog = { reporter, wanted: allowed, async send(machine: DiagnosticLogMachine, log: DeviceLog, set: { crc: number; bytes: number } | null) { if (allowed()) await sendLog(log, {phase:'ready',machine,...(set ? {set} : {})}) } }
   machineLogs = machineLog
   async function tick() {
     syncSiteCollection()

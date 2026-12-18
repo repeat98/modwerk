@@ -7,29 +7,31 @@ import { deviceMaintainers, maintainedDevices } from '../src/community/device-su
 import { nativeModule } from '../src/community/modules'
 import { pickIds, type DevicePicks } from '../src/community/picks'
 
-/** Picks (#picks): each device maintainer's recommended modules (migration 0118). A maintainer is the GitHub login a
- * machine.json names as `deviceMaintainer`; they edit their picks on the page through the developer GitHub sign-in. */
+/** Picks (#picks): each device maintainer's recommended modules (migrations 0118, 0119). A maintainer is a GitHub login
+ * a machine.json lists in `deviceMaintainers`; each edits their own row per device through the developer GitHub sign-in. */
 
 type Row = { device: string; github_login: string | null; module_ids: string; updated_at: string }
 type Profile = { login: string; username: string | null; displayName: string | null; avatar: string | null }
 
 const known = (device: string, ids: string[]) => ids.filter(id => !!nativeModule(device, id))
+/** One row per device and maintainer. */
+const rowKey = (device: string, login: string) => device + ':' + login.toLowerCase()
 
-/** Each device's saved picks that count: written by the device's current maintainer from a confirmed, unsuspended
- * GitHub account, keeping only modules still in the catalogue. A device without such a row is absent. */
+/** Each maintainer's saved picks per device that count: written by one of the device's current maintainers from a
+ * confirmed, unsuspended GitHub account, keeping only modules still in the catalogue. Keyed by `rowKey`. */
 async function countedPicks(db: Database) {
   const rows = (await db.prepare('SELECT p.device,u.github_login,p.module_ids,p.updated_at FROM maintainer_picks p JOIN users u ON u.id=p.user_id WHERE u.suspended=0 AND u.github_id IS NOT NULL').all<Row>()).results
   const counted = new Map<string, { moduleIds: string[]; updatedAt: string }>()
   for (const person of deviceMaintainers()) for (const device of person.devices) {
     const row = rows.find(item => item.device === device.id && item.github_login?.toLowerCase() === person.login.toLowerCase())
     if (!row) continue
-    try { counted.set(device.id, { moduleIds: known(device.id, pickIds(JSON.parse(row.module_ids))), updatedAt: row.updated_at }) } catch { /* Hide damaged rows. */ }
+    try { counted.set(rowKey(device.id, person.login), { moduleIds: known(device.id, pickIds(JSON.parse(row.module_ids))), updatedAt: row.updated_at }) } catch { /* Hide damaged rows. */ }
   }
   return counted
 }
 
-/** Public: every maintained device with its maintainer's profile and picks, in machine order. A row written under an
- * earlier maintainer, or by an account since suspended, counts as no picks. */
+/** Public: one row per maintained device and maintainer, with the maintainer's profile and picks, in the order of
+ * `deviceMaintainers()`. A row by someone no longer named, or suspended, counts as no picks. */
 export async function picksRoute(db: Database) {
   const people = deviceMaintainers(), logins = people.map(person => person.login.toLowerCase())
   if (!logins.length) return response({ picks: [] })
@@ -45,7 +47,7 @@ export async function picksRoute(db: Database) {
   ])
   const picks: DevicePicks[] = people.flatMap(person => person.devices.map(device => {
     const profile = profiles.results.find(item => item.login.toLowerCase() === person.login.toLowerCase())
-    const row = counted.get(device.id)
+    const row = counted.get(rowKey(device.id, person.login))
     return { device: device.id, login: person.login, username: profile?.username ?? null, displayName: profile?.displayName ?? null, avatar: profile?.avatar ?? null, moduleIds: row?.moduleIds ?? [], updatedAt: row?.updatedAt ?? null }
   }))
   return response({ picks })
@@ -72,7 +74,7 @@ export async function picksEditRoute(request: Request, db: Database, developer: 
   if (known(device, ids).length !== ids.length) throw new HttpError(400, 'Choose modules from this device’s library.')
   await throttle(db, 'picks:' + developer.id, 60, 3600)
   const now = new Date().toISOString()
-  await db.prepare('INSERT INTO maintainer_picks (device,user_id,module_ids,updated_at) VALUES (?,?,?,?) ON CONFLICT(device) DO UPDATE SET user_id=excluded.user_id,module_ids=excluded.module_ids,updated_at=excluded.updated_at')
+  await db.prepare('INSERT INTO maintainer_picks (device,user_id,module_ids,updated_at) VALUES (?,?,?,?) ON CONFLICT(device,user_id) DO UPDATE SET module_ids=excluded.module_ids,updated_at=excluded.updated_at')
     .bind(device, developer.id, JSON.stringify(ids), now).run()
   return response({ device, moduleIds: ids, updatedAt: now })
 }

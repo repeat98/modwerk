@@ -3,7 +3,7 @@
 // Every machine Modwerk knows about (Elektron instruments, Zoom MultiStomp pedals and the Erica Synths LXR-02), with what is known about modding it.
 // Facts about devices other than the Octatrack come from public research projects and are linked from each profile.
 import MACHINES from './machines.generated.json'
-import MACHINE_MODULES from '../catalog/machine-modules.json'
+import MODULE_MACHINES from '../catalog/module-machines.json'
 import type { MachineFamily, MachineProfile } from './machine-contract'
 import { deviceModulePath } from '../catalog/module-links'
 import { assetUrl } from '../hosting'
@@ -86,7 +86,7 @@ export function readyForMods(device: Pick<DeviceProfile, 'family' | 'steps' | 's
 export const needsIntegration = (device: DeviceProfile | undefined) => !device || !readyForMods(device)
 
 // A research preview with a library module has reached the first-mod step. An empty preview still shows its research page.
-const machinesWithModules = new Set(MACHINE_MODULES.modules.map(module => module.machine))
+const machinesWithModules = new Set(MODULE_MACHINES)
 const machineProfiles = MACHINES as MachineProfile[]
 export const DEVICES: DeviceProfile[] = machineProfiles.map(machine => {
   const hasPreviewModule = machine.status === 'research' && machine.sdk?.platform === 'elemod' && machinesWithModules.has(machine.id)
@@ -168,6 +168,10 @@ export function parseDeviceRoute(route: string): DeviceRoute | undefined {
 export const MC_UNIT_ROUTE = 'model-cycles/unit'
 /** The Analog Rytm MKII's own page (ModelCyclesUnit.tsx's RytmUnit), beside its machine page. */
 export const RYTM_UNIT_ROUTE = 'analog-rytm-mkii/unit'
+/** The Digitakt II's own page (Dt2Hub.tsx), beside its machine page: Status here, its set at DT2_SET_ROUTE. Without
+ * beta access both show the page under the beta gate (Dt2BetaGate.tsx). */
+export const DT2_UNIT_ROUTE = 'digitakt-ii/unit'
+export const DT2_SET_ROUTE = 'digitakt-ii/set'
 
 /** Routes the build gives a static page at `<route>/` (scripts/site-pages.ts, scripts/forum-pages.ts), so search engines can index them; src/routing.ts moves a bare hash link to one to its path. */
 export const PATH_PAGES: readonly string[] = ['submit', 'support', 'news', 'library', 'faq', 'forum', ...DEVICES.filter(device => hasDeviceModulePages(device.id)).map(device => device.id)]

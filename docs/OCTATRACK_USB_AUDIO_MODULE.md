@@ -59,7 +59,7 @@ Two things it found in the emulator shape the rest:
    (`0x4001dd04`, `0x4001d824`, and the EP0 page at `0x4001d4b2`). Decide per site: base-owned event or the package's.
 3. **Memory.** The module's bss (the ring, up to 96 KiB) comes from the 2 MiB runtime pool. Check the
    controller's alignment and addressing needs for the isochronous buffers and transfer descriptors against pool
-   memory, and what the largest layout leaves for a set of 24 modules.
+   memory, and what the largest layout leaves for a full set.
 4. **The POST layout's gain curve** (`usb_post.py`) is 256 stock words a linked base reads from the owner's own OS.
    The package takes the computed quarter sine instead (owner, 20 November 2026), the curve `usb_post.py` checks
    the stock table against and accepts within 64 of 2^23; a stem's level can differ from a linked base's by at most
@@ -87,8 +87,7 @@ Two things it found in the emulator shape the rest:
 
 ## Site
 
-Remove the special cases listed under Today. Each layout installs the same package. Existing sets retain their layout for migration. The module counts toward `SET_MODULE_LIMIT`: a set that holds 24 others and USB
-Audio then loads and shows but is not synced until trimmed, as any set over the limit. `base-variants.ts` keeps
+Remove the special cases listed under Today. Each layout installs the same package. Existing sets retain their layout for migration. USB Audio counts as one module toward `SET_MODULE_LIMIT`. A saved set above the limit opens with all its modules and can sync once trimmed. `base-variants.ts` keeps
 only what the transition needs.
 
 ## Moving the units over
@@ -151,6 +150,12 @@ block, before the block goes to the DSP, it averages the ring's fill over about 
 interpolated across the block with a four-point Catmull-Rom curve, and the reader moves one frame. Trims are at least 64 blocks (23 ms) apart.
 Every other block is copied bit for bit. On the owner's MKII with Windows 11 (24 and 25 November 2026) the host ran 56 to 58 ppm fast, about 2.5 trims a second. Each trim is a
 pitch change of 1/16 for 0.36 ms. Vendor request 0x56 reports the trims as a sixteenth long, absorbed << 16 | repeated.
+
+If input goes silent, leave the stream open and read the counters before unplugging (#2421).
+Run `npm run device -- do 'usb-input w500 usb-input'` over the USB bridge. Compare `in_pkts` (packets retired),
+`in_produced` (frames into the ring), `in_consumed` (frames to the DSP), `in_reprimes` (restarts of the endpoint)
+and `in_err` between the two readings. The command reads the 64-byte Modwerk reply, including the absorbed and
+repeated frame counts. The imported `usb_counters.py --in` expects a different counter layout.
 
 Base 0.8.1 owns the frame-transfer interrupt. Its guarded DMA
 scheduler sends a staged input block to core 0 before an FX loader packet

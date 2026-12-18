@@ -6,7 +6,6 @@ import { ITEM_SQL, RECIPIENTS, toItem, VISIBLE } from './notifications'
 import { notificationLines } from '../src/community/notification-text'
 import type { DevicePush, DeviceSubscription, PushConfig, PushDevice, PushTopic } from '../src/community/push-contract'
 import { forumHashRoute } from '../src/community/forum-links'
-import { BELL_ONLY } from '../src/community/notification-contract'
 
 export function pushConfig(env: Env) {
   const publicKey = env.VAPID_PUBLIC_KEY?.trim(), privateKey = env.VAPID_PRIVATE_KEY?.trim()
@@ -122,11 +121,10 @@ export async function dispatchPush(env: Env, db: Database, time = Math.floor(Dat
       if (signup) message = { title: 'New Modwerk sign-up', body: '@' + signup.username + ' created an account.', href: '#admin', tag: 'modwerk-signup-' + row.signup_id }
     } else if (row.notification_id && row.activity) {
       const item = await db.prepare(ITEM_SQL + ' WHERE n.id=? AND n.user_id IN (' + RECIPIENTS + ') AND n.seen=0 AND ' + VISIBLE).bind(row.notification_id, row.user_id, row.user_id).first<Parameters<typeof toItem>[0]>()
-      const entry = item ? toItem(item) : null
-      if (entry && !BELL_ONLY.has(entry.kind)) {
-        const line = notificationLines([entry])[0]
+      if (item) {
+        const line = notificationLines([toItem(item)])[0]
         // Opening device notifications returns to the authenticated site, including private issue activity.
-        const href = line.href.startsWith('#') ? line.href : forumHashRoute(line.href) ?? '#account/report/' + entry.issue_id
+        const href = line.href.startsWith('#') ? line.href : forumHashRoute(line.href) ?? '#account/report/' + item.issue_id
         message = { title: 'Modwerk community', body: line.text, href, tag: 'modwerk-activity-' + row.notification_id }
       }
     }

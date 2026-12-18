@@ -23,6 +23,8 @@ export function useKofiCoverage() {
   const [coverage, setCoverage] = useState<KofiCoverage | null>(null)
   useEffect(() => {
     let live = true
+    // Dev preview (?preview=goal-rainbow): this month at 160% of the running costs, so the rainbow shows without real tips.
+    if (import.meta.env.DEV && new URLSearchParams(window.location.search).get('preview') === 'goal-rainbow') coverageRequest ??= Promise.resolve({ month: new Date().toISOString().slice(0, 7), euros: Math.ceil(SUPPORT_COSTS.monthly * 1.6) })
     coverageRequest ??= fetch(apiUrl('/support/coverage'), { credentials: 'omit', referrerPolicy: 'no-referrer' }).then(reply => reply.ok ? reply.json() : null).then(readCoverage).catch(() => null)
     void coverageRequest.then(value => { if (live) setCoverage(value) })
     return () => { live = false }

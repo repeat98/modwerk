@@ -15,7 +15,7 @@ class BankLoadEvents(unittest.TestCase):
         cls.scratch = tempfile.TemporaryDirectory(prefix='midi2-bank-events-')
         cls.addClassCleanup(cls.scratch.cleanup)
         cls.binary = Path(cls.scratch.name) / 'events'
-        result = subprocess.run([os.environ.get('CC', 'cc'), '-std=c99', '-DMM_SHARED_BANK_EVENTS',
+        result = subprocess.run([os.environ.get('CC', 'cc'), '-std=c99', '-DMM_SHARED_BANK_EVENTS', '-DMM_CANONICAL_NAMES',
                                  '-Werror=implicit-function-declaration',
                                  str(HERE / 'template/test_bank_load.c'), '-o', str(cls.binary)],
                                 capture_output=True, text=True)

@@ -17,7 +17,7 @@ async function fixture() {
   const server = await testServer(); databases.push(server.db)
   Object.assign(server.env, { GITHUB_OAUTH_CLIENT_ID: 'picks-test', GITHUB_OAUTH_CLIENT_SECRET: 'synthetic-client-secret', GITHUB_OAUTH_CALLBACK_URL: 'https://api.example.test/api/developer/auth/callback' })
   const sessions: Record<string, string> = {}
-  for (const [id, login, index] of [['rytm', 'npp1993', 1], ['owner', 'repeat98', 2], ['nobody', 'not-a-maintainer', 3], ['zoom', 'themanro', 4]] as const) {
+  for (const [id, login, index] of [['rytm', 'npp1993', 1], ['owner', 'repeat98', 2], ['nobody', 'not-a-maintainer', 3], ['zoom', 'themanro', 4], ['laslo', 'Lasl00', 5]] as const) {
     server.db.prepare('INSERT INTO users(id,display_name,github_id,github_login) VALUES(?,?,?,?)').run(id, '@' + login, String(100 + index), login)
     sessions[id] = String(index).repeat(64)
     server.db.prepare('INSERT INTO developer_sessions(token_hash,user_id,client_hash,expires) VALUES(?,?,?,?)').run(await digest(sessions[id]), id, await digest('picks-test:synthetic-client-secret'), Math.floor(Date.now() / 1000) + 600)
@@ -40,7 +40,7 @@ describe('picks API', () => {
     const { picks } = await fixture()
     const rytm = (await picks()).find(pick => pick.device === 'analog-rytm-mkii')!
     expect(rytm).toMatchObject({ login: 'npp1993', username: 'nathaniel_pavel', displayName: 'Nathaniel Pavel', avatar: 'pic1', moduleIds: [], updatedAt: null })
-    expect((await picks()).find(pick => pick.device === 'octatrack')).toMatchObject({ login: 'repeat98', username: null, avatar: null })
+    expect((await picks()).find(pick => pick.device === 'octatrack' && pick.login === 'repeat98')).toMatchObject({ login: 'repeat98', username: null, avatar: null })
   })
 
   it('lets only the device’s maintainer save its picks, from its own library', async () => {
@@ -66,6 +66,16 @@ describe('picks API', () => {
     db.exec('PRAGMA foreign_keys=ON')
     expect(db.prepare("SELECT COUNT(*) AS n FROM member_developers WHERE developer_id='rytm'").get()).toEqual({ n: 2 })
     expect((await picks()).find(pick => pick.device === 'analog-rytm-mkii')?.username).toBe('nathaniel_pavel')
+  })
+
+  it('keeps one row per maintainer when a device has several', async () => {
+    const { call, picks } = await fixture()
+    const octatrack = async () => (await picks()).filter(pick => pick.device === 'octatrack')
+    expect((await octatrack()).map(pick => pick.login)).toEqual(['Lasl00', 'repeat98'])
+    expect((await call('/developer/picks', 'PUT', { device: 'octatrack', moduleIds: ['tapeecho'] }, 'laslo')).status).toBe(200)
+    expect((await call('/developer/picks', 'PUT', { device: 'octatrack', moduleIds: ['miniverb'] }, 'owner')).status).toBe(200)
+    expect((await call('/developer/picks', 'PUT', { device: 'octatrack', moduleIds: ['tapeecho', 'miniverb'] }, 'laslo')).status).toBe(200)
+    expect((await octatrack()).map(pick => [pick.login, pick.moduleIds])).toEqual([['Lasl00', ['tapeecho', 'miniverb']], ['repeat98', ['miniverb']]])
   })
 
   it('takes a pedal maintainer’s effects', async () => {
@@ -119,7 +129,7 @@ describe('picks on the site', () => {
     expect(html).toContain('<h1>Picks</h1>')
     expect(html).toContain('Want to see your picks here? <a href="#support/maintainers">Apply as a maintainer</a>')
     expect(html).toMatch(/class="button button-primary" aria-label="Copy Nathaniel’s picks/)
-    expect(html).toMatch(/<h2 id="picks-analog-rytm-mkii"><a href="[^"]*nathaniel_pavel[^"]*">Nathaniel’s picks<\/a><\/h2>/)
+    expect(html).toMatch(/<h2 id="picks-analog-rytm-mkii-npp1993"><a href="[^"]*nathaniel_pavel[^"]*">Nathaniel’s picks<\/a><\/h2>/)
     expect(html).toContain('/forum/avatars/pic1')
     expect(html).toContain('<article class="card-analog-rytm-mkii">improved-machine-browser</article>')
     expect(html).toContain('aria-label="Copy Nathaniel’s picks to my configurations"')

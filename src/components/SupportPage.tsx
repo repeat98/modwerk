@@ -188,7 +188,7 @@ export function SupportPage() {
     <section id="support-maintainers" className="support-maintainers-section" aria-labelledby="support-maintainers-title">
       <div className="support-section-heading">
         <h2 id="support-maintainers-title">Device maintainers</h2>
-        <p>Each device has one maintainer who looks after it on Modwerk. Tips go straight to them on Ko-fi.</p>
+        <p>Each device has maintainers who look after it on Modwerk. Tips go straight to them on Ko-fi.</p>
       </div>
       <div className="support-tiles">{people.map(person => <MaintainerTile key={person.login} person={person} support={supportOf(person.login)} failed={failed} />)}</div>
     </section>

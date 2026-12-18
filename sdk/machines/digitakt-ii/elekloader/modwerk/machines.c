@@ -43,13 +43,23 @@ uint32_t core_machine_sample_slot(uint32_t type)
 }
 
 /* The machine menu's list: the stock getter fills a vector of machine types ({begin, end, capacity});
- * the base appends the added types after the stock ones. The OS builds the list at start-up; the stock
+ * added audio machines go after GRID, before MIDI. The OS builds the list at start-up; the stock
  * buffer it replaces is a few words and is not freed. */
 struct type_vector {
     uint32_t *begin, *end, *capacity;
 };
 
 extern void *OP_NEW(uint32_t size);
+
+/* Both SRC selectors ask for a group separately from the list. An unknown
+ * type would draw another divider, even if it is in the right position. */
+extern uint32_t STOCK_MACHINE_GROUP(uint32_t type);
+
+uint32_t core_machine_group(uint32_t type)
+{
+    const struct dt2_machine *machine = dt2_machine_at(type, core_machines);
+    return STOCK_MACHINE_GROUP(machine ? machine->stands_for : type);
+}
 
 void core_machine_list_extend(struct type_vector *list)
 {
@@ -65,12 +75,25 @@ void core_machine_list_extend(struct type_vector *list)
     if (!types) {
         return;
     }
-    for (uint32_t i = 0; i < count; ++i) {
-        types[i] = list->begin[i];
+    /* OS 1.17 stores MIDI as type 5. Its position in the menu is not its type number.
+     * Preserve the stock order even if the list has no MIDI entry. */
+    enum { MIDI_TYPE = 5 };
+    uint32_t i = 0, next = 0;
+    while (i < count && list->begin[i] != MIDI_TYPE) {
+        types[next++] = list->begin[i++];
     }
-    uint32_t next = count;
     for (uint32_t type = DT2_MACHINE_FIRST; type <= DT2_MACHINE_LAST; ++type) {
-        if (dt2_machine_at(type, core_machines)) {
+        const struct dt2_machine *machine = dt2_machine_at(type, core_machines);
+        if (machine && machine->stands_for != MIDI_TYPE) {
+            types[next++] = type;
+        }
+    }
+    while (i < count) {
+        types[next++] = list->begin[i++];
+    }
+    for (uint32_t type = DT2_MACHINE_FIRST; type <= DT2_MACHINE_LAST; ++type) {
+        const struct dt2_machine *machine = dt2_machine_at(type, core_machines);
+        if (machine && machine->stands_for == MIDI_TYPE) {
             types[next++] = type;
         }
     }

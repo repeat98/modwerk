@@ -1,8 +1,40 @@
 # Kits testing
 
-## Kits 0.1.2-experimental: test procedure on base 0.8.6, owner's MKII, 9 December 2026
+## Kits 0.1.2-experimental on 18 December 2026
 
-Package `206aea06…`, recorded with `npm run test:procedure -- kits`: results follow when the run ends.
+The original 0.1.1 failure and the earlier MKII checks are recorded below. This pass used no hardware.
+The step 9 measurement mentioned in evidence/performance.json remains planned. There is no timing result for 0.1.2.
+The package from `177a6db7816f` with `ff17d131c` merged locally matched the fresh build byte for byte.
+Both had SHA-256 `206aea063a0ac2228e9bc69b181fe8f98679409b700e9db36b76a13c585a557b`.
+
+We ran `npm run test:procedure -- kits --no-unit --emulator <ot_emu> --twin <build>`
+with `--package public/octatrack-modules/kits/0.1.2-experimental.mwrm` on the 0.8.6 twin
+`3478d4b5` (125 s) and a fresh build on the 0.8.7 twin `04ff9c35` (116 s).
+
+| Step | Result on both runs |
+| --- | --- |
+| 1. Software checks | Passed module:doctor under the existing version and source approval. |
+| 2. Compatibility | Passed modules:compat. |
+| 3. Package | Same hash above for the committed package and rebuild. |
+| 4. DSP cost model | Cycle scan passed. No chip timing measurement for Kits. |
+| 5. Emulator | Trial rolled back. Inventory unchanged. Part 1 on A01 matched its saved copy. |
+| 6–10. Hardware checks | Not run. No unit read, scripted unit pass, soak, device:price or restore. |
+| 11–12. Hands-on checks | Pending on a unit, including timing and playing beside other modules. |
+
+### Edge cases
+
+| Case | Why this change makes it a risk | How run | Result |
+| --- | --- | --- | --- |
+| Five edited Kits in four Part slots, then project change | The fifth edit used to disappear | MKII, 0.8.5 twin, pool build `d8fae968` | pass |
+| SAVE PROJECT, change all five and RELOAD PROJECT | The stored pool must replace newer edits | Same MKII and pool build | pass |
+| Rename and five edits, stop for 5 s, then power cycle | Unwritten names and pooled edits could disappear | MKII, `206aea06`, 0.8.5 twin then flashed 0.8.4 on restart | pass |
+| Clear twice, then repeat with a stock copy and paste between clears | An immediate undo must work without restoring another pattern | Emulator with undo build `84f4c5c8`, A04 and A03 | pass |
+| Paste twice with a stock clear between pastes | Another pattern can replace the undo data | Same emulator, A03 and A06 | pass |
+| Trial, playback, Part change, reload and rollback | Automatic sync could interfere with playback or leave changes behind | Emulator, `206aea06` on 0.8.6 and 0.8.7 twins, inventory and A01 Part 1 checked | pass |
+| Project change and SAVE then RELOAD on the final package | The earlier pool build had no idle sync | MKII with `206aea06` | not run: no Octatrack connected for this pass |
+| Repeat across banks, after track edits or with a held trig | The undo target includes the bank and depends on key order | MKII with two banks | not run: needs a test project on a unit |
+| Old projects, SAVE TO NEW, several pooled entries, full card | Missing or refused pool files must leave other Kits intact | Disposable project and card | not run: no unit for this pass |
+| Armed recorder, other menus, busy module sets and MKI keys | Idle sync could interrupt other controls | Unit soak, gestures and cost measurement | not run: no Octatrack connected |
 
 ## Kits 0.1.2-experimental: the edit pool kept with the project, and Kits' files written without a project job, owner's MKII, 7 December 2026
 

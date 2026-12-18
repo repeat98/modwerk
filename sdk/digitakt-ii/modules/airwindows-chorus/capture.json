@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "machine": "digitakt-ii",
+  "moduleId": "airwindows-chorus",
+  "moduleVersion": "0.1.0-experimental",
+  "firmware": "1.17",
+  "imageSha256": "e2bfb85ac2520d0afc1549833714a63869594da30ea56317263bfaed092fd7e5",
+  "captures": [
+    {
+      "path": "media/controls.png",
+      "plan": "Select Air Chorus on the Delay send in scratch pattern A04 using FUNC + FX, then return to the send page. Capture the active controls over USB on controller 92ea33af.",
+      "sha256": "bfac690544b244278061dec2ab0fc4ce5e2b151b6be62549ebf32c31b7c40a19"
+    }
+  ]
+}

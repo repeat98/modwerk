@@ -1,0 +1,1 @@
+Digitakt II base updates can use a shorter playback test when the sound code and module packages match the previous release. The USB load tool now shows the exact number of DSP cycles left at peak load.

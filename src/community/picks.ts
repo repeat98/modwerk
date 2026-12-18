@@ -5,7 +5,7 @@
 /** At most this many modules in one maintainer's picks. */
 export const MAX_PICKS = 12
 
-/** One device's picks as `/api/community/picks` returns them. `username`, `displayName` and `avatar` are the forum
+/** One maintainer's picks for one device, as `/api/community/picks` returns them. `username`, `displayName` and `avatar` are the forum
  *  profile that acts as the maintainer's GitHub account (GitHub sign-in with that account, or the link in Creator
  *  settings, which wins); null when there is none. */
 export type DevicePicks = { device: string; login: string; username: string | null; displayName: string | null; avatar: string | null; moduleIds: string[]; updatedAt: string | null }

@@ -2,6 +2,8 @@
 import { unpackSection } from '../aplib.ts'
 import { classifySection, packedStream } from './ele3.ts'
 import { sha256Hex } from './hash.ts'
+import { FX_CACHE_ADDRESS, fxCacheBlock, fxReceiver } from './dt2-fx-receiver.ts'
+import { FX_DEV_TAGS, FX_TAGS, FX_VOICES, FX_WIDE } from './dt2-fx-slots.ts'
 import { assembleSharc } from './sharc-asm.ts'
 
 const STOCK_SECTION = '0f514a12a2255f5c081e292c47f1f29462003177658da4bbae0a22fd737fffa2'
@@ -78,11 +80,14 @@ export function unpackDt2SharcSection(bytes: Uint8Array | undefined): Uint8Array
 }
 
 function checkAllocations(allocations: readonly Allocation[]): void {
-  const ranges = allocations.map(({ address, bytes }) => ({ start: address, end: address + bytes.length }))
+  const ranges = allocations.map(({ address, bytes }) => ({
+    start: address, end: address + bytes.length,
+    cache: address === FX_CACHE_ADDRESS && equal(bytes, fxCacheBlock().bytes),
+  }))
     .sort((a, b) => a.start - b.start)
-  for (const [index, { start, end }] of ranges.entries()) {
+  for (const [index, { start, end, cache }] of ranges.entries()) {
     if (!Number.isInteger(start) || start % 4 || end % 4 || start === end ||
-        start < L2_START || end > L2_END || (index > 0 && start < ranges[index - 1].end)) {
+        (!cache && (start < L2_START || end > L2_END)) || (index > 0 && start < ranges[index - 1].end)) {
       throw new Error('Invalid SHARC render allocation')
     }
   }
@@ -475,11 +480,14 @@ export function combineDt2Plans(...plans: readonly (Dt2RenderPlan | null)[]): Dt
     return found[0]?.[key]
   }
   const frameReceivers = present.flatMap(plan => plan.frameReceivers ?? [])
+  const renderInstruction = pick('renderInstruction'), receiveInstruction = pick('receiveInstruction')
+  const allocations = present.flatMap(plan => plan.allocations)
+  checkAllocations(allocations)
   return {
-    renderInstruction: pick('renderInstruction'),
-    receiveInstruction: pick('receiveInstruction'),
+    renderInstruction,
+    receiveInstruction,
     sites: present.flatMap(plan => plan.sites ?? []),
-    allocations: present.flatMap(plan => plan.allocations),
+    allocations,
     ...(frameReceivers.length ? { frameReceivers } : {}),
   }
 }
@@ -548,4 +556,783 @@ export async function planDt2Render(
     allocations,
     ...(bridge ? { frameReceivers: [bridge.receiverAddress] } : {}),
   }
+}
+
+// Insert effects (docs/verification/2026-12-10-digitakt-ii-insert-fx.md), development bases only. The ColdFire
+// (insert-fx.c) writes a mailbox into the frame tail's words 0-15 every frame, before the machine wire (16-66):
+// - word 0: DT2_INSERT_MAILBOX << 16 | check, the check the 32-bit sum of words 1-15 folded to 16 bits ((sum + (sum >>
+//   16)) & 0xffff);
+// - word 1: seq (the frame count mod 256) << 24 | n (pairs used, 0-6) << 16 | cleared (bit t: the ColdFire cleared
+//   track t + 1's six main values in the frame itself);
+// - words 2 and 3: each track's insert number (0 Default, 1-15 an effect), four bits a track, track 1 lowest;
+// - words 4-15: six pairs {channel << 8 | index, value}: channel 0-15 a track, index 0-15 its parameter slot, value as
+//   stock's (the knob's value << 8). Channels 16-18 are the sends (DT2_SEND_CHANNEL), 19-31 kept for shared effects
+//   and machine players; every channel has a row in the parameter table.
+// The sound chip echoes what it holds in reply words DT2_INSERT_ECHO.. of both records: DT2_INSERT_ECHO_MAGIC, the held
+// numbers of tracks 1-8 and 9-16, then (frames with a bad or stale mailbox) << 8 | the last seq it took.
+// With the timing record (Dt2InsertOptions.timing, insert part version 2) the mailbox is DT2_INSERT_MAILBOX_TIMED ("FY")
+// with five pairs in words 4-13, and two more words the check covers:
+// - word 14 NOTE: bit t, a note-on reached track t + 1 since the last mailbox (the sequencer's, the trig keys' or MIDI's;
+//   not a muted track's); bits 16-31 kept, 0;
+// - word 15 CLOCK: bits 0-15 the tempo, BPM x 120; bit 16 playing; bits 17-23 the PLAY count mod 128; bits 24-31 kept, 0.
+// The receiver then writes the timing record into rows 0-18 (sdk/effects/include/fx_time.h): slot 12 CLOCK as it came;
+// slot 13 STEP, bits 0-23 the samples per 1/16 at the track's speed from the machine wire (its 1X step on a send; 0 when
+// the frame carries no wire) and bits 24-31 a NOTE count, one more for every mailbox whose NOTE bit is set for the
+// track (always 0 on a send). A bad or stale mailbox leaves the record as it was.
+export const DT2_INSERT_MAILBOX = 0x4658 // "FX"
+export const DT2_INSERT_ECHO = 632, DT2_INSERT_ECHO_MAGIC = 0x46585231 // "FXR1"
+export const DT2_INSERT_PAIRS = 6
+export const DT2_INSERT_MAILBOX_TIMED = 0x4659 // "FY"
+export const DT2_INSERT_PAIRS_TIMED = 5
+/** The timing record's slots in a track's or send's row (sdk/effects/include/fx_time.h). */
+export const DT2_INSERT_CLOCK_SLOT = 12, DT2_INSERT_STEP_SLOT = 13
+export const DT2_INSERT_EFFECTS = 15
+const TRACK_BUSES = 0x252df8, TRACK_BUS_BYTES = 0x100, BUS_TRACKS = 16
+// A track's six main values in its 24-word block of the frame (from frame word 55), in knob order A, B, C, E, F, G:
+// [word, upper half] for halfwords 42, 45, 43, 44, 37 and 46.
+const MAIN_HALVES: readonly (readonly [number, boolean])[] = [[21, false], [22, true], [21, true], [22, false], [18, true], [23, false]]
+const FRAME_TRACKS_WORD = 55, FRAME_TRACK_WORDS = 24
+/** Words a track's row has in the parameter table: 0-5 the main values, 6-11 the setup values, 12 and 13 the timing
+ * record (with the timing option; else kept), 14 and 15 kept (a send's: below). */
+export const DT2_INSERT_PARAM_WORDS = 16
+/** Rows in the parameter table: one for each pair channel, 0-31. */
+const PARAM_ROWS = 32
+/** The sends' channels: DT2_SEND_CHANNEL + 0 the chorus, + 1 the delay, + 2 the reverb. A send's row holds its effect's
+ * twelve values as a track's does, its effect number in slot DT2_SEND_NUMBER_SLOT (n << 8; 0 stock's own effect) and
+ * the number it last ran in slot 14 (the sound chip's). */
+export const DT2_SEND_CHANNEL = 16, DT2_SENDS = 3, DT2_SEND_NUMBER_SLOT = 15
+// Stock's send driver calls each send effect from one place, as C calls (R4, R8 the effect's object, R12 its in/out
+// record: the input pointer pair at +4, the output pair at +12, each pointer a 32-float buffer): [call PC, effect PC],
+// chorus, delay, reverb (docs/verification/2026-12-10-digitakt-ii-insert-fx.md, confirmed on a unit).
+const SEND_CALLS = [[0x1c1d3d, 0xb82680], [0x1c1db4, 0xb82150], [0x1c1e6d, 0xb80fe0]] as const
+const CJUMP = 0x1804
+const ROW_BYTES = 4 * DT2_INSERT_PARAM_WORDS
+// The dispatcher's data, in words from its start: the held insert words (the receiver's); the two the dispatcher last
+// unpacked; the receiver's last seq, its counts of good and bad mailboxes and its register save; each track's number
+// as of the last block, with DT2_INSERT_INIT_DUE added while its effect's init is due; the parameter table; then the
+// dispatcher's register save area.
+const SEEN = 2, LAST_SEQ = 4, GOOD = 5, BAD = 6, RECEIVER_SAVE = 7
+const RECEIVER_KEPT = ['R2', 'R3', 'R4', 'R5', 'R6', 'R7']
+const TIME_KEPT = ['R8', 'R9', 'R10'] // the timing record's loop, saved after the dispatcher's data
+const NUMBERS = RECEIVER_SAVE + RECEIVER_KEPT.length
+/** The parameter table's place in the dispatcher's data, in words: a row of DT2_INSERT_PARAM_WORDS words a track. */
+export const DT2_INSERT_PARAMS_AT = NUMBERS + BUS_TRACKS
+const SAVE_AT = DT2_INSERT_PARAMS_AT + DT2_INSERT_PARAM_WORDS * PARAM_ROWS
+/** Added to a track's number in the dispatcher's data while its effect's init is due (the number changed). */
+export const DT2_INSERT_INIT_DUE = 0x100
+// What the dispatcher keeps, saved in this order and restored in reverse. MODE1 comes first: the dispatcher then sets
+// the mode C code expects (DT2_INSERT_MODE1_CLEAR, DT2_INSERT_MODE1_SET), so that every later save and restore moves
+// one register, not a pair. MODE1, ASTATX, R0 and R1 are all a block with no insert now or in the last block costs
+// (the quiet path). The rest is what the dispatcher or an effect may change and what stock may still need, the send
+// driver whose entry this is or the compiled code that called it (registers a callee keeps under the convention stock
+// was compiled with):
+// - R0-R9, R12: the send driver's arguments (R4, R8, R12); the dispatcher's R0-R9 and R12 (R9 the track, which a C
+//   effect keeps and no assembly effect changes); an assembly effect's R0, R1, R3, R12. Selache's convention, the one
+//   our C effects are compiled with, treats R0-R7 as scratch (R2 the frame link) and keeps R8-R15, but the SHARC
+//   convention stock follows keeps R3 and R5-R7 across a call, so the dispatcher keeps them for stock. No effect
+//   changes R10, R11 or R13-R15.
+// - S0-S15: the second processing element's registers. selcc's SIMD loops write them and its functions save none of
+//   them, and a caller in stock may keep values there (S0 was 0.7071 in the emulator).
+// - I0-I3, M4, M5, L0-L2: the dispatcher's and an assembly effect's address registers (the dispatcher sets L0-L2 to 0
+//   for its own walk, M4 to 1, I3 walks the track numbers). I4, I12, M12: scratch address registers in both
+//   conventions (I12 carries a C return). A C effect keeps every other I, M and B register (selcc saves those it sets)
+//   and relies on M5-M7 and M13-M15 holding 0, 1 and -1 and L registers 0 but the stack's, as stock has them at the
+//   site (read there in the coupled emulator on 10 December 2026: M5-M7 and M13-M15 0, 1, -1; every L register 0 but
+//   L6 and L7, 994 words: stock's stack is a circular buffer of 3,976 bytes in L1 with 3,608 bytes free below I7).
+// - ASTATX, ASTATY, STKYX, STKYY: both elements' flags, which any computation changes.
+// - With a stack of the base's (Dt2InsertOptions.stack): I6, I7, L6 and L7, which the dispatcher points at it.
+// Not kept: the loop and status stacks (every DO pops what it pushes), PX and the multiplier results (selcc writes MRF
+// only for integer products wider than 32 bits; no float effect does).
+// MODE1 at the site was 0x39011cf8: besides the interrupt and parity enables, NESTM, RND32 and CBUFEN, every alternate
+// register bank selected (SRD1H, SRD1L, SRD2H, SRD2L, SRRFH, SRRFL). Stock's MMASK (0x00e0b4fb) clears those selects on
+// an interrupt, so interrupt handlers run on the primary banks and their own I7, and the code at the site on the
+// alternate ones. Compiled C names registers, not banks: the dispatcher leaves the selects as they are, since a switch
+// would hand an effect the registers an interrupt handler uses unsaved.
+const QUIET_REGISTERS = ['MODE1', 'ASTATX', 'R0', 'R1']
+const INSERT_REGISTERS = [...QUIET_REGISTERS, 'ASTATY', 'STKYX', 'STKYY',
+  ...Array.from({ length: 8 }, (_, n) => `R${n + 2}`), 'R12', ...Array.from({ length: 16 }, (_, n) => `S${n}`),
+  'I0', 'I1', 'I2', 'I3', 'I4', 'I12', 'M4', 'M5', 'M12', 'L0', 'L1', 'L2']
+const STACK_REGISTERS = ['I6', 'I7', 'L6', 'L7']
+/** MODE1's PEYEN (SIMD), BDCST9 and BDCST1. */
+export const DT2_INSERT_SIMD_BITS = 0xe00000
+/** MODE1 bits clear while the dispatcher and its effects run: the SIMD bits, BR8 and BR0 (bit-reversed addressing),
+ * ALUSAT, SSE and TRUNCATE. Selache's start-up code leaves them clear; flanger-style code relies on rounding to
+ * nearest (TRUNCATE clear). Stock had them clear at the site. */
+export const DT2_INSERT_MODE1_CLEAR = DT2_INSERT_SIMD_BITS | 0xe003
+/** MODE1 bits set while they run: RND32 (floats rounded at 32 bits) and CBUFEN (circular buffers), as Selache's start-up
+ * code sets them and stock had them at the site. */
+export const DT2_INSERT_MODE1_SET = 0x1010000
+/** The tail of the sound chip's L1 block 1 that stock neither loads nor writes (byte addresses; read in the emulator on
+ * 10 December 2026, docs/verification/2026-12-10-digitakt-ii-insert-fx.md): a C stack or small per-track state may live
+ * here. Nothing is loaded there, so it starts with whatever the boot left: an effect's init clears its state. */
+export const DT2_L1_FREE = [0x2d7800, 0x2ec000] as const
+const dt2InL1Free = (address: number) => address >= DT2_L1_FREE[0] && address < DT2_L1_FREE[1]
+/** A C effect stack's size when Dt2InsertOptions.stack gives none. */
+export const DT2_INSERT_STACK_BYTES = 2048
+
+/** An insert effect (null in a list of them: a number with no code, whose tracks and sends pass unchanged): assembly at
+ * a short-word program counter (number), or a C function (`c`, its program counter)
+ * called as C code calls, `c(bus, state, params)`: the track's bus, its state (`state + stateBytes * track`, or 0) and
+ * its parameters: without `params`, the track's row of the receiver's parameter table (DT2_INSERT_PARAM_WORDS words,
+ * each a value as stock's, the knob's value << 8, with fractions under an LFO), else `params + paramBytes * track`
+ * (the layout the effect's). `init`, if given, is called as
+ * `init(state, params)` for a track whose number became this effect's since the last block (the first block it runs
+ * on that track included), before the effect runs there, so that a switch away and back starts from fresh state. */
+export type Dt2InsertEffect = number | {
+  c: number
+  init?: number
+  state?: number
+  stateBytes?: number
+  params?: number
+  paramBytes?: number
+}
+
+/** Placement for planDt2Inserts. `stack`: the C effects' stack, `bytes` (default DT2_INSERT_STACK_BYTES; a multiple of 8,
+ * at least 64) at `address` (8-byte aligned): a new allocation in free L2, or wholly inside DT2_L1_FREE, where it takes
+ * no allocation. Without it C effects run on stock's stack. */
+export type Dt2InsertOptions = {
+  /** The independently installed sound-chip packages, with initially empty slots. */
+  packages?: boolean
+  stack?: { address: number; bytes?: number }
+  /** Send slots: stock's three send calls go through the base, which runs a send's chosen effect (its row's number) on
+   * its input and writes its output, or calls stock's effect on (number 0). An effect's state and parameter tables then
+   * need entries for channels 16-18 too: `state + stateBytes * (16 + send)`. */
+  sends?: boolean
+  /** The mailbox with the timing record ("FY", insert part version 2): the receiver writes every track's and send's
+   * slot 12 CLOCK and slot 13 STEP (above). Without it the first mailbox ("FX", six pairs), as part version 1 writes. */
+  timing?: boolean
+}
+
+/** A plan fragment for insert effects: a frame receiver (for planDt2FrameReceive's slots) and a dispatcher at the
+ * render site that walks the sixteen track buses before the sends read them.
+ *
+ * The receiver reads the mailbox (above) of each render frame (command 3). It takes a mailbox whose header checks and
+ * whose seq is newer than the last it took (any seq the first time): it holds the insert numbers, which the
+ * dispatcher reads (until the first such mailbox every track is Default), and writes the pairs into the parameter
+ * table (DT2_INSERT_PARAMS_AT). A bad or stale mailbox changes nothing it holds. Then for every track whose held
+ * number is not Default it clears the six main values in the frame, before stock reads them, so stock's bit
+ * reduction, overdrive, sample rate reduction and chorus never hear an insert's values; unless the ColdFire cleared
+ * them itself (its mask, or any bad or stale mailbox), it first copies them into the track's row, slots 0-5. Last it
+ * writes the echo. With `options.timing` a good mailbox also writes the timing record into rows 0-18 (slots 12 and 13).
+ * The site is the entry of stock's send driver, which compiled code
+ * calls, so the C calling convention holds there: the stack, and the modifier and length registers it fixes.
+ *
+ * A block in which no track has an insert, and none had one in the block before, costs a few instructions (the quiet
+ * path). Otherwise the dispatcher saves what it and the effects may change (INSERT_REGISTERS above), sets MODE1 for C
+ * (DT2_INSERT_MODE1_CLEAR and _SET), switches I6/I7 to `options.stack` if given (L6 and L7 0: a plain stack, growing
+ * down from its last double word), unpacks the insert words into each track's number when they changed since the last
+ * block (marking the tracks whose number changed: their effect's init is due), and walks the sixteen tracks in a loop.
+ * For a track whose number is k it calls `effects[k - 1]` with the track's bus (32 left floats, then 32 right), first
+ * its init if due. An assembly effect gets I0 at the bus and M4 = 1, may change R0, R1, R3, R12, I1, I2, M5 (the
+ * dispatcher sets it back to 0), ASTATX and STKYX, keeps I0 and returns with RTS. A C effect is called as C calls
+ * (R4 the bus, R8 its state, R12 its parameters) and returns as C returns. Then the dispatcher restores, replays the
+ * displaced instruction and resumes. */
+export async function planDt2Inserts(
+  stock: Uint8Array, codeAddress: number, dataAddress: number, effects: readonly (Dt2InsertEffect | null)[], options: Dt2InsertOptions = {},
+): Promise<Dt2RenderPlan> {
+  if (await sha256Hex(stock) !== STOCK_SECTION) throw new Error('Unsupported Digitakt II SHARC image')
+  checkInsertEffects(effects)
+  const guards = options.sends ? await Promise.all(SEND_CALLS.map(async ([call, effect]) => {
+    const found = readStored(stock, 0x28000000 + 2 * call, 6)
+    if (!equal(found, instruction(CJUMP, effect))) throw new Error('SHARC send call guard mismatch')
+    return sha256Hex(found)
+  })) : []
+  return dt2InsertDispatcher(await dt2DisplacedInstruction(stock, 'render'), codeAddress, dataAddress, effects, options, guards)
+}
+
+const word = (value: number) => Number.isInteger(value) && value >= 0 && value <= 0xffffffff
+// A per-track table: its base and stride give a word-sized address for every track.
+const tableOk = (base: number | undefined, stride = 0, entries = BUS_TRACKS) =>
+  base === undefined || (word(base) && word(stride) && word(base + stride * (entries - 1)))
+
+function checkInsertEffects(effects: readonly (Dt2InsertEffect | null)[]): void {
+  const inL2 = (pc: number) => Number.isInteger(pc) && pc >= L2_PROGRAM[0] && pc < L2_PROGRAM[1]
+  if (effects.length > DT2_INSERT_EFFECTS || effects.some(effect => effect === null ? false : typeof effect === 'number' ? !inL2(effect)
+    : !inL2(effect.c) || (effect.init !== undefined && !inL2(effect.init)) ||
+      !tableOk(effect.state, effect.stateBytes) || !tableOk(effect.params, effect.paramBytes))) {
+    throw new Error('Invalid SHARC insert entry')
+  }
+}
+
+/** planDt2Inserts without the stock image: the dispatcher around `displaced`, the render site's six stock bytes. */
+export function dt2InsertDispatcher(
+  displaced: Uint8Array, codeAddress: number, dataAddress: number, effects: readonly (Dt2InsertEffect | null)[], options: Dt2InsertOptions = {},
+  sendGuards: readonly string[] = [],
+): Dt2RenderPlan {
+  checkInsertEffects(effects)
+  if (options.sends && effects.some(effect => effect !== null && typeof effect !== 'number' &&
+      (!tableOk(effect.state, effect.stateBytes, DT2_SEND_CHANNEL + DT2_SENDS) || !tableOk(effect.params, effect.paramBytes, DT2_SEND_CHANNEL + DT2_SENDS)))) {
+    throw new Error('Invalid SHARC insert entry')
+  }
+  if (displaced.length !== 6) throw new Error('Invalid SHARC displaced instruction')
+  const stack = options.stack && { address: options.stack.address, bytes: options.stack.bytes ?? DT2_INSERT_STACK_BYTES }
+  if (stack && (!Number.isInteger(stack.address) || stack.address % 8 || !Number.isInteger(stack.bytes) ||
+      stack.bytes % 8 || stack.bytes < 64 || (dt2InL1Free(stack.address) !== dt2InL1Free(stack.address + stack.bytes - 1)))) {
+    throw new Error('Invalid SHARC insert stack')
+  }
+  const words = dataAddress / 4, save = words + SAVE_AT, table = dataAddress + 4 * DT2_INSERT_PARAMS_AT
+  const kept = [...INSERT_REGISTERS, ...(stack ? STACK_REGISTERS : [])]
+  // After the register save: the send in progress's output pair, then its bus (32 left floats, 32 right; 8-byte aligned).
+  const sendOut = SAVE_AT + kept.length, sendBus = (sendOut + 2) & ~1, sendScratch = sendBus + 64
+  // With the timing record: where the receiver keeps the registers its record loop takes beyond RECEIVER_KEPT.
+  const timeSave = options.sends ? sendScratch + 2 : sendOut
+  const timing = !!options.timing
+  const readyAt = timeSave + (timing ? TIME_KEPT.length : 0)
+  const extended = effects.length === FX_DEV_TAGS.length
+  const slots = extended ? FX_DEV_TAGS.length : FX_TAGS.length
+  const owners = words + readyAt + slots + 5
+  const dataWords = readyAt + (options.packages ? slots + 5 + FX_VOICES.length : 0)
+  const ready = (e: number, skip: string) => options.packages ? `
+  R1 = DM(${words + readyAt + e})
+  R1 = PASS R1
+  IF EQ JUMP ${skip}` : ''
+  const packageReceiver = options.packages ? fxReceiver(words + readyAt, REPLY_RECORDS.map(a => a + 4 * DT2_INSERT_ECHO),
+    [0, 1, SEEN, SEEN + 1, GOOD, owners - words, owners + 1 - words, ...Array.from({ length: BUS_TRACKS }, (_, i) => NUMBERS + i), ...Array.from({ length: DT2_SENDS }, (_, i) =>
+      DT2_INSERT_PARAMS_AT + DT2_INSERT_PARAM_WORDS * (DT2_SEND_CHANNEL + i) + DT2_SEND_NUMBER_SLOT).flatMap(i => [i - 1, i])]
+      .map(i => '  DM(' + (words + i) + ') = R0').join('\n'), extended) : ''
+  const quiet = QUIET_REGISTERS.length
+  const store = (index: number) => `  DM(${save + index}) = ${kept[index]}`
+  const load = (index: number) => `  ${kept[index]} = DM(${save + index})`
+  const range = (from: number, to: number) => Array.from({ length: to - from }, (_, k) => from + k)
+  // A track's entry in a per-track table, from R9 = track - 16 (R1 scratch): no table gives 0.
+  const entry = (reg: string, base: number | undefined, stride = 0) => base === undefined ? `  ${reg} = 0`
+    : !stride ? `  ${reg} = ${base}` : `  R1 = ${stride}
+  ${reg} = R9 * R1 (SSI)
+  R1 = ${base + stride * BUS_TRACKS}
+  ${reg} = ${reg} + R1`
+  const bus = (reg: string) => entry(reg, TRACK_BUSES, TRACK_BUS_BYTES)
+  // Each large voice belongs to the address of a channel's choice word. A send's choice
+  // can arrive later than a track's. Never steal an occupied ring or move a running tail.
+  // Read only pointers written here. A new owner always gets init, even after a busy frame.
+  const voices = (prefix: string, skip: string, start: string, params: string, init: number) => `
+${prefix}init${FX_WIDE}:${ready(FX_WIDE, skip)}
+  R3 = 1
+  JUMP ${prefix}claim
+${prefix}run${FX_WIDE}:${ready(FX_WIDE, skip)}
+  R3 = 0
+${prefix}claim:
+${start}
+${FX_VOICES.map((_, i) => `  R1 = DM(${owners + i})
+  COMP(R0, R1)
+  IF EQ JUMP ${prefix}voice${i}`).join('\n')}
+  R3 = 1
+${FX_VOICES.map((_, i) => `  R1 = DM(${owners + i})
+  R1 = PASS R1
+  IF EQ JUMP ${prefix}voice${i}
+  I1 = R1
+  R1 = DM(M5, I1)
+  R2 = ${FX_WIDE + 1}
+  COMP(R1, R2)
+  IF EQ JUMP ${prefix}busy${i}
+  R2 = ${(FX_WIDE + 1) << 8}
+  COMP(R1, R2)
+  IF NE JUMP ${prefix}voice${i}
+${prefix}busy${i}:`).join('\n')}
+  JUMP ${skip}
+${FX_VOICES.map((state, i) => `${prefix}voice${i}:
+  DM(${owners + i}) = R0
+  R8 = ${state}
+  JUMP ${prefix}claimed`).join('\n')}
+${prefix}claimed:
+  R3 = PASS R3
+  IF EQ JUMP ${prefix}play
+  R4 = R8
+${params}
+  R2 = I6
+  CCALL ${init}
+  JUMP ${prefix}run${FX_WIDE}
+${prefix}play:`
+  const run = (effect: Dt2InsertEffect | null, e: number) => effect === null ? '' : typeof effect === 'number' ? `run${e}:
+${bus('R0')}
+  I0 = R0
+  CALL ${effect}
+  M5 = 0                   // an assembly effect may change M5; C code relies on 0
+  JUMP next` : options.packages && e === FX_WIDE ? `${voices('', 'next', '  R0 = I3\n  R1 = 4\n  R0 = R0 - R1', entry('R8', table, ROW_BYTES), effect.init!)}
+${bus('R4')}
+${entry('R12', table, ROW_BYTES)}
+  R2 = I6
+  CCALL ${effect.c}
+  JUMP next` : `run${e}:${ready(e, 'next')}
+${bus('R4')}
+${entry('R8', effect.state, effect.stateBytes)}
+${entry('R12', effect.params ?? table, effect.params === undefined ? ROW_BYTES : effect.paramBytes)}
+  R2 = I6
+  CCALL ${effect.c}
+  JUMP next${effect.init === undefined ? '' : `
+init${e}:${ready(e, 'next')}
+${entry('R4', effect.state, effect.stateBytes)}
+${entry('R8', effect.params ?? table, effect.params === undefined ? ROW_BYTES : effect.paramBytes)}
+  R2 = I6
+  CCALL ${effect.init}
+  JUMP run${e}`}`
+  const inits = effects.flatMap((effect, e) => effect !== null && typeof effect !== 'number' && effect.init !== undefined ? [e] : [])
+  // Copy 32 words from I1 to I2 (R0, R5 scratch).
+  const copy = (label: string) => `  R5 = 32
+${label}:
+  R0 = DM(I1, M4)
+  DM(I2, M4) = R0
+  R5 = R5 - 1
+  IF NE JUMP ${label}`
+  const busAt = dataAddress + 4 * sendBus
+  // A send entry is called as stock's send driver called its effect. Number 0 jumps on to stock's effect with every
+  // register as stock left it (R0 and the flags put back too). Otherwise it keeps what the dispatcher keeps, copies the input into its bus,
+  // runs the effect there with R9 = the send (its tables' entry 16 + send), copies the bus to the output and returns.
+  const sends = () => `${SEND_CALLS.map(([, effect], k) => `send${k}:
+  DM(${words + sendScratch}) = R0
+  DM(${words + sendScratch + 1}) = ASTATX
+  R0 = DM(${words + DT2_INSERT_PARAMS_AT + DT2_INSERT_PARAM_WORDS * (DT2_SEND_CHANNEL + k) + DT2_SEND_NUMBER_SLOT})
+  R0 = PASS R0
+  IF NE JUMP full${k}
+  DM(${words + DT2_INSERT_PARAMS_AT + DT2_INSERT_PARAM_WORDS * (DT2_SEND_CHANNEL + k) + DT2_SEND_NUMBER_SLOT - 1}) = R0
+  ASTATX = DM(${words + sendScratch + 1})
+  R0 = DM(${words + sendScratch})
+  JUMP ${effect}
+full${k}:
+  ASTATX = DM(${words + sendScratch + 1})
+  R0 = DM(${words + sendScratch})
+${store(0)}
+  BIT CLR MODE1 ${DT2_INSERT_MODE1_CLEAR}
+  NOP
+  BIT SET MODE1 ${DT2_INSERT_MODE1_SET}
+  NOP
+${range(1, kept.length).map(store).join('\n')}
+  R9 = ${k}
+  JUMP sendrun`).join('\n')}
+sendrun:
+  L0 = 0
+  L1 = 0
+  L2 = 0
+  M4 = 1${stack ? `
+  L6 = 0
+  L7 = 0
+  I7 = ${stack.address + stack.bytes - 8}
+  I6 = ${stack.address + stack.bytes - 8}` : ''}
+  R0 = DM(${save + kept.indexOf('R12')})   // stock's in/out record
+  R1 = 4
+  R0 = R0 + R1
+  I4 = R0
+  R0 = DM(I4, M4)
+  I0 = R0                  // the input pair (+4)
+  R0 = DM(I4, M4)
+  R0 = DM(I4, M4)          // the output pair (+12)
+  DM(${words + sendOut}) = R0
+  I2 = ${busAt}
+  R0 = DM(I0, M4)
+  I1 = R0
+${copy('inleft')}
+  R0 = DM(I0, M4)
+  I1 = R0
+${copy('inright')}
+${entry('R0', table + 4 * DT2_SEND_NUMBER_SLOT, ROW_BYTES)}
+  I3 = R0
+  R0 = DM(M5, I3)          // the number << 8
+  R1 = -8
+  R0 = LSHIFT R0 BY R1
+  R1 = 15
+  R0 = R0 AND R1
+  R1 = DM(M7, I3)          // the number it last ran (slot 14)
+  DM(M7, I3) = R0
+  COMP(R0, R1)
+  IF EQ JUMP sendchoose
+  R1 = ${DT2_INSERT_INIT_DUE}
+  R0 = R0 OR R1            // its init is due
+sendchoose:
+${effects.map((effect, e) => typeof effect === 'number' || effect === null ? '' : `  R1 = ${e + 1}
+  COMP(R0, R1)
+  IF EQ JUMP srun${e}
+  R1 = ${e + 1 + DT2_INSERT_INIT_DUE}
+  COMP(R0, R1)
+  IF EQ JUMP ${effect.init === undefined ? 'srun' : 'sinit'}${e}`).join('\n')}
+  JUMP sent                // a number no effect has: the input goes on
+${effects.map((effect, e) => typeof effect === 'number' || effect === null ? '' : options.packages && e === FX_WIDE ? `${voices('s', 'sent', '  R0 = I3', entry('R8', table, ROW_BYTES), effect.init!)}
+  R4 = ${busAt}
+${entry('R12', table, ROW_BYTES)}
+  R2 = I6
+  CCALL ${effect.c}
+  JUMP sent` : `srun${e}:${ready(e, 'sent')}
+  R4 = ${busAt}
+${entry('R8', effect.state, effect.stateBytes)}
+${entry('R12', effect.params ?? table, effect.params === undefined ? ROW_BYTES : effect.paramBytes)}
+  R2 = I6
+  CCALL ${effect.c}
+  JUMP sent${effect.init === undefined ? '' : `
+sinit${e}:${ready(e, 'sent')}
+${entry('R4', effect.state, effect.stateBytes)}
+${entry('R8', effect.params ?? table, effect.params === undefined ? ROW_BYTES : effect.paramBytes)}
+  R2 = I6
+  CCALL ${effect.init}
+  JUMP srun${e}`}`).join('\n')}
+sent:
+  R0 = DM(${words + sendOut})
+  I0 = R0                  // the output pair
+  I1 = ${busAt}
+  R0 = DM(I0, M4)
+  I2 = R0
+${copy('outleft')}
+  R0 = DM(I0, M4)
+  I2 = R0
+${copy('outright')}
+${range(1, kept.length).reverse().map(load).join('\n')}
+${load(0)}
+  NOP
+  CRET`
+  const { blocks: program, symbols } = assembleSharc(`
+.code ${codeAddress}
+dispatch:
+${store(0)}
+  BIT CLR MODE1 ${DT2_INSERT_MODE1_CLEAR}
+  NOP
+  BIT SET MODE1 ${DT2_INSERT_MODE1_SET}
+  NOP                      // MODE1's write takes effect one instruction later
+${range(1, quiet).map(store).join('\n')}
+  R0 = DM(${words})        // the quiet path: no insert now, and none in the last block
+  R1 = DM(${words + 1})
+  R0 = R0 OR R1
+  R1 = DM(${words + SEEN})
+  R0 = R0 OR R1
+  R1 = DM(${words + SEEN + 1})
+  R0 = R0 OR R1
+  IF EQ JUMP quiet
+${range(quiet, kept.length).map(store).join('\n')}
+  L0 = 0
+  L1 = 0
+  L2 = 0
+  M4 = 1${stack ? `
+  L6 = 0
+  L7 = 0
+  I7 = ${stack.address + stack.bytes - 8}
+  I6 = ${stack.address + stack.bytes - 8}` : ''}
+  R0 = DM(${words})
+  R1 = DM(${words + SEEN})
+  COMP(R0, R1)
+  IF NE JUMP unpack
+  R0 = DM(${words + 1})
+  R1 = DM(${words + SEEN + 1})
+  COMP(R0, R1)
+  IF EQ JUMP tracks
+unpack:                    // the words changed: each track's number, marked where it changed to an effect
+  R5 = DM(${words})
+  DM(${words + SEEN}) = R5
+  R6 = DM(${words + 1})
+  DM(${words + SEEN + 1}) = R6
+  R7 = -4
+  R8 = 15
+  R12 = ${DT2_INSERT_INIT_DUE}
+  I3 = ${dataAddress + 4 * NUMBERS}
+  R3 = -16
+unpacked:
+  R0 = R5 AND R8
+  R5 = LSHIFT R5 BY R7
+  R1 = DM(I3, M4)
+  COMP(R0, R1)
+  IF EQ JUMP same
+  R1 = R0 OR R12
+  R0 = PASS R0
+  IF NE R0 = PASS R1
+  DM(M7, I3) = R0
+same:
+  R3 = R3 + 1
+  IF EQ JUMP tracks
+  R1 = -8
+  COMP(R3, R1)
+  IF EQ R5 = PASS R6       // tracks 9-16 from the second word
+  JUMP unpacked
+tracks:                    // R9 = track - 16, which a C effect keeps and no assembly effect changes
+  I3 = ${dataAddress + 4 * NUMBERS}
+  R9 = -${BUS_TRACKS}
+track:
+  R0 = DM(I3, M4)
+  R0 = PASS R0
+  IF EQ JUMP next
+choose:
+${effects.map((effect, e) => effect === null ? '' : `  R1 = ${e + 1}
+  COMP(R0, R1)
+  IF EQ JUMP run${e}`).join('\n')}
+  R1 = ${DT2_INSERT_INIT_DUE}
+  R1 = R0 AND R1
+  IF EQ JUMP next          // a number no effect has
+  R0 = R0 XOR R1
+  DM(M7, I3) = R0          // the init is done here
+${inits.map(e => `  R1 = ${e + 1}
+  COMP(R0, R1)
+  IF EQ JUMP init${e}`).join('\n')}
+  JUMP choose
+next:
+  R9 = R9 + 1
+  IF NE JUMP track
+${range(quiet, kept.length).reverse().map(load).join('\n')}
+quiet:
+${range(1, quiet).reverse().map(load).join('\n')}
+${load(0)}
+  NOP
+displaced: NOP
+  JUMP ${RENDER_RESUME}
+${effects.map(run).join('\n')}
+${options.sends ? sends() : ''}
+receive:                   // the receiver (planDt2FrameReceive's contract: I3 the frame; R0, R1, I0-I2, M0 free)
+${RECEIVER_KEPT.map((reg, k) => `  DM(${words + RECEIVER_SAVE + k}) = ${reg}`).join('\n')}
+  M0 = 0
+  R0 = DM(M0, I3)
+  R6 = 0xffff
+  R0 = R0 AND R6
+  R1 = 3
+  COMP(R0, R1)
+  IF NE JUMP done          // not a render frame
+  R7 = -16
+  R0 = I3
+  R1 = ${TAIL}
+  R0 = R0 + R1
+  I0 = R0                  // the mailbox
+  R1 = DM(M0, I0)
+  ${options.packages ? 'R2 = 0x44584631\n  COMP(R1, R2)\n  IF EQ JUMP fxpacket' : ''}
+  R0 = LSHIFT R1 BY R7
+  R2 = ${timing ? DT2_INSERT_MAILBOX_TIMED : DT2_INSERT_MAILBOX}
+  COMP(R0, R2)
+  IF NE JUMP bad
+  R0 = I0
+  R2 = 4
+  R0 = R0 + R2
+  I2 = R0
+  M0 = 1
+  R0 = 0
+  R3 = 15
+sum:
+  R2 = DM(I2, M0)
+  R0 = R0 + R2
+  R3 = R3 - 1
+  IF NE JUMP sum
+  R2 = LSHIFT R0 BY R7
+  R0 = R0 AND R6
+  R0 = R0 + R2
+  R0 = R0 AND R6
+  R1 = R1 AND R6
+  COMP(R0, R1)
+  IF NE JUMP bad
+  R5 = DM(M0, I0)          // word 1
+  R2 = -24
+  R2 = LSHIFT R5 BY R2     // its seq
+  R0 = DM(${words + GOOD})
+  R0 = PASS R0
+  IF EQ JUMP good          // the first mailbox: any seq
+  R3 = DM(${words + LAST_SEQ})
+  R3 = R2 - R3
+  R0 = 0xff
+  R3 = R3 AND R0
+  IF EQ JUMP bad           // the same seq: a tail nobody wrote this frame
+  R0 = 128
+  COMP(R3, R0)
+  IF GE JUMP bad           // an older one
+good:
+  DM(${words + LAST_SEQ}) = R2
+  R0 = DM(${words + GOOD})
+  R0 = R0 + 1
+  DM(${words + GOOD}) = R0
+  M0 = 2
+  R0 = DM(M0, I0)
+  DM(${words}) = R0
+  M0 = 3
+  R0 = DM(M0, I0)
+  DM(${words + 1}) = R0
+  R3 = R5 AND R6           // the ColdFire's cleared mask
+  R4 = LSHIFT R5 BY R7
+  R0 = 7
+  R4 = R4 AND R0
+  IF EQ JUMP ${timing ? 'timing' : 'lanea'}
+  R0 = ${timing ? DT2_INSERT_PAIRS_TIMED : DT2_INSERT_PAIRS}
+  COMP(R4, R0)
+  IF GT R4 = PASS R0
+  R0 = I0
+  R1 = 16
+  R0 = R0 + R1
+  I2 = R0                  // the first pair
+  M0 = 1
+pair:
+  R0 = DM(I2, M0)          // channel << 8 | index
+  R1 = DM(I2, M0)          // its value
+  R2 = 0xffffe0f0
+  R2 = R0 AND R2
+  IF NE JUMP paired        // past the channels, or past a row
+  R2 = -4
+  R2 = LSHIFT R0 BY R2     // channel << 4
+  R5 = 15
+  R0 = R0 AND R5
+  R0 = R0 OR R2
+  R5 = 2
+  R0 = LSHIFT R0 BY R5
+  R5 = ${table}
+  R0 = R0 + R5
+  I1 = R0
+  DM(I1, M0) = R1
+paired:
+  R4 = R4 - 1
+  IF NE JUMP pair
+${timing ? `timing:                    // the timing record: every row's slot 12 CLOCK and 13 STEP (fx_time.h)
+${TIME_KEPT.map((reg, k) => `  DM(${words + timeSave + k}) = ${reg}`).join('\n')}
+  M0 = 15
+  R5 = DM(M0, I0)          // word 15: CLOCK
+  M0 = 14
+  R4 = DM(M0, I0)          // word 14: NOTE, bit t a note-on on track t + 1
+  M0 = ${DT2_MACHINE_WIRE}
+  R1 = DM(M0, I0)          // the machine wire's magic
+  R0 = ${DT2_MACHINE_WIRE_MAGIC}
+  R2 = 0xffffff
+  COMP(R0, R1)
+  IF NE R2 = R2 XOR R2     // no wire in this frame: STEP 0
+  R8 = 0xff000000
+  R9 = 0x1000000
+  R10 = 1                  // track 1's NOTE bit
+  R0 = I0
+  R1 = ${4 * (DT2_MACHINE_WIRE + 2)}
+  R0 = R0 + R1
+  I2 = R0                  // track 1's step on the wire
+  I1 = ${table + 4 * DT2_INSERT_CLOCK_SLOT}
+timed:
+  M0 = 1
+  DM(I1, M0) = R5          // slot 12: CLOCK
+  R0 = DM(I2, M0)          // the track's step on the wire
+  R0 = R0 AND R2
+  M0 = 0
+  R1 = DM(M0, I1)          // slot 13 as it was
+  R1 = R1 AND R8           // its NOTE count
+  R1 = R1 OR R0
+  R0 = R4 AND R10
+  IF NE R1 = R1 + R9       // a note-on on the track: the count steps (mod 256)
+  M0 = ${DT2_INSERT_PARAM_WORDS - 1}
+  DM(I1, M0) = R1          // slot 13: STEP; on to the next row's slot 12
+  R10 = R10 + R10
+  R0 = R10 AND R6
+  IF NE JUMP timed
+  M0 = ${DT2_MACHINE_WIRE + 1}
+  R0 = DM(M0, I0)
+  R0 = R0 AND R2           // the sends: the 1X step, no NOTE count
+${Array.from({ length: DT2_SENDS }, () => `  M0 = 1
+  DM(I1, M0) = R5
+  M0 = ${DT2_INSERT_PARAM_WORDS - 1}
+  DM(I1, M0) = R0`).join('\n')}
+${TIME_KEPT.map((reg, k) => `  ${reg} = DM(${words + timeSave + k})`).join('\n')}
+` : ''}  JUMP lanea
+bad:
+  R0 = DM(${words + BAD})
+  R0 = R0 + 1
+  DM(${words + BAD}) = R0
+  R3 = R6                  // keep every track's last values: the frame's may be the ColdFire's zeros
+lanea:
+  R0 = DM(${words})
+  R1 = DM(${words + 1})
+  R0 = R0 OR R1
+  IF EQ JUMP echo          // every track on Default
+  R0 = I3
+  R1 = ${4 * FRAME_TRACKS_WORD}
+  R0 = R0 + R1
+  I0 = R0                  // track 1's block
+  I1 = ${table}            // and its row
+  R2 = DM(${words})
+  R4 = -${BUS_TRACKS}
+  R5 = -4
+lane:
+  R0 = 15
+  R0 = R2 AND R0
+  IF EQ JUMP laned         // Default
+  R0 = 1
+  R0 = R3 AND R0
+  IF NE JUMP wipe
+${MAIN_HALVES.map(([w, upper], slot) => `  M0 = ${w}
+  R1 = DM(M0, I0)
+  R0 = ${upper ? 'LSHIFT R1 BY R7' : 'R1 AND R6'}
+  M0 = ${slot}
+  DM(M0, I1) = R0`).join('\n')}
+wipe:
+  R0 = 0
+  M0 = 21
+  DM(M0, I0) = R0
+  M0 = 22
+  DM(M0, I0) = R0
+  M0 = 23
+  R1 = DM(M0, I0)
+  R0 = 0xffff0000
+  R1 = R1 AND R0
+  DM(M0, I0) = R1
+  M0 = 18
+  R1 = DM(M0, I0)
+  R1 = R1 AND R6
+  DM(M0, I0) = R1
+laned:
+  R2 = LSHIFT R2 BY R5
+  R0 = -1
+  R3 = LSHIFT R3 BY R0
+  R0 = I0
+  R1 = ${4 * FRAME_TRACK_WORDS}
+  R0 = R0 + R1
+  I0 = R0
+  R0 = I1
+  R1 = ${ROW_BYTES}
+  R0 = R0 + R1
+  I1 = R0
+  R4 = R4 + 1
+  IF EQ JUMP echo
+  R0 = -8
+  COMP(R4, R0)
+  IF NE JUMP lane
+  R2 = DM(${words + 1})    // tracks 9-16
+  JUMP lane
+echo:
+  I0 = ${REPLY_RECORDS[0] + 4 * DT2_INSERT_ECHO}
+  I1 = ${REPLY_RECORDS[1] + 4 * DT2_INSERT_ECHO}
+  M0 = 1
+  R0 = ${DT2_INSERT_ECHO_MAGIC}
+  DM(I0, M0) = R0
+  DM(I1, M0) = R0
+  R0 = DM(${words})
+  DM(I0, M0) = R0
+  DM(I1, M0) = R0
+  R0 = DM(${words + 1})
+  DM(I0, M0) = R0
+  DM(I1, M0) = R0
+  R0 = DM(${words + BAD})
+  R1 = 8
+  R0 = LSHIFT R0 BY R1
+  R1 = DM(${words + LAST_SEQ})
+  R0 = R0 OR R1
+  DM(I0, M0) = R0
+  DM(I1, M0) = R0
+${packageReceiver ? '  JUMP done' + packageReceiver : ''}
+done:
+${RECEIVER_KEPT.map((reg, k) => `  ${reg} = DM(${words + RECEIVER_SAVE + k})`).join('\n')}
+  RTS
+`)
+  if (program.length !== 1) throw new Error('Unexpected SHARC insert dispatcher layout')
+  const code = program[0].bytes
+  code.set(displaced, (symbols.get('displaced')! - programCounter(codeAddress)) * 2)
+  const allocations = [
+    { address: codeAddress, bytes: code },
+    { address: dataAddress, bytes: new Uint8Array(4 * dataWords) },
+    ...(options.packages ? [fxCacheBlock()] : []),
+    ...(stack && !dt2InL1Free(stack.address) ? [{ address: stack.address, bytes: new Uint8Array(stack.bytes) }] : []),
+  ]
+  checkAllocations(allocations)
+  const receiver = 0x20000000 + (symbols.get('receive')! - 0xb80000) * 2
+  const sites = options.sends && sendGuards.length === DT2_SENDS ? SEND_CALLS.map(([call], k) => ({
+    address: 0x28000000 + 2 * call, guard: sendGuards[k], instruction: instruction(CJUMP, symbols.get('send' + k)!),
+  })) : undefined
+  return { renderInstruction: instruction(0x063e, symbols.get('dispatch')!), allocations, frameReceivers: [receiver], ...(sites ? { sites } : {}) }
+}
+
+/** The development bases' test insert: halves the track's level. Returns its code and its entry. */
+export function dt2TestInsert(codeAddress: number): { allocation: Allocation; entry: number } {
+  const { blocks, symbols } = assembleSharc(`
+.code ${codeAddress}
+halve:
+  R0 = I0
+  I2 = R0
+  M5 = 0
+  F12 = 0.5
+  R1 = ${2 * 32}
+again: R3 = DM(M5, I2)
+  F3 = F3 * F12
+  DM(I2, M4) = R3
+  R1 = R1 - 1
+  IF NE JUMP again
+  RTS
+`)
+  return { allocation: { address: codeAddress, bytes: blocks[0].bytes }, entry: symbols.get('halve')! }
 }

@@ -1,3 +1,5 @@
+// Defense in depth on static hosts while the edge policy is being provisioned.
+if (window.self !== window.top) document.documentElement.style.setProperty('display', 'none', 'important')
 // Run before the body is parsed so the static fallback never flashes during startup.
 document.documentElement.classList.add('app-js')
 window.addEventListener('error', event => {

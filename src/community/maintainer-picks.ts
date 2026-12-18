@@ -27,4 +27,6 @@ export function pickOptions(device: string, octatrackIds?: ReadonlySet<string>) 
 export const pickerName = (pick: Pick<DevicePicks, 'displayName' | 'username' | 'login'>) => pick.displayName?.trim().split(/\s+/)[0] || pick.username || pick.login
 
 /** The row's heading and the set a copy makes: "Nathaniel's picks". */
+/** One row per device and maintainer: the DOM id and the back link's anchor ("<row>:<module>"). */
+export const pickRowId = (pick: Pick<DevicePicks, 'device' | 'login'>) => pick.device + '-' + pick.login.toLowerCase()
 export const pickSetName = (pick: Pick<DevicePicks, 'displayName' | 'username' | 'login'>) => pickerName(pick) + '’s picks'
