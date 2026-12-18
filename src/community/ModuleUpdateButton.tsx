@@ -1,9 +1,9 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Icon } from '../components/Icon'
-import { api, post } from './api'
+import { api, CommunityApiError, post } from './api'
 import { useCommunity } from './context'
 import { LoginPromptDialog } from './LoginPromptDialog'
-import { modulePageHref } from './modules'
+import { communityModule, modulePageHref } from './modules'
 import type { ModuleUpdateSubscription } from './module-release-contract'
 
 function UpdateDeliveryNote({ id, compact = false }: { id?: string; compact?: boolean }) {
@@ -28,17 +28,26 @@ function VisitorInvitation({ id, compact }: { id: string; compact: boolean }) {
 
 function Subscription({ id, compact }: { id: string; compact: boolean }) {
   const [value, setValue] = useState<ModuleUpdateSubscription | null>(null), [busy, setBusy] = useState(false), [error, setError] = useState('')
+  const [syncing, setSyncing] = useState(false), [revision, setRevision] = useState(0)
   const request = useRef(0), mutating = useRef(false), description = useId()
+  function failed(error: unknown) {
+    // When two requests reach different API revisions, retry the read before offering a change.
+    const pending = error instanceof CommunityApiError && error.status === 404 && !!communityModule(id)
+    setSyncing(pending)
+    setError(pending ? '' : error instanceof Error ? error.message : 'Unable to load update notifications.')
+  }
   useEffect(() => {
     let active = true
     const load = () => {
       if (mutating.current) return
       const version = ++request.current
-      void api<ModuleUpdateSubscription>('/modules/' + id + '/updates').then(next => { if (active && version === request.current) { setValue(next); setError('') } }).catch(error => { if (active && version === request.current) setError(error.message) })
+      void api<ModuleUpdateSubscription>('/modules/' + id + '/updates').then(next => {
+        if (active && version === request.current) { setValue(next); setSyncing(false); setError('') }
+      }).catch(error => { if (active && version === request.current) failed(error) })
     }
     load(); window.addEventListener('focus', load); window.addEventListener('modwerk-module-updates', load)
     return () => { active = false; ++request.current; window.removeEventListener('focus', load); window.removeEventListener('modwerk-module-updates', load) }
-  }, [id])
+  }, [id, revision])
   async function change() {
     const version = ++request.current
     mutating.current = true
@@ -46,12 +55,15 @@ function Subscription({ id, compact }: { id: string; compact: boolean }) {
     try {
       const next = await post<ModuleUpdateSubscription>('/modules/' + id + '/updates', { enabled: !value?.enabled }, 'PATCH')
       if (version === request.current) setValue(next)
-    } catch (error) { if (version === request.current) setError(error instanceof Error ? error.message : 'Unable to save update notifications.') }
+    } catch (error) { if (version === request.current) failed(error) }
     finally { mutating.current = false; setBusy(false) }
   }
+  if (syncing) return <p className="service-note" role="status">
+    Update notifications are still syncing. <button className="text-button" onClick={() => setRevision(n => n + 1)}>Check again</button>
+  </p>
   return <div className={'module-update-subscription' + (compact ? ' module-update-compact' : '')}>
-    <button type="button" className={'button ' + (value?.enabled ? 'button-added' : 'button-quiet')} aria-label={value?.enabled ? 'Unfollow updates' : 'Follow module updates'} aria-pressed={!!value?.enabled} aria-describedby={description} disabled={busy || !value && !error} onClick={() => void change()}><Icon name="bell" size={16} />{busy ? 'Saving…' : value?.enabled ? compact ? 'Following' : 'Unfollow updates' : compact ? 'Follow updates' : 'Get update notifications'}</button>
+    <button type="button" className={'button ' + (value?.enabled ? 'button-added' : 'button-quiet')} aria-label={value?.enabled ? 'Unfollow updates' : 'Follow module updates'} aria-pressed={!!value?.enabled} aria-describedby={description} disabled={busy || !value} onClick={() => void change()}><Icon name="bell" size={16} />{busy ? 'Saving…' : value?.enabled ? compact ? 'Following' : 'Unfollow updates' : compact ? 'Follow updates' : 'Get update notifications'}</button>
     <UpdateDeliveryNote id={description} compact={compact}/>
-    {error && <p className="file-error" role="alert">{error}</p>}
+    {error && <p className="file-error" role="alert">{error} {!value && <button className="text-button" onClick={() => setRevision(n => n + 1)}>Try again</button>}</p>}
   </div>
 }
