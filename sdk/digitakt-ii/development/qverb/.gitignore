@@ -1,0 +1,11 @@
+__pycache__/
+qverb_bank.h
+programs.json
+knobs.json
+lfo-all/
+*.doj
+*.dxe
+*.wav
+*.rom
+*.bin
+*.mwrm
