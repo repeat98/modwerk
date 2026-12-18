@@ -1,0 +1,29 @@
+name: Check npm advisories
+on:
+  schedule:
+    - cron: '37 7 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    if: github.repository == 'repeat98/modwerk' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        project: ['.', desktop]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm audit
+        working-directory: ${{ matrix.project }}
+      - run: npm audit --omit=dev
+        if: always()
+        working-directory: ${{ matrix.project }}

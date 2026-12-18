@@ -1,11 +1,12 @@
 import type { Env, User, Database } from './platform'
 import { cookie, digest, HttpError, jsonBody, response, sessionValue, token } from './security'
-import { accountRoutes, accountUser, authReady } from './accounts'
+import { accountAuth, accountRoutes, accountUser, authReady } from './accounts'
 import { emailReady } from './email'
 import { socialProviders } from './social-config'
 import { socialRoutes } from './social'
 import { profileRoutes } from './profile'
 import { betaInvitationRoutes } from './beta-invitations'
+import { diagnosticsUntil } from './diagnostics-access'
 import { memberBetaAccess, memberOctatrackBase } from './beta-testers'
 import { moduleAvailabilityError } from '../src/catalog/availability'
 import { modulePauses } from './module-pauses'
@@ -32,7 +33,18 @@ export async function adminActor(request:Request,env:Env,db:Database):Promise<st
 async function memberAdmin(request:Request,db:Database,env:Env):Promise<string|null>{
  if(!request.headers.get('Authorization')&&!request.headers.get('Cookie'))return null
  const account=await accountUser(request,env,db)
- return account&&account.is_admin===1&&account.email_verified===1&&!account.suspended?account.id:null
+ if(!account || account.is_admin!==1 || !account.email_verified || account.suspended)return null
+ if(!['GET','HEAD'].includes(request.method) && env.APP_URL && new URL(request.url).origin===new URL(env.APP_URL).origin){
+   const session=await accountAuth(env,db).api.getSession({headers:request.headers})
+   if(!session || !(new Date(session.session.createdAt).getTime()>Date.now()-15*60*1000)){
+     // Continue to allow ordinary member actions and ending a running session.
+     const path=new URL(request.url).pathname
+     if(!path.startsWith('/api/admin/'))return null
+     if(request.method!=='DELETE'||!/^\/api\/admin\/remote-sessions\/[a-f0-9-]+$/.test(path))
+       throw new HttpError(403,'Sign in again before making an administrator change.')
+   }
+ }
+ return account.id
 }
 export async function currentUser(request:Request,db:Database,env:Env):Promise<User|null>{
  const account=await accountUser(request,env,db);if(account)return account
@@ -62,7 +74,7 @@ export async function authentication(request:Request,env:Env,path:string):Promis
   const user=db?await currentUser(request,db,env):null
   const emailAvailable=!!db&&emailReady(env)&&authReady(env)
   const providers=socialProviders(env)
-  return response({available:!!db,emailAvailable,ssoProviders:providers,forumMedia:!!env.MEDIA,registrationAvailable:!!db&&authReady(env)&&(emailAvailable||providers.length>0)&&env.REGISTRATION_OPEN==='true'&&env.PRIVACY_READY==='true',admin:db?await isAdmin(request,env,db):false,user:user?{id:user.id,displayName:user.display_name,username:user.username??null,avatar:user.avatar_id??null,verified:!!user.email_verified,betaTester:!!user.beta_tester}:null})
+  return response({available:!!db,emailAvailable,ssoProviders:providers,forumMedia:!!env.MEDIA,registrationAvailable:!!db&&authReady(env)&&(emailAvailable||providers.length>0)&&env.REGISTRATION_OPEN==='true'&&env.PRIVACY_READY==='true',admin:db?await isAdmin(request,env,db):false,user:user?{id:user.id,displayName:user.display_name,username:user.username??null,avatar:user.avatar_id??null,verified:!!user.email_verified,betaTester:!!user.beta_tester,diagnosticsUntil:diagnosticsUntil(user)}:null})
  }
  if(!path.startsWith('/api/auth/'))return null
  if(/^\/api\/auth\/(github(\/callback)?|complete)$/.test(path))throw new HttpError(410,'Use your Octamod email account to sign in.')

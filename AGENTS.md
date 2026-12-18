@@ -17,7 +17,12 @@ When these pull apart, the unit's safety and the guidelines come first. Then wor
 
 ## Commands
 
-Skills load on clone: Claude Code reads `.claude/skills/`, Codex the identical `.agents/skills/`, and any other agent follows `<name>/SKILL.md` when asked. Open a developer's first session with `/modwerk-start`. Then `/modwerk-contribute`, `/modwerk-new-module`, `/modwerk-update-module`, `/modwerk-fix-issue <link>`, `/modwerk-test-on-unit`, `/modwerk-pr-ready`, `/modwerk-post-eval`, `/modwerk-review-prs`, `/modwerk-triage-issues`, `/modwerk-discord`; owner-only: `/modwerk-maintain` ([docs/MAINTENANCE.md](docs/MAINTENANCE.md)), `/modwerk-diagnostics`, `/modwerk-todo`.
+On clone, Claude Code loads `.claude/skills/`, Codex `.agents/skills/`. Others follow `<name>/SKILL.md` on request. Run `/modwerk-start` in a developer’s first session.
+
+- `/modwerk-contribute`, `/modwerk-new-module`, `/modwerk-update-module`, `/modwerk-fix-issue <link>`, `/modwerk-test-on-unit`, `/modwerk-pr-ready`, `/modwerk-post-eval`
+- `/modwerk-review-prs`, `/modwerk-triage-issues`, `/modwerk-discord`
+- [Device maintenance](docs/DEVICE_MAINTENANCE.md) with `/modwerk-dt2`, `/modwerk-ot`, `/modwerk-rytm2`, `/modwerk-cycles`
+- Owner-only [`/modwerk-maintain`](docs/MAINTENANCE.md), `/modwerk-diagnostics`, `/modwerk-todo`
 
 ## Setup and checks
 

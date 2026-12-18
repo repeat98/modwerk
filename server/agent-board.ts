@@ -108,7 +108,7 @@ type ClaimRow = { id: string; kind: ClaimKind; claim_key: string; github_login: 
 const SELECT = 'SELECT c.id,c.kind,c.claim_key,c.user_id,u.github_login,c.branch,c.pull_request,c.note,c.created_at,c.renewed_at,c.expires_at,c.released_at,c.released_reason FROM agent_claims c JOIN users u ON u.id=c.user_id'
 const view = (row: ClaimRow) => ({ id: row.id, kind: row.kind, key: row.claim_key, holder: row.github_login, branch: row.branch, pullRequest: row.pull_request, note: row.note, createdAt: row.created_at, renewedAt: row.renewed_at, expiresAt: row.expires_at, ...(row.released_at ? { releasedAt: row.released_at, releasedReason: row.released_reason } : {}) })
 // Each refusal is logged (kind and key only), so how often a claim turns someone away can be counted (decision 2026-12-13).
-const held = (row: ClaimRow) => (console.log('agent-board refused', row.kind, row.claim_key), '') + `${row.kind} ${row.claim_key} is claimed by @${row.github_login}` + (row.branch ? ` on ${row.branch}` : '') + (row.pull_request ? ` (pull request #${row.pull_request})` : '') + (row.expires_at ? ` until ${row.expires_at.slice(0, 10)}` : '') + `. Ask them (npm run board -- ask ${row.kind} ${row.claim_key} "…"), or pick another.`
+const held = (row: ClaimRow) => `${row.kind} ${row.claim_key} is claimed by @${row.github_login}` + (row.branch ? ` on ${row.branch}` : '') + (row.pull_request ? ` (pull request #${row.pull_request})` : '') + (row.expires_at ? ` until ${row.expires_at.slice(0, 10)}` : '') + `. Ask them (npm run board -- ask ${row.kind} ${row.claim_key} "…"), or pick another.`
 
 /** Who signed in for the board: a developer session from the creator sign-in or a board session from the terminal. */
 export async function boardUser(request: Request, env: Env, db: Database) {
@@ -543,7 +543,7 @@ export async function syncAgentClaims(env: Env, db: Database, batch = 25) {
       // Merged: a guide carries the finding, the question is settled. Closed without merging: the thread stays, unlinked.
       if (pull.state === 'closed' && pull.merged_at) await db.prepare("UPDATE agent_messages SET ended_at=?,ended_reason=CASE WHEN kind='finding' THEN 'folded' ELSE 'merged' END,checked_at=? WHERE id=? AND ended_at IS NULL").bind(now, now, row.id).run()
       else await db.prepare('UPDATE agent_messages SET pull_request=CASE WHEN ?=1 THEN NULL ELSE pull_request END,checked_at=? WHERE id=?').bind(pull.state === 'closed' ? 1 : 0, now, row.id).run()
-    } catch (error) { console.error(`Board thread ${row.id} could not be checked on GitHub: ${error instanceof Error ? error.message : String(error)}`) }
+    } catch { console.error('Board thread could not be checked on GitHub.') }
   }
   const rows = (await db.prepare("SELECT c.id,c.branch,c.pull_request,c.created_at,u.github_login FROM agent_claims c JOIN users u ON u.id=c.user_id WHERE c.released_at IS NULL AND (c.pull_request IS NOT NULL OR c.branch IS NOT NULL) ORDER BY c.checked_at IS NOT NULL,c.checked_at LIMIT ?").bind(batch).all<{ id: string; branch: string | null; pull_request: number | null; created_at: string; github_login: string }>()).results
   for (const row of rows) {
@@ -558,6 +558,6 @@ export async function syncAgentClaims(env: Env, db: Database, batch = 25) {
       // One merged between two runs was never seen open; linked now, the next run releases the claim. One merged before the claim is older work.
       const open = found.find(pull => pull.state === 'open') ?? found.find(pull => pull.merged_at && Date.parse(pull.merged_at) > Date.parse(row.created_at))
       await db.prepare('UPDATE agent_claims SET pull_request=COALESCE(?,pull_request),expires_at=CASE WHEN ? IS NULL THEN expires_at ELSE NULL END,checked_at=? WHERE id=?').bind(open?.number ?? null, open?.number ?? null, now, row.id).run()
-    } catch (error) { console.error(`Board claim ${row.id} could not be checked on GitHub: ${error instanceof Error ? error.message : String(error)}`) }
+    } catch { console.error('Board claim could not be checked on GitHub.') }
   }
 }

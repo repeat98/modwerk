@@ -2,6 +2,7 @@ import { BackLink } from '../components/BackLink'
 import { ForumAvatar } from './ForumIdentity'
 import { NewsPreferences } from './NewsPreferences'
 import { DiagnosticsMailUnsubscribe, NotificationPreferences, Unsubscribe } from './NotificationPreferences'
+import { AccountDiagnostics } from './AccountDiagnostics'
 import { AccountRemovalRequest } from './AccountRequests'
 import { useEffect, useState } from 'react'
 import { PrivateIssueDetail } from './PrivateIssueDetail'
@@ -24,11 +25,19 @@ import { leaveBetaQuestion } from './beta-access'
 type DeviceSession = { id:string; current:boolean; expires:number }
 function AccountContent({route}:{route:string}) {
   const {session,refresh,loading}=useCommunity(), [busy,setBusy]=useState(false), [error,setError]=useState(route.startsWith('account/sso-error')?(new URLSearchParams(route.split('?')[1]).get('reason')==='exists'?'An account with this email address already exists. Sign in with the method you used to create it (your email and password, or the social provider you first used).':'Social sign-in was not completed. Use your original sign-in method, or create an account if you are new.'):''), [message,setMessage]=useState(''), [devices,setDevices]=useState<DeviceSession[]|null>(null)
-  const [path,query='']=route.split('?'),params=new URLSearchParams(query),next=safeNext(params.get('next'))
+  const [path,query='']=route.split('?'),params=new URLSearchParams(query),next=path==='account/diagnostics'?path:safeNext(params.get('next'))
   const [,action='login',linkToken='']=path.split('/'), mode=['login','register','resend','forgot','verify','reset'].includes(action)?action:'login'
   const linkAction=['verify','reset','forgot','resend'].includes(mode)||params.get('reauth')==='1',member=!!session.user?.verified&&!linkAction
-  const accountSections=[{id:'profile',label:'Profile',href:'#account'},{id:'activity',label:'Activity',href:'#account/activity'},{id:'notifications',label:'Emails',href:'#account/notifications'},{id:'security',label:'Security & data',href:'#account/security'},{id:'developer',label:'Developer',href:'#account/developer'}] as const
-  const section=action==='report'?'activity':accountSections.find(item=>item.id===action)?.id??'profile'
+  const accessUntil = session.user?.diagnosticsUntil
+  const accountSections = [
+    { id: 'profile', label: 'Profile', href: '#account' },
+    { id: 'activity', label: 'Activity', href: '#account/activity' },
+    { id: 'notifications', label: 'Emails', href: '#account/notifications' },
+    { id: 'security', label: 'Security & data', href: '#account/security' },
+    { id: 'developer', label: 'Developer', href: '#account/developer' },
+    ...(accessUntil ? [{ id: 'diagnostics', label: 'Diagnostics', href: '#account/diagnostics' }] : []),
+  ]
+  const section=action==='diagnostics'?'diagnostics':action==='report'?'activity':accountSections.find(item=>item.id===action)?.id??'profile'
   const emailAvailable=session.emailAvailable??session.registrationAvailable
   const socialProviders=session.ssoProviders??[]
   const [lastLink,setLastLink]=useState(linkToken)
@@ -83,6 +92,9 @@ function AccountContent({route}:{route:string}) {
           <OctatrackDiagnosticsSettings username={session.user!.username}/><AccountExport/><AccountRemovalRequest key={'removal-'+session.user!.id}/><AccountSettings key={'security-'+session.user!.id} section="security"/>
         </>}
         {section==='developer'&&<DeveloperVerification route={route}/>}
+        {section==='diagnostics' && (accessUntil
+          ? <AccountDiagnostics key={session.user!.id + '-' + accessUntil} memberId={session.user!.id} until={accessUntil}/>
+          : <p className="service-note" role="status">This account has no active access to shared diagnostics.</p>)}
       </div>
       {section!=='security'&&<>{message&&<p className="success-note" role="status">{message}</p>}{error&&<p className="file-error" role="alert">{error}</p>}</>}
     </>:<div className="account-access-grid"><section className="configuration-section account-auth" aria-label="Community account">
