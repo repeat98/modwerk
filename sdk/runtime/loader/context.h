@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* SPDX-License-Identifier: GPL-2.0-or-later */
 #ifndef MODWERK_RUNTIME_CONTEXT_H
 #define MODWERK_RUNTIME_CONTEXT_H
 /* ColdFire backend-entry wrappers capture before a C prologue can reuse a

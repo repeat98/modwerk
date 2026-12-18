@@ -51,6 +51,14 @@ describe('the Model:Cycles link', () => {
     expect(parseMcLoad(Uint8Array.from(identPayload([0, 0, 812, 0, 400])))).toMatchObject({ windowPercent: null, windowPeakPercent: null, peakPercent: 81.2 })
     expect(() => parseMcLoad(Uint8Array.from(identPayload([1, 2, 3, 4])))).toThrow('short load')
   })
+  it('reads a Digitakt II sound chip block time in cycles after the load, where the base sends it', () => {
+    expect(parseMcLoad(Uint8Array.from(identPayload([300, 410, 450, 12, 9000, 208422, 233100, 251000, 750, 0xfffe0001])))).toMatchObject({
+      windowPercent: 30, dsp: { windowCycles: 208422, windowPeakCycles: 233100, peakCycles: 251000, measured: 750, last: 0xfffe0001 },
+    })
+    expect(parseMcLoad(Uint8Array.from(identPayload([300, 410, 450, 12, 9000, 0, 0, 0, 0, 0]))).dsp)
+      .toEqual({ windowCycles: null, windowPeakCycles: null, peakCycles: 0, measured: 0, last: 0 })
+    expect(parseMcLoad(Uint8Array.from(identPayload([738, 801, 849, 12, 9000]))).dsp).toBeUndefined()
+  })
   it('asks for the load with 0x23 and reads a refusal as an older base', async () => {
     const unit = (status: number, body: number[]) => {
       const sent: number[][] = []

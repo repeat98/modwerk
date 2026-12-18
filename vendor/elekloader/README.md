@@ -1,5 +1,7 @@
 # Vendored catalog
 
+For the earlier kit, see the [Elekloader builder history](../../sdk/imports/ELEKLOADER.md) and [Digikit code and research credits](../../sdk/imports/DIGIKIT.md).
+
 The site's firmware builder is Modwerk's own (`src/engine/elektron/builder.ts`: the worker, the linker, both OS file
 families, module storage and the catalog). This folder holds what it serves:
 

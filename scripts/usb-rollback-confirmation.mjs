@@ -57,6 +57,8 @@ export async function confirmUsbRollback(expected, open, { timeoutMs = 15000, wa
       throw new Error('Reconnected USB Undo did not finish in the confirmed normal state.')
     if (!restoredUsbRollback(peer.session.status, await peer.setIdentity(), expected))
       throw new Error('Reconnected USB Undo changed before its final confirmation.')
+    // Only this peer can report inventory after a reconnect. Never go back to the retired socket.
+    await peer.confirmed?.()
     return peer.session.status
   } finally { await peer.close() }
 }

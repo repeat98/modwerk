@@ -43,7 +43,7 @@ void mw_sample_menu_host_open_grid(void);
 const char *mw_sample_menu_host_name(uintptr_t,unsigned);
 callback mw_sample_menu_host_callback(uintptr_t,unsigned);
 #endif
-static uint32_t read32(uint32_t at)
+MW_UI_SIZE static uint32_t read32(uint32_t at)
 {
 #ifdef MW_SAMPLE_MENU_HOST
     return mw_sample_menu_host_read(at);
@@ -51,9 +51,9 @@ static uint32_t read32(uint32_t at)
     return *(volatile uint32_t *)(uintptr_t)at;
 #endif
 }
-static void copy(void *out,const void *in,uint32_t n)
+MW_UI_SIZE static void copy(void *out,const void *in,uint32_t n)
 {uint8_t *a=out;const uint8_t *b=in;for(uint32_t i=0;i<n;++i)a[i]=b[i];}
-static void say(const char *message)
+MW_UI_SIZE static void say(const char *message)
 {
 #ifdef MW_SAMPLE_MENU_HOST
     mw_sample_menu_host_say(message);
@@ -61,7 +61,7 @@ static void say(const char *message)
     ((void (*)(const char *,unsigned))0x4005a2b8u)(message,0xa0);
 #endif
 }
-static void open_stock(uint32_t n,uint32_t selected,int32_t *out,const char *const *names,const callback *actions)
+MW_UI_SIZE static void open_stock(uint32_t n,uint32_t selected,int32_t *out,const char *const *names,const callback *actions)
 {
 #ifdef MW_SAMPLE_MENU_HOST
     mw_sample_menu_host_open_stock(n,selected,out,names,actions);
@@ -77,7 +77,7 @@ static const char *stock_name(const char *const *names,unsigned row)
     return names[row];
 #endif
 }
-static callback stock_callback(const callback *actions,unsigned row)
+MW_UI_SIZE static callback stock_callback(const callback *actions,unsigned row)
 {
 #ifdef MW_SAMPLE_MENU_HOST
     return mw_sample_menu_host_callback((uintptr_t)actions,row);
@@ -88,7 +88,7 @@ static callback stock_callback(const callback *actions,unsigned row)
 static int bind(uintptr_t,struct binding *);
 /* These are stock's SLICE GRID chooser and its ordinary list dismissal,
  * not the grid's apply callback. They run only on the UI task. */
-static void close_grid(void)
+MW_UI_SIZE static void close_grid(void)
 {
 #ifdef MW_SAMPLE_MENU_HOST
     mw_sample_menu_host_close_grid();
@@ -96,7 +96,7 @@ static void close_grid(void)
     ((void (*)(void))0x4006d754u)();
 #endif
 }
-static void open_grid(void)
+MW_UI_SIZE static void open_grid(void)
 {
 #ifdef MW_SAMPLE_MENU_HOST
     mw_sample_menu_host_open_grid();
@@ -104,18 +104,18 @@ static void open_grid(void)
     ((void (*)(void))0x40072cb8u)();
 #endif
 }
-static int stock_grid(void)
+MW_UI_SIZE static int stock_grid(void)
 {
     return read32(0x460e5e30u) && read32(0x460e5e2cu)==0x400cec34u &&
         read32(0x460e5e28u)==0x400cec08u;
 }
-static int same_action(const struct binding *a,const struct binding *b)
+MW_UI_SIZE static int same_action(const struct binding *a,const struct binding *b)
 {
     return a->owner.module==b->owner.module && a->owner.generation==b->owner.generation &&
         a->owner.owned_extent==b->owner.owned_extent && a->owner.image_offset==b->owner.image_offset &&
         a->action.action==b->action.action && a->action.entry_offset==b->action.entry_offset;
 }
-static void capture_shortcut(void)
+MW_UI_SIZE static void capture_shortcut(void)
 {
     if(mw_sample_editor.state!=MW_SAMPLE_OPEN)return;
     uint32_t saved=modwerk_machine_lock();
@@ -140,18 +140,18 @@ static void capture_shortcut(void)
     modwerk_machine_unlock(saved);
 }
 static void reconcile_question(void);
-static int label_copy(char *out,const char *in)
+MW_UI_SIZE static int label_copy(char *out,const char *in)
 {
     for(unsigned i=0;i<32u;++i){out[i]=in[i];if(!in[i])return i!=0;}
     return 0;
 }
-static int image(const struct runtime_owner *o,uintptr_t *base)
+MW_UI_SIZE static int image(const struct runtime_owner *o,uintptr_t *base)
 {
     if(o->owned_extent>UINTPTR_MAX-o->extent_bytes || o->image_offset>o->extent_bytes ||
        o->image_bytes>o->extent_bytes-o->image_offset)return 0;
     *base=o->owned_extent+o->image_offset;return 1;
 }
-static int bind(uintptr_t record,struct binding *out)
+MW_UI_SIZE static int bind(uintptr_t record,struct binding *out)
 {
     struct runtime_owner owner;
     uintptr_t base;
@@ -164,7 +164,7 @@ static int bind(uintptr_t record,struct binding *out)
     if(!ok)return 0;
     copy(&out->owner,&owner,sizeof owner);out->live=1;return 1;
 }
-static void dispatch(void)
+MW_UI_SIZE static void dispatch(void)
 {
     uint32_t saved=modwerk_machine_lock();
     if(!select_active || !select_armed || select_callback!=dispatch || select_serial!=serial ||
@@ -183,7 +183,7 @@ static void dispatch(void)
     }
     modwerk_machine_unlock(saved);
 }
-void mw_sample_menu_open(uint32_t count,uint32_t selected,int32_t *out,
+MW_UI_SIZE void mw_sample_menu_open(uint32_t count,uint32_t selected,int32_t *out,
     const char *const *names,const callback *actions)
 {
     uint32_t saved=modwerk_machine_lock();
@@ -225,7 +225,7 @@ void mw_sample_menu_open(uint32_t count,uint32_t selected,int32_t *out,
     modwerk_machine_unlock(saved);
     open_stock(count,selected<count?selected:0,out,names,actions);
 }
-uint32_t mw_sample_selection_enter(uint32_t returned,uint32_t sp)
+MW_UI_SIZE uint32_t mw_sample_selection_enter(uint32_t returned,uint32_t sp)
 {
     /* Ordinary stock menus, including legitimate nested stock dispatch, take
      * their original stack/return path and do not borrow our outer authority. */
@@ -242,7 +242,7 @@ uint32_t mw_sample_selection_enter(uint32_t returned,uint32_t sp)
     }
     return 1;
 }
-void mw_sample_selection_arm(callback chosen,uint32_t sp)
+MW_UI_SIZE void mw_sample_selection_arm(callback chosen,uint32_t sp)
 {
     if(select_active && select_serial==serial && select_serial && sp==select_sp &&
        !read32(0x460e5e30u) && read32(0x460e5e28u)==(uint32_t)(uintptr_t)callbacks &&
@@ -253,7 +253,7 @@ void mw_sample_selection_arm(callback chosen,uint32_t sp)
             *remembered=(int32_t)(select_row>=action_at+binding_count?select_row-binding_count:select_row);
     }
 }
-uint32_t mw_sample_selection_leave(uint32_t sp)
+MW_UI_SIZE uint32_t mw_sample_selection_leave(uint32_t sp)
 {
     uint32_t returned=select_return;
     if(!select_active || sp!=select_sp+4u) {
@@ -275,7 +275,7 @@ void mw_sample_menu_retire_locked(const struct runtime_dsp *from)
     if(owned_by(&pending,from))pending.live=0;
     if(owned_by(&shortcut_from,from))shortcut_from.live=0;
 }
-static void answer(uint32_t yes)
+MW_UI_SIZE static void answer(uint32_t yes)
 {
     if(!question_active)return;
     uint32_t token=question_token;
@@ -289,7 +289,7 @@ static void answer(uint32_t yes)
     else if(why==MODWERK_SAMPLE_APPLIED)mw_sample_refresh_ui();
     else if(yes && why!=MODWERK_SAMPLE_NO_CHANGE)say("SOURCE CHANGED");
 }
-static void reconcile_question(void)
+MW_UI_SIZE static void reconcile_question(void)
 {
     if(!question_active)return;
     /* Stock links the question's window with bit 5 and retains its answer
@@ -304,7 +304,7 @@ static void reconcile_question(void)
         question_active=question_pending=question_token=0;
     }
 }
-int mw_sample_ui_key(int code,int pressed)
+MW_UI_SIZE int mw_sample_ui_key(int code,int pressed)
 {
     reconcile_question();
     if(code==FUNC) {
@@ -328,7 +328,7 @@ int mw_sample_ui_key(int code,int pressed)
     }
     return 0;
 }
-int mw_sample_ui_enc(int encoder,int delta)
+MW_UI_SIZE int mw_sample_ui_enc(int encoder,int delta)
 {
     (void)encoder;
     if(analysis_token && delta) {
@@ -339,7 +339,7 @@ int mw_sample_ui_enc(int encoder,int delta)
 /* After runtime_key (order 90): a conforming action retires its source token
  * before passing FUNC/AED to stock. The base never closes another package by
  * guessing its private UI state or injecting keys into unrelated handlers. */
-int mw_sample_ui_shortcut_key(int code,int pressed)
+MW_UI_SIZE int mw_sample_ui_shortcut_key(int code,int pressed)
 {
     if(code!=AED)return 0;
     if(!pressed){unsigned taken=aed_taken;aed_taken=0;return (int)taken;}
@@ -383,7 +383,7 @@ int mw_sample_ui_shortcut_key(int code,int pressed)
     } else if(!has_next)open_grid();
     return 1;
 }
-void mw_sample_ui_tick(void)
+MW_UI_SIZE void mw_sample_ui_tick(void)
 {
     mw_sample_editor_bootstrap();
     reconcile_question();
@@ -407,7 +407,7 @@ void mw_sample_ui_tick(void)
         unsigned why=MODWERK_SAMPLE_STALE;
         if(read32(0x46c8d1a0u)==pending_kind && read32(0x46c8d19cu)==pending_slot &&
            read32(control+20u)==pending_generation)
-            why=mw_sample_editor_begin(&mw_sample_editor,&pending.owner,&token);
+            why=mw_sample_editor_begin_flags(&mw_sample_editor,&pending.owner,&token,pending.action.flags);
         if(why==MODWERK_SAMPLE_BUSY && (uint32_t)(modwerk_runtime_ticks-pending_at)<180u) {
             modwerk_machine_unlock(saved);return;
         }

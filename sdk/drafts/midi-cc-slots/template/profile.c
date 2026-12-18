@@ -7,6 +7,10 @@ struct names_profile {
     char names[15][8][16];
     uint8_t overrides[16],old_channels[64][8],old_initialized[8];
     unsigned initialized;
+#ifdef MM_LEVEL_CC
+    uint8_t level_cc[8],level_value[8];
+    unsigned level_present;
+#endif
 };
 static struct names_profile state;
 static char directory[260],requested_directory[260],clone_directory[260];
@@ -15,6 +19,11 @@ static unsigned loaded,dirty,pending_wake,redraw,status,ticks,revision;
 static unsigned peer,jpeer,busy,requested,recovery,damaged,clone_ready,finishing;
 static unsigned step,cursor,cancelled,rollback_reload,failure;
 static unsigned confirming,confirm_armed,replacing;
+#ifdef MM_LEVEL_CC
+static unsigned level_epoch,level_value_only;
+#define LEVEL_TAG 2600u
+#define LEVEL_MAGIC 0x4c434331u
+#endif
 uint8_t mt_work[MM_PROFILE_BYTES] __attribute__((aligned(16)));
 static uint8_t journal[MM_PROFILE_BYTES] __attribute__((aligned(16)));
 static uint8_t desired[1024];
@@ -40,17 +49,42 @@ static int valid_profile(const uint8_t*p){
     if(!checked(p,0x4d4d3450u)||get32(p+12)>1)return 0;
     for(unsigned i=0;i<128;i++)if(!name_valid(p+16+i*16))return 0;
     for(unsigned i=0;i<512;i++)if(p[2064+i]>16)return 0;
+#ifdef MM_LEVEL_CC
+    uint32_t tag=get32(p+LEVEL_TAG);
+    if(tag&&tag!=LEVEL_MAGIC)return 0;
+    if(tag)for(unsigned i=0;i<8;i++)if(p[LEVEL_TAG+4+i]>128||p[LEVEL_TAG+12+i]>127)return 0;
+#endif
     return 1;
 }
 static void unpack(const uint8_t*p){
     for(unsigned b=0;b<16;b++)for(unsigned t=0;t<8;t++)copy(slot(b,t),p+16+b*128+t*16,16);
     copy(state.old_channels,p+2064,512);copy(state.old_initialized,p+2576,8);copy(state.overrides,p+2584,16);
     generation=get32(p+8);state.initialized=get32(p+12);
+#ifdef MM_LEVEL_CC
+    state.level_present=get32(p+LEVEL_TAG)==LEVEL_MAGIC;
+    clear(state.level_cc,8);clear(state.level_value,8);
+    if(state.level_present){copy(state.level_cc,p+LEVEL_TAG+4,8);copy(state.level_value,p+LEVEL_TAG+12,8);}
+#endif
 }
 static void pack(uint8_t*p,uint32_t gen){
     clear(p,4096);put32(p,0x4d4d3450u);put32(p+4,1);put32(p+8,gen);put32(p+12,state.initialized);
+#ifdef MM_CANONICAL_NAMES
+    /* The stock editor leaves the previous suffix after its new NUL. Serialize
+     * only the visible string; the cleared record supplies canonical padding.
+     * Do not truncate an unterminated/overlong string: validation must refuse it. */
+    for(unsigned i=0;i<128;i++){
+        const char *name=slot(i>>3,i&7u);
+        for(unsigned c=0;c<16&&name[c];c++)p[16+i*16+c]=(uint8_t)name[c];
+    }
+#else
     for(unsigned b=0;b<16;b++)for(unsigned t=0;t<8;t++)copy(p+16+b*128+t*16,slot(b,t),16);
-    copy(p+2064,state.old_channels,512);copy(p+2576,state.old_initialized,8);copy(p+2584,state.overrides,16);seal(p);
+#endif
+    copy(p+2064,state.old_channels,512);copy(p+2576,state.old_initialized,8);copy(p+2584,state.overrides,16);
+#ifdef MM_LEVEL_CC
+    /* An unused extension stays zero: preserve old pending-journal CRCs. */
+    if(state.level_present){put32(p+LEVEL_TAG,LEVEL_MAGIC);copy(p+LEVEL_TAG+4,state.level_cc,8);copy(p+LEVEL_TAG+12,state.level_value,8);}
+#endif
+    seal(p);
 }
 static int store(void){
     if(!mt_writable())return 0;
@@ -58,6 +92,9 @@ static int store(void){
     int r=file(0,name,mt_work);
     if(r<0||(r>0&&(get32(mt_work)!=0x4d4d3450u||get32(mt_work+4)!=1)))return 0;
     uint32_t next=generation+1,snapshot=revision;pack(mt_work,next);
+#ifdef MM_CANONICAL_NAMES
+    if(!valid_profile(mt_work))return 0;
+#endif
     if(file(1,name,mt_work)!=1||file(0,name,mt_work)!=1||!valid_profile(mt_work)||get32(mt_work+8)!=next)return 0;
     generation=next;peer^=1u;if(snapshot==revision)dirty=0;return 1;
 }
@@ -83,6 +120,9 @@ static void import_old(void){
     if(found){damaged=0;dirty=1;}
 }
 static void load_profile(void){
+#ifdef MM_LEVEL_CC
+    ++level_epoch;level_value_only=0;
+#endif
     clear(&state,sizeof state);clear(names_store,128);generation=peer=dirty=damaged=0;
     unsigned found=0;
     for(unsigned i=0;i<2;i++){
@@ -244,7 +284,12 @@ void mm_profile_service(void){
     if(requested){requested=0;if(!same(requested_directory,directory)){busy=0;announce(13);return;}initialize();return;}
     if(dirty&&!damaged){
         if(!mt_writable()){if(status!=15)announce(15);return;}
-        if(store()){if(finishing){finishing=busy=0;announce(7);}else announce(2);}else announce(3);
+        #ifdef MM_LEVEL_CC
+        unsigned quiet=level_value_only;
+#else
+        unsigned quiet=0;
+#endif
+        if(store()){if(finishing){finishing=busy=0;announce(7);}else if(!quiet)announce(2);}else announce(3);
     }
 }
 static void confirm(unsigned yes,unsigned no){
@@ -253,6 +298,9 @@ static void confirm(unsigned yes,unsigned no){
     else if(yes&&confirm_armed){confirming=confirm_armed=0;requested=1;announce(6);}
 }
 void mm_profile_tick(void*api){
+#ifdef MM_LEVEL_CC
+    mm_level_tick();
+#endif
     if(confirming){
         unsigned held=mt_confirm_held();
         if(!held)confirm_armed=1;
@@ -268,7 +316,12 @@ void mm_profile_tick(void*api){
         &&((step==3&&status==12)||(loaded&&!step&&(!dirty||!mt_writable())&&!requested&&!recovery&&!finishing)))return;
     ticks=0;if(!pending_wake){pending_wake=1;if(!mm_profile_wake())pending_wake=0;}
 }
-void mm_profile_changed(void){++revision;dirty=1;}
+void mm_profile_changed(void){
+#ifdef MM_LEVEL_CC
+    level_value_only=0;
+#endif
+    ++revision;dirty=1;
+}
 char *mm_profile_name(unsigned track){unsigned b=mm_profile_bank();track&=7;return b<16&&b&&(state.overrides[b]&(1u<<track))?slot(b,track):names_store[track];}
 char *mm_profile_edit(unsigned track){unsigned b=mm_profile_bank();track&=7;if(b>15||!mm_profile_ready())return 0;if(b&&!(state.overrides[b]&(1u<<track)))copy(slot(b,track),names_store[track],16);return slot(b,track);}
 void mm_profile_name_changed(char*value){
@@ -301,9 +354,20 @@ int mt_runtime_key(int code,int pressed){
         if(code==0x32){if(pressed&&step!=3)cancelled=1;return 1;}
         if(code!=0x27&&code!=0x2d&&!mt_view_key(code))return 1;
     }
+
+#ifdef MM_LEVEL_CC
+    if(mm_level_key(code,pressed))return 1;
+#endif
     if(code==0x28&&pressed&&!mm_profile_ready()){announce(12);return 1;}return 0;
 }
-int mt_runtime_enc(int code,int delta){(void)code;(void)delta;return (int)mt_busy();}
+int mt_runtime_enc(int code,int delta){
+    if(mt_busy())return 1;
+#ifdef MM_LEVEL_CC
+    return mm_level_enc(code,delta);
+#else
+    (void)code;(void)delta;return 0;
+#endif
+}
 void mt_project_loaded(unsigned caller){if(caller==0x400853deu){loaded=0;clone_ready=0;}}
 void mt_clone_begin(void){
     clone_ready=0;if(!mm_profile_gate())return;
@@ -320,3 +384,19 @@ void mt_clone_finish(void){
     if(!store()){announce(3);return;}
     dirty=1;if(!store()){announce(3);return;}announce(2);
 }
+
+#ifdef MM_LEVEL_CC
+int mm_level_state(unsigned track,unsigned *cc,unsigned *value,unsigned *epoch){
+    char now[260];
+    if(track>=8||!mm_profile_ready()||!current(now)||!same(now,directory))return 0;
+    *cc=state.level_cc[track];*value=state.level_value[track];*epoch=level_epoch;return 1;
+}
+int mm_level_assign(unsigned track,unsigned cc){
+    unsigned old,value,epoch;if(cc>128||!mm_level_state(track,&old,&value,&epoch))return 0;
+    if(old!=cc){state.level_cc[track]=(uint8_t)cc;state.level_present=1;mm_profile_changed();}return 1;
+}
+int mm_level_value(unsigned track,unsigned value){
+    unsigned cc,old,epoch;if(value>127||!mm_level_state(track,&cc,&old,&epoch)||!cc)return 0;
+    if(old!=value){unsigned quiet=!dirty||level_value_only;state.level_value[track]=(uint8_t)value;state.level_present=1;mm_profile_changed();level_value_only=quiet;}return 1;
+}
+#endif

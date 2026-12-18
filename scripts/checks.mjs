@@ -26,14 +26,14 @@
 
 const MODULE_FOLDERS = ['sdk/*/modules/**', 'sdk/drafts/**']
 // What the planner calls the module area (scripts/pr-check-plan.mjs): module sources and everything served or generated from them.
-const MODULE_AREA = ['sdk/**', 'vendor/**', 'public/licenses/**', 'public/octatrack-modules/**', 'public/zoom-effects/**', 'public/module-media/**',
+const MODULE_AREA = ['sdk/**', 'vendor/**', 'public/licenses/**', 'public/octatrack-modules/**', 'public/digitakt-ii-modules/**', 'public/zoom-effects/**', 'public/module-media/**',
   'public/module-*.json', 'src/catalog/**', 'src/engine/assets/**', 'src/devices/machine-contract.*', 'src/devices/machines.generated.*',
   'src/devices/registry.*', '.github/module-authors.json', 'src/community/module-changelogs/**', 'src/community/module-changelogs.ts']
 // ... and the tooling area: the scripts that build, judge and import modules.
 const TOOLING_AREA = ['scripts/module**', 'scripts/machine**', 'scripts/build-**', 'scripts/verify-**', 'scripts/import-**', 'scripts/sdk-**',
   'scripts/base-**', 'scripts/octatrack**', 'scripts/elemod**', 'scripts/elekloader**', 'scripts/dsp-**', 'scripts/package-**', 'scripts/mirror-**',
   'scripts/prepare-**', 'scripts/frontend-mcp**', 'scripts/runtime**', 'scripts/license**', 'scripts/perf-**', 'scripts/firmware-**',
-  'scripts/stock-**', 'scripts/zoom-**', 'scripts/device.mjs', 'scripts/test-procedure.mjs', '!scripts/module-pages.*', '!scripts/verify-merge-**', '!scripts/machine-slots.mjs']
+  'scripts/stock-**', 'scripts/zoom-**', 'scripts/digitakt-ii-**', 'scripts/device.mjs', 'scripts/test-procedure.mjs', '!scripts/module-pages.*', '!scripts/verify-merge-**', '!scripts/machine-slots.mjs']
 const SHARED_SOURCE = ['src/engine/**', 'src/catalog/**', 'src/config/**', 'src/devices/**', '!src/**/*.tsx']
 const TESTS = ['!src/**/*.test.ts', '!scripts/**/*.test.mjs', '!desktop/src/**/*.test.mjs']
 // Paths the change scope (scripts/change-scope.mjs: elemod, windows) makes native whatever their area, tests and pages included.
@@ -162,6 +162,7 @@ export const ENTRY_POINTS = ['check']
  * reads the workflows, so a command added to one of them without a pull-request twin fails there. */
 export const MAIN_ONLY = {
   'scripts/change-scope.mjs': 'decides what main rebuilds since the last successful release; a pull request is planned by scripts/pr-check-plan.mjs from the same rules',
+  'scripts/release-site-headers.mjs': 'verifies the live framing headers and sign-in route after Pages publishes the site on the configured production domain',
   'scripts/retain-module-media.mjs': 'copies the media the release drops from the live site into the deploy',
   'scripts/stamp-module-build.mjs': 'confirms on main that the committed packages match their source and records the approval; on a pull request scripts/module-source.test.mjs and scripts/utility-releases.test.mjs hold the same compiler and source-tree fingerprints',
   'scripts/sync-module-releases.mjs': 'queues release notifications after the deploy',

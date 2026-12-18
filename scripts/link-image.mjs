@@ -27,7 +27,7 @@ import { crc32 } from 'node:zlib'
 import { basename, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { materializeElemodRecipe } from '../src/catalog/elemod-recipe.ts'
-import { linkDt2Image } from '../src/engine/elekloader/dt2-link.ts'
+import { dt2ControllerBlock, linkDt2Image } from '../src/engine/elekloader/dt2-link.ts'
 import { ELE3_DEVICES, mainImage, packMain, readEle3Syx, verifyEle3Build, writeEle3Syx } from '../src/engine/elektron/ele3.ts'
 import { linkMods, parseElemod } from '../src/engine/elektron/elemod.ts'
 import { buildSyntaktBase } from '../src/engine/elektron/syntakt.ts'
@@ -84,8 +84,10 @@ if (machine === 'digitakt-ii') {
   const result = await linkDt2Image(stockBytes, files, version, lockIn ? await json(lockIn) : null)
   if (lockOut && !result.store) throw new Error('--lock-out: this set has no mod storage, so there is no lockfile to write')
   if (lockOut) await writeFile(resolve(lockOut), JSON.stringify(result.store, null, 1) + '\n')
+  const block = result.layout && dt2ControllerBlock(mainImage(readEle3Syx(result.syx), device), result.layout)
+  const run = block && { crc32: crc32(block).toString(16).padStart(8, '0'), bytes: block.length }
   await writeFile(resolve(out), result.syx)
-  console.log(JSON.stringify({ out: resolve(out), sha256: createHash('sha256').update(result.syx).digest('hex'), files: files.map(file => file.name), soundChip: result.composed ? 'composed' : 'stock' }, null, 1))
+  console.log(JSON.stringify({ out: resolve(out), sha256: createHash('sha256').update(result.syx).digest('hex'), files: files.map(file => file.name), run, soundChip: result.composed ? 'composed' : 'stock' }, null, 1))
   process.exit(0)
 }
 

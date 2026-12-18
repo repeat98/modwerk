@@ -77,7 +77,7 @@
     {
       "label": "digiemu Syntakt port",
       "url": "https://github.com/irpina/digiemu/pull/33",
-      "note": "Emulator boots OS 1.40A to the live UI with the second ColdFire rendering its digital machines; analog tracks and the FPGA are not modelled. Open PR."
+      "note": "Digiemu, a fork of Em D’s Digikit, boots OS 1.40A to the live UI with the second ColdFire rendering its digital machines; analog tracks and the FPGA are not modelled. Open PR."
     },
     {
       "label": "Modwerk Syntakt OS research",

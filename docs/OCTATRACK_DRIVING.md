@@ -67,10 +67,10 @@ On Windows keep the default chunk size, so a transfer fits WinUSB. The `serve` l
   its recaptured recipe in place): the twin build's own `rows/<id>-work` package is the controller alone, and the
   base refuses that machine's pick with no box and no refusal counted, the track staying on its old machine (Analog
   BD, 17 November 2026); `device:price` reads the track's machine to catch it.
-- Verify an Undo's active identity and inventory after the reply; a ready host UI alone is insufficient. On a contributor's MKII (25 October 2026, private base `52c291c2…`), a 12-module timed Undo left recovery/active unknown and standard
-  rollback retries still returned needs-recovery. Stop installing and ask the owner to power-cycle when recovery cannot finish;
-  a USB replug does not end it, and a RAM boot from it fails (22 November 2026, #1386), as did one right after a
-  `recover` that finished (26 November 2026): after a recovery, ask for a power cycle before the next RAM boot.
+- Verify the active identity and inventory after Undo. A ready screen can hide incomplete recovery (#1386).
+  Stop installing if recovery fails and ask the owner to power-cycle. A USB replug alone cannot end recovery.
+  After recovery, even when it finishes, power-cycle before the next RAM boot (#2290). For a USB drop, compare
+  the reconnect and forced counts from `device -- usb` before the trial with what Undo or `recover` prints.
 - After a crash restart, or finding the unit on the flashed base with no power cycle you know of, ask for a power
   cycle before the next RAM boot: one such boot hung at the logo (12 October 2026,
   [traps](OCTATRACK_HARDWARE_TRAPS.md#dsp-loader-dynamic-dsp-code)).
@@ -93,9 +93,9 @@ owner's priority and stuck holders are in [UNIT_QUEUE.md](UNIT_QUEUE.md).
 A kept `try FILE --accept` or `set` changes only the modules it names: an earlier package of the same module goes, and
 every other kept module stays, another session's included (`modset.c` `modwerk_modset_accepted`, `test_modset.c`). When a
 fix seems to change nothing on the unit, run `npm run device -- do inventory` first. `status` shows generation 0 and the
-base's own hash after every start, restored set or not ([habits](#fast-and-safe-habits)): it says only that nothing was
-installed over USB since the unit started, for example after another session's RAM boot of a base, which loads no set
-another base wrote.
+base's own hash after every start, restored set or not: nothing was installed over USB since. A Keep made while
+playing reaches the card only after a panel STOP; a power cycle before that loses it
+([why](OCTATRACK_CARD_WRITES.md#a-keep-waits-for-stop)).
 
 ## Start the link
 
@@ -175,7 +175,7 @@ error and moves on. macOS `nc -U` hangs up before the reply, so use the script.
 | `+KEY`, `-KEY` | hold, let go |
 | `encA+3`, `encLEVEL-2`, `fader128` | encoders A-F, LEVEL, the crossfader. Some setup values take several detents a step: MIDI NOTE SETUP's CHAN, BANK and PROG did not move on `encA+3`, and `encA+20` moved CHAN by 6 (21 October 2026); LFO SETUP's WAVE takes about four detents a step; SRC SETUP's TSTR (encoder E) moved only on a large turn (`encE+40` went OFF to BEAT after seven `encE+2` did nothing, 27 October 2026). A step is one signed byte: keep it within ±127, as `encB+200` turned WAVE backwards (24 October 2026) |
 | `w300` | wait 300 ms (rarely needed: the steps below wait for their own result) |
-| `pick:T1:FX2:SPRING_REV` | pick an effect by name (spaces as `_`), FX1 or FX2: the chooser opens, LEVEL scrolls the exact rows, YES; done once the track runs it (about 120 ms after YES); fails at once if the loader refuses. A notice on screen eats its first keys and it times out after 5 s: after removing a module the bank names (MISSING MODULES) send `YES` first |
+| `pick:T1:FX2:SPRING_REV` | FX1 or FX2 by name (spaces as `_`). Confirms the live slot, fails on loader refusal or after 5 s. Dismiss MISSING MODULES with `YES` first. If the selected row still runs NONE, try a stock effect then the module. A failed `try --pick` rolls back even with `--accept`. |
 | `pickid:T1:FX2:31` | pick by FX id from `inventory`'s `handle`; uses the chooser's id-to-row table and does not read effect names from MEM |
 | `part1`-`part4` | switch Parts (PART + an arrow; an MKI: Parts below), done once the Part changed |
 | `ui` | each track's FX1/FX2 as they run, the current track, Part, transport |
@@ -298,7 +298,8 @@ not isolated: verify each held-row transition and stock modifier release, and st
   closes it back to the MODWERK list with the cursor on its row; PROJ closes the menu as stock's does.
   On a development base with SETTINGS, open it, then choose a module such as USB AUDIO.
   UP and DOWN highlight its options, YES applies the highlighted one, and NO returns to the module list. The PROJ menu keeps its cursor from
-  last time, like stock's, so go UP to its top before counting rows down.
+  last time, like stock's: LEFT to the categories, and look at a `png:` before every YES. Rows counted blind landed on
+  SAVE CUR BANK, and two YES very probably saved over the bank (17 December 2026).
 
 `device:price --memory --out FILE.json` also records bytes in the module pool and program words on each DSP core after every reading. These are tracked allocations. Pair them with the module's region inventory for state, existing reservations and buffers.
 

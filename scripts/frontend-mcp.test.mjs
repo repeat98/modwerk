@@ -24,10 +24,22 @@ describe('frontend MCP protocol and isolated site workflows', () => {
     const reverb = await service.call('site_catalogue', { query: 'octatrack reverb' })
     expect(reverb.modules.some(module => module.id === 'everb')).toBe(true)
     expect(reverb.modules.every(module => module.machine === 'octatrack')).toBe(true)
-    const midi = await service.call('site_catalogue', { query: 'digitakt midi' })
+    // Global search matches word fragments in names, including the first four letters of Midiverb.
+    const allMidi = await service.call('site_catalogue', { query: 'digitakt midi' })
+    const midi = await service.call('site_catalogue', { machine: 'digitakt', query: 'digitakt midi' })
     expect(midi.modules.length).toBeGreaterThan(0)
     expect(midi.modules.every(module => module.machine === 'digitakt')).toBe(true)
-    expect((await service.call('site_catalogue', { query: 'air chorus' })).modules.map(module => module.id)).toEqual(['airwindows-chorus'])
+    expect(midi.modules.map(module => module.id)).toContain('midi-expression')
+    expect(allMidi.modules.map(module => module.machine + '/' + module.id).sort()).toEqual(
+      [...midi.modules.map(module => 'digitakt/' + module.id), 'digitakt-ii/midiverb'].sort())
+    const chorus = await service.call('site_catalogue', { query: 'air chorus' })
+    expect(chorus.modules.map(module => module.machine + '/' + module.id).sort()).toEqual([
+      'digitakt-ii/airwindows-chorus', 'octatrack/airwindows-chorus',
+    ])
+    for (const machine of ['octatrack', 'digitakt-ii']) {
+      const result = await service.call('site_catalogue', { machine, query: 'air chorus' })
+      expect(result.modules.map(module => [module.machine, module.id])).toEqual([[machine, 'airwindows-chorus']])
+    }
     // The tool runs its own bundle of the site, so a test cannot stand a beta module in; the paused gate holds with and without beta.
     for (const beta of [false, true]) expect((await service.call('site_catalogue', { query: 'stem rec', beta })).modules.map(module => module.id)).not.toContain('stem-rec')
   })
