@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { describe, expect, it, vi } from 'vitest'
-import { UploadCommand, UploadPhase, UploadResult, UPLOAD_RESPONSE, ZERO_DIGEST, digestBytes, encodeUploadRequest } from '../elekloader/upload-wire'
+import { UploadSession, type UploadTransport } from '../elekloader/upload-session'
+import { UploadCommand, UploadPhase, UploadResult, UPLOAD_RESPONSE, ZERO_DIGEST, digestBytes } from '../elekloader/upload-wire'
 import { sha } from './bytes'
 import { readDn2DiagnosticIdentity, readDt2DiagnosticIdentity } from './diagnostic-identity'
 import { Dt2Refused } from './dt2-link'
-import { LINK_HEADER, pack7, u32, unpack7, type LinkLine } from './link-wire'
+import { LINK_HEADER, pack7, u32, type LinkLine } from './link-wire'
 import type { McCall } from './mc-link'
 
 const layout = 'ab'.repeat(32)
@@ -97,33 +98,71 @@ describe('read-only Digitakt II identity', () => {
       activeSet: { modules: null, digest: null },
     })
   })
+
+  it.each(['missing', 'duplicate', 'malformed'] as const)('discards a confirmed first page when a later page is %s', async fault => {
+    const call = vi.fn<McCall>().mockResolvedValueOnce(dt2Ident)
+      .mockResolvedValueOnce(setPage(4, 6, [1, 2, 3].map(id => ({ id, on: true, live: true, kept: true }))))
+      .mockResolvedValueOnce(fault === 'missing' ? null : fault === 'malformed' ? setPage(4, 6, []) :
+        setPage(4, 6, [{ id: 1, on: true, live: true }]))
+    expect(await readDt2DiagnosticIdentity(call)).toMatchObject({ activeSet: { modules: null } })
+    expect(call.mock.calls).toEqual([[0x01], [0x35, u32(0)], [0x35, u32(3)]])
+  })
 })
+
+type HelloFixture = {
+  base?: string
+  sessionId?: string
+  digest?: string
+  phase?: 'normal' | 'recovery' | 'trial'
+  command?: number
+  result?: number
+}
 
 function helloReply({
   base = layout,
   sessionId = session,
   digest = active,
-  known = true,
+  phase = 'normal',
   command = UploadCommand.hello,
   result = UploadResult.indexOf('ok'),
-}: { base?: string; sessionId?: string; digest?: string; known?: boolean; command?: number; result?: number } = {}) {
+}: HelloFixture = {}) {
   const bytes = new Uint8Array(UPLOAD_RESPONSE), view = new DataView(bytes.buffer)
   view.setUint32(0, 0x4d575552)
   view.setUint16(4, 1)
   view.setUint16(6, command)
   view.setUint32(12, UPLOAD_RESPONSE - 16)
   view.setUint32(16, result)
-  view.setUint32(20, UploadPhase.indexOf(known ? 'normal' : 'recovery'))
-  view.setUint32(24, Number(known))
+  view.setUint32(20, UploadPhase.indexOf(phase))
+  view.setUint32(24, Number(phase !== 'recovery'))
   view.setUint32(28, 9)
+  if (phase === 'trial') {
+    view.setUint32(32, 1)
+    view.setUint32(36, 1)
+    view.setUint32(40, 64)
+  }
   view.setUint32(44, 4096)
   bytes.set(digestBytes(base), 48)
   bytes.set(digestBytes(sessionId), 80)
-  bytes.set(digestBytes(known ? digest : ZERO_DIGEST), 112)
+  bytes.set(digestBytes(phase === 'recovery' ? ZERO_DIGEST : digest), 112)
   return bytes
 }
 
-function dn2Line(hello: Uint8Array | 'missing' | 'refused', { missingIdent = false, onHello = () => {} } = {}) {
+/** Model an upload owner that explicitly opens its own session on a fake transport. */
+async function openLoader(fixture: HelloFixture = {}, nextReply?: Uint8Array) {
+  const exchange = vi.fn<UploadTransport['exchange']>()
+    .mockResolvedValueOnce(helloReply(fixture))
+    .mockImplementation(async () => {
+      if (!nextReply) throw new Error('No acknowledgement')
+      return nextReply
+    })
+  return { upload: await UploadSession.connect({ exchange }, fixture.base ?? layout), exchange }
+}
+
+function dn2Line({
+  identWords = [1, 7, 0, 300, 1, 0, 3, 40, 0, 1, 0x1bf3c432, 0x47feffbc] as number[] | null,
+  onIdent = () => {},
+  staleReply = false,
+} = {}) {
   const commands: number[] = [], queued: Uint8Array[] = []
   let tail = Promise.resolve(), leased = false
   const line: LinkLine = {
@@ -132,17 +171,10 @@ function dn2Line(hello: Uint8Array | 'missing' | 'refused', { missingIdent = fal
       expect(queued).toHaveLength(0)
       const seq = request[6], command = request[7]
       commands.push(command)
-      const respond = (status: number, payload: number[]) =>
-        queued.push(Uint8Array.from([...LINK_HEADER, seq, command | 0x40, status, ...payload, 0xf7]))
-      if (command === 0x01) {
-        if (!missingIdent) respond(0, [1, 7, 0, 300, 1, 0, 3, 40, 0, 1, 0x1bf3c432, 0x47feffbc].flatMap(u32))
-      } else {
-        expect(command).toBe(0x30)
-        expect(unpack7(request.subarray(8, -1))).toEqual(encodeUploadRequest({ command: 'hello' }))
-        onHello()
-        if (hello === 'refused') respond(1, [])
-        else if (hello !== 'missing') respond(0, pack7(hello))
-      }
+      expect(command).toBe(0x01)
+      onIdent()
+      if (staleReply) queued.push(Uint8Array.from([...LINK_HEADER, seq - 1 & 0x7f, 0x41, 0, ...[1, 7, 0, 300].flatMap(u32), 0xf7]))
+      if (identWords) queued.push(Uint8Array.from([...LINK_HEADER, seq, 0x41, 0, ...identWords.flatMap(u32), 0xf7]))
     },
     async next() {
       expect(leased).toBe(true)
@@ -157,93 +189,156 @@ function dn2Line(hello: Uint8Array | 'missing' | 'refused', { missingIdent = fal
     tail = next.then(() => {}, () => {})
     return next
   }
-  return { line, turn, commands }
+  return { line, turn, commands, isLeased: () => leased }
 }
 
-describe('read-only Digitone II loader identity', () => {
-  it('binds HELLO to a reviewed layout and returns the session and digest without inventing a list', async () => {
-    const { line, turn, commands } = dn2Line(helloReply())
-    const result = await readDn2DiagnosticIdentity(line, turn, new AbortController().signal, layout)
-    expect(result).toEqual({
-      machine: 'digitone-ii',
-      linkVersion: 1,
-      build: { version: null, bootSet: null, layoutDigest: layout },
-      loaderBaseDigest: layout,
-      session: { id: session, generation: 9 },
-      activeSet: { modules: null, digest: active },
-      writeCapability: { uploadController: true, remoteArmed: true },
-    })
-    expect(commands).toEqual([0x01, 0x30])
-  })
+const earlierIdent = { version: 1, received: 6, ticks: 270, bootStatus: 1 }
+const unknownLoader = {
+  build: { layoutDigest: null }, loaderBaseDigest: null, session: null,
+  activeSet: { modules: null, digest: null }, writeCapability: { uploadController: null },
+}
 
-  it('keeps the layout identity separate from a new boot token', async () => {
-    const nextSession = '12'.repeat(32)
-    const first = dn2Line(helloReply()), second = dn2Line(helloReply({ sessionId: nextSession }))
-    const signal = new AbortController().signal
-    expect(await readDn2DiagnosticIdentity(first.line, first.turn, signal, layout)).toMatchObject({
-      build: { layoutDigest: layout }, session: { id: session },
-    })
-    expect(await readDn2DiagnosticIdentity(second.line, second.turn, signal, layout)).toMatchObject({
-      build: { layoutDigest: layout }, session: { id: nextSession },
-    })
-  })
-
-  it('exposes legacy and unpinned base digests as reported identities only', async () => {
-    const legacy = sha(new TextEncoder().encode('Modwerk Digitone II OS 1.12 development base, link upload v1'))
-    for (const pin of [undefined, layout]) {
-      const { line, turn } = dn2Line(helloReply({ base: legacy }))
-      expect(await readDn2DiagnosticIdentity(line, turn, new AbortController().signal, pin)).toMatchObject({
-        build: { layoutDigest: null }, loaderBaseDigest: legacy, session: { id: session },
-      })
-    }
-  })
-
-  it('preserves a confirmed session when the controller says the active set is unknown', async () => {
-    const { line, turn } = dn2Line(helloReply({ known: false }))
-    expect(await readDn2DiagnosticIdentity(line, turn, new AbortController().signal)).toMatchObject({
-      session: { id: session }, activeSet: { digest: null, modules: null },
-    })
-  })
-
-  it('stops after an unconfirmed IDENT', async () => {
-    const { line, turn, commands } = dn2Line(helloReply(), { missingIdent: true })
-    expect(await readDn2DiagnosticIdentity(line, turn, new AbortController().signal)).toBeNull()
+describe('passive Digitone II diagnostic identity', () => {
+  it('defaults to IDENT even with an independently pinned layout', async () => {
+    const { line, turn, commands } = dn2Line()
+    expect(await readDn2DiagnosticIdentity(line, turn, new AbortController().signal, { expectedLayoutDigest: layout }))
+      .toMatchObject({ ...unknownLoader, machine: 'digitone-ii', linkVersion: 1,
+        writeCapability: { uploadController: null, remoteArmed: true } })
     expect(commands).toEqual([0x01])
   })
 
-  it.each([
-    ['missing reply', 'missing' as const],
-    ['link refusal', 'refused' as const],
-    ['short reply', new Uint8Array(16)],
-    ['reply to a different command', helloReply({ command: UploadCommand.enter })],
-    ['controller refusal', helloReply({ result: UploadResult.indexOf('unsafe') })],
-    ['zero base', helloReply({ base: ZERO_DIGEST })],
-    ['zero session', helloReply({ sessionId: ZERO_DIGEST })],
-  ])('preserves IDENT without claiming HELLO fields after %s', async (_label, reply) => {
-    const { line, turn, commands } = dn2Line(reply)
-    expect(await readDn2DiagnosticIdentity(line, turn, new AbortController().signal, layout)).toMatchObject({
-      linkVersion: 1,
-      build: { layoutDigest: null },
-      loaderBaseDigest: null,
-      session: null,
-      activeSet: { modules: null, digest: null },
-      writeCapability: { uploadController: null, remoteArmed: true },
+  it('reuses a confirmed owner HELLO inside the lock without sending another frame', async () => {
+    const { line, turn, commands, isLeased } = dn2Line()
+    const { upload, exchange } = await openLoader({ phase: 'trial' })
+    const result = await readDn2DiagnosticIdentity(line, turn, new AbortController().signal, {
+      expectedLayoutDigest: layout,
+      confirmedHello() {
+        expect(isLeased()).toBe(true)
+        expect(commands).toEqual([0x01])
+        return { line, session: upload, reply: upload.status, identity: earlierIdent }
+      },
     })
-    expect(commands).toEqual([0x01, 0x30])
+    expect(result).toEqual({
+      machine: 'digitone-ii', linkVersion: 1,
+      build: { version: null, bootSet: null, layoutDigest: layout },
+      loaderBaseDigest: layout, session: { id: session, generation: 9 },
+      activeSet: { modules: null, digest: active },
+      writeCapability: { uploadController: true, remoteArmed: true },
+    })
+    expect(commands).toEqual([0x01])
+    expect(exchange).toHaveBeenCalledTimes(1)
   })
 
-  it('gives concurrent reads separate MIDI turns for each request', async () => {
-    const { line, turn, commands } = dn2Line(helloReply())
+  it.each([
+    [undefined, layout, null],
+    ['12'.repeat(32), layout, null],
+    [layout, layout, layout],
+    [layout, sha(new TextEncoder().encode('Modwerk Digitone II OS 1.12 development base, link upload v1')), null],
+  ])('only confirms a layout when the pin matches the observed base', async (pin, base, confirmedLayout) => {
+    const { line, turn } = dn2Line()
+    const { upload } = await openLoader({ base, sessionId: '12'.repeat(32) })
+    const result = await readDn2DiagnosticIdentity(line, turn, new AbortController().signal, {
+      expectedLayoutDigest: pin,
+      confirmedHello: () => ({ line, session: upload, reply: upload.status, identity: earlierIdent }),
+    })
+    expect(result).toMatchObject({
+      build: { layoutDigest: confirmedLayout }, loaderBaseDigest: base, session: { id: '12'.repeat(32) },
+    })
+  })
+
+  it('reports a confirmed recovery session without an active-set digest', async () => {
+    const { line, turn } = dn2Line()
+    const { upload } = await openLoader({ phase: 'recovery' })
+    expect(await readDn2DiagnosticIdentity(line, turn, new AbortController().signal, {
+      confirmedHello: () => ({ line, session: upload, reply: upload.status, identity: earlierIdent }),
+    })).toMatchObject({ session: { id: session }, activeSet: { digest: null, modules: null } })
+  })
+
+  it.each([
+    ['new line', { line: dn2Line().line }],
+    ['restarted ticks', { identity: { ...earlierIdent, ticks: 301 } }],
+    ['reset counters', { identity: { ...earlierIdent, received: 8 } }],
+    ['different boot', { identity: { ...earlierIdent, bootStatus: 0 } }],
+  ] as const)('ignores a valid HELLO from before a %s', async (_case, override) => {
+    const { line, turn, commands } = dn2Line()
+    const { upload } = await openLoader()
+    expect(await readDn2DiagnosticIdentity(line, turn, new AbortController().signal, {
+      expectedLayoutDigest: layout,
+      confirmedHello: () => ({ line, session: upload, reply: upload.status, identity: earlierIdent, ...override }),
+    })).toMatchObject(unknownLoader)
+    expect(commands).toEqual([0x01])
+  })
+
+  it('rejects cached replies from another session or from before a later acknowledgement', async () => {
+    const { line, turn, commands } = dn2Line()
+    const { upload } = await openLoader({}, helloReply({ command: UploadCommand.leave }))
+    const previous = upload.status
+    const other = await openLoader({ sessionId: '12'.repeat(32) })
+    await upload.leaveUploadMode()
+    for (const reply of [other.upload.status, previous, upload.status]) {
+      expect(await readDn2DiagnosticIdentity(line, turn, new AbortController().signal, {
+        confirmedHello: () => ({ line, session: upload, reply, identity: earlierIdent }),
+      })).toMatchObject(unknownLoader)
+    }
+    expect(commands).toEqual([0x01, 0x01, 0x01])
+  })
+
+  it('does not let an old HELLO revive an upload session after a missed acknowledgement', async () => {
+    const { line, turn, commands } = dn2Line()
+    const { upload, exchange } = await openLoader()
+    await expect(upload.leaveUploadMode()).rejects.toThrow('leave was not confirmed')
+    expect(await readDn2DiagnosticIdentity(line, turn, new AbortController().signal, {
+      confirmedHello: () => ({ line, session: upload, reply: upload.status, identity: earlierIdent }),
+    })).toMatchObject(unknownLoader)
+    expect(commands).toEqual([0x01])
+    expect(exchange).toHaveBeenCalledTimes(2)
+  })
+
+  it('never exposes an all-zero base as a confirmed loader', async () => {
+    const { line, turn } = dn2Line()
+    const { upload } = await openLoader({ base: ZERO_DIGEST })
+    expect(await readDn2DiagnosticIdentity(line, turn, new AbortController().signal, {
+      confirmedHello: () => ({ line, session: upload, reply: upload.status, identity: earlierIdent }),
+    })).toMatchObject(unknownLoader)
+  })
+
+  it.each([{ identWords: null }, { identWords: [1, 7, 0] }])('ignores stale IDENT and stops after missing or incomplete current reply (%j)', async ({ identWords }) => {
+    const { line, turn, commands } = dn2Line({ identWords, staleReply: true })
+    const confirmedHello = vi.fn()
+    expect(await readDn2DiagnosticIdentity(line, turn, new AbortController().signal, { confirmedHello })).toBeNull()
+    expect(confirmedHello).not.toHaveBeenCalled()
+    expect(commands).toEqual([0x01])
+  })
+
+  it('takes one serialized MIDI turn per read', async () => {
+    const { line, turn, commands } = dn2Line()
     const signal = new AbortController().signal
     const read = () => readDn2DiagnosticIdentity(line, turn, signal)
-    expect(await Promise.all([read(), read()])).toMatchObject([{ session: { id: session } }, { session: { id: session } }])
-    expect(commands).toEqual([0x01, 0x01, 0x30, 0x30])
+    expect(await Promise.all([read(), read()])).toMatchObject([unknownLoader, unknownLoader])
+    expect(commands).toEqual([0x01, 0x01])
   })
 
-  it('rejects a cancelled read even if HELLO replies', async () => {
+  it('never sends a cancelled request while waiting for the MIDI turn', async () => {
+    const { line, turn, commands } = dn2Line()
+    let unblock = () => {}
+    const blocked = new Promise<void>(resolve => { unblock = resolve })
+    const owner = turn(() => blocked)
     const controller = new AbortController()
-    const { line, turn, commands } = dn2Line(helloReply(), { onHello: () => controller.abort() })
-    await expect(readDn2DiagnosticIdentity(line, turn, controller.signal)).rejects.toMatchObject({ name: 'AbortError' })
-    expect(commands).toEqual([0x01, 0x30])
+    const pending = readDn2DiagnosticIdentity(line, turn, controller.signal)
+    controller.abort()
+    unblock()
+    await owner
+    await expect(pending).rejects.toMatchObject({ name: 'AbortError' })
+    expect(commands).toEqual([])
+  })
+
+  it('ignores cached HELLO if cancelled while IDENT is in flight', async () => {
+    const controller = new AbortController()
+    const { line, turn, commands } = dn2Line({ onIdent: () => controller.abort() })
+    const confirmedHello = vi.fn()
+    await expect(readDn2DiagnosticIdentity(line, turn, controller.signal, { confirmedHello }))
+      .rejects.toMatchObject({ name: 'AbortError' })
+    expect(confirmedHello).not.toHaveBeenCalled()
+    expect(commands).toEqual([0x01])
   })
 })

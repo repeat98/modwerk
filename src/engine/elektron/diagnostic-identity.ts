@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { decodeUploadResponse, encodeUploadRequest, ZERO_DIGEST } from '../elekloader/upload-wire'
-import { ident, uploadTransport } from './dn2-link'
+import type { UploadSession } from '../elekloader/upload-session'
+import { ZERO_DIGEST, type UploadStatus } from '../elekloader/upload-wire'
+import { ident, type LinkIdent } from './dn2-link'
 import { dt2Set, parseDt2Ident } from './dt2-link'
 import type { LinkLine } from './link-wire'
 import type { McCall } from './mc-link'
@@ -34,6 +35,23 @@ export type ElektronDiagnosticIdentity = {
 }
 
 type MidiTurn = <T>(work: () => Promise<T>) => Promise<T>
+
+type ConfirmedDn2Hello = {
+  line: LinkLine
+  session: UploadSession
+  reply: UploadStatus
+  /** The IDENT that accompanied this observation on the same open line. */
+  identity: Pick<LinkIdent, 'version' | 'ticks' | 'received' | 'bootStatus'>
+}
+
+type Dn2DiagnosticOptions = {
+  /** From the reviewed build's .identity file. */
+  expectedLayoutDigest?: string
+  /** Read an existing observation synchronously inside the MIDI turn. The owner must clear it on
+   * reconnect or other loss of session continuity. IDENT alone cannot establish that continuity. */
+  confirmedHello?: () => ConfirmedDn2Hello | undefined
+}
+
 const DT2_IDENT = 0x01
 
 /** A diagnostic read can be unavailable on older builds or lose its reply. Keep any separately confirmed fields. */
@@ -68,42 +86,46 @@ export async function readDt2DiagnosticIdentity(call: McCall): Promise<ElektronD
   }
 }
 
-/** Both queries take turns on the caller's existing MIDI line. The optional pin must come from the
- * reviewed DN2 build's .identity file. A HELLO digest alone cannot distinguish a layout from a legacy ID.
- * IDENT has no session token, so only HELLO fields are bound to the returned session. */
+/** Only reuse the HELLO the upload owner last confirmed on this connection. */
+function currentDn2Hello(line: LinkLine, identity: LinkIdent, observation?: ConfirmedDn2Hello) {
+  if (!observation || observation.line !== line || !observation.session.connectionTrusted) return null
+  const { reply, identity: earlier } = observation
+  if (identity.version !== earlier.version || identity.ticks < earlier.ticks || identity.received < earlier.received ||
+      identity.bootStatus !== earlier.bootStatus || observation.session.status !== reply ||
+      reply.command !== 'hello' || reply.result !== 'ok' || reply.base === ZERO_DIGEST) return null
+  return reply
+}
+
+/** Diagnostic reads send IDENT only. An upload owner may supply an existing HELLO observation,
+ * but discovery here must never send HELLO and reset a trial's host-silence timer. */
 export async function readDn2DiagnosticIdentity(
   line: LinkLine,
   turn: MidiTurn,
   signal: AbortSignal,
-  expectedLayoutDigest?: string,
+  { expectedLayoutDigest, confirmedHello }: Dn2DiagnosticOptions = {},
 ): Promise<ElektronDiagnosticIdentity | null> {
-  const read = <T>(work: () => Promise<T>) => turn(async () => {
+  signal.throwIfAborted()
+  return turn(async () => {
     signal.throwIfAborted()
-    const result = await confirmed(work)
+    const identity = await confirmed(() => ident(line))
     signal.throwIfAborted()
-    return result
-  })
-  const identity = await read(() => ident(line))
-  if (!identity?.version) return null
+    if (!identity?.version) return null
 
-  const hello = await read(async () => {
-    const request = { command: 'hello' } as const
-    const bytes = await uploadTransport(line).exchange(encodeUploadRequest(request), signal)
-    return decodeUploadResponse(bytes, request)
+    const status = currentDn2Hello(line, identity, confirmedHello?.())
+    signal.throwIfAborted()
+    const loaderBaseDigest = status?.base ?? null
+    return {
+      machine: 'digitone-ii',
+      linkVersion: identity.version,
+      build: {
+        version: null,
+        layoutDigest: loaderBaseDigest === expectedLayoutDigest ? loaderBaseDigest : null,
+        bootSet: null,
+      },
+      loaderBaseDigest,
+      session: status && { id: status.session, generation: status.generation },
+      activeSet: { modules: null, digest: status?.active ?? null },
+      writeCapability: { uploadController: status ? true : null, remoteArmed: identity.armed ?? null },
+    }
   })
-  const status = hello?.result === 'ok' && hello.base !== ZERO_DIGEST ? hello : null
-  const loaderBaseDigest = status?.base ?? null
-  return {
-    machine: 'digitone-ii',
-    linkVersion: identity.version,
-    build: {
-      version: null,
-      layoutDigest: loaderBaseDigest === expectedLayoutDigest ? loaderBaseDigest : null,
-      bootSet: null,
-    },
-    loaderBaseDigest,
-    session: status && { id: status.session, generation: status.generation },
-    activeSet: { modules: null, digest: status?.active ?? null },
-    writeCapability: { uploadController: status ? true : null, remoteArmed: identity.armed ?? null },
-  }
 }
