@@ -1,12 +1,20 @@
 # QVerb for Digitakt II
 
-This is a source prototype of the [Octatrack draft](https://github.com/repeat98/modwerk/pull/2203) for the Digitakt II sound processor. It plays 76 programs offline. The current base has no QVRB slot, so there is no USB package or library entry.
+QVerb runs 76 programs from the [Octatrack draft](https://github.com/repeat98/modwerk/pull/2203)
+on the Digitakt II sound processor in simulation. The [development base](https://github.com/repeat98/modwerk/pull/3036)
+supports both a track insert and a send. The public installer does not include this draft.
 
-**Sixteen tracks.** Each instance keeps its own delay history and modulation. On a computer, 16 instances played exactly as they did separately. One native instance fits the nominal processing allowance in both simulated layouts. Sixteen would exceed the whole block. The practical next test is a single send shared by all tracks, with a different send level for each. All tracks would share the program and tail. See [measurements and blockers](controller/TESTING.md).
+Double-tap FX for a track or use FUNC + FX and YES on a send. The [controls](controller/README.md)
+include MIX on inserts. A send stays fully wet so each track can set its own send level.
+
+**How many can play?** Every track and send has separate delay memory. The ordinary DSP guard
+charges 155,000 cycles per instance pending hardware measurements. With the current guard floor,
+one fits on a lightly loaded kit and a second exceeds the allowance. A send lets all 16 tracks
+share one program and tail. See the [measurements](controller/TESTING.md).
 
 ## Listen
 
-The demo plays a four-second pluck and snare phrase four times. First dry, then program 10 (room), 15 (hall) and 19 (plate). It mixes the fully wet return back into the original at up to twice the return level. This is a host render. See the [proposed FX controls](controller/README.md).
+The demo plays a four-second pluck and snare phrase four times. First dry, then program 10 (room), 15 (hall) and 19 (plate). It mixes the fully wet return back into the original at up to twice the return level. This is a host render. See the [FX controls](controller/README.md).
 
 The engine averages the two input channels and reads separate stereo returns. The dry path stays stereo. Each sample runs one 96-step frame of the integer model with a full 65,536-word delay memory. At 48 kHz, fixed delays are about 8% shorter than the OT draft at 44.1 kHz and 12.5% shorter than at the original's approximate 42 kHz. There is no sample rate conversion or OT streaming stage.
 
@@ -41,6 +49,28 @@ python3 -B tests/demo.py /tmp/qverb-dt2.wav
 ```
 
 `build.mjs` checks the generated control record and links the SHARC code in a temporary sizing window. It prints sizes and discards the result. Run `node build.mjs --controls` after source or control edits. The program data and native assembly are generated in temporary storage only. Simulator ranges use zero-based selector indices, with the end excluded. The controller and sound source stay together here because the regular FX and module directories are picked up by the package and library builds.
+
+## Private layout 5 build
+
+Use a separate checkout of the [development base](https://github.com/repeat98/modwerk/pull/3036)
+with the pinned tools. From this QVerb folder, set `BASE` to that checkout and `STOCK` to your own
+Digitakt II OS 1.17 file, both absolute paths. This builds local files only.
+
+```sh
+export MODWERK_DT2_QVERB="$PWD"
+OUT=$(mktemp -d)
+export MODWERK_QVERB_PACKAGE="$OUT/qverb.mwrm"
+node build.mjs --package "$BASE" "$MODWERK_QVERB_PACKAGE"
+(
+  cd "$BASE" || exit 1
+  python3 -B sdk/tests/test_dt2_fx_slot16.py
+  MODWERK_DT2_MACHINE_PREVIEW=1 node scripts/python.mjs -B scripts/machine-base.py digitakt-ii \
+    --stock "$STOCK" --dev --out "$OUT/base"
+)
+```
+
+Keep these outputs private. The package requires a matching controller and sound chip.
+Controller-only RAM boot leaves the old receiver in place. No hardware trial has run yet.
 
 ## Credits and rights
 

@@ -129,10 +129,10 @@
   ],
   "sendOnly": false,
   "price": {
-    "first": 335000,
-    "each": 335000,
+    "first": 155000,
+    "each": 155000,
     "provisional": true,
-    "note": "Software estimate only. Above the DT2 admission allowance. No hardware slot or price yet."
+    "note": "Native SHARC simulation peaked at 131216 cycles in L2. Allow 18% headroom per instance until DDR playback is measured on hardware."
   },
   "sound": {
     "sources": [

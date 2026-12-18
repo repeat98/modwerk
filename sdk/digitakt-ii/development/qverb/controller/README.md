@@ -1,6 +1,7 @@
 # QVerb controls
 
-These are the proposed controls for a compatible Digitakt II base. QVerb is currently available only as an [offline prototype](../README.md).
+These controls need the [layout 5 development base](https://github.com/repeat98/modwerk/pull/3036)
+and the [QVerb package](../README.md). They have been checked offline. Hardware playback is untested.
 
 For an insert, double-tap FX, select QVERB, press YES and return with NO. For a send, press FUNC + FX, select a send with UP or DOWN, press YES, choose QVERB and press YES. Both use the shared FX list and claim no keys or screens.
 

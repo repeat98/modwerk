@@ -27,16 +27,26 @@ Program 51 was the most expensive active program in both native runs. The follow
 | 15 Concert Hall | 105,282 | 20,258 |
 | 19 Large Vocal Plate | 105,354 | 21,542 |
 
-The sizing link reported 39,052 bytes of code and 47,616 bytes of data, up from 7,112 and 47,312. A SHARC instance uses 263,424 bytes of state, up 384 bytes. Sixteen states alone take 4,214,784 bytes. The temporary linker window makes no reservation in a base.
+The sizing link reported 39,052 bytes of code and 47,616 bytes of data, up from 7,112 and 47,312. A SHARC instance uses 263,424 bytes of state, up 384 bytes. Sixteen states alone take 4,214,784 bytes. The layout 5 package reserves 96 KiB of code and data space.
 
-## What limits the trial
+## Development layout 5
 
-[FX Setup](../../../../machines/digitakt-ii/elekloader/base/insert-fx-setup.c) uses a 666,667-cycle block, a 68% floor and a 95% line. Integer arithmetic gives 179,982 cycles between them before other effects. The native peaks fit once within that allowance. Even 16 times the lowest fast-code mean (55,735 cycles) would take about 892,000 cycles. This extrapolates single-instance simulation. The descriptor keeps its conservative provisional price until measured on a unit.
+The [base draft](https://github.com/repeat98/modwerk/pull/3036) at `09af748a0` built with the QVerb
+descriptor and USB machine support. Base `3aae00a3` linked with OS 1.17 into QV01, set `da33c5d6`.
+The private MWRM measured 88,672 bytes with SHA-256
+`dc6f95d153bbd986693a7e62ec56af15695ffd83fee6a6e8e0841c747c7613fb`.
 
-The [slot map](../../../../../src/engine/elektron/dt2-fx-slots.ts) has 14 permanent effects plus VRBN in the development layout. The 4-bit selection has no spare ID there. A kit also stores only eight insert records, with a send taking two. No existing slot or kit field was repurposed.
+- The controller harness accepted the package and tested acknowledgement, timeout, selection in both lists, kit recall, removal and fully wet send MIX. The frame harness checked 16 track codes and the echo.
+- The dispatcher harness checked independent init and processing pointers for 16 tracks and three sends with and without USB machines. A 260 KiB stride reserves 5,058,560 bytes total in DDR. The simulator times L2 delay memory and cannot measure the real DDR penalty.
+- [FX Setup](../../../../machines/digitakt-ii/elekloader/base/insert-fx-setup.c) uses a 666,667-cycle block, a 68% floor and a 95% line, leaving 179,982 cycles before other effects. The provisional 155,000 cycles for first and additional voices adds about 18% to the L2 peak. In the host harness a first insert fit, a second insert or simultaneous send was refused, and two overloaded windows braked the send when tested alone.
+- There is no QVerb-specific voice limit. The kit still stores four tags and eight records. An insert costs one record and a send costs two. Sixteen tracks can share a send.
 
-During initial staging as a module, `npm run test:procedure -- digitakt-ii:qverb` stopped at step 1. `module:doctor` found no release pin and incomplete release documentation, tutorial and capture provenance. Steps 2–12 did not run. The controller remains with the offline draft until a compatible base and actual package exist.
+Initial module staging stopped at step 1 of `npm run test:procedure -- digitakt-ii:qverb` for a missing release pin, release documentation, tutorial and capture provenance. The source remains outside the public library.
 
 ## Next hardware pass
 
-Reserve a stable effect ID, code space and delay storage in separately reviewed base work. Recheck processing cost in that exact layout. If eligible, start with one temporary RAM send, monitor the cost while feeding all 16 tracks, change programs during sustained input, check independent send levels, silence and tails, and run the complete procedure including coexistence, kit recall, removal, soak and rollback. Capture the controls and identify the tested build before publication.
+The owner's DT2 identified as base 0.3.1, set `6bcc570c`, five modules live. It lacks layout 5.
+A RAM boot alone cannot update the SHARC receiver. With a matching base, measure an insert and
+a temporary send separately. Feed all tracks to the send, monitor busy playback, change programs,
+check send levels, silence and tails, and run the complete procedure including coexistence, kit recall,
+removal, soak and rollback. Capture the controls and identify the tested build before publication.
