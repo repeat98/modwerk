@@ -15,14 +15,22 @@ Both private development images came from the cumulative base with the USB machi
 | RAM image | Controller | Emulator | Unit checks |
 | --- | --- | --- | --- |
 | UW03, diagnostic screen | 3b276735, 157272 bytes | 23028 blocks, none missing | Dry playback, 180 s paired, 180 s alternating, 600 s paired |
-| UT01, normal screen | 6d0c1369, 157084 bytes | 18578 blocks, none missing | Dry playback, 180 s paired |
+| UT01, normal screen | 6d0c1369, 157084 bytes | 18578 blocks, none missing | Dry playback, 180 s paired, 1020 s paired |
 
 Each playback started from the same stopped A02 pattern at 120 BPM. USB AUDIO/MIDI, macOS, shared hub, six live packages including standalone LOOP. The driver verified controller identity, RAM boot CRC and the enabled and live module hashes before testing. The short dry controls used six identity and load pairs with USB audio closed. In the recorded comparisons, paired reads followed each identity reply immediately with a load read. Alternating reads left at least 530 ms after each response.
 
-All 3,701 monitored reads received a matching reply. The three UW03 runs returned 634, 319 and 2,114 replies. UT01 returned 634 with the usual SRC screen visible. Double STOP was acknowledged and counters advanced after each run. Enabled and live package hashes matched throughout. The driver did not edit the project or write the installed firmware.
+## Hardware results
 
-No transaction errors were found for the device in the macOS kernel log during these four windows. The 54,730,752 stereo frames at 48 kHz all matched the phase-aligned repeating pattern within two 16-bit counts per channel. This check is specific to the steady test pattern. It cannot judge the sound of other material or the analogue outputs.
+All 7,299 monitored status reads received matching replies. The three UW03 runs returned 634, 319 and 2,114 replies. With the usual SRC screen visible, UT01 returned 634 in the first take and 3,598 in the second. Both STOP presses were acknowledged and counters advanced after each run. Enabled and live package hashes matched throughout. The driver did not edit the project or write the installed firmware.
+
+The UT01 comparison covered 20 minutes in two takes, three minutes followed by 17 minutes. It revisited the earlier unanswered identity sequence 33 times. In 2,114 of 2,116 pairs, the load request followed the identity reply within 1 ms. The slowest reply in the second take arrived after 80.484 ms. The driver detected two extra requests during preflight and stopped that attempt before PLAY. A quiet interval and a fresh preflight preceded the second recording.
+
+The macOS kernel log showed no device transaction errors during these five windows. All 103,694,336 stereo frames at 48 kHz matched the phase-aligned repeating pattern within two 16-bit counts per channel. The same comparison detected the original failure at the previously measured frame. The generic scanner flagged sharp hits in both UT01 recordings and no dropouts. The hits matched the repeating reference within that tolerance. This comparison is specific to A02 and cannot judge other material or the analogue outputs.
+
+## Release rehearsal
+
+The private 0.4.0 candidate from 97e3d0b01 rebuilt identically with controller 3d09c70b, 150328 bytes. Only the controller section changed from the preceding private candidate. The standalone LOOP package also rebuilt identically. The paired emulator verified an empty set, installed LOOP, verified its live hash, removed it and verified the empty set again. It reported 26,974 blocks with none missing. The release image has not run on the instrument.
 
 ## Limits
 
-This is a focused check on one unit. It does not establish a cause inside the controller, hub or host. The unmodified transfer remains in use when the ring is busy. Test with other MIDI traffic, stock comparison, USB MIDI, Overbridge, connection changes while healthy and the full hour of changing patterns before release. Project saves and reloads, a flashed candidate, cold starts and the musician's listening check were outside this test. See [the release plan](../../sdk/machines/digitakt-ii/RELEASE_TESTS.md).
+This check on one unit does not establish a cause inside the controller, hub or host. The unmodified transfer remains in use when the ring is busy. The comparison with the published base identified sound-chip and shared loader changes, so the [full release plan](../../sdk/machines/digitakt-ii/RELEASE_TESTS.md) still applies. Other MIDI traffic, stock comparison, USB MIDI, Overbridge, connection changes while healthy, changing patterns, the load limit, project recall, cold starts and the musician's listening check were outside this USB comparison.
