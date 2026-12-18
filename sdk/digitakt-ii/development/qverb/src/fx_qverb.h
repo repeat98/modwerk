@@ -7,12 +7,14 @@
 enum { QV_PROGRAMS = 76, QV_RING = 65536, QV_FRAMES = 32 };
 struct qv_rotor { int phase, down, half, side, rate, depth; };
 struct qv_voice {
-    unsigned first, code[96], flags[96];
-    int pointer, a, residual, b, m, input;
+    unsigned route, tap[192];
+    int pointer, a, residual, b, m;
+    unsigned io;
     int32_t *ring;
     int index, clear, level, wait, fraction;
     int knobs[4], rate, depth, centre;
     struct qv_rotor rotor[2];
+    unsigned code[96];
 };
 struct fx_qverb {
     int32_t ring[QV_RING];

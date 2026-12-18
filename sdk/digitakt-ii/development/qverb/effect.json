@@ -139,7 +139,7 @@
       "src/fx_qverb.c"
     ],
     "api": "params",
-    "stateBytes": 263040
+    "stateBytes": 263424
   },
   "license": "MIT for the engine. Factory programs excluded.",
   "credits": "Jannik Aßfalg (repeat98), from his OT draft. Alesis and Fast Forward Designs created the programs.",

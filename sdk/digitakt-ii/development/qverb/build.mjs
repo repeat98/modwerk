@@ -25,7 +25,7 @@ if (argv[2] === '--controls') {
     cpSync(join(source, 'src'), join(temp, 'src'), { recursive: true })
     execFileSync('python3', ['-B', join(source, 'bank.py'), join(temp, 'src/qverb_bank.h')])
     // Arbitrary offline linker window. Deliberately no load address or slot export.
-    const memory = { code: 0x20000010, data: 0x20004000, l2State: 0x20010000, end: 0x20020000 }
+    const memory = { code: 0x20000010, data: 0x2000c000, l2State: 0x20018000, end: 0x20020000 }
     const result = await buildEffects(undefined, undefined, { effect: { ...effect, path: temp }, memory })
     const size = code => result.allocations.filter(a => a.code === code)
       .reduce((n, a) => n + Buffer.byteLength(a.data, 'base64'), 0)

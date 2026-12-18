@@ -38,6 +38,25 @@ static inline int divide(unsigned n, unsigned d)
     return (int)v;
 }
 
+#ifdef __SELACHE__
+/* The native kernel consumes tap pairs in order 95, 0..94. Each pair is
+ * a forward circular displacement to the NEXT access and a signed Q31
+ * gain for THIS access. A moving address changes two displacements. */
+static inline void refresh(struct qv_voice *s, int i)
+{
+    int prev = i ? i-1 : 95, next = i == 95 ? 0 : i+1;
+    int pos = i == 95 ? 0 : i+1;
+    unsigned cmd = s->code[i];
+    unsigned gain = ((cmd >> 16) & 2047u) << 20;
+    s->tap[2*pos+1] = cmd & 0x80000000u ? 0u-gain : gain;
+    /* The final access advances directly to the next sample's first tap. */
+    s->tap[2*pos] = (s->code[next]-cmd-(i == 94)) & 65535;
+    if (pos) s->tap[2*pos-2] = (cmd-s->code[prev]) & 65535;
+}
+#else
+#define refresh(s, i) ((void)0)
+#endif
+
 static void controls(struct qv_voice *s, const int32_t *params)
 {
     const struct program *p = bank + s->index;
@@ -66,6 +85,7 @@ static void controls(struct qv_voice *s, const int32_t *params)
                 if (i < 2) s->code[k] = (s->code[k] & 0xf800ffffu) | ((unsigned)v << 16);
                 else s->code[k] = (s->code[k] & 0xffff0000u) |
                                   ((p->code[k] + 42*(v - g->centre)) & 65535u);
+                refresh(s, k);
             }
         }
     }
@@ -122,6 +142,8 @@ static void tick(struct qv_voice *s)
             int sign = r->half ? -m[j+3] : m[j+3];
             int rev = sign == -2;
             taps(c, m[j+rev], m[j+1-rev], s->centre + m[j+2], sign < 0 ? -1 : 1, d);
+            refresh(s, m[j]);
+            refresh(s, m[j+1]);
         }
     } else if (m[0] == 2) {
         r->phase = (r->phase + m[4]) & 65535;
@@ -136,6 +158,7 @@ static void tick(struct qv_voice *s)
         c[25] = (c[25] & 0xffff0000u) | (0x1800 + h2 + 1);
         change(c, 22, c[22] & 65535, l);
         change(c, 26, c[26] & 65535, l);
+        for (int j = 20; j <= 28; ++j) refresh(s, j);
     } else {
         for (int j = 0; j < 2; ++j, ++r) {
             int v = r->phase + (r->down ? -r->rate : r->rate);
@@ -155,51 +178,58 @@ static void tick(struct qv_voice *s)
             int b = (top * m[3] >> 8) * (r->side ? -1 : 1);
             change(c, g, c[g] & 65535, (a+b) & 255);
             change(c, g+2, c[g+2] & 65535, (a-b) & 255);
+            refresh(s, n);
+            refresh(s, n+1);
+            refresh(s, g);
+            refresh(s, g+2);
         }
     }
 }
 
 #ifdef __SELACHE__
-/* Keep the model's accumulator across all 96 steps. MRF's high word is A,
- * its low word the fractional carry. The signed Q11 coefficient shifted
- * by 20 is a Q31 multiplier. Sign extension above MR1F is immaterial.
- * R8/R9 are B/M, R10 the ring index, R11 the input, R12 the saturation
- * bound. Save and restore DAG state used inside this statement. */
-static inline void sample(struct qv_voice *s, int input)
+/* Process up to the next modulation tick in one pass. The accumulator, B,
+ * M and the circular delay cursor stay live across samples. All scratch
+ * space is local to this invocation on the SHARC stack. */
+struct batch {
+    unsigned first;
+    int count;
+    unsigned saved[5];
+    struct { int input, right, left; } frames[QV_FRAMES];
+};
+
+static void render(struct qv_voice *s, struct batch *b, int count)
 {
-    s->input = input;
-    s->first = s->code[95];
+    b->first = (unsigned)(uintptr_t)(s->ring + ((s->pointer+s->code[95]) & 65535));
+    b->count = count;
+    s->io = (unsigned)(uintptr_t)b;
+
+    /* I0 advances through input/right/left frames, I1 walks delay memory,
+     * I8 reads the route and 96 tap pairs. R8/R9 are B/M, R11 input,
+     * R3/R12 the write limits. MR1F and the high 11 bits of MR0F carry
+     * the integer model. Keep the stream pointer intact across the loop. */
     asm volatile(
-        "R13 = I0; R14 = I1; "
-        "I0 = %0; NOP; NOP; R0 = DM(199,I0); I1 = R0;"
+        "R13 = I8; R14 = I1; R7 = B1; R4 = L1; R10 = MODE1;"
+        "R2 = L8; L8 = 0; I8 = %0; R1 = I0; R0 = PM(198,I8); I0 = R0;"
+        "R3 = L0; L0 = 0; R5 = M3; R6 = M4;"
+        "DM(2,I0) = R1; DM(3,I0) = R3; DM(4,I0) = R2; DM(5,I0) = R5; DM(6,I0) = R6;"
+        "BIT SET MODE1 0x1000000; R0 = PM(199,I8); B1 = R0; L1 = 65536;"
+        "R0 = DM(0,I0); I1 = R0; R5 = DM(1,I0); I0 = MODIFY(I0,7)(NW);"
         "R12 = 0x7fffff; R3 = NOT R12;"
-        "R10 = DM(193,I0); R0 = DM(194,I0); R1 = DM(195,I0);"
-        "R8 = DM(196,I0); R9 = DM(197,I0); R11 = DM(198,I0);"
-        "R5 = M4; DM(198,I0) = R5; R1 = LSHIFT R1 BY 21; MR1F = R0; MR0F = R1;"
-        "LCNTR = 96, DO qvend UNTIL LCE;"
-        "R4 = DM(97,I0); R0 = DM(I0,M6);"
-        "R5 = MR1F;"
-        "R1 = R0 + R10; R1 = FEXT R1 BY 0:16; M4 = R1;"
-        "R6 = FEXT R0 BY 16:11; R6 = LSHIFT R6 BY 20;"
-        "BTST R0 BY 31; IF NOT SZ R6 = -R6;"
-        "BTST R4 BY 3; IF SZ R0 = DM(M4,I1);"
-        "R1 = MAX(R5,R3); R1 = MIN(R1,R12);"
-        "IF NOT SZ R0 = PASS R1;"
-        "IF SZ R1 = PASS R0; BTST R4 BY 6; IF NOT SZ R1 = PASS R11;"
-        "BTST R4 BY 3; IF NOT SZ DM(M4,I1) = R1;"
-        "BTST R4 BY 0; IF SZ MRF = 0;"
-        "BTST R4 BY 1; IF NOT SZ MR1F = R8;"
-        "BTST R4 BY 2; IF NOT SZ MR1F = R9;"
-        "MRF = MRF + R0 * R6 (SSF);"
-        "BTST R4 BY 4; IF NOT SZ R8 = PASS R1;"
-        "BTST R4 BY 5; qvend: IF NOT SZ R9 = PASS R1;"
+        "R0 = PM(194,I8); R1 = PM(195,I8); R8 = PM(196,I8); R9 = PM(197,I8);"
+        "R1 = LSHIFT R1 BY 21; MR1F = R0; MR0F = R1;"
+        "qvframe: I8 = %0; R11 = DM(I0,M6); R2 = PM(I8,M14);"
+        "M4 = PM(I8,M14); R6 = PM(I8,M14); M3 = PM(I8,M14);"
+#include "qverb_native.inc"
+        "R5 = R5 - 1; IF NE JUMP qvframe;"
         "R0 = MR1F; R1 = MR0F; R1 = LSHIFT R1 BY -21;"
-        "DM(98,I0) = R0; DM(99,I0) = R1;"
-        "DM(100,I0) = R8; DM(101,I0) = R9;"
-        "R0 = DM(102,I0); I0 = R13; I1 = R14; M4 = R0;"
-        : : "r"(&s->first) : "r0","r1","r3","r4","r5","r6","r7","r8","r9","r10","r11",
+        "PM(1,I8) = R0; PM(2,I8) = R1; PM(3,I8) = R8; PM(4,I8) = R9;"
+        "R0 = PM(5,I8); I0 = R0; MODE1 = R10; B1 = R7; L1 = R4;"
+        "R0 = DM(2,I0); R1 = DM(3,I0); R2 = DM(4,I0); R3 = DM(5,I0); R6 = DM(6,I0);"
+        "L0 = R1; L8 = R2; M3 = R3; M4 = R6; I1 = R14; I8 = R13; I0 = R0; NOP; NOP;"
+        : : "r"(&s->route) : "r0","r1","r2","r3","r4","r5","r6","r7","r8","r9","r10","r11",
                              "r12","r13","r14","memory");
-    s->pointer = (s->pointer - 1) & 65535;
+    s->io = 0;
+    s->pointer = (s->pointer - count) & 65535;
 }
 #else
 /* Split the 56-bit model accumulator at the word boundary. Products have only
@@ -249,17 +279,11 @@ static void start(struct qv_voice *s, int index)
     const struct program *p = bank + index;
     const int *m = p->motion;
     s->index = index;
+    s->route = qv_route[index];
     s->level = s->fraction = s->pointer = s->a = s->b = s->m = s->residual = 0;
     s->wait = m[1];
-    for (int i = 0; i < 96; ++i) {
-        s->code[i] = p->code[i];
-        unsigned op = p->code[i] >> 27;
-        int sel = op & 3;
-        if ((op & 12) == 12 && sel == 1) sel = 0;
-        if ((op & 12) == 4 && sel) sel = 1;
-        s->flags[i == 95 ? 0 : i+1] = (sel ? 1u << (sel-1) : 0u) | (op & 8) |
-            ((op & 4) ? (op & 1 ? 32 : 16) : 0) | (i == 94 ? 64 : 0);
-    }
+    for (int i = 0; i < 96; ++i) s->code[i] = p->code[i];
+    for (int i = 0; i < 96; ++i) refresh(s, i);
     for (int i = 0; i < 4; ++i) s->knobs[i] = -1;
     if (m[0] == 3) {
         for (int j = 0; j < 2; ++j) {
@@ -310,6 +334,30 @@ static void process(float *bus, struct qv_voice *s, const int32_t *params)
     }
     int up = target == s->index;
     if (up) controls(s, params);
+#ifdef __SELACHE__
+    struct batch b;
+    int moving = bank[s->index].motion[0];
+    for (int i = 0; i < QV_FRAMES;) {
+        int count = QV_FRAMES - i;
+        if (moving) {
+            if (!s->wait) tick(s);
+            if (count > s->wait) count = s->wait;
+            s->wait -= count;
+        }
+        for (int j = 0; j < count; ++j)
+            b.frames[j].input = (quantize(bus[i+j]) + quantize(bus[32+i+j])) >> 1;
+        render(s, &b, count);
+        for (int j = 0; j < count; ++j, ++i) {
+            int l = b.frames[j].left, r = b.frames[j].right;
+            s->level += up ? (s->level < 256) : -(s->level > 0);
+            if (mix) {
+                float gain = wet * ((float)s->level * (1.0f / 2147483648.0f));
+                bus[i] = bus[i] * (1.0f-wet) + (float)l * gain;
+                bus[32+i] = bus[32+i] * (1.0f-wet) + (float)r * gain;
+            }
+        }
+    }
+#else
     for (int i = 0; i < 32; ++i) {
         if (bank[s->index].motion[0] && s->wait-- == 0) {
             tick(s);
@@ -325,17 +373,23 @@ static void process(float *bus, struct qv_voice *s, const int32_t *params)
             bus[32+i] = bus[32+i] * (1.0f-wet) + (float)r * gain;
         }
     }
+#endif
     if (!up && !s->level) s->clear = QV_RING;
 }
 
 #ifdef __SELACHE__
-_Static_assert(__builtin_offsetof(struct qv_voice, pointer) == 193*4, "pointer offset");
+/* Offsets consumed by the native entry and the post-modified I8 cursor. */
+_Static_assert(__builtin_offsetof(struct qv_voice, tap) == 4, "tap stream offset");
+_Static_assert(__builtin_offsetof(struct qv_voice, a) == 194*4, "accumulator offset");
+_Static_assert(__builtin_offsetof(struct qv_voice, io) == 198*4, "batch pointer offset");
 _Static_assert(__builtin_offsetof(struct qv_voice, ring) == 199*4, "ring offset");
+_Static_assert(__builtin_offsetof(struct batch, frames) == 7*4, "frame offset");
+_Static_assert(sizeof(((struct batch *)0)->frames[0]) == 3*4, "frame stride");
 static inline void voice_copy(struct qv_voice *out, const struct qv_voice *in)
 {
-    _Static_assert(sizeof(struct qv_voice) == 224*4, "adjust the voice copy");
+    _Static_assert(sizeof(struct qv_voice) == 320*4, "adjust the voice copy");
     asm volatile("R0 = I0; R1 = I1; I0 = %0; I1 = %1; NOP; NOP;"
-                 "LCNTR = 224, DO copy_end UNTIL LCE; R3 = DM(I1,M6);"
+                 "LCNTR = 320, DO copy_end UNTIL LCE; R3 = DM(I1,M6);"
                  "copy_end: DM(I0,M6) = R3; I0 = R0; I1 = R1;"
                  : : "r"(out), "r"(in) : "r0","r1","r3","memory");
 }

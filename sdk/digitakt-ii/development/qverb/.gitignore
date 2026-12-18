@@ -9,3 +9,4 @@ lfo-all/
 *.rom
 *.bin
 *.mwrm
+qverb_native.inc

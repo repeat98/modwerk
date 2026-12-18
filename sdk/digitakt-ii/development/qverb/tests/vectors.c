@@ -36,6 +36,13 @@ int main(void)
             if (step >= BLOCKS/2) {
                 for (int j = 1; j < 6; ++j) params[j] = ((step*19+j*37) & 127) << 8;
             }
+#ifdef QVERB_SWITCH
+            if (step == 12) {
+                int next = n + 37;
+                if (next >= QV_PROGRAMS) next -= QV_PROGRAMS;
+                params[0] = ((next * 128 + QV_PROGRAMS - 1) / QV_PROGRAMS) << 8;
+            }
+#endif
             unsigned begin = clock_now();
             fx_qverb(bus, &s, params);
             unsigned elapsed = clock_now()-begin;
@@ -54,6 +61,9 @@ int main(void)
             digest = hash(digest, s.voice.m);
             for (int j = 0; j < 96; ++j) digest = hash(digest, s.voice.code[j]);
         }
+        /* Include even long taps that have not yet reached the outputs.
+         * Hash outside the timed section, and before clearing for the next run. */
+        for (int j = 0; j < QV_RING; ++j) digest = hash(digest, s.ring[j]);
         number(n); number(digest); number(peak); number(warm); number(total);
         putchar('\n');
     }

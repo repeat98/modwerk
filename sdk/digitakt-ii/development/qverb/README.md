@@ -2,7 +2,7 @@
 
 This is a source prototype of the [Octatrack draft](https://github.com/repeat98/modwerk/pull/2203) for the Digitakt II sound processor. It plays 76 programs offline. The current base has no QVRB slot, so there is no USB package or library entry.
 
-**Sixteen tracks.** Each instance keeps its own delay history and modulation. On a computer, 16 instances played exactly as they did separately. On the simulated sound processor, just one took most of the available effects budget even with fast code. The practical next test is a single send shared by all tracks, with a different send level for each. All tracks would share the program and tail. See [measurements and blockers](controller/TESTING.md).
+**Sixteen tracks.** Each instance keeps its own delay history and modulation. On a computer, 16 instances played exactly as they did separately. One native instance fits the nominal processing allowance in both simulated layouts. Sixteen would exceed the whole block. The practical next test is a single send shared by all tracks, with a different send level for each. All tracks would share the program and tail. See [measurements and blockers](controller/TESTING.md).
 
 ## Listen
 
@@ -12,7 +12,15 @@ The engine averages the two input channels and reads separate stereo returns. Th
 
 Programs 51 and 60 fit here. Programs 03, 23–29, 31, 32 and 86–88 need a gate or onset detector, and 73 needs further work. These are absent from the selector.
 
+## Native engine
+
+[The compiler](native.py) turns the bank into SHARC assembly in the private build directory. The 76 programs share 45 paths with common beginnings and endings. The only decisions at playback are fixed branches selected by a route word. No executable memory is modified.
+
+Each voice streams signed gains and circular address increments. The two first reads also provide the stereo returns. The last write advances to the next sample. The renderer processes a batch up to the next modulation tick, then updates the affected taps and continues. The host keeps the original per-sample interpreter as an independent reference.
+
 ## Reproduce locally
+
+The compiler's synthetic tests run without the private inputs. From the repository root, run `python3 -B sdk/digitakt-ii/development/qverb/tests/test_native.py`.
 
 Use Node 24, Python 3.10 or later, a host C compiler, Cargo and an authorized copy of the OT research exports. Set `MODWERK_QVERB_BANK` to the directory containing `programs.json`, `knobs.json` and `lfo-all/lfo.json`. It defaults to `~/.cache/modwerk-local/quadraverb/engine`. Keep that directory outside Git. The generator verifies each digest and loads the MIT model and control code from [the pinned OT commit](https://github.com/repeat98/modwerk/tree/6e604a631de3305afdfff47b3212c2b25a437f2b/sdk/drafts/quadraverb/engine) in the local Git object store.
 
@@ -26,10 +34,13 @@ node build.mjs
 python3 -B tests/host.py
 python3 -B tests/simulator.py --blocks 32
 python3 -B tests/simulator.py --blocks 32 --fast-code
+python3 -B tests/simulator.py --fast-code --blocks 48 --switches
+python3 -B tests/simulator.py --fast-code --start 14 --end 15 --blocks 2200
+python3 -B tests/simulator.py --fast-code --start 9 --end 19 --instructions
 python3 -B tests/demo.py /tmp/qverb-dt2.wav
 ```
 
-`build.mjs` checks the generated control record and links the SHARC code in a temporary sizing window. It prints sizes and discards the result. Run `node build.mjs --controls` after source or control edits. The program data is generated in temporary storage only. The controller and sound source stay together here because the regular FX and module directories are picked up by the package and library builds.
+`build.mjs` checks the generated control record and links the SHARC code in a temporary sizing window. It prints sizes and discards the result. Run `node build.mjs --controls` after source or control edits. The program data and native assembly are generated in temporary storage only. Simulator ranges use zero-based selector indices, with the end excluded. The controller and sound source stay together here because the regular FX and module directories are picked up by the package and library builds.
 
 ## Credits and rights
 
