@@ -126,7 +126,8 @@ struct modwerk_machine {
 #define MODWERK_MACHINE_PROTECT 1u      /* stock's validator never sees its tracks' 12 FLEX bytes */
 #define MODWERK_MACHINE_POOL 2u         /* its row has a pool or engine list (the title's chevron) */
 /* A POOL and NATIVE_FLEX machine with no pool_open, chooser_type or assign has stock's FLEX sample list as its pool:
- * opened on its track, the list's cursor is FLEX, a load or pick there goes to the chosen slot and keeps the machine. */
+ * opened on its track, the list's cursor is FLEX, a load or pick there goes to the chosen slot and keeps the machine;
+ * AED on its track opens that Flex slot, as on a FLEX track. */
 #define MODWERK_MACHINE_RENDER_FLEX 4u  /* its render is also offered FLEX tracks no machine owns */
 #define MODWERK_MACHINE_BACKING 8u      /* its page is STATIC's when its track's backing pool is STATIC */
 #define MODWERK_MACHINE_SETUP_ALL 16u   /* all six SRC SETUP encoders edit its slots; without it encoder E (slot 10) stays read-only, POLY8's hidden slot */

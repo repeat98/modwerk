@@ -720,6 +720,16 @@ unsigned mw_chooser_type(unsigned type, const Part *ptr)
     if (flex_pool(who) && type < 2 && pool_here(U8(0x100b14ccu))) return type;
     return mw_type(type, ptr);
 }
+/* AED opens the sample stock's SRC row names (0x4003d014: 0x460d5c30 0 STATIC, 1 FLEX, 4 a recorder; any other row
+ * no sample, and 0x4006e160 then ignores the key). A FLEX pool machine's track plays its Flex slot, so its row there is
+ * FLEX: AED opens that slot as it does on a FLEX track. Every other machine row keeps stock's "no sample". */
+unsigned mw_aed_type(unsigned row)
+{
+    if (row < 5u || !valid_bank()) return row;
+    const Machine *m[ROWS - 5u], *who = 0; unsigned n = machines(m);
+    owner(m, n, current_part(), U8(0x100b14ccu) & 7u, &who);
+    return flex_pool(who) ? 1u : row;
+}
 /* Stock's per-track voice records (0x800049d8 + 168 * track): byte 0 is "playing", which the trig start (0x4000f450)
  * sets and the sample fetch (0x40007960) reads silence while it is 0. A module machine is FLEX underneath, so each of
  * its trigs also starts stock's FLEX voice from the machine's bytes read as FLEX settings, and its own render never
