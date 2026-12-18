@@ -1,0 +1,1 @@
+After a USB interruption during Digitakt II Undo, Status checks the modules actually running and marks the previous list until it can read the unit again. A short Digitone II identity reply is now reported as incomplete.
