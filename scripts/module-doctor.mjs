@@ -400,9 +400,9 @@ function machineModule({ id, machine, folder, zdl = false }) {
   }
   // The Digitakt II installs its sound engines over USB. A controller .elemod
   // cannot install one, even if it happens to share a name with an effect.
-  if (machine === 'digitakt-ii' && manifest?.category === 'effects') {
+  if (machine === 'digitakt-ii' && (manifest?.category === 'effects' || manifest?.category === 'machines')) {
     try {
-      const pin = dt2RuntimePin(root, id, manifest.version)
+      const pin = dt2RuntimePin(root, id, manifest.version, { machine: manifest.category === 'machines' })
       lines.push({ state: 'ok', name: 'USB package', detail: pin.path + ', USB SHA-256 ' + pin.sha256 })
     } catch (error) {
       lines.push({ state: 'fail', name: 'USB package', detail: error.message, fix: 'npm run digitakt-ii:module-packages' })
