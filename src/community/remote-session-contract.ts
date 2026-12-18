@@ -5,7 +5,7 @@
 // both apply the same allowlist below, and the browser is the one that holds the device. See docs/FRONTEND_MCP.md.
 
 /** The text the member agrees to; a new purpose or scope needs a new version and a new text. */
-export const REMOTE_SESSION_CONSENT_VERSION = '2026-10-20.1'
+export const REMOTE_SESSION_CONSENT_VERSION = '2026-12-17.1'
 export const REMOTE_SESSION_MINUTES = { least: 5, most: 60, default: 30 } as const
 /** An unanswered request lapses after this long. */
 export const REMOTE_REQUEST_MINUTES = 10

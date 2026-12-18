@@ -33,3 +33,11 @@ it('restores the fallback when app execution fails', () => {
   onError({ target: window })
   expect(classes.has('app-js')).toBe(false)
 })
+
+it('hides the page immediately inside a frame on static hosting', () => {
+  const changes = []
+  const window = { self:{}, top:{}, addEventListener() {} }
+  const document = { documentElement: { style: {setProperty: (...args) => changes.push(args)}, classList:{add(){}} } }
+  runInNewContext(script,{window,document})
+  expect(changes).toEqual([['display','none','important']])
+})
