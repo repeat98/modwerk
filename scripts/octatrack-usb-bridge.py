@@ -3,7 +3,7 @@
 """Carry the emulator bench's line protocol to a real unit over libusb.
 
     ~/.cache/modwerk-upstream/venv/bin/python scripts/octatrack-usb-bridge.py /tmp/modwerk-ot.sock &
-    npm run device -- status      # or try/remove/lifecycle: scripts/device.mjs
+    npm run device -- status      # or install/uninstall/test/lifecycle: scripts/device.mjs
     node scripts/verify-octatrack-vendor-client.mjs /tmp/modwerk-ot.sock PROOFS.json --hardware
 
     py scripts/octatrack-usb-bridge.py 47811    # Windows: TCP on 127.0.0.1; from WSL (mirrored networking), --socket 47811

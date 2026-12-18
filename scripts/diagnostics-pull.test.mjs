@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { hostLeft, members, pullAll, reportsByMember, saveFailure, shedLines, summary, unitLines, when } from './diagnostics-pull.mjs'
+import { hostLeft, machineSummary, members, pullAll, reportsByMember, saveFailure, shedLines, summary, unitLines, when } from './diagnostics-pull.mjs'
 
 const entry = (n, username = 'tester', data = { event: 'health', phase: 'ready' }) =>
   ({ eventId: 'e' + n, username, createdAt: new Date(Date.UTC(2026, 9, 15, 0, 0, n)).toISOString(), data })
@@ -454,5 +454,60 @@ describe('diagnostics pull', () => {
     for (const [set, hot] of [[1], [0, { playing: true }], [0, { cpu: 940 }], [0, { keys: [...Array(14).fill(255), 0x21, 0x31] }],
       [0, { keys: [...Array(9).fill(255), 0x1c, 0x20, 0x21, 0x20, 0x20, 0x33, 0x31] }], // one row down: maybe another item
       [0, { keys: [...Array(11).fill(255), 0x1c, 0x21, 0x32, 0x31] }]]) expect(run(set, hot)).toBe('  unit: #7 start 2 +0m0s stall reason 1')
+  })
+})
+
+describe('device diagnostics', () => {
+  const record = (n, data) => entry(n, 'private-name', data)
+  const build = (buildKind, error = 'build') => ({ event: 'build_failed', buildKind, error })
+  const log = (machine, kind, peak) => ({ event: 'device_log', machine, log: {
+    loads: [{ seq: 1, cpu: [200, peak], tickGap: 150 }],
+    incidents: [{ seq: 2, kind, a: 12, keys: [], playing: true, boot: 1 }],
+  } })
+  const events = [
+    record(1, { event: 'sync_failed', error: 'device', refusal: 3 }),
+    record(2, build('elekloader')), record(3, build('elekloader-digitakt')), record(4, build('octatrack-base')),
+    record(5, build('elekloader-digitakt-ii')), record(6, build('elekloader-analog-rytm-mkii')),
+    record(7, build('elekloader-digitakt-ii', 'selection')),
+    record(8, { event: 'dt2_status', machine: 'digitakt-ii', dt2: { signal: 'missing' } }),
+    record(9, log('model-cycles', 'hot', 910)), record(10, log('analog-rytm-mkii', 'freeze', 620)),
+    record(11, log('analog-rytm-mkii', 'freeze', 620)), record(12, log('digitakt-ii', 'freeze', 0)),
+    record(13, log(undefined, 'stall', 730)), record(14, { event: 'browser_error', area: 'forum' }),
+  ]
+  const read = machine => machineSummary({ events, steps: [{ event: 'dt2_base_guide_step', detail: 'send-failed', count: 2 }] }, machine)
+
+  it('keeps USB and legacy device logs on Octatrack and excludes generic failures and other builds', () => {
+    const text = read('octatrack')
+    expect(text).toContain('3 reports')
+    expect(text).toContain('sync_failed device refusal 3')
+    expect(text).toContain('log stall × 1')
+    expect(text).toContain('octatrack-base')
+    expect(text).not.toMatch(/elekloader|private-name|browser_error|Setup steps|dt2|freeze/)
+  })
+
+  it('distinguishes live Digitakt II signals, setup counts and logged UI gaps', () => {
+    const text = read('digitakt-ii')
+    expect(text).toContain('dt2_status missing × 1')
+    expect(text).toContain('Setup steps · send-failed 2')
+    expect(text).toContain('longest UI tick gap 100 ms')
+    expect(text).toContain('build_failed elekloader-digitakt-ii build × 1')
+    expect(text).not.toMatch(/CPU peak|private-name|crash|selection|sync_failed/)
+  })
+
+  it('counts an uploaded Rytm incident once, separately from the same member’s Cycles', () => {
+    const rytm = read('analog-rytm-mkii'), cycles = read('model-cycles')
+    expect(rytm).toContain('log freeze × 1 · latest upload ' + events[10].createdAt)
+    expect(rytm).toContain('CPU peak 62.0%')
+    expect(rytm).toContain('elekloader-analog-rytm-mkii')
+    expect(rytm).not.toMatch(/private-name|log hot|Setup steps/)
+    expect(cycles).toContain('1 report ·')
+    expect(cycles).toContain('log hot × 1')
+    expect(cycles).toContain('CPU peak 91.0%')
+    expect(cycles).not.toMatch(/private-name|freeze|elekloader|playing|Setup steps/)
+  })
+
+  it('reports missing coverage and refuses a typo instead of showing the full pull', () => {
+    expect(machineSummary({ events: [] }, 'model-cycles')).toContain('0 reports')
+    expect(() => read('digitakt')).toThrow('Choose --machine')
   })
 })

@@ -1,22 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Work directly on a unit running a Modwerk base, without a reboot: read its
-// state, try a runtime module, then keep or roll it back. Speaks the USB bench
+// state, install or remove a runtime module. Speaks the USB bench
 // protocol, so a real unit needs the bridge (Octatrack only so far):
 //
 //   ~/.cache/modwerk-upstream/venv/bin/python -B scripts/octatrack-usb-bridge.py /tmp/modwerk-ot.sock &
 //   npm run device -- status
 //   while [ -f scripts/device.mjs ]; do npm run device -- serve [--share /tmp/modwerk-share.sock]; sleep 1; done   # one long-lived link (starts the bridge
 //       if needed; --share lets the frontend MCP use the unit through it, --device-socket that path); send it
-//       scripts/device-send.py part2 pick:T1:FX2:E-Verb stats png:/tmp/s.png   # or 'try FILE', 'remove FILE', 'boot DIR'
-//   npm run device -- try MODULE.mwrm [--seconds 5] [--accept]   # ends with a verdict from the unit's log: a crash, stall,
-//       frozen UI or skipped track during the trial fails it (exit 1) and it is rolled back even with --accept;
-//       --pick T1:FX2:NAME runs the pick: step once the trial runs, and a pick that does not take fails it too (exit 1)
-//   npm run device -- remove [MODULE.mwrm] [--accept]   # that file's module, else module 0
-//   npm run device -- set A.mwrm,B.mwrm,-C.mwrm [--accept]  # one whole-set offer, as the site's Sync sends it: files to install, -FILE
-//       to remove that file's module, +refuse for two test modules of which the base refuses the second (so the set rolls back);
-//       --split runs a set the module pool or a DSP window cannot hold (RUNTIME_MEMORY) in halves, each its own trial;
-//       --costs FILE sends that frame cost table (frame-costs.json's shape) instead of this checkout's; the unit keeps it either way
-//   npm run device -- recover                       # a trial or staged set another run left behind: roll it back, leave upload mode
+//       scripts/device-send.py part2 pick:T1:FX2:E-Verb stats png:/tmp/s.png   # or 'install FILE', 'uninstall FILE', 'boot DIR'
+//   npm run device -- install MODULE.mwrm     # save the module and check the card
+//   npm run device -- uninstall MODULE.mwrm      # remove the module and check the card
+//   npm run device -- install-set A.mwrm,B.mwrm,-C.mwrm  # one atomic change, -FILE removes that module
+//   npm run device -- test MODULE.mwrm [--seconds 5] [--pick T1:FX2:NAME]  # hardware test, restores the baseline
+//   npm run device -- test-set A.mwrm,B.mwrm [--split]   # split only for memory-limited hardware tests
+//   npm run device -- recover                       # an interrupted transfer: roll it back, leave upload mode
 //   npm run device -- lifecycle
 //   npm run device -- boot BUILD_DIR [--chunk 4096]  # RAM boot: build_core.py's output, no flashing; serve: 'boot DIR 4096'
 //   npm run device -- flash BUILD_DIR               # after `boot BUILD_DIR`: that base writes itself to NOR (two slots: it runs on)
@@ -38,9 +35,8 @@
 //
 // --emulator drives ot_emu's USB bench socket instead (it enumerates the device
 // first; ot_emu takes one connection, so one command per emulator run).
-// Each command is one whole transaction. A trial is rolled back unless --accept
-// is given; Ctrl-C rolls back early. If this process dies mid-trial, unplug USB:
-// the base rolls back any module that was not accepted.
+// A fault, missed pick or interruption before saving restores the previous set.
+// Hardware tests never save a module, even when they pass.
 import { choosePartRow, panelInput, panelKeys } from './device-panel.mjs'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { deflateSync, crc32 } from 'node:zlib'
@@ -61,18 +57,18 @@ import { confirmUsbRollback } from './usb-rollback-confirmation.mjs'
 import { recover, recoverUnconfirmed } from './upload-recovery.mjs'
 import { findVendorInterface, RuntimeFeature, UsbVendorTransport } from '../src/engine/elekloader/upload-usb.ts'
 import { DEVICE_LOG_PAGE, DEVICE_LOG_PAGES, DEVICE_LOG_REQUEST, describeDetail, describeUsbGone, freezeSamples, freezeStack, parseDeviceLog, restartSeen } from '../src/engine/elekloader/device-log.ts'
-import { DSP_REPORT_NAMES as REPORT_NAMES, describeStallFrames, describeStallPackets } from '../src/community/octatrack-diagnostics-contract.ts'
+import { DSP_REPORT_NAMES as REPORT_NAMES, describeSaveFailure, describeStallFrames, describeStallPackets } from '../src/community/octatrack-diagnostics-contract.ts'
 import { encodeModuleSet, frameCostTable } from '../src/engine/elekloader/set-package.ts'
 import { diagnostics, removal, runLifecycle, runtimePackage, ENTRY } from '../src/dev/octatrack-usb-lifecycle.ts'
 import { describeRefusal } from './loader-refusals.mjs'
-import { pickTimeout, trialDecision, trialProgress } from './octatrack-device-trial.mjs'
+import { pickTimeout, transferDecision, testProgress } from './octatrack-device-transfer.mjs'
 import { chooserIndex } from './chooser-name.mjs'
 import { crashNames, keepSymbols, namesFor, withName } from '../src/dev/address-names.ts'
-import { trialVerdict } from '../src/dev/trial-verdict.ts'
+import { transferVerdict } from '../src/dev/transfer-verdict.ts'
 import { Bench, benchEndpoint, device, enumerate, requestServer, shareBench } from './usb-bench.mjs'
 import { sequenceDrives, takeUnitTurn } from './unit-queue.mjs'
 import { bootOverPendingUpdate, stageRefusal } from './octatrack-step-base.mjs'
-import { cardWriteNote, cardWriteVerdict, MWVS_STATUS_BYTES, MWVS_STATUS_REQUEST, mwvsPending } from './octatrack-card-write.mjs'
+import { cardSetLine, cardWriteNote, cardWriteVerdict } from './octatrack-card-write.mjs'
 import { describeDsp, describeStream, describeStreamRead, parseStreamReadReply, parseStreamReply, STREAM_DSP_BITS, STREAM_OPS, STREAM_READ_OPS,
   STREAM_READ_REPLY_BYTES, STREAM_READ_REQUEST, STREAM_REPLY_BYTES, STREAM_REQUEST } from './stream-probe.mjs'
 
@@ -81,7 +77,7 @@ let setSpec
 const cliArgs = []
 for (let i = 0; i < rawArgs.length; i++) {
   if (rawArgs[i] === '--') { cliArgs.push(...rawArgs.slice(i)); break }
-  if (rawArgs[i] === 'set' && setSpec === undefined && i + 1 < rawArgs.length && /^-(?!-|h$)/.test(rawArgs[i + 1])) {
+  if (['install-set', 'test-set'].includes(rawArgs[i]) && setSpec === undefined && i + 1 < rawArgs.length && /^-(?!-|h$)/.test(rawArgs[i + 1])) {
     cliArgs.push(rawArgs[i])
     setSpec = rawArgs[++i]
     continue
@@ -91,9 +87,8 @@ for (let i = 0; i < rawArgs.length; i++) {
 const { values, positionals } = parseArgs({ args: cliArgs, allowPositionals: true, options: {
   help: { type: 'boolean', short: 'h' },
   socket: { type: 'string', default: '/tmp/modwerk-ot.sock' },
-  seconds: { type: 'string', default: '5' },
-  accept: { type: 'boolean', default: false },
-  pick: { type: 'string' }, // try: T1:FX2:NAME, picked once the trial runs (module:dev --pick)
+  seconds: { type: 'string' },
+  pick: { type: 'string' }, // test: T1:FX2:NAME, picked once the module runs (module:dev --pick)
   split: { type: 'boolean', default: false },
   costs: { type: 'string' }, // set: the frame cost table to send, in frame-costs.json's shape (device:price's measuring table)
   emulator: { type: 'boolean', default: false },
@@ -104,13 +99,16 @@ const { values, positionals } = parseArgs({ args: cliArgs, allowPositionals: tru
   'spend-tries': { type: 'boolean', default: false }, // boot: even over a base update not yet confirmed (bootOverPendingUpdate)
 } })
 const [command, parsedFile] = positionals
-const file = command === 'set' && setSpec !== undefined ? setSpec : parsedFile
+const isSet = command === 'install-set' || command === 'test-set'
+const testing = command === 'test' || command === 'test-set'
+const file = isSet && setSpec !== undefined ? setSpec : parsedFile
 const usage = `Usage: npm run device -- COMMAND [--socket PATH] [--emulator]
 
   serve [--share PATH]
   status | stats | usb | state | missing | inuse | ui | loader | report
   screen [--png FILE] [--scale 1-4]
-  try MODULE.mwrm [--pick T1-8:FX1|FX2:NAME] | set FILE,-FILE,… | remove [MODULE.mwrm]  [--seconds 1-3600] [--accept]
+  install MODULE.mwrm | install-set FILE,-FILE,… | uninstall MODULE.mwrm  (saves to the card)
+  test MODULE.mwrm [--pick T1-8:FX1|FX2:NAME] | test-set FILE,-FILE,… [--split]  [--seconds 1-3600]  (never saves)
   recover | lifecycle
   boot BUILD_DIR [--chunk 1-4096] [--spend-tries] | flash BUILD_DIR
   key NAME[+NAME] | enc A+3 | fader 0-255 | do SEQUENCE
@@ -126,10 +124,12 @@ if (values.share !== undefined && command !== 'serve') {
   console.error(`--share is only for \`serve\` (to expose a shared bridge); pass \`--socket ${values.share}\` to connect through it.`)
   process.exit(2)
 }
-let seconds = Number(values.seconds)
-if (!['serve', 'status', 'stats', 'usb', 'try', 'set', 'recover', 'remove', 'lifecycle', 'boot', 'flash', 'key', 'screen', 'state', 'enc', 'fader', 'loader', 'report', 'probe', 'meter', 'missing', 'inuse', 'ui', 'do', 'mem'].includes(command) || (['try', 'set', 'boot', 'flash', 'key', 'enc', 'fader', 'probe', 'meter', 'do', 'mem'].includes(command) && !file) ||
+const seconds = Number(values.seconds ?? (testing ? 5 : 1))
+if (!['serve', 'status', 'stats', 'usb', 'install', 'install-set', 'test', 'test-set', 'recover', 'uninstall', 'lifecycle', 'boot', 'flash', 'key', 'screen', 'state', 'enc', 'fader', 'loader', 'report', 'probe', 'meter', 'missing', 'inuse', 'ui', 'do', 'mem'].includes(command) || (['install', 'install-set', 'test', 'test-set', 'uninstall', 'boot', 'flash', 'key', 'enc', 'fader', 'probe', 'meter', 'do', 'mem'].includes(command) && !file) ||
   (['serve', 'status', 'stats', 'usb', 'recover', 'lifecycle', 'screen', 'state', 'loader', 'report', 'missing', 'inuse', 'ui'].includes(command) && file) ||
-  (values.pick !== undefined && (command !== 'try' || !/^T[1-8]:FX[12]:.+$/i.test(values.pick))) ||
+  ((isSet || ['install', 'test', 'uninstall'].includes(command)) && positionals.length !== (setSpec === undefined ? 2 : 1)) ||
+  (values.seconds !== undefined && !testing) || (values.split && command !== 'test-set') || (values.costs && command !== 'test-set') ||
+  (values.pick !== undefined && (command !== 'test' || !/^T[1-8]:FX[12]:.+$/i.test(values.pick))) ||
   !Number.isInteger(seconds) || seconds < 1 || seconds > 3600 || (values.chunk && !(Number(values.chunk) >= 1 && Number(values.chunk) <= 4096 && Number.isInteger(Number(values.chunk))))) {
   console.error(usage)
   process.exit(2)
@@ -149,11 +149,11 @@ if (command !== 'serve' && !values.emulator && !process.argv.some(a => a === '--
 // exits. `serve` is the shared link and takes none. Reads (IDENTIFY, RAM, the report, the screen, a read-only `do`) go
 // beside another session's turn; `status` does not, since its HELLO moves on the upload session another process may be
 // in the middle of (docs/OCTATRACK_DRIVING.md). An emulator needs no turn.
-const DRIVES = ['status', 'try', 'set', 'recover', 'remove', 'lifecycle', 'boot', 'flash', 'key', 'enc', 'fader', 'probe', 'meter']
+const DRIVES = ['status', 'install', 'install-set', 'test', 'test-set', 'recover', 'uninstall', 'lifecycle', 'boot', 'flash', 'key', 'enc', 'fader', 'probe', 'meter']
 if (command !== 'serve' && !values.emulator && (DRIVES.includes(command) || command === 'do' && sequenceDrives(file)))
   await takeUnitTurn({ note: `device ${command}${command === 'do' ? ` '${file.slice(0, 80)}'` : file ? ' ' + basename(file) : ''}`,
     command: 'npm run device -- ' + process.argv.slice(2).join(' ').slice(0, 300),
-    expectMs: ['try', 'set', 'remove'].includes(command) ? (seconds + 120) * 1000 : command === 'flash' ? 600000 : command === 'boot' ? 300000 : 120000 })
+    expectMs: ['install', 'install-set', 'test', 'test-set', 'uninstall'].includes(command) ? (seconds + 120) * 1000 : command === 'flash' ? 600000 : command === 'boot' ? 300000 : 120000 })
 
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms))
 // Is a bridge already listening? Not asked of an emulator: ot_emu takes one connection and stops when it hangs up, so serve --emulator
@@ -612,7 +612,8 @@ async function run(sequence, until = Infinity) { // serve: past its time limit a
     else if ((m = /^hold:(\d)$/.exec(step))) await devIn(22, Number(m[1]), 1) // development bases: host frames wait N seconds, as after a boot
     else if (step === 'saved') { // the self-test record's card set, read without starting a test (modset.c's result)
       const b = Buffer.from(await devIn(21, 0, 96))
-      console.log(`card set ${b.readUInt32BE(60)}, ${b.readUInt32BE(64)} modules saved, ${b.readUInt32BE(68)} live`)
+      const record = { saved: b.readUInt32BE(60), savedCount: b.readUInt32BE(64), live: b.readUInt32BE(68) }
+      console.log(cardSetLine(record, await transport.cardWrite().catch(() => undefined)))
     }
     else if (step === 'selftest' || step === 'selftest:trace') { // dsp.c's self-test (PROJ > MODWERK > SELF TEST): started, then read until it is done
       // :trace prints each read beside the CPU meter's latest half-second window (development bases), to see what a peak was
@@ -650,12 +651,14 @@ async function run(sequence, until = Infinity) { // serve: past its time limit a
       if (!log) console.log('diaglog: no log yet')
       else {
         console.log(`diaglog boot ${log.boot} seq ${log.seq}: ${log.incidents.length} incidents, ${log.loads.length} loads`)
+        const setIds = r => r.a + ' [' + [...r.machines, ...r.fx, ...r.keys].slice(0, 4 * r.a).map((b, i, all) => i % 4 ? '' : all.slice(i, i + 4).map(x => x.toString(16).padStart(2, '0')).join('')).filter(Boolean).join(' ') + ']'
         for (const r of log.incidents) if (r.kind === 'freeze_pc') console.log(`  #${r.seq} boot ${r.boot} +${r.second}s freeze_pc: ` +
           freezeSamples(r).map(s => `0x${s.pc.toString(16)}${withName(namesFor(identity.base), s.pc)} level ${s.level} in ${s.task}`).join('; ') +
           freezeStack(r).map((w, i) => `${i ? '' : '; its stack held'} 0x${w.toString(16)}${withName(namesFor(identity.base), w)}`).join(''))
+        else if (r.kind === 'set' && r.tempo24 === 0x104) console.log(`  #${r.seq} boot ${r.boot} +${r.second}s set a=${setIds(r)} ${describeSaveFailure(r)}`)
         else if (r.kind === 'usb_gone') console.log(`  #${r.seq} boot ${r.boot} +${r.second}s usb_gone: ${describeUsbGone(r)}`)
         else if (r.kind === 'detail') console.log(`  #${r.seq} boot ${r.boot} +${r.second}s detail: ${describeDetail(r)}`)
-        else console.log(`  #${r.seq} boot ${r.boot} +${r.second}s ${r.kind} a=${r.kind === 'base' ? r.a.toString(16).padStart(8, '0') : r.kind === 'set' ? r.a + ' [' + [...r.machines, ...r.fx, ...r.keys].slice(0, 4 * r.a).map((b, i, all) => i % 4 ? '' : all.slice(i, i + 4).map(x => x.toString(16).padStart(2, '0')).join('')).filter(Boolean).join(' ') + ']' : r.a} cpu ${r.cpu / 10}% T1-4 ${r.dsp1to4 / 10}% T5-8 ${r.dsp5to8 / 10}% ` +
+        else console.log(`  #${r.seq} boot ${r.boot} +${r.second}s ${r.kind} a=${r.kind === 'base' ? r.a.toString(16).padStart(8, '0') : r.kind === 'set' ? setIds(r) : r.a} cpu ${r.cpu / 10}% T1-4 ${r.dsp1to4 / 10}% T5-8 ${r.dsp5to8 / 10}% ` +
           `${r.playing ? 'playing' : 'stopped'} tempo ${(r.tempo24 / 24).toFixed(1)} screen 0x${r.screen.toString(16)} keys ${r.keys.filter(k => k !== 255).map(k => k.toString(16)).join(',')} ` +
           `fx ${r.fx.map(f => f.toString(16)).join(',')} machines ${r.machines.join(',')}`)
         for (const r of log.loads.slice(-6)) console.log(`  #${r.seq} boot ${r.boot} min ${r.minute} cpu ${r.cpu.map(v => v / 10).join('/')}% T1-4 ${r.dsp1to4.map(v => v / 10).join('/')}% ` +
@@ -688,6 +691,9 @@ async function run(sequence, until = Infinity) { // serve: past its time limit a
       const w = await statusWords(), [stopped] = await devIn(6, 0, 2)
       const record = async (at, magic) => { const b = await mem(at, 8), v = new DataView(b.buffer, b.byteOffset, 8); return v.getUint32(0) === magic ? v.getUint32(4) : 0 }
       console.log(JSON.stringify({ health: { frames: w(1), stalls: w(11), errors: w(10), ticks: w(15), cpu: w(66), crash: await record(0x100ff800, 0x4d574352),
+        // Same report as the frame count. A later stall record may already show jobs queued after the stop (#2289).
+        dsp: { phase: w(2), job0: w(3) | 0, job1: w(4) | 0, manager: w(14) & 255,
+          frameState: w(34), frameBusy: w(35), edmaErrors: w(42) },
         stall: await record(0x100ff900, 0x4d575354), playing: !stopped, pattern: [...await mem(0x800065bd, 4)] } })) // bank, pattern, then the queued ones
     }
     else if (step === 'stats') { const w = await statusWords(); console.log(`stats cpu ${w(66)} T1-4 ${w(69)}/${w(70)} T5-8 ${w(67)}/${w(68)} passes ${(w(76) / 1024).toFixed(1)} ${(w(77) / 1024).toFixed(1)}`) }
@@ -705,14 +711,13 @@ process.once('SIGINT', () => { console.log('interrupted: rolling back'); process
  * the loader could not switch yet answers `needs-recovery` and stays in recovery, from where it rolls back again
  * (OctatrackLink.whenStopped); given up at once, it left the unit in recovery until the base's own timeout.
  * A set rolls back one engine turn a row: at 3 s a 24-module trial stopped 16 rows in (MKII, 17 November 2026).
- * A set's rollback gets the site's setBudget(rows), 20 s at least (OctatrackLink.rollback); its publication too (trialOn). */
+ * A set's rollback gets the site's setBudget(rows), 20 s at least (OctatrackLink.rollback); its publication too (applyPackage). */
 async function stopping(step, recoverMs = 20000) {
   for (const start = Date.now(); ; await wait(200)) {
     try { return await step() } catch (error) { if (!['unsafe', 'needs-recovery'].includes(error.status?.result) || Date.now() - start > (error.status.result === 'needs-recovery' ? recoverMs : 3000)) throw error }
   }
 }
 
-/** Stage, publish and run `pkg` in a trial for `seconds`, then accept or roll back. */
 /** A step the loader refused as busy (refusal 5: DSP code moving, a resident controller quiescing before it leaves) is
  * tried again for 5 s, as the site does; any other refusal is named with its next step (loader-refusals.mjs). */
 async function retried(step) {
@@ -726,59 +731,72 @@ async function retried(step) {
     }
   }
 }
-/** The verdict comes from the unit's log before the trial and again before it is kept or undone (src/dev/trial-verdict.ts): a trial
- * that logged a crash, a stall, a frozen UI or a skipped track is rolled back even with --accept, and the command exits 1. */
-async function trial(session, pkg, rows = 1) {
-  try { return await trialOn(session, pkg, rows) } catch (error) {
+function readModule(file) {
+  const data = new Uint8Array(readFileSync(file))
+  if (data.length < 32 || new DataView(data.buffer).getUint32(0) !== 0x4d57524d) throw new Error(file + ' is not a runtime module.')
+  if (data.length === 32) throw new Error('Specify a module package. Use uninstall or a minus sign in a set to request removal.')
+  return data
+}
+
+function moduleChange(command, data) {
+  // The connected base validates the package. An ABI 4 file names its module. ABI 3 modules are module 0.
+  if (command !== 'uninstall') return { base: identity.base, data, sha256: sha(data) }
+  const view = new DataView(data.buffer)
+  return removal(identity.base, view.getUint16(4) >= 4 ? view.getUint32(28) : undefined)
+}
+
+/** The verdict comes from the unit's log before the transfer and again before saving (src/dev/transfer-verdict.ts): a change
+ * that logged a crash, a stall, a frozen UI or a skipped track is rolled back before saving, and the command exits 1. */
+async function transferPackage(session, pkg, rows = 1) {
+  try { return await applyPackage(session, pkg, rows) } catch (error) {
     // An unconfirmed reply leaves this session silent and the unit perhaps in upload mode: recover on a fresh session.
     if (!session.connectionTrusted && bench.socket.writable) await recoverUnconfirmed(() => UploadSession.connect(transport, identity.base, { timeoutMs: 10000 }), stopping)
     throw error
   }
 }
-/** A Keep is live at once and on the card only once the unit's card gate opens (octatrack-card-write.mjs): watch the
- * self-test record and the MWVS pending bit for up to 20 s, as long as the site waits after its Keep, and say what it saw. */
+/** A change is live at once and on the card only once the unit's card gate opens (octatrack-card-write.mjs): watch the
+ * self-test record and the MWVS pending bit for up to 20 s, as long as the site waits after a sync, and say what it saw. */
 async function keptOnCard(before) {
-  const mwvs = async () => {
-    const reply = await unit.controlTransferIn({ requestType: 'vendor', recipient: 'interface', request: MWVS_STATUS_REQUEST, value: 0, index }, MWVS_STATUS_BYTES)
-    return reply.status === 'ok' && reply.data ? mwvsPending(new Uint8Array(reply.data.buffer, reply.data.byteOffset, reply.data.byteLength)) : undefined
-  }
   let verdict = 'unknown'
   // Keep watching through a read error or a failed write: the base retries a failed write within ten seconds.
   for (const start = Date.now(); Date.now() - start < 20_000 && !interrupt.signal.aborted; await wait(500)) {
     const record = await transport.selftest(false).catch(() => undefined)
     if (!record) continue
-    verdict = cardWriteVerdict(record, await mwvs().catch(() => undefined), before)
+    verdict = cardWriteVerdict(record, await transport.cardWrite().catch(() => undefined), before)
     if (verdict === 'saved' || verdict === 'too-big' || verdict === 'unknown') break
   }
-  console.log(cardWriteNote(interrupt.signal.aborted ? 'unknown' : verdict))
+  if (interrupt.signal.aborted) verdict = 'unknown'
+  console.log(cardWriteNote(verdict))
+  return verdict === 'saved'
 }
-async function trialOn(session, pkg, rows = 1) {
+async function applyPackage(session, pkg, rows = 1) {
   const logged = () => readLog().catch(() => undefined), before = await logged()
   const original = session.status
   const baseline = ((await transport.capabilities())?.features ?? 0) & RuntimeFeature.moduleSets ? await transport.setIdentity() : undefined
   // A set publishes one row per engine turn: the site's budget, not the session's 10 s (58 rows ran past it, 7 December 2026).
   await stopping(() => session.stage(pkg, { signal: interrupt.signal })); await session.activate(setBudget(rows)); await session.startTrial()
   await usbSettled()
-  console.log(`trial: ${pkg.sha256.slice(0, 16)}… running`)
+  console.log(`${testing ? "test" : "install"}: ${pkg.sha256.slice(0, 16)}… running`)
   // --pick: the effect on its slot now, as `pick:` does. One that does not take is said, and said again after the verdict, never
   // passed over: a slot left on its old effect or NONE sounds like a module that does nothing (#2550: until a Part RELOAD).
   const missed = values.pick && await run('pick:' + values.pick.replace(/ /g, '_')).then(() => '', error =>
-    `pick ${values.pick} did not take: ${error.message} The trial will be rolled back.`)
+    `pick ${values.pick} did not take: ${error.message} The previous set will be restored.`)
   if (missed) console.log(missed)
   for (let second = 1; second <= seconds && !interrupt.signal.aborted; second++) {
     await wait(1000)
     const d = await diag()
-    if (d) console.log(trialProgress(second, d))
+    if (d) console.log(testProgress(second, d))
   }
   await stopping(() => session.holdTrial())
-  const verdict = trialVerdict(before, await logged(), namesFor(identity.base))
+  const verdict = transferVerdict(before, await logged(), namesFor(identity.base))
   console.log('verdict: ' + verdict.lines.join('\n  '))
-  const decision = trialDecision({ accept: values.accept, aborted: interrupt.signal.aborted, failed: verdict.failed, missed })
+  const decision = transferDecision({ install: !testing, aborted: interrupt.signal.aborted, failed: verdict.failed, missed })
   if (decision.failed && command !== 'serve') process.exitCode = 1
   if (missed) console.log(missed)
-  if (decision.keep) {
+  let saved = false
+  if (decision.save) {
     const before = (await transport.selftest(false).catch(() => undefined))?.saved
-    await session.accept(); console.log('accepted'); await keptOnCard(before)
+    await session.accept(); saved = await keptOnCard(before)
   }
   else {
     const mayReconnect = await transport.hasUsbFunctionChanges().catch(() => false)
@@ -802,22 +820,24 @@ async function trialOn(session, pkg, rows = 1) {
             session: fresh, setIdentity: () => found.setIdentity(), close: () => next.socket.end(),
             async confirmed() {
               await reportUsbRecovery(usb, at, true)
-              if (command === 'set') await reportInventory(found)
+              if (isSet) await reportInventory(found)
             },
           }
         } catch (openError) { next.socket.end(); throw openError }
       })
       console.log('rolled back: confirmed after USB reconnect by fresh HELLO, exact transaction/generation and original module-set digest')
+      if (!testing) throw new Error(decision.reason || 'Installation cancelled.', { cause: error })
       return status
     }
-    console.log('rolled back' + (decision.reason ? ': ' + decision.reason : values.accept ? '' : ' (pass --accept to keep it)'))
+    console.log('rolled back' + (decision.reason ? ': ' + decision.reason : ''))
   }
   const left = Date.now(), status = await session.leaveUploadMode()
   console.log(`left upload mode in ${Date.now() - left} ms`) // the card-set save runs first, in the same task
   await usbSettled()
+  if (!testing && !saved) throw new Error(decision.reason || (decision.save ? 'The card save was not confirmed.' : 'Installation cancelled.'))
   return status
 }
-/** A package with a USB function (USB Audio) takes the unit off USB a second or so after its trial starts or ends, and
+/** A package with a USB function (USB Audio) takes the unit off USB a second or so after its USB function starts or stops, and
  * up to UF_PATIENCE later while it plays (usb_function.c): wait until the base's USB function (request 41) has settled on
  * what the modules ask for, so the next reading or soak does not meet the reconnect. 40 s at most; a base without USB
  * functions answers at once. */
@@ -861,7 +881,7 @@ async function rebooted(before) {
 }
 
 if (command === 'serve') {
-  // One request per connection: a line in (a do sequence, or try/remove FILE), its output back, then close.
+  // One request per connection: a line in (a do sequence, or install/uninstall FILE), its output back, then close.
   const path = process.env.MODWERK_DEV_SOCKET ?? '/tmp/modwerk-dev.sock'
   let queue = Promise.resolve()
   const serial = task => (queue = queue.then(task, task))
@@ -884,7 +904,7 @@ if (command === 'serve') {
         out.push(r.stdout, r.stderr)
         if (r.status !== 0) out.push('error: ' + verb + ' failed (' + (r.error?.message ?? r.signal ?? 'exit ' + r.status) + ')')
         out.push('serve exits; the loop restarts it'); setTimeout(() => process.exit(0), 200)
-      } else if (verb === 'recover') { // a transaction left behind (an install whose reply went missing): undo it, as the site does
+      } else if (verb === 'recover') { // a transaction left behind (an install whose reply went missing): recover it, as the site does
         await reidentify()
         const session = await UploadSession.connect(transport, identity.base, { timeoutMs: 10000 })
         const phase = session.status.phase
@@ -895,12 +915,12 @@ if (command === 'serve') {
         else if (phase === 'ready') await session.leaveUploadMode() // a published candidate: the base rolls it back after 10 s of quiet
         console.log(`now ${state(session.status)}`)
         if (session.status.phase === 'normal') await reportUsbRecovery(unit, index, phase !== 'normal')
-      } else if (verb === 'try' || verb === 'remove') {
+      } else if (verb === 'install' || verb === 'uninstall') {
+        if (!arg || chunk) throw new Error('Name one module package.')
+        const data = readModule(arg)
         await reidentify()
         const session = await UploadSession.connect(transport, identity.base, { timeoutMs: 10000 })
-        const view = arg ? new DataView(new Uint8Array(readFileSync(arg)).buffer) : undefined, data = verb === 'try' ? new Uint8Array(readFileSync(arg)) : undefined
-        values.accept = true; seconds = 1 // the session accepts at once; `try` from the shell keeps its trial
-        console.log(state(await retried(() => trial(session, data ? { base: identity.base, data, sha256: sha(data) } : removal(identity.base, view?.getUint16(4) >= 4 ? view.getUint32(28) : undefined)))))
+        console.log(state(await retried(() => transferPackage(session, moduleChange(verb, data)))))
       } else await run(line, until)
     } catch (error) { out.push('error: ' + error.message + (error.cause ? ' (cause: ' + (error.cause.message ?? error.cause) + ')' : '')) } finally { console.log = log }
     return out.join('\n') + '\n'
@@ -908,8 +928,8 @@ if (command === 'serve') {
   await clearStaleSocket(path)
   requestServer((request, reply) => {
     const waits = [...request.matchAll(/\bw(\d+)\b/g)].reduce((sum, m) => sum + Number(m[1]), 0)
-    // 20 s beyond the waits the sequence asks for: a hung request answers at once. A try or remove also waits for its USB function (usbSettled).
-    const limit = 20000 + waits + (/^(?:try|remove)\b/.test(request) ? 60000 : 0) // 20 s of it watch the card write
+    // 20 s beyond the waits the sequence asks for: a hung request answers at once. An install or removal also waits for its USB function (usbSettled).
+    const limit = 20000 + waits + (/^(?:install|uninstall)\b/.test(request) ? 60000 : 0) // 20 s of it watch the card write
     serial(() => {
       const work = capture(request, Date.now() + limit)
       Promise.race([work, wait(limit).then(() => `error: no answer from the unit within ${Math.round(limit / 1000)} s\n`)]).then(reply)
@@ -919,7 +939,7 @@ if (command === 'serve') {
     })
   }).listen(path, () => { chmodSync(path, 0o600); console.log('serving on ' + path) })
   // --share PATH: the bench for one more client, such as the frontend MCP (--device-socket PATH), its transfers between
-  // this session's (test plan T1). Only one of them may stage or try modules at a time; the session reads and presses keys.
+  // this session's (test plan T1). Only one of them may stage or install modules at a time; the session reads and presses keys.
   if (values.share) { if (!/^\d+$/.test(values.share)) await clearStaleSocket(values.share); shareBench(bench, values.share).on('listening', () => console.log('sharing the unit on ' + values.share)) }
   setInterval(() => serial(() => devIn(6, 0, 2).catch(() => {})), 4000) // a request every 4 s: MODWERK CONNECTED shows once
 } else try {
@@ -995,53 +1015,47 @@ if (command === 'serve') {
   if (command === 'status') console.log(state(session.status), '\nDIAG', await diag() ?? 'not answered',
     '\nSLOTS', JSON.stringify(await transport.slots().catch(() => undefined) ?? 'not answered (a base before the two slots)'))
   if (command === 'lifecycle') await runLifecycle(unit, index, console.log)
-  if (command === 'remove') {
-    // An ABI 4 file names its module (sdk/runtime/loader/README.md); ABI 3 modules are module 0.
-    const view = file ? new DataView(new Uint8Array(readFileSync(file)).buffer) : undefined
-    if (view && (view.byteLength < 32 || view.getUint32(0) !== 0x4d57524d)) throw new Error(file + ' is not a runtime module.')
-    console.log(state(await retried(() => trial(session, removal(identity.base, view?.getUint16(4) >= 4 ? view.getUint32(28) : undefined)))))
-  }
-  if (command === 'try') {
-    const data = new Uint8Array(readFileSync(file))
-    // shortcut: runtime module files do not name their base yet, so any file is offered to the connected base,
-    // whose loader validates it; bind the base once the hook ABI defines module files.
-    console.log(state(await retried(() => trial(session, { base: identity.base, data, sha256: sha(data) }))))
+  if (command === 'install' || command === 'test' || command === 'uninstall') {
+    const data = readModule(file)
+    console.log(state(await retried(() => transferPackage(session, moduleChange(command, data)))))
   }
   if (command === 'recover') {
     const phase = await recover(session, stopping)
     console.log(phase === 'normal' ? 'nothing to recover' : 'recovered from ' + phase, '\n' + state(session.status))
     await reportUsbRecovery(unit, index, phase !== 'normal')
   }
-  if (command === 'set') {
-    const id = data => { const view = new DataView(data.buffer); if (data.length < 32 || view.getUint32(0) !== 0x4d57524d || view.getUint16(4) < 4) throw new Error('Not an ABI 4+ runtime module.'); return view.getUint32(28) }
+  if (isSet) {
+    const id = data => { const view = new DataView(data.buffer); if (view.getUint16(4) < 4) throw new Error('Not an ABI 4+ runtime module.'); return view.getUint32(28) }
     const tick = [0x20, 0x6f, 0x00, 0x04, 0x20, 0xbc, 0, 0, 0, 0x50, 0x4e, 0x75]
+    if (!testing && file.split(',').includes('+refuse')) throw new Error('+refuse is only available to test-set.')
     const packages = file.split(',').flatMap(name => name === '+refuse'
       ? [runtimePackage(identity.base, tick, 0x6d770002, [ENTRY]).data, runtimePackage(identity.base, tick, 0x6d770003, [[0x40000402, [0xff, 0xe4]]]).data]
-      : name.startsWith('-') ? [removal(identity.base, id(new Uint8Array(readFileSync(name.slice(1))))).data] : [new Uint8Array(readFileSync(name))])
-    // The unit refuses the set's identity while an install is open, which read as "busy" (22 November 2026: a killed `set` left its trial)
-    if (session.status.phase !== 'normal') throw new Error(`The unit is in ${state(session.status)}: an install or trial is still open. If nothing else is running one, npm run device -- recover rolls it back.`)
+      : name.startsWith('-') ? [removal(identity.base, id(readModule(name.slice(1)))).data] : [readModule(name)])
+    // The unit refuses the set's identity while a transfer is open, which read as "busy" (22 November 2026: an interrupted set transfer)
+    if (session.status.phase !== 'normal') throw new Error(`The unit is in ${state(session.status)}: a transfer is still open. If nothing else is running one, npm run device -- recover rolls it back.`)
     // A v2 set's table is kept in battery RAM whether or not the set is kept (loader.c): this checkout's, or --costs.
     const own = values.costs ? JSON.parse(readFileSync(values.costs, 'utf8')) : undefined
     const costs = ((await transport.capabilities())?.features ?? 0) & RuntimeFeature.frameCosts ? (own ? frameCostTable(own.costs, own.stock ?? null) : frameCostTable()) : undefined
     if (own && !costs) throw new Error('--costs: this base keeps no frame cost table (no frame costs capability), so it would not be sent.')
     const offer = async packages => {
-      if (!bench.socket.writable) throw new Error('USB reconnected during Undo. Run the remaining packages in a new trial.')
+      if (!bench.socket.writable) throw new Error('USB reconnected during recovery. Run the remaining checks again.')
       const data = encodeModuleSet(identity.base, await transport.setIdentity(), packages, costs)
       console.log(`set: ${packages.length} changes, ${data.length} bytes${costs ? `, ${costs.length} frame costs` : ''}`)
-      try { console.log(state(await retried(() => trial(session, { base: identity.base, data, sha256: sha(data) }, packages.length)))) }
+      try { console.log(state(await retried(() => transferPackage(session, { base: identity.base, data, sha256: sha(data) }, packages.length)))) }
       catch (error) {
         if (!bench.socket.writable) throw error // never clean up or retry a mismatched reconnect
         // 38 catalogue packages outgrew the module pool on 23 November 2026 (MKII, 0.8.1 twin): halves of 17 and 16 ran
         const split = values.split && packages.length > 1 && /RUNTIME_MEMORY/.test(error.message)
-        console.log((split ? `too large for one trial (RUNTIME_MEMORY), in halves: ` : 'refused: ') + error.message)
+        console.log((split ? `too large for one test (RUNTIME_MEMORY), in halves: ` : 'refused: ') + error.message)
         if (/RUNTIME_CONFLICT/.test(error.message) && file.split(',').some(n => n.startsWith('-')) && file.split(',').some(n => !n.startsWith('-')))
-          console.log('note: replacing a module with a different module ID on overlapping sites needs `remove` then `try` separately.')
+          console.log('note: replacing a module with a different module ID on overlapping sites needs `uninstall` then `install` separately.')
         await session.cancel().catch(() => {}); await session.leaveUploadMode().catch(() => {}); console.log(state(session.status))
+        if (!split) throw error
         if (split) for (const half of [packages.slice(0, Math.ceil(packages.length / 2)), packages.slice(Math.ceil(packages.length / 2))]) await offer(half)
       }
     }
     await offer(packages)
-    // A reconnected Undo already read inventory on its verified peer, before closing it.
+    // Recovery after reconnect already read inventory on its verified peer, before closing it.
     if (bench.socket.writable) await reportInventory(transport)
   }
   if (command === 'flash') {
@@ -1117,6 +1131,6 @@ if (command === 'serve') {
   }
 } catch (error) {
   console.error(error.message, error.cause?.message ?? '')
-  console.error('If a module was left in trial, unplug USB: the base rolls back anything not accepted. If the unit restarted, npm run device -- do diaglog shows why once it is back.')
+  console.error('If the transfer was interrupted, disconnect USB and check the installed modules before retrying. If the unit restarted, npm run device -- do diaglog shows why once it is back.')
   process.exitCode = 1
 } finally { bench.socket.end(); backBench?.socket.end() }

@@ -290,7 +290,7 @@ export function fakeSession(unit: FakeUnit, delay = 0) {
       startTrial: async () => status = { ...await step('trial'), active: staged },
       holdTrial: () => step('pending', unit.playing ? 'unsafe' : undefined),
       accept: async () => {
-        await step('ready'); unit.active = status.active!; unit.installed = unit.pending ?? unit.installed; unit.pending = undefined
+        await step('ready'); unit.active = status.active!; unit.orphan = undefined; unit.installed = unit.pending ?? unit.installed; unit.pending = undefined
         if (data && String.fromCharCode(...data.subarray(0, 4)) === 'ELEK') { // a base written to NOR (flash.c)
           const target = written()
           unit.flashed = target
@@ -304,6 +304,7 @@ export function fakeSession(unit: FakeUnit, delay = 0) {
           const removes = !view.getUint32(8) && !view.getUint32(20) && !view.getUint32(24) && (view.getUint16(4) < 5 || !view.getUint32(32))
           unit.modules = unit.modules.filter(item => item !== id).concat(removes ? [] : [id]); unit.kept.push((removes ? '-' : '+') + id)
         }
+        unit.status ??= true
         if (data && String.fromCharCode(...data.subarray(0, 4)) === 'MWRM') apply(data)
         else if (data && String.fromCharCode(...data.subarray(0, 4)) === 'MWMS') {
           const view = new DataView(data.buffer, data.byteOffset)

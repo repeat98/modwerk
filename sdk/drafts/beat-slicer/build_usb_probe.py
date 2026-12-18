@@ -42,7 +42,7 @@ def main():
     package=out/'beat-slicer-usb-probe.mwrm';package.write_bytes(data)
     for n in ('sdk/runtime/loader/build.py','sdk/runtime/m68k_codegen.py'):dependencies[n]=digest(REPO/n)
     report={'version':a.version,'scope':'private USB fixed-input planner/display smoke test; no live source, editor action, DSP or stock patch',
-      'sourceSha256':{n:digest(ROOT/n) for n in ('usb_probe.c','planner.c','planner.h','build_usb_probe.py','trial_usb_probe.mjs')},
+      'sourceSha256':{n:digest(ROOT/n) for n in ('usb_probe.c','planner.c','planner.h','build_usb_probe.py','verify_usb_probe.mjs')},
       'sdkRevision':a.sdk_revision,
       'sdkDependencySha256':dict(sorted(dependencies.items())),
       'compiler':subprocess.check_output(['m68k-elf-gcc','--version'],text=True).splitlines()[0],'flags':flags,

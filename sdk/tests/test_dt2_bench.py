@@ -92,6 +92,18 @@ class Bench(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'stalled'):
                 bench.monitor(1, self.root / 'samples')
 
+    def test_trial_uses_current_loader_session_and_undoes_only_its_transaction(self):
+        before = dict(phase=0, last=41, session=b's')
+        running = dict(phase=5, current=42, session=b's', active=bytes.fromhex(bench.sha(b'pkg')))
+        with patch.object(bench.link, 'ask_ident_once', return_value=[0]*20), \
+                patch.object(bench.link, 'hello', side_effect=[before, running, running, running]), \
+                patch.object(bench.link, 'stage_and_publish', return_value=(42, b's')) as stage, \
+                patch.object(bench.link, 'submit') as submit:
+            with bench.trial(b'pkg'):
+                stage.assert_called_once_with(b'pkg', b's', 42, before, bench.PORT)
+            self.assertEqual([c.args[:2] for c in submit.call_args_list],
+                             [('enter', 0), ('rollback', 42), ('leave', 42)])
+
     def test_undo_own_trial_even_when_the_check_raises(self):
         h = dict(current=1, session=b's', phase=5, active=bytes.fromhex(bench.sha(b'pkg')))
         with patch.object(bench.link, 'ask_ident_once', return_value=[0]*20), \

@@ -143,7 +143,7 @@ def trial(data):
     # Reuse the link's digest-bound trial. Never Undo somebody else's session.
     ident = link.ask_ident_once(PORT)
     require(ident and len(ident) >= 20 and not ident[5], 'Panel active or unavailable. Trial not started')
-    tx, session = link.load(data, PORT)
+    tx, session = link.load(data, PORT, link.hello(PORT))
     digest = sha(data)
 
     def heartbeat(line):

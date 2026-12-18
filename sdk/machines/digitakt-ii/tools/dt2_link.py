@@ -16,12 +16,9 @@
     dt2_link.py bootdiag             # what the boot gate found at the last start, and how far a RAM boot came
     dt2_link.py loader               # the runtime loader's state: phase, the live set's digest, staged bytes
     dt2_link.py mods                 # the module pool's free bytes and the installed modules by id and state
-    dt2_link.py try MODULE.mwrm [--seconds N] [--keep]
-                                     # armed, stopped: load a module to RAM for a trial, watch it N seconds (the
-                                     # test value), then roll it back, or with --keep keep it until a power cycle
-    dt2_link.py remove MODULE.mwrm [--seconds N] [--keep]
-                                     # the same as a trial of that module's removal: --keep removes it for good
-    dt2_link.py keep / undo          # keep, or roll back, the open trial (a trial a host leaves for 10 s rolls back)
+    dt2_link.py install MODULE.mwrm  # save to the +Drive and check the installed set
+    dt2_link.py uninstall MODULE.mwrm   # remove from the +Drive and check the installed set
+    dt2_link.py test MODULE.mwrm [--seconds N]  # hardware check in RAM, then restore the starting set
 Keys and turns need SETTINGS > MODWERK > SETTINGS > REMOTE CTRL on (it is at every boot); a person at the panel stops them for about 2 s.
 
 Identity, load and inventory work on release bases. Remote controls and RAM boot require a development base.
@@ -30,6 +27,7 @@ The wire format is the Analog Rytm MKII link's (sdk/machines/analog-rytm-mkii/LI
 import argparse
 import binascii
 from contextvars import ContextVar
+import hashlib
 import struct
 import sys
 import time
@@ -396,13 +394,10 @@ def hello(port):
     return submit('hello', 0, bytes(32), port=port)
 
 
-def load(package, port):
-    """Stages a package and publishes it as a trial; returns the trial's transaction and session. A refusal leaves
-    upload mode at once (abort, then leave) rather than waiting for the unit's ten seconds. The unit binds the offer to
-    the set it booted (HELLO's base: the SHA-256 of ident's set CRC), so a package always goes to the running set."""
-    h = hello(port)
+def load(package, port, h):
+    """Abort rejected uploads without waiting for the controller's idle timeout."""
     if h['phase'] != 0:
-        sys.exit('the loader is in phase %s: keep or undo first' % MU_PHASE[h['phase']])
+        sys.exit('loader busy, wait for the transfer to finish')
     session, tx = h['session'], h['last'] + 1
     try:
         return stage_and_publish(package, session, tx, h, port)
@@ -417,7 +412,6 @@ def load(package, port):
 
 
 def stage_and_publish(package, session, tx, h, port):
-    import hashlib
     submit('enter', 0, session, port=port)
     digest = hashlib.sha256(package).digest()
     submit('begin', tx, session, h['base'] + digest + struct.pack('>II', h['generation'], len(package)), port=port)
@@ -434,20 +428,107 @@ def stage_and_publish(package, session, tx, h, port):
         sys.exit('commit: the unit did not report the package active (phase %s)' % MU_PHASE[r['phase']])
     r = submit('leave', tx, session, port=port)
     if r['phase'] != 5:
-        sys.exit('leave: no trial (phase %s)' % MU_PHASE[r['phase']])
+        sys.exit('leave: package did not start (phase %s)' % MU_PHASE[r['phase']])
     return tx, session
 
 
-def finish(keep, port):
-    """Keeps or rolls back the open trial: back into upload mode, then accept or rollback, then out."""
-    h = hello(port)
-    if h['phase'] != 5:
-        sys.exit('no trial is open (phase %s)' % MU_PHASE[h['phase']])
-    session, tx = h['session'], h['current']
-    submit('enter', 0, session, port=port)
-    submit('accept' if keep else 'rollback', tx, session, port=port)
-    r = submit('leave', tx, session, port=port)
-    return r
+def installed(port):
+    """Read one consistent +Drive generation, including disabled modules."""
+    modules, first, snapshot = {}, 0, None
+    while True:
+        page = unpack7(ok('set', first, port=port))
+        total, state = struct.unpack('>2I', page[:8])
+        if snapshot is not None and snapshot != (total, state):
+            sys.exit('the module list changed while reading it')
+        snapshot = total, state
+        count = min(3, total - first)
+        if total > 255 or len(page) < 8 + count * 24 or (state >> 8 & 255) != total:
+            sys.exit('incomplete +Drive module list')
+        for i in range(count):
+            row = page[8 + 24 * i:32 + 24 * i]
+            key = bytes(row[:4])
+            if key in modules or max(row[4:6]) > 1 or not any(row[8:24]):
+                sys.exit('could not verify the installed packages')
+            modules[key] = (row[4], row[5], bytes(row[8:24]))
+        first += count
+        if first == total:
+            return state, modules
+
+
+def wait_ready(port, activating=False):
+    end = time.monotonic() + 5
+    while time.monotonic() < end:
+        ident = ok('ident', port=port)
+        if len(ident) < 95:
+            sys.exit('this base cannot confirm +Drive saves')
+        state = get32(ident, 90)
+        fx = get32(ident, 100) if len(ident) >= 105 else 0
+        bits = 15 if fx >> 30 == 2 else 14 if fx >> 28 == 14 else 0
+        mask = (1 << bits) - 1
+        if fx >> bits & mask:
+            sys.exit('the sound chip could not load an effect')
+        if not (fx & mask) and (activating or (state & 255) not in (0, 7)):
+            return state
+        time.sleep(0.1)
+    sys.exit('the +Drive or effects are still busy, check the installed modules')
+
+
+MODULE_COMMANDS = ('install', 'uninstall', 'test')
+
+
+def change_module(command, package, port, seconds=0):
+    if command not in MODULE_COMMANDS:
+        raise ValueError('Expected install, uninstall or test')
+    before = hello(port)
+    if command != 'test':
+        empty = removal(package)  # validate the id before any write
+        state = wait_ready(port)
+        if state & 255 not in (1, 2, 6):
+            sys.exit('check the +Drive before changing modules: ' + stored(state))
+        read, expected = installed(port)
+        if read != state:
+            sys.exit('the installed set changed, check again')
+        key = package[28:32]
+        if command == 'uninstall':
+            if key not in expected:
+                sys.exit('module is not installed')
+            del expected[key]
+            package = empty
+        else:
+            if len(package) == 32:
+                sys.exit('use uninstall to remove a module')
+            expected[key] = (1, 1, hashlib.sha256(package).digest()[:16])
+    tx, session = load(package, port, before)
+    save = False
+    try:
+        if command != 'test':
+            wait_ready(port, activating=True)
+            save = True
+        else:
+            end = time.monotonic() + seconds
+            while time.monotonic() < end:
+                ident = ok('ident', port=port)
+                if len(ident) >= 70:
+                    print('  modules live %d, test value %08x' % (get32(ident, 60), get32(ident, 65)))
+                hello(port)
+                time.sleep(1)
+    finally:
+        now = hello(port)
+        if (now['phase'] != 5 or now['session'] != session or now['current'] != tx
+                or now['active'] != hashlib.sha256(package).digest() or now['generation'] != before['generation'] + 1):
+            sys.exit('transfer changed, check the installed modules')
+        submit('enter', 0, session, port=port)
+        submit('accept' if save else 'rollback', tx, session, port=port)
+        after = submit('leave', tx, session, port=port)
+        if after['phase'] != 0 or after['active'] != (now if save else before)['active']:
+            sys.exit('could not confirm the active set')
+    if command == 'test':
+        print('starting set restored')
+        return
+    saved = wait_ready(port)
+    if saved & 255 != 6 or installed(port) != (saved, expected):
+        sys.exit('could not confirm the requested +Drive set: ' + stored(saved))
+    print('installed set verified on the +Drive')
 
 
 def ok(name, *values, port):
@@ -549,13 +630,11 @@ def main():
     sub.add_parser('loader')
     sub.add_parser('mods')
     sub.add_parser('set')
-    for name in ('try', 'remove'):
-        trial = sub.add_parser(name)
-        trial.add_argument('module')
-        trial.add_argument('--seconds', type=float, default=5)
-        trial.add_argument('--keep', action='store_true')
-    sub.add_parser('keep')
-    sub.add_parser('undo')
+    for name in MODULE_COMMANDS:
+        change = sub.add_parser(name)
+        change.add_argument('module')
+        if name == 'test':
+            change.add_argument('--seconds', type=float, default=5)
     sub.add_parser('load').add_argument('--cycles', action='store_true', help='show the exact DSP peak and observed margin')
     diag = sub.add_parser('diag')
     diag.add_argument('--save', help='write the log, read in parts with log, to this file')
@@ -617,33 +696,13 @@ def main():
             for i in range(count):
                 e = b[8 + 24 * i:32 + 24 * i]
                 print('  %08x %s %s %s' % (struct.unpack('>I', e[:4])[0], 'on ' if e[4] else 'off', 'live' if e[5] else '    ',
-                                          e[8:24].hex() if any(e[8:24]) else 'on trial, not kept'))
+                                          e[8:24].hex() if any(e[8:24]) else 'unsaved'))
             first += count
             if count < 3:
                 return
-    if a.cmd in ('keep', 'undo'):
-        r = finish(a.cmd == 'keep', a.port)
-        print('%s: phase %s, live set %s' % ('kept' if a.cmd == 'keep' else 'rolled back', MU_PHASE[r['phase']], r['active'].hex()[:16]))
-        return
-    if a.cmd in ('try', 'remove'):
-        package = open(a.module, 'rb').read()
-        if a.cmd == 'remove':
-            package = removal(package)
-        load(package, a.port)
-        print('trial: %s %s' % (a.module, 'is live (%d bytes)' % len(package) if a.cmd == 'try' else 'is removed'))
-        end = time.time() + a.seconds
-        while True:
-            _, _, _, p = ask('ident', port=a.port)
-            v = [get32(p, 5 * i) for i in range(len(p) // 5)]
-            if len(v) >= 14:
-                print('  modules live %d, test value %08x' % (v[12], v[13]))
-            hello(a.port)               # the host is still there: no rollback
-            if time.time() >= end:
-                break
-            time.sleep(1.0)
-        r = finish(a.keep, a.port)
-        done = ('removed' if a.cmd == 'remove' else 'kept') if a.keep else 'rolled back'
-        print('%s; phase %s' % (done, MU_PHASE[r['phase']]))
+    if a.cmd in MODULE_COMMANDS:
+        with open(a.module, 'rb') as file:
+            change_module(a.cmd, file.read(), a.port, getattr(a, 'seconds', 0))
         return
     if a.cmd == 'store-test':
         b = unpack7(ok('store-test', port=a.port))
