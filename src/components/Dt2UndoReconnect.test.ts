@@ -20,10 +20,14 @@ const trackNames = DT2_PACKAGES.find(row => row.id === 'track-names')!
 const chordArp = DT2_PACKAGES.find(row => row.id === 'chord-arp')!
 const target = { ...newConfiguration('Test set'), device: 'digitakt-ii' as const, moduleIds: [trackNames.id, chordArp.id] }
 const version = DT2_BASE_VERSION.split('.').reduce((n, digit) => n * 256 + Number(digit), 0)
-const stored = 0x010106 // One module kept in generation 1, saved.
 const IDENT = 0x01, LOAD = 0x23, UPLOAD = 0x30, MODS = 0x33, SET = 0x35
 
-function simulatedUnit(restoreBeforeDrop: boolean, trialHasHashes: boolean) {
+function simulatedUnit(restoreBeforeDrop: boolean, trialHasHashes: boolean, mode: 'disconnect' | 'same ports' | 'batch' = 'disconnect') {
+  // A batch starts empty. Keeping Track Names advances the saved generation before Chord Arp is tried.
+  let hasTrackNames = mode !== 'batch'
+  const first = new Uint8Array(64)
+  new DataView(first.buffer).setUint32(28, Number.parseInt(trackNames.module, 16))
+  const trackDigest = mode === 'batch' ? sha(first) : trackNames.sha256
   const unit = controller(0), name = 'Digitakt II'
   const access = { inputs: new Map<string, MidiIn>(), outputs: new Map<string, MidiOut>() }
   const commands: number[] = [], uploads: number[] = []
@@ -37,25 +41,27 @@ function simulatedUnit(restoreBeforeDrop: boolean, trialHasHashes: boolean) {
       commands.push(cmd)
       if (cmd === miss) { miss = undefined; return }
       const trial = ['pending', 'trial'].includes(unit.state.phase)
+      const stored = mode !== 'batch' ? 0x010106 : hasTrackNames ? 0x020106 : 0x010006
+      const modules = hasTrackNames ? [trackNames] : []
+      if (trial) modules.push(hasTrackNames ? chordArp : trackNames)
       let body: number[] | null = null
       if (cmd === IDENT) body = [1, 1, 0, Math.floor(Date.now() / 100), ...Array(8).fill(0),
-        trial ? 2 : 1, 0, 0, 0, DT2_RUN.crc, DT2_RUN.bytes, stored, version, 0xe0000000].flatMap(u32)
+        modules.length, 0, 0, 0, DT2_RUN.crc, DT2_RUN.bytes, stored, version, 0xe0000000].flatMap(u32)
       if (cmd === MODS) {
         // The production client asks past the last slot, so this page carries counters and no names.
         const bytes = new Uint8Array(20)
-        new DataView(bytes.buffer).setUint32(12, trial ? 2 : 1)
+        new DataView(bytes.buffer).setUint32(12, modules.length)
         bytes.set([0x4d, 0x57, 0x49, 0], 16)
         body = pack7(bytes)
       }
       if (cmd === SET) {
-        const modules = trial ? [trackNames, chordArp] : [trackNames]
         const bytes = new Uint8Array(8 + modules.length * 24), view = new DataView(bytes.buffer)
         view.setUint32(0, modules.length); view.setUint32(4, stored)
         for (const [i, mod] of modules.entries()) {
           const offset = 8 + i * 24
           view.setUint32(offset, Number.parseInt(mod.module, 16))
           bytes.set([1, 1], offset + 4)
-          const digest = mod === chordArp ? trialDigest : mod.sha256
+          const digest = mod === chordArp ? trialDigest : trackDigest
           if (!trial || trialHasHashes) bytes.set(Buffer.from(digest.slice(0, 32), 'hex'), offset + 8)
         }
         body = pack7(bytes)
@@ -65,9 +71,15 @@ function simulatedUnit(restoreBeforeDrop: boolean, trialHasHashes: boolean) {
         uploads.push(action)
         if (action === UploadCommand.rollback) {
           if (restoreBeforeDrop) await unit.transport.exchange(frame)
-          access.inputs.clear()
-          access.outputs.clear()
+          if (mode !== 'same ports') {
+            access.inputs.clear()
+            access.outputs.clear()
+          }
           return
+        }
+        if (action === UploadCommand.accept) {
+          unit.state.phase = 'ready'
+          hasTrackNames = true
         }
         const reply = await unit.transport.exchange(frame)
         reply.set(Buffer.from(mcUploadBase(DT2_RUN.crc), 'hex'), 48)
@@ -82,7 +94,7 @@ function simulatedUnit(restoreBeforeDrop: boolean, trialHasHashes: boolean) {
   }
   const link = new Dt2Link(async () => access)
   attach()
-  return { link, data, commands, uploads, attach, expireTrial: () => { unit.state.phase = 'normal' } }
+  return { link, first, data, commands, uploads, attach, expireTrial: () => { unit.state.phase = 'normal' } }
 }
 
 function statusPage(link: Dt2Link) {
@@ -160,4 +172,68 @@ it.each([
     expect(statusPage(link)).toContain('Previous set restored')
     expect(uploads).toEqual(sentBeforeReconnect)
   }
+})
+
+it('checks a lost Undo on the first successful read with both MIDI ports still connected', async () => {
+  vi.useFakeTimers()
+  const { link, data, commands, uploads, expireTrial } = simulatedUnit(false, true, 'same ports')
+  await link.connect()
+  await link.update(target.name, [{ module: chordArp.id, data }])
+  expect(link.getState().status).toBe('trial')
+  const undo = link.undo()
+  await vi.advanceTimersByTimeAsync(2100)
+  await undo
+
+  expect(statusPage(link)).toContain('Trial still active')
+  expect(commands.slice(-5)).toEqual([IDENT, LOAD, SET, MODS, IDENT])
+  expect(link.undoPreviousSet()?.map(mod => mod.id)).toEqual([trackNames.module])
+  expect(uploads.filter(action => action === UploadCommand.rollback)).toHaveLength(1)
+  const sent = [...uploads]
+  expireTrial()
+  await link.retry()
+  expect(statusPage(link)).toContain('Previous set restored')
+  expect(link.undoPreviousSet()).toBeUndefined()
+  expect(uploads).toEqual(sent)
+})
+
+it('recovers the second trial against the generation saved by the first Keep in a batch', async () => {
+  vi.useFakeTimers()
+  const { link, first, data, uploads, attach, expireTrial } = simulatedUnit(false, false, 'batch')
+  await link.connect()
+  expect(link.kept()).toEqual([])
+  await link.update(target.name, [{ module: trackNames.id, data: first }, { module: chordArp.id, data }])
+  expect(link.getState().status).toBe('trial')
+  expect(uploads.filter(action => action === UploadCommand.accept)).toHaveLength(1)
+  const undo = link.undo()
+  await vi.advanceTimersByTimeAsync(2100)
+  await undo
+  expect(statusPage(link)).toContain('Undo result unknown')
+
+  expect(uploads.filter(action => action === UploadCommand.rollback)).toHaveLength(1)
+  const sent = [...uploads]
+  attach()
+  await link.retry()
+  expect(link.getState().dt2Undo).toBe('trial')
+  expect(link.kept()?.every(mod => !mod.sha)).toBe(true)
+  expect(link.undoPreviousSet()?.map(mod => mod.id)).toEqual([trackNames.module])
+  expireTrial()
+  await link.retry()
+  expect(statusPage(link)).toContain('Previous set restored')
+  expect(link.kept()?.map(mod => mod.id)).toEqual([trackNames.module])
+  expect(uploads).toEqual(sent)
+})
+
+it('preserves the missing Undo acknowledgement when the first read already sees the saved set', async () => {
+  vi.useFakeTimers()
+  const { link, data, uploads } = simulatedUnit(true, true, 'same ports')
+  await link.connect()
+  await link.update(target.name, [{ module: chordArp.id, data }])
+  const undo = link.undo()
+  await vi.advanceTimersByTimeAsync(2100)
+  await undo
+
+  expect(link.getState()).toMatchObject({ dt2Undo: 'restored', notice: { tone: 'error' } })
+  expect(link.getState().notice?.text).toContain('Undo')
+  expect(link.kept()?.map(mod => mod.id)).toEqual([trackNames.module])
+  expect(uploads.filter(action => action === UploadCommand.rollback)).toHaveLength(1)
 })
