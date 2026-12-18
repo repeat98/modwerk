@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { get32, linkFrame, pack7, u32 } from '../src/engine/elektron/link-wire.ts'
 import { readSyntaktDiag, readSyntaktLoad, readSyntaktLog } from '../src/engine/elektron/syntakt-link.ts'
-import { readSyntaktUsbStatus } from './syntakt-usb-status.ts'
+import { readSyntaktUsbStatus } from './machine-syntakt-usb-status.ts'
 
 function midiPeer(body) {
   const input = { id: 'in', name: 'Elektron Syntakt', onmidimessage: null }

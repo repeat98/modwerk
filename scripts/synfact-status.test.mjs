@@ -4,7 +4,7 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createFrontendTools } from './frontend-mcp.mjs'
-import { readSynfactStatus } from './synfact-status.ts'
+import { readSynfactStatus } from './machine-synfact-status.ts'
 import { pack7, unpack7 } from '../src/engine/zoom/zoom-protocol.ts'
 
 const header = [0xf0, 0, 0x20, 0x3c, 0x10, 0], job = 29

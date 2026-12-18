@@ -53,10 +53,10 @@ LOG exposes the binary MWDG v2 layout from the [Octatrack's diagnostic header](.
 
 ```sh
 node scripts/verify-syntakt-base.mjs --firmware /private/Syntakt_OS1.42.syx --out /private/mwd1 --usb-diagnostics --verify-stream --elemod
-node scripts/syntakt-diagnostics.ts ident
-node scripts/syntakt-diagnostics.ts diag
-node scripts/syntakt-diagnostics.ts log
-node scripts/syntakt-diagnostics.ts load
+node scripts/machine-syntakt-diagnostics.ts ident
+node scripts/machine-syntakt-diagnostics.ts diag
+node scripts/machine-syntakt-diagnostics.ts log
+node scripts/machine-syntakt-diagnostics.ts load
 ```
 
 Install the exact local MWD1 SysEx with stock Transfer and close Transfer before opening the MIDI port. Read the log with the transport stopped, then read it again during playback. Expect two records, START and BASE, and normal playback and panel response while the log is read. Disconnect USB, reconnect and repeat the read. Finally reinstall the official OS over USB and verify that it starts and plays normally. Use the [stock MIDI DIN recovery path](README.md#flash-and-recover) if the unit needs its startup menu. Only a physical unit qualifies this build.

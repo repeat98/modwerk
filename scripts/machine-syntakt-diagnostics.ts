@@ -5,7 +5,7 @@ import { nodeMidiAccess } from './zoom-device.ts'
 const commands = { ident: readSyntaktIdentity, diag: readSyntaktDiag, load: readSyntaktLoad, log: readSyntaktLog } as const
 const command = process.argv[2]
 if (!Object.hasOwn(commands, command) || process.argv.length !== 3) {
-  console.error('Usage: node scripts/syntakt-diagnostics.ts ident|diag|load|log')
+  console.error('Usage: node scripts/machine-syntakt-diagnostics.ts ident|diag|load|log')
   process.exitCode = 1
 } else {
   try {

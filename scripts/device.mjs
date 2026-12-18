@@ -130,7 +130,7 @@ if (values.machine !== undefined && values.machine !== 'octatrack') {
     process.exit(2)
   }
   try {
-    const { readSyntaktUsbStatus } = await import('./syntakt-usb-status.ts')
+    const { readSyntaktUsbStatus } = await import('./machine-syntakt-usb-status.ts')
     console.log(JSON.stringify(await readSyntaktUsbStatus(command === 'identify' ? 'modwerk' : 'synfact'), null, 2))
   }
   catch (error) { console.error(error.message); process.exitCode = 1 }
