@@ -9,7 +9,10 @@ import { DT2_HOSTED, DT2_PIN } from './dt2-base-catalog'
 
 it('offers the verified Digitakt II startup release in beta Setup', () => {
   const rows = BASE_HISTORY['digitakt-ii']
-  const versions = rows.map(row => row.version)
+  const versions = rows.map(row => {
+    if (!row.version) throw new Error('Digitakt II beta release is missing a version')
+    return row.version
+  })
   expect(versions[0]).toBe(DT2_BASE_VERSION)
   expect(new Set(versions).size).toBe(versions.length)
   expect(versions).toEqual([...versions].sort((a, b) => b.localeCompare(a, 'en', { numeric: true })))
