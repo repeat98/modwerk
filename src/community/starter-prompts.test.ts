@@ -24,6 +24,10 @@ describe('starter prompts', () => {
       expect(prompt).toContain('docs/MACHINE_RECIPE.md')
       expect(prompt).toContain('https://discord.gg/')
       expect(prompt).toContain('sdk/machines/' + device.id + '/machine.json')
+      // Check the source profile independently of the prompt's generated registry. Omitted pieces start open.
+      const { stack = {} } = JSON.parse(readFileSync('sdk/machines/' + device.id + '/machine.json', 'utf8')) as { stack?: Record<string, string> }
+      const done = Object.values(stack).filter(state => state === 'done').length
+      expect(prompt).toContain(`${done} of 7 pieces done: Modwerk base (${stack.base ?? 'open'}), USB link (${stack.link ?? 'open'})`)
       expect(prompt).not.toContain('npm run module:new')
       expect(prompt).not.toContain('core_machines, ids 4–127')
     }
@@ -32,7 +36,6 @@ describe('starter prompts', () => {
     const syntakt = starterPrompt('syntakt', startersFor('syntakt')[0])
     expect(syntakt).toContain('4. Core with hooks: started')
     expect(syntakt).toContain('Next step: Core with hooks')
-    expect(syntakt).toContain('0 of 7 pieces done: Modwerk base (open), USB link (open)')
     expect(syntakt).toContain('Plan the core as the machine\'s Modwerk base from the start')
     expect(syntakt).toContain('machine syntakt')
     expect(syntakt).toContain('sdk/machines/syntakt/README.md')

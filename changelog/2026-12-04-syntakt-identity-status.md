@@ -1,0 +1,1 @@
+- The Syntakt beta Status page and developer MCP can read the Modwerk development build identity over USB MIDI.

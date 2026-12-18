@@ -4,7 +4,25 @@ Status: **research, core started**. The OS files are understood and rebuilt, mod
 
 ## Modwerk stack
 
-The core stage is planned as the Syntakt's Modwerk base, so that it ends up with the Octatrack's stack ([recipe](../../../docs/MACHINE_RECIPE.md)): hooks, a USB link, the loader's glue, base updates over USB, the MCP's device tools and the machine page. Only the boot probe exists. [GOAL.md](GOAL.md) sets out the order, where each piece stands and how contributors take one.
+The OS 1.42 [resident development base](../../syntakt/core/README.md) builds through `npm run machine:base` and has a [hardware record](../../../docs/verification/2026-11-30-syntakt-base-ram-on-unit.md). Shared hooks, the Modwerk USB link, the loader, base updates, the MCP device tools and the live machine page follow the [machine recipe](../../../docs/MACHINE_RECIPE.md). [GOAL.md](GOAL.md) sets out the order, where each piece stands and how contributors take one.
+
+## Synfact base integration
+
+GGSM (GSM1980) develops Synfact for OS 1.42. The first integration reads its loader status on a Syntakt that **already runs Synfact**. Connect one Syntakt over USB MIDI, close other transfer clients, then run:
+
+```sh
+npm run device -- status --machine syntakt
+```
+
+This opens the fixed `/mod-status` object and reports whether a bank is active, its machine count and any loader error. Newer records also give the bank contract, trial slot and rollback flag. For the same read through the developer MCP, start it with `--syntakt-midi` and call `device_status` with `{"machine":"syntakt"}`.
+
+CLI reports on hardware cover an active seven-machine bank with experimental Synfact 2.6.1 on OS 1.42 and the expected request refusal from a second unit running stock 1.42. [Synfact report](https://github.com/repeat98/modwerk/pull/1922#issuecomment-7104012258) · [Stock report](https://github.com/repeat98/modwerk/pull/1922#issuecomment-7133768696)
+
+The reference for this port is [Synfact core 2.4.0](https://github.com/GSM1980/synfact-dev/tree/48e870a19a8bcc857b3a72ee6d5a263dc7c09bcc/mods/core-st). Its 64 KiB resident MAIN area holds the base. Optional banks have a MAIN allocation and can send an AUDIO engine to the second CPU. Upstream stages banks in two +Drive slots and automatically confirms a successful startup. Modwerk's trial must run in RAM until the player chooses Keep. See the [upstream bank format](https://github.com/GSM1980/synfact-dev/blob/48e870a19a8bcc857b3a72ee6d5a263dc7c09bcc/mods/core-st/SMZ4.md) and [storage and status record](https://github.com/GSM1980/synfact-dev/blob/48e870a19a8bcc857b3a72ee6d5a263dc7c09bcc/mods/core-st/STORAGE.md).
+
+To check the first four Synfact UI hooks against your own official 1.42 file, add `--synfact` to the [probe build](#build). It verifies each stock SHA-256 and ColdFire instruction boundary and records the four sites in `boot-probes.json`. The output firmware runs the existing Modwerk boot probe. The tick, draw, key and encoder sites are candidates for the resident port.
+
+The [local Modwerk base](../../syntakt/core/README.md) follows Synfact's 64 KiB MAIN reservation and its fix for full stock sample memory. The [hardware record](../../../docs/verification/2026-11-30-syntakt-base-ram-on-unit.md) covers boot, playback, memory retention and recovery. Review authorship and licence file by file before importing any of GGSM’s source. Qualify +Drive persistence on a backed-up unit under storage pressure and after stock restore before enabling writes.
 
 ## Platform
 
@@ -16,13 +34,15 @@ Supported releases (file and image hashes in `sdk/syntakt/core/stock-map.json`):
 
 Interface 0.1 ([sdk/syntakt/core/interface.json](../../syntakt/core/interface.json)): no events, tables, exports or claims yet. The hook sites a later interface would use are inventoried in the report, with the UI/audio/project sites still unknown.
 
+The [USB link preflight](LINK.md) checks the SysEx receive and UI tick candidates and reproduces the OS 1.42 USB transmit waits offline.
+
 ## Memory areas and budgets
 
 | Area | Range | Budget | Notes |
 | --- | --- | --- | --- |
 | Fast SRAM tail | 0x8000733c–0x80008000 | 3,268 bytes | Proven free in both releases. Zeroed at every reset; the core writes its 16-byte signature at its start. |
 | Boot stub space | appended to the main OS, up to 16 KB | 2,256 bytes of image fill exist, but the stub lives in the appended tail | Inside the BSS-clear range: valid only until the clear, which the hook runs before. |
-| SDRAM for mods | none | 0 | Not proven. Candidates: 128 KB above a lowered initial stack (0x47fe0000–0x48000000, data patch at 0x400004f4) or the first 64 KB block of the OS heap. Either needs the owner's decision and a hardware stress run with every sample slot loaded. |
+| Resident MAIN base (1.42) | 0x46000000–0x46010000 | 64 KiB | Development build. Stock samples stream to AUDIO in bounded pages so the MAIN aggregate cannot overwrite this window. |
 | In-place depack margin | — | 16,679 bytes (1.42) and 84,063 bytes (1.40) on the probe builds; 96,357 and 160,989 on the stock files | The repository packer compresses section 3 better than Elektron's, which narrows the margin. Every build is checked exactly; a tail that compresses badly consumes it. |
 | Container | — | 2 MB | The in-OS upgrade receive buffer; it also keeps the flash end at 0x280000, below the unit's calibration record at 0x300000. 67,760 bytes of stored growth remain on 1.42, 204,864 on 1.40. |
 
@@ -32,7 +52,7 @@ Interface 0.1 ([sdk/syntakt/core/interface.json](../../syntakt/core/interface.js
 node scripts/verify-syntakt-core-probe.mjs --out /tmp/syntakt-probe --firmware ~/path/Syntakt_OS1.42.syx
 ```
 
-Links the boot probe into the owner's stock file, checks every stock write, verifies the container and writes the `.syx` and a JSON record locally. There is no browser build and no module build for this machine.
+Links the boot probe into the owner's stock file, checks every stock write, verifies the container and writes the `.syx` and a JSON record locally. To build the resident development base or relink its package from the command line, see [Syntakt base](../../syntakt/core/README.md). Browser and module builds are pending.
 
 ## Flash and recover
 

@@ -172,6 +172,8 @@ export const RYTM_UNIT_ROUTE = 'analog-rytm-mkii/unit'
  * beta access both show the page under the beta gate (Dt2BetaGate.tsx). */
 export const DT2_UNIT_ROUTE = 'digitakt-ii/unit'
 export const DT2_SET_ROUTE = 'digitakt-ii/set'
+/** The Syntakt's Status page (SyntaktStatus.tsx), beside its machine page. */
+export const SYNTAKT_UNIT_ROUTE = 'syntakt/unit'
 
 /** Routes the build gives a static page at `<route>/` (scripts/site-pages.ts, scripts/forum-pages.ts), so search engines can index them; src/routing.ts moves a bare hash link to one to its path. */
 export const PATH_PAGES: readonly string[] = ['submit', 'support', 'news', 'library', 'faq', 'forum', ...DEVICES.filter(device => hasDeviceModulePages(device.id)).map(device => device.id)]

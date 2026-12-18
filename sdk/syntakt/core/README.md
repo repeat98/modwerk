@@ -1,6 +1,47 @@
-# Syntakt core
+# Syntakt base
 
-The Modwerk core for the Syntakt, at its first stage: a **boot probe** that proves a build can enter Modwerk code on this machine and reserve memory without touching anything else. It is the outcome of [the OS research](../../../docs/SYNTAKT_OS_RESEARCH.md), which also lists every open decision. No module can be built for the Syntakt yet.
+The development base for official OS 1.42 reserves **64 KiB of MAIN DDR** at
+`0x46000000–0x46010000` (end exclusive). The boot copier moves the linked image
+into that window before stock clears MAIN BSS. The linker charges resident
+code, data and BSS against the same 64 KiB.
+
+The stock aggregate could grow to 30,720,256 bytes with 64 five-second
+samples and overwrite the resident base. Following [Synfact 2.0.1][synfact],
+the base reads the 64 slot headers and constructs each 2 KiB page on demand.
+The existing sender and AUDIO parser see the same slot counts, PCM and page
+indices. MAIN uses one resident page and up to 2,560 bytes of temporary heap
+scratch, freed after the final mailbox copy. Missing or oversized slots
+contribute zero frames. Failed PCM reads send silence for the affected span.
+
+Build from your own official OS 1.42 with the shared machine command:
+
+```sh
+npm run machine:base -- syntakt --dev --stock /path/Syntakt_OS1.42.syx --out /private/new-build-dir
+```
+
+The new directory must be outside Git. It receives the base SysEx, the
+verification report and a development `.elemod` with guarded site declarations.
+The shared test image command can relink that package, with the same checks:
+
+```sh
+node scripts/link-image.mjs --stock /path/Syntakt_OS1.42.syx --version MWB1 --out /private/test.syx --elemod /private/new-build-dir/modwerk-base-syntakt-dev-<id>.elemod
+```
+
+The source build uses the ColdFire GCC toolchain (`MODWERK_CROSS` defaults to
+`m68k-elf-`). Add `--verify-stream` with Python and Unicorn installed to
+exercise the boot copier, native sender and AUDIO parser, including the
+full 64-slot case. The output directory holds the local SysEx and its
+verification report. The [MWB1 report](../../../docs/verification/2026-11-30-syntakt-base-ram-on-unit.md) records the first unit run.
+
+```sh
+node scripts/verify-syntakt-base.mjs --firmware /path/Syntakt_OS1.42.syx --out .local/syntakt-base --verify-stream
+```
+
+[synfact]: https://github.com/GSM1980/synfact-dev/blob/b6406a52b19f5b438bf6dc18d3480503c55585c7/docs/STOCK-SAMPLE-CORE-OVERLAP.md
+
+## Standalone boot probe
+
+The [OS research](../../../docs/SYNTAKT_OS_RESEARCH.md) also produced a standalone boot probe for 1.40 and 1.42. It checks entry into Modwerk code and writes a signature into SRAM.
 
 **Status:** boot-probe stage, interface 0.1. Not qualified on hardware. The owner's unit has not run it; the recovery path (FUNC + TRIG 4, DIN) is untested there.
 

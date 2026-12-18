@@ -1,0 +1,1 @@
+- Build the Syntakt OS 1.42 development base and relink its local package with the shared Modwerk commands.

@@ -1,0 +1,1 @@
+- The Syntakt OS 1.42 USB link preflight reproduces the stock sender's queue and descriptor waits before the Modwerk link uses it.
