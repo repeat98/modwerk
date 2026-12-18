@@ -427,6 +427,8 @@ export class Dt2Link {
    * The set and the live modules only when the identity changed or SET_MS has passed: Status reads lightly, two short
    * requests the base answers from memory. */
   private async read(result?: { notice: NonNullable<LinkState['notice']>; keep?: boolean; skipDisplay?: boolean; expected?: readonly Dt2SetModule[]; undo?: Dt2TrialSet }) {
+    // A lost rollback can leave both ports open. Verify even the first reply as an Undo readback.
+    if (result?.undo) this.undoRecovery = result.undo
     // Only the sync itself may refresh the inventory before returning to ready.
     // Publish the result and that inventory together, never a success over an old set.
     const syncing = () => ['sending', 'trial', 'finishing'].includes(this.state.status)
@@ -494,10 +496,9 @@ export class Dt2Link {
       })
       if (!result && (syncing() || version !== this.portVersion || (undo && undo !== this.undoRecovery))) return
       if (version !== this.portVersion) throw new Error('The Digitakt II connection changed. Check the installed modules.')
-      if (result?.undo && !read?.set) this.undoRecovery = result.undo
       // A missed reply after a known Modwerk connection is not proof of stock OS.
       // Keep the last reading until a fresh inventory arrives, and never sync from it.
-      if (!read || (result?.undo && !read.set)) {
+      if (!read) {
         if (this.last || this.undoRecovery) {
           this.observe('missing')
           this.setRead = undefined
@@ -537,7 +538,8 @@ export class Dt2Link {
         const tried = undo.after.filter(module => module.live)
         if (sameBase && !transient && dt2Matches(read.set, undo.before)) {
           dt2Undo = 'restored'
-          notice = { tone: 'success', text: 'Previous set restored.' }
+          // A restored inventory does not acknowledge the missing reply. Keep the sync dialog’s warning.
+          notice = result?.notice ?? { tone: 'success', text: 'Previous set restored.' }
         } else if (sameBase && read.identity.stored?.generation === undo.base.stored?.generation &&
             (dt2Matches(read.set, undo.after) || (transient && live.length === tried.length &&
               live.every(module => tried.some(candidate => candidate.id === module.id))))) {
@@ -562,7 +564,6 @@ export class Dt2Link {
       if (restarted || JSON.stringify(next) !== JSON.stringify(this.state)) this.set(next)
     } catch (error) {
       if (!result && (version !== this.portVersion || (undo && undo !== this.undoRecovery))) return
-      if (result?.undo) this.undoRecovery = result.undo
       if (!result && !syncing() && !(error instanceof OtherTab) && !hidden() && !this.held) this.observe('missing')
       this.setRead = undefined
       if (result || !syncing())
@@ -605,7 +606,6 @@ export class Dt2Link {
     const identity = this.state.identity!
     const total = changes.length
     const sound = !!this.last?.identity.fx
-    const base = this.last?.identity
     const effects = dt2CanSyncFx(identity.dt2Build)
     let saved = start
     this.pending = undefined
@@ -631,11 +631,12 @@ export class Dt2Link {
               dt2Build(read) !== identity.dt2Build) throw new Error('The connected base changed. Read the unit again before syncing.')
           const restore = dt2RestoreState(read)
           if (restore === 'incomplete') throw new Error(dt2RestoreMessage(read))
-          if (expected && base) {
+          if (expected) {
             const installed = await dt2Set(call)
             if (restore || unconfirmed(read, installed) || !dt2Matches(installed, expected))
               throw new Error('The installed modules changed or are still loading. Check the list and try again.')
-            this.pending = { before: expected, after: afterChange(expected, change), base }
+            // Each earlier Keep can advance the saved generation within this batch.
+            this.pending = { before: expected, after: afterChange(expected, change), base: read }
           }
           abort.signal.throwIfAborted()
           // The FX release shares its display across saves. Check ownership before opening it.
