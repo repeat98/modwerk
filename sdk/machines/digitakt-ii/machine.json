@@ -71,8 +71,8 @@
       {
         "name": "Core image",
         "unit": "bytes",
-        "value": 231600,
-        "note": "Pinned Modwerk base 0.3.1 uses 147,052 bytes of .run and 84,548 bytes of .bss. The linker measures each selected set."
+        "value": 247985,
+        "note": "Pinned Modwerk base 0.4.0 uses 150,097 bytes of .run and 97,888 bytes of .bss. The linker measures each selected set."
       },
       {
         "name": "Fast SRAM for code",

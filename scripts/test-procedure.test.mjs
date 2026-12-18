@@ -12,7 +12,7 @@ const moduleCtx = (extra = {}) => ({ kind: 'module', id: 'vibrato', version: '0.
   unit: { available: true }, files: [], manifest: { category: 'effects', compatibility: { effectId: 9, uiClaims: [] } }, ...extra })
 
 /** Fake tools: every command passes and device.mjs's inventory prints the same set, unless `fail` or `inventories` say otherwise. */
-function fakeDeps({ fail = [], inventories = [INVENTORY, INVENTORY], idents = ['link: 1\nlabel: FLSH', 'link: 1\nlabel: FLSH'], files = {}, said = {}, trialOutput = 'trial: 1234… running\nrolled back (pass --accept to keep it)' } = {}) {
+function fakeDeps({ fail = [], inventories = [INVENTORY, INVENTORY], idents = ['link: 1\nlabel: FLSH', 'link: 1\nlabel: FLSH'], files = {}, said = {}, testOutput = 'test: 1234… running\nrolled back' } = {}) {
   const ran = [], started = [], envs = []
   let clock = 0, inventory = 0, ident = 0
   return {
@@ -32,7 +32,7 @@ function fakeDeps({ fail = [], inventories = [INVENTORY, INVENTORY], idents = ['
     },
     start: argv => {
       started.push(argv.join(' '))
-      return { waitFor: async () => {}, stop: async () => ({ code: 0, output: trialOutput }) }
+      return { waitFor: async () => {}, stop: async () => ({ code: 0, output: testOutput }) }
     },
   }
 }
@@ -203,23 +203,23 @@ describe('the steps', () => {
   it('runs the emulator step only with an emulator session, labelled as emulator evidence', async () => {
     const deps = fakeDeps()
     const steps = await runProcedure(moduleCtx({ emulatorSocket: '/tmp/emu.sock', unit: { available: false, reason: 'none' } }), deps)
-    expect(deps.ran).toContain('node scripts/device.mjs try /out/vibrato.mwrm --seconds 20 --emulator --socket /tmp/emu.sock')
+    expect(deps.ran).toContain('node scripts/device.mjs test /out/vibrato.mwrm --seconds 20 --emulator --socket /tmp/emu.sock')
     expect(steps.find(step => step.id === 'emulator')).toMatchObject({ status: 'passed', emulator: true })
   })
 
-  it('soaks a module inside a trial of its own once the fast soak exists, and fails a trial that was kept', async () => {
+  it('soaks a module inside a test of its own once the fast soak exists, and fails a test that was kept', async () => {
     const tools = { cycleScan: true, soak: true, unitQueue: false }
     const deps = fakeDeps()
     const steps = await runProcedure(moduleCtx({ tools }), deps)
     expect(deps.ran).toContain('node scripts/cycle-scan.mjs check')
     expect(deps.ran).toContain('node scripts/octatrack-soak.mjs --seconds 120 --log /out/soak.json')
     expect(deps.ran.find(line => line.startsWith('npm run device:test'))).not.toContain('--soak')
-    expect(deps.started).toEqual(['node scripts/device.mjs try /out/vibrato.mwrm --seconds 420 --socket /tmp/share.sock'])
+    expect(deps.started).toEqual(['node scripts/device.mjs test /out/vibrato.mwrm --seconds 420 --socket /tmp/share.sock'])
     expect(statuses(steps)).toMatchObject({ 'cost-model': 'passed', soak: 'passed' })
     const elsewhere = fakeDeps()
     await runProcedure(moduleCtx({ tools, soak: { programs: '32-35', pcChannel: '11' } }), elsewhere)
     expect(elsewhere.ran).toContain('node scripts/octatrack-soak.mjs --seconds 120 --programs 32-35 --pc-channel 11 --log /out/soak.json')
-    const kept = await runProcedure(moduleCtx({ tools }), fakeDeps({ trialOutput: 'trial: 12… running\naccepted' }))
+    const kept = await runProcedure(moduleCtx({ tools }), fakeDeps({ testOutput: 'test: 12… running\naccepted' }))
     expect(kept.find(step => step.id === 'soak')).toMatchObject({ status: 'failed', reason: expect.stringMatching(/kept/) })
   })
 
@@ -228,9 +228,9 @@ describe('the steps', () => {
     const ctx = moduleCtx({ kind: 'base', id: undefined, machine: 'octatrack', version: '0.7', pkg: '/r/octatrack-base.elemod', setPackages: ['/p/a.mwrm', '/p/b.mwrm'] })
     const steps = await runProcedure(ctx, deps)
     expect(deps.ran.slice(0, 3)).toEqual(['python3 -B scripts/octatrack-preflight.py', 'npm run sdk:check', 'npm run modules:compat']) // a base picks nothing
-    expect(deps.ran).toContain('node scripts/device.mjs set /p/a.mwrm,/p/b.mwrm --seconds 30 --split --socket /tmp/share.sock')
+    expect(deps.ran).toContain('node scripts/device.mjs test-set /p/a.mwrm,/p/b.mwrm --seconds 30 --split --socket /tmp/share.sock')
     expect(deps.ran.find(line => line.startsWith('npm run device:price'))).toMatch(/--scene .+[^m]$/) // no package named: every USB package
-    expect(steps.find(step => step.id === 'unit-pass').title).toBe('Large set and Undo')
+    expect(steps.find(step => step.id === 'unit-pass').title).toBe('Large set and recovery')
     expect(steps.find(step => step.id === 'soak')).toMatchObject({ status: 'not run', reason: expect.stringMatching(/#1770/) })
   })
 
@@ -242,7 +242,7 @@ describe('the steps', () => {
 
   it('fails the large set when the unit refuses it, although device.mjs exits 0', async () => {
     const refusal = 'set: 3 changes, 9 bytes\nrefused: Device refused verify: rejected. (loader refusal 3 RUNTIME_CONFLICT: …)\ninstalled: none'
-    const deps = fakeDeps({ said: { 'device.mjs set': refusal } })
+    const deps = fakeDeps({ said: { 'device.mjs test-set': refusal } })
     const steps = await runProcedure(moduleCtx({ kind: 'base', id: undefined, version: '0.8.1', pkg: '/r/octatrack-base.elemod', setPackages: ['/p/a.mwrm'] }), deps)
     expect(steps.find(step => step.id === 'unit-pass')).toMatchObject({ status: 'failed', reason: expect.stringMatching(/^refused: .*RUNTIME_CONFLICT/) })
   })
@@ -502,7 +502,7 @@ describe('the real unit queue', () => {
     expect(words.slice(0, 1)).toEqual(['run'])
     const queue = join(import.meta.dirname, 'unit-queue.mjs')
     // In place of the inner test:procedure: what device.mjs does when a device command starts inside the turn.
-    const probe = `const q = await import(${JSON.stringify(queue)}); const t = await q.takeUnitTurn({ note: 'device try', waitMs: 2000 });` +
+    const probe = `const q = await import(${JSON.stringify(queue)}); const t = await q.takeUnitTurn({ note: 'device test', waitMs: 2000 });` +
       'console.log(JSON.stringify({ nested: !!t?.nested, state: q.describe().state, turn: !!process.env.MODWERK_UNIT_TURN })); t?.release()'
     const env = { ...process.env, MODWERK_UNIT_DIR: mkdtempSync(join(tmpdir(), 'unit-queue-')) }
     for (const name of ['MODWERK_UNIT_TURN', 'MODWERK_UNIT', 'MODWERK_UNIT_WHO']) delete env[name]

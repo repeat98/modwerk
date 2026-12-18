@@ -22,6 +22,16 @@
       "path": "digitakt-ii-modules/chord-arp/0.1.1-experimental.mwrm"
     },
     {
+      "id": "elastic",
+      "version": "0.1.0-experimental.3",
+      "name": "LOOP",
+      "module": "98605138",
+      "bytes": 50200,
+      "runtimeBytes": 48624,
+      "sha256": "d4810532623725ad9c11b5bbde03381ca02713c28bf49fd48ab84ea62f9ceb38",
+      "path": "digitakt-ii-modules/elastic/0.1.0-experimental.3.mwrm"
+    },
+    {
       "id": "euclidean-scale",
       "version": "0.2.1-experimental",
       "name": "Euclidean Scale",

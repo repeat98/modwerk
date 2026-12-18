@@ -24,7 +24,7 @@ if (not turn or ':' in turn) and os.environ.get('MODWERK_UNIT') not in ('emulato
         try:
             raise SystemExit(child.wait())
         except KeyboardInterrupt:
-            pass  # Ctrl+C reaches the queue as well: it rolls back the trial and ends in its own time.
+            pass  # Ctrl+C reaches the queue as well: it ends the hardware check and ends in its own time.
 path = os.environ.get('MODWERK_DEV_SOCKET', '/tmp/modwerk-dev.sock')
 # A port number is TCP on this computer (Windows Python has no AF_UNIX), anything else a Unix socket.
 s = socket.socket(socket.AF_INET) if path.isdigit() else socket.socket(socket.AF_UNIX)

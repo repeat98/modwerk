@@ -128,7 +128,7 @@ const fetchPackage = async (row: Dt2Package, signal?: AbortSignal) => {
   throw new Dt2DownloadError(row.name + ' arrived damaged. Nothing was sent. Reload Modwerk and try again.')
 }
 
-/** The packages a sync sends, removals first: each change is one trial and Keep on the unit (dt2-unit-link.ts). */
+/** The packages a sync sends, removals first: the unit saves each change separately (dt2-unit-link.ts). */
 export async function prepareDt2Set(target: InventoryTarget, current: Inventory, load = fetchPackage, signal?: AbortSignal): Promise<{ name: string; changes: SetChange[] }> {
   const { changes, updates, problem } = dt2Review(target, current)
   if (problem) throw problem

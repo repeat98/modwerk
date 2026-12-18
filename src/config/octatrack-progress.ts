@@ -25,7 +25,7 @@ export function forgetBaseGuideReopen() {
   try { sessionStorage.removeItem(REOPEN) } catch { /* storage is optional */ }
 }
 
-/** Record only an acknowledged Keep with a successful save, never a download, trial or Undo. */
+/** Record only an installation with a confirmed save. */
 export function rememberSuccessfulSync(value: SuccessfulSync) {
   try { localStorage.setItem(SYNC, JSON.stringify(value)) } catch { /* storage is optional */ }
 }

@@ -41,7 +41,7 @@ describe('the sidebar instrument card', () => {
 
   it('counts a unit as connected while it answers, runs its stock OS or takes a sync or a base update', () => {
     expect([undefined, { status: 'idle' }, { status: 'unsupported' }, { status: 'busy' }, { status: 'connecting' }].map(state => unitConnected(state as never))).toEqual([false, false, false, false, false])
-    expect(['ready', 'stock', 'sending', 'trial'].map(status => unitConnected({ status } as never))).toEqual([true, true, true, true])
+    expect(['ready', 'stock', 'sending', 'finishing'].map(status => unitConnected({ status } as never))).toEqual([true, true, true, true])
     expect(unitConnected({ status: 'idle', baseUpdate: {} } as never)).toBe(true)
   })
 

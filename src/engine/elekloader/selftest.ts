@@ -1,5 +1,5 @@
 // The Octatrack base's self-test (PROJ > MODWERK > SELF TEST; sdk/machines/octatrack/elekloader/dsp.c), run by the site
-// on a trial before it is kept, with the pattern playing and the effects' knobs moving: every module intact and
+// from Status, with the pattern playing and the effects' knobs moving: every module intact and
 // running, never all at once but as many at a time as the ledger allows (no such combination may take a core or
 // the CPU past 90 %), and a stress round. A module the Part's own effects crowd off a core runs on the other core, or
 // on a core with those effects briefly taken off; it fails (bit 7) only when neither core holds it even then. About 3 s
@@ -32,24 +32,18 @@ export const SELFTEST_LOAD = 1 << 3 | 1 << 8
 /** The failed bits that fail a sync. */
 export const selftestFaults = (failed: number) => failed & ~SELFTEST_LOAD
 
-/* A second Keep in the same boot inherits the previous SAVED result while its card write waits (#2928).
+/* A second sync in the same boot inherits the previous SAVED result while its card write waits (#2928).
  * Wait through the base's ten-second retry, and check its pending flag before confirming a save. */
-export async function waitUntilSaved(transport: SelftestTransport & { cardWrite?(signal?: AbortSignal): Promise<CardWrite | undefined> },
+export async function waitUntilSaved(transport: SelftestTransport & { cardWrite(signal?: AbortSignal): Promise<CardWrite | undefined> },
   options: { signal?: AbortSignal; pollMs?: number; timeoutMs?: number; before?: number } = {}) {
   const { signal, pollMs = 500, timeoutMs = 20_000, before } = options
   let verdict: ReturnType<typeof cardWriteVerdict> = 'pending'
   let reported = before !== undefined
   for (const start = Date.now(); Date.now() - start < timeoutMs; await wait(pollMs, signal)) {
     const record = await transport.selftest(false, signal)
-    if (!transport.cardWrite) {
-      if (!record) return true // legacy transport without SELFTEST
-      if (record?.saved === 7 && record.savedCount === record.live) return true
-      if (record?.saved === 8) return false
-      continue
-    }
     const flags = await transport.cardWrite(signal).catch(() => undefined)
     signal?.throwIfAborted()
-    if (!record && !flags && !reported) return true // legacy base with neither request
+    if (!record && !flags && !reported) return 'unknown' // legacy base with neither request
     reported = true
     verdict = cardWriteVerdict(record, flags, before ?? record?.saved)
     if (verdict === 'saved') return true

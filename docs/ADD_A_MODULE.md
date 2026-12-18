@@ -71,14 +71,13 @@ waits as a draft PR, where CI and `pr:ready -- --draft` warn about its missing
 evidence; marking it ready requires it.
 
 **Hear it.** `npm run module:dev -- <id>` builds the module from its source and
-tries it on your unit over USB: a trial in RAM, undone when it ends or on
-Ctrl-C (`npm run device -- try FILE --accept` keeps it). `--watch` undoes,
-rebuilds and tries again on every save; `--build-only` stops at the package,
-written outside the checkout. `--pick T1:FX2` picks the effect there once each
-trial runs (a rollback takes the pick away) and fails the trial if it does
-not take. It stages a draft where the builders look and uses the site's
-package builder: a
-listed effect builds byte for byte as published once `modules:generate` has run (the package takes its name from it). A draft effect gets its page
+runs a timed hardware test in RAM. It restores the starting set at the end or on
+Ctrl-C. To install and save a package, use `npm run device -- install FILE`.
+`--watch` rebuilds and tests again on every save. `--build-only` stops at the package,
+written outside the checkout. `--pick T1:FX2` selects the effect at the start of
+each test. The test fails if the selection does not take. The runner stages a draft
+where the builders look and uses the site’s package builder. A listed effect
+builds byte for byte as published once `modules:generate` has run (the package takes its name from it). A draft effect gets its page
 from its manifest (stepped knobs show numbers until it is listed) and generous
 DSP figures; give `--cycles` and `--state` once measured. It needs the unit on
 a Modwerk base with the USB bridge ([driving the Octatrack](OCTATRACK_DRIVING.md)),
@@ -88,14 +87,14 @@ that octabam checkout), and
 no firmware. Hooks, entry points and state: [OCTATRACK_API.md](OCTATRACK_API.md).
 A draft of C alone (`package.c` and `runtime.json`, no DSP code or ColdFire units)
 has "nothing to build" here: build it with `python3 -B sdk/runtime/loader/build.py
-<draft>/package.c --subscribe EVENT:FN:ORDER -o <id>.mwrm`, then `npm run device -- try`.
+<draft>/package.c --subscribe EVENT:FN:ORDER -o <id>.mwrm`, then `npm run device -- test <id>.mwrm`.
 A crash, DSP stall, frozen UI or skipped track in the unit's log fails the
-trial (exit 1) and rolls it back even with `--accept`;
+check (exit 1) and restores the previous set before any save.
 `npm run device -- do diaglog` shows it, each incident with its boot and
 seconds since.
 
 **Two tiers.** `module:doctor -- --draft <id>` judges a draft as experimental:
-the lines a trial and a tester need (category, DSP sources, cross-compatibility,
+the checks needed for a hardware test (category, DSP sources, cross-compatibility,
 UI claims, the board claim) must be green, and the release lines read as still
 to do (○). Share an experimental draft as a branch; a tester runs
 `npm run module:dev -- <id>` on it. `--draft <id> --release` judges every line,
@@ -235,11 +234,11 @@ standalone package that links is not completion.
 
 Release evidence must cover the exact source-built browser/runtime packages,
 regeneration, base compatibility and truthful inventory,
-installation, the self-test of the running set, Keep/Undo, replacement/removal, missing-module
+installation, the self-test of the running set, save verification, replacement/removal, missing-module
 fallback and distinct instances through Part/project reload and physical
 reboot where applicable. Give hardware steps and record actual results;
 emulator/host tests do not fill missing hardware qualification. With
-`npm run device -- serve` running, `npm run device:qualify -- --keeps-ok
+`npm run device -- serve` running, `npm run device:qualify -- --writes-ok
 --testing-entry run.md <package>` installs the package, places it alone on
 each DSP core (a machine through the machine list, playing, its render read
 against its CPU price) and then beside itself on every track, sweeps its knobs, switches
@@ -250,12 +249,12 @@ self-test is the session's `selftest` step while the package is installed;
 listening, the power cycle and persistence stay yours. Preserve the
 previous approved download while preparing candidates.
 
-**The same run without a Keep.** With `npm run device -- serve --share
+**The same run without saving.** With `npm run device -- serve --share
 /tmp/modwerk-share.sock` running, `npm run device:test -- --testing-entry
-run.md <package>` runs that exercise on one package installed as a trial in
-RAM (`npm run device -- try` without `--accept`) and rolls it back at the
+run.md <package>` runs that exercise on one package in
+RAM (`npm run device -- test FILE`) and rolls it back at the
 end, so the card's set and the flashed base's modules stay as they were and
-it needs no `--keeps-ok`. It also reads the self-test with the package
+it needs no `--writes-ok`. It also reads the self-test with the package
 installed and checks that the inventory at the end equals the one before; it
 has no crash test. Its entry lists what it leaves for the developer at the
 unit. It is the agent's own test before a developer gets a build

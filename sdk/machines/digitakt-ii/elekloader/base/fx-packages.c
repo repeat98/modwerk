@@ -13,8 +13,14 @@
 #define RETRIES 1500u
 
 extern const struct dt2_fx *const core_fx[DT2_FX_COUNT];
-static const uint8_t *images[DT2_FX_SLOTS];
-static uint32_t sizes[DT2_FX_SLOTS];
+#ifdef MODWERK_MACHINE_PACKAGES
+#include "machine-packages.h"
+#define TRANSFER_SLOTS (DT2_FX_SLOTS + DT2_USB_PLAYERS)
+#else
+#define TRANSFER_SLOTS DT2_FX_SLOTS
+#endif
+static const uint8_t *images[TRANSFER_SLOTS];
+static uint32_t sizes[TRANSFER_SLOTS];
 static volatile uint32_t pending, failed;
 volatile uint32_t dt2_fx_ready;
 static unsigned active;
@@ -36,13 +42,24 @@ static unsigned slot_of(uint32_t module)
     return 0;
 }
 
-unsigned modwerk_machine_dsp_features(void) { return FX_FEATURE; }
+unsigned modwerk_machine_dsp_features(void)
+{
+#ifdef MODWERK_MACHINE_PACKAGES
+    return FX_FEATURE | DT2_MACHINE_FEATURE;
+#else
+    return FX_FEATURE;
+#endif
+}
 
 int modwerk_machine_dsp_admit(const struct runtime_dsp *from, struct runtime_dsp *to)
 {
     (void)from;
     if (to->count) return RUNTIME_MALFORMED;
     if (!to->present) return RUNTIME_OK;
+#ifdef MODWERK_MACHINE_PACKAGES
+    if (dt2_player_slot(to->module) || (to->requires & DT2_MACHINE_FEATURE))
+        return dt2_player_admit(to);
+#endif
     unsigned slot = slot_of(to->module);
     if (!slot) return to->requires ? RUNTIME_CONFLICT : RUNTIME_OK;
     const uint8_t *p = to->image;
@@ -58,6 +75,26 @@ int modwerk_machine_dsp_admit(const struct runtime_dsp *from, struct runtime_dsp
 
 void modwerk_machine_dsp_switch(const struct runtime_dsp *from, const struct runtime_dsp *to)
 {
+#ifdef MODWERK_MACHINE_PACKAGES
+    unsigned player = dt2_player_slot(to->present ? to->module : from->module);
+    if (player) {
+        const unsigned i = DT2_FX_SLOTS + player - 1u, bit = 1u << i;
+        uint32_t mask = modwerk_machine_mask();
+        if (active == i + 1u) active = 0;
+        dt2_fx_ready &= ~bit;
+        pending &= ~bit;
+        failed &= ~bit;
+        images[i] = 0;
+        modwerk_machine_unmask(mask);
+        /* Snapshot the UI outside the interrupt mask. No frame or sender can
+         * enter this slot until its new pending bit is published. */
+        images[i] = dt2_player_switch(player - 1u, to, &sizes[i]);
+        mask = modwerk_machine_mask();
+        pending |= bit;
+        modwerk_machine_unmask(mask);
+        return;
+    }
+#endif
     const unsigned slot = slot_of(to->present ? to->module : from->module);
     if (!slot) return;
     const unsigned i = slot - 1u, bit = 1u << i;
@@ -73,6 +110,14 @@ void modwerk_machine_dsp_switch(const struct runtime_dsp *from, const struct run
 
 uint32_t dt2_fx_status(void)
 {
+#ifdef MODWERK_MACHINE_PACKAGES
+    /* Layout D is private. Keep pending/failure in the low/high halves
+     * used by the transfer display and ACCEPT guard, never alias FX ids. */
+    const uint32_t mask = modwerk_machine_mask();
+    const uint32_t mp = pending >> DT2_FX_SLOTS, mf = failed >> DT2_FX_SLOTS;
+    modwerk_machine_unmask(mask);
+    if (mp || mf) return 0xd0000000u | (mf << 16) | mp;
+#endif
     const uint32_t sr = modwerk_machine_mask();
     const uint32_t result = 0xe0000000u | failed << 14 | pending;
     modwerk_machine_unmask(sr);
@@ -93,7 +138,11 @@ int dt2_fx_packet(const volatile uint16_t *echo, uint32_t packet[16])
     }
     const unsigned i = active - 1u, bit = 1u << i;
     /* Midiverb occupies offsets 12 through 15. Row 14 starts at offset 16. */
-    const uint32_t start = (i + (active > DT2_FX_MVRB ? 3u : 0u)) * SLOT_BYTES;
+    const uint32_t start =
+#ifdef MODWERK_MACHINE_PACKAGES
+        i >= DT2_FX_SLOTS ? dt2_player_start(i - DT2_FX_SLOTS) :
+#endif
+        (i + (active > DT2_FX_MVRB ? 3u : 0u)) * SLOT_BYTES;
     if (retries && echo && reply(echo) == 0x46584131u && reply(echo + 2) == token &&
         reply(echo + 4) == start + offset && reply(echo + 6) == check) {
         if (started) offset += BLOCK;

@@ -950,5 +950,6 @@
     "collections": {
       "core_fx": 4
     }
-  }
+  },
+  "usbMachines": 1
 }

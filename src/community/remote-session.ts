@@ -49,7 +49,7 @@ export async function holdUnit(device: LinkDevice, locks: UsbLocks, waitMs = 500
   const timeout = AbortSignal.timeout(waitMs)
   const lock = locks.request(USB_LOCK, { signal: timeout }, () => { acquired(); return new Promise<void>(resolve => { release = resolve }) })
   await Promise.race([held, lock.then(() => { throw new Error('The USB lock ended early.') })]).catch(() => {
-    throw new Error('Your Octatrack is busy with a sync on this site. Finish or undo it, then accept again.')
+    throw new Error('Your Octatrack is busy with a sync on this site. Wait for it to finish, then accept again.')
   })
   let index: number | undefined
   try {
