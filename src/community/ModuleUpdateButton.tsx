@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Icon } from '../components/Icon'
 import { api, CommunityApiError, post } from './api'
 import { useCommunity } from './context'
@@ -30,12 +30,12 @@ function Subscription({ id, compact }: { id: string; compact: boolean }) {
   const [value, setValue] = useState<ModuleUpdateSubscription | null>(null), [busy, setBusy] = useState(false), [error, setError] = useState('')
   const [syncing, setSyncing] = useState(false), [revision, setRevision] = useState(0)
   const request = useRef(0), mutating = useRef(false), description = useId()
-  function failed(error: unknown) {
+  const failed = useCallback((error: unknown) => {
     // When two requests reach different API revisions, retry the read before offering a change.
     const pending = error instanceof CommunityApiError && error.status === 404 && !!communityModule(id)
     setSyncing(pending)
     setError(pending ? '' : error instanceof Error ? error.message : 'Unable to load update notifications.')
-  }
+  }, [id])
   useEffect(() => {
     let active = true
     const load = () => {
@@ -46,8 +46,8 @@ function Subscription({ id, compact }: { id: string; compact: boolean }) {
       }).catch(error => { if (active && version === request.current) failed(error) })
     }
     load(); window.addEventListener('focus', load); window.addEventListener('modwerk-module-updates', load)
-    return () => { active = false; ++request.current; window.removeEventListener('focus', load); window.removeEventListener('modwerk-module-updates', load) }
-  }, [id, revision])
+    return () => { active = false; window.removeEventListener('focus', load); window.removeEventListener('modwerk-module-updates', load) }
+  }, [id, revision, failed])
   async function change() {
     const version = ++request.current
     mutating.current = true
