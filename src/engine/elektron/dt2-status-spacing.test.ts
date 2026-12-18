@@ -71,3 +71,29 @@ it.each(['hidden','hold','leave','unplug'])('cancels the queued load read on %s'
     expect(link.getState().status).toBe(reason === 'unplug' ? 'idle' : 'ready')
   } finally { if (reason !== 'leave') stop() }
 })
+
+it.each([1, 0x23])('stops scheduled reads when a known device misses command %i', async lost => {
+  const { link, stop, sent, access } = await monitor()
+  const out = access.outputs.get('o')!
+  const original = out.send
+  let dropped = false
+  out.send = data => {
+    if (!dropped && data[7] === lost) {
+      dropped = true
+      sent.push({ cmd: lost, at: Date.now() })
+    } else original(data)
+  }
+  try {
+    await vi.advanceTimersByTimeAsync(15000)
+    expect(dropped).toBe(true)
+    expect(sent.map(s => s.cmd)).toEqual(lost === 1 ? [1] : [1, 0x23])
+    expect(link.getState()).toMatchObject({ status: 'busy', notice: { tone: 'error' } })
+    sent.length = 0
+    await link.retry()
+    expect(link.getState().status).toBe('ready')
+    expect(sent.map(s => s.cmd)).toEqual([1, 0x23, 0x35, 0x33])
+    sent.length = 0
+    await vi.advanceTimersByTimeAsync(2100)
+    expect(sent.map(s => s.cmd)).toEqual([1, 0x23])
+  } finally { stop() }
+})

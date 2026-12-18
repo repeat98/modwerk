@@ -1,1 +1,1 @@
-Digitakt II Status spaces out its automatic USB reads during playback. Leaving the page or starting a sync cancels pending reads.
+Digitakt II Status spaces out automatic USB reads and pauses them when the instrument stops answering. Check USB and choose Try again to resume.

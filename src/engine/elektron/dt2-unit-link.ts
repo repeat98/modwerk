@@ -21,6 +21,10 @@ const POLL_MS = 2000, TIMEOUT_MS = 2000
 // Paired reads during USB audio have coincided with a lost MIDI link.
 // Use the spacing tried with one read at a time, including inventory pages.
 const STATUS_GAP_MS = 530
+class StatusTimeout extends Error {
+  constructor() { super('Your Digitakt II stopped answering. Automatic readings paused. Check USB and try again.') }
+}
+
 function spacedStatus(request: McCall, signal: AbortSignal): McCall {
   let first = true
   return async (command, body) => {
@@ -38,7 +42,11 @@ function spacedStatus(request: McCall, signal: AbortSignal): McCall {
       signal.throwIfAborted()
     }
     first = false
-    return request(command, body)
+    const reply = await request(command, body)
+    // An unsupported command has a refusal code. Silence is different:
+    // even after a lost connection both MIDI ports can still look live.
+    if (!reply) throw new StatusTimeout()
+    return reply
   }
 }
 
@@ -482,7 +490,7 @@ export class Dt2Link {
       const previous = this.last?.identity.set
       const read = await this.call(async request => {
         if (version !== this.portVersion) return null
-        const call = poll ? spacedStatus(request, poll) : request
+        const call = poll && this.last ? spacedStatus(request, poll) : request
         const payload = await call(IDENT)
         if (!payload) return null
         const identity = parseDt2Ident(payload)
@@ -589,6 +597,7 @@ export class Dt2Link {
       if (restarted || JSON.stringify(next) !== JSON.stringify(this.state)) this.set(next)
     } catch (error) {
       if (poll?.aborted) return
+      if (error instanceof StatusTimeout) this.stopPoll()
       if (!result && (version !== this.portVersion || (recovery && recovery !== this.interrupted))) return
       if (!result && !syncing() && !(error instanceof OtherTab) && !hidden() && !this.held) this.observe('missing')
       this.setRead = undefined
