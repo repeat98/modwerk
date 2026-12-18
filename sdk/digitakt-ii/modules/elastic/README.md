@@ -2,7 +2,7 @@
 
 ## Overview
 
-LOOP fits trimmed mono and stereo loops to the track tempo on Digitakt II. Use AUTO for a quick estimate, then check the original BPM and bars above the waveform. The native build is experimental. The desktop reference below lets you try the stretch algorithms with your own recording.
+LOOP fits trimmed mono and stereo loops to the track tempo on Digitakt II. Use AUTO for a quick estimate, then check the original BPM and bars above the waveform. Install the Digitakt II 0.4.0 USB machine base, then sync LOOP as a separate module. The desktop reference below lets you try the stretch algorithms with your own recording.
 
 ## Controls
 
@@ -111,7 +111,7 @@ This early build uses 32-frame blocks. The desktop reference offers finer contro
 
 ## Compatibility and limitations
 
-OS 1.17. The machine claims type 9 in the shared machine list. The second SRC page uses A only while LOOP’s waveform is visible. It patches no stock sites. Check G before playing kits from the earlier Elastic prototype. Its saved values now select different lengths. Use a development base whose player selector follows the active kit. Earlier bases can play a different machine after a pattern change. The released USB loader does not register machine players. Base 0.3.1 groups added audio machines after GRID in linked builds. Keep the existing set on your unit.
+OS 1.17. The machine claims type 9 in the shared machine list. The second SRC page uses A only while LOOP’s waveform is visible. It patches no stock sites. Check G before playing kits from the earlier Elastic prototype. Its saved values now select different lengths. Base 0.3.1 cannot load LOOP. The 0.4.0 candidate restored LOOP alongside five other modules. An earlier development build lost USB during recording. The release check covered about one minute of A02 playback.
 
 ## Tests and measurements
 

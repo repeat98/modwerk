@@ -19,7 +19,7 @@
     "label": "LOOP",
     "family": "Stereo sampler",
     "summary": "Detect a loop’s original tempo, sync it to the track and catch grains live.",
-    "overview": "Use AUTO for trimmed loops or set the source length up to 128 bars. Press SRC again for the waveform, original BPM and bars. Experimental linked build.",
+    "overview": "Use AUTO for trimmed loops or set the source length up to 128 bars. Press SRC again for the waveform, original BPM and bars. Requires the Digitakt II 0.4.0 USB machine base.",
     "highlights": [
       "See original tempo and bars above the waveform.",
       "Catch a grain and tune it while it repeats.",
@@ -104,7 +104,7 @@
     "requires": [],
     "conflicts": [],
     "limitations": [
-      "Local linked build only. Pattern changes require the active-kit fix in the development base. The released USB installer cannot register this machine.",
+      "Requires the Digitakt II 0.4.0 USB machine base. Earlier development firmware lost the USB connection during recording. The release candidate completed a short playback check.",
       "Use full LEN. The default AMP adjustment in loop modes affects playback. The AMP page still shows its saved decay of 64. Other settings pass through.",
       "Manual BPM on the waveform page resets on a kit switch. Check BARS and MODE on older kits. C no longer includes playback rates or extra grain variants."
     ]
@@ -129,24 +129,35 @@
     "memoryBytes": 45849,
     "fastBytes": null,
     "load": {
-      "display": "One stereo track in Digikit, peak 235,520 whole-engine DSP instructions per block",
-      "method": "emulator",
-      "conditions": "LP13 on OS 1.17. Coupled emulator runs with a generated stereo loop, forward and reverse playback, key release and double STOP. Includes all other engine work. Sustained multitrack load on hardware unknown."
+      "method": "hardware",
+      "display": "A02 on Digitakt II 0.4.0, peak 359,915 sound-chip cycles per block for the whole pattern",
+      "conditions": "OS 1.17, six live packages including LOOP. USB stereo capture and status reads for about 65 seconds. This is a whole-system measurement. The maximum supported track count was not measured."
     }
   },
   "evidence": {
-    "tier": "emulator",
+    "tier": "author-hardware",
     "moduleVersion": "0.1.0-experimental.3",
     "sourceSha256": "7134595996239510e1100adcaf7911f7cdb5fc4cacef466f006c855731a03f6c",
     "reports": [
       "TESTING.md"
     ],
-    "hardware": null,
+    "hardware": {
+      "model": "Digitakt II",
+      "release": "1.17",
+      "testedOn": "2026-12-18",
+      "tester": "repeat98",
+      "durationMinutes": 1,
+      "summary": "The author installed the 0.4.0 candidate on a Digitakt II running OS 1.17 and reported that LOOP looked and sounded right on A02 T1. USB confirmed the release controller, sound-chip acknowledgement and all six live package hashes. Reinstalling the standalone package returned the same saved set. All 226 monitored requests during the shortened stereo recording received replies.",
+      "limitations": [
+        "The release recording lasted about 65 seconds on one repeating pattern. A different development build lost USB during recording. The underlying fault remains unconfirmed.",
+        "Other USB modes, changing patterns under load, project recall, removal and cold starts after reinstall were outside this release check."
+      ]
+    },
     "verifiedBy": null
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Controller and sound chip followed different LOOP tracks across two kits in Digikit. All 24 stereo checks passed. 20 of 21 host tests passed. One still expects the removed rate banks. Full hardware qualification pending.",
+    "summary": "The author reported correct SRC and playback on Digitakt II 0.4.0. The release controller restored LOOP and verified an identical USB reinstall alongside five other modules. The recording ended early at the author’s request. One earlier host check still expects the removed rate banks.",
     "documentation": {
       "tutorial": {
         "title": "Try it",

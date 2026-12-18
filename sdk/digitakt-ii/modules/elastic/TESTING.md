@@ -1,4 +1,50 @@
-# LOOP checks, 17 December 2026
+# LOOP checks, 18 December 2026
+
+## Digitakt II 0.4.0 candidate on hardware
+
+The author installed the 0.4.0 candidate on a Digitakt II running OS 1.17 and reported that LOOP looked and sounded right on A02 T1. USB confirmed the release controller, sound-chip acknowledgement and all six live package hashes. Reinstalling the standalone package returned the same saved set. All 226 monitored requests during the shortened stereo recording received replies.
+
+| Check | Result |
+| --- | --- |
+| OS transfer | The instrument accepted 1,142 packets. The owner confirmed the installation on the unit and reported a normal restart. |
+| Identity | Release controller 3d09c70b, 150328 bytes, version 0.4.0. No development or RAM boot flags. |
+| Restore | Six packages enabled and live at saved generation 174. The player received the sound-chip acknowledgement. |
+| LOOP over USB | The same 50,200-byte standalone package was uploaded, activated and accepted. The full active digest and all six stored hash prefixes matched. The unchanged set returned SAVED without rewriting the index. |
+| Playback | MIDI START did not increase the measured playback load. The author started A02 from the panel. The peak reported during playback was 78.9% on the controller and 359,915 sound-chip cycles per block for the whole pattern. |
+| Recording | The owner ended the run early. 3,104,768 stereo frames at 48 kHz, about 64.7 seconds. The recorder noted no input warning. Identity and load each returned 113 matching replies. The local stop interrupted normal file finalization. |
+| Site | The local preview recognized the real six-module inventory with no changes. Preparing a set with only LOOP missing produced one identical USB package. No live website sync was performed. |
+
+The release recording lasted about 65 seconds on one repeating pattern. A different development build lost USB during recording. The underlying fault remains unconfirmed. Other USB modes, changing patterns under load, project recall, removal and cold starts after reinstall were outside this release check.
+
+The base came from 97e3d0b01 with version 0.4.0 and USB machines enabled. OS image SHA-256 `3bb0eb0071b115021bd83e70a89583c0b0950b4a69d5f876af0310c0ea89a540`. LOOP 0.1.0-experimental.3 came from the module sources at 77dd836ec. USB package SHA-256 `d4810532623725ad9c11b5bbde03381ca02713c28bf49fd48ab84ea62f9ceb38`.
+
+## Standalone USB on UM03
+
+**Earlier development build.** LOOP 0.1.0-experimental.3 installed over USB on the
+Digitakt II development base UM03, OS 1.17. During the A02 stereo recording
+the unit stopped answering MIDI. The remote STOP could not be confirmed.
+The owner reported a normal panel after restarting. The cause remains open.
+
+| Check | Observation |
+| --- | --- |
+| Test in RAM | Seven USB trials. The five original modules were restored after rollback. |
+| Install | LOOP loaded as the sixth enabled module. The five original package fingerprints and switches matched. |
+| SRC | Both pages worked. AUTO showed four bars at 124.0 BPM in a 120 BPM project. The three mode choices were visible. |
+| Whole sample | In BEAT the recorded forward pass lasted 8 s. FWD.L crossed both 8 and 16 s. Double STOP returned to silence. |
+| Pattern | A short run with USB audio closed returned to idle. The longer stereo recording failed before a pattern switch. |
+| Normal restart | The saved set reported restored while the machine transfer was still pending. After the player acknowledgement all six enabled modules were live and their saved fingerprints matched. |
+| Local website | The private preview built the same standalone package as the unit. Simulated replies checked transfer progress, failure, readback and removal preparation. |
+
+The failed recording continued to deliver samples while MIDI timed out.
+The repeating sound changed from a half-second period to a quarter second.
+The click scan reported candidates on both channels. A stock comparison
+and listening check are still needed. Do not count this as an endurance pass.
+
+The earlier private 0.4.0 candidate (5477588b) changed both the controller and sound
+chip. The same image rebuilt byte for byte. It booted in the paired
+emulator, where a USB install verified the saved hash prefix and removal
+restored the empty list. Digikit needed provisional SYNC decoding at
+the end of the transfer. That earlier candidate did not run on the unit.
 
 **Experimental build LP13.** OS 1.17, development base 0.3.1
 `a4bf77b4`, module `0.1.0-experimental.3`. Full qualification pending.
@@ -103,6 +149,82 @@ at generation 173. Six advancing load snapshots, no reported drops,
 DSP mean 281,990 in the last window. A02 T2 showed A17 and LP12's
 ordinary MODE knob again. This is recovery of the installed image,
 not a save/reload test or evidence of LP13 persistence.
+
+### Six-track playback, 18 December 2026
+
+On the same Digitakt II, booted the identical LP13 controller in RAM.
+A02 at 120 BPM used A17 at LEV 40, GRAIN on T1 and BEAT on T2–T6.
+The Scarlett 18i8 was on the same hub. The player kept Modwerk hidden.
+Each run used double STOP, then checked idle load, screen and saved set.
+The trace counted every request during each run. Each identity check
+accounted for the requests since the previous one.
+
+| Run | MIDI requests | Controller peak | Median of DSP window means | DSP peak |
+| --- | ---: | ---: | ---: | ---: |
+| Nine seconds, audio closed | 92 | 68.4% | 350,894 | 464,526 |
+| Nine seconds with stereo meters | 92 | 80.4% | 351,242 | 464,258 |
+| One minute writing stereo audio | 262 | 79.5% | 351,324.5 | 464,269 |
+
+- The first recorder pre-roll stopped before PLAY. A host check mistook
+  buffered writes for a stall. All 49,152 silent frames reached disk.
+  The replacement checked levels in the callback and counted frames after
+  close. Verified the new check with 24 synthetic blocks before recording.
+- Recorded 3,076,096 stereo frames at 48 kHz, PCM16 including pre-roll
+  and tail. Peaks 7.51% left and 8.22% right. PCM SHA-256
+  `f58e70dea14c620b3a873e02857c62d4213228e97725c96cf236566f5122e910`.
+  No input warnings, unaccounted requests, refused events, reported USB
+  drops or macOS USB transaction errors. Final second silent. Five live
+  module hashes matched at generation 173. No save, Keep or flash.
+- `scripts/octatrack-clicks.py --channels 0,1 --grid 0.5` found zero
+  dropouts and 121 click candidates per channel. Each fell 373–374 ms
+  into the half-second beat relative to first signal. All had a matching
+  event on an adjacent beat within 3 ms. This leaves an audible, repeating
+  artifact possible. No stock comparison or author listening verdict.
+- This held one pattern. The previous freeze did not recur. Its cause,
+  pattern changes during capture, recall and long-session stability remain
+  open.
+
+For comparison, aligned a 16 ms stereo window starting 368 ms into
+the second full beat with each of three A17 passes from LP12 (BEAT,
+127 BPM, single track, 17 December). Searched within 80 ms of the
+tempo-adjusted position using normalized cross-correlation. The aligned
+waveform correlation exceeded 0.993 on both channels in each pass.
+The largest second difference in each window landed at the same sample.
+Both recordings used LOOP, so this cannot exclude an artifact common
+to both builds.
+
+### Source export and private LP14 rehearsal
+
+The source-only OS 1.17 export SHA-256 is
+`edd573f91b4ac0b28918c9bfdcfc5f5e2cd9cf518c37bae8ad8fa2ad58e093c7`.
+Linking it reproduced the entire LP13 hardware image above byte for byte.
+
+Separately, rehearsed the production base recipe at `3b1b076a` with
+the active-kit correction. Base package `188e591e`. Linking LOOP from
+source and from the export gave identical LP14 images, SHA-256
+`f6c7a9eb0c23f0f8328b8fbfcc23a8fb8dc438200a3f62e846d6030ddfcdc583`,
+controller `954987e0`, 156,512 bytes. The sound-chip section matched
+LP13. The paired Digikit cold boot ran 13,058 blocks with no missing
+block, halt or block that failed to idle. The generic boot case did
+not select LOOP or verify audible output. LP14 has not run on the unit.
+
+The export links into an image. The shipping USB loader cannot install
+the machine record and player as a standalone package. Release still
+requires installer support and full qualification on the shipping build.
+
+### Test procedure: elastic 0.1.0-experimental.3, 2026-12-18
+
+Ran `npm run test:procedure -- digitakt-ii:elastic --package <LP14.syx> --no-unit`
+at `77dd836ec272` with local evidence and export changes. Step 1
+stopped on the missing browser pin and author hardware evidence.
+Steps 2–12 did not run. The separate host suite passed 20 of 21,
+with the same rate-bank assertion as LP13.
+
+| Case | Risk | Result |
+| --- | --- | --- |
+| Source versus export | Controller and player could come from different builds | LP13 and LP14 each reproduced byte for byte |
+| Cold boot with production hooks | Controller or player may stall | Generic paired emulator boot passed, no LOOP listening test |
+| Installation, reload and removal | Saved kits may lose their player | Not run on LP14 |
 
 ### Test procedure: elastic 0.1.0-experimental.3, 2026-12-17
 
@@ -452,76 +574,7 @@ Both sides ended each excerpt at matching read positions. Each take
 produced audio with zero missing blocks, halts or nonfinite samples.
 These short single-track runs check the link and panel path only.
 
-## EL06 processing cost
-
-Local OS 1.17 builds. EL06 adds 8,192 bytes of private delay memory
-and 1,384 bytes of code over EL03. Total 33,950 bytes including the
-1,282-byte controller section, 5,276 bytes of player code and 27,392
-bytes of data for the sound chip. The controller section is unchanged.
-
-| Base and set | Image SHA-256 |
-| --- | --- |
-| Published 17ba7bc2 and Elastic, link only | `00b625eb4b5da64d15480c6f8f617b667acddb9710c555601bd9fc9d6f4608b1` |
-| Audio grouping candidate 9e34f3de and Elastic, rebuilt identically | `3a28a2da1782a29a1eadd913b98efd867f4b0e24e4e109385e355a101dfdcd54` |
-| Candidate plus Mute Latch, Euclidean Scale and Track Names, link only | `aee10831242c22acffa56e0d93a068943da96da621307dbb4a740fe2d4897c1b` |
-
-In Digikit 70102087e, cold boot each sound image on each test card.
-For the direct comparison, replay the same EL03 controller snapshot
-from before machine selection against each build's own booted DSP
-state. This holds the panel timing constant. Repeat the one-track
-procedure below, with the same TUNE zero, one bar, 120 to 102 BPM
-and matching note-on and release times. Compare both complete stereo
-renders including the tails, without shifting or scaling.
-
-```sh
-python3 -B reference/benchmark.py compare el03.f32 el06.f32
-```
-
-Mean and peak are estimated **whole-engine** instructions per 32 frames
-over 3,528 complete blocks per take. One run per row. Peak difference is
-absolute audio error at full scale. Exact means the raw audio files have
-identical SHA-256 hashes. The emulator checks idle every 1,024 instructions.
-Small mean changes near that resolution need caution.
-
-| Input and mode | Mean EL03 → EL06 | Peak EL03 → EL06 | Peak difference |
-| --- | ---: | ---: | ---: |
-| Probe BEAT | 220,218 → 219,914 | 237,568 → 233,472 | Exact |
-| Probe FLOW | 219,806 → 219,642 | 237,568 → 232,448 | Exact |
-| Probe GRAIN | 226,716 → 223,537 | 228,352 → 228,352 | 4.66e-10 |
-| Nightline BEAT | 219,695 → 219,678 | 237,568 → 233,472 | Exact |
-| Nightline FLOW | 219,803 → 219,639 | 236,544 → 233,472 | Exact |
-| Nightline GRAIN | 226,712 → 223,527 | 228,352 → 228,352 | 3.73e-09 |
-
-Against the unmodified stock STRETCH run below, mean probe cost on
-EL06 was BEAT +3.23%, FLOW +3.11%, GRAIN +4.94%. All eight hits,
-worst timing offsets and dominant frequencies matched the EL03 probe results. Rounding
-raw samples to 16-bit PCM (nearest integer after multiplying by 32,768)
-gave identical audio for each of the six comparisons. No missed
-blocks or processor halts. These figures do not establish device load
-or a safe track count.
-
-### Regression cases
-
-- Moved TUNE by +30/256 semitone during GRAIN and retriggered. The
-  fallback restores interpolation history. Peak busy across this short
-  run was 233,472 versus 228,352 on EL03. The audio matched
-  EL03 byte for byte, including the separate test that switched from
-  BEAT to FLOW to GRAIN on successive triggers.
-- With EL06's own controller and DSP snapshots, repeated the TUNE
-  test and played G64 without lost blocks. The controller timing varied
-  across boots, so these runs were excluded from waveform comparisons.
-- Isolated Digikit runs of the assembled player with synthetic data,
-  no stock image. Passed 180 mono and stereo searches against the
-  unpruned two-pass score, including ties, silence and extreme samples.
-  Tested the delay with ramps on voices 0, 1, 30 and 31, interleaved
-  for eight blocks at offsets of 1–64 frames. All 65,536 samples and
-  adjacent buffer guards matched. Actual playback uses even offsets.
-- The delay applies only to the default GRAIN overlap at unity pitch
-  on eligible forward reads. Other GRAIN settings, large offsets and
-  sample boundaries retain both reads. Testing all tracks playing at
-  once, modulation bursts and real processor headroom remain open.
-
-See [EL03 compared with stock](https://github.com/repeat98/modwerk/blob/cde639af859056acee91839920456a5c4062e9d0/sdk/digitakt-ii/modules/elastic/TESTING.md#earlier-el03-builds) for the early builds, generated tones, emulator procedure and measurements.
+[EL06 processing cost and regression cases](https://github.com/repeat98/modwerk/blob/6709113dbe61de6457afd9da1a8ff9d9b9437cdd/sdk/digitakt-ii/modules/elastic/TESTING.md#el06-processing-cost) remain in the earlier report.
 
 ## Test procedure and remaining work
 
