@@ -89,6 +89,12 @@ slot. The preview changes the sound-chip receiver. A controller-only RAM
 boot on an older image cannot test it. Use the paired emulator. No public
 installer, Keep, project recall or physical player transfer is qualified.
 
+Build the base and player together for each test. Private format DMC2
+passes the current display controller to the machine tick and samples
+the view counter immediately before drawing. Earlier DMC1 packages
+are incompatible. Check an encoder A tempo edit on the waveform,
+return to the knobs and confirm the selector is still visible.
+
 The package uses ABI 9 feature `0x4000`, one SAMPLE stand-in record, the
 core UI callbacks and an optional `ev_frame_params` handler. The base owns
 the display strings and reserves two menu positions at startup. An empty

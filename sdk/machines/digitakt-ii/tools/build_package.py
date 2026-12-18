@@ -8,7 +8,7 @@ base's loader over USB (dt2_link.py try, the MCP's device_trial):
 The module's build.json is read as the flashed build reads it: its sources, its cflags and defsyms, and the OS
 release's (--os, 1.17 by default). Each subscription becomes the loader's handler through a one-line adapter, since
 the base passes a handler stock's own arguments after its own (runtime.c): ev_draw (bmp, ctrl), ev_key and ev_enc
-(brain, event), ev_tick (ctrl, given 0). The base's tables (sdk/machines/digitakt-ii/events.json) take a module's
+(brain, event), ev_tick (ctrl in the private machine preview, otherwise 0). The base's tables (sdk/machines/digitakt-ii/events.json) take a module's
 function or record as the flashed build does: ev_settings, ev_seq_note and ev_seq_audio_phrase, and a contribution
 to core_project_archive or core_kitdata. What the module reaches in the base comes with the package (SUPPORT): its own
 copy of the project generation, which the base keeps current; core_kit_on; memset; core_additem through the base's
@@ -155,7 +155,7 @@ def machine_package(controller, number, player, name):
     image = controller[48:48+length]
     offsets = struct.unpack_from('>%dI' % count, controller, 48+length)
     # Only the assembly descriptor has this tag followed by a relocated record.
-    markers = [o - 4 for o in offsets if o >= 4 and image[o-4:o] == b'DMC1']
+    markers = [o - 4 for o in offsets if o >= 4 and image[o-4:o] == b'DMC2']
     if len(markers) != 1 or markers[0] % 4:
         raise ValueError('Missing or ambiguous USB machine descriptor.')
     marker, = markers
@@ -285,6 +285,17 @@ def effect_package(folder, release, engine_only=False):
     return data
 
 
+def core_adapters(core, machine):
+    """Only DMC2 machine ticks receive a view controller from the base."""
+    templates = {event: text for event, (_, text) in ADAPTERS.items()}
+    if machine:
+        # The loader header declares this symbol with the API pointer type.
+        # DMC2's dispatcher supplies the view controller as its opaque argument.
+        templates['ev_tick'] = ('struct modwerk_runtime_api;\nextern void FN(void *);\n'
+                                'void module_tick(struct modwerk_runtime_api *ctrl) { FN((void *)ctrl); }\n')
+    return ''.join(templates[s['event']].replace('FN', s['fn']) for s in core)
+
+
 def build_package(folder, release, cross='m68k-elf-', machine=False):
     effect = None if machine else effect_package(folder, release)
     if effect is not None:
@@ -307,7 +318,7 @@ def build_package(folder, release, cross='m68k-elf-', machine=False):
             unit.write_text(text)
             units.append(unit)
         adapter = tmp / 'adapter.c'
-        adapter.write_text(''.join(ADAPTERS[s['event']][1].replace('FN', s['fn']) for s in core))
+        adapter.write_text(core_adapters(core, machine))
         units.append(adapter)
         raises = ()
         if machine:
@@ -316,7 +327,7 @@ def build_package(folder, release, cross='m68k-elf-', machine=False):
             if not all(re.fullmatch(r'[A-Za-z_]\w*', symbol) for symbol in handlers.values()):
                 raise ValueError('Invalid machine handler symbol.')
             prefix = tmp / 'machine.s'
-            prefix.write_text('.data\n.balign 4\n.long 0x444d4331, %s, %s\n'
+            prefix.write_text('.data\n.balign 4\n.long 0x444d4332, %s, %s\n'
                               '.global core_machine_sample_views\ncore_machine_sample_views: .long 0\n'
                               % (handlers['core_machines'], handlers.get('ev_frame_params', '0')))
             units.insert(0, prefix)

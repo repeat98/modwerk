@@ -68,9 +68,9 @@ int dt2_player_admit(const struct runtime_dsp *to)
     if (to->image_bytes < tail + 16u) return RUNTIME_MALFORMED;
     const uint8_t *f = to->image + to->image_bytes - 24u;
     const uint32_t len = read32(f + 8), bss = read32(f + 12), frame = read32(f + 16), views = read32(f + 20);
-    if (read32(f) != 0x444d4331u || read32(f + 4) != s->type || len < 16 || len > to->image_bytes - tail ||
+    if (read32(f) != 0x444d4332u || read32(f + 4) != s->type || len < 16 || len > to->image_bytes - tail ||
         bss != to->image_bytes - tail - len || ((len | bss | views) & 3u) || views < 12 || views > len - 4u ||
-        (frame & 1u) || frame >= len || read32(to->image + views - 12) != 0x444d4331u ||
+        (frame & 1u) || frame >= len || read32(to->image + views - 12) != 0x444d4332u ||
         read32(to->image + views - 4) != frame) return RUNTIME_MALFORMED;
     for (unsigned i = 0; i < RUNTIME_HOOKS; ++i) {
         uint32_t h = to->hook_offset[i];
@@ -142,11 +142,29 @@ const uint8_t *dt2_player_switch(unsigned i, const struct runtime_dsp *to, uint3
     return engine;
 }
 
+/* The UI task invokes these while it owns the loaded set. A machine tick
+ * takes the linked view controller. Other modules still take the runtime API. */
+int dt2_player_tick(const struct runtime_module *m, void *ctrl)
+{
+    unsigned slot = dt2_player_slot(m->id);
+    if (!slot) return 0;
+    uintptr_t f = m->hook[RUNTIME_TICK];
+    if (f && ctrl && ready(slot - 1u)) ((void (*)(struct modwerk_runtime_api *))f)(ctrl);
+    return 1;
+}
+
+/* Sample view entry and ev_draw are in the same composed frame. A DSP
+ * interrupt between them is neither guaranteed nor required. */
+void dt2_player_views(void)
+{
+    for (unsigned i = 0; i < DT2_USB_PLAYERS; ++i)
+        if (ready(i)) *resident[i].views = core_machine_sample_views;
+}
+
 void dt2_player_frame(int16_t *values, int stride)
 {
     for (unsigned i = 0; i < DT2_USB_PLAYERS; ++i) if (ready(i)) {
         struct resident *r = resident + i;
-        *r->views = core_machine_sample_views;
         if (r->frame) r->frame(values, stride);
     }
 }
