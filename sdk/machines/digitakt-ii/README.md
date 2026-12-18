@@ -108,8 +108,12 @@ and `uninstall` commands write to the +Drive.
 
 Private format DMC2 passes the current display controller to the machine
 tick and samples the view counter immediately before drawing. Earlier
-DMC1 packages are incompatible. The public installer, saving, project
-recall and physical player transfer remain unverified for USB machines.
+DMC1 packages are incompatible. On UM03, a standalone player loaded
+over USB and all six saved modules returned on restart. The saved set
+reported restored before the sound chip finished, so wait for both.
+Multitrack playback lost MIDI during USB recording. Project recall,
+endurance and [release candidate testing](RELEASE_TESTS.md#rehearse-the-release)
+remain open. Keep the public installer on its qualified package set.
 
 The package uses ABI 9 feature `0x4000`, one SAMPLE stand-in record, the
 core UI callbacks and an optional `ev_frame_params` handler. The base owns

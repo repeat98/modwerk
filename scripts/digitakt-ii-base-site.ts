@@ -26,8 +26,11 @@ export function dt2BaseSite(root: string, preview?: string): Plugin {
   const assets = dt2InstallerAssets(root)
   const ids = new Set(catalog.modules.filter(mod => mod.machine === 'digitakt-ii' && mod.platform.build === 'effect.json').map(mod => mod.id))
   if (preview) {
-    const { modules } = JSON.parse(preview) as { modules: { id: string; platform: { build: string } }[] }
-    for (const mod of modules) if (mod.platform.build === 'effect.json') ids.add(mod.id)
+    const { packages, modules = [] } = JSON.parse(preview) as {
+      packages: { id: string }[]; modules?: { id: string; platform: { build: string } }[]
+    }
+    const machines = new Set(modules.filter(mod => mod.platform.build === 'build.json').map(mod => mod.id))
+    for (const { id } of packages) if (!machines.has(id)) ids.add(id)
   }
   for (const id of ids) {
     if (!/^[a-z][a-z0-9-]*$/.test(id)) throw new Error('Invalid Digitakt II effect id')

@@ -41,9 +41,12 @@ export const OCTATRACK_SYNC: SyncMachine = {
   updates: moduleUpdates,
 }
 
+// Older local effect previews can supply packages without module documents.
+// Only an explicit machine document selects the other receiver.
+const dt2Machines = new Set(dt2Preview?.modules.filter(mod => mod.category === 'machines').map(mod => mod.id))
 const dt2Effects = new Set([
   ...DIGI_MODS.filter(mod => mod.device === 'digitakt-ii' && mod.soundEffect).map(mod => mod.id),
-  ...dt2Preview?.modules.filter(mod => mod.platform.kind === 'elemod' && mod.platform.build === 'effect.json').map(mod => mod.id) ?? [],
+  ...dt2Preview?.packages.map(row => row.id).filter(id => !dt2Machines.has(id)) ?? [],
 ])
 
 export const DT2_SYNC: SyncMachine = {
@@ -54,9 +57,8 @@ export const DT2_SYNC: SyncMachine = {
     ? { needsSync: false, problem: new Error('Waiting for the Digitakt II to load the installed modules…') }
     : identity?.dt2Restore === 'incomplete'
     ? { needsSync: false, problem: new Error(identity.dt2RestoreMessage ?? 'The Digitakt II couldn’t confirm its saved modules. Check the +Drive before syncing.') }
-    : dt2Preview?.machineBase && !dt2CanSyncMachines(identity?.dt2Build) &&
-      dt2Preview.modules.some(mod => mod.category === 'machines' &&
-        (set.moduleIds.includes(mod.id) || inventory.moduleIds.includes(mod.id) || inventory.offIds?.includes(mod.id)))
+    : !dt2CanSyncMachines(identity?.dt2Build) && [...dt2Machines].some(id =>
+      set.moduleIds.includes(id) || inventory.moduleIds.includes(id) || inventory.offIds?.includes(id))
     ? { needsSync: false, problem: new Error('Connect the Digitakt II running the matching USB machine candidate.') }
     : !dt2CanSyncFx(identity?.dt2Build) && set.moduleIds.some(id => dt2Effects.has(id))
     ? { needsSync: false, problem: new Error('Check Setup for a Digitakt II base that supports these effects.') }
