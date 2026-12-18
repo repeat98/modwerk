@@ -1,0 +1,267 @@
+{
+  "schemaVersion": 3,
+  "id": "break-lab",
+  "name": "BREAK_LAB",
+  "version": "0.1.0-experimental",
+  "machine": "digitakt",
+  "category": "playback",
+  "exclusive": false,
+  "author": {
+    "github": "ThrowingSnow",
+    "credits": [
+      "ThrowingSnow"
+    ]
+  },
+  "maintainers": [
+    "ThrowingSnow"
+  ],
+  "presentation": {
+    "label": "BREAK_LAB",
+    "family": "Slicing",
+    "summary": "Sequenced breakbeat slicing: each trig on the steps you pick starts on a slice of its sample, in order, backwards or at random, with chance, reverse and pitch.",
+    "overview": "SETTINGS > BREAK_LAB cuts each audio track's sample into 4, 8, 16 or 32 slices and lets the sequencer play them. While the pattern plays, every trig on a track's FX steps gets its slice as a STRT lock just before it plays, and the lock is taken back right after: ORDER walks through the break, REV runs it backwards, RAND reshuffles it. SLICE 2 adds a chance per trig, AUTO length, a reverse chance and random tuning. Two rows of FX steps choose where it acts, by hand, by chance (PRB), euclidean (EUC) or at random (RND), and FREEZE repeats a pass you like. It never changes a trig or a note, a STRT lock of your own always wins, and the saved pattern stays as you made it.",
+    "highlights": [
+      "4 to 32 slices per track, ORDER, REV or RAND, with rotation and steps per slice",
+      "SLICE 2: chance per trig, AUTO length, reverse chance and random tuning",
+      "The sample as a waveform with its slices, the slice playing and each step's slice",
+      "FX steps per row: MAN, PRB, EUC with rotation, RND, a trig/odd/even filter and LINK; RUN or FREEZE",
+      "VIEW, LOCKS and TRACK: the pattern, one track's locks and every setting at a glance"
+    ],
+    "usage": [
+      "Load a drum break on T1 and place trigs on every step. Press SETTINGS, choose BREAK_LAB and press YES. The page shows T1 SLICE.",
+      "Press RIGHT twice and DOWN: the run field reads RUN. Turn MODE (knob A) to ORDER and SLCS (knob B) to 16.",
+      "Press PLAY: the break plays slice after slice, one a step. Turn MODE to RAND: the slices reshuffle. Press STOP: the pattern is as it was."
+    ]
+  },
+  "access": {
+    "location": "SETTINGS > BREAK_LAB",
+    "steps": [
+      "Press SETTINGS, choose BREAK_LAB and press YES; the page shows the active audio track.",
+      "LEFT and RIGHT choose a field (track, page, run, row 1, row 2); UP, DOWN and LEVEL/DATA change it. Set the run field to RUN.",
+      "TRIG: SLICE, again SLICE 2. LFO: VIEW, LOCKS, TRACK. Knobs A-D set the page; name lists move every third detent. TRIG 1-16 switch FX steps.",
+      "NO closes the page; the slicing keeps running. Every track starts OFF."
+    ],
+    "screenshots": []
+  },
+  "controls": [
+    {
+      "name": "TRACK",
+      "default": 0,
+      "doc": "Header field, LEFT/RIGHT to reach it, UP/DOWN or LEVEL/DATA: the audio track shown, T1-T8; TRK + trig chooses it too",
+      "labels": null
+    },
+    {
+      "name": "PAGE",
+      "default": 0,
+      "doc": "Header field: SLICE, SLICE2, VIEW (every audio track at once), LOCKS (one track's steps: their locks, one parameter's values, the LFO's curve) or TRACK (every setting of one track); the page keys jump to them (TRIG SLICE/SLICE2, LFO VIEW/LOCKS/TRACK)",
+      "labels": [
+        "SLICE",
+        "SLICE2",
+        "VIEW",
+        "LOCKS",
+        "TRACK"
+      ]
+    },
+    {
+      "name": "RUN",
+      "default": 0,
+      "doc": "Header field, per track: OFF, RUN, or FREEZE to play the last pass again, random slices included",
+      "labels": [
+        "OFF",
+        "RUN",
+        "FREEZE"
+      ]
+    },
+    {
+      "name": "SLICE MODE",
+      "default": 0,
+      "doc": "SLICE page, knob A: OFF, ORDER, REV or RAND; each FX step that plays a trig starts on a slice of the sample (a STRT lock written before it plays and taken back after); a trig with a STRT lock of its own keeps it; below the knobs the sample as a waveform with the slice lines, the slice playing inverted, and each step's slice number",
+      "labels": [
+        "OFF",
+        "ORDER",
+        "REV",
+        "RAND"
+      ]
+    },
+    {
+      "name": "SLICE SLCS",
+      "default": 2,
+      "doc": "SLICE page, knob B: 4, 8, 16 or 32 slices over STRT 0-120; 16 gives 0, 7.5, 15 ... 112.5",
+      "labels": [
+        "4",
+        "8",
+        "16",
+        "32"
+      ]
+    },
+    {
+      "name": "SLICE ROT",
+      "default": 0,
+      "doc": "SLICE page, knob C: the slice the first step starts on",
+      "labels": null
+    },
+    {
+      "name": "SLICE DIV",
+      "default": 0,
+      "doc": "SLICE page, knob D: steps per slice, 1, 2, 4 or 8",
+      "labels": [
+        "1",
+        "2",
+        "4",
+        "8"
+      ]
+    },
+    {
+      "name": "SLICE CHNC",
+      "default": 100,
+      "doc": "SLICE 2 page, knob A: the chance a trig is sliced, 0-100 %",
+      "labels": null
+    },
+    {
+      "name": "SLICE LEN",
+      "default": 0,
+      "doc": "SLICE 2 page, knob B: AUTO also locks LEN to the slice's length",
+      "labels": [
+        "OFF",
+        "AUTO"
+      ]
+    },
+    {
+      "name": "SLICE REV",
+      "default": 0,
+      "doc": "SLICE 2 page, knob C: the chance a slice plays backwards (a PLAY lock, FWD to REV, FWD.L to REV.L, with AUTO's LEN)",
+      "labels": null
+    },
+    {
+      "name": "SLICE PTCH",
+      "default": 0,
+      "doc": "SLICE 2 page, knob D: a random TUNE lock per slice, up to 0-12 whole semitones either way",
+      "labels": null
+    },
+    {
+      "name": "FX STEPS",
+      "default": 65535,
+      "doc": "TRIG 1-16, per track: the steps the slicing may act on, in every block of 16",
+      "labels": null
+    },
+    {
+      "name": "ROW MODE",
+      "default": 0,
+      "doc": "Row 1 and row 2 fields, UP/DOWN: MAN, PRB, EUC, RND; row 2 also LINK (row 1 covers all 16)",
+      "labels": [
+        "MAN",
+        "PRB",
+        "EUC",
+        "RND",
+        "LINK"
+      ]
+    },
+    {
+      "name": "ROW PRB",
+      "default": 50,
+      "doc": "LEVEL/DATA on a PRB row, 0-100 %: the chance for each step",
+      "labels": null
+    },
+    {
+      "name": "ROW HITS",
+      "default": 3,
+      "doc": "LEVEL/DATA on an EUC or RND row: hits, 0 to the row's steps",
+      "labels": null
+    },
+    {
+      "name": "ROW ROT",
+      "default": 0,
+      "doc": "FUNC + LEVEL/DATA on an EUC row: turns the hits",
+      "labels": null
+    },
+    {
+      "name": "ROW FILTER",
+      "default": 0,
+      "doc": "FUNC + LEVEL/DATA (LEVEL/DATA on MAN): ALL, T own trigs, O odd steps, E even steps",
+      "labels": [
+        "ALL",
+        "TRIG",
+        "ODD",
+        "EVEN"
+      ]
+    },
+    {
+      "name": "VIEW TRACK",
+      "default": 0,
+      "doc": "On VIEW, UP, DOWN or LEVEL/DATA: the track row (T1-T8), which also becomes the active track; a line under each trig that gets a slice, and top right the slice the track plays",
+      "labels": null
+    },
+    {
+      "name": "GRID EDIT",
+      "default": 0,
+      "doc": "With RECORD (grid recording) on, on every BREAK_LAB page: TRIG 1-16 edit the shown track as on the TRIG page; hold a trig and turn a knob to lock it (a page key first picks the page); PAGE picks the 16 steps; hold a trig and turn LEVEL/DATA to start it on a slice (a STRT lock of your own). FX steps are switched with RECORD off",
+      "labels": null
+    }
+  ],
+  "compatibility": {
+    "releases": [
+      "1.54"
+    ],
+    "requires": [],
+    "conflicts": [],
+    "limitations": [
+      "OS 1.54 only.",
+      "Audio tracks T1-T8 only: MIDI tracks have no sample.",
+      "Tracks shorter than 8 steps are left alone; FX steps repeat every 16 steps.",
+      "The settings, FX steps and run states are lost at power-off; the pattern itself saves as usual.",
+      "Saving while it plays can save the slice locks of the few steps around each playhead as they play then."
+    ]
+  },
+  "platform": {
+    "kind": "elemod",
+    "core": "4.4",
+    "build": "build.json",
+    "events": [
+      "ev_settings",
+      "ev_key",
+      "ev_enc",
+      "ev_tick",
+      "ev_draw"
+    ],
+    "claims": [
+      "settings:BREAK_LAB"
+    ]
+  },
+  "resources": {
+    "memoryBytes": 20654,
+    "fastBytes": 0,
+    "load": {
+      "display": "Not measured yet: no audio-interrupt code, it runs in the 30 Hz UI tick only",
+      "method": "unmeasured",
+      "conditions": "Measure with all eight audio tracks on RUN, RAND, 32 slices, CHNC, REV and PTCH active, rows on RND, and the pattern playing."
+    }
+  },
+  "evidence": {
+    "tier": "none",
+    "moduleVersion": "0.1.0-experimental",
+    "sourceSha256": null,
+    "reports": [],
+    "hardware": null,
+    "verifiedBy": null
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "FX step host tests pass under ASan and UBSan. Emulator and unit runs: see TESTING.md. Not run on a unit yet."
+  },
+  "license": {
+    "spdx": "GPL-3.0-or-later",
+    "file": "LICENSE",
+    "declaration": "Original work by the author. Split out of the author's MIDI FX module."
+  },
+  "media": [
+    {
+      "path": "media/thumbnail.svg",
+      "kind": "thumbnail",
+      "caption": "BREAK_LAB thumbnail",
+      "alt": "A drum break's waveform cut into slices, its slices replayed in a new order on the steps below.",
+      "credit": "ThrowingSnow",
+      "license": "GPL-3.0-or-later",
+      "source": "Original illustration"
+    }
+  ]
+}
