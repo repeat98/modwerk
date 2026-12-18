@@ -3,7 +3,7 @@
 // Only the off step base was also published with the old ten-character container label.
 type Pin = { layout: string; step: boolean; identity: string; size: number; sha256: string; legacy?: string }
 export const hostedPins: readonly Pin[] = [
-  { layout: 'off', step: false, identity: 'fb6dca3e03ac01a50c9cbf2c66b3cf4315fc56d343f1ab6495c04a8ed525d9d2', size: 850868, sha256: '2b7d89a23eb779e928c31a5ff453f4bce56e8f11acd195253a1b928a4275d4f9' },
+  { layout: 'off', step: false, identity: '5a1e5ee5e232446ab216e719654bc958dabfe7c56cfb0103eac25a8e00a5a699', size: 850800, sha256: '8d2ef77e3deadb88fd6e5ef497d719d6186d28eab3455768fa4511c659cc7090' },
   { layout: 'tracks-main-cue', step: true, identity: '4e9a87ea6d84077ed4d5e592211a2206a665b0c72ae577e38be6bb133b33104d', size: 787440, sha256: '157db886188c3eab960f0bac175d89784ccf80b01bed70a177888aac63254240' },
   { layout: 'tracks', step: true, identity: '44078eb9c5e26df2728edc20fdb4c73e2cb9f6b7a6b57df68ccbb30e1f30123c', size: 787296, sha256: 'b0e98d47ad94a837e2b7bcac0b0f6bf4b0d189c9f68e0703b015617a2b624595' },
   { layout: 'tracks-post', step: true, identity: '73c2da347f659b2fd38755de830cb78433117bf2792de3db23e57a23d5d1eff4', size: 789056, sha256: 'ae1a009a93846b4c3d9f709c657626cced5bc48738db535c3aed64bf7aece615' },

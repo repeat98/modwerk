@@ -14,6 +14,7 @@ import test_usb_midi_shared_framer as framer
 LOADER = framer.ROOT / 'sdk/machines/octatrack/elekloader'
 ENCODER, COMPLETE, POLL = 0x4001d204, 0xfc0b01bc, 0x7fff0
 OUT, IN = 4, 4 << 16
+RETIRE = 0x7ffe0
 
 
 def sources():
@@ -28,6 +29,7 @@ def assemble():
             (root / f'{name}.s').write_text(source)
             subprocess.run(['m68k-elf-as', '-mcpu=54455', '-o', name + '.o', name + '.s'], cwd=root, check=True)
         subprocess.run(['m68k-elf-ld', '-Ttext=0x10000', '-Tbss=0x18000', '-e', 'usbmidi_rx_isr_shim',
+                        f'--defsym=modwerk_usb_retire_replies={RETIRE}',
                         f'--defsym=modwerk_ep0_poll_shim={POLL}', '-o', 'pair', 'tx.o', 'rx.o'], cwd=root, check=True)
         subprocess.run(['m68k-elf-objcopy', '-O', 'binary', '-j', '.text', 'pair', 'pair.bin'], cwd=root, check=True)
         symbols = {name: int(value, 16) for value, _, name in (line.split() for line in
@@ -143,6 +145,34 @@ class Transfers(unittest.TestCase):
         self.assertEqual(u.messages, notes)
         self.assertEqual((self.acks[-1], self.pending), (IN | OUT, 0x80008))
         self.assertEqual(u.r(framer.EP2_RX_TD), 0x02008080)
+
+    def test_reconfiguration_retires_disk_replies_before_endpoint_setup(self):
+        # test_usb_stock_sends.c checks the real helper. Exercise its caller
+        # with every C scratch register clobbered under the USB interrupt.
+        from unicorn import UC_HOOK_CODE
+        u = self.u
+        regs = [u.m.UC_M68K_REG_D0, u.m.UC_M68K_REG_D1, u.m.UC_M68K_REG_A0, u.m.UC_M68K_REG_A1]
+        saved = [101, 202, 303, 404]
+        calls = []
+
+        def retire(uc, *_):
+            calls.append(u.b(u.sym['usbmidi_up']))
+            for reg in regs:
+                uc.reg_write(reg, 0)
+
+        u.uc.mem_write(RETIRE, b'\x4e\x75')
+        u.uc.hook_add(UC_HOOK_CODE, retire, begin=RETIRE, end=RETIRE)
+        for reg, value in zip(regs, saved):
+            u.uc.reg_write(reg, value)
+        u.uc.reg_write(u.m.UC_M68K_REG_SR, 0x2400)
+        u.uc.reg_write(u.m.UC_M68K_REG_A7, 0x7ff00)
+        u.uc.emu_start(u.sym['usbmidi_rx_setcfg_shim'], u.sym['usbmidi_setcfg_shim'], count=10000)
+        self.assertEqual(calls, [1])
+        self.assertEqual(u.uc.reg_read(u.m.UC_M68K_REG_PC), u.sym['usbmidi_setcfg_shim'])
+        self.assertEqual([u.uc.reg_read(reg) for reg in regs], saved)
+        self.assertEqual(u.uc.reg_read(u.m.UC_M68K_REG_A7), 0x7ff00)
+        self.assertEqual(u.b(u.sym['usbmidi_up']), 0)
+        self.assertEqual(self.acks, [IN | OUT])
 
     def test_unplug_discards_waiting_notes(self):
         self.send(b'\xf8')

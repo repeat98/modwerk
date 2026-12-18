@@ -38,6 +38,7 @@ export const BASE_HISTORY: Record<BaseMachineId, [BaseRelease, ...BaseRelease[]]
       version: '0.8.8', title: 'Send longer MIDI bursts and try effects again after Undo', note: '2026-12-18-octatrack-usb-midi',
       changes: [
         { area: 'USB MIDI', detail: 'Longer bursts can queue while the previous send finishes. Incoming notes arriving at the same time stay in order.' },
+        { area: 'USB Disk', detail: 'The Octatrack clears old disk replies when the computer selects the same USB configuration again.', note: '2026-12-18-octatrack-usb-reconfiguration' },
         { area: 'USB Audio', detail: 'Older Linux hosts can find the audio channels when USB MIDI is enabled. MIDI keeps its interface numbers.', note: '2026-12-18-octatrack-usb-audio' },
         { area: 'Effects', detail: 'After Undo, trying an effect again brings it back to empty slots that still name it in the active Part.', note: '2026-12-18-octatrack-effect-retrial' },
       ],

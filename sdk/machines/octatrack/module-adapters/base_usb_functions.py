@@ -391,6 +391,18 @@ def midi_transport(midi, receiver, sender):
     # Pass a saved, masked snapshot through the decoder and both prime paths.
     # An inactive or disk-held receiver passes zero, without touching EP2.
     rx = receiver_source(receiver)
+    # SET_CONFIGURATION(1) can follow an unread mass-storage reply without
+    # a reset or SET_CONFIGURATION(0). EP1 OUT is already up. Flush only IN,
+    # before the storage task wakes, preserving the stock caller's registers.
+    config = 'usbmidi_rx_setcfg_shim:\n'
+    if rx.count(config) != 1:
+        raise ValueError('USB configuration entry changed. Review EP1 reply retirement.')
+    rx = rx.replace(config, config + '''    lea     %sp@(-16),%sp
+    moveml  %d0-%d1/%a0-%a1,%sp@
+    jsr     modwerk_usb_retire_replies
+    moveml  %sp@,%d0-%d1/%a0-%a1
+    lea     %sp@(16),%sp
+''')
     rx = rx.replace('    tstb    usbmidi_up\n    beqw    9f', '    clrl    %sp@-\n    tstb    usbmidi_up\n    beqw    9f')
     rx = rx.replace('    movel   EPCOMPLETE,%d0\n', '''    movel   EPCOMPLETE,%d0
     andil   #EP2_BITS,%d0
