@@ -188,7 +188,7 @@ error and moves on. macOS `nc -U` hangs up before the reply, so use the script.
 | `screen` | the screen as block characters (thousands of tokens; avoid) |
 | `crash` | the last crash record (vector, PC, registers); `crashtest` makes one. The PC and the stack read as names (`mw_frame_exit+0x2c`) when the running base was built with `octatrack:base -- --out` or started with `boot DIR` on this computer; your own names for stock addresses go in `~/.cache/modwerk-local/octatrack/addresses.json` (`{"0x…": "name"}`), never in Git. `diaglog` and `diagnostics:pull` name them the same way |
 | `selftest` | PROJ > MODWERK > SELF TEST over USB: start it (transport stopped), wait, print the verdict, the modules that ran and the CPU and core peaks |
-| `saved`, `restore` | the card set's result code, modules saved and live, read without a test: 1 restored at this start, 7 saved since. `restore`: each module of this start's restore, loaded or left out and why. To try a set from the card, `node scripts/octatrack-card-set.mjs --out DIR ID…` writes `MODWERK0.SET` for the published base; on a used card run the same script with `--out CARD --import DIR/MODWERK0.SET` to select that export ahead of `MODWERK1.SET` and keep the recovery slot, then power-cycle |
+| `saved`, `restore` | the set count and live count. Check the write status before switching off. 1 means restored, 8 means the write failed. `restore`: each module of this start's restore, loaded or left out and why. To try a set from the card, `node scripts/octatrack-card-set.mjs --out DIR ID…` writes `MODWERK0.SET` for the published base; on a used card run the same script with `--out CARD --import DIR/MODWERK0.SET` to select that export ahead of `MODWERK1.SET` and keep the recovery slot, then power-cycle |
 | `dspmap`, `dspmap:watch:N` | each core's DSP code arena drawn as 64 cells, a letter per placed block and `.` per free words, then each block's name, start, words and the slots running it (else `preloaded`: code another Part of the bank names). `watch:N` redraws it for N seconds (at most 15) whenever a block comes, goes or moves, so compaction shows: on 24 October 2026 removing a Mini Verb between SPRING REV and DARK REV left a 538-word hole and DARK REV moved down into it 2.1 s later |
 | `profile`, `profile:N` | the base's tick profile (`modwerk_cost`, diag.h): each UI tick hook's µs a tick over N seconds (3, at most 15) and the frame transfer's µs a frame. It reads the address from the build `boot DIR` last started (`~/.cache/modwerk-octatrack/last-boot`) and refuses when another base runs. On 24 October 2026 it showed the controller tick at 814 µs with 26 modules installed, 212 µs after the fix in #880 |
 | `selftest:trace` | the same, printing each half second's phase, progress, the CPU the test recorded and the meter's latest window beside it: what a CPU or core peak came from |
@@ -212,9 +212,10 @@ establish whether live recording started or stopped.
 `node scripts/octatrack-soak.mjs` plays a seeded run of USB MIDI at the unit (program changes and bursts of them,
 START and STOP, the crossfader, scenes, mutes, levels and FX knobs, transitions weighted most) and reads `health` after
 every operation. It stops at the first failure: a new crash or stall record, a loader stall or error, DSP frames still
-for 0.6 s, or the UI tick still for 1.5 s. Then it reads `stall`, `crash` and `diaglog` into the run's log, which holds
-every operation, so `--replay LOG [--until N]` plays the same run again. The default is three minutes at 20 operations a
-second, about as many operations as an hour at a player's pace.
+for 0.6 s, or the UI tick still for 1.5 s. On a stall, `failure.frameTrace` keeps the last two frame counts,
+first repeat and detection with both jobs and the manager phase. A job may queue after frames stop.
+The log also holds `stall`, `crash` and `diaglog`.
+Replay with `--replay LOG [--until N]`. The default run is three minutes at 20 operations a second.
 
 Measured on an MKII on OS 1.40C, development twin `0ad7efc5` of main, 20 November 2026 (`--profile pc`, 30 s a rate,
 programs 0-3): asked for 5, 10, 20, 40 and 60 operations a second, it held 4.7, 9.4, 18.7, 32.1 and 33.8, and 87,
