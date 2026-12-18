@@ -65,7 +65,7 @@ Find a screen from the frame the OS has just drawn, not from UI object pointers:
 
 ### SHARC code rules
 
-A machine module's sound-chip player is a `.sharc` source named by `build.sharc` in its `build.json` (`{ "source": "src/player.sharc", "players": [{ "type": 7, "entry": "label" }] }`, each type claimed as `machine:<type>`). Modwerk's own assembler, `src/engine/elektron/sharc-asm.ts`, builds it into the package's `build.dt2_sharc`, and the site composes it into section 7 with the base's machine parts. The assembler takes the instruction syntax of Analog Devices' public *SHARC+ Core Programming Reference* (the forms it lists) and refuses a program that breaks these rules:
+Declare the sound-chip player in `build.json` under `build.sharc`. Set `source` to the module's `.sharc` file and `players` to the assigned type and entry label. The [USB package builder](#usb-machine-preview-for-developers) uses Modwerk's assembler, `src/engine/elektron/sharc-asm.ts`. The assembler takes the instruction syntax of Analog Devices' public *SHARC+ Core Programming Reference* (the forms it lists) and refuses a program that breaks these rules:
 
 - Never store a DAG register (I, M, L or B 0–7) to memory through an index register of the same DAG. It is not a legal encoding, though an assembler or emulator may accept it; route the value through a data register.
 - The last 11 instructions of a hardware loop are 48-bit instructions, never compressed 16-bit ones (the program sequencer's loop restrictions).
@@ -74,26 +74,42 @@ A machine module's sound-chip player is a `.sharc` source named by `build.sharc`
 
 ### USB machine preview for developers
 
-The released base loads effects and controller packages. For an offline
-machine trial, use the development base and build the machine separately.
-The preview uses the existing SRC chooser and the same controls as the
-linked build.
+Develop machines as separate USB packages. Build the matching base alone
+when the receiver changes. For a machine edit, rebuild only its `.mwrm`.
+The released base loads effects and controller packages. Machine support
+is still private. Start in the paired emulator.
 
 ```sh
+# Base work only. Use a private output folder and your own OS 1.17 file.
 MODWERK_DT2_MACHINE_PREVIEW=1 npm run machine:base -- digitakt-ii --stock "$OS" --dev --out "$PRIVATE/base"
+
+# Module development. MODULE is the module source directory.
 python3 -B sdk/machines/digitakt-ii/tools/build_package.py "$MODULE" --machine-preview -o "$PRIVATE/machine.mwrm"
+shasum -a 256 "$PRIVATE/machine.mwrm"
 ```
 
-Link the private base **alone**. Never add a linked machine in either USB
-slot. The preview changes the sound-chip receiver. A controller-only RAM
-boot on an older image cannot test it. Use the paired emulator. No public
-installer, Keep, project recall or physical player transfer is qualified.
+1. Start with the assigned slot EMPTY. Test the package in RAM over USB MIDI.
+   Verify the active package hash and wait for the sound chip's final
+   acknowledgement before selecting the machine in SRC.
+2. Keep the [upload](LINK.md) alive with HELLO. Panel messages and status
+   reads alone let it expire. Verify the same session, transaction and hash before and
+   after a note. Check both SRC pages, an encoder edit, playback past the
+   expected end in loop mode, then double STOP and silence.
+3. Roll back and confirm the slot is EMPTY again. Repeat with the same package
+   on a unit with the matching receiver before claiming hardware results.
+   A RAM boot changes only the controller. Only the owner installs a new
+   base. A linked player cannot qualify a USB package.
 
-Build the base and player together for each test. Private format DMC2
-passes the current display controller to the machine tick and samples
-the view counter immediately before drawing. Earlier DMC1 packages
-are incompatible. Check an encoder A tempo edit on the waveform,
-return to the knobs and confirm the selector is still visible.
+On a compatible development unit, use the [unit queue](../../../docs/UNIT_QUEUE.md)
+and `dt2_link.py test machine.mwrm --seconds 30` for the RAM check.
+Its timer starts after the sound chip acknowledges the package. Wait for
+confirmation of the original set after rollback. The separate `install`
+and `uninstall` commands write to the +Drive.
+
+Private format DMC2 passes the current display controller to the machine
+tick and samples the view counter immediately before drawing. Earlier
+DMC1 packages are incompatible. The public installer, saving, project
+recall and physical player transfer remain unverified for USB machines.
 
 The package uses ABI 9 feature `0x4000`, one SAMPLE stand-in record, the
 core UI callbacks and an optional `ev_frame_params` handler. The base owns
@@ -109,7 +125,7 @@ Each transfer resets its slot, then sends the complete initial state in
 hex D while either machine is pending or failed. Bits 0–1 indicate pending
 and 16–17 indicate failure. The controller waits for the last readback
 before selecting the player or running its callbacks. Test a lost last
-reply, replacement and Undo as well as a fresh trial. For the offline
+reply, replacement and rollback as well as a fresh upload. For the offline
 fixtures run `python3 -B -m unittest discover -s sdk/tests -p test_dt2_machine_packages.py`
 and `npx vitest run src/engine/elektron/dt2-sharc.test.ts`.
 

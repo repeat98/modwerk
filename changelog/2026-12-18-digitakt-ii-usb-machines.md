@@ -1,1 +1,1 @@
-Developers can build a Digitakt II machine’s SRC controls and sound engine together for offline USB tests. The preview refreshes the waveform when you edit the tempo. The public installer stays unchanged.
+Developers can build a Digitakt II machine’s SRC controls and sound engine together for offline USB tests. The preview refreshes the waveform when you edit the tempo. The USB tool waits for the sound chip before starting playback checks or saving a machine. The public installer stays unchanged.

@@ -47,7 +47,10 @@ build does: `ev_settings`, `ev_seq_note`, `ev_seq_audio_phrase`, and a record fo
   through the raised entry `mw_additem`.
 
 Saved data of a package under test is dropped at the next save without it, as an uninstalled flashed module's is. A
-module that patches stock sites or reaches other collections is refused: it needs the flashed base for now. The loader runs packages from a 640 KB pool at 0x47f40000 and stages them at 0x47e90000, DDR stock
+module that patches stock sites or needs another collection requires shared base support first.
+For SRC machines use the [private USB machine package](README.md#usb-machine-preview-for-developers).
+While it loads, word 21 starts with hex D. Wait for hex E with clear masks before testing or saving.
+The loader runs packages from a 640 KB pool at 0x47f40000 and stages them at 0x47e90000, DDR stock
 neither clears nor uses; it binds an offer to the SHA-256 of the running set's CRC, as the Model:Cycles' and Rytm's.
 
 ```sh
