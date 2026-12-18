@@ -3,10 +3,10 @@
     "version": "0.1.0-experimental.3",
     "date": "2026-12-17",
     "changes": [
-      "LOOP fits mono and stereo samples to your track tempo. Choose BEAT, FLOW or GRAIN on SRC.",
+      "LOOP time-stretches mono and stereo samples to your track tempo. Choose BEAT, FLOW or GRAIN on SRC.",
       "Press SRC again to see the waveform, estimated BPM and bars. Correct the timing or set up to 128 bars.",
       "Play the whole sample forward or backward, once or looping. Loops sustain with the default AMP settings.",
-      "Turn E to catch a grain. Tune it with A, then turn E back to OFF to continue.",
+      "Turn E to repeat a short slice of the loop. Tune it with A, then turn E back to OFF to resume.",
       "Each track follows the current kit. Switching kits clears temporary BPM edits."
     ]
   }
