@@ -22,10 +22,10 @@ host that stops reading never holds the UI task.
 ## Tools
 
 - `tools/dt2_link.py` supports `ident`, `load [--cycles]`, `diag`, `screen`, `press`/`hold`/`let`/`turn`, `ramboot`, `loader`, `mods`, `set`,
-  `try MODULE.mwrm [--seconds N] [--keep]`, `remove`, `keep`, `undo`.
+  `install MODULE.mwrm`, `uninstall MODULE.mwrm`, `test MODULE.mwrm [--seconds N]`.
 - The developer MCP with `--elektron-midi` ([FRONTEND_MCP.md](../../../docs/FRONTEND_MCP.md#a-digitakt-ii-over-its-link)):
   `device_status` (and the image in `--elektron-images` whose set the unit runs), `device_load`, `device_log`, and
-  `device_review`, `device_trial`, `device_keep`, `device_undo` with a runtime package.
+  `device_review` followed by `device_install` or `device_verify` with a runtime package.
 - The site: `dt2-link.ts`, the beta Status page `#digitakt-ii/unit`, and the build page's send over USB
   (`usb-upgrade.ts`: the unit asks UPGRADE OS NOW?, only YES writes the flash).
 
@@ -46,20 +46,22 @@ build does: `ev_settings`, `ev_seq_note`, `ev_seq_audio_phrase`, and a record fo
 - its `core_project_generation` is its own word, which the base keeps current; `core_additem` reaches the base
   through the raised entry `mw_additem`.
 
-Saved data of a package on trial is dropped at the next save without it, as an uninstalled flashed module's is. A
+Saved data of a package under test is dropped at the next save without it, as an uninstalled flashed module's is. A
 module that patches stock sites or reaches other collections is refused: it needs the flashed base for now. The loader runs packages from a 640 KB pool at 0x47f40000 and stages them at 0x47e90000, DDR stock
 neither clears nor uses; it binds an offer to the SHA-256 of the running set's CRC, as the Model:Cycles' and Rytm's.
 
 ```sh
 python3 -B sdk/machines/digitakt-ii/tools/build_package.py sdk/digitakt-ii/modules/track-names -o track-names.mwrm
-python3 sdk/machines/digitakt-ii/tools/dt2_link.py try track-names.mwrm --seconds 10
+python3 sdk/machines/digitakt-ii/tools/dt2_link.py test track-names.mwrm --seconds 10
+python3 sdk/machines/digitakt-ii/tools/dt2_link.py install track-names.mwrm
+python3 sdk/machines/digitakt-ii/tools/dt2_link.py uninstall track-names.mwrm
 ```
 
 ## Stored sets
 
-A Keep stores the live set on the +Drive, and the base restores it shortly after the next start
+Installing or removing a module saves the resulting set on the +Drive, and the base restores it shortly after the next start
 ([`base/setstore.c`](elekloader/base/setstore.c); stock's file calls in
-[`base/setstore-fs.c`](elekloader/base/setstore-fs.c)). An Undo writes nothing. Everything is in `/MODWERK`:
+[`base/setstore-fs.c`](elekloader/base/setstore-fs.c)). A hardware test restores the starting set without saving. Everything is in `/MODWERK`:
 the mark `MODWERK.ID`, two indexes `S0.MWS` and `S1.MWS` written in turn with a generation, and one
 `P<16 hex>.MWM` per package, named by its SHA-256.
 
@@ -69,11 +71,11 @@ the mark `MODWERK.ID`, two indexes `S0.MWS` and `S1.MWS` written in turn with a 
 - **Writes are checked.** Stock's `"w"` does not truncate, so the base deletes its own file first. It reads
   every write back, because stock drops storage errors after allocation.
 - **Power cuts.** The new packages are written before the older index. A cut leaves the old set or the new
-  one whole. An index that cannot be read restores nothing, and the next Keep rewrites both.
+  one whole. An index that cannot be read restores nothing, and the next save rewrites both.
 - **When it runs.** The base saves and restores only while the +Drive is mounted and the sequencer is stopped.
   While the restore runs, uploads answer busy.
 - **SETTINGS held from power-on.** FUNC at power-on is stock's boot menu, so the skip is SETTINGS (the
-  Octatrack MKII's is PROJ). Held at any moment before the restore, the base makes no +Drive call at all that start, and a Keep saves nothing until the
+  Octatrack MKII's is PROJ). Held at any moment before the restore, the base makes no +Drive call at all that start, and the unit cannot save changes until the
   next start.
 
 `ident` reports the result, the module count and the generation. `store-test` (development bases, armed)
@@ -193,25 +195,25 @@ Only the exact installer target confirms the update. For a reinstall, compare ti
 reading before transfer. Remember the restart while the modules load, then verify the set again.
 
 The first twenty identity words stay unchanged. Word 21 carries 0xe in the high nibble, a 14-bit failure mask and
-a 14-bit pending mask. A Keep needs both masks clear. Word 22 records the last packet sent, with
+a 14-bit pending mask. A save needs both masks clear. Word 22 records the last packet sent, with
 the one-based slot in the high byte and bytes sent in the low 24 bits. Zero bytes marks a reset
 or start. A timeout preserves this value. Only word 21 confirms receipt. The upload controller's
-HELLO keeps a trial alive. On the development draft, a live trial accepts the empty HELLO
+HELLO keeps an upload alive. On the development draft, the loader accepts the empty HELLO
 during panel use. Writes still wait until the player stops editing. Keep the same MIDI pair
 open between polls. Older development builds can refuse HELLO during a long turn and roll
-back after ten seconds. Never poll it to discover another client's trial. An explicit
+back after ten seconds. Never poll it to discover another client's upload. An explicit
 base update on a release with FX checks it once before sending. Tabs on the same origin
-use a Web Lock for the whole sync or base transfer. A trial removal can shorten SET
+use a Web Lock for the whole sync or base transfer. A pending removal can shorten SET
 without changing any remaining hash. Compare its size with the saved count before
 remembering the list. An older site must leave a newer base’s remembered inventory alone.
 A different package hash cannot tell which version came first. If the site has changed,
 reload before replacing modules, even when the base version still matches.
-Pin the trial reply. Check its base, session, transaction, generation and active set on every
-HELLO before Keep or Undo, including automatic saves and retries. If the trial changed, stop
-pinging and leave the new trial and its display alone. If ENTER returns unsafe during the
-same trial, ask the player to stop playback or finish recording. Verify the save before resuming.
+Pin the activation reply. Check its base, session, transaction, generation and active set on every
+HELLO before saving or recovering, including retries. If the transaction changed, stop
+pinging and leave the new transfer and its display alone. If ENTER returns unsafe during the
+same upload, ask the player to stop playback or finish recording. Verify the save before resuming.
 On Cancel, wait for the pending reply. Discard a staged upload before activation.
-After activation, undo only the matching trial. If an upload reply is missing, the unit may
+After activation, roll back only the matching transaction on failure. If an upload reply is missing, the unit may
 already have acted. Stop playback or finish recording and leave the upload channel quiet
 for at least ten seconds. HELLO restarts that timeout. Read the saved set before retrying.
 
@@ -219,7 +221,7 @@ Identity word 23 bit 0 enables one MODWERK SYNC display for the whole set.
 Before each package send 0x36 with two 7-bit bytes, position (one-based) and
 count. After verifying the final save send zero and count. On abort send two
 zeros. The display has no control over writes, playback or keys. It expires
-after ten seconds without progress. Standalone trials keep the single-package view. BASE UPDATE tracks USB OS packets
+after ten seconds without progress. Single-package checks use the single-package view. BASE UPDATE tracks USB OS packets
 and yields to stock for confirmation, writing and restart. A first installation on stock
 has only the website and Elektron's own screens. In FX Setup, Default restores the track's
 bit reduction, overdrive and sample rate reduction.
@@ -249,7 +251,7 @@ and twelve values per send. Main insert controls are the track's FX values. A ki
 distinct tags and eight records. A send takes two records. A missing send returns to stock. A missing insert
 runs dry so its saved values cannot turn into stock distortion. A and E still control the two
 sends. Double-tap FX to pick a replacement or reinstall the engine to recover its settings. Test with two projects, different kits,
-an update and Undo, a missing effect, save and reload, a normal restart and SETTINGS held at startup.
+an update and removal, a missing effect, save and reload, a normal restart and SETTINGS held at startup.
 
 A package can be installed even if the current kit has no room to run another instance.
 The [DSP guard](RELEASE_TESTS.md#3-headroom-measured-on-the-unit) checks new FX choices during playback.

@@ -52,7 +52,7 @@ it('leaves the newer site’s saved inventory alone and offers no updates from t
     h(Dt2Hub, { view: 'status', link, sets: [song], selectedId: song.id, header: null,
       grid: h(Dt2SetGrid, { set: song, link, onToggle() {} }), onInstall() {}, onSelect() {}, onSync() {}, onNew() {}, onSetAction() {} }))))
   expect(el.textContent).toContain('Newer base on unit')
-  expect(el.querySelector('.hub-cell-history')?.textContent).toContain('kept')
+  expect(el.querySelector('.hub-cell-history')?.textContent).toContain('installed')
   expect(el.querySelector('.module-tile.is-update, .instrument-action.is-update')).toBeNull()
   expect(lastInventory(base)).toEqual(saved)
 })
@@ -62,7 +62,7 @@ it.each(['changed', 'same', 'offline', 'cancel'])('checks the site before replac
   HTMLDialogElement.prototype.close = function () { this.open = false }
   const state = { status: 'ready', identity: { base: 'digitakt-ii@' + DT2_BASE_VERSION, model: 'Digitakt II', canSubmit: true } }
   const update = vi.fn(async () => {})
-  const link = { start: () => () => {}, subscribe: () => () => {}, getState: () => state, update, kept: () => [different] } as unknown as Dt2Link
+  const link = { start: () => () => {}, subscribe: () => () => {}, getState: () => state, installModules: update, kept: () => [different] } as unknown as Dt2Link
   let check: RequestInit | undefined
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     if (url !== location.pathname) return new Response(bytes)

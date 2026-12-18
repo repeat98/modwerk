@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Build a Digitakt II runtime package (.mwrm) from a module folder's own source, unchanged, for the development
-base's loader over USB (dt2_link.py try, the MCP's device_trial):
+base's loader over USB (dt2_link.py install, the MCP's device_install):
 
     python3 -B sdk/machines/digitakt-ii/tools/build_package.py sdk/digitakt-ii/modules/track-names -o track-names.mwrm
 
