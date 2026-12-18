@@ -271,12 +271,18 @@ mt_frame:
         cmp.l   %d1,%d0
         bls.s   1f
         moveq   #0,%d0
-1:      lsl.l   #8,%d0
+1:      lsl.l   #3,%d0
         mvz.b   3(%a0),%d1                  | INCD
         cmpi.l  #4,%d1
         bls.s   2f
         moveq   #0,%d1
 2:      or.l    %d1,%d0
-        move.w  %d0,6(%a1)                  | halfword 3: INAB << 8 | INCD (halfword 0 is
-                                            | rewritten after this hook; 3 is not, seen on the unit)
+        ori.l   #0x80,%d0                   | H = 0x80 | INAB << 3 | INCD
+        move.l  %d0,%d1
+        not.l   %d1
+        andi.l  #0xff,%d1                   | ~H
+        lsl.l   #8,%d0
+        or.l    %d1,%d0
+        move.w  %d0,6(%a1)                  | halfword 3: H << 8 | ~H. Stock's copy of slot 3 is
+                                            | value << 8 with value <= 127: never bit 15, low byte 0
 9:      rts

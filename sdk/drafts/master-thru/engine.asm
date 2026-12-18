@@ -55,9 +55,32 @@ mt02:
         move    #>$ffffff,m4
         move    #>$ffffff,m5
         move    r4,r0                   ; the controls, words 0-5
-        move    x:(r4+$3),a             ; the modes: INAB << 16 | INCD << 8 (mt_frame, unit.s)
-        asr     #8,a,a
+        clr     a                       ; the modes, tagged by mt_frame (unit.s): H << 16 | ~H << 8,
+        move    x:(r4+$3),x1            ; H = $80 | INAB << 3 | INCD. Anything else (stock's own
+        move    x1,a1                   ; value << 16, or nothing written this frame) is no route:
+        lsr     #8,a                    ; both pairs off
+        move    a1,b
+        and     #>$ff,b                 ; ~H
+        lsr     #8,a
+        move    a1,x0                   ; H
+        eor     x0,b
+        cmp     #>$ff,b
+        bne     mt06
+        move    x0,b
+        cmp     #>$80,b
+        blt     mt06
+        and     #>$7,b                  ; INCD
+        move    b1,y1
+        move    x0,a
+        lsr     #3,a
+        and     #>$7,a                  ; INAB
+        lsl     #8,a
+        add     y1,a
         move    a1,y0                   ; INAB << 8 | INCD
+        bra     mt07
+mt06:
+        move    #0,y0
+mt07:
         move    y0,a
         asr     #8,a,a
         move    a1,r3                   ; INAB
