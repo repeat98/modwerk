@@ -172,6 +172,8 @@ export interface LinkState {
   readonly progress?: number
   /** `card`: the sync dialog offers the set as the card file beside the text (a sync that keeps failing in transport). */
   readonly notice?: { tone: 'success' | 'error'; text: string; card?: boolean }
+  /** The Digitakt II's Undo decision after a USB interruption. */
+  readonly dt2Undo?: 'unconfirmed' | 'restored' | 'trial' | 'checked'
   /** The device picker closed with nothing chosen: a cancel, or the Octatrack was not in its list. */
   readonly noDevice?: boolean
   /** A base update over USB is running (updateBase), through its restarts: the cable must stay in. */
