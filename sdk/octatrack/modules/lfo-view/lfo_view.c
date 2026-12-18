@@ -359,7 +359,7 @@ void lv_draw(uint8_t *frame)
 }
 
 /* ==== [UP] / [DOWN] + a knob: the speed / depth of the LFOs on it ============
- * On a Track Parameter page (no window, [FUNC] and the trigs not held, audio
+ * On a Track Parameter page (no window, no other key held first, audio
  * tracks), holding [UP] or [DOWN] takes the knobs: turning one changes SPD
  * ([UP]) or DEP ([DOWN]) of the LFOs that modulate it, all by the same step,
  * each within 0-127, through stock's page-1 writer (the Part, the engine, the
@@ -476,8 +476,38 @@ static void mod_leave(void)
  * DESIGN and another module's destination: stock's [YES]. */
 static int jump_pmtr = -1, jump_state, yes_taken;
 
+/* The other keys down now, a bit a code, trigs and [UP]/[DOWN] apart (those
+ * have their own state): [UP]/[DOWN] pressed while one is held is a chord of
+ * stock's or of another module ([TRACK] + [UP]), never this module's. Kept
+ * while OFF too, so a key held across the switch to ON counts. A release
+ * another module takes is never seen here: the key's next one clears it. */
+static uint32_t others[2];
+static uint8_t passed;                  /* [UP] (1) / [DOWN] (2) given away: so are its repeats and release */
+
+static void others_track(int32_t code, int32_t pressed)
+{
+    if (code < 16 || code > 63 || code == KEY_UP || code == KEY_DOWN)
+        return;
+    uint32_t bit = 1u << (code & 31);
+    if (pressed) others[code >> 5] |= bit;
+    else others[code >> 5] &= ~bit;
+}
+
 int lv_key(int32_t code, int32_t pressed)
 {
+    others_track(code, pressed);
+    if (code == KEY_UP || code == KEY_DOWN) {
+        uint8_t arrow = code == KEY_UP ? 1 : 2;
+        if (passed & arrow) {
+            if (!pressed) passed &= (uint8_t)~arrow;
+            return 0;
+        }
+        if (pressed && !press_key && (others[0] | others[1])) {
+            if (func_down && mod_key) mod_leave();   /* [FUNC]: stock's trig mode; a latch goes */
+            passed |= arrow;
+            return 0;                   /* any other chord: a latch stays */
+        }
+    }
     if (!enabled)
         return 0;
     if (code == KEY_YES) {
@@ -539,8 +569,10 @@ int lv_key(int32_t code, int32_t pressed)
             if (press_key)
                 return 1;               /* the other one while one is down: no effect */
             if (!mod_key) {
-                if (MIDI_MODE || trigs_held || WINDOW || ACTIVE > 7 || PAGE > 4 || !param_screen)
+                if (MIDI_MODE || trigs_held || WINDOW || ACTIVE > 7 || PAGE > 4 || !param_screen) {
+                    passed |= code == KEY_UP ? 1 : 2;
                     return 0;           /* stock's: locks, lists */
+                }
                 mod_enter(code);
             } else
                 mod_key = code;         /* latched: this key's knobs while it's down */

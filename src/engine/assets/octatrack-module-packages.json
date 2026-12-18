@@ -1472,8 +1472,8 @@
       "subscribe": [
         "ot_settings:lv_setting:50"
       ],
-      "version": "0.1.0-experimental",
-      "path": "octatrack-modules/lfo-view/0.1.0-experimental.mwrm",
+      "version": "0.1.1-experimental",
+      "path": "octatrack-modules/lfo-view/0.1.1-experimental.mwrm",
       "abi": 8,
       "features": 128,
       "sites": 0,
@@ -1481,8 +1481,8 @@
       "fills": 0,
       "name": "lfo-view",
       "module": "a5dbfbb6",
-      "bytes": 5464,
-      "sha256": "d7ce0cb727a6ccdefd935762aad442280e45de9492d0cd995aa84176ef671ce3"
+      "bytes": 5692,
+      "sha256": "a0aab6dd18cbe66bfb4dd2e137a1b3bcaf005f9de8ee0abaddb396f7eb9a194b"
     },
     {
       "id": "play-start",
