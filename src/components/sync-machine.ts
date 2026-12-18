@@ -36,7 +36,7 @@ export const OCTATRACK_SYNC: SyncMachine = {
   needsBase: identity => baseOutdated(identity?.base),
   hasPackage: id => USB_MODULE_IDS.includes(id),
   moduleName: id => MODULES.find(module => module.id === id)?.name,
-  syncNote: 'Syncing stops playback on the Octatrack.',
+  syncNote: 'Syncing stops playback on the Octatrack. Changes are saved to the card.',
   setHref: '#octatrack/set',
   updates: moduleUpdates,
 }
@@ -60,7 +60,7 @@ export const DT2_SYNC: SyncMachine = {
   needsBase: identity => !identity?.dt2Restore && identity?.dt2Build !== 'compatible' && (identity?.dt2Build === 'replace' || dt2BaseOutdated(identity?.base)),
   hasPackage: id => DT2_PACKAGES.some(row => row.id === id),
   moduleName: id => DIGI_MODS.find(mod => mod.device === 'digitakt-ii' && mod.id === id)?.title,
-  syncNote: 'Stop playback on the Digitakt II before you sync.',
+  syncNote: 'Stop playback on the Digitakt II before you sync. Each change is saved to the +Drive.',
   setHref: '#digitakt-ii/set',
   updates: dt2ModuleUpdates,
 }

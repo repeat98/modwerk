@@ -143,7 +143,7 @@ A module that takes a stock key gesture (FUNC + YES, a SCENE chord) decides wher
       closed two seconds after the last key by moving TapeHead down. Movestress (`--steps 40 --seed 7`, playing): 34
       picks, 6 refused by the cycle ledger, 10 holes closed, longest frame gap 428 us, no error, stall or rollback.
       Movecollide (`--playing`, its hole now opened under Air Chorus by Mini Verb, 532 words): 35/36; the miss is the
-      known one, a remove meeting a move refused as busy (refusal 5), which the site retries and `device.mjs remove`
+      known one, a remove meeting a move refused as busy (refusal 5), which the site retries and `device.mjs uninstall`
       does not. The self-test afterwards: 5/5 modules intact, all ran together, longest frame 426 us, and no hole
       left. Not run: movelisten (needs a recorder on Windows; its E-Verb setup still assumes E-Verb moves).
     - **Under the engines' words first (#2189, 26 November 2026).** With Sidechain installed but no track on

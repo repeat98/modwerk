@@ -22,8 +22,8 @@ const target = { ...newConfiguration('Test set'), device: 'digitakt-ii' as const
 const version = DT2_BASE_VERSION.split('.').reduce((n, digit) => n * 256 + Number(digit), 0)
 const IDENT = 0x01, LOAD = 0x23, UPLOAD = 0x30, MODS = 0x33, SET = 0x35
 
-function simulatedUnit(restoreBeforeDrop: boolean, trialHasHashes: boolean, mode: 'disconnect' | 'same ports' | 'batch' = 'disconnect') {
-  // A batch starts empty. Keeping Track Names advances the saved generation before Chord Arp is tried.
+function simulatedUnit(restoreBeforeDrop: boolean, candidateHasHashes: boolean, mode: 'disconnect' | 'same ports' | 'batch' = 'disconnect') {
+  // A batch starts empty. Saving Track Names advances the generation before Chord Arp is sent.
   let hasTrackNames = mode !== 'batch'
   const first = new Uint8Array(64)
   new DataView(first.buffer).setUint32(28, Number.parseInt(trackNames.module, 16))
@@ -33,17 +33,17 @@ function simulatedUnit(restoreBeforeDrop: boolean, trialHasHashes: boolean, mode
   const commands: number[] = [], uploads: number[] = []
   const data = new Uint8Array(64)
   new DataView(data.buffer).setUint32(28, Number.parseInt(chordArp.module, 16))
-  const trialDigest = sha(data)
+  const candidateDigest = sha(data)
   const attach = (miss?: number) => {
     const input: MidiIn = { id: 'i', name, onmidimessage: null }
     const output: MidiOut = { id: 'o', name, async send(data) {
       const cmd = data[7]
       commands.push(cmd)
       if (cmd === miss) { miss = undefined; return }
-      const trial = ['pending', 'trial'].includes(unit.state.phase)
+      const candidate = ['pending', 'trial'].includes(unit.state.phase)
       const stored = mode !== 'batch' ? 0x010106 : hasTrackNames ? 0x020106 : 0x010006
       const modules = hasTrackNames ? [trackNames] : []
-      if (trial) modules.push(hasTrackNames ? chordArp : trackNames)
+      if (candidate) modules.push(hasTrackNames ? chordArp : trackNames)
       let body: number[] | null = null
       if (cmd === IDENT) body = [1, 1, 0, Math.floor(Date.now() / 100), ...Array(8).fill(0),
         modules.length, 0, 0, 0, DT2_RUN.crc, DT2_RUN.bytes, stored, version, 0xe0000000].flatMap(u32)
@@ -61,8 +61,8 @@ function simulatedUnit(restoreBeforeDrop: boolean, trialHasHashes: boolean, mode
           const offset = 8 + i * 24
           view.setUint32(offset, Number.parseInt(mod.module, 16))
           bytes.set([1, 1], offset + 4)
-          const digest = mod === chordArp ? trialDigest : trackDigest
-          if (!trial || trialHasHashes) bytes.set(Buffer.from(digest.slice(0, 32), 'hex'), offset + 8)
+          const digest = mod === chordArp ? candidateDigest : trackDigest
+          if (!candidate || candidateHasHashes) bytes.set(Buffer.from(digest.slice(0, 32), 'hex'), offset + 8)
         }
         body = pack7(bytes)
       }
@@ -82,6 +82,8 @@ function simulatedUnit(restoreBeforeDrop: boolean, trialHasHashes: boolean, mode
           hasTrackNames = true
         }
         const reply = await unit.transport.exchange(frame)
+        // Interrupt only Chord Arp, after publishing but before the automatic save.
+        if (hasTrackNames && action === UploadCommand.leave && unit.state.phase === 'trial') link.cancel()
         reply.set(Buffer.from(mcUploadBase(DT2_RUN.crc), 'hex'), 48)
         body = pack7(reply)
       }
@@ -94,7 +96,7 @@ function simulatedUnit(restoreBeforeDrop: boolean, trialHasHashes: boolean, mode
   }
   const link = new Dt2Link(async () => access)
   attach()
-  return { link, first, data, commands, uploads, attach, expireTrial: () => { unit.state.phase = 'normal' } }
+  return { link, first, data, commands, uploads, attach, expireTransfer: () => { unit.state.phase = 'normal' } }
 }
 
 function statusPage(link: Dt2Link) {
@@ -111,20 +113,18 @@ it.each([
   { restore: true, miss: undefined },
   { restore: true, miss: IDENT },
   { restore: true, miss: SET },
-])('recovers from USB loss during Undo (restored: $restore, missed command: $miss, trial hashes: $hashes)', async ({ restore, miss, hashes = true }) => {
+])('recovers from USB loss during automatic recovery (restored: $restore, missed command: $miss, candidate hashes: $hashes)', async ({ restore, miss, hashes = true }) => {
   vi.useFakeTimers()
-  const { link, data, commands, uploads, attach, expireTrial } = simulatedUnit(restore, hashes)
+  const { link, data, commands, uploads, attach, expireTransfer } = simulatedUnit(restore, hashes)
   await link.connect()
   expect(DT2_SYNC.review(target, dt2Inventory(link.kept()!), link.getState().identity).changes?.add).toEqual([chordArp.id])
-  await link.update(target.name, [{ module: chordArp.id, data }])
-  expect(link.getState().status).toBe('trial')
-  const undo = link.undo()
+  const sync = link.installModules(target.name, [{ module: chordArp.id, data }])
   await vi.advanceTimersByTimeAsync(2100)
-  await undo
+  await sync
 
   // The host lost the reply in both cases. There is nothing to infer about the unit yet.
   expect(uploads.filter(action => action === UploadCommand.rollback)).toHaveLength(1)
-  expect(statusPage(link)).toContain('Undo result unknown')
+  expect(statusPage(link)).toContain('Save unconfirmed')
   expect(statusPage(link)).toContain('Last confirmed set')
   expect(statusPage(link)).toContain('Track Names')
   const sentBeforeReconnect = [...uploads]
@@ -135,7 +135,7 @@ it.each([
     await vi.advanceTimersByTimeAsync(2100)
     await retry
     if (miss === IDENT) expect(commands).toEqual([IDENT])
-    expect(statusPage(link)).toContain('Undo result unknown')
+    expect(statusPage(link)).toContain('Save unconfirmed')
     expect(statusPage(link)).toContain('Last confirmed set')
     expect(statusPage(link)).toContain('Reconnect')
     expect(link.kept()?.map(mod => mod.id)).toEqual([trackNames.module])
@@ -150,14 +150,14 @@ it.each([
   expect(link.kept()?.filter(mod => mod.live).map(mod => mod.id)).toEqual(
     restore ? [trackNames.module] : [trackNames.module, chordArp.module])
   const html = statusPage(link)
-  expect(html).toContain(restore ? 'Previous set restored' : 'Trial still active')
+  expect(html).toContain(restore ? 'Previous set restored' : 'The running modules haven’t been saved')
   expect(html).not.toContain('Last confirmed set')
   const review = DT2_SYNC.review(target, dt2Inventory(link.kept()!), link.getState().identity)
   if (restore) expect(review.changes?.add).toEqual([chordArp.id])
   else {
     expect(review).toMatchObject({ needsSync: false, problem: expect.any(Error) })
-    // Losing contact again must show the pre-trial reading, never the expired trial as confirmed.
-    expireTrial()
+    // Losing contact again must show the pre-sync reading, never the unsaved set as confirmed.
+    expireTransfer()
     attach(IDENT)
     const retry = link.retry()
     await vi.advanceTimersByTimeAsync(2100)
@@ -174,66 +174,61 @@ it.each([
   }
 })
 
-it('checks a lost Undo on the first successful read with both MIDI ports still connected', async () => {
+it('checks interrupted recovery on the first successful read with both MIDI ports still connected', async () => {
   vi.useFakeTimers()
-  const { link, data, commands, uploads, expireTrial } = simulatedUnit(false, true, 'same ports')
+  const { link, data, commands, uploads, expireTransfer } = simulatedUnit(false, true, 'same ports')
   await link.connect()
-  await link.update(target.name, [{ module: chordArp.id, data }])
-  expect(link.getState().status).toBe('trial')
-  const undo = link.undo()
+  const sync = link.installModules(target.name, [{ module: chordArp.id, data }])
   await vi.advanceTimersByTimeAsync(2100)
-  await undo
+  await sync
 
-  expect(statusPage(link)).toContain('Trial still active')
+  expect(statusPage(link)).toContain('The running modules haven’t been saved')
   expect(commands.slice(-5)).toEqual([IDENT, LOAD, SET, MODS, IDENT])
-  expect(link.undoPreviousSet()?.map(mod => mod.id)).toEqual([trackNames.module])
+  expect(link.lastConfirmedSet()?.map(mod => mod.id)).toEqual([trackNames.module])
   expect(uploads.filter(action => action === UploadCommand.rollback)).toHaveLength(1)
   const sent = [...uploads]
-  expireTrial()
+  expireTransfer()
   await link.retry()
   expect(statusPage(link)).toContain('Previous set restored')
-  expect(link.undoPreviousSet()).toBeUndefined()
+  expect(link.lastConfirmedSet()).toBeUndefined()
   expect(uploads).toEqual(sent)
 })
 
-it('recovers the second trial against the generation saved by the first Keep in a batch', async () => {
+it('recovers the second change against the generation saved by the first change in a batch', async () => {
   vi.useFakeTimers()
-  const { link, first, data, uploads, attach, expireTrial } = simulatedUnit(false, false, 'batch')
+  const { link, first, data, uploads, attach, expireTransfer } = simulatedUnit(false, false, 'batch')
   await link.connect()
   expect(link.kept()).toEqual([])
-  await link.update(target.name, [{ module: trackNames.id, data: first }, { module: chordArp.id, data }])
-  expect(link.getState().status).toBe('trial')
-  expect(uploads.filter(action => action === UploadCommand.accept)).toHaveLength(1)
-  const undo = link.undo()
+  const sync = link.installModules(target.name, [{ module: trackNames.id, data: first }, { module: chordArp.id, data }])
   await vi.advanceTimersByTimeAsync(2100)
-  await undo
-  expect(statusPage(link)).toContain('Undo result unknown')
+  await sync
+  expect(uploads.filter(action => action === UploadCommand.accept)).toHaveLength(1)
+  expect(statusPage(link)).toContain('Save unconfirmed')
 
   expect(uploads.filter(action => action === UploadCommand.rollback)).toHaveLength(1)
   const sent = [...uploads]
   attach()
   await link.retry()
-  expect(link.getState().dt2Undo).toBe('trial')
+  expect(link.getState().dt2Recovery).toBe('unsaved')
   expect(link.kept()?.every(mod => !mod.sha)).toBe(true)
-  expect(link.undoPreviousSet()?.map(mod => mod.id)).toEqual([trackNames.module])
-  expireTrial()
+  expect(link.lastConfirmedSet()?.map(mod => mod.id)).toEqual([trackNames.module])
+  expireTransfer()
   await link.retry()
   expect(statusPage(link)).toContain('Previous set restored')
   expect(link.kept()?.map(mod => mod.id)).toEqual([trackNames.module])
   expect(uploads).toEqual(sent)
 })
 
-it('preserves the missing Undo acknowledgement when the first read already sees the saved set', async () => {
+it('preserves the missing recovery acknowledgement when the first read already sees the saved set', async () => {
   vi.useFakeTimers()
   const { link, data, uploads } = simulatedUnit(true, true, 'same ports')
   await link.connect()
-  await link.update(target.name, [{ module: chordArp.id, data }])
-  const undo = link.undo()
+  const sync = link.installModules(target.name, [{ module: chordArp.id, data }])
   await vi.advanceTimersByTimeAsync(2100)
-  await undo
+  await sync
 
-  expect(link.getState()).toMatchObject({ dt2Undo: 'restored', notice: { tone: 'error' } })
-  expect(link.getState().notice?.text).toContain('Undo')
+  expect(link.getState()).toMatchObject({ dt2Recovery: 'restored', notice: { tone: 'error' } })
+  expect(link.getState().notice?.text).toContain('recovery')
   expect(link.kept()?.map(mod => mod.id)).toEqual([trackNames.module])
   expect(uploads.filter(action => action === UploadCommand.rollback)).toHaveLength(1)
 })

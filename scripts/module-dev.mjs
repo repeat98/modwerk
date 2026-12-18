@@ -1,16 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Edit, build, hear: an Octatrack module from its source onto your unit, in one command.
 //
-//   npm run module:dev -- <id>                 # build it, then try it on the unit over USB; Ctrl-C or the end of the trial undoes it
-//   npm run module:dev -- <id> --watch         # and again after every saved change (the running trial is undone first)
+//   npm run module:dev -- <id>                 # build it, then try it on the unit over USB; Ctrl-C or the end of the test undoes it
+//   npm run module:dev -- <id> --watch         # and again after every saved change (the running test is undone first)
 //   npm run module:dev -- <id> --build-only    # only the package; prints where it is
 //   npm run module:dev -- <id> --emulator --socket SOCK   # ot_emu's USB bench instead of the unit
-//   npm run module:dev -- <id> --pick T1:FX2   # and pick its effect on that slot once each trial runs (the name: manifest.py's, or T1:FX2:NAME)
+//   npm run module:dev -- <id> --pick T1:FX2   # and pick its effect on that slot once each test runs (the name: manifest.py's, or T1:FX2:NAME)
 //
 // A draft (sdk/drafts/<id>) is staged under sdk/octatrack/modules/ while this runs, as module:doctor --draft does. The package is
 // built by scripts/module-dev-package.py with the same builder as the site's packages, written outside the checkout, and loaded
-// by `npm run device -- try`: a trial in RAM that is rolled back unless you keep it with `npm run device -- try FILE --accept`. The
-// trial ends with a verdict from the unit's log: a crash, stall, frozen UI or skipped track it caused fails it (exit 1).
+// by the hardware test. A crash, stall, frozen UI or skipped track fails the run. The test never saves the package.
 // Needs: the unit on a Modwerk base and the USB bridge (docs/OCTATRACK_DRIVING.md), m68k-elf binutils for ColdFire code and
 // Octabam's dsp_asm for DSP code (docs/ADD_A_MODULE.md, The fast loop). No firmware, no Docker, no catalogue entry.
 import { existsSync, mkdirSync, readFileSync, watch } from 'node:fs'
@@ -46,7 +45,7 @@ if (!hasDraft && !hasListed) { console.error('No module named ' + id + ' under s
 if (hasDraft && hasListed && !values.listed) { console.error('Both sdk/drafts/' + id + ' and sdk/octatrack/modules/' + id + ' exist. Give --listed to build the listed one; the draft of its next version is built once it replaces the listed folder on your branch.'); process.exit(2) }
 const draft = hasDraft && !values.listed
 const source = draft ? draftFolder(root, id) : listedFolder(root, id)
-// --pick: each trial's rollback takes the pick away, so device.mjs picks again once every trial runs. Without a NAME, the chooser's (manifest.py).
+// --pick: each test's rollback takes the pick away, so device.mjs picks again once every test runs. Without a NAME, the chooser's (manifest.py).
 let pick = values.pick
 if (pick && !/:FX[12]:/i.test(pick)) {
   const manifest = join(source, 'manifest.py'), name = existsSync(manifest) && /fullname=b"([^"]+)"/.exec(readFileSync(manifest, 'utf8'))?.[1]
@@ -73,9 +72,9 @@ async function build() {
   else console.error('The build failed (above). Nothing was sent to the unit.')
   return code === 0
 }
-const trial = () => run(process.execPath, ['scripts/device.mjs', 'try', out, '--seconds', values.seconds, ...(pick ? ['--pick', pick] : []), ...device])
+const testPackage = () => run(process.execPath, ['scripts/device.mjs', 'test', out, '--seconds', values.seconds, ...(pick ? ['--pick', pick] : []), ...device])
 
-// Watch: one build, one trial at a time. A change undoes the running trial (SIGINT, as Ctrl-C does), rebuilds and tries again.
+// Watch: one build, one test at a time. A change undoes the running test (SIGINT, as Ctrl-C does), rebuilds and tries again.
 let current = null, pending = false, busy = false, timer = null
 async function cycle() {
   if (busy) { pending = true; return }
@@ -84,9 +83,9 @@ async function cycle() {
     pending = false
     if (current) { const stopping = finished(current); current.kill('SIGINT'); await stopping; current = null }
     if (await build() && !values['build-only']) {
-      current = trial()
+      current = testPackage()
       const mine = current
-      finished(mine).then(code => { if (current === mine) { current = null; console.log((code === 0 ? 'Trial ended; its verdict is above.' : 'Trial failed (' + code + '): see above.') + ' Save a file to build and try again.') } })
+      finished(mine).then(code => { if (current === mine) { current = null; console.log((code === 0 ? 'Test complete. See the result above.' : 'Test failed (' + code + '): see above.') + ' Save a file to build and try again.') } })
     }
   } while (pending)
   busy = false
@@ -104,7 +103,7 @@ if (values.watch) {
   // Let Node drain the child exit callback. Forcing process.exit here can hang in V8 shutdown on Node 24.
   if (!await build()) process.exitCode = 1
   else if (!values['build-only']) {
-    console.log('Trying it on the unit for ' + values.seconds + ' s' + (pick ? ', picking ' + pick + ' once it runs' : '') + '. Ctrl-C undoes it now; to keep it: npm run device -- try ' + out + ' --accept')
-    process.exitCode = await finished(trial())
+    console.log('Testing on the unit for ' + values.seconds + ' s' + (pick ? ', picking ' + pick + ' once it runs' : '') + '. To save the module, run npm run device -- install ' + out)
+    process.exitCode = await finished(testPackage())
   }
 }
