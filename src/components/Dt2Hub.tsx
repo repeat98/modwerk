@@ -95,6 +95,8 @@ export function Dt2Hub({ view, link: given, sets, selectedId, header, grid, onSe
   const syncing = ['sending', 'trial', 'finishing'].includes(status)
   const busy = syncing || status === 'connecting'
   const kept = canSync ? link.kept() : undefined, inventory: Inventory | undefined = kept && dt2Inventory(kept, identity?.dt2Build)
+  const undoUnknown = state.dt2Undo === 'unconfirmed', undoTrial = state.dt2Undo === 'trial'
+  const shownModules = undoUnknown ? link.undoPreviousSet() : undoTrial ? kept?.filter(module => module.live) : kept
   const restore = connected && identity.dt2Restore
   const preview = identity?.dt2Build === 'preview'
   const compatible = identity?.dt2Build === 'compatible'
@@ -112,13 +114,15 @@ export function Dt2Hub({ view, link: given, sets, selectedId, header, grid, onSe
   const connect = <button key="connect" className="button button-primary" onClick={() => void link.connect()}>Connect</button>
   const [line, action, hint]: [ReactNode, ReactNode, ReactNode?] = status === 'unsupported' ? ['This browser can’t use MIDI', null, 'Open Modwerk in Chrome or Edge on a computer.']
     : busy ? [status === 'connecting' ? 'Connecting…' : 'Syncing…', null]
+    : undoUnknown ? ['Undo result unknown', <button key="reconnect" className="button button-quiet" onClick={() => void link.retry()}>Reconnect</button>, state.notice?.text]
+    : undoTrial ? [<>Connected · {state.notice?.text}</>, <button key="retry" className="button button-quiet" onClick={() => void link.retry()}>Check again</button>]
     : status === 'stock' ? ['Connected · original OS', paused || localProblem ? null : <button key="install" className="button button-primary" onClick={onInstall}>Install the base</button>]
     : status === 'busy' ? ['Digitakt II is busy', <button key="retry" className="button button-quiet" onClick={() => void link.retry()}>Try again</button>, state.notice?.text]
     : restore === 'waiting' ? ['Loading installed modules…', null]
     : restore === 'incomplete' ? ['Check your installed modules', <button key="retry" className="button button-quiet" onClick={() => void link.retry()}>Check again</button>, identity?.dt2RestoreMessage ?? 'The +Drive or sound chip did not confirm every module.']
     : newer ? ['Newer base on unit', null, newerHint]
     : connected ? [<>Connected · {inventory ? modules(inventory.moduleIds.length) + ' on it' : 'Modwerk base'}{selected && onUnit(selected) && <> · same as <b>{selected.name}</b></>}</>,
-      !paused && needsBase && !localProblem ? <button key="update" className="button button-primary" onClick={onInstall}>Update the base</button> : null]
+      !paused && needsBase && !localProblem ? <button key="update" className="button button-primary" onClick={onInstall}>Update the base</button> : null, state.dt2Undo && state.notice?.text]
     : state.noDevice ? ['No Digitakt II over USB', connect, 'Plug it in with a data cable and switch it on.']
     : state.notice?.tone === 'error' ? ['Not connected', connect, state.notice.text]
     : ['Not connected', connect]
@@ -171,14 +175,15 @@ export function Dt2Hub({ view, link: given, sets, selectedId, header, grid, onSe
           </>}
         </section>
         <section className="hub-cell hub-cell-history" aria-labelledby="dt2-modules-cell">
-          <div className="hub-cell-head"><h3 id="dt2-modules-cell">{restore ? 'Saved modules' : <>On your Digitakt II{kept && <> · {kept.length}</>}</>}</h3>
+          <div className="hub-cell-head"><h3 id="dt2-modules-cell">{undoUnknown ? 'Last confirmed set' : restore && !undoTrial ? 'Saved modules' : <>On your Digitakt II{shownModules && <> · {shownModules.length}</>}</>}</h3>
             {!paused && outdated.length > 0 && !newer && !identity?.dt2Restore && <button type="button" className="text-button" onClick={() => onSync()}>{outdated.length === 1 ? '1 module update' : outdated.length + ' module updates'}</button>}</div>
-          {!connected ? offCell : restore === 'waiting' ? <p className="hub-empty">Reading your saved set…</p>
-            : restore && !kept?.length ? <p className="hub-empty">The saved module list is unavailable.</p>
-            : !kept ? <p className="hub-empty">Update the base to see what it keeps.</p> : !kept.length ? <p className="hub-empty">No modules. Sync a module set to put some on it.</p>
-            : <ul className="hub-history">{kept.map(module => { const id = dt2ModuleId(module)
+          {!connected && !undoUnknown ? offCell : restore === 'waiting' ? <p className="hub-empty">Reading your saved set…</p>
+            : restore && !shownModules?.length && !undoTrial ? <p className="hub-empty">The saved module list is unavailable.</p>
+            : !shownModules ? <p className="hub-empty">Update the base to see what it keeps.</p>
+            : !shownModules.length ? <p className="hub-empty">{undoUnknown ? 'No modules in the last confirmed set.' : 'No modules. Sync a module set to put some on it.'}</p>
+            : <ul className="hub-history">{shownModules.map(module => { const id = dt2ModuleId(module)
               return <li key={module.id}><span className={'unit-led is-' + (module.live ? 'on' : 'off')} aria-hidden="true" /><span className="hub-history-name"><strong>{name(id)}</strong></span>
-                <span className="hub-history-end"><small>{restore ? (module.live ? 'active' : 'inactive') : !module.sha ? 'on trial' : outdated.includes(id) ? 'update available' : module.on ? 'kept' : 'switched off'}</small></span></li> })}</ul>}
+                <span className="hub-history-end"><small>{undoUnknown || undoTrial ? (module.live ? 'active' : 'inactive') : restore ? (module.live ? 'active' : 'inactive') : !module.sha ? 'on trial' : outdated.includes(id) ? 'update available' : module.on ? 'kept' : 'switched off'}</small></span></li> })}</ul>}
         </section>
       </div>,
       setup: <>
@@ -200,7 +205,7 @@ export function Dt2Hub({ view, link: given, sets, selectedId, header, grid, onSe
           {restore || newer || preview || (compatible && localInstall) || localProblem ? null : connected || status === 'stock'
             ? <button type="button" className={'button ' + (status === 'stock' || needsBase ? 'button-primary' : 'button-quiet')} onClick={onInstall}><Icon name="download" size={16} />{status === 'stock' ? 'Install the base' : needsBase || compatible ? 'Update the base' : 'Install the base again'}</button>
             : <div className="hub-base-actions">{busy ? <button type="button" className="button button-primary" disabled>Connecting…</button> : status !== 'unsupported' && <button type="button" className="button button-primary" onClick={() => void (status === 'busy' ? link.retry() : link.connect())}>{status === 'busy' ? 'Try again' : 'Connect'}</button>}
-              {!busy && status !== 'busy' && !localInstall && <button type="button" className="button button-quiet" onClick={onInstall}><Icon name="download" size={16} />Install the base</button>}</div>}
+              {!busy && !undoUnknown && status !== 'busy' && !localInstall && <button type="button" className="button button-quiet" onClick={onInstall}><Icon name="download" size={16} />Install the base</button>}</div>}
           <p className="link-hint">{DT2_BACK_TO_STOCK} To start once without modules, hold SETTINGS while switching it on. <a className="text-button" href="#faq/digi-recovery">If it won’t start</a></p>
         </section>}
         <BaseChangelog machine="digitakt-ii" />
