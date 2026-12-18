@@ -238,7 +238,7 @@ export function Dt2BaseDialog({ link, update, hostedBase, diagnosticsStep, onSte
   const buildAction = source === 'host' ? 'Getting the base…' : ready ? 'Building the base…'
     : firmware.hostedLoading ? 'Getting the OS…' : checking ? 'Checking…' : 'Continue'
   const confirmLine = state.status === 'unsupported' ? 'This browser can’t use MIDI, so it can’t check the unit. Open this page in Chrome or Edge on a computer.'
-    : awaitingModules ? 'The base is installed. Waiting for your kept modules and effects to finish loading…'
+    : awaitingModules ? 'The base is installed. Waiting for your saved modules and effects to finish loading…'
     : differentSet ? 'The base is running, but the installed modules differ from the saved list. Check the modules on the unit before syncing.'
     : current && changed && restore === 'incomplete' ? 'The new base is running. ' +
       (state.identity?.dt2RestoreMessage ?? 'The unit did not restore every module. Restart without holding SETTINGS, then check again.')

@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.1.1-experimental",
+    "date": "2026-12-17",
+    "changes": [
+      "Fixed: with LFO View ON, TRACK + UP/DOWN did nothing in Play Modes. Both modules now work side by side.",
+      "LFO View takes UP and DOWN only when you press them first. Hold another key first and they do what they did without LFO View.",
+      "This also holds while UP or DOWN is latched; the latch stays on, and FUNC + UP/DOWN still ends it."
+    ]
+  },
+  {
     "version": "0.1.0-experimental",
     "date": "2026-12-11",
     "changes": [

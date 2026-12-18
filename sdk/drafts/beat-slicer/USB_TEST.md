@@ -48,14 +48,12 @@ Host failure-path checks:
 python3 -B sdk/drafts/beat-slicer/test_usb_probe.py
 ```
 
-## Reviewed USB trial
+## Reviewed USB check
 
-The developer MCP currently refuses this unlisted diagnostic package. Keep that
-refusal: use MCP for read-only unit status and the private developer client below
-for the probe. Do not substitute the long-lived session’s `try FILE` command:
-it accepts immediately. The probe client uses the same source-built frontend package validator,
-OctatrackLink, real self-test and Undo as MCP. It never Keeps and does not change
-the MCP's package allowlist.
+The developer MCP refuses this unlisted diagnostic package. Use MCP for
+read-only status and this private client for the probe. It runs the frontend
+package validator and self-test, then restores the original set automatically.
+Never install this probe or add it to the MCP package allowlist.
 
 With the MKII available, stop playback/recording and connect its Modwerk USB
 interface. Use a bridge/socket this session owns or is explicitly sharing;
@@ -64,32 +62,32 @@ do not stop another session's bridge. No flash or power cycle is needed.
 First review only; this performs no writes:
 
 ```sh
-node sdk/drafts/beat-slicer/trial_usb_probe.mjs \
+node sdk/drafts/beat-slicer/verify_usb_probe.mjs \
   --build-dir /PRIVATE/probe --socket /PRIVATE/bridge.sock \
   --review /PRIVATE/review.json
 ```
 
-After explicitly authorizing this exact trial, repeat within 60 seconds with
-`--trial`. The client rechecks package/source/SDK hashes, base, active identity
+After explicitly authorizing this exact check, repeat within 60 seconds with
+`--verify`. The client rechecks package/source/SDK hashes, base, active identity
 and complete inventory. It refuses replacement of an existing probe. It runs
 an actual device self-test, requires a passed record, checks the planner's PASS
-value, shows the result for five seconds and Undoes. The self-test adds its own
-runtime; the whole trial is longer than five seconds.
+value, shows the result for five seconds and restores the starting set.
 
 ```sh
-node sdk/drafts/beat-slicer/trial_usb_probe.mjs \
+node sdk/drafts/beat-slicer/verify_usb_probe.mjs \
   --build-dir /PRIVATE/probe --socket /PRIVATE/bridge.sock \
-  --review /PRIVATE/review.json --trial
+  --review /PRIVATE/review.json --verify
 ```
 
-Success requires the original active identity and inventory after Undo.
+Success requires the original active identity and inventory after the check.
 `hardware.private.json` records observed self-test and diagnostic results only
 after that verification. Confirm PLANNER PASS on the unit separately; the value
 alone does not prove rendered pixels or that the module remains installed.
-An ordinary error attempts Undo. A disconnected unaccepted trial relies on the
+If the probe fails, the client still attempts to restore the starting set.
+A lost connection relies on the
 base's existing timeout recovery and still needs baseline verification.
 
 This first probe qualifies only package loading, planner execution, display and
-trial/Undo on the named source/base. It does not qualify live source ownership,
-Apply, audible slice playback, Keep, card saving or physical reboot persistence.
+restoration on the named source/base. It does not qualify live source ownership,
+Apply, audible slice playback, card saving or physical reboot persistence.
 Those remain in [the integration requirements](INTEGRATION.md).

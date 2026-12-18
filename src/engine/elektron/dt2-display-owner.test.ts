@@ -10,7 +10,7 @@ vi.mock('./dt2-base', async original => ({
   ...await original<typeof import('./dt2-base')>(), dt2CanSyncFx: () => true,
 }))
 vi.mock('./mc-link', async original => ({
-  ...await original<typeof import('./mc-link')>(), mcTry: unit.stage, mcUploadSession: unit.hello,
+  ...await original<typeof import('./mc-link')>(), mcPublish: unit.stage, mcUploadSession: unit.hello,
 }))
 vi.mock('./dt2-link', async original => ({
   ...await original<typeof import('./dt2-link')>(),
@@ -35,7 +35,7 @@ it.each(['removal', 'trial', 'pending', 'receiving', 'ready'])('leaves the displ
   expect(link.getState().status).toBe('ready')
   unit.missing = phase === 'removal'
   unit.hello.mockResolvedValue({ status: { base: mcUploadBase(DT2_RUN.crc), phase } })
-  await link.update('Set', [{ module: 'test', data: new Uint8Array(32) }])
+  await link.installModules('Set', [{ module: 'test', data: new Uint8Array(32) }])
   expect(unit.hello).toHaveBeenCalledTimes(unit.missing ? 0 : 1)
   expect(unit.display).not.toHaveBeenCalled()
   expect(unit.stage).not.toHaveBeenCalled()

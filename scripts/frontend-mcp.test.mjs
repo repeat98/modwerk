@@ -71,7 +71,7 @@ describe('frontend MCP protocol and isolated site workflows', () => {
     const protocol = createProtocol(service)
     expect((await protocol({ jsonrpc: '2.0', id: 1, method: 'tools/list' })).error.code).toBe(-32002)
     expect((await protocol({ jsonrpc: '2.0', id: 2, method: 'initialize' })).result.capabilities.tools).toBeDefined()
-    expect((await protocol({ jsonrpc: '2.0', id: 3, method: 'tools/list' })).result.tools.some(item => item.name === 'device_undo')).toBe(true)
+    expect((await protocol({ jsonrpc: '2.0', id: 3, method: 'tools/list' })).result.tools.some(item => item.name === 'device_install')).toBe(true)
     expect((await protocol({ jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'site_features', arguments: {} } })).result.structuredContent.beta).toBe(true)
     expect((await protocol({ jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name: 'shell', arguments: {} } })).result.isError).toBe(true)
     expect(await protocol({ jsonrpc: '2.0', method: 'notifications/initialized' })).toBeUndefined()
@@ -99,7 +99,7 @@ describe('frontend MCP protocol and isolated site workflows', () => {
       // USB Audio comes with the base (here in its default layout, the set's), so it adds no package.
       const expected = publishedUsbAudioPackage ? moduleIds : moduleIds.filter(id => id !== 'usb-audio-out-tracks-main-cue')
       expect(prepared.changes).toHaveLength(expected.length)
-      expect(prepared.changes.every(change => /^[a-f0-9]{64}$/.test(change.sha256) && change.undoSha256)).toBe(true)
+      expect(prepared.changes.every(change => /^[a-f0-9]{64}$/.test(change.sha256) && !('undoSha256' in change))).toBe(true)
     }
     await expect(service.call('site_selection', { moduleIds: ['sidechain-compressor'], usb: true, capabilities })).rejects.toThrow('latest Modwerk base')
     const cardOnly = catalogue.modules.find(module => module.machine === 'octatrack' && !module.usb)
@@ -156,7 +156,7 @@ describe('frontend MCP protocol and isolated site workflows', () => {
   it('requires explicit API/device write opt-ins and rejects caller-selected file paths', async () => {
     await expect(service.call('api_request', { path: '/forum/threads', method: 'POST', body: {}, confirm: true })).rejects.toThrow('--allow-api-writes')
     await expect(service.call('device_status')).rejects.toThrow('--device-socket')
-    await expect(service.call('device_trial', { review: 'anything' })).rejects.toThrow('--allow-device-writes')
+    await expect(service.call('device_install', { review: 'anything' })).rejects.toThrow('--allow-device-writes')
     await expect(service.call('firmware_download', { request: {} })).rejects.toThrow('--stock')
     await expect(service.call('firmware_download', { request: {}, stock: '/etc/passwd' })).rejects.toThrow('Unexpected')
     await expect(service.call('set_save', { name: 'Duplicate', moduleIds: ['everb', 'everb'] })).rejects.toThrow('unique')
