@@ -270,6 +270,12 @@ def held_header(ranges):
             '#define MW_HELD_SITES %du\nstatic const uint32_t mw_held_sites[MW_HELD_SITES][2] = {\n%s};\n' % (len(ranges), rows))
 
 
+def usb_machines(config, dev):
+    # The private candidate opts in through its archived recipe only. A
+    # developer's environment must never change the normal release package.
+    return os.environ.get('MODWERK_DT2_MACHINE_PREVIEW') == '1' if dev else config.get('usbMachines') == 1
+
+
 def dev_fx_slots(dev):
     # The release binding remains on layout 3. Development can also build
     # without the optional module source on the shared base branch.
@@ -316,7 +322,7 @@ def stage(machine, config, root, sites=None, add=True, recipe_sites=None, dev=Fa
         shutil.copytree(item, core / item.name)
     add = parts(config, add, dev, leave)
     if dt2_effects:
-        if dev and os.environ.get('MODWERK_DT2_MACHINE_PREVIEW') == '1':
+        if usb_machines(config, dev):
             add['sources'].append('../base/machine-packages.c')
             add['cflags'].append('-DMODWERK_MACHINE_PACKAGES')
             add['subscribe'].append(dict(event='ev_frame_params', fn='dt2_player_frame', order=50))
@@ -380,7 +386,7 @@ def sizes(package):
     return {name: section.get('len', section.get('size', 0)) for name, section in package['sections'].items()}
 
 
-def with_effects(data, roots, dev=False):
+def with_effects(data, roots, dev=False, machines=False):
     """The dispatcher and fixed slot contract only. Each module builds its own sound code separately."""
     if roots != ['sdk/effects']:
         raise ValueError('base.json effects: only sdk/effects is supported, not %s.' % roots)
@@ -394,7 +400,7 @@ def with_effects(data, roots, dev=False):
         part = json.loads(out.read_text())
     package = json.loads(data)
     package.setdefault('build', {})['dt2_inserts'] = part
-    if dev and os.environ.get('MODWERK_DT2_MACHINE_PREVIEW') == '1':
+    if machines:
         package['build']['dt2_machine_preview'] = 1
     return (json.dumps(package, indent=1) + '\n').encode()
 
@@ -439,7 +445,7 @@ def build(machine, stock, out, dev=False):
             data = packages[0].read_bytes()
             effects = parts(config, add, dev, leave).get('effects')
             if effects:
-                data = with_effects(data, effects, dev)
+                data = with_effects(data, effects, dev, usb_machines(config, dev))
         package = json.loads(data)
         missing = keeps(package, json.loads(reference_bytes), reference['keeps'])
         if missing:

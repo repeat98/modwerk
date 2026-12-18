@@ -2,6 +2,7 @@
 // The Digitakt II base the site builds and offers (sdk/machines/digitakt-ii/elekloader/base/version.c): a unit on an
 // older one is asked to update before a sync. dt2-base.test.ts keeps this in step with version.c.
 import { DT2_BASE_VERSION } from '../../components/base-releases.ts'
+import { dt2Preview } from './dt2-preview.ts'
 import { localInstall, sameController } from './dt2-local-install.ts'
 
 export { DT2_BASE_VERSION }
@@ -36,8 +37,17 @@ export function dt2CanSyncFx(build?: Dt2Build) {
   return build === 'preview' || build === 'compatible' || (build === 'current' && dt2BaseHasFx())
 }
 
+// Machine previews are paired to one rehearsed release controller. Older
+// FX previews, including local install experiments, cannot load their packages.
+const machineBase = import.meta.env?.MODE === 'dt2-preview' && !localInstall ? dt2Preview?.machineBase : undefined
+export function dt2CanSyncMachines(build?: Dt2Build) {
+  return !!machineBase && build === 'preview'
+}
+
 type Reading = { release: boolean; baseVersion: string | null; set: typeof DT2_RUN | null; fx?: { pending: number; failed: number } }
 export function dt2Build(read: Reading): Dt2Build {
+  if (machineBase && read.release && read.fx && read.baseVersion === machineBase.version &&
+      read.set?.crc === machineBase.crc && read.set.bytes === machineBase.bytes) return 'preview'
   const version = read.baseVersion?.split('.').map(Number) ?? []
   // The two local development images predate 0.3.0 and both identify as 0.2.1.
   const offered = localInstall ? '0.2.1' : DT2_BASE_VERSION
@@ -56,6 +66,7 @@ export function dt2Build(read: Reading): Dt2Build {
     if (import.meta.env?.MODE === 'dt2-preview' && read.set.crc === 0x03e93525 && read.set.bytes === 144324) return 'compatible'
   }
   const previousPreview = import.meta.env?.MODE === 'dt2-preview' && !localInstall && !read.release && read.baseVersion === '0.2.1'
+  if (machineBase) return 'replace'
   if (!read.set || (read.baseVersion !== offered && !previousPreview)) return 'replace'
   if (localInstall) return sameController(read, localInstall.target) ? 'preview' : 'replace'
   if (read.release && read.set.crc === DT2_RUN.crc && read.set.bytes === DT2_RUN.bytes) return 'current'

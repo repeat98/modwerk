@@ -152,7 +152,7 @@ export function dt2RegisteredMachines(name: string, mod: ParsedMod, stockMain?: 
 export async function planDt2MachineParts(
   sharc: Uint8Array, machines: readonly Dt2Machine[], parts: readonly Dt2SharcPart[], frameReceivers: readonly number[] = [], usb = false,
 ): Promise<Dt2RenderPlan | null> {
-  if (!machines.length && !parts.length && !frameReceivers.length) return null
+  if (!usb && !machines.length && !parts.length && !frameReceivers.length) return null
   for (const machine of machines) {
     if (!Number.isInteger(machine.type) || machine.type < DT2_FIRST_ADDED_TYPE || machine.type >= DT2_FIRST_ADDED_TYPE + DT2_ADDED_TYPES) {
       throw new Error(machine.module + ': machine type ' + machine.type + ' is not one of 7-10')
@@ -207,7 +207,7 @@ export async function composeDt2MachineBuild(stockBytes: Uint8Array, kitBuildByt
     const build = (document as { build?: { dt2_machine_preview?: number; dt2_inserts?: { version?: number } } }).build
     if (build?.dt2_machine_preview === undefined) return false
     if (build.dt2_machine_preview !== 1 || ![3, 4].includes(build.dt2_inserts?.version ?? 0))
-      throw new Error('USB machines require the matching development base and package receiver')
+      throw new Error('USB machines require the matching base and package receiver')
     return true
   })
   const insertPlan = inserts.length ? await planDt2InsertPart(sharc, inserts[0], usb) : null

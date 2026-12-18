@@ -9,7 +9,7 @@ import type { VendorIdentity } from '../engine/elekloader/upload-usb'
 import { baseOutdated, moduleSetReview, moduleUpdates, USB_MODULE_IDS, type ModuleSetError } from '../engine/elekloader/module-set'
 import { DT2_PACKAGES, dt2ModuleUpdates, dt2Review } from '../engine/elektron/dt2-module-set'
 import { dt2Preview } from '../engine/elektron/dt2-preview'
-import { dt2BaseOutdated, dt2CanSyncFx } from '../engine/elektron/dt2-base'
+import { dt2BaseOutdated, dt2CanSyncFx, dt2CanSyncMachines } from '../engine/elektron/dt2-base'
 
 export type SyncReview = { changes?: InventoryChanges; updates?: string[]; needsSync: boolean; problem?: ModuleSetError | Error }
 export type SyncMachine = {
@@ -54,6 +54,9 @@ export const DT2_SYNC: SyncMachine = {
     ? { needsSync: false, problem: new Error('Waiting for the Digitakt II to load the installed modules…') }
     : identity?.dt2Restore === 'incomplete'
     ? { needsSync: false, problem: new Error(identity.dt2RestoreMessage ?? 'The Digitakt II couldn’t confirm its saved modules. Check the +Drive before syncing.') }
+    : dt2Preview?.machineBase && !dt2CanSyncMachines(identity?.dt2Build) &&
+      dt2Preview.packages.some(row => set.moduleIds.includes(row.id) || inventory.moduleIds.includes(row.id))
+    ? { needsSync: false, problem: new Error('Connect the Digitakt II running the matching USB machine candidate.') }
     : !dt2CanSyncFx(identity?.dt2Build) && set.moduleIds.some(id => dt2Effects.has(id))
     ? { needsSync: false, problem: new Error('Check Setup for a Digitakt II base that supports these effects.') }
     : dt2Review(set, inventory),

@@ -70,8 +70,9 @@ const overridden = new Set(previewModules.map(mod => mod.id))
 const registered = MACHINE_MODULES.modules.filter(mod => mod.machine !== 'digitakt-ii' || !overridden.has(mod.id))
 const documents = [...registered, ...previewModules] as (ModwerkModule & Pick<DigiMod, 'patchSites'>)[]
 export const DIGI_MODS: DigiMod[] = documents.filter((module): module is ElemodModule => module.platform.kind === 'elemod').map(module => {
-  const allocation = module.machine === 'digitakt-ii' && !overridden.has(module.id)
-    ? dt2Packages.packages.find(row => row.id === module.id && row.version === module.version)?.runtimeBytes : undefined
+  const packages = overridden.has(module.id) ? dt2Preview?.packages : dt2Packages.packages
+  const allocation = module.machine === 'digitakt-ii'
+    ? packages?.find(row => row.id === module.id && row.version === module.version)?.runtimeBytes : undefined
   const original = PORT_AUTHORS[module.machine + '-' + module.id]
   const { github, name } = original ?? module.author
   const [libraryCategory, type] = libraryClassification(module.machine, module)
