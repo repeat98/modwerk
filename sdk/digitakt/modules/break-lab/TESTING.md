@@ -1,6 +1,6 @@
 # BREAK_LAB testing
 
-Version `0.1.0-experimental`. Results below are what was observed; anything not listed is not tested. **It has not run on a unit yet:** everything here is host tests and the digiemu emulator.
+Version `0.1.0-experimental`. Results below are what was observed; anything not listed is not tested. It has run once on the developer's unit, in the FV08 combination (stage 2 below); everything else here is host tests and the digiemu emulator.
 
 BREAK_LAB was split out of the author's MIDI FX on 18 December 2026. Its SLICE, SLICE 2, hand slice and waveform code is MIDI FX's from FX16, so the emulator results recorded for them in `../midi-fx/TESTING.md` (items 6, SLICE to TRACK, FX11–FX15) ran the same code inside MIDI FX. They are not repeated here as BREAK_LAB results.
 
@@ -40,21 +40,28 @@ Not run with `npm run test:procedure`: the Digitakt mk1 has no USB link and no e
 | FX steps, PRB, RND, LINK, FREEZE | a step not chosen must play as it is | host tests; not run with BREAK_LAB in the emulator | partly (host) |
 | Tracks longer than 16 steps | FX steps repeat per block of 16 | — | not run |
 | Swing, track speed below or above 1x, tempo change while playing | it locks steps before they play | — | not run: to the developer (stage 2) |
-| Pattern change while playing | the locks of the pattern before must go back | — | not run: to the developer (stage 2) |
+| Pattern change while playing | the locks of the pattern before must go back | stage 2, FV08 | no halt (unit); the pattern before not inspected |
 | Hand edits near the playhead while playing | an edit must not be undone when the locks go back | — | not run: to the developer (stage 2) |
 | Start from MIDI clock (no PLAY key) | the first steps are locked from the playhead instead | — | not run |
 | Saving while playing | the steps around the playhead hold slice locks then | — | not run; README says to stop first |
 | Beside other Digitakt mods, DIGISLICER in particular | shared SETTINGS list, key events; DIGISLICER also works with STRT | — | not run |
-| Load | it runs every UI tick | — | not measured |
-| Sound by ear | only a person at the unit can judge | — | not run: to the developer (stage 2) |
+| Load | it runs every UI tick | stage 2, FV08, eight tracks | not measured; no stutter or slow knobs heard (unit) |
+| Sound by ear | only a person at the unit can judge | stage 2, FV08 | ORDER played the break; REV, RAND, SLICE 2, FREEZE not judged |
 
 ## Developer's test on the unit (stage 2)
 
-Nothing reported yet.
+FV08 (`5de31265…`, MIDI FX + BREAK_LAB + VOCODER on Modwerk base 5.0) on the developer's Digitakt mk1, 18 December 2026, sent with Elektron Transfer, tested in a new, empty project. Reported by the developer, item by item:
+
+- It started without a halt and the stock pages answered. SETTINGS ended with BREAK_LAB OFF and MIDI FX OFF.
+- A drum break on T8, trigs on all 16 steps. SETTINGS > BREAK_LAB showed the break's waveform with 16 slice lines. MODE ORDER, RUN, PLAY played the break.
+- MODE REV and RAND, SLICE 2 (REV 50 %, PTCH 2), RUN FREEZE and a held trig's own STRT after STOP: each sounded different, but the developer could not tell by ear whether it was right. Not counted as a pass.
+- With MIDI FX VELO RAND on the same track: the slices and the changing velocities played at once. After STOP the trigs were as before (checked on the unit, not byte for byte).
+- All eight audio tracks on BREAK_LAB RAND and MIDI FX running, PLAY: no stutter, no track dropped out, the knobs answered as usual. A pattern change while playing: no halt.
+- VOCODER: not tried yet.
 
 ## Not tested
 
-- On a unit: everything.
+- On a unit: everything but the stage 2 items above; swing, track speed and tempo changes in particular.
 - Audio output: slices were read from the lock bytes, not heard or recorded.
 - A real sample's waveform (only the synthetic loops), 32 slices on screen, ROT and DIV in the emulator.
 - Load in the emulator's timing model.
