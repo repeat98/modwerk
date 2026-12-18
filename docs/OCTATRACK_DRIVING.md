@@ -212,9 +212,10 @@ establish whether live recording started or stopped.
 `node scripts/octatrack-soak.mjs` plays a seeded run of USB MIDI at the unit (program changes and bursts of them,
 START and STOP, the crossfader, scenes, mutes, levels and FX knobs, transitions weighted most) and reads `health` after
 every operation. It stops at the first failure: a new crash or stall record, a loader stall or error, DSP frames still
-for 0.6 s, or the UI tick still for 1.5 s. Then it reads `stall`, `crash` and `diaglog` into the run's log, which holds
-every operation, so `--replay LOG [--until N]` plays the same run again. The default is three minutes at 20 operations a
-second, about as many operations as an hour at a player's pace.
+for 0.6 s, or the UI tick still for 1.5 s. On a stall, `failure.frameTrace` keeps the last two frame counts,
+first repeat and detection with both jobs and the manager phase. A job may queue after frames stop.
+The log also holds `stall`, `crash` and `diaglog`.
+Replay with `--replay LOG [--until N]`. The default run is three minutes at 20 operations a second.
 
 Measured on an MKII on OS 1.40C, development twin `0ad7efc5` of main, 20 November 2026 (`--profile pc`, 30 s a rate,
 programs 0-3): asked for 5, 10, 20, 40 and 60 operations a second, it held 4.7, 9.4, 18.7, 32.1 and 33.8, and 87,

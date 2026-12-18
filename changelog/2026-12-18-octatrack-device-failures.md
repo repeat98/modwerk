@@ -1,0 +1,1 @@
+Octatrack developers can now see which card write or read failed in `diaglog`. The soak log keeps the DSP job states around a playback stall so you can check whether a job was already waiting when the frames stopped.
