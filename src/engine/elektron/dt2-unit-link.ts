@@ -149,14 +149,20 @@ function afterChange(before: readonly Dt2SetModule[], { data, removes }: SetChan
 // ACCEPT acknowledges the running copy. setstore.c uses that same upload buffer
 // on a later tick to write to the +Drive. Verify it before reusing the buffer.
 export async function awaitDt2Saved(call: McCall, expected: readonly Dt2SetModule[], base: Dt2Identity, save: boolean) {
+  // The controller can save its own modules without a sound loader. Once
+  // a machine receiver participates, never accept a missing final status.
+  let machine = !!base.fx && dt2CanSyncMachines(dt2Build(base))
   const end = Date.now() + 5000
   do {
     const raw = await call(IDENT), read = raw && parseDt2Ident(raw)
     if (!read?.stored || read.set?.crc !== base.set?.crc || read.set?.bytes !== base.set?.bytes ||
         dt2Build(read) !== dt2Build(base)) throw new Error('Lost contact with the Digitakt II during verification. Reconnect and check the installed modules.')
     const { result, modules } = read.stored
-    if (read.fx?.machines && read.fx.failed) throw new Error(dt2RestoreMessage(read))
-    if (dt2CanSyncMachines(dt2Build(base)) && !read.fx?.machines && (!raw || !machineReadyLayout(raw)))
+    if (read.fx?.machines) {
+      machine = true
+      if (read.fx.failed) throw new Error(dt2RestoreMessage(read))
+    }
+    if (machine && !read.fx?.machines && (!raw || !machineReadyLayout(raw)))
       throw new Error('The sound chip did not confirm the machine transfer.')
     if (read.fx?.failed) throw new Error('The sound chip could not restore the effects. Check the installed modules.')
     if (!read.fx?.pending && result !== 'waiting' && result !== 'not saved') {
