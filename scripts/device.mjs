@@ -61,7 +61,7 @@ import { confirmUsbRollback } from './usb-rollback-confirmation.mjs'
 import { recover, recoverUnconfirmed } from './upload-recovery.mjs'
 import { findVendorInterface, RuntimeFeature, UsbVendorTransport } from '../src/engine/elekloader/upload-usb.ts'
 import { DEVICE_LOG_PAGE, DEVICE_LOG_PAGES, DEVICE_LOG_REQUEST, describeDetail, describeUsbGone, freezeSamples, freezeStack, parseDeviceLog, restartSeen } from '../src/engine/elekloader/device-log.ts'
-import { DSP_REPORT_NAMES as REPORT_NAMES, describeStallFrames, describeStallPackets } from '../src/community/octatrack-diagnostics-contract.ts'
+import { DSP_REPORT_NAMES as REPORT_NAMES, describeSaveFailure, describeStallFrames, describeStallPackets } from '../src/community/octatrack-diagnostics-contract.ts'
 import { encodeModuleSet, frameCostTable } from '../src/engine/elekloader/set-package.ts'
 import { diagnostics, removal, runLifecycle, runtimePackage, ENTRY } from '../src/dev/octatrack-usb-lifecycle.ts'
 import { describeRefusal } from './loader-refusals.mjs'
@@ -72,7 +72,7 @@ import { trialVerdict } from '../src/dev/trial-verdict.ts'
 import { Bench, benchEndpoint, device, enumerate, requestServer, shareBench } from './usb-bench.mjs'
 import { sequenceDrives, takeUnitTurn } from './unit-queue.mjs'
 import { bootOverPendingUpdate, stageRefusal } from './octatrack-step-base.mjs'
-import { cardWriteNote, cardWriteVerdict, MWVS_STATUS_BYTES, MWVS_STATUS_REQUEST, mwvsPending } from './octatrack-card-write.mjs'
+import { cardSetLine, cardWriteNote, cardWriteVerdict } from './octatrack-card-write.mjs'
 import { describeDsp, describeStream, describeStreamRead, parseStreamReadReply, parseStreamReply, STREAM_DSP_BITS, STREAM_OPS, STREAM_READ_OPS,
   STREAM_READ_REPLY_BYTES, STREAM_READ_REQUEST, STREAM_REPLY_BYTES, STREAM_REQUEST } from './stream-probe.mjs'
 
@@ -612,7 +612,8 @@ async function run(sequence, until = Infinity) { // serve: past its time limit a
     else if ((m = /^hold:(\d)$/.exec(step))) await devIn(22, Number(m[1]), 1) // development bases: host frames wait N seconds, as after a boot
     else if (step === 'saved') { // the self-test record's card set, read without starting a test (modset.c's result)
       const b = Buffer.from(await devIn(21, 0, 96))
-      console.log(`card set ${b.readUInt32BE(60)}, ${b.readUInt32BE(64)} modules saved, ${b.readUInt32BE(68)} live`)
+      const record = { saved: b.readUInt32BE(60), savedCount: b.readUInt32BE(64), live: b.readUInt32BE(68) }
+      console.log(cardSetLine(record, await transport.cardWrite().catch(() => undefined)))
     }
     else if (step === 'selftest' || step === 'selftest:trace') { // dsp.c's self-test (PROJ > MODWERK > SELF TEST): started, then read until it is done
       // :trace prints each read beside the CPU meter's latest half-second window (development bases), to see what a peak was
@@ -650,12 +651,14 @@ async function run(sequence, until = Infinity) { // serve: past its time limit a
       if (!log) console.log('diaglog: no log yet')
       else {
         console.log(`diaglog boot ${log.boot} seq ${log.seq}: ${log.incidents.length} incidents, ${log.loads.length} loads`)
+        const setIds = r => r.a + ' [' + [...r.machines, ...r.fx, ...r.keys].slice(0, 4 * r.a).map((b, i, all) => i % 4 ? '' : all.slice(i, i + 4).map(x => x.toString(16).padStart(2, '0')).join('')).filter(Boolean).join(' ') + ']'
         for (const r of log.incidents) if (r.kind === 'freeze_pc') console.log(`  #${r.seq} boot ${r.boot} +${r.second}s freeze_pc: ` +
           freezeSamples(r).map(s => `0x${s.pc.toString(16)}${withName(namesFor(identity.base), s.pc)} level ${s.level} in ${s.task}`).join('; ') +
           freezeStack(r).map((w, i) => `${i ? '' : '; its stack held'} 0x${w.toString(16)}${withName(namesFor(identity.base), w)}`).join(''))
+        else if (r.kind === 'set' && r.tempo24 === 0x104) console.log(`  #${r.seq} boot ${r.boot} +${r.second}s set a=${setIds(r)} ${describeSaveFailure(r)}`)
         else if (r.kind === 'usb_gone') console.log(`  #${r.seq} boot ${r.boot} +${r.second}s usb_gone: ${describeUsbGone(r)}`)
         else if (r.kind === 'detail') console.log(`  #${r.seq} boot ${r.boot} +${r.second}s detail: ${describeDetail(r)}`)
-        else console.log(`  #${r.seq} boot ${r.boot} +${r.second}s ${r.kind} a=${r.kind === 'base' ? r.a.toString(16).padStart(8, '0') : r.kind === 'set' ? r.a + ' [' + [...r.machines, ...r.fx, ...r.keys].slice(0, 4 * r.a).map((b, i, all) => i % 4 ? '' : all.slice(i, i + 4).map(x => x.toString(16).padStart(2, '0')).join('')).filter(Boolean).join(' ') + ']' : r.a} cpu ${r.cpu / 10}% T1-4 ${r.dsp1to4 / 10}% T5-8 ${r.dsp5to8 / 10}% ` +
+        else console.log(`  #${r.seq} boot ${r.boot} +${r.second}s ${r.kind} a=${r.kind === 'base' ? r.a.toString(16).padStart(8, '0') : r.kind === 'set' ? setIds(r) : r.a} cpu ${r.cpu / 10}% T1-4 ${r.dsp1to4 / 10}% T5-8 ${r.dsp5to8 / 10}% ` +
           `${r.playing ? 'playing' : 'stopped'} tempo ${(r.tempo24 / 24).toFixed(1)} screen 0x${r.screen.toString(16)} keys ${r.keys.filter(k => k !== 255).map(k => k.toString(16)).join(',')} ` +
           `fx ${r.fx.map(f => f.toString(16)).join(',')} machines ${r.machines.join(',')}`)
         for (const r of log.loads.slice(-6)) console.log(`  #${r.seq} boot ${r.boot} min ${r.minute} cpu ${r.cpu.map(v => v / 10).join('/')}% T1-4 ${r.dsp1to4.map(v => v / 10).join('/')}% ` +
@@ -688,6 +691,9 @@ async function run(sequence, until = Infinity) { // serve: past its time limit a
       const w = await statusWords(), [stopped] = await devIn(6, 0, 2)
       const record = async (at, magic) => { const b = await mem(at, 8), v = new DataView(b.buffer, b.byteOffset, 8); return v.getUint32(0) === magic ? v.getUint32(4) : 0 }
       console.log(JSON.stringify({ health: { frames: w(1), stalls: w(11), errors: w(10), ticks: w(15), cpu: w(66), crash: await record(0x100ff800, 0x4d574352),
+        // Same report as the frame count. A later stall record may already show jobs queued after the stop (#2289).
+        dsp: { phase: w(2), job0: w(3) | 0, job1: w(4) | 0, manager: w(14) & 255,
+          frameState: w(34), frameBusy: w(35), edmaErrors: w(42) },
         stall: await record(0x100ff900, 0x4d575354), playing: !stopped, pattern: [...await mem(0x800065bd, 4)] } })) // bank, pattern, then the queued ones
     }
     else if (step === 'stats') { const w = await statusWords(); console.log(`stats cpu ${w(66)} T1-4 ${w(69)}/${w(70)} T5-8 ${w(67)}/${w(68)} passes ${(w(76) / 1024).toFixed(1)} ${(w(77) / 1024).toFixed(1)}`) }
@@ -738,16 +744,12 @@ async function trial(session, pkg, rows = 1) {
 /** A Keep is live at once and on the card only once the unit's card gate opens (octatrack-card-write.mjs): watch the
  * self-test record and the MWVS pending bit for up to 20 s, as long as the site waits after its Keep, and say what it saw. */
 async function keptOnCard(before) {
-  const mwvs = async () => {
-    const reply = await unit.controlTransferIn({ requestType: 'vendor', recipient: 'interface', request: MWVS_STATUS_REQUEST, value: 0, index }, MWVS_STATUS_BYTES)
-    return reply.status === 'ok' && reply.data ? mwvsPending(new Uint8Array(reply.data.buffer, reply.data.byteOffset, reply.data.byteLength)) : undefined
-  }
   let verdict = 'unknown'
   // Keep watching through a read error or a failed write: the base retries a failed write within ten seconds.
   for (const start = Date.now(); Date.now() - start < 20_000 && !interrupt.signal.aborted; await wait(500)) {
     const record = await transport.selftest(false).catch(() => undefined)
     if (!record) continue
-    verdict = cardWriteVerdict(record, await mwvs().catch(() => undefined), before)
+    verdict = cardWriteVerdict(record, await transport.cardWrite().catch(() => undefined), before)
     if (verdict === 'saved' || verdict === 'too-big' || verdict === 'unknown') break
   }
   console.log(cardWriteNote(interrupt.signal.aborted ? 'unknown' : verdict))

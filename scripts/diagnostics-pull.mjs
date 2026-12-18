@@ -16,7 +16,7 @@ import { chmodSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from '
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { DIAGNOSTIC_USB_EVENTS, DSP_REPORT_NAMES, DT2_BASE_GUIDE_STEPS, describeBrake, describeDetail, describeStallFrames, describeUsbGone, freezeSamples, freezeStack, usbGone } from '../src/community/octatrack-diagnostics-contract.ts'
+import { DIAGNOSTIC_USB_EVENTS, DSP_REPORT_NAMES, DT2_BASE_GUIDE_STEPS, describeBrake, describeDetail, describeSaveFailure as saveFailure, describeStallFrames, describeUsbGone, freezeSamples, freezeStack, usbGone } from '../src/community/octatrack-diagnostics-contract.ts'
 import { USB_AUDIO_MODULE } from '../src/config/usb-audio.ts'
 import { crashNames, namesFor, withName } from '../src/dev/address-names.ts'
 // The pipeline may not import the maintenance bot's policy.mjs (npm run licenses:check), so it names the owner itself.
@@ -98,17 +98,7 @@ const refusedPool = r => {
   return (check ? `, by ${r.tempo24 === 2 && check === 2 ? 'its DSP claims meeting a delay buffer' : REFUSED_CHECKS[check] ?? 'check ' + check}` : '') +
     `, module memory ${Math.round(used / 64)} KiB used, largest free block ${(largest / 64).toFixed(1)} KiB`
 }
-/** A failed save's set record from the base after 0.8.6 on (modset.c SAVE_FAIL, #2255): the step of store() that failed, what
- * stock's call gave there and the sector in the module field, the bytes it wrote and the file's length before in the pool
- * fields, and 1 + the file in the check. */
-const SAVE_STEPS = ['', 'opening the file to write', 'the card gate closing (playing or a card job)', 'writing a sector', 'closing it after the write',
-  'opening it to read back', 'reading a sector back', 'a sector reading back different', 'closing it after the read back']
-export const saveFailure = r => {
-  const step = r.screen & 0xff, code = (r.screen >> 8 & 0xff) << 24 >> 24, sector = r.screen >>> 16, check = r.dsp1to4 & 0xff
-  const bytes = (r.cpu + (r.dsp1to4 >> 8 & 15) * 65536) * 16, had = (r.dsp5to8 + (r.dsp1to4 >> 12 & 15) * 65536) * 16
-  return `save to MODWERK${check - 1}.SET failed at ${SAVE_STEPS[step] ?? 'step ' + step}` + ([2, 3, 6, 7].includes(step) ? ` (sector ${sector})` : '') +
-    (code ? `, stock gave ${code}` : '') + `; ${Math.round(bytes / 1024)} KiB to write, the file ${Math.round(had / 1024)} KiB before`
-}
+export { saveFailure }
 // diag.c stores up to fourteen package IDs in the set record. A full record can be only part of the inventory.
 const SET_ID_CAPACITY = 14
 /** A CPU record from base 0.8.2 on (diag.h): bits 16-23 are the tracks refused since the last one, each named by the
