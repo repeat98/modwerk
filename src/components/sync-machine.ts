@@ -43,7 +43,7 @@ export const OCTATRACK_SYNC: SyncMachine = {
 
 const dt2Effects = new Set([
   ...DIGI_MODS.filter(mod => mod.device === 'digitakt-ii' && mod.soundEffect).map(mod => mod.id),
-  ...dt2Preview?.packages.map(row => row.id) ?? [],
+  ...dt2Preview?.modules.filter(mod => mod.platform.kind === 'elemod' && mod.platform.build === 'effect.json').map(mod => mod.id) ?? [],
 ])
 
 export const DT2_SYNC: SyncMachine = {
@@ -55,7 +55,8 @@ export const DT2_SYNC: SyncMachine = {
     : identity?.dt2Restore === 'incomplete'
     ? { needsSync: false, problem: new Error(identity.dt2RestoreMessage ?? 'The Digitakt II couldn’t confirm its saved modules. Check the +Drive before syncing.') }
     : dt2Preview?.machineBase && !dt2CanSyncMachines(identity?.dt2Build) &&
-      dt2Preview.packages.some(row => set.moduleIds.includes(row.id) || inventory.moduleIds.includes(row.id))
+      dt2Preview.modules.some(mod => mod.category === 'machines' &&
+        (set.moduleIds.includes(mod.id) || inventory.moduleIds.includes(mod.id) || inventory.offIds?.includes(mod.id)))
     ? { needsSync: false, problem: new Error('Connect the Digitakt II running the matching USB machine candidate.') }
     : !dt2CanSyncFx(identity?.dt2Build) && set.moduleIds.some(id => dt2Effects.has(id))
     ? { needsSync: false, problem: new Error('Check Setup for a Digitakt II base that supports these effects.') }
