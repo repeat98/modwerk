@@ -8,6 +8,15 @@ import { createConnection, createServer } from 'node:net'
 /** A bench socket: a Unix socket's path, or a TCP port on this computer (octatrack-usb-bridge.py on Windows, reached from WSL). */
 export const benchEndpoint = path => /^\d+$/.test(path) ? { host: '127.0.0.1', port: Number(path) } : path
 
+/** Status opens a session with one HELLO. On a lockstep DSP twin that first reply can wait a minute
+ * for the frame interrupt to start. Only the emulator session's own socket gets the longer deadline. */
+export function uploadTimeoutMs(command, socket, env = process.env) {
+  if (command === 'flash') return 180000
+  if (command === 'boot') return 60000
+  if (command === 'status' && env.MODWERK_UNIT === 'emulator' && socket && socket === env.MODWERK_SHARE_SOCKET) return 120000
+  return 10000
+}
+
 /** One command, one reply line, in order. */
 export class Bench {
   constructor(path, { timeoutMs = 60000 } = {}) { // an emulated unit under --dsp runs far below real time
