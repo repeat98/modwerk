@@ -129,7 +129,8 @@ const cChar = c => "'" + (c === "'" || c === '\\' ? '\\' + c : c) + "'"
 
 /** The core_fx records, as base/fx-fixture.c holds them (mk2/fx.h's struct dt2_fx). */
 export function fxRecordsSource(effects) {
-  const records = effects.map(({ symbol, doc }) => {
+  const records = effects.map(({ symbol, doc, reserved }) => {
+    if (reserved) return 'const struct dt2_fx dt2_fx_' + symbol + ' = { 0 };'
     const all = [...doc.main, ...doc.setup]
     const lists = all.flatMap((value, slot) => value?.words
       ? ['static const char *const ' + symbol + '_w' + slot + '[] = { ' + [...value.words.map(cString), '0'].join(', ') + ' };'] : [])
@@ -145,7 +146,7 @@ export function fxRecordsSource(effects) {
       '};'].join('\n')
   })
   const voiced = effects.filter(({ doc }) => doc.voicings)
-  const presets = voiced.length ? [
+  const presets = voiced.length || effects.some(e => e.reserved) ? [
     '#ifdef MODWERK_FX_SLOT15',
     'const uint8_t *dt2_fx_voicing(const struct dt2_fx *fx, unsigned zone)',
     '{',
@@ -163,7 +164,7 @@ export function fxRecordsSource(effects) {
     '#include "mk2/fx.h"', '', records.join('\n\n'), '', ...presets,
     '#ifdef MODWERK_FX_PACKAGES',
     'const uint32_t dt2_fx_ids[] = {',
-    ...effects.map(({ folder }) => '    0x' + createHash('sha256').update(folder).digest('hex').slice(0, 8) + 'u,'),
+    ...effects.map(({ folder, reserved }) => reserved ? '    0u,' : '    0x' + createHash('sha256').update(folder).digest('hex').slice(0, 8) + 'u,'),
     '};', '#endif', ''].join('\n')
 }
 

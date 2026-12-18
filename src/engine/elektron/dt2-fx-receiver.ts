@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { machineReady, machineSlots } from './dt2-machine-slots.ts'
 import { assembleSharc } from './sharc-asm.ts'
-import { FX_LAST_BYTES, FX_L1_END, FX_SCAT_OFFSET, FX_BYTES, FX_START, FX_TAGS, FX_WIDE, FX_WIDE_BYTES } from './dt2-fx-slots.ts'
+import { FX_QVERB, FX_DEV_TAGS, FX_LAYOUT5_TAGS, FX_LAST_BYTES, FX_L1_END, FX_SCAT_OFFSET, FX_BYTES, FX_START, FX_TAGS, FX_WIDE, FX_WIDE_BYTES } from './dt2-fx-slots.ts'
 
 // The SHARC+ programming reference (chapters 8, 9 and 32) requires L1 execution
 // during cache maintenance and twelve unrelated 48-bit instructions after an MMR
@@ -63,8 +63,10 @@ function machinePackets() {
 nextmachine${i}:`).join('')
 }
 
-export function fxReceiver(base: number, reply: number[], reset: string, extended = false, usb = false) {
-  const token = base + FX_TAGS.length + Number(extended), cursor = token + 1, total = token + 2
+export function fxReceiver(base: number, reply: number[], reset: string, extended: boolean | 5 = false, usb = false) {
+  const wide = extended === 5
+  const extra = usb || wide
+  const token = base + (wide ? FX_LAYOUT5_TAGS.length : extended ? FX_DEV_TAGS.length : FX_TAGS.length), cursor = token + 1, total = token + 2
   // Hash both incoming and stored words. The write acknowledgement includes
   // the checksum, position and token, so a lost reply only retries its packet.
   const hash = (label: string, count: number) => `
@@ -98,9 +100,20 @@ ${hash('fxhash', 11)}
   R2 = DM(M0, I0)
   M0 = 3
   R3 = DM(M0, I0)
-  R4 = ${usb ? '0xfff0001f' : '0xfff8001f'}
+  R4 = ${extra ? '0xfff0001f' : '0xfff8001f'}
   R4 = R2 AND R4
-  IF NE JUMP done${usb ? machinePackets() : ''}
+  IF NE JUMP done${usb ? machinePackets() : ''}${wide ? `
+  R4 = ${FX_QVERB.code - FX_START}
+  COMP(R2, R4)
+  IF LT JUMP fxarena
+  R7 = ${FX_QVERB.code + FX_QVERB.bytes - FX_START}
+  COMP(R2, R7)
+  IF GE JUMP done
+  R5 = R2 - R4
+  R7 = ${FX_QVERB.bytes}
+  I2 = ${4 * (base + FX_DEV_TAGS.length)}
+  JUMP fxreset
+fxarena:` : ''}
   R4 = ${FX_SCAT_OFFSET + FX_BYTES + (extended ? FX_LAST_BYTES : 0)}
   COMP(R2, R4)
   IF GE JUMP done${extended ? `
@@ -136,7 +149,7 @@ fxslot:
   I2 = R4                     // slot readiness word
   R4 = R7 - 1
   R5 = R2 AND R4
-${usb ? 'fxreset:\n' : ''}  R3 = PASS R3
+${extra ? 'fxreset:\n' : ''}  R3 = PASS R3
   IF NE JUMP fxdata
   R5 = PASS R5
   IF NE JUMP done
@@ -150,7 +163,7 @@ ${usb ? 'fxreset:\n' : ''}  R3 = PASS R3
 ${reset}
   JUMP fxack
 fxdata:
-  R4 = R2 ${usb ? '-' : 'XOR'} R5
+  R4 = R2 ${extra ? '-' : 'XOR'} R5
   R6 = DM(${token + 4})
   COMP(R4, R6)
   IF NE JUMP done

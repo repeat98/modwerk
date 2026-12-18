@@ -1,0 +1,130 @@
+--- a/base/fx-packages.h
++++ b/base/fx-packages.h
+@@ -2,7 +2,10 @@
+ #ifndef DT2_FX_PACKAGES_H
+ #define DT2_FX_PACKAGES_H
+ #include <stdint.h>
+-#ifdef MODWERK_FX_SLOT15
++#ifdef MODWERK_FX_SLOT16
++#define DT2_FX_SLOTS 16u
++#define DT2_FX_STATE_MASK 0x0fffffffu
++#elif defined(MODWERK_FX_SLOT15)
+ #define DT2_FX_SLOTS 15u
+ #define DT2_FX_STATE_MASK 0x3fffffffu
+ #else
+--- a/base/fx-packages.c
++++ b/base/fx-packages.c
+@@ -38,6 +38,7 @@
+
+ static unsigned slot_of(uint32_t module)
+ {
++    if (!module) return 0;  /* reserved row */
+     for (unsigned i = 0; i < DT2_FX_SLOTS; ++i) if (dt2_fx_ids[i] == module) return i + 1u;
+     return 0;
+ }
+@@ -64,7 +65,7 @@
+     if (!slot) return to->requires ? RUNTIME_CONFLICT : RUNTIME_OK;
+     const uint8_t *p = to->image;
+     if (to->requires != FX_FEATURE || to->flags || !p || to->image_bytes < 16u + BLOCK ||
+-        to->image_bytes > 16u + (slot == DT2_FX_MVRB ? 4u : 1u) * SLOT_BYTES || (to->image_bytes - 16u) % BLOCK ||
++        to->image_bytes > 16u + (slot == 16u ? 6u : slot == DT2_FX_MVRB ? 4u : 1u) * SLOT_BYTES || (to->image_bytes - 16u) % BLOCK ||
+ #ifdef MODWERK_FX_SLOT15
+         (slot == 15u && to->image_bytes > 16u + SLOT_BYTES / 2u) ||
+ #endif
+@@ -122,10 +123,14 @@
+     if (mp || mf) return 0xd0000000u | (mf << 16) | mp;
+ #endif
+     const uint32_t sr = modwerk_machine_mask();
+-    /* Layout 3 has a four-bit marker. Layout 4 uses 10 followed by
+-     * two fifteen-bit masks so slot 15 can never shadow another slot. */
+-    const uint32_t marker = DT2_FX_SLOTS == 15u ? 0x80000000u : 0xe0000000u;
+-    const uint32_t result = marker | failed << DT2_FX_SLOTS | pending;
++    /* Layout 5 reports every pending bit and the first failure (1..16).
++     * A failure keeps ACCEPT blocked until the offending engine is removed. */
++    unsigned first = 0;
++    for (uint32_t bits = failed; bits; bits >>= 1) {
++        ++first;
++        if (bits & 1u) break;
++    }
++    const uint32_t result = 0xc0000000u | first << 16 | pending;
+     modwerk_machine_unmask(sr);
+     return result;
+ }
+@@ -148,6 +153,7 @@
+ #ifdef MODWERK_MACHINE_PACKAGES
+         i >= DT2_FX_SLOTS ? dt2_player_start(i - DT2_FX_SLOTS) :
+ #endif
++        active == 16u ? 0x200c8000u - 0x20025000u :
+         (i + (active > DT2_FX_MVRB ? 3u : 0u)) * SLOT_BYTES;
+     if (retries && echo && reply(echo) == 0x46584131u && reply(echo + 2) == token &&
+         reply(echo + 4) == start + offset && reply(echo + 6) == check) {
+--- a/base/insert-fx.c
++++ b/base/insert-fx.c
+@@ -33,7 +33,7 @@
+ #include "fx-steps.h"
+ #ifdef MODWERK_FX_PACKAGES
+ #include "fx-packages.h"
+-static unsigned int installed(unsigned int n) { return n && (dt2_fx_ready & (1u << (n - 1u))) ? n : 0; }
++static unsigned int installed(unsigned int n) { return n && n <= DT2_FX_SLOTS && (dt2_fx_ready & (1u << (n - 1u))) ? n : 0; }
+ #else
+ #define installed(n) (n)
+ #endif
+@@ -335,7 +335,8 @@
+
+ static unsigned int choice_in(const uint32_t *words, unsigned int track)
+ {
+-    return words[track >> 3] >> (4 * (track & 7u)) & 15u;
++    const unsigned code = words[track >> 3] >> (4 * (track & 7u)) & 15u;
++    return code == 12u ? 16u : code;
+ }
+
+ /* The echo in the last reply: the sound chip's held choices and the seq of the last mailbox it took. */
+@@ -366,7 +367,7 @@
+ #define SEND_SLOTS 13u
+ static const uint8_t SEND_CHANNEL[3] = { 17u, 18u, 16u }; /* stock's page order (delay, reverb, chorus) to the chip's */
+ static uint8_t send_sent[3][SEND_SLOTS], send_turn;
+-static uint8_t send_number(unsigned int s) { return core_fx_send_braked >> s & 1u ? 0u : installed(core_fx_send[s] & 15u); }
++static uint8_t send_number(unsigned int s) { return core_fx_send_braked >> s & 1u ? 0u : installed(core_fx_send[s]); }
+ static unsigned int send_pair(uint32_t *pair, unsigned int n, unsigned int k)
+ {
+     const unsigned int s = k / SEND_SLOTS, i = k % SEND_SLOTS;
+@@ -422,7 +423,7 @@
+     uint16_t cleared = 0;
+     unsigned int n = 0;
+     for (unsigned int track = 0; track < TRACKS; ++track) {
+-        const unsigned int bit = 1u << track, choice = core_fx_braked & bit ? 0u : installed(core_fx_insert[track] & 15u);
++        const unsigned int bit = 1u << track, choice = core_fx_braked & bit ? 0u : installed(core_fx_insert[track]);
+         if (choice != sent_choice[track]) {
+             sent_choice[track] = (uint8_t)choice;
+             chosen_at[track] = now;
+@@ -435,7 +436,9 @@
+             }
+             continue;
+         }
+-        wire[track >> 3] |= (uint32_t)choice << (4 * (track & 7u));
++        /* Only tracks are packed. Send-only Air Chorus leaves code 12 free. */
++        const unsigned code = choice == 16u ? 12u : choice;
++        wire[track >> 3] |= (uint32_t)code << (4 * (track & 7u));
+         const struct dt2_fx *fx = effect_of(choice);
+         uint16_t *values = (uint16_t *)((uint8_t *)data + FRAME_TRACKS + FRAME_TRACK_BYTES * track);
+         for (unsigned int i = 0; fx && i < MAIN_VALUES; ++i) {   /* a choice's step to its zone */
+--- a/base/insert-fx-setup.c
++++ b/base/insert-fx-setup.c
+@@ -861,7 +861,7 @@
+  * effect, first. */
+ static uint32_t price(const uint8_t *choice, const uint8_t *send, uint32_t braked)
+ {
+-    uint8_t on[16] = { 0 };
++    uint8_t on[DT2_FX_COUNT + 1u] = { 0 };
+     uint32_t sum = 0;
+     for (unsigned int k = 0; k < SENDS; ++k) {
+         const struct dt2_fx *e = braked >> (SEND_BRAKED + k) & 1u ? 0 : effect(send[k]);
+@@ -869,7 +869,7 @@
+     }
+     for (unsigned int t = 0; t < TRACKS; ++t) {
+         const struct dt2_fx *e = braked >> t & 1u ? 0 : effect(choice[t]);
+-        if (e) sum += on[choice[t] & 15u]++ ? e->each : e->first;
++        if (e) sum += on[choice[t]]++ ? e->each : e->first;
+     }
+     return sum;
+ }

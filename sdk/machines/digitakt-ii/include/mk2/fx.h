@@ -27,7 +27,11 @@
  * The values reach the effect as numbers 0-127, at the Octatrack's slot numbers: main[i] is index i, setup[i] is
  * index 6 + i. */
 enum {
-    DT2_FX_COUNT = 15,  /* records core_fx is read for; a choice is four bits */
+#ifdef MODWERK_FX_SLOT16
+    DT2_FX_COUNT = 16,  /* track code 12 is free because Air Chorus is send-only */
+#else
+    DT2_FX_COUNT = 15,
+#endif
     DT2_FX_VALUES = 6,  /* main values, and setup values */
 };
 
