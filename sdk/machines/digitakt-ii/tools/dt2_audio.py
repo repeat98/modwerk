@@ -53,7 +53,7 @@ def capture(path, seconds, trace=None):
 
     def callback(data, frames, timing, status):
         if trace is not None:
-            trace.callback(frames, status)
+            trace.callback(frames, status, timing)
         if status:
             errors.append(str(status))
             raise sd.CallbackAbort

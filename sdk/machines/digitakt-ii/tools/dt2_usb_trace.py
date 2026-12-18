@@ -3,6 +3,7 @@
 from collections import deque
 from contextlib import contextmanager
 import json
+import math
 import time
 
 import dt2_link as link
@@ -20,6 +21,11 @@ class Trace:
         self.audio = {}
         self.max_gap = 0
         self.first_warning = None
+        # The recorder delivers 2048 frames per callback. Keep about 11 s
+        # of timing on a long take, even if MIDI goes quiet.
+        self.blocks = deque(maxlen=256)
+        self.reply_us = None
+        self.shortest = None
 
     def now(self):
         return (time.monotonic_ns() - self.origin) // 1000
@@ -28,6 +34,15 @@ class Trace:
         if phase == 'send':
             self.requests += 1
         event = dict(us=self.now(), phase=phase, command=command, seq=seq)
+        if phase == 'reply':
+            self.reply_us = event['us']
+        elif phase == 'send' and self.reply_us is not None:
+            wait = event['us'] - self.reply_us
+            event['afterReplyUs'] = wait
+            if 'started' in self.audio and 'stopRequested' not in self.audio and self.reply_us >= self.audio['started']:
+                if self.shortest is None or wait < self.shortest:
+                    self.shortest = wait
+            self.reply_us = None
         if status is not None:
             event['status'] = status
         if received is not None:
@@ -40,13 +55,21 @@ class Trace:
             self.identities.append(item)
         self.events.append(event)
 
-    def callback(self, frames, warning):
+    def callback(self, frames, warning, timing=None):
         # No file or MIDI access here. Only the audio thread updates these.
         now = self.now()
         if self.last is not None:
             self.max_gap = max(self.max_gap, now - self.last)
         if warning and self.first_warning is None:
             self.first_warning = now
+        # PortAudio and the trace have different clock origins. Use only a
+        # difference on the stream clock. A callback may deliver old samples.
+        block = dict(frame=self.frames, frames=frames, deliveredUs=now)
+        adc = getattr(timing, 'inputBufferAdcTime', None)
+        current = getattr(timing, 'currentTime', None)
+        if adc and current and math.isfinite(adc) and math.isfinite(current) and 0 <= current - adc < 10:
+            block['estimatedInputUs'] = now - round((current - adc) * 1_000_000)
+        self.blocks.append(block)
         self.last = now
         self.frames += frames
 
@@ -57,7 +80,8 @@ class Trace:
 
     def report(self):
         return dict(startUnixMs=self.start_ms, audioUs=self.audio, requests=self.requests,
-                    identities=list(self.identities),
+                    identities=list(self.identities), inputBlocks=list(self.blocks),
+                    shortestAudioReplyGapUs=self.shortest,
                     events=list(self.events), lastInputUs=self.last, inputFrames=self.frames,
                     maxCallbackGapUs=self.max_gap, firstWarningUs=self.first_warning)
 
