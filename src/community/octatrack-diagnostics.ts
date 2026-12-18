@@ -203,9 +203,9 @@ export function collectOctatrackDiagnostics(memberId: string, link: OctatrackLin
   const unwatch = link?.subscribe(() => {
     const state = link.getState(), before = lastStatus
     lastStatus = state.status
-    // The disconnect event arrives before the link decides whether its USB Audio trial can resume.
+    // The disconnect event arrives before the link decides whether its USB Audio sync can resume.
     if (sync === 'disconnected' && !state.reconnecting) {
-      if (state.status === 'trial') sync = 'active'
+      if (state.status === 'finishing') sync = 'active'
       else {
         sync = 'idle'
         countOctatrackAction('usb_sync_failed', 'disconnected')

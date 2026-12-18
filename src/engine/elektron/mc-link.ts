@@ -298,9 +298,8 @@ export function mcRemovalPackage(name: string): Uint8Array {
   return out
 }
 
-/** Put a package on trial: staged, published and running, the previous set kept for an undo. The unit undoes it by
- * itself after ten seconds without a link request (mcUploadSession's hello is one). */
-export async function mcTry(source: McCall | UploadSession, data: Uint8Array, progress?: (received: number, length: number) => void, reviewed?: UploadStatus, signal?: AbortSignal): Promise<UploadStatus | null> {
+/** Publish a candidate. The loader restores the previous set after ten seconds without a request. */
+export async function mcPublish(source: McCall | UploadSession, data: Uint8Array, progress?: (received: number, length: number) => void, reviewed?: UploadStatus, signal?: AbortSignal): Promise<UploadStatus | null> {
   // A Digitakt II can check the session before displaying the batch. Reuse that same HELLO.
   const session = typeof source === 'function' ? await mcUploadSession(source) : source
   if (!session) return null
@@ -310,7 +309,7 @@ export async function mcTry(source: McCall | UploadSession, data: Uint8Array, pr
     throw new Error('The device changed after review. Nothing was sent.')
   await session.stage({ base: session.status.base, data, sha256: sha(data) }, { chunk: MC_UPLOAD_CHUNK, progress, signal })
   // stage checks between acknowledged chunks. A cancellation during VERIFY can
-  // still discard this candidate without publishing it or starting a trial.
+  // still discard this candidate before publishing it.
   if (signal?.aborted) {
     await session.cancel()
     signal.throwIfAborted()
@@ -319,8 +318,8 @@ export async function mcTry(source: McCall | UploadSession, data: Uint8Array, pr
   return session.startTrial()
 }
 
-export class McTrialChanged extends Error {
-  constructor() { super('The trial changed or ended. Check the installed modules before syncing again.') }
+export class McTransferChanged extends Error {
+  constructor() { super('The transfer changed or ended. Check the installed modules before syncing again.') }
 }
 
 export function mcSameTransaction(current: UploadStatus, expected: UploadStatus) {
@@ -328,22 +327,14 @@ export function mcSameTransaction(current: UploadStatus, expected: UploadStatus)
     current.currentTransaction === expected.currentTransaction && current.lastTransaction === expected.lastTransaction
 }
 
-/** Even on the same connection a sleeping tab can wake up to a different trial of the same package. */
-export function mcSameTrial(current: UploadStatus, expected: UploadStatus, allowHeld = false) {
-  return (current.phase === 'trial' || (allowHeld && current.phase === 'pending')) && mcSameTransaction(current, expected) &&
-    current.generation === expected.generation && current.active === expected.active
-}
-
-/** End a trial: keep its set, or put the previous one back; then leave upload mode. */
-export async function mcFinish(call: McCall, keep: boolean, expected: UploadStatus): Promise<UploadStatus | null> {
+/** A reconnect can find a different transfer of the same package. Only finish our own. */
+export async function mcFinish(call: McCall, save: boolean, expected: UploadStatus): Promise<UploadStatus | null> {
   const session = await mcUploadSession(call)
-  return session && mcFinishSession(session, keep, expected)
-}
-
-/** A tool retry can find the same candidate held after an interrupted ENTER. */
-export async function mcFinishSession(session: UploadSession, keep: boolean, expected: UploadStatus, allowHeld = false) {
-  if (!mcSameTrial(session.status, expected, allowHeld) || !session.adopt()) throw new McTrialChanged()
-  if (keep) { if (session.status.phase === 'trial') await session.holdTrial(); await session.accept() }
+  if (!session) return null
+  const current = session.status
+  if (current.phase !== 'trial' || !mcSameTransaction(current, expected) || current.generation !== expected.generation ||
+      current.active !== expected.active || !session.adopt()) throw new McTransferChanged()
+  if (save) { await session.holdTrial(); await session.accept() }
   else await session.rollback()
   return session.leaveUploadMode()
 }

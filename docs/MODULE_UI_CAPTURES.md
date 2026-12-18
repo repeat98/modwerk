@@ -216,7 +216,7 @@ and framebuffer data are removed by the script.
 
 `ot_emu --interactive` answers one line a command on stdin; a session script (WAVE's draft,
 `sdk/drafts/wave/tools/emu_session.py`) can then install a USB package over `--usb-host` with
-`npm run device -- try FILE --emulator --socket SOCK`. What it takes:
+`npm run device -- test FILE --emulator --socket SOCK`. What it takes:
 - `key ROW MASK` pushes the panel link's two bytes as they are, so ROW is the frame's header `0x20 | row`
   (key code `row * 8 + bit`), and `knob` takes `0x30 | encoder` (A-F = 0-5). A bare row number does nothing.
 - `--frame` is needed for a machine to render; `--mkii` opens SET DATE/TIME on a never-set clock (YES clears it).
@@ -224,13 +224,13 @@ and framebuffer data are removed by the script.
   ninth of 24 words a frame).
 - Without `--dsp` a session runs about ten times faster, for screens only (the firmware then shows DSP LOAD
   FAILED), and a package that carries a DSP engine (Analog BD) is refused at verify with loader refusal 3. Card samples do not play faithfully under the port, so compare levels against a sample on a unit.
-- A USB trial needs `--dsp --dsp-rt`, or no `--dsp` at all: under plain `--dsp` the session runs slower than real time and
+- A USB test needs `--dsp --dsp-rt`, or no `--dsp` at all: under plain `--dsp` the session runs slower than real time and
   `try` stops at "hello was not confirmed … Upload acknowledgement timed out" (Arr Rows' draft, 17 November 2026).
 - On macOS a Unix socket path is limited to 104 characters: with a longer `--usb-host` path (a scratch directory's
   often is) the emulator logs "cannot listen" and exits. Put the socket in `/tmp`.
 - A session that holds the bench itself ends after 120 wall seconds; `--usb-hold-ms` raises that.
-- From base 0.8, a package that reconnects USB (USB Audio) loses its trial about two seconds in under a scripted
-  host: the attach watchdog (#1985) takes the twin off the bus, which undoes the trial, and SETTINGS reads "NO MODULE
+- From base 0.8, a package that reconnects USB (USB Audio) loses its test package about two seconds in under a scripted
+  host: the attach watchdog (#1985) takes the twin off the bus, which restores the original set, and SETTINGS reads "NO MODULE
   HAS A SETTING". Keep the package on the emulator's scratch card before capturing its pages (USB Audio 0.4.0,
   23 November 2026).
 

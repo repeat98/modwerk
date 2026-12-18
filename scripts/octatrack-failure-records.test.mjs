@@ -41,7 +41,7 @@ it('forgets a recovered pause and includes a new loader stall only once', () => 
   expect(failure.frameTrace.map(r => r.ticks)).toEqual([0, 2, 3])
 })
 
-it('never labels a live six-module count as saved after a failed or incomplete Keep', () => {
+it('never labels a live six-module count as saved after a failed or incomplete save', () => {
   const set = { saved: 8, savedCount: 6, live: 6 }
   for (const flags of [undefined, { saving: true, failed: true }, { saving: false, failed: false }]) {
     const line = cardSetLine(set, flags)
@@ -52,7 +52,7 @@ it('never labels a live six-module count as saved after a failed or incomplete K
   const last = { ...set, saved: 7 }
   expect(cardSetLine(last, { saving: true, failed: false })).toContain('not on the card yet')
   expect(cardSetLine(last, undefined)).toContain('could not tell')
-  expect(cardSetLine(last, { saving: false, failed: false })).toContain('kept on the card')
+  expect(cardSetLine(last, { saving: false, failed: false })).toBe('card set 7, 6 in set, 6 live · saved to the card')
   expect(cardSetLine({ ...last, live: 5 }, { saving: false, failed: false })).toContain('could not tell')
   expect(cardSetLine({ ...last, saved: 1 }, { saving: false, failed: false })).toBe('card set 1, 6 in set, 6 live')
   expect(cardSetLine({ ...last, saved: 9 }, undefined)).toContain('too big')

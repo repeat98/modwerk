@@ -54,7 +54,7 @@ export type Dt2Identity = {
 }
 
 /** A module the unit runs or keeps (link.c CMD_SET): switched on, live now, and the first 16 bytes of its kept
- * package's SHA-256 in hex (empty for one on trial, not kept), to compare with a published package for updates. */
+ * package's SHA-256 in hex (empty for an unsaved module), to compare with a published package for updates. */
 export type Dt2SetModule = { id: string; on: boolean; live: boolean; sha: string }
 
 /** A refusal by the unit's link, with its status byte: a McRefused, so code that handles the Model:Cycles' handles it. */
