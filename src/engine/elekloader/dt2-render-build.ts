@@ -8,6 +8,7 @@ import {
 } from '../elektron/dt2-sharc.ts'
 import { ELE3_DEVICES } from '../elektron/ele3.ts'
 import { parseElemod, type ParsedMod } from '../elektron/elemod.ts'
+import { machineSlots } from '../elektron/dt2-machine-slots.ts'
 import { sharcProgramCounter } from '../elektron/sharc-asm.ts'
 import { preflightBuild } from './digi-preflight.ts'
 import { planDt2InsertPart, readDt2InsertPart } from './dt2-effects.ts'
@@ -149,7 +150,7 @@ export function dt2RegisteredMachines(name: string, mod: ParsedMod, stockMain?: 
  * modules' own allocations, as one plan; null when the set registers no machine and brings no sound-chip part or frame
  * receiver (the sound chip then stays stock). Types 7-10 get the selector of the stock type each stands for. */
 export async function planDt2MachineParts(
-  sharc: Uint8Array, machines: readonly Dt2Machine[], parts: readonly Dt2SharcPart[], frameReceivers: readonly number[] = [],
+  sharc: Uint8Array, machines: readonly Dt2Machine[], parts: readonly Dt2SharcPart[], frameReceivers: readonly number[] = [], usb = false,
 ): Promise<Dt2RenderPlan | null> {
   if (!machines.length && !parts.length && !frameReceivers.length) return null
   for (const machine of machines) {
@@ -159,6 +160,10 @@ export async function planDt2MachineParts(
     if (!Number.isInteger(machine.standsFor) || machine.standsFor < 0 || machine.standsFor > 6) {
       throw new Error(machine.module + ': machine type ' + machine.type + ' stands for ' + machine.standsFor + ', not a stock type')
     }
+  }
+  if (usb && machineSlots.some(s => machines.some(m => m.type === s.type) ||
+    parts.some(p => p.allocations.some(a => a.address < s.end && s.start < a.address + a.bytes.length)))) {
+    throw new Error('Linked machine overlaps a reserved USB player slot')
   }
   const types = machines.map(machine => machine.type)
   if (new Set(types).size !== types.length) throw new Error('Two modules register the same machine type')
@@ -171,7 +176,7 @@ export async function planDt2MachineParts(
   const standsFor = Array.from({ length: DT2_ADDED_TYPES }, (_, k) => machines.find(machine => machine.type === DT2_FIRST_ADDED_TYPE + k)?.standsFor ?? 0)
   const selectors = await planDt2MachineSelectors(sharc, DT2_BASE_SHARC.selectors, standsFor)
   const dispatcher = await planDt2MachinePlayers(sharc, DT2_BASE_SHARC.dispatcher, DT2_BASE_SHARC.dispatcherData,
-    DT2_BASE_SHARC.playerSlots, players, DT2_BASE_SHARC.trackTypes)
+    DT2_BASE_SHARC.playerSlots, players, DT2_BASE_SHARC.trackTypes, usb)
   const receive = await planDt2FrameReceive(sharc, DT2_BASE_SHARC.wire, DT2_BASE_SHARC.wireData, DT2_BASE_SHARC.frameSlots,
     frameReceivers.map(sharcProgramCounter))
   return combineDt2Plans(selectors, dispatcher, receive, ...parts.map(part => ({ allocations: part.allocations.map(({ address, bytes }) => ({ address, bytes })) })))
@@ -198,9 +203,16 @@ export async function composeDt2MachineBuild(stockBytes: Uint8Array, kitBuildByt
   if (inserts.length > 1) throw new Error('Two packages carry insert effects: only the base does')
   if (!machines.length && !parts.length && !inserts.length) return null
   const sharc = unpackDt2SharcSection(stock.stored.get(SHARC_SECTION))
-  const insertPlan = inserts.length ? await planDt2InsertPart(sharc, inserts[0]) : null
+  const usb = documents.some(({ document }) => {
+    const build = (document as { build?: { dt2_machine_preview?: number; dt2_inserts?: { version?: number } } }).build
+    if (build?.dt2_machine_preview === undefined) return false
+    if (build.dt2_machine_preview !== 1 || ![3, 4].includes(build.dt2_inserts?.version ?? 0))
+      throw new Error('USB machines require the matching development base and package receiver')
+    return true
+  })
+  const insertPlan = inserts.length ? await planDt2InsertPart(sharc, inserts[0], usb) : null
   const { frameReceivers = [], ...dispatch } = insertPlan ?? {}
-  const machinePlan = await planDt2MachineParts(sharc, machines, parts, frameReceivers)
+  const machinePlan = await planDt2MachineParts(sharc, machines, parts, frameReceivers, usb)
   for (const { address, bytes } of inserts[0]?.state ?? []) {
     if (machinePlan?.allocations.some(block => block.address < address + bytes && address < block.address + block.bytes.length)) {
       throw new Error('A sound-chip part overlaps the insert effects\' state')

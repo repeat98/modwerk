@@ -42,6 +42,7 @@ import argparse
 import fnmatch
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -315,6 +316,10 @@ def stage(machine, config, root, sites=None, add=True, recipe_sites=None, dev=Fa
         shutil.copytree(item, core / item.name)
     add = parts(config, add, dev, leave)
     if dt2_effects:
+        if dev and os.environ.get('MODWERK_DT2_MACHINE_PREVIEW') == '1':
+            add['sources'].append('../base/machine-packages.c')
+            add['cflags'].append('-DMODWERK_MACHINE_PACKAGES')
+            add['subscribe'].append(dict(event='ev_frame_params', fn='dt2_player_frame', order=50))
         # Only the slot metadata goes in the base. Engines are installed over USB.
         records = subprocess.check_output(['node', str(APP / 'scripts/digitakt-ii-fx-packages.mjs'), 'records',
                                            str(mods / 'base/fx-fixture.c'), *dev_fx_slots(dev)], cwd=APP)
@@ -389,6 +394,8 @@ def with_effects(data, roots, dev=False):
         part = json.loads(out.read_text())
     package = json.loads(data)
     package.setdefault('build', {})['dt2_inserts'] = part
+    if dev and os.environ.get('MODWERK_DT2_MACHINE_PREVIEW') == '1':
+        package['build']['dt2_machine_preview'] = 1
     return (json.dumps(package, indent=1) + '\n').encode()
 
 

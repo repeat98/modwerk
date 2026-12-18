@@ -72,9 +72,17 @@ static const volatile uint8_t *kit_sounds(uintptr_t kit)
     return (const volatile uint8_t *)(kit + KIT_HEADER);
 }
 
+#ifdef MODWERK_MACHINE_PACKAGES
+#include "../base/machine-packages.h"
+#endif
 static unsigned int machine_type(const volatile uint8_t *sounds, unsigned int lead)
 {
-    return sounds && lead < TRACKS ? sounds[lead * SOUND_STRIDE + TYPE_OFFSET] : 0;
+    unsigned type = sounds && lead < TRACKS ? sounds[lead * SOUND_STRIDE + TYPE_OFFSET] : 0;
+#ifdef MODWERK_MACHINE_PACKAGES
+    return dt2_player_wire_type(type);
+#else
+    return type;
+#endif
 }
 
 void core_machine_frame(unsigned int data_bytes, const void *data, unsigned int frame_bytes, const void *reply)

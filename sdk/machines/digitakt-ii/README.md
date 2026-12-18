@@ -72,6 +72,41 @@ A machine module's sound-chip player is a `.sharc` source named by `build.sharc`
 - After writing code to memory, write the data cache back before invalidating the instruction cache (the loader's part: a player never writes code).
 - An emulator run never proves SHARC code: these are silicon rules.
 
+### USB machine preview for developers
+
+The released base loads effects and controller packages. For an offline
+machine trial, use the development base and build the machine separately.
+The preview uses the existing SRC chooser and the same controls as the
+linked build.
+
+```sh
+MODWERK_DT2_MACHINE_PREVIEW=1 npm run machine:base -- digitakt-ii --stock "$OS" --dev --out "$PRIVATE/base"
+python3 -B sdk/machines/digitakt-ii/tools/build_package.py "$MODULE" --machine-preview -o "$PRIVATE/machine.mwrm"
+```
+
+Link the private base **alone**. Never add a linked machine in either USB
+slot. The preview changes the sound-chip receiver. A controller-only RAM
+boot on an older image cannot test it. Use the paired emulator. No public
+installer, Keep, project recall or physical player transfer is qualified.
+
+The package uses ABI 9 feature `0x4000`, one SAMPLE stand-in record, the
+core UI callbacks and an optional `ev_frame_params` handler. The base owns
+the display strings and reserves two menu positions at startup. An empty
+position says EMPTY and uses SAMPLE. Type 8 reserves 32 KiB starting at
+`0x200e0000`. Type 9 reserves 36 KiB starting at `0x200e8000`. The table
+in `base/machine-packages.c` binds each type to its module ID. The
+matching assembler and receiver limits live in `dt2-machine-slots.ts`.
+Neither the package nor a panel event chooses a destination address.
+
+Each transfer resets its slot, then sends the complete initial state in
+32-byte blocks over the FX channel. The private status word starts with
+hex D while either machine is pending or failed. Bits 0–1 indicate pending
+and 16–17 indicate failure. The controller waits for the last readback
+before selecting the player or running its callbacks. Test a lost last
+reply, replacement and Undo as well as a fresh trial. For the offline
+fixtures run `python3 -B -m unittest discover -s sdk/tests -p test_dt2_machine_packages.py`
+and `npx vitest run src/engine/elektron/dt2-sharc.test.ts`.
+
 ## Memory
 
 - Shared DDR: `0x47F00000–0x47F40000` (262,144 bytes for core and linked mods).

@@ -175,9 +175,15 @@ void modwerk_machine_dsp_switch(const struct runtime_dsp *from, const struct run
 /* The core's hooks, in the UI task, in position order: the first key or encoder hook that returns nonzero takes the
  * event. Reads each position once: memory a hook still runs in is not reclaimed while this task holds an address
  * inside it. */
+#ifdef MODWERK_MACHINE_PACKAGES
+#include "machine-packages.h"
+#endif
 static uintptr_t hook(unsigned position, enum runtime_event e)
 {
     const struct runtime_module *m = modwerk_runtime_module(position);
+#ifdef MODWERK_MACHINE_PACKAGES
+    if (m && !dt2_player_enabled(m->id)) return 0;
+#endif
     return m ? m->hook[e] : 0;
 }
 /* ev_tick: f(ctrl) at 30 Hz. */
