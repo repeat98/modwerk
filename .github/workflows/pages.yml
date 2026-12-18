@@ -166,7 +166,7 @@ jobs:
         env:
           # Followers hear about an author's own release 48 hours after it goes live (server/module-updates.ts).
           MODWERK_AUTHOR_RELEASE_MODULES: ${{ needs.approval.outputs.author-modules }}
-          VITE_COMMUNITY_API_URL: ${{ vars.COMMUNITY_API_URL }}
+          VITE_COMMUNITY_API_URL: ${{ vars.WEBSITE_API_URL || vars.COMMUNITY_API_URL }}
           VITE_REPOSITORY_URL: ${{ github.server_url }}/${{ github.repository }}
       # A tab opened before this release still asks for the previous module versions' clips and screenshots.
       - name: Keep the module media this release drops for a week, copied from the live site
@@ -258,3 +258,6 @@ jobs:
         run: node scripts/sync-module-releases.mjs "$RUNNER_TEMP/module-release-inventory/module-releases.json"
         env:
           COMMUNITY_API_URL: ${{ vars.COMMUNITY_API_URL }}
+      - name: Verify the deployed site and sign-in route
+        if: vars.WEBSITE_API_URL == 'https://modwerk.app/api'
+        run: node scripts/release-site-headers.mjs

@@ -390,6 +390,54 @@ with tempfile.TemporaryDirectory() as tmp:
     key(KEY_UP, 0)
     key(3, 0)
 
+    # another key held first: [UP]/[DOWN] are stock's or another module's, to their release
+    for name, other in (('[TRACK 1]', 0x10), ('[TRACK 8]', 0x17), ('[CUE]', 0x2a), ('[REC]', 0x29), ('[TEMPO]', 0x18)):
+        for arrow in (KEY_UP, KEY_DOWN):
+            fresh()
+            draw()
+            key(other)
+            went = key(arrow) == 0 and key(arrow, 2) == 0 and m.lv_mod_key() == 0
+            key(other, 0)
+            went = went and key(arrow, 2) == 0 and key(arrow, 0) == 0 and m.lv_mod_key() == 0
+            taken = key(arrow) == 1 and m.lv_mod_key() == arrow
+            m.lv_enc(0, 1)
+            key(arrow, 0)
+            check('%s held, then [%s]: left alone to its release, taken again after' % (name, 'UP' if arrow == KEY_UP else 'DOWN'),
+                  went and taken and m.lv_mod_key() == 0)
+
+    fresh()
+    draw()
+    key(KEY_UP)
+    check('[UP] first, then [TRACK 1]: still LFO View, the TRACK key is stock\'s',
+          key(0x10) == 0 and m.lv_enc(0, 1) == 1 and m.lv_mod_key() == KEY_UP)
+    key(KEY_UP, 0)
+    key(0x10, 0)
+    check('let go in that order: nothing held', m.lv_mod_key() == 0 and m.h_get32(LED_DRAW) == 0x40123456)
+
+    fresh()
+    draw()
+    at(15000)
+    key(KEY_UP)
+    at(15100)
+    key(KEY_UP, 0)
+    key(0x10)
+    check('latched, [TRACK 1] held: [DOWN] left alone', key(KEY_DOWN) == 0 and key(KEY_DOWN, 0) == 0)
+    key(0x10, 0)
+    check('and the latch stays', m.lv_latched() == KEY_UP and m.lv_mod_key() == KEY_UP)
+    key(KEY_FUNC)
+    check('latched, [FUNC] + [UP]: stock\'s, the latch goes', key(KEY_UP) == 0 and m.lv_mod_key() == 0)
+    key(KEY_UP, 0)
+    key(KEY_FUNC, 0)
+
+    fresh()
+    draw()
+    m.lv_setting_apply(0)
+    key(0x10)
+    m.lv_setting_apply(1)
+    check('a key held across OFF to ON counts', key(KEY_UP) == 0)
+    key(KEY_UP, 0)
+    key(0x10, 0)
+
     # another trig mode: TRACKS while held, back after
     fresh()
     lfo(0, 0, 0, depth=50)

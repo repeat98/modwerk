@@ -4,7 +4,7 @@ import { SupportActions } from './SupportActions'
 import type { OctatrackLink } from '../engine/elekloader/octatrack-link'
 import type { Inventory } from '../config/inventory'
 import { changeDiagnosticSharing, collectOctatrackDiagnostics, diagnosticPreference, subscribeDiagnosticPreference } from '../community/octatrack-diagnostics'
-import { api } from '../community/api'
+import { scopedApi } from '../community/api'
 import { browserRequestsPrivacy } from '../community/usage'
 import type { DiagnosticEntry } from '../community/octatrack-diagnostics-contract'
 import { rememberInvitationAnswer, stepTotals, type StepRow } from '../community/diagnostics-sharing'
@@ -57,11 +57,20 @@ type AdminDiagnostics = {events:DiagnosticEntry[];counts:{day:string;event:strin
 const STEP_NAMES: Record<string, string> = {base_guide_opened:'Guide openings, not people (one that opened by itself counts once per browser and base)',base_file_downloaded:'Base file downloaded',base_first_connection:'First connection on the base',base_usb_update_done:'USB base update done'}
 export function OctatrackDiagnosticsAdmin() {
   const [data,setData] = useState<AdminDiagnostics>(),[error,setError]=useState('')
-  async function load() { try {setData(await api('/admin/octatrack/diagnostics'));setError('')} catch(error) {setError(error instanceof Error?error.message:'Couldn’t read diagnostics.')} }
-  useEffect(()=>{let cancelled=false;void api<AdminDiagnostics>('/admin/octatrack/diagnostics').then(value=>{if(!cancelled)setData(value)}).catch(error=>{if(!cancelled)setError(error instanceof Error?error.message:'Couldn’t read diagnostics.')});return()=>{cancelled=true}},[])
+  const [revision, setRevision] = useState(0)
+  useEffect(() => {
+    const controller = new AbortController()
+    void scopedApi().request<AdminDiagnostics>('/admin/octatrack/diagnostics', { signal: controller.signal }).then(value => {
+      if (!controller.signal.aborted) { setData(value); setError('') }
+    }).catch(error => {
+      if (!controller.signal.aborted) { setData(undefined); setError(error instanceof Error ? error.message : 'Couldn’t read diagnostics.') }
+    })
+    return () => controller.abort()
+  }, [revision])
   const steps = data?.steps ? stepTotals(data.steps) : undefined
-  return <section className="configuration-section"><div className="section-title"><h2>Technical diagnostics</h2><button className="button button-quiet" onClick={()=>void load()}>Refresh</button></div>
-    <p className="service-note">Private opt-in records from the last 30 days; newest 100 shown. A record is an observation, not a confirmed bug. Daily sync-action counts also include people who leave technical sharing off.</p>
+  return <section className="configuration-section"><div className="section-title"><h2>Technical diagnostics</h2><button className="button button-quiet" onClick={()=>{setError('');setData(undefined);setRevision(value=>value+1)}}>Refresh</button></div>
+    <p className="service-note">The newest 100 private reports from the last 30 days are shown here. Each is an observation that may help identify a bug. Daily sync counts also include people who leave sharing off.</p>
+    {!data && !error && <p role="status">Loading diagnostics…</p>}
     {steps && <details><summary>Base install and sharing, last 30 days (everyone, no identifiers)</summary>
       {steps.funnel.map(row=><p key={row.event}>{STEP_NAMES[row.event]}: {row.count}</p>)}
       <p>Failed: {steps.failures.length ? steps.failures.map(row=>row.detail+' '+row.count).join(' · ') : 'none'}</p>

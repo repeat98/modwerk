@@ -52,6 +52,7 @@ describe('diagnostics from a visitor without an account',()=>{
 describe('private consented Octatrack diagnostics',()=>{
   it('requires the extra DT2 choice on both the saved consent and the request, for guests and members', async () => {
     const { call, env, db } = await fixture()
+    vi.useFakeTimers({ toFake: ['Date'] })
     for (const guest of [false, true]) {
       const request = (path: string, method: string, body: unknown) => guest
         ? handleCommunity(new Request('https://api.example.test/api/octatrack/diagnostics' + path, { method,
@@ -65,10 +66,13 @@ describe('private consented Octatrack diagnostics',()=>{
       } })).json()
       expect((await choose(version)).status).toBe(200)
       expect(await report(DT2_STATUS_VERSION)).toMatchObject({ stored: false })
-      expect((await choose(DT2_STATUS_VERSION)).status).toBe(200)
+      vi.setSystemTime(Date.now() + 1)
+      expect(await (await choose(DT2_STATUS_VERSION)).json()).toMatchObject({ enabled: true, version: DT2_STATUS_VERSION })
       expect(await report(version)).toMatchObject({ stored: false })
       expect(await report(DT2_STATUS_VERSION)).toMatchObject({ stored: true })
-      await choose(version)
+      // At the same instant, removing live status wins in either arrival order.
+      expect(await (await choose(version)).json()).toMatchObject({ enabled: true, version })
+      expect(await (await choose(DT2_STATUS_VERSION)).json()).toMatchObject({ enabled: true, version })
       expect(await report(DT2_STATUS_VERSION)).toMatchObject({ stored: false })
       const table = guest ? 'octatrack_guest_diagnostic_events' : 'octatrack_diagnostic_events'
       expect(db.prepare('SELECT consent_version FROM ' + table).all()).toEqual([{ consent_version: DT2_STATUS_VERSION }])
@@ -185,6 +189,45 @@ describe('private consented Octatrack diagnostics',()=>{
     expect((await read('/admin/octatrack/diagnostics?since=yesterday')).status).toBe(400)
     expect((await read('/admin/octatrack/diagnostics','f'.repeat(64))).status).toBe(403)
     for(const path of ['/admin/insights','/admin/statistics','/admin/account-requests'])expect((await read(path)).status).toBe(403)
+  })
+  it('limits a second, expiring key to the same consented GET and revokes it independently', async () => {
+    vi.useFakeTimers({toFake:['Date']})
+    vi.setSystemTime(new Date('2026-12-17T23:59:59Z'))
+    const { env, consent, send, data } = await fixture(), payload = data()
+    await consent()
+    await send(payload)
+    const path = '/admin/octatrack/diagnostics', owner = 'd'.repeat(64), delegate = '7'.repeat(64)
+    const read = (key = delegate, route = path, method = 'GET') => handleCommunity(new Request('https://api.example.test/api' + route, {
+      method, headers: { Origin: 'https://octamod.test', 'X-Modwerk-Diagnostics': key },
+    }), env)
+    env.DIAGNOSTICS_READ_KEY_SHA256 = await digest(owner)
+    const hash = await digest(delegate)
+    for (const invalid of ['', hash, hash + '@2027-02-29', hash + '@2026-12-17', delegate + '@2026-12-18']) {
+      env.DIAGNOSTICS_DELEGATE = invalid
+      expect((await read()).status).toBe(403)
+      expect((await read(owner)).status).toBe(200)
+    }
+    env.DIAGNOSTICS_DELEGATE = hash + '@2026-12-18'
+    const preflight = await handleCommunity(new Request('https://api.example.test/api' + path, { method: 'OPTIONS',
+      headers: { Origin: 'https://octamod.test', 'Access-Control-Request-Method': 'GET', 'Access-Control-Request-Headers': 'X-Modwerk-Diagnostics' },
+    }), env)
+    expect(preflight.status).toBe(403)
+    expect(await (await read(delegate, path + '?since=2026-12-17T00:00:00Z')).json()).toMatchObject({ events: [{ username: 'tester', data: payload }] })
+    expect((await read(hash)).status).toBe(403)
+    expect((await read(delegate, path, 'POST')).status).toBe(405)
+    for (const route of ['/admin/insights', '/admin/diagnostics-mail', '/admin/stability', '/admin/account-requests']) {
+      expect((await read(delegate, route)).status).toBe(403)
+    }
+    env.DIAGNOSTICS_DELEGATE = undefined
+    expect((await read()).status).toBe(403)
+    expect((await read(owner)).status).toBe(200)
+    env.DIAGNOSTICS_DELEGATE = hash + '@2026-12-18'
+    vi.setSystemTime(Date.now() + 1)
+    await consent(false)
+    expect((await (await read()).json()).events).toEqual([])
+    vi.setSystemTime(new Date('2026-12-18T00:00:00Z'))
+    expect((await read()).status).toBe(403)
+    expect((await read(owner)).status).toBe(200)
   })
   it('rejects arbitrary text, raw logs, unknown modules, invalid readings and extra consent fields',async()=>{
     const {call,consent,send,data}=await fixture();await consent()

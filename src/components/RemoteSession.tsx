@@ -6,7 +6,7 @@ import { Icon } from './Icon'
 import { acceptRemoteSession, declineRemoteSession, endRemoteSession, holdUnit, MemberRelay, pickUnit, readRemoteSessions, remoteSessionTicket, type UsbEvents } from '../community/remote-session'
 import { useRemoteSessionDue } from '../community/remote-session-signal'
 import { siteLocks, webUsb, type LinkDevice, type UsbFilter } from '../engine/elekloader/octatrack-link'
-import { REMOTE_READ_REQUESTS, type RemoteSessionView } from '../community/remote-session-contract'
+import { REMOTE_SESSION_CONSENT_VERSION, REMOTE_READ_REQUESTS, type RemoteSessionView } from '../community/remote-session-contract'
 import './remote-session.css'
 
 type Usb = UsbEvents & { requestDevice(options: { filters: UsbFilter[] }): Promise<LinkDevice> }
@@ -39,15 +39,18 @@ export function RemoteSessionConsent({ session, version, onStarted, onAnswered, 
 }) {
   const dialog = useRef<HTMLDialogElement>(null), [busy, setBusy] = useState(false), [error, setError] = useState('')
   useEffect(() => { const element = dialog.current; element?.showModal(); return () => element?.close() }, [])
+  // The static site and its Worker can roll out at different times.
+  const currentConsent = version === REMOTE_SESSION_CONSENT_VERSION
   async function accept() {
-    if (!usb) return
+    if (!usb || !currentConsent) return
     setBusy(true); setError('')
     let held: Awaited<ReturnType<typeof holdUnit>> | undefined
     try {
       const device = await pickUnit(usb)
       held = await holdUnit(device, siteLocks())
-      const { ticket } = await acceptRemoteSession(session.id, version)
-      const relay = new MemberRelay({ id: session.id, scope: session.scope, device, vendorInterface: held.vendorInterface, usb,
+      const { ticket, session: approved } = await acceptRemoteSession(session.id, version)
+      if (!approved.endsAt || !(Date.parse(approved.endsAt) > Date.now())) throw new Error('This session has expired.')
+      const relay = new MemberRelay({ id: session.id, endsAt: approved.endsAt, scope: session.scope, device, vendorInterface: held.vendorInterface, usb,
         ticket: async () => (await remoteSessionTicket(session.id)).ticket, open: url => new WebSocket(url) })
       const release = held.release
       relay.subscribe(() => { if (relay.getState().status === 'ended') void release() })
@@ -63,15 +66,16 @@ export function RemoteSessionConsent({ session, version, onStarted, onAnswered, 
   return <dialog ref={dialog} className="app-dialog remote-session-dialog" aria-labelledby="remote-session-title" onCancel={event => { event.preventDefault(); if (!busy) onLater() }}>
     <h2 id="remote-session-title">{session.requester} asks to read your Octatrack</h2>
     <blockquote className="remote-session-reason">{session.reason}</blockquote>
-    <p>If you accept, {session.requester} can read from your Octatrack through this tab for up to <strong>{session.minutes} minutes</strong>: {reads.join(', ')}.</p>
+    <p>If you accept, only {session.requester} can read from your Octatrack through this tab for up to <strong>{session.minutes} minutes</strong>: {reads.join(', ')}.</p>
     <p className="remote-session-limit"><Icon name="lock" size={16} /><span><strong>Nothing on your Octatrack can be changed.</strong> No modules are loaded, kept or undone, nothing is saved, and no firmware, project, sample or card content is read. This tab checks every request and refuses anything else.</span></p>
     <p>This tab lists every request while the session runs. Press End, close or reload the tab, and it stops at once. {session.requester} may use Anthropic’s Claude to run the session and read the results. The site keeps a record of who asked, why, when the session ran, how it ended and how many requests ran, for 90 days; it doesn’t store what was read.</p>
+    {!currentConsent && <p className="file-error" role="alert">Remote support is being updated. Reload the page before accepting.</p>}
     {!usb && <p className="file-error" role="alert">Remote sessions need Chrome or Edge on a computer, with your Octatrack plugged in over USB.</p>}
     {error && <p className="file-error" role="alert">{error}</p>}
     <footer className="remote-session-actions">
       <button type="button" className="text-button" disabled={busy} onClick={onLater}>Later</button>
       <button type="button" className="button" disabled={busy} onClick={() => void decline()}>Decline</button>
-      <button type="button" className="button button-primary" disabled={busy || !usb} onClick={() => void accept()}>{busy ? 'Connecting…' : 'Accept and choose Octatrack'}</button>
+      <button type="button" className="button button-primary" disabled={busy || !usb || !currentConsent} onClick={() => void accept()}>{busy ? 'Connecting…' : 'Accept and choose Octatrack'}</button>
     </footer>
   </dialog>
 }
