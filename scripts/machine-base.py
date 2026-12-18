@@ -273,6 +273,8 @@ def held_header(ranges):
 def dev_fx_slots(dev):
     # The release binding remains on layout 3. Development can also build
     # without the optional module source on the shared base branch.
+    if dev and os.environ.get('MODWERK_DT2_QVERB'):
+        return ['--slot16']
     return ['--slot15'] if dev and (APP / 'sdk/digitakt-ii/verberation/effect.json').is_file() else []
 
 
@@ -307,6 +309,8 @@ def stage(machine, config, root, sites=None, add=True, recipe_sites=None, dev=Fa
             overlays.append('trial-hello.patch')
         if dev_fx_slots(dev):
             overlays.append('fx-slot15.patch')
+        if '--slot16' in dev_fx_slots(dev):
+            overlays.append('fx-slot16.patch')
         for overlay in overlays:
             subprocess.run(['git', 'apply', '--whitespace=error', str(own / overlay)], cwd=mods, check=True)
         subprocess.run([sys.executable, '-B', str(own.parent / 'tools/menu_icons.py'),
@@ -325,6 +329,8 @@ def stage(machine, config, root, sites=None, add=True, recipe_sites=None, dev=Fa
                                            str(mods / 'base/fx-fixture.c'), *dev_fx_slots(dev)], cwd=APP)
         if dev_fx_slots(dev):
             add['cflags'].append('-DMODWERK_FX_SLOT15')
+        if '--slot16' in dev_fx_slots(dev):
+            add['cflags'].append('-DMODWERK_FX_SLOT16')
         add['contribute'] = [row for row in add['contribute'] if row['to'] != 'core_fx'] + json.loads(records)
     add.pop('effects', None)   # the sound chip's effects: built after the SDK's package (with_effects), not a mod.json key
     for folder, files in add.pop('shared', {}).items():

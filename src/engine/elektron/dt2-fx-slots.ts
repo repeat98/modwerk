@@ -20,9 +20,20 @@ export const FX_SEND = FX_L2 + 19 * 14336, FX_END = 0x200c0000
 // Separate the 19 reverb states from the sixteen capture rings, including
 // their guard lines. Rounded stride keeps neighbours off the same cache line.
 export const FX_TANK = { start: 0x9d800000, stride: 81920, channels: 19 } as const
-export function fxSlot(index: number, extended = false) {
-  const tag = (extended ? FX_DEV_TAGS : FX_TAGS)[index]
+// Development layout 5. The extra L2 window ends where USB machine players
+// begin. Each track and send has a separate, page-aligned DDR history.
+export const FX_LAYOUT5_TAGS = [...FX_DEV_TAGS, 'QVRB'] as const
+export const FX_QVERB = {
+  code: 0x200c8000, bytes: 0x18000, start: 0x9da00000, stride: 0x41000, channels: 19,
+} as const
+export function fxSlot(index: number, extended: boolean | 5 = false) {
+  const tag = (extended === 5 ? FX_LAYOUT5_TAGS : extended ? FX_DEV_TAGS : FX_TAGS)[index]
   if (!tag) throw new Error('Unknown Digitakt II effect slot')
+  if (tag === 'QVRB') {
+    const { code: address, bytes, start: state, stride: capacity } = FX_QVERB
+    const c = 0xb80000 + (address - 0x20000000) / 2
+    return { tag, address, bytes, capacity, state, c, init: c + 3, sendOnly: false }
+  }
   const address = tag === 'VRBN' ? FX_L2 : FX_START + (tag === 'SCAT' ? FX_SCAT_OFFSET : index * FX_BYTES)
   const sendOnly = tag === 'AIRC', large = ['FLNG', 'TCMB', 'VIBR'].includes(tag)
   const shift = extended ? FX_LAST_BYTES : 0

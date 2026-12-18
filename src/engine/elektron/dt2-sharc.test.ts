@@ -8,7 +8,7 @@ import {
 } from './dt2-sharc'
 import { FX_CACHE_ADDRESS, FX_CACHE_PC, fxCacheBlock } from './dt2-fx-receiver'
 import { machineReady, machineSlots } from './dt2-machine-slots'
-import { FX_START, FX_BYTES, FX_TAGS, FX_WIDE, FX_VOICES, fxSlot } from './dt2-fx-slots'
+import { FX_LAYOUT5_TAGS, FX_TANK, FX_START, FX_BYTES, FX_TAGS, FX_WIDE, FX_VOICES, fxSlot } from './dt2-fx-slots'
 import { assembleSharc, sharcProgramCounter } from './sharc-asm'
 
 // No Elektron firmware here: the stock-dependent checks are proved locally against the owner's OS file, and these
@@ -951,5 +951,72 @@ describe('independent Digitakt II FX packages', () => {
     expect(receive(99, 0, 0)).toBe(true)
     expect(play(1)).toEqual([])
     expect(play(2)).toEqual([effects[1].init, effects[1].c])
+  })
+})
+
+// Layout 5 uses the unused send-only track code. Exercise actual dispatcher
+// instructions and readiness checks with a synthetic engine, without a bank.
+describe('Digitakt II development FX slot 16', () => {
+  it.each([false, true])('isolates the 16 inserts and three sends with USB machines %s', usbMachines => {
+    const code = 0x20020000, data = 0x20024000, frame = 0x264000
+    const entries = new Map<number, Effect>()
+    const effects = FX_LAYOUT5_TAGS.map((_, i) => {
+      const { c, init, state, capacity, sendOnly } = fxSlot(i, 5)
+      entries.set(c, { kind: 'c' }).set(init, { kind: 'c' })
+      if (i < 15) expect(fxSlot(i, 5)).toEqual(fxSlot(i, true))
+      return { c, init, state, stateBytes: sendOnly || i === FX_WIDE ? 0 : capacity }
+    })
+    const plan = dt2InsertDispatcher(new Uint8Array(6), code, data, effects,
+      { sends: true, timing: true, packages: true, usbMachines, stack: { address: 0x2eb000, bytes: 4096 } }, ['g0', 'g1', 'g2'])
+    const m = new Machine(plan.allocations, [code], entries)
+    const q = fxSlot(15, 5), start = q.address - FX_START
+    expect(q.address + q.bytes).toBeLessThanOrEqual(machineSlots[0].start)
+    expect(q.state).toBeGreaterThanOrEqual(FX_TANK.start + FX_TANK.channels * FX_TANK.stride)
+    expect(q.state + 19 * q.capacity).toBeLessThanOrEqual(0x9f000000)
+    expect(q.capacity).toBeGreaterThanOrEqual(263424)
+    const receive = (at: number, size: number) => {
+      m.mem.set(frame, 3)
+      m.reg.set(U.I(3), frame)
+      const packet = [0x44584631, 123, at, size, 1, 2, 3, 4, 5, 6, 7, 8]
+      packet.push(packet.reduce((c, word) => ((c >>> 1 | c << 31) ^ word) >>> 0))
+      packet.forEach((v, k) => m.mem.set(frame + 0x804 + 4 * k, v))
+      const reply = 0x266220 + 4 * DT2_INSERT_ECHO
+      m.mem.set(reply, 0)
+      m.run(sharcProgramCounter(plan.frameReceivers![0]))
+      return m.word(reply) === 0x46584131
+    }
+    const play = () => {
+      m.mem.set(data, 0xcccccccc).set(data + 4, 0xcccccccc)
+      m.calls = []
+      m.run(sharcProgramCounter(code))
+      return m.calls.map(call => [call.pc, call.reg.get(U.R(call.pc === q.init ? 4 : 8))])
+    }
+    expect(receive(start - 32, 0)).toBe(false)
+    expect(receive(start + 32, 0)).toBe(false)
+    expect(receive(start, 0)).toBe(true)
+    expect(receive(start, q.bytes + 32)).toBe(false)
+    expect(receive(start + 32, 64)).toBe(false)
+    expect(receive(start, 64)).toBe(true)
+    expect(receive(start + q.bytes, 64)).toBe(false)
+    expect(receive(start + 32, 64)).toBe(true)
+    const tracks = Array.from({ length: 16 }, (_, t) => q.state + t * q.capacity)
+    expect(play()).toEqual(tracks.flatMap(s => [[q.init, s], [q.c, s]]))
+    expect(play()).toEqual(tracks.map(s => [q.c, s]))
+    const io = 0x200c6800, input = 0x200c7000, output = 0x200c7400
+    m.mem.set(io + 4, input).set(io + 12, output).set(input, input + 256).set(input + 4, input + 512)
+    m.mem.set(output, output + 256).set(output + 4, output + 512)
+    for (let k = 0; k < 3; ++k) {
+      const channel = DT2_SEND_CHANNEL + k, state = q.state + channel * q.capacity
+      m.mem.set(data + 4 * (DT2_INSERT_PARAMS_AT + 16 * channel + DT2_SEND_NUMBER_SLOT), 16 << 8)
+      m.mem.set(STOCK_I7, STOCK_I6).set(STOCK_I7 - 4, RESUME - 1)
+      m.reg.set(U.R(12), io).set(U.I(6), STOCK_I7).set(U.I(7), STOCK_I7 - 8)
+      const insn = plan.sites![k].instruction
+      m.calls = []
+      m.run((insn[2] << 16 | insn[3] << 24 | insn[4] | insn[5] << 8) >>> 0)
+      expect(m.calls.map(call => [call.pc, call.reg.get(U.R(call.pc === q.init ? 4 : 8))]))
+        .toEqual([[q.init, state], [q.c, state]])
+    }
+    expect(receive(start, 0)).toBe(true)
+    expect(play()).toEqual([])
   })
 })

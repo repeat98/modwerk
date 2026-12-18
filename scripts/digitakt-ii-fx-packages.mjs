@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { fxSlot, FX_CAPTURE, FX_DEV_TAGS, FX_TAGS, FX_TANK } from '../src/engine/elektron/dt2-fx-slots.ts'
+import { fxSlot, FX_QVERB, FX_LAYOUT5_TAGS, FX_CAPTURE, FX_DEV_TAGS, FX_TAGS, FX_TANK } from '../src/engine/elektron/dt2-fx-slots.ts'
 import { assembleSharc } from '../src/engine/elektron/sharc-asm.ts'
 import { buildEffects, readEffect, readEffects, fxRecordsSource, fxContributions } from './dt2-effects.mjs'
 
@@ -12,10 +12,10 @@ const digest = data => createHash('sha256').update(data).digest('hex')
 // The receiver checks the hash of the folder name as well as the four-character tag.
 // Keep this identity stable when building with only one effect folder present.
 const ids = ['fuzzbox', 'mackity', 'phaser', 'flanger', 'transient', 'vca160', 'fet76', 'resonator',
-  'tuned-comb', 'vibrato', 'lofi2', 'airwindows-chorus', 'midiverb', 'scat-johnson', 'verberation']
+  'tuned-comb', 'vibrato', 'lofi2', 'airwindows-chorus', 'midiverb', 'scat-johnson', 'verberation', 'qverb']
 
 function requireSlot({ folder, doc }, index) {
-  const slot = fxSlot(index, index === FX_TAGS.length)
+  const slot = fxSlot(index, index === FX_DEV_TAGS.length ? 5 : index === FX_TAGS.length)
   if (folder !== ids[index] || doc.tag !== slot.tag || !doc.sound ||
       doc.sendOnly !== slot.sendOnly || !!doc.trackOnly !== (slot.tag === 'SCAT'))
     throw new Error(folder + ': the core_fx identity or placement changed. Assign a new FX ABI before building.')
@@ -34,6 +34,22 @@ export function runtimeEffect(id, base = fileURLToPath(new URL('../', import.met
 }
 
 export function runtimeEffects(base, extended = false) {
+  if (extended === 5) {
+    // Use the ordinary identities, including the reserved slot when its
+    // optional source is absent. Never discover a private bank for a release.
+    const extra = process.env.MODWERK_DT2_QVERB
+    if (!extra) throw new Error('Specify the QVerb source directory for layout 5')
+    const vrbn = existsSync(join(base ?? fileURLToPath(new URL('../', import.meta.url)), 'sdk/digitakt-ii/verberation/effect.json'))
+    const effects = runtimeEffects(base, vrbn)
+    if (!vrbn) effects.push({ reserved: true, symbol: 'reserved15', doc: { order: 24 } })
+    const qverb = readEffect(resolve(extra))
+    const slot = requireSlot(qverb, effects.length)
+    if (qverb.doc.order !== 25 || qverb.doc.sound.stateBytes > slot.capacity ||
+        FX_TANK.start + FX_TANK.channels * FX_TANK.stride > FX_QVERB.start ||
+        FX_QVERB.start + FX_QVERB.stride * FX_QVERB.channels > 0x9f000000)
+      throw new Error('Invalid QVerb development layout')
+    return [...effects, qverb]
+  }
   const all = readEffects(base, ['sdk/digitakt-ii'])
   const effects = extended ? all : all.filter(fx => fx.folder !== 'verberation')
   if (effects.length !== (extended ? FX_DEV_TAGS : FX_TAGS).length) throw new Error('The core_fx order or placement changed. Assign a new FX ABI before building.')
@@ -49,7 +65,7 @@ export async function fxPackage(effect, index, base, engineOnly = false) {
   if (engineOnly && effect.folder !== 'midiverb') throw new Error('Only Midiverb has a separate bank')
   const slot = requireSlot(effect, index)
   const start = slot.address, end = start + slot.bytes
-  const memory = { code: start + 16, data: start + (slot.tag === 'MVRB' ? 0x5000 : slot.tag === 'SCAT' ? 0x3800 : slot.tag === 'VRBN' ? 0x1f00 : 0x2400), l2State: end, end: end + 0x10000 }
+  const memory = { code: start + 16, data: start + (slot.tag === 'QVRB' ? 0xa000 : slot.tag === 'MVRB' ? 0x5000 : slot.tag === 'SCAT' ? 0x3800 : slot.tag === 'VRBN' ? 0x1f00 : 0x2400), l2State: end, end: end + 0x10000 }
   const ring = slot.tag === 'SCAT' ? FX_CAPTURE : undefined
   if (ring && (ring.STATE !== slot.state || ring.STRIDE !== slot.capacity ||
       ring.DDR < 0x9d500000 || ring.DDR + 64 + ring.TRACKS * (192384 + 64) > FX_TANK.start ||
@@ -121,12 +137,13 @@ export async function buildPackages(out, base, only) {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [command, ...args] = process.argv.slice(2)
-  const extended = (command === 'records' || command === 'base') && args.at(-1) === '--slot15'
+  const extended = (command === 'records' || command === 'base') &&
+    (args.at(-1) === '--slot16' ? 5 : args.at(-1) === '--slot15')
   if (extended) args.pop()
   const out = args.length === 1 ? args[0] : undefined
   if (command === 'base' && out) {
     runtimeEffects(undefined, extended)
-    writeFileSync(out, JSON.stringify({ version: extended ? 4 : 3, sends: true, slots: extended ? FX_DEV_TAGS : FX_TAGS }))
+    writeFileSync(out, JSON.stringify({ version: extended === 5 ? 5 : extended ? 4 : 3, sends: true, slots: extended === 5 ? FX_LAYOUT5_TAGS : extended ? FX_DEV_TAGS : FX_TAGS }))
   } else if (command === 'records' && out) {
     const effects = runtimeEffects(undefined, extended)
     writeFileSync(out, fxRecordsSource(effects))

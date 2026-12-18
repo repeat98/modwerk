@@ -27,9 +27,9 @@
          word(p) != 0x44465831u || word(p + 8) != slot || word(p + 12) != to->image_bytes - 16u ||
          !core_fx[slot - 1u] || word(p + 4) != word((const uint8_t *)core_fx[slot - 1u]->tag))
          return RUNTIME_MALFORMED;
-@@ -74,7 +77,10 @@
- uint32_t dt2_fx_status(void)
- {
+@@ -114,7 +117,10 @@
+     if (mp || mf) return 0xd0000000u | (mf << 16) | mp;
+ #endif
      const uint32_t sr = modwerk_machine_mask();
 -    const uint32_t result = 0xe0000000u | failed << 14 | pending;
 +    /* Layout 3 has a four-bit marker. Layout 4 uses 10 followed by

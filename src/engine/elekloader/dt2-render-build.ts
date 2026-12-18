@@ -206,7 +206,7 @@ export async function composeDt2MachineBuild(stockBytes: Uint8Array, kitBuildByt
   const usb = documents.some(({ document }) => {
     const build = (document as { build?: { dt2_machine_preview?: number; dt2_inserts?: { version?: number } } }).build
     if (build?.dt2_machine_preview === undefined) return false
-    if (build.dt2_machine_preview !== 1 || ![3, 4].includes(build.dt2_inserts?.version ?? 0))
+    if (build.dt2_machine_preview !== 1 || ![3, 4, 5].includes(build.dt2_inserts?.version ?? 0))
       throw new Error('USB machines require the matching development base and package receiver')
     return true
   })

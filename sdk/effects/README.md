@@ -21,7 +21,7 @@ Only acknowledged engines appear in the FX and send lists. Bases 0.3.0 and 0.3.1
 With the VRBN descriptor in `sdk/digitakt-ii/verberation`, a `--dev` base build adds slot 15.
 Only the control record goes into the base. Install the engine separately as a USB package.
 A full OS update is needed when changing the sound chip layout. RAM boot changes the controller alone.
-Without that descriptor or on a release build, the builder keeps layout 3.
+Release builds stay on layout 3. Development builds without either optional descriptor also use layout 3.
 
 On layout 4 an effect can declare `voicings`, one row per word of the stepped Setup B selector.
 Each row holds the six main and six setup values in panel order, each from 0 to 127.
@@ -31,6 +31,25 @@ Recall keeps the saved values.
 The first twelve engines have one 16 KiB slot apiece. [Midiverb](../digitakt-ii/midiverb/), a package-only
 port, has a 64 KiB slot for its code and programs. Updates replace only the chosen engine and its static data. Changes to the slot contract, control layout or prices still require a matching base.
 The version 3 insert part contains the slot contract alone. The older version 2 part contains all engines.
+
+## Development layout 5
+
+For the QVerb draft, set `MODWERK_DT2_QVERB` to the absolute path of the
+`qverb` source folder for a `--dev` build. The base reads the descriptor alone.
+Only the separately compiled USB package needs the private bank. Both the
+controller and sound chip need layout 5. RAM boot cannot upgrade the receiver.
+
+Slot 16 uses 96 KiB of L2 from `0x200c8000` up to the USB machine players.
+The [slot map](../../src/engine/elektron/dt2-fx-slots.ts) assigns each of the
+16 tracks and three sends its own 260 KiB in DDR, starting at `0x9da00000`.
+The existing FX guard charges every instance. Reserving state does not
+guarantee playback capacity. A kit still has eight records and four tags.
+
+Air Chorus only runs on sends, so track code 12 can carry slot 16 in the
+four-bit mailbox and echo. Sends use their full number. Kit tags stay unchanged.
+Slot 15 stays reserved when Verberation is absent. Run
+`python3 -B sdk/tests/test_dt2_fx_slot16.py` for the controller checks.
+Set `MODWERK_QVERB_PACKAGE` to a matching local MWRM to test its transfer.
 
 ## Commands
 

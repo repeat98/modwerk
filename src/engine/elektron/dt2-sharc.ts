@@ -4,7 +4,7 @@ import { unpackSection } from '../aplib.ts'
 import { classifySection, packedStream } from './ele3.ts'
 import { sha256Hex } from './hash.ts'
 import { FX_CACHE_ADDRESS, fxCacheBlock, fxReceiver } from './dt2-fx-receiver.ts'
-import { FX_DEV_TAGS, FX_TAGS, FX_VOICES, FX_WIDE } from './dt2-fx-slots.ts'
+import { FX_LAYOUT5_TAGS, FX_DEV_TAGS, FX_TAGS, FX_VOICES, FX_WIDE } from './dt2-fx-slots.ts'
 import { assembleSharc } from './sharc-asm.ts'
 
 const STOCK_SECTION = '0f514a12a2255f5c081e292c47f1f29462003177658da4bbae0a22fd737fffa2'
@@ -743,7 +743,7 @@ export async function planDt2Inserts(
   stock: Uint8Array, codeAddress: number, dataAddress: number, effects: readonly (Dt2InsertEffect | null)[], options: Dt2InsertOptions = {},
 ): Promise<Dt2RenderPlan> {
   if (await sha256Hex(stock) !== STOCK_SECTION) throw new Error('Unsupported Digitakt II SHARC image')
-  checkInsertEffects(effects)
+  checkInsertEffects(effects, !!options.packages && effects.length === FX_LAYOUT5_TAGS.length)
   const guards = options.sends ? await Promise.all(SEND_CALLS.map(async ([call, effect]) => {
     const found = readStored(stock, 0x28000000 + 2 * call, 6)
     if (!equal(found, instruction(CJUMP, effect))) throw new Error('SHARC send call guard mismatch')
@@ -757,9 +757,9 @@ const word = (value: number) => Number.isInteger(value) && value >= 0 && value <
 const tableOk = (base: number | undefined, stride = 0, entries = BUS_TRACKS) =>
   base === undefined || (word(base) && word(stride) && word(base + stride * (entries - 1)))
 
-function checkInsertEffects(effects: readonly (Dt2InsertEffect | null)[]): void {
+function checkInsertEffects(effects: readonly (Dt2InsertEffect | null)[], wide: boolean): void {
   const inL2 = (pc: number) => Number.isInteger(pc) && pc >= L2_PROGRAM[0] && pc < L2_PROGRAM[1]
-  if (effects.length > DT2_INSERT_EFFECTS || effects.some(effect => effect === null ? false : typeof effect === 'number' ? !inL2(effect)
+  if (effects.length > (wide ? FX_LAYOUT5_TAGS.length : DT2_INSERT_EFFECTS) || effects.some(effect => effect === null ? false : typeof effect === 'number' ? !inL2(effect)
     : !inL2(effect.c) || (effect.init !== undefined && !inL2(effect.init)) ||
       !tableOk(effect.state, effect.stateBytes) || !tableOk(effect.params, effect.paramBytes))) {
     throw new Error('Invalid SHARC insert entry')
@@ -771,7 +771,8 @@ export function dt2InsertDispatcher(
   displaced: Uint8Array, codeAddress: number, dataAddress: number, effects: readonly (Dt2InsertEffect | null)[], options: Dt2InsertOptions = {},
   sendGuards: readonly string[] = [],
 ): Dt2RenderPlan {
-  checkInsertEffects(effects)
+  const wide = !!options.packages && effects.length === FX_LAYOUT5_TAGS.length
+  checkInsertEffects(effects, wide)
   if (options.sends && effects.some(effect => effect !== null && typeof effect !== 'number' &&
       (!tableOk(effect.state, effect.stateBytes, DT2_SEND_CHANNEL + DT2_SENDS) || !tableOk(effect.params, effect.paramBytes, DT2_SEND_CHANNEL + DT2_SENDS)))) {
     throw new Error('Invalid SHARC insert entry')
@@ -790,8 +791,8 @@ export function dt2InsertDispatcher(
   const timeSave = options.sends ? sendScratch + 2 : sendOut
   const timing = !!options.timing
   const readyAt = timeSave + (timing ? TIME_KEPT.length : 0)
-  const extended = effects.length === FX_DEV_TAGS.length
-  const slots = extended ? FX_DEV_TAGS.length : FX_TAGS.length
+  const extended = wide ? 5 : effects.length === FX_DEV_TAGS.length
+  const slots = wide ? FX_LAYOUT5_TAGS.length : extended ? FX_DEV_TAGS.length : FX_TAGS.length
   const owners = words + readyAt + slots + 5
   const dataWords = readyAt + (options.packages ? slots + 5 + FX_VOICES.length : 0)
   const ready = (e: number, skip: string) => options.packages ? `
@@ -940,7 +941,7 @@ ${entry('R0', table + 4 * DT2_SEND_NUMBER_SLOT, ROW_BYTES)}
   R0 = DM(M5, I3)          // the number << 8
   R1 = -8
   R0 = LSHIFT R0 BY R1
-  R1 = 15
+  R1 = ${wide ? 31 : 15}
   R0 = R0 AND R1
   R1 = DM(M7, I3)          // the number it last ran (slot 14)
   DM(M7, I3) = R0
@@ -1033,7 +1034,12 @@ unpack:                    // the words changed: each track's number, marked whe
   I3 = ${dataAddress + 4 * NUMBERS}
   R3 = -16
 unpacked:
-  R0 = R5 AND R8
+  R0 = R5 AND R8${wide ? `
+  R1 = 12                  // Air Chorus is send-only. Track nibble 12 means slot 16.
+  COMP(R0, R1)
+  IF NE JUMP decoded
+  R0 = 16
+decoded:` : ''}
   R5 = LSHIFT R5 BY R7
   R1 = DM(I3, M4)
   COMP(R0, R1)

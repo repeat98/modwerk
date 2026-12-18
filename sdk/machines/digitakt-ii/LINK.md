@@ -192,8 +192,10 @@ Before an OS update, check the USB port pair, running base and saved module hash
 Only the exact installer target confirms the update. For a reinstall, compare ticks with the last
 reading before transfer. Remember the restart while the modules load, then verify the set again.
 
-The first twenty identity words stay unchanged. Word 21 carries 0xe in the high nibble, a 14-bit failure mask and
-a 14-bit pending mask. A Keep needs both masks clear. Word 22 records the last packet sent, with
+The first twenty identity words stay unchanged. On layout 3, word 21 carries 0xe in the high nibble, a 14-bit failure mask and
+a 14-bit pending mask. Layout 4 uses the top two bits (binary 10) and two 15-bit masks.
+Layout 5 uses 0xc in the high nibble, the first failed slot (1–16, zero if none) in
+bits 16–20 and all 16 pending bits below it. A Keep needs both fields clear. Word 22 records the last packet sent, with
 the one-based slot in the high byte and bytes sent in the low 24 bits. Zero bytes marks a reset
 or start. A timeout preserves this value. Only word 21 confirms receipt. The upload controller's
 HELLO keeps a trial alive. On the development draft, a live trial accepts the empty HELLO
