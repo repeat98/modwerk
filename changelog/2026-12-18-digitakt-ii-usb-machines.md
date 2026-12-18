@@ -1,0 +1,1 @@
+Digitakt II beta 0.4.0 adds audio machines over USB. Sync a machine, then hold FUNC and press SRC to find it after GRID. Existing effects can still sync on 0.3.0 and 0.3.1. Sync waits for the sound chip before saving. Tempo edits refresh the waveform.
