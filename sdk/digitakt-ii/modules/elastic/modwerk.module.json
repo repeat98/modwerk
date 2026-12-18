@@ -18,25 +18,25 @@
   "presentation": {
     "label": "LOOP",
     "family": "Stereo sampler",
-    "summary": "Detect a loop’s original tempo, sync it to the track and catch grains live.",
-    "overview": "Use AUTO for trimmed loops or set the source length up to 128 bars. Press SRC again for the waveform, original BPM and bars. Requires the Digitakt II 0.4.0 USB machine base.",
+    "summary": "Time-stretch loops with automatic BPM detection. Choose BEAT, FLOW or GRAIN.",
+    "overview": "LOOP estimates the original BPM and bar count, then stretches the sample to your track tempo without changing its pitch. Press SRC again to check the estimate or set the length manually up to 128 bars. Requires the Digitakt II 0.4.0 USB machine base.",
     "highlights": [
-      "See original tempo and bars above the waveform.",
-      "Catch a grain and tune it while it repeats.",
-      "Keep the stock sample chooser and filter."
+      "BEAT keeps kicks and snares sharp as the tempo changes.",
+      "FLOW blends longer slices to keep vocals and bass lines smooth.",
+      "GRAIN uses tiny, evenly spaced slices. Slow the loop down to bring out the buzz."
     ],
     "usage": [
-      "On a spare audio track hold FUNC and SRC, release FUNC, choose LOOP, press YES and release SRC.",
-      "Choose a trimmed loop with D. Start with forward playback, full LEN, HOLD off and G fully left for AUTO.",
-      "Press SRC for the waveform. Turn G to correct bars or A to adjust original BPM.",
-      "On the knob page, turn A to tune, C to choose a mode and E to catch a grain. Turn E fully left to resume.",
-      "Set B to FWD.L or REV.L and trigger once. The default AMP settings sustain the loop. Press STOP twice to cut it."
+      "On an audio track, hold FUNC and SRC. Release FUNC, choose LOOP, press YES and release SRC.",
+      "Choose a trimmed loop with D. Start with full LEN, HOLD off and G fully left for AUTO.",
+      "Press SRC to check the waveform. Turn A to correct the source tempo or G to set the bar count.",
+      "Press SRC again and turn C. Try BEAT for drums, FLOW for vocals or GRAIN for a buzzy texture. Retrigger after each change.",
+      "Set B to FWD.L and trigger once. Slow the track down to hear the difference between modes. Press STOP twice to cut the sound."
     ]
   },
   "access": {
     "location": "SRC machine list",
     "steps": [
-      "On a spare audio track hold FUNC and SRC, release FUNC, choose LOOP, press YES and release SRC.",
+      "On an audio track, hold FUNC and SRC. Release FUNC, choose LOOP, press YES and release SRC.",
       "Tap SRC to switch between the knobs and waveform."
     ],
     "screenshots": [
@@ -63,7 +63,7 @@
     {
       "name": "MODE",
       "default": null,
-      "doc": "Select BEAT, FLOW or GRAIN. Trigger again to hear the new mode.",
+      "doc": "Turn C and retrigger. BEAT keeps drum hits sharp. FLOW smooths out vocals and sustained notes. GRAIN gives stretched sounds a buzzy texture.",
       "labels": null
     },
     {
@@ -75,13 +75,13 @@
     {
       "name": "HOLD",
       "default": 0,
-      "doc": "Catch a grain while playing. Turn E up for longer repeats from 2.7 to 64 ms. Return to OFF to resume at the held position.",
+      "doc": "Turn E while the loop plays to repeat the sound at that point. Turn further for longer repeats, from 2.7 to 64 ms. Turn back to OFF to resume.",
       "labels": null
     },
     {
       "name": "LEN",
       "default": null,
-      "doc": "Set its length.",
+      "doc": "Set the playback length. Use full length to play the whole loop.",
       "labels": null
     },
     {
@@ -162,11 +162,11 @@
       "tutorial": {
         "title": "Try it",
         "steps": [
-          "On a spare audio track hold FUNC and SRC, release FUNC, choose LOOP, press YES and release SRC.",
-          "Choose a trimmed loop with D. Start with forward playback, full LEN, HOLD off and G fully left for AUTO.",
-          "Press SRC for the waveform. Turn G to correct bars or A to adjust original BPM.",
-          "On the knob page, turn A to tune, C to choose a mode and E to catch a grain. Turn E fully left to resume.",
-          "Set B to FWD.L or REV.L and trigger once. The default AMP settings sustain the loop. Press STOP twice to cut it."
+          "On an audio track, hold FUNC and SRC. Release FUNC, choose LOOP, press YES and release SRC.",
+          "Choose a trimmed loop with D. Start with full LEN, HOLD off and G fully left for AUTO.",
+          "Press SRC to check the waveform. Turn A to correct the source tempo or G to set the bar count.",
+          "Press SRC again and turn C. Try BEAT for drums, FLOW for vocals or GRAIN for a buzzy texture. Retrigger after each change.",
+          "Set B to FWD.L and trigger once. Slow the track down to hear the difference between modes. Press STOP twice to cut the sound."
         ]
       },
       "screenshots": [
@@ -197,7 +197,7 @@
     {
       "path": "media/menu.png",
       "kind": "screenshot",
-      "caption": "Choose LOOP on an audio track.",
+      "caption": "Hold FUNC and SRC, release FUNC, then choose LOOP and press YES.",
       "alt": "LOOP highlighted in the machine list below TESTGRAIN.",
       "credit": "repeat98 documentation capture, Elektron interface",
       "license": "LicenseRef-Digi-UI-Documentation",
@@ -213,7 +213,7 @@
     {
       "path": "media/src.png",
       "kind": "screenshot",
-      "caption": "Tap SRC for the knob page.",
+      "caption": "Load a loop with D, then turn C to BEAT for punchy drums or FLOW for smooth vocals.",
       "alt": "BEAT highlighted above FLOW and GRAIN at C, with HOLD on E and BARS on G.",
       "credit": "repeat98 documentation capture, Elektron interface",
       "license": "LicenseRef-Digi-UI-Documentation",
@@ -229,7 +229,7 @@
     {
       "path": "media/wave.png",
       "kind": "screenshot",
-      "caption": "Tap SRC again to check AUTO before playing.",
+      "caption": "Tap SRC to check the detected tempo and turn G if the bar count is off.",
       "alt": "The sample view shows 174.0 BPM, four bars and AUTO above the stereo lanes.",
       "credit": "repeat98 documentation capture, Elektron interface",
       "license": "LicenseRef-Digi-UI-Documentation",
@@ -245,7 +245,7 @@
     {
       "path": "media/grain.png",
       "kind": "screenshot",
-      "caption": "Select GRAIN and trigger the track.",
+      "caption": "Tap SRC again, turn C to GRAIN and retrigger to hear a grainy buzz at slower tempos.",
       "alt": "GRAIN highlighted below BEAT and FLOW.",
       "credit": "repeat98 documentation capture, Elektron interface",
       "license": "LicenseRef-Digi-UI-Documentation",
@@ -261,7 +261,7 @@
     {
       "path": "media/hold.png",
       "kind": "screenshot",
-      "caption": "Turn E to catch a grain.",
+      "caption": "Turn E to 64 ms to repeat a tiny slice, then back to OFF to resume.",
       "alt": "Hold Grain set to 64 ms with GRAIN selected.",
       "credit": "repeat98 documentation capture, Elektron interface",
       "license": "LicenseRef-Digi-UI-Documentation",

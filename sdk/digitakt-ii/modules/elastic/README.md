@@ -2,7 +2,7 @@
 
 ## Overview
 
-LOOP fits trimmed mono and stereo loops to the track tempo on Digitakt II. Use AUTO for a quick estimate, then check the original BPM and bars above the waveform. Install the Digitakt II 0.4.0 USB machine base, then sync LOOP as a separate module. The desktop reference below lets you try the stretch algorithms with your own recording.
+LOOP time-stretches mono and stereo loops to the Digitakt II track tempo without changing pitch. AUTO estimates the original BPM and bar count. Check both above the waveform, then choose BEAT, FLOW or GRAIN with C. Install the Digitakt II 0.4.0 USB machine base, then sync LOOP as a separate module. The desktop reference below lets you try the stretch algorithms with your own recording.
 
 ## Controls
 
@@ -12,7 +12,7 @@ LOOP fits trimmed mono and stereo loops to the track tempo on Digitakt II. Use A
 | B · PLAY | Whole sample, forward or reverse, once or looping |
 | C · MODE | Choose BEAT, FLOW or GRAIN |
 | D · SAMP | Project sample |
-| E · HOLD | Catch a grain, change its length and release it |
+| E · HOLD | Repeat a short slice of the loop, then turn back to OFF to resume |
 | F · LEN | Region length |
 | G · BARS | AUTO, /2, X2 or a manual length up to 128 bars |
 | H · LEV | Level |
@@ -38,23 +38,23 @@ Choose B before triggering. FWD plays once from the first frame and REV once fro
 
 On FWD.L and REV.L, LOOP sustains the stock AHD envelope with HOLD at NOTE and DEC at INF. The waveform footer shows AMP NOTE / INF when the saved settings are NOTE and 64. The adjustment happens during playback, so the AMP page still shows the stored value. Turn DEC below 64 for a shorter release. Other decay values, fixed HOLD times and ADSR use your settings. To cut playback, press STOP twice.
 
-### Choose the sound
+### Choose a time-stretching mode
 
-On the knob page, turn C to select one of three choices and trigger again. Press and turn for faster changes.
+Slow a familiar loop down, turn C on the knob page and retrigger after each change.
 
-| C | Listen for |
+| Mode | What to listen for |
 | --- | --- |
-| BEAT | Drum hits lined up to the track, with short crossfades |
-| FLOW | Longer, waveform-matched grains for held notes |
-| GRAIN | Regular 5.33 ms grains with a smooth full-cycle crossfade |
+| BEAT | Keeps kicks and snares sharp by starting a fresh slice just before a hit. |
+| FLOW | Matches the waves where longer slices meet, so vocals and bass notes stay smooth. |
+| GRAIN | Blends tiny slices every 5.33 ms. Listen for a buzz as you slow the loop down. |
 
-C now spans just these three choices. Check C on earlier kits. For a half-time or double-time interpretation of a sample use G.
+Use G for half or double time. Check C when opening a kit saved with an earlier prototype.
 
-### Catch a grain with E
+### Repeat a short slice with E
 
 Trigger a loop and turn E up on a snare or a vowel. Push and turn E to move quickly through the lengths. A short repeat makes a pitched buzz. Keep turning towards 64 ms to pull the sound apart into separate hits. Turn A to pitch the audio inside the grain. The eight lengths are 2.7, 5.3, 11, 16, 21, 32, 43 and 64 ms.
 
-Turn E back to OFF to continue from the held point. The loop pauses while held, so retrigger on a downbeat to line it up again. A new trig with HOLD on catches the start of the sample. Changes wait for the current crossfade to finish, up to one GRAIN window. HOLD replaces the prototype's STRT control.
+Turn E back to OFF to continue from the held point. The loop pauses while held, so retrigger on a downbeat to line it up again. A new trig with HOLD on repeats the start of the sample. Changes wait for the current crossfade to finish, up to one GRAIN window. HOLD replaces the prototype's STRT control.
 
 ### Hear the reference
 
@@ -93,11 +93,11 @@ Higher sensitivity helps BEAT catch quieter hits. Return to the default .6 if it
 
 ### Try it
 
-1. On a spare audio track hold FUNC and SRC, release FUNC, choose LOOP, press YES and release SRC.
-2. Choose a trimmed loop with D. Start with forward playback, full LEN, HOLD off and G fully left for AUTO.
-3. Press SRC for the waveform. Turn G to correct bars or A to adjust original BPM.
-4. On the knob page, turn A to tune, C to choose a mode and E to catch a grain. Turn E fully left to resume.
-5. Set B to FWD.L or REV.L and trigger once. The default AMP settings sustain the loop. Press STOP twice to cut it.
+1. On an audio track, hold FUNC and SRC. Release FUNC, choose LOOP, press YES and release SRC.
+2. Choose a trimmed loop with D. Start with full LEN, HOLD off and G fully left for AUTO.
+3. Press SRC to check the waveform. Turn A to correct the source tempo or G to set the bar count.
+4. Press SRC again and turn C. Try BEAT for drums, FLOW for vocals or GRAIN for a buzzy texture. Retrigger after each change.
+5. Set B to FWD.L and trigger once. Slow the track down to hear the difference between modes. Press STOP twice to cut the sound.
 
 ## Native player
 
