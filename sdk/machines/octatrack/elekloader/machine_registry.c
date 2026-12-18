@@ -725,10 +725,11 @@ unsigned mw_chooser_type(unsigned type, const Part *ptr)
  * FLEX: AED opens that slot as it does on a FLEX track. Every other machine row keeps stock's "no sample". */
 unsigned mw_aed_type(unsigned row)
 {
-    if (row < 5u || !valid_bank()) return row;
-    const Machine *m[ROWS - 5u], *who = 0; unsigned n = machines(m);
-    owner(m, n, current_part(), U8(0x100b14ccu) & 7u, &who);
-    return flex_pool(who) ? 1u : row;
+    if (row < 5u) return row;
+    /* The row names the machine: right after a pick the setter runs before the track holds that machine, so its
+     * owner would still be the old one and AED would stay on "no sample" until the Flex list set the slot again. */
+    const Machine *m[ROWS - 5u]; unsigned n = machines(m);
+    return row - 5u < n && flex_pool(m[row - 5u]) ? 1u : row;
 }
 /* Stock's per-track voice records (0x800049d8 + 168 * track): byte 0 is "playing", which the trig start (0x4000f450)
  * sets and the sample fetch (0x40007960) reads silence while it is 0. A module machine is FLEX underneath, so each of

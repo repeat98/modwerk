@@ -523,7 +523,8 @@ static void check_flex_pool(void)
     CHECK(mw_open_pool() == 1 && cursor_sets == 1 && cursor_row == 1);
     CHECK(mw_chooser_type(1, slot(2)) == 1 && mw_type(1, slot(2)) == 5);     /* stock's list: FLEX; the page: still A */
     CHECK(mw_aed_type(5) == 1 && mw_aed_type(1) == 1 && mw_aed_type(0) == 0 && mw_aed_type(4) == 4); /* AED: its Flex slot */
-    misc[0x0c] = 3; CHECK(mw_aed_type(5) == 5); misc[0x0c] = 2;               /* another track's row: no sample */
+    misc[0x0c] = 3; CHECK(mw_aed_type(5) == 1); misc[0x0c] = 2;               /* just picked, not on the track yet */
+    CHECK(mw_aed_type(6) == 6);                                                 /* a row with no machine: no sample */
     CHECK(mw_assign(part0(), 2, 1) == 1 && part0()[60 + 60] == 'A' && part0()[0x22 + 2] == 1); /* a load: A stays */
     misc[0x0c] = 3;                                   /* another track: its own rules */
     CHECK(mw_chooser_type(1, slot(3)) == 1);
