@@ -40,10 +40,16 @@ Octatrack base 0.8.8: 850,852 of 851,712 container bytes, 860 free; +704 since 0
 | Real hosts and MIDI timing | Scheduling and interface enumeration depend on the host | Long dumps, incoming notes with audio streaming, DIN clock, DISK MODE, unplug and reconnect, Linux with the old driver, Windows and macOS | Not run, no Octatrack |
 | Playback and persistence | A visible effect may still be silent or drop frames | Repeat [the trial](../OCTATRACK_MODULE_EDGE_CASES.md) on an MKI and MKII, listen to MAIN and CUE, check Part changes, large set, soak, price, Undo and restore | Not run, no Octatrack |
 
+## Input-off channel count
+
+For [#2890](https://github.com/repeat98/modwerk/issues/2890), run the host slot writer from `test_usb_audio_order.py` without Undo between changes. Read both the input terminal and AudioStreaming channel count on interface 5. TRACKS → MAIN → TRACKS → MAIN → TRACKS POST → MAIN gave 16 → 2 → 16 → 2 → 16 → 2 at high speed. At full speed all six read 2. Both configuration descriptor types agreed. Windows 11 enumeration, VB Audio Matrix and a live disconnect remain untested.
+
 ## Procedure
 
 Run `npm run test:procedure -- --base --package src/engine/assets/octatrack-base.elemod --no-unit --emulator <ot_emu> --twin <development folder>` with a matching twin. Use the private package for a development-only run.
 
 The first development run passed steps 1–4 with 1,222 SDK cases executed and 68 skipped, including 11 for missing tools. Step 5 read the base identity, then timed out waiting for the HELLO acknowledgement. A separate attempt with the unchanged 0.8.7 twin `04ff9c35` hit the same timeout. The emulator results leave the USB trial and effect sound unverified.
+
+For the 0.8.8 candidate at `d1ec70675293`, the same steps 1–4 passed with 1,227 SDK cases executed and 68 skipped. Step 5 identified twin `747d503e` and timed out on the first HELLO. A retry with a disposable card also timed out. A separate attempt mounting the project timed out during emulator boot. The release dry run reproduced the candidate file digest and size of 850,868 bytes without uploading it.
 
 Steps 6–12 and release qualification remain with the owner on the exact candidate. The emulator alone cannot establish USB timing, audio quality or persistence.
