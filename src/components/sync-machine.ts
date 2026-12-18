@@ -3,7 +3,7 @@
 // and off on it, how a set is reviewed against what it runs, whether its base must be updated first, and which of the
 // Octatrack's own parts (USB Audio, the card file, Parts and FX slots, studio cautions) apply.
 import { MODULES } from '../catalog/modules'
-import { DIGI_MODS } from '../devices/digi-mods'
+import { DIGI_MODS, digiModuleDocument } from '../devices/digi-mods'
 import type { Inventory, InventoryChanges, InventoryTarget } from '../config/inventory'
 import type { VendorIdentity } from '../engine/elekloader/upload-usb'
 import { baseOutdated, moduleSetReview, moduleUpdates, USB_MODULE_IDS, type ModuleSetError } from '../engine/elekloader/module-set'
@@ -43,7 +43,9 @@ export const OCTATRACK_SYNC: SyncMachine = {
 
 // Older local effect previews can supply packages without module documents.
 // Only an explicit machine document selects the other receiver.
-const dt2Machines = new Set(dt2Preview?.modules.filter(mod => mod.category === 'machines').map(mod => mod.id))
+const dt2Machines = new Set(DIGI_MODS
+  .filter(mod => mod.device === 'digitakt-ii' && digiModuleDocument(mod).category === 'machines')
+  .map(mod => mod.id))
 const dt2Effects = new Set([
   ...DIGI_MODS.filter(mod => mod.device === 'digitakt-ii' && mod.soundEffect).map(mod => mod.id),
   ...dt2Preview?.packages.map(row => row.id).filter(id => !dt2Machines.has(id)) ?? [],
@@ -59,7 +61,7 @@ export const DT2_SYNC: SyncMachine = {
     ? { needsSync: false, problem: new Error(identity.dt2RestoreMessage ?? 'The Digitakt II couldn’t confirm its saved modules. Check the +Drive before syncing.') }
     : !dt2CanSyncMachines(identity?.dt2Build) && [...dt2Machines].some(id =>
       set.moduleIds.includes(id) || inventory.moduleIds.includes(id) || inventory.offIds?.includes(id))
-    ? { needsSync: false, problem: new Error('Connect the Digitakt II running the matching USB machine candidate.') }
+    ? { needsSync: false, problem: new Error('Update your Digitakt II base in Setup to sync audio machines.') }
     : !dt2CanSyncFx(identity?.dt2Build) && set.moduleIds.some(id => dt2Effects.has(id))
     ? { needsSync: false, problem: new Error('Check Setup for a Digitakt II base that supports these effects.') }
     : dt2Review(set, inventory),

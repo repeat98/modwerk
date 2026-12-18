@@ -31,8 +31,8 @@ From the checkout's committed HEAD, run
 `python3 -B scripts/digitakt-ii-candidate.py --stock /private/OS1.17.syx --out /private/new-candidate`.
 Use a new private folder outside the checkout. The command builds the committed base
 in a temporary source tree. Before promotion, use `--version` with the next
-release number. To rehearse the USB machine loader, add `--version 0.4.0 --usb-machines`.
-Use `--preview-module /path/to/module` with it to build the standalone package for
+release number. Base 0.4.0 includes the USB machine loader.
+Use `--usb-machines --preview-module /path/to/module` to build the standalone package for
 `vite --mode dt2-preview` in a checkout with a free preview cache. The preview
 matches only that candidate’s version, controller CRC and length. It serves no OS.
 After promotion, omit these flags and compare package and image hashes with the rehearsal. It leaves out the test machine, remote controls

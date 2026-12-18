@@ -29,7 +29,7 @@ export function dt2BaseOutdated(base?: string) {
 
 /** CRC32 and byte count of the linked .run block, including its tables. Pin these
  * with the release, since a development build can report the same version. */
-export const DT2_RUN = { crc: 0x94259076, bytes: 147276 }
+export const DT2_RUN = { crc: 0x3d09c70b, bytes: 150328 }
 export type Dt2Build = 'current' | 'replace' | 'newer' | 'preview' | 'compatible'
 
 /** A compatible controller can sync effects without satisfying a specific installer target. */
@@ -41,7 +41,8 @@ export function dt2CanSyncFx(build?: Dt2Build) {
 // FX previews, including local install experiments, cannot load their packages.
 const machineBase = import.meta.env?.MODE === 'dt2-preview' && !localInstall ? dt2Preview?.machineBase : undefined
 export function dt2CanSyncMachines(build?: Dt2Build) {
-  return !!machineBase && build === 'preview'
+  if (localInstall) return false
+  return machineBase ? build === 'preview' : build === 'current'
 }
 
 type Reading = { release: boolean; baseVersion: string | null; set: typeof DT2_RUN | null; fx?: { pending: number; failed: number } }
@@ -59,8 +60,9 @@ export function dt2Build(read: Reading): Dt2Build {
   if (import.meta.env?.MODE === 'dt2-preview' && read.baseVersion === '0.2.1' &&
       (sameController(read, { crc: 0x7bd0720d, bytes: 150608 }) ||
        sameController(read, { crc: 0x1d59a69d, bytes: 150756 }))) return 'compatible'
-  // 0.3.0 uses the same FX layout and package identities. Setup can offer the
-  // startup choice without making owners reflash just to sync existing effects.
+  // The effects controllers can still sync their modules. Neither has a machine receiver.
+  if (!localInstall && read.release && read.baseVersion === '0.3.1' && read.fx &&
+      read.set?.crc === 0x94259076 && read.set.bytes === 147276) return 'compatible'
   if (!localInstall && read.release && read.baseVersion === '0.3.0' && read.fx && read.set) {
     if (read.set.crc === 0xe7c906c9 && read.set.bytes === 145548) return 'compatible'
     if (import.meta.env?.MODE === 'dt2-preview' && read.set.crc === 0x03e93525 && read.set.bytes === 144324) return 'compatible'

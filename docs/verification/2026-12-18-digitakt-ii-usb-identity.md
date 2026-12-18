@@ -29,8 +29,28 @@ The macOS kernel log showed no device transaction errors during these five windo
 
 ## Release rehearsal
 
-The private 0.4.0 candidate from 97e3d0b01 rebuilt identically with controller 3d09c70b, 150328 bytes. Only the controller section changed from the preceding private candidate. The standalone LOOP package also rebuilt identically. The paired emulator verified an empty set, installed LOOP, verified its live hash, removed it and verified the empty set again. It reported 26,974 blocks with none missing. The release image has not run on the instrument.
+The private 0.4.0 candidate from 97e3d0b01 rebuilt identically with controller 3d09c70b, 150328 bytes. Only the controller section changed from the preceding private candidate. The standalone LOOP package also rebuilt identically. The paired emulator verified an empty set, installed LOOP, verified its live hash, removed it and verified the empty set again. It reported 26,974 blocks with none missing. The subsequent installation is recorded below.
+
+## Digitakt II 0.4.0 candidate on hardware
+
+The author installed the 0.4.0 candidate on a Digitakt II running OS 1.17 and reported that LOOP looked and sounded right on A02 T1. USB confirmed the release controller, sound-chip acknowledgement and all six live package hashes. Reinstalling the standalone package returned the same saved set. All 226 monitored requests during the shortened stereo recording received replies.
+
+| Check | Result |
+| --- | --- |
+| OS transfer | The instrument accepted 1,142 packets. The owner confirmed the installation on the unit and reported a normal restart. |
+| Identity | Release controller 3d09c70b, 150328 bytes, version 0.4.0. No development or RAM boot flags. |
+| Restore | Six packages enabled and live at saved generation 174. The player received the sound-chip acknowledgement. |
+| LOOP over USB | The same 50,200-byte standalone package was uploaded, activated and accepted. The full active digest and all six stored hash prefixes matched. The unchanged set returned SAVED without rewriting the index. |
+| Playback | MIDI START did not increase the measured playback load. The author started A02 from the panel. The peak reported during playback was 78.9% on the controller and 359,915 sound-chip cycles per block for the whole pattern. |
+| Recording | The owner ended the run early. 3,104,768 stereo frames at 48 kHz, about 64.7 seconds. The recorder noted no input warning. Identity and load each returned 113 matching replies. The local stop interrupted normal file finalization. |
+| Site | The local preview recognized the real six-module inventory with no changes. Preparing a set with only LOOP missing produced one identical USB package. No live website sync was performed. |
+
+The release recording lasted about 65 seconds on one repeating pattern. A different development build lost USB during recording. The underlying fault remains unconfirmed. Other USB modes, changing patterns under load, project recall, removal and cold starts after reinstall were outside this release check.
+
+The base came from 97e3d0b01 with version 0.4.0 and USB machines enabled. OS image SHA-256 `3bb0eb0071b115021bd83e70a89583c0b0950b4a69d5f876af0310c0ea89a540`. LOOP 0.1.0-experimental.3 came from the module sources at 77dd836ec. USB package SHA-256 `d4810532623725ad9c11b5bbde03381ca02713c28bf49fd48ab84ea62f9ceb38`.
+
+The beta release recipe at 403092c27 rebuilt the identical base package. The hosted publisher dry run reproduced the installed OS digest. The hardware result covers the targeted USB checks. The remaining release steps were not run at the owner’s request.
 
 ## Limits
 
-This check on one unit does not establish a cause inside the controller, hub or host. The unmodified transfer remains in use when the ring is busy. The comparison with the published base identified sound-chip and shared loader changes, so the [full release plan](../../sdk/machines/digitakt-ii/RELEASE_TESTS.md) still applies. Other MIDI traffic, stock comparison, USB MIDI, Overbridge, connection changes while healthy, changing patterns, the load limit, project recall, cold starts and the musician's listening check were outside this USB comparison.
+This check on one unit does not establish a cause inside the controller, hub or host. The unmodified transfer remains in use when the ring is busy. The comparison with the published base identified sound-chip and shared loader changes, so the [full release plan](../../sdk/machines/digitakt-ii/RELEASE_TESTS.md) still applies. Other MIDI traffic, stock comparison, USB MIDI, Overbridge, connection changes while healthy, changing patterns, the load limit, project recall and cold starts after the reinstall were outside this USB comparison. The listening report covers A02 only.

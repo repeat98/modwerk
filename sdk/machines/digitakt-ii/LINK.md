@@ -17,7 +17,7 @@ Overbridge stay as stock has them.
 | `set` 0x35 | from the n-th, three a reply: the count, the stored set's state, then each live or stored module's id, on, live and the first 16 bytes of its kept package's SHA-256 (zeros on trial), so the site can offer updates | the same |
 
 The link checks room for a whole reply and drops and counts it if more than 256 bytes are already pending.
-In the USB machine preview, a 23-word identity on an empty ring uses two smaller transfers inside one SysEx
+On the 0.4.0 USB machine base, a 23-word identity on an empty ring uses two smaller transfers inside one SysEx
 message. A send returning does not establish that USB completed it. Check the reply on the host as well as the
 device counters during USB audio capture. If the link stalls, stop playback on the panel and leave USB CONFIG
 alone until restart. A mode change during a stall has frozen the controls.
@@ -194,7 +194,7 @@ btzz5w8w5d-star's work. Stock firmware stays private.
 
 ## Development FX packages
 
-Bases 0.3.0 and 0.3.1 and matching development builds support these packages.
+Bases 0.3.0, 0.3.1 and 0.4.0 support effects. USB audio machines require 0.4.0.
 The released 0.2.1 does not. Match the controller CRC, length and release flag for sync.
 Before an OS update, check the USB port pair, running base and saved module hashes and switches again.
 Only the exact installer target confirms the update. For a reinstall, compare ticks with the last
@@ -243,6 +243,8 @@ The player can switch it on in SETTINGS > MODWERK > MODULES to remove it. Updati
 other installed modules leaves it off.
 
 For an update, send the new package under the same runtime ID without a removal first.
+Reinstalling identical hashes and switches returns SAVED without rewriting the index.
+Check the active digest and SET readback. The saved generation can stay the same.
 Wait for the sound-chip acknowledgement, then Keep. A Keep reply can precede the +Drive
 write. Before sending the next package, read identity until saved, then check the hash
 prefixes and on/off flags with SET. If contact drops, re-read the installed list before

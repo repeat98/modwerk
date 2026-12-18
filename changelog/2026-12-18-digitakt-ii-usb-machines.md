@@ -1,1 +1,1 @@
-Developers can rehearse a standalone Digitakt II machine over USB with a private base and a local copy of the site. The preview waits for the sound chip before saving and refreshes the waveform when you edit the tempo. The public installer stays unchanged.
+Digitakt II beta 0.4.0 adds audio machines over USB. Sync a machine, then hold FUNC and press SRC to find it after GRID. Existing effects can still sync on 0.3.0 and 0.3.1. Sync waits for the sound chip before saving. Tempo edits refresh the waveform.
