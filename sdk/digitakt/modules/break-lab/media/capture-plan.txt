@@ -1,28 +1,24 @@
-# Capture with --fixture-loop: DOC_LOOP, an original one-second loop of four hits, loaded through
-# Settings > Samples onto T1 as in Sample Tools' plan.
+# Capture with --fixture-loop: DOC_LOOP, an original one-second loop of four hits on the disposable
+# +Drive, loaded onto T1's own sample slot through the SRC page: SAMP, YES, the browser, YES.
 wait 1000
 tap STOP
 press TRK
 tap 1
 release TRK
-tap GLOBAL
-tap DOWN
-tap YES
-tap DOWN
-tap DOWN
-tap YES
-tap RIGHT
-tap DOWN
-tap DOWN
-tap YES
-tap YES
-wait 1500
-tap NO
-tap LEFT
-tap GLOBAL
 tap SRC
-turn D -160 100
-turn D 2 300
+wait 500
+turn D -1 100
+wait 500
+tap YES
+wait 800
+tap DOWN
+wait 200
+tap DOWN
+wait 300
+tap YES
+wait 3000
+tap NO
+wait 600
 # trigs on T1 by grid recording on the TRIG page
 tap TRIG
 tap RECORD
@@ -55,14 +51,10 @@ snap settings-row
 tap YES
 wait 500
 snap open
-# SLICE: ORDER, 8 slices, RUN
+# SLICE: ORDER over 16 slices, RUN
 turn A -127 40
 wait 700
 turn A 1 40
-wait 700
-turn B -127 40
-wait 700
-turn B 1 40
 tap RIGHT
 tap RIGHT
 tap DOWN
