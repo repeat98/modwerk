@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Qualification run for a module set on a development base, over `npm run device -- serve`.
 
-  npm run device:qualify -- --keeps-ok [--seconds 30] [--soak SECONDS] [--crash] [--testing-entry FILE] PKG.mwrm ...
+  npm run device:qualify -- --writes-ok [--seconds 30] [--soak SECONDS] [--crash] [--testing-entry FILE] PKG.mwrm ...
 
 Run it on a bank and Part whose working copy equals its saved one (docs/OCTATRACK_DRIVING.md), transport stopped.
 Installs the set, puts each DSP effect alone on T1 (core 1) and T5 (core 0) and reads the load meters, and each track
@@ -18,8 +18,8 @@ frames stop, a pick or switch is refused or late, or a core's peak passes 90 % o
 Part from its saved copy (checked byte for byte), goes back to the bank and pattern it started on and removes the
 set. Prints one JSON summary; exit status 1 on a failure. The power cycle of the plan stays the owner's.
 
-Each install and removal is a Keep, which rewrites the card's kept set. On a RAM-booted development base the flashed
-base then starts with no modules after a power cycle, so the run starts only with --keeps-ok, once you have noted the
+Each install and removal rewrites the saved set on the card. On a RAM-booted development base the flashed
+base then starts with no modules after a power cycle, so the run starts only with --writes-ok, once you have noted the
 flashed set (the session's `inventory`) and where its packages are (docs/OCTATRACK_DRIVING.md). --testing-entry FILE
 writes what the run saw as a TESTING.md entry: the packages and their SHA-256, the readings and what it does not cover."""
 import argparse, datetime, glob, hashlib, json, os, pathlib, re, socket, subprocess, sys, time
@@ -333,7 +333,7 @@ def _alive():
 
 def selftest_reading(failures):
     """The session's `selftest` step (transport stopped): its verdict line. A failed verdict is a failure; a step the
-    session does not answer is recorded as such, since a self-test during a trial is not yet observed on a unit."""
+    session does not answer is recorded as such, since a self-test during a hardware check is not yet observed on a unit."""
     try:
         reply = send('selftest')
     except RuntimeError as e:
@@ -415,8 +415,8 @@ def machine_alone(machines, m, failures):
 
 
 def run(args, pkgs, install, uninstall, selftest=False, inventory=False):
-    """The run on the unit between `install(pkgs)` and `uninstall(pkgs, failures)`: device:qualify Keeps both, device:test
-    holds a trial and rolls it back (scripts/octatrack-test.py). Returns the result with its failures."""
+    """The run on the unit between `install(pkgs)` and `uninstall(pkgs, failures)`: device:qualify saves both, device:test
+    runs a RAM check and rolls it back (scripts/octatrack-test.py). Returns the result with its failures."""
     failures, result = [], dict(base=None, modules=[], together=None, crash=args.crash, args=sys.argv[1:],
                                 packages=[dict(file=os.path.basename(p['path']), name=p['name'], sha256=p['sha256']) for p in pkgs])
     if 'stopped' not in send('state'): raise SystemExit('Stop the transport first.')
@@ -561,14 +561,14 @@ def main():
     ap.add_argument('--seconds', type=int, default=30)
     ap.add_argument('--soak', type=int, default=0, help='seconds of soak with everything placed, playing')
     ap.add_argument('--crash', action='store_true', help='end with a deliberate crash and check the restart')
-    ap.add_argument('--keeps-ok', action='store_true', help='each install and removal Keeps: noted the flashed set, and a RAM-booted base may replace it')
+    ap.add_argument('--writes-ok', action='store_true', help='allow card writes during installation and removal, including replacement of the saved set on a RAM-booted base')
     ap.add_argument('--testing-entry', metavar='FILE', help='also write what the run saw as a TESTING.md entry to FILE')
     ap.add_argument('packages', nargs='+')
     args = ap.parse_args()
-    if not args.keeps_ok:
-        raise SystemExit('Each install and removal in this run is a Keep, which rewrites the card\'s kept set; on a RAM-booted base the flashed base '
+    if not args.writes_ok:
+        raise SystemExit('Each install and removal in this run rewrites the saved set on the card; on a RAM-booted base the flashed base '
                          'then starts with no modules after a power cycle. Note the flashed set first (the session\'s inventory step, '
-                         'docs/OCTATRACK_DRIVING.md), then run again with --keeps-ok. For a run that keeps nothing: npm run device:test.')
+                         'docs/OCTATRACK_DRIVING.md), then run again with --writes-ok. For a run without saving: npm run device:test.')
     # The whole run is one turn on the unit: it waits here while another session has it (scripts/unit-queue.mjs).
     import importlib.util
     turn = importlib.util.spec_from_file_location('unit_turn', os.path.join(os.path.dirname(os.path.realpath(__file__)), 'unit_turn.py'))
@@ -579,7 +579,7 @@ def main():
     pkgs = [package(p) for p in args.packages]
 
     def install(pkgs):
-        for p in pkgs: send('try ' + p['path'])  # the session's try accepts at once: a Keep
+        for p in pkgs: send('install ' + p['path'])  # install writes to the card
 
     def uninstall(pkgs, failures):
         for p in pkgs:

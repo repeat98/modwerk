@@ -139,9 +139,9 @@ the affected packages and proving every published byte unchanged; never replace 
 `--module-sets` enables the candidate whole-set lifecycle (MWCP feature 512,
 [`MWMS/MWSD`](../../../runtime/loader/README.md#several-modules-at-once)). It
 uses the production module admission and DSP/controller lifecycle, retaining
-every baseline image until one Keep or complete Undo. The separate private
+every baseline image until save or complete rollback. The separate private
 volatile journal stays closed. Qualify the exact generated base and packages
-before release: mixed add/replace/remove, real self-test, Keep/Undo, unplug
+before release: mixed add/replace/remove, real self-test, save and recovery, unplug
 at each publication boundary, both DSP cores and Part/project/power-cycle
 persistence. Source tests and browser/native byte parity do not provide those
 hardware results.
@@ -476,7 +476,7 @@ POST history across other layouts/off. Immutable 512-byte descriptor slots
 stay within pages. Its internal detached-only function changes the incoming
 bounded host state and selected profile under the IRQ mask. It has no host
 settings command, transition authorization/recovery lease, EP0 retirement,
-profile inventory or Keep/Undo/persistence transaction. Do not admit a USB Audio
+profile inventory or persistent install transaction. Do not admit a USB Audio
 catalogue module on the strength of this staging seam.
 
 The detached commit also refuses pending EP0 prime/flush/status/completion,
@@ -596,8 +596,9 @@ is recovered from the Startup Menu over DIN MIDI.
    effect back through the base's read-only DIAG request. The slot is empty
    afterwards; **Read DIAG** shows the counters at any time. From the
    terminal instead, start `usb_bridge.py` (see its header) and run
-   `npm run device -- lifecycle`; `status`, `try MODULE.mwrm [--accept]` and
-   `remove` work the same way ([`scripts/device.mjs`](../../../../scripts/device.mjs)).
+   `npm run device -- lifecycle`. Use `test MODULE.mwrm` for a temporary check.
+   `install MODULE.mwrm` and `uninstall MODULE.mwrm` save to the card
+   ([`scripts/device.mjs`](../../../../scripts/device.mjs)).
 4. Record the page log, then play a project briefly and confirm audio,
    sequencing and the card still behave. Reinstall your normal build.
 

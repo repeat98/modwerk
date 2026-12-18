@@ -37,7 +37,7 @@ function arrival(build: DownloadedBuild) {
   if (build.machine !== 'Octatrack') return { title: 'Inside your firmware', intro: 'What each module does, and which are ready for the stage. Flash the firmware first, then try them.', guide: 'Flashing steps', installed: false }
   if (build.install === 'card') return { title: 'Your module set', intro: 'What each module does, and which are ready for the stage. Put the file on your card first, then try them.', guide: 'Card steps', installed: false }
   // A kept USB sync (and records from before the install path was stored): already written to the card.
-  return { title: 'On your Octatrack now', intro: 'Synced and kept on your card. Here’s what each module does, and which are ready for the stage.', guide: 'Change or undo', installed: true }
+  return { title: 'On your Octatrack now', intro: 'Saved to your card. Here’s what each module does, and which are ready for the stage.', guide: 'Change modules', installed: true }
 }
 
 /** An overview of the modules in a downloaded or synced build: what each does, Live or Studio, how to try it. Feedback rides along. */
@@ -165,7 +165,7 @@ function FirmwareInstallGuide({ build, titleRef, onDone, startedHere }: { build:
   if (machine === 'Octatrack' && build.install !== 'card') return <div className="firmware-feedback-install">
     <h3 ref={titleRef} tabIndex={-1}>Your set is on the card</h3><p>The Octatrack starts with these modules every time you switch it on.</p>
     <ol>
-      <li><strong>Change the set</strong><span>Pick other modules on Modwerk and sync again over USB. The new set replaces this one.</span></li>
+      <li><strong>Change the set</strong><span>Add or remove modules in your set on Modwerk and sync again over USB. The Octatrack saves the new set.</span></li>
       <li><strong>Switch a module off</strong><span>PROJECT → MODWERK → MODULES on the Octatrack turns single modules off and on.</span></li>
     </ol>
     {back}{done(false)}

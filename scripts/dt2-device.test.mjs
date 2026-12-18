@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { spawn, spawnSync } from 'node:child_process'
 import { createInterface } from 'node:readline'
@@ -46,7 +47,7 @@ function logBytes() {
 // 128 bytes), or status 2 from a base without them. bumps: the log's seq moves before each of the first `bumps`
 // closing reads of part 0. loader: the runtime loader compiled for the computer (hostLoader below): a whole upload
 // frame (0x30) goes to it, mods (0x33) answers from it; without it, a base before the loader.
-function fakeDt2({ set = null, release = true, load = null, log = null, name = 'Elektron Digitakt II', bumps = 0, loader = null } = {}) {
+function fakeDt2({ set = null, release = true, load = null, log = null, name = 'Elektron Digitakt II', bumps = 0, loader = null, drive = null } = {}) {
   const input = { id: 'i', name, state: 'connected', onmidimessage: null }, requests = {}
   const dev = release ? new Array(11).fill(0) : [1, 0, 0, 0, 0, 0, 0, 0x47feffbc, 0, 0, 0]
   const ident = [1, 3, 0, 228, ...dev, 0, ...(set ? [set.crc, set.bytes] : [])].flatMap(put32)
@@ -55,14 +56,27 @@ function fakeDt2({ set = null, release = true, load = null, log = null, name = '
   const output = { id: 'o', name, state: 'connected', send(data) {
     const body = data.slice(8, -1)
     requests[data[7]] = (requests[data[7]] ?? 0) + 1
+    if (drive && data[7] === 0x35) {
+      const row = drive.saved ? Buffer.concat([drive.pkg.subarray(28, 32), Buffer.from([1, 1, 0, 0]),
+        createHash('sha256').update(drive.pkg).digest().subarray(0, 16)]) : Buffer.alloc(0)
+      const list = Buffer.alloc(8)
+      list.writeUInt32BE(drive.saved ? 1 : 0)
+      list.writeUInt32BE(drive.saved ? 0x10106 : 1, 4)
+      queueMicrotask(() => answer(data, 0, pack7(Buffer.concat([list, row]))))
+      return
+    }
     if ((data[7] === 0x30 || data[7] === 0x33) && loader) {
       if (data[7] === 0x33) { queueMicrotask(() => answer(data, 0, pack7(Uint8Array.from([0, 0, 0xfe, 0x60, 0, 0, 0xfe, 0x60, 0, 0, 0, 0, 0, 0, 0, 0, 0x4d, 0x57, 0x49, 0])))); return }
       const n = body.length - Math.ceil(body.length / 8)
       loader.ask('P 0 ' + Buffer.from(body).toString('hex')).then(() => loader.ask('R ' + n))
-        .then(out => answer(data, out ? 0 : 4, out ? pack7(Uint8Array.from(Buffer.from(out, 'hex'))) : []))
+        .then(out => {
+          const reply = Buffer.from(out, 'hex')
+          if (drive && out && reply.readUInt16BE(6) === 6 && reply.readUInt32BE(16) === 0) drive.saved = true
+          answer(data, out ? 0 : 4, pack7(reply))
+        })
       return
     }
-    const [status, reply] = data[7] === 0x01 ? [0, ident]
+    const [status, reply] = data[7] === 0x01 ? [0, drive ? [...ident, ...put32(drive.saved ? 0x10106 : 1), ...put32(0x0200)] : ident]
       : data[7] === 0x23 ? (load ? [0, load.flatMap(put32)] : [2, []])
       : data[7] === 0x22 ? (log ? [0, [0x47f19828, log.length, 0, 0].flatMap(put32)] : [2, []])
       : data[7] === 0x24 ? (!log ? [2, []] : (() => {
@@ -142,23 +156,44 @@ describe('the developer MCP’s Digitakt II over its link', () => {
       Buffer.alloc(4), Buffer.from([0x4e, 0x75, 0x4e, 0x71])])
     return { child, loader, pkg }
   }
-  it.skipIf(!cc).each([['a development', false], ['a release', true]])('reviews a package on %s base, puts it on trial, undoes it and keeps it, a whole frame a request', async (_, release) => {
+  it('refuses a removal disguised as an install during review', async () => {
+    const removal = Buffer.alloc(32)
+    removal.write('MWRM')
+    removal.writeUInt16BE(4, 4)
+    removal.writeUInt32BE(0x594cfd26, 28)
+    await writeFile(join(images, 'remove.mwrm'), removal)
+    const access = fakeDt2({ set: { crc: 0x12345678, bytes: 64 } })
+    service = await open(access, { allowDeviceWrites: true })
+    await expect(service.call('device_review', { moduleIds: ['remove.mwrm'] })).rejects.toThrow('remove:NAME')
+    expect(access.requests[0x30] ?? 0).toBe(0)
+  })
+  it.skipIf(!cc)('installs a reviewed package through the controller and checks the +Drive hash', async () => {
+    const { child, loader, pkg } = hostLoader()
+    try {
+      await writeFile(join(images, 'hello.mwrm'), pkg)
+      const access = fakeDt2({ set: { crc: 0x12345678, bytes: 64 }, loader, drive: { pkg } })
+      service = await open(access, { allowDeviceWrites: true })
+      const { review } = await service.call('device_review', { moduleIds: ['hello.mwrm'] })
+      const result = await service.call('device_install', { review })
+      expect(result).toMatchObject({ installed: true, inventory: [{ id: '594cfd26', sha: createHash('sha256').update(pkg).digest('hex').slice(0, 32) }] })
+      expect(access.requests[0x35]).toBeGreaterThanOrEqual(3)
+    } finally { child.stdin.end() }
+  }, 30000)
+  it.skipIf(!cc).each([['a development', false], ['a release', true]])('reviews a package on %s base, verifies it without saving and rejects RAM-only installation, a whole frame a request', async (_, release) => {
     const { child, loader, pkg } = hostLoader()
     try {
       await writeFile(join(images, 'hello.mwrm'), pkg)
       const access = fakeDt2({ set: { crc: 0x12345678, bytes: 64 }, release, loader })
       service = await open(access, { allowDeviceWrites: true })
       const review = await service.call('device_review', { moduleIds: ['hello.mwrm'] })
-      expect(review).toMatchObject({ machine: 'digitakt-ii', changes: [{ module: 'hello.mwrm', bytes: pkg.length, undoAvailable: true }] })
+      expect(review).toMatchObject({ machine: 'digitakt-ii', changes: [{ module: 'hello.mwrm', bytes: pkg.length }] })
       expect(review.base).toBe(frontend.mcUploadBase(0x12345678))
-      const trial = await service.call('device_trial', { review: review.review })
-      expect(trial).toMatchObject({ machine: 'digitakt-ii', state: { phase: 'trial' } })
-      expect(await service.call('device_undo', { trial: trial.trial })).toMatchObject({ kept: false, completed: true, phase: 'normal', active: review.active })
-      const again = await service.call('device_trial', { review: (await service.call('device_review', { moduleIds: ['hello.mwrm'] })).review })
-      const kept = await service.call('device_keep', { trial: again.trial })
-      expect(kept).toMatchObject({ machine: 'digitakt-ii', kept: true, completed: true, phase: 'normal' })
-      expect(kept.active).not.toBe(review.active)
-      expect(access.requests[0x31] ?? 0).toBe(0)      // never in parts
+      const result = await service.call('device_verify', { review: review.review })
+      expect(result).toMatchObject({ machine: review.machine, verified: true, phase: 'normal', active: review.active })
+      await expect(service.call('device_verify', { review: review.review })).rejects.toThrow(/expired/)
+      const again = await service.call('device_review', { moduleIds: ['hello.mwrm'] })
+      await expect(service.call('device_install', { review: again.review })).rejects.toThrow(/RAM|\+Drive/)
+      expect(access.requests[0x31] ?? 0).toBe(0) // never in parts
     } finally { child.stdin.end() }
   }, 30000)
 })

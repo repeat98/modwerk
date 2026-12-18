@@ -63,11 +63,11 @@ export function missingFromProject(missing: { module: string; name: string }[], 
 /** Whether a module set has exactly the unit's modules, in any order. */
 export const sameModules = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every(id => b.includes(id))
 
-/** Where the guided load stands: the review, sending, keeping (the base's trial until it is kept), or its result. */
-export type LoadStep = 'review' | 'loading' | 'trial' | 'done'
+/** Where the guided load stands: the review, sending, saving, or its result. */
+export type LoadStep = 'review' | 'loading' | 'saving' | 'done'
 export function loadStep(status: string, started: boolean, preparing: boolean): LoadStep {
   if (preparing || status === 'sending') return 'loading'
-  if (status === 'trial' || status === 'finishing') return 'trial'
+  if (status === 'finishing') return 'saving'
   return started ? 'done' : 'review'
 }
 

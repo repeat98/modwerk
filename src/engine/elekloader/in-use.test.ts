@@ -59,14 +59,14 @@ describe('the musician’s words', () => {
 })
 
 describe('a sync asks the unit first', () => {
-  const sync = (link: OctatrackLink) => link.update('Live', [{ ...removeTape, data: removalPackageOf(TAPE) }, { module: 'New', data: install(NEW), replaces: false }])
+  const sync = (link: OctatrackLink) => link.installModules('Live', [{ ...removeTape, data: removalPackageOf(TAPE) }, { module: 'New', data: install(NEW), replaces: false }])
   const removalPackageOf = (id: string) => { const data = removalPackage('x'); new DataView(data.buffer).setUint32(28, Number.parseInt(id, 16)); return data }
 
   it('asks nothing of a base without the capability and sends as before', async () => {
     const { unit, link } = await linked(); unit.modules = [TAPE]
     await sync(link)
     expect(unit.inUseAsked).toBeUndefined()
-    expect(link.getState().status).toBe('trial')
+    expect(link.getState().notice?.tone).toBe('success')
   })
   it('stops before sending when a track runs an effect the sync removes, naming the track and slot', async () => {
     const unit = fakeUnit(), connect = vi.fn(fakeSession(unit)), link = new OctatrackLink(unit.usb, connect, 300)
@@ -82,25 +82,25 @@ describe('a sync asks the unit first', () => {
   })
   it('names a machine an inactive Part keeps in its saved copy', async () => {
     const { unit, link } = await linked({ [FM]: { refusal: 7, held: 2, parts: [0, 0, 0, 0, 0, 1 << 4, 0, 0] } }); unit.modules = [FM]
-    await link.update('Live', [{ module: 'FM Synth', data: removalPackageOf(FM), replaces: true }])
+    await link.installModules('Live', [{ module: 'FM Synth', data: removalPackageOf(FM), replaces: true }])
     expect(link.getState()).toMatchObject({ status: 'ready', notice: { tone: 'error', text: expect.stringMatching(/^FM Synth is still the machine on Track 5 in Part 2 \(its saved copy\) of this bank, and this sync removes it\. Give that track another machine and save Part 2/) } })
   })
   it('asks about an update as a replacement and sends when nothing holds it', async () => {
     const { unit, link } = await linked({}); unit.modules = [TAPE]
-    await link.update('Live', [{ module: 'Tape Echo', data: install(TAPE), replaces: true }])
+    await link.installModules('Live', [{ module: 'Tape Echo', data: install(TAPE), replaces: true }])
     expect(unit.inUseAsked).toEqual([2 << 8, 2 << 8])
-    expect(link.getState().status).toBe('trial')
+    expect(link.getState().notice?.tone).toBe('success')
   })
   it('sends as before when the read fails, the base is busy, or the module is not running', async () => {
     for (const fails of ['transfer', 'busy'] as const) {
       const { unit, link } = await linked({ [TAPE]: { refusal: 7, held: 1, slots: 1 } }); unit.modules = [TAPE]; unit.inUseFails = fails
       await sync(link)
-      expect(link.getState().status).toBe('trial')
+      expect(link.getState().notice?.tone).toBe('success')
     }
     const { unit, link } = await linked({ [FM]: { refusal: 7, held: 1, slots: 1 } }); unit.modules = [FM] // Tape Echo is not on the unit: nothing to ask
     await sync(link)
     expect(unit.inUseAsked).toBeUndefined()
-    expect(link.getState().status).toBe('trial')
+    expect(link.getState().notice?.tone).toBe('success')
   })
   it('answers whereInUse outside a sync', async () => {
     const { unit, link } = await linked({ [TAPE]: { refusal: 11, held: 4 } }); unit.modules = [TAPE]

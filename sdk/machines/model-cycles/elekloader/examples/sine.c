@@ -8,7 +8,7 @@
  *
  *   python3 -B sdk/machines/model-cycles/tools/build_sites.py sdk/machines/model-cycles/elekloader/examples/sine.c \
  *       --contribute mw_machines=sine_machine:50 --contribute mw_machine_switches=sine_switch:50 -o sine.mwrm
- *   python3 sdk/machines/model-cycles/tools/mc_link.py try sine.mwrm --seconds 60
+ *   python3 sdk/machines/model-cycles/tools/mc_link.py test sine.mwrm --seconds 60
  *
  * update and render run in the audio interrupt, once a block of 32 frames each per track on the slot: update reads the
  * note's parameters (8.8 words), render writes 32 frames, Q31. A real machine ends render with the stock amp chain;

@@ -7,7 +7,7 @@
  * half). It takes no events, so the unit works as usual.
  *
  *   python3 -B sdk/runtime/loader/build.py sdk/machines/octatrack/elekloader/examples/hello.c -o hello.mwrm
- *   npm run device -- try hello.mwrm --seconds 20
+ *   npm run device -- test hello.mwrm --seconds 20
  *
  * The Octatrack's frame is 1024 bytes: 128 rows of 8 bytes, one per screen
  * column x (0 at the left); line y (0 at the top) is bit 63 - y of the row,

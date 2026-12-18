@@ -6,7 +6,7 @@
 import type { OctatrackLink } from './elekloader/octatrack-link'
 import type { Dt2Link } from './elektron/dt2-unit-link'
 
-export type UnitLink = Pick<OctatrackLink, 'subscribe' | 'getState' | 'start' | 'connect' | 'retry' | 'noWebUsb' | 'liveSet' | 'update' | 'cancel' | 'reconnected' | 'keep' | 'undo'>
+export type UnitLink = Pick<OctatrackLink, 'subscribe' | 'getState' | 'start' | 'connect' | 'retry' | 'noWebUsb' | 'liveSet' | 'installModules' | 'cancel'>
 export type UnitMachine = 'octatrack' | 'digitakt-ii'
 
 /** Both links are UnitLinks: a change to either that breaks the shared pages fails here. */

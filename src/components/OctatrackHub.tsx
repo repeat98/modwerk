@@ -33,7 +33,7 @@ import './octatrack-link.css'
 
 const moduleName = (id: string) => MODULES.find(module => module.id === id)?.name ?? id
 const modules = (n: number) => n + (n === 1 ? ' module' : ' modules')
-const BUSY = ['sending', 'testing', 'trial', 'finishing']
+const BUSY = ['sending', 'testing', 'finishing']
 const when = (at: string) => new Date(at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 
 export type HubView = 'status' | 'backups' | 'samples' | 'setup' | 'screen' | 'diagnostics' | 'set'
@@ -129,7 +129,7 @@ function DesktopOctatrackHub({ view, link, inventory, sets, selectedId, needs, u
   const [line, action, hint]: [ReactNode, ReactNode, ReactNode?] = !usb && paused ? ['This browser can’t use USB', null]
     : !usb ? ['This browser can’t use USB', <CardSetButton key="card" set={selected && { name: selected.name, moduleIds: selected.moduleIds, removedStockFx: selected.removedStockFx, usbAudio: selected.usbAudio }} onInstall={onInstall} />, <>To sync over USB, open Modwerk in {USB_BROWSERS}.</>]
     : busy ? [state.module || status !== 'testing' ? 'Syncing…' : 'Self-test running…', null]
-    : connected && stopped ? ['DSP stopped · no sound', null, 'Switch it off and on. It starts with the modules you kept.']
+    : connected && stopped ? ['DSP stopped · no sound', null, 'Switch it off and on. It starts with your saved modules.']
     : connected ? [<>Connected · {inventory ? modules(inventory.moduleIds.length) + ' on it' : 'reading what’s on it…'}{onUnit && <> · same as <b>{onUnit.name}</b></>}</>, null]
     : looking ? ['Connecting…', null]
     : status === 'busy' ? ['Octatrack isn’t answering', <button key="retry" className="button button-quiet" onClick={() => void link?.retry()}>Try again</button>, <>Wait if it is starting or saving. Otherwise close Modwerk in other tabs and any app using it. {help}</>]

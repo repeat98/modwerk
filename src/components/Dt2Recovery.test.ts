@@ -23,40 +23,40 @@ const version = DT2_BASE_VERSION.split('.').reduce((n, digit) => n * 256 + Numbe
 const stored = 0x010106 // One module kept in generation 1, saved.
 const IDENT = 0x01, LOAD = 0x23, UPLOAD = 0x30, MODS = 0x33, SET = 0x35
 
-function simulatedUnit(restoreBeforeDrop: boolean, trialHasHashes: boolean) {
+function simulatedUnit(restoreBeforeDrop: boolean, candidateHasHashes: boolean) {
   const unit = controller(0), name = 'Digitakt II'
   const access = { inputs: new Map<string, MidiIn>(), outputs: new Map<string, MidiOut>() }
   const commands: number[] = [], uploads: number[] = []
   const data = new Uint8Array(64)
   new DataView(data.buffer).setUint32(28, Number.parseInt(chordArp.module, 16))
-  const trialDigest = sha(data)
+  const candidateDigest = sha(data)
   const attach = (miss?: number) => {
     const input: MidiIn = { id: 'i', name, onmidimessage: null }
     const output: MidiOut = { id: 'o', name, async send(data) {
       const cmd = data[7]
       commands.push(cmd)
       if (cmd === miss) { miss = undefined; return }
-      const trial = ['pending', 'trial'].includes(unit.state.phase)
+      const candidate = ['pending', 'trial'].includes(unit.state.phase)
       let body: number[] | null = null
       if (cmd === IDENT) body = [1, 1, 0, Math.floor(Date.now() / 100), ...Array(8).fill(0),
-        trial ? 2 : 1, 0, 0, 0, DT2_RUN.crc, DT2_RUN.bytes, stored, version, 0xe0000000].flatMap(u32)
+        candidate ? 2 : 1, 0, 0, 0, DT2_RUN.crc, DT2_RUN.bytes, stored, version, 0xe0000000].flatMap(u32)
       if (cmd === MODS) {
         // The production client asks past the last slot, so this page carries counters and no names.
         const bytes = new Uint8Array(20)
-        new DataView(bytes.buffer).setUint32(12, trial ? 2 : 1)
+        new DataView(bytes.buffer).setUint32(12, candidate ? 2 : 1)
         bytes.set([0x4d, 0x57, 0x49, 0], 16)
         body = pack7(bytes)
       }
       if (cmd === SET) {
-        const modules = trial ? [trackNames, chordArp] : [trackNames]
+        const modules = candidate ? [trackNames, chordArp] : [trackNames]
         const bytes = new Uint8Array(8 + modules.length * 24), view = new DataView(bytes.buffer)
         view.setUint32(0, modules.length); view.setUint32(4, stored)
         for (const [i, mod] of modules.entries()) {
           const offset = 8 + i * 24
           view.setUint32(offset, Number.parseInt(mod.module, 16))
           bytes.set([1, 1], offset + 4)
-          const digest = mod === chordArp ? trialDigest : mod.sha256
-          if (!trial || trialHasHashes) bytes.set(Buffer.from(digest.slice(0, 32), 'hex'), offset + 8)
+          const digest = mod === chordArp ? candidateDigest : mod.sha256
+          if (!candidate || candidateHasHashes) bytes.set(Buffer.from(digest.slice(0, 32), 'hex'), offset + 8)
         }
         body = pack7(bytes)
       }
@@ -70,6 +70,8 @@ function simulatedUnit(restoreBeforeDrop: boolean, trialHasHashes: boolean) {
           return
         }
         const reply = await unit.transport.exchange(frame)
+        // Interrupt staging once the controller has published, before the automatic save.
+        if (action === UploadCommand.leave && unit.state.phase === 'trial') link.cancel()
         reply.set(Buffer.from(mcUploadBase(DT2_RUN.crc), 'hex'), 48)
         body = pack7(reply)
       }
@@ -82,7 +84,7 @@ function simulatedUnit(restoreBeforeDrop: boolean, trialHasHashes: boolean) {
   }
   const link = new Dt2Link(async () => access)
   attach()
-  return { link, data, commands, uploads, attach, expireTrial: () => { unit.state.phase = 'normal' } }
+  return { link, data, commands, uploads, attach, expireTransfer: () => { unit.state.phase = 'normal' } }
 }
 
 function statusPage(link: Dt2Link) {
@@ -99,20 +101,18 @@ it.each([
   { restore: true, miss: undefined },
   { restore: true, miss: IDENT },
   { restore: true, miss: SET },
-])('recovers from USB loss during Undo (restored: $restore, missed command: $miss, trial hashes: $hashes)', async ({ restore, miss, hashes = true }) => {
+])('recovers from USB loss during automatic recovery (restored: $restore, missed command: $miss, candidate hashes: $hashes)', async ({ restore, miss, hashes = true }) => {
   vi.useFakeTimers()
-  const { link, data, commands, uploads, attach, expireTrial } = simulatedUnit(restore, hashes)
+  const { link, data, commands, uploads, attach, expireTransfer } = simulatedUnit(restore, hashes)
   await link.connect()
   expect(DT2_SYNC.review(target, dt2Inventory(link.kept()!), link.getState().identity).changes?.add).toEqual([chordArp.id])
-  await link.update(target.name, [{ module: chordArp.id, data }])
-  expect(link.getState().status).toBe('trial')
-  const undo = link.undo()
+  const sync = link.installModules(target.name, [{ module: chordArp.id, data }])
   await vi.advanceTimersByTimeAsync(2100)
-  await undo
+  await sync
 
   // The host lost the reply in both cases. There is nothing to infer about the unit yet.
   expect(uploads.filter(action => action === UploadCommand.rollback)).toHaveLength(1)
-  expect(statusPage(link)).toContain('Undo result unknown')
+  expect(statusPage(link)).toContain('Save unconfirmed')
   expect(statusPage(link)).toContain('Last confirmed set')
   expect(statusPage(link)).toContain('Track Names')
   const sentBeforeReconnect = [...uploads]
@@ -123,7 +123,7 @@ it.each([
     await vi.advanceTimersByTimeAsync(2100)
     await retry
     if (miss === IDENT) expect(commands).toEqual([IDENT])
-    expect(statusPage(link)).toContain('Undo result unknown')
+    expect(statusPage(link)).toContain('Save unconfirmed')
     expect(statusPage(link)).toContain('Last confirmed set')
     expect(statusPage(link)).toContain('Reconnect')
     expect(link.kept()?.map(mod => mod.id)).toEqual([trackNames.module])
@@ -138,14 +138,14 @@ it.each([
   expect(link.kept()?.filter(mod => mod.live).map(mod => mod.id)).toEqual(
     restore ? [trackNames.module] : [trackNames.module, chordArp.module])
   const html = statusPage(link)
-  expect(html).toContain(restore ? 'Previous set restored' : 'Trial still active')
+  expect(html).toContain(restore ? 'Previous set restored' : 'The running modules haven’t been saved')
   expect(html).not.toContain('Last confirmed set')
   const review = DT2_SYNC.review(target, dt2Inventory(link.kept()!), link.getState().identity)
   if (restore) expect(review.changes?.add).toEqual([chordArp.id])
   else {
     expect(review).toMatchObject({ needsSync: false, problem: expect.any(Error) })
-    // Losing contact again must show the pre-trial reading, never the expired trial as confirmed.
-    expireTrial()
+    // Losing contact again must show the pre-sync reading, never the unsaved set as confirmed.
+    expireTransfer()
     attach(IDENT)
     const retry = link.retry()
     await vi.advanceTimersByTimeAsync(2100)
