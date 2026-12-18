@@ -10,7 +10,7 @@ import { ZOOM_BASE, isUpdateMode } from '../engine/zoom/zoom-protocol'
 import { Icon } from './Icon'
 
 const noSubscription = () => () => {}
-const LIVE: LinkState['status'][] = ['connecting', 'sending', 'testing', 'trial', 'finishing']
+const LIVE: LinkState['status'][] = ['connecting', 'sending', 'testing', 'finishing']
 const modules = (n: number) => n + (n === 1 ? ' module' : ' modules')
 /** A Zoom pedal's dot and line, as 'dot|line': the base by name, Zoom's firmware, update mode, a flash under way. */
 function zoomUnit(state?: ZoomLinkState) {

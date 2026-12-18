@@ -85,7 +85,7 @@ describe('module:dev', () => {
     expect(nameless.status).toBe(2)
     expect(nameless.stderr).toContain('--pick T1:FX2:NAME')
     const device = (...args) => spawnSync(process.execPath, ['scripts/device.mjs', ...args, '--socket', join(tmpdir(), 'absent.sock')], { cwd: root, encoding: 'utf8' })
-    expect(device('try', 'x.mwrm', '--pick', 'T1:FX3:A').status).toBe(2)
+    expect(device('test', 'x.mwrm', '--pick', 'T1:FX3:A').status).toBe(2)
     expect(device('status', '--pick', 'T1:FX2:A').status).toBe(2)
   })
 
@@ -102,7 +102,7 @@ describe('module:dev', () => {
       expect(result.status, result.stderr).toBe(0)
       const lines = result.stdout.trim().split('\n')
       expect(lines[0]).toBe('Built ' + out)
-      expect(lines.at(-1)).toBe('device ' + JSON.stringify(['try', out, '--seconds', '5', '--pick', 'T1:FX2:Mini Verb']))
+      expect(lines.at(-1)).toBe('device ' + JSON.stringify(['test', out, '--seconds', '5', '--pick', 'T1:FX2:Mini Verb']))
     } finally { rmSync(stubs, { recursive: true, force: true }) }
   }, 60_000)
 })

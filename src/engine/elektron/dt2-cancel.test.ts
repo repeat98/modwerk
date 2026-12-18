@@ -41,7 +41,7 @@ async function interrupt(at: UploadCommandName, refuseAbort = false) {
   } }
   const link = new Dt2Link(async () => ({ inputs: new Map([['i', input]]), outputs: new Map([['o', output]]) }))
   await link.connect()
-  await link.update('Example', [{ module: 'test', data: new Uint8Array(6000) }])
+  await link.installModules('Example', [{ module: 'test', data: new Uint8Array(6000) }])
   expect(overlap).toBe(false)
   expect(commands).toContain(UploadCommand[at])
   expect(commands).not.toContain(UploadCommand.commit)

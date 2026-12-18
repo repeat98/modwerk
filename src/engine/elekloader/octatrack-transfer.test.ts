@@ -68,7 +68,7 @@ it.each(['enter', 'begin'] as const)('explains an early USB failure after recove
     }) } })
   }, 300)
   await link.connect()
-  await link.update('Fixture', [{ module: 'Fixture', data: new Uint8Array(512) }])
+  await link.installModules('Fixture', [{ module: 'Fixture', data: new Uint8Array(512) }])
   expect(stage).toHaveBeenCalledOnce()
   expect(link.getState().notice?.text).toContain('before any module data')
   expect(link.getState().notice?.text).toContain('USB cable')
@@ -83,9 +83,9 @@ it('offers a different USB port and the card after a second interrupted data tra
   const link = new OctatrackLink(unit.usb, fakeSession(unit), 300)
   await link.connect()
   const changes = [{ module: 'Fixture', data: new Uint8Array(10000) }]
-  await link.update('Fixture', changes)
+  await link.installModules('Fixture', changes)
   expect(link.getState().notice?.card).toBeUndefined()
-  await link.update('Fixture', changes)
+  await link.installModules('Fixture', changes)
   const notice = link.getState().notice
   expect(notice?.card).toBe(true)
   expect(notice?.text).toContain('different cable or USB port')

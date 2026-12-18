@@ -13,7 +13,7 @@ async function failedSync() {
   const unit = fakeUnit(), link = new OctatrackLink(unit.usb, fakeSession(unit), 300)
   link.start(); await settle(); await settle()
   unit.refusal = 7
-  await link.update('Grain', [{ module: 'Grain', data: new Uint8Array(2048) }])
+  await link.installModules('Grain', [{ module: 'Grain', data: new Uint8Array(2048) }])
   return { unit, link, attachment: link.supportAttachment(SUPPORT_ATTACHED_EVENTS) }
 }
 beforeEach(() => { vi.stubGlobal('navigator', { userAgent: windowsChrome }) })

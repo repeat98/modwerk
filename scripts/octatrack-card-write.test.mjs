@@ -51,7 +51,7 @@ describe('cardWriteVerdict', () => {
 
 describe('cardWriteNote', () => {
   it('names each outcome', () => {
-    expect(cardWriteNote('saved')).toBe('kept on the card')
+    expect(cardWriteNote('saved')).toBe('saved to the card')
     expect(cardWriteNote('pending')).toMatch(/not on the card yet.*STOP.*refusal 5/)
     expect(cardWriteNote('failed')).toMatch(/card write failed/)
     expect(cardWriteNote('too-big')).toMatch(/too big/)

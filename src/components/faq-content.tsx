@@ -220,12 +220,12 @@ const octatrack: FaqSection[] = [
       {
         id: 'sync',
         title: 'What happens when I sync?',
-        keywords: 'sync usb adds removes updates playback stops restart kept project self-test seconds',
+        keywords: 'sync usb installs adds removes updates playback stops restart saved card project',
         answer: <>
           <p>Open a module set on <a href="#octatrack">Your Octatrack</a>. Before anything is sent, it shows what the sync will do: how many modules it adds, removes and updates, and whether stock effects change. <strong>Sync to Octatrack</strong> then sends it.</p>
           <ul>
             <li>Syncing stops playback on the Octatrack, so save your project first.</li>
-            <li>The modules stay on the Octatrack, also after a restart.</li>
+            <li>Sync saves the set to the card and checks the save. To remove a module, take it out of the set and sync again.</li>
             <li>Your project isn’t changed.</li>
           </ul>
         </>,
