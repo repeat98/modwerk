@@ -16,8 +16,11 @@ Overbridge stay as stock has them.
 | `upload` 0x30, `mods` 0x33 | the runtime loader: one whole upload-controller frame a request, the pool and the live modules | the same, while armed |
 | `set` 0x35 | from the n-th, three a reply: the count, the stored set's state, then each live or stored module's id, on, live and the first 16 bytes of its kept package's SHA-256 (zeros on trial), so the site can offer updates | the same |
 
-A reply goes out only while at most 256 bytes are in stock's USB ring; otherwise it is dropped and counted, so a
-host that stops reading never holds the UI task.
+The link checks room for a whole reply and drops and counts it if more than 256 bytes are already pending.
+In the USB machine preview, a 23-word identity on an empty ring uses two smaller transfers inside one SysEx
+message. A send returning does not establish that USB completed it. Check the reply on the host as well as the
+device counters during USB audio capture. If the link stalls, stop playback on the panel and leave USB CONFIG
+alone until restart. A mode change during a stall has frozen the controls.
 
 ## Tools
 
