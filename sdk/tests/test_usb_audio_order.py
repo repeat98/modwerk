@@ -16,6 +16,10 @@ import test_usb_function as usb
 HOST = r"""
 #include <stdint.h>
 #include <stdio.h>
+#ifdef _WIN32
+#include <fcntl.h>
+#include <io.h>
+#endif
 #define MW_HOST
 #define UF_REG(a) registers[((a) >> 2) & 255]
 static uint32_t registers[256];
@@ -36,6 +40,10 @@ static uintptr_t volatile row[] = {0};
 uintptr_t volatile *const modwerk_runtime_event_row[RUNTIME_SITE_EVENTS] = {[0] = row};
 
 int main(void) {
+#ifdef _WIN32
+    /* Both pipes carry binary descriptors. The Windows CRT otherwise translates 0x0a and 0x1a. */
+    if (_setmode(_fileno(stdin), _O_BINARY) < 0 || _setmode(_fileno(stdout), _O_BINARY) < 0) return 4;
+#endif
     uint8_t *slots[] = {modwerk_cfg_fs, modwerk_cfg_hs, modwerk_cfg_os_fs, modwerk_cfg_os_hs};
     struct modwerk_usb_profile_block b[4];
     uint8_t data[4][512];
