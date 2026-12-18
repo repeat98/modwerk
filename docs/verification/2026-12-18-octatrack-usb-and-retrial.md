@@ -4,14 +4,22 @@ The candidate keeps long MIDI bursts in order, exposes USB Audio's terminals fir
 
 ## Builds
 
-OS 1.40C. The reference is the published 0.8.7 release. The candidate is a private development build of `9f0024f0c` with the stream channel, packaged USB Audio and development commands. It omits sample editing and the base-bound controller rows. No release package or hosted base changed.
+OS 1.40C. The reference is the published 0.8.7 release. The first development build is `9f0024f0c`. Both development builds include the stream channel, packaged USB Audio and development commands. They omit sample editing and the base-bound controller rows. The 0.8.8 candidate in `822940db1` includes the release configuration. It is still a draft.
 
 | Build | Configuration SHA-256 | MAIN SHA-256 | Packed image SHA-256 |
 | --- | --- | --- | --- |
 | 0.8.7 | `34f819c183bcb9deb68e3e77f3b2529ccee413d7df051969bc8808ec9e8d4d6c` | `7bb2efad74da568f56f66d361fc83e78781a84e845795b51641341d06e60ef8a` | `96b6a12fb5f7b63a6d9b56e0f61455f01196452aad8bf4b4d8b629f501dcda91` |
 | Development | `7b953420c4c08ce3edbd3cfc55da5cd46948ec6050ac093738a0096317ba5dd8` | `2af111f2bdc990eac0881c3f5905e34629bb5aff56476d15eb440bd68c0d6bfe` | `b27a294b9c4f6888acbc246a8f80b633c69995c6f43b9d2ed56adc652f7faef0` |
+| 0.8.8 development twin | `747d503e4fb6f265bc1ae51003d2070b3ea2f090fdcb65fd24ff94868f89380a` | `d5b4e4897e81197ec38da57655038915a49828720f755741ba8d805cbd162371` | `5cec93bf3f714a1be0f51ea126933a9ecdd77c6f1d8c38c99ddf8f1fc563990f` |
+| 0.8.8 beta candidate | `fb6dca3e03ac01a50c9cbf2c66b3cf4315fc56d343f1ab6495c04a8ed525d9d2` | `0dadf51b5d740a552b065f353a431387b251530ded15c45d72598218a0166c24` | `2b7d89a23eb779e928c31a5ff453f4bce56e8f11acd195253a1b928a4275d4f9` |
 
-The private package SHA-256 is `a72ddddc3402d58f11b1deedd97978ffb73f87d4dbf13774f9357221896051c1`. Its 356 sites linked without overlap. The packed image is 842,316 bytes. The release build needs its own size check.
+The first private package SHA-256 is `a72ddddc3402d58f11b1deedd97978ffb73f87d4dbf13774f9357221896051c1`. Its 356 sites linked without overlap. The packed image is 842,316 bytes. The 0.8.8 development twin package is `42705fb9dc70a1c77acc2e74f62ced39d1a691635353c8e0d60e9d05e2702b57`.
+
+The candidate package is `b9052bf0635f2834ba4c7f3063181488418bb6d3585d6bdf3543dba967fe44fd`. The browser builder and native builder produced identical files, including the 16-byte header. The bootloader copy matched. All five base-dependent packages rebuilt byte for byte in the isolated compiler. Only Recorder Loop Fix needed different bytes from the previous release. The other four needed their base identity updated.
+
+```text
+Octatrack base 0.8.8: 850,852 of 851,712 container bytes, 860 free; +704 since 0.8.7 (largest layout off; MAIN 1,365,238 of 1,572,864)
+```
 
 ## Changes and evidence
 
@@ -34,4 +42,8 @@ The private package SHA-256 is `a72ddddc3402d58f11b1deedd97978ffb73f87d4dbf13774
 
 ## Procedure
 
-Run `npm run test:procedure -- --base --package <private base.elemod> --no-unit --emulator <ot_emu> --twin <development folder>` for the offline stage. Steps 6–12 and release qualification remain with the owner on the exact candidate. The emulator alone cannot establish USB timing, audio quality or persistence.
+Run `npm run test:procedure -- --base --package src/engine/assets/octatrack-base.elemod --no-unit --emulator <ot_emu> --twin <development folder>` with a matching twin. Use the private package for a development-only run.
+
+The first development run passed steps 1–4 with 1,222 SDK cases executed and 68 skipped, including 11 for missing tools. Step 5 read the base identity, then timed out waiting for the HELLO acknowledgement. A separate attempt with the unchanged 0.8.7 twin `04ff9c35` hit the same timeout. The emulator results leave the USB trial and effect sound unverified.
+
+Steps 6–12 and release qualification remain with the owner on the exact candidate. The emulator alone cannot establish USB timing, audio quality or persistence.
