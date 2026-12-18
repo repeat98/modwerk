@@ -298,7 +298,8 @@ not isolated: verify each held-row transition and stock modifier release, and st
   closes it back to the MODWERK list with the cursor on its row; PROJ closes the menu as stock's does.
   On a development base with SETTINGS, open it, then choose a module such as USB AUDIO.
   UP and DOWN highlight its options, YES applies the highlighted one, and NO returns to the module list. The PROJ menu keeps its cursor from
-  last time, like stock's, so go UP to its top before counting rows down.
+  last time, like stock's: LEFT to the categories, and look at a `png:` before every YES. Rows counted blind landed on
+  SAVE CUR BANK, and two YES very probably saved over the bank (17 December 2026).
 
 `device:price --memory --out FILE.json` also records bytes in the module pool and program words on each DSP core after every reading. These are tracked allocations. Pair them with the module's region inventory for state, existing reservations and buffers.
 

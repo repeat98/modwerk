@@ -48,7 +48,8 @@ import { basename, join, resolve } from 'node:path'
 import { createConnection } from 'node:net'
 import { spawn, spawnSync } from 'node:child_process'
 import { homedir, tmpdir } from 'node:os'
-import { rmSync } from 'node:fs'
+import { chmodSync } from 'node:fs'
+import { clearStaleSocket } from '../desktop/src/bridge.mjs'
 import { parseArgs } from 'node:util'
 import { sha } from '../src/engine/elektron/bytes.ts'
 import * as formats from '../src/engine/elektron/firmware-formats.ts'
@@ -904,7 +905,7 @@ if (command === 'serve') {
     } catch (error) { out.push('error: ' + error.message + (error.cause ? ' (cause: ' + (error.cause.message ?? error.cause) + ')' : '')) } finally { console.log = log }
     return out.join('\n') + '\n'
   }
-  rmSync(path, { force: true })
+  await clearStaleSocket(path)
   requestServer((request, reply) => {
     const waits = [...request.matchAll(/\bw(\d+)\b/g)].reduce((sum, m) => sum + Number(m[1]), 0)
     // 20 s beyond the waits the sequence asks for: a hung request answers at once. A try or remove also waits for its USB function (usbSettled).
@@ -916,10 +917,10 @@ if (command === 'serve') {
       // and reloaded an effect under a knob sweep (11 October 2026). A step stuck 30 s more is a dead link.
       return Promise.race([work, wait(limit + 30000)])
     })
-  }).listen(path, () => console.log('serving on ' + path))
+  }).listen(path, () => { chmodSync(path, 0o600); console.log('serving on ' + path) })
   // --share PATH: the bench for one more client, such as the frontend MCP (--device-socket PATH), its transfers between
   // this session's (test plan T1). Only one of them may stage or try modules at a time; the session reads and presses keys.
-  if (values.share) { if (!/^\d+$/.test(values.share)) rmSync(values.share, { force: true }); shareBench(bench, values.share).on('listening', () => console.log('sharing the unit on ' + values.share)) }
+  if (values.share) { if (!/^\d+$/.test(values.share)) await clearStaleSocket(values.share); shareBench(bench, values.share).on('listening', () => console.log('sharing the unit on ' + values.share)) }
   setInterval(() => serial(() => devIn(6, 0, 2).catch(() => {})), 4000) // a request every 4 s: MODWERK CONNECTED shows once
 } else try {
   if (command === 'key') { await keys(file); process.exit(0) }
