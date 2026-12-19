@@ -3,13 +3,16 @@
 // stages the next base in RAM and takes only what its own stage holds (its upload capacity): 1.25 MiB on every base
 // before 13 November 2026. The site installs a larger base in two updates, the step base first (base-step.ts); these
 // give `npm run device -- boot` and `flash` the same route: a refusal that says so before anything is sent, and the
-// step base's build folder (`npm run octatrack:base -- --stock OS.bin --step --out DIR`).
+// step base's build folder (`npm run octatrack:base -- --stock OS.bin --step --out DIR`), and its assets from source
+// (`--step --write`, writeStepAssets).
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { STEP_ASSETS, STEP_DEFAULT_LAYOUT, STEP_IDENTITIES } from '../src/engine/elekloader/base-step.ts'
 
 const assets = resolve(import.meta.dirname, '../src/engine/assets')
+/** What every base before 13 November 2026 stages (boot.h BOOT_IMAGE_BYTES then): the step base's MAIN must fit it. */
+export const OLD_STAGE_BYTES = 0x140000
 
 /** Why the base on the unit cannot stage `bytes` of `what` (its upload capacity), or undefined when it can. `flashed`: it is
  * the flashed base a RAM-booted one fell back to (device.mjs boot), after the image was already sent once. */
@@ -43,6 +46,26 @@ export function bootOverPendingUpdate(slots) {
   return { refusal: `The base update in slot ${slot} is not confirmed yet (${SLOT_TRIES - left} of its ${SLOT_TRIES} starts used). Every restart, ` +
     'a RAM boot included, spends one, and with none left the Octatrack goes back to the previous base. Power-cycle it so the update ' +
     `starts from its slot, keep USB connected for 15 s (npm run device -- status then shows it confirmed), and boot again.${override}` }
+}
+
+/** A new step base's three assets from build_core.py's folder `core` (octatrack-base.mjs --step --write): the browser
+ * must build its .bin byte for byte and its MAIN must fit OLD_STAGE_BYTES. Returns its identity and the pins. */
+export async function writeStepAssets(stockPath, core) {
+  const formats = await import('../src/engine/elektron/firmware-formats.ts')
+  const { sha } = await import('../src/engine/elektron/bytes.ts')
+  const { buildBase } = await import('../src/engine/elekloader/octatrack-base.ts')
+  const text = readFileSync(join(core, 'base.elemod')), fills = readFileSync(join(core, 'base-fills.json'))
+  const stock = new Uint8Array(readFileSync(stockPath))
+  const built = await buildBase(stock, text.toString('utf8'), JSON.parse(fills.toString('utf8')))
+  if (built.sha256 !== sha(readFileSync(join(core, 'NOT_FLASH_CANDIDATE.bin')))) throw new Error('The browser-built step base differs from build_core.py\'s.')
+  const [, device] = await formats.load(stock)
+  const main = formats.mainImage(formats.parse(built.bin, device), device).length
+  if (main > OLD_STAGE_BYTES) throw new Error(`The step base's MAIN is ${main} bytes, ${main - OLD_STAGE_BYTES} more than the ${OLD_STAGE_BYTES} the older bases stage: nothing written.`)
+  const variants = Buffer.from(JSON.stringify({ schema: 1, packageSha256: sha(text), variants: [] }) + '\n')
+  writeFileSync(join(assets, 'octatrack-base-step.elemod'), text)
+  writeFileSync(join(assets, 'octatrack-base-step-fills.json'), fills)
+  writeFileSync(join(assets, 'octatrack-base-step-variants.json'), variants)
+  return { base: built.base, main, pins: { identity: built.base, package: sha(text), fills: sha(fills), variants: sha(variants) } }
 }
 
 /** The step base's build folder from the user's own OS 1.40C: NOT_FLASH_CANDIDATE.bin, MAIN.raw and proofs.json with
