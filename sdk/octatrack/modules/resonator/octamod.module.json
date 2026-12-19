@@ -466,16 +466,16 @@
         "page": "FX1 SETUP (effect chooser)",
         "shows": "location",
         "firmware": "1.40C",
-        "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "af4934ce5cdbc9816bc49864bd8848a6bad0af9af692b6752f330749b5f1b5c6",
-        "setup": "Captured over USB from the LCD of the owner's Octatrack MKII (OS 1.40C, development twin 8fd6d456 of Modwerk base 0.8.1, RAM-booted; imageSha256 is that twin's MAIN image) with the development session's png step on 24 November 2026, during a RAM trial of this version's package 16600fb3, built by module:dev from source 2a622a8f5. 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited."
+        "moduleVersion": "0.1.1-experimental",
+        "imageSha256": "f34344f04cca88b163d6d361b65344e220e058fc86e8b1d6a8a2d17b133a6221",
+        "setup": "Captured over USB from the LCD of the owner's Octatrack MKII (OS 1.40C, development twin 0710d272 of Modwerk base 0.8.8, RAM-booted; imageSha256 is that twin's MAIN image) with the development session's png step on 19 December 2026, during a RAM trial of this version's release package e2ff22f7, built from source f441a7279. 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited."
       }
     },
     {
       "path": "media/resonator-main.png",
       "captureType": "hardware",
       "caption": "Press FX1 and play a drum loop: DCAY sets how long each hit rings, MIX how much of it you hear.",
-      "alt": "Octatrack FX1 page of track 2 running Resonator: knobs PTCH, CHRD, DCAY, TONE, GAIN and MIX, tempo 126.0, pattern C04 and the status line FX1>Resonator.",
+      "alt": "Octatrack FX1 page of track 2 running Resonator: knobs PTCH, CHRD, DCAY, TONE, GAIN and MIX, tempo 134.0, pattern C04 and the status line FX1>Resonator.",
       "credit": "repeat98; underlying Octatrack UI by Elektron",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
@@ -483,9 +483,9 @@
         "page": "FX1",
         "shows": "controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "af4934ce5cdbc9816bc49864bd8848a6bad0af9af692b6752f330749b5f1b5c6",
-        "setup": "Captured over USB from the LCD of the owner's Octatrack MKII (OS 1.40C, development twin 8fd6d456 of Modwerk base 0.8.1, RAM-booted; imageSha256 is that twin's MAIN image) with the development session's png step on 24 November 2026, during a RAM trial of this version's package 16600fb3, built by module:dev from source 2a622a8f5. 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited."
+        "moduleVersion": "0.1.1-experimental",
+        "imageSha256": "f34344f04cca88b163d6d361b65344e220e058fc86e8b1d6a8a2d17b133a6221",
+        "setup": "Captured over USB from the LCD of the owner's Octatrack MKII (OS 1.40C, development twin 0710d272 of Modwerk base 0.8.8, RAM-booted; imageSha256 is that twin's MAIN image) with the development session's png step on 19 December 2026, during a RAM trial of this version's release package e2ff22f7, built from source f441a7279. 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited."
       }
     },
     {
@@ -500,9 +500,9 @@
         "page": "FX1 SETUP",
         "shows": "controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "af4934ce5cdbc9816bc49864bd8848a6bad0af9af692b6752f330749b5f1b5c6",
-        "setup": "Captured over USB from the LCD of the owner's Octatrack MKII (OS 1.40C, development twin 8fd6d456 of Modwerk base 0.8.1, RAM-booted; imageSha256 is that twin's MAIN image) with the development session's png step on 24 November 2026, during a RAM trial of this version's package 16600fb3, built by module:dev from source 2a622a8f5. 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited."
+        "moduleVersion": "0.1.1-experimental",
+        "imageSha256": "f34344f04cca88b163d6d361b65344e220e058fc86e8b1d6a8a2d17b133a6221",
+        "setup": "Captured over USB from the LCD of the owner's Octatrack MKII (OS 1.40C, development twin 0710d272 of Modwerk base 0.8.8, RAM-booted; imageSha256 is that twin's MAIN image) with the development session's png step on 19 December 2026, during a RAM trial of this version's release package e2ff22f7, built from source f441a7279. 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited."
       }
     }
   ],

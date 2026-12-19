@@ -1,15 +1,15 @@
 {
  "firmware": "1.40C",
- "moduleVersion": "0.1.0-experimental",
+ "moduleVersion": "0.1.1-experimental",
  "hardware": true,
  "model": "MKII",
- "capturedOn": "2026-11-24",
+ "capturedOn": "2026-12-19",
  "capturedBy": "repeat98",
- "imageSha256": "af4934ce5cdbc9816bc49864bd8848a6bad0af9af692b6752f330749b5f1b5c6",
- "baseIdentity": "8fd6d456abf3865b36ac024d19324290dc36cb04a7efe29be4838ce6e825afb3",
- "packageSha256": "16600fb3681f45e8c2708f4f69da1befe24df696b5e0c4f868bd0eb891eb0fb5",
- "sourceRevision": "2a622a8f5cad8e0010b161944651fdc07dfdb0d4",
- "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 8fd6d456 of Modwerk base 0.8.1 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported). The module ran as a RAM trial of the package named here, built by npm run module:dev -- resonator --build-only --cycles 256 --cycles-kind executed --state 89 from the source revision named here; its pages are drawn from the same manifest as the release package's. Each picture is the unit's own LCD, read over USB by the development session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones. The panel steps were sent by the session (T2; FUNC+FX1; LEVEL down to Resonator; YES; FX1 SETUP; FUNC+FX1).",
+ "imageSha256": "f34344f04cca88b163d6d361b65344e220e058fc86e8b1d6a8a2d17b133a6221",
+ "baseIdentity": "0710d2726526cbc8957a5101a63548f1c5cb26b8029ef0fa1b4ca945a5af8260",
+ "packageSha256": "e2ff22f7806cc1b3a7278a7f756c8e976e6cf10ec7876a46ca2834a6a90816e6",
+ "sourceRevision": "f441a7279163f581a0dc66c0b43da9baea094633",
+ "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 0710d272 of Modwerk base 0.8.8 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported). The module ran as a timed RAM trial of the release package named here (public/octatrack-modules/resonator/0.1.1-experimental.mwrm), built from the source revision named here. Each picture is the unit's own LCD, read over USB by the development session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones. The panel steps were sent by the session (pattern C04; T2; FUNC+FX1; LEVEL down to Resonator; YES; FX1; FUNC+FX1). The chooser and the setup page came out byte for byte as 0.1.0's captures; the main page differs only in the project's tempo.",
  "palette": {
   "on": [
    24,
@@ -32,7 +32,7 @@
   },
   {
    "path": "resonator-main.png",
-   "sha256": "17a9469ffdb9cebd10129f2dc8b856deffbea36b363ffb1db3423364dc2cfce3",
+   "sha256": "df85f99c647d70aa2c89a5860d93ad49176a70fe74e55bc860d14b1839b2f33b",
    "scale": 2,
    "page": "FX1",
    "state": "Track 2 with Resonator on FX1 at the defaults, stopped."
