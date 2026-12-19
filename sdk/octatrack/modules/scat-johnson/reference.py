@@ -183,14 +183,10 @@ class Model:
             x[0x07] = d
             x[0x24] = m
             h, l = STEP_DIVIDEND
-            x[0x05] = div((h << 24) | l, t)             # samples a step
-            if d == 1:
-                x[0x0a] = x[0x05]
-            elif d == 4:
-                x[0x0a] = x[0x05] >> 2
-            else:
-                x[0x0a] = div(2 * x[0x05], 3)
-            x[0x57] = x[0x05] >> 1
+            x[0x57] = div((h << 24) | l, t) >> 1
+            x[0x05] = t * d
+            x[0x0a], x[0x3a] = divmod(15_876_000, x[0x05])
+            x[0x39] = 0
         x[0x24] = m
         # a frozen writer: a capture that reached LMAX
         if x[0x0f] and x[0x56] and x[0x03]:
@@ -223,16 +219,17 @@ class Model:
         if not st:
             x[0x38] = 0
         if st and not x[0x0f] and not x[0x38]:
-            x[0x06] = 0
+            x[0x06] = x[0x39] = 0
             x[0x08] = 0
             x[0x09] = CYCLE - 1
             x[0x37] = 1
         # the trig: this call starts at the track's own hit (a = 1 after the dispatcher's split)
-        trig = s24(p.get(0x12, 0)) < 0
+        trig = p.get(0x12, 0) & 0x008000
         boundary = False
+        carry, fraction = divmod(x[0x39] + x[0x3a], x[0x05])
         if a and trig:
             into = x[0x08] * x[0x0a] + x[0x06]
-            x[0x06] = 0
+            x[0x06] = x[0x39] = 0
             x[0x08] = 0
             if into >= x[0x57] or x[0x0c] >= SILENT_STOP or x[0x37]:   # the first hit after a stop is step 0
                 boundary = True
@@ -245,11 +242,12 @@ class Model:
             x[0x37] = 0
             x[0x0c] = 0
             x[0x44] = 0
-            x[0x06] = 0
+            x[0x06] = x[0x39] = 0
             x[0x08] = 0
             boundary = True
-        elif x[0x06] >= x[0x0a]:
-            x[0x06] -= x[0x0a]
+        elif x[0x06] >= x[0x0a] + carry:
+            x[0x39] = fraction
+            x[0x06] -= x[0x0a] + carry
             if x[0x06] >= x[0x0a]:
                 x[0x06] = 0
             x[0x08] += 1

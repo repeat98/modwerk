@@ -2,11 +2,15 @@ export const INDEPENDENCE_NOTICE = 'Modwerk is an independent, unofficial projec
 export const FLASHING_RISKS = 'Custom firmware can make your device unusable, cause data loss, affect warranty coverage and prevent future official updates. Recovery is not guaranteed.'
 export const FIRMWARE_SHARING_NOTICE = 'Do not upload, share or redistribute original or generated firmware images: they contain Elektron’s copyrighted firmware. Share configuration JSON and properly licensed module sources instead.'
 // The way back before anyone installs the Modwerk base: shown in the base install guide, the FAQ and the beta invitation.
-export const BASE_RECOVERY_NOTICE = 'Before you install the Modwerk base, make sure you can recover without the Octatrack’s USB: have a CompactFlash card reader to put the original OS on the card, or a MIDI interface to send Elektron’s original OS .syx through the startup menu.'
+export const BASE_RECOVERY_NOTICE = 'Before you install the Modwerk base, make sure you can recover without the Octatrack’s USB. While the Octatrack still starts, a CompactFlash card reader lets you put the original OS on the card. An Octatrack that doesn’t start is recovered only over MIDI: have a MIDI interface to send Elektron’s original OS .syx to its DIN MIDI IN from the startup menu.'
+// The way back on a Digitakt II that won’t start (machine.json "recovery"; a running one takes the 1.17 update, DT2_BACK_TO_STOCK): the beta invitation.
+export const DT2_RECOVERY_NOTICE = 'On a Digitakt II that won’t start, the way back is Elektron’s original OS, sent over MIDI DIN from its startup menu: it can’t be recovered over USB. Before you install the Modwerk base on it, have a MIDI interface with DIN ports and the original OS 1.17 .syx at hand, and back up your projects and samples with Elektron Transfer.'
+// What a beta tester needs, on either machine with a beta: the beta invitation and the join prompt.
+export const BETA_NEEDS = 'You need an Octatrack (MKI or MKII) or a Digitakt II on OS 1.17, a USB cable and Chrome or Edge on a computer. To recover a Digitakt II you also need a MIDI interface with DIN ports.'
 // The browsers the Octatrack's USB link works in: WebUSB, which Safari, Firefox and phones' browsers don't have.
 export const USB_BROWSERS = 'Chrome, Edge or another Chromium browser on a computer'
 // What the first install needs: shown in the base install guide and the welcome to modules over USB.
-export const BASE_INSTALL_NEEDS = `You need an Octatrack (MKI or MKII), your original OS 1.40C file, a USB cable, ${USB_BROWSERS}, and a CompactFlash card reader or a MIDI interface in case USB stops working.`
+export const BASE_INSTALL_NEEDS = `You need an Octatrack (MKI or MKII), a USB cable, ${USB_BROWSERS}, and your original OS 1.40C file unless you are signed in with a verified account. Have a MIDI interface at hand: an Octatrack that doesn’t start is recovered only over MIDI.`
 // Where everyone reports problems with the base, a sync or a module: the site's own report forms (the Your Octatrack
 // page's Report a problem, a module page's report form). Beta modules and beta pages keep BETA_REPORTING_NOTICE.
 export const REPORT_PROBLEMS = 'Report problems with Report a problem on the Your Octatrack page, or with the report form on the module’s page.'

@@ -3,6 +3,7 @@
 // publishes as runtime packages (public/octatrack-modules, made from source by `npm run octatrack:module-packages`)
 // are installed from them; anything the set leaves out is removed with an empty package naming its module.
 import { publishedBinding as baseBinding, publishedPackages as manifest } from './octatrack-publication.ts'
+import chooser from '../assets/chooser-metadata.json' with { type: 'json' }
 import siteEvents from '../../../sdk/machines/octatrack/site-events.json' with { type: 'json' }
 import dspSites from '../../../sdk/machines/octatrack/dsp-sites.json' with { type: 'json' }
 import { sha } from '../elektron/bytes.ts'
@@ -37,7 +38,7 @@ export interface MachineVariant extends RuntimePackage {
 export interface RuntimePackageManifest {
   packages: (RuntimePackage & { id: string; name: string; octabam?: boolean })[]
   groups?: { id: string; name: string; variants: MachineVariant[] }[]
-  /** USB Audio as a module (docs/OCTATRACK_USB_AUDIO_MODULE.md): the configurable package and any older layouts needed for Undo,
+  /** USB Audio as a module (docs/OCTATRACK_USB_AUDIO_MODULE.md): the configurable package and any older layouts needed to check peak memory,
    * each with the layout's number (usbAudioLayoutNumber) in its header, as the unit's inventory reports it. While no
    * layout is listed, USB Audio comes with the base in its layout (base-variants.ts), as before. */
   usbAudio?: Partial<Record<UsbAudioPackageKind, RuntimePackage>>
@@ -98,7 +99,7 @@ export function removalPackage(id: string) {
 }
 const list = (items: string[]) => new Intl.ListFormat('en', { type: 'conjunction' }).format(items)
 
-/** The site's exact copy of a package, including retained variants needed to undo a replacement. */
+/** The site's exact copy of a package, including retained variants used to estimate peak memory. */
 export async function fetchPackage(entry: RuntimePackage): Promise<Uint8Array> {
   // A base update relinks a package under the same path; the hash keeps the browser's cached copy of the old one out.
   const response = await fetch(import.meta.env.BASE_URL + entry.path + '?sha256=' + entry.sha256)
@@ -177,7 +178,7 @@ function requirements(entry: RuntimePackage, group = false) {
 type DspClaim = { space: number; core: number; address: number; words: number }
 const claimsMeet = (a: DspClaim, b: DspClaim) => (a.address >= 0x30000 && b.address >= 0x30000 ||
   (a.core === b.core || a.core === 2 || b.core === 2) && a.space === b.space) && a.address < b.address + b.words && b.address < a.address + a.words
-/** The manifest and fetched header must agree before anything is staged, including retained Undo packages. */
+/** The manifest and fetched header must agree before anything is staged, including installed packages used for memory estimates. */
 function checkPackage(entry: RuntimePackage, data: Uint8Array, id: string, variant?: MachineVariant, layout?: number, moduleRecord = MODULE_RECORD) {
   const fail = () => { throw invalidPackage() }, want = requirements(entry, !!variant)
   if (data.length !== entry.bytes || sha(data) !== entry.sha256 || data.length < 68) fail()
@@ -354,7 +355,7 @@ export function createRuntimeCatalogue(document: RuntimePackageManifest) {
   /** A machine package's members on the unit: `holds`, the ones this step takes out (the base refuses while a Part names
    * one: machine_admission.c `dropped`); `keeps`, the ones it updates in place (refused only while one's pages are open:
    * machine_ui_lifetime, no Part check). */
-  type Step = { id: string; name: string; add?: RuntimePackage; undo?: RuntimePackage; group?: boolean; holds?: string[]; keeps?: string[] }
+  type Step = { id: string; name: string; add?: RuntimePackage; previous?: RuntimePackage; group?: boolean; holds?: string[]; keeps?: string[] }
   function plan(target: InventoryTarget, current: Inventory) {
     const changes = inventoryChanges(current, target)
     if (changes.stockOff.length || changes.stockOn.length)
@@ -375,7 +376,7 @@ export function createRuntimeCatalogue(document: RuntimePackageManifest) {
       const record = records[0], previous = group.variants.find(variant => variant.layout === record?.layout)
       if (record && !previous) {
         if (wanted.length || !target.moduleIds.includes(runtimeId(group.id)))
-          throw new ModuleSetError('This site doesn’t have the machine package currently on your Octatrack, so it can’t safely replace it or undo that change.')
+          throw new ModuleSetError('This site doesn’t have the machine package currently on your Octatrack, so it can’t safely replace it.')
         continue
       }
       const next = wanted.length ? group.variants.find(variant => variant.current && selectionKey(variant.members.map(member => member.id)) === selectionKey(wanted)) : undefined
@@ -386,15 +387,15 @@ export function createRuntimeCatalogue(document: RuntimePackageManifest) {
       const leaves = (member: { id: string }) => !next?.members.some(item => item.id === member.id)
       const holds = previous?.members.filter(leaves).map(member => name(member.id)) ?? []
       const keeps = previous?.members.filter(member => !leaves(member)).map(member => name(member.id)) ?? []
-      if (next || previous) steps.push({ id: group.id, name: group.name, add: next, undo: previous, group: true, ...(holds.length ? { holds } : {}), ...(keeps.length ? { keeps } : {}) })
+      if (next || previous) steps.push({ id: group.id, name: group.name, add: next, previous, group: true, ...(holds.length ? { holds } : {}), ...(keeps.length ? { keeps } : {}) })
     }
     const inGroup = (id: string) => members.has(id) && current.runtimeGroups?.some(record => groups.find(group => group.id === record.id)?.variants.find(variant => variant.layout === record.layout)?.members.some(member => member.id === id))
-    // Older individual machine inventories do not retain a verified package identity for exact Undo.
+    // Older individual machine inventories do not retain a verified package identity for safe replacement.
     const removals = changes.remove.filter(id => !inGroup(id) && !byGroup.has(id) && !(members.has(id) && current.offIds?.includes(id)))
     for (const id of current.moduleIds) if (members.has(id) && !inGroup(id) && target.moduleIds.includes(id)) removals.push(id)
     if (removals.some(id => members.has(id)))
-      throw new ModuleSetError('This site can’t identify the exact individual machine package on your Octatrack, so it can’t safely replace it or undo that change.')
-    // Once published, every set installs the same configurable package. Legacy variants supply exact Undo data.
+      throw new ModuleSetError('This site can’t identify the exact individual machine package on your Octatrack, so it can’t safely replace it.')
+    // Once published, every set installs the same configurable package. Legacy variants still count towards peak memory.
     const audioSteps: Step[] = []
     if (audioPackages) {
       const wanted: UsbAudioPackageKind | undefined = target.moduleIds.includes(USB_AUDIO_MODULE)
@@ -403,7 +404,7 @@ export function createRuntimeCatalogue(document: RuntimePackageManifest) {
       const installed = current.moduleIds.includes(USB_AUDIO_MODULE) || current.offIds?.includes(USB_AUDIO_MODULE)
       const entry = (layout: UsbAudioPackageKind | undefined) => layout && audio[layout]
       if (installed && !entry(current.usbAudioLayout) && !(wanted && wanted === current.usbAudioLayout))
-        throw new ModuleSetError('This site doesn’t have the USB Audio package currently on your Octatrack, so it can’t safely replace it or undo that change.')
+        throw new ModuleSetError('This site doesn’t have the USB Audio package currently on your Octatrack, so it can’t safely replace it.')
       if (wanted && wanted !== 'configurable' && !entry(wanted)) throw new ModuleSetError(`${layoutName(wanted)} isn’t published as a module package yet. Choose another USB Audio setup.`)
       const switchedOff = installed && !current.moduleIds.includes(USB_AUDIO_MODULE)
       const changePreset = wanted === 'configurable' && current.usbAudioLayout === wanted && !!audio.configurable?.installPresets &&
@@ -413,8 +414,8 @@ export function createRuntimeCatalogue(document: RuntimePackageManifest) {
         throw new ModuleSetError('Reconnect the Octatrack to read the USB Audio routing before changing its installation.')
       if (wanted && installed && (wanted !== current.usbAudioLayout || changePreset) && !switchedOff) updates.push(USB_AUDIO_MODULE)
       if (wanted !== current.usbAudioLayout || !installed || changePreset) {
-        if (wanted && (!installed || !switchedOff)) audioSteps.push({ id: USB_AUDIO_MODULE, name: name(USB_AUDIO_MODULE), add: entry(wanted), undo: installed ? entry(current.usbAudioLayout) : undefined })
-        else if (!wanted && installed) audioSteps.push({ id: USB_AUDIO_MODULE, name: name(USB_AUDIO_MODULE), undo: entry(current.usbAudioLayout) })
+        if (wanted && (!installed || !switchedOff)) audioSteps.push({ id: USB_AUDIO_MODULE, name: name(USB_AUDIO_MODULE), add: entry(wanted), previous: installed ? entry(current.usbAudioLayout) : undefined })
+        else if (!wanted && installed) audioSteps.push({ id: USB_AUDIO_MODULE, name: name(USB_AUDIO_MODULE), previous: entry(current.usbAudioLayout) })
       }
     }
     const audioOut = (id: string) => !audioPackages || id !== USB_AUDIO_MODULE
@@ -423,17 +424,17 @@ export function createRuntimeCatalogue(document: RuntimePackageManifest) {
     const replaced = (current.outdated ?? []).filter(id => target.moduleIds.includes(id) && current.moduleIds.includes(id) && published.has(id) && !members.has(id) && audioOut(id))
     updates.push(...replaced)
     return { updates, steps: [
-      ...[...new Set(removals)].filter(audioOut).map(id => ({ id, name: name(id), undo: published.get(id) })),
+      ...[...new Set(removals)].filter(audioOut).map(id => ({ id, name: name(id), previous: published.get(id) })),
       ...audioSteps.filter(step => !step.add),
       ...steps.filter(step => !step.add),
       ...steps.filter(step => step.add),
-      ...replaced.map(id => ({ id, name: name(id), add: published.get(id), undo: published.get(id) })),
+      ...replaced.map(id => ({ id, name: name(id), add: published.get(id), previous: published.get(id) })),
       ...added.map(id => ({ id, name: name(id), add: published.get(id) })),
       ...audioSteps.filter(step => step.add),
     ] as Step[] }
   }
   function requireBase(steps: Step[], capabilities?: RuntimeCapabilities, base?: string) {
-    for (const step of steps) for (const entry of [step.add, step.undo]) {
+    for (const step of steps) for (const entry of [step.add, step.previous]) {
       if (!entry) continue
       // A published package bound to the published base (sdk/machines/octatrack/base-binding.json) needs that base in any
       // of its USB Audio layouts, which share every address the package links against: an older base is an update.
@@ -466,7 +467,9 @@ export function createRuntimeCatalogue(document: RuntimePackageManifest) {
     }
     if (new Set(moduleIds).size !== moduleIds.length) throw new ModuleSetError('The Octatrack’s module list contains overlapping machine packages. Reconnect and read it again.')
     const offIds = off && [...new Set(off.flatMap(named))].filter(id => !moduleIds.includes(id))
-    return { moduleIds, removedStockFx: [], ...runtimeGroups.length ? { runtimeGroups } : {}, ...offIds ? { offIds } : {}, ...usbAudioLayout ? { usbAudioLayout } : {} }
+    const local = [...modules, ...(off ?? [])].filter(item => item.name && !byGroup.has(item.module) && !BY_RUNTIME_ID.has(item.module))
+    const localNames = local.length ? Object.fromEntries(local.map(item => [item.module, item.name])) : undefined
+    return { moduleIds, removedStockFx: [], ...runtimeGroups.length ? { runtimeGroups } : {}, ...offIds ? { offIds } : {}, ...usbAudioLayout ? { usbAudioLayout } : {}, ...localNames ? { localNames } : {} }
   }
   /** The base layout the set needs, when the connected base runs another (or isn't a published base at all). */
   function requireLayout(target: InventoryTarget, base?: string) {
@@ -518,9 +521,9 @@ export function createRuntimeCatalogue(document: RuntimePackageManifest) {
     problem: (target: InventoryTarget, current: Inventory, capabilities?: RuntimeCapabilities, base?: string) => review(target, current, capabilities, base).problem,
     async prepare(full: InventoryTarget, current: Inventory, load = fetchPackage, capabilities?: RuntimeCapabilities, base?: string): Promise<{ name: string; changes: SetChange[] }> {
       const target = packagedTarget(full), { steps } = plan(target, current); requireBase(steps, capabilities, base); requireLayout(full, base)
-      // Fetch and verify every forward and rollback package before the first write to the unit.
+      // Fetch and verify the packages needed for installation and peak memory estimates before the first write to the unit.
       const packages = new Map<RuntimePackage, Uint8Array>(), extents = new Map<RuntimePackage, number>()
-      await Promise.all(steps.flatMap(step => [step.add, step.undo].filter((entry): entry is RuntimePackage => !!entry).map(async entry => {
+      await Promise.all(steps.flatMap(step => [...new Set([step.add, step.previous])].filter((entry): entry is RuntimePackage => !!entry).map(async entry => {
         const data = await load(entry)
         extents.set(entry, checkPackage(entry, data, step.id, step.group ? entry as MachineVariant : undefined, audioEntry.get(entry)))
         packages.set(entry, data)
@@ -543,15 +546,15 @@ export function createRuntimeCatalogue(document: RuntimePackageManifest) {
       // run, and frees them only once the whole set is in, so a refused set rolls back (loader.c set_prepare_context,
       // set_end). The pool holds both at once. A module switched off on the unit waits on the shelf, not in the pool.
       const live = (step: Step) => step.group ? !!current.runtimeGroups?.some(item => item.id === step.id) : current.moduleIds.includes(step.id)
-      const leaving = steps.flatMap(step => step.undo && live(step) ? [{ name: step.name, bytes: extents.get(step.undo)!, removed: !step.add }] : [])
+      const leaving = steps.flatMap(step => step.previous && live(step) ? [{ name: step.name, bytes: extents.get(step.previous)!, removed: !step.add }] : [])
       const peak = total + leaving.reduce((sum, item) => sum + item.bytes, 0)
       if (peak > pool) {
         const removed = leaving.filter(item => item.removed).map(item => item.name)
-        const adding = steps.filter(step => step.add && !(step.undo && live(step))).map(step => step.name)
+        const adding = steps.filter(step => step.add && !(step.previous && live(step))).map(step => step.name)
         throw new ModuleSetError(`The Octatrack keeps the modules a sync takes out until the new ones are in, so this sync needs ${kB(peak)} kB of module memory at once, and the Octatrack has ${kB(pool)} kB. ` +
           (removed.length && adding.length ? `First sync with ${list(removed)} taken out and ${list(adding)} left out, then add ${list(adding)} and sync again.` : `Take out ${kB(peak - pool)} kB or more.`))
       }
-      // A removal, or a machine package replacing the one on the unit (it has the previous one as its undo), changes what a
+      // A removal, or a machine package replacing the one on the unit, changes what a
       // track may be using; a new module cannot be in use yet.
       // How a track holds it, so refusal 7 can say where to look (octatrack-link.ts inUseText).
       function heldAs(step: Step): { heldAs?: 'effect' | 'machine' } {
@@ -562,12 +565,22 @@ export function createRuntimeCatalogue(document: RuntimePackageManifest) {
         const data = packages.get(entry)!
         return entry.installPresets ? audioWithPreset(data, preset) : data
       }
+      // The Octatrack chooses handles in offer order. Let pinned effects claim theirs first,
+      // then the effects in a fresh project map (build_core.py), before flexible newcomers
+      // can borrow those numbers. Only swap new effects, keeping every other step in place.
+      const effects = steps.flatMap((step, index) => {
+        if (!step.add || step.previous || step.group) return []
+        const data = packages.get(step.add)!
+        const view = new DataView(data.buffer, data.byteOffset, data.byteLength)
+        if (!view.getUint32(32) || !data[39]) return [] // no DSP words, or a slotless engine
+        const pinned = view.getUint16(6) & 2
+        const mapped = chooser.modules.some(m => m.id === step.id && m.fxId === data[38])
+        return [{ step, index, priority: pinned ? 0 : mapped ? 1 : 2 }]
+      })
+      const ordered = [...effects].sort((a, b) => a.priority - b.priority)
+      effects.forEach(({ index }, i) => { steps[index] = ordered[i].step })
       return { name: target.name, changes: steps.map(step => ({ module: step.name, data: step.add ? configured(step.add, step.add === audio.configurable ? usbAudioInstallPreset(target.usbAudio) : 0) : removalPackage(step.id),
-        // A switched-off package is already held byte-for-byte in the unit's shelf.
-        // The atomic set transaction preserves it for rollback without a host copy.
-        undo: step.undo?.installPresets && current.offIds?.includes(step.id) &&
-          current.usbAudioInstallPreset === undefined ? undefined : step.undo ? configured(step.undo, current.usbAudioInstallPreset ?? 0) : step.add ? removalPackage(step.id) : undefined,
-        ...(!step.add || step.undo ? { replaces: true, ...heldAs(step), ...(!step.add ? { removes: true } : {}), ...(step.holds ? { holds: step.holds } : {}), ...(step.keeps ? { keeps: step.keeps } : {}) } : {}),
+        ...(!step.add || step.previous ? { replaces: true, ...heldAs(step), ...(!step.add ? { removes: true } : {}), ...(step.holds ? { holds: step.holds } : {}), ...(step.keeps ? { keeps: step.keeps } : {}) } : {}),
         // USB Audio's package changes the unit's USB configuration: the base reconnects once (usb_function.c).
         ...(audioPackages && step.id === USB_AUDIO_MODULE ? { reconnects: true } : {}) })) }
     },

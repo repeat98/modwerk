@@ -3,7 +3,7 @@
   "id": "synth",
   "key": "SYNTH MACHINE",
   "name": "FM Synth",
-  "version": "0.1.5-experimental",
+  "version": "0.1.6-experimental",
   "category": "machines",
   "source": {
     "repository": "https://github.com/sambanks/octabam",
@@ -24,7 +24,7 @@
     "label": "Two-operator FM",
     "family": "Synth machines",
     "summary": "Two-operator FM with a dedicated track machine, one to four voices, chords and glide.",
-    "overview": "FM SYNTH plays one to four paraphonic voices through the track's AMP and effects. Version 0.1.5 rests while nothing in the project uses it.",
+    "overview": "FM SYNTH plays one to four paraphonic voices through the track's AMP and effects. Version 0.1.6 is built for base 0.8.6 and rests while nothing in the project uses it.",
     "highlights": [
       "Dedicated machine chooser entry; no sample required.",
       "Pitch, ratio, index, fine tuning, feedback and index decay on SRC.",
@@ -208,12 +208,12 @@
   },
   "resources": {
     "cpuPrice": {
-      "value": 4,
+      "value": 10,
       "unit": "percent-of-frame",
       "measure": "machine-render",
       "tool": "npm run device -- do 'PLAY w2500 guard w6000 guard STOP'",
-      "date": "2026-11-23",
-      "conditions": "Octatrack MKII, OS 1.40C, development twin 856cbbcf of base 0.8 (base/octatrack-next 9ac83b232), FM Synth 0.1.5 package 8cf43bfb installed alone in a rolled-back trial, project Dev17, pattern C02 with Part 2 at 126 BPM: FM Synth on T1 at its default sound with a trig on every step, the seven other tracks without trigs, FILTER and DELAY on every track. The frame interrupt's share was 30.8 % against 27.6 % without T1's trigs (three readings each way, none skipped), 3.2 points, priced 4",
+      "date": "2026-12-09",
+      "conditions": "Octatrack MKII, OS 1.40C, development twin 2b383411 of base 0.8.6 (main a01c678bc), FM Synth 0.1.6 installed alone in rolled-back trials and read by npm run device:test, which sends these guard steps quiet and while it retriggers the track; the unit's project on pattern C02, Part 1, at 154 BPM, FM Synth on T1, then on T5, at its default sound. Over the runs of 9 December 2026 (TESTING.md) the frame interrupt's mean share rose by 5.0 to 8.4 points, the higher figures where the quiet reading was of a track that had not played yet (30.9 to 39.0 % on T1, 32.1 to 40.5 % on T5); priced 10. The builds read differ from the package that ships, 232db5f4, in the price byte only. Version 0.1.5 was priced 4 from 3.2 points on base 0.8 with a trig on every step; the two versions were not read on one pattern.",
       "source": "TESTING.md"
     },
     "recorded": "Build extents and source estimates; unknown chip timing/memory under owner release exception",
@@ -259,7 +259,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "0.1.5 rests while nothing in the project uses FM Synth. On the owner's MKII with base 0.8 (23 November 2026, package 791e26c5) installed on no track it added 0.1 to 0.2 points and a pick while it rested was admitted; a track that had played notes kept costing about 11 frame points while silent or stopped, so the silent-track path did not lower the cost (follow-up #2030). Its CPU price is 4 % of a frame a track. TESTING.md gives the readings and open cases, including chip worst-case timing and complete memory bounds.",
+    "summary": "0.1.6 is 0.1.5's source built for base 0.8.6, which owns FM Synth's 22 engine sites as hooks: 0.1.5 is refused there (loader refusal 9, reproduced on a 0.8.6 development twin on 9 December 2026). On the owner's MKII on that twin, package 232db5f4 (and builds that differ from it in the price byte only) passed device:test as a rolled-back trial: self-test, FM SYNTH on T1 and T5, twelve Part switches, no crash, stall or skipped track; a double press of the track key opened the machine list. Its CPU price is 10 % of a frame a track. The test procedure's unit steps passed, a 7-minute soak included. Its frame-cost curve on a medium pattern read first 14.2, each 4.2 points: alone it takes that pattern to 102 % of a frame, released under the owner's release-cost waiver. Not yet run: listening, MIDI, the Keep and a power cycle. A track that has played notes still keeps its cost while silent (#2030). TESTING.md gives the readings and open cases.",
     "hardwareStatus": "untested",
     "evidenceRevision": "73490ef77f36bf523bc28f2b385d62e331ec7c5c",
     "gates": [

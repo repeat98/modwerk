@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later
+/* SPDX-License-Identifier: GPL-2.0-or-later
  * Machine-neutral runtime module loader (README.md). Several modules are
  * live at once, each at its own dispatch position with its own pool extent.
  * Prepare admits a package (memory, a position, and sites no other live
@@ -63,6 +63,15 @@ static struct {
 #define SET_CAPABILITY 0u
 #define COSTS_CAPABILITY 0u
 #endif
+/* Does the open set already hold a row for position k? Its `after` (none for a removal) stands for the position, so the
+ * live module there no longer counts against a later row's room or sites (#3028: the site sends removals first). */
+static int set_replaces(unsigned k)
+{
+#ifdef MODWERK_RUNTIME_SETS
+    for (unsigned i = 0; i < change_set.count; ++i) if (change_set.row[i].position == k) return 1;
+#endif
+    (void)k; return 0;
+}
 /* 1024: the machine refuses to retire a module whose window, page or key layer is still open (RUNTIME_UI_OPEN). */
 #ifdef MODWERK_RUNTIME_UI_ROOTS
 #define UI_ROOTS_CAPABILITY 1024u
@@ -120,9 +129,19 @@ __attribute__((weak)) int modwerk_machine_metadata_admit(const struct runtime_ds
 #endif
 
 #ifndef MODWERK_RUNTIME_IMAGE_EXTERNAL
-__attribute__((weak)) int modwerk_machine_image_validate(const struct runtime_dsp *d)
-{ (void)d;return RUNTIME_OK; }
+/* A machine without its own check takes every rebuilt image. */
+__attribute__((weak)) int modwerk_machine_image_validate(const struct runtime_dsp *dsp)
+{
+    (void)dsp;
+    return RUNTIME_OK;
+}
 #endif
+
+/* An engine's price per voice: a nonzero cycle count, measured by running it or on the hardware. */
+static int engine_priced(const struct runtime_dsp *dsp)
+{
+    return dsp->cycles != 0u && (dsp->kind == RUNTIME_EXECUTED || dsp->kind == RUNTIME_HARDWARE);
+}
 
 const struct runtime_module *modwerk_runtime_module(unsigned i) { return i < RUNTIME_MODULES ? live[i] : 0; }
 /* The engine task is the only writer. Add the new bits before publishing the module and clear its absent
@@ -236,8 +255,10 @@ static const uint32_t owned_span[RUNTIME_OWNED_SITES][3] = RUNTIME_OWNED_SPANS;
 #endif
 static uintptr_t volatile event_words[RUNTIME_SITE_EVENT_WORDS];
 uintptr_t volatile *const modwerk_runtime_event_row[RUNTIME_SITE_EVENTS] = RUNTIME_SITE_EVENT_ROWS(event_words);
-static uintptr_t staged_words[RUNTIME_SITE_EVENT_WORDS];
-static uintptr_t *const staged_row[RUNTIME_SITE_EVENTS] = RUNTIME_SITE_EVENT_ROWS(staged_words);
+/* Each row owns disjoint words, including its terminator. At most one edit per word, even if every
+ * handler changes. The loader lock spans staging, commit, readback and any rollback. */
+static struct event_edit { uintptr_t volatile *at; uintptr_t value; } event_edits[RUNTIME_SITE_EVENT_WORDS];
+static unsigned event_edit_count;
 static const struct runtime_module *by_order[RUNTIME_MODULES];
 static int evented(uint32_t address, uint32_t n)
 {
@@ -256,13 +277,13 @@ static int roomless(unsigned position, const uint32_t *hook)
     for (unsigned e = RUNTIME_EVENTS; e < RUNTIME_HOOKS; ++e) {
         if (hook[e] == RUNTIME_NONE) continue;
         uint32_t n = 1;
-        for (unsigned k = 0; k < RUNTIME_MODULES; ++k) n += k != position && live[k] && live[k]->hook[e];
+        for (unsigned k = 0; k < RUNTIME_MODULES; ++k) n += k != position && live[k] && live[k]->hook[e] && !set_replaces(k);
         for (unsigned k = 0; k < journal.progress.records; ++k)
             n += journal.row[k].position != position && journal.row[k].after && journal.row[k].after->hook[e];
 #ifdef MODWERK_RUNTIME_SETS
         for (unsigned k=0;k<change_set.count;++k) {
             const struct journal_row *r=&change_set.row[k];
-            n += r->position!=position && r->after && r->after->hook[e] && (!live[r->position] || !live[r->position]->hook[e]);
+            n += r->position!=position && r->after && r->after->hook[e];
         }
 #endif
         if (n > event_room[e - RUNTIME_EVENTS]) { refused_event = e; return 1; }
@@ -632,7 +653,7 @@ static int holds(const struct runtime_module *m, int patched, int resting)
     return 1;
 }
 /* Does `to` find its stock bytes once `from`'s sites are put back (what holds(to, 0) would read after
- * put(from, 0))? Read only, so it runs unmasked under the caller's lock, which keeps it the only code writer. */
+ * put(from, 0, 0))? Read only, so it runs unmasked under the caller's lock, which keeps it the only code writer. */
 static int holds_stock_after(const struct runtime_module *from, const struct runtime_module *to)
 {
     for (uint32_t i = 0; to && i < to->sites; ++i) {
@@ -693,14 +714,15 @@ unsigned modwerk_runtime_list(uint8_t *out, unsigned first, unsigned most)
     out[0] = 'M', out[1] = 'W', out[2] = 'I', out[3] = (uint8_t)n;
     return 4u + 24u * n;
 }
-static void put(const struct runtime_module *m, int patched)
+static void put(const struct runtime_module *m, int patched, int resting)
 {
     for (uint32_t i = 0; m && i < m->sites; ++i) {
         const struct runtime_site *s = &m->site[i];
         volatile uint8_t *to = modwerk_machine_code(s->address);
         modwerk_machine_flush_data(s->address, s->length);
-        code_write(to, patched ? s->code : s->stock, s->length);
-        if (!patched) modwerk_machine_site_restored(s->address, s->length, s->code, s->stock);
+        int active = patched && !(resting && s->rests);
+        code_write(to, active ? s->code : s->stock, s->length);
+        if (!active) modwerk_machine_site_restored(s->address, s->length, s->code, s->stock);
     }
 }
 #if RUNTIME_SITE_EVENTS && defined(RUNTIME_SITE_EVENT_IN_USE)
@@ -714,6 +736,16 @@ static void put_rests(const struct runtime_module *m, int resting)
         code_write(modwerk_machine_code(s->address), resting ? s->stock : s->code, s->length);
         if (resting) modwerk_machine_site_restored(s->address, s->length, s->code, s->stock);
     }
+}
+/* Only the sites identified under the loader lock. The same list applies to rollback. */
+static unsigned site_changes[RUNTIME_MODULES];
+static void commit_rests(unsigned changes)
+{
+    for (unsigned k = 0; k < changes; ++k) {
+        unsigned i = site_changes[k];
+        put_rests(live[i], is_resting(i));
+    }
+    if (changes) modwerk_machine_invalidate_code();
 }
 static int has_rests(const struct runtime_module *m)
 {
@@ -743,6 +775,7 @@ static const struct runtime_dsp *dsp_of(const struct runtime_module *m) { return
  * stay out of the rows of the events that rest. */
 static int events_stage(unsigned position, const struct runtime_module *to)
 {
+    event_edit_count = 0;
     for (unsigned e = RUNTIME_EVENTS; e < RUNTIME_HOOKS; ++e) {
         unsigned n = 0;
         for (unsigned i = 0; i < RUNTIME_MODULES; ++i) {
@@ -754,17 +787,23 @@ static int events_stage(unsigned position, const struct runtime_module *to)
             by_order[k] = m;
         }
         if (n > event_room[e - RUNTIME_EVENTS]) return 0; /* admission counted the room: never past a row */
-        for (unsigned k = 0; k < n; ++k) staged_row[e - RUNTIME_EVENTS][k] = by_order[k]->hook[e];
-        staged_row[e - RUNTIME_EVENTS][n] = 0;
+        uintptr_t volatile *row = modwerk_runtime_event_row[e - RUNTIME_EVENTS];
+        for (unsigned k = 0; k <= n; ++k) {
+            uintptr_t value = k < n ? by_order[k]->hook[e] : 0;
+            if (row[k] != value) event_edits[event_edit_count++] = (struct event_edit){row + k, value};
+        }
     }
     return 1;
 }
-/* Masked: a word per handler. */
+/* Masked: swap only the words that change. A second swap restores the exact former rows on a failed
+ * site readback, without sorting subscribers with the frame interrupt blocked. */
 static void events_commit(void)
 {
-    for (unsigned e = 0; e < RUNTIME_SITE_EVENTS; ++e) {
-        unsigned k = 0;
-        do modwerk_runtime_event_row[e][k] = staged_row[e][k]; while (staged_row[e][k++]);
+    for (unsigned k = 0; k < event_edit_count; ++k) {
+        struct event_edit *edit = &event_edits[k];
+        uintptr_t old = *edit->at;
+        *edit->at = edit->value;
+        edit->value = old;
     }
 }
 #else
@@ -789,22 +828,22 @@ static int switch_locked(unsigned position, struct runtime_module *to, const str
     if (ok) ok = holds(from, 1, is_resting(position)) && holds_stock_after(from, to);
     if (ok) {
         uint32_t mask = modwerk_machine_mask(); /* the machine's real-time interrupts may run these bytes */
-        put(from, 0);
-        put(to, 1);
+        put(from, 0, 0);
+        put(to, 1, 0);
         modwerk_machine_invalidate_code();
         if (rows) events_commit(), modwerk_machine_tables_changed();
         modwerk_machine_unmask(mask);
         ok = holds(to, 1, 0);
         if (!ok) { /* a write that did not land: put back the sites and the rows `from` had */
             mask = modwerk_machine_mask();
-            put(to, 0);
-            put(from, 1);
+            put(to, 0, 0);
+            put(from, 1, is_resting(position));
             modwerk_machine_invalidate_code();
-            if (rows && events_stage(position, from)) events_commit(), modwerk_machine_tables_changed();
+            if (rows) events_commit(), modwerk_machine_tables_changed();
             modwerk_machine_unmask(mask);
         }
-        woken(position, ok ? to : from); /* the rows just staged hold the position awake */
         if (ok) {
+            woken(position, to); /* a failed switch restored the original rows and resting sites */
             owners_changing();
             set_live(position, to);
             owners_changed();
@@ -866,12 +905,17 @@ static int __attribute__((used)) rest_poll_context(const struct runtime_context 
     if (!differs) return 0;
     uint32_t lock = modwerk_machine_lock();
     int ok = owner_epoch == epoch && !dispatching(context);
+    /* Keep the scan under the lock. Only positions with actual site writes need the full interrupt mask. */
+    unsigned changes = 0;
     /* A module's resting sites change with its rows: each must hold what its present state says, and none may be
      * woken under a paused task's resume address. */
     for (unsigned i = 0; ok && i < RUNTIME_MODULES; ++i) {
         const struct runtime_module *m = live[i];
         int now = is_resting(i), to = want[i / 32u] >> (i % 32u) & 1u;
-        if (now != to && has_rests(m)) ok = holds(m, 1, now) && (to || !rests_in_flight(m, context));
+        if (now != to && has_rests(m)) {
+            ok = holds(m, 1, now) && (to || !rests_in_flight(m, context));
+            site_changes[changes++] = i;
+        }
     }
     if (ok) {
         uint32_t was[REST_WORDS];
@@ -879,19 +923,15 @@ static int __attribute__((used)) rest_poll_context(const struct runtime_context 
         /* No position switches: every row from the live modules, which admission fitted in each event's room. */
         if ((ok = events_stage(RUNTIME_MODULES, 0))) {
             uint32_t mask = modwerk_machine_mask();
-            for (unsigned i = 0; i < RUNTIME_MODULES; ++i)
-                if ((was[i / 32u] ^ want[i / 32u]) >> (i % 32u) & 1u) put_rests(live[i], is_resting(i));
-            modwerk_machine_invalidate_code();
+            commit_rests(changes);
             events_commit(), modwerk_machine_tables_changed();
             modwerk_machine_unmask(mask);
             for (unsigned i = 0; ok && i < RUNTIME_MODULES; ++i) ok = !live[i] || holds(live[i], 1, is_resting(i));
             if (!ok) { /* a write that did not land: every changed position back as it was, sites and rows */
                 for (unsigned w = 0; w < REST_WORDS; ++w) resting[w] = was[w];
                 mask = modwerk_machine_mask();
-                for (unsigned i = 0; i < RUNTIME_MODULES; ++i)
-                    if ((was[i / 32u] ^ want[i / 32u]) >> (i % 32u) & 1u) put_rests(live[i], is_resting(i));
-                modwerk_machine_invalidate_code();
-                if (events_stage(RUNTIME_MODULES, 0)) events_commit(), modwerk_machine_tables_changed();
+                commit_rests(changes);
+                events_commit(), modwerk_machine_tables_changed();
                 modwerk_machine_unmask(mask);
             }
         } else for (unsigned w = 0; w < REST_WORDS; ++w) resting[w] = was[w];
@@ -925,7 +965,7 @@ static unsigned position_of(uint32_t id)
 static int claimed(unsigned position, uint32_t address, uint32_t n)
 {
     for (unsigned k = 0; k < RUNTIME_MODULES; ++k)
-        for (uint32_t i = 0; k != position && live[k] && i < live[k]->sites; ++i)
+        for (uint32_t i = 0; k != position && live[k] && !set_replaces(k) && i < live[k]->sites; ++i)
             if (address < live[k]->site[i].address + live[k]->site[i].length && live[k]->site[i].address < address + n) return 1;
     for(unsigned k=0;k<journal.progress.records;k++) {
         const struct runtime_module *m=journal.row[k].after;
@@ -1136,8 +1176,7 @@ static int __attribute__((used)) prepare_context(void *u, const uint8_t *data, u
     if (dsp.count > RUNTIME_DSP_WORDS || dsp.relocation_count > RUNTIME_DSP_RELOCATIONS ||
         left != 4u * dsp.count + 2u * dsp.relocation_count + 4u * init_words || (!dsp.count && dsp.relocation_count) ||
         (dsp.count && !engine && (dsp.init >= dsp.count || dsp.proc >= dsp.count || !dsp.slots || dsp.slots > 3u)) ||
-        (engine && (dsp.init || dsp.proc || !dsp.cycles || (dsp.kind != RUNTIME_EXECUTED && dsp.kind != RUNTIME_HARDWARE) ||
-                    dsp.state || dsp.buffer || dsp.id || !entries)))
+        (engine && (dsp.init || dsp.proc || !engine_priced(&dsp) || dsp.state || dsp.buffer || dsp.id || !entries)))
         return refuse(RUNTIME_MALFORMED);
     for (uint32_t i = 0; i < dsp.count; ++i) if (be32(words + 4u * i) > 0xffffffu) return refuse(RUNTIME_MALFORMED);
     for (uint32_t i = 0; i < init_words; ++i) if (be32(init + 4u * i) > 0xffffffu) return refuse(RUNTIME_MALFORMED);
@@ -1153,7 +1192,7 @@ static int __attribute__((used)) prepare_context(void *u, const uint8_t *data, u
         dsp.engine_count = dsp.count, dsp.engine_relocation_count = dsp.relocation_count, dsp.count = 0, dsp.relocation_count = 0;
         dsp.entry_count = (uint8_t)entries, dsp.init_count = init_words, dsp.claims = claim, dsp.entries = entry;
     }
-    dsp.present = (uint8_t)!!(image || sites || dsp.count || engine);
+    dsp.present = (uint8_t)!runtime_set_removes(data, length);
     mu_sha256(data, length, dsp.package_sha256);
     /* ABI 9: a stock-DSP hook needs a hook slot no ABI 9 base has; a feature this base lacks. */
     if ((entries && !engine) || (dsp.requires & ~modwerk_machine_dsp_features())) return refuse(RUNTIME_CONFLICT);
@@ -1222,11 +1261,14 @@ static int __attribute__((used)) prepare_context(void *u, const uint8_t *data, u
             p += site_bytes(abi, n, r);
         }
         dsp.image = to;
-        if (be16(data + 6) & 1u) dsp.page = to, dsp.page_bytes = image; /* a page recipe heads the image */
-        admission_lock = modwerk_machine_lock();
+        if (be16(data + 6) & 1u) {          /* the image starts with a page recipe */
+            dsp.page = to;
+            dsp.page_bytes = image;
+        }
+        admission_lock = modwerk_machine_lock();      /* the machine looks at the rebuilt image before anyone can use it */
         why = modwerk_machine_image_validate(&dsp);
         modwerk_machine_unlock(admission_lock);
-        if (why) return refuse((enum runtime_refusal)why);
+        if (why != RUNTIME_OK) return refuse((enum runtime_refusal)why);
 #if CACHED_MODULES /* instruction fetches read memory, not the data cache: the extent's lines reach memory first */
         modwerk_machine_flush_data((uint32_t)(uintptr_t)m, head + code + tail);
 #endif
@@ -1268,9 +1310,16 @@ static enum mu_publication __attribute__((used)) publish_context(void *u, const 
 {
     (void)u;
     if (modwerk_runtime_volatile_busy() || !prepared) return MU_UNCERTAIN;
+    /* `previous` is set under the switch's own lock: a tick deferred by the lock runs the moment it is released, and a
+     * controller that saw the module gone with `previous` not yet naming it could release it for good while the trial
+     * can still roll back (modwerk_runtime_restorable; two of nine removal trials on an MKI, 16 December 2026). */
+    uint32_t lock = modwerk_machine_lock();
     struct runtime_module *was = live[slot];
-    if (!switch_to(slot, candidate, context)) { refusal = RUNTIME_BUSY; return MU_UNCHANGED; } /* the controller discards the candidate */
-    previous = was; candidate = 0; prepared = 0;
+    int ok = switch_locked(slot, candidate, context, 1);
+    if (ok) previous = was;
+    modwerk_machine_unlock(lock);
+    if (!ok) { refusal = RUNTIME_BUSY; return MU_UNCHANGED; } /* the controller discards the candidate */
+    candidate = 0; prepared = 0;
     return MU_APPLIED;
 }
 /* The trial module is no longer reachable from a position; reclaim frees it once no task holds it. */

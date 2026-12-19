@@ -38,10 +38,11 @@ def host(test, *sources):
 class MachineEventTests(unittest.TestCase):
     def test_machine_can_ask_for_muted_tracks_without_a_subscription(self):
         with tempfile.TemporaryDirectory() as temp:
-            # Keep synth's rests + ev_in_use so runtime_declaration accepts them and dropRests still names declared sites.
+            # Keep synth's ev_in_use so runtime_declaration accepts it. From 0.1.6 synth names no rests of its own: the
+            # base owns those sites as hooks 69 to 90.
             own = json.loads((ROOT / 'sdk/octabam/modules/synth/runtime.json').read_text())
             Path(temp, 'runtime.json').write_text(json.dumps({
-                'schema': 1, 'raise': ['ev_trig_muted'], 'subscribe': own['subscribe'], 'rests': own['rests'],
+                'schema': 1, 'raise': ['ev_trig_muted'], 'subscribe': own['subscribe'],
             }))
             declared = machine_ports.declaration('synth', folder=temp)
         self.assertEqual(declared['raise'], ['ev_trig_muted'])

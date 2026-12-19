@@ -207,15 +207,15 @@
       ],
       "abi": 8,
       "features": 131,
-      "sites": 24,
-      "copies": 39,
+      "sites": 2,
+      "copies": 38,
       "fills": 0,
-      "version": "0.1.5-experimental",
+      "version": "0.1.6-experimental",
       "name": "FM Synth",
       "module": "e8c3e4fa",
-      "bytes": 31598,
-      "sha256": "791e26c59c7223232a1a6b420078697e8bcc4020deec9bbb3b8fe2bea2a5c1c9",
-      "path": "octatrack-modules/synth/0.1.5-experimental.mwrm"
+      "bytes": 31064,
+      "sha256": "232db5f40386485eca918f98b06c9e4e4c3f1d0ef997644d58c5d8e6fabd295c",
+      "path": "octatrack-modules/synth/0.1.6-experimental.mwrm"
     },
     {
       "id": "quantizer",
@@ -268,12 +268,12 @@
       "sites": 3,
       "copies": 7,
       "fills": 0,
-      "version": "0.1.5-experimental",
+      "version": "0.1.6-experimental",
       "name": "Euclid",
       "module": "d54f5fed",
-      "bytes": 10100,
-      "sha256": "69a5ecd307334b5f9e9e5d9806336653162a915ccd31b596d0bab4a598a65c88",
-      "path": "octatrack-modules/euclid/0.1.5-experimental.mwrm"
+      "bytes": 10056,
+      "sha256": "27263940b8322448b69e13dc1d11108c6b909f9ba2b2c33bb96824e44093adf6",
+      "path": "octatrack-modules/euclid/0.1.6-experimental.mwrm"
     },
     {
       "id": "bbd",
@@ -317,15 +317,15 @@
       "tables": true,
       "abi": 8,
       "features": 131,
-      "sites": 14,
+      "sites": 15,
       "copies": 9,
       "fills": 0,
-      "version": "0.2.4-experimental",
+      "version": "0.2.5-experimental",
       "name": "Mute Modes",
       "module": "73bab3b1",
-      "bytes": 3026,
-      "sha256": "7542f10c56b431761bdd9b4f44a7a3ccb6d4851f31e2c4bb519281dd5d0b6b8c",
-      "path": "octatrack-modules/mute-modes/0.2.4-experimental.mwrm"
+      "bytes": 3222,
+      "sha256": "0c80d1a1b69e4909b3de1f558ed576d8a006ebc892863de396eae9455864bd11",
+      "path": "octatrack-modules/mute-modes/0.2.5-experimental.mwrm"
     },
     {
       "id": "sidechain-compressor",
@@ -338,10 +338,10 @@
       "version": "0.2.2-experimental",
       "name": "SIDECHAIN COMP",
       "module": "95cff696",
-      "bytes": 2636,
-      "sha256": "ba32f3bb59a18aa4342b7ad927ef547c8aafd6e1253c402f3f731611e92a41dc",
+      "bytes": 2652,
+      "sha256": "6f6f9d212745c8ae235a5ee4f6be936f919bb54b4c73bd05d4111c81a3af013a",
       "path": "octatrack-modules/sidechain-compressor/0.2.2-experimental.mwrm",
-      "requiredBase": "e05aee5b4101d345fbf63116e8c4dc097e03fe0c9cdc8c1625294855d4294bac"
+      "requiredBase": "577e17475cc5c781dc304eda570b8a1ca02e0349c808d683ef2ac4e0bfbe05d1"
     },
     {
       "id": "output-matrix",
@@ -357,7 +357,7 @@
       "bytes": 4870,
       "sha256": "6218e4bf134ebb0cb7875a4cf71f885045a5d9fffe6edff786800b648583b007",
       "path": "octatrack-modules/output-matrix/0.2.0-experimental.mwrm",
-      "requiredBase": "e05aee5b4101d345fbf63116e8c4dc097e03fe0c9cdc8c1625294855d4294bac"
+      "requiredBase": "577e17475cc5c781dc304eda570b8a1ca02e0349c808d683ef2ac4e0bfbe05d1"
     },
     {
       "id": "cc-map",
@@ -373,7 +373,7 @@
       "bytes": 966,
       "sha256": "c7cd39a5f645d69279d3a288c40b8366e6638acdc042cf0fe68dfb9964a68ea2",
       "path": "octatrack-modules/cc-map/0.1.2-experimental.mwrm",
-      "requiredBase": "e05aee5b4101d345fbf63116e8c4dc097e03fe0c9cdc8c1625294855d4294bac"
+      "requiredBase": "577e17475cc5c781dc304eda570b8a1ca02e0349c808d683ef2ac4e0bfbe05d1"
     },
     {
       "id": "quantize-live-rec-toggle",
@@ -449,9 +449,9 @@
       "name": "Recorder Loop",
       "module": "823e0f45",
       "bytes": 1818,
-      "sha256": "14247c8bc46d09f3419fead5ae2a2f738aa1e63d328fd41b9df7fad814f3ff8a",
+      "sha256": "fa9ed9d8d9f3ac52e7e865c59a18a03112406820ca0ea89f93b561de4f655753",
       "path": "octatrack-modules/recorder-loop-fix/0.1.0-experimental.mwrm",
-      "requiredBase": "e05aee5b4101d345fbf63116e8c4dc097e03fe0c9cdc8c1625294855d4294bac"
+      "requiredBase": "577e17475cc5c781dc304eda570b8a1ca02e0349c808d683ef2ac4e0bfbe05d1"
     },
     {
       "id": "analog-bassdrum",
@@ -467,7 +467,7 @@
       "bytes": 26172,
       "sha256": "230e4753e6cd3815415cb8cc2b9e309fc69ade26f65bf3d1d6d7266d86db1923",
       "path": "octatrack-modules/analog-bassdrum/0.1.7-experimental.mwrm",
-      "requiredBase": "e05aee5b4101d345fbf63116e8c4dc097e03fe0c9cdc8c1625294855d4294bac",
+      "requiredBase": "577e17475cc5c781dc304eda570b8a1ca02e0349c808d683ef2ac4e0bfbe05d1",
       "requires": 0,
       "claims": 1,
       "entries": 1
@@ -625,8 +625,8 @@
       "id": "track-solo",
       "octabam": true,
       "unitName": "Track Solo",
-      "version": "0.2.5-experimental",
-      "path": "octatrack-modules/track-solo/0.2.5-experimental.mwrm",
+      "version": "0.2.6-experimental",
+      "path": "octatrack-modules/track-solo/0.2.6-experimental.mwrm",
       "abi": 8,
       "features": 129,
       "sites": 7,
@@ -634,8 +634,8 @@
       "fills": 0,
       "name": "Track Solo",
       "module": "f92f5dae",
-      "bytes": 2156,
-      "sha256": "5ac64b5ef96567b701a603197c737d5cccd6317da7242d15ca1855ab37da7c1c",
+      "bytes": 2196,
+      "sha256": "fe8758744e70e944c97beecf68c77796cc0bf5fc56caae39b7a79f505529b5a5",
       "usbOnly": true
     },
     {
@@ -675,7 +675,7 @@
       "id": "midi-scenes",
       "octabam": true,
       "usbOnly": true,
-      "version": "0.3.1-experimental",
+      "version": "0.3.2-experimental",
       "abi": 8,
       "features": 129,
       "sites": 33,
@@ -683,9 +683,9 @@
       "fills": 0,
       "name": "MIDI Scenes",
       "module": "21a6ffd7",
-      "bytes": 9864,
-      "sha256": "17f934ffa1110dc6d3a9f20caea3cee456234dd6b4b8124382673f1248b08563",
-      "path": "octatrack-modules/midi-scenes/0.3.1-experimental.mwrm"
+      "bytes": 9952,
+      "sha256": "27400f663fdaa9ddb689ed46fecb76942b90a97c8c0c3ef4a2d03f5eaad11b8c",
+      "path": "octatrack-modules/midi-scenes/0.3.2-experimental.mwrm"
     },
     {
       "id": "kits",
@@ -778,10 +778,10 @@
       "slots": "both",
       "cycles": 256,
       "cyclesKind": "executed",
-      "state": 89,
+      "state": 91,
       "buffer": 0,
-      "version": "0.1.0-experimental",
-      "path": "octatrack-modules/resonator/0.1.0-experimental.mwrm",
+      "version": "0.1.1-experimental",
+      "path": "octatrack-modules/resonator/0.1.1-experimental.mwrm",
       "abi": 6,
       "features": 0,
       "sites": 0,
@@ -789,8 +789,8 @@
       "fills": 0,
       "name": "Resonator",
       "module": "5bdf8162",
-      "bytes": 8344,
-      "sha256": "16600fb3681f45e8c2708f4f69da1befe24df696b5e0c4f868bd0eb891eb0fb5"
+      "bytes": 8460,
+      "sha256": "e2ff22f7806cc1b3a7278a7f756c8e976e6cf10ec7876a46ca2834a6a90816e6"
     },
     {
       "id": "mackity",
@@ -867,7 +867,7 @@
       "octabam": true,
       "usbOnly": true,
       "unitName": "SEQ",
-      "version": "0.1.2-experimental",
+      "version": "0.1.3-experimental",
       "requiresCapabilities": 1024,
       "abi": 8,
       "features": 129,
@@ -876,15 +876,15 @@
       "fills": 0,
       "name": "SEQ",
       "module": "4f5260d7",
-      "bytes": 42470,
-      "sha256": "45a64db073e500d840e69fa2197196d1bdc9c2f14f9c03fdd3ac45e10e625d31",
-      "path": "octatrack-modules/seq/0.1.2-experimental.mwrm"
+      "bytes": 42942,
+      "sha256": "17ce1fa0bffc39e0f9db1d8ddf8d23b4226f26a9857a315703325eb6bd2ee3a6",
+      "path": "octatrack-modules/seq/0.1.3-experimental.mwrm"
     },
     {
       "id": "songbook",
       "octabam": true,
-      "version": "0.2.1-experimental",
-      "path": "octatrack-modules/songbook/0.2.1-experimental.mwrm",
+      "version": "0.2.3-experimental",
+      "path": "octatrack-modules/songbook/0.2.3-experimental.mwrm",
       "abi": 8,
       "features": 129,
       "sites": 16,
@@ -892,8 +892,8 @@
       "fills": 0,
       "name": "Songbook",
       "module": "008010d8",
-      "bytes": 34336,
-      "sha256": "47745c2a9a542eff02f9db6f74533cbb861c13aafe446c1138fb71890f81057c"
+      "bytes": 36416,
+      "sha256": "5b8d659dbc01fbad8c9f95bd9f0a325327f2af32a30da954aa4344ec328217df"
     },
     {
       "id": "midiverb",
@@ -1050,8 +1050,8 @@
       "requiresFeatures": [
         "programs"
       ],
-      "version": "0.1.3-experimental",
-      "path": "octatrack-modules/scat-johnson/0.1.3-experimental.mwrm",
+      "version": "0.1.4-experimental",
+      "path": "octatrack-modules/scat-johnson/0.1.4-experimental.mwrm",
       "abi": 9,
       "features": 128,
       "sites": 0,
@@ -1059,8 +1059,8 @@
       "fills": 0,
       "name": "Scat Johnson",
       "module": "8dc4268c",
-      "bytes": 7528,
-      "sha256": "55391fe657a0b4ef6dfc3bba981a507ae4343dbdde851380d1d0cf037068d70b",
+      "bytes": 7576,
+      "sha256": "dc38e26ae51a0fc7c84ea9306e918dd19a9d2e3835d80deb52703b77881755fc",
       "requires": 256,
       "claims": 0
     },
@@ -1118,8 +1118,8 @@
     {
       "id": "bounce",
       "octabam": true,
-      "version": "0.4.0-experimental",
-      "path": "octatrack-modules/bounce/0.4.0-experimental.mwrm",
+      "version": "0.5.0-experimental",
+      "path": "octatrack-modules/bounce/0.5.0-experimental.mwrm",
       "abi": 8,
       "features": 128,
       "sites": 0,
@@ -1127,8 +1127,8 @@
       "fills": 0,
       "name": "Bounce In Place",
       "module": "4d6723e5",
-      "bytes": 9632,
-      "sha256": "ad2b4cfeab5688dea5c003cb56ebb07be92454035b051df2b608fc07c81188ea"
+      "bytes": 18168,
+      "sha256": "fdaee766a6447ef12aa214d84aafca21cb20574592d6a20c8011e728375d039a"
     },
     {
       "id": "micro-timing",
@@ -1164,6 +1164,22 @@
       "module": "65410fd4",
       "bytes": 8548,
       "sha256": "808a2cdb76fede5d1113f3af82eefa28e24093d8d34614fbaddf8d05f3d1b796"
+    },
+    {
+      "id": "tempo-lfo",
+      "octabam": true,
+      "abi": 8,
+      "features": 128,
+      "sites": 0,
+      "copies": 0,
+      "fills": 0,
+      "version": "0.1.0-experimental",
+      "name": "Tempo LFO",
+      "module": "038b0514",
+      "bytes": 712,
+      "sha256": "ae4f5465d5f369fae39a862f56712cac8ce8cc6039e7802d4bac60e9e942b83d",
+      "path": "octatrack-modules/tempo-lfo/0.1.0-experimental.mwrm",
+      "usbOnly": true
     },
     {
       "id": "cassettebox",
@@ -1300,6 +1316,44 @@
       "sha256": "965f279ec657e055e28067b36c2838c107327b397f21b499684b2b73f49a6a8e"
     },
     {
+      "id": "tuned-comb",
+      "slots": "both",
+      "cycles": 334,
+      "cyclesKind": "executed",
+      "state": 132,
+      "buffer": 3072,
+      "version": "0.1.0-experimental",
+      "path": "octatrack-modules/tuned-comb/0.1.0-experimental.mwrm",
+      "abi": 6,
+      "features": 0,
+      "sites": 0,
+      "copies": 0,
+      "fills": 0,
+      "name": "Tuned Comb",
+      "module": "70dc6b4b",
+      "bytes": 5702,
+      "sha256": "522c2947597e504f1378281b05e36470c0f0b8ddeefdee861657c50f93b0b61d"
+    },
+    {
+      "id": "echohall",
+      "slots": "fx2",
+      "cycles": 203,
+      "cyclesKind": "executed",
+      "state": 68,
+      "buffer": 15870,
+      "version": "0.1.0",
+      "path": "octatrack-modules/echohall/0.1.0.mwrm",
+      "abi": 6,
+      "features": 0,
+      "sites": 0,
+      "copies": 0,
+      "fills": 0,
+      "name": "ECHO HALL",
+      "module": "577d0d15",
+      "bytes": 6176,
+      "sha256": "4887548419aaa2f643e7ca0b721a6fba632a50a33a506f702d46acd440570bc4"
+    },
+    {
       "id": "trig-mute",
       "octabam": true,
       "usbOnly": true,
@@ -1378,6 +1432,92 @@
       "module": "4ed99a86",
       "bytes": 3092,
       "sha256": "bd8bdfa3c0b00cf32395228b36c6c945a4580af57e8eee42016c1da0ac8a4517"
+    },
+    {
+      "id": "cx-osc",
+      "machine": true,
+      "version": "0.1.0-experimental",
+      "path": "octatrack-modules/cx-osc/0.1.0-experimental.mwrm",
+      "abi": 8,
+      "features": 128,
+      "sites": 0,
+      "copies": 0,
+      "fills": 0,
+      "name": "Cx Osc",
+      "module": "117bbb1a",
+      "bytes": 31180,
+      "sha256": "24712ac8509ece68048eff8ea503ea90e15b7643649d880e01a227c5ce701fce"
+    },
+    {
+      "id": "pickup-free-loop",
+      "octabam": true,
+      "unitName": "Pickup FreeLoop",
+      "version": "0.1.0-experimental",
+      "path": "octatrack-modules/pickup-free-loop/0.1.0-experimental.mwrm",
+      "abi": 7,
+      "features": 1,
+      "sites": 11,
+      "copies": 0,
+      "fills": 0,
+      "name": "Pickup FreeLoop",
+      "module": "9b8547d4",
+      "bytes": 946,
+      "sha256": "e9a1acc9a32d33333e065a13fad0268602d03fa29fae02fa9fec99542776953d"
+    },
+    {
+      "id": "lfo-view",
+      "sources": [
+        "sdk/octabam/modules/lfo-view/package.c"
+      ],
+      "subscribe": [
+        "ot_settings:lv_setting:50"
+      ],
+      "version": "0.1.1-experimental",
+      "path": "octatrack-modules/lfo-view/0.1.1-experimental.mwrm",
+      "abi": 8,
+      "features": 128,
+      "sites": 0,
+      "copies": 0,
+      "fills": 0,
+      "name": "lfo-view",
+      "module": "a5dbfbb6",
+      "bytes": 5692,
+      "sha256": "a0aab6dd18cbe66bfb4dd2e137a1b3bcaf005f9de8ee0abaddb396f7eb9a194b"
+    },
+    {
+      "id": "play-start",
+      "octabam": true,
+      "version": "0.2.0-experimental",
+      "path": "octatrack-modules/play-start/0.2.0-experimental.mwrm",
+      "name": "Play Start",
+      "abi": 8,
+      "features": 129,
+      "sites": 2,
+      "copies": 0,
+      "fills": 0,
+      "module": "ebc3bbc8",
+      "bytes": 600,
+      "sha256": "fc5edb165d60fc004ac68e57d49d3d14f572617a8576a35da0a48e34c147c7d3"
+    },
+    {
+      "id": "slice-mem",
+      "sources": [
+        "sdk/octabam/modules/slice-mem/package.c"
+      ],
+      "subscribe": [
+        "ot_settings:sm_setting:50"
+      ],
+      "version": "0.1.0-experimental",
+      "path": "octatrack-modules/slice-mem/0.1.0-experimental.mwrm",
+      "abi": 8,
+      "features": 128,
+      "sites": 0,
+      "copies": 0,
+      "fills": 0,
+      "name": "slice-mem",
+      "module": "8729fd82",
+      "bytes": 1384,
+      "sha256": "ea66a44ef0d5b2b7285c5ebc204c7742fd9b0f94c801ed8369f19cc07d03e038"
     }
   ],
   "usbAudio": {
@@ -1393,7 +1533,7 @@
       "copies": 4,
       "fills": 0,
       "installPresets": true,
-      "requiredBase": "e05aee5b4101d345fbf63116e8c4dc097e03fe0c9cdc8c1625294855d4294bac"
+      "requiredBase": "577e17475cc5c781dc304eda570b8a1ca02e0349c808d683ef2ac4e0bfbe05d1"
     },
     "configurable-0.4.2": {
       "name": "USB Audio",
