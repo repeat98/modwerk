@@ -27,6 +27,7 @@ a power cycle, the test procedure's unit steps.
 - **In use:** the DSP reading isn't lower despite the speed-ups (one run of three readings, peaks equal within 0.1); the cycle scan's -9.1 cycles a sample is the static figure. Not re-measured by ear.
 - Not run on this release: Part/project reload and power cycles, an MKI. The instance curve and the test procedure's software steps follow below.
 - **Performance record, on a computer** (26 November 2026, `evidence/performance.json`): from `sdk/octabam`, `python3 tools/build/cycle_count.py` (the module's `measure`), `python3 tools/harness/benchmark_stock_dsp.py`, `python3 modules/euclid/perf.py bench OUT` and `python3 modules/euclid/perf.py stress OUT --seconds 2`, then `npm run perf:audit -- check … --stamp`. The DSP filter alone, on a private image (`0c23ac7d…`); not hardware.
+  Correction: its `method` text dates the 25 November unit reading to twin `cd450fed` of base 0.8.2 with DSP +3.1; that reading was on twin `493c9cc5` of base 0.8.1, DSP +5.7 (peak +5.9), as in the table above. The record stays as signed, because the owner's approval covers its bytes.
 
   | | |
   | --- | --- |
