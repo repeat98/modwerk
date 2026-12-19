@@ -1,4 +1,37 @@
-# LOOP checks, 18 December 2026
+# LOOP checks
+
+## 0.1.0-experimental.4 in the emulator, 19 December 2026
+
+**Not tested on a unit yet.** A musician reported that loops did not loop cleanly on a Digitakt II. The real `player.sharc` ran in a local Digikit SHARC core (`reference/seams.py`, boot state of the LP13 emulator, OS 1.17) on two trimmed loops: a four-bar stereo bass loop at 140 BPM and the first four bars of a 120 BPM drum loop, both converted to 48 kHz PCM16. Trigs landed on whole 32-frame blocks, as on the unit. The stock filter, amp and mix were not part of the run.
+
+Three faults showed in experimental.3, and this build fixes each:
+
+- **Tempo.** The base sends whole samples per sixteenth (`machine-frame.c`: 7,200,000 / tenths of a BPM, rounded down). At 140 BPM that is 5,142 instead of 5,142.86, so each four-bar pass ended 55 frames early. A free-running FWD.L drifted ahead by 53, 108 and 163 frames over three passes, and a retrig on the downbeat came after LOOP had already restarted the loop: a flam. Only tempos whose step is a whole number (120, 128 BPM and a few others) were exact. The player now restores the exact step from the 0.1 BPM tempo grid. Above 268 BPM two tempos can share a step and the result stays inside it.
+- **End of a pass.** BEAT and GRAIN keep reads clear of the sample end for the next grain, so the last frames of a pass repeated earlier audio at full level until the wrap or retrig cut it. The last block before a pass ends now fades to silence one block before the end. The incoming downbeat is untouched. A held voice (E) never fades.
+- **Wrap.** A free-running wrap moved the read to the other end of the sample without emptying the stock interpolator, so the first frame of a pass carried a sample from the old end. The wrap now empties the reader's working words as a trig does (1-0x40, 0x45-0x50).
+
+Largest frame-to-frame step within one and a half blocks of each seam, in units of the take's median step. The bass loop's own end-to-start step is 1, the drum loop's 7. Drift is where each free-running pass started against the sequencer, in frames.
+
+| Loop | Tempo | Mode | Play | experimental.3 | experimental.4 |
+| --- | --- | --- | --- | --- | --- |
+| Bass | 140 | BEAT | retrig every pass | step x229 | step x5 |
+| Bass | 140 | FLOW | retrig every pass | step x56 | step x4 |
+| Bass | 140 | GRAIN | retrig every pass | step x228 | step x4 |
+| Bass | 140 | BEAT | FWD.L, free | drift −53, −108, −163 | drift 1, 2, 1 |
+| Bass | 140 | GRAIN | FWD.L, free | drift −53, −108, −163 | drift 1, 2, 1 |
+| Bass | 140 | FLOW | FWD.L, free, six passes | drift −53 to −300 | 6 to 29, no drift |
+| Drums | 120 | BEAT | retrig every pass | step x4 | step x2 |
+| Drums | 120 | BEAT | FWD.L, free | step x4, drift 1, 1 | step x2, drift 1, 1 |
+| Drums | 120 | FLOW | FWD.L, free | step x4, drift 1, 1, 1 | step x2, drift 1, 1, 1 |
+| Drums | 124 | BEAT | retrig every pass | step x9 | step x2 |
+
+A FLOW pass restarts at the sample's edge on the block where it ends, so its start moves inside one 32-frame block (under 0.7 ms) and does not add up. Drift for the drum loop stretched to 124 BPM in FLOW and GRAIN could not be read: the correlation against the source is unreliable once the content is stretched.
+
+The HOLD regression in `reference/multitrack.py` (eight lengths, engage in flight, shorten, release) passed on both builds. All 21 host tests passed. Listening files were rendered for the author from the same runs and stay local.
+
+Package `public/digitakt-ii-modules/elastic/0.1.0-experimental.4.mwrm`, 50,200 bytes, SHA-256 `8e56fbd10ee44ad385db82c0b4a54fb5cd7d877bfcb36d2b2f9dbce8b92e1c5e`, built twice to the same bytes.
+
+Still to do on a unit: the test procedure on this exact package, a retrig at a non-integer tempo (for example 124 or 140 BPM) and FWD.L running for several minutes against a kick, and new screenshots from this build.
 
 ## Digitakt II 0.4.0 candidate on hardware
 
