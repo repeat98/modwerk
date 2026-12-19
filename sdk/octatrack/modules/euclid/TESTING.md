@@ -2,6 +2,17 @@
 
 Version: 0.1.6-experimental · author: [Jannik Aßfalg](https://github.com/repeat98)
 
+## 0.1.6-experimental on base 0.8.7 (16 December 2026)
+
+Read from [the 16 December load record](../../../../docs/verification/2026-12-16-octatrack-module-load.md), not repeated
+here: Octatrack MKII, OS 1.40C, development twin `04ff9c35` of base 0.8.7, bank C pattern 5, the exact package
+`27263940…` against published 0.1.5 `69a5ecd3…`. Whole frame used, unused during playback (median of three 8 s windows)
+39.380 % against 41.815 % (empty playback 39.382 %); selected on T1 FX2 46.429 % against 46.418 %; after Part reload
+39.260 % against 41.632 %. So it rests when unused and costs the same in use. It was also one of 76 modules loaded
+together on the same twin while C05 played with no waits or skipped
+renders. The 19 December rebuild on current main reproduced `27263940…` byte for byte. Not covered: a listen, an MKI,
+a power cycle, the test procedure's unit steps.
+
 ## 0.1.6-experimental: one release, at rest on base 0.8.1 (25 November 2026)
 
 0.1.6 is now one release: the resting detours below (#1868) together with octabam's three DSP speed-ups (#2057, `filter.asm`), on main `75a8c5c69`. Packages were rebuilt in the pinned image (`build-modules-isolated.sh`, `modules:import --development`), and Euclid's and Tape Echo's standalone recipes re-pinned to the new `dsp-packages.json` and `filter.asm`. `octatrack:module-packages -- --check`: every package identical (Play Modes held, #764). Published package `27263940…`.
