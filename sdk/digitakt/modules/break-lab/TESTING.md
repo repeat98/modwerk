@@ -29,9 +29,26 @@ digiemu loads no samples, so items 1 and 2 wrote a synthetic loop (eight decayin
 3. **The pages, by panel input** (BL01, the capture plan in `media/`, the DOC_LOOP fixture loaded on T1's slot through the SRC page). SETTINGS ended with BREAK_LAB OFF (the underscore drawn by the stock font); the page opened on T1 SLICE OFF with the loop's four hits and 16 slice lines; MODE ORDER and RUN numbered the trigs 3 to 15 by step; TRIG showed SLICE 2, whose knobs set LEN AUTO, REV 30 % and PTCH ±2; TRIG again SLICE, and MODE RAND showed `--` on every trig; RECORD, TRIG 5 held and LEVEL three detents showed `S3/16` and step 5 framed on slice 3; LFO showed VIEW with `LAB`, LOCKS with `S:RAND 16`, TRACK. No halt.
 4. **The SETTINGS row switch** (FV09 `8617af03…`, the developer's choice of 19 December 2026, after asking on the unit how to switch a track off from SETTINGS). Found first with a debug build: on a SETTINGS row the OS calls the row's change function with delta +1 for RIGHT and -1 for LEFT; LEVEL/DATA does not call it. Then on FV09, trigs on T1 1, 3, 5, 7: MIDI FX VELO RAND 64 RUN and BREAK_LAB RUN on T1, both rows `ON`; PLAY; LEFT on MIDI FX's row showed `OFF` and, still playing, the pattern was byte for byte as before PLAY; LEFT on BREAK_LAB's row the same; RIGHT on each showed `ON` and the steps changed again; LEFT twice then RIGHT brought the tracks back; after STOP the pattern was as before. No halt.
 
-## Test procedure (stage 1)
+## Test procedure: break-lab 0.1.0-experimental, 2026-12-19
 
-Not run with `npm run test:procedure`: the Digitakt mk1 has no USB link and no emulator rehearsal in it yet, so stage 1 is the host tests and the emulator above. It is not hardware evidence.
+Build: revision `696e3412e799` (with this section as the only uncommitted change), package `Digitakt_OS1.54_midi-fx+break-lab+vocoder_FV09_2026-12-19_8617af03.syx` SHA-256 `8617af03b8fce0e1375d0fceeb89a3ade9748131ca552c39df911c39005c6a99`, the image the developer ran in stage 2. `npm run test:procedure -- break-lab --package <that image>`, 10 s. The shipped package is `sdk/imports/packages/break-lab/break-lab-0.1.0-experimental-os1.54.elemod` (SHA-256 `cb7830f18335…`), exported from the same source. Emulator results are not hardware evidence; only what ran on the unit is.
+
+| # | Step | Layer | Result | Command | Evidence |
+|---|---|---|---|---|---|
+| 1 | Software checks | host | passed | `npm run module:doctor -- break-lab` | logs/01-software.log |
+| 2 | Beside every other module | contract | not run: modules:compat compares the Octatrack's modules only; Digitakt mk1 has no gate beside every other module yet: its link refuses two modules on one site, so link the image beside the modules it must work with |  |  |
+| 3 | Name the build | host | passed |  | logs/03-build.log |
+| 4 | DSP cost model | contract | not run: the DSP cycle scan models the Octatrack's DSP only |  |  |
+| 5 | Emulator rehearsal | emulator | not run: Digitakt mk1 has no scripted emulator rehearsal yet |  |  |
+| 6 | Read the unit | unit | not run: Digitakt mk1 has no USB link the procedure drives yet: the machine recipe's next piece (docs/MACHINE_RECIPE.md#where-each-machine-stands) |  |  |
+| 7 | Scripted unit pass | unit | not run: Digitakt mk1 has no USB link the procedure drives yet: the machine recipe's next piece (docs/MACHINE_RECIPE.md#where-each-machine-stands) |  |  |
+| 8 | Soak | unit | not run: no soak for Digitakt mk1 yet (scripts/octatrack-soak.mjs drives the Octatrack) |  |  |
+| 9 | Cost on the unit | unit | not run: no price on the unit for Digitakt mk1 yet (device:price reads the Octatrack's frame interrupt) |  |  |
+| 10 | Put back | unit | not run: Digitakt mk1 has no USB link the procedure drives yet: the machine recipe's next piece (docs/MACHINE_RECIPE.md#where-each-machine-stands) |  |  |
+| 11 | Agent by hand | unit | not run on a unit: the pages and the SETTINGS row driven in digiemu (emulator items above) |  |  |
+| 12 | Submitter's own stage | unit | done by the developer on FV08 and FV09, as reported in stage 2 below |  | stage 2 |
+
+#### Edge cases for this change
 
 | Case | Why this change makes it a risk | How run | Result |
 |---|---|---|---|
