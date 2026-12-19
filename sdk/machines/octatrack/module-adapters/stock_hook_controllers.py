@@ -32,7 +32,7 @@ _spec = importlib.util.spec_from_file_location('stock_hook_private_paths', _ROOT
 _private = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(_private)
 
 SOURCE_PINS = {
-    'modules/sidechain-compressor/manifest.py': '1f1baa9128169f65d8483dbbe4d35130e260355c38402a556e1fda4ec48e8b18',
+    'modules/sidechain-compressor/manifest.py': 'd0093a2b7b4e28297fd0ab11e861e39b0c3b22e8640aef4781e0d895aad9518d',
     'modules/sidechain-compressor/patch_sidechain.s': '8a94e3e469b2a7ca93d20cdd233c151021dd584370bbfcaea59462b6e3a9eeb8',
     'modules/sidechain-compressor/ui_switch.s': '643c8e68a6f914896740406599369c5d6e0112f1b2f388233a2bfcda10b7b4ab',
     'modules/output-matrix/manifest.py': 'd127a26b6d4b32ce90d1dba2bd966b0071dcccb05065b8797b6e8099db05746b',

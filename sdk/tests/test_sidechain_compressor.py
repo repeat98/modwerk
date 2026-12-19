@@ -6,7 +6,7 @@ from pathlib import Path
 import unittest
 
 APP = Path(__file__).resolve().parents[2]
-RECORD = json.loads((APP / 'sdk/imports/sidechain-compressor-9d3d5b2.json').read_text())
+RECORD = json.loads((APP / 'sdk/imports/sidechain-compressor-2fdce9c.json').read_text())
 FOLDER = APP / RECORD['root']
 IMAGE = 'fb7c5e31ce9535f86b3bcc86830df75eba409bb4c5570f48cd9da3bd6545d2cc'
 # 0.2.2's hardware report: the module beside Direct Jump, its ColdFire units in the DRAM runtime (#1175).
@@ -22,7 +22,7 @@ def proofs(name):
 class SidechainCompressor(unittest.TestCase):
     def test_pins_and_authored_file_identities(self):
         # The author's own Modwerk copy of the module (modwerk-modules/sidechain-compressor), byte for byte.
-        self.assertEqual(RECORD['revision'], '9d3d5b2276d8c938c047dca95c4cf2e978c1fd4a')
+        self.assertEqual(RECORD['revision'], '2fdce9c146ef45e890c843c5a4f2fbbfa2d4616c')
         self.assertEqual(RECORD['authorPin']['revision'], RECORD['revision'])
         paths = [entry['path'] for entry in RECORD['files']]
         self.assertEqual(len(paths), len(set(paths)))

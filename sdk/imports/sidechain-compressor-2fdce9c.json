@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "repository": "https://github.com/Zac-Kyoti/octatrack-kyoti-fw",
-  "revision": "9d3d5b2276d8c938c047dca95c4cf2e978c1fd4a",
+  "revision": "2fdce9c146ef45e890c843c5a4f2fbbfa2d4616c",
   "moduleVersion": "0.2.3-experimental",
   "root": "sdk/octabam/modules/sidechain-compressor",
   "modules": [
@@ -11,17 +11,17 @@
     {
       "path": "manifest.py",
       "repository": "https://github.com/Zac-Kyoti/octatrack-kyoti-fw",
-      "revision": "9d3d5b2276d8c938c047dca95c4cf2e978c1fd4a",
+      "revision": "2fdce9c146ef45e890c843c5a4f2fbbfa2d4616c",
       "sourcePath": "modwerk-modules/sidechain-compressor/manifest.py",
       "sourceBytes": 13537,
-      "sourceGitBlob": "9d4f97543ff2f136da8a214d021dca9a4d795f01",
-      "sourceSha256": "1f1baa9128169f65d8483dbbe4d35130e260355c38402a556e1fda4ec48e8b18",
-      "vendoredSha256": "1f1baa9128169f65d8483dbbe4d35130e260355c38402a556e1fda4ec48e8b18"
+      "sourceGitBlob": "efd77cf66333384f15a58287a58fac24beefd0bb",
+      "sourceSha256": "d0093a2b7b4e28297fd0ab11e861e39b0c3b22e8640aef4781e0d895aad9518d",
+      "vendoredSha256": "d0093a2b7b4e28297fd0ab11e861e39b0c3b22e8640aef4781e0d895aad9518d"
     },
     {
       "path": "patch_sc_dsp3.asm",
       "repository": "https://github.com/Zac-Kyoti/octatrack-kyoti-fw",
-      "revision": "9d3d5b2276d8c938c047dca95c4cf2e978c1fd4a",
+      "revision": "2fdce9c146ef45e890c843c5a4f2fbbfa2d4616c",
       "sourcePath": "modwerk-modules/sidechain-compressor/patch_sc_dsp3.asm",
       "sourceBytes": 53430,
       "sourceGitBlob": "67a24621c5790c7c639cd8ea92edeec7f4962a98",
@@ -31,7 +31,7 @@
     {
       "path": "patch_sidechain.s",
       "repository": "https://github.com/Zac-Kyoti/octatrack-kyoti-fw",
-      "revision": "9d3d5b2276d8c938c047dca95c4cf2e978c1fd4a",
+      "revision": "2fdce9c146ef45e890c843c5a4f2fbbfa2d4616c",
       "sourcePath": "modwerk-modules/sidechain-compressor/patch_sidechain.s",
       "sourceBytes": 16767,
       "sourceGitBlob": "072330b6aff5b7b46c82b12458164fd2870b65d4",
@@ -41,7 +41,7 @@
     {
       "path": "ui_switch.s",
       "repository": "https://github.com/Zac-Kyoti/octatrack-kyoti-fw",
-      "revision": "9d3d5b2276d8c938c047dca95c4cf2e978c1fd4a",
+      "revision": "2fdce9c146ef45e890c843c5a4f2fbbfa2d4616c",
       "sourcePath": "modwerk-modules/sidechain-compressor/ui_switch.s",
       "sourceBytes": 8809,
       "sourceGitBlob": "b974249331482bfcce71795331b075b4291e9672",
@@ -51,7 +51,7 @@
     {
       "path": "sc_tables.py",
       "repository": "https://github.com/Zac-Kyoti/octatrack-kyoti-fw",
-      "revision": "9d3d5b2276d8c938c047dca95c4cf2e978c1fd4a",
+      "revision": "2fdce9c146ef45e890c843c5a4f2fbbfa2d4616c",
       "sourcePath": "modwerk-modules/sidechain-compressor/sc_tables.py",
       "sourceBytes": 5338,
       "sourceGitBlob": "a7fd4055b326ab1f513eab74e4608151703fdde4",
@@ -61,7 +61,7 @@
     {
       "path": "sc_keyfilt.py",
       "repository": "https://github.com/Zac-Kyoti/octatrack-kyoti-fw",
-      "revision": "9d3d5b2276d8c938c047dca95c4cf2e978c1fd4a",
+      "revision": "2fdce9c146ef45e890c843c5a4f2fbbfa2d4616c",
       "sourcePath": "modwerk-modules/sidechain-compressor/sc_keyfilt.py",
       "sourceBytes": 8702,
       "sourceGitBlob": "52e180ac1957c27acfbd9aa852c5490f0f9fd68f",
@@ -71,7 +71,7 @@
     {
       "path": "upstream/README.md",
       "repository": "https://github.com/Zac-Kyoti/octatrack-kyoti-fw",
-      "revision": "9d3d5b2276d8c938c047dca95c4cf2e978c1fd4a",
+      "revision": "2fdce9c146ef45e890c843c5a4f2fbbfa2d4616c",
       "sourcePath": "modwerk-modules/sidechain-compressor/README.md",
       "sourceBytes": 3381,
       "sourceGitBlob": "148a2c57e700e02905755477184302bdea252d92",
@@ -81,7 +81,7 @@
     {
       "path": "upstream/LICENSE",
       "repository": "https://github.com/Zac-Kyoti/octatrack-kyoti-fw",
-      "revision": "9d3d5b2276d8c938c047dca95c4cf2e978c1fd4a",
+      "revision": "2fdce9c146ef45e890c843c5a4f2fbbfa2d4616c",
       "sourcePath": "LICENSE",
       "sourceBytes": 4451,
       "sourceGitBlob": "8cd09176a276a3854ae947ab148b9b327d77e381",
@@ -91,7 +91,7 @@
     {
       "path": "LICENSE",
       "repository": "https://github.com/Zac-Kyoti/octatrack-kyoti-fw",
-      "revision": "9d3d5b2276d8c938c047dca95c4cf2e978c1fd4a",
+      "revision": "2fdce9c146ef45e890c843c5a4f2fbbfa2d4616c",
       "sourcePath": "LICENSE",
       "sourceBytes": 4451,
       "sourceGitBlob": "8cd09176a276a3854ae947ab148b9b327d77e381",
@@ -104,7 +104,7 @@
     {
       "path": "placement.json",
       "repository": "https://github.com/Zac-Kyoti/octatrack-kyoti-fw",
-      "revision": "9d3d5b2276d8c938c047dca95c4cf2e978c1fd4a",
+      "revision": "2fdce9c146ef45e890c843c5a4f2fbbfa2d4616c",
       "sourcePath": "modwerk-modules/sidechain-compressor/placement.json",
       "sourceBytes": 328,
       "sourceGitBlob": "05d866164bac98635ad8f18c34414930b99b1882",
@@ -170,6 +170,6 @@
   "status": "Owner review requested: the base's stock_hook_controllers.py re-pins the module's sources and widens _SC_NORM_PRECHECK to sc_norm's new rules, so the controller policy row and the beta base change.",
   "authorPin": {
     "repository": "https://github.com/Zac-Kyoti/octatrack-kyoti-fw",
-    "revision": "9d3d5b2276d8c938c047dca95c4cf2e978c1fd4a"
+    "revision": "2fdce9c146ef45e890c843c5a4f2fbbfa2d4616c"
   }
 }
