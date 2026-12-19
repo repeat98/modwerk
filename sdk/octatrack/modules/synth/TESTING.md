@@ -3,8 +3,8 @@
 0.1.7 is the follow-up to [#2030](https://github.com/repeat98/modwerk/issues/2030): once an FM track had played a note,
 0.1.5 and 0.1.6 kept it routed to `sy_render` for good, and the track kept its cost while silent and while stopped. The
 change was first built as a 0.1.6 draft on the detour form (package `c2c51144`, 6 December 2026); main then released
-0.1.6 as the subscribing form for base 0.8.6, so the same source change ships as 0.1.7 on top of it. **No 0.1.7 package
-has run on a unit or in an emulator.** Changed under the owner's waiver of 22 November 2026; the engine and its credit
+0.1.6 as the subscribing form for base 0.8.6, so the same source change ships as 0.1.7 on top of it. The 0.1.7 package
+`f3e9afa2` ran on a unit on 19 December 2026 (below); the test procedure has not run on it yet. Changed under the owner's waiver of 22 November 2026; the engine and its credit
 stay Tim Hastie's.
 
 What changed (`upstream/synth/poly.s`): `fm_frame` routes an FM track only while a voice of ours is on it or starts on
@@ -12,6 +12,42 @@ it; the slot copy gives a silent FM track stock's silent supplier (its last trig
 that renders every frame); a released mono voice at silence, with no paraphonic voice fading under it, ends through the
 stock voice kill; LFO 3's depth stays muted on an FM track between its notes. Paraphonic voices (VOIC 2 to 4) are not
 ended at silence, and a note with HOLD at INF and no note-off still sounds and costs.
+
+## On the unit, 19 December 2026: the 0.1.7 package `f3e9afa2`
+
+The owner's Octatrack MKII (OS 1.40C), RAM-booted on development twin `0710d272` of base 0.8.8, package `f3e9afa2`
+(SHA-256 `f3e9afa2a8c10bb6…`, the subscribing form) as a RAM trial of about five minutes, FM Synth alone, the scratch
+project on bank C, the empty pattern C02, Part 1. Driven over USB (`scripts/device-send.py`): FM SYNTH picked on T1 from
+the machine list by keys (the base booked 17 %), AMP HOLD 12 and REL 24, trigs on steps 1/5/9/13. Each reading is
+`guard`'s "in the frame interrupt" and longest frame over about 6 s (17,050 frames), and `cpu`'s longest guarded render
+of T1. Nobody listened: these readings say which code runs and that notes render again, not how it sounds.
+
+| State | In the frame interrupt | Longest frame | T1 render |
+| --- | --- | --- | --- |
+| FM on T1 before any note, stopped | 34.5 % | 52.1 % | 0.0 |
+| Playing, trigs on 1/5/9/13 | 36.7 % | 74.1 % | 18.9 |
+| One STOP, after the fade | 34.4 % | 52.7 % | 0.0 |
+| PLAY again | 36.8 % | 74.0 % | 26.3 |
+| Playing with the four trigs removed | 34.6 % | 52.8 % | 0.0 |
+| Trigs back, playing | 36.7 % | 69.9 % | 18.6 |
+| One STOP, after the fade (second time) | 34.4 % | 52.6 % | 0.0 |
+| Double STOP | 34.4 % | 52.6 % | 0.0 |
+| VOIC turned up two detents (the page read 4), playing | 43.3 % | 77.1 % | 17.4 |
+| The same, one STOP, after the fade | 34.4 % | 52.9 % | 0.0 |
+| VOIC turned back two detents (not read back), REL raised by 90, playing: retrigs while a note sounds | 54.1 % | 79.9 % | 23.5 |
+| The same, 9 s after STOP | 34.3 % | 53.2 % | 0.0 |
+| The same, 20 s after STOP | 34.4 % | 52.8 % | 0.0 |
+
+So on this unit a silent FM track is back at its reading before the first note (34.3 to 34.6 % against 34.5 %) after
+one STOP, a double STOP, with no trigs left, with more voices and after a long release, and T1's render reads 0.0
+there; while notes play it costs about 2 points of the frame interrupt at one voice. Notes rendered again after every
+silence (T1's render reads 17 to 26 while playing). In every reading: 0 frames skipped, and the late-entry wait read
+0 in its window and 0 waited (latest entry at most 5.4 us late). The trial logged no crash, stall, freeze or skipped
+track and was rolled back; the trigs were removed and the Part reloaded.
+
+Not tested on the unit: listening (does every note after a silence sound, is a long tail cut); the test procedure
+(scripted pass, soak, price) on 0.1.7; GLIDE, MIDI notes, the legacy FMSYNTH marker; LFO 3 between notes; a muted FM
+track; an MKI. `test_silence.py` and `test_in_use.py` have still not run (no Unicorn on this computer).
 
 ## Emulator rehearsal of the draft package `c2c51144` against 0.1.5 (6 December 2026)
 
@@ -47,11 +83,11 @@ the dead voice every frame after a STOP; the emulator showed it and that build i
 
 | Case | Why this change makes it a risk | How run | Result |
 | --- | --- | --- | --- |
-| A note after a silence | the voice was ended by the kill; the next START must rebind and sound | emulator, PLAY after STOP, A01 after A02 | pass in the emulator; on a unit: not tested |
-| The voice kill called inside a render call | new on hardware | emulator: no crash or stall in about 140,000 frames | on a unit: not tested (`late guard` in the first 30 s) |
-| Cost of a silent track on an MKII | the claim of this release | not possible in the emulator | not tested |
-| Retrig while a note still sounds, long REL | the kill must not cut a sounding tail | not run | not tested |
-| VOIC 2 to 4, GLIDE, MIDI notes, legacy FMSYNTH marker | paths that share the route | not run | not tested |
+| A note after a silence | the voice was ended by the kill; the next START must rebind and sound | emulator, PLAY after STOP, A01 after A02 | pass in the emulator; on the unit (19 December 2026): T1 renders again after every silence, not listened to |
+| The voice kill called inside a render call | new on hardware | emulator: no crash or stall in about 140,000 frames | on the unit (19 December 2026): no crash, stall or skipped frame in a five-minute trial, late-entry wait 0 waited |
+| Cost of a silent track on an MKII | the claim of this release | on the unit, 19 December 2026 | pass: 34.3 to 34.6 % silent against 34.5 % before the first note, 36.7 % playing |
+| Retrig while a note still sounds, long REL | the kill must not cut a sounding tail | on the unit, 19 December 2026, readings only | T1 kept rendering while playing (23.5) and read 0.0 9 s after STOP; whether a tail is cut was not listened to |
+| VOIC 2 to 4, GLIDE, MIDI notes, legacy FMSYNTH marker | paths that share the route | VOIC 4 on the unit, 19 December 2026; the rest not run | VOIC 4: silent again after one STOP (34.4 %); GLIDE, MIDI notes and the marker: not tested |
 | LFO 3 on an FM track between notes | its depth is muted there now | not run | not tested |
 | A muted FM track (#777) | the route now ends at silence | read from the code | no new sound: the kill runs only for a released mono voice already at silence, and routing a track still needs a voice of ours or a START, as before. In OTFX-T and DT-T Mute Modes drops the stock voice kill of a muted track (`ev_voice_bind` at `0x40006820`), so such a track keeps its route and 0.1.6's cost while muted, silent, until it is unmuted. Muted trigs still play (#777): unchanged. On a unit: not tested |
 
