@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Mute Modes' runtime package beside ev_mute_keep, under the ColdFire emulator (opt-in).
+"""Mute Modes' runtime package beside ev_mute_keep, and its ev_trig_muted answer, under the ColdFire emulator (opt-in).
 
-Needs MODWERK_PRIVATE_STOCK_MAIN (your own 1.40C MAIN image), the Elekloader upstream (MODWERK_UPSTREAM, default
-~/.cache/modwerk-upstream/elekloader) and the built native emulator (OCTABAM_NATIVE). Never firmware in CI.
+Needs MODWERK_PRIVATE_STOCK_MAIN (your own 1.40C MAIN image) and the built native emulator (OCTABAM_NATIVE). Never
+firmware in CI.
 The packages are built here from source: Mute Modes' raw native forms (plain and SC_KEY) for the base without site
 events, its subscriber form bound to the events base (it asks for the ev_mute_keep entry by hook index; the loader fills it at install), and an
 ev_mute_keep provider."""
@@ -35,19 +35,18 @@ def nm_file(path, symbols):
 class MuteModesRuntime(unittest.TestCase):
     def test_mute_keep_and_gate_restore_under_the_emulator(self):
         stock = os.environ.get('MODWERK_PRIVATE_STOCK_MAIN')
-        upstream = Path(os.environ.get('MODWERK_UPSTREAM', Path.home() / '.cache/modwerk-upstream/elekloader'))
         native = Path(os.environ.get('OCTABAM_NATIVE', Path.home() / '.cache/modwerk-upstream/octabam'))
         if not stock:
             self.skipTest('explicit local stock MAIN required; never firmware in CI')
         archives = [native / 'out/emu' / name for name in ('libot_machine.a', 'mc68k/lib68kEmu.a', 'dsp56300/dsp56kEmu/libdsp56kEmu.a',
                                                            'dsp56300/dsp56kBase/libdsp56kBase.a', 'dsp56300/asmjit/libasmjit.a')]
         tools = [shutil.which('m68k-elf-' + name) for name in ('gcc', 'as', 'ld', 'nm', 'objcopy')] + [shutil.which('c++')]
-        if not all(tools) or not all(p.is_file() for p in archives) or not (upstream / 'elekloader').is_dir():
-            self.skipTest('ColdFire tools, the Elekloader upstream and the built native emulator required')
+        if not all(tools) or not all(p.is_file() for p in archives):
+            self.skipTest('ColdFire tools and the built native emulator required')
         main = Path(stock).read_bytes()
         stock_at = lambda address, n: main[address - 0x40000400:address - 0x40000400 + n]
         import runtime_units
-        firmware_codec.use_elekloader(upstream)
+        firmware_codec.use_elekloader()
         from elekloader.sdk import octabam
         port = octabam.Octabam(str(ROOT / 'sdk/octabam')).modules['mute-modes']
         tables = json.loads((ADAPTERS / 'candidate-recipes.json').read_text())['ports']['mute-modes']['tables']
@@ -59,7 +58,7 @@ class MuteModesRuntime(unittest.TestCase):
                     obj = work / (name + '-' + source.stem + '.o')
                     subprocess.run(['m68k-elf-gcc', '-mcpu=5475', '-msoft-float', '-O2', '-ffreestanding', '-fno-builtin', '-fno-jump-tables',
                                     '-fno-asynchronous-unwind-tables', '-fomit-frame-pointer', '-ffunction-sections', '-fdata-sections',
-                                    '-Wall', '-Wextra', '-Werror', *defines, '-DRUNTIME_MODULES=128u', '-DRUNTIME_POOL_BYTES=786432u',
+                                    '-Wall', '-Wextra', '-Werror', *defines, '-DRUNTIME_MODULES=128u', '-DRUNTIME_POOL_BYTES=2097152u', '-DRUNTIME_IMAGE_BYTES=262144u', '-DRUNTIME_MODULE_BYTES=524288u',
                                     '-I' + str(GLUE), '-I' + str(ADAPTERS), '-I' + str(LOADER), '-I' + str(ROOT / 'sdk/runtime/upload'),
                                     '-c', str(source), '-o', str(obj)], check=True, capture_output=True)
                     objects.append(obj)
@@ -68,7 +67,8 @@ class MuteModesRuntime(unittest.TestCase):
                 if defines:
                     subprocess.run(['m68k-elf-as', '-mcpu=5475', str(GLUE / 'runtime_events.s'), '-o', str(work / 'dispatch.o')], check=True)
                     objects.append(work / 'dispatch.o')
-                    undefined += ['modwerk_site_40004100', 'modwerk_site_40006820', 'modwerk_raise_ev_mute_keep']
+                    undefined += ['modwerk_site_40004100', 'modwerk_site_40006820', 'modwerk_raise_ev_mute_keep',
+                                  'modwerk_raise_ev_trig_muted']
                 (work / 'link.ld').write_text('SECTIONS { . = 0x47400000; .text : { *(.text) *(.text.*) } .rodata : { *(.rodata*) } '
                                               '.data : { *(.data*) } .bss : { *(.bss*) } /DISCARD/ : { *(.comment) *(.eh_frame*) } }')
                 elf = work / (name + '.elf')
@@ -87,6 +87,7 @@ class MuteModesRuntime(unittest.TestCase):
             new = mute_modes('new', {'MUTE_MODES'}, True)
             self.assertEqual(new['hooks'][0], new['symbols']['mm_restore'])
             self.assertEqual(new['hooks'][7], build.RAISE << 24 | new['symbols']['raise_ev_mute_keep'])
+            self.assertEqual(new['hooks'][35], 50 << 24 | new['symbols']['mm_trig_muted'])  # ev_trig_muted (#777)
             mute_modes('plain', {'MUTE_MODES'}, False)
             mute_modes('key', {'MUTE_MODES', 'SIDECHAIN_COMPRESSOR'}, False)
             subprocess.run(['m68k-elf-as', '-mcpu=54455', str(ADAPTERS / 'mute_keep_provider_fixture.s'), '-o', str(work / 'keep.o')], check=True)

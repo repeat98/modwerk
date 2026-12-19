@@ -274,8 +274,8 @@ proves each site against its manifest, `dsp-source-gates.py` refuses a `rep`, an
 
 ### 4. The lifecycle (the on-demand engine path, generalised)
 
-Install, trial, Keep and Undo as for any package. The engine part follows today's on-demand order, with a
-**hook slot** in place of a feature bit:
+Sync and verify the card write. The engine follows the on-demand order, with a
+**hook slot** in place of a feature bit.
 
 1. admission: ledger (sites, claims), P room (`mw_engines_admit`'s dry run, the bank's Part union), cycles;
 2. WRITE (owned, read back), PLACE (op 10, word 7 = 1, word 4 the hook slot, word 5 the table offset; the base word per
@@ -356,9 +356,9 @@ stays byte-identical; only its feature split moves (KEYBUS, bit 8, out of SIDECH
   engines on demand (the beta base) a reader holds it only while the bank's Parts name the reader's effect
   (`keybus_read` in `controller_board.c`): installed but unused, the bus is off.
 - While a live package requires it, the base charges the tap on both cores as a per-core constant, before every FX
-  slot, the way a source engine is charged: 51 chip cycles a sample for a core's four tracks, timed on an MKII on 23
-  October 2026 ([evidence](../sdk/machines/octatrack/evidence/keybus-tap-timing-20261023.json)). Until then it was
-  charged at 7/4 of its static count (`resident_dsp.keybus_executed`, 41 executed instructions), 72. Sidechain alone
+  slot, the way a source engine is charged: 43 chip cycles a sample for a core's four tracks, the one-pass tap timed
+  at 42.2 on an MKII ([evidence](../sdk/machines/octatrack/evidence/keybus-tap-timing-20261123.json)); the old
+  41-instruction tap took 51, and 7/4 of a static count gave 72. Cycles do not scale with instructions. Sidechain alone
   is not charged for it, as on main (review, change 1); a reader installed beside Sidechain is. The price is paid at
   the pick, never at install (owner, 24 October 2026): a reader always goes in, and the FX allocator adds the price to
   any set that names a reader's effect while the tap is not charged (`modwerk_controller_keybus_pending`), so that

@@ -1,0 +1,1 @@
+Tools: the Rytm rig case `sample-rate-rate-always` waits between a memory read and the next CC. In the emulator both went out at the same instant, so the read sometimes saw the new value and the case failed on any image.

@@ -6,6 +6,8 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { CURRENT_BASE_VERSION } from '../engine/elekloader/base-variants'
 import { BasePage } from './BasePage'
+import { DT2_BASE_VERSION } from './base-releases'
+import { DT2_FX_SCREENS } from './dt2-fx-screens'
 
 let root: Root, container: HTMLDivElement
 beforeEach(() => {
@@ -49,7 +51,47 @@ it('links each machine onward and shows its screens from pictures that ship with
   }
 })
 
-it('lists the other instruments without repeating the three that have their own view', async () => {
+it('opens the Digitakt II beta guide from its own library and the picker, separately from Digitakt', async () => {
+  await render('digitakt-ii')
+  expect([pressed(), shown()]).toEqual(['Digitakt II', ['base-digitakt-ii']])
+  expect(container.querySelector('.base-status')?.textContent).toBe('Beta')
+  expect(container.querySelector('.base-device a.button-primary')?.getAttribute('href')).toBe('#digitakt-ii/setup')
+  expect(container.querySelector('.base-stack')?.textContent).toContain('OS 1.17')
+  expect(container.querySelector('.base-stack')?.textContent).toContain('+Drive')
+  const images = [...container.querySelectorAll<HTMLImageElement>('.base-lcd img')]
+  expect(images.map(image => image.alt)).toEqual([DT2_FX_SCREENS.insert.alt, expect.stringContaining('TZ Flanger'), DT2_FX_SCREENS.send.alt])
+  for (const [image, capture] of [[images[0], DT2_FX_SCREENS.insert], [images[2], DT2_FX_SCREENS.send]] as const) {
+    expect(image.getAttribute('src')).toBe('/base/' + capture.file)
+    expect(existsSync(join(process.cwd(), 'public', 'base', capture.file))).toBe(true)
+  }
+  expect(container.querySelector('.base-screens')?.textContent).toContain('FUNC + FX')
+  expect(container.querySelector('.base-screens')?.textContent).toContain('Double-tap FX')
+  expect(container.querySelector('.base-latest-release .base-release-version')?.textContent).toBe(DT2_BASE_VERSION)
+  await act(() => container.querySelector<HTMLButtonElement>('.base-device .text-button')!.click())
+  expect(document.activeElement?.id).toBe('base-changelog-title')
+  await choose('Others')
+  expect(container.querySelector('.base-machines a[href="#digitakt"]')).toBeTruthy()
+  expect(container.querySelector('.base-machines a[href="#digitakt-ii"]')).toBeNull()
+  await choose('Digitakt II')
+  expect(shown()).toEqual(['base-digitakt-ii'])
+})
+
+it('keeps Digitakt II recovery prerequisites visible and distinguishes skipping modules from restoring the OS', async () => {
+  await render('digitakt-ii')
+  const intro = container.querySelector('.ot-install-intro')!
+  expect(intro.closest('details')).toBeNull()
+  expect(intro.textContent).toContain('OS 1.17 .syx')
+  expect(intro.textContent).toContain('MIDI DIN')
+  expect(intro.querySelector('a[href="#faq/digi-recovery"]')).toBeTruthy()
+  expect(container.querySelector('a[href="#digitakt-ii/set"]')?.closest('details')?.textContent).toContain('Sync to Digitakt II')
+  expect(container.querySelector('a[href="#digitakt-ii/unit"]')).toBeTruthy()
+  const topics = [...container.querySelectorAll('.ot-install-topics details')]
+  expect(topics.find(topic => topic.textContent.includes('SETTINGS'))?.textContent).toContain('base stays installed')
+  expect(topics.find(topic => topic.querySelector('a[href="#faq/digi-recovery"]'))?.textContent).toContain('Elektron Transfer')
+  expect(container.textContent).not.toMatch(/CompactFlash|1\.40C|hold PROJ/i)
+})
+
+it('lists the other instruments without repeating the machines that have their own view', async () => {
   await render('digitakt')
   const names = [...container.querySelectorAll('.base-machines strong')].map(name => name.textContent)
   expect(names.length).toBeGreaterThan(3)
@@ -59,14 +101,14 @@ it('lists the other instruments without repeating the three that have their own 
 
 it('shows the newest change for the chosen base and links earlier changes to shipped notes', async () => {
   await render()
-  expect(container.querySelector('.base-changelog > dl dt')?.textContent).toBe(CURRENT_BASE_VERSION)
-  for (const [machine, note] of [['Octatrack', 'octatrack'], ['MS-70CDR', 'midistomp'], ['Analog Rytm', 'rytm']]) {
+  expect(container.querySelector('.base-latest-release .base-release-version')?.textContent).toBe(CURRENT_BASE_VERSION)
+  for (const [machine, note] of [['Octatrack', 'octatrack'], ['Digitakt II', 'digitakt-ii'], ['MS-70CDR', 'midistomp'], ['Analog Rytm', 'rytm']]) {
     await choose(machine)
     const log = container.querySelector('.base-changelog')!
-    const latest = log.querySelector<HTMLAnchorElement>(':scope > dl a')!
+    const latest = log.querySelector<HTMLAnchorElement>('.base-latest-release .base-release-source')!
     expect(latest.href).toContain(note)
     expect(latest.closest('details')).toBeNull()
-    expect(log.querySelectorAll('details .base-change').length).toBeGreaterThan(0)
+    expect(log.querySelectorAll('.base-archived-release').length).toBeGreaterThan(0)
     for (const link of log.querySelectorAll<HTMLAnchorElement>('a')) {
       const file = new URL(link.href).pathname.split('/changelog/')[1]
       expect(existsSync(join(process.cwd(), 'changelog', file)), file).toBe(true)
@@ -76,15 +118,40 @@ it('shows the newest change for the chosen base and links earlier changes to shi
   expect(container.querySelector('.base-changelog')).toBeNull()
 })
 
-it('puts setup and recovery prerequisites before the optional Octatrack references', async () => {
+it('shows a top-to-bottom stack with the original OS for the selected instrument', async () => {
+  await render()
+  const stack = () => container.querySelector('.base-stack')!
+  expect([...stack().querySelectorAll('dt')].map(layer => layer.textContent)).toEqual(['Modules', 'Modwerk base', 'Original OS'])
+  expect(stack().textContent).toContain('OS 1.40C')
+  await choose('MS-70CDR')
+  expect(stack().textContent).toContain('Zoom 2.10 updater')
+  await choose('Analog Rytm')
+  expect(stack().textContent).toContain('OS 1.74')
+  await choose('Others')
+  expect(container.querySelector('.base-stack')).toBeNull()
+})
+
+it('leads with on-device controls and keeps installation prerequisites visible above the task instructions', async () => {
   await render()
   expect(container.querySelector('.base-device a')?.getAttribute('href')).toBe('#octatrack/setup')
-  expect(container.querySelector('.base-facts')?.textContent).toContain('OS 1.40C')
-  expect(container.querySelector('.base-facts')?.textContent).toContain('card reader or MIDI interface')
-  expect(container.querySelector('.base-definition')?.textContent).toContain('original operating system')
-  expect(container.querySelector('.base-workflow')?.closest('details')).toBeNull()
-  expect(container.querySelector('.base-workflow')?.textContent).toContain('Sync to Octatrack')
+  const controls = container.querySelector('.ot-controls')!
+  const history = container.querySelector('.base-changelog')!
+  expect(controls.compareDocumentPosition(history) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  expect(container.querySelector('.ot-intro .base-stack-diagram img')?.getAttribute('src')).toContain('firmware-stack.svg')
+  expect(controls.querySelector(':scope > ul img')?.getAttribute('src')).toContain('ot-project-menu.png')
+  expect(controls.querySelectorAll(':scope > ul img')).toHaveLength(6)
+  await act(() => container.querySelector<HTMLButtonElement>('.ot-intro .text-button')!.click())
+  expect(document.activeElement?.id).toBe('base-changelog-title')
+  const prerequisites = container.querySelector('.ot-install-intro')!
+  expect(prerequisites.textContent).toContain('OS 1.40C')
+  expect(prerequisites.textContent).toContain('card reader or MIDI interface')
+  expect(prerequisites.closest('details')).toBeNull()
+  expect(prerequisites.querySelector('a[href="#octatrack/setup"]')).toBeTruthy()
+  const moduleSet = container.querySelector('.ot-install-topics a[href="#faq/card-set"]')!.closest('details')!
+  expect(moduleSet.textContent).toContain('Sync to Octatrack')
   const references = [...container.querySelectorAll<HTMLDetailsElement>('.base-reference')]
   expect(references.every(section => !section.open)).toBe(true)
   expect(references.find(section => section.querySelector('a[href="#faq/return-to-stock"]'))?.textContent).toContain('hold PROJ')
+  await act(() => moduleSet.querySelector('summary')!.click())
+  expect(moduleSet.open).toBe(true)
 })

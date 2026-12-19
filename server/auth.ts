@@ -1,13 +1,15 @@
 import type { Env, User, Database } from './platform'
 import { cookie, digest, HttpError, jsonBody, response, sessionValue, token } from './security'
-import { accountRoutes, accountUser, authReady } from './accounts'
+import { accountAuth, accountRoutes, accountUser, authReady } from './accounts'
 import { emailReady } from './email'
 import { socialProviders } from './social-config'
 import { socialRoutes } from './social'
 import { profileRoutes } from './profile'
 import { betaInvitationRoutes } from './beta-invitations'
+import { diagnosticsUntil } from './diagnostics-access'
 import { memberBetaAccess, memberOctatrackBase } from './beta-testers'
 import { moduleAvailabilityError } from '../src/catalog/availability'
+import { modulePauses } from './module-pauses'
 import { overLimitMessage } from '../src/catalog/set-limit'
 import { DISCORD_INVITE_CAMPAIGN } from '../src/config/development-discord'
 import { discordInvitationClaim } from './discord-invitations'
@@ -31,7 +33,18 @@ export async function adminActor(request:Request,env:Env,db:Database):Promise<st
 async function memberAdmin(request:Request,db:Database,env:Env):Promise<string|null>{
  if(!request.headers.get('Authorization')&&!request.headers.get('Cookie'))return null
  const account=await accountUser(request,env,db)
- return account&&account.is_admin===1&&account.email_verified===1&&!account.suspended?account.id:null
+ if(!account || account.is_admin!==1 || !account.email_verified || account.suspended)return null
+ if(!['GET','HEAD'].includes(request.method) && env.APP_URL && new URL(request.url).origin===new URL(env.APP_URL).origin){
+   const session=await accountAuth(env,db).api.getSession({headers:request.headers})
+   if(!session || !(new Date(session.session.createdAt).getTime()>Date.now()-15*60*1000)){
+     // Continue to allow ordinary member actions and ending a running session.
+     const path=new URL(request.url).pathname
+     if(!path.startsWith('/api/admin/'))return null
+     if(request.method!=='DELETE'||!/^\/api\/admin\/remote-sessions\/[a-f0-9-]+$/.test(path))
+       throw new HttpError(403,'Sign in again before making an administrator change.')
+   }
+ }
+ return account.id
 }
 export async function currentUser(request:Request,db:Database,env:Env):Promise<User|null>{
  const account=await accountUser(request,env,db);if(account)return account
@@ -42,6 +55,13 @@ export async function throttle(db:Database,key:string,maximum:number,seconds=360
  const now=Math.floor(Date.now()/1000),bucket=Math.floor(now/seconds)
  const result=await db.prepare('INSERT INTO rate_limits(key,count,expires) VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET count=count+1 RETURNING count').bind(await digest(key+':'+bucket),now+seconds).first<{count:number}>()
  if(!result||result.count>maximum)throw new HttpError(429,'Too many requests. Please try again later.')
+}
+/** Whether `key` has already reached `maximum` in this window (the same buckets as throttle), without counting this
+ * request: a read, so a route can refuse early and count only its failures. */
+export async function throttleReached(db:Database,key:string,maximum:number,seconds=3600){
+ const now=Math.floor(Date.now()/1000),bucket=Math.floor(now/seconds)
+ const result=await db.prepare('SELECT count FROM rate_limits WHERE key=? AND expires>?').bind(await digest(key+':'+bucket),now).first<{count:number}>()
+ return !!result&&result.count>=maximum
 }
 export function needMember(user:User|null):User{
  if(!user?.username)throw new HttpError(401,'Sign in to participate in the community.')
@@ -54,7 +74,7 @@ export async function authentication(request:Request,env:Env,path:string):Promis
   const user=db?await currentUser(request,db,env):null
   const emailAvailable=!!db&&emailReady(env)&&authReady(env)
   const providers=socialProviders(env)
-  return response({available:!!db,emailAvailable,ssoProviders:providers,forumMedia:!!env.MEDIA,registrationAvailable:!!db&&authReady(env)&&(emailAvailable||providers.length>0)&&env.REGISTRATION_OPEN==='true'&&env.PRIVACY_READY==='true',admin:db?await isAdmin(request,env,db):false,user:user?{id:user.id,displayName:user.display_name,username:user.username??null,avatar:user.avatar_id??null,verified:!!user.email_verified,betaTester:!!user.beta_tester}:null})
+  return response({available:!!db,emailAvailable,ssoProviders:providers,forumMedia:!!env.MEDIA,registrationAvailable:!!db&&authReady(env)&&(emailAvailable||providers.length>0)&&env.REGISTRATION_OPEN==='true'&&env.PRIVACY_READY==='true',admin:db?await isAdmin(request,env,db):false,user:user?{id:user.id,displayName:user.display_name,username:user.username??null,avatar:user.avatar_id??null,verified:!!user.email_verified,betaTester:!!user.beta_tester,diagnosticsUntil:diagnosticsUntil(user)}:null})
  }
  if(!path.startsWith('/api/auth/'))return null
  if(/^\/api\/auth\/(github(\/callback)?|complete)$/.test(path))throw new HttpError(410,'Use your Octamod email account to sign in.')
@@ -88,14 +108,6 @@ export async function authentication(request:Request,env:Env,path:string):Promis
   await db.prepare('INSERT OR IGNORE INTO member_base_install_prompts(user_id) VALUES(?)').bind(member.id).run()
   return response({ok:true})
  }
- // Shown until the member closes it, then never again on any browser or device. A new note needs a new id here and in src/components/OwnerNote.tsx.
- if(path==='/api/auth/owner-note'){
-  const OWNER_NOTE='2026-10-16-beta-3',member=needMember(await accountUser(request,env,db))
-  if(request.method==='GET')return response({show:!await db.prepare('SELECT 1 FROM member_owner_notes WHERE user_id=? AND note=?').bind(member.id,OWNER_NOTE).first()})
-  if(request.method!=='POST')throw new HttpError(405,'Use GET or POST for the note.')
-  await db.prepare('INSERT OR IGNORE INTO member_owner_notes(user_id,note) VALUES(?,?)').bind(member.id,OWNER_NOTE).run()
-  return response({ok:true})
- }
  if(path==='/api/auth/build-access'&&request.method==='POST'){
   // Guests can build too; beta-only modules still need a verified beta member.
   const user=await accountUser(request,env,db),body=await jsonBody(request)
@@ -103,7 +115,8 @@ export async function authentication(request:Request,env:Env,path:string):Promis
   if(body.moduleIds!==undefined){
    if(!Array.isArray(body.moduleIds)||body.moduleIds.length>64||!body.moduleIds.every(id=>typeof id==='string'))throw new HttpError(400,'Choose valid module IDs.')
    let error:string
-   try{error=moduleAvailabilityError(body.moduleIds,betaAccess)}catch{throw new HttpError(400,'Unknown module.')}
+   const pauses=await modulePauses(db)
+   try{error=moduleAvailabilityError(body.moduleIds,betaAccess,pauses)}catch{throw new HttpError(400,'Unknown module.')}
    if(error)throw new HttpError(403,error)
    // A set over the module limit (src/catalog/set-limit.ts) is not built until trimmed, whichever page asks.
    const limit=overLimitMessage(body.moduleIds,'build');if(limit)throw new HttpError(403,limit)

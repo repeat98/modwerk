@@ -3,12 +3,12 @@
 """Carry the emulator bench's line protocol to a real unit over libusb.
 
     ~/.cache/modwerk-upstream/venv/bin/python scripts/octatrack-usb-bridge.py /tmp/modwerk-ot.sock &
-    npm run device -- status      # or try/remove/lifecycle: scripts/device.mjs
+    npm run device -- status      # or install/uninstall/test/lifecycle: scripts/device.mjs
     node scripts/verify-octatrack-vendor-client.mjs /tmp/modwerk-ot.sock PROOFS.json --hardware
 
     py scripts/octatrack-usb-bridge.py 47811    # Windows: TCP on 127.0.0.1; from WSL (mirrored networking), --socket 47811
 
-Any bench client then drives the unit as it drives ot_emu. Control transfers
+A paired bench client then drives the unit as it drives ot_emu. Control transfers
 only: a SETUP is held until its data stage ("in"/"out") performs the whole
 transfer with libusb; the status stage the client sends next is answered
 locally. Claims only the Modwerk vendor interface. Refuses SET_ADDRESS and
@@ -19,6 +19,12 @@ the repository (`python3 -m venv ...; pip install pyusb`; on Windows also
 libusb-package, which brings libusb: the unit binds WinUSB by itself).
 """
 import errno
+import hashlib
+import hmac
+from pathlib import Path
+import secrets
+import stat
+import tempfile
 import os
 import socket
 import struct
@@ -111,18 +117,33 @@ BUSY = ('err another client is using the bridge (the developer MCP or another de
         'let it finish or close it, then try again')
 
 
-def serve_client(conn, state):
+def serve_client(conn, state, key):
     """One client's control transfers, in order, until it hangs up."""
     held = None
     try:
         with conn, conn.makefile('rw', newline='\n') as stream:
-            for line in stream:
+            conn.settimeout(3)
+            nonce = secrets.token_hex(32)
+            stream.write('challenge ' + nonce + '\n')
+            stream.flush()
+            expected = hmac.new(key.encode(), nonce.encode(), hashlib.sha256).hexdigest()
+            if not hmac.compare_digest(stream.readline(71).encode(), ('auth ' + expected + '\n').encode()):
+                stream.write('err bridge authentication required\n')
+                stream.flush()
+                return
+            conn.settimeout(None)
+            stream.write('ok\n')
+            stream.flush()
+            while True:
+                line = stream.readline(65537)
+                if not line or len(line) > 65536 or not line.endswith('\n'):
+                    return
                 # A RAM boot or a replug takes the unit away: answer that, and
                 # find it again on the next request.
                 state['unit'], held, answer = serve_request(state['unit'], held, line.strip())
                 stream.write(answer + '\n')
                 stream.flush()
-    except (ConnectionError, OSError):  # the client hung up (Windows resets the socket)
+    except (ConnectionError, OSError, UnicodeError):  # the client hung up (Windows resets the socket)
         pass
 
 
@@ -136,11 +157,14 @@ def refuse_client(conn):
             for _ in stream:
                 stream.write(BUSY + '\n')
                 stream.flush()
-    except (ConnectionError, OSError):
+    except (ConnectionError, OSError, UnicodeError):
         pass
 
 
-def serve_clients(server, state, stop=None):
+ADMIT_WAIT = 1.0  # seconds a new client waits for the last one to finish hanging up
+
+
+def serve_clients(server, state, key, stop=None):
     """Serve one client at a time and refuse the others while it is connected.
 
     Returns once the server closes, or at the next connection after `stop` (a threading.Event) is set."""
@@ -148,9 +172,17 @@ def serve_clients(server, state, stop=None):
 
     def serve(conn):
         try:
-            serve_client(conn, state)
+            serve_client(conn, state, key)
         finally:
             busy.release()
+
+    def admit(conn):
+        # A client that only checks the bridge listens (device.mjs serve) hangs up at once, and the next one can
+        # arrive before its thread has let go: wait briefly for that before refusing, so only a real holder is refused.
+        if busy.acquire(timeout=ADMIT_WAIT):
+            serve(conn)
+        else:
+            refuse_client(conn)
 
     while True:
         try:
@@ -160,43 +192,65 @@ def serve_clients(server, state, stop=None):
         if stop is not None and stop.is_set():
             conn.close()
             return
-        if busy.acquire(blocking=False):
-            threading.Thread(target=serve, args=(conn,), daemon=True).start()
-        else:
-            threading.Thread(target=refuse_client, args=(conn,), daemon=True).start()
+        threading.Thread(target=admit, args=(conn,), daemon=True).start()
+
+
+def listen(path):
+    if path.isdigit():
+        return socket.create_server(('127.0.0.1', int(path)))
+    if os.path.lexists(path):
+        old = os.lstat(path)
+        if not stat.S_ISSOCK(old.st_mode) or old.st_uid != os.getuid():
+            raise ValueError('Refusing to replace this path')
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as probe:
+            if probe.connect_ex(path) != errno.ECONNREFUSED or not os.path.samestat(old, os.lstat(path)):
+                raise ValueError('Another bridge may already be listening')
+        os.unlink(path)
+    server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    server.bind(path)
+    os.chmod(path, 0o600)
+    server.listen(8)
+    return server
+
+
+def publish_key(address, key):
+    directory = Path.home() / '.modwerk-bridge'
+    directory.mkdir(mode=0o700, exist_ok=True)
+    info = directory.lstat()
+    if not stat.S_ISDIR(info.st_mode) or (os.name != 'nt' and (info.st_uid != os.getuid() or info.st_mode & 0o077)):
+        raise ValueError('Bridge directory must be private to this user')
+    name = 'tcp:' + str(int(address)) if address.isdigit() else os.path.abspath(address)
+    path = directory / (hashlib.sha256(name.encode()).hexdigest() + '.key')
+    with tempfile.NamedTemporaryFile(dir=directory, delete=False) as f:
+        f.write(key.encode())
+    os.replace(f.name, path)
+    return path
 
 
 def main():
     path = sys.argv[1]
-    try:
-        unit = open_unit()
-    except usb.core.USBError as error:
-        sys.exit('Could not open the Modwerk vendor interface: %s' % error)
-    if unit is None:
-        sys.exit('No unit running the test base (Modwerk vendor interface) on USB.')
-    if path.isdigit():  # a TCP port on this computer
-        server = socket.create_server(('127.0.0.1', int(path)))
-    else:
-        if os.path.exists(path):
-            os.unlink(path)
-        server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-        server.bind(path)
-        server.listen(8)
-    print('bridge ready on %s (vendor interface %d)' % (path, unit[1]), flush=True)
-    state = {'unit': unit}
-    try:
-        serve_clients(server, state)
-    finally:
-        unit = state['unit']
-        if unit:
-            try:
-                usb.util.release_interface(*unit)
-            except usb.core.USBError:
-                pass
-            finally:
-                dispose_device(unit[0])
-        if not path.isdigit():
-            os.unlink(path)
+    state = {'unit': None}  # Open the device only after the handshake.
+    key = secrets.token_hex(32)
+    with listen(path) as server:
+        address = str(server.getsockname()[1]) if path.isdigit() else path
+        original = None if path.isdigit() else os.lstat(path)
+        credential = publish_key(address, key)
+        print('bridge ready on %s' % address, flush=True)
+        try:
+            serve_clients(server, state, key)
+        finally:
+            if credential.exists() and credential.read_text() == key:
+                credential.unlink()
+            if original and os.path.lexists(path) and os.path.samestat(original, os.lstat(path)):
+                os.unlink(path)
+            unit = state['unit']
+            if unit:
+                try:
+                    usb.util.release_interface(*unit)
+                except usb.core.USBError:
+                    pass
+                finally:
+                    dispose_device(unit[0])
 
 
 if __name__ == '__main__':

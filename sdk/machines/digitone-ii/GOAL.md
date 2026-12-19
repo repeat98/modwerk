@@ -29,13 +29,13 @@ When a piece moves, update this table, the [recipe's table](../../../docs/MACHIN
 2. **The base.** `elekloader/base.json` names `digitakt-ii` as its `source`: the Digitakt II base's core-dt2 1.1 source and Modwerk hooks, with the Digitone II's own device, addresses and sites in `recipe`, and `copies` where a file has to differ, as the Rytm MKI's base does with the MKII's. elekloader's core-dn2 (0.4 in release v0.11.0) and toonst's fork (0.3) are the address references: GPL-2.0-or-later, credited in `sdk/imports/`. Its exact build boots on a unit, then `base-binding.json` records it.
 3. **Flashing from the site.** The machine page builds the base and sends it over USB MIDI with the stock OS upgrade, the way Transfer does, in the base dialog frame. Write it once for Elektron's machines so the Digitakt II and the rest use the same flasher. Transfer stays the fallback, and the maker's recovery is the floor.
 4. **The USB link and diagnostics.** SysEx over USB MIDI in the Rytm's wire format, one link for the Digitakt II and the Digitone II: the Digitakt II's is being scoped, so work it out with its holder on the board. It starts with identify, status and the unit's log, which the site reads as it reads the Octatrack's. Keys and RAM boot come in development bases only.
-5. **Loading without a reflash.** Port the runtime loader: review, a trial in RAM, Keep, Undo.
+5. **Loading without a reflash.** Review changes, install modules and verify the saved set. Hardware tests restore the starting set.
 6. **Base updates over USB.** Two slots and at most one restart.
 7. **Device tools and the machine page.** Put the link behind the MCP's existing tools, then add the Octatrack's unit pages, beta-only.
 
 ## Rules that matter most here
 
-- **Only your own code.** Nothing derived from digikit or another AGPL project comes in. Ideas and findings are welcome: write the code yourself and describe it in its own terms.
+- **Only your own code.** Nothing derived from an AGPL project comes in.
 - **One base for the platform.** Change the Digitakt II base's shared files in a way both machines build, and run the Digitakt II's checks too.
 - **Only a unit qualifies a build.** Record the image's SHA-256 and what you saw. Emulator runs are for iteration only.
 - **Firmware stays on your computer.** Never commit the OS file, extracted stock code or built images.

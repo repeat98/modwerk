@@ -1,0 +1,1 @@
+Installing, updating or removing an effect on the MS-70CDR reads the effects' IDs from the pedal again, never from the copy the Editor keeps in your browser, so two pedals used in one browser can't hide an ID clash. The Editor drops its copy when the pedal's effect list changed, and spots a second effect with the same ID that another tool added at the end of the list.

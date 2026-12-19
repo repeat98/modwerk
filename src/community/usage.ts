@@ -1,6 +1,6 @@
 import { apiUrl } from '../hosting'
-import { BASE_GUIDE_STEPS, BASE_INSTALL_COUNTS, BASE_INSTALL_FAILURES, SYNC_FAILURE_REASONS, type BaseGuideStep, type SyncFailureReason, DIAGNOSTIC_INVITATION_PLACEMENTS, INVITATION_COUNTS, type BaseInstallStage, type DiagnosticInvitationOutcome, type DiagnosticInvitationPlacement, type OctatrackCount, type OctatrackStepCount } from './octatrack-diagnostics-contract'
-import type { AnnouncementCountEvent, SignInPromptOutcome, SiteCount, UsageDevice, UsageEvent } from './usage-contract'
+import { BASE_GUIDE_STEPS, DT2_BASE_GUIDE_STEPS, type Dt2BaseGuideStep, BASE_INSTALL_COUNTS, BASE_INSTALL_FAILURES, SYNC_FAILURE_REASONS, type BaseGuideStep, type SyncFailureReason, DIAGNOSTIC_INVITATION_PLACEMENTS, INVITATION_COUNTS, type BaseInstallStage, type DiagnosticInvitationOutcome, type DiagnosticInvitationPlacement, type OctatrackCount, type OctatrackStepCount } from './octatrack-diagnostics-contract'
+import type { AnnouncementCountEvent, BookmarkPromptCount, SignInPromptOutcome, SiteCount, SupportPromptCount, UsageDevice, UsageEvent } from './usage-contract'
 import { visitSource } from './visit-source'
 import { usagePage } from './usage-pages'
 import { USAGE_CONSENT_VERSION } from '../legal/policy'
@@ -55,6 +55,10 @@ export function countOctatrackAction(event: OctatrackCount, reason?: SyncFailure
  * name only. */
 export function countBaseGuideStep(step: BaseGuideStep) {
   if (anonymousCountsAllowed() && (BASE_GUIDE_STEPS as readonly string[]).includes(step)) countAnonymously({event: 'base_guide_step', detail: step})
+}
+/** How far a run of the Digitakt II's install guide got (DT2_BASE_GUIDE_STEPS), the same way: the step's fixed name only. */
+export function countDt2BaseGuideStep(step: Dt2BaseGuideStep) {
+  if (anonymousCountsAllowed() && (DT2_BASE_GUIDE_STEPS as readonly string[]).includes(step)) countAnonymously({event: 'dt2_base_guide_step', detail: step})
 }
 /** The base install guide's steps, through the same identifier-free path: only the step's fixed name and, for
  * `failed`, one fixed reason (anything else is sent as `other`). Never pass device, module or error text here. */
@@ -116,6 +120,14 @@ function forgetCampaignTags() {
 /** How the sign-in prompt was answered, by whether it guarded a firmware build. */
 export function countSignInPrompt(outcome: SignInPromptOutcome) {
   if (anonymousCountsAllowed()) countAnonymously({event: 'sign_in_prompt', detail: outcome})
+}
+/** Bookmarks for visitors (BOOKMARK_PROMPT_COUNTS): one fixed category. */
+export function countBookmarkPrompt(outcome: BookmarkPromptCount) {
+  if (anonymousCountsAllowed()) countAnonymously({event: 'bookmark_prompt', detail: outcome})
+}
+/** How the support thank-you was answered, and Ko-fi clicks from the line on install screens: one fixed category. */
+export function countSupportPrompt(outcome: SupportPromptCount) {
+  if (anonymousCountsAllowed()) countAnonymously({event: 'support_prompt', detail: outcome})
 }
 /** After consent, the only outbound fields are a closed event name, two random identifiers and, for builds and downloads,
  * which supported building machine it was. Page views may name a fixed page key. Never pass build/configuration data. */

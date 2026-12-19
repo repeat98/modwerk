@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Build a machine's Modwerk base from its source with Elekloader's SDK and check it against its binding.
+"""Build a machine's Modwerk base from its source with the in-tree firmware builder and check it against its binding.
 
     npm run machine:base -- analog-rytm-mkii --stock /private/Analog-Rytm_MKII_OS1.74.syx
     npm run machine:base -- analog-rytm-mkii --stock ... --out /private/NEW-DIR   # keep each .elemod
@@ -8,12 +8,12 @@
     npm run machine:base -- analog-rytm-mkii --stock ... --dev --out /private/DIR # development bases, never released
 
 sdk/machines/<id>/elekloader/base.json names the core folder beside it (mod.json and its sources), the SDK
-headers, the OS and the reviewed toolchain (sdk/build/Dockerfile's GCC and binutils for m68k-elf). The SDK is the
-kit-pinned Elekloader checkout (npm run upstream:tools), run with Modwerk's codec (firmware_codec.use_elekloader), so
-this build and the browser's kit cannot drift apart.
+headers, the OS and the reviewed toolchain (sdk/build/Dockerfile's GCC and binutils for m68k-elf).
+The compiler driver, device profiles and codec live in sdk/firmware_builder and sdk/firmware_codec.
+No external SDK checkout or Python import alias is needed.
 Modwerk's own sources, sites and tables are base.json's add, merged into the staged mod.json, so the imported files
 stay exact; a site names its stock bytes by length and SHA-256, filled from the user's OS. The base is built in a
-temporary tree outside Git and checked against the upstream release it started from: it must keep every item of
+temporary tree outside Git and checked against the compatibility reference in the repository: it must keep every item of
 the fields base.json lists under reference.keeps. It is identified by the SHA-256 of its package, recorded
 in sdk/machines/<id>/base-binding.json; without --write a different identity fails. The stock OS is read where it
 lies and never copied into the repository.
@@ -24,7 +24,9 @@ target, a subscription's fn, a contribution's symbols, a storage field's sym, a 
 remains keeps add's order, so the variant with all of add is built as before. base.json's common holds what every
 variant carries (the same keys as add), merged before add; with neither, a variant is the imported recipe alone.
 Each variant is built and checked the same way, and the binding records every variant's identity under variants, the default's as identity.
-base.json's dev holds what only development bases carry (the same keys as add, and its own about), such as a USB
+common, add and dev may each hold shared: sdk/runtime/ sources copied into a staged folder beside the machine's own,
+such as the runtime loader, staged whenever that part is (the Model:Cycles' add stages the loader in every base).
+base.json's dev holds what only development bases carry (the same keys as add, its own about), such as a USB
 link any host may drive with no hand on the unit: --dev builds every variant with dev merged after add, writes them
 as modwerk-base-<id>-dev-<sha>.elemod and checks them against no binding, so they can never be recorded or released.
 A machine whose OS shares another's base names that machine in source: its elekloader folder is staged instead,
@@ -33,8 +35,8 @@ with this machine's own folders beside it. recipe then replaces the imported rec
 over the staged ones; each names the file it was made from and that file's SHA-256, and the build refuses once the
 original has changed, so a copy is redone rather than silently left behind. A machine's own base uses copies too,
 where the imported core must differ, so the imported files stay exact (the Digitakt II's kit-data room).
-A recipe's device the pinned kit lacks is carried by Modwerk's builder (owner, 19 November 2026): a machine's
-elekloader/device.json holds its facts, and the build registers it with the kit's SDK before it starts.
+For a device without a built-in profile, the machine's
+elekloader/device.json holds its facts, and the build registers it with the builder before it starts.
 """
 import argparse
 import fnmatch
@@ -49,12 +51,12 @@ import sys
 import tempfile
 
 APP = Path(__file__).resolve().parents[1]
-sys.path.append(str(APP / 'sdk'))
-import firmware_codec  # noqa: E402
+sys.path.insert(0, str(APP / 'sdk'))
+import firmware_builder  # noqa: E402
+from firmware_builder import devices, formats  # noqa: E402
+from firmware_builder.sdk import build as sdk  # noqa: E402
 sys.path.append(str(APP / 'sdk/runtime'))
 import m68k_codegen  # noqa: E402
-
-DEFAULT_UPSTREAM = Path.home() / '.cache/modwerk-upstream/elekloader'
 
 
 def sha(data):
@@ -79,20 +81,6 @@ def stock_sha(machine, os_version):
         if release['version'] == os_version and release['files']:
             return release['files'][0]['sha256']
     raise ValueError('machine.json lists no stock file for OS %s.' % os_version)
-
-
-def check_upstream(path):
-    """The kit-pinned Elekloader checkout, at the kit's commit and with no edits of its own."""
-    commit = json.loads((APP / 'vendor/elekloader/kit/kit.json').read_text())['commit']
-    # In the toolchain image the mounted checkout belongs to another user, which Git otherwise refuses to read.
-    git = ['git', '-c', 'safe.directory=' + str(path), '-C', str(path)]
-    head = run(git + ['rev-parse', 'HEAD'])
-    if head.returncode or head.stdout.strip() != commit:
-        raise ValueError('%s is not the Elekloader checkout at the kit commit %s: run npm run upstream:tools.'
-                         % (path, commit[:7]))
-    if run(git + ['status', '--porcelain', '--untracked-files=no']).stdout.strip():
-        raise ValueError('%s has local edits; keep your own work out of this checkout.' % path)
-    return commit
 
 
 def carried_devices():
@@ -141,7 +129,7 @@ def check_toolchain(toolchain):
 
 
 LISTS = ('sources', 'cflags', 'sites', 'subscribe', 'contribute', 'storage', 'weak', 'copied', 'requires', 'conflicts')
-DICTS = ('defsym', 'collections')
+DICTS = ('defsym', 'collections', 'shared')
 
 
 def merge(mod, add, sites):
@@ -165,7 +153,6 @@ def merge(mod, add, sites):
 def stock_sites(sites, stock):
     """Modwerk's sites name the stock bytes they replace by length and SHA-256, as Modwerk's modules do, so the
     repository holds none; the user's OS supplies them, checked against the hash."""
-    from elekloader import formats
     parsed, dev, _ = formats.load(str(stock))
     image = formats.main_image(parsed, dev)
     resolved = []
@@ -229,7 +216,10 @@ def parts(config, add=True, dev=False, leave=()):
     `leave` matches), then dev for a development base. Lists are joined; a name two of them define is refused."""
     out = {}
     taken = [leave_out(config.get('add', {}), leave) if leave else config.get('add', {})] if add else []
-    for part in [config.get('common', {})] + taken + ([config['dev']] if dev else []):
+    # Digitakt II keeps its production controller separate from development-only
+    # hooks. A release must never inherit new remote commands from the dev build.
+    variant = [config['dev']] if dev else [config['release']] if add and 'release' in config else []
+    for part in [config.get('common', {})] + taken + variant:
         for key, value in part.items():
             if key == 'about':
                 continue
@@ -258,13 +248,48 @@ def retarget(mod, recipe, sites):
     return mod
 
 
+def held_ranges(sites):
+    """The stock bytes a base's sites patch, as sorted address ranges with touching ones joined: [(start, end)]."""
+    # a site names its length (base.json, a package) or the stock bytes it replaces (an imported core's mod.json)
+    length = lambda site: site['len'] if 'len' in site else len(site['stock']) // 2
+    spans = sorted((int(site['addr'], 16), int(site['addr'], 16) + length(site)) for site in sites)
+    out = []
+    for start, end in spans:
+        if out and start <= out[-1][1]:
+            out[-1] = (out[-1][0], max(out[-1][1], end))
+        else:
+            out.append((start, end))
+    return out
+
+
+def held_header(ranges):
+    """held-sites.h: the base's own sites for the runtime glue's patchable (a module never patches over them)."""
+    rows = ''.join('    {0x%08xu, 0x%08xu},\n' % r for r in ranges)
+    return ("/* Generated by scripts/machine-base.py from the core's and base.json's sites: the stock bytes this base patches,\n"
+            ' * joined into ranges. The runtime glue refuses a module site over any of them. Do not edit. */\n'
+            '#define MW_HELD_SITES %du\nstatic const uint32_t mw_held_sites[MW_HELD_SITES][2] = {\n%s};\n' % (len(ranges), rows))
+
+
+def usb_machines(config, dev):
+    # The private candidate opts in through its archived recipe only. A
+    # developer's environment must never change the normal release package.
+    return os.environ.get('MODWERK_DT2_MACHINE_PREVIEW') == '1' if dev else config.get('usbMachines') == 1
+
+
+def dev_fx_slots(dev):
+    # The release binding remains on layout 3. Development can also build
+    # without the optional module source on the shared base branch.
+    return ['--slot15'] if dev and (APP / 'sdk/digitakt-ii/verberation/effect.json').is_file() else []
+
+
 def stage(machine, config, root, sites=None, add=True, recipe_sites=None, dev=False, leave=()):
     """The core folder and its sibling sources as mod.json expects them, with the SDK headers beside mod.json
     (the SDK compiles with -I on the mod's own folder first), and base.json's additions merged into the staged
     mod.json, so the imported files stay exact. Without `sites` (no stock OS at hand) the sites are left out;
     without `add` (a variant that leaves them out) only common is merged, and with no common either the imported
     recipe is staged alone; `leave` takes add without what its patterns match. `dev` merges base.json's dev on top,
-    for a development base."""
+    for a development base. base.json's `version` names the base in place of the imported recipe's: the builder picks
+    a base's mod area by it (the device's coreDdr, src/engine/elektron/devices.ts)."""
     own = APP / 'sdk/machines' / machine / 'elekloader'
     source = APP / 'sdk/machines' / config.get('source', machine) / 'elekloader'
     mods = root / 'mods'
@@ -280,18 +305,58 @@ def stage(machine, config, root, sites=None, add=True, recipe_sites=None, dev=Fa
             raise ValueError('%s has changed since its copy %s was made from it: redo the copy, then record the new '
                              'SHA-256 in base.json.' % (source.relative_to(APP) / copy['from'], copy['path']))
         shutil.copyfile(own / 'copies' / copy['path'], mods / copy['path'])
+    # Both controllers use the same USB protocol, icons and independent slot records.
+    dt2_effects = machine == 'digitakt-ii' and (dev or (add and 'release' in config))
+    if dt2_effects:
+        overlays = ['fx-loader.patch', 'menu-empty.patch']
+        if dev:
+            overlays.append('trial-hello.patch')
+        if dev_fx_slots(dev):
+            overlays.append('fx-slot15.patch')
+        for overlay in overlays:
+            subprocess.run(['git', 'apply', '--whitespace=error', str(own / overlay)], cwd=mods, check=True)
+        subprocess.run([sys.executable, '-B', str(own.parent / 'tools/menu_icons.py'),
+                        '--candidate', str(mods / 'base/menu-icons.h')], check=True)
     core = mods / config['core']
     for item in (APP / config['include']).iterdir():
         shutil.copytree(item, core / item.name)
     add = parts(config, add, dev, leave)
+    if dt2_effects:
+        if usb_machines(config, dev):
+            add['sources'].append('../base/machine-packages.c')
+            add['cflags'].append('-DMODWERK_MACHINE_PACKAGES')
+            add['subscribe'].append(dict(event='ev_frame_params', fn='dt2_player_frame', order=50))
+        # Only the slot metadata goes in the base. Engines are installed over USB.
+        records = subprocess.check_output(['node', str(APP / 'scripts/digitakt-ii-fx-packages.mjs'), 'records',
+                                           str(mods / 'base/fx-fixture.c'), *dev_fx_slots(dev)], cwd=APP)
+        if dev_fx_slots(dev):
+            add['cflags'].append('-DMODWERK_FX_SLOT15')
+        add['contribute'] = [row for row in add['contribute'] if row['to'] != 'core_fx'] + json.loads(records)
+    add.pop('effects', None)   # the sound chip's effects: built after the SDK's package (with_effects), not a mod.json key
+    for folder, files in add.pop('shared', {}).items():
+        # Modwerk's machine-neutral sources (the runtime loader, the upload controller) beside the machine's own, so
+        # their headers resolve as in their home folder; never a file of another machine's base.
+        if not all(f.startswith('sdk/runtime/') for f in files) or not (mods / folder).is_dir():
+            raise ValueError('base.json shared: %s takes files of sdk/runtime/ into a staged folder.' % folder)
+        for f in files:
+            shutil.copyfile(APP / f, mods / folder / Path(f).name)
+    # The base's own sites by address, stock or not at hand: the recipe's (or the imported core's) and add's. The glue
+    # beside runtime.c reads them as held-sites.h, so a runtime module never patches over the base (#1934's review).
+    glue = next((s for s in add.get('sources', []) if Path(s).name == 'runtime.c'), None)
+    if glue:
+        core_sites = config.get('recipe', {}).get('sites') or json.loads((core / 'mod.json').read_text()).get('sites', [])
+        (core / glue).parent.joinpath('held-sites.h').write_text(held_header(held_ranges(list(core_sites) + add.get('sites', []))))
     if sites is None:
         add.pop('sites', None)
     recipe = dict(config.get('recipe', {}))
     if recipe_sites is None:
         recipe.pop('sites', None)
-    if add or recipe:
+    version = config.get('version')
+    if add or recipe or version:
         path = core / 'mod.json'
         mod = retarget(json.loads(path.read_text()), recipe, recipe_sites or [])
+        if version:
+            mod['version'] = version
         path.write_text(json.dumps(merge(mod, add, sites or []), indent=1) + '\n')
     return core
 
@@ -321,26 +386,41 @@ def sizes(package):
     return {name: section.get('len', section.get('size', 0)) for name, section in package['sections'].items()}
 
 
-def build(machine, stock, upstream, out, dev=False):
+def with_effects(data, roots, dev=False, machines=False):
+    """The dispatcher and fixed slot contract only. Each module builds its own sound code separately."""
+    if roots != ['sdk/effects']:
+        raise ValueError('base.json effects: only sdk/effects is supported, not %s.' % roots)
+    with tempfile.TemporaryDirectory(prefix='modwerk-effects-') as work:
+        out = Path(work) / 'inserts.json'
+        built = subprocess.run(['node', str(APP / 'scripts/digitakt-ii-fx-packages.mjs'), 'base', str(out), *dev_fx_slots(dev)], cwd=APP,
+                               capture_output=True, text=True)
+        if built.returncode:
+            raise ValueError('The effects did not build: ' + (built.stderr or built.stdout).strip())
+        sys.stderr.write(built.stderr)
+        part = json.loads(out.read_text())
+    package = json.loads(data)
+    package.setdefault('build', {})['dt2_inserts'] = part
+    if machines:
+        package['build']['dt2_machine_preview'] = 1
+    return (json.dumps(package, indent=1) + '\n').encode()
+
+
+def build(machine, stock, out, dev=False):
     config = json.loads((APP / 'sdk/machines' / machine / 'elekloader/base.json').read_text())
     if dev and 'dev' not in config:
         raise ValueError('base.json of %s has no dev: this machine has no development base yet.' % machine)
     if sha(stock.read_bytes()) != stock_sha(machine, config['os']):
         raise ValueError('%s is not the original OS %s file machine.json names.' % (stock, config['os']))
-    kit = check_upstream(upstream)
+    builder = firmware_builder.__version__
     check_toolchain(config['toolchain'])
     reference = config['reference']
     reference_bytes = (APP / reference['file']).read_bytes()
     if sha(reference_bytes) != reference['sha256']:
         raise ValueError('%s does not match base.json.' % reference['file'])
-    firmware_codec.use_elekloader(upstream)
-    from elekloader.sdk import build as sdk
-    from elekloader import devices
     device = config.get('recipe', {}).get('device')
     if device and not any(d.key == device for d in devices.devices()):
         if not carry_device(devices, device):
-            raise ValueError('The pinned Elekloader kit has no %s device yet, so this base cannot be built with it.' % device)
-    os.environ['ELEKLOADER_CROSS'] = config['toolchain']['cross']
+            raise ValueError('The builder has no %s device yet, so this base cannot be built with it.' % device)
     built = []
     if out:
         out.mkdir(parents=True)
@@ -351,7 +431,7 @@ def build(machine, stock, upstream, out, dev=False):
                          stock_sites(config['recipe']['sites'], stock) if 'sites' in config.get('recipe', {}) else None,
                          dev, leave)
             try:
-                sdk.build(str(core), str(stock), str(root / 'out'))
+                sdk.build(str(core), str(stock), str(root / 'out'), cross=config['toolchain']['cross'])
             except sdk.BuildError as error:
                 raise ValueError('The SDK did not build the base (%s): %s' % (name, error))
             objects = sorted((root / 'out').rglob('*.c.o'))
@@ -363,6 +443,9 @@ def build(machine, stock, upstream, out, dev=False):
             if len(packages) != 1:
                 raise ValueError('The SDK wrote %d packages, not one.' % len(packages))
             data = packages[0].read_bytes()
+            effects = parts(config, add, dev, leave).get('effects')
+            if effects:
+                data = with_effects(data, effects, dev, usb_machines(config, dev))
         package = json.loads(data)
         missing = keeps(package, json.loads(reference_bytes), reference['keeps'])
         if missing:
@@ -379,7 +462,7 @@ def build(machine, stock, upstream, out, dev=False):
         'package': file,
         'sections': sizes(package),
         'sites': len(package['sites']),
-        'built': {'kit': kit, 'toolchain': config['toolchain'], 'stock': stock_sha(machine, config['os'])},
+        'built': {'builder': builder, 'toolchain': config['toolchain'], 'stock': stock_sha(machine, config['os'])},
     }
     if 'variants' in config:
         binding['variants'] = {name: identity for name, identity, _, _ in built}
@@ -391,7 +474,6 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('machine', help='the machine id, as in sdk/machines/')
     parser.add_argument('--stock', type=Path, required=True, help='your original stock OS file')
-    parser.add_argument('--upstream', type=Path, default=DEFAULT_UPSTREAM, help='the kit-pinned Elekloader checkout')
     parser.add_argument('--out', type=Path, help='a new folder outside Git to keep each built .elemod in')
     parser.add_argument('--write', action='store_true', help='record the built identity in base-binding.json')
     parser.add_argument('--dev', action='store_true', help="build development bases (base.json's dev on top): never "
@@ -403,8 +485,8 @@ def main():
     if args.out and (args.out.exists() or inside_git(args.out)):
         parser.error('--out must be a new folder outside every Git work tree: %s' % args.out)
     try:
-        binding, reference, layouts = build(args.machine, args.stock.expanduser().resolve(), args.upstream.expanduser().resolve(),
-                                   args.out.expanduser().resolve() if args.out else None, args.dev)
+        binding, reference, layouts = build(args.machine, args.stock.expanduser().resolve(),
+                                           args.out.expanduser().resolve() if args.out else None, args.dev)
     except (ValueError, OSError, KeyError) as error:
         parser.error(str(error))
     for name, identity, sections, sites in layouts:

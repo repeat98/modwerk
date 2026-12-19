@@ -1,0 +1,1 @@
+test:procedure now puts back the mutes and the focused track it found at step 6, at the end of the soak and at step 10 (`scripts/octatrack-part-state.mjs`). A soak used to leave tracks muted, and a later project save kept them, so PROJECT > RELOAD brought them back as if a module had changed them.

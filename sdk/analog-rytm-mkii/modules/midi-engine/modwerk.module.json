@@ -206,7 +206,7 @@
     {
       "path": "media/midi-list.png",
       "kind": "screenshot",
-      "caption": "The machine list: MIDI is the last entry, after DISABLE.",
+      "caption": "Open a track's machine list and choose MIDI, the last entry: the track now plays an external synth.",
       "alt": "The machine list of the BD track with DISABLE and MIDI, MIDI selected.",
       "credit": "svindler documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -222,7 +222,7 @@
     {
       "path": "media/midi-synth.png",
       "kind": "screenshot",
-      "caption": "The SYNTH page of a track on the MIDI machine: N2, N3, PB, MW, AT and CC1 to CC3; CC1 at 101.",
+      "caption": "Place trigs and play: the synth plays their notes. Set N2 to +7 to add a fifth to every trig.",
       "alt": "SYNTH page with the knobs N2, N3, PB, MW, AT, CC1 (value 101), CC2 and CC3.",
       "credit": "svindler documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -238,7 +238,7 @@
     {
       "path": "media/midi-amp.png",
       "kind": "screenshot",
-      "caption": "The AMP page: HLD turned right from OFF switches lane 1 on, here on CC 2.",
+      "caption": "On the AMP page turn HLD right from OFF to pick lane 1's CC number; CC1 on the SYNTH page then sends it.",
       "alt": "AMP page with HOLD TIME in the header and the value 2 under HLD.",
       "credit": "svindler documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",

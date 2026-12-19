@@ -2,13 +2,15 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Clicks and dropouts in a recording of the Octatrack's MAIN (the `rec` tool's WAV: MAIN L/R, CUE L/R).
 
-  scripts/octatrack-clicks.py TAKE.wav [--channels 0,1] [--grid 0.5]
+  scripts/octatrack-clicks.py TAKE.wav [--channels 0,1] [--grid 0.5] [--expect SECONDS]
 
 A click is a jump in the signal's second difference far above its typical size (a sustained sound has a small,
 steady one); a dropout is 5 ms near silence between louder stretches. With --grid, clicks within 3 ms of a
 period's beat (the first click's phase) are the pattern's own onsets (trigs restarting a sample), and only the
 others count. Prints each with its time and a summary
-line; a sustained, looped sample shows clicks that a drum would hide."""
+line; a sustained, looped sample shows clicks that a drum would hide. A take under a second, one whose length is off
+--expect by more than 1 % (at least 0.1 s), one of only zeros, or a checked channel with no sound (a track that plays no
+sample: a trig on it makes no sound) fails before anything is counted: no clicks in it proves nothing."""
 import argparse, struct, sys
 import numpy as np
 
@@ -36,15 +38,41 @@ def read(path):
     return x.reshape(-1, channels), rate
 
 
+def incomplete(x, rate, expect=None):
+    """Why the take cannot be judged, or None: too short, not the length asked for, or all zeros."""
+    length = len(x) / rate
+    if length < 1 or (expect and abs(length - expect) > max(0.01 * expect, 0.1)):
+        return 'incomplete USB capture: %.2f s%s' % (length, ' of the %.2f s asked for' % expect if expect else '')
+    if not np.any(x):
+        return ('the take is all zeros: on macOS the terminal needs microphone access (System Settings, Privacy & Security, '
+                'Microphone); without it a USB input still enumerates but delivers zeros')
+    return None
+
+
+SILENT = 1e-4  # a channel's peak under -80 dBFS: nothing played into it
+
+
+def silent(x, channels):
+    """Why the checked channels cannot be judged, or None: one holds no sound, so it shows no click and no dropout."""
+    quiet = [ch for ch in channels if np.max(np.abs(x[:, ch])) < SILENT]
+    if not quiet: return None
+    return ('channel %s holds no sound: the track recorded there plays no sample (a trig on a track without one makes no '
+            'sound). Record a track that plays a sample' % ','.join(map(str, quiet)))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('take')
     ap.add_argument('--channels', default='0,1')
     ap.add_argument('--grid', type=float, default=0.0, help='seconds between the pattern\'s own onsets')
+    ap.add_argument('--expect', type=float, help='seconds the take was recorded for')
     args = ap.parse_args()
     x, rate = read(args.take)
+    channels = list(map(int, args.channels.split(',')))
+    why = incomplete(x, rate, args.expect) or silent(x, channels)
+    if why: raise SystemExit('%s: %s' % (args.take, why))
     total = 0
-    for ch in map(int, args.channels.split(',')):
+    for ch in channels:
         s = x[:, ch]
         rms = float(np.sqrt(np.mean(s ** 2))) or 1e-12
         d2 = np.abs(s[2:] - 2 * s[1:-1] + s[:-2])

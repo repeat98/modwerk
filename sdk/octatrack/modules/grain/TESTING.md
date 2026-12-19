@@ -1,6 +1,131 @@
 # GRAIN testing
 
-Grain 0.1.2-experimental · by A Force Truly Evil.
+Grain 0.2.0-experimental · by A Force Truly Evil.
+
+## 0.2.0-experimental: EDGE, four ways to treat the sample's edges, 23 November 2026
+
+The package is `e8d7c794905a2ff05a1f44f4d5a221263a8668f4fbf1f1e407a9f849701ae6d1` (31,524 bytes), rebuilt on 0.1.3 with
+`scripts/octatrack-module-packages.py` in the pinned toolchain. It loads 30,148 bytes of code and data and reserves 2,864 of BSS
+(33,012 bytes of static memory; 31,808 in 0.1.2). The deepest Grain-only audio stack is 780 bytes by the same method as 0.1.2's 768
+(`grain_render` 168, `gran_render` 412 against 392, `stereo_paged` 92 and `stereo_page` 84, plus four return addresses and 8 for the
+frame pointers `link.w` saves).
+
+- **EDGE** is a selector in SRC SETUP, knob E, with four values stored in SETUP E (the byte stock calls TSTR, whose range 0 to 3
+  passes the power-on check): CLMP 0 (the default), WRAP 1, STOP 2 and BNCE 3. A value above 3 reads as CLMP. SETUP E also held the
+  eighths of SIZE in the display code, but nothing ever wrote them, so `part_size` no longer reads it. EDGE lives in the engine's track (`gran_set_edge`), not in `GranParams`, so the
+  structure `verify_lanes.py` reads is 0.1.3's.
+- **Where a grain is born** (POS plus SPRY outside the sample). WRAP: on the other side, as in 0.1.2. CLMP, STOP and BNCE: on the edge
+  that was crossed; past the end, a forward CLMP grain starts at the beginning (the end and the beginning are the same point) and a
+  STOP or BNCE grain, or a backward one, on the last frame.
+- **A grain that reaches an edge while it plays.** CLMP and WRAP: it carries on from the other side, in its own direction. STOP: it
+  ends there. BNCE: it is reflected about the edge and turns round.
+- **STOP shortens the grain** that would reach an edge before its window ends, so that the window ends at the edge. 0.1.0 and 0.1.1
+  cut such a grain in the middle of its window, which clicked. A grain that does not reach an edge is unchanged.
+- **Cost.** The two loops that run for every sample, `stereo_page` and `stereo_paged`, compile to the same instructions as in 0.1.2
+  (the function bodies in `grain_core.s` compared). The new code runs when a grain is born or reaches an edge: a few compares, and for
+  STOP a multiplication and a compare (a division only for a grain that does reach an edge).
+- **Host results.** WRAP renders match 0.1.2 bit for bit over 7,200 combinations of sample length, mono and stereo, POS, SIZE, DENS,
+  SPRY, DIR, SCAN and pitch. STOP renders match 0.1.1's engine (with 0.1.2's window tables) bit for bit where no grain comes near an
+  edge (96 cases with SPRY 0, DIR 0 and SCAN 0 on long samples). On a clean 220 Hz tone, the output steps over 2,500 in one sample went from 118 to 0 at POS 124, 10 to 0 at
+  POS 100, 7 to 0 at POS 110 with SPRY 60, and 2 to 0 at POS 60 with SPRY 127 (STOP, SIZE 70, DENS 100, before and after the
+  shortening); at pitch x4 with half the grains backwards, from 23 to 8. `verify.py` runs every case in all four modes (optimized
+  against plain paths) and holds references for CLMP, STOP and BNCE beside 0.1.2's three, which WRAP keeps. `range_test.c` checks
+  births at both edges and a sounding grain at both edges in every mode. `verify_lanes.py` passes on the compiled kernels, including
+  0.1.3's PTCH checks.
+
+**On the MKI** (the author, OS 1.40C, official base `6d23e888`, card set with Grain, E-Verb, Mini Verb, syntiz, FM Synth, BBD Delay and
+Tape Echo): the first build of this release, package `8a4555de` (STOP without the shortening), with an eight-tone sample, one tone a
+second from C3 to E5, so the notes heard say which part of the sample each grain reads. SIZE 64, DENS 100, SCAN 0, PTCH 0. In CLMP,
+WRAP and BNCE the notes heard were those the host renders give: at POS 0 with SPRY 60, at POS 127 with SPRY 0 and 60, and at POS 0
+with DIR 127. STOP was nearly silent at POS 127.8, as expected (a grain born that close to the end has a few milliseconds of sample
+left), and played as expected at POS 120. The author heard a click when a STOP grain reached an edge; the shortening above is the
+change made for it. A later build, package `0e4bebd4` (STOP shortened; card set for the same base), loaded and played, and the author ran the rest of
+the release checklist (the STOP click, EDGE across a save and a power cycle, a p-lock on EDGE, an older project) and reported nothing
+wrong. **CPU meter** (the stock meter, read by eye, DENS and SPRY at maximum, PTCH +24, all four EDGE modes): 65 to 68 %, about 66 to
+67 % on average in every mode. **Not recorded:** a unit run of the final package `e8d7c794`, which is `0e4bebd4`'s engine on 0.1.3 (the unit
+runs above were made before 0.1.3 was merged); the frame-cost curve for 0.2.0 (`evidence/frame-cost.json` is 0.1.3's: first 33.3, each
+33.3); MKII.
+
+## 0.1.3-experimental: trig keys, CHROMATIC keys and MIDI notes play grains, in tune, 23 November 2026
+
+The package is `07b6e497b3513a7d9b1d32c278e26c0385d068e5d4a5dc2e1d96be04d916d865` (30,424 bytes), rebuilt with
+`npm run octatrack:module-packages` (`--check`: identical). Two changes against 0.1.2: which START takes the plain Flex
+path, and PTCH's units. The rest of the render path is 0.1.2's.
+
+- **The report (owner, MKII):** Grain played the sample as a plain Flex when triggered from the trig keys, and CHROMATIC
+  mode did not work.
+- **Plain Flex, the cause (OS 1.40C):** stock calls START with `0xc0 | (the track's trig byte & 0x20)` (`0x4000d486`),
+  and every manual trig sets that bit: trig keys (TRACKS mode, TRIG9-16 for tracks 1-8, `0x40044668`), CHROMATIC keys
+  and MIDI notes all go through `0x40005030` with `0x1d`, as the pool's FUNC+YES audition does. 0.1.1 took every START
+  with `0x20` for the audition. **Fix:** a START with `0x20` is the audition only while the pool window is open and the
+  track is the selected one.
+- **Out of tune, the cause:** stock writes a note's pitch into the trig's PTCH lock in Flex's units, 5 a semitone and 60
+  an octave (CHROMATIC: `5 × key + 4`, `0x4004fc58`; MIDI: `5 × note − 100`, `0x4000e74c`; a value past 127 is not
+  applied). Grain 0.1.2 read 1 unit as 1 semitone, so neighbouring keys played 5 semitones apart. **Fix (owner's
+  choice):** PTCH in Flex's units, 4 to 124 (−12 to +12 semitones). The engine steps `2^((PTCH − 64) / 60)` from a
+  128-entry table whose whole semitones are 0.1.2's Model-TG ratios; the knob keeps 0.1.2's feel (a semitone a detent
+  on the 64 + 5n grid, FUNC to −12, 0, +12, a pressed knob seven semitones); the display shows semitones and a tenth
+  between them. A PTCH saved by 0.1.2 now plays at a fifth of its transposition. The migration that added 40 to a PTCH
+  below 40 (Parts from before 0.1.0) is gone: those values are valid now.
+- **Host checks:** `verify_lanes.py` checks a `0xe0` START with the pool shut on all eight tracks (granular) and on another
+  track while the pool is open (granular; the 0.1.2 build fails this), the compiled step for eight PTCH values against
+  `2^((v − 64) / 60)` with their labels, and the knob step in the new units.
+
+### Unit run on `e0bd4977` (the trig fix alone), 23 November 2026
+
+MKII, OS 1.40C, development twin `95adb64b` (base 0.8's source with `--dev` and the beta flags, no trust rows), RAM-booted;
+four timed trials of 200 to 300 s, each rolled back with "no crash, stall, freeze or skipped track logged". Bank E,
+Part 1 (equal to its saved copy, saved once, then reloaded), Grain picked on T1 with slot 1 (16-bit stereo), one trig on
+step 1 for F (removed afterwards). Grain's own memory lies above the development MEM range, so each case was told
+apart by T1's longest guarded render in the `cpu` report, read in a window starting 0.3 s after the press: about 4 % of a
+frame idle, 8 to 17 % for a plain Flex note, 23 to 35 % with Grain's engine. These are my readings, not the sound.
+
+| Case | Why this change makes it a risk | How run | Result |
+| --- | --- | --- | --- |
+| Trig key, pool shut | the reported fault | TRACKS mode, TRIG9 (T1) | pass: engine, 27.9 % |
+| CHROMATIC keys | the report | CHROMATIC on T1: TRIG9, TRIG10, TRIG16, one octave up | engine, 26 to 30 %; lane PTCH 44, 49, 79, 104: 5 units a key, which 0.1.3 then made Grain read in tune |
+| MIDI notes | the same START as a trig key | notes 60, 61, 72, 48 on channel 1 | pass: engine, 32 to 35 % |
+| FUNC+YES in the pool on T1 | the audition must stay plain | double tap T1, FUNC+YES | pass: plain, 16.8 % |
+| Trig key while the pool is open on T1 | a manual trig on the pool's own track | TRIG9 with the pool open | plain, 16.9 % (known limit, below) |
+| Sequencer trig after the audition, pool open | the audition must end at the next trig | FUNC+YES, then PLAY | pass: engine, 26.6 % |
+| Trig key after the pool closed | the audition must not stick | FUNC+YES, NO NO, TRIG9 | pass: engine, 23.0 % |
+| Pool open on T5, trig key on T1 | only the selected track auditions | double tap T5, TRIG9 | pass: engine, 22.7 % |
+| Put back | the owner's bank and Part | reload, step 1 trig removed, trig mode TRACKS, bank D | pass: bank E Part 1 equal to saved, bank D Part 1 working and saved copies byte-identical to before |
+
+**Known limit:** a trig key pressed while the pool window is open on that same track plays a plain Flex, like the
+audition: both arrive as the same START.
+
+### Unit run on `07b6e497` (the release candidate), 23 November 2026
+
+Same unit, twin and setup, RAM-booted again after the unit had come back on the flashed base; one timed trial of 240 s,
+rolled back with "no crash, stall, freeze or skipped track logged", no loader refusal. Every case above was run again with
+the same results (engine 23 to 29 %, plain Flex 8 %, the known limit unchanged). The PTCH knob on T1's SRC page, read in
+the working Part:
+
+| Case | How run | Result |
+| --- | --- | --- |
+| One detent is one semitone | `encA+1`, `encA+2` from 64 | pass: 69, then 79; the knob reads "+1" |
+| FUNC + turn: octaves, always back to 0 | FUNC with `encA-1`, `+1`, `+1`, `-1` | pass: 64, 124, 124, 64 |
+| A note reaches the engine at the knob's value | `encA-3`, `encA+1` (54, "-2"), TRIG9 | pass: the lane's PTCH word is 0x3600, engine |
+| Put back | reload, step 1 trig removed, trig mode TRACKS, bank D, boot of the flashed base `e1152583` | pass: the same eight kept modules restored from the card, bank D Part 1 byte-identical |
+
+### Frame cost on `07b6e497`: not releasable on a medium pattern, 23 November 2026
+
+`npm run device:price -- --write --curve T1,T3 --pick-pattern 2 --measure-pattern 4 grain` on the same unit and twin,
+after a power cycle (the Zoom pedal on USB had kept a RAM boot from coming back): C04 at 126 BPM, trigs on steps
+1/5/9/13 of T1-T4, T6, T7 (the scene FM Synth 0.1.5's curve used), picks on empty C02; Grain on T1 and T3, the two
+tracks whose Flex slots hold loaded samples. At rest Grain adds +0.1 points (it rests). Its first instance adds 33.3
+points of the frame, so the medium pattern read 113.4 %, past the 100 % where the guard drops renders; the pick on T3
+was refused, and alone on the medium pattern the base refused Grain's pick (on the empty pattern it was admitted, longest
+frame 50.9 %, nothing dropped, no stall). That run asked for two tracks and wrote nothing; a second run the same
+evening with `--curve T1` alone read the same (+33.3 points, 114.4 % on the medium pattern, refused there, admitted on
+the empty one at 51.3 %) and wrote `evidence/frame-cost.json` (first 33.3, each 33.3), which admission charges. Bank C's
+Part and both patterns were unchanged afterwards. The render path is 0.1.2's, so 0.1.2 costs the same. This release is
+dated before 24 November 2026 (`RELEASE_COST_FROM`), so the overload is reported, not refused; the next Grain release is
+held to a first instance that fits a medium pattern.
+
+**Not tested:** listening (whether CHROMATIC keys and MIDI notes sound in tune is shown only by the host check of the
+step and stock's units), a recorded CHROMATIC take, SCALE, a project saved with 0.1.2 and reloaded, MKI.
 
 ## 0.1.2-experimental: the sample is a ring, PTCH steps and 3 dB per grain, 22 November 2026
 
@@ -686,3 +811,99 @@ back to SRC. Pressing PLAYBACK again closes it. FUNC + PLAYBACK still opens SRC 
 | An MKII unit | the keymap and the panel differ between the models | Not run | not run: no MKII at hand; the emulator was used in MKII mode, which is not hardware evidence |
 
 An emulator result never counts as hardware evidence; every row says which it is.
+
+## Unreleased: POS p-locks and recording a Grain track (28 November 2026)
+
+Not packaged in this branch and not released. Base 0.8.2, the author's MKI.
+
+**POS p-locks.** With a trig held in grid recording, or in live recording, POS moves one unit per detent (seven with the
+knob pushed), the Part is left alone and the page shows the locked value. Before, the fine step also ran there: the lock
+moved only every eight slow detents and the eighths were written to the Part. Emulator: pass, also on step 18. On the unit
+the author reported it works.
+
+**Recording a Grain track into a Flex recorder (repeat98/modwerk#2186).** Reproduced: Grain on T4 (DENS 127), time-stretched
+loops on T2 and T3, T1 recording T4. The base's frame guard skipped about 600 Grain renders a second while recording; none
+or a few without recording, and none with a time-stretched Flex track in Grain's place.
+
+Change: while Grain renders its own voice, the stock FLEX reader's PCM copy (`jsr 0x40007960` at `0x400041c4`) is skipped,
+since Grain replaced all of it. The rest of the reader runs as before; `gran.c` is unchanged.
+
+On the unit, with an on-screen DTCN3 meter (not in this branch), while recording, per render call: stock FLEX part 9.9 to
+1.6 us, grain mix 14.6 to 14.7 us, total 31.3 to 22.6 us (about 17.2 % to 12.5 % of a frame). Without recording the total was
+38.4 us before; it was not measured after. Skips fell to 161 in about seven minutes; the author heard at most an isolated one.
+Emulator: audio matches the previous build within the run-to-run variation (not bit-exact).
+
+Open before a release: POLY8 detours the same site, so the two cannot be installed together (a base event would solve it);
+the frame-cost curve has not been re-measured with `device:price` and the declared price is unchanged; `verify.py` passed
+for the p-lock change and was not re-run for the second one (the engine file is unchanged).
+
+## 0.2.0 on the final package, 30 November and 1 December 2026
+
+Package 520215cb (the one in this branch). The author's MKI, OS 1.40C.
+
+**Frame cost** (`device:price --curve`, development base 4c7eb79b, three 8 s readings a state, `evidence/frame-cost.json`):
+first instance 16.1 % of a frame, a second one 8.6 % more (0.1.3 read 33.3 % for the first). At rest, installed and unused,
++0.4 points of the mean. Admitted on the empty pattern (longest frame 51.8 %, none dropped); refused on the medium pattern
+(105.3 % with Grain on T1). The scene without Grain was not measured on its own. With Grain on T1 and T3 the longest frame
+was 113.9 % with three renders skipped, with the Part's CPU allowance raised for the curve's picks.
+
+**POS eighths in the XVOL lock byte** (1 December, by hand on the unit): POS locked with eighths on a trig; the trig copied,
+pasted and its locks cleared; the track switched to Flex and to Static with the lock still there, the crossfader moved.
+The author reports everything correct and no volume jump.
+
+**Not run:** `npm run test:procedure` (the scripted unit pass and soak), the MKII.
+
+**The package in this branch, db1cb96a,** was rebuilt after those readings with a change to the waveform view's display code
+only. Compiled against 520215cb's source, every function of the engine and the render path is identical; `shown_pos`,
+`wave_area` and `knob_value` differ. The frame cost and the lock byte test above were run on 520215cb and not repeated.
+The author runs a build with the same display change on their MKI.
+
+### Test procedure: grain 0.2.0-experimental, 2026-12-02
+
+Build: revision `cce982542384`, package `0.2.0-experimental.mwrm` SHA-256 `db1cb96a163450ce79cc9e361e4c41e94c431735d2df5d1139797cb4686cfe12`. `npm run test:procedure -- grain --package public/octatrack-modules/grain/0.2.0-experimental.mwrm --no-unit --out OUT`, 15 s. Emulator results are not hardware evidence; only what ran on the unit is.
+
+| # | Step | Layer | Result | Command | Evidence |
+|---|---|---|---|---|---|
+| 1 | Software checks | host | passed | `npm run module:doctor -- grain` | logs/01-software.log |
+| 2 | Beside every other module | contract | passed | `npm run modules:compat -- grain` | logs/02-compat.log |
+| 3 | Name the build | host | passed |  | logs/03-build.log |
+| 4 | DSP cost model | contract | passed | `node scripts/cycle-scan.mjs check` | logs/04-cost-model.log |
+| 5 | Emulator rehearsal | emulator | not run: no emulator session: no adapted ot_emu: build it once (scripts/octatrack-emulator/README.md) and set MODWERK_OT_EMU to it, or pass --emulator OT_EMU; no development twin: build one outside Git (docs/OCTATRACK_DRIVING.md, the first paragraph) and set MODWERK_OT_TWIN to its folder, or pass --twin DIR |  |  |
+| 6 | Read the unit | unit | not run: left alone with --no-unit | `node scripts/device.mjs status --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs read --socket /tmp/modwerk-share.sock --out OUT/part-start.json`<br>`node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock` |  |
+| 7 | Scripted unit pass | unit | not run: left alone with --no-unit | `npm run device:test -- --share /tmp/modwerk-share.sock --testing-entry OUT/device-test.md public/octatrack-modules/grain/0.2.0-experimental.mwrm` |  |
+| 8 | Soak | unit | not run: left alone with --no-unit | `node scripts/device.mjs try public/octatrack-modules/grain/0.2.0-experimental.mwrm --seconds 420 --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-soak.mjs --seconds 120 --log OUT/soak.json`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start OUT/part-start.json` |  |
+| 9 | Cost on the unit | unit | not run: left alone with --no-unit | `npm run device:price -- --share /tmp/modwerk-share.sock --out OUT/price.json --scene 'the bank, pattern and Part the unit was on, transport stopped (test:procedure)' --curve T1,T3,T6,T7 public/octatrack-modules/grain/0.2.0-experimental.mwrm` |  |
+| 10 | Put back | unit | not run: left alone with --no-unit | `node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start OUT/part-start.json` |  |
+| 11 | Agent by hand | unit | to do |  |  |
+| 12 | Submitter's own stage | unit | to do |  |  |
+
+#### Edge cases for this change
+
+Derive them from what the change touches and run each one (docs/TEST_PROCEDURE.md#edge-cases). A start, from the manifest and the changed files:
+
+- a track machine: the project naming it after it is removed (MISSING); a Part change into a Part that uses it while playing (docs/OCTATRACK_MODULE_EDGE_CASES.md#projects-and-the-installed-modules)
+- memory: the module pool nearly full; a delay buffer next to it; the largest set it can join (docs/OCTATRACK_HARDWARE_TRAPS.md#dsp-loader-dynamic-dsp-code)
+- persistence: saved in a Part, then a Part reload, a project reload and a power cycle; removed while a saved Part still names it (docs/OCTATRACK_MODULE_EDGE_CASES.md#copying-and-saving)
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| Grain beside every other module, POLY8 included | 0.2.0 skips the stock FLEX reader's PCM copy at a site POLY8 also detours | step 2, `npm run modules:compat -- grain`, with `poly8` in `compatibility.conflicts` | pass (contract): the site never offers the two together |
+| The medium pattern with Grain on one track | the first instance takes the medium pattern to 105.3 % of a frame | the author's `device:price --curve` on package 520215cb, their MKI (section above) | refused, as reported by the author; waived by the owner as release-cost for this version |
+| Recording a Grain track into a Flex recorder | the change that skips the PCM copy is there to stop dropped renders while recording (#2186) | the author's MKI, 520215cb's source (section above) | skips fell to 161 in about seven minutes, as reported by the author; not run on db1cb96a |
+| The project naming Grain after it is removed (MISSING) | a track machine must read as Flex without the module | not run | not run: no unit in this pass |
+| A Part change into a Part that uses Grain, while playing | the machine is set up on the switch | not run | not run: no unit in this pass |
+| The module pool nearly full; the largest set Grain can join | 0.2.0's package is 34,170 bytes, 3,746 more than 0.1.3 | not run | not run: no unit in this pass |
+| Saved in a Part, then a Part reload, a project reload and a power cycle | EDGE adds a stored value; a project saved with 0.1.2 or 0.1.3 opens in CLMP | the author's MKI on earlier 0.2.0 builds (table above) | pass for earlier builds, as reported by the author; not run on db1cb96a |
+
+#### Left for the submitter at their unit
+
+- how it sounds and plays, and timing by ear
+- MIDI, scenes and recording with it
+- it beside the other modules installed on their unit
+- two instances with different settings, on both FX slots and both DSP cores where it can (docs/MODULE_QUALIFICATION.md)
+- Part reload, project save and reload, and a power cycle with it saved: what survives (the Keep and the power cycle are theirs)
+
+#### For the pull request
+
+Not tested on a unit: run without the unit for the release on 2 December 2026; the hardware results above are the author's, on their MKI.
+Edge cases: the table above, one row a case (or "Edge cases: none, because …").

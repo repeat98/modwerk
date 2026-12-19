@@ -1,0 +1,310 @@
+{
+  "file": "media/audio-preview.mp3",
+  "sha256": "78a92aba4492abda9e64816bb7494ce5f8388d121e63b1ad656b4bd18646ba65",
+  "seconds": 58.1,
+  "moduleVersion": "0.1.0-experimental",
+  "method": "Offline render on a computer: engine.asm assembled with Octabam's dsp_asm and run in dsp_host (sdk/octatrack/tools/dsp_gate.py) at 124 BPM (tempo word 124*24<<8, no trig words, so the step grid runs free from the first sample), each loop repeated on its bar grid; bars 3 and 4 of each render, a 20 ms fade at each cut, each phrase brought to -18 dBFS RMS but never past a -1 dBFS peak (phrase gains -9.0 to +10.6 dB), one common gain to a -1 dBFS peak, LAME 192 kbit/s; 0 clipped samples. Not recorded on an Octatrack; no firmware or image is included. The owner chose these fifteen two-bar phrases from rhythm, tone and texture loops on 6 December 2026.",
+  "sample": {
+    "files": [
+      "MGFW-01_LPR-001.wav",
+      "MGFW-01_LPR-003.wav",
+      "MGFW-01_LPR-004.wav",
+      "MGFW-01_LPR-015.wav",
+      "MGFW-01_LPR-027.wav",
+      "MGFW-01_LPR-036.wav",
+      "MGFW-01_LPT-005.wav",
+      "MGFW-01_LPT-010.wav",
+      "MGFW-01_LPT-024.wav",
+      "MGFW-01_LPX-001.wav"
+    ],
+    "pack": "Sample Pack: Malin Genie & Frits Wentink #01 (swapshop / empam, 2026), LOOPS/LOOP RHYTHM, LOOP TONE and LOOP TEXTURE",
+    "tempo": "124 BPM (two bars, 170,688 samples on the module's own step grid)"
+  },
+  "passes": [
+    {
+      "start": 0.0,
+      "label": "LPR-004, EVEN eighth-note stutter",
+      "loop": "MGFW-01_LPR-004.wav",
+      "sets": {
+        "SEED": 9,
+        "DENS": 48,
+        "SIZE": 4,
+        "LEN": 3,
+        "GATE": 127,
+        "MIX": 127,
+        "MODE": 0,
+        "VARY": 24,
+        "PTCH": 64,
+        "REV": 0,
+        "FILT": 64,
+        "SWAP": 0
+      }
+    },
+    {
+      "start": 3.87,
+      "label": "LPR-001, RAND with pitch and reversals",
+      "loop": "MGFW-01_LPR-001.wav",
+      "sets": {
+        "SEED": 21,
+        "DENS": 64,
+        "SIZE": 3,
+        "LEN": 4,
+        "GATE": 127,
+        "MIX": 127,
+        "MODE": 1,
+        "VARY": 64,
+        "PTCH": 24,
+        "REV": 48,
+        "FILT": 64,
+        "SWAP": 0
+      }
+    },
+    {
+      "start": 7.741,
+      "label": "LPT-005, EVEN eighth-note stutter",
+      "loop": "MGFW-01_LPT-005.wav",
+      "sets": {
+        "SEED": 9,
+        "DENS": 48,
+        "SIZE": 4,
+        "LEN": 3,
+        "GATE": 127,
+        "MIX": 127,
+        "MODE": 0,
+        "VARY": 24,
+        "PTCH": 64,
+        "REV": 0,
+        "FILT": 64,
+        "SWAP": 0
+      }
+    },
+    {
+      "start": 11.611,
+      "label": "LPR-003, RAND with octave drops",
+      "loop": "MGFW-01_LPR-003.wav",
+      "sets": {
+        "SEED": 42,
+        "DENS": 56,
+        "SIZE": 3,
+        "LEN": 3,
+        "GATE": 127,
+        "MIX": 127,
+        "MODE": 1,
+        "VARY": 40,
+        "PTCH": 6,
+        "REV": 0,
+        "FILT": 64,
+        "SWAP": 0
+      }
+    },
+    {
+      "start": 15.482,
+      "label": "LPR-027, EVEN eighth-note stutter",
+      "loop": "MGFW-01_LPR-027.wav",
+      "sets": {
+        "SEED": 9,
+        "DENS": 48,
+        "SIZE": 4,
+        "LEN": 3,
+        "GATE": 127,
+        "MIX": 127,
+        "MODE": 0,
+        "VARY": 24,
+        "PTCH": 64,
+        "REV": 0,
+        "FILT": 64,
+        "SWAP": 0
+      }
+    },
+    {
+      "start": 19.352,
+      "label": "LPT-024, RAND with octave drops",
+      "loop": "MGFW-01_LPT-024.wav",
+      "sets": {
+        "SEED": 42,
+        "DENS": 56,
+        "SIZE": 3,
+        "LEN": 3,
+        "GATE": 127,
+        "MIX": 127,
+        "MODE": 1,
+        "VARY": 40,
+        "PTCH": 6,
+        "REV": 0,
+        "FILT": 64,
+        "SWAP": 0
+      }
+    },
+    {
+      "start": 23.223,
+      "label": "LPR-004, FILL with a closing low-pass and swaps",
+      "loop": "MGFW-01_LPR-004.wav",
+      "sets": {
+        "SEED": 77,
+        "DENS": 88,
+        "SIZE": 4,
+        "LEN": 5,
+        "GATE": 96,
+        "MIX": 127,
+        "MODE": 2,
+        "VARY": 32,
+        "PTCH": 64,
+        "REV": 0,
+        "FILT": 28,
+        "SWAP": 64
+      }
+    },
+    {
+      "start": 27.093,
+      "label": "LPR-015, RAND with pitch and reversals",
+      "loop": "MGFW-01_LPR-015.wav",
+      "sets": {
+        "SEED": 21,
+        "DENS": 64,
+        "SIZE": 3,
+        "LEN": 4,
+        "GATE": 127,
+        "MIX": 127,
+        "MODE": 1,
+        "VARY": 64,
+        "PTCH": 24,
+        "REV": 48,
+        "FILT": 64,
+        "SWAP": 0
+      }
+    },
+    {
+      "start": 30.964,
+      "label": "LPX-001, RAND with octave drops",
+      "loop": "MGFW-01_LPX-001.wav",
+      "sets": {
+        "SEED": 42,
+        "DENS": 56,
+        "SIZE": 3,
+        "LEN": 3,
+        "GATE": 127,
+        "MIX": 127,
+        "MODE": 1,
+        "VARY": 40,
+        "PTCH": 6,
+        "REV": 0,
+        "FILT": 64,
+        "SWAP": 0
+      }
+    },
+    {
+      "start": 34.834,
+      "label": "LPR-036, RAND gated chops",
+      "loop": "MGFW-01_LPR-036.wav",
+      "sets": {
+        "SEED": 31,
+        "DENS": 72,
+        "SIZE": 1,
+        "LEN": 4,
+        "GATE": 50,
+        "MIX": 127,
+        "MODE": 1,
+        "VARY": 90,
+        "PTCH": 64,
+        "REV": 0,
+        "FILT": 64,
+        "SWAP": 0
+      }
+    },
+    {
+      "start": 38.705,
+      "label": "LPT-010, EVEN eighth-note stutter",
+      "loop": "MGFW-01_LPT-010.wav",
+      "sets": {
+        "SEED": 9,
+        "DENS": 48,
+        "SIZE": 4,
+        "LEN": 3,
+        "GATE": 127,
+        "MIX": 127,
+        "MODE": 0,
+        "VARY": 24,
+        "PTCH": 64,
+        "REV": 0,
+        "FILT": 64,
+        "SWAP": 0
+      }
+    },
+    {
+      "start": 42.575,
+      "label": "LPR-001, FILL with a closing low-pass and swaps",
+      "loop": "MGFW-01_LPR-001.wav",
+      "sets": {
+        "SEED": 77,
+        "DENS": 88,
+        "SIZE": 4,
+        "LEN": 5,
+        "GATE": 96,
+        "MIX": 127,
+        "MODE": 2,
+        "VARY": 32,
+        "PTCH": 64,
+        "REV": 0,
+        "FILT": 28,
+        "SWAP": 64
+      }
+    },
+    {
+      "start": 46.446,
+      "label": "LPR-004, RAND with pitch and reversals",
+      "loop": "MGFW-01_LPR-004.wav",
+      "sets": {
+        "SEED": 21,
+        "DENS": 64,
+        "SIZE": 3,
+        "LEN": 4,
+        "GATE": 127,
+        "MIX": 127,
+        "MODE": 1,
+        "VARY": 64,
+        "PTCH": 24,
+        "REV": 48,
+        "FILT": 64,
+        "SWAP": 0
+      }
+    },
+    {
+      "start": 50.316,
+      "label": "LPR-003, FILL with a closing low-pass and swaps",
+      "loop": "MGFW-01_LPR-003.wav",
+      "sets": {
+        "SEED": 77,
+        "DENS": 88,
+        "SIZE": 4,
+        "LEN": 5,
+        "GATE": 96,
+        "MIX": 127,
+        "MODE": 2,
+        "VARY": 32,
+        "PTCH": 64,
+        "REV": 0,
+        "FILT": 28,
+        "SWAP": 64
+      }
+    },
+    {
+      "start": 54.187,
+      "label": "LPR-004, FILL with a high-pass and pitch rise",
+      "loop": "MGFW-01_LPR-004.wav",
+      "sets": {
+        "SEED": 5,
+        "DENS": 72,
+        "SIZE": 3,
+        "LEN": 4,
+        "GATE": 127,
+        "MIX": 127,
+        "MODE": 2,
+        "VARY": 32,
+        "PTCH": 100,
+        "REV": 0,
+        "FILT": 112,
+        "SWAP": 0
+      }
+    }
+  ]
+}

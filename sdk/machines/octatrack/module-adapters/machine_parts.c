@@ -68,21 +68,35 @@ int machine_part_lifetime(machine_part_read read, void *context, uint32_t bank, 
     }
     return 0;
 }
-int machine_part_signature(machine_part_read read, void *context, uint32_t bank, const uint8_t sig[2], uint8_t lo, uint8_t hi)
+/* `where` 0: the first copy that holds the signature or cannot be read decides, as the removal check needs. Else every
+ * copy is read, and the track bits of each that holds it go into where[copy * 4 + part] (copy 0 a working Part, in RAM
+ * or its SRAM mirror; 1 a saved one): RETAINED with any, else UNKNOWN when a read failed. Either way the result is
+ * CLEAR exactly when no copy holds it and every read succeeded, so a host told where (IN USE, ep0.c) is told exactly
+ * when the removal is refused. */
+int machine_part_signature_where(machine_part_read read, void *context, uint32_t bank, const uint8_t sig[2], uint8_t lo, uint8_t hi,
+                                 uint8_t where[8])
 {
     uint32_t physical = bank >= 0x48000000u && bank < STOCK_RAM_END + UNCACHED ? bank - UNCACHED : bank;
     if (!read || !sig || (bank & 1u) || physical < 0x40000000u || physical > STOCK_RAM_END - (0x9504au + 4u * STRIDE)) return MACHINE_PART_UNKNOWN;
+    int unknown = 0, held = 0;
     for (unsigned region = 0; region < 4; ++region) {
         uint32_t base = region == 0 ? bank + 0x8ed80u : region == 1 ? bank + 0x9504au : region == 2 ? 0x100a4eceu : 0x100ab196u;
         for (unsigned part = 0; part < 4; ++part)
             for (unsigned track = 0; track < 8; ++track) {
                 uint8_t type, s[3];
                 uint32_t at = base + part * STRIDE;
-                if (!read(context, at + 0x22u + track, &type, 1)) return MACHINE_PART_UNKNOWN;
+                if (!read(context, at + 0x22u + track, &type, 1)) { if (!where) return MACHINE_PART_UNKNOWN; unknown = 1; continue; }
                 if (type >= 2u) continue;
-                if (!read(context, at + 60u + 30u * track, s, 3)) return MACHINE_PART_UNKNOWN;
-                if (s[0] == sig[0] && s[1] == sig[1] && s[2] >= lo && s[2] <= hi) return MACHINE_PART_RETAINED;
+                if (!read(context, at + 60u + 30u * track, s, 3)) { if (!where) return MACHINE_PART_UNKNOWN; unknown = 1; continue; }
+                if (s[0] == sig[0] && s[1] == sig[1] && s[2] >= lo && s[2] <= hi) {
+                    if (!where) return MACHINE_PART_RETAINED;
+                    where[(region & 1u) * 4u + part] |= (uint8_t)(1u << track), held = 1;
+                }
             }
     }
-    return MACHINE_PART_CLEAR;
+    return held ? MACHINE_PART_RETAINED : unknown ? MACHINE_PART_UNKNOWN : MACHINE_PART_CLEAR;
+}
+int machine_part_signature(machine_part_read read, void *context, uint32_t bank, const uint8_t sig[2], uint8_t lo, uint8_t hi)
+{
+    return machine_part_signature_where(read, context, bank, sig, lo, hi, 0);
 }

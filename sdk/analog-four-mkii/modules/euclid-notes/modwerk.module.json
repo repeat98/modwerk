@@ -1,0 +1,333 @@
+{
+  "schemaVersion": 3,
+  "id": "euclid-notes",
+  "name": "Scale Loom",
+  "version": "0.2.4-experimental",
+  "machine": "analog-four-mkii",
+  "category": "midi-usb",
+  "exclusive": false,
+  "author": {
+    "github": "dylthom",
+    "credits": [
+      "dylthom"
+    ]
+  },
+  "maintainers": [
+    "dylthom"
+  ],
+  "presentation": {
+    "label": "SCALE LOOM",
+    "family": "Euclidean note generator",
+    "summary": "Manual scale-constrained Euclidean pattern generation on an empty, stopped synth track.",
+    "overview": "Manual generator with adjustable accents, pitch intervals and gate length, with per-track settings saved in the project.",
+    "highlights": [
+      "Euclidean hits on the existing stock track length.",
+      "Scale and independent octave bounds.",
+      "One Generate action with optional randomized velocity and a result on VARY."
+    ],
+    "usage": [
+      "Stop playback, exit recording and select an empty synth track. Set its stock length.",
+      "Cycle NOTE to LOOM. Choose HITS, ROT, ROOT, SCALE and octave bounds.",
+      "Cycle NOTE to VARY. Set PITCH, LEN and velocity.",
+      "Turn knob J clockwise to generate. Stop after auditioning, then turn J clockwise to reroll pitches or counterclockwise to undo.",
+      "Save the project through the stock controls to recall the notes and generator settings."
+    ]
+  },
+  "access": {
+    "location": "Synth track NOTE page cycle. LOOM and VARY follow the two stock pages.",
+    "steps": [
+      "Select synth track T1\u2013T4 while stopped.",
+      "Cycle NOTE past the two stock pages to LOOM and VARY."
+    ],
+    "screenshots": [
+      "media/final-euclid.png",
+      "media/final-generated.png",
+      "media/final-running-blocked.png"
+    ]
+  },
+  "controls": [
+    {
+      "name": "ACC",
+      "default": 0,
+      "doc": "Knob A on LOOM. Accent every second, third or fourth hit in step order.",
+      "labels": [
+        "OFF",
+        "2",
+        "3",
+        "4"
+      ]
+    },
+    {
+      "name": "HOLD",
+      "default": 1,
+      "doc": "Knob E on LOOM. Number of consecutive hits sharing one pitch in SCALE mode, from 1 to 8.",
+      "labels": null
+    },
+    {
+      "name": "STEPS",
+      "default": 16,
+      "doc": "Read-only stock track length shown in the LOOM header.",
+      "labels": null
+    },
+    {
+      "name": "HITS",
+      "default": 4,
+      "doc": "Preferred count, 0\u201364. The preview and Generate use no more than the current track length.",
+      "labels": null
+    },
+    {
+      "name": "ROT",
+      "default": 0,
+      "doc": "Preferred rotation, 0\u201363. The preview and Generate wrap it to the current track length.",
+      "labels": null
+    },
+    {
+      "name": "ROOT",
+      "default": 0,
+      "doc": "C\u2013B scale root.",
+      "labels": null
+    },
+    {
+      "name": "SCALE",
+      "default": 1,
+      "doc": "Chromatic or nine musical scales.",
+      "labels": null
+    },
+    {
+      "name": "O-LO",
+      "default": 0,
+      "doc": "Lower octave offset, -5 to upper bound; zero starts at MIDI 60.",
+      "labels": null
+    },
+    {
+      "name": "O-HI",
+      "default": 0,
+      "doc": "Upper octave offset, lower bound to +5; zero ends at MIDI 71.",
+      "labels": null
+    },
+    {
+      "name": "VEL",
+      "default": 100,
+      "doc": "Fixed velocity 1\u2013127; inactive with random velocity enabled.",
+      "labels": null
+    },
+    {
+      "name": "V-RND",
+      "default": 0,
+      "doc": "Enable random velocity; OFF uses VEL.",
+      "labels": null
+    },
+    {
+      "name": "V-LO",
+      "default": 80,
+      "doc": "Minimum random velocity 1\u2013V-HI.",
+      "labels": null
+    },
+    {
+      "name": "V-HI",
+      "default": 120,
+      "doc": "Maximum random velocity V-LO\u2013127.",
+      "labels": null
+    },
+    {
+      "name": "LEN",
+      "default": 8,
+      "doc": "Knob H on VARY. Gate length in sixteenths of a track step. Choose native durations from 1/8 to 8 steps.",
+      "labels": null
+    },
+    {
+      "name": "PITCH",
+      "default": 0,
+      "doc": "Knob E on VARY. Select scale-randomized or fixed pitch.",
+      "labels": [
+        "SCALE",
+        "FIXED"
+      ]
+    },
+    {
+      "name": "NOTE",
+      "default": 60,
+      "doc": "Knob I on VARY. Fixed MIDI note from 0 through 127, available in FIXED mode.",
+      "labels": null
+    },
+    {
+      "name": "FROM",
+      "default": 1,
+      "doc": "Knob A on VARY. Select the synth track to copy settings from.",
+      "labels": [
+        "T1",
+        "T2",
+        "T3",
+        "T4"
+      ]
+    },
+    {
+      "name": "COPY",
+      "default": null,
+      "doc": "Turn knob B clockwise to copy FROM settings to the current track. Existing trigs are preserved.",
+      "labels": null
+    },
+    {
+      "name": "RESET",
+      "default": null,
+      "doc": "Turn knob D clockwise on VARY to reset the current track\u2019s generator settings. Its length and trigs are preserved.",
+      "labels": null
+    },
+    {
+      "name": "GENERATE",
+      "default": null,
+      "doc": "Turn knob J clockwise to generate on an empty synth track. In SCALE mode, another clockwise turn rerolls the untouched generation\u2019s pitches. Turn J counterclockwise to undo when available.",
+      "labels": null
+    },
+    {
+      "name": "STR",
+      "default": 24,
+      "doc": "Knob B on LOOM. Amount added to accented hits, capped at the active velocity ceiling. Single detents move one point. Fast turns cover more of the range.",
+      "labels": null
+    },
+    {
+      "name": "JUMP",
+      "default": 0,
+      "doc": "Knob I on VARY in SCALE mode. Maximum pitch jump in semitones, from 1 to 24, or OFF. Draws from reachable scale pitches and avoids consecutive repeats between groups when possible. The limit covers the last-to-first jump.",
+      "labels": null
+    }
+  ],
+  "compatibility": {
+    "releases": [
+      "1.56"
+    ],
+    "requires": [],
+    "conflicts": [],
+    "limitations": [
+      "The author reported SL16 project save and reload on an Analog Four MKII. Cold recovery was checked in the emulator.",
+      "Requires stopped transport and an empty synth track.",
+      "Use stock project saving to retain generator settings and notes."
+    ]
+  },
+  "platform": {
+    "kind": "elemod",
+    "core": "0.2",
+    "build": "build.json",
+    "events": [
+      "ev_tick",
+      "ev_project"
+    ],
+    "claims": []
+  },
+  "resources": {
+    "memoryBytes": 15285,
+    "fastBytes": 0,
+    "load": {
+      "display": "No audio-render work; UI task only",
+      "method": "static",
+      "conditions": "Static source-path assessment: ev_tick runs at about 20 Hz, reads the selected stock track length and checks the saved track record and lock counts while Undo is available. Generation, Reroll and Undo write at most 64 trigs in the UI task. CPU cycles and whole-device utilization were not measured."
+    }
+  },
+  "evidence": {
+    "tier": "author-hardware",
+    "moduleVersion": "0.2.4-experimental",
+    "sourceSha256": "0e5f4a94457ddc5931845c72bc3d78ee9df59dca6c3ac60153cea669f6d68d05",
+    "reports": [
+      "TESTING.md"
+    ],
+    "hardware": {
+      "model": "Analog Four MKII",
+      "release": "1.56",
+      "testedOn": "2026-11-28",
+      "tester": "dylthom",
+      "durationMinutes": null,
+      "summary": "On SL16, the author reported successful project save and reload after the requested two-track check. Generate/reroll and Undo appeared to work. A stock gate-length edit blocked further reroll and Undo.",
+      "limitations": [
+        "Author-reported results. Session duration and a separate reboot observation were not provided.",
+        "RESET, stock parameter-lock protection, and exact note and settings comparisons were verified in the emulator."
+      ]
+    },
+    "verifiedBy": null
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Host and emulator checks cover pitch reroll, undo and protection of edited notes. The author reported SL16 project save and reload on hardware.",
+    "documentation": {
+      "tutorial": {
+        "title": "Generate a test pattern",
+        "steps": [
+          "Stop playback, exit recording and select an empty synth track. Set its stock length.",
+          "Cycle NOTE to LOOM. Choose HITS, ROT, ROOT, SCALE and octave bounds.",
+          "Cycle NOTE to VARY. Set PITCH, LEN and velocity.",
+          "Turn knob J clockwise to generate. Stop after auditioning, then turn J clockwise to reroll pitches or counterclockwise to undo.",
+          "Save the project through the stock controls to recall the notes and generator settings."
+        ]
+      },
+      "screenshots": [
+        "media/final-euclid.png",
+        "media/final-generated.png",
+        "media/final-running-blocked.png"
+      ],
+      "captureRecord": "media/capture.json"
+    }
+  },
+  "license": {
+    "spdx": "GPL-3.0-or-later",
+    "file": "LICENSE",
+    "declaration": "Original engine, renderer, UI model and tests by dylthom, developed with Codex, under GPL-3.0-or-later."
+  },
+  "media": [
+    {
+      "path": "media/thumbnail.svg",
+      "kind": "thumbnail",
+      "caption": "Scale Loom thumbnail",
+      "alt": "Twenty Euclidean hits across 64 steps with independent pitch and velocity variation",
+      "credit": "dylthom",
+      "license": "GPL-3.0-or-later",
+      "source": "Original signal diagram by dylthom with Codex; not a hardware screenshot."
+    },
+    {
+      "path": "media/final-euclid.png",
+      "kind": "screenshot",
+      "caption": "On an empty, stopped synth track, cycle NOTE to LOOM: HITS sets how many notes, SCALE their pitches.",
+      "alt": "Analog Four MKII Scale Loom LOOM page",
+      "credit": "dylthom emulator documentation capture; Elektron interface",
+      "license": "LicenseRef-Elektron-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "emulator",
+        "release": "1.56",
+        "moduleVersion": "0.2.4-experimental",
+        "imageSha256": "6a9173aaee865610b34e1b6168d8138684433b1cd08d760a04563176dfa8be7f",
+        "setup": "Exact SL16 linked image in analog-emu dtboot revision 4177ad4. Firmware-rendered capture at 3\u00d7 native resolution."
+      }
+    },
+    {
+      "path": "media/final-generated.png",
+      "kind": "screenshot",
+      "caption": "Cycle NOTE to VARY and turn knob J clockwise to generate; turn it again to reroll the pitches, or back to undo.",
+      "alt": "Analog Four MKII Scale Loom confirmation on VARY",
+      "credit": "dylthom emulator documentation capture; Elektron interface",
+      "license": "LicenseRef-Elektron-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "emulator",
+        "release": "1.56",
+        "moduleVersion": "0.2.4-experimental",
+        "imageSha256": "6a9173aaee865610b34e1b6168d8138684433b1cd08d760a04563176dfa8be7f",
+        "setup": "Exact SL16 linked image in analog-emu dtboot revision 4177ad4. Firmware-rendered capture at 3\u00d7 native resolution."
+      }
+    },
+    {
+      "path": "media/final-running-blocked.png",
+      "kind": "screenshot",
+      "caption": "STOP FIRST means the sequencer is playing: press STOP, then generate.",
+      "alt": "Analog Four MKII Scale Loom playback guard on VARY",
+      "credit": "dylthom emulator documentation capture; Elektron interface",
+      "license": "LicenseRef-Elektron-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "emulator",
+        "release": "1.56",
+        "moduleVersion": "0.2.4-experimental",
+        "imageSha256": "6a9173aaee865610b34e1b6168d8138684433b1cd08d760a04563176dfa8be7f",
+        "setup": "Exact SL16 linked image in analog-emu dtboot revision 4177ad4. Firmware-rendered capture at 3\u00d7 native resolution."
+      }
+    }
+  ]
+}

@@ -5,6 +5,7 @@ import { forumLink, youTubeVideo } from './forum-links'
 import { YouTubeEmbed } from './YouTubeEmbed'
 import { splitMentions } from './forum-contract'
 import { profileHref } from '../routing'
+import { assetUrl } from '../hosting'
 import { Icon } from '../components/Icon'
 import { readHardwareReport, type HardwareReport } from './hardware-report'
 
@@ -47,10 +48,12 @@ function Paragraph({ children, ...props }: { children?: ReactNode }) {
 }
 
 const allowed = ['p','br','strong','em','del','a','code','pre','blockquote','ul','ol','li','h2','h3','hr']
-function PostMarkdown({ body }: { body: string }) {
-  return <Markdown remarkPlugins={[remarkGfm, remarkMentions, remarkVideos]} allowedElements={allowed} unwrapDisallowed
-    urlTransform={value=>forumLink(value)??''}
-    components={{p:Paragraph,code:({children})=><code>{typeof children==='string'?children.replace(/\n$/,''):children}</code>,a:({href,children,className,node})=>String(className??'').includes('forum-mention')&&mentionName(node)?<a className="forum-mention" href={profileHref(mentionName(node))}>{children}</a>:href?<a href={href} target="_blank" rel="noopener noreferrer nofollow">{children}</a>:<span>{children}</span>}}>{body}</Markdown>
+/** One of the site's own files, such as a module's card picture in a news mail (server/news-email-template.ts takes the same). */
+const sitePicture = (value: string) => /^\/[\w-]/.test(value) && !value.split(/[?#]/)[0].split('/').includes('..') ? assetUrl(value) : ''
+function PostMarkdown({ body, sitePictures = false }: { body: string; sitePictures?: boolean }) {
+  return <Markdown remarkPlugins={[remarkGfm, remarkMentions, remarkVideos]} allowedElements={sitePictures ? [...allowed, 'img'] : allowed} unwrapDisallowed
+    urlTransform={(value, key) => key === 'src' ? sitePictures ? sitePicture(value) : '' : forumLink(value) ?? ''}
+    components={{p:Paragraph,img:({src,alt})=>src?<img src={src} alt={alt??''} loading="lazy" decoding="async"/>:null,code:({children})=><code>{typeof children==='string'?children.replace(/\n$/,''):children}</code>,a:({href,children,className,node})=>String(className??'').includes('forum-mention')&&mentionName(node)?<a className="forum-mention" href={profileHref(mentionName(node))}>{children}</a>:href?<a href={href} target="_blank" rel="noopener noreferrer nofollow">{children}</a>:<span>{children}</span>}}>{body}</Markdown>
 }
 
 function HardwareReportSummary({ report }: { report: HardwareReport }) {
@@ -63,7 +66,8 @@ function HardwareReportSummary({ report }: { report: HardwareReport }) {
   </section>
 }
 
-export function ForumPostBody({ body }: { body: string }) {
+/** `sitePictures` shows pictures from the site's own files, for news mails the operator wrote; member posts never show them. */
+export function ForumPostBody({ body, sitePictures }: { body: string; sitePictures?: boolean }) {
   const report = readHardwareReport(body)
-  return <div className="forum-post-body">{report ? <><HardwareReportSummary report={report}/>{report.comment && <div className="forum-hardware-comment"><PostMarkdown body={report.comment}/></div>}</> : <PostMarkdown body={body}/>}</div>
+  return <div className="forum-post-body">{report ? <><HardwareReportSummary report={report}/>{report.comment && <div className="forum-hardware-comment"><PostMarkdown body={report.comment}/></div>}</> : <PostMarkdown body={body} sitePictures={sitePictures}/>}</div>
 }

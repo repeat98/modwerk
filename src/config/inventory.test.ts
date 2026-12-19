@@ -48,6 +48,8 @@ describe('the Octatrack hub', () => {
     rememberInventory('aa', { moduleIds: ['everb'], removedStockFx: [] }, '2026-10-12T10:00:00.000Z')
     rememberInventory('bb', { moduleIds: ['poly8', 'tapeecho'], removedStockFx: [] }, '2026-10-12T11:00:00.000Z')
     expect(lastInventory()).toEqual({ base: 'bb', moduleIds: ['poly8', 'tapeecho'], removedStockFx: [], at: '2026-10-12T11:00:00.000Z' })
+    rememberInventory('cc', { moduleIds: ['synth'], removedStockFx: [], runtimeGroups: [{ id: 'octatrack-machines', layout: 14 }] }, '2026-10-12T12:00:00.000Z')
+    expect(lastInventory()?.runtimeGroups).toEqual([{ id: 'octatrack-machines', layout: 14 }])
     expect(lastInventory('aa')?.moduleIds).toEqual(['everb'])
     store.set('modwerk.octatrack.last-seen', '{"cc":{"moduleIds":"broken","at":"2027"}}')
     expect(lastInventory()).toBeUndefined() // a damaged record shows as never seen
@@ -76,13 +78,12 @@ describe('the Octatrack hub', () => {
     expect(() => rememberInventory('aa', { moduleIds: [], removedStockFx: [] })).not.toThrow()
     expect(lastInventory()).toBeUndefined()
   })
-  it('steps the guided load from review through the trial to its result', () => {
+  it('steps the guided load from review through saving to its result', () => {
     expect(loadStep('ready', false, false)).toBe('review')
     expect(loadStep('ready', true, true)).toBe('loading') // preparing the packages
     expect(loadStep('sending', true, false)).toBe('loading')
-    expect(loadStep('trial', true, false)).toBe('trial')
-    expect(loadStep('finishing', true, false)).toBe('trial')
-    expect(loadStep('ready', true, false)).toBe('done') // kept, undone or failed: the link's notice says which
+    expect(loadStep('finishing', true, false)).toBe('saving')
+    expect(loadStep('ready', true, false)).toBe('done') // saved or failed: the link's notice says which
     expect(loadStep('idle', true, false)).toBe('done') // unplugged part way
   })
 })

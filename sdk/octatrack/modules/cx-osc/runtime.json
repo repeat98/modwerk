@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "contribute": [
+    {
+      "to": "ot_machines",
+      "order": 45,
+      "data": "cx_machine"
+    },
+    {
+      "to": "ot_machine_starts",
+      "order": 45,
+      "data": "cx_machine_start"
+    }
+  ]
+}

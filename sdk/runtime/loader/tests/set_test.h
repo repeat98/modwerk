@@ -27,8 +27,27 @@ static void set_make(void)
     id=112;begin(0,0,RUNTIME_NONE,0,0,0,0);set_append();
     id=117;begin(64,0,0,0,0,1,0x77);site(STOCK+192,6);set_append();
 }
+static void check_removal_extent(void)
+{
+    uint8_t package[50] = {'M', 'W', 'R', 'M', 0, 3};
+    CHECK(!runtime_set_removes(0, 0) && !runtime_set_removes(package, 27));
+    CHECK(runtime_set_removes(package, 28));
+    package[5] = 4;
+    CHECK(runtime_set_removes(package, 32));
+    put32(package + 8, 64);
+    CHECK(!runtime_set_removes(package, 32));
+    put32(package + 8, 0);
+    put32(package + 24, 1);
+    CHECK(!runtime_set_removes(package, 32));
+    put32(package + 24, 0);
+    package[5] = 5;
+    CHECK(!runtime_set_removes(package, 35) && runtime_set_removes(package, sizeof package));
+    put32(package + 32, 1);
+    CHECK(!runtime_set_removes(package, sizeof package));
+}
 static void set_checks(void)
 {
+    check_removal_extent();
     const struct mu_backend *s=&modwerk_runtime_set_backend;
     struct runtime_module *old0=live[0],*old1=live[1];
     uint8_t before[sizeof stock];memcpy(before,stock,sizeof stock);

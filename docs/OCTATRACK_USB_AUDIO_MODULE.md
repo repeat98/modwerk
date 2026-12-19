@@ -40,7 +40,7 @@ module limit.
 
 Two things it found in the emulator shape the rest:
 
-- **A reconnect must not undo the trial.** A lost USB session undoes an open load. The base therefore marks its
+- **Resume sync after the planned reconnect.** A lost USB session can interrupt a transfer. The base therefore marks its
   own reconnect: the bus reset that follows undoes nothing, and the reconnect is over only when the host has
   reset the bus and then reached the vendor interface. A host that does not come back in time counts as unplugged.
 - **The base walks these hooks' rows itself.** Through the loader's dispatch code the USB interrupt left module
@@ -57,9 +57,9 @@ Two things it found in the emulator shape the rest:
    unit. Once no base links USB Audio in, the site can become an ordinary resting site event.
 2. **SET_INTERFACE and GET_INTERFACE.** The prototype leaves them as stock sites of the function's own
    (`0x4001dd04`, `0x4001d824`, and the EP0 page at `0x4001d4b2`). Decide per site: base-owned event or the package's.
-3. **Memory.** The module's bss (the ring, up to 96 KiB) comes from the 768 KiB runtime pool. Check the
+3. **Memory.** The module's bss (the ring, up to 96 KiB) comes from the 2 MiB runtime pool. Check the
    controller's alignment and addressing needs for the isochronous buffers and transfer descriptors against pool
-   memory, and what the largest layout leaves for a set of 24 modules.
+   memory, and what the largest layout leaves for a full set.
 4. **The POST layout's gain curve** (`usb_post.py`) is 256 stock words a linked base reads from the owner's own OS.
    The package takes the computed quarter sine instead (owner, 20 November 2026), the curve `usb_post.py` checks
    the stock table against and accepts within 64 of 2^23; a stem's level can differ from a linked base's by at most
@@ -78,17 +78,16 @@ Two things it found in the emulator shape the rest:
 
 ## Sync
 
-- Adding, removing or changing the advertised channel format ends in a reconnect. The site's link already waits for a unit to come
-  back after a base update; here it reads USB FUNCTION, waits for the reconnect to settle and goes on with the
-  self-test, Keep or Undo on the same trial.
-- An Undo, a failed self-test and a power cycle each put the earlier configuration back, with a reconnect of
-  their own.
+- Adding, removing or changing the advertised channel format reconnects USB.
+  The site checks the session, transaction, generation and active digest before
+  continuing. Sync finishes when the Octatrack confirms the card save.
+- An interrupted transfer can restore the earlier configuration and reconnect
+  a second time. Check Status before retrying.
 - A panel format change waits until playback stops and the card leaves USB Disk Mode.
 
 ## Site
 
-Remove the special cases listed under Today. Each layout installs the same package. Existing sets retain their layout for migration. The module counts toward `SET_MODULE_LIMIT`: a set that holds 24 others and USB
-Audio then loads and shows but is not synced until trimmed, as any set over the limit. `base-variants.ts` keeps
+Remove the special cases listed under Today. Each layout installs the same package. Existing sets retain their layout for migration. USB Audio counts as one module toward `SET_MODULE_LIMIT`. A saved set above the limit opens with all its modules and can sync once trimmed. `base-variants.ts` keeps
 only what the transition needs.
 
 ## Moving the units over
@@ -117,33 +116,61 @@ browser open. The [hardware record](verification/2026-11-20-octatrack-usb-audio-
 
 1. Bring `base/usb-audio-module` onto current `main`, add the frame event, and run its emulator verifier.
 2. Build USB Audio (20 channels first) as a package against a development twin; verify in the emulator, then on a
-   unit: enumerate at both speeds, record, add and remove during a trial, Undo, power cycle, the Windows case.
+   unit: enumerate at both speeds, record, add, remove, recover after interruption, power cycle, the Windows case.
 3. The other five layouts and the SETTINGS page.
 4. The site: package selection, the reconnect in the Load dialog, the limit, the special cases out.
 5. The base without reserve and variants on `base/octatrack-next`, with the transition, a draft until
    extensively tested on a unit.
 
-## USB input in the 0.8 draft
+## USB input (USB Audio 0.4.0)
 
 **PROJ → MODWERK → SETTINGS → USB AUDIO → INPUTS** offers OFF, AB, CD
 and ABCD for a computer host. OFF is the default. AB and CD use the same
 stereo USB format and select where channels 1/2 arrive. ABCD assigns host
-channels 1–4 to the four inputs. The input stream and its implicit feedback
-are available at high speed. Full speed and Outbox keep their output layouts.
+channels 1–4 to the four inputs. The input stream is available at high
+speed. Full speed and Outbox keep their output layouts.
 When a block is unavailable, the affected inputs read from the jacks.
 
-The development base owns the frame-transfer interrupt. Its guarded DMA
+### The input stream's clock (USB Audio 0.4.1)
+
+The controller has four endpoint pairs: EP0 control, EP1 mass storage, EP2 MIDI, EP3 audio. No IN endpoint is
+left for explicit feedback, and mass storage stays (owner, 24 November 2026). Up to 0.4.0, EP3 OUT was
+asynchronous and EP3 IN was marked as its implicit feedback. Windows' `usbaudio2` supports neither an asynchronous
+OUT without an explicit feedback endpoint nor implicit feedback
+([Microsoft](https://learn.microsoft.com/en-us/windows-hardware/drivers/audio/usb-2-0-audio-drivers)). Windows 10
+refused the audio function with Code 10 when INPUTS was on (reported 24 November 2026).
+
+From 0.4.1, EP3 OUT is **adaptive** (`bmAttributes` 0x09) and EP3 IN is a plain asynchronous data endpoint (0x05),
+as it is with INPUTS OFF. The host sends the nominal rate on its own clock: Linux's `snd-usb-audio` does so for an
+adaptive sink and uses no implicit feedback for it. Apple's
+[TN3190](https://developer.apple.com/documentation/technotes/tn3190-usb-audio-device-design-considerations) defines
+an adaptive endpoint as one that adapts to the host's rate and singles out only adaptive IN; macOS has not run 0.4.1. The unit absorbs the difference to its crystal in `usb_audio_input_trim.c`. Once a
+block, before the block goes to the DSP, it averages the ring's fill over about 1.5 s. It holds that average within
+2 frames of the fill seen over the first 1.5 s after the cushion filled. Past that band, one block reads 17 ring frames (or 15) for its 16,
+interpolated across the block with a four-point Catmull-Rom curve, and the reader moves one frame. Trims are at least 64 blocks (23 ms) apart.
+Every other block is copied bit for bit. On the owner's MKII with Windows 11 (24 and 25 November 2026) the host ran 56 to 58 ppm fast, about 2.5 trims a second. Each trim is a
+pitch change of 1/16 for 0.36 ms. Vendor request 0x56 reports the trims as a sixteenth long, absorbed << 16 | repeated.
+
+If input goes silent, leave the stream open and read the counters before unplugging (#2421).
+Run `npm run device -- do 'usb-input w500 usb-input'` over the USB bridge. Compare `in_pkts` (packets retired),
+`in_produced` (frames into the ring), `in_consumed` (frames to the DSP), `in_reprimes` (restarts of the endpoint)
+and `in_err` between the two readings. The command reads the 64-byte Modwerk reply, including the absorbed and
+repeated frame counts. The imported `usb_counters.py --in` expects a different counter layout.
+
+Base 0.8.1 owns the frame-transfer interrupt. Its guarded DMA
 scheduler sends a staged input block to core 0 before an FX loader packet
-when both are due. The two transfers use disjoint DSP ranges. The RX hook
+when both are due; from 0.8.4 a streaming effect's block goes between them
+(`stream_probe.py` scheduler). The transfers use disjoint DSP ranges. The RX hook
 consumes the block marker once so a closed stream or a skipped transfer
 leaves the analog input intact. The base gives USB priority on the crossbar
 while a duplex configuration is selected and restores its previous values
 when that configuration leaves.
 
-Build the cumulative draft with `npm run octatrack:base -- --beta --stock OS.bin --out /private/tmp/new-build-dir`.
-The output directory includes `usb-audio-input.mwrm`, the optional stock-free RAM trial package.
-The draft base also accepts the existing output-only 0.3.0-experimental package.
-For panel automation, build a development twin with the same USB and DSP flags plus `--dev`.
+USB Audio 0.4.1-experimental publishes this duplex package (`scripts/octatrack-usb-audio-release.py`).
+It reports inventory kind 9. The 0.4.0 package (kind 8, `configurable-0.4`) and the output-only 0.3.0
+package (kind 7, `configurable-0.3`) stay published in the package manifest, so the site replaces them on
+the next sync and checks how much memory they occupy during replacement. `npm run octatrack:base -- --beta --stock OS.bin --out DIR` still writes the same
+package as `usb-audio-input.mwrm`. For panel automation, build a development twin with the same USB and DSP flags plus `--dev`.
 Use the existing
 [USB tools](../sdk/machines/octatrack/hw/README.md) to capture counters,
 routing and underruns on a unit.

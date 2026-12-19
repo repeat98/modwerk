@@ -1,0 +1,55 @@
+{
+  "module": "cassettebox",
+  "version": "0.1.0-experimental",
+  "base": "development twin 117eb07f of base ddb56b72, MKII, OS 1.40C",
+  "scene": "the bank, pattern and Part the unit was on, transport stopped (test:procedure)",
+  "seconds": 8,
+  "measuredAt": "2026-12-07T01:10:47.082Z",
+  "tracks": [
+    "T1",
+    "T3",
+    "T6",
+    "T7"
+  ],
+  "rest": 0,
+  "first": 0,
+  "each": 0,
+  "points": [
+    87.8,
+    87.5,
+    87.3,
+    87.5,
+    87.8
+  ],
+  "adds": [
+    -0.3,
+    -0.5,
+    -0.3,
+    0
+  ],
+  "admission": [
+    {
+      "pattern": "empty",
+      "number": 2,
+      "track": "T1",
+      "seconds": 8,
+      "admitted": true,
+      "frameMax": 37.7,
+      "frame": 27.7,
+      "dropped": 0,
+      "stalls": 0
+    },
+    {
+      "pattern": "medium",
+      "number": 1,
+      "track": "T1",
+      "seconds": 8,
+      "admitted": true,
+      "frameMax": 90.4,
+      "frame": 51.1,
+      "dropped": 0,
+      "stalls": 0
+    }
+  ],
+  "notes": []
+}

@@ -1,4 +1,4 @@
-"""scripts/octatrack-qualify.py's parts that never touch a unit: the Keep guard, machine packages and their rows, and the
+"""scripts/octatrack-qualify.py's parts that never touch a unit: the card write guard, machine packages and their rows, and the
 TESTING.md entry."""
 import importlib.util
 import json
@@ -128,7 +128,8 @@ class UnitSteps(unittest.TestCase):
         with mock.patch.object(qualify, 'send', side_effect=lambda s: sent.append(s) or ''), \
              mock.patch.object(qualify, 'part_copy', return_value=saved):
             self.assertTrue(qualify.save_part(1, saved))
-        self.assertIn('FUNC+PART w600 UP w150 UP w150 UP w150 DOWN w150 DOWN w200 YES', sent[0])
+        # device.mjs's savepart step: SAVE from the Part menu, opened the MKII's or the MKI's way (#2099)
+        self.assertEqual(sent[0].split()[-1], 'savepart')
         with mock.patch.object(qualify, 'send', return_value=''), mock.patch.object(qualify, 'part_copy', return_value=bytes(6322)):
             self.assertFalse(qualify.save_part(1, saved))
 
@@ -164,11 +165,49 @@ class Emulator(unittest.TestCase):
         self.assertIn("until(lambda: mem(0x800065bd, 2) == bytes([bank, pattern]), 20)", source)
 
 
+class Session(unittest.TestCase):
+    def test_a_port_number_reaches_the_session_over_tcp(self):
+        # Windows Python has no AF_UNIX: there the session listens on a port (MODWERK_DEV_SOCKET=47812).
+        import socket, threading
+        server = socket.create_server(('127.0.0.1', 0))
+        self.addCleanup(server.close)
+        heard = []
+
+        def answer():
+            conn, _ = server.accept()
+            with conn:
+                heard.append(conn.makefile().readline())
+                conn.sendall(b'part 1, stopped\n')
+        threading.Thread(target=answer, daemon=True).start()
+        with mock.patch.object(qualify, 'SOCKET', str(server.getsockname()[1])):
+            self.assertEqual(qualify.send('ui'), 'part 1, stopped\n')
+        self.assertEqual(heard, ['ui\n'])
+
+    def test_a_path_stays_a_unix_socket(self):
+        self.assertEqual(qualify.session_address('/tmp/modwerk-dev.sock'), '/tmp/modwerk-dev.sock')
+        self.assertEqual(qualify.session_address('47812'), ('127.0.0.1', 47812))
+
+
 class Qualify(unittest.TestCase):
-    def test_it_starts_only_once_the_keeps_are_acknowledged(self):
+    def test_explicit_install_and_uninstall_during_qualification(self):
+        def exercise(args, pkgs, install, uninstall):
+            failures = []
+            install(pkgs)
+            uninstall(pkgs, failures)
+            self.assertEqual(failures, [])
+
+        with (mock.patch.object(sys, 'argv', ['octatrack-qualify.py', '--writes-ok', 'x.mwrm']),
+              mock.patch.object(qualify, 'package', return_value=dict(path='x.mwrm')),
+              mock.patch.object(qualify, 'run', side_effect=exercise),
+              mock.patch.object(qualify, 'finish'),
+              mock.patch.object(qualify, 'send') as send):
+            qualify.main()
+        self.assertEqual(send.call_args_list, [mock.call('install x.mwrm'), mock.call('uninstall x.mwrm')])
+
+    def test_it_starts_only_once_the_writes_are_acknowledged(self):
         with mock.patch.object(sys, 'argv', ['octatrack-qualify.py', 'x.mwrm']), mock.patch.object(qualify, 'send', side_effect=AssertionError('reached the unit')):
             with self.assertRaises(SystemExit) as c: qualify.main()
-        self.assertIn('--keeps-ok', str(c.exception))
+        self.assertIn('--writes-ok', str(c.exception))
 
     def test_it_finds_the_chooser_name_of_a_package(self):
         names = ['FILTER', 'SPECTRUM79', 'RINGMOD_SC', 'BBD_DELAY']
@@ -179,7 +218,7 @@ class Qualify(unittest.TestCase):
 
     def test_the_entry_says_what_ran_and_what_it_leaves_out(self):
         reading = dict(cpu=40, core1=300, core1_peak=420, core0=0, core0_peak=0, admit_ms=180)
-        result = dict(args=['--keeps-ok', 'everb.mwrm'], crash=False, failures=[], parts=[2, 3, 4, 1, -2],
+        result = dict(args=['--writes-ok', 'everb.mwrm'], crash=False, failures=[], parts=[2, 3, 4, 1, -2],
                       packages=[dict(file='0.1.2-experimental.mwrm', name='E-Verb', sha256='5f' * 32)],
                       modules=[dict(name='E-VERB', slot='FX2', T1=reading, T5='refused')],
                       together=dict(reading, placed=['E-VERB', None]), soak=[reading, dict(reading, core0_peak=510)])
@@ -198,3 +237,31 @@ class Qualify(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class UsbReconnect(unittest.TestCase):
+    """A USB function's install or removal takes the unit off USB for a moment: requests wait for it, keys never repeat."""
+    def run_send(self, sequence, replies):
+        asked = []
+        clock = iter(range(0, 1000, 2))
+        with mock.patch.object(qualify, 'ask', side_effect=lambda s: asked.append(s) or replies.pop(0)), \
+             mock.patch.object(qualify.time, 'monotonic', side_effect=lambda: next(clock)), \
+             mock.patch.object(qualify.time, 'sleep'), mock.patch.object(qualify, 'log'):
+            return qualify.send(sequence), asked
+
+    def test_a_request_waits_while_the_unit_is_away(self):
+        away = 'error: Bench: err the unit is away\n'
+        reply, asked = self.run_send('STOP w300', [away, away, 'ok\n'])
+        self.assertEqual((reply, asked), ('ok\n', ['STOP w300'] * 3))
+
+    def test_a_read_cut_off_half_way_goes_again_but_keys_do_not(self):
+        gone = 'error: Bench: err the unit went away: [Errno 5] Input/Output Error\n'
+        reply, asked = self.run_send('mem:0x40ae8eb4:4', [gone, '00000001\n'])
+        self.assertEqual(len(asked), 2)
+        with self.assertRaises(RuntimeError):
+            self.run_send('PLAY w300', [gone, 'ok\n'])
+
+    def test_it_gives_up_after_its_deadline(self):
+        away = 'error: Bench: err the unit is away\n'
+        with self.assertRaises(RuntimeError):
+            self.run_send('STOP w300', [away] * 100)

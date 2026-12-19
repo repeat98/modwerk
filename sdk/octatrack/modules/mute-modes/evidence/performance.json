@@ -1,31 +1,32 @@
 {
   "schema": 1,
   "module": "mute-modes",
-  "version": "0.2.2-experimental",
+  "version": "0.2.5-experimental",
+  "sourceSha256": "0f9d184f9742c84fc2e4f0b0f56115c780ed5f357234828dd3e688e14b6dc4af",
   "kind": "coldfire",
   "cycles": {
     "unit": "cycles/event",
-    "static": 3440,
-    "measured": 390,
+    "static": 14000,
+    "measured": 8048,
     "budget": 95778,
-    "method": "Conservative V4 core-path bounds (16 cycles per ordinary instruction) from the native probe of the 0.2.2 source (evidence/probes.json, 4,353,132 executed cases; the hold adds three instructions to the SC_KEY frame path and nine to the plain one, and the probe checks the hold kept after KEY moves away, the hold taken from an OT frame into each soft mode, and its release on unmute). Event: one pass of the frame hook, once per 16-sample block; at most 3,440 (SC_KEY variant, OTFX; 2,176 plain). The per-trig hooks are separate events of at most 352 each (fresh bind); all eight tracks triggering in one block add at most 13,184, which tests.qualification counts per block (16,624). 390 is the largest measured MCF5206E model path. Budget: one 362.8 us frame at 264 MHz. Not chip wall-clock timing."
+    "method": "Measured on 0.2.5-experimental's native code (Zac-Kyoti/octatrack-kyoti-fw d72b49c), which changes `pre` (NEIGHBOR chains, THRU / PICKUP dry cut, one silenced set VSIL for every hook), the trig hooks and adds `lockflags` at 0x4000c42c. Static: a conservative bound for one pass of the frame hook `pre` in the plain unit (1,134 B), 875 instructions at 16 cycles each: every instruction of every path counted once even where paths exclude each other, each loop at its maximum (eight tracks, seven NEIGHBOR steps per chain end), stock's note-off callee excluded, from the unit's disassembly (m68k-elf-objdump). The SC_KEY unit adds the key scan and the chain spread (eight records, seven spread passes). Measured: the most instructions one pass of the hook took in the flood runs below (503, timed from 0x40004dc6 to 0x40004dcc, including stock's note-off calls), priced at the same 16 cycles. The per-trig hooks are shorter than in 0.2.4: each tests one byte (VSIL); `lockflags` runs once per sounding trig (at most 18 instructions). Budget: one 362.8 us frame at 264 MHz. Emulator instruction counts, not chip wall-clock timing."
   },
   "load": {
     "frameUs": 362.8,
-    "stockLongestUs": null,
-    "moduleLongestUs": null,
-    "stockIdlePercent": null,
-    "moduleIdlePercent": null,
-    "method": "No physical cfmeter.py stock/module interrupt and idle capture for 0.2.2; no model values substituted."
+    "stockLongestUs": 168.3,
+    "moduleLongestUs": 168.1,
+    "stockIdlePercent": 54.87,
+    "moduleIdlePercent": 54.62,
+    "method": "Measured on 0.2.5-experimental's native code (Zac-Kyoti/octatrack-kyoti-fw d72b49c), which changes `pre` (NEIGHBOR chains, THRU / PICKUP dry cut, one silenced set VSIL for every hook), the trig hooks and adds `lockflags` at 0x4000c42c. Emulator, not hardware: ot_emu --mkii --dsp --frame (the ColdFire port, SHA-256 87d73ccf..., the binary of Direct Jump Kyoti's record), 3 Dec 2026, the 0.2.3 record's method and scripts unchanged. Two native static-stock images: the original MAIN OS 1.40C (164f3122...) and the module-alone image with every stock effect kept (2fd6d58b...), which links Mute Modes' plain unit (1,134 B at 0x400d6b80, the author's bytes). It is built from 0.2.3's vendored octabam tree with the 0.2.5 sources: the same build from current main's tree booted neither DSP under the port with 0.2.4's sources either, so that tree's static build is not this record's. The same 15 s on both from PLAY: one three-byte message every ms on channels 1-8 (notes on, notes off and CCs, 1,000 a second) plus a MIDI clock byte every 10 ms (250 BPM), Direct Jump Kyoti's flood except that its CC 49, 50 and 51 (track mute, solo and cue) are sent as CC 46-48; A01 edited in RAM with trigs on audio tracks 1-5 and MIDI track 1, T1-T4 muted by FUNC + track key before PLAY and T4 toggled every second; A02 (Part 2) cued at 3.5 s and A01 at 9.5 s, STOP at 6.6 s and PLAY at 7.6 s; on the module image MUTE MODE OTFX-T written in RAM (GATE 0x800000dc = 1) and OT from 11.6 to 12.6 s. Longest frame interrupt: the most instructions between the frame handler's entry (0x4000aad4) and its epilogue 0x4000d9a6, priced at 362.8 / 63,840 us an instruction: 29,622 stock, 29,587 with the module (-35, -0.1% of the frame). Idle: the port's own share, 100 x (1 - executed instructions / (3,990 x elapsed samples)). The same pair in each MUTE MODE (OT, OTFX-T, DT-T, OTFX), with and without the events and under the unchanged flood, 12 pairs: the longest frame interrupt moves by -3,057 to +1,786 instructions (-17.4 to +10.2 us) against the stock run of the same input, and idle falls by 0.02 to 0.64 points (OTFX, flood.py). The frame hook itself (0x40004dc6 to 0x40004dcc, every pass): at most 503 instructions, a mean of 14 (OT) to 225 a frame, against stock's one. The longest frame is set by stock work whose timing the module shifts, so its difference is not the hook's cost alone."
   },
   "stress": {
-    "floodMessagesPerSecond": null,
-    "clockBpm": null,
-    "seconds": null,
-    "stuckNotes": null,
-    "hangs": null,
-    "dropped": null,
-    "droppedExplanation": "No physical flood/audio stress run of 0.2.2. The author's 10-minute functional hardware run of the tested image is in TESTING.md; it is not a stress run."
+    "floodMessagesPerSecond": 1000,
+    "clockBpm": 250,
+    "seconds": 15,
+    "stuckNotes": 0,
+    "hangs": 0,
+    "dropped": 0,
+    "droppedExplanation": "Measured on 0.2.5-experimental's native code (Zac-Kyoti/octatrack-kyoti-fw d72b49c), which changes `pre` (NEIGHBOR chains, THRU / PICKUP dry cut, one silenced set VSIL for every hook), the trig hooks and adds `lockflags` at 0x4000c42c. Emulator, not hardware, the run above on the module image (OTFX-T): 15,000 three-byte messages and 1,500 clock bytes, with the STOP, the two Part changes and the MUTE MODE bypass during the flood. Dropped: counted at the MIDI thread's handlers (note on 0x4000e018, note off 0x4000db98, CC 0x4000e79c, clock 0x40005a48): every type's entries were at least the messages sent (84 and 90 more note-on and note-off entries, as on the original OS), none missing, here and in every other run (stock and module). Hangs: frames advanced every second (2,984 or more a second in every run) to the end. Stuck notes: no samples are loaded and the port does not capture MIDI OUT, so audible stuck notes could not be observed. After the flood, with every mute, solo and cue cleared, the module's own state was empty (UNHELD 0xff, SHADOW 0)."
   },
   "hardwareEvidence": {
     "status": "reported",

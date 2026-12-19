@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "machine": "analog-rytm-mkii",
+  "moduleId": "dice-lock",
+  "moduleVersion": "0.1.0-experimental",
+  "firmware": "1.74",
+  "capturedAt": "2026-12-03T20:00:00Z",
+  "imageSha256": "a598dc90ac6a9cf1bf3ecf26ee57b7b2e288658318faeae7b032d9fd111c7445",
+  "build": "Modwerk's linker (scripts/link-image.mjs): the Modwerk development base (plain variant, main 7e55ba8ac) + this folder's DICE LOCK 0.1.0-experimental, materialised against stock OS 1.74, --version DL29",
+  "unit": {
+    "model": "Analog Rytm MKII",
+    "boot": "RAM boot over the development link (rytm_link.py ramboot); the flash held the development base DV01",
+    "owner": "chevyone"
+  },
+  "conditions": "The author's unit, the project already open on pattern A01, track 10 (OH) selected, then the link's key steps below. Frames are the unit's own 128x64 screen read over the link (rytm_link.py screen) at 3x, unmodified.",
+  "captures": [
+    {
+      "path": "media/window-stepped.png",
+      "frame": "t-flt.png",
+      "plan": "rytm_link.py steps \"PLAY w800 FLTR w500 +PUSH_E w300 encLEVEL+1 (x10, w60 apart) w300 png:t-flt.png w2500 -PUSH_E\"",
+      "sha256": "d44b950eb600196c92dc9f44d0f8d945e6c4d3aadcd8f00783db8794063f0148"
+    },
+    {
+      "path": "media/window-tun.png",
+      "frame": "t-src.png",
+      "plan": "rytm_link.py steps \"SRC w500 +PUSH_A w300 encLEVEL+1 (x10, w60 apart) w300 png:t-src.png w2500 -PUSH_A\"",
+      "sha256": "30753d140ab0b5c57468272636f1feb2b7e1d5553b486dda87712ad05b7150a6"
+    }
+  ]
+}

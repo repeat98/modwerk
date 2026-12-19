@@ -64,19 +64,43 @@ int main(void)
     CHECK(modwerk_fxmap_read == 4 && !strcmp(name, "Hundred") && modwerk_test_map.e[127].layout == 3);
     CHECK(modwerk_fxmap_handle(0x09u) == 9 && modwerk_fxmap_handle(0x99u) == 99 && modwerk_fxmap_handle(0x100u) == 100 &&
           modwerk_fxmap_handle(0x127u) == 127 && !modwerk_fxmap_module(27));
+    /* The handle cache: a reassignment (a write and a seal) is answered at once, and so is an entry written before
+     * its seal (a project load), whatever was asked before. */
+    CHECK(modwerk_fxmap_handle(0x99u) == 99 && modwerk_fxmap_handle(0x55u) == -1);
+    modwerk_fxmap_assign(99, 0x55u, 1, "Moved");
+    CHECK(modwerk_fxmap_handle(0x99u) == -1 && modwerk_fxmap_handle(0x55u) == 99);
+    put(&modwerk_test_map.e[99], 0x99u, 1, "Back");                        /* unsealed, as a load writes */
+    CHECK(modwerk_fxmap_handle(0x99u) == 99 && modwerk_fxmap_handle(0x55u) == -1);
+    modwerk_fxmap_assign(99, 0x99u, 1, "Ninety-nine");
+    /* Damage that leaves the generation (a bad battery): found by the whole check within a second of DTIM3, however
+     * few or many calls came between. */
+    CHECK(modwerk_fxmap_module(99) == 0x99u);                                /* the last seal checked */
+    unsigned before = checks;
+    modwerk_test_map.e[100].module = 0x77u;                                 /* the sum no longer matches */
+    modwerk_test_now += CHECK_EVERY / 2u;
+    CHECK(modwerk_fxmap_module(100) == 0x77u);                              /* half a second: not checked yet */
+    modwerk_test_now += CHECK_EVERY / 2u;
+    CHECK(modwerk_fxmap_module(100) != 0x77u && checks == before + 2u);     /* a second: reseeded */
+    modwerk_fxmap_assign(9, 0x09u, 1, "Nine");
+    modwerk_fxmap_assign(99, 0x99u, 1, "Ninety-nine");
+    modwerk_fxmap_assign(100, 0x100u, 2, "Hundred");
+    modwerk_fxmap_assign(127, 0x127u, 3, "Last");
     /* Where a handle is named (the MISSING page): the current bank first, a working Part before a saved copy. */
-    unsigned bank, part, track;
-    CHECK(!modwerk_fxmap_where(99, &bank, &part, &track));
+    /* The slot it names (FX1 T1-T8, then FX2) and how many slots name it in all, working and saved, in every bank. */
+    unsigned bank, part, slot, places;
+    CHECK(!modwerk_fxmap_where(99, &bank, &part, &slot, &places) && !places);
     modwerk_test_banks[2][5][9] = 99;                                         /* bank C, saved Part 2, FX2 T2 */
-    CHECK(modwerk_fxmap_where(99, &bank, &part, &track) == 2 && bank == 2 && part == 1 && track == 1);
+    CHECK(modwerk_fxmap_where(99, &bank, &part, &slot, &places) == 2 && bank == 2 && part == 1 && slot == 9 && places == 1);
     modwerk_test_banks[6][3][4] = 99;                                         /* bank G, working Part 4, FX1 T5 */
-    CHECK(modwerk_fxmap_where(99, &bank, &part, &track) == 2 && bank == 2);   /* bank order: C before G */
+    CHECK(modwerk_fxmap_where(99, &bank, &part, &slot, &places) == 2 && bank == 2 && places == 2); /* bank order: C before G */
     modwerk_test_bank_now = 6;
-    CHECK(modwerk_fxmap_where(99, &bank, &part, &track) == 1 && bank == 6 && part == 3 && track == 4);
-    modwerk_test_banks[6][3][4] = 0, modwerk_test_bank_now = 15;
-    CHECK(modwerk_fxmap_where(99, &bank, &part, &track) == 2 && bank == 2);   /* the current bank last of all: still found */
+    CHECK(modwerk_fxmap_where(99, &bank, &part, &slot, &places) == 1 && bank == 6 && part == 3 && slot == 4 && places == 2);
+    modwerk_test_banks[6][7][12] = 99;                                        /* and its saved copy, on FX2 T5 */
+    CHECK(modwerk_fxmap_where(99, &bank, &part, &slot, &places) == 1 && slot == 4 && places == 3); /* working first */
+    modwerk_test_banks[6][3][4] = 0, modwerk_test_banks[6][7][12] = 0, modwerk_test_bank_now = 15;
+    CHECK(modwerk_fxmap_where(99, &bank, &part, &slot, &places) == 2 && bank == 2 && places == 1); /* the current bank last of all: still found */
     modwerk_test_bank_now = 99;                                                    /* no project: from bank A */
-    CHECK(modwerk_fxmap_where(99, &bank, &part, &track) == 2 && bank == 2);
+    CHECK(modwerk_fxmap_where(99, &bank, &part, &slot, &places) == 2 && bank == 2 && slot == 9);
     if (failures) { fprintf(stderr, "%u handle map checks failed\n", failures); return 1; }
     puts("Octatrack handle map: ids 9, 99, 100 and 127 saved to project.work and loaded back passed.");
     return 0;

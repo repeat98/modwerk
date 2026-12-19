@@ -1,0 +1,1 @@
+The played part of a sound clip's waveform prints in solid ink again: on a module sleeve the bars you have heard turn black, and in the forum's dark players they turn the full accent colour, instead of staying the same grey as the bars still to come.

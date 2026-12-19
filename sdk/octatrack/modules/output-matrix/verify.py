@@ -34,6 +34,15 @@ CUE, 2/3 MAIN, 4/5 PHONES):
      MATRIX with and without CUE MUTES TRACK; the current bank's power-cycle
      copies of the Parts; track 8 as the master (never cued, no cue level);
      CC 51 out for each track a switch into NORMAL cues.
+ 12. the metronome (MASTER off, T1 OFF, CUE and MAIN VOLUME 127): in MATRIX
+     PHONES clicks at PHONES VOLUME, (v/127)^2 of the CUE click (64; 0 is
+     silent), CUE and MAIN unchanged; outside MATRIX PHONES VOLUME changes
+     nothing (bit for bit); no valid record plays PHONES at CUE VOLUME;
+ 13. the project file (the fixture's project, rewritten on a copy of its
+     card): a project without #METRONOME_PHONES_VOLUME takes its
+     METRONOME_CUE_VOLUME, one with the line takes the line; PROJECT > SAVE
+     writes the line after METRONOME_MAIN_VOLUME, and loading that saves's
+     card restores the value; a power cycle keeps it.
 What it cannot see: hardware timing, the analogue jacks, other modules.
 """
 import json
@@ -195,6 +204,7 @@ def main():
            frames=160, audio=tone)
         conv = conversion_jobs(run, pool, work)
         mx = matrix_jobs(run, pool, work)
+        met = metronome_jobs(run, pool, work)
     res = {t: j.result() for t, j in jobs.items()}
 
     print("verify output-matrix: routing")
@@ -235,6 +245,7 @@ def main():
 
     conversion_checks(conv)
     matrix_checks(mx)
+    metronome_checks(run, met)
     shutil.rmtree(work, ignore_errors=True)
     print(f"verify output-matrix: {'FAIL (' + str(len(FAILS)) + ')' if FAILS else 'PASS'}")
     return 1 if FAILS else 0
@@ -423,6 +434,100 @@ def conversion_checks(conv):
     check(int.from_bytes(rd("save1"), "big") == 1, "bank 1 marked for the next save")
     mode = (work / "cyc_mode.bin").read_bytes()[0]; cyc = list((work / "cyc_live.bin").read_bytes()[1::2])
     check(mode == 2 and cyc[t] == 2, f"after a power cycle: CUE CFG {mode}, T{t + 1} code {cyc[t]}")
+
+
+# ---- the metronome: CONTROL > METRONOME > PHONES VOLUME --------------------
+MET_REC = 0x100f8f30                                   # matrix.s: the value, then the value ^ 0xa5
+
+
+def met_rec(v):
+    return f";{MET_REC:#x}={v};{MET_REC + 1:#x}={v ^ 0xa5}"
+
+
+def met_card(run, work, tag, cue, line):
+    """A copy of the fixture's card with its project in MATRIX, the click on,
+    METRONOME_CUE_VOLUME = cue, and `line` after METRONOME_MAIN_VOLUME."""
+    sys.path.insert(0, str(ROOT / "tools/emu"))
+    import emu_card
+    tree = work / f"met_tree_{tag}"
+    files = emu_card.extract_image(pathlib.Path(run.fx["card"]).read_bytes(), str(tree))
+    proj = f"{run.fx['set']}/{run.fx['project']}"
+    for name in ("project.work", "project.strd"):
+        if f"{proj}/{name}" not in files:
+            continue
+        p = tree / proj / name
+        s = p.read_bytes().decode("latin-1")
+        s = re.sub(r"CUE_STUDIO_MODE=\d+", "CUE_STUDIO_MODE=2", s)
+        s = re.sub(r"METRONOME_CUE_VOLUME=\d+", f"METRONOME_CUE_VOLUME={cue}", s)
+        if line:
+            s = re.sub(r"(METRONOME_MAIN_VOLUME=\d+\r\n)", lambda m: m.group(1) + line + "\r\n", s)
+        p.write_bytes(s.encode("latin-1"))
+    card = work / f"met_card_{tag}.img"
+    card.write_bytes(emu_card.build_image(str(tree), size_mb=pathlib.Path(run.fx["card"]).stat().st_size >> 20))
+    return card
+
+
+def metronome_jobs(run, pool, work):
+    clicks = "0x8000000a=0;0x80000034=0;0x80000060=1;0x8000005e=127;0x8000005f=127"
+    t1_off = ["--step", "20:poke:0x80000c51=13"]
+    jobs = {}
+    for tag, poke in (("m127", ";0x80000037=2" + met_rec(127)), ("m64", ";0x80000037=2" + met_rec(64)),
+                      ("m0", ";0x80000037=2" + met_rec(0)), ("mnone", ";0x80000037=2;0x100f8f31=0"),
+                      ("n0", ";0x80000037=0" + met_rec(0)), ("n127", ";0x80000037=0" + met_rec(127))):
+        jobs[tag] = pool.submit(run.emu, f"met_{tag}", ["--poke", clicks + poke] + t1_off, frames=3000)
+    quit_ = work / "met_q.script"; quit_.write_text("300 quit\n")
+    save = work / "met_save.script"                     # PROJ, PROJECT, SAVE, YES on the warning
+    save.write_text("\n".join(keys((500, "0x1c"), (1000, "0x31"), (1500, "0x20"), (2000, "0x31"), (3000, "0x31"))
+                              + ["60000 quit"]) + "\n")
+
+    def load(tag, card, extra=()):
+        return run.emu(f"met_{tag}", ["--mkii", "--live-script", str(quit_), "--mem-dump",
+                                      f"{MET_REC:#x},2={work / f'met_{tag}.bin'}", *extra], audio=False, card=card)
+
+    def files():
+        a, b = met_card(run, work, "a", 100, None), met_card(run, work, "b", 100, "#METRONOME_PHONES_VOLUME=10")
+        load("a", a); load("b", b)
+        run.emu("met_save", ["--mkii", "--poke", met_rec(77), "--live-script", str(save), "--card-out",
+                             str(work / "met_saved.img")], audio=False, card=a)
+        load("reload", work / "met_saved.img")
+        run.emu("met_pc1cs1", ["--mkii", "--poke", met_rec(55), "--live-script", str(quit_), "--card-out",
+                               str(work / "met_pc.img"), "--mem-dump", f"0x10000000,0x100000={work / 'met_cs1.bin'}"],
+                audio=False, card=a)
+        run.emu("met_pc2", ["--mkii", "--cs1-in", str(work / "met_cs1.bin"), "--no-post", "--live-script", str(quit_),
+                            "--mem-dump", f"{MET_REC:#x},2={work / 'met_pc2.bin'}"], audio=False, card=work / "met_pc.img")
+    jobs["files"] = pool.submit(files)
+    return work, jobs
+
+
+def metronome_checks(run, met):
+    work, jobs = met
+    res = {t: j.result() for t, j in jobs.items()}
+    print("verify output-matrix: metronome")
+    w = {t: run.words(res[t]) for t in ("m127", "m64", "m0", "mnone", "n0", "n127")}
+    peak = {t: [max(abs(f[c]) for f in x) for c in range(6)] for t, x in w.items()}
+    p = peak["m127"]
+    check(p[0] > 1e6 and p[2] > 1e6 and p[4] > 1e6, f"MATRIX, PHONES VOLUME 127: peaks CUE {p[0]}, MAIN {p[2]}, PHONES {p[4]}")
+    check(abs(peak["m64"][4] / p[4] / (64 / 127) ** 2 - 1) < 0.01,
+          f"PHONES VOLUME 64: PHONES peak {peak['m64'][4]}, (64/127)^2 of {p[4]}")
+    check(peak["m0"][4] == peak["m0"][5] == 0 and peak["m0"][0] == p[0] and peak["m0"][2] == p[2],
+          f"PHONES VOLUME 0: PHONES {peak['m0'][4:6]}, CUE {peak['m0'][0]}, MAIN {peak['m0'][2]}")
+    check(peak["mnone"][4] == peak["mnone"][0], f"no record: PHONES {peak['mnone'][4]} = CUE {peak['mnone'][0]}")
+    n = min(len(w["n0"]), len(w["n127"]))              # a capture may run a frame longer (Run.aligned)
+    check(all(w["n0"][i][:6] == w["n127"][i][:6] for i in range(n)),
+          "NORMAL: PHONES VOLUME 0 and 127 play the same, bit for bit")
+    rec = lambda tag: (work / f"met_{tag}.bin").read_bytes()
+    want = lambda v: bytes((v, v ^ 0xa5))
+    check(rec("a") == want(100), f"project without the line: PHONES VOLUME {rec('a').hex()}, its CUE VOLUME 100")
+    check(rec("b") == want(10), f"project with #METRONOME_PHONES_VOLUME=10: {rec('b').hex()}")
+    sys.path.insert(0, str(ROOT / "tools/emu"))
+    import emu_card
+    saved = emu_card.extract_image((work / "met_saved.img").read_bytes())
+    proj = f"{run.fx['set']}/{run.fx['project']}/project.work"
+    text = saved[proj].decode("latin-1")
+    check(re.search(r"METRONOME_MAIN_VOLUME=\d+\r\n#METRONOME_PHONES_VOLUME=77\r\nMETRONOME_PITCH=", text) is not None,
+          "PROJECT > SAVE writes #METRONOME_PHONES_VOLUME=77 after METRONOME_MAIN_VOLUME")
+    check(rec("reload") == want(77), f"loading the saved project: {rec('reload').hex()}")
+    check(rec("pc2") == want(55), f"after a power cycle: {rec('pc2').hex()}")
 
 
 if __name__ == "__main__":

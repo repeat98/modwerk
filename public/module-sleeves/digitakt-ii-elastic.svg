@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-200 -39 700 250" preserveAspectRatio="xMidYMid slice">
+  <title>LOOP · BEAT, FLOW, GRAIN</title>
+  <desc>Three loops carry sharp drum hits, a smooth wave and a cluster of short grains.</desc>
+  <style>.s{fill:#3a52c4;mix-blend-mode:multiply}.p{fill:#cfc6b5}</style>
+  <rect class="p" x="-200" y="-39" width="700" height="250"/>
+  <defs>
+    <filter id="sleeve-cut-elastic" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" seed="71"/><feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="sleeve-grain-elastic" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="91" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.118  0 0 0 0 0.11  0 0 0 0 0.102  0.2 0 0 0 -0.055"/></filter>
+  </defs>
+  <g transform="translate(16 9) scale(.89)">
+    <g filter="url(#sleeve-cut-elastic)">
+      <!-- Clockwise brush loops, open just above the common signal. -->
+      <g class="s">
+        <path d="M92 88C99 109 88 135 67 142C45 151 20 141 11 123C-2 100 5 74 23 61C43 46 72 49 87 70L93 65Q96 63 96 67L95 83Q95 86 92 85L76 81Q73 80 77 77L81 74C68 56 43 56 28 68C11 81 10 101 18 118C27 136 49 141 65 134C83 126 88 108 87 91Q87 85 92 88Z"/>
+        <path d="M194 89C201 110 190 135 168 143C146 151 124 144 113 126C98 103 104 73 125 60C147 46 174 51 188 70L194 65Q197 63 197 68L196 83Q196 86 193 85L178 81Q174 80 177 77L182 74C169 56 145 57 130 67C112 80 111 103 121 121C131 138 150 140 166 135C185 128 191 110 188 91Q188 85 194 89Z"/>
+        <path d="M295 89C303 114 288 137 270 143C248 151 225 144 213 126C199 104 206 74 226 60C246 47 275 51 289 70L295 65Q298 63 298 67L297 83Q297 86 294 85L279 81Q275 80 278 77L283 74C269 57 246 57 231 68C214 80 212 104 221 120C231 137 252 141 267 135C285 128 291 108 289 91Q289 86 295 89Z"/>
+      </g>
+      <g fill="none" stroke="#1e1c1a" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M92 93Q95 124 72 135C52 147 27 140 16 123C4 105 5 81 24 65C43 50 76 52 89 78M81 79L92 82L93 71"/>
+        <path d="M192 93C196 120 179 143 149 142C124 142 109 118 109 96C109 72 130 54 150 54Q176 54 191 78M182 78L193 82L194 71"/>
+        <path d="M293 94C296 120 277 140 253 141C223 142 205 114 210 89C216 63 240 52 258 55Q282 58 292 79M283 78L294 82L295 70"/>
+      </g>
+      <g fill="none" stroke="#1e1c1a" stroke-linecap="round" stroke-linejoin="round">
+        <path stroke-width="2.25" d="M-5 99L18 99L21 96L23 101L25 88L27 107L30 74L32 119L35 86L38 110L40 92L43 104L46 96L48 101L51 98L55 99L57 95L60 107L63 83L65 115L68 90L70 106L73 96L75 102L78 98L82 99H107"/>
+        <path stroke-width="3.1" d="M107 99C119 99 117 82 128 82S139 118 150 118S160 82 170 82S182 99 194 99H207"/>
+        <path stroke-width="2.5" d="M207 99H214M290 99H306"/>
+        <path stroke-width="3.5" d="M221 97V101M228 92V107M235 85V113M242 94V104M249 89V109M256 80V118M263 87V111M270 96V103M277 91V107M284 97V101"/>
+      </g>
+    </g>
+    <!-- Hand-lettered mode names stay legible in the narrow card crop. -->
+    <g fill="none" stroke="#1e1c1a" stroke-width="1.95" stroke-linejoin="round" stroke-linecap="round">
+      <g transform="translate(24 20) rotate(-1 25 7)" aria-label="BEAT">
+        <path d="M0 14L.3 0H4Q9 0 8 4Q8 7 3 7H.3M3 7Q9 7 9 10.5Q9 14 4 14H0"/>
+        <path d="M21 0H13V14H21M13 7H20"/>
+        <path d="M25 14L29.5 .2H31L35 14M26.6 9.5H33"/>
+        <path d="M38 .4L48 0M43 0L43 14"/>
+      </g>
+      <g transform="translate(126 20) rotate(.6 24 7)" aria-label="FLOW">
+        <path d="M0 14L.2 0H8M0 7H6"/>
+        <path d="M12 0V14H20"/>
+        <path d="M28 0C22 0 22 14 28 14C34.5 14 34 0 28 0Z"/>
+        <path d="M36 0L38 14H39L42.5 6L46 14H47L49 0"/>
+      </g>
+      <g transform="translate(222 20) rotate(-.8 30 7)" aria-label="GRAIN">
+        <path d="M9 2C7 -2 0 0 0 7Q0 16 9 13V8H5"/>
+        <path d="M14 14V0H18Q23 0 23 4Q23 8 14 8M18 8L23 14"/>
+        <path d="M27 14L31.5 .2H33L37 14M28.5 9.5H35.5"/>
+        <path d="M41 0H48M44.5 0V14M41 14H48"/>
+        <path d="M53 14V0L62 14V0"/>
+      </g>
+    </g>
+  </g>
+  <rect x="-270" y="-39" width="840" height="250" filter="url(#sleeve-grain-elastic)"/>
+</svg>

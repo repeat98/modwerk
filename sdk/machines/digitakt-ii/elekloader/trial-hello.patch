@@ -1,0 +1,35 @@
+--- a/base/link.c
++++ b/base/link.c
+@@ -809,6 +809,23 @@ static int COLD upload_start(void)
+     return 1;
+ }
+
++#ifdef MODWERK_DEV
++// A long knob sweep can outlast HOST_TICKS. While the panel has priority,
++// allow only a live trial's read-only, empty HELLO to renew its timeout.
++// A missing host still times out. All writes, including Keep, still wait.
++static int trial_hello(const uint8_t *m, int len)
++{
++    static const uint8_t hello[MU_WIRE_HEADER] = {'M', 'W', 'U', 'P', 0, MU_WIRE_VERSION, 0, MU_HELLO};
++    if (!controller_started || controller.phase != MU_TRIAL ||
++        len != HEADER + MU_WIRE_HEADER + (MU_WIRE_HEADER + 6u) / 7u + 1 ||
++        unpack(m + HEADER, len - HEADER - 1, upload_frame, MU_WIRE_HEADER) != MU_WIRE_HEADER)
++        return 0;
++    for (unsigned i = 0; i < MU_WIRE_HEADER; ++i)
++        if (upload_frame[i] != hello[i]) return 0;
++    return 1;
++}
++#endif
++
+ static void COLD upload(const uint8_t *m, int len)
+ {
+     int seq = m[6], status = ST_OK, n = 0;
+@@ -817,7 +834,7 @@ static void COLD upload(const uint8_t *m, int len)
+ #ifdef MODWERK_DEV
+     else if (!armed)
+         status = ST_NOT_ARMED;
+-    else if (human_ticks >= 0 && human_ticks < HUMAN_TICKS)
++    else if (person_at_panel() && !trial_hello(m, len))
+         status = ST_HUMAN;
+ #endif
+     else if (mw_set_restoring() || (!controller_started && !upload_start()))

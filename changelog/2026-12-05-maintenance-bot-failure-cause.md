@@ -1,0 +1,1 @@
+Fix: when the maintenance bot's review fails before the model reads anything (a refused Claude token, a usage limit, a refused model, a CLI too old), the job log prints the Claude CLI's error and the owner's urgent to-do names the cause and its fix.

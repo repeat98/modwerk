@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="192" viewBox="0 0 320 192" role="img" aria-labelledby="title desc">
+  <title id="title">RINGBANK — high-Q band bank over input spectrum</title>
+  <desc id="desc">Analyzer-style: broad raw input magnitude behind; one combined trace with four narrow high-Q bandpass peaks on the column grid. Conceptual, not a measurement.</desc>
+  <rect width="320" height="192" rx="14" fill="#202025"/>
+  <g fill="none" stroke="#36343f" stroke-width=".6">
+    <path d="M24 52H296M24 97H296M24 142H296M64 38V158M128 38V158M192 38V158M256 38V158"/>
+  </g>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#a5a2b4">
+    <text x="24" y="24" fill="#ece8f6" font-size="10" letter-spacing="1.2">RINGBANK</text>
+    <text x="248" y="24" font-size="8">FX1 / FX2</text>
+    <text x="24" y="178" font-size="8">4 BANDS · HIGH Q</text>
+    <text x="188" y="178" font-size="8">PIT1–4 · DECY · MIX</text>
+  </g>
+  <rect x="22" y="44" width="276" height="118" rx="6" fill="#26232f" stroke="#625773" stroke-width=".8"/>
+  <text x="30" y="56" fill="#7d7a8c" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7">IN</text>
+  <text x="264" y="56" fill="#7d7a8c" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7" text-anchor="end">OUT</text>
+  <path d="M30 148 H290" stroke="#625773" stroke-width=".7" opacity=".5"/>
+  <text x="30" y="70" fill="#625773" font-family="ui-monospace, Menlo, monospace" font-size="6" opacity=".75">0 dB</text>
+  <path
+    d="M34 132 L42 126 L50 129 L58 122 L66 126 L74 121 L82 125 L90 119 L98 124 L106 120 L114 124 L122 119 L130 123 L138 118 L146 122 L154 126 L162 121 L170 125 L178 120 L186 124 L194 119 L202 123 L210 118 L218 122 L226 119 L234 123 L242 120 L250 124 L258 119 L266 123 L274 120 L282 124 L290 128 L290 148 L34 148 Z"
+    fill="rgba(111,95,168,.06)"
+    stroke="none"/>
+  <path
+    d="M34 132 L42 126 L50 129 L58 122 L66 126 L74 121 L82 125 L90 119 L98 124 L106 120 L114 124 L122 119 L130 123 L138 118 L146 122 L154 126 L162 121 L170 125 L178 120 L186 124 L194 119 L202 123 L210 118 L218 122 L226 119 L234 123 L242 120 L250 124 L258 119 L266 123 L274 120 L282 124 L290 128"
+    fill="none"
+    stroke="#8f7fc8"
+    stroke-width="1.2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    opacity=".2"/>
+  <path
+    d="M30 148 H60 L62 148 L64 56 L66 148 L68 148 H124 L126 148 L128 50 L130 148 L132 148 H188 L190 148 L192 68 L194 148 L196 148 H252 L254 148 L256 88 L258 148 L260 148 H290"
+    fill="none"
+    stroke="#bfb0f8"
+    stroke-width="1.85"
+    stroke-linecap="butt"
+    stroke-linejoin="miter"/>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7" fill="#bfb0f8" text-anchor="middle" opacity=".9">
+    <text x="64" y="158">1</text>
+    <text x="128" y="158">2</text>
+    <text x="192" y="158">3</text>
+    <text x="256" y="158">4</text>
+  </g>
+</svg>

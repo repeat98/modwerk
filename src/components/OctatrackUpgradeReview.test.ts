@@ -39,7 +39,7 @@ beforeEach(async () => {
   const state: LinkState = actual.getState()
   stop()
   // Keep a stable connected snapshot; sending remains an explicit observable seam.
-  link = { getState: () => state, subscribe: () => () => {}, start: () => () => {}, update: vi.fn(async () => {}), health: async () => undefined } as unknown as OctatrackLink
+  link = { getState: () => state, subscribe: () => () => {}, start: () => () => {}, installModules: vi.fn(async () => {}), health: async () => undefined } as unknown as OctatrackLink
   review.mockReturnValue({ changes, updates: ['everb'], needsSync: true, problem: undefined })
 })
 afterEach(async () => { await act(() => root.unmount()); container.remove(); stop(); vi.restoreAllMocks(); vi.unstubAllGlobals(); pausedForTest.clear() })
@@ -60,13 +60,13 @@ describe('runtime package upgrade review', () => {
     expect(container.textContent).toContain('Syncing stops playback on the Octatrack.')
     await act(async () => button('Sync to Octatrack').click())
     expect(prepareUpdate).toHaveBeenCalledWith(set)
-    expect(link.update).toHaveBeenCalledTimes(1)
+    expect(link.installModules).toHaveBeenCalledTimes(1)
   })
   it('keeps a synced set at once: no self-test, no Undo', async () => {
     counted.mockClear(); followed.mockClear()
     const unit = fakeUnit(), real = new OctatrackLink(unit.usb, fakeSession(unit)), release = real.start()
     await vi.waitFor(() => expect(real.getState().status).toBe('ready'))
-    const keep = vi.spyOn(real, 'keep'), undo = vi.spyOn(real, 'undo'), selftest = vi.spyOn(real, 'selftest')
+    const update = vi.spyOn(real, 'installModules'), verify = vi.spyOn(real, 'verify'), selftest = vi.spyOn(real, 'selftest')
     // A runtime install package as the builder makes it (sdk/runtime/loader/README.md).
     const data = new Uint8Array(36), view = new DataView(data.buffer); data.set([0x4d, 0x57, 0x52, 0x4d, 0, 4]); view.setUint32(8, 4); view.setUint32(28, 0xb)
     const keptSet = { ...set, moduleIds: ['everb', 'miniverb'] }
@@ -74,11 +74,12 @@ describe('runtime package upgrade review', () => {
     expect(container.textContent).not.toMatch(/undo|self-test/i)
     await act(async () => button('Sync to Octatrack').click())
     await vi.waitFor(() => expect(container.textContent).toContain('Synced. Studio stays on your Octatrack, also after a restart.'))
+    expect(container.textContent).not.toContain('Support on Ko-fi')
     expect(unit.kept).toEqual(['+0000000b'])
     // The updated module gets credit and a follow-up. The unchanged one receives neither.
     await vi.waitFor(() => expect(counted).toHaveBeenCalledTimes(1)); expect(counted).toHaveBeenCalledWith(['everb'])
-    expect(followed).toHaveBeenCalledTimes(1); expect(followed).toHaveBeenCalledWith(['everb'], { machine: 'Octatrack', os: '1.40C', modules: [expect.objectContaining({ id: 'everb' })] })
-    expect(keep).toHaveBeenCalledTimes(1); expect(undo).not.toHaveBeenCalled(); expect(selftest).not.toHaveBeenCalled()
+    expect(followed).toHaveBeenCalledTimes(1); expect(followed).toHaveBeenCalledWith(['everb'], { machine: 'Octatrack', os: '1.40C', install: 'usb', modules: [expect.objectContaining({ id: 'everb' })] })
+    expect(update).toHaveBeenCalledTimes(1); expect(verify).not.toHaveBeenCalled(); expect(selftest).not.toHaveBeenCalled()
     release()
   })
   it('holds back a paused module but still lets a sync remove it', async () => {
@@ -107,7 +108,7 @@ describe('runtime package upgrade review', () => {
     expect(container.textContent).not.toContain('Syncing stops playback')
     await act(() => button('Install latest base').click())
     expect(install).toHaveBeenCalledOnce()
-    expect(prepareUpdate).not.toHaveBeenCalled(); expect(link.update).not.toHaveBeenCalled()
+    expect(prepareUpdate).not.toHaveBeenCalled(); expect(link.installModules).not.toHaveBeenCalled()
   })
   it('preserves a typed preparation refusal as a review with an install action', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -117,7 +118,7 @@ describe('runtime package upgrade review', () => {
     expect(container.textContent).not.toContain('Done.')
     expect(container.querySelector('[role=alert]')?.textContent).toContain('latest Modwerk base')
     await act(() => button('Install latest base').click())
-    expect(install).toHaveBeenCalledOnce(); expect(link.update).not.toHaveBeenCalled()
+    expect(install).toHaveBeenCalledOnce(); expect(link.installModules).not.toHaveBeenCalled()
   })
   it('keeps other package refusals blocked without advertising an upgrade fix', async () => {
     review.mockReturnValue({ changes, updates: [], needsSync: false, problem: new ModuleSetError('This package is unavailable.') })
@@ -135,7 +136,7 @@ describe('runtime package upgrade review', () => {
     expect(container.textContent).toContain('Preparing your modules')
     await act(() => root.render(null))
     await act(async () => finish({ name: set.name, changes: [] }))
-    expect(link.update).not.toHaveBeenCalled()
+    expect(link.installModules).not.toHaveBeenCalled()
   })
   it('returns to review if the selected set changes while fetching packages', async () => {
     let finish!: (value: { name: string; changes: [] }) => void
@@ -147,7 +148,7 @@ describe('runtime package upgrade review', () => {
     await act(() => root.render(createElement(LoadDialog, {link,set:changed,inventory,prepareUpdate,onInstallBase(){},onClose(){},onEdit(){},onReport(){}})))
     await act(async () => finish({ name: set.name, changes: [] }))
     expect(container.querySelector('[role=alert]')?.textContent).toContain('Review the sync again; nothing was sent')
-    expect(link.update).not.toHaveBeenCalled()
+    expect(link.installModules).not.toHaveBeenCalled()
     expect((button('Sync to Octatrack') as HTMLButtonElement).disabled).toBe(false)
   })
   it('returns to review if the USB connection changes while fetching packages', async () => {
@@ -159,7 +160,7 @@ describe('runtime package upgrade review', () => {
     vi.spyOn(link, 'getState').mockReturnValue(replacement)
     await act(async () => finish({ name: set.name, changes: [] }))
     expect(container.querySelector('[role=alert]')?.textContent).toContain('Review the sync again; nothing was sent')
-    expect(link.update).not.toHaveBeenCalled()
+    expect(link.installModules).not.toHaveBeenCalled()
     expect((button('Sync to Octatrack') as HTMLButtonElement).disabled).toBe(false)
   })
   it('keeps the hub action enabled for changed packages with unchanged member IDs', async () => {

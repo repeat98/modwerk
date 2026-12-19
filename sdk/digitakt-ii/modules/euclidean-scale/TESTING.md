@@ -110,3 +110,48 @@ Two isolated GCC 16.2.0 and binutils 2.47 builds reproduced the base SHA-256 `c4
 - The module adds 21,400 bytes of linked ColdFire DDR and zero fast SRAM compared with the pinned base alone. O117 passed the content checksum, HMAC, framing and all 17,125 packet checksums. All non-MAIN OS sections matched stock byte for byte.
 
 On 2026-11-08, Claptom-music reported that the O117 hardware trial passed on their Digitakt II. The requested trial covered booting O117, checking that LO and HI at zero restricted RNN to the root, then saving and reloading the bounds and melody with LO at `−1` and HI at `+2`. Physical timing and maximum-track load were outside this trial.
+
+## Pasted patterns keep their melody, 0.2.1-experimental
+
+A reroll's melody used the pattern slot as part of its seed, so a pasted pattern played a different melody. Each track state now records the pattern that rolled it (bits 13–20, the pattern plus one); the reroll count keeps bits 0–12 and wraps after 8,191 presses. A state saved before 0.2.1 has no origin: loading it records its own pattern, so its melody is unchanged and a later paste keeps it. The EUS2 layout and its size stay the same.
+
+The ES1 image (SHA-256 `27cbb0e4cb38a924d105a6466f621901f4c88f9843345150d8a2d0d8dc6a7a14`) links the pinned base `d7ec4d3c` with Euclidean Scale (package `6562edd139a22213b134772d4d9b04bd4c26318756a7718e209e7598a004f6dc`), Chord Arp and Track Names on stock OS 1.17, built with GCC 16.2.0 and binutils 2.47. The linker found no overlaps and verified sections 2, 4, 5, 7 and 8 byte for byte.
+
+- In digikit `d6de4d0`, the stock Euclidean entry and the Scale page with SCF, RNN, LO `−1` and HI `+2` matched the 0.2.0 captures pixel for pixel. Both captures were retaken on ES1.
+
+On 2026-11-30, Claptom-music reported that the ES1 hardware trial passed on their Digitakt II: a project saved before 0.2.1 kept its melodies; a pasted pattern played the original's melody; RNN in the copy gave the copy a new melody and left the original unchanged; a fresh RNN melody also survived a paste; both kept their melodies through SAVE PROJECT and a power cycle; and Chord Arp still worked beside it. Physical timing and maximum-track load were outside this trial.
+
+### Test procedure: euclidean-scale 0.2.1-experimental, 2026-11-30
+
+Build: revision `098497f43180`, package `kit.syx` SHA-256 `27cbb0e4cb38a924d105a6466f621901f4c88f9843345150d8a2d0d8dc6a7a14` (the ES1 image the unit ran; a rebuild of this revision in the pinned toolchain reproduced it byte for byte). `npm run test:procedure -- digitakt-ii:euclidean-scale --no-unit --no-emulator --package kit.syx`, 8 s. Emulator results are not hardware evidence; only what ran on the unit is.
+
+| # | Step | Layer | Result | Command | Evidence |
+|---|---|---|---|---|---|
+| 1 | Software checks | host | passed | `npm run module:doctor -- euclidean-scale` | its log |
+| 2 | Beside every other module | contract | not run: modules:compat compares the Octatrack's modules only; the image was linked beside Chord Arp and Track Names instead, with no overlap |  |  |
+| 3 | Name the build | host | passed |  | revision and SHA-256 above |
+| 4 | DSP cost model | contract | not run: the DSP cycle scan models the Octatrack's DSP only |  |  |
+| 5 | Emulator rehearsal | emulator | not run: Digitakt II has no scripted emulator rehearsal yet |  |  |
+| 6 | Read the unit | unit | not run: Digitakt II has no USB link the procedure drives yet (docs/MACHINE_RECIPE.md#where-each-machine-stands) |  |  |
+| 7 | Scripted unit pass | unit | not run: no USB link yet |  |  |
+| 8 | Soak | unit | not run: no soak for Digitakt II yet |  |  |
+| 9 | Cost on the unit | unit | not run: no price on the unit for Digitakt II yet; the change adds no memory and no work outside a reroll |  |  |
+| 10 | Put back | unit | not run: no USB link yet |  |  |
+| 11 | Agent by hand | emulator | the agent has no link to the unit; in digikit `d6de4d0` both screens were reached by the README's steps and captured on this image (emulator, not hardware evidence) |  | `media/capture.json` |
+| 12 | Submitter's own stage | unit | passed, as Claptom-music reported (above) |  | their words |
+
+#### Edge cases for this change
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| A project saved before 0.2.1 | its states have no origin; their melodies must not move | Claptom-music opened a project rerolled on 0.2.0 | kept its melodies, as reported |
+| Pattern copy and paste into an empty slot | the change itself: the copy must play the original's melody | Claptom-music pasted a rerolled pattern | same melody, as reported |
+| RNN in the pasted copy | the copy must get its own melody and leave the original alone | Claptom-music pressed B in the copy | new melody in the copy, original unchanged, as reported |
+| A melody rolled on 0.2.1, then pasted | the origin recorded at the press must travel with the kit data | Claptom-music | same melody, as reported |
+| SAVE PROJECT and a power cycle | the origin is saved in the EUS2 state words | Claptom-music | both melodies came back, as reported |
+| Beside Chord Arp and Track Names | kit data and the project archive share a kit record | linked in ES1; Claptom-music used Chord Arp | worked, as reported |
+| KIT LOAD from the +Drive into another slot | the origin travels with the kit, so the loaded kit keeps its melody | not run | not tested |
+| A reroll count past 8,191 | the count now wraps there; a 0.2.0 state past it would read an origin | not run: 8,192 presses of one track | not tested |
+
+Not tested on a unit by the agent: Digitakt II has no USB link the procedure drives yet. Claptom-music's ES1 trial is the hardware evidence.
+Edge cases: the table above; the +Drive kit load and the reroll wrap were not run.
