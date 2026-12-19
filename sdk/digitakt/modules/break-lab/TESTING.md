@@ -46,7 +46,7 @@ Not run with `npm run test:procedure`: the Digitakt mk1 has no USB link and no e
 | Saving while playing | the steps around the playhead hold slice locks then | — | not run; README says to stop first |
 | Beside other Digitakt mods, DIGISLICER in particular | shared SETTINGS list, key events; DIGISLICER also works with STRT | — | not run |
 | Load | it runs every UI tick | stage 2, FV08, eight tracks | not measured; no stutter or slow knobs heard (unit) |
-| Sound by ear | only a person at the unit can judge | stage 2, FV08 | ORDER played the break; REV, RAND, SLICE 2, FREEZE not judged |
+| Sound by ear | only a person at the unit can judge | stage 2, FV08, a break and a counted sample | pass (unit), reported as a whole |
 
 ## Developer's test on the unit (stage 2)
 
@@ -58,6 +58,7 @@ FV08 (`5de31265…`, MIDI FX + BREAK_LAB + VOCODER on Modwerk base 5.0) on the d
 - With MIDI FX VELO RAND on the same track: the slices and the changing velocities played at once. After STOP the trigs were as before (checked on the unit, not byte for byte).
 - All eight audio tracks on BREAK_LAB RAND and MIDI FX running, PLAY: no stutter, no track dropped out, the knobs answered as usual. A pattern change while playing: no halt.
 - VOCODER: not tried yet.
+- A second run on 19 December 2026, same image and track, with a sample of the developer counting one to sixteen at tempo 60 so the order can be heard: ORDER, REV, RAND, FREEZE, SLICE 2 (REV 100 %, then PTCH 5) and a hand slice on step 5 (`S3/16`) beside REV. Reported as working as a whole ("passt"), not item by item.
 
 ## Not tested
 
