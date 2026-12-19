@@ -15,7 +15,7 @@ It grew out of the author's [MIDI FX](../midi-fx/README.md) and runs beside it, 
 
 ## Controls
 
-**SETTINGS > BREAK_LAB** opens the page on the active audio track.
+**SETTINGS > BREAK_LAB** opens the page on the active audio track. The row reads `ON` while at least one track runs. LEFT on the row switches every track off at once and remembers which ran; RIGHT brings exactly those back, a quick stop when playing live.
 
 ```
  T1 | SLICE ⇕ | RUN          ♪ 120      track, page, run state, tempo

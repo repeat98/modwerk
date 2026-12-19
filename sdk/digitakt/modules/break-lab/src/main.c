@@ -1712,9 +1712,25 @@ void blab_select(void **payload)        /* YES on SETTINGS > BREAK_LAB */
     ((void (*)(void *))INVALIDATE)((char *)*payload + 0x38);
 }
 
-void blab_change(void **payload, int unused, int delta)
+static u8 parked[TRACKS];               /* the run states the SETTINGS row switched off */
+static u8 parked_any;
+
+void blab_change(void **payload, int unused, int delta)  /* LEFT on the row parks every track, RIGHT brings them back */
 {
-    (void)unused; (void)delta;
+    s32 t;
+    (void)unused;
+    init_once();
+    if (delta < 0 && any_on()) {
+        for (t = 0; t < TRACKS; t++) {
+            parked[t] = cfg[t].run;
+            cfg[t].run = RUN_OFF;       /* follow() gives every lock back at the next tick */
+        }
+        parked_any = 1;
+    } else if (delta > 0 && !any_on() && parked_any) {
+        for (t = 0; t < TRACKS; t++)
+            cfg[t].run = parked[t];
+        parked_any = 0;
+    }
     ((void (*)(void *))INVALIDATE)((char *)*payload + 0x38);
 }
 

@@ -7,7 +7,7 @@
       "SLICE: 4 to 32 slices played in ORDER, backwards or at random, with rotation and steps per slice; the sample is drawn with its slices.",
       "SLICE 2: a chance per trig, AUTO length, a reverse chance and random tuning. Lock a slice by hand with a held trig and LEVEL.",
       "FX steps choose the trigs it slices: by hand, PRB, EUC or RND. RUN or FREEZE per track; VIEW, LOCKS and TRACK show the pattern.",
-      "It only locks STRT, LEN, PLAY and TUNE just before a trig plays and takes them back; your own locks win. Settings are lost at power-off."
+      "It only locks STRT, LEN, PLAY and TUNE just before a trig plays and takes them back; your own locks win. LEFT on its SETTINGS row stops every track. Settings are lost at power-off."
     ]
   }
 ]
