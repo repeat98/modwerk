@@ -39,7 +39,7 @@ it('sends a visitor to sign in and back to the join page, and Not now lasts for 
   // A Worker from before the pool size was sent: the size this page was built with.
   expect(container.textContent).toContain(`12 of ${BETA_TESTER_LIMIT} places left`)
   expect(container.textContent).toContain('a Digitakt II on OS 1.17')
-  expect(container.textContent).toContain('a MIDI interface with DIN ports for the Digitakt II')
+  expect(container.textContent).toContain('a MIDI interface with DIN ports, the only way back for an Octatrack or a Digitakt II that doesn’t start')
   expect(button('Sign in')?.getAttribute('href')).toBe('#account/login?next=' + encodeURIComponent('beta/join/public'))
   expect(button('Create account')).toBeDefined()
   expect(button('Join the beta')).toBeUndefined()
