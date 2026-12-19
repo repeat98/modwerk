@@ -1,0 +1,179 @@
+{
+  "schemaVersion": 3,
+  "id": "sy-sub",
+  "name": "SY SUB",
+  "version": "0.1.0-experimental",
+  "machine": "analog-rytm-mkii",
+  "category": "machines",
+  "exclusive": false,
+  "author": {
+    "github": "chevyone",
+    "credits": [
+      "chevyone"
+    ]
+  },
+  "maintainers": [
+    "chevyone"
+  ],
+  "presentation": {
+    "label": "SY SUB",
+    "family": "Machine",
+    "summary": "SY SUB: a digital sub-bass voice with two subs two octaves down, pitch punch, a one-octave drop after each hit, split-band drive and FM or REESE, through the Rytm's own analog filter and AMP.",
+    "overview": "An original sub-bass oscillator computed on the Rytm's ColdFire at 48 kHz. CORE rounds a sine towards a triangle, and a triangle and a darkened square two octaves below play with it from the same phase. PCH and SWP throw the pitch up at each trig, then DRP ramps every oscillator down exactly one octave and holds it there. GRIT drives only the band above 90 Hz so the fundamental stays clean, and MOD adds a 2:1 phase modulation one way and a high-passed REESE layer the other. Every trig starts at the zero crossing with a 0.7 ms crossfade, and a rumble cut and a DC blocker protect the analog filter after it.",
+    "highlights": [
+      "A sine-to-triangle core and two subs two octaves down, restarted together at every trig.",
+      "Pitch punch from a 5 ms click to a 400 ms dive.",
+      "GRIT on the band above 90 Hz only: TUBE, FUZZ or FOLD, tapped, at matched levels.",
+      "MOD: FM 2:1 left of centre, a REESE beat right, the sub below 100 Hz always mono.",
+      "A one-octave drop after every hit, exact and held, and a clickless retrig."
+    ],
+    "usage": [
+      "Select the BD track, press FUNC + SRC, choose SY SUB (in the SY section) and press YES.",
+      "Play notes in CHROMATIC mode: note 60 is C2 with its subs at C0; an octave up the subs hit the chest.",
+      "Turn PCH up and SWP down for a click at each trig, or SWP up for a slow pitch dive.",
+      "Turn GRT up for harmonics that carry on small speakers, and tap its encoder for TUBE, FUZZ or FOLD.",
+      "Turn DRP for how fast the octave falls after each hit, and MOD left of centre for a hollow FM tone or right for a REESE beat above a steady sub."
+    ]
+  },
+  "access": {
+    "location": "The machine list of the BD, SD, RS, BT, LT or MT track (pads 1, 2, 3, 5, 6 and 7): SY SUB. Its SYNTH page.",
+    "steps": [
+      "Select a track and press FUNC + SRC.",
+      "Choose SY SUB and press YES.",
+      "On the SYNTH page, tap the encoder that shows GRIT to step TUBE, FUZZ and FOLD."
+    ],
+    "screenshots": []
+  },
+  "controls": [],
+  "compatibility": {
+    "releases": [
+      "1.74"
+    ],
+    "requires": [],
+    "conflicts": [],
+    "limitations": [
+      "Built for OS 1.74 only, on the Modwerk base's digital voices.",
+      "Offered on the BD, SD, RS, BT, LT and MT tracks; not on CP, HT, the hi-hats or the cymbal.",
+      "GRIT's type is the sound's type field: a tap steps it, and it cannot be p-locked.",
+      "No oversampling: FOLD at full GRIT on high notes adds some aliasing.",
+      "One analog AMP per track: each trig retriggers it."
+    ]
+  },
+  "platform": {
+    "kind": "elemod",
+    "core": "0.7",
+    "build": "build.json",
+    "events": [
+      "ev_amp_record"
+    ],
+    "claims": [
+      "machine:35",
+      "ui:SYNTH page of the SY SUB machine"
+    ]
+  },
+  "resources": {
+    "memoryBytes": 0,
+    "fastBytes": 0,
+    "load": {
+      "display": "Not measured yet",
+      "method": "hardware",
+      "conditions": "To be measured with mw_voice_meter on the author's MKII."
+    }
+  },
+  "evidence": {
+    "tier": "none",
+    "moduleVersion": "0.1.0-experimental",
+    "sourceSha256": null,
+    "reports": [
+      "TESTING.md"
+    ],
+    "hardware": null,
+    "verifiedBy": null
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Host: tools/host_test.c (pitch, punch, drop, phase lock, bounds and DC, FM pitch, REESE mono, GRIT levels, locks, glide). Unit: RAM boots of builds SB01 to SB10 on the author's unit, listened to by the author.",
+    "documentation": {
+      "tutorial": {
+        "title": "Quick tutorial",
+        "steps": [
+          "Select the BD track, press FUNC + SRC, choose SY SUB (in the SY section) and press YES.",
+          "Play notes in CHROMATIC mode: note 60 is C2 with its subs at C0; an octave up the subs hit the chest.",
+          "Turn PCH up and SWP down for a click at each trig, or SWP up for a slow pitch dive.",
+          "Turn GRT up for harmonics that carry on small speakers, and tap its encoder for TUBE, FUZZ or FOLD.",
+          "Turn DRP for how fast the octave falls after each hit, and MOD left of centre for a hollow FM tone or right for a REESE beat above a steady sub."
+        ]
+      },
+      "screenshots": [
+        "media/machine-list.png",
+        "media/synth-tube.png",
+        "media/synth-fuzz.png"
+      ],
+      "captureRecord": "media/capture.json"
+    }
+  },
+  "license": {
+    "spdx": "GPL-3.0-or-later",
+    "file": "LICENSE",
+    "declaration": "Original work by chevyone: no code, samples or tables from any instrument."
+  },
+  "media": [
+    {
+      "path": "media/thumbnail.svg",
+      "kind": "thumbnail",
+      "caption": "SY SUB",
+      "alt": "A sine whose pitch drops after the trig, then a slow sub wave.",
+      "credit": "chevyone",
+      "license": "GPL-3.0-or-later",
+      "source": "Original conceptual illustration in the shared signal-art style; not a device screenshot."
+    },
+    {
+      "path": "media/machine-list.png",
+      "kind": "screenshot",
+      "caption": "Select a track (BD, SD, RS, BT, LT or MT), press FUNC + SRC, pick SY SUB in the SY section and press YES.",
+      "alt": "The machine list over the SYNTH page: BT CLASSIC, then SY SUB under the cursor, then UT NOISE and UT IMPULSE.",
+      "credit": "chevyone documentation capture; Elektron interface",
+      "license": "LicenseRef-Rytm-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "hardware",
+        "release": "1.74",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "22bddeb8dc43d4b67549468b6f0846a1b025bb9e63ebbe62a4fe5a5d88f4b08b",
+        "setup": "The author's Analog Rytm MKII running SB10 from RAM: the Modwerk development base's voices variant (d90eb8a9) and this folder's SY SUB 0.1.0-experimental, linked by Modwerk on stock OS 1.74. The unit's 128x64 screen read over the development link at 3x. UI documentation only."
+      }
+    },
+    {
+      "path": "media/synth-tube.png",
+      "kind": "screenshot",
+      "caption": "The SYNTH page: TUN, COR, PCH, SWP above GRIT (labelled by its type), MOD, DRP and LEV.",
+      "alt": "SYNTH page: TUN, COR, PCH, SWP above TUB, MOD, DRP, LEV; the bottom bar shows BT's level and the type TUBE.",
+      "credit": "chevyone documentation capture; Elektron interface",
+      "license": "LicenseRef-Rytm-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "hardware",
+        "release": "1.74",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "22bddeb8dc43d4b67549468b6f0846a1b025bb9e63ebbe62a4fe5a5d88f4b08b",
+        "setup": "The author's Analog Rytm MKII running SB10 from RAM: the Modwerk development base's voices variant (d90eb8a9) and this folder's SY SUB 0.1.0-experimental, linked by Modwerk on stock OS 1.74. The unit's 128x64 screen read over the development link at 3x. UI documentation only."
+      }
+    },
+    {
+      "path": "media/synth-fuzz.png",
+      "kind": "screenshot",
+      "caption": "Tap encoder E to step GRIT's type: TUBE, FUZZ, FOLD. The label and the header follow it.",
+      "alt": "The SYNTH page with the header GRIT FUZZ, E showing its value 50, and FUZZ in the bottom bar.",
+      "credit": "chevyone documentation capture; Elektron interface",
+      "license": "LicenseRef-Rytm-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "hardware",
+        "release": "1.74",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "22bddeb8dc43d4b67549468b6f0846a1b025bb9e63ebbe62a4fe5a5d88f4b08b",
+        "setup": "The author's Analog Rytm MKII running SB10 from RAM: the Modwerk development base's voices variant (d90eb8a9) and this folder's SY SUB 0.1.0-experimental, linked by Modwerk on stock OS 1.74. The unit's 128x64 screen read over the development link at 3x. UI documentation only."
+      }
+    }
+  ]
+}
