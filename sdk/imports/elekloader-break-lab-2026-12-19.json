@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "kind": "elekloader-catalog",
+  "revision": "break-lab-2026-12-19",
+  "about": "Source-only BREAK_LAB package for Digitakt mk1 OS 1.54, compiled from sdk/digitakt/modules/break-lab. Authored runtime only; no firmware.",
+  "cores": [],
+  "mods": [
+    {
+      "file": "break-lab-0.1.0-experimental-os1.54.elemod",
+      "sha256": "cb7830f1833571b0fa8afe4572bbad7c97153dbaf1f267f1e4e361a7df9c8c8c",
+      "id": "break-lab",
+      "version": "0.1.0-experimental",
+      "device": "digitakt-mk1",
+      "os": "1.54",
+      "license": "GPL-3.0-or-later",
+      "source": {
+        "repo": "repeat98/modwerk",
+        "commit": "85ea2dda01517d942006bc9496fca77340b9129e",
+        "path": "sdk/imports/packages/break-lab/break-lab-0.1.0-experimental-os1.54.elemod"
+      },
+      "title": "BREAK_LAB",
+      "requires": ["core"],
+      "conflicts": [],
+      "summary": "Sequenced breakbeat slicing: each trig on the steps you pick starts on a slice of its sample, in order, backwards or at random, with chance, reverse and pitch.",
+      "description": "SETTINGS > BREAK_LAB cuts each audio track's sample into 4 to 32 slices and gives every trig on the chosen FX steps its slice as a STRT lock just before it plays, then takes the lock back. ORDER, REV or RAND, with chance, AUTO length, reverse and tuning. The saved pattern stays as you made it.",
+      "category": "Playback",
+      "author": "ThrowingSnow",
+      "needs_core": "4.4",
+      "on_unit": "The author ran builds FV08 and FV09 on a Digitakt 1, OS 1.54, with the Modwerk base and MIDI FX (2026-12-19): eight sliced tracks on RAND play cleanly, ORDER counts up, REV counts down, FREEZE repeats, the SETTINGS row switch works; see TESTING.md."
+    }
+  ]
+}
