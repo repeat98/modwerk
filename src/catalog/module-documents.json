@@ -21359,7 +21359,7 @@
       "id": "midi-scenes",
       "key": "MIDI SCENES",
       "name": "MIDI Scenes",
-      "version": "0.3.1-experimental",
+      "version": "0.3.2-experimental",
       "category": "scenes",
       "access": {
         "location": "MIDI track pages (NOTE, LFO, ARP, CTRL 1, CTRL 2) with SCENE A or SCENE B held",
@@ -21489,14 +21489,14 @@
           "unit": "percent-of-frame",
           "measure": "frame-interrupt",
           "tool": "npm run device:price -- --write",
-          "date": "2026-11-26",
-          "conditions": "MKII, OS 1.40C, development twin 8fd6d456 of base 0.8.1 (eb667962 with --dev); the owner's loaded project as the twin booted it (bank G, pattern 1), MIDI Scenes installed with no lock, MIDI channels as saved; base 8fd6d456; 3 readings of 8 s a state. Frame interrupt 28.5 % before, 28.5 % installed and used nowhere; CPU meter 43.6 % before, 43.9 % at rest. In use, 26 November: 16 scene locks on eight MIDI tracks (encoder A, scenes A and B) and the crossfader swept end to end every 250 ms while playing read 28.5 % of the frame, as with no module and with no lock (28.5, 28.6 %); no render skipped",
+          "date": "2026-12-19",
+          "conditions": "C01, Part 1; base development twin 0710d272 of base 0.8.8, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 44.4 % before, 44.4 % installed and used nowhere; CPU meter 60.3 % before, 60.2 % at rest.",
           "source": "evidence/cpu-price.json"
         }
       },
       "tests": {
         "report": "TESTING.md",
-        "summary": "MKII, base 0.7.4 development twin: installed as trials, hand-tested by the owner, CPU price +0.2 points at rest, in-use and stress runs with 480 locks alone and beside 14 modules, no skipped render, crash or stall. MIDI channels were off; save, reload and power cycle not tested.",
+        "summary": "MKII, base 0.8.8 development twin, 19 December 2026 (0.3.2): the test procedure passed (scripted pass, 120 s soak, Part switches, cost at rest +0 points of the frame), and the scene-mute fix was seen at the MIDI port: with both scenes muted the encoder sends its CC again. Earlier versions: MKII, base 0.7.4 development twin: installed as trials, hand-tested by the owner, in-use and stress runs with 480 locks alone and beside 14 modules, no skipped render, crash or stall. Save, reload and power cycle not tested.",
         "hardwareStatus": "untested",
         "evidenceRevision": "b2f7d26e59fd09ebee929835b8d10a3079f18afc",
         "gates": [],
@@ -21526,7 +21526,7 @@
           "path": "media/ot-scene-lock.png",
           "captureType": "hardware",
           "caption": "On a MIDI track, hold SCENE B and turn a knob to lock that value in the scene.",
-          "alt": "MIDI NOTE page of MIDI track 1 on pattern A01 with SCENE B held: NOTE E 3 and VEL 120 shown inverted as locked values, LEN 1/16.",
+          "alt": "MIDI NOTE page of MIDI track 1 on pattern C01 with SCENE B held: NOTE C 4 and VEL 120 shown inverted as locked values, LEN 1/16.",
           "credit": "Modwerk contributors (capture on the owner's MKII)",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
@@ -21534,16 +21534,16 @@
             "page": "MIDI NOTE page, SCENE B held",
             "shows": "location-and-controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.3.0-experimental",
-            "imageSha256": "41ba6b7bfa8d116843171cf07802a076f1094dc0e79b63fc221d569eaf8a4071",
-            "setup": "The owner's MKII over USB, 16 November 2026: a development twin of Modwerk base 0.7.4 (MAIN SHA-256 in imageSha256) booted from RAM, MIDI Scenes 0.3.0 installed as a 60-second trial (package SHA-256 f38ae755…), the owner's project on pattern A01, MIDI track 1, scene 1 on A and scene 9 on B, stopped transport. The unit's LCD framebuffer read over USB (npm run device session, png step), 256 x 128, two pixels a dot. The locks were cleared and the trial rolled back afterwards."
+            "moduleVersion": "0.3.2-experimental",
+            "imageSha256": "f34344f04cca88b163d6d361b65344e220e058fc86e8b1d6a8a2d17b133a6221",
+            "setup": "The owner's MKII over USB, 19 December 2026: development twin 0710d272 of Modwerk base 0.8.8 (MAIN SHA-256 in imageSha256) booted from RAM, MIDI Scenes 0.3.2 installed as a 7-minute trial (package SHA-256 27400f66…), the scratch project on pattern C01, MIDI track 1 on channel 7, scene 1 on A and scene 9 on B, stopped transport. The unit's LCD framebuffer read over USB (npm run device session, png step), 256 x 128, two pixels a dot. The locks were cleared and the trial rolled back afterwards."
           }
         },
         {
           "path": "media/ot-released.png",
           "captureType": "hardware",
           "caption": "Let go to see the Part's values again; the crossfader morphs between them and the scene.",
-          "alt": "MIDI NOTE page of MIDI track 1 on pattern A01 with no scene held: NOTE E 2, VEL 100, LEN 1/16.",
+          "alt": "MIDI NOTE page of MIDI track 1 on pattern C01 with no scene held: NOTE C 3, VEL 100, LEN 1/16.",
           "credit": "Modwerk contributors (capture on the owner's MKII)",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
@@ -21551,9 +21551,9 @@
             "page": "MIDI NOTE page",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.3.0-experimental",
-            "imageSha256": "41ba6b7bfa8d116843171cf07802a076f1094dc0e79b63fc221d569eaf8a4071",
-            "setup": "The owner's MKII over USB, 16 November 2026: a development twin of Modwerk base 0.7.4 (MAIN SHA-256 in imageSha256) booted from RAM, MIDI Scenes 0.3.0 installed as a 60-second trial (package SHA-256 f38ae755…), the owner's project on pattern A01, MIDI track 1, scene 1 on A and scene 9 on B, stopped transport. The unit's LCD framebuffer read over USB (npm run device session, png step), 256 x 128, two pixels a dot. The locks were cleared and the trial rolled back afterwards."
+            "moduleVersion": "0.3.2-experimental",
+            "imageSha256": "f34344f04cca88b163d6d361b65344e220e058fc86e8b1d6a8a2d17b133a6221",
+            "setup": "The owner's MKII over USB, 19 December 2026: development twin 0710d272 of Modwerk base 0.8.8 (MAIN SHA-256 in imageSha256) booted from RAM, MIDI Scenes 0.3.2 installed as a 7-minute trial (package SHA-256 27400f66…), the scratch project on pattern C01, MIDI track 1 on channel 7, scene 1 on A and scene 9 on B, stopped transport. The unit's LCD framebuffer read over USB (npm run device session, png step), 256 x 128, two pixels a dot. The locks were cleared and the trial rolled back afterwards."
           }
         }
       ]
