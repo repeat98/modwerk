@@ -511,7 +511,7 @@ typedef void modwerk_ev_knob_turned(unsigned track, unsigned slot, unsigned valu
 #define MODWERK_EV_TRACK_KEY 100
 typedef int modwerk_ev_track_key(unsigned code, unsigned event);
 
-/* ev_trig_key (0x40060cfc): a trig key 0-15 press, hold or release (event 1, anything else, 0) is about to reach the trig logic, outside GRID REC. The UI task (key dispatch): short, no firmware call that can block. Return 0 to pass to the next handler. 1 consumes the key event: stock does nothing and no later handler runs. 2 runs stock at once: no later handler. Any other nonzero acts as 2. A handler that only watches returns 0. d2-d7/a2-a6 are the caller's and must be kept. */
+/* ev_trig_key (0x40060cfc): a trig key 0-15 press, hold or release (event 1, anything else, 0) is about to reach the trig logic, outside GRID REC. The UI task (key dispatch): short, no firmware call that can block. Return 0 to pass to the next handler. 1 consumes the key event: stock does nothing and no later handler runs. 2 runs stock at once: no later handler. Any other nonzero acts as 2. A handler that only watches returns 0. A handler that took the key and changed its own state (a play mode rebuilding its held steps) returns 1, not its own internal code for that change: 2 here hands the key to stock. A handler that took a key's press owns that key's hold and release too, also once the transport has stopped, and consumes them; a trig it never took passes with 0 so the next handler sees it. d2-d7/a2-a6 are the caller's and must be kept. */
 #define MODWERK_EV_TRIG_KEY 101
 typedef int modwerk_ev_trig_key(unsigned code, unsigned event);
 

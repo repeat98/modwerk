@@ -3864,8 +3864,8 @@
    },
    "when": "a trig key 0-15 press, hold or release (event 1, anything else, 0) is about to reach the trig logic, outside GRID REC",
    "context": "the UI task (key dispatch): short, no firmware call that can block",
-   "contract": "Return 0 to pass to the next handler. 1 consumes the key event: stock does nothing and no later handler runs. 2 runs stock at once: no later handler. Any other nonzero acts as 2. A handler that only watches returns 0. d2-d7/a2-a6 are the caller's and must be kept.",
-   "order": "lower first, then module id. 30-49: play-mode handlers that take held trigs while playing (REPEAT); 50-69: mute handlers that latch trigs in QUICK MUTE.",
+   "contract": "Return 0 to pass to the next handler. 1 consumes the key event: stock does nothing and no later handler runs. 2 runs stock at once: no later handler. Any other nonzero acts as 2. A handler that only watches returns 0. A handler that took the key and changed its own state (a play mode rebuilding its held steps) returns 1, not its own internal code for that change: 2 here hands the key to stock. A handler that took a key's press owns that key's hold and release too, also once the transport has stopped, and consumes them; a trig it never took passes with 0 so the next handler sees it. d2-d7/a2-a6 are the caller's and must be kept.",
+   "order": "lower first, then module id. 30-49: play-mode handlers that take held trigs while playing (REPEAT), including the release of a trig they took after playback stops; 50-69: mute handlers that latch trigs in QUICK MUTE.",
    "subscribers": [],
    "orderEvidence": "Play Modes acts only in the TRACKS trig mode while playing, Track Mutes (draft) only in QUICK MUTE, so their conditions do not overlap; the order keeps any later play mode ahead of mute latches."
   }
