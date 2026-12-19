@@ -22,6 +22,24 @@ a = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(a)
 v = a.v
 
+# loader.h: struct runtime_module { uint32_t id, size; uintptr_t hook[RUNTIME_HOOKS];
+#   const struct runtime_site *site; uint32_t sites; ... } with RUNTIME_HOOKS =
+# RUNTIME_EVENTS (4: tick/draw/key/enc) + RUNTIME_SITE_EVENTS (events.json's events).
+# Derive the offsets so the gate follows the base's event registry (0.8.5: 62 -> 272,
+# 0.8.6: 87 -> 372) instead of hardcoding one release's layout.
+OCTATRACK_EVENTS = ROOT / 'sdk' / 'machines' / 'octatrack' / 'events.json'
+RUNTIME_EVENTS = 4
+RUNTIME_MODULES = 128  # elekloader/build_core.py's Octatrack size
+
+
+def site_offsets(events_path=OCTATRACK_EVENTS):
+    hooks = RUNTIME_EVENTS + len(json.loads(Path(events_path).read_text())['events'])
+    site_off = 8 + 4 * hooks
+    return site_off, site_off + 4
+
+
+SITE_OFF, SITES_OFF = site_offsets()
+
 
 def run(args, trial_only=False):
     symbols = json.loads((args.base / 'symbols.json').read_text())
@@ -43,7 +61,7 @@ def run(args, trial_only=False):
         return at-0x08000000 if 0x48000400 <= at < 0x4ff00000 else at
 
     def live_records():
-        return [at for i in range(32) if (at:=word(symbols['live']+4*i))]
+        return [at for i in range(RUNTIME_MODULES) if (at:=word(symbols['live']+4*i))]
 
     def live_turing():
         rows=live_records()
@@ -56,7 +74,7 @@ def run(args, trial_only=False):
         identities=[port.peek(symbols['owner_identity']+88*i,88) for i in range(count)]
         own=[row for row in identities if canonical(int.from_bytes(row[8:12],'big'))==canonical(rec)]
         assert len(own)==1 and own[0][24:56]==hashlib.sha256(package).digest()
-        sites,n=word(rec+272),word(rec+276)
+        sites,n=word(rec+SITE_OFF),word(rec+SITES_OFF)
         assert n==9
         for i in range(n):
             site=port.peek(sites+74*i,74)
