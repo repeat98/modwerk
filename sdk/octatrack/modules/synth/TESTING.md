@@ -46,7 +46,7 @@ silence (T1's render reads 17 to 26 while playing). In every reading: 0 frames s
 track and was rolled back; the trigs were removed and the Part reloaded.
 
 The test procedure's scripted pass (`npm run device:test`, step 7) then read one FM SYNTH track at its default sound adding
-10.2 points of mean frame time on T1 and 9.0 on T5 against the price of 10, and failed; the price is raised to 12.
+10.2 points of mean frame time on T1 and 9.0 on T5 against the price of 10, and failed; the price is raised to 12. The package that ships, `public/octatrack-modules/synth/0.1.7-experimental.mwrm` (SHA-256 `8aa304818751f46bbafea6d39f034193a7723aa5d19c584e055b305ae63a64e0`, 31,120 bytes), differs from `f3e9afa2` in that price byte only (offset 28503, 10 to 12).
 
 Not tested on the unit: listening (does every note after a silence sound, is a long tail cut); the rest of the test
 procedure (soak) on 0.1.7; GLIDE, MIDI notes, the legacy FMSYNTH marker; LFO 3 between notes; a muted FM
