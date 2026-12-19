@@ -278,6 +278,15 @@ static int free_for(unsigned k, uint32_t module, fx_set used)
     uint32_t named = modwerk_fxmap_named(k); /* the map, else the catalogue, as MISSING names it: a lost line (#1720) */
     return named == module || !fx_in(used, k); /* a handle the project uses for an unknown module stays its own */
 }
+/* Ids a published pinned package names (build.py --pinned: its ColdFire code names its id, so it takes that one or none):
+ * BBD Delay 14, Tape Echo 15, Euclid 29. Any other effect takes one only when no other id is free: lowest-first gave them
+ * away, and those three were then refused NO ROOM at 29 modules (#3058). test_recipe.py keeps the list whole. */
+static const uint8_t pinned_ids[] = {14, 15, 29};
+static int pinned_id(unsigned k)
+{
+    for (unsigned i = 0; i < sizeof pinned_ids; ++i) if (pinned_ids[i] == k) return 1;
+    return 0;
+}
 static int choose(uint32_t module, unsigned preferred, int pinned)
 {
     fx_set used = modwerk_fxmap_used();
@@ -286,7 +295,8 @@ static int choose(uint32_t module, unsigned preferred, int pinned)
     /* An earlier row of this set can reserve the mapped handle before it has a live owner. */
     if (mapped >= 0 && free_for((unsigned)mapped, module, used)) return mapped;
     if (free_for(preferred, module, used)) return (int)preferred;
-    for (unsigned k = 0; k < MODWERK_FX_IDS; ++k) if (free_for(k, module, used)) return (int)k;
+    for (int pass = 0; pass < 2; ++pass)
+        for (unsigned k = 0; k < MODWERK_FX_IDS; ++k) if ((pass || !pinned_id(k)) && free_for(k, module, used)) return (int)k;
     return -1;
 }
 /* An Undo of a module a track runs (beta finding 66): before its change that track ran the null stub, dry, under the
