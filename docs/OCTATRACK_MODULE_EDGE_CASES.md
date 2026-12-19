@@ -31,10 +31,12 @@ brought back the baseline exactly. Not yet: another project and back, a real pow
 | # | Case | Risk | Status |
 |---|---|---|---|
 | 9 | Copy and paste of a Part, track or pattern between projects | The handle byte travels, not the module: in the other project it can name another module, or none. The wrong effect plays with the wrong knob meanings | open (owner: not now) |
-| 10 | Saving while a module is on trial, then rolling the trial back | The project names a module that is gone: case 1 | built (as 1) |
+| 10 | Save on trial, Undo, then try the same effect again | After Undo the working Part may still name the effect. Try it again without reloading. Check FX1 and FX2, a slot changed to another effect, and a slot changed to NONE. Only an empty slot still requesting the effect should resume. | #2550, host regression in `test_dsp_retrial.py`. Unit pending. |
 | 11 | SAVE TO NEW, EXPORT TO SET, a project folder copied on a computer | Whether the `#MODWERK_FX` lines go along is not tested | open |
 | 12 | The map in battery RAM and the project file disagree (battery reset, a project saved on another unit) | Which wins is not tested | open |
 | 13 | Parameter locks, LFO destinations, scenes and the crossfader on module knobs | A parameter lock on E-Verb's SIZE (A01, T1, step 1) came back byte for byte after a RAM boot and the restore (the pattern's 36,568 bytes); LFO setups and scenes live in the Part, which came back byte for byte too | done (bytes); not listened to |
+| 22 | SAVE TO NEW with a module that keeps a file of its own in the project folder, its data unchanged since the last save | Stock copies none of the module's files, so the new project comes up without its data ([the rule](module-guides/README.md#cross-compatibility)) | each such module's own test; Songbook: done (unit, by hand) |
+| 23 | USB DISK MODE and back with such a module's data in use (eject the drive on the computer before NO) | Stock runs its new-project step with the project still loaded: a module that empties its data at `ev_project_new` loses it | each such module's own test; Songbook: done (unit, by hand) |
 
 ## Boot and power
 
