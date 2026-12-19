@@ -37,7 +37,7 @@ Step 9, `device:price` on T1 FX2, C01, Part 1, three readings of 8 s a state:
 | Installed, used nowhere | +0 | -0.1 | +0 | -0.1 |
 | On T1 FX2 | +0 | +0.1 | +8.0 (peak +8.0) | +0 (peak +0.1) |
 
-Curve on T1, T3, T6 and T7: the longest frame moved -2.4, +4, -2.3 and -1.5 points, so the tool reads rest 0, first 4, each 0 (`evidence/frame-cost.json`). The longest frame scattered by up to 5.4 points between readings at rest, more than any of these steps, and the mean frame interrupt did not move: the work is on the DSP. Admission: alone on the empty pattern admitted (longest frame 40.3 %), on the medium one admitted (85.6 %), no dropped render, no stall.
+Curve on T1, T3, T6 and T7: the longest frame moved -2.4, +4, -2.3 and -1.5 points, so the tool reads rest 0, first 4, each 0 (`evidence/frame-cost.json`). The longest frame scattered by up to 5.4 points between readings at rest, more than any of these steps, and the mean frame interrupt did not move: the work is on the DSP. Two more curve readings of the same package the same evening, same scene, read -4.7, -1, -1.3, -0.9 (rest 0, first 0, each 0) and -1.7, -1.3, -4, -0.6 (rest 4, first 0, each 0): the three runs disagree by about 4 points, so the recorded first 4 is the size of the reading's noise on this scene, not a cost that repeats. Admission: alone on the empty pattern admitted (longest frame 40.3 %), on the medium one admitted (85.6 %), no dropped render, no stall.
 
 ### By hand, 19 December 2026 (0.1.1)
 
