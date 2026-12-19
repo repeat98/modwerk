@@ -181,7 +181,7 @@ If the track runs and the step you press holds BREAK_LAB's locks for this pass, 
 - **Steps it leaves alone:** trigless locks and steps without a trig.
 - **Beside MIDI FX:** both can run on the same track. MIDI FX rewrites a step's trig data, BREAK_LAB only its locks. A trig MIDI FX adds for this pass (an arpeggio note) is not sliced.
 - **The waveform** reads the track sound's own sample slot.
-- **Memory**: 20,680 bytes of the 128 KiB shared mod memory (with core 4.4 on OS 1.54); no fast SRAM; nothing in the audio render.
+- **Memory**: 20,836 bytes of the 128 KiB shared mod memory (with core 4.4 on OS 1.54); no fast SRAM; nothing in the audio render.
 
 ## Tests and measurements
 

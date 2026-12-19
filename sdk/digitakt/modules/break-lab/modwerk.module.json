@@ -233,7 +233,7 @@
     ]
   },
   "resources": {
-    "memoryBytes": 20680,
+    "memoryBytes": 20836,
     "fastBytes": 0,
     "load": {
       "display": "Not measured yet: no audio-interrupt code, it runs in the 30 Hz UI tick only",

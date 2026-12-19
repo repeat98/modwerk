@@ -18,7 +18,7 @@ BREAK_LAB was split out of the author's MIDI FX on 18 December 2026. Its SLICE, 
 
 ## Memory
 
-`ramSpare` from `link-image.mjs`: 128,688 bytes with core 4.4 alone, 108,008 with BREAK_LAB (BL01), so the module takes **20,680 bytes**. In FV08 with MIDI FX and VOCODER on base 5.0, 57,872 bytes stay free. No fast SRAM. Nothing runs in the audio render. All of its global names start with `blab_`, so it links beside MIDI FX, whose FX step code it copies.
+`ramSpare` from `link-image.mjs`: 128,688 bytes with core 4.4 alone, 107,852 with BREAK_LAB (BL02, SHA-256 `9d1fd6e2…`), so the module takes **20,836 bytes** with the SETTINGS row switch (20,680 in BL01). In FV09 with MIDI FX and VOCODER on base 5.0, 57,556 bytes stay free. No fast SRAM. Nothing runs in the audio render. All of its global names start with `blab_`, so it links beside MIDI FX, whose FX step code it copies.
 
 ## Emulator (digiemu, OS 1.54)
 
@@ -27,6 +27,7 @@ digiemu loads no samples, so items 1 and 2 wrote a synthetic loop (eight decayin
 1. **Alone on T1** (FV08). SETTINGS > BREAK_LAB (the row above MIDI FX), MODE ORDER, SLCS 16, RUN, page closed, PLAY: ahead of the playhead steps 2, 3, 5, 6, 9 and 12 held STRT locks on slices 2, 3, 5, 6, 9 and 12, each gone after its step played. LFO showed VIEW with `S12/16` top right while T1 played, then LOCKS with `S:ORDER 16` and TRACK. After STOP every lock was gone, and the sixteen tracks' data and the eight audio tracks' locks were the same as before PLAY, byte for byte (SHA-256 `71877e0f…` before and after). VIEW showed `LAB` once stopped. No halt.
 2. **Beside MIDI FX on T1** (FV08). MIDI FX VELO RAND 64, RUN; BREAK_LAB MODE REV, SLICE 2 REV 100 %, RUN; both pages closed, PLAY: ahead of the playhead the same steps held MIDI FX's velocities (42, 125, 82, 87, 78, 106) and BREAK_LAB's STRT locks on slices 15, 14, 12, 11, 8 and 5 at once, each back after its step played. After STOP the pattern was byte for byte as before (`71877e0f…`). No halt.
 3. **The pages, by panel input** (BL01, the capture plan in `media/`, the DOC_LOOP fixture loaded on T1's slot through the SRC page). SETTINGS ended with BREAK_LAB OFF (the underscore drawn by the stock font); the page opened on T1 SLICE OFF with the loop's four hits and 16 slice lines; MODE ORDER and RUN numbered the trigs 3 to 15 by step; TRIG showed SLICE 2, whose knobs set LEN AUTO, REV 30 % and PTCH ±2; TRIG again SLICE, and MODE RAND showed `--` on every trig; RECORD, TRIG 5 held and LEVEL three detents showed `S3/16` and step 5 framed on slice 3; LFO showed VIEW with `LAB`, LOCKS with `S:RAND 16`, TRACK. No halt.
+4. **The SETTINGS row switch** (FV09 `8617af03…`, the developer's choice of 19 December 2026, after asking on the unit how to switch a track off from SETTINGS). Found first with a debug build: on a SETTINGS row the OS calls the row's change function with delta +1 for RIGHT and -1 for LEFT; LEVEL/DATA does not call it. Then on FV09, trigs on T1 1, 3, 5, 7: MIDI FX VELO RAND 64 RUN and BREAK_LAB RUN on T1, both rows `ON`; PLAY; LEFT on MIDI FX's row showed `OFF` and, still playing, the pattern was byte for byte as before PLAY; LEFT on BREAK_LAB's row the same; RIGHT on each showed `ON` and the steps changed again; LEFT twice then RIGHT brought the tracks back; after STOP the pattern was as before. No halt.
 
 ## Test procedure (stage 1)
 
