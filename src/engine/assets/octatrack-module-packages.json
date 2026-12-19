@@ -1389,8 +1389,8 @@
       "id": "track-trig-mode",
       "octabam": true,
       "usbOnly": true,
-      "version": "0.1.0-experimental",
-      "path": "octatrack-modules/track-trig-mode/0.1.0-experimental.mwrm",
+      "version": "0.1.1-experimental",
+      "path": "octatrack-modules/track-trig-mode/0.1.1-experimental.mwrm",
       "abi": 8,
       "features": 129,
       "sites": 3,
@@ -1398,8 +1398,8 @@
       "fills": 0,
       "name": "Track Trig Mode",
       "module": "9a85f431",
-      "bytes": 980,
-      "sha256": "c675513f2fb4c04c309e7166b0198d9971260ca1dd93828921fc1c5fabeb1982"
+      "bytes": 916,
+      "sha256": "b8c4ec691e6ce5fbe63a35724109bc613c324bb2f70d70e58e4203a26365fbd0"
     },
     {
       "id": "rlen-plen",
