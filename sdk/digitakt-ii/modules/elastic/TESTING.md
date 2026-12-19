@@ -31,7 +31,9 @@ The HOLD regression in `reference/multitrack.py` (eight lengths, engage in fligh
 
 Package `public/digitakt-ii-modules/elastic/0.1.0-experimental.4.mwrm`, 50,200 bytes, SHA-256 `8e56fbd10ee44ad385db82c0b4a54fb5cd7d877bfcb36d2b2f9dbce8b92e1c5e`, built twice to the same bytes.
 
-Still to do on a unit: the test procedure on this exact package, a retrig at a non-integer tempo (for example 124 or 140 BPM) and FWD.L running for several minutes against a kick, and new screenshots from this build.
+The owner released this version without a hardware test (`sdk/approvals/digi-release-waivers.json`). Only the sound-chip player changed, so the screens are unchanged and the experimental.3 screenshots stay, with their original capture version and hashes. The library shows it as hardware untested.
+
+Still to do on a unit: the test procedure on this exact package, a retrig at a non-integer tempo (for example 124 or 140 BPM) and FWD.L running for several minutes against a kick.
 
 ## Digitakt II 0.4.0 candidate on hardware
 

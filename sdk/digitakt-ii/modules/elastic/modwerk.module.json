@@ -165,7 +165,8 @@
         "media/grain.png",
         "media/hold.png"
       ],
-      "captureRecord": "media/capture.json"
+      "captureRecord": "media/capture.json",
+    "retainedUiVersion": "0.1.0-experimental.3"
     }
   },
   "license": {
