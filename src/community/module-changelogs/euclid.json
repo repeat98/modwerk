@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.1.6-experimental",
+    "date": "2026-11-24",
+    "changes": [
+      "Costs the Octatrack nothing while no slot of the project uses Euclid (base 0.8).",
+      "Same sound and controls; its filter takes three speed-ups by Yves Rosius.",
+      "Saved projects and settings are unchanged."
+    ]
+  },
+  {
     "version": "0.1.5-experimental",
     "date": "2026-11-18",
     "changes": [

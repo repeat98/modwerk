@@ -402,10 +402,11 @@ export default function App() {
   const { active: storedActive, ready, firmware, fileError, fileState, readFile } = workspace
   // Modwerk's hosted base (docs/HOSTED_BASES.md) stands in for the OS file while the musician has chosen none. When the
   // current base has no prebuilt image yet, Modwerk's copy of OS 1.40C does, and the browser builds the base from it:
-  // the guide always offers the newest base without the musician's file.
-  const [hostedReady, setHostedReady] = useState(false), hosted = !firmware && hostedReady
-  const [modwerkStock, setModwerkStock] = useState(false), stockTried = useRef(false)
+  // the guide always offers the newest base without the musician's file. Both downloads need a verified member, as the
+  // Worker checks, so anyone else chooses their own file.
   const verifiedMember = !!session.user?.verified
+  const [hostedReady, setHostedReady] = useState(false), hosted = !firmware && hostedReady && verifiedMember
+  const [modwerkStock, setModwerkStock] = useState(false), stockTried = useRef(false)
   useEffect(() => {
     if (!guideOpen) return
     let live = true

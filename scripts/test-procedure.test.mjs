@@ -223,13 +223,17 @@ describe('the steps', () => {
     expect(kept.find(step => step.id === 'soak')).toMatchObject({ status: 'failed', reason: expect.stringMatching(/kept/) })
   })
 
-  it('runs a base with the large set, every package priced, and no package of its own to build', async () => {
+  it('runs a base with the large set, no package repriced, and no package of its own to build', async () => {
     const deps = fakeDeps()
     const ctx = moduleCtx({ kind: 'base', id: undefined, machine: 'octatrack', version: '0.7', pkg: '/r/octatrack-base.elemod', setPackages: ['/p/a.mwrm', '/p/b.mwrm'] })
     const steps = await runProcedure(ctx, deps)
     expect(deps.ran.slice(0, 3)).toEqual(['python3 -B scripts/octatrack-preflight.py', 'npm run sdk:check', 'npm run modules:compat']) // a base picks nothing
     expect(deps.ran).toContain('node scripts/device.mjs test-set /p/a.mwrm,/p/b.mwrm --seconds 30 --split --socket /tmp/share.sock')
-    expect(deps.ran.find(line => line.startsWith('npm run device:price'))).toMatch(/--scene .+[^m]$/) // no package named: every USB package
+    expect(deps.ran.some(line => line.startsWith('npm run device:price'))).toBe(false)
+    expect(steps.find(step => step.id === 'cost-unit')).toMatchObject({ status: 'not run', reason: expect.stringMatching(/reprices no package/) })
+    const named = fakeDeps()
+    await runProcedure({ ...ctx, priceModules: ['/p/a.mwrm'] }, named)
+    expect(named.ran.find(line => line.startsWith('npm run device:price'))).toMatch(/ \/p\/a\.mwrm$/)
     expect(steps.find(step => step.id === 'unit-pass').title).toBe('Large set and recovery')
     expect(steps.find(step => step.id === 'soak')).toMatchObject({ status: 'not run', reason: expect.stringMatching(/#1770/) })
   })
