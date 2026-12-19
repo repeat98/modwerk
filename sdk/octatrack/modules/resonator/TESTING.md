@@ -4,6 +4,8 @@ Software results below ran in the DSP emulator (dsp_host, from the octabam check
 
 ## On the unit
 
+**0.1.1 has not run on a unit yet.** Its USB package, `public/octatrack-modules/resonator/0.1.1-experimental.mwrm` (SHA-256 `e2ff22f7806cc1b3a7278a7f756c8e976e6cf10ec7876a46ca2834a6a90816e6`, 8,460 bytes, 91 state words, `--cycles 256 --cycles-kind executed`), was built by `npm run octatrack:module-packages` from the 0.1.1 source and `-- --check` rebuilds it byte for byte. Every unit result below is on 0.1.0 builds, whose DSP code differs (1,511 words against 1,540, 89 state words against 91), so none of it covers the 0.1.1 package.
+
 The owner's Octatrack, OS 1.40C, Modwerk base e11525835106699a, 23 November 2026, each a RAM trial over USB (`npm run module:dev`), rolled back at the end:
 
 | Build | Trial | What ran | Seen |
@@ -204,7 +206,7 @@ The same with DCAY 0, so only the soft clip is left (plan `--tail 12`), GAIN rea
 
 `npm run perf:audit -- check sdk/octatrack/modules/resonator/evidence/performance.json` passes; the record is stamped on the source it was measured on, 0.1.1-experimental, measured again on 27 November 2026 (not on a unit).
 
-- **Static bound:** `tools/build/cycle_count.py` counts the per-sample loop `rzframe` at 232 cycles a sample (225 in 0.1.0), straight-line, no branch or nested loop. Per block: 16 x 225 for the loop, plus every code word outside it charged once per call, the subroutines a main call enters twice (`rzsin`, `rzsnap`, `rzlerp`) charged twice, the seven-step Colundi search charged seven times and 4 cycles for each of its 51 branches, calls, returns and `do`s: 981 per call (959 in 0.1.0; the gain's snap adds 22 straight-line words). Two calls per block cover a trig split: 16 x 232 + 2 x 981 = 5,674 cycles a block, 22,696 for four instances on a core, against a budget of 49,920. Every knob end and branch is inside the bound: COLUN, VOIC 1-4, every TYPE and SCALE are branches of the same per-call path.
+- **Static bound:** `tools/build/cycle_count.py` counts the per-sample loop `rzframe` at 232 cycles a sample (225 in 0.1.0), straight-line, no branch or nested loop. Per block: 16 x 232 for the loop, plus every code word outside it charged once per call, the subroutines a main call enters twice (`rzsin`, `rzsnap`, `rzlerp`) charged twice, the seven-step Colundi search charged seven times and 4 cycles for each of its 51 branches, calls, returns and `do`s: 981 per call (959 in 0.1.0; the gain's snap adds 22 straight-line words). Two calls per block cover a trig split: 16 x 232 + 2 x 981 = 5,674 cycles a block, 22,696 for four instances on a core, against a budget of 49,920. Every knob end and branch is inside the bound: COLUN, VOIC 1-4, every TYPE and SCALE are branches of the same per-call path.
 - **Measured, matched against stock:** `benchmark_reverbs.run` as `benchmark_stock_dsp.py` runs it (one instance per core at positions 0 and 4, 4,096 blocks of 16 frames, the null stub's peak subtracted), on a private native image built from this source by `build_bus` (Resonator's 1,540 words in the space of SPRING REV and PLATE REV), through the stock benchmark's cases: fixed knobs, its moving-knob pattern and a trig split at every position 1-15, plus the dearest settings and the corners of COLUN, VOIC, TYPE, SCALE and PTCH (0, 118, 127), with and without a split: 106 cases. Executed instructions in dsp_host, not chip cycles; no stalls modelled.
 
 | Effect | Worst, with trig splits | Worst, unsplit |
