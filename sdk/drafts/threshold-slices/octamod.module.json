@@ -36,28 +36,52 @@
       "default": 3,
       "count": 10,
       "doc": "Percent of the trim's own peak. A higher value keeps only the stronger hits.",
-      "labels": ["10", "20", "30", "40", "50", "60", "70", "80", "90", "100"]
+      "labels": [
+        "10",
+        "20",
+        "30",
+        "40",
+        "50",
+        "60",
+        "70",
+        "80",
+        "90",
+        "100"
+      ]
     },
     {
       "name": "GAP",
       "default": 2,
       "count": 6,
       "doc": "Minimum time between slice starts.",
-      "labels": ["10 MS", "20 MS", "50 MS", "100 MS", "200 MS", "400 MS"]
+      "labels": [
+        "10 MS",
+        "20 MS",
+        "50 MS",
+        "100 MS",
+        "200 MS",
+        "400 MS"
+      ]
     },
     {
       "name": "CHANNEL",
       "default": 0,
       "count": 3,
       "doc": "Which side of a stereo sample the rises are taken from.",
-      "labels": ["L+R", "LEFT", "RIGHT"]
+      "labels": [
+        "L+R",
+        "LEFT",
+        "RIGHT"
+      ]
     }
   ],
   "compatibility": {
     "firmware": "1.40C",
     "location": "Flex / Static",
     "conflicts": [],
-    "uiClaims": ["screen:CREATE THRESHOLD SLICES"],
+    "uiClaims": [
+      "screen:CREATE THRESHOLD SLICES"
+    ],
     "limitations": [
       "Needs a Modwerk base whose sample editor provides the peak read and tempo-free actions. An older base doesn't list the row.",
       "At most 64 slices. A finer result is refused and the old slices stay.",
@@ -69,14 +93,14 @@
     "effectId": null
   },
   "resources": {
-    "recorded": "Not measured",
+    "recorded": "2026-12-19",
     "storage": {
-      "label": "Storage",
-      "display": "Not measured",
+      "label": "ColdFire code",
+      "display": "7564 bytes",
       "value": null,
-      "unit": "bytes",
-      "method": "unmeasured",
-      "conditions": "One ColdFire package. No DSP memory. The base owns the slice table it writes.",
+      "unit": "see display",
+      "method": "static",
+      "conditions": "The USB package 78d89ec0: 5972 bytes of ColdFire code and data and 1592 bytes of bss, from the package header. No DSP memory. The slice table it writes is the Part's own.",
       "source": "TESTING.md"
     },
     "processing": {
@@ -87,6 +111,15 @@
       "method": "unmeasured",
       "conditions": "The scan runs on the UI task, a few frames at a time, only while the popup is open.",
       "source": "TESTING.md"
+    },
+    "cpuPrice": {
+      "value": 0,
+      "unit": "percent-of-frame",
+      "measure": "frame-interrupt",
+      "tool": "npm run device:price -- --write",
+      "date": "2026-12-19",
+      "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); base development twin a96505574f6d9019 (build_core.py --dev, the beta flags without --stream-channel, from main at 07139b44), RAM-booted on the owner's MKII; 3 readings of 8 s a state. Frame interrupt 37.5 % before, 37.5 % installed and used nowhere; CPU meter 53.1 % before, 53.1 % at rest.",
+      "source": "evidence/cpu-price.json"
     }
   },
   "access": {
@@ -100,10 +133,14 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Host scan of synthetic peaks. A 12-second USB try was rolled back without opening the editor. The menu, scan time and CPU were not tried.",
-    "hardwareStatus": "untested",
-    "evidenceRevision": "f96425206d5b209701cb0d4c05c7a03084612dee",
-    "gates": []
+    "summary": "npm run test:procedure on the owner's MKII, 19 December 2026, on a RAM-booted development twin of the release base: the scripted unit pass, a 120 s MIDI soak, the CPU price (0 at rest) and putting the Part back passed. The page's screens were not checked against the README, and nothing was heard by the developer.",
+    "hardwareStatus": "reported",
+    "evidenceRevision": "07139b448ce0a6b2b30167575527a7de99fbd68a",
+    "gates": [
+      "Worst-case cycles under parameter modulation and maximum load",
+      "Exact memory region and maximum-instance totals",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ]
   },
   "license": {
     "spdx": "MIT",

@@ -43,12 +43,35 @@ Not tested. The menu row is added in the creation group under DELETE ALL SLICES 
 
 ## Performance
 
-Not measured. While the page is open the module asks the base for up to 8 requests a UI tick, each up to 32 peaks of 1 ms windows; the base reads them on the engine task. Closed, the module does not read.
+CPU price, measured on the owner's MKII on 19 December 2026 (`npm run device:price` within the test procedure, 3 readings of 8 s, package `78d89ec0`): +0 points of the frame interrupt and +0 of the CPU meter at rest, with the page closed. The cost while the page scans was not measured: worst-case cycles are not recorded. While the page is open the module asks the base for up to 8 requests a UI tick, each up to 32 peaks of 1 ms windows; the base reads them on the engine task. Closed, the module does not read.
 
 ## Resources
 
-Unmeasured.
+The USB package `78d89ec0`: 5972 bytes of ColdFire code and data and 1592 bytes of bss, from its header. No DSP memory.
 
 ## Hardware
 
-See "Hardware and audio quality". Not yet run: a scan of 0.1.1 with the pattern playing, the old slices after an OVER64 refusal, a project save and reload, the test procedure, the CPU price and an audio capture.
+See "Hardware and audio quality". Not yet run: a scan of 0.1.1 with the pattern playing, a project save and reload, and an audio capture.
+
+### Test procedure: 0.1.2-experimental, 19 December 2026
+
+Build: revision `07139b448ce0`, package SHA-256 `78d89ec0c591153042fd6265a1b4b950c47d73b3d6ec00dffadcceb83e0a05c2`. `npm run test:procedure -- threshold-slices --share 47813 --no-emulator --package <that package>`, 293 s, on the owner's MKII. The base was a RAM-booted development twin `a96505574f6d9019`, built from main at `07139b44` with `build_core.py --dev` and the beta flags without `--stream-channel`.
+
+| # | Step | Result |
+|---|---|---|
+| 1 | Software checks | passed |
+| 2 | Beside every other module | not run: a draft is judged by `module:doctor --draft` (step 1) |
+| 3 | Name the build | passed |
+| 4 | DSP cost model | passed |
+| 5 | Emulator rehearsal | not run (`--no-emulator`) |
+| 6 | Read the unit | passed: Part 1 on A01 of a scratch project, its working copy equal to its saved one (saved once by the developer at the unit) |
+| 7 | Scripted unit pass | passed |
+| 8 | Soak | passed: 2400 MIDI operations in 122 s, 0 pattern changes, module active throughout, no crash or stall. The base's USB refusal count rose by about 60 a second while the soak ran and stopped when it ended (7338 in all). This looks like the soak's own USB traffic being turned away, but that is not confirmed |
+| 9 | Cost on the unit | passed: +0 frame, +0 CPU at rest |
+| 10 | Put back | passed: nothing to put back |
+| 11 | Agent by hand | not done: the page's screens have not been checked against the README |
+| 12 | Developer's own stage | not done |
+
+Edge cases: the OVER64 refusal, lower THR and GAP, writing while the pattern plays and the soak's MIDI ran on the unit earlier on 19 December (above). Not run: the page open during a Part or bank change, the pool nearly full, a Part, project or power-cycle reload with slices written, USB unplugged mid-transfer.
+
+The first attempts on 19 December were refused with loader refusal 10, which the tools describe as a lost key bus. The twins had been built without `--sample-editor`, and a base without it refuses any package that adds a sample editor action with the same refusal number. A twin for this module needs `--sample-editor`.
