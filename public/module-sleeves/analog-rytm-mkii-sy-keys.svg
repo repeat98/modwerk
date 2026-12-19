@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-200 -39 700 250" preserveAspectRatio="xMidYMid slice">
+<style>.k{fill:#1e1c1a}.s{fill:#3a52c4;mix-blend-mode:multiply}.p{fill:#cfc6b5}</style>
+<rect class="p" x="-200" y="-39" width="700" height="250"/>
+<defs>
+    <filter id="sleeve-cut-37" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" seed="37"/><feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="sleeve-grain-37" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="47" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.118  0 0 0 0 0.11  0 0 0 0 0.102  0.2 0 0 0 -0.055"/></filter>
+  </defs>
+  <g filter="url(#sleeve-cut-37)">
+    <path class="s" d="M64,54L88,32L88,54L112,32L112,54L136,32L136,54L160,32L160,54Z"/>
+    <path class="s" d="M72,94L96,72L96,94L120,72L120,94L144,72L144,94L168,72L168,94Z"/>
+    <path class="s" d="M80,134L104,112L104,134L128,112L128,134L152,112L152,134L176,112L176,134Z"/>
+    <rect class="k" x="178" y="42" width="14" height="14" rx="7"/>
+    <rect class="k" x="178" y="82" width="14" height="14" rx="7"/>
+    <rect class="k" x="178" y="122" width="14" height="14" rx="7"/>
+    <path class="k" d="M185,43L214,80A6,6 0 0 1 206,88L177,51Z"/>
+    <path class="k" d="M178,89L214,89A6,6 0 0 1 214,95L178,95Z"/>
+    <path class="k" d="M177,127L206,90A6,6 0 0 1 214,98L185,135Z"/>
+    <rect class="k" x="210" y="50" width="44" height="78" rx="10"/>
+    <rect class="k" x="254" y="83" width="76" height="12" rx="6"/>
+  </g>
+  <rect x="-270" y="-39" width="840" height="250" filter="url(#sleeve-grain-37)"/>
+</svg>
