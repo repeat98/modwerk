@@ -1,6 +1,6 @@
 # MIDI Scenes testing
 
-## 0.3.2-experimental (draft, 6 December 2026): scene mutes (#2686)
+## 0.3.2-experimental (6 December 2026, on the unit 19 December 2026): scene mutes (#2686)
 
 A report (#2686, 0.3.1, MKII): with CC1 locked in Scene A and Scene B, the encoder stopped sending, and muting both scenes did not give it back. With both scenes locked the crossfader owns the value, as stock does for audio locks; but 0.3.1's mix read the scene rows whether or not a scene was muted. 0.3.2 treats a muted scene as no scene (the mute bytes 0x80000006 / 0x80000007 that Apply Scene reads on a unit) and re-mixes when the mutes changed since the last mix: at the next trig (`ensure`, in the step) or crossfader move (`scn_morph`). A FUNC + SCENE press alone does not run any of MIDI Scenes' sites (seen below), so a mute while stopped shows at the next fader move.
 
@@ -23,9 +23,43 @@ The two columns were not set up the same. With no scene muted 0.3.2 runs 0.3.1's
 
 Not run in the emulator: the per-trig update while playing (the twin has no project loaded, so the playing pattern's bank reads 0xff and the mix has no Part while playing), and whether the encoder's CC goes out after muting (no channel). Both need a unit.
 
-### Unit: not tested
+### On the unit, 19 December 2026
 
-Steps for a unit, from the report: assign CC74 to CC1 on MIDI track 1 (channel set), lock it in Scene A (0) and Scene B (127), check that the crossfader sends it, mute both scenes, press PLAY with a trig on the track, turn the encoder: it must send CC74 again (MIDI monitor). Unmute one scene: the crossfader drives that end again. Then the test procedure (`npm run test:procedure -- midi-scenes`).
+The owner's Octatrack MKII (OS 1.40C), RAM-booted on development twin `0710d272` of base 0.8.8, package `27400f66` (SHA-256 `27400f663fdaa9dd…`) as a 7-minute RAM trial, the scratch project on bank C pattern C01, Part 1. Driven over USB (`scripts/device-send.py`), MIDI read on the computer from the Octatrack's MIDI OUT. The trial logged no crash, stall, freeze or skipped track and was rolled back; the locks, the trig and the Part changes were cleared (Part reloaded).
+
+**The record byte** (MIDI track 1, CTRL 1, encoder C, `0x46c76dd4`; the Part's value 7f), locks A −30 and B −10:
+
+| Step | Scene mutes (`0x80000006`, A then B) | Fader 0 / 255 / 128 |
+|---|---|---|
+| Both scenes locked | 00 00 | 75 / 61 / 69 |
+| Mute A | 01 00 | 75 / **7f** |
+| Mute A and B | 01 01 | **7f / 7f / 7f** |
+| Unmute A (B muted) | 00 01 | 7f / 61 |
+| Unmute both | 00 00 | 75 / 61 / 69 |
+
+With both muted the encoder moved nothing in the record while CC1 was switched off (the stock slot was OFF); the port test below covers the encoder.
+
+**At the MIDI port** (MIDI track 1 on channel 7, CC1 switched on, its stock assignment CC 7; received on the computer as `control_change` on channel 7, CC 7):
+
+| Step | Received |
+|---|---|
+| Encoder C alone, no locks | one CC (97) |
+| Lock A (encoder −60) and B (+25) | 61, 71 |
+| Fader 0 / 255 / 128, both locked | 122, 37, 71 |
+| Encoder C −8 and +8, both locked | nothing: the crossfader owns the value, as stock does for audio locks |
+| Mute both scenes, move the fader | 97: the Part's value comes back |
+| Encoder C −8, +8, both muted, stopped | **89, 97: the encoder sends again** |
+| Unmute A (B muted), fader 255 / 0 | 37 (A's lock), 97 (B's end, the Part's value) |
+| Stopped: mute both with no fader move, then PLAY with a trig on step 1 | at the first trig the CC goes back to 97 (it was 71) beside the note-ons |
+| Encoder C −8, +8 while playing, both muted | **89, 97** |
+
+The report (#2686) used CC 74; this run used the Part's stock CC 7 on CC1, the same slot and path.
+
+**Load:** pattern C01 playing, the crossfader swept end to end every 250 ms for 8 s. With the module and 16 scene locks (MIDI tracks 1 to 8, encoder A, scenes A and B): frame interrupt 39.8 % over 33,806 frames, longest frame 83.8 %, 0 skipped, CPU meter 54.7 %. Without the module, the same sweep: 39.7 % over 33,774 frames, longest frame 90.9 %, 0 skipped, CPU meter 54.6 %.
+
+**Screens:** `media/ot-scene-lock.png` and `media/ot-released.png` taken again in this trial by the plan in `media/capture.json`.
+
+Not tested: the test procedure's scripted pass, soak and price for 0.3.2 (`npm run test:procedure -- midi-scenes`); a power cycle with locks kept; an MKI; CC 74 itself; a MIDI flood into the unit and a static cycle count (not made for 0.3.0 or 0.3.1 either).
 
 ## 0.3.1-experimental (draft, 25 November 2026)
 
