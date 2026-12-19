@@ -12,21 +12,50 @@ export type BaseRelease = {
   noteLabel?: string
   changes: BaseChange[]
 }
-export type BaseMachineId = 'octatrack' | 'rytm' | 'zoom'
-export const BASE_MACHINE_NAMES: Record<BaseMachineId, string> = { octatrack: 'Octatrack', rytm: 'Analog Rytm', zoom: 'MS-70CDR' }
+export type BaseMachineId = 'octatrack' | 'rytm' | 'zoom' | 'digitakt-ii'
+export const BASE_MACHINE_NAMES: Record<BaseMachineId, string> = { 'digitakt-ii': 'Digitakt II', octatrack: 'Octatrack', rytm: 'Analog Rytm', zoom: 'MS-70CDR' }
 
 const releaseDays: Record<string, string> = octatrackReleaseDays.releases
 /** Each release's UTC day, in the changelog's order (newest first): the Octatrack's recorded release day
  * (sdk/machines/octatrack/base-releases.json) when it has one, else the day its release note was written. A note can be
  * written before an older release ships, so no release is dated before the one listed after it. */
-export function baseReleaseDays(machine: BaseMachineId, releases: readonly BaseRelease[] = BASE_RELEASES[machine]) {
+export function baseReleaseDays(machine: BaseMachineId, releases: readonly BaseRelease[] = BASE_HISTORY[machine]) {
   const days = releases.map(release => (machine === 'octatrack' && release.version && releaseDays[release.version]) || release.note.slice(0, 10))
   for (let index = days.length - 2; index >= 0; index--) if (days[index] < days[index + 1]) days[index] = days[index + 1]
   return days
 }
 
-export const BASE_RELEASES: Record<BaseMachineId, [BaseRelease, ...BaseRelease[]]> = {
+export const BASE_HISTORY: Record<BaseMachineId, [BaseRelease, ...BaseRelease[]]> = {
+  'digitakt-ii': [
+    { version: '0.2.1', title: 'See how hard the sound chip is working', note: '2026-12-10-digitakt-ii-load',
+      changes: [{ area: 'Status', detail: 'See average DSP load and the busiest audio block alongside the CPU meter.' }] },
+    { version: '0.2.0', title: 'Try modules over USB', note: '2026-12-09-digitakt-ii-usb-stack',
+      changes: [{ area: 'Modules', detail: 'Sync modules over USB MIDI and save them to the +Drive.' },
+        { area: 'Startup', detail: 'Hold SETTINGS while switching on to start once without the kept modules.' }] },
+  ],
   octatrack: [
+    {
+      version: '0.8.8', title: 'Send longer MIDI bursts and try effects again after Undo', note: '2026-12-18-octatrack-usb-midi',
+      changes: [
+        { area: 'USB MIDI', detail: 'Longer bursts can queue while the previous send finishes. Incoming notes arriving at the same time stay in order.' },
+        { area: 'USB Disk', detail: 'The Octatrack clears old disk replies when the computer selects the same USB configuration again.', note: '2026-12-18-octatrack-usb-reconfiguration' },
+        { area: 'USB Audio', detail: 'Older Linux hosts can find the audio channels when USB MIDI is enabled. MIDI keeps its interface numbers.', note: '2026-12-18-octatrack-usb-audio' },
+        { area: 'Effects', detail: 'After Undo, trying an effect again brings it back to empty slots that still name it in the active Part.', note: '2026-12-18-octatrack-effect-retrial' },
+      ],
+    },
+    {
+      version: '0.8.7', title: 'Update effects on your tracks and sync effects together', note: '2026-12-16-octatrack-effect-handles',
+      changes: [
+        { area: 'Module sets', detail: 'Each set can hold up to 48 modules, up from 24. USB Audio counts as one. Sync checks that the current and new modules fit in memory during the change.', note: '2026-12-16-octatrack-set-limit-48' },
+        { area: 'Audio', detail: 'Syncing a large set or letting unused modules go idle leaves more time for audio processing.', note: '2026-12-16-octatrack-large-set-timing' },
+        { area: 'Sync', detail: 'Two effects that prefer the same number can now load together when another number is free. Effects already used by your Parts keep their numbers.' },
+        { area: 'Tracks', detail: 'Leave an effect on its track when you update it. The track goes dry briefly, then the effect returns with its settings. To remove an effect, take it off the track first.', note: '2026-12-11-octatrack-update-effects-in-use' },
+        { area: 'Compressor', detail: 'With Sidechain Compressor installed, a COMPRESSOR saved on the original OS could open with MON on and silence the track. It now clears that stale setting.', note: '2026-12-13-octatrack-sidechain-precheck' },
+        { area: 'Card', detail: 'If a write fails halfway through saving your modules, the set file keeps its length. The log shows where the save stopped.', note: '2026-12-09-octatrack-save-failure-record' },
+        { area: 'Sample editor', detail: 'Slice actions can scan a whole loop for peaks and keep their page open when the tempo changes.', note: '2026-11-21-octatrack-sample-peak-read' },
+        { area: 'Controls', detail: 'Modules can draw their own parameter icons and respond to knob turns on audio tracks and in LFO SETUP.', note: '2026-12-12-octatrack-knob-turned-lfo-setup-store' },
+      ],
+    },
     {
       version: '0.8.6', title: 'A pattern you played keeps its CPU answer, and cleaner Part changes', note: '2026-11-30-octatrack-pattern-stock-cache',
       changes: [
@@ -75,7 +104,7 @@ export const BASE_RELEASES: Record<BaseMachineId, [BaseRelease, ...BaseRelease[]
       version: '0.8.3', title: 'A point of CPU back in every frame', note: '2026-11-25-octatrack-part-read-sram',
       changes: [
         { area: 'CPU', detail: 'Every audio frame costs about one point of CPU less: the frame interrupt reads the playing Part from fast on-chip memory. On an MKII it fell from 37.0 to 36.0 % on a busy pattern and from 29.8 to 28.8 % stopped. Found and measured by Laslo.' },
-        { area: 'Saved modules', detail: 'A Keep after a start that could not read the card is no longer lost to an older saved set.', note: '2026-11-24-octatrack-saved-set-unreadable' },
+        { area: 'Saved modules', detail: 'A save after a start that could not read the card is no longer lost to an older saved set.', note: '2026-11-24-octatrack-saved-set-unreadable' },
         { area: 'Knob names', detail: 'Knob names that change with a select, like Euclid’s TYPE, follow the track on screen instead of the track drawn last.', note: '2026-11-26-base-mode-names-per-track' },
       ],
     },
@@ -120,10 +149,10 @@ export const BASE_RELEASES: Record<BaseMachineId, [BaseRelease, ...BaseRelease[]
       changes: [{ area: 'Project load', detail: 'The base waits until the project finishes loading to change the effects held by the DSP, preventing that transition from stopping audio.' }],
     },
     {
-      version: '0.7.10', title: 'Faster controls and better trial recovery', note: '2026-11-19-octatrack-base-0-7-10',
+      version: '0.7.10', title: 'Faster controls and better sync recovery', note: '2026-11-19-octatrack-base-0-7-10',
       changes: [
         { area: 'Controls', detail: 'Large sets spend less time processing screen updates, key presses and encoder turns. Machine and effect picks reserve enough CPU for all eight stock delays.' },
-        { area: 'Undo', detail: 'Undo restores Analog BD’s sound after a trial. A delay-buffer conflict now points to the affected FX2 slot. Close TRACK TRIG EDIT after trying Micro Timing to let Undo finish.' },
+        { area: 'Recovery', detail: 'Recovery restores Analog BD’s sound after an interrupted sync. A delay-buffer conflict now points to the affected FX2 slot. Close TRACK TRIG EDIT after trying Micro Timing to let Undo finish.' },
       ],
     },
     {
@@ -140,7 +169,7 @@ export const BASE_RELEASES: Record<BaseMachineId, [BaseRelease, ...BaseRelease[]
     },
     {
       version: '0.7.5', title: 'Open module windows stay loaded', note: '2026-11-12-module-ui-roots',
-      changes: [{ area: 'USB sync', detail: 'Close a module’s window or key layer before removing it, replacing it or undoing a trial. Modules with their own windows, such as Tuner, can now load over USB.' }],
+      changes: [{ area: 'USB sync', detail: 'Close a module’s window or key layer before removing or replacing it. Modules with their own windows, such as Tuner, can now load over USB.' }],
     },
     {
       version: '0.7.4', title: 'More memory per module', note: '2026-11-16-module-memory-cap',
@@ -202,4 +231,27 @@ export const BASE_RELEASES: Record<BaseMachineId, [BaseRelease, ...BaseRelease[]
       changes: [{ area: 'Setup', detail: 'Modwerk builds the same base as MIDISTOMP’s builder from your own MS-70CDR 2.10 updater. The updater stays on your computer.' }],
     },
   ],
+}
+
+// The installer and Setup read the same version pin. Keep the Worker independent
+// of the browser installer, including its local development builds.
+export const DT2_BASE_VERSION: string = '0.3.1'
+BASE_HISTORY['digitakt-ii'].unshift({
+  version: DT2_BASE_VERSION, title: 'Choose your startup animation', note: '2026-12-16-digitakt-ii-boot-animation',
+  changes: [
+    { area: 'Startup', detail: 'The original Elektron animation plays by default. To see the Modwerk spiral, stop playback and choose MODWERK in SETTINGS › MODWERK › SETTINGS › BOOT ANIMATION. Choose ORIGINAL to switch back. The change takes effect on the next start.' },
+    { area: 'SRC', detail: 'Added audio machines appear after GRID and above the MIDI divider in both selectors.' },
+  ],
+}, {
+  version: '0.3.0', title: 'Choose your insert and send effects', note: '2026-12-12-digitakt-ii-beta-candidate',
+  changes: [
+    { area: 'Sync', detail: 'Follow the whole set on one progress bar on your Digitakt II.' },
+    { area: 'Effects', detail: 'Sync any of 14 optional effects. Double-tap FX on a track or use FUNC + FX for a send.' },
+    { area: 'Updates', detail: 'Update an assigned effect over USB. Your kit keeps its settings.' },
+  ],
+})
+
+// Setup and Base firmware show beta builds too. News and forum threads describe general releases only.
+export const BASE_RELEASES: Omit<typeof BASE_HISTORY, 'digitakt-ii'> & Partial<Pick<typeof BASE_HISTORY, 'digitakt-ii'>> = {
+  octatrack: BASE_HISTORY.octatrack, rytm: BASE_HISTORY.rytm, zoom: BASE_HISTORY.zoom,
 }

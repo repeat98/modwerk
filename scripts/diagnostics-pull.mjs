@@ -1,25 +1,31 @@
 // SPDX-License-Identifier: Elastic-2.0
 // Copyright (c) 2026 Jannik Aßfalg (repeat98)
-// Pulls the private Octatrack diagnostics members chose to share, for the owner and the owner's agents.
+// Pulls the private diagnostics members chose to share, for the owner or a designated diagnostics administrator.
 // It uses a read-only key that opens only GET /api/admin/octatrack/diagnostics; the Worker holds its SHA-256.
 // Not part of npm run check. See docs/APP_DEVELOPMENT.md#private-diagnostics.
 //
 //   npm run diagnostics:pull -- --init   # once: put a key in the macOS Keychain and print the Worker secret
 //   npm run diagnostics:pull             # write every retained record to ~/.cache/modwerk-local/diagnostics/latest.json
+//   npm run diagnostics:pull -- --delegate --init  # on the delegate's computer: print only their key's hash
+//   npm run diagnostics:pull -- --delegate         # print the summary without saving a copy of the records
+//   npm run diagnostics:pull -- --machine digitakt-ii  # device totals only, no accounts or cache writes
+import { parseArgs } from 'node:util'
 import { createHash, randomBytes } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { chmodSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { DSP_REPORT_NAMES, describeBrake, describeDetail, describeStallFrames, describeUsbGone, freezeSamples, freezeStack, usbGone } from '../src/community/octatrack-diagnostics-contract.ts'
+import { DIAGNOSTIC_USB_EVENTS, DSP_REPORT_NAMES, DT2_BASE_GUIDE_STEPS, describeBrake, describeDetail, describeSaveFailure as saveFailure, describeStallFrames, describeUsbGone, freezeSamples, freezeStack, usbGone } from '../src/community/octatrack-diagnostics-contract.ts'
 import { USB_AUDIO_MODULE } from '../src/config/usb-audio.ts'
 import { crashNames, namesFor, withName } from '../src/dev/address-names.ts'
 // The pipeline may not import the maintenance bot's policy.mjs (npm run licenses:check), so it names the owner itself.
 const OWNER = 'repeat98'
 
 const ROOT = new URL('..', import.meta.url)
-const SERVICE = 'modwerk-diagnostics-read'
+const delegate = process.argv.includes('--delegate')
+const SERVICE = delegate ? 'modwerk-diagnostics-delegate' : 'modwerk-diagnostics-read'
+const KEY_ENV = delegate ? 'MODWERK_DIAGNOSTICS_DELEGATE_KEY' : 'MODWERK_DIAGNOSTICS_KEY'
 const API = process.env.MODWERK_API_URL ?? 'https://octamod-community.octamod.workers.dev/api'
 const OUT = join(homedir(), '.cache/modwerk-local/diagnostics')
 /** Module ids (the package's `module`, 8 hex digits) to names, for the unit's `set` records. */
@@ -32,23 +38,41 @@ const PROBLEMS = ['sync_failed', 'link_failed', 'build_failed', 'browser_error',
 /** Pages through every retained record, oldest first; `page(since)` answers with the endpoint's JSON. */
 export async function pullAll(page, from) {
   const events = new Map()
-  let since = from, counts
+  let since = from, counts, steps
   for (;;) {
     const body = await page(since)
     counts = body.counts
+    steps = body.steps // Each page repeats the same daily totals.
     for (const entry of body.events) events.set(entry.username + '/' + entry.eventId, entry)
     const last = body.events.at(-1)?.createdAt
     // shortcut: a full page sharing one timestamp ends the pull early; uploads are capped at 120 an hour per member.
     if (body.events.length < PAGE || !last || last === since) break
     since = last
   }
-  return { events: [...events.values()], counts }
+  return { events: [...events.values()], counts, steps }
 }
 
 /** This computer's local time, as Discord shows it. */
 export const when = iso => new Date(iso).toLocaleString('sv-SE', { dateStyle: 'short', timeStyle: 'short' })
+/** Fresh half-second LOAD samples and the last observation before a loss are separate from the volatile log.
+ * A backwards tick count also fits a replug or replacement. Never count either as a crash. */
+const dt2Problem = ({ event, dt2 }) => event === 'dt2_status' && (
+  ['missing', 'disconnected', 'meter-stalled', 'counter-reset', 'high-load'].includes(dt2.signal) ||
+  ['connected', 'counter-reset', 'resumed', 'changed'].includes(dt2.signal) &&
+    (['incomplete', 'effect-failed'].includes(dt2.restore) || dt2.cpu?.peak >= 900 || dt2.dsp?.peak >= 900))
+const dt2Line = ({ dt2: d, set }) => {
+  const meter = m => [m.mean !== undefined && percent(m.mean) + ' mean', m.peak !== undefined && percent(m.peak) + ' peak'].filter(Boolean).join(' ')
+  const modules = d.modules?.map(m => m.id + (m.version ? '@' + m.version : ' (version unknown)') + (!m.on ? ' off' : '') + (!m.live ? ' inactive' : ''))
+  if (d.unknown) modules.push(d.unknown + ' unlisted')
+  return ['Digitakt II', set.crc.toString(16).padStart(8, '0') + '/' + set.bytes, d.signal,
+    ['missing', 'disconnected', 'before-reset'].includes(d.signal) && 'last read ' + d.ageSeconds + ' s earlier',
+    d.ticks + ' ticks', d.windows !== undefined && d.windows / 2 + ' s of audio windows', d.restore && 'restore ' + d.restore,
+    d.playing === undefined ? 'playback unknown' : d.playing ? 'playing' : 'stopped',
+    d.cpu && 'CPU ' + meter(d.cpu), d.dsp && 'DSP ' + meter(d.dsp) + ' (' + d.dsp.measured + '/750 blocks)',
+    modules && 'modules ' + (modules.join(', ') || 'none')].filter(Boolean).join(' · ')
+}
 const line = ({ createdAt, username, data }) => [when(createdAt), '@' + username, data.event, data.phase,
-  data.failure && 'failure=' + data.failure, data.client && [data.client.browser, data.client.major].filter(Boolean).join(' ') + '/' + data.client.os,
+  data.dt2 && dt2Line(data), data.failure && 'failure=' + data.failure, data.client && [data.client.browser, data.client.major].filter(Boolean).join(' ') + '/' + data.client.os,
   cardSaveFailed(data) && 'card=' + SAVED[data.reading.saved],
   data.error && 'error=' + data.error, data.result && 'result=' + data.result, data.refusal !== undefined && 'refusal=' + data.refusal,
   data.buildKind, data.area && 'area=' + data.area, data.kind && 'type=' + data.kind, data.step && 'step=' + data.step, data.reconnect && 'reconnect=' + data.reconnect, data.reason && 'reason=' + data.reason,
@@ -74,17 +98,7 @@ const refusedPool = r => {
   return (check ? `, by ${r.tempo24 === 2 && check === 2 ? 'its DSP claims meeting a delay buffer' : REFUSED_CHECKS[check] ?? 'check ' + check}` : '') +
     `, module memory ${Math.round(used / 64)} KiB used, largest free block ${(largest / 64).toFixed(1)} KiB`
 }
-/** A failed save's set record from the base after 0.8.6 on (modset.c SAVE_FAIL, #2255): the step of store() that failed, what
- * stock's call gave there and the sector in the module field, the bytes it wrote and the file's length before in the pool
- * fields, and 1 + the file in the check. */
-const SAVE_STEPS = ['', 'opening the file to write', 'the card gate closing (playing or a card job)', 'writing a sector', 'closing it after the write',
-  'opening it to read back', 'reading a sector back', 'a sector reading back different', 'closing it after the read back']
-export const saveFailure = r => {
-  const step = r.screen & 0xff, code = (r.screen >> 8 & 0xff) << 24 >> 24, sector = r.screen >>> 16, check = r.dsp1to4 & 0xff
-  const bytes = (r.cpu + (r.dsp1to4 >> 8 & 15) * 65536) * 16, had = (r.dsp5to8 + (r.dsp1to4 >> 12 & 15) * 65536) * 16
-  return `save to MODWERK${check - 1}.SET failed at ${SAVE_STEPS[step] ?? 'step ' + step}` + ([2, 3, 6, 7].includes(step) ? ` (sector ${sector})` : '') +
-    (code ? `, stock gave ${code}` : '') + `; ${Math.round(bytes / 1024)} KiB to write, the file ${Math.round(had / 1024)} KiB before`
-}
+export { saveFailure }
 // diag.c stores up to fourteen package IDs in the set record. A full record can be only part of the inventory.
 const SET_ID_CAPACITY = 14
 /** A CPU record from base 0.8.2 on (diag.h): bits 16-23 are the tracks refused since the last one, each named by the
@@ -307,6 +321,12 @@ export function members(events) {
     const member = found.get(username) ?? { last: '', kinds: {}, bases: [], reloads: [], selftest: undefined }
     member.last = createdAt
     member.kinds[data.event] = (member.kinds[data.event] ?? 0) + 1
+    if (data.event === 'dt2_status') {
+      const status = member.dt2 ??= []
+      status.push(entry)
+      found.set(username, member)
+      continue
+    }
     if (data.base && member.bases.at(-1) !== data.base) member.bases.push(data.base)
     // A connection's first reading says what the boot's restore did, until a save replaces it (7, 8, 9).
     if (data.event === 'connected') member.connected = true
@@ -332,7 +352,9 @@ export function members(events) {
     // Another machine's log (`machine`: the Analog Rytm MKII's, from 25 November 2026) is kept apart, once per record:
     // the Octatrack's bases, keys, restarts and freeze readings don't apply to it (machineLines).
     if (data.machine) {
-      const unit = (member.machines ??= {})[data.machine] ??= { loads: new Map(), incidents: new Map(), logs: { loads: { epoch: 0, seen: new Map(), last: 0 }, incidents: { epoch: 0, seen: new Map(), last: 0 } } }
+      // On Digitakt II the set identifies the controller. Never attribute an earlier build's windows to the last one.
+      const key = data.machine === 'digitakt-ii' && data.set ? `${data.machine}/${data.set.crc}/${data.set.bytes}` : data.machine
+      const unit = (member.machines ??= {})[key] ??= { machine: data.machine, loads: new Map(), incidents: new Map(), logs: { loads: { epoch: 0, seen: new Map(), last: 0 }, incidents: { epoch: 0, seen: new Map(), last: 0 } } }
       if (data.set) unit.set = data.set
       // Its log starts again at every boot (start 1, seq 1): the Octatrack's rule below tells one log from the next (a
       // seq seen with other content, or a new one below the highest), so a group sent again, even regrouped, counts once.
@@ -341,7 +363,7 @@ export function members(events) {
         const records = data.log?.[kind] ?? [], log = unit.logs[kind]
         const same = r => JSON.stringify(r)
         if (records.some(r => log.seen.has(r.seq) ? log.seen.get(r.seq) !== same(r) : r.seq < log.last)) Object.assign(log, { epoch: log.epoch + 1, seen: new Map(), last: 0 })
-        for (const r of records) { log.seen.set(r.seq, same(r)); log.last = Math.max(log.last, r.seq); unit[kind].set(log.epoch + '/' + r.seq, { ...r, epoch: log.epoch }) }
+        for (const r of records) { log.seen.set(r.seq, same(r)); log.last = Math.max(log.last, r.seq); unit[kind].set(log.epoch + '/' + r.seq, { ...r, epoch: log.epoch, receivedAt: createdAt }) }
       }
       found.set(username, member)
       continue
@@ -360,7 +382,7 @@ export function members(events) {
         log.seen.set(r.seq, same(r))
         log.last = Math.max(log.last, r.seq)
         // `upload`: the base the site saw, for logs written before the base records.
-        kept.set(log.epoch + '/' + r.seq, { ...r, epoch: log.epoch, upload: data.base })
+        kept.set(log.epoch + '/' + r.seq, { ...r, epoch: log.epoch, receivedAt: createdAt, upload: data.base })
       }
     }
     if (data.log?.crash) Object.assign(member, { crash: data.log.crash, crashBase: data.base }) // the base that sent it: a crash restarts on the same one
@@ -385,18 +407,31 @@ export function reportsByMember(issues) {
   return found
 }
 
-/** Another machine's log (members' `machines`), in its own units: on the Analog Rytm MKII and the Model:Cycles (diag.h) a
- * freeze's `a` counts audio blocks of 32 frames at 48 kHz, a hot spell's the half-second looks, BASE's the set identity;
- * its log starts again at every boot. The Model:Cycles' records leave `playing` at 0: it is not said. */
-const MACHINE_NAMES = { 'analog-rytm-mkii': 'Analog Rytm MKII', 'model-cycles': 'Model:Cycles' }
+/** These logs count a freeze in 32-sample blocks at 48 kHz. Digitakt II's base/diag.c also counts the
+ * longest gap between UI ticks in blocks. Its CPU and playback fields are placeholders. */
+const MACHINE_NAMES = { 'analog-rytm-mkii': 'Analog Rytm MKII', 'model-cycles': 'Model:Cycles', 'digitakt-ii': 'Digitakt II' }
+const BLOCKS_PER_SECOND = 48000 / 32
+function machineLoad(machine, loads) {
+  if (!loads.length) return 'no load records'
+  const windows = `${loads.length} five-minute record${loads.length === 1 ? '' : 's'}`
+  if (machine === 'digitakt-ii') {
+    const gaps = loads.map(r => r.tickGap).filter(Number.isFinite)
+    return windows + (gaps.length ? `, longest UI tick gap ${Math.round(gaps.reduce((peak, gap) => Math.max(peak, gap), 0) * 1000 / BLOCKS_PER_SECOND)} ms` : '')
+  }
+  return `${windows}, CPU peak ${percent(loads.reduce((peak, r) => Math.max(peak, r.cpu[1]), 0))}, mean ${percent(loads.reduce((sum, r) => sum + r.cpu[0], 0) / loads.length)}`
+}
+
 export function machineLines(member) {
-  return Object.entries(member.machines ?? {}).flatMap(([machine, unit]) => {
+  return Object.values(member.machines ?? {}).flatMap(unit => {
+    const { machine, set } = unit
+    const dt2 = machine === 'digitakt-ii'
     const loads = [...unit.loads.values()], incidents = [...unit.incidents.values()].filter(r => r.kind !== 'start').sort((a, b) => a.epoch - b.epoch || a.seq - b.seq)
-    const rytmIncident = r => `${r.kind}` + (r.kind === 'freeze' ? ` ${(r.a * 32 / 48000).toFixed(1)} s` : r.kind === 'hot' ? ` (${r.a} half-seconds at 90 %+)` : r.kind === 'base' ? ` set ${r.a.toString(16).padStart(8, '0')}` : '')
-      + (r.kind === 'base' ? '' : `, cpu ${percent(r.cpu)}${machine === 'model-cycles' ? '' : r.playing ? ', playing' : ', stopped'}, keys ${r.keys.filter(k => k !== 255).map(k => k.toString(16)).join(' ') || '-'}`)
-    return [`  ${MACHINE_NAMES[machine] ?? machine}'s log` + (unit.set ? ` (set ${unit.set.crc.toString(16).padStart(8, '0')}, ${unit.set.bytes} bytes)` : '')
-      + (loads.length ? `: ${loads.length} five-minute records, CPU peak ${percent(Math.max(...loads.map(r => r.cpu[1])))}, mean ${percent(loads.reduce((sum, r) => sum + r.cpu[0], 0) / loads.length)}` : ': no load records'),
-      ...incidents.slice(-12).map(r => `  ${machine}: #${r.seq} +${Math.floor(r.second / 60)}m${r.second % 60}s ` + rytmIncident(r))]
+    const describe = r => `${r.kind}` + (r.kind === 'freeze' ? ` ${(r.a / BLOCKS_PER_SECOND).toFixed(1)} s` : r.kind === 'hot' ? ` (${r.a} half-seconds at 90 %+)` : r.kind === 'base' ? ` set ${r.a.toString(16).padStart(8, '0')}` : '')
+      + (r.kind === 'base' || dt2 ? '' : `, cpu ${percent(r.cpu)}${machine === 'model-cycles' ? '' : r.playing ? ', playing' : ', stopped'}`)
+      + (r.kind === 'base' ? '' : `, keys ${r.keys.filter(k => k !== 255).map(k => k.toString(16)).join(' ') || '-'}`)
+    const identity = set ? ` (${dt2 ? 'controller' : 'set'} ${set.crc.toString(16).padStart(8, '0')}, ${set.bytes} bytes)` : ''
+    return [`  ${MACHINE_NAMES[machine] ?? machine}'s log${identity}: ${machineLoad(machine, loads)}`,
+      ...incidents.slice(-12).map(r => `  ${machine}: #${r.seq} +${Math.floor(r.second / 60)}m${r.second % 60}s ` + describe(r))]
   })
 }
 
@@ -418,19 +453,120 @@ function crashLine({ count, vector, pc, code, memory }) {
   return line + ` code ${hex(code)} uncached ${hex(memory)}`
 }
 
-export function summary({ events, counts }, { base = '', layouts = {}, reports = new Map(), names = namesFor, versions = new Map(), costs = {}, sigs = new Map() } = {}) {
-  const found = members(events)
-  // The configuration page checks the card build on every module change: a refused selection is not a failure.
-  const selection = ({ data }) => data.event === 'build_failed' && data.error === 'selection'
+// A burst of the same browser error can fill all 30 lines. Group only the display, newest first,
+// in windows of one minute from the newest match. Keep the counts and each distinct USB or build attempt.
+function problemLines(problems) {
+  const rows = [], bursts = new Map()
+  for (const entry of problems) {
+    const { username, data: { event, kind, area, client } } = entry
+    const row = { entry, count: 1, span: 0 }
+    if (event === 'browser_error' || event === 'unhandled_rejection') {
+      const key = JSON.stringify([username, event, kind, area, client?.browser, client?.major, client?.os])
+      const last = bursts.get(key)
+      if (last) {
+        const span = Date.parse(last.entry.createdAt) - Date.parse(entry.createdAt)
+        if (span < 60_000) {
+          last.count++
+          last.span = span
+          continue
+        }
+      }
+      bursts.set(key, row)
+    }
+    rows.push(row)
+  }
+  return rows.slice(0, 30).map(({ entry, count, span }) =>
+    '  ' + line(entry) + (count > 1 ? ` (${count} reports in ${Math.ceil(span / 1000)} s)` : ''))
+}
+
+// The configuration page checks the card build on every module change: a refused selection is not a failure.
+const selection = ({ data }) => data.event === 'build_failed' && data.error === 'selection'
+function problemEvents(events, found) {
   const saveFailures = new Set([...found.values()].flatMap(member => member.saveFailures ?? []))
   // A claim that lost a race (another tab, or the unit's reconnect after an install) while the sync was kept all the same.
   const kept = Map.groupBy(events.filter(({ data }) => data.event === 'kept'), entry => entry.username)
   const race = ({ username, createdAt, data }) => data.event === 'link_failed' && data.failure === 'claim-failed' &&
     (kept.get(username) ?? []).some(k => { const ms = Date.parse(k.createdAt) - Date.parse(createdAt); return ms >= 0 && ms <= 10_000 })
-  const problems = events.filter(entry => !selection(entry) && !race(entry) && (saveFailures.has(entry) || PROBLEMS.includes(entry.data.event) || entry.data.error || (entry.data.result && entry.data.result !== 'ok')))
+  return events.filter(entry => !selection(entry) && !race(entry) && (saveFailures.has(entry) || dt2Problem(entry.data) || PROBLEMS.includes(entry.data.event) || entry.data.error || (entry.data.result && entry.data.result !== 'ok')))
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+}
+
+function setupCounts(steps) {
+  return DT2_BASE_GUIDE_STEPS.flatMap(step => {
+    const total = steps.filter(row => row.event === 'dt2_base_guide_step' && row.detail === step).reduce((sum, row) => sum + row.count, 0)
+    return total ? [`${step} ${total}`] : []
+  })
+}
+
+// The pre-existing USB stream is the Octatrack's. Untagged site and older Elekloader builds have no device.
+function forMachine(data, machine) {
+  if (data.machine) return data.machine === machine
+  if (data.event === 'build_failed') return machine === 'octatrack'
+    ? ['octatrack-base', 'octatrack-firmware'].includes(data.buildKind)
+    : data.buildKind === 'elekloader-' + machine
+  return machine === 'octatrack' && (DIAGNOSTIC_USB_EVENTS.includes(data.event) || data.event === 'link_failed' || data.area === 'octatrack')
+}
+
+function checkMachine(machine) {
+  if (machine !== 'octatrack' && !Object.hasOwn(MACHINE_NAMES, machine))
+    throw new Error('Choose --machine octatrack, digitakt-ii, analog-rytm-mkii or model-cycles.')
+}
+
+/** The device pass needs symptoms and coverage, never accounts, raw logs or a copy of the full pull. */
+export function machineSummary({ events, steps = [] }, machine) {
+  checkMachine(machine)
+  const rows = events.filter(({ data }) => forMachine(data, machine))
+  const found = members(rows)
+  const last = [...found.values()].map(member => member.last).sort().at(-1)
+  const lines = [(MACHINE_NAMES[machine] ?? 'Octatrack') + ' · last 30 days · ' + rows.length + (rows.length === 1 ? ' report' : ' reports') + (last ? ' · latest ' + last : '')]
+  const totals = new Map()
+  const count = (key, at) => {
+    const row = totals.get(key) ?? { total: 0, latest: '' }
+    row.total++
+    if (at > row.latest) row.latest = at
+    totals.set(key, row)
+  }
+  for (const { data, createdAt } of problemEvents(rows, found)) {
+    const d = data.dt2
+    count([data.event, data.buildKind, data.failure, data.error, data.step, data.reason,
+      data.refusal > 0 && 'refusal ' + data.refusal, data.result, cardSaveFailed(data) && SAVED[data.reading.saved],
+      d?.signal, d?.restore, d?.cpu?.peak >= 900 && 'high CPU', d?.dsp?.peak >= 900 && 'high DSP'].filter(Boolean).join(' '), createdAt)
+  }
+  for (const { data, createdAt } of rows) {
+    if (data.event === 'selftest' && data.reading?.state === 3 && !data.error && (!data.result || data.result === 'ok'))
+      count('failed self-test', createdAt)
+  }
+  const loads = []
+  for (const [user, member] of found) {
+    for (const r of member.reloads) if (r.saved >= 4) count('restore ' + SAVED[r.saved], r.at)
+    // As in stabilityLines, omit deliberate development stalls and hangs explained by an upgrade.
+    if (machine === 'octatrack' && user === OWNER) continue
+    for (const log of machine === 'octatrack' ? [member] : Object.values(member.machines ?? {})) {
+      for (const r of log.loads?.values() ?? []) loads.push(r)
+      const records = [...log.incidents?.values() ?? []]
+      const notes = machine === 'octatrack' ? hangNotes(records) : null
+      for (const r of records) {
+        if (['crash', 'freeze', 'stall', 'hot', 'shed', 'cpu', 'usb_gone'].includes(r.kind) && !notes?.note(r))
+          count('log ' + r.kind, r.receivedAt)
+      }
+    }
+  }
+  if (loads.length) lines.push(machineLoad(machine, loads))
+  for (const [key, row] of [...totals].sort((a, b) => b[1].latest.localeCompare(a[1].latest)))
+    lines.push(key + ' × ' + row.total + ' · latest upload ' + row.latest)
+  if (machine === 'digitakt-ii') {
+    const setup = setupCounts(steps)
+    if (setup.length) lines.push('Setup steps · ' + setup.join(', '))
+  }
+  return lines.join('\n')
+}
+
+export function summary({ events, counts, steps = [] }, { base = '', layouts = {}, reports = new Map(), names = namesFor, versions = new Map(), costs = {}, sigs = new Map() } = {}) {
+  const found = members(events)
+  const problems = problemEvents(events, found)
   const checks = Object.entries(Object.groupBy(events.filter(selection), entry => entry.username)).sort((a, b) => b[1].length - a[1].length)
   const days = Map.groupBy(counts, row => row.day)
+  const setup = setupCounts(steps)
   // A unit on another output layout of the current base (base-binding.json's variants) runs the current base too.
   const layout = hash => Object.keys(layouts).find(name => layouts[name] === hash)
   const baseName = hash => hash.slice(0, 8) + (!base ? '' : hash === base ? ' (the site’s current base)' : layout(hash) ? ` (the site’s current base, ${layout(hash)} layout)` : ' (older than the site’s ' + base.slice(0, 8) + ')')
@@ -455,51 +591,88 @@ export function summary({ events, counts }, { base = '', layouts = {}, reports =
         ...[describeStallFrames(member.stall.frames, member.stall)].filter(Boolean).map(line => '    ' + line)] : [],
       ...unitLines([...member.incidents?.values() ?? []], names),
       ...machineLines(member),
+      ...(member.dt2 ?? []).filter((entry, i, all) => entry.data.dt2.signal !== 'sample' || i === all.length - 1)
+        .slice(-12).map(entry => '  ' + when(entry.createdAt) + ' ' + dt2Line(entry.data)),
       '  ' + Object.entries(member.kinds).map(([kind, n]) => kind + ' ' + n).join(', '),
     ]),
     '', 'Self-test peaks are measured only while DSP modules run. Live load comes from the site while connected; the unit\'s log covers the time without it. Screen codes are stock input layers, keys stock key codes.',
-    '', `Problems (${problems.length}, newest first, up to 30):`, ...problems.slice(0, 30).map(entry => '  ' + line(entry)),
+    '', `Problems (${problems.length}, newest first, up to 30):`, ...problemLines(problems),
     ...checks.length ? ['', 'Card-build checks that refused a selection (on every module change; not failures): ' + checks.map(([name, rows]) => `@${name} ${rows.length}`).join(', ')] : [],
     '', `Stability per base (without @${OWNER}'s development unit; OS upgrades and reflashes left out; hours from the units' load logs):`,
     ...stabilityLines(found, events, versions),
     ...(found => found.length ? ['', `Skipped renders by machine (the last 30 days, older bases included, without @${OWNER}'s unit; a start with several machines counts for each), beside what admission books for it now (frame-costs.json):`, ...found] : [])(shedLines(found, costs, sigs)),
+    ...setup.length ? ['', 'Digitakt II setup (anonymous step counts): ' + setup.join(', ')] : [],
     '', 'Daily USB sync counts (everyone, sharing or not):',
     ...[...days].map(([day, rows]) => '  ' + day + '  ' + rows.map(row => row.event.replace('usb_sync_', '') + ' ' + row.count).join(', ')),
   ].join('\n')
 }
 
 function keychainKey() {
-  try { return execFileSync('security', ['find-generic-password', '-s', SERVICE, '-w'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim() }
+  if (process.platform !== 'darwin') return ''
+  try { return execFileSync('/usr/bin/security', ['find-generic-password', '-s', SERVICE, '-w'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim() }
   catch { return '' }
 }
 
 async function main() {
-  if (process.argv.includes('--init')) {
-    let key = keychainKey()
+  const { values: { machine, init } } = parseArgs({ options: {
+    machine: { type: 'string' }, init: { type: 'boolean' }, delegate: { type: 'boolean' },
+  } })
+  if (machine !== undefined) {
+    checkMachine(machine)
+    if (init) throw new Error('Use --machine only with a read.')
+  }
+  let key = process.env[KEY_ENV] || keychainKey()
+  if (init) {
     if (!key) {
+      if (process.platform !== 'darwin') throw new Error('Provide 32 random bytes as lowercase hex in ' + KEY_ENV + '.')
       key = randomBytes(32).toString('hex')
-      execFileSync('security', ['add-generic-password', '-s', SERVICE, '-a', 'modwerk', '-w', key])
+      // Keep the key out of process arguments and errors. Only the fixed service and generated hex go to stdin.
+      execFileSync('/usr/bin/security', ['-i'], {
+        input: `add-generic-password -s ${SERVICE} -a modwerk -w ${key}\n`, stdio: ['pipe', 'ignore', 'ignore'],
+      })
+      if (keychainKey() !== key) throw new Error('Could not save the diagnostics key in the macOS Keychain.')
     }
-    console.log(`The read key is in the macOS Keychain as "${SERVICE}". Set this Worker secret on octamod-community`)
+    if (!/^[a-f0-9]{64}$/.test(key)) throw new Error('Expected 32 random bytes as lowercase hex.')
+    const hash = createHash('sha256').update(key).digest('hex')
+    if (delegate) {
+      console.log('Send only this SHA-256 hash privately to the site owner. Keep the key on this computer.')
+      console.log(hash)
+      return
+    }
+    console.log('Set this Worker secret on octamod-community')
     console.log('(Cloudflare dashboard: Workers & Pages > octamod-community > Settings > Variables and Secrets, type Secret):')
-    console.log('  DIAGNOSTICS_READ_KEY_SHA256 = ' + createHash('sha256').update(key).digest('hex'))
+    console.log('  DIAGNOSTICS_READ_KEY_SHA256 = ' + hash)
     return
   }
-  const key = process.env.MODWERK_DIAGNOSTICS_KEY || keychainKey()
-  if (!/^[a-f0-9]{64}$/.test(key)) throw new Error('No read key. Run npm run diagnostics:pull -- --init first.')
+  if (!/^[a-f0-9]{64}$/.test(key)) throw new Error('No read key. Run npm run diagnostics:pull -- ' + (delegate ? '--delegate ' : '') + '--init first.')
   const page = async since => {
-    const response = await fetch(API + '/admin/octatrack/diagnostics?since=' + encodeURIComponent(since), { headers: { 'X-Modwerk-Diagnostics': key } })
+    const response = await fetch(API + '/admin/octatrack/diagnostics?since=' + encodeURIComponent(since), { redirect: 'error', headers: { 'X-Modwerk-Diagnostics': key } })
     const body = await response.json().catch(() => ({}))
-    if (!response.ok) throw new Error(`HTTP ${response.status}: ${body.error ?? 'not JSON'}` + (response.status === 403 ? ' Is DIAGNOSTICS_READ_KEY_SHA256 the hash --init printed, and is the Worker deployed with this change?' : ''))
+    if (!response.ok) {
+      const hint = delegate ? ' Ask the owner to check the delegate hash and expiry.' : ' Check DIAGNOSTICS_READ_KEY_SHA256 against the hash from --init.'
+      throw new Error(`HTTP ${response.status}: ${body.error ?? 'not JSON'}` + (response.status === 403 ? hint : ''))
+    }
     return body
   }
   const from = new Date(Date.now() - 30 * 86400000).toISOString()
   const data = await pullAll(page, from)
-  // Replaced on every pull, so the copy never keeps records the server has expired or a member withdrew.
-  mkdirSync(OUT, { recursive: true, mode: 0o700 })
-  const file = join(OUT, 'latest.json')
-  writeFileSync(file, JSON.stringify({ pulledAt: new Date().toISOString(), ...data }, null, 2), { mode: 0o600 })
-  chmodSync(file, 0o600)
+  if (machine) {
+    console.log(machineSummary(data, machine))
+    return
+  }
+  let reports = new Map(), note = ''
+  if (!delegate) {
+    // Replace the owner's copy on each successful pull. A delegate gets the terminal summary only.
+    const file = join(OUT, 'latest.json')
+    mkdirSync(OUT, { recursive: true, mode: 0o700 })
+    writeFileSync(file, JSON.stringify({ pulledAt: new Date().toISOString(), ...data }, null, 2), { mode: 0o600 })
+    chmodSync(file, 0o600)
+    try {
+      reports = reportsByMember(JSON.parse(execFileSync('gh', ['issue', 'list', '--label', 'issue-report', '--state', 'all', '--limit', '300',
+        '--search', 'created:>=' + from.slice(0, 10), '--json', 'number,title,state,body'], { cwd: fileURLToPath(ROOT), encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })))
+    } catch (error) { note = '\n\nGitHub reports not matched: ' + (error.stderr?.toString().trim() || error.message) }
+    note += '\n\nEvery record: ' + file
+  }
   // The site serves main's base; a checkout on an older commit would name current bases older.
   const fromMain = path => {
     try { return execFileSync('git', ['show', 'origin/main:' + path], { cwd: fileURLToPath(ROOT), encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }) }
@@ -507,13 +680,8 @@ async function main() {
   }
   const { identity: base, variants: layouts } = JSON.parse(fromMain('sdk/machines/octatrack/base-binding.json'))
   const versions = new Map(JSON.parse(fromMain('sdk/machines/octatrack/base-versions.json')).bases.flatMap(b => b.identities.map(id => [id.slice(0, 8), b.version])))
-  let reports = new Map(), note = ''
-  try {
-    reports = reportsByMember(JSON.parse(execFileSync('gh', ['issue', 'list', '--label', 'issue-report', '--state', 'all', '--limit', '300',
-      '--search', 'created:>=' + from.slice(0, 10), '--json', 'number,title,state,body'], { cwd: fileURLToPath(ROOT), encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })))
-  } catch (error) { note = '\n\nGitHub reports not matched: ' + (error.stderr?.toString().trim() || error.message) }
   const costs = JSON.parse(fromMain('sdk/machines/octatrack/frame-costs.json')).costs, sigs = machineSignatures(fileURLToPath(ROOT))
-  console.log(summary(data, { base, layouts, reports, versions, costs, sigs }) + note + '\n\nEvery record: ' + file)
+  console.log(summary(data, { base, layouts, reports, versions, costs, sigs }) + note)
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

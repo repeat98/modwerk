@@ -46,7 +46,7 @@ In the library, categories describe the instrument function a musician wants to 
 - *Use the same documentation contract.* README sections, a tutorial of at least three steps, TESTING.md, real black-and-white screenshots. See [MODULE_QUALIFICATION.md](../MODULE_QUALIFICATION.md).
 - *Ship by the same CI.* Every PR gets the quick check. Only code changes get the Docker compile, the Windows check and a version bump; documentation and media edits need none.
 
-**Octatrack USB is part of the module.** Follow [the base and USB lifecycle requirements](../ADD_A_MODULE.md#octatrack-base-and-usb-lifecycle): plan and prove common companion ownership on both cores, browser/runtime packages, install/self-test/Keep/Undo, removal/missing fallbacks and persistence. Native builds and isolated packages alone do not finish integration. A beta-set selection must have a working USB path; unavoidable limits need explicit owner review. Pending loader/ABI adapters remain staging and keep their real hardware qualification gaps.
+**Octatrack USB is part of the module.** Follow [the base and USB lifecycle requirements](../ADD_A_MODULE.md#octatrack-base-and-usb-lifecycle): plan and prove common companion ownership on both cores, browser/runtime packages, install, self-test, save verification and recovery, removal/missing fallbacks and persistence. Native builds and isolated packages alone do not finish integration. A beta-set selection must have a working USB path; unavoidable limits need explicit owner review. Pending loader/ABI adapters remain staging and keep their real hardware qualification gaps.
 
 **Sequence with what exists.** A module that acts in time uses the instrument's own transport, tempo, track speed, track scale and length, and swing, as Euclid does. It never keeps a second clock. See [sequencing.md](sequencing.md).
 
@@ -239,6 +239,8 @@ While you build:
 - **Measure the first prototype, not only the release.** As soon as a draft runs on the unit, `npm run device:price -- <draft .mwrm>` (a machine or an effect: add `--curve T1,T3,T6,T7`) shows its cost at rest and in use, and the curve shows whether it is admitted on the medium pattern. A prototype heavier than the plan changes its design now. A release must stay at or under 0.2 points of the frame interrupt at rest (unless it rests) and 2 points of the CPU meter. Past either, or past its curve, `modules:check` refuses it ([performance](../MODULE_PERFORMANCE.md#measure-a-module)). The emulator measures no load: only a unit shows this.
 
 ## Digitakt and Digitone
+
+On Digitakt II and Digitone II, all modules share 143 and 334 bytes per Kit respectively. Keep only settings that must change with the Kit and aim for at most a third of that space. Declare `resources.kitDataBytes` so Module Doctor can compare it with the package’s `core_kitdata` descriptors.
 
 Mods there are linked by one core per machine and built by elekloader's builder in the browser, so there is no native octabam comparison. Start from [the Digitakt guide](../../sdk/machines/digitakt/README.md) for the core hooks, budgets and claims, and test a two-mod build, since combinations are the point.
 

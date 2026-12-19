@@ -228,6 +228,9 @@ static int recipe_end(unsigned id,const uint8_t *p,uint32_t bytes,unsigned slots
             unsigned slot=widget_offset>>2;
             if(widget_mask&(1u<<slot)) return 0;
             widget_mask|=1u<<slot;
+            /* The package builder also writes the OS 1.40C switch for stepped controls
+             * with at most five values. Only module callbacks need relocation. */
+            if(code==0x40047254u) continue;
             uint32_t offset=code-low;
             if(offset>=bytes || code&1u) return 0;
             if(offset<widget_min) widget_min=offset;

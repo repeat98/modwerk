@@ -31,7 +31,7 @@ brought back the baseline exactly. Not yet: another project and back, a real pow
 | # | Case | Risk | Status |
 |---|---|---|---|
 | 9 | Copy and paste of a Part, track or pattern between projects | The handle byte travels, not the module: in the other project it can name another module, or none. The wrong effect plays with the wrong knob meanings | open (owner: not now) |
-| 10 | Saving while a module is on trial, then rolling the trial back | The project names a module that is gone: case 1 | built (as 1) |
+| 10 | Save on trial, Undo, then try the same effect again | After Undo the working Part may still name the effect. Try it again without reloading. Check FX1 and FX2, a slot changed to another effect, and a slot changed to NONE. Only an empty slot still requesting the effect should resume. | #2550, host regression in `test_dsp_retrial.py`. Unit pending. |
 | 11 | SAVE TO NEW, EXPORT TO SET, a project folder copied on a computer | Whether the `#MODWERK_FX` lines go along is not tested | open |
 | 12 | The map in battery RAM and the project file disagree (battery reset, a project saved on another unit) | Which wins is not tested | open |
 | 13 | Parameter locks, LFO destinations, scenes and the crossfader on module knobs | A parameter lock on E-Verb's SIZE (A01, T1, step 1) came back byte for byte after a RAM boot and the restore (the pattern's 36,568 bytes); LFO setups and scenes live in the Part, which came back byte for byte too | done (bytes); not listened to |
@@ -143,7 +143,7 @@ A module that takes a stock key gesture (FUNC + YES, a SCENE chord) decides wher
       closed two seconds after the last key by moving TapeHead down. Movestress (`--steps 40 --seed 7`, playing): 34
       picks, 6 refused by the cycle ledger, 10 holes closed, longest frame gap 428 us, no error, stall or rollback.
       Movecollide (`--playing`, its hole now opened under Air Chorus by Mini Verb, 532 words): 35/36; the miss is the
-      known one, a remove meeting a move refused as busy (refusal 5), which the site retries and `device.mjs remove`
+      known one, a remove meeting a move refused as busy (refusal 5), which the site retries and `device.mjs uninstall`
       does not. The self-test afterwards: 5/5 modules intact, all ran together, longest frame 426 us, and no hole
       left. Not run: movelisten (needs a recorder on Windows; its E-Verb setup still assumes E-Verb moves).
     - **Under the engines' words first (#2189, 26 November 2026).** With Sidechain installed but no track on

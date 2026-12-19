@@ -34,6 +34,7 @@ import { adminAccounts } from './admin-accounts'
 import { adminActivity, unansweredThreads } from './admin-activity'
 import { adminOctatrack } from './admin-octatrack'
 import { adminAnnouncements, publicAnnouncementItems, publicAnnouncementRoutes } from './announcements'
+import { adminEmailFrequencySurvey, answerEmailFrequencySurvey } from './email-frequency-survey'
 import { adminNews, newsUnsubscribe } from './news-mail'
 import { ensureNewsThreads, latestNewsActivity, newsThreadCounts } from './news-threads'
 import { adminDiagnosticsMail, diagnosticsMailUnsubscribe } from './diagnostics-mail'
@@ -47,6 +48,7 @@ import { MODULES } from '../src/catalog/modules'
 import { handleGithubWebhook, githubConfig, mirrorIssue, setGithubIssueState } from './github'
 import { publicIssueReplies } from './issue-replies'
 import { createConfigurationReport } from './configuration-reports'
+import { adminDiagnosticsAccess } from './diagnostics-access'
 import { octatrackDiagnosticRoutes } from './octatrack-diagnostics'
 import { remoteSessionRoutes } from './remote-sessions'
 import { agentBoardRoutes } from './agent-board'
@@ -98,6 +100,12 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
       return (await maintenanceBotRoutes(request,env,env.DB,path))!
     }
     checkOrigin(request,env)
+    // Also cover clients opened before the hiatus, including guests and administrators.
+    if (env.FIRMWARE_PAUSED === 'true') {
+      if (path === '/api/bases') return response({ schema: 1, images: [] })
+      if (path === '/api/auth/build-access' || path.startsWith('/api/bases/') || path.startsWith('/api/digitakt-ii/midiverb/'))
+        throw new HttpError(403, 'Firmware builds, downloads and new installs are paused.')
+    }
     const auth = await authentication(request,env,path)
     if (auth) return auth
     if (/^\/api\/(submissions|review|repository)(?:\/|$)/.test(path)) throw new HttpError(410,'Module contributions and updates are accepted through GitHub pull requests only.')
@@ -138,9 +146,10 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
     }
     const announcements = await publicAnnouncementRoutes(request,db,user)
     if(announcements)return announcements
+    if (path === '/api/announcements/email-frequency-survey') return await answerEmailFrequencySurvey(request, db, user)
     // Private history rows name the administrator account that acted; the key falls back to the fixed administrator row.
     const adminId = await adminActor(request,env,db), admin = !!adminId
-    const diagnostics = await octatrackDiagnosticRoutes(request,db,user,admin,env.DIAGNOSTICS_READ_KEY_SHA256)
+    const diagnostics = await octatrackDiagnosticRoutes(request,db,user,admin,env)
     if (diagnostics) return diagnostics
     const remote = await remoteSessionRoutes(request,env,db,user,adminId)
     if (remote) return remote
@@ -265,7 +274,7 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
       if(body.visibility!==undefined&&body.visibility!=='forum'&&body.visibility!=='private')throw new HttpError(400,'Choose a public forum report or a private report.')
       const publicReport=body.visibility==='forum'
       const title=required(body.title,'Issue title',160),steps=optional(body.steps,'Steps to reproduce',3000),expected=optional(body.expected,'Expected result',1000),actual=required(body.actual,'What happened',2000)
-      const module=communityModule(match[1]),digi=module?.machine==='digitakt'||module?.machine==='digitone'
+      const module=communityModule(match[1]),digi=!!module&&module.machine!=='octatrack'
       if(!digi && body.context && typeof body.context==='object' && (body.context as Record<string,unknown>).machine && (body.context as Record<string,unknown>).machine!=='octatrack')throw new HttpError(400,'The report belongs to a different machine.')
       if(body.maintainerSharing!==undefined&&typeof body.maintainerSharing!=='boolean')throw new HttpError(400,'Choose whether to share with verified maintainers.')
       const attached=body.log!==undefined&&body.log!==null&&body.log!==''
@@ -313,6 +322,8 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
     }
     if (path.startsWith('/api/admin/')) {
       if (!admin) throw new HttpError(403,'Administrator access is required.')
+      if (path === '/api/admin/diagnostics-access') return await adminDiagnosticsAccess(request, db, adminId!)
+      if (path === '/api/admin/email-frequency-survey') return await adminEmailFrequencySurvey(request, db)
       if (path === '/api/admin/account-requests' && request.method === 'GET') {
         const view = url.searchParams.get('view')
         const active = "r.status IN ('requested','reviewing')"
@@ -397,8 +408,10 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
     return response({error:error instanceof HttpError ? error.message : 'The community service could not complete this request.'},error instanceof HttpError ? error.status : 500)
   }
 }
-/** Logs an unexpected failure for Workers Logs: method, path and the error only, never a body, query or header. */
+/** Route groups are constant strings. Paths, headers, provider errors and stacks may carry secrets. */
 export function reportFailure(request: Request, error: unknown) {
-  const detail = error instanceof Error ? error.stack ?? error.message : String(error)
-  console.error(`Unhandled failure in ${request.method} ${new URL(request.url).pathname}: ${detail}`)
+  const group = new URL(request.url).pathname.split('/')[2]
+  const route = ['auth', 'admin', 'developer', 'community', 'forum', 'modules', 'remote-sessions', 'octatrack', 'issues'].includes(group) ? group : 'other'
+  const method = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'].includes(request.method) ? request.method : 'other'
+  console.error({ event: 'request_failed', method, route, kind: error instanceof TypeError ? 'type' : 'internal' })
 }

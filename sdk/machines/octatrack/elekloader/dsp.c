@@ -115,8 +115,11 @@ void dl_residency_nudge(void);
 uint8_t modwerk_test_live_fx[16], *modwerk_test_bank;
 #define LIVE_FX modwerk_test_live_fx
 #define BANK ((uintptr_t)modwerk_test_bank)
+static uint8_t modwerk_test_active_part;
+#define ACTIVE_PART modwerk_test_active_part
 #else
 #define LIVE_FX ((const volatile uint8_t *)0x80000ec4u) /* the FX ids each track runs: FX1 T1-T8, then FX2 */
+#define ACTIVE_PART (*(volatile uint8_t *)0x80000003u) /* manager.c's intended(), the playing Part */
 #define BANK (*(volatile uint32_t *)0x46c82456u)         /* the current bank (selection.c), 0 before a project */
 #endif
 #define PART(bank, i) ((const volatile uint8_t *)((bank) + ((i) < 4 ? 0x8ed80u : 0x9504au - 4u * 6322u) + (i) * 6322u))
@@ -280,7 +283,8 @@ static int choose(uint32_t module, unsigned preferred, int pinned)
     fx_set used = modwerk_fxmap_used();
     int mapped = modwerk_fxmap_handle(module);
     if (pinned) return (mapped < 0 || mapped == (int)preferred) && free_for(preferred, module, used) ? (int)preferred : -1;
-    if (mapped >= 0 && !owner[mapped]) return mapped;
+    /* An earlier row of this set can reserve the mapped handle before it has a live owner. */
+    if (mapped >= 0 && free_for((unsigned)mapped, module, used)) return mapped;
     if (free_for(preferred, module, used)) return (int)preferred;
     for (unsigned k = 0; k < MODWERK_FX_IDS; ++k) if (free_for(k, module, used)) return (int)k;
     return -1;
@@ -293,6 +297,9 @@ static int choose(uint32_t module, unsigned preferred, int pinned)
  * handle stays, so the Part still names it: `owed` gives each slot its effect back once the manager has taken the new
  * code in (return_tick). Players no longer take effects off their tracks to update (owner, 11 December 2026). */
 static uint8_t owed_fx[16];
+/* Undo parks the live slot, but the working Part can still name the effect. Remember its module, never a package
+ * pointer or just the handle (another project can reuse it). An update already has its own return path. */
+static uint32_t removed_fx_module[16];
 static uint32_t owed;
 static unsigned returning; /* idle manager ticks since a park that owes, 0 none */
 static void park(unsigned id, int owe)
@@ -301,8 +308,23 @@ static void park(unsigned id, int owe)
     for (unsigned i = 0; i < 16; ++i)
         if (live[i] == id) {
             live[i] = 0;
+            removed_fx_module[i] = owe ? 0u : owner[id];
             if (owe) owed_fx[i] = (uint8_t)id, owed |= 1u << i, returning = 1;
         }
+}
+/* A new trial of a removed effect. Only put back what Undo took off, and only if the active working Part still
+ * requests this handle. The manager's nudge observes the slot afresh and binds it as on a project load. */
+static void retry_effect(const struct runtime_dsp *to)
+{
+    uintptr_t bank = BANK;
+    unsigned part = ACTIVE_PART;
+    int active = bank && part < 4u && !modwerk_fxmap_loading();
+    volatile uint8_t *live = (volatile uint8_t *)(uintptr_t)LIVE_FX;
+    for (unsigned i = 0; i < 16u; ++i) if (removed_fx_module[i] == to->module) {
+        removed_fx_module[i] = 0;
+        if (active && !live[i] && (to->slots & (1u << (i / 8u))) && PART(bank, part)[i] == to->id)
+            live[i] = to->id;
+    }
 }
 /* The slots whose effect keeps `from` (a live module) from changing: its effect, where a track of the current Part runs
  * it (slots_running's bits). The admission below refuses on them, and IN USE (ep0.c, bRequest 44) reports them to a
@@ -407,6 +429,7 @@ void modwerk_machine_dsp_switch(const struct runtime_dsp *from, const struct run
         catalogue_install(to,generation);
         list(to->id, (uint8_t *)(uintptr_t)to->page, to->page_bytes);
         modwerk_fxmap_assign(to->id, to->module, to->layout, to->name);
+        if (had < 0) retry_effect(to);
         nudge = 1; /* tracks may already name it (a saved project): load it there now */
     }
 }

@@ -131,9 +131,9 @@ async function deliverNotice(env: Env, db: Database, id: string) {
     const delivered = now()
     await db.prepare('UPDATE maintenance_bot_actions SET telegram_message_id=?,due_at=?,updated_at=? WHERE id=? AND updated_at=? AND telegram_message_id IS NULL')
       .bind(sent.message_id, delivered + seconds, delivered, id, lease).run()
-  } catch (error) {
+  } catch {
     await db.prepare('UPDATE maintenance_bot_actions SET updated_at=? WHERE id=? AND updated_at=? AND telegram_message_id IS NULL').bind(now(), id, lease).run()
-    console.error('Maintenance bot could not send action ' + id + ': ' + (error instanceof Error ? error.message : String(error)))
+    console.error('Maintenance bot could not send an action.')
   }
 }
 

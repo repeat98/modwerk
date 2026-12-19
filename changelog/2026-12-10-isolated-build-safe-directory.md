@@ -1,0 +1,1 @@
+Tools: `scripts/build-modules-isolated.sh` tells git in the build container to trust its read-only `/source`, so the isolated package build no longer stops with "detected dubious ownership" on Docker Desktop for Windows, where the container's user does not own the staged copy.

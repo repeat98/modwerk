@@ -114,6 +114,16 @@ int main(void)
     CHECK(modwerk_wide_table[0] == ADDR(image + 128) && modwerk_wide_table[1] == 64 && !modwerk_wide_table[2]);
     modwerk_fxpage_drop(26); CHECK(!modwerk_wide_table[0]);
     bytes = recipe(); image[52 + 24 + 3] = 4; CHECK(!modwerk_fxpage_build(26, image, bytes, 2)); /* 5 labels or fewer: no */
+    /* Released effects clear a knob's widget, then set the built-in switch for 2-5 values.
+     * E-Verb must still be listed in FX2 with the new module callbacks enabled. */
+    bytes = recipe();
+    image[52] = 1, image[53] = 6, image[54] = 4;
+    put32(image + 56, 0);
+    put32(image + 64, 0x40047254u);
+    CHECK(modwerk_fxpage_validate(26, image, bytes, 2));
+    CHECK(modwerk_fxpage_build(26, image, bytes, 2) && TABLE(3)[26] == 4 &&
+          TABLE(1)[26] == ADDR(pages[26]) && be32(pages[26] + 0x106) == 0x40047254u);
+    modwerk_fxpage_drop(26);
     /* Refused before any write, page and image alike: formatter code over a record or the head, a repeated or
      * overlapping fixup, a second formatter's code inside the first's. A fixup there would move what is read next. */
     uint8_t page_before[PAGE], image_before[256];
@@ -127,6 +137,8 @@ int main(void)
     REFUSED((image[44] = 2, memcpy(image + 92, image + 76, 16), put32(image + 92 + 4, ADDR(image + 136))));
     REFUSED((image[76] = 12)); /* invalid parameter slot */
     REFUSED((image[45] = 1)); /* reserved recipe byte */
+    REFUSED(put32(image + 64, 0x40047256u)); /* no other absolute callback */
+    REFUSED((image[52] = 1, image[53] = 6, image[54] = 4, put32(image + 56, 0x40047254u))); /* switch plus callback */
     REFUSED((put32(image + 64, ADDR(image + 64)))); /* callback cannot point into the recipe */
     REFUSED((put32(image + 64, ADDR(image + 160)))); /* callback must start inside the package */
     REFUSED((image[52] = 1, image[53] = 6, image[54] = 4)); /* duplicate widget slot */

@@ -1,8 +1,9 @@
+import { InvalidFirmware } from '../engine/firmware-errors'
 import { normalizeRemovedStockFx } from '../catalog/stock-effects'
 import { useCommunity } from '../community/context'
 import { hasBetaAccess } from '../community/beta-access'
 import { trackConfigurationStarted } from '../community/usage'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { afterDeleting, newConfiguration, cleanName, pinModuleVersions, configurationDevice, DEFAULT_DEVICE, removedSettings, startupSettings, storageSettings } from '../config/workspace'
 import { DEVICES_BY_ID } from '../devices/registry'
 import { isModuleAvailable } from '../catalog/availability'
@@ -24,7 +25,7 @@ function describeUnreadable(error: unknown, record: unknown): UnreadableSet {
   return { name, reason: error instanceof Error ? error.message : 'It could not be read.' }
 }
 
-export function useWorkspace() {
+export function useWorkspace({ restoreFirmware = true } = {}) {
   const betaAccess = hasBetaAccess(useCommunity().session)
   const [configurations, setConfigurations] = useState<Configuration[]>([])
   const [activeId, setActiveId] = useState('')
@@ -35,6 +36,7 @@ export function useWorkspace() {
   const [firmware, setFirmware] = useState<FirmwareInspection | null>(null)
   const [fileState, setFileState] = useState<'empty' | 'reading' | 'ready' | 'error'>('empty')
   const [fileError, setFileError] = useState('')
+  const [retrySaved, setRetrySaved] = useState(false)
   const [firmwareSaved, setFirmwareSaved] = useState(false)
   const storeRef = useRef<DeviceStore | null>(null)
   const databaseRef = useRef<IDBDatabase | null>(null)
@@ -48,6 +50,35 @@ export function useWorkspace() {
 
   function replaceConfigurations(items: Configuration[]) { configsRef.current = items; setConfigurations(items) }
   function changeActive(id: string) { activeRef.current = id; setActiveId(id) }
+
+  const verifySaved = useCallback(async (restart: boolean) => {
+    const store = storeRef.current, client = clientRef.current
+    if (!store || !client) return
+    const request = ++generation.current
+    setFileState('reading'); setFileError(''); setRetrySaved(false); setFirmware(null); setFirmwareSaved(false)
+    try {
+      const stored = await store.readFirmware()
+      if (request !== generation.current) return
+      if (!stored) { setFileState('empty'); return }
+      if (!(stored.blob instanceof Blob) || typeof stored.name !== 'string') throw new InvalidFirmware()
+      // A stopped worker cannot answer a second message. Start a fresh one on retry.
+      if (restart) await client.clear()
+      if (request !== generation.current) return
+      const verified = await client.inspect(new File([stored.blob], stored.name))
+      if (request !== generation.current) return
+      setFirmware(verified); setFirmwareSaved(true); setFileState('ready')
+    } catch (error) {
+      if (request !== generation.current) return
+      setFileState('error')
+      if (error instanceof InvalidFirmware) {
+        setFileError('The saved file does not match the original OS 1.40C. Choose the original file again.')
+        await store.forgetFirmware().catch(() => {})
+      } else {
+        setRetrySaved(true)
+        setFileError('Your saved OS could not be checked. Retry verification or reload the page.')
+      }
+    }
+  }, [])
 
   useEffect(() => {
     let cancelled = false
@@ -81,23 +112,8 @@ export function useWorkspace() {
         setUnreadable(skipped)
         replaceConfigurations(items)
         changeActive(items.some(item => item.id === rememberedId) ? rememberedId! : items[0].id)
-        // The saved sets are open by now: a firmware record that cannot be read or forgotten must not replace them.
-        const stored = await store.readFirmware().catch(() => undefined)
-        if (cancelled) return
-        if (stored) {
-          const request = requestGeneration.current
-          setFileState('reading')
-          // Pages need only the configurations; the configuration page shows "Checking your firmware…" meanwhile.
-          setReady(true)
-          try {
-            const verified = await client.inspect(new File([stored.blob], stored.name))
-            if (cancelled || request !== requestGeneration.current) return
-            setFirmware(verified); setFirmwareSaved(true); setFileState('ready')
-          } catch {
-            // A file chosen or cleared during the check supersedes it and must not be forgotten.
-            if (!cancelled && request === requestGeneration.current) { setFileState('error'); setFileError('The saved firmware could not be verified. Choose the original 1.40C file again.'); await store.forgetFirmware().catch(() => {}) }
-          }
-        }
+        // Opening sets never depends on the worker. A paused installer leaves the saved file untouched.
+        if (restoreFirmware) { setReady(true); await verifySaved(false) }
       } catch (error) {
         if (!cancelled) {
           setStorageError('Your saved sets could not be loaded from this device, so changes are not saved. Reload the page to try again. ' + (error instanceof Error ? error.message : ''))
@@ -107,7 +123,7 @@ export function useWorkspace() {
       } finally { if (!cancelled) setReady(true) }
     })()
     return () => { cancelled = true; alive.current = false; ++requestGeneration.current; client.dispose(); clientRef.current = null; storeRef.current = null; databaseRef.current?.close(); databaseRef.current = null }
-  }, [])
+  }, [restoreFirmware, verifySaved])
 
   function persist(operation: (store: DeviceStore) => Promise<void>) {
     setSaving(true)
@@ -210,33 +226,35 @@ export function useWorkspace() {
     replaceConfigurations(remaining); changeActive(next.id)
     persist(store => store.deleteConfiguration(deleting, created ? next : next.id))
   }
-  async function readFile(file: File) {
+  /** `save: false` reads Modwerk's copy of the OS file (docs/HOSTED_BASES.md): checked the same, never stored. */
+  async function readFile(file: File, { save = true }: { save?: boolean } = {}) {
     const request = ++generation.current
-    setFileState('reading'); setFirmware(null); setFirmwareSaved(false); setFileError('')
+    setRetrySaved(false); setFileState('reading'); setFirmware(null); setFirmwareSaved(false); setFileError('')
     try {
       const client = clientRef.current
       if (!client) throw new Error('The firmware reader is not ready.')
       await client.clear()
       if (request !== generation.current) return
-      // Queue removal first: an invalid replacement must not restore an older file next session.
-      persist(store => store.forgetFirmware())
+      // Replace the previous saved copy only after verification succeeds.
       const inspection = await client.inspect(file)
       if (request !== generation.current) return
       setFirmware(inspection); setFileState('ready')
-      persist(async store => {
+      if (save) persist(async store => {
         await store.saveFirmware(file)
         if (alive.current && request === generation.current) setFirmwareSaved(true)
       })
     } catch (error) {
       if (request !== generation.current) return
+      if (save && error instanceof InvalidFirmware) persist(store => store.forgetFirmware())
+      else if (save && (firmwareSaved || retrySaved)) setRetrySaved(true)
       setFileState('error'); setFileError(error instanceof Error ? error.message : 'Unable to read this file.')
     }
   }
   function clearFile() {
     ++generation.current
-    setFirmware(null); setFirmwareSaved(false); setFileState('empty'); setFileError('')
+    setRetrySaved(false); setFirmware(null); setFirmwareSaved(false); setFileState('empty'); setFileError('')
     persist(store => store.forgetFirmware())
     void clientRef.current?.clear().catch(() => setFileError('The firmware reader stopped. Reload the page.'))
   }
-  return { firmwareClient: clientRef, setKeepStockFx2: (keepStockFx2: boolean) => updateActive({ keepStockFx2 }), setClassicStartup: (classicStartup: boolean) => updateActive({ classicStartup }), setRemovedStockFx: (keys: string[]) => updateActive({ removedStockFx: normalizeRemovedStockFx(keys) }), configureUsbAudio, importConfiguration, saveStorageLock, configurations, active, ready, saving, storageError, unreadable, selectConfiguration, createConfiguration, renameConfiguration, deleteConfiguration, toggleModule, addModules, firmware, fileState, fileError, setFileError, firmwareSaved, readFile, clearFile }
+  return { firmwareClient: clientRef, setKeepStockFx2: (keepStockFx2: boolean) => updateActive({ keepStockFx2 }), setClassicStartup: (classicStartup: boolean) => updateActive({ classicStartup }), setRemovedStockFx: (keys: string[]) => updateActive({ removedStockFx: normalizeRemovedStockFx(keys) }), configureUsbAudio, importConfiguration, saveStorageLock, configurations, active, ready, saving, storageError, unreadable, selectConfiguration, createConfiguration, renameConfiguration, deleteConfiguration, toggleModule, addModules, firmware, fileState, fileError, setFileError, firmwareSaved, retrySaved: retrySaved ? () => verifySaved(true) : undefined, readFile, clearFile }
 }
