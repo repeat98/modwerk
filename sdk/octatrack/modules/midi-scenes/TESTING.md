@@ -19,6 +19,8 @@ A report (#2686, 0.3.1, MKII): with CC1 locked in Scene A and Scene B, the encod
 | Unmute both | | 61 at 255 |
 | Mute toggled at fader 128, no fader move, stopped | | 6a stays: no site runs on FUNC + SCENE |
 
+The two columns were not set up the same. With no scene muted 0.3.2 runs 0.3.1's code, so 0.3.1's first row reading 7f at fader 0 (B's end, the Part's value) means B's lock did not take in that run. Only A's end (61 with both muted) shows the bug there.
+
 Not run in the emulator: the per-trig update while playing (the twin has no project loaded, so the playing pattern's bank reads 0xff and the mix has no Part while playing), and whether the encoder's CC goes out after muting (no channel). Both need a unit.
 
 ### Unit: not tested
