@@ -59,7 +59,8 @@ FV08 (`5de31265…`, MIDI FX + BREAK_LAB + VOCODER on Modwerk base 5.0) on the d
 - With MIDI FX VELO RAND on the same track: the slices and the changing velocities played at once. After STOP the trigs were as before (checked on the unit, not byte for byte).
 - All eight audio tracks on BREAK_LAB RAND and MIDI FX running, PLAY: no stutter, no track dropped out, the knobs answered as usual. A pattern change while playing: no halt.
 - VOCODER: not tried yet.
-- A second run on 19 December 2026, same image and track, with a sample of the developer counting one to sixteen at tempo 60 so the order can be heard: ORDER, REV, RAND, FREEZE, SLICE 2 (REV 100 %, then PTCH 5) and a hand slice on step 5 (`S3/16`) beside REV. Reported as working as a whole ("passt"), not item by item.
+- A second run on 19 December 2026, same image and track, with a sample of the developer counting one to sixteen at tempo 60 so the order can be heard: ORDER, REV, RAND, FREEZE, SLICE 2 (REV 100 %, then PTCH 5) and a hand slice on step 5 (`S3/16`) beside REV. Reported as working as a whole ("passt"); repeated on FV09 with "REV counts backwards, FREEZE repeats" named.
+- FV09 (`8617af03…`, FV08 with the SETTINGS row switch) on the same unit, 19 December 2026: LEFT on the MIDI FX and the BREAK_LAB row switched their tracks off and RIGHT brought them back, reported as working on both rows.
 
 ## Not tested
 
