@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="192" viewBox="0 0 320 192" role="img" aria-labelledby="title desc">
+  <title id="title">Ghost Cut — captured loop on FX2</title>
+  <desc id="desc">Original signal diagram: incoming waveform, a highlighted short capture, and two loop reads that return to the captured region.</desc>
+  <rect width="320" height="192" rx="12" fill="#1d2027"/>
+  <g fill="none" stroke="#343b47" stroke-width=".6">
+    <path d="M20 38H300M20 70H300M20 102H300M20 134H300M20 166H300"/>
+    <path d="M52 38V166M92 38V166M132 38V166M172 38V166M212 38V166M252 38V166M292 38V166"/>
+  </g>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" letter-spacing="1" fill="#aab7c6">
+    <text x="22" y="23" fill="#f1f5f8" font-size="11" letter-spacing="1.5">GHOST CUT</text>
+    <text x="264" y="23">FX2</text>
+    <text x="22" y="179">GRAB</text>
+    <text x="122" y="179">TAPE / GRAIN</text>
+    <text x="263" y="179">RELEASE</text>
+  </g>
+  <path d="M22 96h9l5-18 6 36 7-25 6 7h8l6-13 6 30 7-21 7 4h9l6-26 7 43 7-20 6 3h7l5-12 6 25 7-18 7 5h10l5-21 6 36 7-20 6 5h8l6-12 6 27 7-21 7 6h8l6-19 6 31 7-19 6 7h9l5-15 6 23 7-16 7 8h7" fill="none" stroke="#7c8a9b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="99" y="52" width="86" height="88" rx="5" fill="#7bc8d1" fill-opacity=".08" stroke="#7bc8d1" stroke-width="1.2"/>
+  <path d="M100 58h84M100 134h84" stroke="#7bc8d1" stroke-width="1"/>
+  <path d="M119 49l-6-5h57l-6 5" fill="none" stroke="#7bc8d1" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M162 143l7 5h-57l6-5" fill="none" stroke="#7bc8d1" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="117" cy="74" r="3" fill="#c6f2f1"/>
+  <circle cx="166" cy="120" r="3" fill="#c6f2f1"/>
+  <path d="M117 74c10-9 22-9 32 0m17 46c-10 9-22 9-32 0" fill="none" stroke="#b6e2e4" stroke-width="1.1" stroke-dasharray="3 3"/>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7" fill="#bde8e8" letter-spacing=".7">
+    <text x="108" y="65">LEN</text><text x="143" y="130">RATE</text>
+  </g>
+</svg>

@@ -3,12 +3,12 @@
   "id": "ghost-cut",
   "key": "GHOST CUT",
   "name": "Ghost Cut",
-  "version": "0.1.0-experimental",
+  "version": "0.1.0",
   "category": "effects",
   "author": {
     "github": "jacobphono",
     "credits": [
-      "jacobphono: Ghost Cut's design, DSP56300 code, integer reference, render gate and documentation (milestone A, the TAPE engine).",
+      "jacobphono: Ghost Cut's design, DSP56300 code, integer reference, render gate and documentation (milestones A to C).",
       "Sam Banks: the octabam SDK, schema and render harness the module is written against.",
       "Bryan T (bryantysinger): gcTB is adapted from VIBRATO's vb_tab, and the MIX run and the FX1/FX2 decision follow VIBRATO's (MIT; the notice is in LICENSE). Techniques also learnt from BBD Delay (Cam Jones) and octabam's STUTTR (Ilia Murzinov), no code copied."
     ]
@@ -153,7 +153,7 @@
       "Mono loop: the ring records the track's mono sum. One wet plays on both sides, except TAPE with DRFT, which plays its two heads left and right.",
       "The longest loop is 353 ms; a longer LEN is halved until it fits.",
       "After a GRAB the track stays dry for 2.9 ms while the seam is baked into the ring; the loop then starts where it would be had it played since GRAB.",
-      "The loop starts at GRAB and keeps its own length; it does not restart on the sequencer's steps, so it drifts by under a sample a repeat against the pattern. A GRAB locked on a trig starts it on that step.",
+      "The loop starts at GRAB and keeps its own length; it does not restart on the sequencer's steps. At 1x track speed, unchanged tempo and nominal RATE, whole-sample rounding is under one sample per repeat. A GRAB locked on a trig starts it on that step.",
       "RATE above 1 x has no anti-alias filter and reads with linear interpolation, so high content aliases when sped up.",
       "GRAIN uses triangular windows on two grains: steady tones keep their pitch, but transients smear and a slight flutter at the grain rate can be heard. FDBK is not built: writing the loop back into itself would undo the baked seam.",
       "The DSP was rendered in dsp_host. A private RAM trial on a unit confirmed the TAPE loop by developer report; GRAIN and full unit qualification remain untested. The effect has not run on a track in the emulator."
@@ -183,7 +183,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Milestones A to C: 115 dsp_host gates pass, bit-exact against the integer reference. Static cost is 281 cycles a sample on GRAIN and 188 on TAPE. Four private RAM trials installed and rolled back on an Octatrack without logged faults; the developer reported that TAPE's GRAB and RATE worked. GRAIN and full hardware qualification remain untested. The emulator refused all effect picks, including Vibrato.",
+    "summary": "Milestones A to C: 115 dsp_host gates pass, bit-exact against the integer reference. Static cost is 281 cycles a sample on GRAIN and 188 on TAPE. Four private RAM trials installed and rolled back on an Octatrack without logged faults; the developer reported that TAPE's GRAB and RATE worked. A later private Keep retained the same experimental package. GRAIN and full hardware qualification remain untested. The emulator refused all effect picks, including Vibrato.",
     "hardwareStatus": "untested",
     "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
     "gates": [
