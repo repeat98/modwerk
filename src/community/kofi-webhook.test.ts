@@ -77,7 +77,7 @@ describe('the supporters wall', () => {
 
   it('names only public counted tips, newest first and unranked, with no amount stored or shown', async () => {
     const { post, db, env } = await fixture()
-    await post(tip({ from_name: 'Anna', amount: '50.00', timestamp: at(30) }))
+    await post(tip({ from_name: 'Anna', amount: '73.00', timestamp: at(30) }))
     await post(tip({ from_name: 'Ben', amount: '1.00', timestamp: at(20) }))
     await post(tip({ from_name: 'anna ', amount: '2.00', timestamp: at(10) })) // the same supporter again, spelled differently
     await post(tip({ from_name: 'Cleo', amount: '100.00', is_public: false })) // marked private on Ko-fi
@@ -92,7 +92,7 @@ describe('the supporters wall', () => {
     expect((db.prepare('PRAGMA table_info(kofi_supporters)').all() as { name: string }[]).map(column => column.name)).toEqual(['transaction_id', 'name', 'month', 'tipped_at'])
     expect(db.prepare("SELECT count(*) AS n FROM kofi_supporters WHERE name='Gus'").get()).toEqual({ n: 1 })
     const stored = JSON.stringify(db.prepare('SELECT * FROM kofi_supporters').all())
-    for (const personal of ['Thanks for Modwerk', 'person@mail.test', 'Cleo', 'Dan', 'Eve', '50.00', '5000']) expect(stored).not.toContain(personal)
+    for (const personal of ['Thanks for Modwerk', 'person@mail.test', 'Cleo', 'Dan', 'Eve', '73.00', '7300']) expect(stored).not.toContain(personal)
   })
 
   it('tidies names and draws everyone alike, with an open spot that leads to Ko-fi', () => {

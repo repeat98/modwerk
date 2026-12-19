@@ -3,6 +3,7 @@
 // publishes as runtime packages (public/octatrack-modules, made from source by `npm run octatrack:module-packages`)
 // are installed from them; anything the set leaves out is removed with an empty package naming its module.
 import { publishedBinding as baseBinding, publishedPackages as manifest } from './octatrack-publication.ts'
+import chooser from '../assets/chooser-metadata.json' with { type: 'json' }
 import siteEvents from '../../../sdk/machines/octatrack/site-events.json' with { type: 'json' }
 import dspSites from '../../../sdk/machines/octatrack/dsp-sites.json' with { type: 'json' }
 import { sha } from '../elektron/bytes.ts'
@@ -564,6 +565,20 @@ export function createRuntimeCatalogue(document: RuntimePackageManifest) {
         const data = packages.get(entry)!
         return entry.installPresets ? audioWithPreset(data, preset) : data
       }
+      // The Octatrack chooses handles in offer order. Let pinned effects claim theirs first,
+      // then the effects in a fresh project map (build_core.py), before flexible newcomers
+      // can borrow those numbers. Only swap new effects, keeping every other step in place.
+      const effects = steps.flatMap((step, index) => {
+        if (!step.add || step.previous || step.group) return []
+        const data = packages.get(step.add)!
+        const view = new DataView(data.buffer, data.byteOffset, data.byteLength)
+        if (!view.getUint32(32) || !data[39]) return [] // no DSP words, or a slotless engine
+        const pinned = view.getUint16(6) & 2
+        const mapped = chooser.modules.some(m => m.id === step.id && m.fxId === data[38])
+        return [{ step, index, priority: pinned ? 0 : mapped ? 1 : 2 }]
+      })
+      const ordered = [...effects].sort((a, b) => a.priority - b.priority)
+      effects.forEach(({ index }, i) => { steps[index] = ordered[i].step })
       return { name: target.name, changes: steps.map(step => ({ module: step.name, data: step.add ? configured(step.add, step.add === audio.configurable ? usbAudioInstallPreset(target.usbAudio) : 0) : removalPackage(step.id),
         ...(!step.add || step.previous ? { replaces: true, ...heldAs(step), ...(!step.add ? { removes: true } : {}), ...(step.holds ? { holds: step.holds } : {}), ...(step.keeps ? { keeps: step.keeps } : {}) } : {}),
         // USB Audio's package changes the unit's USB configuration: the base reconnects once (usb_function.c).

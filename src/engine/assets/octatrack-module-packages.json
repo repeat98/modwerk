@@ -268,12 +268,12 @@
       "sites": 3,
       "copies": 7,
       "fills": 0,
-      "version": "0.1.5-experimental",
+      "version": "0.1.6-experimental",
       "name": "Euclid",
       "module": "d54f5fed",
-      "bytes": 10100,
-      "sha256": "69a5ecd307334b5f9e9e5d9806336653162a915ccd31b596d0bab4a598a65c88",
-      "path": "octatrack-modules/euclid/0.1.5-experimental.mwrm"
+      "bytes": 10056,
+      "sha256": "27263940b8322448b69e13dc1d11108c6b909f9ba2b2c33bb96824e44093adf6",
+      "path": "octatrack-modules/euclid/0.1.6-experimental.mwrm"
     },
     {
       "id": "bbd",
@@ -341,7 +341,7 @@
       "bytes": 2652,
       "sha256": "6f6f9d212745c8ae235a5ee4f6be936f919bb54b4c73bd05d4111c81a3af013a",
       "path": "octatrack-modules/sidechain-compressor/0.2.2-experimental.mwrm",
-      "requiredBase": "34f819c183bcb9deb68e3e77f3b2529ccee413d7df051969bc8808ec9e8d4d6c"
+      "requiredBase": "577e17475cc5c781dc304eda570b8a1ca02e0349c808d683ef2ac4e0bfbe05d1"
     },
     {
       "id": "output-matrix",
@@ -357,7 +357,7 @@
       "bytes": 4870,
       "sha256": "6218e4bf134ebb0cb7875a4cf71f885045a5d9fffe6edff786800b648583b007",
       "path": "octatrack-modules/output-matrix/0.2.0-experimental.mwrm",
-      "requiredBase": "34f819c183bcb9deb68e3e77f3b2529ccee413d7df051969bc8808ec9e8d4d6c"
+      "requiredBase": "577e17475cc5c781dc304eda570b8a1ca02e0349c808d683ef2ac4e0bfbe05d1"
     },
     {
       "id": "cc-map",
@@ -373,7 +373,7 @@
       "bytes": 966,
       "sha256": "c7cd39a5f645d69279d3a288c40b8366e6638acdc042cf0fe68dfb9964a68ea2",
       "path": "octatrack-modules/cc-map/0.1.2-experimental.mwrm",
-      "requiredBase": "34f819c183bcb9deb68e3e77f3b2529ccee413d7df051969bc8808ec9e8d4d6c"
+      "requiredBase": "577e17475cc5c781dc304eda570b8a1ca02e0349c808d683ef2ac4e0bfbe05d1"
     },
     {
       "id": "quantize-live-rec-toggle",
@@ -449,9 +449,9 @@
       "name": "Recorder Loop",
       "module": "823e0f45",
       "bytes": 1818,
-      "sha256": "744a2bc73a625df228144165d00b1b2729c178ac0d5615ae01c958944911317a",
+      "sha256": "fa9ed9d8d9f3ac52e7e865c59a18a03112406820ca0ea89f93b561de4f655753",
       "path": "octatrack-modules/recorder-loop-fix/0.1.0-experimental.mwrm",
-      "requiredBase": "34f819c183bcb9deb68e3e77f3b2529ccee413d7df051969bc8808ec9e8d4d6c"
+      "requiredBase": "577e17475cc5c781dc304eda570b8a1ca02e0349c808d683ef2ac4e0bfbe05d1"
     },
     {
       "id": "analog-bassdrum",
@@ -467,7 +467,7 @@
       "bytes": 26172,
       "sha256": "230e4753e6cd3815415cb8cc2b9e309fc69ade26f65bf3d1d6d7266d86db1923",
       "path": "octatrack-modules/analog-bassdrum/0.1.7-experimental.mwrm",
-      "requiredBase": "34f819c183bcb9deb68e3e77f3b2529ccee413d7df051969bc8808ec9e8d4d6c",
+      "requiredBase": "577e17475cc5c781dc304eda570b8a1ca02e0349c808d683ef2ac4e0bfbe05d1",
       "requires": 0,
       "claims": 1,
       "entries": 1
@@ -675,7 +675,7 @@
       "id": "midi-scenes",
       "octabam": true,
       "usbOnly": true,
-      "version": "0.3.1-experimental",
+      "version": "0.3.2-experimental",
       "abi": 8,
       "features": 129,
       "sites": 33,
@@ -683,9 +683,9 @@
       "fills": 0,
       "name": "MIDI Scenes",
       "module": "21a6ffd7",
-      "bytes": 9864,
-      "sha256": "17f934ffa1110dc6d3a9f20caea3cee456234dd6b4b8124382673f1248b08563",
-      "path": "octatrack-modules/midi-scenes/0.3.1-experimental.mwrm"
+      "bytes": 9952,
+      "sha256": "27400f663fdaa9ddb689ed46fecb76942b90a97c8c0c3ef4a2d03f5eaad11b8c",
+      "path": "octatrack-modules/midi-scenes/0.3.2-experimental.mwrm"
     },
     {
       "id": "kits",
@@ -778,10 +778,10 @@
       "slots": "both",
       "cycles": 256,
       "cyclesKind": "executed",
-      "state": 89,
+      "state": 91,
       "buffer": 0,
-      "version": "0.1.0-experimental",
-      "path": "octatrack-modules/resonator/0.1.0-experimental.mwrm",
+      "version": "0.1.1-experimental",
+      "path": "octatrack-modules/resonator/0.1.1-experimental.mwrm",
       "abi": 6,
       "features": 0,
       "sites": 0,
@@ -789,8 +789,8 @@
       "fills": 0,
       "name": "Resonator",
       "module": "5bdf8162",
-      "bytes": 8344,
-      "sha256": "16600fb3681f45e8c2708f4f69da1befe24df696b5e0c4f868bd0eb891eb0fb5"
+      "bytes": 8460,
+      "sha256": "e2ff22f7806cc1b3a7278a7f756c8e976e6cf10ec7876a46ca2834a6a90816e6"
     },
     {
       "id": "mackity",
@@ -1533,7 +1533,7 @@
       "copies": 4,
       "fills": 0,
       "installPresets": true,
-      "requiredBase": "34f819c183bcb9deb68e3e77f3b2529ccee413d7df051969bc8808ec9e8d4d6c"
+      "requiredBase": "577e17475cc5c781dc304eda570b8a1ca02e0349c808d683ef2ac4e0bfbe05d1"
     },
     "configurable-0.4.2": {
       "name": "USB Audio",

@@ -14,7 +14,7 @@
     },
     {
       "id": "euclid",
-      "version": "0.1.5-experimental",
+      "version": "0.1.6-experimental",
       "addedAt": "2026-10-01T06:53:41Z"
     },
     {
@@ -59,7 +59,7 @@
     },
     {
       "id": "resonator",
-      "version": "0.1.0-experimental",
+      "version": "0.1.1-experimental",
       "addedAt": "2026-11-24T11:32:33Z"
     },
     {
@@ -319,7 +319,7 @@
     },
     {
       "id": "midi-scenes",
-      "version": "0.3.1-experimental",
+      "version": "0.3.2-experimental",
       "addedAt": "2026-11-16T20:00:00Z"
     },
     {

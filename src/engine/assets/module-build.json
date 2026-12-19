@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
   "kind": "source-packages",
-  "sourceCommit": "9a1a88750db3044daeb140f6e6f68ec191bcb62d",
+  "sourceCommit": "703575de873f63f401b7d2bc2c51dbf9bbabfcfd",
   "nativeRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
-  "sourceTreeSha256": "26f6c04320f354879783865765e71eb1e53c8c0af650613d750acddffbfb715f",
+  "sourceTreeSha256": "7df0cfdec45a5887c69816ca74e47574805f82a3a19a0dd6eea1e2cec7e5e5d9",
   "compilerSha256": "0ae65ae8385564e1055396922933f5a20bc2e250853a7ad746e6c2e118ef4043",
   "moduleVersions": {
     "miniverb": "0.2.3-experimental",
     "tapeecho": "0.1.9-experimental",
-    "euclid": "0.1.5-experimental",
+    "euclid": "0.1.6-experimental",
     "repitch": "0.2.1-experimental",
     "tapehead": "0.1.2-experimental",
     "airwindows-chorus": "0.1.3-experimental",
@@ -17,7 +17,7 @@
     "lofi2": "0.1.1-experimental",
     "ring-sc": "0.2.1-experimental",
     "vibrato": "0.1.0-experimental",
-    "resonator": "0.1.0-experimental",
+    "resonator": "0.1.1-experimental",
     "mackity": "0.1.0-experimental",
     "midiverb": "0.2.0-experimental",
     "ringbank": "0.1.0-experimental",
@@ -73,8 +73,8 @@
   },
   "files": {
     "dsp-packages.json": {
-      "bytes": 219860,
-      "sha256": "83cfbe21e1fa6e43b00aa89236b978cfd012a9180b896ab26113e29ddacfd3b2"
+      "bytes": 219968,
+      "sha256": "b2fe1bb5069f176593d51061c9ccbfdb8190b3077cba6d73633631975057796b"
     },
     "resident-dsp.json": {
       "bytes": 6981,
@@ -82,7 +82,7 @@
     },
     "coldfire-packages.json": {
       "bytes": 364756,
-      "sha256": "f48d93cf43345798918d01f10bce800208d6e0aaab2a409627651c12e18fb19b"
+      "sha256": "0047088572d13043e7f8608d4eccaa831d42c4e58bdda4765668b4f5b91055cf"
     },
     "rom-packages.json": {
       "bytes": 28500,

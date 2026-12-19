@@ -2110,8 +2110,10 @@ def main():
                                    usb_functions.assembly(usb, usb_descriptors, args.usb_audio, slots=usb_function_slots)
                                    if usb_functions else usb.assembly(args.dev))
     if usb_functions:
-        (source/'usbmidi.s').write_text(usb_functions.midi_source((usb.OCTABAM / 'platform/usb-midi/usbmidi.s').read_text()))
-        (source/'usbmidi_rx.s').write_text(usb_functions.receiver_source((HERE / 'usbmidi_rx.s').read_text()))
+        midi, rx = usb_functions.midi_transport((usb.OCTABAM / 'platform/usb-midi/usbmidi.s').read_text(),
+                                                (HERE / 'usbmidi_rx.s').read_text(), (HERE / 'usbmidi_tx.s').read_text())
+        (source/'usbmidi.s').write_text(midi)
+        (source/'usbmidi_rx.s').write_text(rx)
         if usb_profiles:
             spec = importlib.util.spec_from_file_location('modwerk_other_usb_descriptors',
                 usb.AUDIO_DESCRIPTORS if args.usb_audio == usb_post.LAYOUT else usb.POST_AUDIO_DESCRIPTORS)
@@ -2169,7 +2171,7 @@ def main():
     if usb_functions:
         for path in (Path(usb_functions.__file__), descriptor_path,
                      usb.OCTABAM / 'platform/usb-midi/usbmidi.s',
-                     HERE / 'usbmidi_rx.s') + ((audio_path,) if args.usb_audio else ()):
+                     HERE / 'usbmidi_rx.s', HERE / 'usbmidi_tx.s') + ((audio_path,) if args.usb_audio else ()):
             inputs[path.relative_to(APP).as_posix()] = sha(path.read_bytes())
     if args.dsp_loader:
         for name in ('src/engine/assets/stock-dsp-metadata.json', 'src/engine/assets/chooser-metadata.json',
