@@ -1,5 +1,52 @@
 # Kits testing
 
+## Kits 0.1.2-experimental, PART at startup, 19 December 2026
+
+**Reproduction.** The base can announce MODULES LOADED before Kits has read the library.
+PART then opened the four stock Parts and left them open after the pattern's Kit was ready.
+This happened with both 0.1.1 `c1cb63e5` and the earlier 0.1.2 draft `206aea06`.
+
+**Build.** The private build and `npm run octatrack:module-packages` agreed byte for byte.
+SHA-256 `3e2613e23a183e597638000a5dc4accc90de4ecd49b288c722a07c4f5bad2ea6`.
+The package has 12,336 bytes of code and data with alignment, 38,984 bytes of bss,
+380 relocations, 17 hooks and the same 15 stock sites. The package rebuild check passed.
+`modules:compat` reported no problems across 85 modules. The DSP cycle scan passed.
+It gives no timing figure for this ColdFire code.
+
+**How to repeat.** Boot OS 1.40C, Modwerk base 0.8.8 (`577e1747`, MAIN `3980da50`) in
+ot_emu with a disposable project, retained battery RAM and a saved set on a writable
+copy of the card. Use a valid v1 kits.work. Restore the set at boot without an extra
+LOAD PROJECT. A USB trial alone misses this path. These runs restored 14 modules.
+Keep playback stopped. Check both the screen and the menu state, since a notice
+can cover an open window. Use frame interrupts for the timing check. For the separate
+screen checks, leave them off to avoid the emulator's repeated DSP warning.
+Live DSP and audio were off throughout.
+
+| Case | Why this change makes it a risk | How run | Result |
+| --- | --- | --- | --- |
+| Early PART | A stock selector can survive the read | MKII, press as MODULES LOADED appears, release, wait and press again without NO | Pass. KITS LOADING, neither selector opened, then LOAD KIT |
+| Early FUNC+PART | Part Edit could show the wrong actions | MKII, same sequence with FUNC held | Pass. KITS LOADING, then the Kit actions |
+| Early FUNC+MIDI | The MKI shares the PART handler | MKI panel in the emulator during the read, repeat after the read | Pass. KITS LOADING, then LOAD KIT |
+| First press after the read | An unnecessary delay could swallow a valid key | MKII, wait for READY before the first PART | Pass. LOAD KIT opened directly |
+| Sample memory refused | Waiting indefinitely would lock out stock Parts | Simulate 330 free pages at allocation, return them after the refusal, press PART | Pass. KITS NO RAM over the stock selector |
+| Library refused | A damaged library must stay intact | Change one payload byte on a copy, boot, press PART | Pass. KITS FILE ERROR over stock Parts, one bad file, NOWRITE set, file unchanged |
+| Before the base decides on a loan | A queued install must stay distinct from a refusal | Press before ev_modules_ready | Not run. No separate key sample in that interval |
+| Hardware restart and timing | The emulator cannot establish physical boot timing | MKII with this exact package in the saved set | Not run. The unit runs a release base and a rollback-only trial cannot test a retained install |
+
+On the MKII frame run, READY was clear at tick 510. At 517, stock's Part window
+at `0x460d1060` was open on the old draft and closed on this build. At 541 both
+were ready. The old selector was still open at 673. On the new build the next
+PART opened LOAD KIT by tick 627. The project name and the 16 Bank A patterns
+stayed the same. All 53 files in each test project matched the staged input,
+including the deliberately damaged file in the refusal case. These short checks
+do not establish persistence after idle sync. No project switch or pattern loss
+was reproduced.
+
+**Qualification.** The no-unit test procedure stopped at step 1. The 9 December
+approval covers the previous source only. The new build lacks a worst-case cycle
+measurement, a stock comparison and a stress run. The direct emulator runs above
+are separate. The earlier hardware and gallery records below refer to older builds.
+
 ## Kits 0.1.2-experimental on 18 December 2026
 
 The original 0.1.1 failure and the earlier MKII checks are recorded below. This pass used no hardware.

@@ -45,7 +45,15 @@ In the LOAD KIT and SAVE KIT lists:
 - FUNC+CUE reloads the pattern's Kit from the library even when stock would see no change.
 - **SYNC TO CARD by itself.** Stock writes the project's .work files only for a project job (CHANGE, SAVE, SYNC TO CARD), so a SAVE KIT, a rename or the edits Kits set aside would be lost at a power-off. When Kits' files are behind, the transport is stopped, no message box or Kits list is open and no key or knob has moved for 5 seconds, Kits runs stock's SYNC TO CARD: SYNCING PROJECT shows for about a second, and Kits closes the NOW SAFE TO EJECT! that follows. While playing it waits for STOP. Considered instead: writing from the key press (no card access there) and leaving it to the musician (what lost Kit names after a power-off). It runs only while Kits is installed and active. Checked beside it: playing and stopping, pattern changes while stopped, SAVE KIT, RENAME KIT, SAVE and RELOAD PROJECT, a project load and a power cycle (TESTING.md).
 - A pattern's Part byte is rewritten when its Kit is put into another slot. Removing Kits leaves each pattern playing the slot Kits last gave it.
-- While the base lends Kits no sample memory, nothing of this happens: every key and screen is stock's.
+
+### When you press PART at startup
+
+The base can show **MODULES LOADED** while Kits is still starting. PART (MKI FUNC+MIDI) and MKII FUNC+PART tell you what is happening.
+
+- **KITS WAITING** means the base has yet to offer sample memory. Stop playback and let startup finish.
+- **KITS LOADING** means Kits is reading the project. Give it a moment, then press the same keys again. There is no menu to close with NO.
+- **KITS NO RAM** means the sample pool could not lend 331 pages. Stock Parts are available. Free sample memory before the next start.
+- **KITS FILE ERROR** means Kits refused `kits.work`. The project plays its stock Parts. Back up the entire project folder before saving, reloading or syncing. Check the library on a copy or restore a known good backup.
 
 ## Quick tutorial
 
@@ -57,13 +65,13 @@ In the LOAD KIT and SAVE KIT lists:
 
 - Kits starts working after Keep: while a Sync from the site is still a trial, the base keeps the sample memory and the project load for Kits until Keep.
 
-- OS 1.40C on the Modwerk base with the sample-memory loan (`ot_sample_memory`), installed over USB. Card firmware cannot include it. This port has not run on a unit or in the emulator yet.
-- Kits borrows 331 pages of sample memory (2,033,664 bytes) while it is installed: about 23 s less of 16-bit mono sample time (11.5 s of stereo). When the sample pool cannot spare them, Kits stays off and the unit behaves as stock.
+- OS 1.40C on the Modwerk base with the sample-memory loan (`ot_sample_memory`), installed over USB. Card firmware cannot include it.
+- Kits borrows 331 pages of sample memory (2,033,664 bytes) while it is installed: about 23 s less of 16-bit mono sample time (11.5 s of stereo). When the sample pool cannot spare them, PART reports KITS NO RAM and opens stock Parts.
 - Needs Modwerk base 0.8 or newer (the Part Edit menu's record version that leaves PART out, `ot_part_menu`).
 - While Kits is on, stock's Part Edit rows (RENAME, RELOAD, SAVE, SAVE ALL) are not in FUNC+PART: use SAVE KIT, RELOAD KIT and RENAME KIT. While Kits is off (no sample memory) its row is left out and the window is stock's.
 - No quick save: octabam's FUNC+YES in SAVE KIT is not here, because Temp Save owns that key's handler and the base has no shared hook for it yet. Save with YES and the name editor. FUNC+YES in either list does what stock or Temp Save does elsewhere.
 - A Kit carries no MIDI scene locks. MIDI Scenes keeps its locks with the Part slot, so they stay with the slot when a Kit is copied into it. A kits.work written by an octabam image with MIDI SCENES (version 2) is not read.
-- A damaged kits.work, or one of another version, is never overwritten: that project then plays its Parts as stock and keeps no Kits. Rename or delete the file on the card to start over (octabam's prompt for this is not here).
+- Kits leaves a damaged or incompatible kits.work untouched. A missing file starts an import or creates Kits from stock Parts. Keep the original file with your backup.
 - Keep Kits installed while you save, reload or copy a project that uses it: without it, kits.work and kitsedit.work are not saved or reloaded with the project. If you edit Parts without Kits and install it again, it reads the older kits.work.
 - The first time Kits reads a project without kits.work, it writes one (1.6 MB), also when you install it into a running project.
 - The arranger and pattern changes made from the sequencer's tick play the Kit already in the slot. PTN+FUNC+TRIG works on the current bank only, and its clear clears the audio tracks' trigs and locks, not the MIDI tracks'.

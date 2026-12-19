@@ -8,7 +8,7 @@
     "static": null,
     "measured": null,
     "budget": null,
-    "method": "No static count and no event counter for 0.1.2 (chip worst-case cycles waived by the owner for this exact source, sdk/approvals/kits-build-approval.json). 0.1.2 adds a UI tick that reads two dirty flags while nothing changed, and the edit-pool file write, which runs inside stock's SYNC TO CARD job, stopped."
+    "method": "No static count or event measurement for this build. A key press displays loading status. Each UI tick checks for a pending refusal message before the existing idle sync checks. Edit-pool writes run inside stock's SYNC TO CARD job with playback stopped."
   },
   "load": {
     "frameUs": 362.8,
@@ -16,7 +16,7 @@
     "moduleLongestUs": null,
     "stockIdlePercent": null,
     "moduleIdlePercent": null,
-    "method": "No cfmeter.py capture for 0.1.2. Its frame-interrupt cost at rest is read in this release's test procedure (step 9, device:price) on the owner's MKII, development twin of base 0.8.6; see TESTING.md. 0.1.1's hardware record (package c1cb63e5, base 0.8 twin): six Kit loads while playing moved the CPU meter 0.1 points, with no skipped render."
+    "method": "No cfmeter.py capture for 0.1.2. The step 9 device:price measurement on this build is pending. See TESTING.md. 0.1.1's hardware record (package c1cb63e5, base 0.8 twin): six Kit loads while playing moved the CPU meter 0.1 points, with no skipped render."
   },
   "stress": {
     "floodMessagesPerSecond": null,

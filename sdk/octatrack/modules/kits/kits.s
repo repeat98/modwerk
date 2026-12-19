@@ -46,7 +46,7 @@
 | * CS1 keeps RESID and ASSIGN over a power-off (KCS1A, KCS1B), with the
 |   project's id in its sum.
 | * Until the base lends the pages (KBASE 0) Kits is inactive: READY stays 0,
-|   every site takes the stock path and no hook reads or writes a file.
+|   no hook reads or writes a file. PART waits for the base's decision.
 |
 | No `illegal`; a refused or failed step takes the stock path and counts.
 
@@ -204,8 +204,8 @@ kits_chain:
 | the migration, the import and the current pattern's Kit after every bank
 | is in RAM.
 kits_st_loadall_pre:
-        bsr.w   kinit
         clrl    READY
+        bsr.w   kinit
         bra.w   read_project
 
 kits_st_loadall_post:
@@ -239,8 +239,8 @@ kits_st_loadmask_pre:
 1:      movel   %d1,LM_MODE
         subql   #3,%d1
         beq.s   5f
-        bsr.w   kinit
         clrl    READY
+        bsr.w   kinit
         clrl    JUSTLOADED
         bra.w   read_project
 5:      tstl    JUSTLOADED
@@ -420,6 +420,8 @@ kits_st_partclear:
 kits_partkey:
         tstl    READY
         bne.s   1f
+        bsr.s   kits_refused
+        beq.w   kits_notice
         tstl    0x460d1060              | displaced: the stock PART window
         jmp     0x4002e7be
 1:      bsr.w   paste_clone             | MKI FUNC+PASTE+MIDI
@@ -433,18 +435,43 @@ kits_partkey:
 | call is the base's Part Edit menu (ot_part_menu), where KITS > SAVE KIT is.
 kits_savekey:
         tstl    READY
-        beq.s   1f
-        bsr.w   paste_clone             | MKII FUNC+PASTE+PART
+        bne.s   3f
+        bsr.s   kits_refused
+        beq.w   kits_notice
+        bra.s   1f
+3:      bsr.w   paste_clone             | MKII FUNC+PASTE+PART
         tstl    %d0
         bne.s   2f
 1:      mvzb    0x100b14cf,%d0          | displaced
         jmp     0x4002dca2
 2:      rts
 
-| ot_part_menu's ask (abi 2), each time the Part Edit window opens: while
-| Kits holds its pages each pattern plays its Kit through the Part slots,
-| so PART's rows are left out and the window is Kits' own popup; without
-| the pages Kits is off and its row is left out (the window is stock's).
+| MODULES LOADED can precede both the sample loan and the project read.
+| Z set while waiting: show the notice alone. On refusal run stock and
+| show the reason on the next UI tick, as opening a window clears a toast.
+kits_refused:
+        tstl    NO_PAGES
+        bne.s   1f
+        tstl    NOWRITE
+        beq.s   2f
+1:      mov3q.l #1,SHOW_REASON
+2:      rts
+
+kits_notice:
+        lea     T_KMEM,%a0
+        tstl    NO_PAGES
+        bne.s   1f
+        lea     T_KBAD,%a0
+        tstl    NOWRITE
+        bne.s   1f
+        lea     T_KWAIT,%a0
+        tstl    KBASE
+        beq.s   1f
+        lea     T_KLOAD,%a0
+1:      bra.w   toast
+
+| ot_part_menu's ask (abi 2) includes KITS in place of PART only once
+| the project is ready.
 kits_pm_ask:
         moveq   #2,%d0                  | MODWERK_PART_MENU_LEAVE_ROW
         tstl    READY
@@ -458,8 +485,7 @@ kits_pm_ask:
 kits_pm_choose:
         tstl    READY
         bne.s   1f
-        lea     T_KOFF,%a0              | the base lent no pages: Kits is off
-        bra.w   toast
+        bra.w   kits_notice
 1:      movel   %sp@(4),%d0
         beq.w   save_menu
         subql   #1,%d0
@@ -606,9 +632,14 @@ kits_mkisave:
 | files are behind and SYNC_QUIET ticks have passed with the transport
 | stopped, no message or list open and no key pressed or knob turned, Kits posts stock's SYNC TO CARD job (as Songbook does);
 | its bank writer then writes them, and the job's NOW SAFE TO EJECT! is
-| closed as it opens. Nothing else runs here: two flags are read.
+| closed as it opens. A deferred PART notice takes one tick while inactive.
 kits_tick:
-        tstl    SYNC_HUSH
+        tstl    SHOW_REASON
+        beq.s   1f
+        clrl    SHOW_REASON
+        tstl    READY                   | a new grant or project may have intervened
+        beq.w   kits_notice
+1:      tstl    SYNC_HUSH
         bne.w   5f
         tstl    KDIRTY
         bne.s   1f
@@ -3162,7 +3193,7 @@ read_project:
 9:      rts
 
 | post_load: d0 = 1 when CS1's RESID and ASSIGN replace the file's (the
-| power-up). Then READY, the CS1 copy, the current pattern's Kit.
+| power-up). Publish READY only after staging the current pattern's Kit.
 post_load:
         movel   %d0,%d7
         bsr.w   proj_id                 | the CS1 copy is this project's
@@ -3207,7 +3238,6 @@ post_load:
         tstl    NOWRITE                 | a refused kits.work: the Parts as stock
         bne.s   6f
         moveq   #1,%d0
-        movel   %d0,READY
         movel   %d0,JUSTLOADED
         bsr.w   cs1_save
         moveq   #0,%d0
@@ -3216,7 +3246,9 @@ post_load:
         moveb   CUR_PTN,%d1
         andil   #15,%d1
         moveq   #1,%d2
-        bra.w   kits_stage
+        bsr.w   kits_stage
+        moveq   #1,%d0
+        movel   %d0,READY
 6:      rts
 
 | forget_bank: d0 = bank: its slots' Kits unknown.
@@ -3968,7 +4000,11 @@ kits_ready:
         tstl    KBASE
         bne.s   9f
         movel   kits_pages+4,%d0        | at: written by the base before this event
-        beq.s   9f
+        bne.s   1f
+        moveq   #1,%d0
+        movel   %d0,NO_PAGES
+        rts
+1:      clrl    NO_PAGES                | a later set change can grant the loan
         movel   %d0,KBASE
         addil   #IMG_LEN,%d0
         movel   %d0,EDBASE
@@ -4015,7 +4051,10 @@ T_PCOPY:   .asciz  "PATTERN COPIED"
 T_PPASTE:  .asciz  "PATTERN PASTED"
 T_PCLEAR:  .asciz  "PATTERN CLEARED"
 T_NOPCOPY: .asciz  "COPY A PATTERN FIRST"
-T_KOFF:    .asciz  "KITS NOT ACTIVE"
+T_KWAIT:   .asciz  "KITS WAITING"
+T_KLOAD:   .asciz  "KITS LOADING"
+T_KMEM:    .asciz  "KITS NO RAM"
+T_KBAD:    .asciz  "KITS FILE ERROR"
 T_KITS:    .asciz  "KITS"
 T_RELKIT:  .asciz  "RELOAD KIT"
 T_RENKIT:  .asciz  "RENAME KIT"
@@ -4087,6 +4126,8 @@ SYNC_WAIT: .long   0               | ticks the files have been behind, stopped, 
 SYNC_HUSH: .long   0               | a SYNC job of Kits' own is running: its message is closed
 V3MGEN:    .long   0
 V3MHAVE:   .long   0
+NO_PAGES:  .long   0               | ev_modules_ready ran without a loan
+SHOW_REASON: .long 0               | PART opened stock after a refusal
 UNDOKIT:   .byte   0xff
 NAMEBUF:   .space  9
         .align  4

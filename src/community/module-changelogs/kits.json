@@ -1,8 +1,9 @@
 [
   {
     "version": "0.1.2-experimental",
-    "date": "2026-12-07",
+    "date": "2026-12-19",
     "changes": [
+      "If PART shows KITS LOADING at startup, wait a moment and press it again to open LOAD KIT.",
       "When you edit more than four Kits in a bank, the extra edits now come back with the project (#2605).",
       "SAVE PROJECT and RELOAD PROJECT include those edits.",
       "After you stop playback and leave the controls alone for five seconds, Kits saves names and edits to the card. Wait for SYNCING PROJECT to finish before switching off.",
