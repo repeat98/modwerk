@@ -214,7 +214,7 @@
       "Audio tracks T1-T8 only: MIDI tracks have no sample.",
       "Tracks shorter than 8 steps are left alone; FX steps repeat every 16 steps.",
       "The settings, FX steps and run states are lost at power-off; the pattern itself saves as usual.",
-      "Saving while it plays can save the slice locks of the few steps around each playhead as they play then."
+      "While FUNC is held and for a second after YES it holds no locks, so copy, paste, clear and save see the pattern as made; a power-off while playing could keep the slice locks of a few steps."
     ]
   },
   "platform": {
@@ -233,7 +233,7 @@
     ]
   },
   "resources": {
-    "memoryBytes": 20836,
+    "memoryBytes": 20924,
     "fastBytes": 0,
     "load": {
       "display": "Eight sliced tracks play cleanly on hardware beside MIDI FX; nothing in the audio render",
@@ -266,7 +266,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "FX step host tests pass (40,289 checks under ASan and UBSan). In digiemu on OS 1.54: ORDER and REV lock the right slices ahead of the playhead and take them back, alone and beside MIDI FX on the same track, and after STOP the pattern is byte for byte as before; every page reached by panel input. Not run on a unit yet.",
+    "summary": "FX step host tests pass (40,289 checks under ASan and UBSan). In digiemu on OS 1.54: ORDER and REV lock the right slices ahead of the playhead and take them back, alone and beside MIDI FX on the same track, and after STOP the pattern is byte for byte as before; every page reached by panel input. On the developer's Digitakt mk1 (FV08, FV09): ORDER, REV, RAND, FREEZE, SLICE 2, a hand slice, eight tracks beside MIDI FX and the SETTINGS row switch, reported as working. FUNC and YES give every lock back (digiemu, FV10): a pattern copied while playing pastes byte for byte as made.",
     "documentation": {
       "tutorial": {
         "title": "Quick tutorial: slice a break",

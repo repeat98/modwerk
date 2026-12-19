@@ -18,7 +18,7 @@ BREAK_LAB was split out of the author's MIDI FX on 18 December 2026. Its SLICE, 
 
 ## Memory
 
-`ramSpare` from `link-image.mjs`: 128,688 bytes with core 4.4 alone, 107,852 with BREAK_LAB (BL02, SHA-256 `9d1fd6e2…`), so the module takes **20,836 bytes** with the SETTINGS row switch (20,680 in BL01). In FV09 with MIDI FX and VOCODER on base 5.0, 57,556 bytes stay free. No fast SRAM. Nothing runs in the audio render. All of its global names start with `blab_`, so it links beside MIDI FX, whose FX step code it copies.
+`ramSpare` from `link-image.mjs`: 128,688 bytes with core 4.4 alone, 107,764 with BREAK_LAB (BL03, SHA-256 `7c6e5bb0…`), so the module takes **20,924 bytes** with the FUNC and YES give-back (20,836 in BL02, 20,680 in BL01). In FV10 with MIDI FX and VOCODER on base 5.0, 57,468 bytes stay free. No fast SRAM. Nothing runs in the audio render. All of its global names start with `blab_`, so it links beside MIDI FX, whose FX step code it copies.
 
 ## Emulator (digiemu, OS 1.54)
 
@@ -28,6 +28,7 @@ digiemu loads no samples, so items 1 and 2 wrote a synthetic loop (eight decayin
 2. **Beside MIDI FX on T1** (FV08). MIDI FX VELO RAND 64, RUN; BREAK_LAB MODE REV, SLICE 2 REV 100 %, RUN; both pages closed, PLAY: ahead of the playhead the same steps held MIDI FX's velocities (42, 125, 82, 87, 78, 106) and BREAK_LAB's STRT locks on slices 15, 14, 12, 11, 8 and 5 at once, each back after its step played. After STOP the pattern was byte for byte as before (`71877e0f…`). No halt.
 3. **The pages, by panel input** (BL01, the capture plan in `media/`, the DOC_LOOP fixture loaded on T1's slot through the SRC page). SETTINGS ended with BREAK_LAB OFF (the underscore drawn by the stock font); the page opened on T1 SLICE OFF with the loop's four hits and 16 slice lines; MODE ORDER and RUN numbered the trigs 3 to 15 by step; TRIG showed SLICE 2, whose knobs set LEN AUTO, REV 30 % and PTCH ±2; TRIG again SLICE, and MODE RAND showed `--` on every trig; RECORD, TRIG 5 held and LEVEL three detents showed `S3/16` and step 5 framed on slice 3; LFO showed VIEW with `LAB`, LOCKS with `S:RAND 16`, TRACK. No halt.
 4. **The SETTINGS row switch** (FV09 `8617af03…`, the developer's choice of 19 December 2026, after asking on the unit how to switch a track off from SETTINGS). Found first with a debug build: on a SETTINGS row the OS calls the row's change function with delta +1 for RIGHT and -1 for LEFT; LEVEL/DATA does not call it. Then on FV09, trigs on T1 1, 3, 5, 7: MIDI FX VELO RAND 64 RUN and BREAK_LAB RUN on T1, both rows `ON`; PLAY; LEFT on MIDI FX's row showed `OFF` and, still playing, the pattern was byte for byte as before PLAY; LEFT on BREAK_LAB's row the same; RIGHT on each showed `ON` and the steps changed again; LEFT twice then RIGHT brought the tracks back; after STOP the pattern was as before. No halt.
+5. **FUNC and YES give every lock back** (FV10 `9c4400d2…`, after the review of #3059). Trigs on T1 1, 3, 5, 7, BREAK_LAB MODE ORDER RUN on T1, SETTINGS closed, PLAY: the pattern held slice locks. FUNC held: the pattern was byte for byte as made at 170 ms and every 170 ms to 1,020 ms; FUNC released, 800 ms later it held locks again. YES pressed: as made at once and 600 ms later, locks again at 1,600 ms. FUNC + RECORD (Copy Pattern) while playing, STOP, PTN + TRIG 2, FUNC + STOP (Paste Pattern): pattern A02, different before, was then byte for byte A01 as made. The same script on FV09 (without the give-back): locks with FUNC held and after YES, and A02 after the paste held BREAK_LAB's locks. No halt.
 
 ## Test procedure: break-lab 0.1.0-experimental, 2026-12-19
 
@@ -61,7 +62,10 @@ Build: revision `696e3412e799` (with this section as the only uncommitted change
 | Pattern change while playing | the locks of the pattern before must go back | stage 2, FV08 | no halt (unit); the pattern before not inspected |
 | Hand edits near the playhead while playing | an edit must not be undone when the locks go back | — | not run: to the developer (stage 2) |
 | Start from MIDI clock (no PLAY key) | the first steps are locked from the playhead instead | — | not run |
-| Saving while playing | the steps around the playhead hold slice locks then | — | not run; README says to stop first |
+| Copy and paste while playing | a copy taken while playing would carry the slice locks | emulator item 5: FUNC + RECORD while playing, FUNC + STOP into A02 | pass (emulator, FV10): A02 byte for byte as A01 was made; FV09 failed the same script |
+| Saving while playing | a save would keep the slice locks of the steps ahead | emulator item 5: YES gives every lock back before the OS acts on it | pass for the pattern at YES (emulator); the save itself not run: digiemu does not show the saved project |
+| Clear while playing | FUNC + PLAY clears; the locks must not come back onto a cleared track | FUNC held (emulator item 5) | pass for FUNC held (emulator); the clear itself not run |
+| Power-off while playing | the Digitakt may keep the working pattern at power-off | — | not run: to the developer, on FV10 |
 | Beside other Digitakt mods, DIGISLICER in particular | shared SETTINGS list, key events; DIGISLICER also works with STRT | — | not run |
 | Load | it runs every UI tick | stage 2, FV08, eight tracks | not measured; no stutter or slow knobs heard (unit) |
 | Sound by ear | only a person at the unit can judge | stage 2, FV08, a break and a counted sample | pass (unit), reported as a whole |

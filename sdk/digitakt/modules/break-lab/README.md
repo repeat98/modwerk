@@ -6,7 +6,7 @@ A Digitakt mod by @ThrowingSnow, for the original Digitakt on OS 1.54 with core 
 
 BREAK_LAB slices a track's sample and lets the Digitakt's own sequencer play the slices: a drum break cut into 4, 8, 16 or 32 slices, played in order, backwards or reshuffled, with a chance per trig, slices played in reverse and random tuning. Each audio track, T1–T8, has its own settings, and you pick the steps it acts on: by hand, by chance, euclidean or at random.
 
-- **The saved pattern stays yours.** While the pattern plays, each trig BREAK_LAB slices gets its slice as a STRT lock a few steps before it plays (with LEN, PLAY and TUNE locks for SLICE 2), and the locks are taken back two steps after. Once it stops, every step is as you made it.
+- **The saved pattern stays yours.** While the pattern plays, each trig BREAK_LAB slices gets its slice as a STRT lock a few steps before it plays (with LEN, PLAY and TUNE locks for SLICE 2), and the locks are taken back two steps after. Once it stops, every step is as you made it. While FUNC is held, and for a second after YES, it holds no lock at all, so copy, paste, clear and save see the pattern as you made it, even while it plays.
 - **It only locks, it never rewrites a trig.** Notes, velocities, conditions and the trigs themselves stay as they are. A STRT lock of your own always wins: that step plays your slice.
 - **Timing is the Digitakt's own.** The slices are ordinary locks, so they follow the tempo, each track's speed and length, and swing ([sequencing](../../../../docs/module-guides/sequencing.md)). The mod keeps no clock.
 - **Nothing changes until you switch a track to RUN** and pick a MODE. Every track starts OFF.
@@ -177,11 +177,19 @@ If the track runs and the step you press holds BREAK_LAB's locks for this pass, 
 - **Audio tracks T1–T8 only.** MIDI tracks have no sample.
 - **Where it sits.** The Digitakt has no shared playback-setup list a mod could add a value to, so BREAK_LAB has its own SETTINGS row and page, as MIDI FX does. Stock pages and gestures are unchanged.
 - **Locks it writes:** STRT always, LEN, PLAY and TUNE with SLICE 2, on the trigs it slices, a few steps ahead, taken back after. A lock of your own on any of them stays; a STRT lock of your own also keeps BREAK_LAB off that step.
-- **Saving while it plays** can save the slice locks of the few steps around each playhead. Stop first, then save.
+- **Copy, paste, clear and save while it plays.** Each of them starts with FUNC or is confirmed with YES. At that key BREAK_LAB gives every lock back before the OS acts on it, and writes none while FUNC is held or for a second after YES. Those steps play without their slice then, and slicing goes on from the next steps.
 - **Steps it leaves alone:** trigless locks and steps without a trig.
 - **Beside MIDI FX:** both can run on the same track. MIDI FX rewrites a step's trig data, BREAK_LAB only its locks. A trig MIDI FX adds for this pass (an arpeggio note) is not sliced.
 - **The waveform** reads the track sound's own sample slot.
-- **Memory**: 20,836 bytes of the 128 KiB shared mod memory (with core 4.4 on OS 1.54); no fast SRAM; nothing in the audio render.
+- **Memory**: 20,924 bytes of the 128 KiB shared mod memory (with core 4.4 on OS 1.54); no fast SRAM; nothing in the audio render.
+
+### Change to a stock flow
+
+- **What changes, and for whom.** While a track runs, the steps a few ahead of each playhead hold BREAK_LAB's slice locks for a moment. Only someone who has switched a track to RUN is affected.
+- **Why.** The Digitakt plays a sample start only from the step's own data, so a slice has to be a lock on the step before it plays. Setting the start inside the stock playback instead would need a base hook that does not exist yet, and the mod patches no stock site.
+- **What the musician sees and does.** Nothing to do: FUNC (copy, paste, clear) and YES (saving, confirming) take every lock back before the OS acts, so the saved or copied pattern is as made. A power-off while it plays is the one way left that could keep a slice lock: stop first.
+- **How to turn it off.** Set the track to OFF, or LEFT on the SETTINGS row, which switches every track off; all locks go back at the next tick.
+- **Neighbouring flows checked.** Copy pattern with FUNC + RECORD while playing and paste with FUNC + STOP into another pattern (digiemu, the pasted pattern equals the original byte for byte); FUNC held and YES pressed while playing. See TESTING.md.
 
 ## Tests and measurements
 

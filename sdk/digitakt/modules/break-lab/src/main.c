@@ -76,6 +76,7 @@ typedef void (*text_t)(void *bmp, const void *font, s32 x, s32 y, s32 maxlen, co
 #define K_PLAY   10
 #define K_STOP   11
 #define K_FUNC   1
+#define K_YES    12
 #define K_NO     13
 #define K_UP     14
 #define K_DOWN   15
@@ -91,6 +92,7 @@ typedef void (*text_t)(void *bmp, const void *font, s32 x, s32 y, s32 maxlen, co
 #define MIN_LEN  8                      /* shorter tracks are left alone: the window would wrap onto itself */
 #define KEPT     8                      /* steps waiting to get their locks back, per track */
 #define PRIME_TICKS 15                  /* after PLAY, ticks to wait for the transport before giving up */
+#define HOLD_TICKS  30                  /* after YES, a second without locks: a save or a paste confirmed then sees none */
 #define PAGES    5                      /* SLICE, SLICE 2, VIEW, LOCKS and TRACK */
 #define SLICE    0
 #define SLICE2   1                      /* SLICE's second page: CHNC, LEN, REV, PTCH */
@@ -141,6 +143,7 @@ static u8 stock_pop;                    /* FUNC + PAGE opened the stock length a
 static s32 page;                        /* 0 SLICE, 1 SLICE 2, 2 VIEW, 3 LOCKS, 4 TRACK */
 static s32 hand_k = -1;                 /* the slice a held trig and LEVEL set last, shown while held */
 static u32 ticks;                       /* ev_tick calls, 30 a second: VIEW cycles its symbols */
+static u32 hold_until;                  /* no locks until this tick: YES was pressed */
 static s32 sel;                         /* the track the page shows */
 static s32 last_act = -1;               /* the active track when last looked: the page follows it */
 static s32 focus;                       /* 0 track, 1 page, 2 run, 3 row 1, 4 row 2 */
@@ -310,6 +313,18 @@ static void give_back_all(s32 t)
 {
     while (kept_n[t])
         give_back_oldest(t);
+}
+
+static void reset_tracks(void);
+
+/* FUNC or YES pressed: every lock back before the OS acts on the key. Copy, paste, clear and save all start
+ * with FUNC or end with YES, so they see the pattern as the musician made it. */
+static void hand_back(void)
+{
+    s32 t;
+    for (t = 0; t < TRACKS; t++)
+        give_back_all(t);
+    reset_tracks();                     /* the window starts again from the playhead */
 }
 
 /* Step s of track t with its own locks, and no longer ours: the musician edits the step as they made it,
@@ -517,7 +532,8 @@ void blab_tick(u8 *ctrl)                 /* ev_tick */
         if (!was_playing && !primed)
             reset_tracks();             /* started without the PLAY key (MIDI): from the playhead */
         primed = 0;
-        follow();
+        if (!func_held && (s32)(hold_until - ticks) <= 0)
+            follow();                   /* while FUNC is held, or just after YES, nothing is locked */
     } else if (primed) {
         primed--;                       /* PLAY pressed: the transport starts at a later tick */
     } else {
@@ -1498,6 +1514,11 @@ int blab_key(void *brain, void *ev)      /* ev_key */
         trk_held = (fl & F_PRESS) ? 1 : 0;
     if (key == K_FUNC)
         func_held = (fl & F_PRESS) ? 1 : 0;
+    if ((fl & F_PRESS) && (key == K_FUNC || key == K_YES || (fl & F_FUNC))) {
+        hand_back();
+        if (key == K_YES)
+            hold_until = ticks + HOLD_TICKS;
+    }
     if (key == K_PLAY && (fl & F_PRESS) && !(fl & F_FUNC) && !SEQ_PLAYING && any_on())
         prime();                        /* then PLAY works as usual */
     if (!(fl & F_PRESS) && key >= K_TRIG1 && key < K_TRIG1 + 16 && ((trig_held >> (key - K_TRIG1)) & 1)) {
