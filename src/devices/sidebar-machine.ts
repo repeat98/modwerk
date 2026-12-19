@@ -3,7 +3,7 @@ import { DEVICES_BY_ID, type DeviceProfile } from './registry'
 
 /** A unit on a link's other end: answering, on its stock OS, or busy with a sync or a base update. */
 export function unitConnected(state?: LinkState) {
-  return !!state && (!!state.baseUpdate || ['ready', 'stock', 'sending', 'testing', 'trial', 'finishing'].includes(state.status))
+  return !!state && (!!state.baseUpdate || ['ready', 'stock', 'sending', 'testing', 'finishing'].includes(state.status))
 }
 
 export type SidebarMachineInput = {

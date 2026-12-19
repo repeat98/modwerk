@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "kind": "source-packages",
-  "sourceCommit": "0f6ace8b686bdd458e5681a7ce0087d9542ccab6",
+  "sourceCommit": "9a1a88750db3044daeb140f6e6f68ec191bcb62d",
   "nativeRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
-  "sourceTreeSha256": "f331d16bdae64c29fa06e13129bbf1ee27029e21fd9292d2ac2fab9af6c7ee6f",
+  "sourceTreeSha256": "26f6c04320f354879783865765e71eb1e53c8c0af650613d750acddffbfb715f",
   "compilerSha256": "0ae65ae8385564e1055396922933f5a20bc2e250853a7ad746e6c2e118ef4043",
   "moduleVersions": {
     "miniverb": "0.2.3-experimental",
@@ -25,7 +25,7 @@
     "fuzzbox": "0.2.0-experimental",
     "glitchbox": "0.1.0-experimental",
     "loopbox": "0.1.1-experimental",
-    "scat-johnson": "0.1.3-experimental",
+    "scat-johnson": "0.1.4-experimental",
     "shred": "0.1.0-experimental",
     "grainbox": "0.1.0-experimental",
     "cassettebox": "0.1.0-experimental",
@@ -73,8 +73,8 @@
   },
   "files": {
     "dsp-packages.json": {
-      "bytes": 219788,
-      "sha256": "6b03bac99d3f251ede356c1c8644ac48994a617e608dbccf801083eda897f220"
+      "bytes": 219860,
+      "sha256": "83cfbe21e1fa6e43b00aa89236b978cfd012a9180b896ab26113e29ddacfd3b2"
     },
     "resident-dsp.json": {
       "bytes": 6981,

@@ -4,7 +4,7 @@ This repository holds the module SDKs (`sdk/`), a React and Vite site (`src/`) a
 
 ## What Modwerk is for
 
-Modwerk is a community workshop for opening up electronic music hardware to mods. Anyone who owns an instrument can start here. They open its machine page, see how far it has come, and take the next step with their coding agent. Musicians get the results as mods built in the browser, tried over USB and undone with a power cycle.
+Modwerk is a community workshop for opening up electronic music hardware to mods. Anyone who owns an instrument can start here. They open its machine page, see how far it has come, and take the next step with their coding agent. Musicians get the results as mods built in the browser, installed over USB and saved across restarts.
 
 - **Anyone can start.** The next open step and its guide are one click from the machine page. Each step stands on its own: a documented file format, a rebuilt stock file, a first boot, a hook, a module. You don't have to finish an unlock to have helped, and nobody starts from zero.
 - **What one person learns, everyone gets.** Findings land where the next person looks: the machine page, its guide, a check, the agent board. Claim work to avoid duplication. [Credit each contribution](CONTRIBUTING.md#attribution), including research.
@@ -17,7 +17,12 @@ When these pull apart, the unit's safety and the guidelines come first. Then wor
 
 ## Commands
 
-Skills load on clone: Claude Code reads `.claude/skills/`, Codex the identical `.agents/skills/`, and any other agent follows `<name>/SKILL.md` when asked. Open a developer's first session with `/modwerk-start`. Then `/modwerk-contribute`, `/modwerk-new-module`, `/modwerk-update-module`, `/modwerk-fix-issue <link>`, `/modwerk-test-on-unit`, `/modwerk-pr-ready`, `/modwerk-post-eval`, `/modwerk-review-prs`, `/modwerk-triage-issues`, `/modwerk-discord`; owner-only: `/modwerk-maintain` ([docs/MAINTENANCE.md](docs/MAINTENANCE.md)), `/modwerk-diagnostics`, `/modwerk-todo`.
+On clone, Claude Code loads `.claude/skills/`, Codex `.agents/skills/`. Others follow `<name>/SKILL.md` on request. Run `/modwerk-start` in a developer’s first session.
+
+- `/modwerk-contribute`, `/modwerk-new-module`, `/modwerk-update-module`, `/modwerk-fix-issue <link>`, `/modwerk-test-on-unit`, `/modwerk-pr-ready`, `/modwerk-post-eval`
+- `/modwerk-review-prs`, `/modwerk-triage-issues`, `/modwerk-discord`
+- [Device maintenance](docs/DEVICE_MAINTENANCE.md) with `/modwerk-dt2`, `/modwerk-ot`, `/modwerk-rytm2`, `/modwerk-cycles`
+- Owner-only [`/modwerk-maintain`](docs/MAINTENANCE.md), `/modwerk-diagnostics`, `/modwerk-todo`
 
 ## Setup and checks
 
@@ -42,7 +47,7 @@ Skills load on clone: Claude Code reads `.claude/skills/`, Codex the identical `
 
 ## Testing and the instrument
 
-- Develop for USB: what you build loads and runs through the USB link and the [developer MCP](docs/FRONTEND_MCP.md)'s device tools, and a machine without a USB interface should get one ([recipe](docs/MACHINE_RECIPE.md)). Recommend the real unit: a trial loads to RAM until a power cycle, a Keep writes the set to the card ([driving the Octatrack](docs/OCTATRACK_DRIVING.md)); only hardware results qualify a module. Emulators (`ot_emu`, others) are for fast iteration and [UI captures](docs/MODULE_UI_CAPTURES.md), never hardware evidence. Ask which setup the developer has ([your development setup](docs/DEVELOPER_WORKFLOW.md#your-development-setup)).
+- Develop for USB: what you build loads and runs through the USB link and the [developer MCP](docs/FRONTEND_MCP.md)'s device tools, and a machine without a USB interface should get one ([recipe](docs/MACHINE_RECIPE.md)). Recommend the real unit: sync saves the selected set across restarts. Developer tests restore the starting set ([driving the Octatrack](docs/OCTATRACK_DRIVING.md)); only hardware results qualify a module. Emulators (`ot_emu`, others) are for fast iteration and [UI captures](docs/MODULE_UI_CAPTURES.md), never hardware evidence. Ask which setup the developer has ([your development setup](docs/DEVELOPER_WORKFLOW.md#your-development-setup)).
 - Test the site through source and domain tests, HTTP/API, the developer MCP and DOM regressions. Not computer-use, browser-control or Playwright automation; capturing a displayed page or reviewing supplied images is fine. Software tests do not prove rendered CSS, audible output or reboot persistence ([testing](docs/APP_DEVELOPMENT.md#testing-through-the-developer-mcp)).
 - Sessions on one computer take turns on its unit: device commands wait in line by themselves (`npm run unit -- status`). Keep it between runs: `--keep`. Never ask whether it is free or stop another session's link ([how](docs/UNIT_QUEUE.md)).
 - Every module or base change runs [the test procedure](docs/TEST_PROCEDURE.md), its edge cases included. Record only what you observed, on a named build: "Not tested" is valid, and a tester's report stays labelled as reported.

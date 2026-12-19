@@ -4,6 +4,7 @@ import { createConnection } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
+import { readKey, proof } from './bridge-access.mjs'
 import { Bench } from '../../scripts/usb-bench.mjs'
 import { UnitHolder, parseSetup, session, startBridge, webUsbSetup } from './bridge.mjs'
 
@@ -87,7 +88,9 @@ describe('the agent bridge line protocol', () => {
     const unit = fakeUnit(), started = Promise.withResolvers(), opening = Promise.withResolvers()
     const units = new UnitHolder(() => { started.resolve(); return opening.promise })
     const bridge = await startBridge({ address: '0', units })
-    const socket = createConnection(bridge.port, '127.0.0.1')
+    const bench = new Bench(String(bridge.port))
+    await bench.ready()
+    const socket = bench.socket
     socket.write('setup c120010002000400\nin 0 64\nsetup c120010002000400\nin 0 64\n')
     await started.promise
     const closing = bridge.close()
@@ -96,6 +99,27 @@ describe('the agent bridge line protocol', () => {
     expect(unit.transfers).toEqual([])
     expect(unit.closed).toBe(1)
     expect(units.unit).toBeNull()
+  })
+
+  it('rejects unauthenticated traffic and rotates the key at restart', async () => {
+    const unit = fakeUnit(), acquire = () => new UnitHolder(async () => unit)
+    const bridge = await startBridge({ address: '0', units: acquire() })
+    const address = String(bridge.port), key = readKey(address)
+    await bridge.close()
+    expect(readKey(address)).toBeNull()
+    const next = await startBridge({ address, units: acquire() })
+    open.push(() => next.close())
+    expect(readKey(address)).not.toBe(key)
+    for (const send of [() => 'setup c120010002000400\nin 0 64', nonce => 'auth ' + proof(key, nonce)]) {
+      const sock = createConnection(bridge.port, '127.0.0.1').setEncoding('utf8')
+      let answer = ''
+      for await (const data of sock) {
+        answer += data
+        if (data.startsWith('challenge ')) sock.write(send(data.trim().split(' ')[1]) + '\n')
+      }
+      expect(answer).toContain('err bridge authentication required')
+    }
+    expect(unit.transfers).toEqual([])
   })
 
   it('serves the repository bench client on a TCP port of this computer', async () => {

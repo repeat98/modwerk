@@ -62,7 +62,7 @@ it.each([3, 4, 9])('waits for a verified set in Status, Setup, the sidebar and t
         grid: h(Dt2SetGrid, { set: song, link, onToggle() {} }), onInstall() {}, onSelect() {}, onSync() {}, onNew() {}, onSetAction() {} }))))
     expect(el.querySelector('.hub-hint')?.textContent).toBe(message)
     expect(sidebar()).not.toMatch(/No modules on it|On your Digitakt II/)
-    expect(list()).not.toMatch(/No modules|update available|on trial|kept/i)
+    expect(list()).not.toMatch(/No modules|update available|on trial|kept|installed/i)
     expect(setup()).toBeNull()
     expect(el.querySelector('.module-tile.is-update')).toBeNull()
     expect(el.querySelector('.instrument-action.is-update')).toBeNull()

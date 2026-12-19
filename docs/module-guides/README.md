@@ -46,7 +46,7 @@ In the library, categories describe the instrument function a musician wants to 
 - *Use the same documentation contract.* README sections, a tutorial of at least three steps, TESTING.md, real black-and-white screenshots. See [MODULE_QUALIFICATION.md](../MODULE_QUALIFICATION.md).
 - *Ship by the same CI.* Every PR gets the quick check. Only code changes get the Docker compile, the Windows check and a version bump; documentation and media edits need none.
 
-**Octatrack USB is part of the module.** Follow [the base and USB lifecycle requirements](../ADD_A_MODULE.md#octatrack-base-and-usb-lifecycle): plan and prove common companion ownership on both cores, browser/runtime packages, install/self-test/Keep/Undo, removal/missing fallbacks and persistence. Native builds and isolated packages alone do not finish integration. A beta-set selection must have a working USB path; unavoidable limits need explicit owner review. Pending loader/ABI adapters remain staging and keep their real hardware qualification gaps.
+**Octatrack USB is part of the module.** Follow [the base and USB lifecycle requirements](../ADD_A_MODULE.md#octatrack-base-and-usb-lifecycle): plan and prove common companion ownership on both cores, browser/runtime packages, install, self-test, save verification and recovery, removal/missing fallbacks and persistence. Native builds and isolated packages alone do not finish integration. A beta-set selection must have a working USB path; unavoidable limits need explicit owner review. Pending loader/ABI adapters remain staging and keep their real hardware qualification gaps.
 
 **Sequence with what exists.** A module that acts in time uses the instrument's own transport, tempo, track speed, track scale and length, and swing, as Euclid does. It never keeps a second clock. See [sequencing.md](sequencing.md).
 
@@ -57,6 +57,8 @@ A **minor change to a stock flow** is allowed when the module cannot do its job 
 **Behave like the stock instrument.** A musician should not be able to tell your module from a built-in feature by how it handles the surrounding workflow: defaults are safe, every control has a one-line description, values stay inside their counts, parameters can be locked and modulated, a project saves and reloads, and switching Parts or patterns does not leave state behind.
 
 **Say what you verified, and only that.** Octabam's proof levels are `CHECK` (builds and boots under the port), `RENDER` (heard or measured locally, never flashed), `PORT` (a gate under the ColdFire port pins its behaviour) and `HARDWARE` (ran on a unit). Do not claim a level you did not reach. Items marked **Verify** in the guides have no recorded gate in this repository: test them on the emulator or a unit, record the method and result in TESTING.md, or write "not tested". Never write a hardware behaviour you did not observe or find documented.
+
+**Keep each DSP and ColdFire source one file.** The package build refuses any `.include` or `.incbin` line, even inside an `.ifdef` it does not assemble, except a Linked unit's `.include "remix.inc"`, which the build writes itself (`scripts/build-module-packages.py`). A manifest's `Linked(..., reference=(address, sha256))` is checked only by octabam's native build (`build_bus.py`, which `audition` and the performance harnesses run), not by the package build or CI: update it with every change to that unit's code (Sidechain Compressor 0.2.3, December 2026).
 
 **Use the tools that exist.**
 

@@ -99,28 +99,27 @@ it('leaves MIDI alone if permission arrives after the last view closed', async (
 const uploads = vi.hoisted(() => ({ finish: vi.fn(), hello: vi.fn() }))
 vi.mock('./mc-link', async original => ({
   ...await original<typeof import('./mc-link')>(),
-  mcTry: async () => ({ phase: 'trial' }),
+  mcPublish: async () => ({ phase: 'trial' }),
   mcFinish: uploads.finish,
   mcUploadSession: uploads.hello,
 }))
 
-it.each(['keep', 'undo'] as const)('never sends %s or trial pings to a replacement unit', async action => {
+it('never sends a save or recovery to a replacement unit', async () => {
   uploads.finish.mockReset().mockResolvedValue({ phase: 'normal' })
   uploads.hello.mockReset()
   const sent: number[] = [], access = Object.assign(new EventTarget(), ports(1, sent))
   const link = new Dt2Link(async () => access, async () => false)
   const stop = link.start()
   await link.connect()
-  await link.update('Set', [{ module: 'test', data: new Uint8Array(32) }])
-  expect(link.getState().status).toBe('trial')
-  await vi.advanceTimersByTimeAsync(3100)
-  expect(uploads.hello).toHaveBeenCalledOnce()
-  Object.assign(access, ports(2, sent))
-  changed(access)
-  await vi.advanceTimersByTimeAsync(3100)
-  await link[action]()
+  link.subscribe(() => {
+    if (link.getState().status === 'finishing') {
+      Object.assign(access, ports(2, sent))
+      changed(access)
+    }
+  })
+  await link.installModules('Set', [{ module: 'test', data: new Uint8Array(32) }])
   expect(uploads.finish).not.toHaveBeenCalled()
-  expect(uploads.hello).toHaveBeenCalledOnce()
+  expect(uploads.hello).not.toHaveBeenCalled()
   expect(link.getState().notice?.tone).toBe('error')
   await vi.advanceTimersByTimeAsync(2200)
   expect(link.kept()?.[0].id).toBe('00000002')

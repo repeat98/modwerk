@@ -6,7 +6,7 @@
 ; On an FX1-sized slot (allocator base under $4000) the frames pass dry.
 ;
 ; A step is a 1/16 at the project's tempo (tempo24 at r6+$13), re-anchored by
-; the track's own trigs (the frame record's trig word at r6+$12: negative in a
+; the track's own trigs (the frame record's trig word at r6+$12: bit 15 set in a
 ; trig's frame, which the dispatcher's split starts this call at), so the grid
 ; follows the track's swing wherever it trigs. Steps count a 16-step cycle.
 ; At every step, when no event plays, a seeded decision (SEED, DENS and MODE:
@@ -32,7 +32,7 @@
 ;
 ; State (X, offsets from r7; init clears $00..$5f):
 ;   $00 ring base (Y)   $01 live   $02 write index   $03 the write step (1, 0 frozen)
-;   $04 the call's flag   $05 samples a step   $06 samples into the tick   $07 ticks a step
+;   $04 the call's flag   $05 tempo24 x ticks a step   $06 samples into the tick   $07 ticks a step
 ;   $08 the tick   $09 the step in the cycle   $0a samples a tick   $0b tempo24
 ;   $0c samples of silence in   $0d the call's loudest input   $0e stopped (the stream)   $0f an event plays
 ;   $10 the unit   $11 units in the event   $12 a unit (samples)   $13 samples into the unit
@@ -41,6 +41,7 @@
 ;   $1e gate env   $1f its step   $20 event env   $21 its step   $22 a unit waits for the gate   $23 the event's hash
 ;   $24 ticks a unit   $25 ticks into the unit   $26/$27 the frame's L/R   $28 w   $29 y
 ;   $2a-$35 SEED DENS SIZE LEN GATE MIX MODE VARY PTCH REV FILT SWAP   $36 stopped last call   $37 armed for step 0   $38 calls a hit under the flag still counts as PLAY's
+;   $39 fraction carried   $3a fraction per tick (both in units of 1/$05 sample)
 ;   $3b the read anchor (Y)
 ;   $3c-$43 marks (ring index at the last eight ticks)   $44 marks held   $45 next mark
 ;   $46-$55 one-pole g, 120 Hz to 16 kHz   $56 the live unit   $57 half a step
@@ -223,7 +224,7 @@ proc:
         move    #>$4,y0
         teq     y0,b
         move    b1,x:(r7+$24)
-; a new tempo or tick count: samples a step (2 x samples a 1/16 x tempo24 over 2 tempo24), half of it, a tick
+; Recalculate the rational tick length only on tempo or subdivision changes.
         move    x:(r7+$5c),b
         move    x:(r7+$0b),x0
         cmp     x0,b
@@ -244,33 +245,31 @@ sjrc:
         move    #>$e47f40,a0
         move    x:(r7+$0b),x0
         bsr     sjdv
-        move    x0,x:(r7+$05)
         move    x0,a
         asr     #1,a,a
         move    a1,x:(r7+$57)
-        move    x:(r7+$07),b
-        move    #>$1,y0
-        cmp     y0,b
-        beq     sjc1
-        move    #>$4,y0
-        cmp     y0,b
-        beq     sjc4
-        move    x:(r7+$05),x0
-        clr     a
-        move    x0,a0
-        asl     #1,a,a
-        move    #>$3,x0
+; One tick = 15,876,000 / (tempo24 * d) samples. Divide once and keep
+; the remainder. Both numerator and whole * divisor fit in 24 unsigned
+; bits, so their low-word difference is exact (less than 28,800).
+        move    x:(r7+$0b),x0
+        move    x:(r7+$07),y1
+        mpy     x0,y1,a
+        asr     #1,a,a
+        move    a0,x0
+        move    x0,x:(r7+$05)
+        move    #>$1,a
+        move    #>$e47f40,a0
         bsr     sjdv
-        bra     sjcd
-sjc4:
-        move    x:(r7+$05),a
-        asr     #2,a,a
-        move    a1,x0
-        bra     sjcd
-sjc1:
-        move    x:(r7+$05),x0
-sjcd:
         move    x0,x:(r7+$0a)
+        move    x:(r7+$05),y1
+        mpy     x0,y1,a
+        asr     #1,a,a
+        move    a0,x0
+        move    #>$f23fa0,a
+        sub     x0,a
+        move    a1,x:(r7+$3a)
+        clr     a
+        move    a,x:(r7+$39)
 sjrn:
 ; a capture that reached its limit freezes the writer
         move    x:(r7+$0f),a
@@ -382,6 +381,7 @@ sjxd:
         bne     sjx2
         clr     a
         move    a,x:(r7+$06)
+        move    a,x:(r7+$39)
         move    a,x:(r7+$08)
         move    #>15,x0
         move    x0,x:(r7+$09)
@@ -396,8 +396,8 @@ sjx2:
         tst     a
         beq     sjnt
         move    x:(r6+$12),a
-        tst     a
-        bpl     sjnt
+        and     #>$008000,a
+        beq     sjnt
         move    x:(r7+$08),x0
         move    x:(r7+$0a),y1
         mpy     x0,y1,a
@@ -407,6 +407,7 @@ sjx2:
         add     x0,a
         clr     b
         move    b,x:(r7+$06)
+        move    b,x:(r7+$39)
         move    b,x:(r7+$08)
         move    x:(r7+$0c),b
         move    #>176400,x0
@@ -447,6 +448,7 @@ sjnt:
         clr     a
         move    a,x:(r7+$37)
         move    a,x:(r7+$06)
+        move    a,x:(r7+$39)
         move    a,x:(r7+$08)
         move    a,x:(r7+$0c)
         move    a,x:(r7+$44)
@@ -458,6 +460,20 @@ sjnu:
         move    x:(r7+$0a),x0
         cmp     x0,a
         blt     sjtb
+; Carry across ticks, including the subdivisions. If the extra sample
+; has not arrived yet, leave both counters untouched until the next call.
+        move    x:(r7+$39),b
+        move    x:(r7+$3a),y0
+        add     y0,b
+        move    x:(r7+$05),y0
+        cmp     y0,b
+        blt     sjfc
+        sub     y0,b
+        sub     #>$1,a
+        cmp     x0,a
+        blt     sjtb
+sjfc:
+        move    b1,x:(r7+$39)
         sub     x0,a
         cmp     x0,a
         move    #>$0,y0

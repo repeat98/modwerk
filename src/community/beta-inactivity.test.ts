@@ -28,45 +28,64 @@ async function fixture() {
   return { ...server, start, tester, visit, run, state }
 }
 
-it('reminds a quiet tester once, frees the place five days later, and leaves visitors, newcomers and admins alone', async () => {
+it('reminds once after 14 quiet days and frees the place only after 14 more days without a visit', async () => {
   const { db, start, tester, visit, run, state } = await fixture()
-  tester('quiet', { seen: start - 6 * DAY })
-  tester('returning', { seen: start - 6 * DAY })
+  tester('quiet', { seen: start - 14 * DAY })
+  tester('returning', { seen: start - 14 * DAY })
   tester('active', { seen: start - DAY })
   tester('newcomer', { joined: start - DAY })
   tester('owner', { seen: start - 20 * DAY, admin: true })
 
+  expect(await run(start - 1)).toEqual({ reminded: 0, removed: 0 })
   expect(await run(start)).toEqual({ reminded: 2, removed: 0 })
   expect(mail.map(message => message.to[0]).sort()).toEqual(['quiet@example.test', 'returning@example.test'])
   expect(mail[0]).toMatchObject(betaIdleEmail)
+  for (const body of [betaIdleEmail.text, betaIdleEmail.html]) {
+    expect(body).toContain('for 14 days')
+    expect(body).toContain('within the next 14 days')
+  }
   expect(state('quiet')).toEqual({ tester: 1, reminded: start })
   expect(db.prepare("SELECT accepted FROM account_mail_daily WHERE purpose='beta'").get()).toEqual({ accepted: 2 })
 
-  // Only one reminder per quiet spell.
-  expect(await run(start + 3 * DAY)).toEqual({ reminded: 0, removed: 0 })
-  visit('returning', start + 3 * DAY)
-  // Five days on, the active tester and the never-seen newcomer have gone quiet too.
-  expect(await run(start + 5 * DAY)).toEqual({ reminded: 2, removed: 1 })
+  expect(await run(start + 5 * DAY)).toEqual({ reminded: 0, removed: 0 })
+  visit('returning', start + 10 * DAY)
+  // Count from the last visit or, for the newcomer, from joining.
+  expect(await run(start + 13 * DAY - 1)).toEqual({ reminded: 0, removed: 0 })
+  expect(await run(start + 13 * DAY)).toEqual({ reminded: 2, removed: 0 })
+  expect(state('newcomer')).toEqual({ tester: 1, reminded: start + 13 * DAY })
+  expect(await run(start + 14 * DAY - 1)).toEqual({ reminded: 0, removed: 0 })
+  expect(await run(start + 14 * DAY)).toEqual({ reminded: 0, removed: 1 })
   expect(state('quiet')).toEqual({ tester: 0, reminded: start })
   expect(state('returning')).toEqual({ tester: 1, reminded: start })
-  expect(state('newcomer')).toEqual({ tester: 1, reminded: start + 5 * DAY })
-  expect(db.prepare("SELECT target,reason FROM forum_moderation WHERE action='beta-tester:inactive'").all()).toEqual([{ target: 'quiet', reason: 'no visit for 5 days after the reminder' }])
+  expect(db.prepare("SELECT target,reason FROM forum_moderation WHERE action='beta-tester:inactive'").all()).toEqual([{ target: 'quiet', reason: 'no visit for 14 days after the reminder' }])
   expect(mail).toHaveLength(4)
 
-  // The visit started a new spell: five more quiet days bring a new reminder, not a removal.
-  expect(await run(start + 8 * DAY)).toEqual({ reminded: 1, removed: 0 })
+  // A visit resets the clock even after the old five-day deadline.
+  expect(await run(start + 24 * DAY)).toEqual({ reminded: 1, removed: 0 })
   expect(mail.at(-1)!.to).toEqual(['returning@example.test'])
-  expect(state('returning')).toEqual({ tester: 1, reminded: start + 8 * DAY })
+  expect(state('returning')).toEqual({ tester: 1, reminded: start + 24 * DAY })
   expect(state('owner')).toEqual({ tester: 1, reminded: null })
+})
+
+it('extends an existing five-day reminder without sending another email', async () => {
+  const { db, start, tester, run, state } = await fixture()
+  tester('alreadyReminded', { seen: start - 5 * DAY })
+  db.prepare('UPDATE users SET beta_reminded_at=? WHERE id=?').run(start, 'alreadyReminded')
+
+  expect(await run(start + 5 * DAY)).toEqual({ reminded: 0, removed: 0 })
+  expect(await run(start + 14 * DAY - 1)).toEqual({ reminded: 0, removed: 0 })
+  expect(state('alreadyReminded')).toEqual({ tester: 1, reminded: start })
+  expect(await run(start + 14 * DAY)).toEqual({ reminded: 0, removed: 1 })
+  expect(mail).toHaveLength(0)
 })
 
 it('keeps the place when the reminder was not accepted, and runs from the hourly cron', async () => {
   const { start, tester, run, state, env } = await fixture()
-  tester('quiet', { seen: start - 6 * DAY })
+  tester('quiet', { seen: start - 14 * DAY })
   provider = async () => new Response('down', { status: 500 })
   expect(await run(start)).toEqual({ reminded: 0, removed: 0 })
   expect(state('quiet')).toEqual({ tester: 1, reminded: null })
-  expect(await run(start + 6 * DAY)).toEqual({ reminded: 0, removed: 0 })
+  expect(await run(start + 14 * DAY)).toEqual({ reminded: 0, removed: 0 })
   expect(state('quiet')).toEqual({ tester: 1, reminded: null })
 
   provider = async () => Response.json({ id: 'test-email' })

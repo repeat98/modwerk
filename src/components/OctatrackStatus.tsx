@@ -10,7 +10,7 @@ import { percent } from '../config/octatrack-load'
 import { Icon } from './Icon'
 import './octatrack-link.css'
 
-const ACTIVE: LinkState['status'][] = ['sending', 'testing', 'trial', 'finishing']
+const ACTIVE: LinkState['status'][] = ['sending', 'testing', 'finishing']
 const activity = ({ status, progress = 0 }: LinkState) => status === 'sending' ? `Syncing ${Math.round(progress * 100)}%`
   : status === 'testing' ? 'Self-test' : 'Saving'
 
