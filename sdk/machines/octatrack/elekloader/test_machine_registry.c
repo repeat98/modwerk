@@ -261,7 +261,7 @@ static const Part *slot(unsigned t) { return part0() + 0x22 + t; }
 static void fresh(void)
 {
     late = timed = before = 0; made = 0; credit = 0; frame_seen = 0; mw_frame_max = mw_frame_late_max = mw_frame_busy = mw_frame_count = 0;
-    starting = start_prev = 0;
+    starting = start_prev = 0; entered_late = 0;
     for (unsigned k = 0; k < 16u; ++k) cost[k] = after[k] = end_at[k] = start_cost[k] = start_after[k] = 0, skipped[k] = 0, place[k] = next[k] = 0;
 }
 /* The track's render in a later frame than the last one: the lookup reads the Part again (mw_frame_exit ends a frame). */
@@ -820,6 +820,16 @@ static void check_brake(void)
       CHECK(a_renders == a0 && mw_frame_sheds == sheds + 1u);
       frame(2, FRAME / 4u, 0), frame(2, FRAME / 4u, 0);
       CHECK(a_renders > a0); }
+    /* ... and the ceiling is the next entry's: a render that fits a frame stamped on time does not run in one that
+     * entered 60 µs late (two heavy frames in a row, a Part change and its step 1: the wait's click). */
+    for (unsigned k = 0; k < 4u; ++k) frame(0, 0, 0);
+    { uint32_t sheds = mw_frame_sheds; a0 = a_renders;
+      frame(2, FRAME_CEILING - 30u * 132u, 0);
+      CHECK(a_renders == a0 + 1 && mw_frame_sheds == sheds);           /* on time: it runs */
+      for (unsigned k = 0; k < 4u; ++k) frame(0, 0, 0);
+      entered_late = 60u * 132u, frame(2, FRAME_CEILING - 30u * 132u, 0), entered_late = 0;
+      CHECK(a_renders == a0 + 1 && mw_frame_sheds == sheds + 1u);      /* entered late: it drops out once */
+      frame(2, FRAME / 4u, 0); CHECK(a_renders == a0 + 2); }
     CHECK(mw_assign(part0(), 2, 1) == 1);
 }
 /* A machine with no render of its own that adds no work inside stock's (VECTOR) leaves its track stock's sample
@@ -981,6 +991,7 @@ static unsigned entry(uint32_t interval)
     mw_frame_enter();
     uint32_t kept = mw_frame_t0 - entered;
     CHECK(mw_frame_t0 == host_timer - TICK && entry_at == entered && mw_late_waits - waits <= 1u);
+    CHECK(entered_late == entry_late + kept); /* what the ceiling takes off: the lateness, and the wait on top */
     if (mw_late_waits == waits) { CHECK(!kept && mw_late_wait_max == longest); return 0; }
     CHECK(entry_late + kept >= LATE_HI && entry_late + kept < LATE_HI + TICK && kept <= LATE_HI - LATE_LO);
     CHECK(mw_late_wait_max == (kept > longest ? kept : longest));

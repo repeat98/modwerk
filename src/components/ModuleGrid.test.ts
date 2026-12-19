@@ -14,6 +14,13 @@ describe('the module tiles on the Octatrack page', () => {
     expect(html).toContain('private-build')
     expect(html).toContain('Not in the library')
   })
+  it('marks a module the next sync updates', () => {
+    const [a, b] = MODULES.map(module => module.id), none = () => {}
+    const html = renderToStaticMarkup(createElement(ModuleGrid, { ids: [a, b], inventory: { moduleIds: [a, b], removedStockFx: [], outdated: [b] }, describe: () => '', onOpen: none, onRemove: none, onKeep: none }))
+    expect(html.match(/module-tile is-update/g)).toHaveLength(1)
+    expect(html).toContain('Updates')
+    expect(html).toContain('Stays')
+  })
   it('offers a new set from the unit when the page passes it, and never for an empty set', () => {
     const [a, b] = MODULES.map(module => module.id), none = () => {}
     const grid = (ids: string[], onSaveUnit?: () => void) => renderToStaticMarkup(createElement(ModuleGrid, { ids, inventory: { moduleIds: [a], removedStockFx: [] }, describe: () => '', onOpen: none, onRemove: none, onKeep: none, onSaveUnit }))

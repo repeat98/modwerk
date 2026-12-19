@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.2.5-experimental",
+    "date": "2026-12-03",
+    "changes": [
+      "NEIGHBOR chains mute as on a stock Octatrack: mute the chain's last track and the whole chain follows MUTE MODE; muting an earlier track does nothing.",
+      "THRU and PICKUP tracks now cut in OTFX-T and DT-T too (dry cut, FX tails ring) and come back at once when unmuted.",
+      "In OTFX-T and DT-T a muted track's trigs no longer change a note that is still ringing: a DT-T tail keeps its pitch.",
+      "A NEIGHBOR chain with a Sidechain KEY in it mutes the OT way, so the compressor keeps its key."
+    ]
+  },
+  {
     "version": "0.2.4-experimental",
     "date": "2026-11-26",
     "changes": [

@@ -170,20 +170,29 @@ PAGE_MAGIC = b'MWPG'
 
 
 def page_section(module_id):
-    """(image, relocations): the Octatrack effect page recipe scripts/octatrack-module-page.mjs makes, laid out
+    """(image, relocations, widget symbols): the Octatrack effect page recipe scripts/octatrack-module-page.mjs makes, laid out
     for the base's fxpage.c (big-endian): 'MWPG', the donor descriptor's address and SHA-256, the slots whose
     enable bits it inherits, the counts, a word the base keeps (where the fixups point), the integer patches
     (offset, width, value), the text patches (offset, width, length, text), the formatters (slot, fixups,
-    clear-widget, wide-dial maximum (0 none), code pointer, code length, fixup offsets), then each formatter's code. No stock bytes."""
+    clear-widget, wide-dial maximum (0 none), code pointer, code length, fixup offsets), then formatter code.
+    Widget callbacks lower to integer patches at stock widget slots. No stock bytes."""
     out = subprocess.run(['node', str(Path(__file__).resolve().parents[3] / 'scripts/octatrack-module-page.mjs'), module_id],
                          capture_output=True, text=True)
     if out.returncode:
         raise ValueError('No FX page for %s: %s' % (module_id, out.stderr.strip().splitlines()[-1] if out.stderr.strip() else '?'))
     page = json.loads(out.stdout)
     inherited = sum(1 << slot for slot in page['inheritedEnable'])
+    integers = list(page['integers'])
+    widget_symbols = []
+    for widget in page.get('widgets', []):
+        offset = 0xfa + 4 * widget['slot']
+        if any(f['offset'] == offset for f in integers):
+            raise ValueError('FX widget duplicates an integer patch for slot %d.' % widget['slot'])
+        widget_symbols.append((52 + 8 * len(integers) + 4, widget['symbol']))
+        integers.append(dict(offset=offset, width=4, value=0))
     head = PAGE_MAGIC + struct.pack('>I', page['donor']) + bytes.fromhex(page['donorSha256']) + struct.pack(
-        '>HBBBBHI', inherited, len(page['integers']), len(page['strings']), len(page['formatters']), 0, 0, 0)
-    body = b''.join(struct.pack('>HBBI', f['offset'], f['width'], 0, f['value']) for f in page['integers'])
+        '>HBBBBHI', inherited, len(integers), len(page['strings']), len(page['formatters']), 0, 0, 0)
+    body = b''.join(struct.pack('>HBBI', f['offset'], f['width'], 0, f['value']) for f in integers)
     for f in page['strings']:
         text = f['value'].encode('latin-1')
         entry = struct.pack('>HBB', f['offset'], f['width'], len(text)) + text
@@ -200,7 +209,7 @@ def page_section(module_id):
         relocations.append(entry_at + 4)
         relocations += [len(image) + r for r in f['relocations']]
         image += code + b'\0' * (-len(code) % 4)
-    return bytes(image), sorted(relocations)
+    return bytes(image), sorted(relocations), widget_symbols
 
 
 def dsp_section(pkg, slots, cycles, kind, state, buffer=0, name='', layout=1):
@@ -323,6 +332,14 @@ def link_units(objects, cross, origin, tmp, anywhere=False):
     offsets = relocations(image, images[1], end, anywhere)
     symbols.image, symbols.function_entries, symbols.self_relocations = image, frozenset(functions), frozenset(offsets)
     return image, symbols, end - symbols['__image_end'], offsets
+
+
+def widget_callback(symbols, name):
+    """Resolve an FX widget's exported symbol and require its linked address to be a function entry."""
+    address = symbols.get(name)
+    if address is None or address not in symbols.function_entries:
+        raise ValueError('FX widget callback %r is not an exported ColdFire function.' % name)
+    return address
 
 
 OPCODES = {'jmp': b'\x4e\xf9', 'jsr': b'\x4e\xb9', 'lea': b'\0\0'}  # lea keeps its stock opcode (its register)
@@ -592,7 +609,7 @@ def octabam_units(name, origin, cross, upstream, dsp=False, hooks=None):
     if declared:
         unevented(sites, copies)
         hooks[:] = subscribe([NONE] * len(HANDLERS), entries(declared), symbols, raises=declared.get('raise', ()))
-    return image, bss, offsets, sites, copies
+    return image, bss, offsets, sites, copies, symbols
 
 
 def private_standalone(args, public=False):
@@ -1146,15 +1163,28 @@ def main():
             parser.error('--subscribe takes EVENT:FN:ORDER')
         data = build_c(args.sources, args.cross, args.output.stem, dsp, subscriptions, args.raises)
     else:
-        image, relocations = page_section(args.page_from or pkg['id']) if 'id' in pkg and not args.no_page else (b'', [])
+        if 'id' in pkg and not args.no_page:
+            image, relocations, widget_symbols = page_section(args.page_from or pkg['id'])
+        else:
+            image, relocations, widget_symbols = b'', [], []
         bss, sites, copies, flags, hooks = 0, [], [], (1 if image else 0) | (2 if args.pinned else 0), []
         if args.octabam:  # the ColdFire half after the recipe, at a 16-byte boundary
             origin = (len(image) + 15) & ~15
-            unit, bss, offsets, sites, copies = octabam_units(args.octabam, origin, args.cross, args.upstream.expanduser().resolve(),
-                                                              dsp=bool(dsp), hooks=hooks)
-            image, relocations = image + b'\0' * (origin - len(image)) + unit, relocations + [origin + r for r in offsets]
+            unit, bss, offsets, sites, copies, symbols = octabam_units(args.octabam, origin, args.cross, args.upstream.expanduser().resolve(),
+                                                                        dsp=bool(dsp), hooks=hooks)
+            page_image = bytearray(image)
+            for pointer_at, symbol in widget_symbols:
+                try:
+                    address = widget_callback(symbols, symbol)
+                except ValueError as error:
+                    raise ValueError('%s: %s' % (args.octabam, error)) from error
+                struct.pack_into('>I', page_image, pointer_at, address)
+                relocations.append(pointer_at)
+            image, relocations = bytes(page_image) + b'\0' * (origin - len(page_image)) + unit, sorted(relocations + [origin + r for r in offsets])
             if args.stock:
                 check_stock(sites + [(address, digest, b'', [], 0, n) for _, address, n, digest in copies], args.stock, args.upstream)
+        elif widget_symbols:
+            raise ValueError('FX widget callbacks need an Octatrack ColdFire module unit (--octabam).')
         name = pkg.get('id', args.octabam or args.output.stem)
         title = args.name or next((m.get('name') for m in documents.get('modules', []) if m.get('id') == name), '')
         if private:

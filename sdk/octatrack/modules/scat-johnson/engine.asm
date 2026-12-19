@@ -6,7 +6,7 @@
 ; On an FX1-sized slot (allocator base under $4000) the frames pass dry.
 ;
 ; A step is a 1/16 at the project's tempo (tempo24 at r6+$13), re-anchored by
-; the track's own trigs (the frame record's trig word at r6+$12: negative in a
+; the track's own trigs (the frame record's trig word at r6+$12: bit 15 set in a
 ; trig's frame, which the dispatcher's split starts this call at), so the grid
 ; follows the track's swing wherever it trigs. Steps count a 16-step cycle.
 ; At every step, when no event plays, a seeded decision (SEED, DENS and MODE:
@@ -21,7 +21,9 @@
 ; how far the repeats replace the dry. The dry ducks once per event, in a
 ; 32-sample fade, and each unit fades in over 32 samples and out over 64.
 ; After a second of silence in no event starts; after four the cycle restarts
-; at the next hit. The same knobs give the same events every cycle.
+; at the next hit. On a base with the stream channel the transport counts too:
+; STOP ends the event, and the cycle starts at step 0 on the first hit after
+; PLAY, or as the transport runs. The same knobs give the same events every cycle.
 ;
 ; Knobs (value<<16): page 1 SEED r6+0, DENS r6+1, SIZE r6+2 (0-5), LEN r6+3
 ; (0-7), GATE r6+4, MIX r6+5; page 2 MODE slot 6 (r6+$c bits 16-23, 0-2),
@@ -30,15 +32,17 @@
 ;
 ; State (X, offsets from r7; init clears $00..$5f):
 ;   $00 ring base (Y)   $01 live   $02 write index   $03 the write step (1, 0 frozen)
-;   $04 the call's flag   $05 samples a step   $06 samples into the tick   $07 ticks a step
+;   $04 the call's flag   $05 tempo24 x ticks a step   $06 samples into the tick   $07 ticks a step
 ;   $08 the tick   $09 the step in the cycle   $0a samples a tick   $0b tempo24
-;   $0c samples of silence in   $0d the call's loudest input   $0f an event plays
+;   $0c samples of silence in   $0d the call's loudest input   $0e stopped (the stream)   $0f an event plays
 ;   $10 the unit   $11 units in the event   $12 a unit (samples)   $13 samples into the unit
 ;   $14 capture start   $15 source length   $16 rate (Q21)   $17/$18 position hi/lo
 ;   $19 the gate's release sample   $1a g   $1b cA   $1c cB   $1d lp
-;   $1e gate env   $1f its step   $20 event env   $21 its step   $23 the event's hash
+;   $1e gate env   $1f its step   $20 event env   $21 its step   $22 a unit waits for the gate   $23 the event's hash
 ;   $24 ticks a unit   $25 ticks into the unit   $26/$27 the frame's L/R   $28 w   $29 y
-;   $2a-$35 SEED DENS SIZE LEN GATE MIX MODE VARY PTCH REV FILT SWAP   $3b the read anchor (Y)
+;   $2a-$35 SEED DENS SIZE LEN GATE MIX MODE VARY PTCH REV FILT SWAP   $36 stopped last call   $37 armed for step 0   $38 calls a hit under the flag still counts as PLAY's
+;   $39 fraction carried   $3a fraction per tick (both in units of 1/$05 sample)
+;   $3b the read anchor (Y)
 ;   $3c-$43 marks (ring index at the last eight ticks)   $44 marks held   $45 next mark
 ;   $46-$55 one-pole g, 120 Hz to 16 kHz   $56 the live unit   $57 half a step
 ;   $58-$5f scratch of the per-boundary routines
@@ -220,7 +224,7 @@ proc:
         move    #>$4,y0
         teq     y0,b
         move    b1,x:(r7+$24)
-; a new tempo or tick count: samples a step (2 x samples a 1/16 x tempo24 over 2 tempo24), half of it, a tick
+; Recalculate the rational tick length only on tempo or subdivision changes.
         move    x:(r7+$5c),b
         move    x:(r7+$0b),x0
         cmp     x0,b
@@ -241,33 +245,31 @@ sjrc:
         move    #>$e47f40,a0
         move    x:(r7+$0b),x0
         bsr     sjdv
-        move    x0,x:(r7+$05)
         move    x0,a
         asr     #1,a,a
         move    a1,x:(r7+$57)
-        move    x:(r7+$07),b
-        move    #>$1,y0
-        cmp     y0,b
-        beq     sjc1
-        move    #>$4,y0
-        cmp     y0,b
-        beq     sjc4
-        move    x:(r7+$05),x0
-        clr     a
-        move    x0,a0
-        asl     #1,a,a
-        move    #>$3,x0
+; One tick = 15,876,000 / (tempo24 * d) samples. Divide once and keep
+; the remainder. Both numerator and whole * divisor fit in 24 unsigned
+; bits, so their low-word difference is exact (less than 28,800).
+        move    x:(r7+$0b),x0
+        move    x:(r7+$07),y1
+        mpy     x0,y1,a
+        asr     #1,a,a
+        move    a0,x0
+        move    x0,x:(r7+$05)
+        move    #>$1,a
+        move    #>$e47f40,a0
         bsr     sjdv
-        bra     sjcd
-sjc4:
-        move    x:(r7+$05),a
-        asr     #2,a,a
-        move    a1,x0
-        bra     sjcd
-sjc1:
-        move    x:(r7+$05),x0
-sjcd:
         move    x0,x:(r7+$0a)
+        move    x:(r7+$05),y1
+        mpy     x0,y1,a
+        asr     #1,a,a
+        move    a0,x0
+        move    #>$f23fa0,a
+        sub     x0,a
+        move    a1,x:(r7+$3a)
+        clr     a
+        move    a,x:(r7+$39)
 sjrn:
 ; a capture that reached its limit freezes the writer
         move    x:(r7+$0f),a
@@ -309,15 +311,93 @@ sjs1:
         move    #>15,x0
         move    x0,x:(r7+$09)
 sjss:
-; the trig (the call that carries it): snap the grid to it, a step boundary if half a step has passed
+; the transport, from the base's stream (ot_dsp_effects, stream.s): word 1 of the slot's record at
+; X:$7fb0 + 4 * ((r7 >> 8) & 15) is its in-block's offset in the frame's host bank (X:$207), 0 without a
+; lane (read as running); bit 0 of the block's first halfword is 1 while the transport is stopped
+        clr     b
+        move    r7,a
+        lsr     #8,a
+        and     #>$f,a
+        lsl     #2,a
+        add     #>$7fb1,a
+        move    a1,r4
+        nop
+        move    x:(r4),a
+        tst     a
+        beq     sjx0
+        move    x:>$207,x0
+        add     x0,a
+        move    a1,r4
+        nop
+        move    x:(r4),a
+        and     #>$1,a
+        move    a1,b
+sjx0:
+; a stop ends the event; stopped with no event, the clock waits at the cycle's end, armed for step 0
+        move    x:(r7+$36),a
+        move    b1,x:(r7+$36)
+        move    b1,x:(r7+$0e)
+        tst     b
+        bne     sjxa
+; running: the flag falling long after a hit under it (a hit played while stopped) is PLAY all the same
+        tst     a
+        beq     sjxc
+        move    x:(r7+$38),a
+        tst     a
+        bne     sjxc
+        move    x:(r7+$0f),a
+        tst     a
+        beq     sjxb
+        bsr     sjee
+sjxb:
+        move    #>15,x0
+        move    x0,x:(r7+$09)
+        move    #>$1,x0
+        move    x0,x:(r7+$37)
+sjxc:
+        clr     a
+        move    a,x:(r7+$38)
+        bra     sjx2
+sjxa:
+        tst     a
+        bne     sjx1
+        move    x:(r7+$0f),a
+        tst     a
+        beq     sjx1
+        bsr     sjee
+sjx1:
+; a hit under the flag counts as PLAY's for 8 calls
+        move    x:(r7+$38),a
+        tst     a
+        beq     sjxd
+        sub     #>$1,a
+        move    a1,x:(r7+$38)
+sjxd:
+        move    x:(r7+$0f),a
+        tst     a
+        bne     sjx2
+        move    x:(r7+$38),a
+        tst     a
+        bne     sjx2
+        clr     a
+        move    a,x:(r7+$06)
+        move    a,x:(r7+$39)
+        move    a,x:(r7+$08)
+        move    #>15,x0
+        move    x0,x:(r7+$09)
+        move    #>$1,x0
+        move    x0,x:(r7+$37)
+sjx2:
+; the trig (the call that carries it): snap the grid to it, a step boundary if half a step has passed,
+; or always as the first hit after a stop or four seconds of silence, so the cycle restarts at step 0 on it
         clr     b
         move    b,x:(r7+$5e)
         move    x:(r7+$04),a
         tst     a
         beq     sjnt
         move    x:(r6+$12),a
-        tst     a
-        bpl     sjnt
+        and     #>$008000,a
+        beq     sjnt
         move    x:(r7+$08),x0
         move    x:(r7+$0a),y1
         mpy     x0,y1,a
@@ -327,19 +407,73 @@ sjss:
         add     x0,a
         clr     b
         move    b,x:(r7+$06)
+        move    b,x:(r7+$39)
         move    b,x:(r7+$08)
+        move    x:(r7+$0c),b
+        move    #>176400,x0
+        cmp     x0,b
+        bge     sjtr
+        move    x:(r7+$37),b
+        tst     b
+        bne     sjtr
         move    x:(r7+$57),x0
         cmp     x0,a
         blt     sjtb
+sjtr:
+; PLAY (armed): the same start however long the stop or its silence, and no SWAP from before it; a hit ahead
+; of the stream's flag runs the clock ($38), so the flag's fall is no second step 0
+        move    x:(r7+$37),b
+        tst     b
+        beq     sjtp
+        clr     b
+        move    b,x:(r7+$0c)
+        move    b,x:(r7+$44)
+        move    x:(r7+$0e),b
+        lsl     #3,b
+        move    b1,x:(r7+$38)
+sjtp:
+        clr     b
+        move    b,x:(r7+$37)
         move    #>$1,x0
         move    x0,x:(r7+$5e)
         bra     sjtb
-; else the tempo's tick
+; else the transport running again before any hit (step 0 now), or the tempo's tick
 sjnt:
+        move    x:(r7+$37),a
+        tst     a
+        beq     sjnu
+        move    x:(r7+$0e),a
+        tst     a
+        bne     sjnu
+        clr     a
+        move    a,x:(r7+$37)
+        move    a,x:(r7+$06)
+        move    a,x:(r7+$39)
+        move    a,x:(r7+$08)
+        move    a,x:(r7+$0c)
+        move    a,x:(r7+$44)
+        move    #>$1,x0
+        move    x0,x:(r7+$5e)
+        bra     sjtb
+sjnu:
         move    x:(r7+$06),a
         move    x:(r7+$0a),x0
         cmp     x0,a
         blt     sjtb
+; Carry across ticks, including the subdivisions. If the extra sample
+; has not arrived yet, leave both counters untouched until the next call.
+        move    x:(r7+$39),b
+        move    x:(r7+$3a),y0
+        add     y0,b
+        move    x:(r7+$05),y0
+        cmp     y0,b
+        blt     sjfc
+        sub     y0,b
+        sub     #>$1,a
+        cmp     x0,a
+        blt     sjtb
+sjfc:
+        move    b1,x:(r7+$39)
         sub     x0,a
         cmp     x0,a
         move    #>$0,y0
@@ -372,6 +506,16 @@ sjtb:
         move    x0,x:(r7+$5f)
         bsr     sjtk
 sjgt:
+; a unit held back until the gate closed starts now
+        move    x:(r7+$22),a
+        tst     a
+        beq     sjgp
+        move    x:(r7+$1e),a
+        tst     a
+        bne     sjgp
+        move    a,x:(r7+$22)
+        bsr     sjsu
+sjgp:
 ; the gate: release once the unit has played its share
         move    x:(r7+$0f),a
         tst     a
@@ -386,6 +530,26 @@ sjgt:
         move    #>$fe0000,x0
         move    x0,x:(r7+$1f)
 sjga:
+; the read head stays within one ring length of its anchor. A unit outlasts its source (SIZE 1/4 under about
+; 167 BPM, any pitched or slow one), and the head runs on with the gate closed; past +-15,870 the modulo
+; addressing wraps only once and reads outside the ring (#2756). Moving the head by one ring length reads the
+; same word, so the sound is unchanged; 128 words of margin cover a 16-frame call at twice the speed.
+        move    x:(r7+$17),a
+        move    #>15742,x0
+        cmp     x0,a
+        blt     sjw1
+        move    #>15870,x0
+        sub     x0,a
+        move    a1,x:(r7+$17)
+        bra     sjw2
+sjw1:
+        move    #>$ffc282,x0
+        cmp     x0,a
+        bge     sjw2
+        move    #>15870,x0
+        add     x0,a
+        move    a1,x:(r7+$17)
+sjw2:
 ; the ring's registers, then the arm: LISTEN while nothing plays, else PLAY
         move    x:(r7+$00),a
         move    x:(r7+$02),x0
@@ -603,6 +767,16 @@ sjtm:
         bsr     sjee
         bra     sjtq
 sjtu:
+; the gate still open: close it, and the unit waits for it (x:$22) so the head never jumps mid-sound
+        move    x:(r7+$1e),a
+        tst     a
+        beq     sjtv
+        move    #>$fe0000,x0
+        move    x0,x:(r7+$1f)
+        move    #>$1,x0
+        move    x0,x:(r7+$22)
+        bra     sjtq
+sjtv:
         bsr     sjsu
 sjtq:
         move    x:(r7+$5f),a
@@ -1094,6 +1268,7 @@ sjgg:
 sjee:
         clr     a
         move    a,x:(r7+$0f)
+        move    a,x:(r7+$22)
         move    a,x:(r7+$56)
         move    #>$fe0000,x0
         move    x0,x:(r7+$1f)

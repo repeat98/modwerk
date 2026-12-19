@@ -2,16 +2,24 @@ import { createContext, useContext, useEffect, useRef, useState, useSyncExternal
 import { rememberInventory, type Inventory } from '../config/inventory'
 import type { LinkState, OctatrackLink } from '../engine/elekloader/octatrack-link'
 import type { MissingModule } from '../engine/elekloader/upload-usb'
+import type { UnitLink } from '../engine/unit-link'
+import { unitConnected } from '../devices/sidebar-machine'
 
 /** The site's one link to the Octatrack, or null where there is no USB workflow (phones, flag off). */
 export const OctatrackLinkContext = createContext<OctatrackLink | null>(null)
 const noSubscription = () => () => {}
 
 const UNSUPPORTED: LinkState = { status: 'unsupported' }, unsupported = () => UNSUPPORTED
-/** The link's state for one view (unsupported without a link). The link listens for the unit while any view is mounted. */
-export function useOctatrackLink(link: OctatrackLink | null) {
+/** The link's state for one view (unsupported without a link): the Octatrack's, or any machine's (unit-link.ts). The link listens for the unit while any view is mounted. */
+export function useOctatrackLink(link: UnitLink | null) {
   useEffect(() => link?.start(), [link])
   return useSyncExternalStore(link?.subscribe ?? noSubscription, link?.getState ?? unsupported, link?.getState ?? unsupported)
+}
+
+/** Whether a unit is on the link's other end (sidebar-machine's unitConnected); re-renders only when that changes. */
+export function useUnitConnected(link?: UnitLink | null) {
+  const connected = () => unitConnected(link?.getState())
+  return useSyncExternalStore(link?.subscribe ?? noSubscription, connected, connected)
 }
 
 /** Whether an Octatrack with the Modwerk base is connected; re-renders only when that changes. `given` is for the provider's own component. */

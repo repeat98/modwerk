@@ -6,7 +6,8 @@
       "First version, for Analog Rytm MKII OS 1.74: HH ALLOY, a digital hi-hat on the CH and OH tracks.",
       "One original hit played from a 6-bit sample ROM at 32 kHz, through the Rytm's own filter and AMP.",
       "DEC from a closed hat to the whole ring, kept for each hit; strike, colour and tune.",
-      "About 2.3 % of the audio block while it rings."
+      "About 2.3 % of the audio block while it rings.",
+      "Documentation only: the description now names it the 909-style hat of house music; the sound is unchanged."
     ]
   }
 ]

@@ -256,7 +256,7 @@
       "credit": "jrs1717 (USB screen capture on the author's unit)",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
-      "caption": "Fuzzbox chosen in FX1 SETUP, after the stock effects, with MODE on knob A (here OCTV) and SPUT on knob C.",
+      "caption": "Hold FUNC and press FX1, turn LEVEL to Fuzzbox and press YES; MODE picks the voicing, OCTV rings an octave up.",
       "alt": "FX1 SETUP page listing effects with Fuzzbox selected; knob A shows the MODE switch set to OCTV, knob C the SPUT knob on C.",
       "otUi": {
         "page": "FX1 SETUP",
@@ -273,7 +273,7 @@
       "credit": "jrs1717 (USB screen capture on the author's unit)",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
-      "caption": "Fuzzbox's main page on FX1: DIST, TONE, VOL and MIX.",
+      "caption": "Press FX1 and turn DIST up for more sustain, TONE left for a woolly sound or right for a cutting one.",
       "alt": "FX1 main page titled Fuzzbox with knobs DIST, TONE, VOL and MIX.",
       "otUi": {
         "page": "FX1",

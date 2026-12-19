@@ -39,7 +39,7 @@ Qualification is enforced even without `--base`, during generation and release v
 
 ## Temporary frontend availability
 
-`src/catalog/availability.ts` controls temporary suspensions (`PAUSED_MODULE_IDS`). A suspended module keeps its source provenance and saved configuration pins. Suspended modules cannot be added or validated for a build through the frontend; older configurations remain readable and identify the modules that must be removed. Reinstatement requires a verified fix and owner approval.
+An administrator suspends an Octatrack module without a deploy: **Pause downloads** on its page or **Admin → Paused modules** stores the pause and its notice in `module_pauses` (`server/module-pauses.ts`), which every visitor's site and `/api/auth/build-access` read. Pauses that must ship with the code, such as a module without a USB package, stay in `PAUSED_MODULE_IDS` (`src/catalog/availability.ts`), and only a module with a notice stays listed. A suspended module keeps its source provenance and saved configuration pins. Suspended modules cannot be added or validated for a build through the frontend; older configurations remain readable and identify the modules that must be removed. Reinstatement requires a verified fix and owner approval.
 
 ## Publication
 

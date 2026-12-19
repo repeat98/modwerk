@@ -143,7 +143,7 @@
     {
       "path": "media/machine-list.png",
       "kind": "screenshot",
-      "caption": "BD ANALOG at the end of the BD section of the machine list (FUNC + SRC).",
+      "caption": "Select the BD track, press FUNC + SRC, scroll to BD ANALOG at the end of the BD section and press YES.",
       "alt": "The machine list over the SYNTH page: BD FM, BD PLASTIC, BD SILKY, BD SHARP, BD ACOUSTIC, and BD ANALOG under the cursor.",
       "credit": "Nathaniel Pavel documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -159,7 +159,7 @@
     {
       "path": "media/synth-808.png",
       "kind": "screenshot",
-      "caption": "BD ANALOG's SYNTH page as the 808: B reads TON.",
+      "caption": "Press SRC for the 808: TUN sets the pitch and DEC the length; play the pad soft and hard for accents.",
       "alt": "SYNTH page: TUN, TON, ATK, DEC above SWP, LOW, HI, LEV; the bottom bar shows the level and the pattern.",
       "credit": "Nathaniel Pavel documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -175,7 +175,7 @@
     {
       "path": "media/synth-909.png",
       "kind": "screenshot",
-      "caption": "A tap of encoder B switches to the 909: its header reads 909 SWEEP TIME.",
+      "caption": "Tap encoder B to switch to the 909, where B sets the sweep time; tap again to go back to the 808.",
       "alt": "SYNTH page with the header 909 SWEEP TIME and B's value 80.",
       "credit": "Nathaniel Pavel documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",

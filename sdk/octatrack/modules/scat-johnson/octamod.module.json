@@ -3,7 +3,7 @@
   "id": "scat-johnson",
   "key": "SCAT JOHNSON",
   "name": "Scat Johnson",
-  "version": "0.1.0-experimental",
+  "version": "0.1.4-experimental",
   "category": "effects",
   "author": {
     "github": "repeat98",
@@ -21,12 +21,12 @@
       "Slices of 1/64 to 1/4 note, repeated for 1 to 16 steps: bigger, more musical pieces than a stutter",
       "Three pattern modes, EVEN, RAND and FILL, over a seeded 16-step cycle; SEED gives 128 patterns per setting",
       "Seeded cards per repeat: octave, fifth and fourth pitch shifts, reversals, a filter that closes rung by rung, shorter gates, older slices",
-      "The grid follows the tempo and snaps to the track's trigs; DENS 0 or MIX 0 leave the track untouched",
+      "The grid follows the tempo and snaps to the track's trigs. DENS 0 or MIX 0 leaves the track untouched",
       "Light: about 150 DSP instructions a sample at worst, well under SPRING REV"
     ],
     "usage": [
       "Select a track, hold FUNC and press FX2, turn LEVEL to SCAT JOHNSON and press YES. Press FX2 for SEED, DENS, SIZE, LEN, GATE and MIX; hold FUNC and press it again for MODE, VARY, PTCH, REV, FILT and SWAP.",
-      "Start with MODE EVEN, DENS 32, SIZE 1/16, LEN 4 and MIX 127 on a drum loop, then turn SEED until a pattern fits and raise DENS, PTCH and REV for more."
+      "Start with MODE EVEN, DENS 32, SIZE 1/16, LEN 1 and MIX 127 on a drum loop, then turn SEED until a pattern fits and raise DENS, PTCH and REV for more."
     ]
   },
   "controls": [
@@ -60,7 +60,7 @@
     },
     {
       "name": "LEN",
-      "default": 3,
+      "default": 0,
       "count": 8,
       "doc": "How many steps an event lasts, 1 to 16; the slice repeats until it ends. An event plays at least two slices, so at SIZE 1/8 and 1/4 the shortest LENs last two slices.",
       "labels": [
@@ -145,70 +145,70 @@
     "limitations": [
       "FX2 only: the capture ring needs an FX2 slot's buffer (15,870 words). On FX1 it passes the track dry.",
       "Mono capture: the repeats are the track's mono sum on both sides.",
-      "The step grid follows the project's tempo, re-anchored by the track's trigs; swing, track speed and the pattern's own step position wait for the base step clock asked for on issue #2491.",
-      "Not run on a unit yet (the owner waived it for this version): results are from dsp_host and the octemu emulator.",
+      "Repeats follow the project tempo between trigs. Each track trig realigns the grid, including its microtiming. Track speed, swing between trigs and absolute pattern position await the base step clock in #2491.",
+      "Tested for timing and kept on an MKII. Part reload, a restart with this build saved and the MKI are still untested.",
       "Analog BD currently requires stock DSP effects; Scat Johnson is declared incompatible with it like other custom DSP effects.",
       "A 1/4 slice is cut to the ring's 0.36 s below about 167 BPM, a 1/8 below about 84 BPM; the rest of each repeat is silent.",
-      "The 16-step cycle is not tied to PLAY or the pattern: it starts at the first sound after 4 s of silence and keeps the track's trigs, so the same SEED gives the same order of events, not always the same beats."
+      "PLAY starts a 16-step cycle through the base stream. Without a stream lane, the first hit after four seconds of silence restarts it."
     ],
     "effectId": 10
   },
   "resources": {
-    "recorded": "2026-12-06",
+    "recorded": "2026-12-07",
     "storage": {
-      "label": "Storage",
-      "display": "1306 words / 96-word state",
+      "label": "DSP program / state",
+      "display": "1497 words / 96-word state",
       "value": null,
-      "unit": "unknown",
+      "unit": "see display",
       "method": "static",
-      "conditions": "1,306 program words on each DSP core it runs on; 96 words of state per instance in its own r7 block (init clears them); 15,870 words of the FX2 slot's 16K Y delay buffer per instance, stopping short of Sidechain Compressor's key window.",
+      "conditions": "1,497 program words on each DSP core it runs on; 96 words of state per instance in its own r7 block (init clears them); 15,870 words of the FX2 slot's 16K Y delay buffer per instance, stopping short of Sidechain Compressor's key window.",
       "source": "TESTING.md"
     },
     "processing": {
       "label": "DSP instruction peak",
-      "display": "152 instructions/sample per instance",
+      "display": "157 instructions/sample per instance",
       "value": null,
       "unit": "see display",
       "method": "emulator",
-      "conditions": "perf.py in dsp_host: worst 151.8 executed instructions a sample (a moving pattern at 300 BPM with a trig split every block), unsplit 126.2 to 139.8 across the defaults, every MODE's dearest setting and a moving pattern at 120 and 300 BPM; 16 a sample in the listening loop. SPRING REV 314.19 on the same stock image. Executed instructions, not chip cycles. Not priced on a unit.",
+      "conditions": "perf.py in dsp_host: worst 156.7 executed instructions a sample (a moving pattern at 300 BPM with a trig split every block), unsplit 128.9 to 142.5 across the defaults, every MODE's dearest setting and a moving pattern at 120 and 300 BPM; 16 a sample in the listening loop. SPRING REV 314.19 on the same stock image. Executed instructions, not chip cycles. Its frame-interrupt price is in cpuPrice.",
       "source": "evidence/performance.json"
     },
     "cpuPrice": {
-      "value": 3.1,
+      "value": 0.5,
       "unit": "percent-of-frame",
       "measure": "frame-interrupt",
       "tool": "npm run device:price -- --write",
-      "date": "2026-12-06",
-      "conditions": "octemu (windowed emulator, run headless; NOT a unit) with the DTIM audio-clock fix, MKII panel, OS 1.40C, RAM twin of base 0.8.4 (guard build 470342f3); fixture project, pattern 1 with a trig every four steps on T1-T6; owner waived the hardware run on 6 Dec 2026; base 470342f3a7e70417; 3 readings of 8 s a state. Frame interrupt 55.9 % before, 56.7 % installed and used nowhere, 59 % on T1 FX2; CPU meter 63 % before, 63.6 % at rest, 65.4 % in use.",
+      "date": "2026-12-16",
+      "conditions": "Bank C test patterns, Part 1, 134 BPM, stopped at entry. C02 empty. C01 has trigs on T1 to T6 at steps 1, 5, 9 and 13. FX2 at defaults.; base Octatrack MKII OS 1.40C, development twin 04ff9c35e2fcd8e2 of 0.8.7 in RAM; 3 readings of 8 s a state. Frame interrupt 38.5 % before, 38.5 % installed and used nowhere, 39 % on T1 FX2; CPU meter 53.1 % before, 53.1 % at rest, 54.2 % in use.",
       "source": "evidence/cpu-price.json"
     },
     "impact": {
-      "conditions": "One instance at the dearest setting of each MODE in dsp_host (verify.py); the frame-interrupt price in the octemu emulator (not a unit) on its fixture project, pattern 1 with a trig every four steps on T1-T6, T1 FX2 and the curve on T1, T3, T6, T7. Not run on a unit (owner waiver, 6 Dec 2026).",
+      "conditions": "Octatrack MKII, 1.40C, RAM build 04ff9c35 of 0.8.7. Bank C at 134 BPM, FX2 at defaults on T1, T3, T6 and T7. DSP instructions measured separately in dsp_host.",
       "cpu": {
         "level": "minimal",
         "basis": "measured-comparison",
-        "rationale": "No ColdFire work besides the effect's descriptor: the ColdFire only forwards the knob words, as for any effect. In octemu (not a unit) the instance curve on a medium pattern (a trig every four steps on six tracks, stock alone 81 % of a frame) read +3.4 on the fourth instance and less or below zero on the others, the emulator's scatter; booked first 3.4, each 3.4, admitted on the empty and the medium pattern with nothing dropped.",
+        "rationale": "The frame interrupt averaged 38.5% with stock effects, 38.5% with the module installed and idle, and 39% with it on T1 FX2. The longest frames with one to four instances took 84.3%, 85.1%, 85.8%, 85.8% of a frame. Both the empty and medium patterns admitted it with no dropped renders or stalls.",
         "source": "evidence/cpu-price.json"
       },
       "dsp": {
         "level": "low",
         "basis": "measured-comparison",
-        "rationale": "151.8 executed instructions a sample worst case, with a trig split every block (0.48 of SPRING REV's 314.19), 35.2 while no repeat plays: a ring write, a pitched and possibly reversed read with an interpolated step, a one-pole filter, a gate envelope and MIX, every sample. Chip timing is unmeasured.",
+        "rationale": "156.7 executed instructions a sample worst case, with a trig split every block (0.50 of SPRING REV's 314.19), 38.1 while listening: a ring write, a pitched and possibly reversed read with an interpolated step, a one-pole filter, a gate envelope and MIX, every sample. Chip timing is unmeasured.",
         "source": "evidence/performance.json"
       },
       "memory": {
         "level": "low",
         "basis": "source-estimate",
-        "rationale": "Per instance 288 bytes of state and the FX2 slot's own delay buffer (15,870 words, which every stock reverb or delay on that slot would also take); 1,306 program words shared on each DSP core.",
+        "rationale": "Per instance 288 bytes of state and the FX2 slot's own delay buffer (15,870 words, which every stock reverb or delay on that slot would also take); 1,497 program words shared on each DSP core.",
         "source": "TESTING.md"
       }
     }
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "verify.py is bit-exact against reference.py in dsp_host: every MODE, SIZE and LEN, three tempos, every knob swept while events play, a tempo change, a trig split and a trig word every frame, an LFO's fraction bits, garbage state, two seeds, an FX1-sized slot passing dry; silence in gives silence out, DENS 0 and MIX 0 leave the track bit for bit, every MODE falls silent within 6 s after the input stops. Not run on a unit.",
-    "hardwareStatus": "untested",
-    "evidenceRevision": "abd566fc20d7c2839bd9f4a005375209cb8715f1",
+    "summary": "verify.py is bit-exact against reference.py in dsp_host: every MODE, SIZE and LEN, three tempos, every knob swept while events play, a tempo change, a trig split and a trig word every frame, an LFO's fraction bits, garbage state, two seeds, an FX1-sized slot passing dry; silence in gives silence out, DENS 0 and MIX 0 leave the track bit for bit, every MODE falls silent within 6 s after the input stops; the read head stays within one ring length of its anchor (#2756). The MKII timing test used private package 35690729. The USB release package dc38e26a has the same code and data. Its cost and admission tests ran on the MKII. The scripted pass, soak, isolation with different settings, Part and project recall with the effect installed, and a cold restart after Keep are unverified on this version. The owner waived the outstanding hardware checks for 0.1.4 only.",
+    "hardwareStatus": "reported",
+    "evidenceRevision": "070e245c10061e55fdad9b3ea3caf2cf5f3e74b4",
     "gates": [
       "Worst-case cycles under parameter modulation and maximum load",
       "Exact memory region and maximum-instance totals",
@@ -218,7 +218,7 @@
       "tutorial": {
         "title": "Quick tutorial",
         "steps": [
-          "Put Scat Johnson on FX2 of a track playing a drum loop: select the track, hold FUNC and press FX2, turn LEVEL to SCAT JOHNSON and press YES. At the defaults it plays EVEN at DENS 32: 1/16 slices repeated for 4 steps.",
+          "Put Scat Johnson on FX2 of a track playing a drum loop: select the track, hold FUNC and press FX2, turn LEVEL to SCAT JOHNSON and press YES. At the defaults it plays EVEN at DENS 32: a 1/16 slice repeated over the next step.",
           "Press FX2 and turn SEED until a pattern fits the loop, then raise DENS for more repeats and change SIZE and LEN for bigger or longer ones.",
           "Hold FUNC and press FX2, turn PTCH right of centre for repeats a fifth or an octave up, raise REV for reversed ones and turn FILT left for a low-pass that closes repeat by repeat.",
           "Turn MIX to 0 to hear the track alone again, or DENS to 0 to stop new repeats: either leaves the track untouched."
@@ -248,8 +248,8 @@
     },
     {
       "path": "media/ot-setup.png",
-      "captureType": "emulator",
-      "caption": "Select a track, hold FUNC and press FX2, turn LEVEL to SCAT JOHNSON and press YES. This SETUP page also holds MODE (EVEN, RAND or FILL), VARY, PTCH, REV, FILT and SWAP: try RAND with PTCH at 100 for repeats that jump up a fifth or an octave.",
+      "captureType": "hardware",
+      "caption": "Hold FUNC and press FX2, turn LEVEL to SCAT JOHNSON and press YES.",
       "alt": "FX2 SETUP: the effect list with SCAT JOHNSON highlighted, and six knobs labelled EVEN, VARY, PTCH, REV, FILT and SWAP.",
       "credit": "repeat98",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -258,15 +258,15 @@
         "page": "FX2 SETUP",
         "shows": "location-and-controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "df944a39f3f07b156d4e903b2e5d3f75421efd1fce94650a0c3c84a63458017c",
-        "setup": "octemu headless, MKII panel, stopped transport; RAM twin base 470342f3 (0.8.4); fixture project Part 1, T1 STATIC SINE440; Scat Johnson package SHA d0c2aff7; actual LCD pixels read over USB."
+        "moduleVersion": "0.1.4-experimental",
+        "imageSha256": "83a6ef7c5c7a1754f84a5fe668a1adbf8a6b064e2ed63091551e451c98b0c3f6",
+        "setup": "Octatrack MKII, OS 1.40C, development twin 04ff9c35 of 0.8.7. Live LCD read over USB during the trial of 0.1.4 (SHA-256 35690729) on T4 FX2."
       }
     },
     {
       "path": "media/ot-controls.png",
-      "captureType": "emulator",
-      "caption": "Press FX2 for the main page: SEED picks the pattern, DENS how many steps fire, SIZE the slice length, LEN how long a repeat lasts, GATE how much of each slice plays and MIX the wet level. Start with DENS around 40 and LEN 4 while a loop plays; turn MIX to 0 to hear the track dry.",
+      "captureType": "hardware",
+      "caption": "Press FX2 and play a loop: DENS sets how often it repeats, SEED picks the pattern.",
       "alt": "Track page with FX2 SCAT JOHNSON and six knobs labelled SEED, DENS, SIZE, LEN, GATE and MIX.",
       "credit": "repeat98",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -275,9 +275,9 @@
         "page": "FX2",
         "shows": "controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "074fc10e357e868f325b6f3526a1672b8c0fdf93e1239792b805274a972e1017",
-        "setup": "octemu headless, MKII panel, stopped transport; RAM twin base 470342f3 (0.8.4); fixture project Part 1, T1 STATIC SINE440; Scat Johnson package SHA d0c2aff7; actual LCD pixels read over USB."
+        "moduleVersion": "0.1.4-experimental",
+        "imageSha256": "5be967c8b0d8f18ff4f0babd61c045ee3ae28b55e775f31c5f04cdfcaf327ad1",
+        "setup": "Octatrack MKII, OS 1.40C, development twin 04ff9c35 of 0.8.7. Live LCD read over USB during the trial of 0.1.4 (SHA-256 35690729) on T4 FX2."
       }
     }
   ],

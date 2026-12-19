@@ -7,15 +7,17 @@ starts (EVEN spreads them like a Euclidean rhythm, RAND throws them, FILL leans 
 An event repeats the last SIZE of the track for LEN steps, each repeat a unit; seeded cards give a unit a pitch
 (PTCH), a reversal (REV), a filter rung (FILT), a shorter gate (GATE, VARY) or an older slice (SWAP). SEED
 changes every pattern, VARY how far the cards stray, MIX the blend. Swing and the pattern's own step wait for the
-base step clock (issue #2491); until then the grid follows the tempo and the trigs.
+base step clock (issue #2491); until then the grid follows the tempo and the trigs. The transport comes from the
+base's stream (stream.s, runtime.json: ot_dsp_effects): STOP ends the event, and the cycle starts at step 0 on the
+first hit after it or as the transport runs, so PLAY always starts the same pattern.
 
-verify.py holds engine.asm to reference.py's model bit for bit in dsp_host. Not run on a unit yet.
+verify.py holds engine.asm to reference.py's model bit for bit in dsp_host.
 """
 import importlib.util
 import pathlib
 
 from remix.schema import (Category, Claims, Proof, BusRole, DspSection, Formatter, Gate, Harness, Kind,
-                          MenuEntry, Module, Param, YBase)
+                          Linked, MenuEntry, Module, Param, YBase)
 
 # Under its own name: every module's manifest loads in one process, and another may have a reference.py too.
 _spec = importlib.util.spec_from_file_location("scat_johnson_ref", pathlib.Path(__file__).with_name("reference.py"))
@@ -31,7 +33,7 @@ MODULE = Module(
     doc="Seeded scatter and beat repeat on FX2: slices of the track repeated, pitched, reversed and filtered.",
     category=Category.TRACK, author="repeat98", author_url="https://github.com/repeat98",
     proof=Proof.RENDER,
-    proof_note="verify.py bit-exact against reference.py in dsp_host; not run on a unit yet",
+    proof_note="verify.py bit-exact against reference.py in dsp_host; on a unit: TESTING.md",
 
     menu=MenuEntry(
         fx2_id=0x0a,
@@ -48,7 +50,7 @@ MODULE = Module(
               doc="how many of the 16 steps start a repeat: 0 none, 127 nearly all"),
         Param(b"SIZE", 3, 6, active=True, formatter=W, labels=_ref.SIZE_LABELS,
               doc="slice length at the tempo, 1/64 to 1/4: what one repeat replays"),
-        Param(b"LEN", 3, 8, active=True, formatter=W, labels=_ref.LEN_LABELS,
+        Param(b"LEN", 0, 8, active=True, formatter=W, labels=_ref.LEN_LABELS,
               doc="how many steps an event lasts, 1 to 16, at least two slices; the slice repeats until it ends"),
         Param(b"GATE", 127, 128, active=True, formatter=P,
               doc="how much of each repeat sounds: 127 the whole slice, lower chops it short"),
@@ -77,6 +79,9 @@ MODULE = Module(
         r7_latch_slot=None,
         gate_label=None,
     ),
+    # The transport for the DSP: one halfword a frame through the base's stream (USB only: the package requires
+    # the base's program areas).
+    linked=(Linked("scat_johnson", "modules/scat-johnson/stream.s", cpu="5475", dram=True),),
     # 15,870 words from the FX2 slot's base, ending at +$3DFD: Sidechain Compressor's key window stays free.
     claims=Claims(stock_instance_buffer=True, buffer_words=_ref.R),
 

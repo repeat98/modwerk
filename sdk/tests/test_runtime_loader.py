@@ -14,6 +14,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from host_flags import SANITIZE  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -30,6 +31,28 @@ spec.loader.exec_module(SITES)
 
 
 class LoaderTests(unittest.TestCase):
+    def test_fx_page_widget_recipe_packs_callback_as_integer_patch(self):
+        recipe = dict(donor=0x40001000, donorSha256='00' * 32, inheritedEnable=[], integers=[], strings=[],
+                      formatters=[], widgets=[dict(slot=3, symbol='draw_widget')])
+        result = subprocess.CompletedProcess([], 0, json.dumps(recipe), '')
+        with mock.patch.object(build.subprocess, 'run', return_value=result):
+            image, relocations, widget_symbols = build.page_section('fixture')
+        self.assertEqual(image[42], 1)
+        self.assertEqual(image[45], 0)
+        self.assertEqual(image[52:56], struct.pack('>HBB', 0xfa + 4 * 3, 4, 0))
+        self.assertEqual(struct.unpack_from('>I', image, 56)[0], 0)
+        self.assertEqual(relocations, [])
+        self.assertEqual(widget_symbols, [(56, 'draw_widget')])
+
+    def test_fx_widget_symbol_resolves_to_an_exported_function_address(self):
+        symbols = build.LinkedSymbols(callback=0x10020, data=0x10040)
+        symbols.function_entries = frozenset({0x10020})
+        self.assertEqual(build.widget_callback(symbols, 'callback'), 0x10020)
+        with self.assertRaisesRegex(ValueError, 'not an exported ColdFire function'):
+            build.widget_callback(symbols, 'data')
+        with self.assertRaisesRegex(ValueError, 'not an exported ColdFire function'):
+            build.widget_callback(symbols, 'missing')
+
     def test_loader_on_the_host(self):
         cc = shutil.which('cc')
         if not cc:
@@ -302,8 +325,16 @@ class SiteEventTests(unittest.TestCase):
         reg, met = events.load(), set()
         for manifest in sorted((ROOT / 'sdk/octabam/modules').glob('*/manifest.py')):
             module = registry._load_one(manifest)
-            retarget = (machine_ports.port(module.name) or {}).get('retarget', {})
+            entry = machine_ports.port(module.name) or {}
+            retarget = entry.get('retarget', {})
+            # Subscribe `replaces` drops that detour from the package (FM STOP/MIDI gates → call hooks).
+            replaced = set()
+            for sub in entry.get('subscribe', []):
+                r = sub.get('replaces')
+                replaced.update(r if isinstance(r, list) else [r] if r else [])
             for d in module.detours:
+                if d.symbol in replaced:
+                    continue
                 # a machine port's retarget narrows the guard its package carries (machine_ports.ported)
                 guard = retarget[d.symbol]['guardLength'] if d.symbol in retarget else d.expect.length
                 for at, site in reg['sites'].items():
@@ -316,8 +347,9 @@ class SiteEventTests(unittest.TestCase):
                             self.assertEqual((d.site, d.pad_to, d.expect.length, d.expect.sha256), (at, site['length'], site['length'], site['guard']),
                                              '%s %s' % (module.name, d.symbol))
                         met.add((module.name, d.symbol))
-        self.assertTrue({('repitch', 'rate_hook'), ('mute-modes', 'fresh_bind'), ('poly8', 'mr_rate_hook'), ('poly8', 'mr_stop_voice'),
-                         ('poly8', 'mr_note_on'), ('synth', 'po_mon'), ('quantizer', 'qz_boot'), ('synth', 'qz_boot')} <= met)
+        # Migrated FM/poly/quantizer note and boot detours subscribe instead (replaces above); these still patch sites.
+        self.assertTrue({('repitch', 'rate_hook'), ('mute-modes', 'fresh_bind'), ('poly8', 'mr_rate_hook'),
+                         ('poly8', 'mr_stop_voice')} <= met)
 
     def test_call_events_pass_registers_at_the_site(self):
         # ev_tail_kill(record, track): the site's a2 from the dispatch's saved frame, d4 as it stands
@@ -354,15 +386,27 @@ class SiteEventTests(unittest.TestCase):
     def test_raised_events_have_a_base_entry_and_no_site(self):
         reg = events.load()
         raised = events.raised(reg)
-        self.assertEqual(raised, {'ev_mute_keep': 'modwerk_raise_ev_mute_keep', 'ev_trig_muted': 'modwerk_raise_ev_trig_muted'})
+        self.assertEqual(raised, {
+            'ev_mute_keep': 'modwerk_raise_ev_mute_keep',
+            'ev_trig_muted': 'modwerk_raise_ev_trig_muted',
+            'ev_hook_reserved_66': 'modwerk_raise_ev_hook_reserved_66',
+            'ev_hook_reserved_67': 'modwerk_raise_ev_hook_reserved_67',
+            'ev_hook_reserved_68': 'modwerk_raise_ev_hook_reserved_68',
+        })
         self.assertEqual(events.index('ev_trig_muted', reg), 35)  # released hook indices never move
+        self.assertEqual(events.index('ev_hook_reserved_66', reg), 66)  # CLYPS reservations keep 66-68
         self.assertNotIn(None, reg['sites'])
         header = events.loader(reg)
         self.assertIn('{0x00000000u, 0u}', header)  # no span: the loader's site checks never meet it
         words = re.search(r'#define RUNTIME_SITE_EVENT_RAISES \{ (.*) \}', header).group(1).split(', ')
         self.assertEqual(len(words), len(reg['events']))  # by hook index: the base's entry on a raised event, else 0
-        self.assertEqual({i + 4: w for i, w in enumerate(words) if w != '0'},
-                         {7: '(uintptr_t)modwerk_raise_ev_mute_keep', 35: '(uintptr_t)modwerk_raise_ev_trig_muted'})
+        self.assertEqual({i + 4: w for i, w in enumerate(words) if w != '0'}, {
+            7: '(uintptr_t)modwerk_raise_ev_mute_keep',
+            35: '(uintptr_t)modwerk_raise_ev_trig_muted',
+            66: '(uintptr_t)modwerk_raise_ev_hook_reserved_66',
+            67: '(uintptr_t)modwerk_raise_ev_hook_reserved_67',
+            68: '(uintptr_t)modwerk_raise_ev_hook_reserved_68',
+        })
         for name in raised:
             self.assertIn('modwerk_%s *raise_%s' % (name, name), events.sdk(reg))
         asm = shutil.which('m68k-elf-as')
@@ -420,10 +464,12 @@ class SiteEventTests(unittest.TestCase):
         self.assertIn('#define RUNTIME_SITE_EVENT_IN_USE %du\n' % (asked['index'] - 4), header)
         rests = re.search(r'#define RUNTIME_SITE_EVENT_RESTS \{ (.*) \}', header).group(1).split(', ')
         self.assertEqual({reg['events'][i]['event'] for i, w in enumerate(rests) if w == '1'},
-                         {'ev_play_increment', 'ev_voice_bind', 'ev_voice_bind_run', 'ev_tail_kill'})
-        # Only a call event at a site rests: never a take hook, a table, a raised event or the asked one; one asked event.
+                         {'ev_play_increment', 'ev_voice_bind', 'ev_voice_bind_run', 'ev_tail_kill',
+                          'ev_fm_lfo_depth', 'ev_fm_lfo_depth_frame', 'ev_fm_amp_release', 'ev_fm_transport_stop',
+                          'ev_fm_sequencer_retrig', 'ev_fm_voice_kill', 'ev_fm_frame_source'})
+        # Call or take at a site may rest; never a table, a raised event or the asked one; one asked event.
         doc = json.loads((EVENTS_DIR / 'events.json').read_text())
-        for name, change in (('ev_knob_store', dict(rests=True)), ('ot_machines', dict(rests=True)), ('ev_trig_muted', dict(rests=True)),
+        for name, change in (('ot_machines', dict(rests=True)), ('ev_trig_muted', dict(rests=True)),
                              ('ev_in_use', dict(rests=True)), ('ev_play_increment', dict(rests=1)), ('ev_mute_keep', dict(results='each'))):
             bad = json.loads(json.dumps(doc)); next(e for e in bad['events'] if e['event'] == name).update(change)
             with tempfile.TemporaryDirectory() as temp, self.subTest(name=name, change=change), self.assertRaises(ValueError):

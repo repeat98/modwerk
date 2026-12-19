@@ -283,7 +283,7 @@
     {
       "path": "media/ot-move.png",
       "captureType": "emulator",
-      "caption": "Hold CUE and press RIGHT twice: the marked rows A04-A06 move down two places, past A07 and A08; the marks and the cursor move with them.",
+      "caption": "Hold CUE and press RIGHT to move the marked rows down one place; LEFT moves them up.",
       "alt": "The arrangement editor with rows 004 to 006 marked, holding A04, A05 and A06, below A07 and A08.",
       "credit": "Andrey-Sidorkin (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",

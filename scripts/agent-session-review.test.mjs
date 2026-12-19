@@ -91,6 +91,19 @@ describe('session review', () => {
     expect(reviewSession(read).repeated).toEqual([{ label: 'Bash: Run pr:ready · npm run pr:ready', times: 3 }])
   })
 
+  it('CAPs/reads Antigravity CLI transcripts with Completed At wall times and failures', () => {
+    const ag = row => JSON.stringify(row)
+    const read = readCalls([
+      ag({ step_index: 0, type: 'USER_INPUT', created_at: '2026-12-06T01:19:49Z', content: '<USER_REQUEST>\nFix bug\n</USER_REQUEST>\n<ADDITIONAL_METADATA>ignored</ADDITIONAL_METADATA>' }),
+      ag({ step_index: 1, type: 'USER_INPUT', created_at: '2026-12-06T01:19:50Z', content: '<CONTEXT_SUMMARY>\nresumed\n</CONTEXT_SUMMARY>' }),
+      ag({ step_index: 2, type: 'PLANNER_RESPONSE', created_at: '2026-12-06T01:19:55Z', tool_calls: [{ name: 'run_command', args: { CommandLine: '"npm run check"', toolSummary: '"Check"' } }] }),
+      ag({ step_index: 3, type: 'GENERIC', created_at: '2026-12-06T01:19:55Z', content: 'Created At: 2026-12-06T01:19:55Z\nCompleted At: 2026-12-06T01:20:07Z\nCommand exited with code 1.' }),
+    ], 'antigravity')
+    expect(read.prompts).toBe(1)
+    expect(read.calls).toHaveLength(1)
+    expect(read.calls[0]).toMatchObject({ tool: 'Bash', label: 'Bash: Check · npm run check', seconds: 12, failed: true })
+  })
+
   it('caps Cursor tool timing when the developer is away for hours', () => {
     const cursor = row => JSON.stringify(row)
     const read = readCalls([

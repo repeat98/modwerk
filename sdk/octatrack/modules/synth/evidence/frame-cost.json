@@ -1,31 +1,31 @@
 {
   "module": "synth",
-  "version": "0.1.5-experimental",
-  "base": "46c30886 (0.8 development twin of main 48f4a9b9c, base 24e480c4)",
-  "scene": "Dev17 C04 at 126 BPM, trigs on steps 1/5/9/13 of T1-T4, T6, T7 (T2 and T4 play samples; the trigs placed again in the working copy on 26 November 2026, never saved: the card's copy of bank C had none), picks on empty C02, Part 1; owner's MKII",
+  "version": "0.1.6-experimental",
+  "base": "2b383411 (0.8.6 development twin of main a01c678bc, base e05aee5b)",
+  "scene": "the unit's project, bank C, 154 BPM: read on C05, taken as the medium pattern (T1-T6 a trig on steps 1, 5, 9 and 13, unsaved; 78.7 % with stock alone), picks on C02, Part 1; owner's MKII",
   "seconds": 8,
-  "measuredAt": "2026-11-26T20:34:46.282Z",
+  "measuredAt": "2026-12-09T09:24:19.442Z",
   "tracks": [
     "T1",
     "T3",
     "T6",
     "T7"
   ],
-  "rest": 0,
-  "first": 32.8,
-  "each": 0.5,
+  "rest": 8.1,
+  "first": 14.2,
+  "each": 4.2,
   "points": [
-    80.4,
-    110.3,
-    113.7,
-    111.7,
-    112.2
+    87.8,
+    102,
+    100.1,
+    104.3,
+    104.4
   ],
   "adds": [
-    29.9,
-    33.3,
-    31.3,
-    31.8
+    14.2,
+    12.3,
+    16.5,
+    16.6
   ],
   "admission": [
     {
@@ -34,24 +34,28 @@
       "track": "T1",
       "seconds": 8,
       "admitted": true,
-      "frameMax": 64.5,
-      "frame": 32.3,
+      "frameMax": 55.3,
+      "frame": 36.8,
       "dropped": 0,
       "stalls": 0
     },
     {
       "pattern": "medium",
-      "number": 4,
+      "number": 5,
       "track": "T1",
       "seconds": 8,
-      "admitted": false
+      "admitted": true,
+      "frameMax": 102.4,
+      "frame": 57.6,
+      "dropped": 0,
+      "stalls": 0
     }
   ],
   "notes": [
-    "package sha256 791e26c59c7223232a1a6b420078697e8bcc4020deec9bbb3b8fe2bea2a5c1c9",
     "the Part's CPU allowance at 400 % for the curve's picks, back to 45 % for the admission runs",
-    "Read again on the owner's decision of 26 November 2026 to price FM Synth correctly. It agrees with the C04 curve of 22 November (81 -> 107.9, 112.8, 113.3, 112.1: first 31.3, each 0.5). A re-read on CPUCURVE2 A03, a lighter pattern (64.2 % stock alone), had read +16.8 (first 20.4, each 0.2).",
-    "Four FM Synth tracks took the medium pattern to 112.2 % with no render skipped, so a further track costs about 0.5 on the longest frame. The medium admission run was refused, judged by FM Synth's booked 31.3.",
-    "Its whole-track mean the same evening (T1 on FM Synth against T1 on STATIC, the same trigs, 6-s guard readings): 52.0 % against 35.5 % of a frame in the frame interrupt, +16.5. Its descriptor price (reserved[0]) is 4."
+    "package sha256 232db5f40386485eca918f98b06c9e4e4c3f1d0ef997644d58c5d8e6fabd295c, read by npm run test:procedure's cost step (device:price --curve T1,T3,T6,T7); this record was written from its price.json",
+    "Installed on no track, the mean frame share moved by +0 and the CPU meter by +0.1; the longest frame rose from 79.7 to 87.8 % (spread 8 over three readings).",
+    "Alone on the medium pattern it was admitted and took the longest frame to 102.4 %, with no frame dropped and no stall: past 100 %, so the release needs the owner's release-cost waiver (sdk/approvals/synth-build-approval.json).",
+    "An earlier curve the same day on cef807f6 (the price byte 6, otherwise this package) read 87.7 % at rest, then 99.8, 98.4, 103.5, 104.3 %: first 12.1, each 5.1."
   ]
 }

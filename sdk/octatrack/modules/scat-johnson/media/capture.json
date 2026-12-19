@@ -1,12 +1,12 @@
 {
-  "moduleVersion": "0.1.0-experimental",
+  "moduleVersion": "0.1.4-experimental",
   "firmware": "1.40C",
-  "base": "470342f3a7e70417",
-  "packageSha256": "d0c2aff70f4361bcbe5f493ebbcf24893097194c9b107e9bed3ad69d37d543dc",
-  "method": "octemu (QEMU + dsp56300 windowed emulator, headless run) with the base's DTIM audio-clock fix; device do png: after a kept install; FUNC+FX2 chooser, LEVEL to the row, YES",
-  "date": "2026-12-06",
+  "base": "04ff9c35e2fcd8e2",
+  "packageSha256": "35690729fba9e330d68df624efb6fddb973d65ba90328d4a2c2948a59c088ac4",
+  "method": "Octatrack MKII on the 0.8.7 development twin in RAM. T4 FX2 during a USB set trial. Read the LCD over USB with device-send after FX2 and FUNC+FX2.",
+  "date": "2026-12-16",
   "screenshots": {
-    "ot-setup.png": "df944a39f3f07b156d4e903b2e5d3f75421efd1fce94650a0c3c84a63458017c",
-    "ot-controls.png": "074fc10e357e868f325b6f3526a1672b8c0fdf93e1239792b805274a972e1017"
+    "ot-setup.png": "83a6ef7c5c7a1754f84a5fe668a1adbf8a6b064e2ed63091551e451c98b0c3f6",
+    "ot-controls.png": "5be967c8b0d8f18ff4f0babd61c045ee3ae28b55e775f31c5f04cdfcaf327ad1"
   }
 }

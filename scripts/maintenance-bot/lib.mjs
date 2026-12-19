@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Jannik Aßfalg (repeat98)
 // Shared by the maintenance bot's snapshot and executor (docs/MAINTENANCE_BOT.md).
 import { githubApi, pages } from '../author-release-api.mjs'
+import { newestRuns } from '../pr-triage.mjs'
 
 export { pages }
 export const MARKER = '<!-- modwerk-maintenance-bot -->'
@@ -34,12 +35,13 @@ let required
 /** The checks main's rules require before a merge. GitHub refuses a merge while one has not reported ("is expected"). */
 export const requiredChecks = api => required ??= api('/rules/branches/main').then(rules => rules.flatMap(rule => rule.type === 'required_status_checks' ? rule.parameters.required_status_checks.map(check => check.context) : []), () => [])
 /**
- * Green means every check on this commit finished without failing, and every required one has reported. When a
- * required one has not, the commit is `incomplete`: its checks are about to start, wait for a maintainer, or
- * cannot run because the pull request conflicts.
+ * Green means the newest run of every check on this commit finished without failing, and every required one has
+ * reported. The newest run decides: a green rerun replaces an earlier failure or a run a newer push cancelled, and a
+ * newest run that was cancelled or failed is not green. When a required one has not reported, the commit is
+ * `incomplete`: its checks are about to start, wait for a maintainer, or cannot run because the pull request conflicts.
  */
 export async function checkSummary(api, sha) {
-  const runs = (await api('/commits/' + sha + '/check-runs?per_page=100')).check_runs ?? []
+  const runs = newestRuns((await api('/commits/' + sha + '/check-runs?per_page=100')).check_runs ?? [])
   if (!runs.length) return 'none'
   if (runs.some(run => run.status !== 'completed')) return 'pending'
   if (!runs.every(run => GREEN.has(run.conclusion))) return 'red'

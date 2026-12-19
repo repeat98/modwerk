@@ -4,7 +4,7 @@ Modwerk compiles the reviewed C and assembly in each module folder in the pinned
 
 ## Build isolation
 
-Build the toolchain with `docker build --file sdk/build/Dockerfile --tag modwerk-source-tools .`. Its restricted context contains toolchain preparation files only. Resolve that image's immutable ID with `docker image inspect modwerk-source-tools --format '{{.Id}}'`, then pass a clean checkout and a new output directory to `bash scripts/build-elemod-isolated.sh CHECKOUT OUTPUT IMAGE_ID`.
+Build the toolchain with `docker build --build-arg DOCKERFILE_HASH="$(bash scripts/build-modules-isolated.sh --dockerfile-hash)" --file sdk/build/Dockerfile --tag modwerk-source-tools .`. Its restricted context contains toolchain preparation files only. Resolve that image's immutable ID with `docker image inspect modwerk-source-tools --format '{{.Id}}'`, then pass a clean checkout and a new output directory to `bash scripts/build-elemod-isolated.sh CHECKOUT OUTPUT IMAGE_ID`.
 
 On macOS with colima, start the VM with `colima start --mount $HOME:w --mount /var/folders:w`: the wrapper stages the source with `mktemp -d`, which on macOS always lands under `/var/folders` (it ignores `TMPDIR`), and colima shares only your home folder by default, so `docker run` otherwise fails with `bind source path does not exist`. Keep the output directory under your home folder too.
 

@@ -153,7 +153,7 @@
     {
       "path": "media/filter-page.png",
       "kind": "screenshot",
-      "caption": "Press FILTER on track BD. FRQ is knob E, at the left of the lower row; both BD and SD start fully open.",
+      "caption": "Press FLTR on the BD track and find FRQ, knob E, the filter cutoff.",
       "alt": "FILTER page of the BD track with ATK, DEC, SUS and REL above FRQ, RES, TYP and ENV, the filter curve fully open.",
       "credit": "Iced-Cream documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -169,7 +169,7 @@
     {
       "path": "media/trk-frq-bd.png",
       "kind": "screenshot",
-      "caption": "Hold TRK and turn FRQ down on BD: the popup reads 75, as on stock.",
+      "caption": "Hold TRK and turn FRQ down: the cutoff drops on all twelve sound tracks at once.",
       "alt": "FREQUENCY popup on BD reading 75, with the filter curve closed to the middle.",
       "credit": "Iced-Cream documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -185,7 +185,7 @@
     {
       "path": "media/sd-follows.png",
       "kind": "screenshot",
-      "caption": "Select SD (TRK + the SD pad): its FRQ moved down too, where stock leaves it fully open.",
+      "caption": "Select SD with TRK and its pad: its FRQ moved by the same step, so tracks keep their differences.",
       "alt": "FILTER page of the SNARE track with the filter curve closed to the middle.",
       "credit": "Iced-Cream documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",

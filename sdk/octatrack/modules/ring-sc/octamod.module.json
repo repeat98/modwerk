@@ -289,7 +289,7 @@
     {
       "path": "media/ot-setup-chooser.png",
       "captureType": "emulator",
-      "caption": "Hold FUNC and press FX1 on the track you want ducked, turn LEVEL to RINGMOD SC and press YES. This page holds MODE; leave it on DUCK to start.",
+      "caption": "Hold FUNC and press FX1 on the track to duck, turn LEVEL to RINGMOD SC and press YES.",
       "alt": "FX1 SETUP with RINGMOD SC highlighted in the effect list and MODE reading DUCK.",
       "credit": "Nathaniel Pavel",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -323,7 +323,7 @@
     {
       "path": "media/ot-main-key-t1.png",
       "captureType": "emulator",
-      "caption": "Turn encoder A until KEY reads the kick's track, here T1. The track dips with each kick; DPTH (encoder B) sets how deep.",
+      "caption": "Press FX1 and turn A until KEY reads the kick's track; DPTH sets how deep it ducks.",
       "alt": "The main page with KEY reading T1.",
       "credit": "Nathaniel Pavel",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -340,7 +340,7 @@
     {
       "path": "media/ot-setup-ring.png",
       "captureType": "emulator",
-      "caption": "MODE on the SETUP page reads like a stock select: its name stays MODE and the value, DUCK or RING, shows below it. Here it has been turned to RING.",
+      "caption": "On the SETUP page, turn MODE to RING to switch from ducking to ring modulation.",
       "alt": "FX1 SETUP with RINGMOD SC chosen and the MODE knob reading RING below its name.",
       "credit": "Nathaniel Pavel",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -357,7 +357,7 @@
     {
       "path": "media/ot-main-ring.png",
       "captureType": "emulator",
-      "caption": "Hold FUNC and press FX1, set MODE to RING and press FX1 again: the key track multiplies the audio. ATK, HOLD and REL become SLEW, S&H and RECT; at 0 they leave the plain ring modulator.",
+      "caption": "In RING mode the key track multiplies the audio; SLEW, S&H and RECT at 0 give a plain ring modulator.",
       "alt": "The main page in RING mode: KEY, DPTH and KLPF over SLEW, S&H and RECT.",
       "credit": "Nathaniel Pavel",
       "license": "LicenseRef-OT-UI-Documentation",

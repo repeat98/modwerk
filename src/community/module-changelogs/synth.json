@@ -1,12 +1,23 @@
 [
   {
-    "version": "0.1.6-experimental",
-    "date": "2026-12-06",
+    "version": "0.1.7-experimental",
+    "date": "2026-12-19",
     "changes": [
       "A silent FM track no longer costs CPU: once its note has faded out, or after STOP, the track is as cheap as before its first note.",
       "A note that never ends (HOLD at INF with no note-off) still costs while it sounds.",
       "Chords (VOIC 2 to 4) keep their cost until STOP or a pattern change.",
-      "Sound and controls are unchanged."
+      "Sound and controls are unchanged. Needs base 0.8.6."
+    ]
+  },
+  {
+    "version": "0.1.6-experimental",
+    "date": "2026-12-09",
+    "changes": [
+      "Installs on Modwerk base 0.8.6 again. Version 0.1.5 was refused there, which stopped the whole sync.",
+      "A double press of the track key on an FM SYNTH track opens the machine list instead of a black screen.",
+      "Its CPU price is now 10 % of a frame a track (was 4), as measured on base 0.8.6. A busy Part may take fewer FM Synth tracks.",
+      "Known issue: an FM track that has played notes still costs CPU while silent or stopped.",
+      "Sound and controls are unchanged. Needs base 0.8.6."
     ]
   },
   {
