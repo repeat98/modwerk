@@ -1301,9 +1301,16 @@ static enum mu_publication __attribute__((used)) publish_context(void *u, const 
 {
     (void)u;
     if (modwerk_runtime_volatile_busy() || !prepared) return MU_UNCERTAIN;
+    /* `previous` is set under the switch's own lock: a tick deferred by the lock runs the moment it is released, and a
+     * controller that saw the module gone with `previous` not yet naming it could release it for good while the trial
+     * can still roll back (modwerk_runtime_restorable; two of nine removal trials on an MKI, 16 December 2026). */
+    uint32_t lock = modwerk_machine_lock();
     struct runtime_module *was = live[slot];
-    if (!switch_to(slot, candidate, context)) { refusal = RUNTIME_BUSY; return MU_UNCHANGED; } /* the controller discards the candidate */
-    previous = was; candidate = 0; prepared = 0;
+    int ok = switch_locked(slot, candidate, context, 1);
+    if (ok) previous = was;
+    modwerk_machine_unlock(lock);
+    if (!ok) { refusal = RUNTIME_BUSY; return MU_UNCHANGED; } /* the controller discards the candidate */
+    candidate = 0; prepared = 0;
     return MU_APPLIED;
 }
 /* The trial module is no longer reachable from a position; reclaim frees it once no task holds it. */
