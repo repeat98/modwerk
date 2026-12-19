@@ -6,6 +6,8 @@
 
 Second trial the same day, same package, base and modules (tester's report; the trial was rolled back): on T1's Amen loop with the transport stopped, THR 40 GAP 50 found 23 slices and wrote them; THR 20 found 33 and THR 10 found 38, so a lower threshold found more. THR 10 with GAP 10, the busiest setting, found 48 and wrote them: this loop never reaches 65 slices, so the OVER64 page change was not exercised. With the sequencer playing, a THR 40 GAP 50 scan finished and wrote 23 slices, but the track kept playing the previous 48 slices, also after STOP and PLAY again. Stock's CREATE SLICE GRID written while playing does the same (tester's check on the same unit), so this is stock's behaviour, not the module's; the README's limitations say so. Not checked: whether AED showed the 23 markers after that write.
 
+Third trial the same day, same package, base and modules, 1114 s, rolled back (tester's report; the trial log shows the page open): on a busier loop, with slices written first at THR 40 GAP 50, THR 10 GAP 10 read OVER64 alone, with no 0 SLICE beside it, and YES wrote nothing: the earlier slices were unchanged. That confirms the 0.1.2 page change on a unit.
+
 0.1.1-experimental: the host scan passes, including a sweep showing a lower threshold never finds fewer slices and the busy-loop THR 10 shape (THR 10 finds all 12 hits, THR 40 the 8 loud ones; 0.1.0 found none at THR 10). On a unit, 14 December 2026: a clean 20-minute trial on a MKII with the transport stopped, after two earlier trials froze (see "Hardware and audio quality"). Nothing was kept.
 
 - `python -m unittest sdk.tests.test_threshold_slices` — PASS, 2026-12-10, MSYS2 mingw64 gcc as `cc` (`-std=c99 -Wall -Wextra -Werror`).
