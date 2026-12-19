@@ -10,6 +10,7 @@ const fx_set modwerk_fx_modules = {{1u << 9, 0, 0, 1u << (99 - 96) | 1u << (100 
 const struct fx_legacy modwerk_fx_legacy[] = {{0x873d83ccu, 27, "E-Verb"}};
 const uint32_t modwerk_fx_legacy_count = 1;
 uint8_t modwerk_test_live_fx[16];
+uint32_t modwerk_dsp_owner(unsigned id) { (void)id; return 0; } /* dsp.c's: nothing installed */
 /* machine_registry.c's map as fxmap.c meets it: map entry 2 is POLY8, the one machine the project uses; a load stages. */
 static unsigned mc_staged, mc_loaded = 99, mc_lo, mc_hi;
 static uint8_t mc_sig[2];
