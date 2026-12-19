@@ -1,4 +1,6 @@
-# FM Synth — 0.1.6 experimental
+# FM Synth — 0.1.7 experimental
+
+FM Synth 0.1.7 is meant to stop a silent FM track from costing CPU: once its note has faded out, or after STOP, the track's frame no longer enters FM Synth, as before its first note. An earlier build of this change was shown in an emulator only; 0.1.7 has not run on a unit or in an emulator yet (TESTING.md). Chords (VOIC 2 to 4) keep their cost while silent, as in 0.1.6, and a note that never ends still costs while it sounds. Sound and controls are meant to be 0.1.6's, and it needs base 0.8.6 or later.
 
 FM Synth 0.1.6 is 0.1.5 built for Modwerk base 0.8.6. That base owns the 22 places in the Octatrack's code that FM Synth's engine hangs on as shared hooks, so 0.1.5, which patched them itself, is refused there; 0.1.6 subscribes to the hooks instead. A double press of the track key on an FM SYNTH track now opens the machine list. Its CPU price is 10 % of a frame a track (0.1.5: 4), as measured on base 0.8.6. Sound and controls are unchanged, and it needs base 0.8.6 or later. What follows describes 0.1.5, whose behaviour 0.1.6 keeps.
 
