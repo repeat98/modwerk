@@ -58,33 +58,46 @@ mon_step:                               | as key_step, then kept on 2..3
     move.l  8(%sp),-(%sp)
     jsr     STEP_TALLY
     addq.l  #8,%sp
-    add.l   12(%sp),%d0
-    moveq   #2,%d1
-    cmp.l   %d1,%d0
-    bge.s   ms_lo
-    move.l  %d1,%d0
-ms_lo:
-    moveq   #3,%d1
-    cmp.l   %d1,%d0
-    ble.s   ms_hi
-    move.l  %d1,%d0
-ms_hi:
+| On two positions a turn up is ON (3) and a turn down is OFF (2), whatever it showed; no turn
+| keeps ON only for 3 (an older save's 0/1 shows OFF, so it stays OFF). The same results as
+| stepping from 3/2 and keeping 2..3, 8 bytes shorter (2026-12-14, the base's flash slot).
+    tst.l   %d0
+    blt.s   ms_off
+    bgt.s   ms_on
+    moveq   #3,%d0
+    cmp.l   12(%sp),%d0
+    beq.s   ms_ret                      | no turn, ON: stays 3
+ms_off:
+    moveq   #2,%d0
+ms_ret:
+    rts
+ms_on:
+    moveq   #3,%d0
     rts
 
     .balign 2
     .global mon_fmt
 mon_fmt:
-    moveq   #1,%d0
-    and.l   8(%sp),%d0
-    move.l  %d0,8(%sp)                  | bit 0: 2 -> OFF, 3 -> ON
+    moveq   #3,%d0
+    cmp.l   8(%sp),%d0
+    seq     %d0                         | 0xff if the value is 3, else 0
+    lsr.l   #7,%d0
+    move.l  %d0,8(%sp)                  | only 3 -> ON; 2, and an older save's 0/1, -> OFF
     jmp     FMT_ONOFF
 
     .balign 2
     .global mon_widget
 mon_widget:
-    moveq   #1,%d0
-    and.l   16(%sp),%d0
-    move.l  %d0,16(%sp)                 | bit 0: 2 -> left, 3 -> right
+    moveq   #3,%d0
+    cmp.l   16(%sp),%d0
+    seq     %d0
+    lsr.l   #7,%d0
+    move.l  %d0,16(%sp)                 | only 3 -> right; anything else -> left
+| The switch prints its own label through the formatter at 24(%sp) (the row's A, mon_fmt) with
+| THIS 0/1 (0x40046f78), so it gets stock's ON/OFF, which takes 0/1; mon_fmt (only 3 is ON) would
+| print OFF for both (BC_SCMK4 on the unit, 2026-12-10).
+    move.l  #FMT_ONOFF,%d0
+    move.l  %d0,24(%sp)
     jmp     SWITCH_FN
 
     .balign 2
@@ -121,8 +134,10 @@ kf_fmt:
 |
 |  MON (slot 7): 2 = OFF (left), 3 = ON (right), default 2. 0 and 1 are what a compressor
 |  saved before holds (stock's hidden 1, or the inverted MON of 2026-10-19..25), so sc_norm
-|  turns them into OFF. The count is 4 (octabam writes min 0); mon_step keeps a turn on 2..3,
-|  and mon_fmt / mon_widget show bit 0 (the switch reads the raw value: 2 = left).
+|  turns them into OFF. The count is 4 (octabam writes min 0); mon_step keeps a turn on 2..3.
+|  Only 3 is ON, everywhere (mon_fmt, mon_widget, the DSP; 2026-12-09, Modwerk #2789): a 0/1
+|  that sc_norm has not reached yet (Modwerk runs it only behind a precheck) reads and plays
+|  OFF, and a turn steps from OFF.
 |
 |  hp_fmt: KBAS, the HP's frequency on the DSP's grid f = 20 Hz * 2^(g/16)
 |  (tools/sc_keyfilt.py): 0 = OFF, n = g round((n-1) * 159/126). Shown as "20".."990",
@@ -171,7 +186,7 @@ hz_go:
     bcc.s   hz_k
     addq.l  #5,%d1
     divu.w  #10,%d1
-    andi.l  #0xffff,%d1                 | f in Hz
+    mvz.w   %d1,%d1                 | f in Hz
     move.l  %d1,-(%sp)
     pea     hz_d
     bra.s   hz_print2
@@ -180,15 +195,15 @@ hz_k:
     bcc.s   hz_kk
     addi.l  #500,%d1
     divu.w  #1000,%d1
-    andi.l  #0xffff,%d1                 | tenths of a kHz
+    mvz.w   %d1,%d1                 | tenths of a kHz
     lea     hz_dk,%a0
 hz_tenths:                              | d1 = tenths, a0 = "%d.%d..." format, a1 = buf
     divu.w  #10,%d1                     | low word units, high word tenths
     move.l  %d1,%d0
     swap    %d0
-    andi.l  #0xffff,%d0
+    mvz.w   %d0,%d0
     move.l  %d0,-(%sp)
-    andi.l  #0xffff,%d1
+    mvz.w   %d1,%d1
     move.l  %d1,-(%sp)
     move.l  %a0,-(%sp)
     move.l  %a1,-(%sp)
@@ -260,9 +275,7 @@ hz_k1:
     .balign 2
     .global key_list_fix
 key_list_fix:
-    move.l  20(%sp),%d0
-    or.l    #2,%d0
-    move.l  %d0,20(%sp)
+    bset    #1,23(%sp)                  | the flags long's bit 1 (its low byte; 8 bytes shorter)
     jmp     LIST_FN
 
 | =====================================================================
@@ -306,38 +319,35 @@ key_list_fix:
     .balign 2
     .global sc_norm
 sc_norm:
-    lea     (-24,%sp),%sp
-    movem.l %d0-%d2/%a0-%a2,(%sp)
+    lea     (-28,%sp),%sp
+    movem.l %d0-%d3/%a0-%a2,(%sp)
     moveq   #0,%d1
     move.b  CUR_PART,%d1
     mulu.w  #0x18b2,%d1
     movea.l DBPTR,%a2
     adda.l  %d1,%a2
     adda.l  #0x8ed80,%a2                | a2 = the current part's working store
+    moveq   #COMP_ID,%d3                | 2026-12-09 trim: compared straight from memory below
     lea     LIVE_IDS,%a0
     lea     LANE,%a1
     moveq   #0,%d0                      | d0 = track 0..7
 sn_track:
-    move.b  (0,%a2,%d0.l),%d1           | store: FX1 id
-    cmpi.b  #COMP_ID,%d1
+    cmp.b   (0,%a2,%d0.l),%d3      | store: FX1 id
     bne.s   sn_s2
     moveq   #12,%d2
     bsr.s   sn_store
 sn_s2:
-    move.b  (8,%a2,%d0.l),%d1           | store: FX2 id
-    cmpi.b  #COMP_ID,%d1
+    cmp.b   (8,%a2,%d0.l),%d3      | store: FX2 id
     bne.s   sn_l1
     moveq   #18,%d2
     bsr.s   sn_store
 sn_l1:
-    move.b  (0,%a0,%d0.l),%d1           | lane: live FX1 id
-    cmpi.b  #COMP_ID,%d1
+    cmp.b   (0,%a0,%d0.l),%d3      | lane: live FX1 id
     bne.s   sn_l2
     moveq   #0x32,%d2
     bsr.s   sn_lane
 sn_l2:
-    move.b  (8,%a0,%d0.l),%d1           | lane: live FX2 id
-    cmpi.b  #COMP_ID,%d1
+    cmp.b   (8,%a0,%d0.l),%d3      | lane: live FX2 id
     bne.s   sn_next
     moveq   #0x38,%d2
     bsr.s   sn_lane
@@ -346,8 +356,8 @@ sn_next:
     addq.l  #1,%d0
     cmpi.l  #8,%d0
     bne.s   sn_track
-    movem.l (%sp),%d0-%d2/%a0-%a2
-    lea     (24,%sp),%sp
+    movem.l (%sp),%d0-%d3/%a0-%a2
+    lea     (28,%sp),%sp
     lea     0x80000a50,%a3              | displaced
     rts
 
@@ -374,15 +384,23 @@ sn_lane:
 | a1 -> a page-2 block (slot 6).  KEY > 8 -> the major version's defaults: MON OFF (2),
 | KEY OFF, KGN 64, KBAS OFF (0), KWID OFF (127).  KEY 0..8 is the user's own setting; only a
 | MON other than 2/3 (saved before 2026-10-25) is set OFF.
+| 2026-12-09 (Modwerk #2789, the author's MKI): a stock COMPRESSOR's KEY 127 does not reach here.
+| Loading the project pulls it to KEY's last value, 8, before the first frame (factory OT DEMO:
+| Part 2 T1 FX2 stored 1/127/0/0/0, shows KEY T8), so it arrives as KEY 8 + KGN 0 + KBAS OFF +
+| KWID 0: keyed from T8 through a ~28 Hz key at -24 dB. That exact set is reset as KEY > 8 is.
+| KEY, KGN, KBAS and KWID are read as one long, as the base's precheck reads them (2026-12-14,
+| the base's flash slot): 0x08000000 is stock's leftover, 0x09000000 and up a KEY above 8.
 sn_fix:
-    moveq   #0,%d1
-    move.b  (2,%a1),%d1
-    cmpi.l  #8,%d1
-    bhi.s   sn_reset
+    move.l  (2,%a1),%d1
+    cmpi.l  #0x08000000,%d1
+    beq.s   sn_reset                    | KEY 8 with KGN, KBAS and KWID still stock's 0
+    cmpi.l  #0x09000000,%d1
+    bcc.s   sn_reset                    | KEY > 8
+    moveq   #0,%d1                      | KEY 0..8: the user's
     move.b  (1,%a1),%d1
     subq.l  #2,%d1
-    cmpi.l  #1,%d1
-    bls.s   sn_done                     | 2 or 3: this version's MON
+    lsr.l   #1,%d1
+    beq.s   sn_done                     | 2 or 3: this version's MON
     move.b  #2,(1,%a1)
     rts
 sn_reset:
@@ -393,3 +411,7 @@ sn_reset:
     move.b  #127,(5,%a1)
 sn_done:
     rts
+
+
+| MUTED SC KEY (tools/patch_sidechain.s under SC_MUTEKEY, tools/sc_mutekey.s) is left out of this
+| copy: Modwerk refuses `.include` in a module source, and its setting has no Modwerk host yet.

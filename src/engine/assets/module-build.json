@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "kind": "source-packages",
-  "sourceCommit": "9a1a88750db3044daeb140f6e6f68ec191bcb62d",
+  "sourceCommit": "5815224ab56af8616e8af35366b01523e7cc8705",
   "nativeRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
-  "sourceTreeSha256": "26f6c04320f354879783865765e71eb1e53c8c0af650613d750acddffbfb715f",
+  "sourceTreeSha256": "4ec93b4f95f6a0305f9839268c0c8d158beba7a4daa0a7fad0676716f3c712ba",
   "compilerSha256": "0ae65ae8385564e1055396922933f5a20bc2e250853a7ad746e6c2e118ef4043",
   "moduleVersions": {
     "miniverb": "0.2.3-experimental",
@@ -44,7 +44,7 @@
     "synth": "0.1.6-experimental",
     "previewvol": "0.1.2-experimental",
     "cc-map": "0.1.2-experimental",
-    "sidechain-compressor": "0.2.2-experimental",
+    "sidechain-compressor": "0.2.3-experimental",
     "vector": "0.3.2-experimental",
     "playmodes": "0.2.1-experimental",
     "mute-modes": "0.2.5-experimental",
@@ -74,19 +74,19 @@
   "files": {
     "dsp-packages.json": {
       "bytes": 219860,
-      "sha256": "83cfbe21e1fa6e43b00aa89236b978cfd012a9180b896ab26113e29ddacfd3b2"
+      "sha256": "f368815c3284a130f4d5938890e8a135e7ab08e7fff673db9475127ed48a10c7"
     },
     "resident-dsp.json": {
       "bytes": 6981,
       "sha256": "5820dc7e948cd6167fb7777903a35e390cda40fd90c33bc82149c8291b32a0da"
     },
     "coldfire-packages.json": {
-      "bytes": 364756,
-      "sha256": "f48d93cf43345798918d01f10bce800208d6e0aaab2a409627651c12e18fb19b"
+      "bytes": 364772,
+      "sha256": "b1cd746e951d82522eb087fd252e909c73ad0ba67acada6354c919697e4d0515"
     },
     "rom-packages.json": {
-      "bytes": 28500,
-      "sha256": "68d9f0e5f388910e20cd00f5b00cbc1eb606258921d90d4a0d87dab934f835cb"
+      "bytes": 28516,
+      "sha256": "bb7a4a05247c99eec83a8b1f67b2c5de13312943df9d86fd7163dce10f5ad6be"
     },
     "bootstrap-package.json": {
       "bytes": 2607,
@@ -98,7 +98,7 @@
     },
     "descriptor-recipes.json": {
       "bytes": 217736,
-      "sha256": "e2965d86708e4e86409d0b8d8179f96e5e69b6639dc947e09f573337f352d86c"
+      "sha256": "8169e1eef6058914925f5ee5ffafa9742c493fb7e4bb4be902bc806a750de8a7"
     },
     "platform-writes.json": {
       "bytes": 15585,
