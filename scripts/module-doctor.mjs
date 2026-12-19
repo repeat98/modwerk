@@ -80,6 +80,11 @@ export function unitNameProblem(name, usbRow) {
   return 'display name "' + name + '" is ' + name.length + ' chars (>15-char .mwrm cap); module:dev truncates it unless "unitName" is set in src/engine/assets/octatrack-module-packages.json'
 }
 
+/** In the test procedure an Octatrack update's record still names the version before it, and modules:check stops there (the
+ * Octatrack module's own line says so). That stop is not a fault of a module with the same name on another machine: before
+ * 19 December 2026 its line turned red and step 1 failed (Resonator 0.1.1, beside the Digitakt II's Resonator). */
+export const waitsOnOctatrackRecord = ({ procedure, octatrack, rulesProblem, id }) => Boolean(procedure && octatrack && rulesProblem.startsWith(id + '.tests.qualification.moduleVersion:'))
+
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const args = process.argv.slice(2), all = args.includes('--all'), draft = args.includes('--draft'), release = args.includes('--release')
@@ -380,6 +385,8 @@ function octatrack(id) {
 
 function machineModule({ id, machine, folder, zdl = false }) {
   const lines = []
+  const rulesWait = waitsOnOctatrackRecord({ procedure, octatrack: exists('sdk/octatrack/modules/' + id), rulesProblem, id })
+  const rulesWaitLine = { state: 'info', name: 'module rules', detail: 'npm run modules:check stops at the Octatrack module\'s record, which waits for this run' }
   const manifest = exists(folder + '/modwerk.module.json') ? json(folder + '/modwerk.module.json') : null
   if (!manifest) lines.push({ state: 'fail', name: 'manifest', detail: folder + '/modwerk.module.json is missing', fix: 'npm run module:new -- <id> --machine ' + machine + ' --author <login>' })
   else {
@@ -394,7 +401,8 @@ function machineModule({ id, machine, folder, zdl = false }) {
     try { if (manifest) requireZdlBinary(root, folder, manifest) } catch (error) { problem = error.message }
     if (manifest && !problem) lines.push({ state: 'ok', name: 'effect file', detail: zdlPath(manifest) + ' is the pinned release file' })
     else lines.push({ state: 'fail', name: 'effect file', detail: problem ?? 'no manifest', fix: 'npm run zdl:vendor -- ' + id + ' --checker <ZoomMultistompZDL checkout> --stock-dir <your stock blobs> (docs/ZDL_MODULE_CONTRACT.md)' })
-    if (rulesProblem) lines.push({ state: 'fail', name: 'module rules', detail: 'npm run modules:check fails: ' + rulesProblem.slice(0, 220), fix: 'fix what it names' })
+    if (rulesWait) lines.push(rulesWaitLine)
+    else if (rulesProblem) lines.push({ state: 'fail', name: 'module rules', detail: 'npm run modules:check fails: ' + rulesProblem.slice(0, 220), fix: 'fix what it names' })
     else lines.push({ state: 'ok', name: 'module rules', detail: 'contract v3 (zdl), evidence tier, documentation (npm run modules:check)' })
     return lines
   }
@@ -418,7 +426,8 @@ function machineModule({ id, machine, folder, zdl = false }) {
     if ((machine === 'digitakt-ii' || machine === 'digitone-ii') && manifest) for (const pin of pins.filter(pin => pin.version === manifest.version))
       lines.push(checkModuleKitData(resolve(root, 'vendor/elekloader/catalog'), pin, manifest.resources?.kitDataBytes))
   }
-  if (rulesProblem) lines.push({ state: 'fail', name: 'module rules', detail: 'npm run modules:check fails: ' + rulesProblem.slice(0, 220), fix: 'fix what it names' })
+  if (rulesWait) lines.push(rulesWaitLine)
+  else if (rulesProblem) lines.push({ state: 'fail', name: 'module rules', detail: 'npm run modules:check fails: ' + rulesProblem.slice(0, 220), fix: 'fix what it names' })
   else lines.push({ state: 'ok', name: 'module rules', detail: 'contract v3, evidence tier, documentation (npm run modules:check)' })
   return lines
 }

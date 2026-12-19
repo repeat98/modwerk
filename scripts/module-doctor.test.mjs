@@ -5,7 +5,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, 
 import { homedir, tmpdir } from 'node:os'
 import { delimiter, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { sleeveProblems, unbuiltUsbRow, unitNameProblem } from './module-doctor.mjs'
+import { sleeveProblems, unbuiltUsbRow, unitNameProblem, waitsOnOctatrackRecord } from './module-doctor.mjs'
 import { changedModules } from './changed-modules.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
@@ -19,6 +19,15 @@ const doctor = (...args) => spawnSync(process.execPath, ['scripts/module-doctor.
 
 // Owner requirement, 6 October 2026: every module always integrates with the existing workflows. This is that requirement, enforced.
 describe('module doctor', () => {
+  // Resonator 0.1.1, 19 December 2026: the Digitakt II has a Resonator too, and its line failed step 1 of the Octatrack's run.
+  it('does not fail a same-named module of another machine for the Octatrack record its own run rewrites', () => {
+    const stale = 'resonator.tests.qualification.moduleVersion: qualification must cover this module version'
+    expect(waitsOnOctatrackRecord({ procedure: true, octatrack: true, rulesProblem: stale, id: 'resonator' })).toBe(true)
+    expect(waitsOnOctatrackRecord({ procedure: false, octatrack: true, rulesProblem: stale, id: 'resonator' })).toBe(false)
+    expect(waitsOnOctatrackRecord({ procedure: true, octatrack: false, rulesProblem: stale, id: 'resonator' })).toBe(false)
+    expect(waitsOnOctatrackRecord({ procedure: true, octatrack: true, rulesProblem: 'resonator.access: OT UI captures must document this module version', id: 'resonator' })).toBe(false)
+    expect(waitsOnOctatrackRecord({ procedure: true, octatrack: true, rulesProblem: '', id: 'resonator' })).toBe(false)
+  })
   it('finds every catalog module and every Digitakt and Digitone module integrated with the existing workflows', () => {
     const result = doctor('--all')
     expect(result.error).toBeUndefined()
