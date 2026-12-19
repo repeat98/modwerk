@@ -133,8 +133,8 @@
       "unit": "percent-of-frame",
       "measure": "frame-interrupt",
       "tool": "npm run device:price -- --write",
-      "date": "2026-11-26",
-      "conditions": "MKII, OS 1.40C, development twin 8fd6d456 of base 0.8.1 (eb667962 with --dev); the owner's loaded project as the twin booted it (bank G, pattern 1), MIDI Scenes installed with no lock, MIDI channels as saved; base 8fd6d456; 3 readings of 8 s a state. Frame interrupt 28.5 % before, 28.5 % installed and used nowhere; CPU meter 43.6 % before, 43.9 % at rest. In use, 26 November: 16 scene locks on eight MIDI tracks (encoder A, scenes A and B) and the crossfader swept end to end every 250 ms while playing read 28.5 % of the frame, as with no module and with no lock (28.5, 28.6 %); no render skipped",
+      "date": "2026-12-19",
+      "conditions": "C01, Part 1; base development twin 0710d272 of base 0.8.8, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 44.4 % before, 44.4 % installed and used nowhere; CPU meter 60.3 % before, 60.2 % at rest.",
       "source": "evidence/cpu-price.json"
     }
   },
