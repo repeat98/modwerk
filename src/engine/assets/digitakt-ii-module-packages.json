@@ -16,9 +16,9 @@
       "version": "0.1.1-experimental",
       "name": "Chord Arp",
       "module": "eca8722f",
-      "bytes": 14524,
-      "runtimeBytes": 18272,
-      "sha256": "83b3c9b424420a0c3e2c88a0d9f06e3c6b623ab26acc798142ea3902d00a3888",
+      "bytes": 14544,
+      "runtimeBytes": 18304,
+      "sha256": "ef25f2ce7d3c7cc3311242248e60caf2c7bdd7ff6544882d0549819c17399e44",
       "path": "digitakt-ii-modules/chord-arp/0.1.1-experimental.mwrm"
     },
     {
@@ -36,9 +36,9 @@
       "version": "0.2.1-experimental",
       "name": "Euclidean Scale",
       "module": "1b13279d",
-      "bytes": 3688,
-      "runtimeBytes": 20512,
-      "sha256": "34d1f3ba0da207ea881cff01325b7ea095df662f5a1de362e94ccfd0052cac14",
+      "bytes": 3708,
+      "runtimeBytes": 20528,
+      "sha256": "25686d8af3b9be8f32bbcde7bc50ea71cfc81d8752b85d0771d8da1b589fb621",
       "path": "digitakt-ii-modules/euclidean-scale/0.2.1-experimental.mwrm"
     },
     {
@@ -106,9 +106,9 @@
       "version": "0.1.0-experimental",
       "name": "Mute Latch",
       "module": "5b18674a",
-      "bytes": 1344,
-      "runtimeBytes": 1456,
-      "sha256": "d570ea71ef5ebf4d5b4a1bfd7f0b6efb7853643a0869065b7bd9b0222459157a",
+      "bytes": 1364,
+      "runtimeBytes": 1472,
+      "sha256": "ec893e28f6acfc3c55038ec759e5a1b7ae11b21c8bc1c70c82f25a38f5e39b46",
       "path": "digitakt-ii-modules/mute-latch/0.1.0-experimental.mwrm"
     },
     {
