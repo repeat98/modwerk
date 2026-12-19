@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "repository": "https://github.com/sambanks/octabam",
+  "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+  "moduleVersion": "0.1.0-experimental",
+  "root": "sdk/octabam/modules/verberation",
+  "modules": [
+    "verberation"
+  ],
+  "files": [
+    {
+      "path": "upstream/modules/verberation/README.md",
+      "sourcePath": "modules/verberation/README.md",
+      "sourceBytes": 11661,
+      "sourceGitBlob": "f16fdc21bdb097e9ba4c8938ce605efee5dcc8e6",
+      "sourceSha256": "8a276cfc75b6fe19aa6ad607dfb1197f8a7a0966ffb2a0ee81de7ae754e2c195",
+      "vendoredSha256": "8a276cfc75b6fe19aa6ad607dfb1197f8a7a0966ffb2a0ee81de7ae754e2c195"
+    },
+    {
+      "path": "upstream/modules/verberation/kill.s",
+      "sourcePath": "modules/verberation/kill.s",
+      "sourceBytes": 1472,
+      "sourceGitBlob": "77fab9ac71827b23d58e862976cee53b692542a3",
+      "sourceSha256": "d0418221fa3c7961a47cea1bdc221f2f901c38e94828ea1c223a6af35610d1aa",
+      "vendoredSha256": "d0418221fa3c7961a47cea1bdc221f2f901c38e94828ea1c223a6af35610d1aa"
+    },
+    {
+      "path": "upstream/modules/verberation/manifest.py",
+      "sourcePath": "modules/verberation/manifest.py",
+      "sourceBytes": 8186,
+      "sourceGitBlob": "ba9058587e7617fa3a72094ed0686c7b26af09fb",
+      "sourceSha256": "6b739e007d24a3aeda92147de525329137f253f1f8f63ecd2949d4bc00def1f6",
+      "vendoredSha256": "6b739e007d24a3aeda92147de525329137f253f1f8f63ecd2949d4bc00def1f6"
+    },
+    {
+      "path": "upstream/modules/verberation/verberation.asm",
+      "sourcePath": "modules/verberation/verberation.asm",
+      "sourceBytes": 25068,
+      "sourceGitBlob": "70e9d95529c12e8d8edbb38a00a8778bb6c3ec06",
+      "sourceSha256": "72da14eaa1ef9ee8f3f0423758e34685dd15d83b36a9afbc767d55f042852fc3",
+      "vendoredSha256": "72da14eaa1ef9ee8f3f0423758e34685dd15d83b36a9afbc767d55f042852fc3"
+    },
+    {
+      "path": "upstream/tools/verify/verify_verberation.py",
+      "sourcePath": "tools/verify/verify_verberation.py",
+      "sourceBytes": 27120,
+      "sourceGitBlob": "082a51917b7dc4a7efa0ab07ab8a18a177a37e4f",
+      "sourceSha256": "4d1eb6bddf1a6a045cd1f76afcb7368b4b38e4cee47c346d23551f506f322d60",
+      "vendoredSha256": "4d1eb6bddf1a6a045cd1f76afcb7368b4b38e4cee47c346d23551f506f322d60"
+    },
+    {
+      "path": "upstream/LICENSE",
+      "sourcePath": "LICENSE",
+      "sourceBytes": 2112,
+      "sourceGitBlob": "112114d5d319dc4a789dacf1e84b867420a03614",
+      "sourceSha256": "f91a43799d9e31ccc3540f385f68c4d6ff5a096f93ae933be2ce98f6b3f7f113",
+      "vendoredSha256": "f91a43799d9e31ccc3540f385f68c4d6ff5a096f93ae933be2ce98f6b3f7f113"
+    }
+  ]
+}

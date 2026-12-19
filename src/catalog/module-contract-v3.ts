@@ -38,13 +38,13 @@ export type ModwerkModule = {
   controls: { name: string; default: number | null; doc: string; labels: string[] | null }[]
   compatibility: { releases: string[]; requires: string[]; conflicts: string[]; limitations: string[] }
   platform: ElemodPlatform | ZdlPlatform
-  resources: { memoryBytes: number | null; fastBytes: number | null; load: { display: string; method: EvidenceMethod; conditions: string } }
+  resources: { memoryBytes: number | null; fastBytes: number | null; kitDataBytes?: number | null; load: { display: string; method: EvidenceMethod; conditions: string } }
   evidence: {
     tier: EvidenceTier; moduleVersion: string; sourceSha256: string | null; reports: string[]
     hardware: { model: string; release: string; testedOn: string; tester: string; durationMinutes: number | null; summary: string; limitations: string[] } | null
     verifiedBy: string | null
   }
-  tests: { report: string; summary: string; documentation?: { tutorial: { title: string; steps: string[] }; screenshots: string[]; captureRecord: string } }
+  tests: { report: string; summary: string; documentation?: { tutorial: { title: string; steps: string[] }; screenshots: string[]; captureRecord: string; retainedUiVersion?: string } }
   license: { spdx: string; file: string; declaration: string }
   media: { path: string; kind: 'thumbnail' | 'screenshot' | 'audio'; caption: string; alt: string; credit: string; license: string; source: string; capture?: { type?: 'emulator' | 'hardware'; release: string; moduleVersion: string; imageSha256: string; setup: string } }[]
 }
@@ -162,9 +162,10 @@ export function parseModwerkModule(value: unknown, machines: readonly MachinePro
     return elemod
   })()
 
-  const resourcesValue = object(item.resources, 'module.resources', ['memoryBytes', 'fastBytes', 'load'])
+  const resourcesValue = object(item.resources, 'module.resources', ['memoryBytes', 'fastBytes', 'load'], ['kitDataBytes'])
   const loadValue = object(resourcesValue.load, 'module.resources.load', ['display', 'method', 'conditions'])
-  const resources = { memoryBytes: count(resourcesValue.memoryBytes, 'module.resources.memoryBytes'), fastBytes: count(resourcesValue.fastBytes, 'module.resources.fastBytes'), load: { display: text(loadValue.display, 'module.resources.load.display', 120), method: choice(loadValue.method, 'module.resources.load.method', EVIDENCE_METHODS), conditions: text(loadValue.conditions, 'module.resources.load.conditions', 600) } }
+  const resources: ModwerkModule['resources'] = { memoryBytes: count(resourcesValue.memoryBytes, 'module.resources.memoryBytes'), fastBytes: count(resourcesValue.fastBytes, 'module.resources.fastBytes'), load: { display: text(loadValue.display, 'module.resources.load.display', 120), method: choice(loadValue.method, 'module.resources.load.method', EVIDENCE_METHODS), conditions: text(loadValue.conditions, 'module.resources.load.conditions', 600) } }
+  if (resourcesValue.kitDataBytes !== undefined) resources.kitDataBytes = count(resourcesValue.kitDataBytes, 'module.resources.kitDataBytes')
   // An effect file's memory is the file the pedal keeps in its effect area.
   if (platform.kind === 'zdl' && resources.memoryBytes !== null && resources.memoryBytes !== platform.binary.bytes) fail('module.resources.memoryBytes', 'is the effect file’s size, ' + platform.binary.bytes + ' bytes')
   for (const [field, name] of [['memoryBytes', 'Shared mod memory'], ['fastBytes', 'Fast SRAM for code']] as const) {
@@ -176,11 +177,13 @@ export function parseModwerkModule(value: unknown, machines: readonly MachinePro
   const testsValue = object(item.tests, 'module.tests', ['report', 'summary'], ['documentation'])
   const tests: ModwerkModule['tests'] = { report: modulePath(testsValue.report, 'module.tests.report'), summary: text(testsValue.summary, 'module.tests.summary', 600) }
   if (testsValue.documentation !== undefined) {
-    const docs = object(testsValue.documentation, 'module.tests.documentation', ['tutorial', 'screenshots', 'captureRecord'])
+    const docs = object(testsValue.documentation, 'module.tests.documentation', ['tutorial', 'screenshots', 'captureRecord'], ['retainedUiVersion'])
     const tutorial = object(docs.tutorial, 'module.tests.documentation.tutorial', ['title', 'steps'])
     const screenshots = list(docs.screenshots, 'module.tests.documentation.screenshots', 1, 24).map((value, index) => modulePath(value, 'module.tests.documentation.screenshots[' + index + ']'))
     if (new Set(screenshots).size !== screenshots.length) fail('module.tests.documentation.screenshots', 'duplicate screenshot')
     tests.documentation = { tutorial: { title: text(tutorial.title, 'module.tests.documentation.tutorial.title', 100), steps: texts(tutorial.steps, 'module.tests.documentation.tutorial.steps', 3, 8, 300) }, screenshots, captureRecord: modulePath(docs.captureRecord, 'module.tests.documentation.captureRecord') }
+    // An owner-waived update may keep the captures of an earlier version whose screens it did not change (requireDigiReleaseWaiver).
+    if (docs.retainedUiVersion !== undefined) tests.documentation.retainedUiVersion = version(docs.retainedUiVersion, 'module.tests.documentation.retainedUiVersion')
   }
 
   const licenseValue = object(item.license, 'module.license', ['spdx', 'file', 'declaration'])
@@ -203,9 +206,11 @@ export function parseModwerkModule(value: unknown, machines: readonly MachinePro
 
   if (tests.documentation) {
     if (JSON.stringify(tests.documentation.tutorial.steps) !== JSON.stringify(presentation.usage)) fail('module.tests.documentation.tutorial.steps', 'must match presentation.usage in order')
+    const shown = tests.documentation.retainedUiVersion ?? moduleVersion
+    if (tests.documentation.retainedUiVersion !== undefined && compareModuleVersions(shown, moduleVersion) >= 0) fail('module.tests.documentation.retainedUiVersion', 'must name a version earlier than ' + moduleVersion)
     for (const path of tests.documentation.screenshots) {
       const screenshot = media.find(entry => entry.path === path && entry.kind === 'screenshot')
-      if (!screenshot?.capture?.type || screenshot.capture.moduleVersion !== moduleVersion) fail('module.tests.documentation.screenshots', 'declare each current-version hardware/emulator screenshot in media')
+      if (!screenshot?.capture?.type || screenshot.capture.moduleVersion !== shown) fail('module.tests.documentation.screenshots', 'declare each current-version hardware/emulator screenshot in media')
     }
   }
 
@@ -312,10 +317,37 @@ function hasZoomReleaseWaiver(document: ModwerkModule, zoomApprovals?: ZoomRelea
     pedal.status === 'untested' && pedal.report === null
 }
 
-export function requireModwerkPublication(document: ModwerkModule, zoomApprovals?: ZoomReleaseApprovals) {
+// The owner's release waivers for Digitakt, Digitone and other elemod modules (sdk/approvals/digi-release-waivers.json): one entry
+// per module binds one exact version and package. It lists what it waives: 'author-hardware' publishes emulator evidence, which the
+// library shows as hardware untested; 'current-version-screenshots' keeps the captures of retainedUiVersion, whose screens the update
+// did not change. Anything it does not list is still required.
+export const DIGI_WAIVABLE = ['author-hardware', 'current-version-screenshots'] as const
+export type DigiReleaseWaivers = {
+  approvedBy: string
+  modules: Record<string, { version: string; approvedOn: string; packageSha256: string; waived: (typeof DIGI_WAIVABLE)[number][]; retainedUiVersion?: string; ownerStatement: string }>
+}
+
+/** The waiver entry that covers this exact version, or null. `packageSha256` is the SHA-256 of the module's built package. */
+export function digiReleaseWaiver(document: ModwerkModule, waivers: DigiReleaseWaivers | undefined, packageSha256: string | null) {
+  const pin = waivers?.modules[document.machine + '/' + document.id]
+  if (!pin || document.platform.kind !== 'elemod' || waivers?.approvedBy !== 'repeat98') return null
+  if (pin.version !== document.version || pin.packageSha256 !== packageSha256 || !pin.ownerStatement.trim() || !pin.waived.length || pin.waived.some(item => !DIGI_WAIVABLE.includes(item))) return null
+  if (pin.waived.includes('current-version-screenshots') !== (pin.retainedUiVersion !== undefined)) return null
+  return pin
+}
+
+/** A retained UI version and emulator evidence each need the owner's waiver for this exact version and package. */
+export function requireDigiReleaseWaiver(document: ModwerkModule, pin: ReturnType<typeof digiReleaseWaiver>) {
+  const retained = document.tests.documentation?.retainedUiVersion
+  if (retained !== undefined && (!pin?.waived.includes('current-version-screenshots') || pin.retainedUiVersion !== retained)) fail(document.id + '.tests.documentation.retainedUiVersion', 'keeping earlier captures needs the owner’s waiver for this exact version and package in sdk/approvals/digi-release-waivers.json')
+  const { evidence } = document
+  if (pin?.waived.includes('author-hardware') && (evidence.tier !== 'emulator' || evidence.moduleVersion !== document.version || evidence.hardware !== null || evidence.verifiedBy !== null || !evidence.reports.length)) fail(document.id + '.evidence', 'a waived hardware test publishes this version’s emulator evidence and its report, and claims no hardware')
+}
+
+export function requireModwerkPublication(document: ModwerkModule, zoomApprovals?: ZoomReleaseApprovals, digiWaiver?: ReturnType<typeof digiReleaseWaiver>) {
   if (document.resources.memoryBytes === null) fail(document.id + '.resources.memoryBytes', 'measure the module’s memory before publication')
   if (document.resources.load.method === 'unmeasured') fail(document.id + '.resources.load.method', 'measure the audio and CPU load before publication')
-  const waived = hasZoomReleaseWaiver(document, zoomApprovals)
+  const waived = hasZoomReleaseWaiver(document, zoomApprovals) || Boolean(digiWaiver?.waived.includes('author-hardware'))
   if (!waived && EVIDENCE_TIERS.indexOf(document.evidence.tier) < EVIDENCE_TIERS.indexOf('author-hardware')) fail(document.id + '.evidence.tier', 'publication needs at least author-hardware evidence')
   if ('screenshots' in document.access && !document.access.screenshots.length) fail(document.id + '.access.screenshots', 'publication needs actual screenshots of where the mod appears')
   if (!waived && document.platform.kind === 'zdl' && !document.platform.pedals.some(pedal => pedal.machine === document.machine && pedal.status === 'confirmed')) fail(document.id + '.platform.pedals', 'publication needs a confirmed hardware report on ' + document.machine)
@@ -341,6 +373,9 @@ export type ElemodBuildSpec = {
   collections: Record<string, number>; copied: { lo: string; hi: string; to: string }[]; regions: { name: string; lo: string; hi: string }[]
   storage: { sym: string; scope: 'sound' | 'kit' | 'global' | 'track' | 'pattern' | 'project'; bits: number }[]   // mod storage fields, for a core that keeps them
   claims: string[]; requires: string[]
+  // A Digitakt II machine module's sound-chip player: its source, assembled into the package's build.dt2_sharc, and
+  // the machine types (7-10, each claimed as machine:<type>) whose voices it plays from which entry label.
+  sharc?: { source: string; players: { type: number; entry: string }[] }
   // Steps that need the stock OS run only during the owner's local build, never in CI.
   derive: { kind: string; note: string; release: string; releases: string[]; block: [string, string]; sram: [string, string]; callSites: { addr: string; len: number; stockSha256: string; target: string }[] } | null
   releases: Record<string, ElemodRelease>
@@ -399,7 +434,7 @@ export function parseElemodBuild(value: unknown, document: Pick<ModwerkModule, '
   const platform = document.platform
   if (platform.kind !== 'elemod') fail('build', 'only elemod modules have a build.json')
   const keys = ['schemaVersion', 'sources', 'defsym', 'cflags', 'weak', 'subscribe', 'contribute', 'collections', 'copied', 'regions', 'claims', 'requires', 'derive', 'releases'] as const
-  const item = object(value, 'build', keys, ['strings', 'storage'])
+  const item = object(value, 'build', keys, ['strings', 'storage', 'sharc'])
   if (item.schemaVersion !== 1) fail('build.schemaVersion', 'expected 1')
   const sources = list(item.sources, 'build.sources', 1, 64).map((path, index) => {
     const file = modulePath(path, 'build.sources[' + index + ']')
@@ -456,7 +491,22 @@ export function parseElemodBuild(value: unknown, document: Pick<ModwerkModule, '
   if (derive && (derive.releases.some(release => !document.compatibility.releases.includes(release)) || !derive.releases.includes(derive.release))) fail('build.derive.releases', 'expected supported releases including the base release')
   const stringsValue = object(item.strings ?? {}, 'build.strings', Object.keys((item.strings ?? {}) as object))
   const strings = Object.fromEntries(Object.entries(stringsValue).map(([name, value]) => [symbol(name, 'build.strings.' + name), text(value, 'build.strings.' + name, 120)]))
-  return { schemaVersion: 1, sources, strings, defsym: defines(item.defsym, 'build.defsym'), cflags: texts(item.cflags, 'build.cflags', 0, 16, 60), weak: list(item.weak, 'build.weak', 0, 64).map((name, index) => symbol(name, 'build.weak[' + index + ']')), subscribe, contribute, collections, copied, regions, storage, claims, requires, derive, releases }
+  let sharc: ElemodBuildSpec['sharc']
+  if (item.sharc !== undefined) {
+    const value = object(item.sharc, 'build.sharc', ['source', 'players'])
+    const source = modulePath(value.source, 'build.sharc.source')
+    if (!/^src\/.+\.sharc$/.test(source)) fail('build.sharc.source', 'expected a .sharc source under src/')
+    const players = list(value.players, 'build.sharc.players', 1, 4).map((entry, index) => {
+      const at = 'build.sharc.players[' + index + ']', player = object(entry, at, ['type', 'entry'])
+      const type = count(player.type, at + '.type')
+      if (type === null || type < 7 || type > 10) fail(at + '.type', 'expected an added machine type, 7 to 10')
+      if (!claims.includes('machine:' + type)) fail(at + '.type', 'claim the machine type as machine:' + type)
+      return { type: type!, entry: symbol(player.entry, at + '.entry') }
+    })
+    if (new Set(players.map(player => player.type)).size !== players.length) fail('build.sharc.players', 'one player per machine type')
+    sharc = { source, players }
+  }
+  return { schemaVersion: 1, sources, strings, defsym: defines(item.defsym, 'build.defsym'), cflags: texts(item.cflags, 'build.cflags', 0, 16, 60), weak: list(item.weak, 'build.weak', 0, 64).map((name, index) => symbol(name, 'build.weak[' + index + ']')), subscribe, contribute, collections, copied, regions, storage, claims, requires, derive, releases, ...(sharc ? { sharc } : {}) }
 }
 
 // Framework sources are compiled and resolved, but are not library/UI modules.
@@ -470,7 +520,8 @@ export function parseElemodDependency(value: unknown, machine: MachineProfile) {
   const releases = texts(c.releases, 'dependency.releases', 1, 12, 20)
   if (new Set(releases).size !== releases.length || releases.some(release => !machine.firmware?.releases.some(r => r.version === release))) fail('dependency.releases', 'expected unique supported releases')
   const ids = (v: unknown, path: string) => texts(v, path, 0, 20, 60).map(id => { if (!/^[a-z][a-z0-9-]*$/.test(id)) fail(path, 'invalid module id'); return id })
-  const platform = object(d.platform, 'dependency.platform', ['build', 'events', 'claims'])
+  // A framework names the oldest core it links with when that is older than the machine's newest (Core 2.1 for the Digitakt's).
+  const platform = object(d.platform, 'dependency.platform', ['build', 'events', 'claims'], ['core'])
   return {
     id, version: coreVersion(d.version, 'dependency.version'), name: text(d.name, 'dependency.name', 60), machine: machine.id,
     category: 'system', exclusive: false,
@@ -478,6 +529,6 @@ export function parseElemodDependency(value: unknown, machine: MachineProfile) {
     author: { github: login(object(d.author, 'dependency.author', ['github']).github, 'dependency.author.github') },
     license: { spdx: text(object(d.license, 'dependency.license', ['spdx']).spdx, 'dependency.license.spdx', 120) },
     compatibility: { releases, requires: ids(c.requires, 'dependency.requires'), conflicts: ids(c.conflicts, 'dependency.conflicts'), limitations: [] },
-    platform: { kind: 'elemod' as const, core: machine.sdk?.core?.version ?? '1.0', build: modulePath(platform.build, 'dependency.build'), events: texts(platform.events, 'dependency.events', 0, 32, 40), claims: texts(platform.claims, 'dependency.claims', 0, 32, 80) },
+    platform: { kind: 'elemod' as const, core: platform.core === undefined ? machine.sdk?.core?.version ?? '1.0' : coreVersion(platform.core, 'dependency.platform.core'), build: modulePath(platform.build, 'dependency.build'), events: texts(platform.events, 'dependency.events', 0, 32, 40), claims: texts(platform.claims, 'dependency.claims', 0, 32, 80) },
   }
 }

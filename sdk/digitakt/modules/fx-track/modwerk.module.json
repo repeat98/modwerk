@@ -146,7 +146,7 @@
     {
       "path": "media/settings-off.png",
       "kind": "screenshot",
-      "caption": "FX TRACK unticked: MIDI tracks send their control changes out as stock",
+      "caption": "Press SETTINGS and go down to FX TRACK, below SYSTEM; unticked, MIDI tracks send their control changes out as usual.",
       "alt": "FX TRACK unticked: MIDI tracks send their control changes out as stock, on the Digitakt monochrome LCD",
       "credit": "Modwerk documentation capture; Elektron interface; draadpiraat module",
       "license": "LicenseRef-Digi-UI-Documentation",
@@ -162,7 +162,7 @@
     {
       "path": "media/settings-on.png",
       "kind": "screenshot",
-      "caption": "FX TRACK ticked: effects CCs on FX CONTROL CH stay inside",
+      "caption": "Press YES to tick it: a MIDI track on FX CONTROL CH now plays the delay and reverb with its CC knobs.",
       "alt": "FX TRACK ticked: effects CCs on FX CONTROL CH stay inside, on the Digitakt monochrome LCD",
       "credit": "Modwerk documentation capture; Elektron interface; draadpiraat module",
       "license": "LicenseRef-Digi-UI-Documentation",

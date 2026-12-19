@@ -4,6 +4,8 @@ Existing published module authors may use the [automatic author-update workflow]
 
 Contribute modules, fixes, documentation, screenshots and audio as pull requests to this repository. The owner approves first releases and changes beyond registered-author scope; later scoped author updates can publish automatically after evidence verification and required checks; the website has no second approval step. Guest comments and author issue reports on the site need no registration.
 
+New here, or sitting on a fork? [Make your own mod](https://modwerk.app/submit/?utm_source=github-contributing) walks you through it: agree the plan with your agent, build, test on your unit or in the emulator, open the pull request, get it reviewed and check it live. Work that stays in a fork never reaches Modwerk; only a pull request here does.
+
 ## Modules
 
 Follow [Add or port a module](docs/ADD_A_MODULE.md). It covers porting from octabam or elekloader and writing your own, for every machine, with the commands to run. Read [the guide for your module's category](docs/module-guides/README.md) before you write it: it says how a module must behave beside parameter locks, LFOs, scenes, saved projects and other modules, and a module that acts in time uses the instrument's own tempo, track speed and swing. `npm run module:doctor -- <id>` must be green.
@@ -25,6 +27,14 @@ Every contribution comes to Modwerk as a pull request to this repository: module
 ## Versions
 
 Any change to a module's code needs a strictly higher semantic `version` than on `main`. Code is what a compiler reads: source files, `manifest.py`, licences and the manifest's build fields (`version`, `key`, `author.github`, `source`, `compatibility.effectId` and `build.status`). Documentation and media do not: README and other Markdown, `media/`, `presentation/`, `evidence/` and the rest of the manifest's text can change under the same version, and need no rebuilt packages or fresh approval. (The eleven frozen baseline modules, `cc-map`, `previewvol` and MIDI Scenes keep their exact-folder exemptions, so a documentation edit to them still uses the retained-evidence path.) Update the module's entry in `sdk/catalog.json` to match when it is listed. Never reuse a released version for different code. Explain parameter-layout or ID changes and what happens to existing projects. `npm run modules:check -- --base origin/main` checks this after you rebase onto current `main`.
+
+## Attribution
+
+The [attribution principles](MODDING_GUIDELINES.md#how-we-give-credit) cover modules, bases, tools, research and media. In the pull request, link the sources you used and say who did what.
+
+- **Imports and ports.** Pin the source revision and file. Check its notices for earlier authors. For a module, [record contributors and their roles](docs/ADD_A_MODULE.md#rules-that-always-apply). For a base or tool, record that history and the changes made here in [sdk/imports](sdk/imports/). The [Digikit record](sdk/imports/DIGIKIT.md) shows how to trace an import through another project.
+- **Rewrites and replacements.** Keep the source history when the old files go away. Describe which parts you adapted, which you replaced and what the current build still uses. Cite research beside the finding it informed.
+- **Review.** Compare the old and new credits in the source, shipped notices and the relevant module, machine or Credits page. Check that the credits distinguish original authors, later contributors and current maintainers. Fix omissions in the source that generates the page or notice.
 
 ## Intellectual property
 

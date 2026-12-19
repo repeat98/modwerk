@@ -51,7 +51,9 @@ section at `0x4012`, ours a 6-byte jump, to `0x40000400` and calls it; the stub 
 1. reads both records: a slot counts when its record checks and the container's own section sum matches;
 2. picks the newest counting slot. If it is not confirmed, it clears one *tries* bit first (a single-word program
    run from SRAM, since NOR answers status while it programs); after two tries without a confirmation it
-   starts the other counting slot, clearing one more bit so the base can tell it went back;
+   starts the other counting slot, clearing one more bit so the base can tell it went back. A RAM boot's soft
+   reset is a start too, so `npm run device -- boot` refuses while the newest slot is unconfirmed (an update
+   lost to RAM boots, 20 November 2026) and waits when that update is the base running;
 3. unpacks that slot with the bootloader's own unpacker and enters it exactly as the bootloader would: its cache
    settings, its stack (return address and boot word), every register as it left them;
 4. invalidates the instruction cache before that jump (CACR bit 8, as `runtime.c` does on the unit). The
@@ -124,7 +126,9 @@ so the base that was confirmed before stays the fallback (MKII, 23 November 2026
   copies the container into its buffer `packed[FLASH_CONTAINER_BYTES]` (`flash.c`), 851,712 bytes once the page it
   keeps back is taken off. A slot holds 982,784 (`slots.h`). On two slots the running base writes the spare slot, so
   the old base's buffer decides: raising it takes a step base, as the stage did. The base build refuses a larger
-  container (`build_core.py` `FLASH_SLOT_BYTES`), as it refuses an image over the step base's stage.
+  container (`build_core.py` `FLASH_SLOT_BYTES`), as it refuses an image over the step base's stage. A `--dev` build
+  is the exception: it builds and says it is RAM boot only, and the unit refuses to write it to flash (`flash.c`
+  `f_prepare`, FLASH_FORMAT) before it erases anything.
 - `node scripts/base-size.mjs` prints how full the committed base is, from the sizes in
   `sdk/machines/octatrack/base-sizes.json`; `npm run check` fails a base whose record is missing or over a limit.
   After `octatrack:base --write`, record the new base with `node scripts/base-size.mjs --stock OS.bin --write`.

@@ -3,13 +3,23 @@ import { publishedBinding as baseBinding } from './published-octatrack.fixture'
 import { SET_MODULE_LIMIT } from '../../catalog/set-limit'
 import { USB_AUDIO_MODULE } from '../../config/usb-audio'
 import type { OctatrackLink } from './octatrack-link'
-import { moduleSetKit, moduleSetReview, SetLimitError, USB_MODULE_IDS } from './module-set'
+import { RuntimeFeature } from './upload-usb'
+import { BaseUpdateRequired, moduleSetKit, moduleSetReview, SetLimitError, USB_MODULE_IDS } from './module-set'
 
 const ids = USB_MODULE_IDS.filter(id => id !== USB_AUDIO_MODULE), over = SET_MODULE_LIMIT + 3
 const empty = { moduleIds: [], removedStockFx: [] }
-const capable = { abi: 10, features: 7 | 128 | 512 | 2048 | 4096, maxSites: 128, maxCopies: 128 }
+const capable = { abi: 10, features: 7 | 128 | 512 | RuntimeFeature.uiRoots | RuntimeFeature.judgedRests | RuntimeFeature.frameCosts, maxSites: 128, maxCopies: 128 }
 
 describe('the site’s sync of a set over the module limit', () => {
+  it('distinguishes a missing screen capability from a full set, even when Tuner is selected', () => {
+    const target = { name: 'With Tuner', moduleIds: ['tuner', ...ids.filter(id => id !== 'tuner').slice(0, SET_MODULE_LIMIT - 1)] }
+    const older = { ...capable, features: capable.features & ~RuntimeFeature.uiRoots }
+    expect(moduleSetReview(target, empty, older, baseBinding.identity).problem).toBeInstanceOf(BaseUpdateRequired)
+    expect(moduleSetReview(target, empty, capable, baseBinding.identity).problem).toBeUndefined()
+    const over = { ...target, moduleIds: [...target.moduleIds, ids.find(id => !target.moduleIds.includes(id))!] }
+    expect(moduleSetReview(over, empty, capable, baseBinding.identity).problem).toBeInstanceOf(SetLimitError)
+  })
+
   it('reviews a set over the limit as one it cannot sync, and a trimmed one as ready', () => {
     const long = moduleSetReview({ name: 'Long', moduleIds: ids.slice(0, over) }, empty, capable, baseBinding.identity)
     expect(long.needsSync).toBe(true)

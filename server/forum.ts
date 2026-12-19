@@ -1,3 +1,4 @@
+import { onThreadPage, POST_DELETED, POSTS_PER_PAGE, postPage } from './forum-pagination'
 import { issueStatusStatements } from './issue-notifications'
 import { publicContributions } from '../src/community/member-standing'
 import { contributionBadges } from './contribution-roles'
@@ -8,7 +9,7 @@ import { FORUM_CATEGORIES, forumMachine, REQUEST_STATUSES, sharedConfiguration }
 import { communityModule } from '../src/community/modules'
 import { ensureDiscussionThread, ensureModuleThreadsOnce, SYSTEM_AUTHOR } from './module-threads'
 import { notifyMentions, notifyPostLike, notifyReplies, notifyRequestStatus } from './notifications'
-import { attachMedia, postAttachments } from './forum-media'
+import { attachMedia, missingAttachment, postAttachments } from './forum-media'
 import { shoutbox } from './shoutbox'
 import { FIRST_UNREAD_FIELDS, FIRST_UNREAD_JOIN, markForumRead, noteForumVisit, recordThreadRead, UNREAD, UNREAD_FIELDS, UNREAD_JOINS } from './forum-unread'
 import { forumHighlights, maintainerColumn, memberProfile } from './recognition'
@@ -21,8 +22,6 @@ type Thread = {id:string;user_id:string;category:string;section:string|null;modu
  * Snapshots without a machine are Octatrack. */
 export const SHARED_CONFIGURATIONS = "t.category='configs' AND t.hidden=0 AND t.configuration_json IS NOT NULL AND COALESCE(json_extract(t.configuration_json,'$.device'),'octatrack')=? AND EXISTS(SELECT 1 FROM json_each(t.configuration_json,'$.moduleIds') WHERE json_each.value=?)"
 export function sharedConfigurationBinds(moduleId: string | null) { const module = moduleId ? communityModule(moduleId) : undefined; return [module?.machine ?? '', module?.moduleId ?? ''] }
-/** `forum_posts.hidden` for a deleted post: hidden like a moderated one, but its text is erased, it is never listed and it cannot be restored. */
-const POST_DELETED=2
 /** Deletes a reply but keeps its row, which notifications and reports refer to: the text is erased, its files are queued for the hourly bucket cleanup and its reports are closed. */
 function deletePost(db:Database,postId:string){return [
   db.prepare(`UPDATE forum_posts SET body='',hidden=${POST_DELETED},edited_at=NULL WHERE id=? AND hidden<${POST_DELETED}`).bind(postId),
@@ -44,7 +43,7 @@ async function threadById(db: Database, id: string, admin: boolean) {
 async function maintainsModule(db: Database, moduleId: string|null, userId: string) {
   const module = moduleId ? communityModule(moduleId) : undefined, handles = module?.maintainers.map(login => login.toLowerCase()) ?? []
   if (!module || !handles.length) return false
-  return !!await db.prepare(`SELECT 1 FROM module_maintainers m JOIN users d ON d.id=m.user_id WHERE m.module_id=? AND m.revoked=0 AND d.suspended=0 AND lower(d.github_login)=lower(m.github_login) AND lower(m.github_login) IN (${handles.map(() => '?').join(',')}) AND (m.user_id=? OR EXISTS(SELECT 1 FROM auth_accounts g WHERE g.userId=? AND g.providerId='github' AND g.accountId=d.github_id))`).bind(module.id, ...handles, userId, userId).first()
+  return !!await db.prepare(`SELECT 1 FROM module_maintainers m JOIN users d ON d.id=m.user_id WHERE m.module_id=? AND m.revoked=0 AND d.suspended=0 AND lower(d.github_login)=lower(m.github_login) AND lower(m.github_login) IN (${handles.map(() => '?').join(',')}) AND (m.user_id=? OR EXISTS(SELECT 1 FROM member_developers l WHERE l.member_id=? AND l.developer_id=d.id))`).bind(module.id, ...handles, userId, userId).first()
 }
 function bool(value: unknown) { if (typeof value !== 'boolean') throw new HttpError(400,'Choose on or off.'); return Number(value) }
 function cleanBody(value: unknown) { return required(value,'Post',12000) }
@@ -127,7 +126,7 @@ export async function forum(request: Request, db: Database, user: User|null, adm
     const escaped = '%' + query.replace(/[\\%_]/g, '\\$&') + '%'
     const rows = (await db.prepare(`SELECT ${threadFields},${reader?UNREAD_FIELDS+',':''}
       lp.id AS last_post_id,lu.username AS last_username,substr(lp.body,1,160) AS last_excerpt,
-      (SELECT CAST(COUNT(*)/30 AS INTEGER) FROM forum_posts preceding WHERE preceding.thread_id=t.id AND (preceding.created_at<lp.created_at OR (preceding.created_at=lp.created_at AND preceding.rowid<lp.rowid))) AS last_post_page
+      ${postPage('lp')} AS last_post_page
       FROM forum_threads t JOIN users u ON u.id=t.user_id
       LEFT JOIN forum_posts lp ON lp.id=(SELECT p.id FROM forum_posts p WHERE p.thread_id=t.id AND p.hidden=0 ORDER BY p.created_at DESC,p.rowid DESC LIMIT 1)
       LEFT JOIN users lu ON lu.id=lp.user_id ${reader?UNREAD_JOINS:''}
@@ -149,7 +148,7 @@ export async function forum(request: Request, db: Database, user: User|null, adm
     let machine: string | null
     try { machine=forumMachine(url.searchParams.get('machine')) } catch { throw new HttpError(400,'Unknown machine.') }
     return response((await db.prepare(`SELECT p.id,p.thread_id,p.created_at,substr(p.body,1,220) AS excerpt,u.username,u.avatar_id AS avatar,p.user_id='${SYSTEM_AUTHOR}' AS official,t.title,COALESCE(t.section,t.category) AS category,t.machine,
-      (SELECT CAST(COUNT(*)/30 AS INTEGER) FROM forum_posts preceding WHERE preceding.thread_id=t.id AND (preceding.created_at<p.created_at OR (preceding.created_at=p.created_at AND preceding.rowid<p.rowid))) AS page
+      ${postPage()} AS page
       FROM forum_posts p JOIN forum_threads t ON t.id=p.thread_id JOIN users u ON u.id=p.user_id
       WHERE p.hidden=0 AND t.hidden=0 AND t.user_id<>'${SYSTEM_AUTHOR}' AND (? IS NULL OR t.machine=?)
       AND p.id<>(SELECT first.id FROM forum_posts first WHERE first.thread_id=t.id ORDER BY first.created_at,first.rowid LIMIT 1)
@@ -162,7 +161,7 @@ export async function forum(request: Request, db: Database, user: User|null, adm
     const category = url.searchParams.get('category')
     if (category !== null && (!Object.hasOwn(FORUM_CATEGORIES,category) || category === 'issues')) throw new HttpError(400,'Unknown category.')
     const posts = (await db.prepare(`SELECT p.id,p.thread_id,p.created_at,u.username,u.avatar_id AS avatar,p.user_id='${SYSTEM_AUTHOR}' AS official,t.title,COALESCE(t.section,t.category) AS category,t.machine,
-      (SELECT CAST(COUNT(*)/30 AS INTEGER) FROM forum_posts preceding WHERE preceding.thread_id=t.id AND (preceding.created_at<p.created_at OR (preceding.created_at=p.created_at AND preceding.rowid<p.rowid))) AS page
+      ${postPage()} AS page
       FROM forum_posts p JOIN forum_threads t ON t.id=p.thread_id JOIN users u ON u.id=p.user_id
       WHERE p.id IN (SELECT m.post_id FROM forum_media m WHERE m.removed=0 AND m.post_id IS NOT NULL)
       AND p.hidden=0 AND t.hidden=0 AND t.category<>'issues' AND (? IS NULL OR t.machine=?) AND (? IS NULL OR COALESCE(t.section,t.category)=?)
@@ -200,17 +199,17 @@ export async function forum(request: Request, db: Database, user: User|null, adm
         EXISTS(SELECT 1 FROM forum_bookmarks b WHERE b.thread_id=t.id AND b.user_id=?) AS bookmarked,
         EXISTS(SELECT 1 FROM forum_reactions r WHERE r.user_id=? AND r.post_id=${OPENING_POST}) AS voted${reader?','+FIRST_UNREAD_FIELDS:''}
         FROM forum_threads t JOIN users u ON u.id=t.user_id ${reader?UNREAD_JOINS+' '+FIRST_UNREAD_JOIN:''} WHERE t.id=?`).bind(user?.id??null,user?.id??null,user?.id??null,...(reader?[reader,reader]:[]),thread.id).first<Record<string,unknown>&{following:number;bookmarked:number;voted:number;first_unread_id?:string|null;first_unread_page?:number|null}>(),
-      db.prepare(`SELECT p.*,u.username,u.avatar_id AS avatar,u.display_name AS displayName,(SELECT COUNT(*) FROM forum_reactions r WHERE r.post_id=p.id) AS likes,EXISTS(SELECT 1 FROM forum_reactions r WHERE r.post_id=p.id AND r.user_id=?) AS liked,${maintainer.sql} AS maintainer FROM forum_posts p JOIN users u ON u.id=p.user_id WHERE p.thread_id=? AND p.hidden<2 ORDER BY p.created_at,p.rowid LIMIT 31 OFFSET ?`).bind(user?.id??'',...maintainer.values,thread.id,page(url)*30).all<{id:string;user_id:string;hidden:number;body:string;username:string;avatar:string|null;displayName:string;created_at:string;edited_at:string|null;likes:number;liked:number;maintainer:number}>(),
+      db.prepare(`SELECT p.*,u.username,u.avatar_id AS avatar,u.display_name AS displayName,(SELECT COUNT(*) FROM forum_reactions r WHERE r.post_id=p.id) AS likes,EXISTS(SELECT 1 FROM forum_reactions r WHERE r.post_id=p.id AND r.user_id=?) AS liked,${maintainer.sql} AS maintainer FROM forum_posts p JOIN users u ON u.id=p.user_id WHERE p.thread_id=? AND ${onThreadPage('p')} ORDER BY p.created_at,p.rowid LIMIT ${POSTS_PER_PAGE+1} OFFSET ?`).bind(user?.id??'',...maintainer.values,thread.id,page(url)*POSTS_PER_PAGE).all<{id:string;user_id:string;hidden:number;body:string;username:string;avatar:string|null;displayName:string;created_at:string;edited_at:string|null;likes:number;liked:number;maintainer:number}>(),
     ])
     if(!details)throw new HttpError(404,'Thread not found.')
     const {following:followed,bookmarked:saved,voted,first_unread_id:unreadId,first_unread_page:unreadPage,...summary}=details
-    const posts=pagePosts.results,following=!!followed,bookmarked=!!saved,last=posts.slice(0,30).at(-1)
+    const posts=pagePosts.results.slice(0,POSTS_PER_PAGE),following=!!followed,bookmarked=!!saved,last=posts.at(-1)
     if(reader&&last)await recordThreadRead(db,reader,thread.id,last.id).run()
     const request=(thread.section??thread.category)==='requests'
     const canSetRequestStatus=request&&!!user?.email_verified&&!user.suspended&&(admin||await maintainsModule(db,thread.module_id,user.id))
-    const members = posts.slice(0,30).filter(post=>!post.hidden&&post.user_id!==SYSTEM_AUTHOR).map(post=>post.user_id)
-    const [attachments,roles,betaTesters,badges] = await Promise.all([postAttachments(db,posts.slice(0,30).filter(post=>admin||!post.hidden).map(post=>post.id)),memberRoles(db,members),betaTesterIds(db,members),contributionBadges(db,members,env)])
-    return response({thread:summary,posts:posts.slice(0,30).map(post=>({attachments:attachments.get(post.id)??[],canRemoveMedia:!post.hidden&&post.user_id===user?.id&&!!user?.email_verified,id:post.id,body:post.hidden&&!admin?'':post.body,username:post.hidden&&!admin?null:post.username,avatar:post.hidden&&!admin?null:post.avatar,displayName:post.hidden&&!admin?null:post.displayName,created_at:post.created_at,edited_at:post.edited_at,hidden:post.hidden,likes:post.hidden?0:post.likes,liked:!post.hidden&&!!post.liked,canEdit:!thread.locked&&!post.hidden&&post.user_id===user?.id&&!!user?.email_verified,official:post.user_id===SYSTEM_AUTHOR,maintainer:!post.hidden&&!!post.maintainer,contributions:post.hidden?undefined:publicContributions(badges.get(post.user_id),roles.get(post.user_id)),role:roles.get(post.user_id)??null,betaTester:betaTesters.has(post.user_id),...(admin?{user_id:post.user_id}:{})})),configuration:thread.configuration_json?JSON.parse(thread.configuration_json):null,issue:thread.issue_json?JSON.parse(thread.issue_json):null,following,bookmarked,voted:!!voted,canSetRequestStatus,hasMore:posts.length>30,...(reader?{firstUnread:unreadId?{id:unreadId,page:unreadPage??0}:null}:{})})
+    const members = posts.filter(post=>!post.hidden&&post.user_id!==SYSTEM_AUTHOR).map(post=>post.user_id)
+    const [attachments,roles,betaTesters,badges] = await Promise.all([postAttachments(db,posts.filter(post=>admin||!post.hidden).map(post=>post.id)),memberRoles(db,members),betaTesterIds(db,members),contributionBadges(db,members,env)])
+    return response({thread:summary,posts:posts.map(post=>({attachments:attachments.get(post.id)??[],canRemoveMedia:!post.hidden&&post.user_id===user?.id&&!!user?.email_verified,id:post.id,body:post.hidden&&!admin?'':post.body,username:post.hidden&&!admin?null:post.username,avatar:post.hidden&&!admin?null:post.avatar,displayName:post.hidden&&!admin?null:post.displayName,created_at:post.created_at,edited_at:post.edited_at,hidden:post.hidden,likes:post.hidden?0:post.likes,liked:!post.hidden&&!!post.liked,canEdit:!thread.locked&&!post.hidden&&post.user_id===user?.id&&!!user?.email_verified,official:post.user_id===SYSTEM_AUTHOR,maintainer:!post.hidden&&!!post.maintainer,contributions:post.hidden?undefined:publicContributions(badges.get(post.user_id),roles.get(post.user_id)),role:roles.get(post.user_id)??null,betaTester:betaTesters.has(post.user_id),...(admin?{user_id:post.user_id}:{})})),configuration:thread.configuration_json?JSON.parse(thread.configuration_json):null,issue:thread.issue_json?JSON.parse(thread.issue_json):null,following,bookmarked,voted:!!voted,canSetRequestStatus,hasMore:pagePosts.results.length>POSTS_PER_PAGE,...(reader?{firstUnread:unreadId?{id:unreadId,page:unreadPage??0}:null}:{})})
   }
   const member = needMember(user)
   await throttle(db,'forum:'+member.id,60)
@@ -231,31 +230,35 @@ export async function forum(request: Request, db: Database, user: User|null, adm
     else if(body.configuration!==undefined)throw new HttpError(400,'Shared configurations belong in the configurations category.')
     const configMachine = config ? config.device ?? 'octatrack' : null
     if (configMachine && ((machine && machine !== configMachine) || (moduleMachine && moduleMachine !== configMachine))) throw new HttpError(400,'The configuration belongs to a different machine.')
-    const media = await attachMedia(db,member.id,postId,body.attachments)
-    await db.batch([
-      db.prepare('INSERT INTO forum_threads(id,user_id,title,category,section,machine,module_id,configuration_json) VALUES(?,?,?,?,?,?,?,?)').bind(id,member.id,title,['introductions','showcase','requests','tutorials'].includes(body.category)?'general':body.category,['introductions','showcase','requests','tutorials'].includes(body.category)?body.category:null,machine ?? moduleMachine ?? configMachine,module,config?JSON.stringify(config):null),
-      db.prepare('INSERT INTO forum_posts(id,thread_id,user_id,body) VALUES(?,?,?,?)').bind(postId,id,member.id,content),
-      ...media,
-      db.prepare('INSERT INTO forum_follows(thread_id,user_id) VALUES(?,?)').bind(id,member.id),
+    const media = attachMedia(db,member.id,postId,body.attachments)
+    const result = await db.batch([
+      db.prepare(`INSERT INTO forum_threads(id,user_id,title,category,section,machine,module_id,configuration_json) SELECT ?,?,?,?,?,?,?,? WHERE ${media.condition}`).bind(id,member.id,title,['introductions','showcase','requests','tutorials'].includes(body.category)?'general':body.category,['introductions','showcase','requests','tutorials'].includes(body.category)?body.category:null,machine ?? moduleMachine ?? configMachine,module,config?JSON.stringify(config):null,...media.values),
+      db.prepare('INSERT INTO forum_posts(id,thread_id,user_id,body) SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM forum_threads WHERE id=?)').bind(postId,id,member.id,content,id),
+      ...media.statements,
+      db.prepare('INSERT INTO forum_follows(thread_id,user_id) SELECT ?,? WHERE EXISTS(SELECT 1 FROM forum_posts WHERE id=?)').bind(id,member.id,postId),
       ...notifyMentions(db,content,id,postId,member.id),
     ])
+    if (!(result[0] as {meta:{changes:number}}).meta.changes) throw missingAttachment()
     return response({id},201)
   }
   if ((match=path.match(/^\/api\/forum\/threads\/([a-zA-Z0-9-]+)\/(replies|follow|bookmark|status|vote|request-status)$/))) {
     const thread = await threadById(db,match[1],false), action=match[2]
     if(action==='replies'&&request.method==='POST'){
       if(thread.locked)throw new HttpError(409,'This thread is locked.')
-      const text=cleanBody(body.body),id=crypto.randomUUID(),media=await attachMedia(db,member.id,id,body.attachments)
+      const text=cleanBody(body.body),id=crypto.randomUUID(),media=attachMedia(db,member.id,id,body.attachments)
       const result=await db.batch([
-        db.prepare('INSERT INTO forum_posts(id,thread_id,user_id,body) SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM forum_threads WHERE id=? AND locked=0 AND hidden=0)').bind(id,thread.id,member.id,text,thread.id),
-        ...media,
+        db.prepare(`INSERT INTO forum_posts(id,thread_id,user_id,body) SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM forum_threads WHERE id=? AND locked=0 AND hidden=0) AND ${media.condition}`).bind(id,thread.id,member.id,text,thread.id,...media.values),
+        ...media.statements,
         db.prepare('UPDATE forum_threads SET updated_at=CURRENT_TIMESTAMP WHERE id=? AND EXISTS(SELECT 1 FROM forum_posts WHERE id=?)').bind(thread.id,id),
         ...notifyMentions(db,text,thread.id,id,member.id),
         notifyReplies(db,thread.id,id,member.id),
         db.prepare('INSERT INTO forum_follows(thread_id,user_id) SELECT ?,? WHERE EXISTS(SELECT 1 FROM forum_posts WHERE id=?) ON CONFLICT DO NOTHING').bind(thread.id,member.id,id),
       ])
-      if(!(result[0] as {meta:{changes:number}}).meta.changes)throw new HttpError(409,'This thread is locked or unavailable.')
-      const position=await db.prepare('SELECT CAST(COUNT(*)/30 AS INTEGER) AS page FROM forum_posts preceding JOIN forum_posts posted ON posted.id=? WHERE preceding.thread_id=posted.thread_id AND (preceding.created_at<posted.created_at OR (preceding.created_at=posted.created_at AND preceding.rowid<posted.rowid))').bind(id).first<{page:number}>()
+      if (!(result[0] as {meta:{changes:number}}).meta.changes) {
+        if (media.statements.length && !(await threadById(db,thread.id,false)).locked) throw missingAttachment()
+        throw new HttpError(409,'This thread is locked or unavailable.')
+      }
+      const position=await db.prepare(`SELECT ${postPage()} AS page FROM forum_posts p WHERE p.id=?`).bind(id).first<{page:number}>()
       return response({id,page:position?.page??0},201)
     }
     if((action==='follow'||action==='bookmark')&&request.method==='POST'){

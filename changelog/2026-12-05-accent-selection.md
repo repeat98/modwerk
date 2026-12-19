@@ -1,0 +1,1 @@
+Selected text now shows in Modwerk's own colours across the site: a cream highlight with dark ink text instead of the browser's blue, and an ink highlight on the paper of module sleeves. The FAQ uses the same highlight as every other page.

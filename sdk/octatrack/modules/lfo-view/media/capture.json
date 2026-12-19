@@ -1,0 +1,51 @@
+{
+  "firmware": "1.40C",
+  "imageSha256": "00b8e72d240e121f8ce912f827a90d4fb83f461b3d734b453d4d0e0a41f3a4c6",
+  "packageSha256": "d7ce0cb727a6ccdefd935762aad442280e45de9492d0cd995aa84176ef671ce3",
+  "capturedOn": "2026-12-11",
+  "method": "hardware",
+  "setup": "The developer's MKII over USB, 11 December 2026: a development twin of Modwerk base 0.8.6 (MAIN SHA-256 in imageSha256) booted from RAM, LFO View 0.1.0-experimental installed alone as a 120-second trial (package SHA-256 d7ce0cb7…), the developer's scratch project in bank H, Part 1, LFO VIEW ON. The unit's LCD framebuffer read over USB (device-send png step), 256 x 128, two pixels a dot. The trial rolled back and the Part was reloaded.",
+  "plan": [
+    "LFO VIEW already ON (set in the developer's trial)",
+    "T1",
+    "SRC",
+    "DOWN held + A +48 (LFO 2 and 3 depth)",
+    "PLAY",
+    "capture ot-src-dial.png",
+    "STOP",
+    "FUNC + LFO (LFO SETUP, LFO 1 on DEL SEND)",
+    "YES",
+    "capture ot-yes-jump.png",
+    "PROJ (MODWERK, SETTINGS)",
+    "YES",
+    "YES",
+    "capture ot-setting-on.png",
+    "NO",
+    "NO",
+    "NO",
+    "Animations (60-second trials, LFO 2 at SPD 0 DEP 26, LFO 3 at SPD 76 DEP 0, MULT 8x and 16x, set by hand first):",
+    "LFO VIEW set OFF, T1 SRC; capture each step: PROJ (opens on MODWERK > SETTINGS), YES, YES, DOWN, YES, NO, NO, NO: ot-setting-on.webp",
+    "T1 SRC; DOWN held + A +1 x19, released; UP held + A +1 x13, released; a capture every 90-110 ms: ot-src-depth-speed.webp",
+    "T1 SRC; FUNC + LFO, UP x3 (LFO 1), YES; a capture every 65 ms through the name's flash: ot-yes-jump.webp"
+  ],
+  "files": {
+    "ot-setting-on.png": "44048d3ddcf2f8fdf743f5c8b85d299810df2146fe909e8eb731be85f0a2844a",
+    "ot-src-dial.png": "93e6a6775d5e97e295d2c0ad0a1f4aafd295ed5aa4d6bc325956e8c781098682",
+    "ot-yes-jump.png": "2c29bc18b186a22251830ee2773cbc2fdafb47ee2f88a36d308dc1d1912897c7",
+    "ot-setting-on.webp": "71bf22626dbd6575c7d8a2bd74258e4435af1aa1eb814c772478e4cf2bbf0cad",
+    "ot-src-depth-speed.webp": "b712da24e30ddc47e4a05b052781aee2db4f7340e137faa74b2533ae0cccfb80",
+    "ot-yes-jump.webp": "584e3998cbccddad4a3f5354526b85c07deaba71d30aaeb744d88d466b4b229c"
+  },
+  "stills": {
+    "capturedOn": "2026-12-17",
+    "moduleVersion": "0.1.1-experimental",
+    "packageSha256": "a0aab6dd18cbe66bfb4dd2e137a1b3bcaf005f9de8ee0abaddb396f7eb9a194b",
+    "setup": "The developer's MKII over USB, 17 December 2026: a development twin of Modwerk base 0.8.6 (MAIN SHA-256 in imageSha256) booted from RAM, LFO View 0.1.1-experimental installed alone in RAM trials (package SHA-256 a0aab6dd…), the developer's scratch project in bank H, Part 1, LFO VIEW ON. The unit's LCD framebuffer read over USB (device-send png step), 256 x 128, two pixels a dot. Each trial rolled back; Part 1 was put back byte for byte.",
+    "plan": [
+      "PROJ, MODWERK > SETTINGS, YES, YES (LFO VIEW, ON): capture ot-setting-on.png",
+      "T1, SRC, DOWN held + A +48 (LFO 3 depth): capture ot-src-dial.png",
+      "FX2, DOWN held + D +48 (LFO 1 depth), FUNC + LFO, UP x3 (LFO 1), YES: capture ot-yes-jump.png",
+      "DOWN held + D -48 on FX2, DOWN held + A -48 on SRC"
+    ]
+  }
+}

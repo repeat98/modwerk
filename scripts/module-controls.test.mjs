@@ -47,5 +47,9 @@ describe('each knob drawn as what it holds', () => {
     expect(widgetProblems([param(6, 'COLUN', 'stepped', 2, ['OFF', 'ON'], true)])).toEqual([
       'slot 6 (COLUN): the mode select names itself with its value, so OFF / ON leaves it without a name; use words that say what each mode is (FREE / BEAT, NOTE / COLUN)'])
     expect(widgetProblems([param(6, 'COLUN', 'stepped', 2, ['NOTE', 'COLUN'], true), param(7, 'HOLD', 'stepped', 2, ['OFF', 'ON'])])).toEqual([])
+    // the mode select's word stands in its five-letter name field; a select that is not the mode keeps its own name
+    expect(widgetProblems([param(6, 'DECK', 'stepped', 4, ['STUDIO', 'HOME', 'POCKET', 'VHS'], true)])).toEqual([
+      'slot 6 (DECK): the mode select shows its value\'s word in its five-letter name field, so STUDIO / POCKET are cut to STUDI / POCKE; use words of at most five letters'])
+    expect(widgetProblems([param(6, 'DECK', 'stepped', 4, ['HIFI', 'HOME', 'POCKT', 'VHS'], true), param(7, 'KIND', 'stepped', 2, ['STUDIO', 'HOME'])])).toEqual([])
   })
 })

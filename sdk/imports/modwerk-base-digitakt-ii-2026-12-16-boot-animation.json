@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "kind": "elekloader-catalog",
+  "revision": "modwerk-base-digitakt-ii-2026-12-16-boot-animation",
+  "about": "Modwerk Digitakt II 0.3.1 for OS 1.17. The original boot animation is the default. Choose Modwerk’s Spiral in Settings. Supports the same 14 optional USB effects as 0.3.0.",
+  "cores": [
+    {
+      "file": "modwerk-base-digitakt-ii-7747115e.elemod",
+      "sha256": "7747115eba41c483227c83c010275c09f96d943d33446ed4bc435f9465d943cd",
+      "id": "core",
+      "version": "1.1",
+      "device": "digitakt-mk2",
+      "os": "1.17",
+      "license": "GPL-2.0-or-later",
+      "source": {
+        "repo": "repeat98/modwerk",
+        "commit": "9efa4516f06aa9438093fd7706ac0d94497ab1ad",
+        "path": "sdk/imports/packages/modwerk-base-digitakt-ii/modwerk-base-digitakt-ii-7747115e.elemod"
+      }
+    }
+  ],
+  "mods": []
+}

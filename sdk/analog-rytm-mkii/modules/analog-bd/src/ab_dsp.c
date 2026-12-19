@@ -349,13 +349,20 @@ void ab_init(struct ab_voice *s, int model)
 
 void ab_trig(struct ab_voice *s)
 {
+    /* Every hit starts from a voice at rest, so a hit on a voice that still sounds plays the
+     * same as one after silence: nothing of the last hit carries over (the 808's TONE filter,
+     * the 909's thump, click and noise, the desk, the slews). The block's settings stay: they
+     * follow the knobs alone. */
+    for (unsigned i = 0; i < sizeof s->v; i++)
+        ((uint8_t *)&s->v)[i] = 0;
+    s->lb = s->m2 = 0;
+    s->seeded = s->noise_on = s->tails_on = 0;
     if (s->model == AB_909) {
-        /* the model works the block's shape scale out before the hit, from where the last
-         * one left the body; and after a rest the slews start at their targets */
+        s->v.a.pp = CLK_N;          /* no click table until DCLK */
+        /* the model works the block's shape scale out before the hit, from where the body
+         * is: at rest */
         s->v.a.lr = shape_lr(s);
-        if (s->cnt >= NIDLE && s->v.a.m < MREST)   /* at rest (render909 also clears it) */
-            s->seeded = 0;
-        s->v.a.lcg = SEED;          /* FIXD on: every hit opens identically */
+        s->v.a.lcg = SEED;         /* FIXD on: every hit opens identically */
         s->v.a.ep = KEBASE;
         s->v.a.o = 0;
         s->v.a.m = QMAX;

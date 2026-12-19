@@ -1,0 +1,1 @@
+Site: maintainers no longer get an email for every single bookmark of their modules. A bookmark still shows in the bell; the email digest only mentions bookmarks when a module reaches a bookmark milestone (10, 25 and so on). The email setting now reads "Comments, ratings and bookmark milestones on modules you maintain".

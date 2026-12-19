@@ -39,6 +39,31 @@ async function delayedBody() {
   return finish
 }
 describe('regular-member collector consent and account boundaries', () => {
+  it('stops active and queued DT2 uploads even if saving the narrower permission fails', async () => {
+    version = (await import('./octatrack-diagnostics-contract')).DT2_STATUS_VERSION
+    await collect()
+    const send = store.dt2Reporter()!
+    const sample = { event: 'dt2_status', machine: 'digitakt-ii', phase: 'ready',
+      set: { crc: 7, bytes: 92 }, dt2: { signal: 'connected', ticks: 11, ageSeconds: 0 } } as const
+    let finish!: (value: Response) => void
+    mocked.fetch.mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
+    send(sample)
+    send(sample)
+    const active = mocked.fetch.mock.calls[0][1].signal
+    mocked.request.mockRejectedValueOnce(new Error('offline'))
+    expect(await store.changeDiagnosticSharing(true)).toBe(false)
+    expect(store.diagnosticPreference().error).toMatch(/stopped on this page/)
+    expect(active.aborted).toBe(true)
+    expect(store.dt2Reporter()).toBeUndefined()
+    send(sample)
+    finish(Response.json({stored:false}))
+    await flush()
+    expect(mocked.fetch).toHaveBeenCalledOnce()
+    emit()
+    await flush()
+    expect(mocked.fetch).toHaveBeenCalledTimes(2)
+    expect(JSON.parse(mocked.fetch.mock.calls[1][1].body).data.event).toBe('build_failed')
+  })
   it('keeps sharing under an earlier consent text, asks again only after expiry and keeps the delete button', async () => {
     version = '2026-10-12.2'; await collect()
     expect(store.diagnosticPreference()).toMatchObject({ enabled: true, hasChoice: true, saved: true })
@@ -56,7 +81,7 @@ describe('regular-member collector consent and account boundaries', () => {
     expect(body).toEqual({ version, data: { id: expect.any(String), ...failure(), client: diagnosticClient() } })
     window.dispatchEvent(new ErrorEvent('error', { message: 'PRIVATE filename.bin https://private.test' })); await flush()
     const browser = JSON.parse(String(mocked.fetch.mock.calls[1][1].body))
-    expect(browser).toEqual({ version, data: { id: expect.any(String), event: 'browser_error', phase: 'browser', area: expect.any(String), kind: 'OtherError', client: diagnosticClient() } })
+    expect(browser).toEqual({ version, data: { id: expect.any(String), event: 'browser_error', phase: 'browser', area: expect.any(String), kind: 'NoErrorObject', client: diagnosticClient() } })
     expect(JSON.stringify(mocked.fetch.mock.calls)).not.toContain('PRIVATE')
   })
   it('removes browser/build collection immediately on withdrawal and does not replay failures after re-enable', async () => {

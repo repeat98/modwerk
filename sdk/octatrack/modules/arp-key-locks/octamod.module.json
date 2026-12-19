@@ -370,7 +370,7 @@
     {
       "path": "media/ot-arp-setup.png",
       "captureType": "emulator",
-      "caption": "MIDI ARP SETUP ([FUNC] + [AMP] on a MIDI track) with no trig held: KEY shows the track's own key, OFF.",
+      "caption": "On a MIDI track playing an arpeggio, press REC, then hold FUNC and press AMP for MIDI ARP SETUP.",
       "alt": "MIDI ARP SETUP page with LEN 4 and KEY OFF.",
       "credit": "Modwerk contributors; Elektron Octatrack UI",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -387,7 +387,7 @@
     {
       "path": "media/ot-held-no-lock.png",
       "captureType": "emulator",
-      "caption": "Holding trig 3: the KEY box shows -- because the step has no lock.",
+      "caption": "Hold a trig: KEY shows that step's lock, or -- when it has none.",
       "alt": "MIDI ARP SETUP with a trig held and KEY showing two dashes.",
       "credit": "Modwerk contributors; Elektron Octatrack UI",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -404,7 +404,7 @@
     {
       "path": "media/ot-lock-c-minor.png",
       "captureType": "emulator",
-      "caption": "Still holding trig 3, F turned six detents: the step is locked to C MIN.",
+      "caption": "Still holding the trig, turn F to lock the step's key, here C MIN, until the next locked step.",
       "alt": "MIDI ARP SETUP with KEY showing C MIN.",
       "credit": "Modwerk contributors; Elektron Octatrack UI",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -421,7 +421,7 @@
     {
       "path": "media/ot-held-f-dorian.png",
       "captureType": "emulator",
-      "caption": "Holding trig 5, locked earlier: the KEY box shows its lock, F DOR.",
+      "caption": "Lock another step, here F DOR on trig 5, and press PLAY: the arpeggio moves into each step's key.",
       "alt": "MIDI ARP SETUP with KEY showing F DOR.",
       "credit": "Modwerk contributors; Elektron Octatrack UI",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -438,7 +438,7 @@
     {
       "path": "media/ot-shift-pick-note.png",
       "captureType": "emulator",
-      "caption": "Holding a trig, D turned to N4: the KEY box shows the picked arp note; -- means it is not moved yet.",
+      "caption": "To move one arp note on a trig, hold the trig and turn D to pick the note, here N4.",
       "alt": "MIDI ARP SETUP with KEY showing N4 over two dashes.",
       "credit": "Modwerk contributors; Elektron Octatrack UI",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -455,7 +455,7 @@
     {
       "path": "media/ot-shift-plus-one.png",
       "captureType": "emulator",
-      "caption": "E turned one detent up: the trig's 4th arp note plays one step of the key higher.",
+      "caption": "Turn E one detent up and that note plays one step of the key higher.",
       "alt": "MIDI ARP SETUP with KEY showing N4 over +1.",
       "credit": "Modwerk contributors; Elektron Octatrack UI",
       "license": "LicenseRef-OT-UI-Documentation",

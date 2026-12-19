@@ -1,0 +1,1233 @@
+{
+  "schema": 1,
+  "device": "model-cycles",
+  "os": "1.13",
+  "about": "The stock sites the Modwerk Model:Cycles base owns as hooks, and its tables, in the Octatrack registry's format (sdk/machines/octatrack/events.json). The base is Modwerk's own source: its core (core/core.s, core-mc/boot.s) dispatches hooks 0-4 at the sites below, and Modwerk's key-leds.s, which dispatches hook 5. A call hook has no fixed room: the linker puts every subscriber in its table. From index 4 on, an entry is also a hook index of the runtime loader (events.py generates its header): the call hooks take no runtime package yet (room 0), and the table mw_machines (6) takes the records machine modules contribute from their runtime packages, read by the base's machines.c and machines.s at the sites it owns. Modules subscribe or contribute and never patch these sites. Addresses, lengths and SHA-256 guards only, no stock bytes. Adding a hook or table is one reviewed entry at the end; released indices are never renumbered.",
+  "events": [
+    {
+      "event": "ev_tick",
+      "index": 0,
+      "kind": "call",
+      "site": "0x400075f0",
+      "length": 6,
+      "guard": "905f211dc8443c388043cf38112866e76f0b2c25d4cab9c01b93cb427e43713a",
+      "prototype": "void f(void *ctrl)",
+      "when": "the UI compose check, about 30 times a second, before stock's own check",
+      "context": "UI task, about 30 times a second: no audio-rate work; call firmware only from the UI routines core.h names",
+      "contract": "Set *((unsigned char *)ctrl + 0x20) = 1 to ask for a redraw. Not a clock: timing follows the instrument's transport.",
+      "order": "lower first, then module id; 10-90 as Elekloader's mods use them",
+      "subscribers": []
+    },
+    {
+      "event": "ev_draw",
+      "index": 1,
+      "kind": "call",
+      "site": "0x4000765c",
+      "length": 6,
+      "guard": "51f1819c6c3a0c516407638048ba448ed727f193756e252f5b573605a285fc63",
+      "prototype": "void f(void *bmp, void *ctrl)",
+      "when": "after the OS has composed the 128x64 frame",
+      "context": "UI task, about 30 times a second: no audio-rate work; call firmware only from the UI routines core.h names",
+      "contract": "Draw over the frame with fw_fill and fw_text; y = 0 is the bottom row. Stock's outputs are kept.",
+      "order": "lower first, then module id; a later handler draws over an earlier one",
+      "subscribers": []
+    },
+    {
+      "event": "ev_key",
+      "index": 2,
+      "kind": "call",
+      "site": "0x4000817a",
+      "length": 6,
+      "guard": "b1f232778dac92307182d0f8b57841c85d248d460700f04c5c3b5b55fbe9e314",
+      "prototype": "int f(void *brain, void *ev)",
+      "when": "each key event, before stock's key dispatch",
+      "context": "UI task, about 30 times a second: no audio-rate work; call firmware only from the UI routines core.h names",
+      "contract": "Return nonzero to take the event: no later handler and not stock sees it. ev+12 is the key id, ev+16 its flags. Declare every gesture a handler takes in the module's claims.",
+      "order": "lower first, then module id; the first nonzero result ends the dispatch",
+      "subscribers": []
+    },
+    {
+      "event": "ev_enc",
+      "index": 3,
+      "kind": "call",
+      "site": "0x400081ce",
+      "length": 6,
+      "guard": "2e675b2b0cf71462c7a39e74041eb2d05b3e06035d762e50e83baa9c332ca844",
+      "prototype": "int f(void *brain, void *ev)",
+      "when": "each knob turn, before stock's encoder dispatch",
+      "context": "UI task, about 30 times a second: no audio-rate work; call firmware only from the UI routines core.h names",
+      "contract": "Return nonzero to take the turn: no later handler and not stock sees it. ev+12 is the knob, ev+16 the delta.",
+      "order": "lower first, then module id; the first nonzero result ends the dispatch",
+      "subscribers": []
+    },
+    {
+      "event": "ev_boot",
+      "index": 4,
+      "kind": "call",
+      "site": "0x4000052c",
+      "length": 8,
+      "guard": "5880e46db520311a258ed2b990a1fa89bd4e7a65c18d550c30e88fa9c81ecd11",
+      "prototype": "void f(void)",
+      "when": "once at boot, after the mods' RAM image is copied, their .bss cleared and the instruction and branch caches invalidated, before the OS starts",
+      "context": "supervisor mode, interrupts off, data cache off: no firmware routine may be called, and only the mods' own RAM is written",
+      "contract": "Fill tables the OS reads while it starts. The OS clears its own .bss right after.",
+      "order": "lower first, then module id",
+      "subscribers": []
+    },
+    {
+      "event": "ev_key_leds",
+      "index": 5,
+      "kind": "call",
+      "site": "0x40006a6e",
+      "length": 6,
+      "guard": "9f48a2517e97304835d43b3bed1fea7eb50c134ed6b74c21e3bd9776e84aa3e8",
+      "prototype": "void f(void *mgr)",
+      "when": "every key-LED frame, after the frame clears the LEDs and before the stock views set theirs",
+      "context": "UI task, while the view controller's byte +0x21 is set: short, no blocking firmware call",
+      "contract": "Set an LED with fw_led_set(mgr, led, state): state 2 lights it, 1 turns it off; TRIG n is LED n. The first setter of an LED wins, so a handler's LED stays over the stock views'. A module whose LEDs change asks for a frame by setting *((unsigned char *)ctrl + 0x21) = 1 in its ev_tick handler.",
+      "order": "lower first, then module id; 10-90 as Elekloader's mods use them",
+      "subscribers": []
+    },
+    {
+      "event": "mw_machines",
+      "index": 6,
+      "kind": "table",
+      "site": null,
+      "length": 0,
+      "record": 120,
+      "room": 8,
+      "declaration": "struct mw_machine_knob {\n    const char *name;               /* the long name the knob's popup shows: one word of 7 letters a line (\"Detune\") */\n    const char *label;              /* four letters at most (\"DET\") */\n    uint8_t def;                    /* its default, 0 .. 127 */\n    uint8_t pad[3];\n};\n\nstruct mw_machine_param {\n    const char *name;               /* 0: no such param; else the popup's long name, as a knob's */\n    const char *label;              /* four letters at most */\n    uint8_t def, min, max;          /* 0 .. 127, min <= def <= max */\n    uint8_t display;                /* MW_PARAM_NUMBER, MW_PARAM_BIPOLAR, MW_PARAM_SWITCH or MW_PARAM_HIDDEN */\n};\n\nstruct mw_machine {\n    uint16_t abi;                  /* MW_MACHINE_ABI */\n    uint8_t slot;                   /* 6 .. 13 */\n    uint8_t image;                  /* the stock picture it borrows while pictures is 0: 0 KICK .. 5 CHORD */\n    const char *name;               /* the MACHINES list's name, 7 letters at most (\"MAXSAW\") */\n    const void *const *pictures;    /* 0, or its own three sprites (28-byte Bitmaps, each 0 for the borrowed one):\n                                       the MACHINES card 48 x 33, the icon 34 x 34, the track icon 25 x 22 */\n    struct mw_machine_knob knobs[4];/* COLOR, SHAPE, SWEEP, CONTOUR */\n    uint8_t decay;                  /* Amp Decay's default, 0 .. 127 */\n    uint8_t pad[3];\n    void (*update)(int32_t pmod, char *voice, const char *params);\n    void (*render)(int32_t *out, char *voice);\n    struct mw_machine_param params[MW_MACHINE_PARAMS];   /* P1 .. P4 (see struct mw_machine_param) */\n};",
+      "when": "the voice loop calls an added slot's update and render each block; the MACHINES list, the wheel, the setter, the knobs and the icons read the slot; the base copies a record's names and defaults at the next UI tick after the loader changes the row",
+      "context": "update and render in the audio interrupt: short, no firmware call that can block; the strings and pictures are read on the UI task while the module is installed",
+      "contract": "Contribute one struct mw_machine (include/mc/machine.h) from a runtime package and claim its slot as machine:<slot>: slots 6-13, the first record for a slot in the row wins. The base gives every slot its descriptors from boot on (SNARE's, field 6, with the record's names and defaults) and keeps every bound at fourteen machines, so no stock code changes when a module comes or goes. A slot no record fills reads \"----\", draws no picture on the MACHINES card and stays silent; a sound keeps its machine byte and plays again once the module is back. The wheel and the machine setter reach only the stock machines and the filled slots; \"Algorithm\" (p-locks, CC 70) goes up to the highest filled slot. Without a record every stock flow is as it was. A record's params P1-P4 (struct mw_machine_param; a name of 0: none) are k 23-26 of the track's sound: MACHINES held + COLOR, SHAPE, SWEEP or CONTOUR turns them (also with FUNC, TRACK, a trig held and LFO), MIDI CC 20-23 set them, the popup shows the selected track's machine's names and ranges, and a knob without a param shows \"---\" and changes nothing. A track that changes to the machine takes their defs. The base saves them in record slots 24-27 as they are, an LFO's or velocity's destination on them in record slot 4's low byte, and moves the pattern's p-locks of k 23-32 onto rows of their own. A machine reads them in update's params (mw_machine_param) and holds each to its range. MW_PARAM_HIDDEN keeps a word with no knob, LFO or p-lock; CC 20-23 still reach it. Where the stock OS reads a machine, an added one is saved as CHORD: a sound record keeps the real number in slot 0, a pattern keeps the real machine locks in a p-lock row of index 33, which stock drops; the base puts both back on a load. On the stock OS such a track plays CHORD.",
+      "order": "lower first, then module id: the first record for a slot wins",
+      "subscribers": [],
+      "sites": [
+        {
+          "site": "0x4000a94c",
+          "length": 6,
+          "guard": "f23f976c5333466e374316a1483062d5c27d5c567c5b33d4b6178f01c63b6cf1",
+          "op": "keep2",
+          "target": "mw_desc",
+          "what": "reference to the descriptors"
+        },
+        {
+          "site": "0x4000b212",
+          "length": 6,
+          "guard": "f23f976c5333466e374316a1483062d5c27d5c567c5b33d4b6178f01c63b6cf1",
+          "op": "keep2",
+          "target": "mw_desc",
+          "what": "reference to the descriptors"
+        },
+        {
+          "site": "0x4000b234",
+          "length": 6,
+          "guard": "f23f976c5333466e374316a1483062d5c27d5c567c5b33d4b6178f01c63b6cf1",
+          "op": "keep2",
+          "target": "mw_desc",
+          "what": "reference to the descriptors"
+        },
+        {
+          "site": "0x4000b3ea",
+          "length": 6,
+          "guard": "f23f976c5333466e374316a1483062d5c27d5c567c5b33d4b6178f01c63b6cf1",
+          "op": "keep2",
+          "target": "mw_desc",
+          "what": "reference to the descriptors"
+        },
+        {
+          "site": "0x4000b47c",
+          "length": 6,
+          "guard": "f23f976c5333466e374316a1483062d5c27d5c567c5b33d4b6178f01c63b6cf1",
+          "op": "keep2",
+          "target": "mw_desc",
+          "what": "reference to the descriptors"
+        },
+        {
+          "site": "0x4000b520",
+          "length": 6,
+          "guard": "f23f976c5333466e374316a1483062d5c27d5c567c5b33d4b6178f01c63b6cf1",
+          "op": "keep2",
+          "target": "mw_desc",
+          "what": "reference to the descriptors"
+        },
+        {
+          "site": "0x4000b660",
+          "length": 6,
+          "guard": "f23f976c5333466e374316a1483062d5c27d5c567c5b33d4b6178f01c63b6cf1",
+          "op": "keep2",
+          "target": "mw_desc",
+          "what": "reference to the descriptors"
+        },
+        {
+          "site": "0x4000b6f2",
+          "length": 6,
+          "guard": "f23f976c5333466e374316a1483062d5c27d5c567c5b33d4b6178f01c63b6cf1",
+          "op": "keep2",
+          "target": "mw_desc",
+          "what": "reference to the descriptors"
+        },
+        {
+          "site": "0x4000b78e",
+          "length": 6,
+          "guard": "f23f976c5333466e374316a1483062d5c27d5c567c5b33d4b6178f01c63b6cf1",
+          "op": "keep2",
+          "target": "mw_desc",
+          "what": "reference to the descriptors"
+        },
+        {
+          "site": "0x4001d5ec",
+          "length": 6,
+          "guard": "f23f976c5333466e374316a1483062d5c27d5c567c5b33d4b6178f01c63b6cf1",
+          "op": "keep2",
+          "target": "mw_desc",
+          "what": "reference to the descriptors"
+        },
+        {
+          "site": "0x4001d900",
+          "length": 6,
+          "guard": "f23f976c5333466e374316a1483062d5c27d5c567c5b33d4b6178f01c63b6cf1",
+          "op": "keep2",
+          "target": "mw_desc",
+          "what": "reference to the descriptors"
+        },
+        {
+          "site": "0x4001e030",
+          "length": 6,
+          "guard": "f23f976c5333466e374316a1483062d5c27d5c567c5b33d4b6178f01c63b6cf1",
+          "op": "keep2",
+          "target": "mw_desc",
+          "what": "reference to the descriptors"
+        },
+        {
+          "site": "0x4001f32c",
+          "length": 6,
+          "guard": "f23f976c5333466e374316a1483062d5c27d5c567c5b33d4b6178f01c63b6cf1",
+          "op": "keep2",
+          "target": "mw_desc",
+          "what": "reference to the descriptors"
+        },
+        {
+          "site": "0x40022a82",
+          "length": 6,
+          "guard": "f23f976c5333466e374316a1483062d5c27d5c567c5b33d4b6178f01c63b6cf1",
+          "op": "keep2",
+          "target": "mw_desc",
+          "what": "reference to the descriptors"
+        },
+        {
+          "site": "0x40022b04",
+          "length": 6,
+          "guard": "f23f976c5333466e374316a1483062d5c27d5c567c5b33d4b6178f01c63b6cf1",
+          "op": "keep2",
+          "target": "mw_desc",
+          "what": "reference to the descriptors"
+        },
+        {
+          "site": "0x40029e86",
+          "length": 6,
+          "guard": "f23f976c5333466e374316a1483062d5c27d5c567c5b33d4b6178f01c63b6cf1",
+          "op": "keep2",
+          "target": "mw_desc",
+          "what": "reference to the descriptors"
+        },
+        {
+          "site": "0x4002b436",
+          "length": 6,
+          "guard": "f23f976c5333466e374316a1483062d5c27d5c567c5b33d4b6178f01c63b6cf1",
+          "op": "keep2",
+          "target": "mw_desc",
+          "what": "reference to the descriptors"
+        },
+        {
+          "site": "0x40046d62",
+          "length": 6,
+          "guard": "f23f976c5333466e374316a1483062d5c27d5c567c5b33d4b6178f01c63b6cf1",
+          "op": "keep2",
+          "target": "mw_desc",
+          "what": "reference to the descriptors"
+        },
+        {
+          "site": "0x4004e32c",
+          "length": 6,
+          "guard": "a5c09f54c351c9b4b5f5caf92dc3d461a17cab5596f7940121e2e3b8161957b8",
+          "op": "keep2",
+          "target": "mw_desc",
+          "what": "reference to the descriptors"
+        },
+        {
+          "site": "0x4005a2bc",
+          "length": 6,
+          "guard": "2772f51105e5cdddfef58c5ce883bee9ec2a853012d72816f2d5b67a5adcb26a",
+          "op": "keep2",
+          "target": "mw_rows",
+          "what": "reference to the knob rows"
+        },
+        {
+          "site": "0x4005a2dc",
+          "length": 6,
+          "guard": "7568f81e84794712a607c18e8467347bf9b95655bf4c2bc519af1a3b53c3c5b3",
+          "op": "keep2",
+          "target": "mw_desc",
+          "what": "reference to the descriptors"
+        },
+        {
+          "site": "0x4005a320",
+          "length": 6,
+          "guard": "7ca9ea9ee1ee9cc21dcaec6f1b484dcccf765ce9f22c7d7217ced44480cf82e7",
+          "op": "keep2",
+          "target": "mw_rows",
+          "what": "reference to the knob rows"
+        },
+        {
+          "site": "0x4005a38e",
+          "length": 6,
+          "guard": "7ca9ea9ee1ee9cc21dcaec6f1b484dcccf765ce9f22c7d7217ced44480cf82e7",
+          "op": "keep2",
+          "target": "mw_rows",
+          "what": "reference to the knob rows"
+        },
+        {
+          "site": "0x4005a3a8",
+          "length": 6,
+          "guard": "f19df89374919cb98b4938f000cc6a7e54ab108295d715d670d6958363ecf0c9",
+          "op": "keep2",
+          "target": "mw_ccrows",
+          "what": "reference to the CC rows"
+        },
+        {
+          "site": "0x4005a4f2",
+          "length": 6,
+          "guard": "f23f976c5333466e374316a1483062d5c27d5c567c5b33d4b6178f01c63b6cf1",
+          "op": "keep2",
+          "target": "mw_desc",
+          "what": "reference to the descriptors"
+        },
+        {
+          "site": "0x4005a514",
+          "length": 6,
+          "guard": "f23f976c5333466e374316a1483062d5c27d5c567c5b33d4b6178f01c63b6cf1",
+          "op": "keep2",
+          "target": "mw_desc",
+          "what": "reference to the descriptors"
+        },
+        {
+          "site": "0x4005a536",
+          "length": 6,
+          "guard": "f23f976c5333466e374316a1483062d5c27d5c567c5b33d4b6178f01c63b6cf1",
+          "op": "keep2",
+          "target": "mw_desc",
+          "what": "reference to the descriptors"
+        },
+        {
+          "site": "0x4005a560",
+          "length": 6,
+          "guard": "f23f976c5333466e374316a1483062d5c27d5c567c5b33d4b6178f01c63b6cf1",
+          "op": "keep2",
+          "target": "mw_desc",
+          "what": "reference to the descriptors"
+        },
+        {
+          "site": "0x4005a598",
+          "length": 6,
+          "guard": "f23f976c5333466e374316a1483062d5c27d5c567c5b33d4b6178f01c63b6cf1",
+          "op": "keep2",
+          "target": "mw_desc",
+          "what": "reference to the descriptors"
+        },
+        {
+          "site": "0x4005a5d6",
+          "length": 6,
+          "guard": "f23f976c5333466e374316a1483062d5c27d5c567c5b33d4b6178f01c63b6cf1",
+          "op": "keep2",
+          "target": "mw_desc",
+          "what": "reference to the descriptors"
+        },
+        {
+          "site": "0x4005a608",
+          "length": 6,
+          "guard": "f23f976c5333466e374316a1483062d5c27d5c567c5b33d4b6178f01c63b6cf1",
+          "op": "keep2",
+          "target": "mw_desc",
+          "what": "reference to the descriptors"
+        },
+        {
+          "site": "0x4005a632",
+          "length": 6,
+          "guard": "f23f976c5333466e374316a1483062d5c27d5c567c5b33d4b6178f01c63b6cf1",
+          "op": "keep2",
+          "target": "mw_desc",
+          "what": "reference to the descriptors"
+        },
+        {
+          "site": "0x4005a678",
+          "length": 6,
+          "guard": "f6d990a7f551bdcce9fbd20f2df5ec505a62cb57e3c41a7f24d18b689a8d9840",
+          "op": "keep2",
+          "target": "mw_desc",
+          "addend": 8,
+          "what": "reference to the descriptors + 8"
+        },
+        {
+          "site": "0x4005a6b8",
+          "length": 6,
+          "guard": "ff209e94e527f66045b1b435c1c652fa982b9fcebdaad61b4fb4feea0eedf7f3",
+          "op": "keep2",
+          "target": "mw_rows",
+          "what": "reference to the knob rows"
+        },
+        {
+          "site": "0x4005a6ee",
+          "length": 6,
+          "guard": "ff209e94e527f66045b1b435c1c652fa982b9fcebdaad61b4fb4feea0eedf7f3",
+          "op": "keep2",
+          "target": "mw_rows",
+          "what": "reference to the knob rows"
+        },
+        {
+          "site": "0x4005a77c",
+          "length": 6,
+          "guard": "e49052032887791ba11b87851eeb65060210346f754b4607400fd5dc8c3df600",
+          "op": "keep2",
+          "target": "mw_desc",
+          "addend": 32,
+          "what": "reference to the descriptors + 32"
+        },
+        {
+          "site": "0x4005a788",
+          "length": 6,
+          "guard": "144ea60f8567a2f2f9148638da29dafb255abcddb62ee3ab284250971d0b86e9",
+          "op": "keep2",
+          "target": "mw_desc",
+          "addend": 32,
+          "what": "reference to the descriptors + 32"
+        },
+        {
+          "site": "0x4005a7ba",
+          "length": 6,
+          "guard": "f23f976c5333466e374316a1483062d5c27d5c567c5b33d4b6178f01c63b6cf1",
+          "op": "keep2",
+          "target": "mw_desc",
+          "what": "reference to the descriptors"
+        },
+        {
+          "site": "0x4005a7da",
+          "length": 6,
+          "guard": "f23f976c5333466e374316a1483062d5c27d5c567c5b33d4b6178f01c63b6cf1",
+          "op": "keep2",
+          "target": "mw_desc",
+          "what": "reference to the descriptors"
+        },
+        {
+          "site": "0x4005a802",
+          "length": 6,
+          "guard": "f23f976c5333466e374316a1483062d5c27d5c567c5b33d4b6178f01c63b6cf1",
+          "op": "keep2",
+          "target": "mw_desc",
+          "what": "reference to the descriptors"
+        },
+        {
+          "site": "0x4005a824",
+          "length": 6,
+          "guard": "f23f976c5333466e374316a1483062d5c27d5c567c5b33d4b6178f01c63b6cf1",
+          "op": "keep2",
+          "target": "mw_desc",
+          "what": "reference to the descriptors"
+        },
+        {
+          "site": "0x4005a846",
+          "length": 6,
+          "guard": "f23f976c5333466e374316a1483062d5c27d5c567c5b33d4b6178f01c63b6cf1",
+          "op": "keep2",
+          "target": "mw_desc",
+          "what": "reference to the descriptors"
+        },
+        {
+          "site": "0x4005a868",
+          "length": 6,
+          "guard": "f23f976c5333466e374316a1483062d5c27d5c567c5b33d4b6178f01c63b6cf1",
+          "op": "keep2",
+          "target": "mw_desc",
+          "what": "reference to the descriptors"
+        },
+        {
+          "site": "0x4005a910",
+          "length": 6,
+          "guard": "038a1650c518bec8a9bf7f4fdd5857ef7d1fcad5550849d254e2dbd1c9b2339b",
+          "op": "keep2",
+          "target": "mw_ccrows",
+          "what": "reference to the CC rows"
+        },
+        {
+          "site": "0x400a2612",
+          "length": 6,
+          "guard": "39d03c581e1780ba2293bf644f482062dc8a5cc3d3209b67d416f51fb9d30882",
+          "op": "keep2",
+          "target": "mw_names",
+          "what": "reference to the MACHINES names"
+        },
+        {
+          "site": "0x400a7d6a",
+          "length": 6,
+          "guard": "77904b1439cfeba39b2aec9f4845dd128ed3a38618e6fe587ae37559a3a1ba62",
+          "op": "keep2",
+          "target": "mw_update",
+          "what": "reference to the voice loop's update table"
+        },
+        {
+          "site": "0x400a7dc2",
+          "length": 6,
+          "guard": "1341df85b43d1170eefe5b576e876a603bd1c0e6bf05a5579514ba289a902a6a",
+          "op": "keep2",
+          "target": "mw_map",
+          "what": "reference to the voice loop's machine map"
+        },
+        {
+          "site": "0x400a7e14",
+          "length": 6,
+          "guard": "d6af01a7a24d8789be2d6b4cb96b70dc5a17e2b1454027e53702c88982865e78",
+          "op": "keep2",
+          "target": "mw_render",
+          "what": "reference to the voice loop's render table"
+        },
+        {
+          "site": "0x4000a93e",
+          "length": 2,
+          "guard": "aa870ac38e32f49681d224d2edf6f7c6eae585722c65a9ed1c85340c304c133d",
+          "op": "bytes",
+          "new": "7474",
+          "kind": "code",
+          "what": "moveq #76 -> #116: the descriptors"
+        },
+        {
+          "site": "0x4000a95e",
+          "length": 2,
+          "guard": "aa870ac38e32f49681d224d2edf6f7c6eae585722c65a9ed1c85340c304c133d",
+          "op": "bytes",
+          "new": "7474",
+          "kind": "code",
+          "what": "moveq #76 -> #116: the descriptors"
+        },
+        {
+          "site": "0x4000a984",
+          "length": 2,
+          "guard": "f5394f0fc823834e318808b8540ae8f56126ca206e80269530c1599039e7d727",
+          "op": "bytes",
+          "new": "7073",
+          "kind": "code",
+          "what": "moveq #75 -> #115: the descriptors"
+        },
+        {
+          "site": "0x4000aa52",
+          "length": 2,
+          "guard": "f5394f0fc823834e318808b8540ae8f56126ca206e80269530c1599039e7d727",
+          "op": "bytes",
+          "new": "7073",
+          "kind": "code",
+          "what": "moveq #75 -> #115: the descriptors"
+        },
+        {
+          "site": "0x4000b208",
+          "length": 2,
+          "guard": "e3345f5203dd331b729b816d431a6f2051f42d635f05e35f04e044a9a1c818e1",
+          "op": "bytes",
+          "new": "7274",
+          "kind": "code",
+          "what": "moveq #76 -> #116: the descriptors"
+        },
+        {
+          "site": "0x4000b22a",
+          "length": 2,
+          "guard": "e3345f5203dd331b729b816d431a6f2051f42d635f05e35f04e044a9a1c818e1",
+          "op": "bytes",
+          "new": "7274",
+          "kind": "code",
+          "what": "moveq #76 -> #116: the descriptors"
+        },
+        {
+          "site": "0x4000b3e4",
+          "length": 2,
+          "guard": "e3345f5203dd331b729b816d431a6f2051f42d635f05e35f04e044a9a1c818e1",
+          "op": "bytes",
+          "new": "7274",
+          "kind": "code",
+          "what": "moveq #76 -> #116: the descriptors"
+        },
+        {
+          "site": "0x4000b476",
+          "length": 2,
+          "guard": "e3345f5203dd331b729b816d431a6f2051f42d635f05e35f04e044a9a1c818e1",
+          "op": "bytes",
+          "new": "7274",
+          "kind": "code",
+          "what": "moveq #76 -> #116: the descriptors"
+        },
+        {
+          "site": "0x4000b51a",
+          "length": 2,
+          "guard": "e3345f5203dd331b729b816d431a6f2051f42d635f05e35f04e044a9a1c818e1",
+          "op": "bytes",
+          "new": "7274",
+          "kind": "code",
+          "what": "moveq #76 -> #116: the descriptors"
+        },
+        {
+          "site": "0x4000b65a",
+          "length": 2,
+          "guard": "e3345f5203dd331b729b816d431a6f2051f42d635f05e35f04e044a9a1c818e1",
+          "op": "bytes",
+          "new": "7274",
+          "kind": "code",
+          "what": "moveq #76 -> #116: the descriptors"
+        },
+        {
+          "site": "0x4000b6ec",
+          "length": 2,
+          "guard": "e3345f5203dd331b729b816d431a6f2051f42d635f05e35f04e044a9a1c818e1",
+          "op": "bytes",
+          "new": "7274",
+          "kind": "code",
+          "what": "moveq #76 -> #116: the descriptors"
+        },
+        {
+          "site": "0x4000b788",
+          "length": 2,
+          "guard": "e3345f5203dd331b729b816d431a6f2051f42d635f05e35f04e044a9a1c818e1",
+          "op": "bytes",
+          "new": "7274",
+          "kind": "code",
+          "what": "moveq #76 -> #116: the descriptors"
+        },
+        {
+          "site": "0x4000b946",
+          "length": 2,
+          "guard": "f5394f0fc823834e318808b8540ae8f56126ca206e80269530c1599039e7d727",
+          "op": "bytes",
+          "new": "7073",
+          "kind": "code",
+          "what": "moveq #75 -> #115: the descriptors"
+        },
+        {
+          "site": "0x4001d5e2",
+          "length": 2,
+          "guard": "e3345f5203dd331b729b816d431a6f2051f42d635f05e35f04e044a9a1c818e1",
+          "op": "bytes",
+          "new": "7274",
+          "kind": "code",
+          "what": "moveq #76 -> #116: the descriptors"
+        },
+        {
+          "site": "0x4001d8ee",
+          "length": 2,
+          "guard": "f5394f0fc823834e318808b8540ae8f56126ca206e80269530c1599039e7d727",
+          "op": "bytes",
+          "new": "7073",
+          "kind": "code",
+          "what": "moveq #75 -> #115: the descriptors"
+        },
+        {
+          "site": "0x4001d90e",
+          "length": 2,
+          "guard": "f5394f0fc823834e318808b8540ae8f56126ca206e80269530c1599039e7d727",
+          "op": "bytes",
+          "new": "7073",
+          "kind": "code",
+          "what": "moveq #75 -> #115: the descriptors"
+        },
+        {
+          "site": "0x4001e026",
+          "length": 2,
+          "guard": "e3345f5203dd331b729b816d431a6f2051f42d635f05e35f04e044a9a1c818e1",
+          "op": "bytes",
+          "new": "7274",
+          "kind": "code",
+          "what": "moveq #76 -> #116: the descriptors"
+        },
+        {
+          "site": "0x4001f326",
+          "length": 2,
+          "guard": "be8849bfba2800cf2d7c4b42a33b9e4ef1d7215f866832b1924b17952dc98618",
+          "op": "bytes",
+          "new": "7074",
+          "kind": "code",
+          "what": "moveq #76 -> #116: the descriptors"
+        },
+        {
+          "site": "0x40022a7c",
+          "length": 2,
+          "guard": "be8849bfba2800cf2d7c4b42a33b9e4ef1d7215f866832b1924b17952dc98618",
+          "op": "bytes",
+          "new": "7074",
+          "kind": "code",
+          "what": "moveq #76 -> #116: the descriptors"
+        },
+        {
+          "site": "0x40022afe",
+          "length": 2,
+          "guard": "e3345f5203dd331b729b816d431a6f2051f42d635f05e35f04e044a9a1c818e1",
+          "op": "bytes",
+          "new": "7274",
+          "kind": "code",
+          "what": "moveq #76 -> #116: the descriptors"
+        },
+        {
+          "site": "0x40029e78",
+          "length": 2,
+          "guard": "aa870ac38e32f49681d224d2edf6f7c6eae585722c65a9ed1c85340c304c133d",
+          "op": "bytes",
+          "new": "7474",
+          "kind": "code",
+          "what": "moveq #76 -> #116: the descriptors"
+        },
+        {
+          "site": "0x40029e98",
+          "length": 2,
+          "guard": "aa870ac38e32f49681d224d2edf6f7c6eae585722c65a9ed1c85340c304c133d",
+          "op": "bytes",
+          "new": "7474",
+          "kind": "code",
+          "what": "moveq #76 -> #116: the descriptors"
+        },
+        {
+          "site": "0x4002b430",
+          "length": 2,
+          "guard": "e3345f5203dd331b729b816d431a6f2051f42d635f05e35f04e044a9a1c818e1",
+          "op": "bytes",
+          "new": "7274",
+          "kind": "code",
+          "what": "moveq #76 -> #116: the descriptors"
+        },
+        {
+          "site": "0x40046d5c",
+          "length": 2,
+          "guard": "e3345f5203dd331b729b816d431a6f2051f42d635f05e35f04e044a9a1c818e1",
+          "op": "bytes",
+          "new": "7274",
+          "kind": "code",
+          "what": "moveq #76 -> #116: the descriptors"
+        },
+        {
+          "site": "0x4004e31e",
+          "length": 2,
+          "guard": "f5394f0fc823834e318808b8540ae8f56126ca206e80269530c1599039e7d727",
+          "op": "bytes",
+          "new": "7073",
+          "kind": "code",
+          "what": "moveq #75 -> #115: the descriptors"
+        },
+        {
+          "site": "0x4004e3ba",
+          "length": 2,
+          "guard": "be8849bfba2800cf2d7c4b42a33b9e4ef1d7215f866832b1924b17952dc98618",
+          "op": "bytes",
+          "new": "7074",
+          "kind": "code",
+          "what": "moveq #76 -> #116: the descriptors"
+        },
+        {
+          "site": "0x4005a368",
+          "length": 2,
+          "guard": "be8849bfba2800cf2d7c4b42a33b9e4ef1d7215f866832b1924b17952dc98618",
+          "op": "bytes",
+          "new": "7074",
+          "kind": "code",
+          "what": "moveq #76 -> #116: the descriptors"
+        },
+        {
+          "site": "0x4005a4e8",
+          "length": 2,
+          "guard": "e3345f5203dd331b729b816d431a6f2051f42d635f05e35f04e044a9a1c818e1",
+          "op": "bytes",
+          "new": "7274",
+          "kind": "code",
+          "what": "moveq #76 -> #116: the descriptors"
+        },
+        {
+          "site": "0x4005a52c",
+          "length": 2,
+          "guard": "e3345f5203dd331b729b816d431a6f2051f42d635f05e35f04e044a9a1c818e1",
+          "op": "bytes",
+          "new": "7274",
+          "kind": "code",
+          "what": "moveq #76 -> #116: the descriptors"
+        },
+        {
+          "site": "0x4005a556",
+          "length": 2,
+          "guard": "e3345f5203dd331b729b816d431a6f2051f42d635f05e35f04e044a9a1c818e1",
+          "op": "bytes",
+          "new": "7274",
+          "kind": "code",
+          "what": "moveq #76 -> #116: the descriptors"
+        },
+        {
+          "site": "0x4005a582",
+          "length": 2,
+          "guard": "eee8aec14e4676ab858d7d9d5921838baa5282ece53014d6d48b65274ac76dce",
+          "op": "bytes",
+          "new": "7273",
+          "kind": "code",
+          "what": "moveq #75 -> #115: the descriptors"
+        },
+        {
+          "site": "0x4005a5cc",
+          "length": 2,
+          "guard": "e3345f5203dd331b729b816d431a6f2051f42d635f05e35f04e044a9a1c818e1",
+          "op": "bytes",
+          "new": "7274",
+          "kind": "code",
+          "what": "moveq #76 -> #116: the descriptors"
+        },
+        {
+          "site": "0x4005a5fe",
+          "length": 2,
+          "guard": "e3345f5203dd331b729b816d431a6f2051f42d635f05e35f04e044a9a1c818e1",
+          "op": "bytes",
+          "new": "7274",
+          "kind": "code",
+          "what": "moveq #76 -> #116: the descriptors"
+        },
+        {
+          "site": "0x4005a628",
+          "length": 2,
+          "guard": "e3345f5203dd331b729b816d431a6f2051f42d635f05e35f04e044a9a1c818e1",
+          "op": "bytes",
+          "new": "7274",
+          "kind": "code",
+          "what": "moveq #76 -> #116: the descriptors"
+        },
+        {
+          "site": "0x4005a65c",
+          "length": 2,
+          "guard": "be8849bfba2800cf2d7c4b42a33b9e4ef1d7215f866832b1924b17952dc98618",
+          "op": "bytes",
+          "new": "7074",
+          "kind": "code",
+          "what": "moveq #76 -> #116: the descriptors"
+        },
+        {
+          "site": "0x4005a76a",
+          "length": 2,
+          "guard": "eee8aec14e4676ab858d7d9d5921838baa5282ece53014d6d48b65274ac76dce",
+          "op": "bytes",
+          "new": "7273",
+          "kind": "code",
+          "what": "moveq #75 -> #115: the descriptors"
+        },
+        {
+          "site": "0x4005a7aa",
+          "length": 2,
+          "guard": "eee8aec14e4676ab858d7d9d5921838baa5282ece53014d6d48b65274ac76dce",
+          "op": "bytes",
+          "new": "7273",
+          "kind": "code",
+          "what": "moveq #75 -> #115: the descriptors"
+        },
+        {
+          "site": "0x4005a7d0",
+          "length": 2,
+          "guard": "e3345f5203dd331b729b816d431a6f2051f42d635f05e35f04e044a9a1c818e1",
+          "op": "bytes",
+          "new": "7274",
+          "kind": "code",
+          "what": "moveq #76 -> #116: the descriptors"
+        },
+        {
+          "site": "0x4005a7f8",
+          "length": 2,
+          "guard": "e3345f5203dd331b729b816d431a6f2051f42d635f05e35f04e044a9a1c818e1",
+          "op": "bytes",
+          "new": "7274",
+          "kind": "code",
+          "what": "moveq #76 -> #116: the descriptors"
+        },
+        {
+          "site": "0x4005a81a",
+          "length": 2,
+          "guard": "e3345f5203dd331b729b816d431a6f2051f42d635f05e35f04e044a9a1c818e1",
+          "op": "bytes",
+          "new": "7274",
+          "kind": "code",
+          "what": "moveq #76 -> #116: the descriptors"
+        },
+        {
+          "site": "0x4005a83c",
+          "length": 2,
+          "guard": "e3345f5203dd331b729b816d431a6f2051f42d635f05e35f04e044a9a1c818e1",
+          "op": "bytes",
+          "new": "7274",
+          "kind": "code",
+          "what": "moveq #76 -> #116: the descriptors"
+        },
+        {
+          "site": "0x4005a85e",
+          "length": 2,
+          "guard": "e3345f5203dd331b729b816d431a6f2051f42d635f05e35f04e044a9a1c818e1",
+          "op": "bytes",
+          "new": "7274",
+          "kind": "code",
+          "what": "moveq #76 -> #116: the descriptors"
+        },
+        {
+          "site": "0x4005a2b8",
+          "length": 4,
+          "guard": "651cad1d5c459fafd90bb648b8f9e99a5db65c3c5fc98485e794b49dae762b3a",
+          "op": "bytes",
+          "new": "487801c0",
+          "kind": "code",
+          "what": "the row builder clears 14 rows of 32 bytes"
+        },
+        {
+          "site": "0x4005a572",
+          "length": 2,
+          "guard": "c55bd639d8c368e737cdc6bb17522f91dbe1f51682d2433f4caa962e6ca77513",
+          "op": "bytes",
+          "new": "7206",
+          "kind": "code",
+          "what": "a descriptor's own machine: field 0 .. 6"
+        },
+        {
+          "site": "0x4005a6a6",
+          "length": 2,
+          "guard": "c55bd639d8c368e737cdc6bb17522f91dbe1f51682d2433f4caa962e6ca77513",
+          "op": "bytes",
+          "new": "720d",
+          "kind": "code",
+          "what": "moveq #5 -> #13: (knob, machine) -> descriptor"
+        },
+        {
+          "site": "0x400a25e0",
+          "length": 2,
+          "guard": "63540692485e9982808a3ad2d9eda3ef9f9b6b45ea3d491ee894cc3f0b7579e9",
+          "op": "bytes",
+          "new": "700d",
+          "kind": "code",
+          "what": "moveq #5 -> #13: the MACHINES card's name"
+        },
+        {
+          "site": "0x400a7dba",
+          "length": 2,
+          "guard": "c55bd639d8c368e737cdc6bb17522f91dbe1f51682d2433f4caa962e6ca77513",
+          "op": "bytes",
+          "new": "720d",
+          "kind": "code",
+          "what": "moveq #5 -> #13: the voice loop: a trig's machine"
+        },
+        {
+          "site": "0x400a7df4",
+          "length": 2,
+          "guard": "63540692485e9982808a3ad2d9eda3ef9f9b6b45ea3d491ee894cc3f0b7579e9",
+          "op": "bytes",
+          "new": "700d",
+          "kind": "code",
+          "what": "moveq #5 -> #13: the voice loop: update and render's guard"
+        },
+        {
+          "site": "0x400147a4",
+          "length": 8,
+          "guard": "f1830e51a17c3d3cc00e2dc0042bf1f94904c582cf69ccd24da782ec486f62d7",
+          "op": "jmp",
+          "target": "mw_setter_gate",
+          "what": "the machine setter takes a machine one can pick"
+        },
+        {
+          "site": "0x400148aa",
+          "length": 10,
+          "guard": "61dda5b70462c399ab905600ad8d29611889d6678251c68570460df1c5d87310",
+          "op": "jsr",
+          "target": "mw_wheel",
+          "what": "the MACHINES wheel steps over empty slots"
+        },
+        {
+          "site": "0x400a26a2",
+          "length": 10,
+          "guard": "efa567857c4ef4c725c2268850012016b129551efe8a1f0dc98aaea618b1344c",
+          "op": "jmp",
+          "target": "mw_marks",
+          "what": "the MACHINES card's position marks"
+        },
+        {
+          "site": "0x400a2638",
+          "length": 6,
+          "guard": "64407bcc1962da4bba1b9c7214692cabe14531e1f52f2ef396a8085feaef92e2",
+          "op": "jmp",
+          "target": "mw_drum_icons",
+          "what": "the MACHINES card's picture and icon"
+        },
+        {
+          "site": "0x400a4dc4",
+          "length": 6,
+          "guard": "a3c18ceab9e3ce996685778b406cb0e5abf9fd5a4c589152f08a460795db6c58",
+          "op": "jmp",
+          "target": "mw_small_icon",
+          "what": "a track's small icon"
+        },
+        {
+          "site": "0x4001b68c",
+          "length": 6,
+          "guard": "2770b8617757a58971f1d5b99026ba5afbac4662e9df7310564c0a53035ef6b8",
+          "op": "jmp",
+          "target": "mw_main_icon",
+          "what": "the main screen's icon"
+        },
+        {
+          "site": "0x400a40a2",
+          "length": 6,
+          "guard": "6049706357e25d07ff69f5239e37d17f86df6388b34a730c625c98d17750b907",
+          "op": "jmp",
+          "target": "mw_preset_icon_a",
+          "what": "a preset dialog's track icon"
+        },
+        {
+          "site": "0x400a4fac",
+          "length": 6,
+          "guard": "6049706357e25d07ff69f5239e37d17f86df6388b34a730c625c98d17750b907",
+          "op": "jmp",
+          "target": "mw_preset_icon_b",
+          "what": "the other preset dialog's track icon"
+        },
+        {
+          "site": "0x4004df40",
+          "length": 6,
+          "guard": "9bcec80e6e10e813b1a9ab2ab5891b81fe56b6fdc1c03e765febc3f6f8f23a86",
+          "op": "jmp",
+          "target": "mw_state_at",
+          "what": "a descriptor's object (whole routine)"
+        },
+        {
+          "site": "0x4004dfa2",
+          "length": 6,
+          "guard": "9bcec80e6e10e813b1a9ab2ab5891b81fe56b6fdc1c03e765febc3f6f8f23a86",
+          "op": "jmp",
+          "target": "mw_state_connect",
+          "what": "a descriptor's object, connected (whole routine)"
+        },
+        {
+          "site": "0x4004df5c",
+          "length": 6,
+          "guard": "90d4add99e5a31399efe8b6d7879deb65375e21f97ebcdfd761b45d0fa6f5b13",
+          "op": "jmp",
+          "target": "mw_record_at",
+          "what": "the record of machine i - 1 (whole routine)"
+        },
+        {
+          "site": "0x4004df76",
+          "length": 6,
+          "guard": "ee3af96091c4b93c7521b8497449ed07268395479720ba1a8e05987f14d25a60",
+          "op": "jmp",
+          "target": "mw_record_of",
+          "what": "a machine's record (whole routine)"
+        },
+        {
+          "site": "0x4005a50a",
+          "length": 6,
+          "guard": "c11396a3098d0b3d76124f292cfc985dfc89241745192cc098dce841a037dff2",
+          "op": "jmp",
+          "target": "mw_desc_machine",
+          "what": "a descriptor's machine (whole routine)"
+        },
+        {
+          "site": "0x4005a340",
+          "length": 6,
+          "guard": "0c1831464988ef1e4ac8e03f34c0536dc527e3c41bfa3e127c3c5f763e9e7e21",
+          "op": "jmp",
+          "target": "mw_builder_row",
+          "what": "the boot's row builder places an added slot's knobs"
+        },
+        {
+          "site": "0x4005a8f0",
+          "length": 6,
+          "guard": "07015767c67100935109002f3b54984b2fbb994f13e8635d65fddcf9b8294d50",
+          "op": "jmp",
+          "target": "mw_cc_bounds",
+          "what": "a CC's descriptor for machines 0 .. 13"
+        },
+        {
+          "site": "0x4001e8da",
+          "length": 8,
+          "guard": "bd86ecbf671d05230031fd85644b4bfabb6fe9e20eebfb116814426938e04091",
+          "op": "jsr",
+          "target": "mw_knob_vec",
+          "what": "a knob's descriptor for machines 0 .. 13"
+        },
+        {
+          "site": "0x4001e814",
+          "length": 6,
+          "guard": "b806f010f13616a431043cb7fbc959a028b2fda3c89c9b829d70d30c346b9224",
+          "op": "jmp",
+          "target": "mw_param_knob",
+          "what": "ParameterPageView's knob lookup: MACHINES held + COLOR, SHAPE, SWEEP or CONTOUR gives P1 .. P4 of the track's machine"
+        },
+        {
+          "site": "0x4001f886",
+          "length": 6,
+          "guard": "3985e8edc46350583864eeccc5ce99d92f9a4f1e6f70ec93ecc5c41f2936fc59",
+          "op": "jsr",
+          "target": "mw_param_keys_site",
+          "what": "the encoder handler ends on descriptor 5, the popup of a knob without a param, before any edit"
+        },
+        {
+          "site": "0x4001ead8",
+          "length": 6,
+          "guard": "a653bec1d89fd11449826821043e486cdb728070c6497552e507c4fcb4285cd9",
+          "op": "jsr",
+          "target": "mw_param_lfo_site",
+          "what": "LFO + MACHINES + a knob makes P1 .. P4 the LFO's destination"
+        },
+        {
+          "site": "0x400147fe",
+          "length": 6,
+          "guard": "d5a8ddcd68405c1caecff7a0de60f0697fec1fdea90f6be64ea1104ecc2a49f8",
+          "op": "jsr",
+          "target": "mw_param_machine_site",
+          "what": "a track that changes to an added machine takes its params' defaults"
+        },
+        {
+          "site": "0x4005b996",
+          "length": 6,
+          "guard": "7223eb43f179d71dddf3064ffe98c829837376c98c980c3761828d5cba545bd7",
+          "op": "keep2",
+          "target": "mw_ptab",
+          "what": "the pattern's p-lock rows (full save): k 23 .. 31 on rows 24 .. 32, k 32 on row 18"
+        },
+        {
+          "site": "0x4005bac8",
+          "length": 6,
+          "guard": "fe48d9e4a0ea4e874e8d0513b5870f1a115d93018185fffa2f65bf1f9c603912",
+          "op": "keep2",
+          "target": "mw_ptab",
+          "what": "the pattern's p-lock rows (one p-lock): k 23 .. 31 on rows 24 .. 32, k 32 on row 18"
+        },
+        {
+          "site": "0x4005aa34",
+          "length": 6,
+          "guard": "600476b79e6941095c26cff35f0fee8db577d2caf26d0f88671af6b1598ffa03",
+          "op": "jmp",
+          "target": "mw_ptab_conv",
+          "what": "the pattern's p-lock rows back to k when a pattern loads"
+        },
+        {
+          "site": "0x4005b95c",
+          "length": 8,
+          "guard": "534e5693c800e439722db3cb8a0b817470f23c204088f74f23049608ad80afa9",
+          "op": "jmp",
+          "target": "mw_fallback_save_all",
+          "what": "a pattern's p-locks saved: added machines locked on k 9 as CHORD, the real ones in a row of index 33"
+        },
+        {
+          "site": "0x4005ba90",
+          "length": 8,
+          "guard": "9d8b5c6fa44fca2b22f8cb24de82782737e5615dff673baad1c7423135d0d27f",
+          "op": "jmp",
+          "target": "mw_fallback_save_one",
+          "what": "one p-lock row saved: the same"
+        },
+        {
+          "site": "0x4005b766",
+          "length": 8,
+          "guard": "b0383f75776ce3ba0fbb6f70d027e6d78b8f57714fed666bfa037d7c6eb563e1",
+          "op": "jmp",
+          "target": "mw_fallback_load",
+          "what": "a pattern's p-locks loaded: the added machines back from the row of index 33"
+        }
+      ]
+    },
+    {
+      "event": "mw_machine_switches",
+      "index": 7,
+      "kind": "table",
+      "site": null,
+      "length": 0,
+      "record": 8,
+      "room": 8,
+      "declaration": "struct mw_machine_switch {\n    uint16_t abi;                   /* MW_MACHINE_SWITCH_ABI */\n    uint8_t presses;                /* the keys it takes: MW_SWITCH_PUNCH, MW_SWITCH_GATE */\n    uint8_t pad;\n    const struct mw_machine *machine;   /* its machine, contributed to mw_machines by the same package */\n};",
+      "when": "MACHINES held + PUNCH or GATE on the selected track; PUNCH's and GATE's LEDs while MACHINES is held; MACHINES' press on a switch track; a sound saved or loaded",
+      "context": "the UI task; the machine reads its switches in the audio interrupt with mw_machine_switches",
+      "contract": "Contribute one struct mw_machine_switch naming the struct mw_machine your package contributes to mw_machines, with the keys it takes (MW_SWITCH_PUNCH, MW_SWITCH_GATE). While that machine is in its slot and the selected track plays it, MACHINES held (TRACK not) + that key flips bit 8 (PUNCH) or 9 (GATE) of the sound's k 32 instead of PUNCH or GATE, the key's LED shows the switch while MACHINES is held, and the MACHINES list opens on the release of MACHINES unless a switch was flipped meanwhile. The base saves k 32 in record slot 18 and loads it back. Every other track and gesture stays stock's, Control All (TRACK + PUNCH or GATE) too, and with a trig held PUNCH and GATE stay stock's p-locks. The first record naming a machine counts.",
+      "order": "lower first, then module id: the first record naming a machine counts",
+      "subscribers": [],
+      "sites": [
+        {
+          "site": "0x4001ac4a",
+          "length": 6,
+          "guard": "e51c97856c72545a3f5ac5e64014ab31c5785fce1f8ca5bd57d04d8cd4a7b2f0",
+          "op": "jmp",
+          "target": "mw_switch_press_site",
+          "what": "PUNCH's and GATE's press: MACHINES held flips a machine's switch"
+        },
+        {
+          "site": "0x4001cc86",
+          "length": 6,
+          "guard": "e4184cad7ac1da3f2b7dab1df9e7d361a9c1d8f884a1ff84d6ccde6e3855dd95",
+          "op": "jsr",
+          "target": "mw_switch_leds_site",
+          "what": "MainScreenView's LEDs 19 and 20 show the switches while MACHINES is held"
+        },
+        {
+          "site": "0x4001ca1e",
+          "length": 6,
+          "guard": "3374fc2978b028169697e569b8638f45c7f1da6f4fd2f4c0ff3045433610f566",
+          "op": "jsr",
+          "target": "mw_switch_mach_site",
+          "what": "MACHINES on a switch track opens its list on the release"
+        },
+        {
+          "site": "0x4005afa0",
+          "length": 8,
+          "guard": "b68bc7d23c230258939a138565f6ce0857c8519234b2e5f45b2120f58d4b44db",
+          "op": "jmp",
+          "target": "mw_switch_save2",
+          "what": "a sound saved (version 2): k 32 into record slot 18"
+        },
+        {
+          "site": "0x4005b054",
+          "length": 8,
+          "guard": "b68bc7d23c230258939a138565f6ce0857c8519234b2e5f45b2120f58d4b44db",
+          "op": "jmp",
+          "target": "mw_switch_save1",
+          "what": "a sound saved (version 1): k 32 into record slot 18"
+        },
+        {
+          "site": "0x4005aecc",
+          "length": 8,
+          "guard": "b68bc7d23c230258939a138565f6ce0857c8519234b2e5f45b2120f58d4b44db",
+          "op": "jmp",
+          "target": "mw_switch_load",
+          "what": "a sound loaded: record slot 18 into k 32"
+        }
+      ]
+    },
+    {
+      "event": "mw_voice_hooks",
+      "index": 8,
+      "kind": "table",
+      "site": null,
+      "length": 0,
+      "record": 12,
+      "room": 8,
+      "declaration": "struct mw_voice_hook {\n    uint16_t abi;                   /* MW_VOICE_HOOK_ABI */\n    uint8_t pad[2];\n    void (*before)(uint32_t track, char *voice, const char *params);    /* 0: none */\n    void (*updated)(uint32_t track, char *voice, const char *params);   /* 0: none */\n};",
+      "when": "every block, for each track: before ahead of its machine's update, updated after it, both before its render",
+      "context": "the audio interrupt, once a block (32 frames) a track: short, no firmware call, no allocation",
+      "contract": "Contribute one struct mw_voice_hook. `before` and `updated` get the track (0 .. 5), its voice and the smoothed parameters the update reads (k at params + 2 k, 8.8, with p-locks, LFO and velocity); write only the voice. `before` may hide or hold back the block's trig (+0x34). Without a record the voice loop calls the machines' updates as stock does (include/mc/voice.h).",
+      "order": "lower first, then module id",
+      "sites": [],
+      "subscribers": []
+    },
+    {
+      "event": "mw_sound_word",
+      "index": 9,
+      "kind": "table",
+      "site": null,
+      "length": 0,
+      "record": 24,
+      "room": 1,
+      "declaration": "struct mw_bitmap {\n    const void *vtable;             /* 0: the draw does not read it */\n    uint32_t width, height, words;\n    const uint32_t *pixels, *mask;  /* width * words words each */\n    uint32_t flags;                 /* 0 */\n};\n\nstruct mw_sound_word {\n    uint16_t abi;                   /* MW_SOUND_WORD_ABI */\n    uint8_t def;                    /* a new sound's value is 0; def is where the knob starts on a sound that has none */\n    uint8_t max;                    /* 1 .. 127: the word runs 0 .. max */\n    const char *name;               /* the popup's long name, a word of 7 letters at most a line (\"Amp Attack\", as stock's\n                                       \"Amp Decay\") */\n    const char *label;              /* four letters at most (\"ATK\"), the LFO's list */\n    void (*format)(int32_t value, char *buf);   /* value 0 .. max; buf holds 4 characters and the end; 0: the number */\n    const struct mw_bitmap *pictures;   /* 0, or `frames` pictures of 50 x 22, as Amp Decay's: the knob's picture shows\n                                           pictures[(frames - 1) * value / max] */\n    uint8_t frames;                 /* 0, or 2 .. 64 */\n    uint8_t pad[3];\n};",
+      "when": "MACHINES held + DECAY (also with FUNC, TRACK, a trig held, LFO); MIDI CC 73; a sound saved or loaded",
+      "context": "the UI task; the module reads the word in the audio interrupt (mw_sound_word_of, or a mw_voice_hooks record)",
+      "contract": "Contribute one struct mw_sound_word naming k 31 (MW_K_WORD) of every sound: name (two words, one a line, as stock's \"Amp Decay\"), label, range 0 .. max, a formatter and, if it has them, the knob's pictures (50 x 22, struct mw_bitmap; the value picks one, as Amp Decay's). While it is in the row the word is a real parameter on MACHINES + DECAY and CC 73; without it MACHINES + DECAY turns DECAY and CC 73 sets nothing. The base saves the word in record slot 31 either way; 0 is as stock.",
+      "order": "the first record counts",
+      "sites": [],
+      "subscribers": []
+    }
+  ]
+}

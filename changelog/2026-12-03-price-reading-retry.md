@@ -1,0 +1,1 @@
+Development: `npm run device:price` takes a reading once more when the transport stopped during it. After the test procedure's soak and Part reload, the next PLAY on an MKII stopped by itself after a few seconds, once, so step 9 failed on every run. A module that stops the transport still fails both readings, and nothing is priced.

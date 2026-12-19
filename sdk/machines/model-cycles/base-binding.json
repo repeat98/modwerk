@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "identity": "6ecdd4b993c85ab89569c9205fc14bb49e8cd8426466ba9b50c27ffe0f4a1599",
+  "package": "core-0.3.elemod",
+  "sections": {
+    ".boot": 94,
+    ".run": 55161,
+    ".bss": 125356
+  },
+  "sites": 136,
+  "built": {
+    "builder": "0.7.0",
+    "toolchain": {
+      "cross": "m68k-elf-",
+      "gcc": "16.2.0",
+      "binutils": "2.47"
+    },
+    "stock": "44fe586269631a0ca7da25a3383fc6733c314809505fc3cc52f1e0ed9800640c"
+  }
+}

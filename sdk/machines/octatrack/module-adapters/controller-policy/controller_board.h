@@ -33,6 +33,9 @@ void modwerk_controller_tick(void);
 /* machine_admission_runtime.c, under the stable lock, PREPARE and SWITCH. */
 int modwerk_controller_admit(const struct runtime_dsp *from, const struct runtime_dsp *to,
                              enum runtime_metadata_operation operation);
+/* Under the stable lock: the outgoing controller `from` (a live package) is held as the admission above would refuse
+ * it, RUNTIME_IN_USE (MATRIX selected, or a retiring image a UI root names): 1, else 0. For IN USE (ep0.c). */
+int modwerk_controller_in_use(const struct runtime_dsp *from);
 /* Features whose resident DSP ranges a registry slot holds (reserved through
  * retiring or quarantined): the buffer allocator's reservation. */
 unsigned modwerk_controller_held(void);

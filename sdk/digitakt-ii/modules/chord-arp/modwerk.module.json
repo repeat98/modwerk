@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "id": "chord-arp",
   "name": "Chord Arp",
-  "version": "0.1.0-experimental",
+  "version": "0.1.1-experimental",
   "machine": "digitakt-ii",
   "category": "playback",
   "exclusive": false,
@@ -84,22 +84,20 @@
   },
   "evidence": {
     "tier": "author-hardware",
-    "moduleVersion": "0.1.0-experimental",
-    "sourceSha256": "18c3f358a4df34ebb45ab7ffa4d13ffa1431f2f0ad6845b5c0a083e5d2f9fd0f",
+    "moduleVersion": "0.1.1-experimental",
+    "sourceSha256": "7d2d6ba59f52fe549835af1be9500d451b3735e51c0fb917c165fa5f59f18d6a",
     "reports": [
       "TESTING.md"
     ],
     "hardware": {
       "model": "Digitakt II",
       "release": "1.17",
-      "testedOn": "2026-11-17",
+      "testedOn": "2026-12-01",
       "tester": "Claptom-music",
       "durationMinutes": null,
-      "summary": "The QH17 release image passed LO/HI leaving AUTO, GRV with a DIV change during SPAN, first-step playback, STOP, a trig lock, and ARP and lock recall after save and cold boot. QG17, a local build of the same source, passed the same checks. QF17 earlier restored both ARP switches and a trig lock per track after a cold boot. See TESTING.md for exact package and image identities.",
+      "summary": "Image cd786737 (Chord Arp 0.1.1 with Mute Latch 0.1.0, Euclidean Scale 0.2.0 and Track Names 0.1.3 on base d7ec4d3c) passed: boot, Chord Arp's four pages and a major arpeggio, Mute Latch arming two tracks with PERFORM and switching them at step 1 while the arpeggio played, Chord Arp's pages after Mute Mode, and TYPE, ARP and playback after Save Project and a power cycle. See TESTING.md.",
       "limitations": [
-        "Official OS reopening, multi-trig editing, microtiming and RESET modes passed on earlier builds and were not repeated on QH17.",
-        "All 32 slots were checked on reload in the Digikit emulator only. The physical tests checked one locked trig per track.",
-        "Beside Track Names, recall after save and power cycle passed. Beside Euclidean Scale, Chord Arp settings reset on base e88273ed because core kit data overlapped the project archive; on the fixed base 8650bb8a (#1713) the KR17 image kept ARP and a lock after save and power cycle. Only those two were checked.",
+        "0.1.1 only renames the draw function. The 0.1.0 checks of LO and HI, GRV with SPAN, locks, microtiming, RESET modes and the official OS reopening a project were not repeated on it.",
         "Chord Arp supports audio tracks. MIDI tracks were not tested."
       ]
     },
@@ -145,7 +143,7 @@
     {
       "path": "media/chord.png",
       "kind": "screenshot",
-      "caption": "Chord page",
+      "caption": "Open SETTINGS > CHORD ARP: on Chord, TYPE picks the chord and ROOT on TRIG follows each trig's note.",
       "alt": "Digitakt II Chord Arp Chord control page",
       "credit": "Claptom-music documentation capture; Elektron interface",
       "license": "LicenseRef-Digi-UI-Documentation",
@@ -153,15 +151,15 @@
       "capture": {
         "type": "emulator",
         "release": "1.17",
-        "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "3f1bf67f05d81a7d9065285ca6475e17e03d47c4e2d62bbb93979eb290cd27b8",
-        "setup": "Cold boot QC17 in Digikit, dismiss popups, open SETTINGS and select CHORD ARP. Move right to CHORD and capture the panel after encoder edits."
+        "moduleVersion": "0.1.1-experimental",
+        "imageSha256": "558031b4d71272834303b16ed92ea0af8a9361e9ee19de77ad7127aa4d4e78a5",
+        "setup": "Cold boot the 0.1.1 image (base d7ec4d3c and Chord Arp alone) in Digikit, dismiss two popups with NO, press SETTINGS, move down to CHORD ARP and press YES. On CHORD, turn TYPE to MIN, 7TH to MIN, 9TH to 9, 11TH to 11 and 13TH to 13, then capture."
       }
     },
     {
       "path": "media/arp.png",
       "kind": "screenshot",
-      "caption": "Arp page",
+      "caption": "Press RIGHT for Arp, set DIV to 1/16 for a note per step and turn ARP on.",
       "alt": "Digitakt II Chord Arp Arp control page",
       "credit": "Claptom-music documentation capture; Elektron interface",
       "license": "LicenseRef-Digi-UI-Documentation",
@@ -169,15 +167,15 @@
       "capture": {
         "type": "emulator",
         "release": "1.17",
-        "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "3f1bf67f05d81a7d9065285ca6475e17e03d47c4e2d62bbb93979eb290cd27b8",
-        "setup": "Cold boot QC17 in Digikit, dismiss popups, open SETTINGS and select CHORD ARP. Move right to ARP and capture the panel after encoder edits."
+        "moduleVersion": "0.1.1-experimental",
+        "imageSha256": "558031b4d71272834303b16ed92ea0af8a9361e9ee19de77ad7127aa4d4e78a5",
+        "setup": "Cold boot the 0.1.1 image (base d7ec4d3c and Chord Arp alone) in Digikit, dismiss two popups with NO, press SETTINGS, move down to CHORD ARP and press YES. Set the CHORD page as for chord.png, press RIGHT to ARP, turn ORDER to DN/UP, then capture."
       }
     },
     {
       "path": "media/rhythm.png",
       "kind": "screenshot",
-      "caption": "Rhythm page",
+      "caption": "On Rhythm, PULS sets how many pulses play: try LEN 8 and PULS 3 for a broken pattern.",
       "alt": "Digitakt II Chord Arp Rhythm control page",
       "credit": "Claptom-music documentation capture; Elektron interface",
       "license": "LicenseRef-Digi-UI-Documentation",
@@ -185,15 +183,15 @@
       "capture": {
         "type": "emulator",
         "release": "1.17",
-        "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "3f1bf67f05d81a7d9065285ca6475e17e03d47c4e2d62bbb93979eb290cd27b8",
-        "setup": "Cold boot QC17 in Digikit, dismiss popups, open SETTINGS and select CHORD ARP. Move right to RHYTHM and capture the panel after encoder edits."
+        "moduleVersion": "0.1.1-experimental",
+        "imageSha256": "558031b4d71272834303b16ed92ea0af8a9361e9ee19de77ad7127aa4d4e78a5",
+        "setup": "Cold boot the 0.1.1 image (base d7ec4d3c and Chord Arp alone) in Digikit, dismiss two popups with NO, press SETTINGS, move down to CHORD ARP and press YES. Set CHORD and ARP as for arp.png, turn ARP on, press RIGHT to RHYTHM, turn REPT to 2, then capture."
       }
     },
     {
       "path": "media/groove.png",
       "kind": "screenshot",
-      "caption": "Groove page",
+      "caption": "Press FUNC + RIGHT for Groove and turn SPAN on to carry the chord through empty steps.",
       "alt": "Digitakt II Chord Arp Groove control page",
       "credit": "Claptom-music documentation capture; Elektron interface",
       "license": "LicenseRef-Digi-UI-Documentation",
@@ -201,9 +199,9 @@
       "capture": {
         "type": "emulator",
         "release": "1.17",
-        "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "3f1bf67f05d81a7d9065285ca6475e17e03d47c4e2d62bbb93979eb290cd27b8",
-        "setup": "Cold boot QC17 in Digikit, dismiss popups, open SETTINGS and select CHORD ARP. Move right to GROOVE and capture the panel after encoder edits."
+        "moduleVersion": "0.1.1-experimental",
+        "imageSha256": "558031b4d71272834303b16ed92ea0af8a9361e9ee19de77ad7127aa4d4e78a5",
+        "setup": "Cold boot the 0.1.1 image (base d7ec4d3c and Chord Arp alone) in Digikit, dismiss two popups with NO, press SETTINGS, move down to CHORD ARP and press YES. Set CHORD, ARP and RHYTHM as for rhythm.png, press RIGHT to GROOVE, turn STYLE to LAID, then capture."
       }
     }
   ]

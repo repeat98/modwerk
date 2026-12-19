@@ -6,10 +6,10 @@
       <stop stop-color="#373940"/>
       <stop offset="1" stop-color="#50525d"/>
     </linearGradient>
-    <linearGradient id="lavender" x2=".12" y2="1">
-      <stop stop-color="#7279c8"/>
-      <stop offset=".75" stop-color="#9b9ff0"/>
-      <stop offset="1" stop-color="#adb1ff"/>
+    <linearGradient id="brand" x2=".12" y2="1">
+      <stop stop-color="#c4432c"/>
+      <stop offset=".75" stop-color="#e0543a"/>
+      <stop offset="1" stop-color="#ea6a4f"/>
     </linearGradient>
     <!-- All three layers share one gently bevelled plate. Transforms set their size and elevation. -->
     <g id="plate">
@@ -26,9 +26,9 @@
       <path d="M1 1H13L21 9V27H1ZM13 1V9H21M5 15H16M5 20H16"/>
     </g>
   </g>
-  <g transform="translate(10 71) scale(.95)" style="--face:url(#lavender);--edge:#6268ad;--line:#b5baff">
+  <g transform="translate(10 71) scale(.95)" style="--face:url(#brand);--edge:#9c3523;--line:#f2907a">
     <use href="#plate"/>
-    <g transform="translate(200 32)" fill="none" stroke="#292c4a" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+    <g transform="translate(200 32)" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
       <path d="M0 -12L15 -5L0 2L-15 -5ZM-15 1L0 8L15 1M-15 7L0 14L15 7"/>
     </g>
   </g>

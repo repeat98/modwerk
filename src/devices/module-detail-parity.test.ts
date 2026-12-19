@@ -3,8 +3,11 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import packageManifest from '../engine/assets/octatrack-module-packages.json'
 import { ModuleDetail } from '../components/ModuleDetail'
-import { AVAILABLE_MODULES } from '../catalog/availability'
-import { MODULE_DOCUMENTS_BY_ID } from '../catalog/documents'
+import { AVAILABLE_MODULES, listedModules } from '../catalog/availability'
+import { MODULES } from '../catalog/modules'
+import { digiMatchesQuery } from '../catalog/module-search'
+import { communityModule } from '../community/modules'
+import { MODULE_DOCUMENTS_BY_ID, PORT_AUTHORS } from '../catalog/documents'
 import { CommunityContext, emptySession } from '../community/context'
 import type { Session } from '../community/api'
 import { DigiModDetail } from './DigiModDetail'
@@ -33,12 +36,12 @@ describe('module detail parity across machines', () => {
         'id="tab-Discussion" aria-selected="false"', 'id="tab-Changelog" aria-selected="false"', 'id="tab-Issues" aria-selected="false"', 'role="tabpanel" aria-labelledby="tab-Overview"',
         'class="module-showcase"', 'Screenshots', 'class="community-signals"',
         'Join the discussion', 'class="module-guide"', 'About &amp; credits',
-        'Controls &amp; defaults', 'How to use it', 'Technical details &amp; safety', 'class="issue-report"',
+        'Controls &amp; defaults', 'How to use it', 'Technical details &amp; safety', 'class="issue-report',
       ]) {
         expect(ot).toContain(markup)
         expect(html, mod.device + '/' + mod.id).toContain(markup)
       }
-      expect(html).toContain('aria-label="Like ' + mod.device + '-' + mod.id + '"')
+      expect(html).toContain('aria-label="Bookmark ' + mod.device + '-' + mod.id + '"')
       expect(html).toContain('href="#' + mod.device + '"')
       expect(html).toContain('aria-selected="true"')
       expect(html).not.toContain('comments-section')
@@ -61,15 +64,49 @@ describe('module detail parity across machines', () => {
     }
   })
 
-  it('credits DigiSophie’s developer separately from its original algorithm author', () => {
-    const mod = DIGI_MODS.find(mod => mod.device === 'digitakt' && mod.id === 'digisophie')!
+  it.each([
+    'airwindows-chorus', 'fet76', 'flanger', 'fuzzbox', 'lofi2', 'mackity', 'midiverb',
+    'phaser', 'transient', 'tuned-comb', 'vca160', 'vibrato',
+  ])('shows the original %s byline on Digitakt II while reports still go to the maintainer', id => {
+    const original = MODULES.find(module => module.id === id)!
+    const mod = DIGI_MODS.find(module => module.device === 'digitakt-ii' && module.id === id)!
     const html = render(digiPage(mod))
-    expect(html).toContain('by Sjoerd (Soejrd)')
-    expect(html).toContain('href="https://github.com/soejrd/digisophie"')
-    expect(html).toContain('Matt Estela (@mestela) — original Sophie for Schwung algorithm')
-    expect(html).toContain('For @soejrd')
-    expect(html).not.toContain('>by Matt Estela')
-    expect(html).not.toContain('For @mestela')
+    expect(mod.author).toBe(original.authorName)
+    expect(mod.repository).toBe(original.authorUrl)
+    expect(mod.contributors ?? []).toEqual(original.contributors ?? [])
+    expect(html).toContain('by ' + original.authorName + ' ↗')
+    expect(html).not.toContain('by Jannik')
+    expect(html).not.toContain('Support the creator on Ko-fi')
+    expect(digiModuleDocument(mod).author.credits.join(' ')).not.toMatch(/repeat98|Jannik|\bport\b/i)
+    expect(digiMatchesQuery(mod, original.authorUrl.split('/').pop()!)).toBe(true)
+    expect(digiMatchesQuery(mod, 'Jannik')).toBe(false)
+    expect(communityModule('digitakt-ii-' + id)).toMatchObject({
+      author: 'repeat98', authorName: original.authorName, maintainers: ['repeat98'],
+    })
+    expect(html).toContain('For @repeat98')
+  })
+
+  it('uses Sam Banks’ byline for the Digitakt II Verberation draft', () => {
+    expect(PORT_AUTHORS['digitakt-ii-verberation']).toEqual({ github: 'sambanks', name: 'Sam Banks' })
+  })
+
+  it.each(['resonator', 'scat-johnson'])('keeps the original %s author without a separate port credit', id => {
+    const mod = DIGI_MODS.find(module => module.device === 'digitakt-ii' && module.id === id)!
+    const html = render(digiPage(mod))
+    expect(html).toContain('by Jannik Aßfalg ↗')
+    expect(html).toContain('Support the creator on Ko-fi')
+    expect(digiModuleDocument(mod).author.credits.join(' ')).not.toMatch(/\bport\b/i)
+  })
+
+  it('credits STRING’s developer separately from the author of the work it follows', () => {
+    const mod = DIGI_MODS.find(mod => mod.device === 'digitakt' && mod.id === 'digistring')!
+    const html = render(digiPage(mod))
+    expect(html).toContain('by Alez22')
+    expect(html).toContain('href="https://github.com/Alez22/digistring"')
+    expect(html).toContain('soejrd — Sophie for Digitakt, whose RAM addresses and pitch lookup STRING follows.')
+    expect(html).toContain('For @Alez22')
+    expect(html).not.toContain('>by soejrd')
+    expect(html).not.toContain('For @soejrd')
   })
 
   it('keeps missing processor measurements distinct from zero load', () => {
@@ -95,10 +132,10 @@ describe('module detail parity across machines', () => {
   })
 
   it.each([
-    ['poly8', 'heavy', 'Heavy CPU', 'one POLY8 track with repeated trigs'],
-    ['output-matrix', 'high', 'High CPU', '13.1 percentage points of audio-frame load added with ALL routes in MATRIX mode'],
-  ])('shows the %s CPU badge and workload on its module page', (id, tier, badge, workload) => {
-    const module = AVAILABLE_MODULES.find(module => module.id === id)!
+    ['poly8', 'heavy', 'Studio', 'one POLY8 track with repeated trigs'],
+    ['output-matrix', 'high', 'Studio', '13.1 percentage points of audio-frame load added with ALL routes in MATRIX mode'],
+  ])('shows the %s Studio notice and workload on its module page', (id, tier, badge, workload) => {
+    const module = listedModules().find(module => module.id === id)! // POLY8 is paused but keeps its page
     const html = render(createElement(ModuleDetail, { module, selected: false, onToggle: noop }))
     const notice = html.match(/<p class="module-caution"[^>]*>[\s\S]+?<\/p>/)?.[0]
     expect(notice).toContain('data-tier="' + tier + '"')
@@ -130,7 +167,7 @@ describe('module detail parity across machines', () => {
 
   it('offers the report form on both Digi machines with public delivery, private configuration, and machine-specific fields', () => {
     for (const machine of ['digitakt', 'digitone'] as const) {
-      const mod = DIGI_MODS.find(mod => mod.device === machine && mod.id === 'digihealth')!
+      const mod = DIGI_MODS.find(mod => mod.device === machine && mod.id === { digitakt: 'digiperform', digitone: 'kitbank' }[machine])!
       const html = render(digiPage(mod), member)
       for (const name of ['title', 'model', 'flash', 'os', 'moduleVersion', 'steps', 'expected', 'actual']) {
         expect(html).toContain('name="' + name + '"')

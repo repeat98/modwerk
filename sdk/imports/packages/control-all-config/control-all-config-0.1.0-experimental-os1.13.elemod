@@ -1,0 +1,404 @@
+{
+ "elemod": 2,
+ "id": "control-all-config",
+ "version": "0.1.0-experimental",
+ "title": "Control All Config",
+ "description": "Choose which tracks follow Control All. Hold TRACK and press TRIG 1-6.",
+ "category": "system",
+ "author": "durchgemacht",
+ "license": "GPL-3.0-or-later",
+ "target": {
+  "device": "model-cycles",
+  "product": "Model:Cycles",
+  "os": "1.13",
+  "syx_sha256": "44fe586269631a0ca7da25a3383fc6733c314809505fc3cc52f1e0ed9800640c",
+  "section3_sha256": "cc99d4f0175d34d1e91d046e6ec85a5e8ab58ab9edbb3c24406acd48cb99ee98",
+  "section3_len": 1744192
+ },
+ "sections": {
+  ".run": {
+   "align": 4,
+   "len": 528,
+   "parts": [
+    [
+     "hex",
+     "7200123900000000010167242f004eb9400cf8662f004eb94000eb902e804eb940012412588f221fb280670470014e7570004e7520026100ffc84a80660c20522668007c4ef94001d6fe52827006b08266e24ef94001d75420026100ffa44a80660c20522f032f024ef94001d5a852827006b08266e24ef94001d5d8200b6100ff804a80660c2052487800204ef94001ebd8528b7006b08b66e24ef94001ebfe20026100ff5c4a80660c2f022f034e924ef94001ac8052827006b08266e24ef94001ac8a20026100ff384a80660c2f022f054e944ef9400a279e528206840000000c7006b08266dc4ef9400a27e2487800024eb900000000588f4a806726487800014eb900000000588f4a806614487800034eb900000000588f4a80660470014e7570004e752f02206f000c2428000c7202b48166084239000000006074721094817205b481626a2228001008010000673a02810000002866466100ff924a8067507200123900000000054113c100000000720012390000000005c113c100000000720113c100000000602072001239000000000581671a13c100000000600c7200123900000000050167067001241f4e757000241f4e754a39000000006710423900000000206f00047001114000214e756100ff1a4a8067342f027400720012390000000070020501670270012f00200252802f002f2f00104eb9000000004fef000c52827006b08266d2241f4e75"
+    ]
+   ]
+  },
+  ".bss": {
+   "align": 4,
+   "size": 4
+  }
+ },
+ "symbols": {
+  "OS_PROJECT": [
+   "abs",
+   1074591846
+  ],
+  "OS_PROJECT_TRACKS": [
+   "abs",
+   1073802128
+  ],
+  "OS_ACTIVE_TRACK": [
+   "abs",
+   1073816594
+  ],
+  "KEY_FUNC": [
+   "abs",
+   1
+  ],
+  "KEY_TRACK": [
+   "abs",
+   2
+  ],
+  "KEY_PATTERN": [
+   "abs",
+   3
+  ],
+  "EV_CODE": [
+   "abs",
+   12
+  ],
+  "EV_FLAGS": [
+   "abs",
+   16
+  ],
+  "LED_OFF": [
+   "abs",
+   1
+  ],
+  "LED_ON": [
+   "abs",
+   2
+  ],
+  "cac_mask": [
+   ".bss",
+   0
+  ],
+  "cac_held": [
+   ".bss",
+   1
+  ],
+  "cac_dirty": [
+   ".bss",
+   2
+  ],
+  "cac_skip": [
+   ".run",
+   0
+  ],
+  "cac_track_view": [
+   ".run",
+   238
+  ],
+  "cac_tick": [
+   ".run",
+   440
+  ],
+  "cac_loop1": [
+   ".run",
+   52
+  ],
+  "cac_loop4": [
+   ".run",
+   160
+  ],
+  "cac_key": [
+   ".run",
+   294
+  ],
+  "cac_loop5": [
+   ".run",
+   196
+  ],
+  "cac_leds": [
+   ".run",
+   466
+  ],
+  "cac_loop2": [
+   ".run",
+   88
+  ],
+  "cac_loop3": [
+   ".run",
+   124
+  ]
+ },
+ "exports": [
+  "cac_key",
+  "cac_leds",
+  "cac_loop1",
+  "cac_loop2",
+  "cac_loop3",
+  "cac_loop4",
+  "cac_loop5",
+  "cac_tick"
+ ],
+ "imports": [
+  "fw_key_held",
+  "fw_led_set"
+ ],
+ "weak": [],
+ "relocs": [
+  [
+   ".run",
+   4,
+   "abs32",
+   "sec:.bss",
+   0
+  ],
+  [
+   ".run",
+   244,
+   "abs32",
+   "sym:fw_key_held",
+   0
+  ],
+  [
+   ".run",
+   260,
+   "abs32",
+   "sym:fw_key_held",
+   0
+  ],
+  [
+   ".run",
+   276,
+   "abs32",
+   "sym:fw_key_held",
+   0
+  ],
+  [
+   ".run",
+   312,
+   "abs32",
+   "sec:.bss",
+   1
+  ],
+  [
+   ".run",
+   358,
+   "abs32",
+   "sec:.bss",
+   0
+  ],
+  [
+   ".run",
+   366,
+   "abs32",
+   "sec:.bss",
+   0
+  ],
+  [
+   ".run",
+   374,
+   "abs32",
+   "sec:.bss",
+   1
+  ],
+  [
+   ".run",
+   382,
+   "abs32",
+   "sec:.bss",
+   1
+  ],
+  [
+   ".run",
+   390,
+   "abs32",
+   "sec:.bss",
+   2
+  ],
+  [
+   ".run",
+   400,
+   "abs32",
+   "sec:.bss",
+   1
+  ],
+  [
+   ".run",
+   410,
+   "abs32",
+   "sec:.bss",
+   1
+  ],
+  [
+   ".run",
+   420,
+   "abs32",
+   "sec:.bss",
+   1
+  ],
+  [
+   ".run",
+   442,
+   "abs32",
+   "sec:.bss",
+   2
+  ],
+  [
+   ".run",
+   450,
+   "abs32",
+   "sec:.bss",
+   2
+  ],
+  [
+   ".run",
+   482,
+   "abs32",
+   "sec:.bss",
+   0
+  ],
+  [
+   ".run",
+   508,
+   "abs32",
+   "sym:fw_led_set",
+   0
+  ]
+ ],
+ "sites": [
+  {
+   "addr": "0x4001d6f8",
+   "len": 6,
+   "stock_sha256": "0abf8354bd52e96096a83bdf899cac84b0ffb1682799fcb19a3154de3a968186",
+   "new": "4ef900000000",
+   "kind": "code",
+   "relocs": [
+    [
+     2,
+     "abs32",
+     "sym:cac_loop1",
+     0
+    ]
+   ]
+  },
+  {
+   "addr": "0x4001d5a2",
+   "len": 6,
+   "stock_sha256": "244e8fe0bf99967647d19e70582721e12cacb8d4ec62366233b144d3fa8cd9b0",
+   "new": "4ef900000000",
+   "kind": "code",
+   "relocs": [
+    [
+     2,
+     "abs32",
+     "sym:cac_loop2",
+     0
+    ]
+   ]
+  },
+  {
+   "addr": "0x4001ebd2",
+   "len": 6,
+   "stock_sha256": "9612f3fcfab4f62f269ebcea43462aa80293f40d2358ba39efdc6f8940921895",
+   "new": "4ef900000000",
+   "kind": "code",
+   "relocs": [
+    [
+     2,
+     "abs32",
+     "sym:cac_loop3",
+     0
+    ]
+   ]
+  },
+  {
+   "addr": "0x4001ac7a",
+   "len": 6,
+   "stock_sha256": "699913823cbdd17c15350c37736656cf860662d0c32258562a3bf4037ae2f05e",
+   "new": "4ef900000000",
+   "kind": "code",
+   "relocs": [
+    [
+     2,
+     "abs32",
+     "sym:cac_loop4",
+     0
+    ]
+   ]
+  },
+  {
+   "addr": "0x400a2798",
+   "len": 6,
+   "stock_sha256": "ed646d036d3d2ce7249a6a3961d62a56f5c49d7fa6028b8555f9feb4be254e48",
+   "new": "4ef900000000",
+   "kind": "code",
+   "relocs": [
+    [
+     2,
+     "abs32",
+     "sym:cac_loop5",
+     0
+    ]
+   ]
+  }
+ ],
+ "collections": {},
+ "contribute": [
+  {
+   "to": "ev_key",
+   "order": 50,
+   "data": "00000000",
+   "relocs": [
+    [
+     0,
+     "abs32",
+     "sym:cac_key",
+     0
+    ]
+   ],
+   "claims": []
+  },
+  {
+   "to": "ev_tick",
+   "order": 50,
+   "data": "00000000",
+   "relocs": [
+    [
+     0,
+     "abs32",
+     "sym:cac_tick",
+     0
+    ]
+   ],
+   "claims": []
+  },
+  {
+   "to": "ev_key_leds",
+   "order": 50,
+   "data": "00000000",
+   "relocs": [
+    [
+     0,
+     "abs32",
+     "sym:cac_leds",
+     0
+    ]
+   ],
+   "claims": []
+  }
+ ],
+ "copied": [],
+ "resources": {
+  "regions": [],
+  "names": [
+   "key:TRACK+TRIG1",
+   "key:TRACK+TRIG2",
+   "key:TRACK+TRIG3",
+   "key:TRACK+TRIG4",
+   "key:TRACK+TRIG5",
+   "key:TRACK+TRIG6"
+  ],
+  "core": "0.3"
+ },
+ "requires": [
+  "core"
+ ],
+ "conflicts": [],
+ "signature": null
+}

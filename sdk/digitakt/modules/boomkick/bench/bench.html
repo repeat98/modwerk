@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>BoomKick bench</title>
+<style>
+  :root { --bg:#111417; --panel:#1a1f24; --line:#2a323a; --ink:#e6e9ec; --dim:#8a949e; --acc:#e8a33d; --b:#5fb3d9; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.4 -apple-system, system-ui, sans-serif; }
+  main { max-width:960px; margin:0 auto; padding:20px 16px 40px; }
+  h1 { font-size:18px; margin:0 0 4px; } p.sub { color:var(--dim); margin:0 0 16px; }
+  .grid { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:10px; }
+  .knob { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:8px 10px; }
+  .knob label { display:flex; justify-content:space-between; font:600 12px ui-monospace, monospace; }
+  .knob label span { color:var(--acc); }
+  .knob small { display:block; color:var(--dim); font-size:11px; min-height:2.6em; }
+  input[type=range] { width:100%; accent-color:var(--acc); }
+  .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:14px 0; }
+  button { background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:6px; padding:7px 12px; font:inherit; cursor:pointer; }
+  button.main { background:var(--acc); color:#111; border-color:var(--acc); font-weight:600; }
+  button.on { border-color:var(--acc); color:var(--acc); }
+  canvas { width:100%; height:150px; background:var(--panel); border:1px solid var(--line); border-radius:8px; display:block; margin-top:8px; }
+  .cap { color:var(--dim); font-size:12px; margin-top:4px; }
+  pre { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:8px; font-size:12px; white-space:pre-wrap; }
+  @media (max-width:640px) { .grid { grid-template-columns:repeat(2, minmax(0,1fr)); } }
+</style>
+</head>
+<body>
+<main>
+<h1>BoomKick — banc d'essai</h1>
+<p class="sub">Le moteur C du module, rendu sur ce Mac au niveau du Digitakt. Relâche un curseur pour réécouter. Espace = jouer.</p>
+
+<div class="grid" id="knobs"></div>
+
+<div class="row">
+  <button class="main" id="play">▶ Jouer</button>
+  <button id="loop">Boucle 4/4</button>
+  <label>BPM <input id="bpm" type="number" value="124" min="60" max="200" style="width:60px"></label>
+  <button id="saveA">Garder A</button><button id="saveB">Garder B</button>
+  <button id="playA">Écouter A</button><button id="playB">Écouter B</button>
+  <button id="reset">Défauts mesurés</button>
+</div>
+
+<canvas id="wave"></canvas>
+<div class="cap">Forme d'onde (pleine échelle = bords).</div>
+<canvas id="db"></canvas>
+<div class="cap">Niveau en dB par tranche de 1 ms, de 0 à −96 dBFS : la fin du son et son bruit se voient ici. Repères tous les −12 dB.</div>
+
+<h3>Réglages à me transmettre</h3>
+<pre id="dump"></pre>
+</main>
+<script>
+const K = [
+  ['note','NOTE',-24,24,0,'Note jouée, en demi-tons depuis C4 (0 = 50 Hz)'],
+  ['pnch','PNCH',0,127,0,'Punch : chute rapide, jusqu\'à 3 octaves (8 → 30 ms)'],
+  ['tone','TONE',0,127,64,'Couleur : sinus pur (0) → mesuré (64) → riche (127), et clic'],
+  ['tght','TGHT',0,127,0,'Coupe-bas qui suit la note (0 = OFF)'],
+  ['dcay','DCAY',0,127,64,'T60 : 0,1 s → 1 min ; 127 = tenu sans fin'],
+  ['swep','SWEP',0,24,2,'Chute mesurée, en demi-tons (2 = 54 → 50 Hz)'],
+  ['swtm','SWTM',0,127,38,'Constante de temps de la chute, ms'],
+  ['clik','CLIK',0,127,64,'Niveau du clic'],
+  ['vel','VEL',1,127,127,'Velocity du trig'],
+  ['len','LEN',100,3000,1000,'Durée du rendu, en ms'],
+];
+const state = {}, knobs = document.getElementById('knobs');
+for (const [id, name, lo, hi, def, doc] of K) {
+  state[id] = def;
+  const d = document.createElement('div'); d.className = 'knob';
+  d.innerHTML = `<label>${name} <span id="v_${id}">${def}</span></label>
+    <input id="k_${id}" type="range" min="${lo}" max="${hi}" value="${def}"><small>${doc}</small>`;
+  knobs.appendChild(d);
+  const r = d.querySelector('input');
+  r.addEventListener('input', () => { state[id] = +r.value; document.getElementById('v_'+id).textContent = r.value; dump(); });
+  r.addEventListener('change', () => play());
+}
+let ctx, current, slots = {}, loopTimer = null;
+const query = s => K.map(([id]) => id + '=' + s[id]).join('&');
+async function render(s) {
+  ctx = ctx || new AudioContext({ sampleRate: 48000 });
+  const res = await fetch('/render?' + query(s));
+  return ctx.decodeAudioData(await res.arrayBuffer());
+}
+function start(buf) {
+  const src = ctx.createBufferSource(); src.buffer = buf; src.connect(ctx.destination); src.start();
+}
+async function play() {
+  current = await render(state); draw(current); start(current);
+}
+function draw(buf) {
+  const x = buf.getChannelData(0);
+  const w = document.getElementById('wave'), g = w.getContext('2d');
+  w.width = w.clientWidth * devicePixelRatio; w.height = w.clientHeight * devicePixelRatio;
+  g.strokeStyle = '#e8a33d'; g.beginPath();
+  for (let px = 0; px < w.width; px++) {
+    const a = Math.floor(px * x.length / w.width), b = Math.floor((px + 1) * x.length / w.width);
+    let mn = 1, mx = -1; for (let i = a; i < b; i++) { mn = Math.min(mn, x[i]); mx = Math.max(mx, x[i]); }
+    g.moveTo(px, (1 - mx) * w.height / 2); g.lineTo(px, (1 - mn) * w.height / 2);
+  }
+  g.stroke();
+  const c = document.getElementById('db'), h = c.getContext('2d');
+  c.width = c.clientWidth * devicePixelRatio; c.height = c.clientHeight * devicePixelRatio;
+  h.strokeStyle = '#2a323a';
+  for (let db = -12; db > -96; db -= 12) { const y = -db / 96 * c.height; h.beginPath(); h.moveTo(0, y); h.lineTo(c.width, y); h.stroke(); }
+  h.strokeStyle = '#5fb3d9'; h.beginPath();
+  const step = 48, n = Math.floor(x.length / step);
+  for (let i = 0; i < n; i++) {
+    let pk = 0; for (let j = i * step; j < (i + 1) * step; j++) pk = Math.max(pk, Math.abs(x[j]));
+    const db = pk > 0 ? Math.max(-96, 20 * Math.log10(pk)) : -96;
+    const px = i * c.width / n, y = -db / 96 * c.height;
+    i ? h.lineTo(px, y) : h.moveTo(px, y);
+  }
+  h.stroke();
+}
+function dump() {
+  document.getElementById('dump').textContent =
+    K.filter(k => k[0] !== 'len').map(([id, name]) => name + ' ' + state[id]).join('   ');
+}
+function set(s) { for (const [id] of K) { state[id] = s[id]; document.getElementById('k_'+id).value = s[id]; document.getElementById('v_'+id).textContent = s[id]; } dump(); }
+document.getElementById('play').onclick = play;
+document.addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); play(); } });
+document.getElementById('loop').onclick = async e => {
+  if (loopTimer) { clearInterval(loopTimer); loopTimer = null; e.target.classList.remove('on'); return; }
+  e.target.classList.add('on'); await play();
+  loopTimer = setInterval(() => current && start(current), 60000 / (+document.getElementById('bpm').value || 124));
+};
+for (const n of ['A', 'B']) {
+  document.getElementById('save' + n).onclick = () => { slots[n] = { ...state }; document.getElementById('play' + n).classList.add('on'); };
+  document.getElementById('play' + n).onclick = async () => { if (!slots[n]) return; set(slots[n]); await play(); };
+}
+document.getElementById('reset').onclick = () => { set(Object.fromEntries(K.map(k => [k[0], k[4]]))); play(); };
+dump();
+</script>
+</body>
+</html>
