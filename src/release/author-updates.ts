@@ -138,9 +138,11 @@ function authorizeVendor(vendor: AuthorVendor | undefined, changes: readonly Aut
   return permitted
 }
 
-/** Octatrack projects store each control's value by its place in the list, so a published control keeps its place,
- * name, range and values there. Other machines list gestures and pages, matched by name. Appending a control or a
- * labelled value (a new mode after the old ones), or changing a default or description, is additive. */
+/** On the Octatrack the list holds only the drawn controls, packed in slot order, so this sees their order, names,
+ * counts and labels but not their slots: keeping each knob on its slot rests on the author's evidence box.
+ * shortcut: no slot field in the generated controls; check slots once the generator writes them.
+ * Other machines list gestures and pages, matched by name. Appending a control or a labelled value (a new mode
+ * after the old ones), or changing a default or description, passes. */
 export function changedControls(before: unknown, after: unknown, positional: boolean): string[] {
   const list = (value: unknown) => Array.isArray(value) ? value.map(object) : []
   const next = list(after)
@@ -174,7 +176,7 @@ export function authorizeAuthorUpdate(registry: AuthorRegistry, author: unknown,
     // A contributor cannot make a new owner waiver, or carry one into changed runtime code.
     if (object(document.tests).releaseWaiver || object(object(document.tests).qualification).hardware && object(object(object(document.tests).qualification).hardware).kind === 'owner-waived') throw new Error('Owner release waivers require owner review.')
     const controls = changedControls(module.document.controls, document.controls, module.folder.startsWith('sdk/octatrack/'))
-    if (controls.length) throw new Error('Changed controls in ' + moduleReleaseId(module) + ' (' + controls.slice(0, 5).join(', ') + '): projects saved with the published version would play differently. Ship the change as a new module, or ask the owner to review it (docs/MODULE_AUTHOR_UPDATES.md#updates-keep-saved-work).')
+    if (controls.length) throw new Error('Changed controls in ' + moduleReleaseId(module) + ' (' + controls.slice(0, 5).join(', ') + '): projects saved with the published version may play differently. Ask the owner to review it, or ship a breaking change as a new module (docs/MODULE_AUTHOR_UPDATES.md#updates-keep-saved-work).')
     next.set(moduleReleaseId(module), document)
   }
   const ids = new Set(touched.map(moduleReleaseId)), octatrack = touched.some(module => module.folder.startsWith('sdk/octatrack/'))
