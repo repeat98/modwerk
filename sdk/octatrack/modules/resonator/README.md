@@ -1,6 +1,6 @@
 # Resonator
 
-Version 0.1.1-experimental · by [Jannik Aßfalg](https://github.com/repeat98) · a draft; 0.1.0 and 0.1.1 passed the test procedure on one unit, and nobody has listened to 0.1.1 on a unit yet.
+Version 0.1.1-experimental · by [Jannik Aßfalg](https://github.com/repeat98) · a draft; 0.1.0 and 0.1.1 passed the test procedure on one unit, and the owner listened to 0.1.1 on the unit with MIX moving: the crackle is gone.
 
 ## Overview
 
@@ -48,7 +48,7 @@ Voice 1 sits in the centre; with more voices their upper partials spread left an
 
 ## Tests and measurements
 
-On the owner's Octatrack MKII, version 0.1.1 passed the test procedure on 19 December 2026: the scripted pass with eight instances at once, a soak, Part switches, and the cost on the unit, which is 0 % of a frame (the work runs on the DSP). Nobody has listened to 0.1.1 on a unit yet: its fix for the crackle while MIX moves is checked in the DSP emulator only. Version 0.1.0 passed the same procedure twice on 24 November 2026. In the DSP emulator 0.1.1 runs at 0.81 of stock SPRING REV's worst case. Details, the edge cases and what was not tested: [TESTING.md](TESTING.md).
+On the owner's Octatrack MKII, version 0.1.1 passed the test procedure on 19 December 2026: the scripted pass with eight instances at once, a soak, Part switches, and the cost on the unit, which is 0 % of a frame (the work runs on the DSP). The owner listened to it there with MIX moving and reported the crackle gone; the DSP emulator's check of the same fix passes too. Version 0.1.0 passed the same procedure twice on 24 November 2026. In the DSP emulator 0.1.1 runs at 0.81 of stock SPRING REV's worst case. Details, the edge cases and what was not tested: [TESTING.md](TESTING.md).
 
 ## Screens and audio
 

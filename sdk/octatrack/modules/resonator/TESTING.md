@@ -43,9 +43,13 @@ Curve on T1, T3, T6 and T7: the longest frame moved -2.4, +4, -2.3 and -1.5 poin
 
 In a separate timed RAM trial of the same package, on track 2 at pattern C04: the FX1 SETUP effect chooser with the cursor on Resonator, the FX1 main page and the FX1 SETUP page, captured from the LCD over USB (`media/`, `media/capture.json`). The chooser and setup captures are byte-identical to 0.1.0's; the main page differs only in the project tempo (134.0).
 
+### The owner's listening, 19 December 2026 (0.1.1)
+
+In a RAM trial of the same package on the same twin: Resonator on FX1 of track 2, pattern C04 playing, DCAY 67, GAIN 20, MIX at 0 to start. The owner moved MIX by its knob and reported the crackle gone. The trial ran about two minutes and logged no crash, stall, freeze or skipped track; it was rolled back afterwards. verify.py's emulator gate checks the same thing in the DSP emulator ("a moving MIX (0-40, one step a block) makes no step at the block's edge").
+
 ### Not tested on 0.1.1
 
-- **Listening.** Nobody has listened to 0.1.1 on a unit yet. The crackle while MIX moves is fixed by the ring's gain glide; only verify.py's emulator gate confirms it ("a moving MIX (0-40, one step a block) makes no step at the block's edge"). The owner's listening is still to come.
+- **Listening beyond that:** other DCAY, GAIN and TONE settings, other sources, and a Part loaded with MIX already up (the ring must not fade in from silence).
 - **Audio over USB.** Not recorded: this development twin offers no USB audio.
 - **MIX moved by an LFO, a scene or the crossfader** on the unit.
 - **Two instances on one track, a Part and project save and reload, a Keep and a power cycle.**
