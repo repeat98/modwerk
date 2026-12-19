@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "sources": [
+    "src/main.c"
+  ],
+  "defsym": {},
+  "cflags": [],
+  "weak": [],
+  "subscribe": [],
+  "contribute": [
+    {
+      "to": "core_machines",
+      "order": 50,
+      "data": "00000000",
+      "relocs": [
+        [
+          0,
+          "abs32",
+          "sym:analog_drums_machine",
+          0
+        ]
+      ]
+    }
+  ],
+  "collections": {},
+  "copied": [],
+  "regions": [],
+  "claims": [
+    "machine:8"
+  ],
+  "requires": [],
+  "derive": null,
+  "sharc": {
+    "source": "src/player.sharc",
+    "players": [
+      {
+        "type": 8,
+        "entry": "analog_drums_player"
+      }
+    ]
+  },
+  "releases": {
+    "1.17": {
+      "defsym": {},
+      "cflags": [],
+      "sites": []
+    }
+  }
+}
