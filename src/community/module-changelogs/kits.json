@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.1.2-experimental",
+    "date": "2026-12-07",
+    "changes": [
+      "When you edit more than four Kits in a bank, the extra edits now come back with the project (#2605).",
+      "SAVE PROJECT and RELOAD PROJECT include those edits.",
+      "After you stop playback and leave the controls alone for five seconds, Kits saves names and edits to the card. Wait for SYNCING PROJECT to finish before switching off.",
+      "Repeating a PTN+FUNC+TRIG paste or clear still undoes it. After another edit, it no longer brings in a different pattern’s trigs or Part."
+    ]
+  },
+  {
     "version": "0.1.1-experimental",
     "date": "2026-11-21",
     "changes": [
