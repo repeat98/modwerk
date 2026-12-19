@@ -295,5 +295,26 @@ class MachineEventTests(unittest.TestCase):
                 subprocess.run([asm, '-mcpu=54455', temp + '/e.s', '-o', temp + '/e.o'], check=True, capture_output=True)
 
 
+    def test_a_skipped_event_asks_the_base_before_any_handler(self):
+        """A call event's "skip": the site calls the base's predicate first and, on nonzero, runs no handler.
+        ev_project_new skips USB DISK MODE's end (runtime.c modwerk_machine_usb_disk_recent). Only call events at a site."""
+        spec = importlib.util.spec_from_file_location('ot_events', OT / 'events.py')
+        events = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(events)
+        reg = events.load()
+        new = next(e for e in reg['events'] if e['event'] == 'ev_project_new')
+        self.assertEqual(new['skip'], 'modwerk_machine_usb_disk_recent')
+        self.assertIn('int modwerk_machine_usb_disk_recent(void)', (OT / 'elekloader/runtime.c').read_text())
+        self.assertIn('| ev_project_new: void f(void)\n        jsr     modwerk_machine_usb_disk_recent\n        tst.l   %d0\n'
+                      '        bne     .L400909d8_ev_project_new_end\n        movea.l modwerk_runtime_event_row+', events.asm(reg))
+        doc = json.loads((OT / 'events.json').read_text())
+        take = next(i for i, x in enumerate(doc['events']) if x.get('kind') == 'take')
+        doc['events'][take]['skip'] = 'modwerk_machine_usb_disk_recent'
+        with tempfile.TemporaryDirectory() as temp:
+            Path(temp, 'e.json').write_text(json.dumps(doc))
+            with self.assertRaisesRegex(ValueError, 'skip'):
+                events.load(Path(temp, 'e.json'))
+
+
 if __name__ == '__main__':
     unittest.main()
