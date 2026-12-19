@@ -1,0 +1,151 @@
+{
+  "schemaVersion": 2,
+  "id": "threshold-slices",
+  "key": "THRESHOLD",
+  "name": "Threshold Slices",
+  "version": "0.1.2-experimental",
+  "category": "system",
+  "author": {
+    "github": "jonathanwardle1992-beep",
+    "credits": [
+      "Original threshold detector and AED SLICE action.",
+      "Popup lettering adapted from Beat Slicer's device font by twwwy, MIT."
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "THRESHOLD",
+    "family": "Sample workflow",
+    "summary": "Slice a sample where the level rises through a threshold you set.",
+    "overview": "CREATE THRESHOLD SLICES sits on the audio editor SLICE menu, under DELETE ALL SLICES and above CREATE SLICE GRID. With Beat Slicer installed it sits under CREATE BEAT GRID. It finds rises in the trim and writes slice starts through the stock create or replace question.",
+    "highlights": [
+      "Threshold sets how strong a rise must be, relative to the loudest point in the trim.",
+      "Gap is the shortest time between two slice starts.",
+      "Each slice runs to the next start. The last slice ends at the trim.",
+      "Left, right, or whichever is louder."
+    ],
+    "usage": [
+      "Select the sample, open AED, press AMP for SLICE, then YES, and choose CREATE THRESHOLD SLICES.",
+      "Turn encoder A for the threshold and encoder B for the minimum gap. Encoder C picks the channel.",
+      "Wait until the popup shows CREATE or REPLACE, press YES, then YES at the stock question."
+    ]
+  },
+  "controls": [
+    {
+      "name": "THRESHOLD",
+      "default": 3,
+      "count": 10,
+      "doc": "Percent of the trim's own peak. A higher value keeps only the stronger hits.",
+      "labels": [
+        "10",
+        "20",
+        "30",
+        "40",
+        "50",
+        "60",
+        "70",
+        "80",
+        "90",
+        "100"
+      ]
+    },
+    {
+      "name": "GAP",
+      "default": 2,
+      "count": 6,
+      "doc": "Minimum time between slice starts.",
+      "labels": [
+        "10 MS",
+        "20 MS",
+        "50 MS",
+        "100 MS",
+        "200 MS",
+        "400 MS"
+      ]
+    },
+    {
+      "name": "CHANNEL",
+      "default": 0,
+      "count": 3,
+      "doc": "Which side of a stereo sample the rises are taken from.",
+      "labels": [
+        "L+R",
+        "LEFT",
+        "RIGHT"
+      ]
+    }
+  ],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "Flex / Static",
+    "conflicts": [],
+    "uiClaims": [
+      "screen:CREATE THRESHOLD SLICES"
+    ],
+    "limitations": [
+      "Needs a Modwerk base whose sample editor provides the peak read and tempo-free actions. An older base doesn't list the row.",
+      "At most 64 slices. A finer result is refused and the old slices stay.",
+      "Each slice ends at the next start. The last ends at the trim. The start sits about 2 ms before the rise.",
+      "Recording into the buffer being edited must be stopped. Other playback may continue.",
+      "Replacing slices can change the slice numbers that parameter locks use.",
+      "Tried by hand on a MKII only. A scan is not a promise of click-free playback."
+    ],
+    "effectId": null
+  },
+  "resources": {
+    "recorded": "2026-12-19",
+    "storage": {
+      "label": "ColdFire code",
+      "display": "7564 bytes",
+      "value": null,
+      "unit": "see display",
+      "method": "static",
+      "conditions": "The USB package 78d89ec0: 5972 bytes of ColdFire code and data and 1592 bytes of bss, from the package header. No DSP memory. The slice table it writes is the Part's own.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "CPU load",
+      "display": "Not measured",
+      "value": null,
+      "unit": "us",
+      "method": "unmeasured",
+      "conditions": "The scan runs on the UI task, a few frames at a time, only while the popup is open.",
+      "source": "TESTING.md"
+    },
+    "cpuPrice": {
+      "value": 0,
+      "unit": "percent-of-frame",
+      "measure": "frame-interrupt",
+      "tool": "npm run device:price -- --write",
+      "date": "2026-12-19",
+      "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); base development twin a96505574f6d9019 (build_core.py --dev, the beta flags without --stream-channel, from main at 07139b44), RAM-booted on the owner's MKII; 3 readings of 8 s a state. Frame interrupt 37.5 % before, 37.5 % installed and used nowhere; CPU meter 53.1 % before, 53.1 % at rest.",
+      "source": "evidence/cpu-price.json"
+    }
+  },
+  "access": {
+    "location": "AED → AMP (SLICE) → YES → CREATE THRESHOLD SLICES",
+    "steps": [
+      "Select a Flex or Static sample, or a finished recorder buffer. Stop recording into that buffer.",
+      "Open AED, press AMP for SLICE, then YES, and choose CREATE THRESHOLD SLICES.",
+      "Set the threshold, the gap and the channel. When the popup shows CREATE or REPLACE, press YES, then YES at the stock question."
+    ],
+    "screenshots": []
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "npm run test:procedure on the owner's MKII, 19 December 2026, on a RAM-booted development twin of the release base: the scripted unit pass, a 120 s MIDI soak, the CPU price (0 at rest) and putting the Part back passed. The page's screens were not checked against the README, and nothing was heard by the developer.",
+    "hardwareStatus": "reported",
+    "evidenceRevision": "07139b448ce0a6b2b30167575527a7de99fbd68a",
+    "gates": [
+      "Worst-case cycles under parameter modulation and maximum load",
+      "Exact memory region and maximum-instance totals",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ]
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Original threshold detector. Popup lettering adapted from Beat Slicer's MIT device font. No Elektron firmware, extracted routines, tables, samples or dumps."
+  },
+  "media": []
+}

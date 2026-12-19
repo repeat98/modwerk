@@ -1,0 +1,68 @@
+{
+  "module": "threshold-slices",
+  "version": "0.1.2-experimental",
+  "base": "development twin a96505574f6d9019 (build_core.py --dev, the beta flags without --stream-channel, from main at 07139b44), RAM-booted on the owner's MKII",
+  "scene": "the bank, pattern and Part the unit was on, transport stopped (test:procedure)",
+  "inputs": {
+    "transport": "playing"
+  },
+  "seconds": 8,
+  "readings": 3,
+  "measuredAt": "2026-12-19T21:19:39.585Z",
+  "result": {
+    "id": "threshold-slices",
+    "version": "file",
+    "packageSha256": "78d89ec0c591153042fd6265a1b4b950c47d73b3d6ec00dffadcceb83e0a05c2",
+    "before": {
+      "frame": 37.5,
+      "frameMax": 79.5,
+      "frames": 67531,
+      "skipped": 0,
+      "cpu": 53.1,
+      "dsp1to4": 40.3,
+      "dsp5to8": 45.4,
+      "dsp1to4Peak": 41.5,
+      "dsp5to8Peak": 46.4,
+      "readings": 3,
+      "spread": {
+        "frame": 0,
+        "cpu": 0,
+        "dsp1to4": 0.1,
+        "dsp5to8": 0,
+        "frameMax": 1.4,
+        "dsp1to4Peak": 0.1,
+        "dsp5to8Peak": 0.8
+      }
+    },
+    "atRest": {
+      "frame": 37.5,
+      "frameMax": 84.4,
+      "frames": 67468,
+      "skipped": 0,
+      "cpu": 53.1,
+      "dsp1to4": 40.3,
+      "dsp5to8": 45.3,
+      "dsp1to4Peak": 41.4,
+      "dsp5to8Peak": 46.5,
+      "readings": 3,
+      "spread": {
+        "frame": 0.1,
+        "cpu": 0,
+        "dsp1to4": 0,
+        "dsp5to8": 0.2,
+        "frameMax": 5,
+        "dsp1to4Peak": 0,
+        "dsp5to8Peak": 0.9
+      }
+    },
+    "atRestAdds": {
+      "frame": 0,
+      "cpu": 0,
+      "dsp1to4": 0,
+      "dsp5to8": -0.1,
+      "dsp1to4Peak": -0.1,
+      "dsp5to8Peak": 0.1
+    },
+    "rolledBack": true
+  }
+}

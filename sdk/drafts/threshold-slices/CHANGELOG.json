@@ -1,0 +1,30 @@
+[
+  {
+    "version": "0.1.2-experimental",
+    "date": "2026-12-15",
+    "changes": [
+      "Fixed: after an OVER64 refusal the page read 0 SLICE, which looked like the scan found nothing. The count now shows only when a scan finishes with a result (CREATE, REPLACE or EMPTY), so a refusal reads OVER64 alone (PR #1285).",
+      "Documentation: the README now says slices written while the sequencer plays do not reach that playback, as with stock's CREATE SLICE GRID (seen on a MKII with base 0.8.7). Write slices with the transport stopped."
+    ]
+  },
+  {
+    "version": "0.1.1-experimental",
+    "date": "2026-12-10",
+    "changes": [
+      "Fixed: turning THR down could find fewer slices. A scan re-armed only when the level fell to half the threshold, so at THR 10 a busy loop never re-armed (seen on a MKII: THR 10 with GAP 10 found fewer slices than THR 40, PR #1285).",
+      "A hit is now a rise after the level falls to half of the last hit, and it counts when it peaks above the threshold. A lower threshold never finds fewer slices; host tests check every threshold on several loops.",
+      "Tried by hand on a MKII with the transport stopped: THR 40, 30, 20 and 10 at GAP 50 gave 28, 48, 57 and 63 slices, and a result past 64 was refused. Known issue: it needs a base with the peak reader (#2699), and the count shows 0 SLICE when a result is refused."
+    ]
+  },
+  {
+    "version": "0.1.0-experimental",
+    "date": "2026-11-07",
+    "changes": [
+      "AED SLICE gains CREATE THRESHOLD SLICES, under DELETE ALL SLICES. With Beat Slicer it sits under CREATE BEAT GRID.",
+      "Turn the threshold and the gap. A held note stays one slice, a short moment before the hit.",
+      "Keeps scanning while an LFO or an external clock moves the tempo.",
+      "YES asks the usual CREATE SLICES or REPLACE SLICES question. NO leaves the slices alone.",
+      "Known issue: needs a base that can read the waveform. A drum loop scans in about 8 seconds."
+    ]
+  }
+]

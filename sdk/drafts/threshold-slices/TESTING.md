@@ -1,0 +1,77 @@
+# Threshold Slices testing
+
+0.1.2-experimental: only the page changes; the scan is the same as 0.1.1. The slice count now shows only when a scan finishes with CREATE, REPLACE or EMPTY, so an OVER64 refusal no longer reads 0 SLICE. The host scan passes again (`sdk/drafts/threshold-slices/verify.py`, 15 December 2026). Not tested on a unit yet: the new page, a scan with the pattern playing, the old slices after an OVER64 refusal, and a project save and reload.
+
+0.1.2-experimental on a released base, 19 December 2026: package `4f32db3d` (sha256 `64f34bbb…`, built with `sdk/runtime/loader/build.py` from this branch merged with `main` at `6914f6192`) on the owner's MKII running the flashed Octatrack base 0.8.7 (`34f819c1`). Modules installed at the start (24): Amiga, Arp Key Locks, Cassettebox, Euclid, Fuzzbox, Kits, Micro Timing, Midiverb I/II, Mini Verb, Mute Modes, Play Start, Quant Live Rec, RINGBANK, Repitch, Resonator, Shatter, Slow LFO, TapeHead, Track Mutes, Track Solo, beat-slicer, screen-off, syntiz, ungemach. A 1500 s `device try`, rolled back: verdict no crash, stall, freeze or skipped track, so the freeze 35-38 s into the 14 December trials did not recur with Track Mutes installed. The page was not opened in this trial (the tick value stayed `0x54530000`), so no scan ran. The loader's refusal count rose steadily, about one every 4 s from the start to the end (386 in all), with no CPU record in `diaglog` naming them; not explained. Host scan and `python -m unittest sdk.tests.test_threshold_slices`: PASS (WSL gcc).
+
+Second trial the same day, same package, base and modules (tester's report; the trial was rolled back): on T1's Amen loop with the transport stopped, THR 40 GAP 50 found 23 slices and wrote them; THR 20 found 33 and THR 10 found 38, so a lower threshold found more. THR 10 with GAP 10, the busiest setting, found 48 and wrote them: this loop never reaches 65 slices, so the OVER64 page change was not exercised. With the sequencer playing, a THR 40 GAP 50 scan finished and wrote 23 slices, but the track kept playing the previous 48 slices, also after STOP and PLAY again. Stock's CREATE SLICE GRID written while playing does the same (tester's check on the same unit), so this is stock's behaviour, not the module's; the README's limitations say so. Not checked: whether AED showed the 23 markers after that write.
+
+Third trial the same day, same package, base and modules, 1114 s, rolled back (tester's report; the trial log shows the page open): on a busier loop, with slices written first at THR 40 GAP 50, THR 10 GAP 10 read OVER64 alone, with no 0 SLICE beside it, and YES wrote nothing: the earlier slices were unchanged. That confirms the 0.1.2 page change on a unit.
+
+0.1.1-experimental: the host scan passes, including a sweep showing a lower threshold never finds fewer slices and the busy-loop THR 10 shape (THR 10 finds all 12 hits, THR 40 the 8 loud ones; 0.1.0 found none at THR 10). On a unit, 14 December 2026: a clean 20-minute trial on a MKII with the transport stopped, after two earlier trials froze (see "Hardware and audio quality"). Nothing was kept.
+
+- `python -m unittest sdk.tests.test_threshold_slices` — PASS, 2026-12-10, MSYS2 mingw64 gcc as `cc` (`-std=c99 -Wall -Wextra -Werror`).
+
+0.1.0-experimental. The host scan passed. Hand trials on a MKII scanned loops and wrote slices; see "Hardware and audio quality". Nothing was kept.
+
+## Commands and exact revision
+
+The host scan and the 12-second USB try below are commit `f96425206d5b209701cb0d4c05c7a03084612dee`.
+
+- `python -m unittest sdk.tests.test_threshold_slices` — PASS, 2026-11-06, host gcc. Spikes, silence, 64-slice refusal, a held rise and a short trim.
+- The sample-editor host fixtures (service, board, menu, actions) were compiled with the same gcc and each printed PASS, including the new peak read.
+- Host scan again on 2026-11-07, WSL gcc (`-std=c99 -Wall -Wextra -Werror`): PASS, including one rectified tone burst staying two starts (trim start plus one hit). Windows `python -m unittest` skipped because this machine has no `cc`.
+
+Private ColdFire package SHA-256 `a020a947cfdad3ad42b3e5566ec78e88a1e769942926f20fd897e6e9b145d3e7`, subscribed at order 60. Not committed.
+
+On the unit, 2026-11-07, OCTATRACK 1.40C, base `671f0afd406290cb`: `device try` of that package for 12 seconds, then rolled back (not kept). While it ran, the slot was running, refusals stayed 0, and the tick value stayed `0x54530000` (the editor was not opened). About 60 ticks a second. After rollback the unit was normal, generation 2, the same base, and no slot running. The menu, scan time and CPU were not tried.
+
+## Hardware and audio quality
+
+MKII, OS 1.40C, hand trials only (each rolled back, nothing kept). No MKI run, no audio capture.
+
+- 6 December 2026, head 7e0ac93c3 on a RAM-booted base from #2699 85728d3db: the row and page opened and NO returned to the editor, but a scan read 32 frames a round trip and stopped at 76% after about 4 minutes. Nothing was written.
+- 6 December 2026, package 0acae5fc on twin e572c345 (#2699 with 1 ms windows): a full scan of an Amen loop took about 8 s, and YES wrote 23 slices on its hits (tester's report, screens seen).
+- 7 December 2026, package 0acae5fc beside Tempo LFO on twin 6ac5d297 (#2699 a807403f6 with #2751): while Tempo LFO's TMPO moved the tempo, the page closed within a second, sequencer running or not. The module's state in the trial log shows the page open for 1 s in 550. With the LFO's depth at 0, a scan finished in about 14 s and reached the REPLACE question.
+- 7 December 2026, package 34d927ca (this head, with `MODWERK_SAMPLE_ACTION_TEMPO_FREE`) beside Tempo LFO on twin 215a01e9 (#2699 a22e0bbf8 with #2751): with TMPO moving the tempo, two scans finished, each 8–9 s waiting for the engine and then the stock question (tester's report, and the module's state in the trial log). No fault or refusal in the 15-minute trial.
+- 14 December 2026, package d78d6a7c (0.1.1) on RAM-booted beta base b6581da6, trials 1 and 2: the unit froze and left USB 38 s and 35 s in, before the page was opened (the trial log never shows it open). No crash, stall or freeze record. Between them it also froze on its flashed base e05aee5b, without this module. Before trial 2's freeze the tester pressed FUNC and double-pressed T7 to open the sample list, a gesture the author's unpublished Track Mutes draft handles. That draft was installed for all three freezes and has a bug on that path (a track number passed with its upper bytes not cleared). Cause not proven.
+- 14 December 2026, trial 3, same package and base, 24 modules installed, TRACK MUTES set to OFF before the boot: 1200 s, verdict no crash, stall, freeze or skipped track, 0 refusals, rolled back. Transport stopped throughout. Amen loop, GAP 50: THR 40, 30, 20 and 10 gave 28, 48, 57 and 63 slices; each was written through the stock question and played as expected (tester's report). THR 10 with GAP 10 showed 0 SLICE; the module's state in the trial log has four scans ending OVER64 and none ending EMPTY, and the page prints 0 for every refusal. Creation was refused at OVER64; whether the old slices were unchanged was not reported. CREATE BEAT GRID still worked beside it. One scan ended in a failed read (CHECK) for about 2 s and recovered on the next change; cause not known.
+
+## Stock flows
+
+Not tested. The menu row is added in the creation group under DELETE ALL SLICES and above CREATE SLICE GRID. Stock rows, their callbacks and the remembered stock index are left to the base. DELETE SLICE and DELETE ALL SLICES are unchanged. Not compared on a unit.
+
+## Performance
+
+CPU price, measured on the owner's MKII on 19 December 2026 (`npm run device:price` within the test procedure, 3 readings of 8 s, package `78d89ec0`): +0 points of the frame interrupt and +0 of the CPU meter at rest, with the page closed. The cost while the page scans was not measured: worst-case cycles are not recorded. While the page is open the module asks the base for up to 8 requests a UI tick, each up to 32 peaks of 1 ms windows; the base reads them on the engine task. Closed, the module does not read.
+
+## Resources
+
+The USB package `78d89ec0`: 5972 bytes of ColdFire code and data and 1592 bytes of bss, from its header. No DSP memory.
+
+## Hardware
+
+See "Hardware and audio quality". Not yet run: a scan of 0.1.1 with the pattern playing, a project save and reload, and an audio capture.
+
+### Test procedure: 0.1.2-experimental, 19 December 2026
+
+Build: revision `07139b448ce0`, package SHA-256 `78d89ec0c591153042fd6265a1b4b950c47d73b3d6ec00dffadcceb83e0a05c2`. `npm run test:procedure -- threshold-slices --share 47813 --no-emulator --package <that package>`, 293 s, on the owner's MKII. The base was a RAM-booted development twin `a96505574f6d9019`, built from main at `07139b44` with `build_core.py --dev` and the beta flags without `--stream-channel`.
+
+| # | Step | Result |
+|---|---|---|
+| 1 | Software checks | passed |
+| 2 | Beside every other module | not run: a draft is judged by `module:doctor --draft` (step 1) |
+| 3 | Name the build | passed |
+| 4 | DSP cost model | passed |
+| 5 | Emulator rehearsal | not run (`--no-emulator`) |
+| 6 | Read the unit | passed: Part 1 on A01 of a scratch project, its working copy equal to its saved one (saved once by the developer at the unit) |
+| 7 | Scripted unit pass | passed |
+| 8 | Soak | passed: 2400 MIDI operations in 122 s, 0 pattern changes, module active throughout, no crash or stall. The base's USB refusal count rose by about 60 a second while the soak ran and stopped when it ended (7338 in all). This looks like the soak's own USB traffic being turned away, but that is not confirmed |
+| 9 | Cost on the unit | passed: +0 frame, +0 CPU at rest |
+| 10 | Put back | passed: nothing to put back |
+| 11 | Agent by hand | not done: the page's screens have not been checked against the README |
+| 12 | Developer's own stage | not done |
+
+Edge cases: the OVER64 refusal, lower THR and GAP, writing while the pattern plays and the soak's MIDI ran on the unit earlier on 19 December (above). Not run: the page open during a Part or bank change, the pool nearly full, a Part, project or power-cycle reload with slices written, USB unplugged mid-transfer.
+
+The first attempts on 19 December were refused with loader refusal 10, which the tools describe as a lost key bus. The twins had been built without `--sample-editor`, and a base without it refuses any package that adds a sample editor action with the same refusal number. A twin for this module needs `--sample-editor`.
