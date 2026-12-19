@@ -89,6 +89,14 @@ static void set_checks(void)
     CHECK(!s->restore(0) && !s->restore(0) && s->restore(0) && s->leave(0));
     CHECK(modwerk_runtime_free(0)==free_before && live[0]==old0 && live[1]==old1 && !memcmp(stock,before,sizeof stock));
     base_features=saved_features;
+    /* #3028: a set that removes live 112 frees its site for a later row; the reverse order still meets 112. */
+    set_start();set_offer[7]=2;id=112;begin(0,0,RUNTIME_NONE,0,0,0,0);set_append();
+    id=118;begin(64,0,0,0,0,1,0x78);site(STOCK+64,6);set_append();
+    CHECK(s->enter(0) && s->prepare(0,set_offer,set_bytes) && change_set.count==2 && s->discard(0) && s->leave(0));
+    set_start();set_offer[7]=2;id=118;begin(64,0,0,0,0,1,0x78);site(STOCK+64,6);set_append();
+    id=112;begin(0,0,RUNTIME_NONE,0,0,0,0);set_append();
+    CHECK(s->enter(0) && !s->prepare(0,set_offer,set_bytes) && modwerk_runtime_refusal()==RUNTIME_CONFLICT && s->discard(0) && s->leave(0));
+    CHECK(modwerk_runtime_free(0)==free_before && live[0]==old0 && live[1]==old1 && !memcmp(stock,before,sizeof stock));
     /* Bad framing, a repeated module and a stale baseline allocate nothing. */
     set_make();CHECK(s->enter(0));set_offer[48]^=1;CHECK(!s->prepare(0,set_offer,set_bytes));CHECK(s->discard(0));
     set_make();set_offer[set_bytes-1]=1;CHECK(!s->prepare(0,set_offer,set_bytes));CHECK(s->discard(0));

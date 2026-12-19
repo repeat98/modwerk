@@ -63,6 +63,15 @@ static struct {
 #define SET_CAPABILITY 0u
 #define COSTS_CAPABILITY 0u
 #endif
+/* Does the open set already hold a row for position k? Its `after` (none for a removal) stands for the position, so the
+ * live module there no longer counts against a later row's room or sites (#3028: the site sends removals first). */
+static int set_replaces(unsigned k)
+{
+#ifdef MODWERK_RUNTIME_SETS
+    for (unsigned i = 0; i < change_set.count; ++i) if (change_set.row[i].position == k) return 1;
+#endif
+    (void)k; return 0;
+}
 /* 1024: the machine refuses to retire a module whose window, page or key layer is still open (RUNTIME_UI_OPEN). */
 #ifdef MODWERK_RUNTIME_UI_ROOTS
 #define UI_ROOTS_CAPABILITY 1024u
@@ -268,13 +277,13 @@ static int roomless(unsigned position, const uint32_t *hook)
     for (unsigned e = RUNTIME_EVENTS; e < RUNTIME_HOOKS; ++e) {
         if (hook[e] == RUNTIME_NONE) continue;
         uint32_t n = 1;
-        for (unsigned k = 0; k < RUNTIME_MODULES; ++k) n += k != position && live[k] && live[k]->hook[e];
+        for (unsigned k = 0; k < RUNTIME_MODULES; ++k) n += k != position && live[k] && live[k]->hook[e] && !set_replaces(k);
         for (unsigned k = 0; k < journal.progress.records; ++k)
             n += journal.row[k].position != position && journal.row[k].after && journal.row[k].after->hook[e];
 #ifdef MODWERK_RUNTIME_SETS
         for (unsigned k=0;k<change_set.count;++k) {
             const struct journal_row *r=&change_set.row[k];
-            n += r->position!=position && r->after && r->after->hook[e] && (!live[r->position] || !live[r->position]->hook[e]);
+            n += r->position!=position && r->after && r->after->hook[e];
         }
 #endif
         if (n > event_room[e - RUNTIME_EVENTS]) { refused_event = e; return 1; }
@@ -956,7 +965,7 @@ static unsigned position_of(uint32_t id)
 static int claimed(unsigned position, uint32_t address, uint32_t n)
 {
     for (unsigned k = 0; k < RUNTIME_MODULES; ++k)
-        for (uint32_t i = 0; k != position && live[k] && i < live[k]->sites; ++i)
+        for (uint32_t i = 0; k != position && live[k] && !set_replaces(k) && i < live[k]->sites; ++i)
             if (address < live[k]->site[i].address + live[k]->site[i].length && live[k]->site[i].address < address + n) return 1;
     for(unsigned k=0;k<journal.progress.records;k++) {
         const struct runtime_module *m=journal.row[k].after;
