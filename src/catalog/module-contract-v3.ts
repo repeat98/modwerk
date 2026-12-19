@@ -1,7 +1,7 @@
 import { compareModuleVersions } from './versions.ts'
 import { parseModuleContributors, type ModuleContributor } from './module-authors.ts'
 import type { MachineProfile } from '../devices/machine-contract.ts'
-import { CLASHING_EFFECT_IDS, LOCAL_IDS } from './zoom-effect-ids.ts'
+import { CLASHING_EFFECT_IDS, LOCAL_IDS, SHIPPED_EFFECT_IDS } from './zoom-effect-ids.ts'
 
 // Module contract v3 (modwerk.module.json): one shared core for every machine, plus the machine's platform section.
 // Octatrack modules keep contract v2 (octamod.module.json) until their next version; this file adds the shared core and
@@ -153,7 +153,7 @@ export function parseModwerkModule(value: unknown, machines: readonly MachinePro
   const compatibility = { releases, requires: texts(compatibilityValue.requires, 'module.compatibility.requires', 0, 20, 60), conflicts: texts(compatibilityValue.conflicts, 'module.compatibility.conflicts', 0, 20, 60), limitations: texts(compatibilityValue.limitations, 'module.compatibility.limitations', 0, 20, 400) }
 
   if ((item.platform as { kind?: unknown } | null)?.kind !== machine.sdk.platform) fail('module.platform.kind', 'expected ' + machine.sdk.platform + ', the ' + machine.name + '’s platform')
-  const platform = machine.sdk.platform === 'zdl' ? parseZdl(item.platform, machine, machines) : (() => {
+  const platform = machine.sdk.platform === 'zdl' ? parseZdl(item.platform, machine, machines, id, author.github) : (() => {
     const platformValue = object(item.platform, 'module.platform', ['kind', 'core', 'build', 'events', 'claims'])
     const core = coreVersion(platformValue.core, 'module.platform.core')
     if (machine.sdk.core && /^\d/.test(machine.sdk.core.version) && compareCoreVersions(core, machine.sdk.core.version) > 0) fail('module.platform.core', 'needs core ' + core + ', newer than the machine’s core ' + machine.sdk.core.version)
@@ -231,7 +231,7 @@ export function parseModwerkModule(value: unknown, machines: readonly MachinePro
   return document
 }
 
-function parseZdl(value: unknown, machine: MachineProfile, machines: readonly MachineProfile[]): ZdlPlatform {
+function parseZdl(value: unknown, machine: MachineProfile, machines: readonly MachineProfile[], moduleId: string, author: string): ZdlPlatform {
   const item = object(value, 'module.platform', ['kind', 'file', 'effectId', 'effectVersion', 'dspCost', 'binary', 'screen', 'pedals'])
   const budget = (name: string) => machine.sdk!.budgets.find(entry => entry.name === name)?.value ?? Infinity
   const file = text(item.file, 'module.platform.file', 40)
@@ -240,6 +240,8 @@ function parseZdl(value: unknown, machine: MachineProfile, machines: readonly Ma
   if (gid !== 8 || typeof fxid !== 'number' || !Number.isInteger(fxid) || fxid < 403 || fxid >= LOCAL_IDS.first) fail('module.platform.effectId', 'added effects use group 8 and IDs 403 to ' + (LOCAL_IDS.first - 1) + ' (' + LOCAL_IDS.first + ' to ' + LOCAL_IDS.last + ' are the pedal page’s local IDs)')
   const clash = CLASHING_EFFECT_IDS.find(entry => entry.gid === gid && entry.fxid === fxid)
   if (clash) fail('module.platform.effectId', gid + '/' + fxid + ' was shipped by ' + clash.files + ' for different effects; take another ID')
+  const shipped = SHIPPED_EFFECT_IDS.find(entry => entry.gid === gid && entry.author !== author && entry.ranges.some(([first, last]) => fxid >= first && fxid <= last))
+  if (shipped && shipped.listed[moduleId] !== fxid) fail('module.platform.effectId', gid + '/' + fxid + ' is inside the IDs ' + shipped.collection + ' ship; take an ID outside every other author’s range')
   const effectVersion = text(item.effectVersion, 'module.platform.effectVersion', 4)
   if (!/^\d\.\d\d$/.test(effectVersion)) fail('module.platform.effectVersion', 'expected the version in the file’s header, such as 0.03')
   const dspCost = item.dspCost
