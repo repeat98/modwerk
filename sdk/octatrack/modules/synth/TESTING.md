@@ -4,7 +4,7 @@
 0.1.5 and 0.1.6 kept it routed to `sy_render` for good, and the track kept its cost while silent and while stopped. The
 change was first built as a 0.1.6 draft on the detour form (package `c2c51144`, 6 December 2026); main then released
 0.1.6 as the subscribing form for base 0.8.6, so the same source change ships as 0.1.7 on top of it. The 0.1.7 package
-`f3e9afa2` ran on a unit on 19 December 2026 (below); the test procedure has not run on it yet. Changed under the owner's waiver of 22 November 2026; the engine and its credit
+`f3e9afa2` ran on a unit on 19 December 2026 (below); the test procedure's scripted pass read its price there the same day. Changed under the owner's waiver of 22 November 2026; the engine and its credit
 stay Tim Hastie's.
 
 What changed (`upstream/synth/poly.s`): `fm_frame` routes an FM track only while a voice of ours is on it or starts on
@@ -45,8 +45,11 @@ silence (T1's render reads 17 to 26 while playing). In every reading: 0 frames s
 0 in its window and 0 waited (latest entry at most 5.4 us late). The trial logged no crash, stall, freeze or skipped
 track and was rolled back; the trigs were removed and the Part reloaded.
 
-Not tested on the unit: listening (does every note after a silence sound, is a long tail cut); the test procedure
-(scripted pass, soak, price) on 0.1.7; GLIDE, MIDI notes, the legacy FMSYNTH marker; LFO 3 between notes; a muted FM
+The test procedure's scripted pass (`npm run device:test`, step 7) then read one FM SYNTH track at its default sound adding
+10.2 points of mean frame time on T1 and 9.0 on T5 against the price of 10, and failed; the price is raised to 12.
+
+Not tested on the unit: listening (does every note after a silence sound, is a long tail cut); the rest of the test
+procedure (soak) on 0.1.7; GLIDE, MIDI notes, the legacy FMSYNTH marker; LFO 3 between notes; a muted FM
 track; an MKI. `test_silence.py` and `test_in_use.py` have still not run (no Unicorn on this computer).
 
 ## Emulator rehearsal of the draft package `c2c51144` against 0.1.5 (6 December 2026)

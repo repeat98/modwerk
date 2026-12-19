@@ -111,10 +111,10 @@
   },
   "synth": {
    "schema": 1,
-   "imageSha256": "4e45f5a6377e6c74d584925efd1447fc618cbf31fc257b7f373f59231fe21dbe",
+   "imageSha256": "0b596ef1e85417ade98bfec07e15f054646cc9c592ea2ddf45c1f944fd658c01",
    "sources": {
     "sdk/machines/octatrack/module-adapters/fm_runtime.py": "87bf03d3129a002ff2074965d6f3ee99676e1ef14b8dd7ae7445b625f5b64cac",
-    "sdk/machines/octatrack/module-adapters/machine-ports.json": "38fd802d586ea904854287e7a6ce756ab886bf7eda4410265f7e65b08694464c",
+    "sdk/machines/octatrack/module-adapters/machine-ports.json": "3ce5166e99feffa3d87ed66fe4544627de7cde92f25b7b751b5ae945f29a6959",
     "sdk/machines/octatrack/module-adapters/machine_ports.py": "b06447ffc024568c549151c3c7f944d5ef819394f9d51f77854fc8df94109834",
     "sdk/octabam/modules/synth/machine.s": "de9d849bf0b6e5d5ad747df32ae5806e7f9516674a14ac74b1c15d73d30d280a",
     "sdk/octabam/modules/synth/manifest.py": "7854330aca001d2841de2fb384f0ca8adb7497db49dacc56da2815c1f444c0e6",
