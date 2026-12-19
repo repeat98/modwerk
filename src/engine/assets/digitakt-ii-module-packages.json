@@ -23,13 +23,13 @@
     },
     {
       "id": "elastic",
-      "version": "0.1.0-experimental.3",
+      "version": "0.1.0-experimental.4",
       "name": "LOOP",
       "module": "98605138",
       "bytes": 50200,
       "runtimeBytes": 48624,
-      "sha256": "d4810532623725ad9c11b5bbde03381ca02713c28bf49fd48ab84ea62f9ceb38",
-      "path": "digitakt-ii-modules/elastic/0.1.0-experimental.3.mwrm"
+      "sha256": "8e56fbd10ee44ad385db82c0b4a54fb5cd7d877bfcb36d2b2f9dbce8b92e1c5e",
+      "path": "digitakt-ii-modules/elastic/0.1.0-experimental.4.mwrm"
     },
     {
       "id": "euclidean-scale",
