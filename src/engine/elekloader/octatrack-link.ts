@@ -209,11 +209,15 @@ const NOT_RESTORED = 'The Octatrack hasn’t loaded its saved modules yet, so no
  * every ten seconds while stopped; a restart drops it). On 26 November 2026 a tester's 166-198 kB sets never saved, and
  * each sync after one read "can't run this module file". */
 const NOT_SAVED = 'The Octatrack couldn’t save your last change to its card yet, so nothing changed. It takes no new change until that save lands, and keeps trying while it’s stopped. If Status doesn’t show “Saved and checked” soon, the card may be full: switch the Octatrack off and on, make room on the card, then sync again.'
-/** Refusal 5 that outlasts whenStopped's wait: in the field (two units on 0.8.x, 23-27 November 2026) that was never
+/** Refusal 5 that outlasts whenStopped's wait while MWVS shows a card save pending: in the field (two units on 0.8.x, 23-27 November 2026) that was never
  * code loading, but the last sync's card save still pending for minutes (modset.c modwerk_modset_check_set), which the
  * base only finishes while stopped. The loader's own text ("still loading module code. Try again in a moment") sent both
  * into the same refusal again. */
 const STILL_SAVING = 'The Octatrack is still saving your last change to its card, or loading module code, so nothing changed. Press STOP on the Octatrack and wait until Status shows “Saved and checked”, then sync again.'
+/** Refusal 5 past whenStopped's wait while MWVS shows no card save pending, or can't be read. A loader left mid-change
+ * stayed busy until a power cycle (docs/OCTATRACK_BETA_TEST_PLAN.md findings 64 and 66); the refusal alone can't say
+ * whether a save holds it (#3021). */
+const BUSY_NOT_SAVING = 'The Octatrack answered that it’s busy, so nothing changed. Waiting doesn’t clear this: save your project, switch the Octatrack off and on, then sync again.'
 /** From the second sync in a row that stopped while sending: retrying failed 61 of 64 times (20-27 November 2026, #1596),
  * and the card file takes the same set there without USB. */
 const CARD_INSTEAD = ' If it keeps failing, load this set from the card instead:'
@@ -1099,6 +1103,8 @@ export class OctatrackLink {
     const record = refusedAs && ['rejected', 'backend', 'unsafe'].includes(refusedAs) ?
       await this.transport?.selftest(false).catch(() => undefined) : undefined
     const why = refusedAs === 'unsafe' ? undefined : record?.refusal ?? publishing?.refusal, busy = refusedAs === 'unsafe' ? record?.busy : undefined
+    // Only a card save the base reports pending (MWVS) is one STOP lets finish.
+    const saving = why === 5 ? await this.transport?.cardWrite().then(flags => flags?.saving, () => undefined) : undefined
     if (connection !== this.connection) return
     const label = error instanceof UploadDeviceError ? 'device' : error instanceof UploadUnconfirmedError ? 'transport' : error instanceof StaleLoadError ? 'stale' : error instanceof DOMException && error.name === 'AbortError' ? 'cancelled' : 'unknown'
     // An unclassified failure names its error type (never the message), so the diagnostics can tell a bug from a refusal;
@@ -1134,7 +1140,7 @@ export class OctatrackLink {
       : card && failed?.command === 'chunk' ? 'USB stopped again while sending the modules. Nothing changed. Try a different cable or USB port.'
       : RECOVERED
     const reason = recovered && clean ? recoveredText : busySet ? 'The Octatrack couldn’t confirm which set is running.' :
-      refusedAs === 'unsafe' ? unsafeText(busy) : why === 0 && record?.saved === 0 ? NOT_RESTORED : why === 0 && record?.saved === 8 ? NOT_SAVED : why === 5 ? STILL_SAVING :
+      refusedAs === 'unsafe' ? unsafeText(busy) : why === 0 && record?.saved === 0 ? NOT_RESTORED : why === 0 && record?.saved === 8 ? NOT_SAVED : why === 5 ? saving ? STILL_SAVING : BUSY_NOT_SAVING :
       why === RUNTIME_IN_USE ? inUseText(record?.inUseSlot ?? 0, this.replaced) : REJECTED[why ?? 0] ?? explainLinkError(error)
     const text = reason + (clean ? '' : ' ' + UNPLUG) + (card ? CARD_INSTEAD : '')
     if (this.device && connection === this.connection) {

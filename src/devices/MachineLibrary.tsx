@@ -41,7 +41,7 @@ const STEP_LABELS = { done: 'Done', started: 'Started', open: 'Open' } as const
 // What an empty machine page says, per family: how its mods are made, how to start and what never to share.
 const FAMILY_PAGE: Record<DeviceProfile['family'], { invite: string; unlock: string; start: (id: string) => [string, ReactNode][]; risk: [string, string] }> = {
   elektron: {
-    invite: 'Nobody has published a working mod for this machine yet. Modwerk never hosts firmware: every build starts from the stock OS file each owner downloads from Elektron, so the work is in understanding that file and sharing only your own code.',
+    invite: 'Nobody has published a working mod for this machine yet. Every build for it starts from the stock OS file each owner downloads from Elektron, so the work is in understanding that file and sharing only your own code.',
     unlock: UNLOCK_NOTE,
     start: id => [
       ['Study the stock OS file', 'Work from your own download of the newest OS. Record hashes and structure, never the file’s contents.'],
