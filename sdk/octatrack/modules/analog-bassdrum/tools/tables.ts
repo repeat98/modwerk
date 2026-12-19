@@ -168,7 +168,7 @@ function clickTable() {
       hp = c.AHP * hp + c.BHP * (up - upp)
       upp = up
       const w = b0 * hp + b1 * bx1 + b2 * bx2 - a1 * by1 - a2 * by2
-      bx2 = bx1, bx1 = hp, by2 = by1, by1 = w
+      bx2 = bx1; bx1 = hp; by2 = by1; by1 = w
       out.push(c.KW16 * w + c.KU16 * lpu)
     }
     return out
@@ -201,7 +201,7 @@ function bodyTables(n: number, top = 63) {
   const harm: [number, number][] = [[ys.reduce((a, y) => a + y, 0) / m, 0]]
   for (let h = 1; h < 64; ++h) {
     let a = 0, b = 0
-    for (let j = 0; j < m; ++j) a += ys[j] * Math.cos(h * Math.PI * us[j]), b += ys[j] * Math.sin(h * Math.PI * us[j])
+    for (let j = 0; j < m; ++j) { a += ys[j] * Math.cos(h * Math.PI * us[j]); b += ys[j] * Math.sin(h * Math.PI * us[j]) }
     harm.push([2 / m * a, 2 / m * b])
   }
   const fund = harm[1][0]
@@ -211,7 +211,7 @@ function bodyTables(n: number, top = 63) {
     const ph = Math.PI * (2 * k / n - 1)
     let v = harm[0][0]
     for (let h = 1; h < harm.length && h <= top; ++h) v += harm[h][0] * Math.cos(h * ph) + harm[h][1] * Math.sin(h * ph)
-    full.push(v / 4), f1.push((harm[1][0] * Math.cos(ph) + harm[1][1] * Math.sin(ph)) / 4)
+    full.push(v / 4); f1.push((harm[1][0] * Math.cos(ph) + harm[1][1] * Math.sin(ph)) / 4)
   }
   return { ctd: full.map((v, k) => v - f1[k]), cf: f1 }
 }
@@ -245,7 +245,7 @@ function transient808(n: number) {
   const out: number[] = []
   for (let i = 0; i < n; ++i) {
     const c = pc - C808.PK * ps, s = ps + C808.PK * c
-    ps = s - C808.PD * s, pc = c - C808.PD * c, dc -= C808.DD * dc
+    ps = s - C808.PD * s; pc = c - C808.PD * c; dc -= C808.DD * dc
     out.push(2 * (pc + dc))
   }
   return out

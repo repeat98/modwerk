@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "module": "analog-bassdrum",
+  "version": "0.2.0-experimental",
+  "kind": "coldfire",
+  "cycles": {
+    "unit": "cycles/event",
+    "static": null,
+    "measured": null,
+    "budget": null,
+    "method": "Not measured in cycles: no static bound was counted and no render was timed on the chip. What exists (TESTING.md, On the host): executed instructions under qemu -cpu cfv4e (m68k-elf-gcc -mcpu=54455 -Os, the engine at -O2, two render calls a frame), a 909 about 1,070 a frame while it decays and up to about 1,900 in the frame its click starts, an 808 about 1,000; a resting voice runs none of it. Counts, not the unit's time. On the unit the cost was read by load only: evidence/frame-cost.json."
+  },
+  "load": {
+    "frameUs": 362.8,
+    "stockLongestUs": null,
+    "moduleLongestUs": null,
+    "stockIdlePercent": null,
+    "moduleIdlePercent": null,
+    "method": "No cfmeter.py capture and no MIDI flood. Analog BD renders in the frame interrupt on every frame of a sounding track, so the comparison that exists is its longest-frame curve on the owner's MKII (evidence/frame-cost.json, TESTING.md Cost): development twin 4c7eb79b of base 0.8.1, package 934c9557 (this code under a temporary id), Dev17 C04 at 125 BPM, 24 November 2026: stock alone 78.3 % of a frame at its longest, one Analog BD track 87.0 %, two 91.0 %, three 95.0 %; at rest +0; admitted alone on the empty pattern at 41.0 % and on the medium one at 86.9 %, no render dropped, no stall."
+  },
+  "stress": {
+    "floodMessagesPerSecond": null,
+    "clockBpm": null,
+    "seconds": null,
+    "stuckNotes": null,
+    "hangs": null,
+    "dropped": null,
+    "droppedExplanation": "No MIDI flood or stress run: not tested. What ran on the owner's MKII (24 November 2026, twin 4c7eb79b of base 0.8.1): four rolled-back listening trials of 2 to 11 minutes with up to three Analog BD tracks, each ending with no crash, stall, freeze or skipped track logged, and the cost curve above with no render dropped. Not run: eight tracks beside heavy effects, MIDI-triggered notes, a fourth track (refused by the base's CPU budget until its price is measured)."
+  }
+}

@@ -53,15 +53,6 @@
         "imageSha256": "794ae30ca349fa48b12e37e12c395f97394a5d1e5e1ec0e0405650cbbb1798b8",
         "setup": "Headless ot_emu; MKII panel, stopped transport; native card build of this 0.1.7 source with Analog BD alone, empty scratch card; 128×64 LCD at integer scale 6."
       }
-    },
-    {
-      "path": "media/audio-preview.mp3",
-      "captureType": "audio",
-      "caption": "At 128 BPM: default 808 (0 s), 909 TUNE 0 (3.75 s) and 127 (5.625 s), slow TUNE 0→127 (7.5 s), built-in Mackie SAT 0→95 (15 s). Tune Depth stays at default 64, PITCH at 49 and 909 ATK at 0; only TUNE and SAT sweep. 22.5 s, no added gaps, one common gain. Offline render through Analog BD 0.1.5's own DSP, not a physical Octatrack recording.",
-      "alt": "A steady 808 groove followed by slow 909 Tune and built-in Mackie saturation sweeps.",
-      "credit": "Modwerk contributors (module-generated sound; no samples).",
-      "license": "MIT (original audio; see media/LICENSE.md)",
-      "source": "original"
     }
   ],
   "id": "analog-bassdrum",
@@ -79,21 +70,20 @@
   "presentation": {
     "label": "808 / 909",
     "family": "Drum synthesis",
-    "summary": "808 and 909 bassdrum engines; 909 body and transient fitted more closely to private TR-909 direct-out recordings.",
-    "overview": "Analog BD synthesizes 808 and 909 bassdrums in the Octatrack DSP. Version 0.1.6 rearranges SRC SETUP to TYPE, FIXD, ACNT above LOW, HIGH, LPF: TYPE picks 808 or 909 and replaces the engine browser, FIXD ON makes every hit identical (OFF, the default, varies each hit slightly, now on the 808 too), and LPF is OFF fully clockwise. HIGH edits over USB, and a double tap on TRACK opens the machine list.",
+    "summary": "808 and 909 bassdrums made on the ColdFire, no DSP; the 909 fitted to recorded TR-909 direct-out hits.",
+    "overview": "Analog BD synthesizes 808 and 909 bassdrums on the Octatrack's ColdFire and uses no DSP, so it takes no DSP room and never causes DSP FULL. Version 0.2.0 is a rewrite: SRC SETUP holds TYPE (808 or 909), FIXD and ACNT, and SAT, LOW, HIGH and LPF are gone, so use the track's own effects. The 909 keeps 0.1.7's fit and adds the short rise every recorded hit shows before its main fall.",
     "highlights": [
-      "TYPE and FIXD switches in SRC SETUP; the engine browser is gone",
-      "Restore valid stock SRC defaults when leaving Analog BD",
-      "909 harmonic phase/asymmetry and complete-hit envelope/DC fit",
-      "Minimum/maximum Attack and final-hit Tune endpoints refined",
-      "Existing TDEP/SAT smoothing retained; SETUP reordered and LPF OFF moved to fully clockwise",
-      "0.1.5 projects keep their 808/909 choice; set ACNT, LPF and FIXD again"
+      "Runs on the ColdFire: no DSP room, never DSP FULL",
+      "One track adds about 8.7 % to the longest frame, each further one about 4 % (0.1.7: 24.4 % and 8.2 % plus a DSP voice)",
+      "The 909 keeps 0.1.7's recorded-909 fit and adds the 2.25 ms rise before the main fall",
+      "Quick retriggers fade the last hit out instead of clicking",
+      "SAT, LOW, HIGH and LPF are gone: use the track's own effects"
     ],
     "usage": [
-      "Assign ANALOG BD in the track machine chooser or SRC SETUP. Then use the TYPE switch at the top left of SRC SETUP to choose 808 (left) or 909 (right).",
-      "Shape the drum on SRC. The 808 has TONE and SWEP; the 909 has TUNE and TDEP. SRC SETUP holds TYPE, FIXD and ACNT above LOW, HIGH and LPF; LPF fully clockwise is OFF. FIXD ON makes every hit identical. AMP controls track volume.",
-      "Switching from Analog BD restores stock SRC playback and SETUP defaults automatically. Select your sample and review existing SRC parameter locks, scenes and LFO destinations, which retain their parameter-slot assignments.",
-      "Keep a separate project copy for stock firmware: saving an Analog BD project without this module can clamp its controls. Eight voices do not guarantee enough processing room for every effect combination."
+      "Select an audio track, hold FUNC and press SRC for SRC SETUP, go DOWN to ANALOG BD and press YES. TYPE at the top left picks the 808 (left) or the 909 (right).",
+      "Shape the drum on SRC: PTCH, DCAY and ATK on both; the 808 has TONE and SWEP, the 909 TUNE and TDEP. In SRC SETUP, FIXD ON makes every hit identical and ACNT sets level and attack. AMP and both effect slots work as for a sample.",
+      "Projects saved with 0.1.x keep their SAT, LOW, HIGH and LPF values, unread: a kick that used them, or a very loud accent, sounds different. A track set up with 0.1.5: set ACNT and FIXD again.",
+      "To leave Analog BD, pick another machine for the track: stock's FLEX defaults go back into its SRC bytes. Keep a separate project copy for stock firmware."
     ]
   },
   "controls": [
@@ -228,11 +218,11 @@
     ],
     "documentation": {
       "tutorial": {
-        "title": "Compare the 909 direct-out response",
+        "title": "Play the recorded 909",
         "steps": [
-          "In a disposable project, hold FUNC and press SRC for SRC SETUP, choose ANALOG BD and press YES. Turn the top-left TYPE switch to the right for the 909. Set LOW/HIGH to 64 and SAT to 0.",
-          "For the direct-out reference, set PTCH 64, DCAY 80, TUNE 0, TDEP 64, ACNT 72 and LPF 127 (OFF). Trigger repeated hits at 70 BPM and sweep ATK alone through 0–127, then hold it at one value to hear the small strength/noise differences.",
-          "Hold ATK at 0 and sweep TUNE through its endpoints separately. Return SAT to 0 and TDEP to 64, then press STOP and let the tail finish. Turn TYPE to the left to compare the 808; its saved knob values remain intact."
+          "In a disposable project, select an audio track, hold FUNC and press SRC for SRC SETUP, choose ANALOG BD and press YES. Turn TYPE (top left) to the right for the 909.",
+          "For the recorded 909, set PTCH 64, DCAY 80, TUNE 0, TDEP 64 and ACNT 72. Put trigs on the track, press PLAY, then sweep ATK alone and TUNE alone to hear their ranges.",
+          "Press STOP and let the tail finish. Turn TYPE to the left to compare the 808; the other values stay where they were."
         ]
       },
       "screenshots": [

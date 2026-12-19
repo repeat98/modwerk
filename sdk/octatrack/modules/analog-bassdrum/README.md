@@ -57,9 +57,9 @@ Original 808/909 engines, the 0.2.0 ColdFire rewrite and machine integration: re
 
 Many thanks to **Skee Mask**, who kindly recorded his TR-909 so we could match Analog BD more closely. The reference recordings remain private and are not distributed or covered by the source-code licence. The tables are computed by `tools/tables.ts` from parameters fitted to them (`fit909.json`) and from the mean of their 160 hits' 2.2 ms lead-in (`leadin.json`); no stretch of a recording is included. No firmware, extracted stock code or private project is included.
 
-## Screens and audio
+## Screens
 
-These are captures of the owner's MKII screen over USB (`png:`, a development twin, 0.2.0 in a trial). [Capture provenance](media/capture.json) records each image.
+These are still 0.1.7's emulator captures, so SRC SETUP shows LOW, HIGH and LPF and the SRC pages SAT, which 0.2.0 no longer has; new captures of 0.2.0 come before its release. [Capture provenance](media/capture.json) records each image.
 
 Select a track, hold FUNC and press SRC, move down to ANALOG BD and press YES. SRC SETUP reads TYPE, FIXD and ACNT.
 
