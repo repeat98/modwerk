@@ -388,15 +388,18 @@ void digistring_voice_stop(struct ks_voice *v)
     v->active = 0;
 }
 
-/* Stock AMP owns note-off and duration, exactly as in Sophie. Its level
- * passes through zero at the start of an envelope, so only phase zero (the
- * released/idle state) with a low level counts as quiet. Unlike Sophie, a
- * sleeping string is only woken by a trigger: its energy is gone anyway. */
-void digistring_voice_gate(struct ks_voice *v, int32_t amp_level, int32_t amp_phase)
+/* Stock AMP owns note-off and duration, exactly as in Sophie. The gate
+ * (the FILTER envelope's phase) only says whether the note is held, for
+ * BOW. The AMP level passes through zero at the start of an envelope, so
+ * only AMP phase zero (decay or idle) with a low level counts as quiet.
+ * Unlike Sophie, a sleeping string is only woken by a trigger: its energy
+ * is gone anyway. */
+void digistring_voice_gate(struct ks_voice *v, int32_t gate,
+                           int32_t amp_phase, int32_t amp_level)
 {
     uint32_t mag;
     if (!v->active) return;
-    v->held = amp_phase != 0;
+    v->held = gate != 0;
     mag = amp_level < 0 ? 0u - (uint32_t)amp_level : (uint32_t)amp_level;
     if (amp_phase != 0 || mag > (1u << 19)) {
         v->quiet_blocks = 0;
