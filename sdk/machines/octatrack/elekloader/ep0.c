@@ -642,14 +642,21 @@ void modwerk_ep0_poll(void)
     }
 }
 
+/* Selecting the same USB configuration again need not pass through a bus reset.
+ * Discard only the old disk replies here. A full reset also ends the trial. */
+void modwerk_usb_retire_replies(void);
+void modwerk_usb_retire_replies(void)
+{
+    usb_stock_sends_retire((volatile uint32_t *)0x4ec95000u, &ENDPTFLUSH);
+}
+
 /* Bus reset or session end: the controller's disconnect, on the engine. */
 void modwerk_ep0_bus_reset(void);
 void modwerk_ep0_bus_reset(void)
 {
     struct mv_transport *t = vendor();
     ++resets;
-    /* Stock's USB DISK replies left ACTIVE by the reset would spin the next one forever (usb_stock_sends.h). */
-    usb_stock_sends_retire((volatile uint32_t *)0x4ec95000u, &ENDPTFLUSH);
+    modwerk_usb_retire_replies();
     remaining_plus_one = 0;
     track_receive = 0;
 #ifdef MODWERK_USB_FUNCTIONS

@@ -91,5 +91,6 @@
   "sdk/tests/test_usb_audio_package.py::test_usb_audio_package.UsbAudioPackage.test_the_package_subscribes_to_the_four_hooks_and_carries_three_guarded_sites",
   "sdk/tests/test_usb_audio_profiles.py::test_usb_audio_profiles.UsbAudioProfiles.test_actual_assembler_resolves_six_producers_and_initial_counter_alias",
   "sdk/tests/test_usb_function.py::test_usb_function.UsbFunction.test_slots_assemble_with_the_live_clamp",
+  "sdk/tests/test_usb_midi_transport.py::test_usb_midi_transport.Transport.test_linked_reset_offset_and_reserved_space",
   "sdk/tests/test_zero_state.py::test_zero_state.ZeroStateSeams.test_actual_o2_text_identical_and_only_listed_zero_objects_move_to_bss"
 ]

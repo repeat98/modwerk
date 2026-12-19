@@ -35,6 +35,15 @@ export const BASE_HISTORY: Record<BaseMachineId, [BaseRelease, ...BaseRelease[]]
   ],
   octatrack: [
     {
+      version: '0.8.8', title: 'Send longer MIDI bursts and try effects again after Undo', note: '2026-12-18-octatrack-usb-midi',
+      changes: [
+        { area: 'USB MIDI', detail: 'Longer bursts can queue while the previous send finishes. Incoming notes arriving at the same time stay in order.' },
+        { area: 'USB Disk', detail: 'The Octatrack clears old disk replies when the computer selects the same USB configuration again.', note: '2026-12-18-octatrack-usb-reconfiguration' },
+        { area: 'USB Audio', detail: 'Older Linux hosts can find the audio channels when USB MIDI is enabled. MIDI keeps its interface numbers.', note: '2026-12-18-octatrack-usb-audio' },
+        { area: 'Effects', detail: 'After Undo, trying an effect again brings it back to empty slots that still name it in the active Part.', note: '2026-12-18-octatrack-effect-retrial' },
+      ],
+    },
+    {
       version: '0.8.7', title: 'Update effects on your tracks and sync effects together', note: '2026-12-16-octatrack-effect-handles',
       changes: [
         { area: 'Module sets', detail: 'Each set can hold up to 48 modules, up from 24. USB Audio counts as one. Sync checks that the current and new modules fit in memory during the change.', note: '2026-12-16-octatrack-set-limit-48' },
