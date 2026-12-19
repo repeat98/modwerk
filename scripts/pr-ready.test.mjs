@@ -3,7 +3,7 @@ import { execFileSync, spawnSync } from 'node:child_process'
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { BASE_NEXT, MODULE_SCOPE_REQUIRED_FROM, authorRefusal, baseEdits, checkAndCommit, forkVisibilityNote, gateEdits, mergeMain, moduleScopeProblems, readiness, releaseBranchNotes, targetBranch, PACKAGE_ONLY } from './pr-ready.mjs'
+import { BASE_NEXT, MODULE_SCOPE_REQUIRED_FROM, authorRefusal, baseEdits, changedModules, checkAndCommit, forkVisibilityNote, gateEdits, mergeMain, moduleScopeProblems, readiness, releaseBranchNotes, targetBranch, PACKAGE_ONLY } from './pr-ready.mjs'
 
 describe('pr:ready verdict', () => {
   it('merges a clean main itself and leaves a conflicting one untouched, naming its files', () => {
@@ -165,6 +165,17 @@ describe('pr:ready verdict', () => {
     expect(listed).toContain('npm run board -- finding')
     expect(asked).not.toContain('npm run board -- finding')
     expect(readiness({ guideEdits: ['docs/SDK.md'] }).ok).toBe(true)
+  })
+  it('names each changed module for module:doctor once, a draft with --draft, and refuses one whose doctor failed', () => {
+    // Pickup Free-Loop (#2757): a proof_note edit staled its performance stamp; pr:ready passed and CI's library suite failed.
+    expect(changedModules(['sdk/octatrack/modules/pickup-free-loop/manifest.py', 'sdk/octatrack/modules/pickup-free-loop/TESTING.md',
+      'sdk/drafts/new-fx/manifest.py', 'sdk/digitakt/modules/digiperform/build.json', 'scripts/coldfire-cases.json', 'src/community/module-changelogs/pickup-free-loop.json']))
+      .toEqual([['pickup-free-loop'], ['--draft', 'new-fx'], ['digiperform']])
+    expect(changedModules(['docs/SDK.md', 'scripts/pr-ready.mjs'])).toEqual([])
+    const verdict = readiness({ doctorFailed: [['pickup-free-loop']] })
+    expect(verdict.ok).toBe(false)
+    expect(verdict.problems).toEqual([expect.stringMatching(/^npm run module:doctor -- pickup-free-loop failed: fix the lines marked ✗ above/)])
+    expect(readiness({ doctorFailed: [] }).ok).toBe(true)
   })
   it('refuses a module pull request that edits a check which judges modules, and lets a module release carry the rest', () => {
     // Track Mutes (#931) edited the compatibility gate to turn it green; its test still found every clash.
