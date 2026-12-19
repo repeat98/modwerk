@@ -140,7 +140,7 @@ const octatrack: FaqSection[] = [
         title: 'What is Modwerk? Is it official Elektron firmware?',
         keywords: 'octamod custom experimental endorsed supported warranty unofficial community browser',
         answer: <>
-          <p>Modwerk is a community workshop for mods on Elektron instruments. On the Octatrack you install the Modwerk base once, then add and remove modules over USB or from the card. Modules are built in your browser. Signed in with a verified account, you get the base from Modwerk and need no OS file of your own; otherwise the base is built in your browser from your original OS file.</p>
+          <p>Modwerk is a community workshop for mods on Elektron instruments. On the Octatrack you install the Modwerk base once, then add and remove modules over USB or from the card. Signed in with a verified account, you get the base from Modwerk and need no OS file of your own; otherwise the base is built in your browser from your original OS file.</p>
           <p>{INDEPENDENCE_NOTICE}</p>
         </>,
       },
