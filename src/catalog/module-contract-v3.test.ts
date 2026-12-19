@@ -5,7 +5,7 @@ import { resolve } from 'node:path'
 import MACHINES from '../devices/machines.generated.json'
 import type { MachineProfile } from '../devices/machine-contract'
 import { LIBRARY_CATEGORIES, libraryClassification } from './library-classification'
-import { MODULE_V3_CATEGORIES, compareCoreVersions, parseElemodBuild, parseElemodDependency, parseModwerkModule, requireModwerkPublication, type ModwerkModule } from './module-contract-v3'
+import { MODULE_V3_CATEGORIES, compareCoreVersions, digiReleaseWaiver, parseElemodBuild, parseElemodDependency, parseModwerkModule, requireDigiReleaseWaiver, requireModwerkPublication, type DigiReleaseWaivers, type ModwerkModule } from './module-contract-v3'
 
 const machines = MACHINES as MachineProfile[]
 const template = (machine = 'digitakt') => JSON.parse(readFileSync(resolve('sdk/templates/elemod/modwerk.module.json'), 'utf8')
@@ -47,6 +47,36 @@ describe('module contract v3', () => {
     ]) {
       const invalid = structuredClone(value); mutate(invalid)
       expect(() => parse(invalid)).toThrow()
+    }
+  })
+
+  it('publishes an emulator-tested version with retained captures only under the owner’s waiver for that exact package', () => {
+    const value = published() as ReturnType<typeof template>
+    const steps = ['Select PROOF.', 'Move a control.', 'Play and stop the pattern.']
+    value.version = '0.1.1-experimental'
+    value.presentation.usage = steps
+    value.tests.documentation = { tutorial: { title: 'Quick tutorial', steps }, screenshots: ['media/location.png'], captureRecord: 'media/capture.json', retainedUiVersion: '0.1.0-experimental' }
+    value.media[1].capture.type = 'emulator'
+    value.evidence = { tier: 'emulator', moduleVersion: '0.1.1-experimental', sourceSha256: sha, reports: ['TESTING.md'], hardware: null, verifiedBy: null }
+    const document = parse(value), pkg = 'b'.repeat(64)
+    const waivers: DigiReleaseWaivers = { approvedBy: 'repeat98', modules: { 'digitakt/proof': { version: '0.1.1-experimental', approvedOn: '2026-12-19', packageSha256: pkg, waived: ['author-hardware', 'current-version-screenshots'], retainedUiVersion: '0.1.0-experimental', ownerStatement: 'Release without a hardware test.' } } }
+    const pin = digiReleaseWaiver(document, waivers, pkg)
+    expect(() => requireDigiReleaseWaiver(document, pin)).not.toThrow()
+    expect(() => requireModwerkPublication(document, undefined, pin)).not.toThrow()
+    // Without the waiver, or with one for another package or version, both gates hold.
+    for (const other of [digiReleaseWaiver(document, undefined, pkg), digiReleaseWaiver(document, waivers, 'c'.repeat(64)), digiReleaseWaiver({ ...document, version: '0.1.2-experimental' }, waivers, pkg), digiReleaseWaiver(document, { ...waivers, approvedBy: 'someone' }, pkg)]) {
+      expect(other).toBeNull()
+      expect(() => requireDigiReleaseWaiver(document, other)).toThrow('retainedUiVersion')
+      expect(() => requireModwerkPublication(document, undefined, other)).toThrow('author-hardware')
+    }
+    // A waiver that keeps the hardware test still needs current captures, and claims no hardware.
+    const hardwareOnly = digiReleaseWaiver(document, { ...waivers, modules: { 'digitakt/proof': { ...waivers.modules['digitakt/proof'], waived: ['author-hardware'], retainedUiVersion: undefined } } }, pkg)
+    expect(() => requireDigiReleaseWaiver(document, hardwareOnly)).toThrow('retainedUiVersion')
+    expect(() => requireDigiReleaseWaiver({ ...document, evidence: { ...document.evidence, tier: 'author-hardware' } } as ModwerkModule, pin)).toThrow('claims no hardware')
+    // Captures from this version or a later one are not retained captures.
+    for (const later of ['0.1.1-experimental', '0.2.0']) {
+      const invalid = structuredClone(value); invalid.tests.documentation.retainedUiVersion = later; invalid.media[1].capture.moduleVersion = later
+      expect(() => parse(invalid)).toThrow('earlier')
     }
   })
 
