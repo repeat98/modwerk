@@ -42,6 +42,8 @@ describe('module author release authority', () => {
     expect(changedControls(controls, [controls[1]], false)).toEqual(['TIME renamed or removed'])
     expect(changedControls(controls, [{ ...controls[0], name: 'DLY' }, controls[1]], true)).toEqual(['TIME renamed or replaced'])
     expect(changedControls(controls, [{ ...controls[0], count: 64 }, { ...controls[1], labels: ['TAPE', 'DIGI'] }], true)).toEqual(['TIME range or values changed', 'MODE range or values changed'])
+    expect(changedControls(controls, [controls[0], { ...controls[1], count: 3, labels: ['TAPE', 'BBD', 'DIGI'] }], true)).toEqual([])
+    expect(changedControls(controls, [controls[0], { ...controls[1], count: 1, labels: ['TAPE'] }], true)).toEqual(['MODE range or values changed'])
     expect(() => release([controls[1], controls[0]])).toThrow('Changed controls in tapehead (TIME moved, MODE moved)')
   })
   it('keeps module, upstream and media licence text changes on the owner review path', () => {

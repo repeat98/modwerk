@@ -70,7 +70,7 @@ A module id has one live version. The next build or sync gives every player the 
 
 **Breaking, so it ships as a new module:**
 
-- Removing, renaming, moving or replacing a control, or changing what its existing values mean: its range (`count`), its value labels, its scale or curve.
+- Removing, renaming, moving or replacing a control, or changing what its existing values mean: its range (`count`), a value's label, its scale or curve.
 - A clearly different sound at the same settings: another algorithm, voicing, filter, saturation or gain staging.
 - Changing what the module's saved data means.
 
@@ -78,7 +78,7 @@ Ask yourself: would someone who loads a project they saved last month hear a dif
 
 **Ship a breaking change as a new module** with its own id and name, through a first release ([ADD_A_MODULE.md](ADD_A_MODULE.md)). The published module stays as it is and keeps getting fixes; its README and release notes point players to the new one. The new module starts without the old one's followers and downloads, which is the price of not changing anyone's music under them. If the two cannot run side by side, the new one names the old in `compatibility.conflicts`. The owner decides if and when the old one retires. A module only days old, or a control that never worked, can be an exception: ask the owner in the pull request.
 
-**What the gate checks.** Automatic publication of an author update compares the manifest's `controls` with the published version. On the Octatrack each control keeps its place in the list (projects store knob values by place), its name, `count` and `labels`; on other machines each named control stays, with the same `count` and `labels`. Anything else goes to owner review, a [trusted author](#trusted-authors)'s update too. No program hears the sound, so the release checkbox has you vouch that projects saved with the published version keep their controls and sound, apart from the fixes the release notes name.
+**What the gate checks.** Automatic publication of an author update compares the manifest's `controls` with the published version. On the Octatrack each control keeps its place in the list (projects store knob values by place), its name, `count` and `labels`; on other machines each named control stays, with the same `count` and `labels`. New labelled values after the old ones (a new mode) pass, since a saved value is an index into them. Anything else goes to owner review, a [trusted author](#trusted-authors)'s update too. No program hears the sound, so the release checkbox has you vouch that projects saved with the published version keep their controls and sound, apart from the fixes the release notes name.
 
 ## Prepare the release
 
@@ -101,7 +101,7 @@ The publisher independently checks the bot's merge event, both merge parents, th
 Four safeguards cover a stolen account or a bad update, because an automatic release reaches instruments without the owner reading it first:
 
 - **New addresses go to owner review.** If your update's source names a 32-bit address (`0x` and eight hex digits) that the published version's source never named, such as a new hook, stock routine, register or flash location, the bot does not merge it and says why on the PR. Bug fixes and tuning inside the code you already have stay automatic; about one in four past updates added hooks and would have waited for the owner. It is a tripwire, not a sandbox: an address computed at run time passes it. A [trusted author](#trusted-authors) skips it.
-- **Changed controls go to owner review.** If a control of the published version is removed, renamed or given another `count` or `labels` or on the Octatrack moves in the list, the bot does not merge it and names the controls on the PR. Controls added after the existing ones, new defaults and descriptions stay automatic; about one in seventeen past updates changed a control. No check hears the sound, so the evidence box below includes it ([updates keep saved work](#updates-keep-saved-work)).
+- **Changed controls go to owner review.** If a control of the published version is removed, renamed or given another `count` or `labels` (beyond new labelled values after the old ones), or on the Octatrack moves in the list, the bot does not merge it and names the controls on the PR. Controls added after the existing ones, new defaults and descriptions stay automatic; about one in twenty updates since September changed a control. No check hears the sound, so the evidence box below includes it ([updates keep saved work](#updates-keep-saved-work)).
 - **The owner is told about every automatic release.** After the merge the bot comments on the PR, mentioning the owner, with a link to the exact changes.
 - **Followers hear about it 48 hours after it goes live.** The site marks the release, and the community API stores a hold the first time it sees it; the hourly check queues the follower updates once the hold ends, and the daily digest timing still applies. A newer version published during the hold replaces the held one, so followers are only told about the replacement. `/modwerk resolve` works during the hold and reports no queued updates yet.
 

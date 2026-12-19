@@ -139,8 +139,8 @@ function authorizeVendor(vendor: AuthorVendor | undefined, changes: readonly Aut
 }
 
 /** Octatrack projects store each control's value by its place in the list, so a published control keeps its place,
- * name, range and values there. Other machines list gestures and pages, matched by name. Appending a control, or
- * changing a default or description, is additive. */
+ * name, range and values there. Other machines list gestures and pages, matched by name. Appending a control or a
+ * labelled value (a new mode after the old ones), or changing a default or description, is additive. */
 export function changedControls(before: unknown, after: unknown, positional: boolean): string[] {
   const list = (value: unknown) => Array.isArray(value) ? value.map(object) : []
   const next = list(after)
@@ -148,7 +148,9 @@ export function changedControls(before: unknown, after: unknown, positional: boo
     const name = String(control.name), named = next.find(item => item.name === control.name), now = positional ? next[index] : named
     if (!now) return [name + (positional && index >= next.length ? ' removed' : ' renamed or removed')]
     if (now.name !== control.name) return [name + (named ? ' moved' : ' renamed or replaced')]
-    return same(now.count, control.count) && same(now.labels, control.labels) ? [] : [name + ' range or values changed']
+    // A stored value is an index into the labels, so labels added after the old ones leave every saved value as it was.
+    const appended = Array.isArray(control.labels) && Array.isArray(now.labels) && now.labels.length === now.count && control.labels.every((label, i) => (now.labels as unknown[])[i] === label)
+    return appended || same(now.count, control.count) && same(now.labels, control.labels) ? [] : [name + ' range or values changed']
   })
 }
 
