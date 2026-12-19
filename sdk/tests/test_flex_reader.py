@@ -21,8 +21,11 @@ FIXTURE = r'''
 #include <stdlib.h>
 
 static uint8_t ram[0x8000], slots[0x100], flex[0x8000];
+static uintptr_t watch;      /* an address whose accesses are counted */
+static unsigned watched;
 static uintptr_t map(uintptr_t a)
 {
+    if (watch && a == watch) ++watched;
     if (a >= 0x80000000u && a < 0x80008000u) return (uintptr_t)ram + (a - 0x80000000u);
     if (a >= 0x40100000u && a < 0x40100100u) return (uintptr_t)slots + (a - 0x40100000u);
     if (a >= 0x41000000u && a < 0x41008000u) return (uintptr_t)flex + (a - 0x41000000u);
@@ -138,6 +141,30 @@ int main(void)
     CHECK(modwerk_flex_read(&s, 10, 0) == 0 && lookups == 0);
     MODWERK_FLEX_U32(SLOT + MODWERK_FLEX_SLOT_LOADING) = 0;
 
+    /* the slot changes during a render: an open source stops reading, cached run or not, and the next render's open
+     * reads the sample the voice has then */
+    modwerk_flex_source_open(&s, v);
+    CHECK(modwerk_flex_read(&s, 80, 0) == 160);
+    MODWERK_FLEX_U32(SLOT + MODWERK_FLEX_SLOT_LOADS) = 8;      /* another sample loaded into the slot */
+    CHECK(modwerk_flex_length(v) == 0);
+    lookups = 0;
+    CHECK(modwerk_flex_read(&s, 80, 0) == 0);                  /* inside the cached run */
+    CHECK(modwerk_flex_read(&s, 1700, 0) == 0 && lookups == 0); /* on another page */
+    MODWERK_FLEX_U32(SLOT + MODWERK_FLEX_SLOT_LOADS) = 7;      /* back to the count it opened with: it stays closed */
+    CHECK(modwerk_flex_read(&s, 80, 0) == 0);
+    modwerk_flex_source_open(&s, v);                           /* next render */
+    MODWERK_FLEX_U32(SLOT + MODWERK_FLEX_SLOT_LOADING) = 1;    /* the slot starts loading mid-render */
+    CHECK(modwerk_flex_read(&s, 80, 0) == 0);
+    MODWERK_FLEX_U32(SLOT + MODWERK_FLEX_SLOT_LOADING) = 0;
+    modwerk_flex_source_open(&s, v);
+    MODWERK_FLEX_U32(v + MODWERK_FLEX_SLOT) = SLOT + 0x20u;    /* the track took another slot */
+    CHECK(modwerk_flex_read(&s, 80, 0) == 0);
+    MODWERK_FLEX_U32(v + MODWERK_FLEX_SLOT) = SLOT;
+    MODWERK_FLEX_U32(SLOT + MODWERK_FLEX_SLOT_LOADS) = 8, MODWERK_FLEX_U32(v + MODWERK_FLEX_LOADS) = 8;  /* the voice took the new load */
+    modwerk_flex_source_open(&s, v);
+    CHECK(s.length == LENGTH && modwerk_flex_read(&s, 80, 0) == 160 && modwerk_flex_read(&s, 1700, 1) == 3401);
+    MODWERK_FLEX_U32(v + MODWERK_FLEX_LOADS) = 7, MODWERK_FLEX_U32(SLOT + MODWERK_FLEX_SLOT_LOADS) = 7;
+
     /* the render wrap */
     struct modwerk_flex_render r;
     MODWERK_FLEX_U32(MODWERK_FLEX_CURSOR) = 0x80001000u;
@@ -154,7 +181,14 @@ int main(void)
     CHECK(modwerk_flex_render_end(v, &r, 16) && r.speed == -(int32_t)(0x047d6a1fu >> 10));
     MODWERK_FLEX_U16(v + MODWERK_FLEX_DIR) = 1;
     CHECK(modwerk_flex_render_end(v, &r, 32) == 0);           /* another call's shape */
-    MODWERK_FLEX_U32(MODWERK_FLEX_CURSOR) = 0x80001000u;      /* stock wrote nothing */
+    MODWERK_FLEX_U32(MODWERK_FLEX_CURSOR) = 0x80001000u;      /* stock wrote nothing: the old header is not read */
+    watch = 0x80001000u, watched = 0;
+    CHECK(modwerk_flex_render_end(v, &r, 16) == 0 && watched == 0);
+    watch = 0;
+    MODWERK_FLEX_U32(0x80001000u) = 16u << 8 | 0u;            /* a header and no source frame */
+    MODWERK_FLEX_U32(MODWERK_FLEX_CURSOR) = 0x80001000u + 16u;
+    CHECK(modwerk_flex_render_end(v, &r, 16) == 0);
+    MODWERK_FLEX_U32(MODWERK_FLEX_CURSOR) = 0x80001000u + 24u; /* ... with a stray frame's room after it */
     CHECK(modwerk_flex_render_end(v, &r, 16) == 0);
 
     modwerk_flex_stop(v);

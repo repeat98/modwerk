@@ -96,22 +96,40 @@ static inline int32_t modwerk_flex_restart(uintptr_t voice, int32_t frame)
 }
 
 /* Reading the sample: a page run is kept until a frame leaves it, so the lookup runs once a page (1536 frames at
- * 6 KB pages), not once a frame. Open one a render: the length is asked once. */
+ * 6 KB pages), not once a frame. Open one a render: the length is asked once.
+ *
+ * Nothing holds the slot still during a render: a card job can start loading another sample into it, or the track
+ * can take another slot, between two reads. So every read checks that the voice still names the slot it opened, that
+ * the slot is not loading and that its load count is the one it opened with (three loads). When any of them changed,
+ * the source closes for the rest of the render: the cached run is dropped and every later read gives 0. The next
+ * render's open asks the length again. */
 struct modwerk_flex_source {
-    uintptr_t voice, addr;
+    uintptr_t voice, addr, slot;
     int32_t from, run, length;
+    uint32_t loads;
 };
 
 static inline void modwerk_flex_source_open(struct modwerk_flex_source *s, uintptr_t voice)
 {
-    s->voice = voice, s->addr = 0, s->from = 0, s->run = 0;
+    s->voice = voice, s->addr = 0, s->from = 0, s->run = 0, s->slot = 0, s->loads = 0;
     s->length = modwerk_flex_length(voice);
+    if (s->length) s->slot = MODWERK_FLEX_U32(voice + MODWERK_FLEX_SLOT), s->loads = MODWERK_FLEX_U32(s->slot + MODWERK_FLEX_SLOT_LOADS);
+}
+
+/* Whether the source still reads the sample it opened; closes it when not. */
+static inline int modwerk_flex_source_intact(struct modwerk_flex_source *s)
+{
+    if (!s->length) return 0;
+    if (MODWERK_FLEX_U32(s->voice + MODWERK_FLEX_SLOT) == s->slot && !MODWERK_FLEX_U32(s->slot + MODWERK_FLEX_SLOT_LOADING)
+        && MODWERK_FLEX_U32(s->slot + MODWERK_FLEX_SLOT_LOADS) == s->loads) return 1;
+    s->length = 0, s->run = 0, s->addr = 0;
+    return 0;
 }
 
 /* Channel 0 (left) or 1 (right) of `frame`; 0 outside the sample, or when the voice's sample is not readable. */
 static inline int16_t modwerk_flex_read(struct modwerk_flex_source *s, int32_t frame, unsigned ch)
 {
-    if (frame < 0 || frame >= s->length) return 0;
+    if (frame < 0 || frame >= s->length || !modwerk_flex_source_intact(s)) return 0;
     int32_t d = frame - s->from;
     if (d < 0 || d >= s->run) {
         uint64_t r = MODWERK_FLEX_FRAME_AT(s->voice, frame);
@@ -140,12 +158,15 @@ static inline void modwerk_flex_render_begin(uintptr_t voice, struct modwerk_fle
 }
 
 /* After a render of `samples` output samples: the packet's frames (left, right, sample in the high half), or 0 when
- * stock wrote no packet of that shape (it skipped the track, or another shape). Change no frame but by mixing into
- * these: the DSP resamples them to the call's output samples. */
+ * stock wrote no packet of that shape (it skipped the track, wrote no source frame, or another shape). Change no frame
+ * but by mixing into these: the DSP resamples them to the call's output samples. The cursor is checked first, so a
+ * skipped render reads nothing at the packet address: what is there is the last render's, or nobody's. */
 static inline int32_t *modwerk_flex_render_end(uintptr_t voice, struct modwerk_flex_render *r, unsigned samples)
 {
+    uint32_t wrote = MODWERK_FLEX_U32(MODWERK_FLEX_CURSOR) - r->packet;
+    if (wrote < 16u + 8u || wrote > 16u + 8u * 255u) return 0;   /* no packet, or not one with a source frame */
     uint32_t head = MODWERK_FLEX_U32(r->packet), frames = head & 0xffu;
-    if ((head >> 8 & 0xffu) != samples || MODWERK_FLEX_U32(MODWERK_FLEX_CURSOR) - r->packet != 16u + 8u * frames) return 0;
+    if (!frames || (head >> 8 & 0xffu) != samples || wrote != 16u + 8u * frames) return 0;
     int32_t speed = (int32_t)(MODWERK_FLEX_U32(r->packet + 8u) >> 10);
     r->frames = frames;
     r->speed = modwerk_flex_backwards(voice) ? -speed : speed;
