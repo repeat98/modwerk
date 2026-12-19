@@ -512,6 +512,65 @@
    "event": "ev_lfo_setup_store",
    "kind": "take",
    "room": 8
+  },
+  {
+   "index": 93,
+   "event": "ot_reserved_93",
+   "kind": "table",
+   "room": 1,
+   "record": 4
+  },
+  {
+   "index": 94,
+   "event": "ot_reserved_94",
+   "kind": "table",
+   "room": 1,
+   "record": 4
+  },
+  {
+   "index": 95,
+   "event": "ot_reserved_95",
+   "kind": "table",
+   "room": 1,
+   "record": 4
+  },
+  {
+   "index": 96,
+   "event": "ot_reserved_96",
+   "kind": "table",
+   "room": 1,
+   "record": 4
+  },
+  {
+   "index": 97,
+   "event": "ot_reserved_97",
+   "kind": "table",
+   "room": 1,
+   "record": 4
+  },
+  {
+   "index": 98,
+   "event": "ot_reserved_98",
+   "kind": "table",
+   "room": 1,
+   "record": 4
+  },
+  {
+   "index": 99,
+   "event": "ot_reserved_99",
+   "kind": "table",
+   "room": 1,
+   "record": 4
+  },
+  {
+   "index": 100,
+   "event": "ev_track_key",
+   "kind": "call"
+  },
+  {
+   "index": 101,
+   "event": "ev_trig_key",
+   "kind": "call"
   }
  ]
 }

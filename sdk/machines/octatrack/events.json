@@ -871,6 +871,34 @@
     "jmp 0x40039332"
    ],
    "done": null
+  },
+  {
+   "site": "0x40040250",
+   "length": 6,
+   "guard": "d6c9f1f60272197a17511f496fc19dd21ddd7df5f1f1ec0cab7a16cad60b0609",
+   "routine": "the main screen's key handler 0x40040250(code, event) for T1-T8 (codes 0x10-0x17) and other keys: a press selects the track, as stock does; FUNC+T arrives at 0x40083dfc instead",
+   "head": [],
+   "tail": [
+    "move.l %d2,-(%sp) | stock's prologue",
+    "move.l 8(%sp),%d1",
+    "jmp 0x40040256"
+   ],
+   "done": [
+    "rts | the handler returns as stock's does for a key it ignores"
+   ]
+  },
+  {
+   "site": "0x40060cfc",
+   "length": 6,
+   "guard": "24a4ac4652b0df33c702278d799161373e773858168f015ce11c8ae2bd116826",
+   "routine": "the trig-key dispatcher's tail call (outside GRID REC) into the trig logic 0x400501d8(code, event): trig 0-15 presses, holds and releases",
+   "head": [],
+   "tail": [
+    "jmp 0x400501d8 | stock's tail call into the trig logic"
+   ],
+   "done": [
+    "rts | back to the key dispatcher, as when the trig logic ignores a key"
+   ]
   }
  ],
  "events": [
@@ -3670,6 +3698,176 @@
    "order": "10-29: a machine claiming its own tracks (claims set); 30-49: a machine's bundled feature; 50-69: a standalone feature module. The first record that claims the call takes it.",
    "subscribers": [],
    "orderEvidence": "LFO Learn (#2690) claims encoder 0 for an LFO at DEP 0 and puts the track's last-turned slot in d3 on its first turn. Every other turn, and every PMTR past 29 that ot_lfo_pmtr_dest dials, stores as on the current base. In the emulator (14 December 2026) LFO Learn took only that turn and a second subscriber at order 60 got every turn it declined, with the Part byte and its copy equal after each."
+  },
+  {
+   "event": "ot_reserved_93",
+   "index": 93,
+   "kind": "table",
+   "site": null,
+   "sites": [],
+   "length": 0,
+   "record": 4,
+   "key": null,
+   "room": 1,
+   "declaration": "/* reserved for #2896: no record, no reader */",
+   "when": "never: index 93 is reserved for the CTRL hooks of #2896, which replace this placeholder in place",
+   "context": "a reserved hook index; no base code reads it",
+   "contract": "Contribute nothing. #2896 replaces this placeholder in place and keeps index 93 (board claim octatrack/93-99)",
+   "order": "none: nothing contributes",
+   "subscribers": [],
+   "orderEvidence": "Index reservation for #2896 (huupsel, board claims octatrack/93-96 and 97-99), so ev_track_key and ev_trig_key can take 100 and 101."
+  },
+  {
+   "event": "ot_reserved_94",
+   "index": 94,
+   "kind": "table",
+   "site": null,
+   "sites": [],
+   "length": 0,
+   "record": 4,
+   "key": null,
+   "room": 1,
+   "declaration": "/* reserved for #2896: no record, no reader */",
+   "when": "never: index 94 is reserved for the CTRL hooks of #2896, which replace this placeholder in place",
+   "context": "a reserved hook index; no base code reads it",
+   "contract": "Contribute nothing. #2896 replaces this placeholder in place and keeps index 94 (board claim octatrack/93-99)",
+   "order": "none: nothing contributes",
+   "subscribers": [],
+   "orderEvidence": "Index reservation for #2896 (huupsel, board claims octatrack/93-96 and 97-99), so ev_track_key and ev_trig_key can take 100 and 101."
+  },
+  {
+   "event": "ot_reserved_95",
+   "index": 95,
+   "kind": "table",
+   "site": null,
+   "sites": [],
+   "length": 0,
+   "record": 4,
+   "key": null,
+   "room": 1,
+   "declaration": "/* reserved for #2896: no record, no reader */",
+   "when": "never: index 95 is reserved for the CTRL hooks of #2896, which replace this placeholder in place",
+   "context": "a reserved hook index; no base code reads it",
+   "contract": "Contribute nothing. #2896 replaces this placeholder in place and keeps index 95 (board claim octatrack/93-99)",
+   "order": "none: nothing contributes",
+   "subscribers": [],
+   "orderEvidence": "Index reservation for #2896 (huupsel, board claims octatrack/93-96 and 97-99), so ev_track_key and ev_trig_key can take 100 and 101."
+  },
+  {
+   "event": "ot_reserved_96",
+   "index": 96,
+   "kind": "table",
+   "site": null,
+   "sites": [],
+   "length": 0,
+   "record": 4,
+   "key": null,
+   "room": 1,
+   "declaration": "/* reserved for #2896: no record, no reader */",
+   "when": "never: index 96 is reserved for the CTRL hooks of #2896, which replace this placeholder in place",
+   "context": "a reserved hook index; no base code reads it",
+   "contract": "Contribute nothing. #2896 replaces this placeholder in place and keeps index 96 (board claim octatrack/93-99)",
+   "order": "none: nothing contributes",
+   "subscribers": [],
+   "orderEvidence": "Index reservation for #2896 (huupsel, board claims octatrack/93-96 and 97-99), so ev_track_key and ev_trig_key can take 100 and 101."
+  },
+  {
+   "event": "ot_reserved_97",
+   "index": 97,
+   "kind": "table",
+   "site": null,
+   "sites": [],
+   "length": 0,
+   "record": 4,
+   "key": null,
+   "room": 1,
+   "declaration": "/* reserved for #2896: no record, no reader */",
+   "when": "never: index 97 is reserved for the CTRL hooks of #2896, which replace this placeholder in place",
+   "context": "a reserved hook index; no base code reads it",
+   "contract": "Contribute nothing. #2896 replaces this placeholder in place and keeps index 97 (board claim octatrack/93-99)",
+   "order": "none: nothing contributes",
+   "subscribers": [],
+   "orderEvidence": "Index reservation for #2896 (huupsel, board claims octatrack/93-96 and 97-99), so ev_track_key and ev_trig_key can take 100 and 101."
+  },
+  {
+   "event": "ot_reserved_98",
+   "index": 98,
+   "kind": "table",
+   "site": null,
+   "sites": [],
+   "length": 0,
+   "record": 4,
+   "key": null,
+   "room": 1,
+   "declaration": "/* reserved for #2896: no record, no reader */",
+   "when": "never: index 98 is reserved for the CTRL hooks of #2896, which replace this placeholder in place",
+   "context": "a reserved hook index; no base code reads it",
+   "contract": "Contribute nothing. #2896 replaces this placeholder in place and keeps index 98 (board claim octatrack/93-99)",
+   "order": "none: nothing contributes",
+   "subscribers": [],
+   "orderEvidence": "Index reservation for #2896 (huupsel, board claims octatrack/93-96 and 97-99), so ev_track_key and ev_trig_key can take 100 and 101."
+  },
+  {
+   "event": "ot_reserved_99",
+   "index": 99,
+   "kind": "table",
+   "site": null,
+   "sites": [],
+   "length": 0,
+   "record": 4,
+   "key": null,
+   "room": 1,
+   "declaration": "/* reserved for #2896: no record, no reader */",
+   "when": "never: index 99 is reserved for the CTRL hooks of #2896, which replace this placeholder in place",
+   "context": "a reserved hook index; no base code reads it",
+   "contract": "Contribute nothing. #2896 replaces this placeholder in place and keeps index 99 (board claim octatrack/93-99)",
+   "order": "none: nothing contributes",
+   "subscribers": [],
+   "orderEvidence": "Index reservation for #2896 (huupsel, board claims octatrack/93-96 and 97-99), so ev_track_key and ev_trig_key can take 100 and 101."
+  },
+  {
+   "event": "ev_track_key",
+   "index": 100,
+   "site": "0x40040250",
+   "length": 6,
+   "prototype": "int f(unsigned code, unsigned event)",
+   "args": [
+    "site+4",
+    "site+8"
+   ],
+   "results": {
+    "0": "next",
+    "1": "done",
+    "*": "tail"
+   },
+   "when": "a key reaches the main screen's key handler, before stock acts on it: code 0x10-0x17 is T1-T8 (other codes arrive too and must be passed), event 1 a press, 0 a release, anything else a hold. FUNC+T does not arrive here.",
+   "context": "the UI task (key dispatch): short, no firmware call that can block",
+   "contract": "Return 0 to pass to the next handler. 1 consumes the key event: stock does nothing and no later handler runs. 2 runs stock at once: no later handler. Any other nonzero acts as 2. A handler that only watches returns 0. d2-d7/a2-a6 are the caller's and must be kept.",
+   "order": "lower first, then module id. 30-49: modules that watch the T keys (a held-key latch) and return 0; 50-69: modules that act on a T key and may consume it (mute on T).",
+   "subscribers": [],
+   "orderEvidence": "Play Modes remembers the held T key on press and release and always lets stock run; Track Mutes (draft) consumes T presses when its setting is on. Watchers first, so a consumed press still reaches them."
+  },
+  {
+   "event": "ev_trig_key",
+   "index": 101,
+   "site": "0x40060cfc",
+   "length": 6,
+   "prototype": "int f(unsigned code, unsigned event)",
+   "args": [
+    "site+4",
+    "site+8"
+   ],
+   "results": {
+    "0": "next",
+    "1": "done",
+    "*": "tail"
+   },
+   "when": "a trig key 0-15 press, hold or release (event 1, anything else, 0) is about to reach the trig logic, outside GRID REC",
+   "context": "the UI task (key dispatch): short, no firmware call that can block",
+   "contract": "Return 0 to pass to the next handler. 1 consumes the key event: stock does nothing and no later handler runs. 2 runs stock at once: no later handler. Any other nonzero acts as 2. A handler that only watches returns 0. A handler that took the key and changed its own state (a play mode rebuilding its held steps) returns 1, not its own internal code for that change: 2 here hands the key to stock. A handler that took a key's press owns that key's hold and release too, also once the transport has stopped, and consumes them; a trig it never took passes with 0 so the next handler sees it. d2-d7/a2-a6 are the caller's and must be kept.",
+   "order": "lower first, then module id. 30-49: play-mode handlers that take held trigs while playing (REPEAT), including the release of a trig they took after playback stops; 50-69: mute handlers that latch trigs in QUICK MUTE.",
+   "subscribers": [],
+   "orderEvidence": "Play Modes acts only in the TRACKS trig mode while playing, Track Mutes (draft) only in QUICK MUTE, so their conditions do not overlap; the order keeps any later play mode ahead of mute latches."
   }
  ]
 }

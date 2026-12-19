@@ -479,4 +479,40 @@ typedef void modwerk_ev_knob_turned(unsigned track, unsigned slot, unsigned valu
 /* ev_lfo_setup_store (0x4003932c, take: subscribe a struct modwerk_take): an encoder turn on LFO SETUP (FUNC+LFO) is about to store its new value into the Part. The UI task (LFO SETUP's input layer): short, no firmware call that can block. claims(encoder): 0 PMTR, 1 WAVE, 2 MULT, 3 TRIG, 4 SPD, 5 DEP. The taker's entry gets every register and the stack as at the site: d3 the new value (it may change d3 before the store), a4 the LFO for PMTR (0-2), fp the Part byte (still the old value) and a5 + a4 its battery-backed copy. It replays what the site held (the stock tail below), storing d3 into both, before it returns to stock with rts; it must not jump into the site's bytes. A PMTR value of 30 or more is ot_lfo_pmtr_dest's: a taker stores one only where that table's dial reaches. A taker decides in its claims, which runs at the site before the store with the UI's track (0x100b14cc), Part (0x100b14cf), bank (0x46c82456) and LFO SETUP's list (0x460d1a32: LFO 0-2, 3 DESIGN) current, so it can read the LFO's own bytes and return 0 for a turn it doesn't change; that turn goes to the next record, then to the base. A claims that accepts every turn of an encoder holds that encoder alone. */
 #define MODWERK_EV_LFO_SETUP_STORE 92
 
+/* ot_reserved_93 (table, contribute {"to": "ot_reserved_93", "order", "data"}): never: index 93 is reserved for the CTRL hooks of #2896, which replace this placeholder in place. A reserved hook index; no base code reads it. Contribute nothing. #2896 replaces this placeholder in place and keeps index 93 (board claim octatrack/93-99) */
+#define MODWERK_OT_RESERVED_93 93
+/* reserved for #2896: no record, no reader */
+
+/* ot_reserved_94 (table, contribute {"to": "ot_reserved_94", "order", "data"}): never: index 94 is reserved for the CTRL hooks of #2896, which replace this placeholder in place. A reserved hook index; no base code reads it. Contribute nothing. #2896 replaces this placeholder in place and keeps index 94 (board claim octatrack/93-99) */
+#define MODWERK_OT_RESERVED_94 94
+/* reserved for #2896: no record, no reader */
+
+/* ot_reserved_95 (table, contribute {"to": "ot_reserved_95", "order", "data"}): never: index 95 is reserved for the CTRL hooks of #2896, which replace this placeholder in place. A reserved hook index; no base code reads it. Contribute nothing. #2896 replaces this placeholder in place and keeps index 95 (board claim octatrack/93-99) */
+#define MODWERK_OT_RESERVED_95 95
+/* reserved for #2896: no record, no reader */
+
+/* ot_reserved_96 (table, contribute {"to": "ot_reserved_96", "order", "data"}): never: index 96 is reserved for the CTRL hooks of #2896, which replace this placeholder in place. A reserved hook index; no base code reads it. Contribute nothing. #2896 replaces this placeholder in place and keeps index 96 (board claim octatrack/93-99) */
+#define MODWERK_OT_RESERVED_96 96
+/* reserved for #2896: no record, no reader */
+
+/* ot_reserved_97 (table, contribute {"to": "ot_reserved_97", "order", "data"}): never: index 97 is reserved for the CTRL hooks of #2896, which replace this placeholder in place. A reserved hook index; no base code reads it. Contribute nothing. #2896 replaces this placeholder in place and keeps index 97 (board claim octatrack/93-99) */
+#define MODWERK_OT_RESERVED_97 97
+/* reserved for #2896: no record, no reader */
+
+/* ot_reserved_98 (table, contribute {"to": "ot_reserved_98", "order", "data"}): never: index 98 is reserved for the CTRL hooks of #2896, which replace this placeholder in place. A reserved hook index; no base code reads it. Contribute nothing. #2896 replaces this placeholder in place and keeps index 98 (board claim octatrack/93-99) */
+#define MODWERK_OT_RESERVED_98 98
+/* reserved for #2896: no record, no reader */
+
+/* ot_reserved_99 (table, contribute {"to": "ot_reserved_99", "order", "data"}): never: index 99 is reserved for the CTRL hooks of #2896, which replace this placeholder in place. A reserved hook index; no base code reads it. Contribute nothing. #2896 replaces this placeholder in place and keeps index 99 (board claim octatrack/93-99) */
+#define MODWERK_OT_RESERVED_99 99
+/* reserved for #2896: no record, no reader */
+
+/* ev_track_key (0x40040250): a key reaches the main screen's key handler, before stock acts on it: code 0x10-0x17 is T1-T8 (other codes arrive too and must be passed), event 1 a press, 0 a release, anything else a hold. FUNC+T does not arrive here.. The UI task (key dispatch): short, no firmware call that can block. Return 0 to pass to the next handler. 1 consumes the key event: stock does nothing and no later handler runs. 2 runs stock at once: no later handler. Any other nonzero acts as 2. A handler that only watches returns 0. d2-d7/a2-a6 are the caller's and must be kept. */
+#define MODWERK_EV_TRACK_KEY 100
+typedef int modwerk_ev_track_key(unsigned code, unsigned event);
+
+/* ev_trig_key (0x40060cfc): a trig key 0-15 press, hold or release (event 1, anything else, 0) is about to reach the trig logic, outside GRID REC. The UI task (key dispatch): short, no firmware call that can block. Return 0 to pass to the next handler. 1 consumes the key event: stock does nothing and no later handler runs. 2 runs stock at once: no later handler. Any other nonzero acts as 2. A handler that only watches returns 0. A handler that took the key and changed its own state (a play mode rebuilding its held steps) returns 1, not its own internal code for that change: 2 here hands the key to stock. A handler that took a key's press owns that key's hold and release too, also once the transport has stopped, and consumes them; a trig it never took passes with 0 so the next handler sees it. d2-d7/a2-a6 are the caller's and must be kept. */
+#define MODWERK_EV_TRIG_KEY 101
+typedef int modwerk_ev_trig_key(unsigned code, unsigned event);
+
 #endif
