@@ -58,6 +58,8 @@ A **minor change to a stock flow** is allowed when the module cannot do its job 
 
 **Say what you verified, and only that.** Octabam's proof levels are `CHECK` (builds and boots under the port), `RENDER` (heard or measured locally, never flashed), `PORT` (a gate under the ColdFire port pins its behaviour) and `HARDWARE` (ran on a unit). Do not claim a level you did not reach. Items marked **Verify** in the guides have no recorded gate in this repository: test them on the emulator or a unit, record the method and result in TESTING.md, or write "not tested". Never write a hardware behaviour you did not observe or find documented.
 
+**Keep each DSP and ColdFire source one file.** The package build refuses any `.include` or `.incbin` line, even inside an `.ifdef` it does not assemble, except a Linked unit's `.include "remix.inc"`, which the build writes itself (`scripts/build-module-packages.py`). A manifest's `Linked(..., reference=(address, sha256))` is checked only by octabam's native build (`build_bus.py`, which `audition` and the performance harnesses run), not by the package build or CI: update it with every change to that unit's code (Sidechain Compressor 0.2.3, December 2026).
+
 **Use the tools that exist.**
 
 | Need | Tool |
