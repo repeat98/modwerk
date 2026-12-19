@@ -21630,25 +21630,26 @@
           "key:LEVEL@KITS"
         ],
         "limitations": [
-          "OS 1.40C on the Modwerk base with the sample-memory loan (ot_sample_memory), over USB only: card firmware cannot include it. Not yet run on a unit or in the emulator.",
-          "Borrows 331 pages (about 2 MB) of sample memory while installed: about 23 s less of 16-bit mono sample time. When the pool cannot spare them, Kits stays off and the unit behaves as stock.",
+          "OS 1.40C on the Modwerk base with the sample-memory loan (ot_sample_memory), over USB only: card firmware cannot include it.",
+          "If PART or FUNC+PART shows KITS WAITING or KITS LOADING after MODULES LOADED, stop playback, wait a moment and try again.",
+          "Borrows 331 pages (about 2 MB) of sample memory while installed: about 23 s less of 16-bit mono sample time. If the pool cannot spare them, PART shows KITS NO RAM and opens stock Parts.",
           "Needs Modwerk base 0.8 or newer: FUNC+PART opens the Part Edit window with SAVE KIT, RELOAD KIT and RENAME KIT in PART's place. Stock's Part Edit rows are left out while Kits is on; while it is off its row is left out and the window is stock's.",
           "No quick save with FUNC+YES in SAVE KIT: save with YES and the name editor. FUNC+YES in either list does what it does elsewhere.",
           "A Kit carries no MIDI scene locks, and a kits.work from an octabam image with MIDI SCENES (version 2) is not read: that project then plays its Parts as stock.",
-          "A damaged kits.work is never overwritten: that project then plays its Parts as stock and keeps no Kits. Rename or delete the file on the card to start over.",
+          "KITS FILE ERROR means Kits refused kits.work and left it untouched. Stock Parts remain available. Back up the whole project folder before saving, reloading or syncing.",
           "Keep Kits installed while you save, reload or copy a project that uses it: without it, kits.work is not saved or reloaded with the project.",
           "The first time Kits reads a project without kits.work it writes one (1.6 MB): installing Kits into a running project does this at once."
         ]
       },
       "resources": {
-        "recorded": "16 November 2026; from the assembled unit, unmeasured on a unit",
+        "recorded": "19 December 2026, from the assembled module",
         "storage": {
           "label": "Storage",
-          "display": "10.5 KB code, 38 KB buffers, 2 MB borrowed sample memory; kits.work 1.6 MB a project",
-          "value": 49712,
+          "display": "12 KB code, 38 KB buffers, 2 MB borrowed sample memory, 1.6 MB per kits.work",
+          "value": 51319,
           "unit": "bytes",
           "method": "static",
-          "conditions": "m68k-elf-size of kits.s: 10,548 bytes of code, 196 of data, 38,968 of bss. Sample memory: 331 pages of 6,144 bytes for the library (1,622,944 bytes) and the edit pool (405,632 bytes). Battery RAM: 72 bytes at 0x100f85a0 and 256 at 0x100fbf00.",
+          "conditions": "m68k-elf-size of kits.s: 12,039 bytes of code, 296 of data, 38,984 of bss. Sample memory: 331 pages of 6,144 bytes for the library (1,622,944 bytes) and the edit pool (405,632 bytes). Battery RAM: 72 bytes at 0x100f85a0 and 256 at 0x100fbf00.",
           "source": "TESTING.md"
         },
         "processing": {
@@ -21677,7 +21678,7 @@
           "memory": {
             "level": "high",
             "basis": "source-estimate",
-            "rationale": "About 2 MB of the sample memory while installed, and about 49 KB of the module memory all modules share.",
+            "rationale": "About 2 MB of the sample memory while installed, and about 50 KB of the module memory all modules share.",
             "source": "TESTING.md"
           }
         },
@@ -21693,7 +21694,7 @@
       },
       "tests": {
         "report": "TESTING.md",
-        "summary": "Assembled and packaged only. No install, gesture, save, reload or power cycle tested on a unit or in the emulator.",
+        "summary": "MKII emulator on base 0.8.8. Checked PART during startup and after loading, low sample memory and a damaged library. Hardware checks for this build are pending.",
         "hardwareStatus": "untested",
         "evidenceRevision": "e39515311e23a259fefb00a38c5b73d47893db6a",
         "gates": [],
