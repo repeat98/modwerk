@@ -12,9 +12,9 @@ import tables as T
 
 FS = T.FS
 Q = T.Q
-KNOB_DEFAULTS = {"GAIN": 40, "BASS": 64, "MID": 64, "TREB": 64, "CAB": 2, "LEV": 64,
+KNOB_DEFAULTS = {"BASS": 64, "MID": 64, "TREB": 64, "GAIN": 40, "CAB": 2, "LEV": 64,
                  "VOIC": 1, "TGHT": 64, "PRES": 0, "AXIS": 0, "DIST": 0, "MIX": 127}
-PAGE1 = ("GAIN", "BASS", "MID", "TREB", "CAB", "LEV")
+PAGE1 = ("BASS", "MID", "TREB", "GAIN", "CAB", "LEV")
 KNOBS = tuple(KNOB_DEFAULTS)
 
 
@@ -165,19 +165,19 @@ class Model:
         k = (w[8] & 0x7f00) << 8
         x[0x3a] = k + (k >> 7)
         vc, wb, wm, wt = vr[12:16]
-        kn = w[0] & 0x7fffff
+        kn = w[3] & 0x7fffff
         u = hi(w56((ld(kn) >> 1) + ld(0x080000)))
         x[0x30] = lim(mac(0, u, u))
         ln = w[5] & 0x7fffff
         lv = lim(mac(0, ln, ln))
-        x[0x38] = lim(mac(0, lim(mac(0, lv, T.COMP[(w[0] & 0x7f0000) >> 16])), vc))
+        x[0x38] = lim(mac(0, lim(mac(0, lv, T.COMP[(w[3] & 0x7f0000) >> 16])), vc))
         # DIST: the direct sound x (1 - 0.35 d); the reflections' gains x d, 0 until the ring is full
         d = w[8] & 0x7f0000
         f = lim(ld(0x7fffff) - mac(0, d, T.q23(T.ROOM_DIRECT)))
         x[0x38] = lim(mac(0, x[0x38], f))
-        x[0x32] = lim(mac(0, hi(ld(w[1] & 0x7fffff)), wb))
-        x[0x34] = lim(mac(0, hi(ld(w[2] & 0x7fffff)), wm))
-        x[0x36] = lim(mac(0, hi(ld(w[3] & 0x7fffff)), wt))
+        x[0x32] = lim(mac(0, hi(ld(w[0] & 0x7fffff)), wb))
+        x[0x34] = lim(mac(0, hi(ld(w[1] & 0x7fffff)), wm))
+        x[0x36] = lim(mac(0, hi(ld(w[2] & 0x7fffff)), wt))
 
     def call(self, frames, words):
         x = self.x
