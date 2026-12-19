@@ -1,0 +1,1 @@
+Octatrack: before a sync from the site, the review now names the kept modules the site doesn't list (your own build, or one from an open pull request) by the name the unit gives them, and warns that the sync removes them. Keep them again after the sync. Before, they showed only as an 8-character id.

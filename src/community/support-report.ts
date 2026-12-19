@@ -45,6 +45,7 @@ export function describeSupportEvent(entry: SupportEvent): string {
   if (entry.reconnect) parts.push('reconnect ' + entry.reconnect)
   if (entry.upload) parts.push(entry.upload.command + (entry.upload.chunkOffset !== undefined ? ' at byte ' + entry.upload.chunkOffset : '') + (entry.upload.remainingBytes !== undefined ? ', ' + entry.upload.remainingBytes + ' bytes outstanding' : ''))
   if (entry.usb) parts.push('EP0 ' + entry.usb.join(' '))
+  if (entry.frames) parts.push(entry.frames.chunk + '-byte pieces' + (entry.frames.restarts ? ' after ' + entry.frames.restarts + (entry.frames.restarts === 1 ? ' restart' : ' restarts') : ''))
   if (entry.packages) parts.push(entry.packages.length + (entry.packages.length === 1 ? ' package, ' : ' packages, ') + kb(entry.packages.reduce((sum, item) => sum + item.bytes, 0)))
   if (entry.reading) parts.push(`self-test state ${entry.reading.state}, failed ${entry.reading.failed}, modules ${entry.reading.modules}, saved ${entry.reading.saved}`)
   if (entry.restore) parts.push(entry.restore.length + ' left out at start')

@@ -10,7 +10,26 @@ import argparse, hashlib, json, subprocess
 from pathlib import Path
 HERE = Path(__file__).resolve().parent
 
-def build(native, out):
+def trace_source(source):
+    """Instrument the private interactive driver only, with an explicit compatibility check."""
+    main = (source / 'main.cpp').read_text()
+    markers = {
+        '#include "rtos.h"': '#include "rtos.h"\n#include "trace.h"',
+        'double wallInRun = 0.0;': 'double wallInRun = 0.0;\n        ModwerkTrace mwTrace(_m, _rtos);',
+        'if(cmd == "quit")': '''if(cmd == "mw-start" || cmd == "mw-frames" || cmd == "mw-end") {
+                reply(cmd == "mw-end" ? mwTrace.finish() : mwTrace.start(cmd == "mw-frames"));
+                continue;
+            }
+            if(cmd == "quit")''',
+    }
+    if 'setCoverageMap(' not in (source / 'machine.h').read_text() or any(main.count(s) != 1 for s in markers):
+        raise ValueError('Trace mode needs the reviewed Octabam d8264fd8 interface. Keep the frozen checkout unchanged.')
+    for before, after in markers.items():
+        main = main.replace(before, after)
+    return main
+
+
+def build(native, out, trace=False):
     out.mkdir(parents=True, exist_ok=False)
     source = native / 'tools/emu/ot_emu'
     rtos = (source / 'rtos.cpp').read_text()
@@ -25,10 +44,15 @@ def build(native, out):
     libraries += [p for p in (native / 'out/emu/dsp56300/vtuneSdk/libvtuneSdk.a',) if p.is_file()]
     # Record exact inputs, including the archives whose source built the remaining machine.
     inputs = [source / 'rtos.cpp', source / 'rtos.h', source / 'main.cpp', *libraries, HERE / 'idle-range.h', Path(__file__)]
+    driver = source / 'main.cpp'
+    if trace:
+        driver = out / 'main.cpp'
+        driver.write_text(trace_source(source))
+        inputs += [HERE / 'trace.h', source / 'machine.h']
     hashes = {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in inputs}
     flags = ['/usr/bin/c++', '-O3', '-DNDEBUG', '-flto', '-std=c++17', '-I' + str(HERE),
              '-I' + str(source), '-I' + str(native / 'vendor'), '-I' + str(native / 'vendor/dsp56300/source')]
-    subprocess.run(flags + [str(source / 'main.cpp'), str(out / 'rtos.cpp'), *map(str, libraries), '-lpthread', '-o', str(out / 'ot_emu')], check=True)
+    subprocess.run(flags + [str(driver), str(out / 'rtos.cpp'), *map(str, libraries), '-lpthread', '-o', str(out / 'ot_emu')], check=True)
     hashes['output'] = hashlib.sha256((out / 'ot_emu').read_bytes()).hexdigest()
     (out / 'inputs.json').write_text(json.dumps(hashes, indent=2) + '\n')
 
@@ -36,5 +60,6 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--native', type=Path, required=True)
     parser.add_argument('--out', type=Path, required=True)
+    parser.add_argument('--trace', action='store_true', help='add phase coverage and frame profiling to a private December build')
     args = parser.parse_args()
-    build(args.native.expanduser().resolve(), args.out.resolve())
+    build(args.native.expanduser().resolve(), args.out.resolve(), args.trace)

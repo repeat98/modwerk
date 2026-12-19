@@ -1,0 +1,1 @@
+The test that runs `module:doctor --draft` on a draft in the repository now allows for the draft's own host tests, which the doctor gives up to 120 seconds; before, a draft whose `test_*.py` took over about 25 seconds failed the module-contract check with empty output.

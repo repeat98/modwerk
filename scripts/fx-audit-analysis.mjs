@@ -9,7 +9,7 @@ export const FFT_SIZE = 32768
 export const WARMUP = 16384                  // samples of the tone before the analysed window, so a compressor or filter settles
 export const TONES_HZ = [1100, 2700, 5300, 9100]
 export const LEVELS_DBFS = [-12, -1]
-export const LIMITS = { alias: -60, dc: -60, idle: -90, mono: -6 }   // audit defaults (dBc, dBFS, dBFS, dB), not repository rules; the CLI can override each
+export const LIMITS = { alias: -60, dc: -60, idle: -90, mono: -6, dcHold: -45 }   // audit defaults (dBc, dBFS, dBFS, dB, dBFS), not repository rules; the CLI can override each
 const LOBE = 4                               // half-width of a 4-term Blackman-Harris main lobe, in bins
 const MAX_HARMONIC = 128
 const RAIL = 0.9999                          // verify_knob_clicks.py's "a sample on the store's limit"
@@ -105,6 +105,29 @@ export function noiseSamples(tailSeconds) {
   })
 }
 
+export const DC_DBFS = -60, DC_SECONDS = 3, DC_SETTLE_SECONDS = 1.5, DC_TONE_HZ = 441, DC_TONE_DBFS = -12
+
+/** Constant DC at DC_DBFS for DC_SECONDS, alone or under a tone: a feedback loop's DC gain, 1/(1-g), can pin the output there. */
+export function dcSamples(withTone = false) {
+  const dc = 10 ** (DC_DBFS / 20) * FULL_SCALE, amplitude = 10 ** (DC_TONE_DBFS / 20) * FULL_SCALE
+  return Int32Array.from({ length: wholeBlocks(DC_SECONDS * SAMPLE_RATE) }, (_, n) => Math.round(dc + (withTone ? amplitude * Math.sin(2 * Math.PI * DC_TONE_HZ * n / SAMPLE_RATE) : 0)))
+}
+
+/** One channel of a dc render: its mean over the DC_SETTLE_SECONDS after the first DC_SETTLE_SECONDS (whole cycles of the tone). */
+export function analyzeDc(channel) {
+  const start = Math.round(DC_SETTLE_SECONDS * SAMPLE_RATE), window = channel.subarray(start, start + Math.round(DC_SETTLE_SECONDS * SAMPLE_RATE))
+  if (!window.length) throw new Error('A dc render needs more than ' + DC_SETTLE_SECONDS + ' s, got ' + (channel.length / SAMPLE_RATE).toFixed(2) + ' s')
+  let sum = 0
+  for (const x of window) sum += x
+  return { dcDbfs: sum ? dbfs(sum / window.length) : -Infinity }
+}
+
+export function judgeDc(result, limits = LIMITS) {
+  return result.dcDbfs > limits.dcHold
+    ? { state: 'fail', detail: 'DC of ' + result.dcDbfs.toFixed(1) + ' dBFS after ' + DC_SETTLE_SECONDS + ' s from ' + DC_DBFS + ' dBFS in (limit ' + limits.dcHold + '): a feedback loop gains DC; put a DC blocker in the loop' }
+    : { state: 'ok', detail: 'DC ' + (result.dcDbfs === -Infinity ? 'none' : result.dcDbfs.toFixed(1) + ' dBFS') + ' after ' + DC_SETTLE_SECONDS + ' s (limit ' + limits.dcHold + ')' }
+}
+
 /** The signals `plan` writes, and what `check` needs to read each render back. `noise` is for `compare` only. */
 export function buildPlan(tailSeconds = 3) {
   const tones = []
@@ -114,7 +137,8 @@ export function buildPlan(tailSeconds = 3) {
   }
   const idle = { file: 'idle', tailSeconds, samples: idleSamples(tailSeconds).length }
   const noise = { file: 'noise', tailSeconds, samples: noiseSamples(tailSeconds).length }
-  return { sampleRate: SAMPLE_RATE, fftSize: FFT_SIZE, warmup: WARMUP, tones, idle, noise }
+  const dc = [false, true].map(tone => ({ file: tone ? 'dc-tone' : 'dc', tone, samples: dcSamples(tone).length }))
+  return { sampleRate: SAMPLE_RATE, fftSize: FFT_SIZE, warmup: WARMUP, tones, idle, noise, dc }
 }
 
 /** One channel of a tone render, normalised to +-1: the spectrum split into the fundamental, true harmonics, folded harmonics
@@ -368,6 +392,24 @@ export function selfTest() {
   row('a one-LSB limit cycle is noted', judgeIdle(analyzeIdle(lsb)).state === 'note', 'idle activity of 2 values')
   const ringing = Float64Array.from(zero, (v, n) => n < burst ? v : 0.5 * Math.exp(-(n - burst) / SAMPLE_RATE) * Math.sin(2 * Math.PI * 300 * n / SAMPLE_RATE))
   row('an effect still ringing after the tail fails', judgeIdle(analyzeIdle(ringing)).state === 'fail', analyzeIdle(ringing).peakDbfs.toFixed(1) + ' dBFS')
+
+  // A comb at g = 0.998 gains DC by 1/(1-g), about +54 dB; a one-pole DC blocker (about 7 Hz) in its loop keeps DC at the input's.
+  const comb = (x, blocked) => {
+    const delay = 50, g = 0.998, r = 1 - 2 * Math.PI * 7 / SAMPLE_RATE, y = new Float64Array(x.length)
+    let inPrev = 0, outPrev = 0
+    for (let n = 0; n < x.length; n++) {
+      let back = n >= delay ? y[n - delay] : 0
+      if (blocked) { const hp = back - inPrev + r * outPrev; inPrev = back; outPrev = hp; back = hp }
+      y[n] = x[n] + g * back
+    }
+    return y
+  }
+  for (const tone of [false, true]) {
+    const x = Float64Array.from(dcSamples(tone), v => v / FULL_SCALE), name = tone ? 'DC under a tone' : 'DC alone'
+    const pinned = analyzeDc(comb(x, false)), blocked = analyzeDc(comb(x, true))
+    row('a comb at g=0.998 fails ' + name, judgeDc(pinned).state === 'fail', pinned.dcDbfs.toFixed(1) + ' dBFS')
+    row('the same comb behind a DC blocker passes ' + name, judgeDc(blocked).state === 'ok', blocked.dcDbfs.toFixed(1) + ' dBFS')
+  }
 
   const noise = [Float64Array.from(noiseSamples(0.2), v => v / FULL_SCALE)]
   const compared = (name, b, verdict) => { const result = compareRenders(noise, b); row(name, result.verdict === verdict, result.verdict + ', ' + result.differenceDb.toFixed(1) + ' dB') }

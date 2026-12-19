@@ -4,7 +4,7 @@ import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { createServer } from 'node:net'
 import { fileURLToPath } from 'node:url'
-import { panelInput, panelKeys } from './device-panel.mjs'
+import { PART_MENU, choosePartRow, panelInput, panelKeys } from './device-panel.mjs'
 
 function clock() {
   let time = 0
@@ -116,3 +116,44 @@ it('delivers CLI chords, held keys, encoders and the fader through queue refusal
     server.close(); await once(server, 'close')
   }
 }, 15000)
+
+/** The Part Edit popup as the device tool sees it: stock's cursor stops at RENAME and SAVE ALL; with PART left out of
+ * the menu (Kits) the base takes UP and DOWN and the cursor stays; `lose` drops those key presses, by count. */
+function partMenu({ row = 3, open = true, hidesPart = false, lose = [] } = {}) {
+  const menu = { row, open, pressed: [], presses: 0 }
+  const run = async keys => {
+    for (const key of keys.split(/\s+/).filter(k => !/^w\d+$/.test(k) && k)) {
+      menu.pressed.push(key)
+      if (lose.includes(menu.presses++)) continue
+      if (key === 'UP' && !hidesPart) menu.row = Math.max(0, menu.row - 1)
+      if (key === 'DOWN' && !hidesPart) menu.row = Math.min(3, menu.row + 1)
+      if (key === 'NO') menu.open = false
+    }
+  }
+  const read32 = async at => at === PART_MENU.open ? (menu.open ? 0x4800 : 0) : at === PART_MENU.callbacks ? PART_MENU.stockCallbacks : at === PART_MENU.row ? menu.row : -1
+  const until = async test => await test()
+  return { menu, options: { run, read32, until } }
+}
+
+it.each([[1, 'RELOAD'], [2, 'SAVE']])('presses YES on row %i (%s) from wherever the menu kept its cursor, even with a lost UP', async row => {
+  for (const start of [0, 3]) {
+    const { menu, options } = partMenu({ row: start, lose: [0] })
+    await choosePartRow(row, options)
+    expect(menu.pressed.at(-1)).toBe('YES')
+    expect(menu.row).toBe(row)
+  }
+})
+
+it('backs out with NO, never YES, when the cursor does not land where the read says', async () => {
+  for (const [setup, error] of [
+    [{ hidesPart: true, row: 0 }, /not on SAVE .*left PART out/], // Kits: RELOAD KIT or RENAME KIT would be chosen
+    [{ hidesPart: true, row: 3 }, /not on RENAME/],
+    [{ lose: [5] }, /not on SAVE/], // a lost DOWN: YES would have been RELOAD
+    [{ open: false }, /not stock's Part Edit popup/],
+  ]) {
+    const { menu, options } = partMenu(setup)
+    await expect(choosePartRow(2, options)).rejects.toThrow(error)
+    expect(menu.pressed).not.toContain('YES')
+    expect(menu.pressed.at(-1)).toBe('NO')
+  }
+})

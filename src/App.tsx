@@ -1,10 +1,15 @@
+import { HiatusNotice } from './components/Hiatus'
+import { useHiatus } from './components/hiatus-context'
 import { BetaInvitationPage } from './community/BetaInvitationPage'
+import { BETA_JOIN_MACHINES, betaJoinButton, useBetaPlaces } from './community/beta-join'
+import { isLiveModule } from './catalog/module-cautions'
 import { BrandName } from './components/BrandName'
+import { BrandMark } from './components/BrandMark'
 import { AccountPage } from './community/AccountPage'
 import { SignupWelcome } from './community/SignupWelcome'
 import { HardwareFeedbackReminder } from './community/HardwareFeedbackReminder'
 import { LiveUseNotice } from './components/LiveUseNotice'
-import { HardwareFeedbackCheckIn } from './community/HardwareFeedbackCheckIn'
+import { HardwareFeedbackCheckIn, OctatrackModulesOverview } from './community/HardwareFeedbackCheckIn'
 import { NotificationBell } from './community/NotificationBell'
 import { useRemoteSessionSeen } from './community/remote-session-signal'
 import { PublicAnnouncement } from './community/PublicAnnouncement'
@@ -15,14 +20,14 @@ import { useBuildGate } from './community/MemberGate'
 import { ForumPage } from './community/ForumPage'
 import { ForumShoutbox } from './community/ForumShoutbox'
 import './community/forum.css'
-import { countBaseGuide, countBaseGuideStep, countVisitSource, trackPageView, trackUsage } from './community/usage'
+import { countBaseGuide, countBaseGuideStep, countDt2BaseGuideStep, countVisitSource, trackPageView, trackUsage } from './community/usage'
 import { useDiagnosticsStepNeeded } from './community/diagnostics-sharing'
 import { DIAGNOSTICS_GUEST } from './community/octatrack-diagnostics-contract'
 import { OCTATRACK_BASE_RELEASED } from './config/octatrack-base'
 import { LegalPage } from './legal/LegalPage'
 import { PrivacyPage } from './community/PrivacyPage'
 import { octatrackMatchesQuery } from './catalog/module-search'
-import { getRoute, moduleHref } from './routing'
+import { getRoute, isStabilityViewRoute, moduleHref, stabilityViewToken } from './routing'
 import { setPageMetadata } from './page-metadata'
 import { HOME_DESCRIPTION, HOME_TITLE, pageTitle } from './site-metadata'
 import { ModuleSets } from './components/ModuleSets'
@@ -39,11 +44,15 @@ import { BetaUi, setWords } from './community/beta-ui'
 import { SubmissionPage } from './community/SubmissionPage'
 import { AdminPage } from './community/AdminPage'
 import { isAdminRoute } from './community/admin-navigation'
+import { useModulePauses } from './community/module-pauses'
 import { PublishedModulePage } from './community/PublishedModulePage'
-import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { Fragment, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { BASE_FIRMWARE } from './engine/base'
 import type { ChangeEvent, ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { LIBRARY_CATEGORIES, LIBRARY_CATEGORY_LABELS, MODULES, type ModuleCategory } from './catalog/modules'
+import { CATEGORY_INKS } from './catalog/module-sleeves'
+import { bookmarksSeen, listedBookmarks, markBookmarksSeen, syncBookmarks, useBookmarks } from './community/bookmarks'
 import { AVAILABLE_MODULES, availableModules, isModuleAvailable, isModuleListedPaused, isModulePaused, listedModules, moduleAvailabilityError, withPausedBlocks } from './catalog/availability'
 import { readCatalogBrowse, saveCatalogBrowse, type CatalogBrowse } from './catalog/catalog-browse'
 import { DSP_LOADER } from './engine/protocol'
@@ -57,9 +66,9 @@ import type { BaseGuideFailure, BaseGuideStage } from './components/BaseInstallD
 import { inventoryUsbAudio, matchesUsbAudio, missingFromProject, sameModules, UNIT_STATE, unitState, type LastSeen } from './config/inventory'
 import { ShareModuleButton } from './community/ShareModuleButton'
 import { useFirstBaseInstall } from './hooks/useBaseInstallPrompt'
-import { OctatrackLinkContext, useInventory, useMissing } from './hooks/useOctatrackLink'
+import { OctatrackLinkContext, useInventory, useMissing, useUnitConnected } from './hooks/useOctatrackLink'
 import { recordLoad } from './hooks/useOctatrackLoad'
-import { baseGuideToReopen, forgetBaseGuideReopen, pendingBaseInstall } from './config/octatrack-progress'
+import { baseGuideToReopen, forgetBaseGuideReopen } from './config/octatrack-progress'
 import { coreBuildPreviewOpen, digiDownloadsEnabled, digiDownloadsOpen, isCoreBuildPreview } from './engine/elekloader/protocol'
 import { comesWithBase, USB_AUDIO_PACKAGED, USB_AUDIO_LAYOUTS, USB_AUDIO_MODULE, usbAudioLayout, type UsbAudioConfiguration } from './config/usb-audio'
 import { downloadSelection, parseSelection } from './config/selection'
@@ -73,26 +82,38 @@ import { BasePage } from './components/BasePage'
 import { ProjectsPage } from './projects/ProjectsPage'
 import { PROJECT_DESCRIPTION, PROJECT_TITLE, PROJECT_PREVIEW_IMAGE, PROJECT_PREVIEW_ALT } from './projects/projects'
 import { SUBMIT_DESCRIPTION, SUBMIT_PREVIEW_IMAGE, SUBMIT_PREVIEW_ALT } from './community/developer-guidance'
+import { SUPPORT_DESCRIPTION, SUPPORT_PREVIEW_IMAGE, SUPPORT_PREVIEW_ALT } from './config/support'
 import { MobileMenu } from './components/MobileMenu'
 import { MachineSwitcher } from './devices/MachineSwitcher'
 import { AccountMenu } from './community/AccountMenu'
-import { MachineLibrary, DigiConfiguration, DigiModDetail } from './devices/MachinePages'
-import { ZoomEffectDetail } from './devices/ZoomEffectDetail'
+import { MachineLibrary, DigiModCard } from './devices/MachineLibrary'
+import { DigiModDetail } from './devices/DigiModDetail'
+import { ModuleCard } from './components/ModuleCard'
+import { OctatrackCategories } from './components/OctatrackCategories'
+import { MaintainerPicksPage } from './components/MaintainerPicks'
+import { ZoomEffectCard, ZoomEffectDetail } from './devices/ZoomEffectDetail'
 import { ZOOM_EFFECTS, isZoomSetDevice } from './devices/zoom-effects'
 import { LibraryDock } from './components/LibraryDock'
 import { LibrarySelection } from './components/LibrarySelection'
-import { ALL_MACHINES, DEVICES, DEVICES_BY_ID, MC_UNIT_ROUTE, deviceHref, lastMachine, parseDeviceRoute, rememberDevice, rememberedDevice, type DeviceProfile } from './devices/registry'
+import { ALL_MACHINES, DEVICES, DEVICES_BY_ID, DT2_SET_ROUTE, DT2_UNIT_ROUTE, MC_UNIT_ROUTE, RYTM_UNIT_ROUTE, OCTATRACK_CATEGORIES, deviceHref, lastMachine, parseDeviceRoute, rememberDevice, rememberedDevice, type DeviceProfile } from './devices/registry'
 import { sidebarMachine } from './devices/sidebar-machine'
+import { machineSetHref } from './devices/set-href'
 import { parseZoomHubRoute, zoomHubHref } from './devices/zoom-hub-route'
 import type { ZoomLink } from './engine/zoom/zoom-link'
+import type { Dt2Link } from './engine/elektron/dt2-unit-link'
 import { DIGI_DEVICES, DIGI_MODS, isDigiDevice, type DigiMod } from './devices/digi-mods'
 import { configurationDevice, type Configuration } from './config/workspace'
 import './devices/devices.css'
-import { SupportButton, SupportDialog, SupportMilestone, SupportMilestonePreview } from './components/SupportDialog'
+import { LiveSupportGoalChip, SupportMilestone, SupportMilestonePreview } from './components/SupportDialog'
+import { SupportPage } from './components/SupportPage'
+import { NewsPage } from './news/NewsPage'
+import { NEWS_DESCRIPTION } from './news/news-feed'
+import { useNewsUnread } from './news/news-unread'
+import { markPicksSeen, usePicksBadge } from './community/picks-unread'
+import { pickRowId, pickSetName } from './community/maintainer-picks'
 import { OverviewPage } from './overview/OverviewPage'
 import { DevelopCard } from './overview/DevelopCard'
 import { developHighlight, machineOverview } from './overview/overview'
-import { SUPPORT_URL } from './config/support'
 
 import { useWorkspace } from './hooks/useWorkspace'
 import { useZoomLink } from './hooks/useZoomLink'
@@ -103,6 +124,8 @@ import { ConfigurationReportDialog } from './community/ConfigurationReport'
 import { PageError } from './components/PageError'
 import { RenderBoundary } from './components/RenderBoundary'
 import { UnreadableSetsNote } from './components/UnreadableSetsNote'
+// The USB base installer and library do not need the firmware configuration catalogue.
+const DigiConfiguration = lazy(() => import('./devices/MachinePages').then(module => ({ default: module.DigiConfiguration })))
 // The beta interface's own views and the USB link load on demand (components/beta.ts), so other visitors never download them.
 const beta = () => import('./components/beta')
 const InstrumentItem = lazy(() => beta().then(module => ({ default: module.InstrumentItem })))
@@ -112,6 +135,13 @@ const ModuleDialog = lazy(() => beta().then(module => ({ default: module.ModuleD
 const OctatrackHub = lazy(() => beta().then(module => ({ default: module.OctatrackHub })))
 const ZoomHub = lazy(() => beta().then(module => ({ default: module.ZoomHub })))
 const ModelCyclesUnit = lazy(() => beta().then(module => ({ default: module.ModelCyclesUnit })))
+const Dt2Hub = lazy(() => beta().then(module => ({ default: module.Dt2Hub })))
+const Dt2SidebarItem = lazy(() => beta().then(module => ({ default: module.Dt2SidebarItem })))
+const Dt2SetGrid = lazy(() => beta().then(module => ({ default: module.Dt2SetGrid })))
+const Dt2Sync = lazy(() => beta().then(module => ({ default: module.Dt2Sync })))
+const loadDigitaktIIBase = () => import('./config/hosted-bases').then(module => module.hostedDigitaktIIBase())
+const Dt2BaseDialog = lazy(() => beta().then(module => ({ default: module.Dt2BaseDialog })))
+const RytmUnit = lazy(() => beta().then(module => ({ default: module.RytmUnit })))
 const ZoomSidebarStatus = lazy(() => beta().then(module => ({ default: module.ZoomSidebarStatus })))
 const ZoomBaseDialog = lazy(() => beta().then(module => ({ default: module.ZoomBaseDialog })))
 const LoadDialog = lazy(() => beta().then(module => ({ default: module.LoadDialog })))
@@ -122,15 +152,16 @@ const OctatrackActivity = lazy(() => beta().then(module => ({ default: module.Oc
 const OctatrackLoadWidget = lazy(() => beta().then(module => ({ default: module.OctatrackLoadWidget })))
 const BaseInstallDialog = lazy(() => beta().then(module => ({ default: module.BaseInstallDialog })))
 const PutBackModules = lazy(() => beta().then(module => ({ default: module.PutBackModules })))
+// A private Stability link's read-only view (#stability-view/<secret>), its own chunk like the admin view it shares.
+const StabilityView = lazy(() => import('./community/StabilityView').then(module => ({ default: module.StabilityView })))
 const OctatrackDiagnosticsCollector = lazy(() => import('./components/OctatrackDiagnostics').then(module => ({ default: module.OctatrackDiagnosticsCollector })))
 const DiagnosticsInvitationGate = lazy(() => import('./components/DiagnosticsInvitation').then(module => ({ default: module.DiagnosticsInvitationGate })))
 const DiagnosticsGuideStep = lazy(() => import('./components/DiagnosticsInvitation').then(module => ({ default: module.DiagnosticsGuideStep })))
 const RemoteSessionGate = lazy(() => import('./components/RemoteSession').then(module => ({ default: module.RemoteSessionGate })))
-const OwnerNoteGate = lazy(() => import('./components/OwnerNote').then(module => ({ default: module.OwnerNoteGate })))
-const OwnerNotePreview = lazy(() => import('./components/OwnerNote').then(module => ({ default: module.OwnerNotePreview })))
+const LapsedDiagnosticsGate = lazy(() => import('./components/LapsedDiagnostics').then(module => ({ default: module.LapsedDiagnosticsGate })))
 const OctatrackWelcome = lazy(() => import('./components/OctatrackWelcome').then(module => ({ default: module.OctatrackWelcome })))
 const BetaJoinPrompt = lazy(() => import('./components/BetaJoinPrompt').then(module => ({ default: module.BetaJoinPrompt })))
-const MoreModsPrompt = lazy(() => import('./components/MoreModsPrompt').then(module => ({ default: module.MoreModsPrompt })))
+const Dt2BetaGate = lazy(() => beta().then(module => ({ default: module.Dt2BetaGate })))
 const BetaModuleSets = lazy(() => beta().then(module => ({ default: module.BetaModuleSets })))
 const FirmwareFeedbackPreview = import.meta.env.DEV ? lazy(() => import('./components/FirmwareFeedbackPreview')) : () => null
 const firmwareFeedbackPreview = import.meta.env.DEV && typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('preview') === 'firmware-feedback'
@@ -138,6 +169,8 @@ const supportThanksPreview = import.meta.env.DEV && typeof window !== 'undefined
 // Dev previews of the USB card and the base install prompt against a pretend unit.
 const usbPreview = import.meta.env.DEV && typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('preview') : null
 const usbLinkPreview = usbPreview === 'usb-link' || usbPreview === 'screen' || usbPreview === 'base-install'
+// Development only: the Digitakt II's sidebar offers its first base install whatever the unit runs, to try that flow.
+const dt2FirstInstallPreview = usbPreview === 'dt2-first-install'
 // Phones and tablets get no USB workflow (iOS has no WebUSB, and the card install needs a computer anyway).
 const desktop = desktopShell() // the desktop app (desktop/): its menu opens from the toolbar
 const touchOnly = typeof window !== 'undefined' && window.matchMedia('(hover: none) and (pointer: coarse)').matches
@@ -161,29 +194,36 @@ const BROWSE_CATEGORIES = LIBRARY_CATEGORIES.filter(category => category === 'st
 function getAppRoute() { return getRoute('overview') }
 // The temporary Start developing highlight in the sidebar and phone menu.
 const DEVELOP_HIGHLIGHT = developHighlight()
-// The overview's numbers for visitors, and for beta testers, whose library also lists beta modules.
-const OVERVIEWS = { public: machineOverview(availableModules(false)), beta: machineOverview(availableModules(true)) }
 
 export default function App() {
+  const paused = useHiatus()
   const locationRoute = useSyncExternalStore(subscribeRoute, getAppRoute, () => 'library')
   const guidelineTarget = /^modding-guidelines\/[a-z0-9-]+$/.test(locationRoute) ? locationRoute : undefined
   const route = guidelineTarget ? 'modding-guidelines' : locationRoute
   const moduleRoute = route.split('?')[0]
   // #faq/<question id> opens that answer and scrolls to it
   const faqEntry = /^faq\/([a-z0-9-]+)$/.exec(route)?.[1], faqRoute = route === 'faq' || !!faqEntry
+  // #support/maintainers is the Support page scrolled to the devices looking for a maintainer (the Picks page links it).
+  const supportSection = route === 'support/maintainers' ? 'maintainers' as const : undefined, supportRoute = route === 'support' || !!supportSection
   const layout = useSyncExternalStore(subscribeLayout, getLayout, () => 'desktop')
   const phoneLayout = layout === 'phone', drawerLayout = layout === 'drawer'
   const drawerRef = useRef<HTMLDialogElement>(null)
   useEffect(() => { if (drawerRef.current?.open) drawerRef.current.close() }, [route, layout])
   const mobileWorkspace = useMobileWorkspace()
   const presence = useMembersOnline(), online = presence?.online ?? null
+  const newsUnread = useNewsUnread()
+  const picksMark = usePicksBadge()
   const { session, loading: sessionLoading, developer, catalog } = useCommunity()
+  // Modules an administrator paused from the site: every check below reads them through src/catalog/availability.ts.
+  const modulePauses = useModulePauses(true)
   const betaAccess = hasBetaAccess(session), accessibleModules = listedModules(betaAccess), betaUi = hasBetaUi(session)
   const detailModule = moduleRoute.startsWith('module/') ? accessibleModules.find((module) => module.id === moduleRoute.slice(7)) : undefined
   const pausedModule = MODULES.find(module => isModulePaused(module.id) && !isModuleAvailable(module.id, betaAccess) && !isModuleListedPaused(module.id, betaAccess) && (moduleRoute === 'module/' + module.id || moduleRoute === 'community-module/' + module.id))
-  const configuration = route === 'configuration'
+  const configuration = route === 'octatrack/set'
   const communityModule = moduleRoute.startsWith('community-module/') ? catalog.find(item => item.module_id === moduleRoute.slice(17) && isModuleAvailable(item.module_id, betaAccess)) : undefined
   const adminRoute = isAdminRoute(route)
+  // The route holds the link's secret: only stabilityViewToken reads it, and it is never put in a title or sent.
+  const stabilityViewRoute = isStabilityViewRoute(route)
   const projectsRoute = moduleRoute === 'projects'
   const devicesRoute = route === 'devices'
   const overviewRoute = route === 'overview'
@@ -196,7 +236,7 @@ export default function App() {
   const developerRoute = route === 'developer' || route.startsWith('developer/')
   const betaInvitationRoute = moduleRoute.startsWith('beta/join/')
   const accountRoute = route === 'account' || route.startsWith('account/') || betaInvitationRoute
-  const newsEnabled = !accountRoute && !developerRoute && !configuration && machineView !== 'configuration' && !route.startsWith('submit') && !adminRoute && !['privacy', 'impressum', 'community-rules', 'modding-guidelines', 'report-content'].includes(route)
+  const newsEnabled = !accountRoute && !developerRoute && !configuration && machineView !== 'configuration' && !route.startsWith('submit') && !adminRoute && !stabilityViewRoute && !['privacy', 'impressum', 'community-rules', 'modding-guidelines', 'report-content'].includes(route)
   // One link to the unit for the whole site: it connects by itself whenever an allowed Octatrack is plugged in.
   // Loading a module set sends the site's packages (module-set.ts) and keeps them.
   // The Octatrack base path's interface (module sets, the hub, sync, base install; one switch releases it) and the rest
@@ -211,6 +251,11 @@ export default function App() {
   // A connected Zoom pedal (its link exists once a pedal page was opened): the sidebar shows it, as it shows a connected Octatrack.
   const zoomState = useZoomLink(zoomLink)
   const zoomConnected = zoomState.identity && ['ready', 'reading', 'writing'].includes(zoomState.status) ? DEVICES.find(device => device.family === 'zoom' && device.name === zoomState.identity!.model) : undefined
+  // The Digitakt II's link (beta chunk, dt2-unit-link.ts): active across the desktop workspace while beta access lasts.
+  const dt2Pages = betaUi && !mobileWorkspace && !touchOnly
+  const [dt2Kit, setDt2Link] = useState<Dt2Link | null>(null), [dt2Sync, setDt2Sync] = useState<{ setId?: string }>(), [dt2Install, setDt2Install] = useState<'install' | 'update'>()
+  const dt2Link = dt2Pages ? dt2Kit : null
+  useEffect(() => dt2Link?.start(), [dt2Link])
   const [unitKit, setUsbKit] = useState<{ link: OctatrackLink; prepareUpdate?: PrepareUpdate; readInventory?: ReadInventory } | null>(null)
   useEffect(() => { if (import.meta.env.DEV && usbLinkPreview) void import('./dev/octatrack-link-fake').then(fake => setUsbKit(fake.previewKit())) }, [])
   // A beta chunk that did not arrive already shows PageError through the sidebar's parts from it; this catch keeps it out of the diagnostics as an unhandled rejection.
@@ -219,24 +264,27 @@ export default function App() {
   const usbKit = !mobileWorkspace && (usbLinkPreview || usbAllowed) ? unitKit : null
   const usbLink = usbKit?.link
   const inventory = useInventory(usbLink, usbKit?.readInventory), missingOnUnit = useMissing(usbLink)
+  // A connected Octatrack or Digitakt II keeps the sidebar's card (sidebar-machine.ts); a link alone does not.
+  const octatrackConnected = useUnitConnected(usbLink), dt2Connected = useUnitConnected(dt2Link)
   useEffect(() => usbLink ? recordLoad(usbLink) : undefined, [usbLink])
   const unitNeeds = useMemo(() => missingFromProject(missingOnUnit, MODULES.map(module => module.id)), [missingOnUnit])
   const [openModule, setOpenModule] = useState<string>()
   // Another USB Audio layout a module set asked the base installer for (base-variants.ts). Otherwise the installer
   // takes the layout of the set being synced or edited (loadingTarget ?? active), or USB Audio off.
   // The guide's own Reload page (a deploy since the page opened) opens it again here, as it was opened (baseGuideToReopen).
-  const [reopenGuide] = useState(() => usbPreview ? undefined : baseGuideToReopen())
+  const [reopenGuide] = useState(() => paused || usbPreview ? undefined : baseGuideToReopen())
   useEffect(() => { if (reopenGuide) forgetBaseGuideReopen() }, [reopenGuide])
   const [baseLayoutWanted, setBaseLayoutWanted] = useState<BaseLayout | undefined>(() => {
     const layout = reopenGuide?.layout
     return layout === 'off' || USB_AUDIO_LAYOUTS.some(item => item.id === layout) ? layout as BaseLayout : undefined
   })
-  const [baseInstall, setBaseInstall] = useState<'welcome' | 'manual' | 'preview' | null>(() => usbPreview === 'diagnostics' ? null : usbPreview === 'base-install' ? 'preview' : pendingBaseInstall() || reopenGuide ? 'manual' : null)
+  const [baseInstall, setBaseInstall] = useState<'welcome' | 'manual' | 'preview' | null>(() => paused || usbPreview === 'diagnostics' ? null : usbPreview === 'base-install' ? 'preview' : reopenGuide ? 'manual' : null)
   // The module set the guided load dialog is open for: the only way anything goes onto the unit.
-  const [loadingSet, setLoadingSet] = useState<string | undefined>(() => pendingBaseInstall()?.returnSetId ?? reopenGuide?.returnSetId)
+  const [loadingSet, setLoadingSet] = useState<string | undefined>(() => reopenGuide?.returnSetId)
   const remoteSessionSeen = useRemoteSessionSeen()
   const firstInstall = useFirstBaseInstall(session.user?.verified ? session.user.id : null, !usbLinkPreview ? usbLink ?? null : null)
   const openBaseInstall = (layout?: BaseLayout) => {
+    if (paused) return
     setBaseLayoutWanted(layout)
     setBaseInstall(OCTATRACK_BASE_RELEASED && firstInstall ? 'welcome' : 'manual')
   }
@@ -245,11 +293,16 @@ export default function App() {
   // each run of the guide got to (BaseGuideStage, with a BaseGuideFailure for 'failed'), counted without any identifier.
   // The step is for a member who doesn't share diagnostics; once offered it stays until the guide closes, so the answer
   // stays in view above Continue, which waits for an answer (diagnostics.css). Its Not now also counts as the answer to the first-connection invitation.
-  const guideOpen = !!usbLink && (baseInstall === 'manual' || baseInstall === 'preview'), diagnosticsStepNeeded = useDiagnosticsStepNeeded()
+  const guideOpen = !paused && !!usbLink && (baseInstall === 'manual' || baseInstall === 'preview'), diagnosticsStepNeeded = useDiagnosticsStepNeeded()
   const [guideOffersDiagnostics, setGuideOffersDiagnostics] = useState(false)
   const guideStepWanted = guideOpen && (guideOffersDiagnostics || diagnosticsStepNeeded)
   if (guideStepWanted !== guideOffersDiagnostics) setGuideOffersDiagnostics(guideStepWanted)
   const baseGuideDiagnosticsStep: ReactNode = guideOffersDiagnostics ? <Suspense fallback={null}><DiagnosticsGuideStep /></Suspense> : undefined
+  // The Digitakt II's install guide ends with the same step under the same rule, naming its machine.
+  const [dt2OffersDiagnostics, setDt2OffersDiagnostics] = useState(false)
+  const dt2StepWanted = !!dt2Link && !!dt2Install && (dt2OffersDiagnostics || diagnosticsStepNeeded)
+  if (dt2StepWanted !== dt2OffersDiagnostics) setDt2OffersDiagnostics(dt2StepWanted)
+  const dt2GuideDiagnosticsStep: ReactNode = dt2OffersDiagnostics ? <Suspense fallback={null}><DiagnosticsGuideStep machine="digitakt-ii" /></Suspense> : undefined
   // Who the diagnostics choice and reports belong to: the verified member, or without one the visitor, under a random
   // ID kept in this browser (DIAGNOSTICS_GUEST). Nobody while the session is unknown or the community service is away.
   const diagnosticsSubject = session.user?.verified ? session.user.id : !sessionLoading && session.available ? DIAGNOSTICS_GUEST : null
@@ -267,54 +320,108 @@ export default function App() {
   }, [route, accountRoute])
   useEffect(()=>{if(developerRoute&&!route.startsWith('developer/complete')&&developer&&!developer.user)window.location.replace('#account/developer')},[developerRoute,route,developer])
   const allCategory = route.startsWith(ALL_MACHINES + '/') && LIBRARY_CATEGORIES.includes(route.slice(4) as ModuleCategory) ? route.slice(4) as ModuleCategory : undefined
-  const allRoute = route === ALL_MACHINES || !!allCategory
+  // #bookmarks: the library across all machines, narrowed to the modules this browser bookmarked.
+  const bookmarksRoute = route === 'bookmarks'
+  const picksRoute = route === 'picks'
+  const allRoute = route === ALL_MACHINES || !!allCategory || bookmarksRoute
   // A Zoom pedal's page (ZoomHub.tsx): #<machine>/pedal, over its own Web MIDI link; who may open it is zoomHub's below.
   // A pedal page: open to everyone for a pedal whose effects the library lists (the MS-70CDR), beta for the others.
   const zoomRoute = parseZoomHubRoute(moduleRoute), zoomHub = zoomRoute && (betaUi || isZoomSetDevice(zoomRoute.device.id)) ? zoomRoute : undefined
-  // The Model:Cycles' page (ModelCyclesUnit.tsx): Status over its link, beta only.
-  const mcUnit = betaUi && moduleRoute === MC_UNIT_ROUTE
-  const unitPageName = zoomHub?.device.name ?? (mcUnit ? DEVICES_BY_ID['model-cycles'].name : undefined)
+  // The Model:Cycles', the Analog Rytm MKII's and the Digitakt II's page (ModelCyclesUnit.tsx): Status over their link,
+  // beta only. No Rytm or Digitakt II module is called "unit", so #<machine>/unit reaches no module page first.
+  // The Digitakt II's page is the Octatrack's (Dt2Hub.tsx): #digitakt-ii/unit, /setup, /set. Without beta access it opens
+  // under the beta gate (Dt2BetaGate.tsx), which asks to join first and makes no link.
+  const dt2View = moduleRoute === DT2_UNIT_ROUTE ? 'status' : moduleRoute === 'digitakt-ii/setup' ? 'setup' : moduleRoute === DT2_SET_ROUTE ? 'set' : undefined
+  const unitDevice = dt2View ? 'digitakt-ii' : !betaUi ? undefined : moduleRoute === MC_UNIT_ROUTE ? 'model-cycles' : moduleRoute === RYTM_UNIT_ROUTE ? 'analog-rytm-mkii' : undefined
+  const mcUnit = !!unitDevice
+  const unitPageName = zoomHub?.device.name ?? (unitDevice ? DEVICES_BY_ID[unitDevice].name : undefined)
   useEffect(() => { if (zoomHub && !mobileWorkspace) void beta().then(module => setZoomLink(link => link ?? module.createZoomLink())).catch(console.error) }, [!!zoomHub, mobileWorkspace]) // eslint-disable-line react-hooks/exhaustive-deps
-  const missingRoute=!zoomHub&&!mcUnit&&!faqRoute&&!projectsRoute&&!overviewRoute&&!allRoute&&!devicesRoute&&!machineView&&route!=='octatrack'&&!route.startsWith('octatrack/')&&!route.startsWith('device/')&&!forumRoute&&!accountRoute&&!developerRoute&&!adminRoute&&!['library',...LIBRARY_CATEGORIES,'module-sets','configuration','faq','credits','base','privacy','impressum','community-rules','modding-guidelines','report-content'].includes(route)&&!route.startsWith('submit')&&!detailModule&&!communityModule&&!route.startsWith('module-set/')
-  const filter = LIBRARY_CATEGORIES.find(category => category === route) ?? 'all'
-  const hubRoute = octatrackUi && (route === 'octatrack' || route.startsWith('octatrack/') || route === 'configuration')
-  // The Octatrack page's list: the unit's own pages (#octatrack is Status), and #configuration for the set you edit.
-  const hubView: HubView = route === 'configuration' ? 'set' : (['backups', 'setup', 'screen', 'diagnostics'] as const).find(view => route === 'octatrack/' + view) ?? 'status'
+  // For beta testers on a computer, on every page as the Octatrack's link is, so the sidebar shows the unit as it shows a
+  // connected Octatrack. Making it asks for nothing: it connects by itself only where MIDI is already allowed.
+  useEffect(() => { if (dt2Pages) void beta().then(module => setDt2Link(link => link ?? module.createDt2Link())).catch(console.error) }, [dt2Pages])
+  // Its set page is the Octatrack's #octatrack/set: the old build page's route leads there for everyone, as a Zoom
+  // pedal's does; without beta access it shows the beta gate.
+  useEffect(() => { if (machineRoute?.view === 'configuration' && machineRoute.device.id === 'digitakt-ii') window.location.replace('#' + DT2_SET_ROUTE) }, [machineRoute?.view, machineRoute?.device.id])
+  const missingRoute=!zoomHub&&!mcUnit&&!faqRoute&&!projectsRoute&&!overviewRoute&&!allRoute&&!devicesRoute&&!machineView&&route!=='octatrack'&&!route.startsWith('octatrack/')&&!route.startsWith('device/')&&!forumRoute&&!accountRoute&&!developerRoute&&!adminRoute&&!stabilityViewRoute&&!['library',...LIBRARY_CATEGORIES,'module-sets','picks','faq','credits','support','support/maintainers','news','base','privacy','impressum','community-rules','modding-guidelines','report-content'].includes(route)&&!route.startsWith('submit')&&!detailModule&&!communityModule&&!route.startsWith('module-set/')
+  // The Octatrack's machine page (#octatrack/categories) and its category lists (#octatrack/effects …) are open to
+  // everyone; the rest of #octatrack/ is the beta unit pages. The old #effects … links redirect.
+  const categoriesRoute = route === OCTATRACK_CATEGORIES
+  const octatrackCategoryRoute = LIBRARY_CATEGORIES.find(category => route === 'octatrack/' + category)
+  const legacyCategory = LIBRARY_CATEGORIES.find(category => category === route)
+  const octatrackPublic = categoriesRoute || !!octatrackCategoryRoute
+  const filter = octatrackCategoryRoute ?? 'all'
+  const hubRoute = octatrackUi && !octatrackPublic && (route === 'octatrack' || route.startsWith('octatrack/'))
+  // The Octatrack page's list: the unit's own pages (#octatrack is Status), and #octatrack/set for the set you edit.
+  const hubView: HubView = (['backups', 'setup', 'screen', 'diagnostics', 'set'] as const).find(view => route === 'octatrack/' + view) ?? 'status'
   useEffect(countVisitSource, []) // where this page load came from, once
   useEffect(() => {
     // Wait for access/catalog resolution; redirecting unit routes do not render a page.
-    if (!sessionLoading && !((route === 'octatrack' || route.startsWith('octatrack/')) && !octatrackUi)) trackPageView(route, missingRoute && !pausedModule)
-  }, [route, sessionLoading, octatrackUi, missingRoute, pausedModule])
-  const octatrackRoute = hubRoute || route === 'library' || route === 'configuration' || route === 'module-sets' || route.startsWith('module') || LIBRARY_CATEGORIES.includes(route as typeof LIBRARY_CATEGORIES[number])
+    if (!sessionLoading && !((route === 'octatrack' || route.startsWith('octatrack/')) && !octatrackPublic && !octatrackUi) && !legacyCategory) trackPageView(route, missingRoute && !pausedModule)
+  }, [route, sessionLoading, octatrackUi, missingRoute, pausedModule, octatrackPublic, legacyCategory])
+  const octatrackRoute = hubRoute || route === 'library' || octatrackPublic || !!legacyCategory || route === 'module-sets' || route.startsWith('module')
   // The selected machine follows library routes and is remembered for the rest of the app.
   const remembered = rememberedDevice()
   // All machines is a library view; machine-specific panels fall back to the last machine (or the Octatrack).
-  const allMachines = allRoute || overviewRoute || (!machineView && !octatrackRoute && remembered === ALL_MACHINES)
-  const currentDevice = DEVICES_BY_ID[zoomHub ? zoomHub.device.id : mcUnit ? 'model-cycles' : machineView ? machineRoute!.device.id : octatrackRoute ? 'octatrack' : remembered && remembered !== ALL_MACHINES ? remembered : 'octatrack']
+  // The Digitakt II's own page is that machine's, as Your Octatrack is, also when All machines was open before it.
+  const allMachines = allRoute || overviewRoute || (!machineView && !octatrackRoute && !dt2View && remembered === ALL_MACHINES)
+  const currentDevice = DEVICES_BY_ID[zoomHub ? zoomHub.device.id : unitDevice ? unitDevice : machineView ? machineRoute!.device.id : octatrackRoute ? 'octatrack' : remembered && remembered !== ALL_MACHINES ? remembered : 'octatrack']
   const machineHasMods = !allMachines && (currentDevice.status === 'available' || currentDevice.status === 'preview')
-  const machineBuildPreview = !allMachines && coreBuildPreviewOpen(currentDevice.id, betaUi) && currentDevice.status === 'research' && !!currentDevice.sdk
-  const machineCanConfigure = machineHasMods || machineBuildPreview
-  // A machine that has mods or a core build preview, as machineCanConfigure asks of the page's machine.
-  const takesSets = (device: DeviceProfile) => device.status === 'available' || device.status === 'preview' || (coreBuildPreviewOpen(device.id, betaUi) && device.status === 'research' && !!device.sdk)
+  const machineBuildPreview = !allMachines && coreBuildPreviewOpen(currentDevice.id, betaUi) && !!currentDevice.sdk
+  const takesSets = (device: DeviceProfile) => isCoreBuildPreview(device.id)
+    ? coreBuildPreviewOpen(device.id, betaUi) && !!device.sdk
+    : device.status === 'available' || device.status === 'preview'
+  const machineCanConfigure = !allMachines && takesSets(currentDevice)
   // The overview shows All machines too, so the forum and other machine-less pages after it don't fall back to an older machine.
-  useEffect(() => { if (allRoute || overviewRoute) rememberDevice(ALL_MACHINES); else if (machineView || octatrackRoute) rememberDevice(currentDevice.id) }, [allRoute, overviewRoute, machineView, octatrackRoute, currentDevice.id])
+  useEffect(() => {
+    if (bookmarksRoute) return
+    if (allRoute || overviewRoute) rememberDevice(ALL_MACHINES)
+    else if (machineView || octatrackRoute || dt2View) rememberDevice(currentDevice.id)
+  }, [bookmarksRoute, allRoute, overviewRoute, machineView, octatrackRoute, dt2View, currentDevice.id])
   // #devices, the old machine overview, opens the overview page.
   useEffect(() => { if (machineRoute?.view === 'configuration' && isZoomSetDevice(machineRoute.device.id)) window.location.replace(zoomHubHref(machineRoute.device.id, 'set')) }, [machineRoute?.view, machineRoute?.device.id])
   // A beta-only core build preview's configuration route opens the machine's page for everyone else, once the session
   // has loaded: until then betaUi is false for everyone on the live site, beta testers included.
   useEffect(() => { if (!sessionLoading && !betaUi && machineRoute?.view === 'configuration' && isCoreBuildPreview(machineRoute.device.id)) window.location.replace(deviceHref(machineRoute.device.id)) }, [sessionLoading, betaUi, machineRoute?.view, machineRoute?.device.id])
-  useEffect(() => { if (devicesRoute) window.location.replace('#overview'); else if ((route === 'octatrack' || route.startsWith('octatrack/')) && !octatrackUi) window.location.replace('#library'); else if (!betaUi && parseZoomHubRoute(route) && !isZoomSetDevice(parseZoomHubRoute(route)!.device.id)) window.location.replace('#' + parseZoomHubRoute(route)!.device.id); else if (octatrackUi && route === 'your-octatrack') window.location.replace('#octatrack'); else if (route.startsWith('device/')) window.location.replace(DEVICES_BY_ID[route.slice(7)] ? deviceHref(route.slice(7)) : '#devices') }, [route, devicesRoute, octatrackUi, betaUi])
+  useEffect(() => { if (devicesRoute) window.location.replace('#overview'); else if (legacyCategory) window.location.replace(deviceHref('octatrack', legacyCategory)); else if ((route === 'octatrack' || route.startsWith('octatrack/')) && !octatrackPublic && !octatrackUi) window.location.replace('#library'); else if (!betaUi && parseZoomHubRoute(route) && !isZoomSetDevice(parseZoomHubRoute(route)!.device.id)) window.location.replace('#' + parseZoomHubRoute(route)!.device.id); else if (route.startsWith('device/')) window.location.replace(DEVICES_BY_ID[route.slice(7)] ? deviceHref(route.slice(7)) : '#devices') }, [route, devicesRoute, octatrackUi, betaUi, octatrackPublic, legacyCategory])
   const libraryCount = (category?: ModuleCategory) =>
     (allMachines || currentDevice.id === 'octatrack' ? accessibleModules.filter(module => !category || module.category === category).length : 0)
     + DIGI_MODS.filter(mod => (allMachines || mod.device === currentDevice.id) && (!category || mod.libraryCategory === category)).length
     + ZOOM_EFFECTS.filter(effect => (allMachines || effect.machine === currentDevice.id) && (!category || effect.category === category)).length
-  const libraryHref = (category?: ModuleCategory) => allMachines ? '#' + ALL_MACHINES + (category ? '/' + category : '') : currentDevice.id === 'octatrack' ? '#' + (category ?? 'library') : deviceHref(currentDevice.id, category ?? '')
+  const libraryHref = (category?: ModuleCategory) => allMachines ? '#' + ALL_MACHINES + (category ? '/' + category : '') : currentDevice.id === 'octatrack' ? (category ? deviceHref('octatrack', category) : '#library') : deviceHref(currentDevice.id, category ?? '')
   const libraryCategory = allMachines ? allCategory : currentDevice.id === 'octatrack' ? (detailModule || filter === 'all' ? undefined : filter) : machineRoute?.category
-  const onLibrary = allMachines ? allRoute : currentDevice.id === 'octatrack' ? route === 'library' || LIBRARY_CATEGORIES.includes(route as ModuleCategory) : machineView === 'library'
-  const overview = betaAccess ? OVERVIEWS.beta : OVERVIEWS.public
+  // The logo's tile takes the colour of the category on screen: a category list, or the category of the module page. Community-published modules have none.
+  const brandCategory = libraryCategory ?? detailModule?.category ?? digiMod?.libraryCategory ?? zoomEffect?.category
+  const onLibrary = allMachines ? allRoute : currentDevice.id === 'octatrack' ? route === 'library' || !!octatrackCategoryRoute : machineView === 'library'
+  // A beta-only machine's library offers visitors without beta access Join beta with the places taken instead of a build.
+  const betaJoin = !paused && session.available && !sessionLoading && !betaUi && onLibrary && (allMachines || BETA_JOIN_MACHINES.includes(currentDevice.id))
+  const betaPlaces = useBetaPlaces(betaJoin || (overviewRoute && !betaAccess && !sessionLoading))
+  // The overview's numbers for visitors, and for beta testers, whose library also lists beta modules.
+  const overview = machineOverview(availableModules(betaAccess, modulePauses))
   const machineCounts: Record<string, number> = { octatrack: accessibleModules.length, ...Object.fromEntries(DIGI_DEVICES.map(id => [id, DIGI_MODS.filter(mod => mod.device === id).length])) }
-  const workspace = useWorkspace()
-  const { active: storedActive, ready, firmware, fileError, readFile } = workspace
+  const workspace = useWorkspace({ restoreFirmware: !paused })
+  const { active: storedActive, ready, firmware, fileError, fileState, readFile } = workspace
+  // Modwerk's hosted base (docs/HOSTED_BASES.md) stands in for the OS file while the musician has chosen none. When the
+  // current base has no prebuilt image yet, Modwerk's copy of OS 1.40C does, and the browser builds the base from it:
+  // the guide always offers the newest base without the musician's file.
+  const [hostedReady, setHostedReady] = useState(false), hosted = !firmware && hostedReady
+  const [modwerkStock, setModwerkStock] = useState(false), stockTried = useRef(false)
+  const verifiedMember = !!session.user?.verified
+  useEffect(() => {
+    if (!guideOpen) return
+    let live = true
+    void import('./config/hosted-bases').then(async ({ hostedBases, hostedOctatrackEntry, hostedStockEntries, hostedStockFile }) => {
+      const images = await hostedBases(), prebuilt = !!hostedOctatrackEntry(images, baseLayoutWanted)
+      if (!live) return
+      setHostedReady(prebuilt)
+      if (prebuilt || firmware || !ready || fileState === 'reading' || workspace.retrySaved || !verifiedMember || stockTried.current) return
+      const [entry] = hostedStockEntries(images, 'octatrack', [{ version: BASE_FIRMWARE.version, sha256: BASE_FIRMWARE.sha256 }])
+      if (!entry) return
+      stockTried.current = true
+      try { const file = await hostedStockFile(entry); if (live) { setModwerkStock(true); await readFile(file, { save: false }) } }
+      catch (error) { console.error(error) }
+    })
+    return () => { live = false }
+  }, [guideOpen, baseLayoutWanted, firmware, ready, fileState, verifiedMember]) // eslint-disable-line react-hooks/exhaustive-deps
   // Each machine shows its own configurations; the Octatrack code below always works on an Octatrack configuration.
   const configurationsFor = (device: string) => workspace.configurations.filter(item => configurationDevice(item) === device)
   const activeFor = (device: string) => storedActive && configurationDevice(storedActive) === device ? storedActive : configurationsFor(device).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0]
@@ -328,8 +435,8 @@ export default function App() {
   const zoomSelected = Object.fromEntries(DEVICES.filter(device => isZoomSetDevice(device.id)).map(device => [device.id, activeFor(device.id)?.moduleIds ?? []]))
   // Keep Configuration available in All machines and on machines without mods.
   const configurationTarget = machineCanConfigure ? currentDevice.id : storedActive ? configurationDevice(storedActive) : 'octatrack'
-  // A Zoom pedal's set lives on its pedal page, as the Octatrack's on Your Octatrack.
-  const configurationHref = isZoomSetDevice(configurationTarget) ? zoomHubHref(configurationTarget, 'set') : deviceHref(configurationTarget, 'configuration')
+  // A Zoom pedal's set lives on its pedal page, as the Octatrack's on Your Octatrack, and the Digitakt II's on its page.
+  const configurationHref = machineSetHref(configurationTarget)
   const configurationCount = activeFor(configurationTarget)?.moduleIds.length ?? 0
   function ensureActive(item?: Configuration) { if (item && storedActive?.id !== item.id) workspace.selectConfiguration(item.id) }
   function toggleMachineModule(id: string) { workspace.toggleModule(id, currentDevice.id) }
@@ -350,6 +457,8 @@ export default function App() {
   const initialBrowse = detailModule || digiMod || zoomEffect || route === browse?.route ? browse : null
   const [query, setQuery] = useState(initialBrowse?.query ?? '')
   function rememberBrowse(value: CatalogBrowse) { setBrowse(value); saveCatalogBrowse(value) }
+  // Once Picks has brought its row back into view, a later visit from the sidebar starts at the top again.
+  const forgetPicksReturn = useCallback(() => { if (browse?.anchor) rememberBrowse({ ...browse, anchor: undefined }) }, [browse])
   function restoreBrowse() { if (browse) { setQuery(browse.query); setFamily(browse.family); setSort(browse.sort) } }
   const [searchOpen, setSearchOpen] = useState(false)
   const searchRef = useRef<HTMLInputElement>(null)
@@ -359,7 +468,15 @@ export default function App() {
   function openSearch() { flushSync(() => setSearchOpen(true)); searchRef.current?.focus() }
   function closeSearch() { setQuery(''); flushSync(() => setSearchOpen(false)); searchToggleRef.current?.focus() }
   const findPending = useRef(false) // the desktop app's Find from another page: search once the library shows
+  const bookmarkIds = useBookmarks(), bookmarkMember = session.user?.verified ? session.user.id : null
+  useEffect(() => { if (!sessionLoading) void syncBookmarks(bookmarkMember) }, [bookmarkMember, sessionLoading])
+  // The Bookmarked item wears a New badge until this browser first opens the page.
+  const bookmarksNew = !bookmarksRoute && !bookmarksSeen()
+  useEffect(() => { if (bookmarksRoute) markBookmarksSeen() }, [bookmarksRoute])
+  useEffect(() => { if (picksRoute) markPicksSeen() }, [picksRoute])
+  const picksBadge = picksRoute ? null : picksMark
   const [family,setFamily]=useState(initialBrowse?.family ?? 'all'),[sort,setSort]=useState(initialBrowse?.sort ?? DEFAULT_MODULE_SORT),[comparison,setComparison]=useState<string[]>([]),[compareOpen,setCompareOpen]=useState(false)
+  const [liveOnly, setLiveOnly] = useState(false)
   const [statistics,setStatistics]=useState<ModuleStatistics[]|null>(null)
   useEffect(()=>{let cancelled=false,latest=0;function read(path:string){if(!session.available)return;const request=++latest;void api<ModuleStatistics[]>(path).then(value=>{if(!cancelled&&request===latest)setStatistics(value)}).catch(()=>{if(!cancelled&&request===latest)setStatistics(null)})}
   // The server keeps one shared answer for a minute; after the member's own change, ask it to work the answer out again.
@@ -373,7 +490,6 @@ export default function App() {
   // Phones render the library's results bar into this slot under the sticky category chips.
   const [resultsSlot, setResultsSlot] = useState<HTMLDivElement | null>(null)
   function newConfiguration(device = currentDevice.id) { setCreateDevice(device); setConfigDialog('create') }
-  const [supportOpen, setSupportOpen] = useState(false)
   const mainRef = useRef<HTMLElement>(null)
   const resultsKey = onLibrary && !phoneLayout ? JSON.stringify([route, query, family, sort]) : null
   const resultsPosition = useRef({ key: '', top: 0 })
@@ -392,29 +508,35 @@ export default function App() {
     main.scrollTo({ top: resultsPosition.current.key === resultsKey ? resultsPosition.current.top : 0 })
     window.scrollTo({ top: 0 })
     if (faqEntry) document.getElementById('faq-' + faqEntry)?.scrollIntoView({ block: 'start' })
+    // The devices looking for a maintainer, or the maintainers themselves once every device has one.
+    if (supportSection) (document.getElementById('support-open') ?? document.getElementById('support-maintainers'))?.scrollIntoView({ block: 'start' })
     if (!resultsKey) return
     const rememberPosition = () => { resultsPosition.current = { key: resultsKey, top: main.scrollTop } }
     main.addEventListener('scroll', rememberPosition, { passive: true })
     return () => main.removeEventListener('scroll', rememberPosition)
-  }, [route, faqEntry, guidelineTarget, resultsKey])
+  }, [route, faqEntry, supportSection, guidelineTarget, resultsKey])
   useEffect(() => {
-    const appUrl = new URL(document.baseURI)
+    // Never the fragment: it can hold a share link's secret (#stability-view/…), and these URLs go into the page's
+    // canonical and share tags. The built page's <base> has none; this keeps it so without one.
+    const appUrl = new URL(document.baseURI); appUrl.hash = ''
     if (detailModule) setPageMetadata({ title: pageTitle(detailModule.name + ' for Elektron Octatrack'), description: detailModule.description, url: new URL(moduleHref(detailModule.id), appUrl).href })
     else if (zoomEffect) setPageMetadata({ title: pageTitle(zoomEffect.name + ' for Zoom ' + currentDevice.name), description: zoomEffect.presentation.summary, url: new URL(deviceHref(zoomEffect.machine, 'module/' + zoomEffect.id), appUrl).href })
     else if (digiMod) setPageMetadata({ title: pageTitle(digiMod.title + ' for Elektron ' + currentDevice.name), description: digiMod.summary, url: new URL(deviceHref(digiMod.device, 'module/' + digiMod.id), appUrl).href })
     else if (projectsRoute) setPageMetadata({ title: pageTitle(PROJECT_TITLE), description: PROJECT_DESCRIPTION, url: new URL('projects/', appUrl).href, image: PROJECT_PREVIEW_IMAGE, imageAlt: PROJECT_PREVIEW_ALT })
     else if (route === 'submit') setPageMetadata({ title: pageTitle('Start developing'), description: SUBMIT_DESCRIPTION, url: new URL('submit/', appUrl).href, image: SUBMIT_PREVIEW_IMAGE, imageAlt: SUBMIT_PREVIEW_ALT })
+    else if (route === 'news') setPageMetadata({ title: pageTitle('News'), description: NEWS_DESCRIPTION, url: new URL('news/', appUrl).href })
+    else if (supportRoute) setPageMetadata({ title: pageTitle('Support Modwerk'), description: SUPPORT_DESCRIPTION, url: new URL('support/', appUrl).href, image: SUPPORT_PREVIEW_IMAGE, imageAlt: SUPPORT_PREVIEW_ALT })
     // A public thread owns its title and description, supplied by its static page and refreshed after loading.
     else if (!route.startsWith('forum/thread/')) {
-      const title = overviewRoute || allRoute || route === 'library' ? HOME_TITLE : pageTitle(unitPageName?'Your '+unitPageName:hubRoute?'Your Octatrack':machineView==='configuration'?currentDevice.name+' '+w.set:machineView?currentDevice.name+' modules':forumRoute?'Forum':accountRoute?(betaInvitationRoute?'Join the beta':'Account'):developerRoute?(developer?.user&&!route.startsWith('developer/complete')?'Creator settings':'Account'):faqRoute?'FAQ':route==='credits'?'Credits':route==='base'?'Base firmware':route==='privacy'?'Privacy':route==='impressum'?'Impressum':route==='community-rules'?'Community rules':route==='modding-guidelines'?'Modding guidelines':route==='report-content'?'Report content':route==='configuration'?w.Set:route.startsWith('submit')?'Start developing':adminRoute?'Admin workspace':route.startsWith('module-set')?'Module sets':'Module library')
+      const title = bookmarksRoute ? pageTitle('Bookmarked') : picksRoute ? pageTitle('Picks') : overviewRoute || allRoute || route === 'library' ? HOME_TITLE : pageTitle(stabilityViewRoute?'Stability':unitPageName?'Your '+unitPageName:hubRoute?'Your Octatrack':categoriesRoute?'Octatrack modules':machineView==='configuration'?currentDevice.name+' '+w.set:machineView?currentDevice.name+' modules':forumRoute?'Forum':accountRoute?(betaInvitationRoute?'Join the beta':'Account'):developerRoute?(developer?.user&&!route.startsWith('developer/complete')?'Creator settings':'Account'):faqRoute?'FAQ':route==='credits'?'Credits':supportRoute?'Support Modwerk':route==='news'?'News':route==='base'?'Base firmware':route==='privacy'?'Privacy':route==='impressum'?'Impressum':route==='community-rules'?'Community rules':route==='modding-guidelines'?'Modding guidelines':route==='report-content'?'Report content':route==='configuration'?w.Set:route.startsWith('submit')?'Start developing':adminRoute?'Admin workspace':route.startsWith('module-set')?'Module sets':'Module library')
       setPageMetadata({ title, description: HOME_DESCRIPTION, url: appUrl.href })
     }
-  }, [overviewRoute, projectsRoute, faqRoute, adminRoute, route,detailModule,digiMod,zoomEffect,forumRoute,accountRoute,betaInvitationRoute,developerRoute,developer?.user,allRoute,machineView,currentDevice.name,w,hubRoute,unitPageName])
+  }, [categoriesRoute, overviewRoute, projectsRoute, faqRoute, adminRoute, stabilityViewRoute, route,detailModule,digiMod,zoomEffect,forumRoute,accountRoute,betaInvitationRoute,developerRoute,developer?.user,allRoute,bookmarksRoute,picksRoute,supportRoute,machineView,currentDevice.name,w,hubRoute,unitPageName])
   const availabilityError = moduleAvailabilityError(selectedIds, betaAccess)
   const addBlockMap = withPausedBlocks(withSetLimit<{ blocks: Record<string, AddBlock> }>({ blocks: {} }, selectedIds).blocks, betaAccess)
   const showSelection = !mobileWorkspace && (
     (onLibrary && (allMachines || currentDevice.id === 'octatrack' || isDigiDevice(currentDevice.id)))
-    || !!(detailModule || digiMod)
+    || categoriesRoute || !!(detailModule || digiMod)
   )
   const browsingSets = ready && showSelection
     ? (allMachines ? ['octatrack', ...DIGI_DEVICES] : [currentDevice.id]).flatMap(device => activeFor(device) ?? [])
@@ -425,12 +547,24 @@ export default function App() {
   const visibleModules = accessibleModules.filter((module) =>
     (libraryFilter === 'all' || module.category === libraryFilter)
     && (libraryFamily==='all'||module.type===libraryFamily)
+    && (!liveOnly || allRoute || isLiveModule(module.id, statistics?.find(item => item.module_id === module.id)))
     && octatrackMatchesQuery(module, query),
   ).sort((a,b)=>compareModules(a,b,sort,statistics))
-  const displayedModules = detailModule ? [detailModule] : allRoute || route === 'library' || LIBRARY_CATEGORIES.includes(route as typeof LIBRARY_CATEGORIES[number]) ? visibleModules : []
+  const displayedModules = detailModule ? [detailModule] : allRoute || route === 'library' || octatrackCategoryRoute ? visibleModules : []
   const { viewed: viewedModuleVersions, baseline: moduleBaseline } = useModuleUpdates(displayedModules, MODULES, detailModule?.id)
 
   function toggleComparison(id: string) { setComparison(current=>current.includes(id)?current.filter(value=>value!==id):current.length<3?[...current,id]:current) }
+  // A pick on the Picks page wears the library's own card, wired the same way as in MachineLibrary.
+  function pickCard(device: string, id: string, onBrowse: () => void) {
+    if (device === 'octatrack') {
+      const module = accessibleModules.find(item => item.id === id)
+      return module && <ModuleCard key={id} module={module} selected={selectedIds.includes(id)} statistics={statistics?.find(item => item.module_id === id)} viewedVersion={viewedModuleVersions[id]} baseline={moduleBaseline} compared={comparison.includes(id)} canCompare={comparison.length < 3 || comparison.includes(id)} onToggle={() => toggleModule(id)} onCompare={() => toggleComparison(id)} block={addBlockMap[id]} onSwap={removeIds => swapModule(id, removeIds)} onBrowse={onBrowse} />
+    }
+    const key = device + '-' + id, effect = isZoomSetDevice(device) ? ZOOM_EFFECTS.find(item => item.machine === device && item.id === id) : undefined
+    if (effect) return <ZoomEffectCard key={id} effect={effect} selected={(zoomSelected[device] ?? []).includes(id)} statistics={statistics?.find(item => item.module_id === key)} compared={comparison.includes(key)} canCompare={comparison.length < 3 || comparison.includes(key)} onToggle={() => workspace.toggleModule(id, device)} onCompare={() => toggleComparison(key)} onBrowse={onBrowse} />
+    const mod = DIGI_MODS.find(item => item.device === device && item.id === id)
+    return mod && <DigiModCard key={id} mod={mod} selected={digiSelected[mod.device]?.includes(id) ?? false} statistics={statistics?.find(item => item.module_id === key)} compared={comparison.includes(key)} canCompare={comparison.length < 3 || comparison.includes(key)} onToggle={() => workspace.toggleModule(id, device)} onCompare={() => toggleComparison(key)} onBrowse={onBrowse} />
+  }
   function toggleModule(id: string) {
     if (!USB_AUDIO_PACKAGED && id === USB_AUDIO_MODULE && !selectedIds.includes(id)) {
       setCompareOpen(false)
@@ -472,10 +606,10 @@ export default function App() {
       if(file.size>32*1024)throw new Error(w.Set+' backups must be smaller than 32 KB.')
       const imported=parseSelection(await file.text())
       workspace.importConfiguration(imported.name,imported.moduleIds,imported.keepStockFx2,imported.moduleVersions,'octatrack',imported.usbAudio,octatrackUi?imported.removedStockFx:undefined, imported.classicStartup)
-     window.location.assign('#configuration')
+     openEditedSet('octatrack')
     }catch(error){setImportError(error instanceof Error?error.message:'Could not import this '+w.set+'.')}
   }
-  function openEditedSet(device: string) { window.location.assign(isZoomSetDevice(device) ? zoomHubHref(device, 'set') : deviceHref(device, 'configuration')) }
+  function openEditedSet(device: string) { window.location.assign(machineSetHref(device)) }
   function changeConfiguration(id: string) { const item = workspace.configurations.find(value => value.id === id); workspace.selectConfiguration(id); openEditedSet(item ? configurationDevice(item) : currentDevice.id) }
   function submitConfigurationDialog(name: string) {
     const targetDevice = configDialog === 'create' ? createDevice ?? currentDevice.id : currentDevice.id
@@ -496,9 +630,13 @@ export default function App() {
     if (action === 'share') window.location.hash = 'forum/new?category=configs&machine=' + configurationDevice(item)
     else setConfigDialog(action)
   }
+  // The set that already holds what the unit holds: it is opened, not copied again, and the set page offers no copy of it.
+  const unitAudio = inventory && inventoryUsbAudio(usbLink?.getState().identity?.base, inventory)
+  const unitSet = unitAudio && configurationsFor('octatrack').find(set => sameModules(set.moduleIds.filter(id => !comesWithBase(id)), unitAudio.moduleIds) && matchesUsbAudio(set.usbAudio, unitAudio))
   function saveUnitAsSet() {
-    if (!inventory) return
-    const audio = inventoryUsbAudio(usbLink?.getState().identity?.base, inventory)
+    if (!inventory || !unitAudio) return
+    const audio = unitAudio
+    if (unitSet) return changeConfiguration(unitSet.id)
     workspace.importConfiguration('From my Octatrack', audio.moduleIds, true, undefined, 'octatrack', audio.usbAudio, inventory.removedStockFx)
     openEditedSet('octatrack')
   }
@@ -511,7 +649,10 @@ export default function App() {
   })
   useEffect(() => { if (findPending.current && libraryNav) { findPending.current = false; requestAnimationFrame(openSearch) } }, [libraryNav])
   const firmwareVerified = !allMachines && currentDevice.id === 'octatrack' && !!firmware
-  const machineStatus = allMachines ? 'All machines' : currentDevice.id !== 'octatrack' ? currentDevice.name + (machineHasMods ? digiDownloadsEnabled(currentDevice.id) ? ' · local builds' : ' · builds in preview' : machineBuildPreview ? ' · core build preview' : ' · no mods yet') : firmware ? 'OS 1.40C verified' : 'No base firmware selected'
+  // The status bar names no machine status where the unit's own card speaks for it: the Octatrack linked without an OS
+  // file, and the Digitakt II, which has no build in the browser.
+  const machineStatusShown = !(!allMachines && (currentDevice.id === 'digitakt-ii' || (octatrackUi && usbLink && currentDevice.id === 'octatrack' && !firmware)))
+  const machineStatus = paused ? 'Firmware paused' : allMachines ? 'All machines' : currentDevice.id !== 'octatrack' ? currentDevice.name + (machineHasMods ? digiDownloadsEnabled(currentDevice.id) ? ' · local builds' : ' · builds in preview' : machineBuildPreview ? ' · core build preview' : ' · no mods yet') : firmware ? 'OS 1.40C verified' : 'No base firmware selected'
   const saveStatus = workspace.saving ? "Saving…" : workspace.storageError ? "Changes not saved" : "Workspace saved on device"
   const legalLinks = <nav className="legal-links" aria-label="Project and legal information">
     {phoneLayout && <><a href="#credits" aria-current={route === 'credits' ? 'page' : undefined}>Credits</a><a href="#modding-guidelines" aria-current={route === 'modding-guidelines' ? 'page' : undefined}>Modding guidelines</a></>}
@@ -519,15 +660,18 @@ export default function App() {
   </nav>
   const machinePicker = (summary?: string) => <MachineSwitcher summary={summary} current={currentDevice} all={allMachines} counts={machineCounts} compact={phoneLayout} />
   // Phones keep Compare and Build firmware out of the library header; a dock offers them once there is something to act on.
-  const phoneLibrary = phoneLayout && onLibrary
+  // The Bookmarked page keeps no category row on a phone: its links lead back into the whole library.
+  const phoneLibrary = phoneLayout && onLibrary && !bookmarksRoute
   const comparedNames = comparison.map(id => MODULES.find(module => module.id === id)?.name ?? DIGI_MODS.find(mod => mod.device + '-' + mod.id === id)?.title ?? id)
-  const dockBuild = phoneLibrary && configurationCount > 0 && (allMachines || machineCanConfigure) ? { count: configurationCount, detail: (activeFor(configurationTarget)?.name ?? 'Configuration') + (allMachines ? ' · ' + DEVICES_BY_ID[configurationTarget].name : ''), href: configurationHref } : null
+  // A beta-only machine's set, for someone without beta access: the dock offers Join beta instead, with or without modules.
+  const dockJoin = phoneLibrary && betaJoin && BETA_JOIN_MACHINES.includes(configurationTarget) ? betaJoinButton(betaPlaces, DEVICES_BY_ID[configurationTarget].name) : undefined
+  const dockBuild = phoneLibrary && (configurationCount > 0 || !!dockJoin) && (allMachines || machineCanConfigure) ? { count: configurationCount, detail: (activeFor(configurationTarget)?.name ?? (dockJoin ? DEVICES_BY_ID[configurationTarget].name + ' beta' : 'Configuration')) + (allMachines ? ' · ' + DEVICES_BY_ID[configurationTarget].name : ''), href: dockJoin ? dockJoin.href : configurationHref, join: dockJoin } : null
   const libraryDock = phoneLibrary && (comparison.length > 0 || !!dockBuild)
 
-  // Your Octatrack (#configuration and #octatrack), on the base path: the sets beside the unit, with the configuration page's
+  // Your Octatrack (#octatrack and #octatrack/set), on the base path: the sets beside the unit, with the configuration page's
   // header and module grid in it, and the set as a file for the card.
   const hubPage = <Suspense fallback={null}><OctatrackHub view={hubView} link={usbLink ?? null} inventory={inventory} sets={configurationsFor('octatrack')} selectedId={active?.id} needs={projectNeeds} username={session.user?.username} onSelect={changeConfiguration} onSync={setLoadingSet} onInstall={openBaseInstall}
-    onNew={() => newConfiguration('octatrack')} onImport={() => importRef.current?.click()} onSetAction={setAction} onSaveUnit={saveUnitAsSet} onWelcome={OCTATRACK_BASE_RELEASED ? () => setBaseInstall('welcome') : undefined}
+    onNew={() => newConfiguration('octatrack')} onImport={() => importRef.current?.click()} onSetAction={setAction} onSaveUnit={saveUnitAsSet} onWelcome={!paused && OCTATRACK_BASE_RELEASED ? () => setBaseInstall('welcome') : undefined}
     onFill={ids => { workspace.addModules(ids) }}
     onReport={id => { const target = id ?? active?.id; if (target) setReportingConfiguration({ machine: 'octatrack', id: target }) }}
     header={<><header className="hub-page-heading">
@@ -540,8 +684,8 @@ export default function App() {
         {!!selectedIds.length && <button type="button" className="button button-quiet module-issue-action" aria-haspopup="dialog" onClick={() => active && setReportingConfiguration({ machine: 'octatrack', id: active.id })}><Icon name="message" size={15} />Report a problem</button>}
       </div></header>
       <input ref={importRef} type="file" accept="application/json,.json" hidden onChange={event=>void importSelection(event)} aria-label="Import module set backup"/>{importError&&<p className="file-error" role="alert">{importError}</p>}</>}
-    grid={<>{availabilityError && <p className="file-error" role="alert">{availabilityError}</p>}<ModuleGrid ids={selectedIds} inventory={inventory} describe={id => id === USB_AUDIO_MODULE && active?.usbAudio ? usbAudioLayout(active.usbAudio.layout).name : !isModuleAvailable(id, betaAccess) ? 'Temporarily unavailable' : MODULES.find(module => module.id === id)?.detail ?? ''} onOpen={setOpenModule} onRemove={toggleModule} onKeep={toggleModule} onSaveUnit={saveUnitAsSet} /></>}
-    card={<CardSetDownload set={active && { name: active.name, moduleIds: active.moduleIds, removedStockFx: active.removedStockFx, usbAudio: active.usbAudio }} onInstall={openBaseInstall} />} /></Suspense>
+    grid={<>{availabilityError && <p className="file-error" role="alert">{availabilityError}</p>}<ModuleGrid ids={selectedIds} inventory={inventory} describe={id => id === USB_AUDIO_MODULE && active?.usbAudio ? usbAudioLayout(active.usbAudio.layout).name : !isModuleAvailable(id, betaAccess) ? 'Temporarily unavailable' : MODULES.find(module => module.id === id)?.detail ?? ''} onOpen={setOpenModule} onRemove={toggleModule} onKeep={toggleModule} onSaveUnit={unitSet ? undefined : saveUnitAsSet} /></>}
+    card={<>{!paused && <CardSetDownload set={active && { name: active.name, moduleIds: active.moduleIds, removedStockFx: active.removedStockFx, usbAudio: active.usbAudio }} onInstall={openBaseInstall} />}<OctatrackModulesOverview /></>} /></Suspense>
   const categoryNav = <nav className={phoneLayout ? 'sidebar-nav' : 'library-categories'} aria-label="Module library" ref={phoneLayout ? libraryNavRef : undefined}>
     <a href={libraryHref()} className={onLibrary && !libraryCategory ? 'active' : ''} aria-current={onLibrary && !libraryCategory ? 'page' : undefined}>
       {phoneLayout && <Icon name="grid" />}<span>All modules</span><small>{libraryCount()}</small>
@@ -551,22 +695,28 @@ export default function App() {
       if (!phoneLayout && !count && !current) return null
       return <a key={category} href={libraryHref(category)} onClick={() => setFamily('all')} className={(current ? 'active' : '') + (count ? '' : ' is-empty') + (category === 'standalone' ? ' sidebar-standalone' : '')} aria-current={current ? 'page' : undefined}>
         {phoneLayout && <Icon name={category === 'standalone' ? 'lock' : category === 'performance' ? 'grid' : category === 'effects' || category === 'midi-usb' ? 'wave' : 'sliders'} />}
-        <span>{LIBRARY_CATEGORY_LABELS[category]}</span><small>{count}</small>
+        <span><span className="card-kind-ink category-ink" style={{ background: CATEGORY_INKS[category] }} aria-hidden="true" />{LIBRARY_CATEGORY_LABELS[category]}</span><small>{count}</small>
       </a>
     })}
   </nav>
-  const libraryCurrent = onLibrary || !!(detailModule || digiMod || zoomEffect)
+  const libraryCurrent = (onLibrary && !bookmarksRoute) || categoriesRoute || !!(detailModule || digiMod || zoomEffect)
+  const bookmarkCount = listedBookmarks(bookmarkIds, id => accessibleModules.some(module => module.id === id)).length
   const resourcesRef = useRef<HTMLDetailsElement>(null)
+  // An Octatrack category list (#effects …) sits under the Octatrack's page in the breadcrumb.
+  const octatrackCategory = octatrackCategoryRoute
   const moduleTitle = detailModule?.name ?? digiMod?.title ?? zoomEffect?.name ?? communityModule?.title
-  const breadcrumbSection = hubRoute ? 'Your Octatrack' : unitPageName ? 'Your ' + unitPageName
-    : projectsRoute ? PROJECT_TITLE : faqRoute ? 'Help & FAQ' : route === 'credits' ? 'Credits'
+  // The trail above a page: an Octatrack module sits under its machine and category, as its list does.
+  const breadcrumbParents: [string, string][] = detailModule ? [['Octatrack', deviceHref('octatrack')], [LIBRARY_CATEGORY_LABELS[detailModule.category], deviceHref('octatrack', detailModule.category)]]
+    : moduleTitle ? [['Modules', libraryHref()]] : octatrackCategory ? [['Octatrack', deviceHref('octatrack')]] : []
+  const breadcrumbSection = categoriesRoute ? 'Octatrack' : bookmarksRoute ? 'Bookmarked' : picksRoute ? 'Picks' : stabilityViewRoute ? 'Stability' : hubRoute ? 'Your Octatrack' : unitPageName ? 'Your ' + unitPageName
+    : projectsRoute ? PROJECT_TITLE : faqRoute ? 'Help & FAQ' : route === 'credits' ? 'Credits' : supportRoute ? 'Support Modwerk' : route === 'news' ? 'News'
     : route === 'base' ? 'Base firmware' : configuration || machineView === 'configuration' ? w.Set
     : route === 'privacy' ? 'Privacy' : route === 'impressum' ? 'Impressum' : route === 'community-rules' ? 'Community rules'
     : route === 'modding-guidelines' ? 'Modding guidelines' : route === 'report-content' ? 'Report content'
     : forumRoute ? 'Forum' : betaInvitationRoute ? 'Join the beta' : accountRoute ? 'Account' : developerRoute ? 'Creator settings'
     : adminRoute ? 'Admin workspace' : route.startsWith('submit') ? 'Start developing'
     : route.startsWith('module-set') ? 'Module sets' : missingRoute ? 'Page unavailable' : 'Modules'
-  const resourcesCurrent = forumRoute || projectsRoute || faqRoute || ['base', 'credits', 'modding-guidelines'].includes(route) || (!DEVELOP_HIGHLIGHT && route.startsWith('submit'))
+  const resourcesCurrent = forumRoute || projectsRoute || faqRoute || (supportRoute || ['news', 'base', 'credits', 'modding-guidelines'].includes(route)) || (!DEVELOP_HIGHLIGHT && route.startsWith('submit'))
   useEffect(() => {
     if (resourcesCurrent && resourcesRef.current) resourcesRef.current.open = true
   }, [resourcesCurrent, route])
@@ -577,26 +727,31 @@ export default function App() {
           {phoneLibrary && <div className="library-results-slot" ref={setResultsSlot} />}
         </> : <>
           <div className="sidebar-brand">
-            <a className="app-brand" href="#overview"><img src={import.meta.env.BASE_URL + 'modwerk-mark.svg'} width="34" height="34" alt="" /><BrandName session={session} /></a>
+            <a className="app-brand" href="#overview"><BrandMark category={brandCategory} size={34} /><BrandName session={session} /></a>
             {drawerLayout && <button type="button" className="drawer-control" aria-label="Close navigation" onClick={() => drawerRef.current?.close()}><Icon name="close" /></button>}
           </div>
           <div className="sidebar-scroll">
             <nav className="sidebar-nav primary-nav" aria-label="Main navigation">
               <a href="#overview" className={overviewRoute ? 'active' : ''} aria-current={overviewRoute ? 'page' : undefined}><Icon name="home" /><span>Overview</span></a>
               <a href={libraryHref()} className={libraryCurrent ? 'active' : ''} aria-current={onLibrary && !libraryCategory ? 'page' : libraryCurrent ? 'location' : undefined}><Icon name="grid" /><span>Module library</span></a>
+              <a href="#bookmarks" className={bookmarksRoute ? 'active' : ''} aria-current={bookmarksRoute ? 'page' : undefined}><Icon name="bookmark" /><span>Bookmarked</span>{bookmarksNew ? <span className="sidebar-feature-new">New</span> : bookmarkCount > 0 && <small>{bookmarkCount}</small>}</a>
+              <a href="#picks" className={picksRoute ? 'active' : ''} aria-current={picksRoute ? 'page' : undefined}><Icon name="pin" /><span>Picks</span>{picksBadge === 'new' ? <span className="sidebar-feature-new">New</span> : picksBadge === 'dot' && <span className="sidebar-unread-dot" role="img" aria-label="New picks" />}</a>
             </nav>
             <section className="sidebar-workspace" aria-label="Your workspace">
               {octatrackUi && <div className="sidebar-section-label">Your workspace</div>}
               {octatrackUi ? <Suspense fallback={null}>{(() => {
                 const last = DEVICES_BY_ID[lastMachine() ?? '']
-                const { device, pedal } = sidebarMachine({ allMachines, current: currentDevice, currentTakesSets: machineCanConfigure, currentHasSet: !!machineActive, last, lastTakesSets: !!last && takesSets(last), octatrackConnected: !!usbLink, pedalPage: zoomHub?.device, pedalConnected: zoomConnected, octatrackPage: hubRoute || configuration })
+                const { device, pedal } = sidebarMachine({ allMachines, current: currentDevice, currentTakesSets: machineCanConfigure, currentHasSet: !!machineActive, last, lastTakesSets: !!last && takesSets(last), octatrackConnected, dt2Connected, pedalPage: zoomHub?.device, pedalConnected: zoomConnected, octatrackPage: hubRoute || configuration })
                 if (pedal) return <><InstrumentItem device={device} href={zoomHubHref(device.id)} zoom={zoomLink} current={!!zoomHub} />{zoomLink && <ZoomSidebarStatus link={zoomLink} onInstall={() => setZoomInstall(true)} />}</>
+                // The Digitakt II's card is the Octatrack's wherever the Octatrack's has its link (a computer): on its link for
+                // beta testers, else Not connected, leading to its page under the beta gate, without asking for MIDI.
+                if (device.id === 'digitakt-ii' && !mobileWorkspace && !touchOnly) return <Dt2SidebarItem link={dt2Link} set={activeFor('digitakt-ii')} current={!!dt2View} forceInstall={dt2FirstInstallPreview} onInstall={() => { if (dt2Link) setDt2Install(!dt2FirstInstallPreview && dt2Link.getState().status === 'ready' ? 'update' : 'install') }} />
                 const unit = device.id === 'octatrack' && !!usbLink
-                return <><InstrumentItem device={device} set={unit ? active : activeFor(device.id)} href={unit ? '#configuration' : device.family === 'zoom' ? zoomHubHref(device.id) : deviceHref(device.id, 'configuration')} link={unit ? usbLink : null} inventory={inventory} current={unit ? hubRoute : device.family === 'zoom' ? !!zoomHub : configuration || machineView === 'configuration'} />{unit && usbLink && <OctatrackSidebarStatus link={usbLink} onInstall={() => openBaseInstall()} />}</> })()}</Suspense> : <>
+                return <><InstrumentItem device={device} set={unit ? active : activeFor(device.id)} href={device.family === 'zoom' ? zoomHubHref(device.id) : machineSetHref(device.id)} link={unit ? usbLink : null} inventory={inventory} current={unit ? hubRoute : device.family === 'zoom' ? !!zoomHub : device.id === 'digitakt-ii' ? !!dt2View : configuration || machineView === 'configuration'} />{unit && usbLink && <OctatrackSidebarStatus link={usbLink} inventory={inventory} onInstall={() => openBaseInstall()} />}</> })()}</Suspense> : <>
                 <div className="sidebar-section-label configuration-label"><span>Configurations</span><button className="icon-button" aria-label={'New ' + (machineCanConfigure ? currentDevice.name : 'Octatrack') + ' configuration'} disabled={!ready} onClick={() => newConfiguration(machineCanConfigure ? currentDevice.id : 'octatrack')}><Icon name="plus" size={18} /></button></div>
                 <div className="configuration-launcher"><button type="button" className="configuration-browse" onClick={event => { event.currentTarget.focus(); setConfigurationsOpen(true) }}><Icon name="file" size={17} /><span>Browse configurations</span><small>{workspace.configurations.length}</small></button><button type="button" className="configuration-recent" disabled={!sidebarConfiguration} onClick={() => { const item = allMachines ? storedActive : machineActive; if (item) changeConfiguration(item.id) }}>{sidebarConfiguration ? <><span>{sidebarConfiguration.name}</span><small>{DEVICES_BY_ID[configurationDevice(sidebarConfiguration)].name} · current</small></> : <><span>No configuration yet</span><small>Saved on this device</small></>}</button></div>
               </>}
-              {mobileWorkspace ? <a className="sidebar-build" href={configurationHref}><Icon name="sliders" size={16} /><span className="sidebar-build-copy"><strong>Open configuration</strong></span></a> : octatrackUi && usbLink && currentDevice.id === 'octatrack' ? null : allMachines ? <div className="sidebar-build"><span className="status-dot" /><span className="sidebar-build-copy"><strong>Builds are per machine</strong><small>Choose a machine in the library to build its firmware.</small></span></div> : currentDevice.id === 'octatrack' ? <a className="sidebar-build" href="#octatrack/setup">
+              {paused ? null : mobileWorkspace ? <a className="sidebar-build" href={configurationHref}><Icon name="sliders" size={16} /><span className="sidebar-build-copy"><strong>Open configuration</strong></span></a> : (octatrackUi && usbLink && currentDevice.id === 'octatrack') || currentDevice.id === 'digitakt-ii' ? null : allMachines ? <div className="sidebar-build"><span className="status-dot" /><span className="sidebar-build-copy"><strong>Builds are per machine</strong><small>Choose a machine in the library to build its firmware.</small></span></div> : currentDevice.id === 'octatrack' ? <a className="sidebar-build" href="#octatrack/setup">
                 <span className="status-dot" />
                 <span className="sidebar-build-copy"><strong>Set up your Octatrack</strong></span>
                 <Icon name="arrow" size={14} />
@@ -609,25 +764,30 @@ export default function App() {
               <summary>Resources</summary>
               <nav className="sidebar-nav" aria-label="Resources">
                 <div className="sidebar-nav-row"><a href="#forum" className={forumRoute ? 'active' : ''} aria-current={route === 'forum' ? 'page' : forumRoute ? 'location' : undefined}><Icon name="message" /><span>Forum</span></a><MembersOnlineChip presence={presence} /></div>
+                <a href="#news" aria-current={route === 'news' ? 'page' : undefined}><Icon name="news" /><span>News</span>{newsUnread && route !== 'news' && <span className="sidebar-unread-dot" role="img" aria-label="New posts" />}</a>
                 <a href="#projects" aria-current={projectsRoute ? 'page' : undefined}><Icon name="external" /><span>Other projects</span></a>
                 {!DEVELOP_HIGHLIGHT && <a href="#submit" aria-current={route.startsWith('submit') ? 'page' : undefined}><Icon name="plus" /><span>Start developing</span></a>}
-                <a href="#base" aria-current={route === 'base' ? 'page' : undefined}><Icon name="shield" /><span>Base firmware</span><span className="sidebar-feature-new">New</span></a>
+                <a href="#base" aria-current={route === 'base' ? 'page' : undefined}><Icon name="shield" /><span>Base firmware</span></a>
+                <HiatusNotice machine={currentDevice.id} only="restore" />
                 <a href="#faq" aria-current={faqRoute ? 'page' : undefined}><Icon name="help" /><span>Help &amp; FAQ</span></a>
                 <a href="#credits" aria-current={route === 'credits' ? 'page' : undefined}><Icon name="heart" /><span>Credits</span></a>
+                <a href="#support" aria-current={supportRoute ? 'page' : undefined}><Icon name="star" /><span>Support Modwerk</span><LiveSupportGoalChip /></a>
                 <a href="#modding-guidelines" aria-current={route === 'modding-guidelines' ? 'page' : undefined}><Icon name="file" /><span>Modding guidelines</span></a>
               </nav>
-              {SUPPORT_URL && <div className="sidebar-footer"><SupportButton onClick={() => setSupportOpen(true)} /></div>}
             </details>
             {drawerLayout && legalLinks}
           </div>
-          <div className="sidebar-bottom"><AccountMenu route={route} /></div>
+          <div className="sidebar-bottom">
+            <HiatusNotice machine={currentDevice.id} only="note" />
+            <AccountMenu route={route} />
+          </div>
         </>}
   </aside>
   return (
     <BetaUi.Provider value={octatrackUi}><OctatrackLinkContext.Provider value={usbLink ?? null}>
       {diagnosticsSubject && !usbLinkPreview && usbPreview !== 'diagnostics' && <Suspense fallback={null}><OctatrackDiagnosticsCollector memberId={diagnosticsSubject} link={usbLink ?? null} inventory={inventory}/></Suspense>}
       {diagnosticsSubject && !usbLinkPreview && <Suspense fallback={null}><DiagnosticsInvitationGate key={diagnosticsSubject} memberId={diagnosticsSubject} link={usbLink ?? null} eligible={hubRoute || configuration || machineView === 'configuration'} blocked={dialogOpen} preview={import.meta.env.DEV && usbPreview === 'diagnostics'}/></Suspense>}
-      {usbLink && <Suspense fallback={null}><PutBackModules link={usbLink} inventory={inventory} waiting={dialogOpen} onPutBack={putBack}/></Suspense>}
+      {!paused && usbLink && <Suspense fallback={null}><PutBackModules link={usbLink} inventory={inventory} waiting={dialogOpen} onPutBack={putBack}/></Suspense>}
     <div className={'app-shell' + (phoneLayout ? (phoneLibrary ? ' has-library-nav' : '') + (toolbarHidden ? ' is-toolbar-hidden' : '') + (libraryDock ? ' has-library-dock' : '') : '')}>
       <a className="skip-link" href="#main-content" onClick={(event) => { event.preventDefault(); mainRef.current?.focus() }}>Skip to content</a>
       {drawerLayout ? <dialog ref={drawerRef} id="navigation-drawer" className="navigation-drawer" aria-label="Navigation" onClick={event => {
@@ -638,22 +798,18 @@ export default function App() {
       {reportingConfiguration && <ConfigurationReportDialog machine={reportingConfiguration.machine} configurationId={reportingConfiguration.id} onClose={() => setReportingConfiguration(null)} />}
       {configDialog && <ConfigurationDialog mode={configDialog} initialName={configDialog === 'create' ? '' : configDialog === 'duplicate' ? (machineActive?.name ?? '') + ' copy' : machineActive?.name ?? ''} onSubmit={submitConfigurationDialog} onClose={() => { setConfigDialog(null); setCreateDevice(null) }} />}
       <PublicAnnouncement next={route} enabled={newsEnabled} />
-      {/* The beta note is required: everywhere but the pages it and the diagnostics step link to, and the account (export, deletion). */}
       {remoteSessionSeen && session.user?.verified && <Suspense fallback={null}><RemoteSessionGate key={session.user.id} /></Suspense>}
       {/* While an administrator keeps the public round open: the beta runs over USB, so only on a computer. */}
       {baseInstall === 'welcome' && <Suspense fallback={null}><OctatrackWelcome link={usbLink ?? null} usbBrowser={usbBrowser} savedSets={configurationsFor('octatrack').some(set => set.moduleIds.length > 0)}
         onLater={() => { setBaseLayoutWanted(undefined); setBaseInstall(null) }} onSetUp={() => setBaseInstall('manual')} /></Suspense>}
-      {session.available && !sessionLoading && !betaAccess && !baseInstall && !touchOnly && !mobileWorkspace && !accountRoute && !faqRoute && !['privacy', 'impressum', 'community-rules', 'modding-guidelines', 'report-content'].includes(route) && <Suspense fallback={null}><BetaJoinPrompt /></Suspense>}
-      {(machineView === 'library' || !!zoomHub) && currentDevice.status === 'preview' && !baseInstall && <Suspense fallback={null}><MoreModsPrompt key={currentDevice.id} device={currentDevice} count={overview.machines.find(machine => machine.device.id === currentDevice.id)?.count} /></Suspense>}
-      {betaAccess && <Suspense fallback={null}><OwnerNoteGate key={session.user!.id} link={usbLink ?? null} enabled={!accountRoute && !faqRoute && !['privacy', 'impressum', 'community-rules', 'modding-guidelines', 'report-content'].includes(route)} /></Suspense>}
-      {import.meta.env.DEV && usbPreview === 'beta-note' && <Suspense fallback={null}><OwnerNotePreview /></Suspense>}
+      {!paused && session.available && !sessionLoading && !betaAccess && !baseInstall && !touchOnly && !mobileWorkspace && !accountRoute && !faqRoute && !['privacy', 'impressum', 'community-rules', 'modding-guidelines', 'report-content'].includes(route) && <Suspense fallback={null}><BetaJoinPrompt machine={currentDevice.id === 'digitakt-ii' ? 'digitakt-ii' : 'octatrack'} /></Suspense>}
+      {/* A beta tester's lapsed diagnostics offer: everywhere but the FAQ, the legal pages and the account (export, deletion). */}
+      {betaAccess && <Suspense fallback={null}><LapsedDiagnosticsGate key={session.user!.id} link={usbLink ?? null} enabled={!accountRoute && !faqRoute && !['privacy', 'impressum', 'community-rules', 'modding-guidelines', 'report-content'].includes(route)} /></Suspense>}
       <Suspense fallback={null}>
-      {/* The sync pill and the live load share the corner; the load stays off Status, which shows it in full, and off the
-          forum, whose chat opens in the same corner. */}
+      {/* The selection card and the sync pill share the corner; the live load sits in the status bar. */}
       {(usbLink || cornerSelection) && <div className="octatrack-float">
         {cornerSelection && <LibrarySelection sets={browsingSets} betaAccess={betaAccess} />}
         {usbLink && !hubRoute && !loadingTarget && <OctatrackActivity link={usbLink}/>}
-        {usbLink && octatrackUi && !(hubRoute && hubView === 'status') && !forumRoute && <OctatrackLoadWidget link={usbLink}/>}
       </div>}
       {openModule && (() => {
         // Page through the grid's order: the set's modules, then the ones leaving the unit.
@@ -661,14 +817,22 @@ export default function App() {
         const module = MODULES.find(item => item.id === openModule), index = order.indexOf(openModule)
         const step = (at: number) => { const id = index >= 0 ? order[at] : undefined; return id ? { title: MODULES.find(item => item.id === id)!.name, go: () => setOpenModule(id) } : undefined }
         const state = unitState(openModule, selectedIds, inventory)
-        return module && <ModuleDialog title={module.name} index={index >= 0 ? index : undefined} total={order.length} prev={step(index - 1)} next={step(index + 1)} status={state && <StateChip state={state}>{UNIT_STATE[state]}</StateChip>} actions={<ShareModuleButton id={module.id} title={module.name} />} onClose={() => setOpenModule(undefined)}><ModuleDetail key={module.id} modal module={module} selected={selectedIds.includes(module.id)} addBlock={addBlockMap[module.id]} onSwap={removeIds => swapModule(module.id, removeIds)} usbAudio={active?.usbAudio} configurationName={active?.name} configurationId={active?.id} onConfigureUsbAudio={configureUsbAudio} onToggle={() => toggleModule(module.id)} /></ModuleDialog> })()}
-      {usbKit && loadingTarget && !baseInstall && <LoadDialog key={loadingTarget.id} link={usbKit.link} set={{ name: loadingTarget.name, moduleIds: loadingTarget.moduleIds, removedStockFx: loadingTarget.removedStockFx, usbAudio: loadingTarget.usbAudio }} putBack={putBackId === loadingTarget.id} comesBackOn={putBackId === loadingTarget.id ? putBackOff : undefined} inventory={inventory} prepareUpdate={usbKit.prepareUpdate} onClose={() => { setLoadingSet(undefined); setPutBackId(undefined) }} onInstallBase={openBaseInstall} onEdit={() => { setLoadingSet(undefined); changeConfiguration(loadingTarget.id) }} onReport={() => { setLoadingSet(undefined); setReportingConfiguration({ machine: 'octatrack', id: loadingTarget.id }) }} />}
-      {usbLink && guideOpen && <BaseInstallDialog link={usbLink} returnSetId={loadingSet} launch={baseInstall === 'preview'} account={!session.user ? 'visitor' : !session.user.verified ? 'unverified' : undefined} gate={buildGate.passed ? undefined : { next: route, skip: buildGate.skip }} onAccount={leaveGuideForAccount} diagnosticsStep={baseGuideDiagnosticsStep} onStage={onBaseGuideStage} onStep={countBaseGuideStep} firmwareReady={!!firmware} firmwareError={fileError} onChooseFirmware={file => void readFile(file)} layout={baseLayoutWanted} set={loadingTarget ?? active} buildBase={(layout, step) => workspace.firmwareClient.current?.buildBase(layout, step) ?? Promise.reject(new Error('Reload the page.'))} onClose={() => { setBaseLayoutWanted(undefined); setBaseInstall(null) }} onReady={() => { setBaseLayoutWanted(undefined); setBaseInstall(null); window.location.hash = 'configuration' }}/>}
-      {zoomLink && zoomInstall && <ZoomBaseDialog link={zoomLink} device={DEVICES_BY_ID['zoom-ms-70cdr']} onClose={() => setZoomInstall(false)} />}
+        return module && <ModuleDialog title={module.name} index={index >= 0 ? index : undefined} total={order.length} prev={step(index - 1)} next={step(index + 1)} status={state && <StateChip state={state}>{UNIT_STATE[state]}</StateChip>} actions={<ShareModuleButton id={module.id} title={module.name} />} onClose={() => setOpenModule(undefined)}><ModuleDetail key={module.id} modal module={module} statistics={statistics?.find(item => item.module_id === module.id)} selected={selectedIds.includes(module.id)} addBlock={addBlockMap[module.id]} onSwap={removeIds => swapModule(module.id, removeIds)} usbAudio={active?.usbAudio} configurationName={active?.name} configurationId={active?.id} onConfigureUsbAudio={configureUsbAudio} onToggle={() => toggleModule(module.id)} /></ModuleDialog> })()}
+      {!paused && usbKit && loadingTarget && !baseInstall && <LoadDialog key={loadingTarget.id} link={usbKit.link} set={{ name: loadingTarget.name, moduleIds: loadingTarget.moduleIds, removedStockFx: loadingTarget.removedStockFx, usbAudio: loadingTarget.usbAudio }} putBack={putBackId === loadingTarget.id} comesBackOn={putBackId === loadingTarget.id ? putBackOff : undefined} inventory={inventory} prepareUpdate={usbKit.prepareUpdate} onClose={() => { setLoadingSet(undefined); setPutBackId(undefined) }} onInstallBase={openBaseInstall} onEdit={() => { setLoadingSet(undefined); changeConfiguration(loadingTarget.id) }} onReport={() => { setLoadingSet(undefined); setReportingConfiguration({ machine: 'octatrack', id: loadingTarget.id }) }} />}
+      {usbLink && guideOpen && <BaseInstallDialog link={usbLink} returnSetId={loadingSet} launch={baseInstall === 'preview'} account={!session.user ? 'visitor' : !session.user.verified ? 'unverified' : undefined} gate={buildGate.passed ? undefined : { next: route, skip: buildGate.skip }} onAccount={leaveGuideForAccount} diagnosticsStep={baseGuideDiagnosticsStep} onStage={onBaseGuideStage} onStep={countBaseGuideStep} firmwareReady={!!firmware || hosted} hostedBase={hosted ? (layout, step) => import('./config/hosted-bases').then(({ hostedOctatrackBase }) => hostedOctatrackBase(layout, step)) : undefined} firmwareError={fileError} onRetrySaved={workspace.retrySaved} modwerkStock={modwerkStock && !!firmware} onChooseFirmware={file => { setModwerkStock(false); void readFile(file) }} layout={baseLayoutWanted} set={loadingTarget ?? active} buildBase={(layout, step) => workspace.firmwareClient.current?.buildBase(layout, step) ?? Promise.reject(new Error('Reload the page.'))} onClose={() => { setBaseLayoutWanted(undefined); setBaseInstall(null) }} onReady={() => { setBaseLayoutWanted(undefined); setBaseInstall(null); openEditedSet('octatrack') }}/>}
+      {!paused && dt2Link && dt2Sync && !dt2Install && (() => {
+        const set = workspace.configurations.find(item => item.id === dt2Sync.setId)
+        if (dt2Sync.setId && !set) return null
+        return <Dt2Sync key={set?.id ?? 'installed'} link={dt2Link} set={set} onClose={() => setDt2Sync(undefined)}
+          onEdit={() => { setDt2Sync(undefined); window.location.assign('#digitakt-ii/set') }}
+          onInstallBase={() => setDt2Install('update')}
+          onReport={set && (() => setReportingConfiguration({ machine: 'digitakt-ii', id: set.id }))} />
+      })()}
+      {!paused && dt2Link && dt2Install && <Dt2BaseDialog link={dt2Link} hostedBase={session.user?.verified ? loadDigitaktIIBase : undefined} update={dt2Install === 'update'} diagnosticsStep={dt2GuideDiagnosticsStep} onStep={countDt2BaseGuideStep} onClose={() => setDt2Install(undefined)} />}
+      {!paused && zoomLink && zoomInstall && <ZoomBaseDialog link={zoomLink} device={DEVICES_BY_ID['zoom-ms-70cdr']} onClose={() => setZoomInstall(false)} />}
       </Suspense>
-      {supportOpen && <SupportDialog url={SUPPORT_URL} onClose={() => setSupportOpen(false)} />}
       <HardwareFeedbackCheckIn enabled={!accountRoute && !developerRoute && !adminRoute && !['privacy', 'impressum', 'community-rules', 'modding-guidelines', 'report-content', 'submit'].includes(route.split('/')[0]) && !firmwareFeedbackPreview}/>
-      <SupportMilestone enabled={!supportOpen && !accountRoute && !developerRoute && !adminRoute && !['privacy', 'impressum', 'community-rules', 'modding-guidelines', 'report-content', 'submit'].includes(route.split('/')[0])}/>
+      <SupportMilestone enabled={!accountRoute && !developerRoute && !adminRoute && !['privacy', 'impressum', 'community-rules', 'modding-guidelines', 'report-content', 'submit', 'support'].includes(route.split('/')[0])}/>
       <div className="workspace">
         <header className="app-toolbar" ref={toolbarRef}>
           <a className="toolbar-brand" href="#overview" aria-label="Modwerk overview"><img src={import.meta.env.BASE_URL + 'modwerk-mark.svg'} width="30" height="30" alt="" /><BrandName session={session} /></a>
@@ -679,8 +843,8 @@ export default function App() {
                 <Icon name="home" size={16} /><span>Overview</span>
               </a>
               {!overviewRoute && <><span className="breadcrumb-divider" aria-hidden="true">/</span>
-                {moduleTitle ? <><a className="breadcrumb-parent" href={libraryHref()}>Modules</a><span className="breadcrumb-divider" aria-hidden="true">/</span></> : null}
-                <span className="breadcrumb-current" aria-current="page">{moduleTitle ?? breadcrumbSection}</span>
+                {breadcrumbParents.map(([label, href]) => <Fragment key={href}><a className="breadcrumb-parent" href={href}>{label}</a><span className="breadcrumb-divider" aria-hidden="true">/</span></Fragment>)}
+                <span className="breadcrumb-current" aria-current="page">{moduleTitle ?? (octatrackCategory ? LIBRARY_CATEGORY_LABELS[octatrackCategory] : breadcrumbSection)}</span>
               </>}
             </nav>
           </div>
@@ -688,7 +852,7 @@ export default function App() {
           <div className="toolbar-actions">
             <NotificationBell next={route} />
             {!(layout === 'desktop' && octatrackUi && configuration) && <a className={'configuration-button' + (configurationCount ? '' : ' is-empty')} href={configurationHref} aria-label={"Open " + w.set + ", " + configurationCount + " modules selected"} aria-current={configuration || machineView === 'configuration' ? 'page' : undefined}><Icon name="sliders" size={16} /><span>{octatrackUi ? activeFor(configurationTarget)?.name ?? w.Set : w.Set}</span><span className="toolbar-count">{configurationCount}</span></a>}
-            <MobileMenu onConfigurations={() => octatrackUi ? window.location.assign('#module-sets') : setConfigurationsOpen(true)} route={route} online={online} selectedCount={configurationCount} configurationHref={configurationHref} admin={session.admin} developer={!!developer?.user} highlightDevelop={DEVELOP_HIGHLIGHT} onSupport={SUPPORT_URL ? () => setSupportOpen(true) : undefined} />
+            <MobileMenu machine={currentDevice.id} bookmarks={{ count: bookmarkCount, fresh: bookmarksNew }} picks={picksBadge} onConfigurations={() => octatrackUi ? window.location.assign('#module-sets') : setConfigurationsOpen(true)} route={route} online={online} selectedCount={configurationCount} configurationHref={configurationHref} admin={session.admin} developer={!!developer?.user} highlightDevelop={DEVELOP_HIGHLIGHT} />
             {desktop && <button type="button" className="desktop-menu-button" aria-label="App menu" title="App menu" onClick={event => openAppMenu(desktop, event.currentTarget)}><Icon name="more" size={18} /></button>}
           </div>
         </header>
@@ -700,10 +864,14 @@ export default function App() {
           {workspace.storageError && <div className="file-error" role="alert">{workspace.storageError} Export important configurations before closing this tab.</div>}
           {(configuration || machineView === 'configuration' || route.startsWith('module-set')) && <UnreadableSetsNote sets={workspace.unreadable} set={w.set} plural={w.sets} />}
           <RenderBoundary resetKey={route} fallback={error => <PageError error={error} />}>
-          {projectsRoute ? <ProjectsPage key={`projects-page:${route}`} route={route} /> :  faqRoute ? <FaqPage key={route} open={faqEntry} machine={currentDevice.id} /> : route === 'credits' ? <CreditsPage /> : route === 'base' ? <BasePage key={currentDevice.id} machine={currentDevice.id} /> : overviewRoute ? <OverviewPage overview={overview} /> : !ready ? <div className="loading-panel" role="status">Opening your workspace…</div> : <>
-          {onLibrary ? <MachineLibrary categoryNav={phoneLayout ? undefined : categoryNav} buildHref={configurationHref} buildText={isZoomSetDevice(configurationTarget) ? 'Your ' + DEVICES_BY_ID[configurationTarget].name : undefined} buildLabel={isZoomSetDevice(configurationTarget) ? 'Open your ' + DEVICES_BY_ID[configurationTarget].name + ' and sync your set to it' : 'Build firmware for ' + DEVICES_BY_ID[configurationTarget].name} octatrackCatalogue={accessibleModules} onClearQuery={() => setQuery('')} onBrowse={rememberBrowse} device={allMachines ? undefined : currentDevice} machinePicker={phoneLayout ? undefined : machinePicker} phone={phoneLayout} resultsSlot={resultsSlot} query={query} category={libraryCategory as ModuleCategory | undefined} octatrackModules={visibleModules} family={family} onFamilyChange={setFamily} sort={sort} onSortChange={setSort} statistics={statistics} octatrackBlocks={addBlockMap} onSwapOctatrack={swapModule} comparison={comparison} onCompare={toggleComparison} onOpenComparison={() => setCompareOpen(true)} viewedModuleVersions={viewedModuleVersions} moduleBaseline={moduleBaseline} octatrackSelected={selectedIds} onToggleOctatrack={toggleModule} digiSelected={digiSelected} onToggleDigi={(device, id) => workspace.toggleModule(id, device)} zoomSelected={zoomSelected} onToggleZoom={(device, id) => workspace.toggleModule(id, device)} onClearSearch={() => { setQuery(''); setFamily('all') }}>
+          {projectsRoute ? <ProjectsPage key={`projects-page:${route}`} route={route} /> :  faqRoute ? <FaqPage key={route} open={faqEntry} machine={currentDevice.id} /> : route === 'credits' ? <CreditsPage /> : stabilityViewRoute ? <Suspense fallback={<p role="status">Loading the Stability view…</p>}><StabilityView key={route} token={stabilityViewToken(route)} /></Suspense> : supportRoute ? <SupportPage /> : route === 'news' ? <NewsPage /> : route === 'base' ? <BasePage key={currentDevice.id} machine={currentDevice.id} /> : overviewRoute ? <OverviewPage overview={overview} betaAccess={betaAccess} betaPlaces={betaPlaces} /> : !ready ? <div className="loading-panel" role="status">Opening your workspace…</div> : <>
+          {picksRoute ? <MaintainerPicksPage onSaved={() => markPicksSeen()} onBrowse={(pick, moduleId) => rememberBrowse({ route: 'picks', query: '', family: 'all', sort, label: pickSetName(pick), anchor: pickRowId(pick) + ':' + moduleId, ids: pick.moduleIds.map(item => pick.device === 'octatrack' ? item : pick.device + '-' + item) })} returnTo={browse?.route === 'picks' ? browse.anchor : undefined} onReturned={forgetPicksReturn} firstDevice={currentDevice.id} octatrackIds={new Set(accessibleModules.map(module => module.id))} renderCard={pickCard} onCopy={(device, name, ids) => { workspace.importConfiguration(name, ids, true, undefined, device); openEditedSet(device) }} /> : categoriesRoute ? <OctatrackCategories modules={accessibleModules} selected={selectedIds} buildHref={configurationHref} /> : onLibrary ? <MachineLibrary betaUi={betaUi} betaPlaces={betaJoin ? betaPlaces : undefined} buildDevice={DEVICES_BY_ID[configurationTarget]} bookmarked={bookmarksRoute ? bookmarkIds : undefined} categoryNav={phoneLayout || bookmarksRoute ? undefined : categoryNav} buildHref={configurationHref} buildText={isZoomSetDevice(configurationTarget) ? 'Your ' + DEVICES_BY_ID[configurationTarget].name : undefined} buildLabel={isZoomSetDevice(configurationTarget) ? 'Open your ' + DEVICES_BY_ID[configurationTarget].name + ' and sync your set to it' : 'Build firmware for ' + DEVICES_BY_ID[configurationTarget].name} octatrackCatalogue={accessibleModules} onClearQuery={() => setQuery('')} onBrowse={rememberBrowse} device={allMachines ? undefined : currentDevice} machinePicker={phoneLayout || bookmarksRoute ? undefined : machinePicker} phone={phoneLayout} resultsSlot={resultsSlot} query={query} category={libraryCategory as ModuleCategory | undefined} octatrackModules={visibleModules} family={family} onFamilyChange={setFamily} liveOnly={liveOnly} onLiveOnlyChange={setLiveOnly} sort={sort} onSortChange={setSort} statistics={statistics} octatrackBlocks={addBlockMap} onSwapOctatrack={swapModule} comparison={comparison} onCompare={toggleComparison} onOpenComparison={() => setCompareOpen(true)} viewedModuleVersions={viewedModuleVersions} moduleBaseline={moduleBaseline} octatrackSelected={selectedIds} onToggleOctatrack={toggleModule} digiSelected={digiSelected} onToggleDigi={(device, id) => workspace.toggleModule(id, device)} zoomSelected={zoomSelected} onToggleZoom={(device, id) => workspace.toggleModule(id, device)} onClearSearch={() => { setQuery(''); setFamily('all'); setLiveOnly(false) }}>
             {!allMachines && currentDevice.id === 'octatrack' && !!catalog.filter((item,index,items)=>!MODULES.some(module=>module.id===item.module_id)&&items.findIndex(other=>other.module_id===item.module_id)===index).length && <section className="published-collection"><h2>Community modules</h2><div className="module-grid">{catalog.filter((item,index,items)=>!MODULES.some(module=>module.id===item.module_id)&&items.findIndex(other=>other.module_id===item.module_id)===index).sort((a,b)=>compareModules({id:a.module_id,name:a.title,authorName:a.author,addedAt:a.added_at??undefined,updatedAt:a.updated_at??undefined},{id:b.module_id,name:b.title,authorName:b.author,addedAt:b.added_at??undefined,updatedAt:b.updated_at??undefined},sort,statistics)).map(item=><article className="published-card" key={item.module_id}><span className="pill">Reviewed contribution</span><h2><a href={'#community-module/'+item.module_id}>{item.title}</a></h2><p>{item.description}</p><ModulePopularity statistics={statistics?.find(stats=>stats.module_id===item.module_id)}/><a className="text-button" href={'#community-module/'+item.module_id}>View module →</a></article>)}</div></section>}
-          </MachineLibrary> : digiDevice && digiMod ? <DigiModDetail browse={browse} onBackToResults={restoreBrowse} key={digiMod.device+'-'+digiMod.id} device={digiDevice} mod={digiMod} selected={machineSelected.includes(digiMod.id)} onToggle={() => toggleMachineModule(digiMod.id)} /> : zoomEffect ? <ZoomEffectDetail key={zoomEffect.machine + '-' + zoomEffect.id} browse={browse} onBackToResults={restoreBrowse} device={currentDevice} effect={zoomEffect} selected={machineSelected.includes(zoomEffect.id)} onToggle={() => toggleMachineModule(zoomEffect.id)} /> : digiDevice && machineView === 'configuration' ? <DigiConfiguration key={digiDevice.id} onReport={() => machineActive && setReportingConfiguration({ machine: digiDevice.id, id: machineActive.id })} device={digiDevice} configuration={machineActive} configurations={machineConfigurations} onSelect={id => { workspace.selectConfiguration(id) }} onDialog={setConfigDialog} onToggle={toggleMachineModule} onImport={item => workspace.importConfiguration(item.name,item.moduleIds,false,item.moduleVersions,digiDevice.id,undefined,undefined,undefined,item.storageLock)} onStorageLock={workspace.saveStorageLock} /> : missingRoute?<div className="no-results"><h1>{pausedModule ? 'Module temporarily unavailable' : 'Page not found'}</h1><p>{pausedModule ? pausedModule.name + ' is temporarily unavailable.' : 'This module or page is not in the current catalog.'}</p><a className="button button-quiet" href="#library">Open module library</a></div>:mcUnit?<Suspense fallback={null}><ModelCyclesUnit device={DEVICES_BY_ID['model-cycles']} /></Suspense>:zoomHub?<Suspense fallback={null}><ZoomHub key={zoomHub.device.id} device={zoomHub.device} view={zoomHub.view} link={zoomLink} onInstall={() => setZoomInstall(true)} {...isZoomSetDevice(zoomHub.device.id) ? { sets: configurationsFor(zoomHub.device.id), selectedId: activeFor(zoomHub.device.id)?.id, onSelect: (id: string) => { workspace.selectConfiguration(id); window.location.assign(zoomHubHref(zoomHub.device.id, 'set')) }, onNew: () => newConfiguration(zoomHub.device.id), onSetAction: setAction, onToggle: (effect: string) => workspace.toggleModule(effect, zoomHub.device.id) } : {}} /></Suspense>:hubRoute?hubPage:route==='module-sets'||route.startsWith('module-set/')?(octatrackUi ? <Suspense fallback={null}><BetaModuleSets query={query} yours={{ configurations: workspace.configurations, activeId: sidebarConfiguration?.id, currentDevice: machineCanConfigure ? currentDevice.id : 'octatrack', onSelect: changeConfiguration, onCreate: newConfiguration }} id={moduleRoute.startsWith('module-set/')?moduleRoute.slice(11):undefined} onUse={(name,ids)=>{workspace.importConfiguration(name,ids);window.location.assign('#configuration')}}/></Suspense> : <ModuleSets query={query} id={moduleRoute.startsWith('module-set/')?moduleRoute.slice(11):undefined} onUse={(name,ids)=>{workspace.importConfiguration(name,ids);window.location.assign('#configuration')}}/>):forumRoute ? <ForumPage key={route} route={route} configuration={storedActive} configurations={workspace.configurations} onCopy={config=>{const device=config.device??'octatrack';workspace.importConfiguration(config.name,config.moduleIds,config.keepStockFx2,config.moduleVersions,device,config.usbAudio);openEditedSet(device)}}/> : developerRoute ? <DeveloperPage key={route.split('/')[0]} route={route}/> : accountRoute ? betaInvitationRoute ? <BetaInvitationPage key={(session.user?.id ?? 'visitor') + ':' + moduleRoute} campaign={moduleRoute.slice(10)} /> : <AccountPage key={route.split('/').slice(0,2).join('/')} route={route}/> : route === 'privacy' ? <PrivacyPage /> : ['impressum','community-rules','modding-guidelines','report-content'].includes(route) ? <LegalPage route={route} guidelineTarget={guidelineTarget}/> : route.startsWith('submit') ? <SubmissionPage key={route} moduleId={route.split('/')[1] ?? ''} machine={new URLSearchParams(route.split('?')[1] ?? '').get('machine') ?? undefined} /> : adminRoute ? <AdminPage route={route} /> : communityModule ? <PublishedModulePage key={communityModule.module_id} module={communityModule} /> : detailModule ? <ModuleDetail browse={browse} onBackToResults={restoreBrowse} key={detailModule.id} module={detailModule} selected={selectedIds.includes(detailModule.id)} addBlock={addBlockMap[detailModule.id]} onSwap={removeIds => swapModule(detailModule.id, removeIds)} usbAudio={active?.usbAudio} configurationName={active?.name} configurationId={active?.id} onConfigureUsbAudio={configureUsbAudio} onToggle={() => toggleModule(detailModule.id)} /> : null}
+          </MachineLibrary> : digiDevice && digiMod ? <DigiModDetail browse={browse} onBackToResults={restoreBrowse} key={digiMod.device+'-'+digiMod.id} device={digiDevice} mod={digiMod} selected={machineSelected.includes(digiMod.id)} onToggle={() => toggleMachineModule(digiMod.id)} /> : zoomEffect ? <ZoomEffectDetail key={zoomEffect.machine + '-' + zoomEffect.id} browse={browse} onBackToResults={restoreBrowse} device={currentDevice} effect={zoomEffect} selected={machineSelected.includes(zoomEffect.id)} onToggle={() => toggleMachineModule(zoomEffect.id)} /> : digiDevice?.id === 'digitakt-ii' && machineView === 'configuration' ? null : digiDevice && machineView === 'configuration' ? <Suspense fallback={<p role="status">Loading configuration…</p>}><DigiConfiguration key={digiDevice.id} onReport={() => machineActive && setReportingConfiguration({ machine: digiDevice.id, id: machineActive.id })} device={digiDevice} configuration={machineActive} configurations={machineConfigurations} onSelect={id => { workspace.selectConfiguration(id) }} onDialog={setConfigDialog} onToggle={toggleMachineModule} onImport={item => workspace.importConfiguration(item.name,item.moduleIds,false,item.moduleVersions,digiDevice.id,undefined,undefined,undefined,item.storageLock)} onStorageLock={workspace.saveStorageLock} /></Suspense> : missingRoute?<div className="no-results"><h1>{pausedModule ? 'Module temporarily unavailable' : 'Page not found'}</h1><p>{pausedModule ? pausedModule.name + ' is temporarily unavailable.' : 'This module or page is not in the current catalog.'}</p><a className="button button-quiet" href="#library">Open module library</a></div>:unitDevice?<Suspense fallback={null}>{unitDevice === 'analog-rytm-mkii' ? <RytmUnit device={DEVICES_BY_ID[unitDevice]} /> : unitDevice === 'digitakt-ii' ? !betaUi ? <Dt2BetaGate open={!sessionLoading} view={dt2View!} sets={configurationsFor('digitakt-ii')} selectedId={activeFor('digitakt-ii')?.id} />
+            // A phone or tablet makes no link: the page says this browser can't reach the unit.
+            : (dt2Link || mobileWorkspace || touchOnly) && <Dt2Hub view={dt2View!} link={dt2Link} header={null} grid={(() => { const set = activeFor('digitakt-ii'); return set && <Dt2SetGrid set={set} link={dt2Link} onToggle={id => workspace.toggleModule(id, 'digitakt-ii')} /> })()} sets={configurationsFor('digitakt-ii')} selectedId={activeFor('digitakt-ii')?.id}
+            onSelect={id => { workspace.selectConfiguration(id); window.location.assign('#' + DT2_SET_ROUTE) }} onSync={setId => setDt2Sync({ setId })} onInstall={() => { if (dt2Link) setDt2Install(dt2Link.getState().status === 'ready' ? 'update' : 'install') }}
+            onNew={() => newConfiguration('digitakt-ii')} onSetAction={setAction} /> : <ModelCyclesUnit device={DEVICES_BY_ID['model-cycles']} />}</Suspense>:zoomHub?<Suspense fallback={null}><ZoomHub key={zoomHub.device.id} device={zoomHub.device} view={zoomHub.view} link={zoomLink} onInstall={() => setZoomInstall(true)} {...isZoomSetDevice(zoomHub.device.id) ? { sets: configurationsFor(zoomHub.device.id), selectedId: activeFor(zoomHub.device.id)?.id, onSelect: (id: string) => { workspace.selectConfiguration(id); window.location.assign(zoomHubHref(zoomHub.device.id, 'set')) }, onNew: () => newConfiguration(zoomHub.device.id), onSetAction: setAction, onToggle: (effect: string) => workspace.toggleModule(effect, zoomHub.device.id) } : {}} /></Suspense>:hubRoute?hubPage:route==='module-sets'||route.startsWith('module-set/')?(octatrackUi ? <Suspense fallback={null}><BetaModuleSets yours={{ configurations: workspace.configurations, activeId: sidebarConfiguration?.id, currentDevice: machineCanConfigure ? currentDevice.id : 'octatrack', onSelect: changeConfiguration, onCreate: newConfiguration }}/></Suspense> : <ModuleSets query={query} id={moduleRoute.startsWith('module-set/')?moduleRoute.slice(11):undefined} onUse={(name,ids)=>{workspace.importConfiguration(name,ids);openEditedSet('octatrack')}}/>):forumRoute ? <ForumPage key={route} route={route} configuration={storedActive} configurations={workspace.configurations} onCopy={config=>{const device=config.device??'octatrack';workspace.importConfiguration(config.name,config.moduleIds,config.keepStockFx2,config.moduleVersions,device,config.usbAudio);openEditedSet(device)}}/> : developerRoute ? <DeveloperPage key={route.split('/')[0]} route={route}/> : accountRoute ? betaInvitationRoute ? <BetaInvitationPage key={(session.user?.id ?? 'visitor') + ':' + moduleRoute} campaign={moduleRoute.slice(10)} /> : <AccountPage key={route.split('/').slice(0,2).join('/')} route={route}/> : route === 'privacy' ? <PrivacyPage /> : ['impressum','community-rules','modding-guidelines','report-content'].includes(route) ? <LegalPage route={route} guidelineTarget={guidelineTarget}/> : route.startsWith('submit') ? <SubmissionPage key={route} moduleId={route.split('/')[1] ?? ''} machine={new URLSearchParams(route.split('?')[1] ?? '').get('machine') ?? undefined} /> : adminRoute ? <AdminPage route={route} /> : communityModule ? <PublishedModulePage key={communityModule.module_id} module={communityModule} /> : detailModule ? <ModuleDetail browse={browse} onBackToResults={restoreBrowse} key={detailModule.id} module={detailModule} statistics={statistics?.find(item => item.module_id === detailModule.id)} selected={selectedIds.includes(detailModule.id)} addBlock={addBlockMap[detailModule.id]} onSwap={removeIds => swapModule(detailModule.id, removeIds)} usbAudio={active?.usbAudio} configurationName={active?.name} configurationId={active?.id} onConfigureUsbAudio={configureUsbAudio} onToggle={() => toggleModule(detailModule.id)} /> : null}
 
           </>}
           </RenderBoundary>
@@ -712,15 +880,15 @@ export default function App() {
         {forumRoute&&!route.startsWith('forum/shoutbox')&&<ForumShoutbox floating/>}
         <LiveUseNotice />
         {phoneLayout ? <footer className="phone-footer">
-          <p className="phone-footer-status"><span className={'status-dot ' + (firmwareVerified ? 'verified' : '')} /><span>{machineStatus}</span><span role="status">{saveStatus}</span></p>
+          <p className="phone-footer-status">{machineStatusShown && <><span className={'status-dot ' + (firmwareVerified ? 'verified' : '')} /><span>{machineStatus}</span></>}<span role="status">{saveStatus}</span></p>
           {legalLinks}
         </footer> : <footer className="status-bar">
           <div className="workspace-status">
             {drawerLayout && showSelection && <LibrarySelection sets={browsingSets} betaAccess={betaAccess} collapsible />}
-            <span><span className={'status-dot ' + (firmwareVerified ? 'verified' : '')} />{machineStatus}</span>
+            {machineStatusShown && <span><span className={'status-dot ' + (firmwareVerified ? 'verified' : '')} />{machineStatus}</span>}
             <span role="status">{saveStatus}</span>
-            {usbLink && <Suspense fallback={null}><OctatrackStatus link={usbLink} /></Suspense>}
-            {machineCanConfigure && <a href={configurationHref} aria-live="polite">{machineSelected.length} {machineSelected.length === 1 ? 'module' : 'modules'} selected <Icon name="arrow" size={12} /></a>}
+            {usbLink && <Suspense fallback={null}><OctatrackStatus link={usbLink} />{octatrackUi && <OctatrackLoadWidget link={usbLink} />}</Suspense>}
+            {machineCanConfigure && !configuration && <a href={configurationHref} aria-live="polite">{machineSelected.length} {machineSelected.length === 1 ? 'module' : 'modules'} selected <Icon name="arrow" size={12} /></a>}
           </div>
           {!drawerLayout && legalLinks}
         </footer>}

@@ -2,11 +2,11 @@
   "schemaVersion": 1,
   "machine": "analog-rytm-mkii",
   "moduleId": "analog-bd",
-  "moduleVersion": "0.2.2-experimental",
+  "moduleVersion": "0.2.3-experimental",
   "firmware": "1.74",
-  "capturedAt": "2026-11-21T22:00:00Z",
-  "imageSha256": "0504d80a1264526548eb381d14152038754c36e02f067677af136aa53e39d3d7",
-  "build": "Modwerk's linker: the Modwerk base's voices variant dd771eae + this folder's BD ANALOG 0.2.2-experimental, materialised against stock OS 1.74, --version BA23",
+  "capturedAt": "2026-12-04T11:15:00Z",
+  "imageSha256": "3dd93bd0c934d1ff699bdf9fc856ecc19111de7656042b538a1508b4463ee529",
+  "build": "Modwerk's linker: the Modwerk base's published voices variant 187b5126 (follows dd771eae) + this folder's BD ANALOG 0.2.3-experimental, materialised against stock OS 1.74, --version BA24",
   "emulator": {
     "name": "rytm-emu",
     "repository": "https://github.com/trigcondition/rytm-emu",
@@ -14,18 +14,18 @@
     "settings": "blank card, JIT on",
     "revision": "2ac0f1f"
   },
-  "conditions": "CARD: dtboot ba23.syx --every 999G --card card.img --instr 9G --card-save --press YES@3900M:12M --press NO@6001M:12M --press NO@6503M:12M (formats the card, clears the notices). Then the plans below on that card: the four NO presses clear the calibration notices, FUNC + SRC opens BD's machine list on BD HARD, four DOWN presses reach BD ANALOG, YES chooses it, PUSH_B taps encoder B. Frames are dtboot's firmware-rendered 128x64 screen at 3x, unmodified.",
+  "conditions": "CARD: dtboot ba24.syx --every 999G --card card.img --instr 9G --card-save --press YES@3900M:12M --press NO@6001M:12M --press NO@6503M:12M (formats the card, clears the notices). Then the plans below on that card: the four NO presses clear the calibration notices, FUNC + SRC opens BD's machine list on BD HARD, four DOWN presses reach BD ANALOG, YES chooses it, PUSH_B taps encoder B. Frames are dtboot's firmware-rendered 128x64 screen at 3x, unmodified.",
   "captures": [
     {
       "path": "media/machine-list.png",
       "frame": "step10_DOWN.png",
-      "plan": "DTBOOT_STEPS=1 DTBOOT_PNG_DIR=png dtboot ba23.syx --every 999G --card card.img --instr 16500M --press NO@9201M:12M --press NO@10001M:12M --press NO@10801M:12M --press NO@11601M:12M --press FUNC@13201M:300M --press SRC@13301M:12M --press DOWN@13701M:12M --press DOWN@13801M:12M --press DOWN@13901M:12M --press DOWN@14001M:12M --press YES@14601M:12M --press PUSH_B@15601M:12M",
+      "plan": "DTBOOT_STEPS=1 DTBOOT_PNG_DIR=png dtboot ba24.syx --every 999G --card card.img --instr 16500M --press NO@9201M:12M --press NO@10001M:12M --press NO@10801M:12M --press NO@11601M:12M --press FUNC@13201M:300M --press SRC@13301M:12M --press DOWN@13701M:12M --press DOWN@13801M:12M --press DOWN@13901M:12M --press DOWN@14001M:12M --press YES@14601M:12M --press PUSH_B@15601M:12M",
       "sha256": "bc947ce72c040fd8a030107a6eac048da6df893f8053635ae69062d491e4cb1a"
     },
     {
       "path": "media/synth-808.png",
       "frame": "end",
-      "plan": "DTBOOT_END_PNG=end808.png dtboot ba23.syx --every 999G --card card.img --instr 15500M --press NO@9201M:12M --press NO@10001M:12M --press NO@10801M:12M --press NO@11601M:12M --press FUNC@13201M:300M --press SRC@13301M:12M --press DOWN@13701M:12M --press DOWN@13801M:12M --press DOWN@13901M:12M --press DOWN@14001M:12M --press YES@14601M:12M",
+      "plan": "DTBOOT_END_PNG=end808.png dtboot ba24.syx --every 999G --card card.img --instr 15500M --press NO@9201M:12M --press NO@10001M:12M --press NO@10801M:12M --press NO@11601M:12M --press FUNC@13201M:300M --press SRC@13301M:12M --press DOWN@13701M:12M --press DOWN@13801M:12M --press DOWN@13901M:12M --press DOWN@14001M:12M --press YES@14601M:12M",
       "sha256": "aa3ec3ee6113243d11b7b649d022750d8ea40605dad8524a8d7b57fe49c15afc"
     },
     {

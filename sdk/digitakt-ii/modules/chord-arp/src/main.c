@@ -749,7 +749,7 @@ static void draw_switch(void *bitmap, int x, int y, int on)
     fw_fillrect(bitmap, knob, y + 2, knob + 3, y + 4, 1);
 }
 
-void mod_draw(void *bitmap, const uint8_t *controller)
+void chord_arp_draw(void *bitmap, const uint8_t *controller)
 {
     if (!visible(controller)) {
         return;

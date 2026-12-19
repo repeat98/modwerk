@@ -1,9 +1,12 @@
-import type { Database, User } from './platform'
+import type { Database, Env, User } from './platform'
+import { diagnosticsUntil } from './diagnostics-access'
 import { needMember, sameDigest, throttle } from './auth'
 import { boundedBody, digest, HttpError, response } from './security'
 import { MODULES } from '../src/catalog/modules'
-import { isStagingCommand, STAGING_SET_BYTES, STAGING_FRAME_BYTES } from '../src/community/octatrack-diagnostics-contract'
-import { DIAGNOSTICS_GUEST, DEVICE_INCIDENTS, DEVICE_LOG_INCIDENTS, DEVICE_LOG_LOADS, DIAGNOSTIC_CONSENT_DAYS, DIAGNOSTIC_BUILD_ERRORS, DIAGNOSTIC_BUILD_KINDS, DIAGNOSTIC_BUILD_PHASES, DIAGNOSTIC_ERROR_KINDS, DIAGNOSTIC_ERRORS, DIAGNOSTIC_EVENTS, DIAGNOSTIC_PHASES, DIAGNOSTIC_RESULTS, DIAGNOSTIC_RETENTION_DAYS, DIAGNOSTIC_SITE_AREAS, DIAGNOSTIC_SYNC_STEPS, DIAGNOSTIC_UNRESPONSIVE, DIAGNOSTIC_USB_ERRORS, DIAGNOSTIC_USB_PHASES, DIAGNOSTIC_BROWSERS, DIAGNOSTIC_SYSTEMS, PRE_LINK_FAILURES, TRIAL_RECONNECT_FAILURES, OCTATRACK_DIAGNOSTICS_VERSION, OCTATRACK_DIAGNOSTICS_ACCEPTED, type DiagnosticConsent, type OctatrackDiagnostic } from '../src/community/octatrack-diagnostics-contract'
+import { stabilityCleanup } from './stability'
+import { COMMUNITY_MODULES } from '../src/community/modules'
+import { DT2_RESTORE_STATES, DT2_SIGNALS, DT2_STATUS_VERSION, isStagingCommand, STAGING_SET_BYTES, STAGING_FRAME_BYTES, STAGING_RESTARTS } from '../src/community/octatrack-diagnostics-contract'
+import { DIAGNOSTICS_GUEST, DIAGNOSTIC_LOG_MACHINES, DEVICE_INCIDENTS, DEVICE_LOG_INCIDENTS, DEVICE_LOG_LOADS, DIAGNOSTIC_CONSENT_DAYS, DIAGNOSTIC_BUILD_ERRORS, DIAGNOSTIC_BUILD_KINDS, DIAGNOSTIC_BUILD_PHASES, DIAGNOSTIC_ERROR_KINDS, DIAGNOSTIC_ERRORS, DIAGNOSTIC_EVENTS, DIAGNOSTIC_PHASES, DIAGNOSTIC_RESULTS, DIAGNOSTIC_RETENTION_DAYS, DIAGNOSTIC_SITE_AREAS, DIAGNOSTIC_SYNC_STEPS, DIAGNOSTIC_UNRESPONSIVE, DIAGNOSTIC_USB_ERRORS, DIAGNOSTIC_USB_PHASES, DIAGNOSTIC_BROWSERS, DIAGNOSTIC_SYSTEMS, PRE_LINK_FAILURES, TRIAL_RECONNECT_FAILURES, OCTATRACK_DIAGNOSTICS_VERSION, OCTATRACK_DIAGNOSTICS_ACCEPTED, type DiagnosticConsent, type OctatrackDiagnostic } from '../src/community/octatrack-diagnostics-contract'
 
 const since = (now: Date, days: number) => new Date(now.getTime() - days * 86400000).toISOString()
 const hash = (v: unknown) => typeof v === 'string' && /^[a-f0-9]{64}$/.test(v)
@@ -23,6 +26,10 @@ function stagingUpload(v: unknown) {
   return object(v) && fields(v, ['command','chunkOffset','remainingBytes']) && isStagingCommand(v.command)
     && (v.command === 'chunk' ? upTo(v.chunkOffset, STAGING_SET_BYTES - 1) : !('chunkOffset' in v))
     && (!('remainingBytes' in v) || upTo(v.remainingBytes, STAGING_FRAME_BYTES))
+}
+/** The pieces a sync sent its set in, when smaller than the full frame: payload bytes per CHUNK and restarts. */
+function stagingFrames(v: unknown) {
+  return object(v) && exactly(v, 'chunk,restarts') && upTo(v.chunk, STAGING_FRAME_BYTES - 48 - 4) && (v.chunk as number) >= 1 && upTo(v.restarts, STAGING_RESTARTS)
 }
 function live(v: unknown) {
   return object(v) && fields(v, ['samples','cpu','dsp1to4','dsp5to8']) && upTo(v.samples, 10000) && ['cpu','dsp1to4','dsp5to8'].every(k => !(k in v) || pair(v[k], 1000))
@@ -72,9 +79,40 @@ const USB_EXTRAS: Record<string, { allowed: string[]; required: string[] }> = {
   unresponsive: { allowed: ['live', 'reason'], required: ['reason'] },
   device_log: { allowed: ['log'], required: ['log'] },
 }
+/** Bound every field. Runtime IDs, hashes, local names and arbitrary version strings never leave the browser. */
+function dt2Status(v: unknown) {
+  if (!object(v) || !fields(v, ['signal','ticks','windows','restore','ageSeconds','playing','cpu','dsp','modules','unknown']) ||
+      !DT2_SIGNALS.some(s => s === v.signal) || !uint(v.ticks) || !upTo(v.ageSeconds, 86400) ||
+      ('windows' in v && !uint(v.windows)) || ('restore' in v && !DT2_RESTORE_STATES.some(s => s === v.restore)) ||
+      ('playing' in v && typeof v.playing !== 'boolean')) return false
+  if ('cpu' in v && !(object(v.cpu) && exactly(v.cpu, 'mean,peak') && upTo(v.cpu.mean, 4000) && upTo(v.cpu.peak, 4000))) return false
+  if ('dsp' in v) {
+    const d = v.dsp
+    if (!object(d) || !fields(d, ['measured','mean','peak']) || !upTo(d.measured, 750) ||
+      ('mean' in d && (d.measured !== 750 || !upTo(d.mean, 4000))) ||
+      ('peak' in d && (!d.measured || !upTo(d.peak, 4000)))) return false
+  }
+  if (!('modules' in v)) return !('unknown' in v)
+  return Array.isArray(v.modules) && upTo(v.unknown, 64 - v.modules.length) &&
+    v.modules.every(m => object(m) && fields(m, ['id','version','on','live']) &&
+      typeof m.on === 'boolean' && typeof m.live === 'boolean' &&
+      COMMUNITY_MODULES.some(p => p.machine === 'digitakt-ii' && p.moduleId === m.id && (!('version' in m) || p.version === m.version))) &&
+    new Set(v.modules.map(m => m.id)).size === v.modules.length
+}
+const eventId = (id: unknown) => typeof id === 'string' && /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(id)
 export function validateDiagnostic(value: unknown): OctatrackDiagnostic {
+  if (object(value) && value.event === 'dt2_status') {
+    if (!fields(value, ['id','event','phase','machine','set','dt2','client']) || !eventId(value.id) ||
+        value.machine !== 'digitakt-ii' || value.phase !== 'ready' || !client(value.client) ||
+        !object(value.set) || !exactly(value.set, 'bytes,crc') || !uint(value.set.crc) || !uint(value.set.bytes) ||
+        !dt2Status(value.dt2)) throw new HttpError(400, 'Invalid Digitakt II status.')
+    return value as unknown as OctatrackDiagnostic
+  }
   const readingKeys = ['state','failed','modules','dsp','intact','ran','cpu','tracks1to4','tracks5to8','frameGap','saved','savedCount','live','culprit','refusal']
-  const valid = object(value) && fields(value, ['id','event','phase','base','active','error','result','refusal','busy','reading','restore','modules','packages','buildKind','live','reason','log','area','kind','step','usb','upload','client','failure','reconnect'])
+  const valid = object(value) && fields(value, ['id','event','phase','base','active','error','result','refusal','busy','reading','restore','modules','packages','buildKind','live','reason','log','area','kind','step','usb','upload','frames','client','failure','reconnect','machine','set'])
+    // Another machine's log names it, carries its set identity instead of the Octatrack's hashes, and nothing else.
+    && (!('machine' in value) || value.event === 'device_log' && value.phase === 'ready' && DIAGNOSTIC_LOG_MACHINES.some(machine => machine === value.machine) && ['base','active','error','result','refusal','busy','frames'].every(key => !(key in value)))
+    && (!('set' in value) || 'machine' in value && object(value.set) && exactly(value.set, 'bytes,crc') && uint(value.set.crc) && uint(value.set.bytes))
     && (!('restore' in value) || value.event === 'health' && 'reading' in value && restoreList(value.restore))
     && (!('client' in value) || value.event !== 'device_log' && client(value.client)) && (!('failure' in value) || value.event === 'link_failed')
     && (value.error === 'disconnected'
@@ -82,7 +120,7 @@ export function validateDiagnostic(value: unknown): OctatrackDiagnostic {
       : !('reconnect' in value))
     && (!('live' in value) || live(value.live)) && (!('reason' in value) || DIAGNOSTIC_UNRESPONSIVE.some(reason => reason === value.reason))
     && (!('log' in value) || deviceLog(value.log))
-    && typeof value.id === 'string' && /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(value.id)
+    && eventId(value.id)
     && DIAGNOSTIC_EVENTS.some(event => event === value.event) && DIAGNOSTIC_PHASES.some(phase => phase === value.phase)
     && (!('base' in value) || hash(value.base)) && (!('active' in value) || hash(value.active))
     && (!('error' in value) || DIAGNOSTIC_ERRORS.some(error => error === value.error)) && (!('refusal' in value) || uint(value.refusal))
@@ -107,6 +145,7 @@ export function validateDiagnostic(value: unknown): OctatrackDiagnostic {
         && (!('busy' in value) || value.event === 'sync_failed' && value.error === 'device' && value.result === 'unsafe' && upTo(value.busy, 0xff))
         && (!('usb' in value) || value.event === 'sync_failed' && value.error === 'transport' && Array.isArray(value.usb) && (value.usb.length === 6 || value.usb.length === 7 && value.usb[6] <= 0xff) && value.usb.every(uint))
         && (!('upload' in value) || value.event === 'sync_failed' && value.step === 'stage' && (value.error === 'transport' || value.error === 'device') && stagingUpload(value.upload))
+        && (!('frames' in value) || (value.event === 'sync_failed' || value.event === 'kept') && stagingFrames(value.frames))
         && (!('error' in value) || DIAGNOSTIC_USB_ERRORS.some(error => error === value.error))
         && ['live','reason','log'].every(key => !(key in value) || extras!.allowed.includes(key)) && extras!.required.every(key => key in value)
         && (value.event !== 'device_log' || !('modules' in value) && !('reading' in value) && !('packages' in value)))
@@ -127,12 +166,22 @@ export async function cleanupOctatrackDiagnostics(db: Database, now = new Date()
     db.prepare('DELETE FROM octatrack_guest_diagnostic_consent WHERE changed_at<=?').bind(since(now, DIAGNOSTIC_CONSENT_DAYS)), // its reports go with it (cascade)
     db.prepare('DELETE FROM octatrack_beta_daily WHERE day<=?').bind(since(now, DIAGNOSTIC_RETENTION_DAYS).slice(0,10)),
     db.prepare('DELETE FROM octatrack_count_daily WHERE day<=?').bind(since(now, DIAGNOSTIC_RETENTION_DAYS).slice(0,10)),
+    ...stabilityCleanup(db, now), // the Stability view's snapshots and digests (server/stability.ts)
   ])
 }
-/** The owner's agents read diagnostics with this key (`npm run diagnostics:pull`); it opens no other route. */
-async function diagnosticsReader(request: Request, configured = '') {
-  const key = request.headers.get('X-Modwerk-Diagnostics') ?? '', hash = configured.trim().toLowerCase()
-  return /^[a-f0-9]{64}$/.test(hash) && /^[a-f0-9]{64}$/.test(key) && sameDigest(await digest(key), hash)
+type DiagnosticsKeys = Pick<Env, 'DIAGNOSTICS_READ_KEY_SHA256' | 'DIAGNOSTICS_DELEGATE'>
+/** Only this GET accepts the owner's key or one temporary diagnostics administrator's key.
+ * The delegate secret binds the hash and expiry together. Access ends at midnight UTC on that date. */
+async function diagnosticsReader(request: Request, keys: DiagnosticsKeys, now: Date) {
+  const key = request.headers.get('X-Modwerk-Diagnostics') ?? ''
+  if (!hash(key)) return false
+  const supplied = await digest(key), owner = keys.DIAGNOSTICS_READ_KEY_SHA256?.trim().toLowerCase() ?? ''
+  if (hash(owner) && sameDigest(supplied, owner)) return true
+  const match = /^([a-f0-9]{64})@(\d{4}-\d\d-\d\d)$/.exec(keys.DIAGNOSTICS_DELEGATE?.trim().toLowerCase() ?? '')
+  if (!match) return false
+  const expires = new Date(match[2])
+  // Date alone normalizes impossible dates such as February 30.
+  return expires > now && expires.toISOString().slice(0, 10) === match[2] && sameDigest(supplied, match[1])
 }
 /** A visitor without a verified account shares under the random ID their browser made when they agreed; only its SHA-256
  * is stored. The same consent text, validation, retention and limits as a member's, plus limits per address, since no
@@ -146,29 +195,36 @@ async function guestRoutes(request: Request, db: Database, token: string, path: 
     if (!object(body) || Object.keys(body).sort().join(',') !== 'enabled,version' || typeof body.enabled !== 'boolean' || !OCTATRACK_DIAGNOSTICS_ACCEPTED.includes(body.version as string)) throw new HttpError(400, 'Choose whether to share the current diagnostics.')
     if (body.enabled) {
       await throttle(db,'octatrack-guest-consent:'+ip,10,3600)
-      await db.prepare('INSERT INTO octatrack_guest_diagnostic_consent(guest_id,enabled,version,changed_at) VALUES(?,1,?,?) ON CONFLICT(guest_id) DO UPDATE SET enabled=1,version=excluded.version,changed_at=excluded.changed_at').bind(id,body.version,now.toISOString()).run()
+      await db.prepare(`INSERT INTO octatrack_guest_diagnostic_consent(guest_id,enabled,version,changed_at) VALUES(?,1,?,?) ON CONFLICT(guest_id) DO UPDATE SET enabled=1,version=excluded.version,changed_at=excluded.changed_at
+        WHERE excluded.changed_at>octatrack_guest_diagnostic_consent.changed_at
+           OR (excluded.changed_at=octatrack_guest_diagnostic_consent.changed_at AND
+               (excluded.enabled=0 OR (octatrack_guest_diagnostic_consent.enabled=1 AND octatrack_guest_diagnostic_consent.version=? AND excluded.version<>?)))`
+      ).bind(id,body.version,now.toISOString(),DT2_STATUS_VERSION,DT2_STATUS_VERSION).run()
     } else await db.batch([db.prepare('DELETE FROM octatrack_guest_diagnostic_events WHERE guest_id=?').bind(id), db.prepare('DELETE FROM octatrack_guest_diagnostic_consent WHERE guest_id=?').bind(id)])
     return response(await consent(db,id,now,true))
   }
   if (request.method !== 'POST') throw new HttpError(405, 'Use POST.')
-  if (!(await consent(db,id,now,true)).enabled) throw new HttpError(403, 'Current diagnostics consent is required.')
+  const permission = await consent(db,id,now,true)
+  if (!permission.enabled) throw new HttpError(403, 'Current diagnostics consent is required.')
   if (request.headers.get('DNT') === '1' || request.headers.get('Sec-GPC') === '1') return response({ok:true,stored:false})
   const body = await bodyOf(request)
   if (!object(body) || Object.keys(body).sort().join(',') !== 'data,version' || !OCTATRACK_DIAGNOSTICS_ACCEPTED.includes(body.version as string)) throw new HttpError(400, 'Invalid diagnostics version.')
   const data = validateDiagnostic(body.data)
+  if (data.event === 'dt2_status' && (body.version !== DT2_STATUS_VERSION || permission.version !== DT2_STATUS_VERSION))
+    return response({ok:true,stored:false})
   await throttle(db,'octatrack-diagnostics:guest:'+id,120,3600)
   await throttle(db,'octatrack-diagnostics-ip:'+ip,600,3600)
   const results = await db.batch([
     // Recheck in the insert so a concurrent withdrawal cannot be followed by a late queued upload.
-    db.prepare('INSERT INTO octatrack_guest_diagnostic_events(guest_id,event_id,consent_version,data_json,created_at) SELECT ?,?,c.version,?,? FROM octatrack_guest_diagnostic_consent c WHERE c.guest_id=? AND c.enabled=1 AND c.changed_at>? AND c.changed_at<=? ON CONFLICT(guest_id,event_id) DO NOTHING').bind(id,data.id,JSON.stringify(data),now.toISOString(),id,since(now,DIAGNOSTIC_CONSENT_DAYS),now.toISOString()),
+    db.prepare('INSERT INTO octatrack_guest_diagnostic_events(guest_id,event_id,consent_version,data_json,created_at) SELECT ?,?,c.version,?,? FROM octatrack_guest_diagnostic_consent c WHERE c.guest_id=? AND c.enabled=1 AND c.changed_at>? AND c.changed_at<=? AND (? IS NULL OR c.version=?) ON CONFLICT(guest_id,event_id) DO NOTHING').bind(id,data.id,JSON.stringify(data),now.toISOString(),id,since(now,DIAGNOSTIC_CONSENT_DAYS),now.toISOString(),data.event === 'dt2_status' ? DT2_STATUS_VERSION : null,DT2_STATUS_VERSION),
     db.prepare('DELETE FROM octatrack_guest_diagnostic_events WHERE guest_id=? AND event_id NOT IN(SELECT event_id FROM octatrack_guest_diagnostic_events WHERE guest_id=? ORDER BY created_at DESC,rowid DESC LIMIT 1000)').bind(id,id),
   ])
   return response({ok:true,stored:!!(results[0] as {meta?:{changes?:number}}).meta?.changes})
 }
-export async function octatrackDiagnosticRoutes(request: Request, db: Database, user: User | null, admin: boolean, readKey?: string): Promise<Response | null> {
+export async function octatrackDiagnosticRoutes(request: Request, db: Database, user: User | null, admin: boolean, keys: DiagnosticsKeys = {}): Promise<Response | null> {
   const url = new URL(request.url), path = url.pathname, now = new Date(), cutoff = since(now, DIAGNOSTIC_RETENTION_DAYS)
   if (path === '/api/admin/octatrack/diagnostics') {
-    if (!admin && !await diagnosticsReader(request, readKey)) throw new HttpError(403, 'Administrator access required.')
+    if (!admin && !diagnosticsUntil(user) && !await diagnosticsReader(request, keys, now)) throw new HttpError(403, 'Administrator access required.')
     if (request.method !== 'GET') throw new HttpError(405, 'Use GET.')
     // Without `since`, the newest 100 for the admin page; with it, up to 500 from that time on, oldest first, to page through all of them.
     const after = url.searchParams.get('since')
@@ -192,7 +248,11 @@ export async function octatrackDiagnosticRoutes(request: Request, db: Database, 
     const body = await bodyOf(request)
     if (!object(body) || Object.keys(body).sort().join(',') !== 'enabled,version' || typeof body.enabled !== 'boolean' || !OCTATRACK_DIAGNOSTICS_ACCEPTED.includes(body.version as string)) throw new HttpError(400, 'Choose whether to share the current diagnostics.')
     await db.batch([
-      db.prepare('INSERT INTO octatrack_diagnostic_consent(user_id,enabled,version,changed_at) SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM users WHERE id=? AND suspended=0 AND email_verified=1) ON CONFLICT(user_id) DO UPDATE SET enabled=excluded.enabled,version=excluded.version,changed_at=excluded.changed_at WHERE excluded.changed_at>octatrack_diagnostic_consent.changed_at OR (excluded.changed_at=octatrack_diagnostic_consent.changed_at AND excluded.enabled=0)').bind(member.id,Number(body.enabled),body.version,now.toISOString(),member.id),
+      db.prepare(`INSERT INTO octatrack_diagnostic_consent(user_id,enabled,version,changed_at) SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM users WHERE id=? AND suspended=0 AND email_verified=1) ON CONFLICT(user_id) DO UPDATE SET enabled=excluded.enabled,version=excluded.version,changed_at=excluded.changed_at
+        WHERE excluded.changed_at>octatrack_diagnostic_consent.changed_at
+           OR (excluded.changed_at=octatrack_diagnostic_consent.changed_at AND
+               (excluded.enabled=0 OR (octatrack_diagnostic_consent.enabled=1 AND octatrack_diagnostic_consent.version=? AND excluded.version<>?)))`
+      ).bind(member.id,Number(body.enabled),body.version,now.toISOString(),member.id,DT2_STATUS_VERSION,DT2_STATUS_VERSION),
       ...(!body.enabled ? [db.prepare('DELETE FROM octatrack_diagnostic_events WHERE user_id=? AND EXISTS(SELECT 1 FROM octatrack_diagnostic_consent WHERE user_id=? AND enabled=0)').bind(member.id,member.id)] : []),
     ])
     return response(await consent(db,member.id,now))
@@ -202,15 +262,18 @@ export async function octatrackDiagnosticRoutes(request: Request, db: Database, 
     return response({events:rows.map(({data_json,...row})=>({...row,data:JSON.parse(data_json)}))})
   }
   if (request.method !== 'POST') throw new HttpError(405, 'Use GET or POST.')
-  if (!(await consent(db,member.id,now)).enabled) throw new HttpError(403, 'Current diagnostics consent is required.')
+  const permission = await consent(db,member.id,now)
+  if (!permission.enabled) throw new HttpError(403, 'Current diagnostics consent is required.')
   if (request.headers.get('DNT') === '1' || request.headers.get('Sec-GPC') === '1') return response({ok:true,stored:false})
   const body = await bodyOf(request)
   if (!object(body) || Object.keys(body).sort().join(',') !== 'data,version' || !OCTATRACK_DIAGNOSTICS_ACCEPTED.includes(body.version as string)) throw new HttpError(400, 'Invalid diagnostics version.')
   const data = validateDiagnostic(body.data)
+  if (data.event === 'dt2_status' && (body.version !== DT2_STATUS_VERSION || permission.version !== DT2_STATUS_VERSION))
+    return response({ok:true,stored:false})
   await throttle(db,'octatrack-diagnostics:'+member.id,120,3600)
   const results = await db.batch([
     // Recheck in the insert so a concurrent withdrawal cannot be followed by a late queued upload.
-    db.prepare('INSERT INTO octatrack_diagnostic_events(user_id,event_id,consent_version,data_json,created_at) SELECT ?,?,c.version,?,? FROM octatrack_diagnostic_consent c JOIN users u ON u.id=c.user_id WHERE c.user_id=? AND c.enabled=1 AND c.changed_at>? AND c.changed_at<=? AND u.suspended=0 AND u.email_verified=1 ON CONFLICT(user_id,event_id) DO NOTHING').bind(member.id,data.id,JSON.stringify(data),now.toISOString(),member.id,since(now,DIAGNOSTIC_CONSENT_DAYS),now.toISOString()),
+    db.prepare('INSERT INTO octatrack_diagnostic_events(user_id,event_id,consent_version,data_json,created_at) SELECT ?,?,c.version,?,? FROM octatrack_diagnostic_consent c JOIN users u ON u.id=c.user_id WHERE c.user_id=? AND c.enabled=1 AND c.changed_at>? AND c.changed_at<=? AND u.suspended=0 AND u.email_verified=1 AND (? IS NULL OR c.version=?) ON CONFLICT(user_id,event_id) DO NOTHING').bind(member.id,data.id,JSON.stringify(data),now.toISOString(),member.id,since(now,DIAGNOSTIC_CONSENT_DAYS),now.toISOString(),data.event === 'dt2_status' ? DT2_STATUS_VERSION : null,DT2_STATUS_VERSION),
     db.prepare('DELETE FROM octatrack_diagnostic_events WHERE user_id=? AND event_id NOT IN(SELECT event_id FROM octatrack_diagnostic_events WHERE user_id=? ORDER BY created_at DESC,rowid DESC LIMIT 1000)').bind(member.id,member.id),
   ])
   return response({ok:true,stored:!!(results[0] as {meta?:{changes?:number}}).meta?.changes})

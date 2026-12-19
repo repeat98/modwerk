@@ -1,0 +1,59 @@
+{
+ "firmware": "1.40C",
+ "moduleVersion": "0.1.0-experimental",
+ "hardware": true,
+ "model": "MKII",
+ "capturedOn": "2026-12-08",
+ "capturedBy": "repeat98",
+ "method": "hardware",
+ "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
+ "baseIdentity": "17abd3e0dc9f9dbb46d0f2e89bdbaaa8239e291c597776fe04b7a44b27bd2037",
+ "packageSha256": "0fdf318fed33a0cf6df2a4980e993359c50672d9e9b322d738b18b7076631d2c",
+ "sourceRevision": "8d29d5e3e623b84bac2c8c56386a61af437bd2b5",
+ "sourceDirty": false,
+ "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 17abd3e0 of Modwerk base 0.8.5 (imageSha256 is that twin's MAIN image; nothing flashed). RLEN PLEN ran alone as a 240-second RAM trial of package 0fdf318f, the one the test procedure ran, built from 8d29d5e3e; the trial rolled back. Track 1, pattern C02, stopped. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones.",
+ "palette": {
+  "on": [
+   24,
+   24,
+   24
+  ],
+  "off": [
+   255,
+   255,
+   255
+  ]
+ },
+ "plan": [
+  "T1",
+  "FUNC+REC1",
+  "capture rlen-plen-setup.png",
+  "C +4",
+  "capture rlen-plen-plen.png",
+  "C -3",
+  "capture rlen-plen-max.png"
+ ],
+ "images": [
+  {
+   "path": "rlen-plen-setup.png",
+   "sha256": "21b3f466e44be7919e56d5994244f9cadc2c3ecc5d3183d90fb3457ac9800674",
+   "scale": 2,
+   "page": "RECORDING 1 SETUP 1",
+   "state": "Hold FUNC and press REC1 for RECORDING 1 SETUP 1. RLEN (knob C) starts at MAX."
+  },
+  {
+   "path": "rlen-plen-plen.png",
+   "sha256": "894f0f2ff8411449d7f43aebbfc50709ea0c2a83cf3c46b51b611015e4d94bc5",
+   "scale": 2,
+   "page": "RECORDING 1 SETUP 1",
+   "state": "Turn knob C past MAX: RLEN reads PLEN, a recording as long as the pattern."
+  },
+  {
+   "path": "rlen-plen-max.png",
+   "sha256": "21b3f466e44be7919e56d5994244f9cadc2c3ecc5d3183d90fb3457ac9800674",
+   "scale": 2,
+   "page": "RECORDING 1 SETUP 1",
+   "state": "Turn it back for stock's values: MAX, then 64 down to 1."
+  }
+ ]
+}

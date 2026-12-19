@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "module": "output-matrix",
-  "version": "0.1.1-experimental",
+  "version": "0.2.0-experimental",
   "kind": "dsp",
   "cycles": {
     "unit": "instructions/sample",
@@ -31,5 +31,5 @@
     "hangs": 0,
     "method": "ot_emu --dsp on the OUTMTX13 MAIN OS (eca1152f…ae16, SPRING REV given up), octabam's stress_project.py output with DJ EQ on every FX1 and LO-FI on every FX2 (the two dearest stock effects left in the image; its generator places custom effects only, so a local driver supplied that layout): eight FLEX tracks, three active LFOs per track, 15 locked slots per step (14 on the probed tracks), 120 BPM. CUE CFG = MATRIX, MASTER TRACK on, every track routed to ALL (re-poked every 1,000 frames, as each pattern loads its Part). The firmware's own pattern select queued A01 → A02 → A03 → A04 → A01; the playing-pattern byte was dumped every 5,000 frames to confirm each played. 90,000 frames (32.65 s): run ended REACHED, 0 of 69,120,000 DSP read-back words late, MAIN, CUE and PHONES ring words all carrying audio, mixdown at most 4,240 instructions per 16-sample frame. This run was made on 0.1.0 (OUTMTX13). 0.1.1's smaller core-0 code gives the same output sample for sample in 26 ot_emu scenarios and executes fewer instructions in the same worst case (4,194 instead of 4,240 per frame, TESTING.md); the stress run was not repeated on 0.1.1."
   },
-  "scope": "ot_emu run of the whole image, not dsp_host: dsp_host -guard -dirty renders dispatched effect instances and does not run the core-0 mixdown these hooks are in, so there is no guard or dirty-state result. Plus the emulator worst case above and the author's functional MKII report (7 to 9 October 2026), including a semi-busy project with no dropouts heard. No timed hardware stress run, chip timing or bus-stall model. For 0.1.1, the author's functional MKII report over USB (16 October 2026) on a RAM-booted beta base."
+  "scope": "ot_emu run of the whole image, not dsp_host: dsp_host -guard -dirty renders dispatched effect instances and does not run the core-0 mixdown these hooks are in, so there is no guard or dirty-state result. Plus the emulator worst case above and the author's functional MKII report (7 to 9 October 2026), including a semi-busy project with no dropouts heard. No timed hardware stress run, chip timing or bus-stall model. For 0.1.1, the author's functional MKII report over USB (16 October 2026) on a RAM-booted beta base. For 0.2.0 the DSP code executes the same instructions as 0.1.1: the phones hook reads the click volume from level-page word $3c instead of $32, one displacement in one move, so the counts above carry over (not re-run); the 0.2.0 emulator gate (verify.py, all 13 checks) and the author's MKII trial (1 December 2026) ran on it."
 }

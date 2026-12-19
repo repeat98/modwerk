@@ -1,0 +1,71 @@
+{
+ "firmware": "1.40C",
+ "moduleVersion": "0.1.0-experimental",
+ "hardware": true,
+ "model": "MKII",
+ "capturedOn": "2026-12-11",
+ "capturedBy": "obbiie",
+ "method": "hardware",
+ "imageSha256": "027eea632ad4fc9b1e693ac4f52c5da5ef5276a040968e2be6a1bffe0fb283c8",
+ "baseIdentity": "a726d533fc8493b3846f34f8c4df9f032bf98be83e47bcdad9c750aee692eefc",
+ "packageSha256": "5c2fe7bc57c8f49f6a697c91d098c4ee23c22712e6793099738f7cc9ef60bf5a",
+ "sourceRevision": "5d18c35218fe808ceceb2b4f2055ab973c115db5",
+ "sourceDirty": false,
+ "setup": "The developer's Octatrack MKII, OS 1.40C, RAM-booted on development twin a726d533 of Modwerk base 0.8.6 (imageSha256 is that twin's MAIN image; nothing flashed). Slice Mem ran alone as 120-second RAM trials of package 5c2fe7bc, the one the test procedure ran, built from 5d18c3521; each trial rolled back. Track 1 (a sliced Static sample), bank H. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones.",
+ "palette": {
+  "on": [
+   24,
+   24,
+   24
+  ],
+  "off": [
+   255,
+   255,
+   255
+  ]
+ },
+ "plan": [
+  "PROJ",
+  "DOWN x4 (MODWERK)",
+  "YES",
+  "SETTINGS",
+  "YES",
+  "capture slice-mem-settings.png",
+  "YES",
+  "capture slice-mem-choice.png",
+  "YES (ON)",
+  "NO x4",
+  "T1",
+  "SLICES trig mode (FUNC held, DOWN)",
+  "TRIG6",
+  "REC",
+  "PLAY",
+  "TRIG15",
+  "+TRIG15",
+  "capture slice-mem-lock.png",
+  "-TRIG15"
+ ],
+ "images": [
+  {
+   "path": "slice-mem-settings.png",
+   "sha256": "f74ce567be8502b7cc603734116b488a28bf6b6b9ef69d685a2d8a227e8af054",
+   "scale": 2,
+   "page": "PROJ > MODWERK > SETTINGS",
+   "state": "PROJ > MODWERK > SETTINGS lists SLICE MEM once the module is installed."
+  },
+  {
+   "path": "slice-mem-choice.png",
+   "sha256": "c230388b6be4561c0c6e123fea968d8e917ca533d6f02276b396d3d51385b8f7",
+   "scale": 2,
+   "page": "SLICE MEM setting",
+   "state": "YES on SLICE MEM opens its choice: OFF (as installed) or ON; YES on ON turns it on."
+  },
+  {
+   "path": "slice-mem-lock.png",
+   "sha256": "b5e40733fb79661f8e96e0bfff91adbb6edebe29315a1b44ae10bc60b057ac1f",
+   "scale": 2,
+   "page": "Pattern screen, GRID RECORDING, SLICES trig mode",
+   "state": "Slice 6 played, then trig 15 placed in GRID RECORDING while playing; holding it shows STRT locked to SL6."
+  }
+ ]
+}

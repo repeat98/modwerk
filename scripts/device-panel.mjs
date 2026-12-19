@@ -30,3 +30,23 @@ export async function panelKeys(send, codes, { wait = sleep, input = {} } = {}) 
   if (failure && !errors.length) throw failure
   if (failure || errors.length) throw new AggregateError([...(failure ? [failure] : []), ...errors], 'Panel key sequence did not finish cleanly')
 }
+
+/** The Part Edit popup's state on OS 1.40C (part_menu.c): its object (0 while none is open), callbacks and cursor row. */
+export const PART_MENU = { open: 0x460e5e30, callbacks: 0x460e5e28, row: 0x460e5e40, stockCallbacks: 0x400b9b04 }
+const PART_ROWS = ['RENAME', 'RELOAD', 'SAVE', 'SAVE ALL']
+
+/** With the Part menu just opened, press YES on `row` (1 RELOAD, 2 SAVE), reading back first: the popup must be stock's
+ * Part Edit, its cursor on RENAME after spare UPs, then on `row`. A module that leaves PART out of the menu (Kits) never
+ * moves that cursor, and a lost press leaves it short: NO then backs out, and nothing is chosen. */
+export async function choosePartRow(row, { run, read32, until }) {
+  const check = async (keys, test, problem) => {
+    if (keys) await run(keys)
+    if (!await until(test, 1000)) { await run('NO w200'); throw new Error(`The Part menu ${problem}: backed out with NO, nothing chosen`) }
+  }
+  await check('', async () => await read32(PART_MENU.open) !== 0 && await read32(PART_MENU.callbacks) === PART_MENU.stockCallbacks,
+    "is not stock's Part Edit popup")
+  for (const [keys, at] of [['UP w150 '.repeat(5), 0], ['DOWN w150 '.repeat(row), row]])
+    await check(keys, async () => await read32(PART_MENU.row) === at,
+      `cursor is not on ${PART_ROWS[at]} (a module may have left PART out of the menu, or a press was lost)`)
+  await run('YES w1000')
+}

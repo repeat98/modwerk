@@ -1,8 +1,8 @@
 # Syntakt OS 1.40 / 1.42 research report
 
-Static research on the two Syntakt OS files the owner keeps outside the repository, done for the Syntakt core (step 4 of [Add a machine](ADD_A_MACHINE.md)). It records what the images show, what public research adds and what stays unknown, and it ends with the integration plan the core package in `sdk/syntakt/core/` follows. Everything here is static analysis: it never proves runtime behaviour. Hardware statements come only from named public reports; nothing was run on a unit for this report.
+Static research on the two Syntakt OS files the owner keeps outside the repository, done for the Syntakt core (step 4 of [Add a machine](ADD_A_MACHINE.md)). It records what the images show, what public research adds and what stays unknown, and it ends with the integration plan the core package in `sdk/syntakt/core/` follows. The original survey is static analysis. The dated §4.5 update adds bounded native emulator replay and attributed retained research, with explicit evidence tiers; it does not qualify a Modwerk sequencer on hardware. No unit was operated for this contribution.
 
-Tags: **[OBS]** seen in the image, **[INF]** inference from what was seen, **[PUB]** public research, **[UNK]** unknown. Addresses, lengths and SHA-256 guards only; no firmware bytes, code or tables.
+Tags: **[OBS]** seen in the image, **[INF]** inference from what was seen, **[PUB]** public research, **[UNK]** unknown; **[EMU]** bounded emulator observation in the dated update. Addresses, lengths and SHA-256 guards only; no firmware bytes, code or tables.
 
 ## 0. Inputs and tooling ledger
 
@@ -23,35 +23,10 @@ Public research consulted [PUB]: elektron-firmware-tool (container and transport
 
 ## 1. Findings ledger
 
-Evidence classes: *image* (bytes of the named section), *disasm* (Ghidra export of the named image), *boot window* (MC68020 import of the reset region), *public*. Search boundary says what was scanned to make a negative claim.
-
-| # | Claim | Evidence | Class | Boundary | Confidence |
-| --- | --- | --- | --- | --- | --- |
-| L1 | Both files are `ELE3` SysEx containers, device byte 0x16, 128-byte data messages carrying 101 decoded bytes each | repo reader `readEle3Syx` on both files | image | whole file | certain [OBS] |
-| L2 | Section roles per the table in §2 | headers, strings, disassembly of each section | image/disasm | every section | high; roles of 1, 8 are [INF] from structure |
-| L3 | Main OS loads at 0x40000400; the first longword is the reset entry 0x400004e8; 0x40000410 is the PIT0/`trap #0` context-switch handler | boot window | boot window | reset chain | certain [OBS] |
-| L4 | Reset: SP = 0x48000000; VBR = 0x40000000; vector table 0x40000000–0x400003ff filled with a default handler then selected vectors; SRAM 0x80000000–0x8000ffff fully written from the image (two copies, zero fill of the rest); BSS cleared 0x4033a000–0x45566490 (1.42) / 0x40322000–0x4554da50 (1.40); data cache enabled copy-back over 0x40000000–0x47ffffff through ACR0; no ACR1–3, no MMU base register written | boot window, both releases | boot window | reset chain and the three `movec` sites | certain [OBS]; cache-mode decoding of the control values is [INF] |
-| L5 | Heap: one buddy allocator, 16 MB pool 0x444e48c0–0x454e48c0 (1.42) / 0x444cbe80–0x454cbe80 (1.40), descriptor in initialised data (0x402d5324 / 0x402bddf0), 20 levels of 16-byte units; allocate 0x401036d0 / 0x400f6480, free 0x401038d6 / 0x400f6686 | disasm + data words | disasm | callers of the two most-called thunks | high [OBS] |
-| L6 | No immediate, absolute operand or initialised-data word reaches [0x45566490, 0x4d570000) except the initial SP and 7 halt-path stores to 0x48000000 | three scans: decoded immediates and operands; raw even-offset words with a plausible opcode before them; 4-aligned data words. Floats and ASCII filtered | disasm + raw | whole main image, both releases | high for what is decodable; undecoded EMAC holes are the gap |
-| L7 | Everything used above 0x48000000 is a fixed link-time arena: audio/DSP rings 0x4d570000–0x4d608000, serial rings and USB arena to 0x4d62f080, 2 MB OS-upgrade receive buffer to 0x4d82f080, SD bounce buffers to 0x4d84f2c0, 32 MB second-CPU sample packet to 0x4f84f2c1, second-CPU firmware staging to 0x4f8af2c9, FX/delay memory 0x4fc00000–0x50000000 (index masked to exactly 4 MB). 1.40: every arena 0x20000 lower, FX window identical | disasm, hand-decoded holes for the FX DMA | disasm | immediates, operands, data words | high [OBS]; purposes of the rings are [INF] |
-| L8 | CPU1 has no sample pool in SDRAM: sample slots are 64 × 512 KB on the eMMC, sample bytes are heap objects (≤ 0x80000 bytes each) serialised into the 32 MB packet for the second CPU | disasm of the sample functions (0x401133ce, 0x40112376, 0x40082334) | disasm | sample-related callers | high [OBS]; "the playing sample RAM is on CPU2" is [INF] |
-| L9 | Hardware observation: with samples loaded, the OS writes about a quarter of the 4 KB pages between 0x45570000 and 0x47eff000 (Synthack-OS 1.41, diagnostic build on the author's unit, issue #4) | public | public | — | reported, not reproduced here |
-| L10 | The mechanism behind L9 is not visible statically: no constant, no page-count or page-number constant, no descriptor | scans in L6 plus page-number candidates (base>>12, end>>12, counts) | disasm | whole main image | negative result; the page-based writer stays [UNK] (eDMA channel 47's buffers were not found either) |
-| L11 | SRAM [0x8000733c, 0x80008000) (3,268 bytes) has no reference in either release; the only nearby immediates are bound checks against 0x8000733c, 0x80007fff and 0x80008000; its boot-time content is zero; the two odd raw words that fell in the range are instruction fragments | disasm + raw + boot window | disasm | whole main image, both releases | high [OBS] |
-| L12 | SRAM [0x8000e9b0, 0x80010000) is the top of a stock audio buffer (stride constants, runs to the SRAM end); the rest of SRAM is initialised and referenced | disasm (0x40097766) | disasm | SRAM references | high [OBS] |
-| L13 | Image tail fill before the SRAM-init data: [0x40339730, 0x4033a000) = 2,256 bytes (1.42), [0x40321718, 0x40322000) = 2,280 bytes (1.40); zero, unreferenced, inside the BSS-clear range | raw + disasm | disasm | whole main image | high [OBS] |
-| L14 | Section 2 is the bootstrap itself (startup menu, OS receive, bootstrap upgrader), stored in host SPI flash 0x40000–0x7ffff; it reads the staged container from flash 0x80000 (table at 0x80020). Its version word is 4.00 in both releases, and it upgrades only when the staged version is higher, so no bootstrap upgrade happens between 1.40 and 1.42 | disasm of section 2 | disasm | all five section lookups in section 2 | high [OBS]; the flash geometry beyond that is [UNK] |
-| L15 | Section 4 is the RAM stage that tests DRAM, stages the packed main OS at 0x40200000 and depacks it in place to 0x40000400, then jumps through the image's first longword; its stored form has an 8-byte header so its code sits at 0x80000408 | disasm of section 4 | disasm | boot flow | high [OBS] |
-| L16 | Section 8 (new in 1.42) is firmware for a Cortex-M UI/USB MCU (i.MX RT image vector table at +0x1000, vector table at +0x2000, task strings); the main OS flashes it to that MCU in 101-byte frames (0x400bdfba). The bootstrap never touches it | image + disasm | disasm | section 8 and every section-8 lookup | high [OBS]; "performed after the first restart" is Elektron's note [PUB] |
-| L17 | Section 7 is the second ColdFire's OS: byte-identical in both releases, load base 0x40000400, entry 0x40001070, its own 128 MB SDRAM (same numeric map), 64 MB uploaded page area 0x4004f750–0x4404f750, BSS to 0x4404f980, SP 0x48000000, render ISR on vector 96 driven by PIT0, 1,024 bytes of output per block written to the link window by its eDMA channel 47 | disasm of section 7 | disasm | whole image (95 EMAC holes) | high [OBS]; period and parameter layout [UNK] |
-| L18 | Section 6 is the second CPU's first-stage loader: brings up PLL, crossbar, DDR2 and DSPI, pulls an `0xAA`/length/payload stream from CPU1 into 0x40000400 and jumps to section 7 | disasm of section 6 | disasm | whole stub | high [OBS] |
-| L19 | Link window: CPU1 FlexBus CS0 at 0x10000000 (128 KB) ↔ CPU2 CS0 at 0x0; +0..+0x1af host→CPU2 parameter block every block, +0x1b0..+0x5af render output, +0x800.. init-time page staging, +8 status | disasm both sides | disasm | both link state machines | high [OBS]; that both windows are the same memory is [INF] |
-| L20 | Timers: PIT0 10 ms scheduler tick (vector 205), PIT1 1 µs busy-wait (no IRQ), PIT2 8.33 ms tick (vector 207), PIT3 33/67 ms UI tick (vector 208), DTIM1 µs timeout (vector 97), DTIM3 33.3 ms tick (vector 99), DTIM0/DTIM2 read as free-running counters. No timer is unclaimed | disasm | disasm | every timer MMIO page | high [OBS]; purposes [INF] |
-| L21 | eDMA channels 15, 29, 30, 34–37, 42, 47, 52, 54, 59 are programmed, identically in both releases; all others untouched | disasm | disasm | every TCD write | high [OBS] |
-| L22 | Installed vectors: {0, 24, 32, 64, 66, 67, 68, 97, 99, 108, 121, 128, 134, 149, 154, 155, 156, 157, 172, 174, 180, 181, 191, 192, 205, 207, 208, 209, 221, 222, 223}; everything else keeps the default fault handler | disasm | disasm | every vector-table write by code | high [OBS]; computed-index writes would be missed |
-| L23 | SysEx: after `F0 00 20 3C`, a 24-slot product registry; for product byte 0x16 stock handles ids 0x50–0x5f, 0x60–0x6f, 0x7e, 0x7f; every other id is a no-op; product bytes 1–3, 5–0xf, 0x11–0x15 are unregistered | disasm (0x40104cae) | disasm | dispatcher and tables | high [OBS]; host-tool use of free ids [UNK] |
-| L24 | Parameter table: 486 rows × 52 bytes, ids up to 0x2df; CC numbers in use 3–5, 7, 9–10, 13–31, 51–57, 65, 70–93, 102–109, 111–119; 1.40→1.42 changes one row (FX-track FENR gained CC 93) | disasm + data | disasm | the table | high [OBS] |
-| L25 | Cross-release: 9,477 functions in 1.42; 67 unchanged in place, 7,948 moved, 956 modified (760 of them only by relative displacements), 506 new, 102 removed; code grew 82,078 bytes | function alignment by masked hash | disasm | all functions | high; individual pairings among identical tiny functions are arbitrary |
+The original static findings L1 onward are retained verbatim in the
+[dated ledger](verification/2026-11-27-syntakt-static-findings-ledger.md).
+The dated update in §4.5 adds bounded OS 1.42 sequencer evidence and keeps
+static observations, emulator results and hardware reports distinct.
 
 ## 2. Container and image inventory (A1)
 
@@ -70,7 +45,7 @@ Boot chain [OBS, order partly INF]: mask ROM → bootstrap (section 2 image in h
 
 **Untouchable regions** (every patch site must stay out of them): host SPI flash 0x40000–0x7ffff (bootstrap) and the staged container from 0x80000 (header at 0x80000, table at 0x80020); sections 1, 2, 4, 5, 6, 7, 8 in full (the builder keeps them byte-identical; only section 3 changes); the second CPU's whole address space (its SRAM is fully initialised, its vectors, its 64 MB page area, its stack top); the link window; the main OS vector table 0x40000000–0x400003ff; the SRAM-init source data 0x4033a000–0x40348b90 (1.42) / 0x40322000–0x40330b90 (1.40); the heap descriptor; the SysEx registry and handler tables.
 
-**Main OS 1.42 layout** (1.40 in brackets):
+**Stock MAIN (CPU1) address map** (OS 1.42, 1.40 in brackets):
 
 | Range | Content |
 | --- | --- |
@@ -82,9 +57,9 @@ Boot chain [OBS, order partly INF]: mask ROM → bootstrap (section 2 image in h
 | 0x40339730–0x4033a000 [0x40321718–0x40322000] | zero linker fill, 2,256 [2,280] bytes, unreferenced (L13) |
 | 0x4033a000–0x40348b90 [0x40322000–0x40330b90] | SRAM initialisation images (copied to 0x80000000 and 0x80008000 at reset, then zeroed as BSS) |
 | 0x4033a000–0x45566490 [0x40322000–0x4554da50] | BSS, zeroed at reset; holds every task stack, the heap pool and its bookkeeping, the scheduler block (0x454e4968–0x454e49a8) |
-| 0x45566490–0x48000000 [0x4554da50–] | no static reference (L6); runtime page writes reported on hardware (L9); boot/idle stack grows down from 0x48000000 |
+| 0x45566490–0x48000000 [0x4554da50–] | Runtime writes reported on hardware (L9). Includes the cached view of the stock 1.42 sample buffer (§3). Boot/idle stack grows down from 0x48000000. |
 | 0x48000000–0x4d570000 | no static reference; outside the cached window |
-| 0x4d570000–0x4f8af2c9 [0x4d550000–0x4f88f2c9] | DMA and link arenas (L7) |
+| 0x4d570000–0x4f8af2c9 [0x4d550000–0x4f88f2c9] | DMA and link arenas (L7), including the uncached stock 1.42 sample buffer (§3). |
 | 0x4f8af2c9–0x4fc00000 | no static reference |
 | 0x4fc00000–0x50000000 | FX/delay memory, exactly 4 MB, cleared at init |
 | 0x80000000–0x8000733c | SRAM, initialised and referenced (display DMA frame at 0x800051e0, SSI rings at 0x80000000/0x80001800, FX DMA descriptors) |
@@ -93,9 +68,11 @@ Boot chain [OBS, order partly INF]: mask ROM → bootstrap (section 2 image in h
 | 0x10000000–0x1001ffff | FlexBus CS0: second-CPU link window |
 | 0x00000000–0x0001ffff | FlexBus CS1: board window (board id read at 0 [PUB]) |
 
-DRAM size and base: the OS caches 0x40000000–0x47ffffff and places arenas up to 0x50000000, so it configures nothing itself (no DDR-controller access in the main OS; the bootstrap chain does it) and uses a 256 MB window [INF]. Section 4 tests only 0x40000000–0x44000000 [OBS].
+MAIN uses a 256 MiB address window starting at 0x40000000 [INF]. Its cached view extends through 0x47ffffff. The sample buffer uses an uncached alias (§3), so the window size alone cannot establish physical DDR capacity. The bootstrap configures DDR, and section 4 tests 0x40000000–0x44000000 [OBS].
 
 ## 3. Memory ownership map and verdicts (A3)
+
+**27 November update:** [#1411 reports failed retention](https://github.com/repeat98/modwerk/pull/1411#issuecomment-7190866875) across the proposed 128 KiB stack gap: BOOT L0 A0, RUN L32768 A0, both DDR views agreeing. The writer remains unknown. The static candidates below are not allocations; this gap is not qualified memory for a resident sequencer provider.
 
 Proof standard: *static* (no absolute reference, immediate, literal-pool entry, computed base plus offset, or table entry reaches the range in either release) **and** *allocator* (every allocator, pool, ring and DMA buffer is bounded away from it at its maximum size, and nothing clears, tests or fills it during boot or any later transition). Only **proven free** may be offered to mods.
 
@@ -110,16 +87,21 @@ Proof standard: *static* (no absolute reference, immediate, literal-pool entry, 
 | 0x4f8af2c9–0x4fc00000 | 0x4f88f2c9–0x4fc00000 | 3.3 MB | **probably free** | no reference | same unknowns as above | uncached |
 | 0x4fc00000–0x50000000 | same | 4 MB | **not free** | FX window | masked index proves the extent | uncached, eDMA 30/42 |
 | heap pool 0x444e48c0–0x454e48c0 | 0x444cbe80–0x454cbe80 | 16 MB | **not free (allocator-managed)** | descriptor constants | handed out by the buddy allocator only | cached |
-| second CPU, 0x4404f980–0x47ff0000 | same | 63 MB | **unknown** | no immediate reference | its stack/heap use was not traced | separate SDRAM |
+| second CPU, 0x4404f980–0x47ff0000 | same | 63 MB | **unknown** | no immediate reference | overall stack/heap use remains unqualified; bounded 128 KiB subrange in §3.1 | separate SDRAM |
 
-**Headroom.** Static headroom for mods on CPU1 is the proven-free 3,268 bytes of SRAM plus the boot-time fill; nothing larger is proven. What stock does when memory is exhausted: the allocator calls a handler pointer and retries (0x401ba802) [OBS]; sample loading is capped per slot at 0x80000 bytes [OBS].
+**Stock OS 1.42 sample buffer.** MAIN reads the 64 native slots from the +Drive (eMMC) and builds a single PCM copy in DDR before sending the samples to AUDIO (CPU2). The buffer starts at uncached `0x4d84f2c5`, which the MAIN DDR test model maps to cached `0x4584f2c5`. With all 64 five-second slots full, the copy is 30,720,256 bytes and ends at cached `0x4759b3c5` (exclusive). That span covers the whole `[0x46000000, 0x46010000)` core window. [Stock sender binding](https://github.com/repeat98/modwerk/blob/base/syntakt-next/sdk/syntakt/core/base.json) · [DDR test model](https://github.com/repeat98/modwerk/blob/base/syntakt-next/scripts/verify-syntakt-stock-stream.py).
 
-**Proposed reserved region for the core (this report's decision).** The core claims only the proven-free SRAM tail, `sram-tail` = [0x8000733c, 0x80008000), in both releases, and uses the image fill only for its one-shot boot stub. It offers **no SDRAM area to mods** until the owner decides between the two guarded candidates below and the chosen one is qualified on hardware:
+**Modwerk OS 1.42 development base.** The resident core owns those 64 KiB. Its loader reads the samples from eMMC and builds 2 KiB pages as the stock sender needs them. AUDIO receives the same sample stream. MAIN no longer builds the full copy that overlapped the core. The sample slots remain on the +Drive. A unit played all 64 full slots, and a separate readback verified all 65,536 bytes of the reserved window through both DDR views. [Base implementation](https://github.com/repeat98/modwerk/blob/base/syntakt-next/sdk/syntakt/core/README.md) · [Unit verification](https://github.com/repeat98/modwerk/blob/base/syntakt-next/docs/verification/2026-11-30-syntakt-base-ram-on-unit.md).
 
-- **Candidate B, SP-relocated top window.** Patch the 4-byte initial-SP immediate at 0x400004f4 (identical in both releases, guard `97f3f29734d22b764958054cf0fcce9cb81a679be081fb982af63bf246237d49`) from 0x48000000 to 0x47fe0000 and reserve [0x47fe0000, 0x48000000) (128 KB). Argument: after the patch the only stock reference to the window is gone; the stack and its interrupt frames grow down from the new top; the hardware-observed page writer reached 0x47eff000 (L9), 1 MB below. Unverified assumptions: that the page writer's limit is a constant or derives from the initial SP (so it does not rise with samples), and that eDMA channel 47 never targets the window. These cannot be checked without firmware; they need a hardware stress run with the maximum sample load.
-- **Candidate A, heap block reserved at init.** Hook the allocator's first-use initialisation and take the first 64 KB block before any stock request (the Synthack-OS v0.8.1 approach, which its author tested on a unit with all samples loaded [PUB]). Argument: the block then belongs to the core and the allocator never hands it out again. Deviation: stock *allocates* it, which the design invariant forbids literally; the pool start also receives a 12-byte initialisation record [PUB], so the block must be used from +0x10. The allocator's in-block writes were not audited.
+The reserve can grow beyond 64 KiB within the former sample-buffer span without colliding with the stock sample loader. The current hardware evidence covers 64 KiB. Before allocating a larger window, check the added range against other stock memory users and repeat the full-window readback under load.
 
-Neither candidate meets the proof standard today. The allocator/linker therefore refuses every mod that needs SDRAM (see §7).
+**Earlier candidates.** The original probe used the 3,268-byte SRAM tail and the boot-time fill. Candidate A proposed reserving a heap block at initialisation and remains unqualified. Candidate B proposed moving the initial SP to `0x47fe0000` using P2 at `0x400004f4`. The 128 KiB stack gap failed retention on the unit, as recorded above.
+
+### 3.1 CPU2 boot staging and private DDR (OS 1.42)
+
+Retained MAX source/compile/bounded-emulator results distinguish temporary CPU2 input `[0x40042000,0x4004f5c0)` (54,720 B, originally zero) from runtime code+BSS `[0x47000000,0x47020000)` (128 KiB). The installer restores the entire input interval to zero before native initialization at `0x400004bc`; it is not runtime scratch. The mixed probe used 110,340 B of runtime, including BSS, but only 18,403 B of packed input. The final verifier rejected runtime end `0x47020004` and dirty staging padding.
+
+These are CPU2-local addresses. They neither reserve nor qualify CPU1's `[0x47fe0000,0x48000000)` stack-gap candidate in [#1411](https://github.com/repeat98/modwerk/pull/1411). Physical DDR aliasing, stack high-water and deadlines remain unverified; Modwerk still offers no CPU2 area and keeps section 7 unchanged. [Exact guards, native owners and retained test identities](verification/2026-11-28-syntakt-cpu2-boot-staging.md) inform the CPU2 work left open by [#1922](https://github.com/repeat98/modwerk/pull/1922).
 
 ## 4. Hook sites and stock claims (A4)
 
@@ -174,7 +156,50 @@ Surveyed in 1.42 and confirmed in 1.40 through the function alignment. No displa
 | SSI DMA interrupt (channel 54, vector 174) | 0x40084464 | 0x400832a4 | 8 | `33ebd8d6…063837` | identical | interrupt, level 6 |
 | Periodic callback registration (the 8.33 ms service; a mod can call it instead of patching) | 0x40002de8 | 0x40002de8 | 8 | `efa23c0a…09ecf5` | identical | task |
 
-Not found: the frame buffer and draw path (the display DMA stream on channel 15 turned out to be a 1,000-byte control stream to the FPGA configuration master, not pixels), the project load and save entries (only the transfer-header validator, 0x400b728e, with project version ≤ 13 and sound version ≤ 7), and the sequencer step. These remain **unknown**.
+The original survey did not resolve the frame buffer or draw path. Project load/save now has a [bounded native OS 1.42 execution record](verification/2026-11-28-syntakt-project-lifecycle.md): full-file transfers and A/B LOAD controls with full slot-128 readback after success or post-activation write failure. It qualifies no core hook or physical durability. Native Song/sequence codecs and sequencer-step paths are in §4.5.
+
+### 4.5 Native sequencer research, OS 1.42 (27 November 2026)
+
+Native step paths are mapped on **1.42 only**. Main at
+`cbc4935da83d0c5c78e5602c2191cac3c495fd51` exports zero Syntakt events;
+[#1922](https://github.com/repeat98/modwerk/pull/1922) adds Synfact UI/status,
+not sequencer events. The Digitakt/Digitone `seq-events` contract, in neither
+library now, gave composition vocabulary, not Syntakt addresses or machine sizes.
+
+| 1.42 main-CPU site | Identity window | Meaning / limit |
+| --- | ---: | --- |
+| `0x4008c99c` | 8 B | Sequencer interrupt entry; not one track step per call. |
+| `0x4008d0ac` | 6 B | Native per-track loop, tracks 0..12 (FX last). |
+| `0x4008d15c` | 10 B | Due ordinary-step branch, after active/divider gating; before increment. |
+| `0x4008d1ca` | 6 B | Post-iteration, **also reached when no step advances**; D2 already track+1. |
+| `0x400a3bf4` | 6 B | Timed event consumer before native mute/source/Sound checks. |
+| `0x400a42b6` | 6 B | Sound-resolved note input; still not post-acceptance. |
+| `0x400a4c3e` | 6 B | D3 accepted audio-trigger mask, A2 effective working frame; can coalesce notes. |
+| `0x4010dc52` | 6 B | MIDI ingress; PC-relative control flow forbids blind relocation. |
+
+**[EMU] Fresh replay:** 1,105 native-branch cases passed: 832 common-length
+wraps, 78 per-track wraps, 13 disabled-track and 182 divider due/not-due cases;
+all 13 tracks, common lengths 1..64, seven divider codes. Full interrupt, clock,
+swing/microtiming and hardware deadlines remain untested. Length-1 tracks
+advance while the step byte stays zero; position comparison alone misses this.
+
+[Contracts and evidence](verification/2026-11-27-syntakt-sequencer.md) trace ARP,
+historical Beat Repeat, Song Morph, Track Dialogue and Pattern Sculpt through
+queue/lock ownership, four pattern publications and same-slot decode,
+complete-trig edits, Song rows and save-scratch ownership. Retained test totals,
+candidate hashes, user observations and external hardware reports are separate.
+[Full guard ledger](verification/2026-11-27-syntakt-sequencer-guards.json) contains
+47 address/length/SHA-256 windows authenticated against the §0 OS 1.42 main image.
+Windows are complete instructions; global inbound-edge/trampoline safety is
+not claimed. Helper-entry windows are identity checks, not patch permissions.
+
+Recommended boundary: one owner/dispatcher per site, separate native step,
+timed request/transform and accepted-trigger/effective-frame semantics; bounded
+subscribers, explicit reset/generation and lock lifetimes, and task-context edit
+and persistence transactions. Full generator/effect/condition/MIDI-fire stages
+remain to be mapped before promising a `seq-events`-style API. No event
+indices, RAM ownership, provider implementation or implementation GO are assigned
+here. No DigiKit-derived code or firmware accompanies the research.
 
 ## 5. Cross-release diff (A2)
 
@@ -229,17 +254,17 @@ Strongest enforceable mitigations: a constrained mod API (no raw addresses: mods
 
 ## 7. Safety argument
 
-Statically guaranteed, for a build the allocator/linker accepts: the output container differs from stock only in section 3; section 3 differs only at declared sites (P1, and P2 if enabled) plus an appended tail; each site's stock bytes match their guard, lie on whole instructions and contain no PC-relative operand; no site touches a protected range; the appended tail is relocated by the core before the BSS clear erases it; nothing is placed in SDRAM; the in-place depack margin stays above zero; the container fits the 2 MB receive buffer, below the calibration record. Only guarded (argued, not proven): that stock never writes the SRAM tail after reset (no reference exists; a runtime-derived pointer is the residual), and the two SDRAM candidates. Not covered at all: runtime timing, audio, the second CPU, hardware recovery.
+For the original SRAM boot probe, the linker confines changes to the declared sites and appended tail in section 3. It checks instruction boundaries, guard hashes, protected ranges, the in-place depack margin and the 2 MB receive limit below calibration. The boot hook moves the appended tail into SRAM before the BSS clear. The SRAM tail's stock runtime ownership was inferred from the absence of static references. The 1.42 development DDR window has separate qualification in §3.
 
 ## 8. Platform decision brief
 
-**Recommendation: reuse `elemod`.** Evidence: the Syntakt's container is the same `ELE3`/SysEx scheme with the main OS as section 3 at 0x40000400, staged at 0x40200000 and depacked in place exactly as the Digitakt profile describes; the repository's linker already implements guarded sites, whole-instruction and PC-relative checks, named claims, protected ranges, area placement and fail-closed refusals; the ColdFire family and the boot shape match. Differences the profile must carry: the appended tail lies inside the BSS-clear range, so the Syntakt core's boot hook is P1 (before the clear), not a main-init call; the device profile offers no SDRAM area until the owner's decision; `flashAt` is 0x80000 (observed) and the container limit is the 2 MB receive buffer, unchecked by the receiver (§9); the four CPUs/chips (main, second ColdFire, FPGAs, UI MCU) stay untouchable.
+**Recommendation: reuse `elemod`.** The Syntakt shares the Digitakt's `ELE3`/SysEx layout, with MAIN in section 3 at 0x40000400 and in-place depacking from 0x40200000. The existing linker supplies guarded sites, whole-instruction and PC-relative checks, named claims, protected ranges and area placement. Syntakt uses boot hook P1 to relocate the appended tail before BSS clear. The 1.42 development DDR reservation requires the replacement sample loader (§3). Flash starts at 0x80000 and the stock receiver leaves the 2 MB receive-buffer limit to the builder (§9). Firmware outside MAIN stays byte-identical.
 
-The owner must decide: (1) accepting a Syntakt entry in the shared `ElemodMachine`, `ELE3_DEVICES` and `LINK_DEVICES` tables (shared builder code); (2) the SDRAM mod region: candidate B (SP relocation) or A (heap block), each after a hardware stress qualification, or neither; (3) the 2 MB container bound as the flash limit; (4) whether supporting the 1.40 file is wanted, since 1.40A is the shipped build of that line and, being a relink (§5.1), needs its own analysis run before it can bind (the profile's 1.40A entry stays listed but no core release binds to it); the same applies to 1.41.
+The original open decisions were (1) accepting a Syntakt entry in the shared `ElemodMachine`, `ELE3_DEVICES` and `LINK_DEVICES` tables (shared builder code); (2) the SDRAM mod region: candidate B (SP relocation) or A (heap block), each after a hardware stress qualification, or neither; (3) the 2 MB container bound as the flash limit; (4) whether supporting the 1.40 file is wanted, since 1.40A is the shipped build of that line and, being a relink (§5.1), needs its own analysis run before it can bind (the profile's 1.40A entry stays listed but no core release binds to it); the same applies to 1.41.
 
 ## 9. Integration plan (Stage B) and risk register
 
-Implemented in this pull request, covering only what the evidence supports:
+Initial boot-probe implementation. The later 1.42 development allocation is described in §3:
 
 1. Device profile: `syntakt` in `ELE3_DEVICES` (section 3, load 0x40000400, stage 0x40200000, flash 0x80000, limit 0x280000) and `SYNTAKT_DEVICE` in `src/engine/elektron/syntakt.ts` (releases 1.40 and 1.42 with the hashes above; areas `sram-tail` only; `ddr` empty; protected ranges: the image header, the reset chain except P1 and P2, the vector filler, and per release the SRAM-init source data, the heap descriptor and the SysEx tables). The profile is deliberately not added to the shared `LINK_DEVICES` table: the shared core builder assumes the Digitakt hook shape for every registered machine, so registration is an owner-review item.
 2. Stock-write checker: a firmware-free function that compares a produced image with stock and refuses any changed byte outside the declared, guard-verified sites and the appended tail, refuses overlapping or unguarded sites, refuses sites inside protected ranges and refuses a tail that the boot hook could not relocate. Negative tests for every refusal.
@@ -247,7 +272,7 @@ Implemented in this pull request, covering only what the evidence supports:
 4. `sdk/machines/syntakt/machine.json`: `core` → `started`, the analysed 1.40 file added as a supported release beside 1.40A and 1.42 (hashes only; every proof above holds in 1.40 and 1.42, and a 1.40A file is refused by the guards rather than mis-patched); registry regenerated. No `sdk` block: the contract would accept one, but the repository reads an `elemod` SDK as "modules can be scaffolded and built" (scaffold and contract tests, the registry), which is false at the boot-probe stage; the budgets live in the machine guide instead.
 5. `sdk/machines/syntakt/README.md`, the local evidence command `scripts/verify-syntakt-core-probe.mjs` and a `docs/VERIFICATION.md` entry with the image and build hashes, what was checked locally and what was not.
 
-Deferred to owner review: the SDRAM region (A/B), events (§4.4), the second CPU, a settings/storage block, the USB link and runtime loader.
+At the original boot-probe stage, owner review covered the SDRAM candidates, events (§4.4), the second CPU, a settings/storage block, the USB link and the runtime loader.
 
 | Risk | Likelihood | Impact | Mitigation |
 | --- | --- | --- | --- |
@@ -260,15 +285,4 @@ Deferred to owner review: the SDRAM region (A/B), events (§4.4), the second CPU
 
 ## 10. Verification plan
 
-Firmware-free (CI): the checker and profile tests above. Local (owner's files, results as hashes only): link the boot probe against both stock images, verify the container with the repository's verifier (margin, size, section identity) and record the output hashes in `docs/VERIFICATION.md`.
-
-Emulator: the digiemu Syntakt port boots 1.40A to the live UI with the second CPU running [PUB]; a boot-probe build for 1.42 or 1.40A could be run there to confirm the hook executes and the OS reaches the UI, and to read the SRAM-tail signature. Not done here; the emulator does not model the FPGA, audio or persistence.
-
-Hardware (owner; every step bound to the exact build hash, nothing below is verified):
-
-1. Keep the stock 1.42 file, a MIDI DIN interface and Transfer's legacy OS-upgrade mode ready. The FUNC+TRIG 4 recovery path is **untested on the owner's unit**; a failed boot can only be recovered that way.
-2. Flash the boot-probe build whose SHA-256 is recorded in `docs/VERIFICATION.md` with Transfer over USB.
-3. First boot: the unit must reach the live UI and play a stock project; note the shown OS version string.
-4. Persistence: power-cycle twice; load a project with samples; load every sample slot the unit has; play for ten minutes with Outbox 8 attached if available.
-5. Recovery: flash the stock 1.42 file the same way and confirm the stock version string.
-6. Report exact results; anything not performed stays unverified.
+The existing firmware-free, emulator and owner hardware plan is [retained verbatim in the verification record](verification/2026-11-28-syntakt-cpu2-boot-staging.md#existing-verification-plan-retained). Its unperformed steps remain unverified.

@@ -27,7 +27,7 @@ describe('admin Octatrack report', () => {
     expect(html).toContain('9 members on an earlier consent text, still sharing (they are not asked again)')
     expect(html).not.toContain('agree again')
     expect(html).toContain('<dd>75%</dd><small>15 of 20 sharers')
-    expect(html).toContain('<dd>75%</dd><small>21 kept of 28 syncs started')
+    expect(html).toContain('<dd>75%</dd><small>21 saved of 28 syncs started')
     expect(html).toContain('Older or development base <code>ffffffff</code>')
     expect(html).toContain('Load at 90% or more')
     expect(html).toContain('Routine records: 1,082 set changes · 607 starts')

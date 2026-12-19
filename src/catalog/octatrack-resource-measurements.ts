@@ -7,6 +7,7 @@ import playModesApproval from '../../sdk/approvals/playmodes-build-approval.json
 import stemRecApproval from '../../sdk/approvals/stem-rec-build-approval.json'
 import packageManifest from '../engine/assets/octatrack-module-packages.json'
 import frameCosts from '../../sdk/machines/octatrack/frame-costs.json'
+import { moduleReleasedAt } from './module-releases'
 
 type AllocationReading = { modulePoolBytes: number; dspProgramWordsT1to4: number; dspProgramWordsT5to8: number }
 type LoadReading = { skipped: number; dsp1to4: number; dsp5to8: number; allocation?: Partial<AllocationReading> }
@@ -44,6 +45,7 @@ type ActiveRecord = {
   version: string
   releasePackageSha256: string
   reboundReleasePackageSha256?: string
+  dspOnlyReleasePackageSha256?: string
   packageSha256: string
   scene: string
   restoration: { liveInventoryRestored: boolean }
@@ -60,6 +62,11 @@ const records = import.meta.glob<DevicePriceRecord>(
 type FrameCostRecord = { module?: string; version?: string; base?: string; scene?: string; first?: number; each?: number; rest?: number; points?: number[] }
 const frameCostRecords = import.meta.glob<FrameCostRecord>(
   '../../sdk/octatrack/modules/*/evidence/frame-cost.json',
+  { eager: true, import: 'default' },
+)
+type PerformanceRecord = { module?: string; version?: string; load?: { stockIdlePercent?: number | null; moduleIdlePercent?: number | null; method?: string } }
+const performanceRecords = import.meta.glob<PerformanceRecord>(
+  '../../sdk/octatrack/modules/*/evidence/performance.json',
   { eager: true, import: 'default' },
 )
 const modulePoolReadings = new Map(modulePoolEvidence.measurements.map(record => [record.module, record]))
@@ -92,12 +99,15 @@ const evidencePath = (id: string) => 'sdk/octatrack/modules/' + id + '/evidence/
 const recordedPrice = (id: string) => records['../../' + evidencePath(id)]
 const activeEvidencePath = 'docs/verification/2026-11-21-octatrack-active-load.json'
 
-function currentActiveLoad(document: ModuleDocument) {
+function currentActiveLoad(document: ModuleDocument, processor: 'cpu' | 'dsp') {
   const record = activeLoadReadings.get(document.id)
   const entry = resourcePackage(document.id)
   if (record?.version !== document.version || entry?.version !== document.version
     || !/^[a-f0-9]{64}$/.test(record.packageSha256) || !record.restoration.liveInventoryRestored) return
   if (record.releasePackageSha256 === entry.sha256) return record
+  if (processor === 'dsp' && record.dspOnlyReleasePackageSha256 === entry.sha256) {
+    return { ...record, scene: record.scene + ' The controller changed since this measurement. The DSP code is unchanged.' }
+  }
   if (record.reboundReleasePackageSha256 === entry.sha256) {
     return { ...record, scene: record.scene + ' Measured on development base ' + activeLoadEvidence.developmentBase.slice(0, 8)
       + '. Only the controller addresses changed in this release package.' }
@@ -117,7 +127,7 @@ function pairedLoad(workload: ActiveWorkload, metric: 'frame' | 'dsp1to4' | 'dsp
 }
 
 export function measuredActiveCpu(document: ModuleDocument) {
-  const active = currentActiveLoad(document)
+  const active = currentActiveLoad(document, 'cpu')
   const workload = active?.workloads.find(workload => workload.cpuGauge)
   if (active && workload) {
     const load = pairedLoad(workload, 'frame')
@@ -134,6 +144,17 @@ export function measuredActiveCpu(document: ModuleDocument) {
   }
 }
 
+/** The CPU meter points the module takes while it works (evidence/performance.json: stock idle minus idle with the module under
+ * its own load), the top of the CPU gauge's range: a price read at rest says nothing about a stream or a full pattern. Only for this version. */
+export function measuredInUseCpu(document: ModuleDocument) {
+  const path = 'sdk/octatrack/modules/' + document.id + '/evidence/performance.json'
+  const record = performanceRecords['../../' + path]
+  const { stockIdlePercent: stock, moduleIdlePercent: module } = record?.load ?? {}
+  if (record?.module !== document.id || record.version !== document.version || typeof stock !== 'number' || typeof module !== 'number'
+    || ![stock, module].every(value => Number.isFinite(value) && value >= 0 && value <= 100)) return
+  return { points: Math.round((stock - module) * 10) / 10, method: record.load?.method ?? '', source: path }
+}
+
 /** What the base charges a pick of the module (frame-costs.json, generated from its instance curve: `first` for its first
  * track or slot on a Part, `each` for every further one), the figure a musician pays, whatever its first reading was
  * (owner, 26 November 2026). Only when it was read on this version: the module's own curve record, or the base's entry
@@ -147,6 +168,19 @@ export function measuredFrameCost(document: ModuleDocument) {
   if (own ? own.module !== document.id || own.version !== document.version
     : !measured.includes(document.id + ' ' + document.version) && !(resourcePackage(document.id) as { requiredBase?: unknown } | undefined)?.requiredBase) return
   return { first, each, measured, source: own ? record : 'sdk/machines/octatrack/frame-costs-base.json' }
+}
+
+/** The release's CPU price, only when it was read on this version: its evidence/cpu-price.json names the version, a price from
+ * before that file is dated on or after this version's release, and a machine's budget has its instance curve read on this
+ * version. Live rests on it (module-cautions.ts); a price carried over from an older version does not count. */
+export function currentCpuPrice(document: ModuleDocument) {
+  const price = document.resources.cpuPrice
+  if (!price) return
+  if (price.measure === 'machine-render') return measuredFrameCost(document) ? price : undefined
+  const record = recordedPrice(document.id)
+  if (record) return record.module === document.id && record.version === document.version ? price : undefined
+  const released = moduleReleasedAt(document.id, document.version)?.slice(0, 10)
+  return released && price.date >= released ? price : undefined
 }
 
 export function measuredStackedCpuLimit(document: ModuleDocument) {
@@ -180,7 +214,7 @@ export function readDspLoad(document: ModuleDocument, record: DevicePriceRecord 
 }
 
 export function measuredDspLoad(document: ModuleDocument): DspLoadReading | undefined {
-  const active = currentActiveLoad(document)
+  const active = currentActiveLoad(document, 'dsp')
   const primary = active?.workloads.find(workload => workload.core === 'T1–4' || workload.core === 'T5–8')
   if (active && primary?.core) {
     const load = pairedLoad(primary, primary.core === 'T1–4' ? 'dsp1to4' : 'dsp5to8')

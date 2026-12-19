@@ -493,7 +493,8 @@ def build(layout, cross='m68k-elf-', *, release=False, capture=None, stock=None,
                dict(event='ev_usb_bus_end', fn='mwua_bus_end', order=50), dict(event='ev_usb_control', fn='mwua_control', order=50),
                dict(event='ev_usb_frame', fn='mwua_frame', order=50), dict(event='ot_settings', fn='mwua_setting', order=50)]
     hooks = loader.subscribe([loader.NONE] * len(loader.HANDLERS), entries, symbols)
-    # Inventory kind 10 is the configurable package whose recording follows the host's
+    # Inventory kind 11 is the configurable package that copies runs of ring words and rests with no stream
+    # (0.4.3), 10 the one whose recording follows the host's
     # clock while the host plays in (0.4.2), 9 the one with USB input on an adaptive
     # endpoint (0.4.1), 8 the one with an asynchronous input endpoint (0.4.0), 7 the
     # output-only one (0.3.0). Kinds 1-6 identify the older fixed layouts. The site
@@ -554,7 +555,7 @@ def build(layout, cross='m68k-elf-', *, release=False, capture=None, stock=None,
                 raise ValueError('The installed image differs from the compiled module.')
     data = loader.package(image, bss, hooks, offsets, sites, name=MODULE, hashed=True, title=TITLE, abi=8,
                           copies=copies, fills=fills,
-                          layout=(10 if input_port else 7) if layout is None else functions.AUDIO_LAYOUTS[layout] + 1)
+                          layout=(11 if input_port else 7) if layout is None else functions.AUDIO_LAYOUTS[layout] + 1)
     if release and stock:
         packages = load('usb_audio_package_scan', HERE.parent / 'elekloader/module_packages.py')
         scanner = load('usb_audio_image_scan', HERE.parent / 'elekloader/check_stock_free.py')

@@ -17,6 +17,9 @@ glue.
 | [`loader.h`](loader.h), [`loader.c`](loader.c) | The loader and the glue a machine provides |
 | [`tests/host_test.c`](tests/host_test.c) | Host test, run by `sdk/tests/test_runtime_loader.py` |
 
+
+A change to the runtime, including a licence line, requires a new base for each machine that builds from it. The Octatrack uses these sources directly. The published Digitakt II and Model:Cycles bases still use the [shared revision they shipped with](../releases/b4171718b/README.md). Update each machine’s source paths when qualifying its next base. Run `node scripts/base-sources.mjs` and rebuild each affected package from stock.
+
 ## Package, ABI 4
 
 Big-endian. Header (32 bytes): `MWRM`, ABI u16 = 4, flags u16 = 0, image
@@ -65,7 +68,7 @@ A C module for the Model:Cycles patches stock code through
 
 ```sh
 python3 -B sdk/runtime/loader/build.py MODULE.c -o MODULE.mwrm
-npm run device -- try MODULE.mwrm --seconds 10   # scripts/device.mjs
+npm run device -- test MODULE.mwrm --seconds 10   # scripts/device.mjs
 ```
 
 ## DSP code (ABI 5)
@@ -127,8 +130,10 @@ explicit `.fill` array. Every copy/fill destination must be a bounded
 zero placeholder, disjoint from other destinations and relocation words.
 The base reconstructs copies and fills without changing the stock-overlap
 scanner or exempting encoded payloads from it. A module's image is at most
-128 KiB, its image and bss together at most 288 KiB (`RUNTIME_MODULE_BYTES`,
-MIDI Scenes' 256 KiB of locks), and it has at most 2,048 relocations.
+128 KiB (`RUNTIME_IMAGE_BYTES`), its image and bss together at most 288 KiB
+(`RUNTIME_MODULE_BYTES`, MIDI Scenes' 256 KiB of locks); the Octatrack base
+raises them to 256 and 512 KiB (`build_core.py`, the Quadraverb's 48
+programs). A module has at most 2,048 relocations.
 
 Package flags remain u16 at 6, module ID u32 at 28 and layout u16 at 66.
 The Octatrack's read-only vendor request 29 (`C1`, value 0, vendor-interface
@@ -173,10 +178,11 @@ sources, `--raise EVENT` (a `raise` list in the module's package row): the modul
 `raise_EVENT` in initialized data, and the loader points it at the base's entry. `contribute` is refused.
 
 The loader keeps one row per hook: every live module's handler, by (order, module id), then 0.
-A switch that changes a row builds it under the stable lock and writes it masked with the
-switch's sites, and waits (`RUNTIME_BUSY`) while any paused task is inside the base's dispatch,
-so no task resumes part way through a row. Removal and rollback rebuild the rows from the live
-set, so they come back exactly and install order never matters. A site or stock copy on a
+Under the stable lock, stage only the changed words up to and including each new terminator.
+Swap them with the sites under the interrupt mask. A failed readback swaps them back and
+restores the previous sites, including any that were asleep. Words past the terminator stay
+unreachable. Wait (`RUNTIME_BUSY`) while a paused task is inside the base's dispatch so it
+cannot resume part way through a row. A site or stock copy on a
 hook's bytes is refused as `RUNTIME_EVENT`; `modwerk_runtime_refused_event()` gives the hook's
 index. MWCP feature 128 says the base has site hooks.
 
@@ -302,7 +308,7 @@ torn writes. Exact-build hardware, audio and reboot persistence remain open.
 - **Admission before anything changes.** A package is refused, with the
   live set untouched, when another live module patches any byte of its
   sites (Elekloader's own rule: one owner per byte), when `RUNTIME_MODULES`
-  are live (32 by default; the Octatrack base builds with 128 in a 768 KiB
+  are live (32 by default; the Octatrack base builds with 128 in a 2 MiB
   pool), or when the pool has no free run large enough. The refusal reason
   (`modwerk_runtime_refusal()`: malformed, memory, conflict, full, busy)
   is kept for diagnostics and the unit's own message.

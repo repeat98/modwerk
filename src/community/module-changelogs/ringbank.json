@@ -1,0 +1,11 @@
+[
+  {
+    "version": "0.1.0-experimental",
+    "date": "2026-11-28",
+    "changes": [
+      "List RINGBANK (id ringbank) from sambanks/octabam modules/resonator @ fb2e2766: smooth SCAL, LIM subst, RNGB panel.",
+      "Keep the limiter helper inside RINGBANK; no shared octabam tooling addition.",
+      "Known issue: Modwerk USB not qualified on this pin yet."
+    ]
+  }
+]

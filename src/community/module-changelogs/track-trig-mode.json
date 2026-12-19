@@ -1,0 +1,11 @@
+[
+  {
+    "version": "0.1.0-experimental",
+    "date": "2026-12-06",
+    "changes": [
+      "First Modwerk version, imported from octabam: Hteah's Track Trig Mode, each audio track keeps its own CHROMATIC, SLOTS or SLICES trig mode.",
+      "Modwerk change: it saves and reads its project line through the base, so it is meant to work beside Scale Quantizer without a special build.",
+      "Modwerk change: the line is now written among the project's settings lines; old projects read back the same."
+    ]
+  }
+]

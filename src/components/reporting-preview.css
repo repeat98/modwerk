@@ -10,7 +10,7 @@ body:has(.reporting-reminder-preview) { overflow: auto; height: auto; }
 .reporting-preview-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; align-items: start; }
 .reporting-preview-panel { min-width: 0; border: 1px solid var(--line); border-radius: var(--radius-md); overflow: hidden; container: reporting-panel / inline-size; }
 .reporting-preview-panel > header { display: flex; align-items: flex-start; gap: 12px; padding: 16px; background: var(--surface); border-bottom: 1px solid var(--line); }
-.reporting-preview-panel > header > span { color: var(--faint); font: var(--text-xs) var(--mono); padding-top: 3px; }
+.reporting-preview-panel > header > span { color: var(--faint); font-size: var(--text-xs); font-variant-numeric: tabular-nums; padding-top: 3px; }
 .reporting-preview-panel > header h2 { font-size: var(--text-md); }
 .reporting-preview-panel > header p { color: var(--muted); font-size: var(--text-xs); line-height: 1.6; margin-top: 5px; }
 .reporting-preview-panel-body { padding: 18px; }

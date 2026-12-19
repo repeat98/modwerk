@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "machine": "digitakt-ii",
+  "moduleId": "tuned-comb",
+  "moduleVersion": "0.1.0-experimental",
+  "firmware": "1.17",
+  "imageSha256": "e2bfb85ac2520d0afc1549833714a63869594da30ea56317263bfaed092fd7e5",
+  "captures": [
+    {
+      "path": "media/controls.png",
+      "plan": "Choose track 16 on A04, open FX Setup, select Tuned Comb and return to the FX page. Capture the active controls over USB on controller 92ea33af.",
+      "sha256": "31607b4a629d177ce61be2060874f44cfed1cce7ecc49ead6b6fb339a07c4949"
+    }
+  ]
+}

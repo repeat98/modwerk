@@ -192,3 +192,11 @@ int table_metadata_admission(const uint8_t table[TABLE_DECLARATION_BYTES],const 
     if(!consumers(family,old?from:0,read,context,span,count)) return RUNTIME_IN_USE;
     return RUNTIME_OK;
 }
+int table_metadata_held(const uint8_t table[TABLE_DECLARATION_BYTES],const struct runtime_dsp *from,
+    machine_memory_read read,void *context,const struct runtime_span *span,unsigned count)
+{
+    /* The admission's last check for a leaving or replaced table owner, with its arguments: its family and itself. */
+    unsigned family=table_metadata_family(table,from);
+    if(!family || family>TABLE_MUTES || !valid(table) || !declared(table,from,family)) return 0;
+    return !consumers(family,from,read,context,span,count);
+}
