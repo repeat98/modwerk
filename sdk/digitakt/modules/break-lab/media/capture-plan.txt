@@ -1,0 +1,102 @@
+# Capture with --fixture-loop: DOC_LOOP, an original one-second loop of four hits on the disposable
+# +Drive, loaded onto T1's own sample slot through the SRC page: SAMP, YES, the browser, YES.
+wait 1000
+tap STOP
+press TRK
+tap 1
+release TRK
+tap SRC
+wait 500
+turn D -1 100
+wait 500
+tap YES
+wait 800
+tap DOWN
+wait 200
+tap DOWN
+wait 300
+tap YES
+wait 3000
+tap NO
+wait 600
+# trigs on T1 by grid recording on the TRIG page
+tap TRIG
+tap RECORD
+tap 1
+tap 3
+tap 5
+tap 6
+tap 9
+tap 11
+tap 13
+tap 14
+tap RECORD
+wait 300
+# SETTINGS opens on the last submenu: go to the end, BREAK_LAB is the row above MIDI FX or the last
+tap GLOBAL
+tap DOWN
+tap DOWN
+tap DOWN
+tap DOWN
+tap DOWN
+tap DOWN
+tap DOWN
+tap DOWN
+tap DOWN
+tap DOWN
+tap DOWN
+tap DOWN
+wait 300
+snap settings-row
+tap YES
+wait 500
+snap open
+# SLICE: ORDER over 16 slices, RUN
+turn A -127 40
+wait 700
+turn A 1 40
+tap RIGHT
+tap RIGHT
+tap DOWN
+wait 800
+snap slice-order
+# SLICE 2: LEN AUTO, REV 30 %, PTCH 2
+tap TRIG
+wait 300
+turn B -127 40
+wait 700
+turn B 1 40
+turn C 30 40
+turn D -127 40
+turn D 1 40
+turn D 1 40
+wait 800
+snap slice2
+# SLICE again: RAND, the steps wait for its draw
+tap TRIG
+wait 300
+turn A 1 40
+wait 700
+turn A 1 40
+wait 800
+snap slice-rand
+# a slice by hand: RECORD, hold TRIG 5, LEVEL
+tap RECORD
+press 5 300
+turn 9 1 120
+turn 9 1 120
+turn 9 1 120
+wait 400
+snap hand-slice
+release 5 250
+tap RECORD
+# VIEW, LOCKS, TRACK
+tap LFO
+wait 800
+snap view-page
+tap LFO
+wait 800
+snap locks-page
+tap LFO
+wait 800
+snap track-page

@@ -1,0 +1,590 @@
+{
+ "schemaVersion": 1,
+ "machine": "digitakt",
+ "moduleId": "break-lab",
+ "moduleVersion": "0.1.0-experimental",
+ "capturedAt": "2026-12-18",
+ "firmware": "1.54",
+ "imageSha256": "37ac5a37e7a65e28577d79588f56df6130a63dd43c58dfe7f8916f0f17d31944",
+ "stockSha256": "f78ba80fa7b1da5fb0e1ff61ad61e9e71aafe79f4364fc49679f3651353e3cf6",
+ "source": {
+  "repository": "https://github.com/repeat98/modwerk",
+  "revision": "BL01, commit 7a9cbd9e0 (branch module/digitakt-break-lab)",
+  "path": "sdk/digitakt/modules/break-lab"
+ },
+ "kit": {
+  "version": "0.7.0",
+  "lockSha256": "988278634b97bb45ec3b31692d5a377630cb209ff134a4a8db27dd82c8ea2207"
+ },
+ "catalog": {
+  "revision": "e68348a10d4e3632e88d37e5b269d54c55145df3",
+  "sha256": null,
+  "cores": 0,
+  "mods": 0
+ },
+ "build": {
+  "modules": [
+   {
+    "id": "core",
+    "version": "4.4",
+    "sha256": "dc65ffd32869036e961953707db304a5e9926e1b235b1bfbd28b772aae0b45ae"
+   },
+   {
+    "id": "break-lab",
+    "version": "0.1.0-experimental",
+    "sha256": null
+   }
+  ],
+  "linker": "Modwerk engine linkMods (scripts/link-image.mjs)",
+  "outputVersion": "BL01",
+  "verified": true
+ },
+ "emulator": {
+  "repository": "https://github.com/irpina/digiemu",
+  "revision": "c1b5735835923e328f8b4950d6ba927875e5b669",
+  "unicorn": {
+   "version": "2.1.4",
+   "patches": {
+    "unicorn-2.1.4-m68k-digikit-accel.patch": "7048704a068cb074b93b751df4b1a73fd8972c1c0cc27e30774c4c2771ec2b5c",
+    "unicorn-2.1.4-m68k-digikit-speed.patch": "9560613223502656e82adc1ecc36d5d8486995bed13ea8ddad168f8c4558a799",
+    "unicorn-2.1.4-m68k-emac-mac-load.patch": "ac128dd6836997de55e0d2ad70d7a2978639168090f552c5634da50fddc70bfe",
+    "unicorn-2.1.4-m68k-emac-modes.patch": "5fc44429ea913c5256c34a6e9c93ab90f727f120b4f12922a8f35a952fd1dace",
+    "unicorn-2.1.4-m68k-fast-mem.patch": "7f79332f318352cbd8055386dbf5149efc801d0663ae2450e33f9f39fed53374",
+    "unicorn-2.1.4-m68k-hook-ccr-sync.patch": "56de71acf2adbd5ca2f448095478e65e49fd79d378aeb5b5e4217d2c90f52f4e"
+   },
+   "librarySha256": "d7ae7053655c1362be082650c88f68d2cbe2c727a522800c6730efc725f6e726"
+  },
+  "python": "3.12.16",
+  "platform": "Linux x86_64 (CachyOS), bwrap --unshare-net",
+  "hle": false,
+  "audioRecording": false,
+  "cycleTiming": false,
+  "framebuffer": "firmware front LCD buffer at panel_diff flush",
+  "scale": 6,
+  "frameSelection": "Most populated actual LCD frame within the final 250 ms after the latest panel action; 6x integer scaling."
+ },
+ "setup": {
+  "project": "Disposable first-boot A01, stock initial track state; no owner projects or samples.",
+  "fixture": "--fixture-loop: Modwerk's original one-second DOC_LOOP (four synthetic hits) on the disposable +Drive, loaded onto T1's sample slot through the SRC page.",
+  "sandbox": "Private temporary output only, network unshared (unshare -n)."
+ },
+ "inputs": [
+  [
+   1000.0,
+   "press 11"
+  ],
+  [
+   1100.0,
+   "release 11"
+  ],
+  [
+   1414.234,
+   "press 2"
+  ],
+  [
+   1514.237,
+   "press 24"
+  ],
+  [
+   1614.24,
+   "release 24"
+  ],
+  [
+   1914.249,
+   "release 2"
+  ],
+  [
+   2014.251,
+   "press 20"
+  ],
+  [
+   2114.255,
+   "release 20"
+  ],
+  [
+   2914.278,
+   "turn 4 -4"
+  ],
+  [
+   3514.295,
+   "press 12"
+  ],
+  [
+   3614.298,
+   "release 12"
+  ],
+  [
+   4714.33,
+   "press 15"
+  ],
+  [
+   4814.334,
+   "release 15"
+  ],
+  [
+   5314.348,
+   "press 15"
+  ],
+  [
+   5414.35,
+   "release 15"
+  ],
+  [
+   6014.369,
+   "press 12"
+  ],
+  [
+   6114.371,
+   "release 12"
+  ],
+  [
+   9414.467,
+   "press 13"
+  ],
+  [
+   9514.47,
+   "release 13"
+  ],
+  [
+   10414.496,
+   "press 19"
+  ],
+  [
+   10514.499,
+   "release 19"
+  ],
+  [
+   10814.507,
+   "press 9"
+  ],
+  [
+   10914.511,
+   "release 9"
+  ],
+  [
+   11214.52,
+   "press 24"
+  ],
+  [
+   11314.522,
+   "release 24"
+  ],
+  [
+   11614.531,
+   "press 26"
+  ],
+  [
+   11714.534,
+   "release 26"
+  ],
+  [
+   12014.543,
+   "press 28"
+  ],
+  [
+   12114.546,
+   "release 28"
+  ],
+  [
+   12414.554,
+   "press 29"
+  ],
+  [
+   12514.557,
+   "release 29"
+  ],
+  [
+   12814.566,
+   "press 32"
+  ],
+  [
+   12914.569,
+   "release 32"
+  ],
+  [
+   13214.578,
+   "press 34"
+  ],
+  [
+   13314.58,
+   "release 34"
+  ],
+  [
+   13614.59,
+   "press 36"
+  ],
+  [
+   13714.592,
+   "release 36"
+  ],
+  [
+   14014.601,
+   "press 37"
+  ],
+  [
+   14114.604,
+   "release 37"
+  ],
+  [
+   14414.612,
+   "press 9"
+  ],
+  [
+   14514.615,
+   "release 9"
+  ],
+  [
+   15114.633,
+   "press 6"
+  ],
+  [
+   15214.635,
+   "release 6"
+  ],
+  [
+   15514.645,
+   "press 15"
+  ],
+  [
+   15614.648,
+   "release 15"
+  ],
+  [
+   15914.656,
+   "press 15"
+  ],
+  [
+   16014.659,
+   "release 15"
+  ],
+  [
+   16314.668,
+   "press 15"
+  ],
+  [
+   16414.671,
+   "release 15"
+  ],
+  [
+   16714.679,
+   "press 15"
+  ],
+  [
+   16814.683,
+   "release 15"
+  ],
+  [
+   17114.691,
+   "press 15"
+  ],
+  [
+   17214.694,
+   "release 15"
+  ],
+  [
+   17514.703,
+   "press 15"
+  ],
+  [
+   17614.706,
+   "release 15"
+  ],
+  [
+   17914.714,
+   "press 15"
+  ],
+  [
+   18014.717,
+   "release 15"
+  ],
+  [
+   18314.726,
+   "press 15"
+  ],
+  [
+   18414.729,
+   "release 15"
+  ],
+  [
+   18714.737,
+   "press 15"
+  ],
+  [
+   18814.741,
+   "release 15"
+  ],
+  [
+   19114.75,
+   "press 15"
+  ],
+  [
+   19214.752,
+   "release 15"
+  ],
+  [
+   19514.761,
+   "press 15"
+  ],
+  [
+   19614.764,
+   "release 15"
+  ],
+  [
+   19914.773,
+   "press 15"
+  ],
+  [
+   20014.775,
+   "release 15"
+  ],
+  [
+   20614.793,
+   "press 12"
+  ],
+  [
+   20714.796,
+   "release 12"
+  ],
+  [
+   21514.819,
+   "turn 1 -127"
+  ],
+  [
+   21514.819,
+   "turn 1 -127"
+  ],
+  [
+   21514.819,
+   "turn 1 -127"
+  ],
+  [
+   21514.819,
+   "turn 1 -127"
+  ],
+  [
+   22260.0,
+   "turn 1 +4"
+  ],
+  [
+   22300.0,
+   "press 17"
+  ],
+  [
+   22400.0,
+   "release 17"
+  ],
+  [
+   22714.854,
+   "press 17"
+  ],
+  [
+   22814.857,
+   "release 17"
+  ],
+  [
+   23114.866,
+   "press 15"
+  ],
+  [
+   23214.868,
+   "release 15"
+  ],
+  [
+   24314.9,
+   "press 19"
+  ],
+  [
+   24414.904,
+   "release 19"
+  ],
+  [
+   25014.921,
+   "turn 2 -127"
+  ],
+  [
+   25014.921,
+   "turn 2 -127"
+  ],
+  [
+   25014.921,
+   "turn 2 -127"
+  ],
+  [
+   25014.921,
+   "turn 2 -127"
+  ],
+  [
+   25760.0,
+   "turn 2 +4"
+  ],
+  [
+   25800.0,
+   "turn 3 +120"
+  ],
+  [
+   25840.0,
+   "turn 4 -127"
+  ],
+  [
+   25840.0,
+   "turn 4 -127"
+  ],
+  [
+   25840.0,
+   "turn 4 -127"
+  ],
+  [
+   25840.0,
+   "turn 4 -127"
+  ],
+  [
+   25881.613,
+   "turn 4 +4"
+  ],
+  [
+   25927.299,
+   "turn 4 +4"
+  ],
+  [
+   26780.0,
+   "press 19"
+  ],
+  [
+   26880.0,
+   "release 19"
+  ],
+  [
+   27481.659,
+   "turn 1 +4"
+  ],
+  [
+   28227.308,
+   "turn 1 +4"
+  ],
+  [
+   29081.706,
+   "press 9"
+  ],
+  [
+   29181.709,
+   "release 9"
+  ],
+  [
+   29481.718,
+   "press 28"
+  ],
+  [
+   29781.726,
+   "turn 9 +4"
+  ],
+  [
+   29915.063,
+   "turn 9 +4"
+  ],
+  [
+   30040.0,
+   "turn 9 +4"
+  ],
+  [
+   30560.65,
+   "release 28"
+  ],
+  [
+   30815.09,
+   "press 9"
+  ],
+  [
+   30915.092,
+   "release 9"
+  ],
+  [
+   31215.101,
+   "press 23"
+  ],
+  [
+   31315.104,
+   "release 23"
+  ],
+  [
+   32415.136,
+   "press 23"
+  ],
+  [
+   32515.139,
+   "release 23"
+  ],
+  [
+   33615.171,
+   "press 23"
+  ],
+  [
+   33715.174,
+   "release 23"
+  ]
+ ],
+ "captures": [
+  {
+   "path": "media/break-lab-settings-row.png",
+   "sha256": "7cc2d37d38aaba4415674ec0deb3b2acd2a6936564858fed7e36ad2a60da5a4b",
+   "plan": "# Capture with --fixture-loop: DOC_LOOP, an original one-second loop of four hits on the disposable\n# +Drive, loaded onto T1's own sample slot through the SRC page: SAMP, YES, the browser, YES.\nwait 1000\ntap STOP\npress TRK\ntap 1\nrelease TRK\ntap SRC\nwait 500\nturn D -1 100\nwait 500\ntap YES\nwait 800\ntap DOWN\nwait 200\ntap DOWN\nwait 300\ntap YES\nwait 3000\ntap NO\nwait 600\n# trigs on T1 by grid recording on the TRIG page\ntap TRIG\ntap RECORD\ntap 1\ntap 3\ntap 5\ntap 6\ntap 9\ntap 11\ntap 13\ntap 14\ntap RECORD\nwait 300\n# SETTINGS opens on the last submenu: go to the end, BREAK_LAB is the row above MIDI FX or the last\ntap GLOBAL\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\nwait 300\nsnap settings-row\ntap YES\nwait 500\nsnap open\n# SLICE: ORDER over 16 slices, RUN\nturn A -127 40\nwait 700\nturn A 1 40\ntap RIGHT\ntap RIGHT\ntap DOWN\nwait 800\nsnap slice-order\n# SLICE 2: LEN AUTO, REV 30 %, PTCH 2\ntap TRIG\nwait 300\nturn B -127 40\nwait 700\nturn B 1 40\nturn C 30 40\nturn D -127 40\nturn D 1 40\nturn D 1 40\nwait 800\nsnap slice2\n# SLICE again: RAND, the steps wait for its draw\ntap TRIG\nwait 300\nturn A 1 40\nwait 700\nturn A 1 40\nwait 800\nsnap slice-rand\n# a slice by hand: RECORD, hold TRIG 5, LEVEL\ntap RECORD\npress 5 300\nturn 9 1 120\nturn 9 1 120\nturn 9 1 120\nwait 400\nsnap hand-slice\nrelease 5 250\ntap RECORD\n# VIEW, LOCKS, TRACK\ntap LFO\nwait 800\nsnap view-page\ntap LFO\nwait 800\nsnap locks-page\ntap LFO\nwait 800\nsnap track-page\n",
+   "atMs": 20614.792735042734,
+   "requestedAtMs": 20614.792735042734
+  },
+  {
+   "path": "media/break-lab-open.png",
+   "sha256": "758d229b5c4848915cd5f0079a9812c51788552d4f0563f33a98639b1eab7876",
+   "plan": "# Capture with --fixture-loop: DOC_LOOP, an original one-second loop of four hits on the disposable\n# +Drive, loaded onto T1's own sample slot through the SRC page: SAMP, YES, the browser, YES.\nwait 1000\ntap STOP\npress TRK\ntap 1\nrelease TRK\ntap SRC\nwait 500\nturn D -1 100\nwait 500\ntap YES\nwait 800\ntap DOWN\nwait 200\ntap DOWN\nwait 300\ntap YES\nwait 3000\ntap NO\nwait 600\n# trigs on T1 by grid recording on the TRIG page\ntap TRIG\ntap RECORD\ntap 1\ntap 3\ntap 5\ntap 6\ntap 9\ntap 11\ntap 13\ntap 14\ntap RECORD\nwait 300\n# SETTINGS opens on the last submenu: go to the end, BREAK_LAB is the row above MIDI FX or the last\ntap GLOBAL\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\nwait 300\nsnap settings-row\ntap YES\nwait 500\nsnap open\n# SLICE: ORDER over 16 slices, RUN\nturn A -127 40\nwait 700\nturn A 1 40\ntap RIGHT\ntap RIGHT\ntap DOWN\nwait 800\nsnap slice-order\n# SLICE 2: LEN AUTO, REV 30 %, PTCH 2\ntap TRIG\nwait 300\nturn B -127 40\nwait 700\nturn B 1 40\nturn C 30 40\nturn D -127 40\nturn D 1 40\nturn D 1 40\nwait 800\nsnap slice2\n# SLICE again: RAND, the steps wait for its draw\ntap TRIG\nwait 300\nturn A 1 40\nwait 700\nturn A 1 40\nwait 800\nsnap slice-rand\n# a slice by hand: RECORD, hold TRIG 5, LEVEL\ntap RECORD\npress 5 300\nturn 9 1 120\nturn 9 1 120\nturn 9 1 120\nwait 400\nsnap hand-slice\nrelease 5 250\ntap RECORD\n# VIEW, LOCKS, TRACK\ntap LFO\nwait 800\nsnap view-page\ntap LFO\nwait 800\nsnap locks-page\ntap LFO\nwait 800\nsnap track-page\n",
+   "atMs": 21300.000213675215,
+   "requestedAtMs": 21514.819017094018
+  },
+  {
+   "path": "media/break-lab-slice-order.png",
+   "sha256": "1795092dc3ee9800c592ee4ac4bdd0f92b37d729f14d4ac9688f11f15a40f445",
+   "plan": "# Capture with --fixture-loop: DOC_LOOP, an original one-second loop of four hits on the disposable\n# +Drive, loaded onto T1's own sample slot through the SRC page: SAMP, YES, the browser, YES.\nwait 1000\ntap STOP\npress TRK\ntap 1\nrelease TRK\ntap SRC\nwait 500\nturn D -1 100\nwait 500\ntap YES\nwait 800\ntap DOWN\nwait 200\ntap DOWN\nwait 300\ntap YES\nwait 3000\ntap NO\nwait 600\n# trigs on T1 by grid recording on the TRIG page\ntap TRIG\ntap RECORD\ntap 1\ntap 3\ntap 5\ntap 6\ntap 9\ntap 11\ntap 13\ntap 14\ntap RECORD\nwait 300\n# SETTINGS opens on the last submenu: go to the end, BREAK_LAB is the row above MIDI FX or the last\ntap GLOBAL\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\nwait 300\nsnap settings-row\ntap YES\nwait 500\nsnap open\n# SLICE: ORDER over 16 slices, RUN\nturn A -127 40\nwait 700\nturn A 1 40\ntap RIGHT\ntap RIGHT\ntap DOWN\nwait 800\nsnap slice-order\n# SLICE 2: LEN AUTO, REV 30 %, PTCH 2\ntap TRIG\nwait 300\nturn B -127 40\nwait 700\nturn B 1 40\nturn C 30 40\nturn D -127 40\nturn D 1 40\nturn D 1 40\nwait 800\nsnap slice2\n# SLICE again: RAND, the steps wait for its draw\ntap TRIG\nwait 300\nturn A 1 40\nwait 700\nturn A 1 40\nwait 800\nsnap slice-rand\n# a slice by hand: RECORD, hold TRIG 5, LEVEL\ntap RECORD\npress 5 300\nturn 9 1 120\nturn 9 1 120\nturn 9 1 120\nwait 400\nsnap hand-slice\nrelease 5 250\ntap RECORD\n# VIEW, LOCKS, TRACK\ntap LFO\nwait 800\nsnap view-page\ntap LFO\nwait 800\nsnap locks-page\ntap LFO\nwait 800\nsnap track-page\n",
+   "atMs": 24081.560683760683,
+   "requestedAtMs": 24314.90042735043
+  },
+  {
+   "path": "media/break-lab-slice2.png",
+   "sha256": "17851484a9b87a464a979634b1b072ddc8ce5f2cdfe1405cd9d175b885629be9",
+   "plan": "# Capture with --fixture-loop: DOC_LOOP, an original one-second loop of four hits on the disposable\n# +Drive, loaded onto T1's own sample slot through the SRC page: SAMP, YES, the browser, YES.\nwait 1000\ntap STOP\npress TRK\ntap 1\nrelease TRK\ntap SRC\nwait 500\nturn D -1 100\nwait 500\ntap YES\nwait 800\ntap DOWN\nwait 200\ntap DOWN\nwait 300\ntap YES\nwait 3000\ntap NO\nwait 600\n# trigs on T1 by grid recording on the TRIG page\ntap TRIG\ntap RECORD\ntap 1\ntap 3\ntap 5\ntap 6\ntap 9\ntap 11\ntap 13\ntap 14\ntap RECORD\nwait 300\n# SETTINGS opens on the last submenu: go to the end, BREAK_LAB is the row above MIDI FX or the last\ntap GLOBAL\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\nwait 300\nsnap settings-row\ntap YES\nwait 500\nsnap open\n# SLICE: ORDER over 16 slices, RUN\nturn A -127 40\nwait 700\nturn A 1 40\ntap RIGHT\ntap RIGHT\ntap DOWN\nwait 800\nsnap slice-order\n# SLICE 2: LEN AUTO, REV 30 %, PTCH 2\ntap TRIG\nwait 300\nturn B -127 40\nwait 700\nturn B 1 40\nturn C 30 40\nturn D -127 40\nturn D 1 40\nturn D 1 40\nwait 800\nsnap slice2\n# SLICE again: RAND, the steps wait for its draw\ntap TRIG\nwait 300\nturn A 1 40\nwait 700\nturn A 1 40\nwait 800\nsnap slice-rand\n# a slice by hand: RECORD, hold TRIG 5, LEVEL\ntap RECORD\npress 5 300\nturn 9 1 120\nturn 9 1 120\nturn 9 1 120\nwait 400\nsnap hand-slice\nrelease 5 250\ntap RECORD\n# VIEW, LOCKS, TRACK\ntap LFO\nwait 800\nsnap view-page\ntap LFO\nwait 800\nsnap locks-page\ntap LFO\nwait 800\nsnap track-page\n",
+   "atMs": 26540.000213675215,
+   "requestedAtMs": 26779.999786324785
+  },
+  {
+   "path": "media/break-lab-slice-rand.png",
+   "sha256": "5d82fa795e8bada794822c388099c74468e7372568b15f707164b8f2a6ce1056",
+   "plan": "# Capture with --fixture-loop: DOC_LOOP, an original one-second loop of four hits on the disposable\n# +Drive, loaded onto T1's own sample slot through the SRC page: SAMP, YES, the browser, YES.\nwait 1000\ntap STOP\npress TRK\ntap 1\nrelease TRK\ntap SRC\nwait 500\nturn D -1 100\nwait 500\ntap YES\nwait 800\ntap DOWN\nwait 200\ntap DOWN\nwait 300\ntap YES\nwait 3000\ntap NO\nwait 600\n# trigs on T1 by grid recording on the TRIG page\ntap TRIG\ntap RECORD\ntap 1\ntap 3\ntap 5\ntap 6\ntap 9\ntap 11\ntap 13\ntap 14\ntap RECORD\nwait 300\n# SETTINGS opens on the last submenu: go to the end, BREAK_LAB is the row above MIDI FX or the last\ntap GLOBAL\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\nwait 300\nsnap settings-row\ntap YES\nwait 500\nsnap open\n# SLICE: ORDER over 16 slices, RUN\nturn A -127 40\nwait 700\nturn A 1 40\ntap RIGHT\ntap RIGHT\ntap DOWN\nwait 800\nsnap slice-order\n# SLICE 2: LEN AUTO, REV 30 %, PTCH 2\ntap TRIG\nwait 300\nturn B -127 40\nwait 700\nturn B 1 40\nturn C 30 40\nturn D -127 40\nturn D 1 40\nturn D 1 40\nwait 800\nsnap slice2\n# SLICE again: RAND, the steps wait for its draw\ntap TRIG\nwait 300\nturn A 1 40\nwait 700\nturn A 1 40\nwait 800\nsnap slice-rand\n# a slice by hand: RECORD, hold TRIG 5, LEVEL\ntap RECORD\npress 5 300\nturn 9 1 120\nturn 9 1 120\nturn 9 1 120\nwait 400\nsnap hand-slice\nrelease 5 250\ntap RECORD\n# VIEW, LOCKS, TRACK\ntap LFO\nwait 800\nsnap view-page\ntap LFO\nwait 800\nsnap locks-page\ntap LFO\nwait 800\nsnap track-page\n",
+   "atMs": 28840.0,
+   "requestedAtMs": 29081.705555555556
+  },
+  {
+   "path": "media/break-lab-hand-slice.png",
+   "sha256": "ac013f0e591b29c03f373b443ecf46a2303768afb377f07e4c61928efa2142b9",
+   "plan": "# Capture with --fixture-loop: DOC_LOOP, an original one-second loop of four hits on the disposable\n# +Drive, loaded onto T1's own sample slot through the SRC page: SAMP, YES, the browser, YES.\nwait 1000\ntap STOP\npress TRK\ntap 1\nrelease TRK\ntap SRC\nwait 500\nturn D -1 100\nwait 500\ntap YES\nwait 800\ntap DOWN\nwait 200\ntap DOWN\nwait 300\ntap YES\nwait 3000\ntap NO\nwait 600\n# trigs on T1 by grid recording on the TRIG page\ntap TRIG\ntap RECORD\ntap 1\ntap 3\ntap 5\ntap 6\ntap 9\ntap 11\ntap 13\ntap 14\ntap RECORD\nwait 300\n# SETTINGS opens on the last submenu: go to the end, BREAK_LAB is the row above MIDI FX or the last\ntap GLOBAL\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\nwait 300\nsnap settings-row\ntap YES\nwait 500\nsnap open\n# SLICE: ORDER over 16 slices, RUN\nturn A -127 40\nwait 700\nturn A 1 40\ntap RIGHT\ntap RIGHT\ntap DOWN\nwait 800\nsnap slice-order\n# SLICE 2: LEN AUTO, REV 30 %, PTCH 2\ntap TRIG\nwait 300\nturn B -127 40\nwait 700\nturn B 1 40\nturn C 30 40\nturn D -127 40\nturn D 1 40\nturn D 1 40\nwait 800\nsnap slice2\n# SLICE again: RAND, the steps wait for its draw\ntap TRIG\nwait 300\nturn A 1 40\nwait 700\nturn A 1 40\nwait 800\nsnap slice-rand\n# a slice by hand: RECORD, hold TRIG 5, LEVEL\ntap RECORD\npress 5 300\nturn 9 1 120\nturn 9 1 120\nturn 9 1 120\nwait 400\nsnap hand-slice\nrelease 5 250\ntap RECORD\n# VIEW, LOCKS, TRACK\ntap LFO\nwait 800\nsnap view-page\ntap LFO\nwait 800\nsnap locks-page\ntap LFO\nwait 800\nsnap track-page\n",
+   "atMs": 30339.999786324785,
+   "requestedAtMs": 30560.65
+  },
+  {
+   "path": "media/break-lab-view-page.png",
+   "sha256": "4771389e32c211adf16fb52a31183c363ea33da6d2ffb93cd97ba91fec36cbf8",
+   "plan": "# Capture with --fixture-loop: DOC_LOOP, an original one-second loop of four hits on the disposable\n# +Drive, loaded onto T1's own sample slot through the SRC page: SAMP, YES, the browser, YES.\nwait 1000\ntap STOP\npress TRK\ntap 1\nrelease TRK\ntap SRC\nwait 500\nturn D -1 100\nwait 500\ntap YES\nwait 800\ntap DOWN\nwait 200\ntap DOWN\nwait 300\ntap YES\nwait 3000\ntap NO\nwait 600\n# trigs on T1 by grid recording on the TRIG page\ntap TRIG\ntap RECORD\ntap 1\ntap 3\ntap 5\ntap 6\ntap 9\ntap 11\ntap 13\ntap 14\ntap RECORD\nwait 300\n# SETTINGS opens on the last submenu: go to the end, BREAK_LAB is the row above MIDI FX or the last\ntap GLOBAL\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\nwait 300\nsnap settings-row\ntap YES\nwait 500\nsnap open\n# SLICE: ORDER over 16 slices, RUN\nturn A -127 40\nwait 700\nturn A 1 40\ntap RIGHT\ntap RIGHT\ntap DOWN\nwait 800\nsnap slice-order\n# SLICE 2: LEN AUTO, REV 30 %, PTCH 2\ntap TRIG\nwait 300\nturn B -127 40\nwait 700\nturn B 1 40\nturn C 30 40\nturn D -127 40\nturn D 1 40\nturn D 1 40\nwait 800\nsnap slice2\n# SLICE again: RAND, the steps wait for its draw\ntap TRIG\nwait 300\nturn A 1 40\nwait 700\nturn A 1 40\nwait 800\nsnap slice-rand\n# a slice by hand: RECORD, hold TRIG 5, LEVEL\ntap RECORD\npress 5 300\nturn 9 1 120\nturn 9 1 120\nturn 9 1 120\nwait 400\nsnap hand-slice\nrelease 5 250\ntap RECORD\n# VIEW, LOCKS, TRACK\ntap LFO\nwait 800\nsnap view-page\ntap LFO\nwait 800\nsnap locks-page\ntap LFO\nwait 800\nsnap track-page\n",
+   "atMs": 32365.135042735044,
+   "requestedAtMs": 32415.1358974359
+  },
+  {
+   "path": "media/break-lab-locks-page.png",
+   "sha256": "0a7dae3154f37633e07baac853132766f9e0ab8afee67003975184737a8e992b",
+   "plan": "# Capture with --fixture-loop: DOC_LOOP, an original one-second loop of four hits on the disposable\n# +Drive, loaded onto T1's own sample slot through the SRC page: SAMP, YES, the browser, YES.\nwait 1000\ntap STOP\npress TRK\ntap 1\nrelease TRK\ntap SRC\nwait 500\nturn D -1 100\nwait 500\ntap YES\nwait 800\ntap DOWN\nwait 200\ntap DOWN\nwait 300\ntap YES\nwait 3000\ntap NO\nwait 600\n# trigs on T1 by grid recording on the TRIG page\ntap TRIG\ntap RECORD\ntap 1\ntap 3\ntap 5\ntap 6\ntap 9\ntap 11\ntap 13\ntap 14\ntap RECORD\nwait 300\n# SETTINGS opens on the last submenu: go to the end, BREAK_LAB is the row above MIDI FX or the last\ntap GLOBAL\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\nwait 300\nsnap settings-row\ntap YES\nwait 500\nsnap open\n# SLICE: ORDER over 16 slices, RUN\nturn A -127 40\nwait 700\nturn A 1 40\ntap RIGHT\ntap RIGHT\ntap DOWN\nwait 800\nsnap slice-order\n# SLICE 2: LEN AUTO, REV 30 %, PTCH 2\ntap TRIG\nwait 300\nturn B -127 40\nwait 700\nturn B 1 40\nturn C 30 40\nturn D -127 40\nturn D 1 40\nturn D 1 40\nwait 800\nsnap slice2\n# SLICE again: RAND, the steps wait for its draw\ntap TRIG\nwait 300\nturn A 1 40\nwait 700\nturn A 1 40\nwait 800\nsnap slice-rand\n# a slice by hand: RECORD, hold TRIG 5, LEVEL\ntap RECORD\npress 5 300\nturn 9 1 120\nturn 9 1 120\nturn 9 1 120\nwait 400\nsnap hand-slice\nrelease 5 250\ntap RECORD\n# VIEW, LOCKS, TRACK\ntap LFO\nwait 800\nsnap view-page\ntap LFO\nwait 800\nsnap locks-page\ntap LFO\nwait 800\nsnap track-page\n",
+   "atMs": 33400.000213675215,
+   "requestedAtMs": 33615.17115384615
+  },
+  {
+   "path": "media/break-lab-track-page.png",
+   "sha256": "9afbbf45e466213388eb2f4f69a6a25076559e206e3f1f8dcba78c7cc9e8e395",
+   "plan": "# Capture with --fixture-loop: DOC_LOOP, an original one-second loop of four hits on the disposable\n# +Drive, loaded onto T1's own sample slot through the SRC page: SAMP, YES, the browser, YES.\nwait 1000\ntap STOP\npress TRK\ntap 1\nrelease TRK\ntap SRC\nwait 500\nturn D -1 100\nwait 500\ntap YES\nwait 800\ntap DOWN\nwait 200\ntap DOWN\nwait 300\ntap YES\nwait 3000\ntap NO\nwait 600\n# trigs on T1 by grid recording on the TRIG page\ntap TRIG\ntap RECORD\ntap 1\ntap 3\ntap 5\ntap 6\ntap 9\ntap 11\ntap 13\ntap 14\ntap RECORD\nwait 300\n# SETTINGS opens on the last submenu: go to the end, BREAK_LAB is the row above MIDI FX or the last\ntap GLOBAL\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\nwait 300\nsnap settings-row\ntap YES\nwait 500\nsnap open\n# SLICE: ORDER over 16 slices, RUN\nturn A -127 40\nwait 700\nturn A 1 40\ntap RIGHT\ntap RIGHT\ntap DOWN\nwait 800\nsnap slice-order\n# SLICE 2: LEN AUTO, REV 30 %, PTCH 2\ntap TRIG\nwait 300\nturn B -127 40\nwait 700\nturn B 1 40\nturn C 30 40\nturn D -127 40\nturn D 1 40\nturn D 1 40\nwait 800\nsnap slice2\n# SLICE again: RAND, the steps wait for its draw\ntap TRIG\nwait 300\nturn A 1 40\nwait 700\nturn A 1 40\nwait 800\nsnap slice-rand\n# a slice by hand: RECORD, hold TRIG 5, LEVEL\ntap RECORD\npress 5 300\nturn 9 1 120\nturn 9 1 120\nturn 9 1 120\nwait 400\nsnap hand-slice\nrelease 5 250\ntap RECORD\n# VIEW, LOCKS, TRACK\ntap LFO\nwait 800\nsnap view-page\ntap LFO\nwait 800\nsnap locks-page\ntap LFO\nwait 800\nsnap track-page\n",
+   "atMs": 34599.999786324785,
+   "requestedAtMs": 34815.20576923077
+  }
+ ]
+}
