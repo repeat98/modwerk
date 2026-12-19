@@ -1,5 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 #include <mk2/machines.h>
+#ifdef MODWERK_MACHINE_PACKAGES
+#include "../base/machine-packages.h"
+#endif
 
 const struct dt2_machine *dt2_machine_at(
     uint32_t type, const struct dt2_machine *const machines[DT2_MACHINE_COUNT])
@@ -13,6 +16,10 @@ const struct dt2_machine *dt2_machine_at(
             return machine->stands_for < DT2_MACHINE_FIRST ? machine : 0;
         }
     }
+#ifdef MODWERK_MACHINE_PACKAGES
+    extern const struct dt2_machine *const core_machines[DT2_MACHINE_COUNT];
+    if (machines == core_machines) return dt2_player_record(type);
+#endif
     return 0;
 }
 

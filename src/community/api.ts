@@ -152,13 +152,21 @@ export async function apiFetch(path: string, options: RequestInit = {}, expected
   }
   return result
 }
+export class CommunityApiError extends Error {
+  readonly status: number
+  constructor(status: number, message: string) {
+    super(message)
+    this.status = status
+  }
+}
+
 export async function api<T>(path: string, options: RequestInit = {}, expectedSession?: string): Promise<T> {
   const result = await apiFetch(path, options, expectedSession)
   let body: T & { error?: string }
   try { body = await result.json() as T & { error?: string } }
   // The Worker always answers in JSON, so anything else came from the network path, such as a Cloudflare error page.
   catch { throw new Error('The Modwerk community service sent an unexpected response (HTTP ' + result.status + '). Try again in a moment. Your local workspace still works.') }
-  if (!result.ok) throw new Error(body.error ?? 'The request could not be completed.')
+  if (!result.ok) throw new CommunityApiError(result.status, body.error ?? 'The request could not be completed.')
   return body
 }
 export function post<T>(path: string, body: unknown, method = 'POST') { return api<T>(path, { method, headers: { 'Content-Type':'application/json' }, body: JSON.stringify(body) }) }
