@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { sha } from '../../../vendor/elekloader/kit/src/bytes.ts'
+import { sha } from './bytes.ts'
 import { UploadSession } from '../elekloader/upload-session'
 import { UploadCommand, UploadPhase, UploadResult } from '../elekloader/upload-wire'
 import { ask, frameRows, get32, ident, LINK_HEADER, linkRequest, LinkError, mem, pack7 as linkPack7, parseLinkReply, readLog, screen, u32, unpack7, uploadTransport, UPLOAD_BASE, UPLOAD_BASE_TEXT, type LinkLine } from './dn2-link'
@@ -39,6 +39,14 @@ function unit(memory: Map<number, number>, log?: { at: number; size: number }): 
 const put = (memory: Map<number, number>, address: number, bytes: number[]) => bytes.forEach((b, i) => memory.set(address + i, b))
 const be = (value: number) => [value >>> 24, value >>> 16 & 0xff, value >>> 8 & 0xff, value & 0xff]
 
+function identityReply(body: number[]): LinkLine {
+  let reply: Uint8Array
+  return {
+    send(request) { reply = Uint8Array.from([...LINK_HEADER, request[6], request[7] | 0x40, 0, ...body, 0xf7]) },
+    async next() { return reply },
+  }
+}
+
 describe('the Digitone II link from the site', () => {
   it('builds requests and reads replies in the Rytm link\'s format', () => {
     expect(Array.from(linkRequest(5, 'ident'))).toEqual([0xf0, 0x7d, 0x4d, 0x57, 0x4c, 1, 5, 0x01, 0xf7])
@@ -56,6 +64,17 @@ describe('the Digitone II link from the site', () => {
     expect(Array.from(await mem(line, 0x47f00000, 6))).toEqual([0x2f, 0x0a, 0x45, 0xf9, 0x80, 0xff])
     await expect(mem(line, 0x0, 4)).rejects.toThrow('out of range')
     await expect(ask(line, 'mem', [0x40000000])).rejects.toBeInstanceOf(LinkError)
+  })
+
+  it.each([4, 9, 12, 14])('accepts a complete IDENT with %i words', async count => {
+    const words = [1, 7, 0, 300, 1, 0, 3, 40, 0, 1, 0x1bf3c432, 0x47feffbc, 2, 17]
+    const identity = await ident(identityReply(words.slice(0, count).flatMap(u32)))
+    expect(identity).toEqual({ version: 1, received: 7, dropped: 0, ticks: 300,
+      ...(count >= 9 ? { armed: true, person: false } : {}), ...(count >= 12 ? { bootStatus: 1 } : {}) })
+  })
+
+  it.each([0, 15, 19, 21, 69])('rejects an incomplete IDENT with %i bytes', async length => {
+    await expect(ident(identityReply(Array<number>(length).fill(0)))).rejects.toBeInstanceOf(LinkError)
   })
 
   it('reads the frame on the screen through its pointer', async () => {

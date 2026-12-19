@@ -1,0 +1,60 @@
+{
+ "firmware": "1.40C",
+ "moduleVersion": "0.1.0-experimental",
+ "hardware": true,
+ "model": "MKII",
+ "capturedOn": "2026-12-08",
+ "capturedBy": "repeat98",
+ "method": "hardware",
+ "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
+ "baseIdentity": "17abd3e0dc9f9dbb46d0f2e89bdbaaa8239e291c597776fe04b7a44b27bd2037",
+ "packageSha256": "1e785be84554e98f4e00cb0339d49b6107ac4369e0d1aabc2c447c75795d1a4f",
+ "sourceRevision": "ffa27b89e569579e793b7ea38057172f8c9ce1dc",
+ "sourceDirty": true,
+ "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 17abd3e0 of Modwerk base 0.8.5 (imageSha256 is that twin's MAIN image; nothing flashed). Spectrum ran alone as a 150-second RAM trial of package 1e785be8, the one the test procedure ran, built from ffa27b89e with the pull request's uncommitted draft changes; the trial rolled back. Picked on track 2 of pattern C02 by keys (the session's pickid step, which turns LEVEL in the chooser and presses YES), then FUNC + FX2 for SETUP and FX2 for the page, then the same on FX1. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones.",
+ "palette": {
+  "on": [
+   24,
+   24,
+   24
+  ],
+  "off": [
+   255,
+   255,
+   255
+  ]
+ },
+ "plan": [
+  "pickid:T2:FX2",
+  "FUNC+FX2",
+  "capture spectrum-fx2-setup.png",
+  "FX2",
+  "capture spectrum-fx2-page.png",
+  "pickid:T2:FX1",
+  "FUNC+FX1",
+  "capture spectrum-fx1-setup.png"
+ ],
+ "images": [
+  {
+   "path": "spectrum-fx2-setup.png",
+   "sha256": "d870ac626a8cb00c3b4169774ace3cf9454b1593a278e6319e35676503fd2928",
+   "scale": 2,
+   "page": "FX2 SETUP (effect chooser)",
+   "state": "Select an audio track, hold FUNC and press FX2, turn LEVEL to Spectrum and press YES. Its SETUP page holds MODE (LADR, SEM, ISO) and SHPE, which reads --- outside SEM."
+  },
+  {
+   "path": "spectrum-fx2-page.png",
+   "sha256": "6f5a72c471f44ebd3443dab2069f00365fdf81af462557d559548b1996253d46",
+   "scale": 2,
+   "page": "FX2",
+   "state": "Press FX2 for its page. FREQ (A) and RES (B) set the cutoff and resonance, ENV (C) moves the cutoff with the input, LDP (D) and LSP (E) set the LFO's depth and speed, WDTH (F) the stereo width."
+  },
+  {
+   "path": "spectrum-fx1-setup.png",
+   "sha256": "0da79d40dada6a83efe481e269620a6bedc0b2a89871832e0a100edbe6c84e1b",
+   "scale": 2,
+   "page": "FX1 SETUP (effect chooser)",
+   "state": "It fits FX1 too: FUNC + FX1, LEVEL to Spectrum, YES."
+  }
+ ]
+}

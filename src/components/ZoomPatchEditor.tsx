@@ -3,6 +3,7 @@ import { zoomControlChoices } from '../devices/zoom-control-choices'
 import { zoomPatchModule, type ZoomEffect } from '../devices/zoom-effects'
 import type { ZoomFile, ZoomLink, ZoomPatchEffect } from '../engine/zoom/zoom-link'
 import { PATCH_NAME_LENGTH, PATCH_PROGRAMS, PATCH_SLOTS, cleanPatchName, isAddedEffect, zoomPatchParameterMax, type ZoomCurrentPatch, type ZoomPatchChange, type ZoomPatchSlot } from '../engine/zoom/zoom-protocol'
+import { zoomCabinetLabel, zoomStartValues } from '../engine/zoom/zoom-effect-controls'
 import { useZoomLink } from '../hooks/useZoomLink'
 import { ZoomParameterInput } from './ZoomParameterInput'
 
@@ -14,7 +15,8 @@ const withoutSlot = (changes: Record<string, ZoomPatchChange>, slot: number) =>
   Object.fromEntries(Object.entries(changes).filter(([key]) => !key.startsWith(slot + ':')))
 
 /**
- * The pedal page's Editor (ZoomHub.tsx): the MS-70CDR's active patch, read without changing it. Knobs in the slots
+ * The pedal page's Editor (ZoomHub.tsx): the active patch of an MS-70CDR, or of an MS-50G on Zoom's 3.10 (the same
+ * edit buffer layout), read without changing it. Knobs in the slots
  * the pedal takes a live knob message for (liveSlots) move on the pedal as they turn; every other change (the other
  * slots' knobs, on/off, a slot's effect, the name) is staged and sent with Apply. Save stores the edit buffer into a
  * program, asking before it overwrites another patch; Read all lists the fifty and opens any of them.
@@ -26,13 +28,16 @@ export function ZoomPatchEditor({ link, files, listed, busy, writable, confirmMo
   busy: boolean
   writable: boolean
   /** The first write on a connection asks for the model printed on the pedal (ZoomHub's printedModel): another pedal
-   * running MIDISTOMP answers as an MS-70CDR, and its patches must not get this one's layout. False: write nothing. */
+   * running MIDISTOMP answers as an MS-70CDR, and its patches must not get this one's layout. False: write nothing.
+   * On the MS-50G it asks the same, naming the MS-50G. */
   confirmModel?: () => boolean
   inventoryError?: string
   onRetryInventory: () => void
 }) {
   const { program } = useZoomLink(link)
   const [request, setRequest] = useState(0)
+  // Bumped by Read effects again: the link has forgotten the headers and knobs it kept, so read them from the pedal.
+  const [effectsRequest, setEffectsRequest] = useState(0)
   const [result, setResult] = useState<PatchRead>()
   const [effects, setEffects] = useState<EffectRead>()
   const [changes, setChanges] = useState<Record<string, ZoomPatchChange>>({})
@@ -47,10 +52,25 @@ export function ZoomPatchEditor({ link, files, listed, busy, writable, confirmMo
   // Applied to the edit buffer and not saved since: with Auto Save off, the pedal drops them when another patch is chosen.
   const [unsaved, setUnsaved] = useState(false)
   const own = useRef(false), seen = useRef(program)
+  // The patch the page knows is at link's program (it opened, saved or found it). A patch chosen on the pedal sends
+  // nothing over USB (MS-70CDR, MIDISTOMP 2.0.4, 30 November 2026), so a read showing another name means the number is stale.
+  const known = useRef<{ program: number; name?: string } | undefined>(undefined)
+  const know = (name: string) => { const at = link.getState().program; known.current = at === undefined ? undefined : { program: at, name } }
   useEffect(() => {
     let active = true
     void link.currentPatch().then(
-      patch => { if (active) setResult({ request, patch }) },
+      patch => {
+        if (!active) return
+        setResult({ request, patch })
+        const was = known.current
+        // A program change from the pedal said the number; this read gives its name.
+        if (was && was.name === undefined) { if (link.getState().program === was.program) known.current = { program: was.program, name: patch.name } }
+        else if (was && link.getState().program === was.program && patch.name !== was.name) {
+          known.current = undefined
+          link.forgetProgram()
+          setNotice({ text: 'The pedal is playing a different patch from patch ' + (was.program + 1) + ', and it doesn’t say which. Open one from the list below, or read all 50.' })
+        }
+      },
       (failure: Error) => { if (active) setResult({ request, error: failure.message }) },
     )
     return () => { active = false }
@@ -70,7 +90,7 @@ export function ZoomPatchEditor({ link, files, listed, busy, writable, confirmMo
       (failure: Error) => { if (active) setEffects({ key: effectKey, error: failure.message }) },
     )
     return () => { active = false }
-  }, [link, effectKey, files])
+  }, [link, effectKey, files, effectsRequest])
 
   const reset = () => { setChanges({}); setPicked({}); setChoosing(undefined) }
   // A patch chosen on the pedal itself: read it (edits not applied belonged to the other one). This page's own
@@ -81,6 +101,7 @@ export function ZoomPatchEditor({ link, files, listed, busy, writable, confirmMo
     if (program === seen.current) return
     seen.current = program
     if (program === undefined) return
+    known.current = { program }
     setChanges({}); setPicked({}); setChoosing(undefined)
     setSaveTo(undefined)
     setUnsaved(false)
@@ -123,6 +144,8 @@ export function ZoomPatchEditor({ link, files, listed, busy, writable, confirmMo
     setResult({ request, patch: applied })
     reset()
     setUnsaved(true)
+    if (known.current) know(applied.name)
+    return applied
   }
   const apply = () => {
     if (!patch || !pending.length || editingDisabled || !confirmModel()) return
@@ -135,9 +158,10 @@ export function ZoomPatchEditor({ link, files, listed, busy, writable, confirmMo
     if (!patch || target === undefined || editingDisabled) return
     if (!confirmModel() || (target !== program && !window.confirm('Save over patch ' + (target + 1) + (names?.[target] ? ', ' + names[target] : '') + '?'))) return
     void runOwn('Saving…', async () => {
-      if (pending.length) await applyPending()
-      const saved = await link.savePatch(target)
+      const shown = (pending.length ? await applyPending() : undefined) ?? patch
+      const saved = await link.savePatch(target, shown)
       setResult({ request, patch: saved })
+      know(saved.name)
       setNames(list => list && Object.assign([...list], { [target]: saved.name }))
       setSaveTo(undefined)
       setUnsaved(false)
@@ -151,6 +175,7 @@ export function ZoomPatchEditor({ link, files, listed, busy, writable, confirmMo
       const list: (string | undefined)[] = Array(PATCH_PROGRAMS).fill(undefined)
       const { patches, program: back } = await link.readPatches((at, read) => { list[at] = read?.name; setNames([...list]) })
       setNames(patches.map(read => read?.name))
+      if (back !== undefined && patch) know(patch.name)
       // No program change said where the buffer came from, and it matches none of the fifty: it was changed, and is kept.
       if (back === undefined) setNotice({ text: 'The pedal didn’t say which patch it was on, and its changes match none of the 50, so they’re kept but not saved. Choose where to save them.' })
     })
@@ -160,6 +185,7 @@ export function ZoomPatchEditor({ link, files, listed, busy, writable, confirmMo
     if (losing && !window.confirm('Open patch ' + (at + 1) + ' and lose the ' + losing + '?')) return
     void runOwn('Opening…', async () => {
       const opened = await link.openPatch(at)
+      know(opened.name)
       reset()
       setSaveTo(undefined)
       setUnsaved(false)
@@ -194,7 +220,7 @@ export function ZoomPatchEditor({ link, files, listed, busy, writable, confirmMo
     if (!file) return setNotice({ text: name + ' is in the effect list but not on the pedal. Read the pedal again.', error: true })
     try {
       const entry = await link.slotEffect(file)
-      const values = Array.from({ length: 9 }, (_, p) => Math.min(entry.controls?.parameters[p]?.default ?? 0, zoomPatchParameterMax(index, p)))
+      const values = zoomStartValues(entry.controls, index)
       const { gid, fxid } = entry.file.effect!
       setPicked(now => ({ ...now, [index]: entry }))
       setChanges(current => ({ ...withoutSlot(current, index), [index + ':effect']: { slot: index, gid, fxid, values } }))
@@ -240,7 +266,8 @@ export function ZoomPatchEditor({ link, files, listed, busy, writable, confirmMo
         const documented = catalogControls?.[parameter], label = documented?.name ?? control.name
         const max = Math.min(control.max, zoomPatchParameterMax(slot.index, parameter))
         const choices = module && catalogControls && zoomControlChoices(module.platform.effectId.fxid, control.name, max, documented?.labels)
-        if (max === 0 || value > max) return <div key={key} className="zoom-parameter"><span>{label}</span><span>{documented?.labels?.[value] ?? value}</span></div>
+        const shown = control.kind === 'cabinet' ? zoomCabinetLabel(name, control, value) : documented?.labels?.[value] ?? value
+        if (max === 0 || value > max) return <div key={key} className="zoom-parameter"><span>{label}</span><span>{shown}</span></div>
         return <ZoomParameterInput key={key} name={label} value={value} max={max} choices={choices} disabled={editingDisabled}
           onChange={next => newEffect ? stage(key, { slot: slot.index, parameter, value: next }, next === slot.values[parameter]) : turn(slot, parameter, next)} />
       })}</div> : catalogControls?.length ? <dl>{catalogControls.slice(0, slot.values.length).map((control, index) =>
@@ -263,13 +290,19 @@ export function ZoomPatchEditor({ link, files, listed, busy, writable, confirmMo
   return <>
     <div className="zoom-patch-head">
       <h2 className="hub-view-title">{patch?.name || 'Active patch'}</h2>
-      {program !== undefined && <span className="subtle zoom-patch-number">Patch {program + 1}</span>}
+      {program !== undefined ? <span className="subtle zoom-patch-number">Patch {program + 1}</span>
+        : patch && <span className="subtle zoom-patch-number" title="A patch chosen on the pedal doesn’t tell this page. Open one from the list below, or read all 50.">Patch number unknown</span>}
       <button type="button" className="button button-quiet" disabled={busy || !!working || !read || waiting} onClick={() => {
         if (inventoryError) onRetryInventory()
         reset()
         setNotice(undefined)
         setRequest(n => n + 1)
       }} title={pending.length ? 'Discard unapplied edits and reread the patch' : undefined}>Refresh patch</button>
+      <button type="button" className="text-button" disabled={busy || !!working || !read || waiting} onClick={() => {
+        link.forgetEffects()
+        setEffects(undefined)
+        setEffectsRequest(n => n + 1)
+      }} title="The effects' names and knobs are kept in this browser after the first read. Read them from the pedal again if another tool replaced an effect file.">Read effects again</button>
     </div>
     {readError && <p role="alert" className="hub-error">{readError}</p>}
     {notice && <p role={notice.error ? 'alert' : 'status'} className={notice.error ? 'hub-error' : 'hub-empty'}>{notice.text}</p>}
@@ -301,7 +334,7 @@ export function ZoomPatchEditor({ link, files, listed, busy, writable, confirmMo
         <div className="zoom-patch-cards">{slotViews}</div>
       </>}
     {patch && writable && <p className="hub-cell-note">Knobs in slots 1{live > 1 ? '–' + live : ''} move on the pedal as you turn them{live < PATCH_SLOTS ? '; the other slots’ knobs, and every other change, wait for Apply' : '; every other change waits for Apply'}. Save stores the patch as the pedal has it.</p>}
-    {patch?.slots.length ? !writable && <p className="hub-empty">Patch editing is available on Zoom 2.10, MIDISTOMP 2.0.1 and 2.0.4 or later, and development build D004.</p> : null}
+    {patch?.slots.length ? !writable && <p className="hub-empty">Patch editing is available on Zoom 2.10, MIDISTOMP 2.0.1 and 2.0.4 or later, and development build D004, or the MS-50G with Zoom 3.10.</p> : null}
     <section className="zoom-patch-programs" aria-label="Patches on the pedal">
       <div className="zoom-patch-head">
         <h3>Patches on the pedal</h3>

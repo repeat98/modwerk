@@ -1,3 +1,4 @@
+import { postPage } from './forum-pagination'
 import type { Database, Env } from './platform'
 import { COMMUNITY_MODULES, communityModule } from '../src/community/modules'
 import { SYSTEM_AUTHOR } from './module-threads'
@@ -9,7 +10,6 @@ import type { ProfileLinks } from '../src/community/profile-links'
 const PUBLIC_MEMBER = "u.email_verified=1 AND u.suspended=0 AND u.username IS NOT NULL AND NOT EXISTS(SELECT 1 FROM social_pending_accounts s WHERE s.user_id=u.id)"
 /** The opening post is the thread itself; everything after it is a reply. */
 const REPLY = 'p.id<>(SELECT first.id FROM forum_posts first WHERE first.thread_id=t.id ORDER BY first.created_at,first.rowid LIMIT 1)'
-const PAGE = '(SELECT CAST(COUNT(*)/30 AS INTEGER) FROM forum_posts preceding WHERE preceding.thread_id=t.id AND (preceding.created_at<p.created_at OR (preceding.created_at=p.created_at AND preceding.rowid<p.rowid))) AS page'
 /** A claim confirmed on both sides: the reviewed catalog lists the GitHub handle and the holder verified it with GitHub. */
 export const CONFIRMED = 'm.revoked=0 AND d.suspended=0 AND d.github_id IS NOT NULL AND lower(d.github_login)=lower(m.github_login)'
 
@@ -20,12 +20,12 @@ export function maintainerColumn(moduleId: string | null) {
   const module = moduleId ? communityModule(moduleId) : undefined
   if (!module?.maintainers.length) return { sql: '0', values: [] as string[] }
   const handles = module.maintainers.map(login => login.toLowerCase())
-  return { sql: `EXISTS(SELECT 1 FROM module_maintainers m JOIN users d ON d.id=m.user_id WHERE m.module_id=? AND ${CONFIRMED} AND lower(m.github_login) IN (${handles.map(() => '?').join(',')}) AND (d.id=p.user_id OR EXISTS(SELECT 1 FROM auth_accounts g WHERE g.userId=p.user_id AND g.providerId='github' AND g.accountId=d.github_id)))`, values: [module.id, ...handles] }
+  return { sql: `EXISTS(SELECT 1 FROM module_maintainers m JOIN users d ON d.id=m.user_id WHERE m.module_id=? AND ${CONFIRMED} AND lower(m.github_login) IN (${handles.map(() => '?').join(',')}) AND (d.id=p.user_id OR EXISTS(SELECT 1 FROM member_developers l WHERE l.member_id=p.user_id AND l.developer_id=d.id)))`, values: [module.id, ...handles] }
 }
 
 /** Catalog modules a member maintains through a confirmed claim, by their own identity or their GitHub sign-in. */
 export async function maintainedByMember(db: Database, userId: string) {
-  const rows = (await db.prepare(`SELECT m.module_id,m.github_login FROM module_maintainers m JOIN users d ON d.id=m.user_id WHERE ${CONFIRMED} AND (d.id=? OR EXISTS(SELECT 1 FROM auth_accounts g WHERE g.userId=? AND g.providerId='github' AND g.accountId=d.github_id))`).bind(userId, userId).all<{ module_id: string; github_login: string }>()).results
+  const rows = (await db.prepare(`SELECT m.module_id,m.github_login FROM module_maintainers m JOIN users d ON d.id=m.user_id WHERE ${CONFIRMED} AND (d.id=? OR EXISTS(SELECT 1 FROM member_developers l WHERE l.member_id=? AND l.developer_id=d.id))`).bind(userId, userId).all<{ module_id: string; github_login: string }>()).results
   return COMMUNITY_MODULES.filter(module => rows.some(row => row.module_id === module.id && module.maintainers.some(login => login.toLowerCase() === row.github_login.toLowerCase())))
     .map(module => ({ id: module.id, name: module.name, machine: module.machine, href: module.href }))
 }
@@ -41,7 +41,7 @@ export async function memberProfile(db: Database, username: string, env?: Env) {
     FROM users u WHERE u.username=? AND ${PUBLIC_MEMBER}`).bind(username).first<ProfileRow>()
   if (!row) return null
   const [recentReplies, maintains, badges] = await Promise.all([
-    db.prepare(`SELECT p.id,p.thread_id,p.created_at,substr(p.body,1,220) AS excerpt,t.title,${PAGE} FROM forum_posts p JOIN forum_threads t ON t.id=p.thread_id WHERE p.user_id=? AND p.hidden=0 AND t.hidden=0 AND ${REPLY} ORDER BY p.created_at DESC,p.rowid DESC LIMIT 6`).bind(row.id).all(),
+    db.prepare(`SELECT p.id,p.thread_id,p.created_at,substr(p.body,1,220) AS excerpt,t.title,${postPage()} AS page FROM forum_posts p JOIN forum_threads t ON t.id=p.thread_id WHERE p.user_id=? AND p.hidden=0 AND t.hidden=0 AND ${REPLY} ORDER BY p.created_at DESC,p.rowid DESC LIMIT 6`).bind(row.id).all(),
     maintainedByMember(db, row.id), contributionBadges(db, [row.id], env),
   ])
   const { username: name, displayName, bio, avatar, memberSince, threads, replies, likesReceived, reports, instagramUrl, soundcloudUrl, bandcampUrl } = row
@@ -56,7 +56,7 @@ export async function forumHighlights(db: Database, now = Date.now()) {
   const since = new Date(now - 30 * 86400000).toISOString().slice(0, 19).replace('T', ' ')
   const author = `u.suspended=0 AND u.username IS NOT NULL AND p.user_id<>'${SYSTEM_AUTHOR}'`
   const [posts, members, newest] = await Promise.all([
-    db.prepare(`SELECT p.id,p.thread_id,p.created_at,substr(p.body,1,160) AS excerpt,u.username,u.avatar_id AS avatar,t.title,COALESCE(t.section,t.category) AS category,(SELECT COUNT(*) FROM forum_reactions r WHERE r.post_id=p.id) AS likes,${PAGE}
+    db.prepare(`SELECT p.id,p.thread_id,p.created_at,substr(p.body,1,160) AS excerpt,u.username,u.avatar_id AS avatar,t.title,COALESCE(t.section,t.category) AS category,(SELECT COUNT(*) FROM forum_reactions r WHERE r.post_id=p.id) AS likes,${postPage()} AS page
       FROM forum_posts p JOIN forum_threads t ON t.id=p.thread_id JOIN users u ON u.id=p.user_id
       WHERE p.hidden=0 AND t.hidden=0 AND p.created_at>=? AND ${author} AND EXISTS(SELECT 1 FROM forum_reactions r WHERE r.post_id=p.id)
       ORDER BY likes DESC,p.created_at DESC,p.rowid DESC LIMIT 3`).bind(since).all(),

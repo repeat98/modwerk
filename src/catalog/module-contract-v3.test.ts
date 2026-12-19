@@ -5,7 +5,7 @@ import { resolve } from 'node:path'
 import MACHINES from '../devices/machines.generated.json'
 import type { MachineProfile } from '../devices/machine-contract'
 import { LIBRARY_CATEGORIES, libraryClassification } from './library-classification'
-import { MODULE_V3_CATEGORIES, compareCoreVersions, parseElemodBuild, parseModwerkModule, requireModwerkPublication, type ModwerkModule } from './module-contract-v3'
+import { MODULE_V3_CATEGORIES, compareCoreVersions, digiReleaseWaiver, parseElemodBuild, parseElemodDependency, parseModwerkModule, requireDigiReleaseWaiver, requireModwerkPublication, type DigiReleaseWaivers, type ModwerkModule } from './module-contract-v3'
 
 const machines = MACHINES as MachineProfile[]
 const template = (machine = 'digitakt') => JSON.parse(readFileSync(resolve('sdk/templates/elemod/modwerk.module.json'), 'utf8')
@@ -50,11 +50,41 @@ describe('module contract v3', () => {
     }
   })
 
+  it('publishes an emulator-tested version with retained captures only under the owner’s waiver for that exact package', () => {
+    const value = published() as ReturnType<typeof template>
+    const steps = ['Select PROOF.', 'Move a control.', 'Play and stop the pattern.']
+    value.version = '0.1.1-experimental'
+    value.presentation.usage = steps
+    value.tests.documentation = { tutorial: { title: 'Quick tutorial', steps }, screenshots: ['media/location.png'], captureRecord: 'media/capture.json', retainedUiVersion: '0.1.0-experimental' }
+    value.media[1].capture.type = 'emulator'
+    value.evidence = { tier: 'emulator', moduleVersion: '0.1.1-experimental', sourceSha256: sha, reports: ['TESTING.md'], hardware: null, verifiedBy: null }
+    const document = parse(value), pkg = 'b'.repeat(64)
+    const waivers: DigiReleaseWaivers = { approvedBy: 'repeat98', modules: { 'digitakt/proof': { version: '0.1.1-experimental', approvedOn: '2026-12-19', packageSha256: pkg, waived: ['author-hardware', 'current-version-screenshots'], retainedUiVersion: '0.1.0-experimental', ownerStatement: 'Release without a hardware test.' } } }
+    const pin = digiReleaseWaiver(document, waivers, pkg)
+    expect(() => requireDigiReleaseWaiver(document, pin)).not.toThrow()
+    expect(() => requireModwerkPublication(document, undefined, pin)).not.toThrow()
+    // Without the waiver, or with one for another package or version, both gates hold.
+    for (const other of [digiReleaseWaiver(document, undefined, pkg), digiReleaseWaiver(document, waivers, 'c'.repeat(64)), digiReleaseWaiver({ ...document, version: '0.1.2-experimental' }, waivers, pkg), digiReleaseWaiver(document, { ...waivers, approvedBy: 'someone' }, pkg)]) {
+      expect(other).toBeNull()
+      expect(() => requireDigiReleaseWaiver(document, other)).toThrow('retainedUiVersion')
+      expect(() => requireModwerkPublication(document, undefined, other)).toThrow('author-hardware')
+    }
+    // A waiver that keeps the hardware test still needs current captures, and claims no hardware.
+    const hardwareOnly = digiReleaseWaiver(document, { ...waivers, modules: { 'digitakt/proof': { ...waivers.modules['digitakt/proof'], waived: ['author-hardware'], retainedUiVersion: undefined } } }, pkg)
+    expect(() => requireDigiReleaseWaiver(document, hardwareOnly)).toThrow('retainedUiVersion')
+    expect(() => requireDigiReleaseWaiver({ ...document, evidence: { ...document.evidence, tier: 'author-hardware' } } as ModwerkModule, pin)).toThrow('claims no hardware')
+    // Captures from this version or a later one are not retained captures.
+    for (const later of ['0.1.1-experimental', '0.2.0']) {
+      const invalid = structuredClone(value); invalid.tests.documentation.retainedUiVersion = later; invalid.media[1].capture.moduleVersion = later
+      expect(() => parse(invalid)).toThrow('earlier')
+    }
+  })
+
   it('accepts the SDK template as an unpublished draft', () => {
     const document = parse(template())
     expect(document).toMatchObject({ machine: 'digitakt', exclusive: false, maintainers: ['example-author'], evidence: { tier: 'none' } })
     expect(() => requireModwerkPublication(document)).toThrow('measure the module’s memory')
-    expect(parseElemodBuild(JSON.parse(readFileSync(resolve('sdk/templates/elemod/build.json'), 'utf8').replace('__RELEASE__', '1.54')), document).subscribe).toEqual([{ event: 'ev_draw', fn: 'mod_draw', order: 50 }])
+    expect(parseElemodBuild(JSON.parse(readFileSync(resolve('sdk/templates/elemod/build.json'), 'utf8').replace('__RELEASE__', '1.54')), document).subscribe).toEqual([{ event: 'ev_draw', fn: '__SYMBOL___draw', order: 50 }])
   })
 
   it('can display every manifest category in the library, including standalone firmware', () => {
@@ -80,11 +110,29 @@ describe('module contract v3', () => {
     expect(() => parse({ ...value, evidence: { ...value.evidence, verifiedBy: 'repeat98' } })).toThrow('only owner-verified')
   })
 
+  it('lets a framework name an older core than its machine\'s', () => {
+    const digitakt = machines.find(machine => machine.id === 'digitakt')!
+    const document = JSON.parse(readFileSync(resolve('sdk/digitakt/dependencies/dt-support/dependency.json'), 'utf8'))
+    expect(parseElemodDependency(document, digitakt).platform.core).toBe('2.1')
+    const platform = { ...document.document.platform }
+    delete platform.core
+    expect(parseElemodDependency({ ...document, document: { ...document.document, platform } }, digitakt).platform.core).toBe(digitakt.sdk!.core!.version)
+    expect(() => parseElemodDependency({ ...document, document: { ...document.document, platform: { ...platform, core: 'new' } } }, digitakt)).toThrow('core release')
+  })
+
+  it('preserves zero, unknown and absent Kit data declarations', () => {
+    const value = template()
+    expect(parse(value).resources.kitDataBytes).toBeUndefined()
+    expect(parse({ ...value, resources: { ...value.resources, kitDataBytes: 0 } }).resources.kitDataBytes).toBe(0)
+    expect(parse({ ...value, resources: { ...value.resources, kitDataBytes: null } }).resources.kitDataBytes).toBeNull()
+    expect(() => parse({ ...value, resources: { ...value.resources, kitDataBytes: -1 } })).toThrow('module.resources.kitDataBytes')
+  })
+
   it('checks the module against its machine profile', () => {
     expect(() => parse({ ...template(), machine: 'syntakt' })).toThrow('no SDK yet')
     expect(() => parse({ ...template(), machine: 'octatrack' })).toThrow('octabam')
     expect(() => parse({ ...template(), compatibility: { ...template().compatibility, releases: ['1.30'] } })).toThrow('not a Digitakt OS release')
-    expect(() => parse({ ...template(), resources: { ...template().resources, memoryBytes: 200000 } })).toThrow('exceed the Digitakt budget')
+    expect(() => parse({ ...template(), resources: { ...template().resources, memoryBytes: 300000 } })).toThrow('exceed the Digitakt budget')
     expect(() => parse({ ...template(), platform: { ...template().platform, core: '9.0' } })).toThrow('newer than the machine’s core')
   })
 
@@ -170,6 +218,12 @@ describe('module contract v3, zdl (Zoom effect files)', () => {
     expect(with_(value => { value.platform.file = 'LoopLonger.ZDL' })).toThrow('at most 8 letters')
     expect(with_(value => { value.platform.effectId.fxid = 1000 })).toThrow('local IDs')
     expect(with_(value => { value.platform.effectId.fxid = 409 })).toThrow('Spool.ZDL and TEcho4.ZDL')
+    expect(with_(value => { value.platform.effectId.fxid = 490 })).toThrow('Matujuice’s effects')
+    expect(with_(value => { value.platform.effectId.fxid = 501 })).toThrow('Matujuice’s effects')
+    expect(with_(value => { value.id = 'carillon'; value.platform.effectId.fxid = 492 })).toThrow('Matujuice’s effects')
+    expect(with_(value => { value.id = 'carillon'; value.platform.effectId.fxid = 497 })).not.toThrow()
+    expect(with_(value => { value.platform.effectId.fxid = 484 })).not.toThrow()
+    expect(with_(value => { value.author.github = value.maintainers[0] = 'matujuice'; value.platform.effectId.fxid = 490 })).not.toThrow()
     expect(with_(value => { value.platform.effectVersion = '3' })).toThrow('version in the file')
     expect(with_(value => { value.platform.binary.bytes = 40000; value.resources.memoryBytes = 40000 })).toThrow('at most 32126 bytes')
     expect(with_(value => { value.resources.memoryBytes = 2048 })).toThrow('the effect file’s size')

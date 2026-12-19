@@ -1,0 +1,1 @@
+The agent board no longer stops your work: a missing claim, being signed out or someone else's claim on a module is now a note in `module:new`, `module:doctor`, `pr:ready` and CI. Only a hook, migration, machine or filter number someone else holds still fails. A similar idea under another id is yours to build without waiting for its holder's answer.

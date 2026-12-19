@@ -1,0 +1,289 @@
+{
+  "schemaVersion": 2,
+  "id": "track-trig-mode",
+  "key": "TRACK TRIG MODE",
+  "name": "Track Trig Mode",
+  "version": "0.1.0-experimental",
+  "category": "machines",
+  "author": {
+    "github": "Hteah",
+    "name": "Hteah",
+    "contributors": [
+      {
+        "github": "8thmyth",
+        "name": "8thmyth"
+      }
+    ],
+    "credits": [
+      "Hteah: the module, from Hteah/ot-mods (MIT, (c) 2026 Hteah): per-track trig modes, the project line, the battery-RAM table and its MKI tests.",
+      "8thmyth: octabam PR preparation, test remix and the octabam gate (verify_track_trig_mode.py).",
+      "Modwerk: port to the Modwerk base's project and bank-load hooks; the SCALE QUANTIZER shim dropped."
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "Trig mode per track",
+    "family": "Trig modes",
+    "summary": "Each audio track keeps its own CHROMATIC, SLOTS or SLICES trig mode, saved with the project.",
+    "overview": "Pick CHROMATIC, SLOTS or SLICES on a track and that track keeps it: change track and the trig keys switch to that track's own mode. TRACKS, QUICK MUTE and DELAY CONTROL stay global. The modes are saved with the project as a comment line stock skips, and survive a power cycle.",
+    "highlights": [
+      "Per-track CHROMATIC, SLOTS or SLICES, picked with the stock FUNC + UP / DOWN.",
+      "TRACKS, QUICK MUTE and DELAY CONTROL stay global, as on stock.",
+      "Saved with the project; a saved project still loads on the stock OS."
+    ],
+    "usage": [
+      "On an audio track, hold FUNC and press UP or DOWN to pick CHROMATIC, SLOTS or SLICES: that track keeps it.",
+      "Change track: the trig keys switch to the new track's own mode. A track you never set takes whatever mode is showing.",
+      "TRACKS, QUICK MUTE and DELAY CONTROL stay global; stepping out of one lands on the track's own mode.",
+      "SAVE PROJECT keeps the modes; they also come back after a power cycle."
+    ]
+  },
+  "controls": [],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "Audio tracks",
+    "conflicts": [],
+    "uiClaims": [],
+    "limitations": [
+      "Audio tracks only: MIDI trig modes are untouched.",
+      "OS 1.40C. This Modwerk build has not been run in the emulator or on a unit yet.",
+      "The #TRIG_MODES= line now sits among the settings lines instead of right before [/SETTINGS]; stock skips it either way."
+    ],
+    "effectId": null
+  },
+  "resources": {
+    "recorded": "2026-12-07",
+    "storage": {
+      "label": "ColdFire code",
+      "display": "556 bytes",
+      "value": null,
+      "unit": "see display",
+      "method": "static",
+      "conditions": "The USB package c675513f, as built for the unit run on 7 December 2026: 556 bytes of ColdFire code and data, no bss. Each track's mode takes 8 bytes of battery RAM (0x100f85e8, listed in battery-ram.json) and one #TRIG_MODES line in the project file.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "ColdFire worst event",
+      "display": "2320 cycles/event",
+      "value": null,
+      "unit": "see display",
+      "method": "emulator",
+      "conditions": "perf:audit record: worst event 2320 cycles of a 26600000-cycle deadline. On the UI and card tasks; no frame-interrupt work.",
+      "source": "evidence/performance.json"
+    },
+    "cpuPrice": {
+      "value": 0,
+      "unit": "percent-of-frame",
+      "measure": "frame-interrupt",
+      "tool": "npm run device:price -- --write",
+      "date": "2026-12-07",
+      "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); base development twin 17abd3e0 of base 0.8.5, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 42.9 % before, 42.9 % installed and used nowhere; CPU meter 60.6 % before, 60.4 % at rest.",
+      "source": "evidence/cpu-price.json"
+    },
+    "impact": {
+      "conditions": "One active instance at the dearest setting measured; on the unit, the frame-interrupt price on the bank, pattern and Part the unit was on, transport stopped (test:procedure).",
+      "cpu": {
+        "level": "minimal",
+        "basis": "measured-comparison",
+        "rationale": "On the unit (device:price, 7 December 2026) the frame interrupt read 42.9 % before and 42.9 % installed, the CPU meter 60.6 % and 60.4 %; in use it was tried by hand, not priced.",
+        "source": "evidence/cpu-price.json"
+      },
+      "dsp": {
+        "level": "minimal",
+        "basis": "measured-comparison",
+        "rationale": "No DSP code: the package carries no DSP words.",
+        "source": "evidence/performance.json"
+      },
+      "memory": {
+        "level": "low",
+        "basis": "source-estimate",
+        "rationale": "556 bytes at 1 instances (tests.qualification.memory).",
+        "source": "TESTING.md"
+      }
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Test procedure on the owner's MKII (development twin 17abd3e0 of base 0.8.5, RAM-booted, OS 1.40C), 7 December 2026: steps 6 to 10 passed; step 11 by hand on 8 December with LCD captures; perf:audit worst event 2320 cycles. The owner's listening, Keep and power cycle (step 12) are still to come.",
+    "hardwareStatus": "reported",
+    "evidenceRevision": "8d29d5e3e623b84bac2c8c56386a61af437bd2b5",
+    "gates": [
+      "sdk/drafts/track-trig-mode/verify.py"
+    ],
+    "qualification": {
+      "moduleVersion": "0.1.0-experimental",
+      "sourceSha256": "7eda2cf61c4262784f2ab4449b4fe081d6b54aacbd71fc9d7780ede7cc2c927e",
+      "cycles": [
+        {
+          "processor": "coldfire",
+          "worstCase": 2320,
+          "maxConfiguration": 2320,
+          "maxInstances": 1,
+          "budget": 26600000,
+          "unit": "cycles/event",
+          "method": "emulator",
+          "conditions": {
+            "parameterExtremes": "Track Trig Mode works only on the UI task and the card task: the trig-mode pick (FUNC + UP / DOWN), the track select and the project file's line, never in the frame interrupt. The dearest event is the project write's claim (tm_wr_claims: eight tracks' modes and the #TRIG_MODES line), at most 145 module instructions by the static count of the assembled unit (tm_line about 85, tm_ln_claims 65, tm_up 55, tm_trk 27); priced at 16 cycles an instruction: 2,320 cycles, under 0.01 ms. An upper bound from the code, not an instruction count of a save in ot_emu. Measured in the flood below: 218 track selects through tm_trk, at most 8 module instructions each. The FUNC + UP / DOWN presses there opened stock's trig-mode list without moving it, so tm_up and tm_down did not run; on the unit (8 December 2026, step 11) picks moved the list and each track kept its own mode.",
+            "parameterModulation": "It has no knobs, so nothing modulates it: it acts on key presses. The record's flood (1000 MIDI messages a second, a 250 BPM clock, 15 s) ran while its gestures were repeated.",
+            "modeSwitching": "It has no modes. A STOP and PLAY, Part 2 at 7 s and Part 1 at 10 s ran inside the flood; on the unit the soak (step 8) sent program changes with it installed.",
+            "maxLoad": "One instance: a ColdFire module installs once and serves every track. It does no frame-interrupt work; its dearest event is 2320 cycles on the UI or card task, of a 26600000-cycle deadline.",
+            "inputConditions": "The DRUMS fixture pattern playing, FUNC + UP and DOWN on tracks 1-4 with track changes between (218 module events), under the MIDI flood."
+          },
+          "report": "evidence/performance.json"
+        }
+      ],
+      "memory": {
+        "regions": [
+          {
+            "name": "ColdFire code and data of the USB package",
+            "space": "cpu-ram",
+            "words": 556,
+            "wordBits": 8,
+            "bytes": 556,
+            "scope": "shared"
+          }
+        ],
+        "perInstanceBytes": 0,
+        "sharedBytes": 556,
+        "maxInstances": 1,
+        "totalBytes": 556,
+        "conditions": "From the header of the USB package c675513f (ABI 8). It has no DSP code; it runs on the stack of the task that calls it and reuses no stock block. Outside the package: 8 bytes of battery RAM at 0x100f85e8 (battery-ram.json) and one #TRIG_MODES line in the project file.",
+        "report": "TESTING.md"
+      },
+      "imageSha256": "c675513f2fb4c04c309e7166b0198d9971260ca1dd93828921fc1c5fabeb1982",
+      "hardware": {
+        "kind": "functional",
+        "status": "reported",
+        "model": "MKII",
+        "testedOn": "2026-12-07",
+        "tester": "repeat98",
+        "sourceRevision": "8d29d5e3e623b84bac2c8c56386a61af437bd2b5",
+        "imageSha256": "c675513f2fb4c04c309e7166b0198d9971260ca1dd93828921fc1c5fabeb1982",
+        "summary": "On an Octatrack MKII, 2026-12-07, npm run test:procedure ran on package c675513f built from 8d29d5e3: Software checks, DSP cost model, Read the unit, Scripted unit pass, Soak, Cost on the unit, Put back passed. Step 11 by hand (8 December 2026): track 1 kept SLOTS and track 2 CHROMATIC across track changes, then track 2 SLICES while track 1 kept SLOTS; a track with no mode of its own took the one showing.",
+        "limitations": [
+          "Not run on the unit beside other modules; the compatibility gate (module:doctor --draft) judged it beside every active module and the base.",
+          "Not run: the emulator rehearsal (the procedure ran with --no-emulator).",
+          "Not run on the unit: QUICK MUTE and DELAY CONTROL by hand, SAVE PROJECT, a reload and a power cycle.",
+          "Not done: how it plays, by ear (the owner's step 12).",
+          "Not done by hand: MIDI, scenes and recording with it on the unit; the emulator flood sent MIDI beside it.",
+          "Not done: it beside other modules installed on a unit.",
+          "Not applicable: it is not an effect; one copy serves every track."
+        ],
+        "report": "TESTING.md"
+      },
+      "documentation": {
+        "tutorial": {
+          "title": "Quick tutorial",
+          "steps": [
+            "On T1 hold FUNC and press DOWN until SLOTS shows. On T2 pick SLICES the same way.",
+            "Press T1, then T2: the trig keys switch between SLOTS and SLICES.",
+            "Pick QUICK MUTE on T1, change to T2: QUICK MUTE stays. Step out of it with FUNC + UP / DOWN: T2's own SLICES comes back.",
+            "SAVE PROJECT, power-cycle, and the modes are still there. To go back to stock, remove the module: the saved line is a comment stock skips."
+          ]
+        },
+        "screenshots": [
+          "media/track-trig-mode-list.png",
+          "media/track-trig-mode-t1-slots.png",
+          "media/track-trig-mode-t2-chromatic.png",
+          "media/track-trig-mode-t1-again.png"
+        ],
+        "screenshotStyle": "black-and-white"
+      }
+    }
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Hteah's module, MIT (c) 2026 Hteah, from Hteah/ot-mods via octabam (MIT (c) 2026 Sam Banks); both notices are kept in LICENSE and upstream/. Only authored source and address/length/SHA-256 stock guards are included: no firmware, extracted stock code or built images."
+  },
+  "media": [
+    {
+      "path": "media/track-trig-mode-list.png",
+      "captureType": "hardware",
+      "caption": "Hold FUNC and press DOWN on an audio track: stock's trig mode list opens. The mode you pick stays with that track.",
+      "alt": "Octatrack trig mode list over track 1: TRACKS, CHROMATIC and SLOTS, TRACKS selected.",
+      "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "Trig mode list (FUNC + DOWN)",
+        "shows": "location",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
+        "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 17abd3e0 of Modwerk base 0.8.5 (imageSha256 is that twin's MAIN image; nothing flashed). Track Trig Mode ran alone as a 240-second RAM trial of package c675513f, the one the test procedure ran, built from 8d29d5e3e; the trial rolled back. Pattern C02, stopped; tracks 1 and 2. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+      }
+    },
+    {
+      "path": "media/track-trig-mode-t1-slots.png",
+      "captureType": "hardware",
+      "caption": "Track 1 set to SLOTS: the trig keys play sample slots.",
+      "alt": "Octatrack pattern screen on track 1 with the SLOTS 1-16 strip.",
+      "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "Pattern screen, track 1",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
+        "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 17abd3e0 of Modwerk base 0.8.5 (imageSha256 is that twin's MAIN image; nothing flashed). Track Trig Mode ran alone as a 240-second RAM trial of package c675513f, the one the test procedure ran, built from 8d29d5e3e; the trial rolled back. Pattern C02, stopped; tracks 1 and 2. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+      }
+    },
+    {
+      "path": "media/track-trig-mode-t2-chromatic.png",
+      "captureType": "hardware",
+      "caption": "Select track 2: its own mode, CHROMATIC, comes back.",
+      "alt": "Octatrack pattern screen on track 2 with the CHROMATIC keyboard strip.",
+      "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "Pattern screen, track 2",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
+        "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 17abd3e0 of Modwerk base 0.8.5 (imageSha256 is that twin's MAIN image; nothing flashed). Track Trig Mode ran alone as a 240-second RAM trial of package c675513f, the one the test procedure ran, built from 8d29d5e3e; the trial rolled back. Pattern C02, stopped; tracks 1 and 2. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+      }
+    },
+    {
+      "path": "media/track-trig-mode-t1-again.png",
+      "captureType": "hardware",
+      "caption": "Back on track 1, SLOTS again: each track keeps the mode you gave it.",
+      "alt": "Octatrack pattern screen on track 1 with the SLOTS 1-16 strip again.",
+      "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "Pattern screen, track 1",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
+        "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 17abd3e0 of Modwerk base 0.8.5 (imageSha256 is that twin's MAIN image; nothing flashed). Track Trig Mode ran alone as a 240-second RAM trial of package c675513f, the one the test procedure ran, built from 8d29d5e3e; the trial rolled back. Pattern C02, stopped; tracks 1 and 2. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+      }
+    }
+  ],
+  "access": {
+    "location": "Any audio track: FUNC + UP / DOWN (trig mode)",
+    "steps": [
+      "On an audio track, hold FUNC and press UP or DOWN to pick CHROMATIC, SLOTS or SLICES: that track keeps it.",
+      "Change track: the trig keys switch to the new track's own mode. A track you never set takes whatever mode is showing.",
+      "TRACKS, QUICK MUTE and DELAY CONTROL stay global; stepping out of one lands on the track's own mode.",
+      "SAVE PROJECT keeps the modes; they also come back after a power cycle."
+    ],
+    "screenshots": [
+      "media/track-trig-mode-list.png",
+      "media/track-trig-mode-t1-slots.png",
+      "media/track-trig-mode-t2-chromatic.png",
+      "media/track-trig-mode-t1-again.png"
+    ]
+  },
+  "source": {
+    "repository": "https://github.com/sambanks/octabam",
+    "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+    "path": "modules/track-trig-mode"
+  }
+}

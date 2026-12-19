@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-200 -39 700 250" preserveAspectRatio="xMidYMid slice">
+<style>.k{fill:#1e1c1a}.s{fill:#138a7a;mix-blend-mode:multiply}.p{fill:#cfc6b5}</style>
+<rect class="p" x="-200" y="-39" width="700" height="250"/>
+<defs>
+    <pattern id="sleeve-ht-mt" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle class="k" cx="2.5" cy="2.5" r="1.5"/></pattern>
+    <filter id="sleeve-cut-mt" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" seed="7"/><feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="sleeve-grain-mt" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="12" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.118  0 0 0 0 0.11  0 0 0 0 0.102  0.2 0 0 0 -0.055"/></filter>
+  </defs>
+  <g filter="url(#sleeve-cut-mt)">
+    <!-- the track lane and its grid: black structure -->
+    <rect class="k" x="40" y="112" width="250" height="10" rx="5"/>
+    <rect class="k" x="51" y="72" width="6" height="44" rx="3"/>
+    <rect class="k" x="82" y="72" width="6" height="44" rx="3"/>
+    <rect class="k" x="113" y="72" width="6" height="44" rx="3"/>
+    <rect class="k" x="144" y="72" width="6" height="44" rx="3"/>
+    <rect class="k" x="175" y="72" width="6" height="44" rx="3"/>
+    <rect class="k" x="206" y="72" width="6" height="44" rx="3"/>
+    <rect class="k" x="237" y="72" width="6" height="44" rx="3"/>
+    <rect class="k" x="268" y="72" width="6" height="44" rx="3"/>
+
+    <!-- where each trig sat on the grid: halftone -->
+    <rect x="46" y="18" width="16" height="46" rx="5" fill="url(#sleeve-ht-mt)"/>
+    <rect x="77" y="18" width="16" height="46" rx="5" fill="url(#sleeve-ht-mt)"/>
+    <rect x="108" y="18" width="16" height="46" rx="5" fill="url(#sleeve-ht-mt)"/>
+    <rect x="139" y="18" width="16" height="46" rx="5" fill="url(#sleeve-ht-mt)"/>
+    <rect x="170" y="18" width="16" height="46" rx="5" fill="url(#sleeve-ht-mt)"/>
+    <rect x="201" y="18" width="16" height="46" rx="5" fill="url(#sleeve-ht-mt)"/>
+    <rect x="232" y="18" width="16" height="46" rx="5" fill="url(#sleeve-ht-mt)"/>
+    <rect x="263" y="18" width="16" height="46" rx="5" fill="url(#sleeve-ht-mt)"/>
+
+    <!-- every trig moved by the same micro timing: the spot ink carries the change -->
+    <rect class="s" x="56" y="18" width="16" height="46" rx="5"/>
+    <rect class="s" x="87" y="18" width="16" height="46" rx="5"/>
+    <rect class="s" x="118" y="18" width="16" height="46" rx="5"/>
+    <rect class="s" x="149" y="18" width="16" height="46" rx="5"/>
+    <rect class="s" x="180" y="18" width="16" height="46" rx="5"/>
+    <rect class="s" x="211" y="18" width="16" height="46" rx="5"/>
+    <rect class="s" x="242" y="18" width="16" height="46" rx="5"/>
+    <rect class="s" x="273" y="18" width="16" height="46" rx="5"/>
+  </g>
+  <rect x="-270" y="-39" width="840" height="250" filter="url(#sleeve-grain-mt)"/>
+</svg>

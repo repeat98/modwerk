@@ -41,10 +41,13 @@ async function collaboratorIds(env?: Env) {
 export async function contributionBadges(db: Database, members: string[], env?: Env) {
   const ids = [...new Set(members)], badges = new Map<string, ContributionRoles>()
   if (!ids.length) return badges
-  const slots = ids.map(() => '?').join(',')
-  const { results } = await db.prepare(`SELECT u.id, u.github_id AS github FROM users u WHERE u.suspended=0 AND u.id IN (${slots})
-    UNION SELECT u.id, a.accountId FROM users u JOIN auth_accounts a ON a.userId=u.id
-    WHERE u.suspended=0 AND a.providerId='github' AND u.id IN (${slots})`).bind(...ids,...ids).all<{ id: string; github: string | null }>()
+  // A member's GitHub IDs: their own developer identity's, their GitHub sign-in's and those of the developer identities
+  // linked to them (developer_member_links). The IDs travel as one JSON parameter, so a page of authors stays in D1's 100.
+  const { results } = await db.prepare(`WITH m(id) AS (SELECT value FROM json_each(?))
+    SELECT u.id, u.github_id AS github FROM users u JOIN m ON m.id=u.id WHERE u.suspended=0
+    UNION SELECT u.id, a.accountId FROM users u JOIN m ON m.id=u.id JOIN auth_accounts a ON a.userId=u.id WHERE u.suspended=0 AND a.providerId='github'
+    UNION SELECT u.id, d.github_id FROM users u JOIN m ON m.id=u.id JOIN developer_member_links l ON l.member_id=u.id JOIN users d ON d.id=l.developer_id
+    WHERE u.suspended=0 AND d.suspended=0`).bind(JSON.stringify(ids)).all<{ id: string; github: string | null }>()
   const collaborators = results.some(row => row.github) ? await collaboratorIds(env) : new Set<number>()
   for (const member of ids) {
     const identity = results.filter(row => row.id === member)

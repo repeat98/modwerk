@@ -166,7 +166,7 @@
     {
       "path": "media/settings-off.png",
       "kind": "screenshot",
-      "caption": "SETTINGS: KIT PER BANK unticked",
+      "caption": "Press SETTINGS and scroll to KIT PER BANK, the last row; unticked, every pattern keeps its own kit.",
       "alt": "SETTINGS menu on the Digitone LCD with the KIT PER BANK row unticked",
       "credit": "Emulator documentation capture by ZOGV; Elektron interface; kitbank module",
       "license": "LicenseRef-Digi-UI-Documentation",
@@ -182,7 +182,7 @@
     {
       "path": "media/settings-on.png",
       "kind": "screenshot",
-      "caption": "SETTINGS: KIT PER BANK ticked",
+      "caption": "Tick it: the 16 patterns of a bank now share one sound, so a filter turn on A02 changes A01 too.",
       "alt": "SETTINGS menu on the Digitone LCD with the KIT PER BANK row ticked",
       "credit": "Emulator documentation capture by ZOGV; Elektron interface; kitbank module",
       "license": "LicenseRef-Digi-UI-Documentation",
@@ -198,7 +198,7 @@
     {
       "path": "media/kit-locked.png",
       "kind": "screenshot",
-      "caption": "PTN+YES on A03: KIT LOCKED",
+      "caption": "Hold PTN and press YES to give a pattern its own sound; KIT LOCKED confirms it.",
       "alt": "The Digitone main screen with the KIT LOCKED message in the top bar",
       "credit": "Emulator documentation capture by ZOGV; Elektron interface; kitbank module",
       "license": "LicenseRef-Digi-UI-Documentation",

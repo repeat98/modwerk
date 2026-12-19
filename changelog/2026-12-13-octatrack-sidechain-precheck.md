@@ -1,0 +1,1 @@
+Octatrack base: a COMPRESSOR set up on stock firmware no longer loads with MON ON, which could silence its track with Sidechain Compressor installed (#2789). The base now asks the module to tidy such a COMPRESSOR whenever it carries a stale MON or the key stock leaves behind, not only a KEY above T8, and its every-frame check costs a little less.

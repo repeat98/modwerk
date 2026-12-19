@@ -1,0 +1,1717 @@
+{
+  "schemaVersion": 1,
+  "recorded": "2026-12-10",
+  "decision": "Selache, Jakob Kastelic's open-source SHARC+ toolchain (C99 compiler selcc, assembler selas, linker seld, boot-stream writer selload, simulator selsim, the C library libsel and its utilities), vendored unchanged at his upstream repository's commit, not at a fork, for writing Digitakt II insert effects in C for its ADSP-21569 sound chip and measuring their cycles in selsim (docs/decisions/2026-12-10-vendored-selache.md). Every tracked file of the commit is here byte for byte except xtest/: his 104 MB test corpus and board harness, which is not a member of the Cargo workspace and carries test suites under their own licences; the workspace builds without it. Nothing is built or served from this folder by the site; build it with cargo build --release in a copy outside the repository.",
+  "repository": "https://github.com/js216/selache",
+  "revision": "e672ba3f183a99ae5aa4d50b1738de82541fa65d",
+  "author": "Jakob Kastelic",
+  "license": "GPL-3.0-only AND MIT",
+  "licenses": {
+    "libsel/": "MIT (libsel/LICENSE: the runtime library, so code built with selcc may carry any licence)",
+    "everything else": "GPL-3.0-only (LICENSE: GNU GPL version 3, with no \"or any later version\" grant in the README or the file headers)"
+  },
+  "upstreamTree": "6bbfd69988e1af3741411f705db79ee71b7c166a",
+  "leftOut": [
+    {
+      "path": "xtest/",
+      "gitTree": "c76eda1c8eb5bf42ee52dc4b4116a40dbbe648b5",
+      "files": 10676,
+      "bytes": 104456209,
+      "why": "test corpus, fuzzers and board harness; not a workspace member, not needed to build, and its corpora (chibicc, tinycc, llvm and others) carry their own licences"
+    }
+  ],
+  "files": [
+    {
+      "from": ".clang-format",
+      "to": "vendor/selache/.clang-format",
+      "sourceGitBlob": "305450b76b34a8f9b894cef3ce5a40364e49e136",
+      "sha256": "3a7b4cc8aed3801b63bd7ff4a36539804eab9288015e72528f186faed875a831"
+    },
+    {
+      "from": ".gitignore",
+      "to": "vendor/selache/.gitignore",
+      "sourceGitBlob": "536ca3e15330e2ca2065c3c67ea81987aae1214c",
+      "sha256": "cfce7616786e82846231447e80822e13f18cf387e6553a6df0f5c66aa3d3c566"
+    },
+    {
+      "from": "Cargo.lock",
+      "to": "vendor/selache/Cargo.lock",
+      "sourceGitBlob": "33e4d974df160da47f29c1a87f49828c0b296162",
+      "sha256": "9c6deaea0f45bec7ccbe4af3aab72a9b4dfdefcec118395095916391a3fe7362"
+    },
+    {
+      "from": "Cargo.toml",
+      "to": "vendor/selache/Cargo.toml",
+      "sourceGitBlob": "0f20b85beea570d930479e7b8a2b4c2aa0127d30",
+      "sha256": "9fe45b751730b8ef7696c30bce07464a5fd4f06f3f82d204d064110afd8d3344"
+    },
+    {
+      "from": "LICENSE",
+      "to": "vendor/selache/LICENSE",
+      "sourceGitBlob": "f288702d2fa16d3cdf0035b15a9fcbc552cd88e7",
+      "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+    },
+    {
+      "from": "README.md",
+      "to": "vendor/selache/README.md",
+      "sourceGitBlob": "bb18f17983a59e87e04adeb8d9698cb23f099556",
+      "sha256": "f5756baa0959647bb8f626d0a8e9e6c73315d6361fa72db3d11b38aefd065f1d"
+    },
+    {
+      "from": "TODO.md",
+      "to": "vendor/selache/TODO.md",
+      "sourceGitBlob": "fe45dbff0257d75da32e7979b7dfe1002e95a50c",
+      "sha256": "316a34dde404edd2930d3cc45fd8885dc0cbd760083106dbed74b9122b63ff3a"
+    },
+    {
+      "from": "libsel/LICENSE",
+      "to": "vendor/selache/libsel/LICENSE",
+      "sourceGitBlob": "98d7bc10eebb19ea747dc4854c66989babb518fe",
+      "sha256": "e578023ea14acf4b75c830c3660098a839fdb1f17e136835920aa7ae99cb3519"
+    },
+    {
+      "from": "libsel/Makefile",
+      "to": "vendor/selache/libsel/Makefile",
+      "sourceGitBlob": "acb97c54d51a1e5d7b3f5c924f432017873bce18",
+      "sha256": "b82fc6edf58fba32c2a5f92747905bd92bd5530594e2c540b086fe9441d4b242"
+    },
+    {
+      "from": "libsel/include/assert.h",
+      "to": "vendor/selache/libsel/include/assert.h",
+      "sourceGitBlob": "2079272cbbaa553f7b448b74e112441311927f0f",
+      "sha256": "47a644faf4b976b5ffdf5c69ca95d541a03385131d4ff5b25b0cb450ada534ca"
+    },
+    {
+      "from": "libsel/include/complex.h",
+      "to": "vendor/selache/libsel/include/complex.h",
+      "sourceGitBlob": "2ccec1093482f121dc543dba4c5a1078115e1035",
+      "sha256": "1a9d02e8c0d087b7da7427e46f669063a54707266aa0e4d11e69cbe196ccd524"
+    },
+    {
+      "from": "libsel/include/ctype.h",
+      "to": "vendor/selache/libsel/include/ctype.h",
+      "sourceGitBlob": "3991b43eff7d58bcebbb11bbd8c896ca38712657",
+      "sha256": "5f1961a4dcf64687a01d3cea93f41c301c7d6d5e6401970fff53d95fa9df218b"
+    },
+    {
+      "from": "libsel/include/errno.h",
+      "to": "vendor/selache/libsel/include/errno.h",
+      "sourceGitBlob": "689416228beb1af4063d1f2c67b211ab04f19fb3",
+      "sha256": "a21cab917bb35c6c74339fab36a26c8110f0dff9caa28bbbc8dabdd1393b7083"
+    },
+    {
+      "from": "libsel/include/float.h",
+      "to": "vendor/selache/libsel/include/float.h",
+      "sourceGitBlob": "1b84dc5f9d57dcffb3c1f2428b42766f262d508b",
+      "sha256": "4a5fde9e565890aa55e47468f097419cdf6fbf04ec15bdec8bca7d41c4b37e23"
+    },
+    {
+      "from": "libsel/include/inttypes.h",
+      "to": "vendor/selache/libsel/include/inttypes.h",
+      "sourceGitBlob": "b8ff1b1e4558e5fab6f50d54e7dffb120fa9872f",
+      "sha256": "c801ec8ebe4103fc022e2dea510299257a906e9ac6890d755a199fe73071fde1"
+    },
+    {
+      "from": "libsel/include/iso646.h",
+      "to": "vendor/selache/libsel/include/iso646.h",
+      "sourceGitBlob": "be88c239e24dfd0e9e0c00221fca713df7129f86",
+      "sha256": "c42fa982659f949c14dc0354e9461c690b8e0f65ea244bd1ba103026fe50c87c"
+    },
+    {
+      "from": "libsel/include/limits.h",
+      "to": "vendor/selache/libsel/include/limits.h",
+      "sourceGitBlob": "0b570e665b9cc57d597377e833ab455a76f07e47",
+      "sha256": "2588eb9fc5b4e2d07cb07f9d6f15fccb4de94cac6a9dff14bd98a214d0739478"
+    },
+    {
+      "from": "libsel/include/math.h",
+      "to": "vendor/selache/libsel/include/math.h",
+      "sourceGitBlob": "60f04c70fc5d1da219ef350d7ff682cede3b4323",
+      "sha256": "59797a973fe686c35fabce9c6c41d892e71ec98f0dab6ac5d55e7993b1717b18"
+    },
+    {
+      "from": "libsel/include/selbss.h",
+      "to": "vendor/selache/libsel/include/selbss.h",
+      "sourceGitBlob": "93738fe0187405d3a20d5bb165efb43fa988a768",
+      "sha256": "646e66caac218ea9dd4e0347ee74411b89470587651738d7b96b89b1f830c5e7"
+    },
+    {
+      "from": "libsel/include/setjmp.h",
+      "to": "vendor/selache/libsel/include/setjmp.h",
+      "sourceGitBlob": "b5f4adf9383d64dc2b97784c65263a4447fd5784",
+      "sha256": "d8071feaf4648b4f2197f29a351427c867a4938a16bcc9d5f40c0fe8a469f219"
+    },
+    {
+      "from": "libsel/include/signal.h",
+      "to": "vendor/selache/libsel/include/signal.h",
+      "sourceGitBlob": "9a249db02b52a01ce77b846c294ae6bd61170ef6",
+      "sha256": "d345aa04e1ca77cdfdd0e994f55d56449ef14fcdd6c413325b027a810ac5503a"
+    },
+    {
+      "from": "libsel/include/stdarg.h",
+      "to": "vendor/selache/libsel/include/stdarg.h",
+      "sourceGitBlob": "cf782e347434ca2261a14c4c9a0a9f08b8698df7",
+      "sha256": "5557a4ef3170256d4e3d6ee0f7cf01920cb608fcf8665565e45fba436a392ce1"
+    },
+    {
+      "from": "libsel/include/stdbool.h",
+      "to": "vendor/selache/libsel/include/stdbool.h",
+      "sourceGitBlob": "2b9c68c6ef44fb39e7c31490ca5eb5d02b004714",
+      "sha256": "30e2423f74890f4ee8b7e7c2dbccfbab0cd0cccc617eeffc9b92808424b56b37"
+    },
+    {
+      "from": "libsel/include/stddef.h",
+      "to": "vendor/selache/libsel/include/stddef.h",
+      "sourceGitBlob": "3c70a67cd2ca6390623f6bdf28f215ef37dd1dd8",
+      "sha256": "db0abc131159cab0ab3f61093c947e40746c765a5c93de7b299cf08df2e0e27c"
+    },
+    {
+      "from": "libsel/include/stdint.h",
+      "to": "vendor/selache/libsel/include/stdint.h",
+      "sourceGitBlob": "4df5db04ad9002da361cd6129545aa7c2e6d536b",
+      "sha256": "f9e91558b4b5675e8d04f981dcab16a83757436b954f23ed4b7c97d3c878bcf4"
+    },
+    {
+      "from": "libsel/include/stdio.h",
+      "to": "vendor/selache/libsel/include/stdio.h",
+      "sourceGitBlob": "7b8d9d26cda104abd2569c6b58ef623ece1e6eaf",
+      "sha256": "b5a62537a5d8f2143bf9c12d1bff61fcdc7a679fac3ce9bf7e99cbd22f4d9adb"
+    },
+    {
+      "from": "libsel/include/stdlib.h",
+      "to": "vendor/selache/libsel/include/stdlib.h",
+      "sourceGitBlob": "86f7e8416cc5697491733701da638cea80dd5846",
+      "sha256": "07a651711599de97ff1e0107c3a0d5f2889a68fd040ee1ecea0744c8e1623a87"
+    },
+    {
+      "from": "libsel/include/string.h",
+      "to": "vendor/selache/libsel/include/string.h",
+      "sourceGitBlob": "a4059c81dfd1c0450e797435ed38e0b7248d9dd3",
+      "sha256": "58260c9181962e1af412d239bdcccf9894a704af0d7ba9b2c8a0fd9714bf719c"
+    },
+    {
+      "from": "libsel/link.ldf",
+      "to": "vendor/selache/libsel/link.ldf",
+      "sourceGitBlob": "ce5c351139dffd85ff4fc987f444df37d0282c3b",
+      "sha256": "ee637cf1517ad57e3c4d8ba6f57e3d6d1a48535359bf86895728fc9c5efa9656"
+    },
+    {
+      "from": "libsel/src/builtin/classify.c",
+      "to": "vendor/selache/libsel/src/builtin/classify.c",
+      "sourceGitBlob": "35362c079980d69500634f76bba60a03287bb26c",
+      "sha256": "a117035b633f98248346d06c877cb1c4ac0271e203de8865ed5ec298d10d1110"
+    },
+    {
+      "from": "libsel/src/builtin/compare.c",
+      "to": "vendor/selache/libsel/src/builtin/compare.c",
+      "sourceGitBlob": "e5aa90512ce7480ee065a9c3f45c56ff2429c8d3",
+      "sha256": "6f9f5476977cb87049b2c062857137a1916a1f4623d6193166e5b96747e840df"
+    },
+    {
+      "from": "libsel/src/complex/cabsf.c",
+      "to": "vendor/selache/libsel/src/complex/cabsf.c",
+      "sourceGitBlob": "39474658333bf85e263d8f7ec88f3706b8789b67",
+      "sha256": "580c6a9dd630403613a5b1e53090f4a451d38cf866deeb1a6d3bed5b0c73b8c5"
+    },
+    {
+      "from": "libsel/src/complex/cimagf.c",
+      "to": "vendor/selache/libsel/src/complex/cimagf.c",
+      "sourceGitBlob": "e1de991750c429b5475cefefdc8c268d77206930",
+      "sha256": "94e4442a7440112ff8bf88869a7a31893879e59067d66d2baf2ac153ae59c86e"
+    },
+    {
+      "from": "libsel/src/complex/conjf.c",
+      "to": "vendor/selache/libsel/src/complex/conjf.c",
+      "sourceGitBlob": "3f1fa3702df13dce7b86cce2a2ee2fdcbbe6c7ad",
+      "sha256": "2705ca95800624eaa0596ce1a5cdaff4f009636eccbdefee91da6acd52ac070c"
+    },
+    {
+      "from": "libsel/src/complex/crealf.c",
+      "to": "vendor/selache/libsel/src/complex/crealf.c",
+      "sourceGitBlob": "56634c8cadd567f5c74d65df730db9575abf812c",
+      "sha256": "f1b6528217d2ffc80171801dc0f5514f5befaca836bc3101dcc2c61440382716"
+    },
+    {
+      "from": "libsel/src/ctype/isalnum.c",
+      "to": "vendor/selache/libsel/src/ctype/isalnum.c",
+      "sourceGitBlob": "31e03606fb39e3ad83f95e23bc90fdbfc4ab26ac",
+      "sha256": "ed36612fc6ec33fb1c3fc6bb34ccc3b760a765fb5cd2820bbd7f5657280afd24"
+    },
+    {
+      "from": "libsel/src/ctype/isalpha.c",
+      "to": "vendor/selache/libsel/src/ctype/isalpha.c",
+      "sourceGitBlob": "8c00fc78ba6cfe887c8a2b35788fb886567b054f",
+      "sha256": "7afae5cdcc45f8e140de668e088275fce8188b1da7130fee4864a3eb81cf07be"
+    },
+    {
+      "from": "libsel/src/ctype/isblank.c",
+      "to": "vendor/selache/libsel/src/ctype/isblank.c",
+      "sourceGitBlob": "cb40680c88c6b72a899ff040d94a95c1fb7757cd",
+      "sha256": "12d57b7c3e61e761b90c6a2d2ce2319350c0769bc3fba9ccc7addf7c727c4ee3"
+    },
+    {
+      "from": "libsel/src/ctype/iscntrl.c",
+      "to": "vendor/selache/libsel/src/ctype/iscntrl.c",
+      "sourceGitBlob": "2620f13906a7ab37dc9b244f06d76dd24b044411",
+      "sha256": "980b362ce035b81c3f2916445a617dda1eee9949f99583b2c501c9b78d138cc3"
+    },
+    {
+      "from": "libsel/src/ctype/isdigit.c",
+      "to": "vendor/selache/libsel/src/ctype/isdigit.c",
+      "sourceGitBlob": "84b1321542c6d9671392407d9b40f25e1cb155c3",
+      "sha256": "5f433963b44a5b2a9e30ebed9202b8808c874f194f3507c43d241480895694cb"
+    },
+    {
+      "from": "libsel/src/ctype/isgraph.c",
+      "to": "vendor/selache/libsel/src/ctype/isgraph.c",
+      "sourceGitBlob": "e7ee375e3e2f9824e8a8b76520a9e8e73b6addaf",
+      "sha256": "59ab4251865c6334a8c56212da77d66dc846070aa4dac879a23b0f9b7cfe2159"
+    },
+    {
+      "from": "libsel/src/ctype/islower.c",
+      "to": "vendor/selache/libsel/src/ctype/islower.c",
+      "sourceGitBlob": "4df4980149ad3c8303be9674d362f55362473abe",
+      "sha256": "43ad28fb412f5e9368672f58217e16546543dd7d355c3c122a80c6984e3c547f"
+    },
+    {
+      "from": "libsel/src/ctype/isprint.c",
+      "to": "vendor/selache/libsel/src/ctype/isprint.c",
+      "sourceGitBlob": "1e9eb25e526c7ac7f8993f039dd24bb63cc4aee4",
+      "sha256": "545c34e422452dede0ea8a318a9e57275712de823a8559e786ad8110c6bb89e1"
+    },
+    {
+      "from": "libsel/src/ctype/ispunct.c",
+      "to": "vendor/selache/libsel/src/ctype/ispunct.c",
+      "sourceGitBlob": "86df7413011a3ff8b18c67f4b2598b624b603b86",
+      "sha256": "de2b58cc12367b33b9f471369ebcb9d79fb7f20cab9d8b4a88ae1dc700dcaef2"
+    },
+    {
+      "from": "libsel/src/ctype/isspace.c",
+      "to": "vendor/selache/libsel/src/ctype/isspace.c",
+      "sourceGitBlob": "4ac807556a66c393250260808048f3646f9b4ee5",
+      "sha256": "4ced07b5edcbd6af6b4de4868e4788d42dfd064479bfc532b3e9a36670897f86"
+    },
+    {
+      "from": "libsel/src/ctype/isupper.c",
+      "to": "vendor/selache/libsel/src/ctype/isupper.c",
+      "sourceGitBlob": "f23836a172c1bcc0eb6bccaef8c720e455f56f6e",
+      "sha256": "8cd59bff3e1ba390982e5e5eec594f678330c0c9c08c9c11f602ba78833e38de"
+    },
+    {
+      "from": "libsel/src/ctype/isxdigit.c",
+      "to": "vendor/selache/libsel/src/ctype/isxdigit.c",
+      "sourceGitBlob": "c296a6f797d406d93cad6a8f28a65a54c5eed13e",
+      "sha256": "64d8d388bf217304951bee3682516e5b1a870f533bb9af1131b547f62b608683"
+    },
+    {
+      "from": "libsel/src/ctype/tolower.c",
+      "to": "vendor/selache/libsel/src/ctype/tolower.c",
+      "sourceGitBlob": "50242c2191f649ec1b43822ca715ea17a4fd177b",
+      "sha256": "51414eb2b4123961efee6290654df52f6fb503d54e05223375ef8c404ca2f711"
+    },
+    {
+      "from": "libsel/src/ctype/toupper.c",
+      "to": "vendor/selache/libsel/src/ctype/toupper.c",
+      "sourceGitBlob": "ced65238d851d31111e417612afd82b581632023",
+      "sha256": "1039036b7604c61bada979f9422fdc09b81163e7c25089579011ea4773ac621d"
+    },
+    {
+      "from": "libsel/src/math/acosf.c",
+      "to": "vendor/selache/libsel/src/math/acosf.c",
+      "sourceGitBlob": "1b49c589dabfb9ce898dfcfadc0b5c8cada78231",
+      "sha256": "f171f3b7019b8c4c62506ea49ada8dabf6bf5e9a78619f59dd4eb8b38879e1a2"
+    },
+    {
+      "from": "libsel/src/math/asinf.c",
+      "to": "vendor/selache/libsel/src/math/asinf.c",
+      "sourceGitBlob": "c67092de3c02e3f1d5836ce8603a3b7c91147065",
+      "sha256": "1c0d99f6e24c11a3f44eca27749ca8ec8a51bae3ab228a6932a9eab8263260c2"
+    },
+    {
+      "from": "libsel/src/math/atan2f.c",
+      "to": "vendor/selache/libsel/src/math/atan2f.c",
+      "sourceGitBlob": "b8a7843256fed6ff2b2d6f38949b3cb6577907a6",
+      "sha256": "989473cf2cd2b9b7ffa22ec48d1904624618e1b748dded430d65898acc438c4e"
+    },
+    {
+      "from": "libsel/src/math/atanf.c",
+      "to": "vendor/selache/libsel/src/math/atanf.c",
+      "sourceGitBlob": "8b0e9bd3fff7b806d8a8168945c4eaf353df793c",
+      "sha256": "1c30b7ce7b632d4379c0ef9ea2485fe0bb2292601574f5af2860706f98508f77"
+    },
+    {
+      "from": "libsel/src/math/ceilf.c",
+      "to": "vendor/selache/libsel/src/math/ceilf.c",
+      "sourceGitBlob": "d40723894b7a45925388d214f273626d8d68ab7c",
+      "sha256": "bec6afeb670c717daffb1b3d2c7b2dcf96cbe0342cc34c828c6171d8969fcdd2"
+    },
+    {
+      "from": "libsel/src/math/copysign.c",
+      "to": "vendor/selache/libsel/src/math/copysign.c",
+      "sourceGitBlob": "003aca14b9b92f2ff2b2445141107eacae073958",
+      "sha256": "43a1dad983c0430df7e10b9f8dabd753dd81e064e7e06ecd494ec98ba9486ffc"
+    },
+    {
+      "from": "libsel/src/math/copysignf.c",
+      "to": "vendor/selache/libsel/src/math/copysignf.c",
+      "sourceGitBlob": "cff4a3f873ff214f3569fb6f6d7a0286bc392626",
+      "sha256": "33953274c1ff35b9555d8501713eff872a65762eefa09864f218c768ef66f1ba"
+    },
+    {
+      "from": "libsel/src/math/cosf.c",
+      "to": "vendor/selache/libsel/src/math/cosf.c",
+      "sourceGitBlob": "d9f5324e0175215d19e6e9bac02c30ba501812c8",
+      "sha256": "6415b1018ffdb420c9259dab1eba99b8a95462b8f9bb2c64bf7404f269d5b68b"
+    },
+    {
+      "from": "libsel/src/math/expf.c",
+      "to": "vendor/selache/libsel/src/math/expf.c",
+      "sourceGitBlob": "c8dc1851254e28f360728ee94bdf8dd009137b1c",
+      "sha256": "cc29f7cc18c8b79e7a7ad1e1b32700eeaecebe3b97abfab0aaba8540e5c40296"
+    },
+    {
+      "from": "libsel/src/math/fabs.c",
+      "to": "vendor/selache/libsel/src/math/fabs.c",
+      "sourceGitBlob": "1ef13a9afad9bfd3c9c4365d51bb0ef896e5f4cf",
+      "sha256": "ce55855b33de4451611fd73fdb4991d74a0cfb49203343976ba126ca01faad85"
+    },
+    {
+      "from": "libsel/src/math/fabsf.c",
+      "to": "vendor/selache/libsel/src/math/fabsf.c",
+      "sourceGitBlob": "8e161ac0510f0d3bb2049ad64365ffd3a4c5a258",
+      "sha256": "ca4c94655146de722ebf757cfd44978e6b79422dff94b62927ff77d8fed3d587"
+    },
+    {
+      "from": "libsel/src/math/floorf.c",
+      "to": "vendor/selache/libsel/src/math/floorf.c",
+      "sourceGitBlob": "86c1a6e2f398583376623f998026e86b4871d28e",
+      "sha256": "d958dc12ecbd100536441af65e42a242b1f908d5806fded5aca96eacc200b94d"
+    },
+    {
+      "from": "libsel/src/math/fmaxf.c",
+      "to": "vendor/selache/libsel/src/math/fmaxf.c",
+      "sourceGitBlob": "7c4f8f900e74ecbc607e88727bae62e836a970f4",
+      "sha256": "74e89c9431f2168bdd5de69294f0fd3a160076bec6c2f9303b3df6ffcf6409c1"
+    },
+    {
+      "from": "libsel/src/math/fminf.c",
+      "to": "vendor/selache/libsel/src/math/fminf.c",
+      "sourceGitBlob": "add13227ef985f6ca03c737f36375c8ee0f654ba",
+      "sha256": "0065ae5381ef910b1036f0ac1cd77700a67418d9209a2e2396e2c9e9560b8629"
+    },
+    {
+      "from": "libsel/src/math/fmodf.c",
+      "to": "vendor/selache/libsel/src/math/fmodf.c",
+      "sourceGitBlob": "15000b72a061ec9b7f7a51a86057cfd9a4a8bc38",
+      "sha256": "a7c6014ed2b44a1cef1b307c7ad7625802f6bea4dc9209104d29903865738672"
+    },
+    {
+      "from": "libsel/src/math/frexpf.c",
+      "to": "vendor/selache/libsel/src/math/frexpf.c",
+      "sourceGitBlob": "432e5aea5509868c705c0199a3ec15210c555e59",
+      "sha256": "390fbfc174a6dc9910efa97b72d62616f074ba766899ca40aa9c6e70e78aa94d"
+    },
+    {
+      "from": "libsel/src/math/ldexpf.c",
+      "to": "vendor/selache/libsel/src/math/ldexpf.c",
+      "sourceGitBlob": "1956a4773a16493fc7d6d805262396f57ce81a23",
+      "sha256": "d1ef50fcc37aad785e28a2e1c0de64282cecac01ce21e52615a275855977065a"
+    },
+    {
+      "from": "libsel/src/math/log10f.c",
+      "to": "vendor/selache/libsel/src/math/log10f.c",
+      "sourceGitBlob": "8bcb2992aa7c9f5fe47f0c3c2262531a484f0d60",
+      "sha256": "4e0060618ecedaa86f3049ea5d18ce1aead6bf9171dabda01d28b5e2f01f7262"
+    },
+    {
+      "from": "libsel/src/math/log2f.c",
+      "to": "vendor/selache/libsel/src/math/log2f.c",
+      "sourceGitBlob": "3f63cfce31920cfa9bc848b01aac71498813b6c9",
+      "sha256": "72207a9a13ccc1c7377220f92d677905b91e399bfa3907a0feef6ed7d953c75a"
+    },
+    {
+      "from": "libsel/src/math/log_internal.h",
+      "to": "vendor/selache/libsel/src/math/log_internal.h",
+      "sourceGitBlob": "97820ddafae2c86872580a76eace5300bbd8cbec",
+      "sha256": "96c384b84eb252259a4f9c55c627a1cc9c362c2a520a596ab54cc964b57ea9d4"
+    },
+    {
+      "from": "libsel/src/math/logf.c",
+      "to": "vendor/selache/libsel/src/math/logf.c",
+      "sourceGitBlob": "7ba25759ae6a135b84a69c41d5e8c0e1a2f05ddd",
+      "sha256": "e5e4ce26a6fab6fb5df473bf40529505e3b0120c8db4b648ff4e5ec3862be1ac"
+    },
+    {
+      "from": "libsel/src/math/modff.c",
+      "to": "vendor/selache/libsel/src/math/modff.c",
+      "sourceGitBlob": "f3a9c2d551a98f16fcdfbc35802ff8e15adece42",
+      "sha256": "ef7897e9e8c44d2ce8bbd1fd2f74794927aaab0e0fad18047df0147d186d3a9c"
+    },
+    {
+      "from": "libsel/src/math/powf.c",
+      "to": "vendor/selache/libsel/src/math/powf.c",
+      "sourceGitBlob": "c97797f198338e41bfa33cfd41d210bab61bdf1e",
+      "sha256": "1e3fd16e67f4b52550248b2a069d6097dc60ce63640b94696ff376c900bee279"
+    },
+    {
+      "from": "libsel/src/math/roundf.c",
+      "to": "vendor/selache/libsel/src/math/roundf.c",
+      "sourceGitBlob": "4ede5156342f288daeda75b37bd9af3bcd68e195",
+      "sha256": "ab7d1c0b4c3ad52c92716e007fef9843a3ce69f8163b329b0b43ab5f274ad0d4"
+    },
+    {
+      "from": "libsel/src/math/sinf.c",
+      "to": "vendor/selache/libsel/src/math/sinf.c",
+      "sourceGitBlob": "3fa64a0a50c4a3c660d1ab69012cca02c9545b84",
+      "sha256": "7f875132bbb4e08a0d6fa6dad99dad9aeb96d1dd18c980d8799f417d27337817"
+    },
+    {
+      "from": "libsel/src/math/sqrtf.c",
+      "to": "vendor/selache/libsel/src/math/sqrtf.c",
+      "sourceGitBlob": "bc90ec0368add8fe07a2850dbc5c607b573995b8",
+      "sha256": "1e2c1d1f1bd93445034e1cf31568a7029adc88f712304773b5411dbbccb61f11"
+    },
+    {
+      "from": "libsel/src/math/tanf.c",
+      "to": "vendor/selache/libsel/src/math/tanf.c",
+      "sourceGitBlob": "9caecc9f8c15f36ea3b393a384e2bd591e2cf744",
+      "sha256": "5debc589b3fa867ab47ac66c604296554baf039dad1b66f736285c98b318a6ad"
+    },
+    {
+      "from": "libsel/src/math/trig_internal.h",
+      "to": "vendor/selache/libsel/src/math/trig_internal.h",
+      "sourceGitBlob": "b838f933cc8ee9e87240d924639249192cd37ace",
+      "sha256": "1bc6f4d860bdd9ec111ddbb1a67c4f043d87f726357c08a7fc5f4d342736818a"
+    },
+    {
+      "from": "libsel/src/math/truncf.c",
+      "to": "vendor/selache/libsel/src/math/truncf.c",
+      "sourceGitBlob": "c4398dd9f4b50c6b471fc75dd78ada94b574f96e",
+      "sha256": "3331dd4bc44dd6acdba8750eb64133fe8da23b501fa36bb83b87ac579df4cf53"
+    },
+    {
+      "from": "libsel/src/runtime/ddiv.c",
+      "to": "vendor/selache/libsel/src/runtime/ddiv.c",
+      "sourceGitBlob": "71fa959d18c55cc47c55fc40db02f1f395ccaa86",
+      "sha256": "9638ebbf144af97967f373c51a93260214903a4e703ba431a5a129e220aa50e5"
+    },
+    {
+      "from": "libsel/src/runtime/dtoll.c",
+      "to": "vendor/selache/libsel/src/runtime/dtoll.c",
+      "sourceGitBlob": "9e755685864f14b8e863e7f63e9e79892872fe62",
+      "sha256": "dd9a2eab6e00db990179bb7eac6c706235d2ffbd783389540ebe4c1a707aeae2"
+    },
+    {
+      "from": "libsel/src/runtime/lltod.c",
+      "to": "vendor/selache/libsel/src/runtime/lltod.c",
+      "sourceGitBlob": "90fea672a1c99f62a5aabb9ad173576a2975d231",
+      "sha256": "0e5c3236f3bbda12cf8dca7fd1c195370103f288c04f9647c859e432026fb5cd"
+    },
+    {
+      "from": "libsel/src/signal/signal.c",
+      "to": "vendor/selache/libsel/src/signal/signal.c",
+      "sourceGitBlob": "96c9997dc1c77917eabe4445960ffcb52a0614a2",
+      "sha256": "a51e9cbfce92e9851ad11d376cf92a88ac60fdd61c777b0143338b5a749a11dc"
+    },
+    {
+      "from": "libsel/src/stdio/format.c",
+      "to": "vendor/selache/libsel/src/stdio/format.c",
+      "sourceGitBlob": "636a9e4e30b31e4132506b9f6f97dd3f4e61746c",
+      "sha256": "e07b27836e50736fce9706275477959a5a834857694a928188308cd37690b031"
+    },
+    {
+      "from": "libsel/src/stdio/format.h",
+      "to": "vendor/selache/libsel/src/stdio/format.h",
+      "sourceGitBlob": "4816809ccf74f047410f775ed1517f6823785f44",
+      "sha256": "51a46b548f7b98728b75037259545c42889cb4e6872240693049be7dc3d56b75"
+    },
+    {
+      "from": "libsel/src/stdio/printf.c",
+      "to": "vendor/selache/libsel/src/stdio/printf.c",
+      "sourceGitBlob": "c1f3644b73419e38af4ef20975bc9a744f46c59f",
+      "sha256": "cc5cdceea38197617bf8fb8431b6059f7da170d624b1cba7f67667d529a9f75b"
+    },
+    {
+      "from": "libsel/src/stdio/puts.c",
+      "to": "vendor/selache/libsel/src/stdio/puts.c",
+      "sourceGitBlob": "bfb4894ce45aaf8ea1e8ec9c73a22cd07d0b5146",
+      "sha256": "be1cebd7a5deb3af90803d5f404f541b4473afdf8c55a53f1cf4e1a746a326be"
+    },
+    {
+      "from": "libsel/src/stdio/snprintf.c",
+      "to": "vendor/selache/libsel/src/stdio/snprintf.c",
+      "sourceGitBlob": "cbb93bcc6d9c59343ff5441c363c5a318be20896",
+      "sha256": "382a52c709849386cebdc86ce78b8c349dca8c5e97a380ade1877f9c74f7cab0"
+    },
+    {
+      "from": "libsel/src/stdio/sprintf.c",
+      "to": "vendor/selache/libsel/src/stdio/sprintf.c",
+      "sourceGitBlob": "be770661cdd104c7e524dd5683e892895dc98833",
+      "sha256": "236a7774c1ef52d366b9e67af185591cf8adb24e2002ee3841048e31ce93687b"
+    },
+    {
+      "from": "libsel/src/stdio/vsnprintf.c",
+      "to": "vendor/selache/libsel/src/stdio/vsnprintf.c",
+      "sourceGitBlob": "7b6bd0715db52991e553b2e379b25a1da53851d4",
+      "sha256": "ebd4bcf25c0aefc51e580de5cb6c4721870149a471d212e779318edf7cedd8de"
+    },
+    {
+      "from": "libsel/src/stdio/vsprintf.c",
+      "to": "vendor/selache/libsel/src/stdio/vsprintf.c",
+      "sourceGitBlob": "770ba13a5a9cba0cb63f33f56f06dce15eeed242",
+      "sha256": "5961e98252041bc79960b67be24e764676e7f261a1fec8fe38dde7e0e0b5eb9f"
+    },
+    {
+      "from": "libsel/src/stdlib/abs.c",
+      "to": "vendor/selache/libsel/src/stdlib/abs.c",
+      "sourceGitBlob": "7bf78133673293cb49e937b4a69b897a5a8c552c",
+      "sha256": "cf9404c671aafe2c0a5fa0b69a7b70feacfc335d3599e5eef757f22adaef8ba4"
+    },
+    {
+      "from": "libsel/src/stdlib/atexit.c",
+      "to": "vendor/selache/libsel/src/stdlib/atexit.c",
+      "sourceGitBlob": "0627b2e6758dabc39a103b8286858954ac7cb7bc",
+      "sha256": "f6e394d6f845e0353159b26d7f57b6d48e6315c78cc213fa2989843cceac3325"
+    },
+    {
+      "from": "libsel/src/stdlib/atoi.c",
+      "to": "vendor/selache/libsel/src/stdlib/atoi.c",
+      "sourceGitBlob": "50c6d820251250f7bb5d9c2f0511a73d04395f01",
+      "sha256": "85f2e3a707bc6fc0edc050a7e28efba5dedb9dc6617e658d43f0b312ce7989f1"
+    },
+    {
+      "from": "libsel/src/stdlib/atol.c",
+      "to": "vendor/selache/libsel/src/stdlib/atol.c",
+      "sourceGitBlob": "1f708339b7acd3c43585beb79c9888be002a45a8",
+      "sha256": "a868649a4199764a6889382e500bf942d585909faf2589430052778fb356df23"
+    },
+    {
+      "from": "libsel/src/stdlib/atoll.c",
+      "to": "vendor/selache/libsel/src/stdlib/atoll.c",
+      "sourceGitBlob": "a669006d9c51030f1c9fcbb2ec7e5d2b6276ba22",
+      "sha256": "9d1a5b5df320c43e9196b213a7b075de2cc79635620344d9fe4a9b761de9232e"
+    },
+    {
+      "from": "libsel/src/stdlib/bsearch.c",
+      "to": "vendor/selache/libsel/src/stdlib/bsearch.c",
+      "sourceGitBlob": "91326154453b07fc4c8899551772b3bfd613bf04",
+      "sha256": "ae20f8ef67679f98a2f017601bb506844072ec46df1e6d11aefe56a1798457f9"
+    },
+    {
+      "from": "libsel/src/stdlib/calloc.c",
+      "to": "vendor/selache/libsel/src/stdlib/calloc.c",
+      "sourceGitBlob": "47a78aa1c82f6ad7dc780865155700ae436d9437",
+      "sha256": "70d608fcfff0e1de886894695ba7519007e91be42b8f629dcc533364b723bca3"
+    },
+    {
+      "from": "libsel/src/stdlib/div.c",
+      "to": "vendor/selache/libsel/src/stdlib/div.c",
+      "sourceGitBlob": "de9ef6bb166d703b15bac27190cf00dc81bf94f5",
+      "sha256": "611a3de9ffd02ea5c4f163c78f630db1b20586faee473b78d1ac58fbdfd65c0e"
+    },
+    {
+      "from": "libsel/src/stdlib/errno_internal.h",
+      "to": "vendor/selache/libsel/src/stdlib/errno_internal.h",
+      "sourceGitBlob": "20b2964eeb181676506a850231e94a2c29f6ea15",
+      "sha256": "63b8cf823380d83d5fd2ac744787feba7c3551e23e28a1089dacdd75bb6ce92d"
+    },
+    {
+      "from": "libsel/src/stdlib/errno_shim.c",
+      "to": "vendor/selache/libsel/src/stdlib/errno_shim.c",
+      "sourceGitBlob": "b2eb82281d39adc7adc4abf81d3182ab5eebfd82",
+      "sha256": "7ad214e554a2e3074828f917c4febd3df44d1745eee8f45b428df501b1c4e426"
+    },
+    {
+      "from": "libsel/src/stdlib/exit.c",
+      "to": "vendor/selache/libsel/src/stdlib/exit.c",
+      "sourceGitBlob": "377c90f3baedf60d32a3b2d51bb4c63244c20031",
+      "sha256": "9c1d3297ff7a9674e109444f03f074ed341ce68c86c7be687352639c400674bc"
+    },
+    {
+      "from": "libsel/src/stdlib/exit_internal.h",
+      "to": "vendor/selache/libsel/src/stdlib/exit_internal.h",
+      "sourceGitBlob": "aa1bbee053a031bcb6a01005633bc0445532013d",
+      "sha256": "e8be99d30dba4a3aa271db0e880d7f9a7d4822251fc6420fd445138e4bc3d73b"
+    },
+    {
+      "from": "libsel/src/stdlib/free.c",
+      "to": "vendor/selache/libsel/src/stdlib/free.c",
+      "sourceGitBlob": "f7461424069e9e25061071f92cbd53196418e715",
+      "sha256": "90f695048c559998f28ac0940bbecce8272e46c730d1a0e8d61dfd8f05a661fc"
+    },
+    {
+      "from": "libsel/src/stdlib/heap_internal.h",
+      "to": "vendor/selache/libsel/src/stdlib/heap_internal.h",
+      "sourceGitBlob": "66d986e8abe102aad95f36ec4b43b438e78042de",
+      "sha256": "adb0480f7c60f1371ad20fec96c0d5a46b59356517d227e1be42ce1bf09348d6"
+    },
+    {
+      "from": "libsel/src/stdlib/imaxabs.c",
+      "to": "vendor/selache/libsel/src/stdlib/imaxabs.c",
+      "sourceGitBlob": "894c0845b374f353090d9e40bd8c68b6517dffc7",
+      "sha256": "9e61d969233ff7f169d34baa85132b542d1b80119e249927afa203b4142a222c"
+    },
+    {
+      "from": "libsel/src/stdlib/imaxdiv.c",
+      "to": "vendor/selache/libsel/src/stdlib/imaxdiv.c",
+      "sourceGitBlob": "c6376c58f0fb7b170f3b566e0684b7e8a1dd4bc1",
+      "sha256": "6e5730ff1f1ee16885feaaa7622e674ff5ca968cde474d6161b806c69c98ec5d"
+    },
+    {
+      "from": "libsel/src/stdlib/labs.c",
+      "to": "vendor/selache/libsel/src/stdlib/labs.c",
+      "sourceGitBlob": "0e391f36c7101b19b027fa1bfb111e866608bd51",
+      "sha256": "886ea34cd000b1e3ff8b32f7991bb262c201cc1c2e4513cdd03600feb369a991"
+    },
+    {
+      "from": "libsel/src/stdlib/ldiv.c",
+      "to": "vendor/selache/libsel/src/stdlib/ldiv.c",
+      "sourceGitBlob": "bbcc3a8d0cbd7465cb2dbcdfac46e8ef5ef90ac4",
+      "sha256": "e3fa02d2bda5a58b9a8dad8ffc7392469706add6c1a7cda6b811a54847b4ccbf"
+    },
+    {
+      "from": "libsel/src/stdlib/llabs.c",
+      "to": "vendor/selache/libsel/src/stdlib/llabs.c",
+      "sourceGitBlob": "a77057af17006e9d8f16f1a88f27849c23a78a87",
+      "sha256": "3f9b0659d22abff89c873a86c256e6bb2edf47c0dd15665ad85cc54f2fef3ad0"
+    },
+    {
+      "from": "libsel/src/stdlib/lldiv.c",
+      "to": "vendor/selache/libsel/src/stdlib/lldiv.c",
+      "sourceGitBlob": "f817e59336ec05c0c99a91751537c4b3b20df4ac",
+      "sha256": "a5f88dbaaeb3c5b1d07237129360f665d408c268b73076c6308a9f3334fcd11e"
+    },
+    {
+      "from": "libsel/src/stdlib/malloc.c",
+      "to": "vendor/selache/libsel/src/stdlib/malloc.c",
+      "sourceGitBlob": "c3683ed9a17b95fee15940702ba0aa0c2e629a58",
+      "sha256": "ffbb713ffb1fcb713192cc37fea715d54368021ca018e9a70b25a24deaf36adf"
+    },
+    {
+      "from": "libsel/src/stdlib/qsort.c",
+      "to": "vendor/selache/libsel/src/stdlib/qsort.c",
+      "sourceGitBlob": "9c5cc10eff9c699029981760653e2416c164949d",
+      "sha256": "6ed9a1b0bc9b295602f9929a4b8e051564f7adeeb6d1bcb2326741c78972b8c4"
+    },
+    {
+      "from": "libsel/src/stdlib/rand.c",
+      "to": "vendor/selache/libsel/src/stdlib/rand.c",
+      "sourceGitBlob": "c0a3981fc0089a1125226bdc7d7b881ee4ad6dac",
+      "sha256": "43f0291e921849cf72a5aae1925bfa679adf9708b525e92762c09847dcfc6303"
+    },
+    {
+      "from": "libsel/src/stdlib/realloc.c",
+      "to": "vendor/selache/libsel/src/stdlib/realloc.c",
+      "sourceGitBlob": "91665989f6359070ed86a70d00d7e92f272db642",
+      "sha256": "c11967bafd8ae30ff61df1ddad648b1edd889ad57073fa8ea7190a78d3e4fd1d"
+    },
+    {
+      "from": "libsel/src/stdlib/srand.c",
+      "to": "vendor/selache/libsel/src/stdlib/srand.c",
+      "sourceGitBlob": "96ee45c7284ad550af12cfbc4bc8699c89628cc2",
+      "sha256": "84b173a7cdfa0479932a0a816365624df3c7ead539e8ce6754a54e9f7f5c6ab4"
+    },
+    {
+      "from": "libsel/src/stdlib/strtoimax.c",
+      "to": "vendor/selache/libsel/src/stdlib/strtoimax.c",
+      "sourceGitBlob": "6eaec83b8068d8116a7957571fc3351ab6c4736d",
+      "sha256": "3cb893ee60414196b8f3b5927b37938bc09db267b4e59238de836f0b315653b8"
+    },
+    {
+      "from": "libsel/src/stdlib/strtol.c",
+      "to": "vendor/selache/libsel/src/stdlib/strtol.c",
+      "sourceGitBlob": "850cd508b6489837b875d0042799c80fc80a15cb",
+      "sha256": "4a18fd2b1401dbc47a7b5b9ace86791dfa2f9041c3f29d067a57b6617bbfdb8c"
+    },
+    {
+      "from": "libsel/src/stdlib/strtoll.c",
+      "to": "vendor/selache/libsel/src/stdlib/strtoll.c",
+      "sourceGitBlob": "93607a40534c592de0a76c30aa592e1acaa60413",
+      "sha256": "28815e08a30ebf3f438125a0a43aa7787b8a052740471b79eb705a4921c89803"
+    },
+    {
+      "from": "libsel/src/stdlib/strtoul.c",
+      "to": "vendor/selache/libsel/src/stdlib/strtoul.c",
+      "sourceGitBlob": "406fd3fcff23aa502f392e9801bf67b1a1932b1f",
+      "sha256": "3d5abb03087b33482874cce2893d559ef20ae7ede52242f149cde423ca684ce2"
+    },
+    {
+      "from": "libsel/src/stdlib/strtoull.c",
+      "to": "vendor/selache/libsel/src/stdlib/strtoull.c",
+      "sourceGitBlob": "544f07889f746844b4ec9cbad65afeac0570b72c",
+      "sha256": "6e3e9f0ca606d6e065a49de5a4ebc109d626ae079ff0d4626883144bb8423b0b"
+    },
+    {
+      "from": "libsel/src/stdlib/strtoumax.c",
+      "to": "vendor/selache/libsel/src/stdlib/strtoumax.c",
+      "sourceGitBlob": "9cae864c6c938a378700e2dfb0a973ae348b8a42",
+      "sha256": "51002baeb341e9f4ec99f32d3fb6da9982ed5fc30d93a2bf349096a38485b9d7"
+    },
+    {
+      "from": "libsel/src/string/memchr.c",
+      "to": "vendor/selache/libsel/src/string/memchr.c",
+      "sourceGitBlob": "a0228fa795824155b824bc455713877ea67ab58d",
+      "sha256": "45da0491034b4ac5c7840d3b5fa7c7ca8240a09cf8b5a4e0b7b0108e00bc6c55"
+    },
+    {
+      "from": "libsel/src/string/memcmp.c",
+      "to": "vendor/selache/libsel/src/string/memcmp.c",
+      "sourceGitBlob": "ed01e6e2ca58f63fda6fdd308771bbb75bfc371b",
+      "sha256": "c61125349871d5223c003d59b01ed3e127bccd745105496948b6ad5086e00d57"
+    },
+    {
+      "from": "libsel/src/string/memcpy.c",
+      "to": "vendor/selache/libsel/src/string/memcpy.c",
+      "sourceGitBlob": "825a1ae76f84f0f74d6a7e34200dc52a310c9f9c",
+      "sha256": "c86fbaba933efee16986202d4e81f0eeada0294fc28d69647e5bd90858f40c1a"
+    },
+    {
+      "from": "libsel/src/string/memmove.c",
+      "to": "vendor/selache/libsel/src/string/memmove.c",
+      "sourceGitBlob": "bfe7012fa241d38b5aa75efefa2a9df3126ff7cc",
+      "sha256": "19c7c84fc9056bfa15408273f93d161221e3e425ed27e56dbc8f2832fa4e7d20"
+    },
+    {
+      "from": "libsel/src/string/memset.c",
+      "to": "vendor/selache/libsel/src/string/memset.c",
+      "sourceGitBlob": "389dc43947f0ce8e4c93fa0bfe0b6343a501095c",
+      "sha256": "54c66af423fb73f3c5e00e44777556ba4b0095ac0095a706e82c4c6f01d9a3ff"
+    },
+    {
+      "from": "libsel/src/string/strcat.c",
+      "to": "vendor/selache/libsel/src/string/strcat.c",
+      "sourceGitBlob": "77734e132a53523a327990ee49ce8c8a0f603dd6",
+      "sha256": "2f6db44f58b49790733057e48620020678e6947f6775a6c4eca5ad40dd207dde"
+    },
+    {
+      "from": "libsel/src/string/strchr.c",
+      "to": "vendor/selache/libsel/src/string/strchr.c",
+      "sourceGitBlob": "0ab790eee0c5f54bd4a64b2308a2bb051223cd0e",
+      "sha256": "7bf3ab6708bc6d40350413e54d24fee789a88a6aad4da089bae10772368be3e8"
+    },
+    {
+      "from": "libsel/src/string/strcmp.c",
+      "to": "vendor/selache/libsel/src/string/strcmp.c",
+      "sourceGitBlob": "de0a292b8eaca09802c94047c3a144ed9c347d09",
+      "sha256": "91cfe772294afd88fa4fc8abade8087fb0c6711c2b0f6c59536beaa6f91190cf"
+    },
+    {
+      "from": "libsel/src/string/strcpy.c",
+      "to": "vendor/selache/libsel/src/string/strcpy.c",
+      "sourceGitBlob": "e487b6a5926ad5f41cb784f2e3d25fdc0ab9b7cc",
+      "sha256": "a27334f7cb58eb4796ddfd40cf99e459850e07add0de8f0aeda10db969e59fab"
+    },
+    {
+      "from": "libsel/src/string/strcspn.c",
+      "to": "vendor/selache/libsel/src/string/strcspn.c",
+      "sourceGitBlob": "acadbc4b0f544c76d6a0c8a72331ecb481873113",
+      "sha256": "6c56471ac430059338aa298c9f7817c6635dd9e0f29a3198250c654c009b1456"
+    },
+    {
+      "from": "libsel/src/string/strerror.c",
+      "to": "vendor/selache/libsel/src/string/strerror.c",
+      "sourceGitBlob": "958be6579268d25e7a5bfc4a4ea0e2222c368b34",
+      "sha256": "b20b18d7ec3eb997d8414d43a02846eb5822cfa8a290f8964c7cfe33c9ed5999"
+    },
+    {
+      "from": "libsel/src/string/strlen.c",
+      "to": "vendor/selache/libsel/src/string/strlen.c",
+      "sourceGitBlob": "348561cb5a369a193f1ff099d5e62b21bd55f6cd",
+      "sha256": "53ad1285b4c05a5df963232509a9fd7d258dbdd5e8a3ebc77a2b0e555cb57156"
+    },
+    {
+      "from": "libsel/src/string/strncat.c",
+      "to": "vendor/selache/libsel/src/string/strncat.c",
+      "sourceGitBlob": "6d2f63c3edd64b74d19ddb77d92462d28bfb9c3b",
+      "sha256": "0763ac5ed511ef786c67c8fc6d38e5d959813c48e486c1e2dd9774614194593f"
+    },
+    {
+      "from": "libsel/src/string/strncmp.c",
+      "to": "vendor/selache/libsel/src/string/strncmp.c",
+      "sourceGitBlob": "8c6a07b302312851359b69fc885f1abde88c622f",
+      "sha256": "8f2067e9c760c4fedb776faf6f970939cd8ef6241d95a2af254db9565e0c1d04"
+    },
+    {
+      "from": "libsel/src/string/strncpy.c",
+      "to": "vendor/selache/libsel/src/string/strncpy.c",
+      "sourceGitBlob": "6ca047179d6ea96a5c332858849efb2fc9287499",
+      "sha256": "8de1f836ec2f4d76b5bd5f4e2411351eb55ff6ed56352e809c65df183d6d88af"
+    },
+    {
+      "from": "libsel/src/string/strpbrk.c",
+      "to": "vendor/selache/libsel/src/string/strpbrk.c",
+      "sourceGitBlob": "392d73fa8682d116df14d6a2fdaf094bb511fb72",
+      "sha256": "f63e1a4626b12e628d9176fda5a25fb195636633ba346431fe6ebb454a9c06ef"
+    },
+    {
+      "from": "libsel/src/string/strrchr.c",
+      "to": "vendor/selache/libsel/src/string/strrchr.c",
+      "sourceGitBlob": "bfcc2a93888e96b60a0e8f77987d32ad5a025e81",
+      "sha256": "6084f4c0ff675b4dffab6bdbeb509edf5afc6417f210cce6c0968dfbc1408bc9"
+    },
+    {
+      "from": "libsel/src/string/strspn.c",
+      "to": "vendor/selache/libsel/src/string/strspn.c",
+      "sourceGitBlob": "b9a1324043a391894f8d2ac9719d8bcb9fa37741",
+      "sha256": "e54f4914fc5ce6f3f4d3fffc593a47c90b80db98e3dc7255017d129f07690fee"
+    },
+    {
+      "from": "libsel/src/string/strstr.c",
+      "to": "vendor/selache/libsel/src/string/strstr.c",
+      "sourceGitBlob": "934c34911d955e09b44abb4cefc96c2db073ef84",
+      "sha256": "213c73a6a054b392ca624da1540438ab75348133d28a624955bbfadad9b5b0d0"
+    },
+    {
+      "from": "libsel/src/string/strtok.c",
+      "to": "vendor/selache/libsel/src/string/strtok.c",
+      "sourceGitBlob": "224bde58d7868bc4d3b3f62617b0cf6bd2c5a7a9",
+      "sha256": "39fc83fd34b972cab813c0b8ad7fa68bbed35db791b3a2309d33fca7d043b912"
+    },
+    {
+      "from": "libsel/src/support/assert.c",
+      "to": "vendor/selache/libsel/src/support/assert.c",
+      "sourceGitBlob": "d5865a8284c155d68e2ba06d5a2636f49f7396b7",
+      "sha256": "ec9baa015e3fad1ae90e2c312b6f8a0c42e5de7fb3c3668f67bd8fb14809ed09"
+    },
+    {
+      "from": "libsel/src/support/bss.c",
+      "to": "vendor/selache/libsel/src/support/bss.c",
+      "sourceGitBlob": "774976bdd7eb4022be97b42ec958ec5ebb3c8cf8",
+      "sha256": "e11981c7c9c26d5c89be03e5fd41ef8aae145be69996ddc1bbaad7c2db3f5d67"
+    },
+    {
+      "from": "libsel/src/support/div32.c",
+      "to": "vendor/selache/libsel/src/support/div32.c",
+      "sourceGitBlob": "e966ebb431e0cb46eee3433e765ce3df7ec38bef",
+      "sha256": "0cafe98a7c444739bbc2b7275333a01f5798dbb00e3eb170beb3811859c747fd"
+    },
+    {
+      "from": "libsel/src/support/errno.c",
+      "to": "vendor/selache/libsel/src/support/errno.c",
+      "sourceGitBlob": "35e7f40dff43ac119b2fdc2b3729c568cb828520",
+      "sha256": "00b39910318994388a25547c4d12d1030cff6582b05f043e0e3d7fc7f72704ea"
+    },
+    {
+      "from": "libsel/src/support/exit.c",
+      "to": "vendor/selache/libsel/src/support/exit.c",
+      "sourceGitBlob": "51df1a7998c41840e19fca9c2927fca12ff3e5bc",
+      "sha256": "89cfedaf679f31c9edd24480b9b6f0298bff3b7e6a2e37242b5b30498e8c270f"
+    },
+    {
+      "from": "libsel/src/support/fdiv.c",
+      "to": "vendor/selache/libsel/src/support/fdiv.c",
+      "sourceGitBlob": "c987fae27e999a07748a5f27bba4da9362d12232",
+      "sha256": "50e7bb9a2987f20d385c85bffa620916e5eb75cf79094ec8e8f8265dddff9af1"
+    },
+    {
+      "from": "libsel/src/support/runtime.s",
+      "to": "vendor/selache/libsel/src/support/runtime.s",
+      "sourceGitBlob": "b096669fdef32120deb33174ac318407704aa8c1",
+      "sha256": "06708472609f65d28d2244dc19b86eef2df0fd227546dee9f56627b6ca9de50f"
+    },
+    {
+      "from": "libsel/src/support/setjmp.s",
+      "to": "vendor/selache/libsel/src/support/setjmp.s",
+      "sourceGitBlob": "0ffc383946c789ab5b702c9d28e70b0e4a97311e",
+      "sha256": "9372d915fc1f3b9cf36a875a3768cb88b925be326f9eda92554773cd31b4e29e"
+    },
+    {
+      "from": "libsel/src/support/startup.s",
+      "to": "vendor/selache/libsel/src/support/startup.s",
+      "sourceGitBlob": "5dc33eeafdc2f6044fe6875ecbc20b1b9219a284",
+      "sha256": "1f11b90b1e0b4e5715cb9276b3131252d9bb1a28feb52712b75b9071df475821"
+    },
+    {
+      "from": "libsel/test/test_ctype.c",
+      "to": "vendor/selache/libsel/test/test_ctype.c",
+      "sourceGitBlob": "47a607d5641d2be3aa8908bade3d7ffa9f9c8798",
+      "sha256": "de118d56a3ab66c9cf6f288ffe5ad87e5a745042fa41a84566bed2ad1eaa079d"
+    },
+    {
+      "from": "libsel/test/test_math.c",
+      "to": "vendor/selache/libsel/test/test_math.c",
+      "sourceGitBlob": "914533268eb51e92e32506aa028ebfee8397c681",
+      "sha256": "082e0bd66a1df9c42a52643e6b4640005fcc3c74cd8a7fedd29c2cd4253254ca"
+    },
+    {
+      "from": "libsel/test/test_signal.c",
+      "to": "vendor/selache/libsel/test/test_signal.c",
+      "sourceGitBlob": "1121ccad8a0f4871201eaaa0aa21f282a15451fc",
+      "sha256": "e27eb0c19d9dbdb7c8ffb345671742d462a229ceb59439b9365abd92bf3fda94"
+    },
+    {
+      "from": "libsel/test/test_stdio.c",
+      "to": "vendor/selache/libsel/test/test_stdio.c",
+      "sourceGitBlob": "4a89f0468f50e26a6ba68d9d0025709145a4003d",
+      "sha256": "ac39d238ee62437aa578f9f3028f1d91795726daf0d64d7d7e4d5931b7dc782c"
+    },
+    {
+      "from": "libsel/test/test_stdlib.c",
+      "to": "vendor/selache/libsel/test/test_stdlib.c",
+      "sourceGitBlob": "43684da2477459e7e9c3e83b1f8d1689424c74db",
+      "sha256": "892d92afef37d115ced462fb355618427e1ceb154af8677c5f79e042cf7648f8"
+    },
+    {
+      "from": "libsel/test/test_string.c",
+      "to": "vendor/selache/libsel/test/test_string.c",
+      "sourceGitBlob": "2bde5311b1d959bbba08f78cea7446d98e361d1c",
+      "sha256": "790c5d864c455ce2de56b88faf505bc7f899690691aab8e674f76843a6343c27"
+    },
+    {
+      "from": "libsel/test/test_support.c",
+      "to": "vendor/selache/libsel/test/test_support.c",
+      "sourceGitBlob": "b279147c9d6b5faa55b5180c8598d76ddc947c14",
+      "sha256": "61cb7184c6b9dda1eca60269a307b6ec68e4a4f8716aca323dcb9957fc78d58f"
+    },
+    {
+      "from": "selar/Cargo.toml",
+      "to": "vendor/selache/selar/Cargo.toml",
+      "sourceGitBlob": "491482813fa535b92ab443b7f531e38a1e20bdc5",
+      "sha256": "37664b84458e5b7348b0bbec4fa12c75d94ee22fcf01635035fcb3a0c2a24afa"
+    },
+    {
+      "from": "selar/src/archive.rs",
+      "to": "vendor/selache/selar/src/archive.rs",
+      "sourceGitBlob": "0755495bfb9b5ea5485c44de9835090b286c72f4",
+      "sha256": "705ab9bee07d3435e9e2e3c4263ad99ce0586ab253b51ef7e1888bc0d67bc348"
+    },
+    {
+      "from": "selar/src/cli.rs",
+      "to": "vendor/selache/selar/src/cli.rs",
+      "sourceGitBlob": "2c606c7af17c9ab61e9f850e9276263ab1190b5a",
+      "sha256": "8147186b767e13b030fee38638ae86a31df356cb85955881df953e0d2755e09d"
+    },
+    {
+      "from": "selar/src/error.rs",
+      "to": "vendor/selache/selar/src/error.rs",
+      "sourceGitBlob": "19ef375d1d9a673657c3e6536ea4fb44cf23445c",
+      "sha256": "aa4be71ce06e4fc4f092a9c99e74f149c79cd01dcc6eb7e9e901e7f93225d9b7"
+    },
+    {
+      "from": "selar/src/main.rs",
+      "to": "vendor/selache/selar/src/main.rs",
+      "sourceGitBlob": "f1915dd38f6680abd3a95abeb4287102248e07da",
+      "sha256": "4de23adf7272840af3479ee81484c8c4a8618abbbdc2fc57782b740bae3615e1"
+    },
+    {
+      "from": "selas/Cargo.toml",
+      "to": "vendor/selache/selas/Cargo.toml",
+      "sourceGitBlob": "5dc900af9b6c11186b743c4bff6c8d3ffdeb6e50",
+      "sha256": "89acbfb9483848c608a5c8b544c0d4a26b3e49eb4e15b93c9926d8f85dc384c9"
+    },
+    {
+      "from": "selas/src/asmparse.rs",
+      "to": "vendor/selache/selas/src/asmparse.rs",
+      "sourceGitBlob": "59321f4cf126c8bdc5ccf1e4abee47a3690e61aa",
+      "sha256": "3ae6adbd399d3832c2186b390917c0fc051a81e1c2291f8ae9aca0575b31f3f5"
+    },
+    {
+      "from": "selas/src/assemble.rs",
+      "to": "vendor/selache/selas/src/assemble.rs",
+      "sourceGitBlob": "26b275afce511db34aa58967f81985c68180a924",
+      "sha256": "7b8385f228df9eabb413a791f7d3ed37dcd85c4ce19e6383c826675537944ad9"
+    },
+    {
+      "from": "selas/src/cli.rs",
+      "to": "vendor/selache/selas/src/cli.rs",
+      "sourceGitBlob": "17e4e753f0475bcf8cf00fa8579821e33c1882bc",
+      "sha256": "52ba8c61deb4dcd1f65b60295b8b98738098510d196229c3c50e1cadb516dd42"
+    },
+    {
+      "from": "selas/src/error.rs",
+      "to": "vendor/selache/selas/src/error.rs",
+      "sourceGitBlob": "093b82486d829362ce87c7130fe35e457fb7b753",
+      "sha256": "726840c32322270a4d2ff52e7016dcbf586eabe87f8fc6befd9f38349cdd8f68"
+    },
+    {
+      "from": "selas/src/lib.rs",
+      "to": "vendor/selache/selas/src/lib.rs",
+      "sourceGitBlob": "170b14647e210f0e02c19ed59c7cb147e90336bc",
+      "sha256": "28a24fab7cba023db96b7d49f4d63c89972c694f98da28018ea9cccac99137ba"
+    },
+    {
+      "from": "selas/src/main.rs",
+      "to": "vendor/selache/selas/src/main.rs",
+      "sourceGitBlob": "c0745fdb7920fb80cc423af6df8bc759445a4a3b",
+      "sha256": "e434a77697b580ba01b452befbad3fb819b96d2212b56a513dc47056b059ac98"
+    },
+    {
+      "from": "selas/src/preproc.rs",
+      "to": "vendor/selache/selas/src/preproc.rs",
+      "sourceGitBlob": "e6d934a0960d2954286efc6bf9024980b7e287b8",
+      "sha256": "1c5e111c70b1bbeb7e358508f8f3e6a380dfb8cf0cb6e8ce047a9704a340c309"
+    },
+    {
+      "from": "selas/tests/cli.rs",
+      "to": "vendor/selache/selas/tests/cli.rs",
+      "sourceGitBlob": "7b72f12cb740a740da3b90521cfb50a5147e9676",
+      "sha256": "0c2386873b6d63f668b1155c3a528e228734dab702bf51cbc40b8c77ca6ca130"
+    },
+    {
+      "from": "selcc/Cargo.toml",
+      "to": "vendor/selache/selcc/Cargo.toml",
+      "sourceGitBlob": "5f5bc8c82675b91af24f53e22519540d7fdc81c9",
+      "sha256": "48ea09a47d665219588caaa1998e4d4fa53fa535760c0e9e37196e65522bab5e"
+    },
+    {
+      "from": "selcc/src/ast.rs",
+      "to": "vendor/selache/selcc/src/ast.rs",
+      "sourceGitBlob": "ca65cf8b11b68d0f54ad57513fe362ea6a8ae9ae",
+      "sha256": "fe9351ec6ff4e0a8ab4b594c8510660262e2716310a50070df07c6bf3702e995"
+    },
+    {
+      "from": "selcc/src/avail.rs",
+      "to": "vendor/selache/selcc/src/avail.rs",
+      "sourceGitBlob": "14ba58267a094f4328021a5ca0fcd51ab7b22f11",
+      "sha256": "411ef2447155e5aa9568f63df70c5709777168df2776f8d7340bfecb28a7c64a"
+    },
+    {
+      "from": "selcc/src/ccp.rs",
+      "to": "vendor/selache/selcc/src/ccp.rs",
+      "sourceGitBlob": "f0a09d15ed2ed34a0726d1b0e061e0d6bd782302",
+      "sha256": "4b08079b679ca66f91aff67b0fe9d9ec835d248aa52ee1c73f0e9c8cb7f057c6"
+    },
+    {
+      "from": "selcc/src/cli.rs",
+      "to": "vendor/selache/selcc/src/cli.rs",
+      "sourceGitBlob": "152a5b17f2f4abf1f73e7fb0dc1f684a9097202b",
+      "sha256": "f614ae5df5c205729b909d269cc260df5611bc6142d4d60d6317433c69904c16"
+    },
+    {
+      "from": "selcc/src/det_hash.rs",
+      "to": "vendor/selache/selcc/src/det_hash.rs",
+      "sourceGitBlob": "962fbb30946df1bb3d24cf08bffa5ad984d41ac5",
+      "sha256": "2690f6124442d3ad3ef7a237b7f00c45247ff48048adeb8a35b70a7f51ebfba4"
+    },
+    {
+      "from": "selcc/src/emit_asm.rs",
+      "to": "vendor/selache/selcc/src/emit_asm.rs",
+      "sourceGitBlob": "b90e73d33677e4773a57672eaba58d697758ba92",
+      "sha256": "2a5f70ac38a4c2b77998cc59c17fbc77fba7c97647e6931055f50226d418c178"
+    },
+    {
+      "from": "selcc/src/error.rs",
+      "to": "vendor/selache/selcc/src/error.rs",
+      "sourceGitBlob": "11ce0c7b55466793869acf3bad918ae1f357419c",
+      "sha256": "9d266a4e7264ff68d7636ad7ac5d58adbf66a0f1de50d4cc180470f14db279f9"
+    },
+    {
+      "from": "selcc/src/frame_layout.rs",
+      "to": "vendor/selache/selcc/src/frame_layout.rs",
+      "sourceGitBlob": "3f4dc8d61658df246230560333140033d9bf9d62",
+      "sha256": "934c88083d782609c6420319b66e0d6c9883a295ca91971fabc33d018ae74166"
+    },
+    {
+      "from": "selcc/src/gra.rs",
+      "to": "vendor/selache/selcc/src/gra.rs",
+      "sourceGitBlob": "f4573cb0c3824e6fc0e8c6b105b8de503c51a9d5",
+      "sha256": "714b4e334186fdd0f4f49875027a71ec5144600e60a56ac92a1d10d7c86ef7be"
+    },
+    {
+      "from": "selcc/src/hotness.rs",
+      "to": "vendor/selache/selcc/src/hotness.rs",
+      "sourceGitBlob": "1041be1f0c39f54609489529ed8e4c2f87d85b98",
+      "sha256": "29284f32434048957ef870203f756c61d725b068dee92eb3619c70bc23dfaea0"
+    },
+    {
+      "from": "selcc/src/inline.rs",
+      "to": "vendor/selache/selcc/src/inline.rs",
+      "sourceGitBlob": "a0ba72fa25a96ed0adf566fe8b90e1ec25486e80",
+      "sha256": "9574dc635f69fd9ec571304db113aa1f43f4753262b59385bd744058f23e4658"
+    },
+    {
+      "from": "selcc/src/ir.rs",
+      "to": "vendor/selache/selcc/src/ir.rs",
+      "sourceGitBlob": "6e2f4d5bda717204fdb72170b57d4ae05a85601a",
+      "sha256": "e2cb5df8629933006677575b4d7fd9ab7bc26cc65dab7c8604f9a1740d2bd6de"
+    },
+    {
+      "from": "selcc/src/ir_opt.rs",
+      "to": "vendor/selache/selcc/src/ir_opt.rs",
+      "sourceGitBlob": "35c5ca7eae9b828060169b3aa9160ad6edcb6f16",
+      "sha256": "9941a147d0c1349fa6263f9af230cbe31176066fc3c9819fa1da654011b56275"
+    },
+    {
+      "from": "selcc/src/isel.rs",
+      "to": "vendor/selache/selcc/src/isel.rs",
+      "sourceGitBlob": "7c9e8379e4c68dd0c9ef523b31fcef75ed8b8bf5",
+      "sha256": "a790a4bc4599f0f51743dcb3c1f68e3c5234cc0f9bfc52fb7f6b2b9ab6ae4a8d"
+    },
+    {
+      "from": "selcc/src/lex.rs",
+      "to": "vendor/selache/selcc/src/lex.rs",
+      "sourceGitBlob": "159e747027e68dff82487d8f4736fea1fef95e3c",
+      "sha256": "29eefee0cc8c6e616216a6b7a83cb0f4cac4bb0a5e7364f486b1209f3a7f8ff5"
+    },
+    {
+      "from": "selcc/src/lib.rs",
+      "to": "vendor/selache/selcc/src/lib.rs",
+      "sourceGitBlob": "a3c37aeca4035289faed2c5f7e6093eb26555335",
+      "sha256": "e8a2475de2430b5451fd80b3f24c7d3c61b8806af0bc67bc39d721a35f73c071"
+    },
+    {
+      "from": "selcc/src/loops.rs",
+      "to": "vendor/selache/selcc/src/loops.rs",
+      "sourceGitBlob": "ccf9f6e9183c2c986dd4d0138ea539682d15ce94",
+      "sha256": "e3f7550fed5c9a91c1387f6db83446b21915283b3a24bd65d9ce6bc26b47ffe4"
+    },
+    {
+      "from": "selcc/src/lower.rs",
+      "to": "vendor/selache/selcc/src/lower.rs",
+      "sourceGitBlob": "429e4dff30682f815153fc0d6b5e87855fb12d39",
+      "sha256": "14e02e1a1f6ad294ba7e9be1a072a9a96d8e73dbf40c4f2ace088f40ead46895"
+    },
+    {
+      "from": "selcc/src/mach.rs",
+      "to": "vendor/selache/selcc/src/mach.rs",
+      "sourceGitBlob": "4a3a0a49adb08e1d4501fce107bc0d40a1727dac",
+      "sha256": "6ca1ef5c7a1881f8e5768ba1c77fde3146458c8bb97f949f337acbcedef9b122"
+    },
+    {
+      "from": "selcc/src/main.rs",
+      "to": "vendor/selache/selcc/src/main.rs",
+      "sourceGitBlob": "ffafdb71a018a3d89fa5ddd978f90c0d9d78b6f2",
+      "sha256": "e36127d554d9a8def1a3b049e8299e41be7e2f1d4a796fa305d97f47fb3f2922"
+    },
+    {
+      "from": "selcc/src/pack.rs",
+      "to": "vendor/selache/selcc/src/pack.rs",
+      "sourceGitBlob": "70c0c79e519c531068aedc9ba0998ad3f76160ab",
+      "sha256": "e64a9497dee1409560abd42cc87e483ea30f28039d077aba0c120024ae8b1734"
+    },
+    {
+      "from": "selcc/src/parse.rs",
+      "to": "vendor/selache/selcc/src/parse.rs",
+      "sourceGitBlob": "bfa7fdbe82e52e701ee563091552144d815d2f22",
+      "sha256": "11c193d4b1defadfcc91e76628b7825d8fbe7bcacf1eec33777d753510b88ac1"
+    },
+    {
+      "from": "selcc/src/preproc.rs",
+      "to": "vendor/selache/selcc/src/preproc.rs",
+      "sourceGitBlob": "f74591e5938e3d61ef17ea1ee5b0895db1817311",
+      "sha256": "f2a8ae91c6868a6aafbd309d955b8c768d21556e0bd87191dc24e33d6b9da3cf"
+    },
+    {
+      "from": "selcc/src/regalloc.rs",
+      "to": "vendor/selache/selcc/src/regalloc.rs",
+      "sourceGitBlob": "aca04a7a5b1201ca315f8a17f5e7265e1e34784d",
+      "sha256": "bd61fc2bbc7457e327a2f02761f4af6b639a533378dba67ec34d20afe9233fcd"
+    },
+    {
+      "from": "selcc/src/simd.rs",
+      "to": "vendor/selache/selcc/src/simd.rs",
+      "sourceGitBlob": "3852b14659da5922b784fe71fb6b9bd1d79ee706",
+      "sha256": "a2a3da36d6a7ebbd9175be60d17bb35597e9993455cfb8fe18c8bc19d9bee84b"
+    },
+    {
+      "from": "selcc/src/switches.rs",
+      "to": "vendor/selache/selcc/src/switches.rs",
+      "sourceGitBlob": "7b127c2007b0a88a66d2690a64eea3f126df96fa",
+      "sha256": "6bc18020d2d6863c084ba0bbed6348987a3a7e66c11c2053f6de7439bc350506"
+    },
+    {
+      "from": "selcc/src/swp.rs",
+      "to": "vendor/selache/selcc/src/swp.rs",
+      "sourceGitBlob": "67037344c059c294a9fd95cb7a7c320248223de5",
+      "sha256": "960c2d7d6d661d5c4fbe6dcaa984a4a0776d5bb517ba6ee3c6e7fb4f7a1b5f94"
+    },
+    {
+      "from": "selcc/src/target.rs",
+      "to": "vendor/selache/selcc/src/target.rs",
+      "sourceGitBlob": "a3fc3d9ce7bc74c6c23267d92a4a6c7009125fe6",
+      "sha256": "721d48b5f699a1775bea8ec82479bad5cfcd3f054cf2f09469d9f1d121148360"
+    },
+    {
+      "from": "selcc/src/token.rs",
+      "to": "vendor/selache/selcc/src/token.rs",
+      "sourceGitBlob": "743a76f2628b14a6654bf61f3f0b778e0668f421",
+      "sha256": "060b85dea63e45426c57371944628148be67c8e5085741538d339cb23bfe2573"
+    },
+    {
+      "from": "selcc/src/types.rs",
+      "to": "vendor/selache/selcc/src/types.rs",
+      "sourceGitBlob": "091c52508fad3f4409948afeb9aa9b17896ffcc8",
+      "sha256": "cc176dd2f56aefcadf40aeb665e753dfefdc75ccdd2a6d2db0ec21552f84b236"
+    },
+    {
+      "from": "selcc/tests/cli.rs",
+      "to": "vendor/selache/selcc/tests/cli.rs",
+      "sourceGitBlob": "ceb01134def4e8ad5936e0074c2149310531b078",
+      "sha256": "2e445ded991a094f688bb2e0e773e7fbcb5d6c9eced13b46373fb11229b85667"
+    },
+    {
+      "from": "selcc/tests/dead_code_memory.rs",
+      "to": "vendor/selache/selcc/tests/dead_code_memory.rs",
+      "sourceGitBlob": "4650d91d544386380322f48b7b09523cebbf7c42",
+      "sha256": "abb26efffc5cd18664cd0caea1820500c963478edf18d5998862f203f6187a6f"
+    },
+    {
+      "from": "selcc/tests/exec.rs",
+      "to": "vendor/selache/selcc/tests/exec.rs",
+      "sourceGitBlob": "4373870fd052d92319221607f1b24efac701b8ec",
+      "sha256": "9402d351121c78337bc8420de66deb5932534cecd7637c6e9b886ecd9ca72e15"
+    },
+    {
+      "from": "selcc/tests/gra_memory.rs",
+      "to": "vendor/selache/selcc/tests/gra_memory.rs",
+      "sourceGitBlob": "625b1d6bc55584b4790e0544251ae517c4026539",
+      "sha256": "2b04c746b6c14ffb0cfe60e0682efbe1c71d9078a998089c8906ff4db9bd6b20"
+    },
+    {
+      "from": "selcc/tests/switch_memory.rs",
+      "to": "vendor/selache/selcc/tests/switch_memory.rs",
+      "sourceGitBlob": "f70a68f58c00b462d02b9a520bacbbe11bb470ef",
+      "sha256": "06856fa20d148a8fc2280bf76fd488259a1b6f0c2e813d776feed69e5614aab5"
+    },
+    {
+      "from": "seld/Cargo.toml",
+      "to": "vendor/selache/seld/Cargo.toml",
+      "sourceGitBlob": "7a7aab6ca038e41ebfc481ba75b75858ca30a11d",
+      "sha256": "f05de01e4602ccf244eb1ca12c552f58aba2972e09e4136bb048029f40182acd"
+    },
+    {
+      "from": "seld/src/cli.rs",
+      "to": "vendor/selache/seld/src/cli.rs",
+      "sourceGitBlob": "923bd06fe278f4f731f22a6c3aa909e578068d05",
+      "sha256": "20168166ec76ada7b96e06ebe7e0c32cfa4500c039f056c912d9dff24b2e293a"
+    },
+    {
+      "from": "seld/src/error.rs",
+      "to": "vendor/selache/seld/src/error.rs",
+      "sourceGitBlob": "9609f1efb6cd79eeca9be728f7edc4fe8b7af175",
+      "sha256": "c4a9267e40d673019f98970c48a4a7690c7dcf3bcfcbeade2a360804c069ecd4"
+    },
+    {
+      "from": "seld/src/gc.rs",
+      "to": "vendor/selache/seld/src/gc.rs",
+      "sourceGitBlob": "3f49ab12300b4c9f702c2ac68b4f72611536a62e",
+      "sha256": "c2c54ad539631196872fd313fc279e36273d80bd39093fcd395c492c59610413"
+    },
+    {
+      "from": "seld/src/layout.rs",
+      "to": "vendor/selache/seld/src/layout.rs",
+      "sourceGitBlob": "e2fc4eafede9c3e560c5a31afe91da0f5fbd8eca",
+      "sha256": "5761b51795b2197c8d8d0b607e63314037d63ce52ed1e0591b75f1547f90b1e1"
+    },
+    {
+      "from": "seld/src/ldf_ast.rs",
+      "to": "vendor/selache/seld/src/ldf_ast.rs",
+      "sourceGitBlob": "b145e929250857e0f3db804d3b3b4ba1492608fa",
+      "sha256": "00742a451e8061ccaea2d212e73df73e658c318c34329b9b6b2342952842676a"
+    },
+    {
+      "from": "seld/src/ldf_lex.rs",
+      "to": "vendor/selache/seld/src/ldf_lex.rs",
+      "sourceGitBlob": "5185854dc68dd1b1d022ebb7618e8579acc901ad",
+      "sha256": "6f63f97f59c5b76b424d958af4b968b02ae472edc22546038b4b1cd5ae82d548"
+    },
+    {
+      "from": "seld/src/ldf_parse.rs",
+      "to": "vendor/selache/seld/src/ldf_parse.rs",
+      "sourceGitBlob": "6bc4b57e6344b131047582e87ee884171f3baad8",
+      "sha256": "3c62944b4c87e2e1aa8ca1702ff77bd8a534fcb3e29785b98cd1cce7672f6063"
+    },
+    {
+      "from": "seld/src/ldf_preproc.rs",
+      "to": "vendor/selache/seld/src/ldf_preproc.rs",
+      "sourceGitBlob": "6fad1d6e7438e51b2dfd69dd49bae3522822aa0d",
+      "sha256": "701e845986b0a8127f27b50d2aaf867764ff354ac4aa8918aa42553033d48b57"
+    },
+    {
+      "from": "seld/src/lib.rs",
+      "to": "vendor/selache/seld/src/lib.rs",
+      "sourceGitBlob": "f56ef1a844944dde4be35a38893e396242dd5cd5",
+      "sha256": "6542780a7fe3ac7be238b31e28d09f7437a4f7fd3adb9cff5a4c5e274f0d9577"
+    },
+    {
+      "from": "seld/src/libs.rs",
+      "to": "vendor/selache/seld/src/libs.rs",
+      "sourceGitBlob": "35a241d98fa593d05d8035d872b8213892a70c5a",
+      "sha256": "ce51e8dd09873891f0229756ef4072a76a7e8c912136ce45a8b10d94c5e57f3e"
+    },
+    {
+      "from": "seld/src/main.rs",
+      "to": "vendor/selache/seld/src/main.rs",
+      "sourceGitBlob": "ffb9260437c5491590c1788460cabfc8af699b39",
+      "sha256": "2af34a0c5e01df587636910ee15033a5040dd885b59cf9c645de5157aea6e322"
+    },
+    {
+      "from": "seld/src/output.rs",
+      "to": "vendor/selache/seld/src/output.rs",
+      "sourceGitBlob": "ccde307f45d3cf3a4d532c0701f19a7d9a8b85ae",
+      "sha256": "c64c225b3b9f809442e07a87bbe32a1f6d436881dbb7b8fe0f415cbb0c0b3b03"
+    },
+    {
+      "from": "seld/src/place.rs",
+      "to": "vendor/selache/seld/src/place.rs",
+      "sourceGitBlob": "25e0cd67e0a04057c78965a0f3014085d9159240",
+      "sha256": "9be849f86b9e0f58bf86770090169a6b906d10c9dcbf04be5083bd9876c306e0"
+    },
+    {
+      "from": "seld/src/relocate.rs",
+      "to": "vendor/selache/seld/src/relocate.rs",
+      "sourceGitBlob": "834f24cc76b598f35a9054dc98b266020401e417",
+      "sha256": "fc1a0bdac4c37178896dc62ca859f9085dda2760227a4edd04ed1d7cec4c0054"
+    },
+    {
+      "from": "seld/src/resolve.rs",
+      "to": "vendor/selache/seld/src/resolve.rs",
+      "sourceGitBlob": "1fa16bf24dfbc5ce7f2d3dd55798b8c017363452",
+      "sha256": "c3b8b4ad330a731ce4a8c6e9a0f4452fd32fc03e37b024e40dd2e50db1a42398"
+    },
+    {
+      "from": "seld/src/script_eval.rs",
+      "to": "vendor/selache/seld/src/script_eval.rs",
+      "sourceGitBlob": "880067a259bced0084a0b17e31e43fbe5b619c94",
+      "sha256": "484b06d38ecc6e1e9c416c2f61be096d1064f26ba8396d982b0c2dd13d6a6ac4"
+    },
+    {
+      "from": "seld/tests/cli.rs",
+      "to": "vendor/selache/seld/tests/cli.rs",
+      "sourceGitBlob": "3f020364a33560ad5febb104dc72dd80dcce1385",
+      "sha256": "3e3f29e3a59f35a3a76fd33755b5f1ebfcec69ace01790303063ef19049aabed"
+    },
+    {
+      "from": "seldump/Cargo.toml",
+      "to": "vendor/selache/seldump/Cargo.toml",
+      "sourceGitBlob": "0754a19c8ca28321b7bdb60c4fbde6fae1714593",
+      "sha256": "4eafa4d337f17f69f2c34a6a360afd3f56985fb64c514650e6731f2e0252c96c"
+    },
+    {
+      "from": "seldump/src/cli.rs",
+      "to": "vendor/selache/seldump/src/cli.rs",
+      "sourceGitBlob": "d1c25936be4c06a3682cab792e55048fbd1aa3bf",
+      "sha256": "bbc83220245cfb651fe96efeef6fd15e0ab19cd82cdff98aaf739d9eeb0f5bcc"
+    },
+    {
+      "from": "seldump/src/dump.rs",
+      "to": "vendor/selache/seldump/src/dump.rs",
+      "sourceGitBlob": "ed2b72277fd29a28b4c38bd4588e87426a988af8",
+      "sha256": "71ad8089f01584204c49695dd6398f9a3bd6780e4765fa0f1366e0f5d1baad74"
+    },
+    {
+      "from": "seldump/src/dwarf.rs",
+      "to": "vendor/selache/seldump/src/dwarf.rs",
+      "sourceGitBlob": "7fe050c45461d08bdcea7073c8875f6f6ed2886a",
+      "sha256": "615fff6cc296dc9837f4f04fd1a1e603ec81792d3f443e2ce4a1d7e448548b43"
+    },
+    {
+      "from": "seldump/src/error.rs",
+      "to": "vendor/selache/seldump/src/error.rs",
+      "sourceGitBlob": "3b3f15496deb28e1773171b5d078365c509743a7",
+      "sha256": "58ef1168fda3c832a46a2ced9d15c4c52c60946aa89473eaa899e43e69e93340"
+    },
+    {
+      "from": "seldump/src/hex.rs",
+      "to": "vendor/selache/seldump/src/hex.rs",
+      "sourceGitBlob": "391e5a692ed96b57f0e4e389434f55a622ca2164",
+      "sha256": "2099f1e0bad9a8b4e105cbbf0af5d1480348a9ad76387577516073214391ebe0"
+    },
+    {
+      "from": "seldump/src/main.rs",
+      "to": "vendor/selache/seldump/src/main.rs",
+      "sourceGitBlob": "58506995eeda245717eb0aa34d62fdb1c4da43d2",
+      "sha256": "1be32c1a6a8e9065ec1693209e1a7f06582beb000aa738c4587096943c837dd6"
+    },
+    {
+      "from": "seldump/tests/xtest.rs",
+      "to": "vendor/selache/seldump/tests/xtest.rs",
+      "sourceGitBlob": "c3804df743f94e95e8bf81d9a803005e78dfd28d",
+      "sha256": "b7dd5e1f267d18ccb5aed0e2f3c17bcf7979b8e1af629500d904dedcd6c1ed2b"
+    },
+    {
+      "from": "selelf/Cargo.toml",
+      "to": "vendor/selache/selelf/Cargo.toml",
+      "sourceGitBlob": "7f9f45b26440e846cb794df00d42482379fc8627",
+      "sha256": "c81b52fd6ee32d3707882cdb28bb35f44fe8531a4dc994d1431d7eed48f43ac0"
+    },
+    {
+      "from": "selelf/src/archive.rs",
+      "to": "vendor/selache/selelf/src/archive.rs",
+      "sourceGitBlob": "8465dab000376ffacdf4d42c458d9234e84bdb21",
+      "sha256": "6420a9777bb1b05ff2e5f8fa4768df31c0e74d01fa259677a17f4ba4823a379f"
+    },
+    {
+      "from": "selelf/src/elf.rs",
+      "to": "vendor/selache/selelf/src/elf.rs",
+      "sourceGitBlob": "2d5c38b1c30f1c924d74a4694afa668335be904c",
+      "sha256": "d022119c6deda0d799dc4e2681411210f3e2161a1f579ceadeca87ed8cd7c9d4"
+    },
+    {
+      "from": "selelf/src/elf_write.rs",
+      "to": "vendor/selache/selelf/src/elf_write.rs",
+      "sourceGitBlob": "25b51851e5261e034b9633b7609b9a7e085ddc25",
+      "sha256": "0f4ddd3750e32a67d33fcb3446e621f2d509a12a80c0979035aad2f113a02cbe"
+    },
+    {
+      "from": "selelf/src/error.rs",
+      "to": "vendor/selache/selelf/src/error.rs",
+      "sourceGitBlob": "cb6d851fbf55f9700fb6e3388a4a9402b85b0237",
+      "sha256": "ab14fa139a0d6d7880e7d199bd04ce7a235050acdfbc154e0cf9e4fbf2beed39"
+    },
+    {
+      "from": "selelf/src/extnames.rs",
+      "to": "vendor/selache/selelf/src/extnames.rs",
+      "sourceGitBlob": "58966675bed264126b1213c6804a16da408af527",
+      "sha256": "a904c4e5108101ee9393cd594eb4a052e4f449b7bcae7043a1af388024c3ff0a"
+    },
+    {
+      "from": "selelf/src/glob.rs",
+      "to": "vendor/selache/selelf/src/glob.rs",
+      "sourceGitBlob": "fc24393376c9019f35d3824187de1f278f11c71b",
+      "sha256": "d38b0d173df9e84930389cc59d76540646b662b8a06ab1a247b8c2bba6f46a5f"
+    },
+    {
+      "from": "selelf/src/lib.rs",
+      "to": "vendor/selache/selelf/src/lib.rs",
+      "sourceGitBlob": "46af774a6b6c8d4fbe4f32d59763ad829953d655",
+      "sha256": "ed53119f2915a3c90601da1d772c4020a2f67f7f63ae1390e5c74d404cbc8c2c"
+    },
+    {
+      "from": "selelf/src/symindex.rs",
+      "to": "vendor/selache/selelf/src/symindex.rs",
+      "sourceGitBlob": "86040e7d419e65cfd3d37000b7d5729845edebde",
+      "sha256": "c8093284d29bbd2a2d64f08a8388816937df545cc15021199ab9a46c76bc784b"
+    },
+    {
+      "from": "selelf/src/testutil.rs",
+      "to": "vendor/selache/selelf/src/testutil.rs",
+      "sourceGitBlob": "1cce66adf1c707f7eaa355b26b038742711e6585",
+      "sha256": "591e6bced8ff73ea897a5f21d62ba089e6e6b17dcb2cbee34acf4b659a927dbc"
+    },
+    {
+      "from": "selhex/Cargo.toml",
+      "to": "vendor/selache/selhex/Cargo.toml",
+      "sourceGitBlob": "c872e158af792660c4e45f3594c83d5bf003852d",
+      "sha256": "e854b373d675a2676f588d3dd430dd618c9028d2289e48c916aec6eca179d56d"
+    },
+    {
+      "from": "selhex/src/cli.rs",
+      "to": "vendor/selache/selhex/src/cli.rs",
+      "sourceGitBlob": "3ca9925cfcf008c9c7fbbadc85749cee7368a6af",
+      "sha256": "05db94cab9eec78d3681b89d8c7cad80d673696bbd4c00c24bd9a664b4e28ce0"
+    },
+    {
+      "from": "selhex/src/error.rs",
+      "to": "vendor/selache/selhex/src/error.rs",
+      "sourceGitBlob": "211d010ddd3a6139baba092886d07cccf7fcd03f",
+      "sha256": "a8818cc702131e5197e091d51e09d2b53da68b5c95eb035a5f70f4049ce2959d"
+    },
+    {
+      "from": "selhex/src/ihex.rs",
+      "to": "vendor/selache/selhex/src/ihex.rs",
+      "sourceGitBlob": "515c140995f273f7bb393545a5940be494b7b3f9",
+      "sha256": "4bc899dbc4b4420e5fa6b031d25458c2657f7a6b5f60eeea8a084993f1a2443f"
+    },
+    {
+      "from": "selhex/src/main.rs",
+      "to": "vendor/selache/selhex/src/main.rs",
+      "sourceGitBlob": "236f3e234c1cec222d1e0604cbabacf1d655c18c",
+      "sha256": "2494169543a1e7283e71427affd3d54931b7be8e362c60a8eb65a0b242fa3bbd"
+    },
+    {
+      "from": "selhex/src/srec.rs",
+      "to": "vendor/selache/selhex/src/srec.rs",
+      "sourceGitBlob": "8aa96e96f1a2723cfbe1bb80a0b6ade1c621bc5d",
+      "sha256": "5343aff80068dc255f5083f8a7e1396c75c5c074e2aa30b09be94c6b2ef1037e"
+    },
+    {
+      "from": "selinstr/Cargo.toml",
+      "to": "vendor/selache/selinstr/Cargo.toml",
+      "sourceGitBlob": "fc6655e94a1ee91e1d7f79998a6898c0e35dee3b",
+      "sha256": "534224649b7f3a8fb076e1288ad766e56479cfc187a818f555ada0276670adff"
+    },
+    {
+      "from": "selinstr/src/disasm.rs",
+      "to": "vendor/selache/selinstr/src/disasm.rs",
+      "sourceGitBlob": "7967cafe2ccd2d5f73833c2030312db84980ff82",
+      "sha256": "674554e731d383b0db159a01d706d87efd8e97986dd29a244172fba0f8a27c15"
+    },
+    {
+      "from": "selinstr/src/encode.rs",
+      "to": "vendor/selache/selinstr/src/encode.rs",
+      "sourceGitBlob": "6321b4a6bde80fafb270298a651fd0c252b85885",
+      "sha256": "495d76d38148bcb6aec4c431a80b3135f61d2df81329fd7f2d4bda6f52972151"
+    },
+    {
+      "from": "selinstr/src/lib.rs",
+      "to": "vendor/selache/selinstr/src/lib.rs",
+      "sourceGitBlob": "b03cef52f48ba31d716d03a72c0a318f7885b816",
+      "sha256": "c4cde5d6ab22981105fa0663524c11211341c2ab469c511204805c3c7a600aa0"
+    },
+    {
+      "from": "selinstr/src/visa.rs",
+      "to": "vendor/selache/selinstr/src/visa.rs",
+      "sourceGitBlob": "a670016737165c40f5906996ef420dcd3aa00ba0",
+      "sha256": "d123b760dde3272fa9297bd05ee69245190b5cc4c0150b6842c1e4699fc20c92"
+    },
+    {
+      "from": "selinstr/src/visa_encode.rs",
+      "to": "vendor/selache/selinstr/src/visa_encode.rs",
+      "sourceGitBlob": "d9041ce904fc0a1205f53a7b48b11d399d31f01f",
+      "sha256": "3daab3c9666ffc31e2e7a86aa31f02ff66ceb3c59345cc8e73b14dd08442d76f"
+    },
+    {
+      "from": "selload/Cargo.toml",
+      "to": "vendor/selache/selload/Cargo.toml",
+      "sourceGitBlob": "61e5a3082e0087188e2dba79e144a44c56ba358d",
+      "sha256": "41ee54d3669957332bb2ca6f19bc3788f52dbda8eb193922f15946f899d890b5"
+    },
+    {
+      "from": "selload/src/cli.rs",
+      "to": "vendor/selache/selload/src/cli.rs",
+      "sourceGitBlob": "85a4ad8b1eab35e80ca7cc3b19a696b0a646a68d",
+      "sha256": "cc292ccc9b0e83a0a3f5eb6e6c334fb0fab2d5500672793dfd28b0a484ed5ad1"
+    },
+    {
+      "from": "selload/src/error.rs",
+      "to": "vendor/selache/selload/src/error.rs",
+      "sourceGitBlob": "7df8cce0751917cb8873ecae776fc97e860e4bdd",
+      "sha256": "bea599c5d42a25ff4ba5178501b93c7159e824347a5fcd5747c28c54fc668a13"
+    },
+    {
+      "from": "selload/src/format.rs",
+      "to": "vendor/selache/selload/src/format.rs",
+      "sourceGitBlob": "6808d1267afa902d759d416836524d5cc9836658",
+      "sha256": "03de237d99440f2a04d0a9c716ce31863e5891f945aa41dddfc4ff6760c4cf01"
+    },
+    {
+      "from": "selload/src/ldr.rs",
+      "to": "vendor/selache/selload/src/ldr.rs",
+      "sourceGitBlob": "63755b434656daba1a3895fa1f823b6c80f8b48e",
+      "sha256": "b0a9e4c6d3480ceb9398b18ee14d36aaea96e8695f73c0f6d871d338d399c8ba"
+    },
+    {
+      "from": "selload/src/lib.rs",
+      "to": "vendor/selache/selload/src/lib.rs",
+      "sourceGitBlob": "389e491bd535d16d75f58f7357a95f4f0884aa2d",
+      "sha256": "0de013f309b2cbfd5724777c4b4f149e83d72ae9dbca34a000c436c63612c378"
+    },
+    {
+      "from": "selload/src/main.rs",
+      "to": "vendor/selache/selload/src/main.rs",
+      "sourceGitBlob": "bb761b71ba5ba63ef4def955848ea5c4aa015e41",
+      "sha256": "4f2078667ef9e6eeb1673fbfd504ed7a2d5d1c7b54dd3426df72f5d6df80282a"
+    },
+    {
+      "from": "selload/tests/cli.rs",
+      "to": "vendor/selache/selload/tests/cli.rs",
+      "sourceGitBlob": "dba3a2d6e09161f194c60dc131206f9d565db686",
+      "sha256": "13791383879f8806ed9caf92771f87550110748977a0248338f74511504e6775"
+    },
+    {
+      "from": "selpatch/Cargo.toml",
+      "to": "vendor/selache/selpatch/Cargo.toml",
+      "sourceGitBlob": "41574a291ca207b07b5efc46abf5d29c09efc1ec",
+      "sha256": "4355d2f5d0ea0caaf2be121fafe3cb5819b4fd5339a57366e1050da097658d85"
+    },
+    {
+      "from": "selpatch/src/cli.rs",
+      "to": "vendor/selache/selpatch/src/cli.rs",
+      "sourceGitBlob": "285ab5c6fe0409fe6272d77f3907377999be3e57",
+      "sha256": "c9177ec0be89d51a8b5944a6bedc5ee9da62126ec407b1b3edf5f547dd7c67b0"
+    },
+    {
+      "from": "selpatch/src/error.rs",
+      "to": "vendor/selache/selpatch/src/error.rs",
+      "sourceGitBlob": "8a67f43980e037c5a60629c1f6a06e1529a5d671",
+      "sha256": "74c68b92b07d54a4015c33de9f80dafaca9b94a1fba71d0a60b39dbdd7cf4c5c"
+    },
+    {
+      "from": "selpatch/src/main.rs",
+      "to": "vendor/selache/selpatch/src/main.rs",
+      "sourceGitBlob": "5d0fea6be13a817dda98bbb5d84a5a7e8fb70c2c",
+      "sha256": "28948dd18a3ef552c81321cd2e1568b16e55ff26cf17da7db54957189a75f6e5"
+    },
+    {
+      "from": "selpatch/src/patch.rs",
+      "to": "vendor/selache/selpatch/src/patch.rs",
+      "sourceGitBlob": "973edd83e3911c6fd6facf0742f4c4ca919fedcf",
+      "sha256": "7d252ae940cf0f3ad0668c4635b3dfdcde4fd376280b86e8a063f26ab027c846"
+    },
+    {
+      "from": "selsim/Cargo.toml",
+      "to": "vendor/selache/selsim/Cargo.toml",
+      "sourceGitBlob": "ec8fcf3aa67f2ee7afc629bfd3f9cae811700c66",
+      "sha256": "a0ef5f967f397b222abba9a94f4a87019e502d04d015ce084a4eaa2dcf90b33a"
+    },
+    {
+      "from": "selsim/src/dp.rs",
+      "to": "vendor/selache/selsim/src/dp.rs",
+      "sourceGitBlob": "a02fd49fac5d56ce89b841d06178df6319092485",
+      "sha256": "7ddc2a5f48a79e1a1052f5428751b38cc64d116576d06eec2d7ffe44adaaf92d"
+    },
+    {
+      "from": "selsim/src/fir.rs",
+      "to": "vendor/selache/selsim/src/fir.rs",
+      "sourceGitBlob": "48163472cdb3e314dd169ba57a52f41023621879",
+      "sha256": "040d69b57054d0837b1af8befda476713f4c25105f13590e5dca9b70affcde89"
+    },
+    {
+      "from": "selsim/src/fp.rs",
+      "to": "vendor/selache/selsim/src/fp.rs",
+      "sourceGitBlob": "6c8d844579fd68225c73877dcd3537699d03e00a",
+      "sha256": "693918e1e342b517493b155958181f34ca3fe8b3fb573280cb64635408101f16"
+    },
+    {
+      "from": "selsim/src/lib.rs",
+      "to": "vendor/selache/selsim/src/lib.rs",
+      "sourceGitBlob": "85e22dcc04b250cc477181ac5ddb51e7d5154506",
+      "sha256": "a38d4ff54daa22d92a9ffb9de1ea169c14726093a98f62daa730a85b6062d245"
+    },
+    {
+      "from": "selsim/src/load.rs",
+      "to": "vendor/selache/selsim/src/load.rs",
+      "sourceGitBlob": "c0ca8fba7b1de3f7af1aa4739e1e771eefee40dc",
+      "sha256": "ffce8c3d98d0036ddf7b73c109356952ad3a3c090ab2fb7f5353d2e5f889fd81"
+    },
+    {
+      "from": "selsim/src/machine.rs",
+      "to": "vendor/selache/selsim/src/machine.rs",
+      "sourceGitBlob": "fa733c3e4bff0ed44ca0ee861a127bd2c3ed521e",
+      "sha256": "0e6949a651f09fa29a08c4537c9914a12dc65e904208ece8a56a131a75ff58ec"
+    },
+    {
+      "from": "selsim/src/main.rs",
+      "to": "vendor/selache/selsim/src/main.rs",
+      "sourceGitBlob": "fb4792e8183019053ae0a567c40220b4a3f26ef1",
+      "sha256": "9b0f1087d5844a5f11f101fa7df607cf0037d0d14aaaf11f225512621592938c"
+    },
+    {
+      "from": "selsim/src/sport.rs",
+      "to": "vendor/selache/selsim/src/sport.rs",
+      "sourceGitBlob": "4426316e867b836cbeb0e3a5153b1e4941eb0c45",
+      "sha256": "fa2c650a9586f29e46243d483ea058ae34926f4d294b737e78c0a5ad86fb1777"
+    },
+    {
+      "from": "selsim/src/uartdma.rs",
+      "to": "vendor/selache/selsim/src/uartdma.rs",
+      "sourceGitBlob": "1de6366215161f784a3fcf2e6f6c54d142cb343a",
+      "sha256": "cca7dd20327bb0ffd6a334dc6ca3410f2ae1a70d1e0bb371b15fc777e3a205b5"
+    },
+    {
+      "from": "selsyms/Cargo.toml",
+      "to": "vendor/selache/selsyms/Cargo.toml",
+      "sourceGitBlob": "2e1d5ca3191a085a4571004f2d2548152c55ed0f",
+      "sha256": "879eb0d6c2d8d5a4086159dea05df96500f3f27dae3b356ee70617f98c809a8b"
+    },
+    {
+      "from": "selsyms/src/cli.rs",
+      "to": "vendor/selache/selsyms/src/cli.rs",
+      "sourceGitBlob": "31f374d913eb326385acd3e4ee17594ac165d0f0",
+      "sha256": "8853f75f21e9b1d7302fd7fa1f96b7480d237df20956a198ef2c96ebe65256ff"
+    },
+    {
+      "from": "selsyms/src/error.rs",
+      "to": "vendor/selache/selsyms/src/error.rs",
+      "sourceGitBlob": "35a0180929ab5365bf053a4bbd24b0e19ee791e3",
+      "sha256": "8aa9ce6cf47329dc39da34379f605aa3d1cf7c0fe259f97cdcf0bb60a8425266"
+    },
+    {
+      "from": "selsyms/src/main.rs",
+      "to": "vendor/selache/selsyms/src/main.rs",
+      "sourceGitBlob": "fd5907d628a8eca31b87446626ef312f642b20e9",
+      "sha256": "450f5995d6ba2aeb2f977d0eeeecd06706d370dbe58bae1195b6c4c00410bd09"
+    }
+  ]
+}

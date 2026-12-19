@@ -1,0 +1,1 @@
+Module pages: the CPU gauge shows a range from what a module costs at rest to what it took while working on hardware, where both were measured on the same version. USB Audio now reads 0.1–6.6 % instead of a misleading 0.1 %; ten other modules show their in-use cost too.

@@ -15,7 +15,7 @@ A module is a folder under `sdk/octatrack/modules/<id>/` containing native sourc
 | source (optional) | Exact per-module HTTPS GitHub repository, 40-character commit and source directory; required for pending imports |
 | build (optional) | `status: pending` and a user-facing reason; source import does not imply browser/native qualification |
 | nativeManifest | `manifest.py` beside this file |
-| presentation | Library summary, page overview, family/label, highlights and practical usage |
+| presentation | Library summary, page overview, family/label, highlights and practical usage; optional `externalGuide` (`url`, `label`, `note`, `detail`) for a long guide hosted off Modwerk when the module page cannot hold the full docs |
 | access | OT location, prerequisites, exact button/menu steps and declared screenshot paths; narrow no-UI declaration for automatic USB modules |
 | controls | Every active control: name, default, count, description, labels or null |
 | compatibility | Original OS 1.40C, location, conflicts and explicit limitations |
@@ -39,7 +39,7 @@ Qualification is enforced even without `--base`, during generation and release v
 
 ## Temporary frontend availability
 
-`src/catalog/availability.ts` controls temporary suspensions (`PAUSED_MODULE_IDS`). A suspended module keeps its source provenance and saved configuration pins. Suspended modules cannot be added or validated for a build through the frontend; older configurations remain readable and identify the modules that must be removed. Reinstatement requires a verified fix and owner approval.
+An administrator suspends an Octatrack module without a deploy: **Pause downloads** on its page or **Admin → Paused modules** stores the pause and its notice in `module_pauses` (`server/module-pauses.ts`), which every visitor's site and `/api/auth/build-access` read. Pauses that must ship with the code, such as a module without a USB package, stay in `PAUSED_MODULE_IDS` (`src/catalog/availability.ts`), and only a module with a notice stays listed. A suspended module keeps its source provenance and saved configuration pins. Suspended modules cannot be added or validated for a build through the frontend; older configurations remain readable and identify the modules that must be removed. Reinstatement requires a verified fix and owner approval.
 
 ## Publication
 

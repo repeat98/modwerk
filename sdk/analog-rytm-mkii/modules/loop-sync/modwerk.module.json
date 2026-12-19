@@ -177,7 +177,7 @@
     {
       "path": "media/sync-auto.png",
       "kind": "screenshot",
-      "caption": "Hold FUNC and turn TUN on the SAMPLE page: AUTO reads the loop as one bar at 120.0 BPM.",
+      "caption": "Press SMPL, hold FUNC and turn TUN to AUTO: the loop now follows the tempo, read here as one bar at 120 BPM.",
       "alt": "SAMPLE page with the Loop Sync box AUTO, 1BAR 120.0 and the SYNC mark.",
       "credit": "stigmagit documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -193,7 +193,7 @@
     {
       "path": "media/sync-percent.png",
       "kind": "screenshot",
-      "caption": "Hold FUNC and turn TUN, then FIN: a one-bar loop set to 1.5 BAR with +1.0 %.",
+      "caption": "For a loop that is not a whole bar, hold FUNC and turn TUN to its length, then FIN to nudge it into time.",
       "alt": "Loop Sync box +1.0%, 1.5BAR 181.8.",
       "credit": "stigmagit documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -209,7 +209,7 @@
     {
       "path": "media/sync-mark.png",
       "kind": "screenshot",
-      "caption": "While the selected track is synced, SYNC stays at the bottom right.",
+      "caption": "SYNC at the bottom right means the selected track is synced: change the tempo and the loop's pitch follows.",
       "alt": "SAMPLE page playing, SYNC mark at the bottom right.",
       "credit": "stigmagit documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
