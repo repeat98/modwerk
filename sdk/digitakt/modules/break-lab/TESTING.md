@@ -66,6 +66,7 @@ Build: revision `3d039e776722`, package `Digitakt_OS1.54_midi-fx+break-lab+vocod
 | Saving while playing | a save would keep the slice locks of the steps ahead | emulator item 5: YES gives every lock back before the OS acts on it | pass for the pattern at YES (emulator); the save itself not run: digiemu does not show the saved project |
 | Clear while playing | FUNC + PLAY clears; the locks must not come back onto a cleared track | FUNC held (emulator item 5) | pass for FUNC held (emulator); the clear itself not run |
 | Power-off while playing | the Digitakt may keep the working pattern at power-off | — | not run: to the developer, on FV10 |
+| Backup or pattern dump over USB or MIDI while playing | a dump requested by a computer (e.g. Elektron Transfer) goes through neither FUNC nor YES, so it may carry the slice locks of the steps ahead | — | not run: to the developer, on FV10 |
 | Beside other Digitakt mods, DIGISLICER in particular | shared SETTINGS list, key events; DIGISLICER also works with STRT | — | not run |
 | Load | it runs every UI tick | stage 2, FV08, eight tracks | not measured; no stutter or slow knobs heard (unit) |
 | Sound by ear | only a person at the unit can judge | stage 2, FV08, a break and a counted sample | pass (unit), reported as a whole |
