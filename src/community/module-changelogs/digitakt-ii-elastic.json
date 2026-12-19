@@ -3,7 +3,7 @@
     "version": "0.1.0-experimental.4",
     "date": "2026-12-19",
     "changes": [
-      "Loops now stay locked to the sequencer at every tempo. Before, most tempos other than 120 or 128 BPM ended each pass a little early, so a looping sample drifted ahead and a retrig flammed the downbeat.",
+      "Loops now stay locked to the sequencer at every tempo. Before, most tempos ended each pass a little early, so a looping sample drifted ahead and a retrig flammed the downbeat.",
       "The end of each pass fades out in the last millisecond, so a loop restarts without a click. The downbeat stays sharp.",
       "A looping sample starts its next pass clean, without a short burst from the end of the sample."
     ]
