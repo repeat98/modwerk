@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "kind": "source-packages",
-  "sourceCommit": "2a513604d1f0ceacfff06b258be0a70713f6473b",
+  "sourceCommit": "6977fc713a4c61c859e8b97301d0eea2c8ba7001",
   "nativeRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
-  "sourceTreeSha256": "5330dfe95882cc8692d42e73b604d8ce9e21ed5665cce84378960c0e9b76bcd1",
+  "sourceTreeSha256": "8205ee8378e884dde7687d4e8700e6f98c12a7992bb282da785aba5c923c7907",
   "compilerSha256": "0db5d3a614c5b07a05cabea5044d6275205dec92008d9fa1bdcb8ec607bdb356",
   "moduleVersions": {
     "miniverb": "0.2.3-experimental",
@@ -69,7 +69,7 @@
   "files": {
     "dsp-packages.json": {
       "bytes": 202920,
-      "sha256": "434eafdab01f1ebe9bc4e99786ea85f2e77eb9c03fba801ff7fd0a3c1c436097"
+      "sha256": "bc60dc4aa2fb14825cfbc49be31a8cff059c9952b963b646a3bdea2d2cceedc0"
     },
     "resident-dsp.json": {
       "bytes": 6981,
@@ -77,7 +77,7 @@
     },
     "coldfire-packages.json": {
       "bytes": 364772,
-      "sha256": "c56745fabdaae0226d20f95655eeb4cbc64aed8db5d56775aebfbc95ab340dbf"
+      "sha256": "b1cd746e951d82522eb087fd252e909c73ad0ba67acada6354c919697e4d0515"
     },
     "rom-packages.json": {
       "bytes": 28516,
@@ -93,7 +93,7 @@
     },
     "descriptor-recipes.json": {
       "bytes": 204533,
-      "sha256": "f658c882c010a551c72c5befe67d3f6e702e3a446cee7b0dcbd68590d5189312"
+      "sha256": "c13b918a44bd55cd793fe7038248e08260654f6b49ad4c301f21c65cf1859af6"
     },
     "platform-writes.json": {
       "bytes": 15585,
