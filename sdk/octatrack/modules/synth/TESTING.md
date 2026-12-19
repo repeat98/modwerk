@@ -25,6 +25,10 @@ the engine's REL INF a released voice sustained until stolen, so a playing patte
   and its slew counter, as `docs/module-guides/machines.md` asks for values set outside the editor. Reselection keeps
   them. The offsets: the Part's LFO page at 0x11a + 24 t, then AMP (`poly.s` `LFO_PAGE_OFF`, `bounce.c` `P_PAGES`,
   CX OSC's `PAGE1_OFF` and its AMP seed, Vector's VOL read at 0x123 + 24 t).
+- Over USB the base does the pick (`machine_registry.c` `mw_assign`) and writes only the SRC defaults, so the AMP seed
+  also runs from FM Synth's own pick hook and UI tick (`registration.c`: `fm_admit_track` notes a pick from another
+  machine, `fm_ui_tick` seeds the track once it is FM/1); `machine.s`'s seed serves the card build. The first USB build
+  (`a015feec`) was seen on the unit not to seed AMP: after FLEX → FM SYNTH on T1, Part + 0x120 and the lane stayed 00 7f 7f.
 - HOLD INF is unchanged: a note sounds until the next trig, the key's release or the MIDI note-off.
 - REL INF is the longest finite release: `po_relk[127]` = `po_relk[126]` (one gain step a frame at the floor, about
   12 s from full to silence). After STOP, REL 127 still takes the 1 ms floor (`po_mono_env` and `po_frame` now test
@@ -68,7 +72,7 @@ silence (T1's render reads 17 to 26 while playing). In every reading: 0 frames s
 track and was rolled back; the trigs were removed and the Part reloaded.
 
 The test procedure's scripted pass (`npm run device:test`, step 7) then read one FM SYNTH track at its default sound adding
-10.2 points of mean frame time on T1 and 9.0 on T5 against the price of 10, and failed; the price is raised to 12 (package `8aa30481`, which differed from `f3e9afa2` in that price byte only). The package that ships, `public/octatrack-modules/synth/0.1.7-experimental.mwrm` (SHA-256 `a015feec81bfb43a34fa76bf6d652ca06e03b791e2e123e5ac0ab2131285b2d3`, 31,224 bytes), adds the envelope repair above to `8aa30481`: it is the build to be tested, and it has not run on a unit.
+10.2 points of mean frame time on T1 and 9.0 on T5 against the price of 10, and failed; the price is raised to 12 (package `8aa30481`, which differed from `f3e9afa2` in that price byte only). The package that ships, `public/octatrack-modules/synth/0.1.7-experimental.mwrm` (SHA-256 `11a3f7ada0f013fd2f65aaa3782a56d67ad812c26c136702a8284099b569a088`, 31,800 bytes), adds the envelope repair above to `8aa30481`: it is the build to be tested, and it has not run on a unit.
 
 Not tested on the unit: listening (does every note after a silence sound, is a long tail cut); the rest of the test
 procedure (soak) on 0.1.7; GLIDE, MIDI notes, the legacy FMSYNTH marker; LFO 3 between notes; a muted FM

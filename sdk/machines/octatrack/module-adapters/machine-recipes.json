@@ -111,14 +111,14 @@
   },
   "synth": {
    "schema": 1,
-   "imageSha256": "51689fd90045097ba2fe151e26723c90261d8ef206656b11566b993b4435fe09",
+   "imageSha256": "f54bbfd5b0b1f132cebebcc4850d99a7c4471ec1942dca8c1a8b35c61ebb2958",
    "sources": {
     "sdk/machines/octatrack/module-adapters/fm_runtime.py": "87bf03d3129a002ff2074965d6f3ee99676e1ef14b8dd7ae7445b625f5b64cac",
-    "sdk/machines/octatrack/module-adapters/machine-ports.json": "8dff52be0b1d507951438db2eedb41e5a550441a47db52f9b0cd3ebbd5387302",
+    "sdk/machines/octatrack/module-adapters/machine-ports.json": "6fc9a42e4a39d401e3f8019f84be749fbb862d62d9a149aa543016f69f56c1d0",
     "sdk/machines/octatrack/module-adapters/machine_ports.py": "b06447ffc024568c549151c3c7f944d5ef819394f9d51f77854fc8df94109834",
     "sdk/octabam/modules/synth/machine.s": "cd8a11cbd3d5b542f9694dc19c0c514a04bd9e5e74790bb59c635ea39728482f",
     "sdk/octabam/modules/synth/manifest.py": "7854330aca001d2841de2fb384f0ca8adb7497db49dacc56da2815c1f444c0e6",
-    "sdk/octabam/modules/synth/registration.s": "dc59fba32b15230b20338266ce8f2b6b664152b8c104f50158526140bfbe80fb",
+    "sdk/octabam/modules/synth/registration.s": "ecbe3d836e79e17a34993eae1379ef7ea0e47bda997bd4a56474796a0f9fdf4f",
     "sdk/octabam/modules/synth/upstream/quantizer/core.s": "2992b6c85cff440de03ae84eb22dee8b8a83a84f23e94b699404d28940b6f958",
     "sdk/octabam/modules/synth/upstream/quantizer/keys.s": "e2ffdbfae34b0828794a4eb4cc229e3efcaed25dc953bf7c05c13f6e37f65587",
     "sdk/octabam/modules/synth/upstream/quantizer/manifest.py": "e637e3718e4b65320b847ef0758e0d46800f8be6b8020290f89192c798c535ef",

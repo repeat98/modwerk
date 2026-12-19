@@ -226,7 +226,7 @@
    "sources": {
     "sdk/octabam/modules/synth/machine.s": "cd8a11cbd3d5b542f9694dc19c0c514a04bd9e5e74790bb59c635ea39728482f",
     "sdk/octabam/modules/synth/manifest.py": "7854330aca001d2841de2fb384f0ca8adb7497db49dacc56da2815c1f444c0e6",
-    "sdk/octabam/modules/synth/registration.s": "dc59fba32b15230b20338266ce8f2b6b664152b8c104f50158526140bfbe80fb",
+    "sdk/octabam/modules/synth/registration.s": "ecbe3d836e79e17a34993eae1379ef7ea0e47bda997bd4a56474796a0f9fdf4f",
     "sdk/octabam/modules/synth/upstream/quantizer/core.s": "2992b6c85cff440de03ae84eb22dee8b8a83a84f23e94b699404d28940b6f958",
     "sdk/octabam/modules/synth/upstream/quantizer/keys.s": "e2ffdbfae34b0828794a4eb4cc229e3efcaed25dc953bf7c05c13f6e37f65587",
     "sdk/octabam/modules/synth/upstream/quantizer/manifest.py": "e637e3718e4b65320b847ef0758e0d46800f8be6b8020290f89192c798c535ef",
