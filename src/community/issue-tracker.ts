@@ -15,19 +15,20 @@ export type IssueTracker = { tracker: 'github' | 'forum'; issues: PublicModuleIs
 const issuesChanged = 'modwerk:module-issues-changed'
 export function refreshModuleIssues(id: string) { window.dispatchEvent(new CustomEvent(issuesChanged, { detail: id })) }
 
-export function useModuleIssues(id: string) {
+export function useModuleIssues(id: string, paused = false) {
   const [view, setView] = useState({ id, status: 'open' as 'open' | 'closed', page: 0 })
   const [revision, setRevision] = useState(0)
   const [result, setResult] = useState<{ id: string; request: string; data: IssueTracker | null; error: string } | null>(null)
   const { status, page } = view.id === id ? view : { status: 'open' as const, page: 0 }
   const request = `${id}:${status}:${page}:${revision}`
   useEffect(() => {
+    if (paused) return
     let cancelled = false
     void api<IssueTracker>('/modules/' + id + '/issues?status=' + status + '&page=' + page)
       .then(data => { if (!cancelled) setResult({ id, request, data, error: '' }) })
       .catch(error => { if (!cancelled) setResult({ id, request, data: null, error: error instanceof Error ? error.message : 'Unable to load issues.' }) })
     return () => { cancelled = true }
-  }, [id, status, page, request])
+  }, [id, status, page, request, paused])
   useEffect(() => {
     const refresh = (event: Event) => { if ((event as CustomEvent<string>).detail === id) setRevision(value => value + 1) }
     window.addEventListener(issuesChanged, refresh)
