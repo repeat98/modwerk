@@ -59,7 +59,9 @@ The report (#2686) used CC 74; this run used the Part's stock CC 7 on CC1, the s
 
 **Screens:** `media/ot-scene-lock.png` and `media/ot-released.png` taken again in this trial by the plan in `media/capture.json`.
 
-Not tested: the test procedure's scripted pass, soak and price for 0.3.2 (`npm run test:procedure -- midi-scenes`); a power cycle with locks kept; an MKI; CC 74 itself; a MIDI flood into the unit and a static cycle count (not made for 0.3.0 or 0.3.1 either).
+**Test procedure** (`npm run test:procedure -- midi-scenes --package public/octatrack-modules/midi-scenes/0.3.2-experimental.mwrm --no-emulator`, the same unit and twin, C01, Part 1, stopped, revision `84c7bcdbc320`): steps 1 to 4 passed (software checks, beside every other module, the build named, the DSP cost model); 5 not run (no emulator session); 6 read the unit passed; 7 the scripted pass passed (self-test with the package installed, longest frame 382 us, 12 of 12 Part switches ran their own effects within 3 s, no crash, stall, freeze or skipped track); 8 a 120 s soak passed (seed 231617923, 2,400 operations, the Part reloaded and the mutes back to none afterwards); 9 the cost on the unit passed (at rest +0 points of the frame, CPU meter −0.2; `evidence/cpu-price.json` holds the reading taken just before, +0 at rest, −0.1 on the meter); 10 the put back passed.
+
+Not tested: a power cycle with locks kept; an MKI; CC 74 itself; a MIDI flood into the unit and a static cycle count (owner-waived, as for 0.3.0 and 0.3.1); listening.
 
 ## 0.3.1-experimental (draft, 25 November 2026)
 

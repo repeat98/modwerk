@@ -140,7 +140,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "MKII, base 0.7.4 development twin: installed as trials, hand-tested by the owner, CPU price +0.2 points at rest, in-use and stress runs with 480 locks alone and beside 14 modules, no skipped render, crash or stall. MIDI channels were off; save, reload and power cycle not tested.",
+    "summary": "MKII, base 0.8.8 development twin, 19 December 2026 (0.3.2): the test procedure passed (scripted pass, 120 s soak, Part switches, cost at rest +0 points of the frame), and the scene-mute fix was seen at the MIDI port: with both scenes muted the encoder sends its CC again. Earlier versions: MKII, base 0.7.4 development twin: installed as trials, hand-tested by the owner, in-use and stress runs with 480 locks alone and beside 14 modules, no skipped render, crash or stall. Save, reload and power cycle not tested.",
     "hardwareStatus": "untested",
     "evidenceRevision": "b2f7d26e59fd09ebee929835b8d10a3079f18afc",
     "gates": [],
