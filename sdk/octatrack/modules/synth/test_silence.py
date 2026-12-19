@@ -157,6 +157,8 @@ class Silence(unittest.TestCase):
                 if new is None or (not machines[0].on() and machines[1].on()):
                     # 0.1.6 ended the voice at silence and left the route: the full path must ship silence there too.
                     self.assertFalse(any(full[1][16 + 16:16 + 0x400]), "step %d %s" % (at, what))
+                    # and the new path's own call, on the frame the kill fires, ships silence as well
+                    self.assertTrue(new is None or not any(new[1][16 + 16:16 + 0x400]), "step %d %s" % (at, what))
                 else:
                     self.assertEqual(new, full, "step %d %s" % (at, what))
             costs.setdefault(what, []).append((ca, cb))
