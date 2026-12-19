@@ -65,7 +65,7 @@ import { pickTimeout, transferDecision, testProgress } from './octatrack-device-
 import { chooserIndex } from './chooser-name.mjs'
 import { crashNames, keepSymbols, namesFor, withName } from '../src/dev/address-names.ts'
 import { transferVerdict } from '../src/dev/transfer-verdict.ts'
-import { Bench, benchEndpoint, device, enumerate, requestServer, shareBench } from './usb-bench.mjs'
+import { Bench, benchEndpoint, device, enumerate, requestServer, shareBench, uploadTimeoutMs } from './usb-bench.mjs'
 import { sequenceDrives, takeUnitTurn } from './unit-queue.mjs'
 import { bootOverPendingUpdate, stageRefusal } from './octatrack-step-base.mjs'
 import { cardSetLine, cardWriteNote, cardWriteVerdict } from './octatrack-card-write.mjs'
@@ -1010,8 +1010,7 @@ if (command === 'serve') {
     process.exit(0)
   }
   if (command === 'state') { const [stopped, recording] = await devIn(6, 0, 2); console.log(stopped ? 'stopped' : 'playing', recording ? '(recording)' : ''); process.exit(0) }
-  // A whole OS image takes the unit (and far longer the emulator) a while to hash.
-  const session = await UploadSession.connect(transport, identity.base, { timeoutMs: command === 'flash' ? 180000 : command === 'boot' ? 60000 : 10000 })
+  const session = await UploadSession.connect(transport, identity.base, { timeoutMs: uploadTimeoutMs(command, values.socket) })
   if (command === 'status') console.log(state(session.status), '\nDIAG', await diag() ?? 'not answered',
     '\nSLOTS', JSON.stringify(await transport.slots().catch(() => undefined) ?? 'not answered (a base before the two slots)'))
   if (command === 'lifecycle') await runLifecycle(unit, index, console.log)
