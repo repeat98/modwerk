@@ -32,7 +32,7 @@ digiemu loads no samples, so items 1 and 2 wrote a synthetic loop (eight decayin
 
 ## Test procedure: break-lab 0.1.0-experimental, 2026-12-19
 
-Build: revision `696e3412e799` (with this section as the only uncommitted change), package `Digitakt_OS1.54_midi-fx+break-lab+vocoder_FV09_2026-12-19_8617af03.syx` SHA-256 `8617af03b8fce0e1375d0fceeb89a3ade9748131ca552c39df911c39005c6a99`, the image the developer ran in stage 2. `npm run test:procedure -- break-lab --package <that image>`, 10 s. The shipped package is `sdk/imports/packages/break-lab/break-lab-0.1.0-experimental-os1.54.elemod` (SHA-256 `cb7830f18335…`), exported from the same source. Emulator results are not hardware evidence; only what ran on the unit is.
+Build: revision `3d039e776722`, package `Digitakt_OS1.54_midi-fx+break-lab+vocoder_FV10_2026-12-19_9c4400d2.syx` SHA-256 `9c4400d2a62bc8904efe10412ed8a433670f4110ddb5903d7fb7a29d9ce9dda0`, the FUNC and YES give-back. `npm run test:procedure -- break-lab --package <that image>`, 10 s. The shipped package is `sdk/imports/packages/break-lab/break-lab-0.1.0-experimental-os1.54.elemod` (SHA-256 `a73f9c218610…`), exported from the same source. The first run, on FV09 (`8617af03…`, revision `696e3412e799`), gave the same steps. Emulator results are not hardware evidence; only what ran on the unit is.
 
 | # | Step | Layer | Result | Command | Evidence |
 |---|---|---|---|---|---|
@@ -46,8 +46,8 @@ Build: revision `696e3412e799` (with this section as the only uncommitted change
 | 8 | Soak | unit | not run: no soak for Digitakt mk1 yet (scripts/octatrack-soak.mjs drives the Octatrack) |  |  |
 | 9 | Cost on the unit | unit | not run: no price on the unit for Digitakt mk1 yet (device:price reads the Octatrack's frame interrupt) |  |  |
 | 10 | Put back | unit | not run: Digitakt mk1 has no USB link the procedure drives yet: the machine recipe's next piece (docs/MACHINE_RECIPE.md#where-each-machine-stands) |  |  |
-| 11 | Agent by hand | unit | not run on a unit: the pages and the SETTINGS row driven in digiemu (emulator items above) |  |  |
-| 12 | Submitter's own stage | unit | done by the developer on FV08 and FV09, as reported in stage 2 below |  | stage 2 |
+| 11 | Agent by hand | unit | not run on a unit: the pages, the SETTINGS row and the FUNC and YES give-back driven in digiemu (emulator items above) |  |  |
+| 12 | Submitter's own stage | unit | done by the developer on FV08 and FV09, as reported in stage 2 below; FV10 not yet run on the unit |  | stage 2 |
 
 #### Edge cases for this change
 
