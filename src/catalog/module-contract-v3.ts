@@ -44,7 +44,7 @@ export type ModwerkModule = {
     hardware: { model: string; release: string; testedOn: string; tester: string; durationMinutes: number | null; summary: string; limitations: string[] } | null
     verifiedBy: string | null
   }
-  tests: { report: string; summary: string; documentation?: { tutorial: { title: string; steps: string[] }; screenshots: string[]; captureRecord: string } }
+  tests: { report: string; summary: string; documentation?: { tutorial: { title: string; steps: string[] }; screenshots: string[]; captureRecord: string; retainedUiVersion?: string } }
   license: { spdx: string; file: string; declaration: string }
   media: { path: string; kind: 'thumbnail' | 'screenshot' | 'audio'; caption: string; alt: string; credit: string; license: string; source: string; capture?: { type?: 'emulator' | 'hardware'; release: string; moduleVersion: string; imageSha256: string; setup: string } }[]
 }
@@ -177,11 +177,13 @@ export function parseModwerkModule(value: unknown, machines: readonly MachinePro
   const testsValue = object(item.tests, 'module.tests', ['report', 'summary'], ['documentation'])
   const tests: ModwerkModule['tests'] = { report: modulePath(testsValue.report, 'module.tests.report'), summary: text(testsValue.summary, 'module.tests.summary', 600) }
   if (testsValue.documentation !== undefined) {
-    const docs = object(testsValue.documentation, 'module.tests.documentation', ['tutorial', 'screenshots', 'captureRecord'])
+    const docs = object(testsValue.documentation, 'module.tests.documentation', ['tutorial', 'screenshots', 'captureRecord'], ['retainedUiVersion'])
     const tutorial = object(docs.tutorial, 'module.tests.documentation.tutorial', ['title', 'steps'])
     const screenshots = list(docs.screenshots, 'module.tests.documentation.screenshots', 1, 24).map((value, index) => modulePath(value, 'module.tests.documentation.screenshots[' + index + ']'))
     if (new Set(screenshots).size !== screenshots.length) fail('module.tests.documentation.screenshots', 'duplicate screenshot')
     tests.documentation = { tutorial: { title: text(tutorial.title, 'module.tests.documentation.tutorial.title', 100), steps: texts(tutorial.steps, 'module.tests.documentation.tutorial.steps', 3, 8, 300) }, screenshots, captureRecord: modulePath(docs.captureRecord, 'module.tests.documentation.captureRecord') }
+    // An owner-waived update may keep the captures of an earlier version whose screens it did not change (requireDigiReleaseWaiver).
+    if (docs.retainedUiVersion !== undefined) tests.documentation.retainedUiVersion = version(docs.retainedUiVersion, 'module.tests.documentation.retainedUiVersion')
   }
 
   const licenseValue = object(item.license, 'module.license', ['spdx', 'file', 'declaration'])
@@ -204,9 +206,11 @@ export function parseModwerkModule(value: unknown, machines: readonly MachinePro
 
   if (tests.documentation) {
     if (JSON.stringify(tests.documentation.tutorial.steps) !== JSON.stringify(presentation.usage)) fail('module.tests.documentation.tutorial.steps', 'must match presentation.usage in order')
+    const shown = tests.documentation.retainedUiVersion ?? moduleVersion
+    if (tests.documentation.retainedUiVersion !== undefined && compareModuleVersions(shown, moduleVersion) >= 0) fail('module.tests.documentation.retainedUiVersion', 'must name a version earlier than ' + moduleVersion)
     for (const path of tests.documentation.screenshots) {
       const screenshot = media.find(entry => entry.path === path && entry.kind === 'screenshot')
-      if (!screenshot?.capture?.type || screenshot.capture.moduleVersion !== moduleVersion) fail('module.tests.documentation.screenshots', 'declare each current-version hardware/emulator screenshot in media')
+      if (!screenshot?.capture?.type || screenshot.capture.moduleVersion !== shown) fail('module.tests.documentation.screenshots', 'declare each current-version hardware/emulator screenshot in media')
     }
   }
 
@@ -313,10 +317,37 @@ function hasZoomReleaseWaiver(document: ModwerkModule, zoomApprovals?: ZoomRelea
     pedal.status === 'untested' && pedal.report === null
 }
 
-export function requireModwerkPublication(document: ModwerkModule, zoomApprovals?: ZoomReleaseApprovals) {
+// The owner's release waivers for Digitakt, Digitone and other elemod modules (sdk/approvals/digi-release-waivers.json): one entry
+// per module binds one exact version and package. It lists what it waives: 'author-hardware' publishes emulator evidence, which the
+// library shows as hardware untested; 'current-version-screenshots' keeps the captures of retainedUiVersion, whose screens the update
+// did not change. Anything it does not list is still required.
+export const DIGI_WAIVABLE = ['author-hardware', 'current-version-screenshots'] as const
+export type DigiReleaseWaivers = {
+  approvedBy: string
+  modules: Record<string, { version: string; approvedOn: string; packageSha256: string; waived: (typeof DIGI_WAIVABLE)[number][]; retainedUiVersion?: string; ownerStatement: string }>
+}
+
+/** The waiver entry that covers this exact version, or null. `packageSha256` is the SHA-256 of the module's built package. */
+export function digiReleaseWaiver(document: ModwerkModule, waivers: DigiReleaseWaivers | undefined, packageSha256: string | null) {
+  const pin = waivers?.modules[document.machine + '/' + document.id]
+  if (!pin || document.platform.kind !== 'elemod' || waivers?.approvedBy !== 'repeat98') return null
+  if (pin.version !== document.version || pin.packageSha256 !== packageSha256 || !pin.ownerStatement.trim() || !pin.waived.length || pin.waived.some(item => !DIGI_WAIVABLE.includes(item))) return null
+  if (pin.waived.includes('current-version-screenshots') !== (pin.retainedUiVersion !== undefined)) return null
+  return pin
+}
+
+/** A retained UI version and emulator evidence each need the owner's waiver for this exact version and package. */
+export function requireDigiReleaseWaiver(document: ModwerkModule, pin: ReturnType<typeof digiReleaseWaiver>) {
+  const retained = document.tests.documentation?.retainedUiVersion
+  if (retained !== undefined && (!pin?.waived.includes('current-version-screenshots') || pin.retainedUiVersion !== retained)) fail(document.id + '.tests.documentation.retainedUiVersion', 'keeping earlier captures needs the owner’s waiver for this exact version and package in sdk/approvals/digi-release-waivers.json')
+  const { evidence } = document
+  if (pin?.waived.includes('author-hardware') && (evidence.tier !== 'emulator' || evidence.moduleVersion !== document.version || evidence.hardware !== null || evidence.verifiedBy !== null || !evidence.reports.length)) fail(document.id + '.evidence', 'a waived hardware test publishes this version’s emulator evidence and its report, and claims no hardware')
+}
+
+export function requireModwerkPublication(document: ModwerkModule, zoomApprovals?: ZoomReleaseApprovals, digiWaiver?: ReturnType<typeof digiReleaseWaiver>) {
   if (document.resources.memoryBytes === null) fail(document.id + '.resources.memoryBytes', 'measure the module’s memory before publication')
   if (document.resources.load.method === 'unmeasured') fail(document.id + '.resources.load.method', 'measure the audio and CPU load before publication')
-  const waived = hasZoomReleaseWaiver(document, zoomApprovals)
+  const waived = hasZoomReleaseWaiver(document, zoomApprovals) || Boolean(digiWaiver?.waived.includes('author-hardware'))
   if (!waived && EVIDENCE_TIERS.indexOf(document.evidence.tier) < EVIDENCE_TIERS.indexOf('author-hardware')) fail(document.id + '.evidence.tier', 'publication needs at least author-hardware evidence')
   if ('screenshots' in document.access && !document.access.screenshots.length) fail(document.id + '.access.screenshots', 'publication needs actual screenshots of where the mod appears')
   if (!waived && document.platform.kind === 'zdl' && !document.platform.pedals.some(pedal => pedal.machine === document.machine && pedal.status === 'confirmed')) fail(document.id + '.platform.pedals', 'publication needs a confirmed hardware report on ' + document.machine)
