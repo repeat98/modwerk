@@ -17,11 +17,11 @@ These checks cover the site and host loader. They do not establish which assignm
 What the change cannot do, from the loader's choice in `sdk/machines/octatrack/elekloader/dsp.c` (`choose`, `free_for`):
 
 - An installed effect never moves. An update keeps its number, and the planner leaves updates in place.
-- An effect the project's map already names gets that number in any order, because no other module may take it.
+- A number the project uses (any Part, working or saved, or what runs) stays with the module the map names there, in any order.
 - A flexible effect takes any free number, so only the count of free numbers decides whether it loads, not the order.
 - An effect with a fixed number only moves earlier, behind fewer of the other rows. If the old order loaded it, the new order does too.
 
-So a set the loader admits today is still admitted, and no saved effect slot changes. Only a new, flexible effect that the current project does not name yet can get a different free number than before. Nothing refers to that number until the musician uses it. The site also builds card files with this planner, so a new card file uses the same order. Whether a different order could cause a new 0.8.6 activation stall was checked only by the simulation above, for the #2990 order.
+So a set the loader admits today is still admitted, and no saved effect slot changes. Only a new effect at a number the project doesn't use can land on a different free number than before; nothing in the project refers to that number. The site also builds card files with this planner, so a new card file uses the same order. Whether a different order could cause a new 0.8.6 activation stall was checked only by the simulation above, for the #2990 order.
 
 A replay of the shared sync records through the new order, counts only: 1,470 recorded syncs, 1,068 kept and 53 refused as full. The new order differs for 228 kept syncs and 25 refused ones. In 24 of the 25, a fixed or default effect came after a flexible new one. The records do not show the unit's installed effects or project map, so they cannot say whether those 24 would have loaded. The installed set was taken from the previous kept sync where there was one (1,039 syncs), otherwise every effect in the payload counted as new. 2,148 of 13,124 payload rows matched no published package, such as removal packages and USB Audio with its routing, and stayed in place.
 
