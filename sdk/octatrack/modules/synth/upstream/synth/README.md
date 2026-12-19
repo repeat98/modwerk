@@ -1,5 +1,7 @@
 # Synth machine (phase 5: paraphonic chords, the engine in DRAM; phase 4: glide; phase 3: the page; phase 2: the FM voice; phase 1: the hollow voice)
 
+> For the Modwerk adaptation, see [AMP controls and transport](../../README.md#controls). Fast attacks depend on pitch. STOP and pause release held notes, including chords, with a short fade. The notes below document the original engine.
+
 **OCTATRICK2.9 (28 Sep 2026, later): FINE defaults to 0c when a track
 becomes a synth track.** A track that is made a synth track -- a FLEX track
 given an `FMSYNTH*` / `SYNTH*` slot in the machine window or the sample-list

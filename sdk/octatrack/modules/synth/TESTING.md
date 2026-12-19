@@ -1,9 +1,113 @@
 # FM Synth 0.1.7 experimental
 
+## Render and AMP revision, 19 December 2026
+
+### Agent test on the owner's Octatrack MKII
+
+OS 1.40C, Modwerk 0.8.8 development twin `0710d272` in RAM, T1 of C02, Part 1, 134 BPM, trigs on
+steps 1, 4 and 13. The 32,268-byte release candidate was
+`843bae95d77c04f15220e06cc4e394fe5647cd1c42bc55d5085c0489b62a865e`. Rebuilding without the OS file gave
+the same package. All tests were temporary. These are agent readings. There is no developer listening sign-off.
+
+A first pick wrote AMP 4/32/64 to the working Part and live controls. With ATK 4, HOLD INF and REL INF,
+FM Synth alone measured 54.20 and 54.36% CPU in two mono plays, then 46.60 and 46.66% after one STOP.
+VOIC 4, CHRD 8 measured 59.68%, then 46.58%. Before the first note it was 50.33%. The T1 peak
+after STOP was 0.0% each time. PLAY again to pause gave transport state 2, frame interrupt 33.3%,
+T1 0.0%. The skipped count was 2 at entry and exit. The longest observed frame was 80.6%.
+The initial pick left some SRC values in the live controls from FLEX, including FINE 127 instead of 64.
+The Part already had the right values. This run measures the initial state, not the matched sound below.
+
+### Matched playback and attacks
+
+After a restart, two back-to-back RAM tests on the same development base compared the preceding
+0.1.7 candidate `11a3f7ad` with `843bae95`. The latter test started at a lower idle CPU than the
+first session above. Compare builds within this pair only. Each test included the same temporary
+MAIN recorder (`66a3de1b`). No USB audio stream was open. The recorder copied the first 32,768
+stereo samples from the output buffer at 44.1 kHz on each PLAY into its own RAM. No DSP changes.
+The separate load windows each covered ten CPU readings 600 ms apart, with the recorder idle after
+the first 0.743 s. Frame interrupt means and T1 maxima come from the base's guard counters.
+
+All six SRC encoders were moved and returned to their targets. The Part and live controls were
+checked before starting and the live values read back during playback. Raw SRC 64/12/32/64/0/40,
+AMP 4/127/127, VOIC 32 for mono or 4 with CHRD 8. STOP was pressed once before each stopped reading.
+
+| Sound | CPU before | CPU revised | Frame interrupt before / revised | T1 peak before / revised |
+| --- | ---: | ---: | ---: | ---: |
+| Idle after audition | 40.37% | 40.53% | 27.4 / 27.3% | 0.0 / 0.0% |
+| Mono | 48.49% | 47.23% | 34.4 / 33.1% | 14.1 / 12.7% |
+| Stopped after mono | 40.67% | 40.52% | 27.6 / 27.3% | 5.8 / 0.0% |
+| Four voices | 53.72% | 52.47% | 41.0 / 38.8% | 32.7 / 24.4% |
+| Stopped after four voices | 40.56% | 40.49% | 27.8 / 27.3% | 19.2 / 0.0% |
+
+These are window readings. The revision peaked at 50.1% on T1 in the separate chord start window.
+Neither test logged a new skip, late-entry wait, crash, freeze or stall. No worst-case claim.
+On three C2 starts per build (SRC 40/0/40/64/0/40, AMP 0/127/127), the first 2,048 samples had
+14.0 dB less energy at 500 Hz to 5 kHz in both channels with the revision. The same analysis as
+below used the unedited MAIN data. The default C4 patch showed no such reduction. The last 100 ms
+of the first bass take after a single STOP were about −102 dBFS, previously −42 dBFS. The comparison
+covers these settings and does not establish that all attack clicks are gone.
+
+Opening the USB Audio 0.4.3 MAIN + CUE stream on C02 made the base display USB AUDIO STREAM and
+mute FM SYNTH. Those recordings held only noise. The owner power-cycled during that trial. At the
+next RAM boot the working Part still carried the temporary pick. The saved Part and pattern matched
+the original bytes. Reloading the Part restored both copies. Each subsequent trial reloaded the
+Part before rollback and verified the original working and saved Part, pattern, cost table and empty
+twin inventory. The return boot of 0.8.8 `577e1747` restored the original inventory of 20 live modules.
+No flash, Keep, project save or card sync. Earlier cost records in evidence/ describe previous builds
+of 0.1.7, not measurements or approval of this revision. The price byte remains 12.
+
+### Agent tests
+
+Run `python3 -B test_envelope.py` and `python3 -B test_in_use.py` from the module with Unicorn and m68k-elf-binutils.
+All nine envelope and six in-use cases passed. The harness executes the assembled ColdFire code, including the USB
+stop callback, with stock calls stubbed and a synthetic pitch table. Samples are taken before DSP, mixer and effects.
+
+| Case | Observation |
+| --- | --- |
+| HOLD INF, VOIC 1–4, REL 124 | Leaving play for state 0 or 2 without a separate all-off released all gates. At full level the last block was silent after 17–19 frames (6.2–6.9 ms at 44.1 kHz). |
+| Stop during attack, long release, repeated all-off | REL 0, 64, 126 and 127 all reached silence. A start in the all-off frame matched a fresh note. |
+| Live audition while stopped, then PLAY | The new note sustained. No repeated stop on idle frames. |
+| Finite HOLD and ordinary note-off | The timer counted from START and rearmed on retrigger. REL 127 stepped down slowly until the live REL changed. |
+| Fast bass attack and retriggers | At C2 the shortest attack took 43 frames instead of 16. At C4 it stayed at 16. A sustained pure carrier and 16 retriggers at all possible split positions matched sample for sample. |
+| Chords, changing voice count, feedback, pitch cache | A poisoned output buffer was fully overwritten in both channels without running past the block. The cache distinguished fractional pitches, including collisions. Silent chords left the render route. |
+
+A/B against `b26569904` with the same harness. Median module instructions over the last 20 of 128 frames on T2,
+HOLD INF, ATK 0, raw SRC 64/12/32/64/0/40, CHRD 8 for four voices. Counts include the module's frame and render
+paths. Cache misses, bus timing and the DSP are outside this model.
+
+| Sustained sound | Before | Revised build |
+| --- | ---: | ---: |
+| Mono | 1,398 | 1,035 |
+| VOIC 4 | 4,223 | 3,538 |
+
+The last 640 samples matched in 18 comparisons covering one through four voices, feedback, split starts and three
+pitches. On one bass patch (PTCH 40, RATO 0, INDX 40, FINE 64, FDBK 0, DEC 40, ATK 0), energy from 500 Hz to 5 kHz
+fell 13.9 dB over the first 2,048 samples (second half tapered with a half Hann, 8,192-point FFT). At PTCH 64
+the same measure was unchanged. This measures a particular onset. See the MKII runs above for the separate MAIN comparison.
+
+The original `test_silence.py` comparison dereferences `None` if both builds skip a block before the first note.
+It fails on both revisions. A separate local comparison that requires both sides to skip in that case passed all
+four cases. The original test is unchanged. The source identity, FM relocation and machine event suites passed.
+
+### Package checks and remaining work
+
+- A timed 12-second RAM transfer test in ot_emu on twin `04ff9c35` passed and rolled back. No crash, stall,
+  freeze or skipped track was logged. This checked the loader with the DSP disabled.
+- A separate scripted emulator run completed 12 Part switches and restored the starting inventory. It failed the T1
+  sweep because DSP frames stood still, and the self-test did not answer. With DSP lockstep the USB handshake timed
+  out before transfer on twins `04ff9c35` and `ebc51e3d`. Full-system playback remains unverified.
+- On the 0.8.8 twin in ot_emu the recorder and synth each loaded and rolled back separately.
+  The emulator refused test-set even with the synth alone. The hardware accepted the timed pair.
+- The automated procedure stopped at software qualification. The targeted hardware trials above
+  were separate. Full chip timing, memory bounds, wire-rate MIDI, soak, fresh UI documentation,
+  the standard cost curve on this build and persistence across a Keep remain open.
+
+## Earlier 0.1.7 builds, before the render revision
+
 0.1.7 is the follow-up to [#2030](https://github.com/repeat98/modwerk/issues/2030): once an FM track had played a note,
 0.1.5 and 0.1.6 kept it routed to `sy_render` for good, and the track kept its cost while silent and while stopped. The
 change was first built as a 0.1.6 draft on the detour form (package `c2c51144`, 6 December 2026); main then released
-0.1.6 as the subscribing form for base 0.8.6, so the same source change ships as 0.1.7 on top of it. The 0.1.7 package
+0.1.6 as the subscribing form for base 0.8.6, so the same source change became the initial 0.1.7 draft. The 0.1.7 package
 `f3e9afa2` ran on a unit on 19 December 2026 (below); the test procedure's scripted pass read its price there the same day. Changed under the owner's waiver of 22 November 2026; the engine and its credit
 stay Tim Hastie's.
 
@@ -13,7 +117,7 @@ that renders every frame); a released mono voice at silence, with no paraphonic 
 stock voice kill; LFO 3's depth stays muted on an FM track between its notes. Paraphonic voices (VOIC 2 to 4) are not
 ended at silence, and a note with HOLD at INF and no note-off still sounds and costs.
 
-## Envelope repair, 19 December 2026
+## Earlier envelope repair, 19 December 2026
 
 Folded into 0.1.7 at the owner's request, after the unit readings below (taken on `f3e9afa2`). An audio track has no
 trig length, so AMP HOLD is the note's gate, and stock's defaults HOLD INF and REL INF made an FM note never end: with
@@ -72,7 +176,7 @@ silence (T1's render reads 17 to 26 while playing). In every reading: 0 frames s
 track and was rolled back; the trigs were removed and the Part reloaded.
 
 The test procedure's scripted pass (`npm run device:test`, step 7) then read one FM SYNTH track at its default sound adding
-10.2 points of mean frame time on T1 and 9.0 on T5 against the price of 10, and failed; the price is raised to 12 (package `8aa30481`, which differed from `f3e9afa2` in that price byte only). The package that ships, `public/octatrack-modules/synth/0.1.7-experimental.mwrm` (SHA-256 `11a3f7ada0f013fd2f65aaa3782a56d67ad812c26c136702a8284099b569a088`, 31,800 bytes), adds the envelope repair above to `8aa30481`: it is the build to be tested, and it has not run on a unit.
+10.2 points of mean frame time on T1 and 9.0 on T5 against the price of 10, and failed; the price is raised to 12 (package `8aa30481`, which differed from `f3e9afa2` in that price byte only). The earlier checked-in package, `public/octatrack-modules/synth/0.1.7-experimental.mwrm` (SHA-256 `11a3f7ada0f013fd2f65aaa3782a56d67ad812c26c136702a8284099b569a088`, 31,800 bytes), adds the envelope repair above to `8aa30481`: it had not run on a unit at the time.
 
 Not tested on the unit: listening (does every note after a silence sound, is a long tail cut); the rest of the test
 procedure (soak) on 0.1.7; GLIDE, MIDI notes, the legacy FMSYNTH marker; LFO 3 between notes; a muted FM
