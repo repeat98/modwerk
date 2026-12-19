@@ -283,7 +283,15 @@ module-relative PNGs, and `captureRecord` points to the provenance JSON. Each
 screenshot's `media.capture.type` identifies `emulator` or `hardware`.
 `modules:check -- --base origin/main` requires this record for new or updated Digi modules; existing unchanged imports remain readable during migration.
 `modules:check` checks those links, current module version, firmware/build
-identity, PNG hashes and monochrome pixels. UI documentation does not upgrade
+identity, PNG hashes and monochrome pixels.
+The owner can release one exact Digitakt II version without its hardware test
+or new captures in `sdk/approvals/digi-release-waivers.json`. The entry binds the
+version and the package SHA-256 and lists what it waives. `author-hardware`
+publishes the version's emulator evidence and shows the card as hardware
+untested. `current-version-screenshots` keeps the captures of
+`retainedUiVersion`, an earlier version whose screens the update did not change.
+Name that version in `tests.documentation.retainedUiVersion` and keep its PNGs,
+capture record and media metadata unchanged. UI documentation does not upgrade
 the module's hardware/audio/timing qualification.
 
 For native encoder regressions, send successive small `turn A 1 40` events
