@@ -1,0 +1,95 @@
+{
+  "schemaVersion": 2,
+  "id": "midi-nrpn",
+  "key": "MIDI NRPN",
+  "name": "Midi Nrpn",
+  "version": "0.1.1-experimental",
+  "category": "midi-usb",
+  "author": {
+    "github": "huupsel",
+    "credits": [
+      "huupsel"
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "MIDI NRPN",
+    "family": "MIDI",
+    "summary": "Planned NRPN control from MIDI track knobs.",
+    "overview": "An unconnected, host-tested protocol core for MIDI track NRPN control.",
+    "highlights": [
+      "Scale a 7-bit knob across a parameter's own range."
+    ],
+    "usage": [
+      "The planned controls are not yet available on the Octatrack."
+    ]
+  },
+  "controls": [],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "MIDI tracks",
+    "conflicts": [],
+    "uiClaims": [
+      "key:PUSHC@CTRL1 SETUP",
+      "key:PUSHD@CTRL1 SETUP",
+      "key:PUSHE@CTRL1 SETUP",
+      "key:PUSHF@CTRL1 SETUP",
+      "key:PUSHA@CTRL2 SETUP",
+      "key:PUSHB@CTRL2 SETUP",
+      "key:PUSHC@CTRL2 SETUP",
+      "key:PUSHD@CTRL2 SETUP",
+      "key:PUSHE@CTRL2 SETUP",
+      "key:PUSHF@CTRL2 SETUP",
+      "screen:MIDI NRPN"
+    ],
+    "limitations": [
+      "The NRPN core is host-tested only; instrument integration and hardware operation have not been tested."
+    ],
+    "effectId": null
+  },
+  "resources": {
+    "recorded": "Not measured",
+    "storage": {
+      "label": "Storage",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "CPU / DSP load",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "The standalone protocol core has host tests; integration and hardware are not tested. Add qualification with worst-case cycles, exact memory and attributed owner-reviewed hardware evidence before submitting.",
+    "hardwareStatus": "untested",
+    "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
+    "gates": [
+      "Worst-case cycles under parameter modulation and maximum load",
+      "Exact memory region and maximum-instance totals",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ]
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Replace with accurate authorship, attribution and original/licensed source and media rights. Never include Elektron firmware, extracted routines or tables."
+  },
+  "media": [],
+  "access": {
+    "location": "Describe the exact OT page or menu where the module is selected or enabled.",
+    "steps": [
+      "Describe prerequisites, track/machine selection and the exact button/menu sequence."
+    ],
+    "screenshots": []
+  }
+}
