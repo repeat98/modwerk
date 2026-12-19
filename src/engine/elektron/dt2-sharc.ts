@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { machineSlots, machineReady } from './dt2-machine-slots.ts'
 import { unpackSection } from '../aplib.ts'
 import { classifySection, packedStream } from './ele3.ts'
 import { sha256Hex } from './hash.ts'
 import { FX_CACHE_ADDRESS, fxCacheBlock, fxReceiver } from './dt2-fx-receiver.ts'
-import { FX_TAGS, FX_VOICES, FX_WIDE } from './dt2-fx-slots.ts'
+import { FX_DEV_TAGS, FX_TAGS, FX_VOICES, FX_WIDE } from './dt2-fx-slots.ts'
 import { assembleSharc } from './sharc-asm.ts'
 
 const STOCK_SECTION = '0f514a12a2255f5c081e292c47f1f29462003177658da4bbae0a22fd737fffa2'
@@ -258,7 +259,14 @@ export type Dt2MachinePlayer = { type: number; entry: number }
  * one 48-bit slot per type); every other voice, and a voice whose slot is empty, goes to the stock player the pass
  * chose, unchanged. The word at `dataAddress + 4 * 6` (DT2_MACHINE_STOCK_PLAYER) says which (0: 0x1c4ecf, 1: 0x1c5576),
  * so a player renders through the same one. */
-function dispatcherSource(codeAddress: number, dataAddress: number, slotsAddress: number): string {
+function dispatcherSource(codeAddress: number, dataAddress: number, slotsAddress: number, usb: boolean): string {
+  const guard = (k: number) => {
+    const index = machineSlots.findIndex(slot => slot.type === DT2_FIRST_ADDED_TYPE + k)
+    return !usb || index < 0 ? '' : `  R0 = DM(${machineReady / 4 + index})
+  R0 = PASS R0
+  IF EQ JUMP stock
+`
+  }
   const save = dataAddress / 4, table = save + 8, slot = (k: number) => programCounter(slotsAddress) + k * SLOT_BYTES / 2
   const keep = SAVED.map((reg, index) => `  DM(${save + index}) = ${reg}`).join('\n')
   const restore = SAVED.map((reg, index) => `  ${reg} = DM(${save + index})`).join('\n')
@@ -290,7 +298,7 @@ common:
   IF GE JUMP stock
 ${types.slice(0, -1).map(k => `  R1 = ${k}\n  COMP(R0, R1)\n  IF EQ JUMP go${k}`).join('\n')}
   JUMP go${DT2_ADDED_TYPES - 1}
-${types.map(k => `go${k}:\n${restore}\n  JUMP ${slot(k)}`).join('\n')}
+${types.map(k => `go${k}:\n${guard(k)}${restore}\n  JUMP ${slot(k)}`).join('\n')}
 empty:                     // an empty slot; the save area still holds the voice's registers
 stock:
   R0 = DM(${save + 6})
@@ -309,7 +317,7 @@ ${restore}
  * save area and voice table at `dataAddress`, and fills the registry slots at `slotsAddress`: a registered player's
  * slot jumps to its entry, the others to the stock path. A player is entered and returns exactly as the stock player. */
 export async function planDt2MachinePlayers(
-  stock: Uint8Array, codeAddress: number, dataAddress: number, slotsAddress: number, players: readonly Dt2MachinePlayer[], typesAddress: number,
+  stock: Uint8Array, codeAddress: number, dataAddress: number, slotsAddress: number, players: readonly Dt2MachinePlayer[], typesAddress: number, usb = false,
 ): Promise<Dt2RenderPlan> {
   if (await sha256Hex(stock) !== STOCK_SECTION) throw new Error('Unsupported Digitakt II SHARC image')
   if (new Set(players.map(p => p.type)).size !== players.length ||
@@ -322,14 +330,17 @@ export async function planDt2MachinePlayers(
   if (altGuard !== ALT_PLAYER_CALL_GUARD) throw new Error('SHARC second player call guard mismatch: ' + altGuard)
   const data = new Uint8Array(4 * (8 + 32))
   for (let voice = 0; voice < 32; voice++) new DataView(data.buffer).setUint32(4 * (8 + voice), typesAddress + 4 * (voice >> 1), true)
-  const { blocks: code, symbols } = assembleSharc(dispatcherSource(codeAddress, dataAddress, slotsAddress))
+  const { blocks: code, symbols } = assembleSharc(dispatcherSource(codeAddress, dataAddress, slotsAddress, usb))
   if (code.length !== 1) throw new Error('Unexpected SHARC dispatcher layout')
   const slots = new Uint8Array(SLOT_BYTES * DT2_ADDED_TYPES)
   for (let k = 0; k < DT2_ADDED_TYPES; k++) {
     const player = players.find(p => p.type === DT2_FIRST_ADDED_TYPE + k)
-    slots.set(slotJump(player ? player.entry : symbols.get('empty')!), SLOT_BYTES * k)
+    const machine = usb && machineSlots.find(s => s.type === DT2_FIRST_ADDED_TYPE + k)
+    if (machine && player) throw new Error('A USB machine type cannot also have a linked player')
+    slots.set(slotJump(machine ? programCounter(machine.start) : player ? player.entry : symbols.get('empty')!), SLOT_BYTES * k)
   }
   const allocations = [{ address: codeAddress, bytes: code[0].bytes }, { address: dataAddress, bytes: data }, { address: slotsAddress, bytes: slots }]
+  if (usb) allocations.push({ address: machineReady, bytes: new Uint8Array(machineSlots.length * 4) })
   checkAllocations(allocations)
   return {
     sites: [
@@ -693,6 +704,7 @@ export type Dt2InsertEffect = number | {
 export type Dt2InsertOptions = {
   /** The independently installed sound-chip packages, with initially empty slots. */
   packages?: boolean
+  usbMachines?: boolean
   stack?: { address: number; bytes?: number }
   /** Send slots: stock's three send calls go through the base, which runs a send's chosen effect (its row's number) on
    * its input and writes its output, or calls stock's effect on (number 0). An effect's state and parameter tables then
@@ -778,8 +790,10 @@ export function dt2InsertDispatcher(
   const timeSave = options.sends ? sendScratch + 2 : sendOut
   const timing = !!options.timing
   const readyAt = timeSave + (timing ? TIME_KEPT.length : 0)
-  const owners = words + readyAt + FX_TAGS.length + 5
-  const dataWords = readyAt + (options.packages ? FX_TAGS.length + 5 + FX_VOICES.length : 0)
+  const extended = effects.length === FX_DEV_TAGS.length
+  const slots = extended ? FX_DEV_TAGS.length : FX_TAGS.length
+  const owners = words + readyAt + slots + 5
+  const dataWords = readyAt + (options.packages ? slots + 5 + FX_VOICES.length : 0)
   const ready = (e: number, skip: string) => options.packages ? `
   R1 = DM(${words + readyAt + e})
   R1 = PASS R1
@@ -787,7 +801,7 @@ export function dt2InsertDispatcher(
   const packageReceiver = options.packages ? fxReceiver(words + readyAt, REPLY_RECORDS.map(a => a + 4 * DT2_INSERT_ECHO),
     [0, 1, SEEN, SEEN + 1, GOOD, owners - words, owners + 1 - words, ...Array.from({ length: BUS_TRACKS }, (_, i) => NUMBERS + i), ...Array.from({ length: DT2_SENDS }, (_, i) =>
       DT2_INSERT_PARAMS_AT + DT2_INSERT_PARAM_WORDS * (DT2_SEND_CHANNEL + i) + DT2_SEND_NUMBER_SLOT).flatMap(i => [i - 1, i])]
-      .map(i => '  DM(' + (words + i) + ') = R0').join('\n')) : ''
+      .map(i => '  DM(' + (words + i) + ') = R0').join('\n'), extended, options.usbMachines) : ''
   const quiet = QUIET_REGISTERS.length
   const store = (index: number) => `  DM(${save + index}) = ${kept[index]}`
   const load = (index: number) => `  ${kept[index]} = DM(${save + index})`

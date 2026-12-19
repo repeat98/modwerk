@@ -11,6 +11,7 @@ import { BASE_FIRMWARE } from '../src/engine/base.ts'
 import { LINK_DEVICES } from '../src/engine/elektron/elemod.ts'
 import { digiDownloadsEnabled } from '../src/engine/elekloader/protocol.ts'
 import { buildLayout, layoutIdentity, CURRENT_BASE_VERSION } from '../src/engine/elekloader/base-variants.ts'
+import { approvedImage } from '../src/engine/elekloader/hosted-pins.ts'
 import { STEP_IDENTITIES } from '../src/engine/elekloader/base-step.ts'
 
 const API = 'https://octamod-community.octamod.workers.dev/api'
@@ -42,7 +43,8 @@ export function stockEntry(bin) {
 /** The required entries the manifest lacks. */
 export function missingHosted(manifest, required = requiredHosted()) {
   const images = Array.isArray(manifest?.images) ? manifest.images : []
-  return required.filter(item => !images.some(image => image.machine === item.machine && image.identity === item.identity && !!image.stock === !!item.stock && !!image.step === !!item.step))
+  return required.filter(item => !images.some(image => image.machine === item.machine && image.identity === item.identity && !!image.stock === !!item.stock && !!image.step === !!item.step &&
+    (item.stock ? image.sha256 === item.identity : approvedImage(image))))
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {

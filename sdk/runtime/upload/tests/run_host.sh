@@ -14,8 +14,8 @@ sizes = sorted(set([0, 1, 3, 55, 56, 57, 63, 64, 65, 119, 120, 127, 128, 4095, 4
 for n in sizes:
     data = rng.randbytes(n)
     result = subprocess.run([sys.argv[1]], input=data, capture_output=True, check=True)
-    assert result.stdout.decode().strip() == hashlib.sha256(data).hexdigest(), n
-print(f'SHA-256: {len(sizes)} Python-reference vectors passed, including the protocol maximum.')
+    assert result.stdout.decode().splitlines() == [hashlib.sha256(data).hexdigest()] * 2, n
+print(f'SHA-256: {len(sizes)} Python-reference vectors passed in both one-shot and streaming mode.')
 PY
 "${CC:-cc}" -std=c99 -Wall -Wextra -Werror -pedantic -I"$root" "$root/tests/wire_probe.c" "$root/upload.c" "$root/sha256.c" "$root/wire.c" -o "$out/wire-probe"
 node "$root/../../../scripts/verify-upload-wire.mjs" "$out/wire-probe"

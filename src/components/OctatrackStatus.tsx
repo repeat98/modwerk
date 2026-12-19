@@ -1,3 +1,4 @@
+import { useHiatus } from './hiatus-context'
 import { useState } from 'react'
 import { LINK_BUSY, type LinkState, type OctatrackLink } from '../engine/elekloader/octatrack-link'
 import type { UnitLink } from '../engine/unit-link'
@@ -9,7 +10,7 @@ import { percent } from '../config/octatrack-load'
 import { Icon } from './Icon'
 import './octatrack-link.css'
 
-const ACTIVE: LinkState['status'][] = ['sending', 'testing', 'trial', 'finishing']
+const ACTIVE: LinkState['status'][] = ['sending', 'testing', 'finishing']
 const activity = ({ status, progress = 0 }: LinkState) => status === 'sending' ? `Syncing ${Math.round(progress * 100)}%`
   : status === 'testing' ? 'Self-test' : 'Saving'
 
@@ -21,10 +22,12 @@ const activity = ({ status, progress = 0 }: LinkState) => status === 'sending' ?
  * its page, under the beta gate for people without beta access. */
 export function OctatrackSidebarStatus({ link, onInstall, inventory, machine = OCTATRACK_SYNC, forceInstall = false, href }: { link: UnitLink; onInstall: () => void; inventory?: Inventory; machine?: SyncMachine; forceInstall?: boolean; href?: string }) {
   const { status, baseUpdate } = useOctatrackLink(link)
+  const paused = useHiatus()
   if (baseUpdate || ACTIVE.includes(status)) return null
+  if (paused && status !== 'idle' && status !== 'busy' && status !== 'connecting') return null
   const known = inventory ?? (!href ? lastInventory(undefined, undefined, machine.id) : undefined) ?? { moduleIds: [], removedStockFx: [] }
   const names = machine.updates(known).map(id => machine.moduleName(id) ?? id)
-  return <><SidebarStep link={link} onInstall={onInstall} machine={machine} forceInstall={forceInstall} href={href} />{names.length > 0 && <a className="instrument-action is-update" href={machine.setHref} title={'Newer versions: ' + names.join(', ') + '. Sync your set to get them.'}>
+  return <><SidebarStep link={link} onInstall={onInstall} machine={machine} forceInstall={!paused && forceInstall} href={href} />{!paused && names.length > 0 && <a className="instrument-action is-update" href={machine.setHref} title={'Newer versions: ' + names.join(', ') + '. Sync your set to get them.'}>
     <span>{names.length === 1 ? names[0] + ' update' : names.length + ' module updates'}</span><Icon name="arrow" size={14} /></a>}</>
 }
 

@@ -7,7 +7,7 @@
 
 Songbook has two modes. In **book mode** the arranger plays the open book's arrangements as stock does. In **setlist
 mode** it plays a setlist's songs, from any book, one after another. A setlist starts from the SETLSTS page and ends
-when you open ARR > BOOKS with the transport stopped; while it is on, the Part box on the main screen shows the
+when you press YES on an arrangement in ARR > BOOKS with the transport stopped; while it is on, the Part box on the main screen shows the
 setlist's name instead of the Part. The arranger menu's title shows which mode is on: `ARR B2:3:NAME` is book 2,
 arrangement 3 and its name; `STL:GIG:2:NAME` is the setlist GIG, its song 2 and that song's name.
 
@@ -49,8 +49,9 @@ the song's place (`|≡ 2/6`) under it, and the next song's name after the playi
 | SETLSTS page | NO | Close it |
 | Main screen, arranger mode, a setlist playing | hold CUE, press YES | Show the setlist: the playing song ▶, the next one >; UP/DOWN move the cursor, YES makes the song under it the next one at once; releasing CUE closes it |
 | Main screen, arranger mode, a setlist stopped | hold CUE, press YES | The same window; YES on a song, then CUE released: the setlist restarts from that song, and PLAY plays it |
-| ARR > BOOKS, stopped | (opening it) | Ends a setlist: songs edited while it played are written to their own files, the book comes back |
-| A setlist playing | FUNC + PATTERN | Refused with STOP TO LEAVE SETLIST: stop first |
+| ARR > BOOKS, a setlist on, stopped | LEFT / RIGHT / a trig key | Shows another book's arrangements to add from with CUE + YES; the setlist stays on and nothing is loaded |
+| ARR > BOOKS, a setlist on, stopped | YES | Ends the setlist (songs edited while it played are written to their own files), opens the book shown and chooses that arrangement |
+| A setlist playing | FUNC + PATTERN (MKII: FUNC + ARR) | Refused with STOP TO LEAVE SETLIST: stop first |
 | A setlist stopped | FUNC + PATTERN (arranger mode off, then on) | Pattern mode keeps the setlist waiting: CUE + YES is stock's there and no song is chosen. Arranger mode on again comes back into it on the same song; stock's arranger starts it from the top |
 
 A book never used starts as 8 empty arrangements. Each book comes back on the arrangement you last chose in it (a
@@ -79,7 +80,8 @@ unless you edit that arrangement.
 4. CUE + YES on the main screen shows the setlist. While it plays, YES picks the song to come next (never the one
    playing); stopped, YES picks the song under the cursor (the one it is on included), and the setlist starts again
    from it once CUE is released.
-5. Opening ARR > BOOKS (stopped) ends the setlist and brings the book back. Pattern mode (FUNC + PATTERN) only pauses
+5. YES on an arrangement in ARR > BOOKS (stopped) ends the setlist and opens that book on it. Opening ARR > BOOKS
+   alone ends nothing: LEFT and RIGHT only show the other books, to add songs from with CUE + YES. Pattern mode (FUNC + PATTERN) only pauses
    it (stop first): back in arranger mode, you are on the same song. Until 0.2.1, CUE + YES in pattern mode
    chose a song with the arranger off, and with per-pattern tempo on stock wrote its first-row tempo into the pattern.
 
@@ -90,7 +92,7 @@ unless you edit that arrangement.
 3. Back in ARR > BOOKS, press CUE + YES on it: it goes to setlist 1.
 4. Press LEFT: BOOK 1, your original arrangements. Add one of them with CUE + YES too.
 5. Open SETLSTS, press YES on the first song, close the menu with NO and press PLAY: book 2's song, then book 1's, without a gap.
-6. Stop and open ARR > BOOKS to end the setlist; step back to book 1 before you finish.
+6. Stop, open ARR > BOOKS and press YES on an arrangement of book 1 to end the setlist.
 
 ## Compatibility and limitations
 
@@ -101,8 +103,8 @@ unless you edit that arrangement.
   ended by a power cycle, the module removed) and stock saved those copies over arrangements 7 and 8, installing
   Songbook again and opening that project puts them back from `arrNN.sl`; anything else saved there in between is
   kept. A copy edited there without the module but not renamed still counts as a copy, and the backup comes back
-  over it. Still, **end a setlist (open ARR > BOOKS) before removing the module.**
-- **Edits during a show** are written to each song's own file when the setlist ends (opening ARR > BOOKS, stopped).
+  over it. Still, **end a setlist (YES on an arrangement in ARR > BOOKS) before removing the module.**
+- **Edits during a show** are written to each song's own file when the setlist ends (YES on an arrangement in ARR > BOOKS, stopped).
   A RELOAD or a power cycle drops edits not yet written, as stock does for unsaved changes. A song renamed while a
   setlist plays keeps its old name.
 - **A project comes back into its setlist.** LOAD and RELOAD PROJECT return to the setlist saved with the project

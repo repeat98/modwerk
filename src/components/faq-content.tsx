@@ -6,6 +6,8 @@ import { INDEPENDENCE_NOTICE, FLASHING_RISKS, BASE_RECOVERY_NOTICE, BETA_REPORTI
 import { BASE_FIRMWARE } from '../engine/base'
 import { CARD_SET_FILE } from '../engine/elekloader/card-set'
 import { DEVELOPMENT_DISCORD_URL } from '../config/development-discord'
+import { RELEASE_NOTES, SYSEX_GUIDE, TRANSFER_GUIDE } from './recovery-faq'
+export { RELEASE_NOTES, TRANSFER_GUIDE } from './recovery-faq'
 import { OfficialLink } from './OfficialLink'
 
 export type FaqMachine = 'octatrack' | 'digi' | 'rytm'
@@ -31,11 +33,8 @@ export const FAQ_ALIASES: Record<string, string> = {
 }
 
 const OFFICIAL_OS = 'https://www.elektron.se/wp-content/uploads/2025/03/OCTATRACK_OS1.40C_dist.zip'
-export const RELEASE_NOTES = 'https://www.elektron.se/wp-content/uploads/2025/03/OCTATRACK_OS1.40C_readme.pdf'
 const MKII_MANUAL = 'https://www.elektron.se/wp-content/uploads/2024/09/Octatrack-MKII-User-Manual_ENG_OS1.40A_210414.pdf'
 const MKI_MANUAL = 'https://www.elektron.se/wp-content/uploads/2024/09/Octatrack-User-Manual_ENG-OS1.40A_220204.pdf'
-export const TRANSFER_GUIDE = 'https://support.elektron.se/support/solutions/articles/43000662890-how-to-update-your-device'
-const SYSEX_GUIDE = 'https://support.elektron.se/support/solutions/articles/43000662701-how-to-update-your-device-via-sysex-transfer'
 const ELEKTRON_SUPPORT = 'https://www.elektron.se/support'
 
 
@@ -221,12 +220,12 @@ const octatrack: FaqSection[] = [
       {
         id: 'sync',
         title: 'What happens when I sync?',
-        keywords: 'sync usb adds removes updates playback stops restart kept project self-test seconds',
+        keywords: 'sync usb installs adds removes updates playback stops restart saved card project',
         answer: <>
           <p>Open a module set on <a href="#octatrack">Your Octatrack</a>. Before anything is sent, it shows what the sync will do: how many modules it adds, removes and updates, and whether stock effects change. <strong>Sync to Octatrack</strong> then sends it.</p>
           <ul>
             <li>Syncing stops playback on the Octatrack, so save your project first.</li>
-            <li>The modules stay on the Octatrack, also after a restart.</li>
+            <li>Sync saves the set to the card and checks the save. To remove a module, take it out of the set and sync again.</li>
             <li>Your project isn’t changed.</li>
           </ul>
         </>,

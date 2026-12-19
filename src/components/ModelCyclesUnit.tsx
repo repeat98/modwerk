@@ -1,3 +1,4 @@
+import { useHiatus } from './hiatus-context'
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { DeviceImage } from '../devices/DeviceImage'
 import { DT2_UNIT_ROUTE, MC_UNIT_ROUTE, RYTM_UNIT_ROUTE, deviceHref, type DeviceProfile } from '../devices/registry'
@@ -102,6 +103,7 @@ export const Dt2Unit = (props: UnitProps) => <ElektronUnit {...props} kind={DT2_
  * Beta only (App.tsx). `request` asks the browser for MIDI with SysEx; null where it has none.
  */
 export function ElektronUnit({ device, header, request = browserMidi(), kind }: UnitProps & { kind: UnitKind }) {
+  const paused = useHiatus()
   const mobile = useMobileWorkspace()
   const { status, read, points, now, error, connect, clear } = useUnit(kind, request)
   const sharing = useSyncExternalStore(subscribeDiagnosticPreference, diagnosticPreference, diagnosticPreference).enabled, privacy = browserRequestsPrivacy()
@@ -115,7 +117,7 @@ export function ElektronUnit({ device, header, request = browserMidi(), kind }: 
     : ready ? <>Connected · Modwerk base{modules && <> · {count(modules.active, 'module', 'modules')}</>}</>
     : 'Not connected'
   const off = !ready ? 'Connect your ' + device.name + ' to see its load.' : !load ? 'This base doesn’t measure its load. A newer one does.' : undefined
-  const offCell = status === 'stock' ? <p className="hub-empty">It runs Elektron’s OS, or a base without the link. {build}, then send it over USB.</p>
+  const offCell = status === 'stock' ? <p className="hub-empty">It runs Elektron’s OS, or a base without the link.{paused ? ' New installs are paused.' : <> {build}, then send it over USB.</>}</p>
     : <p className="hub-empty">{status === 'none' ? 'No ' + device.name + ' over USB.' : 'Connect your ' + device.name + ' to read it.'}</p>
 
   if (mobile) return <div className="configuration-page">
@@ -139,7 +141,7 @@ export function ElektronUnit({ device, header, request = browserMidi(), kind }: 
           <h2 className="hub-nav-label">{device.name}</h2>
           <ul className="hub-nav-list">
             <li><a className="hub-nav-item" href={'#' + kind.route} aria-current="page"><Icon name="grid" size={16} /><span>Status</span></a></li>
-            <li><a className="hub-nav-item" href={deviceHref(device.id, 'configuration')}><Icon name="sliders" size={16} /><span>Build firmware</span></a></li>
+            <li><a className="hub-nav-item" href={deviceHref(device.id, 'configuration')}><Icon name="sliders" size={16} /><span>{paused ? 'Open module set' : 'Build firmware'}</span></a></li>
           </ul>
         </div>
       </nav>

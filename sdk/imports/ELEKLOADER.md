@@ -11,8 +11,8 @@ changes have their own commits. The package links identify the exact files serve
   [1.1 work](core-dt2-source-0df8409.json). On [8 December 2026](https://github.com/repeat98/modwerk/commit/efd4814727ba5b0d065616d56e41b4b991c638f1)
   Modwerk replaced the frame, LED, PERSONALIZE, firmware, row and storage sources in
   [core-dt2](../machines/digitakt-ii/elekloader/core-dt2) and the SDK header, retaining
-  the event interface and saved formats. The [USB build](modwerk-base-digitakt-ii-2026-12-13-usb-fx.json)
-  is `17ba7bc2`.
+  the event interface and saved formats. The [USB build](modwerk-base-digitakt-ii-2026-12-18-usb-machines.json)
+  is `1e3cabea`.
 - **Analog Rytm MKII** · irpina and Iced-Cream wrote [core-ar2 0.7](core-ar2-source-fb58292.json).
   The [page, machine and load headers](core-ar2-headers-fb58292.json) and
   [storage header](core-ar2-store-header-769d9aa.json) have separate records.
@@ -56,9 +56,10 @@ keeping the worker protocol, catalog, package and firmware formats. On
 [28 November 2026](https://github.com/repeat98/modwerk/commit/2e33d1c6a75dfd9ff62a3d55ade13fc940e11c49)
 Modwerk added the [Python builder](../firmware_builder) with compatible device
 profiles, packaging, linking and patching. The [Python file map](../firmware_builder/README.md)
-and TypeScript headers identify the corresponding Elekloader sources at the kit revision. The [original notice](../../vendor/licenses/elekloader.txt)
-also credits Em D and irpina for Digikit’s codec and ColdFire work and records the
-direction of the TypeScript ColdFire port.
+and TypeScript headers identify the corresponding Elekloader sources at the kit revision. The [Digikit history](DIGIKIT.md)
+traces Em D’s compression and SysEx code through Elekloader, irpina’s changes
+and the ColdFire decoder from the Digiemu fork. The [original notice](../../vendor/licenses/elekloader.txt)
+records the direction of the TypeScript ColdFire port.
 
 ## Recording a package
 

@@ -94,9 +94,11 @@ export async function requireModwerkDocumentation(folder, document) {
   if (!docs) return
   requireCompleteReadme(document, await readFile(await resolveModuleFile(folder, 'README.md'), 'utf8'))
   const record = JSON.parse(await readFile(await resolveModuleFile(folder, docs.captureRecord), 'utf8'))
+  // An owner-waived update keeps the captures of the earlier version it names (module-contract-v3.ts).
+  const shown = docs.retainedUiVersion ?? document.version
   const records = record.schemaVersion === 2 && Array.isArray(record.records) && record.records.length > 0 && record.records.length <= 12 ? record.records : [record]
-  if (record.machine !== document.machine || record.moduleId !== document.id || record.moduleVersion !== document.version) throw new Error(document.id + ': capture record identity differs')
-  for (const record of records) if (record.schemaVersion !== 1 || record.machine !== document.machine || record.moduleId !== document.id || record.moduleVersion !== document.version || !/^[a-f0-9]{64}$/.test(record.imageSha256)) throw new Error(document.id + ': capture record must identify this module, version and built image')
+  if (record.machine !== document.machine || record.moduleId !== document.id || record.moduleVersion !== shown) throw new Error(document.id + ': capture record identity differs')
+  for (const record of records) if (record.schemaVersion !== 1 || record.machine !== document.machine || record.moduleId !== document.id || record.moduleVersion !== shown || !/^[a-f0-9]{64}$/.test(record.imageSha256)) throw new Error(document.id + ': capture record must identify this module, version and built image')
   for (const path of new Set([...('screenshots' in document.access ? document.access.screenshots : []), ...docs.screenshots])) {
     const media = document.media.find(item => item.path === path && item.kind === 'screenshot')
     const matches = records.flatMap(record => (record.captures ?? []).filter(item => item.path === path).map(capture => ({ record, capture })))

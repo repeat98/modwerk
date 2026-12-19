@@ -3,7 +3,8 @@
     "version": "0.1.0-experimental",
     "date": "2026-12-12",
     "changes": [
-      "Add pitch drift, a two-note trill or a stepped random sweep. Set the depth in cents and smooth the steps with SLEW."
+      "Add pitch drift, a two-note trill or a stepped random sweep. Set the depth in cents and smooth the steps with SLEW.",
+      "The effect page now credits Bryan T (documentation only)."
     ]
   }
 ]

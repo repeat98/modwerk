@@ -4,7 +4,7 @@
  * removes it with the next redraw. Build and try it:
  *
  *   python3 -B sdk/runtime/loader/build.py sdk/machines/digitakt-ii/examples/corner_dot.c -o corner_dot.mwrm
- *   python3 sdk/machines/digitakt-ii/tools/dt2_link.py try corner_dot.mwrm --seconds 10
+ *   python3 sdk/machines/digitakt-ii/tools/dt2_link.py test corner_dot.mwrm --seconds 10
  *
  * OS 1.17: stock composes each frame into the frame its first frame pointer names (0x402b6598), then sends it to
  * the display. A frame is 128x64 pixels, 1 bit each, column by column: pixel (x, y) is bit y % 8 of byte

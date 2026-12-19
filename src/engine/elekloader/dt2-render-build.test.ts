@@ -140,6 +140,17 @@ describe.runIf(STOCK)('the base\'s sound-chip parts with the owner\'s OS', () =>
     for (let k = 1; k < 4; k++) expect(slot(plan, DT2_BASE_SHARC.frameSlots, k)).toEqual(RTS)
   })
 
+  it('reserves the private USB slots, starts both disabled and rejects linked aliases', async () => {
+    const stock = sharc()
+    const plan = (await planDt2MachineParts(stock, [], [], [0x200d0000], true))!
+    expect(block(plan, 0x200c0fc0)).toEqual(new Uint8Array(8))
+    expect(slot(plan, DT2_BASE_SHARC.playerSlots, 1)).toEqual(jump(sharcProgramCounter(0x200e0000)))
+    expect(slot(plan, DT2_BASE_SHARC.playerSlots, 2)).toEqual(jump(sharcProgramCounter(0x200e8000)))
+    await expect(planDt2MachineParts(stock, [{ module: 'test', type: 9, standsFor: 0 }], [], [], true)).rejects.toThrow(/reserved/)
+    const part = { ...fixture, allocations: [{ address: 0x200dfffc, bytes: new Uint8Array(8), code: true }] }
+    await expect(planDt2MachineParts(stock, [], [part], [], true)).rejects.toThrow(/reserved/)
+  })
+
   it('refuses a set whose stock section is not the pinned one', async () => {
     const changed = sharc().slice()
     changed[changed.length - 1] ^= 1

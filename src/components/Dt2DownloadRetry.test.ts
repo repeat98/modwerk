@@ -13,7 +13,7 @@ const bytes = Uint8Array.from(readFileSync('public/' + row.path))
 const update = vi.fn(async () => {})
 const state = { status: 'ready', identity: { base: 'digitakt-ii@' + DT2_BASE_VERSION, model: 'Digitakt II', canSubmit: true } }
 const link = {
-  start: () => () => {}, subscribe: () => () => {}, getState: () => state, update,
+  start: () => () => {}, subscribe: () => () => {}, getState: () => state, installModules: update,
   kept: () => [{ id: row.module, on: true, live: true, sha: '00'.repeat(16) }],
 } as unknown as Dt2Link
 let root: Root, container: HTMLDivElement

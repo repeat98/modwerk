@@ -1,3 +1,5 @@
+import { useHiatus } from './hiatus-context'
+import { InstallPause } from './Hiatus'
 import { useMobileWorkspace } from '../hooks/useMobileWorkspace'
 import { ConfigurationHandoff } from './ConfigurationHandoff'
 import { useEffect, useState, type ReactNode } from 'react'
@@ -31,7 +33,7 @@ import './octatrack-link.css'
 
 const moduleName = (id: string) => MODULES.find(module => module.id === id)?.name ?? id
 const modules = (n: number) => n + (n === 1 ? ' module' : ' modules')
-const BUSY = ['sending', 'testing', 'trial', 'finishing']
+const BUSY = ['sending', 'testing', 'finishing']
 const when = (at: string) => new Date(at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 
 export type HubView = 'status' | 'backups' | 'samples' | 'setup' | 'screen' | 'diagnostics' | 'set'
@@ -87,6 +89,7 @@ function MobileModuleSets({ sets, selectedId, onSelect, onNew, onImport, onSetAc
 }
 
 function DesktopOctatrackHub({ view, link, inventory, sets, selectedId, needs, username, onSelect, onSync, onInstall, onNew, onImport, onSetAction, onFill, onSaveUnit, onReport, onWelcome, header, grid, card }: OctatrackHubProps) {
+  const paused = useHiatus()
   const state = useOctatrackLink(link), { status, identity } = state
   // 76 of 91 failed claims connected by themselves within 10 s (20-27 November 2026): "isn't answering" waits that long.
   const [unanswered, setUnanswered] = useState(false)
@@ -123,13 +126,14 @@ function DesktopOctatrackHub({ view, link, inventory, sets, selectedId, needs, u
   // Screen puts the relevant connection action beside the preview.
   const help = <a className="text-button" href="#octatrack/setup">Can’t connect?</a>
   // A short status, then at most one hint; Setup's "Can’t connect?" holds the rest.
-  const [line, action, hint]: [ReactNode, ReactNode, ReactNode?] = !usb ? ['This browser can’t use USB', <CardSetButton key="card" set={selected && { name: selected.name, moduleIds: selected.moduleIds, removedStockFx: selected.removedStockFx, usbAudio: selected.usbAudio }} onInstall={onInstall} />, <>To sync over USB, open Modwerk in {USB_BROWSERS}.</>]
+  const [line, action, hint]: [ReactNode, ReactNode, ReactNode?] = !usb && paused ? ['This browser can’t use USB', null]
+    : !usb ? ['This browser can’t use USB', <CardSetButton key="card" set={selected && { name: selected.name, moduleIds: selected.moduleIds, removedStockFx: selected.removedStockFx, usbAudio: selected.usbAudio }} onInstall={onInstall} />, <>To sync over USB, open Modwerk in {USB_BROWSERS}.</>]
     : busy ? [state.module || status !== 'testing' ? 'Syncing…' : 'Self-test running…', null]
-    : connected && stopped ? ['DSP stopped · no sound', null, 'Switch it off and on. It starts with the modules you kept.']
+    : connected && stopped ? ['DSP stopped · no sound', null, 'Switch it off and on. It starts with your saved modules.']
     : connected ? [<>Connected · {inventory ? modules(inventory.moduleIds.length) + ' on it' : 'reading what’s on it…'}{onUnit && <> · same as <b>{onUnit.name}</b></>}</>, null]
     : looking ? ['Connecting…', null]
     : status === 'busy' ? ['Octatrack isn’t answering', <button key="retry" className="button button-quiet" onClick={() => void link?.retry()}>Try again</button>, <>Wait if it is starting or saving. Otherwise close Modwerk in other tabs and any app using it. {help}</>]
-    : status === 'stock' || status === 'ready' ? [status === 'stock' ? 'Connected · original OS' : 'Connected · base not supported', <button key="install" className="button button-primary" onClick={() => onInstall()}>Install the base</button>]
+    : status === 'stock' || status === 'ready' ? [status === 'stock' ? 'Connected · original OS' : 'Connected · base not supported', !paused && <button key="install" className="button button-primary" onClick={() => onInstall()}>Install the base</button>]
     : state.notice?.tone === 'error' ? ['Not connected', connect, state.notice.text]
     : state.noDevice ? ['No Octatrack chosen', connect, help]
     : [<>Not connected{last ? <> · Last seen: {lastName ? <b>{lastName}</b> : modules(last.moduleIds.length)} · {when(last.at)}</> : null}</>, connect]
@@ -170,7 +174,7 @@ function DesktopOctatrackHub({ view, link, inventory, sets, selectedId, needs, u
       screen: <OctatrackScreen key={identity?.base} active={screenView} link={screenLink} unavailable={screenUnavailable} />,
       setup: <>
           <h2 className="hub-view-title">Setup</h2>
-          <section className="hub-section hub-base" aria-labelledby="setup-base-title">
+          {paused ? <InstallPause machine="octatrack" /> : <section className="hub-section hub-base" aria-labelledby="setup-base-title">
             <h3 id="setup-base-title">Modwerk base</h3>
             <p>{!usb ? 'This browser can’t use USB, so it can’t sync module sets. You can still install the base from here, once, through the card. Your modules then go onto the Octatrack as the card file below. To sync over USB, open this page in ' + USB_BROWSERS + '.'
               : connected ? <>Your {model} runs the Modwerk base {baseVersion(identity!.base) ?? <code>{identity!.base.slice(0, 8)}</code>}.{needsBase && (wantedLayout ? ' Your set needs it in another USB Audio layout.' : ' This site needs a newer one to sync your set.')}</>
@@ -180,7 +184,7 @@ function DesktopOctatrackHub({ view, link, inventory, sets, selectedId, needs, u
             <button type="button" className={'button ' + (!usb || status === 'stock' || needsBase || status === 'ready' && !connected ? 'button-primary' : 'button-quiet')} onClick={() => onInstall(wantedLayout)}><Icon name="download" size={16} />{!usb ? 'Install the base' : wantedLayout ? 'Install base with this layout' : needsBase ? 'Install latest base' : status === 'stock' ? 'Install the base' : connected ? 'Install the base again' : 'Open the install guide'}</button>
             {usb && MODULE_SKIP_HINT && <p className="link-hint">{MODULE_SKIP_HINT}</p>}
             <p className="link-hint">Going back to the original OS works from the card: <a className="text-button" href="#faq/return-to-stock">how to go back</a>{onWelcome && <> · <button type="button" className="text-button" onClick={onWelcome}>What’s new: modules over USB</button></>}</p>
-          </section>
+          </section>}
           {usb && <details className="hub-section hub-help" open={state.notice?.tone === 'error' || state.noDevice || status === 'busy' && unanswered || undefined}>
             <summary>Can’t connect?</summary>
             <p><strong>Not in the list?</strong> Use the Octatrack’s USB port and a cable that carries data, plugged straight into the computer. If the Octatrack is in <b>USB DISK MODE</b>, leave it and wait for its normal screen.</p>
@@ -195,11 +199,11 @@ function DesktopOctatrackHub({ view, link, inventory, sets, selectedId, needs, u
       diagnostics: <><h2 className="hub-view-title">Diagnostics</h2><OctatrackDiagnosticsSettings username={username} /></>,
       set: selected ? <>
           {/* Without USB the hero's Load from the card is the one way to send this set. */}
-          <HubSetHead set={selected} kicker={modules(selected.moduleIds.length)} onSetAction={onSetAction} status={usb && syncLine}
-            action={usb && <button type="button" className="button button-primary" disabled={!review || !needsBase && (!review.needsSync || !!review.problem)} onClick={() => { onSync(selected.id); if (needsBase) onInstall(wantedLayout) }}><Icon name="download" size={16} />{wantedLayout ? 'Install base with this layout' : needsBase ? 'Install latest base' : 'Sync to Octatrack'}</button>} />
+          <HubSetHead set={selected} kicker={modules(selected.moduleIds.length)} onSetAction={onSetAction} status={paused ? 'USB sync and card files are paused.' : usb && syncLine}
+            action={!paused && usb && <button type="button" className="button button-primary" disabled={!review || !needsBase && (!review.needsSync || !!review.problem)} onClick={() => { onSync(selected.id); if (needsBase) onInstall(wantedLayout) }}><Icon name="download" size={16} />{wantedLayout ? 'Install base with this layout' : needsBase ? 'Install latest base' : 'Sync to Octatrack'}</button>} />
           {connected && <MissingNote needs={needs} />}
           {connected && !selected.moduleIds.length && !!inventory?.moduleIds.length && <div className="hub-fill" role="note">
-            <p>Syncing would remove the {modules(inventory.moduleIds.length)} on your Octatrack.</p>
+            {!paused && <p>Syncing would remove the {modules(inventory.moduleIds.length)} on your Octatrack.</p>}
             <button type="button" className="button button-quiet" onClick={() => onFill(inventory.moduleIds)}>Start from what’s on it</button>
           </div>}
           {grid}

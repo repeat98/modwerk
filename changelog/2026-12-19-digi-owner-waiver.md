@@ -1,0 +1,1 @@
+The owner can release an urgent Digitakt II module fix before its hardware test. The library marks such a version as hardware untested. If its screens did not change, it keeps the earlier screenshots.

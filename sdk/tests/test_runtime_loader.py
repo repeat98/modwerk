@@ -14,6 +14,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from host_flags import SANITIZE  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -30,6 +31,28 @@ spec.loader.exec_module(SITES)
 
 
 class LoaderTests(unittest.TestCase):
+    def test_fx_page_widget_recipe_packs_callback_as_integer_patch(self):
+        recipe = dict(donor=0x40001000, donorSha256='00' * 32, inheritedEnable=[], integers=[], strings=[],
+                      formatters=[], widgets=[dict(slot=3, symbol='draw_widget')])
+        result = subprocess.CompletedProcess([], 0, json.dumps(recipe), '')
+        with mock.patch.object(build.subprocess, 'run', return_value=result):
+            image, relocations, widget_symbols = build.page_section('fixture')
+        self.assertEqual(image[42], 1)
+        self.assertEqual(image[45], 0)
+        self.assertEqual(image[52:56], struct.pack('>HBB', 0xfa + 4 * 3, 4, 0))
+        self.assertEqual(struct.unpack_from('>I', image, 56)[0], 0)
+        self.assertEqual(relocations, [])
+        self.assertEqual(widget_symbols, [(56, 'draw_widget')])
+
+    def test_fx_widget_symbol_resolves_to_an_exported_function_address(self):
+        symbols = build.LinkedSymbols(callback=0x10020, data=0x10040)
+        symbols.function_entries = frozenset({0x10020})
+        self.assertEqual(build.widget_callback(symbols, 'callback'), 0x10020)
+        with self.assertRaisesRegex(ValueError, 'not an exported ColdFire function'):
+            build.widget_callback(symbols, 'data')
+        with self.assertRaisesRegex(ValueError, 'not an exported ColdFire function'):
+            build.widget_callback(symbols, 'missing')
+
     def test_loader_on_the_host(self):
         cc = shutil.which('cc')
         if not cc:

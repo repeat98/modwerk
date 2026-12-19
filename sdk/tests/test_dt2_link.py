@@ -20,6 +20,26 @@ def pack7(data):
 
 
 class Dt2Link(unittest.TestCase):
+    def read_cycles(self, dsp):
+        import io
+        from unittest import mock
+        payload = b''.join(link.u32(n) for n in [500, 530, 600, 4, 3000] + dsp)
+        with mock.patch.object(link, "ok", return_value=payload), \
+                mock.patch.object(link.sys, "argv", ["dt2_link.py", "load", "--cycles"]), \
+                mock.patch.object(link.sys, "stdout", new_callable=io.StringIO) as out:
+            link.main()
+            return out.getvalue()
+
+    def test_release_load_uses_the_unrounded_peak(self):
+        for peak, remaining in [(566667, 100000), (566668, 99999), (666668, -1)]:
+            out = self.read_cycles([320000, 490000, peak, 750, 0])
+            self.assertIn("remaining at that peak %d of 666667" % remaining, out)
+
+    def test_no_margin_from_a_missing_or_incomplete_measurement(self):
+        for dsp in [[], [0, 0, 0, 0, 0], [300000, 310000, 320000, 749, 0]]:
+            with self.assertRaises(SystemExit):
+                self.read_cycles(dsp)
+
     def test_requests_are_the_rytm_links_frames(self):
         self.assertEqual(link.request(5, "ident"), bytes([0xF0, 0x7D, 0x4D, 0x57, 0x4C, 1, 5, 0x01, 0xF7]))
         shot = link.request(9, "screen", 384)
@@ -40,6 +60,80 @@ class Dt2Link(unittest.TestCase):
         self.assertEqual((link.get32(payload, 0), link.get32(payload, 5)), (128, 3))
         self.assertEqual(link.unpack7(payload[10:])[:len(data)], data)
         self.assertIsNone(link.parse(link.request(9, "screen", 0)))   # a request is not a reply
+
+
+class ModuleInstall(unittest.TestCase):
+    def run_change(self, command, wrong_hash=False, changed=False, failed=False, fx_failure=False):
+        from unittest import mock
+        import hashlib
+        import struct
+        pkg = b'MWRM' + bytes([0, 4]) + bytes(22) + b'name' + b'data'
+        digest = hashlib.sha256(pkg).digest()
+        row = b'name' + bytes([1, 1, 0, 0]) + (bytes([1]) * 16 if wrong_hash else digest[:16])
+        start = dict(phase=0, generation=4, active=b'base')
+        candidate = dict(phase=5, generation=5, active=digest, current=3 if changed else 2, session=b's')
+        if command == 'uninstall':
+            candidate['active'] = hashlib.sha256(link.removal(pkg)).digest()
+        before = (0x102, row) if command == 'uninstall' else (1, b'')
+        saved = (6, b'') if command == 'uninstall' else (0x106, row)
+        self.sent = []
+
+        def send(verb, *args, **kwargs):
+            self.sent.append(verb)
+            return dict(phase=0, active=start['active'] if 'rollback' in self.sent else candidate['active'])
+
+        def read(verb, *args, **kwargs):
+            state, data = saved if 'accept' in self.sent else before
+            if verb == 'ident':
+                fx = 0xe0004000 if fx_failure and not self.sent and read.initialized else 0
+                read.initialized = True
+                return bytes(90) + link.u32(7 if failed and self.sent else state) + bytes(5) + link.u32(fx)
+            self.assertEqual(verb, 'set')
+            return pack7(struct.pack('>II', int(bool(data)), state) + data)
+
+        read.initialized = False
+        with mock.patch.object(link, 'hello', side_effect=[start, candidate]), \
+                mock.patch.object(link, 'ok', side_effect=read), mock.patch.object(link, 'submit', side_effect=send), \
+                mock.patch.object(link, 'load', return_value=(2, b's')), \
+                mock.patch.object(link.time, 'monotonic', side_effect=range(100)), mock.patch.object(link.time, 'sleep'):
+            link.change_module(command, pkg, 'port')
+
+    def test_legacy_removal_cannot_reach_the_device(self):
+        import io
+        from unittest import mock
+        with mock.patch.object(link, 'hello') as hello, mock.patch.object(link, 'change_module') as change:
+            for flags in ([], ['--keep'], ['--seconds', '5']):
+                with mock.patch('sys.argv', ['dt2_link.py', 'remove', 'module.mwrm', *flags]), \
+                        mock.patch('sys.stderr', new_callable=io.StringIO), self.assertRaises(SystemExit) as stopped:
+                    link.main()
+                self.assertEqual(stopped.exception.code, 2)
+            change.assert_not_called()
+            hello.assert_not_called()
+        with mock.patch.object(link, 'hello') as hello, self.assertRaises(ValueError):
+            link.change_module('remove', b'', 'port')
+        hello.assert_not_called()
+
+    def test_saves_and_checks_addition_and_removal(self):
+        for command in ('install', 'uninstall'):
+            self.run_change(command)
+            self.assertEqual(self.sent, ['enter', 'accept', 'leave'])
+
+    def test_no_success_for_wrong_hash_or_unconfirmed_save(self):
+        for failure in ('wrong_hash', 'failed'):
+            with self.assertRaises(SystemExit):
+                self.run_change('install', **{failure: True})
+
+    def test_effect_refusal_before_save_restores_instead_of_accepting(self):
+        with self.assertRaisesRegex(SystemExit, 'sound chip'):
+            self.run_change('install', fx_failure=True)
+        self.assertEqual(self.sent, ['enter', 'rollback', 'leave'])
+
+    def test_hardware_check_restores_and_never_accepts_another_transfer(self):
+        self.run_change('test')
+        self.assertEqual(self.sent, ['enter', 'rollback', 'leave'])
+        with self.assertRaises(SystemExit):
+            self.run_change('install', changed=True)
+        self.assertEqual(self.sent, [])
 
 
 class Dt2Screen(unittest.TestCase):
