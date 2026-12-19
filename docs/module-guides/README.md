@@ -84,6 +84,12 @@ Most of these need a native toolchain and your own original OS 1.40C kept outsid
 
 **A module owns what it saves.** Its state goes only into records it owns: the core's mod storage where the machine has one; on the Octatrack, `#` lines in `project.work` or a file of its own in the project folder. Bytes inside a stock Part, pattern or bank record only with a test that fills every stock feature stored nearby (one-shot trigs, trig conditions, micro timing, locks, copy, paste and clear) and shows that stock leaves those bytes alone and the module's bytes leave those features intact: stock bits that look spare can be a live field. Never into bytes another module saves, even one in `compatibility.conflicts`: projects move between builds, and the other module reads them as its own (#980). On the Octatrack, battery RAM a module keeps for itself is listed in [battery-ram.json](../../sdk/machines/octatrack/battery-ram.json), and `npm run check` refuses an address outside its owner's range.
 
+**A file in the project folder follows its project.** On the Octatrack, three moments break that:
+
+- SAVE TO NEW copies none of a module's files. When the folder changes outside a load and the new one has no file of yours, copy yours across, even with nothing changed (Songbook's `copy_project`).
+- At `ev_banks_load` and `ev_banks_loaded` of another project, stock's project directory still names the last one. While the load runs, compare the project name in use with the load job's, and read or write nothing until they match (`loading_other` in Songbook and Pattern Mute).
+- Leaving USB DISK MODE runs stock's new-project step with the project still loaded. Empty your data only if the step changed stock's own (Songbook's `new_resolve` compares the arrangements before and after).
+
 Every Octatrack module must install beside every other active module and the Modwerk base. `npm run modules:compat` checks this on every pull request, as part of `npm run check` and `npm run module:doctor`, so registered authors' automatic updates pass it too. It runs every module's Python manifest to load its declarations, then compares them: your manifest's detours, hooks, pokes, references, caves, grown tables, kept bytes and stock copies, the port recipes, the committed base package and octabam's DSP resource rules. It needs no firmware and runs in under a second. It checks every pair and the whole set.
 
 - **One owner per byte.** No two modules, and no module and the base, may patch overlapping stock bytes or relocate the same stock table (Elekloader's rule 5).
