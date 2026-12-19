@@ -50,7 +50,7 @@ export type Dt2Identity = {
   syncDisplay?: boolean
   /** Absent on controllers without an explicit transport flag. */
   playing?: boolean
-  fx?: { pending: number; failed: number; lastPacket?: { slot: number; bytes: number } }
+  fx?: { machines?: true; pending: number; failed: number; lastPacket?: { slot: number; bytes: number } }
 }
 
 /** A module the unit runs or keeps (link.c CMD_SET): switched on, live now, and the first 16 bytes of its kept
@@ -63,6 +63,12 @@ export class Dt2Refused extends McRefused {
     super(status)
     this.message = 'The Digitakt II link refused: ' + (STATUS[status] ?? 'status ' + status) + '.'
   }
+}
+
+// The 14-effect layout returns after the last USB machine acknowledgement.
+export function machineReadyLayout(payload: Uint8Array) {
+  const offset = FIELDS.indexOf('fxState') * 5
+  return payload.length >= offset + 5 && get32(payload, offset) >>> 28 === 0xe
 }
 
 /** ident's payload as named fields. */
@@ -80,7 +86,12 @@ export function parseDt2Ident(payload: Uint8Array): Dt2Identity {
     stored: n >= 19 ? { result: STORED[v.storedSet & 0xff] ?? 'result ' + (v.storedSet & 0xff), modules: v.storedSet >> 8 & 0xff, generation: v.storedSet >>> 16 } : null,
     ...(v.features & 2 ? { playing: !!(v.features & 4) } : {}),
     ...(v.features & 1 ? { syncDisplay: true } : {}),
-    ...(v.fxState >>> 28 === 0xe || v.fxState >>> 30 === 2 ? { fx: {
+    // Layout D is emitted only while a machine is pending or failed. A
+    // zero mask, reserved bits or any failure cannot acknowledge a transfer.
+    ...(v.fxState >>> 28 === 0xd ? { fx: {
+      machines: true as const, pending: v.fxState & 3,
+      failed: (v.fxState & 0x0ffffffc) || !(v.fxState & 3) ? 1 : 0,
+    } } : v.fxState >>> 28 === 0xe || v.fxState >>> 30 === 2 ? { fx: {
       ...(v.fxState >>> 30 === 2
         ? { pending: v.fxState & 0x7fff, failed: v.fxState >>> 15 & 0x7fff }
         : { pending: v.fxState & 0x3fff, failed: v.fxState >>> 14 & 0x3fff }),

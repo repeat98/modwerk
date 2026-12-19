@@ -6,11 +6,12 @@ procedure](TEST_PROCEDURE.md) runs there, the curve included. Build it with `bui
 then `npm run device -- boot` that folder. A stream module's twin needs `--stream-channel`, and with `--dev` no
 `--sample-editor`, or it overflows its flash slot by 1,332 bytes (7 December 2026); a twin without the channel silently
 refuses every stream module pick. Without the controller rows the twin trusts no base-bound module (Analog BD,
-Sidechain, Output Matrix). To test one on a twin, build it as `octatrack-base.mjs` does, plus `--dev`: the empty-row pass,
+Sidechain, Output Matrix). To test one, build it as `octatrack-base.mjs` does, plus `--dev`: the empty-row pass,
 `base_bound.py rows` against its `symbols.json`, then the build with `--controller-policies` and `--controller-layout`.
-Analog BD's reviewed recipe refuses the twin's layout, so capture a twin-only one (`build.py --octabam-machine
-analog-bassdrum --base-symbols … --capture-stock-recipe`), swap it into `machine-recipes.json` for those two steps and put
-the committed file back (twin `80f62ad6`, 13 November 2026).
+`rows` stops at Analog BD (it refuses the twin's layout) after writing
+`controllers/controller-policies.json`: enough for Sidechain and Output Matrix (Dec. 2026). For Analog BD capture a
+twin-only recipe (`build.py --octabam-machine analog-bassdrum --base-symbols … --capture-stock-recipe`), swap it into
+`machine-recipes.json` for those two steps and put the committed file back (twin `80f62ad6`, 13 November 2026).
 On Windows keep the default chunk size, so a transfer fits WinUSB. The `serve` loop hands boots to that client and reconnects afterward. For failures see
 [OCTATRACK_HARDWARE_TRAPS.md](OCTATRACK_HARDWARE_TRAPS.md).
 
