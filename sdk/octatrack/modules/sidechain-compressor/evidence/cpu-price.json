@@ -1,119 +1,99 @@
 {
-  "module": "sidechain-compressor",
-  "version": "0.2.3-experimental",
-  "base": "Modwerk base 0.8.6 + development twin d293ee75 of this branch (RAM boot), MKI",
-  "scene": "Octatrack MKI, the author's project, bank A, Part 1 (its saved copy), pattern A01 with trigs on all 8 tracks, playing. T5 FX1 CHORUS at baseline; in use: COMPRESSOR on T5 FX1 keyed from T3, picked and set by hand during the trial and read with device:price's measure (the package declares no slot). The stock-compressor reading (COMPRESSOR on T5 FX1, no module) is also retained.",
-  "inputs": {
-    "transport": "playing"
+ "module": "sidechain-compressor",
+ "version": "0.2.3-experimental",
+ "base": "Modwerk base 0.8.7 flashed + development twin 0822f8e3 of this branch (RAM boot), MKI",
+ "scene": "Octatrack MKI, the author's project, bank A, Part 1 reloaded to its saved copy, pattern A01 with trigs on all 8 tracks, playing. T5 FX1 CHORUS at baseline, no COMPRESSOR in the Part; in use: COMPRESSOR on T5 FX1 keyed from T3, picked and set during the trial and read with device:price's measure (the package declares no slot).",
+ "inputs": {
+  "transport": "playing",
+  "keyBus": "live"
+ },
+ "seconds": 8,
+ "readings": 3,
+ "measuredAt": "2026-12-19T01:47:34.721Z",
+ "result": {
+  "id": "sidechain-compressor",
+  "version": "file",
+  "packageSha256": "7c61a3cf7127d15c336ab822e5e4ded4fa7a16ebb67604d65dce133f872274ad",
+  "before": {
+   "frame": 61.3,
+   "frameMax": 100.9,
+   "frames": 67244,
+   "skipped": 0,
+   "cpu": 74.9,
+   "dsp1to4": 56.8,
+   "dsp5to8": 52.9,
+   "dsp1to4Peak": 59.6,
+   "dsp5to8Peak": 55,
+   "readings": 3,
+   "spread": {
+    "frame": 0,
+    "cpu": 0.1,
+    "dsp1to4": 1.1,
+    "dsp5to8": 1.1,
+    "frameMax": 1.7,
+    "dsp1to4Peak": 0.3,
+    "dsp5to8Peak": 0.1
+   }
   },
-  "seconds": 8,
-  "readings": 3,
-  "measuredAt": "2026-12-13T05:24:13.446Z",
-  "result": {
-    "id": "sidechain-compressor",
-    "version": "file",
-    "packageSha256": "f85bb9876c68f4ebecaa5f7f7feec9296560474ea9989e6742c7eebc82d13676",
-    "before": {
-      "frame": 61.7,
-      "frameMax": 102.4,
-      "frames": 67235,
-      "skipped": 0,
-      "cpu": 75.2,
-      "dsp1to4": 55.7,
-      "dsp5to8": 53.4,
-      "dsp1to4Peak": 59.5,
-      "dsp5to8Peak": 55.6,
-      "readings": 3,
-      "spread": {
-        "frame": 0,
-        "cpu": 0.5,
-        "dsp1to4": 0.1,
-        "dsp5to8": 1,
-        "frameMax": 2.9,
-        "dsp1to4Peak": 0.2,
-        "dsp5to8Peak": 0.6
-      }
-    },
-    "atRest": {
-      "frame": 62.5,
-      "frameMax": 99.3,
-      "frames": 67193,
-      "skipped": 0,
-      "cpu": 75.7,
-      "dsp1to4": 58.2,
-      "dsp5to8": 54.2,
-      "dsp1to4Peak": 61,
-      "dsp5to8Peak": 56.6,
-      "readings": 3,
-      "spread": {
-        "frame": 0,
-        "cpu": 0.3,
-        "dsp1to4": 0.9,
-        "dsp5to8": 0.8,
-        "frameMax": 1.7,
-        "dsp1to4Peak": 0.2,
-        "dsp5to8Peak": 0.4
-      }
-    },
-    "atRestAdds": {
-      "frame": 0.8,
-      "cpu": 0.5,
-      "dsp1to4": 2.5,
-      "dsp5to8": 0.8,
-      "dsp1to4Peak": 1.5,
-      "dsp5to8Peak": 1
-    },
-    "rolledBack": true,
-    "inUse": {
-      "frame": 62.7,
-      "frameMax": 100.3,
-      "frames": 67277,
-      "skipped": 0,
-      "cpu": 75.8,
-      "dsp1to4": 57.5,
-      "dsp5to8": 50.1,
-      "dsp1to4Peak": 60.8,
-      "dsp5to8Peak": 52.3,
-      "readings": 3,
-      "spread": {
-        "frame": 0,
-        "cpu": 0.5,
-        "dsp1to4": 0.6,
-        "dsp5to8": 1.6,
-        "frameMax": 3.3,
-        "dsp1to4Peak": 1.5,
-        "dsp5to8Peak": 0.6
-      }
-    },
-    "inUseAdds": {
-      "frame": 1,
-      "cpu": 0.6,
-      "dsp1to4": 1.8,
-      "dsp5to8": -3.3,
-      "dsp1to4Peak": 1.3,
-      "dsp5to8Peak": -3.3
-    },
-    "inUseOn": "T5 FX1",
-    "stockCompressor": {
-      "frame": 61.7,
-      "frameMax": 99.1,
-      "frames": 67191,
-      "skipped": 0,
-      "cpu": 75,
-      "dsp1to4": 56.8,
-      "dsp5to8": 47.5,
-      "dsp1to4Peak": 59.6,
-      "dsp5to8Peak": 49.6,
-      "readings": 3,
-      "spread": {
-        "frame": 0,
-        "cpu": 0.2,
-        "dsp1to4": 1.1,
-        "dsp5to8": 0.3,
-        "frameMax": 0.5,
-        "dsp1to4Peak": 0,
-        "dsp5to8Peak": 0
-      }
-    }
-  }
+  "atRest": {
+   "frame": 62.1,
+   "frameMax": 101.7,
+   "frames": 67262,
+   "skipped": 0,
+   "cpu": 75.4,
+   "dsp1to4": 56.9,
+   "dsp5to8": 55.2,
+   "dsp1to4Peak": 60.6,
+   "dsp5to8Peak": 56.9,
+   "readings": 3,
+   "spread": {
+    "frame": 0,
+    "cpu": 0.6,
+    "dsp1to4": 0.1,
+    "dsp5to8": 0.3,
+    "frameMax": 2.8,
+    "dsp1to4Peak": 0.7,
+    "dsp5to8Peak": 0.9
+   }
+  },
+  "atRestAdds": {
+   "frame": 0.8,
+   "cpu": 0.5,
+   "dsp1to4": 0.1,
+   "dsp5to8": 2.3,
+   "dsp1to4Peak": 1,
+   "dsp5to8Peak": 1.9
+  },
+  "rolledBack": true,
+  "inUse": {
+   "frame": 62.3,
+   "frameMax": 100.5,
+   "frames": 67263,
+   "skipped": 0,
+   "cpu": 76,
+   "dsp1to4": 56.9,
+   "dsp5to8": 50.7,
+   "dsp1to4Peak": 60.7,
+   "dsp5to8Peak": 51.8,
+   "readings": 3,
+   "spread": {
+    "frame": 0,
+    "cpu": 0.5,
+    "dsp1to4": 0.2,
+    "dsp5to8": 0.7,
+    "frameMax": 2.5,
+    "dsp1to4Peak": 0.1,
+    "dsp5to8Peak": 0.2
+   }
+  },
+  "inUseAdds": {
+   "frame": 1,
+   "cpu": 1.1,
+   "dsp1to4": 0.1,
+   "dsp5to8": -2.2,
+   "dsp1to4Peak": 1.1,
+   "dsp5to8Peak": -3.2
+  },
+  "inUseOn": "T5 FX1"
+ }
 }

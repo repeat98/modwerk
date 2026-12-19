@@ -3,13 +3,13 @@
  "moduleVersion": "0.2.3-experimental",
  "hardware": true,
  "model": "MKI",
- "capturedOn": "2026-12-12",
+ "capturedOn": "2026-12-18",
  "capturedBy": "Zac-Kyoti",
- "imageSha256": "635244ee0f4f814c75c134c2ad5a367b1ef056d0d4f901a2b12f402470ba1029",
- "baseIdentity": "5b44d8c58e714abcd1066fec87a3e4525beb5c8ce6cf59652d43185a3f69fcf0",
- "packageSha256": "f85bb9876c68f4ebecaa5f7f7feec9296560474ea9989e6742c7eebc82d13676",
- "sourceRevision": "324399ec35f3bea5a6bed42da5631f35fe8f87cf",
- "setup": "Captured over USB from the LCD of the author's Octatrack MKI (OS 1.40C, a development twin d293ee75 of the Modwerk base carrying this branch's Sidechain controller row, built without --sample-editor and RAM-booted beside the flashed release base 0.8.6; imageSha256 is that twin's MAIN image) with the development session's png step on 12 December 2026, with this version's package f85bb987 in a trial on the author's project (bank A, Part 1, stopped). 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited. Navigation over the development session: pick:T1:FX1:COMPRESSOR; T1, FUNC + FX1; encoder C to T2; NO, FX1. The pictures replace 0.2.2's emulator captures (MKII panel): the MKI header reads EFFECT 1 SETUP.",
+ "imageSha256": "f2d3315308520712032268bc6fc7d272867c3b8c3555035ef199cf7069e920d5",
+ "baseIdentity": "e582376f6d4c9ad5c42370433bb35989c04f28eab81b58d236d0acec7024a480",
+ "packageSha256": "7c61a3cf7127d15c336ab822e5e4ded4fa7a16ebb67604d65dce133f872274ad",
+ "sourceRevision": "2fdce9c146ef45e890c843c5a4f2fbbfa2d4616c",
+ "setup": "Captured over USB from the LCD of the author's Octatrack MKI (OS 1.40C, a development twin (MAIN f2d33153) of the Modwerk base built from this branch at 35c59521b, carrying its Sidechain controller row, without --sample-editor, RAM-booted beside the flashed release base 0.8.7; imageSha256 is that twin's MAIN image) with the development session's png step on 18 December 2026, with this version's package 7c61a3cf in a trial on the author's project (bank A, Part 1, stopped). The package's source is 9d3d5b2's code; 2fdce9c changes only manifest.py's link reference, and its rebuild gives the same package bytes. 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited. Navigation over the development session: pick:T1:FX1:COMPRESSOR; T1, FUNC + FX1; encoder C to T2; NO, FX1. The selection and KEY pictures are byte-identical to the 12 December captures (untrimmed sc_cf); the main page differs only in one row of the LEV bar (T1's level in the project).",
  "palette": {
   "on": [
    255,
@@ -32,7 +32,7 @@
   },
   {
    "path": "ot-compressor-main.png",
-   "sha256": "09b929562eb447af977affe413d443a3bd985c04e188a2e25c23a7507d749dba",
+   "sha256": "dccb97cfd891d89efacafaf2a737823e65c37e03425e00cba3e9b3b629cb825f",
    "scale": 2,
    "page": "FX1 main",
    "state": "Actual Octatrack MKI COMPRESSOR FX1 main page showing the six retained stock compression controls. NO, then FX1."
