@@ -53,7 +53,7 @@ the dead voice every frame after a STOP; the emulator showed it and that build i
 | Retrig while a note still sounds, long REL | the kill must not cut a sounding tail | not run | not tested |
 | VOIC 2 to 4, GLIDE, MIDI notes, legacy FMSYNTH marker | paths that share the route | not run | not tested |
 | LFO 3 on an FM track between notes | its depth is muted there now | not run | not tested |
-| A muted FM track (#777) | the route now ends at silence | read from the code | no new sound: the kill runs only for a released mono voice already at silence, and routing a track still needs a voice of ours or a START, as before. In OTFX-T and DT-T Mute Modes drops the stock voice kill of a muted track (`ev_voice_bind` at `0x40006820`), so such a track keeps its route and 0.1.6's cost while muted, silent, until it is unmuted or stopped. Muted trigs still play (#777): unchanged. On a unit: not tested |
+| A muted FM track (#777) | the route now ends at silence | read from the code | no new sound: the kill runs only for a released mono voice already at silence, and routing a track still needs a voice of ours or a START, as before. In OTFX-T and DT-T Mute Modes drops the stock voice kill of a muted track (`ev_voice_bind` at `0x40006820`), so such a track keeps its route and 0.1.6's cost while muted, silent, until it is unmuted. Muted trigs still play (#777): unchanged. On a unit: not tested |
 
 # FM Synth 0.1.6 experimental
 
