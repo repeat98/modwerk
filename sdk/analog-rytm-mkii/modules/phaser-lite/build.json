@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "sources": [
+    "src/phaser_lite.c"
+  ],
+  "defsym": {},
+  "cflags": [],
+  "weak": [],
+  "subscribe": [
+    {
+      "event": "ev_fx_sends",
+      "fn": "phaser_lite_rev",
+      "order": 70
+    }
+  ],
+  "contribute": [
+    {
+      "to": "mw_fx",
+      "order": 35,
+      "data": "00000000",
+      "relocs": [
+        [
+          0,
+          "abs32",
+          "sym:phaser_lite_fx",
+          0
+        ]
+      ]
+    }
+  ],
+  "collections": {},
+  "copied": [],
+  "regions": [],
+  "claims": [],
+  "requires": [],
+  "derive": null,
+  "releases": {
+    "1.74": {
+      "defsym": {},
+      "cflags": [],
+      "sites": []
+    }
+  }
+}

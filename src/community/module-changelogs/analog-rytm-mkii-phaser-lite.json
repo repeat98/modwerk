@@ -1,0 +1,13 @@
+[
+  {
+    "version": "0.3.0-experimental",
+    "date": "2026-12-14",
+    "changes": [
+      "First release, for Analog Rytm MKII OS 1.74 on the Modwerk base: a small phaser on the send bus at about two thirds of PHASER's CPU.",
+      "Choose PHASER LT on SEND FX (DELAY twice on the FX track, FUNC + A); FREQ, RES, RATE and DEPTH on the top row, 4POLE, WIDTH and REV below.",
+      "A sine LFO; 4POLE switches between two notches and one, with a short fade; WIDTH from mono to opposite sides.",
+      "REV sends the phased sound into the reverb, as the DELAY page's REV does.",
+      "No crack with sends near full scale, and silence when the sends stop."
+    ]
+  }
+]
