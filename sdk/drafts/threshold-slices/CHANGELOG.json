@@ -3,7 +3,8 @@
     "version": "0.1.2-experimental",
     "date": "2026-12-15",
     "changes": [
-      "Fixed: after an OVER64 refusal the page read 0 SLICE, which looked like the scan found nothing. The count now shows only when a scan finishes with a result (CREATE, REPLACE or EMPTY), so a refusal reads OVER64 alone (PR #1285)."
+      "Fixed: after an OVER64 refusal the page read 0 SLICE, which looked like the scan found nothing. The count now shows only when a scan finishes with a result (CREATE, REPLACE or EMPTY), so a refusal reads OVER64 alone (PR #1285).",
+      "Documentation: the README now says slices written while the sequencer plays do not reach that playback, as with stock's CREATE SLICE GRID (seen on a MKII with base 0.8.7). Write slices with the transport stopped."
     ]
   },
   {
