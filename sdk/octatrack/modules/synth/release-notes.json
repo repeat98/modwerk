@@ -6,6 +6,6 @@
     "fm_source_dispatch (ev_fm_frame_source's take) gives an FM track with no voice of ours stock's silent supplier (0x400047f0): the track's last trig leaves the FLEX renderer bound in its next-renderer slot, which would render the dead voice every frame.",
     "A released mono voice at silence, with no paraphonic voice fading under it, ends through the stock VOICE KILL (0x40006820, which raises ev_voice_bind; po_kill runs at ev_fm_voice_kill): S_ON and FR_ON clear, the next START is cold as it was. Paraphonic voices (VOIC 2 to 4) are not ended this way. Where Mute Modes drops a muted track's kill (OTFX-T, DT-T) the track keeps its route, silent, until it is unmuted.",
     "LFO 3's depth stays muted on an FM track between its notes (FR_NAT), so CHRD does not act as an LFO depth there.",
-    "test_silence.py models the renderer slot and the kill; FM_NO_SILENT still assembles the full path. Needs base 0.8.6 or later."
+    "Envelope repair at the owner's request (19 Dec 2026): the first pick (machine.s .sw_seed) also seeds AMP ATK 4 / HOLD 32 / REL 64 into both Part copies (Part + 0x120 + 24 t) and the live lane; po_relk[127] = po_relk[126], so REL INF fades, and after STOP REL 127 still takes the 1 ms floor. test_silence.py models the renderer slot, the kill and REL 127; FM_NO_SILENT still assembles the full path. Needs base 0.8.6 or later."
   ]
 }

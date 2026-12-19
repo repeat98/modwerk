@@ -180,6 +180,23 @@ class Silence(unittest.TestCase):
             ("frame", p & 1, None, 90) for p in range(20)]
         self.run_both(script)
 
+    def test_rel_127_fades_and_stop_cuts(self):
+        """REL 127 (19 Dec 2026) is the longest release, not forever: a released mono voice reaches silence by itself;
+        after STOP (po_stop's bit 2) it takes the 1 ms floor."""
+        for stopped, least, most in ((False, 10000, 40000), (True, 1, 40)):
+            m = Machine(*self.new)
+            s, rec = m.sym, m.sym["sy_state"] + 128 * T
+            m.u.mem_write(s["CURVALS"] + 72 * T + s["CV_REL"], b"\x7f")
+            m.u.mem_write(rec + s["S_GAIN"], struct.pack(">I", 32768))
+            m.u.mem_write(rec + s["S_ON"], bytes([7 if stopped else 3]))
+            for frames in range(1, most + 1):
+                m.call("po_mono_env", d2=T, a3=rec)
+                if not struct.unpack(">I", m.u.mem_read(rec + s["S_GAIN"], 4))[0]:
+                    break
+            else:
+                self.fail("REL 127%s: still sounding after %d frames" % (" after STOP" if stopped else "", most))
+            self.assertGreaterEqual(frames, least, "REL 127%s ended too soon" % (" after STOP" if stopped else ""))
+
     def test_instruction_counts(self):
         counts = {}
         for name, built in (("0.1.5", self.new), ("full path", self.full)):

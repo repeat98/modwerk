@@ -1,6 +1,8 @@
 | FM Synth registration, derived from Modwerk's Analog BD chooser hooks.
 | FLEX plus FM/1 signature in unused NEIGHBOR page bytes; all eight tracks.
-| A new assignment seeds both Part copies; reselect preserves the patch.
+| A new assignment seeds both Part copies (SRC, and AMP ATK 4 / HOLD 32 / REL 64
+| so a note ends by itself; the AMP bytes also into the live lane, as a lock
+| goes); reselect preserves the patch.
 | Playback resolves our runtime descriptor per track. Audio enters through
 | the native renderer kind table, leaving AMP, FX1 and FX2 to stock.
         .text
@@ -28,6 +30,13 @@
         .equ    FLEX_P, 0x400d31ae
         .equ    PAGE2_GAP, 0x1da - 0x2a
         .equ    PB_TABLE, 0x400d5f38
+        .equ    AMP_GAP, 0x120 - SIG_OFF | Part + 0x120 + 24 t: AMP ATK HOLD REL (0x11a + 24 t: LFO, then AMP)
+        .equ    AMP_ATK, 4
+        .equ    AMP_HOLD, 32
+        .equ    AMP_REL, 64
+        .equ    CURVALS, 0x80000810      | + 72 t + 12: the live lane's AMP ATK HOLD REL
+        .equ    CV_WORDS, 0x80000a50     | + 64 t + 24: their value words (byte << 8)
+        .equ    CV_SLEW, 0x80000db4      | + 32 t + 12: their slew counter (a long per four lane bytes)
 
 fm_sig_check:
         lea     -8(%sp),%sp
@@ -58,8 +67,9 @@ fm_sig_check:
         rts
 
 fm_sig_write:
-        lea     -16(%sp),%sp
-        movem.l %d0-%d2/%a1,(%sp)
+        lea     -20(%sp),%sp
+        movem.l %d0-%d3/%a1,(%sp)
+        move.l  %d0,%d3                  | the track, for .sw_seed's AMP bytes
         mulu.w  #30,%d0
         lea     SIG_OFF(%a0,%d0.l),%a1
         bsr.s   .sw_one
@@ -70,8 +80,8 @@ fm_sig_write:
         add.l   %d0,%d2
         movea.l %d2,%a1
         bsr.s   .sw_one
-        movem.l (%sp),%d0-%d2/%a1
-        lea     16(%sp),%sp
+        movem.l (%sp),%d0-%d3/%a1
+        lea     20(%sp),%sp
         rts
 .sw_one:
         tst.l   %d1
@@ -81,7 +91,7 @@ fm_sig_write:
         bne.s  .sw_seed
         mvz.b  2(%a1),%d2
         cmpi.b #1,%d2
-        beq.s  .sw_mark
+        beq.w  .sw_mark
 .sw_seed:
         move.l %a0,-(%sp)
         move.l %d0,-(%sp)
@@ -100,6 +110,32 @@ fm_sig_write:
         subq.l #1,%d0
         bpl.s .sw_defaults2
         lea -6(%a1),%a1
+        move.l %d3,%d2
+        mulu.w #6,%d2
+        movea.l %a1,%a0
+        suba.l %d2,%a0                   | a0 + AMP_GAP: this copy's AMP page (signature - 30 t + 24 t)
+        move.b #AMP_ATK,AMP_GAP(%a0)
+        move.b #AMP_HOLD,AMP_GAP+1(%a0)
+        move.b #AMP_REL,AMP_GAP+2(%a0)
+        move.l %d3,%d2                   | the live lane too, as for a lock (docs/module-guides/machines.md):
+        mulu.w #72,%d2                   | both passes write the same bytes
+        movea.l %d2,%a0
+        adda.l #CURVALS+12,%a0
+        move.b #AMP_ATK,(%a0)
+        move.b #AMP_HOLD,1(%a0)
+        move.b #AMP_REL,2(%a0)
+        move.l %d3,%d2
+        lsl.l #6,%d2
+        movea.l %d2,%a0
+        adda.l #CV_WORDS+24,%a0
+        move.w #AMP_ATK<<8,(%a0)
+        move.w #AMP_HOLD<<8,2(%a0)
+        move.w #AMP_REL<<8,4(%a0)
+        move.l %d3,%d2
+        lsl.l #5,%d2
+        movea.l %d2,%a0
+        adda.l #CV_SLEW+12,%a0
+        clr.l (%a0)                      | 0 = take the lane's value
         move.l (%sp)+,%d0
         move.l (%sp)+,%a0
 .sw_mark:

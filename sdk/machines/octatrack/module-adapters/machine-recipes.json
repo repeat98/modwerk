@@ -111,12 +111,12 @@
   },
   "synth": {
    "schema": 1,
-   "imageSha256": "0b596ef1e85417ade98bfec07e15f054646cc9c592ea2ddf45c1f944fd658c01",
+   "imageSha256": "51689fd90045097ba2fe151e26723c90261d8ef206656b11566b993b4435fe09",
    "sources": {
     "sdk/machines/octatrack/module-adapters/fm_runtime.py": "87bf03d3129a002ff2074965d6f3ee99676e1ef14b8dd7ae7445b625f5b64cac",
-    "sdk/machines/octatrack/module-adapters/machine-ports.json": "3ce5166e99feffa3d87ed66fe4544627de7cde92f25b7b751b5ae945f29a6959",
+    "sdk/machines/octatrack/module-adapters/machine-ports.json": "8dff52be0b1d507951438db2eedb41e5a550441a47db52f9b0cd3ebbd5387302",
     "sdk/machines/octatrack/module-adapters/machine_ports.py": "b06447ffc024568c549151c3c7f944d5ef819394f9d51f77854fc8df94109834",
-    "sdk/octabam/modules/synth/machine.s": "de9d849bf0b6e5d5ad747df32ae5806e7f9516674a14ac74b1c15d73d30d280a",
+    "sdk/octabam/modules/synth/machine.s": "cd8a11cbd3d5b542f9694dc19c0c514a04bd9e5e74790bb59c635ea39728482f",
     "sdk/octabam/modules/synth/manifest.py": "7854330aca001d2841de2fb384f0ca8adb7497db49dacc56da2815c1f444c0e6",
     "sdk/octabam/modules/synth/registration.s": "dc59fba32b15230b20338266ce8f2b6b664152b8c104f50158526140bfbe80fb",
     "sdk/octabam/modules/synth/upstream/quantizer/core.s": "2992b6c85cff440de03ae84eb22dee8b8a83a84f23e94b699404d28940b6f958",
@@ -126,7 +126,7 @@
     "sdk/octabam/modules/synth/upstream/quantizer/scale.s": "82242c407847ac61a6f60fe15bdc5b0b4fc852bac82c39745b5c838ec9389c64",
     "sdk/octabam/modules/synth/upstream/synth/manifest.py": "786154c440d71f372abb49f527d345d5d6d74e96959a4af2f3ce248683753314",
     "sdk/octabam/modules/synth/upstream/synth/page.s": "25e2a0624fcc30ee3a8db5966954113119fb5942855042f765e664a2f8544a70",
-    "sdk/octabam/modules/synth/upstream/synth/poly.s": "9bc8975d1ee99fd1cbfd879a524f65176282874c80507f03206e659bfcc58500",
+    "sdk/octabam/modules/synth/upstream/synth/poly.s": "32a03f52cf905c59924787afa9f8e0083bc8cd9409a5ddd0b3c11e4adb4145ec",
     "sdk/runtime/loader/build.py": "cf3e9c5cd48be8292373c228115537febdae5d5015efb176f6f203ba8dc390da"
    },
    "copies": [
@@ -145,14 +145,14 @@
      "purpose": "synth: authored bytes coinciding with stock (strict scan), reconstructed from the identical bytes of the user's OS; review"
     },
     {
-     "offset": 2270,
+     "offset": 2276,
      "length": 12,
      "address": 1074060574,
      "sha256": "90c9629c67fce3e7f53f55ad64f7e5a3306a04a3c7dab1c2a21e2f5d6a4d5c53",
      "purpose": "synth: authored bytes coinciding with stock (strict scan), reconstructed from the identical bytes of the user's OS; review"
     },
     {
-     "offset": 5380,
+     "offset": 5386,
      "length": 12,
      "address": 1074060574,
      "sha256": "90c9629c67fce3e7f53f55ad64f7e5a3306a04a3c7dab1c2a21e2f5d6a4d5c53",
@@ -376,21 +376,21 @@
      "purpose": "synth: authored bytes coinciding with stock (strict scan), reconstructed from the identical bytes of the user's OS; review"
     },
     {
-     "offset": 25944,
+     "offset": 26048,
      "length": 20,
      "address": 1074428104,
      "sha256": "96966986164a24f9ca5be84cca807a016a828da2bcc3167b831be52acad2a9a7",
      "purpose": "synth: authored bytes coinciding with stock (strict scan), reconstructed from the identical bytes of the user's OS; review"
     },
     {
-     "offset": 25994,
+     "offset": 26098,
      "length": 14,
      "address": 1074059128,
      "sha256": "607e18a72c4d065fa82645a12718abdb61e3a4333b631c6832024549a96d66e9",
      "purpose": "synth: authored bytes coinciding with stock (strict scan), reconstructed from the identical bytes of the user's OS; review"
     },
     {
-     "offset": 26092,
+     "offset": 26196,
      "length": 12,
      "address": 1073884530,
      "sha256": "20a84e151dffa9280a9d434c41366eb046609e3eb16c32f7b4c778fe18d1a2de",

@@ -13,6 +13,28 @@ that renders every frame); a released mono voice at silence, with no paraphonic 
 stock voice kill; LFO 3's depth stays muted on an FM track between its notes. Paraphonic voices (VOIC 2 to 4) are not
 ended at silence, and a note with HOLD at INF and no note-off still sounds and costs.
 
+## Envelope repair, 19 December 2026
+
+Folded into 0.1.7 at the owner's request, after the unit readings below (taken on `f3e9afa2`). An audio track has no
+trig length, so AMP HOLD is the note's gate, and stock's defaults HOLD INF and REL INF made an FM note never end: with
+the engine's REL INF a released voice sustained until stolen, so a playing pattern never reached the silent saving.
+
+- The first pick of FM SYNTH on a track (`machine.s` `.sw_seed`, the same place and the same two Part copies as the SRC
+  defaults: the working Part and its battery-RAM shadow) also writes AMP ATK 4, HOLD 32 and REL 64 at Part + 0x120 +
+  24 t, and the same bytes into the live lane (`0x80000810 + 72 t + 12`), its value words (`0x80000a50 + 64 t + 24`)
+  and its slew counter, as `docs/module-guides/machines.md` asks for values set outside the editor. Reselection keeps
+  them. The offsets: the Part's LFO page at 0x11a + 24 t, then AMP (`poly.s` `LFO_PAGE_OFF`, `bounce.c` `P_PAGES`,
+  CX OSC's `PAGE1_OFF` and its AMP seed, Vector's VOL read at 0x123 + 24 t).
+- HOLD INF is unchanged: a note sounds until the next trig, the key's release or the MIDI note-off.
+- REL INF is the longest finite release: `po_relk[127]` = `po_relk[126]` (one gain step a frame at the floor, about
+  12 s from full to silence). After STOP, REL 127 still takes the 1 ms floor (`po_mono_env` and `po_frame` now test
+  the REL byte for 127 instead of k for 0), so every voice reaches silence and the next START is cold.
+
+Checked in software: `poly.s` and `machine.s` assemble (`-mcpu=5475`, both `poly.s` builds); the packages were rebuilt
+and checked. `test_silence.py` has a new case (REL 127 fades by itself; after STOP it ends within 40 frames) and
+`verify.py` checks the AMP seed in both Part copies and the live lane and that reselection keeps HOLD; neither has run
+(no Unicorn here; `verify.py` needs a private emulator image). **Not yet run on a unit.**
+
 ## On the unit, 19 December 2026: the 0.1.7 package `f3e9afa2`
 
 The owner's Octatrack MKII (OS 1.40C), RAM-booted on development twin `0710d272` of base 0.8.8, package `f3e9afa2`
@@ -46,7 +68,7 @@ silence (T1's render reads 17 to 26 while playing). In every reading: 0 frames s
 track and was rolled back; the trigs were removed and the Part reloaded.
 
 The test procedure's scripted pass (`npm run device:test`, step 7) then read one FM SYNTH track at its default sound adding
-10.2 points of mean frame time on T1 and 9.0 on T5 against the price of 10, and failed; the price is raised to 12. The package that ships, `public/octatrack-modules/synth/0.1.7-experimental.mwrm` (SHA-256 `8aa304818751f46bbafea6d39f034193a7723aa5d19c584e055b305ae63a64e0`, 31,120 bytes), differs from `f3e9afa2` in that price byte only (offset 28503, 10 to 12).
+10.2 points of mean frame time on T1 and 9.0 on T5 against the price of 10, and failed; the price is raised to 12 (package `8aa30481`, which differed from `f3e9afa2` in that price byte only). The package that ships, `public/octatrack-modules/synth/0.1.7-experimental.mwrm` (SHA-256 `a015feec81bfb43a34fa76bf6d652ca06e03b791e2e123e5ac0ab2131285b2d3`, 31,224 bytes), adds the envelope repair above to `8aa30481`: it is the build to be tested, and it has not run on a unit.
 
 Not tested on the unit: listening (does every note after a silence sound, is a long tail cut); the rest of the test
 procedure (soak) on 0.1.7; GLIDE, MIDI notes, the legacy FMSYNTH marker; LFO 3 between notes; a muted FM

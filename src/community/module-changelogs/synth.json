@@ -3,10 +3,11 @@
     "version": "0.1.7-experimental",
     "date": "2026-12-19",
     "changes": [
+      "Picking FM SYNTH on a track now sets a playable envelope (ATK 4, HOLD 32, REL 64), and every released note fades out by itself: REL INF is now the longest release, about 12 s.",
       "A silent FM track no longer costs CPU: once its note has faded out, or after STOP, the track is as cheap as before its first note.",
-      "A note that never ends (HOLD at INF with no note-off) still costs while it sounds.",
+      "A note held at HOLD INF sounds, and costs, until the next trig or note-off.",
       "Chords (VOIC 2 to 4) keep their cost while silent, as in 0.1.6.",
-      "Sound and controls are unchanged. Needs base 0.8.6."
+      "Needs base 0.8.6."
     ]
   },
   {

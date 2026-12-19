@@ -149,7 +149,8 @@ tables from `root29p/gen_env_tables.py`, `po_atk` / `po_relk` / `po_hold128`):
   sequencer trig's alike (`S_HTIM` for the mono voice, `V_HOLD` for a
   paraphonic one); a key-up inside the hold releases at once (as the DSP).
 * REL: EXPONENTIAL, tau = 0.295 ms x 2^(v / 8.53) (40: 7.6 ms, 60: 38.5, 80:
-  196, 100: 994, 126: 9 s; 127 = INF), floored at 1 ms: -20 dB in 2.3 ms and
+  196, 100: 994, 126: 9 s; 127 = 126 since Modwerk's 0.1.7, 19 Dec 2026 -- it
+  was INF, so a released voice never ended), floored at 1 ms: -20 dB in 2.3 ms and
   -40 dB in 4.6 ms at REL 0..15 -- the ~2 ms minimum fade Tim asked for, where
   the DSP's REL 0 was a dead cut. (Until plan B the paraphonic voices used tau
   = 5 ms x 1000^(rel / 126): 134 ms at REL 60 where the DSP takes 38.)
@@ -221,7 +222,7 @@ from 0). A sample track's record is zeroed the same way (nothing of ours was
 on). `po_stop` (0x4000b2c8) is kept as belt-and-braces: S_ON bit 2 (STOPPED)
 with the released flag on every synth track, so the mono release
 (`po_mono_env`) and the paraphonic `T_RK` take `po_relk[0]` (tau 1 ms) where
-REL is INF -- on a killed track it finds S_ON 0 and does nothing; it only
+REL is 127 -- on a killed track it finds S_ON 0 and does nothing; it only
 matters for a STOP that posts the global word without a kill. The global
 word's writers (`0x4009bbb8` / `0x4009c3a0` / `0x400a4d8c`) sit behind
 `[0x80000060] != 0` and the pattern-state bytes `0x80006511` / `0x80006512`,

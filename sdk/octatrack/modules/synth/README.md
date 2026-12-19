@@ -30,14 +30,17 @@ The dedicated machine plays without a sample. On an MKII at 140 BPM, installing 
 | SRC F | DEC | raw 40 ≈ 199 ms; 0…127 | Decay of modulation index, separate from amplitude. |
 | LFO C | VOIC | effective 1; 1…4 | Paraphonic voices. Inherited raw values outside 1…4 normalize to 1. |
 | LFO F | CHRD | ----; 32 shapes × 4 inversions | Chord shape and inversion; raw `shape<<2 | inversion`. |
+| AMP A | ATK | 4; 0…127 | Attack of the gain envelope; 4 ramps in about 6 ms. |
+| AMP B | HOLD | 32 ≈ 2 steps; 0…127 | How long a trig’s note sounds before it releases. INF holds until the next trig, the key’s release or the MIDI note-off. |
+| AMP C | REL | 64 ≈ 0.3 s to silence; 0…127 | Release fade. INF is the longest release, about 12 s, so every released note ends by itself. |
 | FUNC+AMP F | LEG | OFF / MONO / POLY | Retrigger or overlapping mono/paraphonic legato. |
 | PROJECT > CONTROL > SEQUENCER | SCALE | OFF; 24 scales | Scale quantization of pitch edits and chromatic playing. |
 | Same menu | ROOT | C; 12 roots | Key of the active scale. |
 | Same menu | GLIDE | OFF; raw 0…127 | Pitch slide time, interpreted with LEG. |
 
-AMP ATK, HOLD and REL are inherited Part values and shape the engine’s own gain envelope. First selection initializes the twelve SRC main/setup bytes and preserves them on reselection. It retains the other existing Part controls. LFO3’s speed and depth become VOIC/CHRD; its depth contribution is muted. Four voices share the track’s filtering and envelope path. The original [author documentation](upstream/synth/README.md) describes chord shapes, MIDI, keyboard recording and envelope details; those broader paths have not been qualified for this adaptation.
+AMP ATK, HOLD and REL shape the engine’s own gain envelope. An Octatrack trig has no length, so HOLD is the note’s gate. Stock’s HOLD INF and REL INF would let an FM note sound forever, so the first selection of FM SYNTH on a track sets ATK 4, HOLD 32 and REL 64, together with the twelve SRC main/setup bytes. Reselection keeps all of them, and the other existing Part controls stay as they were. LFO3’s speed and depth become VOIC/CHRD; its depth contribution is muted. Four voices share the track’s filtering and envelope path. The original [author documentation](upstream/synth/README.md) describes chord shapes, MIDI, keyboard recording and envelope details; those broader paths have not been qualified for this adaptation.
 
-With ATK at 0 and a short HOLD or REL, a voice starts and stops abruptly and can click on every trig, as stock machines can. Raise ATK a few steps or lengthen REL to soften it ([#557](https://github.com/repeat98/modwerk/issues/557)).
+With ATK at 0 and a short HOLD or REL, a voice starts and stops abruptly and can click on every trig, as stock machines can. The first-selection values avoid that; if you turn ATK down to 0, raise it a few steps again or lengthen REL to soften it ([#557](https://github.com/repeat98/modwerk/issues/557)).
 
 ## Usage
 
@@ -47,7 +50,7 @@ Start with one audio track and a simple trig pattern; the tutorial below selects
 
 1. Open a disposable project with FM Synth firmware. Select an audio track, hold FUNC and press SRC, select FM SYNTH with UP/DOWN and press YES. No sample is required.
 2. Press SRC. Set RATO to 1 and turn INDX from 0 upwards to hear a sine tone acquire FM harmonics. PTCH transposes it; FINE tunes it in cents; FDBK adds feedback; DEC shortens the modulation envelope.
-3. Place a trig and press PLAY. Press LFO to set VOIC to 2–4 and CHRD to a chord if wanted. AMP ATK/HOLD/REL shape the gain envelope; FUNC+AMP exposes LEG.
+3. Place a trig and press PLAY: each note sounds for about two steps and fades out. Press LFO to set VOIC to 2–4 and CHRD to a chord if wanted. Press AMP to change the note’s length (HOLD) and fade (REL); HOLD INF sustains a note until the next trig. FUNC+AMP exposes LEG.
 4. Press STOP twice to silence the voice. To return to a sample machine, hold FUNC and press SRC, select FLEX or STATIC and press YES; assign the desired sample in the normal way.
 
 For scales and glide, open PROJECT > CONTROL > SEQUENCER. Select SCALE, ROOT or GLIDE with UP/DOWN and turn LEVEL. SCALE OFF restores unquantized pitch.

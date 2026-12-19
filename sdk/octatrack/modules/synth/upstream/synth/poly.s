@@ -65,11 +65,13 @@
 |     paraphonic, runs the live lane's ATK / HOLD / REL with the DSP's measured
 |     laws (po_mono_env, po_frame): ATK a linear ramp to full in 3.85 ms x
 |     2^(v/8.53) (16 frames the floor, po_atk); HOLD a timer from the START,
-|     po_hold128 x frames a step (127 = INF), the note ends by itself; REL
+|     po_hold128 x frames a step (127 = INF: until the next trig, the key's
+|     release or the MIDI note-off), the note ends by itself; REL
 |     exponential, tau = 0.295 ms x 2^(v/8.53) floored at 1 ms (po_relk), 127
-|     = INF: the voice sustains until stolen -- except after STOP (po_stop:
-|     S_ON bit 2), when INF takes the 1 ms floor so every voice reaches
-|     silence and the next START is cold. A start while the voice still
+|     = 126 (19 Dec 2026: the longest release, about 12 s to silence, so every
+|     released voice ends by itself) -- and after STOP (po_stop: S_ON bit 2)
+|     REL 127 takes the 1 ms floor so every voice reaches silence at once and
+|     the next START is cold. A start while the voice still
 |     sounds continues it phase-continuously from its level (the START rule);
 |   * PITCH per voice: target = V_ROOT + (PTCH word - the word at the last
 |     start), so a lock or slide or LFO on PTCH moves every voice by the
@@ -223,7 +225,7 @@
         .set    S_ON, 36                 | bit 0: the playing voice is a synth; bit 1: a release (the AMP release, mailbox 0x40)
                                          | reached the frame builder since that START (po_rel; BUILD 27) -- tst.b still
                                          | means "a synth plays": bits 1 / 2 are set only while bit 0 is;
-                                         | bit 2: STOPPED (po_stop, BUILD 32): a release under REL INF takes the 1 ms floor
+                                         | bit 2: STOPPED (po_stop, BUILD 32): a release under REL 127 takes the 1 ms floor
         .set    S_GPREV, 38              | word: the gain the last rendered call ended at (sy_loop ramps S_GPREV -> S_GAIN across the call; every start clears it with the phases -- BUILD 26)
         .set    S_CUR, 40                | the slewed PTCH word, Q12 (GLIDE)
         .set    T_REF, 44                | paraphonic: the PTCH word at the last voice start
@@ -805,7 +807,7 @@ sy_envdone:
 |     release, MIDI note-off, the sequencer's -- or the HOLD timer below, or
 |     po_stop): gain -= gain * k, k = po_relk[REL] (Q16 a frame: tau = 0.295 ms x
 |     2^(REL / 8.53), at least 1 ms -- Tim's ~2 ms minimum fade even at REL 0;
-|     127 = INF, holds); a step below 1 still makes progress; at or under 64
+|     127 = 126, the longest; after STOP 127 takes the floor); a step below 1 still makes progress; at or under 64
 |     (-54 dB) the voice is silent (0; its next START is cold).
 |   SOUNDING with a finite HOLD (S_HTIM, armed by sy_cold from the lane's HOLD
 |     at the START): the timer runs out -> the release starts by itself (the
@@ -842,12 +844,13 @@ po_me_atk:
 po_me_rel:
         mvz.b   CV_REL(%a0),%d0
         lea     po_relk(%pc),%a0
-        mvz.w   (%a0,%d0.l*2),%d0        | k, Q16 (0 = INF)
-        bne     po_me_rel0
-        btst    #2,S_ON(%a3)             | INF holds -- unless STOPPED (po_stop): the floor, tau 1 ms, so the
-        beq     po_me_store              | voice reaches silence and the next START is cold (BUILD 32)
-        mvz.w   (%a0),%d0                | po_relk[0]
-po_me_rel0:
+        cmpi.l  #127,%d0                 | REL 127 STOPPED (po_stop): the floor, tau 1 ms, so the voice
+        bne     po_me_relk               | reaches silence and the next START is cold (BUILD 32)
+        btst    #2,S_ON(%a3)
+        beq     po_me_relk
+        moveq   #0,%d0                   | po_relk[0]
+po_me_relk:
+        mvz.w   (%a0,%d0.l*2),%d0        | k, Q16
         move.l  %d1,%a0
         mulu.l  %d0,%d1
         lsr.l   #8,%d1
@@ -1384,12 +1387,13 @@ po_fr_dk:
         add.l   %d0,%a0
         mvz.b   CV_REL(%a0),%d0
         lea     po_relk(%pc),%a1
-        mvz.w   (%a1,%d0.l*2),%d0
-        bne     po_fr_rk
-        btst    #2,S_ON(%a5)             | REL INF, STOPPED (po_stop): the floor, tau 1 ms -- every releasing
-        beq     po_fr_rk                 | voice reaches silence under the DSP's all-off (BUILD 32)
-        mvz.w   (%a1),%d0
+        cmpi.l  #127,%d0                 | REL 127, STOPPED (po_stop): the floor, tau 1 ms -- every releasing
+        bne     po_fr_rk                 | voice reaches silence under the DSP's all-off (BUILD 32)
+        btst    #2,S_ON(%a5)
+        beq     po_fr_rk
+        moveq   #0,%d0
 po_fr_rk:
+        mvz.w   (%a1,%d0.l*2),%d0
         move.l  %d0,T_RK(%a5)
         mvz.b   CV_ATK(%a0),%d0          | AMP ATK -> the attack step a frame, po_atk[ATK] * T_GMAX / 32768 (at least 1)
         lea     po_atk(%pc),%a1
@@ -1493,8 +1497,6 @@ po_fr_rel:
         lsr.l   #8,%d3
         lsr.l   #8,%d3
         bne     po_fr_rel1
-        tst.l   %d0
-        beq     po_fr_rel1               | INF: holds
         moveq   #1,%d3                   | a step too small to show: still make progress
 po_fr_rel1:
         sub.l   %d3,%d1
@@ -5436,7 +5438,8 @@ po_atk:
 | ---- po_relk: AMP REL raw -> the release k, Q16 per frame ---------------------
 | gain -= gain * k: the DSP's release as measured (stage 1): EXPONENTIAL with
 | tau = 0.295 ms x 2^(REL / 8.53) (40: 7.6 ms, 60: 38.5, 80: 196, 100: 994,
-| 126: 9 s), 127 = INF (k = 0); tau is floored at 1 ms (REL 0..15) -- the DSP's
+| 126: 9 s), 127 = 126 (19 Dec 2026: was INF, k = 0, so a released voice never
+| ended; k's floor of one step a frame makes both about 12 s to silence); tau is floored at 1 ms (REL 0..15) -- the DSP's
 | REL 0 is a one-sample dead cut (Tim's click), the engine's is -20 dB in 2.3 ms,
 | -40 dB in 4.6 ms. (Until plan B: tau = 5 ms x 1000^(rel / 126), 134 ms at REL
 | 60 where the DSP takes 38.) root29p/gen_env_tables.py.
@@ -5456,7 +5459,7 @@ po_relk:
         .short  33, 30, 28, 26, 24, 22, 20, 19
         .short  17, 16, 15, 13, 12, 11, 11, 10
         .short  9, 8, 8, 7, 6, 6, 6, 5
-        .short  5, 4, 4, 4, 3, 3, 3, 0
+        .short  5, 4, 4, 4, 3, 3, 3, 3
 
 | ---- po_hold128: the AMP HOLD byte -> steps in 1/128 (the firmware's own table of
 | strings at 0x400d18d0: 0.0078 .. 128.0, 127 = INF), the sequencer note's gate ----
