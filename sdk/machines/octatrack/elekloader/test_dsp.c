@@ -121,7 +121,8 @@ static void planner(void)
     CHECK(most <= 32u);
 }
 #if MODWERK_FX_IDS > 32
-const fx_set modwerk_fx_modules = {{1u << 26 | 1u << 27, 1u << (40 - 32)}}; /* a handle past 32 too */
+/* a handle past 32 too, and 29, which Euclid's pinned package names: a newcomer takes 40 before it (#3058) */
+const fx_set modwerk_fx_modules = {{1u << 26 | 1u << 27 | 1u << 29, 1u << (40 - 32)}};
 #else
 const fx_set modwerk_fx_modules = {{1u << 26 | 1u << 27}};
 #endif
