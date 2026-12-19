@@ -7,7 +7,7 @@
 // load to RAM for a trial, and a power cycle ends them (sdk/machines/digitone-ii/LOADER.md). The wire itself, shared
 // with the Model:Cycles, is link-wire.ts; this file keeps the Digitone II's commands and status wording.
 // Transport-free (LinkLine): the page gives it Web MIDI, a test a simulated unit.
-import { sha } from '../../../vendor/elekloader/kit/src/bytes.ts'
+import { sha } from './bytes.ts'
 import { DEVICE_LOG_IMAGE_BYTES, parseDeviceLog, type DeviceLog } from '../elekloader/device-log.ts'
 import type { UploadTransport } from '../elekloader/upload-session.ts'
 import { UPLOAD_RESPONSE } from '../elekloader/upload-wire.ts'
@@ -35,7 +35,10 @@ export async function ask(line: LinkLine, command: LinkCommand, values: number[]
 
 export type LinkIdent = { version: number; received: number; dropped: number; ticks: number; armed?: boolean; person?: boolean; bootStatus?: number }
 export async function ident(line: LinkLine): Promise<LinkIdent> {
-  const p = await ask(line, 'ident'), v = Array.from({ length: Math.floor(p.length / 5) }, (_, i) => get32(p, 5 * i))
+  const p = await ask(line, 'ident')
+  // The first development base sent four words. Later bases append whole words.
+  if (p.length < 20 || p.length % 5 !== 0) throw new LinkError('ident: incomplete Digitone II identity')
+  const v = Array.from({ length: p.length / 5 }, (_, i) => get32(p, 5 * i))
   return { version: v[0], received: v[1], dropped: v[2], ticks: v[3], ...(v.length >= 9 ? { armed: v[4] === 1, person: v[5] === 1 } : {}), ...(v.length >= 11 ? { bootStatus: v[9] } : {}) }
 }
 /** Up to MEM_MAX bytes of DDR or SRAM. */

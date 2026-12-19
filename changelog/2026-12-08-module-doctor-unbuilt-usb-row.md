@@ -1,0 +1,1 @@
+- `npm run module:doctor` no longer crashes on a newly listed Octatrack module whose USB package row has a version but no build yet: it says the package is not built and names `npm run octatrack:module-packages`.

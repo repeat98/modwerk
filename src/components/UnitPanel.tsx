@@ -38,7 +38,7 @@ export function CardSetButton({ set, onInstall }: { set?: InventoryTarget; onIns
   }
   return <>
     <button type="button" className="button button-primary" disabled={!modules || state.busy} title={modules ? undefined : 'Add modules to your set first.'} onClick={() => void download()}><Icon name="download" size={16} />{state.busy ? 'Writing the file…' : 'Load from the card'}</button>
-    {(state.written || state.error) && <CardSetDialog name={set?.name} written={state.written} error={state.error} notice={followNotice} onDownload={ids => { trackModuleDownloads(ids); followDownloads(ids, installedOnOctatrack(ids)) }} onInstall={onInstall} onClose={() => setState({})} />}
+    {(state.written || state.error) && <CardSetDialog name={set?.name} written={state.written} error={state.error} notice={followNotice} onDownload={ids => { trackModuleDownloads(ids); followDownloads(ids, installedOnOctatrack(ids, 'card')) }} onInstall={onInstall} onClose={() => setState({})} />}
   </>
 }
 
@@ -65,7 +65,7 @@ function CardSetDialog({ name, written, error, notice, onDownload, onInstall, on
   }, [])
   return <dialog ref={dialog} className="app-dialog card-set-dialog" aria-labelledby="card-set-dialog-title" onCancel={event => { event.preventDefault(); onClose() }} onKeyDown={event => event.stopPropagation()}>
     <header className="login-prompt-header">
-      <h2 id="card-set-dialog-title">{written ? saved ? 'Put ' + CARD_SET_FILE + ' on the card' : 'Prepare the file for your card' : 'The module file couldn’t be written'}</h2>
+      <h2 id="card-set-dialog-title">{written ? saved ? 'Put ' + CARD_SET_FILE + ' on the card' : 'Prepare the card file' : 'The module file couldn’t be written'}</h2>
       <button type="button" className="icon-button" aria-label="Close" onClick={onClose}><Icon name="close" size={18} /></button>
     </header>
     {written ? <>

@@ -52,6 +52,15 @@ describe('maintenance bot policy', () => {
     expect(classify(merge(), pull({ state: 'closed' })).reject).toBeTruthy()
   })
 
+  it('never proposes a merge GitHub would refuse: a conflict, or a change request its reviewer has not lifted', () => {
+    expect(classify(merge(), pull({ mergeable: false })).reject).toBe('it conflicts with main')
+    expect(classify(merge(), pull({ mergeable: null })).reject).toBeUndefined()
+    const asked = { user: 1, state: 'CHANGES_REQUESTED' }
+    expect(classify(merge(), pull({ reviews: [asked, { user: 1, state: 'COMMENTED' }] })).reject).toBe('a review still requests changes')
+    expect(classify(merge(), pull({ reviews: [{ user: 2, state: 'APPROVED' }, asked] })).reject).toBe('a review still requests changes')
+    for (const state of ['APPROVED', 'DISMISSED']) expect(classify(merge(), pull({ reviews: [asked, { user: 1, state }] })).reject).toBeUndefined()
+  })
+
   it('gives every action it accepts a summary the ledger takes', () => {
     // A merge once lost its summary to a shadowed name, and the Worker refused the whole pass (26 November 2026).
     const thread = { kind: 'thread', id: 't1', number: 0, author: 'alice', to: 'repeat98', replies: 0, state: 'open' }
@@ -71,7 +80,7 @@ describe('maintenance bot policy', () => {
   it('posts a request for details at once, other replies after a window, and turning down a pull request only with the owner’s OK', () => {
     expect(classify({ kind: 'comment', number: 9, intent: 'ask_details', body: 'Which OS version?', summary: 'Ask' }, issue()).tier).toBe('notify')
     expect(classify({ kind: 'comment', number: 9, body: 'Fixed in 0.4.', summary: 'Answer' }, issue())).toMatchObject({ tier: 'window', windowHours: 1 })
-    expect(classify({ kind: 'review', number: 5, event: 'REQUEST_CHANGES', body: 'Add a changelog entry.', summary: 'Review' }, pull())).toMatchObject({ tier: 'window', payload: { event: 'REQUEST_CHANGES' } })
+    expect(classify({ kind: 'review', number: 5, event: 'REQUEST_CHANGES', body: 'Add a changelog entry.', summary: 'Review' }, pull())).toMatchObject({ tier: 'window', windowHours: 0.25, payload: { event: 'REQUEST_CHANGES' } })
     expect(classify({ kind: 'close', number: 9, body: 'Fixed and live.', summary: 'Close' }, issue())).toMatchObject({ tier: 'window', payload: { stateReason: 'completed' } })
     expect(classify({ kind: 'decline', number: 5, body: 'One effect per module.', summary: 'Decline' }, pull()).tier).toBe('ask')
     expect(classify({ kind: 'close', number: 5, body: 'Superseded.', summary: 'Close' }, pull({ author: 'repeat98' })).tier).toBe('window')

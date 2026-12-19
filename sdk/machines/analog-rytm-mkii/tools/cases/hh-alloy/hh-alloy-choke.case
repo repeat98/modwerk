@@ -1,0 +1,107 @@
+# HH Alloy (0.1.0-experimental): CH and OH share a voice. HH ALLOY on both, an open hat on OH (DEC 127, the
+# whole recorded ring) then a closed one on CH (DEC 0) 150 ms in: the ring stops. 400 ms after the open hit,
+# the choked one's tail is 25 dB or more under the open hat alone's (the ROM voice, HA24 on a unit: -79 against
+# -52 dBFS with the closed hat at DEC 10). The ROM hit falls 20 dB in about 260 ms on its own, so the hits'
+# len20 do not tell a choke from none: the tail does.
+# The CH track: CC 15 41 chooses HH ALLOY (slot 41) on the active track; a neutral voice path as
+# voice_rig.py sets it (filter open as LP2, AMP held, no overdrive or sends, sample layer off), then the SYNTH
+# page by CC (16 LEV, 17 TUN, 18 COL, 20 DEC, 22 STK: CC 7 + sound index; E, F and G have no
+# parameter) at the README defaults. Changes the CH track's sound in the active kit and does not put it back: run it
+# in a scratch project.
+# Also sets the OH track to HH ALLOY with the same voice path; both tracks end at DEC 127.
+name: hh-alloy-choke
+state: changes
+target: unit
+
+hold TRK
+key OH
+release TRK
+cc 15 41
+wait 500
+cc 27 0
+cc 31 0
+cc 70 0
+cc 71 64
+cc 72 127
+cc 73 127
+cc 74 127
+cc 75 0
+cc 76 0
+cc 77 64
+cc 78 0
+cc 79 127
+cc 80 127
+cc 81 0
+cc 82 0
+cc 83 0
+cc 10 64
+cc 7 100
+cc 16 100
+cc 17 64
+cc 18 64
+cc 20 127
+cc 22 64
+cc 20 127
+cc 22 0
+hold TRK
+key CH
+release TRK
+cc 15 41
+wait 500
+cc 27 0
+cc 31 0
+cc 70 0
+cc 71 64
+cc 72 127
+cc 73 127
+cc 74 127
+cc 75 0
+cc 76 0
+cc 77 64
+cc 78 0
+cc 79 127
+cc 80 127
+cc 81 0
+cc 82 0
+cc 83 0
+cc 10 64
+cc 7 100
+cc 16 100
+cc 17 64
+cc 18 64
+cc 20 127
+cc 22 64
+cc 20 0
+cc 22 0
+wait 300
+audio open CH 1500
+wait 50
+note OH
+wait 1600
+audio choke CH 1500
+wait 50
+note OH
+wait 150
+note CH
+wait 1450
+note OH
+wait 400
+audio tailo CH 500
+wait 600
+note OH
+wait 150
+note CH
+wait 250
+audio tailc CH 500
+wait 600
+cc 20 127
+hold TRK
+key OH
+release TRK
+cc 20 127
+hold TRK
+key CH
+release TRK
+
+expect open.len20 > 200
+expect tailc.peak < tailo.peak - 25

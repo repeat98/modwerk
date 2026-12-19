@@ -1,27 +1,26 @@
 import { assetUrl, sourceRepository } from '../hosting'
-import { CREDIT_SECTIONS, DSP56300_CREDIT, type Credit } from './credits'
+import { CREDIT_SECTIONS, DSP56300_CREDIT, OCTABAM_CREDIT, type Credit } from './credits'
 import './credits.css'
 
 function CreditLinks({ links }: Pick<Credit, 'links'>) {
   return <div className="credit-links">{links.map(link => <a key={link.href} href={link.href} target="_blank" rel="noreferrer">{link.label} <span aria-hidden="true">↗</span></a>)}</div>
 }
 
-export function CreditsPage() {
+export function CreditsPage({ belowOctabam = false }: { belowOctabam?: boolean } = {}) {
+  const origins = belowOctabam ? [DSP56300_CREDIT] : [DSP56300_CREDIT, OCTABAM_CREDIT]
   const repository = sourceRepository() || 'https://github.com/repeat98/modwerk'
   return <div className="credits-page">
-    <div className="page-heading credits-heading"><div>
-      <p className="page-kicker">MODWERK / CREDITS</p>
-      <h1>Credits &amp; acknowledgements</h1>
+    {belowOctabam ? <h2 className="hiatus-credits-heading">More credits</h2> : <div className="page-heading credits-heading"><div>
+      <h1>Credits</h1>
       <p>Modwerk exists because people shared their research, tools and ideas. These are the projects and contributors that made it possible.</p>
-    </div></div>
+    </div></div>}
 
-    <section className="credits-origin" aria-labelledby="credits-origin-title">
-      <p className="credits-eyebrow">WHERE IT STARTS</p>
-      <h2 id="credits-origin-title">{DSP56300_CREDIT.name}</h2>
-      <p className="credit-author">{DSP56300_CREDIT.author}</p>
-      <p className="credits-origin-copy">{DSP56300_CREDIT.description}</p>
-      <CreditLinks links={DSP56300_CREDIT.links} />
-    </section>
+    <div className="credits-origins">{origins.map((credit, index) => <section key={credit.name} className="credits-origin" aria-labelledby={'credits-origin-' + index}>
+      <h2 id={'credits-origin-' + index}>{credit.name}</h2>
+      <p className="credit-author">{credit.author}</p>
+      <p className="credits-origin-copy">{credit.description}</p>
+      <CreditLinks links={credit.links} />
+    </section>)}</div>
 
     <nav className="credits-nav" aria-label="Credits sections">{CREDIT_SECTIONS.map(section => <button key={section.id} type="button" onClick={() => {
       const heading = document.getElementById('credits-' + section.id)
@@ -29,12 +28,11 @@ export function CreditsPage() {
       heading?.focus({ preventScroll: true })
     }}>{section.title}</button>)}</nav>
 
-    {CREDIT_SECTIONS.map((section, index) => <section key={section.id} className="credits-section" aria-labelledby={'credits-' + section.id}>
+    {CREDIT_SECTIONS.map(section => <section key={section.id} className="credits-section" aria-labelledby={'credits-' + section.id}>
       <header className="credits-section-heading">
-        <span className="credits-eyebrow" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
         <div><h2 id={'credits-' + section.id} tabIndex={-1}>{section.title}</h2><p>{section.description}</p></div>
       </header>
-      <div className="credits-grid">{section.projects.map(project => <article key={project.name} className="credit-project">
+      <div>{section.projects.map(project => <article key={project.name} className="credit-project">
         <h3>{project.name}</h3>
         <p className="credit-author">{project.author}</p>
         <p className="credit-description">{project.description}</p>

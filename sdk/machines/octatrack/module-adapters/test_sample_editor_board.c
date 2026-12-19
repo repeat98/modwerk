@@ -180,6 +180,28 @@ int main(void)
         }
         CHECK(!masked && !locked && !bad && metadata_reads && frame_services);
     }
+    /* The board's own checks: with TEMPO_FREE a project tempo move (0x80001814,
+     * which an LFO or external clock rewrites) neither ends the opening nor
+     * stops YES from publishing; without it the same move ends it, and a trim
+     * change ends either. */
+    for(unsigned tempo_free=0;tempo_free<2;++tempo_free)for(unsigned trim=0;trim<2;++trim) {
+        uint32_t settings=setup(1,0);
+        CHECK(mw_sample_editor_begin_flags(&mw_sample_editor,&owner,&token,
+              tempo_free?MODWERK_SAMPLE_ACTION_TEMPO_FREE:0u)==MODWERK_SAMPLE_OK);
+        put(0x80001814,3000);
+        if(trim)put(settings+300,4);
+        unsigned open=tempo_free && !trim;
+        CHECK(mw_sample_editor_api.copy(token,view)==(open?MODWERK_SAMPLE_OK:MODWERK_SAMPLE_STALE));
+        if(open) {
+            CHECK(view->project_bpm24==2880);
+            grid->count=2;grid->starts[0]=0;grid->starts[1]=44100;
+            CHECK(mw_sample_editor_api.replace(token,grid)==MODWERK_SAMPLE_CONFIRMING && !writes);
+            put(0x80001814,3120);
+            CHECK(mw_sample_editor_answer(&mw_sample_editor,token,1)==MODWERK_SAMPLE_APPLIED);
+            CHECK(get(settings+1092)==2 && get(settings+312)==0 && get(settings+324)==44100);
+        } else CHECK(!writes && get(settings+1092)==0);
+        CHECK(!masked && !locked && !bad);
+    }
     /* Replacement uses the real board API buffer checks and writer. NO and
      * transient busy preserve a complete nonempty table; YES may reduce it. */
     for(unsigned kind=0;kind<2;++kind)for(unsigned slot=0;slot<128;slot+=127) {
@@ -535,7 +557,8 @@ int main(void)
     for(unsigned action=0;action<5;++action) {
         uint32_t settings=setup(1,0);
         const struct modwerk_sample_editor_api *public_api=mw_sample_editor_public_api();
-        CHECK(public_api->bytes==sizeof(struct modwerk_sample_editor_options_api));
+        CHECK(public_api->bytes==sizeof(struct modwerk_sample_editor_read_api));
+        CHECK(sizeof(struct modwerk_sample_editor_options_api)<public_api->bytes);
         const struct modwerk_sample_editor_options_api *options=(const void *)public_api;
         CHECK(mw_sample_editor_begin(&mw_sample_editor,&owner,&token)==MODWERK_SAMPLE_OK);
         grid->count=4;for(unsigned i=0;i<4;++i)grid->starts[i]=22050u*i;
@@ -558,6 +581,70 @@ int main(void)
         if(!action || action==4)CHECK(mw_sample_editor.completion==MODWERK_SAMPLE_APPLIED && scan_reads==6 &&
             get(settings+1092u)==4 && get(settings+316u)==22049u && get(settings+352u)==88200u);
         else CHECK(!scan_reads && !writes && !get(settings+1092u));
+    }
+    /* A UI read arms engine work and does not touch the pair reader. */
+    {
+        const struct modwerk_sample_editor_read_api *reader=(const void *)mw_sample_editor_public_api();
+        int32_t *peaks=(int32_t *)((uint8_t *)extent+4096);
+        uint32_t *got=(uint32_t *)((uint8_t *)extent+4096+128);
+        uint32_t settings=setup(1,0);
+        (void)settings;
+        CHECK(reader->options.base.bytes==sizeof *reader);
+        CHECK((const void *)&reader->options.replace_options<(const void *)&reader->read);
+        CHECK(mw_sample_editor_begin(&mw_sample_editor,&owner,&token)==MODWERK_SAMPLE_OK);
+        CHECK(reader->read(token,0,4,1,0,peaks,4,got)==MODWERK_SAMPLE_BUSY && !scan_reads && scan_posted);
+        {
+            const void *message=scan_posted;scan_posted=0;put(0x460d17d2u,0);
+            mw_sample_engine_job(message);mw_sample_engine_idle();
+        }
+        CHECK(!scan_posted && scan_reads==2 && !writes && !bad);
+        CHECK(reader->read(token,0,4,1,0,peaks,4,got)==MODWERK_SAMPLE_OK && *got==4);
+        CHECK(peaks[0]==0 && peaks[1]==0 && peaks[2]==0 && peaks[3]==0);
+        CHECK(!masked && !locked);
+    }
+    /* A windowed read: 4 peaks of 40 frames are 80 pair reads. The engine
+     * takes 32 pairs a job and posts the rest itself at idle, with no UI call. */
+    {
+        const struct modwerk_sample_editor_read_api *reader=(const void *)mw_sample_editor_public_api();
+        int32_t *peaks=(int32_t *)((uint8_t *)extent+4096);
+        uint32_t *got=(uint32_t *)((uint8_t *)extent+4096+128);
+        unsigned jobs=0;
+        setup(1,0);
+        CHECK(mw_sample_editor_begin(&mw_sample_editor,&owner,&token)==MODWERK_SAMPLE_OK);
+        CHECK(reader->read(token,0,4,40,0,peaks,4,got)==MODWERK_SAMPLE_BUSY && scan_posted && !scan_reads);
+        while(scan_posted && jobs<10) {
+            const void *message=scan_posted;scan_posted=0;put(0x460d17d2u,0);
+            mw_sample_engine_job(message);mw_sample_engine_idle();++jobs;
+            CHECK(scan_reads<=32u*jobs);
+        }
+        CHECK(jobs==3 && scan_reads==80 && !bad && !masked && !locked);
+        CHECK(reader->read(token,0,4,40,0,peaks,4,got)==MODWERK_SAMPLE_OK && *got==4 && !scan_posted);
+        CHECK(reader->read(token,0,4,0,0,peaks,4,got)==MODWERK_SAMPLE_INVALID && !scan_posted);
+        CHECK(reader->read(token,0,4,MODWERK_SAMPLE_READ_SPAN+1u,0,peaks,4,got)==MODWERK_SAMPLE_INVALID);
+    }
+    /* Storage took the source after the UI armed a read. One engine job
+     * stops. The next UI read posts the same request once. */
+    {
+        const struct modwerk_sample_editor_read_api *reader=(const void *)mw_sample_editor_public_api();
+        int32_t *peaks=(int32_t *)((uint8_t *)extent+4096);
+        uint32_t *got=(uint32_t *)((uint8_t *)extent+4096+128);
+        setup(1,0);
+        CHECK(mw_sample_editor_begin(&mw_sample_editor,&owner,&token)==MODWERK_SAMPLE_OK);
+        CHECK(reader->read(token,0,4,1,0,peaks,4,got)==MODWERK_SAMPLE_BUSY && scan_posted && !scan_reads);
+        storage=0;
+        {
+            const void *message=scan_posted;scan_posted=0;put(0x460d17d2u,0);
+            mw_sample_engine_job(message);mw_sample_engine_idle();
+        }
+        CHECK(!scan_posted && !scan_reads && mw_sample_editor.peak.armed && !bad && !masked && !locked);
+        storage=1;
+        CHECK(reader->read(token,0,4,1,0,peaks,4,got)==MODWERK_SAMPLE_BUSY && scan_posted && !scan_reads);
+        {
+            const void *message=scan_posted;scan_posted=0;put(0x460d17d2u,0);
+            mw_sample_engine_job(message);mw_sample_engine_idle();
+        }
+        CHECK(!scan_posted && scan_reads==2 && !bad);
+        CHECK(reader->read(token,0,4,1,0,peaks,4,got)==MODWERK_SAMPLE_OK && *got==4 && !scan_posted);
     }
     setup(0,0);CHECK(mw_sample_editor_begin(&mw_sample_editor,&owner,&token)==MODWERK_SAMPLE_OK);
     struct runtime_dsp from={0};from.present=1;from.module=owner.module;

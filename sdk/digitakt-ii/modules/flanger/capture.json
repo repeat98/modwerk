@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "machine": "digitakt-ii",
+  "moduleId": "flanger",
+  "moduleVersion": "0.1.0-experimental",
+  "firmware": "1.17",
+  "imageSha256": "e2bfb85ac2520d0afc1549833714a63869594da30ea56317263bfaed092fd7e5",
+  "captures": [
+    {
+      "path": "media/controls.png",
+      "plan": "Choose track 16 on A04, open FX Setup, select TZ Flanger and return to the FX page. Capture the active controls over USB on controller 92ea33af.",
+      "sha256": "c06fb7b88a74992cc55c65dfd03df536b1f66faa1005759562c40b6e87c36809"
+    }
+  ]
+}

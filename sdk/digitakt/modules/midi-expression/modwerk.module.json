@@ -191,7 +191,7 @@
     {
       "path": "media/settings-row.png",
       "kind": "screenshot",
-      "caption": "SETTINGS with the EXPRESSION row selected",
+      "caption": "Press SETTINGS, go down to EXPRESSION and press YES to open the selected track's page.",
       "alt": "SETTINGS with EXPRESSION selected below SYSTEM, on the Digitakt monochrome LCD",
       "credit": "Modwerk documentation capture; Elektron interface; tekomelu module",
       "license": "LicenseRef-Digi-UI-Documentation",
@@ -207,7 +207,7 @@
     {
       "path": "media/page-audio.png",
       "kind": "screenshot",
-      "caption": "The EXPRESSION page on an audio track: bend range, velocity sensitivity and a wheel route",
+      "caption": "On an audio track, BEND sets the pitch-bend range and MW picks what the mod wheel moves, here SRC TUNE.",
       "alt": "The EXPRESSION page on audio track 1: BEND 1, MW to SRC Tune, M.DEP +16, on the Digitakt monochrome LCD",
       "credit": "Modwerk documentation capture; Elektron interface; tekomelu module",
       "license": "LicenseRef-Digi-UI-Documentation",
@@ -223,7 +223,7 @@
     {
       "path": "media/page-midi.png",
       "kind": "screenshot",
-      "caption": "The EXPRESSION page on a MIDI track with THRU ON",
+      "caption": "On a MIDI track, turn THRU on so your keyboard's bend, aftertouch and mod wheel reach the synth.",
       "alt": "The EXPRESSION page on MIDI track A with THRU ON, on the Digitakt monochrome LCD",
       "credit": "Modwerk documentation capture; Elektron interface; tekomelu module",
       "license": "LicenseRef-Digi-UI-Documentation",
@@ -239,7 +239,7 @@
     {
       "path": "media/presets.png",
       "kind": "screenshot",
-      "caption": "The preset menu: LOAD, SAVE, RESET TO DEFAULT, SELECT DEFAULT",
+      "caption": "Push knob A for a second to load, save or reset the track's expression presets.",
       "alt": "The preset menu of MIDI track A, on the Digitakt monochrome LCD",
       "credit": "Modwerk documentation capture; Elektron interface; tekomelu module",
       "license": "LicenseRef-Digi-UI-Documentation",

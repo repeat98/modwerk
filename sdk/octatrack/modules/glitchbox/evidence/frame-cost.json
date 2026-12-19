@@ -1,0 +1,55 @@
+{
+  "module": "glitchbox",
+  "version": "0.1.0-experimental",
+  "base": "development twin 117eb07f of base ddb56b72, MKII, OS 1.40C",
+  "scene": "the bank, pattern and Part the unit was on, transport stopped (test:procedure)",
+  "seconds": 8,
+  "measuredAt": "2026-12-05T00:53:48.892Z",
+  "tracks": [
+    "T1",
+    "T3",
+    "T6",
+    "T7"
+  ],
+  "rest": 0,
+  "first": 4.6,
+  "each": 4.6,
+  "points": [
+    87.4,
+    88.3,
+    85.6,
+    92,
+    85
+  ],
+  "adds": [
+    0.9,
+    -1.8,
+    4.6,
+    -2.4
+  ],
+  "admission": [
+    {
+      "pattern": "empty",
+      "number": 2,
+      "track": "T1",
+      "seconds": 8,
+      "admitted": true,
+      "frameMax": 36.4,
+      "frame": 27.9,
+      "dropped": 0,
+      "stalls": 0
+    },
+    {
+      "pattern": "medium",
+      "number": 1,
+      "track": "T1",
+      "seconds": 8,
+      "admitted": true,
+      "frameMax": 87,
+      "frame": 53.7,
+      "dropped": 0,
+      "stalls": 0
+    }
+  ],
+  "notes": []
+}

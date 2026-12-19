@@ -1,0 +1,1 @@
+Workflow: the Analog Rytm MKII, Analog Rytm MKI and Model:Cycles base builds read the interface they must keep from contract files beside their base (`core-ar2-0.7-contract.json`, `core-mc-0.3-contract.json`), as the Analog Four MKII's does. The built bases and their identities are the same.

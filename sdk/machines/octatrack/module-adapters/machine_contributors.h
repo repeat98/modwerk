@@ -17,6 +17,20 @@ int machine_contributor_validate(const struct runtime_dsp *, unsigned operation)
 const struct machine_retirement *machine_retirement(const uint8_t *record);
 /* Machine lock held. RUNTIME_OK, RUNTIME_IN_USE while the leaving machine is still held; sets to->foreign_roots
  * for a contributor. read_ui sees the outgoing sites as restored. read_part sees live Part data. */
+/* What holds a leaving contributed machine (`old` its ot_machines record, `from` its package), MACHINE_HELD_* bits, 0
+ * none: the check machine_contributor_admission refuses on as RUNTIME_IN_USE, so IN USE (ep0.c) reports exactly what
+ * the refusal would be. `where` 0 stops at the first hold, as the admission does; else every Part copy is read and
+ * where[copy * 4 + part] gets the tracks that keep it (machine_part_signature_where). A base retirement (Analog BD's)
+ * converts its Parts, so only a check that cannot plan holds it, and nowhere to name (UNPLACED). */
+enum { MACHINE_HELD_PARTS = 2, MACHINE_HELD_PAGE = 4, MACHINE_HELD_UNPLACED = 8 }; /* in_use.h IN_USE_HELD_*'s values */
+unsigned machine_contributor_held(const uint8_t *old, const struct runtime_dsp *from, machine_memory_read read_ui,
+                                  machine_memory_read read_part, void *context, uint32_t bank, unsigned operation, uint8_t where[8]);
+/* IN USE's board half (machine_admission_runtime.c): MACHINE_HELD_* bits for a change of the live `from`, its removal
+ * or its replacement by the same module; *refusal the admission's first refusal among them (0, RUNTIME_IN_USE or
+ * RUNTIME_UI_OPEN). Stable lock held. */
+struct runtime_context;
+unsigned modwerk_machine_holds(const struct runtime_dsp *from, int removed, const struct runtime_context *context,
+                                uint8_t where[8], unsigned *refusal);
 int machine_contributor_admission(const struct runtime_dsp *from, struct runtime_dsp *to,
                                   machine_memory_read read_ui, machine_memory_read read_part, void *context, uint32_t bank, unsigned operation);
 #endif

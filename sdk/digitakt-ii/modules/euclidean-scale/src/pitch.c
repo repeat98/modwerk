@@ -34,7 +34,12 @@ static void kit_loaded(int kit, int found)
     (void)found;
     const unsigned int first = (unsigned int)kit * EUC_TRACKS;
     for (unsigned int i = first; i < first + EUC_TRACKS; ++i) {
-        const uint32_t state = saved_state[i];
+        uint32_t state = saved_state[i];
+        /* A melody saved before 0.2.1 was rolled here: record that, so a paste keeps it. */
+        if ((state & EUC_GENERATION) && !(state & EUC_ORIGIN)) {
+            state |= (uint32_t)(kit + 1) << EUC_ORIGIN_SHIFT;
+            saved_state[i] = state;
+        }
         const int low = euclidean_octave_bound(state, 0);
         const int high = euclidean_octave_bound(state, 1);
         euclidean_state[i] = low < EUC_MIN_OCTAVE || high > EUC_MAX_OCTAVE || low > high
@@ -97,13 +102,15 @@ static uint32_t mix(uint32_t value)
     return value ^ (value >> 16);
 }
 
-static uint32_t reroll_random(const struct dt2_seq_note_context *note, uint32_t generation)
+static uint32_t reroll_random(const struct dt2_seq_note_context *note, uint32_t generation,
+                              uint32_t melody_pattern)
 {
-    const uint32_t key = ((uint32_t)note->pattern << 12) | ((uint32_t)note->track << 8) | note->step;
+    const uint32_t key = ((uint32_t)melody_pattern << 12) | ((uint32_t)note->track << 8) | note->step;
     return mix(key ^ (generation * UINT32_C(0x9e3779b9)));
 }
 
-static int32_t rerolled(const struct dt2_seq_note_context *note, unsigned int pitch, uint32_t generation)
+static int32_t rerolled(const struct dt2_seq_note_context *note, unsigned int pitch, uint32_t generation,
+                        uint32_t melody_pattern)
 {
     const unsigned int low = pitch >= 6 ? pitch - 6 : 0;
     const unsigned int high = pitch <= 121 ? pitch + 6 : 127;
@@ -125,7 +132,7 @@ static int32_t rerolled(const struct dt2_seq_note_context *note, unsigned int pi
     /* Alternate index parity so successive rerolls differ wherever there is a choice. */
     const unsigned int parity = (nearest_index + generation) & 1u;
     const unsigned int alternatives = (count + 1u - parity) / 2u;
-    return choices[parity + 2u * (reroll_random(note, generation) % alternatives)];
+    return choices[parity + 2u * (reroll_random(note, generation, melody_pattern) % alternatives)];
 }
 
 static unsigned int root_octave(const struct dt2_seq_note_context *note, unsigned int pitch)
@@ -145,7 +152,7 @@ static int bounded_octave(int octave, int last)
 }
 
 static int32_t ranged_reroll(const struct dt2_seq_note_context *note, unsigned int pitch,
-                             uint32_t generation, int low, int high)
+                             uint32_t generation, uint32_t melody_pattern, int low, int high)
 {
     const int anchor = (int)root_octave(note, pitch);
     const int last = (127 - note->root) / 12;
@@ -168,7 +175,7 @@ static int32_t ranged_reroll(const struct dt2_seq_note_context *note, unsigned i
     }
     const unsigned int parity = count > 1 ? generation & 1u : 0;
     const unsigned int alternatives = (count + 1u - parity) / 2u;
-    const unsigned int index = parity + 2u * (reroll_random(note, generation) % alternatives);
+    const unsigned int index = parity + 2u * (reroll_random(note, generation, melody_pattern) % alternatives);
     return (int32_t)(first_pitch + 12u * (index / scale_size) + degrees[index % scale_size]);
 }
 
@@ -184,10 +191,12 @@ int32_t euclidean_pitch(const struct dt2_seq_note_context *note, uint32_t pitch)
     }
 
     const uint32_t generation = state & EUC_GENERATION;
+    const uint32_t origin = (state & EUC_ORIGIN) >> EUC_ORIGIN_SHIFT;
+    const uint32_t melody_pattern = origin ? origin - 1u : note->pattern;
     if (generation && (state & EUC_RANGE)) {
-        return ranged_reroll(note, pitch, generation, euclidean_octave_bound(state, 0),
+        return ranged_reroll(note, pitch, generation, melody_pattern, euclidean_octave_bound(state, 0),
                              euclidean_octave_bound(state, 1));
     }
     const unsigned int quantized = nearest(note, pitch);
-    return generation ? rerolled(note, quantized, generation) : (int32_t)quantized;
+    return generation ? rerolled(note, quantized, generation, melody_pattern) : (int32_t)quantized;
 }

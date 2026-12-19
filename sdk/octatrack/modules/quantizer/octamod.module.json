@@ -6,7 +6,7 @@
     {
       "path": "media/ot015-location.png",
       "captureType": "emulator",
-      "caption": "Press PROJ on the MKII panel, choose CONTROL and select SEQUENCER. Press YES to open the scale settings; on an MKI, open the project menu with FUNC+MIXER.",
+      "caption": "Press PROJ, choose CONTROL, select SEQUENCER and press YES; on an MKI, open the project menu with FUNC + MIXER.",
       "alt": "PROJECT menu with CONTROL and SEQUENCER selected.",
       "credit": "Tim Hastie (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -23,7 +23,7 @@
     {
       "path": "media/ot015-scale.png",
       "captureType": "emulator",
-      "caption": "Scroll DOWN to SCALE and turn LEVEL to choose MAJOR. Choose OFF to restore stock pitch behavior.",
+      "caption": "Scroll DOWN to SCALE and turn LEVEL to choose a scale; OFF restores normal pitch.",
       "alt": "CONTROL SEQUENCER with SCALE selected and set to MAJOR.",
       "credit": "Tim Hastie (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -40,7 +40,7 @@
     {
       "path": "media/ot015-root.png",
       "captureType": "emulator",
-      "caption": "Scroll to ROOT and turn LEVEL to choose the key. C is shown here with MAJOR selected; ROOT is ignored while SCALE is OFF.",
+      "caption": "Scroll to ROOT and turn LEVEL to choose the key, here C.",
       "alt": "CONTROL SEQUENCER showing SCALE MAJOR and ROOT C selected.",
       "credit": "Tim Hastie (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -57,7 +57,7 @@
     {
       "path": "media/ot015-glide.png",
       "captureType": "emulator",
-      "caption": "Scroll to GLIDE and turn LEVEL to set its amount; OFF is shown here. Its effect depends on the track’s LEG setting, and synth-specific glide needs the separate FM Synth module.",
+      "caption": "Turn GLIDE up from OFF to make legato notes slide into each other.",
       "alt": "CONTROL SEQUENCER showing SCALE MAJOR, ROOT C and GLIDE OFF selected.",
       "credit": "Tim Hastie (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -74,7 +74,7 @@
     {
       "path": "media/ot015-follow.png",
       "captureType": "emulator",
-      "caption": "Use TRACK to choose AUDIO 8, then select FOLLOW and turn LEVEL left for OFF. That track keeps its original pitch while other enabled tracks follow the scale; turn LEVEL right for ON.",
+      "caption": "To keep a track such as drums out of the scale, choose it with TRACK and set FOLLOW to OFF.",
       "alt": "CONTROL SEQUENCER showing GLIDE OFF, TRACK AUDIO 8 and FOLLOW OFF selected.",
       "credit": "Tim Hastie (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -91,7 +91,7 @@
     {
       "path": "media/ot015-midi-trig-mode.png",
       "captureType": "emulator",
-      "caption": "Press MIDI to select a MIDI track, then hold FUNC and press DOWN to open the trig-mode popup. Select CHROMATIC with UP/DOWN and release FUNC to use the trig keys as a keyboard.",
+      "caption": "On a MIDI track, hold FUNC and press DOWN and choose CHROMATIC to play the scale on the trig keys.",
       "alt": "MIDI trig-mode popup with CHROMATIC selected; the underlying NOTE page shows C#4, velocity 100 and channel 02.",
       "credit": "Tim Hastie (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",

@@ -149,7 +149,7 @@
     {
       "path": "media/prep-mutes.png",
       "kind": "screenshot",
-      "caption": "PREP MUTES with TRIG 1 and 3 chosen (emulator capture)",
+      "caption": "While the pattern plays, enter Mute Mode with FUNC + TRK, hold FUNC and press the TRIG keys of the tracks to switch.",
       "alt": "Digitakt II screen showing the PREP MUTES header",
       "credit": "crisp909",
       "license": "GPL-3.0-or-later",
@@ -165,7 +165,7 @@
     {
       "path": "media/mutes-armed.png",
       "kind": "screenshot",
-      "caption": "The header after one PERFORM press: MUTES ARMED, the loop icon and the passes left (emulator capture)",
+      "caption": "Press PERFORM once and let go: the tracks switch when the pattern comes round to its first step.",
       "alt": "Digitakt II screen showing MUTES ARMED, a loop icon and the number 1 in the header",
       "credit": "crisp909",
       "license": "GPL-3.0-or-later",
@@ -181,8 +181,8 @@
     {
       "path": "media/mutes-armed-3.png",
       "kind": "screenshot",
-      "caption": "After three PERFORM presses the header counts three passes (emulator capture)",
-      "alt": "Digitakt II screen showing MUTES ARMED, a loop icon and the number 3 in the header",
+      "caption": "Press PERFORM again with FUNC held to wait more passes, up to four; the number shows the passes left.",
+      "alt": "Digitakt II screen showing MUTES ARMED, a loop icon and the number 2 in the header",
       "credit": "crisp909",
       "license": "GPL-3.0-or-later",
       "source": "Captured from the digikit emulator with this module; no firmware content other than the screen.",

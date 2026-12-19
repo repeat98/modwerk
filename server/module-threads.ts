@@ -57,7 +57,7 @@ export async function ensureModuleThreadsOnce(db: Database) {
   if(current)return current
   const work=(async()=>{
     // Reading the forum must keep working if this fails; the next request retries.
-    try { await ensureModuleThreads(db); const published=(await db.prepare('SELECT module_id FROM module_publications').all<{module_id:string}>()).results; for(const module of published)await ensureDiscussionThread(db,module.module_id); checked.add(db) } catch (error) { console.error('Module threads could not be created.', error) }
+    try { await ensureModuleThreads(db); const published=(await db.prepare('SELECT module_id FROM module_publications').all<{module_id:string}>()).results; for(const module of published)await ensureDiscussionThread(db,module.module_id); checked.add(db) } catch { console.error('Module threads could not be created.') }
     finally { pending.delete(db) }
   })()
   pending.set(db,work)

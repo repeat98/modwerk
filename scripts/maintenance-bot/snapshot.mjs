@@ -6,7 +6,7 @@
 import { createHash } from 'node:crypto'
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { plan } from './lanes.mjs'
+import { earlierReviews, plan } from './lanes.mjs'
 import { boardGet, checkSummary, discord, github, ledger, pages } from './lib.mjs'
 
 const daily = process.env.BOT_MODE === 'daily', dir = process.env.BOT_DIR ?? 'bot'
@@ -83,6 +83,8 @@ if (run) {
   const base = { mode: daily ? 'daily' : 'pass', now: new Date().toISOString(), down, lessons }
   if (work.hard.length) {
     const mine = new Set(work.hard)
+    // What the bot already told each author, so a recheck says only what changed (prompt.md, `review`).
+    for (const pr of prs) if (mine.has(pr.number)) pr.botReviews = earlierReviews(await api('/pulls/' + pr.number + '/reviews?per_page=100'))
     writeFileSync(join(dir, 'hard.json'), JSON.stringify({ ...base, lane: 'hard', work: { pullRequests: work.hard },
       prs: prs.map(pr => mine.has(pr.number) ? pr : brief([pr])[0]), issues: brief(issues),
       board: { threads: threads.filter(thread => mine.has(thread.pullRequest)), claims },

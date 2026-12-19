@@ -468,6 +468,39 @@ int main(void)
     CHECK(b->retire(0));
     machine_idle[190] = 1; CHECK(modwerk_runtime_rest_poll() && removal(190) && !memcmp(stock + (AT - STOCK), bare, 8));
     machine_idle[190] = 0;
+
+    /* Losing a site write during sleep or wake must restore both the handler and the code. */
+    judged_site(191, STOCK + 0x40u, 1, 0); CHECK(install());
+    machine_idle[191] = 1; lose_write = 1;
+    CHECK(!modwerk_runtime_rest_poll() && !lose_write && modwerk_runtime_intact() == 1);
+    CHECK(row_is(0, (const uint32_t[]){191}, 1) && !modwerk_runtime_resting_at((uintptr_t)live_id(191)));
+    CHECK(modwerk_runtime_rest_poll() && row_is(0, 0, 0));
+    /* A replacement whose write fails must leave the previous version asleep, including its site. */
+    judged_site(191, STOCK + 0x40u, 1, 1);
+    CHECK(b->prepare(0, p, n)); lose_write = 1;
+    CHECK(b->publish(0) == MU_UNCHANGED && !lose_write && b->discard(0));
+    CHECK(row_is(0, 0, 0) && modwerk_runtime_resting_at((uintptr_t)live_id(191)));
+    CHECK(!memcmp(stock + 0x40, original + 0x40, 8) && modwerk_runtime_intact() == 1);
+    machine_idle[191] = 0; lose_write = 1;
+    CHECK(!modwerk_runtime_rest_poll() && !lose_write && modwerk_runtime_intact() == 1);
+    CHECK(row_is(0, 0, 0) && modwerk_runtime_resting_at((uintptr_t)live_id(191)));
+    CHECK(modwerk_runtime_rest_poll() && row_is(0, (const uint32_t[]){191}, 1) && removal(191));
+
+#if RUNTIME_MODULES >= 77
+    /* 39 of 77 subscribers go idle together. Only the two resting rows' new terminators change.
+     * The third handler and ev_in_use stay live. The old tails must be usable again on wake. */
+    uint32_t large_set[77];
+    for (unsigned i = 0; i < 77; ++i) {
+        large_set[i] = i + 1u;
+        on_events(large_set[i], ALL | ASKS, 50); CHECK(install());
+        idle[large_set[i]] = i >= 38u;
+    }
+    CHECK(modwerk_runtime_rest_poll() && event_edit_count == 2);
+    CHECK(row_is(0, large_set, 38) && row_is(1, large_set, 38) && row_is(2, large_set, 77) && row_is(RUNTIME_SITE_EVENT_IN_USE, large_set, 77));
+    for (unsigned i = 0; i < 77; ++i) idle[large_set[i]] = 0;
+    CHECK(modwerk_runtime_rest_poll() && event_edit_count == 2 && row_is(0, large_set, 77) && row_is(1, large_set, 77));
+    for (unsigned i = 77; i; --i) CHECK(removal(large_set[i - 1]));
+#endif
     for (unsigned e = 0; e < RUNTIME_SITE_EVENTS; ++e) CHECK(row_is(e, 0, 0));
     CHECK(!modwerk_runtime_active() && modwerk_runtime_free(0) == RUNTIME_POOL_BYTES);
     CHECK(!memcmp(stock, original, sizeof stock) && !rows_written_unmasked && !masked && !locked);

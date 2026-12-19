@@ -906,6 +906,23 @@ int modwerk_controller_settling(void)
     return 0;
 }
 
+/* What keeps an outgoing controller (`b` its binding, `at` its registry slot) from leaving as RUNTIME_IN_USE: MATRIX still
+ * selected (leave it on the AUDIO page first: the leased conversion), or a retiring generation whose image a stock UI
+ * root still names. The admission below refuses on it, and IN USE (modwerk_controller_in_use) reports it to a host. */
+static int outgoing_held(const struct mw_controller_write_policy *outgoing, const struct mw_controller_binding *b, unsigned at)
+{
+    if (outgoing->identity.feature == 2u && (READ8(MATRIX_MODE) == 2u || READ8(MATRIX_MODE_CS1) == 2u)) return 1;
+    return at < MW_CONTROLLER_SLOTS && REGISTRY.slots[at].state == MW_CTL_RETIRING &&
+           !UI_CLEAR(b->canonical_extent, b->canonical_extent + b->extent_bytes);
+}
+int modwerk_controller_in_use(const struct runtime_dsp *from)
+{
+    if (!started || closed || !from || !from->present) return 0;
+    const struct mw_controller_write_policy *outgoing = row_for(from->controller_sha256, from->module, from->image_bytes);
+    struct runtime_owner o; struct mw_controller_binding b;
+    if (!outgoing || modwerk_runtime_owner_snapshot(from->image, &o) != 1 || !binding_of(&o, outgoing, &b)) return 0;
+    return outgoing_held(outgoing, &b, slot_of(&b));
+}
 int modwerk_controller_admit(const struct runtime_dsp *from, const struct runtime_dsp *to,
                              enum runtime_metadata_operation operation)
 {
@@ -956,8 +973,7 @@ int modwerk_controller_admit(const struct runtime_dsp *from, const struct runtim
     struct runtime_owner o; struct mw_controller_binding b;
     if (modwerk_runtime_owner_snapshot(from->image, &o) != 1 || !binding_of(&o, outgoing, &b)) return RUNTIME_CONFLICT;
     unsigned at = slot_of(&b);
-    if (outgoing->identity.feature == 2u && (READ8(MATRIX_MODE) == 2u || READ8(MATRIX_MODE_CS1) == 2u))
-        return RUNTIME_IN_USE; /* leave MATRIX on the AUDIO page first: the leased conversion */
+    if (outgoing_held(outgoing, &b, at)) return RUNTIME_IN_USE;
     if (at == MW_CONTROLLER_SLOTS) return RUNTIME_OK; /* never bound: nothing reached a DSP */
     struct mw_controller_slot *s = &REGISTRY.slots[at];
     if (s->state == MW_CTL_QUARANTINED) return RUNTIME_CONFLICT;
@@ -966,8 +982,7 @@ int modwerk_controller_admit(const struct runtime_dsp *from, const struct runtim
         if (operation == RUNTIME_METADATA_SWITCH) (void)mw_controller_cancel(&REGISTRY, &s->binding);
         return RUNTIME_OK;
     }
-    if (s->state == MW_CTL_RETIRING)
-        return UI_CLEAR(b.canonical_extent, b.canonical_extent + b.extent_bytes) ? RUNTIME_OK : RUNTIME_IN_USE;
+    if (s->state == MW_CTL_RETIRING) return RUNTIME_OK; /* its UI roots are clear (outgoing_held) */
     if (!want[at].quiesce || want[at].generation != b.generation) {
         want[at].generation = b.generation; want[at].quiesce = 1; want[at].since = ticks;
     }
