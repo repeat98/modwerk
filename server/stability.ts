@@ -59,9 +59,9 @@ const AUTHORS = JSON.stringify(Object.values(authors.accounts).map(String))
  * identity they sign in with, a confirmed maintainer claim (server/member-roles.ts claimedDevelopers, which also earns
  * the developer role), or a registered module author. Their reports count nowhere. One parameter: AUTHORS. */
 const DEVELOPS = `(u.role IN ('developer','owner') OR u.is_admin=1
-    OR EXISTS(SELECT 1 FROM users d JOIN auth_accounts g ON g.providerId='github' AND g.accountId=d.github_id WHERE g.userId=u.id AND (d.role IN ('developer','owner') OR d.is_admin=1))
-    OR EXISTS(SELECT 1 FROM module_maintainers m JOIN users d ON d.id=m.user_id WHERE ${CONFIRMED} AND (d.id=u.id OR EXISTS(SELECT 1 FROM auth_accounts g WHERE g.userId=u.id AND g.providerId='github' AND g.accountId=d.github_id)))
-    OR EXISTS(SELECT 1 FROM json_each(?) a WHERE a.value=u.github_id OR EXISTS(SELECT 1 FROM auth_accounts g WHERE g.userId=u.id AND g.providerId='github' AND g.accountId=a.value)))`
+    OR EXISTS(SELECT 1 FROM member_developers l JOIN users d ON d.id=l.developer_id WHERE l.member_id=u.id AND (d.role IN ('developer','owner') OR d.is_admin=1))
+    OR EXISTS(SELECT 1 FROM module_maintainers m JOIN users d ON d.id=m.user_id WHERE ${CONFIRMED} AND (d.id=u.id OR EXISTS(SELECT 1 FROM member_developers l WHERE l.member_id=u.id AND l.developer_id=d.id)))
+    OR EXISTS(SELECT 1 FROM json_each(?) a WHERE a.value=u.github_id OR EXISTS(SELECT 1 FROM auth_accounts g WHERE g.userId=u.id AND g.providerId='github' AND g.accountId=a.value) OR EXISTS(SELECT 1 FROM member_developers l JOIN users d ON d.id=l.developer_id WHERE l.member_id=u.id AND d.github_id=a.value)))`
 
 /** Reports stored from `from` to `to` (an hour's, or the day's so far) under the admin readers' consent rules (consent on
  * and given within 90 days, members verified and not suspended), without developers. `who` ('m:' or 'g:' and the

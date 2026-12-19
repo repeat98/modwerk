@@ -10,8 +10,8 @@
     "binutils": "2.47"
   },
   "reference": {
-    "file": "vendor/elekloader/catalog/core-mc-0.3.elemod",
-    "sha256": "e214e171a8bfd13f67ceaac66ff3ce3b899372722fdc582274c43a6db74065c0",
+    "file": "sdk/machines/model-cycles/elekloader/core-mc-0.3-contract.json",
+    "sha256": "cbdb2d77dd97b2fd9c758e5dc5a8b1784f716f541bad265f3f2022172a5e8be7",
     "keeps": [
       "id",
       "sites",
@@ -1156,17 +1156,17 @@
     ],
     "shared": {
       "base": [
-        "sdk/runtime/loader/loader.c",
-        "sdk/runtime/loader/loader.h",
-        "sdk/runtime/loader/modwerk_module.h",
-        "sdk/runtime/loader/context.h",
-        "sdk/runtime/loader/journal.h",
-        "sdk/runtime/loader/set_package.h",
-        "sdk/runtime/upload/upload.c",
-        "sdk/runtime/upload/upload.h",
-        "sdk/runtime/upload/wire.c",
-        "sdk/runtime/upload/wire.h",
-        "sdk/runtime/upload/sha256.c"
+        "sdk/runtime/releases/b4171718b/loader/loader.c",
+        "sdk/runtime/releases/b4171718b/loader/loader.h",
+        "sdk/runtime/releases/b4171718b/loader/modwerk_module.h",
+        "sdk/runtime/releases/b4171718b/loader/context.h",
+        "sdk/runtime/releases/b4171718b/loader/journal.h",
+        "sdk/runtime/releases/b4171718b/loader/set_package.h",
+        "sdk/runtime/releases/b4171718b/upload/upload.c",
+        "sdk/runtime/releases/b4171718b/upload/upload.h",
+        "sdk/runtime/releases/b4171718b/upload/wire.c",
+        "sdk/runtime/releases/b4171718b/upload/wire.h",
+        "sdk/runtime/releases/b4171718b/upload/sha256.c"
       ]
     }
   },

@@ -43,6 +43,14 @@ export const USB_AUDIO_MIDI_CREDITS: readonly Credit[] = [
 // sdk/imports/ and each module's author/source record.
 // Describe the retained contribution, rather than implying every linked project
 // is bundled with the website. Source revisions remain in those provenance files.
+/** Highlighted above the sections: the work everything else stands on. */
+export const OCTABAM_CREDIT: Credit = {
+  name: 'octabam',
+  author: 'Sam Banks (@sambanks) and contributors',
+  description: 'Sam Banks made the modular approach to Octatrack mods that Modwerk was built on: a stock OS that takes independent modules, with the SDK, firmware composition, module infrastructure and native harness to make them. Sam also authored CC Map and Recorder Loop Fix. Sadly, the two projects never collaborated; octabam is its own project, and its authors are not responsible for Modwerk.',
+  links: [repo('sambanks/octabam')],
+}
+
 export const DSP56300_CREDIT: Credit = {
   name: 'The Usual Suspects · DSP56300',
   author: 'The Usual Suspects (TUS) and the DSP56300 contributors',
@@ -62,11 +70,6 @@ export const CREDIT_SECTIONS: readonly CreditSection[] = [
         links: [repo('mxldyn/octamax')],
       },
       {
-        name: 'octabam', author: 'Sam Banks (@sambanks) and contributors',
-        description: 'The Octatrack SDK, firmware composition, module infrastructure and native harness on which Modwerk’s Octatrack work is built. Sam also authored CC Map and Recorder Loop Fix.',
-        links: [repo('sambanks/octabam')],
-      },
-      {
         name: 'elektron-firmware-tool', author: 'Marcel Bierling (@mischa85)',
         description: 'Elektron firmware container, compression and SysEx tooling. Its format research and implementation inform the local firmware packaging tools.',
         links: [repo('mischa85/elektron-firmware-tool')],
@@ -83,8 +86,18 @@ export const CREDIT_SECTIONS: readonly CreditSection[] = [
       },
       {
         name: 'elekloader', author: 'irpina and contributors',
-        description: 'The earlier vendored TypeScript kit for Digitakt and Digitone browser builds, and the original shared cores and package format that Modwerk’s machine stack started from. Its public ABI and adaptation guides also informed Modwerk’s core research. Builds now run on Modwerk’s own builder, and each machine moves to Modwerk’s own base and core.',
-        links: [repo('irpina/elekloader')],
+        description: 'Modwerk’s browser and Python builders grew out of Elekloader’s TypeScript kit and Python SDK. The project supplied the original package format, shared cores and guides for adapting them. Builds now run on Modwerk’s own builder, and each machine moves to Modwerk’s own base and core.',
+        links: [repo('elekloader/elekloader'), { label: 'Builder and core history', href: 'https://github.com/repeat98/modwerk/blob/main/sdk/imports/ELEKLOADER.md' }],
+      },
+      {
+        name: 'Elekloader cores and shared hooks', author: 'irpina, toonst, Iced-Cream, drumkilla, durchgemacht and Simon Johansson',
+        description: 'irpina wrote the original Octatrack core and worked with toonst on Digitakt II and Iced-Cream on Analog Rytm MKII. drumkilla built Model:Cycles on irpina’s hook bus. durchgemacht and Simon Johansson contributed to the shared hooks.',
+        links: [repo('elekloader/elekloader')],
+      },
+      {
+        name: 'Digikit', author: 'Em D and contributors',
+        description: 'Modwerk used Digikit’s emulator and research on Digitakt II and Digitone II. Its fork Digiemu also powered screen captures and tests on other instruments. The original Elekloader tools included Em D’s compression and SysEx code, with changes by irpina, and irpina’s ColdFire decoder from the Digiemu fork.',
+        links: [{ label: 'digikit by Em D - https://github.com/ElekLabs/digikit', href: 'https://github.com/ElekLabs/digikit' }, repo('elekloader/digiemu'), { label: 'Code and research credits', href: 'https://github.com/repeat98/modwerk/blob/main/sdk/imports/DIGIKIT.md' }],
       },
     ],
   },
@@ -167,6 +180,11 @@ export const CREDIT_SECTIONS: readonly CreditSection[] = [
         name: 'Ghidra & processor support', author: 'Ghidra contributors and Robert Gay (@roblg)',
         description: 'Firmware analysis, with Robert’s DSP56300 processor module and ColdFire ISA-C/EMAC patch retained in octabam’s tools.',
         links: [repo('NationalSecurityAgency/ghidra'), repo('roblg/ghidra')],
+      },
+      {
+        name: 'Selache', author: 'Jakob Kastelic',
+        description: 'The C compiler, assembler, linker and cycle-counting simulator for the SHARC+ sound chip of the Digitakt II, used to build and measure its insert effects. Vendored in the SDK at a pinned upstream commit.',
+        links: [repo('js216/selache')],
       },
       {
         name: 'GNU toolchain & CMake', author: 'GNU and CMake contributors',

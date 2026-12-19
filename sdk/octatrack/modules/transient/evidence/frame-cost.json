@@ -1,0 +1,55 @@
+{
+  "module": "transient",
+  "version": "0.1.0-experimental",
+  "base": "development twin 17abd3e0 of base 0.8.5, MKII, OS 1.40C",
+  "scene": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); C05 taken as the medium pattern (T1-T6 a trig on steps 1, 5, 9 and 13, unsaved), 76.9 % with stock alone",
+  "seconds": 8,
+  "measuredAt": "2026-12-08T07:38:47.758Z",
+  "tracks": [
+    "T1",
+    "T3",
+    "T6",
+    "T7"
+  ],
+  "rest": 0,
+  "first": 0.2,
+  "each": 0.2,
+  "points": [
+    80.6,
+    78.9,
+    77.4,
+    80.8,
+    78.4
+  ],
+  "adds": [
+    -1.7,
+    -3.2,
+    0.2,
+    -2.2
+  ],
+  "admission": [
+    {
+      "pattern": "empty",
+      "number": 2,
+      "track": "T1",
+      "seconds": 8,
+      "admitted": true,
+      "frameMax": 38.8,
+      "frame": 29.5,
+      "dropped": 0,
+      "stalls": 0
+    },
+    {
+      "pattern": "medium",
+      "number": 5,
+      "track": "T1",
+      "seconds": 8,
+      "admitted": true,
+      "frameMax": 79.9,
+      "frame": 37.7,
+      "dropped": 0,
+      "stalls": 0
+    }
+  ],
+  "notes": []
+}

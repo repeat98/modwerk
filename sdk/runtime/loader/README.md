@@ -18,7 +18,7 @@ glue.
 | [`tests/host_test.c`](tests/host_test.c) | Host test, run by `sdk/tests/test_runtime_loader.py` |
 
 
-Every Octatrack, Model:Cycles and Analog Rytm MKII base that carries the loader compiles these files, so an edit here, a licence line included, is a new base for each of them: an Octatrack base version with its base-bound packages relinked (the owner's work) and a new identity for the others. `npm run check` names them in its first stage (`scripts/base-sources.mjs`).
+A change to the runtime, including a licence line, requires a new base for each machine that builds from it. The Octatrack uses these sources directly. The published Digitakt II and Model:Cycles bases still use the [shared revision they shipped with](../releases/b4171718b/README.md). Update each machine’s source paths when qualifying its next base. Run `node scripts/base-sources.mjs` and rebuild each affected package from stock.
 
 ## Package, ABI 4
 
@@ -68,7 +68,7 @@ A C module for the Model:Cycles patches stock code through
 
 ```sh
 python3 -B sdk/runtime/loader/build.py MODULE.c -o MODULE.mwrm
-npm run device -- try MODULE.mwrm --seconds 10   # scripts/device.mjs
+npm run device -- test MODULE.mwrm --seconds 10   # scripts/device.mjs
 ```
 
 ## DSP code (ABI 5)
@@ -178,10 +178,11 @@ sources, `--raise EVENT` (a `raise` list in the module's package row): the modul
 `raise_EVENT` in initialized data, and the loader points it at the base's entry. `contribute` is refused.
 
 The loader keeps one row per hook: every live module's handler, by (order, module id), then 0.
-A switch that changes a row builds it under the stable lock and writes it masked with the
-switch's sites, and waits (`RUNTIME_BUSY`) while any paused task is inside the base's dispatch,
-so no task resumes part way through a row. Removal and rollback rebuild the rows from the live
-set, so they come back exactly and install order never matters. A site or stock copy on a
+Under the stable lock, stage only the changed words up to and including each new terminator.
+Swap them with the sites under the interrupt mask. A failed readback swaps them back and
+restores the previous sites, including any that were asleep. Words past the terminator stay
+unreachable. Wait (`RUNTIME_BUSY`) while a paused task is inside the base's dispatch so it
+cannot resume part way through a row. A site or stock copy on a
 hook's bytes is refused as `RUNTIME_EVENT`; `modwerk_runtime_refused_event()` gives the hook's
 index. MWCP feature 128 says the base has site hooks.
 

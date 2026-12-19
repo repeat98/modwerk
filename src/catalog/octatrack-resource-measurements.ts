@@ -45,6 +45,7 @@ type ActiveRecord = {
   version: string
   releasePackageSha256: string
   reboundReleasePackageSha256?: string
+  dspOnlyReleasePackageSha256?: string
   packageSha256: string
   scene: string
   restoration: { liveInventoryRestored: boolean }
@@ -61,6 +62,11 @@ const records = import.meta.glob<DevicePriceRecord>(
 type FrameCostRecord = { module?: string; version?: string; base?: string; scene?: string; first?: number; each?: number; rest?: number; points?: number[] }
 const frameCostRecords = import.meta.glob<FrameCostRecord>(
   '../../sdk/octatrack/modules/*/evidence/frame-cost.json',
+  { eager: true, import: 'default' },
+)
+type PerformanceRecord = { module?: string; version?: string; load?: { stockIdlePercent?: number | null; moduleIdlePercent?: number | null; method?: string } }
+const performanceRecords = import.meta.glob<PerformanceRecord>(
+  '../../sdk/octatrack/modules/*/evidence/performance.json',
   { eager: true, import: 'default' },
 )
 const modulePoolReadings = new Map(modulePoolEvidence.measurements.map(record => [record.module, record]))
@@ -93,12 +99,15 @@ const evidencePath = (id: string) => 'sdk/octatrack/modules/' + id + '/evidence/
 const recordedPrice = (id: string) => records['../../' + evidencePath(id)]
 const activeEvidencePath = 'docs/verification/2026-11-21-octatrack-active-load.json'
 
-function currentActiveLoad(document: ModuleDocument) {
+function currentActiveLoad(document: ModuleDocument, processor: 'cpu' | 'dsp') {
   const record = activeLoadReadings.get(document.id)
   const entry = resourcePackage(document.id)
   if (record?.version !== document.version || entry?.version !== document.version
     || !/^[a-f0-9]{64}$/.test(record.packageSha256) || !record.restoration.liveInventoryRestored) return
   if (record.releasePackageSha256 === entry.sha256) return record
+  if (processor === 'dsp' && record.dspOnlyReleasePackageSha256 === entry.sha256) {
+    return { ...record, scene: record.scene + ' The controller changed since this measurement. The DSP code is unchanged.' }
+  }
   if (record.reboundReleasePackageSha256 === entry.sha256) {
     return { ...record, scene: record.scene + ' Measured on development base ' + activeLoadEvidence.developmentBase.slice(0, 8)
       + '. Only the controller addresses changed in this release package.' }
@@ -118,7 +127,7 @@ function pairedLoad(workload: ActiveWorkload, metric: 'frame' | 'dsp1to4' | 'dsp
 }
 
 export function measuredActiveCpu(document: ModuleDocument) {
-  const active = currentActiveLoad(document)
+  const active = currentActiveLoad(document, 'cpu')
   const workload = active?.workloads.find(workload => workload.cpuGauge)
   if (active && workload) {
     const load = pairedLoad(workload, 'frame')
@@ -133,6 +142,17 @@ export function measuredActiveCpu(document: ModuleDocument) {
       source: 'sdk/octatrack/modules/amiga/TESTING.md',
     }
   }
+}
+
+/** The CPU meter points the module takes while it works (evidence/performance.json: stock idle minus idle with the module under
+ * its own load), the top of the CPU gauge's range: a price read at rest says nothing about a stream or a full pattern. Only for this version. */
+export function measuredInUseCpu(document: ModuleDocument) {
+  const path = 'sdk/octatrack/modules/' + document.id + '/evidence/performance.json'
+  const record = performanceRecords['../../' + path]
+  const { stockIdlePercent: stock, moduleIdlePercent: module } = record?.load ?? {}
+  if (record?.module !== document.id || record.version !== document.version || typeof stock !== 'number' || typeof module !== 'number'
+    || ![stock, module].every(value => Number.isFinite(value) && value >= 0 && value <= 100)) return
+  return { points: Math.round((stock - module) * 10) / 10, method: record.load?.method ?? '', source: path }
 }
 
 /** What the base charges a pick of the module (frame-costs.json, generated from its instance curve: `first` for its first
@@ -194,7 +214,7 @@ export function readDspLoad(document: ModuleDocument, record: DevicePriceRecord 
 }
 
 export function measuredDspLoad(document: ModuleDocument): DspLoadReading | undefined {
-  const active = currentActiveLoad(document)
+  const active = currentActiveLoad(document, 'dsp')
   const primary = active?.workloads.find(workload => workload.core === 'T1–4' || workload.core === 'T5–8')
   if (active && primary?.core) {
     const load = pairedLoad(primary, primary.core === 'T1–4' ? 'dsp1to4' : 'dsp5to8')

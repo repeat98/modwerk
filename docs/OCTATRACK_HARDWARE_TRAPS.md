@@ -313,9 +313,9 @@ works in the interrupt notice when the UI stops ticking.
 every site byte through the uncached alias inside the mask, about 6.5 µs a site: Play Modes (35 sites) held frames
 229 µs, FM Synth (24) 203 µs, Euclid (3) 25 µs (development twins of `99336d35`, 16 October 2026). Both in one set
 stopped the DSPs ([finding 46](OCTATRACK_BETA_TEST_PLAN.md#findings-log)).
-Now only the writes are masked, a word at a time, and the checks run under the lock: 69 µs for the same set. To
-measure, read `modwerk_masked_max` with `mem` on a development base (the outermost masked span since boot, in
-132 MHz counts); recording `__builtin_return_address(0)` in `modwerk_machine_unmask` beside it names the caller.
+Mask only writes and check under the lock (69 µs for that set). Time [idle transitions](verification/2026-12-16-octatrack-large-set-timing.md)
+too. Measure the outermost mask in 132 MHz counts on a private build. Check `modwerk_masked_max` against
+the development link’s readable ranges before using `mem`.
 
 **The DSP watchdog only sees stopped frames while a loader job waits.** `modwerk_dsp_stalled` counts only while a
 transfer or a job (a meter PEEK, a pick) is in flight, so the record is taken at the next such job, not when the

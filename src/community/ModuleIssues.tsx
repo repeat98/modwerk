@@ -45,8 +45,8 @@ export function ModuleIssues({ id, issues, onReportIssue }: { id: string; issues
   const { data, error, loading, status, page, setStatus, setPage, retry } = issues
   return <section className="detail-section module-issues forum-page">
     <div className="section-title"><h2>Issues {data && <IssueCount count={data.openCount}/>}</h2><button className="button button-quiet module-issue-action" onClick={onReportIssue}><Icon name="message" size={16}/>Report an issue</button></div>
-    <p className="module-issues-intro">Reports for this module, and for whole configurations that include it. An open report may be waiting for review or more information. Check existing reports before opening a new issue.</p>
-    {data?.confirmedCount !== undefined && <p className="service-note">{data.confirmedCount} confirmed {data.confirmedCount === 1 ? 'report' : 'reports'} · {data.needsInfoCount ?? 0} waiting for reporter. Configuration reports do not establish which module caused the problem.</p>}
+    <p className="module-issues-intro">Reports for this module and configurations that include it. Check these before opening a new one.</p>
+    {data?.confirmedCount !== undefined && <p className="service-note">{data.confirmedCount} confirmed {data.confirmedCount === 1 ? 'report' : 'reports'} · {data.needsInfoCount ?? 0} waiting for reporter</p>}
     <div className="module-issue-filters" role="group" aria-label="Filter issues by status">
       <button type="button" aria-pressed={status === 'open'} onClick={() => setStatus('open')}><Icon name="message" size={14}/>Open{data && <IssueCount count={data.openCount}/>}</button>
       <button type="button" aria-pressed={status === 'closed'} onClick={() => setStatus('closed')}><Icon name="check" size={14}/>Closed{data && <span className="tab-count">{data.closedCount}</span>}</button>

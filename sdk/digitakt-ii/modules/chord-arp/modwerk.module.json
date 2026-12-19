@@ -143,7 +143,7 @@
     {
       "path": "media/chord.png",
       "kind": "screenshot",
-      "caption": "Chord page",
+      "caption": "Open SETTINGS > CHORD ARP: on Chord, TYPE picks the chord and ROOT on TRIG follows each trig's note.",
       "alt": "Digitakt II Chord Arp Chord control page",
       "credit": "Claptom-music documentation capture; Elektron interface",
       "license": "LicenseRef-Digi-UI-Documentation",
@@ -159,7 +159,7 @@
     {
       "path": "media/arp.png",
       "kind": "screenshot",
-      "caption": "Arp page",
+      "caption": "Press RIGHT for Arp, set DIV to 1/16 for a note per step and turn ARP on.",
       "alt": "Digitakt II Chord Arp Arp control page",
       "credit": "Claptom-music documentation capture; Elektron interface",
       "license": "LicenseRef-Digi-UI-Documentation",
@@ -175,7 +175,7 @@
     {
       "path": "media/rhythm.png",
       "kind": "screenshot",
-      "caption": "Rhythm page",
+      "caption": "On Rhythm, PULS sets how many pulses play: try LEN 8 and PULS 3 for a broken pattern.",
       "alt": "Digitakt II Chord Arp Rhythm control page",
       "credit": "Claptom-music documentation capture; Elektron interface",
       "license": "LicenseRef-Digi-UI-Documentation",
@@ -191,7 +191,7 @@
     {
       "path": "media/groove.png",
       "kind": "screenshot",
-      "caption": "Groove page",
+      "caption": "Press FUNC + RIGHT for Groove and turn SPAN on to carry the chord through empty steps.",
       "alt": "Digitakt II Chord Arp Groove control page",
       "credit": "Claptom-music documentation capture; Elektron interface",
       "license": "LicenseRef-Digi-UI-Documentation",

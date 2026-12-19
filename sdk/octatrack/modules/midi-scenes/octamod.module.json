@@ -169,7 +169,7 @@
     {
       "path": "media/ot-scene-lock.png",
       "captureType": "hardware",
-      "caption": "Hold SCENE B on a MIDI track and turn a knob: the NOTE page shows scene B's locked values (NOTE E 3, VEL 120), highlighted as stock highlights an audio track's scene lock.",
+      "caption": "On a MIDI track, hold SCENE B and turn a knob to lock that value in the scene.",
       "alt": "MIDI NOTE page of MIDI track 1 on pattern A01 with SCENE B held: NOTE E 3 and VEL 120 shown inverted as locked values, LEN 1/16.",
       "credit": "Modwerk contributors (capture on the owner's MKII)",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -186,7 +186,7 @@
     {
       "path": "media/ot-released.png",
       "captureType": "hardware",
-      "caption": "Let go of SCENE B: the page shows the Part's own values again (NOTE E 2, VEL 100). Move the crossfader to morph between them and the scene's locks.",
+      "caption": "Let go to see the Part's values again; the crossfader morphs between them and the scene.",
       "alt": "MIDI NOTE page of MIDI track 1 on pattern A01 with no scene held: NOTE E 2, VEL 100, LEN 1/16.",
       "credit": "Modwerk contributors (capture on the owner's MKII)",
       "license": "LicenseRef-OT-UI-Documentation",

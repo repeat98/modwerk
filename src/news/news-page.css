@@ -1,0 +1,66 @@
+/* The News page (#news): one column of posts, each with its source line, title and content, the way a feed reads.
+   Posts take the forum's surfaces, avatar, dates and post text, and the site's heading and text buttons. */
+.news-page { width: 100%; max-width: 46rem; margin: 0 auto; }
+
+.news-heading { align-items: flex-end; flex-wrap: wrap; }
+.news-heading p { max-width: 46ch; }
+.news-heading p a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+.news-filter { max-width: 100%; }
+.news-status { margin: 12px 0; color: var(--muted); font-size: var(--text-base); }
+
+.news-feed { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.news-post { position: relative; padding: 14px 18px 16px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--forum-surface, var(--surface)); transition: background .15s, border-color .15s; }
+.news-post:hover, .news-post:focus-within { border-color: var(--control-border); }
+.news-post h2 { margin: 6px 0 0; font-size: var(--text-md); font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+.news-post h2 a { color: var(--text); }
+.news-post h2 a:hover { color: var(--accent-hover); }
+.news-post.is-mail h2 { font-size: var(--text-lg); }
+.news-version { display: inline-block; margin-right: 10px; padding-right: 10px; border-right: 1px solid var(--control-border); color: var(--text); font-variant-numeric: tabular-nums; }
+
+/* Source line: Modwerk's mark, the post's kind and machine, the day */
+.news-source { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--muted); font-size: var(--text-sm); line-height: 1.4; }
+.news-source .forum-avatar { width: 24px; height: 24px; }
+.news-source-text strong { color: var(--text-secondary); font-weight: 600; }
+.news-source time { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* A mail is the long read: rendered as it went out, folded to its first screen */
+.news-mail-body { margin-top: 12px; }
+.news-mail-body.is-folded { position: relative; max-height: 22rem; overflow: hidden; }
+.news-mail-body.is-folded::after { content: ''; position: absolute; inset: auto 0 0; height: 6rem; background: linear-gradient(to bottom, transparent, var(--forum-surface, var(--surface))); pointer-events: none; }
+.news-mail-body img { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+/* A digest's module list opens each item with the module's card picture (server/news-mail.ts suggestNewsDigest): a thumbnail beside the text */
+.news-mail-body ul:has(> li > img, > li > p:first-child > img) { padding-left: 0; list-style: none; }
+.news-mail-body li:has(> img, > p:first-child > img) { display: flow-root; margin-block: 10px; }
+.news-mail-body li > img, .news-mail-body li > p:first-child > img { float: left; width: 88px; margin: 2px 14px 4px 0; }
+.news-mail-body li > p:first-child:has(> img:only-child) { margin: 0; }
+.news-mail-body li:has(> img, > p:first-child > img) > p + p { margin-top: 4px; }
+
+/* A base release: its first changes as the Base firmware page lists them, the area in its own column, the rest on request */
+.news-changes { display: grid; gap: 2px; margin: 12px 0 0; }
+.news-changes > div { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 4px 14px; padding: 7px 0; border-top: 1px solid var(--line); }
+.news-changes dt { color: var(--text-secondary); font-size: var(--text-sm); font-weight: 600; line-height: 1.7; }
+.news-changes dd { max-width: 58ch; margin: 0; color: var(--muted); font-size: var(--text-base); line-height: var(--reading-line-height); }
+
+/* An announcement: its sentence under the title */
+.news-excerpt { max-width: 62ch; margin: 6px 0 0; color: var(--muted); font-size: var(--text-base); line-height: var(--reading-line-height); overflow-wrap: anywhere; }
+
+/* Actions sit on one line below the content: the site's text buttons */
+.news-post-actions { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; }
+.news-post-actions .text-button { min-height: 32px; cursor: pointer; }
+
+/* Like, comment count and Comment on one line below the post, as the forum's row shows them */
+.news-post-footer { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; margin-top: 12px; }
+.news-like, .news-comments, .news-comment { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 10px; border: 0; border-radius: 999px; background: none; color: var(--muted); font: inherit; font-size: var(--text-sm); font-weight: 500; font-variant-numeric: tabular-nums; cursor: pointer; }
+.news-like:hover, .news-comments:hover, .news-comment:hover { background: var(--surface-hover); color: var(--text); }
+.news-like svg { color: var(--forum-like, #d4a3b7); }
+.news-like[aria-pressed="true"] { color: var(--text); }
+.news-like[aria-pressed="true"] svg { fill: currentColor; }
+.news-like:focus-visible, .news-comments:focus-visible, .news-comment:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+@media (max-width: 640px) {
+  .news-heading { align-items: stretch; }
+  .news-filter { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+  .news-filter button { min-height: 2.75rem; }
+  .news-post { padding-inline: 14px; }
+  .news-changes > div { grid-template-columns: 1fr; gap: 0; }
+}

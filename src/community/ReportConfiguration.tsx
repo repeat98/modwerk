@@ -39,13 +39,13 @@ export function ReportConfiguration({ machine, moduleId, workspace, log, value, 
   const candidates = catalog.filter(module => !value.manualIds.includes(module.moduleId) && (!needle || module.name.toLowerCase().includes(needle) || module.moduleId.includes(needle))).sort((a, b) => a.name.localeCompare(b.name))
   const matches = candidates.slice(0, 6)
   return <div className="issue-report-configuration" role="group" aria-labelledby={headingId}>
-    <p className="issue-report-heading" id={headingId}>Configuration <span>{machine === 'octatrack' ? 'Required, unless OCTAMOD.LOG is attached' : 'Required'}</span></p>
+    <p className="issue-report-heading" id={headingId}>Configuration <span>{machine === 'octatrack' ? 'Required without a log' : 'Required'}</span></p>
     {saved.length > 0 && <label>Which configuration has the problem?<select value={savedId} disabled={disabled} onChange={event => onChange({ ...value, saved: event.target.value })}>
       {saved.map(item => <option key={item.id} value={item.id}>{item.name}{item.id === workspace.activeId ? ' (active)' : ''} · {count(item.modules)}</option>)}
       <option value="">Not saved here: pick the modules</option>
     </select></label>}
     {resolved.source === 'saved' ? <p className="service-note">Attached: configuration <strong>{resolved.name}</strong>{os ? ', base OS ' + os : ''}, {count(resolved.modules)}{resolved.build ? ', build fingerprint' : ''}.</p> : <>
-      {saved.length === 0 && <p className="service-note">No configuration with modules is saved in this browser. Add the modules your {device} runs{machine === 'octatrack' ? ', or attach OCTAMOD.LOG, which records them exactly' : ''}.</p>}
+      {saved.length === 0 && <p className="service-note">Add the modules your {device} runs{machine === 'octatrack' ? ', or attach OCTAMOD.LOG' : ''}.</p>}
       {chosen.length > 0 && <ul className="issue-report-chips" aria-label="Modules in the configuration">
         {chosen.map(module => <li key={module.moduleId}>{module.name} <span>{module.version}</span><button type="button" disabled={disabled} aria-label={'Remove ' + module.name} onClick={() => remove(module.moduleId)}>×</button></li>)}
       </ul>}

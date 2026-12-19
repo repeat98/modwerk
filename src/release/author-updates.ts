@@ -56,12 +56,19 @@ function checked(body: unknown, text: string) {
 }
 export function authorRequestedRelease(body: unknown) { return checked(body, AUTHOR_RELEASE_REQUEST) && checked(body, AUTHOR_RELEASE_EVIDENCE) }
 /** Select an event candidate only; live PR ownership, opt-in, scope and exact CI are rechecked before merge. */
-export function authorReleaseEvent(value: unknown): { head: string; number?: number; runId?: number } {
+export function authorReleaseEvent(value: unknown): { head: string; number?: number; runId?: number; source?: { id: number; branch: string } } {
   const event = object(value), run = object(event.workflow_run), pr = object(event.pull_request)
   const validId = (id: unknown): id is number => Number.isSafeInteger(id) && Number(id) > 0
   const validHead = (head: unknown): head is string => typeof head === 'string' && /^[a-f0-9]{40}$/.test(head)
   if ('workflow_run' in event) {
     if (event.action !== 'completed' || run.event !== 'pull_request' || run.status !== 'completed' || run.conclusion !== 'success' || !validId(run.id) || !validHead(run.head_sha)) throw new Error('Only successful PR workflow completions can request author release.')
+    // A description check only asks us to look again. Its id cannot stand in for the required Module PR checks.
+    if (run.path === '.github/workflows/pr-description.yml') {
+      const id = object(run.head_repository).id
+      if (!validId(id) || typeof run.head_branch !== 'string' || !run.head_branch) throw new Error('Missing PR source.')
+      return { head: run.head_sha, source: { id, branch: run.head_branch } }
+    }
+    if (run.path !== '.github/workflows/module-pr.yml') throw new Error('Unexpected author release workflow.')
     return { head: run.head_sha, runId: run.id }
   }
   const head = object(pr.head).sha

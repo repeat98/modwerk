@@ -31,7 +31,8 @@
 #define IN_USE_NO_MODULE 2u /* no live module at that entry */
 #define IN_USE_BUSY 3u     /* a transaction, trial, journal, export or the start's restore holds the loader: not known */
 /* byte 13 */
-#define IN_USE_HELD_EFFECT 1u /* a track of the current Part runs its effect: bytes 14-15 */
+#define IN_USE_HELD_EFFECT 1u /* a track of the current Part runs its effect: bytes 14-15; a removal only (from base
+                               * 0.8.7 an update parks the slot and gives it back, dsp.c) */
 #define IN_USE_HELD_PARTS 2u  /* a Part copy keeps a track of its machine: bytes 16-23 */
 #define IN_USE_HELD_PAGE 4u   /* a window, page or key layer of its code is open */
 #define IN_USE_HELD_ELSEWHERE 8u /* held where the base names no place (a controller, a table reader, a retirement or

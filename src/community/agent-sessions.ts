@@ -14,7 +14,7 @@ export const SESSION_NOTE_LIMIT = 1000
 export const SESSION_ENTRY_LIMIT = 8000
 export const SESSION_TEXT_LIMIT = 3_000_000 // characters of kept text, before compression
 export const SESSION_GZIP_LIMIT = 1_000_000 // bytes the Worker accepts
-export const SESSION_AGENTS = ['claude-code', 'codex', 'cursor'] as const
+export const SESSION_AGENTS = ['claude-code', 'codex', 'cursor', 'antigravity'] as const
 export type SessionAgent = typeof SESSION_AGENTS[number]
 export type SessionEntry = { who: 'developer' | 'agent' | 'tool'; text: string; at?: string; failed?: true }
 export type SessionRemoved = { toolOutputs: number; thinking: number; codeBlocks: number; hexLines: number; blobs: number; secrets: number; skipped: number; trimmed: number }
@@ -253,6 +253,83 @@ export function readCursorTranscript(lines: string[]): Omit<SessionDocument, 'no
     }
   }
   return { format: SESSION_FORMAT, agent: 'cursor', ...(startedAt ? { startedAt, endedAt } : {}), entries, removed }
+}
+
+const timeIso = (raw: unknown): string | undefined => {
+  const s = str(raw)
+  if (!s) return undefined
+  const ms = Date.parse(s)
+  return Number.isFinite(ms) ? new Date(ms).toISOString() : undefined
+}
+const ANTIGRAVITY_FAIL = /Command exited with code [1-9]|Encountered error in tool execution/
+
+/** Extracts the developer's own prompt from an Antigravity USER_INPUT step, ignoring compaction summaries and metadata. */
+export function antigravityPrompt(content: string): string {
+  const req = content.match(/<USER_REQUEST>\s*([\s\S]*?)\s*<\/USER_REQUEST>/)
+  if (req) return req[1].trim()
+  const bare = content.replace(/<ADDITIONAL_METADATA>[\s\S]*$/, '').trim()
+  return bare.startsWith('<CONTEXT_SUMMARY>') ? '' : bare
+}
+
+/** Unwraps Antigravity CLI tool_calls (whose argument values are JSON-encoded strings) for describeTool(). */
+export function antigravityToolCall(name: string, rawArgs: unknown): { tool: string; input: Raw } {
+  let parsed: unknown = rawArgs
+  if (typeof parsed === 'string') { try { parsed = JSON.parse(parsed) } catch { parsed = {} } }
+  const args: Raw = {}
+  if (record(parsed)) {
+    for (const [k, v] of Object.entries(parsed)) {
+      if (typeof v === 'string' && ((v.startsWith('"') && v.endsWith('"')) || v.startsWith('{') || v.startsWith('['))) {
+        try { args[k] = JSON.parse(v) } catch { args[k] = v }
+      } else args[k] = v
+    }
+  }
+  if (name === 'run_command') return { tool: 'Bash', input: { command: args.CommandLine, description: args.toolSummary } }
+  if (name === 'read_file') return { tool: 'Read', input: { file_path: args.Path } }
+  if (name === 'edit_file') return { tool: 'Edit', input: { file_path: args.Path } }
+  if (name === 'write_file') return { tool: 'Write', input: { file_path: args.Path } }
+  if (name === 'ask_question') {
+    const first = Array.isArray(args.questions) && record(args.questions[0]) ? str(args.questions[0].question) : ''
+    return { tool: 'ask_question', input: first ? { description: first } : {} }
+  }
+  if (name === 'enter_plan_mode') return { tool: 'enter_plan_mode', input: args.reason ? { description: args.reason } : {} }
+  return { tool: name, input: args }
+}
+
+/** One Antigravity CLI transcript (<appDataDir>/brain/<id>/.system_generated/logs/transcript.jsonl), one JSON object per line. */
+export function readAntigravityTranscript(lines: string[]): Omit<SessionDocument, 'note'> {
+  const entries: SessionEntry[] = [], removed = emptyRemoved(), pending: SessionEntry[] = []
+  let startedAt: string | undefined, endedAt: string | undefined
+  for (const line of lines) {
+    let row: unknown
+    try { row = JSON.parse(line) } catch { continue }
+    if (!record(row)) continue
+    const at = timeIso(row.created_at)
+    if (at) { startedAt ??= at; endedAt = at }
+    const type = str(row.type)
+    if (type === 'USER_INPUT') {
+      const prompt = antigravityPrompt(str(row.content))
+      if (prompt) entries.push({ who: 'developer', text: prompt, ...(at ? { at } : {}) })
+      else removed.skipped++
+    } else if (type === 'PLANNER_RESPONSE') {
+      if (str(row.thinking)) removed.thinking++
+      const text = str(row.content) || str(row.response)
+      if (text.trim()) entries.push({ who: 'agent', text, ...(at ? { at } : {}) })
+      const calls = Array.isArray(row.tool_calls) ? row.tool_calls.filter(record) : []
+      for (const block of calls) {
+        const { tool, input } = antigravityToolCall(str(block.name), block.args ?? block.arguments)
+        const entry: SessionEntry = { who: 'tool', text: describeTool(tool, input), ...(at ? { at } : {}) }
+        entries.push(entry)
+        pending.push(entry)
+      }
+    } else if (type === 'GENERIC') {
+      removed.toolOutputs++
+      const entry = pending.shift()
+      if (entry && ANTIGRAVITY_FAIL.test(str(row.content))) entry.failed = true
+    } else {
+      removed.skipped++
+    }
+  }
+  return { format: SESSION_FORMAT, agent: 'antigravity', ...(startedAt ? { startedAt, endedAt } : {}), entries, removed }
 }
 
 /** Scrubs every entry and the note, drops the entries the developer chose to leave out, and trims the middle of a session

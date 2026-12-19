@@ -201,6 +201,19 @@ class GateTests(unittest.TestCase):
         self.assertEqual(problems + gate.check(modules, **inputs), [])
         self.assertGreaterEqual(len(modules), 20)
 
+    def test_a_module_named_like_a_stock_effect_is_judged_by_its_own_manifest(self):
+        # Stock FLANGER's registry name is "flanger": a listed module of that name must not be replaced by the stock row, which
+        # the registry lists after the modules (#2746).
+        from unittest import mock
+        from remix import registry
+        known = registry.modules()
+        stock = next(m for m in known.values() if m.is_stock)
+        from dataclasses import replace
+        own = replace(module(stock.name, 0x40001000), key='OWN ' + stock.key)  # its own key, as TZ FLANGER's
+        with mock.patch.object(registry, 'modules', return_value={own.key: own, **known}):
+            ids, modules, inputs, problems = gate.repository_inputs(extra=(stock.name,))
+        self.assertIs(inputs['natives'][stock.name], own)
+
     def test_windows_linked_paths_give_the_same_findings(self):
         # Windows manifests carry backslash sources; octabam's composition signature splits on "modules/".
         from dataclasses import replace

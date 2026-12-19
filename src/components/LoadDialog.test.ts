@@ -15,6 +15,7 @@ import type { Session } from '../community/api'
 import { MODULES } from '../catalog/modules'
 import { moduleCaution } from '../catalog/module-cautions'
 import { LoadDialog } from './LoadDialog'
+import type { Inventory } from '../config/inventory'
 
 vi.mock('../engine/elekloader/module-set', async original => ({ ...await original<typeof import('../engine/elekloader/module-set')>(), moduleSetReview: vi.fn() }))
 const review = vi.mocked(moduleSetReview)
@@ -33,15 +34,15 @@ beforeEach(async () => {
   const unit = fakeUnit(), actual = new OctatrackLink(unit.usb, fakeSession(unit))
   stop = actual.start()
   await vi.waitFor(() => expect(actual.getState().status).toBe('ready'))
-  const state: LinkState = actual.getState()
+  let state: LinkState = actual.getState()
   stop()
-  link = { getState: () => state, subscribe: () => () => {}, start: () => () => {}, update: vi.fn(async () => {}), health: async () => undefined } as unknown as OctatrackLink
+  link = { getState: () => state, subscribe: () => () => {}, start: () => () => {}, installModules: vi.fn(async () => { state = { ...state, notice: { tone: 'success', text: 'Done.' } } }), health: async () => undefined } as unknown as OctatrackLink
 })
 afterEach(async () => { await act(() => root.unmount()); container.remove(); stop(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
-async function open(set: ReturnType<typeof newConfiguration>, session: Session = emptySession, onEdit = vi.fn(), putBack = false, comesBackOn: string[] = []) {
+async function open(set: ReturnType<typeof newConfiguration>, session: Session = emptySession, onEdit = vi.fn(), putBack = false, comesBackOn: string[] = [], unit: Inventory = inventory) {
   const prepareUpdate = vi.fn(async () => ({ name: set.name, changes: [] }))
   await act(() => root.render(createElement(CommunityContext.Provider, { value: { session, developer: null, catalog: [], refresh: async () => {}, refreshDeveloper: async () => {} } },
-    createElement(LoadDialog, { link, set, inventory, putBack, comesBackOn, prepareUpdate, onInstallBase() {}, onClose() {}, onEdit, onReport() {} }))))
+    createElement(LoadDialog, { link, set, inventory: unit, putBack, comesBackOn, prepareUpdate, onInstallBase() {}, onClose() {}, onEdit, onReport() {} }))))
   return { prepareUpdate, onEdit }
 }
 
@@ -120,22 +121,57 @@ describe('a beta module in a saved set', () => {
 })
 
 describe('a sync that removes or updates modules', () => {
-  it('says before the sync that a track must not use them, the most common refusal', async () => {
+  it('says before the sync that a track must not use one it removes, the most common refusal', async () => {
     review.mockReturnValue({ changes: { ...noChanges, remove: ['tapeecho'] }, updates: ['everb'], needsSync: true, problem: undefined })
     await open(newConfiguration('Less', ['everb']))
     const hint = container.querySelector('.load-in-use')?.textContent ?? ''
-    expect(hint).toContain('Before you sync: a track can’t keep a module that leaves or is updated.')
-    expect(hint).toMatch(/Tape ?Echo/i); expect(hint).toMatch(/E-?Verb/i)
+    expect(hint).toContain('Before you sync: a track can’t keep a module that leaves.')
+    expect(hint).toMatch(/Tape ?Echo/i); expect(hint).not.toMatch(/E-?Verb/i) // an update keeps its tracks (base 0.8.7)
     expect(hint).toContain('check the bank’s other Parts too')
+  })
+  it('says nothing of tracks when the sync only updates', async () => {
+    review.mockReturnValue({ changes: noChanges, updates: ['everb'], needsSync: true, problem: undefined })
+    await open(newConfiguration('Same', ['everb']))
+    expect(container.querySelector('.load-in-use')).toBeNull()
+  })
+  it('names the modules installed from a computer that the sync removes, by the name the unit gives them (#2850)', async () => {
+    review.mockReturnValue({ changes: { ...noChanges, remove: ['tapeecho', '1a2b3c4d'] }, updates: [], needsSync: true, problem: undefined })
+    await open(newConfiguration('Mine', ['everb']), emptySession, vi.fn(), false, [], { moduleIds: ['everb', 'tapeecho', '1a2b3c4d'], removedStockFx: [], localNames: { '1a2b3c4d': 'Play Start' } })
+    const note = container.querySelector('.load-local')?.textContent ?? ''
+    expect(note).toContain('This sync removes Play Start, installed from a computer.')
+    expect(note).toContain('Install it again from that computer after the sync.')
+    expect(note).not.toMatch(/Tape ?Echo/i)
+    expect(container.querySelector('.load-changes')?.textContent).toContain('Play StartNot on the site: installed from a computer.')
+    expect(container.textContent).not.toContain('1a2b3c4d')
+  })
+  it('says nothing of local modules when every removed one is on the site', async () => {
+    review.mockReturnValue({ changes: { ...noChanges, remove: ['tapeecho'] }, updates: [], needsSync: true, problem: undefined })
+    await open(newConfiguration('Less', ['everb']))
+    expect(container.querySelector('.load-local')).toBeNull()
   })
   it('says nothing of tracks when the sync only adds', async () => {
     review.mockReturnValue({ changes: { ...noChanges, add: ['everb'] }, updates: [], needsSync: true, problem: undefined })
     await open(newConfiguration('More', ['everb']))
     expect(container.querySelector('.load-in-use')).toBeNull()
   })
+  it('never counts the last successful sync while waiting for a fresh save confirmation', async () => {
+    review.mockReturnValue({ changes: { ...noChanges, add: [ids[0]] }, updates: [], needsSync: true, problem: undefined })
+    const previous: LinkState = { ...link.getState(), notice: { tone: 'success', text: 'Previous sync succeeded.' } }
+    vi.spyOn(link, 'getState').mockReturnValue(previous)
+    let finish!: () => void
+    const pending = new Promise<void>(resolve => { finish = resolve })
+    vi.mocked(link.installModules).mockReturnValueOnce(pending)
+    await open(newConfiguration('New set', [ids[0]]))
+    await act(async () => button('Sync to Octatrack')!.click())
+    expect(container.textContent).not.toContain('Previous sync succeeded.')
+    expect(button('Done')).toBeUndefined()
+    await act(async () => finish())
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain('Couldn’t confirm the save')
+    expect(container.querySelector('.success-note')).toBeNull()
+  })
   it('goes back to the review after a failed sync, so it can be tried again without closing', async () => {
     review.mockReturnValue({ changes: { ...noChanges, remove: ['tapeecho'] }, updates: [], needsSync: true, problem: undefined })
-    vi.mocked(link.update).mockRejectedValueOnce(new Error('refused'))
+    vi.mocked(link.installModules).mockRejectedValueOnce(new Error('refused'))
     const { prepareUpdate } = await open(newConfiguration('Less', []))
     await act(async () => button('Sync to Octatrack')!.click())
     await vi.waitFor(() => expect(container.textContent).toContain('This module set couldn’t be synced.'))
@@ -144,7 +180,7 @@ describe('a sync that removes or updates modules', () => {
     expect(container.textContent).not.toContain('couldn’t be synced')
     expect(button('Sync to Octatrack')?.disabled).toBe(false)
     await act(async () => button('Sync to Octatrack')!.click())
-    expect(prepareUpdate).toHaveBeenCalledTimes(2); expect(link.update).toHaveBeenCalledTimes(2)
+    expect(prepareUpdate).toHaveBeenCalledTimes(2); expect(link.installModules).toHaveBeenCalledTimes(2)
   })
 })
 

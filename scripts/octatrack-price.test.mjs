@@ -3,7 +3,7 @@
 import { expect, it } from 'vitest'
 import { createHash } from 'node:crypto'
 import { frameCostTable } from '../src/engine/elekloader/set-package.ts'
-import { READING_TRIES, added, allocationReading, combined, curveFit, curveRunProblems, measuringCosts, notPlaying, priceInputs, restCost, REST_NOISE, machinePick, stockFit, machineToStatic, pickFailure, priceFileTarget, effectHandleIn, reading, writePrice, allowanceOf, hasInstances, rolledBackIn, curveWriteTo } from './octatrack-price.mjs'
+import { READING_TRIES, added, allocationReading, combined, curveFit, curveRunProblems, measuringCosts, notPlaying, priceInputs, restCost, REST_NOISE, machinePick, stockFit, machineToStatic, pickFailure, pickVerdict, machineTook, trackMachineAt, priceFileTarget, effectHandleIn, reading, writePrice, allowanceOf, hasInstances, testStartedIn, rolledBackIn, curveWriteTo, mediumPattern, trigCounts } from './octatrack-price.mjs'
 
 function runtimeEffect(slots) {
   const data = Buffer.alloc(76)
@@ -182,7 +182,7 @@ it('reads a curve with the module\'s each booked at 0 and every other figure as 
 })
 
 it('reads the rollback from try on SIGINT and from recover (Windows sends a child no SIGINT)', () => {
-  expect(rolledBackIn('  12s: ticks 3752, value 0x0, slot running\ninterrupted: rolling back\nrolled back (pass --accept to keep it)\n')).toBe(true)
+  expect(rolledBackIn('  12s: ticks 3752, value 0x0, slot running\ninterrupted: rolling back\nrolled back\n')).toBe(true)
   expect(rolledBackIn('  12s: ticks 3752, value 0x0, slot running\nfound trial, generation 3, active a8bcdca3ac910e22…\nnow normal, generation 4, active 4c7eb79b844c8139…\n')).toBe(true)
   expect(rolledBackIn('  12s: ticks 3752, value 0x0, slot running\nrecovered from trial \nnormal, generation 4, active 4c7eb79b844c8139…\n')).toBe(true)
   expect(rolledBackIn('  12s: ticks 3752, value 0x0, slot running\n')).toBe(false)
@@ -249,4 +249,74 @@ it('writes a curve into the module\'s folder on --write, and into the shared bas
   expect(curveWriteTo({ writeCosts: true, folder: null })).toBe('base')
   expect(curveWriteTo({ writeCosts: true, folder: '/m/echo' })).toBe('base')
   expect(curveWriteTo({ write: true, writeCosts: true, folder: null })).toBe('base')
+})
+
+it('takes a machine pick that left the track as it was for a refusal, counted or not', () => {
+  // machine_registry.c: the current Part's track machines start at bank + 0x8ed80 + part * 6322, type bytes at 0x22, signatures at 60 + 30 * track.
+  expect(trackMachineAt(0x46000000, 1, 4)).toEqual({ type: 0x46000000 + 0x8ed80 + 6322 + 0x22 + 4, signature: 0x46000000 + 0x8ed80 + 6322 + 60 + 120 })
+  // The track took a module machine: its signature changed and its type is FLEX or STATIC.
+  expect(machineTook('01000000', '01425003')).toBe(true)
+  expect(machineTook('00000000', '00425003')).toBe(true)
+  // Unchanged (refused), or moved to a stock machine such as PICKUP (the list had no module row): not taken.
+  expect(machineTook('01000000', '01000000')).toBe(false)
+  expect(machineTook('01000000', '04000000')).toBe(false)
+  expect(machineTook(undefined, '01425003')).toBeUndefined()
+  // A CPU budget refusal moves the guard's count.
+  expect(pickVerdict({ before: 3, after: 4, was: '01000000', now: '01000000' })).toEqual({ admitted: false, why: 'refused' })
+  // A package not bound to the running base: refused at the pick, the count unmoved (MKI, 6 December 2026).
+  expect(pickVerdict({ before: 3, after: 3, was: '01000000', now: '01000000' })).toMatchObject({ admitted: false, why: expect.stringMatching(/^refused without a count/) })
+  expect(pickVerdict({ before: 3, after: 3, was: '01000000', now: '01425003' })).toEqual({ admitted: true })
+  // Either reading alone decides; neither: not verified.
+  expect(pickVerdict({ was: '01000000', now: '01425003' })).toEqual({ admitted: true })
+  expect(pickVerdict({ was: '01000000', now: '01000000' }).admitted).toBe(false)
+  expect(pickVerdict({ before: 3, after: 3 })).toEqual({ admitted: true })
+  expect(pickVerdict({}).admitted).toBeNull()
+})
+
+/** A bank the grid-recording keys play on: patterns of eight hex trig masks, REC toggling grid recording (`lost` RECs never
+ *  arrive), T1-T8 selecting the track, TRIG1-16 toggling a step there while recording. */
+function fakeBank(masks, lost = 0) {
+  const unit = { masks, recording: false, pattern: 1, track: 1 }
+  unit.send = async line => {
+    for (const key of line.split(' ')) {
+      const match = /^(PATTERN\+TRIG|TRIG|T)(\d+)$/.exec(key)
+      if (key === 'REC') { if (lost) lost--; else unit.recording = !unit.recording }
+      else if (match?.[1] === 'PATTERN+TRIG') unit.pattern = Number(match[2])
+      else if (match?.[1] === 'T') unit.track = Number(match[2])
+      else if (match?.[1] === 'TRIG' && unit.recording) {
+        const row = masks[unit.pattern] ??= Array(8).fill('0000000000000000')
+        row[unit.track - 1] = (BigInt('0x' + row[unit.track - 1]) ^ (1n << BigInt(Number(match[2]) - 1))).toString(16).padStart(16, '0')
+      }
+    }
+    return ''
+  }
+  unit.masksOf = async pattern => masks[pattern] ?? Array(8).fill('0000000000000000')
+  return unit
+}
+
+it('grid-records the medium pattern on the first empty pattern, past a lost REC, and finds it again next time', async () => {
+  // Pattern 1 light (one trig), 2 the empty pick pattern, 3 busy: the first empty one left is 4 (owner, 7 December 2026).
+  const unit = fakeBank({ 1: ['0000000000000001', ...Array(7).fill('0')], 3: Array(8).fill('000000000000ffff') }, 1)
+  expect(await mediumPattern({ ...unit, skip: [2] })).toEqual({ pattern: 4, built: true })
+  expect(trigCounts(unit.masks[4])).toEqual([4, 4, 4, 4, 4, 4, 0, 0])
+  expect(unit.masks[4][0]).toBe('0000000000001111') // steps 1, 5, 9 and 13
+  expect(unit.recording).toBe(false)
+  expect(await mediumPattern({ ...unit, skip: [2] })).toEqual({ pattern: 4, built: false })
+})
+
+it('stops before the curve without an empty pattern, or when grid recording never takes', async () => {
+  const full = Object.fromEntries(Array.from({ length: 16 }, (_, i) => [i + 1, ['1', ...Array(7).fill('0')]]))
+  await expect(mediumPattern({ ...fakeBank(full), skip: [2] })).rejects.toThrow(/no empty pattern in this bank/)
+  await expect(mediumPattern({ ...fakeBank({}, 99), skip: [2] })).rejects.toThrow(/grid recording did not take on pattern 1/)
+  expect(trigCounts(['0000000000001111\n', 'ffff', ''])).toEqual([4, 16, 0])
+})
+
+it('starts price readings only after the device announces a running test', () => {
+  const stage = 'set: 1 changes, 8476 bytes, 68 frame costs\n'
+  const start = 'test: 088c7660cdc11e95… running'
+  expect(testStartedIn(stage)).toBe(false)
+  expect(testStartedIn(stage + start.slice(0, -1))).toBe(false)
+  expect(testStartedIn(stage + start + '\n  1s: ticks 4096, module active: yes')).toBe(true)
+  expect(testStartedIn('  1s: ticks 4096, module active: yes')).toBe(false)
+  expect(testStartedIn('error: test: 088c7660cdc11e95… running')).toBe(false)
 })

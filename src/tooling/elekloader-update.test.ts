@@ -7,7 +7,9 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { DEVICE } from '../engine/elekloader/digi-build'
 import { DEVICES, catalogChanges, describeChange, followUps, libraryCatalog, mergeCatalogOverlay, syncCatalog, verifyCatalogFolder } from '../../scripts/elekloader-update.ts'
-import { kitNotice } from '../../scripts/elekloader-vendor.ts'
+import { catalogWithKitData, kitNotice, readPinnedKitDataBytes, readVendoredElekloader, writeSiteCatalog } from '../../scripts/elekloader-vendor.ts'
+import { checkModuleKitData } from '../../scripts/module-doctor-kit-data.ts'
+import { parseCatalog } from '../engine/elektron/builder-catalog'
 
 const sha = (data: Uint8Array) => createHash('sha256').update(data).digest('hex')
 const text = (value: string) => new TextEncoder().encode(value)
@@ -32,6 +34,96 @@ describe('the elekloader update', () => {
       await expect(syncCatalog(catalog, folder, ['digitakt-mk1'], async () => other)).rejects.toThrow('is not the file the catalog pins')
       writeFileSync(join(folder, 'stray.elemod'), data)
       expect(() => verifyCatalogFolder(folder)).toThrow('not in the catalog: stray.elemod')
+    } finally { rmSync(folder, { recursive: true, force: true }) }
+  })
+  it('derives Digitone II Kit bytes from the pinned descriptor', () => {
+    const folder = mkdtempSync(join(tmpdir(), 'modwerk-dn2-kit-'))
+    try {
+      const target = { device: 'digitone-mk2', os: '1.12', syx_sha256: '7e5b8a733d4ab1fdf7e5d22757f7d8eddaa3cbf71d0858874a791844c02ceb35' }
+      const id = 'voices', version = '1.0', file = id + '.elemod'
+      const sections = { '.run': { parts: [['hex', '00000001000001400000000000000000']] } }
+      const contribute = [{ to: 'core_kitdata', data: '00000000', relocs: [[0, 'abs32', 'sec:.run', 0]] }]
+      const data = text(JSON.stringify({ elemod: 2, id, version, target, sections, contribute }))
+      writeFileSync(join(folder, file), data)
+      const pin = { file, sha256: sha(data), id, version, device: target.device, os: target.os, kitDataBytes: 0 }
+      const { catalog } = catalogWithKitData({ revision: 'pins', cores: [], mods: [pin] }, folder)
+      expect(catalog.mods[0].kitDataBytes).toBe(320)
+    } finally { rmSync(folder, { recursive: true, force: true }) }
+  })
+  it('keeps verified zero distinct from an unknown package Kit size', () => {
+    const folder = mkdtempSync(join(tmpdir(), 'modwerk-kit-sizes-'))
+    try {
+      const target = { device: 'digitakt-mk2', os: '1.17', syx_sha256: '26c22f6652625ac2cfd47f7ee970d388ed8b6427dae3563c0a6a2f2d334350d5' }
+      const version = '1.0', sections = { '.run': { parts: [['hex', '4e75']] } }
+      const mods = [[], [{ to: 'core_kitdata', data: '00000000', relocs: [[0, 'abs32', 'sym:external_kit', 0]] }]].map((contribute, index) => {
+        const id = index === 0 ? 'zero' : 'unknown', file = id + '.elemod'
+        const data = text(JSON.stringify({ elemod: 2, id, version, target, sections, contribute }))
+        writeFileSync(join(folder, file), data)
+        return { id, file, sha256: sha(data), version, device: target.device, os: target.os, kitDataBytes: 999 }
+      })
+      const { catalog } = catalogWithKitData({ revision: 'pins', cores: [], mods }, folder)
+      expect(catalog.revision).toBe('pins')
+      expect(catalog.mods.map(pin => pin.kitDataBytes)).toEqual([0, null])
+      writeFileSync(join(folder, mods[0].file), 'changed')
+      expect(() => catalogWithKitData({ revision: 'pins', cores: [], mods }, folder)).toThrow('not the pinned file')
+    } finally { rmSync(folder, { recursive: true, force: true }) }
+  })
+  it('derives each Rytm core and package\'s storage bits per scope from the pinned file, null when it cannot be read', () => {
+    const folder = mkdtempSync(join(tmpdir(), 'modwerk-storage-bits-'))
+    try {
+      const target = { device: 'analog-rytm-mk2', os: '1.74', syx_sha256: 'cb0f99d620edde994fb860c0e79cc2464e427d06882828cfdfb00fc53700e123' }
+      const sections = { '.run': { parts: [['hex', '4e75']] } }
+      const storage = [{ sym: 'a_cfg', scope: 'sound', bits: 16 }, { sym: 'a_more', scope: 'sound', bits: 4 }, { sym: 'a_kit', scope: 'kit', bits: 7 }]
+      const write = (id: string, body: string) => { writeFileSync(join(folder, id + '.elemod'), body); return { id, file: id + '.elemod', sha256: sha(text(body)), version: '1.0', device: target.device, os: target.os } }
+      const used = write('used', JSON.stringify({ elemod: 2, id: 'used', version: '1.0', target, sections, storage }))
+      const none = write('none', JSON.stringify({ elemod: 2, id: 'none', version: '1.0', target, sections }))
+      const broken = write('broken', 'not json')
+      const { catalog } = catalogWithKitData({ revision: 'pins', cores: [none], mods: [used, broken, { ...used, file: 'absent.elemod' }] }, folder)
+      expect(catalog.cores.map(pin => pin.storageBits)).toEqual([{}])
+      expect(catalog.mods.map(pin => pin.storageBits)).toEqual([{ sound: 20, kit: 7 }, null, null])
+    } finally { rmSync(folder, { recursive: true, force: true }) }
+  })
+  it('reports a missing Digitakt II Kit package by filename and rejects a wrong SHA', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'modwerk-kit-pin-'))
+    try {
+      const vendor = join(root, 'vendor/elekloader'), folder = join(vendor, 'catalog')
+      const imports = join(root, 'sdk/imports')
+      mkdirSync(folder, { recursive: true })
+      mkdirSync(imports, { recursive: true })
+      const upstream = JSON.stringify({ schema: 1, kind: 'elekloader-catalog', revision: 'test', cores: [], mods: [] })
+      writeFileSync(join(vendor, 'README.md'), '')
+      writeFileSync(join(vendor, 'upstream-catalog.json'), upstream)
+      writeFileSync(join(vendor, 'elekloader.lock.json'), JSON.stringify({
+        schema: 1, kind: 'elekloader-kit-lock', catalog: { revision: 'test', sha256: sha(text(upstream)) },
+      }))
+      const file = 'test-dt2-kit-1.0-os1.17.elemod'
+      const pin = {
+        file, sha256: sha(text('original bytes')), id: 'test-dt2-kit', version: '1.0', device: 'digitakt-mk2', os: '1.17',
+        license: 'MIT', source: { repo: 'test/fixtures', tag: 'v1.0' }, title: 'Test Kit', requires: [], conflicts: [],
+      }
+      writeFileSync(join(imports, 'elekloader-test-dt2-kit.json'), JSON.stringify({
+        schema: 1, kind: 'elekloader-catalog', revision: 'test', cores: [], mods: [pin],
+      }))
+
+      writeSiteCatalog(root)
+      const generated = parseCatalog(JSON.parse(readFileSync(join(folder, 'catalog.json'), 'utf8')))
+      expect(generated.mods).toEqual([{ ...pin, kitDataBytes: null }])
+      const failure = await readVendoredElekloader(root).catch((error: unknown) => error)
+      expect(failure).toEqual(new Error('Vendored elekloader differs from its lock:\nmissing: ' + file))
+      if (failure instanceof Error) console.log(failure.message)
+
+      writeFileSync(join(folder, file), 'different bytes')
+      expect(() => writeSiteCatalog(root)).toThrow(new Error('not the pinned file: ' + file))
+      await expect(readVendoredElekloader(root)).rejects.toThrow(new Error('not the pinned file: ' + file))
+    } finally { rmSync(root, { recursive: true, force: true }) }
+  })
+  it('propagates filesystem errors other than a missing pinned Kit package', () => {
+    const folder = mkdtempSync(join(tmpdir(), 'modwerk-kit-directory-'))
+    try {
+      const file = 'directory.elemod'
+      mkdirSync(join(folder, file))
+      expect(() => readPinnedKitDataBytes(folder, { file, sha256: '0'.repeat(64) }))
+        .toThrow(expect.objectContaining({ code: 'EISDIR' }))
     } finally { rmSync(folder, { recursive: true, force: true }) }
   })
   it('lists what changed between two catalogs and what is left to do by hand', () => {
@@ -168,6 +260,29 @@ function identities(root: string) {
 
 // Each case runs the real CLI, up to 20 s per call: vitest's 5 s default timed out on loaded CI runners.
 describe('elekloader update CLI', { timeout: 60_000 }, () => {
+  it('reports Euclidean Scale Kit bytes and the Module Doctor mismatch', () => {
+    const root = fixture()
+    try {
+      const recordPath = 'sdk/imports/elekloader-euclidean-scale-2026-11-17.json'
+      const record = parseCatalog(JSON.parse(readFileSync(join(root, recordPath), 'utf8')))
+      const source = record.mods.find(pin => pin.version === '0.2.0-experimental')!
+      const result = update(root, ['--overlay', recordPath])
+      expect(result.status, result.stderr).toBe(0)
+      const folder = join(root, 'vendor/elekloader/catalog')
+      const catalog = parseCatalog(JSON.parse(readFileSync(join(folder, 'catalog.json'), 'utf8')))
+      const pin = catalog.mods.find(pin => pin.file === source.file)!
+      expect(pin).toMatchObject({ sha256: source.sha256, version: '0.2.0-experimental', kitDataBytes: 64 })
+      const manifest = JSON.parse(readFileSync(join(ROOT, 'sdk/digitakt-ii/modules/euclidean-scale/modwerk.module.json'), 'utf8'))
+      const mismatch = { ...manifest, version: pin.version, resources: { ...manifest.resources, kitDataBytes: 60 } }
+      const verdict = checkModuleKitData(folder, pin, mismatch.resources.kitDataBytes)
+      expect(verdict).toEqual({
+        state: 'fail', name: 'kit data',
+        detail: 'Euclidean Scale 0.2.0-experimental (OS 1.17): manifest declares 60 bytes, package uses 64 bytes',
+      })
+      console.log('Euclidean Scale 0.2.0-experimental: 64 Kit bytes in the catalog')
+      console.log('Module Doctor: ' + verdict.detail)
+    } finally { rmSync(root, { recursive: true, force: true }) }
+  })
   it('keeps an identical catalog update unchanged', () => {
     const root = fixture()
     try {

@@ -11,7 +11,9 @@ const dev = (...args) => spawnSync(process.execPath, ['scripts/module-dev.mjs', 
 const python = pythonCommand()
 // The builds need what CI's quick check does not install: Elekloader's checkout (npm run upstream:tools) and Octabam's dsp_asm.
 const upstream = join(homedir(), '.cache/modwerk-upstream')
-const tools = existsSync(join(upstream, 'elekloader/elekloader')) && existsSync(process.env.ELEKLOADER_DSP_ASM ?? join(upstream, 'octabam/vendor/dsp56300/build/source/dsp_host/dsp_asm'))
+// The tools in ~/.cache/modwerk-upstream can be a Linux build (made under WSL into the Windows home), which Windows cannot run.
+const runsHere = path => existsSync(path) && !(process.platform === 'win32' && readFileSync(path).subarray(0, 4).toString('latin1') === '\x7fELF')
+const tools = existsSync(join(upstream, 'elekloader/elekloader')) && runsHere(process.env.ELEKLOADER_DSP_ASM ?? join(upstream, 'octabam/vendor/dsp56300/build/source/dsp_host/dsp_asm'))
 const published = id => JSON.parse(readFileSync(join(root, 'src/engine/assets/octatrack-module-packages.json'), 'utf8')).packages.find(row => row.id === id)
 
 describe('module:dev', () => {
@@ -83,7 +85,7 @@ describe('module:dev', () => {
     expect(nameless.status).toBe(2)
     expect(nameless.stderr).toContain('--pick T1:FX2:NAME')
     const device = (...args) => spawnSync(process.execPath, ['scripts/device.mjs', ...args, '--socket', join(tmpdir(), 'absent.sock')], { cwd: root, encoding: 'utf8' })
-    expect(device('try', 'x.mwrm', '--pick', 'T1:FX3:A').status).toBe(2)
+    expect(device('test', 'x.mwrm', '--pick', 'T1:FX3:A').status).toBe(2)
     expect(device('status', '--pick', 'T1:FX2:A').status).toBe(2)
   })
 
@@ -100,7 +102,7 @@ describe('module:dev', () => {
       expect(result.status, result.stderr).toBe(0)
       const lines = result.stdout.trim().split('\n')
       expect(lines[0]).toBe('Built ' + out)
-      expect(lines.at(-1)).toBe('device ' + JSON.stringify(['try', out, '--seconds', '5', '--pick', 'T1:FX2:Mini Verb']))
+      expect(lines.at(-1)).toBe('device ' + JSON.stringify(['test', out, '--seconds', '5', '--pick', 'T1:FX2:Mini Verb']))
     } finally { rmSync(stubs, { recursive: true, force: true }) }
   }, 60_000)
 })

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""scripts/octatrack-clicks.py refuses a take it cannot judge: short, not the length asked for, or all zeros."""
+"""scripts/octatrack-clicks.py refuses a take it cannot judge: short, not the length asked for, all zeros, or a channel with no sound."""
 import importlib.util, unittest
 from pathlib import Path
 
@@ -31,6 +31,12 @@ class IncompleteTake(unittest.TestCase):
 
     def test_names_the_microphone_permission_for_zeros(self):
         self.assertIn('microphone access', self.clicks.incomplete(self.take(3, 0.0), 44100, 3))
+
+    def test_refuses_a_channel_with_no_sound(self):
+        take = self.take(3)
+        take[:, 2:] = 0.00001  # CUE: a track with no sample, under an effect
+        self.assertIsNone(self.clicks.silent(take, [0, 1]))
+        self.assertIn('channel 2,3 holds no sound', self.clicks.silent(take, [2, 3]))
 
 
 if __name__ == '__main__':

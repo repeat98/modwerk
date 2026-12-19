@@ -74,6 +74,25 @@ describe('module library discovery', () => {
     expect(document.activeElement).toBe(type)
   })
 
+  it('keeps the category menu open when a click moves focus to nothing, as Safari does on a link (#2833)', async () => {
+    const categoryNav = createElement('nav', { 'aria-label': 'Module library' }, createElement('a', { href: '#effects' }, 'Effects'), createElement('a', { href: '#machines' }, 'Machines'))
+    await act(() => root.render(createElement(MachineLibrary, { ...library, categoryNav })))
+    const toggle = container.querySelector<HTMLButtonElement>('.catalog-command')!
+    const panel = container.querySelector<HTMLDivElement>('.catalog-filter-panel')!
+    await click(toggle)
+    expect(panel.hidden).toBe(false)
+    // Safari's mousedown on the second link blurs the first and focuses nothing.
+    await act(() => { (document.activeElement as HTMLElement).blur() })
+    expect(panel.hidden).toBe(false)
+    await click(panel.querySelectorAll('a')[1])
+    expect(panel.hidden).toBe(true)
+    // Focus moving to an element outside still closes it.
+    await click(toggle)
+    const type = container.querySelector<HTMLSelectElement>('.catalog-sort-group select')!
+    await act(() => { type.focus() })
+    expect(panel.hidden).toBe(true)
+  })
+
   it.each([
     { buildHref: '#digitakt/configuration', buildLabel: 'Build firmware for Digitakt', buildText: undefined },
     { buildHref: '#zoom-ms-70cdr/pedal/set', buildLabel: 'Open your MS-70CDR and sync your set to it', buildText: 'Your MS-70CDR' },
@@ -176,5 +195,13 @@ describe('live library selection details', () => {
     await render(['euclidean', 'digistring'])
     expect(summary.textContent).toBe('Selection details')
     expect(details.textContent).toContain('All stock FX kept')
+  })
+
+  it('opens a Digitakt II set on its page, the beta gate without beta access, not on the old build page', async () => {
+    const set = newConfiguration('Beats', ['track-names'], false, undefined, 'digitakt-ii')
+    await act(() => root.render(createElement(LibrarySelection, { sets: [set], betaAccess: false })))
+    expect(container.querySelector('a.selection-widget')?.getAttribute('href')).toBe('#digitakt-ii/set')
+    await act(() => root.render(createElement(LibrarySelection, { sets: [set], betaAccess: false, collapsible: true })))
+    expect(container.querySelector('.library-selection-device a')?.getAttribute('href')).toBe('#digitakt-ii/set')
   })
 })
