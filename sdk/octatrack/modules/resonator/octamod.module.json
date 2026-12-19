@@ -321,7 +321,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "verify.py passes in dsp_host (47 gates: pitch, chords, Colundi, scale, bodies, decay, silence, MIX at constant power, the soft clip's alias, split, dirty state); perf:audit passes at 0.79 of SPRING REV's worst; npm run test:procedure steps 1-10 passed twice on the owner's MKII (24 Nov 2026) with the by-hand checks and edge cases in TESTING.md.",
+    "summary": "verify.py passes in dsp_host (47 gates: pitch, chords, Colundi, scale, bodies, decay, silence, MIX at constant power, the soft clip's alias, split, dirty state); perf:audit passes at 0.81 of SPRING REV's worst; npm run test:procedure steps 1-10 passed twice on 0.1.0 on the owner's MKII (24 Nov 2026) with the by-hand checks and edge cases in TESTING.md; 0.1.1 has not run on a unit yet.",
     "hardwareStatus": "reported",
     "evidenceRevision": "2a622a8f5cad8e0010b161944651fdc07dfdb0d4",
     "gates": [
