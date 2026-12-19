@@ -8,9 +8,16 @@
   "author": {
     "github": "repeat98",
     "name": "Jannik Aßfalg",
+    "contributors": [
+      {
+        "github": "yvesrosius",
+        "name": "Yves Rosius"
+      }
+    ],
     "credits": [
       "Jannik Aßfalg",
-      "octabam: Sam Banks; additional source attribution in SDK THIRD_PARTY.md"
+      "octabam: Sam Banks; additional source attribution in SDK THIRD_PARTY.md",
+      "Yves Rosius (yvesrosius): the three DSP speed-ups in filter.asm (one lua for the frame advance, the input taken from its register, three short immediates), from octabam (commits c58a9288, 358517b1 and 07441326, November 2026; MIT, (c) 2026 Sam Banks)."
     ]
   },
   "nativeManifest": "manifest.py",
