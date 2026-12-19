@@ -35,6 +35,12 @@ export const BASE_HISTORY: Record<BaseMachineId, [BaseRelease, ...BaseRelease[]]
   ],
   octatrack: [
     {
+      version: '0.8.9', title: 'Missing modules never names one your project did not use', note: '2026-12-19-octatrack-missing-unknown-fx',
+      changes: [
+        { area: 'Missing modules', detail: 'An effect slot whose module your project never recorded reads UNKNOWN FX and its number, not a module you never installed. The site offers nothing to add for it.' },
+      ],
+    },
+    {
       version: '0.8.8', title: 'Send longer MIDI bursts and try effects again after Undo', note: '2026-12-18-octatrack-usb-midi',
       changes: [
         { area: 'USB MIDI', detail: 'Longer bursts can queue while the previous send finishes. Incoming notes arriving at the same time stay in order.' },
