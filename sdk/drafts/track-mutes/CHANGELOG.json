@@ -1,0 +1,26 @@
+[
+  {
+    "version": "0.2.1-experimental",
+    "date": "2026-12-14",
+    "changes": [
+      "Fixed: with TRACK MUTES ON, FUNC+T wrote the track number over the current Part, so T5-T8 selected a Part that does not exist and T1-T4 could switch the Part. It also gave the sample editor two values from the wrong table. FUNC+T now selects through the stock function.",
+      "Fixed: FUNC+double-tap T opens the sample list the way stock does. With the audio editor open it closes the editor instead of opening the list over it.",
+      "Likely behind the freezes seen on one MKII on 14 December 2026, not proven. One clean 20-minute trial on that unit, where the Kit stayed the same after FUNC+T1-T8, then kept and loaded after a power cycle. Do not use 0.2.0 or older with TRACK MUTES ON."
+    ]
+  },
+  {
+    "version": "0.2.0-experimental",
+    "date": "2026-12-11",
+    "changes": [
+      "TRACK MUTES moves from PERSONALIZE to PROJ > MODWERK > SETTINGS as one ot_settings record (OFF/ON, default OFF). The base keeps the choice through a power cycle, so the PERSONALIZE table growth and the row-count poke are removed and the Mute Modes conflict is dropped.",
+      "Ships as a USB package for the Modwerk base. The T, FUNC+T, QUICK MUTE and FUNC+REC handlers are unchanged from 0.1.33. Not yet run on a unit."
+    ]
+  },
+  {
+    "version": "0.1.33-experimental",
+    "date": "2026-11-02",
+    "changes": [
+      "PERSONALIZE TRACK MUTES checkbox: ticked, T1-T8 mute and unmute and FUNC+T selects the track. Card build only; superseded by 0.2.0."
+    ]
+  }
+]
