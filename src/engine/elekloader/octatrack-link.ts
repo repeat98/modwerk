@@ -214,8 +214,9 @@ const NOT_SAVED = 'The Octatrack couldn’t save your last change to its card ye
  * base only finishes while stopped. The loader's own text ("still loading module code. Try again in a moment") sent both
  * into the same refusal again. */
 const STILL_SAVING = 'The Octatrack is still saving your last change to its card, or loading module code, so nothing changed. Press STOP on the Octatrack and wait until Status shows “Saved and checked”, then sync again.'
-/** Refusal 5 while the MWVS status shows no card save pending, or can't be read: in the field (#3021, December 2026) it
- * came with nothing to save, lasted minutes and cleared only after a power cycle, so STOP and waiting sent no one on. */
+/** Refusal 5 past whenStopped's wait while MWVS shows no card save pending, or can't be read. A loader left mid-change
+ * stayed busy until a power cycle (docs/OCTATRACK_BETA_TEST_PLAN.md findings 64 and 66); the refusal alone can't say
+ * whether a save holds it (#3021). */
 const BUSY_NOT_SAVING = 'The Octatrack answered that it’s busy, so nothing changed. Waiting doesn’t clear this: save your project, switch the Octatrack off and on, then sync again.'
 /** From the second sync in a row that stopped while sending: retrying failed 61 of 64 times (20-27 November 2026, #1596),
  * and the card file takes the same set there without USB. */
