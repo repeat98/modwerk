@@ -2,9 +2,60 @@
 
 Software results below ran in the DSP emulator (dsp_host, from the octabam checkout `npm run upstream:tools` keeps) on the source of this commit. Unit results are labelled with their build.
 
-## On the unit
+## Test procedure on the unit, 19 December 2026 (0.1.1)
 
-**0.1.1 has not run on a unit yet.** Its USB package, `public/octatrack-modules/resonator/0.1.1-experimental.mwrm` (SHA-256 `e2ff22f7806cc1b3a7278a7f756c8e976e6cf10ec7876a46ca2834a6a90816e6`, 8,460 bytes, 91 state words, `--cycles 256 --cycles-kind executed`), was built by `npm run octatrack:module-packages` from the 0.1.1 source and `-- --check` rebuilds it byte for byte. Every unit result below is on 0.1.0 builds, whose DSP code differs (1,511 words against 1,540, 89 state words against 91), so none of it covers the 0.1.1 package.
+The package: `public/octatrack-modules/resonator/0.1.1-experimental.mwrm`, SHA-256 `e2ff22f7806cc1b3a7278a7f756c8e976e6cf10ec7876a46ca2834a6a90816e6` (8,460 bytes, 1,540 DSP words, 91 state words, `--cycles 256 --cycles-kind executed`). `npm run octatrack:module-packages` built it from the 0.1.1 source, and `-- --check` rebuilds it byte for byte.
+
+The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin `0710d272` of Modwerk base 0.8.8, project Dev17, bank C: Part 1 equal to its saved copy, C01 the medium pattern, C02 the empty one. Nothing was installed at the start.
+
+**Revision `14f30d7a2`, package `e2ff22f7806c`:** `npm run test:procedure -- resonator --package public/octatrack-modules/resonator/0.1.1-experimental.mwrm --no-emulator --scene 'C01, Part 1, stopped'`, 546 s, steps 1 to 4 and 6 to 10 passed. The checkout had one uncommitted change during the run, in a development script outside the module; the module's source and package were as committed.
+
+| # | Step | Result |
+|---|---|---|
+| 1 | Software checks | passed (`module:doctor --procedure resonator`) |
+| 2 | Beside every other module | passed (`modules:compat -- resonator`) |
+| 3 | Name the build | passed |
+| 4 | DSP cost model | passed (`cycle-scan check`) |
+| 5 | Emulator rehearsal | not run: left out (`--no-emulator`) |
+| 6 | Read the unit | passed: twin `0710d272`, nothing installed, Part 1 on C01 equal to its saved copy |
+| 7 | Scripted unit pass | passed: self-test with it installed (CPU peak 55.8 %, longest frame 386 us); alone on FX2 of T1 and T5 admitted in 117 and 116 ms (peaks 496 and 542 per mille of a frame); all eight at once while playing admitted (CPU 56.7 %, core peaks 733 and 774 per mille); 12 of 12 Part switches ran their own effects within 3 s; the inventory as before. One note, below |
+| 8 | Soak | passed: 2,400 operations in 122 s, no crash, stall, freeze or skipped track; Part 1 reloaded afterwards, equal to its saved copy. Below |
+| 9 | Cost on the unit | passed, below |
+| 10 | Put back | passed: the inventory empty, Part 1 on C01 equal to its saved copy |
+| 11 | By hand | the captures below |
+| 12 | Owner's stage | to do: listening |
+
+**Step 7's note.** The trial ended with the verdict "note … the CPU meter over its limit" and "no fault logged", then rolled back cleanly. The base logged the CPU meter above its limit (stamped 1,645 s after boot); it logged no crash, stall or fault. The log does not say which of the step's cases it came in. The step's own CPU readings were 43.2 % with one instance and 56.7 % with all eight playing.
+
+**Step 8, the soak.** `octatrack-soak.mjs --seconds 120 --programs 32-35`, seed 1875541644: 2,400 operations at 20 a second, among them 717 program changes and 244 bursts of them on channel 1, knob moves, the crossfader, scenes, mutes, levels, starts and stops. Its own count of pattern changes read 0, so it shows no pattern change. Resonator was installed but on no slot: the soak picks no effect. The unit answered in 12 ms (median), 22 ms at most; CPU at most 53.2 %.
+
+Step 9, `device:price` on T1 FX2, C01, Part 1, three readings of 8 s a state:
+
+| | Frame interrupt | CPU meter | DSP T1-4 | DSP T5-8 |
+|---|---|---|---|---|
+| Before | 39.8 % (longest 85.8 %) | 55.5 % | 40.3 % | 45.5 % |
+| Installed, used nowhere | +0 | -0.1 | +0 | -0.1 |
+| On T1 FX2 | +0 | +0.1 | +8.0 (peak +8.0) | +0 (peak +0.1) |
+
+Curve on T1, T3, T6 and T7: the longest frame moved -2.4, +4, -2.3 and -1.5 points, so the tool reads rest 0, first 4, each 0 (`evidence/frame-cost.json`). The longest frame scattered by up to 5.4 points between readings at rest, more than any of these steps, and the mean frame interrupt did not move: the work is on the DSP. Admission: alone on the empty pattern admitted (longest frame 40.3 %), on the medium one admitted (85.6 %), no dropped render, no stall.
+
+### By hand, 19 December 2026 (0.1.1)
+
+In a separate timed RAM trial of the same package, on track 2 at pattern C04: the FX1 SETUP effect chooser with the cursor on Resonator, the FX1 main page and the FX1 SETUP page, captured from the LCD over USB (`media/`, `media/capture.json`). The chooser and setup captures are byte-identical to 0.1.0's; the main page differs only in the project tempo (134.0).
+
+### Not tested on 0.1.1
+
+- **Listening.** Nobody has listened to 0.1.1 on a unit yet. The crackle while MIX moves is fixed by the ring's gain glide; only verify.py's emulator gate confirms it ("a moving MIX (0-40, one step a block) makes no step at the block's edge"). The owner's listening is still to come.
+- **Audio over USB.** Not recorded: this development twin offers no USB audio.
+- **MIX moved by an LFO, a scene or the crossfader** on the unit.
+- **Two instances on one track, a Part and project save and reload, a Keep and a power cycle.**
+- **Resonator in use during a soak, and pattern changes:** the soak above ran with it on no slot and counted no pattern change.
+- **The emulator rehearsal** (step 5).
+- **MKI:** no MKI here.
+
+## Earlier trials on the unit (0.1.0 drafts)
+
+Every unit result from here to "Stock flows" is on 0.1.0 builds, whose DSP code differs (1,511 words against 1,540, 89 state words against 91), so none of it covers the 0.1.1 package.
 
 The owner's Octatrack, OS 1.40C, Modwerk base e11525835106699a, 23 November 2026, each a RAM trial over USB (`npm run module:dev`), rolled back at the end:
 
@@ -16,7 +67,7 @@ The owner's Octatrack, OS 1.40C, Modwerk base e11525835106699a, 23 November 2026
 
 The "refusals" figure a trial prints is word 4 of the base's USB diagnostics: vendor requests the link refused, which grows with the tools' own traffic (it read 15,087 to 22,410 through the 24 November session), not a module refusal. The panel showed stepped knobs as numbers in a development package then; it shows their words now.
 
-## Test procedure on the unit, 24 November 2026
+## Test procedure on the unit, 24 November 2026 (0.1.0)
 
 The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin `8fd6d456` of base 0.8.1 (built from `9d5aec73a` with the beta base's flags and `--dev`), project Dev17, bank C: picks on the empty C02, readings on C04 at 126 BPM (trigs on steps 1/5/9/13 of T1-T4, T6, T7; T2 and T4 play samples), Part 1 equal to its saved copy, the scene Tape Echo 0.1.9's frame cost was read on. The package declares its measured cost (`npm run module:dev -- resonator --build-only --cycles 256 --cycles-kind executed --state 89`); a draft built with the builder's placeholder of 600 modeled cycles is refused at verify (loader refusal 6).
 
@@ -81,7 +132,7 @@ The trial ended with the verdict "no crash, stall, freeze or skipped track logge
 
 Left for the owner at the unit: how it sounds and plays (chords, bodies, Colundi, TONE), the locked chords and the scenes by ear, two instances with different settings, MIDI, and a Part save and reload, a project save and reload, and the Keep with a power cycle: what survives.
 
-### Release run: device:qualify, 24 November 2026
+### Release run: device:qualify, 24 November 2026 (0.1.0)
 
 `npm run device:qualify -- --keeps-ok public/octatrack-modules/resonator/0.1.0-experimental.mwrm` on the same unit, twin and scene: the release package, SHA-256 `16600fb3681f45e8c2708f4f69da1befe24df696b5e0c4f868bd0eb891eb0fb5`, which `npm run octatrack:module-packages` rebuilt byte for byte from the listed source, so every unit result above is on these exact bytes. Each install and removal Kept. Alone on FX2 of T1 and T5 admitted in 120 and 119 ms (peaks 415 and 495 per mille of a frame); all eight at once while playing admitted (CPU 55.5 %, core peaks 722 and 762 per mille); 12 of 12 Part switches; passed, no failures.
 
@@ -91,7 +142,7 @@ The owner waived the hands-on stage (step 12) for this version on 24 November 20
 
 ## Stock flows
 
-The module patches no stock code and claims no keys or screens. The effect chooser, parameter locks, scenes and Part switches ran on the unit (above); Part and project saves are the owner's stage.
+The module patches no stock code and claims no keys or screens. On 0.1.1 the effect chooser and Part switches ran on the unit; parameter locks and scenes ran on 0.1.0 (above). Part and project saves are the owner's stage.
 
 ## Render gate (verify.py)
 
@@ -222,7 +273,7 @@ The stock figures reproduce `benchmark_stock_dsp.py` on the owner's OS 1.40C exa
 
 ## Memory
 
-0.1.1, from the native card build (`build_bus` on OS 1.40C, Resonator in the space of SPRING REV and PLATE REV: 1,540 of 1,657 words on each payload, 117 free; 0.1.0: 1,511, 146 free), reconciled with the build map; `tests.qualification.memory` lists the same regions.
+0.1.1, from the native card build (`build_bus` on OS 1.40C, Resonator in the space of SPRING REV and PLATE REV: 1,540 of 1,657 words on each payload, 117 free; 0.1.0: 1,511, 146 free), reconciled with the build map. `tests.qualification.memory` lists the USB package's regions instead (after the table).
 
 | Region | Space | Size | Scope |
 |---|---|---|---|
@@ -233,4 +284,6 @@ The stock figures reproduce `benchmark_stock_dsp.py` on the owner's OS 1.40C exa
 | System stack: three entries of two words on each core (a `bsr` into the Colundi search and its `do`) | DSP X | 12 words (36 bytes) | shared |
 | Cloned FX descriptor (416 bytes), five label formatters for CHRD, COLUN, TYPE, VOIC and SCALE (1,372 bytes) and the wide-dial helper (116 bytes) | ColdFire flash | 1,904 bytes | shared |
 
-768 bytes per instance, 11,180 shared, 17,324 for the eight instances the slots allow (0.1.0: 11,006 and 17,150). No allocator buffer, no Y memory, no scratch outside r7, no ColdFire code per frame. The USB package (764 bytes of code and data, no bss) replaces the card build's ColdFire share and is not counted on top. DSP sizes are logical 24-bit words.
+768 bytes per instance, 11,180 shared, 17,324 for the eight instances the slots allow (0.1.0: 11,006 and 17,150). No allocator buffer, no Y memory, no scratch outside r7, no ColdFire code per frame. DSP sizes are logical 24-bit words.
+
+The USB package `e2ff22f7`'s header gives 1,540 program words a core, 91 state words an instance and 2,204 bytes of ColdFire code and data, no bss: 273 bytes per instance, 6,824 shared, 9,008 for eight instances. These are the figures `tests.qualification.memory` records. The package replaces the card build's ColdFire share and is not counted on top of the table; the X block's unused rest and the stack are as in the table.
