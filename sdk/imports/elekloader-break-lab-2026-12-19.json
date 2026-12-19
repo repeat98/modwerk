@@ -7,7 +7,7 @@
   "mods": [
     {
       "file": "break-lab-0.1.0-experimental-os1.54.elemod",
-      "sha256": "cb7830f1833571b0fa8afe4572bbad7c97153dbaf1f267f1e4e361a7df9c8c8c",
+      "sha256": "a73f9c2186100e999122df32d1d8a438bc03afdf7fb9e8a2683e32a899da5be4",
       "id": "break-lab",
       "version": "0.1.0-experimental",
       "device": "digitakt-mk1",
@@ -15,7 +15,7 @@
       "license": "GPL-3.0-or-later",
       "source": {
         "repo": "repeat98/modwerk",
-        "commit": "85ea2dda01517d942006bc9496fca77340b9129e",
+        "commit": "7682f3807880006c4afdc4c3ed2c98a8d9de98a4",
         "path": "sdk/imports/packages/break-lab/break-lab-0.1.0-experimental-os1.54.elemod"
       },
       "title": "BREAK_LAB",
@@ -26,7 +26,7 @@
       "category": "Playback",
       "author": "ThrowingSnow",
       "needs_core": "4.4",
-      "on_unit": "The author ran builds FV08 and FV09 on a Digitakt 1, OS 1.54, with the Modwerk base and MIDI FX (2026-12-19): eight sliced tracks on RAND play cleanly, ORDER counts up, REV counts down, FREEZE repeats, the SETTINGS row switch works; see TESTING.md."
+      "on_unit": "The author ran builds FV08 and FV09 on a Digitakt 1, OS 1.54, with the Modwerk base and MIDI FX (2026-12-19): eight sliced tracks on RAND play cleanly, ORDER counts up, REV counts down, FREEZE repeats, the SETTINGS row switch works. The FUNC and YES give-back in this package ran in digiemu only (FV10); see TESTING.md."
     }
   ]
 }
