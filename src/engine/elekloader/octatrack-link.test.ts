@@ -562,12 +562,20 @@ describe('sending a module', () => {
     expect(named('A', 'B', 'C', 'D', 'E')).toBe(' Look for A, B, C, D, or E on the tracks.')
     expect(named('A', 'B', 'C', 'D', 'E', 'F')).toBe(' Look for A, B, C, D, or 2 more on the tracks.')
   })
-  it('names the pending card save when the unit stays busy past the wait (refusal 5)', async () => {
+  it('names the pending card save when the unit stays busy past the wait only while it reports one (refusal 5)', async () => {
     const unit = fakeUnit(), link = new OctatrackLink(unit.usb, fakeSession(unit), 100)
     await link.connect()
-    unit.refusal = 5 // the last Keep's save is still pending: minutes, not a moment
+    unit.refusal = 5; unit.saving = true // the last Keep's save is still pending: minutes, not a moment
     await link.installModules('PREVIEW VOL', one)
     expect(link.getState().notice?.text).toMatch(/still saving your last change to its card.*Press STOP.*Saved and checked/)
+    // Busy with no save pending (#3021), then with the flags unreadable: only a power cycle cleared it.
+    const advice = /^The Octatrack answered that it’s busy, so nothing changed\. Waiting doesn’t clear this: save your project, switch the Octatrack off and on, then sync again\./
+    unit.saving = false; unit.status = true
+    await link.installModules('PREVIEW VOL', one)
+    expect(link.getState().notice?.text).toMatch(advice)
+    unit.status = false
+    await link.installModules('PREVIEW VOL', one)
+    expect(link.getState().notice?.text).toMatch(advice)
   })
   it('offers the card file from the second sync in a row that stops while sending, until one is refused or kept', async () => {
     const unit = fakeUnit(), base = fakeSession(unit)
