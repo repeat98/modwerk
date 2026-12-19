@@ -56,6 +56,6 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   if (!missing.length) { console.log(`Hosted: all ${required.length} files this checkout offers without the musician's own OS file.`); process.exit(0) }
   console.error('Not hosted yet, so the site would ask musicians for their own OS file:')
   for (const item of missing) console.error('  - ' + item.what + ' (' + item.identity.slice(0, 8) + ')')
-  console.error('\nThe owner publishes them from this checkout: npm run base:publish -- --stock OCTATRACK_OS1.40C.bin --os <each .syx> (docs/HOSTED_BASES.md).')
+  console.error('\nThe owner publishes them from this checkout: npm run base:publish -- --stock OCTATRACK_OS1.40C.bin, with --os FILE for each OS file listed of another machine (docs/HOSTED_BASES.md).')
   process.exit(1)
 }
