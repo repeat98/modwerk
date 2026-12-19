@@ -1,6 +1,6 @@
 # Resonator
 
-Version 0.1.1-experimental · by [Jannik Aßfalg](https://github.com/repeat98) · a draft; 0.1.0 and 0.1.1 passed the test procedure on one unit, and the owner listened to 0.1.1 on the unit with MIX moving: the crackle is gone.
+Version 0.1.1-experimental · by [Jannik Aßfalg](https://github.com/repeat98) · a draft; 0.1.0 and 0.1.1 passed the test procedure on one unit, and the owner listened to 0.1.1 on the unit with MIX moving and reported the crackle gone.
 
 ## Overview
 

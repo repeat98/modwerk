@@ -3926,13 +3926,13 @@
           "dsp": {
             "level": "moderate",
             "basis": "measured-comparison",
-            "rationale": "254.8 executed instructions/sample worst case with trig splits, against 314.2 for SPRING REV and 330.9 for DJ EQ (the dearest stock effect) under the same cases: 0.81 of SPRING REV. The static bound for four per core is 22,696 of 49,920 modeled cycles per 16-frame block. Chip timing is unmeasured.",
+            "rationale": "254.8 executed instructions/sample worst case with trig splits, against 314.2 for SPRING REV and 330.9 for DJ EQ (the dearest stock effect) under the same cases: 0.81 of SPRING REV. The static bound for four per core is 22,696 of 49,920 modeled cycles per 16-frame block. On the unit one instance raised its core's DSP meter by 8.0 points in three readings at the test pattern's settings; chip timing at the dearest setting is unmeasured.",
             "source": "TESTING.md"
           },
           "memory": {
             "level": "moderate",
             "basis": "source-estimate",
-            "rationale": "1,540 program words per core in two given-up stock reverbs' space, 91 used words of the 256-word X block per instance, no buffer: 768 bytes per instance, 11,180 shared.",
+            "rationale": "1,540 program words per core in two given-up stock reverbs' space, 91 used words of the 256-word X block per instance, no buffer: 273 bytes of state per instance (in a 768-byte X block) and 6,824 bytes shared for the USB package (11,180 in the native card build).",
             "source": "TESTING.md"
           }
         },
@@ -3948,7 +3948,7 @@
       },
       "tests": {
         "report": "TESTING.md",
-        "summary": "verify.py passes in dsp_host (47 gates: pitch, chords, Colundi, scale, bodies, decay, silence, MIX at constant power, the soft clip's alias, split, dirty state); perf:audit passes at 0.81 of SPRING REV's worst; on the owner's MKII npm run test:procedure passed on 0.1.1 (19 December 2026, steps 1-4 and 6-10; the emulator rehearsal left out) and twice on 0.1.0 (24 November 2026, steps 1-10), with the by-hand checks and edge cases in TESTING.md. The owner listened to 0.1.1 on the unit with MIX moving and reported the crackle gone (19 December 2026).",
+        "summary": "verify.py passes in dsp_host (47 gates: pitch, chords, Colundi, scale, bodies, decay, silence, MIX at constant power, the soft clip's alias, split, dirty state); perf:audit passes at 0.81 of SPRING REV's worst; on the owner's MKII npm run test:procedure passed on 0.1.1 (19 December 2026, steps 1-4 and 6-10; the emulator rehearsal left out) and twice on 0.1.0 (24 November 2026, steps 1-4 and 6-10), with the by-hand checks and edge cases in TESTING.md. The owner listened to 0.1.1 on the unit with MIX moving and reported the crackle gone (19 December 2026).",
         "hardwareStatus": "reported",
         "evidenceRevision": "14f30d7a21a0086f72b427f9e58b6d2dddcb318e",
         "gates": [
@@ -3990,7 +3990,7 @@
                 "parameterExtremes": "355 cycles a sample is the static union bound per 16-frame block from the assembler listing, divided by 16 and rounded up. tools/build/cycle_count.py counts the straight-line per-sample loop rzframe at 232 cycles a sample (225 in 0.1.0; the ring's mix gain now glides 1/64 a sample toward its target), x16 frames. Every code word outside the loop is charged once per call (the knob decode, TONE and MIX interpolation, the gain's snap onto its target, scale snap, Colundi search, note shift, decay interpolation and both sine/cosine paths, so every knob endpoint and branch is inside), the subroutines a main call enters twice (rzsin, rzsnap, rzlerp) twice, the 7-step Colundi search body 7 times, and 4 extra cycles for each of the 51 branches, calls, returns and do instructions on those paths: 981 per call (959 in 0.1.0). The init routine runs once and is left out. In dsp_host the same source measured at most 254.75 executed instructions a sample over 106 cases (the stock benchmark's fixed and moving knobs, a trig split at every position 1-15, the dearest settings and the corners of COLUN, VOIC, TYPE, SCALE and PTCH), under the 256 the package declares. Executed instructions, not chip cycles.",
                 "parameterModulation": "Two calls per block cover a trig split, each charged the full per-call bound: 16 x 232 + 2 x 981 = 5,674 a block, 354.6 a sample. LFOs, locks, scenes and CC reach the same knob words, which every main call decodes. The stock benchmark's moving-knob pattern with splits at 1-15 measured at most 254.75 executed instructions a sample in dsp_host. The 2 s stress run moved three LFOs on each instance and changed 15 slots every sixteenth on eight tracks: 0 clobbers, 0 hangs (evidence/performance.json).",
                 "modeSwitching": "COLUN on and off, VOIC 1-4, every TYPE (a partial TYPE leaves out takes the shorter mute path) and SCALE off or any key are branches of the same per-call code, all inside the union bound. There is no bypass state of its own: MIX 0 runs the same code. Part changes reach it as knob changes; on the unit device:test's 12 Part switches each ran their own effects within 3 s (19 December 2026).",
-                "maxLoad": "Eight instances, four per DSP core (FX2 of four tracks, or FX1 and FX2 of two): 4 x 355 = 1,420 of the 3,120 cycles a core can spend a sample (22,696 of 49,920 a block); the stock and scheduling reserve stays separate. Eight per core (FX1 and FX2 on all four tracks) would be 2,840 and also fits, but is not claimed or stress-tested. The 2 s stress run, four per core behind DJ EQ on every FX1, peaked at 2,336.3 executed instructions a sample per core for the whole chain. On the unit eight at once while playing were all admitted (CPU 56.7 %, core peaks 733 and 774 per mille of a frame). Real-chip contention and stalls are not modelled.",
+                "maxLoad": "Eight instances, four per DSP core (FX2 of four tracks, or FX1 and FX2 of two): 4 x 355 = 1,420 of the 3,120 cycles a core can spend a sample (22,696 of 49,920 a block); the stock and scheduling reserve stays separate. Eight per core (FX1 and FX2 on all four tracks) would be 2,840 and also fits, but is not claimed or stress-tested. The 2 s stress run, four per core behind DJ EQ on every FX1, peaked at 2,336.3 executed instructions a sample per core for the whole chain. On the unit eight at once while playing were all admitted (CPU 56.7 %, core peaks 733 and 774 per mille of a frame). The static bound leaves out stalls: the cycle scan's stall model reads 371 cycles a sample at the dearest setting (sdk/cycle-scan/records/resonator.json), and on the unit one instance raised its core's DSP meter by 8.0 points.",
                 "inputConditions": "The word-span bound does not depend on sample values: silence, impulses, full-scale and clipping input, long rings and the soft clip all run the same straight-line loop. The stress run's stems include full-scale squares, impulses, DC steps, noise bursts, a full-level chord and a 20 Hz-20 kHz sweep."
               },
               "report": "evidence/performance.json"
@@ -4042,7 +4042,7 @@
             "limitations": [
               "One unit and its owner's run, not an independent reviewer; the MKI was not tested.",
               "The owner's listening was one short trial with MIX moved by its knob at one setting (DCAY 67, GAIN 20); other settings and sources were not listened to.",
-              "No audio was recorded over USB, because this development twin offers no USB audio.",
+              "No audio was recorded over USB.",
               "LFO, scene and crossfader movement of MIX was not run on the unit.",
               "Two instances on one track, a Part and project save and reload, a Keep and a power cycle were not run for 0.1.1.",
               "The soak ran with Resonator installed but on no slot, and its count of pattern changes read 0.",

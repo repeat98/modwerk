@@ -23,7 +23,7 @@ The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin `0710d272` 
 | 9 | Cost on the unit | passed, below |
 | 10 | Put back | passed: the inventory empty, Part 1 on C01 equal to its saved copy |
 | 11 | By hand | the captures below |
-| 12 | Owner's stage | to do: listening |
+| 12 | Owner's stage | in part: the owner listened with MIX moved by its knob (below); the rest is under "Not tested on 0.1.1" |
 
 **Step 7's note.** The trial ended with the verdict "note … the CPU meter over its limit" and "no fault logged", then rolled back cleanly. The base logged the CPU meter above its limit (stamped 1,645 s after boot); it logged no crash, stall or fault. The log does not say which of the step's cases it came in. The step's own CPU readings were 43.2 % with one instance and 56.7 % with all eight playing.
 
@@ -41,7 +41,7 @@ Curve on T1, T3, T6 and T7: the longest frame moved -2.4, +4, -2.3 and -1.5 poin
 
 ### By hand, 19 December 2026 (0.1.1)
 
-In a separate timed RAM trial of the same package, on track 2 at pattern C04: the FX1 SETUP effect chooser with the cursor on Resonator, the FX1 main page and the FX1 SETUP page, captured from the LCD over USB (`media/`, `media/capture.json`). The chooser and setup captures are byte-identical to 0.1.0's; the main page differs only in the project tempo (134.0).
+In a separate timed RAM trial of the same package, on track 2 at pattern C04: the FX1 SETUP effect chooser with the cursor on Resonator, the FX1 main page and the FX1 SETUP page, captured from the LCD over USB (`media/`, `media/capture.json`). The chooser and setup captures are byte-identical to 0.1.0's; the main page differs in the project tempo (134.0), in the track's sample line (empty where 0.1.0's capture showed a sample name) and in one glyph of the step counter.
 
 ### The owner's listening, 19 December 2026 (0.1.1)
 
@@ -50,7 +50,7 @@ In a RAM trial of the same package on the same twin: Resonator on FX1 of track 2
 ### Not tested on 0.1.1
 
 - **Listening beyond that:** other DCAY, GAIN and TONE settings, other sources, and a Part loaded with MIX already up (the ring must not fade in from silence).
-- **Audio over USB.** Not recorded: this development twin offers no USB audio.
+- **Audio over USB.** Not recorded.
 - **MIX moved by an LFO, a scene or the crossfader** on the unit.
 - **Two instances on one track, a Part and project save and reload, a Keep and a power cycle.**
 - **Resonator in use during a soak, and pattern changes:** the soak above ran with it on no slot and counted no pattern change.
@@ -59,7 +59,7 @@ In a RAM trial of the same package on the same twin: Resonator on FX1 of track 2
 
 ## Earlier trials on the unit (0.1.0 drafts)
 
-Every unit result from here to "Stock flows" is on 0.1.0 builds, whose DSP code differs (1,511 words against 1,540, 89 state words against 91), so none of it covers the 0.1.1 package.
+Every unit result from here to "Stock flows" is on 0.1.0 builds or earlier drafts, whose DSP code differs from 0.1.1's (0.1.0: 1,511 words and 89 state words against 1,540 and 91), so none of it covers the 0.1.1 package.
 
 The owner's Octatrack, OS 1.40C, Modwerk base e11525835106699a, 23 November 2026, each a RAM trial over USB (`npm run module:dev`), rolled back at the end:
 
@@ -261,7 +261,7 @@ The same with DCAY 0, so only the soft clip is left (plan `--tail 12`), GAIN rea
 
 `npm run perf:audit -- check sdk/octatrack/modules/resonator/evidence/performance.json` passes; the record is stamped on the source it was measured on, 0.1.1-experimental, measured again on 27 November 2026 (not on a unit).
 
-- **Static bound:** `tools/build/cycle_count.py` counts the per-sample loop `rzframe` at 232 cycles a sample (225 in 0.1.0), straight-line, no branch or nested loop. Per block: 16 x 232 for the loop, plus every code word outside it charged once per call, the subroutines a main call enters twice (`rzsin`, `rzsnap`, `rzlerp`) charged twice, the seven-step Colundi search charged seven times and 4 cycles for each of its 51 branches, calls, returns and `do`s: 981 per call (959 in 0.1.0; the gain's snap adds 22 straight-line words). Two calls per block cover a trig split: 16 x 232 + 2 x 981 = 5,674 cycles a block, 22,696 for four instances on a core, against a budget of 49,920. Every knob end and branch is inside the bound: COLUN, VOIC 1-4, every TYPE and SCALE are branches of the same per-call path.
+- **Static bound:** `tools/build/cycle_count.py` counts the per-sample loop `rzframe` at 232 cycles a sample (225 in 0.1.0), straight-line, no branch or nested loop. Per block: 16 x 232 for the loop, plus every code word outside it charged once per call, the subroutines a main call enters twice (`rzsin`, `rzsnap`, `rzlerp`) charged twice, the seven-step Colundi search charged seven times and 4 cycles for each of its 51 branches, calls, returns and `do`s: 981 per call (959 in 0.1.0; the gain's snap adds 21 straight-line words and the MIX target's store one more). Two calls per block cover a trig split: 16 x 232 + 2 x 981 = 5,674 cycles a block, 22,696 for four instances on a core, against a budget of 49,920. Every knob end and branch is inside the bound: COLUN, VOIC 1-4, every TYPE and SCALE are branches of the same per-call path.
 - **Measured, matched against stock:** `benchmark_reverbs.run` as `benchmark_stock_dsp.py` runs it (one instance per core at positions 0 and 4, 4,096 blocks of 16 frames, the null stub's peak subtracted), on a private native image built from this source by `build_bus` (Resonator's 1,540 words in the space of SPRING REV and PLATE REV), through the stock benchmark's cases: fixed knobs, its moving-knob pattern and a trig split at every position 1-15, plus the dearest settings and the corners of COLUN, VOIC, TYPE, SCALE and PTCH (0, 118, 127), with and without a split: 106 cases. Executed instructions in dsp_host, not chip cycles; no stalls modelled.
 
 | Effect | Worst, with trig splits | Worst, unsplit |
@@ -288,6 +288,6 @@ The stock figures reproduce `benchmark_stock_dsp.py` on the owner's OS 1.40C exa
 | System stack: three entries of two words on each core (a `bsr` into the Colundi search and its `do`) | DSP X | 12 words (36 bytes) | shared |
 | Cloned FX descriptor (416 bytes), five label formatters for CHRD, COLUN, TYPE, VOIC and SCALE (1,372 bytes) and the wide-dial helper (116 bytes) | ColdFire flash | 1,904 bytes | shared |
 
-768 bytes per instance, 11,180 shared, 17,324 for the eight instances the slots allow (0.1.0: 11,006 and 17,150). No allocator buffer, no Y memory, no scratch outside r7, no ColdFire code per frame. DSP sizes are logical 24-bit words.
+768 bytes per instance, 11,180 shared, 17,324 for the eight instances claimed (0.1.0: 11,006 and 17,150). No allocator buffer, no Y memory, no scratch outside r7, no ColdFire code per frame. DSP sizes are logical 24-bit words.
 
 The USB package `e2ff22f7`'s header gives 1,540 program words a core, 91 state words an instance and 2,204 bytes of ColdFire code and data, no bss: 273 bytes per instance, 6,824 shared, 9,008 for eight instances. These are the figures `tests.qualification.memory` records. The package replaces the card build's ColdFire share and is not counted on top of the table; the X block's unused rest and the stack are as in the table.
