@@ -13,7 +13,7 @@ export const REMOTE_REASON_MAX = 300
 export const REMOTE_SAY_MAX = 300
 /** Largest data stage either way: one 4 KiB control transfer, as WebUSB on Windows allows. */
 export const REMOTE_TRANSFER_MAX = 4096
-/** Stage 1 is read-only; writes (trial, undo, keep) are a later, separately consented scope. */
+/** Stage 1 is read-only; writes (install or remove) are a later, separately consented scope. */
 export type RemoteScope = 'read'
 export const REMOTE_SCOPES: readonly RemoteScope[] = ['read']
 

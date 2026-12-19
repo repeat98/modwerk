@@ -1,0 +1,16 @@
+{
+  "approvedBy": "repeat98",
+  "modules": {
+    "digitakt-ii/elastic": {
+      "version": "0.1.0-experimental.4",
+      "approvedOn": "2026-12-19",
+      "packageSha256": "8e56fbd10ee44ad385db82c0b4a54fb5cd7d877bfcb36d2b2f9dbce8b92e1c5e",
+      "waived": [
+        "author-hardware",
+        "current-version-screenshots"
+      ],
+      "retainedUiVersion": "0.1.0-experimental.3",
+      "ownerStatement": "The owner asked to release this LOOP fix without a hardware test (19 December 2026): experimental.3 does not loop cleanly on the unit, and only the sound-chip player changed."
+    }
+  }
+}

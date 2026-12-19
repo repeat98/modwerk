@@ -15,7 +15,7 @@ let root: Root, container: HTMLDivElement
 const row = (id: string) => DT2_PACKAGES.find(item => item.id === id)!
 const kept = (id: string, on = true) => ({ id: row(id).module, on, live: on, sha: row(id).sha256.slice(0, 32) })
 const ready = (base = 'digitakt-ii@' + DT2_BASE_VERSION): LinkState => ({ status: 'ready', identity: { canSubmit: true, base, model: 'Digitakt II' } })
-const link = (state: LinkState) => ({ getState: () => state, subscribe: () => () => {}, start: () => () => {}, update: vi.fn(async () => {}), keep: vi.fn(async () => {}) }) as unknown as UnitLink
+const link = (state: LinkState) => ({ getState: () => state, subscribe: () => () => {}, start: () => () => {}, installModules: vi.fn(async () => {}) }) as unknown as UnitLink
 const text = () => container.textContent ?? ''
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)

@@ -156,7 +156,9 @@ record and hardware status remain in [TESTING.md](TESTING.md).
 ## Authorship and licences
 
 Euclid is by [Jannik Aßfalg (@repeat98)](https://github.com/repeat98), using
-octabam by Sam Banks. Module source retains its [MIT licence](LICENSE);
+octabam by Sam Banks. Yves Rosius wrote the three DSP speed-ups in
+`filter.asm` that 0.1.6 takes from octabam (commits c58a9288, 358517b1 and
+07441326). Module source retains its [MIT licence](LICENSE);
 see [SDK attribution](../../THIRD_PARTY.md) for component credits.
 The original UI captures have their [media rights declaration](media/LICENSE.md).
 Current captures have contributor declarations in [FX capture provenance](docs/fx-capture.md)

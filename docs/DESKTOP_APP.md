@@ -78,7 +78,7 @@ The aim: install the app, turn on Developer mode, and have everything [Your deve
 
 1. **One-click setup.** Sign in to GitHub in the browser, fork and clone (or choose an existing checkout), then a managed folder outside the repository with pinned Node 24, Python 3.12, the m68k GCC 16.2 toolchain and `dsp_asm`, each checked by hash; `npm ci`, the board login and the skills; the MCP registered with Claude Code and Codex. It replaces the setup prompt's manual steps and Docker for the dev loop.
 2. **The MCP and the bridge as one.** The app starts `frontend-mcp.mjs` from the checkout with the bridge's socket, so an agent connects with one config line and nobody starts processes by hand.
-3. **A Developer page.** The unit (status, trial, Keep or Undo, screen, keys, log), the doctor's verdict for the module being worked on and the pull request's `pr:ready` state, as buttons over the same commands an agent runs.
+3. **A Developer page.** The unit (status, install, removal, hardware checks, screen, keys, log), the doctor's verdict for the module being worked on and the pull request's `pr:ready` state, as buttons over the same commands an agent runs.
 4. **Remote debug sessions** (#725). A member consents and a maintainer reads their unit live; an app keeps that link up more reliably than a tab.
 
 What decides how far this goes:
@@ -92,7 +92,7 @@ What decides how far this goes:
 **Later**
 
 - The same USB link for Digitakt, Digitone and Rytm as their links appear.
-- Unattended long trials, and diagnostics bundles sent with consent.
+- Unattended hardware checks, and diagnostics bundles sent with consent.
 
 **iPad.** Electron does not run there, iPad browsers have no WebUSB or Web MIDI, and iPadOS gives apps no vendor USB interface. The route:
 

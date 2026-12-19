@@ -32,9 +32,9 @@ export const FAQ_ALIASES: Record<string, string> = {
   'flash-card': 'return-to-stock', 'configuration-errors': 'module-fit', 'community': 'account', 'digi-preview': 'preview',
 }
 
-const OFFICIAL_OS = 'https://www.elektron.se/wp-content/uploads/2025/03/OCTATRACK_OS1.40C_dist.zip'
-const MKII_MANUAL = 'https://www.elektron.se/wp-content/uploads/2024/09/Octatrack-MKII-User-Manual_ENG_OS1.40A_210414.pdf'
-const MKI_MANUAL = 'https://www.elektron.se/wp-content/uploads/2024/09/Octatrack-User-Manual_ENG-OS1.40A_220204.pdf'
+const OFFICIAL_OS = 'https://www.elektron.se/media/2025/03/OCTATRACK_OS1.40C_dist.zip'
+const MKII_MANUAL = 'https://www.elektron.se/media/2024/09/Octatrack-MKII-User-Manual_ENG_OS1.40A_210414.pdf'
+const MKI_MANUAL = 'https://www.elektron.se/media/2024/09/Octatrack-User-Manual_ENG-OS1.40A_220204.pdf'
 const ELEKTRON_SUPPORT = 'https://www.elektron.se/support'
 
 
@@ -140,7 +140,7 @@ const octatrack: FaqSection[] = [
         title: 'What is Modwerk? Is it official Elektron firmware?',
         keywords: 'octamod custom experimental endorsed supported warranty unofficial community browser',
         answer: <>
-          <p>Modwerk is a community workshop for mods on Elektron instruments. On the Octatrack you install the Modwerk base once, then add and remove modules over USB or from the card. Everything is built in your browser from your own original OS file; Modwerk never hosts firmware.</p>
+          <p>Modwerk is a community workshop for mods on Elektron instruments. On the Octatrack you install the Modwerk base once, then add and remove modules over USB or from the card. Signed in with a verified account, you get the base from Modwerk and need no OS file of your own; otherwise the base is built in your browser from your original OS file.</p>
           <p>{INDEPENDENCE_NOTICE}</p>
         </>,
       },
@@ -149,7 +149,7 @@ const octatrack: FaqSection[] = [
         title: 'How do I install mods on my Octatrack?',
         keywords: 'install load add modules mods usb base module set sync chrome edge chromium webusb card set file modwerk0.set setup restart reboot update os upgrade usb disk mode mki mkii firefox safari ipad',
         answer: <>
-          <p>You need an Octatrack MKI or MKII, your original OS {OS} file, a USB cable and, in case USB stops working, a CompactFlash card reader or a MIDI interface.</p>
+          <p>You need an Octatrack MKI or MKII and a USB cable. Signed in with a verified account, you get the base from Modwerk; otherwise you also need your original OS {OS} file.</p>
           <ol>
             <li><strong>Install the base once.</strong> Open <a href="#octatrack/setup">Your Octatrack → Setup</a> and follow the guide. The first install always goes through the card: the original OS has no USB link for Modwerk. You download the base .bin, copy it to the card over the cable in <strong>USB DISK MODE</strong> or with a card reader, then install it with <strong>PROJECT → SYSTEM → OS UPGRADE</strong>.</li>
             <li><strong>Pick modules</strong> from the <a href="#library">library</a> into your module set.</li>
@@ -220,12 +220,12 @@ const octatrack: FaqSection[] = [
       {
         id: 'sync',
         title: 'What happens when I sync?',
-        keywords: 'sync usb adds removes updates playback stops restart kept project self-test seconds',
+        keywords: 'sync usb installs adds removes updates playback stops restart saved card project',
         answer: <>
           <p>Open a module set on <a href="#octatrack">Your Octatrack</a>. Before anything is sent, it shows what the sync will do: how many modules it adds, removes and updates, and whether stock effects change. <strong>Sync to Octatrack</strong> then sends it.</p>
           <ul>
             <li>Syncing stops playback on the Octatrack, so save your project first.</li>
-            <li>The modules stay on the Octatrack, also after a restart.</li>
+            <li>Sync saves the set to the card and checks the save. To remove a module, take it out of the set and sync again.</li>
             <li>Your project isn’t changed.</li>
           </ul>
         </>,
@@ -260,7 +260,7 @@ const octatrack: FaqSection[] = [
         keywords: 'update new version module base latest install newer put back',
         answer: <>
           <p><strong>Modules:</strong> when a module in your set has a new version, the sync review counts it under Updates. Sync to install it.</p>
-          <p><strong>Base:</strong> when your set needs a newer base, the site says so and offers <strong>Install latest base</strong>. It goes over USB, with the card as the fallback. After a base change the Octatrack starts without your modules; sync once to put them back.</p>
+          <p><strong>Base:</strong> when your set needs a newer base, the site says so and offers <strong>Install latest base</strong>. It goes over USB, with the card as the fallback. After the update the Octatrack starts with the modules the last base saved. A few modules are built for one exact base: Status names them, and a sync puts them back.</p>
         </>,
       },
       {
@@ -342,10 +342,11 @@ const octatrack: FaqSection[] = [
           <p>The message on your module set names the reason. The usual ones:</p>
           <ul>
             <li><strong>Two modules can’t run together.</strong> They need the same key, screen or place in the Octatrack. Remove one of them.</li>
-            <li><strong>The set doesn’t fit.</strong> Remove a module and check again.</li>
+            <li><strong>The set doesn’t fit.</strong> Each module takes some of the Octatrack’s memory for modules. Before a sync the site adds it up and refuses a set that needs more than there is, naming the largest modules. Remove a module and check again.</li>
             <li><strong>The set needs a newer base.</strong> Install it from the same place.</li>
             <li><strong>The module is paused or its checks are pending.</strong> It can’t be synced for now.</li>
           </ul>
+          <p>Processor time is checked on the Octatrack itself: when picking a module’s machine or effect would overload it, the base refuses the pick and shows CPU FULL. A module that takes a lot of processor time says so on its page.</p>
         </>,
       },
       {
@@ -381,7 +382,7 @@ const octatrack: FaqSection[] = [
           <ol>
             <li>Back up the card: save your project, choose <strong>SYNC TO CARD</strong>, then copy the whole card to your computer.</li>
             <li>Keep Elektron’s original OS {OS} .bin and .syx on your computer.</li>
-            <li>Have a CompactFlash card reader or a MIDI interface at hand. Either one is your way back if USB stops working.</li>
+            <li>Have a MIDI interface at hand: an Octatrack that doesn’t start is recovered only over MIDI. While it still starts, a CompactFlash card reader also lets you put the original OS on the card if USB stops working.</li>
             <li>Read <a href="#faq/recover">the recovery steps</a> once, before you need them.</li>
             <li>Use a stable power supply and let the update and the startup finish.</li>
           </ol>
@@ -469,7 +470,7 @@ function syxMachine(machine: 'digi' | 'rytm'): FaqSection[] {
           title: 'What is Modwerk? Is it official Elektron firmware?',
           keywords: 'octamod custom experimental endorsed supported warranty unofficial community browser',
           answer: <>
-            <p>Modwerk is a community workshop for mods on Elektron instruments. For the {name} you choose modules, and Modwerk builds a firmware file in your browser from your own original OS file. Modwerk never hosts firmware.</p>
+            <p>Modwerk is a community workshop for mods on Elektron instruments. For the {name} you choose modules, and Modwerk builds a firmware file in your browser from the original OS: your own file or, signed in with a verified account, Modwerk’s copy.</p>
             <p>{INDEPENDENCE_NOTICE}</p>
           </>,
         },
@@ -626,19 +627,19 @@ const QUICK: Record<FaqMachine, QuickStart> = {
   octatrack: {
     title: 'Install mods on your Octatrack',
     steps: [
-      { title: 'Install the base once', text: <>From the card, built from your original OS {OS} file.</> },
+      { title: 'Install the base once', text: 'From the card. Signed in with a verified account, you need no OS file.' },
       { title: 'Pick your modules', text: 'From the library, into a module set.' },
       { title: 'Sync over USB', text: <>In Chrome or Edge, without a restart. Or copy <code>{CARD_SET_FILE}</code> to the card.</> },
     ],
     actions: [{ href: '#octatrack/setup', label: 'Open Setup' }],
     more: 'usb-base',
-    caution: 'Have a CompactFlash card reader or a MIDI interface at hand before you install the base: either one is your way back if USB stops working.',
+    caution: 'Have a MIDI interface at hand before you install the base: an Octatrack that doesn’t start is recovered only over MIDI.',
   },
   digi: {
     title: 'Put mods on your Digitakt or Digitone',
     steps: [
       { title: 'Pick your modules', text: 'From the machine’s library.' },
-      { title: 'Build the firmware', text: 'In your browser, from your original OS .syx.' },
+      { title: 'Build the firmware', text: 'In your browser, from the original OS .syx.' },
       { title: 'Send the .syx', text: 'With Elektron Transfer, like an OS update.' },
     ],
     actions: [{ href: '#digitakt', label: 'Digitakt modules' }, { href: '#digitone', label: 'Digitone modules' }],
@@ -649,7 +650,7 @@ const QUICK: Record<FaqMachine, QuickStart> = {
     title: 'Put mods on your Analog Rytm MKII',
     steps: [
       { title: 'Pick your modules', text: 'From the machine’s library.' },
-      { title: 'Build the firmware', text: 'In your browser, from your original OS 1.74 .syx.' },
+      { title: 'Build the firmware', text: 'In your browser, from the original OS 1.74 .syx.' },
       { title: 'Send the .syx', text: 'With Elektron Transfer, like an OS update.' },
     ],
     actions: [{ href: '#analog-rytm-mkii', label: 'Browse modules' }],

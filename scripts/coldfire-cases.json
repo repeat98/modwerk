@@ -30,6 +30,7 @@
   "sdk/tests/test_dram_rom_symbols.py::test_dram_rom_symbols.DramRomSymbols.test_without_the_rule_ld_refuses_the_open_reference",
   "sdk/tests/test_dt2_build_package.py::test_dt2_build_package.BuildPackage.test_the_library_s_modules_build",
   "sdk/tests/test_dt2_build_package.py::test_dt2_build_package.BuildPackage.test_the_site_s_packages_are_what_their_sources_build",
+  "sdk/tests/test_dt2_machine_packages.py::test_dt2_machine_packages.MachinePackages.test_both_slots_with_the_real_loader",
   "sdk/tests/test_dt2_runtime_bindings.py::test_dt2_runtime_bindings.Dt2RuntimeBindingsBuild.test_compiler_targets_the_instruments_cpu",
   "sdk/tests/test_dt2_runtime_bindings.py::test_dt2_runtime_bindings.Dt2RuntimeBindingsBuild.test_they_meet_the_loaders_machine_contract",
   "sdk/tests/test_fm_runtime.py::fm_runtime_adapter_tests.LinkTests.test_complete_engine_links_and_relocates_without_pinned_units",
@@ -90,5 +91,6 @@
   "sdk/tests/test_usb_audio_package.py::test_usb_audio_package.UsbAudioPackage.test_the_package_subscribes_to_the_four_hooks_and_carries_three_guarded_sites",
   "sdk/tests/test_usb_audio_profiles.py::test_usb_audio_profiles.UsbAudioProfiles.test_actual_assembler_resolves_six_producers_and_initial_counter_alias",
   "sdk/tests/test_usb_function.py::test_usb_function.UsbFunction.test_slots_assemble_with_the_live_clamp",
+  "sdk/tests/test_usb_midi_transport.py::test_usb_midi_transport.Transport.test_linked_reset_offset_and_reserved_space",
   "sdk/tests/test_zero_state.py::test_zero_state.ZeroStateSeams.test_actual_o2_text_identical_and_only_listed_zero_objects_move_to_bss"
 ]

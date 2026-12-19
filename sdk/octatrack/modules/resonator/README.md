@@ -1,6 +1,6 @@
 # Resonator
 
-Version 0.1.0-experimental · by [Jannik Aßfalg](https://github.com/repeat98) · a draft, tried on one unit.
+Version 0.1.1-experimental · by [Jannik Aßfalg](https://github.com/repeat98) · a draft; 0.1.0 and 0.1.1 passed the test procedure on one unit, and the owner listened to 0.1.1 on the unit with MIX moving and reported the crackle gone.
 
 ## Overview
 
@@ -48,7 +48,7 @@ Voice 1 sits in the centre; with more voices their upper partials spread left an
 
 ## Tests and measurements
 
-On the owner's Octatrack MKII (24 November 2026), the test procedure passed twice: the scripted pass with eight instances at once, a soak, Part switches, and the cost on the unit, which is 0.2 % of a frame (the work runs on the DSP). In the DSP emulator it runs at 0.79 of stock SPRING REV's worst case. Details, the edge cases and what was not tested: [TESTING.md](TESTING.md).
+On the owner's Octatrack MKII, version 0.1.1 passed the test procedure on 19 December 2026: the scripted pass with eight instances at once, a soak, Part switches, and the cost on the unit, which is 0 % of a frame (the work runs on the DSP). The owner listened to it there with MIX moving and reported the crackle gone; the DSP emulator's check of the same fix passes too. Version 0.1.0 passed the same procedure twice on 24 November 2026. In the DSP emulator 0.1.1 runs at 0.81 of stock SPRING REV's worst case. Details, the edge cases and what was not tested: [TESTING.md](TESTING.md).
 
 ## Screens and audio
 
@@ -71,5 +71,5 @@ Each partial is a coupled-form resonator: a rotation by its pitch's angle, scale
 ## Develop
 
 - Check it: `python3 sdk/octatrack/modules/resonator/verify.py` (the render gate) and `npm run module:doctor -- resonator`.
-- Hear it: `npm run module:dev -- resonator --cycles 256 --cycles-kind executed --state 89` builds it and tries it on your unit over USB.
+- Hear it: `npm run module:dev -- resonator --cycles 256 --cycles-kind executed --state 91` builds it and tries it on your unit over USB.
 - The tables come from `tables.py`; the DSP is `resonator.asm`. Read the traps in sdk/octabam/AGENTS.md before changing it.
