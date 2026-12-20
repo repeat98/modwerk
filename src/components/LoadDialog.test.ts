@@ -121,6 +121,20 @@ describe('a beta module in a saved set', () => {
 })
 
 describe('a sync that removes or updates modules', () => {
+  it('offers the USB picker only when the automatic audio reconnect needs help', async () => {
+    const set = newConfiguration('Drums', [USB_AUDIO_MODULE])
+    const connect = vi.fn()
+    let state: LinkState = { ...link.getState(), status: 'finishing', reconnecting: true }
+    Object.assign(link, { getState: () => state, connect })
+    review.mockReturnValue({ changes: noChanges, updates: [], needsSync: true, problem: undefined })
+    await open(set)
+    expect(button('Select Octatrack')).toBeUndefined()
+    state = { ...state, offerPairing: true }
+    await open(set)
+    await act(() => button('Select Octatrack')!.click())
+    expect(connect).toHaveBeenCalledOnce()
+    expect(link.installModules).not.toHaveBeenCalled()
+  })
   it('distinguishes a routing change from a new version while retaining the reconnect warning', async () => {
     review.mockReturnValue({ changes: noChanges, updates: [USB_AUDIO_MODULE], needsSync: true, problem: undefined })
     await open(newConfiguration('Outputs', [USB_AUDIO_MODULE]), emptySession, vi.fn(), false, [], {
