@@ -21,10 +21,10 @@ This follows the owner's [shared-design instruction][shared-instruction] and
 
 | Area | Owner decision and review boundary |
 | --- | --- |
-| Release base | Bounded identity, screen, diagnostics/log reads and runtime upload for RAM trials. Identity must name the exact base build and live module set. The current DN2 `ident` is not yet that complete identity contract. |
+| Release base | Bounded identity, screen, diagnostics/log reads and runtime upload for hardware checks. Identity must name the exact base build and live module set. The current DN2 `ident` is not yet that complete identity contract. |
 | Development base | Add remote keys/encoders, RAM boot, freeze and boot diagnostics. Enforce source selection and command refusal on the device; a client cannot enable development features in a release base. Preserve DT2's existing type-7 development machine fixture. |
-| Try, Keep and Undo | Try runs in RAM; Undo restores the pre-trial set. Power cycling restores the flashed set. Before two slots, musician-facing Keep builds and verifies the chosen set into a base image and uses the stock OS upgrade, with physical YES on the unit. Today's upload-controller ACCEPT and developer `keep` only retain RAM modules until power-off; they are not persistent Keep. |
-| Two-slot updates | Research first: a separate Docs PR must establish each target's flash layout, slot B, boot selection and failed-slot fallback. Obtain the owner's approval before flash code. After approval and qualification, Keep writes the inactive slot with at most one restart. The Octatrack's layout is a reference, not a DT2/DN2 layout. |
+| Module installs | Verify the saved set on the +Drive where supported. For a RAM-only loader, use a build containing the selected modules and the stock OS upgrade with physical YES. Hardware checks restore the starting set. |
+| Two-slot updates | Research first: a separate Docs PR must establish each target's flash layout, slot B, boot selection and failed-slot fallback. Obtain the owner's approval before flash code. After approval and qualification, an update writes the inactive slot with at most one restart. The Octatrack's layout is a reference, not a DT2/DN2 layout. |
 | Recovery | Preserve stock recovery independently of Modwerk, the browser and the USB link. The owner specifies FUNC + TRIG 4 and the stock OS SysEx over MIDI DIN. Verify and record the exact procedure on each model before release; this design is not a new recovery run. Refer non-stock flash writes, interference with recovery and decisions outside the handover to Jannik. |
 
 Reference: [Octatrack two-slot base](OCTATRACK_TWO_SLOT_BASE.md).
@@ -67,7 +67,7 @@ agreed pieces on the [agent board](AGENT_BOARD.md) before implementation.
 | DT2 RX/TX, DMA lifetime/reset and OS 1.17 bindings/tests | Kári | Lukas reviews the shared interface; Jannik reviews native resource and base ownership. Preserve the imported core and Claptom's base/services. |
 | Shared runtime glue; per-model runtime bindings | Lukas leads common glue and DN2; Kári leads DT2 bindings | Agree one adapter contract and review both targets; no copied DN2 addresses or claimed DT2 DSP support. |
 | Shared TypeScript client and diagnostic identity carrier | Kári, using Lukas's client | Joint review of backwards compatibility, capability reporting, line scheduling and HELLO identity consistency. |
-| Shared beta unit panel and persistent Keep flow | Kári | Lukas reviews DN2 behavior; Jannik retains install/download and release approval. |
+| Shared beta unit panel and persistent installs | Kári | Lukas reviews DN2 behavior; Jannik retains install/download and release approval. |
 | Shared MCP integration | Lukas, carrying #1846 | Kári reviews DT2 capabilities and tests; reuse main's device tool names and review gates. |
 | Recovery, flash proposal and release approval | Each contributor records their model; Jannik approves policy/release | Separate two-slot Docs proposal and owner approval before any new flash writer. |
 
@@ -84,7 +84,7 @@ features. Extract existing behavior before extending it; avoid a second framewor
 | `sdk/runtime/elektron/runtime.c` | Common parts of [DN2 `base/runtime.c`][dn2-runtime-source] and its upload-to-loader integration. Stage existing `sdk/runtime/loader/`, `sdk/runtime/upload/` and `sdk/runtime/logging/freestanding.c`; reuse #1842's builder identity generation. | Thin `base/runtime-bindings.c` and recipe symbols for stopped state, pool/staging, cache, interrupt operations, code/task spans, core event/bitmap adapters and DSP capabilities. |
 | `src/engine/elektron/elektron-link.ts` | Broaden `dn2-link.ts`, retaining main's `link-wire.ts`, `upload-session.ts`, `upload-wire.ts` and `device-log.ts`. Carry framing/refusal tests forward. | A host table keyed by machine ID for USB MIDI port pairing, commands, response shapes and status wording. Intersect the selected profile with the connected build's capabilities. |
 | `src/components/ElektronUnitPanel.tsx` | `OctatrackHub.tsx` interaction, `BaseDialogFrame.tsx` first-install flow and #1819's `DigiBuildPanel.tsx`, `UsbUpgradePanel.tsx`, `useUsbUpgrade.ts`; mount through `src/devices/MachinePages.tsx`. | Model name/ports, approved build and fit policy, recovery copy and supported meters. Preserve `hasBetaUi` and owner-controlled download/install approval. |
-| `scripts/frontend-mcp.mjs` and a common Elektron MIDI adapter | Main's `--elektron-midi`, `--elektron-images` and device tools from #2126. Carry #1846's `LineLock`, per-exchange turns, keepalive and uncertain-result behavior into the shared client/session boundary. | Port matcher and capabilities. DN2 `device_load` stays unsupported until a meter exists; apply the same rule to DT2. Retain `device_status`, `device_log`, `device_review`, `device_trial`, `device_keep`, `device_undo`. |
+| `scripts/frontend-mcp.mjs` and a common Elektron MIDI adapter | Main's `--elektron-midi`, `--elektron-images` and device tools from #2126. Carry #1846's `LineLock`, per-exchange turns, keepalive and uncertain-result behavior into the shared client/session boundary. | Port matcher and capabilities. DN2 `device_load` stays unsupported until a meter exists; apply the same rule to DT2. Retain `device_status`, `device_log`, `device_review`, `device_verify`, `device_install`. |
 
 `scripts/machine-base.py` already stages shared runtime sources and guarded
 machine overlays. Its `layout_digest`/`write_identity` extension is still in
@@ -171,29 +171,24 @@ context, raw delta, bitmap contract and hook order before sharing those adapters
 | Stopped and owned memory | Playing word `0x42c5b918`; 2 MiB pool `0x46800000`, 256 KiB staging `0x46a00000`, separated from DN2 stock DMA, RAM-boot copy and base. | Establish stopped/recording state and exclusive regions across boot, USB modes, DMA, base variants and optional modules. Check size/alignment. DN2 addresses are not DT2 reservations. |
 | Code/cache | Code `[0x40000400,0x401d0800)`; uncached alias +`0x08000000`; instruction/branch invalidation and data-range flush. Vectors/tables excluded. | Prove code window, alias and cache maintenance for writes and rollback; check exact-stock site guards. |
 | Interrupts/tasks | Level-4 scheduling lock keeps higher-priority frame/audio work running, with separate fully masked sections. Snapshot registers and all sixteen possible TCBs' saved registers/stacks; unknown ready tasks or invalid spans refuse switching. | Establish actual interrupt priorities, current task, ready lists, every created task and saved-stack layout. Prove paused-task/live-return-address refusal and meet audio deadlines. |
-| Identity/active state | Builder layout digest; HELLO supplies base/session/active digests, generation, capacity and phase. | Reuse builder identity end to end. Reject wrong target/build, stale session/generation and unsupported features before trial; re-read live state after reconnect. |
+| Identity/active state | Builder layout digest; HELLO supplies base/session/active digests, generation, capacity and phase. | Reuse builder identity end to end. Reject wrong target/build, stale session/generation and unsupported features before loading. Re-read live state after reconnect. |
 
 Keep the existing upload-controller flow: HELLO, ENTER, BEGIN, CHUNK, VERIFY,
 COMMIT. BEGIN binds base/package digest, generation and byte length. Admission
 and switching run in the UI context, with stopped state, valid package and
 rollback capacity established before a switch. Refusal preserves the prior set.
 Controller ACCEPT is RAM-only acceptance on the current DN2 development base.
-The planned page Keep uses the stock upgrade as decided above; MCP has no
-automatic stock-flash path and must label RAM-only `device_keep` accurately.
-
-During a trial, the host must meet the device watchdog: DN2 uses ten seconds;
-#1846 pings every three. Lost-host rollback waits until stopped. Distinguish an
-explicit unsafe refusal, which can leave a live trial, from an unknown Keep/Undo
-acknowledgement: stop that uncertain session's old keepalive, obtain fresh status
-and report uncertainty while the unit settles. A slow log yields between exchanges.
-Reuse main's `device_review`: report package SHA-256 and bind the short-lived
-review to HELLO's base and the active digest, then revalidate before `device_trial`.
+Use the stock upgrade for persistent DN2 builds. The MCP cannot flash the unit.
+When a reply is lost, obtain fresh status and report uncertainty while the
+unit settles. The loader's watchdog restores interrupted changes when stopped.
+Bind `device_review` to the package hash and HELLO's base and active digest.
+Revalidate before `device_verify` or, with persistent storage, `device_install`.
 Reference: [upload controller](../sdk/runtime/upload/README.md),
 [shared MCP tools](FRONTEND_MCP.md).
 
 ## Unit page, installation and diagnostics
 
-The beta panel identifies the connected model, exact base, live modules, trial
+The beta panel identifies the connected model, exact base, live modules, sync
 state and supported load/self-test readings. Show flashed and live sets separately
 where both can be established. Pair ports by model and verify the reply before
 enabling controls. Diagnostic sharing uses the existing explicit-consent path
@@ -201,7 +196,7 @@ and a consent version naming the machine. DN2 currently has START, FREEZE and
 periodic load-window records; actual load meters, richer self-tests and DT2
 counters are conditional, not inferred from the shared record format.
 
-First install and pre-two-slot Keep use the fitted stock-upgrade image in the
+First install and updates before two-slot support use the fitted stock-upgrade image in the
 existing dialog, with recovery instructions and explicit send. Revalidate when
 the selection changes. Cancellation, including A -> B -> A and delayed MIDI
 permission, must never send an old selection or leave current controls disabled.
@@ -216,7 +211,7 @@ traffic overlaps the prompt. The remote YES-release behavior remains a release g
 | --- | --- | --- | --- |
 | Source/build | Recipe guards/overlap, deterministic identity, release/dev source and command selection, unchanged existing variants. Build `machine:base` with/without `--dev` from each private stock OS; run `test_machine_base.py`, relevant host/client tests, `check`, then `pr:ready`. Record exact commits, package/image SHA-256s. | Preserve the three overlays and OS 1.12 2 MiB update-fit limit; browser selects the intended binding. | Run existing preflight and Vitest tests against exact 1.17 and selected recipe refs. Preserve SAMPLE fixture and merged cumulative-base compatibility. |
 | Link/diagnostics | Reuse/parameterize `dn2_link_host.c`, `test_dn2_link.py`, `dn2-link.test.ts`. Test malformed/unknown/retired requests, sequence/command/size matching, release-command refusal, screen/log overflow and capture consistency. Test reset, disconnect, non-reading host, MIDI/audio/Overbridge coexistence and measured UI/sequencer continuity in all modes. | Run checklist A on #1842's exact package: deferred releases, queued remote events/physical input at confirmation, stable log, freeze priority, RAM-boot CRC refusal, bootdiag and full-image CRC stall timing. Record repeated RAM boots or leave open. | Establish USB routing/source IDs, endpoint ownership, complete DMA/callback lifetime through unplug/reset/mode change and full-speed fallback where supported. Measure full accepted/refused TX paths; a host timeout is not DMA retirement. |
-| Runtime | Wrong digest/ABI/features/build/session, unsafe switching while playing, pool/staging limits, occupied sites, Try/Undo, removal, timeout rollback and reboot. Slow log during trial must allow keepalive with at most one exchange in flight. | Rerun historical trials after identity changes; matching `.identity` accepted, other build refused. Keep stock copies, paused-site and catalogue conversion cases open until observed. | Establish DT2 task/cache/code/pool bindings before advertising upload. Record trial/removal/rollback and live-hook behavior on exact DT2 build; DSP support is a separate capability gate. |
+| Runtime | Wrong digest/ABI/features/build/session, unsafe switching while playing, pool/staging limits, occupied sites, verified install, removal, timeout rollback and reboot. Slow log during testing must allow keepalive with at most one exchange in flight. | Rerun historical tests after identity changes; matching `.identity` accepted, other build refused. Keep stock copies, paused-site and catalogue conversion cases open until observed. | Establish DT2 task/cache/code/pool bindings before advertising upload. Record installation, removal, rollback and live-hook behavior on exact DT2 build; DSP support is a separate capability gate. |
 | Page/MCP/release | Client, panel, review/upload/device-tool tests: A -> B -> A, unknown acknowledgements, port pairing, stale review/build and capability refusal. Physical YES and NO for an approved image; independent stock recovery via DIN. Images stay local. | Checklist B/C for Voice Spread and #1819; close #2003 gaps before #1767 ships. Owner requires release build on two units with both SHA-256s. | Preserve existing unit records, obtain the outstanding second-unit base evidence and separately record the new link/runtime's exact-build results. |
 
 Host, emulator and static checks supplement named hardware records; they do not

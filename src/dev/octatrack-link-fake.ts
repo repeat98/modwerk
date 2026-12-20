@@ -72,6 +72,8 @@ export interface FakeUnit {
   /** The last Keep's card write failed and is retried: the base rejects every change with no loader refusal, its
    * record's `saved` 8 (modset.c modwerk_modset_check_set). */
   saveFailed?: boolean
+  /** The last Keep's card save is still pending: MWVS status (request 36) answers with bit 4 set. */
+  saving?: boolean
   /** The loader refuses the next publications with this reason, after staging (a resident controller quiescing: 5);
    * the base then drops the staged package. */
   publishRefusal?: number
@@ -184,10 +186,11 @@ export function fakeUnit(kind: 'base' | 'stock' | 'none' = 'base'): FakeUnit {
           }
           return { status: 'ok', data: reply }
         }
-        if (setup.request === MWVS_STATUS_REQUEST && unit.status) { // the preview saves immediately unless the card write failed
+        if (setup.request === MWVS_STATUS_REQUEST && (unit.status || unit.saving)) { // the preview saves immediately unless the card write failed
           const status = new DataView(new ArrayBuffer(MWVS_STATUS_BYTES))
           status.setUint32(0, 0x4d575653); status.setUint8(4, 1)
           if (unit.saveFailed) status.setUint8(7, 16 | 32) // still pending after the failed write
+          else if (unit.saving) status.setUint8(7, 16)
           return { status: 'ok', data: status }
         }
         if (setup.request === 30 && unit.status) { // MWLD v1: CPU, tracks 5-8 and its peak, tracks 1-4 and its peak, per mille
@@ -290,7 +293,7 @@ export function fakeSession(unit: FakeUnit, delay = 0) {
       startTrial: async () => status = { ...await step('trial'), active: staged },
       holdTrial: () => step('pending', unit.playing ? 'unsafe' : undefined),
       accept: async () => {
-        await step('ready'); unit.active = status.active!; unit.installed = unit.pending ?? unit.installed; unit.pending = undefined
+        await step('ready'); unit.active = status.active!; unit.orphan = undefined; unit.installed = unit.pending ?? unit.installed; unit.pending = undefined
         if (data && String.fromCharCode(...data.subarray(0, 4)) === 'ELEK') { // a base written to NOR (flash.c)
           const target = written()
           unit.flashed = target
@@ -304,6 +307,7 @@ export function fakeSession(unit: FakeUnit, delay = 0) {
           const removes = !view.getUint32(8) && !view.getUint32(20) && !view.getUint32(24) && (view.getUint16(4) < 5 || !view.getUint32(32))
           unit.modules = unit.modules.filter(item => item !== id).concat(removes ? [] : [id]); unit.kept.push((removes ? '-' : '+') + id)
         }
+        unit.status ??= true
         if (data && String.fromCharCode(...data.subarray(0, 4)) === 'MWRM') apply(data)
         else if (data && String.fromCharCode(...data.subarray(0, 4)) === 'MWMS') {
           const view = new DataView(data.buffer, data.byteOffset)

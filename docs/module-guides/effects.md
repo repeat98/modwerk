@@ -79,7 +79,7 @@ The formatter decides how the panel draws a knob, so pick it by what the knob ho
 
 For a THRU regression, record the input routing and level, amp settings and
 the machine trigger. Route a known signal, trigger with **TRACK + PLAY** and
-confirm nonzero dry output before judging the FX. The [MKII manual](https://www.elektron.se/wp-content/uploads/2024/09/Octatrack-MKII-User-Manual_ENG_OS1.40A_210414.pdf)
+confirm nonzero dry output before judging the FX. The [MKII manual](https://www.elektron.se/media/2024/09/Octatrack-MKII-User-Manual_ENG_OS1.40A_210414.pdf)
 also documents TRIG 9–16 for machines connected to audio tracks. An untriggered
 or unrouted silent render cannot establish clean audio. Exercise tracks on
 both DSP cores and retain the exact image and settings with the result.

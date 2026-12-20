@@ -457,7 +457,7 @@
       "id": "euclid",
       "key": "EUCLID",
       "name": "Euclid",
-      "version": "0.1.5-experimental",
+      "version": "0.1.6-experimental",
       "category": "effects",
       "source": {
         "repository": "https://github.com/sambanks/octabam",
@@ -482,9 +482,16 @@
       "author": {
         "github": "repeat98",
         "name": "Jannik Aßfalg",
+        "contributors": [
+          {
+            "github": "yvesrosius",
+            "name": "Yves Rosius"
+          }
+        ],
         "credits": [
           "Jannik Aßfalg",
-          "octabam: Sam Banks; additional source attribution in SDK THIRD_PARTY.md"
+          "octabam: Sam Banks; additional source attribution in SDK THIRD_PARTY.md",
+          "Yves Rosius (yvesrosius): the three DSP speed-ups in filter.asm (one lua for the frame advance, the input taken from its register, three short immediates), from octabam (commits c58a9288, 358517b1 and 07441326, November 2026; MIT, (c) 2026 Sam Banks)."
         ]
       },
       "nativeManifest": "manifest.py",
@@ -857,12 +864,12 @@
           }
         },
         "cpuPrice": {
-          "value": 7.2,
+          "value": 4.2,
           "unit": "percent-of-frame",
           "measure": "frame-interrupt",
           "tool": "npm run device:price -- --write",
-          "date": "2026-11-18",
-          "conditions": "MKII, the owner's project Tresor Prep bank A pattern A01 Part 1 playing at 138 BPM (four-on-the-floor kick on T1, sample tracks sounding on T2, T5 and T6); FX1/FX2 before the module: T1 FILTER/NONE, T2 FILTER/DELAY, T3-T4 CHORUS/NONE, T5-T8 FILTER/DELAY; the effect measured on T1 FX2 in place of NONE; base development twin d3d71297 of base 0.7.8 (main 02dfa20ca); 8 s per reading. Frame interrupt 41 % before, 43.5 % installed and used nowhere, 48.2 % on T1 FX2; CPU meter 59.5 % before, 61.8 % at rest, 64.9 % in use.",
+          "date": "2026-11-26",
+          "conditions": "Dev17 bank C, Part 1 as loaded after the RAM boot, stopped; picks on C02 (one trig, on T7), readings on C04 (trigs on steps 1/5/9/13 of T1-T4, T6, T7; T2 and T4 play samples; rebuilt in the working copy on 26 Nov, not saved) at 126 BPM; owner's MKII, OS 1.40C; base 46c30886 (base 0.8.2 development twin of main 48f4a9b9c); 3 readings of 8 s a state. Frame interrupt 35.6 % before, 37.3 % installed and used nowhere, 39.8 % on T1 FX2; CPU meter 51.1 % before, 52.4 % at rest, 55.3 % in use.",
           "source": "evidence/cpu-price.json"
         }
       },
@@ -3616,7 +3623,7 @@
       "id": "resonator",
       "key": "RESONATOR",
       "name": "Resonator",
-      "version": "0.1.0-experimental",
+      "version": "0.1.1-experimental",
       "category": "effects",
       "access": {
         "location": "FUNC + FX1 or FUNC + FX2 SETUP on an audio track: the effect chooser. PTCH, CHRD, DCAY, TONE, GAIN and MIX are on the FX main page; COLUN, TYPE, VOIC and SCALE on its SETUP page.",
@@ -3889,30 +3896,30 @@
         "conflicts": [],
         "uiClaims": [],
         "limitations": [
-          "Three 15-minute RAM trials ran on the owner's unit (drafts of 23 Nov 2026), the first two to their end with no crash, stall, freeze or skipped track; the third, the eight-partial build, was unplugged by the owner at about 8 minutes. This layout (no DAMP, TONE on page 1) has not run on a unit.",
+          "Three 15-minute RAM trials ran on the owner's unit (drafts of 23 Nov 2026), the first two to their end with no crash, stall, freeze or skipped track; the third, the eight-partial build, was unplugged by the owner at about 8 minutes. This layout (no DAMP, TONE on page 1) then passed the test procedure as 0.1.0 (24 Nov 2026) and 0.1.1 (19 Dec 2026).",
           "A pitch, chord or type change settles within eight DSP blocks (2.9 ms): one partial retunes per block.",
           "Pitches assume 44.1 kHz. The input is summed to mono; the ring is spread across the stereo field.",
           "A sustained tone on a mode's pitch with long DCAY and high GAIN soft-clips; lower GAIN or DCAY for a clean ring."
         ]
       },
       "resources": {
-        "recorded": "2026-11-24",
+        "recorded": "2026-12-19",
         "storage": {
           "label": "DSP program / state",
-          "display": "1,511 words / 89-word state",
+          "display": "1540 words / 91-word state",
           "value": null,
           "unit": "see display",
           "method": "static",
-          "conditions": "1,511 assembled program words on each DSP core (844 code, 667 table), placed in the space of SPRING REV and PLATE REV with 146 words to spare; 89 words of the 256-word X block per instance; no buffer and no Y memory.",
+          "conditions": "1,540 assembled program words on each DSP core (873 code, 667 table), placed in the space of SPRING REV and PLATE REV with 117 words to spare; 91 words of the 256-word X block per instance; no buffer and no Y memory.",
           "source": "TESTING.md"
         },
         "processing": {
           "label": "DSP instruction peak",
-          "display": "248 instructions/sample per instance",
+          "display": "255 instructions/sample per instance",
           "value": null,
           "unit": "see display",
           "method": "emulator",
-          "conditions": "benchmark_stock_dsp.py's method (one instance per core, 16-sample blocks, null stub subtracted) with the stock effects run through the same 106 cases: worst case 247.8 with a trig split (246.6 unsplit), against 314.2 for SPRING REV. Static loop count 225 cycles/sample. Executed instructions, not chip cycles.",
+          "conditions": "benchmark_stock_dsp.py's method (one instance per core, 16-sample blocks, null stub subtracted) with the stock effects run through the same 106 cases: worst case 254.8 with a trig split (253.6 unsplit), against 314.2 for SPRING REV. Static loop count 232 cycles/sample. Executed instructions, not chip cycles.",
           "source": "TESTING.md"
         },
         "impact": {
@@ -3920,37 +3927,37 @@
           "cpu": {
             "level": "minimal",
             "basis": "measured-comparison",
-            "rationale": "No ColdFire audio code: the stock FX pages publish the knobs. On the owner's MKII the frame interrupt rose 0.2 points with it on T1 FX2 and 0 installed and unused; the instance curve read first 0.8, each 0.8.",
+            "rationale": "No ColdFire audio code: the stock FX pages publish the knobs. On the owner's MKII (0.1.1, 19 December 2026) the frame interrupt read 39.8 % before, installed and unused, and on T1 FX2 alike; the instance curve read first 4, each 0, from steps in the longest frame (-2.4, +4, -2.3, -1.5) while that figure scattered by up to 5.4 points between readings.",
             "source": "TESTING.md"
           },
           "dsp": {
             "level": "moderate",
             "basis": "measured-comparison",
-            "rationale": "247.8 executed instructions/sample worst case with trig splits, against 314.2 for SPRING REV and 330.9 for DJ EQ (the dearest stock effect) under the same cases: 0.79 of SPRING REV. The static bound for four per core is 22,072 of 49,920 modeled cycles per 16-frame block. Chip timing is unmeasured.",
+            "rationale": "254.8 executed instructions/sample worst case with trig splits, against 314.2 for SPRING REV and 330.9 for DJ EQ (the dearest stock effect) under the same cases: 0.81 of SPRING REV. The static bound for four per core is 22,696 of 49,920 modeled cycles per 16-frame block. On the unit one instance raised its core's DSP meter by 8.0 points in three readings at the test pattern's settings; chip timing at the dearest setting is unmeasured.",
             "source": "TESTING.md"
           },
           "memory": {
             "level": "moderate",
             "basis": "source-estimate",
-            "rationale": "1,511 program words per core in two given-up stock reverbs' space, 89 used words of the 256-word X block per instance, no buffer: 768 bytes per instance, 11,006 shared.",
+            "rationale": "1,540 program words per core in two given-up stock reverbs' space, 91 used words of the 256-word X block per instance, no buffer: 273 bytes of state per instance (in a 768-byte X block) and 6,824 bytes shared for the USB package (11,180 in the native card build).",
             "source": "TESTING.md"
           }
         },
         "cpuPrice": {
-          "value": 0.2,
+          "value": 0,
           "unit": "percent-of-frame",
           "measure": "frame-interrupt",
           "tool": "npm run device:price -- --write",
-          "date": "2026-11-24",
-          "conditions": "Dev17 C04 at 126 BPM, trigs on steps 1/5/9/13 of T1-T4, T6, T7 (T2 and T4 play samples), picks on empty C02, Part 1; the effect measured on T1 FX2 in place of DELAY; owner's MKII, OS 1.40C; base development twin 8fd6d456 of base 0.8.1 (built from 9d5aec73a); 16 s per reading. Frame interrupt 35.4 % before, 35.5 % installed and used nowhere, 35.6 % on T1 FX2; CPU meter 52.4 % before, 51.4 % at rest, 51.9 % in use.",
+          "date": "2026-12-19",
+          "conditions": "C01, Part 1, stopped; base development twin 0710d272 of base 0.8.8, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 39.8 % before, 39.8 % installed and used nowhere, 39.8 % on T1 FX2; CPU meter 55.5 % before, 55.4 % at rest, 55.6 % in use.",
           "source": "evidence/cpu-price.json"
         }
       },
       "tests": {
         "report": "TESTING.md",
-        "summary": "verify.py passes in dsp_host (47 gates: pitch, chords, Colundi, scale, bodies, decay, silence, MIX at constant power, the soft clip's alias, split, dirty state); perf:audit passes at 0.79 of SPRING REV's worst; npm run test:procedure steps 1-10 passed twice on the owner's MKII (24 Nov 2026) with the by-hand checks and edge cases in TESTING.md.",
+        "summary": "verify.py passes in dsp_host (47 gates: pitch, chords, Colundi, scale, bodies, decay, silence, MIX at constant power, the soft clip's alias, split, dirty state); perf:audit passes at 0.81 of SPRING REV's worst; on the owner's MKII npm run test:procedure passed on 0.1.1 (19 December 2026, steps 1-4 and 6-10; the emulator rehearsal left out) and twice on 0.1.0 (24 November 2026, steps 1-4 and 6-10), with the by-hand checks and edge cases in TESTING.md. The owner listened to 0.1.1 on the unit with MIX moving and reported the crackle gone (19 December 2026).",
         "hardwareStatus": "reported",
-        "evidenceRevision": "2a622a8f5cad8e0010b161944651fdc07dfdb0d4",
+        "evidenceRevision": "14f30d7a21a0086f72b427f9e58b6d2dddcb318e",
         "gates": [
           "Worst-case cycles under parameter modulation and maximum load",
           "Exact memory region and maximum-instance totals",
@@ -3974,24 +3981,24 @@
             ],
             "screenshotStyle": "black-and-white"
           },
-          "moduleVersion": "0.1.0-experimental",
-          "sourceSha256": "a003c5a5dad4a0f797e1659968c5c4ee2f825e84c3bbb79ac5bc476c8aa07271",
-          "imageSha256": "af4934ce5cdbc9816bc49864bd8848a6bad0af9af692b6752f330749b5f1b5c6",
+          "moduleVersion": "0.1.1-experimental",
+          "sourceSha256": "e38e1b658135ddcec77bf8cbc6ec1333ed98d57e6209c4ac833f2e0c7bd08810",
+          "imageSha256": "e2ff22f7806cc1b3a7278a7f756c8e976e6cf10ec7876a46ca2834a6a90816e6",
           "cycles": [
             {
               "processor": "dsp",
-              "worstCase": 5518,
-              "maxConfiguration": 22072,
+              "worstCase": 355,
+              "maxConfiguration": 1420,
               "maxInstances": 8,
-              "budget": 49920,
-              "unit": "cycles/block",
+              "budget": 3120,
+              "unit": "cycles/sample",
               "method": "static",
               "conditions": {
-                "parameterExtremes": "Static union bound per 16-frame block from the assembler listing: cycle_count.py's 225 cycles a sample for the straight-line per-sample loop (x16 frames), plus every one of the 610 code words outside it charged once per call (the main call's knob decode, TONE and MIX interpolation, scale snap, Colundi search, note shift, decay interpolation and both sine/cosine paths, so every knob endpoint and branch is inside), the subroutines a main call enters twice (rzsin, rzsnap, rzlerp) charged twice, the 7-step Colundi search body charged 7 times, and 4 extra cycles for each of the 51 branches, calls, returns and do instructions those paths contain: 959 per call. The init routine (9 words) runs once and is left out.",
-                "parameterModulation": "Two calls per block cover a trig split, each charged the full per-call bound: 16 x 225 + 2 x 959 = 5,518. LFOs, locks, scenes and CC reach the same knob words, decoded every main call. The matched dsp_host benchmark with the stock moving pattern and splits at 1-15 measured at most 247.81 executed instructions a sample (3,965 a block), inside the bound.",
-                "modeSwitching": "COLUN on and off, VOIC 1-4, every TYPE (a partial TYPE leaves out takes the shorter mute path) and SCALE off or any key are branches of the same per-call code, all inside the union bound. There is no bypass state of its own: MIX 0 runs the same code. Part changes reach it as knob changes.",
-                "maxLoad": "Eight instances, four per DSP core (FX2 of four tracks, or FX1 and FX2 of two): 4 x 5,518 = 22,072 per core within the SDK's 49,920 module allowance (3,120 a sample x 16); the stock/scheduling reserve stays separate. Eight per core (FX1 and FX2 on all four tracks) would be 44,144 and also fits, but is not claimed or stress-tested. The 2 s eight-instance stress run beside DJ EQ on every FX1 peaked at 2,308.6 executed instructions a sample per core (evidence/performance.json). Real-chip contention and stalls are not modelled.",
-                "inputConditions": "The word-span bound does not depend on sample values: silence, impulses, full-scale and clipping input, long rings and the soft clip all run the same straight-line loop. The stress run's stems include full-scale squares, impulses, DC steps, noise bursts and a 20 Hz-20 kHz sweep."
+                "parameterExtremes": "355 cycles a sample is the static union bound per 16-frame block from the assembler listing, divided by 16 and rounded up. tools/build/cycle_count.py counts the straight-line per-sample loop rzframe at 232 cycles a sample (225 in 0.1.0; the ring's mix gain now glides 1/64 a sample toward its target), x16 frames. Every code word outside the loop is charged once per call (the knob decode, TONE and MIX interpolation, the gain's snap onto its target, scale snap, Colundi search, note shift, decay interpolation and both sine/cosine paths, so every knob endpoint and branch is inside), the subroutines a main call enters twice (rzsin, rzsnap, rzlerp) twice, the 7-step Colundi search body 7 times, and 4 extra cycles for each of the 51 branches, calls, returns and do instructions on those paths: 981 per call (959 in 0.1.0). The init routine runs once and is left out. In dsp_host the same source measured at most 254.75 executed instructions a sample over 106 cases (the stock benchmark's fixed and moving knobs, a trig split at every position 1-15, the dearest settings and the corners of COLUN, VOIC, TYPE, SCALE and PTCH), under the 256 the package declares. Executed instructions, not chip cycles.",
+                "parameterModulation": "Two calls per block cover a trig split, each charged the full per-call bound: 16 x 232 + 2 x 981 = 5,674 a block, 354.6 a sample. LFOs, locks, scenes and CC reach the same knob words, which every main call decodes. The stock benchmark's moving-knob pattern with splits at 1-15 measured at most 254.75 executed instructions a sample in dsp_host. The 2 s stress run moved three LFOs on each instance and changed 15 slots every sixteenth on eight tracks: 0 clobbers, 0 hangs (evidence/performance.json).",
+                "modeSwitching": "COLUN on and off, VOIC 1-4, every TYPE (a partial TYPE leaves out takes the shorter mute path) and SCALE off or any key are branches of the same per-call code, all inside the union bound. There is no bypass state of its own: MIX 0 runs the same code. Part changes reach it as knob changes; on the unit device:test's 12 Part switches each ran their own effects within 3 s (19 December 2026).",
+                "maxLoad": "Eight instances, four per DSP core (FX2 of four tracks, or FX1 and FX2 of two): 4 x 355 = 1,420 of the 3,120 cycles a core can spend a sample (22,696 of 49,920 a block); the stock and scheduling reserve stays separate. Eight per core (FX1 and FX2 on all four tracks) would be 2,840 and also fits, but is not claimed or stress-tested. The 2 s stress run, four per core behind DJ EQ on every FX1, peaked at 2,336.3 executed instructions a sample per core for the whole chain. On the unit eight at once while playing were all admitted (CPU 56.7 %, core peaks 733 and 774 per mille of a frame). The static bound leaves out stalls: the cycle scan's stall model reads 371 cycles a sample at the dearest setting (sdk/cycle-scan/records/resonator.json), and on the unit one instance raised its core's DSP meter by 8.0 points.",
+                "inputConditions": "The word-span bound does not depend on sample values: silence, impulses, full-scale and clipping input, long rings and the soft clip all run the same straight-line loop. The stress run's stems include full-scale squares, impulses, DC steps, noise bursts, a full-level chord and a 20 Hz-20 kHz sweep."
               },
               "report": "evidence/performance.json"
             }
@@ -3999,77 +4006,54 @@
           "memory": {
             "regions": [
               {
-                "name": "Program payload A, P:0x01000..0x015e7 in the card image: 667-word table and 844-word code",
+                "name": "DSP program, the package's effect on each core it runs on",
                 "space": "dsp-p",
-                "words": 1511,
+                "words": 1540,
                 "wordBits": 24,
-                "bytes": 4533,
+                "bytes": 4620,
                 "scope": "shared"
               },
               {
-                "name": "Program payload B, P:0x00dc0..0x013a7 in the card image: 667-word table and 844-word code",
-                "space": "dsp-p",
-                "words": 1511,
-                "wordBits": 24,
-                "bytes": 4533,
-                "scope": "shared"
-              },
-              {
-                "name": "Used and initialized stock X state, r7+0..0x58",
+                "name": "DSP state per instance, the package's state words",
                 "space": "dsp-x",
-                "words": 89,
+                "words": 91,
                 "wordBits": 24,
-                "bytes": 267,
+                "bytes": 273,
                 "scope": "instance"
               },
               {
-                "name": "Reserved remainder of the 256-word stock X block",
-                "space": "dsp-x",
-                "words": 167,
-                "wordBits": 24,
-                "bytes": 501,
-                "scope": "instance"
-              },
-              {
-                "name": "System stack, three entries of two words on both cores",
-                "space": "dsp-x",
-                "words": 12,
-                "wordBits": 24,
-                "bytes": 36,
-                "scope": "shared"
-              },
-              {
-                "name": "Cloned FX descriptor at 0x400D6B20, five label formatters and the shared wide dial",
-                "space": "cpu-flash",
-                "words": 1904,
+                "name": "ColdFire code and data of the USB package",
+                "space": "cpu-ram",
+                "words": 2204,
                 "wordBits": 8,
-                "bytes": 1904,
+                "bytes": 2204,
                 "scope": "shared"
               }
             ],
-            "perInstanceBytes": 768,
-            "sharedBytes": 11006,
+            "perInstanceBytes": 273,
+            "sharedBytes": 6824,
             "maxInstances": 8,
-            "totalBytes": 17150,
-            "conditions": "Native card build (build_bus on OS 1.40C, Resonator in the space of SPRING REV and PLATE REV: 1,511 of 1,657 words on each payload, 146 free; image a438d3a4...). Per instance the stock 256-word r7 block an FX instance gets, of which Resonator initializes and uses $00-$58 (89 words); no allocator buffer, no Y memory (ybase NEVER), no scratch outside r7. Code and table once per core. The system stack is bounded by a bsr into the Colundi search and its do (three entries) on each core; the sample loop's do calls nothing. ColdFire flash in the card image: the 416-byte cloned descriptor (0x400D6B20..0x400D6CC0), five label formatters for CHRD, COLUN, TYPE, VOIC and SCALE (1,372 bytes, 0x400D6CC0..0x400D721C) and the wide-dial helper (116 bytes, used only by Resonator in this build); no ColdFire code runs per frame. The USB package (764 bytes of code and data, no bss) is smaller and is not counted on top. Logical 24-bit DSP words; flash in bytes.",
+            "totalBytes": 9008,
+            "conditions": "From the header of the USB package e2ff22f7 (ABI 6): 1,540 program words on each DSP core it runs on (873 code, 667 table), 91 state words an instance and 2,204 bytes of ColdFire code and data, no bss. What the header cannot show: the state is X:(r7+$00..$5a) of the 256-word X block an FX instance gets, cleared by init; the other 165 words are left alone. No allocator buffer, no Y memory (ybase NEVER), no scratch outside r7. The system stack is bounded by a bsr into the Colundi search and its do (three entries of two words) on each core; the sample loop's do calls nothing. No ColdFire code runs per frame. The native card build's regions (two program payloads and a cloned descriptor in flash) are listed in TESTING.md and are not counted here. Logical 24-bit DSP words; ColdFire in bytes.",
             "report": "TESTING.md"
           },
           "hardware": {
             "kind": "functional",
             "status": "reported",
             "model": "MKII",
-            "testedOn": "2026-11-24",
+            "testedOn": "2026-12-19",
             "tester": "repeat98",
-            "sourceRevision": "2a622a8f5cad8e0010b161944651fdc07dfdb0d4",
-            "imageSha256": "af4934ce5cdbc9816bc49864bd8848a6bad0af9af692b6752f330749b5f1b5c6",
-            "summary": "On the owner's Octatrack MKII (OS 1.40C), RAM-booted on development twin 8fd6d456 of base 0.8.1 (imageSha256 is that twin's MAIN image), project Dev17 bank C, the agent in the owner's session ran npm run test:procedure on the package of this source (16600fb3681f): software checks, the cost model, device:test (alone on FX2 of T1 and T5, eight at once while playing, 12 Part switches), a 2-minute soak, device:price with the instance curve and admission on the empty C02 and the medium C04, and the inventory put back; all passed. By hand in trials: every page against the README, MAIN recorded over USB with no dropout, two instances on one track, the dearest settings at the clip's ceiling, pattern changes and pick-backs while ringing, CHRD and PTCH locks, scene locks with the crossfader, a soak with four instances in use and 252 pattern changes, and a trial ending while it rang: no crash, stall, freeze or skipped track. The owner waived the hands-on listening stage for this version (24 Nov 2026: \"I don't need the handson trial\").",
+            "sourceRevision": "14f30d7a21a0086f72b427f9e58b6d2dddcb318e",
+            "imageSha256": "e2ff22f7806cc1b3a7278a7f756c8e976e6cf10ec7876a46ca2834a6a90816e6",
+            "summary": "On the owner's Octatrack MKII (OS 1.40C), RAM-booted on development twin 0710d272 of base 0.8.8, project Dev17 bank C (Part 1; C01 the medium pattern, C02 the empty one), npm run test:procedure ran on 19 December 2026 on the release package e2ff22f7, built from 14f30d7a. The software checks, the check beside every other module, the cost model, device:test (alone on FX2 of T1 and T5, eight at once while playing, 12 Part switches), a 120 s seeded soak, device:price with the instance curve and admission on the empty and the medium pattern, and the put-back all passed; the emulator rehearsal was left out. device:test's verdict carried one note, the CPU meter over its limit, with no fault logged. In a separate RAM trial the FX1 chooser, main and setup pages were captured from the LCD; the chooser and setup page match 0.1.0's byte for byte. The owner listened on 19 December 2026, in a RAM trial of the same package: Resonator on FX1 of track 2, pattern C04 playing, DCAY 67 and GAIN 20, moving MIX by its knob, and reported the crackle gone.",
             "limitations": [
-              "One unit and its owner's session, not an independent reviewer; the MKI was not tested.",
-              "The owner's listening, a Part and project save and reload, and the Keep with a power cycle were not run by hand; device:qualify's Keeps cover install and removal.",
-              "LFO modulation of MIX, DCAY and TONE was not run on the unit.",
-              "CUE was not recorded over USB (Windows offered two input channels); MAIN was.",
-              "Single 16-s readings of the DSP load scatter by several points; the DSP cost stands on dsp_host's count.",
-              "A card build beside Analog BD was not built or placed."
+              "One unit and its owner's run, not an independent reviewer; the MKI was not tested.",
+              "The owner's listening was one short trial with MIX moved by its knob at one setting (DCAY 67, GAIN 20); other settings and sources were not listened to.",
+              "No audio was recorded over USB.",
+              "LFO, scene and crossfader movement of MIX was not run on the unit.",
+              "Two instances on one track, a Part and project save and reload, a Keep and a power cycle were not run for 0.1.1.",
+              "The soak ran with Resonator installed but on no slot, and its count of pattern changes read 0.",
+              "The emulator rehearsal (step 5) was not run."
             ],
             "report": "TESTING.md"
           }
@@ -4093,16 +4077,16 @@
             "page": "FX1 SETUP (effect chooser)",
             "shows": "location",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.0-experimental",
-            "imageSha256": "af4934ce5cdbc9816bc49864bd8848a6bad0af9af692b6752f330749b5f1b5c6",
-            "setup": "Captured over USB from the LCD of the owner's Octatrack MKII (OS 1.40C, development twin 8fd6d456 of Modwerk base 0.8.1, RAM-booted; imageSha256 is that twin's MAIN image) with the development session's png step on 24 November 2026, during a RAM trial of this version's package 16600fb3, built by module:dev from source 2a622a8f5. 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited."
+            "moduleVersion": "0.1.1-experimental",
+            "imageSha256": "f34344f04cca88b163d6d361b65344e220e058fc86e8b1d6a8a2d17b133a6221",
+            "setup": "Captured over USB from the LCD of the owner's Octatrack MKII (OS 1.40C, development twin 0710d272 of Modwerk base 0.8.8, RAM-booted; imageSha256 is that twin's MAIN image) with the development session's png step on 19 December 2026, during a RAM trial of this version's release package e2ff22f7, built from source f441a7279. 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited."
           }
         },
         {
           "path": "media/resonator-main.png",
           "captureType": "hardware",
           "caption": "Press FX1 and play a drum loop: DCAY sets how long each hit rings, MIX how much of it you hear.",
-          "alt": "Octatrack FX1 page of track 2 running Resonator: knobs PTCH, CHRD, DCAY, TONE, GAIN and MIX, tempo 126.0, pattern C04 and the status line FX1>Resonator.",
+          "alt": "Octatrack FX1 page of track 2 running Resonator: knobs PTCH, CHRD, DCAY, TONE, GAIN and MIX, tempo 134.0, pattern C04 and the status line FX1>Resonator.",
           "credit": "repeat98; underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
@@ -4110,9 +4094,9 @@
             "page": "FX1",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.0-experimental",
-            "imageSha256": "af4934ce5cdbc9816bc49864bd8848a6bad0af9af692b6752f330749b5f1b5c6",
-            "setup": "Captured over USB from the LCD of the owner's Octatrack MKII (OS 1.40C, development twin 8fd6d456 of Modwerk base 0.8.1, RAM-booted; imageSha256 is that twin's MAIN image) with the development session's png step on 24 November 2026, during a RAM trial of this version's package 16600fb3, built by module:dev from source 2a622a8f5. 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited."
+            "moduleVersion": "0.1.1-experimental",
+            "imageSha256": "f34344f04cca88b163d6d361b65344e220e058fc86e8b1d6a8a2d17b133a6221",
+            "setup": "Captured over USB from the LCD of the owner's Octatrack MKII (OS 1.40C, development twin 0710d272 of Modwerk base 0.8.8, RAM-booted; imageSha256 is that twin's MAIN image) with the development session's png step on 19 December 2026, during a RAM trial of this version's release package e2ff22f7, built from source f441a7279. 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited."
           }
         },
         {
@@ -4127,9 +4111,9 @@
             "page": "FX1 SETUP",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.0-experimental",
-            "imageSha256": "af4934ce5cdbc9816bc49864bd8848a6bad0af9af692b6752f330749b5f1b5c6",
-            "setup": "Captured over USB from the LCD of the owner's Octatrack MKII (OS 1.40C, development twin 8fd6d456 of Modwerk base 0.8.1, RAM-booted; imageSha256 is that twin's MAIN image) with the development session's png step on 24 November 2026, during a RAM trial of this version's package 16600fb3, built by module:dev from source 2a622a8f5. 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited."
+            "moduleVersion": "0.1.1-experimental",
+            "imageSha256": "f34344f04cca88b163d6d361b65344e220e058fc86e8b1d6a8a2d17b133a6221",
+            "setup": "Captured over USB from the LCD of the owner's Octatrack MKII (OS 1.40C, development twin 0710d272 of Modwerk base 0.8.8, RAM-booted; imageSha256 is that twin's MAIN image) with the development session's png step on 19 December 2026, during a RAM trial of this version's release package e2ff22f7, built from source f441a7279. 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited."
           }
         }
       ]
@@ -6619,7 +6603,7 @@
       "id": "scat-johnson",
       "key": "SCAT JOHNSON",
       "name": "Scat Johnson",
-      "version": "0.1.3-experimental",
+      "version": "0.1.4-experimental",
       "category": "effects",
       "access": {
         "location": "FX2 SETUP page of any audio track (the effect list).",
@@ -6649,7 +6633,7 @@
           "Slices of 1/64 to 1/4 note, repeated for 1 to 16 steps: bigger, more musical pieces than a stutter",
           "Three pattern modes, EVEN, RAND and FILL, over a seeded 16-step cycle; SEED gives 128 patterns per setting",
           "Seeded cards per repeat: octave, fifth and fourth pitch shifts, reversals, a filter that closes rung by rung, shorter gates, older slices",
-          "The grid follows the tempo and snaps to the track's trigs; DENS 0 or MIX 0 leave the track untouched",
+          "The grid follows the tempo and snaps to the track's trigs. DENS 0 or MIX 0 leaves the track untouched",
           "Light: about 150 DSP instructions a sample at worst, well under SPRING REV"
         ],
         "usage": [
@@ -6774,69 +6758,69 @@
         "limitations": [
           "FX2 only: the capture ring needs an FX2 slot's buffer (15,870 words). On FX1 it passes the track dry.",
           "Mono capture: the repeats are the track's mono sum on both sides.",
-          "The step grid follows the project's tempo, re-anchored by the track's trigs; swing, track speed and the pattern's own step position wait for the base step clock asked for on issue #2491.",
-          "Qualified on an MKII with the test procedure (a development twin of the base, every trial rolled back): its Keep, a Part reload and a power cycle with it saved are not tested yet, nor an MKI.",
+          "Repeats follow the project tempo between trigs. Each track trig realigns the grid, including its microtiming. Track speed, swing between trigs and absolute pattern position await the base step clock in #2491.",
+          "Tested for timing and kept on an MKII. Part reload, a restart with this build saved and the MKI are still untested.",
           "Analog BD currently requires stock DSP effects; Scat Johnson is declared incompatible with it like other custom DSP effects.",
           "A 1/4 slice is cut to the ring's 0.36 s below about 167 BPM, a 1/8 below about 84 BPM; the rest of each repeat is silent.",
-          "The 16-step cycle is not tied to PLAY or the pattern: it starts at the first sound after 4 s of silence and keeps the track's trigs, so the same SEED gives the same order of events, not always the same beats."
+          "PLAY starts a 16-step cycle through the base stream. Without a stream lane, the first hit after four seconds of silence restarts it."
         ]
       },
       "resources": {
         "recorded": "2026-12-07",
         "storage": {
           "label": "DSP program / state",
-          "display": "1362 words / 96-word state",
+          "display": "1497 words / 96-word state",
           "value": null,
           "unit": "see display",
           "method": "static",
-          "conditions": "1,332 program words on each DSP core it runs on; 96 words of state per instance in its own r7 block (init clears them); 15,870 words of the FX2 slot's 16K Y delay buffer per instance, stopping short of Sidechain Compressor's key window.",
+          "conditions": "1,497 program words on each DSP core it runs on; 96 words of state per instance in its own r7 block (init clears them); 15,870 words of the FX2 slot's 16K Y delay buffer per instance, stopping short of Sidechain Compressor's key window.",
           "source": "TESTING.md"
         },
         "processing": {
           "label": "DSP instruction peak",
-          "display": "153 instructions/sample per instance",
+          "display": "157 instructions/sample per instance",
           "value": null,
           "unit": "see display",
           "method": "emulator",
-          "conditions": "perf.py in dsp_host: worst 152.7 executed instructions a sample (a moving pattern at 300 BPM with a trig split every block), unsplit 126.6 to 140.2 across the defaults, every MODE's dearest setting and a moving pattern at 120 and 300 BPM; 16 a sample in the listening loop. SPRING REV 314.19 on the same stock image. Executed instructions, not chip cycles. Its frame-interrupt price is in cpuPrice.",
+          "conditions": "perf.py in dsp_host: worst 156.7 executed instructions a sample (a moving pattern at 300 BPM with a trig split every block), unsplit 128.9 to 142.5 across the defaults, every MODE's dearest setting and a moving pattern at 120 and 300 BPM; 16 a sample in the listening loop. SPRING REV 314.19 on the same stock image. Executed instructions, not chip cycles. Its frame-interrupt price is in cpuPrice.",
           "source": "evidence/performance.json"
         },
         "impact": {
-          "conditions": "One instance at the dearest setting of each MODE in dsp_host (verify.py, perf.py); the frame-interrupt price and the curve on the owner's MKII (test:procedure step 9, a development twin of base 0.8.5): bank C test bank, C04 medium (trigs on T1-T4, T6, T7) and C02 empty, played on Part 2, T1 FX2 and the curve on T1, T5, T6, T7, 7 December 2026.",
+          "conditions": "Octatrack MKII, 1.40C, RAM build 04ff9c35 of 0.8.7. Bank C at 134 BPM, FX2 at defaults on T1, T3, T6 and T7. DSP instructions measured separately in dsp_host.",
           "cpu": {
             "level": "minimal",
             "basis": "measured-comparison",
-            "rationale": "No ColdFire work besides the effect's descriptor: the ColdFire only forwards the knob words, as for any effect. On an MKII: 0.1 % of a frame and -0.2 on the CPU meter installed and used nowhere, +0.1 in use on T1 FX2; the curve on a medium pattern read +0.8, +0.3, +0.3 and +0.1 for one to four instances, booked first 0.8, each 0, admitted on the empty and the medium pattern with nothing dropped.",
+            "rationale": "The frame interrupt averaged 38.5% with stock effects, 38.5% with the module installed and idle, and 39% with it on T1 FX2. The longest frames with one to four instances took 84.3%, 85.1%, 85.8%, 85.8% of a frame. Both the empty and medium patterns admitted it with no dropped renders or stalls.",
             "source": "evidence/cpu-price.json"
           },
           "dsp": {
             "level": "low",
             "basis": "measured-comparison",
-            "rationale": "152.7 executed instructions a sample worst case, with a trig split every block (0.49 of SPRING REV's 314.19), 35.2 while no repeat plays: a ring write, a pitched and possibly reversed read with an interpolated step, a one-pole filter, a gate envelope and MIX, every sample. Chip timing is unmeasured.",
+            "rationale": "156.7 executed instructions a sample worst case, with a trig split every block (0.50 of SPRING REV's 314.19), 38.1 while listening: a ring write, a pitched and possibly reversed read with an interpolated step, a one-pole filter, a gate envelope and MIX, every sample. Chip timing is unmeasured.",
             "source": "evidence/performance.json"
           },
           "memory": {
             "level": "low",
             "basis": "source-estimate",
-            "rationale": "Per instance 288 bytes of state and the FX2 slot's own delay buffer (15,870 words, which every stock reverb or delay on that slot would also take); 1,332 program words shared on each DSP core.",
+            "rationale": "Per instance 288 bytes of state and the FX2 slot's own delay buffer (15,870 words, which every stock reverb or delay on that slot would also take); 1,497 program words shared on each DSP core.",
             "source": "TESTING.md"
           }
         },
         "cpuPrice": {
-          "value": 0,
+          "value": 0.5,
           "unit": "percent-of-frame",
           "measure": "frame-interrupt",
           "tool": "npm run device:price -- --write",
-          "date": "2026-12-07",
-          "conditions": "the owner's project, bank C, Part 1, 150 BPM, stopped; C05 built as the medium pattern (T1-T6 a trig every four steps, 78.1 % of a frame with stock alone), C02 empty; base development twin 5ac74d6943c7ff7c of main's base 0.8.5 (ddb56b72), RAM boot, without the sample editor; MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 35.3 % before, 35.1 % installed and used nowhere, 35.2 % on T1 FX2; CPU meter 54.6 % before, 50.8 % at rest, 51 % in use.",
+          "date": "2026-12-16",
+          "conditions": "Bank C test patterns, Part 1, 134 BPM, stopped at entry. C02 empty. C01 has trigs on T1 to T6 at steps 1, 5, 9 and 13. FX2 at defaults.; base Octatrack MKII OS 1.40C, development twin 04ff9c35e2fcd8e2 of 0.8.7 in RAM; 3 readings of 8 s a state. Frame interrupt 38.5 % before, 38.5 % installed and used nowhere, 39 % on T1 FX2; CPU meter 53.1 % before, 53.1 % at rest, 54.2 % in use.",
           "source": "evidence/cpu-price.json"
         }
       },
       "tests": {
         "report": "TESTING.md",
-        "summary": "verify.py is bit-exact against reference.py in dsp_host: every MODE, SIZE and LEN, three tempos, every knob swept while events play, a tempo change, a trig split and a trig word every frame, an LFO's fraction bits, garbage state, two seeds, an FX1-sized slot passing dry; silence in gives silence out, DENS 0 and MIX 0 leave the track bit for bit, every MODE falls silent within 6 s after the input stops; the read head stays within one ring length of its anchor (#2756). npm run test:procedure on an MKII (7 December 2026, development twin of base 0.8.5) passed every unit step on 0.1.2: scripted pass, soak, CPU price 0 % of a frame, curve first 0.5, each 0 on a medium pattern. By hand on 0.1.1: six instances at SIZE 1/4, pitched and reversed, at 125, 80 and 60 BPM with no DSP stall.",
+        "summary": "verify.py is bit-exact against reference.py in dsp_host: every MODE, SIZE and LEN, three tempos, every knob swept while events play, a tempo change, a trig split and a trig word every frame, an LFO's fraction bits, garbage state, two seeds, an FX1-sized slot passing dry; silence in gives silence out, DENS 0 and MIX 0 leave the track bit for bit, every MODE falls silent within 6 s after the input stops; the read head stays within one ring length of its anchor (#2756). The MKII timing test used private package 35690729. The USB release package dc38e26a has the same code and data. Its cost and admission tests ran on the MKII. The scripted pass, soak, isolation with different settings, Part and project recall with the effect installed, and a cold restart after Keep are unverified on this version. The owner waived the outstanding hardware checks for 0.1.4 only.",
         "hardwareStatus": "reported",
-        "evidenceRevision": "b2ea0d63592aff41a86e406ec62792c106e312bd",
+        "evidenceRevision": "070e245c10061e55fdad9b3ea3caf2cf5f3e74b4",
         "gates": [
           "Worst-case cycles under parameter modulation and maximum load",
           "Exact memory region and maximum-instance totals",
@@ -6886,9 +6870,9 @@
             "page": "FX2 SETUP",
             "shows": "location-and-controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.3-experimental",
-            "imageSha256": "694422eacb9d705a0285192873c473d1f3362b6cd4da5c501175d159c7ea3ef7",
-            "setup": "Real unit (MKII), OS 1.40C, development twin 5ac74d69 (RAM boot of main's base built with --dev); a trial of the 0.1.2 package (SHA-256 2a526e68), removed afterwards; bank C pattern 01, Part 1, T2; actual LCD pixels read over USB (png:)."
+            "moduleVersion": "0.1.4-experimental",
+            "imageSha256": "83a6ef7c5c7a1754f84a5fe668a1adbf8a6b064e2ed63091551e451c98b0c3f6",
+            "setup": "Octatrack MKII, OS 1.40C, development twin 04ff9c35 of 0.8.7. Live LCD read over USB during the trial of 0.1.4 (SHA-256 35690729) on T4 FX2."
           }
         },
         {
@@ -6903,9 +6887,9 @@
             "page": "FX2",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.3-experimental",
-            "imageSha256": "149e9bfe7c9f734bda2deaa3240c982e33f3186018973ce139ee13dc94bb4b3a",
-            "setup": "Real unit (MKII), OS 1.40C, development twin 5ac74d69 (RAM boot of main's base built with --dev); a trial of the 0.1.2 package (SHA-256 2a526e68), removed afterwards; bank C pattern 01, Part 1, T2; actual LCD pixels read over USB (png:)."
+            "moduleVersion": "0.1.4-experimental",
+            "imageSha256": "5be967c8b0d8f18ff4f0babd61c045ee3ae28b55e775f31c5f04cdfcaf327ad1",
+            "setup": "Octatrack MKII, OS 1.40C, development twin 04ff9c35 of 0.8.7. Live LCD read over USB during the trial of 0.1.4 (SHA-256 35690729) on T4 FX2."
           }
         }
       ]
@@ -12086,7 +12070,7 @@
       "id": "synth",
       "key": "SYNTH MACHINE",
       "name": "FM Synth",
-      "version": "0.1.6-experimental",
+      "version": "0.1.7-experimental",
       "category": "machines",
       "source": {
         "repository": "https://github.com/sambanks/octabam",
@@ -12098,8 +12082,8 @@
         "steps": [
           "Open a disposable project with FM Synth firmware. Select an audio track, hold FUNC and press SRC, select FM SYNTH with UP/DOWN and press YES. No sample is required.",
           "Press SRC. Set RATO to 1 and turn INDX from 0 upwards to hear a sine tone acquire FM harmonics. PTCH transposes it; FINE tunes it in cents; FDBK adds feedback; DEC shortens the modulation envelope.",
-          "Place a trig and press PLAY. Press LFO to set VOIC to 2–4 and CHRD to a chord if wanted. AMP ATK/HOLD/REL shape the gain envelope; FUNC+AMP exposes LEG.",
-          "Press STOP twice to silence the voice. To return to a sample machine, hold FUNC and press SRC, select FLEX or STATIC and press YES; assign the desired sample in the normal way.",
+          "Place a trig and press PLAY. On AMP, set ATK for the onset, HOLD for the gate and REL for the fade. Try HOLD INF. Set VOIC and CHRD on LFO for chords. FUNC+AMP opens LEG.",
+          "Press STOP once while the pattern plays. A held FM note fades quickly. You can still play new notes while stopped. To return to samples, hold FUNC and press SRC, select FLEX or STATIC and press YES.",
           "For scales and glide, open PROJECT > CONTROL > SEQUENCER. Select SCALE, ROOT or GLIDE with UP/DOWN and turn LEVEL. SCALE OFF restores unquantized pitch."
         ],
         "screenshots": [
@@ -12126,7 +12110,7 @@
         "label": "Two-operator FM",
         "family": "Synth machines",
         "summary": "Two-operator FM with a dedicated track machine, one to four voices, chords and glide.",
-        "overview": "FM SYNTH plays one to four paraphonic voices through the track's AMP and effects. Version 0.1.6 is built for base 0.8.6 and rests while nothing in the project uses it.",
+        "overview": "FM SYNTH plays one to four paraphonic voices through the track's AMP and effects. Fast attacks soften on bass notes. STOP ends held notes, and silent tracks leave the FM render loop. Requires base 0.8.6 or later.",
         "highlights": [
           "Dedicated machine chooser entry; no sample required.",
           "Pitch, ratio, index, fine tuning, feedback and index decay on SRC.",
@@ -12136,8 +12120,8 @@
         "usage": [
           "Open a disposable project with FM Synth firmware. Select an audio track, hold FUNC and press SRC, select FM SYNTH with UP/DOWN and press YES. No sample is required.",
           "Press SRC. Set RATO to 1 and turn INDX from 0 upwards to hear a sine tone acquire FM harmonics. PTCH transposes it; FINE tunes it in cents; FDBK adds feedback; DEC shortens the modulation envelope.",
-          "Place a trig and press PLAY. Press LFO to set VOIC to 2–4 and CHRD to a chord if wanted. AMP ATK/HOLD/REL shape the gain envelope; FUNC+AMP exposes LEG.",
-          "Press STOP twice to silence the voice. To return to a sample machine, hold FUNC and press SRC, select FLEX or STATIC and press YES; assign the desired sample in the normal way."
+          "Place a trig and press PLAY. On AMP, set ATK for the onset, HOLD for the gate and REL for the fade. Try HOLD INF. Set VOIC and CHRD on LFO for chords. FUNC+AMP opens LEG.",
+          "Press STOP once while the pattern plays. A held FM note fades quickly. You can still play new notes while stopped. To return to samples, hold FUNC and press SRC, select FLEX or STATIC and press YES."
         ]
       },
       "controls": [
@@ -12280,7 +12264,7 @@
         "limitations": [
           "Parts store stock FLEX kind 1 plus FM/1 in unused NEIGHBOR control bytes. A stock build reads the track as FLEX; it does not synthesize FM. Choose stock explicitly before downgrading.",
           "LFO3 speed/depth become VOIC/CHRD; LFO3 depth is muted. ATK/HOLD/REL remain inherited stock AMP controls and drive the synth’s own envelope.",
-          "ATK 0 with a short HOLD or REL starts and stops each voice abruptly and can click; raise ATK a few steps or lengthen REL (#557).",
+          "At low pitches even ATK 0 allows a short fade-in to soften clicks (#557). A very short HOLD can release the note before it reaches full volume.",
           "LFO1/LFO2 destinations keep FLEX's names: STRT is RATO, LEN is INDX, RATE is FINE, RTRG is FDBK, RTIM is DEC (#589). Whether LFOs on them change the FM sound is not tested.",
           "The matching quantizer is bundled privately because the engine shares its mailbox and fixed scale accessor. Do not also select the public Scale Quantizer.",
           "Cannot combine with Analog BD or the public Scale Quantizer because their native hooks overlap. Compatible mixed builds have native/browser byte-parity evidence; mixed audio loads have not been stress-tested.",
@@ -12331,18 +12315,18 @@
           }
         },
         "cpuPrice": {
-          "value": 10,
+          "value": 12,
           "unit": "percent-of-frame",
           "measure": "machine-render",
           "tool": "npm run device -- do 'PLAY w2500 guard w6000 guard STOP'",
-          "date": "2026-12-09",
-          "conditions": "Octatrack MKII, OS 1.40C, development twin 2b383411 of base 0.8.6 (main a01c678bc), FM Synth 0.1.6 installed alone in rolled-back trials and read by npm run device:test, which sends these guard steps quiet and while it retriggers the track; the unit's project on pattern C02, Part 1, at 154 BPM, FM Synth on T1, then on T5, at its default sound. Over the runs of 9 December 2026 (TESTING.md) the frame interrupt's mean share rose by 5.0 to 8.4 points, the higher figures where the quiet reading was of a track that had not played yet (30.9 to 39.0 % on T1, 32.1 to 40.5 % on T5); priced 10. The builds read differ from the package that ships, 232db5f4, in the price byte only. Version 0.1.5 was priced 4 from 3.2 points on base 0.8 with a trig on every step; the two versions were not read on one pattern.",
+          "date": "2026-12-19",
+          "conditions": "Octatrack MKII, OS 1.40C, development twin 0710d272 of base 0.8.8, earlier FM Synth 0.1.7 build f3e9afa2 installed alone in rolled-back trials and read by npm run device:test (the test procedure's step 7) on the unit's project, pattern C02, Part 1, FM Synth on T1 then T5 at its default sound: one track added 10.2 points of mean frame time on T1 and 9.0 on T5 on 19 December 2026; the price is 12, as 0.1.6's 10 was set above its highest reading.",
           "source": "TESTING.md"
         }
       },
       "tests": {
         "report": "TESTING.md",
-        "summary": "0.1.6 is 0.1.5's source built for base 0.8.6, which owns FM Synth's 22 engine sites as hooks: 0.1.5 is refused there (loader refusal 9, reproduced on a 0.8.6 development twin on 9 December 2026). On the owner's MKII on that twin, package 232db5f4 (and builds that differ from it in the price byte only) passed device:test as a rolled-back trial: self-test, FM SYNTH on T1 and T5, twelve Part switches, no crash, stall or skipped track; a double press of the track key opened the machine list. Its CPU price is 10 % of a frame a track. The test procedure's unit steps passed, a 7-minute soak included. Its frame-cost curve on a medium pattern read first 14.2, each 4.2 points: alone it takes that pattern to 102 % of a frame, released under the owner's release-cost waiver. Not yet run: listening, MIDI, the Keep and a power cycle. A track that has played notes still keeps its cost while silent (#2030). TESTING.md gives the readings and open cases.",
+        "summary": "Build 843bae95 ran on the owner's Octatrack MKII in timed RAM trials on base 0.8.8 twin 0710d272. HOLD and REL at INF returned to idle after one STOP in mono and four voices. TESTING.md records the MAIN attack comparison, stale live SRC controls on first pick, USB stream muting and unqualified cases. No developer sign-off.",
         "hardwareStatus": "untested",
         "evidenceRevision": "73490ef77f36bf523bc28f2b385d62e331ec7c5c",
         "gates": [
@@ -12356,8 +12340,8 @@
             "steps": [
               "Open a disposable project with FM Synth firmware. Select an audio track, hold FUNC and press SRC, select FM SYNTH with UP/DOWN and press YES. No sample is required.",
               "Press SRC. Set RATO to 1 and turn INDX from 0 upwards to hear a sine tone acquire FM harmonics. PTCH transposes it; FINE tunes it in cents; FDBK adds feedback; DEC shortens the modulation envelope.",
-              "Place a trig and press PLAY. Press LFO to set VOIC to 2–4 and CHRD to a chord if wanted. AMP ATK/HOLD/REL shape the gain envelope; FUNC+AMP exposes LEG.",
-              "Press STOP twice to silence the voice. To return to a sample machine, hold FUNC and press SRC, select FLEX or STATIC and press YES; assign the desired sample in the normal way."
+              "Place a trig and press PLAY. On AMP, set ATK for the onset, HOLD for the gate and REL for the fade. Try HOLD INF. Set VOIC and CHRD on LFO for chords. FUNC+AMP opens LEG.",
+              "Press STOP once while the pattern plays. A held FM note fades quickly. You can still play new notes while stopped. To return to samples, hold FUNC and press SRC, select FLEX or STATIC and press YES."
             ]
           },
           "screenshots": [
@@ -21375,7 +21359,7 @@
       "id": "midi-scenes",
       "key": "MIDI SCENES",
       "name": "MIDI Scenes",
-      "version": "0.3.1-experimental",
+      "version": "0.3.2-experimental",
       "category": "scenes",
       "access": {
         "location": "MIDI track pages (NOTE, LFO, ARP, CTRL 1, CTRL 2) with SCENE A or SCENE B held",
@@ -21505,14 +21489,14 @@
           "unit": "percent-of-frame",
           "measure": "frame-interrupt",
           "tool": "npm run device:price -- --write",
-          "date": "2026-11-26",
-          "conditions": "MKII, OS 1.40C, development twin 8fd6d456 of base 0.8.1 (eb667962 with --dev); the owner's loaded project as the twin booted it (bank G, pattern 1), MIDI Scenes installed with no lock, MIDI channels as saved; base 8fd6d456; 3 readings of 8 s a state. Frame interrupt 28.5 % before, 28.5 % installed and used nowhere; CPU meter 43.6 % before, 43.9 % at rest. In use, 26 November: 16 scene locks on eight MIDI tracks (encoder A, scenes A and B) and the crossfader swept end to end every 250 ms while playing read 28.5 % of the frame, as with no module and with no lock (28.5, 28.6 %); no render skipped",
+          "date": "2026-12-19",
+          "conditions": "C01, Part 1; base development twin 0710d272 of base 0.8.8, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 44.4 % before, 44.4 % installed and used nowhere; CPU meter 60.3 % before, 60.2 % at rest.",
           "source": "evidence/cpu-price.json"
         }
       },
       "tests": {
         "report": "TESTING.md",
-        "summary": "MKII, base 0.7.4 development twin: installed as trials, hand-tested by the owner, CPU price +0.2 points at rest, in-use and stress runs with 480 locks alone and beside 14 modules, no skipped render, crash or stall. MIDI channels were off; save, reload and power cycle not tested.",
+        "summary": "MKII, base 0.8.8 development twin, 19 December 2026 (0.3.2): the test procedure passed (scripted pass, 120 s soak, Part switches, cost at rest +0 points of the frame), and the scene-mute fix was seen at the MIDI port: with both scenes muted the encoder sends its CC again. Earlier versions: MKII, base 0.7.4 development twin: installed as trials, hand-tested by the owner, in-use and stress runs with 480 locks alone and beside 14 modules, no skipped render, crash or stall. Save, reload and power cycle not tested.",
         "hardwareStatus": "untested",
         "evidenceRevision": "b2f7d26e59fd09ebee929835b8d10a3079f18afc",
         "gates": [],
@@ -21542,7 +21526,7 @@
           "path": "media/ot-scene-lock.png",
           "captureType": "hardware",
           "caption": "On a MIDI track, hold SCENE B and turn a knob to lock that value in the scene.",
-          "alt": "MIDI NOTE page of MIDI track 1 on pattern A01 with SCENE B held: NOTE E 3 and VEL 120 shown inverted as locked values, LEN 1/16.",
+          "alt": "MIDI NOTE page of MIDI track 1 on pattern C01 with SCENE B held: NOTE C 4 and VEL 120 shown inverted as locked values, LEN 1/16.",
           "credit": "Modwerk contributors (capture on the owner's MKII)",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
@@ -21550,16 +21534,16 @@
             "page": "MIDI NOTE page, SCENE B held",
             "shows": "location-and-controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.3.0-experimental",
-            "imageSha256": "41ba6b7bfa8d116843171cf07802a076f1094dc0e79b63fc221d569eaf8a4071",
-            "setup": "The owner's MKII over USB, 16 November 2026: a development twin of Modwerk base 0.7.4 (MAIN SHA-256 in imageSha256) booted from RAM, MIDI Scenes 0.3.0 installed as a 60-second trial (package SHA-256 f38ae755…), the owner's project on pattern A01, MIDI track 1, scene 1 on A and scene 9 on B, stopped transport. The unit's LCD framebuffer read over USB (npm run device session, png step), 256 x 128, two pixels a dot. The locks were cleared and the trial rolled back afterwards."
+            "moduleVersion": "0.3.2-experimental",
+            "imageSha256": "f34344f04cca88b163d6d361b65344e220e058fc86e8b1d6a8a2d17b133a6221",
+            "setup": "The owner's MKII over USB, 19 December 2026: development twin 0710d272 of Modwerk base 0.8.8 (MAIN SHA-256 in imageSha256) booted from RAM, MIDI Scenes 0.3.2 installed as a 7-minute trial (package SHA-256 27400f66…), the scratch project on pattern C01, MIDI track 1 on channel 7, scene 1 on A and scene 9 on B, stopped transport. The unit's LCD framebuffer read over USB (npm run device session, png step), 256 x 128, two pixels a dot. The locks were cleared and the trial rolled back afterwards."
           }
         },
         {
           "path": "media/ot-released.png",
           "captureType": "hardware",
           "caption": "Let go to see the Part's values again; the crossfader morphs between them and the scene.",
-          "alt": "MIDI NOTE page of MIDI track 1 on pattern A01 with no scene held: NOTE E 2, VEL 100, LEN 1/16.",
+          "alt": "MIDI NOTE page of MIDI track 1 on pattern C01 with no scene held: NOTE C 3, VEL 100, LEN 1/16.",
           "credit": "Modwerk contributors (capture on the owner's MKII)",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
@@ -21567,9 +21551,9 @@
             "page": "MIDI NOTE page",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.3.0-experimental",
-            "imageSha256": "41ba6b7bfa8d116843171cf07802a076f1094dc0e79b63fc221d569eaf8a4071",
-            "setup": "The owner's MKII over USB, 16 November 2026: a development twin of Modwerk base 0.7.4 (MAIN SHA-256 in imageSha256) booted from RAM, MIDI Scenes 0.3.0 installed as a 60-second trial (package SHA-256 f38ae755…), the owner's project on pattern A01, MIDI track 1, scene 1 on A and scene 9 on B, stopped transport. The unit's LCD framebuffer read over USB (npm run device session, png step), 256 x 128, two pixels a dot. The locks were cleared and the trial rolled back afterwards."
+            "moduleVersion": "0.3.2-experimental",
+            "imageSha256": "f34344f04cca88b163d6d361b65344e220e058fc86e8b1d6a8a2d17b133a6221",
+            "setup": "The owner's MKII over USB, 19 December 2026: development twin 0710d272 of Modwerk base 0.8.8 (MAIN SHA-256 in imageSha256) booted from RAM, MIDI Scenes 0.3.2 installed as a 7-minute trial (package SHA-256 27400f66…), the scratch project on pattern C01, MIDI track 1 on channel 7, scene 1 on A and scene 9 on B, stopped transport. The unit's LCD framebuffer read over USB (npm run device session, png step), 256 x 128, two pixels a dot. The locks were cleared and the trial rolled back afterwards."
           }
         }
       ]
@@ -24804,19 +24788,27 @@
         "label": "Complex oscillator",
         "family": "Synth machines",
         "summary": "Buchla-style FM complex oscillator: wavefolder, CAR/MOD morph, SYMM skew and modulator feedback on a mono FLEX track.",
-        "overview": "CX OSC is a sixth machine-list row on FLEX tracks (Part signature CX,1). PLAYBACK sets pitch, ratio, index, fine tuning, fold amount and the folder input mix. SRC SETUP adds carrier and modulator morphs, index decay, fold symmetry, feedback and PWM skew. One CX OSC track per Part. Stock LFO page; no VOIC/CHRD. Unit coexistence with FM Synth has been reported by the submitter.",
+        "overview": "CX OSC is a mono FLEX-track complex oscillator with two-operator FM and a sine wavefolder. Its signal runs from modulator through FM into the carrier, then through the MIX input crossfade and FOLD amount. PLAYBACK sets PTCH, RATO, INDX, FINE, FOLD and MIX; FUNC+PLAYBACK opens SRC SETUP for CAR and MOD waveform morphs, DEC index decay, SYMM fold skew, FDBK and PWM cycle lean. Additional CX OSC tracks depend on available capacity; the unit ran three and refused more under load. It uses the stock LFO page and has no VOIC or CHRD page.",
         "highlights": [
-          "Sixth machine-list row: CX OSC on FLEX, signature CX,1, mono render.",
-          "Sine wavefolder on PLAYBACK FOLD and MIX; CAR/MOD sine→saw→square morph on SRC SETUP.",
-          "DEC index envelope with HOLD at 127; SYMM bipolar fold skew; FDBK on SRC SETUP E.",
-          "FUNC snaps on PTCH and RATO; LFO PMTR lists CAR, MOD, SYMM, FDBK and PWM (30–34)."
+          "Choose CX OSC from the FLEX machine list; the Part signature is CX,1. Additional CX OSC tracks depend on available capacity.",
+          "Blend carrier or modulator into the folder input with MIX, then set wavefolder amount with FOLD.",
+          "Morph CAR and MOD from sine through saw to square; DEC shapes index after each trig, with 127 holding it.",
+          "Use SYMM to skew the fold, FDBK for modulator feedback, and PWM for cycle lean or pulse width.",
+          "FUNC snaps PTCH and RATO; stock LFO PMTR includes CAR, MOD, SYMM, FDBK and PWM (30–34)."
         ],
         "usage": [
-          "Sync or trial CX OSC. Submitter reports it works beside FM Synth.",
-          "On a FLEX audio track: FUNC+SRC, or SELECT MACHINE TYPE, pick CX OSC (YES). Part signature reads CX.",
-          "PLAYBACK: PTCH, RATO, INDX, FINE, FOLD, MIX. SRC SETUP (FUNC+PLAYBACK): CAR, MOD, DEC, SYMM, FDBK, PWM.",
-          "Trig the track, tweak knobs, save the Part. Only one CX OSC track per Part is allowed."
-        ]
+          "On a FLEX audio track, press FUNC+SRC or open the machine list, choose CX OSC, then press YES.",
+          "On PLAYBACK, set PTCH and RATO, then raise INDX to hear FM sidebands; use FINE to tune in cents.",
+          "Set MIX to choose carrier or modulator at the folder input, then raise FOLD to add wavefolding.",
+          "Press FUNC+PLAYBACK for SRC SETUP: shape CAR and MOD, set DEC (127 holds index), then try SYMM, FDBK and PWM.",
+          "Trig the track and save the Part. Additional tracks depend on available capacity; the stock LFO can modulate CAR, MOD, SYMM, FDBK and PWM."
+        ],
+        "externalGuide": {
+          "url": "https://ilia-murzinov.github.io/octabam/reference/modules/cxosc.html",
+          "label": "Octabam CX OSC sound and control reference",
+          "note": "See the Octabam CX OSC sound and control reference.",
+          "detail": "See the signal path, full control ranges, modulation destinations and saved-Part behavior."
+        }
       },
       "controls": [
         {
@@ -24858,14 +24850,14 @@
           "name": "MIX",
           "default": 0,
           "count": 128,
-          "doc": "PLAYBACK F: folder input crossfade carrier vs mod morph.",
+          "doc": "PLAYBACK F: folder input crossfade; 0 = carrier, 127 = modulator solo. Set FOLD separately for fold amount.",
           "labels": null
         },
         {
           "name": "FDBK",
           "default": 0,
           "count": 128,
-          "doc": "SRC SETUP E: modulator feedback (requires SETUP_ALL machine flag on Modwerk).",
+          "doc": "SRC SETUP E: feeds the modulator back into itself; 0 = off. Turn up INDX to hear its effect.",
           "labels": null
         }
       ],
@@ -24948,7 +24940,7 @@
               "1. Sync or trial CX OSC. The submitter reports it works beside FM Synth.",
               "FUNC+SRC on a FLEX track, pick CX OSC, press YES. Part signature reads CX.",
               "PLAYBACK: PTCH RATO INDX FINE FOLD MIX. SRC SETUP: CAR MOD DEC SYMM FDBK PWM.",
-              "Trig the track and tune knobs. Only one CX OSC track per Part."
+              "Trig the track and tune knobs. Additional CX OSC tracks depend on available capacity; the 12 December unit run played three and refused more under load."
             ]
           },
           "screenshots": [
@@ -27046,7 +27038,7 @@
       "id": "lfo-view",
       "key": "LFO VIEW",
       "name": "LFO View",
-      "version": "0.1.0-experimental",
+      "version": "0.1.1-experimental",
       "category": "system",
       "access": {
         "location": "PROJ > MODWERK > SETTINGS to turn it on; then the Track Parameter pages (SRC, LFO, AMP, FX1, FX2) of an audio track, and LFO SETUP (FUNC + LFO).",
@@ -27126,6 +27118,7 @@
         "limitations": [
           "OS 1.40C. Audio tracks in TRACKS trig mode; MIDI tracks are left alone.",
           "Starts OFF when installed: turn it on in PROJ > MODWERK > SETTINGS.",
+          "UP and DOWN are LFO View's only when pressed first: with another key held (TRACK, FUNC, CUE, a trig) they stay stock's or another module's.",
           "Stock's default puts all three LFOs on PITCH at depth 0, so with it ON the PITCH knob shows a dotted dial until you move those LFOs elsewhere.",
           "Which LFOs UP/DOWN change (trigs 11-13) is kept in memory only: after a power cycle or a reinstall all three are on again.",
           "Destinations other modules add to PMTR (past FX2's last knob) show no dial.",
@@ -27133,23 +27126,23 @@
         ]
       },
       "resources": {
-        "recorded": "2026-12-11",
+        "recorded": "2026-12-17",
         "storage": {
           "label": "ColdFire code",
-          "display": "4824 bytes",
+          "display": "5012 bytes",
           "value": null,
           "unit": "see display",
           "method": "static",
-          "conditions": "The USB package d7ce0cb7: 4,728 bytes of ColdFire code and data, 96 bytes of bss. It keeps nothing on the card beyond the base's SETTINGS choice.",
+          "conditions": "The USB package a0aab6dd: 4,908 bytes of ColdFire code and data, 104 bytes of bss. It keeps nothing on the card beyond the base's SETTINGS choice.",
           "source": "TESTING.md"
         },
         "processing": {
           "label": "ColdFire worst event",
-          "display": "175400 cycles/event",
+          "display": "160843 cycles/event",
           "value": null,
           "unit": "see display",
           "method": "emulator",
-          "conditions": "perf:audit key-press record: the dearest call 175,400 instructions (a UI tick while playing, stock's work included) of a 26,600,000-cycle budget, counted in ot_emu.",
+          "conditions": "perf:audit key-press record: the dearest call 160,843 instructions (a UI tick while playing, stock's work included) of a 26,600,000-cycle budget, counted in ot_emu.",
           "source": "evidence/performance.json"
         },
         "impact": {
@@ -27157,7 +27150,7 @@
           "cpu": {
             "level": "minimal",
             "basis": "measured-comparison",
-            "rationale": "On the unit the frame interrupt rose at most 0.2 points with it installed; it runs only on the UI task (keys, knobs, the UI tick and the screen draw), never in the frame interrupt.",
+            "rationale": "On the unit the frame interrupt rose 0.1 points with it installed; it runs only on the UI task (keys, knobs, the UI tick and the screen draw), never in the frame interrupt.",
             "source": "evidence/cpu-price.json"
           },
           "dsp": {
@@ -27169,25 +27162,25 @@
           "memory": {
             "level": "low",
             "basis": "source-estimate",
-            "rationale": "4,824 bytes of ColdFire memory for code, data and bss (the package header); no sample memory, no card file.",
+            "rationale": "5,012 bytes of ColdFire memory for code, data and bss (the package header); no sample memory, no card file.",
             "source": "TESTING.md"
           }
         },
         "cpuPrice": {
-          "value": 0.2,
+          "value": 0.1,
           "unit": "percent-of-frame",
           "measure": "frame-interrupt",
           "tool": "npm run device:price -- --write",
-          "date": "2026-12-11",
-          "conditions": "H01, Part 1, stopped; base development twin a726d533 of base 0.8.6, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 35.4 % before, 35.6 % installed and used nowhere; CPU meter 51.5 % before, 52.5 % at rest.",
+          "date": "2026-12-17",
+          "conditions": "H01, Part 1, stopped; base development twin a726d533 of base 0.8.6, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 40 % before, 40.1 % installed and used nowhere; CPU meter 54.2 % before, 54.9 % at rest.",
           "source": "evidence/cpu-price.json"
         }
       },
       "tests": {
         "report": "TESTING.md",
-        "summary": "On the developer's MKII, OS 1.40C, development twin a726d533 of base 0.8.6, package d7ce0cb7 (2026-12-11): the test procedure's unit steps passed; by hand with it ON, the dial, DOWN + knob depth, UP latch and speed, YES jump and OFF/ON; the developer's three trials as expected; install, Keep and removal kept on the unit passed. ot_emu: the dearest call 175,400 instructions, 20 YES jumps while playing without a hang. Not covered: a power cycle with it kept, project reload, MIDI tracks on the unit.",
+        "summary": "On the developer's MKII, OS 1.40C, package a0aab6dd (2026-12-17): the developer's trial beside Play Modes on base 0.8.7, TRACK + UP/DOWN and LFO View's own controls, \"Both worked\"; on a development twin of base 0.8.6 the test procedure's unit steps passed, and by hand with it ON the dials, DOWN + knob depth, the latch and the YES jump. ot_emu: the dearest call 160,843 instructions, 20 YES jumps while playing without a hang. Not covered: a Keep and a power cycle of 0.1.1 (0.1.0 passed both), project reload, MIDI tracks on the unit.",
         "hardwareStatus": "reported",
-        "evidenceRevision": "ad5a99c8a6fc568e0dec63d85382b00876dc2db0",
+        "evidenceRevision": "901d2c4424f526e5d57d316bda099011214e5e83",
         "gates": [
           "modules/lfo-view/verify.py"
         ],
@@ -27228,24 +27221,24 @@
             ],
             "screenshotStyle": "black-and-white"
           },
-          "moduleVersion": "0.1.0-experimental",
-          "sourceSha256": "7abb09e9447b43e58edd0d5a58527b7f6a54e19a3099e141e6f7802a9e2c1a0c",
-          "imageSha256": "d7ce0cb727a6ccdefd935762aad442280e45de9492d0cd995aa84176ef671ce3",
+          "moduleVersion": "0.1.1-experimental",
+          "sourceSha256": "1fbde8ed72d693fd4253a031f50c6ed50e13168a10b27c7be815bdd8b4a3082d",
+          "imageSha256": "a0aab6dd18cbe66bfb4dd2e137a1b3bcaf005f9de8ee0abaddb396f7eb9a194b",
           "cycles": [
             {
               "processor": "coldfire",
-              "worstCase": 175400,
-              "maxConfiguration": 175400,
+              "worstCase": 160843,
+              "maxConfiguration": 160843,
               "maxInstances": 1,
               "budget": 26600000,
               "unit": "cycles/event",
               "method": "emulator",
               "conditions": {
-                "parameterExtremes": "The dearest calls with LFO VIEW ON and all three LFOs on one knob (PTCH reads 1.2.3, the widest dial): the YES jump in LFO SETUP (148,413 to 149,155 instructions, stock's page change included), DOWN + knob A writing the LFO depth through stock's page-1 writer (68,957; stock's own turn there 26,413), a page key while latched (up to 86,894), the screen draw with the dials (up to 33,003 while playing), and the UI tick while playing (175,400, the dearest). ot_emu watch/hits between the base's call sites and their returns (key 0x40061dc8, encoder 0x40061e00, tick 0x40061e94, draw 0x40013cae), octabam f7d72906 adapted, --dsp --dsp-rt --frame, pace on, MKII panel, twin a726d533 of base 0.8.6, package d7ce0cb7, 11 December 2026. Instructions, not cycles.",
+                "parameterExtremes": "The dearest calls with LFO VIEW ON and all three LFOs on one knob (PTCH reads 1.2.3, the widest dial): the YES jump in LFO SETUP (148,348 to 150,890 instructions, stock's page change included), DOWN + knob A writing the LFO depth through stock's page-1 writer (68,957), a page key while latched (up to 86,728), the screen draw with the dials (up to 22,887 while playing), and the UI tick while playing (160,843, the dearest). ot_emu watch/hits between the base's call sites and their returns (key 0x40061dc8, encoder 0x40061e00, tick 0x40061e94, draw 0x40013cae), octabam f7d72906 adapted, --dsp --dsp-rt --frame, pace on, MKII panel, twin a726d533 of base 0.8.6, package a0aab6dd, 17 December 2026. Instructions, not cycles.",
                 "parameterModulation": "Not applicable as a cost: LFO View only reads the LFOs' speeds, depths and destinations and writes them on a key or knob; the dial's live pixel is redrawn in the screen draw already counted.",
-                "modeSwitching": "Latched and unlatched (UP tapped), page changes SRC, AMP, FX1, FX2, LFO while latched, STOP and PLAY, and a Part change (Part 1 to Part 2) during the stress run; on the unit, 12 Part switches in device:test and the soak's 285 pattern changes.",
+                "modeSwitching": "Latched and unlatched (UP tapped), page changes while latched, STOP and PLAY, and a Part change (Part 1 to Part 2) during the stress run; on the unit, device:test's Part switches and the soak's 300 pattern changes.",
                 "maxLoad": "One instance only (ColdFire UI handlers); the widest dial (three LFOs on one knob) drawn on every frame while the sequencer plays.",
-                "inputConditions": "Not applicable: no audio input. The worst data is three LFOs on one knob and a page with an LFO on every knob."
+                "inputConditions": "Not applicable: no audio input. The worst data is three LFOs on one knob."
               },
               "report": "evidence/performance.json"
             }
@@ -27255,42 +27248,42 @@
               {
                 "name": "ColdFire code and data of the USB package",
                 "space": "cpu-ram",
-                "words": 4728,
+                "words": 4908,
                 "wordBits": 8,
-                "bytes": 4728,
+                "bytes": 4908,
                 "scope": "shared"
               },
               {
                 "name": "ColdFire bss of the USB package",
                 "space": "cpu-ram",
-                "words": 96,
+                "words": 104,
                 "wordBits": 8,
-                "bytes": 96,
+                "bytes": 104,
                 "scope": "shared"
               }
             ],
             "perInstanceBytes": 0,
-            "sharedBytes": 4824,
+            "sharedBytes": 5012,
             "maxInstances": 1,
-            "totalBytes": 4824,
-            "conditions": "From the header of the USB package d7ce0cb7 (ABI 8): code, data and bss. It borrows no stock blocks and no sample memory; it runs on the stack of the UI task that calls it, a few words deep, and keeps no scratch beyond its bss.",
+            "totalBytes": 5012,
+            "conditions": "From the header of the USB package a0aab6dd (ABI 8): code, data and bss. It borrows no stock blocks and no sample memory; it runs on the stack of the UI task that calls it, a few words deep, and keeps no scratch beyond its bss.",
             "report": "TESTING.md"
           },
           "hardware": {
             "kind": "functional",
             "status": "reported",
             "model": "MKII",
-            "testedOn": "2026-12-11",
+            "testedOn": "2026-12-17",
             "tester": "obbiie",
-            "sourceRevision": "ad5a99c8a6fc568e0dec63d85382b00876dc2db0",
-            "imageSha256": "d7ce0cb727a6ccdefd935762aad442280e45de9492d0cd995aa84176ef671ce3",
-            "summary": "On the developer's Octatrack MKII, OS 1.40C, development twin a726d533 of base 0.8.6, 11 December 2026, package d7ce0cb7: test:procedure steps 6 to 10 passed (device:test trial, a 120 s soak with 285 pattern changes, the price at rest, put back); by hand with LFO VIEW ON: the SETTINGS row, the PTCH dial, DOWN + knob depth, UP latch and speed, the YES jump to FX2 SEND; the developer's three trials: the dials and live pixel while playing, trig LEDs 11-13, another trig mode while UP is held, stock gestures and the sound of speed and depth changes, all as expected; device:qualify --keeps-ok: install and removal each kept, passed.",
+            "sourceRevision": "901d2c4424f526e5d57d316bda099011214e5e83",
+            "imageSha256": "a0aab6dd18cbe66bfb4dd2e137a1b3bcaf005f9de8ee0abaddb396f7eb9a194b",
+            "summary": "On the developer's Octatrack MKII, OS 1.40C, 17 December 2026, package a0aab6dd. On development twin a726d533 of base 0.8.6: test:procedure steps 6 to 10 passed (device:test trial, a 120 s soak with 300 pattern changes, the price at rest, put back); by hand with LFO VIEW ON: the SETTINGS row, the dials on SRC and FX2, DOWN + knob depth there and back, a latch with TRACK 1 + DOWN pressed, the YES jump to FX2 BASE. On the flashed base e05aee5b (0.8.7) beside 23 kept modules, Play Modes among them: the developer's 240 s trial of TRACK + UP/DOWN and LFO View's own controls, reported as \"Both worked\".",
             "limitations": [
-              "Not run on the unit: a project save and reload with it ON. A Keep and a power cycle with it ON ran on the flashed base ddb56b72 afterwards: the setting stayed ON and the dial showed (TESTING.md).",
-              "Not run on the unit: MIDI tracks, scenes and recording with it ON (the host gate checks MIDI tracks stay stock's).",
-              "Not run: three LFOs on one knob, the limit flash and a Part change while latched on the unit (three LFOs on one knob ran in ot_emu).",
+              "0.1.1 was not kept on the unit or power-cycled; 0.1.0 (package d7ce0cb7) was, on 11 December 2026 (TESTING.md).",
+              "Not run on the unit: a project save and reload with it ON, MIDI tracks, scenes and recording with it ON (the host gate checks MIDI tracks stay stock's).",
+              "Not run on the unit: three LFOs on one knob (it ran in ot_emu), the limit flash and a Part change while latched.",
+              "TRACK + UP/DOWN while latched beside Play Modes: in the steps of the developer's trial, not named separately in the report; it ran in the host gate and ot_emu.",
               "Removal or a sync while latched leaves the trig LEDs dark until a power cycle (seen in ot_emu; README, limitations).",
-              "Not run beside other modules on the unit; module:doctor's compatibility line checks it beside every active module.",
               "No audio recording over USB: LFO View draws and edits, it makes no sound of its own."
             ],
             "report": "TESTING.md"
@@ -27366,16 +27359,16 @@
             "page": "PROJ > MODWERK > SETTINGS > LFO VIEW",
             "shows": "location",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.0-experimental",
+            "moduleVersion": "0.1.1-experimental",
             "imageSha256": "00b8e72d240e121f8ce912f827a90d4fb83f461b3d734b453d4d0e0a41f3a4c6",
-            "setup": "The developer's MKII over USB, 11 December 2026: a development twin of Modwerk base 0.8.6 (MAIN SHA-256 in imageSha256) booted from RAM, LFO View 0.1.0-experimental installed alone as a 120-second trial (package SHA-256 d7ce0cb7…), the developer's scratch project in bank H, Part 1, LFO VIEW ON. The unit's LCD framebuffer read over USB (device-send png step), 256 x 128, two pixels a dot. The trial rolled back and the Part was reloaded."
+            "setup": "The developer's MKII over USB, 17 December 2026: a development twin of Modwerk base 0.8.6 (MAIN SHA-256 in imageSha256) booted from RAM, LFO View 0.1.1-experimental installed alone in RAM trials (package SHA-256 a0aab6dd…), the developer's scratch project in bank H, Part 1, LFO VIEW ON. The unit's LCD framebuffer read over USB (device-send png step), 256 x 128, two pixels a dot. Each trial rolled back; Part 1 was put back byte for byte."
           }
         },
         {
           "path": "media/ot-src-dial.png",
           "captureType": "hardware",
-          "caption": "PTCH, moved by LFOs 2 and 3, shows 2.3 and a dial; hold DOWN and turn it to change their depth.",
-          "alt": "SRC page of track 1 playing: the PTCH knob reads 2.3 under its name and draws an LFO dial; the other knobs are stock.",
+          "caption": "PTCH, moved by LFO 3, shows 3 and a dial; hold DOWN and turn it to change the LFO's depth.",
+          "alt": "SRC page of track 1: the PTCH knob reads 3 under its name and draws an LFO dial; the other knobs are stock.",
           "credit": "Modwerk contributors (capture on the developer's MKII)",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
@@ -27383,16 +27376,16 @@
             "page": "SRC (Track Parameters)",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.0-experimental",
+            "moduleVersion": "0.1.1-experimental",
             "imageSha256": "00b8e72d240e121f8ce912f827a90d4fb83f461b3d734b453d4d0e0a41f3a4c6",
-            "setup": "The developer's MKII over USB, 11 December 2026: a development twin of Modwerk base 0.8.6 (MAIN SHA-256 in imageSha256) booted from RAM, LFO View 0.1.0-experimental installed alone as a 120-second trial (package SHA-256 d7ce0cb7…), the developer's scratch project in bank H, Part 1, LFO VIEW ON. The unit's LCD framebuffer read over USB (device-send png step), 256 x 128, two pixels a dot. The trial rolled back and the Part was reloaded."
+            "setup": "The developer's MKII over USB, 17 December 2026: a development twin of Modwerk base 0.8.6 (MAIN SHA-256 in imageSha256) booted from RAM, LFO View 0.1.1-experimental installed alone in RAM trials (package SHA-256 a0aab6dd…), the developer's scratch project in bank H, Part 1, LFO VIEW ON. The unit's LCD framebuffer read over USB (device-send png step), 256 x 128, two pixels a dot. Each trial rolled back; Part 1 was put back byte for byte."
           }
         },
         {
           "path": "media/ot-yes-jump.png",
           "captureType": "hardware",
-          "caption": "In LFO SETUP, YES on an LFO opens the page it modulates: here LFO 1's SEND on FX2.",
-          "alt": "FX2 DELAY page: the SEND knob reads 1 under its name and draws an LFO dial.",
+          "caption": "In LFO SETUP, YES on an LFO opens the page it modulates: here LFO 1's BASE on FX2.",
+          "alt": "FX2 DELAY page: the BASE knob reads 1 under its name and draws an LFO dial.",
           "credit": "Modwerk contributors (capture on the developer's MKII)",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
@@ -27400,9 +27393,9 @@
             "page": "FX2 (after YES in LFO SETUP)",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.0-experimental",
+            "moduleVersion": "0.1.1-experimental",
             "imageSha256": "00b8e72d240e121f8ce912f827a90d4fb83f461b3d734b453d4d0e0a41f3a4c6",
-            "setup": "The developer's MKII over USB, 11 December 2026: a development twin of Modwerk base 0.8.6 (MAIN SHA-256 in imageSha256) booted from RAM, LFO View 0.1.0-experimental installed alone as a 120-second trial (package SHA-256 d7ce0cb7…), the developer's scratch project in bank H, Part 1, LFO VIEW ON. The unit's LCD framebuffer read over USB (device-send png step), 256 x 128, two pixels a dot. The trial rolled back and the Part was reloaded."
+            "setup": "The developer's MKII over USB, 17 December 2026: a development twin of Modwerk base 0.8.6 (MAIN SHA-256 in imageSha256) booted from RAM, LFO View 0.1.1-experimental installed alone in RAM trials (package SHA-256 a0aab6dd…), the developer's scratch project in bank H, Part 1, LFO VIEW ON. The unit's LCD framebuffer read over USB (device-send png step), 256 x 128, two pixels a dot. Each trial rolled back; Part 1 was put back byte for byte."
           }
         }
       ]

@@ -12,6 +12,8 @@ import { moduleReleaseAnnouncement } from './announcements'
 import { MODULE_UPDATE_CATCHUP } from './module-update-catchup'
 import { digest, HttpError, jsonBody, response } from './security'
 
+export class PublishedInventoryUnavailable extends Error {}
+
 /** A new report follows module releases unless its reporter declines this in the form. */
 export function followReportedModule(db: Database, moduleId: string, userId: string) {
   return db.prepare(`INSERT INTO module_update_subscriptions(user_id,module_id,after_version) VALUES(?,?,COALESCE((SELECT version FROM module_release_state WHERE module_id=?),?)) ON CONFLICT(user_id,module_id) DO NOTHING`).bind(userId, moduleId, moduleId, communityModule(moduleId)?.version ?? null)
@@ -142,7 +144,7 @@ export async function publishedModuleReleases(env: Env, expectedSha256?: string)
     if (expectedSha256) throw new HttpError(409, 'The published release inventory is not live yet.')
     return [] // The previous site can still be live during rollout.
   }
-  if (!result.ok) throw new Error('Published module versions could not be checked.')
+  if (!result.ok) throw new PublishedInventoryUnavailable('Published module versions could not be checked.')
   const body = await result.text()
   if (body.length > 256 * 1024) throw new Error('Module release inventory is too large.')
   if (expectedSha256 && await digest(body) !== expectedSha256) throw new HttpError(409, 'The published release inventory does not match this deployment yet.')

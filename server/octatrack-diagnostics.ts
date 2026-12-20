@@ -1,4 +1,5 @@
-import type { Database, User } from './platform'
+import type { Database, Env, User } from './platform'
+import { diagnosticsUntil } from './diagnostics-access'
 import { needMember, sameDigest, throttle } from './auth'
 import { boundedBody, digest, HttpError, response } from './security'
 import { MODULES } from '../src/catalog/modules'
@@ -168,10 +169,19 @@ export async function cleanupOctatrackDiagnostics(db: Database, now = new Date()
     ...stabilityCleanup(db, now), // the Stability view's snapshots and digests (server/stability.ts)
   ])
 }
-/** The owner's agents read diagnostics with this key (`npm run diagnostics:pull`); it opens no other route. */
-async function diagnosticsReader(request: Request, configured = '') {
-  const key = request.headers.get('X-Modwerk-Diagnostics') ?? '', hash = configured.trim().toLowerCase()
-  return /^[a-f0-9]{64}$/.test(hash) && /^[a-f0-9]{64}$/.test(key) && sameDigest(await digest(key), hash)
+type DiagnosticsKeys = Pick<Env, 'DIAGNOSTICS_READ_KEY_SHA256' | 'DIAGNOSTICS_DELEGATE'>
+/** Only this GET accepts the owner's key or one temporary diagnostics administrator's key.
+ * The delegate secret binds the hash and expiry together. Access ends at midnight UTC on that date. */
+async function diagnosticsReader(request: Request, keys: DiagnosticsKeys, now: Date) {
+  const key = request.headers.get('X-Modwerk-Diagnostics') ?? ''
+  if (!hash(key)) return false
+  const supplied = await digest(key), owner = keys.DIAGNOSTICS_READ_KEY_SHA256?.trim().toLowerCase() ?? ''
+  if (hash(owner) && sameDigest(supplied, owner)) return true
+  const match = /^([a-f0-9]{64})@(\d{4}-\d\d-\d\d)$/.exec(keys.DIAGNOSTICS_DELEGATE?.trim().toLowerCase() ?? '')
+  if (!match) return false
+  const expires = new Date(match[2])
+  // Date alone normalizes impossible dates such as February 30.
+  return expires > now && expires.toISOString().slice(0, 10) === match[2] && sameDigest(supplied, match[1])
 }
 /** A visitor without a verified account shares under the random ID their browser made when they agreed; only its SHA-256
  * is stored. The same consent text, validation, retention and limits as a member's, plus limits per address, since no
@@ -185,7 +195,11 @@ async function guestRoutes(request: Request, db: Database, token: string, path: 
     if (!object(body) || Object.keys(body).sort().join(',') !== 'enabled,version' || typeof body.enabled !== 'boolean' || !OCTATRACK_DIAGNOSTICS_ACCEPTED.includes(body.version as string)) throw new HttpError(400, 'Choose whether to share the current diagnostics.')
     if (body.enabled) {
       await throttle(db,'octatrack-guest-consent:'+ip,10,3600)
-      await db.prepare('INSERT INTO octatrack_guest_diagnostic_consent(guest_id,enabled,version,changed_at) VALUES(?,1,?,?) ON CONFLICT(guest_id) DO UPDATE SET enabled=1,version=excluded.version,changed_at=excluded.changed_at').bind(id,body.version,now.toISOString()).run()
+      await db.prepare(`INSERT INTO octatrack_guest_diagnostic_consent(guest_id,enabled,version,changed_at) VALUES(?,1,?,?) ON CONFLICT(guest_id) DO UPDATE SET enabled=1,version=excluded.version,changed_at=excluded.changed_at
+        WHERE excluded.changed_at>octatrack_guest_diagnostic_consent.changed_at
+           OR (excluded.changed_at=octatrack_guest_diagnostic_consent.changed_at AND
+               (excluded.enabled=0 OR (octatrack_guest_diagnostic_consent.enabled=1 AND octatrack_guest_diagnostic_consent.version=? AND excluded.version<>?)))`
+      ).bind(id,body.version,now.toISOString(),DT2_STATUS_VERSION,DT2_STATUS_VERSION).run()
     } else await db.batch([db.prepare('DELETE FROM octatrack_guest_diagnostic_events WHERE guest_id=?').bind(id), db.prepare('DELETE FROM octatrack_guest_diagnostic_consent WHERE guest_id=?').bind(id)])
     return response(await consent(db,id,now,true))
   }
@@ -207,10 +221,10 @@ async function guestRoutes(request: Request, db: Database, token: string, path: 
   ])
   return response({ok:true,stored:!!(results[0] as {meta?:{changes?:number}}).meta?.changes})
 }
-export async function octatrackDiagnosticRoutes(request: Request, db: Database, user: User | null, admin: boolean, readKey?: string): Promise<Response | null> {
+export async function octatrackDiagnosticRoutes(request: Request, db: Database, user: User | null, admin: boolean, keys: DiagnosticsKeys = {}): Promise<Response | null> {
   const url = new URL(request.url), path = url.pathname, now = new Date(), cutoff = since(now, DIAGNOSTIC_RETENTION_DAYS)
   if (path === '/api/admin/octatrack/diagnostics') {
-    if (!admin && !await diagnosticsReader(request, readKey)) throw new HttpError(403, 'Administrator access required.')
+    if (!admin && !diagnosticsUntil(user) && !await diagnosticsReader(request, keys, now)) throw new HttpError(403, 'Administrator access required.')
     if (request.method !== 'GET') throw new HttpError(405, 'Use GET.')
     // Without `since`, the newest 100 for the admin page; with it, up to 500 from that time on, oldest first, to page through all of them.
     const after = url.searchParams.get('since')
@@ -234,7 +248,11 @@ export async function octatrackDiagnosticRoutes(request: Request, db: Database, 
     const body = await bodyOf(request)
     if (!object(body) || Object.keys(body).sort().join(',') !== 'enabled,version' || typeof body.enabled !== 'boolean' || !OCTATRACK_DIAGNOSTICS_ACCEPTED.includes(body.version as string)) throw new HttpError(400, 'Choose whether to share the current diagnostics.')
     await db.batch([
-      db.prepare('INSERT INTO octatrack_diagnostic_consent(user_id,enabled,version,changed_at) SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM users WHERE id=? AND suspended=0 AND email_verified=1) ON CONFLICT(user_id) DO UPDATE SET enabled=excluded.enabled,version=excluded.version,changed_at=excluded.changed_at WHERE excluded.changed_at>octatrack_diagnostic_consent.changed_at OR (excluded.changed_at=octatrack_diagnostic_consent.changed_at AND excluded.enabled=0)').bind(member.id,Number(body.enabled),body.version,now.toISOString(),member.id),
+      db.prepare(`INSERT INTO octatrack_diagnostic_consent(user_id,enabled,version,changed_at) SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM users WHERE id=? AND suspended=0 AND email_verified=1) ON CONFLICT(user_id) DO UPDATE SET enabled=excluded.enabled,version=excluded.version,changed_at=excluded.changed_at
+        WHERE excluded.changed_at>octatrack_diagnostic_consent.changed_at
+           OR (excluded.changed_at=octatrack_diagnostic_consent.changed_at AND
+               (excluded.enabled=0 OR (octatrack_diagnostic_consent.enabled=1 AND octatrack_diagnostic_consent.version=? AND excluded.version<>?)))`
+      ).bind(member.id,Number(body.enabled),body.version,now.toISOString(),member.id,DT2_STATUS_VERSION,DT2_STATUS_VERSION),
       ...(!body.enabled ? [db.prepare('DELETE FROM octatrack_diagnostic_events WHERE user_id=? AND EXISTS(SELECT 1 FROM octatrack_diagnostic_consent WHERE user_id=? AND enabled=0)').bind(member.id,member.id)] : []),
     ])
     return response(await consent(db,member.id,now))

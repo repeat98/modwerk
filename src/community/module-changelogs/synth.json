@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.1.7-experimental",
+    "date": "2026-12-19",
+    "changes": [
+      "Fast attacks fade in more gently on bass notes to reduce clicks.",
+      "STOP and pause quickly fade held notes and chords, even with HOLD and REL at INF. You can still play while stopped.",
+      "The first pick sets ATK 4, HOLD 32 and REL 64. Normal note-offs use REL, with about 12 seconds at INF.",
+      "Silent chords and single notes leave the FM render loop. Playing notes also need fewer calculations.",
+      "Requires base 0.8.6 or later."
+    ]
+  },
+  {
     "version": "0.1.6-experimental",
     "date": "2026-12-09",
     "changes": [

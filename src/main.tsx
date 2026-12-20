@@ -19,7 +19,7 @@ const preview = import.meta.env.DEV ? new URLSearchParams(window.location.search
 const Workspace = lazy(() => import('./Workspace'))
 const workspace = <Suspense fallback={<p role="status">Opening Modwerk…</p>}><Workspace /></Suspense>
 
-createRoot(document.getElementById('root')!).render(
+if (window.self === window.top) createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <RenderBoundary fallback={error => <PageError error={error} scope="app" />}>
       {preview === 'audio' ? <Suspense fallback={<p>Opening audio previews…</p>}><AudioPreviewPrototype/></Suspense> : preview === 'reporting' || preview === 'reporting-module' ? <Suspense fallback={<p>Opening reporting previews…</p>}><ReportingPreview modulePage={preview === 'reporting-module'}/></Suspense> : <Site>{workspace}</Site>}

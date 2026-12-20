@@ -1896,6 +1896,9 @@ modwerk_site_400909d8:
         lea     -20(%sp),%sp
         movem.l %d0-%d1/%a0-%a2,(%sp)
 | ev_project_new: void f(void)
+        jsr     modwerk_machine_usb_disk_recent
+        tst.l   %d0
+        bne     .L400909d8_ev_project_new_end
         movea.l modwerk_runtime_event_row+152,%a2
 .L400909d8_ev_project_new:
         move.l  (%a2)+,%d0

@@ -68,6 +68,9 @@ it('answers how to install mods on an Octatrack: the base once from the card, th
   expect(text).toContain('Load from the card')
   expect(text).toContain('MODWERK0.SET')
   expect(answer('base')?.textContent).toContain('Every later base update goes over USB, with the card as the fallback.')
+  // Since base 0.8.4 a base update keeps the saved modules; the base is Modwerk's for a verified member.
+  expect(answer('updates')?.textContent).toContain('starts with the modules the last base saved')
+  expect(answer('what-is-modwerk')?.textContent).not.toContain('never hosts')
   expect(answer('cant-connect')?.textContent).toContain('Report a problem on the Your Octatrack page')
 })
 
@@ -75,7 +78,7 @@ it('keeps the quick start and its caution in view, and leads to the full steps',
   await render()
   const quick = container.querySelector('.faq-quick')!
   expect([...quick.querySelectorAll('li strong')].map(item => item.textContent)).toEqual(['Install the base once', 'Pick your modules', 'Sync over USB'])
-  expect(quick.querySelector('.faq-quick-caution')?.textContent).toContain('CompactFlash card reader or a MIDI interface')
+  expect(quick.querySelector('.faq-quick-caution')?.textContent).toContain('recovered only over MIDI')
   expect(quick.querySelector('.faq-quick-caution a')?.getAttribute('href')).toBe('#faq/usb-base')
   expect(quick.querySelector('a.button-primary')?.getAttribute('href')).toBe('#octatrack/setup')
 })

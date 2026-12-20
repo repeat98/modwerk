@@ -100,8 +100,17 @@ export function readHealth(reply) {
  * (they stop only when a DSP stops: dsp.c) and so must the sys task's watch ticks (a frozen UI). */
 export function monitor({ framesStillMs = 600, ticksStillMs = 1500 } = {}) {
   let last = null, framesAt = 0, ticksAt = 0
+  // Keep the samples either side of the stop even when many polls separate it from detection.
+  // A later poll can show a newly waiting job. It cannot say the job caused the stop.
+  let previous, current, firstStill
   return (h, now) => {
     if (h.error) return { reason: 'link', detail: h.error }
+    const sample = { at: now, health: h }
+    if (!last || h.frames !== last.frames) {
+      previous = current
+      current = sample
+      firstStill = undefined
+    } else firstStill ??= sample
     if (!last) { last = h; framesAt = ticksAt = now; return null }
     const moved = key => h[key] !== last[key]
     let verdict = null
@@ -113,6 +122,10 @@ export function monitor({ framesStillMs = 600, ticksStillMs = 1500 } = {}) {
       else if (now - framesAt >= framesStillMs) verdict = { reason: 'frames stopped', detail: `DSP frames at ${h.frames} for ${now - framesAt} ms` }
       if (moved('ticks')) ticksAt = now
       else if (!verdict && now - ticksAt >= ticksStillMs) verdict = { reason: 'frozen', detail: `watch ticks at ${h.ticks} for ${now - ticksAt} ms` }
+    }
+    if (verdict?.reason === 'stall' || verdict?.reason === 'frames stopped') {
+      verdict.frameTrace = [...new Set([previous, current, firstStill, sample])].filter(Boolean)
+        .map(({ at, health }) => ({ msBeforeDetection: now - at, ...health }))
     }
     last = h
     return verdict

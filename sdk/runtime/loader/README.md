@@ -68,7 +68,7 @@ A C module for the Model:Cycles patches stock code through
 
 ```sh
 python3 -B sdk/runtime/loader/build.py MODULE.c -o MODULE.mwrm
-npm run device -- try MODULE.mwrm --seconds 10   # scripts/device.mjs
+npm run device -- test MODULE.mwrm --seconds 10   # scripts/device.mjs
 ```
 
 ## DSP code (ABI 5)

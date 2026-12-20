@@ -156,6 +156,13 @@ int main(void)
     CHECK(!modwerk_machine_patchable(0x400de1dcu, 6) && !modwerk_machine_patchable(0x400e21dcu, 6) && !modwerk_machine_patchable(0x400e21e0u, 6));
     CHECK(modwerk_machine_patchable(0x400de1d8u, 8) && !modwerk_machine_patchable(0x400f0000u, 6)); /* the bank's RAM after load */
     CHECK(!modwerk_machine_patchable(0xfffffffcu, 8));
+    /* ev_project_new's skip (events.json): while USB DISK MODE is open, and until 120 UI ticks after the tick that last saw it. */
+    CHECK(!modwerk_machine_usb_disk_recent());
+    modwerk_test_usb_disk = 1; CHECK(modwerk_machine_usb_disk_recent());
+    modwerk_runtime_tick(); modwerk_test_usb_disk = 0; CHECK(modwerk_machine_usb_disk_recent());
+    for (unsigned i = 0; i < 118u; ++i) modwerk_runtime_tick(); /* 119 ticks since it saw the mode */
+    CHECK(modwerk_machine_usb_disk_recent());
+    modwerk_runtime_tick(); CHECK(!modwerk_machine_usb_disk_recent());
     if (failures) { fprintf(stderr, "%u trampoline checks failed\n", failures); return 1; }
     puts("Octatrack runtime glue: trampolines for several modules and the patchable stock range passed.");
     return 0;

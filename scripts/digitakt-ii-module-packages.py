@@ -25,8 +25,11 @@ PUBLIC = APP / 'public'
 MANIFEST = APP / 'src/engine/assets/digitakt-ii-module-packages.json'
 
 
-def build(folder, out):
-    subprocess.run([sys.executable, '-B', str(BUILD), str(folder), '-o', str(out)], check=True, capture_output=True, text=True)
+def build(folder, out, *, machine=False):
+    args = [sys.executable, '-B', str(BUILD), str(folder), '-o', str(out)]
+    if machine:
+        args.append('--machine-preview')
+    subprocess.run(args, check=True, capture_output=True, text=True)
     return out.read_bytes()
 
 
@@ -50,7 +53,8 @@ def main():
         for folder in sorted(p for p in MODULES.iterdir() if (p / 'modwerk.module.json').is_file()):
             manifest = json.loads((folder / 'modwerk.module.json').read_text())
             suffix = '.mwre' if folder.name == 'midiverb' else '.mwrm'
-            data = build(folder, Path(tmp) / (folder.name + suffix))
+            machine = manifest['category'] == 'machines'
+            data = build(folder, Path(tmp) / (folder.name + suffix), machine=machine)
             path = 'digitakt-ii-modules/%s/%s%s' % (folder.name, manifest['version'], suffix)
             rows.append({'id': folder.name, 'version': manifest['version'], 'name': manifest['name'],
                          'module': data[28:32].hex(), 'bytes': len(data), 'runtimeBytes': runtime_bytes(data),

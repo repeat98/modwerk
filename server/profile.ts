@@ -52,6 +52,7 @@ export async function profileRoutes(request: Request, env: Env, db: Database, pa
   const picture = await db.prepare('SELECT avatar_id FROM users WHERE id=?').bind(owner.id).first<{avatar_id: string | null}>()
   await db.batch([
     db.prepare('DELETE FROM member_beta_invitations WHERE user_id=?').bind(owner.id),
+    db.prepare('DELETE FROM email_frequency_survey_responses WHERE user_id=?').bind(owner.id),
     db.prepare('DELETE FROM member_beta_discord_invites WHERE user_id=?').bind(owner.id),
     db.prepare('DELETE FROM octatrack_diagnostic_events WHERE user_id=?').bind(owner.id),
     db.prepare('DELETE FROM octatrack_diagnostic_consent WHERE user_id=?').bind(owner.id),

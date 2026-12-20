@@ -10,6 +10,9 @@ ADMIN_KEY_SHA256=
 # Read-only key for the private diagnostics endpoint alone, used by `npm run diagnostics:pull`. Its `--init` prints this SHA-256.
 # Leave blank to turn the key off.
 DIAGNOSTICS_READ_KEY_SHA256=
+# Optional second key for a designated site diagnostics administrator only. Leave blank to revoke.
+# Format <sha256>@YYYY-MM-DD, expiring at 00:00 UTC on that date.
+DIAGNOSTICS_DELEGATE=
 # Email accounts: generate at least 32 random bytes; never put secrets in VITE_* variables.
 # Example generator: node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 AUTH_SECRET=
