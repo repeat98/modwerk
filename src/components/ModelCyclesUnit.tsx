@@ -3,8 +3,8 @@ import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react
 import { DeviceImage } from '../devices/DeviceImage'
 import { DT2_UNIT_ROUTE, MC_UNIT_ROUTE, RYTM_UNIT_ROUTE, deviceHref, type DeviceProfile } from '../devices/registry'
 import { findUnit, type MidiAccessLike } from '../engine/elektron/os-upgrade-midi'
-import { readMcLog, readMcStatus, type McLoad, type McModules } from '../engine/elektron/mc-link'
-import { RYTM_PORT, readRytmLog, readRytmStatus } from '../engine/elektron/rytm-link'
+import { readMcLoad, readMcLog, readMcStatus, type McLoad, type McModules } from '../engine/elektron/mc-link'
+import { RYTM_PORT, readRytmLoad, readRytmLog, readRytmStatus } from '../engine/elektron/rytm-link'
 import { DT2_PORT, readDt2Log, readDt2Status } from '../engine/elektron/dt2-link'
 import type { DeviceLog } from '../engine/elekloader/device-log'
 import { deviceLogWanted, diagnosticPreference, reportDeviceLog, subscribeDiagnosticPreference } from '../community/octatrack-diagnostics'
@@ -14,6 +14,7 @@ import { browserMidi } from '../engine/elektron/usb-upgrade'
 import { useMobileWorkspace } from '../hooks/useMobileWorkspace'
 import { Icon } from './Icon'
 import { LoadChart, Meter } from './OctatrackLoad'
+import { LoadWidget } from './LoadWidget'
 import './octatrack-link.css'
 import './octatrack-load.css'
 
@@ -45,11 +46,11 @@ const tenths = (percent: number | null | undefined) => percent == null ? null : 
 const count = (n: number, one: string, many: string) => n + ' ' + (n === 1 ? one : many)
 const kb = (bytes: number) => (bytes / 1024).toFixed(1) + ' KB'
 
-/** Reads the unit every two seconds once MIDI is allowed: identity, live modules and load over one line each time.
- * A load window that hasn't moved is a gap. shortcut: kept while this page is open, not app-wide as the Octatrack's;
- * record it across pages when someone needs that. */
-function useUnit(kind: UnitKind, request: (() => Promise<MidiAccessLike>) | null) {
-  const [access, setAccess] = useState<MidiAccessLike>()
+// A route can change while a reply is in flight. Keep a single owner of the input until it closes.
+const reading = new WeakSet<object>()
+/** Status reads the identity, modules and load. A load window that hasn't moved is a gap. */
+function useUnit(kind: UnitKind, request: (() => Promise<MidiAccessLike>) | null, initial?: MidiAccessLike, onMeter?: (access: MidiAccessLike) => void) {
+  const [access, setAccess] = useState(initial)
   const [state, setState] = useState<{ status: Status; read?: UnitStatus; points: Point[]; now: number; error?: string }>({ status: request ? 'idle' : 'unsupported', points: [], now: 0 })
   useEffect(() => {
     if (!access) return
@@ -65,21 +66,26 @@ function useUnit(kind: UnitKind, request: (() => Promise<MidiAccessLike>) | null
       } catch { /* the next round asks again */ }
     }
     const tick = async () => {
+      const input = findUnit(access, kind.port)?.input
+      if (input && reading.has(input)) { timer = setTimeout(() => void tick(), 250); return }
+      if (input) reading.add(input)
       try {
-        const read = findUnit(access, kind.port) ? await kind.read(access) : undefined
+        const read = input ? await kind.read(access) : undefined
         if (!live) return
         const load = read?.load, fresh = load && load.windowPercent !== null && load.windows !== windows ? load : null
         windows = load?.windows
         setState(s => ({ status: read ? 'ready' : read === null ? 'stock' : 'none', read: read ?? undefined, now: Date.now(),
           points: [...s.points, { at: Date.now(), reading: fresh && { audio: tenths(fresh.windowPercent)!, block: tenths(fresh.windowPeakPercent) ?? 0 } }].slice(-HISTORY) }))
         // After the reading, never beside it: the log takes the same MIDI line.
+        if (load) onMeter?.(access)
         if (read) await shareLog(read.identity.set)
       } catch (error) { if (live) setState(s => ({ ...s, error: (error as Error).message })) }
+      finally { if (input) reading.delete(input) }
       if (live) timer = setTimeout(() => void tick(), INTERVAL)
     }
     void tick()
     return () => { live = false; clearTimeout(timer) }
-  }, [access, kind])
+  }, [access, kind, onMeter])
   const connect = () => {
     if (!request) return
     setState(s => ({ ...s, status: 'connecting', error: undefined }))
@@ -88,7 +94,38 @@ function useUnit(kind: UnitKind, request: (() => Promise<MidiAccessLike>) | null
   return { ...state, connect, clear: () => setState(s => ({ ...s, points: [] })) }
 }
 
-type UnitProps = { device: DeviceProfile; header?: ReactNode; request?: (() => Promise<MidiAccessLike>) | null }
+/** While browsing, only ask for LOAD on a unit already connected on Status. Never read or share the log here. */
+export function ElektronLoadWidget({ device, access }: { device: DeviceProfile; access: MidiAccessLike }) {
+  const rytm = device.id === 'analog-rytm-mkii'
+  const kind = rytm ? RYTM_UNIT : MC_UNIT, read = rytm ? readRytmLoad : readMcLoad
+  const [load, setLoad] = useState<McLoad | null>()
+  useEffect(() => {
+    let live = true, timer: ReturnType<typeof setTimeout>, windows: number | undefined
+    const tick = async () => {
+      const input = findUnit(access, kind.port)?.input
+      if (!input) { setLoad(undefined); return }
+      if (reading.has(input)) { timer = setTimeout(() => void tick(), 250); return }
+      reading.add(input)
+      const result = await read(access).catch(() => null).finally(() => reading.delete(input))
+      if (!live) return
+      if (!result || result === 'unsupported') { setLoad(undefined); return }
+      setLoad(result.windows === windows ? null : result)
+      windows = result.windows
+      timer = setTimeout(() => void tick(), INTERVAL)
+    }
+    void tick()
+    return () => { live = false; clearTimeout(timer) }
+  }, [access, kind, read])
+  if (load === undefined) return null
+  return <LoadWidget name={device.name} href={'#' + kind.route} items={[
+    { title: 'Audio', value: tenths(load?.windowPercent) },
+    { title: 'Block peak', value: tenths(load?.windowPeakPercent) },
+    { title: 'Since boot', label: 'Peak since power-on', value: tenths(load?.peakPercent) },
+  ]} />
+}
+
+type UnitProps = { device: DeviceProfile; header?: ReactNode; request?: (() => Promise<MidiAccessLike>) | null
+  access?: MidiAccessLike; onMeter?: (access: MidiAccessLike) => void }
 /** Your Model:Cycles (mc-link.ts). */
 export const ModelCyclesUnit = (props: UnitProps) => <ElektronUnit {...props} kind={MC_UNIT} />
 /** Your Analog Rytm MKII (rytm-link.ts). */
@@ -102,10 +139,10 @@ export const Dt2Unit = (props: UnitProps) => <ElektronUnit {...props} kind={DT2_
  * it (`kind`).
  * Beta only (App.tsx). `request` asks the browser for MIDI with SysEx; null where it has none.
  */
-export function ElektronUnit({ device, header, request = browserMidi(), kind }: UnitProps & { kind: UnitKind }) {
+export function ElektronUnit({ device, header, request = browserMidi(), kind, access, onMeter }: UnitProps & { kind: UnitKind }) {
   const paused = useHiatus()
   const mobile = useMobileWorkspace()
-  const { status, read, points, now, error, connect, clear } = useUnit(kind, request)
+  const { status, read, points, now, error, connect, clear } = useUnit(kind, request, mobile ? undefined : access, onMeter)
   const sharing = useSyncExternalStore(subscribeDiagnosticPreference, diagnosticPreference, diagnosticPreference).enabled, privacy = browserRequestsPrivacy()
   const identity = read?.identity, modules = read?.modules, load = read?.load, ready = status === 'ready'
   const last = points.at(-1), latest = ready && last && now - last.at <= 6000 ? last.reading : null

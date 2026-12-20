@@ -116,7 +116,9 @@ export function validateDiagnostic(value: unknown): OctatrackDiagnostic {
     && (!('restore' in value) || value.event === 'health' && 'reading' in value && restoreList(value.restore))
     && (!('client' in value) || value.event !== 'device_log' && client(value.client)) && (!('failure' in value) || value.event === 'link_failed')
     && (value.error === 'disconnected'
-      ? value.event === 'sync_failed' && value.phase === 'trial' && value.step === 'trial' && TRIAL_RECONNECT_FAILURES.some(reason => reason === value.reconnect)
+      // One-step installs reconnect while finishing. Older clients waited in the trial phase.
+      ? value.event === 'sync_failed' && (value.phase === 'finishing' || value.phase === 'trial')
+        && value.step === 'trial' && TRIAL_RECONNECT_FAILURES.some(reason => reason === value.reconnect)
       : !('reconnect' in value))
     && (!('live' in value) || live(value.live)) && (!('reason' in value) || DIAGNOSTIC_UNRESPONSIVE.some(reason => reason === value.reason))
     && (!('log' in value) || deviceLog(value.log))

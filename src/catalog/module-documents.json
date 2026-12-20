@@ -6603,18 +6603,21 @@
       "id": "scat-johnson",
       "key": "SCAT JOHNSON",
       "name": "Scat Johnson",
-      "version": "0.1.4-experimental",
+      "version": "0.3.0-experimental",
       "category": "effects",
       "access": {
         "location": "FX2 SETUP page of any audio track (the effect list).",
         "steps": [
           "Select an audio track with its TRACK key.",
           "Hold FUNC and press FX2 to open the effect's SETUP, turn LEVEL to SCAT JOHNSON and press YES.",
-          "Press FX2 for SEED, DENS, SIZE, LEN, GATE and MIX; hold FUNC and press FX2 again for MODE (A), VARY (B), PTCH (C), REV (D), FILT (E) and SWAP (F)."
+          "Press FX2 to adjust the slices and LEN. Hold FUNC and press FX2 for MODE and VARY. In E.STP, R.STP and F.STP, F sets STPS. In EVEN, RAND and FILL, F sets SWAP."
         ],
         "screenshots": [
           "media/ot-setup.png",
-          "media/ot-controls.png"
+          "media/ot-controls.png",
+          "media/ot-steps.png",
+          "media/ot-cycle.png",
+          "media/ot-swap.png"
         ]
       },
       "author": {
@@ -6628,17 +6631,19 @@
         "label": "SCATTER",
         "family": "Glitch",
         "summary": "A seeded scatter and beat-repeat effect for FX2 of any track: musical slices of what you play, repeated, pitched, reversed and filtered in patterns that follow the tempo and your trigs.",
-        "overview": "Scat Johnson plays seeded 16-step cycles of repeats on the track's own audio, held in about a third of a second of it. The tempo gives a 1/16-step grid, snapped to the track's trigs, and every 16 steps form a cycle. At each step MODE and DENS decide whether a repeat starts: EVEN spreads them like a Euclidean rhythm, RAND throws them, FILL leans them towards the end of the cycle. A repeat plays the last SIZE of the track again and again for LEN steps; each pass draws seeded cards that may pitch it (PTCH), reverse it (REV), close a filter on it (FILT), shorten its gate (GATE, VARY) or swap in an older slice (SWAP). SEED picks the pattern, so the same seed always plays the same, and MIX blends the repeats with the dry track. Swing and the pattern's own step position wait for the base step clock.",
+        "overview": "Scat Johnson plays seeded cycles of repeats on the track's own audio, held in about a third of a second of it. The tempo gives a 1/16-step grid, snapped to the track's trigs, and STPS sets a cycle of 1–64 steps. Press FX2 for the repeat map. A tall bar marks a repeat start, a dash a step without a new repeat. The brackets follow the playing step. At each step MODE and DENS decide whether a repeat starts: EVEN spreads them like a Euclidean rhythm, RAND throws them, FILL leans them towards the end of the cycle. A repeat plays the last SIZE of the track again and again for LEN steps; each pass draws seeded cards that may pitch it (PTCH), reverse it (REV), close a filter on it (FILT), shorten its gate (GATE, VARY) or swap in an older slice (SWAP). SEED picks the pattern, so the same seed always plays the same, and MIX blends the repeats with the dry track. Swing and the pattern's own step position wait for the base step clock.",
         "highlights": [
+          "See where repeats start on FX2. Try a 15-step cycle against a 16-step track.",
           "Slices of 1/64 to 1/4 note, repeated for 1 to 16 steps: bigger, more musical pieces than a stutter",
-          "Three pattern modes, EVEN, RAND and FILL, over a seeded 16-step cycle; SEED gives 128 patterns per setting",
+          "Three placement styles, each with a choice of STPS or SWAP. SEED gives 128 patterns per setting.",
           "Seeded cards per repeat: octave, fifth and fourth pitch shifts, reversals, a filter that closes rung by rung, shorter gates, older slices",
           "The grid follows the tempo and snaps to the track's trigs. DENS 0 or MIX 0 leaves the track untouched",
           "Light: about 150 DSP instructions a sample at worst, well under SPRING REV"
         ],
         "usage": [
-          "Select a track, hold FUNC and press FX2, turn LEVEL to SCAT JOHNSON and press YES. Press FX2 for SEED, DENS, SIZE, LEN, GATE and MIX; hold FUNC and press it again for MODE, VARY, PTCH, REV, FILT and SWAP.",
-          "Start with MODE EVEN, DENS 32, SIZE 1/16, LEN 1 and MIX 127 on a drum loop, then turn SEED until a pattern fits and raise DENS, PTCH and REV for more."
+          "Select a track, hold FUNC and press FX2, turn LEVEL to SCAT JOHNSON and press YES. Press FX2 for SEED, DENS, SIZE, LEN, GATE and MIX; hold FUNC and press it again for MODE, VARY, PTCH, REV, FILT and STPS (SWAP in the original modes).",
+          "Start with MODE E.STP, STPS 16, DENS 32, SIZE 1/16, LEN 1 and MIX 127 on a drum loop, then turn SEED until a pattern fits and raise DENS, PTCH and REV for more.",
+          "On FX2 SETUP choose R.STP with A and set STPS to 15 with F. LEN still sets repeat duration."
         ]
       },
       "controls": [
@@ -6653,7 +6658,7 @@
           "name": "DENS",
           "default": 32,
           "count": 128,
-          "doc": "How many of the 16 steps start a repeat: 0 none, 127 nearly all.",
+          "doc": "Chance to start a repeat on a free step, from none to nearly every opportunity.",
           "labels": null
         },
         {
@@ -6702,13 +6707,16 @@
         },
         {
           "name": "MODE",
-          "default": 0,
-          "count": 3,
-          "doc": "EVEN spreads the events like a Euclidean rhythm, RAND throws them, FILL leans them towards the end of the cycle.",
+          "default": 3,
+          "count": 6,
+          "doc": "EVEN, RAND and FILL keep SWAP. E.STP, R.STP and F.STP give setup knob F to the cycle length.",
           "labels": [
             "EVEN",
             "RAND",
-            "FILL"
+            "FILL",
+            "E.STP",
+            "R.STP",
+            "F.STP"
           ]
         },
         {
@@ -6741,9 +6749,9 @@
         },
         {
           "name": "SWAP",
-          "default": 0,
+          "default": 16,
           "count": 128,
-          "doc": "How many repeats take an older slice instead of the latest: 0 none. No effect at SIZE 1/4: no older slice that long fits the ring.",
+          "doc": "Original modes pick older slices. In the STP modes turn F to choose 1 to 64 steps.",
           "labels": null
         }
       ],
@@ -6759,68 +6767,69 @@
           "FX2 only: the capture ring needs an FX2 slot's buffer (15,870 words). On FX1 it passes the track dry.",
           "Mono capture: the repeats are the track's mono sum on both sides.",
           "Repeats follow the project tempo between trigs. Each track trig realigns the grid, including its microtiming. Track speed, swing between trigs and absolute pattern position await the base step clock in #2491.",
-          "Tested for timing and kept on an MKII. Part reload, a restart with this build saved and the MKI are still untested.",
+          "Project save and recall, a power cycle with this version installed and the MKI remain untested.",
           "Analog BD currently requires stock DSP effects; Scat Johnson is declared incompatible with it like other custom DSP effects.",
           "A 1/4 slice is cut to the ring's 0.36 s below about 167 BPM, a 1/8 below about 84 BPM; the rest of each repeat is silent.",
-          "PLAY starts a 16-step cycle through the base stream. Without a stream lane, the first hit after four seconds of silence restarts it."
+          "PLAY starts the cycle through the base stream. Without a stream lane, the first hit after four seconds of silence restarts it.",
+          "The map shows the Part settings. Silence, locks, scene changes and trig timing can change the audible result. Older Parts retain saved STPS above 64 until edited."
         ]
       },
       "resources": {
-        "recorded": "2026-12-07",
+        "recorded": "2026-12-20",
         "storage": {
           "label": "DSP program / state",
-          "display": "1497 words / 96-word state",
+          "display": "1566 words / 96-word state",
           "value": null,
           "unit": "see display",
           "method": "static",
-          "conditions": "1,497 program words on each DSP core it runs on; 96 words of state per instance in its own r7 block (init clears them); 15,870 words of the FX2 slot's 16K Y delay buffer per instance, stopping short of Sidechain Compressor's key window.",
+          "conditions": "Each core shares 1,566 program words. Each slot takes 96 state words and reuses 15,870 words of its own delay buffer. The test package carries 5,836 bytes of ColdFire code and data.",
           "source": "TESTING.md"
         },
         "processing": {
           "label": "DSP instruction peak",
-          "display": "157 instructions/sample per instance",
+          "display": "160 instructions/sample per instance",
           "value": null,
           "unit": "see display",
           "method": "emulator",
-          "conditions": "perf.py in dsp_host: worst 156.7 executed instructions a sample (a moving pattern at 300 BPM with a trig split every block), unsplit 128.9 to 142.5 across the defaults, every MODE's dearest setting and a moving pattern at 120 and 300 BPM; 16 a sample in the listening loop. SPRING REV 314.19 on the same stock image. Executed instructions, not chip cycles. Its frame-interrupt price is in cpuPrice.",
+          "conditions": "The dsp_host peak was 159.9 instructions per sample with moving controls and a split at 300 BPM. The listening loop uses 16 words. See evidence/performance.json for the six modes.",
           "source": "evidence/performance.json"
         },
         "impact": {
-          "conditions": "Octatrack MKII, 1.40C, RAM build 04ff9c35 of 0.8.7. Bank C at 134 BPM, FX2 at defaults on T1, T3, T6 and T7. DSP instructions measured separately in dsp_host.",
+          "conditions": "Octatrack MKII OS 1.40C, development twin c958a697 of 0.8.9, C01 Part 1. FX2 replaces DELAY on T1, T3, T6 and T7. Host numbers cover moving controls.",
           "cpu": {
-            "level": "minimal",
+            "level": "low",
             "basis": "measured-comparison",
-            "rationale": "The frame interrupt averaged 38.5% with stock effects, 38.5% with the module installed and idle, and 39% with it on T1 FX2. The longest frames with one to four instances took 84.3%, 85.1%, 85.8%, 85.8% of a frame. Both the empty and medium patterns admitted it with no dropped renders or stalls.",
+            "rationale": "The mean frame interrupt was 43.8% with DELAY, 43.9% with Scat installed at rest and 45.5% with Scat in use on T1. The CPU meter changed by +3.3 percentage points.",
             "source": "evidence/cpu-price.json"
           },
           "dsp": {
             "level": "low",
             "basis": "measured-comparison",
-            "rationale": "156.7 executed instructions a sample worst case, with a trig split every block (0.50 of SPRING REV's 314.19), 38.1 while listening: a ring write, a pitched and possibly reversed read with an interpolated step, a one-pole filter, a gate envelope and MIX, every sample. Chip timing is unmeasured.",
+            "rationale": "One slot changed its DSP meter by +3.6 points. At 159.9 instructions per sample with the stream active, the host peak was about half the recorded Spring benchmark.",
             "source": "evidence/performance.json"
           },
           "memory": {
             "level": "low",
             "basis": "source-estimate",
-            "rationale": "Per instance 288 bytes of state and the FX2 slot's own delay buffer (15,870 words, which every stock reverb or delay on that slot would also take); 1,497 program words shared on each DSP core.",
+            "rationale": "Each instance uses 288 bytes of state and the preallocated FX2 delay line. Each active core shares the same 1,566-word program.",
             "source": "TESTING.md"
           }
         },
         "cpuPrice": {
-          "value": 0.5,
+          "value": 1.7,
           "unit": "percent-of-frame",
           "measure": "frame-interrupt",
           "tool": "npm run device:price -- --write",
-          "date": "2026-12-16",
-          "conditions": "Bank C test patterns, Part 1, 134 BPM, stopped at entry. C02 empty. C01 has trigs on T1 to T6 at steps 1, 5, 9 and 13. FX2 at defaults.; base Octatrack MKII OS 1.40C, development twin 04ff9c35e2fcd8e2 of 0.8.7 in RAM; 3 readings of 8 s a state. Frame interrupt 38.5 % before, 38.5 % installed and used nowhere, 39 % on T1 FX2; CPU meter 53.1 % before, 53.1 % at rest, 54.2 % in use.",
+          "date": "2026-12-20",
+          "conditions": "MKII OS 1.40C, bank C Part 1, pick C02, measure C01, T1 T3 T6 T7 FX2; base Development twin c958a69785bc82e2 of 0.8.9, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 43.8 % before, 43.9 % installed and used nowhere, 45.5 % on T1 FX2; CPU meter 60.1 % before, 60.3 % at rest, 63.4 % in use.",
           "source": "evidence/cpu-price.json"
         }
       },
       "tests": {
         "report": "TESTING.md",
-        "summary": "verify.py is bit-exact against reference.py in dsp_host: every MODE, SIZE and LEN, three tempos, every knob swept while events play, a tempo change, a trig split and a trig word every frame, an LFO's fraction bits, garbage state, two seeds, an FX1-sized slot passing dry; silence in gives silence out, DENS 0 and MIX 0 leave the track bit for bit, every MODE falls silent within 6 s after the input stops; the read head stays within one ring length of its anchor (#2756). The MKII timing test used private package 35690729. The USB release package dc38e26a has the same code and data. Its cost and admission tests ran on the MKII. The scripted pass, soak, isolation with different settings, Part and project recall with the effect installed, and a cold restart after Keep are unverified on this version. The owner waived the outstanding hardware checks for 0.1.4 only.",
+        "summary": "The MKII showed 1 and 64 at the ends of STPS and the original modes kept the full SWAP range. T1 kept 64 steps while T5 ran 39. Personal listening, saving and reloading the project and a power cycle with this version installed remain unverified.",
         "hardwareStatus": "reported",
-        "evidenceRevision": "070e245c10061e55fdad9b3ea3caf2cf5f3e74b4",
+        "evidenceRevision": "bd9d073a405d786b1d1d011ff1a03434e6a9a5c2",
         "gates": [
           "Worst-case cycles under parameter modulation and maximum load",
           "Exact memory region and maximum-instance totals",
@@ -6830,8 +6839,8 @@
           "tutorial": {
             "title": "Quick tutorial",
             "steps": [
-              "Put Scat Johnson on FX2 of a track playing a drum loop: select the track, hold FUNC and press FX2, turn LEVEL to SCAT JOHNSON and press YES. At the defaults it plays EVEN at DENS 32: a 1/16 slice repeated over the next step.",
-              "Press FX2 and turn SEED until a pattern fits the loop, then raise DENS for more repeats and change SIZE and LEN for bigger or longer ones.",
+              "Choose SCAT JOHNSON in FX2 SETUP on a track with drums. In E.STP mode turn F to set a 15-step repeat cycle against a 16-step track.",
+              "Press FX2 to see where repeats start. Turn SEED to move the bars. Try a longer LEN to hear one repeat cover more steps.",
               "Hold FUNC and press FX2, turn PTCH right of centre for repeats a fifth or an octave up, raise REV for reversed ones and turn FILT left for a low-pass that closes repeat by repeat.",
               "Turn MIX to 0 to hear the track alone again, or DENS to 0 to stop new repeats: either leaves the track untouched."
             ]
@@ -6861,8 +6870,8 @@
         {
           "path": "media/ot-setup.png",
           "captureType": "hardware",
-          "caption": "Hold FUNC and press FX2, turn LEVEL to SCAT JOHNSON and press YES.",
-          "alt": "FX2 SETUP: the effect list with SCAT JOHNSON highlighted, and six knobs labelled EVEN, VARY, PTCH, REV, FILT and SWAP.",
+          "caption": "Hold FUNC and press FX2 to choose SCAT JOHNSON. Turn F to set the cycle length.",
+          "alt": "SCAT JOHNSON in FX2 SETUP. E.STP, VARY and STPS are visible.",
           "credit": "repeat98",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
@@ -6870,16 +6879,16 @@
             "page": "FX2 SETUP",
             "shows": "location-and-controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.4-experimental",
-            "imageSha256": "83a6ef7c5c7a1754f84a5fe668a1adbf8a6b064e2ed63091551e451c98b0c3f6",
-            "setup": "Octatrack MKII, OS 1.40C, development twin 04ff9c35 of 0.8.7. Live LCD read over USB during the trial of 0.1.4 (SHA-256 35690729) on T4 FX2."
+            "moduleVersion": "0.3.0-experimental",
+            "imageSha256": "b3a23e4a4e8d59500683283632717163a375cbc4ee1c2c689bed3dd5a3dd2224",
+            "setup": "Octatrack MKII on OS 1.40C, development twin c958a697 of 0.8.9 in RAM. T1 FX2 during a temporary trial of 0.3.0-experimental (d9212fbc). LCD read over USB at 4×."
           }
         },
         {
           "path": "media/ot-controls.png",
           "captureType": "hardware",
-          "caption": "Press FX2 and play a loop: DENS sets how often it repeats, SEED picks the pattern.",
-          "alt": "Track page with FX2 SCAT JOHNSON and six knobs labelled SEED, DENS, SIZE, LEN, GATE and MIX.",
+          "caption": "Press FX2 to see repeat starts. Turn SEED to move the bars.",
+          "alt": "The RAND map on step 14 of 15, with SEED, DENS, SIZE, LEN, GATE and MIX.",
           "credit": "repeat98",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
@@ -6887,9 +6896,60 @@
             "page": "FX2",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.4-experimental",
-            "imageSha256": "5be967c8b0d8f18ff4f0babd61c045ee3ae28b55e775f31c5f04cdfcaf327ad1",
-            "setup": "Octatrack MKII, OS 1.40C, development twin 04ff9c35 of 0.8.7. Live LCD read over USB during the trial of 0.1.4 (SHA-256 35690729) on T4 FX2."
+            "moduleVersion": "0.3.0-experimental",
+            "imageSha256": "505ecae2f5772bd1125e9abfef2ef958922d84be05aab7ca4f9c16f8dfb0e107",
+            "setup": "Octatrack MKII on OS 1.40C, development twin c958a697 of 0.8.9 in RAM. T1 FX2 during a temporary trial of 0.3.0-experimental (d9212fbc). LCD read over USB at 4×."
+          }
+        },
+        {
+          "path": "media/ot-steps.png",
+          "captureType": "hardware",
+          "caption": "Turn F to set up to 64 steps independently of the track.",
+          "alt": "FX2 SETUP in F.STP mode with STPS turned to 64.",
+          "credit": "repeat98",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "FX2 SETUP",
+            "shows": "controls",
+            "firmware": "1.40C",
+            "moduleVersion": "0.3.0-experimental",
+            "imageSha256": "680aa382e8e5ca470362c3c3ac5ef8367df7b1e4afd184617c9a78c05587a061",
+            "setup": "Octatrack MKII on OS 1.40C, development twin c958a697 of 0.8.9 in RAM. T1 FX2 during a temporary trial of 0.3.0-experimental (d9212fbc). LCD read over USB at 4×."
+          }
+        },
+        {
+          "path": "media/ot-cycle.png",
+          "captureType": "hardware",
+          "caption": "Read across each row of 16. The brackets follow the playing step.",
+          "alt": "RAND at step 23 of 64. Four rows show every position of the repeat cycle.",
+          "credit": "repeat98",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "FX2",
+            "shows": "controls",
+            "firmware": "1.40C",
+            "moduleVersion": "0.3.0-experimental",
+            "imageSha256": "ab5237325803a996cb14775ef771055adb55140d0dc6dd7d2faefb8cd74b1108",
+            "setup": "Octatrack MKII on OS 1.40C, development twin c958a697 of 0.8.9 in RAM. T1 FX2 during a temporary trial of 0.3.0-experimental (d9212fbc). LCD read over USB at 4×."
+          }
+        },
+        {
+          "path": "media/ot-swap.png",
+          "captureType": "hardware",
+          "caption": "Choose EVEN, RAND or FILL with A to use SWAP on F.",
+          "alt": "The original EVEN mode with SWAP visible on F.",
+          "credit": "repeat98",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "FX2 SETUP",
+            "shows": "controls",
+            "firmware": "1.40C",
+            "moduleVersion": "0.3.0-experimental",
+            "imageSha256": "ed40f6e020dc72dfede0402572c6ac106ccc7524f41e6641367c45f9777250dd",
+            "setup": "Octatrack MKII on OS 1.40C, development twin c958a697 of 0.8.9 in RAM. T1 FX2 during a temporary trial of 0.3.0-experimental (d9212fbc). LCD read over USB at 4×."
           }
         }
       ]
@@ -11169,6 +11229,370 @@
             "moduleVersion": "0.1.0",
             "imageSha256": "eec1167f437560f99fb8a8f74f8720cdd3074518f89af0a708637307048494f9",
             "setup": "Captured over USB from the LCD of the author's Octatrack MKI (OS 1.40C, development twin 638fe388 of the Modwerk release base ddb56b72, RAM-booted; imageSha256 is that twin's MAIN image) with the development session's png step on 10 December 2026, during a RAM trial of package 48875484, built from revision 570d520e3 with module:dev (--slots fx2 --cycles 203 --state 68 --buffer 15870). 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited. Track 1, FX2 on ECHO HALL at the defaults: the main page."
+          }
+        }
+      ]
+    },
+    {
+      "schemaVersion": 2,
+      "id": "dub-johnson",
+      "key": "DUB JOHNSON",
+      "name": "Dub Johnson",
+      "version": "0.1.0-experimental",
+      "category": "effects",
+      "access": {
+        "location": "Audio track FX2",
+        "steps": [
+          "Hold FUNC and press FX2. Turn LEVEL to DUB JOHNSON and press YES.",
+          "Press FX2 to see the pattern and turn the six encoders."
+        ],
+        "screenshots": [
+          "media/ot-setup.png",
+          "media/ot-controls.png",
+          "media/ot-cycle.png"
+        ]
+      },
+      "author": {
+        "github": "repeat98",
+        "credits": [
+          "repeat98"
+        ]
+      },
+      "nativeManifest": "manifest.py",
+      "presentation": {
+        "label": "DUB",
+        "family": "Delay",
+        "summary": "Send a seeded pattern of filtered hits into a worn tape loop.",
+        "overview": "Each track gets one mono tape loop alongside a stereo dry path. A sweep shapes each throw. The FX2 page shows the send pattern and the current position in the cycle.",
+        "highlights": [
+          "Independent 1–64 step patterns with repeatable accents",
+          "A half-rate tape loop with feedback, wear and pitch drift"
+        ],
+        "usage": [
+          "Choose DUB JOHNSON on FX2. Turn SEED to change the pattern, then set STPS independently of the track length on FX2 SETUP."
+        ]
+      },
+      "controls": [
+        {
+          "name": "SEED",
+          "default": 80,
+          "count": 128,
+          "doc": "Recall one repeatable pattern of throws and accents.",
+          "labels": null
+        },
+        {
+          "name": "DENS",
+          "default": 32,
+          "count": 128,
+          "doc": "Raise the number of throws. Zero leaves the existing echoes to decay.",
+          "labels": null
+        },
+        {
+          "name": "TIME",
+          "default": 3,
+          "count": 5,
+          "doc": "Set echo spacing in track time. Long delays halve until they fit.",
+          "labels": [
+            "1/16",
+            "1/8T",
+            "1/8",
+            "3/16",
+            "1/4"
+          ]
+        },
+        {
+          "name": "FDBK",
+          "default": 76,
+          "count": 128,
+          "doc": "One return at zero. High values can sustain or build into oscillation.",
+          "labels": null
+        },
+        {
+          "name": "FILT",
+          "default": 29,
+          "count": 128,
+          "doc": "Sweep down to the left, up to the right. Centre bypasses the sweep.",
+          "labels": null
+        },
+        {
+          "name": "MIX",
+          "default": 64,
+          "count": 128,
+          "doc": "Dry at 0. Keep the full dry signal at 64. Turn higher for a louder return, reaching wet only at 127.",
+          "labels": null
+        },
+        {
+          "name": "MODE",
+          "default": 1,
+          "count": 3,
+          "doc": "EVEN spaces throws, RAND scatters them and FILL favours the end of the throw cycle.",
+          "labels": [
+            "EVEN",
+            "RAND",
+            "FILL"
+          ]
+        },
+        {
+          "name": "VARY",
+          "default": 51,
+          "count": 128,
+          "doc": "Vary the strength, capture length and sweep of each throw from the seed.",
+          "labels": null
+        },
+        {
+          "name": "GATE",
+          "default": 122,
+          "count": 128,
+          "doc": "Select how much of a step enters the echo, from attack to full step.",
+          "labels": null
+        },
+        {
+          "name": "RES",
+          "default": 78,
+          "count": 128,
+          "doc": "Emphasise the moving cutoff on the way into the tape.",
+          "labels": null
+        },
+        {
+          "name": "AGE",
+          "default": 64,
+          "count": 128,
+          "doc": "Darken each pass and introduce slow pitch drift and flutter. Zero holds pitch steady.",
+          "labels": null
+        },
+        {
+          "name": "STPS",
+          "default": 15,
+          "count": 64,
+          "doc": "Cycle the throws over 1 to 64 track steps independently of the track length.",
+          "labels": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "6",
+            "7",
+            "8",
+            "9",
+            "10",
+            "11",
+            "12",
+            "13",
+            "14",
+            "15",
+            "16",
+            "17",
+            "18",
+            "19",
+            "20",
+            "21",
+            "22",
+            "23",
+            "24",
+            "25",
+            "26",
+            "27",
+            "28",
+            "29",
+            "30",
+            "31",
+            "32",
+            "33",
+            "34",
+            "35",
+            "36",
+            "37",
+            "38",
+            "39",
+            "40",
+            "41",
+            "42",
+            "43",
+            "44",
+            "45",
+            "46",
+            "47",
+            "48",
+            "49",
+            "50",
+            "51",
+            "52",
+            "53",
+            "54",
+            "55",
+            "56",
+            "57",
+            "58",
+            "59",
+            "60",
+            "61",
+            "62",
+            "63",
+            "64"
+          ]
+        }
+      ],
+      "compatibility": {
+        "firmware": "1.40C",
+        "effectId": 10,
+        "location": "FX2",
+        "conflicts": [
+          "analog-bassdrum"
+        ],
+        "uiClaims": [],
+        "limitations": [
+          "FX2 only. The wet signal is mono. Delay times above 715 ms halve until they fit.",
+          "Uses a shared stream lane for each assigned track. Without one the effect passes dry.",
+          "The map previews Part settings, before locks, swing and pitch drift. Hold a scene or a trig in grid recording to see the normal dials.",
+          "A loud input and high feedback can sustain the echo. Lower FDBK to fade.",
+          "Analog BD reserves stock DSP effect space in the card build. This custom DSP effect has no approved placement beside it.",
+          "The half-rate tape loop can add high-frequency artifacts on bright hits, especially at full wet."
+        ]
+      },
+      "resources": {
+        "recorded": "2026-12-20",
+        "storage": {
+          "label": "DSP program / state",
+          "display": "1370 words / 56-word state",
+          "value": null,
+          "unit": "see display",
+          "method": "static",
+          "conditions": "Each active core shares 1,370 DSP words. A slot uses 56 state words and reuses its 15,870-word FX2 buffer. The ColdFire payload is 8,856 bytes without BSS.",
+          "source": "TESTING.md"
+        },
+        "processing": {
+          "label": "DSP instruction peak",
+          "display": "167 instructions/sample per instance",
+          "value": null,
+          "unit": "see display",
+          "method": "emulator",
+          "conditions": "Peak in dsp_host with moving controls and a split at 300 BPM. The tape loop runs at 22.05 kHz. Dry audio runs at 44.1 kHz.",
+          "source": "evidence/performance.json"
+        },
+        "impact": {
+          "conditions": "Octatrack MKII OS 1.40C, RAM twin c958a69785bc82e2 of 0.8.9, C01 Part 1. T1 FX2 replaces DELAY. The host test sweeps all controls.",
+          "cpu": {
+            "level": "low",
+            "basis": "measured-comparison",
+            "rationale": "One instance added 1.2 points to the frame interrupt and 2.8 to the CPU meter. At rest the change in mean frame time was +0.1 points.",
+            "source": "evidence/cpu-price.json"
+          },
+          "dsp": {
+            "level": "moderate",
+            "basis": "measured-comparison",
+            "rationale": "One instance changed the DSP meter on its core by +5.2 points. The host peak of 167 instructions a sample is 53% of the Spring benchmark.",
+            "source": "evidence/performance.json"
+          },
+          "memory": {
+            "level": "low",
+            "basis": "source-estimate",
+            "rationale": "Each track takes 168 bytes of DSP state and reuses its existing delay line. Each active core shares 4,110 bytes of DSP program. ColdFire code and data take another 8,856 bytes for the effect.",
+            "source": "TESTING.md"
+          }
+        },
+        "cpuPrice": {
+          "value": 1.2,
+          "unit": "percent-of-frame",
+          "measure": "frame-interrupt",
+          "tool": "npm run device:price -- --write",
+          "date": "2026-12-20",
+          "conditions": "MKII OS 1.40C, bank C Part 1, pick pattern 2, measure pattern 1, T1 T3 T6 T7 FX2; base Octatrack MKII OS 1.40C development twin c958a69785bc82e2 of 0.8.9; 3 readings of 8 s a state. Frame interrupt 43.3 % before, 43.4 % installed and used nowhere, 44.5 % on T1 FX2; CPU meter 59.8 % before, 59.9 % at rest, 62.6 % in use.",
+          "source": "evidence/cpu-price.json"
+        }
+      },
+      "tests": {
+        "report": "TESTING.md",
+        "summary": "Automated MKII playback, Part changes, a 60-second soak and the four-track cost curve passed. The owner listened to an earlier build. Project save and reload and a power cycle with this version installed remain unverified. See TESTING.md.",
+        "hardwareStatus": "reported",
+        "evidenceRevision": "5230933c8eb9db6afa9e1a51f7b92236010370c4",
+        "gates": [
+          "Worst-case cycles under parameter modulation and maximum load",
+          "Exact memory region and maximum-instance totals",
+          "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+        ],
+        "documentation": {
+          "tutorial": {
+            "title": "Make the throws move",
+            "steps": [
+              "Pick a track with a steady 16-step drum loop. Hold FUNC and press FX2, turn LEVEL to DUB JOHNSON and press YES.",
+              "Press FX2 and PLAY. Bars show the steps that feed the tape. Turn SEED to put the throws on different hits.",
+              "Hold FUNC and press FX2. Turn F to set STPS to 15. Press FX2 again and hear each pass come round a step earlier.",
+              "Try TIME at 3/16. Raise FDBK gently, then turn DENS to zero to leave the last echoes ringing. Lower FDBK to let them fade."
+            ]
+          },
+          "screenshots": [
+            "media/ot-setup.png",
+            "media/ot-controls.png",
+            "media/ot-cycle.png"
+          ],
+          "screenshotStyle": "black-and-white"
+        }
+      },
+      "license": {
+        "spdx": "MIT",
+        "file": "LICENSE",
+        "declaration": "Original work by Jannik Aßfalg, MIT. Seed mapping from Scat Johnson by the same author. Credit and implementation references in README.md. No firmware, extracted tables or samples."
+      },
+      "media": [
+        {
+          "path": "media/audio-preview.mp3",
+          "captureType": "audio",
+          "caption": "A drum loop plays dry for two seconds, then through Dub Johnson at MIX 64 and MIX 127. Rendered offline with engine.asm at 120 BPM, RAND, SEED 80, STPS 15 and TIME 3/16.",
+          "alt": "A dry synthetic groove followed by the same groove with tape throws and then just the returns.",
+          "credit": "repeat98, original synthesised loop and offline DSP render",
+          "license": "MIT, see media/LICENSE.md",
+          "source": "original"
+        },
+        {
+          "path": "media/ot-setup.png",
+          "captureType": "hardware",
+          "caption": "Hold FUNC and press FX2 to choose DUB JOHNSON, then turn F to set the cycle length.",
+          "alt": "DUB JOHNSON selected on FX2 SETUP. STPS is at the lower right next to AGE.",
+          "credit": "repeat98",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "FX2 SETUP",
+            "shows": "location-and-controls",
+            "firmware": "1.40C",
+            "moduleVersion": "0.1.0-experimental",
+            "imageSha256": "37d3bd1ef23596b6a4f555b1596aa98b10d2f03eb551fe258cc65abba43baff0",
+            "setup": "Octatrack MKII on OS 1.40C, development twin c958a697 of 0.8.9 in RAM. T1 FX2 during a temporary trial of 0.1.0-experimental (48dc16f5). LCD read over USB at 4×."
+          }
+        },
+        {
+          "path": "media/ot-controls.png",
+          "captureType": "hardware",
+          "caption": "On FX2, turn SEED to move the hits and DENS to add more.",
+          "alt": "Dub Johnson on FX2, RAND at step 9 of 15. Tall bars mark sends, short dashes mark rests.",
+          "credit": "repeat98",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "FX2",
+            "shows": "controls",
+            "firmware": "1.40C",
+            "moduleVersion": "0.1.0-experimental",
+            "imageSha256": "94829a944b5fab9818d56ad9a90a534f83928b18fb02bcb5649afe4efc052d0e",
+            "setup": "Octatrack MKII on OS 1.40C, development twin c958a697 of 0.8.9 in RAM. T1 FX2 during a temporary trial of 0.1.0-experimental (48dc16f5). LCD read over USB at 4×."
+          }
+        },
+        {
+          "path": "media/ot-cycle.png",
+          "captureType": "hardware",
+          "caption": "Follow the brackets across each row of 16 to see where you are in a 64-step cycle.",
+          "alt": "The complete 64-step send pattern with the cursor on step 33 in the third row.",
+          "credit": "repeat98",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "FX2",
+            "shows": "controls",
+            "firmware": "1.40C",
+            "moduleVersion": "0.1.0-experimental",
+            "imageSha256": "d4d0aaa6259dc31d1e817e193dfa9b7548a9563e2d455556ad3eac2666a42ea4",
+            "setup": "Octatrack MKII on OS 1.40C, development twin c958a697 of 0.8.9 in RAM. T1 FX2 during a temporary trial of 0.1.0-experimental (48dc16f5). LCD read over USB at 4×."
           }
         }
       ]
@@ -21563,7 +21987,7 @@
       "id": "kits",
       "key": "KITS",
       "name": "Kits",
-      "version": "0.1.1-experimental",
+      "version": "0.1.2-experimental",
       "category": "scenes",
       "access": {
         "location": "PART (MKII) or FUNC+MIDI (MKI) from any page",
@@ -21630,25 +22054,28 @@
           "key:LEVEL@KITS"
         ],
         "limitations": [
-          "OS 1.40C on the Modwerk base with the sample-memory loan (ot_sample_memory), over USB only: card firmware cannot include it. Not yet run on a unit or in the emulator.",
-          "Borrows 331 pages (about 2 MB) of sample memory while installed: about 23 s less of 16-bit mono sample time. When the pool cannot spare them, Kits stays off and the unit behaves as stock.",
+          "OS 1.40C on the Modwerk base with the sample-memory loan (ot_sample_memory), over USB only: card firmware cannot include it.",
+          "During a USB trial, PART shows KITS WAITING and stock Part switching is unavailable. Kits starts after Keep. Rolling back restores the previous controls.",
+          "If PART or FUNC+PART shows KITS WAITING or KITS LOADING after MODULES LOADED, stop playback, wait a moment and try again.",
+          "If two patterns share a Kit, use SAVE KIT on the pattern you edited before loading a different Kit on either pattern. Otherwise the first pattern can lose its unsaved sound.",
+          "Borrows 331 pages (about 2 MB) of sample memory while installed: about 23 s less of 16-bit mono sample time. If the pool cannot spare them, PART shows KITS NO RAM and opens stock Parts.",
           "Needs Modwerk base 0.8 or newer: FUNC+PART opens the Part Edit window with SAVE KIT, RELOAD KIT and RENAME KIT in PART's place. Stock's Part Edit rows are left out while Kits is on; while it is off its row is left out and the window is stock's.",
           "No quick save with FUNC+YES in SAVE KIT: save with YES and the name editor. FUNC+YES in either list does what it does elsewhere.",
           "A Kit carries no MIDI scene locks, and a kits.work from an octabam image with MIDI SCENES (version 2) is not read: that project then plays its Parts as stock.",
-          "A damaged kits.work is never overwritten: that project then plays its Parts as stock and keeps no Kits. Rename or delete the file on the card to start over.",
+          "KITS FILE ERROR means Kits refused kits.work and left it untouched. Stock Parts remain available. Back up the whole project folder before saving, reloading or syncing.",
           "Keep Kits installed while you save, reload or copy a project that uses it: without it, kits.work is not saved or reloaded with the project.",
           "The first time Kits reads a project without kits.work it writes one (1.6 MB): installing Kits into a running project does this at once."
         ]
       },
       "resources": {
-        "recorded": "16 November 2026; from the assembled unit, unmeasured on a unit",
+        "recorded": "19 December 2026, from the assembled module",
         "storage": {
           "label": "Storage",
-          "display": "10.5 KB code, 38 KB buffers, 2 MB borrowed sample memory; kits.work 1.6 MB a project",
-          "value": 49712,
+          "display": "12 KB code, 38 KB buffers, 2 MB borrowed sample memory, 1.6 MB per kits.work",
+          "value": 51319,
           "unit": "bytes",
           "method": "static",
-          "conditions": "m68k-elf-size of kits.s: 10,548 bytes of code, 196 of data, 38,968 of bss. Sample memory: 331 pages of 6,144 bytes for the library (1,622,944 bytes) and the edit pool (405,632 bytes). Battery RAM: 72 bytes at 0x100f85a0 and 256 at 0x100fbf00.",
+          "conditions": "m68k-elf-size of kits.s: 12,039 bytes of code, 296 of data, 38,984 of bss. Sample memory: 331 pages of 6,144 bytes for the library (1,622,944 bytes) and the edit pool (405,632 bytes). Battery RAM: 72 bytes at 0x100f85a0 and 256 at 0x100fbf00.",
           "source": "TESTING.md"
         },
         "processing": {
@@ -21677,7 +22104,7 @@
           "memory": {
             "level": "high",
             "basis": "source-estimate",
-            "rationale": "About 2 MB of the sample memory while installed, and about 49 KB of the module memory all modules share.",
+            "rationale": "About 2 MB of the sample memory while installed, and about 50 KB of the module memory all modules share.",
             "source": "TESTING.md"
           }
         },
@@ -21693,7 +22120,7 @@
       },
       "tests": {
         "report": "TESTING.md",
-        "summary": "Assembled and packaged only. No install, gesture, save, reload or power cycle tested on a unit or in the emulator.",
+        "summary": "MKII emulator on base 0.8.8. Checked PART during startup and after loading, low sample memory and a damaged library. This build has no physical hardware test.",
         "hardwareStatus": "untested",
         "evidenceRevision": "e39515311e23a259fefb00a38c5b73d47893db6a",
         "gates": [],
@@ -21725,50 +22152,50 @@
           "captureType": "hardware",
           "caption": "With Kits installed the status line names the Kit the pattern plays: 009 ONE.",
           "alt": "Pattern screen of C16 on the SRC page; the status line reads 009 ONE where stock shows the Part.",
-          "credit": "Modwerk contributors (capture on the developer's MKII)",
+          "credit": "Modwerk contributors (capture on the owner's MKII)",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
           "otUi": {
             "page": "Pattern screen",
             "shows": "location",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.1-experimental",
-            "imageSha256": "109b65143e61cd409be54be96b982764a1114bca24e13076a2a8359673447a94",
-            "setup": "The developer's MKII over USB, 24 November 2026: a development twin of Modwerk base 0.8 (MAIN SHA-256 in imageSha256) booted from RAM, Kits 0.1.1-experimental installed alone as a 120-second trial (package SHA-256 c1cb63e5…), the developer's project in bank C. The unit's LCD framebuffer read over USB (device-send png step), 256 x 128, two pixels a dot. The trial rolled back. Pattern C16, stopped."
+            "moduleVersion": "0.1.2-experimental",
+            "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
+            "setup": "The owner's MKII over USB, 7 December 2026: a development twin of Modwerk base 0.8.5 (MAIN SHA-256 in imageSha256) booted from RAM, Kits 0.1.2-experimental kept alone (package SHA-256 206aea06…), project LIVE/Dev17, bank C. The unit's LCD framebuffer read over USB (device-send png step), 256 x 128, two pixels a dot. Pattern C16, stopped."
           }
         },
         {
           "path": "media/ot-load-kit.png",
           "captureType": "hardware",
           "caption": "Press PART: LOAD KIT lists the project's Kits. YES on a Kit makes the current pattern play it, at once.",
-          "alt": "LOAD KIT list over the pattern screen: 008 FOUR, 009 ONE, 010 TWO, 011 THREE (selected).",
-          "credit": "Modwerk contributors (capture on the developer's MKII)",
+          "alt": "LOAD KIT list over the pattern screen: 007 THREE, 008 FOUR, 009 ONE, 010 TWO (selected).",
+          "credit": "Modwerk contributors (capture on the owner's MKII)",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
           "otUi": {
             "page": "LOAD KIT (PART)",
             "shows": "location-and-controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.1-experimental",
-            "imageSha256": "109b65143e61cd409be54be96b982764a1114bca24e13076a2a8359673447a94",
-            "setup": "The developer's MKII over USB, 24 November 2026: a development twin of Modwerk base 0.8 (MAIN SHA-256 in imageSha256) booted from RAM, Kits 0.1.1-experimental installed alone as a 120-second trial (package SHA-256 c1cb63e5…), the developer's project in bank C. The unit's LCD framebuffer read over USB (device-send png step), 256 x 128, two pixels a dot. The trial rolled back. Pattern C16 playing; PART, then DOWN."
+            "moduleVersion": "0.1.2-experimental",
+            "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
+            "setup": "The owner's MKII over USB, 7 December 2026: a development twin of Modwerk base 0.8.5 (MAIN SHA-256 in imageSha256) booted from RAM, Kits 0.1.2-experimental kept alone (package SHA-256 206aea06…), project LIVE/Dev17, bank C. The unit's LCD framebuffer read over USB (device-send png step), 256 x 128, two pixels a dot. Pattern C16 playing; PART, then DOWN."
           }
         },
         {
           "path": "media/ot-part-edit-kits.png",
           "captureType": "hardware",
           "caption": "Hold FUNC and press PART, then SAVE KIT to save the current Part as a Kit.",
-          "alt": "Part Edit popup over the pattern screen: SAVE KIT, RELOAD KIT (selected), RENAME KIT.",
-          "credit": "Modwerk contributors (capture on the developer's MKII)",
+          "alt": "Part Edit popup over the pattern screen: SAVE KIT, RELOAD KIT, RENAME KIT (selected).",
+          "credit": "Modwerk contributors (capture on the owner's MKII)",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
           "otUi": {
             "page": "Part Edit (FUNC + PART)",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.1-experimental",
-            "imageSha256": "109b65143e61cd409be54be96b982764a1114bca24e13076a2a8359673447a94",
-            "setup": "The developer's MKII over USB, 24 November 2026: a development twin of Modwerk base 0.8 (MAIN SHA-256 in imageSha256) booted from RAM, Kits 0.1.1-experimental installed alone as a 120-second trial (package SHA-256 c1cb63e5…), the developer's project in bank C. The unit's LCD framebuffer read over USB (device-send png step), 256 x 128, two pixels a dot. The trial rolled back. Pattern C02, stopped; FUNC+PART, the window reopened on the row used last. NO closed it."
+            "moduleVersion": "0.1.2-experimental",
+            "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
+            "setup": "The owner's MKII over USB, 7 December 2026: a development twin of Modwerk base 0.8.5 (MAIN SHA-256 in imageSha256) booted from RAM, Kits 0.1.2-experimental kept alone (package SHA-256 206aea06…), project LIVE/Dev17, bank C. The unit's LCD framebuffer read over USB (device-send png step), 256 x 128, two pixels a dot. Pattern C02, stopped; FUNC+PART, the window reopened on the row used last. NO closed it."
           }
         }
       ]
@@ -27920,6 +28347,563 @@
             "moduleVersion": "0.1.0-experimental",
             "imageSha256": "027eea632ad4fc9b1e693ac4f52c5da5ef5276a040968e2be6a1bffe0fb283c8",
             "setup": "The developer's Octatrack MKII, OS 1.40C, RAM-booted on development twin a726d533 of Modwerk base 0.8.6 (imageSha256 is that twin's MAIN image; nothing flashed). Slice Mem ran alone as 120-second RAM trials of package 5c2fe7bc, the one the test procedure ran, built from 5d18c3521; each trial rolled back. Track 1 (a sliced Static sample), bank H. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+          }
+        }
+      ]
+    },
+    {
+      "schemaVersion": 2,
+      "id": "motif",
+      "key": "MOTIF",
+      "name": "Motif",
+      "version": "0.1.3-experimental",
+      "category": "midi-usb",
+      "access": {
+        "location": "MIDI track → double-tap SRC → MIDI NOTE SETUP → MOTIF",
+        "steps": [
+          "Use a spare pattern and Part. The first phrase changes shared note defaults. On a MIDI track double-tap SRC and set CHAN to your synth.",
+          "Move to MOTIF with UP or DOWN. Press YES to confirm the channel and generator, then NO to close setup.",
+          "An empty track starts immediately. With existing notes, turn an encoder or press YES for a new seed. At REPLACE NOTES? press YES to apply the displayed edit or NO to cancel.",
+          "Use SRC B for density. AMP sets dynamics and repeats. Edits are immediate until you change the notes by hand or expose more notes by extending the track.",
+          "Double-tap AMP or press FUNC+AMP while on AMP. Turn E to try another PATH or raise VAR with F to vary later repeats. NO returns to AMP.",
+          "Double-tap SRC, highlight ARP and press YES to keep the notes and return to the stock pages."
+        ],
+        "screenshots": [
+          "media/ot-setup.png",
+          "media/ot-src.png",
+          "media/ot-lock.png",
+          "media/ot-confirm.png",
+          "media/ot-applied.png",
+          "media/ot-amp.png",
+          "media/ot-movement.png",
+          "media/ot-playing.png"
+        ]
+      },
+      "author": {
+        "github": "repeat98",
+        "credits": [
+          "Jannik Aßfalg and Octamod contributors, original VECTOR generator and standalone MIDI adaptation",
+          "Sam Banks, MIT native integration seams",
+          "Iftah, musical inspiration for the original phrase generator",
+          "Jannik Aßfalg, Dub Johnson visualization concept. Grain and Arp Key Locks contributors, display layout and MIDI playhead research.",
+          "@ilia-murzinov, SEQ interaction precedent for confirming changes to existing trigs"
+        ]
+      },
+      "nativeManifest": "manifest.py",
+      "presentation": {
+        "label": "GENERATIVE",
+        "family": "MIDI phrase generator",
+        "summary": "Write editable MIDI phrases with 16 rhythm and pitch styles, nine paths and variations that keep the beat.",
+        "overview": "Start with a bass line or a walk through a scale. Repeat a few steps, change the route through their pitches and let later repeats answer the first. Motif writes note trigs, locks and timing into the pattern. The Octatrack plays them.",
+        "highlights": [
+          "Watch pitch and velocity follow the MIDI track in groups of 16",
+          "Keep a rhythm while changing its melody",
+          "Turn a four-step idea into a 64-step phrase",
+          "Edit the resulting notes or return to ARP and keep them",
+          "Confirm once before replacing existing notes or hand edits"
+        ],
+        "usage": [
+          "Use a spare pattern and Part. The first phrase changes shared note defaults. On a MIDI track double-tap SRC and set CHAN to your synth.",
+          "Move to MOTIF with UP or DOWN. Press YES to confirm the channel and generator, then NO to close setup.",
+          "An empty track starts immediately. With existing notes, turn an encoder or press YES for a new seed. At REPLACE NOTES? press YES to apply the displayed edit or NO to cancel.",
+          "Use SRC B for density. AMP sets dynamics and repeats. Edits are immediate until you change the notes by hand or expose more notes by extending the track.",
+          "Double-tap AMP or press FUNC+AMP while on AMP. Turn E to try another PATH or raise VAR with F to vary later repeats. NO returns to AMP.",
+          "Double-tap SRC, highlight ARP and press YES to keep the notes and return to the stock pages."
+        ]
+      },
+      "controls": [
+        {
+          "name": "TYPE",
+          "default": 1,
+          "count": 16,
+          "doc": "SRC A. Choose the rhythm and melodic contour. ACID starts with syncopated steps and changing lengths.",
+          "labels": [
+            "BASS",
+            "ACID",
+            "DUB",
+            "FUNK",
+            "CLAV",
+            "EUCL",
+            "BRK",
+            "ARP",
+            "RISE",
+            "FALL",
+            "WALK",
+            "VECT",
+            "PEND",
+            "LEAP",
+            "SPCE",
+            "DICE"
+          ]
+        },
+        {
+          "name": "DENS",
+          "default": 9,
+          "count": 17,
+          "doc": "SRC B. Pulses per 16 steps, scaled to the motif length. Zero clears the notes. At 16 every step plays.",
+          "labels": null
+        },
+        {
+          "name": "ROOT",
+          "default": 0,
+          "count": 12,
+          "doc": "SRC C. Choose the tonic of the scale. This also sets the track note with OCT.",
+          "labels": [
+            "C",
+            "C#",
+            "D",
+            "D#",
+            "E",
+            "F",
+            "F#",
+            "G",
+            "G#",
+            "A",
+            "A#",
+            "B"
+          ]
+        },
+        {
+          "name": "SCAL",
+          "default": 1,
+          "count": 13,
+          "doc": "SRC D. Select the pitch set for the motif and its variations.",
+          "labels": [
+            "CHR",
+            "MIN",
+            "MAJ",
+            "DOR",
+            "PENT",
+            "MPEN",
+            "PHRY",
+            "LYD",
+            "MIX",
+            "HMIN",
+            "BLUE",
+            "WHOL",
+            "DIM"
+          ]
+        },
+        {
+          "name": "OCT",
+          "default": 4,
+          "count": 10,
+          "doc": "SRC E. Choose the register. Starts from the octave of the track note, shown here for MIDI note 48.",
+          "labels": null
+        },
+        {
+          "name": "SEED",
+          "default": 1,
+          "count": 128,
+          "doc": "SRC F. Recreate a phrase at the same settings. Starts at the MIDI track number. YES advances and wraps.",
+          "labels": null
+        },
+        {
+          "name": "VEL",
+          "default": 100,
+          "count": 128,
+          "doc": "AMP A. Peak velocity, inherited from the track. Zero is silent.",
+          "labels": null
+        },
+        {
+          "name": "ACNT",
+          "default": 64,
+          "count": 128,
+          "doc": "AMP B. Lower the velocity between accents. Zero keeps all hits level.",
+          "labels": null
+        },
+        {
+          "name": "GATE",
+          "default": 6,
+          "count": 127,
+          "doc": "AMP C. Length ceiling, inherited from the track LEN. The style varies note lengths below it.",
+          "labels": null
+        },
+        {
+          "name": "SPAN",
+          "default": 12,
+          "count": 13,
+          "doc": "AMP D. Semitones either side of the centre within a two-octave window. At zero use the nearest scale note.",
+          "labels": null
+        },
+        {
+          "name": "OFST",
+          "default": 12,
+          "count": 25,
+          "doc": "AMP E. Shift the pitch window by −12 to +12 semitones. Default is 0.",
+          "labels": null
+        },
+        {
+          "name": "RPT",
+          "default": 0,
+          "count": 65,
+          "doc": "AMP F. Set the motif length in steps. OFF uses the full track.",
+          "labels": null
+        },
+        {
+          "name": "ROT",
+          "default": 0,
+          "count": 64,
+          "doc": "FUNC+AMP A. Rotate notes and rests to the right by this many steps.",
+          "labels": null
+        },
+        {
+          "name": "DIR",
+          "default": 0,
+          "count": 2,
+          "doc": "FUNC+AMP B. Reverse the phrase before rotation.",
+          "labels": [
+            "FWD",
+            "REV"
+          ]
+        },
+        {
+          "name": "PROB",
+          "default": 0,
+          "count": 22,
+          "doc": "FUNC+AMP C. Apply a stock probability condition only between the four-step beats. OFF, then 99% down to 1%.",
+          "labels": null
+        },
+        {
+          "name": "HUMN",
+          "default": 0,
+          "count": 24,
+          "doc": "FUNC+AMP D. Maximum early or late movement in units of 1/24 of a step.",
+          "labels": null
+        },
+        {
+          "name": "PATH",
+          "default": 0,
+          "count": 9,
+          "doc": "FUNC+AMP E. Read the pitch grid in a different order without moving hits.",
+          "labels": [
+            "ROW",
+            "SNAK",
+            "COL",
+            "WEAV",
+            "SPIR",
+            "DIAG",
+            "FOLD",
+            "SKIP",
+            "SHUF"
+          ]
+        },
+        {
+          "name": "VAR",
+          "default": 0,
+          "count": 128,
+          "doc": "FUNC+AMP F. Higher values vary more notes and widen scale steps after the first motif. Without repeats the first four steps stay fixed.",
+          "labels": null
+        }
+      ],
+      "compatibility": {
+        "firmware": "1.40C",
+        "effectId": null,
+        "location": "MIDI tracks",
+        "conflicts": [],
+        "uiClaims": [
+          "key:NO@MOTIF CONFIRM"
+        ],
+        "limitations": [
+          "Changing generators resets the arpeggiator. The first generation sets NOTE to the selected root in its octave and turns off NOT2–4.",
+          "YES on REPLACE NOTES? replaces note trigs, NOTE, VEL, LEN, timing, trig count and conditions in the active length. Edits to the unchanged result go straight through.",
+          "A blank track generates immediately. The new defaults can change how unlocked notes sound on other patterns that share this Part."
+        ]
+      },
+      "resources": {
+        "recorded": "2026-12-20",
+        "storage": {
+          "label": "ColdFire memory",
+          "display": "17,816 bytes",
+          "value": 17816,
+          "unit": "bytes",
+          "method": "static",
+          "conditions": "13,588 bytes of ColdFire code and data plus 4,228 bytes of zero-initialised storage shared across all eight tracks, including the overwrite check.",
+          "source": "TESTING.md"
+        },
+        "processing": {
+          "label": "Encoder edit",
+          "display": "1.24 ms peak observed",
+          "value": null,
+          "unit": "see display",
+          "method": "hardware",
+          "conditions": "On the MKII with 64 steps, SHUF and VAR 127, a peak of 163,445 ticks at 132 MHz was observed before redraw during live edits. No DSP code.",
+          "source": "TESTING.md"
+        },
+        "impact": {
+          "conditions": "One shared generator on the MKII. Active test on a 64-step track with 144 seed edits while playing and receiving MIDI.",
+          "cpu": {
+            "level": "minimal",
+            "basis": "measured-comparison",
+            "rationale": "No measurable increase in the frame interrupt while unused. Editing runs in the UI task. The live comparison is in TESTING.md.",
+            "source": "evidence/cpu-price.json"
+          },
+          "dsp": {
+            "level": "minimal",
+            "basis": "source-estimate",
+            "rationale": "No DSP program, delay memory or effect slot.",
+            "source": "manifest.py"
+          },
+          "memory": {
+            "level": "moderate",
+            "basis": "source-estimate",
+            "rationale": "The loader reserves 17,816 bytes once across all MIDI tracks. The module uses the existing UI stack.",
+            "source": "TESTING.md"
+          }
+        },
+        "cpuPrice": {
+          "value": 0,
+          "unit": "percent-of-frame",
+          "measure": "frame-interrupt",
+          "tool": "npm run device:price -- --write",
+          "date": "2026-12-20",
+          "conditions": "C02, Part 1, stopped in audio mode. MKII, 0.8.9 development twin c958a697. Motif 0.1.3; base c958a697; 3 readings of 8 s a state. Frame interrupt 29.6 % before, 29.6 % installed and used nowhere; CPU meter 43.6 % before, 43.5 % at rest.",
+          "source": "evidence/cpu-price.json"
+        }
+      },
+      "tests": {
+        "report": "TESTING.md",
+        "summary": "On an Octatrack MKII the prompt protected hand edits on all three pages. NO preserved the pattern and Part. YES applied the edit once. All 140 fixed note-ons matched their pitches and velocities. The owner separately reports testing 0.1.3.",
+        "hardwareStatus": "reported",
+        "evidenceRevision": "5a9ffcffc00bc0e03080b3cbedb46c289de909d4",
+        "gates": [
+          "Deterministic rhythm and pitch paths across lengths 1 to 64",
+          "MIDI track isolation, lock indices and battery-backed edits",
+          "Reproducible ColdFire assembly and instruction checks",
+          "Pitch and velocity display, all step positions, panel boundaries, popup rejection and stopped grid page after trig release",
+          "First-edit confirmation, NO, deferred defaults, stale requests, hidden steps and manual changes"
+        ],
+        "qualification": {
+          "documentation": {
+            "tutorial": {
+              "title": "Quick tutorial",
+              "steps": [
+                "Use a spare pattern and Part. The first phrase changes shared note defaults. On a MIDI track double-tap SRC and set CHAN to your synth.",
+                "Move to MOTIF with UP or DOWN. Press YES to confirm the channel and generator, then NO to close setup.",
+                "An empty track starts immediately. With existing notes, turn an encoder or press YES for a new seed. At REPLACE NOTES? press YES to apply the displayed edit or NO to cancel.",
+                "Press PLAY. With a 16-step track turn B on SRC to set density to 9, then F on AMP to set RPT to 8. Listen for the same eight steps twice.",
+                "Press FUNC+AMP on AMP. Raise VAR with F to 96. Listen to the second half change while the first stays put. Press NO to return to AMP.",
+                "Press STOP. Double-tap SRC, highlight ARP and press YES to leave the generated notes on the track."
+              ]
+            },
+            "screenshots": [
+              "media/ot-setup.png",
+              "media/ot-src.png",
+              "media/ot-lock.png",
+              "media/ot-confirm.png",
+              "media/ot-applied.png",
+              "media/ot-amp.png",
+              "media/ot-movement.png",
+              "media/ot-playing.png"
+            ],
+            "screenshotStyle": "black-and-white"
+          },
+          "moduleVersion": "0.1.3-experimental",
+          "sourceSha256": "2d4e454782a6e781d123aadcff180ba7b3460c24099935bedf1dc42f31b42c84",
+          "imageSha256": "0a68b17bb384a19cff63490b1829557f76188bf017769309400dbee85cf1048a",
+          "cycles": [
+            {
+              "processor": "coldfire",
+              "worstCase": 14597312,
+              "maxConfiguration": 14597312,
+              "maxInstances": 1,
+              "budget": 26600000,
+              "unit": "cycles/event",
+              "method": "static",
+              "conditions": {
+                "parameterExtremes": "64 active steps, density 16, shuffled pitch path and variation 127. The estimate charges both sides of branches and the nested loops in the tested assembly.",
+                "parameterModulation": "Each turn regenerates at most one MIDI track. No LFO, scene or parameter-lock destination runs the generator. Alternating seed edits were timed while playing.",
+                "modeSwitching": "The static model includes assignment, overwrite checks, confirmation, generation and drawing. The timing measurement covers the edit callback before redraw.",
+                "maxLoad": "One UI event at a time for the selected track. At full length, 144 seed changes across three runs peaked at 163,445 ticks on the 132 MHz timer, or 329,367 processor cycles rounded up.",
+                "inputConditions": "MKII, 134 BPM, USB input at 1,024 note and CC messages per second plus clock at 250 BPM. STOP, Part changes and PLAY during the flood. No custom clock or MIDI input handler."
+              },
+              "report": "evidence/performance.json"
+            }
+          ],
+          "memory": {
+            "regions": [
+              {
+                "name": "ColdFire code and data of the USB package",
+                "space": "cpu-ram",
+                "words": 13588,
+                "wordBits": 8,
+                "bytes": 13588,
+                "scope": "shared"
+              },
+              {
+                "name": "ColdFire bss of the USB package",
+                "space": "cpu-ram",
+                "words": 4228,
+                "wordBits": 8,
+                "bytes": 4228,
+                "scope": "shared"
+              }
+            ],
+            "perInstanceBytes": 0,
+            "sharedBytes": 17816,
+            "maxInstances": 1,
+            "totalBytes": 17816,
+            "conditions": "The ABI 8 package reserves 13,588 bytes of code and data plus 4,228 bytes of zero-initialised storage, shared by eight tracks. Direct calls use up to 760 bytes on the existing UI stack. No additional heap or DSP allocation.",
+            "report": "TESTING.md"
+          },
+          "hardware": {
+            "kind": "functional",
+            "status": "reported",
+            "model": "MKII",
+            "testedOn": "2026-12-20",
+            "tester": "repeat98",
+            "sourceRevision": "5a9ffcffc00bc0e03080b3cbedb46c289de909d4",
+            "imageSha256": "0a68b17bb384a19cff63490b1829557f76188bf017769309400dbee85cf1048a",
+            "summary": "Octatrack MKII on OS 1.40C, RAM base c958a697. Package f9943b6d from 5a9ffcff passed the five hardware stages of test:procedure, the card installation and removal check and a 64-step MIDI stress test. All 18 controls and the first-edit prompt were exercised on the unit. The owner reports testing 0.1.3 separately.",
+            "limitations": [
+              "The owner supplied no individual listening, saved project or physical power-cycle observations. The USB checks did not verify those outcomes.",
+              "No MAIN or CUE audio capture, external synchronization, arranger, recording, full module pool, deliberate crash or saved assignment removal test.",
+              "Hardware passes ran with Motif alone. Other modules were checked for compatibility in software. Input delivery counts cover host sends, with no per-message acknowledgement."
+            ],
+            "report": "TESTING.md"
+          }
+        }
+      },
+      "license": {
+        "spdx": "MIT",
+        "file": "LICENSE",
+        "declaration": "Original Modwerk code adapted from the MIT-licensed VECTOR MIDI generator at e531e71d8300465d8a8c60b4aa57ae3e00c96c14. Its notices are retained. The screen captures are for documentation. No firmware or external sequencer assets are included."
+      },
+      "media": [
+        {
+          "path": "media/ot-setup.png",
+          "captureType": "hardware",
+          "caption": "On a spare pattern and Part, double-tap SRC on a MIDI track, set the channel, select MOTIF and press YES, then NO.",
+          "alt": "MIDI NOTE SETUP with MOTIF selected under ARP, CHAN 1 and BANK, PROG and SBNK off.",
+          "credit": "Modwerk contributors (Octatrack MKII)",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "MIDI NOTE SETUP",
+            "shows": "location",
+            "firmware": "1.40C",
+            "moduleVersion": "0.1.3-experimental",
+            "imageSha256": "0a68b17bb384a19cff63490b1829557f76188bf017769309400dbee85cf1048a",
+            "setup": "Octatrack MKII, 20 December 2026. C02, MIDI track 1, stopped except for the playback view. Development twin c958a697 of base 0.8.9 in RAM with Motif alone, package f9943b6df0a80903f5e54a1c4028b6316c793ce7be481705373b812effbed427. The png step of device-send read the 256 × 128 LCD over USB."
+          }
+        },
+        {
+          "path": "media/ot-src.png",
+          "captureType": "hardware",
+          "caption": "Try ACID with density 9. The dots show pitch. The bars underneath show velocity.",
+          "alt": "Nine programmed notes between the two rows on MIDI track 1. ACID, DENS 9, ROOT C, MIN, C 3 and SEED 1.",
+          "credit": "Modwerk contributors (Octatrack MKII)",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "MIDI NOTE",
+            "shows": "controls",
+            "firmware": "1.40C",
+            "moduleVersion": "0.1.3-experimental",
+            "imageSha256": "0a68b17bb384a19cff63490b1829557f76188bf017769309400dbee85cf1048a",
+            "setup": "Octatrack MKII, 20 December 2026. C02, MIDI track 1, stopped except for the playback view. Development twin c958a697 of base 0.8.9 in RAM with Motif alone, package f9943b6df0a80903f5e54a1c4028b6316c793ce7be481705373b812effbed427. The png step of device-send read the 256 × 128 LCD over USB."
+          }
+        },
+        {
+          "path": "media/ot-lock.png",
+          "captureType": "hardware",
+          "caption": "Hold a lit trig on SRC in grid recording and turn A to change just that note.",
+          "alt": "The stock lock view shows NOTE E 3, VEL 100 and LEN 1/32 with a keyboard below.",
+          "credit": "Modwerk contributors (Octatrack MKII)",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "MIDI NOTE, held trig",
+            "shows": "controls",
+            "firmware": "1.40C",
+            "moduleVersion": "0.1.3-experimental",
+            "imageSha256": "0a68b17bb384a19cff63490b1829557f76188bf017769309400dbee85cf1048a",
+            "setup": "Octatrack MKII, 20 December 2026. C02, MIDI track 1, stopped except for the playback view. Development twin c958a697 of base 0.8.9 in RAM with Motif alone, package f9943b6df0a80903f5e54a1c4028b6316c793ce7be481705373b812effbed427. The png step of device-send read the 256 × 128 LCD over USB."
+          }
+        },
+        {
+          "path": "media/ot-confirm.png",
+          "captureType": "hardware",
+          "caption": "Turn B to propose density 10. Press YES to replace the phrase or NO to keep your hand edit.",
+          "alt": "REPLACE NOTES? T1 DENS 10, YES / NO. The current DENS is 9 and SEED is 1.",
+          "credit": "Modwerk contributors (Octatrack MKII)",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "MIDI NOTE, first edit",
+            "shows": "controls",
+            "firmware": "1.40C",
+            "moduleVersion": "0.1.3-experimental",
+            "imageSha256": "0a68b17bb384a19cff63490b1829557f76188bf017769309400dbee85cf1048a",
+            "setup": "Octatrack MKII, 20 December 2026. C02, MIDI track 1, stopped except for the playback view. Development twin c958a697 of base 0.8.9 in RAM with Motif alone, package f9943b6df0a80903f5e54a1c4028b6316c793ce7be481705373b812effbed427. The png step of device-send read the 256 × 128 LCD over USB."
+          }
+        },
+        {
+          "path": "media/ot-applied.png",
+          "captureType": "hardware",
+          "caption": "Propose density 10 again and press YES. Further turns take effect immediately until you edit notes by hand.",
+          "alt": "The phrase now has ten notes. DENS is 10 and SEED is still 1.",
+          "credit": "Modwerk contributors (Octatrack MKII)",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "MIDI NOTE, after YES",
+            "shows": "controls",
+            "firmware": "1.40C",
+            "moduleVersion": "0.1.3-experimental",
+            "imageSha256": "0a68b17bb384a19cff63490b1829557f76188bf017769309400dbee85cf1048a",
+            "setup": "Octatrack MKII, 20 December 2026. C02, MIDI track 1, stopped except for the playback view. Development twin c958a697 of base 0.8.9 in RAM with Motif alone, package f9943b6df0a80903f5e54a1c4028b6316c793ce7be481705373b812effbed427. The png step of device-send read the 256 × 128 LCD over USB."
+          }
+        },
+        {
+          "path": "media/ot-amp.png",
+          "captureType": "hardware",
+          "caption": "On AMP use A to adjust velocity or F to repeat a shorter phrase.",
+          "alt": "The first AMP page shows VEL 100, ACNT 64, GATE 1/16, SPAN 12, OFST 0 and RPT OFF.",
+          "credit": "Modwerk contributors (Octatrack MKII)",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "MIDI ARPEGGIATOR",
+            "shows": "controls",
+            "firmware": "1.40C",
+            "moduleVersion": "0.1.3-experimental",
+            "imageSha256": "0a68b17bb384a19cff63490b1829557f76188bf017769309400dbee85cf1048a",
+            "setup": "Octatrack MKII, 20 December 2026. C02, MIDI track 1, stopped except for the playback view. Development twin c958a697 of base 0.8.9 in RAM with Motif alone, package f9943b6df0a80903f5e54a1c4028b6316c793ce7be481705373b812effbed427. The png step of device-send read the 256 × 128 LCD over USB."
+          }
+        },
+        {
+          "path": "media/ot-movement.png",
+          "captureType": "hardware",
+          "caption": "With an eight-step repeat, press FUNC+AMP from AMP and raise VAR to change the second half.",
+          "alt": "The second AMP page shows ROT 0, FWD, PROB off, HUMN 0, PATH ROW and VAR 96.",
+          "credit": "Modwerk contributors (Octatrack MKII)",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "MIDI ARPEGGIATOR, second page",
+            "shows": "controls",
+            "firmware": "1.40C",
+            "moduleVersion": "0.1.3-experimental",
+            "imageSha256": "0a68b17bb384a19cff63490b1829557f76188bf017769309400dbee85cf1048a",
+            "setup": "Octatrack MKII, 20 December 2026. C02, MIDI track 1, stopped except for the playback view. Development twin c958a697 of base 0.8.9 in RAM with Motif alone, package f9943b6df0a80903f5e54a1c4028b6316c793ce7be481705373b812effbed427. The png step of device-send read the 256 × 128 LCD over USB."
+          }
+        },
+        {
+          "path": "media/ot-playing.png",
+          "captureType": "hardware",
+          "caption": "The underline follows playback. The solid line above the notes marks the second page of four.",
+          "alt": "Sixteen programmed steps on the second page, with a marker beneath the playing step and all six SRC controls visible.",
+          "credit": "Modwerk contributors (Octatrack MKII)",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "MIDI NOTE during playback",
+            "shows": "controls",
+            "firmware": "1.40C",
+            "moduleVersion": "0.1.3-experimental",
+            "imageSha256": "0a68b17bb384a19cff63490b1829557f76188bf017769309400dbee85cf1048a",
+            "setup": "Octatrack MKII, 20 December 2026. C02, MIDI track 1, stopped except for the playback view. Development twin c958a697 of base 0.8.9 in RAM with Motif alone, package f9943b6df0a80903f5e54a1c4028b6316c793ce7be481705373b812effbed427. The png step of device-send read the 256 × 128 LCD over USB."
           }
         }
       ]

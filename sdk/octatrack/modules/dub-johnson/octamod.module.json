@@ -1,0 +1,364 @@
+{
+  "schemaVersion": 2,
+  "id": "dub-johnson",
+  "key": "DUB JOHNSON",
+  "name": "Dub Johnson",
+  "version": "0.1.0-experimental",
+  "category": "effects",
+  "author": {
+    "github": "repeat98",
+    "credits": [
+      "repeat98"
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "DUB",
+    "family": "Delay",
+    "summary": "Send a seeded pattern of filtered hits into a worn tape loop.",
+    "overview": "Each track gets one mono tape loop alongside a stereo dry path. A sweep shapes each throw. The FX2 page shows the send pattern and the current position in the cycle.",
+    "highlights": [
+      "Independent 1–64 step patterns with repeatable accents",
+      "A half-rate tape loop with feedback, wear and pitch drift"
+    ],
+    "usage": [
+      "Choose DUB JOHNSON on FX2. Turn SEED to change the pattern, then set STPS independently of the track length on FX2 SETUP."
+    ]
+  },
+  "controls": [
+    {
+      "name": "SEED",
+      "default": 80,
+      "count": 128,
+      "doc": "Recall one repeatable pattern of throws and accents.",
+      "labels": null
+    },
+    {
+      "name": "DENS",
+      "default": 32,
+      "count": 128,
+      "doc": "Raise the number of throws. Zero leaves the existing echoes to decay.",
+      "labels": null
+    },
+    {
+      "name": "TIME",
+      "default": 3,
+      "count": 5,
+      "doc": "Set echo spacing in track time. Long delays halve until they fit.",
+      "labels": [
+        "1/16",
+        "1/8T",
+        "1/8",
+        "3/16",
+        "1/4"
+      ]
+    },
+    {
+      "name": "FDBK",
+      "default": 76,
+      "count": 128,
+      "doc": "One return at zero. High values can sustain or build into oscillation.",
+      "labels": null
+    },
+    {
+      "name": "FILT",
+      "default": 29,
+      "count": 128,
+      "doc": "Sweep down to the left, up to the right. Centre bypasses the sweep.",
+      "labels": null
+    },
+    {
+      "name": "MIX",
+      "default": 64,
+      "count": 128,
+      "doc": "Dry at 0. Keep the full dry signal at 64. Turn higher for a louder return, reaching wet only at 127.",
+      "labels": null
+    },
+    {
+      "name": "MODE",
+      "default": 1,
+      "count": 3,
+      "doc": "EVEN spaces throws, RAND scatters them and FILL favours the end of the throw cycle.",
+      "labels": [
+        "EVEN",
+        "RAND",
+        "FILL"
+      ]
+    },
+    {
+      "name": "VARY",
+      "default": 51,
+      "count": 128,
+      "doc": "Vary the strength, capture length and sweep of each throw from the seed.",
+      "labels": null
+    },
+    {
+      "name": "GATE",
+      "default": 122,
+      "count": 128,
+      "doc": "Select how much of a step enters the echo, from attack to full step.",
+      "labels": null
+    },
+    {
+      "name": "RES",
+      "default": 78,
+      "count": 128,
+      "doc": "Emphasise the moving cutoff on the way into the tape.",
+      "labels": null
+    },
+    {
+      "name": "AGE",
+      "default": 64,
+      "count": 128,
+      "doc": "Darken each pass and introduce slow pitch drift and flutter. Zero holds pitch steady.",
+      "labels": null
+    },
+    {
+      "name": "STPS",
+      "default": 15,
+      "count": 64,
+      "doc": "Cycle the throws over 1 to 64 track steps independently of the track length.",
+      "labels": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16",
+        "17",
+        "18",
+        "19",
+        "20",
+        "21",
+        "22",
+        "23",
+        "24",
+        "25",
+        "26",
+        "27",
+        "28",
+        "29",
+        "30",
+        "31",
+        "32",
+        "33",
+        "34",
+        "35",
+        "36",
+        "37",
+        "38",
+        "39",
+        "40",
+        "41",
+        "42",
+        "43",
+        "44",
+        "45",
+        "46",
+        "47",
+        "48",
+        "49",
+        "50",
+        "51",
+        "52",
+        "53",
+        "54",
+        "55",
+        "56",
+        "57",
+        "58",
+        "59",
+        "60",
+        "61",
+        "62",
+        "63",
+        "64"
+      ]
+    }
+  ],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "FX2",
+    "conflicts": [
+      "analog-bassdrum"
+    ],
+    "uiClaims": [],
+    "limitations": [
+      "FX2 only. The wet signal is mono. Delay times above 715 ms halve until they fit.",
+      "Uses a shared stream lane for each assigned track. Without one the effect passes dry.",
+      "The map previews Part settings, before locks, swing and pitch drift. Hold a scene or a trig in grid recording to see the normal dials.",
+      "A loud input and high feedback can sustain the echo. Lower FDBK to fade.",
+      "Analog BD reserves stock DSP effect space in the card build. This custom DSP effect has no approved placement beside it.",
+      "The half-rate tape loop can add high-frequency artifacts on bright hits, especially at full wet."
+    ],
+    "effectId": 10
+  },
+  "resources": {
+    "recorded": "2026-12-20",
+    "storage": {
+      "label": "DSP program / state",
+      "display": "1370 words / 56-word state",
+      "value": null,
+      "unit": "see display",
+      "method": "static",
+      "conditions": "Each active core shares 1,370 DSP words. A slot uses 56 state words and reuses its 15,870-word FX2 buffer. The ColdFire payload is 8,856 bytes without BSS.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "DSP instruction peak",
+      "display": "167 instructions/sample per instance",
+      "value": null,
+      "unit": "see display",
+      "method": "emulator",
+      "conditions": "Peak in dsp_host with moving controls and a split at 300 BPM. The tape loop runs at 22.05 kHz. Dry audio runs at 44.1 kHz.",
+      "source": "evidence/performance.json"
+    },
+    "cpuPrice": {
+      "value": 1.2,
+      "unit": "percent-of-frame",
+      "measure": "frame-interrupt",
+      "tool": "npm run device:price -- --write",
+      "date": "2026-12-20",
+      "conditions": "MKII OS 1.40C, bank C Part 1, pick pattern 2, measure pattern 1, T1 T3 T6 T7 FX2; base Octatrack MKII OS 1.40C development twin c958a69785bc82e2 of 0.8.9; 3 readings of 8 s a state. Frame interrupt 43.3 % before, 43.4 % installed and used nowhere, 44.5 % on T1 FX2; CPU meter 59.8 % before, 59.9 % at rest, 62.6 % in use.",
+      "source": "evidence/cpu-price.json"
+    },
+    "impact": {
+      "conditions": "Octatrack MKII OS 1.40C, RAM twin c958a69785bc82e2 of 0.8.9, C01 Part 1. T1 FX2 replaces DELAY. The host test sweeps all controls.",
+      "cpu": {
+        "level": "low",
+        "basis": "measured-comparison",
+        "rationale": "One instance added 1.2 points to the frame interrupt and 2.8 to the CPU meter. At rest the change in mean frame time was +0.1 points.",
+        "source": "evidence/cpu-price.json"
+      },
+      "dsp": {
+        "level": "moderate",
+        "basis": "measured-comparison",
+        "rationale": "One instance changed the DSP meter on its core by +5.2 points. The host peak of 167 instructions a sample is 53% of the Spring benchmark.",
+        "source": "evidence/performance.json"
+      },
+      "memory": {
+        "level": "low",
+        "basis": "source-estimate",
+        "rationale": "Each track takes 168 bytes of DSP state and reuses its existing delay line. Each active core shares 4,110 bytes of DSP program. ColdFire code and data take another 8,856 bytes for the effect.",
+        "source": "TESTING.md"
+      }
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Automated MKII playback, Part changes, a 60-second soak and the four-track cost curve passed. The owner listened to an earlier build. Project save and reload and a power cycle with this version installed remain unverified. See TESTING.md.",
+    "hardwareStatus": "reported",
+    "evidenceRevision": "5230933c8eb9db6afa9e1a51f7b92236010370c4",
+    "gates": [
+      "Worst-case cycles under parameter modulation and maximum load",
+      "Exact memory region and maximum-instance totals",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ],
+    "documentation": {
+      "tutorial": {
+        "title": "Make the throws move",
+        "steps": [
+          "Pick a track with a steady 16-step drum loop. Hold FUNC and press FX2, turn LEVEL to DUB JOHNSON and press YES.",
+          "Press FX2 and PLAY. Bars show the steps that feed the tape. Turn SEED to put the throws on different hits.",
+          "Hold FUNC and press FX2. Turn F to set STPS to 15. Press FX2 again and hear each pass come round a step earlier.",
+          "Try TIME at 3/16. Raise FDBK gently, then turn DENS to zero to leave the last echoes ringing. Lower FDBK to let them fade."
+        ]
+      },
+      "screenshots": [
+        "media/ot-setup.png",
+        "media/ot-controls.png",
+        "media/ot-cycle.png"
+      ],
+      "screenshotStyle": "black-and-white"
+    }
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Original work by Jannik Aßfalg, MIT. Seed mapping from Scat Johnson by the same author. Credit and implementation references in README.md. No firmware, extracted tables or samples."
+  },
+  "media": [
+    {
+      "path": "media/audio-preview.mp3",
+      "captureType": "audio",
+      "caption": "A drum loop plays dry for two seconds, then through Dub Johnson at MIX 64 and MIX 127. Rendered offline with engine.asm at 120 BPM, RAND, SEED 80, STPS 15 and TIME 3/16.",
+      "alt": "A dry synthetic groove followed by the same groove with tape throws and then just the returns.",
+      "credit": "repeat98, original synthesised loop and offline DSP render",
+      "license": "MIT, see media/LICENSE.md",
+      "source": "original"
+    },
+    {
+      "path": "media/ot-setup.png",
+      "captureType": "hardware",
+      "caption": "Hold FUNC and press FX2 to choose DUB JOHNSON, then turn F to set the cycle length.",
+      "alt": "DUB JOHNSON selected on FX2 SETUP. STPS is at the lower right next to AGE.",
+      "credit": "repeat98",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "FX2 SETUP",
+        "shows": "location-and-controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "37d3bd1ef23596b6a4f555b1596aa98b10d2f03eb551fe258cc65abba43baff0",
+        "setup": "Octatrack MKII on OS 1.40C, development twin c958a697 of 0.8.9 in RAM. T1 FX2 during a temporary trial of 0.1.0-experimental (48dc16f5). LCD read over USB at 4×."
+      }
+    },
+    {
+      "path": "media/ot-controls.png",
+      "captureType": "hardware",
+      "caption": "On FX2, turn SEED to move the hits and DENS to add more.",
+      "alt": "Dub Johnson on FX2, RAND at step 9 of 15. Tall bars mark sends, short dashes mark rests.",
+      "credit": "repeat98",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "FX2",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "94829a944b5fab9818d56ad9a90a534f83928b18fb02bcb5649afe4efc052d0e",
+        "setup": "Octatrack MKII on OS 1.40C, development twin c958a697 of 0.8.9 in RAM. T1 FX2 during a temporary trial of 0.1.0-experimental (48dc16f5). LCD read over USB at 4×."
+      }
+    },
+    {
+      "path": "media/ot-cycle.png",
+      "captureType": "hardware",
+      "caption": "Follow the brackets across each row of 16 to see where you are in a 64-step cycle.",
+      "alt": "The complete 64-step send pattern with the cursor on step 33 in the third row.",
+      "credit": "repeat98",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "FX2",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "d4d0aaa6259dc31d1e817e193dfa9b7548a9563e2d455556ad3eac2666a42ea4",
+        "setup": "Octatrack MKII on OS 1.40C, development twin c958a697 of 0.8.9 in RAM. T1 FX2 during a temporary trial of 0.1.0-experimental (48dc16f5). LCD read over USB at 4×."
+      }
+    }
+  ],
+  "access": {
+    "location": "Audio track FX2",
+    "steps": [
+      "Hold FUNC and press FX2. Turn LEVEL to DUB JOHNSON and press YES.",
+      "Press FX2 to see the pattern and turn the six encoders."
+    ],
+    "screenshots": [
+      "media/ot-setup.png",
+      "media/ot-controls.png",
+      "media/ot-cycle.png"
+    ]
+  }
+}

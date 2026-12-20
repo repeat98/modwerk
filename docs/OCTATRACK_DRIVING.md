@@ -4,8 +4,9 @@ Drive an Octatrack, MKI or MKII, over USB with a development twin on your own un
 procedure](TEST_PROCEDURE.md) runs there, the curve included. Build it with `build_core.py` and the flags that
 `scripts/octatrack-base.mjs` passes for `--beta`, without the controller rows, plus `--dev` and an `--output` outside Git,
 then `npm run device -- boot` that folder. A stream module's twin needs `--stream-channel`, and with `--dev` no
-`--sample-editor`, or it overflows its flash slot by 1,332 bytes (7 December 2026); a twin without the channel silently
-refuses every stream module pick. Without the controller rows the twin trusts no base-bound module (Analog BD,
+`--sample-editor`, or it overflows its flash slot by 1,332 bytes (7 December 2026); without the channel it refuses every
+stream pick. A sample editor action (Threshold Slices) needs `--sample-editor`: without it the twin gives refusal 10,
+the key-bus text (19 December 2026). Without the controller rows the twin trusts no base-bound module (Analog BD,
 Sidechain, Output Matrix). To test one, build it as `octatrack-base.mjs` does, plus `--dev`: the empty-row pass,
 `base_bound.py rows` against its `symbols.json`, then the build with `--controller-policies` and `--controller-layout`.
 `rows` stops at Analog BD (it refuses the twin's layout) after writing
@@ -334,8 +335,6 @@ To compare a Part's working and saved copies: `mem:` both addresses with length 
   again before treating it as a fault. `status` then shows generation 0 and the base's own digest as the active
   set even when kept modules were restored ([case 16](OCTATRACK_MODULE_EDGE_CASES.md)); `npm run device -- do
   inventory` lists what is installed (a contributor's MKII, beta bases `38a0bde1…` and `99336d35…`, 15 October 2026).
-- Before a test: `ui`, the bank and Part bytes, the Part's working-equals-saved check. After: restore and
-  read them again.
 - Long runs (`npm run device:test`, `npm run device:qualify`, benchmarks) in the background with a progress log; look at the
   log instead of waiting.
 - If the screen does not change for a minute, the run is stuck: kill it, restart the session, read `ui`.

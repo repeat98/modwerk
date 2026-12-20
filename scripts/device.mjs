@@ -61,7 +61,7 @@ import { DSP_REPORT_NAMES as REPORT_NAMES, describeSaveFailure, describeStallFra
 import { encodeModuleSet, frameCostTable } from '../src/engine/elekloader/set-package.ts'
 import { diagnostics, removal, runLifecycle, runtimePackage, ENTRY } from '../src/dev/octatrack-usb-lifecycle.ts'
 import { describeRefusal } from './loader-refusals.mjs'
-import { pickTimeout, transferDecision, testProgress } from './octatrack-device-transfer.mjs'
+import { onTrialInterrupt, pickTimeout, transferDecision, testProgress } from './octatrack-device-transfer.mjs'
 import { chooserIndex } from './chooser-name.mjs'
 import { crashNames, keepSymbols, namesFor, withName } from '../src/dev/address-names.ts'
 import { transferVerdict } from '../src/dev/transfer-verdict.ts'
@@ -705,7 +705,9 @@ const state = s => `${s.phase}, generation ${s.generation}, active ${s.active?.s
 console.log(`${identity.model}, base ${identity.base.slice(0, 16)}…`)
 
 const interrupt = new AbortController()
-process.once('SIGINT', () => { console.log('interrupted: rolling back'); process.exitCode = 130; interrupt.abort() })
+const stop = () => { console.log('interrupted: rolling back'); process.exitCode = 130; interrupt.abort() }
+if (testing) onTrialInterrupt(process, stop)
+else process.once('SIGINT', stop)
 
 /** While the unit plays, the base presses STOP and refuses with `unsafe`; retry for 3 s as the site does. A rollback
  * the loader could not switch yet answers `needs-recovery` and stays in recovery, from where it rolls back again
