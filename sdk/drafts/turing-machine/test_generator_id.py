@@ -7,9 +7,9 @@ import struct
 import unittest
 
 ROOT = next(p for p in Path(__file__).resolve().parents if (p/'sdk/catalog.json').is_file())
-# Historical VECTOR 0.3.0 (e531e71d8): record id='V', pages=1.
+# Historical VECTOR 0.3.0 (e531e71d8): record id='V', pages=1. MOTIF, its standalone MIDI half, keeps it.
 # Reserve the old private Turing signature too; never auto-adopt it.
-RESERVED = {86: 'vector', 1: 'retired-private-turing'}
+RESERVED = {86: 'motif', 1: 'retired-private-turing'}
 
 def source_id(folder, symbol):
     sources = '\n'.join(p.read_text() for p in folder.rglob('*.c'))

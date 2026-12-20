@@ -13,7 +13,7 @@ This remains an experimental draft, with no hardware qualification.
 
 ## Generator identity
 
-Turing now stores generator ID **42 (0x2A)** in its Part mask. VECTOR 0.3.0's published record stores **86 ('V')**; its following 1u field is the page mask, not the ID. ID 1 was used by the earlier unpublished Turing draft and is also avoided. The current catalogue and published packages, historical VECTOR record and local drafts have no other ID 42 contributor. Planned VECTOR MIDI should retain 86. These IDs persist independently of the registry order. No automatic migration of the earlier private M/1 signature is attempted: it cannot safely identify ownership. Use fresh scratch projects; never load an old test project expecting old Turing generator selection to carry over.
+Turing now stores generator ID **42 (0x2A)** in its Part mask. VECTOR 0.3.0's published record stores **86 ('V')**; its following 1u field is the page mask, not the ID. ID 1 was used by the earlier unpublished Turing draft and is also avoided. The current catalogue and published packages, historical VECTOR record and local drafts have no other ID 42 contributor. MOTIF, VECTOR 0.3.0's standalone MIDI half, keeps 86. These IDs persist independently of the registry order. No automatic migration of the earlier private M/1 signature is attempted: it cannot safely identify ownership. Use fresh scratch projects; never load an old test project expecting old Turing generator selection to carry over.
 
 ## Overview
 
