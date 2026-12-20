@@ -1,0 +1,55 @@
+{
+  "module": "johnson-johnson",
+  "version": "0.1.0-experimental",
+  "base": "c958a69785bc82e2",
+  "scene": "MKII 1.40C, bank C Part 1, C02 empty, C01 medium, T1 T3 T6 T7 FX2",
+  "seconds": 8,
+  "measuredAt": "2026-12-20T16:54:42.123Z",
+  "tracks": [
+    "T1",
+    "T3",
+    "T6",
+    "T7"
+  ],
+  "rest": 0,
+  "first": 3.1,
+  "each": 3.1,
+  "points": [
+    88.2,
+    88.4,
+    88.5,
+    88.5,
+    91.6
+  ],
+  "adds": [
+    0.2,
+    0.3,
+    0.3,
+    3.4
+  ],
+  "admission": [
+    {
+      "pattern": "empty",
+      "number": 2,
+      "track": "T1",
+      "seconds": 8,
+      "admitted": true,
+      "frameMax": 76.7,
+      "frame": 39.1,
+      "dropped": 0,
+      "stalls": 0
+    },
+    {
+      "pattern": "medium",
+      "number": 1,
+      "track": "T1",
+      "seconds": 8,
+      "admitted": true,
+      "frameMax": 89.1,
+      "frame": 44.6,
+      "dropped": 0,
+      "stalls": 0
+    }
+  ],
+  "notes": []
+}

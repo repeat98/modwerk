@@ -1834,7 +1834,7 @@ void modwerk_status_stream_refused(unsigned slot, unsigned id, unsigned holder, 
     for (char *t = refused_name; *t; ++t) if (*t >= 'a' && *t <= 'z') *t = (char)(*t - 32);
     open = REFUSED, refused_left = 180u;
 }
-static void refused_box(unsigned char *frame)
+MW_PAGE_SIZE static void refused_box(unsigned char *frame)
 {
     canvas(frame);
     fill(frame, 18u, 12u, 109u, 50u, 0);
@@ -1957,7 +1957,7 @@ static void tick_mark(unsigned char *frame, unsigned x, unsigned y)
     for (unsigned i = 0; i < 8u; ++i) fill(frame, x + 3u + i, y + 7u - i, x + 3u + i, y + 8u - i, 1);
 }
 /* The base update: the whole screen, its title in a black band, the step and its bar, and what to leave alone. */
-static void update_screen(unsigned char *frame)
+MW_PAGE_SIZE static void update_screen(unsigned char *frame)
 {
     static const char *const step[] = {"WAITING FOR MODWERK", "RECEIVING NEW BASE", "SAVING NEW BASE", "RESTARTING"};
     canvas(frame);
@@ -1987,7 +1987,7 @@ static void update_screen(unsigned char *frame)
     label(34u, 55u, "KEEP THE POWER ON");
 }
 /* A module sync: a box as stock's dialogs, over the page, with what arrives and how far. */
-static void sync_box(unsigned char *frame)
+MW_PAGE_SIZE static void sync_box(unsigned char *frame)
 {
     canvas(frame);
     fill(frame, 14u, 12u, 113u, 51u, 0);

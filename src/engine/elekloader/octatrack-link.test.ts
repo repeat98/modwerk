@@ -956,6 +956,141 @@ describe('a sync that changes the unit’s USB configuration', () => {
     expect(link.getState()).toMatchObject({ status: 'ready', notice: { tone: 'success' } })
     expect(unit.active).toBe(sha(audio[0].data))
   })
+  async function waitingForAudio() {
+    const { unit, link } = await linked()
+    const pending = link.installModules('USB Audio', audio)
+    await vi.waitFor(() => expect(link.getState().status).toBe('finishing'))
+    unit.orphan = link.getState().active!
+    const [device] = await unit.usb.getDevices()
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    unit.unplug()
+    return { unit, link, device, pending }
+  }
+  it('finds an authorized Octatrack even if the browser misses the USB Audio connect event', async () => {
+    const { unit, link, device, pending } = await waitingForAudio()
+    const list = vi.spyOn(unit.usb, 'getDevices').mockRejectedValueOnce(new Error('busy')).mockResolvedValueOnce([]).mockResolvedValue([device])
+    const picker = vi.spyOn(unit.usb, 'requestDevice')
+    await vi.advanceTimersByTimeAsync(8000)
+    expect(link.getState().notice?.tone).toBe('success')
+    await pending
+    expect(list).toHaveBeenCalledTimes(3)
+    expect(picker).not.toHaveBeenCalled()
+    expect(unit.active).toBe(sha(audio[0].data))
+  })
+  it('allows pairing under the current lock even if listing paired devices stalls', async () => {
+    const { unit, link, device, pending } = await waitingForAudio()
+    const gate = deferred()
+    vi.spyOn(unit.usb, 'getDevices').mockImplementation(async () => { await gate.promise; return [device] })
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(link.getState().offerPairing).toBe(true)
+    vi.spyOn(unit.usb, 'requestDevice').mockResolvedValue(device)
+    const picking = link.connect()
+    await vi.advanceTimersByTimeAsync(100)
+    expect(link.getState().notice?.tone).toBe('success')
+    gate.resolve()
+    await Promise.all([pending, picking])
+    expect(unit.active).toBe(sha(audio[0].data))
+  })
+  it('does not delay sending or guess which unit returned if the initial device list stalls', async () => {
+    const { unit, link } = await linked()
+    const [device] = await unit.usb.getDevices(), gate = deferred()
+    const list = vi.spyOn(unit.usb, 'getDevices').mockImplementationOnce(async () => { await gate.promise; return [device] })
+    const pending = link.installModules('USB Audio', audio)
+    await vi.waitFor(() => expect(link.getState().status).toBe('finishing'))
+    unit.orphan = link.getState().active!
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    unit.unplug()
+    gate.resolve()
+    await vi.advanceTimersByTimeAsync(4000)
+    expect(list).toHaveBeenCalledOnce()
+    expect(link.getState().offerPairing).toBe(true)
+    unit.plug()
+    await vi.advanceTimersByTimeAsync(100)
+    await pending
+    expect(link.getState().notice?.tone).toBe('success')
+  })
+  it('does not open a second Octatrack already present before the first one disconnected', async () => {
+    const { unit, link } = await linked()
+    const [device] = await unit.usb.getDevices(), [other] = await fakeUnit().usb.getDevices()
+    const claim = vi.spyOn(other, 'claimInterface')
+    const list = vi.spyOn(unit.usb, 'getDevices').mockResolvedValue([device, other])
+    const pending = link.installModules('USB Audio', audio)
+    await vi.waitFor(() => expect(link.getState().status).toBe('finishing'))
+    unit.orphan = link.getState().active!
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    list.mockResolvedValue([other])
+    unit.unplug()
+    await vi.advanceTimersByTimeAsync(4000)
+    expect(claim).not.toHaveBeenCalled()
+    expect(link.getState().offerPairing).toBe(true)
+    unit.plug()
+    await vi.advanceTimersByTimeAsync(100)
+    await pending
+    expect(link.getState().notice?.tone).toBe('success')
+  })
+  it('will not save a different transaction found without a connect event', async () => {
+    const { unit, link, device, pending } = await waitingForAudio()
+    unit.orphanTransaction = 8
+    vi.spyOn(unit.usb, 'getDevices').mockResolvedValue([device])
+    await vi.advanceTimersByTimeAsync(4000)
+    expect(link.getState().status).toBe('busy')
+    await pending
+    expect(unit.orphan).toBe(sha(audio[0].data))
+    expect(unit.active).toBe(FAKE_BASE)
+  })
+  it('ignores a late identity reply while reconnecting after the deadline', async () => {
+    const { unit, link, device, pending } = await waitingForAudio()
+    const read = device.controlTransferIn.bind(device), gate = deferred()
+    const identify = vi.spyOn(device, 'controlTransferIn').mockImplementationOnce(async (...args) => { await gate.promise; return read(...args) })
+    vi.spyOn(unit.usb, 'getDevices').mockResolvedValue([device])
+    await vi.advanceTimersByTimeAsync(RECONNECT_WAIT_MS)
+    await pending
+    gate.resolve()
+    await vi.advanceTimersByTimeAsync(100)
+    expect(identify).toHaveBeenCalledTimes(1)
+    expect(link.getState()).toMatchObject({ status: 'idle', notice: { tone: 'error' } })
+    expect(unit.active).toBe(FAKE_BASE)
+  })
+  it('does not open a stale list result after a connect event already resumed the trial', async () => {
+    const { unit, link, device, pending } = await waitingForAudio()
+    const gate = deferred(), claim = vi.spyOn(device, 'claimInterface')
+    const list = vi.spyOn(unit.usb, 'getDevices').mockImplementation(async () => { await gate.promise; return [device] })
+    await vi.advanceTimersByTimeAsync(2500)
+    expect(list).toHaveBeenCalled()
+    unit.plug('base')
+    gate.resolve()
+    await vi.advanceTimersByTimeAsync(2000)
+    await pending
+    expect(link.getState().notice?.tone).toBe('success')
+    expect(claim).not.toHaveBeenCalled()
+  })
+  it('ignores a picker returning after the reconnect deadline', async () => {
+    const { unit, link, device, pending } = await waitingForAudio()
+    const gate = deferred(), claim = vi.spyOn(device, 'claimInterface')
+    vi.spyOn(unit.usb, 'requestDevice').mockImplementationOnce(async () => { await gate.promise; return device })
+    const picking = link.connect()
+    await vi.advanceTimersByTimeAsync(RECONNECT_WAIT_MS)
+    await pending
+    gate.resolve()
+    await vi.advanceTimersByTimeAsync(50)
+    await picking
+    expect(claim).not.toHaveBeenCalled()
+    expect(link.getState()).toMatchObject({ status: 'idle', notice: { tone: 'error' } })
+    expect(unit.active).toBe(FAKE_BASE)
+  })
+  it('continues listening when the player dismisses the optional picker', async () => {
+    const { unit, link, pending } = await waitingForAudio()
+    const diagnostic = vi.fn()
+    link.subscribeDiagnostics(diagnostic)
+    await vi.advanceTimersByTimeAsync(3000)
+    await link.connect()
+    expect(diagnostic).not.toHaveBeenCalledWith(expect.objectContaining({ event: 'link_failed' }))
+    expect(link.getState().offerPairing).toBe(true)
+    unit.plug()
+    await vi.advanceTimersByTimeAsync(100)
+    await pending
+    expect(link.getState().notice?.tone).toBe('success')
+  })
   it('leaves another client’s USB Audio trial running when the paired page opens', async () => {
     const unit = fakeUnit(), candidate = '79'.repeat(32)
     unit.orphan = candidate

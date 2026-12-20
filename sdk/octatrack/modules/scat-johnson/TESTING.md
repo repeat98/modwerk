@@ -1,5 +1,48 @@
 # Scat Johnson testing
 
+## 0.3.0-experimental
+
+The FX2 page draws the repeat pattern and a live cursor. The DSP returns one halfword per stream lane, with the position in the low byte and ticks already occupied at the cycle boundary in the high byte. Setup F is bounded on edits in step modes. Loading an older Part leaves its original F value alone.
+
+The private package is `d9212fbcab1619a57695ed44033ba7469aae3263135e5ec9fac90b44c9792928`. Rebuild with `python3 -B generate.py` and check with `python3 -B generate.py --check`. The package needs 5,836 bytes of ColdFire code and data with no BSS, 1,566 shared DSP program words, 96 state words per slot and the slot's own 15,870-word FX2 buffer. The budget remains 180 executed instructions per sample.
+
+`python3 -B verify.py` matched 133,434 LCD decisions to the audio model over three cycles for all six slice sizes, three placement styles and lengths 1 to 64 plus four older lengths. A DSP render checked the actual position word and carry over 37 steps of four-step repeats against a three-step cycle. Existing bit-exact and compatibility tests passed. This checks predictions for constant Part settings and active input. It cannot predict future locks or silence.
+
+`python3 -B perf.py` peaked at 159.9 executed instructions per sample with both stream legs active, moving controls and a split at sample 9 at 300 BPM. With no lane the same test peaked at 158.0. The independent eight-instance stress run had zero clobbers and stray writes, with host peaks of 590.7 and 567.9 per core.
+
+### 20 December 2026 on the Octatrack MKII, OS 1.40C
+
+On development twin c958a69785bc82e2 of 0.8.9, the first prototype 3dd8b9d1 corrected the Part too late after large encoder turns. SETUP could briefly show 125 and the DSP could keep a different length. The new build d9212fbc bounds the detents before dispatch to stock. No polling and no writes to the Part from module code. The redraw uses the previous positions until the next DSP block.
+
+A second timed trial of d9212fbc on C02 Part 1 showed 1 and 64 immediately after large turns. At 1, the cursor read 01/01. T1 kept 64 in F.STP when T5 used E.STP with 39. Switching from EVEN to F.STP changed SWAP 127 to STPS 64 and 0 to 16. R.STP showed the playback cursor at 14/15 and 23/64. Main F still reached MIX 0. Turning LEN to 3 changed the predicted starts. Triple STOP cleared the cursor. The guard showed no waited entries or skipped tracks. The timed trial rolled back and the working Part matched the saved copy.
+
+All gallery shots use the second trial. The owner approved this experimental version subject to automated checks with personal listening, project recall and persistence through a power cycle still unverified. No MKI result is claimed.
+
+The four-track cost run used C01 with T1, T3, T6 and T7. The mean frame interrupt was 43.8% with DELAY, 43.9% with Scat installed at rest and 45.5% with Scat in use on T1. The CPU meter changed by +3.3 percentage points. One slot changed its DSP meter by +3.6 points. At 159.9 instructions per sample with the stream active, the host peak was about half the recorded Spring benchmark. The admission runs on C02 and C01 had no skipped renders or stalls. See the JSON records under evidence/.
+
+### Release package
+
+The target for `npm run test:procedure -- scat-johnson --published` is SHA-256 `05f52a537978cda807508106b6c249d18863175ac030af6f0820d0478623d789`. The ABI 9 header adds the program area requirement. All 12,532 bytes after it match the private MKII build.
+
+#### Release run for the repeat map
+
+On the Octatrack MKII, OS 1.40C, RAM twin c958a69785bc82e2 of 0.8.9, revision 4d48f7481a4b, `npm run test:procedure -- scat-johnson --published` used package `05f52a537978cda807508106b6c249d18863175ac030af6f0820d0478623d789`. The software checks, cost model, self-test, FX2 picks on both cores, 12 Part switches, soak, price and rollback passed. The soak completed 1,200 operations in 62 seconds. It recorded zero MIDI pattern changes, so those remain unverified. We omitted the optional emulator and destructive crash testing.
+
+On C02, T1, T2, T3, T5, T6, T7 played together. T4, T8 were refused. Peak CPU was 55.6%, DSP T1–4 50.6% and DSP T5–8 51.5%. These are whole-device readings on a light pattern. On C01, placing one instance on T1 in place of DELAY changed mean frame time by +1.3 percentage points, CPU by -0.2 and its DSP by +3.7. The longest frames at rest and on one to four tracks were 91.3%, 89.7%, 89.3%, 91.4%, 90.7%. The empty and medium admission trials had no dropped renders or stalls. The inventory and working Part matched the start after rollback.
+
+The original 0.8.9 base and inventory of 20 modules were verified after the temporary trials. The site builder saved and read back a 12,800-byte card set. This set was never installed.
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| Cycle boundaries | A new hit may be blocked by a previous repeat | Compare 133,434 LCD decisions with the audio model and 37 positions from a synthetic DSP stream | Pass including a 4-step repeat on a 3-step cycle. |
+| Large turns | A transient value can leave the LCD and playback out of sync | Turn setup F past both ends on the MKII | The first prototype missed the bounds. The corrected build showed 1 and 64 immediately. |
+| SWAP and old Parts | Sharing F can change saved values | Compare old modes and lengths in the reference tests. Turn SWAP and return to step modes | Pass. EVEN reached 0 and 127. F.STP received 16 and 64. |
+| Separate tracks | A second track could borrow the first one's playhead | Set T1 to 64 and T5 to 39 | Pass on opposite DSPs. No skipped tracks in the guard. |
+| Page controls | F must still reach wet-only and dry on FX2 | Turn MIX and LEN during playback | Pass. MIX reached 0 and the bars followed LEN. |
+| Six tracks and full slots | An extra pick could interrupt the other instances | Try all eight tracks, play, change Parts and check inventory | Pass. T4 and T8 refused. All 12 switches worked. |
+| Removal | Changes to the test bank or installed set could survive a trial | Compare C02 and the starting inventory after rollback | Pass. Part and inventory matched. |
+| Project and cold start | Settings could change on recall | Save the project, reload and power cycle with Scat installed | Not run. Owner approved these gaps for this version only. |
+
 ## 0.2.0-experimental
 
 Private FX2 package `43a2150f520991758a51c8a410897aa2b8162199bff0161bceddcdda94bf90f7` built with a budget of 180 executed instructions per sample, 96 state words and 15,870 buffer words. No hardware qualification is inherited from 0.1.4.

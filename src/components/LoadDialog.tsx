@@ -254,7 +254,8 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
       <p className={'base-install-intro ' + (failed ? 'file-error' : studioOnly.length ? '' : 'success-note')} role={error || notice?.tone === 'error' ? 'alert' : 'status'}>{error || notice?.text || (status === 'busy' ? LINK_BUSY + ' Nothing was sent.' : 'Done.')}</p>{ot && failed && !error && notice?.card && <p><CardSetButton set={set} onInstall={onInstallBase} /></p>}{failed && <SupportActions link={link as UnitLink & Partial<TrailLink>} what={'Sync to ' + name} error={error || notice?.text} />}{!failed && studioOnly.length > 0 && <div className="module-caution load-studio-only" role="note"><Icon name="warn" size={18} /><div><strong>Studio only, not for live</strong><ul>{studioOnly.map(id => <li key={id}>{moduleName(id) ?? id}</li>)}</ul><p>{studioOnly.length === 1 ? 'It puts' : 'They put'} a heavy load on the Octatrack and can drop out or crackle when a pattern gets busy. Before you play live, switch {studioOnly.length === 1 ? 'it' : 'them'} off on the Octatrack in <code className="menu-path">PROJECT › MODWERK › MODULES</code>, or sync a set without {studioOnly.length === 1 ? 'it' : 'them'}.</p></div></div>}{followNotice && <p className="link-hint" role="status">{followNotice}</p>}</>
     : <>
       {(step === 'loading' || step === 'saving') && <ProgressBar value={status === 'sending' && progress < 1 ? progress : undefined} label="Syncing" percent />}
-      <p className="base-install-intro" role="status">{state.reconnecting ? 'Your Octatrack is reconnecting on USB with its new audio setup…' : step === 'loading' ? (preparing ? 'Preparing your modules…' : progress < 1 ? 'Sending your modules to the ' + name + '…' : 'Starting them on the ' + name + '…')
+      <p className="base-install-intro" role="status">{state.offerPairing ? 'Still waiting for USB Audio. Select your Octatrack again to continue this sync.'
+        : state.reconnecting ? 'Your Octatrack is reconnecting on USB with its new audio setup…' : step === 'loading' ? (preparing ? 'Preparing your modules…' : progress < 1 ? 'Sending your modules to the ' + name + '…' : 'Starting them on the ' + name + '…')
         : 'Saving on your ' + name + '…'}</p>
     </>}
     <footer className="base-install-footer">
@@ -262,6 +263,7 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
         : step === 'review' && connected && review?.needsSync && !problem && !paused.length && !tooMany
         ? <p className="link-hint">{machine.syncNote}</p> : <span />}
       <div className="base-install-actions">
+        {ot && state.reconnecting && state.offerPairing && <button type="button" className="button button-primary" onClick={() => void link.connect()}>Select Octatrack</button>}
         {step === 'review' && <><button type="button" className="button button-quiet" onClick={onClose}>Cancel</button>
           {needsBase ? <button type="button" className="button button-primary" onClick={() => onInstallBase(problem instanceof BaseLayoutRequired ? problem.layout : undefined)}><Icon name="download" size={16} />{problem instanceof BaseLayoutRequired ? 'Install base with this layout' : 'Install latest base'}</button>
             : <button type="button" className="button button-primary" disabled={!connected || !review?.needsSync || !!problem || paused.length > 0 || !!tooMany || !prepareUpdate} onClick={() => void load()}><Icon name="download" size={16} />{installedOnly ? 'Update modules' : 'Sync to ' + name}</button>}</>}

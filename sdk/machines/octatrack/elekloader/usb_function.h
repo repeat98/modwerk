@@ -10,6 +10,8 @@ struct runtime_dsp;
 int modwerk_usb_function_admit(const struct runtime_dsp *to, unsigned operation);
 /* Masked, right after a switch rewrote the tables (machine_registry.c's modwerk_machine_tables_changed). */
 void modwerk_usb_functions_changed(void);
+/* EP0 received a Microsoft OS 2.0 descriptor request. Only the next offline composition may use it. */
+void modwerk_usb_function_ms_os(void);
 /* The sys task's 60 Hz tick (ep0.c). quiet: no vendor data stage is open. Returns 1 when the host did not come
  * back to the vendor interface in time after a reconnect: handle it as unplugged. */
 int modwerk_usb_function_tick(int quiet);

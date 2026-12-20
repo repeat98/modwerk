@@ -204,6 +204,12 @@
    "identities": [
     "d1255bc3df8791f4f2327f03e5d374700df6206d6c44226f0cae9932a681ba7a"
    ]
+  },
+  {
+   "version": "0.8.10",
+   "identities": [
+    "0541c8f4461502acedbe176a92a829a436faf1fed78438400ea1d61892ae4e6d"
+   ]
   }
  ]
 }

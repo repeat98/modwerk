@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.3.0-experimental",
+    "date": "2026-12-20",
+    "changes": [
+      "Press FX2 to follow repeat starts across the cycle. The brackets show the playing step.",
+      "Turn STPS from 1 to 64. Older Parts keep their saved lengths until you edit them.",
+      "EVEN, RAND and FILL still use the full SWAP range."
+    ]
+  },
+  {
     "version": "0.2.0-experimental",
     "date": "2026-12-20",
     "changes": [

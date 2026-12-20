@@ -1,0 +1,497 @@
+{
+  "schemaVersion": 2,
+  "id": "johnson-johnson",
+  "key": "JOHNSON JOHNSON",
+  "name": "Johnson Johnson",
+  "version": "0.1.0-experimental",
+  "category": "effects",
+  "author": {
+    "github": "repeat98",
+    "credits": [
+      "repeat98"
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "STEP FX",
+    "family": "Multi",
+    "summary": "Set a rhythm for talking vowels, decimation, frequency shifting or FM in FX1 or FX2.",
+    "overview": "Shape every hit from a short pluck to a slow swell. DICE picks an effect per hit and repeats those choices for the same seed.",
+    "highlights": [
+      "Seven vowel gestures including GIBR",
+      "Decimation, signed frequency shifts and input-driven FM",
+      "Shape the envelope and isolate the hits at MIX 127"
+    ],
+    "usage": [
+      "Hold FUNC and press FX1 or FX2. Select JOHNSON X2 and turn setup C to change TYPE."
+    ]
+  },
+  "controls": [
+    {
+      "name": "SEED",
+      "default": 11,
+      "count": 128,
+      "doc": "Recall one repeatable rhythm and its syllables.",
+      "labels": null
+    },
+    {
+      "name": "DENS",
+      "default": 44,
+      "count": 128,
+      "doc": "Set the number of hits. At zero every step follows the gap level set by MIX.",
+      "labels": null
+    },
+    {
+      "name": "VOIC",
+      "default": 0,
+      "count": 7,
+      "doc": "Choose one of seven programs for the active effect. GIBR draws from twenty vowel gestures.",
+      "labels": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7"
+      ]
+    },
+    {
+      "name": "MOVE",
+      "default": 64,
+      "count": 128,
+      "doc": "Vowel speed, sample hold time, frequency shift amount or FM depth.",
+      "labels": null
+    },
+    {
+      "name": "MTH",
+      "default": 64,
+      "count": 128,
+      "doc": "Open the mouth or bend the hold time, shift or FM depth as the hit plays.",
+      "labels": null
+    },
+    {
+      "name": "MIX",
+      "default": 86,
+      "count": 128,
+      "doc": "Blend the effect into hits. Above 96 fade the gaps out. At 127 hear only processed hits during playback.",
+      "labels": null
+    },
+    {
+      "name": "MODE",
+      "default": 1,
+      "count": 3,
+      "doc": "EVEN spaces hits, RAND scatters them and FILL favours the end of the cycle.",
+      "labels": [
+        "EVEN",
+        "RAND",
+        "FILL"
+      ]
+    },
+    {
+      "name": "VARY",
+      "default": 0,
+      "count": 128,
+      "doc": "Vary each hit by seed. Vowels borrow other sounds, GIBR varies mouth size, other types vary their motion.",
+      "labels": null
+    },
+    {
+      "name": "TYPE",
+      "default": 0,
+      "count": 5,
+      "doc": "Choose vowels, sample-rate reduction, frequency shifting, audio-rate FM or a repeatable mix of all four.",
+      "labels": [
+        "VOWL",
+        "DECI",
+        "SHFT",
+        "FM",
+        "DICE"
+      ]
+    },
+    {
+      "name": "ENV",
+      "default": 64,
+      "count": 128,
+      "doc": "Shape the level of each hit inside GATE. Left for a short decay, centre for flat and right for a swell.",
+      "labels": null
+    },
+    {
+      "name": "GATE",
+      "default": 127,
+      "count": 128,
+      "doc": "How much of a selected step speaks before the original sound returns.",
+      "labels": null
+    },
+    {
+      "name": "STPS",
+      "default": 15,
+      "count": 64,
+      "doc": "Cycle length from 1 to 64 track steps. PLAY starts again at the first one.",
+      "labels": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16",
+        "17",
+        "18",
+        "19",
+        "20",
+        "21",
+        "22",
+        "23",
+        "24",
+        "25",
+        "26",
+        "27",
+        "28",
+        "29",
+        "30",
+        "31",
+        "32",
+        "33",
+        "34",
+        "35",
+        "36",
+        "37",
+        "38",
+        "39",
+        "40",
+        "41",
+        "42",
+        "43",
+        "44",
+        "45",
+        "46",
+        "47",
+        "48",
+        "49",
+        "50",
+        "51",
+        "52",
+        "53",
+        "54",
+        "55",
+        "56",
+        "57",
+        "58",
+        "59",
+        "60",
+        "61",
+        "62",
+        "63",
+        "64"
+      ]
+    }
+  ],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "FX1 / FX2",
+    "conflicts": [],
+    "uiClaims": [],
+    "limitations": [
+      "Wet audio is the mono sum. MIX above 96 lowers the stereo sound between hits.",
+      "Each active slot takes one of eight stream lanes shared by both FX pages and other streaming modules.",
+      "The map shows Part values before locks and modulation."
+    ],
+    "effectId": 10
+  },
+  "resources": {
+    "recorded": "2026-12-20",
+    "storage": {
+      "label": "DSP program / state",
+      "display": "2077 words / 32-word state",
+      "value": null,
+      "unit": "see display",
+      "method": "static",
+      "conditions": "Each core shares 2,077 words of program and tables. Each insert takes 32 X words and no Y delay line. The ColdFire payload is 9,268 bytes.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "DSP instruction peak",
+      "display": "248 instructions/sample per instance",
+      "value": null,
+      "unit": "see display",
+      "method": "emulator",
+      "conditions": "The highest host reading came from a quiet SHFT hit in DICE with a split at sample one.",
+      "source": "evidence/performance.json"
+    },
+    "cpuPrice": {
+      "value": 1.1,
+      "unit": "percent-of-frame",
+      "measure": "frame-interrupt",
+      "tool": "npm run device:price -- --write",
+      "date": "2026-12-20",
+      "conditions": "MKII 1.40C, bank C Part 1, C02 empty, C01 medium, T1 T3 T6 T7 FX2; base c958a69785bc82e2; 3 readings of 8 s a state. Frame interrupt 43.5 % before, 43.5 % installed and used nowhere, 44.6 % on T1 FX2; CPU meter 60 % before, 60 % at rest, 62.9 % in use.",
+      "source": "evidence/cpu-price.json"
+    },
+    "impact": {
+      "conditions": "Octatrack MKII, 1.40C, development base c958a69785bc82e2. One instance on T1 FX2 replacing DELAY on C01. The DSP peak comes from the host with all controls moving.",
+      "cpu": {
+        "level": "low",
+        "basis": "measured-comparison",
+        "rationale": "With one instance on T1 FX2, mean interrupt use rose by 1.1 points and CPU by 2.9. The unused module added no measurable change.",
+        "source": "evidence/cpu-price.json"
+      },
+      "dsp": {
+        "level": "moderate",
+        "basis": "measured-comparison",
+        "rationale": "The peak was 247.3 executed instructions per sample in DICE, about 79% of the recorded SPRING REV reference. Chip wall-clock timing varies.",
+        "source": "evidence/performance.json"
+      },
+      "memory": {
+        "level": "moderate",
+        "basis": "source-estimate",
+        "rationale": "Each active DSP shares 6,231 bytes of program and tables. Each insert uses 96 bytes of X memory. The controller adds 9,268 bytes and borrows up to 304 stack bytes.",
+        "source": "TESTING.md"
+      }
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Eight simultaneous tracks, 12 Part switches, two independent slots on each core and a 1,200-operation MIDI soak ran on the MKII. Saved installation and removal passed. The author played the preceding build. No project reload or physical restart with this release has been verified.",
+    "hardwareStatus": "reported",
+    "gates": [
+      "Worst-case cycles under parameter modulation and maximum load",
+      "Exact memory region and maximum-instance totals",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ],
+    "evidenceRevision": "cbdbcc84710349ed78c087f997e3fb4f3ce40739",
+    "qualification": {
+      "moduleVersion": "0.1.0-experimental",
+      "sourceSha256": "cabaac2cfe314842809e1eac2672fa428680c4cf496d8e073b91ff731a6931f9",
+      "cycles": [
+        {
+          "processor": "dsp",
+          "worstCase": 6112,
+          "maxConfiguration": 48896,
+          "maxInstances": 8,
+          "budget": 49920,
+          "unit": "cycles/block",
+          "method": "static",
+          "conditions": {
+            "parameterExtremes": "The static word-count model allows 287 per sample plus 760 for each of two calls, including both resets and helper calls. All TYPE, ENV and GATE settings use these paths.",
+            "parameterModulation": "The same twelve parameter words carry locks, LFOs, scene changes and CC edits. The host moved all twelve at once, with jumps every 37 blocks and splits at samples 1 through 15 in the profile.",
+            "modeSwitching": "The bound includes the dry loop, all effect branches, clearing and a fresh start in both parts of a split block. The host compared all twelve changes between algorithms with isolated starts.",
+            "maxLoad": "Eight lanes shared by both slots. Even with eight copies on one core the model gives 48,896 of 49,920 per 16 samples. Host stress used four per core. Chip stalls and other tenants are outside the model.",
+            "inputConditions": "The span covers both signs, the quiet-input reset and saturation. Stress included noise, square waves, a sweep, impulses, DC, silence and a chord. There is no external feedback path."
+          },
+          "report": "TESTING.md"
+        },
+        {
+          "processor": "coldfire",
+          "worstCase": 3328,
+          "maxConfiguration": 26624,
+          "maxInstances": 8,
+          "budget": 95782,
+          "unit": "cycles/block",
+          "method": "static",
+          "report": "TESTING.md",
+          "conditions": {
+            "parameterExtremes": "The fill callback reads track speed, length, swing and STPS. The instruction inventory includes all branches, divisions and fallback lengths.",
+            "parameterModulation": "Each lane reads the instrument clock once per call. Moving STPS and changing track speed take the same bounded path. Sound parameters go directly to the DSP.",
+            "modeSwitching": "The static fill model includes a discontinuous start, pattern changes, STOP, counter wrap and recalculation of the reciprocal. The LCD renderer runs outside the frame interrupt.",
+            "maxLoad": "Up to eight simultaneous stream callbacks at 16 samples per frame. The processor frame budget assumes 264 MHz at 44.1 kHz. Actual available headroom also depends on the rest of the project.",
+            "inputConditions": "No sample or feedback data enters this callback. The host exercised synthetic transport inputs including stopped, swung, restarted and wrapped counters."
+          }
+        }
+      ],
+      "memory": {
+        "regions": [
+          {
+            "name": "Core 0 program and parameter tables",
+            "space": "dsp-p",
+            "words": 2077,
+            "wordBits": 24,
+            "bytes": 6231,
+            "scope": "shared"
+          },
+          {
+            "name": "Core 1 program and parameter tables",
+            "space": "dsp-p",
+            "words": 2077,
+            "wordBits": 24,
+            "bytes": 6231,
+            "scope": "shared"
+          },
+          {
+            "name": "DSP state per instance, the package's state words",
+            "space": "dsp-x",
+            "words": 32,
+            "wordBits": 24,
+            "bytes": 96,
+            "scope": "instance"
+          },
+          {
+            "name": "ColdFire code and data of the USB package",
+            "space": "cpu-ram",
+            "words": 9268,
+            "wordBits": 8,
+            "bytes": 9268,
+            "scope": "shared"
+          },
+          {
+            "name": "Module stack high-water allowance for nested UI and fill callbacks",
+            "space": "cpu-ram",
+            "words": 304,
+            "wordBits": 8,
+            "bytes": 304,
+            "scope": "shared"
+          }
+        ],
+        "perInstanceBytes": 96,
+        "sharedBytes": 22034,
+        "maxInstances": 8,
+        "totalBytes": 22802,
+        "conditions": "Two complete copies of the shared DSP program, 32 X words per active insert and the entire ColdFire image, including all 16 grid records. The 304-byte bound counts stack borrowed from the base. No heap, BSS or Y delay line. See TESTING.md for base-owned buffers.",
+        "report": "TESTING.md"
+      },
+      "imageSha256": "6abec8cd8729483888dc5caf43f1d5f43fee8881f3bd233009a40ee21850cad2",
+      "hardware": {
+        "kind": "functional",
+        "status": "reported",
+        "model": "MKII",
+        "testedOn": "2026-12-20",
+        "tester": "repeat98",
+        "sourceRevision": "cbdbcc84710349ed78c087f997e3fb4f3ce40739",
+        "imageSha256": "6abec8cd8729483888dc5caf43f1d5f43fee8881f3bd233009a40ee21850cad2",
+        "summary": "A clean build of package 6abec8cd ran on the MKII with OS 1.40C on the 0.8.9 development base c958a69785bc82e2. The self-test, eight FX2 picks, 12 Part switches, MIDI soak, load checks, saved install and removal passed. The 22 original modules were restored and verified. Separate panel trials on T2 and T6 confirmed both slots on each core. The 15-step FM and 64-step DICE patterns remained independent.",
+        "limitations": [
+          "The author played the previous 78852373 package before the DC, display and swing fixes. The 22-second offline audio preview still rendered identically.",
+          "No verified capture of MAIN and CUE or listening check of the final package. Timing, recording, scenes and MIDI program change response remain unverified. The soak saw no MIDI pattern change.",
+          "No project save and reload, physical reboot with the effect installed, forced crash or silicon worst-case timing. Aggregate CPU and DSP readings are specific to the test project."
+        ],
+        "report": "TESTING.md"
+      },
+      "documentation": {
+        "tutorial": {
+          "title": "Make a drum break talk",
+          "steps": [
+            "Play a bright drum break. Start in VOWL with RAND, SEED 11 and DENS 44. Turn C to GIBR. The first three syllables land on steps 3, 4 and 5.",
+            "On setup turn D left to ENV −32. Each hit now opens quickly and dies away over the step. Shorten GATE to 63 to fit that same shape into half a step. Turn ENV right to +32 for a swell instead.",
+            "Return ENV to 0 and GATE to 127. Switch TYPE to DECI, press the FX key and turn C to 8BIT. The sample rate drops away at the end of each hit. Turn HOLD up for rougher edges.",
+            "Switch TYPE to DICE and try P7. Its vowel hits use GIBR. Raise DENS to 96 for a busy fill. Turn MIX past 96 to lower the gaps. At 127 you hear only the processed hits.",
+            "Put VOWL in FX1 with STPS 15 and SHFT in FX2 with STPS 16. The two patterns drift past each other. Or leave FX2 free for a delay to catch the ends of words."
+          ]
+        },
+        "screenshots": [
+          "media/ot-setup.png",
+          "media/ot-controls.png",
+          "media/ot-setup2.png",
+          "media/ot-cycle.png"
+        ],
+        "screenshotStyle": "black-and-white"
+      }
+    }
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Original DSP by Jannik Aßfalg. Grid, map and placement adapted from his MIT-licensed Dub Johnson and Scat Johnson. No firmware, extracted tables or samples."
+  },
+  "media": [
+    {
+      "path": "media/audio-preview.mp3",
+      "captureType": "audio",
+      "caption": "An original 120 BPM bar plays dry, then through GIBR with and without decay. DECI starts at 6 seconds, SHFT at 10, FM at 14 and DICE at 18. The last bar isolates the hits. Offline DSP render.",
+      "alt": "A drum loop followed by vowels, decimation, frequency shifting, FM and a seeded mix of the four.",
+      "credit": "repeat98, original synthetic loop and offline DSP render",
+      "license": "MIT, see media/LICENSE.md",
+      "source": "original"
+    },
+    {
+      "path": "media/ot-setup.png",
+      "captureType": "hardware",
+      "caption": "Choose JOHNSON X2 in FX1 and turn ENV left for a faster decay on each vowel.",
+      "alt": "T2 FX1 setup with JOHNSON X2 selected, VOWL, negative ENV and STPS 15.",
+      "credit": "repeat98",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "FX1 SETUP",
+        "shows": "location-and-controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "0a68b17bb384a19cff63490b1829557f76188bf017769309400dbee85cf1048a",
+        "setup": "Octatrack MKII, 1.40C, RAM development base c958a69785bc82e2. T2 on C02, Part 1 during the timed trial of 6abec8cd. LCD read over USB at 2×."
+      }
+    },
+    {
+      "path": "media/ot-controls.png",
+      "captureType": "hardware",
+      "caption": "Turn C to GIBR and follow the tall bars to hear where each syllable lands.",
+      "alt": "T2 FX1 playing GIBR in VOWL on the 15-step grid with MOVE and MTH.",
+      "credit": "repeat98",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "FX1",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "0a68b17bb384a19cff63490b1829557f76188bf017769309400dbee85cf1048a",
+        "setup": "Octatrack MKII, 1.40C, RAM development base c958a69785bc82e2. T2 on C02, Part 1 during the timed trial of 6abec8cd. LCD read over USB at 2×."
+      }
+    },
+    {
+      "path": "media/ot-setup2.png",
+      "captureType": "hardware",
+      "caption": "Select JOHNSON X2 again in FX2 and turn setup C to DICE for a different effect on each hit.",
+      "alt": "T2 FX2 setup with JOHNSON X2 selected, DICE and STPS 64.",
+      "credit": "repeat98",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "FX2 SETUP",
+        "shows": "location-and-controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "0a68b17bb384a19cff63490b1829557f76188bf017769309400dbee85cf1048a",
+        "setup": "Octatrack MKII, 1.40C, RAM development base c958a69785bc82e2. T2 on C02, Part 1 during the timed trial of 6abec8cd. LCD read over USB at 2×."
+      }
+    },
+    {
+      "path": "media/ot-cycle.png",
+      "captureType": "hardware",
+      "caption": "Try P7 with STPS at 64 while the shorter pattern in FX1 cycles underneath.",
+      "alt": "T2 FX2 playing program P7 in DICE over four rows of steps.",
+      "credit": "repeat98",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "FX2",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "0a68b17bb384a19cff63490b1829557f76188bf017769309400dbee85cf1048a",
+        "setup": "Octatrack MKII, 1.40C, RAM development base c958a69785bc82e2. T2 on C02, Part 1 during the timed trial of 6abec8cd. LCD read over USB at 2×."
+      }
+    }
+  ],
+  "access": {
+    "location": "Audio track FX1 or FX2",
+    "steps": [
+      "Hold FUNC and press FX1 or FX2. Turn LEVEL to JOHNSON X2 and press YES.",
+      "On setup turn C to choose TYPE. Press the FX key to see the moving pattern.",
+      "Play a loop. Turn C to GIBR in VOWL to hear a new syllable on each tall step.",
+      "Turn MIX to zero for the dry track."
+    ],
+    "screenshots": [
+      "media/ot-setup.png",
+      "media/ot-controls.png",
+      "media/ot-setup2.png",
+      "media/ot-cycle.png"
+    ]
+  }
+}
