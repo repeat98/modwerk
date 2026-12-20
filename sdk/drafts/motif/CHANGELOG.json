@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.1.2-experimental",
+    "date": "2026-12-20",
+    "changes": [
+      "While stopped in grid recording, press PAGE to inspect the next 16 notes. The page stays in view after you release a trig."
+    ]
+  },
+  {
     "version": "0.1.1-experimental",
     "date": "2026-12-20",
     "changes": [

@@ -319,8 +319,9 @@ void motif_draw(uint8_t *frame)
     const volatile uint8_t *r = pat + MIDI_TRACKS + MIDI_TRACK_BYTES * t;
     unsigned length = pat[0x8e55u] ? r[0x28u] : pat[0x8e53u];
     unsigned play = U32(0x800065b8u) == 1 ? U8(0x800064e8u + t) : MOTIF_STEPS;
-    unsigned first = U32(0x460d174cu);
-    if (first > 48) first >>= 16;
+    /* Like Arp Key Locks, use the displayed grid page. The held-trig
+     * offset at 0x460d174c returns to zero when the key is released. */
+    unsigned first = 16u * (U32(0x460d1e04u) & 3u);
     motif_roll(frame, r, part + MIDI_PAGE1(t), length, play, first);
 }
 #endif

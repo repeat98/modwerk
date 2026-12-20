@@ -3,7 +3,7 @@
   "id": "motif",
   "key": "MOTIF",
   "name": "Motif",
-  "version": "0.1.1-experimental",
+  "version": "0.1.2-experimental",
   "category": "midi-usb",
   "author": {
     "github": "repeat98",
@@ -256,7 +256,6 @@
     "report": "TESTING.md",
     "summary": "The standalone generator and LCD composer are exercised on the host. See TESTING.md for the previous hardware results and the exact build.",
     "hardwareStatus": "untested",
-    "evidenceRevision": "1ca513177c3e4feafc4df2112e1cbfdbf8a1cf69",
     "gates": [
       "Deterministic rhythm and pitch paths across lengths 1 to 64",
       "MIDI track isolation, lock indices and battery-backed edits",

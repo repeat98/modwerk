@@ -1,6 +1,6 @@
 # Motif
 
-0.1.1-experimental · Octatrack MIDI tracks · @repeat98
+0.1.2-experimental · Octatrack MIDI tracks · @repeat98
 
 ## Overview
 
@@ -11,7 +11,7 @@ Turn a few notes into an editable MIDI phrase. Start with a bass line, change th
 1. **Start on a spare MIDI track and pattern.** Double-tap SRC in MIDI mode. In MIDI NOTE SETUP, set CHAN to the channel of the synth you want to play. Double-tapping the current TRACK also opens this list.
 2. Use UP/DOWN to highlight **MOTIF** on the left. Press YES to confirm both the generator and the stock setup, then NO to close. The list opens on the current choice. Leaving the cursor there and confirming a channel edit keeps the generator.
 3. An empty track gets its first phrase immediately. A track with trigs or locks waits for the first control change or YES. Switching generators resets the arpeggiator. Selecting Motif sets NOTE to C in its octave and turns NOT2–4 off, even on a populated track.
-4. Press PLAY. Try SRC for the melody and rhythm. Press AMP for feel and repeats. **While on AMP**, press FUNC+AMP for movement. NO returns from the second AMP page. YES on a Motif page advances the seed.
+4. Press PLAY. Try SRC for the melody and rhythm. Press AMP for feel and repeats. **Double-tap AMP** to go straight to movement, or press FUNC+AMP while on AMP. NO returns from the second AMP page. YES on a Motif page advances the seed.
 5. For a final hand edit, enter grid recording and hold a trig to see stock locks. **A generator edit replaces the note trigs, NOTE, VEL and LEN locks within the track length** and the conditions and timing of old and new notes. Swing, unrelated locks and steps beyond the current length stay in place.
 6. To keep the notes and leave Motif, double-tap SRC, highlight ARP and press YES. This resets the generator settings for that MIDI track in this Part. It does not undo the notes you wrote.
 
