@@ -24,6 +24,25 @@ The four-track cost run used C01 with T1, T3, T6 and T7. The mean frame interrup
 
 The target for `npm run test:procedure -- scat-johnson --published` is SHA-256 `05f52a537978cda807508106b6c249d18863175ac030af6f0820d0478623d789`. The ABI 9 header adds the program area requirement. All 12,532 bytes after it match the private MKII build.
 
+#### Release run for the repeat map
+
+On the Octatrack MKII, OS 1.40C, RAM twin c958a69785bc82e2 of 0.8.9, revision 4d48f7481a4b, `npm run test:procedure -- scat-johnson --published` used package `05f52a537978cda807508106b6c249d18863175ac030af6f0820d0478623d789`. The software checks, cost model, self-test, FX2 picks on both cores, 12 Part switches, 60-second soak, price and rollback passed. We omitted the optional emulator and destructive crash testing.
+
+On C02, T1, T2, T3, T5, T6, T7 played together. T4, T8 were refused. Peak CPU was 55.6%, DSP T1–4 50.6% and DSP T5–8 51.5%. These are whole-device readings on a light pattern. On C01, placing one instance on T1 in place of DELAY changed mean frame time by +1.3 percentage points, CPU by -0.2 and its DSP by +3.7. The longest frames at rest and on one to four tracks were 91.3%, 89.7%, 89.3%, 91.4%, 90.7%. The empty and medium admission trials had no dropped renders or stalls. The inventory and working Part matched the start after rollback.
+
+The original 0.8.9 base and inventory of 20 modules were verified after the temporary trials. The site builder saved and read back a 12,800-byte card set. This set was never installed.
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| Cycle boundaries | A new hit may be blocked by a previous repeat | Compare 133,434 LCD decisions with the audio model and 37 positions from a synthetic DSP stream | Pass including a 4-step repeat on a 3-step cycle. |
+| Large turns | A transient value can leave the LCD and playback out of sync | Turn setup F past both ends on the MKII | The first prototype missed the bounds. The corrected build showed 1 and 64 immediately. |
+| SWAP and old Parts | Sharing F can change saved values | Compare old modes and lengths in the reference tests. Turn SWAP and return to step modes | Pass. EVEN reached 0 and 127. F.STP received 16 and 64. |
+| Separate tracks | A second track could borrow the first one's playhead | Set T1 to 64 and T5 to 39 | Pass on opposite DSPs. No skipped tracks in the guard. |
+| Page controls | F must still reach wet-only and dry on FX2 | Turn MIX and LEN during playback | Pass. MIX reached 0 and the bars followed LEN. |
+| Six tracks and full slots | An extra pick could interrupt the other instances | Try all eight tracks, play, change Parts and check inventory | Pass. T4 and T8 refused. All 12 switches worked. |
+| Removal | Changes to the test bank or installed set could survive a trial | Compare C02 and the starting inventory after rollback | Pass. Part and inventory matched. |
+| Project and cold start | Settings could change on recall | Save the project, reload and power cycle with Scat installed | Not run. Owner approved these gaps for this version only. |
+
 ## 0.2.0-experimental
 
 Private FX2 package `43a2150f520991758a51c8a410897aa2b8162199bff0161bceddcdda94bf90f7` built with a budget of 180 executed instructions per sample, 96 state words and 15,870 buffer words. No hardware qualification is inherited from 0.1.4.
