@@ -43,6 +43,14 @@ An additional GIBR check rendered 1,024 samples of `G.noise(1024, .2, 9)` from f
 
 The measured peak came from SHFT and was also seen with moving controls. The individual peak readings for DECI, SHFT, FM and DICE were 96.2, 242.9, 127.6 and 175.3 instructions per sample. The loader reserves 255.
 
+### Release accounting
+
+The static DSP model counts program words as instruction slots. It covers the dearest branches and excludes physical pipeline stalls. The 1,000 words at the host's relocated P range 0x2000–0x23e7 include 122, 14 and 245 words in the three sample loops. The dry mixer adds 18 words and each sine interpolation adds 20. The largest loop with both interpolations and the mixer spans 303. At least 16 of those words are unreachable on any single sample. The 18-word decimation arm from `jjbh` to `jjtn` skips the longer shift and FM arms and both skip it. The model therefore charges 287 per sample. The union of the remaining words is 581 per call, plus at most two 14-word hashes, three 16-word coefficient lookups, 32 init writes and two 16-word clears. Rounding this up to 760 gives 16 × 287 + 2 × 760 = 6,112 per 16 samples including a split. Eight lanes on one core would take 48,896 of the SDK module allowance of 49,920. This is a conservative instruction model. The executed peak, loader reservation and actual hardware load are separate readings.
+
+The ColdFire stream callback `jj_fill` processes one slot and has no loop or nested calls. In `clock.s` its 577 instructions across all branches include three divisions and five register saves or restores. The static model allows four cycles per instruction, another 64 per divide and 64 per multiple register move, rounded up from 2,820 to 3,072. Eight callbacks give 24,576 of 95,782 whole-frame cycles at 264 MHz for 16 samples at 44.1 kHz. This models the audio callback, excluding other tasks, bus waits and cache misses. The display work runs in the UI task. Its redraw is bounded by 64 hits, four label glyphs per label and 59 × 7 cache bytes copied in either direction.
+
+Both complete DSP programs including their tables take 2 × 2,069 × 3 = 12,414 bytes. X offsets 0x00–0x1f use 96 bytes per insert, 768 across eight. All 16 grid records (1,120 bytes), 472 bytes of LCD cache and the previous-page word are already in the 9,036-byte ColdFire image, including its padding. No heap, BSS or delay allocation. The base supplies the existing audio blocks, transport, LCD surface, fixed stream pool, loader and task stacks. We count a conservative 304 bytes borrowed from those stacks. The fill path takes 76 bytes plus a return address. The largest draw chain uses 156 bytes, up to 36 of pushed arguments, 24 for the glyph and two four-byte return addresses. They can overlap. The total including this allowance is 22,522 bytes. The base's own routines and exception frames are outside it. We did not measure hardware canaries.
+
 ### Signal audit
 
 Generate the plan with `npm run fx:audit -- plan /tmp/jj-plan`. Run the following in the module folder. From the repository root, run `npm run fx:audit -- check /tmp/jj-plan /tmp/jj-0` for directories 0 through 4. Each holds step 3 at half phase. VOWL uses GIBR with the high settings in `voice.DEAR`. The others use program 1 at full mix. Here DICE picks WAH. The tests of moving patterns and switches above cover separate risks.
@@ -163,7 +171,7 @@ OS 1.40C, Modwerk 0.8.9 development twin `c958a69785bc82e2` running in RAM. The 
 npm run test:procedure -- johnson-johnson --package /tmp/johnson-johnson.mwrm --no-emulator --soak-seconds 60 --soak-pc-channel 11 --scene 'MKII 1.40C, bank C Part 1, C02 empty, C01 medium, T1 T3 T6 T7 FX2' --price-base c958a69785bc82e2
 ```
 
-The procedure used FX2 for its scripted picks. The draft doctor covered compatibility in step 1. We skipped the optional emulator in step 5. The manual work below covers part of step 11. Step 12 remains with the submitter.
+The procedure used FX2 for its scripted picks. The draft doctor covered compatibility in step 1. We skipped the optional emulator in step 5. The manual work below covers part of step 11. The submitter completed step 12 on the release base.
 
 | Case | Observation |
 | --- | --- |
@@ -202,4 +210,6 @@ The voice build `334861c63304` ran both slots on both cores and refused a ninth 
 
 The submitter liked the offline comparison and requested a separate 600-second trial. On 20 December 2026 the MKII ran package `788523731584` on release base `d1255bc3df8791f4`. We observed the module at handle 33 alongside all 22 original entries. The loader ran the full ten minutes and logged no crash, stall, freeze or skipped track. After rollback, the base reported normal status with 22 saved and 22 live. All live entries matched the starting inventory in order.
 
-The release base did not give us the panel view to confirm which slots the submitter selected. No listening verdict on this run has been reported. Sound, tempo and swing by ear, locks, MIDI and scene recording, saved installation, project reload and restart remain open. The draft stays unlisted.
+The submitter requested another ten minutes with the same build. During that second run the submitter reported “It's great, let's get it live”. The loader completed all 600 seconds. Diagnostic refusal counts rose to 155. No crash, stall, freeze or skipped track was logged. The second rollback restored all 22 entries in order, and the set digest matched the 22 local packages. The release base did not expose a panel view to confirm the submitter’s individual settings. This listening report does not establish exact swing, MIDI response, scene recording, project reload or reboot persistence.
+
+The original procedure recorded a dirty tree. The later rebuild from committed sources produced exactly the same 17,940 bytes, checked by SHA-256 and direct comparison. The first release checks below distinguish the private trial from the library package.

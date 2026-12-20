@@ -1379,6 +1379,16 @@
       "sha256": "89570d593d7ceab953236f353d79bf618a4c070fbbfcec27cd343e5b6b8becb5"
     },
     {
+      "id": "johnson-johnson",
+      "slots": "both",
+      "cycles": 255,
+      "cyclesKind": "executed",
+      "state": 32,
+      "buffer": 0,
+      "version": "0.1.0-experimental",
+      "path": "octatrack-modules/johnson-johnson/0.1.0-experimental.mwrm"
+    },
+    {
       "id": "trig-mute",
       "octabam": true,
       "usbOnly": true,

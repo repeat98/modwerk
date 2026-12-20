@@ -12,7 +12,7 @@ Everything starts with the sound on the track. The vowels come from moving filte
 
 Select an audio track. Hold FUNC and press FX1 or FX2. Turn LEVEL to **JOHNSON X2** and press YES. On the setup page turn C to choose TYPE. Press the FX key to see the moving pattern. Tall bars mark hits. Turn C on that page to choose one of seven programs. Hold FUNC and press the FX key again to get back to setup.
 
-## Quick tutorial
+## Make a drum break talk
 
 1. Play a bright drum break. Start in VOWL with RAND, SEED 11 and DENS 44. Turn C to GIBR. The first three syllables land on steps 3, 4 and 5.
 2. On setup turn D left to ENV −32. Each hit now opens quickly and dies away over the step. Shorten GATE to 63 to fit that same shape into half a step. Turn ENV right to +32 for a swell instead.
