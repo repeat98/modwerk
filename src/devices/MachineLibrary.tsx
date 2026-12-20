@@ -97,7 +97,7 @@ export function DigiModCard({ mod, selected, statistics, compared, canCompare, o
 // All machines: every mod in one library, grouped by machine. Adding a mod puts it in that machine's configuration.
 type AllMachinesLibraryProps = {
   query: string
-  onBrowse?: (browse: CatalogBrowse) => void
+  onBrowse?: (browse: Omit<CatalogBrowse, 'route'>) => void
   machinePicker?: ReactNode | ((summary: string) => ReactNode)
   category?: ModuleCategory
   octatrackModules: readonly FirmwareModule[]
@@ -181,7 +181,6 @@ export function MachineLibrary({ device, query, category, octatrackModules, octa
   const mobile = useMobileWorkspace()
   function browseResults() {
     onBrowse?.({
-      route: !device ? 'all' + (category ? '/' + category : '') : deviceHref(device.id, category ?? '').slice(1),
       query, family: libraryFamily, sort,
       ids: [...(!device || device.id === 'octatrack' ? octatrack.map(module => module.id) : []), ...digiGroups.flatMap(group => group.mods.map(mod => group.id + '-' + mod.id)), ...zoomGroups.flatMap(group => group.effects.map(effect => group.device.id + '-' + effect.id))],
     })
