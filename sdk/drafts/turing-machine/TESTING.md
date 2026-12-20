@@ -79,7 +79,8 @@ emulator boot. No `__pycache__` is tracked or present (`.gitignore`).
 ## Gates on 20 December 2026
 
 Linux, Node 24.24.0, Python 3.12.3 with Unicorn 2.1.4, and m68k-elf GCC 16.2.0
-and binutils 2.47 built from `sdk/build/Dockerfile`'s pins. Without the OS
+and binutils 2.47 built from `sdk/build/Dockerfile`'s pins, clang 18 with
+its sanitizer runtime and Rust 1.100. Without the OS
 file, `verify.py`, `verify_beta.py`, `emulator_test.py`, `verify_arpgen.py`
 and the 0.8.8 package build were not run here.
 
@@ -90,8 +91,8 @@ and the 0.8.8 package build were not run here.
 | `test_port.py` | PASS, 1 test; the oracle test skipped: `TURING_REFERENCE_DIR` (the read-only turing-arpgen checkout) is not on this computer |
 | `test_import.py`, `test_generator_id.py` | PASS, 1 test each |
 | `test_midi_flood.py` | PASS, 6 tests; and a full 10 s run of `midi_flood.py` through the bridge's own `answer` with a fake port: 10,400 messages, 1040/s, no line error |
-| `module:doctor -- --draft turing-machine` | see the pull request: experimental lines green; the `○` lines are release-only |
-| `npm run check` | see the pull request |
+| `module:doctor -- --draft turing-machine` | exit 0; every experimental line green, host tests 5 files pass (the oracle skip above); the `○` lines (catalog entry, sleeve, CPU price, module rules, packages, USB package, fingerprint) are release-only |
+| `npm run check` | every step passes, `sdk:check` included, except one Vitest test: `module-doctor.test.mjs` "finds every catalog module…", because `modules:check` against this fork's `origin/main` counts upstream's Improved FLTR and Silent Pad Trig as new and asks for their `test:procedure` records. That comes from the upstream 0.8.8 merge already on the branch (`182d74a8d`), not from Turing, and should clear once the fork's `main` carries upstream's. Run with `GIT_CONFIG_GLOBAL` set to a plain file: this VM's global `core.fsmonitor` and commit signing made every test that builds a scratch Git repository time out |
 
 ## Hardware verification checklist — base 0.8.8
 
