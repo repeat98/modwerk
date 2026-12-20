@@ -10,6 +10,26 @@ import dsp_gate as G
 import voice as v
 
 TABLE=[(G.P,0x3000,v.TABLE)]
+def check_map(tmp,gate):
+    # Tap the existing gain before the filter and delay. One block per position,
+    # using the input buffer to carry the stream's eight low halfwords.
+    tap="djof:\n        move    x:(r7+$0a),a\n        move    a,x:(r0)\n        rts"
+    asm=G.assemble(HERE/"engine.asm",tmp,replace={"$fab1e0":"$3000","djof:":tap})
+    img=asm.image(extra=TABLE,x={0x207:0,**{0x7fb1+4*k:0x80 for k in range(16)}})
+    rows,buf,queries={},[],[]
+    for mode in range(3):
+        for length in range(1,65):
+            for d,s in [(32,80),(0,0),(127,127),(97,71),(23,33),(3,123),(58,112),(63,4)]:
+                rows[len(queries)]=[s,d,0,0,64,127,mode,0,127,0,0,length-1]
+                for i in range(length):
+                    queries.append(f"{mode} {length} {i} {s} {d}\n")
+                    fill=((i+1)*32768+length-1)//length
+                    buf.extend([i,128,11025,14700,22050,33075,44100,fill]+[0]*24)
+    hits=subprocess.check_output([tmp/"grid","--hits"],input="".join(queries).encode())
+    inst=G.Instance(buf[::2],buf[1::2],knobs=rows[0],rows=rows)
+    gains=G.run(asm,[inst],image=img).outputs[0][0][::16]
+    gate("LCD matches DSP at all 49,920 positions",len(hits)==49920 and hits==bytes(map(bool,gains)))
+
 def stream(i=0,phase=128,length=16):
     return {0x207:0,**{0x7fb1+4*k:0x1000 for k in range(16)},
             **{0x1000+j:0xa50000|u for j,u in enumerate([i,phase,11025,14700,22050,33075,44100,((i+1)*32768+length-1)//length])}}
@@ -73,6 +93,7 @@ def check():
             gate.same("Both cores with moving controls, split "+str(split),*r.outputs)
             print("Executed instructions per sample",r.meters)
         gate("Peak below Spring target",0<m<314,str(m))
+        check_map(tmp,gate)
         gate.finish()
 
 def seed_hash(s,i):

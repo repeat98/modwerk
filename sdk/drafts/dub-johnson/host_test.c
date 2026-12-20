@@ -11,8 +11,15 @@ static u32 model(u32 v) {
     h=(int32_t)((u32)h<<8)>>8;
     return (((int64_t)h*0x3f1c7b>>23)^((h&0xffffff)>>9))&0xffffff;
 }
-static int lit(u8 *f,int x,int y) { return f[8*x+7-(y>>3)]>>(y&7)&1; }
-int main(void) {
+static unsigned lit(u8 *f,int x,int y) { return f[8*x+7-(y>>3)]>>(y&7)&1; }
+int main(int argc,char **argv) {
+    /* Compare the actual LCD decision with the DSP's throw gain in verify.py. */
+    if(argc==2 && !strcmp(argv[1],"--hits")) {
+        unsigned mode,len,i,seed,d;
+        while(scanf("%u%u%u%u%u",&mode,&len,&i,&seed,&d)==5)
+            putchar(hit(seed,d,mode,i,len));
+        return 0;
+    }
     for(unsigned s=0;s<128;s++)
         for(unsigned i=0;i<256;i++)
             assert(hash24(s<<16|i<<8)==model(s<<16|i<<8));

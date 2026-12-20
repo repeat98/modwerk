@@ -7,6 +7,7 @@
 - This build peaked at 133.6 executed instructions per sample unsplit and 153.6 with trig splits in the moving-control test on each simulated core. These are execution counts, not measured hardware cycles. The FX2 package reserves 170, 56 state words, 15,870 buffer words and 1,327 shared program words including the tables.
 - Private package command from the repository root is `npm run module:dev -- dub-johnson --build-only --slots fx2 --state 56 --cycles 170 --cycles-kind executed --buffer 15870`.
 - Experimental doctor and cross-compatibility passed. No aliasing, noise-floor or listening qualification yet.
+- The last host check taps the gain decision before any audio processing and compares it with the same C function that draws each event. All 49,920 positions matched across the three modes, eight seed and density pairs, and lengths from 1 to 64.
 
 ## Hardware
 
