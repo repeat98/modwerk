@@ -180,26 +180,26 @@
       "source": "evidence/performance.json"
     },
     "cpuPrice": {
-      "value": 0.3,
+      "value": 1.7,
       "unit": "percent-of-frame",
       "measure": "frame-interrupt",
       "tool": "npm run device:price -- --write",
       "date": "2026-12-20",
-      "conditions": "MKII OS 1.40C, bank C Part 1, pick C02, measure C01, T1 T3 T6 T7 FX2; base Development twin c958a69785bc82e2 of 0.8.9, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 43.3 % before, 43.3 % installed and used nowhere, 43.6 % on T1 FX2; CPU meter 59.9 % before, 59.8 % at rest, 60.8 % in use.",
+      "conditions": "MKII OS 1.40C, bank C Part 1, pick C02, measure C01, T1 T3 T6 T7 FX2; base Development twin c958a69785bc82e2 of 0.8.9, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 43.8 % before, 43.9 % installed and used nowhere, 45.5 % on T1 FX2; CPU meter 60.1 % before, 60.3 % at rest, 63.4 % in use.",
       "source": "evidence/cpu-price.json"
     },
     "impact": {
       "conditions": "Octatrack MKII OS 1.40C, development twin c958a697 of 0.8.9, C01 Part 1. FX2 replaces DELAY on T1, T3, T6 and T7. Host numbers cover moving controls.",
       "cpu": {
-        "level": "minimal",
+        "level": "low",
         "basis": "measured-comparison",
-        "rationale": "The frame interrupt averaged 43.3% before loading, 43.3% at rest and 43.6% on T1. The CPU meter rose 0.9 percentage points on T1.",
+        "rationale": "The mean frame interrupt was 43.8% with DELAY, 43.9% with Scat installed at rest and 45.5% with Scat in use on T1. The CPU meter changed by +3.3 percentage points.",
         "source": "evidence/cpu-price.json"
       },
       "dsp": {
         "level": "low",
         "basis": "measured-comparison",
-        "rationale": "One slot added 3.2 points on its core. At 159.9 instructions per sample, the host peak was about half the recorded Spring benchmark.",
+        "rationale": "One slot changed its DSP meter by +3.6 points. At 159.9 instructions per sample with the stream active, the host peak was about half the recorded Spring benchmark.",
         "source": "evidence/performance.json"
       },
       "memory": {

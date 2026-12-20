@@ -18,6 +18,12 @@ A second timed trial of d9212fbc on C02 Part 1 showed 1 and 64 immediately after
 
 All gallery shots use the second trial. The owner approved this experimental version subject to automated checks with personal listening, project recall and persistence through a power cycle still unverified. No MKI result is claimed.
 
+The four-track cost run used C01 with T1, T3, T6 and T7. The mean frame interrupt was 43.8% with DELAY, 43.9% with Scat installed at rest and 45.5% with Scat in use on T1. The CPU meter changed by +3.3 percentage points. One slot changed its DSP meter by +3.6 points. At 159.9 instructions per sample with the stream active, the host peak was about half the recorded Spring benchmark. The admission runs on C02 and C01 had no skipped renders or stalls. See the JSON records under evidence/.
+
+### Release package
+
+The target for `npm run test:procedure -- scat-johnson --published` is SHA-256 `05f52a537978cda807508106b6c249d18863175ac030af6f0820d0478623d789`. The ABI 9 header adds the program area requirement. All 12,532 bytes after it match the private MKII build.
+
 ## 0.2.0-experimental
 
 Private FX2 package `43a2150f520991758a51c8a410897aa2b8162199bff0161bceddcdda94bf90f7` built with a budget of 180 executed instructions per sample, 96 state words and 15,870 buffer words. No hardware qualification is inherited from 0.1.4.
