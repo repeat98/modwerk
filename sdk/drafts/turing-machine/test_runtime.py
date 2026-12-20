@@ -447,11 +447,16 @@ class Runtime(unittest.TestCase):
         for step in range(5):self.on(0,step)
         self.assertEqual(self.uc.mem_read(live+11,1),b'\x01')
         at,saved=self.part_block(0)
-        self.knob_mode(0,False);self.uc.mem_write(at,saved)                  # OFF by knob, ON by Part reload
-        self.knob_mode(0,False)
+        self.uc.mem_write(self.mode_byte(0),b'\xc0')                        # OFF by a Part reload, no knob
+        self.assertEqual(self.uc.mem_read(live+11,1),b'\x01')
         self.assertEqual(self.on(0,5),0)
-        self.assertEqual(self.uc.mem_read(live+11,1),b'\0')                 # an OFF step drops the register
+        self.assertEqual(self.uc.mem_read(live+11,1),b'\0')                 # the OFF step itself drops the register
         self.uc.mem_write(at,saved)
+        self.assertEqual(self.on(0,5),1)
+        self.assertEqual(self.uc.mem_read(live+11,1),b'\x01')
+        self.knob_mode(0,False)                                              # OFF by knob drops it too
+        self.assertEqual(self.uc.mem_read(live+11,1),b'\0')
+        self.uc.mem_write(at,saved)                                          # ON by Part reload
         self.assertEqual(self.on(0,5),1)
         restarted=bytes(self.uc.mem_read(0x46c78960,1))
         self.uc.mem_write(live,bytes(16))

@@ -88,8 +88,8 @@ def poke_cell(port, bank, pattern, track, on, lock, length, state=None, scale=64
     # Keep the generator's equivalent SCALE/ROOT when this Part already has S2 settings.
     prior = port.peek(address + 0x1832 + 16 * track, 8)
     quant = [((n + 64) & 127) for n in prior[4:6]] if prior[6:8] == bytes((193, 245)) else [0, 0]
-    values = [lock, length, scale, density, *quant, 1, 53]
-    data = bytes((n - 64) & 255 for n in values) + bytes(8)
+    values = [lock, length, scale, density, *quant, 1, 53, 1 if on else 0]  # MODE is the Part's, shared by its patterns
+    data = bytes((n - 64) & 255 for n in values) + bytes(7)
     port.cmd(f'poke {address + 0x1832 + 16 * track:#x} {data.hex()}')
 
 
@@ -372,14 +372,15 @@ def pattern_run(image, work):
             bars.append([(v.grid_index(grid,t)-16*b,n) for t,n in notes if low <= t <= high])
         model = v.Model(0x13572468,0)
         a01 = [model.note(127,16) for _ in range(16)]
+        model = v.Model(0x13572468,0,1)
+        a02 = [model.note(127,16) for _ in range(16)]
         phrases = [[n[0] for _,n in bar] if len(bar)==16 and all(len(n)==1 for _,n in bar) else None for bar in bars]
-        a02 = next((p for p in phrases if p and p!=a01),None)
-        kinds = ['1' if p==a01 else '2' if p is not None and p==a02 else '?' for p in phrases]
+        kinds = ['1' if p==a01 else '2' if p==a02 else '?' for p in phrases]
         joined = ''.join(kinds)
         v.check('Pattern changes alternate the two patterns\' Turing bars (one note a step), with no mixed bar',
                 '?' not in kinds and '121' in joined and joined.startswith('1'),str((kinds,bars)))
-        v.check('Returning to each pattern preserves its own locked phrase (A01 as the model)',
-                a02 is not None and a02 != a01 and phrases.count(a01) >= 2)
+        v.check('Returning to each pattern preserves its own locked phrase, both as the model (salt = pattern)',
+                a02 != a01 and phrases.count(a01) >= 2 and phrases.count(a02) >= 1)
         first,second = raw_cell(port,0,0,0),raw_cell(port,0,1,0)
         v.check('Each pattern seeds its own register',
                 first['seeded'] and second['seeded'] and first['bits'] != second['bits'])
