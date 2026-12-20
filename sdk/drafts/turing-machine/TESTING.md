@@ -2,8 +2,9 @@
 
 **Reported passing checklist steps 0 to 5 on an MKII on 0.8.8**
 ([the run on 20 December](#unit-run-on-20-december-2026--mkii-base-088-build-cedd1ec0a):
-source `cedd1ec0a`, package `ab26f21b…`). CPU price, Undo and removal, and
-MKI are not measured. Target base 0.8.8, identity
+source `cedd1ec0a`, package `ab26f21b…`), with CPU and memory read on a
+`--dev` twin of the base. Undo and removal, MKI and the formal CPU price
+record are still open. Target base 0.8.8, identity
 `577e17475cc5c781dc304eda570b8a1ca02e0349c808d683ef2ac4e0bfbe05d1`
 (`sdk/machines/octatrack/base-versions.json`), stock OS 1.40C. Module code
 changed after review round 1 below only when MODE moved into the Part
@@ -204,15 +205,58 @@ one else observed the unit.
 | 6 Restore | not tested |
 
 **Not measured or not tested:**
-- CPU price (`device:price`, `device stats`): the release base does not answer `--dev` requests, so it needs a `--dev` twin of base 0.8.8.
-- Cost at rest, the performance record (`perf:audit`) and `module:qualify`'s procedure record.
+- CPU price on the release base: it does not answer `--dev` requests; the `--dev` twin readings are below.
+- The formal records: `device:price --write` (`resources.cpuPrice`, `evidence/cpu-price.json`), the performance record (`perf:audit`) and `module:qualify`'s procedure record.
 - Undo and removal on a unit (step 6).
 - MKI hardware.
 - Release LCD captures on 0.8.8: the three in `media/` are 0.8.6 emulator captures.
 - The emulator gates (`verify.py`, `verify_arpgen.py`, `verify_beta.py`, `emulator_test.py`) on `cedd1ec0a`: no run reported, and not run where these changes were made (no OS file there).
 
 `tests.hardwareStatus` is `reported`, an attributed tester report, not
-`verified`: no worst-case cycles, exact memory or CPU price has been measured.
+`verified`: no worst-case cycles or exact memory record exists, and the
+`--dev` readings below are a tester's, not a qualification record.
+
+## CPU and memory on a base 0.8.8 `--dev` twin, 20 December 2026
+
+Reported by `pmsorhaindo`, 2026-12-20T16:21:51Z (17:21 CET). MKII, OS
+1.40C, RAM-booted base 0.8.8 `--dev` twin `7d4db179d8b97a8e…`
+(`1.0.0-modwerk-dev.1`, 356 sites); package `ab26f21b…` (source
+`cedd1ec0a`). The release base does not answer `--dev` requests, hence
+the twin.
+
+**`device:price --memory`**: three 8 s readings each, transport playing,
+slot T1, scene "A01 Turing Machine MKII 1.40C". The readings file
+(`price-088-cedd1ec0a.json`) stays on the tester's computer.
+
+| Reading | Before install | Installed, at rest | Adds |
+| --- | --- | --- | --- |
+| Frame interrupt | 25.4% (max 34.5%, 67,440 frames, 0 skipped) | 25.4% (max 35.3%, 67,069 frames, 0 skipped) | +0.0% |
+| CPU | 39.4% (spread 0.6) | 39.7% (spread 0.2) | +0.3% |
+| DSP 1–4 | 32.8% (peak 33.9%) | 32.8% (peak 33.9%) | +0.0% (peak +0.0%) |
+| DSP 5–8 | 41.9% (peak 42.9%) | 41.9% (peak 42.9%) | +0.0% (peak +0.0%) |
+| Module pool | 0 B | 184,480 B | |
+| DSP program words | 441 / 441 | 441 / 441 | +0 |
+
+The trial rolled back afterwards (`rolledBack: true`).
+
+**Playing A01 with the Kept set** (Turing `5de21824`, Mute Modes
+`73bab3b1`, Mini Verb `3cbedc9c`):
+- `guard`: frame max 33.8%, latest start 0.0%, 25.4% in the frame
+  interrupt over 14,312 frames, 0 skipped, share 80.0%.
+- `stats`: CPU 39.7%; T1–4 32.8% (peak 33.8%); T5–8 41.9% (peak 42.8%).
+- `profile:5`, 300 UI ticks, µs a tick:
+
+| Whole chain | Module UI ticks | MIDI generators | Runtime | USB | DSP | Loader manager | Status | Controllers | Crash | Diagnostics |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 223.8 | 126.8 | 3.8 | 3.9 | 22.9 | 49.2 | 65.2 | 45.7 | 26.2 | 1.1 | 9.7 |
+
+  Frame transfer: 2.4 µs a frame.
+
+These are cost-at-rest and in-play readings, not a worst-case bound. They
+are not yet written as the formal record (`device:price --write`, which
+sets `resources.cpuPrice` and `evidence/cpu-price.json` from the readings
+file), so the manifest's `resources.processing` carries the +0.3% CPU at
+rest as a reported hardware reading.
 
 ## Unit run on 20 December 2026 — MKII, base 0.8.8, build `089cf790b`
 

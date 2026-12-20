@@ -132,22 +132,22 @@
       "value": 182124,
       "unit": "bytes",
       "method": "static",
-      "conditions": "19,708 initialized image bytes plus 162,416 bytes BSS in the documented 0.8.6 draft build, including module-owned WRITE-centre metadata. Within the base’s 256 KiB image and 512 KiB total caps. Hardware and whole-set headroom remain unmeasured.",
+      "conditions": "19,708 initialized image bytes plus 162,416 bytes BSS in the documented 0.8.6 draft build, including module-owned WRITE-centre metadata. Within the base’s 256 KiB image and 512 KiB total caps. On the unit (base 0.8.8 --dev twin, 20 December 2026) the installed package took 184,480 bytes of the module pool. Whole-set headroom remains unmeasured.",
       "source": "TESTING.md"
     },
     "processing": {
       "label": "CPU / DSP load",
-      "display": "Not measured",
-      "value": null,
-      "unit": "unknown",
-      "method": "unmeasured",
-      "conditions": "Hardware CPU/DSP load is unmeasured. TESTING.md records bounded module instruction counts, excluding firmware cost, uncached bus latency and interrupt interference.",
+      "display": "+0.3% CPU at rest",
+      "value": 0.3,
+      "unit": "%",
+      "method": "hardware",
+      "conditions": "Reported by pmsorhaindo: device:price --memory on an MKII, OS 1.40C, base 0.8.8 --dev twin 7d4db179…, package ab26f21b…, transport playing, 3 × 8 s readings, 20 December 2026: installed at rest it adds CPU +0.3%, frame interrupt +0.0%, DSP 1–4 and 5–8 +0.0%, DSP program words +0. Not a worst-case bound: TESTING.md also records bounded module instruction counts, excluding firmware cost, uncached bus latency and interrupt interference.",
       "source": "TESTING.md"
     }
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Reported by pmsorhaindo on an Octatrack MKII, OS 1.40C, base 0.8.8, 20 December 2026: package ab26f21b… (source cedd1ec0a) passed checklist steps 0 to 5: a RAM trial, the 10 s MIDI flood as a RAM trial and Kept, MODE and Part settings through Part and project save/reload, stock FX kept, and a Keep restored after a power cycle beside Mute Modes and Mini Verb. CPU price, Undo/removal and MKI are unmeasured; see TESTING.md. #46 and #29 remain open.",
+    "summary": "Reported by pmsorhaindo on an Octatrack MKII, OS 1.40C, base 0.8.8, 20 December 2026: package ab26f21b… (source cedd1ec0a) passed checklist steps 0 to 5: a RAM trial, the 10 s MIDI flood as a RAM trial and Kept, MODE and Part settings through Part and project save/reload, stock FX kept, and a Keep restored after a power cycle beside Mute Modes and Mini Verb. On a base 0.8.8 --dev twin it adds CPU +0.3% and frame +0.0% at rest. The formal CPU price record, Undo/removal and MKI are open; see TESTING.md. #46 and #29 remain open.",
     "hardwareStatus": "reported",
     "gates": [
       "test_port.py: stable-slot oracle, previous LOCK/RNG/pitch mapping invariants and shared-scale wrapper",
