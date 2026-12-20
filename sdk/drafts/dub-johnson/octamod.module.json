@@ -204,31 +204,61 @@
     "effectId": 10
   },
   "resources": {
-    "recorded": "Not measured",
+    "recorded": "2026-12-20",
     "storage": {
-      "label": "Storage",
-      "display": "Not measured",
+      "label": "DSP program / state",
+      "display": "1370 words / 56-word state",
       "value": null,
-      "unit": "unknown",
-      "method": "unmeasured",
-      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "unit": "see display",
+      "method": "static",
+      "conditions": "Each active core shares 1,370 DSP words. A slot uses 56 state words and reuses its 15,870-word FX2 buffer. The ColdFire payload is 8,856 bytes without BSS.",
       "source": "TESTING.md"
     },
     "processing": {
-      "label": "CPU / DSP load",
-      "display": "Not measured",
+      "label": "DSP instruction peak",
+      "display": "167 instructions/sample per instance",
       "value": null,
-      "unit": "unknown",
-      "method": "unmeasured",
-      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
-      "source": "TESTING.md"
+      "unit": "see display",
+      "method": "emulator",
+      "conditions": "Peak in dsp_host with moving controls and a split at 300 BPM. The tape loop runs at 22.05 kHz. Dry audio runs at 44.1 kHz.",
+      "source": "evidence/performance.json"
+    },
+    "cpuPrice": {
+      "value": 1.2,
+      "unit": "percent-of-frame",
+      "measure": "frame-interrupt",
+      "tool": "npm run device:price -- --write",
+      "date": "2026-12-20",
+      "conditions": "MKII OS 1.40C, bank C Part 1, pick pattern 2, measure pattern 1, T1 T3 T6 T7 FX2; base Octatrack MKII OS 1.40C development twin c958a69785bc82e2 of 0.8.9; 3 readings of 8 s a state. Frame interrupt 43.3 % before, 43.4 % installed and used nowhere, 44.5 % on T1 FX2; CPU meter 59.8 % before, 59.9 % at rest, 62.6 % in use.",
+      "source": "evidence/cpu-price.json"
+    },
+    "impact": {
+      "conditions": "Octatrack MKII OS 1.40C, RAM twin c958a69785bc82e2 of 0.8.9, C01 Part 1. T1 FX2 replaces DELAY. The host test sweeps all controls.",
+      "cpu": {
+        "level": "low",
+        "basis": "measured-comparison",
+        "rationale": "One instance added 1.2 points to the frame interrupt and 2.8 to the CPU meter. At rest the change in mean frame time was +0.1 points.",
+        "source": "evidence/cpu-price.json"
+      },
+      "dsp": {
+        "level": "moderate",
+        "basis": "measured-comparison",
+        "rationale": "One instance changed the DSP meter on its core by +5.2 points. The host peak of 167 instructions a sample is 53% of the Spring benchmark.",
+        "source": "evidence/performance.json"
+      },
+      "memory": {
+        "level": "low",
+        "basis": "source-estimate",
+        "rationale": "Each track takes 168 bytes of DSP state and reuses its existing delay line. Each active core shares 4,110 bytes of DSP program. ColdFire code and data take another 8,856 bytes for the effect.",
+        "source": "TESTING.md"
+      }
     }
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "On the MKII the first private build played on six tracks at once. The owner listened to that build. The new wet gain was compared in an offline DSP render. The owner approved this experimental version with project recall and a power cycle unverified. See TESTING.md.",
+    "summary": "Automated MKII playback, Part changes, a 60-second soak and the four-track cost curve passed. The owner listened to an earlier build. Project save and reload and a power cycle with this version installed remain unverified. See TESTING.md.",
     "hardwareStatus": "reported",
-    "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
+    "evidenceRevision": "5230933c8eb9db6afa9e1a51f7b92236010370c4",
     "gates": [
       "Worst-case cycles under parameter modulation and maximum load",
       "Exact memory region and maximum-instance totals",
@@ -281,14 +311,14 @@
         "firmware": "1.40C",
         "moduleVersion": "0.1.0-experimental",
         "imageSha256": "37d3bd1ef23596b6a4f555b1596aa98b10d2f03eb551fe258cc65abba43baff0",
-        "setup": "Octatrack MKII on OS 1.40C, development twin c958a697 of 0.8.9 in RAM. T1 FX2 during a temporary trial of 0.1.0-experimental (e637a12c). LCD read over USB at 4×."
+        "setup": "Octatrack MKII on OS 1.40C, development twin c958a697 of 0.8.9 in RAM. T1 FX2 during a temporary trial of 0.1.0-experimental (48dc16f5). LCD read over USB at 4×."
       }
     },
     {
       "path": "media/ot-controls.png",
       "captureType": "hardware",
       "caption": "On FX2, turn SEED to move the hits and DENS to add more.",
-      "alt": "Dub Johnson on FX2, RAND at step 7 of 15. Tall bars mark sends, short dashes mark rests.",
+      "alt": "Dub Johnson on FX2, RAND at step 9 of 15. Tall bars mark sends, short dashes mark rests.",
       "credit": "repeat98",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
@@ -297,15 +327,15 @@
         "shows": "controls",
         "firmware": "1.40C",
         "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "5e780879d3d5a96470af64c9e9aa4440b868440082727c2a8dfa326cfafacbfb",
-        "setup": "Octatrack MKII on OS 1.40C, development twin c958a697 of 0.8.9 in RAM. T1 FX2 during a temporary trial of 0.1.0-experimental (e637a12c). LCD read over USB at 4×."
+        "imageSha256": "94829a944b5fab9818d56ad9a90a534f83928b18fb02bcb5649afe4efc052d0e",
+        "setup": "Octatrack MKII on OS 1.40C, development twin c958a697 of 0.8.9 in RAM. T1 FX2 during a temporary trial of 0.1.0-experimental (48dc16f5). LCD read over USB at 4×."
       }
     },
     {
       "path": "media/ot-cycle.png",
       "captureType": "hardware",
       "caption": "Follow the brackets across each row of 16 to see where you are in a 64-step cycle.",
-      "alt": "The complete 64-step send pattern with the cursor on step 39 in the third row.",
+      "alt": "The complete 64-step send pattern with the cursor on step 33 in the third row.",
       "credit": "repeat98",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
@@ -314,8 +344,8 @@
         "shows": "controls",
         "firmware": "1.40C",
         "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "37ff2d44770332bce7430fab02230f196ba6bbdfcbb6bddb860024960bf25317",
-        "setup": "Octatrack MKII on OS 1.40C, development twin c958a697 of 0.8.9 in RAM. T1 FX2 during a temporary trial of 0.1.0-experimental (e637a12c). LCD read over USB at 4×."
+        "imageSha256": "d4d0aaa6259dc31d1e817e193dfa9b7548a9563e2d455556ad3eac2666a42ea4",
+        "setup": "Octatrack MKII on OS 1.40C, development twin c958a697 of 0.8.9 in RAM. T1 FX2 during a temporary trial of 0.1.0-experimental (48dc16f5). LCD read over USB at 4×."
       }
     }
   ],

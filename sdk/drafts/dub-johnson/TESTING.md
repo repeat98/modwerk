@@ -10,7 +10,7 @@
 - The last host check taps the gain decision before any audio processing and compares it with the same C function that draws each event. All 49,920 positions matched across the three modes, eight seed and density pairs, and lengths from 1 to 64.
 
 
-- Run `python3 -B perf.py` and `npm run perf:audit -- check sdk/drafts/dub-johnson/evidence/performance.json --stamp`. The worst loop spans 262 words, with 221 skipped on alternate samples, for 152 words a sample rounded up. The moving controls and splits peaked at 167 instructions a sample against the reference Spring benchmark of 314.19. Eight simulated slots under guard peaked at 668 and 623.8 per core with zero clobbers and zero stray writes. The synthetic allocator shares a ring between instances, so this is a stress test only.
+- Run `python3 -B perf.py` and `npm run perf:audit -- check sdk/octatrack/modules/dub-johnson/evidence/performance.json --stamp`. The worst loop spans 262 words, with 221 skipped on alternate samples, for 152 words a sample rounded up. The moving controls and splits peaked at 167 instructions a sample against the reference Spring benchmark of 314.19. Eight simulated slots under guard peaked at 668 and 623.8 per core with zero clobbers and zero stray writes. The synthetic allocator shares a ring between instances, so this is a stress test only.
 - Each instance reuses 15,870 Y words of its own FX2 buffer and uses 56 X words. The revised shared program is 1,370 words per active core. Its private package contains 8,856 bytes of ColdFire code and data with no BSS. Names and cases are in `verify.py`.
 - A 440 Hz decaying burst through the first tap at 120 BPM with default sweep and feedback off measured −7.30 dB relative to dry at MIX 64. At 127 it measured −1.35 dB. The return stage gained 5.95 dB above centre. The gain is outside the feedback path. The sample-zero impulse, short-to-long TIME transition before fill, ramped MIX, tail kill and exact zero after a single return passed in the host.
 
@@ -18,7 +18,7 @@
 
 ### Initial package e637a12c
 
-The first hardware run used revision 0274c7da5 and SHA-256 `e637a12c2c75d11527e55dc51ee52ea557fd47225abec7092dc0bc87b0dc79e1`. The development twin c958a69785bc82e2 of 0.8.9 ran from RAM. `npm run test:procedure -- dub-johnson` passed the software, device, 60-second soak, price and restore checks. The optional emulator handshake timed out before it loaded a package. On the first UI trial the name lookup in MIDI mode failed. After switching to audio, the live FX2 handle 10 ran on T1. The hardware captures show that build. We checked 1, 15, 16, 27, 39 and 64 steps, both FX2 pages, control readouts, play and stop.
+The first hardware run used revision 0274c7da5 and SHA-256 `e637a12c2c75d11527e55dc51ee52ea557fd47225abec7092dc0bc87b0dc79e1`. The development twin c958a69785bc82e2 of 0.8.9 ran from RAM. `npm run test:procedure -- dub-johnson` passed the software, device, 60-second soak, price and restore checks. The optional emulator handshake timed out before it loaded a package. On the first UI trial the name lookup in MIDI mode failed. After switching to audio, the live FX2 handle 10 ran on T1. The first captures showed that build. The current gallery shows 48dc16f5. We checked 1, 15, 16, 27, 39 and 64 steps, both FX2 pages, control readouts, play and stop.
 
 C02 played with six slots, three on each core. T4 and T8 were refused and stayed on DELAY. The CPU meter peaked at 51.7%, the two DSPs at 50.6% and 56.1%. The 12 Part switches passed. On C01, with T1 replacing DELAY, one instance added 1.6 points of the mean frame interrupt, 3.8 on the CPU meter and 5.1 on its DSP. The longest frames at rest and on one to four tracks were 93.2%, 89%, 90.5%, 92.6% and 91.6%. There were no dropped renders or stalls in the admission tests. The original C02 Part and all 20 release modules were restored.
 
@@ -69,3 +69,13 @@ idle                    after the input stops: low-level tail -119.4 dBFS, still
 dc                      -60 dBFS DC in, after 1.5 s: DC -158.3 dBFS after 1.5 s (limit -45)  OK
 dc-tone                 -60 dBFS DC in, after 1.5 s: DC -81.4 dBFS after 1.5 s (limit -45)  OK
 ```
+
+### MKII run on the release candidate
+
+On the Octatrack MKII, OS 1.40C, RAM twin c958a69785bc82e2 of 0.8.9, revision 5230933c8eb9, `npm run test:procedure -- dub-johnson --package dub-johnson.mwrm` used package `48dc16f5dcd238a829031c74c5c15e34094d4146353e5aebaa38a0a32a5807ff`. The software checks, cost model, self-test, FX2 picks on both cores, 12 Part switches, 60-second soak, price and rollback passed. We omitted the optional emulator and destructive crash testing.
+
+On C02, T1, T2, T3, T5, T6, T7 played together. T4, T8 were refused. Peak CPU was 55.4%, DSP T1–4 59.2% and DSP T5–8 62.0%. These are whole-device readings on a light pattern. On C01, placing one instance on T1 in place of DELAY changed mean frame time by +1.2 percentage points, CPU by +2.8 and its DSP by +5.2. The longest frames at rest and on one to four tracks were 91.2%, 89.1%, 90.1%, 91.4%, 90.4%. The empty and medium admission trials had no dropped renders or stalls. The inventory and working Part matched the start after rollback.
+
+A second temporary trial on 48dc16f5 supplied the current gallery. With playback running, T1 showed steps 9 of 15 and 33 of 64. T5 showed 14 of 39. The independent settings survived track changes. The stop mask reached ff after triple STOP. We isolated T5 on C01 with feedback off and moved MIX from 0 to 127. The audio recorder could not open the device on this twin. The wet level figures above are offline measurements.
+
+After the timed trial rolled back, C02 Part 1 matched its saved copy and the transport was stopped. The separate return from the development base to the original 0.8.9 release hung on Restarting after the RAM transfer. The owner power-cycled the MKII. Base d1255bc3df8791f4 and all 20 modules in card set 6 matched the starting inventory. Dub was no longer loaded when this happened. The cause is unknown. This restart does not test Dub persistence.
