@@ -1385,8 +1385,23 @@
       "cyclesKind": "executed",
       "state": 32,
       "buffer": 0,
+      "octabam": true,
+      "requiresFeatures": [
+        "programs"
+      ],
       "version": "0.1.0-experimental",
-      "path": "octatrack-modules/johnson-johnson/0.1.0-experimental.mwrm"
+      "path": "octatrack-modules/johnson-johnson/0.1.0-experimental.mwrm",
+      "abi": 9,
+      "features": 128,
+      "sites": 0,
+      "copies": 0,
+      "fills": 0,
+      "requires": 256,
+      "claims": 0,
+      "name": "Johnson Johnson",
+      "module": "aa83201b",
+      "bytes": 17944,
+      "sha256": "30109fdf11bf9a9792eb172619df2732d31eb60ceb6e8cb308b5a475ff74d478"
     },
     {
       "id": "trig-mute",
