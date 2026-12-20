@@ -53,6 +53,22 @@ describe('the running set’s digest', () => {
 })
 
 describe('a single module at an older release on the unit', () => {
+  it('refreshes only retained running packages and installs new additions from the current publication', async () => {
+    const [running, added, off] = manifest.packages
+    const catalogue = createRuntimeCatalogue({ packages: [running, added, off] })
+    const target = { name: 'Live', moduleIds: [running.id, added.id, off.id] }
+    const unit = { ...empty, moduleIds: [running.id], offIds: [off.id], refresh: target.moduleIds }
+    const capabilities = { abi: 10, features: 0xffff, maxSites: 128, maxCopies: 128 }
+    expect(catalogue.updates(unit)).toEqual([])
+    expect(catalogue.review(target, unit, capabilities)).toMatchObject({
+      updates: [], refreshes: [running.id], changes: { add: [added.id] }, needsSync: true, problem: undefined,
+    })
+    const { changes } = await catalogue.prepare(target, unit, load, capabilities)
+    expect(changes).toHaveLength(2)
+    expect(changes[0]).toMatchObject({ replaces: true, data: file(running.path) })
+    expect(changes[1].replaces).toBeUndefined()
+    expect(changes[1].data).toEqual(file(added.path))
+  })
   it('is found by its package’s SHA-256 and replaced in place by the next sync', async () => {
     const entry = manifest.packages[0], catalogue = createRuntimeCatalogue({ packages: [entry] }), fetched = vi.fn(load)
     const unit = { ...empty, moduleIds: [entry.id] }, target = { name: 'Set', moduleIds: [entry.id] }
@@ -476,7 +492,7 @@ describe('machine groups over USB', () => {
     // every member is one it updates in place, refused only while one of its pages is open.
     expect(prepared.changes).toEqual([{ module: 'Machines', data: next.data, replaces: true, heldAs: 'machine', keeps: ['VECTOR', 'FM Synth'] }])
     expect(catalogue.review(set, inventory(29), capable)).toMatchObject({ needsSync: false, updates: [], problem: undefined })
-    // The sidebar's count: what the unit has that a newer package replaces, whichever set is open.
+    // The installed packages with updates, before narrowing them to the open set.
     expect(catalogue.updates(inventory(14))).toEqual(['vector', 'synth'])
     expect(catalogue.updates({ ...inventory(14), moduleIds: [], offIds: ['vector', 'synth'] })).toEqual([])
     expect(catalogue.updates(inventory(29))).toEqual([])

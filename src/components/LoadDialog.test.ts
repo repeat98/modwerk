@@ -121,6 +121,25 @@ describe('a beta module in a saved set', () => {
 })
 
 describe('a sync that removes or updates modules', () => {
+  it('distinguishes a routing change from a new version while retaining the reconnect warning', async () => {
+    review.mockReturnValue({ changes: noChanges, updates: [USB_AUDIO_MODULE], needsSync: true, problem: undefined })
+    await open(newConfiguration('Outputs', [USB_AUDIO_MODULE]), emptySession, vi.fn(), false, [], {
+      moduleIds: [USB_AUDIO_MODULE], removedStockFx: [], usbAudioLayout: 'configurable',
+    })
+    expect(container.querySelector('.load-summary')?.textContent).toBe('Adds 0 · Removes 0 · Changes USB Audio routing')
+    expect(container.querySelector('.load-change')?.textContent).toContain('Routing')
+    expect(container.textContent).toContain('reconnects on USB')
+    expect(container.querySelector('.load-unchanged, .load-change.is-update')).toBeNull()
+  })
+  it('explains a refresh without claiming an update or counting the module as unchanged', async () => {
+    review.mockReturnValue({ changes: noChanges, updates: [], refreshes: ['everb'], needsSync: true, problem: undefined })
+    await open(newConfiguration('Same', ['everb']), emptySession, vi.fn(), false, [], { moduleIds: ['everb'], refresh: ['everb'], removedStockFx: [] })
+    expect(container.querySelector('.load-summary')?.textContent).toBe('Adds 0 · Removes 0 · Refreshes 1')
+    expect(container.querySelector('.load-change.is-refresh')?.textContent).toContain('E-VerbRefreshes')
+    expect(container.textContent).toContain('reinstalls the current versions')
+    expect(container.querySelector('.load-unchanged, .load-change.is-update')).toBeNull()
+    expect(button('Sync to Octatrack')?.disabled).toBe(false)
+  })
   it('says before the sync that a track must not use one it removes, the most common refusal', async () => {
     review.mockReturnValue({ changes: { ...noChanges, remove: ['tapeecho'] }, updates: ['everb'], needsSync: true, problem: undefined })
     await open(newConfiguration('Less', ['everb']))

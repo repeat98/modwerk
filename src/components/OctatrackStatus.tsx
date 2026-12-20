@@ -3,7 +3,6 @@ import { useState } from 'react'
 import { LINK_BUSY, type LinkState, type OctatrackLink } from '../engine/elekloader/octatrack-link'
 import type { UnitLink } from '../engine/unit-link'
 import { OCTATRACK_SYNC, type SyncMachine } from './sync-machine'
-import { lastInventory, type Inventory } from '../config/inventory'
 import { useOctatrackLink } from '../hooks/useOctatrackLink'
 import { droppedText, DSP_STOPPED, useOctatrackLoad } from '../hooks/useOctatrackLoad'
 import { percent } from '../config/octatrack-load'
@@ -14,27 +13,18 @@ const ACTIVE: LinkState['status'][] = ['sending', 'testing', 'finishing']
 const activity = ({ status, progress = 0 }: LinkState) => status === 'sending' ? `Syncing ${Math.round(progress * 100)}%`
   : status === 'testing' ? 'Self-test' : 'Saving'
 
-/** The sidebar machine card's next step (connect, install, retry, or update a base the site no longer syncs to), then
- * the modules on the unit (or, the Octatrack's, last seen on it) that have a newer package; nothing while syncing, which
- * the card shows. The Octatrack's by default; the Digitakt II's with its machine. `forceInstall` shows the first
+/** The sidebar machine card's single connection or base step. Module updates belong to the set.
+ * The Octatrack's by default, the Digitakt II's with its machine. `forceInstall` shows the first
  * install's step whatever the unit runs (the dev preview ?preview=dt2-first-install). With `href` the step is a link to
  * that page instead of acting on the link: the Digitakt II's card without its link (dt2-dormant.ts), whose Connect opens
  * its page, under the beta gate for people without beta access. */
-export function OctatrackSidebarStatus({ link, onInstall, inventory, machine = OCTATRACK_SYNC, forceInstall = false, href }: { link: UnitLink; onInstall: () => void; inventory?: Inventory; machine?: SyncMachine; forceInstall?: boolean; href?: string }) {
-  const { status, baseUpdate } = useOctatrackLink(link)
+export function OctatrackSidebarStatus({ link, onInstall, machine = OCTATRACK_SYNC, forceInstall = false, href }: { link: UnitLink; onInstall: () => void; machine?: SyncMachine; forceInstall?: boolean; href?: string }) {
+  const { status, baseUpdate, identity } = useOctatrackLink(link), ot = machine.id === 'octatrack'
   const paused = useHiatus()
   if (baseUpdate || ACTIVE.includes(status)) return null
   if (paused && status !== 'idle' && status !== 'busy' && status !== 'connecting') return null
-  const known = inventory ?? (!href ? lastInventory(undefined, undefined, machine.id) : undefined) ?? { moduleIds: [], removedStockFx: [] }
-  const names = machine.updates(known).map(id => machine.moduleName(id) ?? id)
-  return <><SidebarStep link={link} onInstall={onInstall} machine={machine} forceInstall={!paused && forceInstall} href={href} />{!paused && names.length > 0 && <a className="instrument-action is-update" href={machine.setHref} title={'Newer versions: ' + names.join(', ') + '. Sync your set to get them.'}>
-    <span>{names.length === 1 ? names[0] + ' update' : names.length + ' module updates'}</span><Icon name="arrow" size={14} /></a>}</>
-}
-
-function SidebarStep({ link, onInstall, machine, forceInstall, href }: { link: UnitLink; onInstall: () => void; machine: SyncMachine; forceInstall: boolean; href?: string }) {
-  const { status, identity } = useOctatrackLink(link), ot = machine.id === 'octatrack'
   if (identity?.dt2Build === 'newer') return <a className="instrument-action" href={machine.setHref}>Newer base on unit</a>
-  if (forceInstall) return <button type="button" className="instrument-action is-update" title={'Install the Modwerk base on your ' + machine.name + ' over USB, from your OS file.'} onClick={onInstall}><span>Install the base</span><Icon name="arrow" size={14} /></button>
+  if (!paused && forceInstall) return <button type="button" className="instrument-action is-update" title={'Install the Modwerk base on your ' + machine.name + ' over USB, from your OS file.'} onClick={onInstall}><span>Install the base</span><Icon name="arrow" size={14} /></button>
   if (status === 'ready' && identity?.canSubmit) return machine.needsBase(identity)
     ? <button type="button" className="instrument-action is-update" title="A new Modwerk base is out. Update it over USB to keep syncing module sets." onClick={onInstall}><span>Update the base</span><Icon name="arrow" size={14} /></button>
     : null
