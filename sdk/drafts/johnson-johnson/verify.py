@@ -127,6 +127,22 @@ def check():
                 programs.append(tuple(tuple(trial(knobs(TYPE=k,VOIC=j),stream(2,phase))[0][:512])
                                       for phase in (3328,6528,9472,14144,18176,20864,25536,29696)))
             gate('Seven programs '+str(k),len(set(programs))==7,str(len(set(programs))))
+        # Through 96, gaps pass unchanged. The last quarter lowers
+        # only dry audio, down to exact silence at the endpoint.
+        for m,gain in ((96,1),(97,31/32),(104,.75),(112,.5),(120,.25),(126,1/16),(127,0)):
+            out = trial(knobs(MIX=m),stream(0))
+            err = max(abs(a*gain-b) for src,dst in zip(inp,out) for a,b in zip(src,dst))
+            gate('Dry gap at MIX '+str(m),err<1,str(err))
+        for k in range(5):
+            full = knobs(TYPE=k,MIX=127)
+            gate.same('Hits only, rest '+str(k),trial(full,stream(0)),([0]*8192,[0]*8192))
+            gate.same('Hits only, no lane '+str(k),trial(full,{}),inp)
+            gate.same('Hits only, STOP '+str(k),trial(full,stream(64)),inp)
+            gate.same('Hits only, closed gate '+str(k),trial(knobs(TYPE=k,MIX=127,GATE=63)),([0]*8192,[0]*8192))
+            on = trial(full,stream(2,8192))
+            gate('Hits only, no stereo dry '+str(k),on[0]==on[1])
+            sweep = render(G.Instance(sig,right,knobs=full,rows={0:full,192:knobs(TYPE=k,MIX=96)}),stream(0))
+            gate.same('Gaps return to stereo '+str(k),tuple(ch[-1024:] for ch in sweep),tuple(ch[-1024:] for ch in inp))
         # Probe both halves of each pulse. An uncleared accumulator
         # extension can make a wrapped phase look negative.
         short = sig[:2048]
@@ -144,7 +160,7 @@ def check():
             start = knobs(TYPE=old,MIX=127)
             def switch(to):
                 return render(G.Instance(sig,right,knobs=start,rows={0:start,edge:to}))
-            closing = switch(knobs(TYPE=old,MIX=0))
+            closing = switch(knobs(TYPE=old,MIX=127,GATE=0))
             for new in range(4):
                 if old==new:
                     continue

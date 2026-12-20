@@ -12,11 +12,11 @@ LABELS = {
 }
 DOCS = (
     "Recall one repeatable rhythm and its syllables.",
-    "How many steps speak. Zero leaves the input untouched.",
+    "Set the number of hits. At zero every step follows the gap level set by MIX.",
     "Choose one of seven programs for the active effect. GIBR draws from twenty vowel gestures.",
     "Vowel speed, crusher hold time, ring carrier tuning or chop width.",
     "Mouth opening and size, or the amount of sweep over each hit.",
-    "Blend the effect into selected steps. Zero passes the original stereo audio.",
+    "Blend the effect into hits. Above 96 fade the gaps out. At 127 hear only processed hits during playback.",
     "EVEN spaces hits, RAND scatters them and FILL favours the end of the cycle.",
     "Vary each hit by seed. Vowels borrow other sounds, GIBR varies mouth size, other types vary their rate or width.",
     "Choose vowels, bitcrushing, ring modulation, rhythmic chopping or a repeatable mix of all four.",

@@ -26,7 +26,9 @@ def main():
         asm = assemble(Path(tmp))
         ins = G.listing(asm)
         start = max(a for a,l in ins.items() if l.mnemonic.lower()=='do' and a<asm.syms['jjlp'])+2
-        print('Loop words',asm.syms['jjlp']-start,flush=True)
+        # Include the common dry mixer called once in each sample loop.
+        mixer = max(ins)+1-asm.syms['jjdy']
+        print('Loop words',asm.syms['jjlp']-start+mixer,flush=True)
         s = G.noise(16384,.7,19)
         cases = {'defaults':dict(knobs=v.DEFAULTS),'moving':dict(rows=moving(1024,11))}
         for mode in range(3):

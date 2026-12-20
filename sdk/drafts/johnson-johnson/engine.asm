@@ -3,6 +3,7 @@
 ; 00..03 step, phase, fill, table. 04..07 target frequencies and damping.
 ; 08 hash, 09 density, 0a gain target, 0b packed trajectory, 0c size offset.
 ; 0d active effect. CRSH/RING/CHOP reuse 10..12 for counter, hold and tone.
+; 0e..0f gap attenuation target and slew. Negative history means first block.
 ; 10..14 slewed frequencies, damping, mix. 15 input. 16..1b three low/band pairs.
 init:
         clr     a
@@ -12,6 +13,8 @@ init:
         move    a,x:(r5)+
 jjzi:
         nop
+        move    #>$ffffff,x0
+        move    x0,x:(r7+$0f)
         move    #>$fab1e0,r5
         move    r5,x:(r7+$03)
         rts
@@ -27,7 +30,7 @@ proc:
         nop
         move    x:(r4),a
         tst     a
-        beq     jjcl
+        beq     jjno
         move    x:>$207,x0
         add     x0,a
         move    a1,r4
@@ -369,11 +372,40 @@ jjbc:
         move    a1,x:(r7+$06)
         bra     jjof
 jjof:
+; Raise the minimum dry attenuation only in the last quarter of MIX.
+; The wet send and its slew stay independent. STOP returns to stereo dry.
+        clr     a
+        move    x:(r7+$00),b
+        move    #>64,x0
+        cmp     x0,b
+        bge     jjdg
+        move    x:(r6+$5),b
+        and     #>$7f0000,b
+        move    #>$600000,x0
+        cmp     x0,b
+        ble     jjdg
+        sub     x0,b
+        move    #>$1f0000,x0
+        cmp     x0,b
+        beq     jjmx
+        asl     #2,b,b
+        move    b1,x0
+        move    x0,a
+        bra     jjdg
+jjmx:
+        move    #>$7fffff,a
+jjdg:
+        move    a1,x:(r7+$0e)
+        move    x:(r7+$0f),b
+        tst     b
+        bge     jjdv
+        move    a1,x:(r7+$0f)
+jjdv:
         move    x:(r7+$0a),a
         move    x:(r7+$14),x0
         add     x0,a
         tst     a
-        beq     jjcl
+        beq     jjrs
         move    x:(r7+$0d),a
         tst     a
         bne     jjfx
@@ -493,18 +525,45 @@ jjof:
         move    x:(r7+$14),y1
         mpy     x0,y1,a
         move    a,b
+        bsr     jjdy
         move    x:(r0),x0
-        mac     -x0,y1,a
+        mac     x0,y1,a
         add     x0,a
         move    a,x:(r0)+
         move    x:(r0),x0
-        mac     -x0,y1,b
+        mac     x0,y1,b
         add     x0,b
         move    b,x:(r0)+
         nop
 jjlp:
         nop
         rts
+jjno:
+        move    #>$ffffff,x0
+        move    x0,x:(r7+$0f)
+        bra     jjcl
+jjrs:
+        move    x:(r7+$0e),a
+        move    x:(r7+$0f),x0
+        add     x0,a
+        tst     a
+        beq     jjcl
+        do      n7,>jjre
+        clr     a
+        move    a1,y1
+        move    a,b
+        bsr     jjdy
+        move    x:(r0),x0
+        mac     x0,y1,a
+        add     x0,a
+        move    a,x:(r0)+
+        move    x:(r0),x0
+        mac     x0,y1,b
+        add     x0,b
+        move    b,x:(r0)+
+        nop
+jjre:
+        nop
 jjcl:
 ; No lane or fully dry. Clear only the private slews and filter history.
         lua     (r7+16),r5
@@ -620,15 +679,36 @@ jjtn:
         move    x:(r7+$14),y1
         mpy     x0,y1,a
         move    a,b
+        bsr     jjdy
         move    x:(r0),x0
-        mac     -x0,y1,a
+        mac     x0,y1,a
         add     x0,a
         move    a,x:(r0)+
         move    x:(r0),x0
-        mac     -x0,y1,b
+        mac     x0,y1,b
         add     x0,b
         move    b,x:(r0)+
         nop
 jjfl:
         nop
+        rts
+
+; B is the wet contribution. Cancel the larger of the wet mix and
+; the gap attenuation from dry. Snap the last 64 counts to exact -1.
+jjdy:
+        move    x:(r7+$0e),a
+        move    x:(r7+$0f),x0
+        sub     x0,a
+        asr     #5,a,a
+        add     x0,a
+        move    a,x:(r7+$0f)
+        cmp     y1,a
+        tlt     y1,a
+        neg     a
+        move    #>$800040,x0
+        cmp     x0,a
+        move    #>$800000,x0
+        tlt     x0,a
+        move    a1,y1
+        move    b,a
         rts
