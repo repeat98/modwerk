@@ -69,4 +69,4 @@ Jannik Aßfalg (@repeat98), MIT, see [LICENSE](LICENSE). The grid, display and p
 
 [Choose JOHNSON X2 in FX1](media/ot-setup.png) and follow [the moving pattern](media/ot-controls.png). [Select the same effect in FX2](media/ot-setup2.png) for [an independent cycle](media/ot-cycle.png).
 
-**[Audio preview](media/audio-preview.mp3)** · Each bar lasts two seconds. Hear the dry loop, then GIBR at 2 seconds and again with decay at 4. DECI starts at 6, SHFT at 10, FM at 14 and DICE at 18. The last bar isolates the hits at MIX 127. This offline render runs the module DSP at a simulated 120 BPM with the same gain throughout.
+**Audio preview.** [Loose Change, 125 BPM](media/audio-preview.mp3). Hear a dry bar, then WOW, GULP and GIBR on the percussion. SHFT starts at 11.52 seconds, DECI at 13.44 and DICE at 15.36. The last bar leaves GIBR on its own at MIX 127. The offline render uses the module’s DSP. [Settings](media/audio-preview.json) · [Media rights](media/LICENSE.md).

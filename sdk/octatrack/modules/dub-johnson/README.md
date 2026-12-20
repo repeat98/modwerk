@@ -54,4 +54,4 @@ Jannik Aßfalg (@repeat98), MIT. The decision hash and placement follow the auth
 
 ![Four rows show the full 64-step cycle.](media/ot-cycle.png)
 
-**Audio preview.** [Listen to the comparison](media/audio-preview.mp3). The original synthesised loop plays dry, at MIX 64 and finally at 127. The offline DSP render uses RAND with STPS 15 and a dotted eighth delay. The return is louder at the wet end of MIX. [Media rights](media/LICENSE.md).
+**Audio preview.** [Loose Change, 125 BPM](media/audio-preview.mp3). Listen for the echo catching a different hit each bar. The 12-step pattern starts after one dry bar. At 7.68 seconds TIME changes from dotted eighths to eighth-note triplets, then to sixteenths at 13.44. The dotted eighths return at 15.36. The drums drop out for the last repeats. The offline render uses the module’s DSP. [Settings](media/audio-preview.json) · [Media rights](media/LICENSE.md).

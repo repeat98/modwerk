@@ -11538,8 +11538,8 @@
         {
           "path": "media/audio-preview.mp3",
           "captureType": "audio",
-          "caption": "A drum loop plays dry for two seconds, then through Dub Johnson at MIX 64 and MIX 127. Rendered offline with engine.asm at 120 BPM, RAND, SEED 80, STPS 15 and TIME 3/16.",
-          "alt": "A dry synthetic groove followed by the same groove with tape throws and then just the returns.",
+          "caption": "Loose Change at 125 BPM. One dry bar, then 12 steps of tape throws against a 16-step beat. TIME moves from dotted eighths to triplets to sixteenths and back. The last repeats ring out alone. Offline engine.asm render with a common gain.",
+          "alt": "Short metallic hits and chord stabs repeat between kicks, then the beat drops away to leave the echo.",
           "credit": "repeat98, original synthesised loop and offline DSP render",
           "license": "MIT, see media/LICENSE.md",
           "source": "original"
@@ -12018,8 +12018,8 @@
         {
           "path": "media/audio-preview.mp3",
           "captureType": "audio",
-          "caption": "An original 120 BPM bar plays dry, then through GIBR with and without decay. DECI starts at 6 seconds, SHFT at 10, FM at 14 and DICE at 18. The last bar isolates the hits. Offline DSP render.",
-          "alt": "A drum loop followed by vowels, decimation, frequency shifting, FM and a seeded mix of the four.",
+          "caption": "Loose Change at 125 BPM. One dry bar, then WOW, GULP and GIBR on the percussion. SHFT and DECI lead into DICE. The last bar isolates GIBR at MIX 127. Offline engine.asm render with a common gain.",
+          "alt": "A metallic percussion loop turns into vowel sounds, shifts in pitch and breaks into a pattern of different effects.",
           "credit": "repeat98, original synthetic loop and offline DSP render",
           "license": "MIT, see media/LICENSE.md",
           "source": "original"

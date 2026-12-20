@@ -1,117 +1,87 @@
 {
   "file": "media/audio-preview.mp3",
-  "sha256": "00d6fd909ad5c0c20aec6595d2ec9ac6261d812f1ff0e2a67af8ac09da41f3b2",
-  "seconds": 22.0,
+  "sha256": "fd80eb7b58b258f1e31fdb4d46c7550bc613747139752310d9cf4ce92aa33b73",
+  "seconds": 23.04,
+  "decodedPeakDbfs": -3.24,
+  "clippedSamples": 0,
   "moduleVersion": "0.1.1-experimental",
-  "sample": {
-    "format": "Original two-second loop, mono signed 16-bit little-endian PCM at 48 kHz.",
-    "pcmSha256": "7f81b59664ad884e133b762c92cfcb77c9179df9af58c005cbf557031034600a",
-    "recipe": "NumPy default_rng(108), damped sines and band-limited noise for drums. Hats on all 16 steps. Kick on 1, 7, 9, 12. Snare on 5, 8, 13, 16. FM plucks on 2, 4, 10, 14, 15, 16. Additive saw bass on 1, 3, 6, 7, 9, 11, 12, 14, 16 at 49, 98, 73.42, 49, 49, 116.54, 98, 87.31 and 73.42 Hz. Tanh mix, peak 0.87."
-  },
-  "method": "Offline engine.asm in dsp_host. The test harness prepends a synthetic stream reader to the processing entry point. Straight 16ths at 120 BPM with a fresh start per bar, 16 samples per block. Periodic FFT resampling to 44.1 kHz, half amplitude into both inputs. Left output, 48-sample edge fades per bar, a common gain across the phrase and a 5 ms opening fade. MP3 at 192 kbit/s. VOIC is the program number counting from 1. MOVE, MTH and ENV use raw values, with 64 at centre.",
-  "defaults": {
-    "MODE": "RAND",
-    "STPS": 16,
-    "GATE": 127,
-    "MOVE": 64,
-    "MTH": 64,
-    "SEED": 11,
-    "DENS": 44,
-    "VARY": 0,
-    "ENV": 64
-  },
-  "passes": [
-    {
-      "start": 0,
-      "mode": "dry"
-    },
-    {
-      "TYPE": "VOWL",
-      "VOIC": 7,
-      "MIX": 106,
-      "DENS": 57,
-      "start": 2
-    },
-    {
-      "TYPE": "VOWL",
-      "VOIC": 7,
-      "MIX": 106,
-      "DENS": 57,
-      "ENV": 31,
-      "start": 4
-    },
-    {
-      "TYPE": "DECI",
-      "VOIC": 6,
-      "MIX": 109,
-      "DENS": 57,
-      "start": 6
-    },
-    {
-      "TYPE": "DECI",
-      "VOIC": 3,
-      "MIX": 110,
-      "DENS": 57,
-      "ENV": 39,
-      "VARY": 32,
-      "start": 8
-    },
-    {
-      "TYPE": "SHFT",
-      "VOIC": 2,
-      "MIX": 95,
-      "DENS": 57,
-      "start": 10
-    },
-    {
-      "TYPE": "SHFT",
-      "VOIC": 6,
-      "MIX": 109,
-      "DENS": 57,
-      "MOVE": 32,
-      "MTH": 122,
-      "ENV": 44,
-      "start": 12
-    },
-    {
-      "TYPE": "FM",
-      "VOIC": 3,
-      "MIX": 105,
-      "DENS": 57,
-      "MOVE": 42,
-      "ENV": 43,
-      "start": 14
-    },
-    {
-      "TYPE": "FM",
-      "VOIC": 5,
-      "MIX": 107,
-      "DENS": 57,
-      "MOVE": 79,
-      "MTH": 30,
-      "ENV": 32,
-      "start": 16
-    },
-    {
-      "TYPE": "DICE",
-      "VOIC": 3,
-      "MIX": 106,
-      "DENS": 84,
-      "VARY": 34,
-      "ENV": 46,
-      "start": 18
-    },
-    {
-      "TYPE": "DICE",
-      "VOIC": 7,
-      "MIX": 127,
-      "DENS": 96,
-      "SEED": 63,
-      "VARY": 56,
-      "ENV": 43,
-      "start": 20
-    }
+  "method": "Offline render of engine.asm in dsp_host at 125 BPM. The simulated stream advances in 16-frame blocks at 44.1 kHz. Both source hashes cover four bars of stereo 24-bit little-endian PCM. One gain throughout the performance, with arrangement mutes and fader moves. A 5 ms opening fade precedes LAME encoding at 192 kbit/s.",
+  "routing": "Insert on the foreground track. The kick stays separate. MIX 0 for the first bar, MIX 127 with the backing muted in the last bar.",
+  "knobOrder": [
+    "SEED",
+    "DENS",
+    "VOIC",
+    "MOVE",
+    "MTH",
+    "MIX",
+    "MODE",
+    "VARY",
+    "TYPE",
+    "ENV",
+    "GATE",
+    "STPS"
   ],
-  "decodedPeakDbfs": -3.35,
-  "clippedSamples": 0
+  "values": "Raw knob positions. STPS is length minus one. Times in seconds from the start of the MP3.",
+  "sample": {
+    "source": "Loose Change",
+    "bpm": 125,
+    "dryLoopPcmSha256": "1dee481fa55a8b098441ba90878ebc072f896d68749d06046f7a232d88bf1a79",
+    "effectInputPcmSha256": "772e3c5886c578b0f754e1ab67c2f77d28254fe2726f6ee88862f6e8e85023db",
+    "seed": 945,
+    "pattern": "Steps start at 1. Kick on 1, 5, 9 and 13. Bass on 3, 6, 8, 11, 12 and 14 in odd bars, on 3, 6, 7, 10, 11, 14 and 16 in bar 2, and on 3, 6, 7, 10, 11, 15 and 16 in bar 4. Chords on 4 and 7, then 10 in odd bars or 11 and 12 in even bars, plus 15 in bar 4. Late offbeats by up to 19 ms.",
+    "effectInput": "Coin taps, drums, chords, 29% shakers and 11.5% bass.",
+    "recipe": "NumPy default_rng(945). Falling sine kick, sliding harmonic bass, nine decaying oscillators per coin, pitched drums, filtered noise and chord stabs. Repeat the four bars three times. The source and effect input use the same timing in both Johnson previews."
+  },
+  "inputGain": 2.55,
+  "endFadeMs": 43,
+  "automation": [
+    {
+      "seconds": 0.0,
+      "knobs": [56, 86, 2, 70, 69, 0, 1, 32, 0, 58, 127, 15]
+    },
+    {
+      "seconds": 1.92,
+      "knobs": [56, 90, 2, 68, 67, 103, 1, 18, 0, 58, 127, 15]
+    },
+    {
+      "seconds": 3.84,
+      "knobs": [56, 90, 2, 70, 69, 105, 1, 32, 0, 58, 127, 15]
+    },
+    {
+      "seconds": 5.76,
+      "knobs": [50, 78, 4, 57, 79, 100, 1, 19, 0, 51, 127, 15]
+    },
+    {
+      "seconds": 7.68,
+      "knobs": [56, 84, 6, 62, 69, 102, 1, 42, 0, 57, 127, 15]
+    },
+    {
+      "seconds": 9.6,
+      "knobs": [56, 89, 6, 65, 56, 108, 1, 62, 0, 53, 127, 15]
+    },
+    {
+      "seconds": 11.52,
+      "knobs": [17, 85, 0, 82, 110, 106, 1, 44, 2, 57, 127, 15]
+    },
+    {
+      "seconds": 13.44,
+      "knobs": [29, 91, 5, 68, 116, 105, 1, 15, 1, 54, 127, 15]
+    },
+    {
+      "seconds": 15.36,
+      "knobs": [56, 86, 2, 58, 77, 99, 1, 27, 4, 58, 127, 15]
+    },
+    {
+      "seconds": 17.28,
+      "knobs": [56, 104, 2, 61, 72, 100, 1, 33, 4, 58, 127, 15]
+    },
+    {
+      "seconds": 19.2,
+      "knobs": [53, 102, 6, 63, 64, 107, 1, 42, 4, 58, 127, 15]
+    },
+    {
+      "seconds": 21.12,
+      "knobs": [56, 112, 6, 74, 58, 127, 1, 48, 0, 49, 127, 15]
+    }
+  ]
 }
