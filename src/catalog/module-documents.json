@@ -11825,20 +11825,20 @@
         "recorded": "2026-12-20",
         "storage": {
           "label": "DSP program / state",
-          "display": "2069 words / 32-word state",
+          "display": "2077 words / 32-word state",
           "value": null,
           "unit": "see display",
           "method": "static",
-          "conditions": "Each active DSP shares 2,069 words of program and tables. Each slot uses 32 X words and no Y delay line. The ColdFire payload is 9,036 bytes.",
+          "conditions": "Each core shares 2,077 words of program and tables. Each insert takes 32 X words and no Y delay line. The ColdFire payload is 9,268 bytes.",
           "source": "TESTING.md"
         },
         "processing": {
           "label": "DSP instruction peak",
-          "display": "243 instructions/sample per instance",
+          "display": "248 instructions/sample per instance",
           "value": null,
           "unit": "see display",
           "method": "emulator",
-          "conditions": "Highest dsp_host reading on a synthetic step while shifting frequency with a split after the first sample.",
+          "conditions": "The highest host reading came from a quiet SHFT hit in DICE with a split at sample one.",
           "source": "evidence/performance.json"
         },
         "impact": {
@@ -11846,37 +11846,37 @@
           "cpu": {
             "level": "low",
             "basis": "measured-comparison",
-            "rationale": "One copy added 1.2 percentage points to the mean frame interrupt and 2.8 to the CPU meter. The unused effect added 0.1 point to the interrupt.",
+            "rationale": "With one instance on T1 FX2, mean interrupt use rose by 1.1 points and CPU by 2.9. The unused module added no measurable change.",
             "source": "evidence/cpu-price.json"
           },
           "dsp": {
             "level": "moderate",
             "basis": "measured-comparison",
-            "rationale": "The highest host reading was 242.9 instructions per sample in SHFT, about 77% of the recorded SPRING REV peak. Actual chip timing varies.",
+            "rationale": "The peak was 247.3 executed instructions per sample in DICE, about 79% of the recorded SPRING REV reference. Chip wall-clock timing varies.",
             "source": "evidence/performance.json"
           },
           "memory": {
-            "level": "low",
+            "level": "moderate",
             "basis": "source-estimate",
-            "rationale": "Each active DSP shares 6,207 bytes of program and tables. Each insert uses 96 bytes of X memory. The controller adds 9,036 bytes and borrows up to 304 stack bytes.",
+            "rationale": "Each active DSP shares 6,231 bytes of program and tables. Each insert uses 96 bytes of X memory. The controller adds 9,268 bytes and borrows up to 304 stack bytes.",
             "source": "TESTING.md"
           }
         },
         "cpuPrice": {
-          "value": 1.2,
+          "value": 1.1,
           "unit": "percent-of-frame",
           "measure": "frame-interrupt",
           "tool": "npm run device:price -- --write",
           "date": "2026-12-20",
-          "conditions": "MKII 1.40C, bank C Part 1, C02 empty, C01 medium, T1 T3 T6 T7 FX2; base c958a69785bc82e2; 3 readings of 8 s a state. Frame interrupt 43.4 % before, 43.5 % installed and used nowhere, 44.6 % on T1 FX2; CPU meter 59.6 % before, 59.8 % at rest, 62.4 % in use.",
+          "conditions": "MKII 1.40C, bank C Part 1, C02 empty, C01 medium, T1 T3 T6 T7 FX2; base c958a69785bc82e2; 3 readings of 8 s a state. Frame interrupt 43.5 % before, 43.5 % installed and used nowhere, 44.6 % on T1 FX2; CPU meter 60 % before, 60 % at rest, 62.9 % in use.",
           "source": "evidence/cpu-price.json"
         }
       },
       "tests": {
         "report": "TESTING.md",
-        "summary": "The Octatrack MKII ran eight FX2 copies, changed Parts and ran FX1 and FX2 together at different cycle lengths. The author played the effect and approved the sound. See TESTING.md for the two trials and remaining limits.",
+        "summary": "Eight simultaneous tracks, 12 Part switches, two independent slots on each core and a 1,200-operation MIDI soak ran on the MKII. Saved installation and removal passed. The author played the preceding build. No project reload or physical restart with this release has been verified.",
         "hardwareStatus": "reported",
-        "evidenceRevision": "9e5407edcda43422fa5986eba66e65d103870391",
+        "evidenceRevision": "cbdbcc84710349ed78c087f997e3fb4f3ce40739",
         "gates": [
           "Worst-case cycles under parameter modulation and maximum load",
           "Exact memory region and maximum-instance totals",
@@ -11903,8 +11903,8 @@
             "screenshotStyle": "black-and-white"
           },
           "moduleVersion": "0.1.0-experimental",
-          "sourceSha256": "ed375c5b272088c3be864e09788684b465321f5ed9c53df67f794d82e581b849",
-          "imageSha256": "788523731584db68581273736c7f727668f87a26b17fe269e7899057d1d3914e",
+          "sourceSha256": "cabaac2cfe314842809e1eac2672fa428680c4cf496d8e073b91ff731a6931f9",
+          "imageSha256": "6abec8cd8729483888dc5caf43f1d5f43fee8881f3bd233009a40ee21850cad2",
           "cycles": [
             {
               "processor": "dsp",
@@ -11925,8 +11925,8 @@
             },
             {
               "processor": "coldfire",
-              "worstCase": 3072,
-              "maxConfiguration": 24576,
+              "worstCase": 3328,
+              "maxConfiguration": 26624,
               "maxInstances": 8,
               "budget": 95782,
               "unit": "cycles/block",
@@ -11946,17 +11946,17 @@
               {
                 "name": "Core 0 program and parameter tables",
                 "space": "dsp-p",
-                "words": 2069,
+                "words": 2077,
                 "wordBits": 24,
-                "bytes": 6207,
+                "bytes": 6231,
                 "scope": "shared"
               },
               {
                 "name": "Core 1 program and parameter tables",
                 "space": "dsp-p",
-                "words": 2069,
+                "words": 2077,
                 "wordBits": 24,
-                "bytes": 6207,
+                "bytes": 6231,
                 "scope": "shared"
               },
               {
@@ -11970,9 +11970,9 @@
               {
                 "name": "ColdFire code and data of the USB package",
                 "space": "cpu-ram",
-                "words": 9036,
+                "words": 9268,
                 "wordBits": 8,
-                "bytes": 9036,
+                "bytes": 9268,
                 "scope": "shared"
               },
               {
@@ -11985,9 +11985,9 @@
               }
             ],
             "perInstanceBytes": 96,
-            "sharedBytes": 21754,
+            "sharedBytes": 22034,
             "maxInstances": 8,
-            "totalBytes": 22522,
+            "totalBytes": 22802,
             "conditions": "Two complete copies of the shared DSP program, 32 X words per active insert and the entire ColdFire image, including all 16 grid records. The 304-byte bound counts stack borrowed from the base. No heap, BSS or Y delay line. See TESTING.md for base-owned buffers.",
             "report": "TESTING.md"
           },
@@ -11997,14 +11997,13 @@
             "model": "MKII",
             "testedOn": "2026-12-20",
             "tester": "repeat98",
-            "sourceRevision": "9e5407edcda43422fa5986eba66e65d103870391",
-            "imageSha256": "788523731584db68581273736c7f727668f87a26b17fe269e7899057d1d3914e",
-            "summary": "The Octatrack MKII ran the scripted pass, 12 Part switches, the MIDI soak and the cost curve on development base c958a69785bc82e2. We tried both slots on T2 and saw independent 15- and 64-step playheads. The author approved the sound during the second of two ten-minute tests alongside 22 other modules on release base d1255bc3df8791f4.",
+            "sourceRevision": "cbdbcc84710349ed78c087f997e3fb4f3ce40739",
+            "imageSha256": "6abec8cd8729483888dc5caf43f1d5f43fee8881f3bd233009a40ee21850cad2",
+            "summary": "A clean build of package 6abec8cd ran on the MKII with OS 1.40C on the 0.8.9 development base c958a69785bc82e2. The self-test, eight FX2 picks, 12 Part switches, MIDI soak, load checks, saved install and removal passed. The 22 original modules were restored and verified. Separate panel trials on T2 and T6 confirmed both slots on each core. The 15-step FM and 64-step DICE patterns remained independent.",
             "limitations": [
-              "No verified MAIN or CUE capture. The audio preview uses the assembled DSP offline.",
-              "The soak sent 1,200 operations but recorded no MIDI program changes taking effect. No independent timing, scene or lock recording test by ear.",
-              "No saved project reload or physical restart with this effect installed. No hardware memory canaries or maximum-load silicon timing.",
-              "Both cores ran FX2. The two-slot panel test used T2. Host simulations covered the other positions."
+              "The author played the previous 78852373 package before the DC, display and swing fixes. The 22-second offline audio preview still rendered identically.",
+              "No verified capture of MAIN and CUE or listening check of the final package. Timing, recording, scenes and MIDI program change response remain unverified. The soak saw no MIDI pattern change.",
+              "No project save and reload, physical reboot with the effect installed, forced crash or silicon worst-case timing. Aggregate CPU and DSP readings are specific to the test project."
             ],
             "report": "TESTING.md"
           }
@@ -12028,8 +12027,8 @@
         {
           "path": "media/ot-setup.png",
           "captureType": "hardware",
-          "caption": "Choose JOHNSON X2 in FX1. With TYPE on VOWL, turn ENV left for a faster decay.",
-          "alt": "T2 FX1 SETUP with JOHNSON X2 selected, VOWL, ENV −34 and STPS 15.",
+          "caption": "Choose JOHNSON X2 in FX1 and turn ENV left for a faster decay on each vowel.",
+          "alt": "T2 FX1 setup with JOHNSON X2 selected, VOWL, negative ENV and STPS 15.",
           "credit": "repeat98",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
@@ -12039,14 +12038,14 @@
             "firmware": "1.40C",
             "moduleVersion": "0.1.0-experimental",
             "imageSha256": "0a68b17bb384a19cff63490b1829557f76188bf017769309400dbee85cf1048a",
-            "setup": "Octatrack MKII, 1.40C, RAM development base c958a69785bc82e2. T2 on C02, Part 1 during the timed trial of 78852373. LCD read over USB at 2×."
+            "setup": "Octatrack MKII, 1.40C, RAM development base c958a69785bc82e2. T2 on C02, Part 1 during the timed trial of 6abec8cd. LCD read over USB at 2×."
           }
         },
         {
           "path": "media/ot-controls.png",
           "captureType": "hardware",
-          "caption": "Turn C to GIBR and follow the moving pattern. Tall bars mark the syllables.",
-          "alt": "T2 FX1 playing GIBR in VOWL on step 1 of 15, with MOVE and MTH below.",
+          "caption": "Turn C to GIBR and follow the tall bars to hear where each syllable lands.",
+          "alt": "T2 FX1 playing GIBR in VOWL on the 15-step grid with MOVE and MTH.",
           "credit": "repeat98",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
@@ -12056,14 +12055,14 @@
             "firmware": "1.40C",
             "moduleVersion": "0.1.0-experimental",
             "imageSha256": "0a68b17bb384a19cff63490b1829557f76188bf017769309400dbee85cf1048a",
-            "setup": "Octatrack MKII, 1.40C, RAM development base c958a69785bc82e2. T2 on C02, Part 1 during the timed trial of 78852373. LCD read over USB at 2×."
+            "setup": "Octatrack MKII, 1.40C, RAM development base c958a69785bc82e2. T2 on C02, Part 1 during the timed trial of 6abec8cd. LCD read over USB at 2×."
           }
         },
         {
           "path": "media/ot-setup2.png",
           "captureType": "hardware",
-          "caption": "Select JOHNSON X2 again in FX2 and turn setup C to DICE. Turn STPS up to 64.",
-          "alt": "T2 FX2 SETUP with DICE selected, ENV at centre and STPS 64.",
+          "caption": "Select JOHNSON X2 again in FX2 and turn setup C to DICE for a different effect on each hit.",
+          "alt": "T2 FX2 setup with JOHNSON X2 selected, DICE and STPS 64.",
           "credit": "repeat98",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
@@ -12073,14 +12072,14 @@
             "firmware": "1.40C",
             "moduleVersion": "0.1.0-experimental",
             "imageSha256": "0a68b17bb384a19cff63490b1829557f76188bf017769309400dbee85cf1048a",
-            "setup": "Octatrack MKII, 1.40C, RAM development base c958a69785bc82e2. T2 on C02, Part 1 during the timed trial of 78852373. LCD read over USB at 2×."
+            "setup": "Octatrack MKII, 1.40C, RAM development base c958a69785bc82e2. T2 on C02, Part 1 during the timed trial of 6abec8cd. LCD read over USB at 2×."
           }
         },
         {
           "path": "media/ot-cycle.png",
           "captureType": "hardware",
-          "caption": "P7 uses GIBR for its vowel hits. This 64-step pattern runs alongside 15 steps of FM in FX1.",
-          "alt": "T2 FX2 playing program P7 in DICE with four rows of hits on step 12 of 64.",
+          "caption": "Try P7 with STPS at 64 while the shorter pattern in FX1 cycles underneath.",
+          "alt": "T2 FX2 playing program P7 in DICE over four rows of steps.",
           "credit": "repeat98",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
@@ -12090,7 +12089,7 @@
             "firmware": "1.40C",
             "moduleVersion": "0.1.0-experimental",
             "imageSha256": "0a68b17bb384a19cff63490b1829557f76188bf017769309400dbee85cf1048a",
-            "setup": "Octatrack MKII, 1.40C, RAM development base c958a69785bc82e2. T2 on C02, Part 1 during the timed trial of 78852373. LCD read over USB at 2×."
+            "setup": "Octatrack MKII, 1.40C, RAM development base c958a69785bc82e2. T2 on C02, Part 1 during the timed trial of 6abec8cd. LCD read over USB at 2×."
           }
         }
       ]

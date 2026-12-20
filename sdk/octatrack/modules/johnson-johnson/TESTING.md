@@ -175,7 +175,7 @@ dc-tone                 -60 dBFS DC in, after 1.5 s: DC -100.8 dBFS after 1.5 s 
 
 </details>
 
-## Timed USB tests on an Octatrack MKII
+## Timed USB tests on the listening build
 
 OS 1.40C, Modwerk 0.8.9 development twin `c958a69785bc82e2` running in RAM. The starting release was `d1255bc3df8791f4`. C02, Part 1, T4, stopped. No flash, module installation or saved-set replacement.
 
@@ -196,11 +196,11 @@ The procedure used FX2 for its scripted picks. The draft doctor covered compatib
 | Admission | T1 passed on C02 and C01 with longest frames of 77.0% and 90.3% respectively, zero drops and zero stalls. |
 | Put back | On C02 the working Part 1 matched its saved copy with no mutes and T4 selected. The development inventory matched the start. |
 
-The 495-second procedure passed steps 1, 3, 4 and 6 through 10. [CPU readings](evidence/cpu-price.json) compare three eight-second readings per state. The [instance curve](evidence/frame-cost.json) starts at 88.4% for the longest frame at rest, then 95.5%, 88.3%, 92.0% and 91.2% on T1, T3, T6 and T7. These maxima varied across takes. The hardware measurements used the default effect settings. The independent host profiling covers the extra cost of SHFT.
+The 495-second procedure passed steps 1, 3, 4 and 6 through 10. The earlier CPU readings compare three eight-second readings per state. The earlier instance curve starts at 88.4% for the longest frame at rest, then 95.5%, 88.3%, 92.0% and 91.2% on T1, T3, T6 and T7. These maxima varied across takes. The hardware measurements used the default effect settings. The independent host profiling covers the extra cost of SHFT.
 
 ### Manual slot checks
 
-In the 170-second timed test the loader reported Johnson Johnson at handle 10. We picked by this live handle and confirmed the FX1 and FX2 chooser names, both control pages and playheads on the LCD. See the [capture record](media/capture.json) for the four screens.
+In the 170-second timed test the loader reported Johnson Johnson at handle 10. We picked by this live handle and confirmed the FX1 and FX2 chooser names, both control pages and playheads on the LCD. The gallery was recaptured on the release build below.
 
 | Case | Risk | How run | Result |
 | --- | --- | --- | --- |
@@ -224,4 +224,34 @@ The submitter liked the offline comparison and requested a separate 600-second t
 
 The submitter requested another ten minutes with the same build. During that second run the submitter reported “It's great, let's get it live”. The loader completed all 600 seconds. Diagnostic refusal counts rose to 155. No crash, stall, freeze or skipped track was logged. The second rollback restored all 22 entries in order, and the set digest matched the 22 local packages. The release base did not expose a panel view to confirm the submitter’s individual settings. This listening report does not establish exact swing, MIDI response, scene recording, project reload or reboot persistence.
 
-The original procedure recorded a dirty tree. The later rebuild from committed sources produced exactly the same 17,940 bytes, checked by SHA-256 and direct comparison. The first release checks below distinguish the private trial from the library package.
+The original procedure recorded a dirty tree. The later rebuild from committed sources produced exactly the same 17,940 bytes, checked by SHA-256 and direct comparison. The release checks below cover the library package.
+
+### Release candidate on the unit
+
+The full automated procedure ran on 20 December 2026 from clean revision `cbdbcc84710349ed78c087f997e3fb4f3ce40739` using the library package `6abec8cd8729483888dc5caf43f1d5f43fee8881f3bd233009a40ee21850cad2`. Octatrack MKII OS 1.40C, Modwerk 0.8.9 development base `c958a69785bc82e2` in RAM. The public package rebuilt identically using `npm run octatrack:module-packages -- --check`.
+
+| Step | Result |
+| --- | --- |
+| 1–4 | Procedure doctor, 88 active modules and 3,828 compatibility pairs, package identity and cost model passed. The cycle scanner checked 12 existing records. No separate pipeline-stall scan of this module. |
+| 5 | Optional emulator rehearsal omitted. |
+| 6 | C02 Part 1, stopped, T1 muted, T4 focused, clean Part. The scratch Part was reloaded before the run to clear a missing trial slot. |
+| 7 | Self-test passed, 1/1 intact and running. T1 and T5 FX2 admitted in 175 and 117 ms. All eight playing on C02 together reached CPU 58.2%, DSP peaks 59.9% and 63.0%. All 12 Part switches ran their expected effects within three seconds. |
+| 8 | Seed 2142252730, 1,200 operations in 62 seconds. Passed health checks, CPU peak 48.9%. No MIDI program changes observed on channel 11. |
+| 9 | Replacing DELAY on T1 FX2 on C01 added 1.1 points to the mean frame interrupt and 2.9 to CPU. At rest both changes rounded to zero. Longest frames with 0–4 instances measured 88.2%, 88.4%, 88.5%, 88.5% and 91.6%. Admission on the empty and medium patterns reached 76.7% and 89.1% with zero drops or stalls. See the [price](evidence/cpu-price.json) and [frame cost](evidence/frame-cost.json). |
+| 10 | Back on C02 with the saved Part bytes, mutes, T4 focus and initial development inventory. Steps 1–10 took 500 seconds. |
+| 11 | In a separate timed test we chose handle 33 in FX1 then FX2 on both T2 and T6. T2 ran GIBR with negative ENV, DECI, SHFT and then 15-step FM into 64-step DICE. T6 ran 2BIT with HOLD at minimum and MIX 127 into WAH while T2 retained both patterns. The frame guard read 78.1% peak with zero skipped renders and no waited entries. The four LCD images come from this test. The scratch Part was reloaded and matched the saved copy before expiry. |
+| 12 | The author's listening report covers the preceding package `78852373`. No separate listening verdict on the two corner-case fixes. |
+
+A second offline balance probe applied square waves at ten amplitudes from 1/16 to full scale on both cores with a split after the first sample. Across seven DECI programs the cores returned identical outputs. The greatest absolute average of the last 2,048 samples per amplitude was 0.5 of a 24-bit count. The signal audit repeated on the release code with the same verdicts as above.
+
+### Saved installation and removal
+
+We then ran the same library package on the same MKII development base on 20 December 2026.
+
+```sh
+npm run device:qualify -- --writes-ok --testing-entry run.md public/octatrack-modules/johnson-johnson/0.1.0-experimental.mwrm
+```
+
+The timed panel trial above had rolled back normally after 195 seconds. USB refusals reached 4,259 during that trial. The loader logged no crash, stall, freeze or skipped track. The separate saved test installed Johnson Johnson alone on the card. T1 and T5 FX2 were admitted in 116 and 115 ms, with frame peaks of 41.9% and 46.9%. With all eight tracks playing, CPU reached 62.4% and DSP peaks were 65.1% and 68.2%. All 12 Part switches ran the expected effects within three seconds. Uninstall passed. The card and live inventories were empty again. We checked C02 Part 1 against its saved copy and restored T4 focus before leaving the development base.
+
+We returned to the starting 0.8.9 release base `d1255bc3df8791f4` in RAM and restored the original 22 packages from a verified backup. The unit reported 22 saved and 22 live. Its base identity, module set digest and ordered inventory including handles matched the start. Johnson Johnson was absent. No flash, project save and reload, physical power cycle with the module installed, forced crash, or verified MAIN and CUE capture. These readings belong to 0.8.9. We did not repeat the hardware run on 0.8.10.

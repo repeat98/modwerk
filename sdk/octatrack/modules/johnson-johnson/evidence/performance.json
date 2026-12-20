@@ -29,6 +29,6 @@
     "dirty": true,
     "clobbers": 0,
     "hangs": 0,
-    "method": "Eight instances in dsp_host, four per core. Two seconds of noise bursts, square, swept tone, noise, impulses, DC steps, silence and a chord on independent inputs, then two seconds of silence. All twelve controls move each block with jumps every 37 blocks. Six instances split at 1, 3, 7, 8, 12 and 15. Synthetic lane held at step 3. Per-instance memory guards with state dirtied to 0x5a. Core peaks of 987.5 and 956.1. No stray writes or clobbers. Physical slot admission is tested separately."
+    "method": "Eight instances in dsp_host, four per core. Two seconds of noise bursts, square, swept tone, noise, impulses, DC steps, silence and a chord on independent inputs, then two seconds of silence. All twelve controls move each block with jumps every 37 blocks. Six instances split at 1, 3, 7, 8, 12 and 15. Synthetic lane held at step 4 (index 3). Per-instance memory guards with state dirtied to 0x5a. Core peaks of 987.5 and 956.1. No stray writes or clobbers. Physical slot admission is tested separately."
   }
 }
