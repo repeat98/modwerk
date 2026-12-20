@@ -5,7 +5,7 @@ import type { UnitLink } from '../engine/unit-link'
 import { OCTATRACK_SYNC, type SyncMachine } from './sync-machine'
 import { useOctatrackLink } from '../hooks/useOctatrackLink'
 import { droppedText, DSP_STOPPED, useOctatrackLoad } from '../hooks/useOctatrackLoad'
-import { percent } from '../config/octatrack-load'
+import { LoadWidget } from './LoadWidget'
 import { Icon } from './Icon'
 import './octatrack-link.css'
 
@@ -66,27 +66,21 @@ export const CPU_NEAR_LIMIT = 850
 const LOAD_ITEMS = [{ key: 'cpu', title: 'CPU', label: 'CPU', tracks: 0 }, { key: 'tracks1to4', title: 'T1–4', label: 'DSP tracks 1–4', tracks: 0x0f },
   { key: 'tracks5to8', title: 'T5–8', label: 'DSP tracks 5–8', tracks: 0xf0 }] as const
 
-/** The unit's live load in the status bar beside its connection, while it is connected on a base that
+/** The unit's live load while it is connected on a base that
  * reports it; a click opens Status. CPU turns amber from its limit, a track pair red while its sound drops. It shows what recordLoad already reads every two seconds, so it adds no USB transfer,
  * and it steps aside while a sync or base update has the unit. */
 export function OctatrackLoadWidget({ link }: { link: OctatrackLink }) {
   const { baseUpdate } = useOctatrackLink(link)
   const { points, now, ready, unsupported, stopped, dropped } = useOctatrackLoad(link)
   if (!ready || unsupported || baseUpdate) return null
-  if (stopped) return <a className="load-widget is-stopped" href="#octatrack" title={DSP_STOPPED} aria-label={`${DSP_STOPPED} Open Status.`}><Icon name="warn" size={14} /><span>DSP stopped</span></a>
+  if (stopped) return <a className="machine-widget load-widget is-stopped" href="#octatrack" title={DSP_STOPPED} aria-label={`${DSP_STOPPED} Open Status.`}><Icon name="warn" size={14} /><span>DSP stopped</span></a>
   const last = points.at(-1), latest = last && now - last.at <= 6000 ? last.reading : null
-  const cpuNear = (latest?.cpu ?? 0) >= CPU_NEAR_LIMIT, near = cpuNear || !!dropped
+  const cpuNear = (latest?.cpu ?? 0) >= CPU_NEAR_LIMIT
   const overTracks = dropped ? dropped.tracks || 0xff : 0 // a base that names no tracks marks both pairs
-  const summary = LOAD_ITEMS.map(item => `${item.label} ${percent(latest?.[item.key])}`).join(', ')
-  return <a className={'load-widget' + (near ? ' is-near' : '')} href="#octatrack" aria-label={`Octatrack load: ${summary}.${dropped ? ' Dropping sound.' : ''} Open Status.`}
-    title={dropped ? droppedText(dropped) : near ? 'From 85 % CPU the Octatrack takes no further module machine or effect.' : 'Live load. Opens Status.'}>
-    {LOAD_ITEMS.map(item => {
-      const value = latest?.[item.key]
-      return <span key={item.key} className={'load-widget-item' + (item.tracks & overTracks ? ' is-over' : item.key === 'cpu' && cpuNear ? ' is-near' : '')} aria-hidden="true">
-        <span className="load-widget-label">{item.title}</span>
-        <span className="load-widget-bar"><span style={{ width: value == null ? 0 : `${value / 10}%` }} /></span>
-        <strong>{value == null ? '—' : `${Math.round(value / 10)}%`}</strong>
-      </span>
-    })}
-  </a>
+  return <LoadWidget name="Octatrack" href="#octatrack" dropped={!!dropped}
+    note={dropped ? droppedText(dropped) : cpuNear ? 'From 85 % CPU the Octatrack takes no further module machine or effect.' : undefined}
+    items={LOAD_ITEMS.map(({ key, title, label, tracks }) => ({
+      title: tracks && !(tracks & overTracks) ? title.replace('T', 'DSP ') : title,
+      label, value: latest?.[key], warning: tracks & overTracks ? 'over' : key === 'cpu' && cpuNear ? 'near' : undefined,
+    }))} />
 }
