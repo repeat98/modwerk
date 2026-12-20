@@ -10,6 +10,8 @@
 static uint8_t bank[0x9b340], battery[0x9b340], general[256], live[8*0x44],
                fast[0x6700], locks[64], descriptor[0x192];
 static uint32_t bank_addr = 0x40100000u, dirty, saved_dirty;
+static uint32_t midi_mode, param_page, grid_page, held_offset, playing, closed;
+static uint8_t held[2], scenes[1];
 static unsigned publishes, track, notices;
 static uint8_t *host_at(uint32_t a)
 {
@@ -21,6 +23,8 @@ static uint8_t *host_at(uint32_t a)
     REGION(0x80000000u, fast);
     REGION(0x46c7d2e4u, locks);
     REGION(0x400d3e3eu, descriptor);
+    REGION(0x460d174au, held);
+    REGION(0x46100b1bu, scenes);
     abort();
 }
 static uint32_t *word(uint32_t a)
@@ -28,6 +32,13 @@ static uint32_t *word(uint32_t a)
     if (a == 0x46c82456u) return &bank_addr;
     if (a == 0x4019b332u) return &dirty;
     if (a == 0x100f8598u) return &saved_dirty;
+    if (a == 0x80000012u) return &midi_mode;
+    if (a == 0x460d1684u) return &param_page;
+    if (a == 0x460d1e04u) return &grid_page;
+    if (a == 0x460d174cu) return &held_offset;
+    if (a == 0x800065b8u) return &playing;
+    if (a == 0x400bc6c0u || a == 0x460d175cu || a == 0x460e5e30u ||
+        a == 0x460d173au || a == 0x460d1694u) return &closed;
     abort();
 }
 static void refresh(void) { assert(dirty && saved_dirty); }
@@ -38,6 +49,44 @@ static void message(const char *text, unsigned duration) { assert(text && durati
 #define U32(a) (*word(a))
 #define CALL(type,a) ((type)((a) == 0x40027e00u ? (void *)refresh : (a) == 0x4009da20u ? (void *)publish : (void *)message))
 #include "midi.c"
+
+/* On the MKII, PAGE survives key release but the held-trig offset clears.
+ * One note per page, in a different column, exposes a stale page read. */
+static void display_pages(void)
+{
+    uint8_t panel[1024] = {0}, frame[1024];
+    for (unsigned x = 79; x <= 99; x += 20) memset(panel + 8*x + 1, 0x55, 7);
+    bank_addr = 0x40100000u;
+    memset(bank, 0, sizeof bank);
+    U8(TRACK_IDX) = U8(PATTERN_IDX) = U8(PART_IDX) = 0;
+    midi_mode = 1;
+    bank[0x8e53] = 64;
+    bank[PART_OFF + 0x1822] = 'M';
+    bank[PART_OFF + 0x1823] = 'V';
+    uint8_t *r = bank + MIDI_TRACKS;
+    for (unsigned i = 0; i < 4; ++i) {
+        midi_setbit(r, 0, 17*i, 1);
+        r[MIDI_LOCKS + 32*17*i + 1] = 100;
+    }
+    for (grid_page = 0; grid_page < 4; ++grid_page) {
+        held_offset = 16*grid_page;
+        held[1] = 1;
+        memcpy(frame, panel, sizeof panel);
+        motif_draw(frame);
+        assert(!memcmp(frame, panel, sizeof panel));
+        held[1] = held_offset = 0;
+        motif_draw(frame);
+        for (unsigned i = 0; i < 4; ++i)
+            assert(!!(frame[8*motif_column(i)+4] & 2) == (i == grid_page)); /* pitch at y=25 */
+    }
+    grid_page = 0;
+    playing = 1;
+    fast[0x64e8] = 51;
+    memcpy(frame, panel, sizeof panel);
+    motif_draw(frame);
+    assert(frame[8*motif_column(3)+2] & 2); /* playhead at y=41 */
+    assert(frame[8*motif_column(3)+4] & 2);
+}
 
 static void music(void)
 {
@@ -185,6 +234,7 @@ int main(void)
 {
     music();
     edits();
+    display_pages();
     puts("MOTIF: phrases, paths, note locks and track isolation passed");
     return 0;
 }

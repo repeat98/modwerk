@@ -17,7 +17,7 @@ Turn a few notes into an editable MIDI phrase. Start with a bass line, change th
 
 ## Reading the display
 
-The middle of the six encoder cells shows 16 steps of the current MIDI track. Higher dots mean higher notes. Taller bars beneath them mean stronger velocities. Each group of four corresponds to four trig keys. The underline follows playback. With more than 16 steps, the solid section of the top rule identifies the visible page. The view reads the actual trigs, including hand edits. It shows programmed hits even when a probability condition skips one.
+The middle of the six encoder cells shows 16 steps of the current MIDI track. Higher dots mean higher notes. Taller bars beneath them mean stronger velocities. Each group of four corresponds to four trig keys. The underline follows playback. While stopped, enter grid recording and press PAGE to inspect the next 16 steps. With more than 16 steps, the solid section of the top rule identifies the visible page. The view reads the actual trigs, including hand edits. It shows the first pitch only, within an octave either side of C, and four velocity levels. Hold a trig for exact values. It shows programmed hits even when a probability condition skips one.
 
 ## Quick tutorial
 
@@ -64,6 +64,16 @@ Jannik Aßfalg and the Octamod contributors. Adapted from the original MIDI work
 ## Screens and audio
 
 The receiving instrument makes the sound. Set its receive channel to CHAN in MIDI NOTE SETUP. The stock footer still says MIDI NOTE or MIDI ARPEGGIATOR. Check the six labels above it to see which controls are active.
+
+| Double SRC | SRC | AMP |
+| --- | --- | --- |
+| ![Set channel and select MOTIF](media/ot-setup.png) | ![Pitch and velocity on the SRC page](media/ot-src.png) | ![Repeating eight steps](media/ot-amp.png) |
+
+| Double AMP | Held trig | Playing |
+| --- | --- | --- |
+| ![Vary the answer](media/ot-movement.png) | ![Edit a note by hand](media/ot-lock.png) | ![Playing the second page](media/ot-playing.png) |
+
+[MKII capture details](media/capture.json) · [Display rights](media/LICENSE.md)
 
 ## Develop
 

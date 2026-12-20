@@ -298,12 +298,10 @@ const struct modwerk_midi_generator motif = {
     MODWERK_MIDI_GENERATOR_ABI, "MOTIF", 'V', 1u, motif_assign, motif_page, motif_knob, motif_yes, 0,
 };
 
-#ifndef MW_HOST
 #include "view.h"
 
-/* A shared generator owns only its selected tracks. U32 reads in this
- * callback are aligned. The MIDI playhead is the playing step (Arp Key
- * Locks), not the separate counter preparing the next step. */
+/* A shared generator owns only its selected tracks. Arp Key Locks
+ * identified the playing step separately from the step being prepared. */
 void motif_draw(uint8_t *frame)
 {
     if (!U32(0x80000012u)) return;
@@ -324,4 +322,3 @@ void motif_draw(uint8_t *frame)
     unsigned first = 16u * (U32(0x460d1e04u) & 3u);
     motif_roll(frame, r, part + MIDI_PAGE1(t), length, play, first);
 }
-#endif
