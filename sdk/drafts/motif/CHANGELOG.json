@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.1.1-experimental",
+    "date": "2026-12-20",
+    "changes": [
+      "See the pitches and velocities of the written notes with all six encoder values in view.",
+      "Follow the playing step across up to four pages, or inspect a page while stopped."
+    ]
+  },
+  {
     "version": "0.1.0-experimental",
     "date": "2026-12-20",
     "changes": [

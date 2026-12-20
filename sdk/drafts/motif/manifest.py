@@ -5,7 +5,7 @@ MODULE = Module(
     name="motif", key="MOTIF", kind=Kind.CF_PATCH,
     category=Category.MIDI_USB, author="repeat98", author_url="https://github.com/repeat98",
     doc="Generate editable MIDI note trigs on SRC and AMP.",
-    proof=Proof.HARDWARE, proof_note="MKII, OS 1.40C, RAM base c958a697 with package 498a3dbfa9c9, 2026-12-20. See TESTING.md.",
+    proof=Proof.UNTESTED, proof_note="The new LCD view awaits hardware verification.",
     linked=(Linked("vmidi", "modules/motif/unit.s", dram=True),),
     gates=(Gate("modules/motif/verify.py", remix_arg=False),),
 )

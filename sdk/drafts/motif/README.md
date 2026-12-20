@@ -1,6 +1,6 @@
 # Motif
 
-0.1.0-experimental · Octatrack MIDI tracks · @repeat98
+0.1.1-experimental · Octatrack MIDI tracks · @repeat98
 
 ## Overview
 
@@ -14,6 +14,10 @@ Turn a few notes into an editable MIDI phrase. Start with a bass line, change th
 4. Press PLAY. Try SRC for the melody and rhythm. Press AMP for feel and repeats. **While on AMP**, press FUNC+AMP for movement. NO returns from the second AMP page. YES on a Motif page advances the seed.
 5. For a final hand edit, enter grid recording and hold a trig to see stock locks. **A generator edit replaces the note trigs, NOTE, VEL and LEN locks within the track length** and the conditions and timing of old and new notes. Swing, unrelated locks and steps beyond the current length stay in place.
 6. To keep the notes and leave Motif, double-tap SRC, highlight ARP and press YES. This resets the generator settings for that MIDI track in this Part. It does not undo the notes you wrote.
+
+## Reading the display
+
+The middle of the six encoder cells shows 16 steps of the current MIDI track. Higher dots mean higher notes. Taller bars beneath them mean stronger velocities. Each group of four corresponds to four trig keys. The underline follows playback. With more than 16 steps, the solid section of the top rule identifies the visible page. The view reads the actual trigs, including hand edits. It shows programmed hits even when a probability condition skips one.
 
 ## Quick tutorial
 
@@ -55,21 +59,11 @@ See [TESTING.md](TESTING.md) for what has run on this build. The draft is outsid
 
 ## Authorship and licences
 
-Jannik Aßfalg and the Octamod contributors. Adapted from the original MIDI work in [#1339](https://github.com/repeat98/modwerk/pull/1339), with native integration seams from Sam Banks. Iftah's Sting 2 inspired the original generator. The melodic paths and responses are original implementations. See [LICENSE](LICENSE).
+Jannik Aßfalg and the Octamod contributors. Adapted from the original MIDI work in [VECTOR 0.3.0 at e531e71d](https://github.com/repeat98/modwerk/tree/e531e71d8300465d8a8c60b4aa57ae3e00c96c14/sdk/octabam/modules/vector), with native integration seams from Sam Banks. Iftah's Sting 2 inspired the original generator. The melodic paths and responses are original implementations. The 16-step display follows Jannik Aßfalg’s Dub Johnson design. The [Grain](../../octatrack/modules/grain/grain_machine.c) display research and [Arp Key Locks](../../octatrack/modules/arp-key-locks/TESTING.md) playhead measurements informed this independent implementation. See [LICENSE](LICENSE).
 
 ## Screens and audio
 
 The receiving instrument makes the sound. Set its receive channel to CHAN in MIDI NOTE SETUP. The stock footer still says MIDI NOTE or MIDI ARPEGGIATOR. Check the six labels above it to see which controls are active.
-
-| Double SRC → MOTIF | SRC → ACID |
-| --- | --- |
-| ![MOTIF highlighted below ARP on channel one](media/ot-setup.png) | ![ACID in C minor with nine hits and seed one](media/ot-src.png) |
-| **AMP → RPT 8** | **From AMP → FUNC+AMP → VAR 96** |
-| ![The first AMP page with an eight-step repeat](media/ot-amp.png) | ![The second AMP page with ROW and variation 96](media/ot-movement.png) |
-
-Hold a lit trig in grid recording to check or edit the resulting note.
-
-![Native note locks on step one](media/ot-lock.png)
 
 ## Develop
 

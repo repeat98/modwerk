@@ -297,3 +297,30 @@ static void motif_assign(unsigned t, unsigned on)
 const struct modwerk_midi_generator motif = {
     MODWERK_MIDI_GENERATOR_ABI, "MOTIF", 'V', 1u, motif_assign, motif_page, motif_knob, motif_yes, 0,
 };
+
+#ifndef MW_HOST
+#include "view.h"
+
+/* A shared generator owns only its selected tracks. U32 reads in this
+ * callback are aligned. The MIDI playhead is the playing step (Arp Key
+ * Locks), not the separate counter preparing the next step. */
+void motif_draw(uint8_t *frame)
+{
+    if (!U32(0x80000012u)) return;
+    unsigned page = U32(0x460d1684u);
+    if ((page != 0 && page != 2) || U32(0x400bc6c0u) || U32(0x460d175cu) ||
+        U32(0x460e5e30u) || U32(0x460d173au) || U32(0x460d1694u) ||
+        U8(0x460d174au) || U8(0x460d174bu) || (U8(0x46100b1bu) & 6u)) return;
+    unsigned t = U8(TRACK_IDX), pattern = U8(PATTERN_IDX);
+    if (!valid_track(t) || pattern >= 16) return;
+    const volatile uint8_t *part = current_part();
+    if (part[0x1822u + 2*t] != 'M' || part[0x1823u + 2*t] != 'V') return;
+    const volatile uint8_t *pat = AT(U32(BANK_PTR) + PATTERN_STRIDE * pattern);
+    const volatile uint8_t *r = pat + MIDI_TRACKS + MIDI_TRACK_BYTES * t;
+    unsigned length = pat[0x8e55u] ? r[0x28u] : pat[0x8e53u];
+    unsigned play = U32(0x800065b8u) == 1 ? U8(0x800064e8u + t) : MOTIF_STEPS;
+    unsigned first = U32(0x460d174cu);
+    if (first > 48) first >>= 16;
+    motif_roll(frame, r, part + MIDI_PAGE1(t), length, play, first);
+}
+#endif
