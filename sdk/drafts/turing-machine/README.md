@@ -87,7 +87,7 @@ continues following the track. New trigs, note-offs, channels, clock and transpo
 
 ## MIDI messages and timing
 
-Turing consumes no incoming MIDI messages and assigns no CCs or SysEx commands. Notes, controllers, pitch bend, program changes, SysEx, clock and transport continue through stock handling. Generated notes use the track's stock channel and routing, NOTE centre, VEL and LEN; each enabled track schedules at most one note per step, or a rest. Stock handles note-offs, overlap, mute and STOP, with no separate clock or output queue. Load on a unit is in TESTING.md (CPU +0.3% at rest, MIDI generators 3.8 µs a UI tick); note timing on a unit remains unmeasured. Use only one incoming clock port during testing. `midi_flood.py` sends the stress run's 10 s flood of notes, CC and clock through `scripts/octatrack-midi-bridge.py` (TESTING.md, checklist step 2).
+Turing consumes no incoming MIDI messages and assigns no CCs or SysEx commands. Notes, controllers, pitch bend, program changes, SysEx, clock and transport continue through stock handling. Generated notes use the track's stock channel and routing, NOTE centre, VEL and LEN; each enabled track schedules at most one note per step, or a rest. Stock handles note-offs, overlap, mute and STOP, with no separate clock or output queue. Load on a unit is in TESTING.md (CPU +0.1% at rest, MIDI generators 3.8 µs a UI tick); note timing on a unit remains unmeasured. Use only one incoming clock port during testing. `midi_flood.py` sends the stress run's 10 s flood of notes, CC and clock through `scripts/octatrack-midi-bridge.py` (TESTING.md, checklist step 2).
 
 ## Compatibility and limitations
 
@@ -142,4 +142,9 @@ routines or tables are included. Music Thing Modular's name describes the inspir
 
 ## Screens and audio
 
-The three screenshots in media/ show the actual chooser and both ARP pages on the 0.8.6 base after a natural emulator card-set restore. They are monochrome emulator captures, not physical hardware or listening evidence. See media/capture.json for exact build and capture hashes. No audio preview is claimed.
+Read from the LCD of an Octatrack MKII on OS 1.40C over USB, 20 December 2026, with package `ab26f21b…` alone in a RAM trial on base 0.8.8. media/capture.json has the panel-input plan and the hash of each image. No audio preview is claimed.
+
+| Choose TURING | Main page | Scale page |
+| --- | --- | --- |
+| ![Choose TURING in MIDI NOTE SETUP](media/turing-chooser.png) | ![MODE ON, LOCK 127, LEN 16, SCAL 64, DENS 64](media/turing-main.png) | ![SCALE MAJ, ROOT C](media/turing-scale.png) |
+| FUNC+SRC on a MIDI track, DOWN to TURING, YES. | AMP: MODE ON, LOCK 127 repeats the loop, LEN sets its length. | FUNC+AMP: SCALE MAJ with ROOT C gives C major. |

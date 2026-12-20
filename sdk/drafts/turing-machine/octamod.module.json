@@ -156,7 +156,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Reported by pmsorhaindo on an Octatrack MKII, OS 1.40C, base 0.8.8, 20 December 2026: package ab26f21b… (source cedd1ec0a) passed checklist steps 0 to 6: a RAM trial, the 10 s MIDI flood as a RAM trial and Kept, MODE and Part settings through Part and project save/reload, stock FX kept, a Keep restored after a power cycle beside Mute Modes and Mini Verb, and step 6: removal saved to the card, and after a power cycle the set restored without it, nothing missing, the project playing on stock trigs. CPU price 0 % of a frame (device:price --write on a base 0.8.8 --dev twin; CPU +0.1% at rest). MKI and the formal qualification record are open; see TESTING.md. #46 and #29 remain open.",
+    "summary": "Reported by pmsorhaindo on an Octatrack MKII, OS 1.40C, base 0.8.8, 20 December 2026: package ab26f21b… (source cedd1ec0a) passed checklist steps 0 to 6: a RAM trial, the 10 s MIDI flood as a RAM trial and Kept, MODE and Part settings through Part and project save/reload, stock FX kept, a Keep restored after a power cycle beside Mute Modes and Mini Verb, and step 6: removal saved to the card, and after a power cycle the set restored without it, nothing missing, the project playing on stock trigs. CPU price 0 % of a frame (device:price --write on a base 0.8.8 --dev twin; CPU +0.1% at rest). test:procedure passed on source 81a1313b0 (same package, 306 s, exit 0): device:test, a 120 s soak with no crash, stall or skipped track, device:price and the put-back, with the three LCD captures read over USB. MKI, perf:audit and the formal qualification record are open; see TESTING.md. #46 and #29 remain open.",
     "hardwareStatus": "reported",
     "gates": [
       "test_port.py: stable-slot oracle, previous LOCK/RNG/pitch mapping invariants and shared-scale wrapper",
@@ -177,10 +177,10 @@
   "media": [
     {
       "path": "media/turing-chooser.png",
-      "captureType": "emulator",
+      "captureType": "hardware",
       "caption": "Select a MIDI track, open FUNC+SRC and use DOWN then YES to choose TURING for its Part. Close NOTE SETUP and press AMP.",
-      "alt": "MIDI NOTE SETUP, with TURING highlighted below ARP and CHAN 1.",
-      "credit": "Modwerk contributors; Elektron Octatrack UI (emulator capture)",
+      "alt": "MIDI NOTE SETUP with TURING highlighted below ARP, and CHAN, BANK, PROG and SBNK off.",
+      "credit": "Modwerk contributors (Octatrack MKII)",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
       "otUi": {
@@ -188,16 +188,16 @@
         "shows": "location",
         "firmware": "1.40C",
         "moduleVersion": "0.5.2-experimental",
-        "imageSha256": "762d16c95d2cd5bc42a9c4943247109903ff550212a699c84aae3ccf63f3772f",
-        "setup": "Headless ot_emu MKII, actual 128x64 LCD (6x monochrome), stopped transport; exact committed 0.8.6 browser base, private ABI 8 Turing package restored from its card set. No physical unit; plan and hashes in media/capture.json."
+        "imageSha256": "ab26f21bc9c8232f1a47bcea54c92c3d2d28d2e9f568a0b2cfa2865a1ca184ab",
+        "setup": "Octatrack MKII, OS 1.40C, 20 December 2026. Pattern A01, Part 1, MIDI track 1, stopped. Development twin 7d4db179d8b97a8e of base 0.8.8 RAM-booted with Turing Machine alone in a temporary RAM trial (package ab26f21bc9c8232f1a47bcea54c92c3d2d28d2e9f568a0b2cfa2865a1ca184ab, rolled back cleanly afterwards). The png: step of device-send.py read the 256 x 128 monochrome LCD over USB."
       }
     },
     {
       "path": "media/turing-main.png",
-      "captureType": "emulator",
+      "captureType": "hardware",
       "caption": "On AMP turn MODE ON. Try LOCK 127 and turn LEN to 5 for a repeating five-note loop; adjust SCAL and DENS to change the range and rests. Push A on this uncovered page to WRITE.",
       "alt": "MIDI ARPEGGIATOR page with MODE ON, LOCK 127, LEN 16, SCAL 64 and DENS 64.",
-      "credit": "Modwerk contributors; Elektron Octatrack UI (emulator capture)",
+      "credit": "Modwerk contributors (Octatrack MKII)",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
       "otUi": {
@@ -205,16 +205,16 @@
         "shows": "controls",
         "firmware": "1.40C",
         "moduleVersion": "0.5.2-experimental",
-        "imageSha256": "762d16c95d2cd5bc42a9c4943247109903ff550212a699c84aae3ccf63f3772f",
-        "setup": "Headless ot_emu MKII, actual 128x64 LCD (6x monochrome), stopped transport; exact committed 0.8.6 browser base, private ABI 8 Turing package restored from its card set. No physical unit; plan and hashes in media/capture.json."
+        "imageSha256": "ab26f21bc9c8232f1a47bcea54c92c3d2d28d2e9f568a0b2cfa2865a1ca184ab",
+        "setup": "Octatrack MKII, OS 1.40C, 20 December 2026. Pattern A01, Part 1, MIDI track 1, stopped. Development twin 7d4db179d8b97a8e of base 0.8.8 RAM-booted with Turing Machine alone in a temporary RAM trial (package ab26f21bc9c8232f1a47bcea54c92c3d2d28d2e9f568a0b2cfa2865a1ca184ab, rolled back cleanly afterwards). The png: step of device-send.py read the 256 x 128 monochrome LCD over USB."
       }
     },
     {
       "path": "media/turing-scale.png",
-      "captureType": "emulator",
-      "caption": "Press FUNC+AMP and release FUNC before editing. Turn A to MAJ and B to D for D major; NO returns to the main page.",
-      "alt": "Second MIDI ARPEGGIATOR page, SCALE OFF and ROOT C.",
-      "credit": "Modwerk contributors; Elektron Octatrack UI (emulator capture)",
+      "captureType": "hardware",
+      "caption": "Press FUNC+AMP and release FUNC before editing. Turn A to MAJ for C major, then B to D for D major; NO returns to the main page.",
+      "alt": "Second MIDI ARPEGGIATOR page with SCALE MAJ and ROOT C.",
+      "credit": "Modwerk contributors (Octatrack MKII)",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
       "otUi": {
@@ -222,8 +222,8 @@
         "shows": "controls",
         "firmware": "1.40C",
         "moduleVersion": "0.5.2-experimental",
-        "imageSha256": "762d16c95d2cd5bc42a9c4943247109903ff550212a699c84aae3ccf63f3772f",
-        "setup": "Headless ot_emu MKII, actual 128x64 LCD (6x monochrome), stopped transport; exact committed 0.8.6 browser base, private ABI 8 Turing package restored from its card set. No physical unit; plan and hashes in media/capture.json."
+        "imageSha256": "ab26f21bc9c8232f1a47bcea54c92c3d2d28d2e9f568a0b2cfa2865a1ca184ab",
+        "setup": "Octatrack MKII, OS 1.40C, 20 December 2026. Pattern A01, Part 1, MIDI track 1, stopped. Development twin 7d4db179d8b97a8e of base 0.8.8 RAM-booted with Turing Machine alone in a temporary RAM trial (package ab26f21bc9c8232f1a47bcea54c92c3d2d28d2e9f568a0b2cfa2865a1ca184ab, rolled back cleanly afterwards). The png: step of device-send.py read the 256 x 128 monochrome LCD over USB."
       }
     }
   ],

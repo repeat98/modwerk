@@ -4,8 +4,10 @@
 ([the run on 20 December](#unit-run-on-20-december-2026--mkii-base-088-build-cedd1ec0a):
 source `cedd1ec0a`, package `ab26f21b…`), removal included, with the CPU
 price written by `device:price --write` on a `--dev` twin of the base
-(`evidence/cpu-price.json`). MKI, the formal qualification record, 0.8.8
-LCD captures and the emulator gates on `cedd1ec0a` are still open. Target base 0.8.8, identity
+(`evidence/cpu-price.json`), and `test:procedure` passed on source
+`81a1313b0` ([below](#test-procedure-on-20-december-2026--mkii-base-088-commit-81a1313b0)),
+LCD captures included. MKI, `perf:audit` and the formal qualification record,
+a RAM trial's Undo and the emulator gates on `cedd1ec0a` are still open. Target base 0.8.8, identity
 `577e17475cc5c781dc304eda570b8a1ca02e0349c808d683ef2ac4e0bfbe05d1`
 (`sdk/machines/octatrack/base-versions.json`), stock OS 1.40C. Module code
 changed after review round 1 below only when MODE moved into the Part
@@ -66,8 +68,8 @@ Its values are drawn with stock's text widget 0x400467a4 and dial 0x400479b4
 steps ×7 as stock does (`turing.c:1066-1067`), and MODE steps once in four ticks
 as ARP's LEG. Page 2's SCALE (3 values) and ROOT (12) step once a tick
 without ×7 (`turing.c:1165-1177`): check the feel on the unit. The three
-captures are 0.8.6 emulator captures (`media/capture.json`); recapture them on
-0.8.8 with `scripts/capture-module-ui.py` where the OS file is available.
+captures in `media/` were read from an MKII's LCD over USB on base 0.8.8
+(package `ab26f21b…`, `media/capture.json`).
 
 **Settings.** There are none: Turing contributes no `ot_settings` row
 (PROJ > MODWERK > SETTINGS), because every control is per Part and track
@@ -183,6 +185,28 @@ step's failure ends the run. Never Keep a build whose trial failed.
    `tests.hardwareStatus` `reported`; only that measured record can make it
    `verified`.
 
+## Test procedure on 20 December 2026 — MKII, base 0.8.8, commit `81a1313b0`
+
+Reported by pmsorhaindo: `npm run test:procedure -- turing-machine` passed,
+exit 0, in 306 s. Source `81a1313b02ee`, `dirty: false`, package
+`ab26f21bc9c8232f1a47bcea54c92c3d2d28d2e9f568a0b2cfa2865a1ca184ab`; Octatrack
+MKII, OS 1.40C, `--dev` twin `7d4db179d8b97a8e` of base 0.8.8 RAM-booted.
+
+| Step | Result |
+| --- | --- |
+| 1 `module:doctor -- --draft` | passed, 9.5 s |
+| 2 Beside every other module | not run: covered by step 1 |
+| 3 Name the build | passed, 1.3 s |
+| 4 `node scripts/cycle-scan.mjs check` | passed, 0.2 s |
+| 5 Emulator rehearsal | not run: `MODWERK_OT_EMU` and `MODWERK_OT_TWIN` not set |
+| 6 Read the unit | passed, 11.1 s: Part 1 on A01, working = saved |
+| 7 `npm run device:test` | passed, 68.8 s |
+| 8 120 s soak | passed, 136.8 s: `device.mjs test --seconds 420`, `octatrack-soak.mjs --seconds 120 --programs 0-3` and `part-state restore`. 2,400 operations in 122 s (19.7/s); health latency median 12 ms, p95 14 ms, max 81 ms; `cpuMost` 556. No crash, stall, freeze or skipped track; rolled back in 4 ms, Part 1 reloaded |
+| 9 `npm run device:price` | passed, 75.6 s |
+| 10 Put back | passed, 1.9 s: working = saved, inventory unchanged |
+| 11 Agent by hand | LCD captures done: the chooser, the main page with MODE ON and the scale page with SCALE MAJ, read with `png:` steps (`media/capture.json`). The USB MAIN/CUE dropout check was not run separately: Turing is MIDI only, with no audio DSP code |
+| 12 Submitter's own stage | done: MKII, OS 1.40C, release base 0.8.8 `577e17475cc5c781…`, checklist steps 0 to 6 passed (below) |
+
 ## Unit run on 20 December 2026 — MKII, base 0.8.8, build `cedd1ec0a`
 
 Reported by the tester `pmsorhaindo` (Michael), CET, steps 0 to 6 of the
@@ -209,10 +233,9 @@ followed the same day.
 
 **Not measured or not tested:**
 - CPU price on the release base: it does not answer `--dev` requests, so the price was read on the `--dev` twin (below).
-- The formal qualification records: the performance record (`perf:audit`) and `module:qualify`'s procedure record.
+- The formal qualification records: the performance record (`perf:audit`) and the `tests.qualification` release block.
 - A RAM trial's Undo on a unit: step 6 removed the Kept set; a trial's Undo is not separately reported.
 - MKI hardware.
-- Release LCD captures on 0.8.8: the three in `media/` are 0.8.6 emulator captures.
 - The emulator gates (`verify.py`, `verify_arpgen.py`, `verify_beta.py`, `emulator_test.py`) on `cedd1ec0a`: no run reported, and not run where these changes were made (no OS file there).
 
 `tests.hardwareStatus` is `reported`, an attributed tester report, not

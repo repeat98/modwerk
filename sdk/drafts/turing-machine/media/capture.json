@@ -1,22 +1,22 @@
 {
-  "date": "2026-12-10",
-  "base": "0.8.6",
-  "baseIdentity": "e05aee5b4101d345fbf63116e8c4dc097e03fe0c9cdc8c1625294855d4294bac",
   "moduleVersion": "0.5.2-experimental",
-  "imageSha256": "762d16c95d2cd5bc42a9c4943247109903ff550212a699c84aae3ccf63f3772f",
-  "packageSha256": "66957ac4662a69d10ca533387367f497cd972d423530d54b361cc1e83018a983",
-  "emulatorSha256": "15ae8ea8ba75af5a19b6383ec0870de404e323f8f784c393845235a248645eff",
-  "captureType": "emulator",
-  "setup": "Headless ot_emu MKII, actual 128x64 LCD (6x monochrome), stopped transport; exact committed 0.8.6 browser base, private ABI 8 Turing package restored from its card set. No physical unit; plan and hashes in media/capture.json.",
+  "firmware": "1.40C",
+  "base": "0.8.8",
+  "baseIdentity": "7d4db179d8b97a8e",
+  "packageSha256": "ab26f21bc9c8232f1a47bcea54c92c3d2d28d2e9f568a0b2cfa2865a1ca184ab",
+  "capturedOn": "2026-12-20",
+  "method": "hardware",
+  "model": "MKII",
+  "setup": "Octatrack MKII, OS 1.40C, 20 December 2026. Pattern A01, Part 1, MIDI track 1, stopped. Development twin 7d4db179d8b97a8e of base 0.8.8 RAM-booted with Turing Machine alone in a temporary RAM trial (package ab26f21bc9c8232f1a47bcea54c92c3d2d28d2e9f568a0b2cfa2865a1ca184ab, rolled back cleanly afterwards). The png: step of device-send.py read the 256 x 128 monochrome LCD over USB.",
   "plan": [
-    "Mount private scratch Set with Turing-only MWST stamped for base 0.8.6; boot without backend publication or manual engine wake; check exact owner SHA and active intact module.",
-    "Acknowledge startup, enter MIDI, select track 1 and select the current ID 42 via the real NOTE SETUP chooser; set MODE ON, LOCK 127, LEN 16, SCAL 64, DENS 64. Open FUNC+SRC and capture chooser.",
-    "NO, SRC then AMP; capture main page.",
-    "FUNC+AMP with FUNC released; capture page 2."
+    "NO w200 MIDI w300 T1 w200 FUNC+SRC w400 DOWN w200 YES w400 -> png:turing-chooser.png",
+    "NO w200 T1 w200 FUNC+SRC w400 DOWN w200 YES w400 NO w300 AMP w300 encA+2 w300 encA+2 w300 encB+64 w300 -> png:turing-main.png (MODE ON, LOCK 127, LEN 16, SCAL 64, DENS 64)",
+    "FUNC+AMP w400 encA+1 w300 -> png:turing-scale.png (SCALE MAJ, ROOT C)",
+    "NO w200, end RAM trial (SIGINT rollback), restore Part 1 on A01 (working = saved), verify empty inventory"
   ],
-  "screenshots": {
-    "turing-chooser.png": "c23f9a903a6c86f94b21ab639167871131a83d944ef7b00a9843eb3c125e450e",
-    "turing-main.png": "01e9251c7fabee5eb13c518e73b3f49f7d0edafc266f6b253d6112e439fd9448",
-    "turing-scale.png": "1c2dcbe7d3717a3b74ebd328a08f1d05df2996abb3fb74178a49b108ab30e407"
+  "files": {
+    "turing-chooser.png": "5ae889dcb82d2a8cc4c586cd889a2264014258ab631f147e26c19d3960dcf047",
+    "turing-main.png": "8c406a4da1ce3d8e3ce8d3458b886f51339c9d2e85a440f538a7f4d1eed0c13b",
+    "turing-scale.png": "71073403d3ba7bd8fd9c544411c82e8c417eaf06c84f31089d769cbbc13fecaa"
   }
 }
