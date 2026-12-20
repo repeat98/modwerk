@@ -71,6 +71,7 @@
     ],
     "limitations": [
       "OS 1.40C on the Modwerk base with the sample-memory loan (ot_sample_memory), over USB only: card firmware cannot include it.",
+      "During a USB trial, PART shows KITS WAITING and stock Part switching is unavailable. Kits starts after Keep. Rolling back restores the previous controls.",
       "If PART or FUNC+PART shows KITS WAITING or KITS LOADING after MODULES LOADED, stop playback, wait a moment and try again.",
       "If two patterns share a Kit, use SAVE KIT on the pattern you edited before loading a different Kit on either pattern. Otherwise the first pattern can lose its unsaved sound.",
       "Borrows 331 pages (about 2 MB) of sample memory while installed: about 23 s less of 16-bit mono sample time. If the pool cannot spare them, PART shows KITS NO RAM and opens stock Parts.",
@@ -135,7 +136,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "MKII emulator on base 0.8.8. Checked PART during startup and after loading, low sample memory and a damaged library. Hardware checks for this build are pending.",
+    "summary": "MKII emulator on base 0.8.8. Checked PART during startup and after loading, low sample memory and a damaged library. This build has no physical hardware test.",
     "hardwareStatus": "untested",
     "evidenceRevision": "e39515311e23a259fefb00a38c5b73d47893db6a",
     "gates": [],

@@ -64,7 +64,7 @@ The base can show **MODULES LOADED** while Kits is still starting. PART (MKI FUN
 
 ## Compatibility and limitations
 
-- Kits starts working after Keep: while a Sync from the site is still a trial, the base keeps the sample memory and the project load for Kits until Keep.
+- During a USB trial, PART shows KITS WAITING and stock Part switching is unavailable. Kits starts after Keep. Rolling back restores the previous controls.
 
 - OS 1.40C on the Modwerk base with the sample-memory loan (`ot_sample_memory`), installed over USB. Card firmware cannot include it.
 - Kits borrows 331 pages of sample memory (2,033,664 bytes) while it is installed: about 23 s less of 16-bit mono sample time (11.5 s of stereo). When the sample pool cannot spare them, PART reports KITS NO RAM and opens stock Parts.

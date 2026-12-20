@@ -3,12 +3,12 @@
   "id": "kits",
   "version": "0.1.2-experimental",
   "approvedBy": "repeat98",
-  "approvedOn": "2026-12-09",
+  "approvedOn": "2026-12-20",
   "waived": [
     "chip-worst-case-cycles",
     "current-build-hardware"
   ],
-  "sourceSha256": "cc4df2ce81eb35a948d1b92729b5f5daf2c8e0edc3f9b466e5d707d741597aab",
-  "ownerStatement": "Approve Kits 0.1.2-experimental, including the automatic SYNC TO CARD, waiving chip-worst-case-cycles and current-build-hardware.",
-  "reason": "Kits 0.1.2-experimental (#2485) keeps Kits' edit pool with the project (kitsedit.work and kitsedit.strd, #2605, reported in #2439), runs stock's SYNC TO CARD itself after 5 s stopped without a key or turn so Kit names and saved Kits survive a power-off, and undoes a repeated PTN+FUNC+TRIG paste or clear only when nothing refilled stock's undo memory in between. The owner approved the automatic SYNC TO CARD stock-flow change in chat on 9 December 2026. On the owner's MKII, RAM twin 17abd3e0 of base 0.8.5, package 206aea06: a rename and five Kits with unsaved edits (one in the pool) came back byte for byte after a power cycle; with d8fae968, PROJECT > CHANGE and SAVE/RELOAD kept all five (TESTING.md). The undo fix ran in the emulator only. No static cycle count was made. The test procedure on base 0.8.6 runs on this exact package before the pull request is marked ready."
+  "sourceSha256": "e9c4fe7c47141ba44fde92d88645d5d2b9a343d9d17fefdad504d587ca9838a5",
+  "ownerStatement": "I approve both waivers for this exact Kits 0.1.2 build. Bring it live with the SAVE KIT warning please.",
+  "reason": "The owner approved chip-worst-case-cycles and current-build-hardware on 20 December 2026 for Kits 0.1.2-experimental in #2485, package SHA-256 3e2613e23a183e597638000a5dc4accc90de4ecd49b288c722a07c4f5bad2ea6. This build adds the PART startup guard to the edit pool, idle SYNC TO CARD and pattern undo changes. On base 0.8.8 in the emulator the startup guard kept stock Parts closed while loading. Five and eight preassigned Kits retained their edits after idle sync and a fresh emulator boot. The release notes warn players to use SAVE KIT before loading a different Kit on a pattern sharing an unsaved edit. This build has no worst-case event timing, stock benchmark, stress measurement or physical unit test. The MKII tests in TESTING.md cover earlier packages only."
 }

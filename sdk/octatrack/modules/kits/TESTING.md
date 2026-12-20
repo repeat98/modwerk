@@ -63,10 +63,36 @@ No restart was needed. Repeat on 0.1.2 using FUNC+PART and SAVE KIT on A01
 after the edit, confirming the same Kit and name. A01 then matched the edited
 Part byte for byte. This manual LOAD KIT issue remains open.
 
-**Qualification.** The no-unit test procedure stopped at step 1. The 9 December
-approval covers the previous source only. The new build lacks a worst-case cycle
-measurement, a stock comparison and a stress run. The direct emulator runs above
-are separate. The earlier hardware and gallery records below refer to older builds.
+**Idle sync and restart, 20 December.** Start on a copy of the card with
+A01 through A05 already assigned to Kits 1 through 5. Turn T1 SRC A by a
+different amount on each pattern and record each 6,322-byte working Part.
+Let idle sync finish and start a fresh emulator with the resulting card.
+All five working Parts matched on return. Repeat on A01 through A08, first
+with the 14-module set and then with Kits alone. All eight edits came back
+in both runs. Both checksums in `kitsedit.work` passed and its four pooled
+Parts, for Kits 1, 2, 4 and 6, matched their edited copies byte for byte.
+
+**Qualification, 20 December.** The owner approved this exact source
+(`e9c4fe7c47141ba44fde92d88645d5d2b9a343d9d17fefdad504d587ca9838a5`)
+with the SAVE KIT warning and waived `chip-worst-case-cycles` and
+`current-build-hardware`. There is no worst-case event timing, stock
+comparison, stress measurement or physical test for this package.
+The earlier hardware and gallery records below refer to older builds.
+
+**USB trial, 0.8.8 development twin `0710d272`.** The default cardless
+rehearsal passed steps 1–4 and failed step 5 on `part2 part1`. Its stock
+PART+RIGHT shortcut expects Part 2 to become active. Kits intercepts that
+key while it waits for sample memory. The stock RELOAD step backed out
+without selecting a row. The trial rolled back with no fault logged.
+
+The documented `--emulator-socket` form of `test:procedure -- kits --no-unit`
+passed steps 1–5 on the same package and twin, including a 20-second USB
+trial and rollback. In a separate emulator session, switching to stock
+Part 2 and back worked before the trial and after rollback. During the
+trial PART showed KITS WAITING and PART+RIGHT left Part 1 selected. The
+inventory and working and saved Part snapshots matched after rollback.
+The stock Part-switch sequence remains inapplicable during the trial.
+The saved-set checks above exercised Kits on the release base with a card.
 
 ## Kits 0.1.2-experimental on 18 December 2026
 
