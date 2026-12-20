@@ -86,6 +86,11 @@ def main():
             print(f"static: {loop_words(asm, 'sjpl')} cycles/sample with a repeat playing, "
                   f"{loop_words(asm, 'sjll')} listening (the per-sample loops' words)", flush=True)
             sig = G.noise(16 * BLOCKS, 0.7, 5)
+            # Include both active stream legs, with separate input and
+            # output halfwords in the synthetic dispatcher bank.
+            lane = asm.image(x={0x207: 0, 0x1000: 0,
+                                **{0x7fb1+4*k: 0x1000 for k in range(16)},
+                                **{0x7fb2+4*k: 0x1001 for k in range(16)}}, name="stream")
             cases = {"defaults": dict(knobs=R.DEFAULTS), "moving": dict(rows=moving(BLOCKS))}
             for m, name in enumerate(R.MODE_NAMES):
                 cases[f"dearest {name}"] = dict(knobs=V.knobs(R.DEAREST, mode=m))
@@ -94,7 +99,7 @@ def main():
                 for name, knobs in cases.items():
                     found = {}
                     for split in range(16):
-                        found[split] = G.run(asm, [G.Instance(sig, sig, **knobs)], split=split or None,
+                        found[split] = G.run(asm, [G.Instance(sig, sig, **knobs)], image=lane, split=split or None,
                                              pwords=[(0, 0x13, V.tempo(bpm))], tag="m").meter
                         if found[split] > worst[0]:
                             worst = (found[split], f"{name} at {bpm} BPM, split {split}")

@@ -47,7 +47,7 @@ MODULE = Module(
         Param(b"SEED", 0, 128, active=True, formatter=P,
               doc="the pattern: every value is another cycle of events and cards; the same seed always plays the same"),
         Param(b"DENS", 32, 128, active=True, formatter=P,
-              doc="how many of the 16 steps start a repeat: 0 none, 127 nearly all"),
+              doc="chance to start a repeat on a free step, from none to nearly every opportunity"),
         Param(b"SIZE", 3, 6, active=True, formatter=W, labels=_ref.SIZE_LABELS,
               doc="slice length at the tempo, 1/64 to 1/4: what one repeat replays"),
         Param(b"LEN", 0, 8, active=True, formatter=W, labels=_ref.LEN_LABELS,
@@ -67,7 +67,7 @@ MODULE = Module(
         Param(b"FILT", 64, 128, active=True, formatter=B,
               doc="a filter that closes repeat by repeat: left low-pass, right high-pass, centre open"),
         Param(b"SWAP", 16, 128, active=True, formatter=P,
-              doc="original modes pick older slices. In the STP modes choose 1 to 127 steps, or 0 for 16"),
+              doc="original modes pick older slices. In the STP modes turn F to choose 1 to 64 steps"),
     ),
     mode_slot=6,
     mode_views=tuple(ModeView(i, names={11: b"SWAP" if i < 3 else b"STPS"}) for i in range(6)),
@@ -80,9 +80,9 @@ MODULE = Module(
         r7_latch_slot=None,
         gate_label=None,
     ),
-    # The transport for the DSP: one halfword a frame through the base's stream (USB only: the package requires
+    # The transport for the DSP: one halfword each way through the base's stream (USB only: the package requires
     # the base's program areas).
-    linked=(Linked("scat_johnson", "modules/scat-johnson/stream.s", cpu="5475", dram=True),),
+    linked=(Linked("scat_johnson", "modules/scat-johnson/panel.s", cpu="5475", dram=True),),
     # 15,870 words from the FX2 slot's base, ending at +$3DFD: Sidechain Compressor's key window stays free.
     claims=Claims(stock_instance_buffer=True, buffer_words=_ref.R),
 
