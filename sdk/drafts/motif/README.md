@@ -23,7 +23,9 @@ Turn a few notes into an editable MIDI phrase. Start with a bass line, change th
 - **YES** applies just the change shown. If you started by pressing YES, the proposal is the next seed. Confirming advances it once.
 - **NO** cancels. On the movement page, press NO again to return to AMP. Changing pages or tracks also cancels.
 
-Keep turning for immediate changes while the track matches the last phrase Motif wrote. Editing a note, its velocity, length, timing or condition by hand brings the question back. Motif remembers one write per MIDI track in RAM. Reassigning Motif, reloading the module or writing to another pattern on that track means an existing phrase needs confirmation again.
+Keep turning for immediate changes while the track matches the last phrase Motif wrote. Editing a note, its velocity, length, timing or condition by hand brings the question back. Extending a pattern can also bring it back. For example, the Octatrack may fill the added steps with copies of your first 16 steps. Motif asks before replacing those copies.
+
+Motif remembers one write per MIDI track in RAM. Reassigning Motif, reloading the module or writing to another pattern on that track means an existing phrase needs confirmation again.
 
 Generation replaces note trigs, NOTE, VEL and LEN locks within the active length, plus timing and conditions on old and new notes. Swing, unrelated locks and steps beyond that length stay in place. The first generation after assignment sets the track NOTE to the chosen root in its octave and turns NOT2–4 off. Those defaults belong to the Part. Copy the pattern first if you want to keep both versions.
 
@@ -77,7 +79,19 @@ Jannik Aßfalg and the Octamod contributors. Adapted from the original MIDI work
 
 The receiving instrument makes the sound. Set its receive channel to CHAN in MIDI NOTE SETUP. The stock footer still says MIDI NOTE or MIDI ARPEGGIATOR. Check the six labels above it to see which controls are active.
 
-The [test notes](TESTING.md) cover the first-edit prompt on SRC and movement.
+| Double SRC | SRC | Hold a trig |
+| --- | --- | --- |
+| ![Set channel and select MOTIF](media/ot-setup.png) | ![Pitch and velocity](media/ot-src.png) | ![Change C3 to E3](media/ot-lock.png) |
+
+| First edit | NO | YES |
+| --- | --- | --- |
+| ![Propose density 10](media/ot-confirm.png) | ![Keep nine notes and the E3](media/ot-cancel.png) | ![Write ten notes with seed 1](media/ot-applied.png) |
+
+| AMP | Movement | Playing |
+| --- | --- | --- |
+| ![Set velocity, gate and repeats](media/ot-amp.png) | ![Vary later repeats](media/ot-movement.png) | ![Playing the second page](media/ot-playing.png) |
+
+[MKII capture details](media/capture.json) · [Display rights](media/LICENSE.md)
 
 ## Develop
 
