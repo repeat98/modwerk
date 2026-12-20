@@ -12070,7 +12070,7 @@
       "id": "synth",
       "key": "SYNTH MACHINE",
       "name": "FM Synth",
-      "version": "0.1.6-experimental",
+      "version": "0.1.7-experimental",
       "category": "machines",
       "source": {
         "repository": "https://github.com/sambanks/octabam",
@@ -12082,8 +12082,8 @@
         "steps": [
           "Open a disposable project with FM Synth firmware. Select an audio track, hold FUNC and press SRC, select FM SYNTH with UP/DOWN and press YES. No sample is required.",
           "Press SRC. Set RATO to 1 and turn INDX from 0 upwards to hear a sine tone acquire FM harmonics. PTCH transposes it; FINE tunes it in cents; FDBK adds feedback; DEC shortens the modulation envelope.",
-          "Place a trig and press PLAY. Press LFO to set VOIC to 2–4 and CHRD to a chord if wanted. AMP ATK/HOLD/REL shape the gain envelope; FUNC+AMP exposes LEG.",
-          "Press STOP twice to silence the voice. To return to a sample machine, hold FUNC and press SRC, select FLEX or STATIC and press YES; assign the desired sample in the normal way.",
+          "Place a trig and press PLAY. On AMP, set ATK for the onset, HOLD for the gate and REL for the fade. Try HOLD INF. Set VOIC and CHRD on LFO for chords. FUNC+AMP opens LEG.",
+          "Press STOP once while the pattern plays. A held FM note fades quickly. You can still play new notes while stopped. To return to samples, hold FUNC and press SRC, select FLEX or STATIC and press YES.",
           "For scales and glide, open PROJECT > CONTROL > SEQUENCER. Select SCALE, ROOT or GLIDE with UP/DOWN and turn LEVEL. SCALE OFF restores unquantized pitch."
         ],
         "screenshots": [
@@ -12110,7 +12110,7 @@
         "label": "Two-operator FM",
         "family": "Synth machines",
         "summary": "Two-operator FM with a dedicated track machine, one to four voices, chords and glide.",
-        "overview": "FM SYNTH plays one to four paraphonic voices through the track's AMP and effects. Version 0.1.6 is built for base 0.8.6 and rests while nothing in the project uses it.",
+        "overview": "FM SYNTH plays one to four paraphonic voices through the track's AMP and effects. Fast attacks soften on bass notes. STOP ends held notes, and silent tracks leave the FM render loop. Requires base 0.8.6 or later.",
         "highlights": [
           "Dedicated machine chooser entry; no sample required.",
           "Pitch, ratio, index, fine tuning, feedback and index decay on SRC.",
@@ -12120,8 +12120,8 @@
         "usage": [
           "Open a disposable project with FM Synth firmware. Select an audio track, hold FUNC and press SRC, select FM SYNTH with UP/DOWN and press YES. No sample is required.",
           "Press SRC. Set RATO to 1 and turn INDX from 0 upwards to hear a sine tone acquire FM harmonics. PTCH transposes it; FINE tunes it in cents; FDBK adds feedback; DEC shortens the modulation envelope.",
-          "Place a trig and press PLAY. Press LFO to set VOIC to 2–4 and CHRD to a chord if wanted. AMP ATK/HOLD/REL shape the gain envelope; FUNC+AMP exposes LEG.",
-          "Press STOP twice to silence the voice. To return to a sample machine, hold FUNC and press SRC, select FLEX or STATIC and press YES; assign the desired sample in the normal way."
+          "Place a trig and press PLAY. On AMP, set ATK for the onset, HOLD for the gate and REL for the fade. Try HOLD INF. Set VOIC and CHRD on LFO for chords. FUNC+AMP opens LEG.",
+          "Press STOP once while the pattern plays. A held FM note fades quickly. You can still play new notes while stopped. To return to samples, hold FUNC and press SRC, select FLEX or STATIC and press YES."
         ]
       },
       "controls": [
@@ -12264,7 +12264,7 @@
         "limitations": [
           "Parts store stock FLEX kind 1 plus FM/1 in unused NEIGHBOR control bytes. A stock build reads the track as FLEX; it does not synthesize FM. Choose stock explicitly before downgrading.",
           "LFO3 speed/depth become VOIC/CHRD; LFO3 depth is muted. ATK/HOLD/REL remain inherited stock AMP controls and drive the synth’s own envelope.",
-          "ATK 0 with a short HOLD or REL starts and stops each voice abruptly and can click; raise ATK a few steps or lengthen REL (#557).",
+          "At low pitches even ATK 0 allows a short fade-in to soften clicks (#557). A very short HOLD can release the note before it reaches full volume.",
           "LFO1/LFO2 destinations keep FLEX's names: STRT is RATO, LEN is INDX, RATE is FINE, RTRG is FDBK, RTIM is DEC (#589). Whether LFOs on them change the FM sound is not tested.",
           "The matching quantizer is bundled privately because the engine shares its mailbox and fixed scale accessor. Do not also select the public Scale Quantizer.",
           "Cannot combine with Analog BD or the public Scale Quantizer because their native hooks overlap. Compatible mixed builds have native/browser byte-parity evidence; mixed audio loads have not been stress-tested.",
@@ -12315,18 +12315,18 @@
           }
         },
         "cpuPrice": {
-          "value": 10,
+          "value": 12,
           "unit": "percent-of-frame",
           "measure": "machine-render",
           "tool": "npm run device -- do 'PLAY w2500 guard w6000 guard STOP'",
-          "date": "2026-12-09",
-          "conditions": "Octatrack MKII, OS 1.40C, development twin 2b383411 of base 0.8.6 (main a01c678bc), FM Synth 0.1.6 installed alone in rolled-back trials and read by npm run device:test, which sends these guard steps quiet and while it retriggers the track; the unit's project on pattern C02, Part 1, at 154 BPM, FM Synth on T1, then on T5, at its default sound. Over the runs of 9 December 2026 (TESTING.md) the frame interrupt's mean share rose by 5.0 to 8.4 points, the higher figures where the quiet reading was of a track that had not played yet (30.9 to 39.0 % on T1, 32.1 to 40.5 % on T5); priced 10. The builds read differ from the package that ships, 232db5f4, in the price byte only. Version 0.1.5 was priced 4 from 3.2 points on base 0.8 with a trig on every step; the two versions were not read on one pattern.",
+          "date": "2026-12-19",
+          "conditions": "Octatrack MKII, OS 1.40C, development twin 0710d272 of base 0.8.8, earlier FM Synth 0.1.7 build f3e9afa2 installed alone in rolled-back trials and read by npm run device:test (the test procedure's step 7) on the unit's project, pattern C02, Part 1, FM Synth on T1 then T5 at its default sound: one track added 10.2 points of mean frame time on T1 and 9.0 on T5 on 19 December 2026; the price is 12, as 0.1.6's 10 was set above its highest reading.",
           "source": "TESTING.md"
         }
       },
       "tests": {
         "report": "TESTING.md",
-        "summary": "0.1.6 is 0.1.5's source built for base 0.8.6, which owns FM Synth's 22 engine sites as hooks: 0.1.5 is refused there (loader refusal 9, reproduced on a 0.8.6 development twin on 9 December 2026). On the owner's MKII on that twin, package 232db5f4 (and builds that differ from it in the price byte only) passed device:test as a rolled-back trial: self-test, FM SYNTH on T1 and T5, twelve Part switches, no crash, stall or skipped track; a double press of the track key opened the machine list. Its CPU price is 10 % of a frame a track. The test procedure's unit steps passed, a 7-minute soak included. Its frame-cost curve on a medium pattern read first 14.2, each 4.2 points: alone it takes that pattern to 102 % of a frame, released under the owner's release-cost waiver. Not yet run: listening, MIDI, the Keep and a power cycle. A track that has played notes still keeps its cost while silent (#2030). TESTING.md gives the readings and open cases.",
+        "summary": "Build 843bae95 ran on the owner's Octatrack MKII in timed RAM trials on base 0.8.8 twin 0710d272. HOLD and REL at INF returned to idle after one STOP in mono and four voices. TESTING.md records the MAIN attack comparison, stale live SRC controls on first pick, USB stream muting and unqualified cases. No developer sign-off.",
         "hardwareStatus": "untested",
         "evidenceRevision": "73490ef77f36bf523bc28f2b385d62e331ec7c5c",
         "gates": [
@@ -12340,8 +12340,8 @@
             "steps": [
               "Open a disposable project with FM Synth firmware. Select an audio track, hold FUNC and press SRC, select FM SYNTH with UP/DOWN and press YES. No sample is required.",
               "Press SRC. Set RATO to 1 and turn INDX from 0 upwards to hear a sine tone acquire FM harmonics. PTCH transposes it; FINE tunes it in cents; FDBK adds feedback; DEC shortens the modulation envelope.",
-              "Place a trig and press PLAY. Press LFO to set VOIC to 2–4 and CHRD to a chord if wanted. AMP ATK/HOLD/REL shape the gain envelope; FUNC+AMP exposes LEG.",
-              "Press STOP twice to silence the voice. To return to a sample machine, hold FUNC and press SRC, select FLEX or STATIC and press YES; assign the desired sample in the normal way."
+              "Place a trig and press PLAY. On AMP, set ATK for the onset, HOLD for the gate and REL for the fade. Try HOLD INF. Set VOIC and CHRD on LFO for chords. FUNC+AMP opens LEG.",
+              "Press STOP once while the pattern plays. A held FM note fades quickly. You can still play new notes while stopped. To return to samples, hold FUNC and press SRC, select FLEX or STATIC and press YES."
             ]
           },
           "screenshots": [
@@ -21359,7 +21359,7 @@
       "id": "midi-scenes",
       "key": "MIDI SCENES",
       "name": "MIDI Scenes",
-      "version": "0.3.1-experimental",
+      "version": "0.3.2-experimental",
       "category": "scenes",
       "access": {
         "location": "MIDI track pages (NOTE, LFO, ARP, CTRL 1, CTRL 2) with SCENE A or SCENE B held",
@@ -21489,14 +21489,14 @@
           "unit": "percent-of-frame",
           "measure": "frame-interrupt",
           "tool": "npm run device:price -- --write",
-          "date": "2026-11-26",
-          "conditions": "MKII, OS 1.40C, development twin 8fd6d456 of base 0.8.1 (eb667962 with --dev); the owner's loaded project as the twin booted it (bank G, pattern 1), MIDI Scenes installed with no lock, MIDI channels as saved; base 8fd6d456; 3 readings of 8 s a state. Frame interrupt 28.5 % before, 28.5 % installed and used nowhere; CPU meter 43.6 % before, 43.9 % at rest. In use, 26 November: 16 scene locks on eight MIDI tracks (encoder A, scenes A and B) and the crossfader swept end to end every 250 ms while playing read 28.5 % of the frame, as with no module and with no lock (28.5, 28.6 %); no render skipped",
+          "date": "2026-12-19",
+          "conditions": "C01, Part 1; base development twin 0710d272 of base 0.8.8, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 44.4 % before, 44.4 % installed and used nowhere; CPU meter 60.3 % before, 60.2 % at rest.",
           "source": "evidence/cpu-price.json"
         }
       },
       "tests": {
         "report": "TESTING.md",
-        "summary": "MKII, base 0.7.4 development twin: installed as trials, hand-tested by the owner, CPU price +0.2 points at rest, in-use and stress runs with 480 locks alone and beside 14 modules, no skipped render, crash or stall. MIDI channels were off; save, reload and power cycle not tested.",
+        "summary": "MKII, base 0.8.8 development twin, 19 December 2026 (0.3.2): the test procedure passed (scripted pass, 120 s soak, Part switches, cost at rest +0 points of the frame), and the scene-mute fix was seen at the MIDI port: with both scenes muted the encoder sends its CC again. Earlier versions: MKII, base 0.7.4 development twin: installed as trials, hand-tested by the owner, in-use and stress runs with 480 locks alone and beside 14 modules, no skipped render, crash or stall. Save, reload and power cycle not tested.",
         "hardwareStatus": "untested",
         "evidenceRevision": "b2f7d26e59fd09ebee929835b8d10a3079f18afc",
         "gates": [],
@@ -21526,7 +21526,7 @@
           "path": "media/ot-scene-lock.png",
           "captureType": "hardware",
           "caption": "On a MIDI track, hold SCENE B and turn a knob to lock that value in the scene.",
-          "alt": "MIDI NOTE page of MIDI track 1 on pattern A01 with SCENE B held: NOTE E 3 and VEL 120 shown inverted as locked values, LEN 1/16.",
+          "alt": "MIDI NOTE page of MIDI track 1 on pattern C01 with SCENE B held: NOTE C 4 and VEL 120 shown inverted as locked values, LEN 1/16.",
           "credit": "Modwerk contributors (capture on the owner's MKII)",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
@@ -21534,16 +21534,16 @@
             "page": "MIDI NOTE page, SCENE B held",
             "shows": "location-and-controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.3.0-experimental",
-            "imageSha256": "41ba6b7bfa8d116843171cf07802a076f1094dc0e79b63fc221d569eaf8a4071",
-            "setup": "The owner's MKII over USB, 16 November 2026: a development twin of Modwerk base 0.7.4 (MAIN SHA-256 in imageSha256) booted from RAM, MIDI Scenes 0.3.0 installed as a 60-second trial (package SHA-256 f38ae755…), the owner's project on pattern A01, MIDI track 1, scene 1 on A and scene 9 on B, stopped transport. The unit's LCD framebuffer read over USB (npm run device session, png step), 256 x 128, two pixels a dot. The locks were cleared and the trial rolled back afterwards."
+            "moduleVersion": "0.3.2-experimental",
+            "imageSha256": "f34344f04cca88b163d6d361b65344e220e058fc86e8b1d6a8a2d17b133a6221",
+            "setup": "The owner's MKII over USB, 19 December 2026: development twin 0710d272 of Modwerk base 0.8.8 (MAIN SHA-256 in imageSha256) booted from RAM, MIDI Scenes 0.3.2 installed as a 7-minute trial (package SHA-256 27400f66…), the scratch project on pattern C01, MIDI track 1 on channel 7, scene 1 on A and scene 9 on B, stopped transport. The unit's LCD framebuffer read over USB (npm run device session, png step), 256 x 128, two pixels a dot. The locks were cleared and the trial rolled back afterwards."
           }
         },
         {
           "path": "media/ot-released.png",
           "captureType": "hardware",
           "caption": "Let go to see the Part's values again; the crossfader morphs between them and the scene.",
-          "alt": "MIDI NOTE page of MIDI track 1 on pattern A01 with no scene held: NOTE E 2, VEL 100, LEN 1/16.",
+          "alt": "MIDI NOTE page of MIDI track 1 on pattern C01 with no scene held: NOTE C 3, VEL 100, LEN 1/16.",
           "credit": "Modwerk contributors (capture on the owner's MKII)",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
@@ -21551,9 +21551,9 @@
             "page": "MIDI NOTE page",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.3.0-experimental",
-            "imageSha256": "41ba6b7bfa8d116843171cf07802a076f1094dc0e79b63fc221d569eaf8a4071",
-            "setup": "The owner's MKII over USB, 16 November 2026: a development twin of Modwerk base 0.7.4 (MAIN SHA-256 in imageSha256) booted from RAM, MIDI Scenes 0.3.0 installed as a 60-second trial (package SHA-256 f38ae755…), the owner's project on pattern A01, MIDI track 1, scene 1 on A and scene 9 on B, stopped transport. The unit's LCD framebuffer read over USB (npm run device session, png step), 256 x 128, two pixels a dot. The locks were cleared and the trial rolled back afterwards."
+            "moduleVersion": "0.3.2-experimental",
+            "imageSha256": "f34344f04cca88b163d6d361b65344e220e058fc86e8b1d6a8a2d17b133a6221",
+            "setup": "The owner's MKII over USB, 19 December 2026: development twin 0710d272 of Modwerk base 0.8.8 (MAIN SHA-256 in imageSha256) booted from RAM, MIDI Scenes 0.3.2 installed as a 7-minute trial (package SHA-256 27400f66…), the scratch project on pattern C01, MIDI track 1 on channel 7, scene 1 on A and scene 9 on B, stopped transport. The unit's LCD framebuffer read over USB (npm run device session, png step), 256 x 128, two pixels a dot. The locks were cleared and the trial rolled back afterwards."
           }
         }
       ]
