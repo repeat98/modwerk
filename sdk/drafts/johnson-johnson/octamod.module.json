@@ -1,0 +1,249 @@
+{
+  "schemaVersion": 2,
+  "id": "johnson-johnson",
+  "key": "JOHNSON JOHNSON",
+  "name": "Johnson Johnson",
+  "version": "0.1.0-experimental",
+  "category": "effects",
+  "author": {
+    "github": "repeat98",
+    "credits": [
+      "repeat98"
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "VOWEL",
+    "family": "Filter",
+    "summary": "Give a drum break or synth line a voice with seven seeded vowel patterns on FX2.",
+    "overview": "Three moving filter bands make the track talk. Follow the rhythm on FX2, or turn VOIC to GIBR to draw from twenty syllables.",
+    "highlights": [
+      "Seven mouths from WAH to GIBR",
+      "A repeatable step map from 1 to 64 steps"
+    ],
+    "usage": [
+      "Press FX2 and turn C to GIBR. Raise DENS to hear longer phrases."
+    ]
+  },
+  "controls": [
+    {
+      "name": "SEED",
+      "default": 11,
+      "count": 128,
+      "doc": "Recall one repeatable rhythm and its syllables.",
+      "labels": null
+    },
+    {
+      "name": "DENS",
+      "default": 44,
+      "count": 128,
+      "doc": "How many steps speak. Zero leaves the input untouched.",
+      "labels": null
+    },
+    {
+      "name": "VOIC",
+      "default": 0,
+      "count": 7,
+      "doc": "Choose a mouth. GIBR strings together twenty different vowel gestures.",
+      "labels": [
+        "WAH",
+        "YAY",
+        "WOW",
+        "MEOW",
+        "GULP",
+        "BABY",
+        "GIBR"
+      ]
+    },
+    {
+      "name": "MOVE",
+      "default": 64,
+      "count": 128,
+      "doc": "Turn left to stretch out the movement, right to say it early in the step.",
+      "labels": null
+    },
+    {
+      "name": "MTH",
+      "default": 64,
+      "count": 128,
+      "doc": "Mouth opening. Raise the first vowel band to open up the sound.",
+      "labels": null
+    },
+    {
+      "name": "MIX",
+      "default": 86,
+      "count": 128,
+      "doc": "Blend the voice into selected steps. Zero passes the original stereo audio.",
+      "labels": null
+    },
+    {
+      "name": "MODE",
+      "default": 1,
+      "count": 3,
+      "doc": "EVEN spaces hits, RAND scatters them and FILL favours the end of the cycle.",
+      "labels": [
+        "EVEN",
+        "RAND",
+        "FILL"
+      ]
+    },
+    {
+      "name": "VARY",
+      "default": 0,
+      "count": 128,
+      "doc": "Invite other voices into the pattern. In GIBR, vary the size of each syllable.",
+      "labels": null
+    },
+    {
+      "name": "SIZE",
+      "default": 64,
+      "count": 128,
+      "doc": "Turn left for a tiny mouth, right for a deeper voice.",
+      "labels": null
+    },
+    {
+      "name": "RES",
+      "default": 64,
+      "count": 128,
+      "doc": "Sharpen the three vowel peaks.",
+      "labels": null
+    },
+    {
+      "name": "GATE",
+      "default": 127,
+      "count": 128,
+      "doc": "How much of a selected step speaks before the original sound returns.",
+      "labels": null
+    },
+    {
+      "name": "STPS",
+      "default": 15,
+      "count": 64,
+      "doc": "Cycle length from 1 to 64 track steps. PLAY starts again at the first one.",
+      "labels": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16",
+        "17",
+        "18",
+        "19",
+        "20",
+        "21",
+        "22",
+        "23",
+        "24",
+        "25",
+        "26",
+        "27",
+        "28",
+        "29",
+        "30",
+        "31",
+        "32",
+        "33",
+        "34",
+        "35",
+        "36",
+        "37",
+        "38",
+        "39",
+        "40",
+        "41",
+        "42",
+        "43",
+        "44",
+        "45",
+        "46",
+        "47",
+        "48",
+        "49",
+        "50",
+        "51",
+        "52",
+        "53",
+        "54",
+        "55",
+        "56",
+        "57",
+        "58",
+        "59",
+        "60",
+        "61",
+        "62",
+        "63",
+        "64"
+      ]
+    }
+  ],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "FX2",
+    "conflicts": [],
+    "uiClaims": [],
+    "limitations": [
+      "Wet audio is the mono sum. The original stereo signal passes between gestures.",
+      "Uses one stream lane per active slot. Without a lane, the track stays dry.",
+      "The map shows Part values before locks and modulation."
+    ],
+    "effectId": 10
+  },
+  "resources": {
+    "recorded": "Not measured",
+    "storage": {
+      "label": "Storage",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "CPU / DSP load",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "The host tests exercise the grid, seven voices, step map and both DSP cores. See TESTING.md for hardware coverage.",
+    "hardwareStatus": "untested",
+    "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
+    "gates": [
+      "Worst-case cycles under parameter modulation and maximum load",
+      "Exact memory region and maximum-instance totals",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ]
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Original vowel effect by Jannik Aßfalg. Grid, map and placement adapted from his MIT-licensed Dub Johnson and Scat Johnson. No firmware, extracted tables or samples."
+  },
+  "media": [],
+  "access": {
+    "location": "Audio track FX2",
+    "steps": [
+      "Hold FUNC and press FX2. Turn LEVEL to JOHNSON X2 and press YES.",
+      "Press FX2 to follow the pattern. Turn C to choose a voice."
+    ],
+    "screenshots": []
+  }
+}
