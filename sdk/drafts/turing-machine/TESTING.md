@@ -33,11 +33,20 @@ observation on 20 December 2026, on Linux with no OS file, emulator or unit.
   The nearest are `ev_project_load` 0x400866cc, `ev_project_write` 0x400888aa,
   `ev_project_defaults` 0x40025ac2, Play Modes 0x400866d4/0x400888b2 and
   Track Solo 0x400866c4. `modules:compat -- --with turing-machine` is green.
-- Turing cannot take the base's project events: `ev_project_defaults`,
-  `_load`, `_line` and `_write` are single-taker `take` hooks ("the first
-  record that claims the call takes it"), already taken by Scale Quantizer (50)
-  and FM Synth (40). A project hook where every handler runs would be base work
-  in its own owner-reviewed pull request (`hooks.s:67-71`).
+- Turing does not use the base's project events, though it could:
+  `ev_project_defaults`, `_load`, `_line` and `_write` are `take` hooks whose
+  dispatcher (`runtime_events.s`, e.g. 0x40025ac2) calls each record's claim in
+  order and stops at the first that returns nonzero. A record that does its
+  work inside the claim and returns 0 passes the call on to later records and
+  to stock. Track Trig Mode does this at order 30 (`runtime.json`;
+  `trigmode.s:190-271`), ahead of FM Synth (40) and Scale Quantizer (50), which
+  take every call, and its line reader claims only its own `#TRIG_MODES=`
+  line. Turing could read and write its project lines the same way at an order
+  below 40. It keeps its five guarded project detours instead, which overlap
+  no event site (above). Moving them onto the events changes module code and
+  needs its own unit pass, so it is a follow-up, not part of this one. The
+  comment at `hooks.s:67-71` (shared project hooks need a base change) predates
+  that pattern and is left as it is with the module code.
 - Two departures from `docs/module-guides/midi-usb.md`'s generator model are
   documented in README.md and left for an owner decision, because changing
   either changes what the musician plays. (a) The guide's generator writes
@@ -90,7 +99,7 @@ and the 0.8.8 package build were not run here.
 | `test_runtime.py` | PASS, 17 tests (linked package under Unicorn) |
 | `test_port.py` | PASS, 1 test; the oracle test skipped: `TURING_REFERENCE_DIR` (the read-only turing-arpgen checkout) is not on this computer |
 | `test_import.py`, `test_generator_id.py` | PASS, 1 test each |
-| `test_midi_flood.py` | PASS, 6 tests; and a full 10 s run of `midi_flood.py` through the bridge's own `answer` with a fake port: 10,400 messages, 1040/s, no line error |
+| `test_midi_flood.py` | PASS, 22 tests, both `python3 -B -m unittest -v sdk/drafts/turing-machine/test_midi_flood.py` and `python3 -B sdk/drafts/turing-machine/test_midi_flood.py -v`: schedule (polyphony to six, five notes held at STOP, real Part changes from A01), input checks, the listener, every `judge` failure, refused lines, bridge hang-up and abort teardown; and a full 10 s run of `midi_flood.py` through the bridge's own `answer` with a fake port: 10,400 messages, 1040/s, no line error |
 | `module:doctor -- --draft turing-machine` | exit 0; every experimental line green, host tests 5 files pass (the oracle skip above); the `○` lines (catalog entry, sleeve, CPU price, module rules, packages, USB package, fingerprint) are release-only |
 | `npm run check` | every step passes, `sdk:check` included, except one Vitest test: `module-doctor.test.mjs` "finds every catalog module…", because `modules:check` against this fork's `origin/main` counts upstream's Improved FLTR and Silent Pad Trig as new and asks for their `test:procedure` records. That comes from the upstream 0.8.8 merge already on the branch (`182d74a8d`), not from Turing, and should clear once the fork's `main` carries upstream's. Run with `GIT_CONFIG_GLOBAL` set to a plain file: this VM's global `core.fsmonitor` and commit signing made every test that builds a scratch Git repository time out |
 
@@ -101,7 +110,7 @@ main volume down, DIN MIDI unplugged (clock from one source only). Record
 the result of every step, or "not tested", under a dated heading here; a
 step's failure ends the run. Never Keep a build whose trial failed.
 
-0. **Build and identify.** `python3.11 -B sdk/drafts/turing-machine/generate.py --check`,
+0. **Build and identify.** `python3 -B sdk/drafts/turing-machine/generate.py --check` (Python 3.12 or later, as `scripts/python.mjs` requires),
    then `npm run module:dev -- turing-machine --build-only --out /private/turing-0.8.8.mwrm`,
    and `shasum -a 256 /private/turing-0.8.8.mwrm`. Record the SHA-256 and
    the base identity the unit reports (`577e1747…`).
@@ -114,12 +123,20 @@ step's failure ends the run. Never Keep a build whose trial failed.
 2. **10 s MIDI flood** (MODULE_PERFORMANCE.md, a stress run). On the
    computer the unit is plugged into: `python -B scripts/octatrack-midi-bridge.py`,
    then `python3 -B sdk/drafts/turing-machine/midi_flood.py --pc-channel 11 --listen Octatrack --log /private/flood-088.json`
-   (`--dry-run` shows the schedule first). It sends START, clock at 240 BPM,
-   about 1040 note, CC and clock messages a second for 10 s, STOP at 5 s and
-   START at 5.5 s, program changes to A01/A02 (Parts 1 and 2) at 3 s and 7 s,
-   and a final STOP. **Pass:** the script prints PASS for the whole schedule
-   acknowledged, 10 s and 1040/s, and no stuck note after the final STOP and
-   its 2 s tail. On the unit, the screen and keys keep responding throughout,
+   (`--dry-run` shows the schedule first). Start on A01. It sends START, clock
+   at 240 BPM, about 1040 note, CC and clock messages a second for 10 s with up
+   to six notes held at once, STOP at 5 s with notes still held and START at
+   5.5 s, a program change to A02 (Part 2) at 3 s and back to A01 (Part 1) at
+   7 s, and a final STOP. `--listen` reads the unit's MIDI output on the port
+   named like Octatrack (or a lone `USB MIDI Device`, as the bridge does).
+   T1's notes must reach the port you name: if they leave by DIN only, name
+   the computer's DIN input with `--listen` instead.
+   **Pass:** the script prints PASS for every line: run completed, whole
+   schedule acknowledged, 10 s, 1040/s, note-ons heard from the unit, and no
+   stuck note after the final STOP and its 2 s tail. If it hears no note-on,
+   the stuck-note check measured nothing: record it as not tested, not passed.
+   A run cut short sends STOP and closes its open notes itself; record it as
+   failed. On the unit, the screen and keys keep responding throughout,
    T1 plays Turing's phrase again after each program change, there is no
    restart or crash popup, and PROJ > MODWERK > MODULES still lists TURING.
    Record any dropped messages (`sent` versus the schedule) and their cause.
@@ -144,9 +161,15 @@ step's failure ends the run. Never Keep a build whose trial failed.
 6. **Restore.** Remove Turing (a site Sync without it), power-cycle, and
    check that the project still opens and plays on stock trigs.
 7. **Record.** Paste each result here with the date, model, base identity and
-   package SHA-256. For a release record, `npm run module:qualify -- turing-machine --draft --procedure DIR --base 0.8.8`
-   drafts `tests.qualification` from the procedure's measurements; only then
-   does `tests.hardwareStatus` change from `untested`.
+   package SHA-256. A release record needs more than this checklist, so plan
+   it before the unit run rather than repeating the run:
+   `npm run test:procedure -- turing-machine --package /private/turing-0.8.8.mwrm --out DIR --price-base "…"`
+   writes `DIR/procedure.json` (and its `device:price` readings), `npm run perf:audit`
+   writes `evidence/performance.json`, and then
+   `npm run module:qualify -- turing-machine --draft --procedure DIR --base "Modwerk base 0.8.8 (577e1747…), MKII, OS 1.40C"`
+   drafts `tests.qualification` from them. `--base` is the descriptive text
+   `device:price --base` takes. Only then does `tests.hardwareStatus` change
+   from `untested`.
 
 # Historical Turing Machine 0.5.2-experimental — review round 1, Modwerk 0.8.6
 
