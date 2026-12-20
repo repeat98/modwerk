@@ -1,3 +1,84 @@
+# Johnson Johnson 0.1.1-experimental
+
+## DICE decimator
+
+The report was crackling and severely crushed slices when DICE chose decimation. On 20 December 2026 the stock-free build from `d790a67752c4d23cb4e4e9eb1c0189e3df5ff1a1` produced a module for both inserts. The public-format package for the procedure has SHA-256 `038341ceed6f5f6ef60cba2e3263cc2d3420c5401fd3681841e98b00a5773fb4`. The private package `9961ff3a` has the plain loader header. Only the public-format package is intended for qualification.
+
+```sh
+npm run test:procedure -- johnson-johnson --published --no-emulator --soak-seconds 60 --soak-pc-channel 11 --scene 'MKII 1.40C, bank C Part 1, C02 empty, C01 medium, T1 T3 T6 T7 FX2' --price-base d324c269b61c1a20
+```
+
+The DICE choice is unchanged. P4 and P5 could quantize an entire quiet event to zero interspersed with abrupt, loud jumps on peaks. The longest P6 hold could reach 155 samples. DICE now keeps a six-bit minimum and limits the sample interval to 20. The input before sampling and the output after it are smoothed according to the original quantization step, longer holds and high effective MOVE. The maximum stored countdown on entry from direct DECI is 19 additional samples. A zero held sample can clear a rounding residue up to five counts. No control, timing, slot or stream changes.
+
+### Host results
+
+Run `python3 -B test_dice.py`, `python3 -B verify.py` and `python3 -B perf.py` from this folder. The first uses seed 11, step 14, EVEN, DENS and MIX 127. The source is assembled with its own tables and synthetic stream input.
+
+| Case | Check and result |
+| --- | --- |
+| Quiet input | At 10% peak, 220 Hz, MOVE 64, the old P4 and P5 returned silence. All seven now give RMS between 0.064 and 0.071 of full scale on the longest hold phase. Direct 2BIT still returns silence at that level. |
+| Long holds | On a 75% peak 440 Hz tone at maximum MOVE, P6's largest settled one-sample jump fell from 0.789 to 0.078 of full scale. Both cores matched, including a split after one sample. |
+| Abrupt attack | High MOVE, short initial holds on P6 and P7, ±80% square. Largest one-sample changes below 20%. |
+| Live TYPE edit | Switch P6 DECI to DICE after 16 samples. By sample 128 the output fell below 0.1% instead of retaining a loud sample. A long hold followed by silence reached exact zero for both polarities. |
+| Other sounds | 224 stereo comparisons to 0.1.0 matched exactly across the four direct types, all seven programs, four phases and both cores with different depths and splits. The original DICE assignment and all 49,920 placement checks passed. |
+| Musical comparison | Original preview loop, same gain and a synthetic 120 BPM timeline. In repeats of the isolated DICE decimation pick, P5 at MOVE 76 cut the biggest sample jump from 0.531 to 0.269, P6 at MOVE 102 from 0.496 to 0.161. This is a host render. |
+
+Another comparison took 84 windows of 4,096 samples from the preview loop at seed 11, EVEN, DENS and MIX 127, step 14. With NumPy default_rng(108), each window drew a phase from 0 to 32,767, a random start in the two-second bar, gain from 0.12, 0.25, 0.5 or 1, then MOVE, BEND and VARY from 0 to 127. Program cycled through all seven and split position through 1 to 15. The median largest single-sample jump fell from 0.118 to 0.045 of full scale. Of the 72 previously audible windows, 57 had a smaller maximum jump and 15 stayed level. The remaining 12 were silent on the old version and audible on the new one. The two cores agreed on every window with no guard or register failures.
+
+### Audio checks
+
+The [0.1.1 test preview](https://github.com/repeat98/modwerk/blob/e2896d1b53a1eceb7215887ea50b77f94085d494/sdk/octatrack/modules/johnson-johnson/media/audio-preview.json) used the same original two-second loop and the current DSP. The two DICE bars at 18 and 20 seconds changed. At 192 kbit/s the decoded MP3 peaked at −3.35 dBFS with no clipped samples.
+
+For the signal audit, render the plan from `npm run fx:audit -- plan DIR` with `G.render_fx_audit` from `verify.py`, `knobs(TYPE=4,VOIC=4,DENS=127,MOVE=127,MIX=127,MODE=0)` and `asm.image(extra=TABLE,x=stream(13,6144))`. Compare using `npm run fx:audit -- check DIR RENDERS`.
+
+On that P5 DICE hit, the DC under a tone fell from −34.0 to −60.5 dBFS at 1.5 s for −60 dBFS input bias. The idle test ended at digital silence, with no samples on the rails in the tone tests. All eight tones still exceed the default −60 dBc aliasing threshold. Folding is part of the rate reduction. The worst ratio fell from +57.2 to +30.7 dBc on the −12 dBFS, 9.1 kHz input, whose remaining fundamental is −84.9 dBFS. The ratio alone is sensitive to attenuation of that fundamental.
+
+### Resources
+
+The host measured a peak of 247.3 instructions per sample in DICE choosing SHFT over silence, still within the 255 reserved. The DICE decimator measured at most 121.7 across P4–P6, all 16 split cases and both cores. The eight-track stress run reached 987.5 and 956.1 with zero guard or register failures. The previous stress recipe and ColdFire accounting below still apply.
+
+The 1,103 code words include loops of 122, 14 and 281, a dry mixer of 18 and an interpolation helper of 20. The largest loop with the mixer and two interpolations spans 339. The 54-word decimator arm excludes the longer FM and SHFT paths, so at least 52 words are mutually exclusive. This leaves 287 per sample. The other 648 words plus two hashes, three coefficient lookups, 32 init writes and two clears fit in 800 per call. This gives 16 × 287 + 2 × 800 = 6,192 per split block, 49,536 of 49,920 for eight on a core. This conservative model excludes stalls.
+
+Each DSP core shares 1,103 + 1,069 = 2,172 program words, 6,516 bytes. Both together, the unchanged 9,268 byte ColdFire image, 304 bytes of stack allowance and 32 X words per insert across eight inserts total 23,372 bytes. No Y delay line. The input history reuses private X state. The controller and tables are unchanged.
+
+### Release tests on the Octatrack
+
+On 20 December 2026 the MKII ran OS 1.40C, Modwerk 0.8.10 development base `d324c269b61c1a20` in RAM. The procedure used clean revision `e2896d1b53a1eceb7215887ea50b77f94085d494` and the public package `038341ce` above. A separate `npm run octatrack:module-packages -- --check` rebuilt the same bytes. The old project settings still address the same 12 parameters in both slots. No change to persistent storage or the seed map. The intentional sound correction is limited to the decimated hits in DICE.
+
+| Step | Result |
+| --- | --- |
+| 1–4 | Procedure doctor, 88 active Octatrack modules, all 3,828 pairs and the full set, package identity and the cost model passed. |
+| 5 | Optional rehearsal omitted. Separate UI rehearsal on the same MAIN image and package using the MKII emulator without DSP audio. The four published captures were taken on hardware. The emulator with DSP did not acknowledge the upload. The UI session closed before its rollback was confirmed. Neither run counts as hardware evidence. |
+| 6 | Left the modified Part on E01 intact and tested on the clean C02 Part 1. Stopped, T4 focused, T1, T5 and T6 muted. |
+| 7 | The self-test passed, 1/1 intact and running. T1 and T5 FX2 were admitted in 172 and 114 ms. With the effect on all eight tracks, CPU reached 58.7% and the DSP peaks were 59.8% and 62.3%. All 12 Part switches ran their expected effects within three seconds. The inventory matched after rollback. |
+| 8 | Seed 708807225. The soak passed 1,200 operations in 62 seconds with a CPU peak of 52.4%. No MIDI program change was observed on channel 11. |
+| 9 | Replacing DELAY on T1 FX2 on C01 added 0.7 points to the mean frame interrupt. The CPU meter was 1 point lower. With no active instance the changes were 0 and +0.2. The longest frames at 0–4 instances measured 89.2%, 89.6%, 92.3%, 91.1% and 92.5%. Empty and medium admission reached 77.0% and 91.2% with zero drops or stalls. See the [price](evidence/cpu-price.json) and [frame cost](evidence/frame-cost.json). |
+| 10 | Back on C02 with the saved Part bytes, mutes, T4 focus and initial development inventory. Steps 1–10 took 504 seconds. |
+| 11 | A separate timed panel trial tested both slots on T2 and T7. The hardware screenshots in the gallery show the T2 pages. See below. |
+| 12 | No fresh listening verdict on this version. The author's previous hands-on report describes an earlier build. |
+
+| Case | Risk | How run | Result |
+| --- | --- | --- | --- |
+| Different cycle lengths | Cross-talk between slots | T2 FX1 GIBR with negative ENV and 15 steps, FX2 DICE with 64 | Both playheads and lengths visible separately. |
+| Harsh settings | Lost hits, overload or state leakage | Turn P7 through P4 on T2 FX2, raise MOVE, DENS and MIX to their maxima, change MODE, BEND, GATE and VARY. Play P5 and P6 again. | The controls and grid tracked the edits. No skipped render. The signal comparisons above are offline. |
+| Live TYPE edit on the other core | A long hold persists | T7 FX1 DICE with a different seed, FX2 8BIT at maximum HOLD into DICE P6 during playback | Both T2 slots retained their programs, settings and grid lengths. |
+| Pattern change | Missing slots or skipped renders | Play all four inserts on C01, return to C02 | All four selections held. Longest frame observed 92.2%, no skips. The first cumulative late-entry read showed two waits. Subsequent windows read zero, including the live TYPE change. |
+| Audio capture | Clicks, skipped blocks | Try a four-second MAIN and CUE USB capture | The recorder reported Octatrack not found. Hardware audio, timing by ear, scene sound and recording are unverified. |
+
+The timed 183-second panel test logged 4,274 cumulative USB refusals and no new crash, stall, freeze or skipped track. After rollback C02 Part 1 matched the saved copy.
+
+### Saved install and removal
+
+```sh
+npm run device:qualify -- --writes-ok --testing-entry run.md public/octatrack-modules/johnson-johnson/0.1.1-experimental.mwrm
+```
+
+The same MKII, base and package passed. T1 and T5 FX2 were admitted in 172 and 115 ms. Their peaks were 41.9% and 46.1%. All eight playing reached 62.3% CPU with DSP peaks of 65.2% and 67.3%. All 12 Part switches ran the expected effects within three seconds. Uninstall passed, leaving the development inventory and saved set empty.
+
+The scratch Part was clean after reload. We returned to E01 and compared all four working and saved Part digests, the selected Part, track and mute settings to the starting record. They matched, including the unsaved edits. After returning to the 0.8.10 release base `0541c8f4461502ac` in RAM, the 23 backed-up modules were restored in order. The base, whole-set digest and every handle matched the start. The unit reported 23 saved, 23 live and nothing missing. No project save and reload, hardware reboot with the patch installed, forced crash or physical listening verdict.
+
+---
+
 # Johnson Johnson 0.1.0-experimental
 
 ## Build used for the listening trials
@@ -34,7 +115,7 @@ From this folder run `python3 -B generate.py --check`, `python3 -B verify.py` an
 - All seven voices produced distinct renders. A held phase across 64 positions produced 18 different GIBR outputs from the 20-entry vocabulary. The comparison also checks VARY, split triggers, parameter fractions and both DSPs under automation.
 - Each of the four effects produced seven distinct programs. The five TYPE positions passed the stereo dry, MIX zero, missing lane and silent source checks. Each of the 12 changes between effects matched a fade to silence followed by a clean start after 176 samples, at full mix and with 16-sample blocks.
 - At 32 positions in EVEN with DENS 127, DICE matched a separate effect render at every hit. Repeating each position gave the same output. All four effects appeared. The envelope matched the target within 0.000001 at 256 points over GATE 0, 15, 63 and 127 and eight settings of ENV.
-- A second offline render used an original drum loop at 120 BPM. The reference for the chosen sound was an 18-second render of the same effects. After correcting the idle tail, a rerender of that comparison was byte-identical. The module preview adds two GIBR bars and ends with DICE at MIX 127. The [preview recipe](media/audio-preview.json) records the source and settings. After decoding, the peak was −3.20 dBFS with zero clipped samples.
+- A second offline render used an original drum loop at 120 BPM. The reference for the chosen sound was an 18-second render of the same effects. After correcting the idle tail, a rerender of that comparison was byte-identical. The 0.1.0 test preview added two GIBR bars and ended with DICE at MIX 127. The [original preview recipe](https://github.com/repeat98/modwerk/blob/772fa344fed2dfcbb671ea5d7a74a12679793e01/sdk/octatrack/modules/johnson-johnson/media/audio-preview.json) records the source and settings. After decoding, the peak was −3.20 dBFS with zero clipped samples.
 - A separate check across all seven DICE programs repeated the same assignments at the default hits for SEED 11. In order they were VOWL, SHFT, FM, FM, SHFT, DECI and FM. D, E, ENV, and VARY each changed at least one render of every effect.
 - At MIX 96 the gaps were stereo dry, at 104 three quarters, at 112 half, at 120 one quarter and at 127 silent. At 127 all five settings isolated the mono wet output on hits and muted the gaps and closed gates. With no lane or a stopped transport each returned dry from fresh state. Checks against the earlier build covered 40 stereo VOWL renders with ENV at centre at MIX 0, 1, 44, 86 and 96. These matched the MIX prototype exactly.
 - The two-slot audio check passed the output of a 15-step GIBR instance through a 16-step 4BIT instance for three bars. The changed steps recurred at their respective cycle lengths.

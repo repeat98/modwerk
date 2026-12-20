@@ -2,7 +2,7 @@
 
 ## Audio preview
 
-Jannik Aßfalg (@repeat98), MIT, see the module [licence](../LICENSE). The drum and bass loop uses original oscillators and noise. The preview contains no samples from a pack, firmware, stock code or project recordings.
+Loose Change by Jannik Aßfalg (@repeat98), MIT. See the [module licence](../LICENSE). The beat uses original oscillators and synthesized noise. The preview runs the module DSP offline and contains no third-party samples or firmware audio.
 
 ## Screenshots
 

@@ -3,7 +3,7 @@
   "id": "johnson-johnson",
   "key": "JOHNSON JOHNSON",
   "name": "Johnson Johnson",
-  "version": "0.1.0-experimental",
+  "version": "0.1.1-experimental",
   "category": "effects",
   "author": {
     "github": "repeat98",
@@ -211,11 +211,11 @@
     "recorded": "2026-12-20",
     "storage": {
       "label": "DSP program / state",
-      "display": "2077 words / 32-word state",
+      "display": "2172 words / 32-word state",
       "value": null,
       "unit": "see display",
       "method": "static",
-      "conditions": "Each core shares 2,077 words of program and tables. Each insert takes 32 X words and no Y delay line. The ColdFire payload is 9,268 bytes.",
+      "conditions": "Each core shares 2,172 words of program and tables. Each insert takes 32 X words and no Y delay line. The ColdFire payload is 9,268 bytes.",
       "source": "TESTING.md"
     },
     "processing": {
@@ -228,20 +228,20 @@
       "source": "evidence/performance.json"
     },
     "cpuPrice": {
-      "value": 1.1,
+      "value": 0.7,
       "unit": "percent-of-frame",
       "measure": "frame-interrupt",
       "tool": "npm run device:price -- --write",
       "date": "2026-12-20",
-      "conditions": "MKII 1.40C, bank C Part 1, C02 empty, C01 medium, T1 T3 T6 T7 FX2; base c958a69785bc82e2; 3 readings of 8 s a state. Frame interrupt 43.5 % before, 43.5 % installed and used nowhere, 44.6 % on T1 FX2; CPU meter 60 % before, 60 % at rest, 62.9 % in use.",
+      "conditions": "MKII 1.40C, bank C Part 1, C02 empty, C01 medium, T1 T3 T6 T7 FX2; base d324c269b61c1a20; 3 readings of 8 s a state. Frame interrupt 49.6 % before, 49.6 % installed and used nowhere, 50.3 % on T1 FX2; CPU meter 68.1 % before, 68.3 % at rest, 67.1 % in use.",
       "source": "evidence/cpu-price.json"
     },
     "impact": {
-      "conditions": "Octatrack MKII, 1.40C, development base c958a69785bc82e2. One instance on T1 FX2 replacing DELAY on C01. The DSP peak comes from the host with all controls moving.",
+      "conditions": "Octatrack MKII, 1.40C, development base d324c269b61c1a20. One instance on T1 FX2 replacing DELAY on C01. The DSP peak comes from the host with all controls moving.",
       "cpu": {
         "level": "low",
         "basis": "measured-comparison",
-        "rationale": "With one instance on T1 FX2, mean interrupt use rose by 1.1 points and CPU by 2.9. The unused module added no measurable change.",
+        "rationale": "One instance on T1 FX2 added 0.7 points to the mean frame interrupt. The CPU meter read 1 point lower. With no active instance the changes were 0 and +0.2 respectively.",
         "source": "evidence/cpu-price.json"
       },
       "dsp": {
@@ -253,38 +253,38 @@
       "memory": {
         "level": "moderate",
         "basis": "source-estimate",
-        "rationale": "Each active DSP shares 6,231 bytes of program and tables. Each insert uses 96 bytes of X memory. The controller adds 9,268 bytes and borrows up to 304 stack bytes.",
+        "rationale": "Each active DSP shares 6,516 bytes of program and tables. Each insert uses 96 bytes of X memory. The controller adds 9,268 bytes and borrows up to 304 stack bytes.",
         "source": "TESTING.md"
       }
     }
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Eight simultaneous tracks, 12 Part switches, two independent slots on each core and a 1,200-operation MIDI soak ran on the MKII. Saved installation and removal passed. The author played the preceding build. No project reload or physical restart with this release has been verified.",
+    "summary": "The MKII ran eight tracks, 12 Part switches, two independent inserts on each DSP core and a 1,200-operation soak. DICE kept all 84 test slices audible in the offline comparison. Saved installation and removal passed. Project reload and physical reboot remain unverified.",
     "hardwareStatus": "reported",
     "gates": [
       "Worst-case cycles under parameter modulation and maximum load",
       "Exact memory region and maximum-instance totals",
       "Owner-reviewed real-hardware evidence with actual coverage and limitations"
     ],
-    "evidenceRevision": "cbdbcc84710349ed78c087f997e3fb4f3ce40739",
+    "evidenceRevision": "e2896d1b53a1eceb7215887ea50b77f94085d494",
     "qualification": {
-      "moduleVersion": "0.1.0-experimental",
-      "sourceSha256": "cabaac2cfe314842809e1eac2672fa428680c4cf496d8e073b91ff731a6931f9",
+      "moduleVersion": "0.1.1-experimental",
+      "sourceSha256": "c24d2094d0be63cdfe6b73704e68c42e6eeec67684d7223a47c5636c15a9728d",
       "cycles": [
         {
           "processor": "dsp",
-          "worstCase": 6112,
-          "maxConfiguration": 48896,
+          "worstCase": 6192,
+          "maxConfiguration": 49536,
           "maxInstances": 8,
           "budget": 49920,
           "unit": "cycles/block",
           "method": "static",
           "conditions": {
-            "parameterExtremes": "The static word-count model allows 287 per sample plus 760 for each of two calls, including both resets and helper calls. All TYPE, ENV and GATE settings use these paths.",
+            "parameterExtremes": "The static word-count model allows 287 per sample plus 800 for each of two calls, including both resets and helper calls. This covers all TYPE, ENV and GATE settings, including the DICE hold limit and smoothing.",
             "parameterModulation": "The same twelve parameter words carry locks, LFOs, scene changes and CC edits. The host moved all twelve at once, with jumps every 37 blocks and splits at samples 1 through 15 in the profile.",
             "modeSwitching": "The bound includes the dry loop, all effect branches, clearing and a fresh start in both parts of a split block. The host compared all twelve changes between algorithms with isolated starts.",
-            "maxLoad": "Eight lanes shared by both slots. Even with eight copies on one core the model gives 48,896 of 49,920 per 16 samples. Host stress used four per core. Chip stalls and other tenants are outside the model.",
+            "maxLoad": "Eight lanes shared by both slots. Even with eight copies on one core the model gives 49,536 of 49,920 per 16 samples. Host stress used four per core. Chip stalls and other tenants are outside the model.",
             "inputConditions": "The span covers both signs, the quiet-input reset and saturation. Stress included noise, square waves, a sweep, impulses, DC, silence and a chord. There is no external feedback path."
           },
           "report": "TESTING.md"
@@ -312,17 +312,17 @@
           {
             "name": "Core 0 program and parameter tables",
             "space": "dsp-p",
-            "words": 2077,
+            "words": 2172,
             "wordBits": 24,
-            "bytes": 6231,
+            "bytes": 6516,
             "scope": "shared"
           },
           {
             "name": "Core 1 program and parameter tables",
             "space": "dsp-p",
-            "words": 2077,
+            "words": 2172,
             "wordBits": 24,
-            "bytes": 6231,
+            "bytes": 6516,
             "scope": "shared"
           },
           {
@@ -351,26 +351,26 @@
           }
         ],
         "perInstanceBytes": 96,
-        "sharedBytes": 22034,
+        "sharedBytes": 22604,
         "maxInstances": 8,
-        "totalBytes": 22802,
+        "totalBytes": 23372,
         "conditions": "Two complete copies of the shared DSP program, 32 X words per active insert and the entire ColdFire image, including all 16 grid records. The 304-byte bound counts stack borrowed from the base. No heap, BSS or Y delay line. See TESTING.md for base-owned buffers.",
         "report": "TESTING.md"
       },
-      "imageSha256": "6abec8cd8729483888dc5caf43f1d5f43fee8881f3bd233009a40ee21850cad2",
+      "imageSha256": "038341ceed6f5f6ef60cba2e3263cc2d3420c5401fd3681841e98b00a5773fb4",
       "hardware": {
         "kind": "functional",
         "status": "reported",
         "model": "MKII",
         "testedOn": "2026-12-20",
         "tester": "repeat98",
-        "sourceRevision": "cbdbcc84710349ed78c087f997e3fb4f3ce40739",
-        "imageSha256": "6abec8cd8729483888dc5caf43f1d5f43fee8881f3bd233009a40ee21850cad2",
-        "summary": "A clean build of package 6abec8cd ran on the MKII with OS 1.40C on the 0.8.9 development base c958a69785bc82e2. The self-test, eight FX2 picks, 12 Part switches, MIDI soak, load checks, saved install and removal passed. The 22 original modules were restored and verified. Separate panel trials on T2 and T6 confirmed both slots on each core. The 15-step FM and 64-step DICE patterns remained independent.",
+        "sourceRevision": "e2896d1b53a1eceb7215887ea50b77f94085d494",
+        "imageSha256": "038341ceed6f5f6ef60cba2e3263cc2d3420c5401fd3681841e98b00a5773fb4",
+        "summary": "Package 038341ce ran on an Octatrack MKII with OS 1.40C and development base d324c269b61c1a20 in RAM. The self-test, eight FX2 picks, 12 Part switches, 1,200-operation soak, load checks and timed rollback passed. Both FX slots worked on T2 and T7. During playback the live switch from 8BIT to DICE P6 on T7 preserved the independent 15- and 64-step patterns on T2. Saved installation and removal passed. The original 23 modules were restored and verified.",
         "limitations": [
-          "The author played the previous 78852373 package before the DC, display and swing fixes. The 22-second offline audio preview still rendered identically.",
-          "No verified capture of MAIN and CUE or listening check of the final package. Timing, recording, scenes and MIDI program change response remain unverified. The soak saw no MIDI pattern change.",
-          "No project save and reload, physical reboot with the effect installed, forced crash or silicon worst-case timing. Aggregate CPU and DSP readings are specific to the test project."
+          "The audio comparisons are offline renders of the DSP. No new listening verdict or verified USB MAIN and CUE capture on this version. The author played an earlier build.",
+          "No MIDI program change observed in the soak. Timing by ear, scenes and recording unverified. The first cumulative late-entry count included two waits. Later windows read zero.",
+          "No project save and reload, physical reboot with the effect installed, forced crash or silicon worst-case timing. Aggregate load figures apply to the scratch project."
         ],
         "report": "TESTING.md"
       },
@@ -404,8 +404,8 @@
     {
       "path": "media/audio-preview.mp3",
       "captureType": "audio",
-      "caption": "An original 120 BPM bar plays dry, then through GIBR with and without decay. DECI starts at 6 seconds, SHFT at 10, FM at 14 and DICE at 18. The last bar isolates the hits. Offline DSP render.",
-      "alt": "A drum loop followed by vowels, decimation, frequency shifting, FM and a seeded mix of the four.",
+      "caption": "Loose Change at 125 BPM. Four bars of the full beat, then one bar of the dry input. At 9.60 s, GIBR makes the percussion talk. Hear DECI, SHFT and FM in isolation before the beat returns under DICE. Offline engine.asm render with a common gain across the comparison.",
+      "alt": "The kick and bass drop out, leaving metallic taps and chords that turn into vowel sounds. The beat returns under a changing pattern of effects.",
       "credit": "repeat98, original synthetic loop and offline DSP render",
       "license": "MIT, see media/LICENSE.md",
       "source": "original"
@@ -422,9 +422,9 @@
         "page": "FX1 SETUP",
         "shows": "location-and-controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "0a68b17bb384a19cff63490b1829557f76188bf017769309400dbee85cf1048a",
-        "setup": "Octatrack MKII, 1.40C, RAM development base c958a69785bc82e2. T2 on C02, Part 1 during the timed trial of 6abec8cd. LCD read over USB at 2×."
+        "moduleVersion": "0.1.1-experimental",
+        "imageSha256": "a8fd9369b735a80932e4be1e8d55eb3832702a77b7ec6a12532c4e75da165b11",
+        "setup": "Octatrack MKII on OS 1.40C, RAM development base d324c269b61c1a20. T2 on C02, Part 1 during the timed trial of 038341ce. LCD read over USB at 2×."
       }
     },
     {
@@ -439,9 +439,9 @@
         "page": "FX1",
         "shows": "controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "0a68b17bb384a19cff63490b1829557f76188bf017769309400dbee85cf1048a",
-        "setup": "Octatrack MKII, 1.40C, RAM development base c958a69785bc82e2. T2 on C02, Part 1 during the timed trial of 6abec8cd. LCD read over USB at 2×."
+        "moduleVersion": "0.1.1-experimental",
+        "imageSha256": "a8fd9369b735a80932e4be1e8d55eb3832702a77b7ec6a12532c4e75da165b11",
+        "setup": "Octatrack MKII on OS 1.40C, RAM development base d324c269b61c1a20. T2 on C02, Part 1 during the timed trial of 038341ce. LCD read over USB at 2×."
       }
     },
     {
@@ -456,9 +456,9 @@
         "page": "FX2 SETUP",
         "shows": "location-and-controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "0a68b17bb384a19cff63490b1829557f76188bf017769309400dbee85cf1048a",
-        "setup": "Octatrack MKII, 1.40C, RAM development base c958a69785bc82e2. T2 on C02, Part 1 during the timed trial of 6abec8cd. LCD read over USB at 2×."
+        "moduleVersion": "0.1.1-experimental",
+        "imageSha256": "a8fd9369b735a80932e4be1e8d55eb3832702a77b7ec6a12532c4e75da165b11",
+        "setup": "Octatrack MKII on OS 1.40C, RAM development base d324c269b61c1a20. T2 on C02, Part 1 during the timed trial of 038341ce. LCD read over USB at 2×."
       }
     },
     {
@@ -473,9 +473,9 @@
         "page": "FX2",
         "shows": "controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "0a68b17bb384a19cff63490b1829557f76188bf017769309400dbee85cf1048a",
-        "setup": "Octatrack MKII, 1.40C, RAM development base c958a69785bc82e2. T2 on C02, Part 1 during the timed trial of 6abec8cd. LCD read over USB at 2×."
+        "moduleVersion": "0.1.1-experimental",
+        "imageSha256": "a8fd9369b735a80932e4be1e8d55eb3832702a77b7ec6a12532c4e75da165b11",
+        "setup": "Octatrack MKII on OS 1.40C, RAM development base d324c269b61c1a20. T2 on C02, Part 1 during the timed trial of 038341ce. LCD read over USB at 2×."
       }
     }
   ],

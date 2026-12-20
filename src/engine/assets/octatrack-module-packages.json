@@ -1389,8 +1389,8 @@
       "requiresFeatures": [
         "programs"
       ],
-      "version": "0.1.0-experimental",
-      "path": "octatrack-modules/johnson-johnson/0.1.0-experimental.mwrm",
+      "version": "0.1.1-experimental",
+      "path": "octatrack-modules/johnson-johnson/0.1.1-experimental.mwrm",
       "abi": 9,
       "features": 128,
       "sites": 0,
@@ -1400,8 +1400,8 @@
       "claims": 0,
       "name": "Johnson Johnson",
       "module": "aa83201b",
-      "bytes": 18208,
-      "sha256": "6abec8cd8729483888dc5caf43f1d5f43fee8881f3bd233009a40ee21850cad2"
+      "bytes": 18588,
+      "sha256": "038341ceed6f5f6ef60cba2e3263cc2d3420c5401fd3681841e98b00a5773fb4"
     },
     {
       "id": "trig-mute",
