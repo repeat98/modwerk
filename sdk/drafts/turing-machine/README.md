@@ -127,7 +127,7 @@ npm run module:dev -- turing-machine --build-only --out /private/turing-machine.
 ```
 
 This command only builds. The package format has no semantic base-version floor: admission alone
-does not prove compatibility with 0.7.7 or any untested later base. Use only the documented target 0.8.8. The private `.mwrm` uses the same package format and validator as the browser USB installer on base 0.8.8. It is not in the public catalogue: use the developer build/trial tools after exact-build hardware testing is authorized. Do not install this untested candidate on a unit as part of software verification.
+does not prove compatibility with 0.7.7 or any untested later base. Use only the documented target 0.8.8. The private `.mwrm` uses the same package format and validator as the browser USB installer on base 0.8.8. It is not in the public catalogue: use the developer build/trial tools after exact-build hardware testing is authorized. Software verification alone never installs it on a unit; the reported MKII run is in TESTING.md.
 
 `runtime.json` contributes to `ot_midi_generators` and subscribes to `ev_midi_note_key` and `ev_modules_ready`. The base hosts the generator page and quantizer event. On installation after a project has already loaded, the existing modules-ready event reads only Turing comments from `project.work`; normal SAVE/RELOAD keeps the stock project-file callbacks. No module-owned battery range is used.
 

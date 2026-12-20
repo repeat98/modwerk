@@ -1,13 +1,14 @@
-# Turing Machine 0.5.2-experimental — Modwerk base 0.8.8, unit pass pending
+# Turing Machine 0.5.2-experimental — Modwerk base 0.8.8, reported on one MKII
 
-**Not run on a unit on 0.8.8.** Target base 0.8.8, identity
+**Reported passing checklist steps 0 to 5 on an MKII on 0.8.8**
+([the run on 20 December](#unit-run-on-20-december-2026--mkii-base-088-build-cedd1ec0a):
+source `cedd1ec0a`, package `ab26f21b…`). CPU price, Undo and removal, and
+MKI are not measured. Target base 0.8.8, identity
 `577e17475cc5c781dc304eda570b8a1ca02e0349c808d683ef2ac4e0bfbe05d1`
-(`sdk/machines/octatrack/base-versions.json`), stock OS 1.40C. No module code
-changed since review round 1 below: `turing.c`, `turing.h`, `hooks.s`,
-`scale.c`, `turing.s`, `runtime.json` and `manifest.py`'s sites are as
-reviewed. The package SHA-256 below is the 0.8.6 build's; record the 0.8.8
-build's in the checklist. Every result in this section is a software
-observation on 20 December 2026, on Linux with no OS file, emulator or unit.
+(`sdk/machines/octatrack/base-versions.json`), stock OS 1.40C. Module code
+changed after review round 1 below only when MODE moved into the Part
+(`7c2f7e47b`). The audit and gates in this section are software
+observations on 20 December 2026, on Linux with no OS file, emulator or unit.
 
 ## Upstream-readiness audit (software only)
 
@@ -175,8 +176,9 @@ step's failure ends the run. Never Keep a build whose trial failed.
    writes `evidence/performance.json`, and then
    `npm run module:qualify -- turing-machine --draft --procedure DIR --base "Modwerk base 0.8.8 (577e1747…), MKII, OS 1.40C"`
    drafts `tests.qualification` from them. `--base` is the descriptive text
-   `device:price --base` takes. Only then does `tests.hardwareStatus` change
-   from `untested`.
+   `device:price --base` takes. A tester's report alone makes
+   `tests.hardwareStatus` `reported`; only that measured record can make it
+   `verified`.
 
 ## Unit run on 20 December 2026 — MKII, base 0.8.8, build `cedd1ec0a`
 
