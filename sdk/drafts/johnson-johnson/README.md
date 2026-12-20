@@ -4,7 +4,7 @@
 
 ## Overview
 
-Make a breakbeat talk. Three moving filter peaks pull vowel sounds out of your track on the steps marked by tall bars. WAH opens from OO to AH. YAY and WOW close again. MEOW slides down from EE, GULP goes deep and BABY chatters twice. GIBR picks from twenty little phrases and remembers which one goes where.
+Make a breakbeat talk. Three moving filter peaks pull vowel sounds out of your track on the steps marked by tall bars. WAH opens from OO to AH. YAY and WOW close again. MEOW slides down from EE, GULP goes deep and BABY chatters twice. GIBR picks from twenty little phrases and remembers which one goes where. It shapes the audio already playing on the track. There are no vocal samples.
 
 ## Usage
 
@@ -43,4 +43,6 @@ Jannik Aßfalg (@repeat98), MIT, see [LICENSE](LICENSE). The grid, display and p
 
 ## Screens and audio
 
-No hardware captures in this draft yet.
+[Choose JOHNSON X2](media/ot-setup.png) on FX2 SETUP. The [WAH pattern](media/ot-controls.png) shows one row for 16 steps. Set MODE to FILL and STPS to 64 to see [four rows with GIBR](media/ot-cycle.png). These are LCD captures from the timed MKII trial.
+
+**[Audio preview](media/audio-preview.mp3)** · A drum and bass loop plays dry for two seconds. Each voice gets one bar in encoder order at MIX 105. GIBR starts at 14 seconds. At 16 seconds the pattern gets busier with DENS 96, VARY 104 and MIX 116, then SEED changes from 11 to 63. This offline render runs the module DSP at a simulated 120 BPM with the same gain throughout.

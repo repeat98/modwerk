@@ -201,31 +201,40 @@
     "effectId": 10
   },
   "resources": {
-    "recorded": "Not measured",
+    "recorded": "2026-12-20",
     "storage": {
-      "label": "Storage",
-      "display": "Not measured",
+      "label": "DSP program / state",
+      "display": "995 words / 28-word state",
       "value": null,
-      "unit": "unknown",
-      "method": "unmeasured",
-      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "unit": "see display",
+      "method": "static",
+      "conditions": "Each active DSP shares 995 words of program and tables. Each FX2 slot uses 28 X words and no Y delay line. The ColdFire payload is 7,572 bytes.",
       "source": "TESTING.md"
     },
     "processing": {
-      "label": "CPU / DSP load",
-      "display": "Not measured",
+      "label": "DSP instruction peak",
+      "display": "149.2 instructions/sample per instance",
       "value": null,
-      "unit": "unknown",
-      "method": "unmeasured",
-      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
-      "source": "TESTING.md"
+      "unit": "see display",
+      "method": "emulator",
+      "conditions": "Highest dsp_host reading on a synthetic step with high settings in EVEN mode and a trig split after the first sample.",
+      "source": "evidence/performance.json"
+    },
+    "cpuPrice": {
+      "value": 1.1,
+      "unit": "percent-of-frame",
+      "measure": "frame-interrupt",
+      "tool": "npm run device:price -- --write",
+      "date": "2026-12-20",
+      "conditions": "MKII C02, Part 1, stopped; base c958a69785bc82e2; 3 readings of 8 s a state. Frame interrupt 43.3 % before, 43.4 % installed and used nowhere, 44.4 % on T1 FX2; CPU meter 59.7 % before, 60 % at rest, 62.4 % in use.",
+      "source": "evidence/cpu-price.json"
     }
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "The host tests exercise the grid, seven voices, step map and both DSP cores. See TESTING.md for hardware coverage.",
+    "summary": "Host checks cover the grid, seven voices and DSP state. The timed MKII run covered both FX2 pages, eight simultaneous slots on C02 and 12 Part switches. Listening and saved installation remain open.",
     "hardwareStatus": "untested",
-    "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
+    "evidenceRevision": "e7d142aefce299c729696e517e7c8a6a224cbdd9",
     "gates": [
       "Worst-case cycles under parameter modulation and maximum load",
       "Exact memory region and maximum-instance totals",
@@ -237,13 +246,78 @@
     "file": "LICENSE",
     "declaration": "Original vowel effect by Jannik Aßfalg. Grid, map and placement adapted from his MIT-licensed Dub Johnson and Scat Johnson. No firmware, extracted tables or samples."
   },
-  "media": [],
+  "media": [
+    {
+      "path": "media/audio-preview.mp3",
+      "captureType": "audio",
+      "caption": "The same 120 BPM bar plays dry, then through all seven voices at MIX 105. GIBR takes the last two bars at DENS 96, VARY 104 and MIX 116. Rendered offline with engine.asm at one common gain.",
+      "alt": "A drum and bass loop followed by seven vowel patterns and two more bars of gibberish.",
+      "credit": "repeat98, original synthetic loop and offline DSP render",
+      "license": "MIT, see media/LICENSE.md",
+      "source": "original"
+    },
+    {
+      "path": "media/ot-setup.png",
+      "captureType": "hardware",
+      "caption": "Hold FUNC and press FX2, turn LEVEL to JOHNSON X2 and press YES.",
+      "alt": "FX2 SETUP with JOHNSON X2 highlighted below DARK REV and the RAND mode on the right.",
+      "credit": "repeat98",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "FX2 SETUP",
+        "shows": "location-and-controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "0a68b17bb384a19cff63490b1829557f76188bf017769309400dbee85cf1048a",
+        "setup": "Octatrack MKII, 1.40C, RAM development base c958a69785bc82e2. Live T2 FX2 on C02, Part 2 during the timed trial of 5d1f70e9. LCD read over USB at 2×."
+      }
+    },
+    {
+      "path": "media/ot-controls.png",
+      "captureType": "hardware",
+      "caption": "Press FX2 to see which steps speak, then turn DENS to add more tall bars.",
+      "alt": "WAH on T2 with the RAND pattern playing step 8 of 16.",
+      "credit": "repeat98",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "FX2",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "0a68b17bb384a19cff63490b1829557f76188bf017769309400dbee85cf1048a",
+        "setup": "Octatrack MKII, 1.40C, RAM development base c958a69785bc82e2. Live T2 FX2 on C02, Part 2 during the timed trial of 5d1f70e9. LCD read over USB at 2×."
+      }
+    },
+    {
+      "path": "media/ot-cycle.png",
+      "captureType": "hardware",
+      "caption": "Turn C to GIBR and try FILL with STPS at 64 on the setup page.",
+      "alt": "GIBR on T2 with four rows of FILL steps and the playhead at step 9 of 64.",
+      "credit": "repeat98",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "FX2",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "0a68b17bb384a19cff63490b1829557f76188bf017769309400dbee85cf1048a",
+        "setup": "Octatrack MKII, 1.40C, RAM development base c958a69785bc82e2. Live T2 FX2 on C02, Part 2 during the timed trial of 5d1f70e9. LCD read over USB at 2×."
+      }
+    }
+  ],
   "access": {
     "location": "Audio track FX2",
     "steps": [
       "Hold FUNC and press FX2. Turn LEVEL to JOHNSON X2 and press YES.",
       "Press FX2 to follow the pattern. Turn C to choose a voice."
     ],
-    "screenshots": []
+    "screenshots": [
+      "media/ot-setup.png",
+      "media/ot-controls.png",
+      "media/ot-cycle.png"
+    ]
   }
 }
