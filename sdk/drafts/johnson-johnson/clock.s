@@ -1805,9 +1805,9 @@ names.2:
 .LC7:
 	.string	"HOLD"
 .LC8:
-	.string	"TUNE"
+	.string	"AMT"
 .LC9:
-	.string	"WID"
+	.string	"DPTH"
 	.section	.rodata
 	.align	2
 	.type	motion.3, @object
@@ -1848,33 +1848,33 @@ motion.3:
 .LC23:
 	.string	"12B"
 .LC24:
-	.string	"110"
+	.string	"-120"
 .LC25:
-	.string	"165"
+	.string	"-36"
 .LC26:
-	.string	"220"
+	.string	"-7"
 .LC27:
-	.string	"294"
+	.string	"+7"
 .LC28:
-	.string	"392"
+	.string	"+36"
 .LC29:
-	.string	"523"
+	.string	"120"
 .LC30:
-	.string	"880"
+	.string	"440"
 .LC31:
-	.string	"2X"
+	.string	"49"
 .LC32:
-	.string	"3X"
+	.string	"73"
 .LC33:
-	.string	"4X"
+	.string	"98"
 .LC34:
-	.string	"5X"
+	.string	"147"
 .LC35:
-	.string	"6X"
+	.string	"196"
 .LC36:
-	.string	"8X"
+	.string	"294"
 .LC37:
-	.string	"12X"
+	.string	"392"
 .LC38:
 	.string	"P1"
 .LC39:
@@ -1937,18 +1937,18 @@ types.5:
 	.word	31599
 	.word	23421
 	.word	18727
+	.word	27502
+	.word	31207
 	.word	31015
-	.word	27565
+	.word	29847
 	.word	31183
 	.word	23533
-	.word	27565
-	.word	29847
-	.word	31597
-	.word	31087
-	.word	31015
-	.word	23533
-	.word	31599
-	.word	31716
+	.word	31140
+	.word	29842
+	.word	31140
+	.word	24429
+	.word	0
+	.word	0
 	.word	27502
 	.word	29847
 	.word	31015

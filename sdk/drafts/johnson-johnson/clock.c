@@ -246,9 +246,9 @@ void jj_draw(u8 *f) {
         /* Same tiny face as RAND, between the rhythm and step counter. */
         static const u16 types[5][4]={
             {055552,075557,055575,044447}, /* VOWL */
-            {074447,065655,074717,055755}, /* CRSH */
-            {065655,072227,075555,074557}, /* RING */
-            {074447,055755,075557,075744}, /* CHOP */
+            {065556,074747,074447,072227}, /* DECI */
+            {074717,055755,074644,072222}, /* SHFT */
+            {074644,057555,000000,000000}, /* FM */
             {065556,072227,074447,074747}  /* DICE */
         };
         for(unsigned j=0;j<4;j++) glyph(f,80+4*j,types[type][j]);
@@ -261,11 +261,11 @@ void jj_draw(u8 *f) {
     static const char *const programs[5][7]={
         {"WAH","YAY","WOW","MEOW","GULP","BABY","GIBR"},
         {"6BIT","5BIT","4BIT","3BIT","2BIT","8BIT","12B"},
-        {"110","165","220","294","392","523","880"},
-        {"2X","3X","4X","5X","6X","8X","12X"},
+        {"-120","-36","-7","+7","+36","120","440"},
+        {"49","73","98","147","196","294","392"},
         {"P1","P2","P3","P4","P5","P6","P7"}
     };
-    static const char *const motion[5]={"MOVE","HOLD","TUNE","WID","MOVE"};
+    static const char *const motion[5]={"MOVE","HOLD","AMT","DPTH","MOVE"};
     for(unsigned i=0;i<6;i++){
         const char *s=i==2?programs[type][voice]:i==3?motion[type]:
                       i==4 && type?"BEND":names[i];

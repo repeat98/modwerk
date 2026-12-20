@@ -26,15 +26,19 @@ def main():
         asm = assemble(Path(tmp))
         ins = G.listing(asm)
         start = max(a for a,l in ins.items() if l.mnemonic.lower()=='do' and a<asm.syms['jjlp'])+2
-        # Include the common dry mixer called once in each sample loop.
-        mixer = max(ins)+1-asm.syms['jjdy']
-        print('Loop words',asm.syms['jjlp']-start+mixer,flush=True)
+        # Count every path in the alternate loop, including mutually
+        # exclusive arms, one dry mix and two sine interpolations.
+        mixer = asm.syms['jjsn']-asm.syms['jjdy']
+        sine = max(ins)+1-asm.syms['jjsn']
+        alt = max(a for a,l in ins.items() if l.mnemonic.lower()=='do' and a<asm.syms['jjfl'])+2
+        words = max(asm.syms['jjlp']-start,asm.syms['jjfl']-alt+2*sine)+mixer
+        print('Loop words',words,flush=True)
         s = G.noise(16384,.7,19)
         cases = {'defaults':dict(knobs=v.DEFAULTS),'moving':dict(rows=moving(1024,11))}
         for mode in range(3):
-            cases['high '+str(mode)] = dict(knobs=knobs(DENS=127,MODE=mode,VOIC=6,VARY=127,MIX=127,RES=127))
+            cases['high '+str(mode)] = dict(knobs=knobs(DENS=127,MODE=mode,VOIC=6,VARY=127,MIX=127,ENV=41))
         for bank in range(1,5):
-            cases['TYPE '+str(bank)]=dict(knobs=knobs(TYPE=bank,VOIC=6,DENS=127,MODE=0,MIX=127,VARY=127))
+            cases['TYPE '+str(bank)]=dict(knobs=knobs(TYPE=bank,VOIC=6,DENS=127,MODE=0,MIX=127,VARY=127,ENV=51))
         img = asm.image(extra=TABLE,x=stream())
         for name,kw in cases.items():
             pair = [G.Instance(s,core=j,**kw) for j in (0,1)]

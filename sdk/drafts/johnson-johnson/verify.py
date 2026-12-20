@@ -76,7 +76,7 @@ def check():
         asm = assemble(tmp)
         bad = G.trap_problems(asm)
         gate('Instruction forms and signed products',not bad,str(bad[:4]))
-        gate('State inside the declared 28 words',max(G.state_offsets(asm.source.read_text()))==27)
+        gate('State inside the declared 32 words',max(G.state_offsets(asm.source.read_text()))==31)
 
         def render(inst, x=None, **kw):
             image = asm.image(extra=TABLE,x=stream() if x is None else x)
@@ -104,10 +104,10 @@ def check():
         gibberish = knobs(VOIC=6,DENS=127,MODE=0)
         words = [trial(gibberish,stream(i,length=64))[0] for i in range(64)]
         gate('GIBR draws from twenty gestures',len({tuple(w) for w in words})>=12,str(len({tuple(w) for w in words})))
-        for control,value in dict(SEED=0,DENS=0,VOIC=2,MOVE=0,MTH=15,MIX=0,MODE=2,TYPE=1,RES=0,GATE=10).items():
+        for control,value in dict(SEED=0,DENS=0,VOIC=2,MOVE=0,MTH=15,MIX=0,MODE=2,TYPE=1,ENV=32,GATE=10).items():
             gate(control+' reaches the engine',trial(knobs(**{control:value}))!=wet)
         gate('VARY changes GIBR',trial(knobs(VOIC=6,VARY=127))!=voices[6])
-        # TYPE replaced the separate SIZE control. Check every engine
+        # Check every engine
         # on the same step, including the program and sweep parameters.
         banks = [trial(knobs(TYPE=k),stream(2,8192)) for k in range(4)]
         gate('Four distinct engines',len({tuple(l) for l,_ in banks})==4)
@@ -123,7 +123,7 @@ def check():
         for k in (1,2,3):
             programs=[]
             for j in range(7):
-                # Multiple phase probes distinguish a pulsed gate's divisions.
+                # Multiple phases distinguish hold curves and modulation settings.
                 programs.append(tuple(tuple(trial(knobs(TYPE=k,VOIC=j),stream(2,phase))[0][:512])
                                       for phase in (3328,6528,9472,14144,18176,20864,25536,29696)))
             gate('Seven programs '+str(k),len(set(programs))==7,str(len(set(programs))))
@@ -143,14 +143,43 @@ def check():
             gate('Hits only, no stereo dry '+str(k),on[0]==on[1])
             sweep = render(G.Instance(sig,right,knobs=full,rows={0:full,192:knobs(TYPE=k,MIX=96)}),stream(0))
             gate.same('Gaps return to stereo '+str(k),tuple(ch[-1024:] for ch in sweep),tuple(ch[-1024:] for ch in inp))
-        # Probe both halves of each pulse. An uncleared accumulator
-        # extension can make a wrapped phase look negative.
-        short = sig[:2048]
-        for j,count in enumerate(v.PULSES):
-            chop = G.Instance(short,knobs=knobs(TYPE=3,MIX=127,VOIC=j))
-            phases = range(256,32768,1024)
-            opened = [max(map(abs,render(chop,stream(2,p))[0][-256:]))>1000 for p in phases]
-            gate('CHOP divisions '+str(count),opened==[(p*count)%32768<16384 for p in phases])
+        # The envelope is relative to the gate, including short gates.
+        # Test the gain before the common audio-rate smoothing.
+        with G.workdir('jj-shape-') as envtmp:
+            tap = 'jjof:\n        move    x:(r7+$0a),a\n        move    a,x:(r0)\n        rts'
+            probe = assemble(Path(envtmp), **{'jjof:':tap})
+            for g in (0,15,63,127):
+                error = 0
+                for env in (0,24,32,48,64,96,112,127):
+                    row = knobs(MIX=127,ENV=env,GATE=g)
+                    for i in range(8):
+                        x = stream(2,i*(g+1)*32)
+                        img = probe.image(extra=TABLE,x=x)
+                        gain = G.run(probe,[G.Instance([0]*16,knobs=row)],image=img).outputs[0][0][0]
+                        f = (i if env<64 else 8-i)/8
+                        expected = max(0,1-4*((env-64)/64)**2*f)**2
+                        error = max(error,abs(gain/(2**23-1)-expected))
+                gate('Envelope at GATE '+str(g),error<.0002,str(error))
+        # A shifter must suppress the opposite sideband. Measure the
+        # requested Fourier bins after the quadrature filters have settled.
+        tone = [round(0.5*(2**23)*math.sin(2*math.pi*880*i/44100)) for i in range(49008)]
+        def strength(y,hz):
+            step = 2*math.pi*hz/44100
+            z = complex(math.cos(step),math.sin(step))
+            acc = 0j
+            for sample in y[-44100:]:
+                acc = acc*z + sample
+            return abs(acc)
+        for i,hz in enumerate(v.SHIFTS):
+            data = render(G.Instance(tone,knobs=knobs(TYPE=2,VOIC=i,MIX=127)))[0]
+            wanted,other = strength(data,880+hz),strength(data,880-hz)
+            gate('Signed frequency shift '+str(hz),wanted>1e9 and wanted>100*other)
+        for i,hz in enumerate(v.CARRIERS):
+            data = render(G.Instance(tone,knobs=knobs(TYPE=3,VOIC=i,MOVE=0,MIX=127)))[0]
+            gate('FM carrier '+str(hz),strength(data,hz)>100*strength(data,hz+10))
+        for k in (1,2,3):
+            data = render(G.Instance(sig+[0]*8192,knobs=knobs(TYPE=k,MIX=127)))[0]
+            gate('Silent tail '+str(k),max(map(abs,data[-1024:]))<8,str(max(map(abs,data[-1024:]))))
 
         # At full mix the old path slews below 1/256 after 11 blocks.
         # Each next path must start as if its state were freshly initialized.
@@ -185,9 +214,9 @@ def check():
         gate.same('Silent source',render(G.Instance(zeros,knobs=v.DEAR)),(zeros,zeros))
         fade = render(G.Instance(sig,right,knobs=v.DEFAULTS,rows={48:knobs(MIX=0)}))
         gate.same('Mix closes all the way',tuple(ch[-1024:] for ch in fade),tuple(ch[-1024:] for ch in inp))
-        high = knobs(VOIC=5,RES=127,MIX=127,MTH=0)
+        high = knobs(VOIC=5,ENV=64,MIX=127,MTH=0)
         tail = render(G.Instance(sig+zeros,knobs=high))[0]
-        gate('High resonance dies away',max(map(abs,tail[-1024:]))<256,str(max(map(abs,tail[-1024:]))))
+        gate('Vowel dies away',max(map(abs,tail[-1024:]))<256,str(max(map(abs,tail[-1024:]))))
         gate.same('LFO fractions stay out of voice indexing',trial(pwords=[(0,2,0xffff)]),wet)
         n = len(sig)//16
         pairs = [G.Instance(sig,right,rows=moving(n,4),core=j) for j in (0,1)]

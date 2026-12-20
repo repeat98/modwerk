@@ -1,26 +1,26 @@
 """Johnson Johnson. All vowels are trajectories through three bands, in Hz."""
 import math
 
-KNOBS = "SEED DENS VOIC MOVE MTH MIX MODE VARY TYPE RES GATE STPS".split()
+KNOBS = "SEED DENS VOIC MOVE MTH MIX MODE VARY TYPE ENV GATE STPS".split()
 DEFAULTS = (11, 44, 0, 64, 64, 86, 1, 0, 0, 64, 127, 15)
-DEAR = (11, 127, 6, 95, 92, 127, 0, 127, 0, 127, 127, 63)
+DEAR = (11, 127, 6, 95, 92, 127, 0, 127, 0, 64, 127, 63)
 LABELS = {
     2: tuple(str(n) for n in range(1,8)),
     6: ("EVEN", "RAND", "FILL"),
-    8: ("VOWL", "CRSH", "RING", "CHOP", "DICE"),
+    8: ("VOWL", "DECI", "SHFT", "FM", "DICE"),
     11: tuple(str(n) for n in range(1, 65)),
 }
 DOCS = (
     "Recall one repeatable rhythm and its syllables.",
     "Set the number of hits. At zero every step follows the gap level set by MIX.",
     "Choose one of seven programs for the active effect. GIBR draws from twenty vowel gestures.",
-    "Vowel speed, crusher hold time, ring carrier tuning or chop width.",
-    "Mouth opening and size, or the amount of sweep over each hit.",
+    "Vowel speed, sample hold time, frequency shift amount or FM depth.",
+    "Open the mouth or bend the hold time, shift or FM depth as the hit plays.",
     "Blend the effect into hits. Above 96 fade the gaps out. At 127 hear only processed hits during playback.",
     "EVEN spaces hits, RAND scatters them and FILL favours the end of the cycle.",
-    "Vary each hit by seed. Vowels borrow other sounds, GIBR varies mouth size, other types vary their rate or width.",
-    "Choose vowels, bitcrushing, ring modulation, rhythmic chopping or a repeatable mix of all four.",
-    "Sharpen the vowel peaks or brighten the other effects.",
+    "Vary each hit by seed. Vowels borrow other sounds, GIBR varies mouth size, other types vary their motion.",
+    "Choose vowels, sample-rate reduction, frequency shifting, audio-rate FM or a repeatable mix of all four.",
+    "Shape the level of each hit inside GATE. Left for a short decay, centre for flat and right for a swell.",
     "How much of a selected step speaks before the original sound returns.",
     "Cycle length from 1 to 64 track steps. PLAY starts again at the first one.",
 )
@@ -74,10 +74,25 @@ def coefficients():
 
 
 BITS = (6, 5, 4, 3, 2, 8, 12)
-FREQUENCIES = (110, 165, 220, 294, 392, 523, 880)
-PULSES = (2, 3, 4, 5, 6, 8, 12)
+
+SHIFTS = (-120,-36,-7,7,36,120,440)
+CARRIERS = (49,73.42,98,146.83,196,293.66,392)
+# The number of extra samples held at each of 16 positions in the hit.
+HOLDS = (
+    (1,2,4,7,11,15,20,25,30,34,38,41,43,45,46,47),
+    (44,38,33,28,23,19,15,12,10,8,6,5,4,3,2,1),
+    (2,4,8,13,20,28,38,48,38,28,20,13,8,4,2,1),
+    (5,5,5,5,9,9,9,9,17,17,17,17,35,35,35,35),
+    (6,14,25,34,26,18,10,4,6,14,25,34,26,18,10,4),
+    (1,1,1,1,3,3,5,5,9,12,16,24,32,45,60,78),
+    (6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6),
+)
 VOWELS = tuple(coefficients())
 assert len(VOWELS) == 544
 TABLE = (VOWELS + tuple((0xffffff << (24-b)) & 0xffffff for b in BITS)
          + tuple(1 << (23-b) for b in BITS)
-         + tuple(round(f * (1 << 24) / 44100) for f in FREQUENCIES) + PULSES)
+         + tuple(round(f * (1<<24)/44100) & 0xffffff for f in SHIFTS+CARRIERS)
+         + tuple(round(0x7fffff*math.sin(2*math.pi*i/256)) & 0xffffff for i in range(257))
+         + tuple(n for path in HOLDS for n in path)
+         + tuple(min(0x7fffff,round((1<<23)/n)) for n in range(1,129)))
+assert len(TABLE) == 1069
