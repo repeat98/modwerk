@@ -6,7 +6,15 @@ Private FX2 package `43a2150f520991758a51c8a410897aa2b8162199bff0161bceddcdda94b
 
 `python3 -B verify.py` passed on the assembled code. It compared all six modes with the independent reference, checked STPS 0 and 16 against the corresponding original modes with SWAP 0, and exercised F.STP with 1, 7, 15, 23, 64 and 127 steps. All previous command and audio gates remain in place. The normal mode indices 0, 1 and 2 and the saved value of setup F are unchanged. A new pick uses E.STP, 16 steps. Its timing, VARY and LEN match the original default.
 
-Hardware, the mode labels, switching modes on saved Parts, the setup screenshot and listening are pending on this build. No Keep or power cycle. Check timing, CPU, aliasing and the release package again before publishing.
+### 20 December 2026 on the Octatrack MKII
+
+The private build above ran over USB on OS 1.40C, development twin c958a69785bc82e2 of 0.8.9. The host code is in 109e7e186. The measurement tools and captures are in eb3147eb4. The first automatic name lookup failed. The live inventory identified Scat as 38, and a pick by that id was confirmed on T1 and T5. On FX2 SETUP, A changed from E.STP to EVEN and FILL, with F changing from STPS to SWAP. T1 kept R.STP at 15 through a change to 39 on T5 in E.STP. Both values held during C01 playback, with no waited entries or skipped tracks. The timed trial rolled back and C02 Part 1 reloaded byte for byte.
+
+The four-track cost run on C01 replaced stock DELAY on T1, T3, T6 and T7. The frame interrupt averaged 43.3% before and at rest and 43.6% in use on T1. The CPU meter rose 0.9 points, its DSP 3.2 points. The longest frames at rest and with one through four instances were 91.7%, 92.0%, 87.7%, 87.3% and 87.9%. Admission on the empty and medium patterns passed without a dropped render or stall. See the JSON records under evidence/.
+
+The host performance run used `python3 -B perf.py` and `npm run perf:audit -- check sdk/octatrack/modules/scat-johnson/evidence/performance.json --stamp`. The worst loop spans 98 words. With setup and splits the peak was 157.6 instructions per sample. Eight synthetic instances under guard produced no stray writes or clobbers. Each instance has 96 state words and reuses the FX2 ring of 15,870 words. The program shares 1,527 words per active core. The private ColdFire payload is 1,348 bytes plus zero BSS.
+
+The first `npm run test:procedure -- scat-johnson` stopped at the release doctor because the catalog, measurements, screen captures and packages named 0.1.4. The new evidence above was measured independently. The owner approved this release with project save and reload, a physical power cycle and personal listening to this update unverified. The earlier listening report was for Dub Johnson. No reboot persistence is claimed.
 
 ## 0.1.4-experimental
 

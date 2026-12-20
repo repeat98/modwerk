@@ -159,61 +159,61 @@
     "effectId": 10
   },
   "resources": {
-    "recorded": "2026-12-07",
+    "recorded": "2026-12-20",
     "storage": {
       "label": "DSP program / state",
-      "display": "1497 words / 96-word state",
+      "display": "1527 words / 96-word state",
       "value": null,
       "unit": "see display",
       "method": "static",
-      "conditions": "1,497 program words on each DSP core it runs on; 96 words of state per instance in its own r7 block (init clears them); 15,870 words of the FX2 slot's 16K Y delay buffer per instance, stopping short of Sidechain Compressor's key window.",
+      "conditions": "Each core shares 1,527 program words. Each slot takes 96 state words and reuses 15,870 words of its own delay buffer. The test package carries 1,348 bytes of ColdFire code and data.",
       "source": "TESTING.md"
     },
     "processing": {
       "label": "DSP instruction peak",
-      "display": "157 instructions/sample per instance",
+      "display": "158 instructions/sample per instance",
       "value": null,
       "unit": "see display",
       "method": "emulator",
-      "conditions": "perf.py in dsp_host: worst 156.7 executed instructions a sample (a moving pattern at 300 BPM with a trig split every block), unsplit 128.9 to 142.5 across the defaults, every MODE's dearest setting and a moving pattern at 120 and 300 BPM; 16 a sample in the listening loop. SPRING REV 314.19 on the same stock image. Executed instructions, not chip cycles. Its frame-interrupt price is in cpuPrice.",
+      "conditions": "The dsp_host peak was 157.6 instructions per sample with moving controls and a split at 300 BPM. The listening loop uses 16 words. See evidence/performance.json for the six modes.",
       "source": "evidence/performance.json"
     },
     "cpuPrice": {
-      "value": 0.5,
+      "value": 0.3,
       "unit": "percent-of-frame",
       "measure": "frame-interrupt",
       "tool": "npm run device:price -- --write",
-      "date": "2026-12-16",
-      "conditions": "Bank C test patterns, Part 1, 134 BPM, stopped at entry. C02 empty. C01 has trigs on T1 to T6 at steps 1, 5, 9 and 13. FX2 at defaults.; base Octatrack MKII OS 1.40C, development twin 04ff9c35e2fcd8e2 of 0.8.7 in RAM; 3 readings of 8 s a state. Frame interrupt 38.5 % before, 38.5 % installed and used nowhere, 39 % on T1 FX2; CPU meter 53.1 % before, 53.1 % at rest, 54.2 % in use.",
+      "date": "2026-12-20",
+      "conditions": "MKII OS 1.40C, bank C Part 1, pick C02, measure C01, T1 T3 T6 T7 FX2; base Development twin c958a69785bc82e2 of 0.8.9, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 43.3 % before, 43.3 % installed and used nowhere, 43.6 % on T1 FX2; CPU meter 59.9 % before, 59.8 % at rest, 60.8 % in use.",
       "source": "evidence/cpu-price.json"
     },
     "impact": {
-      "conditions": "Octatrack MKII, 1.40C, RAM build 04ff9c35 of 0.8.7. Bank C at 134 BPM, FX2 at defaults on T1, T3, T6 and T7. DSP instructions measured separately in dsp_host.",
+      "conditions": "Octatrack MKII OS 1.40C, development twin c958a697 of 0.8.9, C01 Part 1. FX2 replaces DELAY on T1, T3, T6 and T7. Host numbers cover moving controls.",
       "cpu": {
         "level": "minimal",
         "basis": "measured-comparison",
-        "rationale": "The frame interrupt averaged 38.5% with stock effects, 38.5% with the module installed and idle, and 39% with it on T1 FX2. The longest frames with one to four instances took 84.3%, 85.1%, 85.8%, 85.8% of a frame. Both the empty and medium patterns admitted it with no dropped renders or stalls.",
+        "rationale": "The frame interrupt averaged 43.3% before loading, 43.3% at rest and 43.6% on T1. The CPU meter rose 0.9 percentage points on T1.",
         "source": "evidence/cpu-price.json"
       },
       "dsp": {
         "level": "low",
         "basis": "measured-comparison",
-        "rationale": "156.7 executed instructions a sample worst case, with a trig split every block (0.50 of SPRING REV's 314.19), 38.1 while listening: a ring write, a pitched and possibly reversed read with an interpolated step, a one-pole filter, a gate envelope and MIX, every sample. Chip timing is unmeasured.",
+        "rationale": "One slot added 3.2 points on its core. At 157.6 instructions per sample, the host peak was about half the recorded Spring benchmark.",
         "source": "evidence/performance.json"
       },
       "memory": {
         "level": "low",
         "basis": "source-estimate",
-        "rationale": "Per instance 288 bytes of state and the FX2 slot's own delay buffer (15,870 words, which every stock reverb or delay on that slot would also take); 1,497 program words shared on each DSP core.",
+        "rationale": "Each instance uses 288 bytes of state and the preallocated FX2 delay line. Each active core shares the same 1,527-word program.",
         "source": "TESTING.md"
       }
     }
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Development update. Earlier hardware results apply to 0.1.4 only. See TESTING.md.",
+    "summary": "The host tests compare all six modes with the reference and the original modes at 16 steps. On the MKII T1 held 15 steps while T5 used 39. The cost curve reached four slots. Project recall, power cycle and personal listening to this update remain unverified. See TESTING.md.",
     "hardwareStatus": "reported",
-    "evidenceRevision": "070e245c10061e55fdad9b3ea3caf2cf5f3e74b4",
+    "evidenceRevision": "eb3147eb49ea393a2c014a3a699f7265be09f755",
     "gates": [
       "Worst-case cycles under parameter modulation and maximum load",
       "Exact memory region and maximum-instance totals",

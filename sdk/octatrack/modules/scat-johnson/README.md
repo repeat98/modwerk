@@ -8,7 +8,7 @@ Scat Johnson plays seeded cycles of repeats on the track's own audio, held in ab
 - Three placement styles, each with a choice of STPS or SWAP; SEED gives 128 patterns per setting
 - Seeded cards per repeat: octave, fifth and fourth pitch shifts, reversals, a filter that closes rung by rung, shorter gates, older slices
 - The grid follows the tempo and snaps to the track's trigs. DENS 0 or MIX 0 leaves the track untouched
-- Light: about 150 DSP instructions a sample at worst, well under SPRING REV
+- Light: about 158 DSP instructions a sample at worst, well under SPRING REV
 
 ## An independent cycle
 
@@ -30,14 +30,14 @@ Start with MODE EVEN, DENS 32, SIZE 1/16, LEN 1 and MIX 127 on a drum loop, then
 
 ## Quick tutorial
 
-1. Put Scat Johnson on FX2 of a track playing a drum loop: select the track, hold FUNC and press FX2, turn LEVEL to SCAT JOHNSON and press YES. At the defaults it plays E.STP at STPS 16 and DENS 32: a 1/16 slice repeated over the next step.
+1. Choose SCAT JOHNSON in FX2 SETUP on a track with drums. In E.STP mode turn F to set a 15-step repeat cycle against a 16-step track.
 2. Press FX2 and turn SEED until a pattern fits the loop, then raise DENS for more repeats and change SIZE and LEN for bigger or longer ones.
 3. Hold FUNC and press FX2, turn PTCH right of centre for repeats a fifth or an octave up, raise REV for reversed ones and turn FILT left for a low-pass that closes repeat by repeat.
 4. Turn MIX to 0 to hear the track alone again, or DENS to 0 to stop new repeats: either leaves the track untouched.
 
 ## Beside Glitchbox
 
-Glitchbox stutters the last moment of a track. Scat Johnson places its repeats on a seeded 16-step cycle snapped to the track's trigs, with longer slices (up to 1/4) and per-repeat cards for pitch, reverse, a filter that moves repeat by repeat and swapped-in older slices. The two can run on different tracks.
+Glitchbox stutters the last moment of a track. Scat Johnson places its repeats on a seeded cycle snapped to the track's trigs, with longer slices (up to 1/4) and per-repeat cards for pitch, reverse, a filter that moves repeat by repeat and swapped-in older slices. The two can run on different tracks.
 
 ## Compatibility and limitations
 
@@ -46,12 +46,14 @@ Octatrack OS 1.40C, FX2. Not offered together with: analog-bassdrum.
 - FX2 only: the capture ring needs an FX2 slot's buffer (15,870 words). On FX1 it passes the track dry.
 - Mono capture: the repeats are the track's mono sum on both sides.
 - Repeats follow the project tempo between trigs. Each track trig realigns the grid, including its microtiming. Track speed, swing between trigs and absolute pattern position await the base step clock in #2491.
-- Tested for timing and kept on an MKII. Part reload, a restart with this build saved and the MKI are still untested.
+- The earlier timing tests ran on an MKII. Project recall, a power cycle with 0.2.0 installed and the MKI remain untested.
 - Analog BD currently requires stock DSP effects; Scat Johnson is declared incompatible with it like other custom DSP effects.
 - A 1/4 slice is cut to the ring's 0.36 s below about 167 BPM, a 1/8 below about 84 BPM; the rest of each repeat is silent.
-- The 16-step cycle starts at the first hit after PLAY (or as the transport runs, on a track that does not trig at once), not at the pattern's own step: a pattern longer than 16 steps, or a track that trigs late, shifts it against the pattern, until the base gives effects the sequencer's step. PLAY learns of the transport through the base's stream channel, which needs the current Modwerk base. Its eight lanes are shared by every effect that streams, one per slot: a pick past them is refused with STREAM FULL, and a slot a Part load brings in with no lane left runs with the cycle restarting after 4 s of silence instead, as in 0.1.1.
+- The repeat cycle starts at the first hit after PLAY (or as the transport runs, on a track that does not trig at once), not at the pattern's own step: a pattern longer than 16 steps, or a track that trigs late, shifts it against the pattern, until the base gives effects the sequencer's step. PLAY learns of the transport through the base's stream channel, which needs the current Modwerk base. Its eight lanes are shared by every effect that streams, one per slot: a pick past them is refused with STREAM FULL, and a slot a Part load brings in with no lane left runs with the cycle restarting after 4 s of silence instead, as in 0.1.1.
 
-## Tests and measurements from 0.1.4
+## Tests and measurements
+
+The 0.2.0 update ran on an Octatrack MKII. T1 kept its 15-step cycle while T5 ran 39 steps. One instance added 0.3 percentage points to the average frame interrupt and 3.2 points on its DSP on the test pattern. The cost test admitted four instances. Save and restart behaviour with this update remains unverified. See [the test report](TESTING.md).
 
 On an MKII at 134 BPM, 0.1.4 stopped the repeats creeping forward by about 7 ms a minute. A kick sample with a quiet lead-in can still sound late. On a loop with one trig, use that trig’s microtiming to line up the repeat with the kick attack. The right offset depends on the sample.
 
@@ -70,6 +72,10 @@ Original code by @repeat98 under the MIT licence in [LICENSE](LICENSE). Beat-rep
 ![FX2 SETUP page of Scat Johnson with MODE, VARY, PTCH, REV, FILT and STPS or SWAP.](media/ot-setup.png)
 
 ![FX2 main page of Scat Johnson with SEED, DENS, SIZE, LEN, GATE and MIX.](media/ot-controls.png)
+
+![Set STPS to 15 with F.](media/ot-steps.png)
+
+![The original modes keep SWAP on F.](media/ot-swap.png)
 
 **Audio preview.** [Listen](media/audio-preview.mp3). Fifteen two-bar phrases at 124 BPM from ten rhythm, tone and texture loops: eighth-note stutters, RAND with pitched and reversed repeats or octave drops, gated chops, and FILL with a closing low-pass and swaps or a rising high-pass. Each phrase is level-matched. It is an offline render on a computer through the module's own DSP code, not a recording of an Octatrack. The loops, settings and method are in [audio-preview.json](media/audio-preview.json); rights are in [media rights](media/LICENSE.md). **Screens.** [FX2 SETUP](media/ot-setup.png) and [the FX2 page](media/ot-controls.png), read from the LCD of an MKII running 0.1.4 over USB, provenance in [capture.json](media/capture.json).
 
