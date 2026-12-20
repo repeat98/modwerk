@@ -256,6 +256,7 @@
     "report": "TESTING.md",
     "summary": "The standalone generator and LCD composer are exercised on the host. See TESTING.md for the previous hardware results and the exact build.",
     "hardwareStatus": "untested",
+    "evidenceRevision": "9c7384fbc5cad144ddd00305e7b6a8612ddcf345",
     "gates": [
       "Deterministic rhythm and pitch paths across lengths 1 to 64",
       "MIDI track isolation, lock indices and battery-backed edits",
