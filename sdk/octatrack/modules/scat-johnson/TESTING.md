@@ -26,7 +26,7 @@ The target for `npm run test:procedure -- scat-johnson --published` is SHA-256 `
 
 #### Release run for the repeat map
 
-On the Octatrack MKII, OS 1.40C, RAM twin c958a69785bc82e2 of 0.8.9, revision 4d48f7481a4b, `npm run test:procedure -- scat-johnson --published` used package `05f52a537978cda807508106b6c249d18863175ac030af6f0820d0478623d789`. The software checks, cost model, self-test, FX2 picks on both cores, 12 Part switches, 60-second soak, price and rollback passed. We omitted the optional emulator and destructive crash testing.
+On the Octatrack MKII, OS 1.40C, RAM twin c958a69785bc82e2 of 0.8.9, revision 4d48f7481a4b, `npm run test:procedure -- scat-johnson --published` used package `05f52a537978cda807508106b6c249d18863175ac030af6f0820d0478623d789`. The software checks, cost model, self-test, FX2 picks on both cores, 12 Part switches, soak, price and rollback passed. The soak completed 1,200 operations in 62 seconds. It recorded zero MIDI pattern changes, so those remain unverified. We omitted the optional emulator and destructive crash testing.
 
 On C02, T1, T2, T3, T5, T6, T7 played together. T4, T8 were refused. Peak CPU was 55.6%, DSP T1–4 50.6% and DSP T5–8 51.5%. These are whole-device readings on a light pattern. On C01, placing one instance on T1 in place of DELAY changed mean frame time by +1.3 percentage points, CPU by -0.2 and its DSP by +3.7. The longest frames at rest and on one to four tracks were 91.3%, 89.7%, 89.3%, 91.4%, 90.7%. The empty and medium admission trials had no dropped renders or stalls. The inventory and working Part matched the start after rollback.
 
