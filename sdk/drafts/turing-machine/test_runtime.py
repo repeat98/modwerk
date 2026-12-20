@@ -346,6 +346,132 @@ class Runtime(unittest.TestCase):
         self.uc.mem_write(PART+0x1822+2*track,b'M\x2a')
         self.uc.mem_write(PART+0x1832+16*track,bytes((v-64)&255 for v in (64,length,127,64,0,0,1,53)))
 
+    # ---- MODE lives in the Part (arp note 9, Part 0x1832 + 16 t + 8) ----
+    def mode_byte(self,part=0,track=0):return PART+6322*part+0x1832+16*track+8
+    def part_mode(self,part=0,track=0):return (self.uc.mem_read(self.mode_byte(part,track),1)[0]+64)&127
+    def plays(self,pattern,part):
+        self.uc.mem_write(BANK+PATTERN_SIZE*pattern+0x8e57,bytes((part,)))
+    def on(self,pattern,step=1):
+        return self.call('tm_eval',0,0,pattern,step,0)[0]
+    def knob_mode(self,part,on):
+        self.uc.mem_write(0x100b14cf,bytes((part,)))
+        self.call('tm_knob',0,4 if on else -4)
+    def part_block(self,part):
+        at=PART+6322*part
+        return at,bytes(self.uc.mem_read(at,6322))
+
+    def two_parts(self):
+        """A01 on Part 1, A02 on Part 2, T1 TURING in both; the old per-pattern MODE ON in both cells."""
+        self.select(part=0);self.select(part=1)
+        self.plays(0,0);self.plays(1,1)
+        self.cell(on=True)
+        self.uc.mem_write(self.symbols['tm_cells']+12*8,struct.pack('>4B2I',0x80,0x80,0,63,0x12345678,0xbeef0001))
+
+    def test_mode_knob_writes_the_part_and_part_reload_restores_it(self):
+        self.two_parts()
+        self.knob_mode(0,True);self.knob_mode(1,False)
+        self.assertEqual((self.part_mode(0),self.part_mode(1)),(1,0))
+        self.assertEqual((self.on(0),self.on(1)),(1,0))
+        cells=bytes(self.uc.mem_read(self.symbols['tm_cells'],24))
+        at,saved=self.part_block(0)                       # FUNC+PART > SAVE on A01: stock copies the Part
+        _,other=self.part_block(1)
+        self.knob_mode(0,False)
+        self.assertEqual((self.part_mode(0),self.on(0)),(0,0))
+        self.uc.mem_write(at,saved)                       # FUNC+PART > RELOAD
+        self.assertEqual((self.part_mode(0),self.on(0)),(1,1))
+        self.assertEqual(self.part_block(1)[1],other)     # Part 2 untouched by Part 1's edits and reload
+        self.assertEqual(self.on(1),0)
+        self.assertEqual(bytes(self.uc.mem_read(self.symbols['tm_cells'],24)),cells)  # the knob leaves the cells
+
+    def test_patterns_sharing_a_part_share_its_mode(self):
+        self.two_parts();self.plays(1,0)
+        self.knob_mode(0,False)
+        self.assertEqual((self.on(0),self.on(1)),(0,0))
+        self.knob_mode(0,True)
+        self.assertEqual((self.on(0),self.on(1)),(1,1))
+
+    def test_a_part_without_mode_keeps_each_patterns_own(self):
+        """Parts from earlier builds (and the base's generator reset) hold 64 there: the cell's MODE applies."""
+        self.two_parts();self.plays(1,0)
+        self.uc.mem_write(self.symbols['tm_cells']+12*8,b'\0')   # A02's own MODE OFF
+        self.assertEqual(self.part_mode(0),64)
+        self.assertEqual((self.on(0),self.on(1)),(1,0))
+        for stray in (2,63,127):                                  # not a MODE: the pattern's applies too
+            self.uc.mem_write(self.mode_byte(0),bytes(((stray-64)&255,)))
+            self.assertEqual((self.on(0),self.on(1)),(1,0),stray)
+
+    def test_project_save_and_reload_keep_each_parts_mode(self):
+        self.two_parts()
+        self.knob_mode(0,True);self.knob_mode(1,False)            # A02's cell still says ON: the Part wins
+        self.call('tm_project_write',0x400000f0,0x40000100,0x40000110,0x70001000,1)
+        lines=list(self.lines);banks=[self.part_block(p) for p in (0,1)]
+        self.assertTrue(any(x.startswith(b'#TURING_B1_P2_T1=1,') for x in lines))  # the line format is unchanged
+        self.call('tm_project_begin')
+        self.uc.mem_write(self.mode_byte(0),b'\0');self.uc.mem_write(self.mode_byte(1),b'\0')
+        for at,block in banks:self.uc.mem_write(at,block)       # stock restores the banks, Parts with them
+        for line in lines:
+            self.uc.mem_write(0x70001000,line.rstrip(b'\r\n')+b'\0');self.call('tm_project_line',0x70001000,0)
+        self.call('tm_project_loaded',0);self.call('tm_generator_tick')
+        self.assertEqual(self.get(self.symbols['tm_migration_ready']),1)
+        self.assertEqual((self.part_mode(0),self.part_mode(1)),(1,0))
+        self.assertEqual((self.on(0),self.on(1)),(1,0))
+
+    def test_old_project_lines_still_load_their_per_pattern_mode(self):
+        self.uc.mem_write(PART+0x1822,b'\0\0');self.plays(1,0)
+        self.call('tm_project_begin')
+        for line in (b'#TURING_B1_P1_T1=1,100,8,64,64',b'#TURING_B1_P2_T1=0,64,16,64,64'):
+            self.uc.mem_write(0x70001000,line+b'\0');self.call('tm_project_line',0x70001000,0)
+        self.call('tm_project_loaded',0);self.call('tm_generator_tick')
+        self.assertEqual(bytes(self.uc.mem_read(PART+0x1822,2)),b'M\x2a')    # migrated into Part 1
+        self.assertEqual((self.uc.mem_read(PART+0x1832,1)[0]+64)&127,100)
+        self.assertEqual(self.part_mode(0),64)                               # no MODE in the Part yet
+        self.assertEqual((self.on(0),self.on(1)),(1,0))
+        self.knob_mode(0,True)                                               # the first edit sets the Part's
+        self.assertEqual((self.part_mode(0),self.on(0),self.on(1)),(1,1,1))
+
+    def test_choosing_turing_starts_the_part_with_mode_off(self):
+        self.two_parts()
+        self.call('tm_assign',0,1)
+        self.assertEqual((self.part_mode(0),self.on(0)),(0,0))
+
+    def test_mode_knob_never_writes_a_part_that_does_not_run_turing(self):
+        self.two_parts();self.uc.mem_write(PART+0x1822,b'\xff\xff')
+        before=self.part_block(0)[1]
+        self.knob_mode(0,True)
+        self.assertEqual(self.part_block(0)[1],before)
+
+    def test_off_then_on_restarts_from_the_anchor_and_play_gives_the_turing_step(self):
+        self.two_parts();self.uc.mem_write(BANK+0x8e53,b'\x10')
+        live=self.symbols['tm_live']
+        self.knob_mode(0,True)
+        for step in range(5):self.on(0,step)
+        self.assertEqual(self.uc.mem_read(live+11,1),b'\x01')
+        at,saved=self.part_block(0)
+        self.knob_mode(0,False);self.uc.mem_write(at,saved)                  # OFF by knob, ON by Part reload
+        self.knob_mode(0,False)
+        self.assertEqual(self.on(0,5),0)
+        self.assertEqual(self.uc.mem_read(live+11,1),b'\0')                 # an OFF step drops the register
+        self.uc.mem_write(at,saved)
+        self.assertEqual(self.on(0,5),1)
+        restarted=bytes(self.uc.mem_read(0x46c78960,1))
+        self.uc.mem_write(live,bytes(16))
+        self.on(0,5)
+        self.assertEqual(bytes(self.uc.mem_read(0x46c78960,1)),restarted)   # the same as a fresh positioning
+        for mode,event in ((0,0x5a5a5a5a),(1,29)):                           # STOP, then PLAY
+            self.uc.mem_write(self.mode_byte(0),bytes(((mode-64)&255,)))
+            self.put(0x46c779f2,0x5a5a5a5a)
+            self.call('tm_eval',0,0,0,0,-1);self.call('tm_play')
+            self.assertEqual(self.get(0x46c779f2),event,mode)
+
+    def test_note_claims_follow_the_generator_choice_not_mode(self):
+        """A Part that chose TURING owns the track's note key (SCALE/ROOT) with MODE OFF too; another does not."""
+        self.two_parts()
+        for on in (True,False):
+            self.knob_mode(0,on)
+            self.assertEqual(self.call('tm_note_claims',0)[0],1)
+        self.uc.mem_write(PART+0x1822,b'\xff\xff')
+        self.assertEqual(self.call('tm_note_claims',0)[0],0)
+
     def test_scale_sweep_runs_the_shipped_note_key_entry(self):
         pointer=0x70003000;checked=0
         for scale in range(3):
