@@ -1,0 +1,182 @@
+{
+  "schemaVersion": 2,
+  "id": "ruiner",
+  "key": "RUINER",
+  "name": "Ruiner",
+  "version": "0.1.0-experimental",
+  "category": "effects",
+  "author": {
+    "github": "mayrakissa",
+    "credits": [
+      "mayrakissa"
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "DIST",
+    "family": "Distortion",
+    "summary": "Original wavefold distortion insert for FX1/FX2 with drive, fold, rectify, sub, phase and routing controls.",
+    "overview": "Ruiner is an original DSP insert effect for Octatrack FX1/FX2. It combines saturation drive, wavefolding, full-wave rectification, a sub-octave layer, stereo phase width, notch/filter shaping and selectable signal-flow routing. It is not a port or clone of any commercial product.",
+    "highlights": [
+      "Wavefold and saturation drive stages in one insert effect.",
+      "Full-wave rectify and sub-octave layer for harmonic distortion textures.",
+      "Selectable routing and notch modes with tone and output control."
+    ],
+    "usage": [
+      "On an audio track, open FX1 or FX2 and select RUINER.",
+      "Start with BLEND 64, DRIVE 20, FOLD 20, OUT 64 and raise SMASH or OCTV for harder textures."
+    ]
+  },
+  "controls": [
+    {
+      "name": "BLEND",
+      "default": 64,
+      "count": 128,
+      "doc": "Dry/wet mix. 0 is dry, 64 is half blend, 127 is fully wet.",
+      "labels": null
+    },
+    {
+      "name": "FOLD",
+      "default": 0,
+      "count": 128,
+      "doc": "Wavefold amount. 0 is off, higher values fold the signal harder.",
+      "labels": null
+    },
+    {
+      "name": "DRIVE",
+      "default": 0,
+      "count": 128,
+      "doc": "Saturation drive before folding. 0 is clean, 127 is hardest drive.",
+      "labels": null
+    },
+    {
+      "name": "BAND",
+      "default": 64,
+      "count": 128,
+      "doc": "Drive focus/bias. 64 is neutral center; lower and higher values shift the drive character.",
+      "labels": null
+    },
+    {
+      "name": "OCTV",
+      "default": 0,
+      "count": 128,
+      "doc": "Full-wave rectify mix. 0 is off, 127 is full rectified signal mixed in.",
+      "labels": null
+    },
+    {
+      "name": "SUB",
+      "default": 0,
+      "count": 128,
+      "doc": "Sub-octave layer level. 0 is off, 127 is loudest; instability increases with level.",
+      "labels": null
+    },
+    {
+      "name": "ROUTE",
+      "default": 0,
+      "count": 3,
+      "doc": "Signal-flow routing mode.",
+      "labels": [
+        "UND",
+        "CRS",
+        "OVR"
+      ]
+    },
+    {
+      "name": "PHASE",
+      "default": 0,
+      "count": 128,
+      "doc": "Stereo phase width. 0 is stable/mono-like, 127 is widest phase movement.",
+      "labels": null
+    },
+    {
+      "name": "SMASH",
+      "default": 0,
+      "count": 128,
+      "doc": "Extra drive stage. 0 is off, 127 is maximum smash.",
+      "labels": null
+    },
+    {
+      "name": "NCH",
+      "default": 0,
+      "count": 3,
+      "doc": "Notch filter mode.",
+      "labels": [
+        "OFF",
+        "NCH",
+        "TRK"
+      ]
+    },
+    {
+      "name": "TONE",
+      "default": 64,
+      "count": 128,
+      "doc": "Output tone tilt. 64 is flat; lower is darker, higher is brighter.",
+      "labels": null
+    },
+    {
+      "name": "OUT",
+      "default": 64,
+      "count": 128,
+      "doc": "Output level. 0 is silent, 64 is unity, 127 is hot.",
+      "labels": null
+    }
+  ],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "FX1 / FX2",
+    "conflicts": [],
+    "uiClaims": [],
+    "limitations": [
+      "Development draft; audio behavior, CPU/DSP cost and hardware operation have not been tested.",
+      "Not a port or clone of any commercial product."
+    ],
+    "effectId": 10
+  },
+  "resources": {
+    "recorded": "Not measured",
+    "storage": {
+      "label": "Storage",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "CPU / DSP load",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "No tests have been run. Development draft only; not tested on hardware or in the emulator.",
+    "hardwareStatus": "untested",
+    "evidenceRevision": "c104dfbebcb1014d91500eeef210a806404fffcb",
+    "gates": [
+      "Worst-case cycles under parameter modulation and maximum load",
+      "Exact memory region and maximum-instance totals",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ]
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Original work by mayrakissa. No Elektron firmware, extracted routines, tables, or third-party proprietary code/media included."
+  },
+  "media": [],
+  "access": {
+    "location": "FX1 or FX2 effect slot on an audio track.",
+    "steps": [
+      "On an audio track, open the FX1 or FX2 page.",
+      "Select RUINER from the effect list.",
+      "Use page 1/2 parameters to shape the distortion."
+    ],
+    "screenshots": []
+  }
+}
