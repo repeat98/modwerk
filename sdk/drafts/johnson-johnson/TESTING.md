@@ -1,23 +1,21 @@
 # Johnson Johnson 0.1.0-experimental
 
-## Both slots
+## Build under test
 
-The FX1 and FX2 candidate has package SHA-256 `334861c63304fbd52781112ba894f53f48c55a74982339680c4a723fd7a0d0e8`. It uses 8,192 bytes of ColdFire code and data with independent clocks for slots 0–15. The DSP program and per-slot state are unchanged. The stream pool has eight lanes. Run the package command below with `--slots both`. The two-slot test drives the real fill callback twice per track at different cycle lengths and checks page selection and Part offsets for all eight tracks. It passed, as did the original grid, DSP and performance tests.
-
-## Earlier FX2 trial
-
-The 20 December 2026 run used revision `e7d142aefce299c729696e517e7c8a6a224cbdd9` and USB package SHA-256 `5d1f70e9380cb509dcf854cab94beca81d061b6ff27a4329471ae7ae8f39a977`. The following command builds the 12,028-byte package from the repository root.
+The 20 December 2026 run used revision `aaf8259091b0c6c3f5f1738cddab291738682dbe`, 0.1.0-experimental, USB package SHA-256 `334861c63304fbd52781112ba894f53f48c55a74982339680c4a723fd7a0d0e8`. The following command builds the 12,648-byte package from the repository root.
 
 ```sh
-npm run module:dev -- johnson-johnson --build-only --slots fx2 --state 28 --cycles 155 --cycles-kind executed --out /tmp/johnson-johnson.mwrm
+npm run module:dev -- johnson-johnson --build-only --slots both --state 28 --cycles 155 --cycles-kind executed --out /tmp/johnson-johnson.mwrm
 ```
 
-The program takes 995 DSP words per core, including 544 coefficient and gesture words. Each slot takes 28 X words and no Y delay line. At eight instances the two cores hold 1,990 P and 224 X words in total. The ColdFire payload is 7,572 bytes with 32 relocations. One stream lane per active track supplies step, phase and fill. No private clock or stock patch sites.
+The program takes 995 DSP words per core, including 544 coefficient and gesture words. Each slot takes 28 X words and no Y delay line. At eight instances the two cores hold 1,990 P and 224 X words in total. The ColdFire payload is 8,192 bytes with 32 relocations and zero BSS. Each of the 16 possible insert addresses has its own grid state. The stream pool has eight shared lanes, with one lane per active insert for step, phase and fill. No private clock or stock patch sites.
 
 ## Host checks
 
 From this folder run `python3 -B generate.py --check`, `python3 -B verify.py` and `python3 -B perf.py`. All passed.
 
+- The paired test drives the actual fill callback twice per track at different cycle lengths. It alternates call order, runs for 130 steps and checks the FX1 and FX2 grid positions, live STPS and both pages' Part offsets on every track.
+- In a second host check we placed the two DSP instances at their actual state indices (1 + 3 × position for FX1 and 2 + 3 × position for FX2). Each pair had two separate synthetic lanes. We sent step 3 to one side and STOP to the other, then swapped. The active side matched an isolated render and the other was stereo dry in all 64 cases across both cores, four positions and splits at 1, 7, 15 or none. No stray writes or clobbers.
 - The ColdFire C code ran against synthetic clock inputs. The tests covered seven speeds, swing, transport reset, counter wrap, 4,096 pairs of track and cycle lengths and the event pixels under the playhead.
 - The C map and the assembled gain decision matched at 49,920 positions over the three modes and every cycle length. RAND at SEED 11 and DENS 44 picked steps 3, 4, 5, 9, 11, 14 and 16 of 16.
 - Stereo comparisons passed on startup with no lane, transport stopped, MIX zero, DENS zero and after closing the mix. A closed gate passed the input at the tested edge. Silent input stayed silent. Both dirty-state seeds gave the same output. At maximum resonance the last 1,024 samples of the decay peaked at five 24-bit counts.
@@ -67,49 +65,48 @@ dc-tone                 -60 dBFS DC in, after 1.5 s: DC -79.2 dBFS after 1.5 s (
 
 ## Timed USB tests on an Octatrack MKII
 
-OS 1.40C, Modwerk 0.8.9 development twin `c958a69785bc82e2` running in RAM. The starting release was `d1255bc3df8791f4`. No flash, module installation or saved-set replacement. The unit ran a scratch project. We first used clean Part 2, switched back to Part 1 and reloaded its saved copy with the owner's OK to discard scratch changes.
-
-### By hand
-
-The 230-second trial used C02. The USB driver's name lookup failed to resolve the new effect. Selecting the live FX2 handle from inventory worked. The LCD showed JOHNSON X2 and all seven voice labels on T2. Turning all six encoders on both pages changed their values. The cursor moved during playback. Holding scene A exposed the stock dials. T2 kept its 64-step GIBR map beside T6 with WAH at 16 steps. The trial logged no crash, stall, freeze or skipped track. The working and saved copies of Part 2 matched again. The [capture record](media/capture.json) identifies the setup, running WAH and running GIBR screenshots. The [preview](media/audio-preview.json) uses the assembled DSP with simulated timing.
-
-### Procedure
+OS 1.40C, Modwerk 0.8.9 development twin `c958a69785bc82e2` running in RAM. The starting release was `d1255bc3df8791f4`. C02, Part 1, T4, stopped. No flash, module installation or saved-set replacement.
 
 ```sh
-npm run test:procedure -- johnson-johnson --package /tmp/johnson-johnson.mwrm --no-emulator --soak-seconds 60 --scene 'MKII C02, Part 1, stopped' --price-base c958a69785bc82e2
+npm run test:procedure -- johnson-johnson --package /tmp/johnson-johnson.mwrm --no-emulator --soak-seconds 60 --soak-pc-channel 11 --scene 'MKII 1.40C, bank C Part 1, C02 empty, C01 medium, T1 T3 T6 T7 FX2' --price-base c958a69785bc82e2
 ```
 
-The 492-second procedure passed steps 1, 3, 4 and 6 through 10. The draft doctor covered compatibility in step 1. We skipped the optional emulator in step 5. The manual work below and the earlier display trial cover part of step 11. Step 12 remains with the submitter.
+The procedure used FX2 for its scripted picks. The draft doctor covered compatibility in step 1. We skipped the optional emulator in step 5. The manual work below covers part of step 11. Step 12 remains with the submitter.
 
 | Case | Observation |
 | --- | --- |
-| Self-test | One of one intact, one of one ran, longest frame 397 µs |
-| One FX2 slot at a time | T1 admitted in 115 ms and T5 in 119 ms |
-| All eight on empty C02 | CPU 58.1%, DSP T1–4 peak 56.6%, T5–8 peak 60.9% |
+| Self-test | One of one intact, one of one ran, longest frame 394 µs |
+| One FX2 slot at a time | T1 admitted in 114 ms and T5 in 117 ms |
+| All eight on empty C02 | CPU 58.5%, DSP T1–4 peak 56.7%, T5–8 peak 59.4% |
 | Part changes | 12 of 12 ran the expected effects within three seconds |
-| MIDI soak | 1,200 operations, seed 1735483468, 62 s elapsed, CPU peak 48.7%. The health check passed. It recorded zero pattern changes, so MIDI program changes remain unverified. |
-| Test-bank changes | On-unit panel selections moved between C01 and C02. With GIBR on T2, the display showed 1 of 1 in RAND and 11 and 14 of 15 in EVEN. A separate MIDI program 32 sent on channel 11 left the unit on C02. |
-| Load | T1 replacing DELAY on C01 added 1.1 points to the frame interrupt, 2.7 to the CPU meter and 2.3 to its DSP mean. At rest the interrupt rose by 0.1 point. |
-| Admission | T1 passed on C02 and C01, longest frames 76.2% and 89.6% respectively, no drops or stalls. |
-| Put back | The timed packages rolled back and the development inventory was empty. On C02 the working Part 1 matched its saved copy with no mutes and T4 selected. |
+| MIDI soak | 1,200 operations, seed 1822837304, 62 s elapsed, CPU peak 49.0%. The health check passed. It recorded zero pattern changes with program changes on channel 11, so MIDI program changes remain unverified. |
+| Load | T1 replacing DELAY on C01 added 1.0 point to the mean frame interrupt and 2.5 points each to CPU and DSP mean. At rest the interrupt rose by 0.1 point. |
+| Admission | T1 passed on C02 and C01, longest frames 73.8% and 88.7% respectively, no drops or stalls. |
+| Put back | On C02 the working Part 1 matched its saved copy with no mutes and T4 selected. The development inventory matched the start. |
 
-[CPU readings](evidence/cpu-price.json) compare three eight-second readings per state. The [instance curve](evidence/frame-cost.json) starts at 93.1% for the longest frame at rest, then 89.3%, 87.9%, 91.1% and 90.7% across T1, T3, T6 and T7. These maxima varied across takes. The fitted zero additional cost per pick does not mean an instance is free.
+The 492-second procedure passed steps 1, 3, 4 and 6 through 10. [CPU readings](evidence/cpu-price.json) compare three eight-second readings per state. The [instance curve](evidence/frame-cost.json) starts at 93.1% for the longest frame at rest, then 87.9%, 88.8%, 88.5% and 90.4% on T1, T3, T6 and T7. These maxima varied across takes. The fitted zero additional cost per pick does not mean an instance is free.
 
-A second timed trial ran for 115 seconds after the procedure. On C01 we tried to record four seconds with GIBR on T2 at DENS 100. The USB recorder returned `Octatrack not found`. The two frame gaps read 423 and 392 µs. The guard logged no skipped tracks. USB diagnostic refusals increased during the tests, including during health reads. There was no new crash or stall in the timed trial. MAIN and CUE audio, clicks and dropouts remain unverified.
+### Manual slot checks
 
-After rollback we returned to the original 0.8.9 release base in RAM. The unit reported normal status on `d1255bc3df8791f4`. All 22 original inventory entries, including their handles and order, matched. The release base reported 22 in the set and 22 live. Johnson Johnson was absent.
-
-### Edge cases and remaining work
+In the 195-second trial the unit reported the module at handle 10. We picked by this live handle and confirmed the FX1 and FX2 chooser names, both control pages and playheads on the LCD. See the [capture record](media/capture.json) for the four screens.
 
 | Case | Risk | How run | Result |
 | --- | --- | --- | --- |
-| Display and gate | An apparent hit may sound on the wrong step | Compare the gain decision with C and watch the MKII playhead | Matched on the host. Timing by ear is open. |
-| Repeated seeds | A phrase could change every pass | Compare the GIBR output at three positions within each step | Passed |
-| Private state | One track could change another | Edit T2 and T6 on different cores, run eight host instances with guards | Independent maps and no host overwrites. Audio isolation is open. |
-| Stock controls | The map could obscure editing | Hold scene A | Dials visible. Trig locks and scene sound remain open. |
-| CPU and DSP load | A pick could stop playback | Eight FX2 slots on C02, admission on C01, guard and late-entry readings | Passed for those scenes. No forced DSP FULL or recovery test. |
-| Rollback and persistence | A project could keep a missing slot | Return the scratch Part to stock and expire the trial | Matched the saved Part. No saved installation, replacement, project reload, removal while in use or power cycle. |
+| FX1 with a stock effect | FX1 may read FX2's settings or displace it | Pick on T2 FX1, set STPS 15 and play C01 | WAH moved from 15 to 4, FX2 stayed on DELAY |
+| Two copies on one track | Shared state could couple cycles | T2 FX1 WAH, FX2 GIBR while playing C02 | FX1 showed 2 and 12 of 15, FX2 showed 10 and 6 of 16. After changing FX2 to FILL with 64 steps, FX1 still showed RAND with 15. |
+| Other DSP | A slot index could select the other core | T5 GIBR at STPS 1 in FX1 with WAH in FX2 | FX1 showed 1 of 1 in EVEN and FX2 showed 13 of 16 in RAND |
+| Stock editing | The map could obscure controls | Hold scene A on FX1 | Stock dials visible. Trig locks and scene sound remain open. |
+| Lane limit | A ninth pick could silence another track | Run both inserts on T1, T2, T5 and T6 and try T3 FX1 | All eight played on C02. The ninth displayed STREAM FULL and T3 kept FILTER. Returning T6 FX2 to DELAY freed a lane and T3 FX1 then loaded. |
+| Guard and frame timing | DSP work could interrupt playback | Observe the guard with four pairs active | Longest frame 79.9%, no skipped renders or late-entry waits, gap 410 µs |
+| MAIN and CUE | Audio could click at transitions | Attempt a four-second USB recording on C01, T2 FX1 | The recorder reported `Octatrack not found`. Audio and dropouts remain unverified. The [preview](media/audio-preview.json) uses the assembled DSP with simulated timing. |
+| Rollback and persistence | A saved Part could keep a missing slot | Return the scratch Part to stock and expire the trial | Matched the saved Part. No saved installation, replacement, project reload, removal while in use or power cycle. |
+
+Both slots ran on both cores. No forced DSP memory exhaustion, crash or recovery test. The diagnostic USB refusal counter rose during status reads. The loader's timed verdict recorded no new crash, stall, freeze or skipped track. The manual rollback left C02 stopped, Part 1, T4 focused and all eight tracks on FILTER and DELAY. The development inventory was empty again. The release base returned in RAM with normal status on `d1255bc3df8791f4`. Its 22 live modules matched the starting set in order, including their handles. Johnson Johnson was absent.
+
+### Earlier FX2 prototype
+
+On the same unit, revision `e7d142aefce299c729696e517e7c8a6a224cbdd9` and package `5d1f70e9380cb509dcf854cab94beca81d061b6ff27a4329471ae7ae8f39a977` passed the draft doctor, scripted USB trial, health soak and load checks. The first trial used Part 2. On returning to scratch Part 1 the operator confirmed the project was disposable and we reloaded the saved Part. We saw all seven voice labels, the stock dials with scene A held, and the 1, 15, 16 and 64 step layouts. The channel 1 MIDI soak recorded no pattern changes. The unit returned to its original set of 22 live modules before the two-slot run. The two builds share the same DSP code and vocabulary. The ColdFire slot routing and controls changed.
 
 ### Submitter's stage
 
-Pending. Listening on the unit, tempo and swing by ear, locks, MIDI and scene recording, playing beside the owner's other modules, saved installation, project reload and restart are outside these timed trials. FX1 is outside this effect's placement. The draft stays unlisted.
+Pending. Listening on the unit, tempo and swing by ear, locks, MIDI and scene recording, playing beside the owner's other modules, saved installation, project reload and restart are outside these timed trials. The draft stays unlisted.

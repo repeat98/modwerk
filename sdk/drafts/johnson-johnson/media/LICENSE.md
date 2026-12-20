@@ -6,4 +6,4 @@ Jannik Aßfalg (@repeat98), MIT, see the module [licence](../LICENSE). The drum 
 
 ## Screenshots
 
-The three LCD captures document the FX2 pages on an Octatrack MKII under LicenseRef-OT-UI-Documentation.
+The four LCD captures document the FX2 pages on an Octatrack MKII under LicenseRef-OT-UI-Documentation.

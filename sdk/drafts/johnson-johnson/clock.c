@@ -91,7 +91,7 @@ static void grid(Grid *g, u32 now, u32 frame, unsigned run, unsigned ctr, unsign
     out[2]=f;
 }
 
-/* Only used on the FX2 page. Same two fractional multiplies as the DSP.
+/* Only used to draw the FX pages. Same two fractional multiplies as the DSP.
  * Shift a signed 24-bit operand in two 12-bit limbs. */
 static u32 mul23(u32 v,u32 c) {
     int32_t hi=((int32_t)(v<<8))>>20;

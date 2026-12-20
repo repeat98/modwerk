@@ -33,7 +33,7 @@ Centred controls run from −64 to +63. Other continuous controls run from 0 to 
 
 ## Compatibility and limitations
 
-FX1 and FX2 on a stream-enabled Modwerk base for OS 1.40C. The base shares eight stream lanes across both slots and other streaming modules. Each active copy needs one. A copy without a lane passes the input through. The wet signal is mono. The stereo input passes between gestures after a short fade. The voice needs sound to work with. A pure sine or a bass drum may give it very little to say.
+FX1 and FX2 on a stream-enabled Modwerk base for OS 1.40C. The base shares eight stream lanes across both slots and other streaming modules. Each active copy needs one. If STREAM FULL appears when you pick the effect, the previous effect stays in place. Free a lane and pick again. A slot recalled without a lane passes the input through. The wet signal is mono. The stereo input passes between gestures after a short fade. The voice needs sound to work with. A pure sine or a bass drum may give it very little to say.
 
 ## Tests and measurements
 
@@ -45,6 +45,6 @@ Jannik Aßfalg (@repeat98), MIT, see [LICENSE](LICENSE). The grid, display and p
 
 ## Screens and audio
 
-[Choose JOHNSON X2](media/ot-setup.png) on FX2 SETUP. The [WAH pattern](media/ot-controls.png) shows one row for 16 steps. Set MODE to FILL and STPS to 64 to see [four rows with GIBR](media/ot-cycle.png). These are LCD captures from the timed MKII trial.
+[Choose JOHNSON X2 in FX1](media/ot-setup.png) and set STPS to 15 for [a moving WAH pattern](media/ot-controls.png). [Select the same effect in FX2](media/ot-setup2.png), choose GIBR, then try FILL with STPS 64 for [a four-row phrase](media/ot-cycle.png). These are LCD captures from the timed MKII trial.
 
 **[Audio preview](media/audio-preview.mp3)** · A drum and bass loop plays dry for two seconds. Each voice gets one bar in encoder order at MIX 105. GIBR starts at 14 seconds. At 16 seconds the pattern gets busier with DENS 96, VARY 104 and MIX 116, then SEED changes from 11 to 63. This offline render runs the module DSP at a simulated 120 BPM with the same gain throughout.
