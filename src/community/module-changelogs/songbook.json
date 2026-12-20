@@ -3,7 +3,8 @@
     "version": "0.2.5-experimental",
     "date": "2026-12-20",
     "changes": [
-      "Fixed: a SAVE PROJECT or RELOAD with no project open could write the setlists file to the root of the card. Songbook now writes nothing then."
+      "Fixed: a SAVE PROJECT or RELOAD with no project open could write the setlists file to the root of the card. Songbook now writes nothing then.",
+      "If stock saved another book over book 1 while Songbook was away, Songbook now notices: it shows BOOK 1 LOST: OPEN IT, and opening book 1 brings it back from its backup."
     ]
   },
   {
