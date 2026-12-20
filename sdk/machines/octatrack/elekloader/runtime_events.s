@@ -881,6 +881,7 @@ modwerk_site_40040250:
         movem.l (%sp),%d0-%d1/%a0-%a2
         lea     20(%sp),%sp
         move.l %d2,-(%sp) | stock's prologue
+        tpf | a ColdFire no-op: the base carries no displaced stock run whole
         move.l 8(%sp),%d1
         jmp 0x40040256
 .L40040250_done:
@@ -1500,7 +1501,8 @@ modwerk_site_40060cfc:
 .L40060cfc_tail:
         movem.l (%sp),%d0-%d1/%a0-%a2
         lea     20(%sp),%sp
-        jmp 0x400501d8 | stock's tail call into the trig logic
+        pea 0x400501d8 | stock's tail call into the trig logic, as pea + rts: the base carries no displaced stock run whole
+        rts
 .L40060cfc_done:
         movem.l (%sp),%d0-%d1/%a0-%a2
         lea     20(%sp),%sp
