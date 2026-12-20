@@ -69,7 +69,6 @@ function DigiModuleGuide({ mod, device }: { mod: DigiMod; device: DeviceProfile 
             <div><dt>Base firmware</dt><dd>OS {mod.releases.join(' / ')}</dd></div>
             <div><dt>Module version</dt><dd>{document.version}</dd></div>
             <div><dt>Licence</dt><dd><a href={documentUrl(mod, document.license.file)} target="_blank" rel="noreferrer">{mod.license}</a></dd></div>
-            <div><dt>Catalog</dt><dd>Experimental</dd></div>
           </dl>{source && <a className="source-link" href={source} target="_blank" rel="noreferrer">Module source <Icon name="arrow" size={14} /></a>}</aside>
         </div>
         <section className="detail-section"><h2>Credits</h2><ul>{document.author.credits.map(credit => <li key={credit}>{credit}</li>)}</ul></section>

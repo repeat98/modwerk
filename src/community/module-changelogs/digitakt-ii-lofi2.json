@@ -3,7 +3,8 @@
     "version": "0.1.0-experimental",
     "date": "2026-12-12",
     "changes": [
-      "Combine ring modulation or frequency shifting with lower sample rates and fewer bits."
+      "Combine ring modulation or frequency shifting with lower sample rates and fewer bits.",
+      "The effect page now credits Bryan T (documentation only)."
     ]
   }
 ]

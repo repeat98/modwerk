@@ -23,7 +23,7 @@ vi.mock('./dt2-link', async original => ({
 }))
 vi.mock('./mc-link', async original => ({
   ...await original<typeof import('./mc-link')>(),
-  mcTry: async (_call: unknown, data: Uint8Array, progress: (received: number, total: number) => void) => {
+  mcPublish: async (_call: unknown, data: Uint8Array, progress: (received: number, total: number) => void) => {
     unit.trial = new Uint8Array(data)
     progress(16, 32)
     progress(32, 32)
@@ -44,11 +44,12 @@ it.each([false, true])('keeps progress across saves and waits for the last read 
   const link = new Dt2Link(async () => ({ inputs: new Map([['i', { id: 'i', name, onmidimessage: null }]]), outputs }))
   await link.connect()
   const states: LinkState[] = []
-  link.subscribe(() => states.push(link.getState()))
-  await link.update('My set', [1, 2, 3].map(n => ({ module: 'test-' + n, data: Uint8Array.from([...Array(31).fill(0), n]) })))
-  expect(link.getState().status).toBe('trial')
-  if (disconnect) outputs.clear()
-  await link.keep()
+  link.subscribe(() => {
+    const state = link.getState()
+    states.push(state)
+    if (disconnect && state.status === 'finishing' && state.syncItem?.position === 3) outputs.clear()
+  })
+  await link.installModules('My set', [1, 2, 3].map(n => ({ module: 'test-' + n, data: Uint8Array.from([...Array(31).fill(0), n]) })))
   const progress = states.slice(0, -1).map(state => state.progress!)
   expect(progress).toEqual([...progress].sort((a, b) => a - b))
   expect(progress.every(n => n >= 0 && n < 1)).toBe(true)
@@ -72,10 +73,8 @@ it.each([false, true])('announces one batch, then one verified finish or abort (
     const state = link.getState()
     if (state.syncItem?.position === 3 && state.status === 'sending' && state.progress! > 0.25) link.cancel()
   })
-  await link.update('Eight modules', ids.map(n => ({ module: 'test-' + n, data: Uint8Array.from([...Array(31).fill(0), n]) })))
+  await link.installModules('Eight modules', ids.map(n => ({ module: 'test-' + n, data: Uint8Array.from([...Array(31).fill(0), n]) })))
   if (!cancel) {
-    expect(unit.messages).toEqual(ids.map(n => [n, 8]))
-    await link.keep()
     expect(link.kept()).toHaveLength(8)
     expect(link.getState().notice?.tone).toBe('success')
     expect(unit.messages).toEqual([...ids.map(n => [n, 8]), [0, 8]])

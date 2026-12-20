@@ -31,11 +31,12 @@ export function DigiFirmwarePanel({ name, releases, firmware }: { name: string; 
     </div>
     {(selectionError || firmware.error) && <p className="file-error" role="alert">{selectionError || firmware.error}</p>}
     {!inspection && firmware.hostedError && <p className="file-error" role="status">{firmware.hostedError}</p>}
-    {!inspection && !busy && offered && (firmware.hostedError || firmware.error) &&
+    {firmware.retryVerification && !busy && <button type="button" className="text-button" onClick={firmware.retryVerification}>Retry saved OS verification</button>}
+    {!inspection && !busy && offered && !firmware.retryVerification && (firmware.hostedError || firmware.error) &&
       <button type="button" className="text-button" onClick={() => firmware.chooseHosted(firmware.hostedReleases[0])}>Retry OS download</button>}
     {firmware.storageError && !hosted && <p className="file-error" role="status">{firmware.storageError}</p>}
     <div className="file-footnote"><span>{hosted ? 'No file needed. The newest supported OS is selected; your unit takes it with the build.' : inspection ? firmware.saved ? 'Saved on this device and verified again each time you return.' : 'Verified for this session.' : 'Saved in this browser after verification. Never uploaded.'}</span>
-      {!hosted && !busy && (inspection || firmware.storageError) && <button className="text-button" onClick={() => void firmware.remove()}>{offered ? 'Use Modwerk’s copy' : 'Remove from device'}</button>}</div>
+      {!hosted && !busy && (inspection || firmware.storageError || firmware.retryVerification) && <button className="text-button" onClick={() => void firmware.remove()}>{offered ? 'Use Modwerk’s copy' : 'Remove from device'}</button>}</div>
     {!hosted && <p className="firmware-help"><a href="#faq/base-firmware">Where do I get the .syx? Read the FAQ <Icon name="arrow" size={14}/></a></p>}
   </>
 }

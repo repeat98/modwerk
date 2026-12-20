@@ -8,12 +8,8 @@
   "exclusive": false,
   "author": {
     "github": "repeat98",
-    "name": "Jannik Aßfalg",
     "credits": [
-      "Phaser 4-12 by Jannik Aßfalg (repeat98), from the Octatrack module sdk/octatrack/modules/phaser.",
-      "Jannik Aßfalg (repeat98): Phaser's design, DSP56300 code, reference model, render gate and documentation.",
-      "Idea: the FLNG and PHSR modes of Sam Banks' MODULATION in octabam. No code, tables, settings or data formats taken from it.",
-      "Modwerk (repeat98) · Digitakt II port"
+      "The PHSR mode in Sam Banks’ MODULATION for octabam inspired Phaser 4-12."
     ]
   },
   "maintainers": [
@@ -163,7 +159,7 @@
   "license": {
     "spdx": "MIT",
     "file": "LICENSE",
-    "declaration": "Phaser 4-12 by Jannik Aßfalg (repeat98), from the Octatrack module sdk/octatrack/modules/phaser."
+    "declaration": "Phaser 4-12 follows the PHSR mode of Sam Banks’ MODULATION in octabam, via the Octatrack module sdk/octatrack/modules/phaser."
   },
   "media": [
     {

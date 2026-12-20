@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { cp } from 'node:fs/promises'
-import { SITE_HIATUS, PAUSE_MESSAGE } from './src/config/hiatus.ts'
+import { FIRMWARE_PAUSED, SITE_HIATUS, PAUSE_MESSAGE } from './src/config/hiatus.ts'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import { modulePages } from './scripts/module-pages.ts'
@@ -13,7 +13,7 @@ import { octatrackPublishedDownloads } from './scripts/octatrack-published-downl
 import { seo } from './scripts/seo.ts'
 
 // Keep documentation, previews and licensing available, but don't publish packages
-// to previously opened installers or direct file links during the hiatus.
+// to previously opened installers or direct file links during a firmware pause.
 function pausedDownloads(): Plugin {
  const packageFile = /\.(elemod|mwrm|mwre|zdl|bin|syx)$/i
  let publicDir: string
@@ -51,7 +51,7 @@ export default defineConfig(({ command, mode }) => {
  return {
   // Local dt2-preview mode only. Neither images nor unqualified modules enter a public build.
   define: { __DT2_PREVIEW__: preview ?? 'null' },
-  plugins: [SITE_HIATUS && pausedDownloads(), react(), modulePages(), forumPages(api), sitePages(), seo(SITE_HIATUS), !SITE_HIATUS && octatrackPublishedDownloads(), moduleReleases(), dt2BaseSite(process.cwd(), preview), elekloaderSite(process.cwd()), { name:'static-security-policy', transformIndexHtml() {
+  plugins: [FIRMWARE_PAUSED && pausedDownloads(), react(), modulePages(), forumPages(api), sitePages(), seo(SITE_HIATUS), !FIRMWARE_PAUSED && octatrackPublishedDownloads(), moduleReleases(), dt2BaseSite(process.cwd(), preview), elekloaderSite(process.cwd()), { name:'static-security-policy', transformIndexHtml() {
    // GitHub Pages does not apply Cloudflare's _headers file. Vite HMR needs a separate dev policy.
    return command === 'build' ? [
     { tag:'meta', attrs:{ 'http-equiv':'Content-Security-Policy', content:csp }, injectTo:'head-prepend' },
@@ -61,6 +61,6 @@ export default defineConfig(({ command, mode }) => {
   } }],
   base: './',
   server: { fs: { deny: ['.env', '.env.*', '.dev.vars', '.dev.vars.*', '**/*.crt', '**/*.pem', '**/*.key', '**/*.bin', '**/*.syx', '**/.git/**', '**/downloads/**', '**/out/**'] }, port: 5173, strictPort: true, proxy: { '/api': 'http://127.0.0.1:8788' } },
-  build: { sourcemap: false, copyPublicDir: !SITE_HIATUS },
+  build: { sourcemap: false, copyPublicDir: !FIRMWARE_PAUSED },
  }
 })

@@ -27,7 +27,7 @@ export function OctatrackBackups({ link }: { link: OctatrackLink | null }) {
     setBusy(true); setResult(undefined)
     try {
       const snapshots = await link.savedBackup()
-      if (!snapshots) { setResult({ lines: ['The base on your Octatrack can’t export these files. That needs a newer Modwerk base.'] }); return }
+      if (!snapshots) { setResult({ lines: ['Released Octatrack bases don’t support downloading saved module files over USB yet.'] }); return }
       const lines: string[] = []
       for (const snapshot of snapshots) {
         const name = `modwerk-saved-modules-${snapshot.slot + 1}-${snapshot.sha256.slice(0, 8)}.bin`
@@ -43,7 +43,7 @@ export function OctatrackBackups({ link }: { link: OctatrackLink | null }) {
     <h2 className="hub-view-title">Backups</h2>
     <section className="hub-section" aria-labelledby="backup-card-title">
       <h3 id="backup-card-title">Module files on the card</h3>
-      <p>{paused ? 'Save a copy of the modules already on your Octatrack’s card to this computer. This only reads the card.' : 'Your Octatrack keeps the modules you kept on its card, so they come back after a restart. Download those files to keep a copy.'}</p>
+      <p>This downloads only the saved module files from your Octatrack’s card. It leaves the card unchanged and doesn’t include projects or samples.</p>
       <p><button type="button" className="button button-quiet" disabled={!connected || busy} onClick={() => void download()}><Icon name="download" size={16} />{busy ? 'Reading the card…' : paused ? 'Back up from card' : 'Download backup'}</button></p>
       {!connected && <p className="hub-empty">Connect your Octatrack to download them.</p>}
       {result && <div className={result.error ? 'file-error' : 'link-hint'} role={result.error ? 'alert' : 'status'}>{result.lines.map(line => <p key={line}>{line}</p>)}</div>}

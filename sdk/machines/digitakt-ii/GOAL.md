@@ -27,7 +27,7 @@ When a piece moves, update this table, the [recipe's table](../../../docs/MACHIN
 
 1. **Finish the base.** The site builds the Modwerk base on core 1.1. It is done once its exact build has run on more than one unit and the owner turns downloads on.
 2. **USB link**, in parallel with step 1 on development bases. It starts with identify, status and the unit's log (diagnostics), then adds chunked writes for module packages.
-3. **Loading without a reflash.** Port the runtime loader: review, a trial in RAM, Keep, Undo.
+3. **Loading without a reflash.** Review changes, install modules and verify the saved set. Hardware tests restore the starting set.
 4. **Base updates over USB.** Two slots and at most one restart. The maker's recovery (FUNC + TRIG 4, then the stock `.syx` over MIDI DIN) stays the floor.
 5. **Device tools and the machine page.** Put the link behind the MCP's existing tools, then add the Octatrack's unit pages for the Digitakt II, beta-only.
 

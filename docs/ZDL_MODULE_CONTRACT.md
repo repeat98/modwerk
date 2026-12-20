@@ -74,7 +74,7 @@ The `platform` section, `kind: "zdl"`:
 | Field | Content | Checked |
 | --- | --- | --- |
 | `file` | The file name on the pedal, 8.3 (`LOOP.ZDL`) | 8 characters before the dot; unique across modules and stock effects |
-| `effectId` | `gid` (category) and `fxid` | Unique across modules and Zoom's stock effects; inside the author's range |
+| `effectId` | `gid` (category) and `fxid` | Unique across modules and Zoom's stock effects; outside the IDs another author's collection ships |
 | `effectVersion` | The version in the ZDL header (`1.00`) | Matches the binary |
 | `dspCost` | The cost the pedal adds up per patch, in its percent units | Within the patch budget; measured, not guessed |
 | `binary` | `sha256`, `bytes` and `release` (repository, tag, asset) | Size within the proven limit (32,126 bytes on the MS-70CDR 2.10); the vendored file matches the hash and its header the effect ID and version |
@@ -108,7 +108,7 @@ with the same group and ID on one pedal do: one becomes unreachable, and
 swapping one for the other froze an MS-70CDR at boot until its ROM was
 reprogrammed (Spool.ZDL and TEcho4.ZDL, both Delay 409; they are now 914 and
 946). A pedal can't say what it had before, so the pedal page refuses that
-known clash (`CLASHING_EFFECT_IDS` in `zoom-protocol.ts`).
+known clash (`CLASHING_EFFECT_IDS` in `src/catalog/zoom-effect-ids.ts`).
 
 Collections can't be kept apart by asking every author to move, so the pedal
 page settles a clash on the pedal it happens on. An added effect may use Delay
@@ -130,7 +130,12 @@ pedals, plus the IDs of Zoom's stock effects (metadata only, no stock files),
 to keep moves rare. ZoomMultistompZDL reserves Delay 403-499 for its effects,
 500-699 for NAM slots, 700-899 for cab slots and 900-957 for templates;
 Matujuice ships Delay 480, 481, 485-497 (GRDLOOP, MIDISTOMP 2.0's looper, is
-497), 501 and 502. Other authors ask for a range in a pull request.
+497), 501 and 502. Other authors ask for a range in a pull request. The
+contract refuses a listed effect on IDs another author's collection ships
+(`SHIPPED_EFFECT_IDS`, beside `CLASHING_EFFECT_IDS`). Carillon (497) and
+Droplets (492) were listed there before this was checked and keep their IDs
+until they move; where another effect on the pedal already has the ID, the
+pedal page moves them to a local ID when it installs them.
 
 ## Combinations
 

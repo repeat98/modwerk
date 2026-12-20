@@ -74,6 +74,7 @@
       "../base/insert-fx-routing.s",
       "../base/fx-packages.c",
       "../base/transfer.c",
+      "../base/intro.c",
       "../base/spiral-entry.s",
       "../base/spiral.c",
       "../base/fx-fixture.c"
@@ -151,6 +152,7 @@
       }
     ],
     "defsym": {
+      "STOCK_MACHINE_GROUP": "0x4005e204",
       "FW_FILLRECT": "0x401131ae",
       "FW_TEXTF": "0x40113dc8",
       "FW_FONT": "0x44d2e70c",
@@ -187,9 +189,25 @@
       "MW_BOX_PX": "0x402c204c",
       "MW_TICK_PX": "0x402c2070",
       "MW_BOX_MASK": "0x402c2028",
-      "MW_VSMV_CTOR": "0x4011ac88"
+      "MW_VSMV_CTOR": "0x4011ac88",
+      "MW_START_INTRO": "0x400d1448",
+      "MW_AFTER_MOUNT": "0x400d3226"
     },
     "sites": [
+      {
+        "addr": "0x400cccf2",
+        "len": 6,
+        "stockSha256": "06ceca17a5bb6bd1cb9c37725b995df4e725b2be615282af56d098a5c39bafe8",
+        "op": "jsr",
+        "target": "mw_intro_request"
+      },
+      {
+        "addr": "0x400ccd96",
+        "len": 6,
+        "stockSha256": "673a13cd3d9bbed56bf80d862d847f9564c71f6a8fa321cd07b7dd62410c000d",
+        "op": "jsr",
+        "target": "mw_intro_resume"
+      },
       {
         "addr": "0x4002dd74",
         "len": 6,
@@ -273,6 +291,20 @@
         "stockSha256": "3df2a4fe58f85e06d5e747d7222e4f771af0e1b77b0543ac228c30636a57aecc",
         "op": "jmp",
         "target": "core_machine_list_entry"
+      },
+      {
+        "addr": "0x4005ec9a",
+        "len": 6,
+        "stockSha256": "ae55fae6cbe6958d1fde8f4f582f26d6715d50f178e9282b774c0015a97830f1",
+        "op": "jsr",
+        "target": "core_machine_group"
+      },
+      {
+        "addr": "0x40060ff4",
+        "len": 6,
+        "stockSha256": "ae55fae6cbe6958d1fde8f4f582f26d6715d50f178e9282b774c0015a97830f1",
+        "op": "jsr",
+        "target": "core_machine_group"
       },
       {
         "addr": "0x400da6ac",
@@ -492,17 +524,17 @@
     ],
     "shared": {
       "base": [
-        "sdk/runtime/loader/loader.c",
-        "sdk/runtime/loader/loader.h",
-        "sdk/runtime/loader/context.h",
-        "sdk/runtime/loader/journal.h",
-        "sdk/runtime/loader/set_package.h",
-        "sdk/runtime/loader/modwerk_module.h",
-        "sdk/runtime/upload/upload.c",
-        "sdk/runtime/upload/upload.h",
-        "sdk/runtime/upload/wire.c",
-        "sdk/runtime/upload/wire.h",
-        "sdk/runtime/upload/sha256.c",
+        "sdk/runtime/releases/b4171718b/loader/loader.c",
+        "sdk/runtime/releases/b4171718b/loader/loader.h",
+        "sdk/runtime/releases/b4171718b/loader/context.h",
+        "sdk/runtime/releases/b4171718b/loader/journal.h",
+        "sdk/runtime/releases/b4171718b/loader/set_package.h",
+        "sdk/runtime/releases/b4171718b/loader/modwerk_module.h",
+        "sdk/runtime/releases/b4171718b/upload/upload.c",
+        "sdk/runtime/releases/b4171718b/upload/upload.h",
+        "sdk/runtime/releases/b4171718b/upload/wire.c",
+        "sdk/runtime/releases/b4171718b/upload/wire.h",
+        "sdk/runtime/releases/b4171718b/upload/sha256.c",
         "sdk/runtime/logging/freestanding.c"
       ]
     }
@@ -918,5 +950,6 @@
     "collections": {
       "core_fx": 4
     }
-  }
+  },
+  "usbMachines": 1
 }

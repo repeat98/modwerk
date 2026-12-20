@@ -9,13 +9,10 @@
   "author": {
     "github": "repeat98",
     "credits": [
-      "VCA160 by MaMarko (Marko Brajković), contributed to octabam (Sam Banks' SDK), from the Octatrack module sdk/octatrack/modules/vca160; C port for SHARC devices by Modwerk under the same licence.",
       "MaMarko (Marko Brajković, braikomarko-hub): VCA160, first dB666 in his own images: the idea, the listening and the tests on his unit; the code was written with Claude in octabam.",
       "Octabam framework: Sam Banks; upstream MIT licence preserved in full.",
       "Nathaniel Pavel (npp1993): RINGMOD SC's key bus reader, which KEY follows (MIT).",
-      "Zac-Kyoti: Sidechain Compressor's key tap and bus layout, which the Modwerk base's key bus is made of.",
-      "Modwerk: the port, by Jannik Aßfalg.",
-      "Modwerk (repeat98) · Digitakt II port"
+      "Zac-Kyoti: Sidechain Compressor's key tap and bus layout, which the Modwerk base's key bus is made of."
     ],
     "contributors": [
       {
@@ -153,7 +150,7 @@
   "license": {
     "spdx": "MIT",
     "file": "LICENSE",
-    "declaration": "VCA160 by MaMarko (Marko Brajković), contributed to octabam (Sam Banks' SDK), from the Octatrack module sdk/octatrack/modules/vca160; C port for SHARC devices by Modwerk under the same licence."
+    "declaration": "VCA160 by MaMarko (Marko Brajković), contributed to octabam (Sam Banks' SDK), from the Octatrack module sdk/octatrack/modules/vca160."
   },
   "media": [
     {

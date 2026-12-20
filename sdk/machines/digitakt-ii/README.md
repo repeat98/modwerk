@@ -4,11 +4,15 @@ Digitakt II is in preview for stock OS 1.17. The browser uses the pinned Modwerk
 
 ## Modwerk stack
 
-The browser builds on Modwerk's pinned 1.1 base. The Digitakt II follows the Octatrack's stack ([recipe](../../../docs/MACHINE_RECIPE.md)): a Modwerk base started from that core's source, which takes the hooks mods propose, then a USB link, the loader's glue, base updates over USB, the MCP's device tools and the machine page. [GOAL.md](GOAL.md) sets out the order, where each piece stands and how contributors take one.
+[Digikit](https://github.com/ElekLabs/digikit) by Em D and contributors provided the emulator used for early boot, screen and sequencer tests. Its DSP research informed the [pre-send render path](../../../docs/verification/2026-11-10-digitakt-ii-pre-send-render.md) and [provisional effects budget](../../../docs/verification/2026-11-25-digitakt-ii-fx-slot.md#cost-and-memory). See the [code and research credits](../../imports/DIGIKIT.md).
+
+The browser uses Modwerk base 0.4.0 with the core 1.1 interface. The Digitakt II follows the Octatrack's stack ([recipe](../../../docs/MACHINE_RECIPE.md)): a Modwerk base started from that core's source, which takes the hooks mods propose, then a USB link, the loader's glue, base updates over USB, the MCP's device tools and the machine page. [GOAL.md](GOAL.md) sets out the order, where each piece stands and how contributors take one.
 
 The [Modwerk base](elekloader/README.md) adds the audio sequencer pitch and phrase hooks and active-project lifecycle to Modwerk's own core 1.1 (28 November 2026), written to core-dt2 1.1's interface and saved formats: the hook bus (boot, tick, draw, keys, SETTINGS rows and the `.fast` copy), shared with the Rytm MKII and Model:Cycles bases, and the PERSONALIZE, frame and key-LED events, value rows and kit and project data, with the same symbols, sites and tables; one unit passed its round (reported, 29 November 2026, [record](elekloader/README.md)). The 1.1 additions below give mods per-frame parameter values, key LEDs and per-project and per-kit data.
 
 The USB link, the runtime loader and their tools are in [LINK.md](LINK.md): every base answers identity, load and log and loads modules without a reflash; development bases add keys, the screen and RAM boot.
+
+The [development FX layout](../../effects/README.md#development-layout-4) adds a fifteenth USB slot and private delay memory per track and send. The development controller and sound chip must be installed together. RAM boot alone leaves the previous receiver running.
 
 ## Core hooks
 
@@ -61,12 +65,73 @@ Find a screen from the frame the OS has just drawn, not from UI object pointers:
 
 ### SHARC code rules
 
-A machine module's sound-chip player is a `.sharc` source named by `build.sharc` in its `build.json` (`{ "source": "src/player.sharc", "players": [{ "type": 7, "entry": "label" }] }`, each type claimed as `machine:<type>`). Modwerk's own assembler, `src/engine/elektron/sharc-asm.ts`, builds it into the package's `build.dt2_sharc`, and the site composes it into section 7 with the base's machine parts. The assembler takes the instruction syntax of Analog Devices' public *SHARC+ Core Programming Reference* (the forms it lists) and refuses a program that breaks these rules:
+Declare the sound-chip player in `build.json` under `build.sharc`. Set `source` to the module's `.sharc` file and `players` to the assigned type and entry label. The [USB package builder](#usb-machine-preview-for-developers) uses Modwerk's assembler, `src/engine/elektron/sharc-asm.ts`. The assembler takes the instruction syntax of Analog Devices' public *SHARC+ Core Programming Reference* (the forms it lists) and refuses a program that breaks these rules:
 
 - Never store a DAG register (I, M, L or B 0–7) to memory through an index register of the same DAG. It is not a legal encoding, though an assembler or emulator may accept it; route the value through a data register.
 - The last 11 instructions of a hardware loop are 48-bit instructions, never compressed 16-bit ones (the program sequencer's loop restrictions).
 - After writing code to memory, write the data cache back before invalidating the instruction cache (the loader's part: a player never writes code).
 - An emulator run never proves SHARC code: these are silicon rules.
+
+### USB machine preview for developers
+
+Develop machines as separate USB packages. Build the matching base alone
+when the receiver changes. For a machine edit, rebuild only its `.mwrm`.
+The released base loads effects and controller packages. Machine support
+is still private. Start in the paired emulator.
+
+```sh
+# Base work only. Use a private output folder and your own OS 1.17 file.
+MODWERK_DT2_MACHINE_PREVIEW=1 npm run machine:base -- digitakt-ii --stock "$OS" --dev --out "$PRIVATE/base"
+
+# Module development. MODULE is the module source directory.
+python3 -B sdk/machines/digitakt-ii/tools/build_package.py "$MODULE" --machine-preview -o "$PRIVATE/machine.mwrm"
+shasum -a 256 "$PRIVATE/machine.mwrm"
+```
+
+1. Start with the assigned slot EMPTY. Test the package in RAM over USB MIDI.
+   Verify the active package hash and wait for the sound chip's final
+   acknowledgement before selecting the machine in SRC.
+2. Keep the [upload](LINK.md) alive with HELLO. Panel messages and status
+   reads alone let it expire. Verify the same session, transaction and hash before and
+   after a note. Check both SRC pages, an encoder edit, playback past the
+   expected end in loop mode, then double STOP and silence.
+3. Roll back and confirm the slot is EMPTY again. Repeat with the same package
+   on a unit with the matching receiver before claiming hardware results.
+   A RAM boot changes only the controller. Only the owner installs a new
+   base. A linked player cannot qualify a USB package.
+
+On a compatible development unit, use the [unit queue](../../../docs/UNIT_QUEUE.md)
+and `dt2_link.py test machine.mwrm --seconds 30` for the RAM check.
+Its timer starts after the sound chip acknowledges the package. Wait for
+confirmation of the original set after rollback. The separate `install`
+and `uninstall` commands write to the +Drive.
+
+Private format DMC2 passes the current display controller to the machine
+tick and samples the view counter immediately before drawing. Earlier
+DMC1 packages are incompatible. On UM03, a standalone player loaded
+over USB and all six saved modules returned on restart. The saved set
+reported restored before the sound chip finished, so wait for both.
+Multitrack playback lost MIDI during USB recording. Project recall,
+endurance and [release candidate testing](RELEASE_TESTS.md#rehearse-the-release)
+remain open. Keep the public installer on its qualified package set.
+
+The package uses ABI 9 feature `0x4000`, one SAMPLE stand-in record, the
+core UI callbacks and an optional `ev_frame_params` handler. The base owns
+the display strings and reserves two menu positions at startup. An empty
+position says EMPTY and uses SAMPLE. Type 8 reserves 32 KiB starting at
+`0x200e0000`. Type 9 reserves 36 KiB starting at `0x200e8000`. The table
+in `base/machine-packages.c` binds each type to its module ID. The
+matching assembler and receiver limits live in `dt2-machine-slots.ts`.
+Neither the package nor a panel event chooses a destination address.
+
+Each transfer resets its slot, then sends the complete initial state in
+32-byte blocks over the FX channel. The private status word starts with
+hex D while either machine is pending or failed. Bits 0–1 indicate pending
+and 16–17 indicate failure. The controller waits for the last readback
+before selecting the player or running its callbacks. Test a lost last
+reply, replacement and rollback as well as a fresh upload. For the offline
+fixtures run `python3 -B -m unittest discover -s sdk/tests -p test_dt2_machine_packages.py`
+and `npx vitest run src/engine/elektron/dt2-sharc.test.ts`.
 
 ## Memory
 

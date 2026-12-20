@@ -42,6 +42,7 @@ import argparse
 import fnmatch
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -269,6 +270,18 @@ def held_header(ranges):
             '#define MW_HELD_SITES %du\nstatic const uint32_t mw_held_sites[MW_HELD_SITES][2] = {\n%s};\n' % (len(ranges), rows))
 
 
+def usb_machines(config, dev):
+    # The private candidate opts in through its archived recipe only. A
+    # developer's environment must never change the normal release package.
+    return os.environ.get('MODWERK_DT2_MACHINE_PREVIEW') == '1' if dev else config.get('usbMachines') == 1
+
+
+def dev_fx_slots(dev):
+    # The release binding remains on layout 3. Development can also build
+    # without the optional module source on the shared base branch.
+    return ['--slot15'] if dev and (APP / 'sdk/digitakt-ii/verberation/effect.json').is_file() else []
+
+
 def stage(machine, config, root, sites=None, add=True, recipe_sites=None, dev=False, leave=()):
     """The core folder and its sibling sources as mod.json expects them, with the SDK headers beside mod.json
     (the SDK compiles with -I on the mod's own folder first), and base.json's additions merged into the staged
@@ -295,7 +308,12 @@ def stage(machine, config, root, sites=None, add=True, recipe_sites=None, dev=Fa
     # Both controllers use the same USB protocol, icons and independent slot records.
     dt2_effects = machine == 'digitakt-ii' and (dev or (add and 'release' in config))
     if dt2_effects:
-        for overlay in ('fx-loader.patch', 'menu-empty.patch'):
+        overlays = ['fx-loader.patch', 'menu-empty.patch']
+        if dev:
+            overlays.append('trial-hello.patch')
+        if dev_fx_slots(dev):
+            overlays.append('fx-slot15.patch')
+        for overlay in overlays:
             subprocess.run(['git', 'apply', '--whitespace=error', str(own / overlay)], cwd=mods, check=True)
         subprocess.run([sys.executable, '-B', str(own.parent / 'tools/menu_icons.py'),
                         '--candidate', str(mods / 'base/menu-icons.h')], check=True)
@@ -304,9 +322,15 @@ def stage(machine, config, root, sites=None, add=True, recipe_sites=None, dev=Fa
         shutil.copytree(item, core / item.name)
     add = parts(config, add, dev, leave)
     if dt2_effects:
+        if usb_machines(config, dev):
+            add['sources'].append('../base/machine-packages.c')
+            add['cflags'].append('-DMODWERK_MACHINE_PACKAGES')
+            add['subscribe'].append(dict(event='ev_frame_params', fn='dt2_player_frame', order=50))
         # Only the slot metadata goes in the base. Engines are installed over USB.
         records = subprocess.check_output(['node', str(APP / 'scripts/digitakt-ii-fx-packages.mjs'), 'records',
-                                           str(mods / 'base/fx-fixture.c')], cwd=APP)
+                                           str(mods / 'base/fx-fixture.c'), *dev_fx_slots(dev)], cwd=APP)
+        if dev_fx_slots(dev):
+            add['cflags'].append('-DMODWERK_FX_SLOT15')
         add['contribute'] = [row for row in add['contribute'] if row['to'] != 'core_fx'] + json.loads(records)
     add.pop('effects', None)   # the sound chip's effects: built after the SDK's package (with_effects), not a mod.json key
     for folder, files in add.pop('shared', {}).items():
@@ -362,13 +386,13 @@ def sizes(package):
     return {name: section.get('len', section.get('size', 0)) for name, section in package['sections'].items()}
 
 
-def with_effects(data, roots):
+def with_effects(data, roots, dev=False, machines=False):
     """The dispatcher and fixed slot contract only. Each module builds its own sound code separately."""
     if roots != ['sdk/effects']:
         raise ValueError('base.json effects: only sdk/effects is supported, not %s.' % roots)
     with tempfile.TemporaryDirectory(prefix='modwerk-effects-') as work:
         out = Path(work) / 'inserts.json'
-        built = subprocess.run(['node', str(APP / 'scripts/digitakt-ii-fx-packages.mjs'), 'base', str(out)], cwd=APP,
+        built = subprocess.run(['node', str(APP / 'scripts/digitakt-ii-fx-packages.mjs'), 'base', str(out), *dev_fx_slots(dev)], cwd=APP,
                                capture_output=True, text=True)
         if built.returncode:
             raise ValueError('The effects did not build: ' + (built.stderr or built.stdout).strip())
@@ -376,6 +400,8 @@ def with_effects(data, roots):
         part = json.loads(out.read_text())
     package = json.loads(data)
     package.setdefault('build', {})['dt2_inserts'] = part
+    if machines:
+        package['build']['dt2_machine_preview'] = 1
     return (json.dumps(package, indent=1) + '\n').encode()
 
 
@@ -419,7 +445,7 @@ def build(machine, stock, out, dev=False):
             data = packages[0].read_bytes()
             effects = parts(config, add, dev, leave).get('effects')
             if effects:
-                data = with_effects(data, effects)
+                data = with_effects(data, effects, dev, usb_machines(config, dev))
         package = json.loads(data)
         missing = keeps(package, json.loads(reference_bytes), reference['keeps'])
         if missing:

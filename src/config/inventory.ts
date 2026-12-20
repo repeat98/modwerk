@@ -16,9 +16,11 @@ export interface Inventory {
    * USB Audio is a module package; absent while it comes with the base, or for a number the site does not know. */
   usbAudioInstallPreset?: number
   usbAudioLayout?: UsbAudioPackageKind
-  /** Running single modules whose package on the unit isn't the one the site publishes now (module-set.ts
-   * outdatedOnUnit): a sync replaces them. Absent when there are none or the site couldn't tell. */
+  /** Running modules confirmed to have a different published package. */
   outdated?: string[]
+  /** The Octatrack's running set differs, but we couldn't identify which individual packages changed.
+   * Sync refreshes these without claiming there is a release for each one. */
+  refresh?: string[]
   /** The names the unit gives the modules the site doesn't list (kept from a computer: a developer's own build or an open
    * pull request), by their runtime id. A sync from the site removes them (issue #2850). */
   localNames?: Record<string, string>
@@ -42,13 +44,20 @@ export function inventoryChanges(current: Inventory, target: InventoryTarget): I
 }
 export const changeCount = (changes: InventoryChanges) => changes.add.length + changes.remove.length + changes.stockOff.length + changes.stockOn.length
 
-export type UnitState = 'on' | 'load' | 'leaving' | 'off'
-export const UNIT_STATE: Record<UnitState, string> = { on: 'On your Octatrack', load: 'Not on your Octatrack yet', leaving: 'Leaves next sync', off: 'Switched off on your Octatrack' }
-/** Where a module stands against the unit: on it, only in the module set, on it (running or switched off) but leaving
- * with the next load, or in the set and switched off on the unit itself. */
-export const unitState = (id: string, setIds: readonly string[], inventory?: Inventory): UnitState | undefined =>
-  !inventory ? undefined : inventory.moduleIds.includes(id) || inventory.offIds?.includes(id) ? !setIds.includes(id) ? 'leaving' : inventory.moduleIds.includes(id) ? 'on' : 'off'
-    : setIds.includes(id) ? 'load' : undefined
+export type UnitState = 'on' | 'load' | 'leaving' | 'off' | 'update' | 'refresh'
+export const UNIT_STATE: Record<UnitState, string> = {
+  on: 'On your Octatrack', load: 'Not on your Octatrack yet', leaving: 'Leaves next sync', off: 'Switched off on your Octatrack',
+  update: 'Update available', refresh: 'Refreshes next sync',
+}
+/** Only a running module kept in this set can get an update. A new addition gets the published package on sync. */
+export function unitState(id: string, setIds: readonly string[], inventory?: Inventory): UnitState | undefined {
+  if (!inventory) return
+  const running = inventory.moduleIds.includes(id), off = inventory.offIds?.includes(id)
+  if (!setIds.includes(id)) return running || off ? 'leaving' : undefined
+  if (!running) return off ? 'off' : 'load'
+  if (inventory.outdated?.includes(id)) return 'update'
+  return inventory.refresh?.includes(id) ? 'refresh' : 'on'
+}
 /** The modules of a set that are switched off on the unit: a sync leaves them off. */
 export const staysOff = (setIds: readonly string[], inventory?: Inventory) => setIds.filter(id => inventory?.offIds?.includes(id) && !inventory.moduleIds.includes(id))
 
@@ -63,11 +72,11 @@ export function missingFromProject(missing: { module: string; name: string }[], 
 /** Whether a module set has exactly the unit's modules, in any order. */
 export const sameModules = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every(id => b.includes(id))
 
-/** Where the guided load stands: the review, sending, keeping (the base's trial until it is kept), or its result. */
-export type LoadStep = 'review' | 'loading' | 'trial' | 'done'
+/** Where the guided load stands: the review, sending, saving, or its result. */
+export type LoadStep = 'review' | 'loading' | 'saving' | 'done'
 export function loadStep(status: string, started: boolean, preparing: boolean): LoadStep {
   if (preparing || status === 'sending') return 'loading'
-  if (status === 'trial' || status === 'finishing') return 'trial'
+  if (status === 'finishing') return 'saving'
   return started ? 'done' : 'review'
 }
 
@@ -76,7 +85,7 @@ const LAST_SEEN = 'modwerk.octatrack.last-seen'
 const DIGITAKT_SEEN = 'modwerk.digitakt-ii.last-seen'
 /** `offIds`: those of `moduleIds` switched off on the unit then (PROJ > MODWERK > MODULES). A base update drops that
  * state, so a put-back brings them back on, and the sync says which (owner, 16 November 2026). */
-export interface LastSeen { runtimeGroups?: Inventory['runtimeGroups']; outdated?: string[]; usbAudioInstallPreset?: number; usbAudio?: UsbAudioConfiguration; base: string; moduleIds: string[]; removedStockFx: string[]; at: string; offIds?: string[] }
+export interface LastSeen { runtimeGroups?: Inventory['runtimeGroups']; usbAudioInstallPreset?: number; usbAudio?: UsbAudioConfiguration; base: string; moduleIds: string[]; removedStockFx: string[]; at: string; offIds?: string[] }
 function allSeen(key = LAST_SEEN): Record<string, Omit<LastSeen, 'base'>> {
   try { const value = JSON.parse(localStorage.getItem(key) ?? '{}'); return value && typeof value === 'object' && !Array.isArray(value) ? value : {} } catch { return {} }
 }
@@ -113,7 +122,7 @@ export function rememberInventory(base: string, inventory: Inventory, at = new D
   // With the ones switched off on the unit: they are installed there, and a put-back after a base update brings them along.
   const offIds = (inventory.offIds ?? []).filter(id => !inventory.moduleIds.includes(id))
   const key = base.startsWith('digitakt-ii@') ? DIGITAKT_SEEN : LAST_SEEN
-  try { localStorage.setItem(key, JSON.stringify({ ...allSeen(key), [base]: { moduleIds: [...new Set([...inventory.moduleIds, ...offIds])], removedStockFx: inventory.removedStockFx, usbAudioInstallPreset: inventory.usbAudioInstallPreset, runtimeGroups: inventory.runtimeGroups, outdated: inventory.outdated, at, ...offIds.length ? { offIds } : {} } })) } catch { /* without storage it says Not connected */ }
+  try { localStorage.setItem(key, JSON.stringify({ ...allSeen(key), [base]: { moduleIds: [...new Set([...inventory.moduleIds, ...offIds])], removedStockFx: inventory.removedStockFx, usbAudioInstallPreset: inventory.usbAudioInstallPreset, runtimeGroups: inventory.runtimeGroups, at, ...offIds.length ? { offIds } : {} } })) } catch { /* without storage it says Not connected */ }
 }
 const strings = (value: unknown): value is string[] => Array.isArray(value) && value.every(id => typeof id === 'string')
 /** The newest record (or one base's, or the newest of any other base); undefined when this browser never read one or the record is damaged. */
@@ -124,9 +133,9 @@ export function lastInventory(base?: string, except?: string, machine: 'octatrac
   const offIds = found && strings(found[1].offIds) ? found[1].offIds.filter(id => found[1].moduleIds.includes(id)) : []
   if (!found) return undefined
   const audio = machine === 'digitakt-ii' ? { moduleIds: found[1].moduleIds } : inventoryUsbAudio(found[0], found[1])
-  // The machine packages' layouts, so the sidebar can name module updates while the unit is away.
+  // Keep the installed layouts, but only a live read can establish which modules need updates.
   const groups = found[1].runtimeGroups, runtimeGroups = Array.isArray(groups) && groups.every(group => typeof group?.id === 'string' && Number.isInteger(group.layout)) ? groups : undefined
-  return { base: found[0], ...audio, removedStockFx: strings(found[1].removedStockFx) ? found[1].removedStockFx : [], at: found[1].at, ...offIds.length ? { offIds } : {}, ...runtimeGroups ? { runtimeGroups } : {}, ...strings(found[1].outdated) ? { outdated: found[1].outdated } : {} }
+  return { base: found[0], ...audio, removedStockFx: strings(found[1].removedStockFx) ? found[1].removedStockFx : [], at: found[1].at, ...offIds.length ? { offIds } : {}, ...runtimeGroups ? { runtimeGroups } : {} }
 }
 /** The self-test record's `saved` when this boot loaded nothing because the card's set is another base's (modset.c FOREIGN):
  * after a base update, or a power cycle back to an older flashed base. The base can't load it itself, since some packages

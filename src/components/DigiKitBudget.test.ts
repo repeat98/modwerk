@@ -4,6 +4,8 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { newConfiguration } from '../config/workspace'
 import { DEVICES_BY_ID } from '../devices/registry'
+import { DigiCompatibilityPanel } from './DigiCompatibilityPanel'
+import { kitBudget, kitLimit } from '../engine/elekloader/kit-budget'
 import { DigiConfiguration } from '../devices/MachinePages'
 import { BUILDER_CATALOG } from '../engine/elekloader/machine-build'
 import type { Catalog } from '../engine/elektron/builder-catalog'
@@ -93,4 +95,19 @@ it('lists the shared required package once, with both reasons and its confirmed 
   expect(rows).toContain('Shared package 0.2.0-experimental · 16 bytes · Required by Euclidean Scale, Second package')
   expect(rows).toContain('Second package 0.2.0-experimental · 0 bytes')
   expect(build().disabled).toBe(false)
+})
+
+it('shows only one copy of each Digitone II Kit block and flags the first byte over capacity', async () => {
+  const block = (id: string, size: number | null) => ({ ...extra(id, id, size), device: 'digitone-mk2', os: '1.12' })
+  const shared = block('shared', 14)
+  const show = async (size: number) => {
+    const kit = kitBudget([block('voices', size), shared, shared, block('unknown', null)], kitLimit('digitone-ii')!)
+    await act(() => root.render(createElement(DigiCompatibilityPanel, { kit, incompatible: false, hasSelection: true, mobile: false })))
+  }
+  await show(320)
+  expect(container.textContent).toContain('334 / 334 bytes confirmed')
+  expect(container.textContent).toContain('Kit size unknown')
+  expect(container.querySelectorAll('.build-problems li')).toHaveLength(3)
+  await show(321)
+  expect(container.textContent).toContain('Kit data exceeds the limit (335 / 334 bytes)')
 })

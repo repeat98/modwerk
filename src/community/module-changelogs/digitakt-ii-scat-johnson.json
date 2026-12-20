@@ -4,7 +4,8 @@
     "date": "2026-12-12",
     "changes": [
       "Repeat short slices of a track in a 16-step cycle. Turn DENS for more repeats or change SEED to try another pattern.",
-      "Set slice length with SIZE. Find REV and SWAP in FX Setup."
+      "Set slice length with SIZE. Find REV and SWAP in FX Setup.",
+      "Removed a duplicate author credit (documentation only)."
     ]
   }
 ]

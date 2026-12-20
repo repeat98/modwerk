@@ -18,7 +18,7 @@ import { DT2_SYNC } from './sync-machine'
 const hardware = vi.hoisted(() => ({ send: vi.fn(), finish: vi.fn(), ping: vi.fn(), saved: [] as Dt2SetModule[] }))
 vi.mock('../engine/elektron/mc-link', async original => ({
   ...await original<typeof import('../engine/elektron/mc-link')>(),
-  mcTry: hardware.send, mcFinish: hardware.finish, mcUploadSession: hardware.ping,
+  mcPublish: hardware.send, mcFinish: hardware.finish, mcUploadSession: hardware.ping,
 }))
 vi.mock('../engine/elektron/dt2-link', async original => ({
   ...await original<typeof import('../engine/elektron/dt2-link')>(),
@@ -59,60 +59,48 @@ afterEach(() => {
 it('asks for STOP before the transfer without opening a trial', async () => {
   const { link } = await connect()
   hardware.send.mockRejectedValueOnce(refusal('normal'))
-  await link.update(set.name, changes)
+  await link.installModules(set.name, changes)
   expect(link.getState()).toMatchObject({ status: 'ready', notice: { tone: 'error', text: expect.stringMatching(/Stop playback/) } })
   expect(hardware.finish).not.toHaveBeenCalled()
 })
 
-it.each([1, 2, 3])('retries save %i in place and verifies every remaining package once', async position => {
+it.each([1, 2, 3])('stops at refused save %i, cleans up and reports earlier saves', async position => {
   vi.useFakeTimers()
   const { link } = await connect()
   const save = hardware.finish.getMockImplementation()!
   for (let i = 1; i < position; i++) hardware.finish.mockImplementationOnce(save)
-  const busy = refusal('trial')
-  hardware.finish.mockRejectedValueOnce(busy).mockRejectedValueOnce(busy)
-  await link.update(set.name, changes)
-  if (position === 3) await link.keep()
-  expect(link.getState()).toMatchObject({ status: 'trial', syncItem: { position, total: 3 }, notice: { tone: 'error' } })
-  await vi.advanceTimersByTimeAsync(3100)
-  expect(hardware.ping).toHaveBeenCalledOnce()
-  await link.keep()
-  expect(link.getState().status).toBe('trial')
-  expect(hardware.finish.mock.lastCall?.[2]).toBe(busy.status)
-  expect(hardware.saved).toHaveLength(position - 1)
-  await link.keep()
-  expect(link.getState()).toMatchObject({ status: 'ready', notice: { tone: 'success' } })
-  expect(hardware.send).toHaveBeenCalledTimes(3)
-  expect(hardware.saved.map(m => m.id)).toEqual(['00000001', '00000002', '00000003'])
-  await vi.advanceTimersByTimeAsync(3100)
-  expect(hardware.ping).toHaveBeenCalledOnce()
-})
-
-it('stops pinging a paused trial when its last view closes', async () => {
-  vi.useFakeTimers()
-  const { link } = await connect()
-  const close = link.start()
   hardware.finish.mockRejectedValueOnce(refusal('trial'))
-  await link.update(set.name, changes)
-  expect(link.getState().status).toBe('trial')
-  close()
+  await link.installModules(set.name, changes)
+  expect(link.getState()).toMatchObject({ status: 'ready', notice: { tone: 'error' } })
+  expect(hardware.send).toHaveBeenCalledTimes(position)
+  expect(hardware.finish.mock.lastCall?.[1]).toBe(false)
+  expect(hardware.saved).toHaveLength(position - 1)
+  if (position > 1) expect(link.getState().notice?.text).toContain(String(position - 1) + ' change')
   await vi.advanceTimersByTimeAsync(6100)
   expect(hardware.ping).not.toHaveBeenCalled()
-  expect(link.getState().status).toBe('idle')
 })
 
-it('never sends the paused decision to a different MIDI pair', async () => {
+it('saves every module in order without an extra decision', async () => {
+  const { link } = await connect()
+  await link.installModules(set.name, changes)
+  expect(hardware.saved.map(m => m.id)).toEqual(['00000001', '00000002', '00000003'])
+  expect(link.getState()).toMatchObject({ status: 'ready', notice: { tone: 'success' } })
+  expect(hardware.finish).toHaveBeenCalledTimes(3)
+})
+
+it('never sends recovery to a different MIDI pair', async () => {
   const { link, outputs } = await connect()
-  hardware.finish.mockRejectedValueOnce(refusal('trial'))
-  await link.update(set.name, changes)
-  outputs.set('o', { id: 'o', name: 'Digitakt II', send() {} })
-  await link.keep()
+  hardware.finish.mockImplementationOnce(async () => {
+    outputs.set('o', { id: 'o', name: 'Digitakt II', send() {} })
+    throw refusal('trial')
+  })
+  await link.installModules(set.name, changes)
   expect(link.getState().notice?.tone).toBe('error')
   expect(hardware.finish).toHaveBeenCalledOnce()
   expect(hardware.send).toHaveBeenCalledOnce()
 })
 
-it('waits for the musician to retry a paused batch in the same dialog', async () => {
+it('returns to review after a failed sync without leaving a pending decision', async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   HTMLDialogElement.prototype.showModal = function () { this.open = true }
   HTMLDialogElement.prototype.close = function () { this.open = false }
@@ -126,17 +114,16 @@ it('waits for the musician to retry a paused batch in the same dialog', async ()
       createElement(LoadDialog, { link, machine: DT2_SYNC, set, inventory: dt2Inventory([]),
         prepareUpdate: async () => ({ name: set.name, changes }), onClose() {}, onInstallBase() {}, onEdit() {} }))))
     await act(async () => primary().click())
-    expect(hardware.finish).toHaveBeenCalledOnce()
-    expect(container.querySelector('[role=alert]')?.textContent).toContain('Stop playback')
-    const bar = container.querySelector('[role=progressbar]')
-    expect(bar).toBeTruthy()
-    expect(primary().textContent).toBe('Try again')
-    await act(async () => primary().click())
     expect(hardware.finish).toHaveBeenCalledTimes(2)
+    expect(container.querySelector('[role=alert]')?.textContent).toContain('Stop playback')
+    expect(container.querySelector('[role=progressbar]')).toBeNull()
+    expect(container.textContent).not.toMatch(/trial|undo/i)
+    expect(primary().textContent).toBe('Done')
+    const retry = Array.from(container.querySelectorAll('button')).find(button => button.textContent === 'Try again')!
+    await act(async () => retry.click())
     expect(hardware.saved).toHaveLength(0)
-    expect(container.querySelector('[role=progressbar]')).toBe(bar)
-  } finally {
-    await act(() => root.unmount())
-    if (link.getState().status === 'trial') await link.undo()
-  }
+    expect(primary().textContent).toBe('Sync to Digitakt II')
+    await act(async () => primary().click())
+    expect(hardware.saved).toHaveLength(3)
+  } finally { await act(() => root.unmount()) }
 })

@@ -1,12 +1,25 @@
 // SPDX-License-Identifier: Elastic-2.0
 // Copyright (c) 2026 Jannik Aßfalg (repeat98)
 import { describe, expect, it } from 'vitest'
-import { hostLeft, members, pullAll, reportsByMember, shedLines, summary, unitLines, when } from './diagnostics-pull.mjs'
+import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { hostLeft, machineSummary, members, pullAll, reportsByMember, saveFailure, shedLines, summary, unitLines, when } from './diagnostics-pull.mjs'
 
 const entry = (n, username = 'tester', data = { event: 'health', phase: 'ready' }) =>
   ({ eventId: 'e' + n, username, createdAt: new Date(Date.UTC(2026, 9, 15, 0, 0, n)).toISOString(), data })
 
 describe('diagnostics pull', () => {
+  it('initializes the delegate separately and prints only the selected key’s digest', () => {
+    const owner = '1'.repeat(64), delegate = '2'.repeat(64)
+    const init = (...args) => execFileSync(process.execPath, ['scripts/diagnostics-pull.mjs', '--init', ...args], {
+      encoding: 'utf8', env: { ...process.env, MODWERK_DIAGNOSTICS_KEY: owner, MODWERK_DIAGNOSTICS_DELEGATE_KEY: delegate },
+    })
+    const hash = key => createHash('sha256').update(key).digest('hex')
+    const result = init('--delegate')
+    expect(result).toContain(hash(delegate))
+    for (const text of [owner, delegate, hash(owner), 'DIAGNOSTICS_READ_KEY_SHA256']) expect(result).not.toContain(text)
+    expect(init()).toContain('DIAGNOSTICS_READ_KEY_SHA256 = ' + hash(owner))
+  })
   it('distinguishes a missing DT2 reply from a reboot or a crash in the report', () => {
     const data = { event: 'dt2_status', machine: 'digitakt-ii', phase: 'ready', set: { crc: 1, bytes: 42 },
       dt2: { signal: 'missing', ticks: 111, ageSeconds: 6, cpu: { mean: 120, peak: 700 }, dsp: { measured: 120, peak: 600 },
@@ -264,6 +277,16 @@ describe('diagnostics pull', () => {
     expect(unitLines([{ ...set, a: 13 }])[0]).toContain('set 13 installed:')
     expect(unitLines([{ ...set, a: 14 }])[0]).toContain('set at least 14 installed:')
   })
+  it('says where a failed save stopped, from its set record (#2255)', () => {
+    // A sector write on MODWERK1.SET (check 2) gave 0 at sector 330: 198 KiB to write (12,672 units), the file 30 KiB before.
+    const set = { seq: 9, boot: 3, second: 40, kind: 'set', a: 6, machines: Array(24).fill(0), fx: Array(16).fill(0), keys: Array(16).fill(0),
+      screen: (330 << 16) | 3, tempo24: 0x104, cpu: 12672, dsp5to8: 1920, dsp1to4: 2, playing: false }
+    expect(saveFailure(set)).toBe('save to MODWERK1.SET failed at writing a sector (sector 330); 198 KiB to write, the file 30 KiB before')
+    expect(unitLines([set])[0]).toContain('; save to MODWERK1.SET failed at writing a sector (sector 330)')
+    // Opening the file failed with stock's -5 (its low byte), on MODWERK0.SET: no sector.
+    expect(saveFailure({ ...set, screen: (0xfb << 8) | 1, dsp1to4: 1, dsp5to8: 0 }))
+      .toBe('save to MODWERK0.SET failed at opening the file to write, stock gave -5; 198 KiB to write, the file 0 KiB before')
+  })
   it('names a restore’s refused package from its set record', () => {
     const set = { seq: 4, boot: 3, second: 5, kind: 'set', a: 1, cpu: 0, dsp1to4: 0, dsp5to8: 0, machines: [0x3c, 0xbe, 0xdc, 0x9c, ...Array(20).fill(0)],
       fx: Array(16).fill(0), keys: Array(16).fill(0), screen: 0x773c84aa, tempo24: 5, playing: false }
@@ -431,5 +454,60 @@ describe('diagnostics pull', () => {
     for (const [set, hot] of [[1], [0, { playing: true }], [0, { cpu: 940 }], [0, { keys: [...Array(14).fill(255), 0x21, 0x31] }],
       [0, { keys: [...Array(9).fill(255), 0x1c, 0x20, 0x21, 0x20, 0x20, 0x33, 0x31] }], // one row down: maybe another item
       [0, { keys: [...Array(11).fill(255), 0x1c, 0x21, 0x32, 0x31] }]]) expect(run(set, hot)).toBe('  unit: #7 start 2 +0m0s stall reason 1')
+  })
+})
+
+describe('device diagnostics', () => {
+  const record = (n, data) => entry(n, 'private-name', data)
+  const build = (buildKind, error = 'build') => ({ event: 'build_failed', buildKind, error })
+  const log = (machine, kind, peak) => ({ event: 'device_log', machine, log: {
+    loads: [{ seq: 1, cpu: [200, peak], tickGap: 150 }],
+    incidents: [{ seq: 2, kind, a: 12, keys: [], playing: true, boot: 1 }],
+  } })
+  const events = [
+    record(1, { event: 'sync_failed', error: 'device', refusal: 3 }),
+    record(2, build('elekloader')), record(3, build('elekloader-digitakt')), record(4, build('octatrack-base')),
+    record(5, build('elekloader-digitakt-ii')), record(6, build('elekloader-analog-rytm-mkii')),
+    record(7, build('elekloader-digitakt-ii', 'selection')),
+    record(8, { event: 'dt2_status', machine: 'digitakt-ii', dt2: { signal: 'missing' } }),
+    record(9, log('model-cycles', 'hot', 910)), record(10, log('analog-rytm-mkii', 'freeze', 620)),
+    record(11, log('analog-rytm-mkii', 'freeze', 620)), record(12, log('digitakt-ii', 'freeze', 0)),
+    record(13, log(undefined, 'stall', 730)), record(14, { event: 'browser_error', area: 'forum' }),
+  ]
+  const read = machine => machineSummary({ events, steps: [{ event: 'dt2_base_guide_step', detail: 'send-failed', count: 2 }] }, machine)
+
+  it('keeps USB and legacy device logs on Octatrack and excludes generic failures and other builds', () => {
+    const text = read('octatrack')
+    expect(text).toContain('3 reports')
+    expect(text).toContain('sync_failed device refusal 3')
+    expect(text).toContain('log stall × 1')
+    expect(text).toContain('octatrack-base')
+    expect(text).not.toMatch(/elekloader|private-name|browser_error|Setup steps|dt2|freeze/)
+  })
+
+  it('distinguishes live Digitakt II signals, setup counts and logged UI gaps', () => {
+    const text = read('digitakt-ii')
+    expect(text).toContain('dt2_status missing × 1')
+    expect(text).toContain('Setup steps · send-failed 2')
+    expect(text).toContain('longest UI tick gap 100 ms')
+    expect(text).toContain('build_failed elekloader-digitakt-ii build × 1')
+    expect(text).not.toMatch(/CPU peak|private-name|crash|selection|sync_failed/)
+  })
+
+  it('counts an uploaded Rytm incident once, separately from the same member’s Cycles', () => {
+    const rytm = read('analog-rytm-mkii'), cycles = read('model-cycles')
+    expect(rytm).toContain('log freeze × 1 · latest upload ' + events[10].createdAt)
+    expect(rytm).toContain('CPU peak 62.0%')
+    expect(rytm).toContain('elekloader-analog-rytm-mkii')
+    expect(rytm).not.toMatch(/private-name|log hot|Setup steps/)
+    expect(cycles).toContain('1 report ·')
+    expect(cycles).toContain('log hot × 1')
+    expect(cycles).toContain('CPU peak 91.0%')
+    expect(cycles).not.toMatch(/private-name|freeze|elekloader|playing|Setup steps/)
+  })
+
+  it('reports missing coverage and refuses a typo instead of showing the full pull', () => {
+    expect(machineSummary({ events: [] }, 'model-cycles')).toContain('0 reports')
+    expect(() => read('digitakt')).toThrow('Choose --machine')
   })
 })

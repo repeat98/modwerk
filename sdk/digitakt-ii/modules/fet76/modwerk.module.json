@@ -9,10 +9,8 @@
   "author": {
     "github": "repeat98",
     "credits": [
-      "FET76 by MaMarko (Marko Brajković), contributed to octabam (Sam Banks' SDK), from the Octatrack module sdk/octatrack/modules/fet76; C port for SHARC devices by Modwerk under the same licence.",
       "MaMarko (Marko Brajković, braikomarko-hub): FET76's idea, listening and unit tests; code written with Claude (Anthropic) in octabam.",
-      "Octabam framework: Sam Banks; upstream MIT licence preserved in full.",
-      "Modwerk (repeat98) · Digitakt II port"
+      "Octabam framework: Sam Banks; upstream MIT licence preserved in full."
     ],
     "contributors": [
       {
@@ -168,7 +166,7 @@
   "license": {
     "spdx": "MIT",
     "file": "LICENSE",
-    "declaration": "FET76 by MaMarko (Marko Brajković), contributed to octabam (Sam Banks' SDK), from the Octatrack module sdk/octatrack/modules/fet76; C port for SHARC devices by Modwerk under the same licence."
+    "declaration": "FET76 by MaMarko (Marko Brajković), contributed to octabam (Sam Banks' SDK), from the Octatrack module sdk/octatrack/modules/fet76."
   },
   "media": [
     {

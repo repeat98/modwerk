@@ -144,7 +144,7 @@ it('leads with on-device controls and keeps installation prerequisites visible a
   expect(document.activeElement?.id).toBe('base-changelog-title')
   const prerequisites = container.querySelector('.ot-install-intro')!
   expect(prerequisites.textContent).toContain('OS 1.40C')
-  expect(prerequisites.textContent).toContain('card reader or MIDI interface')
+  expect(prerequisites.textContent).toContain('recovered only over MIDI')
   expect(prerequisites.closest('details')).toBeNull()
   expect(prerequisites.querySelector('a[href="#octatrack/setup"]')).toBeTruthy()
   const moduleSet = container.querySelector('.ot-install-topics a[href="#faq/card-set"]')!.closest('details')!

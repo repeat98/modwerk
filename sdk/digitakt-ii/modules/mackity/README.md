@@ -36,7 +36,7 @@ These measurements used development controllers. The active pattern test on the 
 
 ## Authorship and licences
 
-Mackity by Chris Johnson (Airwindows); C port for SHARC devices by Modwerk under the same licence.
+Mackity by Chris Johnson (Airwindows).
 
 [Licence](LICENSE) · [Engine and controls](../../../effects/mackity/)
 

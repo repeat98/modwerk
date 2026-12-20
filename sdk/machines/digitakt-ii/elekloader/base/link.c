@@ -242,6 +242,18 @@ static void send(uint8_t *end)
         reply_drops++;
         return;
     }
+#ifdef MODWERK_MACHINE_PACKAGES
+    // On OS 1.17 the 23-word identity could leave all 168 USB bytes pending during audio capture.
+    // Keep the whole-reply check above. Like the stock sender's longer replies, split only between
+    // MIDI triples, in this tick. Two calls of 63 and 62 bytes each pack into 84 USB bytes.
+    // Don't add another transfer when the ring already has traffic.
+    const unsigned cmd = reply[7] & 0x3fu;
+    if (cmd == CMD_IDENT && n == HEADER + 1 + 23 * 5 + 1 && !flight) {
+        SYSEX_SEND(reply, 63, 0, USB);
+        SYSEX_SEND(reply + 63, n - 63, 0, USB);
+        return;
+    }
+#endif
     SYSEX_SEND(reply, n, 0, USB);
 }
 
