@@ -1,0 +1,1 @@
+The Octatrack keeps effect ids 14, 15 and 29 for Tape Echo, BBD Delay and Euclid, which can use no other: after many effects were installed, adding one of them was refused with "no room" at as few as 29 modules (#3058).

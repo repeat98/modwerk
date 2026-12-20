@@ -17,7 +17,7 @@ const ASKS: [IconName, string, string][] = [
   ['wave', 'Try new modules first', 'Beta modules and the Digitakt II page go to testers before everyone else, over USB like any other module.'],
   ['message', 'Report bugs on Discord', 'In #beta-testers, under the same name as here.'],
   ['shield', 'Share diagnostics if you like', 'They show where a build or sync went wrong. It’s optional; you’re asked after joining.'],
-  ['warn', 'Have a way back', 'To restore the original OS if USB stops working: a CompactFlash card reader or a MIDI interface for the Octatrack, a MIDI interface with DIN ports for the Digitakt II, which can’t be recovered over USB.'],
+  ['warn', 'Have a way back', 'To restore the original OS if USB stops working: a MIDI interface with DIN ports, the only way back for an Octatrack or a Digitakt II that doesn’t start. An Octatrack that still starts can also take it from the card with a CompactFlash card reader.'],
 ]
 
 function betaJoinDismissed() {

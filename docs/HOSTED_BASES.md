@@ -23,6 +23,8 @@ devices (Zoom and the rest) build only from the musician's own file.
 npm run base:publish -- --stock /path/to/OCTATRACK_OS1.40C.bin --os /path/to/DIGITAKT_1.54.syx --os …
 ```
 
+Before publishing an Octatrack release, run the command with `--dry-run` using verified local stock. Record the identity, layout, size and whole-file SHA-256 from that build in `src/engine/elekloader/hosted-pins.ts`. Review the pins with the release. Never copy them from the bucket. Only the original intermediate image with the old boot label has a second approved digest.
+
 It builds every image the site asks for (the base and its step base, both with USB Audio off while USB Audio is a module) with the browser's own path
 (`published-base.ts`), checks each identity against the committed pins, recognises each OS file by its SHA-256, and
 uploads files and manifest entries with the owner's `wrangler` login (`--dry-run` builds and checks without uploading).

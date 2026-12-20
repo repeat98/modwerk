@@ -1,19 +1,21 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Build a Digitakt II runtime package (.mwrm) from a module folder's own source, unchanged, for the development
-base's loader over USB (dt2_link.py try, the MCP's device_trial):
+base's loader over USB (dt2_link.py install, the MCP's device_install):
 
     python3 -B sdk/machines/digitakt-ii/tools/build_package.py sdk/digitakt-ii/modules/track-names -o track-names.mwrm
 
 The module's build.json is read as the flashed build reads it: its sources, its cflags and defsyms, and the OS
-release's (--os, 1.17 by default). Each subscription becomes the loader's handler through a one-line adapter, since
-the base passes a handler stock's own arguments after its own (runtime.c): ev_draw (bmp, ctrl), ev_key and ev_enc
-(brain, event), ev_tick (ctrl, given 0). The base's tables (sdk/machines/digitakt-ii/events.json) take a module's
+release's (--os, 1.17 by default). The base passes ev_draw (bmp, ctrl), ev_key and ev_enc (brain, event) their
+stock arguments (runtime.c). For ev_tick the loader passes only its API, so the adapter gets the view controller
+from the OS; the private machine preview's dispatcher passes the controller itself. The base's tables
+(sdk/machines/digitakt-ii/events.json) take a module's
 function or record as the flashed build does: ev_settings, ev_seq_note and ev_seq_audio_phrase, and a contribution
 to core_project_archive or core_kitdata. What the module reaches in the base comes with the package (SUPPORT): its own
 copy of the project generation, which the base keeps current; core_kit_on; memset; core_additem through the base's
 raised entry; and stock's functions by the base's and its core's bindings (modwerk/fw-bindings.s, core-dt2/fw.s). A module that patches stock sites, claims
-regions or reaches other collections is refused: it needs the flashed base for now. The package carries no stock byte
+regions or reaches other collections is refused. The private --machine-preview route carries one SAMPLE machine
+record and its player together for the development base only (see the machine README). The package carries no stock byte
 (defsyms are addresses), and its id is the module's folder name's (build.py).
 """
 import argparse
@@ -22,6 +24,7 @@ import subprocess
 import importlib.util
 import json
 import re
+import struct
 import sys
 import tempfile
 from pathlib import Path
@@ -33,7 +36,16 @@ _spec.loader.exec_module(build)
 
 # event: (the loader's handler, the adapter around the module's function FN)
 ADAPTERS = {
-    'ev_tick': ('module_tick', 'extern void FN(void *);\nvoid module_tick(void *api) { (void)api; FN(0); }\n'),
+    'ev_tick': ('module_tick', '''#include "mk2/core.h"
+extern void FN(void *);
+void module_tick(void *api)
+{
+    (void)api;
+    /* OS 1.17: the same view controller as ev_draw and brain + 0x40 in ev_key. */
+    const uintptr_t brain = fw_brain();
+    if (brain) FN((void *)(brain + 0x40u));
+}
+'''),
     'ev_draw': ('module_draw', 'extern void FN(void *, void *);\nvoid module_draw(void *bmp, void *ctrl) { FN(bmp, ctrl); }\n'),
     'ev_key': ('module_key', 'extern int FN(void *, void *);\n'
                'int module_key(int code, int pressed, void *brain, void *event) { (void)code; (void)pressed; return FN(brain, event); }\n'),
@@ -73,7 +85,108 @@ int core_kit_on(void)
 '''
 
 
-def recipe(folder, release):
+def machine_image(folder, document, release):
+    """Compile the fixed player independently of the ColdFire controller. Preview builds only."""
+    manifest = json.loads((folder / 'modwerk.module.json').read_text())
+    if (release != '1.17' or manifest.get('machine') != 'digitakt-ii' or manifest.get('category') != 'machines'
+            or manifest.get('id') != folder.name or not re.fullmatch('[a-z][a-z0-9-]{0,14}', folder.name)):
+        raise ValueError('Expected an independent Digitakt II machine for OS 1.17.')
+    part = document.get('sharc') or {}
+    players = part.get('players', [])
+    if len(players) != 1 or len(document.get('contribute', [])) != 1:
+        raise ValueError('A USB machine needs one player and one machine record.')
+    player = players[0]
+    number = player['type']
+    if (type(number) is not int or {8: 'analog-drums', 9: 'elastic'}.get(number) != folder.name
+            or [c for c in document.get('claims', []) if c.startswith('machine:')] != ['machine:%d' % number]
+            or document.get('derive') or document['contribute'][0]['to'] != 'core_machines'):
+        raise ValueError('Player, machine type and claim must match.')
+    source = (folder / part['source']).resolve()
+    if not source.is_relative_to((folder / 'src').resolve()) or source.suffix != '.sharc':
+        raise ValueError('Expected a local SHARC source in src/.')
+    result = subprocess.run(['node', str(ROOT / 'scripts/digitakt-ii-machine-image.mjs'), str(source),
+                             str(number), player['entry']], capture_output=True)
+    if result.returncode:
+        raise ValueError('Machine player build failed: ' + result.stderr.decode()[:600])
+    return number, result.stdout
+
+
+def machine_labels(image, record, number, offsets):
+    """Snapshot the linked machine descriptor as bounded strings. No controller pointer crosses into the UI."""
+    def pointer(at):
+        if not 0 <= at <= len(image) - 4 or at & 1:
+            raise ValueError('Invalid machine descriptor pointer.')
+        value, = struct.unpack_from('>I', image, at)
+        if at not in offsets:
+            if value:
+                raise ValueError('External machine descriptor pointer.')
+            return None
+        if not 0 < value < len(image):
+            raise ValueError('Machine descriptor outside controller.')
+        return value
+
+    def label(at, size):
+        first = pointer(at)
+        if first is None:
+            return bytes(size)
+        end = image.find(b'\0', first, first + size)
+        if end <= first or not all(32 <= c < 127 for c in image[first:end]):
+            raise ValueError('Empty, overlong or non-ASCII machine label.')
+        return image[first:end].ljust(size, b'\0')
+
+    if (record + 80 > len(image) or record & 1
+            or struct.unpack_from('>II', image, record) != (number, 0)):
+        raise ValueError('USB machine record must match its type and stand for SAMPLE.')
+    names = [label(record + 8 + 4*i, size) for i, size in enumerate((16, 5, 16))]
+    if not names[0][0] or not names[1][0]:
+        raise ValueError('Missing machine name.')
+    for i in range(5):
+        row = record + 20 + i*12
+        name, short, values = label(row, 16), label(row + 4, 5), pointer(row + 8)
+        if not name[0] and (short[0] or values is not None):
+            raise ValueError('A named control needs a knob name.')
+        names.extend((name, short))
+        for _ in range(128):
+            value = label(values, 6) if values is not None else bytes(6)
+            names.append(value)
+            values = values + 4 if value[0] else None
+        if values is not None and pointer(values) is not None:
+            raise ValueError('A machine knob has more than 128 values.')
+    return b''.join(names)
+
+
+def machine_package(controller, number, player, name):
+    """Wrap the existing core-hook image in ABI 9. Old bases reject the feature before switching."""
+    if controller[:8] != b'MWRM\0\4\0\0':
+        raise ValueError('Expected controller with core hooks only.')
+    length, bss, count, hooks, sites, module = struct.unpack_from('>6I', controller, 8)
+    if sites or hooks != 4 or length < 16 or len(controller) != 48 + length + 4*count:
+        raise ValueError('Unexpected machine controller layout.')
+    image = controller[48:48+length]
+    offsets = struct.unpack_from('>%dI' % count, controller, 48+length)
+    # Only the assembly descriptor has this tag followed by a relocated record.
+    markers = [o - 4 for o in offsets if o >= 4 and image[o-4:o] == b'DMC2']
+    if len(markers) != 1 or markers[0] % 4:
+        raise ValueError('Missing or ambiguous USB machine descriptor.')
+    marker, = markers
+    magic, record, frame, mirror = struct.unpack_from('>4I', image, marker)
+    if (mirror or (marker + 8 in offsets) != bool(frame)
+            or (frame and (frame & 1 or frame >= length))):
+        raise ValueError('Missing machine controller header or frame adapter.')
+    labels = machine_labels(image, record, number, offsets)
+    # Preserve the linked addresses, including the zero-initialized controller
+    # state. The footer has offsets, never live pointers.
+    offsets = sorted(o for o in offsets if o not in (marker + 4, marker + 8))
+    payload = (image + bytes(bss) + labels + b'\0\0' + player
+               + struct.pack('>6I', magic, number, length, bss, frame, marker + 12))
+    if len(payload) > 131072 or len(offsets) > 2048:
+        raise ValueError('Machine exceeds the runtime image or relocation bounds.')
+    head = (b'MWRM' + struct.pack('>HH6I', 9, 0, len(payload), 0, len(offsets), 4, 0, module)
+            + bytes(18) + name.encode('ascii').ljust(16, b'\0') + struct.pack('>HIIHH', 1, 0, 0, 0x4000, 0))
+    return head + controller[32:48] + payload + struct.pack('>%dI' % len(offsets), *offsets)
+
+
+def recipe(folder, release, machine=False):
     """build.json's sources, C defines and assembler symbols for this release; ValueError for what a package can't
     carry."""
     doc = json.loads((folder / 'build.json').read_text())
@@ -85,15 +198,17 @@ def recipe(folder, release):
             raise ValueError('%s uses %s: it needs the flashed base, not a runtime package.' % (folder.name, key))
     if rel.get('sites'):
         raise ValueError('%s patches stock sites: it needs the flashed base, not a runtime package.' % folder.name)
+    if doc.get('sharc') and not machine:
+        raise ValueError('A machine player needs the private --machine-preview builder and a compatible base.')
     subscribe = doc.get('subscribe', [])
     names = [s['event'] for s in subscribe]
-    other = sorted(set(names) - set(ADAPTERS) - set(TABLES))
+    other = sorted(set(names) - set(ADAPTERS) - ({'ev_frame_params'} if machine else set(TABLES)))
     if other or len(names) != len(set(names)):
         raise ValueError('%s subscribes to %s: a package takes one function each of %s.' % (
             folder.name, ', '.join(other) or 'an event twice', ', '.join(list(ADAPTERS) + list(TABLES))))
     for c in doc.get('contribute', []):
         relocs = c.get('relocs', [])
-        if (c.get('to') not in RECORDS or c.get('data') != '00000000' or len(relocs) != 1
+        if (c.get('to') not in (('core_machines',) if machine else RECORDS) or c.get('data') != '00000000' or len(relocs) != 1
                 or relocs[0][:2] != [0, 'abs32'] or relocs[0][3] != 0 or not str(relocs[0][2]).startswith('sym:')):
             raise ValueError('%s contributes %r: a package contributes one record\'s address each to %s.' % (
                 folder.name, c.get('to'), ', '.join(RECORDS)))
@@ -180,11 +295,22 @@ def effect_package(folder, release, engine_only=False):
     return data
 
 
-def build_package(folder, release, cross='m68k-elf-'):
-    effect = effect_package(folder, release)
+def core_adapters(core, machine):
+    """Only DMC2 machine ticks receive a view controller from the base."""
+    templates = {event: text for event, (_, text) in ADAPTERS.items()}
+    if machine:
+        # The loader header declares this symbol with the API pointer type.
+        # DMC2's dispatcher supplies the view controller as its opaque argument.
+        templates['ev_tick'] = ('struct modwerk_runtime_api;\nextern void FN(void *);\n'
+                                'void module_tick(struct modwerk_runtime_api *ctrl) { FN((void *)ctrl); }\n')
+    return ''.join(templates[s['event']].replace('FN', s['fn']) for s in core)
+
+
+def build_package(folder, release, cross='m68k-elf-', machine=False):
+    effect = None if machine else effect_package(folder, release)
     if effect is not None:
         return effect
-    sources, defines, symbols, subscribe = recipe(folder, release)
+    sources, defines, symbols, subscribe = recipe(folder, release, machine)
     tables = [s for s in subscribe if s['event'] not in ADAPTERS]
     core = [s for s in subscribe if s['event'] in ADAPTERS]
     stock = base_symbols()
@@ -202,26 +328,50 @@ def build_package(folder, release, cross='m68k-elf-'):
             unit.write_text(text)
             units.append(unit)
         adapter = tmp / 'adapter.c'
-        adapter.write_text(''.join(ADAPTERS[s['event']][1].replace('FN', s['fn']) for s in core))
+        adapter.write_text(core_adapters(core, machine))
         units.append(adapter)
         raises = ()
+        if machine:
+            number, player = machine_image(folder, json.loads((folder / 'build.json').read_text()), release)
+            handlers = {s['event']: s['fn'] for s in tables}
+            if not all(re.fullmatch(r'[A-Za-z_]\w*', symbol) for symbol in handlers.values()):
+                raise ValueError('Invalid machine handler symbol.')
+            prefix = tmp / 'machine.s'
+            prefix.write_text('.data\n.balign 4\n.long 0x444d4332, %s, %s\n'
+                              '.global core_machine_sample_views\ncore_machine_sample_views: .long 0\n'
+                              % (handlers['core_machines'], handlers.get('ev_frame_params', '0')))
+            units.insert(0, prefix)
+            with adapter.open('a') as f:
+                f.write("""
+void *memcpy(void *to, const void *from, unsigned long n) {
+    unsigned char *dst = to;
+    const unsigned char *src = from;
+    while (n--) *dst++ = *src++;
+    return to;
+}
+""")
         if tables:
             text = ''.join(source.read_text() for source in sources if source.suffix == '.c')
             support = tmp / 'support.c'
             support.write_text('#define PATTERN_OBJ %s\n' % stock['PATTERN_OBJ'] + SUPPORT)
             units.append(support)
+            raises = () if machine else ('mw_additem',)
+            if GENERATION.search(text):
+                tables.append({'event': 'core_generation_mirror', 'fn': 'core_project_generation', 'order': 0})
+        # A core-only tick subscriber also needs the OS binding for fw_brain.
+        if tables or any(s['event'] == 'ev_tick' for s in core):
             for i, name in enumerate(('modwerk/fw-bindings.s', 'core-dt2/fw.s')):  # each defines its FW macro
                 bindings = tmp / ('fw%d.s' % i)
                 bindings.write_text(''.join('\t.set %s, %s\n' % kv for kv in stock.items())
                                     + '\t.include "%s"\n' % (DT2 / 'elekloader' / name))
                 units.append(bindings)
-            raises = ('mw_additem',)
-            if GENERATION.search(text):
-                tables.append({'event': 'core_generation_mirror', 'fn': 'core_project_generation', 'order': 0})
         site_events, cflags = build.site_events, list(build.CFLAGS)
         build.site_events = events.load
         build.CFLAGS[:] = cflags + ['-I', str(DT2 / 'include')]
         try:
+            if machine:
+                controller = build.build_c(units, cross, folder.name)
+                return machine_package(controller, number, player, folder.name)
             return build.build_c(units, cross, folder.name, raises=raises, subscriptions=[
                 {'event': s['event'], 'fn': s['fn'], 'order': s['order']} for s in tables])
         finally:
@@ -234,7 +384,11 @@ def main():
     parser.add_argument('-o', '--output', type=Path, required=True)
     parser.add_argument('--os', default='1.17')
     parser.add_argument('--cross', default='m68k-elf-')
+    parser.add_argument('--machine-preview', action='store_true',
+                        help='Private ABI 9 SAMPLE machine package. Never for a released base.')
     args = parser.parse_args()
+    if args.machine_preview and args.output.suffix != '.mwrm':
+        parser.error('Choose a private .mwrm file.')
     try:
         if args.output.suffix == '.mwre':
             if args.module.name != 'midiverb':
@@ -243,7 +397,7 @@ def main():
             if data is None:
                 raise ValueError('Expected a Digitakt II sound module.')
         else:
-            data = build_package(args.module, args.os, args.cross)
+            data = build_package(args.module, args.os, args.cross, args.machine_preview)
     except ValueError as error:
         sys.exit(str(error))
     args.output.write_bytes(data)

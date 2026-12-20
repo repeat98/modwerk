@@ -115,8 +115,11 @@ void dl_residency_nudge(void);
 uint8_t modwerk_test_live_fx[16], *modwerk_test_bank;
 #define LIVE_FX modwerk_test_live_fx
 #define BANK ((uintptr_t)modwerk_test_bank)
+static uint8_t modwerk_test_active_part;
+#define ACTIVE_PART modwerk_test_active_part
 #else
 #define LIVE_FX ((const volatile uint8_t *)0x80000ec4u) /* the FX ids each track runs: FX1 T1-T8, then FX2 */
+#define ACTIVE_PART (*(volatile uint8_t *)0x80000003u) /* manager.c's intended(), the playing Part */
 #define BANK (*(volatile uint32_t *)0x46c82456u)         /* the current bank (selection.c), 0 before a project */
 #endif
 #define PART(bank, i) ((const volatile uint8_t *)((bank) + ((i) < 4 ? 0x8ed80u : 0x9504au - 4u * 6322u) + (i) * 6322u))
@@ -153,6 +156,8 @@ uint32_t modwerk_fxmap_generation(void);
 void modwerk_fxmap_assign(unsigned id, uint32_t module, unsigned layout, const char *name);
 void modwerk_fxmap_name(unsigned id, char *out);
 uint32_t modwerk_fxmap_named(unsigned id);
+int modwerk_fxmap_guessed(unsigned id);               /* fxmap.c: the catalogue's module, not the project's */
+void modwerk_fxmap_unknown(unsigned id, char *out);   /* fxmap.c: "UNKNOWN FX 6" */
 int modwerk_fxmap_loading(void);
 extern volatile uint32_t modwerk_fxmap_read, modwerk_fxmap_written;
 extern volatile uint32_t modwerk_modset_generation, modwerk_modset_count, modwerk_modset_result; /* modset.c */
@@ -275,6 +280,15 @@ static int free_for(unsigned k, uint32_t module, fx_set used)
     uint32_t named = modwerk_fxmap_named(k); /* the map, else the catalogue, as MISSING names it: a lost line (#1720) */
     return named == module || !fx_in(used, k); /* a handle the project uses for an unknown module stays its own */
 }
+/* Ids a published pinned package names (build.py --pinned: its ColdFire code names its id, so it takes that one or none):
+ * BBD Delay 14, Tape Echo 15, Euclid 29. Any other effect takes one only when no other id is free: lowest-first gave them
+ * away, and those three were then refused NO ROOM at 29 modules (#3058). test_recipe.py keeps the list whole. */
+static const uint8_t pinned_ids[] = {14, 15, 29};
+static int pinned_id(unsigned k)
+{
+    for (unsigned i = 0; i < sizeof pinned_ids; ++i) if (pinned_ids[i] == k) return 1;
+    return 0;
+}
 static int choose(uint32_t module, unsigned preferred, int pinned)
 {
     fx_set used = modwerk_fxmap_used();
@@ -283,7 +297,8 @@ static int choose(uint32_t module, unsigned preferred, int pinned)
     /* An earlier row of this set can reserve the mapped handle before it has a live owner. */
     if (mapped >= 0 && free_for((unsigned)mapped, module, used)) return mapped;
     if (free_for(preferred, module, used)) return (int)preferred;
-    for (unsigned k = 0; k < MODWERK_FX_IDS; ++k) if (free_for(k, module, used)) return (int)k;
+    for (int pass = 0; pass < 2; ++pass)
+        for (unsigned k = 0; k < MODWERK_FX_IDS; ++k) if ((pass || !pinned_id(k)) && free_for(k, module, used)) return (int)k;
     return -1;
 }
 /* An Undo of a module a track runs (beta finding 66): before its change that track ran the null stub, dry, under the
@@ -294,6 +309,9 @@ static int choose(uint32_t module, unsigned preferred, int pinned)
  * handle stays, so the Part still names it: `owed` gives each slot its effect back once the manager has taken the new
  * code in (return_tick). Players no longer take effects off their tracks to update (owner, 11 December 2026). */
 static uint8_t owed_fx[16];
+/* Undo parks the live slot, but the working Part can still name the effect. Remember its module, never a package
+ * pointer or just the handle (another project can reuse it). An update already has its own return path. */
+static uint32_t removed_fx_module[16];
 static uint32_t owed;
 static unsigned returning; /* idle manager ticks since a park that owes, 0 none */
 static void park(unsigned id, int owe)
@@ -302,8 +320,23 @@ static void park(unsigned id, int owe)
     for (unsigned i = 0; i < 16; ++i)
         if (live[i] == id) {
             live[i] = 0;
+            removed_fx_module[i] = owe ? 0u : owner[id];
             if (owe) owed_fx[i] = (uint8_t)id, owed |= 1u << i, returning = 1;
         }
+}
+/* A new trial of a removed effect. Only put back what Undo took off, and only if the active working Part still
+ * requests this handle. The manager's nudge observes the slot afresh and binds it as on a project load. */
+static void retry_effect(const struct runtime_dsp *to)
+{
+    uintptr_t bank = BANK;
+    unsigned part = ACTIVE_PART;
+    int active = bank && part < 4u && !modwerk_fxmap_loading();
+    volatile uint8_t *live = (volatile uint8_t *)(uintptr_t)LIVE_FX;
+    for (unsigned i = 0; i < 16u; ++i) if (removed_fx_module[i] == to->module) {
+        removed_fx_module[i] = 0;
+        if (active && !live[i] && (to->slots & (1u << (i / 8u))) && PART(bank, part)[i] == to->id)
+            live[i] = to->id;
+    }
 }
 /* The slots whose effect keeps `from` (a live module) from changing: its effect, where a track of the current Part runs
  * it (slots_running's bits). The admission below refuses on them, and IN USE (ep0.c, bRequest 44) reports them to a
@@ -408,6 +441,7 @@ void modwerk_machine_dsp_switch(const struct runtime_dsp *from, const struct run
         catalogue_install(to,generation);
         list(to->id, (uint8_t *)(uintptr_t)to->page, to->page_bytes);
         modwerk_fxmap_assign(to->id, to->module, to->layout, to->name);
+        if (had < 0) retry_effect(to);
         nudge = 1; /* tracks may already name it (a saved project): load it there now */
     }
 }
@@ -629,6 +663,7 @@ static int rebind_tick(void) /* 1: the handles follow the map's current generati
 }
 /* The module effects the current bank names: what each track runs, and its four Parts, working and saved.
  * Other banks stay on the card. A bit per effect id, for an update to warn before removing one. */
+uint32_t modwerk_dsp_owner(unsigned id) { return id < MODWERK_FX_IDS ? owner[id] : 0u; } /* fxmap.c's save */
 fx_set modwerk_dsp_used(void)
 {
     fx_set used = {{0}};
@@ -763,14 +798,15 @@ int modwerk_dsp_missing_tick(int following, unsigned track, char *text)
         return 1;
     }
     for (unsigned i = 0; i < 8u; ++i) text[i] = "MISSING "[i];
-    modwerk_fxmap_name(k, text + 8);
+    if (modwerk_fxmap_guessed(k)) modwerk_fxmap_unknown(k, text + 8);
+    else modwerk_fxmap_name(k, text + 8);
     for (char *c = text + 8; *c; ++c) if (*c >= 'a' && *c <= 'z') *c = (char)(*c - 32); /* the popup sizes capitals only */
     if (!text[8]) for (unsigned i = 0; i < 15u; ++i) text[i] = "MODULE MISSING"[i];
     return 1;
 }
 /* MISSING (ep0.c, status.c): the modules the project names, in any bank, that no installed module answers for:
  * "MWM" and a count, then per handle 24 bytes: the handle, 0, the layout (big-endian), the module id
- * (big-endian) and the name (16 bytes). Entries `first` on, at most `most` of them: ep0.c's pages of
+ * (big-endian; 0 where the project recorded no module) and the name (16 bytes). Entries `first` on, at most `most` of them: ep0.c's pages of
  * MODWERK_MISSING_PAGE are 4 + 24 x count bytes, never a whole number of 64-byte packets. */
 int modwerk_fxmap_describe(unsigned id, uint32_t *module, uint16_t *layout, char *name);
 unsigned modwerk_dsp_missing_list(uint8_t *out, unsigned first, unsigned most)
@@ -783,6 +819,8 @@ unsigned modwerk_dsp_missing_list(uint8_t *out, unsigned first, unsigned most)
         char name[16];
         if (!fx_in(used, k) || !modwerk_fxmap_describe(k, &module, &layout, name) || owner[k] == module) continue;
         if (seen++ < first) continue;
+        /* A guess is no module to add (the site offers what it names): unless it is installed and switched off. */
+        if (modwerk_fxmap_guessed(k) && !modwerk_modset_is_off(module)) module = 0, layout = 0, modwerk_fxmap_unknown(k, name);
         uint8_t *e = out + 4u + 24u * n++;
         e[0] = (uint8_t)k, e[1] = 0, e[2] = (uint8_t)(layout >> 8), e[3] = (uint8_t)layout;
         for (unsigned i = 0; i < 4u; ++i) e[4 + i] = (uint8_t)(module >> (24 - 8 * i));

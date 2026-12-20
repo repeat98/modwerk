@@ -226,6 +226,20 @@ export interface DeviceIncident {
    * FX2), the last 16 key codes (255: none), stock's screen code and the tempo times 24. */
   machines: number[]; fx: number[]; keys: number[]; screen: number; tempo24: number; playing: boolean
 }
+/** modset.c STORE_FAILED in diag.c's set record (#2255). Only that record repurposes the
+ * screen as step, signed return byte and sector. The sizes are in 16-byte units. */
+export function describeSaveFailure(r: DeviceIncident): string {
+  if (r.kind !== 'set' || r.tempo24 !== 0x104) return ''
+  const step = r.screen & 255, code = r.screen << 16 >> 24, sector = r.screen >>> 16
+  const slot = (r.dsp1to4 & 255) - 1
+  const kib = (low: number, shift: number) => Math.round((low + ((r.dsp1to4 >>> shift) & 15) * 65536) / 64)
+  const where = ['', 'opening the file to write', 'the card gate closing (playing or a card job)', 'writing a sector',
+    'closing it after the write', 'opening it to read back', 'reading a sector back', 'a sector reading back different', 'closing it after the read back']
+  const file = slot === 0 || slot === 1 ? ' to MODWERK' + slot + '.SET' : ''
+  return 'save' + file + ' failed at ' + (where[step] || 'step ' + step) +
+    ([2, 3, 6, 7].includes(step) ? ' (sector ' + sector + ')' : '') + (code ? ', stock gave ' + code : '') +
+    '; ' + kib(r.cpu, 8) + ' KiB to write, the file ' + kib(r.dsp5to8, 12) + ' KiB before'
+}
 /** The machines besides the Octatrack whose own log (the Octatrack's layout, device-log.ts) a member shares, read over
  * their link on their page (ModelCyclesUnit.tsx, Dt2Hub.tsx): a `device_log` that names its `machine`, with its set identity (`set`,
  * the `.run` block's CRC32 and length) in place of the Octatrack's base and set hashes. */

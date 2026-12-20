@@ -121,7 +121,8 @@ static void planner(void)
     CHECK(most <= 32u);
 }
 #if MODWERK_FX_IDS > 32
-const fx_set modwerk_fx_modules = {{1u << 26 | 1u << 27, 1u << (40 - 32)}}; /* a handle past 32 too */
+/* a handle past 32 too, and 29, which Euclid's pinned package names: a newcomer takes 40 before it (#3058) */
+const fx_set modwerk_fx_modules = {{1u << 26 | 1u << 27 | 1u << 29, 1u << (40 - 32)}};
 #else
 const fx_set modwerk_fx_modules = {{1u << 26 | 1u << 27}};
 #endif
@@ -537,11 +538,29 @@ int main(void)
         CHECK(before >= 0 && modwerk_fxmap_handle(0x46) == before && modwerk_test_map.magic == (0x4d574600u | MODWERK_FX_IDS));
     }
 #endif
-    /* A project without lines names today's assignments. */
+    /* A project without lines names today's assignments, as a guess: MISSING says UNKNOWN FX 27, not E-Verb, with no
+     * module to add, and a save writes no line for it while E-Verb is not installed there (owner, 19 December 2026: a
+     * tester whose project lost its lines was told of SIDECHAIN RINGM and LOFI2, never installed). */
     modwerk_fxmap_begin(1); modwerk_fxmap_loaded(0);
-    CHECK(modwerk_fxmap_handle(0x873d83ccu) == 27 && !modwerk_fxmap_module(26));
+    CHECK(modwerk_fxmap_handle(0x873d83ccu) == 27 && !modwerk_fxmap_module(26) && modwerk_fxmap_guessed(27));
+    for (unsigned i = 0; i < 8u; ++i) rebind_tick();                     /* Mod F lets go of 27: it runs dry */
+    CHECK(!owner[27] && modwerk_dsp_missing_list(list, 0, MODWERK_MISSING_PAGE) == 28 && list[4] == 27 &&
+          !list[8] && !list[11] && !strcmp((const char *)list + 12, "UNKNOWN FX 27"));
+    {
+        char text[24];
+        last_track = 0xffu, modwerk_test_live_fx[0] = 0;               /* T1 runs only 27, on FX2 */
+        CHECK(popup(0, text) && !strcmp(text, "MISSING UNKNOWN FX 27"));
+        modwerk_test_live_fx[0] = 26;
+    }
     written[0] = 0; modwerk_fxmap_write(7);
-    CHECK(!strcmp(written, "#MODWERK_FX=27:873d83cc:0:E-Verb\r\n"));
+    CHECK(!written[0]);
+    /* Once E-Verb is installed at 27 the guess holds, and the save records it. */
+    third = fx; third.module = 0x873d83ccu; third.id = 27;
+    CHECK(modwerk_machine_dsp_admit(&none, &third) == RUNTIME_OK && third.id == 27);
+    modwerk_machine_dsp_switch(&none, &third);
+    written[0] = 0; modwerk_fxmap_write(7);
+    CHECK(!strcmp(written, "#MODWERK_FX=27:873d83cc:0:E-Verb\r\n") || !strcmp(written, "#MODWERK_FX=27:873d83cc:1:Test FX\r\n"));
+    for (unsigned k = 0; k < MODWERK_FX_IDS; ++k) release(k);
     /* A handle an old project uses for a module no map or catalogue names is never handed to another module. */
     modwerk_test_live_fx[0] = 26; third.module = 0x49; third.id = 26;
     CHECK(FULL_OR_40(third));

@@ -30,6 +30,7 @@ it.each(['chunk', 'verify', 'leave', 'accept', 'rollback'] as const)('explains a
     if (cmd === 0x30) {
       const frame = unpack7(Uint8Array.from(data.slice(8, -1)))
       uploads.push(frame[7])
+      if (lost === 'rollback' && frame[7] === UploadCommand.leave) link.cancel()
       const reply = await unit.transport.exchange(frame)
       if (frame[7] === UploadCommand[lost]) { dropped = true; return }
       reply.set(Buffer.from(mcUploadBase(DT2_RUN.crc), 'hex'), 48)
@@ -41,16 +42,14 @@ it.each(['chunk', 'verify', 'leave', 'accept', 'rollback'] as const)('explains a
   } }
   const link = new Dt2Link(async () => ({ inputs: new Map([['i', input]]), outputs: new Map([['o', output]]) }))
   await link.connect()
-  const sync = link.update('Set', [{ module: 'test', data: new Uint8Array(64) }]).then(async () => {
-    if (link.getState().status === 'trial') await link[lost === 'rollback' ? 'undo' : 'keep']()
-  })
+  const sync = link.installModules('Set', [{ module: 'test', data: new Uint8Array(64) }])
   await vi.advanceTimersByTimeAsync(2100)
   await sync
   expect(dropped && refreshed).toBe(true)
   expect(uploads.slice(uploads.indexOf(UploadCommand[lost]))).toEqual([UploadCommand[lost]])
   const notice = link.getState().notice
   expect(notice?.tone).toBe('error')
-  expect(notice?.text).toContain(lost === 'accept' ? 'save' : lost === 'rollback' ? 'Undo' : 'transfer')
+  expect(notice?.text).toContain(lost === 'accept' ? 'save' : lost === 'rollback' ? 'recovery' : 'transfer')
   expect(notice?.text).toMatch(/stop.*10 seconds.*installed modules/i)
   expect(notice?.text).not.toContain('no further commands')
 })

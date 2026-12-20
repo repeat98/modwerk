@@ -402,10 +402,11 @@ export default function App() {
   const { active: storedActive, ready, firmware, fileError, fileState, readFile } = workspace
   // Modwerk's hosted base (docs/HOSTED_BASES.md) stands in for the OS file while the musician has chosen none. When the
   // current base has no prebuilt image yet, Modwerk's copy of OS 1.40C does, and the browser builds the base from it:
-  // the guide always offers the newest base without the musician's file.
-  const [hostedReady, setHostedReady] = useState(false), hosted = !firmware && hostedReady
-  const [modwerkStock, setModwerkStock] = useState(false), stockTried = useRef(false)
+  // the guide always offers the newest base without the musician's file. Both downloads need a verified member, as the
+  // Worker checks, so anyone else chooses their own file.
   const verifiedMember = !!session.user?.verified
+  const [hostedReady, setHostedReady] = useState(false), hosted = !firmware && hostedReady && verifiedMember
+  const [modwerkStock, setModwerkStock] = useState(false), stockTried = useRef(false)
   useEffect(() => {
     if (!guideOpen) return
     let live = true
@@ -768,6 +769,7 @@ export default function App() {
                 <a href="#projects" aria-current={projectsRoute ? 'page' : undefined}><Icon name="external" /><span>Other projects</span></a>
                 {!DEVELOP_HIGHLIGHT && <a href="#submit" aria-current={route.startsWith('submit') ? 'page' : undefined}><Icon name="plus" /><span>Start developing</span></a>}
                 <a href="#base" aria-current={route === 'base' ? 'page' : undefined}><Icon name="shield" /><span>Base firmware</span></a>
+                <HiatusNotice machine={currentDevice.id} only="restore" />
                 <a href="#faq" aria-current={faqRoute ? 'page' : undefined}><Icon name="help" /><span>Help &amp; FAQ</span></a>
                 <a href="#credits" aria-current={route === 'credits' ? 'page' : undefined}><Icon name="heart" /><span>Credits</span></a>
                 <a href="#support" aria-current={supportRoute ? 'page' : undefined}><Icon name="star" /><span>Support Modwerk</span><LiveSupportGoalChip /></a>
@@ -776,7 +778,10 @@ export default function App() {
             </details>
             {drawerLayout && legalLinks}
           </div>
-          <div className="sidebar-bottom"><AccountMenu route={route} /></div>
+          <div className="sidebar-bottom">
+            <HiatusNotice machine={currentDevice.id} only="note" />
+            <AccountMenu route={route} />
+          </div>
         </>}
   </aside>
   return (
@@ -848,12 +853,11 @@ export default function App() {
           <div className="toolbar-actions">
             <NotificationBell next={route} />
             {!(layout === 'desktop' && octatrackUi && configuration) && <a className={'configuration-button' + (configurationCount ? '' : ' is-empty')} href={configurationHref} aria-label={"Open " + w.set + ", " + configurationCount + " modules selected"} aria-current={configuration || machineView === 'configuration' ? 'page' : undefined}><Icon name="sliders" size={16} /><span>{octatrackUi ? activeFor(configurationTarget)?.name ?? w.Set : w.Set}</span><span className="toolbar-count">{configurationCount}</span></a>}
-            <MobileMenu bookmarks={{ count: bookmarkCount, fresh: bookmarksNew }} picks={picksBadge} onConfigurations={() => octatrackUi ? window.location.assign('#module-sets') : setConfigurationsOpen(true)} route={route} online={online} selectedCount={configurationCount} configurationHref={configurationHref} admin={session.admin} developer={!!developer?.user} highlightDevelop={DEVELOP_HIGHLIGHT} />
+            <MobileMenu machine={currentDevice.id} bookmarks={{ count: bookmarkCount, fresh: bookmarksNew }} picks={picksBadge} onConfigurations={() => octatrackUi ? window.location.assign('#module-sets') : setConfigurationsOpen(true)} route={route} online={online} selectedCount={configurationCount} configurationHref={configurationHref} admin={session.admin} developer={!!developer?.user} highlightDevelop={DEVELOP_HIGHLIGHT} />
             {desktop && <button type="button" className="desktop-menu-button" aria-label="App menu" title="App menu" onClick={event => openAppMenu(desktop, event.currentTarget)}><Icon name="more" size={18} /></button>}
           </div>
         </header>
         <main className="workspace-content" id="main-content" ref={mainRef} tabIndex={-1}>
-          <HiatusNotice machine={currentDevice.id} />
           {firmwareFeedbackPreview && <Suspense fallback={null}><FirmwareFeedbackPreview/></Suspense>}
           {supportThanksPreview && <SupportMilestonePreview/>}
           {!accountRoute && <SignupWelcome key={route} />}

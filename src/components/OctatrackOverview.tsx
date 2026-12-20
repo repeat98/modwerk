@@ -16,10 +16,10 @@ import { SupportActions } from './SupportActions'
 import { MissingNote, type ProjectNeeds } from './OctatrackUpdate'
 
 const modules = (n: number) => n + (n === 1 ? ' module' : ' modules')
-const BUSY = ['sending', 'testing', 'trial', 'finishing']
+const BUSY = ['sending', 'testing', 'finishing']
 const percent = (value: number) => (value / 10).toFixed(0) + '%'
 const when = (at: string) => new Date(at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
-const OUTCOME: Record<SyncRecord['outcome'], [string, string]> = { kept: ['Kept', 'on'], undone: ['Undone', 'off'], failed: ['Failed', 'leaving'] }
+const OUTCOME: Record<SyncRecord['outcome'], [string, string]> = { kept: ['Saved', 'on'], undone: ['Previous set restored', 'off'], failed: ['Failed', 'leaving'] }
 
 /** What the card holds, from the self-test record (modset.c: 7 saved and read back, 1 restored at startup, 6 some refused
  * at startup, 10 some left out and 11 all held because the last start crashed or froze while loading them, 3 the skip key held,
