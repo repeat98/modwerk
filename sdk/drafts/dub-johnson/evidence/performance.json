@@ -2,7 +2,7 @@
   "schema": 1,
   "module": "dub-johnson",
   "version": "0.1.0-experimental",
-  "sourceSha256": "002c070425850a04b57cefce8b251fcc42614cdbc72679bd0eb2b4a73d85a0e1",
+  "sourceSha256": "f84bdebd261783bfe9448fee3a2c5bb87ec1176106c9fe4077d0a4767f5dd72a",
   "kind": "dsp",
   "cycles": {
     "unit": "instructions/sample",
@@ -29,6 +29,6 @@
     "dirty": true,
     "clobbers": 0,
     "hangs": 0,
-    "method": "Eight instances in dsp_host on two synthetic cores, four each. Two seconds of eight independent stems then two seconds of silence. Noise bursts, full-scale square, 20 Hz to 20 kHz sweep, noise, impulses, DC steps, silence and a chord. All twelve controls swept each block and jumped every 37 blocks, split at 1, 3, 7, 8, 12 and 15 on six instances. Stream position fixed at step 16. Guard 0x4000 with shared guard and dirty 0x5a. The synthetic allocator shares a ring and the harness writes a word at core 1 position 2. Peaks of 668.0 and 623.8, no stray writes or clobbers. This stresses addresses and control changes. Hardware admission and track isolation are separate tests."
+    "method": "Eight instances in dsp_host on two synthetic cores, four each. Two seconds of eight independent stems then two seconds of silence. Noise bursts, full-scale square, 20 Hz to 20 kHz sweep, noise, impulses, DC steps, silence and a chord. All twelve controls swept each block and jumped every 37 blocks, split at 1, 3, 7, 8, 12 and 15 on six instances. Stream position fixed at step 16. Guard 0x4000 with shared guard and dirty 0x5a. The synthetic allocator shares a ring and the harness writes a word at core 1 position 2. Peaks of 668.0 and 619.1, no stray writes or clobbers. This stresses addresses and control changes. Hardware admission and track isolation are separate tests."
   }
 }

@@ -26,9 +26,11 @@ def coefficients():
     # 0..127 feedback /4, 128..193 symmetric record saturation. Linear interpolation.
     for i in range(128):
         yield .575*(i/127)**2.26
+    # Keep quiet returns linear. The soft knee and its first two derivatives
+    # meet the straight section at table entry 8, before the tape saturates.
     for i in range(66):
         x=i/32
-        yield math.tanh(1.7*x/(1+.4*x))/1.7
+        yield .94*(x if x <= .25 else .25+.338*math.tanh((x-.25)/.338))
     # 194..257 playback LP. The tape speed follows the delay in half-rate samples.
     for wear in range(4):
         for i in range(16):

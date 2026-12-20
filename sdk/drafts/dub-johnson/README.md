@@ -27,13 +27,13 @@ A pattern of short sends into one tape echo. Try 15 steps on a 16-step drum loop
 | C | TIME sets 1/16, 1/8 triplet, 1/8, 3/16 or 1/4 at the track speed | GATE catches an attack or up to the whole step |
 | D | FDBK ranges from one return to regeneration | RES emphasises the sweep |
 | E | FILT sweeps down to the left, up to the right, with centre open | AGE darkens the repeats and adds pitch drift and flutter |
-| F | MIX runs from dry through full dry plus echo at 64 to wet only | STPS sets a cycle of 1–64 steps, default 16 |
+| F | MIX adds echo up to 64, then fades dry and boosts the return by up to 6 dB at wet-only 127 | STPS sets a cycle of 1–64 steps, default 16 |
 
 The FX2 map replaces just this effect's six dials. A turned control shows its value. Hold a scene or a trig in grid recording to use the normal dials. The map shows Part values before locks, swing and drift. The entire cycle fits on one to four rows of 16. The bracketed step and the counter follow playback. Unused positions stay blank. The map shows send events even when the track is silent.
 
 ## Compatibility and limitations
 
-The stereo dry path stays at 44.1 kHz. A short low-pass FIR feeds one 22.05 kHz mono loop in the FX2 buffer. The DSP sweeps a state variable filter into it, interpolates the read head and shapes the feedback with two high-pass and two low-pass poles and a soft record curve. Longer times halve until they fit in about 715 ms. Changes of TIME blend between read positions. AGE at zero stops drift. MIX zero passes the stereo input exactly.
+The stereo dry path stays at 44.1 kHz. The wet signal has a narrower bandwidth and bright sounds can pick up extra high frequencies from the half-rate loop. A short low-pass FIR feeds one 22.05 kHz mono loop in the FX2 buffer. The DSP sweeps a state variable filter into it, interpolates the read head and shapes the feedback with two high-pass and two low-pass poles and a soft record curve. Longer times halve until they fit in about 715 ms. Changes of TIME blend between read positions. AGE at zero stops drift. MIX zero passes the stereo input exactly.
 
 Each assigned slot uses one base stream lane. The ColdFire passes track position, phase and delays to the DSP. Only the sequencer's ticks advance STPS. The track's step counter addresses its own swing mask, so odd cycles leave the swing grid in place. The frame clock supplies phase between steps. STOP shuts the send and leaves the tail. Press STOP three times to clear a sustained echo. Without a stream lane, or on an FX1-sized buffer, the input passes dry. The FX2 display caches the map until the placement settings change. No sample data goes to the display. Requires a stream-enabled Octatrack base for OS 1.40C. Analog BD reserves stock DSP effect space on the card build. Dub Johnson has no approved placement alongside it.
 

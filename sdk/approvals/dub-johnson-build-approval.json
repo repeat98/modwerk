@@ -1,0 +1,13 @@
+{
+  "kind": "owner-approved-update",
+  "id": "dub-johnson",
+  "version": "0.1.0-experimental",
+  "approvedBy": "repeat98",
+  "approvedOn": "2026-12-20",
+  "waived": [
+    "current-build-hardware"
+  ],
+  "sourceSha256": "97ba527a188be0e1a33f136ceb69c867bb5aeaca892a9cfd260672c8a72aade9",
+  "ownerStatement": "Approve both experimental releases with those gaps disclosed",
+  "reason": "The owner approved this experimental version subject to passing automated checks. Project save and reload and a physical restart with the module installed remain unverified. The owner's listening report covers the earlier Dub build before the wet level change. The new full-wet comparison was rendered offline. See TESTING.md for the hardware coverage on each build."
+}
