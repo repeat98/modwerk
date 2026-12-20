@@ -108,7 +108,7 @@
     "location": "MIDI tracks",
     "conflicts": [],
     "limitations": [
-      "Target Modwerk base 0.8.8 (identity 577e1747…), on stock OS 1.40C. Not yet run on a unit on 0.8.8; experimental draft.",
+      "Target Modwerk base 0.8.8 (identity 577e1747…), on stock OS 1.40C. Reported working on one MKII on 0.8.8 (20 December 2026); MKI untested; experimental draft.",
       "One runtime package for both routes: a USB RAM trial, and a Kept set saved to the CF card and restored at power-on. Whole-image card firmware builds were retired.",
       "Register anchors use DRAM plus saved-project comments. Unsaved changes are lost on power-cycle or reinstall.",
       "MODE/LOCK/LEN/SCAL/DENS/SCALE/ROOT are per Part; patterns sharing a Part share those settings.",
@@ -147,8 +147,8 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Software results are from the 0.8.6 emulator build: LOCK 96–127 keeps stored bits across LEN edits, unlocked loops vary pitch, and all 152 real-panel LEN checks pass. The base 0.8.8 unit pass (10 s MIDI flood, Part, project and reboot persistence) is pending; see TESTING.md. #46 and #29 remain open.",
-    "hardwareStatus": "untested",
+    "summary": "Reported by pmsorhaindo on an Octatrack MKII, OS 1.40C, base 0.8.8, 20 December 2026: package ab26f21b… (source cedd1ec0a) passed checklist steps 0 to 5: a RAM trial, the 10 s MIDI flood as a RAM trial and Kept, MODE and Part settings through Part and project save/reload, stock FX kept, and a Keep restored after a power cycle beside Mute Modes and Mini Verb. CPU price, Undo/removal and MKI are unmeasured; see TESTING.md. #46 and #29 remain open.",
+    "hardwareStatus": "reported",
     "gates": [
       "test_port.py: stable-slot oracle, previous LOCK/RNG/pitch mapping invariants and shared-scale wrapper",
       "test_runtime.py: linked locked LEN prefix/storage, ownership, WRITE, overlay, load-race and quantizer regressions",
@@ -158,7 +158,7 @@
       "verify_beta.py: clean real-wire RAM trial use/Undo, Kept use/Undo/whole-set Sync removal, fresh boot and deliberate borrowed-call refusal control",
       "test_generator_id.py: current sources/drafts and indexed published packages, historical IDs reserved"
     ],
-    "evidenceRevision": "09b364561f1cc07e3bbe2f839f4d1fb330fac57a"
+    "evidenceRevision": "cedd1ec0a2d5db450719261c4e675c0c1c361a8a"
   },
   "license": {
     "spdx": "MIT",

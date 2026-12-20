@@ -79,7 +79,9 @@ USB alone: no `requires`, `sources` or `usbOnly`, and its state lives in
 the Part and the project's comments, read again by the loader hooks and by
 `ev_modules_ready` after a restore. In the emulator both routes passed on
 0.8.6 (RAM trial/Undo, Kept restore after a fresh boot, whole-set Sync
-removal: the tables below); neither has been seen on a unit on 0.8.8.
+removal: the tables below). On a unit on 0.8.8 both have been reported
+working, a RAM trial and a Keep restored after a power cycle (the run on
+20 December below); Undo and removal on a unit are not tested.
 
 **Cleanup.** `test_fixture_scratch.py` is removed. The guard it tested,
 `fixture_scratch` (`emulator_test.py:44-54`), still asserts at every
@@ -175,6 +177,40 @@ step's failure ends the run. Never Keep a build whose trial failed.
    drafts `tests.qualification` from them. `--base` is the descriptive text
    `device:price --base` takes. Only then does `tests.hardwareStatus` change
    from `untested`.
+
+## Unit run on 20 December 2026 — MKII, base 0.8.8, build `cedd1ec0a`
+
+Reported by the tester `pmsorhaindo` (Michael), CET, steps 0 to 5 of the
+checklist above. These are the tester's results, recorded as reported; no
+one else observed the unit.
+
+- **Build:** source `cedd1ec0a`, module id `5de21824`, package SHA-256
+  `ab26f21bc9c8232f1a47bcea54c92c3d2d28d2e9f568a0b2cfa2865a1ca184ab`, the
+  same SHA-256 this package builds to here from that commit.
+- **Unit:** Octatrack MKII, OS 1.40C, release base 0.8.8
+  (`577e17475cc5c781…`), slot 0 generation 2, confirmed.
+
+| Step | Result |
+| --- | --- |
+| 0 Build and identify | PASS: `generate.py --check`, then a RAM trial: module active, no crash or stall |
+| 1 Project | set up as listed |
+| 2 MIDI flood, RAM trial (`--pc-channel 1 --listen Octatrack`) | PASS, 6 of 6 lines: 10,400 messages in 10.002 s (1039.8/s), 0 line errors, 177 note-ons and 354 note-offs heard from the unit, 0 stuck notes after the final STOP; the A01 → A02 → A01 pattern and Part changes seen on the unit |
+| 3 Part save and reload | PASS: Part 1's MODE (ON and OFF), LOCK, LEN, SCAL, DENS, SCALE and ROOT came back with FUNC+PART > RELOAD; Part 2 unchanged |
+| 4 Project save and reload | PASS: SAVE PROJECT then RELOAD PROJECT restored MODE, the Part settings, the WRITE trigs and the stock audio FX, SPRING REV included |
+| 5 Keep and reboot | PASS: `device install` reported the set saved to the card (exit 0). After a power cycle Turing loaded by itself with the edited A01 pattern, Part and FX intact. `inventory` and `restore`: result 1, count 3: Mute Modes (`73bab3b1`, 3,222 B), Mini Verb (`3cbedc9c`, 2,770 B) and Turing Machine (`5de21824`, 22,054 B), loaded, refusal 0, check 0, abandons 0 |
+| 5 MIDI flood, Kept | PASS, 6 of 6 lines: 10,400 messages in 10.002 s (1039.8/s), 0 line errors, 142 note-ons and 319 note-offs heard, 0 stuck notes |
+| 6 Restore | not tested |
+
+**Not measured or not tested:**
+- CPU price (`device:price`, `device stats`): the release base does not answer `--dev` requests, so it needs a `--dev` twin of base 0.8.8.
+- Cost at rest, the performance record (`perf:audit`) and `module:qualify`'s procedure record.
+- Undo and removal on a unit (step 6).
+- MKI hardware.
+- Release LCD captures on 0.8.8: the three in `media/` are 0.8.6 emulator captures.
+- The emulator gates (`verify.py`, `verify_arpgen.py`, `verify_beta.py`, `emulator_test.py`) on `cedd1ec0a`: no run reported, and not run where these changes were made (no OS file there).
+
+`tests.hardwareStatus` is `reported`, an attributed tester report, not
+`verified`: no worst-case cycles, exact memory or CPU price has been measured.
 
 ## Unit run on 20 December 2026 — MKII, base 0.8.8, build `089cf790b`
 
