@@ -1,0 +1,190 @@
+/* SPDX-License-Identifier: MIT
+ * Only the RAM and callbacks reached by the MIDI generator. */
+#include <assert.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define MW_HOST
+static uint8_t bank[0x9b340], battery[0x9b340], general[256], live[8*0x44],
+               fast[0x6700], locks[64], descriptor[0x192];
+static uint32_t bank_addr = 0x40100000u, dirty, saved_dirty;
+static unsigned publishes, track, notices;
+static uint8_t *host_at(uint32_t a)
+{
+#define REGION(base, buf) if (a - (base) < sizeof(buf)) return (buf) + (a - (base))
+    REGION(0x40100000u, bank);
+    REGION(0x1001614eu, battery);
+    REGION(0x100b1400u, general);
+    REGION(0x46c76dc0u, live);
+    REGION(0x80000000u, fast);
+    REGION(0x46c7d2e4u, locks);
+    REGION(0x400d3e3eu, descriptor);
+    abort();
+}
+static uint32_t *word(uint32_t a)
+{
+    if (a == 0x46c82456u) return &bank_addr;
+    if (a == 0x4019b332u) return &dirty;
+    if (a == 0x100f8598u) return &saved_dirty;
+    abort();
+}
+static void refresh(void) { assert(dirty && saved_dirty); }
+static void publish(unsigned t) { assert(t == track + 8); ++publishes; }
+static void message(const char *text, unsigned duration) { assert(text && duration); ++notices; }
+#define AT(a) host_at(a)
+#define U8(a) (*AT(a))
+#define U32(a) (*word(a))
+#define CALL(type,a) ((type)((a) == 0x40027e00u ? (void *)refresh : (a) == 0x4009da20u ? (void *)publish : (void *)message))
+#include "midi.c"
+
+static void music(void)
+{
+    MotifParams v = {ACID, 9, 0, 1, 6, 64, 12, 12, 0, 0, 0, ROW, 0};
+    MotifPhrase a = {0}, b = {0};
+    for (unsigned len = 1; len <= 64; ++len) {
+        for (unsigned path = 0; path < COUNT(path_names); ++path) {
+            uint8_t order[64], seen[64] = {0};
+            read_path(order, len, path, 123);
+            for (unsigned i = 0; i < len; ++i) {
+                assert(order[i] < len && !seen[order[i]]);
+                seen[order[i]] = 1;
+            }
+        }
+        for (unsigned type = 0; type < COUNT(type_names); ++type) {
+            v.type = type;
+            for (unsigned d = 0; d <= 16; ++d) {
+                v.density = d;
+                assert(motif_generate(&a, &v, len, 100, 1));
+                unsigned notes = 0;
+                for (unsigned i = 0; i < len; ++i) {
+                    notes += a.steps[i].active;
+                    if (d && type != EUCLID && b.steps[i].active)
+                        assert(!memcmp(&a.steps[i], &b.steps[i], sizeof(MotifStep)));
+                }
+                assert(notes == (len * d + 8) / 16);
+                b = a;
+            }
+        }
+    }
+    for (unsigned seed = 0; seed < 128; ++seed) {
+        for (unsigned scale = 0; scale < COUNT(scales); ++scale) {
+            v.scale = scale; v.type = seed % 16; v.root = seed % 12;
+            v.offset = seed % 25; v.span = seed % 13; v.accent = seed;
+            v.path = seed % COUNT(path_names); v.repeat = 7; v.variation = 0;
+            assert(motif_generate(&a, &v, 64, 1, seed));
+            v.variation = 127;
+            assert(motif_generate(&b, &v, 64, 1, seed));
+            assert(!memcmp(a.steps, b.steps, 7 * sizeof(MotifStep)));
+            for (unsigned i = 0; i < 64; ++i) {
+                assert(!memcmp(&a.steps[i], &a.steps[i % 7], sizeof(MotifStep)));
+                int pitch = b.steps[i].pitch;
+                assert(pitch >= -12 && pitch <= 12 && b.steps[i].active);
+                assert((scales[scale] >> ((pitch + 24 - v.root) % 12)) & 1);
+                assert(b.steps[i].volume == 1 && b.steps[i].hold <= v.gate);
+            }
+        }
+    }
+    v = (MotifParams){RISE, 16, 0, 2, 15, 64, 12, 12, 0, 8, 0, ROW, 0};
+    assert(motif_generate(&a, &v, 32, 96, 7));
+    v.path = SNAKE;
+    assert(motif_generate(&b, &v, 32, 96, 7));
+    assert(a.steps[7].pitch == b.steps[4].pitch && a.steps[4].pitch != b.steps[4].pitch);
+    v.variation = 127;
+    assert(motif_generate(&a, &v, 32, 96, 7));
+    assert(memcmp(a.steps + 8, b.steps + 8, 8 * sizeof(MotifStep)));
+    v.rotation = 5; v.direction = 1;
+    assert(motif_generate(&b, &v, 32, 96, 7));
+    for (unsigned i = 0; i < 32; ++i)
+        assert(!memcmp(&b.steps[(i + 5) % 32], &a.steps[31 - i], sizeof(MotifStep)));
+}
+
+static void edits(void)
+{
+    const struct modwerk_midi_generator *g = &motif;
+    assert(g->abi == MODWERK_MIDI_GENERATOR_ABI && g->id == 'V' && g->pages == 1 && !g->ui_tick);
+    assert(!strcmp(g->label, "MOTIF"));
+    for (unsigned view = 0; view < 3; ++view) {
+        g->page(0x400d3e3e, view ? 2 : 0, view == 2);
+        for (unsigned i = 0; i < 6; ++i)
+            assert(!strcmp((char *)src_page + 0x16 + 6*i, midi_names[midi_layout[view][i]]));
+    }
+    bank[0x8e53] = 16;
+    memset(locks, 0x40, sizeof locks);
+    for (track = 0; track < 8; ++track) {
+        U8(TRACK_IDX) = track;
+        uint8_t *r = bank + MIDI_TRACKS + track * MIDI_TRACK_BYTES;
+        uint8_t *note = bank + PART_OFF + MIDI_PAGE1(track);
+        note[0] = 51; note[1] = 100; note[2] = 6;
+        memset(r + MIDI_LOCKS, 255, 64 * 32);
+        r[24] = 0xaa; /* swing */
+        memcpy(battery, bank, sizeof bank);
+        g->assign(track, 1);
+        assert(publishes == track + 1 && midi_control(track, C_SEED) == track + 1);
+        assert(note[0] == 48 && note[3] == 64 && note[4] == 64 && note[5] == 64);
+        assert(midi_control(track, C_DENS) == 9 && midi_control(track, C_VAR) == 0);
+        assert(r[24] == 0xaa && !memcmp(r, battery + (r - bank), MIDI_TRACK_BYTES));
+    }
+    uint8_t other[MIDI_TRACK_BYTES];
+    memcpy(other, bank + MIDI_TRACKS, sizeof other);
+    track = U8(TRACK_IDX) = 7;
+    uint8_t *r = bank + MIDI_TRACKS + track * MIDI_TRACK_BYTES;
+    uint8_t *part = bank + PART_OFF;
+    r[MIDI_LOCKS + 6] = 42; /* unrelated controller lock */
+    r[MIDI_LOCKS + 32*16] = 74; /* hidden step */
+    midi_setbit(r, 0, 16, 1);
+    memcpy(battery, bank, sizeof bank);
+    uint8_t prior[64]; memcpy(prior, locks, 64);
+    g->knob(0, 1, -127, 0);
+    assert(!midi_bit(r, 0, 0) && midi_bit(r, 2, 0) && r[MIDI_LOCKS + 6] == 42);
+    assert((locks[0] & 128) && !(locks[1] & 128));
+    for (unsigned i = 0; i < 64; ++i) assert(!((prior[i] ^ locks[i]) & 127));
+    assert(midi_bit(r, 0, 16) && r[MIDI_LOCKS + 32*16] == 74);
+    g->knob(0, 1, 16, 0);
+    g->knob(2, 2, 21, 1);
+    g->knob(2, 3, 23, 1);
+    for (unsigned i = 0; i < 16; ++i) {
+        unsigned w = r[MIDI_TIMING + 2*i] * 256u + r[MIDI_TIMING + 2*i + 1];
+        assert((w & 127) == (i % 4 ? 9 : 0));
+        assert((w >> 7) <= 23 || ((w >> 7) >= 41 && (w >> 7) < 64));
+    }
+    g->knob(0, 5, 127, 0);
+    g->yes(0);
+    assert(notices == 1 && midi_control(7, C_SEED) == 0);
+    assert(!memcmp(other, bank + MIDI_TRACKS, sizeof other));
+    assert(!memcmp(part, battery + PART_OFF, PART_STRIDE));
+    assert(!memcmp(r, battery + (r - bank), MIDI_TRACK_BYTES));
+    bank[0x8e55] = 1; r[0x28] = 64;
+    for (unsigned view = 0; view < 3; ++view)
+        for (unsigned i = 0; i < 6; ++i) {
+            unsigned c = midi_layout[view][i];
+            g->knob(view ? 2 : 0, i, 127, view == 2);
+            assert(midi_control(track, c) == midi_max[c]);
+            g->knob(view ? 2 : 0, i, -127, view == 2);
+            assert(midi_control(track, c) == 0);
+        }
+    g->knob(0, 1, 16, 0);
+    assert(midi_bit(r, 0, 63));
+    unsigned before = publishes;
+    g->assign(7, 0);
+    g->assign(7, 1);
+    assert(publishes == before); /* populated track */
+    r[0x28] = 65;
+    g->knob(0, 1, 1, 0);
+    assert(midi_control(7, C_DENS) == 16 && publishes == before);
+    r[0x28] = 0;
+    g->yes(0);
+    assert(publishes == before);
+    bank_addr = 0;
+    g->assign(8, 1); g->yes(0); g->knob(0, 1, 1, 0);
+    assert(publishes == before);
+}
+
+int main(void)
+{
+    music();
+    edits();
+    puts("MOTIF: phrases, paths, note locks and track isolation passed");
+    return 0;
+}

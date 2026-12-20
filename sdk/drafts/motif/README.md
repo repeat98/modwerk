@@ -1,0 +1,66 @@
+# Motif
+
+0.1.0-experimental · Octatrack MIDI tracks · @repeat98
+
+## Overview
+
+Turn a few notes into an editable MIDI phrase. Start with a bass line, change the route through its pitches, then let later repeats answer the first. Motif writes directly into the current pattern. The Octatrack plays it, including tempo changes, swing, track speed, scale, length, conditions and note-offs.
+
+## Usage
+
+1. **Start on a spare MIDI track and pattern.** Double-tap SRC in MIDI mode. In MIDI NOTE SETUP, set CHAN to the channel of the synth you want to play. Double-tapping the current TRACK also opens this list.
+2. Use UP/DOWN to highlight **MOTIF** on the left. Press YES to confirm both the generator and the stock setup, then NO to close. The list opens on the current choice. Leaving the cursor there and confirming a channel edit keeps the generator.
+3. An empty track gets its first phrase immediately. A track with trigs or locks waits for the first control change or YES. Switching generators resets the arpeggiator. Selecting Motif sets NOTE to C in its octave and turns NOT2–4 off, even on a populated track.
+4. Press PLAY. Try SRC for the melody and rhythm, AMP for feel and repeats, then FUNC+AMP for movement. NO returns from the second AMP page. YES on a Motif page advances the seed.
+5. For a final hand edit, enter grid recording and hold a trig to see stock locks. **A generator edit replaces the note trigs, NOTE, VEL and LEN locks within the track length** and the conditions and timing of old and new notes. Swing, unrelated locks and steps beyond the current length stay in place.
+6. To keep the notes and leave Motif, double-tap SRC, highlight ARP and press YES. This resets the generator settings for that MIDI track in this Part. It does not undo the notes you wrote.
+
+## Quick tutorial
+
+- **Call and response.** On a 16-step track choose ACID, DENS 9 and MIN. On AMP set RPT to 8. The same eight steps play twice. Press FUNC+AMP, leave PATH on ROW and turn VAR up to 96. Listen to the second half change while the first stays put.
+- **Change the melody over a beat.** Try RISE, DENS 16 and PENT with RPT 16. Turn PATH from ROW to SNAK, then SPIR. The rhythm stays fixed as you move through the same pitch grid. Set ROT to 3 to shift the whole phrase.
+- **Five against sixteen.** Set TYPE to EUCL, DENS to 5 and RPT to 16. Set PROB to 75% and HUMN to 2. Off-beat hits can drop out. Set both to OFF or zero for exact repeats.
+
+## Controls
+
+Each row runs from encoder A to F. +/− ranges refer to the displayed value.
+
+| Page | A | B | C | D | E | F |
+| --- | --- | --- | --- | --- | --- | --- |
+| SRC | TYPE | DENS | ROOT | SCAL | OCT | SEED |
+| AMP | VEL | ACNT | GATE | SPAN | OFST | RPT |
+| FUNC+AMP | ROT | DIR | PROB | HUMN | PATH | VAR |
+
+- **TYPE** starts at ACID. BASS anchors the beat. ACID mixes short and long notes with a walk and jumps. DUB stresses offbeats. FUNK adds pickups. CLAV and BRK favour syncopated rhythms. EUCL spaces the hits evenly. ARP cycles four scale degrees. RISE and FALL run through the selected range. WALK takes small steps. VECT favours the root and fifth. PEND bounces between the edges. LEAP alternates high and low. SPCE plays longer notes. DICE scatters pitches and hits.
+- **DENS** 0–16, default 9. The note count rounds to the nearest fraction of the motif length. Zero clears notes. Increasing DENS adds hits to the same rhythm except in EUCL, which respaces them.
+- **ROOT** C–B, default C. **SCAL** starts in MIN. Choose chromatic, minor, major, Dorian, minor or major pentatonic, Phrygian, Lydian, Mixolydian, harmonic minor, blues, whole tone or diminished.
+- **OCT** selects one of ten registers and shows the track NOTE with ROOT. It inherits the track octave. Pitches below MIDI zero fold up one octave. **SEED** 0–127 starts at the track number. Restore the same seed and settings at the same length for the same written phrase.
+- **VEL** 0–127 and **GATE** 0–126 start at the track VEL and LEN. These set peak velocity and length. Velocity zero is silent. **ACNT** 0–127, default 64, softens weaker notes.
+- **SPAN** 0–12, default 12, sets the distance either side of **OFST** (−12 to +12, default 0). The window stays within an octave either side of C. If no scale tone fits, the nearest one plays.
+- **RPT** OFF or 1–64 steps. OFF uses the whole track. A shorter motif repeats to fill the track, including a partial repeat at the end.
+- **ROT** 0–63 shifts right, default 0. **DIR** FWD or REV reads the phrase forwards or backwards before rotation.
+- **PROB** OFF, then 99% down to 1%. It writes probability conditions between the four-step beats. **HUMN** 0–23 sets the maximum early or late movement in 1/24 steps. Both start off. Timing offsets depend on seed and step. Stock rolls probability at playback.
+- **PATH** reads each group of 16 pitches as a four-by-four grid. ROW is the default. Try snake rows, columns, weaving columns, spiral, diagonals, outside in, skipping by five or seeded shuffle. Short blocks skip missing cells.
+- **VAR** 0–127, default 0. Turn it up for more answers and wider intervals. The first motif stays intact. With no repeat, the first four steps stay intact. These variations are written once and repeat each loop.
+
+## Compatibility and limitations
+
+Motif runs alone on the Modwerk USB base. It contributes one row to the shared MIDI generator list. Only a selected track gets the SRC and AMP pages. Stock LFO, FX1 and FX2 remain available. Motif adds no parameter-lock, scene or LFO destinations. Stock applies its modulation and locks when playing the written steps. Settings belong to each MIDI track in the Part. Only the current pattern is written. Removing the package leaves ordinary MIDI notes and stock pages.
+
+No incoming MIDI is consumed or echoed. Notes, CC, aftertouch, pitch bend, program and bank changes, SysEx, clock and transport follow stock routing. The generator sends no messages itself and has no MIDI queue, feedback path, independent clock or playback latency. Each edit writes at most 64 single-note steps on one track. Locks added by hand can still play chords. Channels, ports, running status, polyphony and note-offs stay with the native sequencer.
+
+## Tests and measurements
+
+See [TESTING.md](TESTING.md) for what has run on this build. The draft is outside the public library.
+
+## Authorship and licences
+
+Jannik Aßfalg and the Octamod contributors. Adapted from the original MIDI work in [#1339](https://github.com/repeat98/modwerk/pull/1339), with native integration seams from Sam Banks. Iftah's Sting 2 inspired the original generator. The melodic paths and responses are original implementations. See [LICENSE](LICENSE).
+
+## Screens and audio
+
+The receiving instrument makes the sound. Set its receive channel to CHAN in MIDI NOTE SETUP.
+
+## Develop
+
+From the repository root, run `python3 -B sdk/drafts/motif/prepare.py` after changing the C source. Run `python3 -B sdk/drafts/motif/verify.py` to check the ColdFire output and host tests. Use `npm run module:doctor -- --draft motif` and `npm run module:dev -- motif --build-only` for the private USB package.

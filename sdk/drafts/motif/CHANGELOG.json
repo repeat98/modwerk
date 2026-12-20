@@ -1,0 +1,11 @@
+[
+  {
+    "version": "0.1.0-experimental",
+    "date": "2026-12-20",
+    "changes": [
+      "Double-tap SRC on a MIDI track and choose MOTIF to write an editable phrase.",
+      "Pick one of 16 styles and 13 scales, then try a different path through the notes.",
+      "Repeat a short idea and use VAR to change how later repeats answer it."
+    ]
+  }
+]

@@ -1,0 +1,278 @@
+{
+  "schemaVersion": 2,
+  "id": "motif",
+  "key": "MOTIF",
+  "name": "Motif",
+  "version": "0.1.0-experimental",
+  "category": "midi-usb",
+  "author": {
+    "github": "repeat98",
+    "credits": [
+      "Jannik Aßfalg and Octamod contributors, original VECTOR generator and standalone MIDI adaptation",
+      "Sam Banks, MIT native integration seams",
+      "Iftah, musical inspiration for the original phrase generator"
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "GENERATIVE",
+    "family": "MIDI phrase generator",
+    "summary": "Write editable MIDI phrases with 16 rhythm and pitch styles, nine paths and variations that keep the beat.",
+    "overview": "Start with a bass line or a walk through a scale. Repeat a few steps, change the route through their pitches and let later repeats answer the first. Motif writes note trigs, locks and timing into the pattern. The Octatrack plays them.",
+    "highlights": [
+      "Keep a rhythm while changing its melody",
+      "Turn a four-step idea into a 64-step phrase",
+      "Edit the resulting notes or return to ARP and keep them"
+    ],
+    "usage": [
+      "Choose a spare MIDI track. Double-tap SRC for MIDI NOTE SETUP and set CHAN to the receiving instrument.",
+      "Move to MOTIF with UP or DOWN. Press YES to confirm the channel and generator, then NO to close setup.",
+      "Press SRC and turn B for density. Press YES for another seed. AMP sets dynamics and repeats.",
+      "Press FUNC+AMP to try a different PATH with E. Raise VAR with F to vary later repeats. NO returns to AMP.",
+      "Double-tap SRC, highlight ARP and press YES to keep the notes and return to the stock pages."
+    ]
+  },
+  "controls": [
+    {
+      "name": "TYPE",
+      "default": 1,
+      "count": 16,
+      "doc": "SRC A. Choose the rhythm and melodic contour. ACID starts with syncopated steps and changing lengths.",
+      "labels": [
+        "BASS",
+        "ACID",
+        "DUB",
+        "FUNK",
+        "CLAV",
+        "EUCL",
+        "BRK",
+        "ARP",
+        "RISE",
+        "FALL",
+        "WALK",
+        "VECT",
+        "PEND",
+        "LEAP",
+        "SPCE",
+        "DICE"
+      ]
+    },
+    {
+      "name": "DENS",
+      "default": 9,
+      "count": 17,
+      "doc": "SRC B. Pulses per 16 steps, scaled to the motif length. Zero clears the notes. At 16 every step plays.",
+      "labels": null
+    },
+    {
+      "name": "ROOT",
+      "default": 0,
+      "count": 12,
+      "doc": "SRC C. Choose the tonic of the scale. This also sets the track note with OCT.",
+      "labels": [
+        "C",
+        "C#",
+        "D",
+        "D#",
+        "E",
+        "F",
+        "F#",
+        "G",
+        "G#",
+        "A",
+        "A#",
+        "B"
+      ]
+    },
+    {
+      "name": "SCAL",
+      "default": 1,
+      "count": 13,
+      "doc": "SRC D. Select the pitch set for the motif and its variations.",
+      "labels": [
+        "CHR",
+        "MIN",
+        "MAJ",
+        "DOR",
+        "PENT",
+        "MPEN",
+        "PHRY",
+        "LYD",
+        "MIX",
+        "HMIN",
+        "BLUE",
+        "WHOL",
+        "DIM"
+      ]
+    },
+    {
+      "name": "OCT",
+      "default": 4,
+      "count": 10,
+      "doc": "SRC E. Choose the register. Starts from the octave of the track note, shown here for MIDI note 48.",
+      "labels": null
+    },
+    {
+      "name": "SEED",
+      "default": 1,
+      "count": 128,
+      "doc": "SRC F. Recreate a phrase at the same settings. Starts at the MIDI track number. YES advances and wraps.",
+      "labels": null
+    },
+    {
+      "name": "VEL",
+      "default": 100,
+      "count": 128,
+      "doc": "AMP A. Peak velocity, inherited from the track. Zero is silent.",
+      "labels": null
+    },
+    {
+      "name": "ACNT",
+      "default": 64,
+      "count": 128,
+      "doc": "AMP B. Lower the velocity between accents. Zero keeps all hits level.",
+      "labels": null
+    },
+    {
+      "name": "GATE",
+      "default": 6,
+      "count": 127,
+      "doc": "AMP C. Length ceiling, inherited from the track LEN. The style varies note lengths below it.",
+      "labels": null
+    },
+    {
+      "name": "SPAN",
+      "default": 12,
+      "count": 13,
+      "doc": "AMP D. Semitones either side of the centre within a two-octave window. At zero use the nearest scale note.",
+      "labels": null
+    },
+    {
+      "name": "OFST",
+      "default": 12,
+      "count": 25,
+      "doc": "AMP E. Shift the pitch window by −12 to +12 semitones. Default is 0.",
+      "labels": null
+    },
+    {
+      "name": "RPT",
+      "default": 0,
+      "count": 65,
+      "doc": "AMP F. Set the motif length in steps. OFF uses the full track.",
+      "labels": null
+    },
+    {
+      "name": "ROT",
+      "default": 0,
+      "count": 64,
+      "doc": "FUNC+AMP A. Rotate notes and rests to the right by this many steps.",
+      "labels": null
+    },
+    {
+      "name": "DIR",
+      "default": 0,
+      "count": 2,
+      "doc": "FUNC+AMP B. Reverse the phrase before rotation.",
+      "labels": [
+        "FWD",
+        "REV"
+      ]
+    },
+    {
+      "name": "PROB",
+      "default": 0,
+      "count": 22,
+      "doc": "FUNC+AMP C. Apply a stock probability condition only between the four-step beats. OFF, then 99% down to 1%.",
+      "labels": null
+    },
+    {
+      "name": "HUMN",
+      "default": 0,
+      "count": 24,
+      "doc": "FUNC+AMP D. Maximum early or late movement in units of 1/24 of a step.",
+      "labels": null
+    },
+    {
+      "name": "PATH",
+      "default": 0,
+      "count": 9,
+      "doc": "FUNC+AMP E. Read the pitch grid in a different order without moving hits.",
+      "labels": [
+        "ROW",
+        "SNAK",
+        "COL",
+        "WEAV",
+        "SPIR",
+        "DIAG",
+        "FOLD",
+        "SKIP",
+        "SHUF"
+      ]
+    },
+    {
+      "name": "VAR",
+      "default": 0,
+      "count": 128,
+      "doc": "FUNC+AMP F. Higher values vary more notes and widen scale steps after the first motif. Without repeats the first four steps stay fixed.",
+      "labels": null
+    }
+  ],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "MIDI tracks",
+    "conflicts": [],
+    "uiClaims": [],
+    "limitations": [
+      "Changing generator resets the arpeggiator. Selecting Motif sets NOTE to C in its octave and turns off NOT2–4.",
+      "Changing a control or pressing YES replaces note trigs and NOTE, VEL and LEN locks within the current length. Use a spare pattern.",
+      "Settings belong to the Part. Notes belong to the current pattern. Changes do not regenerate other patterns."
+    ],
+    "effectId": null
+  },
+  "resources": {
+    "recorded": "Not measured",
+    "storage": {
+      "label": "Storage",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "CPU / DSP load",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Host tests exercise the standalone generator and track edits. See TESTING.md for the exact build and hardware coverage.",
+    "hardwareStatus": "untested",
+    "evidenceRevision": "e531e71d8300465d8a8c60b4aa57ae3e00c96c14",
+    "gates": [
+      "Deterministic rhythm and pitch paths across lengths 1 to 64",
+      "MIDI track isolation, lock indices and battery-backed edits",
+      "Reproducible ColdFire assembly and instruction checks"
+    ]
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Original Modwerk code adapted from the MIT-licensed VECTOR MIDI implementation in #1339. Its notices are retained. No firmware or third-party sequencer code or assets are included."
+  },
+  "media": [],
+  "access": {
+    "location": "MIDI track → double-tap SRC → MIDI NOTE SETUP → MOTIF",
+    "steps": [
+      "Choose a spare MIDI track. Double-tap SRC for MIDI NOTE SETUP and set CHAN to the receiving instrument.",
+      "Move to MOTIF with UP or DOWN. Press YES to confirm the channel and generator, then NO to close setup."
+    ],
+    "screenshots": []
+  }
+}

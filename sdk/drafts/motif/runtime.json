@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "contribute": [
+    { "to": "ot_midi_generators", "order": 30, "data": "motif" }
+  ]
+}
