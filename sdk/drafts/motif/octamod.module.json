@@ -25,10 +25,10 @@
       "Edit the resulting notes or return to ARP and keep them"
     ],
     "usage": [
-      "Choose a spare MIDI track. Double-tap SRC for MIDI NOTE SETUP and set CHAN to the receiving instrument.",
+      "On a spare MIDI track double-tap SRC for MIDI NOTE SETUP and set CHAN to the channel of your synth.",
       "Move to MOTIF with UP or DOWN. Press YES to confirm the channel and generator, then NO to close setup.",
       "Press SRC and turn B for density. Press YES for another seed. AMP sets dynamics and repeats.",
-      "Press FUNC+AMP to try a different PATH with E. Raise VAR with F to vary later repeats. NO returns to AMP.",
+      "From AMP press FUNC+AMP. Turn E to try another PATH or raise VAR with F to vary later repeats. NO returns to AMP.",
       "Double-tap SRC, highlight ARP and press YES to keep the notes and return to the stock pages."
     ]
   },
@@ -230,31 +230,40 @@
     "effectId": null
   },
   "resources": {
-    "recorded": "Not measured",
+    "recorded": "2026-12-20",
     "storage": {
-      "label": "Storage",
-      "display": "Not measured",
-      "value": null,
-      "unit": "unknown",
-      "method": "unmeasured",
-      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "label": "ColdFire memory",
+      "display": "10,044 bytes",
+      "value": 10044,
+      "unit": "bytes",
+      "method": "static",
+      "conditions": "The tested USB package carries 9,372 bytes of ColdFire code and data and reserves 672 bytes of zero-initialised state shared by all tracks. Notes and controls use existing pattern and Part space.",
       "source": "TESTING.md"
     },
     "processing": {
-      "label": "CPU / DSP load",
-      "display": "Not measured",
+      "label": "Encoder edit",
+      "display": "1.07 ms peak observed",
       "value": null,
-      "unit": "unknown",
-      "method": "unmeasured",
-      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "unit": "see display",
+      "method": "hardware",
+      "conditions": "MKII, 134 BPM, changing the seed 40 times with 64 active steps, SHUF and VAR 127. The development base timed the generator callback before redraw. Mean 0.69 ms and peak 1.07 ms. No DSP code.",
       "source": "TESTING.md"
+    },
+    "cpuPrice": {
+      "value": 0,
+      "unit": "percent-of-frame",
+      "measure": "frame-interrupt",
+      "tool": "npm run device:price -- --write",
+      "date": "2026-12-20",
+      "conditions": "C02, Part 1, stopped. MKII, 0.8.9 development twin c958a697; base c958a697; 3 readings of 8 s a state. Frame interrupt 29.6 % before, 29.6 % installed and used nowhere; CPU meter 43.5 % before, 43.4 % at rest.",
+      "source": "evidence/cpu-price.json"
     }
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Host tests exercise the standalone generator and track edits. See TESTING.md for the exact build and hardware coverage.",
-    "hardwareStatus": "untested",
-    "evidenceRevision": "e531e71d8300465d8a8c60b4aa57ae3e00c96c14",
+    "summary": "On an Octatrack MKII the generator list, 18 controls and two independent MIDI tracks worked. All 112 notes in three fixed playback captures matched the written pitches and velocities. Listening and saved-project tests are pending.",
+    "hardwareStatus": "reported",
+    "evidenceRevision": "1ca513177c3e4feafc4df2112e1cbfdbf8a1cf69",
     "gates": [
       "Deterministic rhythm and pitch paths across lengths 1 to 64",
       "MIDI track isolation, lock indices and battery-backed edits",
@@ -266,13 +275,108 @@
     "file": "LICENSE",
     "declaration": "Original Modwerk code adapted from the MIT-licensed VECTOR MIDI implementation in #1339. Its notices are retained. No firmware or third-party sequencer code or assets are included."
   },
-  "media": [],
+  "media": [
+    {
+      "path": "media/ot-setup.png",
+      "captureType": "hardware",
+      "caption": "Double-tap SRC on a spare MIDI track, set the channel, select MOTIF and press YES, then NO.",
+      "alt": "MIDI NOTE SETUP with MOTIF selected under ARP, CHAN 1 and BANK, PROG and SBNK off.",
+      "credit": "Modwerk contributors (Octatrack MKII)",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "MIDI NOTE SETUP",
+        "shows": "location",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "0a68b17bb384a19cff63490b1829557f76188bf017769309400dbee85cf1048a",
+        "setup": "Octatrack MKII, 20 December 2026. Stopped on C02, MIDI track 1. Development twin c958a697 of base 0.8.9 in RAM with Motif alone, package 498a3dbfa9c9a8426a3e0a0aeedc0715b142087aea1c56f9ea7bf65907177871. The png step of device-send read the 256 × 128 LCD over USB."
+      }
+    },
+    {
+      "path": "media/ot-src.png",
+      "captureType": "hardware",
+      "caption": "On SRC, try ACID with density 9 and press PLAY to hear a one-bar phrase in C minor.",
+      "alt": "MIDI NOTE on track 1 shows ACID, DENS 9, ROOT C, MIN, C 3 and SEED 1.",
+      "credit": "Modwerk contributors (Octatrack MKII)",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "MIDI NOTE",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "0a68b17bb384a19cff63490b1829557f76188bf017769309400dbee85cf1048a",
+        "setup": "Octatrack MKII, 20 December 2026. Stopped on C02, MIDI track 1. Development twin c958a697 of base 0.8.9 in RAM with Motif alone, package 498a3dbfa9c9a8426a3e0a0aeedc0715b142087aea1c56f9ea7bf65907177871. The png step of device-send read the 256 × 128 LCD over USB."
+      }
+    },
+    {
+      "path": "media/ot-amp.png",
+      "captureType": "hardware",
+      "caption": "On AMP turn F to set RPT to 8 so the first eight steps play twice.",
+      "alt": "The first AMP page shows VEL 100, ACNT 64, GATE 1/16, SPAN 12, OFST 0 and RPT 8.",
+      "credit": "Modwerk contributors (Octatrack MKII)",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "MIDI ARPEGGIATOR",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "0a68b17bb384a19cff63490b1829557f76188bf017769309400dbee85cf1048a",
+        "setup": "Octatrack MKII, 20 December 2026. Stopped on C02, MIDI track 1. Development twin c958a697 of base 0.8.9 in RAM with Motif alone, package 498a3dbfa9c9a8426a3e0a0aeedc0715b142087aea1c56f9ea7bf65907177871. The png step of device-send read the 256 × 128 LCD over USB."
+      }
+    },
+    {
+      "path": "media/ot-movement.png",
+      "captureType": "hardware",
+      "caption": "From AMP press FUNC+AMP and raise VAR to 96 to change the second half while the first stays put.",
+      "alt": "The second AMP page shows ROT 0, FWD, PROB off, HUMN 0, PATH ROW and VAR 96.",
+      "credit": "Modwerk contributors (Octatrack MKII)",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "MIDI ARPEGGIATOR, second page",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "0a68b17bb384a19cff63490b1829557f76188bf017769309400dbee85cf1048a",
+        "setup": "Octatrack MKII, 20 December 2026. Stopped on C02, MIDI track 1. Development twin c958a697 of base 0.8.9 in RAM with Motif alone, package 498a3dbfa9c9a8426a3e0a0aeedc0715b142087aea1c56f9ea7bf65907177871. The png step of device-send read the 256 × 128 LCD over USB."
+      }
+    },
+    {
+      "path": "media/ot-lock.png",
+      "captureType": "hardware",
+      "caption": "Press STOP and enter grid recording, then hold a lit trig on SRC to edit its note by hand.",
+      "alt": "The native lock view shows NOTE C 3, VEL 100, LEN 1/32 and a keyboard below the values.",
+      "credit": "Modwerk contributors (Octatrack MKII)",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "MIDI NOTE, held trig",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "0a68b17bb384a19cff63490b1829557f76188bf017769309400dbee85cf1048a",
+        "setup": "Octatrack MKII, 20 December 2026. Stopped on C02, MIDI track 1. Development twin c958a697 of base 0.8.9 in RAM with Motif alone, package 498a3dbfa9c9a8426a3e0a0aeedc0715b142087aea1c56f9ea7bf65907177871. The png step of device-send read the 256 × 128 LCD over USB."
+      }
+    }
+  ],
   "access": {
     "location": "MIDI track → double-tap SRC → MIDI NOTE SETUP → MOTIF",
     "steps": [
-      "Choose a spare MIDI track. Double-tap SRC for MIDI NOTE SETUP and set CHAN to the receiving instrument.",
-      "Move to MOTIF with UP or DOWN. Press YES to confirm the channel and generator, then NO to close setup."
+      "On a spare MIDI track double-tap SRC for MIDI NOTE SETUP and set CHAN to the channel of your synth.",
+      "Move to MOTIF with UP or DOWN. Press YES to confirm the channel and generator, then NO to close setup.",
+      "Press SRC and turn B for density. Press YES for another seed. AMP sets dynamics and repeats.",
+      "From AMP press FUNC+AMP. Turn E to try another PATH or raise VAR with F to vary later repeats. NO returns to AMP.",
+      "Double-tap SRC, highlight ARP and press YES to keep the notes and return to the stock pages."
     ],
-    "screenshots": []
+    "screenshots": [
+      "media/ot-setup.png",
+      "media/ot-src.png",
+      "media/ot-amp.png",
+      "media/ot-movement.png",
+      "media/ot-lock.png"
+    ]
   }
 }

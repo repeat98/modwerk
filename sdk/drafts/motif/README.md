@@ -11,7 +11,7 @@ Turn a few notes into an editable MIDI phrase. Start with a bass line, change th
 1. **Start on a spare MIDI track and pattern.** Double-tap SRC in MIDI mode. In MIDI NOTE SETUP, set CHAN to the channel of the synth you want to play. Double-tapping the current TRACK also opens this list.
 2. Use UP/DOWN to highlight **MOTIF** on the left. Press YES to confirm both the generator and the stock setup, then NO to close. The list opens on the current choice. Leaving the cursor there and confirming a channel edit keeps the generator.
 3. An empty track gets its first phrase immediately. A track with trigs or locks waits for the first control change or YES. Switching generators resets the arpeggiator. Selecting Motif sets NOTE to C in its octave and turns NOT2–4 off, even on a populated track.
-4. Press PLAY. Try SRC for the melody and rhythm, AMP for feel and repeats, then FUNC+AMP for movement. NO returns from the second AMP page. YES on a Motif page advances the seed.
+4. Press PLAY. Try SRC for the melody and rhythm. Press AMP for feel and repeats. **While on AMP**, press FUNC+AMP for movement. NO returns from the second AMP page. YES on a Motif page advances the seed.
 5. For a final hand edit, enter grid recording and hold a trig to see stock locks. **A generator edit replaces the note trigs, NOTE, VEL and LEN locks within the track length** and the conditions and timing of old and new notes. Swing, unrelated locks and steps beyond the current length stay in place.
 6. To keep the notes and leave Motif, double-tap SRC, highlight ARP and press YES. This resets the generator settings for that MIDI track in this Part. It does not undo the notes you wrote.
 
@@ -39,7 +39,7 @@ Each row runs from encoder A to F. +/− ranges refer to the displayed value.
 - **SPAN** 0–12, default 12, sets the distance either side of **OFST** (−12 to +12, default 0). The window stays within an octave either side of C. If no scale tone fits, the nearest one plays.
 - **RPT** OFF or 1–64 steps. OFF uses the whole track. A shorter motif repeats to fill the track, including a partial repeat at the end.
 - **ROT** 0–63 shifts right, default 0. **DIR** FWD or REV reads the phrase forwards or backwards before rotation.
-- **PROB** OFF, then 99% down to 1%. It writes probability conditions between the four-step beats. **HUMN** 0–23 sets the maximum early or late movement in 1/24 steps. Both start off. Timing offsets depend on seed and step. Stock rolls probability at playback.
+- **PROB** OFF, then 99% down to 1%. It writes probability conditions between the four-step beats. **HUMN** 0–23 sets the maximum early or late movement in 1/24 steps. Both start off. Timing offsets depend on seed and step. Stock rolls probability at playback. A step shifted before the start can be silent on the first pass. Leave HUMN at zero for a firm first hit.
 - **PATH** reads each group of 16 pitches as a four-by-four grid. ROW is the default. Try snake rows, columns, weaving columns, spiral, diagonals, outside in, skipping by five or seeded shuffle. Short blocks skip missing cells.
 - **VAR** 0–127, default 0. Turn it up for more answers and wider intervals. The first motif stays intact. With no repeat, the first four steps stay intact. These variations are written once and repeat each loop.
 
@@ -59,7 +59,17 @@ Jannik Aßfalg and the Octamod contributors. Adapted from the original MIDI work
 
 ## Screens and audio
 
-The receiving instrument makes the sound. Set its receive channel to CHAN in MIDI NOTE SETUP.
+The receiving instrument makes the sound. Set its receive channel to CHAN in MIDI NOTE SETUP. The stock footer still says MIDI NOTE or MIDI ARPEGGIATOR. Check the six labels above it to see which controls are active.
+
+| Double SRC → MOTIF | SRC → ACID |
+| --- | --- |
+| ![MOTIF highlighted below ARP on channel one](media/ot-setup.png) | ![ACID in C minor with nine hits and seed one](media/ot-src.png) |
+| **AMP → RPT 8** | **From AMP → FUNC+AMP → VAR 96** |
+| ![The first AMP page with an eight-step repeat](media/ot-amp.png) | ![The second AMP page with ROW and variation 96](media/ot-movement.png) |
+
+Hold a lit trig in grid recording to check or edit the resulting note.
+
+![Native note locks on step one](media/ot-lock.png)
 
 ## Develop
 
