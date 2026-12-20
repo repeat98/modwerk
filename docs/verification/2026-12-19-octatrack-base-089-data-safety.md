@@ -36,8 +36,23 @@ The owner's MKII, RAM-booted development twin `c958a697` (release flags plus `--
 
 Afterwards the flashed 0.8.8 was RAM-booted back over USB: the same 20 kept modules, all live. No power cycle was used.
 
+## USB DISK MODE on the unit, 20 December 2026
+
+Same MKII. Play Modes 0.2.1 in a rolled-back trial; pattern C02 set to REVERSED with TRACK 1 + DOWN; PROJECT > SYSTEM > USB DISK MODE, the card mounted on the Mac, ejected after 10 s; stock left DISK MODE by itself and showed the base's missing-modules notice (one module used by the project not in the trial). TRACK 1 + DOWN then read the mode back. C02 was put back to NORMAL afterwards.
+
+| Base | Mode after DISK MODE | Fault, stall |
+|---|---|---|
+| 0.8.8 development twin `0710d272` (control) | REVERSED kept | none |
+| 0.8.9 development twin `c958a697` | REVERSED kept | none |
+
+The control did not lose the mode either, so on this MKII stock's exit from DISK MODE did not reach Play Modes' reset; the wipe was measured on an MKI (Songbook, 6 December). This run shows 0.8.9 changes nothing for the worse on an MKII; it does not show the fix at work.
+
+## Release
+
+The release image `d1255bc3` (`.bin` SHA-256 `17bf9c93…`, rebuilt from the committed package and identical to it) was RAM-booted on the same MKII: card set 6, 20 kept modules, all live. It was then written over USB into a slot (the site's update path; this unit was converted to two slots, 0.8.8 kept as the confirmed fallback). SLOTS afterwards: layout two, running slot B, slot A whole with 0.8.9 and unconfirmed until its first start. The same image was published as the hosted base.
+
 ## Not tested
 
-- A real power cycle on the unit, and the first power-up after flashing 0.8.9 (it has no set word yet, so stock's checks run that once).
-- Leaving USB DISK MODE on a unit: whether stock's disk flag is still set, or cleared less than 2 s before, when it raises the new-project step.
+- A real power cycle on the unit, so the first start from the new slot and its confirmation. The release image's restore writes the set word (host test), so that start should run with it; a release base answers no memory read, so it was not read back.
+- The fix itself on leaving USB DISK MODE: the fault did not reproduce on the MKII (above); an MKI run is still owed.
 - The release image itself in the emulator; the development twin carries the same fix code.
