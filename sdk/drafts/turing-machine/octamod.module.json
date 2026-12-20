@@ -20,8 +20,8 @@
     "summary": "Looping registers write the notes of the Octatrack's MIDI tracks.",
     "overview": "Live looping registers on MIDI tracks. Choose TURING in MIDI NOTE SETUP, then use AMP for MODE, LOCK, LEN, SCAL and DENS. FUNC+AMP opens SCALE and ROOT. Push encoder A to WRITE the phrase into ordinary trigs.",
     "highlights": [
-      "MODE and the 64-bit phrase register stay per pattern and MIDI track.",
-      "LOCK, LEN, SCAL and DENS are shared by patterns using the same Part.",
+      "The 64-bit phrase register stays per pattern and MIDI track.",
+      "MODE, LOCK, LEN, SCAL and DENS are shared by patterns using the same Part.",
       "Own major/minor quantizer with twelve roots; SRC and the LFO stay stock.",
       "Push encoder A to WRITE; the stock arpeggiator is replaced."
     ],
@@ -37,7 +37,7 @@
       "name": "MODE",
       "default": 0,
       "count": 2,
-      "doc": "AMP A: per-pattern Turing playback switch; the Part must also choose TURING.",
+      "doc": "AMP A: per-Part Turing playback switch, saved with the Part; the Part must also choose TURING.",
       "labels": [
         "OFF",
         "ON"
@@ -110,8 +110,8 @@
     "limitations": [
       "Target Modwerk base 0.8.8 (identity 577e1747…), on stock OS 1.40C. Not yet run on a unit on 0.8.8; experimental draft.",
       "One runtime package for both routes: a USB RAM trial, and a Kept set saved to the CF card and restored at power-on. Whole-image card firmware builds were retired.",
-      "MODE/register anchors use DRAM plus saved-project comments. Unsaved changes are lost on power-cycle or reinstall.",
-      "LOCK/LEN/SCAL/DENS/SCALE/ROOT are per Part; patterns sharing a Part share those settings.",
+      "Register anchors use DRAM plus saved-project comments. Unsaved changes are lost on power-cycle or reinstall.",
+      "MODE/LOCK/LEN/SCAL/DENS/SCALE/ROOT are per Part; patterns sharing a Part share those settings.",
       "Release FUNC after FUNC+AMP before editing SCALE or ROOT. The former FUNC+LOCK snap shortcut is retired.",
       "Replaces the arpeggiator. Existing Turing projects using arp MODE change; old FIRST is ignored.",
       "Stock firmware can read saved projects, but the arp step mask and note offsets hold generator data.",

@@ -1,7 +1,7 @@
 [
   {
     "version": "0.5.2-experimental",
-    "date": "2026-12-09",
+    "date": "2026-12-20",
     "changes": [
       "Uses a distinct generator ID so saved tracks cannot be mistaken for an older MIDI generator.",
       "Earlier private Turing projects need TURING selected again; use fresh scratch projects for testing.",

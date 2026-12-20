@@ -202,8 +202,9 @@ that Part. Patterns playing one Part now share MODE. Turning MODE OFF
 drops the live register, so ON again, by knob, Part reload or pattern
 change, restarts from the pattern's anchor. A project saved with this
 build and opened in an earlier Turing build plays the MODE each pattern
-last had in an earlier build (OFF for a pattern new since). The package changed, so steps 0, 3 and 4 need repeating
-on the new build before step 5.
+last had in an earlier build (OFF for a pattern new since). The package changed, so steps 0 to 4,
+the step 2 flood included, need repeating on the new build before step 5,
+so every result `module:qualify` reads comes from one package SHA-256.
 
 # Historical Turing Machine 0.5.2-experimental — review round 1, Modwerk 0.8.6
 
