@@ -30,9 +30,12 @@ steps are evaluated on the stock grid too. PLAY starts at slot zero; a discontin
 position picks up at the pattern step modulo LEN. WRITE previews the same next slot without mutation.
 Earlier private register anchors still load but their phrases may sound different under the fixed-slot rule. In particular the locked LEN 8–64 contour is no longer the previous consecutive bit shifts; judge the texture by ear at default LEN 16. At low mutation rates the fixed windows can decorrelate more slowly than the rotating history, but every pitch-significant bit remains reachable.
 
-This version is a module-only USB runtime package for **Modwerk base 0.8.6** (emulator target; earlier base results are historical), built from stock OS 1.40C. It replaces the arpeggiator.
+This version is a module-only runtime package for **Modwerk base 0.8.8** (identity `577e1747…`), built from stock OS 1.40C; the recorded software results are from the 0.8.6 emulator build, and the 0.8.8 unit pass is pending ([checklist](TESTING.md#hardware-verification-checklist--base-088)). It replaces the arpeggiator.
+The same package reaches the unit two ways: a USB trial loads it to RAM (a power cycle ends it), and a Keep writes the set to the CF card, which the base restores at every power-on. Both routes are exercised in the emulator (RAM trial/Undo, Kept restore after a fresh boot); neither is yet confirmed on a unit on 0.8.8. Whole-image card firmware builds were retired on 12 November 2026, so there is no separate card build.
 SRC (NOTE/VEL/LEN), LFO, FX1 and FX2 stay stock. Every stock audio effect, including SPRING REV, is retained.
-The base and existing effect packages are unchanged. The reported AMP double-tap flash (#29) is held at Michael’s request; it needs a separate shared-base change and is not part of this LEN-only update. The old all-in-one/card build route is superseded.
+The base and existing effect packages are unchanged. The reported AMP double-tap flash (#29) is held at Michael’s request; it needs a separate shared-base change and is not part of this LEN-only update.
+
+Turing has no project-wide setting, so it adds no row to PROJ > MODWERK > SETTINGS (`ot_settings`): MODE and the register are per pattern and track, every other control per Part and track, all on the MIDI track's own pages.
 
 ## Controls
 
@@ -81,7 +84,7 @@ continues following the track. New trigs, note-offs, channels, clock and transpo
 
 ## MIDI messages and timing
 
-Turing consumes no incoming MIDI messages and assigns no CCs or SysEx commands. Notes, controllers, pitch bend, program changes, SysEx, clock and transport continue through stock handling. Generated notes use the track's stock channel and routing, NOTE centre, VEL and LEN; each enabled track schedules at most one note per step, or a rest. Stock handles note-offs, overlap, mute and STOP, with no separate clock or output queue. Timing and load on a unit remain unmeasured. Use only one incoming clock port during testing.
+Turing consumes no incoming MIDI messages and assigns no CCs or SysEx commands. Notes, controllers, pitch bend, program changes, SysEx, clock and transport continue through stock handling. Generated notes use the track's stock channel and routing, NOTE centre, VEL and LEN; each enabled track schedules at most one note per step, or a rest. Stock handles note-offs, overlap, mute and STOP, with no separate clock or output queue. Timing and load on a unit remain unmeasured. Use only one incoming clock port during testing. `midi_flood.py` sends the stress run's 10 s flood of notes, CC and clock through `scripts/octatrack-midi-bridge.py` (TESTING.md, checklist step 2).
 
 ## Compatibility and limitations
 
@@ -121,7 +124,7 @@ npm run module:dev -- turing-machine --build-only --out /private/turing-machine.
 ```
 
 This command only builds. The package format has no semantic base-version floor: admission alone
-does not prove compatibility with 0.7.7 or any untested later base. Use only the documented target 0.8.6. The private `.mwrm` uses the same package format and validator as the browser USB installer on base 0.8.6. It is not in the public catalogue: use the developer build/trial tools after exact-build hardware testing is authorized. Do not install this untested candidate on a unit as part of software verification.
+does not prove compatibility with 0.7.7 or any untested later base. Use only the documented target 0.8.8. The private `.mwrm` uses the same package format and validator as the browser USB installer on base 0.8.8. It is not in the public catalogue: use the developer build/trial tools after exact-build hardware testing is authorized. Do not install this untested candidate on a unit as part of software verification.
 
 `runtime.json` contributes to `ot_midi_generators` and subscribes to `ev_midi_note_key` and `ev_modules_ready`. The base hosts the generator page and quantizer event. On installation after a project has already loaded, the existing modules-ready event reads only Turing comments from `project.work`; normal SAVE/RELOAD keeps the stock project-file callbacks. No module-owned battery range is used.
 

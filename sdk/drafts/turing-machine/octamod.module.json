@@ -108,7 +108,8 @@
     "location": "MIDI tracks",
     "conflicts": [],
     "limitations": [
-      "Target Modwerk base 0.8.6, on stock OS 1.40C. Hardware untested; experimental draft.",
+      "Target Modwerk base 0.8.8 (identity 577e1747…), on stock OS 1.40C. Not yet run on a unit on 0.8.8; experimental draft.",
+      "One runtime package for both routes: a USB RAM trial, and a Kept set saved to the CF card and restored at power-on. Whole-image card firmware builds were retired.",
       "MODE/register anchors use DRAM plus saved-project comments. Unsaved changes are lost on power-cycle or reinstall.",
       "LOCK/LEN/SCAL/DENS/SCALE/ROOT are per Part; patterns sharing a Part share those settings.",
       "Release FUNC after FUNC+AMP before editing SCALE or ROOT. The former FUNC+LOCK snap shortcut is retired.",
@@ -146,14 +147,14 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "LEN-only fix preserves stored bits under LOCK 96–127. Review round 1 restores pitch variation for unlocked loops; linked pitch spread, host distribution and all 152 real-panel LEN checks pass. Independent first-rest NEI issue #46 and held shared-host flash #29 remain open; hardware retest pending.",
+    "summary": "Software results are from the 0.8.6 emulator build: LOCK 96–127 keeps stored bits across LEN edits, unlocked loops vary pitch, and all 152 real-panel LEN checks pass. The base 0.8.8 unit pass (10 s MIDI flood, Part, project and reboot persistence) is pending; see TESTING.md. #46 and #29 remain open.",
     "hardwareStatus": "untested",
     "gates": [
       "test_port.py: stable-slot oracle, previous LOCK/RNG/pitch mapping invariants and shared-scale wrapper",
       "test_runtime.py: linked locked LEN prefix/storage, ownership, WRITE, overlay, load-race and quantizer regressions",
       "test_import.py: parser, retry and supersession regressions",
       "verify.py --base/--package: firmware reference, UI/S2, stock MIDI, WRITE/reload, Kept restore and project changes",
-      "test_fixture_scratch.py: checked emulator reservation bounds",
+      "test_midi_flood.py: the 10 s notes/CC/clock flood schedule and its run through the USB MIDI bridge's line handling",
       "verify_beta.py: clean real-wire RAM trial use/Undo, Kept use/Undo/whole-set Sync removal, fresh boot and deliberate borrowed-call refusal control",
       "test_generator_id.py: current sources/drafts and indexed published packages, historical IDs reserved"
     ],

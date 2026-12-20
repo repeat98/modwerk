@@ -1,4 +1,153 @@
-# Turing Machine 0.5.2-experimental — review round 1, Modwerk 0.8.6
+# Turing Machine 0.5.2-experimental — Modwerk base 0.8.8, unit pass pending
+
+**Not run on a unit on 0.8.8.** Target base 0.8.8, identity
+`577e17475cc5c781dc304eda570b8a1ca02e0349c808d683ef2ac4e0bfbe05d1`
+(`sdk/machines/octatrack/base-versions.json`), stock OS 1.40C. No module code
+changed since review round 1 below: `turing.c`, `turing.h`, `hooks.s`,
+`scale.c`, `turing.s`, `runtime.json` and `manifest.py`'s sites are as
+reviewed. The package SHA-256 below is the 0.8.6 build's; record the 0.8.8
+build's in the checklist. Every result in this section is a software
+observation on 20 December 2026, on Linux with no OS file, emulator or unit.
+
+## Upstream-readiness audit (software only)
+
+**Hooks.** Turing uses the base's shared generator host and note-key event:
+
+- `runtime.json` contributes one `struct modwerk_midi_generator`,
+  `tm_generator` (`turing.c:1179-1181`: label TURING, ID 42, ARP page only),
+  to `ot_midi_generators` at order 30, the order HOOKS.md gives a first
+  generator. NOTE SETUP's list, double-tap TRACK, the FUNC+AMP page flip and
+  the page's keys and encoders belong to the base (`midi_generators.c`).
+  Turing draws nothing there itself.
+- `ev_midi_note_key` at order 20, `replaces: tm_note_key_entry`, so the
+  package does not patch 0x4009fb58 itself. `tm_note_claims` claims only
+  tracks whose Part chooses TURING; Arp Key Locks (order 50) keeps the others.
+  `ev_modules_ready` (50) reads Turing's project comments when it is
+  installed into a project that is already loaded.
+- Nine more guarded stock sites (`manifest.py`): the step evaluator
+  0x4009cf4c, the chord 0x4009fa2a, PLAY 0x4009c076, the encoder push
+  0x4004ecfc, the project loader's entry 0x400866ee, its next-line point
+  0x4008822a and its result 0x40085404, the writer 0x400888d2 and the defaults
+  0x40025ad4. A byte-range scan against 359 sites (every site in
+  `events.json` and every detour of every module and draft) finds no overlap.
+  The nearest are `ev_project_load` 0x400866cc, `ev_project_write` 0x400888aa,
+  `ev_project_defaults` 0x40025ac2, Play Modes 0x400866d4/0x400888b2 and
+  Track Solo 0x400866c4. `modules:compat -- --with turing-machine` is green.
+- Turing cannot take the base's project events: `ev_project_defaults`,
+  `_load`, `_line` and `_write` are single-taker `take` hooks ("the first
+  record that claims the call takes it"), already taken by Scale Quantizer (50)
+  and FM Synth (40). A project hook where every handler runs would be base work
+  in its own owner-reviewed pull request (`hooks.s:67-71`).
+- Two departures from `docs/module-guides/midi-usb.md`'s generator model are
+  documented in README.md and left for an owner decision, because changing
+  either changes what the musician plays. (a) The guide's generator writes
+  trigs and locks and runs nothing while playing; Turing's register runs
+  live at the evaluator, PLAY and chord sites. WRITE gives the guide's form on
+  demand. (b) Turing does not take SRC, yet drops NOT2-4 on its own steps (one
+  note a step, `tm_chord_hook`). The guide keeps stock meaning for values
+  behind pages a generator does not take.
+
+**UI.** The TURING page is a copy of stock's ARP page descriptor
+(`tm_build`, `turing.c:1017-1041`), so layout, font and spacing are stock's.
+Its values are drawn with stock's text widget 0x400467a4 and dial 0x400479b4
+(`turing.h:200-201`), through stock's formatter signature. A pushed encoder
+steps ×7 as stock does (`turing.c:1066-1067`), and MODE steps once in four ticks
+as ARP's LEG. Page 2's SCALE (3 values) and ROOT (12) step once a tick
+without ×7 (`turing.c:1165-1177`): check the feel on the unit. The three
+captures are 0.8.6 emulator captures (`media/capture.json`); recapture them on
+0.8.8 with `scripts/capture-module-ui.py` where the OS file is available.
+
+**Settings.** There are none: Turing contributes no `ot_settings` row
+(PROJ > MODWERK > SETTINGS), because every control is per pattern or per Part
+and track, on the MIDI track's pages (README.md).
+
+**Card and USB.** One package covers both routes: a USB trial loads it to
+RAM, and a Keep writes it into the set on the CF card, which the base restores
+at every power-on. Whole-image card builds were retired on 12 November 2026
+(`docs/ADD_A_MODULE.md` step 5, `src/catalog/availability.ts`), so there is
+no second build. Nothing in `manifest.py`, `runtime.json` or `octamod.module.json` assumes
+USB alone: no `requires`, `sources` or `usbOnly`, and its state lives in
+the Part and the project's comments, read again by the loader hooks and by
+`ev_modules_ready` after a restore. In the emulator both routes passed on
+0.8.6 (RAM trial/Undo, Kept restore after a fresh boot, whole-set Sync
+removal: the tables below); neither has been seen on a unit on 0.8.8.
+
+**Cleanup.** `test_fixture_scratch.py` is removed. The guard it tested,
+`fixture_scratch` (`emulator_test.py:44-54`), still asserts at every
+emulator boot. No `__pycache__` is tracked or present (`.gitignore`).
+
+## Gates on 20 December 2026
+
+Linux, Node 24.24.0, Python 3.12.3 with Unicorn 2.1.4, and m68k-elf GCC 16.2.0
+and binutils 2.47 built from `sdk/build/Dockerfile`'s pins. Without the OS
+file, `verify.py`, `verify_beta.py`, `emulator_test.py`, `verify_arpgen.py`
+and the 0.8.8 package build were not run here.
+
+| Gate | Result |
+| --- | --- |
+| `generate.py --check` | PASS: `turing.s` matches the MCF54455 source and the SDK codegen guard |
+| `test_runtime.py` | PASS, 17 tests (linked package under Unicorn) |
+| `test_port.py` | PASS, 1 test; the oracle test skipped: `TURING_REFERENCE_DIR` (the read-only turing-arpgen checkout) is not on this computer |
+| `test_import.py`, `test_generator_id.py` | PASS, 1 test each |
+| `test_midi_flood.py` | PASS, 6 tests; and a full 10 s run of `midi_flood.py` through the bridge's own `answer` with a fake port: 10,400 messages, 1040/s, no line error |
+| `module:doctor -- --draft turing-machine` | see the pull request: experimental lines green; the `○` lines are release-only |
+| `npm run check` | see the pull request |
+
+## Hardware verification checklist — base 0.8.8
+
+On Michael's MKII, base 0.8.8 flashed, the CF card in, a scratch project, the
+main volume down, DIN MIDI unplugged (clock from one source only). Record
+the result of every step, or "not tested", under a dated heading here; a
+step's failure ends the run. Never Keep a build whose trial failed.
+
+0. **Build and identify.** `python3.11 -B sdk/drafts/turing-machine/generate.py --check`,
+   then `npm run module:dev -- turing-machine --build-only --out /private/turing-0.8.8.mwrm`,
+   and `shasum -a 256 /private/turing-0.8.8.mwrm`. Record the SHA-256 and
+   the base identity the unit reports (`577e1747…`).
+1. **Project.** Pattern A01 on Part 1 and A02 on Part 2, both 16 steps.
+   MIDI track T1 on channel 1 with TURING chosen in each Part (NOTE SETUP),
+   MODE ON, DENS 127, LOCK 127, LEN 5 on Part 1 and LEN 7 on Part 2; audio
+   tracks empty. PROJECT > MIDI > SYNC: CLOCK RECV, TRANSP RECV and PROG CH
+   RECV on. Program changes arrive on PROG CH RECV's channel (CH AUTO is MIDI >
+   CHANNELS' auto channel): pass that channel as `--pc-channel`. SAVE PROJECT.
+2. **10 s MIDI flood** (MODULE_PERFORMANCE.md, a stress run). On the
+   computer the unit is plugged into: `python -B scripts/octatrack-midi-bridge.py`,
+   then `python3 -B sdk/drafts/turing-machine/midi_flood.py --pc-channel 11 --listen Octatrack --log /private/flood-088.json`
+   (`--dry-run` shows the schedule first). It sends START, clock at 240 BPM,
+   about 1040 note, CC and clock messages a second for 10 s, STOP at 5 s and
+   START at 5.5 s, program changes to A01/A02 (Parts 1 and 2) at 3 s and 7 s,
+   and a final STOP. **Pass:** the script prints PASS for the whole schedule
+   acknowledged, 10 s and 1040/s, and no stuck note after the final STOP and
+   its 2 s tail. On the unit, the screen and keys keep responding throughout,
+   T1 plays Turing's phrase again after each program change, there is no
+   restart or crash popup, and PROJ > MODWERK > MODULES still lists TURING.
+   Record any dropped messages (`sent` versus the schedule) and their cause.
+   Run it once as a RAM trial (`npm run module:dev -- turing-machine`) and
+   once Kept (step 5).
+3. **MKII Part save and reload.** On A01, change LOCK, LEN, SCAL, DENS, SCALE
+   and ROOT, then FUNC+PART > SAVE. Change them again, then FUNC+PART >
+   RELOAD. **Pass:** the saved values come back, A02 (Part 2) is unchanged,
+   and the phrase repeats as before at LOCK 127.
+4. **Project save and reload.** Set MODE ON on A01 and OFF on A02, push A to
+   WRITE on A02, and note T1's first five pitches on A01. SAVE PROJECT,
+   change MODE and LEN, then RELOAD PROJECT. **Pass:** MODE per pattern,
+   Part settings, the WRITE trigs and A01's phrase (same five pitches) return,
+   and stock audio FX, SPRING REV included, are still on the FX choosers.
+5. **Keep and reboot with edited patterns.** Remove any earlier Kept Turing
+   first, then `npm run device -- install /private/turing-0.8.8.mwrm` and wait
+   for STOP before the card write (OCTATRACK_DRIVING.md). Edit A01 and A02
+   (MODE, LEN, a WRITE), SAVE PROJECT, power off, power on. **Pass:**
+   `npm run device -- do inventory` lists TURING from the card set,
+   `npm run device -- do restore` reports it loaded (not LEFT OUT or MODULES HELD), and the edited patterns
+   play as saved. Then repeat step 2 on the Kept set.
+6. **Restore.** Remove Turing (a site Sync without it), power-cycle, and
+   check that the project still opens and plays on stock trigs.
+7. **Record.** Paste each result here with the date, model, base identity and
+   package SHA-256. For a release record, `npm run module:qualify -- turing-machine --draft --procedure DIR --base 0.8.8`
+   drafts `tests.qualification` from the procedure's measurements; only then
+   does `tests.hardwareStatus` change from `untested`.
+
+# Historical Turing Machine 0.5.2-experimental — review round 1, Modwerk 0.8.6
 
 **Not tested on a unit.** Same exact base identity
 `e05aee5b4101d345fbf63116e8c4dc097e03fe0c9cdc8c1625294855d4294bac`,
