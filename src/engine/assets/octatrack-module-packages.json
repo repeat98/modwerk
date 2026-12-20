@@ -1518,6 +1518,23 @@
       "module": "8729fd82",
       "bytes": 1384,
       "sha256": "ea66a44ef0d5b2b7285c5ebc204c7742fd9b0f94c801ed8369f19cc07d03e038"
+    },
+    {
+      "id": "motif",
+      "octabam": true,
+      "usbOnly": true,
+      "unitName": "Motif",
+      "version": "0.1.3-experimental",
+      "path": "octatrack-modules/motif/0.1.3-experimental.mwrm",
+      "abi": 8,
+      "features": 128,
+      "sites": 0,
+      "copies": 0,
+      "fills": 0,
+      "name": "Motif",
+      "module": "7d0c43be",
+      "bytes": 14424,
+      "sha256": "f9943b6df0a80903f5e54a1c4028b6316c793ce7be481705373b812effbed427"
     }
   ],
   "usbAudio": {
