@@ -31,8 +31,8 @@ steps are evaluated on the stock grid too. PLAY starts at slot zero; a discontin
 position picks up at the pattern step modulo LEN. WRITE previews the same next slot without mutation.
 Earlier private register anchors still load but their phrases may sound different under the fixed-slot rule. In particular the locked LEN 8–64 contour is no longer the previous consecutive bit shifts; judge the texture by ear at default LEN 16. At low mutation rates the fixed windows can decorrelate more slowly than the rotating history, but every pitch-significant bit remains reachable.
 
-This version is a module-only runtime package for **Modwerk base 0.8.8** (identity `577e1747…`), built from stock OS 1.40C; on 20 December 2026 a tester reported package `ab26f21b…` passing checklist steps 0 to 5 on an MKII on base 0.8.8 ([record](TESTING.md#unit-run-on-20-december-2026--mkii-base-088-build-cedd1ec0a)); on a base 0.8.8 `--dev` twin it adds CPU +0.3% and frame interrupt +0.0% at rest ([readings](TESTING.md#cpu-and-memory-on-a-base-088---dev-twin-20-december-2026)). It replaces the arpeggiator.
-The same package reaches the unit two ways: a USB trial loads it to RAM (a power cycle ends it), and a Keep writes the set to the CF card, which the base restores at every power-on. Both routes are exercised in the emulator (RAM trial/Undo, Kept restore after a fresh boot); on 0.8.8 a unit has run both (a RAM trial, and a Keep restored after a power cycle); Undo and removal on a unit are not yet tested. Whole-image card firmware builds were retired on 12 November 2026, so there is no separate card build.
+This version is a module-only runtime package for **Modwerk base 0.8.8** (identity `577e1747…`), built from stock OS 1.40C; on 20 December 2026 a tester reported package `ab26f21b…` passing checklist steps 0 to 6 on an MKII on base 0.8.8, removal included ([record](TESTING.md#unit-run-on-20-december-2026--mkii-base-088-build-cedd1ec0a)). Its CPU price is 0 % of a frame (`evidence/cpu-price.json`, `device:price --write` on a base 0.8.8 `--dev` twin; CPU +0.1% at rest; [readings](TESTING.md#cpu-and-memory-on-a-base-088---dev-twin-20-december-2026)). It replaces the arpeggiator.
+The same package reaches the unit two ways: a USB trial loads it to RAM (a power cycle ends it), and a Keep writes the set to the CF card, which the base restores at every power-on. Both routes are exercised in the emulator (RAM trial/Undo, Kept restore after a fresh boot); on 0.8.8 a unit has run both (a RAM trial, and a Keep restored after a power cycle), and removing the Kept Turing restored the set without it after a power cycle; a RAM trial's Undo on a unit is not separately reported. Whole-image card firmware builds were retired on 12 November 2026, so there is no separate card build.
 SRC (NOTE/VEL/LEN), LFO, FX1 and FX2 stay stock. Every stock audio effect, including SPRING REV, is retained.
 The base and existing effect packages are unchanged. The reported AMP double-tap flash (#29) is held at Michael’s request; it needs a separate shared-base change and is not part of this LEN-only update.
 
@@ -91,8 +91,8 @@ Turing consumes no incoming MIDI messages and assigns no CCs or SysEx commands. 
 
 ## Compatibility and limitations
 
-OS 1.40C; software observations use the MKII-mode emulator. MKI and MKII hardware remain unverified. No hardware activity is authorized for this draft. Emulator results are not hardware
-or physical reboot evidence. USB install/Keep/Undo/removal and simultaneous-module qualification remain open.
+OS 1.40C; software observations use the MKII-mode emulator. MKI hardware is untested; the MKII results in TESTING.md are a tester's report, not a qualification record. Emulator results are not hardware
+or physical reboot evidence. A RAM trial's Undo on a unit and the formal qualification record remain open.
 
 **Migration:** after a complete legacy project load, any enabled Turing pattern assigns its Part/track to TURING
 unless another generator already owns it. The lowest-numbered enabled pattern supplies that Part's old settings
@@ -109,7 +109,7 @@ arp note bytes are stock-visible: enabling the arp under stock uses a partial st
 Keep the arp off there. The original KEY remains available to stock. No stock code or firmware is shipped here.
 
 Copying or clearing patterns does not copy or clear their separate Turing registers or WRITE-centre metadata. Incoming MIDI, dense traffic,
-Part changes under load, runtime replacement, removal while playing, and physical reboot are not yet qualified.
+Part changes under load, runtime replacement and removal while playing are not yet qualified; a physical reboot with Turing Kept and after its removal is reported working on one MKII.
 
 Generator ID **42** is the saved Turing format; do not reuse it. The guarded encoder-push,
 step-evaluator, PLAY and chord sites are exclusive to this package. Sharing those sites with a future

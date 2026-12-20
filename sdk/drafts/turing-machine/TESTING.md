@@ -1,10 +1,11 @@
 # Turing Machine 0.5.2-experimental — Modwerk base 0.8.8, reported on one MKII
 
-**Reported passing checklist steps 0 to 5 on an MKII on 0.8.8**
+**Reported passing checklist steps 0 to 6 on an MKII on 0.8.8**
 ([the run on 20 December](#unit-run-on-20-december-2026--mkii-base-088-build-cedd1ec0a):
-source `cedd1ec0a`, package `ab26f21b…`), with CPU and memory read on a
-`--dev` twin of the base. Undo and removal, MKI and the formal CPU price
-record are still open. Target base 0.8.8, identity
+source `cedd1ec0a`, package `ab26f21b…`), removal included, with the CPU
+price written by `device:price --write` on a `--dev` twin of the base
+(`evidence/cpu-price.json`). MKI, the formal qualification record, 0.8.8
+LCD captures and the emulator gates on `cedd1ec0a` are still open. Target base 0.8.8, identity
 `577e17475cc5c781dc304eda570b8a1ca02e0349c808d683ef2ac4e0bfbe05d1`
 (`sdk/machines/octatrack/base-versions.json`), stock OS 1.40C. Module code
 changed after review round 1 below only when MODE moved into the Part
@@ -83,7 +84,8 @@ the Part and the project's comments, read again by the loader hooks and by
 0.8.6 (RAM trial/Undo, Kept restore after a fresh boot, whole-set Sync
 removal: the tables below). On a unit on 0.8.8 both have been reported
 working, a RAM trial and a Keep restored after a power cycle (the run on
-20 December below); Undo and removal on a unit are not tested.
+20 December below), and so has removing the Kept Turing (step 6); a RAM
+trial's Undo on a unit is not separately reported.
 
 **Cleanup.** `test_fixture_scratch.py` is removed. The guard it tested,
 `fixture_scratch` (`emulator_test.py:44-54`), still asserts at every
@@ -183,9 +185,10 @@ step's failure ends the run. Never Keep a build whose trial failed.
 
 ## Unit run on 20 December 2026 — MKII, base 0.8.8, build `cedd1ec0a`
 
-Reported by the tester `pmsorhaindo` (Michael), CET, steps 0 to 5 of the
+Reported by the tester `pmsorhaindo` (Michael), CET, steps 0 to 6 of the
 checklist above. These are the tester's results, recorded as reported; no
-one else observed the unit.
+one else observed the unit. Step 6 and the formal CPU price record
+followed the same day.
 
 - **Build:** source `cedd1ec0a`, module id `5de21824`, package SHA-256
   `ab26f21bc9c8232f1a47bcea54c92c3d2d28d2e9f568a0b2cfa2865a1ca184ab`, the
@@ -202,12 +205,12 @@ one else observed the unit.
 | 4 Project save and reload | PASS: SAVE PROJECT then RELOAD PROJECT restored MODE, the Part settings, the WRITE trigs and the stock audio FX, SPRING REV included |
 | 5 Keep and reboot | PASS: `device install` reported the set saved to the card (exit 0). After a power cycle Turing loaded by itself with the edited A01 pattern, Part and FX intact. `inventory` and `restore`: result 1, count 3: Mute Modes (`73bab3b1`, 3,222 B), Mini Verb (`3cbedc9c`, 2,770 B) and Turing Machine (`5de21824`, 22,054 B), loaded, refusal 0, check 0, abandons 0 |
 | 5 MIDI flood, Kept | PASS, 6 of 6 lines: 10,400 messages in 10.002 s (1039.8/s), 0 line errors, 142 note-ons and 319 note-offs heard, 0 stuck notes |
-| 6 Restore | not tested |
+| 6 Removal and restore | PASS: `inuse` reported all three modules (`73bab3b1`, `3cbedc9c`, `5de21824`) removed "free", updated "free". `device uninstall` reported the set saved to the card, no crash, stall, freeze or skipped track logged during the transfer, upload mode left in 5 ms. After a power cycle (ticks 551, generation 0, refusals 0, abandons 0) `inventory` and `restore`: result 1, count 2: Mute Modes (`73bab3b1`, 3,222 B) and Mini Verb (`3cbedc9c`, 2,770 B), loaded, refusal 0, check 0; `missing`: nothing missing. The saved project opened and played on stock trigs |
 
 **Not measured or not tested:**
-- CPU price on the release base: it does not answer `--dev` requests; the `--dev` twin readings are below.
-- The formal records: `device:price --write` (`resources.cpuPrice`, `evidence/cpu-price.json`), the performance record (`perf:audit`) and `module:qualify`'s procedure record.
-- Undo and removal on a unit (step 6).
+- CPU price on the release base: it does not answer `--dev` requests, so the price was read on the `--dev` twin (below).
+- The formal qualification records: the performance record (`perf:audit`) and `module:qualify`'s procedure record.
+- A RAM trial's Undo on a unit: step 6 removed the Kept set; a trial's Undo is not separately reported.
 - MKI hardware.
 - Release LCD captures on 0.8.8: the three in `media/` are 0.8.6 emulator captures.
 - The emulator gates (`verify.py`, `verify_arpgen.py`, `verify_beta.py`, `emulator_test.py`) on `cedd1ec0a`: no run reported, and not run where these changes were made (no OS file there).
@@ -252,11 +255,19 @@ The trial rolled back afterwards (`rolledBack: true`).
 
   Frame transfer: 2.4 µs a frame.
 
-These are cost-at-rest and in-play readings, not a worst-case bound. They
-are not yet written as the formal record (`device:price --write`, which
-sets `resources.cpuPrice` and `evidence/cpu-price.json` from the readings
-file), so the manifest's `resources.processing` carries the +0.3% CPU at
-rest as a reported hardware reading.
+These are cost-at-rest and in-play readings, not a worst-case bound.
+
+**Formal CPU price record.** `npm run device:price -- --memory --write`,
+the same twin and scene, three 8 s readings a state, transport playing,
+2026-12-20T16:39:25Z, package `ab26f21b…`, rolled back afterwards. It
+wrote `evidence/cpu-price.json` and `resources.cpuPrice`: **0 % of a
+frame** (frame interrupt 25.8 % before and at rest). CPU 39.9 % before,
+40 % at rest (+0.1); DSP 1–4 32.8 % and 5–8 41.9 %, peaks 33.9 % and
+42.9 %, +0.0; frame max 34.8 % before and 35 % at rest. Both states read
+a module pool of 184,480 B and 441 DSP program words on each half, so the
+pool figure does not separate Turing's share in this run. The earlier
+run above read CPU +0.3 % at rest; `resources.processing` carries this
+run's +0.1 %.
 
 ## Unit run on 20 December 2026 — MKII, base 0.8.8, build `089cf790b`
 

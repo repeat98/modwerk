@@ -137,17 +137,26 @@
     },
     "processing": {
       "label": "CPU / DSP load",
-      "display": "+0.3% CPU at rest",
-      "value": 0.3,
+      "display": "+0.1% CPU at rest",
+      "value": 0.1,
       "unit": "%",
       "method": "hardware",
-      "conditions": "Reported by pmsorhaindo: device:price --memory on an MKII, OS 1.40C, base 0.8.8 --dev twin 7d4db179…, package ab26f21b…, transport playing, 3 × 8 s readings, 20 December 2026: installed at rest it adds CPU +0.3%, frame interrupt +0.0%, DSP 1–4 and 5–8 +0.0%, DSP program words +0. Not a worst-case bound: TESTING.md also records bounded module instruction counts, excluding firmware cost, uncached bus latency and interrupt interference.",
+      "conditions": "Reported by pmsorhaindo: device:price --memory --write on an MKII, OS 1.40C, base 0.8.8 --dev twin 7d4db179…, package ab26f21b…, transport playing, 3 × 8 s readings, 20 December 2026 (evidence/cpu-price.json): installed at rest it adds CPU +0.1%, frame interrupt +0.0%, DSP 1–4 and 5–8 +0.0%; an earlier run that day read CPU +0.3%. Not a worst-case bound: TESTING.md also records bounded module instruction counts, excluding firmware cost, uncached bus latency and interrupt interference.",
       "source": "TESTING.md"
+    },
+    "cpuPrice": {
+      "value": 0,
+      "unit": "percent-of-frame",
+      "measure": "frame-interrupt",
+      "tool": "npm run device:price -- --write",
+      "date": "2026-12-20",
+      "conditions": "A01 Turing Machine MKII 1.40C; base Modwerk base 0.8.8 --dev twin (7d4db179d8b97a8e), MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 25.8 % before, 25.8 % installed and used nowhere; CPU meter 39.9 % before, 40 % at rest.",
+      "source": "evidence/cpu-price.json"
     }
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Reported by pmsorhaindo on an Octatrack MKII, OS 1.40C, base 0.8.8, 20 December 2026: package ab26f21b… (source cedd1ec0a) passed checklist steps 0 to 5: a RAM trial, the 10 s MIDI flood as a RAM trial and Kept, MODE and Part settings through Part and project save/reload, stock FX kept, and a Keep restored after a power cycle beside Mute Modes and Mini Verb. On a base 0.8.8 --dev twin it adds CPU +0.3% and frame +0.0% at rest. The formal CPU price record, Undo/removal and MKI are open; see TESTING.md. #46 and #29 remain open.",
+    "summary": "Reported by pmsorhaindo on an Octatrack MKII, OS 1.40C, base 0.8.8, 20 December 2026: package ab26f21b… (source cedd1ec0a) passed checklist steps 0 to 6: a RAM trial, the 10 s MIDI flood as a RAM trial and Kept, MODE and Part settings through Part and project save/reload, stock FX kept, a Keep restored after a power cycle beside Mute Modes and Mini Verb, and step 6: removal saved to the card, and after a power cycle the set restored without it, nothing missing, the project playing on stock trigs. CPU price 0 % of a frame (device:price --write on a base 0.8.8 --dev twin; CPU +0.1% at rest). MKI and the formal qualification record are open; see TESTING.md. #46 and #29 remain open.",
     "hardwareStatus": "reported",
     "gates": [
       "test_port.py: stable-slot oracle, previous LOCK/RNG/pitch mapping invariants and shared-scale wrapper",

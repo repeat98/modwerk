@@ -1,0 +1,78 @@
+{
+  "module": "turing-machine",
+  "version": "0.5.2-experimental",
+  "base": "Modwerk base 0.8.8 --dev twin (7d4db179d8b97a8e), MKII, OS 1.40C",
+  "scene": "A01 Turing Machine MKII 1.40C",
+  "inputs": {
+    "transport": "playing"
+  },
+  "seconds": 8,
+  "readings": 3,
+  "measuredAt": "2026-12-20T16:39:24.997Z",
+  "result": {
+    "id": "turing-machine",
+    "version": "file",
+    "packageSha256": "ab26f21bc9c8232f1a47bcea54c92c3d2d28d2e9f568a0b2cfa2865a1ca184ab",
+    "before": {
+      "frame": 25.8,
+      "frameMax": 34.8,
+      "frames": 67377,
+      "skipped": 0,
+      "cpu": 39.9,
+      "dsp1to4": 32.8,
+      "dsp5to8": 41.9,
+      "dsp1to4Peak": 33.9,
+      "dsp5to8Peak": 42.9,
+      "readings": 3,
+      "spread": {
+        "frame": 0,
+        "cpu": 0.6,
+        "dsp1to4": 0,
+        "dsp5to8": 0,
+        "frameMax": 0.7,
+        "dsp1to4Peak": 0.1,
+        "dsp5to8Peak": 0.8
+      },
+      "allocation": {
+        "modulePoolBytes": 184480,
+        "dspProgramWordsT1to4": 441,
+        "dspProgramWordsT5to8": 441
+      }
+    },
+    "atRest": {
+      "frame": 25.8,
+      "frameMax": 35,
+      "frames": 67108,
+      "skipped": 0,
+      "cpu": 40,
+      "dsp1to4": 32.8,
+      "dsp5to8": 41.9,
+      "dsp1to4Peak": 33.9,
+      "dsp5to8Peak": 42.9,
+      "readings": 3,
+      "spread": {
+        "frame": 0,
+        "cpu": 0.5,
+        "dsp1to4": 0,
+        "dsp5to8": 0,
+        "frameMax": 0.8,
+        "dsp1to4Peak": 0.1,
+        "dsp5to8Peak": 0.8
+      },
+      "allocation": {
+        "modulePoolBytes": 184480,
+        "dspProgramWordsT1to4": 441,
+        "dspProgramWordsT5to8": 441
+      }
+    },
+    "atRestAdds": {
+      "frame": 0,
+      "cpu": 0.1,
+      "dsp1to4": 0,
+      "dsp5to8": 0,
+      "dsp1to4Peak": 0,
+      "dsp5to8Peak": 0
+    },
+    "rolledBack": true
+  }
+}
