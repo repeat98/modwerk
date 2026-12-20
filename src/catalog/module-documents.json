@@ -23018,7 +23018,7 @@
           "key:FUNC+ARR@MAIN"
         ],
         "limitations": [
-          "OS 1.40C, tested on an MKI (the package tests.qualification names: the test procedure on the base 0.8.2 twin and the developer's own checks on the flashed base 0.8.2); not tested on an MKII.",
+          "OS 1.40C, tested on an MKII (the package tests.qualification names: the test procedure on the development twin 355cfdfa of base 0.8.6 and the developer's own checks on the flashed base 0.8.6); 0.2.2 and earlier were tested on an MKI, whose keys 0.2.4 does not change; 0.2.4 was not run on an MKI.",
           "Books change only while the transport is stopped: the switch writes and reads the card, which stock itself does only stopped.",
           "Switch back to book 1 before removing the module: without it, stock's next save writes the book in use into arr01 to arr08. Book 1 is kept in a backup (arr01.bak to arr08.bak) and comes back the next time the module is installed and book 1 is chosen.",
           "A project comes back to the book and arrangement it was saved or left on, or into its setlist from song 1; a power cycle keeps the book, or the setlist and its song, in use. Without the module a project opens on book 1.",
@@ -23034,7 +23034,7 @@
           "value": null,
           "unit": "see display",
           "method": "static",
-          "conditions": "The USB package e06c9f98 (builder's report): 28,252 bytes of ColdFire code and data and 101,156 of bss, 90,432 of it the setlist's 16 song blocks (5,652 bytes each) held ready so the next song starts without a gap; plus the 20-byte battery RAM record. No DSP memory.",
+          "conditions": "The USB package 603a2f3e (builder's report): 34,328 bytes of ColdFire code and data and 103,576 of bss, 90,432 of it the setlist's 16 song blocks (5,652 bytes each) held ready so the next song starts without a gap; plus the 20-byte battery RAM record. No DSP memory.",
           "source": "TESTING.md"
         },
         "processing": {
@@ -23043,7 +23043,7 @@
           "value": null,
           "unit": "see display",
           "method": "emulator",
-          "conditions": "perf:audit record (evidence/performance.json): the dearest event, a book switch from book 1 to 2 while stopped, 13,950,460 executed ColdFire instructions under ot_emu on the 0.8.2 twin, of a 26,600,000 budget (100 ms at 266 MHz); back to book 1, 7,817,335. It runs in stock's SYNC TO CARD job on the card task, never in the audio frame; at rest the unit's frame interrupt did not rise (evidence/cpu-price.json).",
+          "conditions": "perf:audit record (evidence/performance.json): the dearest event, a book switch from book 1 to 2 while stopped, 13,782,211 executed ColdFire instructions under ot_emu (package 603a2f3e), of a 26,600,000 budget (100 ms at 266 MHz); back to book 1, 8,957,272. Since 0.2.4 it runs in stock's arrangements-only card job (job 15) on the card task, never in the audio frame: a switch writes only the arrangements, not the project file or the bank (before 0.2.4 it ran in SYNC TO CARD's job). About 0.2 s on the developer's MKII. At rest the unit's frame interrupt did not rise (evidence/cpu-price.json).",
           "source": "evidence/performance.json"
         },
         "impact": {
@@ -23051,7 +23051,7 @@
           "cpu": {
             "level": "low",
             "basis": "measured-comparison",
-            "rationale": "A switch runs inside stock's SYNC TO CARD job, stopped: 14.0 million executed ColdFire instructions under ot_emu from book 1 to 2, 7.8 million back, most of it stock's own file writes and reads. Off book 1 the UI tick fingerprints the 8 slots every 2 s (about 543,000 instructions, counted from the unit). Time on the unit is not measured.",
+            "rationale": "A switch runs inside stock's arrangements-only card job 15, stopped (SYNC TO CARD's job before 0.2.4): 13.8 million executed ColdFire instructions under ot_emu from book 1 to 2, 9.0 million back, most of it stock's own file writes and reads; about 0.2 s on the developer's MKII. Off book 1 the UI tick fingerprints the 8 slots every 2 s (about 543,000 instructions, counted from the unit).",
             "source": "TESTING.md"
           },
           "dsp": {
@@ -23079,7 +23079,7 @@
       },
       "tests": {
         "report": "TESTING.md",
-        "summary": "Host gate (verify.py, 97 checks, a missing, unreadable or partly written book 1 backup, a file that fails to open once and a reload after it among them; several replaying the unit's event orders and stock's two load jobs); stock's file format for arr09 and up, the list redraw and per-book choice under ot_emu. On the developer's MKI (OS 1.40C): switching books 1-16, per-book choice, the playing refusal, ARR SAVE/RELOAD, FUNC + PLAY clears and their undo, a power cycle and arranger mode after LOAD (build c5027552c, base 0.7.5); LOAD and RELOAD returning to book 2 in arranger mode with book 1 intact, the main screen and PLAY on the returned book (build f068cd608, base 0.7.13, beside USB AUDIO), as the developer reported them; distinct books 1 and 2 kept through a power cycle and through a trial of another build with Undo, each followed by SYNC TO CARD (build b976e98ff, package 37f7e94f, base 0.7.13), as the developer reported them; a LOAD of another project and back, each on its own book and arrangement with the list cursor on it, PLAY and LEFT/RIGHT after it (build 85d544a68, package 81eb7172, base 0.7.13), as the developer reported them.",
+        "summary": "0.2.4 (package 603a2f3e): host gate verify.py, 325 checks; on the developer's MKII (OS 1.40C), test:procedure steps 1-10 on the development twin 355cfdfa of base 0.8.6 (a trial rolled back), then by hand on the flashed base 0.8.6 with the package kept: fast switches each coming back on its arrangement, an edit surviving a switch away and back, the same book after a power cycle with nothing saved, books browsed over a setlist, as the developer reported them. A switch now writes only the arrangements (stock's card job 15), so edits to the project and its banks stay in RAM until SYNC TO CARD or SAVE PROJECT. Earlier versions: Host gate (verify.py, 97 checks, a missing, unreadable or partly written book 1 backup, a file that fails to open once and a reload after it among them; several replaying the unit's event orders and stock's two load jobs); stock's file format for arr09 and up, the list redraw and per-book choice under ot_emu. On the developer's MKI (OS 1.40C): switching books 1-16, per-book choice, the playing refusal, ARR SAVE/RELOAD, FUNC + PLAY clears and their undo, a power cycle and arranger mode after LOAD (build c5027552c, base 0.7.5); LOAD and RELOAD returning to book 2 in arranger mode with book 1 intact, the main screen and PLAY on the returned book (build f068cd608, base 0.7.13, beside USB AUDIO), as the developer reported them; distinct books 1 and 2 kept through a power cycle and through a trial of another build with Undo, each followed by SYNC TO CARD (build b976e98ff, package 37f7e94f, base 0.7.13), as the developer reported them; a LOAD of another project and back, each on its own book and arrangement with the list cursor on it, PLAY and LEFT/RIGHT after it (build 85d544a68, package 81eb7172, base 0.7.13), as the developer reported them.",
         "hardwareStatus": "reported",
         "evidenceRevision": "b752383a44b0395025cfede98058061f09f24f21",
         "gates": [
