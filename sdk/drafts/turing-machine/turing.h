@@ -43,7 +43,7 @@ typedef struct {
 #define TM_CELL_ON 0x80u
 #define TM_CELL_SEEDED 0x80u
 typedef struct {
-    uint8_t cfg;                    /* bit 7 MODE ON; bits 6..0 LOCK ^ 64 */
+    uint8_t cfg;                    /* bit 7 the pattern's MODE ON, while its Part has none; bits 6..0 LOCK ^ 64 */
     uint8_t length;                 /* bit 7 the register is seeded; bits 6..0 LEN ^ 16 */
     uint8_t scale;                  /* SCAL ^ 64 */
     uint8_t density;                /* DENS ^ 64 */

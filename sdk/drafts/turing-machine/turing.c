@@ -1,5 +1,5 @@
 /* Turing machine engine. No floating point, allocation, runtime library
- * calls or clock of its own: on a MIDI track whose MODE is ON (per pattern)
+ * calls or clock of its own: on a MIDI track whose MODE is ON (in its Part)
  * the stock sequencer schedules one Turing step a step in place of the
  * track's trigs (tm_eval): the register advances as the step is scheduled;
  * a note step's note goes to the stock note path as a NOTE lock beside the
@@ -337,7 +337,10 @@ static void tm_set_config(volatile TmCell *c, const TmConfig *in) {
 /* ---- generator Part storage (S2) ---------------------------------------
  * All sixteen arp notes stay in stock's signed -64..63 validator range.
  * Logical values are biased by 64: LOCK, LEN, SCAL, DENS, SCALE, ROOT,
- * layout (1), signature (53). The other eight notes are unused. */
+ * layout (1), signature (53), then MODE (0 OFF, 1 ON). Any other MODE value,
+ * such as the 64 that earlier builds and the base's generator reset leave,
+ * means the Part has none yet: the pattern's own MODE (its cell) applies, as
+ * before MODE moved into the Part. The other seven notes are unused. */
 #define TM_GEN_ID 42u  /* Private draft ID; published VECTOR uses 86. */
 #define TM_PART_BASE 0x8ed80u
 #define TM_MASK(t) (0x1822u + 2u * (t))
@@ -384,6 +387,12 @@ static unsigned tm_selected(const volatile uint8_t *part, unsigned t) {
 static unsigned tm_setting(const volatile uint8_t *part, unsigned t, unsigned slot) {
     return (part[TM_NOTES(t) + slot] + 64u) & 127u;
 }
+#define TM_PART_MODE 8u
+#define TM_MODE_UNSET 64u
+static unsigned tm_part_mode(const volatile uint8_t *part, unsigned t, unsigned pattern_mode) {
+    unsigned mode = tm_setting(part, t, TM_PART_MODE);
+    return mode <= 1u ? mode : pattern_mode;
+}
 static unsigned tm_part_valid(const volatile uint8_t *part, unsigned t) {
     return tm_setting(part, t, 6) == 1u && tm_setting(part, t, 7) == 53u && tm_setting(part, t, 1) >= 2u &&
            tm_setting(part, t, 1) <= 64u && tm_setting(part, t, 4) <= 2u && tm_setting(part, t, 5) < 12u;
@@ -403,12 +412,12 @@ static void tm_part_byte(unsigned bank, unsigned part, unsigned off, uint8_t val
 static void tm_part_setting(unsigned b, unsigned p, unsigned t, unsigned slot, unsigned value) {
     tm_part_byte(b, p, TM_NOTES(t) + slot, (uint8_t)(value - 64u));
 }
-static void tm_part_init(unsigned b, unsigned p, unsigned t, const TmConfig *k, unsigned key) {
-    const unsigned values[8] = {
+static void tm_part_init(unsigned b, unsigned p, unsigned t, const TmConfig *k, unsigned key, unsigned mode) {
+    const unsigned values[9] = {
         k->lock, k->length, k->scale, k->density, key ? ((key - 1u) & 1u) + 1u : 0u, key ? (key - 1u) / 2u : 0u,
-        1u,      53u};
+        1u,      53u,       mode};
     for (unsigned i = 0; i < 16u; ++i)
-        tm_part_setting(b, p, t, i, i < 8u ? values[i] : 64u);
+        tm_part_setting(b, p, t, i, i < 9u ? values[i] : 64u);
 }
 static void tm_config(const volatile TmCell *c, TmConfig *out) {
     unsigned index = (unsigned)(c - CELLS), t = index % TM_TRACKS;
@@ -419,6 +428,7 @@ static void tm_config(const volatile TmCell *c, TmConfig *out) {
         out->on = 0;
         return;
     }
+    out->on = tm_part_mode(part, t, out->on);
     out->lock = tm_setting(part, t, 0);
     out->length = tm_setting(part, t, 1);
     out->scale = tm_setting(part, t, 2);
@@ -456,7 +466,7 @@ void tm_generator_tick(void) {
                     unsigned key = part[0x4e2u + 36u * t + 17u];
                     if (key > 24u)
                         key = 0;
-                    tm_part_init(b, p, t, &k, key);
+                    tm_part_init(b, p, t, &k, key, TM_MODE_UNSET); /* each pattern keeps its own MODE */
                     tm_part_byte(b, p, TM_MASK(t), 'M');
                     tm_part_byte(b, p, TM_MASK(t) + 1u, TM_GEN_ID);
                     tm_part_byte(b, p, 0x3e2u + 32u * t + 14u, 0); /* preserve TRAN and KEY */
@@ -602,7 +612,7 @@ int32_t tm_fired(uint32_t track) {
  * the step's trig condition and trig bitmaps and, for a trig, writes the
  * event, its microtiming plus swing, its repeat count and interval and its
  * lock record; with no trig (or a condition that fails) it writes nothing.
- * On a track whose MODE is ON in the pattern being scheduled, stock's
+ * On a track whose MODE is ON in the Part of the pattern being scheduled, stock's
  * evaluation still runs (so conditions are counted and locks resolved as
  * stock), and then the register advances once. A note step (DENS, tm_gate)
  * becomes a plain note trig (event 29, one note) on the grid plus the
@@ -752,8 +762,9 @@ int32_t tm_eval(uint32_t track, uint32_t bank, uint32_t pattern, uint32_t step, 
             *(volatile uint8_t *)(TM_COND_RESULTS + TM_TRACKS + track) = 0;
         return 1;
     }
-    if (!on) {
+    if (!on) { /* however MODE comes back ON (knob, Part reload or switch), it restarts from the anchor */
         tm_scheduled[track] = 0;
+        tm_drop(track);
         return 0;
     }
     WORD(TM_EV_EVENT + 4u * track) = 0;
@@ -946,6 +957,7 @@ static void tm_ui_config(unsigned t, TmConfig *k) {
     tm_legacy_config(tm_ui_cell(t), k);
     const volatile uint8_t *part = tm_part(tm_ui_bank_index(), BYTE(TM_CUR_PART) & 3u);
     if (!tm_selected(part, t) || !tm_part_valid(part, t)) { k->on = 0; return; }
+    k->on = tm_part_mode(part, t, k->on);
     k->lock = tm_setting(part, t, 0); k->length = tm_setting(part, t, 1);
     k->scale = tm_setting(part, t, 2); k->density = tm_setting(part, t, 3);
 }
@@ -975,16 +987,21 @@ static void tm_change(unsigned t, unsigned what, int32_t delta, int32_t toggle) 
         k.scale = tm_clamp((int32_t)k.scale + delta, 0u, 127u);
     else
         k.density = tm_clamp((int32_t)k.density + delta, 0u, 127u);
-    if (what == TM_KNOB_MODE)
-        tm_set_config(c, &k);
-    else {
-        unsigned b = tm_ui_bank_index(), p = BYTE(TM_CUR_PART) & 3u;
+    unsigned b = tm_ui_bank_index(), p = BYTE(TM_CUR_PART) & 3u;
+    if (what == TM_KNOB_MODE) {
+        /* The Part's, as its other settings, so FUNC+PART SAVE and RELOAD keep it. Only a Part
+         * that runs Turing on the track: another's arp notes are stock's. */
+        const volatile uint8_t *part = tm_part(b, p);
+        if (!tm_selected(part, t) || !tm_part_valid(part, t))
+            return;
+        tm_part_setting(b, p, t, TM_PART_MODE, k.on);
+    } else {
         unsigned value = what == TM_KNOB_LOCK
                              ? k.lock
                              : what == TM_KNOB_LENGTH ? k.length : what == TM_KNOB_SCALE ? k.scale : k.density;
         tm_part_setting(b, p, t, what - 1u, value);
-        ((void (*)(void))0x40027e00u)();
     }
+    ((void (*)(void))0x40027e00u)();
 }
 
 /* ---- the TURING page (turing.h) ------------------------------------------
@@ -1129,7 +1146,7 @@ static void tm_assign(unsigned t, unsigned on) {
     if (on) {
         TmConfig k = {0, TM_LOCK_DEFAULT, TM_LENGTH_DEFAULT, TM_SCALE_DEFAULT, TM_DENSITY_DEFAULT};
         unsigned b = tm_ui_bank_index(), p = BYTE(TM_CUR_PART) & 3u;
-        tm_part_init(b, p, t, &k, 0);
+        tm_part_init(b, p, t, &k, 0, 0u); /* MODE OFF in the Part, for every pattern that plays it */
         ((void (*)(void))0x40027e00u)();
     }
 }
@@ -1215,9 +1232,11 @@ void tm_wid_length(int x, int y, int slot, int value, int flags, void *format, v
 }
 
 /* ---- project comments -------------------------------------------------
- * MODE and the 64-bit anchor remain per pattern, in stock-skipped comment
- * lines. S2 saves canonical placeholders for the old four settings fields:
- * the authoritative settings and generator choice live in the Part. Old
+ * The 64-bit anchor remains per pattern, in stock-skipped comment lines,
+ * with the pattern's own MODE, which applies only while its Part has no
+ * MODE (a Part from before MODE moved there). S2 saves canonical
+ * placeholders for the old four settings fields: the authoritative
+ * settings, MODE and generator choice live in the Part. Old
  * three/six/five/nine-number lines remain accepted for one-time migration.
  * S2 is saved even with every MODE off, so a later load never reassigns an
  * intentionally deselected Part from stale MODE lines. FIRST is ignored. */
