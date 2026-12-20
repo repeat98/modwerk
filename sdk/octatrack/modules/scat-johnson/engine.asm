@@ -34,7 +34,7 @@
 ;   $00 ring base (Y)   $01 live   $02 write index   $03 the write step (1, 0 frozen)
 ;   $04 the call's flag   $05 tempo24 x ticks a step   $06 samples into the tick   $07 ticks a step
 ;   $08 the tick   $09 the step in the cycle   $0a samples a tick   $0b tempo24
-;   $0c samples of silence in   $0d the call's loudest input   $0e stopped (the stream)   $0f an event plays
+;   $0c samples of silence in   $0d the call's loudest input   $0e carry ticks << 8 for LCD   $0f an event plays
 ;   $10 the unit   $11 units in the event   $12 a unit (samples)   $13 samples into the unit
 ;   $14 capture start   $15 source length   $16 rate (Q21)   $17/$18 position hi/lo
 ;   $19 the gate's release sample   $1a g   $1b cA   $1c cB   $1d lp
@@ -339,6 +339,20 @@ sjss:
         add     #>$7fb1,a
         move    a1,r4
         nop
+; Word 2, when set, is our own out-block. Publish the last completed
+; position (1-based) and the ticks held over the wrap in the high byte.
+        move    x:(r4+1),a
+        tst     a
+        beq     sjon
+        move    x:>$207,x0
+        add     x0,a
+        move    a1,r5
+        move    x:(r7+$09),a
+        add     #>$1,a
+        move    x:(r7+$0e),x0
+        add     x0,a
+        move    a1,x:(r5)
+sjon:
         move    x:(r4),a
         tst     a
         beq     sjx0
@@ -353,7 +367,6 @@ sjx0:
 ; a stop ends the event; stopped with no event, the clock waits at the cycle's end, armed for step 0
         move    x:(r7+$36),a
         move    b1,x:(r7+$36)
-        move    b1,x:(r7+$0e)
         tst     b
         bne     sjxa
 ; running: the flag falling long after a hit under it (a hit played while stopped) is PLAY all the same
@@ -445,7 +458,7 @@ sjtr:
         clr     b
         move    b,x:(r7+$0c)
         move    b,x:(r7+$44)
-        move    x:(r7+$0e),b
+        move    x:(r7+$36),b
         lsl     #3,b
         move    b1,x:(r7+$38)
 sjtp:
@@ -459,7 +472,7 @@ sjnt:
         move    x:(r7+$37),a
         tst     a
         beq     sjnu
-        move    x:(r7+$0e),a
+        move    x:(r7+$36),a
         tst     a
         bne     sjnu
         clr     a
@@ -802,6 +815,33 @@ sjtq:
         move    x:(r7+$5f),a
         tst     a
         beq     sjtx
+; Only once per cycle, after advancing the old event but before deciding
+; the first hit. A repeat crossing step zero blocks the next onset for
+; (units left * ticks per unit) - ticks already played in this unit.
+        move    x:(r7+$09),a
+        tst     a
+        bne     sjmx
+        move    a,x:(r7+$0e)
+        move    x:(r7+$0f),a
+        tst     a
+        beq     sjmx
+        move    x:(r7+$11),a
+        move    x:(r7+$10),x0
+        sub     x0,a
+        move    a1,x0
+        move    x:(r7+$24),y1
+        mpy     x0,y1,a
+        asr     #1,a,a
+        move    a0,x0
+        move    x0,a
+        move    x:(r7+$25),x0
+        sub     x0,a
+        move    #>$ff,x0
+        cmp     x0,a
+        tgt     x0,a
+        asl     #8,a,a
+        move    a1,x:(r7+$0e)
+sjmx:
         move    x:(r7+$0f),a
         tst     a
         bne     sjtx

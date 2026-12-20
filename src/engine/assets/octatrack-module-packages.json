@@ -1050,8 +1050,8 @@
       "requiresFeatures": [
         "programs"
       ],
-      "version": "0.2.0-experimental",
-      "path": "octatrack-modules/scat-johnson/0.2.0-experimental.mwrm",
+      "version": "0.3.0-experimental",
+      "path": "octatrack-modules/scat-johnson/0.3.0-experimental.mwrm",
       "abi": 9,
       "features": 128,
       "sites": 0,
@@ -1059,8 +1059,8 @@
       "fills": 0,
       "name": "Scat Johnson",
       "module": "8dc4268c",
-      "bytes": 7824,
-      "sha256": "b571fa0ed8e6e234f94d1bfdc4b7f10e7fdd9ab24623f0b5ea2473d41f89ff24",
+      "bytes": 12612,
+      "sha256": "05f52a537978cda807508106b6c249d18863175ac030af6f0820d0478623d789",
       "requires": 256,
       "claims": 0
     },
