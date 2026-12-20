@@ -10,6 +10,7 @@ typedef struct {
     u32 last, pos, step, period, scale, len, pattern;
     u32 swing, reciprocal, tick, running, fill, prev, oldphase, cycle, steps, prevfill;
     volatile u16 shown;
+    u16 lastphase;
 } Grid;
 
 static unsigned rate(unsigned k) {
@@ -67,6 +68,12 @@ static void grid(Grid *g, u32 now, u32 frame, unsigned run, unsigned ctr, unsign
         g->step=k;
         g->pos=start && tick>1 && tick<=g->scale ? (tick-1)*2646000u : 0;
         g->swing=52920u*g->scale*swing(tr,k);
+        /* A live edit can lengthen the incoming swing delay after this
+           hit has already sounded. Stretch only its remaining phase. */
+        if (g->swing && !start) {
+            u32 limit=((32767u-g->lastphase)<<17)/(g->swing>>10);
+            if (g->oldphase>limit) g->oldphase=limit;
+        }
         unsigned next=52920u*g->scale*swing(tr,k+1==g->len ? 0 : k+1);
         g->reciprocal=0xffffffffu/((g->period+next-g->swing)>>10);
         g->fill=(((g->cycle+1)<<15)+steps-1)/steps;
@@ -87,7 +94,8 @@ static void grid(Grid *g, u32 now, u32 frame, unsigned run, unsigned ctr, unsign
         }
     }
     g->shown=step;
-    out[0]=step; out[1]=phase>32767 ? 32767 : phase;
+    g->lastphase=phase>32767 ? 32767 : phase;
+    out[0]=step; out[1]=g->lastphase;
     out[2]=f;
 }
 
@@ -234,11 +242,13 @@ void jj_draw(u8 *f) {
     const volatile u8 *part=(const volatile u8 *)(bank+0x8ed80+6322*p);
     unsigned slot=insert(t,page);
     const volatile u8 *a=main_values(part,slot), *b=setup_values(part,slot);
-    unsigned seed=a[0]&127,d=a[1]&127,voice=a[2]<7?a[2]:0,mode=b[0]&3;
+    unsigned seed=a[0]&127,d=a[1]&127,voice=a[2],mode=b[0]&3;
+    if(voice>=7)voice=0;
     const volatile Grid *g=&slots[slot];
     unsigned pos=g->running?g->shown:64,len=1+(b[5]&63);
     if(!len || len>64)return;
-    unsigned type=b[2]<5 ? b[2] : 0;
+    unsigned type=b[2];
+    if(type>=5)type=0;
     u32 key=seed<<16|d<<8|mode|(type<<2)|(len<<24);
     if(previous!=key){
         previous=key;

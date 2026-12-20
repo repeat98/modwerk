@@ -158,6 +158,31 @@ int main(int argc,char **argv) {
     }
     grid(&live,220*46080,220,1,2,1,pat,0,15,out);
     assert(out[0]==1 && live.scale==6);
+    /* A delayed edge carries the previous gate. Its phase must not rewind
+       if the upcoming step has acquired swing or a different speed. */
+    for(unsigned from=0;from<7;from++)for(unsigned to=0;to<7;to++){
+        Grid edit={0};
+        pat[0x8e54]=from;
+        pat[0x52]=0;
+        unsigned now=0;
+        grid(&edit,now,1,1,1,1,pat,0,16,out);
+        while(now+46080<edit.period){
+            now+=46080;
+            grid(&edit,now,2,1,1,2,pat,0,16,out);
+        }
+        pat[0x8e54]=to;
+        pat[0x52]=30;
+        unsigned last=out[1];
+        assert(last>24576);
+        do {
+            now+=46080;
+            grid(&edit,now,3,1,2,1,pat,0,16,out);
+            if(out[0]==1)break;
+            assert(out[0]==0 && out[1]>=last);
+            last=out[1];
+        } while(edit.pos<edit.period);
+        assert(out[0]==1);
+    }
     puts("4096 independent cycle and track length pairs passed");
     puts("Grid, hash, 1..64 steps, seven scales, swing, wrap and event pixels passed");
 }

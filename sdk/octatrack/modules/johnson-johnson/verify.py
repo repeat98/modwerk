@@ -111,6 +111,15 @@ def check():
         # on the same step, including the program and sweep parameters.
         banks = [trial(knobs(TYPE=k),stream(2,8192)) for k in range(4)]
         gate('Four distinct engines',len({tuple(l) for l,_ in banks})==4)
+        # Loud, centred input must not acquire a DC bias at the signed rails.
+        square = [round((.9 if i%256<128 else -.9)*8388607) for i in range(16384)]
+        for program, bits in enumerate(v.BITS):
+            row = knobs(TYPE=1,VOIC=program,MOVE=0,MIX=127)
+            samples = render(G.Instance(square,knobs=row))[0][-8192:]
+            mean = sum(samples)/len(samples)
+            gate(f'{bits}-bit DECI balanced at high input',
+                 abs(mean)<2 and min(samples)<-3000000 and max(samples)>3000000,
+                 f'mean {mean:.3f} counts')
         for k in range(5):
             fixed=knobs(TYPE=k)
             gate.same('Dry rest '+str(k),trial(fixed,stream(0)),inp)

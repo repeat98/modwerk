@@ -837,12 +837,21 @@ jjbh:
         tst     b
         bne     jjhd
         move    x:(r7+$06),b
+; Quantize magnitude before restoring sign so both rails round alike.
+        abs     a
         move    x:(r7+$05),x0
         add     x0,a
         move    a,x0
         move    x0,a
         move    x:(r7+$04),x0
         and     x0,a
+        move    a1,y1
+        move    x1,a
+        tst     a
+        move    y1,a
+        bpl     jjqp
+        neg     a
+jjqp:
         move    a1,x:(r7+$11)
         bra     jjst
 jjhd:

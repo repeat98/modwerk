@@ -39,9 +39,14 @@ def main():
             cases['high '+str(mode)] = dict(knobs=knobs(DENS=127,MODE=mode,VOIC=6,VARY=127,MIX=127,ENV=41))
         for bank in range(1,5):
             cases['TYPE '+str(bank)]=dict(knobs=knobs(TYPE=bank,VOIC=6,DENS=127,MODE=0,MIX=127,VARY=127,ENV=51))
-        img = asm.image(extra=TABLE,x=stream())
+        # Step 4 at seed 11 chooses SHFT in DICE. Exercise the longer
+        # quiet path, including the 4,096-sample history reset.
+        for bank in (2,4):
+            cases['silent '+str(bank)]=dict(knobs=knobs(TYPE=bank,VOIC=6,DENS=127,MODE=0,MIX=127,VARY=127,ENV=51))
         for name,kw in cases.items():
-            pair = [G.Instance(s,core=j,**kw) for j in (0,1)]
+            silent = name.startswith('silent')
+            img = asm.image(extra=TABLE,x=stream(3 if silent else 2))
+            pair = [G.Instance([0]*len(s) if silent else s,core=j,**kw) for j in (0,1)]
             meters = [G.run(asm,pair,image=img,split=i or None).meter for i in range(16)]
             print(name,'unsplit',meters[0],'peak',max(meters),'split',meters.index(max(meters)),flush=True)
         demo = G.run(asm,stress(88200),dirty=0x5a,guard='0x4000',extra=('-guard-shared',),image=img)
