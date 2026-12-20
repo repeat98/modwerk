@@ -1,5 +1,43 @@
 # Scat Johnson testing
 
+## 0.2.0-experimental
+
+Private FX2 package `43a2150f520991758a51c8a410897aa2b8162199bff0161bceddcdda94bf90f7` built with a budget of 180 executed instructions per sample, 96 state words and 15,870 buffer words. No hardware qualification is inherited from 0.1.4.
+
+`python3 -B verify.py` passed on the assembled code. It compared all six modes with the independent reference, checked STPS 0 and 16 against the corresponding original modes with SWAP 0, and exercised F.STP with 1, 7, 15, 23, 64 and 127 steps. All previous command and audio gates remain in place. The normal mode indices 0, 1 and 2 and the saved value of setup F are unchanged. A new pick uses E.STP, 16 steps. Its timing, VARY and LEN match the original default.
+
+### 20 December 2026 on the Octatrack MKII
+
+The private build above ran over USB on OS 1.40C, development twin c958a69785bc82e2 of 0.8.9. The host code is in 109e7e186. The measurement tools and captures are in eb3147eb4. The first automatic name lookup failed. The live inventory identified Scat as 38, and a pick by that id was confirmed on T1 and T5. On FX2 SETUP, A changed from E.STP to EVEN and FILL, with F changing from STPS to SWAP. T1 kept R.STP at 15 through a change to 39 on T5 in E.STP. Both values held during C01 playback, with no waited entries or skipped tracks. The timed trial rolled back and C02 Part 1 reloaded byte for byte.
+
+The four-track cost run on C01 replaced stock DELAY on T1, T3, T6 and T7. The frame interrupt averaged 43.3% before and at rest and 43.6% in use on T1. The CPU meter rose 0.9 points, its DSP 3.2 points. The longest frames at rest and with one through four instances were 91.7%, 92.0%, 87.7%, 87.3% and 87.9%. Admission on the empty and medium patterns passed without a dropped render or stall. See the JSON records under evidence/.
+
+The host performance run used `python3 -B perf.py` and `npm run perf:audit -- check sdk/octatrack/modules/scat-johnson/evidence/performance.json --stamp`. The worst loop spans 98 words. With setup and splits the peak was 157.6 instructions per sample. Eight synthetic instances under guard produced no stray writes or clobbers. Each instance has 96 state words and reuses the FX2 ring of 15,870 words. The program shares 1,527 words per active core. The private ColdFire payload is 1,348 bytes plus zero BSS.
+
+The first `npm run test:procedure -- scat-johnson` stopped at the release doctor because the catalog, measurements, screen captures and packages named 0.1.4. The new evidence above was measured independently. The owner approved this release with project save and reload, a physical power cycle and personal listening to this update unverified. The earlier listening report was for Dub Johnson. No reboot persistence is claimed.
+
+### USB release package
+
+The target for `npm run test:procedure -- scat-johnson --published` is SHA-256 `b571fa0ed8e6e234f94d1bfdc4b7f10e7fdd9ab24623f0b5ea2473d41f89ff24`. The ABI 9 header adds the program area requirement. All 7,744 bytes after it match the private build above.
+
+On the Octatrack MKII, OS 1.40C, RAM twin c958a69785bc82e2 of 0.8.9, revision 965abc9074f3, `npm run test:procedure -- scat-johnson --published` used package `b571fa0ed8e6e234f94d1bfdc4b7f10e7fdd9ab24623f0b5ea2473d41f89ff24`. The software checks, cost model, self-test, FX2 picks on both cores, 12 Part switches, 60-second soak, price and rollback passed. We omitted the optional emulator and destructive crash testing.
+
+On C02, T1, T2, T3, T5, T6, T7 played together. T4, T8 were refused. Peak CPU was 48.1%, DSP T1–4 43.1% and DSP T5–8 45.9%. These are whole-device readings on a light pattern. On C01, placing one instance on T1 in place of DELAY changed mean frame time by -0.1 percentage points, CPU by -2.4 and its DSP by +2.5. The longest frames at rest and on one to four tracks were 93.6%, 85.6%, 87.6%, 89%, 88.9%. The empty and medium admission trials had no dropped renders or stalls. The inventory and working Part matched the start after rollback.
+
+Both refusal screens showed NO ROOM and FX2 ON T1–4 FULL or FX2 ON T5–8 FULL. T4 and T8 remained on DELAY. The guard showed zero waits and no skipped tracks with six playing. The site builder saved and read back an 8,192-byte card set for release base d1255bc3df8791f4. It was not installed.
+
+#### Edge cases
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| Saved modes | F used to control SWAP | Compare the three original modes to the reference and switch modes on the MKII | Pass. Original indices and SWAP retained. |
+| Step limits | Odd wraps could skip a repeat | Run the assembled DSP at 0, 1, 7, 15, 16, 23, 64 and 127 | Pass. Zero recalls 16. |
+| Track isolation | Changing one track could change the other | Change FX2 on T5 while T1 uses 15 steps on the opposite core | Pass. T5 showed 39, T1 kept 15. |
+| Full core | An extra pick might interrupt the other slots | Try all eight tracks, read the display and the audio guard | Pass. Six slots ran. T4 and T8 refused with FX2 full and retained DELAY. |
+| Recall and removal | A trial can leave settings behind | Switch Parts, run the 1,200-operation soak and compare inventory and working Part after rollback | Pass. All 12 switches and restore passed. |
+| Project and cold start | Settings could change on recall | Save the project, reload and power cycle with the module installed | Not run. Temporary trials only. Owner approved these gaps for this version. |
+| Listening and timing | A different length may feel different under swing | Personal listening to 0.2.0 | Not run. The owner listened to Dub only. |
+
 ## 0.1.4-experimental
 
 **Private timing test, 16 December 2026.** On an Octatrack MKII running OS 1.40C, the repeats stayed in time for a 96-second USB recording at 134 BPM. The owner reported a successful listening test after Keep. The owner approved release of 0.1.4 with the missing hardware checks disclosed.

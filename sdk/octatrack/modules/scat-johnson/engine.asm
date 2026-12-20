@@ -8,7 +8,7 @@
 ; A step is a 1/16 at the project's tempo (tempo24 at r6+$13), re-anchored by
 ; the track's own trigs (the frame record's trig word at r6+$12: bit 15 set in a
 ; trig's frame, which the dispatcher's split starts this call at), so the grid
-; follows the track's swing wherever it trigs. Steps count a 16-step cycle.
+; follows the track's swing wherever it trigs. Steps count a 16-step cycle or the STPS value in the three optional modes.
 ; At every step, when no event plays, a seeded decision (SEED, DENS and MODE:
 ; EVEN spreads DENS of 16 steps, RAND draws each, FILL grows toward the cycle's
 ; end) starts an event: the step that starts it plays dry while the ring
@@ -26,7 +26,7 @@
 ; PLAY, or as the transport runs. The same knobs give the same events every cycle.
 ;
 ; Knobs (value<<16): page 1 SEED r6+0, DENS r6+1, SIZE r6+2 (0-5), LEN r6+3
-; (0-7), GATE r6+4, MIX r6+5; page 2 MODE slot 6 (r6+$c bits 16-23, 0-2),
+; (0-7), GATE r6+4, MIX r6+5; page 2 MODE slot 6 (r6+$c bits 16-23, 0-5),
 ; VARY slot 7 (bits 8-15), PTCH slot 8 (r6+$d), REV slot 9, FILT slot 10
 ; (r6+$e), SWAP slot 11.
 ;
@@ -158,11 +158,11 @@ proc:
         move    #>$7fffff,y1
         tge     y1,a
         move    a1,x:(r7+$2f)
-; MODE slot 6 (at most 2), VARY slot 7
+; MODE slot 6 (at most 5), VARY slot 7
         move    x:(r6+$c),a
         and     #>$7f0000,a
         asr     #$10,a,a
-        move    #>$2,x0
+        move    #>$5,x0
         cmp     x0,a
         tgt     x0,a
         move    a1,x:(r7+$30)
@@ -271,6 +271,23 @@ sjrc:
         clr     a
         move    a,x:(r7+$39)
 sjrn:
+; The subdivision scratch is dead now. Keep the last step index there.
+; Original modes have 16 positions and SWAP. In E.STP/R.STP/F.STP the
+; same knob selects the period (0 recalls 16) and the slice is always fresh.
+        move    #>15,x0
+        move    x0,x:(r7+$5d)
+        move    x:(r7+$30),a
+        sub     #>$3,a
+        bmi     sjcy
+        move    a1,x:(r7+$30)
+        move    x:(r7+$35),a
+        clr     b
+        move    b,x:(r7+$35)
+        tst     a
+        beq     sjcy
+        sub     #>$1,a
+        move    a1,x:(r7+$5d)
+sjcy:
 ; a capture that reached its limit freezes the writer
         move    x:(r7+$0f),a
         tst     a
@@ -308,7 +325,7 @@ sjfz:
         beq     sjs1
         bsr     sjee
 sjs1:
-        move    #>15,x0
+        move    x:(r7+$5d),x0
         move    x0,x:(r7+$09)
 sjss:
 ; the transport, from the base's stream (ot_dsp_effects, stream.s): word 1 of the slot's record at
@@ -350,7 +367,7 @@ sjx0:
         beq     sjxb
         bsr     sjee
 sjxb:
-        move    #>15,x0
+        move    x:(r7+$5d),x0
         move    x0,x:(r7+$09)
         move    #>$1,x0
         move    x0,x:(r7+$37)
@@ -383,7 +400,7 @@ sjxd:
         move    a,x:(r7+$06)
         move    a,x:(r7+$39)
         move    a,x:(r7+$08)
-        move    #>15,x0
+        move    x:(r7+$5d),x0
         move    x0,x:(r7+$09)
         move    #>$1,x0
         move    x0,x:(r7+$37)
@@ -500,7 +517,10 @@ sjtb:
         beq     sjgt
         move    x:(r7+$09),a
         add     #>$1,a
-        and     #>$f,a
+        move    x:(r7+$5d),x0
+        cmp     x0,a
+        move    #>$0,x0
+        tgt     x0,a
         move    a1,x:(r7+$09)
         move    #>$1,x0
         move    x0,x:(r7+$5f)
@@ -844,25 +864,28 @@ sjd1:
         cmp     x0,a
         bge     sjdx
         bra     sjdo
-; FILL: the chance grows toward the cycle's end, DENS (step + 1) / 8
+; FILL: h < min(127, floor(2*density*(position+1)/steps)).
+; Compare integer products so a different cycle length costs no division.
 sjd2:
+        move    x:(r7+$58),a
+        and     #>$7f,a
+        move    #>127,x0
+        cmp     x0,a
+        bge     sjdx
+        add     #>$1,a
+        move    a1,x0
+        move    x:(r7+$5d),b
+        add     #>$1,b
+        move    b1,y1
+        mpy     x0,y1,b
         move    x:(r7+$09),a
         add     #>$1,a
         move    a1,x0
         move    x:(r7+$2b),y1
         mpy     x0,y1,a
-        asr     #1,a,a
-        move    a0,x0
-        move    x0,a
-        asr     #3,a,a
-        move    #>$7f,x0
-        cmp     x0,a
-        tgt     x0,a
-        move    a1,x0
-        move    x:(r7+$58),a
-        and     #>$7f,a
-        cmp     x0,a
-        bge     sjdx
+        asl     #1,a,a
+        cmp     b,a
+        blt     sjdx
 ; the event: LEN steps of units
 sjdo:
         move    x:(r7+$58),x0

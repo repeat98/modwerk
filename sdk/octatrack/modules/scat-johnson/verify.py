@@ -113,6 +113,18 @@ def main():
         for m, mname in enumerate(R.MODE_NAMES):
             meters[mname] = same(f"2 {mname} at a dense setting, 120 BPM", G.Instance(tl, nl, knobs=knobs(dense, mode=m)),
                                  **words(120)).meter
+        # A step mode with STPS 0/16 must sound exactly like its original
+        # counterpart without SWAP. Exercise loops shorter than LEN as well.
+        for mode in range(3):
+            old = knobs(dense, mode=mode, swap=0)
+            expected = G.run(asm, [G.Instance(tl, nl, knobs=old)], pwords=words(120)["pwords"]).outputs[0]
+            for length in (0, 16):
+                row = knobs(old, mode=mode+3, swap=length)
+                result = G.run(asm, [G.Instance(tl, nl, knobs=row)], pwords=words(120)["pwords"])
+                gate.same(f"STPS {length} matches {R.MODE_NAMES[mode]} with SWAP 0", result.outputs[0], expected)
+        for length in (1, 7, 15, 23, 64, 127):
+            row = knobs(dense, mode=5, swap=length, dens=52, len=0, size=0)
+            same(f"F.STP {length} steps, 300 BPM", G.Instance(tl, nr, knobs=row), **words(300))
         for bpm in (90, 120, 174):
             same(f"2 the defaults at {bpm} BPM", G.Instance(nl, nr, knobs=R.DEFAULTS), **words(bpm))
         for s, sname in enumerate(R.SIZE_LABELS):

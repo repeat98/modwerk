@@ -1,13 +1,13 @@
 {
   "kind": "owner-approved-update",
   "id": "scat-johnson",
-  "version": "0.1.4-experimental",
+  "version": "0.2.0-experimental",
   "approvedBy": "repeat98",
-  "approvedOn": "2026-12-16",
+  "approvedOn": "2026-12-20",
   "waived": [
     "current-build-hardware"
   ],
-  "sourceSha256": "4b285aad663f9bc6faa318b68703b7cdff03a022f963b68ce0eade528be6b86f",
-  "ownerStatement": "Yes, release 0.1.4 with the missing checks disclosed",
-  "reason": "The owner approved this version after listening. On the Octatrack MKII, the private build 35690729 held time at 134 BPM. Package dc38e26a has the identical runtime payload and passed the CPU, instance curve and admission checks on that MKII. The scripted pass, soak, isolation with different settings, Part and project recall with the effect installed, and a cold restart after Keep are unverified on this version. The owner waived the outstanding hardware checks for 0.1.4 only."
+  "sourceSha256": "e80cd3f3fe41b15e4fe113858a0324edfb1e1fb5de08a26cb07924bb93c6a859",
+  "ownerStatement": "Approve both experimental releases with those gaps disclosed",
+  "reason": "The owner approved this experimental version subject to passing automated checks. Project save and reload and a physical restart with the module installed remain unverified. The MKII showed independent STPS settings on T1 and T5 and retained the original SWAP modes. The cost and admission measurements are in evidence/. The developer has not reported listening to this update."
 }
