@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "module": "motif",
+  "version": "0.1.3-experimental",
+  "sourceSha256": "dbb5c76b634be2f68fc1cd480a35ccef51006dac1ac5a4270df5129b4662f678",
+  "kind": "coldfire",
+  "cycles": {
+    "unit": "cycles/event",
+    "static": 14597312,
+    "measured": 329367,
+    "budget": 26600000,
+    "method": "MKII c958a697, 64 active steps, SHUF and VAR 127, peak 163445 ticks at 132 MHz across the edit runs, scaled to 266 MHz and rounded up. Development callback timer before redraw. Padded instruction estimate and 100 ms UI target explained in TESTING.md."
+  },
+  "load": {
+    "frameUs": 362.8,
+    "stockLongestUs": 237.634,
+    "moduleLongestUs": 227.476,
+    "stockIdlePercent": 53.15,
+    "moduleIdlePercent": 53.14,
+    "method": "MKII 0.8.9 twin c958a697, C02, same written MIDI notes. Baseline is the development base with no modules, playing the phrase on ARP. Motif alone with seed edits during playback. Maxima from guard as a share of 362.8 us, idle from 100 minus the mean of the stats CPU readings during each flood. See TESTING.md."
+  },
+  "stress": {
+    "floodMessagesPerSecond": 1024,
+    "clockBpm": 250,
+    "seconds": 13,
+    "stuckNotes": 0,
+    "hangs": 0,
+    "dropped": 0,
+    "droppedExplanation": "3 runs on the MKII. Each sent 13,312 channel 16 note and CC messages and 1,300 clock pulses, with STOP, Part 2, Part 1 and PLAY. All host writes completed, 144 generator callbacks counted, 335 channel 1 note-ons matched by offs, no skipped renders or health errors. Drops count observed send failures. The unit exposes no per-message input acknowledgement and Motif consumes no MIDI."
+  }
+}

@@ -97,7 +97,7 @@ export function DigiModCard({ mod, selected, statistics, compared, canCompare, o
 // All machines: every mod in one library, grouped by machine. Adding a mod puts it in that machine's configuration.
 type AllMachinesLibraryProps = {
   query: string
-  onBrowse?: (browse: CatalogBrowse) => void
+  onBrowse?: (browse: Omit<CatalogBrowse, 'route'>) => void
   machinePicker?: ReactNode | ((summary: string) => ReactNode)
   category?: ModuleCategory
   octatrackModules: readonly FirmwareModule[]
@@ -181,7 +181,6 @@ export function MachineLibrary({ device, query, category, octatrackModules, octa
   const mobile = useMobileWorkspace()
   function browseResults() {
     onBrowse?.({
-      route: !device ? 'all' + (category ? '/' + category : '') : deviceHref(device.id, category ?? '').slice(1),
       query, family: libraryFamily, sort,
       ids: [...(!device || device.id === 'octatrack' ? octatrack.map(module => module.id) : []), ...digiGroups.flatMap(group => group.mods.map(mod => group.id + '-' + mod.id)), ...zoomGroups.flatMap(group => group.effects.map(effect => group.device.id + '-' + effect.id))],
     })
@@ -222,7 +221,7 @@ export function MachineLibrary({ device, query, category, octatrackModules, octa
       {[term, libraryFamily !== 'all', liveOnly].filter(Boolean).length > 1 && onClearSearch && <button type="button" className="filter-clear-all" onClick={() => clearFilter(onClearSearch)}>Clear filters</button>}
     </div>}
     {(!device || device.id === 'octatrack') && Object.values(octatrackBlocks ?? {}).some(block => block.kind === 'limit') && <p className="library-limit-note" role="status"><Icon name="lock" size={16} /><span>{LIMIT_REACHED}</span></p>}
-    {shownGroups.map(group => <section key={group.device.id} className={'machine-section' + (onlyGroup ? ' is-only-group' : '')} aria-labelledby={!device ? 'machine-' + group.device.id : undefined}>
+    {shownGroups.map(group => <section key={group.device.id} data-machine={group.device.id} className={'machine-section' + (onlyGroup ? ' is-only-group' : '')} aria-labelledby={!device ? 'machine-' + group.device.id : undefined}>
       {!device && <div className="library-subheading"><span id={'machine-' + group.device.id}>{group.device.name} <span className="subtle">· {group.count} {group.count === 1 ? 'module' : 'modules'}{group.device.status === 'preview' ? ' · preview' : ''}</span></span><div className="machine-library-actions"><a className="text-button" href={deviceHref(group.device.id)}>Open {group.device.name} library <Icon name="arrow" size={13} /></a>{group.device.family === 'zoom' && isZoomSetDevice(group.device.id) && <a className="button button-primary" href={zoomHubHref(group.device.id)}><Icon name="sliders" size={16}/>Your {group.device.name}</a>}{group.device.id !== 'octatrack' && group.device.family !== 'zoom' && canOpenBuild(group.device.id) && (betaJoin(group.device) ? <BuildButton join {...betaJoin(group.device)} /> : <a className="button button-primary" href={deviceHref(group.device.id,'configuration')} aria-label={(paused ? 'Open module set for ' : mobile ? 'Open configuration for ' : 'Build firmware for ') + group.device.name}><Icon name="sliders" size={16}/>{paused ? 'Open module set' : mobile ? 'Open configuration' : 'Build firmware'}</a>)}</div></div>}
       <div className="module-grid">{group.cards}</div>
     </section>)}

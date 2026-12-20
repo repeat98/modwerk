@@ -8,3 +8,24 @@ window.addEventListener('error', event => {
     document.documentElement.classList.remove('app-js')
   }
 }, true)
+
+// Hash links use the same HTML as the note. Start fetching the interface before React
+// loads, but leave the note and its companion pages light until the visitor heads in.
+if (window.self === window.top) {
+  const hints = document.head?.querySelector('template#workspace-preload')
+  if (hints) {
+    const tab = window.location.hash.slice(1).split('/')[0]
+    if (tab && !['hiatus', 'restore', 'modding-guidelines', 'octabam'].includes(tab)) {
+      document.head.append(hints.content)
+    } else {
+      const prepare = event => {
+        if (!event.target.closest?.('a[href="#overview"]')) return
+        document.removeEventListener('pointerover', prepare)
+        document.removeEventListener('focusin', prepare)
+        document.head.append(hints.content)
+      }
+      document.addEventListener('pointerover', prepare)
+      document.addEventListener('focusin', prepare)
+    }
+  }
+}

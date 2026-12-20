@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { newConfiguration } from '../config/workspace'
 import { recordSync } from '../config/octatrack-progress'
-import { moduleSetReview, moduleUpdates } from '../engine/elekloader/module-set'
+import { moduleSetReview } from '../engine/elekloader/module-set'
 import type { LinkState, OctatrackLink } from '../engine/elekloader/octatrack-link'
 import type { DiagnosticReading } from '../community/octatrack-diagnostics-contract'
 import { OctatrackHub, type HubView } from './OctatrackHub'
@@ -16,7 +16,7 @@ import { MODULES } from '../catalog/modules'
 import { sha } from '../engine/elektron/bytes.ts'
 
 vi.mock('./OctatrackDiagnostics', () => ({ OctatrackDiagnosticsSettings: () => null }))
-vi.mock('../engine/elekloader/module-set', async original => ({ ...await original<typeof import('../engine/elekloader/module-set')>(), moduleSetReview: vi.fn(), moduleUpdates: vi.fn(() => []) }))
+vi.mock('../engine/elekloader/module-set', async original => ({ ...await original<typeof import('../engine/elekloader/module-set')>(), moduleSetReview: vi.fn() }))
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); sessionStorage.clear(); localStorage.clear() })
 
 const ready: LinkState = { status: 'ready', identity: { canSubmit: true, base: baseBinding.identity, model: 'OCTATRACK MKII' } }
@@ -285,15 +285,13 @@ describe('the sidebar Octatrack step', () => {
     await render(ready)
     expect(container.querySelector('.instrument-action')).toBeNull()
   })
-  it('names the module updates beside any step, from what the unit last showed', async () => {
-    vi.mocked(moduleUpdates).mockReturnValue(['synth', 'vector'])
-    await act(() => root.render(createElement(OctatrackSidebarStatus, { link: unit({ status: 'busy' }), onInstall: vi.fn() })))
-    expect([...container.querySelectorAll('.instrument-action')].map(item => item.textContent)).toEqual(['Try connecting again', '2 module updates'])
-    expect(container.querySelector('a.instrument-action')?.getAttribute('href')).toBe('#octatrack/set')
-    vi.mocked(moduleUpdates).mockReturnValue(['synth'])
-    await act(() => root.render(createElement(OctatrackSidebarStatus, { link: unit(ready), onInstall: vi.fn(), inventory: { moduleIds: ['synth'], removedStockFx: [] } })))
-    expect(vi.mocked(moduleUpdates)).toHaveBeenLastCalledWith({ moduleIds: ['synth'], removedStockFx: [] })
-    expect(container.querySelector('a.instrument-action')?.textContent).toBe('FM Synth update')
+  it('keeps retry as the only step even with updates cached by a previous version', async () => {
+    localStorage.setItem('modwerk.octatrack.last-seen', JSON.stringify({ old: { moduleIds: ['everb'], outdated: ['everb'], at: '2026-12-19' } }))
+    const retry = vi.fn(), link = Object.assign(unit({ status: 'busy' }), { retry })
+    await act(() => root.render(createElement(OctatrackSidebarStatus, { link, onInstall: vi.fn() })))
+    expect(container.textContent).toBe('Try connecting again')
+    await act(() => container.querySelector('button')!.click())
+    expect(retry).toHaveBeenCalledOnce()
   })
 })
 

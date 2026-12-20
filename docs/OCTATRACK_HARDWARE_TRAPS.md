@@ -583,9 +583,9 @@ stay in the battery copy, and a RELOAD of a save
 that holds the value brings it back for the next power-up (#2201). From base
 0.8.2 the base runs those checks first and keeps their fixes, as a bank file
 load does (`diag.c` `modwerk_boot_restore`); more than 64 fixes is still
-refused; a start that fixed anything logs a RESTORE incident. A module whose Part bytes stock would fix must still be kept from the
-validator by the base before it is installed (beta findings 24, Analog BD,
-and 47, Sidechain's KEY, KFLT and KGN in COMPRESSOR's slots 8-11). The validator also caps stock fields, holds XVOL at 127 and
+refused; a start that fixed anything logs a RESTORE incident. A machine whose Part bytes stock would fix needs the base's
+`known[]` (beta findings 24, 47); a module that widens a stock check needs
+`modset.c` `bounds()` (Trig Mute, RLEN PLEN). The validator caps stock fields, holds XVOL at 127,
 runs on every bank read
 ([register](../sdk/octabam/docs/remixer/FAILURE_MODES.md#the-part-validator-caps-stock-fields-and-runs-on-every-bank-read)).
 To test, RAM-boot with the module set up in a scratch bank, or in ot_emu poke

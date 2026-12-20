@@ -3,6 +3,9 @@ import type { ZoomLink } from '../engine/zoom/zoom-link'
 import { ZOOM_BASE, isUpdateMode, type MidistompLoad, type ZoomIdentity } from '../engine/zoom/zoom-protocol'
 import { percent } from '../config/octatrack-load'
 import { LoadChart, Meter } from './OctatrackLoad'
+import { LoadWidget } from './LoadWidget'
+import { zoomHubHref } from '../devices/zoom-hub-route'
+import type { DeviceProfile } from '../devices/registry'
 import './octatrack-load.css'
 
 const INTERVAL = 2000, HISTORY = 150
@@ -10,8 +13,7 @@ type Point = { at: number; reading: MidistompLoad | null }
 const SERIES: { key: 'cpu' | 'audio'; title: string; className: string }[] = [{ key: 'cpu', title: 'CPU', className: 'load-cpu' }, { key: 'audio', title: 'Effects', className: 'load-core1' }]
 
 /** The base's load every two seconds while `active`. A reading whose window (0.74 s) hasn't moved is a gap: the
- * pedal's timing isn't running. shortcut: kept while the pedal page is open, not on other pages as the Octatrack's;
- * record it app-wide when someone needs the history across pages. */
+ * pedal's timing isn't running. The widget and Status take turns, never polling together. */
 function useZoomLoad(link: ZoomLink | null, active: boolean) {
   const [state, setState] = useState<{ points: Point[]; now: number; unsupported: boolean }>({ points: [], now: 0, unsupported: false })
   useEffect(() => {
@@ -27,13 +29,25 @@ function useZoomLoad(link: ZoomLink | null, active: boolean) {
         answered ||= !!value
         if (value) window = value.window
         setState(s => ({ points: [...s.points, { at: Date.now(), reading: fresh }].slice(-HISTORY), now: Date.now(), unsupported: false }))
-      }
+      } else setState(s => ({ ...s, now: Date.now() }))
       timer = setTimeout(() => void read(), INTERVAL)
     }
     void read()
     return () => { live = false; clearTimeout(timer) }
   }, [link, active])
   return { ...state, clear: () => setState(s => ({ ...s, points: [] })) }
+}
+
+/** Only mounted away from the pedal page, and only for a connected MIDISTOMP. */
+export function ZoomLoadWidget({ link, device }: { link: ZoomLink; device: DeviceProfile }) {
+  const { points, now, unsupported } = useZoomLoad(link, !isUpdateMode(link.getState().identity))
+  const last = points.at(-1), latest = last && now - last.at <= 6000 ? last.reading : null
+  if (unsupported || !last) return null
+  return <LoadWidget name={device.name} href={zoomHubHref(device.id)} items={[
+    { title: 'CPU', value: latest?.cpu },
+    { title: 'Effects', value: latest?.audio },
+    { title: 'Patch DSP', value: latest?.dsp, maximum: 3000 },
+  ]} />
 }
 
 /** Why there is no load to show, or undefined when it can be read. */

@@ -156,6 +156,8 @@ uint32_t modwerk_fxmap_generation(void);
 void modwerk_fxmap_assign(unsigned id, uint32_t module, unsigned layout, const char *name);
 void modwerk_fxmap_name(unsigned id, char *out);
 uint32_t modwerk_fxmap_named(unsigned id);
+int modwerk_fxmap_guessed(unsigned id);               /* fxmap.c: the catalogue's module, not the project's */
+void modwerk_fxmap_unknown(unsigned id, char *out);   /* fxmap.c: "UNKNOWN FX 6" */
 int modwerk_fxmap_loading(void);
 extern volatile uint32_t modwerk_fxmap_read, modwerk_fxmap_written;
 extern volatile uint32_t modwerk_modset_generation, modwerk_modset_count, modwerk_modset_result; /* modset.c */
@@ -661,6 +663,7 @@ static int rebind_tick(void) /* 1: the handles follow the map's current generati
 }
 /* The module effects the current bank names: what each track runs, and its four Parts, working and saved.
  * Other banks stay on the card. A bit per effect id, for an update to warn before removing one. */
+uint32_t modwerk_dsp_owner(unsigned id) { return id < MODWERK_FX_IDS ? owner[id] : 0u; } /* fxmap.c's save */
 fx_set modwerk_dsp_used(void)
 {
     fx_set used = {{0}};
@@ -795,14 +798,15 @@ int modwerk_dsp_missing_tick(int following, unsigned track, char *text)
         return 1;
     }
     for (unsigned i = 0; i < 8u; ++i) text[i] = "MISSING "[i];
-    modwerk_fxmap_name(k, text + 8);
+    if (modwerk_fxmap_guessed(k)) modwerk_fxmap_unknown(k, text + 8);
+    else modwerk_fxmap_name(k, text + 8);
     for (char *c = text + 8; *c; ++c) if (*c >= 'a' && *c <= 'z') *c = (char)(*c - 32); /* the popup sizes capitals only */
     if (!text[8]) for (unsigned i = 0; i < 15u; ++i) text[i] = "MODULE MISSING"[i];
     return 1;
 }
 /* MISSING (ep0.c, status.c): the modules the project names, in any bank, that no installed module answers for:
  * "MWM" and a count, then per handle 24 bytes: the handle, 0, the layout (big-endian), the module id
- * (big-endian) and the name (16 bytes). Entries `first` on, at most `most` of them: ep0.c's pages of
+ * (big-endian; 0 where the project recorded no module) and the name (16 bytes). Entries `first` on, at most `most` of them: ep0.c's pages of
  * MODWERK_MISSING_PAGE are 4 + 24 x count bytes, never a whole number of 64-byte packets. */
 int modwerk_fxmap_describe(unsigned id, uint32_t *module, uint16_t *layout, char *name);
 unsigned modwerk_dsp_missing_list(uint8_t *out, unsigned first, unsigned most)
@@ -815,6 +819,8 @@ unsigned modwerk_dsp_missing_list(uint8_t *out, unsigned first, unsigned most)
         char name[16];
         if (!fx_in(used, k) || !modwerk_fxmap_describe(k, &module, &layout, name) || owner[k] == module) continue;
         if (seen++ < first) continue;
+        /* A guess is no module to add (the site offers what it names): unless it is installed and switched off. */
+        if (modwerk_fxmap_guessed(k) && !modwerk_modset_is_off(module)) module = 0, layout = 0, modwerk_fxmap_unknown(k, name);
         uint8_t *e = out + 4u + 24u * n++;
         e[0] = (uint8_t)k, e[1] = 0, e[2] = (uint8_t)(layout >> 8), e[3] = (uint8_t)layout;
         for (unsigned i = 0; i < 4u; ++i) e[4 + i] = (uint8_t)(module >> (24 - 8 * i));
