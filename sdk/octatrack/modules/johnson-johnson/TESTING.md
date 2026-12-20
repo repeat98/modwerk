@@ -23,6 +23,8 @@ Run `python3 -B test_dice.py`, `python3 -B verify.py` and `python3 -B perf.py` f
 | Other sounds | 224 stereo comparisons to 0.1.0 matched exactly across the four direct types, all seven programs, four phases and both cores with different depths and splits. The original DICE assignment and all 49,920 placement checks passed. |
 | Musical comparison | Original preview loop, same gain and a synthetic 120 BPM timeline. In repeats of the isolated DICE decimation pick, P5 at MOVE 76 cut the biggest sample jump from 0.531 to 0.269, P6 at MOVE 102 from 0.496 to 0.161. This is a host render. |
 
+Another comparison took 84 windows of 4,096 samples from the preview loop at seed 11, EVEN, DENS and MIX 127, step 14. With NumPy default_rng(108), each window drew a phase from 0 to 32,767, a random start in the two-second bar, gain from 0.12, 0.25, 0.5 or 1, then MOVE, BEND and VARY from 0 to 127. Program cycled through all seven and split position through 1 to 15. The median largest single-sample jump fell from 0.118 to 0.045 of full scale. Of the 72 previously audible windows, 57 had a smaller maximum jump and 15 stayed level. The remaining 12 were silent on the old version and audible on the new one. The two cores agreed on every window with no guard or register failures.
+
 ### Audio checks
 
 The updated [preview](media/audio-preview.json) uses the same original two-second loop and the current DSP. The two DICE bars at 18 and 20 seconds changed. At 192 kbit/s the decoded MP3 peaked at −3.35 dBFS with no clipped samples.
@@ -38,6 +40,42 @@ The host measured a peak of 247.3 instructions per sample in DICE choosing SHFT 
 The 1,103 code words include loops of 122, 14 and 281, a dry mixer of 18 and an interpolation helper of 20. The largest loop with the mixer and two interpolations spans 339. The 54-word decimator arm excludes the longer FM and SHFT paths, so at least 52 words are mutually exclusive. This leaves 287 per sample. The other 648 words plus two hashes, three coefficient lookups, 32 init writes and two clears fit in 800 per call. This gives 16 × 287 + 2 × 800 = 6,192 per split block, 49,536 of 49,920 for eight on a core. This conservative model excludes stalls.
 
 Each DSP core shares 1,103 + 1,069 = 2,172 program words, 6,516 bytes. Both together, the unchanged 9,268 byte ColdFire image, 304 bytes of stack allowance and 32 X words per insert across eight inserts total 23,372 bytes. No Y delay line. The input history reuses private X state. The controller and tables are unchanged.
+
+### Release tests on the Octatrack
+
+On 20 December 2026 the MKII ran OS 1.40C, Modwerk 0.8.10 development base `d324c269b61c1a20` in RAM. The procedure used clean revision `e2896d1b53a1eceb7215887ea50b77f94085d494` and the public package `038341ce` above. A separate `npm run octatrack:module-packages -- --check` rebuilt the same bytes. The old project settings still address the same 12 parameters in both slots. No change to persistent storage or the seed map. The intentional sound correction is limited to the decimated hits in DICE.
+
+| Step | Result |
+| --- | --- |
+| 1–4 | Procedure doctor, 88 active Octatrack modules, all 3,828 pairs and the full set, package identity and the cost model passed. |
+| 5 | Optional rehearsal omitted. Separate UI rehearsal on the same MAIN image and package using the MKII emulator without DSP audio. The four published captures were taken on hardware. The emulator with DSP did not acknowledge the upload. The UI session closed before its rollback was confirmed. Neither run counts as hardware evidence. |
+| 6 | Left the modified Part on E01 intact and tested on the clean C02 Part 1. Stopped, T4 focused, T1, T5 and T6 muted. |
+| 7 | The self-test passed, 1/1 intact and running. T1 and T5 FX2 were admitted in 172 and 114 ms. With the effect on all eight tracks, CPU reached 58.7% and the DSP peaks were 59.8% and 62.3%. All 12 Part switches ran their expected effects within three seconds. The inventory matched after rollback. |
+| 8 | Seed 708807225. The soak passed 1,200 operations in 62 seconds with a CPU peak of 52.4%. No MIDI program change was observed on channel 11. |
+| 9 | Replacing DELAY on T1 FX2 on C01 added 0.7 points to the mean frame interrupt. The CPU meter was 1 point lower. With no active instance the changes were 0 and +0.2. The longest frames at 0–4 instances measured 89.2%, 89.6%, 92.3%, 91.1% and 92.5%. Empty and medium admission reached 77.0% and 91.2% with zero drops or stalls. See the [price](evidence/cpu-price.json) and [frame cost](evidence/frame-cost.json). |
+| 10 | Back on C02 with the saved Part bytes, mutes, T4 focus and initial development inventory. Steps 1–10 took 504 seconds. |
+| 11 | A separate timed panel trial tested both slots on T2 and T7. The hardware screenshots in the gallery show the T2 pages. See below. |
+| 12 | No fresh listening verdict on this version. The author's previous hands-on report describes an earlier build. |
+
+| Case | Risk | How run | Result |
+| --- | --- | --- | --- |
+| Different cycle lengths | Cross-talk between slots | T2 FX1 GIBR with negative ENV and 15 steps, FX2 DICE with 64 | Both playheads and lengths visible separately. |
+| Harsh settings | Lost hits, overload or state leakage | Turn P7 through P4 on T2 FX2, raise MOVE, DENS and MIX to their maxima, change MODE, BEND, GATE and VARY. Play P5 and P6 again. | The controls and grid tracked the edits. No skipped render. The signal comparisons above are offline. |
+| Live TYPE edit on the other core | A long hold persists | T7 FX1 DICE with a different seed, FX2 8BIT at maximum HOLD into DICE P6 during playback | Both T2 slots retained their programs, settings and grid lengths. |
+| Pattern change | Missing slots or skipped renders | Play all four inserts on C01, return to C02 | All four selections held. Longest frame observed 92.2%, no skips. The first cumulative late-entry read showed two waits. Subsequent windows read zero, including the live TYPE change. |
+| Audio capture | Clicks, skipped blocks | Try a four-second MAIN and CUE USB capture | The recorder reported Octatrack not found. Hardware audio, timing by ear, scene sound and recording are unverified. |
+
+The timed 183-second panel test logged 4,274 cumulative USB refusals and no new crash, stall, freeze or skipped track. After rollback C02 Part 1 matched the saved copy.
+
+### Saved install and removal
+
+```sh
+npm run device:qualify -- --writes-ok --testing-entry run.md public/octatrack-modules/johnson-johnson/0.1.1-experimental.mwrm
+```
+
+The same MKII, base and package passed. T1 and T5 FX2 were admitted in 172 and 115 ms. Their peaks were 41.9% and 46.1%. All eight playing reached 62.3% CPU with DSP peaks of 65.2% and 67.3%. All 12 Part switches ran the expected effects within three seconds. Uninstall passed, leaving the development inventory and saved set empty.
+
+The scratch Part was clean after reload. We returned to E01 and compared all four working and saved Part digests, the selected Part, track and mute settings to the starting record. They matched, including the unsaved edits. After returning to the 0.8.10 release base `0541c8f4461502ac` in RAM, the 23 backed-up modules were restored in order. The base, whole-set digest and every handle matched the start. The unit reported 23 saved, 23 live and nothing missing. No project save and reload, hardware reboot with the patch installed, forced crash or physical listening verdict.
 
 ---
 
