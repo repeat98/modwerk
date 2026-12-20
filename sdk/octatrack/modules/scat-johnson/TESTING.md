@@ -1,5 +1,13 @@
 # Scat Johnson testing
 
+## 0.2.0-experimental
+
+Private FX2 package `43a2150f520991758a51c8a410897aa2b8162199bff0161bceddcdda94bf90f7` built with a budget of 180 executed instructions per sample, 96 state words and 15,870 buffer words. No hardware qualification is inherited from 0.1.4.
+
+`python3 -B verify.py` passed on the assembled code. It compared all six modes with the independent reference, checked STPS 0 and 16 against the corresponding original modes with SWAP 0, and exercised F.STP with 1, 7, 15, 23, 64 and 127 steps. All previous command and audio gates remain in place. The normal mode indices 0, 1 and 2 and the saved value of setup F are unchanged. A new pick uses E.STP, 16 steps. Its timing, VARY and LEN match the original default.
+
+Hardware, the mode labels, switching modes on saved Parts, the setup screenshot and listening are pending on this build. No Keep or power cycle. Check timing, CPU, aliasing and the release package again before publishing.
+
 ## 0.1.4-experimental
 
 **Private timing test, 16 December 2026.** On an Octatrack MKII running OS 1.40C, the repeats stayed in time for a 96-second USB recording at 134 BPM. The owner reported a successful listening test after Keep. The owner approved release of 0.1.4 with the missing hardware checks disclosed.

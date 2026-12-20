@@ -2,29 +2,35 @@
 
 ## Overview
 
-Scat Johnson plays seeded 16-step cycles of repeats on the track's own audio, held in about a third of a second of it. The tempo gives a 1/16-step grid, snapped to the track's trigs, and every 16 steps form a cycle. At each step MODE and DENS decide whether a repeat starts: EVEN spreads them like a Euclidean rhythm, RAND throws them, FILL leans them towards the end of the cycle. A repeat plays the last SIZE of the track again and again for LEN steps; each pass draws seeded cards that may pitch it (PTCH), reverse it (REV), close a filter on it (FILT), shorten its gate (GATE, VARY) or swap in an older slice (SWAP). SEED picks the pattern, so the same seed always plays the same, and MIX blends the repeats with the dry track. STOP ends a repeat, and PLAY starts the cycle from its first step every time. Swing and the pattern's own step position wait for the base step clock.
+Scat Johnson plays seeded cycles of repeats on the track's own audio, held in about a third of a second of it. The tempo gives a 1/16-step grid, snapped to the track's trigs, and STPS sets how many steps form a cycle. At each step MODE and DENS decide whether a repeat starts: EVEN spreads them like a Euclidean rhythm, RAND throws them, FILL leans them towards the end of the cycle. A repeat plays the last SIZE of the track again and again for LEN steps; each pass draws seeded cards that may pitch it (PTCH), reverse it (REV), close a filter on it (FILT), shorten its gate (GATE, VARY) or swap in an older slice (SWAP). SEED picks the pattern, so the same seed always plays the same, and MIX blends the repeats with the dry track. STOP ends a repeat, and PLAY starts the cycle from its first step every time. Swing and the pattern's own step position wait for the base step clock.
 
 - Slices of 1/64 to 1/4 note, repeated for 1 to 16 steps: bigger, more musical pieces than a stutter
-- Three pattern modes, EVEN, RAND and FILL, over a seeded 16-step cycle; SEED gives 128 patterns per setting
+- Three placement styles, each with a choice of STPS or SWAP; SEED gives 128 patterns per setting
 - Seeded cards per repeat: octave, fifth and fourth pitch shifts, reversals, a filter that closes rung by rung, shorter gates, older slices
 - The grid follows the tempo and snaps to the track's trigs. DENS 0 or MIX 0 leaves the track untouched
 - Light: about 150 DSP instructions a sample at worst, well under SPRING REV
+
+## An independent cycle
+
+On a fresh instance, hold FUNC and press FX2. A selects E.STP (even), R.STP (random) or F.STP (fill). Turn F to set STPS. Try R.STP at 15 steps against a 16-step track. The same choices return one step earlier on each pass. LEN on the main page still sets how long one repeat lasts. VARY still shapes the individual passes. An active repeat can extend across the cycle boundary.
+
+STPS starts at 16. Values 1–127 count steps directly, and 0 recalls 16. The original modes EVEN, RAND and FILL still run for 16 steps with SWAP on F. A saved Part with one of those modes keeps its original sound. Switching between mode groups reuses the value of F, so check that knob when switching.
 
 ## Controls
 
 Main page (FX2): SEED (the pattern), DENS (how many steps start a repeat), SIZE (1/64 to 1/4 note; the ring holds about 0.36 s, so a 1/4 slice is cut short below about 167 BPM, a 1/8 below about 84 BPM), LEN (1 to 16 steps, at least two slices), GATE (how much of a repeat sounds), MIX.
 
-Setup page (FUNC + FX2): MODE (EVEN, RAND, FILL), VARY (how far the cards stray), PTCH (bipolar: a fourth or an octave down, a fifth or an octave up, more the further out), REV, FILT (bipolar: low-pass or high-pass closing repeat by repeat), SWAP (older slices; none at SIZE 1/4).
+Setup page (FUNC + FX2): MODE (E.STP, R.STP, F.STP or EVEN, RAND, FILL), VARY (how far the cards stray), PTCH (bipolar: a fourth or an octave down, a fifth or an octave up, more the further out), REV, FILT (bipolar: low-pass or high-pass closing repeat by repeat), STPS (cycle length) or SWAP (older slices in the original modes, none at SIZE 1/4).
 
 ## Usage
 
-Select a track, hold FUNC and press FX2, turn LEVEL to SCAT JOHNSON and press YES. Press FX2 for SEED, DENS, SIZE, LEN, GATE and MIX; hold FUNC and press it again for MODE, VARY, PTCH, REV, FILT and SWAP.
+Select a track, hold FUNC and press FX2, turn LEVEL to SCAT JOHNSON and press YES. Press FX2 for SEED, DENS, SIZE, LEN, GATE and MIX; hold FUNC and press it again for MODE, VARY, PTCH, REV, FILT and STPS or SWAP.
 
 Start with MODE EVEN, DENS 32, SIZE 1/16, LEN 1 and MIX 127 on a drum loop, then turn SEED until a pattern fits and raise DENS, PTCH and REV for more.
 
 ## Quick tutorial
 
-1. Put Scat Johnson on FX2 of a track playing a drum loop: select the track, hold FUNC and press FX2, turn LEVEL to SCAT JOHNSON and press YES. At the defaults it plays EVEN at DENS 32: a 1/16 slice repeated over the next step.
+1. Put Scat Johnson on FX2 of a track playing a drum loop: select the track, hold FUNC and press FX2, turn LEVEL to SCAT JOHNSON and press YES. At the defaults it plays E.STP at STPS 16 and DENS 32: a 1/16 slice repeated over the next step.
 2. Press FX2 and turn SEED until a pattern fits the loop, then raise DENS for more repeats and change SIZE and LEN for bigger or longer ones.
 3. Hold FUNC and press FX2, turn PTCH right of centre for repeats a fifth or an octave up, raise REV for reversed ones and turn FILT left for a low-pass that closes repeat by repeat.
 4. Turn MIX to 0 to hear the track alone again, or DENS to 0 to stop new repeats: either leaves the track untouched.
@@ -45,7 +51,7 @@ Octatrack OS 1.40C, FX2. Not offered together with: analog-bassdrum.
 - A 1/4 slice is cut to the ring's 0.36 s below about 167 BPM, a 1/8 below about 84 BPM; the rest of each repeat is silent.
 - The 16-step cycle starts at the first hit after PLAY (or as the transport runs, on a track that does not trig at once), not at the pattern's own step: a pattern longer than 16 steps, or a track that trigs late, shifts it against the pattern, until the base gives effects the sequencer's step. PLAY learns of the transport through the base's stream channel, which needs the current Modwerk base. Its eight lanes are shared by every effect that streams, one per slot: a pick past them is refused with STREAM FULL, and a slot a Part load brings in with no lane left runs with the cycle restarting after 4 s of silence instead, as in 0.1.1.
 
-## Tests and measurements
+## Tests and measurements from 0.1.4
 
 On an MKII at 134 BPM, 0.1.4 stopped the repeats creeping forward by about 7 ms a minute. A kick sample with a quiet lead-in can still sound late. On a loop with one trig, use that trig’s microtiming to line up the repeat with the kick attack. The right offset depends on the sample.
 
@@ -61,7 +67,7 @@ Original code by @repeat98 under the MIT licence in [LICENSE](LICENSE). Beat-rep
 
 ## Screens and audio
 
-![FX2 SETUP page of Scat Johnson with MODE, VARY, PTCH, REV, FILT and SWAP.](media/ot-setup.png)
+![FX2 SETUP page of Scat Johnson with MODE, VARY, PTCH, REV, FILT and STPS or SWAP.](media/ot-setup.png)
 
 ![FX2 main page of Scat Johnson with SEED, DENS, SIZE, LEN, GATE and MIX.](media/ot-controls.png)
 

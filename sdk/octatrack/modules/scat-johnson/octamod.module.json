@@ -3,7 +3,7 @@
   "id": "scat-johnson",
   "key": "SCAT JOHNSON",
   "name": "Scat Johnson",
-  "version": "0.1.4-experimental",
+  "version": "0.2.0-experimental",
   "category": "effects",
   "author": {
     "github": "repeat98",
@@ -16,8 +16,9 @@
     "label": "SCATTER",
     "family": "Glitch",
     "summary": "A seeded scatter and beat-repeat effect for FX2 of any track: musical slices of what you play, repeated, pitched, reversed and filtered in patterns that follow the tempo and your trigs.",
-    "overview": "Scat Johnson plays seeded 16-step cycles of repeats on the track's own audio, held in about a third of a second of it. The tempo gives a 1/16-step grid, snapped to the track's trigs, and every 16 steps form a cycle. At each step MODE and DENS decide whether a repeat starts: EVEN spreads them like a Euclidean rhythm, RAND throws them, FILL leans them towards the end of the cycle. A repeat plays the last SIZE of the track again and again for LEN steps; each pass draws seeded cards that may pitch it (PTCH), reverse it (REV), close a filter on it (FILT), shorten its gate (GATE, VARY) or swap in an older slice (SWAP). SEED picks the pattern, so the same seed always plays the same, and MIX blends the repeats with the dry track. Swing and the pattern's own step position wait for the base step clock.",
+    "overview": "Scat Johnson plays seeded cycles of repeats on the track's own audio, held in about a third of a second of it. The tempo gives a 1/16-step grid, snapped to the track's trigs, and the cycle is 16 steps unless you choose an STP mode. At each step MODE and DENS decide whether a repeat starts: EVEN spreads them like a Euclidean rhythm, RAND throws them, FILL leans them towards the end of the cycle. A repeat plays the last SIZE of the track again and again for LEN steps; each pass draws seeded cards that may pitch it (PTCH), reverse it (REV), close a filter on it (FILT), shorten its gate (GATE, VARY) or swap in an older slice (SWAP). SEED picks the pattern, so the same seed always plays the same, and MIX blends the repeats with the dry track. Swing and the pattern's own step position wait for the base step clock.",
     "highlights": [
+      "Cycle the repeats independently of the track. Try 15 steps against 16.",
       "Slices of 1/64 to 1/4 note, repeated for 1 to 16 steps: bigger, more musical pieces than a stutter",
       "Three pattern modes, EVEN, RAND and FILL, over a seeded 16-step cycle; SEED gives 128 patterns per setting",
       "Seeded cards per repeat: octave, fifth and fourth pitch shifts, reversals, a filter that closes rung by rung, shorter gates, older slices",
@@ -25,8 +26,9 @@
       "Light: about 150 DSP instructions a sample at worst, well under SPRING REV"
     ],
     "usage": [
-      "Select a track, hold FUNC and press FX2, turn LEVEL to SCAT JOHNSON and press YES. Press FX2 for SEED, DENS, SIZE, LEN, GATE and MIX; hold FUNC and press it again for MODE, VARY, PTCH, REV, FILT and SWAP.",
-      "Start with MODE EVEN, DENS 32, SIZE 1/16, LEN 1 and MIX 127 on a drum loop, then turn SEED until a pattern fits and raise DENS, PTCH and REV for more."
+      "Select a track, hold FUNC and press FX2, turn LEVEL to SCAT JOHNSON and press YES. Press FX2 for SEED, DENS, SIZE, LEN, GATE and MIX; hold FUNC and press it again for MODE, VARY, PTCH, REV, FILT and STPS (SWAP in the original modes).",
+      "Start with MODE E.STP, STPS 16, DENS 32, SIZE 1/16, LEN 1 and MIX 127 on a drum loop, then turn SEED until a pattern fits and raise DENS, PTCH and REV for more.",
+      "On FX2 SETUP choose R.STP with A and set STPS to 15 with F. LEN still sets repeat duration."
     ]
   },
   "controls": [
@@ -90,13 +92,16 @@
     },
     {
       "name": "MODE",
-      "default": 0,
-      "count": 3,
-      "doc": "EVEN spreads the events like a Euclidean rhythm, RAND throws them, FILL leans them towards the end of the cycle.",
+      "default": 3,
+      "count": 6,
+      "doc": "EVEN, RAND and FILL keep SWAP. E.STP, R.STP and F.STP give setup knob F to the cycle length.",
       "labels": [
         "EVEN",
         "RAND",
-        "FILL"
+        "FILL",
+        "E.STP",
+        "R.STP",
+        "F.STP"
       ]
     },
     {
@@ -129,9 +134,9 @@
     },
     {
       "name": "SWAP",
-      "default": 0,
+      "default": 16,
       "count": 128,
-      "doc": "How many repeats take an older slice instead of the latest: 0 none. No effect at SIZE 1/4: no older slice that long fits the ring.",
+      "doc": "Original modes pick older slices. In the STP modes choose 1 to 127 steps, or 0 for 16.",
       "labels": null
     }
   ],
@@ -206,7 +211,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "verify.py is bit-exact against reference.py in dsp_host: every MODE, SIZE and LEN, three tempos, every knob swept while events play, a tempo change, a trig split and a trig word every frame, an LFO's fraction bits, garbage state, two seeds, an FX1-sized slot passing dry; silence in gives silence out, DENS 0 and MIX 0 leave the track bit for bit, every MODE falls silent within 6 s after the input stops; the read head stays within one ring length of its anchor (#2756). The MKII timing test used private package 35690729. The USB release package dc38e26a has the same code and data. Its cost and admission tests ran on the MKII. The scripted pass, soak, isolation with different settings, Part and project recall with the effect installed, and a cold restart after Keep are unverified on this version. The owner waived the outstanding hardware checks for 0.1.4 only.",
+    "summary": "Development update. Earlier hardware results apply to 0.1.4 only. See TESTING.md.",
     "hardwareStatus": "reported",
     "evidenceRevision": "070e245c10061e55fdad9b3ea3caf2cf5f3e74b4",
     "gates": [
