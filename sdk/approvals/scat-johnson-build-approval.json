@@ -1,13 +1,13 @@
 {
   "kind": "owner-approved-update",
   "id": "scat-johnson",
-  "version": "0.2.0-experimental",
+  "version": "0.3.0-experimental",
   "approvedBy": "repeat98",
   "approvedOn": "2026-12-20",
   "waived": [
     "current-build-hardware"
   ],
-  "sourceSha256": "e80cd3f3fe41b15e4fe113858a0324edfb1e1fb5de08a26cb07924bb93c6a859",
-  "ownerStatement": "Approve both experimental releases with those gaps disclosed",
-  "reason": "The owner approved this experimental version subject to passing automated checks. Project save and reload and a physical restart with the module installed remain unverified. The MKII showed independent STPS settings on T1 and T5 and retained the original SWAP modes. The cost and admission measurements are in evidence/. The developer has not reported listening to this update."
+  "sourceSha256": "c6b22935d44257e23d4b26f3043ed6ae0fdd11c6a828b3aa810e4c572099d695",
+  "ownerStatement": "Approve 0.3.0-experimental with those gaps disclosed",
+  "reason": "The owner approved this experimental release subject to passing automated checks. The MKII showed the repeat map and the 1–64 endpoints, with independent cycles on tracks 1 and 5. Personal listening, project save and reload and a physical restart with this update installed remain unverified."
 }

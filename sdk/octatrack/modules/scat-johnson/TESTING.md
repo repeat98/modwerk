@@ -1,5 +1,23 @@
 # Scat Johnson testing
 
+## 0.3.0-experimental
+
+The FX2 page draws the repeat pattern and a live cursor. The DSP returns one halfword per stream lane, with the position in the low byte and ticks already occupied at the cycle boundary in the high byte. Setup F is bounded on edits in step modes. Loading an older Part leaves its original F value alone.
+
+The private package is `d9212fbcab1619a57695ed44033ba7469aae3263135e5ec9fac90b44c9792928`. Rebuild with `python3 -B generate.py` and check with `python3 -B generate.py --check`. The package needs 5,836 bytes of ColdFire code and data with no BSS, 1,566 shared DSP program words, 96 state words per slot and the slot's own 15,870-word FX2 buffer. The budget remains 180 executed instructions per sample.
+
+`python3 -B verify.py` matched 133,434 LCD decisions to the audio model over three cycles for all six slice sizes, three placement styles and lengths 1 to 64 plus four older lengths. A DSP render checked the actual position word and carry over 37 steps of four-step repeats against a three-step cycle. Existing bit-exact and compatibility tests passed. This checks predictions for constant Part settings and active input. It cannot predict future locks or silence.
+
+`python3 -B perf.py` peaked at 159.9 executed instructions per sample with both stream legs active, moving controls and a split at sample 9 at 300 BPM. With no lane the same test peaked at 158.0. The independent eight-instance stress run had zero clobbers and stray writes, with host peaks of 590.7 and 567.9 per core.
+
+### 20 December 2026 on the Octatrack MKII, OS 1.40C
+
+On development twin c958a69785bc82e2 of 0.8.9, the first prototype 3dd8b9d1 corrected the Part too late after large encoder turns. SETUP could briefly show 125 and the DSP could keep a different length. The new build d9212fbc bounds the detents before dispatch to stock. No polling and no writes to the Part from module code. The redraw uses the previous positions until the next DSP block.
+
+A second timed trial of d9212fbc on C02 Part 1 showed 1 and 64 immediately after large turns. At 1, the cursor read 01/01. T1 kept 64 in F.STP when T5 used E.STP with 39. Switching from EVEN to F.STP changed SWAP 127 to STPS 64 and 0 to 16. R.STP showed the playback cursor at 14/15 and 23/64. Main F still reached MIX 0. Turning LEN to 3 changed the predicted starts. Triple STOP cleared the cursor. The guard showed no waited entries or skipped tracks. The timed trial rolled back and the working Part matched the saved copy.
+
+All gallery shots use the second trial. The owner approved this experimental version subject to automated checks with personal listening, project recall and persistence through a power cycle still unverified. No MKI result is claimed.
+
 ## 0.2.0-experimental
 
 Private FX2 package `43a2150f520991758a51c8a410897aa2b8162199bff0161bceddcdda94bf90f7` built with a budget of 180 executed instructions per sample, 96 state words and 15,870 buffer words. No hardware qualification is inherited from 0.1.4.
