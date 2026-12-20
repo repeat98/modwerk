@@ -1354,6 +1354,20 @@
       "sha256": "4887548419aaa2f643e7ca0b721a6fba632a50a33a506f702d46acd440570bc4"
     },
     {
+      "id": "dub-johnson",
+      "slots": "fx2",
+      "cycles": 170,
+      "cyclesKind": "executed",
+      "state": 56,
+      "buffer": 15870,
+      "octabam": true,
+      "requiresFeatures": [
+        "programs"
+      ],
+      "version": "0.1.0-experimental",
+      "path": "octatrack-modules/dub-johnson/0.1.0-experimental.mwrm"
+    },
+    {
       "id": "trig-mute",
       "octabam": true,
       "usbOnly": true,
