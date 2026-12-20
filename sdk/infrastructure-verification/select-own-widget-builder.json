@@ -1,0 +1,94 @@
+{
+ "schemaVersion": 1,
+ "kind": "select-own-widget-builder-regression",
+ "baseCommit": "d9f2d18095d723256f4fecbd2685c876b17f4d52",
+ "historicalRecord": "mpysu-spectrum-row-builder.json",
+ "toolchainImage": "sha256:523fe21aef11a8fcbe7049f36f93f88203ed0650aaddfc48469139b0ab6bd469",
+ "builderAdaptations": {
+  "tools/remix/schema.py": {
+   "before": "7a073e736cb9aa0ff35b0dd2b0394db537df9b43a0336faa5f34735e6d08a48c",
+   "after": "54a018751e33e4134c4c477c49e13fcd7ef6411e915608f166dc65c5edd7b57c"
+  },
+  "tools/verify/verify_menu.py": {
+   "before": "0adc55c172cab8b5cddafbcde92839dae9116f761a814d4a3bec4c916cd3bcde",
+   "after": "0df03101ae43e575d09b1a77a2fa56d91879b5b0ad65ab16dfac75b0031431ee"
+  }
+ },
+ "builderSourcesUnchanged": {
+  "tools/build/build_bus.py": "4ba52bf9af7855dff28a634490b18eb57bf1051a3795361236d86ab83dcd9e3e",
+  "tools/remix/registry.py": "212054b60b82f6e3442f805777da927c7a3cd8490274a297b22f93d9ef254f19",
+  "tools/remix/ledger.py": "73407d159a965671da2255aef5864bd0c745dfa2a600575918f48c40fc170f83"
+ },
+ "scope": "Param.only_widget_word: a STEPPED select that gives its own widget word (P+0x0fa) and no other raw word keeps its label formatter, so stock's 3-4 position switch 0x40046c28 can draw a four-value select with its words; every other mix of raw words and a formatter is still refused, and verify_menu expects that select's own widget. No module on the base commit gives a STEPPED select a widget word, so scripts/build-modules-isolated.sh run on the base commit and on the change, in the same toolchain image, writes identical files (12 files); module-build.json differs only in the change's own identity: sourceCommit, sourceTreeSha256 and the two changed sources. Software checks only; no hardware result is inferred.",
+ "identityOnly": {
+  "path": "module-build.json",
+  "fields": [
+   "sources.tools/remix/schema.py",
+   "sources.tools/verify/verify_menu.py",
+   "sourceTreeSha256",
+   "sourceCommit"
+  ]
+ },
+ "packages": [
+  {
+   "path": "THIRD_PARTY_NOTICES.txt",
+   "before": "6b974fad8b0c62326de2f622ca9198919aef57211f8a96649a0d13e0822fc8bb",
+   "after": "6b974fad8b0c62326de2f622ca9198919aef57211f8a96649a0d13e0822fc8bb"
+  },
+  {
+   "path": "bootstrap-package.json",
+   "before": "f4b17e0eb4e297e6dbfc61781fe5aed41262c1e7263e42579184c7cc15fa843e",
+   "after": "f4b17e0eb4e297e6dbfc61781fe5aed41262c1e7263e42579184c7cc15fa843e"
+  },
+  {
+   "path": "coldfire-packages.json",
+   "before": "0047088572d13043e7f8608d4eccaa831d42c4e58bdda4765668b4f5b91055cf",
+   "after": "0047088572d13043e7f8608d4eccaa831d42c4e58bdda4765668b4f5b91055cf"
+  },
+  {
+   "path": "descriptor-recipes.json",
+   "before": "4549d557ea8de0d587cdc00a3fd3caa7fd89633551463b9a0c34c5de44201ef9",
+   "after": "4549d557ea8de0d587cdc00a3fd3caa7fd89633551463b9a0c34c5de44201ef9"
+  },
+  {
+   "path": "dsp-packages.json",
+   "before": "13b88f4bee271bf5d376d13dc51a8826a0f7cd00c430f60ec62072c7a3bef445",
+   "after": "13b88f4bee271bf5d376d13dc51a8826a0f7cd00c430f60ec62072c7a3bef445"
+  },
+  {
+   "path": "menu-recipes.json",
+   "before": "f51f64cf68cb139f530347dceaa2075152985bed6bb3fad4b3603abbc622b3ee",
+   "after": "f51f64cf68cb139f530347dceaa2075152985bed6bb3fad4b3603abbc622b3ee"
+  },
+  {
+   "path": "platform-writes.json",
+   "before": "6f4823e51ae30e79f387f2e83dc684c74c7547be223f2e4246c7d51096aa6df5",
+   "after": "6f4823e51ae30e79f387f2e83dc684c74c7547be223f2e4246c7d51096aa6df5"
+  },
+  {
+   "path": "requested-packages.json",
+   "before": "26c19d9265f1aae76ce5a90006dd5fd21407288edaa35825462aea98d76b63a9",
+   "after": "26c19d9265f1aae76ce5a90006dd5fd21407288edaa35825462aea98d76b63a9"
+  },
+  {
+   "path": "resident-dsp.json",
+   "before": "5820dc7e948cd6167fb7777903a35e390cda40fd90c33bc82149c8291b32a0da",
+   "after": "5820dc7e948cd6167fb7777903a35e390cda40fd90c33bc82149c8291b32a0da"
+  },
+  {
+   "path": "rom-packages.json",
+   "before": "68d9f0e5f388910e20cd00f5b00cbc1eb606258921d90d4a0d87dab934f835cb",
+   "after": "68d9f0e5f388910e20cd00f5b00cbc1eb606258921d90d4a0d87dab934f835cb"
+  },
+  {
+   "path": "usb-audio-packages.json",
+   "before": "5146f554f9705b06d9f1e024c030016120ca47326ff91114d3820d5cd9ceb0d4",
+   "after": "5146f554f9705b06d9f1e024c030016120ca47326ff91114d3820d5cd9ceb0d4"
+  },
+  {
+   "path": "utility-packages.json",
+   "before": "969cab6fe097cb8faf643de3494b8bb41c66139792144dbd9e634a33767f4b27",
+   "after": "969cab6fe097cb8faf643de3494b8bb41c66139792144dbd9e634a33767f4b27"
+  }
+ ]
+}
