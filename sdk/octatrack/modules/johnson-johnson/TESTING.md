@@ -1,6 +1,6 @@
 # Johnson Johnson 0.1.0-experimental
 
-## Build under test
+## Build used for the listening trials
 
 The 20 December 2026 run used revision `9e5407edcda43422fa5986eba66e65d103870391`, 0.1.0-experimental, USB package SHA-256 `788523731584db68581273736c7f727668f87a26b17fe269e7899057d1d3914e`. The following command builds the 17,940-byte package from the repository root.
 
@@ -9,6 +9,18 @@ npm run module:dev -- johnson-johnson --build-only --slots both --state 32 --cyc
 ```
 
 The program takes 2,069 DSP words per core, including 1,069 table words for the voices, sweep curves, envelope, carrier tuning and phase interpolation. Each slot takes 32 X words and no Y delay line. At eight instances the two cores hold 4,138 P and 256 X words in total. The ColdFire payload is 9,036 bytes with 69 relocations and zero BSS. Each of the 16 possible insert addresses has its own grid state. The stream pool has eight shared lanes, with one lane per active insert for step, phase and fill. No private clock or stock patch sites.
+
+## Library build
+
+The release candidate uses revision `0d5f71840e44dc9a3d9a2de98bb2f623fbbd7e4d` and package SHA-256 `6abec8cd8729483888dc5caf43f1d5f43fee8881f3bd233009a40ee21850cad2`. The isolated build and `npm run octatrack:module-packages` produce an 18,208-byte ABI 9 package for both slots. It includes the stream controller, program area requirement, 2,077 DSP words per core and 9,268 bytes of ColdFire code and data. Its payload after the 80-byte header matches a fresh private build after the 76-byte header.
+
+```sh
+npm run test:procedure -- johnson-johnson --published --no-emulator --soak-seconds 60 --soak-pc-channel 11 --scene 'MKII 1.40C, bank C Part 1, C02 empty, C01 medium, T1 T3 T6 T7 FX2' --price-base c958a69785bc82e2
+```
+
+The review found that increasing swing while changing speed could reopen a closed hit. The previous gate now stretches only its remaining phase. The live edit test failed on the previous build and passed on all 49 pairs of speeds with swing increasing from zero to 30. The page renderer now checks a single read of each live selector.
+
+With a centred ±0.9 square wave, minimum HOLD and full MIX, 2BIT and 3BIT introduced offsets of −0.25 and −0.125 of full scale. Quantizing the magnitude before restoring the sign reduced the average error across 8,192 samples to at most half a count in all seven programs. The 22-second demo WAV matched the earlier render byte for byte. The two ten-minute listening trials below predate these fixes.
 
 ## Host checks
 
@@ -29,27 +41,27 @@ From this folder run `python3 -B generate.py --check`, `python3 -B verify.py` an
 
 An additional GIBR check rendered 1,024 samples of `G.noise(1024, .2, 9)` from fresh state for each of 64 steps at phases 4,096, 16,384 and 28,672, with DENS 127, EVEN, MIX 127 and VARY 0. Across seeds 11, 63, 97 and 5 the three-phase output tuples distinguished all 20 gestures. Replaying every fifth position at SEED 11 gave identical results. Switching to 63 changed 61 of 64 positions.
 
-### Performance
+### Performance on the release candidate
 
-`npm run perf:audit -- check sdk/drafts/johnson-johnson/evidence/performance.json` passed. The [record](evidence/performance.json) cites the existing SPRING REV reference.
+`npm run perf:audit -- check sdk/octatrack/modules/johnson-johnson/evidence/performance.json` passed. The [record](evidence/performance.json) cites the existing SPRING REV reference.
 
 | Check | Result |
 | --- | --- |
-| Static loop | 4 × 303 words per core counting all arms of the inner loop and subroutine calls, 1,212 of 3,120 |
-| Measured peak | 227.4 unsplit and 242.9 instructions/sample with a split, rounded up to 243 for the audit |
-| Reference | 243 / 314.19 for SPRING REV, or 77% |
+| Static loop | 4 × 311 words per core counting all arms of the inner loop and subroutine calls, 1,244 of 3,120 |
+| Measured peak | 231.6 unsplit and 247.3 instructions/sample with a split, rounded up to 248 for the audit |
+| Reference | 248 / 314.19 for SPRING REV, or 79% |
 | Stress | Four instances per core, 12 moving controls, dirty state, two seconds of input and two of silence, no clobbers, stray writes or hangs |
-| Core peaks in the stress run | 986.0 and 956.1 instructions/sample |
+| Core peaks in the stress run | 987.5 and 956.1 instructions/sample |
 
-The measured peak came from SHFT and was also seen with moving controls. The individual peak readings for DECI, SHFT, FM and DICE were 96.2, 242.9, 127.6 and 175.3 instructions per sample. The loader reserves 255.
+The measured peak came from DICE selecting SHFT on a quiet step. The individual peak readings for DECI, SHFT, FM and DICE were 97.5, 246.9, 127.6 and 247.3 instructions per sample. The loader reserves 255.
 
 ### Release accounting
 
-The static DSP model counts program words as instruction slots. It covers the dearest branches and excludes physical pipeline stalls. The 1,000 words at the host's relocated P range 0x2000–0x23e7 include 122, 14 and 245 words in the three sample loops. The dry mixer adds 18 words and each sine interpolation adds 20. The largest loop with both interpolations and the mixer spans 303. At least 16 of those words are unreachable on any single sample. The 18-word decimation arm from `jjbh` to `jjtn` skips the longer shift and FM arms and both skip it. The model therefore charges 287 per sample. The union of the remaining words is 581 per call, plus at most two 14-word hashes, three 16-word coefficient lookups, 32 init writes and two 16-word clears. Rounding this up to 760 gives 16 × 287 + 2 × 760 = 6,112 per 16 samples including a split. Eight lanes on one core would take 48,896 of the SDK module allowance of 49,920. This is a conservative instruction model. The executed peak, loader reservation and actual hardware load are separate readings.
+The static DSP model counts program words as instruction slots. It covers the dearest branches and excludes physical pipeline stalls. The 1,008 words at the host's relocated P range 0x2000–0x23ef include 122, 14 and 253 words in the three sample loops. The dry mixer adds 18 words and each sine interpolation adds 20. The largest loop with both interpolations and the mixer spans 311. At least 24 of those words are unreachable on any single sample. The 26-word decimation arm from `jjbh` to `jjtn` skips the longer shift and FM arms and both skip it. The model therefore charges 287 per sample. The union of the remaining words is 581 per call, plus at most two 14-word hashes, three 16-word coefficient lookups, 32 init writes and two 16-word clears. Rounding this up to 760 gives 16 × 287 + 2 × 760 = 6,112 per 16 samples including a split. Eight lanes on one core would take 48,896 of the SDK module allowance of 49,920. This is a conservative instruction model. The executed peak, loader reservation and actual hardware load are separate readings.
 
-The ColdFire stream callback `jj_fill` processes one slot and has no loop or nested calls. In `clock.s` its 577 instructions across all branches include three divisions and five register saves or restores. The static model allows four cycles per instruction, another 64 per divide and 64 per multiple register move, rounded up from 2,820 to 3,072. Eight callbacks give 24,576 of 95,782 whole-frame cycles at 264 MHz for 16 samples at 44.1 kHz. This models the audio callback, excluding other tasks, bus waits and cache misses. The display work runs in the UI task. Its redraw is bounded by 64 hits, four label glyphs per label and 59 × 7 cache bytes copied in either direction.
+The ColdFire stream callback `jj_fill` processes one slot and has no loop or nested calls. In `clock.s` its 656 instructions across all branches include four divisions and five register saves or restores. The static model allows four cycles per instruction, another 64 per divide and 64 per multiple register move, rounded up from 3,200 to 3,328. Eight callbacks give 26,624 of 95,782 whole-frame cycles at 264 MHz for 16 samples at 44.1 kHz. This models the audio callback, excluding other tasks, bus waits and cache misses. The display work runs in the UI task. Its redraw is bounded by 64 hits, four label glyphs per label and 59 × 7 cache bytes copied in either direction.
 
-Both complete DSP programs including their tables take 2 × 2,069 × 3 = 12,414 bytes. X offsets 0x00–0x1f use 96 bytes per insert, 768 across eight. All 16 grid records (1,120 bytes), 472 bytes of LCD cache and the previous-page word are already in the 9,036-byte ColdFire image, including its padding. No heap, BSS or delay allocation. The base supplies the existing audio blocks, transport, LCD surface, fixed stream pool, loader and task stacks. We count a conservative 304 bytes borrowed from those stacks. The fill path takes 76 bytes plus a return address. The largest draw chain uses 156 bytes, up to 36 of pushed arguments, 24 for the glyph and two four-byte return addresses. They can overlap. The total including this allowance is 22,522 bytes. The base's own routines and exception frames are outside it. We did not measure hardware canaries.
+Both complete DSP programs including their tables take 2 × 2,077 × 3 = 12,462 bytes. X offsets 0x00–0x1f use 96 bytes per insert, 768 across eight. All 16 grid records (1,152 bytes), 472 bytes of LCD cache and the previous-page word are already in the 9,268-byte ColdFire image, including its padding. No heap, BSS or delay allocation. The base supplies the existing audio blocks, transport, LCD surface, fixed stream pool, loader and task stacks. We count a conservative 304 bytes borrowed from those stacks. The fill path takes 76 bytes plus a return address. The largest draw chain uses 156 bytes, up to 36 of pushed arguments, 24 for the glyph and two four-byte return addresses. They can overlap. The total including this allowance is 22,802 bytes. The base's own routines and exception frames are outside it. We did not measure hardware canaries.
 
 ### Signal audit
 
