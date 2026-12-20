@@ -200,4 +200,6 @@ The voice build `334861c63304` ran both slots on both cores and refused a ninth 
 
 ### Submitter's stage
 
-The submitter liked the offline sound comparison. Listening to the final build on the instrument, tempo and swing by ear, locks, MIDI and scene recording, playing beside other modules, saved installation, project reload and restart remain open. The draft stays unlisted.
+The submitter liked the offline comparison and requested a separate 600-second trial. On 20 December 2026 the MKII ran package `788523731584` on release base `d1255bc3df8791f4`. We observed the module at handle 33 alongside all 22 original entries. The loader ran the full ten minutes and logged no crash, stall, freeze or skipped track. After rollback, the base reported normal status with 22 saved and 22 live. All live entries matched the starting inventory in order.
+
+The release base did not give us the panel view to confirm which slots the submitter selected. No listening verdict on this run has been reported. Sound, tempo and swing by ear, locks, MIDI and scene recording, saved installation, project reload and restart remain open. The draft stays unlisted.
