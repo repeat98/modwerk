@@ -412,7 +412,7 @@
     },
     {
       "path": "media/ot-setup.png",
-      "captureType": "hardware",
+      "captureType": "emulator",
       "caption": "Choose JOHNSON X2 in FX1 and turn ENV left for a faster decay on each vowel.",
       "alt": "T2 FX1 setup with JOHNSON X2 selected, VOWL, negative ENV and STPS 15.",
       "credit": "repeat98",
@@ -422,14 +422,14 @@
         "page": "FX1 SETUP",
         "shows": "location-and-controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "0a68b17bb384a19cff63490b1829557f76188bf017769309400dbee85cf1048a",
-        "setup": "Octatrack MKII, 1.40C, RAM development base c958a69785bc82e2. T2 on C02, Part 1 during the timed trial of 6abec8cd. LCD read over USB at 2×."
+        "moduleVersion": "0.1.1-experimental",
+        "imageSha256": "a8fd9369b735a80932e4be1e8d55eb3832702a77b7ec6a12532c4e75da165b11",
+        "setup": "Emulated Octatrack MKII on OS 1.40C, development base d324c269b61c1a20. T2 in Part 1 during the timed trial of 038341ce. LCD read at 2× with ot_emu, no DSP audio."
       }
     },
     {
       "path": "media/ot-controls.png",
-      "captureType": "hardware",
+      "captureType": "emulator",
       "caption": "Turn C to GIBR and follow the tall bars to hear where each syllable lands.",
       "alt": "T2 FX1 playing GIBR in VOWL on the 15-step grid with MOVE and MTH.",
       "credit": "repeat98",
@@ -439,14 +439,14 @@
         "page": "FX1",
         "shows": "controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "0a68b17bb384a19cff63490b1829557f76188bf017769309400dbee85cf1048a",
-        "setup": "Octatrack MKII, 1.40C, RAM development base c958a69785bc82e2. T2 on C02, Part 1 during the timed trial of 6abec8cd. LCD read over USB at 2×."
+        "moduleVersion": "0.1.1-experimental",
+        "imageSha256": "a8fd9369b735a80932e4be1e8d55eb3832702a77b7ec6a12532c4e75da165b11",
+        "setup": "Emulated Octatrack MKII on OS 1.40C, development base d324c269b61c1a20. T2 in Part 1 during the timed trial of 038341ce. LCD read at 2× with ot_emu, no DSP audio."
       }
     },
     {
       "path": "media/ot-setup2.png",
-      "captureType": "hardware",
+      "captureType": "emulator",
       "caption": "Select JOHNSON X2 again in FX2 and turn setup C to DICE for a different effect on each hit.",
       "alt": "T2 FX2 setup with JOHNSON X2 selected, DICE and STPS 64.",
       "credit": "repeat98",
@@ -456,14 +456,14 @@
         "page": "FX2 SETUP",
         "shows": "location-and-controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "0a68b17bb384a19cff63490b1829557f76188bf017769309400dbee85cf1048a",
-        "setup": "Octatrack MKII, 1.40C, RAM development base c958a69785bc82e2. T2 on C02, Part 1 during the timed trial of 6abec8cd. LCD read over USB at 2×."
+        "moduleVersion": "0.1.1-experimental",
+        "imageSha256": "a8fd9369b735a80932e4be1e8d55eb3832702a77b7ec6a12532c4e75da165b11",
+        "setup": "Emulated Octatrack MKII on OS 1.40C, development base d324c269b61c1a20. T2 in Part 1 during the timed trial of 038341ce. LCD read at 2× with ot_emu, no DSP audio."
       }
     },
     {
       "path": "media/ot-cycle.png",
-      "captureType": "hardware",
+      "captureType": "emulator",
       "caption": "Try P7 with STPS at 64 while the shorter pattern in FX1 cycles underneath.",
       "alt": "T2 FX2 playing program P7 in DICE over four rows of steps.",
       "credit": "repeat98",
@@ -473,9 +473,9 @@
         "page": "FX2",
         "shows": "controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "0a68b17bb384a19cff63490b1829557f76188bf017769309400dbee85cf1048a",
-        "setup": "Octatrack MKII, 1.40C, RAM development base c958a69785bc82e2. T2 on C02, Part 1 during the timed trial of 6abec8cd. LCD read over USB at 2×."
+        "moduleVersion": "0.1.1-experimental",
+        "imageSha256": "a8fd9369b735a80932e4be1e8d55eb3832702a77b7ec6a12532c4e75da165b11",
+        "setup": "Emulated Octatrack MKII on OS 1.40C, development base d324c269b61c1a20. T2 in Part 1 during the timed trial of 038341ce. LCD read at 2× with ot_emu, no DSP audio."
       }
     }
   ],

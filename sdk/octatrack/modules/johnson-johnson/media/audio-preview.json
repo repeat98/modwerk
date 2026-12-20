@@ -1,8 +1,8 @@
 {
   "file": "media/audio-preview.mp3",
-  "sha256": "f201448f6b2e8275ab5004b8f509fe1cc9adff865e1b30d15f38720950590181",
+  "sha256": "00d6fd909ad5c0c20aec6595d2ec9ac6261d812f1ff0e2a67af8ac09da41f3b2",
   "seconds": 22.0,
-  "moduleVersion": "0.1.0-experimental",
+  "moduleVersion": "0.1.1-experimental",
   "sample": {
     "format": "Original two-second loop, mono signed 16-bit little-endian PCM at 48 kHz.",
     "pcmSha256": "7f81b59664ad884e133b762c92cfcb77c9179df9af58c005cbf557031034600a",
@@ -112,6 +112,6 @@
       "start": 20
     }
   ],
-  "decodedPeakDbfs": -3.2,
+  "decodedPeakDbfs": -3.35,
   "clippedSamples": 0
 }

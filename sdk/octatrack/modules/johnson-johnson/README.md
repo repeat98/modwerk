@@ -59,7 +59,7 @@ The wet signal is mono. The dry path keeps the stereo image. Switching between e
 
 ## Tests and measurements
 
-DECI deliberately folds high frequencies down into the audible range. The 6-bit test reached +12.4 dBc relative to the remaining test tone. SHFT and FM move energy away from that tone and also exceed the default relative threshold. See [TESTING.md](TESTING.md) for all five settings and the hardware checks.
+DECI deliberately folds high frequencies down into the audible range. The 6-bit test reached +12.4 dBc relative to the remaining test tone. In DICE at maximum MOVE, P5 reached +30.7 dBc on a 9.1 kHz tone with very little of the original pitch left. SHFT and FM move energy away from that tone and also exceed the default relative threshold. See [TESTING.md](TESTING.md) for all five settings and the hardware checks.
 
 ## Authorship and licences
 

@@ -1,15 +1,15 @@
 {
-  "moduleVersion": "0.1.0-experimental",
+  "moduleVersion": "0.1.1-experimental",
   "firmware": "1.40C",
-  "base": "c958a69785bc82e2",
-  "packageSha256": "6abec8cd8729483888dc5caf43f1d5f43fee8881f3bd233009a40ee21850cad2",
-  "imageSha256": "0a68b17bb384a19cff63490b1829557f76188bf017769309400dbee85cf1048a",
-  "method": "Octatrack MKII, 1.40C, RAM development base c958a69785bc82e2. T2 on C02, Part 1 during the timed trial of 6abec8cd. LCD read over USB at 2×.",
+  "base": "d324c269b61c1a20",
+  "packageSha256": "038341ceed6f5f6ef60cba2e3263cc2d3420c5401fd3681841e98b00a5773fb4",
+  "imageSha256": "a8fd9369b735a80932e4be1e8d55eb3832702a77b7ec6a12532c4e75da165b11",
+  "method": "Emulated Octatrack MKII on OS 1.40C, development base d324c269b61c1a20. T2 in Part 1 during the timed trial of 038341ce. LCD read at 2× with ot_emu, no DSP audio.",
   "date": "2026-12-20",
   "screenshots": {
-    "ot-setup.png": "12c4be7a7260755bcf983d72246e5ab86f216b896d43b7bf9062e0b69f2d1470",
-    "ot-controls.png": "3d450f1927225c2cae05b3a7d0e37e43ba3edbb413807fbb7de1a8fdaf3e13c7",
-    "ot-setup2.png": "27508a8723e194f5fc4c11a6957e314fd10128585672179bbd68d90ed6d1aa34",
-    "ot-cycle.png": "a830f5d7344e2f4e95856029e58a8b8a2cfc507339bc432c539e91c9ed9ae6c2"
+    "ot-setup.png": "caeb32fa37d90fc6c830a6ea185ca2595a87723fb60d1e904a59de92c8bc0dc2",
+    "ot-controls.png": "1c6060cd62687f876c2fd4fc53ef6e6be97fead420c322908043a721cb83de1f",
+    "ot-setup2.png": "5837992a6cfaf8ecee3cba4b933ffe95c12083c3378479b09c446ba5667e38fe",
+    "ot-cycle.png": "2ea5e741b6215a9e81e1a40f31587c0235ebd572458cdb780a3e767df200d409"
   }
 }

@@ -23,6 +23,14 @@ Run `python3 -B test_dice.py`, `python3 -B verify.py` and `python3 -B perf.py` f
 | Other sounds | 224 stereo comparisons to 0.1.0 matched exactly across the four direct types, all seven programs, four phases and both cores with different depths and splits. The original DICE assignment and all 49,920 placement checks passed. |
 | Musical comparison | Original preview loop, same gain and a synthetic 120 BPM timeline. In repeats of the isolated DICE decimation pick, P5 at MOVE 76 cut the biggest sample jump from 0.531 to 0.269, P6 at MOVE 102 from 0.496 to 0.161. This is a host render. |
 
+### Audio checks
+
+The updated [preview](media/audio-preview.json) uses the same original two-second loop and the current DSP. The two DICE bars at 18 and 20 seconds changed. At 192 kbit/s the decoded MP3 peaked at −3.35 dBFS with no clipped samples.
+
+For the signal audit, render the plan from `npm run fx:audit -- plan DIR` with `G.render_fx_audit` from `verify.py`, `knobs(TYPE=4,VOIC=4,DENS=127,MOVE=127,MIX=127,MODE=0)` and `asm.image(extra=TABLE,x=stream(13,6144))`. Compare using `npm run fx:audit -- check DIR RENDERS`.
+
+On that P5 DICE hit, the DC under a tone fell from −34.0 to −60.5 dBFS at 1.5 s for −60 dBFS input bias. The idle test ended at digital silence, with no samples on the rails in the tone tests. All eight tones still exceed the default −60 dBc aliasing threshold. Folding is part of the rate reduction. The worst ratio fell from +57.2 to +30.7 dBc on the −12 dBFS, 9.1 kHz input, whose remaining fundamental is −84.9 dBFS. The ratio alone is sensitive to attenuation of that fundamental.
+
 ### Resources
 
 The host measured a peak of 247.3 instructions per sample in DICE choosing SHFT over silence, still within the 255 reserved. The DICE decimator measured at most 121.7 across P4–P6, all 16 split cases and both cores. The eight-track stress run reached 987.5 and 956.1 with zero guard or register failures. The previous stress recipe and ColdFire accounting below still apply.
