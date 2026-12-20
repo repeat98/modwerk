@@ -1,12 +1,12 @@
 {
   "file": "media/audio-preview.mp3",
-  "sha256": "cc89e2cc1bea51783a0a74f4b4492f8602a9da34643742f884c5aa628615f688",
-  "seconds": 23.04,
-  "decodedPeakDbfs": -2.36,
+  "sha256": "7921c5eacdac083f94f3ef07eb36dcd2a64416b873a53ab4ac7e82e9a36f9631",
+  "seconds": 30.72,
+  "decodedPeakDbfs": -3.08,
   "clippedSamples": 0,
   "moduleVersion": "0.1.0-experimental",
-  "method": "Offline render of engine.asm in dsp_host at 125 BPM. The simulated stream advances in 16-frame blocks at 44.1 kHz. Both source hashes cover four bars of stereo 24-bit little-endian PCM. One gain throughout the performance, with arrangement mutes and fader moves. A 5 ms opening fade precedes LAME encoding at 192 kbit/s.",
-  "routing": "MIX 127 on an aux return. The dry channel stays separate. The first bar has DENS 0. No new throws after 19.97 s. The drums drop out and the last repeats fade.",
+  "method": "Offline render of engine.asm in dsp_host at 125 BPM. The simulated transport starts at 7.68 s and advances in 16-frame blocks at 44.1 kHz. Both source hashes cover four bars of stereo 24-bit little-endian PCM. The opening loop plays at 0.64 gain with 1 ms and 6 ms edge fades. One common output gain of 0.90 covers the following 12 bars, including the dry comparison and all fader moves. The MP3 has a 5 ms opening fade and uses LAME at 192 kbit/s.",
+  "routing": "MIX 127 on an aux return. DENS starts at 0. A 15-step throw pattern starts after the isolated dry bar. The dry fader pulls away so the echoes play alone. The beat returns at 23.04 s. DENS returns to 0 at 27.96 s and the tape rings out.",
   "knobOrder": [
     "SEED",
     "DENS",
@@ -30,82 +30,82 @@
     "seed": 945,
     "pattern": "Steps start at 1. Kick on 1, 5, 9 and 13. Bass on 3, 6, 8, 11, 12 and 14 in odd bars, on 3, 6, 7, 10, 11, 14 and 16 in bar 2, and on 3, 6, 7, 10, 11, 15 and 16 in bar 4. Chords on 4 and 7, then 10 in odd bars or 11 and 12 in even bars, plus 15 in bar 4. Late offbeats by up to 19 ms.",
     "effectInput": "Coin taps, drums, chords, 29% shakers and 11.5% bass.",
-    "recipe": "NumPy default_rng(945). Falling sine kick, sliding harmonic bass, nine decaying oscillators per coin, pitched drums, filtered noise and chord stabs. Repeat the four bars three times. The source and effect input use the same timing in both Johnson previews."
+    "recipe": "NumPy default_rng(945). Falling sine kick, sliding harmonic bass, nine decaying oscillators per coin, pitched drums, filtered noise and chord stabs. Start with the four-bar dry mix. Repeat bar one of the isolated input eight times, then play all four input bars with the rhythm section fading out near the end."
   },
-  "inputGain": 2.45,
+  "inputGain": 2.3,
   "endFadeMs": 135,
   "automation": [
     {
-      "seconds": 0.0,
-      "knobs": [29, 0, 3, 80, 30, 127, 1, 32, 122, 100, 54, 11]
-    },
-    {
-      "seconds": 1.92,
-      "knobs": [29, 76, 3, 86, 24, 127, 1, 32, 122, 109, 54, 11]
-    },
-    {
-      "seconds": 3.84,
-      "knobs": [29, 76, 3, 89, 24, 127, 1, 32, 122, 109, 63, 11]
-    },
-    {
-      "seconds": 5.76,
-      "knobs": [29, 92, 3, 91, 9, 127, 1, 32, 98, 119, 99, 11]
-    },
-    {
-      "seconds": 6.84,
-      "knobs": [29, 0, 3, 84, 9, 127, 1, 32, 122, 119, 99, 11]
-    },
-    {
       "seconds": 7.68,
-      "knobs": [17, 63, 1, 84, 102, 127, 1, 32, 122, 97, 57, 11]
+      "knobs": [56, 0, 3, 85, 27, 127, 1, 32, 122, 105, 24, 14]
     },
     {
       "seconds": 9.6,
-      "knobs": [17, 71, 1, 85, 110, 127, 1, 32, 122, 102, 77, 11]
+      "knobs": [56, 77, 3, 85, 27, 127, 1, 11, 115, 105, 24, 14]
     },
     {
       "seconds": 11.52,
-      "knobs": [17, 80, 1, 89, 116, 127, 1, 32, 122, 112, 83, 11]
-    },
-    {
-      "seconds": 12.5952,
-      "knobs": [17, 0, 1, 83, 116, 127, 1, 32, 122, 112, 83, 11]
+      "knobs": [56, 77, 3, 87, 27, 127, 1, 11, 115, 105, 42, 14]
     },
     {
       "seconds": 13.44,
-      "knobs": [23, 67, 0, 81, 39, 127, 1, 32, 78, 106, 38, 11]
+      "knobs": [56, 90, 3, 88, 14, 127, 1, 32, 122, 116, 87, 14]
     },
     {
-      "seconds": 14.4,
-      "knobs": [23, 69, 0, 88, 20, 127, 1, 32, 66, 104, 75, 11]
-    },
-    {
-      "seconds": 14.9952,
-      "knobs": [23, 0, 0, 75, 24, 127, 1, 32, 122, 103, 88, 11]
+      "seconds": 14.16,
+      "knobs": [56, 0, 3, 78, 14, 127, 1, 32, 122, 116, 87, 14]
     },
     {
       "seconds": 15.36,
-      "knobs": [41, 81, 3, 86, 25, 127, 1, 32, 122, 101, 70, 11]
+      "knobs": [56, 0, 3, 51, 14, 127, 1, 32, 122, 116, 87, 14]
+    },
+    {
+      "seconds": 16.32,
+      "knobs": [56, 80, 1, 80, 103, 127, 1, 32, 122, 112, 68, 14]
     },
     {
       "seconds": 17.28,
-      "knobs": [41, 78, 3, 91, 19, 127, 1, 32, 122, 114, 80, 11]
+      "knobs": [56, 80, 1, 84, 108, 127, 1, 32, 122, 116, 68, 14]
+    },
+    {
+      "seconds": 18.6,
+      "knobs": [56, 0, 1, 80, 108, 127, 1, 32, 122, 116, 68, 14]
     },
     {
       "seconds": 19.2,
-      "knobs": [62, 80, 3, 91, 26, 127, 1, 32, 122, 118, 92, 11]
-    },
-    {
-      "seconds": 19.968,
-      "knobs": [62, 0, 3, 88, 26, 127, 1, 32, 122, 118, 92, 11]
+      "knobs": [56, 86, 0, 81, 35, 127, 1, 32, 81, 111, 51, 14]
     },
     {
       "seconds": 21.12,
-      "knobs": [62, 0, 3, 81, 26, 127, 1, 32, 122, 118, 92, 11]
+      "knobs": [56, 86, 0, 84, 35, 127, 1, 32, 81, 111, 61, 14]
     },
     {
-      "seconds": 22.272,
-      "knobs": [62, 0, 3, 64, 26, 127, 1, 32, 122, 118, 92, 11]
+      "seconds": 22.2,
+      "knobs": [56, 0, 0, 72, 35, 127, 1, 32, 81, 111, 61, 14]
+    },
+    {
+      "seconds": 23.04,
+      "knobs": [41, 77, 3, 86, 25, 127, 1, 32, 122, 101, 57, 14]
+    },
+    {
+      "seconds": 24.96,
+      "knobs": [41, 83, 3, 88, 19, 127, 1, 32, 122, 114, 80, 14]
+    },
+    {
+      "seconds": 26.88,
+      "knobs": [62, 88, 3, 90, 26, 127, 1, 32, 122, 118, 92, 14]
+    },
+    {
+      "seconds": 27.96,
+      "knobs": [62, 0, 3, 86, 26, 127, 1, 32, 122, 118, 92, 14]
+    },
+    {
+      "seconds": 28.8,
+      "knobs": [62, 0, 3, 81, 26, 127, 1, 32, 122, 118, 92, 14]
+    },
+    {
+      "seconds": 29.952,
+      "knobs": [62, 0, 3, 61, 26, 127, 1, 32, 122, 118, 92, 14]
     }
   ]
 }

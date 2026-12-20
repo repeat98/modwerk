@@ -54,4 +54,4 @@ Jannik Aßfalg (@repeat98), MIT. The decision hash and placement follow the auth
 
 ![Four rows show the full 64-step cycle.](media/ot-cycle.png)
 
-**Audio preview.** [Loose Change, 125 BPM](media/audio-preview.mp3). Listen for the echo catching a different hit each bar. The 12-step pattern starts after one dry bar. At 7.68 seconds TIME changes from dotted eighths to eighth-note triplets, then to sixteenths at 13.44. The dotted eighths return at 15.36. The drums drop out for the last repeats. The offline render uses the module’s DSP. [Settings](media/audio-preview.json) · [Media rights](media/LICENSE.md).
+**Audio preview.** [Loose Change, 125 BPM](media/audio-preview.mp3). The full beat plays for four bars. At 7.68 seconds the kick drops out for one bar of dry percussion and chords. At 9.60 seconds a 15-step pattern catches different hits on each pass through the 16-step loop. TIME moves from dotted eighths to eighth-note triplets at 16.32 seconds and sixteenths at 19.20. The beat returns with dotted eighths at 23.04, then the tape rings out alone. The offline render uses the module’s DSP. [Settings](media/audio-preview.json) · [Media rights](media/LICENSE.md).
