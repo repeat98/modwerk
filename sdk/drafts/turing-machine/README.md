@@ -108,7 +108,7 @@ Keep the arp off there. The original KEY remains available to stock. No stock co
 Copying or clearing patterns does not copy or clear their separate Turing registers or WRITE-centre metadata. Incoming MIDI, dense traffic,
 Part changes under load, runtime replacement, removal while playing, and physical reboot are not yet qualified.
 
-Generator ID **1** is the saved Turing format; do not reuse it. The guarded encoder-push,
+Generator ID **42** is the saved Turing format; do not reuse it. The guarded encoder-push,
 step-evaluator, PLAY and chord sites are exclusive to this package. Sharing those sites with a future
 generator needs owner-reviewed SDK/base hooks. Turing's note-key claim precedes Arp Key Locks;
 AKL's KEY and shift locks remain saved but do not transform notes while the Part chooses TURING.
