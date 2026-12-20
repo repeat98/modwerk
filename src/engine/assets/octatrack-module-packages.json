@@ -1379,6 +1379,31 @@
       "sha256": "89570d593d7ceab953236f353d79bf618a4c070fbbfcec27cd343e5b6b8becb5"
     },
     {
+      "id": "johnson-johnson",
+      "slots": "both",
+      "cycles": 255,
+      "cyclesKind": "executed",
+      "state": 32,
+      "buffer": 0,
+      "octabam": true,
+      "requiresFeatures": [
+        "programs"
+      ],
+      "version": "0.1.1-experimental",
+      "path": "octatrack-modules/johnson-johnson/0.1.1-experimental.mwrm",
+      "abi": 9,
+      "features": 128,
+      "sites": 0,
+      "copies": 0,
+      "fills": 0,
+      "requires": 256,
+      "claims": 0,
+      "name": "Johnson Johnson",
+      "module": "aa83201b",
+      "bytes": 18588,
+      "sha256": "038341ceed6f5f6ef60cba2e3263cc2d3420c5401fd3681841e98b00a5773fb4"
+    },
+    {
       "id": "trig-mute",
       "octabam": true,
       "usbOnly": true,
