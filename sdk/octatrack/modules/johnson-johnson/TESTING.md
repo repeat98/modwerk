@@ -1,3 +1,38 @@
+# Johnson Johnson 0.1.1-experimental
+
+## DICE decimator
+
+The report was crackling and severely crushed slices when DICE chose decimation. On 20 December 2026 the stock-free build from `d790a67752c4d23cb4e4e9eb1c0189e3df5ff1a1` produced a module for both inserts. The public-format package for the procedure has SHA-256 `038341ceed6f5f6ef60cba2e3263cc2d3420c5401fd3681841e98b00a5773fb4`. The private package `9961ff3a` has the plain loader header. Only the public-format package is intended for qualification.
+
+```sh
+npm run test:procedure -- johnson-johnson --published --no-emulator --soak-seconds 60 --soak-pc-channel 11 --scene 'MKII 1.40C, bank C Part 1, C02 empty, C01 medium, T1 T3 T6 T7 FX2' --price-base d324c269b61c1a20
+```
+
+The DICE choice is unchanged. P4 and P5 could quantize an entire quiet event to zero interspersed with abrupt, loud jumps on peaks. The longest P6 hold could reach 155 samples. DICE now keeps a six-bit minimum and limits the sample interval to 20. The input before sampling and the output after it are smoothed according to the original quantization step, longer holds and high effective MOVE. The maximum stored countdown on entry from direct DECI is 19 additional samples. A zero held sample can clear a rounding residue up to five counts. No control, timing, slot or stream changes.
+
+### Host results
+
+Run `python3 -B test_dice.py`, `python3 -B verify.py` and `python3 -B perf.py` from this folder. The first uses seed 11, step 14, EVEN, DENS and MIX 127. The source is assembled with its own tables and synthetic stream input.
+
+| Case | Check and result |
+| --- | --- |
+| Quiet input | At 10% peak, 220 Hz, MOVE 64, the old P4 and P5 returned silence. All seven now give RMS between 0.064 and 0.071 of full scale on the longest hold phase. Direct 2BIT still returns silence at that level. |
+| Long holds | On a 75% peak 440 Hz tone at maximum MOVE, P6's largest settled one-sample jump fell from 0.789 to 0.078 of full scale. Both cores matched, including a split after one sample. |
+| Abrupt attack | High MOVE, short initial holds on P6 and P7, ±80% square. Largest one-sample changes below 20%. |
+| Live TYPE edit | Switch P6 DECI to DICE after 16 samples. By sample 128 the output fell below 0.1% instead of retaining a loud sample. A long hold followed by silence reached exact zero for both polarities. |
+| Other sounds | 224 stereo comparisons to 0.1.0 matched exactly across the four direct types, all seven programs, four phases and both cores with different depths and splits. The original DICE assignment and all 49,920 placement checks passed. |
+| Musical comparison | Original preview loop, same gain and a synthetic 120 BPM timeline. In repeats of the isolated DICE decimation pick, P5 at MOVE 76 cut the biggest sample jump from 0.531 to 0.269, P6 at MOVE 102 from 0.496 to 0.161. This is a host render. |
+
+### Resources
+
+The host measured a peak of 247.3 instructions per sample in DICE choosing SHFT over silence, still within the 255 reserved. The DICE decimator measured at most 121.7 across P4–P6, all 16 split cases and both cores. The eight-track stress run reached 987.5 and 956.1 with zero guard or register failures. The previous stress recipe and ColdFire accounting below still apply.
+
+The 1,103 code words include loops of 122, 14 and 281, a dry mixer of 18 and an interpolation helper of 20. The largest loop with the mixer and two interpolations spans 339. The 54-word decimator arm excludes the longer FM and SHFT paths, so at least 52 words are mutually exclusive. This leaves 287 per sample. The other 648 words plus two hashes, three coefficient lookups, 32 init writes and two clears fit in 800 per call. This gives 16 × 287 + 2 × 800 = 6,192 per split block, 49,536 of 49,920 for eight on a core. This conservative model excludes stalls.
+
+Each DSP core shares 1,103 + 1,069 = 2,172 program words, 6,516 bytes. Both together, the unchanged 9,268 byte ColdFire image, 304 bytes of stack allowance and 32 X words per insert across eight inserts total 23,372 bytes. No Y delay line. The input history reuses private X state. The controller and tables are unchanged.
+
+---
+
 # Johnson Johnson 0.1.0-experimental
 
 ## Build used for the listening trials

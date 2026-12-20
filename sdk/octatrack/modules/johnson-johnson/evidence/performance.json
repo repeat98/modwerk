@@ -1,15 +1,15 @@
 {
   "schema": 1,
   "module": "johnson-johnson",
-  "version": "0.1.0-experimental",
-  "sourceSha256": "43239fcb8b4cd2685d483267c5dde8f0379958eba18fd40c0390583d5bbf91cd",
+  "version": "0.1.1-experimental",
+  "sourceSha256": "dfae2c9ebcf117eedd23c2fd3c1414bbb51e13686e1d7e0f1a7c7fcebc81ae18",
   "kind": "dsp",
   "cycles": {
     "unit": "instructions/sample",
-    "static": 311,
+    "static": 339,
     "measured": 248,
     "instancesPerCore": 4,
-    "method": "In perf.py the 311-word span counts all mutually exclusive loop arms, a dry mixer and two sine interpolations. The host ran 176 cases on both cores with a synthetic lane. It exercised the defaults, all controls moving, GIBR in all three grid modes, each TYPE and both SHFT and DICE on 16,384 silent samples through the history reset. Each ran unsplit and at all 15 splits. DICE choosing SHFT at step 4, ENV 51, reached 231.6 unsplit and 247.3 with split 1. Rounded up to 248 executed instructions per sample. Chip stalls are excluded."
+    "method": "In perf.py the 339-word span counts all mutually exclusive loop arms, a dry mixer and two sine interpolations. The host ran 176 cases on both cores with a synthetic lane. It exercised the defaults, all controls moving, GIBR in all three grid modes, each TYPE and both SHFT and DICE on 16,384 silent samples through the history reset. Each ran unsplit and at all 15 splits. DICE choosing SHFT at step 4, ENV 51, reached 231.6 unsplit and 247.3 with split 1. Rounded up to 248 executed instructions per sample. An additional 48 cases at seed 11, step 14, covered the longest holds with all splits on P4, P5 and P6 in DICE. The highest of those was 121.7. Chip stalls are excluded."
   },
   "stock": {
     "comparator": "SPRING REV",
