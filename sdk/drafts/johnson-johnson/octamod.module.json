@@ -13,16 +13,17 @@
   },
   "nativeManifest": "manifest.py",
   "presentation": {
-    "label": "VOWEL",
-    "family": "Filter",
-    "summary": "Give a drum break or synth line a voice with seven seeded vowel patterns on FX1 or FX2.",
-    "overview": "Three moving filter bands make the track talk. Follow the rhythm on either FX page, or turn VOIC to GIBR to draw from twenty syllables.",
+    "label": "STEP FX",
+    "family": "Multi",
+    "summary": "Set a rhythm for talking vowels, decimation, frequency shifting or FM in FX1 or FX2.",
+    "overview": "Shape every hit from a short pluck to a slow swell. DICE picks an effect per hit and repeats those choices for the same seed.",
     "highlights": [
-      "Seven mouths from WAH to GIBR",
-      "A repeatable step map from 1 to 64 steps"
+      "Seven vowel gestures including GIBR",
+      "Decimation, signed frequency shifts and input-driven FM",
+      "Shape the envelope and isolate the hits at MIX 127"
     ],
     "usage": [
-      "Select JOHNSON X2 in FX1 or FX2. Turn C to GIBR and raise DENS to hear longer phrases."
+      "Hold FUNC and press FX1 or FX2. Select JOHNSON X2 and turn setup C to change TYPE."
     ]
   },
   "controls": [
@@ -37,43 +38,43 @@
       "name": "DENS",
       "default": 44,
       "count": 128,
-      "doc": "How many steps speak. Zero leaves the input untouched.",
+      "doc": "Set the number of hits. At zero every step follows the gap level set by MIX.",
       "labels": null
     },
     {
       "name": "VOIC",
       "default": 0,
       "count": 7,
-      "doc": "Choose a mouth. GIBR strings together twenty different vowel gestures.",
+      "doc": "Choose one of seven programs for the active effect. GIBR draws from twenty vowel gestures.",
       "labels": [
-        "WAH",
-        "YAY",
-        "WOW",
-        "MEOW",
-        "GULP",
-        "BABY",
-        "GIBR"
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7"
       ]
     },
     {
       "name": "MOVE",
       "default": 64,
       "count": 128,
-      "doc": "Turn left to stretch out the movement, right to say it early in the step.",
+      "doc": "Vowel speed, sample hold time, frequency shift amount or FM depth.",
       "labels": null
     },
     {
       "name": "MTH",
       "default": 64,
       "count": 128,
-      "doc": "Mouth opening. Raise the first vowel band to open up the sound.",
+      "doc": "Open the mouth or bend the hold time, shift or FM depth as the hit plays.",
       "labels": null
     },
     {
       "name": "MIX",
       "default": 86,
       "count": 128,
-      "doc": "Blend the voice into selected steps. Zero passes the original stereo audio.",
+      "doc": "Blend the effect into hits. Above 96 fade the gaps out. At 127 hear only processed hits during playback.",
       "labels": null
     },
     {
@@ -91,21 +92,27 @@
       "name": "VARY",
       "default": 0,
       "count": 128,
-      "doc": "Invite other voices into the pattern. In GIBR, vary the size of each syllable.",
+      "doc": "Vary each hit by seed. Vowels borrow other sounds, GIBR varies mouth size, other types vary their motion.",
       "labels": null
     },
     {
-      "name": "SIZE",
-      "default": 64,
-      "count": 128,
-      "doc": "Turn left for a tiny mouth, right for a deeper voice.",
-      "labels": null
+      "name": "TYPE",
+      "default": 0,
+      "count": 5,
+      "doc": "Choose vowels, sample-rate reduction, frequency shifting, audio-rate FM or a repeatable mix of all four.",
+      "labels": [
+        "VOWL",
+        "DECI",
+        "SHFT",
+        "FM",
+        "DICE"
+      ]
     },
     {
-      "name": "RES",
+      "name": "ENV",
       "default": 64,
       "count": 128,
-      "doc": "Sharpen the three vowel peaks.",
+      "doc": "Shape the level of each hit inside GATE. Left for a short decay, centre for flat and right for a swell.",
       "labels": null
     },
     {
@@ -194,7 +201,7 @@
     "conflicts": [],
     "uiClaims": [],
     "limitations": [
-      "Wet audio is the mono sum. The original stereo signal passes between gestures.",
+      "Wet audio is the mono sum. MIX above 96 lowers the stereo sound between hits.",
       "Each active slot takes one of eight stream lanes shared by both FX pages and other streaming modules.",
       "The map shows Part values before locks and modulation."
     ],
@@ -204,54 +211,54 @@
     "recorded": "2026-12-20",
     "storage": {
       "label": "DSP program / state",
-      "display": "995 words / 28-word state",
+      "display": "2,069 words / 32-word state",
       "value": null,
       "unit": "see display",
       "method": "static",
-      "conditions": "Each active DSP shares 995 words of program and tables. Each slot uses 28 X words and no Y delay line. The ColdFire payload is 8,192 bytes.",
+      "conditions": "Each active DSP shares 2,069 words of program and tables. Each slot uses 32 X words and no Y delay line. The ColdFire payload is 9,036 bytes.",
       "source": "TESTING.md"
     },
     "processing": {
       "label": "DSP instruction peak",
-      "display": "149.2 instructions/sample per instance",
+      "display": "242.9 instructions/sample per instance",
       "value": null,
       "unit": "see display",
       "method": "emulator",
-      "conditions": "Highest dsp_host reading on a synthetic step with high settings in EVEN mode and a trig split after the first sample.",
+      "conditions": "Highest dsp_host reading on a synthetic step while shifting frequency with a split after the first sample.",
       "source": "evidence/performance.json"
     },
     "cpuPrice": {
-      "value": 1,
+      "value": 1.2,
       "unit": "percent-of-frame",
       "measure": "frame-interrupt",
       "tool": "npm run device:price -- --write",
       "date": "2026-12-20",
-      "conditions": "MKII 1.40C, bank C Part 1, C02 empty, C01 medium, T1 T3 T6 T7 FX2; base c958a69785bc82e2; 3 readings of 8 s a state. Frame interrupt 43.3 % before, 43.4 % installed and used nowhere, 44.3 % on T1 FX2; CPU meter 59.9 % before, 59.9 % at rest, 62.4 % in use.",
+      "conditions": "MKII 1.40C, bank C Part 1, C02 empty, C01 medium, T1 T3 T6 T7 FX2; base c958a69785bc82e2; 3 readings of 8 s a state. Frame interrupt 43.4 % before, 43.5 % installed and used nowhere, 44.6 % on T1 FX2; CPU meter 59.6 % before, 59.8 % at rest, 62.4 % in use.",
       "source": "evidence/cpu-price.json"
     }
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "A timed MKII trial ran FX1 before DELAY, two independent patterns on T2 and eight simultaneous inserts across both cores. No saved installation or listening test yet.",
+    "summary": "Timed MKII tests covered the two FX pages, all five settings, Part changes, eight simultaneous FX2 instances and frame load. Saved installation and listening checks on this build remain open.",
     "hardwareStatus": "untested",
-    "evidenceRevision": "aaf8259091b0c6c3f5f1738cddab291738682dbe",
     "gates": [
       "Worst-case cycles under parameter modulation and maximum load",
       "Exact memory region and maximum-instance totals",
       "Owner-reviewed real-hardware evidence with actual coverage and limitations"
-    ]
+    ],
+    "evidenceRevision": "9e5407edcda43422fa5986eba66e65d103870391"
   },
   "license": {
     "spdx": "MIT",
     "file": "LICENSE",
-    "declaration": "Original vowel effect by Jannik Aßfalg. Grid, map and placement adapted from his MIT-licensed Dub Johnson and Scat Johnson. No firmware, extracted tables or samples."
+    "declaration": "Original DSP by Jannik Aßfalg. Grid, map and placement adapted from his MIT-licensed Dub Johnson and Scat Johnson. No firmware, extracted tables or samples."
   },
   "media": [
     {
       "path": "media/audio-preview.mp3",
       "captureType": "audio",
-      "caption": "The same 120 BPM bar plays dry, then through all seven voices at MIX 105. GIBR takes the last two bars at DENS 96, VARY 104 and MIX 116. Rendered offline with engine.asm at one common gain.",
-      "alt": "A drum and bass loop followed by seven vowel patterns and two more bars of gibberish.",
+      "caption": "An original 120 BPM bar plays dry, then through GIBR with and without decay. DECI starts at 6 seconds, SHFT at 10, FM at 14 and DICE at 18. The last bar isolates the hits. Offline DSP render.",
+      "alt": "A drum loop followed by vowels, decimation, frequency shifting, FM and a seeded mix of the four.",
       "credit": "repeat98, original synthetic loop and offline DSP render",
       "license": "MIT, see media/LICENSE.md",
       "source": "original"
@@ -259,8 +266,8 @@
     {
       "path": "media/ot-setup.png",
       "captureType": "hardware",
-      "caption": "Hold FUNC and press FX1, turn LEVEL to JOHNSON X2 and press YES.",
-      "alt": "FX1 SETUP with JOHNSON X2 selected below LO-FI and RAND on the right.",
+      "caption": "Choose JOHNSON X2 in FX1. With TYPE on VOWL, turn ENV left for a faster decay.",
+      "alt": "T2 FX1 SETUP with JOHNSON X2 selected, VOWL, ENV −34 and STPS 15.",
       "credit": "repeat98",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
@@ -270,14 +277,14 @@
         "firmware": "1.40C",
         "moduleVersion": "0.1.0-experimental",
         "imageSha256": "0a68b17bb384a19cff63490b1829557f76188bf017769309400dbee85cf1048a",
-        "setup": "Octatrack MKII, 1.40C, RAM development base c958a69785bc82e2. T2 on C02, Part 1 during the timed trial of 334861c6. LCD read over USB at 2×."
+        "setup": "Octatrack MKII, 1.40C, RAM development base c958a69785bc82e2. T2 on C02, Part 1 during the timed trial of 78852373. LCD read over USB at 2×."
       }
     },
     {
       "path": "media/ot-controls.png",
       "captureType": "hardware",
-      "caption": "Set STPS to 15 on the setup page, then press FX1 and watch WAH move across the pattern.",
-      "alt": "WAH on T2 FX1, playing step 2 of 15 in RAND.",
+      "caption": "Turn C to GIBR and follow the moving pattern. Tall bars mark the syllables.",
+      "alt": "T2 FX1 playing GIBR in VOWL on step 1 of 15, with MOVE and MTH below.",
       "credit": "repeat98",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
@@ -287,14 +294,14 @@
         "firmware": "1.40C",
         "moduleVersion": "0.1.0-experimental",
         "imageSha256": "0a68b17bb384a19cff63490b1829557f76188bf017769309400dbee85cf1048a",
-        "setup": "Octatrack MKII, 1.40C, RAM development base c958a69785bc82e2. T2 on C02, Part 1 during the timed trial of 334861c6. LCD read over USB at 2×."
+        "setup": "Octatrack MKII, 1.40C, RAM development base c958a69785bc82e2. T2 on C02, Part 1 during the timed trial of 78852373. LCD read over USB at 2×."
       }
     },
     {
       "path": "media/ot-setup2.png",
       "captureType": "hardware",
-      "caption": "For a second voice, hold FUNC and press FX2, then select JOHNSON X2 again.",
-      "alt": "FX2 SETUP with JOHNSON X2 highlighted below DARK REV and RAND on the right.",
+      "caption": "Select JOHNSON X2 again in FX2 and turn setup C to DICE. Turn STPS up to 64.",
+      "alt": "T2 FX2 SETUP with DICE selected, ENV at centre and STPS 64.",
       "credit": "repeat98",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
@@ -304,14 +311,14 @@
         "firmware": "1.40C",
         "moduleVersion": "0.1.0-experimental",
         "imageSha256": "0a68b17bb384a19cff63490b1829557f76188bf017769309400dbee85cf1048a",
-        "setup": "Octatrack MKII, 1.40C, RAM development base c958a69785bc82e2. T2 on C02, Part 1 during the timed trial of 334861c6. LCD read over USB at 2×."
+        "setup": "Octatrack MKII, 1.40C, RAM development base c958a69785bc82e2. T2 on C02, Part 1 during the timed trial of 78852373. LCD read over USB at 2×."
       }
     },
     {
       "path": "media/ot-cycle.png",
       "captureType": "hardware",
-      "caption": "Turn C to GIBR and try FILL with STPS at 64 while FX1 keeps its own length.",
-      "alt": "GIBR on T2 FX2 with four rows of FILL steps and the playhead at step 27 of 64.",
+      "caption": "P7 uses GIBR for its vowel hits. This 64-step pattern runs alongside 15 steps of FM in FX1.",
+      "alt": "T2 FX2 playing program P7 in DICE with four rows of hits on step 12 of 64.",
       "credit": "repeat98",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
@@ -321,7 +328,7 @@
         "firmware": "1.40C",
         "moduleVersion": "0.1.0-experimental",
         "imageSha256": "0a68b17bb384a19cff63490b1829557f76188bf017769309400dbee85cf1048a",
-        "setup": "Octatrack MKII, 1.40C, RAM development base c958a69785bc82e2. T2 on C02, Part 1 during the timed trial of 334861c6. LCD read over USB at 2×."
+        "setup": "Octatrack MKII, 1.40C, RAM development base c958a69785bc82e2. T2 on C02, Part 1 during the timed trial of 78852373. LCD read over USB at 2×."
       }
     }
   ],
@@ -329,7 +336,7 @@
     "location": "Audio track FX1 or FX2",
     "steps": [
       "Hold FUNC and press FX1 or FX2. Turn LEVEL to JOHNSON X2 and press YES.",
-      "Press that FX key to follow its pattern. Turn C to choose a voice."
+      "Turn setup C to choose the effect, press the FX key to see the map and turn C to pick a program."
     ],
     "screenshots": [
       "media/ot-setup.png",

@@ -2,13 +2,13 @@
 
 ## Build under test
 
-The 20 December 2026 run used revision `aaf8259091b0c6c3f5f1738cddab291738682dbe`, 0.1.0-experimental, USB package SHA-256 `334861c63304fbd52781112ba894f53f48c55a74982339680c4a723fd7a0d0e8`. The following command builds the 12,648-byte package from the repository root.
+The 20 December 2026 run used revision `9e5407edcda43422fa5986eba66e65d103870391`, 0.1.0-experimental, USB package SHA-256 `788523731584db68581273736c7f727668f87a26b17fe269e7899057d1d3914e`. The following command builds the 17,940-byte package from the repository root.
 
 ```sh
-npm run module:dev -- johnson-johnson --build-only --slots both --state 28 --cycles 155 --cycles-kind executed --out /tmp/johnson-johnson.mwrm
+npm run module:dev -- johnson-johnson --build-only --slots both --state 32 --cycles 255 --cycles-kind executed --out /tmp/johnson-johnson.mwrm
 ```
 
-The program takes 995 DSP words per core, including 544 coefficient and gesture words. Each slot takes 28 X words and no Y delay line. At eight instances the two cores hold 1,990 P and 224 X words in total. The ColdFire payload is 8,192 bytes with 32 relocations and zero BSS. Each of the 16 possible insert addresses has its own grid state. The stream pool has eight shared lanes, with one lane per active insert for step, phase and fill. No private clock or stock patch sites.
+The program takes 2,069 DSP words per core, including 1,069 table words for the voices, sweep curves, envelope, carrier tuning and phase interpolation. Each slot takes 32 X words and no Y delay line. At eight instances the two cores hold 4,138 P and 256 X words in total. The ColdFire payload is 9,036 bytes with 69 relocations and zero BSS. Each of the 16 possible insert addresses has its own grid state. The stream pool has eight shared lanes, with one lane per active insert for step, phase and fill. No private clock or stock patch sites.
 
 ## Host checks
 
@@ -18,8 +18,14 @@ From this folder run `python3 -B generate.py --check`, `python3 -B verify.py` an
 - In a second host check we placed the two DSP instances at their actual state indices (1 + 3 × position for FX1 and 2 + 3 × position for FX2). Each pair had two separate synthetic lanes. We sent step 3 to one side and STOP to the other, then swapped. The active side matched an isolated render and the other was stereo dry in all 64 cases across both cores, four positions and splits at 1, 7, 15 or none. No stray writes or clobbers.
 - The ColdFire C code ran against synthetic clock inputs. The tests covered seven speeds, swing, transport reset, counter wrap, 4,096 pairs of track and cycle lengths and the event pixels under the playhead.
 - The C map and the assembled gain decision matched at 49,920 positions over the three modes and every cycle length. RAND at SEED 11 and DENS 44 picked steps 3, 4, 5, 9, 11, 14 and 16 of 16.
-- Stereo comparisons passed on startup with no lane, transport stopped, MIX zero, DENS zero and after closing the mix. A closed gate passed the input at the tested edge. Silent input stayed silent. Both dirty-state seeds gave the same output. At maximum resonance the last 1,024 samples of the decay peaked at five 24-bit counts.
+- Stereo comparisons passed on startup with no lane, transport stopped, MIX zero, DENS zero and after closing the mix. A closed gate passed the input at the tested edge. Silent input stayed silent. Both dirty-state seeds gave the same output. The BABY decay test peaked at 102 counts in its last 1,024 samples. DECI, SHFT and FM ended at zero.
 - All seven voices produced distinct renders. A held phase across 64 positions produced 18 different GIBR outputs from the 20-entry vocabulary. The comparison also checks VARY, split triggers, parameter fractions and both DSPs under automation.
+- Each of the four effects produced seven distinct programs. The five TYPE positions passed the stereo dry, MIX zero, missing lane and silent source checks. Each of the 12 changes between effects matched a fade to silence followed by a clean start after 176 samples, at full mix and with 16-sample blocks.
+- At 32 positions in EVEN with DENS 127, DICE matched a separate effect render at every hit. Repeating each position gave the same output. All four effects appeared. The envelope matched the target within 0.000001 at 256 points over GATE 0, 15, 63 and 127 and eight settings of ENV.
+- A second offline render used an original drum loop at 120 BPM. The reference for the chosen sound was an 18-second render of the same effects. After correcting the idle tail, a rerender of that comparison was byte-identical. The module preview adds two GIBR bars and ends with DICE at MIX 127. The [preview recipe](media/audio-preview.json) records the source and settings. After decoding, the peak was −3.20 dBFS with zero clipped samples.
+- A separate check across all seven DICE programs repeated the same assignments at the default hits for SEED 11. In order they were VOWL, SHFT, FM, FM, SHFT, DECI and FM. D, E, ENV, and VARY each changed at least one render of every effect.
+- At MIX 96 the gaps were stereo dry, at 104 three quarters, at 112 half, at 120 one quarter and at 127 silent. At 127 all five settings isolated the mono wet output on hits and muted the gaps and closed gates. With no lane or a stopped transport each returned dry from fresh state. Checks against the earlier build covered 40 stereo VOWL renders with ENV at centre at MIX 0, 1, 44, 86 and 96. These matched the MIX prototype exactly.
+- The two-slot audio check passed the output of a 15-step GIBR instance through a 16-step 4BIT instance for three bars. The changed steps recurred at their respective cycle lengths.
 
 An additional GIBR check rendered 1,024 samples of `G.noise(1024, .2, 9)` from fresh state for each of 64 steps at phases 4,096, 16,384 and 28,672, with DENS 127, EVEN, MIX 127 and VARY 0. Across seeds 11, 63, 97 and 5 the three-phase output tuples distinguished all 20 gestures. Replaying every fifth position at SEED 11 gave identical results. Switching to 63 changed 61 of 64 positions.
 
@@ -29,39 +35,125 @@ An additional GIBR check rendered 1,024 samples of `G.noise(1024, .2, 9)` from f
 
 | Check | Result |
 | --- | --- |
-| Static loop | 4 × 120 words per core, 480 of 3,120 |
-| Measured peak | 133.6 unsplit and 149.2 instructions/sample with a split, rounded up to 150 for the audit |
-| Reference | 150 / 314.19 for SPRING REV, or 48% |
+| Static loop | 4 × 303 words per core counting all arms of the inner loop and subroutine calls, 1,212 of 3,120 |
+| Measured peak | 227.4 unsplit and 242.9 instructions/sample with a split, rounded up to 243 for the audit |
+| Reference | 243 / 314.19 for SPRING REV, or 77% |
 | Stress | Four instances per core, 12 moving controls, dirty state, two seconds of input and two of silence, no clobbers, stray writes or hangs |
-| Core peaks in the stress run | 596.5 and 565.4 instructions/sample |
+| Core peaks in the stress run | 986.0 and 956.1 instructions/sample |
+
+The measured peak came from SHFT and was also seen with moving controls. The individual peak readings for DECI, SHFT, FM and DICE were 96.2, 242.9, 127.6 and 175.3 instructions per sample. The loader reserves 255.
 
 ### Signal audit
 
-Generate the plan with `npm run fx:audit -- plan /tmp/jj-plan`. In this folder, run the snippet below, then run `npm run fx:audit -- check /tmp/jj-plan /tmp/jj-renders` from the repository root. This holds GIBR halfway through step 3 at the high settings in `voice.DEAR`. Tone values use dBFS for output and DC, and dBc for harmonics, aliasing and residual. Moving vowels and transients are separate from this steady test.
+Generate the plan with `npm run fx:audit -- plan /tmp/jj-plan`. Run the following in the module folder. From the repository root, run `npm run fx:audit -- check /tmp/jj-plan /tmp/jj-0` for directories 0 through 4. Each holds step 3 at half phase. VOWL uses GIBR with the high settings in `voice.DEAR`. The others use program 1 at full mix. Here DICE picks WAH. The tests of moving patterns and switches above cover separate risks.
 
 ```python
-from verify import G, Path, TABLE, assemble, stream, v
+from verify import G, Path, TABLE, assemble, knobs, stream, v
 
 with G.workdir('jj-audit-') as tmp:
     asm = assemble(Path(tmp))
-    G.render_fx_audit(asm, Path('/tmp/jj-plan'), Path('/tmp/jj-renders'), v.DEAR,
-                      image=asm.image(extra=TABLE, x=stream()))
+    for k in range(5):
+        row = v.DEAR if k == 0 else knobs(TYPE=k, DENS=127, MODE=0, MIX=127)
+        G.render_fx_audit(asm, Path('/tmp/jj-plan'), Path(f'/tmp/jj-{k}'), row,
+                          image=asm.image(extra=TABLE, x=stream()))
 ```
+
+All five passed the idle and DC checks. No tone hit either rail. VOWL and DICE passed at the default limits. The other three settings exceeded the −60 dBc relative aliasing threshold for all eight tones.
+
+- DECI deliberately reduces bit depth and sample rate. The default 6-bit test reached +12.4 dBc against the attenuated 9,102 Hz tone. In a separate test, undoing the output smoother and comparing the resulting sample changes against the hold table confirmed the expected intervals at 35 program and phase combinations.
+- SHFT moves the reference frequency. A one-second spectrum of an 880 Hz sine confirmed all seven signed shifts. The opposite sideband at those settings was at least 59.9 dB below the wanted one. This checks direction and rejection at that frequency only. The first idle measurement found a residual at −80.1 dBFS. The current build clears its all-pass history after 4,096 consecutive zero samples and reached digital silence.
+- FM generates a carrier with its frequency modulated by the input. All seven displayed carriers matched the strongest bins for the 880 Hz input. The original input tone is a poor reference for both SHFT and FM, which can suppress it almost completely. Actual foldover on complex material remains a listening check.
+
+<details><summary>All five signal tables</summary>
+
+Output and DC are dBFS. Harmonics, aliasing and residual are dBc relative to the input frequency in the output.
+
+VOWL
 
 ```text
 signal                  out dBFS  harmonics  aliasing  residual   DC dBFS   rails  verdict
-tone-1100hz-12db           -26.3      -81.3     -96.1     -77.7    -125.0       0  ok
-tone-1100hz-1db            -15.4      -59.3    -105.3     -86.9    -124.6       0  ok
-tone-2701hz-12db           -25.9      -80.5    -101.9     -78.2    -123.9       0  ok
-tone-2701hz-1db            -15.0      -58.4    -113.3     -88.6    -124.8       0  ok
-tone-5301hz-12db           -32.5      -94.1     -83.0     -70.7    -123.9       0  ok
-tone-5301hz-1db            -21.5      -71.6     -95.5     -82.3    -123.7       0  ok
-tone-9102hz-12db           -37.0     -125.3     -86.2     -66.3    -123.4       0  ok
-tone-9102hz-1db            -26.0     -138.1     -80.4     -77.5    -124.1       0  ok
+tone-1100hz-12db           -20.1      -68.8    -103.9     -88.2    -125.3       0  ok
+tone-1100hz-1db             -9.2      -46.7    -113.9     -98.7    -125.3       0  ok
+tone-2701hz-12db           -20.7      -69.9    -102.7     -87.8    -125.0       0  ok
+tone-2701hz-1db             -9.8      -47.9    -115.9     -98.1    -125.4       0  ok
+tone-5301hz-12db           -28.9      -86.5     -90.1     -78.9    -125.3       0  ok
+tone-5301hz-1db            -17.9      -64.5     -98.2     -90.7    -124.8       0  ok
+tone-9102hz-12db           -33.6     -123.7     -87.4     -74.9    -125.2       0  ok
+tone-9102hz-1db            -22.6      <-140     -73.8     -85.3    -125.2       0  ok
 idle                    after the input stops: digital silence  OK
-dc                      -60 dBFS DC in, after 1.5 s: DC -122.9 dBFS after 1.5 s (limit -45)  OK
-dc-tone                 -60 dBFS DC in, after 1.5 s: DC -79.2 dBFS after 1.5 s (limit -45)  OK
+dc                      -60 dBFS DC in, after 1.5 s: DC -128.9 dBFS after 1.5 s (limit -45)  OK
+dc-tone                 -60 dBFS DC in, after 1.5 s: DC -69.2 dBFS after 1.5 s (limit -45)  OK
 ```
+
+DECI
+
+```text
+signal                  out dBFS  harmonics  aliasing  residual   DC dBFS   rails  verdict
+tone-1100hz-12db           -23.5      -50.0     -26.7      11.1     -77.3       0  FAIL
+tone-1100hz-1db            -12.6      -56.0     -29.6      11.1     -79.8       0  FAIL
+tone-2701hz-12db           -38.5      -46.5      -3.2      26.5     -86.9       0  FAIL
+tone-2701hz-1db            -27.5      -54.2      -4.9      26.5     -77.4       0  FAIL
+tone-5301hz-12db           -38.3      -55.9       8.6      26.1     -84.6       0  FAIL
+tone-5301hz-1db            -27.4      -60.6       8.6      26.1     -87.1       0  FAIL
+tone-9102hz-12db           -43.2      -60.3      12.4      30.9     -78.8       0  FAIL
+tone-9102hz-1db            -32.3      -69.3      12.3      30.9     -72.3       0  FAIL
+idle                    after the input stops: digital silence  OK
+dc                      -60 dBFS DC in, after 1.5 s: DC none after 1.5 s (limit -45)  OK
+dc-tone                 -60 dBFS DC in, after 1.5 s: DC -48.6 dBFS after 1.5 s (limit -45)  OK
+```
+
+SHFT
+
+```text
+signal                  out dBFS  harmonics  aliasing  residual   DC dBFS   rails  verdict
+tone-1100hz-12db          -136.0       -8.6     123.9      43.9     -85.7       0  FAIL
+tone-1100hz-1db           -126.1      -16.5     125.0      44.9     -74.7       0  FAIL
+tone-2701hz-12db          -137.4       21.9      27.4     124.5     -98.3       0  FAIL
+tone-2701hz-1db           -126.3       21.9      27.1     124.4     -87.4       0  FAIL
+tone-5301hz-12db          -139.3      -18.7      12.1     124.6    -105.5       0  FAIL
+tone-5301hz-1db           -128.2      -26.1       9.5     124.5     -94.3       0  FAIL
+tone-9102hz-12db           <-140      -21.4     122.7     119.5    -113.2       0  FAIL
+tone-9102hz-1db           -130.7      -29.7     122.8     119.6    -102.7       0  FAIL
+idle                    after the input stops: digital silence  OK
+dc                      -60 dBFS DC in, after 1.5 s: DC -138.9 dBFS after 1.5 s (limit -45)  OK
+dc-tone                 -60 dBFS DC in, after 1.5 s: DC -82.0 dBFS after 1.5 s (limit -45)  OK
+```
+
+FM
+
+```text
+signal                  out dBFS  harmonics  aliasing  residual   DC dBFS   rails  verdict
+tone-1100hz-12db          -139.8       -4.2      17.3     127.0     -63.1       0  FAIL
+tone-1100hz-1db           -119.1       -7.6       7.7     117.2     -61.5       0  FAIL
+tone-2701hz-12db          -106.4      -14.7      93.6      69.3     -60.8       0  FAIL
+tone-2701hz-1db            -95.7      -13.3      93.8      69.5     -54.4       0  FAIL
+tone-5301hz-12db           <-140       -0.8      28.4     144.5     -60.1       0  FAIL
+tone-5301hz-1db           -136.8       -9.5      18.7     134.9     -50.8       0  FAIL
+tone-9102hz-12db           <-140       -4.4      42.2     150.8     -59.8       0  FAIL
+tone-9102hz-1db           -132.9       -2.8      22.1     131.0     -49.6       0  FAIL
+idle                    after the input stops: digital silence  OK
+dc                      -60 dBFS DC in, after 1.5 s: DC -114.8 dBFS after 1.5 s (limit -45)  OK
+dc-tone                 -60 dBFS DC in, after 1.5 s: DC -69.5 dBFS after 1.5 s (limit -45)  OK
+```
+
+DICE
+
+```text
+signal                  out dBFS  harmonics  aliasing  residual   DC dBFS   rails  verdict
+tone-1100hz-12db           -10.3      -48.9    -112.1     -99.5    -125.3       0  ok
+tone-1100hz-1db             -0.4      -25.8    -123.0    -112.1    -127.0       0  ok
+tone-2701hz-12db           -10.0      -48.2    -116.1     -99.8    -125.5       0  ok
+tone-2701hz-1db             -0.2      -25.0    -126.9    -111.6    -127.2       0  ok
+tone-5301hz-12db           -24.4      -77.4     -95.0     -85.6    -125.0       0  ok
+tone-5301hz-1db            -13.4      -55.3    -107.3     -97.1    -125.4       0  ok
+tone-9102hz-12db           -29.6     -128.7     -86.0     -80.9    -125.1       0  ok
+tone-9102hz-1db            -18.6      <-140     -65.7     -91.8    -125.2       0  ok
+idle                    after the input stops: idle activity of 1 LSB value(s), peak -128.9 dBFS: a limit cycle or truncation bias in a feedback loop  NOTE
+dc                      -60 dBFS DC in, after 1.5 s: DC -119.4 dBFS after 1.5 s (limit -45)  OK
+dc-tone                 -60 dBFS DC in, after 1.5 s: DC -100.8 dBFS after 1.5 s (limit -45)  OK
+```
+
+</details>
 
 ## Timed USB tests on an Octatrack MKII
 
@@ -76,37 +168,36 @@ The procedure used FX2 for its scripted picks. The draft doctor covered compatib
 | Case | Observation |
 | --- | --- |
 | Self-test | One of one intact, one of one ran, longest frame 394 µs |
-| One FX2 slot at a time | T1 admitted in 114 ms and T5 in 117 ms |
-| All eight on empty C02 | CPU 58.5%, DSP T1–4 peak 56.7%, T5–8 peak 59.4% |
+| One FX2 slot at a time | T1 and T5 both admitted in 115 ms |
+| All eight on empty C02 | CPU 56.9%, DSP T1–4 peak 59.9%, T5–8 peak 63.1% |
 | Part changes | 12 of 12 ran the expected effects within three seconds |
-| MIDI soak | 1,200 operations, seed 1822837304, 62 s elapsed, CPU peak 49.0%. The health check passed. It recorded zero pattern changes with program changes on channel 11, so MIDI program changes remain unverified. |
-| Load | T1 replacing DELAY on C01 added 1.0 point to the mean frame interrupt and 2.5 points each to CPU and DSP mean. At rest the interrupt rose by 0.1 point. |
-| Admission | T1 passed on C02 and C01, longest frames 73.8% and 88.7% respectively, no drops or stalls. |
+| MIDI soak | 1,200 operations, seed 1335676032, 62 s elapsed, CPU peak 53.1%. The health check passed. It recorded zero pattern changes with program changes on channel 11. MIDI program change response remains unverified. |
+| Load | T1 replacing DELAY on C01 added 1.2 percentage points to the mean frame interrupt and 2.8 points to the CPU meter. At rest the interrupt rose by 0.1 point. |
+| Admission | T1 passed on C02 and C01 with longest frames of 77.0% and 90.3% respectively, zero drops and zero stalls. |
 | Put back | On C02 the working Part 1 matched its saved copy with no mutes and T4 selected. The development inventory matched the start. |
 
-The 492-second procedure passed steps 1, 3, 4 and 6 through 10. [CPU readings](evidence/cpu-price.json) compare three eight-second readings per state. The [instance curve](evidence/frame-cost.json) starts at 93.1% for the longest frame at rest, then 87.9%, 88.8%, 88.5% and 90.4% on T1, T3, T6 and T7. These maxima varied across takes. The fitted zero additional cost per pick does not mean an instance is free.
+The 495-second procedure passed steps 1, 3, 4 and 6 through 10. [CPU readings](evidence/cpu-price.json) compare three eight-second readings per state. The [instance curve](evidence/frame-cost.json) starts at 88.4% for the longest frame at rest, then 95.5%, 88.3%, 92.0% and 91.2% on T1, T3, T6 and T7. These maxima varied across takes. The hardware measurements used the default effect settings. The independent host profiling covers the extra cost of SHFT.
 
 ### Manual slot checks
 
-In the 195-second trial the unit reported the module at handle 10. We picked by this live handle and confirmed the FX1 and FX2 chooser names, both control pages and playheads on the LCD. See the [capture record](media/capture.json) for the four screens.
+In the 170-second timed test the loader reported Johnson Johnson at handle 10. We picked by this live handle and confirmed the FX1 and FX2 chooser names, both control pages and playheads on the LCD. See the [capture record](media/capture.json) for the four screens.
 
 | Case | Risk | How run | Result |
 | --- | --- | --- | --- |
-| FX1 with a stock effect | FX1 may read FX2's settings or displace it | Pick on T2 FX1, set STPS 15 and play C01 | WAH moved from 15 to 4, FX2 stayed on DELAY |
-| Two copies on one track | Shared state could couple cycles | T2 FX1 WAH, FX2 GIBR while playing C02 | FX1 showed 2 and 12 of 15, FX2 showed 10 and 6 of 16. After changing FX2 to FILL with 64 steps, FX1 still showed RAND with 15. |
-| Other DSP | A slot index could select the other core | T5 GIBR at STPS 1 in FX1 with WAH in FX2 | FX1 showed 1 of 1 in EVEN and FX2 showed 13 of 16 in RAND |
-| Stock editing | The map could obscure controls | Hold scene A on FX1 | Stock dials visible. Trig locks and scene sound remain open. |
-| Lane limit | A ninth pick could silence another track | Run both inserts on T1, T2, T5 and T6 and try T3 FX1 | All eight played on C02. The ninth displayed STREAM FULL and T3 kept FILTER. Returning T6 FX2 to DELAY freed a lane and T3 FX1 then loaded. |
-| Guard and frame timing | DSP work could interrupt playback | Observe the guard with four pairs active | Longest frame 79.9%, no skipped renders or late-entry waits, gap 410 µs |
-| MAIN and CUE | Audio could click at transitions | Attempt a four-second USB recording on C01, T2 FX1 | The recorder reported `Octatrack not found`. Audio and dropouts remain unverified. The [preview](media/audio-preview.json) uses the assembled DSP with simulated timing. |
+| FX1 with a stock effect | It could displace FX2 | T2 FX1, choose GIBR and set STPS 15 | VOWL ran with DELAY still on FX2 |
+| Type and envelope | The chooser and the map might show different sounds | Turn setup C through the five types and turn D both ways | Saw VOWL, DECI, SHFT, FM and DICE. ENV read −34 and +32. GATE read 71 after turning it down. |
+| Program labels | Encoder names might stay on the preceding effect | Change TYPE, C, D, E and MIX during playback | Saw GIBR with MOVE and MTH, 8BIT with HOLD, 120 with AMT, 294 with DPTH and the FM display, P7 with DICE, MIX 127 |
+| Two copies on one track | Shared state could couple cycles | T2 FX1 FM and FX2 DICE, play on C02 and C01 | Separate playheads at 15 and 64 steps. FX1 and FX2 stayed selected on C01. |
+| Guard and frame timing | DSP work could interrupt playback | Observe the guard with both active on C01 | Longest frame 86.1%, no skipped renders or late-entry waits, gap 423 µs |
+| MAIN and CUE | Audio could click at transitions | Attempt a four-second USB recording on C01, T2 FM into DICE | Recorder reported `Octatrack not found`. Audio and dropouts remain unverified. The [preview](media/audio-preview.json) uses the assembled DSP with simulated timing. |
 | Rollback and persistence | A saved Part could keep a missing slot | Return the scratch Part to stock and expire the trial | Matched the saved Part. No saved installation, replacement, project reload, removal while in use or power cycle. |
 
-Both slots ran on both cores. No forced DSP memory exhaustion, crash or recovery test. The diagnostic USB refusal counter rose during status reads. The loader's timed verdict recorded no new crash, stall, freeze or skipped track. The manual rollback left C02 stopped, Part 1, T4 focused and all eight tracks on FILTER and DELAY. The development inventory was empty again. The release base returned in RAM with normal status on `d1255bc3df8791f4`. Its 22 live modules matched the starting set in order, including their handles. Johnson Johnson was absent.
+Both DSPs ran FX2 in the scripted trial. We did not independently test FX1 on the other core, ninth-lane refusal, forced DSP exhaustion, scene sound, recording or crash recovery on this revision. Diagnostic USB refusal counts rose during status reads. The loader logged no new crash, stall, freeze or skipped track. The manual rollback left C02 stopped, Part 1, T4 focused and all eight tracks on FILTER and DELAY. The development inventory was empty again. The release base returned in RAM with normal status on `d1255bc3df8791f4`. Its 22 live modules matched the starting set in order, including their handles. Johnson Johnson was absent.
 
-### Earlier FX2 prototype
+### Earlier prototypes
 
-On the same unit, revision `e7d142aefce299c729696e517e7c8a6a224cbdd9` and package `5d1f70e9380cb509dcf854cab94beca81d061b6ff27a4329471ae7ae8f39a977` passed the draft doctor, scripted USB trial, health soak and load checks. The first trial used Part 2. On returning to scratch Part 1 the operator confirmed the project was disposable and we reloaded the saved Part. We saw all seven voice labels, the stock dials with scene A held, and the 1, 15, 16 and 64 step layouts. The channel 1 MIDI soak recorded no pattern changes. The unit returned to its original set of 22 live modules before the two-slot run. The two builds share the same DSP code and vocabulary. The ColdFire slot routing and controls changed.
+The voice build `334861c63304` ran both slots on both cores and refused a ninth lane without displacing the current effect. The submitter tried a different set of sounds in a ten-minute RAM test of `afa6d9e18f73`. The loader rolled it back on time. An interrupted automated run on that build is excluded from the results above. The MIX prototype `6e76d2fe50ea` passed a separate automated trial. The envelope and final three non-vocal settings arrived in `788523731584`.
 
 ### Submitter's stage
 
-Pending. Listening on the unit, tempo and swing by ear, locks, MIDI and scene recording, playing beside the owner's other modules, saved installation, project reload and restart are outside these timed trials. The draft stays unlisted.
+The submitter liked the offline sound comparison. Listening to the final build on the instrument, tempo and swing by ear, locks, MIDI and scene recording, playing beside other modules, saved installation, project reload and restart remain open. The draft stays unlisted.

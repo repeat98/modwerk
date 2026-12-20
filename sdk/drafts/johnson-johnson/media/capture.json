@@ -2,14 +2,14 @@
   "moduleVersion": "0.1.0-experimental",
   "firmware": "1.40C",
   "base": "c958a69785bc82e2",
-  "packageSha256": "334861c63304fbd52781112ba894f53f48c55a74982339680c4a723fd7a0d0e8",
+  "packageSha256": "788523731584db68581273736c7f727668f87a26b17fe269e7899057d1d3914e",
   "imageSha256": "0a68b17bb384a19cff63490b1829557f76188bf017769309400dbee85cf1048a",
-  "method": "Octatrack MKII, 1.40C, RAM development base c958a69785bc82e2. T2 on C02, Part 1 during the timed trial of 334861c6. LCD read over USB at 2×.",
+  "method": "Octatrack MKII, 1.40C, RAM development base c958a69785bc82e2. T2 on C02, Part 1 during the timed trial of 78852373. LCD read over USB at 2×.",
   "date": "2026-12-20",
   "screenshots": {
-    "ot-setup.png": "044052028333e4ef1afa30286a1599564803fce86415b2e4cb00578e85c160ca",
-    "ot-controls.png": "e6ff77583ed182a5446228f95c097c8dde60568f0069c8d589d9002e971c0b00",
-    "ot-setup2.png": "13a1ccb1db40b46d4b067768b47a8d04a4be8fd806d17253cee73fbf7f5b4aa9",
-    "ot-cycle.png": "84b8ff558265559efceb06766dda549c63f3b5861988fc6003ebb1675be75484"
+    "ot-setup.png": "53db86e0e11fa769c116b1ee2b5fe40e17200ae91a0e56b4900cedc783ea2a22",
+    "ot-controls.png": "4e01926e9924ed176bc0cd1bd5ac278ff11bbeb49242a31703656f2dcc4954d2",
+    "ot-setup2.png": "5837992a6cfaf8ecee3cba4b933ffe95c12083c3378479b09c446ba5667e38fe",
+    "ot-cycle.png": "1f73933715e42593c08e119d10850e2d3dc4556a02d7e60c7e5284e6a0be5b6c"
   }
 }
