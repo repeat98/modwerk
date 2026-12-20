@@ -768,7 +768,7 @@ def main():
                 for slot in native.plain_slots(module):
                     integer(0xca + slot * 4, 4, 0); integer(0xfa + slot * 4, 4, 0)
             for slot in module.stepped_slots:
-                integer(0xca + slot * 4, 4, 0x4003c718); integer(0xfa + slot * 4, 4, 0x40047254 if module.params[slot].count is not None and module.params[slot].count <= 5 else 0); integer(0x12a + slot * 4, 4, 0)
+                integer(0xca + slot * 4, 4, 0x4003c718); integer(0xfa + slot * 4, 4, module.params[slot].switch_widget); integer(0x12a + slot * 4, 4, 0)
             for slot in module.bipolar_slots:
                 integer(0xca + slot * 4, 4, 0x4003c7a0); integer(0xfa + slot * 4, 4, 0); integer(0x12a + slot * 4, 4, 0x400328e4)
             for slot, param in enumerate(module.params):
