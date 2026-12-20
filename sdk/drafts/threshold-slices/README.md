@@ -14,13 +14,13 @@ Select the sample, open AED, press AMP for SLICE, then YES, and choose CREATE TH
 
 | Control | Behavior |
 | --- | --- |
-| Encoder A | Threshold, 10 to 100, as a percent of the loudest point in the trim. Higher keeps fewer hits. |
-| Encoder B | Minimum gap: 10, 20, 50, 100, 200 or 400 ms. |
-| Encoder C | L+R uses the louder side. LEFT and RIGHT use that side only. |
+| Encoder A | THR: threshold, 10 to 100 in steps of 10, as a percent of the loudest point in the trim. Higher keeps fewer hits. |
+| Encoder B | GAP: minimum gap, 10, 20, 50, 100, 200 or 400 ms. |
+| Encoder C | CH: L+R uses the louder side. L and R use that side only. |
 | YES | When the scan has finished, opens the stock CREATE SLICES? or REPLACE SLICES? question. Markers change only after that second YES. |
 | NO | Close the popup. Nothing is written. |
 
-The right side shows the scan as a percent, then CREATE or REPLACE, or EMPTY, SHORT, OVER64, CHECK, WAIT, REFUSED or NO READ. EMPTY means no hit peaked above the threshold. OVER64 means the result would pass 64 slices; raise the threshold or the gap. The slice count shows once a scan finishes with CREATE, REPLACE or EMPTY; while scanning, and after OVER64, SHORT or CHECK, it is left blank. NO READ means this base cannot hand the module the waveform yet.
+The right side shows the scan as a percent, then CREATE or REPLACE, or EMPTY, SHORT, OVER64, CHECK, WAIT, REFUSED or NO READ. EMPTY means no hit peaked above the threshold, or the trim is empty. OVER64 means the result would pass 64 slices; raise the threshold or the gap. The slice count shows once a scan finishes with CREATE, REPLACE or EMPTY, and also beside WAIT or REFUSED when the scan itself finished; while scanning, and after OVER64, SHORT or CHECK, it is left blank. NO READ means this base cannot hand the module the waveform yet.
 
 ## Usage
 
