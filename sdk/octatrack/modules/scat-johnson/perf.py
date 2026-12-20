@@ -45,7 +45,7 @@ def loop_words(asm, label):
 
 
 def moving(blocks, seed=1):
-    """Every slot swept by triangles an eighth of a turn apart (SIZE 0-5, LEN 0-7, MODE 0-2 by their steps),
+    """Every slot swept by triangles an eighth of a turn apart (SIZE 0-5, LEN 0-7, MODE 0-5 by their steps),
     everything jumped at random every 37 blocks."""
     rnd = random.Random(seed)
     rows = {}
@@ -53,10 +53,10 @@ def moving(blocks, seed=1):
         row = [min(127, 128 - abs(((b + 32 * k) % 256) - 128)) for k in range(12)]
         row[2] = (b // 96) % 6
         row[3] = (b // 48) % 8
-        row[R.MODE_SLOT] = (b // 128) % 3
+        row[R.MODE_SLOT] = (b // 128) % len(R.MODE_NAMES)
         if b % 37 == 0:
             row = [rnd.randrange(128) for _ in range(12)]
-            row[2], row[3], row[R.MODE_SLOT] = rnd.randrange(6), rnd.randrange(8), rnd.randrange(3)
+            row[2], row[3], row[R.MODE_SLOT] = rnd.randrange(6), rnd.randrange(8), rnd.randrange(len(R.MODE_NAMES))
         rows[b] = tuple(row)
     return rows
 

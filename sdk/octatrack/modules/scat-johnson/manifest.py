@@ -2,7 +2,7 @@
 
 The track's mono sum goes into a capture ring in the FX2 slot's buffer. The tempo word gives a 1/16-step grid,
 re-anchored by the track's trigs (a trig word less than half a step into a step snaps the grid to it, later
-counts as the next step). Every 16 steps form a seeded cycle: at each step MODE and DENS decide whether an event
+counts as the next step). The seeded cycle lasts 16 steps or STPS in a step mode: at each step MODE and DENS decide whether an event
 starts (EVEN spreads them like a Euclidean rhythm, RAND throws them, FILL leans them towards the cycle's end).
 An event repeats the last SIZE of the track for LEN steps, each repeat a unit; seeded cards give a unit a pitch
 (PTCH), a reversal (REV), a filter rung (FILT), a shorter gate (GATE, VARY) or an older slice (SWAP). SEED
@@ -17,7 +17,7 @@ import importlib.util
 import pathlib
 
 from remix.schema import (Category, Claims, Proof, BusRole, DspSection, Formatter, Gate, Harness, Kind,
-                          Linked, MenuEntry, Module, Param, YBase)
+                          Linked, MenuEntry, ModeView, Module, Param, YBase)
 
 # Under its own name: every module's manifest loads in one process, and another may have a reference.py too.
 _spec = importlib.util.spec_from_file_location("scat_johnson_ref", pathlib.Path(__file__).with_name("reference.py"))
@@ -56,8 +56,8 @@ MODULE = Module(
               doc="how much of each repeat sounds: 127 the whole slice, lower chops it short"),
         Param(b"MIX", 127, 128, active=True, formatter=P,
               doc="how far an event replaces the track: 0 dry, 127 the repeats alone while one plays"),
-        Param(b"MODE", 0, 3, active=True, formatter=S, labels=_ref.MODE_NAMES,
-              doc="EVEN spreads the events like a Euclidean rhythm, RAND throws them, FILL leans them to the end of the cycle"),
+        Param(b"MODE", 3, 6, active=True, formatter=W, labels=_ref.MODE_NAMES,
+              doc="EVEN, RAND and FILL keep SWAP. E.STP, R.STP and F.STP give setup knob F to the cycle length"),
         Param(b"VARY", 32, 128, active=True, formatter=P,
               doc="how far the cards stray: longer events, shorter gates; 0 every repeat alike"),
         Param(b"PTCH", 64, 128, active=True, formatter=B,
@@ -66,10 +66,11 @@ MODULE = Module(
               doc="how many repeats play backwards: 0 none"),
         Param(b"FILT", 64, 128, active=True, formatter=B,
               doc="a filter that closes repeat by repeat: left low-pass, right high-pass, centre open"),
-        Param(b"SWAP", 0, 128, active=True, formatter=P,
-              doc="how many repeats take an older slice instead of the latest: 0 none"),
+        Param(b"SWAP", 16, 128, active=True, formatter=P,
+              doc="original modes pick older slices. In the STP modes choose 1 to 127 steps, or 0 for 16"),
     ),
     mode_slot=6,
+    mode_views=tuple(ModeView(i, names={11: b"SWAP" if i < 3 else b"STPS"}) for i in range(6)),
 
     dsp=DspSection(
         asm="modules/scat-johnson/engine.asm",

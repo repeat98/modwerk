@@ -1042,16 +1042,16 @@
     {
       "id": "scat-johnson",
       "slots": "fx2",
-      "cycles": 160,
-      "cyclesKind": "modeled",
+      "cycles": 180,
+      "cyclesKind": "executed",
       "state": 96,
       "buffer": 15870,
       "octabam": true,
       "requiresFeatures": [
         "programs"
       ],
-      "version": "0.1.4-experimental",
-      "path": "octatrack-modules/scat-johnson/0.1.4-experimental.mwrm",
+      "version": "0.2.0-experimental",
+      "path": "octatrack-modules/scat-johnson/0.2.0-experimental.mwrm",
       "abi": 9,
       "features": 128,
       "sites": 0,
@@ -1059,8 +1059,8 @@
       "fills": 0,
       "name": "Scat Johnson",
       "module": "8dc4268c",
-      "bytes": 7576,
-      "sha256": "dc38e26ae51a0fc7c84ea9306e918dd19a9d2e3835d80deb52703b77881755fc",
+      "bytes": 7824,
+      "sha256": "b571fa0ed8e6e234f94d1bfdc4b7f10e7fdd9ab24623f0b5ea2473d41f89ff24",
       "requires": 256,
       "claims": 0
     },
