@@ -69,4 +69,4 @@ Jannik Aßfalg (@repeat98), MIT, see [LICENSE](LICENSE). The grid, display and p
 
 [Choose JOHNSON X2 in FX1](media/ot-setup.png) and follow [the moving pattern](media/ot-controls.png). [Select the same effect in FX2](media/ot-setup2.png) for [an independent cycle](media/ot-cycle.png).
 
-**Audio preview.** [Loose Change, 125 BPM](media/audio-preview.mp3). Hear a dry bar, then WOW, GULP and GIBR on the percussion. SHFT starts at 11.52 seconds, DECI at 13.44 and DICE at 15.36. The last bar leaves GIBR on its own at MIX 127. The offline render uses the module’s DSP. [Settings](media/audio-preview.json) · [Media rights](media/LICENSE.md).
+**Audio preview.** [Loose Change, 125 BPM](media/audio-preview.mp3). The full beat plays for four bars. At 7.68 seconds the kick drops out for one bar of dry percussion and chords. GIBR starts at 9.60 seconds. Listen for DECI at 16.32 seconds, SHFT at 19.20 and FM at 21.12. The beat returns under DICE at 23.04. The last bar leaves GIBR on its own at MIX 127. The offline render uses the module’s DSP. [Settings](media/audio-preview.json) · [Media rights](media/LICENSE.md).

@@ -404,8 +404,8 @@
     {
       "path": "media/audio-preview.mp3",
       "captureType": "audio",
-      "caption": "Loose Change at 125 BPM. One dry bar, then WOW, GULP and GIBR on the percussion. SHFT and DECI lead into DICE. The last bar isolates GIBR at MIX 127. Offline engine.asm render with a common gain.",
-      "alt": "A metallic percussion loop turns into vowel sounds, shifts in pitch and breaks into a pattern of different effects.",
+      "caption": "Loose Change at 125 BPM. Four bars of the full beat, then one bar of the dry input. At 9.60 s, GIBR makes the percussion talk. Hear DECI, SHFT and FM in isolation before the beat returns under DICE. Offline engine.asm render with a common gain across the comparison.",
+      "alt": "The kick and bass drop out, leaving metallic taps and chords that turn into vowel sounds. The beat returns under a changing pattern of effects.",
       "credit": "repeat98, original synthetic loop and offline DSP render",
       "license": "MIT, see media/LICENSE.md",
       "source": "original"
