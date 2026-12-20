@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.1.1-experimental",
+    "date": "2026-12-20",
+    "changes": [
+      "DICE softens crackles on decimated hits and keeps quieter slices from dropping out.",
+      "Your seeded pattern stays the same. Choose DECI directly for the full crush range."
+    ]
+  },
+  {
     "version": "0.1.0-experimental",
     "date": "2026-12-20",
     "changes": [

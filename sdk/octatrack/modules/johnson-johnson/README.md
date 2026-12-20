@@ -1,6 +1,6 @@
 # Johnson Johnson
 
-0.1.0-experimental · Octatrack FX1 / FX2 · @repeat98
+0.1.1-experimental · Octatrack FX1 / FX2 · @repeat98
 
 ## Overview
 
@@ -45,7 +45,7 @@ Each column follows one position of encoder C. Switch TYPE to keep that program 
 - **DECI** reduces bit depth and holds each sample for longer. Each program has its own sample-rate curve. In order they fall, rise, dip, drop in steps, dip twice, fall late and stay level. HOLD sets how long to hang on to a sample.
 - **SHFT** adds or subtracts a fixed number of hertz across the spectrum. Try ±7 for a slow beat against the dry track, or +120 for metallic percussion. AMT at centre gives the displayed shift, left reduces it and right nearly doubles it.
 - **FM** lets your track modulate the frequency of a sine wave. DPTH sets how far the pitch swings. At minimum you hear the carrier following the volume of the track. The display rounds its frequency to whole hertz.
-- **DICE** chooses one effect per hit. D and E act as the controls of the chosen effect. Change the program to give the same sequence different sounds.
+- **DICE** chooses one effect per hit. D and E act as the controls of the chosen effect. Its DECI hits keep each program's sweep, use at least six bits and smooth longer holds up to 20 samples. This keeps quiet slices audible and softens sharp jumps. Choose DECI directly for the full range down to two bits.
 
 For DECI, SHFT and FM, BEND sweeps D over each step and VARY changes its starting point. D, E and ENV run from −64 to +63 with 0 at centre. Other continuous controls run from 0 to 127.
 
@@ -59,7 +59,7 @@ The wet signal is mono. The dry path keeps the stereo image. Switching between e
 
 ## Tests and measurements
 
-DECI deliberately folds high frequencies down into the audible range. The 6-bit test reached +12.4 dBc relative to the remaining test tone. SHFT and FM move energy away from that tone and also exceed the default relative threshold. See [TESTING.md](TESTING.md) for all five settings and the hardware checks.
+DECI deliberately folds high frequencies down into the audible range. The 6-bit test reached +12.4 dBc relative to the remaining test tone. In DICE at maximum MOVE, P5 reached +30.7 dBc on a 9.1 kHz tone with very little of the original pitch left. SHFT and FM move energy away from that tone and also exceed the default relative threshold. See [TESTING.md](TESTING.md) for all five settings and the hardware checks.
 
 ## Authorship and licences
 

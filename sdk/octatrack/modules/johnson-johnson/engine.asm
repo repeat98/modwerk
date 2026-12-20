@@ -2,7 +2,8 @@
 ; Grid and placement adapted from Dub Johnson. All X state relative to r7.
 ; 00..03 step, phase, fill, table. 04..07 target frequencies and damping.
 ; 08 hash, 09 density, 0a gain target, 0b packed trajectory, 0c size offset.
-; 0d active effect. DECI and FM reuse 10..12. SHFT uses 16..1f for all-pass states.
+; 0d active effect. DECI and FM reuse 10..12. DECI also uses 0b and 13
+; for the input filter weight and history. SHFT uses 16..1f for all-pass states.
 ; 0e..0f gap attenuation target and slew. Negative history means first block.
 ; 10..14 slewed frequencies, damping, mix. 15 input. 16..1b three low/band pairs.
 init:
@@ -404,8 +405,74 @@ jjbc:
         move    x:(r7+$06),y1
         mpy     x0,y1,a
         asl     #1,a,a
+; In DICE the same depth drives four different effects. Only rein in the
+; extremes of the crusher. The explicit DECI choice keeps its entire range.
         move    a,x:(r7+$06)
-        bra     jjof
+        clr     b
+        move    b,x:(r7+$0b)
+        move    x:(r6+$d),b
+        and     #>$7f0000,b
+        move    #>$040000,x0
+        cmp     x0,b
+        blt     jjof
+; A live switch from DECI can inherit a long countdown without a kernel change.
+        move    x:(r7+$10),b
+        move    #>19,x0
+        cmp     x0,b
+        tgt     x0,b
+        move    b1,x:(r7+$10)
+; Six bits minimum. Keep the rounding bias paired with its mask.
+        move    x:(r7+$04),b
+        move    #>$fc0000,x0
+        cmp     x0,b
+        bge     jjdl
+; Use the original quantization step as the minimum smoothing weight.
+        neg     b
+        move    b1,x:(r7+$0b)
+        move    x0,x:(r7+$04)
+        move    #>$020000,x0
+        move    x0,x:(r7+$05)
+jjdl:
+; Through 12 samples keep the original rate. Compress the excess 8:1,
+; limiting the interval to 20 samples (2.205 kHz at 44.1 kHz).
+        move    x:(r7+$06),a
+        sub     #>11,a
+        clr     b
+        tst     a
+        ble     jjdm
+        move    a,b
+        asr     #3,a,a
+        move    #>8,x0
+        cmp     x0,a
+        tgt     x0,a
+        add     #>11,a
+        move    a,x:(r7+$06)
+; Ease in a low pass before sampling, then slow the output slew. Both
+; respond to the uncompressed interval, even when the rate has hit its cap.
+        move    #>7,x0
+        cmp     x0,b
+        tgt     x0,b
+        lsl     #20,b
+jjdm:
+; Above centre, bring in some damping even on the short part of a sweep.
+; Y1 still holds the depth after BEND and VARY. Keep the strongest weight.
+        move    x:(r7+$0b),x0
+        cmp     x0,b
+        tlt     x0,b
+        move    y1,a
+        sub     #>$400000,a
+        asl     a
+        move    #>$500000,x0
+        cmp     x0,a
+        tgt     x0,a
+        move    a,x0
+        cmp     x0,b
+        tlt     x0,b
+        move    b1,x:(r7+$0b)
+        asr     #1,b,b
+        move    #>$440000,a
+        sub     b,a
+        move    a,x:(r7+$07)
 jjof:
 ; Raise the minimum dry attenuation only in the last quarter of MIX.
 ; The wet send and its slew stay independent. STOP returns to stereo dry.
@@ -833,6 +900,21 @@ jjsv:
         asl     #2,a,a
         bra     >jjtn
 jjbh:
+; Track the source even on short holds, so extending one starts from
+; the current signal. A zero weight leaves the original quantizer input.
+        move    x:(r7+$0b),b
+        tst     b
+        beq     jjdp
+        move    b1,y1
+        move    x1,x0
+        move    x1,a
+        mac     -x0,y1,a
+        move    x:(r7+$13),x0
+        mac     x0,y1,a
+        rnd     a
+        move    a,x1
+jjdp:
+        move    x1,x:(r7+$13)
         move    x:(r7+$10),b
         tst     b
         bne     jjhd
@@ -859,6 +941,19 @@ jjhd:
         move    x:(r7+$11),a
 jjst:
         move    b,x:(r7+$10)
+; The slowest rounded slew can stick five counts from zero after a hit.
+; Clear that residue only when the held sample is silent and damped.
+        tst     a
+        bne     jjtn
+        move    x:(r7+$0b),b
+        tst     b
+        beq     jjtn
+        move    x:(r7+$12),b
+        abs     b
+        move    #>5,x0
+        cmp     x0,b
+        bgt     jjtn
+        move    a,x:(r7+$12)
 jjtn:
         move    a,x1
         move    x:(r7+$12),b
