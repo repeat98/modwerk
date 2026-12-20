@@ -160,6 +160,8 @@ export interface LinkState {
   readonly status: LinkStatus
   /** A USB Audio change reconnects the unit before it can save. */
   readonly reconnecting?: boolean
+  /** The browser has not made the returning unit available automatically. */
+  readonly offerPairing?: boolean
   /** From IDENTIFY. `ready` without `canSubmit` is a base this page cannot send to. */
   readonly identity?: VendorIdentity
   /** HELLO's running set: the base's own digest while no module runs; null or absent when unknown. */
@@ -409,15 +411,18 @@ export class OctatrackLink {
   /** Chrome's device picker; call from a click. A picker closed without an Octatrack is a pre-link diagnostic
    * (`no-device`), as is a browser without WebUSB (`no-webusb`). */
   async connect() {
-    const connection = this.connection
+    const connection = this.connection, resuming = this.state.reconnecting
     if (!this.usb) return this.noWebUsb()
     let device: LinkDevice
     try { device = await this.usb.requestDevice({ filters: OCTATRACK_FILTERS }) }
     catch (error) { // picker closed: 27 members in a week, four of whom never connected after it, and the page said nothing
-      if (errorName(error) === 'NotFoundError') { this.diagnostic('link_failed', { failure: 'no-device' }); if (connection === this.connection && this.state.status === 'idle') this.set({ status: 'idle', noDevice: true }) }
+      if (!resuming && errorName(error) === 'NotFoundError') { this.diagnostic('link_failed', { failure: 'no-device' }); if (connection === this.connection && this.state.status === 'idle') this.set({ status: 'idle', noDevice: true }) }
       return
     }
-    if (connection === this.connection) await this.open(device)
+    if (connection !== this.connection) return
+    if (resuming) {
+      if (this.state.reconnecting && !this.device) await this.opening(device)
+    } else await this.open(device)
   }
   /** The member asked for something that needs USB (connecting, the base install guide) in a browser without WebUSB:
    * reported as a pre-link diagnostic, nothing else happens. */
@@ -429,7 +434,7 @@ export class OctatrackLink {
   private readonly onConnect: DeviceListener = ({ device }) => {
     const { status } = this.state, rank = octatrackRank(device)
     // Back after the base's own reconnect: this page's sync still holds the tab lock, so the reopen runs under it rather than queueing behind it.
-    if (rank && this.state.reconnecting) { const connection = this.connection; void (async () => { if (connection === this.connection) await this.opening(device) })(); return }
+    if (rank && this.state.reconnecting) { if (!this.device) void this.opening(device); return }
     if (rank && (status === 'idle' || ['stock', 'busy'].includes(status) && rank >= (this.device ? octatrackRank(this.device) : 0))) void this.open(device)
   }
   private readonly onDisconnect: DeviceListener = ({ device }) => {
@@ -449,9 +454,15 @@ export class OctatrackLink {
         if (!this.state.reconnecting) return
         this.expectReconnect = false
         this.recordReconnectFailure('timeout')
+        // A late picker or an in-flight HELLO must not revive the abandoned transfer.
+        this.connection++
+        const expired = this.device
+        this.device = this.index = this.transport = this.session = this.slotsRead = undefined
+        if (expired?.opened) void expired.close().catch(() => {})
         this.set({ status: 'idle', notice: { tone: 'error', text: `The Octatrack didn’t come back on USB after reconnecting. It undoes ${module} by itself as soon as playback is stopped.` } })
       }, RECONNECT_WAIT_MS)
       this.set({ ...this.state, status: 'finishing', reconnecting: true, notice: undefined })
+      void this.findReturningUnit(this.connection)
       return
     }
     this.recordReconnectFailure('lost-again')
@@ -461,6 +472,22 @@ export class OctatrackLink {
       : undefined })
   }
 
+  /** A connect event can be missed. Look only among devices already paired to this site, and let
+   * the player grant access again if the new configuration doesn't appear. Neither path extends
+   * the deadline or skips opening()'s session, transaction, generation and digest checks. */
+  private async findReturningUnit(connection: number) {
+    const waiting = () => connection === this.connection && this.state.reconnecting && !this.device
+    // The picker must still be available if the browser never resolves getDevices().
+    void wait(3000).then(() => { if (waiting()) this.set({ ...this.state, offerPairing: true }) })
+    while (this.singleUnit && waiting()) {
+      await wait(1000)
+      if (!waiting()) return
+      const devices = await this.usb!.getDevices().catch(() => [])
+      if (!waiting()) return
+      const matches = devices.filter(d => d.vendorId === ELEKTRON_VENDOR_ID && d.productId === OCTATRACK_PRODUCT_ID && octatrackRank(d) === 2)
+      if (matches.length === 1) return this.opening(matches[0])
+    }
+  }
   private open(device: LinkDevice) {
     const connection = this.connection
     return this.serial(async () => { if (connection === this.connection) await this.opening(device) })
@@ -472,12 +499,15 @@ export class OctatrackLink {
   }
   private async opening(device: LinkDevice) {
     const connection = this.connection, resuming = !!this.state.reconnecting, module = this.state.module
-    await this.release(true)
+    // Disconnect already cleared the old handle. Reserve the new one before the first await so
+    // enumeration, a connect event and a picker can never claim it concurrently.
+    if (!resuming) await this.release(true)
     if (connection !== this.connection) return
     // A retry while another page holds the unit stays 'busy' until it connects, or the card flickers every 3 s.
     if (this.state.status !== 'busy' && !resuming) this.setFor(connection, { status: 'connecting' })
     let resumed = false
     this.device = device
+    if (resuming && this.state.offerPairing) this.set({ ...this.state, offerPairing: false })
     try {
       await this.openDevice(device, connection)
       this.live(connection)
@@ -519,7 +549,7 @@ export class OctatrackLink {
         if (resuming && !resumed) {
           this.recordReconnectFailure(!session ? 'unreadable' : session.status.phase === 'normal' ? 'closed' : 'mismatch', connection)
           clearTimeout(this.reconnectTimer); this.expectReconnect = false
-          notice = { tone: 'error', text: `The Octatrack reconnected, but ${module ?? 'the sync'} was no longer open there, so nothing changed. Sync again.` }
+          notice = { tone: 'error', text: `The Octatrack reconnected, but ${module ?? 'the sync'} was no longer open there, so nothing changed. Sync again and select your Octatrack if prompted.` }
         }
         if (!resumed && session && session.status.phase !== 'normal') {
           // A native client can own a trial across USB Audio's interface change. A browser tab lock only
@@ -546,7 +576,7 @@ export class OctatrackLink {
         this.recordReconnectFailure('unreadable', connection)
         this.setFor(connection, { status: 'ready', identity: undefined }) // a Modwerk base this page does not speak
       }
-      finally { if (!resumed) await this.release() } // a resumed transfer still needs the interface
+      finally { if (!resumed && connection === this.connection) await this.release() } // a resumed transfer still needs the interface
       if (resumed) this.startKeepalive()
     } catch (error) {
       if (connection !== this.connection) { if (device.opened) await device.close().catch(() => {}); return }
@@ -655,6 +685,16 @@ export class OctatrackLink {
     this.replaced = changes.filter(change => change.replaces).flatMap(({ module, heldAs, removes, holds, keeps }) => holds || keeps ?
       [...(holds ?? []).map(module => ({ module, heldAs, removes: true })), ...(keeps ?? []).map(module => ({ module, heldAs, removes: false }))] : [{ module, heldAs, removes }])
     this.audioChange = this.expectReconnect = changes.some(change => change.reconnects)
+    // A different Octatrack can remain on the bus when this one drops off. In that case
+    // only use a fresh connect event or an explicit selection, never the remaining unit.
+    this.singleUnit = false
+    if (this.audioChange && this.device) {
+      const device = this.device
+      void this.usb!.getDevices().then(paired => {
+        if (connection === this.connection && this.abort === abort)
+          this.singleUnit = paired.includes(device) && paired.every(d => d === device || !octatrackRank(d))
+      }).catch(() => {})
+    }
     this.set({ status: 'sending', identity: this.state.identity, active: this.state.active, module, progress: 0 })
     this.diagnostic('sync_started', {packages: changes.map(change => ({sha256:sha(change.data),bytes:change.data.length}))})
     let usb: Ep0Diagnostics | undefined, session: LinkSession | undefined
@@ -1176,6 +1216,7 @@ export class OctatrackLink {
       (await this.transport?.selftest(false).catch(() => undefined))?.refusal === 5
   }
   private expectReconnect = false
+  private singleUnit = false
   private stageDrops = 0
   private audioChange = false
   private reconnectCandidate?: LinkSession['status']
