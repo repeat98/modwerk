@@ -116,7 +116,8 @@ int modwerk_test_card_size(struct file_object *);
 static uint8_t set[SET_BYTES] __attribute__((aligned(4)));
 static const uint8_t *candidate; /* the package the host staged, until it is accepted or dropped */
 static uint32_t candidate_bytes;
-static unsigned pending, restored, slot;
+static unsigned pending, slot;
+static volatile unsigned restored, ready_due; /* the tick reads these, the engine changes them */
 static uint32_t retry_at;
 /* "MODULES LOADED" waits until the trusted controllers the bank's tracks use run their engines (Analog BD's, placed,
  * reset and enabled), so PLAY on it sounds them (owner's MKII, 27 October 2026: Analog BD stayed silent). Half a second
@@ -694,6 +695,7 @@ static void restore_pass(void)
     restore_count = count;
     if (installed != count || foreign) seal(installed, end); /* another base's set is this base's from here on */
     modwerk_modset_generation = be32(set + 8), modwerk_modset_count = installed;
+    ready_due = installed != 0; /* ev_modules_ready runs on a separate visit to the engine */
     modwerk_modset_result = installed == count ? RESTORED : guarded ? LEFT_OUT : REFUSED;
     if (guarded) notice_at = TICKS, notice_after = GUARD_NOTICE, notice = guarded == 1u ? guard_text : "MODULES LEFT OUT";
     else if (installed && installed == count) notice_at = TICKS, notice = "MODULES LOADED";
@@ -927,8 +929,9 @@ int modwerk_modset_restored(void) { return (int)restored; }
  * Still exclude incomplete restore, queued saves and volatile work. */
 int mw_sample_storage_ready(void) { return restored && !pending && !JOURNAL_BLOCKED(); }
 #endif
-/* ep0.c's tick wakes the engine for this: a kept set not yet on the card whose save may run now (first try or retry). */
-int modwerk_modset_due(void) { return restored && pending && TICKS >= retry_at && !VOLATILE_BLOCKED(); }
+/* The boot wake can run while playback or the card holds the gate closed. The gate can only
+ * be checked on the engine task. Keep waking it through the restore and its project reads. */
+int modwerk_modset_due(void) { return !restored || ready_due || (pending && TICKS >= retry_at && !VOLATILE_BLOCKED()); }
 #ifdef MODWERK_SAVED_SET_EXPORT
 /* A restored baseline without a staged package or any queued/retrying save. */
 int modwerk_modset_export_idle(void) { return restored && !pending && !candidate && !VOLATILE_BLOCKED(); }
@@ -978,6 +981,7 @@ void modwerk_modset_service(void)
         }
     }
 #endif
+    ready_due = 0;
     if (!pending || TICKS < retry_at) return;
     slot ^= 1u;
     if (!store(slot)) {

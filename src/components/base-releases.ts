@@ -35,6 +35,14 @@ export const BASE_HISTORY: Record<BaseMachineId, [BaseRelease, ...BaseRelease[]]
   ],
   octatrack: [
     {
+      version: '0.8.10', title: 'USB Audio reconnects and saved modules at startup', note: '2026-12-20-octatrack-usb-audio-order',
+      changes: [
+        { area: 'USB Audio', detail: 'When Windows asks for its USB descriptors, the next sync presents MIDI before Audio again to help the browser reconnect.' },
+        { area: 'Startup', detail: 'If the card is busy or playback starts early, the Octatrack keeps checking for your saved modules. Effects and menus can return without a USB connection.', note: '2026-12-20-octatrack-restore-idle' },
+        { area: 'Flex', detail: 'Machines that use the Flex sample list keep the slot you pick. AED opens the editor for that slot.', note: '2026-12-18-machine-flex-pool-aed' },
+      ],
+    },
+    {
       version: '0.8.9', title: 'Missing modules never names one your project did not use', note: '2026-12-19-octatrack-missing-unknown-fx',
       changes: [
         { area: 'Missing modules', detail: 'An effect slot whose module your project never recorded reads UNKNOWN FX and its number, not a module you never installed. The site offers nothing to add for it.' },
