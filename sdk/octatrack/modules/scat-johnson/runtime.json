@@ -15,10 +15,6 @@
     {
       "event": "module_enc",
       "fn": "sj_enc"
-    },
-    {
-      "event": "module_tick",
-      "fn": "sj_tick"
     }
   ]
 }

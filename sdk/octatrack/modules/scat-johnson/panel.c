@@ -92,6 +92,12 @@ static void cursor(u8 *f,unsigned pos,unsigned len) {
     for(int j=-1;j<3;j++){ dot(f,x+j,y-a);dot(f,x+j,y+a); }
 }
 
+static int bounded(int value,int delta) {
+    if(delta>64-value)return 64-value;
+    if(delta<1-value)return 1-value;
+    return delta;
+}
+
 #ifndef SJ_HOST
 #define READ32(x) (*(volatile u32 *)(x))
 #define READ8(x) (*(volatile u8 *)(x))
@@ -127,38 +133,35 @@ static const volatile u8 *settings(unsigned t,unsigned p) {
     if(!desc || desc[4]!='S'||desc[5]!='C'||desc[6]!='A'||desc[7]!='T')return 0;
     return (const volatile u8 *)(bank+0x8ed80+6322*p);
 }
-/* Only constrain an edit of setup F or entry from a SWAP mode.
- * Merely loading or visiting an older Part must leave it untouched. */
-static volatile u8 *volatile pending IMAGE;
-static u8 old_value IMAGE, old_mode IMAGE;
-static volatile u8 *setup(void) {
+/* ENCFN is the stock handler the core calls after module_enc (see
+ * elekloader/core/mod.json and bus.s). Send only the bounded delta,
+ * once, so the dial, Part and DSP all receive the same edit. */
+static void turn(int enc,int delta) {
+    if(delta)((void(*)(int,int))0x40031944u)(enc,delta);
+}
+int sj_enc(int enc,int delta) {
+    if((enc!=5 && enc!=0) || !delta)return 0;
     if(READ32(0x80000012) || READ8(0x460d1687)!=4 || READ32(0x460d175c)!=0x46c7d34c ||
        READ32(0x460e5e30) || (READ8(0x46100b1b)&6) || *(volatile u16*)0x460d174a) return 0;
     unsigned t=READ8(0x80000000);
     const volatile u8 *part=settings(t,READ8(0x80000003));
     if(!part)return 0;
-    volatile u8 *b=(volatile u8 *)part+0x304+30*t;
-    return b[0]<=5 ? b : 0;
-}
-int sj_enc(int enc,int delta) {
-    if((enc!=5 && enc!=0) || !delta)return 0;
-    volatile u8 *b=setup();
-    if(!b || (enc==5)!=(b[0]>=3))return 0;
-    if(enc==5 && ((b[5]==1 && delta<0) || (b[5]==64 && delta>0)))return 1;
-    old_value=b[5];
-    old_mode=b[0];
-    pending=b;
-    return 0;
-}
-void sj_tick(void *api) {
-    (void)api;
-    volatile u8 *b=pending;
-    if(!b)return;
-    pending=0;
-    if(b!=setup() || b[0]<3)return;
-    if(old_mode>=3 && (old_mode!=b[0] || b[5]==old_value))return;
-    if(b[5]>64)b[5]=64;
-    else if(!b[5])b[5]=old_mode<3?16:1;
+    const volatile u8 *b=part+0x304+30*t;
+    int mode=b[0],value=b[5];
+    if(mode>5 || value>127)return 0;
+    if(enc==5) {
+        if(mode<3)return 0; /* SWAP keeps 0..127. */
+        int allowed=bounded(value,delta);
+        if(allowed==delta)return 0;
+        turn(5,allowed);
+        return 1;
+    }
+    /* A deliberate change from SWAP can bring a value outside the
+     * new range. Loading an existing Part is never an encoder turn. */
+    if(mode>=3 || delta<0 || (value>=1 && value<=64))return 0;
+    turn(0,delta);
+    if(b[0]>=3 && b[0]<=5 && b[5]==value)turn(5,(value?64:16)-value);
+    return 1;
 }
 void sj_draw(u8 *f) {
     if (READ8(0x46c7d8d8)!=4 || READ32(0x80000012) || READ32(0x460d175c) ||

@@ -10,6 +10,10 @@ static unsigned on(const u8 *f,unsigned x,unsigned y) {
 }
 
 int main(void) {
+    for(int v=0;v<=127;v++)for(int d=-127;d<=127;d++)if(d) {
+        int wanted=v+d;
+        assert(v+bounded(v,d)==(wanted<1 ? 1 : wanted>64 ? 64 : wanted));
+    }
     unsigned len,seed,d,mode,size,duration,vary,carry;
     while(scanf("%u%u%u%u%u%u%u%u",&len,&seed,&d,&mode,&size,&duration,&vary,&carry)==8) {
         u8 f[128*8]={0};
