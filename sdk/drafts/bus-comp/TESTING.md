@@ -1,0 +1,88 @@
+# Bus Comp testing
+
+Only what was run is recorded here, with the build and unit it ran on. Everything else says "not tested".
+
+## On the unit
+
+Unit: the author's Octatrack MKII, OS 1.40C. Every run was a RAM trial, rolled back afterwards; nothing was kept.
+
+**The author's listening trials** (flashed base e05aee5b, packages built from the draft with `--cycles 212 --cycles-kind executed`, BUS COMP picked by hand on T8 FX1), 13 and 14 December 2026, as reported by the author:
+
+- The compressor works on a full mix. SAT at 127 was too much drive in an earlier build, so its drive was halved.
+- THRS on the old 0–127 scale lowered the level even at its top. It was rescaled to −40 … 0 dBFS; the author then heard the expected range.
+- LCMP: on the first two builds the compressed bass came out weaker than with LCMP off. On build `fd529c4eb` the author recorded LCMP off and on through the same part and heard a more readable bass. Measured from those recordings, below 150 Hz: RMS +0.1 dB, peak −0.35 dB, peak over body 15.3 → 14.8 dB, spread between beats 14.2 → 13.8 dB, above 150 Hz −0.25 dB.
+- No clicks heard while turning the controls.
+- The screen: LCMP draws as stock's horizontal two-position switch; RAT (package `65268a3f`) as stock's horizontal four-position switch, with its words 1.5 / 2 / 4 / 10.
+- Trial verdicts: no crash, stall, freeze or skipped track logged.
+
+**The test procedure** (`npm run test:procedure`, package `68698f7c`, a development twin `355cfdfa` of base 0.8.6 booted to RAM), 14 December 2026:
+
+| Step | Result |
+|---|---|
+| 1 Software checks | passed |
+| 3 Name the build, 4 DSP cost model | passed |
+| 5 Emulator rehearsal | not run (`--no-emulator`) |
+| 6 Read the unit | passed (bank D, Part 1) |
+| 7 Scripted unit pass | passed |
+| 8 Soak | passed |
+| 9 Cost on the unit | passed on bank M (see Performance); on bank D its pattern 1 was already at 98.7 % of a frame with stock alone, so one reading crossed 100 % and the run refused it |
+| 10 Put back | passed |
+| 11 Agent by hand | screens done, USB audio not run (below) |
+| 12 Submitter's own stage | sound and two instances done (below); scenes, Part save and reload, removal and reinstall done (below); Keep and power cycle not run yet (wait for the release build) |
+
+**Recorded on the unit** (package `e9691c1f`, twin `355cfdfa`, a 1200 s RAM trial, 14 December 2026; the author's project, bank D, pattern D03 at 70 BPM). The agent drove the panel over USB and recorded the Octatrack's analog MAIN outputs through the author's Scarlett 2i2. Every value below was read off a screen capture taken right after the turn. The Part was never saved; a Part RELOAD restored it afterwards.
+
+- *One instance,* T8 (master) FX2, in place of the Part's stock COMPRESSOR so the two would not run in series. A 61 s take turned THRS to −22, MKUP to +4, REL to 1/4, SCHP to 500, LCMP ON, SAT to 80 and MIX to 92 in turn while the pattern played. Level per segment (RMS / peak, dBFS): defaults −26.7 / −14.6; THRS −22 −28.3 / −17.5; MKUP +4 −26.5 / −16.3; REL 1/4 −27.4 / −17.5; SCHP 500 −22.5 / −12.4 (the kick and bass stop pulling the gain down); LCMP ON −22.0 / −11.9; SAT 80 −22.4 / −12.5; MIX 92 −22.1 / −12.4. No dropout: the longest run of exact zeros is 1 sample. `octatrack-clicks.py` cannot judge clicks on a drum pattern (it counts the drum hits), so the author listened at each turn: "щелчков не слышно" (no clicks heard).
+- *Two instances,* T1 (kick) FX1 and T8 FX2 at once. Picking the second showed the base's load notice (DSP +12 %, MEM +17 %), then the effect ran. A 40 s take turned T1's THRS to −19 and back to −10 and T8's to −18: each instance answered its own knobs, levels moved accordingly (−22.6, −23.0, −20.9, −20.4 dBFS RMS by segment), no dropout (longest zero run 3 samples), and the trial logged no crash, stall, freeze or skipped track.
+- *Scenes,* T8 FX2, a second 1200 s trial of the same package. Holding SCENE A and turning A and B locked THRS −40 and MKUP −5 into scene A. On this unit scene A is the crossfader's 255 end. T8's live FX2 values (the voice record, `mem:0x800002e8`) read THRS 30 / MKUP 5 at 0, 12 / 2 at 128 (a 16-bit morph: `0c49`, `020c`) and 0 / 0 at 255, inside the knobs' counts. On D03 (RMS / peak, dBFS): base −23.7 / −11.1, scene A −48.5 / −37.8, the same values turned on the knobs −41.7 / −29.2 (the encoders did not quite reach −40), scene A again −48.5 / −37.5. With the crossfader already at scene A before PLAY: −48.4 / −38.1, then base −30.8 / −16.8 (the knobs had been moved), then scene A −48.4 / −38.3. No dropout. An earlier set of takes in the first trial seemed not to follow the lock: they assumed scene A at the crossfader's 0 end, and the lock's state after two failed `do` sequences (a bare `-SCENEA` is read as a command-line option) was not checked, so they are set aside.
+- *Part save, reload, removal and reinstall,* the author's test project (the author's OK, 14 December 2026), two more trials of the same package. BUS COMP on T8 FX2 with THRS −13 (live byte `0x1b`); FUNC+PART, SAVE. THRS turned to `0x21`, then RELOAD: BUS COMP stayed on T8 FX2 and THRS came back to `0x1b`, also once playing. Ending the trial (rolled back) left T8 FX2 on NONE; reloading the saved Part then showed FX2›MISSING, and the audio passed unprocessed (−23.0 dBFS RMS, the dry level). A new trial of the same package put BUS COMP back on T8 FX2 by itself, before any reload, with THRS `0x1b`. Afterwards the stock COMPRESSOR was picked on T8 FX2 again and the Part saved, so the project is back to stock effects (the COMPRESSOR's knobs are its pick defaults, not the earlier ones). Every trial's verdict: no crash, stall, freeze or skipped track.
+
+**Step 11 by hand** (package `e9691c1f`, declaring 236 cycles, twin `355cfdfa`, a 120 s RAM trial, 14 December 2026): the trial's own pick (`--pick T1:FX1:BUS COMP`) did not take (#2550), so BUS COMP was picked by the README's steps over the panel: T1, FUNC + FX1, LEVEL to BUS COMP (the last row of the chooser), YES. The SETUP page shows RAT (a four-position switch on 4), SCHP (the select icon), MIX, SAT and LCMP (a two-position switch on OFF); FX1 shows THRS, MKUP, ATK and REL with the right-hand column empty, and the footer FX1›BUS COMP. All as the README says. MAIN and CUE over USB: not recorded, since USB Audio was not installed beside it in this trial.
+
+The first twin boot did not come back on USB (the unit played on, the computer did not see it); a power cycle and a second boot worked.
+
+## Stock flows
+
+Not tested: no side-by-side comparison of stock flows with and without the module has been run. Project save and reload, parameter locks and LFOs on BUS COMP's knobs: not tested.
+
+## Sound quality
+
+Offline, on the DSP host (`verify.py`, all gates pass on `d47ab996f`): the compression curve for every ratio, attack and release; SCHP OFF passes the detector exactly; MIX 0 is the dry track exactly; silence stays silent; SAT 127 gives 2 to 8 % distortion at −12 dBFS; a 15 + 1 frame block split compresses the same as 16 (0.001 dB); LCMP OFF and SCHP OFF are exact, a steady bass keeps its level within 1.5 dB, a decaying riff's notes come closer by at least 1 dB without losing body or level, 2 kHz passes within 0.2 dB, and a steady 40 Hz tone stays under 0.4 % distortion.
+
+`npm run fx:audit` (14 December 2026): its signals rendered through the draft's engine in `dsp_host` at the dearest settings (THRS −40, RAT 10, ATK 0.1, REL AUTO, MKUP +15, SCHP 500, MIX 64, SAT 127, LCMP ON). No check failed:
+
+| Signal | Out dBFS | Harmonics dBc | Aliasing dBc | Residual dBc | DC dBFS | Rails |
+|---|---:|---:|---:|---:|---:|---:|
+| 1100 Hz −12 | −15.7 | −59.2 | −81.2 | −77.1 | −127.4 | 0 |
+| 1100 Hz −1 | −6.2 | −65.3 | −89.5 | −85.5 | −129.7 | 0 |
+| 2701 Hz −12 | −15.7 | −60.1 | −77.7 | −85.9 | −135.2 | 0 |
+| 2701 Hz −1 | −6.3 | −66.0 | −86.2 | −94.4 | −134.5 | 0 |
+| 5301 Hz −12 | −15.7 | −60.2 | −88.2 | −81.0 | −135.1 | 0 |
+| 5301 Hz −1 | −6.3 | −66.3 | −96.8 | −89.5 | −135.5 | 0 |
+| 9102 Hz −12 | −15.7 | < −140 | −60.2 | −81.2 | −135.1 | 0 |
+| 9102 Hz −1 | −6.3 | < −140 | −66.3 | −89.7 | −135.5 | 0 |
+
+- DC: −60 dBFS in gives −49.6 dBFS after 1.5 s alone (limit −45) and −63.9 dBFS under a tone.
+- After the input stops: 1 LSB of activity (peak −126.4 dBFS), a note, not a failure.
+- Aliasing is the saturator's at SAT 127; at SAT 0 there is no waveshaper in the path.
+
+## Performance
+
+On the unit (`device:price --curve T1,T3,T6,T7`, twin `355cfdfa`, bank M, package `68698f7c`, 14 December 2026):
+
+- At rest and in use: frame interrupt +0, CPU meter −0.1 (no ColdFire cost; the readings' spread is about a point).
+- DSP: mean +0, peaks +0.6 and +0.7 points.
+- Instance curve on the grid-recorded medium pattern (97 to 102 % of a frame with stock alone): first 0.1, each 0.1.
+- Admission: alone on the empty pattern, longest frame 50.8 %; on the medium pattern 95.8 %; no dropped render, no stall.
+
+Offline (`evidence/performance.json`, `npm run perf:audit -- check` passes, stamped):
+
+| Check | Result |
+|---|---|
+| Cycles | per-sample loop 191 words (`cycle_count.py`); measured 211.31 a sample unsplit, 235.62 worst with a trig split (`dsp_host -meter`, defaults and dearest, 32 renders); 4 a core = 764 of 3120 |
+| Against stock | COMPRESSOR 67.44 (3.49x, justified in the record), SPRING REV 257.50, DJ EQ 293.38, the dearest: `benchmark_stock_dsp.py` on the author's OS 1.40C image |
+| Stress | eight instances, four a core, eight stems and trig splits, all twelve slots locked each sixteenth plus three LFOs, `-guard -guard-shared -dirty`, 2 s and a 2 s tail: exit 0, no stray write, no clobber, no hang; per-core peak 918.2 a sample |
+
+Written by `device:price --write --curve T1,T3,T6,T7` (package declaring 236 cycles, same twin, 14 December 2026, a second run): CPU price 0.1 % of a frame (`resources.cpuPrice`, `evidence/cpu-price.json`); at rest frame +0.1, CPU meter +0.2; in use DSP +3.7 / +7.6 (peaks +2.5 / +6.9); admitted alone on the empty (49.6 %) and the medium pattern (90.3 %), nothing dropped. Its curve readings (−2.1, +3, −2.8, −3 points over 90.5–96.5 % of a frame) are within the readings' noise; the fit it wrote (`evidence/frame-cost.json`: first 3, each 0, rest 2) is that noise, and the first run's fit was first 0.1, each 0.1.
+
+The trial packages declared 212 executed cycles (the unsplit figure); a release declares at least 236, the worst with a split. `evidence/cpu-price.json`: not written yet (the unit readings above are from `device:price` without `--write`).

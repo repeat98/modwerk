@@ -1,0 +1,10 @@
+{
+ "schema": 1,
+ "subscribe": [
+  {"event": "module_tick", "fn": "bc_tick"},
+  {"event": "module_draw", "fn": "bc_draw"}
+ ],
+ "contribute": [
+  {"to": "ot_dsp_effects", "data": "bc_dsp_effect", "order": 50}
+ ]
+}

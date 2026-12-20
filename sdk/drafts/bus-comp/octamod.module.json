@@ -1,0 +1,255 @@
+{
+  "schemaVersion": 2,
+  "id": "bus-comp",
+  "key": "BUS COMP",
+  "name": "Bus Comp",
+  "version": "0.1.0-experimental",
+  "category": "effects",
+  "author": {
+    "github": "Andrey-Sidorkin",
+    "credits": [
+      "Andrey-Sidorkin"
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "BUS COMP",
+    "family": "Dynamics",
+    "summary": "Bus compressor for the master or any track: threshold, ratio, attack, release, a detector high-pass so the bass passes, parallel mix.",
+    "overview": "A stereo-linked feed-forward compressor. Its detector listens through its own high-pass (SCHP), so the kick and bass do not pump the whole mix. Threshold in dB, four ratios, six attack times, four release times and AUTO, make-up gain, soft saturation and a parallel MIX; MIX 0 is an exact passthrough.",
+    "highlights": [
+      "Detector high-pass: the bass passes uncompressed",
+      "Threshold and make-up in dB; release in notes at the tempo, or AUTO",
+      "Parallel MIX and soft SAT"
+    ],
+    "usage": [
+      "On an audio track (T8 as master, or any track), hold FUNC and press FX1 or FX2, turn LEVEL to BUS COMP, press YES.",
+      "Lower THRS until the loud parts are held, bring the level back with MKUP, set ATK and REL; RAT is on the second page.",
+      "Raise SCHP so the bass stops pumping; lower MIX for parallel compression."
+    ]
+  },
+  "controls": [
+    {
+      "name": "THRS",
+      "default": 30,
+      "count": 41,
+      "doc": "Threshold in dBFS at the effect's input, -40 to 0. At 0 hardly anything is compressed; turn it down until the loud parts are held",
+      "labels": [
+        "-40",
+        "-39",
+        "-38",
+        "-37",
+        "-36",
+        "-35",
+        "-34",
+        "-33",
+        "-32",
+        "-31",
+        "-30",
+        "-29",
+        "-28",
+        "-27",
+        "-26",
+        "-25",
+        "-24",
+        "-23",
+        "-22",
+        "-21",
+        "-20",
+        "-19",
+        "-18",
+        "-17",
+        "-16",
+        "-15",
+        "-14",
+        "-13",
+        "-12",
+        "-11",
+        "-10",
+        "-9",
+        "-8",
+        "-7",
+        "-6",
+        "-5",
+        "-4",
+        "-3",
+        "-2",
+        "-1",
+        "0"
+      ]
+    },
+    {
+      "name": "MKUP",
+      "default": 5,
+      "count": 21,
+      "doc": "Make-up gain after the compressor, -5 to +15 dB",
+      "labels": [
+        "-5",
+        "-4",
+        "-3",
+        "-2",
+        "-1",
+        "0",
+        "+1",
+        "+2",
+        "+3",
+        "+4",
+        "+5",
+        "+6",
+        "+7",
+        "+8",
+        "+9",
+        "+10",
+        "+11",
+        "+12",
+        "+13",
+        "+14",
+        "+15"
+      ]
+    },
+    {
+      "name": "ATK",
+      "default": 4,
+      "count": 6,
+      "doc": "Attack in milliseconds: 0.1, 0.3, 1, 3, 10 or 30",
+      "labels": [
+        "0.1",
+        "0.3",
+        "1",
+        "3",
+        "10",
+        "30"
+      ]
+    },
+    {
+      "name": "REL",
+      "default": 6,
+      "count": 7,
+      "doc": "Release as a note at the project tempo (1/32, 1/16, 1/8, 1/4, 1/2 or a bar), so the compressor lets go in time with the music; or AUTO, which lets go quickly after short peaks and more slowly after long ones",
+      "labels": [
+        "1/32",
+        "1/16",
+        "1/8",
+        "1/4",
+        "1/2",
+        "1BAR",
+        "AUTO"
+      ]
+    },
+    {
+      "name": "RAT",
+      "default": 2,
+      "count": 4,
+      "doc": "Ratio above the threshold: 1.5:1, 2:1, 4:1 or 10:1",
+      "labels": [
+        "1.5",
+        "2",
+        "4",
+        "10"
+      ]
+    },
+    {
+      "name": "SCHP",
+      "default": 0,
+      "count": 5,
+      "doc": "Detector high-pass in Hz (OFF, 60, 150, 250, 500): the bass below it does not push the compressor, but still passes through",
+      "labels": [
+        "OFF",
+        "60",
+        "150",
+        "250",
+        "500"
+      ]
+    },
+    {
+      "name": "MIX",
+      "default": 127,
+      "count": 128,
+      "doc": "Parallel mix: 0 = the dry track exactly, 127 = the compressed track only",
+      "labels": null
+    },
+    {
+      "name": "SAT",
+      "default": 0,
+      "count": 128,
+      "doc": "Soft saturation after the compressor; 0 = off",
+      "labels": null
+    },
+    {
+      "name": "LCMP",
+      "default": 0,
+      "count": 2,
+      "doc": "Bass compressor for the low band (up to about an octave above SCHP): quickly pulls loud bass notes down, at most 3 dB, and gives the level back slowly, so the bass gets more even without getting quieter. Needs SCHP on; OFF or SCHP OFF passes the signal exactly",
+      "labels": [
+        "OFF",
+        "ON"
+      ]
+    }
+  ],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "FX1 / FX2",
+    "conflicts": [],
+    "uiClaims": [],
+    "limitations": [
+      "The gain-reduction bar needs a base with the DSP stream (base 0.8.6 and later). A slot a Part load brings back gets no stream lane: its outline is dotted until BUS COMP is picked again in that slot. The sound is never affected."
+    ],
+    "effectId": 10
+  },
+  "resources": {
+    "recorded": "Not measured",
+    "storage": {
+      "label": "Storage",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "CPU / DSP load",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    },
+    "cpuPrice": {
+      "value": 0.1,
+      "unit": "percent-of-frame",
+      "measure": "frame-interrupt",
+      "tool": "npm run device:price -- --write",
+      "date": "2026-12-14",
+      "conditions": "the bank and Part the unit was on (pattern 1 grid-recorded as the medium pattern if lighter), transport stopped; base development twin 355cfdfa of base 0.8.6, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 47.7 % before, 47.8 % installed and used nowhere, 47.7 % on T1 FX2; CPU meter 59.9 % before, 60.1 % at rest, 60.2 % in use.",
+      "source": "evidence/cpu-price.json"
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "No tests have been run. Add tests.qualification with worst-case cycles, exact memory and attributed owner-reviewed hardware evidence before submitting. This scaffold cannot pass publication checks.",
+    "hardwareStatus": "untested",
+    "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
+    "gates": [
+      "Worst-case cycles under parameter modulation and maximum load",
+      "Exact memory region and maximum-instance totals",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ]
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Original code by Andrey-Sidorkin under the MIT licence in LICENSE. No Elektron firmware, routines or tables, and no code from any other compressor."
+  },
+  "media": [],
+  "access": {
+    "location": "Audio track FX1 or FX2 SETUP, effect chooser row BUS COMP",
+    "steps": [
+      "Select an audio track (T8 when it is the master) and open FX SETUP with FUNC + FX1 or FX2. Turn LEVEL to BUS COMP and press YES.",
+      "Press the FX key for THRS, MKUP, ATK and REL. RAT, SCHP, MIX, SAT and LCMP are on the second page.",
+      "MIX 0 returns to the dry track, or select NONE."
+    ],
+    "screenshots": []
+  }
+}
