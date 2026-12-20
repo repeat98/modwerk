@@ -29,6 +29,7 @@ In the LOAD KIT and SAVE KIT lists:
 
 ## Usage
 
+- **Save shared edits first.** If two patterns share a Kit, use SAVE KIT on the pattern you edited before loading a different Kit on either pattern. Otherwise the first pattern can lose its unsaved sound.
 - **LOAD KIT** lists UNDO KIT (the Kit the pattern had before the last load) and the 255 Kits: `NNN name`, a `*` after a Kit no pattern plays, `NNN ---` for an empty one. YES on a Kit: the current pattern plays it, at once.
 - **SAVE KIT** opens on the current Part's Kit, or on the first empty Kit. YES opens the name editor (seven characters, `NEW KIT` for an empty Kit); confirming saves the current Part into that Kit and the pattern plays it.
 - The two lists look alike: each shows its name for a moment when it opens.

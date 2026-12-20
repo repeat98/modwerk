@@ -30,7 +30,7 @@ Live DSP and audio were off throughout.
 | First press after the read | An unnecessary delay could swallow a valid key | MKII, wait for READY before the first PART | Pass. LOAD KIT opened directly |
 | Sample memory refused | Waiting indefinitely would lock out stock Parts | Simulate 330 free pages at allocation, return them after the refusal, press PART | Pass. KITS NO RAM over the stock selector |
 | Library refused | A damaged library must stay intact | Change one payload byte on a copy, boot, press PART | Pass. KITS FILE ERROR over stock Parts, one bad file, NOWRITE set, file unchanged |
-| Before the base decides on a loan | A queued install must stay distinct from a refusal | Press before ev_modules_ready | Not run. No separate key sample in that interval |
+| Before the base decides on a loan | A queued install must stay distinct from a refusal | MKII, Kits first in the set, PART before the 331 pages were granted | Pass. KITS WAITING with stock Parts closed, then LOAD KIT on the next press after startup |
 | Hardware restart and timing | The emulator cannot establish physical boot timing | MKII with this exact package in the saved set | Not run. The unit runs a release base and a rollback-only trial cannot test a retained install |
 
 On the MKII frame run, READY was clear at tick 510. At 517, stock's Part window
@@ -41,6 +41,27 @@ stayed the same. All 53 files in each test project matched the staged input,
 including the deliberately damaged file in the refusal case. These short checks
 do not establish persistence after idle sync. No project switch or pattern loss
 was reproduced.
+
+With Kits first in the set, the request for 331 pages was pending at tick 350.
+The loan arrived by tick 372, READY by 420 and the next press opened LOAD KIT
+by tick 833. Stock Parts stayed closed.
+
+**Second project path.** Start a disposable SECOND project with TEMPLATE's
+cached Kit state in battery RAM, then repeat on a fresh copy without that cache.
+Both runs loaded SECOND. After idle sync, bank01.work, project.work and kits.work
+differed from the staged files, but all 53 files matched between the two runs.
+The 256 assignments and all Kit records matched the staged library in both runs.
+Only the resident slot map and checksum changed in kits.work.
+
+**Shared edits, 20 December 2026.** On a disposable template without kits.work,
+load Kit 1 on A02, then on A01. Check both name the same working Part slot.
+Turn T1 SRC A three steps on A01. Switch to A02, check the working Part still
+has the edit, load Kit 2 with PART and YES, then return to A01. In the MKII
+emulator on 0.8.8, both 0.1.1 `c1cb63e5` and 0.1.2 `3e2613e2` still assigned
+Kit 1 to A01, but its 6,322 working Part bytes matched the unedited original.
+No restart was needed. Repeat on 0.1.2 using FUNC+PART and SAVE KIT on A01
+after the edit, confirming the same Kit and name. A01 then matched the edited
+Part byte for byte. This manual LOAD KIT issue remains open.
 
 **Qualification.** The no-unit test procedure stopped at step 1. The 9 December
 approval covers the previous source only. The new build lacks a worst-case cycle
