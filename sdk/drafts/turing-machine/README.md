@@ -3,9 +3,10 @@
 Version: 0.5.2-experimental · author: [pmsorhaindo](https://github.com/pmsorhaindo).
 Private fork draft, not a published or hardware-qualified module.
 
-MODE and register anchors live in module-owned DRAM and saved project comments. **SAVE before a power
-cycle or reinstall:** unsaved MODE, register anchors and WRITE-centre metadata are lost.
-LOCK/LEN/SCAL/DENS/SCALE/ROOT and the TURING choice live in the Part and follow stock Part persistence;
+Register anchors live in module-owned DRAM and saved project comments. **SAVE before a power
+cycle or reinstall:** unsaved register anchors and WRITE-centre metadata are lost.
+MODE, LOCK/LEN/SCAL/DENS/SCALE/ROOT and the TURING choice live in the Part and follow stock Part persistence
+(FUNC+PART SAVE/RELOAD, the project's bank);
 they may outlive unsaved module DRAM. No new module-owned battery storage is used. The module never reads or writes its former battery table,
 settings, test-seed or RNG addresses; the base diagnostics log and FX map keep their own storage.
 This remains an experimental draft, with no hardware qualification.
@@ -35,7 +36,7 @@ The same package reaches the unit two ways: a USB trial loads it to RAM (a power
 SRC (NOTE/VEL/LEN), LFO, FX1 and FX2 stay stock. Every stock audio effect, including SPRING REV, is retained.
 The base and existing effect packages are unchanged. The reported AMP double-tap flash (#29) is held at Michael’s request; it needs a separate shared-base change and is not part of this LEN-only update.
 
-Turing has no project-wide setting, so it adds no row to PROJ > MODWERK > SETTINGS (`ot_settings`): MODE and the register are per pattern and track, every other control per Part and track, all on the MIDI track's own pages.
+Turing has no project-wide setting, so it adds no row to PROJ > MODWERK > SETTINGS (`ot_settings`): the register is per pattern and track, every control per Part and track, all on the MIDI track's own pages.
 
 ## Controls
 
@@ -44,7 +45,7 @@ The choice belongs to the **Part and MIDI track**. Close setup and press AMP.
 
 | Control | Main page | Scope |
 | --- | --- | --- |
-| A | MODE OFF/ON | Pattern and track |
+| A | MODE OFF/ON | Part and track |
 | B | LOCK 0–127: 64 random, 96–127 locked, 25 a slow slip; one per tick | Part and track |
 | C | LEN 2–64 | Part and track |
 | D | SCAL 0–127: NOTE only through a four-octave span; 64 is two octaves | Part and track |
@@ -58,8 +59,10 @@ and C edits stock arp MODE (Turing forces the arp off). Release FUNC for Turing 
 The framework also toggles page 2 on an AMP double tap. WRITE works on the main page only; YES does not WRITE.
 Holding a trig or scene shows stock's page so its locks remain reachable.
 
-MODE and the 64-bit register remain per pattern. **Patterns sharing a Part now share LOCK, LEN, SCAL and DENS**,
-and SCALE/ROOT. Turning MODE off restores the pattern's own trigs while the Part still chooses TURING.
+The 64-bit register remains per pattern. **Patterns sharing a Part share MODE, LOCK, LEN, SCAL and DENS**,
+and SCALE/ROOT. Choosing TURING starts the Part with MODE OFF. Turning MODE off restores the pattern's own
+trigs while the Part still chooses TURING; turning it on again restarts the phrase from the pattern's anchor.
+A Part from an earlier build has no MODE yet: each pattern keeps its own saved MODE until MODE is changed on that Part.
 Choosing OFF in NOTE SETUP leaves the generator and resets the arpeggiator through the framework.
 
 The own quantizer runs after stock TRAN and its range check. It matches the 24 stock major/natural-minor keys:
@@ -95,7 +98,7 @@ or physical reboot evidence. USB install/Keep/Undo/removal and simultaneous-modu
 unless another generator already owns it. The lowest-numbered enabled pattern supplies that Part's old settings
 when patterns disagree. The mask is written directly, preserving TRAN and copying old KEY to own SCALE/ROOT.
 The saved `#TURING_S2=1` marker and retained S2 flag prevent later legacy lines from overriding a Part choice.
-MODE and register comment lines still load; `#TURING_FIRST` is ignored and never written.
+MODE and register comment lines still load (their MODE applies while the Part has none); `#TURING_FIRST` is ignored and never written.
 
 **Old arp-MODE projects change:** stock arp MODE is forced off, including a fired step's MODE lock. Ratchets,
 octave runs and stock arp note offsets are lost. Patterns sharing a Part with differing old settings also change.

@@ -67,8 +67,8 @@ captures are 0.8.6 emulator captures (`media/capture.json`); recapture them on
 0.8.8 with `scripts/capture-module-ui.py` where the OS file is available.
 
 **Settings.** There are none: Turing contributes no `ot_settings` row
-(PROJ > MODWERK > SETTINGS), because every control is per pattern or per Part
-and track, on the MIDI track's pages (README.md).
+(PROJ > MODWERK > SETTINGS), because every control is per Part and track
+(the register per pattern and track), on the MIDI track's pages (README.md).
 
 **Card and USB.** One package covers both routes: a USB trial loads it to
 RAM, and a Keep writes it into the set on the CF card, which the base restores
@@ -96,11 +96,13 @@ and the 0.8.8 package build were not run here.
 | Gate | Result |
 | --- | --- |
 | `generate.py --check` | PASS: `turing.s` matches the MCF54455 source and the SDK codegen guard |
-| `test_runtime.py` | PASS, 17 tests (linked package under Unicorn) |
+| `test_runtime.py` | PASS, 26 tests (linked package under Unicorn), nine of them for MODE in the Part: knob writes the Part, Part 1 reload restores ON with Part 2 untouched, patterns sharing a Part share it, Parts without MODE (64 or stray values) keep each pattern's, project save/reload, old lines and migration, choosing TURING starts OFF, a non-Turing Part's arp notes stay stock's, OFF then ON restarts from the anchor and PLAY gives the Turing step, note claims follow the generator choice and not MODE. Six of the nine fail on `089cf790b`'s `turing.s` |
 | `test_port.py` | PASS, 1 test; the oracle test skipped: `TURING_REFERENCE_DIR` (the read-only turing-arpgen checkout) is not on this computer |
 | `test_import.py`, `test_generator_id.py` | PASS, 1 test each |
 | `test_midi_flood.py` | PASS, 22 tests, both `python3 -B -m unittest -v sdk/drafts/turing-machine/test_midi_flood.py` and `python3 -B sdk/drafts/turing-machine/test_midi_flood.py -v`: schedule (polyphony to six, five notes held at STOP, real Part changes from A01), input checks, the listener, every `judge` failure, refused lines, bridge hang-up and abort teardown; and a full 10 s run of `midi_flood.py` through the bridge's own `answer` with a fake port: 10,400 messages, 1040/s, no line error |
-| `module:doctor -- --draft turing-machine` | exit 0; every experimental line green, host tests 5 files pass (the oracle skip above); the `○` lines (catalog entry, sleeve, CPU price, module rules, packages, USB package, fingerprint) are release-only |
+| `module:doctor -- --draft turing-machine` | exit 0; every experimental line green, cross-compatibility included, host tests 5 files pass (the oracle skip above); the `○` lines (catalog entry, sleeve, CPU price, module rules, packages, USB package, fingerprint) are release-only |
+| `modules:compat -- --with turing-machine` | exit 1, run alone: a draft has no `sdk/octabam/modules/turing-machine/manifest.py` until `module:doctor --draft` makes its copy; through the doctor, the same check passes beside 86 active modules |
+| `verify_arpgen.py` | not run (no OS file): the adapter's `cell()` now reports the Part's MODE, and the `s2`, `migration`, `pattern` and `oldlines` runs check MODE in the Part, shared by A01 and A02 |
 | `npm run check` | every step passes, `sdk:check` included, except one Vitest test: `module-doctor.test.mjs` "finds every catalog module…", because `modules:check` against this fork's `origin/main` counts upstream's Improved FLTR and Silent Pad Trig as new and asks for their `test:procedure` records. That comes from the upstream 0.8.8 merge already on the branch (`182d74a8d`), not from Turing, and should clear once the fork's `main` carries upstream's. Run with `GIT_CONFIG_GLOBAL` set to a plain file: this VM's global `core.fsmonitor` and commit signing made every test that builds a scratch Git repository time out |
 
 ## Hardware verification checklist — base 0.8.8
@@ -142,15 +144,18 @@ step's failure ends the run. Never Keep a build whose trial failed.
    Record any dropped messages (`sent` versus the schedule) and their cause.
    Run it once as a RAM trial (`npm run module:dev -- turing-machine`) and
    once Kept (step 5).
-3. **MKII Part save and reload.** On A01, change LOCK, LEN, SCAL, DENS, SCALE
-   and ROOT, then FUNC+PART > SAVE. Change them again, then FUNC+PART >
-   RELOAD. **Pass:** the saved values come back, A02 (Part 2) is unchanged,
-   and the phrase repeats as before at LOCK 127.
-4. **Project save and reload.** Set MODE ON on A01 and OFF on A02, push A to
-   WRITE on A02, and note T1's first five pitches on A01. SAVE PROJECT,
-   change MODE and LEN, then RELOAD PROJECT. **Pass:** MODE per pattern,
-   Part settings, the WRITE trigs and A01's phrase (same five pitches) return,
-   and stock audio FX, SPRING REV included, are still on the FX choosers.
+3. **MKII Part save and reload.** On A01, change MODE, LOCK, LEN, SCAL, DENS,
+   SCALE and ROOT, then FUNC+PART > SAVE. Change them again (MODE OFF if it
+   was saved ON), then FUNC+PART > RELOAD. **Pass:** the saved values come
+   back, MODE included, A02 (Part 2) is unchanged, and with MODE saved ON
+   the phrase repeats as before at LOCK 127, from step 1 when PLAY restarts.
+4. **Project save and reload.** Set MODE ON on A01 (Part 1) and OFF on A02
+   (Part 2), push A to WRITE on A02, and note T1's first five pitches on A01.
+   SAVE PROJECT, change MODE and LEN on both, then RELOAD PROJECT. **Pass:**
+   each Part's MODE (Part 1 ON, Part 2 OFF), its other settings, the WRITE
+   trigs and A01's phrase (same five pitches) return, and stock audio FX,
+   SPRING REV included, are still on the FX choosers. MODE is the Part's:
+   two patterns playing one Part share it.
 5. **Keep and reboot with edited patterns.** Remove any earlier Kept Turing
    first, then `npm run device -- install /private/turing-0.8.8.mwrm` and wait
    for STOP before the card write (OCTATRACK_DRIVING.md). Edit A01 and A02
@@ -170,6 +175,35 @@ step's failure ends the run. Never Keep a build whose trial failed.
    drafts `tests.qualification` from them. `--base` is the descriptive text
    `device:price --base` takes. Only then does `tests.hardwareStatus` change
    from `untested`.
+
+## Unit run on 20 December 2026 — MKII, base 0.8.8, build `089cf790b`
+
+Reported by Michael, steps 0 to 4. Package SHA-256
+`66957ac4662a69d10ca533387367f497cd972d423530d54b361cc1e83018a983`
+(rebuilt here from `089cf790b` to the same SHA-256: the package had not
+changed since the 0.8.6 review above).
+
+| Step | Result |
+| --- | --- |
+| 0 Build and identify | PASS |
+| 1 Project | set up as listed |
+| 2 MIDI flood, RAM trial | PASS, 6 of 6 lines: 10,400 messages at 1039.7/s, 0 line errors, 178 note-ons heard from the unit, 0 stuck notes |
+| 3 Part save and reload | LOCK, LEN, SCAL, DENS, SCALE and ROOT saved and reloaded with FUNC+PART > SAVE/RELOAD. **MODE did not:** it lived in the pattern's cell, not the Part |
+| 4 Project save and reload | PASS |
+| 5–7 | not tested |
+
+**Change after this run.** MODE moved into the Part: arp note 9 of the
+track (0 OFF, 1 ON), next to LOCK..ROOT, so FUNC+PART SAVE/RELOAD and
+the project's bank keep it. Choosing TURING starts the Part with MODE OFF.
+A Part from an earlier build (arp note 9 at 64, or anything but 0 or 1)
+has no MODE yet, and each pattern's own MODE (its cell and `#TURING_`
+line, whose format is unchanged) applies until MODE is first changed on
+that Part. Patterns playing one Part now share MODE. Turning MODE OFF
+drops the live register, so ON again, by knob, Part reload or pattern
+change, restarts from the pattern's anchor. A project saved with this
+build and opened in an earlier Turing build plays the MODE each pattern
+last had in an earlier build (OFF for a pattern new since). The package changed, so steps 0, 3 and 4 need repeating
+on the new build before step 5.
 
 # Historical Turing Machine 0.5.2-experimental — review round 1, Modwerk 0.8.6
 
