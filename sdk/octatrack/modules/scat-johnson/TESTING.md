@@ -16,6 +16,10 @@ The host performance run used `python3 -B perf.py` and `npm run perf:audit -- ch
 
 The first `npm run test:procedure -- scat-johnson` stopped at the release doctor because the catalog, measurements, screen captures and packages named 0.1.4. The new evidence above was measured independently. The owner approved this release with project save and reload, a physical power cycle and personal listening to this update unverified. The earlier listening report was for Dub Johnson. No reboot persistence is claimed.
 
+### USB release package
+
+The target for `npm run test:procedure -- scat-johnson --published` is SHA-256 `b571fa0ed8e6e234f94d1bfdc4b7f10e7fdd9ab24623f0b5ea2473d41f89ff24`. The ABI 9 header adds the program area requirement. All 7,744 bytes after it match the private build above. The release procedure is pending.
+
 ## 0.1.4-experimental
 
 **Private timing test, 16 December 2026.** On an Octatrack MKII running OS 1.40C, the repeats stayed in time for a 96-second USB recording at 134 BPM. The owner reported a successful listening test after Keep. The owner approved release of 0.1.4 with the missing hardware checks disclosed.

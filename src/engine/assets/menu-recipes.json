@@ -1522,30 +1522,48 @@
       "labels": [
         "EVEN",
         "RAND",
-        "FILL"
+        "FILL",
+        "E.STP",
+        "R.STP",
+        "F.STP"
       ],
       "renames": {
         "0": {
+          "11": "SWAP",
           "6": "EVEN"
         },
         "1": {
+          "11": "SWAP",
           "6": "RAND"
         },
         "2": {
+          "11": "SWAP",
           "6": "FILL"
+        },
+        "3": {
+          "11": "STPS",
+          "6": "E.STP"
+        },
+        "4": {
+          "11": "STPS",
+          "6": "R.STP"
+        },
+        "5": {
+          "11": "STPS",
+          "6": "F.STP"
         }
       },
-      "wideMaximum": null,
+      "wideMaximum": 5,
       "proofs": [
         {
           "namesAddress": 1074621238,
-          "bytes": 166,
-          "sha256": "12175c7c08b69a962e44bcb60c21e0bc478650c57049f586b89151fbe42b19f6"
+          "bytes": 292,
+          "sha256": "19aea61e2d2ead954da5954f8f4bec107748bf1b73ac1f6fa4b3641c450c641c"
         },
         {
           "namesAddress": 1074623350,
-          "bytes": 166,
-          "sha256": "e30ae03780b2bde6daa34d4d663b8db17c4a90abe0ae20bb22eb51a39bd6f7ee"
+          "bytes": 292,
+          "sha256": "825129336488bfba5cfe988c71a3906518ccbd3cd18862893ba9c27191ab00c0"
         }
       ]
     },
