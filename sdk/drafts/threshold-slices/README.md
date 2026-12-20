@@ -1,6 +1,6 @@
 # Threshold Slices
 
-Version: `0.1.2-experimental` · author: @jonathanwardle1992-beep · draft.
+Version: `0.1.3-experimental` · author: @jonathanwardle1992-beep · draft.
 
 ## Overview
 
@@ -25,7 +25,7 @@ The right side shows the scan as a percent, then CREATE or REPLACE, or EMPTY, SH
 ## Usage
 
 1. Stop recording into the buffer you are editing. Playback of the pattern can continue.
-2. Open the popup and set the threshold and the gap. A drum loop often starts well at 40 and 50 ms.
+2. Open the popup and set the threshold and the gap. A drum loop often starts well at 40 and 50 ms. Then wait for the result: a loop of a few seconds scans in a few seconds, but a sample of about two minutes takes about two minutes. Turning an encoder starts the scan again, so set the encoders first.
 3. Press YES, then YES at the stock question. Play the slices with slice mode on. DELETE SLICE and DELETE ALL SLICES clear them the usual way.
 
 ### Quick tutorial: chop a loop on its hits
@@ -53,4 +53,4 @@ Original module by @jonathanwardle1992-beep, MIT ([LICENSE](LICENSE)). The popup
 
 ## Screens and audio
 
-No screen capture yet. The popup is drawn on the unit; the pictures belong with the first trial.
+Every screen was checked against this README on a MKII on 20 December 2026 ([TESTING.md](TESTING.md)). No captures are in the repository.

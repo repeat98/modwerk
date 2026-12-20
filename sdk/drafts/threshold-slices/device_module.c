@@ -234,7 +234,7 @@ void module_draw(unsigned char *frame)
     /* The count shows only for a finished result. A refused or failed scan
      * stopped early, so a count there would read as "found nothing". */
     if(scan.phase>=2u && (scan.status==TS_OK || scan.status==TS_EMPTY)) {
-        at=number(line,scan.status==TS_OK?scan.count:0);text(at," SLICE");
+        at=number(line,scan.status==TS_OK && scan.count>=2u?scan.count:0);text(at," SLICE");
         right(frame,120,31,line);
     }
     ts_device_box(frame,3,1,122,62);

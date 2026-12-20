@@ -81,6 +81,8 @@ void ts_device_small_text(unsigned char *frame,uint32_t x,uint32_t y,const char 
    if(*s=='.' && row==4)bits=2;
    if(*s=='-' && row==2)bits=7;
    if(*s=='/')bits=1u<<(row/2u);
+   if(*s=='+')bits=row==2u?7u:row==1u || row==3u?2u:0u;
+   if(*s=='%')bits=row==0u || row==4u?5u:row==1u?1u:row==2u?2u:4u;
    for(uint32_t column=0;column<3;++column)
     if(bits&(4u>>column))pixel(frame,x+column,y+row,0);
   }
