@@ -163,6 +163,11 @@
       "addedAt": "2026-12-10T13:21:13Z"
     },
     {
+      "id": "dub-johnson",
+      "version": "0.1.0-experimental",
+      "addedAt": "2026-12-20T11:11:05Z"
+    },
+    {
       "id": "analog-bassdrum",
       "version": "0.1.7-experimental",
       "addedAt": "2026-10-01T09:19:37Z"
@@ -436,6 +441,11 @@
       "id": "slice-mem",
       "version": "0.1.0-experimental",
       "addedAt": "2026-12-11T20:55:46Z"
+    },
+    {
+      "id": "motif",
+      "version": "0.1.3-experimental",
+      "addedAt": "2026-12-20T11:20:21Z"
     }
   ]
 }
