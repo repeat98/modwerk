@@ -3,6 +3,7 @@ from pathlib import Path
 import subprocess
 import sys
 import random
+import math
 
 HERE=Path(__file__).resolve().parent
 sys.path[:0]=[str(HERE),str(next(d/'sdk/octatrack/tools' for d in HERE.parents if (d/'sdk/octatrack/tools/dsp_gate.py').exists()))]
@@ -55,6 +56,24 @@ def check():
         wet=seed.outputs[0]
         gate("Dry excluded, mono tap on time",wet[0]==wet[1] and not any(wet[0][:5544]) and max(wet[0][5544:5568])>200000)
         gate("Zero feedback dies away",max(map(abs,wet[0][-2048:]))<=32,str(max(map(abs,wet[0][-2048:]))))
+        first=[1800000]+[0]*5759
+        edge=G.Instance(first,first,knobs=raw)
+        gate("The first recorded impulse reaches the delay even mid-block",
+             all(any(test(edge,split=s).outputs[0][0][5512:5536]) for s in (None,1,7,15)))
+        burst=[round(2200000*math.sin(2*math.pi*i*440/44100)) for i in range(12000)]
+        longer=raw.copy();longer[2]=4
+        def transition(start,rows):
+            return test(G.Instance(burst,burst,knobs=start,rows=rows)).outputs[0][0]
+        ref=transition(raw,{})
+        jumped=transition(raw,{550:longer})
+        gate("TIME preserves the outgoing repeat into an unfilled region",
+             sum(map(abs,jumped[8800:8928]))>.75*sum(map(abs,ref[8800:8928])))
+        dry=raw.copy();dry[5]=0
+        held=[2600000]*3600
+        ramp=test(G.Instance(held,held,knobs=dry,rows={48:raw,128:dry})).outputs[0][0]
+        gate("MIX ramps and returns to exact bypass",ramp[-1]==held[-1] and
+             max(abs(a-b) for a,b in zip(ramp,ramp[1:]))<45000)
+        gate.same("Tail kill returns the dry input",test(inst,stream(65)).outputs[0],(sig,sig))
         for pos in (1,5,8,15):
             split=test(inst,split=pos)
             gate.same("Split "+str(pos),split.outputs[0],wet)

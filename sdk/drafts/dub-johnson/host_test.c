@@ -100,6 +100,18 @@ int main(int argc,char **argv) {
         grid(&a,now,++frame,1,1,1,2880,pat,0,cycle,out);
         assert(out[0]==0);
     }
+    /* A speed change midway through a short step must not reopen its gate. */
+    Grid live={0};
+    pat[0x8e54]=0;
+    grid(&live,0,1,1,1,1,2880,pat,0,15,out);
+    pat[0x8e54]=2;
+    for(unsigned n=1;n<220;n++){
+        unsigned old=out[1];
+        grid(&live,n*46080,n,1,1,2,2880,pat,0,15,out);
+        assert(out[1]>=old && live.scale==3);
+    }
+    grid(&live,220*46080,220,1,2,1,2880,pat,0,15,out);
+    assert(out[0]==1 && live.scale==6);
     puts("4096 independent cycle and track length pairs passed");
     puts("Grid, hash, 1..64 steps, seven scales, swing, tempo, wrap and event pixels passed");
 }

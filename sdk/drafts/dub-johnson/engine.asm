@@ -3,7 +3,9 @@
 ; 06/07 grid fraction, delay, 08 hash, 09 density, 0a gain, 0b gate, 0c depth,
 ; 0d..0f SVF, 10/11 integrators, 12 tape LP, 13 feedback/4, 14/15 dry/wet,
 ; 16/17 wow, 18..1b read head, 1c parity, 1d prior input, 1e/1f interpolator,
-; 20..23 tape tone, 24..2b scratch, 2c..2f modulation. All ring accesses Y.
+; 20..23 tape tone, 24..2b scratch, 2c..2f modulation, 30..32 FIR,
+; 33/34 dry and wet ramps, 35 outgoing tap fraction, 36/37 high-pass
+; remainders. All ring accesses Y.
 init:
         clr     a
         move    r7,r5
@@ -48,6 +50,25 @@ proc:
         move    x:(r4)+,a
         and     #>$ffff,a
         move    a1,x:(r7+$04)
+; 64 releases the send. 65 also invalidates the ring and clears the filters
+; without clearing 15,870 words or touching another slot's delay memory.
+        move    a1,x0
+        move    x0,a
+        move    #>65,x0
+        cmp     x0,a
+        bne     djph
+        move    r7,r5
+        clr     a
+        move    (r5)+
+        move    (r5)+
+        move    a,x:(r5)+
+        move    (r5)+
+        do      #$34,>djkl
+        move    a,x:(r5)+
+djkl:
+        nop
+        rts
+djph:
         move    x:(r4)+,a
         and     #>$7fff,a
         lsl     #8,a
@@ -257,9 +278,19 @@ djof:
         move    #>$020820,y1
         mac     x0,y1,a
         asl     #1,a,a
-        asl     #1,b,b
+; Wet gain is in half units. Above centre only the return gains up to 6 dB.
         move    a,x:(r7+$14)
         move    b,x:(r7+$15)
+; Start at the requested MIX. Subsequent changes follow short ramps.
+        move    x:(r7+$02),x0
+        move    x0,a
+        tst     a
+        bne     djmg
+        move    x:(r7+$14),x0
+        move    x0,x:(r7+$33)
+        move    x:(r7+$15),x0
+        move    x0,x:(r7+$34)
+djmg:
 ; AGE drives both wobble and flutter. Two triangles in Q8 samples.
         move    n7,x0
         move    #>304,y1
@@ -319,6 +350,10 @@ djof:
         add     b,a
         bra     djth
 djjp:
+        move    x:(r7+$1a),y1
+        move    y1,x:(r7+$35)
+        add     #>255,b
+        lsr     #8,b
         move    b1,x:(r7+$2d)
         move    #>$7fffff,x0
         move    x0,x:(r7+$2e)
@@ -326,18 +361,9 @@ djst:
         move    x1,a
 djth:
         move    a1,x:(r7+$18)
-        move    x:(r7+$02),x0
+        add     #>255,a
         lsr     #8,a
-        cmp     x0,a
-        blt     djok
-        clr     a
-        move    a,x:(r7+$19)
-        move    a,x:(r7+$2e)
-        bra     djgo
-djok:
-        move    #>$1,x0
-        move    x0,x:(r7+$19)
-djgo:
+        move    a1,x:(r7+$19)
         move    x:(r7+$01),r4
         move    #>$3dfd,m4
         move    #>$3dfd,m5
@@ -441,32 +467,44 @@ djfl:
         move    b,x:(r7+$10)
 djwr:
         move    a,x:(r7+$24)
+; Check the two heads independently on each wet sample, including the first
+; block in which the recorded audio reaches a head.
         move    x:(r7+$19),b
-        tst     b
-        beq     djno
+        move    x:(r7+$02),x0
+        cmp     x0,b
+        ble     djrd
+        move    (r5)+
+        clr     a
+        bra     djbl
+djrd:
         move    y:(r5)+,a
         move    y:(r5),b
         sub     a,b
         move    b,x0
         move    x:(r7+$1a),y1
         mac     x0,y1,a
+djbl:
         move    x:(r7+$2e),b
         tst     b
         beq     djhp
         move    a,x:(r7+$25)
         move    r5,x:(r7+$26)
         move    x:(r7+$2d),a
-        lsr     #8,a
         move    x:(r7+$02),x0
         cmp     x0,a
-        bge     djnx
+        bgt     djnx
         neg     a
         move    a1,n5
         move    r4,r5
         nop
         move    (r5)+n5
         nop
-        move    y:(r5),b
+        move    y:(r5)+,b
+        move    y:(r5),a
+        sub     b,a
+        move    a,x0
+        move    x:(r7+$35),y1
+        mac     x0,y1,b
         bra     djxf
 djnx:
         clr     b
@@ -482,23 +520,23 @@ djxf:
         move    #>$0,x0
         tmi     x0,b
         move    b1,x:(r7+$2e)
-        bra     djhp
-djno:
-        clr     a
 djhp:
-; Two high-pass poles (106 Hz), two low-pass poles. Avoid a DC rounding bias.
+; Keep the fractional accumulator on each slow DC estimate. Discarding it
+; here can leave a small constant voltage after the last echo.
         move    #>$03d000,y1
         move    x:(r7+$20),b
         sub     b,a
         move    a,x0
+        move    x:(r7+$36),b0
         mac     x0,y1,b
-        rnd     b
+        move    b0,x:(r7+$36)
         move    b,x:(r7+$20)
         move    x:(r7+$21),b
         sub     b,a
         move    a,x0
+        move    x:(r7+$37),b0
         mac     x0,y1,b
-        rnd     b
+        move    b0,x:(r7+$37)
         move    b,x:(r7+$21)
         move    x:(r7+$12),y1
         move    x:(r7+$22),b
@@ -554,23 +592,37 @@ djps:
         cmp     x0,a
         tgt     x0,a
         move    a1,x:(r7+$02)
+; 32 wet samples and 64 dry samples have the same duration.
+        move    x:(r7+$15),a
+        move    x:(r7+$34),y1
+        sub     y1,a
+        asr     #5,a,a
+        add     y1,a
+        move    a,x:(r7+$34)
+        move    a,y1
         move    x:(r7+$23),x0
-        move    x:(r7+$15),y1
         mpy     x0,y1,a
         move    a,x0
         move    #>$347000,y1
         mac     x0,y1,a
+        asl     #1,a,a
         move    x:(r7+$1e),b
         move    a,x:(r7+$1e)
         add     b,a
         asr     #1,a,a
 djmx:
 ; Preserve a true bit-transparent dry path at zero.
-        move    x:(r7+$15),b
+        move    x:(r7+$34),b
         tst     b
         beq     djby
         move    a,x1
-        move    x:(r7+$14),y1
+        move    x:(r7+$14),a
+        move    x:(r7+$33),y1
+        sub     y1,a
+        asr     #6,a,a
+        add     y1,a
+        move    a,x:(r7+$33)
+        move    a,y1
         move    x:(r0),x0
         move    x1,a
         mac     x0,y1,a

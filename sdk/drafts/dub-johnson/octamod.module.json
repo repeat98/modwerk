@@ -71,7 +71,7 @@
       "name": "MIX",
       "default": 64,
       "count": 128,
-      "doc": "Dry at zero, add the full echo at 64, echoes alone at 127.",
+      "doc": "Dry at 0. Keep the full dry signal at 64. Turn higher for a louder return, reaching wet only at 127.",
       "labels": null
     },
     {
@@ -197,7 +197,8 @@
       "FX2 only. The wet signal is mono. Delay times above 715 ms halve until they fit.",
       "Uses a shared stream lane for each assigned track. Without one the effect passes dry.",
       "The map previews Part settings, before locks, swing and pitch drift. Hold a scene or a trig in grid recording to see the normal dials.",
-      "A loud input and high feedback can sustain the echo. Lower FDBK to fade."
+      "A loud input and high feedback can sustain the echo. Lower FDBK to fade.",
+      "Analog BD reserves stock DSP effect space in the card build. This custom DSP effect has no approved placement beside it."
     ],
     "effectId": 10
   },
@@ -224,27 +225,109 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Development build. See TESTING.md for synthetic and hardware results.",
-    "hardwareStatus": "untested",
+    "summary": "On the MKII the first private build played on six tracks at once. The owner listened to that build. The new wet gain was compared in an offline DSP render. The owner approved this experimental version with project recall and a power cycle unverified. See TESTING.md.",
+    "hardwareStatus": "reported",
     "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
     "gates": [
       "Worst-case cycles under parameter modulation and maximum load",
       "Exact memory region and maximum-instance totals",
       "Owner-reviewed real-hardware evidence with actual coverage and limitations"
-    ]
+    ],
+    "documentation": {
+      "tutorial": {
+        "title": "Make the throws move",
+        "steps": [
+          "Pick a track with a steady 16-step drum loop. Hold FUNC and press FX2, turn LEVEL to DUB JOHNSON and press YES.",
+          "Press FX2 and PLAY. Bars show the steps that feed the tape. Turn SEED to put the throws on different hits.",
+          "Hold FUNC and press FX2. Turn F to set STPS to 15. Press FX2 again and hear each pass come round a step earlier.",
+          "Try TIME at 3/16. Raise FDBK gently, then turn DENS to zero to leave the last echoes ringing. Lower FDBK to let them fade."
+        ]
+      },
+      "screenshots": [
+        "media/ot-setup.png",
+        "media/ot-controls.png",
+        "media/ot-cycle.png"
+      ],
+      "screenshotStyle": "black-and-white"
+    }
   },
   "license": {
     "spdx": "MIT",
     "file": "LICENSE",
     "declaration": "Original work by Jannik Aßfalg, MIT. Seed mapping from Scat Johnson by the same author. Credit and implementation references in README.md. No firmware, extracted tables or samples."
   },
-  "media": [],
+  "media": [
+    {
+      "path": "media/audio-preview.mp3",
+      "captureType": "audio",
+      "caption": "A drum loop plays dry for two seconds, then through Dub Johnson at MIX 64 and MIX 127. Rendered offline with engine.asm at 120 BPM, RAND, SEED 80, STPS 15 and TIME 3/16.",
+      "alt": "A dry synthetic groove followed by the same groove with tape throws and then just the returns.",
+      "credit": "repeat98, original synthesised loop and offline DSP render",
+      "license": "MIT, see media/LICENSE.md",
+      "source": "original"
+    },
+    {
+      "path": "media/ot-setup.png",
+      "captureType": "hardware",
+      "caption": "Hold FUNC and press FX2 to choose DUB JOHNSON, then turn F to set the cycle length.",
+      "alt": "DUB JOHNSON selected on FX2 SETUP. STPS is at the lower right next to AGE.",
+      "credit": "repeat98",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "FX2 SETUP",
+        "shows": "location-and-controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "37d3bd1ef23596b6a4f555b1596aa98b10d2f03eb551fe258cc65abba43baff0",
+        "setup": "Octatrack MKII on OS 1.40C, development twin c958a697 of 0.8.9 in RAM. T1 FX2 during a temporary trial of 0.1.0-experimental (e637a12c). LCD read over USB at 4×."
+      }
+    },
+    {
+      "path": "media/ot-controls.png",
+      "captureType": "hardware",
+      "caption": "On FX2, turn SEED to move the hits and DENS to add more.",
+      "alt": "Dub Johnson on FX2, RAND at step 7 of 15. Tall bars mark sends, short dashes mark rests.",
+      "credit": "repeat98",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "FX2",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "5e780879d3d5a96470af64c9e9aa4440b868440082727c2a8dfa326cfafacbfb",
+        "setup": "Octatrack MKII on OS 1.40C, development twin c958a697 of 0.8.9 in RAM. T1 FX2 during a temporary trial of 0.1.0-experimental (e637a12c). LCD read over USB at 4×."
+      }
+    },
+    {
+      "path": "media/ot-cycle.png",
+      "captureType": "hardware",
+      "caption": "Follow the brackets across each row of 16 to see where you are in a 64-step cycle.",
+      "alt": "The complete 64-step send pattern with the cursor on step 39 in the third row.",
+      "credit": "repeat98",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "FX2",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "37ff2d44770332bce7430fab02230f196ba6bbdfcbb6bddb860024960bf25317",
+        "setup": "Octatrack MKII on OS 1.40C, development twin c958a697 of 0.8.9 in RAM. T1 FX2 during a temporary trial of 0.1.0-experimental (e637a12c). LCD read over USB at 4×."
+      }
+    }
+  ],
   "access": {
     "location": "Audio track FX2",
     "steps": [
       "Hold FUNC and press FX2. Turn LEVEL to DUB JOHNSON and press YES.",
       "Press FX2 to see the pattern and turn the six encoders."
     ],
-    "screenshots": []
+    "screenshots": [
+      "media/ot-setup.png",
+      "media/ot-controls.png",
+      "media/ot-cycle.png"
+    ]
   }
 }

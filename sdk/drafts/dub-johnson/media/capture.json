@@ -1,0 +1,13 @@
+{
+  "moduleVersion": "0.1.0-experimental",
+  "firmware": "1.40C",
+  "base": "c958a69785bc82e2",
+  "packageSha256": "e637a12c2c75d11527e55dc51ee52ea557fd47225abec7092dc0bc87b0dc79e1",
+  "method": "Octatrack MKII on OS 1.40C, development twin c958a697 of 0.8.9 in RAM. T1 FX2 during a temporary trial of 0.1.0-experimental (e637a12c). LCD read over USB at 4×.",
+  "date": "2026-12-20",
+  "screenshots": {
+    "ot-setup.png": "37d3bd1ef23596b6a4f555b1596aa98b10d2f03eb551fe258cc65abba43baff0",
+    "ot-controls.png": "5e780879d3d5a96470af64c9e9aa4440b868440082727c2a8dfa326cfafacbfb",
+    "ot-cycle.png": "37ff2d44770332bce7430fab02230f196ba6bbdfcbb6bddb860024960bf25317"
+  }
+}

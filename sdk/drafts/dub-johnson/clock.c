@@ -67,7 +67,9 @@ static void grid(Grid *g, u32 now, u32 frame, unsigned run, unsigned ctr, unsign
     unsigned edge=run && ((start && tick!=0) || (tick==1 && g->tick!=1));
     if (!steps || steps>64) steps=16;
     if (!run || start) g->steps=steps;
-    if (edge || key!=g->pattern || !g->len || !(frame&63u)) {
+    /* A live speed edit takes effect with the new swing and reciprocal.
+       Mixing two step durations here would wrap phase partway through a gate. */
+    if (edge || !g->len || (!run && (key!=g->pattern || !(frame&63u)))) {
         format(g,pat,t);
         g->pattern=key;
     }
@@ -144,6 +146,8 @@ void dj_fill(unsigned slot, u32 frame, volatile u16 *out) {
     unsigned t=slot&7;
     grid(&slots[t],READ32(0x46104cf0),frame,READ32(0x800065b8)==1 && READ8(0x80006500+t),
          READ8(0x800064d0+t),READ8(0x800064f0+t),READ32(0x8000181c),pattern(),t,1u+READ8(0x80000810u+72*t+0x3d),out);
+    /* The per-track STOP kill bits are the ones used by BBD. */
+    if (!slots[t].running && (READ8(0x8000184bu)&(1u<<t))) out[0]=65;
 }
 #endif
 
