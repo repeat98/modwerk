@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.2.0-experimental",
+    "date": "2026-12-20",
+    "changes": [
+      "Pick E.STP, R.STP or F.STP on FX2 SETUP and turn F to set the cycle independently of the pattern.",
+      "LEN still sets repeat duration. The original modes keep SWAP and play saved Parts as before."
+    ]
+  },
+  {
     "version": "0.1.4-experimental",
     "date": "2026-12-16",
     "changes": [
