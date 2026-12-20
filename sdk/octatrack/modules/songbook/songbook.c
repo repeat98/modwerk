@@ -1622,6 +1622,7 @@ unsigned as_project_stored(void)
 {
     struct as_state *s = ready();
     ev(4);
+    if (!*projdir()) return 0;                            /* no project directory: never the card's root */
     for (unsigned n = SLOTS + 1; n <= BOOKS * SLOTS; ++n) {
         arr_path(s->path, n, "work");
         arr_path(s->path2, n, "strd");
@@ -1641,6 +1642,7 @@ unsigned as_project_reloaded(void)
 {
     struct as_state *s = ready();
     ev(3);
+    if (!*projdir()) return 0;                            /* no project directory: never the card's root */
     sl_drop(s);                                           /* stock reloads the slots next */
     s->reloading = 1;
     fp_forget(s);

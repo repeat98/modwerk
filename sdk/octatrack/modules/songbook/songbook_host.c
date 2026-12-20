@@ -502,6 +502,10 @@ int main(void)
     int before = file_count();
     as_project_stored();
     check("SAVE PROJECT copies arr09-arr24 and arrbook to .strd, and nothing past them", find("/SET/PROJ/arr09.strd") && find("/SET/PROJ/arr24.strd") && !find("/SET/PROJ/arr25.strd") && find("/SET/PROJ/arrbook.strd") && file_count() == before + 17);
+    host_dir = ""; before = file_count();          /* stock answered no project directory */
+    as_project_stored(); as_project_reloaded();
+    check("SAVE or RELOAD with no project directory writes nothing (not to the card's root)", file_count() == before && !find("/arrlists.strd") && !find("/arr09.strd"));
+    host_dir = "/SET/PROJ";
     mark(0x55); cs1[CHG] = 1; job();               /* book 2 edited and written after the save */
     as_project_reloaded(); as_project_new(); mark(0x10);
     check("RELOAD PROJECT leaves the slots on book 1", book() == 0);

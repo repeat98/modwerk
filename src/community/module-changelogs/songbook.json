@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.2.5-experimental",
+    "date": "2026-12-20",
+    "changes": [
+      "Fixed: a SAVE PROJECT or RELOAD with no project open could write the setlists file to the root of the card. Songbook now writes nothing then."
+    ]
+  },
+  {
     "version": "0.2.4-experimental",
     "date": "2026-12-14",
     "changes": [
