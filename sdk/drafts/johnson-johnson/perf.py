@@ -31,6 +31,8 @@ def main():
         cases = {'defaults':dict(knobs=v.DEFAULTS),'moving':dict(rows=moving(1024,11))}
         for mode in range(3):
             cases['high '+str(mode)] = dict(knobs=knobs(DENS=127,MODE=mode,VOIC=6,VARY=127,MIX=127,RES=127))
+        for bank in range(1,5):
+            cases['TYPE '+str(bank)]=dict(knobs=knobs(TYPE=bank,VOIC=6,DENS=127,MODE=0,MIX=127,VARY=127))
         img = asm.image(extra=TABLE,x=stream())
         for name,kw in cases.items():
             pair = [G.Instance(s,core=j,**kw) for j in (0,1)]

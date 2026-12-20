@@ -60,6 +60,7 @@ def moving(n,seed):
             k = [r.randrange(128) for _ in range(12)]
         k[2] %= 7
         k[6] %= 3
+        k[8] = (i//11)%5 if i%37 else r.randrange(5)
         k[11] %= 64
         rows[i] = tuple(k)
     return rows
@@ -103,16 +104,72 @@ def check():
         gibberish = knobs(VOIC=6,DENS=127,MODE=0)
         words = [trial(gibberish,stream(i,length=64))[0] for i in range(64)]
         gate('GIBR draws from twenty gestures',len({tuple(w) for w in words})>=12,str(len({tuple(w) for w in words})))
-        for control,value in dict(SEED=0,DENS=0,VOIC=2,MOVE=0,MTH=15,MIX=0,MODE=2,SIZE=0,RES=0,GATE=10).items():
+        for control,value in dict(SEED=0,DENS=0,VOIC=2,MOVE=0,MTH=15,MIX=0,MODE=2,TYPE=1,RES=0,GATE=10).items():
             gate(control+' reaches the engine',trial(knobs(**{control:value}))!=wet)
         gate('VARY changes GIBR',trial(knobs(VOIC=6,VARY=127))!=voices[6])
+        # TYPE replaced the separate SIZE control. Check every engine
+        # on the same step, including the program and sweep parameters.
+        banks = [trial(knobs(TYPE=k),stream(2,8192)) for k in range(4)]
+        gate('Four distinct engines',len({tuple(l) for l,_ in banks})==4)
+        for k in range(5):
+            fixed=knobs(TYPE=k)
+            gate.same('Dry rest '+str(k),trial(fixed,stream(0)),inp)
+            gate.same('Dry mix '+str(k),trial(knobs(TYPE=k,MIX=0)),inp)
+            gate.same('No lane '+str(k),trial(fixed,{}),inp)
+            gate.same('No input '+str(k),render(G.Instance([0]*8192,knobs=fixed)),([0]*8192,[0]*8192))
+            if k<4:
+                for pos in (1,7,15):
+                    gate.same('Engine split '+str((k,pos)),trial(fixed,stream(2,8192),split=pos),banks[k])
+        for k in (1,2,3):
+            programs=[]
+            for j in range(7):
+                # Multiple phase probes distinguish a pulsed gate's divisions.
+                programs.append(tuple(tuple(trial(knobs(TYPE=k,VOIC=j),stream(2,phase))[0][:512])
+                                      for phase in (3328,6528,9472,14144,18176,20864,25536,29696)))
+            gate('Seven programs '+str(k),len(set(programs))==7,str(len(set(programs))))
+        # Probe both halves of each pulse. An uncleared accumulator
+        # extension can make a wrapped phase look negative.
+        short = sig[:2048]
+        for j,count in enumerate(v.PULSES):
+            chop = G.Instance(short,knobs=knobs(TYPE=3,MIX=127,VOIC=j))
+            phases = range(256,32768,1024)
+            opened = [max(map(abs,render(chop,stream(2,p))[0][-256:]))>1000 for p in phases]
+            gate('CHOP divisions '+str(count),opened==[(p*count)%32768<16384 for p in phases])
+
+        # At full mix the old path slews below 1/256 after 11 blocks.
+        # Each next path must start as if its state were freshly initialized.
+        edge = 128
+        restart = (edge+11)*16
+        for old in range(4):
+            start = knobs(TYPE=old,MIX=127)
+            def switch(to):
+                return render(G.Instance(sig,right,knobs=start,rows={0:start,edge:to}))
+            closing = switch(knobs(TYPE=old,MIX=0))
+            for new in range(4):
+                if old==new:
+                    continue
+                target = knobs(TYPE=new,MIX=127)
+                fresh = render(G.Instance(sig[restart:],right[restart:],knobs=target))
+                expected = tuple(a[:restart]+b for a,b in zip(closing,fresh))
+                gate.same('Fade and restart '+str((old,new)),switch(target),expected)
+        # A fresh DICE hit must equal one real engine, repeatedly, and
+        # the same rhythm must be available to all four.
+        picks=[]
+        for i in range(32):
+            def hit_at(k):
+                return trial(knobs(TYPE=k,MODE=0,DENS=127),stream(i,8192,32))
+            expected=[hit_at(k) for k in range(4)]
+            dice=hit_at(4)
+            assert dice==hit_at(4) and dice in expected
+            picks.append(expected.index(dice))
+        gate('DICE visits every type',set(picks)==set(range(4)),str(picks))
         for pos in (1,5,8,15):
             gate.same('Trig split '+str(pos),trial(split=pos),wet)
         zeros = [0]*8192
         gate.same('Silent source',render(G.Instance(zeros,knobs=v.DEAR)),(zeros,zeros))
         fade = render(G.Instance(sig,right,knobs=v.DEFAULTS,rows={48:knobs(MIX=0)}))
         gate.same('Mix closes all the way',tuple(ch[-1024:] for ch in fade),tuple(ch[-1024:] for ch in inp))
-        high = knobs(VOIC=5,RES=127,MIX=127,SIZE=0)
+        high = knobs(VOIC=5,RES=127,MIX=127,MTH=0)
         tail = render(G.Instance(sig+zeros,knobs=high))[0]
         gate('High resonance dies away',max(map(abs,tail[-1024:]))<256,str(max(map(abs,tail[-1024:]))))
         gate.same('LFO fractions stay out of voice indexing',trial(pwords=[(0,2,0xffff)]),wet)

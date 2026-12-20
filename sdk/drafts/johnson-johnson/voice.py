@@ -1,25 +1,26 @@
 """Johnson Johnson. All vowels are trajectories through three bands, in Hz."""
 import math
 
-KNOBS = "SEED DENS VOIC MOVE MTH MIX MODE VARY SIZE RES GATE STPS".split()
-DEFAULTS = (11, 44, 0, 64, 64, 86, 1, 0, 64, 64, 127, 15)
-DEAR = (11, 127, 6, 95, 92, 127, 0, 127, 96, 127, 127, 63)
+KNOBS = "SEED DENS VOIC MOVE MTH MIX MODE VARY TYPE RES GATE STPS".split()
+DEFAULTS = (11, 44, 0, 64, 64, 86, 1, 0, 0, 64, 127, 15)
+DEAR = (11, 127, 6, 95, 92, 127, 0, 127, 0, 127, 127, 63)
 LABELS = {
-    2: ("WAH", "YAY", "WOW", "MEOW", "GULP", "BABY", "GIBR"),
+    2: tuple(str(n) for n in range(1,8)),
     6: ("EVEN", "RAND", "FILL"),
+    8: ("VOWL", "CRSH", "RING", "CHOP", "DICE"),
     11: tuple(str(n) for n in range(1, 65)),
 }
 DOCS = (
     "Recall one repeatable rhythm and its syllables.",
     "How many steps speak. Zero leaves the input untouched.",
-    "Choose a mouth. GIBR strings together twenty different vowel gestures.",
-    "Turn left to stretch out the movement, right to say it early in the step.",
-    "Mouth opening. Raise the first vowel band to open up the sound.",
-    "Blend the voice into selected steps. Zero passes the original stereo audio.",
+    "Choose one of seven programs for the active effect. GIBR draws from twenty vowel gestures.",
+    "Vowel speed, crusher hold time, ring carrier tuning or chop width.",
+    "Mouth opening and size, or the amount of sweep over each hit.",
+    "Blend the effect into selected steps. Zero passes the original stereo audio.",
     "EVEN spaces hits, RAND scatters them and FILL favours the end of the cycle.",
-    "Invite other voices into the pattern. In GIBR, vary the size of each syllable.",
-    "Turn left for a tiny mouth, right for a deeper voice.",
-    "Sharpen the three vowel peaks.",
+    "Vary each hit by seed. Vowels borrow other sounds, GIBR varies mouth size, other types vary their rate or width.",
+    "Choose vowels, bitcrushing, ring modulation, rhythmic chopping or a repeatable mix of all four.",
+    "Sharpen the vowel peaks or brighten the other effects.",
     "How much of a selected step speaks before the original sound returns.",
     "Cycle length from 1 to 64 track steps. PLAY starts again at the first one.",
 )
@@ -72,4 +73,11 @@ def coefficients():
             yield sum(n << (8*j) for j, n in enumerate(indices))
 
 
-TABLE = tuple(coefficients())
+BITS = (6, 5, 4, 3, 2, 8, 12)
+FREQUENCIES = (110, 165, 220, 294, 392, 523, 880)
+PULSES = (2, 3, 4, 5, 6, 8, 12)
+VOWELS = tuple(coefficients())
+assert len(VOWELS) == 544
+TABLE = (VOWELS + tuple((0xffffff << (24-b)) & 0xffffff for b in BITS)
+         + tuple(1 << (23-b) for b in BITS)
+         + tuple(round(f * (1 << 24) / 44100) for f in FREQUENCIES) + PULSES)

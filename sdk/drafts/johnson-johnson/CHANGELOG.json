@@ -3,9 +3,9 @@
     "version": "0.1.0-experimental",
     "date": "2026-12-20",
     "changes": [
-      "Turn a loop into talking vowels with seven voices on FX1 or FX2.",
-      "Pick GIBR for a repeatable babble pattern and follow the steps on either FX page.",
-      "Use both slots on one track with independent pattern lengths."
+      "Switch a Johnson rhythm between talking vowels, bitcrushing, ring modulation and volume chops.",
+      "Choose DICE to pick a repeatable effect for each hit or GIBR for a stream of made-up words.",
+      "Use FX1, FX2 or both with independent patterns of up to 64 steps."
     ]
   }
 ]
