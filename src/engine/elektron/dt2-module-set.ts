@@ -77,9 +77,6 @@ export function dt2Review(target: InventoryTarget, current: Inventory): Dt2Revie
     ...unknown.length ? { problem: new Error(unknown.join(', ') + (unknown.length === 1 ? ' has' : ' have') + ' no USB package yet, so it can’t be synced. Reload Modwerk to check for updates.') } : {} }
 }
 
-/** Kept modules whose package the site has since replaced, by the site's ids. */
-export const dt2ModuleUpdates = (inventory: Inventory) => inventory.outdated ?? []
-
 /** A package that removes the module with this runtime id (the loader's removal: ABI 4, no image, the id at 28): by
  * the site's id for its own modules, by the unit's for one kept from a computer. */
 export function dt2RemovalPackage(id: string) {

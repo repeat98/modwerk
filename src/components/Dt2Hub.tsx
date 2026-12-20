@@ -218,7 +218,7 @@ export function Dt2Hub({ view, link: given, sets, selectedId, header, grid, onSe
       </>,
       set: selected ? <>
         <HubSetHead set={selected} kicker={modules(selected.moduleIds.length)} onSetAction={onSetAction}
-          status={paused ? 'USB sync is paused.' : localProblem ?? (syncing ? 'Syncing…' : !connected ? 'Connect to sync.' : needsBase ? <span role="alert">Update the base to sync this set.</span> : !review ? 'Reading the Digitakt II…'
+          status={paused ? 'USB sync is paused.' : localProblem ?? (syncing ? 'Syncing…' : !connected ? 'Connect to check for updates and sync.' : needsBase ? <span role="alert">Update the base to sync this set.</span> : !review ? 'Reading the Digitakt II…'
             : review.problem ? <span role="alert">{review.problem.message}</span>
             : review.needsSync ? [review.changes?.add.length && 'Adds ' + review.changes.add.length, review.changes?.remove.length && 'Removes ' + review.changes.remove.length, review.updates?.length && 'Updates ' + review.updates.length].filter(Boolean).join(' · ')
             : selected.moduleIds.length ? <span className="hub-insync"><span className="unit-led is-on" aria-hidden="true" />On your Digitakt II</span> : 'Nothing to sync.')}
@@ -231,7 +231,7 @@ export function Dt2Hub({ view, link: given, sets, selectedId, header, grid, onSe
 /** The open set's modules as the Octatrack's grid shows them, against what the Digitakt II keeps. */
 export function Dt2SetGrid({ set, link, onToggle }: { set: Configuration; link: Dt2Link | null; onToggle: (id: string) => void }) {
   const { status, identity } = useOctatrackLink(link)
-  const kept = status === 'ready' && !identity?.dt2Restore ? link?.kept() : undefined
+  const kept = status === 'ready' && identity?.canSubmit && !identity.dt2Restore ? link?.kept() : undefined
   const inventory = kept && dt2Inventory(kept, identity?.dt2Build)
   return <ModuleGrid ids={set.moduleIds} inventory={inventory} machine="digitakt-ii" describe={id => DIGI_MODS.find(mod => mod.device === 'digitakt-ii' && mod.id === id)?.summary ?? ''}
     module={id => { const mod = DIGI_MODS.find(item => item.device === 'digitakt-ii' && item.id === id); return mod && { name: mod.title, preview: <DigiModPreview mod={mod} compact />, href: deviceHref('digitakt-ii', 'module/' + id) } }}
@@ -260,5 +260,5 @@ export function Dt2SidebarItem({ link, set, current, onInstall, forceInstall }: 
   return <><InstrumentItem remember={!!link} device={DEVICES_BY_ID['digitakt-ii']} set={set} emptySet="No module set yet" href={'#' + DT2_SET_ROUTE} link={unit} inventory={inventory} current={current} />
     {restore ? <a className="instrument-action" href={'#' + DT2_UNIT_ROUTE}>{restore === 'waiting' ? 'Loading modules…' : 'Check installed modules'}</a>
       : wrongStep ? <a className="instrument-action" href="#digitakt-ii/setup">Check local setup</a>
-      : <OctatrackSidebarStatus link={unit} inventory={inventory} machine={DT2_SYNC} onInstall={onInstall} forceInstall={!!link && forceInstall} href={link ? undefined : '#' + DT2_UNIT_ROUTE} />}</>
+      : <OctatrackSidebarStatus link={unit} machine={DT2_SYNC} onInstall={onInstall} forceInstall={!!link && forceInstall} href={link ? undefined : '#' + DT2_UNIT_ROUTE} />}</>
 }

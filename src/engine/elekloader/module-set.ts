@@ -420,15 +420,17 @@ export function createRuntimeCatalogue(document: RuntimePackageManifest) {
     }
     const audioOut = (id: string) => !audioPackages || id !== USB_AUDIO_MODULE
     const added = changes.add.filter(id => !members.has(id) && audioOut(id))
-    // A running module whose package is an older release: the new one replaces it in the same transaction.
-    const replaced = (current.outdated ?? []).filter(id => target.moduleIds.includes(id) && current.moduleIds.includes(id) && published.has(id) && !members.has(id) && audioOut(id))
-    updates.push(...replaced)
-    return { updates, steps: [
+    // Both kinds of replacement send the published package. Only confirmed differences are version updates.
+    const replaceable = (id: string) => target.moduleIds.includes(id) && current.moduleIds.includes(id) && published.has(id) && !members.has(id) && audioOut(id)
+    const outdated = (current.outdated ?? []).filter(replaceable)
+    const refreshes = (current.refresh ?? []).filter(id => replaceable(id) && !outdated.includes(id))
+    updates.push(...outdated)
+    return { updates, refreshes, steps: [
       ...[...new Set(removals)].filter(audioOut).map(id => ({ id, name: name(id), previous: published.get(id) })),
       ...audioSteps.filter(step => !step.add),
       ...steps.filter(step => !step.add),
       ...steps.filter(step => step.add),
-      ...replaced.map(id => ({ id, name: name(id), add: published.get(id), previous: published.get(id) })),
+      ...[...outdated, ...refreshes].map(id => ({ id, name: name(id), add: published.get(id), previous: published.get(id) })),
       ...added.map(id => ({ id, name: name(id), add: published.get(id) })),
       ...audioSteps.filter(step => step.add),
     ] as Step[] }
@@ -480,25 +482,27 @@ export function createRuntimeCatalogue(document: RuntimePackageManifest) {
   }
   function review(full: InventoryTarget, current: Inventory, capabilities?: RuntimeCapabilities, base?: string) {
     const target = packagedTarget(full), changes = inventoryChanges(current, target)
-    let updates: string[] = [], needsSync = !!(changes.add.length + changes.remove.length + changes.stockOff.length + changes.stockOn.length)
+    let updates: string[] = [], refreshes: string[] = [], problem: ModuleSetError | undefined
+    let needsSync = !!(changes.add.length + changes.remove.length + changes.stockOff.length + changes.stockOn.length)
     try {
       const planned = plan(target, current)
-      updates = planned.updates; needsSync = planned.steps.length > 0
+      updates = planned.updates; refreshes = planned.refreshes; needsSync = planned.steps.length > 0
       requireBase(planned.steps, capabilities, base)
       requireLayout(full, base)
-      return { changes, updates, needsSync, problem: undefined as ModuleSetError | undefined }
     } catch (error) {
       if (!(error instanceof ModuleSetError)) throw error
-      return { changes, updates, needsSync: needsSync || error instanceof BaseLayoutRequired, problem: error }
+      problem = error
     }
+    return { changes, updates, ...refreshes.length ? { refreshes } : {}, needsSync: needsSync || problem instanceof BaseLayoutRequired, problem }
   }
-  /** The modules on the unit (running or switched off) that a sync of the same modules would replace with a newer
-   * package; USB Audio, whose package follows the set's routing, is left out. [] when the site can't tell. */
+  /** Compare the same installed selection without applying a set's routing or changing its machine group.
+   * Only a known older USB Audio package counts, never a choice of routing. */
   function updates(current: Inventory) {
-    const strip = (ids: string[] = []) => ids.filter(id => id !== USB_AUDIO_MODULE)
-    // A record this browser kept lists the switched-off ones among the modules too (rememberInventory).
-    const unit: Inventory = { ...current, moduleIds: strip(current.moduleIds).filter(id => !current.offIds?.includes(id)), offIds: strip(current.offIds), usbAudioLayout: undefined }
-    try { return plan({ name: '', moduleIds: [...new Set([...unit.moduleIds, ...unit.offIds!])], removedStockFx: unit.removedStockFx }, unit).updates } catch { return [] }
+    const audioUpgrade = audio.configurable && current.usbAudioLayout && current.usbAudioLayout !== 'configurable' && audio[current.usbAudioLayout]
+    const include = (id: string) => id !== USB_AUDIO_MODULE || !!audioUpgrade
+    const moduleIds = current.moduleIds.filter(include), offIds = current.offIds?.filter(include) ?? []
+    const unit = { ...current, moduleIds, offIds }
+    try { return plan({ name: '', moduleIds: [...moduleIds, ...offIds], removedStockFx: unit.removedStockFx }, unit).updates } catch { return [] }
   }
   /** Each running package's SHA-256 as the published site would have installed it, by module id (8 hex digits), from the
    * unit's INVENTORY; undefined when one isn't a package this site knows (a private build, an unlisted layout). */
@@ -631,18 +635,21 @@ export async function prepareCardSet(target: InventoryTarget, load = fetchPackag
   return { base, layout, modules: changes.map(change => change.module), file: encodeCardSet(base, changes.map(change => change.data), cardSetGeneration(now)) }
 }
 
-/** The running single modules whose package on the unit isn't the published one. The unit reports only a digest of its
- * running packages (request 38, loader.c modwerk_runtime_journal_digest), so the site checks it against the published
- * packages, then against the ones this browser last confirmed on this base; when neither matches it can't tell which
- * module is older, and names every single module so the next sync refreshes them all once. */
-async function outdatedOnUnit(link: OctatrackLink, modules: MissingModule[], inventory: Inventory) {
+/** Request 38 identifies the whole running set. Only a match against previously confirmed packages identifies
+ * individual changes. A mismatch against both sets still needs the same one-time refresh on sync. */
+async function checkRunningPackages(link: OctatrackLink, modules: MissingModule[], inventory: Inventory) {
   const base = link.getState().identity?.base, unit = await link.liveSet()
   const published = base && unit ? await catalogue.packageShas(modules, inventory.usbAudioInstallPreset) : undefined
-  if (!base || !unit || !published) return undefined
-  if (setDigest(published) === unit) { rememberPackages(base, published); return [] }
+  if (!base || !unit || !published) return
+  if (setDigest(published) === unit) { rememberPackages(base, published); return }
   const known = rememberedPackages(base), confirmed = new Map([...published].map(([id, sum]) => [id, known[id] ?? sum]))
-  if (setDigest(confirmed) === unit) return catalogue.singles(inventory.moduleIds).filter(id => confirmed.get(runtimeId(id)) !== published.get(runtimeId(id)))
-  return catalogue.singles(inventory.moduleIds)
+  const singles = catalogue.singles(inventory.moduleIds)
+  if (setDigest(confirmed) !== unit) {
+    if (singles.length) inventory.refresh = singles
+    return
+  }
+  const outdated = singles.filter(id => confirmed.get(runtimeId(id)) !== published.get(runtimeId(id)))
+  if (outdated.length) inventory.outdated = outdated
 }
 
 /** The link's builder and inventory for the site's checkout card. */
@@ -665,8 +672,12 @@ export function moduleSetKit(link: OctatrackLink) {
       }
     }
     // After the USB Audio routing above: its package's bytes carry it.
-    const outdated = await outdatedOnUnit(link, modules, inventory).catch(() => undefined)
-    if (outdated?.length) inventory.outdated = outdated
+    await checkRunningPackages(link, modules, inventory).catch(() => undefined)
+    // Machine groups and USB Audio carry a layout that identifies older releases independently of the set digest.
+    if (inventory.runtimeGroups?.length || inventory.usbAudioLayout) {
+      const updates = moduleUpdates(inventory)
+      if (updates.length) inventory.outdated = updates
+    }
     return inventory
   }
   return { readInventory, prepareUpdate: async (target: InventoryTarget) => {
