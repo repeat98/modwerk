@@ -15,14 +15,14 @@
   "presentation": {
     "label": "VOWEL",
     "family": "Filter",
-    "summary": "Give a drum break or synth line a voice with seven seeded vowel patterns on FX2.",
-    "overview": "Three moving filter bands make the track talk. Follow the rhythm on FX2, or turn VOIC to GIBR to draw from twenty syllables.",
+    "summary": "Give a drum break or synth line a voice with seven seeded vowel patterns on FX1 or FX2.",
+    "overview": "Three moving filter bands make the track talk. Follow the rhythm on either FX page, or turn VOIC to GIBR to draw from twenty syllables.",
     "highlights": [
       "Seven mouths from WAH to GIBR",
       "A repeatable step map from 1 to 64 steps"
     ],
     "usage": [
-      "Press FX2 and turn C to GIBR. Raise DENS to hear longer phrases."
+      "Select JOHNSON X2 in FX1 or FX2. Turn C to GIBR and raise DENS to hear longer phrases."
     ]
   },
   "controls": [
@@ -190,12 +190,12 @@
   ],
   "compatibility": {
     "firmware": "1.40C",
-    "location": "FX2",
+    "location": "FX1 / FX2",
     "conflicts": [],
     "uiClaims": [],
     "limitations": [
       "Wet audio is the mono sum. The original stereo signal passes between gestures.",
-      "Uses one stream lane per active slot. Without a lane, the track stays dry.",
+      "Each active slot takes one of eight stream lanes shared by both FX pages and other streaming modules.",
       "The map shows Part values before locks and modulation."
     ],
     "effectId": 10
@@ -208,7 +208,7 @@
       "value": null,
       "unit": "see display",
       "method": "static",
-      "conditions": "Each active DSP shares 995 words of program and tables. Each FX2 slot uses 28 X words and no Y delay line. The ColdFire payload is 7,572 bytes.",
+      "conditions": "Each active DSP shares 995 words of program and tables. Each slot uses 28 X words and no Y delay line. The ColdFire payload is 8,192 bytes.",
       "source": "TESTING.md"
     },
     "processing": {
@@ -219,20 +219,11 @@
       "method": "emulator",
       "conditions": "Highest dsp_host reading on a synthetic step with high settings in EVEN mode and a trig split after the first sample.",
       "source": "evidence/performance.json"
-    },
-    "cpuPrice": {
-      "value": 1.1,
-      "unit": "percent-of-frame",
-      "measure": "frame-interrupt",
-      "tool": "npm run device:price -- --write",
-      "date": "2026-12-20",
-      "conditions": "MKII C02, Part 1, stopped; base c958a69785bc82e2; 3 readings of 8 s a state. Frame interrupt 43.3 % before, 43.4 % installed and used nowhere, 44.4 % on T1 FX2; CPU meter 59.7 % before, 60 % at rest, 62.4 % in use.",
-      "source": "evidence/cpu-price.json"
     }
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Host checks cover the grid, seven voices and DSP state. The timed MKII run covered both FX2 pages, eight simultaneous slots on C02 and 12 Part switches. Listening and saved installation remain open.",
+    "summary": "The FX2 prototype ran on the MKII. The two-slot build has separate pattern state and controls for each insert. See TESTING.md for coverage.",
     "hardwareStatus": "untested",
     "evidenceRevision": "e7d142aefce299c729696e517e7c8a6a224cbdd9",
     "gates": [
@@ -309,10 +300,10 @@
     }
   ],
   "access": {
-    "location": "Audio track FX2",
+    "location": "Audio track FX1 or FX2",
     "steps": [
-      "Hold FUNC and press FX2. Turn LEVEL to JOHNSON X2 and press YES.",
-      "Press FX2 to follow the pattern. Turn C to choose a voice."
+      "Hold FUNC and press FX1 or FX2. Turn LEVEL to JOHNSON X2 and press YES.",
+      "Press that FX key to follow its pattern. Turn C to choose a voice."
     ],
     "screenshots": [
       "media/ot-setup.png",

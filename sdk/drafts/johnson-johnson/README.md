@@ -1,6 +1,6 @@
 # Johnson Johnson
 
-0.1.0-experimental · Octatrack FX2 · @repeat98
+0.1.0-experimental · Octatrack FX1 / FX2 · @repeat98
 
 ## Overview
 
@@ -8,7 +8,9 @@ Make a breakbeat talk. Three moving filter peaks pull vowel sounds out of your t
 
 ## Usage
 
-Select an audio track. Hold FUNC and press FX2, turn LEVEL to JOHNSON X2 and press YES. Press FX2 to follow the pattern. Turn C to change the voice. Hold FUNC and press FX2 again for the second page.
+Select an audio track. Hold FUNC and press FX1 or FX2, turn LEVEL to JOHNSON X2 and press YES. Press that FX key to follow its pattern. Turn C to change the voice. Hold FUNC and press the same key again for the setup page.
+
+Put JOHNSON X2 in FX1 and leave a delay or reverb in FX2 to hear the vowels trail off. You can also use both slots on one track. Try WAH with STPS 15 in FX1 and GIBR with STPS 16 in FX2. Each slot keeps its own controls and cursor.
 
 ## Quick tutorial
 
@@ -18,7 +20,7 @@ Select an audio track. Hold FUNC and press FX2, turn LEVEL to JOHNSON X2 and pre
 
 ## Controls
 
-| Encoder | FX2 | FUNC + FX2 |
+| Encoder | FX1 or FX2 | FUNC + the same FX key |
 | --- | --- | --- |
 | A | SEED 11 recalls the rhythm and syllables | MODE RAND scatters hits, EVEN spaces them, FILL favours the end |
 | B | DENS 44 sets how many steps speak | VARY 0 invites other voices as you turn it up, or changes each mouth size in GIBR |
@@ -27,11 +29,11 @@ Select an audio track. Hold FUNC and press FX2, turn LEVEL to JOHNSON X2 and pre
 | E | MTH 0 at centre, close or open the mouth | GATE 127 speaks for the whole step, turn down to shorten |
 | F | MIX 86 blends the voice into the selected steps | STPS 16 sets an independent cycle of 1–64 track steps |
 
-Centred controls run from −64 to +63. Other continuous controls run from 0 to 127. The FX2 map shows Part settings before locks and modulation. Hold a scene or a trig in grid recording to use the normal dials.
+Centred controls run from −64 to +63. Other continuous controls run from 0 to 127. The map shows Part settings before locks and modulation. Hold a scene or a trig in grid recording to use the normal dials.
 
 ## Compatibility and limitations
 
-FX2 only on a stream-enabled Modwerk base for OS 1.40C. One lane per active slot. With no lane the track stays dry. The wet signal is mono. The stereo input passes between gestures after a short fade. The voice needs sound to work with. A pure sine or a bass drum may give it very little to say.
+FX1 and FX2 on a stream-enabled Modwerk base for OS 1.40C. The base shares eight stream lanes across both slots and other streaming modules. Each active copy needs one. A copy without a lane passes the input through. The wet signal is mono. The stereo input passes between gestures after a short fade. The voice needs sound to work with. A pure sine or a bass drum may give it very little to say.
 
 ## Tests and measurements
 

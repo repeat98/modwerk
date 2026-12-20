@@ -117,17 +117,40 @@ static unsigned hit(unsigned seed,unsigned d,unsigned mode,unsigned i,unsigned l
 #define READ32(x) (*(volatile u32 *)(x))
 #define READ8(x) (*(volatile u8 *)(x))
 #define IMAGE __attribute__((section(".data")))
-static Grid slots[8] IMAGE = {{0}};
+#else
+#define IMAGE
+#endif
+
+/* The stream identifies FX1 by 0..7 and FX2 by 8..15. Each insert has
+ * its own cycle even when both read the same track transport. */
+enum { FX1_PAGE=3, FX2_PAGE=4 };
+static inline unsigned insert(unsigned t,unsigned page) {
+    return t+8*(page-FX1_PAGE);
+}
+static inline unsigned steps_at(unsigned slot) {
+    return 0x80000810u+72*(slot&7)+0x37+6*(slot>>3);
+}
+static inline const volatile u8 *main_values(const volatile u8 *part,unsigned slot) {
+    return part+0x126+24*(slot&7)+6*(slot>>3);
+}
+static inline const volatile u8 *setup_values(const volatile u8 *part,unsigned slot) {
+    return part+0x2feu+30*(slot&7)+6*(slot>>3);
+}
+
+static Grid slots[16] IMAGE = {{0}};
 static const volatile u8 *pattern(void) {
+#ifdef JJ_HOST
+    return host_pattern;
+#else
     return (const volatile u8 *)(0x400e21e0u+
         (READ8(0x800065bd)&15)*635712u + (READ8(0x800065be)&15)*36568u);
+#endif
 }
 void jj_fill(unsigned slot, u32 frame, volatile u16 *out) {
     unsigned t=slot&7;
-    grid(&slots[t],READ32(0x46104cf0),frame,READ32(0x800065b8)==1 && READ8(0x80006500+t),
-         READ8(0x800064d0+t),READ8(0x800064f0+t),pattern(),t,1u+READ8(0x80000810u+72*t+0x3d),out);
+    grid(&slots[slot],READ32(0x46104cf0),frame,READ32(0x800065b8)==1 && READ8(0x80006500+t),
+         READ8(0x800064d0+t),READ8(0x800064f0+t),pattern(),t,1u+READ8(steps_at(slot)),out);
 }
-#endif
 
 /* Only the 59 columns between the stock parameter borders. */
 static void dot(u8 *f,unsigned x,unsigned y) {
@@ -199,18 +222,20 @@ static void number(char *s, int v) {
 static u8 cached[59*8] IMAGE;
 static u32 previous IMAGE;
 void jj_draw(u8 *f) {
-    if (READ8(0x46c7d8d8)!=4 || READ32(0x80000012) || READ32(0x460d175c) ||
+    unsigned page=READ8(0x46c7d8d8);
+    if ((page!=FX1_PAGE && page!=FX2_PAGE) || READ32(0x80000012) || READ32(0x460d175c) ||
         READ32(0x460e5e30) || (READ8(0x46100b1b)&6) || *(volatile u16*)0x460d174a) return;
     unsigned t=READ8(0x80000000),p=READ8(0x80000003);
     u32 bank=READ32(0x46c82456);
     if(t>7 || p>3 || bank<0x40000000 || bank>=0x48000000) return;
-    const u8 *desc=((const u8*(*)(int,int))0x40031da4u)(t,4);
+    const u8 *desc=((const u8*(*)(int,int))0x40031da4u)(t,page);
     if(!desc || desc[4]!='J'||desc[5]!='J'||desc[6]!='F'||desc[7]!='X')return;
     if((f[8*79+7]&0xfc)!=0x54 || (f[8*99+7]&0xfc)!=0x54)return;
     const volatile u8 *part=(const volatile u8 *)(bank+0x8ed80+6322*p);
-    const volatile u8 *a=part+0x12c+24*t, *b=part+0x304+30*t;
+    unsigned slot=insert(t,page);
+    const volatile u8 *a=main_values(part,slot), *b=setup_values(part,slot);
     unsigned seed=a[0]&127,d=a[1]&127,voice=a[2]<7?a[2]:0,mode=b[0]&3;
-    const volatile Grid *g=&slots[t];
+    const volatile Grid *g=&slots[slot];
     unsigned pos=g->running?g->shown:64,len=1+(b[5]&63);
     if(!len || len>64)return;
     u32 key=seed<<16|d<<8|mode|(len<<24);

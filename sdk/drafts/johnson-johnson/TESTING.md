@@ -1,6 +1,10 @@
 # Johnson Johnson 0.1.0-experimental
 
-## Build under test
+## Both slots
+
+The FX1 and FX2 candidate has package SHA-256 `334861c63304fbd52781112ba894f53f48c55a74982339680c4a723fd7a0d0e8`. It uses 8,192 bytes of ColdFire code and data with independent clocks for slots 0–15. The DSP program and per-slot state are unchanged. The stream pool has eight lanes. Run the package command below with `--slots both`. The two-slot test drives the real fill callback twice per track at different cycle lengths and checks page selection and Part offsets for all eight tracks. It passed, as did the original grid, DSP and performance tests.
+
+## Earlier FX2 trial
 
 The 20 December 2026 run used revision `e7d142aefce299c729696e517e7c8a6a224cbdd9` and USB package SHA-256 `5d1f70e9380cb509dcf854cab94beca81d061b6ff27a4329471ae7ae8f39a977`. The following command builds the 12,028-byte package from the repository root.
 
