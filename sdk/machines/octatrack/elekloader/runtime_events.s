@@ -1983,6 +1983,36 @@ modwerk_site_4009fb58:
         jmp 0x4009fb80
         1: jmp 0x4009fb5e
 
+| ---- 0x400a2d6a: ev_audio_step
+        .globl  modwerk_site_400a2d6a
+modwerk_site_400a2d6a:
+        move.l  %d5,%a0 | the track
+        adda.l  #0x800064d0,%a0 | its byte in the step table
+        mvz.b   (%a0),%d0 | the step stock is about to play
+        lea     -20(%sp),%sp
+        movem.l %d0-%d1/%a0-%a2,(%sp)
+| ev_audio_step: int f(unsigned *step, unsigned track)
+        movea.l modwerk_runtime_event_row+240,%a2
+.L400a2d6a_ev_audio_step:
+        move.l  (%a2)+,%d0
+        beq     .L400a2d6a_ev_audio_step_end
+        move.l  %d5,-(%sp)
+        pea     4(%sp)
+        movea.l %d0,%a0
+        jsr     (%a0)
+        lea     8(%sp),%sp
+        tst.l   %d0
+        beq     .L400a2d6a_ev_audio_step
+        bra     .L400a2d6a_tail
+.L400a2d6a_ev_audio_step_end:
+.L400a2d6a_tail:
+        movem.l (%sp),%d0-%d1/%a0-%a2
+        lea     20(%sp),%sp
+        .globl  modwerk_stock_400a2d6a_6
+modwerk_stock_400a2d6a_6:
+        .space  6 | the site's own stock bytes
+        jmp 0x400a2d74 | past stock's own read of the table: d0 holds the step the handlers left
+
 | ---- raised (by a module, or by the base): ev_mute_keep: unsigned f(void); every handler runs, the answers OR'd
         .globl  modwerk_raise_ev_mute_keep
 modwerk_raise_ev_mute_keep:

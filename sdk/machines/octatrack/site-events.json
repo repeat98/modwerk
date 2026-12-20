@@ -346,10 +346,9 @@
   },
   {
    "index": 64,
-   "event": "ot_reserved_64",
-   "kind": "table",
-   "room": 1,
-   "record": 4
+   "event": "ev_audio_step",
+   "kind": "call",
+   "room": 8
   },
   {
    "index": 65,
