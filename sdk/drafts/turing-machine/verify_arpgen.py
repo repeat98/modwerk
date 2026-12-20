@@ -96,9 +96,12 @@ def poke_cell(port, bank, pattern, track, on, lock, length, state=None, scale=64
 def cell(port, bank, pattern, track):
     answer = raw_cell(port, bank, pattern, track)
     address = part_address(port, bank, pattern) + 0x1832 + 16 * track
-    data = port.peek(address, 8)
+    data = port.peek(address, 9)
     if data[6:8] == bytes((193, 245)):
         answer.update(zip(('lock', 'length', 'scale', 'density'), ((n + 64) & 127 for n in data[:4])))
+        mode = (data[8] + 64) & 127  # arp note 9: the Part's MODE; anything but 0/1 leaves the pattern's
+        if mode <= 1:
+            answer['on'] = mode
     return answer
 
 
@@ -126,8 +129,13 @@ def s2_run(image, work):
         port.press('NO')
         port.enc('A', 4)
         after = raw_cell(port, 0, 0, 0)
-        v.check('MODE stays per pattern; Part settings survive MODE edits',
-                before['on'] == after['on'] == 1 and port.peek(p + 0x1832, 16) == quant)
+        v.check("MODE is the Part's (arp note 9 ON); the pattern cell and the other Part settings survive MODE edits",
+                before == after and quant[8] == 193 and port.peek(p + 0x1832, 16) == quant)
+        port.enc('A', -4)
+        off = port.peek(p + 0x1832, 16)
+        v.check('MODE OFF writes only the Part: arp note 9 OFF, the rest as before',
+                off[8] == 192 and off[:8] == quant[:8] and off[9:] == quant[9:] and raw_cell(port, 0, 0, 0) == before)
+        port.enc('A', 4)
         v.watch_midi_out(port)
         events = v.play_timed(port, 4300)
         notes = v.onsets(events, 0)
@@ -193,6 +201,9 @@ def migration_run(image, work):
         v.check('Migration keeps per-pattern MODE and independent 64-bit registers',
                 (c0['on'],c1['on'],c2['on']) == (0,1,1)
                 and c1['bits'] == 0x12345678beef0001 and c2['bits'] == 0x0001000200030004)
+        v.check('A migrated Part has no MODE of its own yet (arp note 9 at 64): each pattern keeps its MODE',
+                port.peek(part0 + 0x1832 + 8, 1) == port.peek(part1 + 0x1832 + 8, 1) == b'\x00'
+                and (call(port,'tm_eval',0,0,0,1,0), call(port,'tm_eval',0,0,1,1,0)) == (0, 1))
         v.check('Current-bank Part migration updates the battery mirror',
                 port.peek(0x100a4ece + 0x1832, 8) == p0)
         note = 0x47eff000
@@ -323,7 +334,7 @@ def key_reference_run(image, work, reference):
 
 
 def pattern_run(image, work):
-    """S2's shared controls, with the original per-pattern MODE/phrase contract."""
+    """S2's shared controls: patterns sharing a Part share its settings and MODE; each keeps its own phrase."""
     port = v.Port(image,work)
     try:
         v.fixture(port,(('T1',1,()),('T2',2,range(1,17))))
@@ -333,8 +344,8 @@ def pattern_run(image, work):
         port.run(500)
         port.enc('B',-27)
         first,second = cell(port,0,0,0),cell(port,0,1,0)
-        v.check('Patterns sharing a Part share LOCK; MODE remains independent',
-                (first['on'],second['on'],first['lock'],second['lock']) == (1,0,100,100))
+        v.check('Patterns sharing a Part share LOCK and MODE',
+                (first['on'],second['on'],first['lock'],second['lock']) == (1,1,100,100))
         port.enc('B',27)
         port.enc('C',-11)
         v.check('Patterns sharing a Part also share LEN',
@@ -359,19 +370,19 @@ def pattern_run(image, work):
         for b in range(len(grid)//16):
             low,high = grid[16*b][0]-v.SAME,grid[16*b+15][0]+v.SAME
             bars.append([(v.grid_index(grid,t)-16*b,n) for t,n in notes if low <= t <= high])
-        kinds = ['A01' if len(bar)==16 and all(len(n)==1 for _,n in bar) else
-                 'A02' if [p for p,_ in bar]==[0,4,8,12]
-                 and all(n==(v.NOTE_C3,v.NOTE_C3+7) for _,n in bar) else '?' for bar in bars]
-        joined = ''.join(k[-1] for k in kinds)
-        v.check('Pattern changes alternate Turing and stock bars, with no mixed bar',
-                '?' not in kinds and '121' in joined and joined.startswith('1'),str((kinds,bars)))
-        generated = [[n[0] for _,n in bar] for bar,k in zip(bars,kinds) if k=='A01']
         model = v.Model(0x13572468,0)
-        expected = [[model.note(127,16) for _ in range(16)] for _ in generated]
-        v.check('Returning to the pattern preserves its independent locked phrase',
-                generated and generated==expected and all(bar==generated[0] for bar in generated))
-        v.check('Only the enabled pattern seeds its register',
-                raw_cell(port,0,0,0)['seeded'] and not raw_cell(port,0,1,0)['seeded'])
+        a01 = [model.note(127,16) for _ in range(16)]
+        phrases = [[n[0] for _,n in bar] if len(bar)==16 and all(len(n)==1 for _,n in bar) else None for bar in bars]
+        a02 = next((p for p in phrases if p and p!=a01),None)
+        kinds = ['1' if p==a01 else '2' if p is not None and p==a02 else '?' for p in phrases]
+        joined = ''.join(kinds)
+        v.check('Pattern changes alternate the two patterns\' Turing bars (one note a step), with no mixed bar',
+                '?' not in kinds and '121' in joined and joined.startswith('1'),str((kinds,bars)))
+        v.check('Returning to each pattern preserves its own locked phrase (A01 as the model)',
+                a02 is not None and a02 != a01 and phrases.count(a01) >= 2)
+        first,second = raw_cell(port,0,0,0),raw_cell(port,0,1,0)
+        v.check('Each pattern seeds its own register',
+                first['seeded'] and second['seeded'] and first['bits'] != second['bits'])
     finally:
         port.quit()
 
@@ -410,7 +421,8 @@ def oldlines_run(image, work):
         if (bank, pattern, track) == (0, 0, 1):
             a, b = cell(port, 0, 0, 1), cell(port, 0, 1, 1)
             fields = lambda c: tuple(c[k] for k in ('on', 'lock', 'length', 'scale', 'density'))
-            v.check('Legacy file migration: A01/A02 share T2 Part controls, while MODE stays per pattern',
+            v.check('Legacy file migration: A01/A02 share T2 Part controls; the migrated Part has no MODE, '
+                    'so each pattern keeps its own',
                     part_address(port, 0, 0) == part_address(port, 0, 1)
                     and fields(a) == (0, 100, 5, 64, 127)
                     and fields(b) == (1, 100, 5, 64, 127))
