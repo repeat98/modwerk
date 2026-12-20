@@ -1365,7 +1365,18 @@
         "programs"
       ],
       "version": "0.1.0-experimental",
-      "path": "octatrack-modules/dub-johnson/0.1.0-experimental.mwrm"
+      "path": "octatrack-modules/dub-johnson/0.1.0-experimental.mwrm",
+      "abi": 9,
+      "features": 128,
+      "sites": 0,
+      "copies": 0,
+      "fills": 0,
+      "requires": 256,
+      "claims": 0,
+      "name": "Dub Johnson",
+      "module": "2141b555",
+      "bytes": 14864,
+      "sha256": "89570d593d7ceab953236f353d79bf618a4c070fbbfcec27cd343e5b6b8becb5"
     },
     {
       "id": "trig-mute",

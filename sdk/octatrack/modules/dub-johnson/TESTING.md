@@ -79,3 +79,7 @@ On C02, T1, T2, T3, T5, T6, T7 played together. T4, T8 were refused. Peak CPU wa
 A second temporary trial on 48dc16f5 supplied the current gallery. With playback running, T1 showed steps 9 of 15 and 33 of 64. T5 showed 14 of 39. The independent settings survived track changes. The stop mask reached ff after triple STOP. We isolated T5 on C01 with feedback off and moved MIX from 0 to 127. The audio recorder could not open the device on this twin. The wet level figures above are offline measurements.
 
 After the timed trial rolled back, C02 Part 1 matched its saved copy and the transport was stopped. The separate return from the development base to the original 0.8.9 release hung on Restarting after the RAM transfer. The owner power-cycled the MKII. Base d1255bc3df8791f4 and all 20 modules in card set 6 matched the starting inventory. Dub was no longer loaded when this happened. The cause is unknown. This restart does not test Dub persistence.
+
+### Listed package
+
+The published-format package has SHA-256 `89570d593d7ceab953236f353d79bf618a4c070fbbfcec27cd343e5b6b8becb5`. It declares the ABI 9 program area requirement. All 14,784 bytes after the header match the payload of 48dc16f5 used by `npm run test:procedure -- dub-johnson` on the MKII. The private file had the 76-byte ABI 8 header. The new header is 80 bytes. Run `npm run test:procedure -- dub-johnson --published --no-unit --no-emulator` for the software checks on the packaged release.
