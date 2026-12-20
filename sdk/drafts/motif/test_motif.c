@@ -10,7 +10,7 @@
 static uint8_t bank[0x9b340], battery[0x9b340], general[256], live[8*0x44],
                fast[0x6700], locks[64], descriptor[0x192];
 static uint32_t bank_addr = 0x40100000u, dirty, saved_dirty;
-static uint32_t midi_mode, param_page, grid_page, held_offset, playing, closed;
+static uint32_t midi_mode, param_page, grid_page, held_offset, playing, closed, redraw;
 static uint8_t held[2], scenes[1];
 static unsigned publishes, track, notices;
 static uint8_t *host_at(uint32_t a)
@@ -37,6 +37,7 @@ static uint32_t *word(uint32_t a)
     if (a == 0x460d1e04u) return &grid_page;
     if (a == 0x460d174cu) return &held_offset;
     if (a == 0x800065b8u) return &playing;
+    if (a == 0x46c7c72cu) return &redraw;
     if (a == 0x400bc6c0u || a == 0x460d175cu || a == 0x460e5e30u ||
         a == 0x460d173au || a == 0x460d1694u) return &closed;
     abort();
@@ -149,6 +150,15 @@ static void music(void)
         assert(!memcmp(&b.steps[(i + 5) % 32], &a.steps[31 - i], sizeof(MotifStep)));
 }
 
+static void show_question(void)
+{
+    uint8_t panel[1024] = {0};
+    for (unsigned x = 79; x <= 99; x += 20) memset(panel + 8*x + 1, 0x55, 7);
+    assert(pending.active);
+    motif_draw(panel);
+    assert(pending.shown);
+}
+
 static void edits(void)
 {
     const struct modwerk_midi_generator *g = &motif;
@@ -160,11 +170,14 @@ static void edits(void)
             assert(!strcmp((char *)src_page + 0x16 + 6*i, midi_names[midi_layout[view][i]]));
     }
     bank[0x8e53] = 16;
+    midi_mode = 1;
     memset(locks, 0x40, sizeof locks);
     for (track = 0; track < 8; ++track) {
         U8(TRACK_IDX) = track;
         uint8_t *r = bank + MIDI_TRACKS + track * MIDI_TRACK_BYTES;
         uint8_t *note = bank + PART_OFF + MIDI_PAGE1(track);
+        bank[PART_OFF + 0x1822 + 2*track] = 'M';
+        bank[PART_OFF + 0x1823 + 2*track] = 'V';
         note[0] = 51; note[1] = 100; note[2] = 6;
         memset(r + MIDI_LOCKS, 255, 64 * 32);
         r[24] = 0xaa; /* swing */
@@ -205,6 +218,12 @@ static void edits(void)
     assert(!memcmp(part, battery + PART_OFF, PART_STRIDE));
     assert(!memcmp(r, battery + (r - bank), MIDI_TRACK_BYTES));
     bank[0x8e55] = 1; r[0x28] = 64;
+    /* Step 17 has just become visible. It still belongs to the player. */
+    g->knob(0, 0, 1, 0);
+    assert(midi_bit(r, 0, 16) && r[MIDI_LOCKS + 32*16] == 74);
+    show_question();
+    g->yes(0);
+    assert(!pending.active && midi_control(track, C_TYPE) == ACID + 1);
     for (unsigned view = 0; view < 3; ++view)
         for (unsigned i = 0; i < 6; ++i) {
             unsigned c = midi_layout[view][i];
@@ -230,11 +249,106 @@ static void edits(void)
     assert(publishes == before);
 }
 
+static void protection(void)
+{
+    const struct modwerk_midi_generator *g = &motif;
+    bank_addr = 0x40100000u;
+    track = U8(TRACK_IDX) = U8(PATTERN_IDX) = U8(PART_IDX) = 0;
+    midi_mode = 1;
+    playing = param_page = grid_page = 0;
+    memset(bank, 0, sizeof bank);
+    bank[0x8e53] = 16;
+    uint8_t *part = bank + PART_OFF, *r = bank + MIDI_TRACKS;
+    uint8_t *p = part + MIDI_PAGE1(0);
+    part[0x1822] = 'M'; part[0x1823] = 'V';
+    p[0] = 51; p[1] = 97; p[2] = 6; p[3] = 71; p[4] = 76; p[5] = 79;
+    memset(r + MIDI_LOCKS, 255, 64*32);
+    midi_setbit(r, 0, 0, 1);
+    r[MIDI_LOCKS] = 57;
+    memcpy(battery, bank, sizeof bank);
+    unsigned before = publishes;
+    uint8_t old[MIDI_TRACK_BYTES], settings[PART_STRIDE], index[64];
+    memcpy(old, r, sizeof old); memcpy(settings, part, sizeof settings); memcpy(index, locks, 64);
+    dirty = saved_dirty = 0;
+    g->assign(0, 1);
+    g->knob(0, 2, -1, 0); /* ROOT already at the lower limit */
+    assert(!pending.active);
+    g->knob(0, 1, 2, 0);
+    assert(pending.active && pending.value == 11);
+    g->yes(0); /* no blind acceptance before a visible question */
+    assert(pending.active && publishes == before);
+    show_question();
+    g->knob(0, 1, 1, 0);
+    assert(pending.value == 12);
+    show_question();
+    assert(motif_key(0x32, 1) && motif_key(0x32, 0));
+    assert(!pending.active && !motif_key(0x32, 1) && !motif_key(0x32, 0));
+    assert(!memcmp(old, r, sizeof old) && !memcmp(settings, part, sizeof settings));
+    assert(!memcmp(index, locks, 64) && !memcmp(battery, bank, sizeof bank));
+    assert(!dirty && !saved_dirty && publishes == before);
+    g->knob(0, 1, 1, 0);
+    show_question();
+    g->knob(0, 1, -1, 0);
+    assert(!pending.active && publishes == before);
+    g->knob(0, 1, 1, 0);
+    show_question();
+    assert(!motif_key(0x31, 1));
+    g->yes(0);
+    assert(!pending.active && publishes == before+1 && midi_control(0, C_DENS) == 10);
+    assert(midi_control(0, C_SEED) == 1 && p[0] == 48 && p[3] == 64 && p[4] == 64 && p[5] == 64);
+    g->knob(0, 1, -1, 0);
+    g->yes(0);
+    assert(!pending.active && publishes == before+3 && midi_control(0, C_SEED) == 2);
+
+    /* Hand-edited locks, timing and deleted notes re-arm protection. */
+    before = publishes;
+    r[MIDI_LOCKS + 1] = 40;
+    g->yes(0);
+    show_question();
+    assert(pending.edit == C_SEED && pending.value == 3 && publishes == before);
+    r[MIDI_TIMING] ^= 1; /* edit arriving while the question is open */
+    g->yes(0);
+    assert(!pending.active && publishes == before && r[MIDI_LOCKS+1] == 40);
+    g->yes(0);
+    show_question();
+    U8(PATTERN_IDX) = 1;
+    g->yes(0);
+    U8(PATTERN_IDX) = 0;
+    assert(!pending.active && publishes == before);
+    g->yes(0);
+    show_question();
+    g->yes(0);
+    assert(midi_control(0, C_SEED) == 3 && publishes == before+1);
+    r[MIDI_TIMING + 1] ^= 1;
+    param_page = 2;
+    g->knob(2, 5, 1, 1);
+    show_question();
+    assert(pending.edit == C_VAR && pending.value == 1);
+    assert(!motif_key(0x20, 1) && !pending.active); /* navigation passes */
+    r[MIDI_TIMING + 1] ^= 1;
+    midi_setbit(r, 0, 0, 0);
+    memset(r + MIDI_LOCKS, 255, 3);
+    g->knob(2, 0, 1, 0);
+    show_question();
+    p[1] += 1;
+    g->yes(2);
+    assert(publishes == before+1 && !pending.active);
+    /* A lock with no note is still user work. */
+    memset(r, 0, 40);
+    memset(r + MIDI_LOCKS, 255, 64*32);
+    r[MIDI_LOCKS + 2] = 9;
+    g->yes(2);
+    show_question();
+    assert(motif_key(0x32, 1) && motif_key(0x32, 0));
+    assert(r[MIDI_LOCKS + 2] == 9 && publishes == before+1);
+}
+
 int main(void)
 {
     music();
     edits();
     display_pages();
-    puts("MOTIF: phrases, paths, note locks and track isolation passed");
+    protection();
+    puts("MOTIF: phrases, paths, note locks, track isolation and overwrite protection passed");
     return 0;
 }

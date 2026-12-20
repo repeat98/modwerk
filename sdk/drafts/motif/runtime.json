@@ -1,6 +1,9 @@
 {
   "schema": 1,
-  "subscribe": [{"event": "module_draw", "fn": "motif_draw"}],
+  "subscribe": [
+    {"event": "module_draw", "fn": "motif_draw"},
+    {"event": "module_key", "fn": "motif_key"}
+  ],
   "contribute": [
     { "to": "ot_midi_generators", "order": 30, "data": "motif" }
   ]

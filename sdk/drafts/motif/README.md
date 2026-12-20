@@ -1,6 +1,6 @@
 # Motif
 
-0.1.2-experimental · Octatrack MIDI tracks · @repeat98
+0.1.3-experimental · Octatrack MIDI tracks · @repeat98
 
 ## Overview
 
@@ -10,10 +10,22 @@ Turn a few notes into an editable MIDI phrase. Start with a bass line, change th
 
 1. **Start on a spare MIDI track and pattern.** Double-tap SRC in MIDI mode. In MIDI NOTE SETUP, set CHAN to the channel of the synth you want to play. Double-tapping the current TRACK also opens this list.
 2. Use UP/DOWN to highlight **MOTIF** on the left. Press YES to confirm both the generator and the stock setup, then NO to close. The list opens on the current choice. Leaving the cursor there and confirming a channel edit keeps the generator.
-3. An empty track gets its first phrase immediately. A track with trigs or locks waits for the first control change or YES. Switching generators resets the arpeggiator. Selecting Motif sets NOTE to C in its octave and turns NOT2–4 off, even on a populated track.
-4. Press PLAY. Try SRC for the melody and rhythm. Press AMP for feel and repeats. **Double-tap AMP** to go straight to movement, or press FUNC+AMP while on AMP. NO returns from the second AMP page. YES on a Motif page advances the seed.
-5. For a final hand edit, enter grid recording and hold a trig to see stock locks. **A generator edit replaces the note trigs, NOTE, VEL and LEN locks within the track length** and the conditions and timing of old and new notes. Swing, unrelated locks and steps beyond the current length stay in place.
+3. A blank track gets its first phrase immediately. On a populated track the notes stay in place. Switching generators still resets the arpeggiator.
+4. Press PLAY. Try SRC for the melody and rhythm. Press AMP for feel and repeats. **Double-tap AMP** to go straight to movement, or press FUNC+AMP while on AMP. NO returns from movement to AMP. YES on a Motif page advances the seed.
+5. For a hand edit, enter grid recording and hold a trig to see stock locks. Release the trig to see the changed phrase.
 6. To keep the notes and leave Motif, double-tap SRC, highlight ARP and press YES. This resets the generator settings for that MIDI track in this Part. It does not undo the notes you wrote.
+
+## Replacing notes
+
+**REPLACE NOTES?** appears on the first edit that would replace an existing phrase. It shows the track and the proposed change, for example **T1 DENS 10**. The six cells still show your current settings.
+
+- Turn the same encoder to refine the value. Turn it back to the original value to cancel. A different encoder proposes its own edit.
+- **YES** applies just the change shown. If you started by pressing YES, the proposal is the next seed. Confirming advances it once.
+- **NO** cancels. On the movement page, press NO again to return to AMP. Changing pages or tracks also cancels.
+
+Keep turning for immediate changes while the track matches the last phrase Motif wrote. Editing a note, its velocity, length, timing or condition by hand brings the question back. Motif remembers one write per MIDI track in RAM. Reassigning Motif, reloading the module or writing to another pattern on that track means an existing phrase needs confirmation again.
+
+Generation replaces note trigs, NOTE, VEL and LEN locks within the active length, plus timing and conditions on old and new notes. Swing, unrelated locks and steps beyond that length stay in place. The first generation after assignment sets the track NOTE to the chosen root in its octave and turns NOT2–4 off. Those defaults belong to the Part. Copy the pattern first if you want to keep both versions.
 
 ## Reading the display
 
@@ -59,21 +71,13 @@ See [TESTING.md](TESTING.md) for what has run on this build. The draft is outsid
 
 ## Authorship and licences
 
-Jannik Aßfalg and the Octamod contributors. Adapted from the original MIDI work in [VECTOR 0.3.0 at e531e71d](https://github.com/repeat98/modwerk/tree/e531e71d8300465d8a8c60b4aa57ae3e00c96c14/sdk/octabam/modules/vector), with native integration seams from Sam Banks. Iftah's Sting 2 inspired the original generator. The melodic paths and responses are original implementations. The 16-step display follows Jannik Aßfalg’s Dub Johnson design. The [Grain](../../octatrack/modules/grain/grain_machine.c) display research and [Arp Key Locks](../../octatrack/modules/arp-key-locks/TESTING.md) playhead measurements informed this independent implementation. See [LICENSE](LICENSE).
+Jannik Aßfalg and the Octamod contributors. Adapted from the original MIDI work in [VECTOR 0.3.0 at e531e71d](https://github.com/repeat98/modwerk/tree/e531e71d8300465d8a8c60b4aa57ae3e00c96c14/sdk/octabam/modules/vector), with native integration seams from Sam Banks. Iftah's Sting 2 inspired the original generator. The melodic paths and responses are original implementations. The 16-step display follows Jannik Aßfalg’s Dub Johnson design. The [Grain](../../octatrack/modules/grain/grain_machine.c) display research and [Arp Key Locks](../../octatrack/modules/arp-key-locks/TESTING.md) playhead measurements informed this independent implementation. The first-edit question follows [SEQ](../../octatrack/modules/seq/README.md) by @ilia-murzinov. See [LICENSE](LICENSE).
 
 ## Screens and audio
 
 The receiving instrument makes the sound. Set its receive channel to CHAN in MIDI NOTE SETUP. The stock footer still says MIDI NOTE or MIDI ARPEGGIATOR. Check the six labels above it to see which controls are active.
 
-| Double SRC | SRC | AMP |
-| --- | --- | --- |
-| ![Set channel and select MOTIF](media/ot-setup.png) | ![Pitch and velocity on the SRC page](media/ot-src.png) | ![Repeating eight steps](media/ot-amp.png) |
-
-| Double AMP | Held trig | Playing |
-| --- | --- | --- |
-| ![Vary the answer](media/ot-movement.png) | ![Edit a note by hand](media/ot-lock.png) | ![Playing the second page](media/ot-playing.png) |
-
-[MKII capture details](media/capture.json) · [Display rights](media/LICENSE.md)
+The [test notes](TESTING.md) cover the first-edit prompt on SRC and movement.
 
 ## Develop
 

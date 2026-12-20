@@ -175,10 +175,13 @@ static void midi_write(volatile uint8_t *r, volatile uint8_t *mirror, const Moti
     }
     for (unsigned k = 0; k < 40; ++k) midi_set(r, mirror, k, masks[k]);
 }
+#include "protect.h"
+
 /* Stage the edit until the pattern and phrase have been validated. A short
  * track keeps the steps beyond its end, including their lock index bits. */
-static int midi_generate(unsigned t, unsigned edit, unsigned value)
+static int midi_generate(unsigned t, unsigned edit, unsigned value, int confirming)
 {
+    pending.active = 0;
     unsigned pattern = U8(PATTERN_IDX);
     if (!valid_track(t) || pattern >= 16u) return 0;
     uint32_t bank = U32(BANK_PTR), base = pattern * PATTERN_STRIDE;
@@ -187,8 +190,10 @@ static int midi_generate(unsigned t, unsigned edit, unsigned value)
     if (edit == C_NONE && !midi_empty(r)) return 0;
     const volatile uint8_t *pat = AT(bank + base);
     unsigned length = pat[0x8e55u] ? r[0x28u] : pat[0x8e53u];
+    if (!length || length > MOTIF_STEPS) return 0;
     uint8_t v[C_NONE];
     for (unsigned c = 0; c < C_NONE; ++c) v[c] = (uint8_t)midi_control(t, c);
+    if (edit < C_NONE && !propose(t, length, edit, value, v, confirming)) return 0;
     if (edit < C_NONE) v[edit] = (uint8_t)value;
     MotifParams params = {v[C_TYPE], v[C_DENS], v[C_ROOT], v[C_SCAL], v[C_GATE], v[C_ACNT],
                            v[C_SPAN], v[C_OFST], v[C_ROT], v[C_RPT], v[C_DIR], v[C_PATH], v[C_VAR]};
@@ -196,7 +201,13 @@ static int midi_generate(unsigned t, unsigned edit, unsigned value)
     if (!motif_generate(&phrase, &params, length, v[C_VEL], v[C_SEED])) return 0;
     uint8_t locked[MOTIF_STEPS];
     midi_write(r, AT(SRAM_PATTERNS + off), &phrase, 12u * v[C_OCT], v[C_SEED], v[C_PROB], v[C_HUMN], locked);
+    if (midi_value(t, MIDI_MARK) != 'V') {
+        midi_set_control(t, C_SEED, v[C_SEED]);
+        midi_page1(t, 0, 12u * v[C_OCT] + v[C_ROOT]);
+        for (unsigned k = 3; k < 6; ++k) midi_page1(t, k, 64);
+    }
     if (edit < C_NONE) midi_set_control(t, edit, value);
+    remember(&written[t], bank + off, length);
     dirty_part(U8(PART_IDX));
     /* Only our MIDI track's bit changes. A full stock rescan would visit 16 tracks. */
     for (unsigned i = 0; i < length; ++i)
@@ -216,12 +227,11 @@ static void label(uint8_t *out,const char *text) {
 static uint8_t src_page[0x192] __attribute__((aligned(4)));
 static uint32_t midi_page_built = 0;
 static unsigned midi_view;
-static void midi_format(char *out, unsigned c)
+static void midi_format_value(char *out, unsigned c, unsigned v)
 {
     typedef void (*Format)(char *, int);
     unsigned t = U8(TRACK_IDX);
     if (!valid_track(t)) { out[0] = 0; return; }
-    unsigned v = midi_control(t, c);
     if (c == C_GATE) { CALL(Format, U32(MIDI_NOTE_FORMAT + 8u))(out, (int)v); return; }
     if (c == C_OCT) { CALL(Format, U32(MIDI_NOTE_FORMAT))(out, (int)(12u * v + midi_control(t, C_ROOT))); return; }
     static const char *const roots[] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
@@ -235,6 +245,12 @@ static void midi_format(char *out, unsigned c)
     if (v >= 100) out[i++] = (char)('0' + v / 100);
     if (v >= 10) out[i++] = (char)('0' + v / 10 % 10);
     out[i++] = (char)('0' + v % 10); out[i] = 0;
+}
+static void midi_format(char *out, unsigned c)
+{
+    unsigned t = U8(TRACK_IDX);
+    if (!valid_track(t)) { out[0] = 0; return; }
+    midi_format_value(out, c, midi_control(t, c));
 }
 #define MIDI_FORMATTER(n) static void midi_format_##n(char *out, int value) { (void)value; midi_format(out, midi_layout[midi_view][n]); }
 MIDI_FORMATTER(0) MIDI_FORMATTER(1) MIDI_FORMATTER(2) MIDI_FORMATTER(3) MIDI_FORMATTER(4) MIDI_FORMATTER(5)
@@ -268,31 +284,40 @@ static void motif_knob(unsigned page, unsigned index, int delta, unsigned second
     unsigned t = U8(TRACK_IDX), c = index < 6u ? midi_layout[midi_view_of(page, second)][index] : C_NONE;
     if (c >= C_NONE || !valid_track(t)) return;
     unsigned old = midi_control(t, c);
-    int value = (int)old + delta;
+    if (pending.active && !same_page(t)) pending.active = 0;
+    int adjusting = pending.active && pending.edit == c;
+    int value = (int)(adjusting ? pending.value : old) + delta;
     if (value < 0) value = 0;
     if (value > midi_max[c]) value = midi_max[c];
-    if ((unsigned)value == old) return;
-    (void)midi_generate(t, c, (unsigned)value);
+    if ((unsigned)value == old) {
+        if (adjusting) pending.active = 0;
+        return;
+    }
+    (void)midi_generate(t, c, (unsigned)value, 0);
 }
 static void motif_yes(unsigned page)
 {
-    (void)page;
     unsigned t = U8(TRACK_IDX);
-    if (!valid_track(t)) return;
-    unsigned next = (midi_control(t, C_SEED) + 1u) & 127u;
+    if (!valid_track(t)) { pending.active = 0; return; }
+    int ok;
+    if (pending.active) {
+        if (page != pending.page || !same_page(t)) { pending.active = 0; return; }
+        if (!pending.shown) return;
+        ok = midi_generate(t, pending.edit, pending.value, 1);
+    } else {
+        ok = midi_generate(t, C_SEED, (midi_control(t, C_SEED) + 1u) & 127u, 0);
+        if (pending.active) return;
+    }
     CALL(void (*)(const char *, unsigned), 0x4005a2b8u)(
-        midi_generate(t, C_SEED, next) ? "MOTIF GENERATED" : "NO CHANGE", 32);
+        ok ? "MOTIF GENERATED" : "NO CHANGE", 32);
 }
-/* Chosen: MOTIF's defaults, the track's NOTE on the root (C) of its octave and its chord notes off (NOT2-4 have no
- * place on MOTIF's SRC page), and a first phrase on an empty track; a track with notes waits for a control. */
+/* Defer NOTE and NOT2–4 as well as the first phrase on populated tracks. */
 static void motif_assign(unsigned t, unsigned on)
 {
-    if (!on || !valid_track(t)) return;
-    unsigned note = current_part()[MIDI_PAGE1(t)];
-    midi_set_control(t, C_SEED, t + 1u);
-    midi_page1(t, 0, note > 119u ? 108u : note - note % 12u);
-    for (unsigned k = 3; k < 6; ++k) midi_page1(t, k, 64);
-    (void)midi_generate(t, C_NONE, 0);
+    pending.active = 0;
+    if (t >= 8) return;
+    written[t].address = 0;
+    if (on) (void)midi_generate(t, C_NONE, 0, 0);
 }
 const struct modwerk_midi_generator motif = {
     MODWERK_MIDI_GENERATOR_ABI, "MOTIF", 'V', 1u, motif_assign, motif_page, motif_knob, motif_yes, 0,
@@ -300,10 +325,46 @@ const struct modwerk_midi_generator motif = {
 
 #include "view.h"
 
+/* Use the small native face on the live surface as documented by Grain.
+ * The old values remain in the six cells until YES. */
+static void question(uint8_t *frame, unsigned t)
+{
+    for (unsigned x = 60; x < 119; ++x) {
+        uint8_t *column = frame + 8*x;
+        column[5] = column[4] = column[3] = 0;
+        column[2] &= 0xfcu;
+    }
+#ifndef MW_HOST
+    uint32_t surface[7];
+    for (unsigned i = 0; i < 7; ++i) surface[i] = U32(0x400bf10au + 4*i);
+    surface[3] = (uint32_t)(uintptr_t)frame;
+    char line[24];
+    line[0] = 'T'; line[1] = (char)('1' + t); line[2] = ' ';
+    unsigned n = 3;
+    const char *name = midi_names[pending.edit];
+    while (*name) line[n++] = *name++;
+    line[n++] = ' ';
+    midi_format_value(line + n, pending.edit, pending.value);
+    const char *text[] = {"REPLACE NOTES?", line, "YES  /  NO"};
+    for (int i = 0; i < 3; ++i) {
+        int width = CALL(int (*)(uint32_t, int, const char *), 0x40012f30u)(0x400ba876u, -1, text[i]);
+        CALL(void (*)(uint32_t, void *, int, int, int, const char *), 0x40012bd8u)
+            (0x400ba876u, surface, 60 + (59-width)/2, 41 - 8*i, -1, text[i]);
+    }
+#else
+    (void)t;
+#endif
+    pending.shown = 1;
+}
+
 /* A shared generator owns only its selected tracks. Arp Key Locks
  * identified the playing step separately from the step being prepared. */
 void motif_draw(uint8_t *frame)
 {
+    if (pending.active) {
+        pending.shown = 0;
+        if (!U32(0x80000012u) || !same_page(U8(TRACK_IDX))) pending.active = 0;
+    }
     if (!U32(0x80000012u)) return;
     unsigned page = U32(0x460d1684u);
     if ((page != 0 && page != 2) || U32(0x400bc6c0u) || U32(0x460d175cu) ||
@@ -320,5 +381,7 @@ void motif_draw(uint8_t *frame)
     /* Like Arp Key Locks, use the displayed grid page. The held-trig
      * offset at 0x460d174c returns to zero when the key is released. */
     unsigned first = 16u * (U32(0x460d1e04u) & 3u);
+    int ask = pending.active && length == pending.before.length && motif_panel(frame);
     motif_roll(frame, r, part + MIDI_PAGE1(t), length, play, first);
+    if (ask) question(frame, t);
 }
