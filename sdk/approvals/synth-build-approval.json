@@ -2,9 +2,9 @@
   "kind": "owner-approved-update",
   "id": "synth",
   "version": "0.1.7-experimental",
-  "sourceSha256": "7c78551973d98510e23e61eef1701ce99a7f3ecc4e883fe6edfa7343a4cf73e1",
+  "sourceSha256": "422576bad29aa0a399810851b0f187f3ae4b1d52fcf7bc387a577f57e47b7781",
   "approvedBy": "repeat98",
-  "approvedOn": "2026-12-19",
+  "approvedOn": "2026-12-20",
   "waived": [
     "current-build-hardware",
     "chip-worst-case-cycles",
@@ -12,7 +12,7 @@
     "release-documentation",
     "release-cost"
   ],
-  "ownerStatement": "On 19 December 2026 repeat98 was asked “FM Synth 0.1.7 (#2729): release it with the same five waivers as 0.1.6?” and then “Should MIDI Scenes 0.3.2 and FM Synth 0.1.7 ship with the same waivers as their last versions, and should I close Amiga #1979?”, and answered “I go with all your suggestions”.",
-  "reason": "0.1.7 stops a silent FM track from costing CPU (#2030): once its notes have faded, or after STOP, the track's frame no longer enters FM Synth. The trial package f3e9afa2 ran on the owner's MKII on 19 December 2026 (development twin 0710d272 of base 0.8.8 from RAM, rolled-back trial, TESTING.md): with FM SYNTH on T1 the frame interrupt read 34.5 % before the first note, 36.7 % playing, and 34.3 to 34.6 % after one STOP, a double STOP, an empty pattern, four voices and a long release; notes rendered again after every silence; no frame skipped and nothing late. Its USB package, the one that ships, is 11a3f7ad (public/octatrack-modules/synth/0.1.7-experimental.mwrm): the price byte raised from 10 to 12 after the test procedure read 10.2 on T1, and the envelope repair (first pick sets ATK 4 / HOLD 32 / REL 64; REL INF fades), folded in at the owner's request on 19 December 2026 after the unit readings above, which were taken on f3e9afa2. Waived as for 0.1.6: chip worst-case cycles and complete memory bounds (not made), current-build hardware evidence beyond that trial and the test procedure, fresh UI captures (0.1.2's pages are unchanged), and the release-cost limit (one FM track on the medium pattern reads past 100 % of a frame, as 0.1.6 did). Its frame-cost curve for 0.1.7 was read the same evening (evidence/frame-cost.json: first 17.4, each 0; its first track takes the medium pattern to 111.3 % of a frame, refused there, admitted alone on the empty pattern at 56.1 %). Not run: listening, MIDI and live recording, a Keep with a power cycle.",
+  "ownerStatement": "On 20 December 2026 repeat98 approved this revision of FM Synth 0.1.7-experimental (#2729). “Yes, I approve the same five exceptions for FM Synth build 843bae95. You can bring it live once the checks pass.”",
+  "reason": "The USB package 843bae95d77c04f15220e06cc4e394fe5647cd1c42bc55d5085c0489b62a865e improves bass attacks and stops rendering silent voices after STOP or pause (#2030). On 19 December 2026 the MKII ran it from RAM on the 0.8.8 development twin 0710d272. With HOLD and REL at INF, T1 peaked at 0.0% after one STOP for mono and four voices. CPU averaged 47.23% and 52.47% playing and 40.52% and 40.49% stopped. See TESTING.md for the matched MAIN recordings, residual FLEX controls and USB Audio muting. These trials leave full hardware qualification including MIDI stress and persistence open. Worst-case chip cycles and complete memory bounds remain unknown. The unchanged pages retain 0.1.2 captures. The release-cost exception covers the earlier 0.1.7 medium-pattern result of 111.3% for the first instance. That curve predates this revision. The price remains 12 and these trials do not establish worst-case headroom.",
   "retainedUiVersion": "0.1.2-experimental"
 }

@@ -98,9 +98,16 @@ four cases. The original test is unchanged. The source identity, FM relocation a
   out before transfer on twins `04ff9c35` and `ebc51e3d`. Full-system playback remains unverified.
 - On the 0.8.8 twin in ot_emu the recorder and synth each loaded and rolled back separately.
   The emulator refused test-set even with the synth alone. The hardware accepted the timed pair.
-- The automated procedure stopped at software qualification. The targeted hardware trials above
-  were separate. Full chip timing, memory bounds, wire-rate MIDI, soak, fresh UI documentation,
-  the standard cost curve on this build and persistence across a Keep remain open.
+
+### Test procedure for 0.1.7-experimental on 20 December 2026
+
+The first automated run stopped at software qualification. The owner then approved the five exceptions
+for package `843bae95` (native source `422576ba`) on 20 December. On revision `a623a089b530` with that
+approval applied, `npm run test:procedure -- synth --package public/octatrack-modules/synth/0.1.7-experimental.mwrm --no-unit --no-emulator`
+passed software checks, compatibility, package identification and the DSP cost model (steps 1–4).
+This rerun skipped the emulator and unit steps. The separate MKII trials above used the same package.
+Full chip timing, memory bounds, wire-rate MIDI, soak, fresh UI captures, the standard cost curve on this
+build and persistence across a Keep remain open. The earlier medium-pattern curve exceeded the release limit.
 
 ## Earlier 0.1.7 builds, before the render revision
 
