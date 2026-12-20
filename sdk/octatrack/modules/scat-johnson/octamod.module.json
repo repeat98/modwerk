@@ -223,7 +223,7 @@
       "tutorial": {
         "title": "Quick tutorial",
         "steps": [
-          "Put Scat Johnson on FX2 of a track playing a drum loop: select the track, hold FUNC and press FX2, turn LEVEL to SCAT JOHNSON and press YES. At the defaults it plays EVEN at DENS 32: a 1/16 slice repeated over the next step.",
+          "Choose SCAT JOHNSON in FX2 SETUP on a track with drums. In E.STP mode turn F to set a 15-step repeat cycle against a 16-step track.",
           "Press FX2 and turn SEED until a pattern fits the loop, then raise DENS for more repeats and change SIZE and LEN for bigger or longer ones.",
           "Hold FUNC and press FX2, turn PTCH right of centre for repeats a fifth or an octave up, raise REV for reversed ones and turn FILT left for a low-pass that closes repeat by repeat.",
           "Turn MIX to 0 to hear the track alone again, or DENS to 0 to stop new repeats: either leaves the track untouched."
@@ -254,8 +254,8 @@
     {
       "path": "media/ot-setup.png",
       "captureType": "hardware",
-      "caption": "Hold FUNC and press FX2, turn LEVEL to SCAT JOHNSON and press YES.",
-      "alt": "FX2 SETUP: the effect list with SCAT JOHNSON highlighted, and six knobs labelled EVEN, VARY, PTCH, REV, FILT and SWAP.",
+      "caption": "Hold FUNC and press FX2 to choose SCAT JOHNSON, then turn F to change the cycle length.",
+      "alt": "SCAT JOHNSON selected on FX2 SETUP. E.STP, VARY and STPS are visible.",
       "credit": "repeat98",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
@@ -263,16 +263,16 @@
         "page": "FX2 SETUP",
         "shows": "location-and-controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.1.4-experimental",
-        "imageSha256": "83a6ef7c5c7a1754f84a5fe668a1adbf8a6b064e2ed63091551e451c98b0c3f6",
-        "setup": "Octatrack MKII, OS 1.40C, development twin 04ff9c35 of 0.8.7. Live LCD read over USB during the trial of 0.1.4 (SHA-256 35690729) on T4 FX2."
+        "moduleVersion": "0.2.0-experimental",
+        "imageSha256": "b3a23e4a4e8d59500683283632717163a375cbc4ee1c2c689bed3dd5a3dd2224",
+        "setup": "Octatrack MKII on OS 1.40C, development twin c958a697 of 0.8.9 in RAM. T1 FX2 during a temporary trial of 0.2.0-experimental (43a2150f). LCD read over USB at 4×."
       }
     },
     {
       "path": "media/ot-controls.png",
       "captureType": "hardware",
-      "caption": "Press FX2 and play a loop: DENS sets how often it repeats, SEED picks the pattern.",
-      "alt": "Track page with FX2 SCAT JOHNSON and six knobs labelled SEED, DENS, SIZE, LEN, GATE and MIX.",
+      "caption": "Press FX2 and turn LEN to change the duration of a repeat without changing the cycle.",
+      "alt": "Scat Johnson on FX2 showing SEED, DENS, SIZE, LEN, GATE and MIX.",
       "credit": "repeat98",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
@@ -280,9 +280,43 @@
         "page": "FX2",
         "shows": "controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.1.4-experimental",
-        "imageSha256": "5be967c8b0d8f18ff4f0babd61c045ee3ae28b55e775f31c5f04cdfcaf327ad1",
-        "setup": "Octatrack MKII, OS 1.40C, development twin 04ff9c35 of 0.8.7. Live LCD read over USB during the trial of 0.1.4 (SHA-256 35690729) on T4 FX2."
+        "moduleVersion": "0.2.0-experimental",
+        "imageSha256": "987f2cc1f6a7af37f2505d21b55f6699309769497079cafbfba1e123f00f4a76",
+        "setup": "Octatrack MKII on OS 1.40C, development twin c958a697 of 0.8.9 in RAM. T1 FX2 during a temporary trial of 0.2.0-experimental (43a2150f). LCD read over USB at 4×."
+      }
+    },
+    {
+      "path": "media/ot-steps.png",
+      "captureType": "hardware",
+      "caption": "Try STPS at 15 against a 16-step drum loop to shift the repeats on each pass.",
+      "alt": "E.STP mode with STPS turned to 15.",
+      "credit": "repeat98",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "FX2 SETUP",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.2.0-experimental",
+        "imageSha256": "6dfb32656976eddb42c3390520dc9e4ac7d9fdec07fd733bd22f2ed08eabeab1",
+        "setup": "Octatrack MKII on OS 1.40C, development twin c958a697 of 0.8.9 in RAM. T1 FX2 during a temporary trial of 0.2.0-experimental (43a2150f). LCD read over USB at 4×."
+      }
+    },
+    {
+      "path": "media/ot-swap.png",
+      "captureType": "hardware",
+      "caption": "Choose EVEN, RAND or FILL with A to use SWAP on F as in previous versions.",
+      "alt": "The original EVEN mode with SWAP visible on F.",
+      "credit": "repeat98",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "FX2 SETUP",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.2.0-experimental",
+        "imageSha256": "6bb2260729fd00a52059d088bfc5298293f0180a89d27d627483b92aeee7b1cc",
+        "setup": "Octatrack MKII on OS 1.40C, development twin c958a697 of 0.8.9 in RAM. T1 FX2 during a temporary trial of 0.2.0-experimental (43a2150f). LCD read over USB at 4×."
       }
     }
   ],
@@ -291,11 +325,13 @@
     "steps": [
       "Select an audio track with its TRACK key.",
       "Hold FUNC and press FX2 to open the effect's SETUP, turn LEVEL to SCAT JOHNSON and press YES.",
-      "Press FX2 for SEED, DENS, SIZE, LEN, GATE and MIX; hold FUNC and press FX2 again for MODE (A), VARY (B), PTCH (C), REV (D), FILT (E) and SWAP (F)."
+      "Press FX2 to adjust the slices and LEN. Hold FUNC and press FX2 for MODE and VARY. In E.STP, R.STP and F.STP, F sets STPS. In EVEN, RAND and FILL, F sets SWAP."
     ],
     "screenshots": [
       "media/ot-setup.png",
-      "media/ot-controls.png"
+      "media/ot-controls.png",
+      "media/ot-steps.png",
+      "media/ot-swap.png"
     ]
   }
 }
