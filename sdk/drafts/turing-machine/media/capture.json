@@ -3,6 +3,7 @@
   "firmware": "1.40C",
   "base": "0.8.8",
   "baseIdentity": "7d4db179d8b97a8e",
+  "imageSha256": "bb67fecdec697689edd25dbb949da19be4daaf58acec620b2df0fee43dbc96fc",
   "packageSha256": "ab26f21bc9c8232f1a47bcea54c92c3d2d28d2e9f568a0b2cfa2865a1ca184ab",
   "capturedOn": "2026-12-20",
   "method": "hardware",

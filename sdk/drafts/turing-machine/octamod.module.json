@@ -188,7 +188,7 @@
         "shows": "location",
         "firmware": "1.40C",
         "moduleVersion": "0.5.2-experimental",
-        "imageSha256": "ab26f21bc9c8232f1a47bcea54c92c3d2d28d2e9f568a0b2cfa2865a1ca184ab",
+        "imageSha256": "bb67fecdec697689edd25dbb949da19be4daaf58acec620b2df0fee43dbc96fc",
         "setup": "Octatrack MKII, OS 1.40C, 20 December 2026. Pattern A01, Part 1, MIDI track 1, stopped. Development twin 7d4db179d8b97a8e of base 0.8.8 RAM-booted with Turing Machine alone in a temporary RAM trial (package ab26f21bc9c8232f1a47bcea54c92c3d2d28d2e9f568a0b2cfa2865a1ca184ab, rolled back cleanly afterwards). The png: step of device-send.py read the 256 x 128 monochrome LCD over USB."
       }
     },
@@ -205,7 +205,7 @@
         "shows": "controls",
         "firmware": "1.40C",
         "moduleVersion": "0.5.2-experimental",
-        "imageSha256": "ab26f21bc9c8232f1a47bcea54c92c3d2d28d2e9f568a0b2cfa2865a1ca184ab",
+        "imageSha256": "bb67fecdec697689edd25dbb949da19be4daaf58acec620b2df0fee43dbc96fc",
         "setup": "Octatrack MKII, OS 1.40C, 20 December 2026. Pattern A01, Part 1, MIDI track 1, stopped. Development twin 7d4db179d8b97a8e of base 0.8.8 RAM-booted with Turing Machine alone in a temporary RAM trial (package ab26f21bc9c8232f1a47bcea54c92c3d2d28d2e9f568a0b2cfa2865a1ca184ab, rolled back cleanly afterwards). The png: step of device-send.py read the 256 x 128 monochrome LCD over USB."
       }
     },
@@ -222,7 +222,7 @@
         "shows": "controls",
         "firmware": "1.40C",
         "moduleVersion": "0.5.2-experimental",
-        "imageSha256": "ab26f21bc9c8232f1a47bcea54c92c3d2d28d2e9f568a0b2cfa2865a1ca184ab",
+        "imageSha256": "bb67fecdec697689edd25dbb949da19be4daaf58acec620b2df0fee43dbc96fc",
         "setup": "Octatrack MKII, OS 1.40C, 20 December 2026. Pattern A01, Part 1, MIDI track 1, stopped. Development twin 7d4db179d8b97a8e of base 0.8.8 RAM-booted with Turing Machine alone in a temporary RAM trial (package ab26f21bc9c8232f1a47bcea54c92c3d2d28d2e9f568a0b2cfa2865a1ca184ab, rolled back cleanly afterwards). The png: step of device-send.py read the 256 x 128 monochrome LCD over USB."
       }
     }
