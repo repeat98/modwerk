@@ -1,6 +1,6 @@
 {
   "file": "media/audio-preview.mp3",
-  "sha256": "db4d09807cfcf7408d32c5583ce66b259f0fc4b1bd8d9cec353fd4f7f33b95da",
+  "sha256": "f35da7dcf2f554d610be3a70f1a606c9adce5a214a0a87193f94c22344ab38f5",
   "seconds": 14,
   "moduleVersion": "0.1.0-experimental",
   "method": "Original stereo loop synthesised from oscillators and noise. Two seconds dry, then two passes of four seconds with two seconds for the returns. Unmodified engine.asm rendered with dsp_host at 44.1 kHz. Synthetic base stream at 120 BPM. MIX 64 then 127, no per-pass normalisation.",

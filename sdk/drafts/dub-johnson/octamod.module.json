@@ -198,7 +198,8 @@
       "Uses a shared stream lane for each assigned track. Without one the effect passes dry.",
       "The map previews Part settings, before locks, swing and pitch drift. Hold a scene or a trig in grid recording to see the normal dials.",
       "A loud input and high feedback can sustain the echo. Lower FDBK to fade.",
-      "Analog BD reserves stock DSP effect space in the card build. This custom DSP effect has no approved placement beside it."
+      "Analog BD reserves stock DSP effect space in the card build. This custom DSP effect has no approved placement beside it.",
+      "The half-rate tape loop can add high-frequency artifacts on bright hits, especially at full wet."
     ],
     "effectId": 10
   },

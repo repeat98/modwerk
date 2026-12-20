@@ -7,7 +7,7 @@
   "waived": [
     "current-build-hardware"
   ],
-  "sourceSha256": "97ba527a188be0e1a33f136ceb69c867bb5aeaca892a9cfd260672c8a72aade9",
+  "sourceSha256": "105c5e5a8f2c64ff2ba85a288e77a60650775d7b00bc019793228593b474d53c",
   "ownerStatement": "Approve both experimental releases with those gaps disclosed",
   "reason": "The owner approved this experimental version subject to passing automated checks. Project save and reload and a physical restart with the module installed remain unverified. The owner's listening report covers the earlier Dub build before the wet level change. The new full-wet comparison was rendered offline. See TESTING.md for the hardware coverage on each build."
 }
