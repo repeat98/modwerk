@@ -441,6 +441,11 @@
       "id": "slice-mem",
       "version": "0.1.0-experimental",
       "addedAt": "2026-12-11T20:55:46Z"
+    },
+    {
+      "id": "motif",
+      "version": "0.1.3-experimental",
+      "addedAt": "2026-12-20T11:20:21Z"
     }
   ]
 }
