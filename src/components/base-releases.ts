@@ -35,6 +35,12 @@ export const BASE_HISTORY: Record<BaseMachineId, [BaseRelease, ...BaseRelease[]]
   ],
   octatrack: [
     {
+      version: '0.8.11', title: 'What to do when USB Audio fills the CPU', note: '2026-12-21-octatrack-cpu-full',
+      changes: [
+        { area: 'CPU FULL', detail: 'If a machine or effect would fit without the USB Audio stream, the message now tells you how to make room. The CPU limits stay the same.' },
+      ],
+    },
+    {
       version: '0.8.10', title: 'USB Audio reconnects and saved modules at startup', note: '2026-12-20-octatrack-usb-audio-order',
       changes: [
         { area: 'USB Audio', detail: 'When Windows asks for its USB descriptors, the next sync presents MIDI before Audio again to help the browser reconnect.' },
