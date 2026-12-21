@@ -29396,6 +29396,382 @@
           }
         }
       ]
+    },
+    {
+      "schemaVersion": 2,
+      "id": "float",
+      "key": "FLOAT",
+      "name": "DRSYNTH",
+      "version": "0.25.0-experimental",
+      "category": "machines",
+      "access": {
+        "location": "Hold FUNC and press SRC on an audio track: DRSYNTH in the machine list.",
+        "steps": [
+          "Hold FUNC and press SRC on an audio track.",
+          "Go down to DRSYNTH and press YES.",
+          "Press SRC and play the trig keys in chromatic mode."
+        ],
+        "screenshots": []
+      },
+      "author": {
+        "github": "aleksanderfourfloor",
+        "credits": [
+          "Developed by Aleksander (github.com/aleksanderfourfloor) and the Vibseek team: original synth engine and controls."
+        ]
+      },
+      "nativeManifest": "manifest.py",
+      "presentation": {
+        "label": "DRSYNTH",
+        "family": "Synthesis",
+        "summary": "A four-voice subtractive synth: two oscillators, noise, a filter and an envelope for every note.",
+        "overview": "DRSYNTH brings a soft, slightly unstable analog-style polysynth to an Octatrack audio track. The idea is a synth that is quick to shape and never sounds frozen: each of its four notes has two oscillators, noise, a resonant low-pass and its own envelopes, and every voice drifts a little in pitch and cutoff on its own, the way old analog voices do. It aims for warm pads, chords and basslines straight from the trig keys, with no sampling first. The code is written from scratch for the Octatrack.",
+        "highlights": [
+          "Four notes, one note, or all four voices stacked on one.",
+          "A filter envelope per note that can also bend the pitch.",
+          "Each voice drifts by itself in pitch and cutoff.",
+          "Chords played live are recorded on one step."
+        ],
+        "usage": [
+          "Hold FUNC and press SRC on an audio track, go down to DRSYNTH and press YES.",
+          "SRC holds pitch, octaves and filter; hold FUNC there for levels, noise and the filter envelope.",
+          "FUNC + SRC opens three more pages; LEFT and RIGHT turn them.",
+          "One DRSYNTH per Part: a second pick is refused and the screen says which track already holds it.",
+          "It uses a lot of the processor, so it is best for the studio. If the Octatrack says CPU full, stop playback for a few seconds and pick it again.",
+          "It needs Modwerk base 0.8.702 or newer."
+        ]
+      },
+      "controls": [
+        {
+          "name": "PTCH",
+          "default": 64,
+          "count": 128,
+          "doc": "SRC A: transposes everything, sounding notes included. Five steps are a semitone.",
+          "labels": null
+        },
+        {
+          "name": "OCT1",
+          "default": 3,
+          "count": 7,
+          "doc": "SRC B: oscillator 1's octave, three down to three up.",
+          "labels": [
+            "-3",
+            "-2",
+            "-1",
+            "0",
+            "1",
+            "2",
+            "3"
+          ]
+        },
+        {
+          "name": "OCT2",
+          "default": 2,
+          "count": 7,
+          "doc": "SRC C: oscillator 2's octave, three down to three up.",
+          "labels": [
+            "-3",
+            "-2",
+            "-1",
+            "0",
+            "1",
+            "2",
+            "3"
+          ]
+        },
+        {
+          "name": "FREQ",
+          "default": 64,
+          "count": 128,
+          "doc": "SRC D: low-pass cutoff.",
+          "labels": null
+        },
+        {
+          "name": "RES",
+          "default": 30,
+          "count": 128,
+          "doc": "SRC E: low-pass resonance.",
+          "labels": null
+        },
+        {
+          "name": "ENV",
+          "default": 84,
+          "count": 128,
+          "doc": "SRC F: how far the filter envelope moves the cutoff, either way; 64 is none.",
+          "labels": null
+        },
+        {
+          "name": "WAV1",
+          "default": 2,
+          "count": 4,
+          "doc": "Page 1 A: oscillator 1's wave.",
+          "labels": [
+            "SINE",
+            "TRI",
+            "SAW",
+            "PULS"
+          ]
+        },
+        {
+          "name": "SHAP",
+          "default": 0,
+          "count": 128,
+          "doc": "Page 1 B: bends oscillator 1's wave, as a pulse's width does.",
+          "labels": null
+        },
+        {
+          "name": "LEV1",
+          "default": 100,
+          "count": 128,
+          "doc": "Page 1 C, or FUNC on SRC: oscillator 1's level.",
+          "labels": null
+        },
+        {
+          "name": "WAV2",
+          "default": 0,
+          "count": 4,
+          "doc": "Page 1 D: oscillator 2's wave.",
+          "labels": [
+            "SINE",
+            "TRI",
+            "SAW",
+            "PULS"
+          ]
+        },
+        {
+          "name": "DET",
+          "default": 68,
+          "count": 128,
+          "doc": "Page 1 E: oscillator 2's fine detune in cents; 64 is none.",
+          "labels": null
+        },
+        {
+          "name": "LEV2",
+          "default": 80,
+          "count": 128,
+          "doc": "Page 1 F, or FUNC on SRC: oscillator 2's level.",
+          "labels": null
+        },
+        {
+          "name": "FATK",
+          "default": 4,
+          "count": 128,
+          "doc": "Page 2 A, or FUNC on SRC: filter envelope attack.",
+          "labels": null
+        },
+        {
+          "name": "FDEC",
+          "default": 75,
+          "count": 128,
+          "doc": "Page 2 B, or FUNC on SRC: filter envelope decay.",
+          "labels": null
+        },
+        {
+          "name": "FSUS",
+          "default": 26,
+          "count": 128,
+          "doc": "Page 2 C, or FUNC on SRC: filter envelope sustain.",
+          "labels": null
+        },
+        {
+          "name": "FREL",
+          "default": 75,
+          "count": 128,
+          "doc": "Page 2 D: filter envelope release.",
+          "labels": null
+        },
+        {
+          "name": "NOIS",
+          "default": 0,
+          "count": 128,
+          "doc": "Page 2 E, or FUNC on SRC: noise level.",
+          "labels": null
+        },
+        {
+          "name": "DRFT",
+          "default": 20,
+          "count": 128,
+          "doc": "Page 2 F: how far each voice wanders in pitch and cutoff.",
+          "labels": null
+        },
+        {
+          "name": "HPF",
+          "default": 0,
+          "count": 128,
+          "doc": "Page 3 A: high-pass for the whole sound, 20 Hz to 5 kHz; 0 is off.",
+          "labels": null
+        },
+        {
+          "name": "PMOD",
+          "default": 64,
+          "count": 128,
+          "doc": "Page 3 B: the filter envelope moves the pitch, up to four octaves either way; 64 is none.",
+          "labels": null
+        },
+        {
+          "name": "VOIC",
+          "default": 0,
+          "count": 3,
+          "doc": "Page 3 C: four notes, one note, or four voices stacked on one note.",
+          "labels": [
+            "POLY",
+            "MONO",
+            "UNI"
+          ]
+        },
+        {
+          "name": "KEY",
+          "default": 64,
+          "count": 128,
+          "doc": "Page 3 D: how much further higher notes open the filter envelope; nothing at or below note 36.",
+          "labels": null
+        },
+        {
+          "name": "GLID",
+          "default": 0,
+          "count": 128,
+          "doc": "Page 3 E: glide between notes.",
+          "labels": null
+        },
+        {
+          "name": "TUNE",
+          "default": 24,
+          "count": 49,
+          "doc": "Page 3 F: oscillator 2's interval in semitones, 24 down to 24 up.",
+          "labels": [
+            "-24",
+            "-23",
+            "-22",
+            "-21",
+            "-20",
+            "-19",
+            "-18",
+            "-17",
+            "-16",
+            "-15",
+            "-14",
+            "-13",
+            "-12",
+            "-11",
+            "-10",
+            "-9",
+            "-8",
+            "-7",
+            "-6",
+            "-5",
+            "-4",
+            "-3",
+            "-2",
+            "-1",
+            "0",
+            "+1",
+            "+2",
+            "+3",
+            "+4",
+            "+5",
+            "+6",
+            "+7",
+            "+8",
+            "+9",
+            "+10",
+            "+11",
+            "+12",
+            "+13",
+            "+14",
+            "+15",
+            "+16",
+            "+17",
+            "+18",
+            "+19",
+            "+20",
+            "+21",
+            "+22",
+            "+23",
+            "+24"
+          ]
+        }
+      ],
+      "compatibility": {
+        "firmware": "1.40C",
+        "effectId": null,
+        "location": "Track machine",
+        "conflicts": [],
+        "uiClaims": [],
+        "limitations": [
+          "Personal build: needs the personal base 0.8.702, which has DRSYNTH's sound engine slot. The official base refuses it.",
+          "One DRSYNTH track in each Part.",
+          "The setup pages take no locks or scenes. MIDI records one note of a chord.",
+          "Heavy on the main processor: it can be refused in the machine list after a busy pattern played. Play an empty pattern first.",
+          "The first PLAY on a busy pattern comes close to the limit where sound drops out."
+        ]
+      },
+      "resources": {
+        "recorded": "Not measured",
+        "storage": {
+          "label": "Storage",
+          "display": "Not measured",
+          "value": null,
+          "unit": "unknown",
+          "method": "unmeasured",
+          "conditions": "No device build. Host measurements cannot establish Octatrack cost.",
+          "source": "TESTING.md"
+        },
+        "processing": {
+          "label": "CPU / DSP load",
+          "display": "Not measured",
+          "value": null,
+          "unit": "unknown",
+          "method": "unmeasured",
+          "conditions": "No device build. Host measurements cannot establish Octatrack cost.",
+          "source": "TESTING.md"
+        },
+        "impact": {
+          "conditions": "One DRSYNTH track playing four notes, with the filter envelope and drift moving.",
+          "cpu": {
+            "level": "high",
+            "basis": "source-estimate",
+            "rationale": "The controller runs in every frame interrupt. On one MKII, beside 14 modules and a pattern with trigs on six tracks, the longest frame was 102 to 110 % while playing (v23 to v25) and 117 % at the first PLAY after a start, with no render dropped in v25.",
+            "source": "TESTING.md"
+          },
+          "dsp": {
+            "level": "high",
+            "basis": "source-estimate",
+            "rationale": "Four voices with two oscillators and a filter each: up to 383 executed instructions a sample in the voice harness, emulator count.",
+            "source": "TESTING.md"
+          },
+          "memory": {
+            "level": "low",
+            "basis": "source-estimate",
+            "rationale": "A package of about 16 KB, and 264 words of DSP memory on each core.",
+            "source": "TESTING.md"
+          }
+        },
+        "cpuPrice": {
+          "value": 28,
+          "unit": "percent-of-frame",
+          "measure": "machine-render",
+          "tool": "npm run device -- do 'PLAY w1500 guard w1500 guard STOP'",
+          "date": "2026-12-19",
+          "conditions": "Octatrack MKII, OS 1.40C, development twin 43de81b0 of the personal base, v24 (package be6631d4; v25 only spreads a chord's starts) on T1 beside 14 modules, pattern with trigs on steps 1, 5, 9 and 13 of T1 to T6: mean frame share 66.4 % playing, 38.4 % with the module not installed, same session.",
+          "source": "TESTING.md"
+        }
+      },
+      "tests": {
+        "report": "TESTING.md",
+        "summary": "Host tests and DSP emulation pass. v23 to v25 ran on one MKII on development twins; the owner played v23. Base 0.8.702 itself is not tested.",
+        "hardwareStatus": "untested",
+        "evidenceRevision": "e7fab8a0632c9f00732acb6dfc05268019175cdf",
+        "gates": [
+          "Worst-case cycles under parameter modulation and maximum load",
+          "Exact memory region and maximum-instance totals",
+          "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+        ]
+      },
+      "license": {
+        "spdx": "MIT",
+        "file": "LICENSE",
+        "declaration": "Original source, synthesized waveforms and documentation. No firmware, extracted tables or samples."
+      },
+      "media": []
     }
   ]
 }
