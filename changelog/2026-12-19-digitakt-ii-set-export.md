@@ -1,0 +1,1 @@
+Export JSON in a Digitakt II set's menu saves a Digitakt II backup again, with its name and module versions. It used to save an Octatrack file, or nothing for Digitakt II-only modules. If the export fails, the page now says why. Octatrack exports are unchanged.

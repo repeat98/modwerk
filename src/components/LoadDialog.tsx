@@ -5,13 +5,14 @@ import { recordSync, rememberSuccessfulSync } from '../config/octatrack-progress
 import { LINK_BUSY, LinkBusyError } from '../engine/elekloader/octatrack-link'
 import { Dt2DownloadError } from '../engine/elektron/dt2-module-set'
 import type { UnitLink } from '../engine/unit-link'
-import { OCTATRACK_SYNC, type SyncMachine } from './sync-machine'
+import { OCTATRACK_SYNC, syncReplacements, type SyncMachine } from './sync-machine'
 import { BaseLayoutRequired, BaseUpdateRequired, ModuleSetError, setLayout, SetLimitError } from '../engine/elekloader/module-set'
 import { baseLayout, layoutName, type BaseLayout } from '../engine/elekloader/base-variants'
 import { comesWithBase, USB_AUDIO_MODULE, USB_AUDIO_PACKAGED } from '../config/usb-audio'
 import { siteUpdated } from '../hooks/useBaseInstallPrompt'
 import { useOctatrackLink } from '../hooks/useOctatrackLink'
-import { moduleCaution } from '../catalog/module-cautions'
+import { studioModules } from '../catalog/module-cautions'
+import { SetCpuNotice } from './OctatrackCpu'
 import { isModuleAvailable } from '../catalog/availability'
 import { usbLagNote } from '../catalog/usb-only'
 import { limitedCount, overLimitMessage, SET_MODULE_LIMIT } from '../catalog/set-limit'
@@ -58,7 +59,10 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
   const name = machine.name, ot = machine.id === 'octatrack', moduleName = machine.moduleName
   const list = (ids: string[], type: 'conjunction' | 'disjunction' = 'conjunction', names: Record<string, string> = {}) => new Intl.ListFormat('en', { type }).format(ids.map(id => moduleName(id) ?? names[id] ?? id))
   const betaAccess = hasBetaAccess(useCommunity().session)
-  const state = useOctatrackLink(link), { status, progress = 0, notice } = state
+  const state = useOctatrackLink(link), { status, progress = 0 } = state
+  // Unplugging after a confirmed save clears the link notice. Keep the advice until the player acknowledges it.
+  const [savedStudio, setSavedStudio] = useState<{ ids: string[]; off: string[]; notice: typeof state.notice }>()
+  const notice = savedStudio?.notice ?? state.notice
   const [started, setStarted] = useState(false), [preparing, setPreparing] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
@@ -78,17 +82,19 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
   const latestReview = useRef(reviewKey), mounted = useRef(false)
   useEffect(() => { latestReview.current = reviewKey }, [reviewKey])
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; downloads.current?.abort() } }, [])
-  const changes = review?.changes, updates = review?.updates ?? []
+  const changes = review?.changes, { updates, refreshes, routing } = syncReplacements(review, inventory)
+  const replacements = [...review?.updates ?? [], ...refreshes]
   const problem = preparationError?.review === reviewKey ? preparationError.error : machine.needsBase(state.identity) ? new BaseUpdateRequired() : review?.problem
   const needsBase = problem instanceof BaseUpdateRequired
   // USB Audio while it comes with the base: on when the connected base runs the set's layout, otherwise a base install
   // first. As a module package it is added, updated and removed like any module (module-set.ts).
   const audio = USB_AUDIO_PACKAGED || !ot ? undefined : setLayout(set), audioOn = audio !== undefined && baseLayout(state.identity?.base) === audio
-  const stays = inventory ? set.moduleIds.filter(id => (comesWithBase(id) ? audioOn : inventory.moduleIds.includes(id)) && !updates.includes(id)) : []
+  const stays = inventory ? set.moduleIds.filter(id => (comesWithBase(id) ? audioOn : inventory.moduleIds.includes(id)) && !replacements.includes(id)) : []
   // A USB Audio package that comes, goes or changes layout makes the unit reconnect on USB once (the base's own
   // reconnect, usb_function.c): the computer then sees the new audio device.
-  const reconnects = ot && USB_AUDIO_PACKAGED && !!changes && [changes.add, changes.remove, updates].some(ids => ids.includes(USB_AUDIO_MODULE))
+  const reconnects = ot && USB_AUDIO_PACKAGED && !!changes && [changes.add, changes.remove, replacements].some(ids => ids.includes(USB_AUDIO_MODULE))
   const off = staysOff(set.moduleIds, inventory) // switched off on the unit (PROJ > MODWERK > MODULES): a sync leaves them off
+  const studio = ot ? studioModules(set.moduleIds) : []
   // A paused module, or one with no USB package, can still be removed, never added; a beta module (Air Chorus) is added
   // only for a beta tester.
   const paused = changes ? changes.add.filter(id => (ot && !isModuleAvailable(id, betaAccess)) || !machine.hasPackage(id)) : []
@@ -137,7 +143,7 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
       return true
     }
     setPreparing(true); setError(''); setPreparationError(undefined)
-    installing.current = [...changes?.add ?? [], ...updates]
+    installing.current = [...changes?.add ?? [], ...replacements]
     let prepared
     try {
       prepared = await (download ? prepareUpdate(set, download.signal) : prepareUpdate(set))
@@ -166,6 +172,7 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
         if (result.notice?.tone !== 'error') setError(result.status === 'busy' ? LINK_BUSY + ' Nothing was sent.' : 'Couldn’t confirm the save. Reconnect and check the installed modules.')
         return
       }
+      if (studio.length) setSavedStudio({ ids: studio, off, notice: result.notice })
       trackModuleDownloads(ot ? installing.current : installedOnDigitaktII(installing.current).modules.map(row => row.id))
       noteSupportInstall()
       if (ot && result.identity && result.active) rememberSuccessfulSync({ ...set, moduleIds: [...set.moduleIds], base: result.identity.base, active: result.active, at: new Date().toISOString() })
@@ -173,7 +180,6 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
     catch (failure) { console.error(failure); setError(failure instanceof ModuleSetError || failure instanceof LinkBusyError ? failure.message : 'This module set couldn’t be synced.') }
     finally { setSubmitting(false) }
   }
-  const closable = step === 'review' || step === 'done'
   // The modules this sync removes: the base refuses the whole sync while a track uses one (refusal 7), the most common
   // failed sync in November 2026, so it is said before, not after. An update no longer needs the track freed: from base
   // 0.8.7 the base parks an effect a track runs, swaps its code and gives it back (dsp.c), and a machine updates in place.
@@ -183,16 +189,19 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
   const names = inventory?.localNames ?? {}, local = (changes?.remove ?? []).filter(id => !moduleName(id))
   const failed = step === 'done' && !!(error || notice?.tone === 'error')
   const blocked = !!tooMany || !!problem || paused.length > 0
-  // Modules flagged Studio for their CPU load (module-cautions.ts) and USB Audio (owner, 26 November 2026) are for the studio, not
-  // for live: said after every sync that leaves one on the unit.
-  const studioOnly = ot ? set.moduleIds.filter(id => id === USB_AUDIO_MODULE || moduleCaution(id)) : []
+  const warnBefore = !!(studio.length && connected && review?.needsSync && !blocked)
+  const acknowledge = step === 'done' && !failed && savedStudio
+  const closable = step === 'review' || (step === 'done' && !acknowledge)
   /** After a failed sync, back to the review with the same set: the link has reported what changed
    * (octatrack-link.ts failed), and the review reads the unit again. */
   function reviewAgain() { setStarted(false); setError(''); logged.current = false }
 
-  return <dialog ref={dialog} className="base-install-dialog load-dialog" aria-labelledby="load-title" onCancel={event => { event.preventDefault(); if (closable) onClose() }}>
+  return <dialog ref={dialog} className={'base-install-dialog load-dialog' + (acknowledge ? ' load-acknowledge' : '')} aria-labelledby="load-title" onCancel={event => { event.preventDefault(); if (closable) onClose() }}>
     {closable && <button type="button" className="icon-button base-install-close" aria-label="Close" onClick={onClose}><Icon name="close" size={18} /></button>}
-    <header className="base-install-header"><div><span className="guide-eyebrow">Sync to {name}</span><h2 id="load-title" ref={title} tabIndex={-1}>{set.name}</h2></div></header>
+    <header className="base-install-header"><div>
+      <span className="guide-eyebrow">{acknowledge ? 'Synced to ' : 'Sync to '}{name}</span>
+      <h2 id="load-title" ref={title} tabIndex={-1} aria-describedby={acknowledge ? 'load-cpu-advice' : undefined}>{acknowledge ? 'Some sounds may cut out' : set.name}</h2>
+    </div></header>
     {transferring || (!ot && step === 'done' && !failed && notice?.tone === 'success')
       ? <ProgressBar value={transferring ? progress : 1} label={transferring ? 'Syncing modules' : 'Sync complete'} busy={transferring} percent />
       : null}
@@ -203,7 +212,8 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
         : <>
           {putBack && <p className="base-install-intro">The base on your {name} changed, so it started without your modules. Sync them to put them back.</p>}
           {putBack && comesBackOn.length > 0 && <p className="base-install-intro">{list([...comesBackOn])} {comesBackOn.length === 1 ? 'was' : 'were'} switched off on your {name} and {comesBackOn.length === 1 ? 'comes' : 'come'} back on. To switch {comesBackOn.length === 1 ? 'it' : 'them'} off again, use <code className="menu-path">{machine.menu}</code> after the sync.</p>}
-          <p className="load-summary">Adds {changes.add.length} · Removes {changes.remove.length}{updates.length > 0 && <> · Updates {updates.length}</>}</p>
+          <p className="load-summary">Adds {changes.add.length} · Removes {changes.remove.length}{updates.length > 0 && <> · Updates {updates.length}</>}{refreshes.length > 0 && <> · Refreshes {refreshes.length}</>}{routing && ' · Changes USB Audio routing'}</p>
+          {refreshes.length > 0 && <p className="link-hint">We couldn’t verify individual versions on your Octatrack. Sync reinstalls the current versions of the modules marked “Refreshes”.</p>}
         </>}
       {/* Why Sync is greyed out comes first, right under the counts, before the list of modules. */}
       {tooMany && <div className="load-blocked" role="alert">
@@ -218,17 +228,28 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
       {problem && !(problem instanceof SetLimitError) && <p className={needsBase ? 'base-install-note' : 'file-error'} role="alert">{problem.message}</p>}
       {error && <p className="file-error" role="alert">{error}</p>}
       {connected && changes && (review?.needsSync || problem) && <>
+          {warnBefore && <SetCpuNotice ids={studio} off={off} onEdit={onEdit} />}
           {local.length > 0 && <div className="module-caution load-local" role="note"><Icon name="warn" size={18} /><div><strong>This sync removes {list(local, 'conjunction', names)}, installed from a computer.</strong><p>The site doesn’t list {local.length === 1 ? 'it' : 'them'} (your own build, or one from an open pull request), and a sync leaves only the site’s modules. Install {local.length === 1 ? 'it' : 'them'} again from that computer after the sync.</p></div></div>}
           {ot && leaving.length > 0 && !paused.length && <div className="module-caution load-in-use" role="note"><Icon name="warn" size={18} /><div><strong>Before you sync: a track can’t keep a module that leaves.</strong><p>If a track uses {list(leaving, 'disjunction', names)} as its effect or machine, pick another one on that track first (check the bank’s other Parts too).</p></div></div>}
-          {!blocked && <p className="base-install-intro">{!ot && updates.length
-            ? <>Leave your effects assigned. Updated modules keep their track and send settings.{installedOnly && updatesOnly && ' Nothing will be added or removed.'}</>
-            : <>Your {name} saves these modules and loads them at startup. Your project isn’t changed.</>}</p>}
-          {reconnects && <p className="link-hint" role="note">Your Octatrack reconnects on USB once during this sync, so your computer sees its new audio setup. A recording that is running stops; start it again afterwards.</p>}
-          <ul className="load-changes">{([['load', 'Base', audio !== undefined && !audioOn ? [USB_AUDIO_MODULE] : []], ['load', 'Adds', changes.add], ['load', 'Updates', updates], ['leaving', 'Removes', changes.remove]] as const).flatMap(([state, label, ids]) => ids.map(id => {
+          {!blocked && !warnBefore && <p className="base-install-intro">{!updates.length
+            ? <>Your {name} saves these modules and loads them at startup. Your project isn’t changed.</>
+            : ot ? <>Syncing stops playback on the Octatrack. Your project isn’t changed.</>
+              : <>Leave your effects assigned. Updated modules keep their track and send settings.{installedOnly && updatesOnly && ' Nothing will be added or removed.'}</>}</p>}
+          {reconnects && !warnBefore && <p className="link-hint" role="note">Your Octatrack reconnects on USB once during this sync, so your computer sees its new audio setup. A recording that is running stops; start it again afterwards.</p>}
+          <ul className="load-changes">{([
+            ['load', 'Base', audio !== undefined && !audioOn ? [USB_AUDIO_MODULE] : []], ['load', 'Adds', changes.add],
+            ['update', 'Updates', updates], ['refresh', 'Refreshes', refreshes], ['load', 'Routing', routing ? [USB_AUDIO_MODULE] : []],
+            ['leaving', 'Removes', changes.remove],
+          ] as const).flatMap(([state, label, ids]) => ids.map(id => {
             const module = moduleName(id)
             return <li key={id} className={'load-change is-' + state}>
               {!ot ? <DigitaktArtwork id={id} /> : module ? <ModulePreview id={id} compact /> : <span className="compact-preview" />}
-              <span className="load-change-name"><strong>{module ?? names[id] ?? id}</strong>{!module && label === 'Removes' && <small>Not on the site: installed from a computer.</small>}{label === 'Base' && audio && <small>{layoutName(audio)}: installed with the base, over USB.</small>}{(label === 'Adds' || label === 'Updates') && usbLagNote(id) && <small>{usbLagNote(id)}</small>}</span>
+              <span className="load-change-name"><strong>{module ?? names[id] ?? id}</strong>
+                {!module && label === 'Removes' && <small>Not on the site: installed from a computer.</small>}
+                {label === 'Base' && audio && <small>{layoutName(audio)}: installed with the base, over USB.</small>}
+                {label === 'Routing' && warnBefore && <small>Octatrack reconnects on USB.</small>}
+                {label !== 'Removes' && label !== 'Base' && usbLagNote(id) && <small>{usbLagNote(id)}</small>}
+              </span>
               <StateChip state={state}>{label}</StateChip>
             </li>
           }))}</ul>
@@ -245,26 +266,33 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
         {item && <span className="load-position">{item.position} of {item.total}</span>}
       </div>
     </div> : step === 'done' ? <>
-      <p className={'base-install-intro ' + (failed ? 'file-error' : studioOnly.length ? '' : 'success-note')} role={error || notice?.tone === 'error' ? 'alert' : 'status'}>{error || notice?.text || (status === 'busy' ? LINK_BUSY + ' Nothing was sent.' : 'Done.')}</p>{ot && failed && !error && notice?.card && <p><CardSetButton set={set} onInstall={onInstallBase} /></p>}{failed && <SupportActions link={link as UnitLink & Partial<TrailLink>} what={'Sync to ' + name} error={error || notice?.text} />}{!failed && studioOnly.length > 0 && <div className="module-caution load-studio-only" role="note"><Icon name="warn" size={18} /><div><strong>Studio only, not for live</strong><ul>{studioOnly.map(id => <li key={id}>{moduleName(id) ?? id}</li>)}</ul><p>{studioOnly.length === 1 ? 'It puts' : 'They put'} a heavy load on the Octatrack and can drop out or crackle when a pattern gets busy. Before you play live, switch {studioOnly.length === 1 ? 'it' : 'them'} off on the Octatrack in <code className="menu-path">PROJECT › MODWERK › MODULES</code>, or sync a set without {studioOnly.length === 1 ? 'it' : 'them'}.</p></div></div>}{followNotice && <p className="link-hint" role="status">{followNotice}</p>}</>
+      {acknowledge && <div id="load-cpu-advice"><SetCpuNotice ids={acknowledge.ids} off={acknowledge.off} synced /></div>}
+      <p className={'base-install-intro ' + (failed ? 'file-error' : acknowledge ? '' : 'success-note')} role={failed ? 'alert' : 'status'}>{error || notice?.text || (status === 'busy' ? LINK_BUSY + ' Nothing was sent.' : 'Done.')}</p>
+      {ot && failed && !error && notice?.card && <p><CardSetButton set={set} onInstall={onInstallBase} /></p>}
+      {failed && <SupportActions link={link as UnitLink & Partial<TrailLink>} what={'Sync to ' + name} error={error || notice?.text} />}
+      {followNotice && <p className="link-hint" role="status">{followNotice}</p>}
+    </>
     : <>
       {(step === 'loading' || step === 'saving') && <ProgressBar value={status === 'sending' && progress < 1 ? progress : undefined} label="Syncing" percent />}
-      <p className="base-install-intro" role="status">{state.reconnecting ? 'Your Octatrack is reconnecting on USB with its new audio setup…' : step === 'loading' ? (preparing ? 'Preparing your modules…' : progress < 1 ? 'Sending your modules to the ' + name + '…' : 'Starting them on the ' + name + '…')
+      <p className="base-install-intro" role="status">{state.offerPairing ? 'Still waiting for USB Audio. Select your Octatrack again to continue this sync.'
+        : state.reconnecting ? 'Your Octatrack is reconnecting on USB with its new audio setup…' : step === 'loading' ? (preparing ? 'Preparing your modules…' : progress < 1 ? 'Sending your modules to the ' + name + '…' : 'Starting them on the ' + name + '…')
         : 'Saving on your ' + name + '…'}</p>
     </>}
     <footer className="base-install-footer">
       {transferring ? <p className="link-hint">Keep your Digitakt II connected.</p>
-        : step === 'review' && connected && review?.needsSync && !problem && !paused.length && !tooMany
-        ? <p className="link-hint">{machine.syncNote}</p> : <span />}
+        : machine.syncNote && step === 'review' && connected && review?.needsSync && !blocked
+        ? <p className="link-hint">{machine.syncNote}</p> : null}
       <div className="base-install-actions">
+        {ot && state.reconnecting && state.offerPairing && <button type="button" className="button button-primary" onClick={() => void link.connect()}>Select Octatrack</button>}
         {step === 'review' && <><button type="button" className="button button-quiet" onClick={onClose}>Cancel</button>
           {needsBase ? <button type="button" className="button button-primary" onClick={() => onInstallBase(problem instanceof BaseLayoutRequired ? problem.layout : undefined)}><Icon name="download" size={16} />{problem instanceof BaseLayoutRequired ? 'Install base with this layout' : 'Install latest base'}</button>
-            : <button type="button" className="button button-primary" disabled={!connected || !review?.needsSync || !!problem || paused.length > 0 || !!tooMany || !prepareUpdate} onClick={() => void load()}><Icon name="download" size={16} />{installedOnly ? 'Update modules' : 'Sync to ' + name}</button>}</>}
+            : <button type="button" className="button button-primary" disabled={!connected || !review?.needsSync || !!problem || paused.length > 0 || !!tooMany || !prepareUpdate} onClick={() => void load()}><Icon name="download" size={16} />{installedOnly ? 'Update modules' : warnBefore && studio.includes(USB_AUDIO_MODULE) && studio.length > 1 ? 'Sync anyway' : 'Sync to ' + name}</button>}</>}
         {(transferring || (status === 'sending' && progress < 1)) &&
           <button type="button" className="button button-quiet" disabled={transferring && !preparing && status !== 'sending'} onClick={cancel}>Cancel</button>}
         {failed && onReport && <button type="button" className="button button-quiet" aria-haspopup="dialog" onClick={onReport}><Icon name="message" size={16} />Report a problem</button>}
         {step === 'done' && state.dt2Recovery === 'unconfirmed' && <button type="button" className="button button-quiet" onClick={() => void link.retry()}>Reconnect</button>}
         {failed && connected && state.dt2Recovery !== 'unsaved' && <button type="button" className="button button-quiet" onClick={reviewAgain}>Try again</button>}
-        {step === 'done' && <button type="button" className="button button-primary" onClick={onClose}>Done</button>}
+        {step === 'done' && <button type="button" className="button button-primary" onClick={onClose}>{acknowledge ? 'I understand' : 'Done'}</button>}
       </div>
     </footer>
   </dialog>

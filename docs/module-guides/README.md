@@ -87,7 +87,7 @@ Most of these need a native toolchain and your own original OS 1.40C kept outsid
 **A file in the project folder follows its project.** On the Octatrack, besides a project load (above), two moments break that:
 
 - SAVE TO NEW copies none of a module's files. Remember the folder after each card job outside a load or a new-project step, and forget it when a load begins or a new project really starts. When stock then writes into another folder with no file of yours, copy yours across, even with nothing changed (Songbook's `copy_project`).
-- Leaving USB DISK MODE runs stock's new-project step with the project still loaded. Empty your data only if the step changed stock's own (Songbook's `new_resolve` compares the arrangements before and after).
+- Leaving USB DISK MODE runs stock's new-project step with the project still loaded. From base 0.8.9 `ev_project_new` skips it; before, empty your data only if stock's own changed (Songbook's `new_resolve`).
 
 Every Octatrack module must install beside every other active module and the Modwerk base. `npm run modules:compat` checks this on every pull request, as part of `npm run check` and `npm run module:doctor`, so registered authors' automatic updates pass it too. It runs every module's Python manifest to load its declarations, then compares them: your manifest's detours, hooks, pokes, references, caves, grown tables, kept bytes and stock copies, the port recipes, the committed base package and octabam's DSP resource rules. It needs no firmware and runs in under a second. It checks every pair and the whole set.
 
