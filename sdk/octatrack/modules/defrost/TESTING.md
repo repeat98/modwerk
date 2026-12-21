@@ -2,6 +2,23 @@
 
 Everything below was run on one Octatrack MKI, OS 1.40C, over USB, by the author (Andrey-Sidorkin) listening and an agent reading the unit's RAM. Each package ran as a 120 s trial in RAM, never kept. "Heard" means the author's ears; "read" means a RAM read over the developer link.
 
+
+## 0.2.0-experimental: emulator only, not yet on a unit
+
+22 December 2026, `ot_emu` in lockstep with its DSP, development twin of base 0.8.10, one FLEX kick on T1 with FX2 DELAY at FB 127, 120 BPM; T1's own stem recorded, FB read in the live lane. No hardware evidence: the sound, the cost at rest and `test:procedure` are not tested for this version. Everything below this section is about 0.1.0.
+
+Package `7b7259e2` (the release code):
+
+| Case | Result |
+|---|---|
+| Arrangement, next row another Part with DELAY, T1 muted in that row (the pattern has a trig on T1) | FB 60 within 0.3 s, the echo gone about 2 s after the change, FB 127 back after 4.6 s, no new loop |
+| The same row, T1 not muted, trig on step 9 | the echo falls until the trig, which puts FB 127 back at once; the new note echoes at full level |
+| Pattern change to a Part with LOFI on T1 | the echo ends at the change (the base hands FX2 over there); slot B left as stock had it |
+
+Package `e031ded3` (an earlier build without the release at the first trig): STOP tail as in 0.1.0; pattern change DELAY to DELAY without trigs, gone after 2 s; TIME 127, gone after about 15 s, no new loop within the 25 s recorded.
+
+Without Defrost the same muted row rings on at full level. On the MKI with base 0.8.2 stock ended it after about two repeats; whether a unit on a current base does is not known. Not tested: LOCK on, a trig on the first step (host gate only), other tempos.
+
 ## Host gate
 
 `python3 -B verify.py`: 35 checks pass (STOP, the 0.3 s ramp, PLAY, the 20 s and 4 s holds, Part and bank changes, a Part change to another effect (nothing written once it takes FX2), a taken FB, garbage state, the generated unit).
