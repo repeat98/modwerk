@@ -1,0 +1,11 @@
+[
+  {
+    "version": "0.25.0-experimental",
+    "date": "2026-12-21",
+    "changes": [
+      "First release: a four-voice synth for an audio track, with two oscillators, noise, a filter and drifting voices.",
+      "Play up to four notes from the trig keys; chords played live are recorded on one step.",
+      "One DRSYNTH per Part, best for the studio: it is heavy on the processor."
+    ]
+  }
+]

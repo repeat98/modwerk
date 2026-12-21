@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "contribute": [{"to": "ot_machines", "order": 72, "data": "float_data"}],
+  "subscribe": [{"event":"module_key","fn":"float_key"},
+                {"event": "ev_fm_transport_stop", "order": 72, "fn": "float_stop"},
+                {"event": "ev_chromatic_record", "order": 20, "fn": "float_take_record"}],
+  "raise": ["ev_trig_muted"]
+}

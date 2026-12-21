@@ -1,0 +1,220 @@
+{
+  "schemaVersion": 2,
+  "id": "float",
+  "key": "FLOAT",
+  "name": "DRSYNTH",
+  "version": "0.1.0-experimental",
+  "category": "machines",
+  "author": {
+    "github": "aleksanderfourfloor",
+    "credits": [
+      "Developed by Aleksander (github.com/aleksanderfourfloor) and the Vibseek team: original synth engine and controls."
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "DRSYNTH",
+    "family": "Synthesis",
+    "summary": "A four-voice subtractive synth with two oscillators per note. Computer preview only.",
+    "overview": "Each voice has its own resonant low-pass filter, envelope and pitch variation.",
+    "highlights": [
+      "Play independent notes or capture a chord from the panel keys."
+    ],
+    "usage": [
+      "Start audio in the preview and play A, D, G and J together."
+    ]
+  },
+  "controls": [
+    {
+      "name": "PTCH",
+      "default": 64,
+      "count": 128,
+      "doc": "Performance A. Pitch.",
+      "labels": null
+    },
+    {
+      "name": "SHAP",
+      "default": 0,
+      "count": 128,
+      "doc": "Performance B. Shape.",
+      "labels": null
+    },
+    {
+      "name": "MIX",
+      "default": 52,
+      "count": 128,
+      "doc": "Performance C. Oscillator mix.",
+      "labels": null
+    },
+    {
+      "name": "FREQ",
+      "default": 82,
+      "count": 128,
+      "doc": "Performance D. Cutoff.",
+      "labels": null
+    },
+    {
+      "name": "RES",
+      "default": 36,
+      "count": 128,
+      "doc": "Performance E. Resonance.",
+      "labels": null
+    },
+    {
+      "name": "DRFT",
+      "default": 42,
+      "count": 128,
+      "doc": "Performance F. Drift.",
+      "labels": null
+    },
+    {
+      "name": "WAV1",
+      "default": 2,
+      "count": 4,
+      "doc": "Oscillators A. Oscillator 1.",
+      "labels": [
+        "Sine",
+        "Triangle",
+        "Saw",
+        "Pulse"
+      ]
+    },
+    {
+      "name": "WAV2",
+      "default": 3,
+      "count": 4,
+      "doc": "Oscillators B. Oscillator 2.",
+      "labels": [
+        "Sine",
+        "Triangle",
+        "Saw",
+        "Pulse"
+      ]
+    },
+    {
+      "name": "TUNE",
+      "default": 24,
+      "count": 49,
+      "doc": "Oscillators C. Interval.",
+      "labels": null
+    },
+    {
+      "name": "DET",
+      "default": 72,
+      "count": 128,
+      "doc": "Oscillators D. Detune.",
+      "labels": null
+    },
+    {
+      "name": "NOIS",
+      "default": 0,
+      "count": 128,
+      "doc": "Oscillators E. Noise.",
+      "labels": null
+    },
+    {
+      "name": "GLID",
+      "default": 0,
+      "count": 128,
+      "doc": "Oscillators F. Glide.",
+      "labels": null
+    },
+    {
+      "name": "ATK",
+      "default": 12,
+      "count": 128,
+      "doc": "Filter envelope A. Attack.",
+      "labels": null
+    },
+    {
+      "name": "DEC",
+      "default": 48,
+      "count": 128,
+      "doc": "Filter envelope B. Decay.",
+      "labels": null
+    },
+    {
+      "name": "SUS",
+      "default": 40,
+      "count": 128,
+      "doc": "Filter envelope C. Sustain.",
+      "labels": null
+    },
+    {
+      "name": "REL",
+      "default": 54,
+      "count": 128,
+      "doc": "Filter envelope D. Release.",
+      "labels": null
+    },
+    {
+      "name": "ENV",
+      "default": 96,
+      "count": 128,
+      "doc": "Filter envelope E. Envelope amount.",
+      "labels": null
+    },
+    {
+      "name": "KEY",
+      "default": 52,
+      "count": 128,
+      "doc": "Filter envelope F. Key tracking.",
+      "labels": null
+    }
+  ],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "Track machine",
+    "effectId": null,
+    "conflicts": [],
+    "uiClaims": [],
+    "limitations": [
+      "Isolated DSP test only. The base has no FLOAT DSP source assignment."
+    ]
+  },
+  "resources": {
+    "recorded": "Not measured",
+    "storage": {
+      "label": "Storage",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No device build. Host measurements cannot establish Octatrack cost.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "CPU / DSP load",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No device build. Host measurements cannot establish Octatrack cost.",
+      "source": "TESTING.md"
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "DSP emulation, host engine and simulated controls only. See TESTING.md for untested hardware behavior.",
+    "hardwareStatus": "untested",
+    "evidenceRevision": "e7fab8a0632c9f00732acb6dfc05268019175cdf",
+    "gates": [
+      "Worst-case cycles under parameter modulation and maximum load",
+      "Exact memory region and maximum-instance totals",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ]
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Original source, synthesized waveforms and documentation. No firmware, extracted tables or samples."
+  },
+  "media": [],
+  "access": {
+    "location": "Computer preview only. No Octatrack chooser entry yet.",
+    "steps": [
+      "Open the preview HTML and select Start audio."
+    ],
+    "screenshots": []
+  }
+}
