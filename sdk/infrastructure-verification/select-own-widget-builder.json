@@ -1,7 +1,7 @@
 {
  "schemaVersion": 1,
  "kind": "select-own-widget-builder-regression",
- "baseCommit": "b608bc52951b78eb8522acafc4fb9f5b29206ab8",
+ "baseCommit": "31beea01ea4c6d393f3daa23e03dd5e41443f61c",
  "historicalRecord": "mpysu-spectrum-row-builder.json",
  "toolchainImage": "sha256:523fe21aef11a8fcbe7049f36f93f88203ed0650aaddfc48469139b0ab6bd469",
  "builderAdaptations": {
@@ -67,8 +67,8 @@
   },
   {
    "path": "requested-packages.json",
-   "before": "26c19d9265f1aae76ce5a90006dd5fd21407288edaa35825462aea98d76b63a9",
-   "after": "26c19d9265f1aae76ce5a90006dd5fd21407288edaa35825462aea98d76b63a9"
+   "before": "565aa834001c4d131f6efa9cf0f854bfc79af8264da1820cbaae68bbdc2ecc2f",
+   "after": "565aa834001c4d131f6efa9cf0f854bfc79af8264da1820cbaae68bbdc2ecc2f"
   },
   {
    "path": "resident-dsp.json",
