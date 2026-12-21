@@ -1,14 +1,14 @@
 import { readFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
 import { JSDOM } from 'jsdom'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { seo } from './seo.ts'
 import { sitePageHtml, SITE_PAGES } from './site-pages.ts'
 
 const startup = readFileSync(new URL('../public/app-startup.js', import.meta.url), 'utf8')
 const app = readFileSync(new URL('../index.html', import.meta.url), 'utf8')
 
-function pages(base = './', hiatus = true) {
+function pages(base = './', hiatus = true, assets = {}) {
   const html = app.replaceAll('%BASE_URL%', base)
   const index = { type: 'asset', fileName: 'index.html', source: html }
   const page = { type: 'asset', fileName: 'submit/index.html', source: sitePageHtml(html, SITE_PAGES[0], base) }
@@ -16,14 +16,14 @@ function pages(base = './', hiatus = true) {
     viteMetadata: { importedCss: new Set(['assets/Workspace-B.css']) } }
   const plugin = seo(hiatus)
   plugin.configResolved({ base })
-  plugin.generateBundle.call({ emitFile() {} }, {}, { 'index.html': index, [page.fileName]: page, [workspace.fileName]: workspace })
+  plugin.generateBundle.call({ emitFile() {} }, {}, { 'index.html': index, [page.fileName]: page, [workspace.fileName]: workspace, ...assets })
   return { home: index.source, direct: page.source }
 }
 
-function start(html, url) {
+function start(html, url, fetch) {
   const { window } = new JSDOM(html, { url })
   const { document } = window
-  runInNewContext(startup, { window, document })
+  runInNewContext(startup, { window, document, URL, fetch })
   return document
 }
 
@@ -57,4 +57,22 @@ it.each(['pointerover', 'focusin'])('only prepares the interface once on %s over
 
 it('preloads the interface on the regular homepage when the note is off', () => {
   expect(assets(start(pages('./', false).home, 'https://modwerk.app/'))).toHaveLength(2)
+})
+
+it('starts only the hashed catalogs alongside the workspace and leaves the note light', () => {
+  const catalogs = ['assets/machine-modules-a1.json', 'assets/module-documents-b_2.json', 'assets/module-changelogs-c-3.json']
+  const files = [...catalogs, 'module-releases.json', 'assets/module-documents.json', 'assets/other-a1.json']
+  const { home, direct } = pages('/project/', true, Object.fromEntries(files.map(fileName => [fileName, { type: 'asset', fileName }])))
+  const base = 'https://modwerk.app/project/'
+  for (const [html, path] of [[direct, 'submit/'], [home, '#overview'], [home, '#restore']]) {
+    const fetch = vi.fn(async () => new Response('{}'))
+    const document = start(html, base + path, fetch)
+    if (path === '#restore') {
+      expect(fetch).not.toHaveBeenCalled()
+      document.body.innerHTML = '<a href="#overview">Visit the interface</a>'
+      for (const event of ['pointerover', 'focusin']) document.querySelector('a').dispatchEvent(new document.defaultView.Event(event, { bubbles: true }))
+    }
+    expect(fetch.mock.calls).toEqual(catalogs.map(file => [base + file, { cache: 'force-cache' }]))
+    expect([...document.defaultView.modwerkCatalogs.keys()]).toEqual(catalogs.map(file => base + file))
+  }
 })

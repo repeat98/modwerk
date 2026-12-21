@@ -11,6 +11,7 @@ import { elekloaderSite } from './scripts/elekloader-vendor.ts'
 import { moduleReleases } from './scripts/module-releases'
 import { octatrackPublishedDownloads } from './scripts/octatrack-published-downloads.ts'
 import { seo } from './scripts/seo.ts'
+import { workspaceCatalogs } from './scripts/site-pages.catalogs.ts'
 
 // Keep documentation, previews and licensing available, but don't publish packages
 // to previously opened installers or direct file links during a firmware pause.
@@ -51,7 +52,7 @@ export default defineConfig(({ command, mode }) => {
  return {
   // Local dt2-preview mode only. Neither images nor unqualified modules enter a public build.
   define: { __DT2_PREVIEW__: preview ?? 'null' },
-  plugins: [FIRMWARE_PAUSED && pausedDownloads(), react(), modulePages(), forumPages(api), sitePages(), seo(SITE_HIATUS), !FIRMWARE_PAUSED && octatrackPublishedDownloads(), moduleReleases(), dt2BaseSite(process.cwd(), preview), elekloaderSite(process.cwd()), { name:'static-security-policy', transformIndexHtml() {
+  plugins: [FIRMWARE_PAUSED && pausedDownloads(), react(), workspaceCatalogs(), modulePages(), forumPages(api), sitePages(), seo(SITE_HIATUS), !FIRMWARE_PAUSED && octatrackPublishedDownloads(), moduleReleases(), dt2BaseSite(process.cwd(), preview), elekloaderSite(process.cwd()), { name:'static-security-policy', transformIndexHtml() {
    // GitHub Pages does not apply Cloudflare's _headers file. Vite HMR needs a separate dev policy.
    return command === 'build' ? [
     { tag:'meta', attrs:{ 'http-equiv':'Content-Security-Policy', content:csp }, injectTo:'head-prepend' },
