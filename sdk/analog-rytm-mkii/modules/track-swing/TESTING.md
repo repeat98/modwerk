@@ -146,6 +146,72 @@ TRACK goes to 80%, like PATTERN.
 | BD 80% by track, pattern 50% | 188.67 ms, as stock's pattern 80% (14/14); SD at 50% OK |
 | `tools/emu/regress.sh` | as TS07 |
 
+### Test procedure: track-swing 0.4.3, 2026-12-21
+
+Build: revision `09e5d8adb1f6`, package `track-swing.syx` SHA-256 `d4d902af0ae634006205fee17a0660b25bb7d6494bcdc17046fbc18edbb53d7e`. `npm run test:procedure -- analog-rytm-mkii:track-swing --stock ../../firmware/stock/Analog-Rytm_MKII_OS1.74.syx --elemod vendor/elekloader/catalog/modwerk-base-analog-rytm-mkii-1ff3ad57.elemod --label TS08 --emu ../rytm-emu/target/release/dtboot --no-unit --out ../../out/procedure-pr`, 45 s. Emulator results are not hardware evidence; only what ran on the unit is.
+
+| # | Step | Layer | Result | Command | Evidence |
+|---|---|---|---|---|---|
+| 1 | Software checks | host | passed | `npm run module:doctor -- track-swing` | logs/01-software.log |
+| 2 | Beside every other module | contract | not run: modules:compat compares the Octatrack's modules only; Analog Rytm MKII has no gate beside every other module yet: its link refuses two modules on one site, so link the image beside the modules it must work with |  |  |
+| 3 | Name the build | host | passed | `node scripts/link-image.mjs --stock …/Analog-Rytm_MKII_OS1.74.syx --version TS08 --out …/track-swing.syx --elemod vendor/elekloader/catalog/modwerk-base-analog-rytm-mkii-1ff3ad57.elemod --module analog-rytm-mkii:track-swing` | logs/03-build.log |
+| 4 | DSP cost model | contract | not run: the DSP cycle scan models the Octatrack's DSP only |  |  |
+| 5 | Emulator rehearsal | emulator | not run: no cases in sdk/machines/analog-rytm-mkii/tools/cases/track-swing/; this folder's own rytm-emu runs below |  |  |
+| 6 | Read the unit | unit | not run: left alone with --no-unit | `python3 -B sdk/machines/analog-rytm-mkii/tools/rytm_link.py ident` |  |
+| 7 | Scripted unit pass | unit | not run: no cases (as step 5) |  |  |
+| 8 | Soak | unit | not run: no soak for Analog Rytm MKII yet (scripts/octatrack-soak.mjs drives the Octatrack) |  |  |
+| 9 | Cost on the unit | unit | not run: no price on the unit for the Rytm yet |  |  |
+| 10 | Put back | unit | not run: left alone with --no-unit | `python3 -B sdk/machines/analog-rytm-mkii/tools/rytm_link.py ident` |  |
+| 11 | Agent by hand | unit | not run: the agent has no link to the unit; the author's own results follow |  |  |
+| 12 | Submitter's own stage | unit | the author's own results, below |  |  |
+
+The build differs from TS08 (`5d4e8975…`, the build on the author's unit) in one place: TS08 was linked with
+`--lock-in` from a base-only lockfile, so its storage lineage names that lockfile (`0x828a73b9`) as an ancestor, and
+this build, linked fresh as the browser links a new set, does not. The four bytes move everything after them; the
+fields, their places and the code are the same. Run on this build in rytm-emu:
+
+| case | result |
+|---|---|
+| `tools/emu/regress.sh` | as TS08: every verdict OK, every same-hits SAME (largest difference 0.043 ms against 0.042), pattern change, clear, undo, paste and the 129 patterns at PTN alike |
+| the three screenshots' capture plans (`media/capture.json`) | byte-identical PNGs |
+
+Beside 15 library packages (TSL1, a test image never to be flashed: the plain base, this package, Control In Actions,
+Ctrl In Perf, Dice Lock, Euclid Accents, Improved Machine Browser, Kit A/B, LFO RND, Live Rec Retrig Fix, MIDI
+Feedback, MIDI Mute, Quick Fill Trig Condition, Quick Velocity+Aftertouch Assign, Scene Mutes, Temp Save, Velocity
+Humanise), rytm-emu. The field moves to track bit 1 there, after Euclid Accents' (`tools/swingtest.py --field-offset 1`).
+
+| case | result |
+|---|---|
+| link | no claim, site or storage conflict |
+| boot | the kit screen |
+| the popup, then knob A 17 clicks | screenshots identical to `swing-popup.png` and `track-66.png` |
+| pattern 57%, BD 66% and BT 72% by track, SD unset | 156.00 / 170.00 / 134.67 ms, as TS08 alone |
+| BD 80% by track, pattern 50% | 188.67 ms |
+| BD and BT unset, pattern 66% | 156.00 ms both |
+
+#### Edge cases for this change
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| TRACK at 50%, 80% and back to PTN | the field holds 0..31; 31 is stock's 80% | rytm-emu: BD 80% by track against stock's pattern 80% (188.67 ms, 14/14); unit by ear | pass |
+| retrigs and trig conditions on swung trigs | they read the swung step the sites change | rytm-emu against stock, same hits (`tools/emu/regress.sh`) | pass |
+| micro timing, slides into a swung step | timing offsets add to the track's swing | rytm-emu against stock (1095 tune values identical) | pass |
+| per-track speed, length and scale | the swing step depends on the track's clock | rytm-emu against stock, 2x to 1/2x, length 12 | pass |
+| pattern change while playing, A01 66% to A02 58% | the value is per pattern | rytm-emu against stock | pass |
+| clear, undo, copy and paste a pattern | the field travels with the pattern | rytm-emu | pass |
+| project save and load, power cycle | mod storage persistence | rytm-emu; the author's unit | pass |
+| OS upgrade stock to the module and back (install and remove) | storage left behind for stock | rytm-emu over USB MIDI | pass: stock plays the pattern's swing |
+| SysEx pattern dump and receive | mod storage is outside the SysEx format | rytm-emu | known issue: dumps omit track values; received patterns are PTN |
+| live recording, pads and MIDI | recording quantizes to the swung grid | rytm-emu against stock, 23 points | pass in rytm-emu; not run on the unit |
+| TRK and RTRG over the popup | the popup draw site is stock's view routine | the author's unit (TS07, TS08) | pass |
+| mutes, scenes, performance mode while playing | they change what plays on swung steps | rytm-emu against stock; the author's unit | pass |
+| with Live Rec Retrig Fix 0.2.2 | Retrig Grid reads the pattern's swing byte itself | rytm-emu, combined test image | known issue: rolls follow the pattern's swing |
+
+#### For the pull request
+
+Tested on a unit: TS08 (`5d4e8975…`; this build but for the storage lineage, above), Analog Rytm MKII, OS 1.74, the Modwerk base and this module alone, by the author.
+Edge cases: the table above, one row a case.
+
 ## On the unit: 0.4.1-0.4.3 (TS06, TS07, TS08), author
 
 Analog Rytm MKII, OS 1.74, 21 December 2026, tested by the author (@sn1c). Each build is the Modwerk base with this
