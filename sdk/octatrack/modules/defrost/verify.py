@@ -7,8 +7,8 @@
 - STOP takes FB of each frozen echo (FX2 DELAY with LOCK on or FB 127) down to 60 in the lane, the scene output and both
   record copies over 0.3 s, leaves everything else, and puts the own FB back at PLAY or 20 s later
 - an echo that cannot loop, another FX2, VOL, SEND and LOCK are left alone
-- a Part or bank change while it rings sets FB 0 for 4 s, then the own FB comes back
-- STOP during a Part hold keeps FB 0 and the own FB still comes back
+- a Part or bank change while it rings takes FB down to 60 the same way, for 4 to 20 s by TIME, then the own FB comes back
+- STOP during a Part hold keeps FB 60 and the own FB still comes back
 - once another effect takes FX2 the hold ends and nothing more is written, so that effect keeps the values stock gave
   it; a Part change with another effect already running writes nothing
 - a lock or knob that takes FB ends the hold on that track and keeps its value
@@ -145,13 +145,14 @@ with tempfile.TemporaryDirectory() as tmp:
         tick()
         check(f'{name}: FB starts falling, no jump', 0 < ram[lane(0) + 25] < 127, str(ram[lane(0) + 25]))
         tick(18)
-        check(f'{name}: FB 0 on each frozen echo after 0.3 s', vals(0) == {(40, 0, 100, 30, 60, 0)} and vals(3) == {(50, 0, 100, 30, 60, 64)},
+        check(f'{name}: FB 60 on each frozen echo after 0.3 s, lower stays', vals(0) == {(40, 60, 100, 30, 60, 0)} and vals(3) == {LOCKED},
               f'{vals(0)} {vals(3)}')
         check(f'{name}: the others untouched', vals(1) == {DYING} and vals(2) == {ECHO})
-        tick(221)
-        check(f'{name}: held 4 s, less a tick', vals(0) == {(40, 0, 100, 30, 60, 0)})
+        tick(461)                                   # TIME 40: 480 ticks
+        check(f'{name}: held 8 s, less a tick', vals(0) == {(40, 60, 100, 30, 60, 0)})
         tick()
         check(f'{name}: then its own FB', vals(0) == {ECHO} and vals(3) == {LOCKED}, f'{vals(0)} {vals(3)}')
+        tick(120)                                   # T4's hold (TIME 50) ends too
         after = snap()
         tick(600)
         check(f'{name}: and nothing more', snap() == after)
@@ -161,9 +162,18 @@ with tempfile.TemporaryDirectory() as tmp:
     tick(19)
     play(False)
     tick(19)
-    check('STOP during a Part hold keeps FB 0', vals(0) == {(40, 0, 100, 30, 60, 0)}, str(vals(0)))
+    check('STOP during a Part hold keeps FB 60', vals(0) == {(40, 60, 100, 30, 60, 0)}, str(vals(0)))
     tick(1200)
     check('its own FB still comes back', vals(0) == {ECHO}, str(vals(0)))
+
+    for time, ticks in ((0, 240), (20, 240), (40, 480), (127, 1200)):
+        fresh()
+        setvals(0, (time,) + ECHO[1:])
+        ram[PART] = 2
+        tick(ticks)
+        low = ram[lane(0) + 25]
+        tick()
+        check(f'Part change at TIME {time}: held {ticks} ticks', low == 60 and ram[lane(0) + 25] == 127, f'{low} {ram[lane(0) + 25]}')
 
     LOFI = (0, 0, 0, 55, 0, 101)                    # LOFI's page 1 as read on the MKI: slot B 0, the FB Defrost writes
 
@@ -176,7 +186,7 @@ with tempfile.TemporaryDirectory() as tmp:
     fresh()
     ram[PART] = 2                                   # the running DELAY keeps its values until the trig
     tick(20)
-    check('Part change to another effect: FB 0 while DELAY still runs', vals(0) == {(40, 0, 100, 30, 60, 0)}, str(vals(0)))
+    check('Part change to another effect: FB 60 while DELAY still runs', vals(0) == {(40, 60, 100, 30, 60, 0)}, str(vals(0)))
     switch(0)
     tick()
     check('then the new effect keeps its own values: nothing written', vals(0) == {LOFI}, str(vals(0)))

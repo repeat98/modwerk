@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.2.0-experimental",
+    "date": "2026-12-22",
+    "changes": [
+      "A Part change now fades a frozen echo out over a few repeats, as STOP does, instead of cutting it after one.",
+      "It works on a track without a trig, or muted in the arrangement, as long as the new Part keeps DELAY on it.",
+      "The track's own FB comes back 4 to 20 s later, longer for a longer TIME."
+    ]
+  },
+  {
     "version": "0.1.0-experimental",
     "date": "2026-12-01",
     "changes": [

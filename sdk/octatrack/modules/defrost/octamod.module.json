@@ -3,7 +3,7 @@
   "id": "defrost",
   "key": "DEFROST",
   "name": "Defrost",
-  "version": "0.1.0-experimental",
+  "version": "0.2.0-experimental",
   "category": "playback",
   "author": {
     "github": "Andrey-Sidorkin",
@@ -16,11 +16,11 @@
     "label": "DEFROST",
     "family": "Fixes",
     "summary": "A frozen Echo Freeze Delay dies away on STOP instead of looping on.",
-    "overview": "On STOP, a DELAY on FX2 that would loop forever (LOCK on, or FB 127) gets FB 60 for 20 s or until PLAY, so it plays out like a normal echo tail. On a Part change, where stock breaks the echo off anyway, it ends after one clean repeat. Nothing is saved; the track's own feedback comes back by itself.",
+    "overview": "On STOP, a DELAY on FX2 that would loop forever (LOCK on, or FB 127) gets FB 60 for 20 s or until PLAY, so it plays out like a normal echo tail. On a Part change that keeps DELAY on the track it fades the same way, also on a track without a trig or muted in the arrangement. Nothing is saved; the track's own feedback comes back by itself.",
     "highlights": [
       "STOP ends a frozen echo like a normal tail",
       "PLAY brings the track's own feedback back",
-      "A Part change ends the echo in one clean repeat",
+      "A Part change fades the echo out too, even on a muted track",
       "No page, no setting, no key taken"
     ],
     "usage": [
@@ -34,7 +34,7 @@
     "conflicts": [],
     "uiClaims": [],
     "limitations": [
-      "A Part change cannot fade like STOP: stock breaks the echo off; Defrost makes it one clean repeat.",
+      "A Part change to another effect cannot fade: the DELAY is gone, and its echo with it.",
       "Removed during a hold (up to 20 s), the low FB stays on the track until FB is turned or a locked trig sets it."
     ],
     "effectId": null

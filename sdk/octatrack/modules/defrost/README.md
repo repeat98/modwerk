@@ -1,12 +1,12 @@
 # Defrost
 
-Version 0.1.0-experimental · by @Andrey-Sidorkin · tested on one Octatrack MKI over USB.
+Version 0.2.0-experimental · by @Andrey-Sidorkin · 0.1.0 tested on one Octatrack MKI over USB; the Part-change fade of 0.2.0 only under the emulator so far.
 
 ## Overview
 
 A frozen Echo Freeze Delay no longer loops on after STOP. On stock OS 1.40C a DELAY on FX2 that loops forever (LOCK on, or FB at 127, for example frozen by a trigless trig that locks SEND to 0 right after a one-shot) keeps playing after STOP until the track's next trig. With Defrost, STOP lowers that track's feedback so the loop dies away like a normal echo tail, and PLAY brings the track's own feedback back.
 
-It helps most in arrangement mode. When the arrangement moves to the next Part, a frozen echo used to play on until the track's first trig, and a track muted in the arrangement never gets one, so you had to find which track was ringing and turn its SEND down. Now it ends on its own after one repeat.
+It helps most in arrangement mode. When the arrangement moves to the next Part, a frozen echo used to play on until the track's first trig, and a track muted in the arrangement never gets one, so you had to find which track was ringing and turn its SEND down. Now it fades out on its own, like after STOP.
 
 ## Controls
 
@@ -22,7 +22,7 @@ What it does, exactly:
 
 - **STOP:** every track whose FX2 is DELAY and can loop forever (LOCK on, or FB 127) gets FB 60 for 20 s (reached over 0.3 s: a jump clicked), by when the tail is gone. SEND, LOCK, VOL and the other values stay as they are.
 - **PLAY** (or 20 s after STOP): the track's own FB comes back, so the pattern sounds as it always did.
-- **A Part change** (another Part, or a pattern of another bank) while the echo rings: stock breaks it off after about two repeats, whether the new Part has DELAY on that track or another effect. Defrost sets FB to 0 for 4 s, so it ends cleanly after one repeat, then puts the track's own FB back. If the new Part's effect takes FX2 earlier (at the track's next trig), Defrost lets go at once and writes nothing more, so that effect plays as saved.
+- **A Part change** (another Part, or a pattern of another bank) while the echo rings: if the new Part has DELAY on that track too, FB falls to 60 the same way and the echo fades out, also on a track with no trig or muted in the arrangement. The track's own FB comes back 4 to 20 s later, longer for a longer TIME; until then notes on that track echo with FB 60. If the new Part has another effect there, the echo ends when that effect takes FX2 (from base 0.8.5 at the Part change), and Defrost writes nothing to it.
 - **STOP, STOP, STOP** stays stock's: it already cuts the echo at once.
 
 Nothing is saved: Defrost changes only the live values stock plays with, never the Part, the pattern or the project.
@@ -42,8 +42,9 @@ Nothing is saved: Defrost changes only the live values stock plays with, never t
 
 ## Compatibility and limitations
 
-- **A Part change** cannot fade like STOP: stock breaks the echo off whatever its values (holding every DELAY value on both FX2 pages did not keep it). Defrost makes that one clean repeat instead of two.
-- **Removing Defrost while it holds a low FB** (up to 20 s after STOP, 4 s after a Part change) leaves FB 60 (or 0) on that track until you turn FB or a locked trig sets it; a Part change does not always reset it. Defrost cannot tell when the base removes it, so it holds as briefly as it can.
+- **A Part change to another effect** cannot fade: the DELAY is gone, and its echo with it.
+- **On base 0.8.2** stock ended the echo about two repeats after any Part change, so there was nothing left to fade (heard on an MKI). Under the emulator with base 0.8.10 it rings on, and fades with Defrost. Not yet heard on a unit.
+- **Removing Defrost while it holds a low FB** (up to 20 s after STOP or a Part change) leaves FB 60 on that track until you turn FB or a locked trig sets it; a Part change does not always reset it. Defrost cannot tell when the base removes it, so it holds as briefly as it can.
 - **A lock or a knob turn** on FB while Defrost holds it wins: Defrost leaves that track's FB as you set it.
 - No stock code is patched and no key or screen is taken (`uiClaims` is empty), so it installs beside every other module.
 

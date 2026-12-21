@@ -9,18 +9,20 @@
  * - STOP: its FB falls to LOW_STOP in RAMP ticks, so the repeats die away like a normal echo
  *   tail; its own FB comes back at PLAY or STOP_HOLD ticks later, once the
  *   tail is gone.
- * - A Part change (another Part, or a pattern of another bank) while it rings:
- *   stock breaks the echo off after about two repeats whatever its values,
- *   whether the new Part has DELAY there or another effect. Defrost sets FB
- *   to 0 so it ends after one clean repeat, and puts the own FB back
- *   PART_HOLD ticks later; when another effect takes FX2 first (the track's
- *   next trig), it lets go and writes nothing, so that effect plays as saved.
+ * - A Part change (another Part, or a pattern of another bank) while it rings
+ *   and DELAY stays on the track: the same fall to LOW_STOP. A track without a
+ *   trig in the new pattern, or muted in the arrangement, would ring on at full
+ *   level. The own FB comes back once the tail is gone, part_hold() ticks later.
+ *   When another effect takes FX2 (from base 0.8.5 at the Part change itself,
+ *   before that at the track's next trig) it lets go and writes nothing, so
+ *   that effect plays as saved.
  *
- * FB falling gradually sounded no different, turning LOCK off moved the last
- * repeat closer, holding every DELAY value through a Part change did not keep
- * the echo, and STOP, STOP, STOP stays stock's: it cuts the echo at once (all
- * heard on an MKI, 1 December 2026). Holds are short because a value Defrost
- * wrote stays in the lane if the base removes it mid-hold.
+ * Turning LOCK off moved the last repeat closer, and STOP, STOP, STOP stays
+ * stock's: it cuts the echo at once (heard on an MKI, 1 December 2026). There,
+ * on base 0.8.2, stock ended the echo about two repeats after a Part change
+ * whatever its values; under ot_emu with base 0.8.10 it rings on. Holds are
+ * short because a value Defrost wrote stays in the lane if the base removes it
+ * mid-hold.
  *
  * Where it acts (OS 1.40C, read on the unit through the developer base): stock
  * rebuilds the DSP frame record of track t (0x80000110 + 64 t, two copies 512
@@ -43,8 +45,10 @@
 #define LOW_STOP 60u
 #define RAMP 18u                 /* ticks to reach it (0.3 s): a jump in FB clicked, 0.1 s sometimes */
 #define STOP_HOLD 1200u          /* UI ticks (60 a second): 20 s */
-#define PART_HOLD 240u           /* 4 s: one repeat of the longest delay time has played */
+#define PART_HOLD_MIN 240u       /* 4 s */
+#define PART_HOLD_TIME 12u       /* ticks per step of TIME: six repeats at 60 BPM (TIME 128 = a bar), so the tail is gone */
 #define TRACKS 8u
+#define TIME 24u                 /* lane byte: FX2 page 1 slot A */
 #define FB 25u                   /* lane byte: FX2 page 1 slot B */
 #define DELAY_ID 8u
 #define R_FX2 56u                /* record halfword: the running FX2 id */
@@ -124,6 +128,13 @@ static void hold(struct defrost_track *d, unsigned t, uint8_t v, unsigned ticks)
     d->left = (uint16_t)ticks;
 }
 
+/* A Part change: long enough for the tail at this TIME, or the own FB would freeze what is left of it. */
+static unsigned part_hold(unsigned t)
+{
+    unsigned n = lane(t)[TIME] * PART_HOLD_TIME;
+    return n < PART_HOLD_MIN ? PART_HOLD_MIN : n > STOP_HOLD ? STOP_HOLD : n;
+}
+
 /* One step of the ramp towards the goal, RAMP steps from the own FB to it. */
 static void ramp(struct defrost_track *d, unsigned t)
 {
@@ -168,12 +179,10 @@ void defrost_tick(struct defrost_api *api)
         if (d->left && !delay_runs(t)) d->left = 0;
         /* Its own FB back at PLAY or at the end of the hold, never if a lock or knob took it. */
         if (d->left && (lane(t)[FB] != d->put || start || --d->left == 0)) release(d, t);
-        if (part && (s->frozen >> t & 1u) && delay_runs(t)) {   /* one clean repeat */
-            hold(d, t, 0, PART_HOLD);
-            any = 1;
-        } else if (stop && (d->left || frozen_echo(t))) {
+        int parted = part && (s->frozen >> t & 1u) && delay_runs(t);
+        if (parted || (stop && (d->left || frozen_echo(t)))) {
             uint8_t fb = d->left ? d->goal : lane(t)[FB];
-            hold(d, t, fb > LOW_STOP ? (uint8_t)LOW_STOP : fb, STOP_HOLD);
+            hold(d, t, fb > LOW_STOP ? (uint8_t)LOW_STOP : fb, parted ? part_hold(t) : STOP_HOLD);
             any = 1;
         }
         if (d->left) ramp(d, t);
