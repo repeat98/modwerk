@@ -2,7 +2,7 @@
   "module": "threshold-slices",
   "version": "0.1.2-experimental",
   "base": "development twin a96505574f6d9019 (build_core.py --dev, the beta flags without --stream-channel, from main at 07139b44), RAM-booted on the owner's MKII",
-  "scene": "the bank, pattern and Part the unit was on, transport stopped (test:procedure)",
+  "scene": "the bank, pattern and Part the unit was on, its pattern playing during each reading (the transport stopped before and after, test:procedure)",
   "inputs": {
     "transport": "playing"
   },

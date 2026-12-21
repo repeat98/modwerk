@@ -118,7 +118,7 @@
       "measure": "frame-interrupt",
       "tool": "npm run device:price -- --write",
       "date": "2026-12-19",
-      "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); base development twin a96505574f6d9019 (build_core.py --dev, the beta flags without --stream-channel, from main at 07139b44), RAM-booted on the owner's MKII; 3 readings of 8 s a state. Frame interrupt 37.5 % before, 37.5 % installed and used nowhere; CPU meter 53.1 % before, 53.1 % at rest.",
+      "conditions": "the bank, pattern and Part the unit was on, its pattern playing during each reading (the transport stopped before and after, test:procedure); base development twin a96505574f6d9019 (build_core.py --dev, the beta flags without --stream-channel, from main at 07139b44), RAM-booted on the owner's MKII; 3 readings of 8 s a state. Frame interrupt 37.5 % before, 37.5 % installed and used nowhere; CPU meter 53.1 % before, 53.1 % at rest.",
       "source": "evidence/cpu-price.json"
     }
   },
