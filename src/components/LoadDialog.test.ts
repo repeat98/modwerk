@@ -218,6 +218,20 @@ describe('a sync that removes or updates modules', () => {
 })
 
 describe('after a sync with a Studio module', () => {
+  it('keeps the warning after unplugging a confirmed sync until the player acknowledges it', async () => {
+    const flagged = ids.find(id => moduleCaution(id))!
+    const set = newConfiguration('After sync', [flagged])
+    review.mockReturnValue({ changes: { ...noChanges, add: [flagged] }, updates: [], needsSync: true, problem: undefined })
+    let update!: () => void
+    vi.spyOn(link, 'subscribe').mockImplementation(listener => { update = listener; return () => {} })
+    await open(set)
+    await act(async () => button('Sync to Octatrack')!.click())
+    vi.spyOn(link, 'getState').mockReturnValue({ status: 'idle' })
+    await act(async () => update())
+    expect(container.querySelector('#load-cpu-advice')?.textContent).toContain('PROJECT › MODWERK › MODULES')
+    expect(button('I understand')).toBeDefined()
+  })
+
   it('warns about a machine already installed when adding USB Audio and requires acknowledgement after saving', async () => {
     const flagged = ids.find(id => moduleCaution(id))!
     const name = MODULES.find(module => module.id === flagged)!.name

@@ -59,7 +59,10 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
   const name = machine.name, ot = machine.id === 'octatrack', moduleName = machine.moduleName
   const list = (ids: string[], type: 'conjunction' | 'disjunction' = 'conjunction', names: Record<string, string> = {}) => new Intl.ListFormat('en', { type }).format(ids.map(id => moduleName(id) ?? names[id] ?? id))
   const betaAccess = hasBetaAccess(useCommunity().session)
-  const state = useOctatrackLink(link), { status, progress = 0, notice } = state
+  const state = useOctatrackLink(link), { status, progress = 0 } = state
+  // Unplugging after a confirmed save clears the link notice. Keep the advice until the player acknowledges it.
+  const [savedStudio, setSavedStudio] = useState<{ ids: string[]; off: string[]; notice: typeof state.notice }>()
+  const notice = savedStudio?.notice ?? state.notice
   const [started, setStarted] = useState(false), [preparing, setPreparing] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
@@ -91,6 +94,7 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
   // reconnect, usb_function.c): the computer then sees the new audio device.
   const reconnects = ot && USB_AUDIO_PACKAGED && !!changes && [changes.add, changes.remove, replacements].some(ids => ids.includes(USB_AUDIO_MODULE))
   const off = staysOff(set.moduleIds, inventory) // switched off on the unit (PROJ > MODWERK > MODULES): a sync leaves them off
+  const studio = ot ? studioModules(set.moduleIds) : []
   // A paused module, or one with no USB package, can still be removed, never added; a beta module (Air Chorus) is added
   // only for a beta tester.
   const paused = changes ? changes.add.filter(id => (ot && !isModuleAvailable(id, betaAccess)) || !machine.hasPackage(id)) : []
@@ -168,6 +172,7 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
         if (result.notice?.tone !== 'error') setError(result.status === 'busy' ? LINK_BUSY + ' Nothing was sent.' : 'Couldn’t confirm the save. Reconnect and check the installed modules.')
         return
       }
+      if (studio.length) setSavedStudio({ ids: studio, off, notice: result.notice })
       trackModuleDownloads(ot ? installing.current : installedOnDigitaktII(installing.current).modules.map(row => row.id))
       noteSupportInstall()
       if (ot && result.identity && result.active) rememberSuccessfulSync({ ...set, moduleIds: [...set.moduleIds], base: result.identity.base, active: result.active, at: new Date().toISOString() })
@@ -184,9 +189,8 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
   const names = inventory?.localNames ?? {}, local = (changes?.remove ?? []).filter(id => !moduleName(id))
   const failed = step === 'done' && !!(error || notice?.tone === 'error')
   const blocked = !!tooMany || !!problem || paused.length > 0
-  const studio = ot ? studioModules(set.moduleIds) : []
   const warnBefore = !!(studio.length && connected && review?.needsSync && !blocked)
-  const acknowledge = step === 'done' && !failed && notice?.tone === 'success' && studio.length > 0
+  const acknowledge = step === 'done' && !failed && savedStudio
   const closable = step === 'review' || (step === 'done' && !acknowledge)
   /** After a failed sync, back to the review with the same set: the link has reported what changed
    * (octatrack-link.ts failed), and the review reads the unit again. */
@@ -256,7 +260,7 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
         {item && <span className="load-position">{item.position} of {item.total}</span>}
       </div>
     </div> : step === 'done' ? <>
-      {acknowledge && <div id="load-cpu-advice"><SetCpuNotice ids={studio} off={off} synced /></div>}
+      {acknowledge && <div id="load-cpu-advice"><SetCpuNotice ids={acknowledge.ids} off={acknowledge.off} synced /></div>}
       <p className={'base-install-intro ' + (failed ? 'file-error' : acknowledge ? '' : 'success-note')} role={failed ? 'alert' : 'status'}>{error || notice?.text || (status === 'busy' ? LINK_BUSY + ' Nothing was sent.' : 'Done.')}</p>
       {ot && failed && !error && notice?.card && <p><CardSetButton set={set} onInstall={onInstallBase} /></p>}
       {failed && <SupportActions link={link as UnitLink & Partial<TrailLink>} what={'Sync to ' + name} error={error || notice?.text} />}
