@@ -21,7 +21,7 @@
   "presentation": {
     "label": "TRACK SWING",
     "family": "Sequencer",
-    "summary": "Each pattern track can have its own swing amount; a track left at 0 follows the pattern's SWING.",
+    "summary": "Each pattern track can have its own swing, 50% to 80%, or follow the pattern's SWING (PTN).",
     "overview": "Each of the 12 tracks can have its own swing amount, 50-80%, kept with the pattern. The swing trigs that move are stock's; only how far they move comes from the track's value, with stock's timing. A track left at PTN follows the pattern's SWING, so existing patterns play as before.",
     "highlights": [
       "Per-track swing, 50-80%, kept with the pattern and the project.",
