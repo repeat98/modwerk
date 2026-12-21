@@ -2,7 +2,7 @@
 
 ## Audio preview
 
-The loop uses original synthesis and noise. The offline render is released under the MIT licence in the module folder. No third-party samples or project audio are included.
+Loose Change by Jannik Aßfalg (@repeat98), MIT. See the [module licence](../LICENSE). The beat uses original oscillators and synthesized noise. The preview runs the module DSP offline and contains no third-party samples or firmware audio.
 
 ## Screenshots
 
