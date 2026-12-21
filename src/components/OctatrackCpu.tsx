@@ -24,18 +24,20 @@ export function SetCpuNotice({ ids, off, onEdit, synced }: Props) {
     ? 'While USB Audio is streaming, the Octatrack may block a machine or effect, or silence one that’s playing.'
     : 'On a busy pattern, the Octatrack may block a machine or effect, or silence one that’s playing.'
   return <div className="module-caution set-cpu" role="note" data-tier={heavy ? 'heavy' : 'high'}>
-    <Icon name="warn" size={20} />
-    <div>
+    <div className="set-cpu-heading">
+      <Icon name="warn" size={20} />
       <strong>{synced ? 'Studio only, not for live' : heading}</strong>
+      {onEdit && <button className="button" type="button" onClick={onEdit}>Edit set</button>}
+    </div>
+    <div className="set-cpu-body">
       <ul>{ids.map(id => <li key={id}>{MODULES.find(module => module.id === id)?.name ?? id}<CpuLabel id={id}/>{off.includes(id) && <span>Off</span>}</li>)}</ul>
       {(!synced || usb) && <p>{advice}</p>}
-      {usb && (synced || onEdit) && <p><b>CPU FULL with USB Audio?</b> Close the audio stream in your DAW, then try again. Stopping playback can leave the stream open.</p>}
       {synced && <p>
         {!usb && <>{ids.length === 1 ? 'It puts' : 'They put'} a heavy load on the Octatrack and can drop out or crackle when a pattern gets busy. </>}
         <span className="set-cpu-live"><b>Before you play live</b>, switch {ids.length === 1 ? 'it' : 'them'} off on the Octatrack in <code className="menu-path">PROJECT › MODWERK › MODULES</code>, or sync a set without {ids.length === 1 ? 'it' : 'them'}.</span>
       </p>}
-      {synced && !usb && <p><b>CPU FULL?</b> Try one demanding module at a time. For a synth, resample the sound and play the sample instead.</p>}
-      {onEdit && <button className="text-button" type="button" onClick={onEdit}>Edit set</button>}
+      {usb && (synced || onEdit) && <p className="set-cpu-help"><b>CPU FULL with USB Audio?</b> Close the audio stream in your DAW, then try again. Stopping playback can leave the stream open.</p>}
+      {synced && !usb && <p className="set-cpu-help"><b>CPU FULL?</b> Try one demanding module at a time. For a synth, resample the sound and play the sample instead.</p>}
     </div>
   </div>
 }

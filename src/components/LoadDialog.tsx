@@ -231,10 +231,11 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
           {warnBefore && <SetCpuNotice ids={studio} off={off} onEdit={onEdit} />}
           {local.length > 0 && <div className="module-caution load-local" role="note"><Icon name="warn" size={18} /><div><strong>This sync removes {list(local, 'conjunction', names)}, installed from a computer.</strong><p>The site doesn’t list {local.length === 1 ? 'it' : 'them'} (your own build, or one from an open pull request), and a sync leaves only the site’s modules. Install {local.length === 1 ? 'it' : 'them'} again from that computer after the sync.</p></div></div>}
           {ot && leaving.length > 0 && !paused.length && <div className="module-caution load-in-use" role="note"><Icon name="warn" size={18} /><div><strong>Before you sync: a track can’t keep a module that leaves.</strong><p>If a track uses {list(leaving, 'disjunction', names)} as its effect or machine, pick another one on that track first (check the bank’s other Parts too).</p></div></div>}
-          {!blocked && <p className="base-install-intro">{!ot && updates.length
-            ? <>Leave your effects assigned. Updated modules keep their track and send settings.{installedOnly && updatesOnly && ' Nothing will be added or removed.'}</>
-            : <>Your {name} saves these modules and loads them at startup. Your project isn’t changed.</>}</p>}
-          {reconnects && <p className="link-hint" role="note">Your Octatrack reconnects on USB once during this sync, so your computer sees its new audio setup. A recording that is running stops; start it again afterwards.</p>}
+          {!blocked && !warnBefore && <p className="base-install-intro">{!updates.length
+            ? <>Your {name} saves these modules and loads them at startup. Your project isn’t changed.</>
+            : ot ? <>Syncing stops playback on the Octatrack. Your project isn’t changed.</>
+              : <>Leave your effects assigned. Updated modules keep their track and send settings.{installedOnly && updatesOnly && ' Nothing will be added or removed.'}</>}</p>}
+          {reconnects && !warnBefore && <p className="link-hint" role="note">Your Octatrack reconnects on USB once during this sync, so your computer sees its new audio setup. A recording that is running stops; start it again afterwards.</p>}
           <ul className="load-changes">{([
             ['load', 'Base', audio !== undefined && !audioOn ? [USB_AUDIO_MODULE] : []], ['load', 'Adds', changes.add],
             ['update', 'Updates', updates], ['refresh', 'Refreshes', refreshes], ['load', 'Routing', routing ? [USB_AUDIO_MODULE] : []],
@@ -243,7 +244,12 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
             const module = moduleName(id)
             return <li key={id} className={'load-change is-' + state}>
               {!ot ? <DigitaktArtwork id={id} /> : module ? <ModulePreview id={id} compact /> : <span className="compact-preview" />}
-              <span className="load-change-name"><strong>{module ?? names[id] ?? id}</strong>{!module && label === 'Removes' && <small>Not on the site: installed from a computer.</small>}{label === 'Base' && audio && <small>{layoutName(audio)}: installed with the base, over USB.</small>}{label !== 'Removes' && label !== 'Base' && usbLagNote(id) && <small>{usbLagNote(id)}</small>}</span>
+              <span className="load-change-name"><strong>{module ?? names[id] ?? id}</strong>
+                {!module && label === 'Removes' && <small>Not on the site: installed from a computer.</small>}
+                {label === 'Base' && audio && <small>{layoutName(audio)}: installed with the base, over USB.</small>}
+                {label === 'Routing' && warnBefore && <small>Octatrack reconnects on USB.</small>}
+                {label !== 'Removes' && label !== 'Base' && usbLagNote(id) && <small>{usbLagNote(id)}</small>}
+              </span>
               <StateChip state={state}>{label}</StateChip>
             </li>
           }))}</ul>
@@ -274,8 +280,8 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
     </>}
     <footer className="base-install-footer">
       {transferring ? <p className="link-hint">Keep your Digitakt II connected.</p>
-        : step === 'review' && connected && review?.needsSync && !problem && !paused.length && !tooMany
-        ? <p className="link-hint">{machine.syncNote}</p> : <span />}
+        : machine.syncNote && step === 'review' && connected && review?.needsSync && !blocked
+        ? <p className="link-hint">{machine.syncNote}</p> : null}
       <div className="base-install-actions">
         {ot && state.reconnecting && state.offerPairing && <button type="button" className="button button-primary" onClick={() => void link.connect()}>Select Octatrack</button>}
         {step === 'review' && <><button type="button" className="button button-quiet" onClick={onClose}>Cancel</button>

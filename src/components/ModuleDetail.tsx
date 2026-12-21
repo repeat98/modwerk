@@ -51,7 +51,7 @@ export function ModuleDetail({ module, statistics, selected, onToggle, addBlock,
     preview={<ModuleAudioDetailPreview id={module.id} name={module.name}/>} resources={<ModuleResourceIndicators id={module.id} usbLayout={module.id === USB_AUDIO_MODULE && !USB_AUDIO_PACKAGED && onConfigureUsbAudio ? draft.layout : undefined} />}
     notice={(stage || live || moduleDocument.build || externalGuide || admin) && <>
       {caution && <p className="module-caution" data-tier={caution.tier}><Icon name="warn" size={18} /><span><strong>{caution.badge}.</strong> <CpuLabel id={module.id}/> {caution.tier === 'heavy' ? 'Try one at a time and resample the result.' : 'Leaves less CPU for other machines and effects.'} {caution.detail}</span></p>}
-      {module.id === USB_AUDIO_MODULE && <p className="module-guide-note">Streaming USB Audio leaves less CPU for other modules. If a machine won’t load, close the audio stream in your DAW and try again.</p>}
+      {module.id === USB_AUDIO_MODULE && <p className="module-caution" data-tier="high"><Icon name="warn" size={18}/><span><strong>Streaming USB Audio leaves less CPU for other modules.</strong> If a machine won’t load, close the audio stream in your DAW and try again.</span></p>}
       {live && <p className="module-guide-note module-live-note">{live}</p>}
       {moduleDocument.build && <p className="service-note" role="status">{moduleDocument.build.reason}</p>}
       {externalGuide && <p className="module-guide-note">{externalGuide.note} {externalGuide.detail}</p>}

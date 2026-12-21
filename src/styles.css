@@ -39,7 +39,10 @@
   /* A selection tint that stays distinct from --surface-hover. */
   --accent-soft: color-mix(in srgb, var(--accent) 20%, var(--sidebar));
   --accent-line: #737373;
-  /* Cautions and conflicts: an ochre mark or word on a plain surface, never a tinted box with a coloured outline. */
+  --cpu-amber: #f2bf6a;
+  --cpu-coral: #f49c8e;
+  --cpu-amber-bg: #342d22;
+  --cpu-coral-bg: #382828;
   --warn: #e3a428;
   --warn-soft: var(--surface);
   --warn-line: var(--line);
@@ -318,13 +321,12 @@ h2 { font-size: var(--text-md); letter-spacing: -.15px; font-weight: 600; }
 .module-card-heading > a { max-width: 100%; font-size: var(--text-md); font-weight: 600; letter-spacing: -.01em; line-height: 1.35; text-wrap: balance; overflow-wrap: anywhere; }
 .module-card-heading:has(.module-beta-badge, .module-update-badge) > a { flex-basis: 100%; }
 .module-card-heading .card-release { display: contents; }
-/* Labels are plain small words beside a name, or a dot and a word for a state: never an outlined box. */
+/* Keep stage and CPU load distinct when they appear together. */
 .module-beta-badge { color: var(--muted); font-size: 11px; font-weight: 500; line-height: 1.5; }
 .module-caution { --caution-ink: var(--issue-confirmed); }
-.module-caution[data-tier="heavy"] { --caution-ink: var(--danger); }
-.module-cpu { display: inline-block; font-size: 12px; font-weight: 600; color: var(--issue-confirmed); white-space: nowrap; }
-.module-cpu[data-tier="heavy"] { color: var(--danger); }
-.firmware-feedback-choice-copy .module-cpu { display: block; margin-top: 4px; }
+.module-cpu { display: inline-block; padding: 2px 6px; border-radius: var(--radius-xs); background: color-mix(in srgb, currentColor 12%, transparent); color: var(--cpu-amber); font-size: 12px; font-weight: 600; line-height: 1.35; white-space: nowrap; vertical-align: middle; }
+.module-cpu[data-tier="heavy"] { color: var(--cpu-coral); }
+.firmware-feedback-choice-copy .module-cpu { display: block; width: fit-content; margin-top: 4px; }
 .module-stage-badge { --caution-ink: #e3a428; }
 .module-stage-badge[data-stage="live"] { --caution-ink: #6fae86; }
 .module-stage-badge[data-stage="early"] { --caution-ink: var(--muted); }
@@ -2316,6 +2318,9 @@ h1 { font-size: var(--text-xl); }
 .module-caution { display: flex; gap: 10px; padding: 12px 14px; border: 0; border-radius: var(--radius-md); background: var(--surface); color: var(--text-secondary); font-size: 14px; line-height: 1.6; }
 .module-caution svg { flex-shrink: 0; margin-top: 3px; color: var(--caution-ink); }
 .module-caution strong { color: var(--text); }
+.detail-notice .module-caution[data-tier] { --caution-ink: var(--cpu-amber); background: var(--cpu-amber-bg); border-inline-start: 3px solid var(--caution-ink); }
+.detail-notice .module-caution[data-tier="heavy"] { --caution-ink: var(--cpu-coral); background: var(--cpu-coral-bg); }
+.detail-notice .module-caution .module-cpu { margin-inline: 3px; }
 .detail-works-summary { grid-area: works; display: flex; align-items: center; gap: 10px; width: fit-content; max-width: 100%; min-height: 44px; padding: 0; border: 0; background: none; text-align: left; color: var(--grade-in-use); }
 .detail-works-summary > span { min-width: 0; }
 .detail-works-summary strong { display: block; font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; }
