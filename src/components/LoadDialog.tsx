@@ -11,7 +11,8 @@ import { baseLayout, layoutName, type BaseLayout } from '../engine/elekloader/ba
 import { comesWithBase, USB_AUDIO_MODULE, USB_AUDIO_PACKAGED } from '../config/usb-audio'
 import { siteUpdated } from '../hooks/useBaseInstallPrompt'
 import { useOctatrackLink } from '../hooks/useOctatrackLink'
-import { moduleCaution } from '../catalog/module-cautions'
+import { studioModules } from '../catalog/module-cautions'
+import { SetCpuNotice } from './OctatrackCpu'
 import { isModuleAvailable } from '../catalog/availability'
 import { usbLagNote } from '../catalog/usb-only'
 import { limitedCount, overLimitMessage, SET_MODULE_LIMIT } from '../catalog/set-limit'
@@ -174,7 +175,6 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
     catch (failure) { console.error(failure); setError(failure instanceof ModuleSetError || failure instanceof LinkBusyError ? failure.message : 'This module set couldn’t be synced.') }
     finally { setSubmitting(false) }
   }
-  const closable = step === 'review' || step === 'done'
   // The modules this sync removes: the base refuses the whole sync while a track uses one (refusal 7), the most common
   // failed sync in November 2026, so it is said before, not after. An update no longer needs the track freed: from base
   // 0.8.7 the base parks an effect a track runs, swaps its code and gives it back (dsp.c), and a machine updates in place.
@@ -184,16 +184,20 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
   const names = inventory?.localNames ?? {}, local = (changes?.remove ?? []).filter(id => !moduleName(id))
   const failed = step === 'done' && !!(error || notice?.tone === 'error')
   const blocked = !!tooMany || !!problem || paused.length > 0
-  // Modules flagged Studio for their CPU load (module-cautions.ts) and USB Audio (owner, 26 November 2026) are for the studio, not
-  // for live: said after every sync that leaves one on the unit.
-  const studioOnly = ot ? set.moduleIds.filter(id => id === USB_AUDIO_MODULE || moduleCaution(id)) : []
+  const studio = ot ? studioModules(set.moduleIds) : []
+  const warnBefore = !!(studio.length && connected && review?.needsSync && !blocked)
+  const acknowledge = step === 'done' && !failed && notice?.tone === 'success' && studio.length > 0
+  const closable = step === 'review' || (step === 'done' && !acknowledge)
   /** After a failed sync, back to the review with the same set: the link has reported what changed
    * (octatrack-link.ts failed), and the review reads the unit again. */
   function reviewAgain() { setStarted(false); setError(''); logged.current = false }
 
-  return <dialog ref={dialog} className="base-install-dialog load-dialog" aria-labelledby="load-title" onCancel={event => { event.preventDefault(); if (closable) onClose() }}>
+  return <dialog ref={dialog} className={'base-install-dialog load-dialog' + (acknowledge ? ' load-acknowledge' : '')} aria-labelledby="load-title" onCancel={event => { event.preventDefault(); if (closable) onClose() }}>
     {closable && <button type="button" className="icon-button base-install-close" aria-label="Close" onClick={onClose}><Icon name="close" size={18} /></button>}
-    <header className="base-install-header"><div><span className="guide-eyebrow">Sync to {name}</span><h2 id="load-title" ref={title} tabIndex={-1}>{set.name}</h2></div></header>
+    <header className="base-install-header"><div>
+      <span className="guide-eyebrow">{acknowledge ? 'Synced to ' : 'Sync to '}{name}</span>
+      <h2 id="load-title" ref={title} tabIndex={-1} aria-describedby={acknowledge ? 'load-cpu-advice' : undefined}>{acknowledge ? 'Some sounds may cut out' : set.name}</h2>
+    </div></header>
     {transferring || (!ot && step === 'done' && !failed && notice?.tone === 'success')
       ? <ProgressBar value={transferring ? progress : 1} label={transferring ? 'Syncing modules' : 'Sync complete'} busy={transferring} percent />
       : null}
@@ -220,6 +224,7 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
       {problem && !(problem instanceof SetLimitError) && <p className={needsBase ? 'base-install-note' : 'file-error'} role="alert">{problem.message}</p>}
       {error && <p className="file-error" role="alert">{error}</p>}
       {connected && changes && (review?.needsSync || problem) && <>
+          {warnBefore && <SetCpuNotice ids={studio} off={off} onEdit={onEdit} />}
           {local.length > 0 && <div className="module-caution load-local" role="note"><Icon name="warn" size={18} /><div><strong>This sync removes {list(local, 'conjunction', names)}, installed from a computer.</strong><p>The site doesn’t list {local.length === 1 ? 'it' : 'them'} (your own build, or one from an open pull request), and a sync leaves only the site’s modules. Install {local.length === 1 ? 'it' : 'them'} again from that computer after the sync.</p></div></div>}
           {ot && leaving.length > 0 && !paused.length && <div className="module-caution load-in-use" role="note"><Icon name="warn" size={18} /><div><strong>Before you sync: a track can’t keep a module that leaves.</strong><p>If a track uses {list(leaving, 'disjunction', names)} as its effect or machine, pick another one on that track first (check the bank’s other Parts too).</p></div></div>}
           {!blocked && <p className="base-install-intro">{!ot && updates.length
@@ -251,7 +256,12 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
         {item && <span className="load-position">{item.position} of {item.total}</span>}
       </div>
     </div> : step === 'done' ? <>
-      <p className={'base-install-intro ' + (failed ? 'file-error' : studioOnly.length ? '' : 'success-note')} role={error || notice?.tone === 'error' ? 'alert' : 'status'}>{error || notice?.text || (status === 'busy' ? LINK_BUSY + ' Nothing was sent.' : 'Done.')}</p>{ot && failed && !error && notice?.card && <p><CardSetButton set={set} onInstall={onInstallBase} /></p>}{failed && <SupportActions link={link as UnitLink & Partial<TrailLink>} what={'Sync to ' + name} error={error || notice?.text} />}{!failed && studioOnly.length > 0 && <div className="module-caution load-studio-only" role="note"><Icon name="warn" size={18} /><div><strong>Studio only, not for live</strong><ul>{studioOnly.map(id => <li key={id}>{moduleName(id) ?? id}</li>)}</ul><p>{studioOnly.length === 1 ? 'It puts' : 'They put'} a heavy load on the Octatrack and can drop out or crackle when a pattern gets busy. Before you play live, switch {studioOnly.length === 1 ? 'it' : 'them'} off on the Octatrack in <code className="menu-path">PROJECT › MODWERK › MODULES</code>, or sync a set without {studioOnly.length === 1 ? 'it' : 'them'}.</p></div></div>}{followNotice && <p className="link-hint" role="status">{followNotice}</p>}</>
+      {acknowledge && <div id="load-cpu-advice"><SetCpuNotice ids={studio} off={off} synced /></div>}
+      <p className={'base-install-intro ' + (failed ? 'file-error' : acknowledge ? '' : 'success-note')} role={failed ? 'alert' : 'status'}>{error || notice?.text || (status === 'busy' ? LINK_BUSY + ' Nothing was sent.' : 'Done.')}</p>
+      {ot && failed && !error && notice?.card && <p><CardSetButton set={set} onInstall={onInstallBase} /></p>}
+      {failed && <SupportActions link={link as UnitLink & Partial<TrailLink>} what={'Sync to ' + name} error={error || notice?.text} />}
+      {followNotice && <p className="link-hint" role="status">{followNotice}</p>}
+    </>
     : <>
       {(step === 'loading' || step === 'saving') && <ProgressBar value={status === 'sending' && progress < 1 ? progress : undefined} label="Syncing" percent />}
       <p className="base-install-intro" role="status">{state.offerPairing ? 'Still waiting for USB Audio. Select your Octatrack again to continue this sync.'
@@ -266,13 +276,13 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
         {ot && state.reconnecting && state.offerPairing && <button type="button" className="button button-primary" onClick={() => void link.connect()}>Select Octatrack</button>}
         {step === 'review' && <><button type="button" className="button button-quiet" onClick={onClose}>Cancel</button>
           {needsBase ? <button type="button" className="button button-primary" onClick={() => onInstallBase(problem instanceof BaseLayoutRequired ? problem.layout : undefined)}><Icon name="download" size={16} />{problem instanceof BaseLayoutRequired ? 'Install base with this layout' : 'Install latest base'}</button>
-            : <button type="button" className="button button-primary" disabled={!connected || !review?.needsSync || !!problem || paused.length > 0 || !!tooMany || !prepareUpdate} onClick={() => void load()}><Icon name="download" size={16} />{installedOnly ? 'Update modules' : 'Sync to ' + name}</button>}</>}
+            : <button type="button" className="button button-primary" disabled={!connected || !review?.needsSync || !!problem || paused.length > 0 || !!tooMany || !prepareUpdate} onClick={() => void load()}><Icon name="download" size={16} />{installedOnly ? 'Update modules' : warnBefore && studio.includes(USB_AUDIO_MODULE) && studio.length > 1 ? 'Sync anyway' : 'Sync to ' + name}</button>}</>}
         {(transferring || (status === 'sending' && progress < 1)) &&
           <button type="button" className="button button-quiet" disabled={transferring && !preparing && status !== 'sending'} onClick={cancel}>Cancel</button>}
         {failed && onReport && <button type="button" className="button button-quiet" aria-haspopup="dialog" onClick={onReport}><Icon name="message" size={16} />Report a problem</button>}
         {step === 'done' && state.dt2Recovery === 'unconfirmed' && <button type="button" className="button button-quiet" onClick={() => void link.retry()}>Reconnect</button>}
         {failed && connected && state.dt2Recovery !== 'unsaved' && <button type="button" className="button button-quiet" onClick={reviewAgain}>Try again</button>}
-        {step === 'done' && <button type="button" className="button button-primary" onClick={onClose}>Done</button>}
+        {step === 'done' && <button type="button" className="button button-primary" onClick={onClose}>{acknowledge ? 'I understand' : 'Done'}</button>}
       </div>
     </footer>
   </dialog>

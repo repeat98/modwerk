@@ -14,6 +14,7 @@ import type { AddBlock } from '../catalog/add-blocks'
 import { getModuleSource } from '../catalog/modules'
 import { DETAILS } from '../catalog/details'
 import { Icon } from './Icon'
+import { CpuLabel } from './OctatrackCpu'
 import { ModuleAudioDetailPreview } from './ModuleAudioPreview'
 import { ModuleResources } from './ModuleResources'
 import { ModuleResourceIndicators } from './ModuleResourceIndicators'
@@ -37,7 +38,7 @@ export function ModuleDetail({ module, statistics, selected, onToggle, addBlock,
   // Live, or what it still lacks (module-cautions.ts liveCheck); a Studio module says so in its caution instead. A picked Live
   // module the CPU figures flag carries its reading in the Live note, so it shows no Studio caution beside it.
   const stage = moduleStage(module.id, statistics)
-  const live = stage?.stage === 'live' ? <><strong>Stable.</strong> {stage.detail}</>
+  const live = stage?.stage === 'live' ? <><strong>Stable.</strong> {stage.detail} <CpuLabel id={module.id}/></>
     : !stage ? <><strong>Early.</strong> Stable also needs {liveCheck(module.id, statistics).missing.join('; ')}.</> : null
   const caution = stage?.stage === 'live' ? undefined : moduleCaution(module.id)
   const externalGuide = moduleDocument.presentation.externalGuide
@@ -48,7 +49,14 @@ export function ModuleDetail({ module, statistics, selected, onToggle, addBlock,
     author={module.authorName} authorUrl={module.authorUrl} contributors={module.contributors} description={module.description}
     selected={selected} onToggle={onToggle} addBlock={addBlock} onSwap={onSwap} backHref="#library" backLabel="All modules"
     preview={<ModuleAudioDetailPreview id={module.id} name={module.name}/>} resources={<ModuleResourceIndicators id={module.id} usbLayout={module.id === USB_AUDIO_MODULE && !USB_AUDIO_PACKAGED && onConfigureUsbAudio ? draft.layout : undefined} />}
-    notice={(caution || live || moduleDocument.build || externalGuide || admin) && <>{caution && <p className="module-caution" data-tier={caution.tier}><Icon name="warn" size={18} /><span><strong>{caution.badge}.</strong> {caution.detail}</span></p>}{live && <p className="module-guide-note module-live-note">{live}</p>}{moduleDocument.build && <p className="service-note" role="status">{moduleDocument.build.reason}</p>}{externalGuide && <p className="module-guide-note">{externalGuide.note} {externalGuide.detail}</p>}<ModulePauseAdmin id={module.id} name={module.name}/></>}
+    notice={(stage || live || moduleDocument.build || externalGuide || admin) && <>
+      {caution && <p className="module-caution" data-tier={caution.tier}><Icon name="warn" size={18} /><span><strong>{caution.badge}.</strong> <CpuLabel id={module.id}/> {caution.tier === 'heavy' ? 'Try one at a time and resample the result.' : 'Leaves less CPU for other machines and effects.'} {caution.detail}</span></p>}
+      {module.id === USB_AUDIO_MODULE && <p className="module-guide-note">Streaming USB Audio leaves less CPU for other modules. If a machine won’t load, close the audio stream in your DAW and try again.</p>}
+      {live && <p className="module-guide-note module-live-note">{live}</p>}
+      {moduleDocument.build && <p className="service-note" role="status">{moduleDocument.build.reason}</p>}
+      {externalGuide && <p className="module-guide-note">{externalGuide.note} {externalGuide.detail}</p>}
+      <ModulePauseAdmin id={module.id} name={module.name}/>
+    </>}
     videoTarget={MODULE_VIDEOS[module.id] ? MODULE_VIDEO_SECTION : undefined}
     overviewIntro={<><ModuleVideo id={module.id} authorName={module.authorName} />{module.id === USB_AUDIO_MODULE && (USB_AUDIO_PACKAGED
       ? <section className="detail-section"><h2>USB Audio settings</h2><p>New installs send the stereo Main mix to your computer on USB channels 1–2. After syncing, open PROJ → MODWERK → SETTINGS → USB AUDIO on the Octatrack. Choose your layout and stem tap there. For Outbox 8, map its outputs to USB pairs 1–4 in Elektron’s app, then select each pair’s source on the Octatrack.</p><p>INPUTS, which plays audio from the computer into the Octatrack, ran on macOS with 0.4.0 and runs on Windows 11 with 0.4.1, which Windows needs; Windows 10 and macOS have not been tried with 0.4.1 yet. If Windows shows an error for the Octatrack, set INPUTS to OFF, unplug the Octatrack and restart Windows; if the error stays, show hidden devices in Device Manager and uninstall the Octatrack entries.</p></section>

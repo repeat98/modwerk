@@ -321,7 +321,10 @@ h2 { font-size: var(--text-md); letter-spacing: -.15px; font-weight: 600; }
 /* Labels are plain small words beside a name, or a dot and a word for a state: never an outlined box. */
 .module-beta-badge { color: var(--muted); font-size: 11px; font-weight: 500; line-height: 1.5; }
 .module-caution { --caution-ink: var(--issue-confirmed); }
-.module-caution[data-tier="high"] { --caution-ink: var(--text-secondary); }
+.module-caution[data-tier="heavy"] { --caution-ink: var(--danger); }
+.module-cpu { display: inline-block; font-size: 12px; font-weight: 600; color: var(--issue-confirmed); white-space: nowrap; }
+.module-cpu[data-tier="heavy"] { color: var(--danger); }
+.firmware-feedback-choice-copy .module-cpu { display: block; margin-top: 4px; }
 .module-stage-badge { --caution-ink: #e3a428; }
 .module-stage-badge[data-stage="live"] { --caution-ink: #6fae86; }
 .module-stage-badge[data-stage="early"] { --caution-ink: var(--muted); }

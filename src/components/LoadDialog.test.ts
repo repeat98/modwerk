@@ -218,6 +218,41 @@ describe('a sync that removes or updates modules', () => {
 })
 
 describe('after a sync with a Studio module', () => {
+  it('warns about a machine already installed when adding USB Audio and requires acknowledgement after saving', async () => {
+    const flagged = ids.find(id => moduleCaution(id))!
+    const name = MODULES.find(module => module.id === flagged)!.name
+    review.mockReturnValue({ changes: { ...noChanges, add: [USB_AUDIO_MODULE] }, updates: [], needsSync: true, problem: undefined })
+    const { onEdit } = await open(newConfiguration('Recording', [flagged, USB_AUDIO_MODULE]), tester, vi.fn(), false, [], { ...inventory, moduleIds: [flagged] })
+    const before = container.querySelector('.set-cpu')!
+    expect(before.textContent).toContain(name)
+    expect(before.textContent).toContain('may not run together')
+    expect(before.textContent).toContain('USB Audio')
+    expect(before.querySelector('.module-cpu')?.textContent).toMatch(/^(High|Heavy) CPU$/)
+    await act(async () => button('Edit set')!.click())
+    expect(onEdit).toHaveBeenCalledOnce()
+    expect(link.installModules).not.toHaveBeenCalled()
+    await act(async () => button('Sync anyway')!.click())
+    const dialog = container.querySelector('dialog')!
+    expect(document.activeElement).toBe(dialog.querySelector('h2'))
+    expect(document.activeElement?.getAttribute('aria-describedby')).toBe('load-cpu-advice')
+    expect(dialog.querySelector('#load-cpu-advice')?.textContent).toContain('Close the audio stream in your DAW')
+    expect(dialog.querySelector('.base-install-close')).toBeNull()
+    expect(dialog.dispatchEvent(new Event('cancel', { cancelable: true }))).toBe(false)
+    expect(button('Done')).toBeUndefined()
+    expect(button('I understand')?.disabled).toBe(false)
+  })
+
+  it('keeps failure recovery available without a success acknowledgement', async () => {
+    const flagged = ids.find(id => moduleCaution(id))!
+    review.mockReturnValue({ changes: { ...noChanges, add: [flagged] }, updates: [], needsSync: true, problem: undefined })
+    vi.mocked(link.installModules).mockRejectedValueOnce(new Error('refused'))
+    await open(newConfiguration('Heavy', [flagged]))
+    await act(async () => button('Sync to Octatrack')!.click())
+    expect(button('Try again')).toBeDefined()
+    expect(button('I understand')).toBeUndefined()
+    expect(container.querySelector('.set-cpu')).toBeNull()
+  })
+
   it('says the flagged modules are for the studio, not for live', async () => {
     const flagged = ids.find(id => moduleCaution(id))!, light = ids.find(id => !moduleCaution(id))!
     review.mockImplementation(target => ({ changes: { ...noChanges, add: target.moduleIds }, updates: [], needsSync: true, problem: undefined }))

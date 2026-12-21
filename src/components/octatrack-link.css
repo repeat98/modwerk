@@ -322,6 +322,7 @@ button.octatrack-status { width: 100%; border: 0; border-top: 1px solid var(--li
 .hub-unit-modules li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 32px; border-bottom: 1px solid var(--line); }
 .hub-unit-modules strong { overflow: hidden; font-size: 13px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .hub-unit-modules small { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.hub-unit-modules .module-cpu { display: block; text-align: right; }
 .hub-history li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; padding: 7px 0; border-bottom: 1px solid var(--line); }
 .hub-unit-modules li:last-child, .hub-history li:last-child { border-bottom: 0; }
 .hub-history-name { min-width: 0; }
@@ -478,11 +479,25 @@ button.octatrack-status { width: 100%; border: 0; border-top: 1px solid var(--li
 .load-in-use p, .load-local p { margin: 2px 0 0; }
 .load-dialog .file-error, .load-dialog .success-note { max-width: none; }
 .load-blocked p { margin: 0; }
-.load-studio-only > div > strong { display: block; margin-bottom: 8px; }
-.load-studio-only p strong { color: var(--text); font-weight: 600; }
-.load-studio-only ul { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 0 0 8px; padding: 0; list-style: none; }
-.load-studio-only li { display: inline-flex; align-items: center; gap: 6px; color: var(--text); font-weight: 500; }
-.load-studio-only p { margin: 0; }
+.module-caution.set-cpu { margin: 0 0 16px; background: var(--surface-raised); }
+.load-dialog .set-cpu { margin-top: 14px; }
+.set-cpu > div { min-width: 0; overflow-wrap: anywhere; }
+.set-cpu > div > strong { display: block; font-size: 15px; }
+.set-cpu ul { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 6px 0; padding: 0; list-style: none; }
+.set-cpu li { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; color: var(--text); font-weight: 500; }
+.set-cpu p { margin: 0; }
+.set-cpu p + p { margin-top: 10px; }
+.set-cpu-live { display: block; margin-top: 10px; }
+.set-cpu b { color: var(--text); font-weight: 600; }
+.set-cpu .text-button { margin-top: 8px; text-decoration: underline; text-underline-offset: 3px; }
+/* The warning is the final step. Keep its only action after the advice, including on short screens. */
+.load-acknowledge .base-install-header { padding-right: 0; }
+.load-acknowledge .base-install-header h2 { font-size: 24px; }
+.load-acknowledge .set-cpu { padding: 18px; font-size: 15px; }
+.load-acknowledge .set-cpu > div > strong { color: var(--caution-ink); font-size: 17px; }
+.load-acknowledge .set-cpu ul { margin: 12px 0; padding: 10px 0; border-block: 1px solid var(--control-border); }
+.load-acknowledge .base-install-intro { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.load-acknowledge .base-install-footer { position: static; }
 .load-blocked p + p { display: flex; gap: 16px; margin-top: 6px; }
 .load-dialog .progress-row { margin: 16px 0 12px; }
 .load-dialog .link-hint { margin: 12px 0 0; }
