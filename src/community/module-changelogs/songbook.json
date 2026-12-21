@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.2.4-experimental",
+    "date": "2026-12-14",
+    "changes": [
+      "Switching books is much faster: about 0.2 s instead of over a second.",
+      "A switch now writes only the arrangements: no SYNCING or NOW SAFE TO EJECT! message.",
+      "Edits to the project and banks stay in memory until your own SYNC TO CARD or SAVE PROJECT."
+    ]
+  },
+  {
     "version": "0.2.3-experimental",
     "date": "2026-12-13",
     "changes": [

@@ -56,8 +56,10 @@ the song's place (`|≡ 2/6`) under it, and the next song's name after the playi
 
 A book never used starts as 8 empty arrangements. Each book comes back on the arrangement you last chose in it (a
 book not visited yet on arrangement 1), with the list's cursor on it; after a power cycle or a project load every book
-but the one in use starts on arrangement 1 again. Switching takes about as long as stock's SYNC TO CARD, whose job it
-borrows; its NOW SAFE TO EJECT! message is closed as it opens. Without a project loaded it says NO PROJECT; while the card is busy, CARD BUSY. If an
+but the one in use starts on arrangement 1 again. Switching takes about 0.2 s: it writes only the
+arrangements, through stock's own card job for them, with no SYNCING or NOW SAFE TO EJECT! message. Edits to the
+project and its banks stay in memory until your own SYNC TO CARD or SAVE PROJECT, as without the module. Without a
+project loaded it says NO PROJECT; while the card is busy, CARD BUSY. If an
 arrangement file does not read, it says BOOK FILE ERROR, that arrangement shows empty, and its file is left as it is
 unless you edit that arrangement.
 
@@ -132,7 +134,7 @@ unless you edit that arrangement.
   considered: leaving it to the musician (FUNC + PATTERN after every load). The module turns arranger mode on with
   stock's own routine (FUNC + PATTERN's) and never off. Only while the module is installed. Checked beside it: RELOAD,
   and a project left on book 1.
-- **Stopped only.** A switch writes and reads the card through stock's own SYNC TO CARD job, which stock runs only
+- **Stopped only.** A switch writes and reads the card through stock's own card job, which the module posts only
   stopped.
 - **A project comes back where it was left.** A power cycle keeps the book in use (the Octatrack keeps its
   arrangements in battery memory). LOAD PROJECT returns to the book and arrangement of the last switch, SYNC TO CARD
