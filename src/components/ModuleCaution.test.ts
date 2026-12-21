@@ -162,6 +162,7 @@ describe('Octatrack CPU cautions', () => {
     const card = createElement(ModuleCard, { module, statistics: figures(id), selected: false, compared: false, canCompare: true, baseline: null, onToggle() {}, onCompare() {} })
     const doc = new DOMParser().parseFromString(renderToStaticMarkup(card), 'text/html')
     const badge = doc.querySelector('.card-bottom > .module-stage-badge')
+    expect(doc.querySelector('.module-cpu')).toBeNull()
     const title = doc.querySelector('.module-card-heading > a')!
     expect(badge?.textContent).toContain(label)
     expect(badge?.id).toBe(title.getAttribute('aria-describedby'))
