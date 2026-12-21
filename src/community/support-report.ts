@@ -41,6 +41,7 @@ export function describeSupportEvent(entry: SupportEvent): string {
   if (entry.step) parts.push('at ' + entry.step)
   if (entry.result) parts.push('unit answered ' + entry.result)
   if (entry.refusal !== undefined) parts.push('refusal ' + entry.refusal)
+  if (entry.cardWrite) parts.push('card write ' + entry.cardWrite)
   if (entry.kind) parts.push(entry.kind)
   if (entry.reconnect) parts.push('reconnect ' + entry.reconnect)
   if (entry.upload) parts.push(entry.upload.command + (entry.upload.chunkOffset !== undefined ? ' at byte ' + entry.upload.chunkOffset : '') + (entry.upload.remainingBytes !== undefined ? ', ' + entry.upload.remainingBytes + ' bytes outstanding' : ''))
