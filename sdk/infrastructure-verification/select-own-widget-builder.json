@@ -1,13 +1,13 @@
 {
  "schemaVersion": 1,
  "kind": "select-own-widget-builder-regression",
- "baseCommit": "d9f2d18095d723256f4fecbd2685c876b17f4d52",
+ "baseCommit": "b608bc52951b78eb8522acafc4fb9f5b29206ab8",
  "historicalRecord": "mpysu-spectrum-row-builder.json",
  "toolchainImage": "sha256:523fe21aef11a8fcbe7049f36f93f88203ed0650aaddfc48469139b0ab6bd469",
  "builderAdaptations": {
   "tools/remix/schema.py": {
    "before": "7a073e736cb9aa0ff35b0dd2b0394db537df9b43a0336faa5f34735e6d08a48c",
-   "after": "54a018751e33e4134c4c477c49e13fcd7ef6411e915608f166dc65c5edd7b57c"
+   "after": "f7277f177b56fe8c0569668c24cf8f8d2f2e8eeab4c4bb421b2f6ebf7f8f5cf2"
   },
   "tools/verify/verify_menu.py": {
    "before": "0adc55c172cab8b5cddafbcde92839dae9116f761a814d4a3bec4c916cd3bcde",
@@ -47,18 +47,18 @@
   },
   {
    "path": "descriptor-recipes.json",
-   "before": "4549d557ea8de0d587cdc00a3fd3caa7fd89633551463b9a0c34c5de44201ef9",
-   "after": "4549d557ea8de0d587cdc00a3fd3caa7fd89633551463b9a0c34c5de44201ef9"
+   "before": "6b1b885d9af8c68a3f27787729fbde0afa1a62cf29ebfc63d7b9141333812b67",
+   "after": "6b1b885d9af8c68a3f27787729fbde0afa1a62cf29ebfc63d7b9141333812b67"
   },
   {
    "path": "dsp-packages.json",
-   "before": "13b88f4bee271bf5d376d13dc51a8826a0f7cd00c430f60ec62072c7a3bef445",
-   "after": "13b88f4bee271bf5d376d13dc51a8826a0f7cd00c430f60ec62072c7a3bef445"
+   "before": "e656694a47b814fb6fcb5cb1df95562d82cb3b211540cf8b428a7f4a8e1ce38e",
+   "after": "e656694a47b814fb6fcb5cb1df95562d82cb3b211540cf8b428a7f4a8e1ce38e"
   },
   {
    "path": "menu-recipes.json",
-   "before": "f51f64cf68cb139f530347dceaa2075152985bed6bb3fad4b3603abbc622b3ee",
-   "after": "f51f64cf68cb139f530347dceaa2075152985bed6bb3fad4b3603abbc622b3ee"
+   "before": "49048744ce60a253db801854319886f2a811a9193b9fbbb539a28fe63546dc03",
+   "after": "49048744ce60a253db801854319886f2a811a9193b9fbbb539a28fe63546dc03"
   },
   {
    "path": "platform-writes.json",
