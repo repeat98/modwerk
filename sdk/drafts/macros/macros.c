@@ -4,14 +4,17 @@
  * MACROS: one page on which knobs A-F each turn one parameter on the audio
  * tracks chosen for it.
  *
- *   TRACK held + a knob pressed   opens the page, and closes it (NO closes too)
+ *   LEVEL clicked                 opens the page, and closes it (NO closes too);
+ *                                 held and turned it is stock's, but for the
+ *                                 first detent, a click's slip
  *   turn A-F                      the parameter on every chosen track, by the
  *                                 same step, each within its own range
  *   a knob clicked                selects it; clicked again (or NO, YES): done
  *     selected: turned            which parameter (SRC, LFO, AMP, FX1, FX2)
  *     selected: T1-T8             a track in, inverted (it moves the other way), out
  *
- * The first opening shows the help, six steps (YES next, NO skips); YES on the
+ * Until the help was seen, a hint on how to open it shows for some seconds after
+ * a start, never while playing. The first opening shows the help, seven steps (YES next, NO skips); YES on the
  * page shows them again.
  *
  * It patches no stock code. Values are written with stock's own page-1 writer
@@ -68,6 +71,9 @@ static uint32_t rd32(uint32_t a)
 #define KEY_RIGHT   0x21
 #define KEY_LEFT    0x34
 #define KEY_PUSH_A  0x38
+#define KEY_LEVEL   0x3e
+#define ENC_LEVEL   6
+#define PLAYING     (rd32(0x800065b8u) == 1u)
 
 /* A page descriptor, from the pointer stock's getter returns: names (6 bytes a
  * slot), lowest value, count, text function, and a 64-bit map of the slots in
@@ -92,18 +98,23 @@ static uint32_t rd32(uint32_t a)
 #define NI_M        0x49u
 /* the help was seen */
 #define NH          0x100f8f60u
-#define NH_M        0x48u
+#define NH_M        0x4fu
 
 struct macro { uint8_t param, tracks, inverted; };
 static struct macro mac[PAGES * KNOBS];
 static uint8_t page_;                   /* the page shown, 0 or 1 */
 static struct macro *cur(int k) { return &mac[page_ * KNOBS + (unsigned)k]; }
 static uint8_t loaded, open_, dirty;
-static uint8_t tracks_held, tracks_taken, knobs_taken, scenes, end_taken, arrows_taken;
-#define HELPS       6
+static uint8_t level;                   /* LEVEL: 0 up, 1 pressed, 2 its slip taken, 3 used otherwise */
+static uint8_t tracks_taken, knobs_taken, scenes, end_taken, arrows_taken;
+#define HELPS       7
 static uint8_t help_;                   /* the help step shown, 1 to HELPS, 0: none */
 static uint8_t help_wait, frame_;       /* its picture moves on every HELP_TICKS */
 #define HELP_TICKS  15
+static uint8_t hint_;                   /* 0: to show, 1: on, 2: done */
+static uint16_t hint_ticks;
+#define HINT_AFTER  180u                /* UI ticks, 60 a second */
+#define HINT_FOR    360u
 static uint8_t sel;                     /* the selected knob + 1, 0: none */
 static uint16_t trigs;
 static uint8_t open_part, opens;
@@ -215,13 +226,16 @@ static void turn(int knob, int delta)
 /* ==== the page ============================================================== */
 static int can_open(void) { return !MIDI_MODE && !WINDOW && PAGE <= 4 && ACTIVE <= 7; }
 
+static int seen(void) { return M8(NH) == NH_M && M8(NH + 1) == (NH_M ^ 0xffu); }
+
 static void set_open(int on)
 {
     open_ = (uint8_t)on;
     if (on) ++opens;
     open_part = PART_IDX;
     sel = 0;
-    help_ = on && !(M8(NH) == NH_M && M8(NH + 1) == (NH_M ^ 0xffu));
+    help_ = on && !seen();
+    frame_ = 0;
     dirty = 1;
 }
 
@@ -234,6 +248,19 @@ static void help_seen(void)
 
 int mc_key(int code, int pressed)
 {
+    if (code == KEY_LEVEL) {                /* stock gets it too: it shows the level */
+        if (pressed) {
+            if (!level) level = trigs || scenes || tracks_taken || knobs_taken ? 3 : 1;
+        } else {
+            if ((level == 1 || level == 2) && (open_ || can_open())) set_open(!open_);
+            level = 0;
+        }
+        return 0;
+    }
+    if (pressed) {
+        if (level) level = 3;
+        if (hint_ == 1) { hint_ = 2; dirty = 1; }
+    }
     if (code >= 0 && code < 16) {
         if (pressed) trigs |= (uint16_t)(1u << code); else trigs &= (uint16_t)~(1u << code);
         return 0;
@@ -247,7 +274,6 @@ int mc_key(int code, int pressed)
         uint8_t b = (uint8_t)(1u << (code - KEY_T1));
         if (!pressed) {
             int took = tracks_taken & b;
-            tracks_held &= (uint8_t)~b;
             tracks_taken &= (uint8_t)~b;
             return took != 0;
         }
@@ -262,7 +288,6 @@ int mc_key(int code, int pressed)
             dirty = 1;
             return 1;
         }
-        tracks_held |= b;
         return 0;
     }
     if (code >= KEY_PUSH_A && code < KEY_PUSH_A + KNOBS) {
@@ -273,11 +298,6 @@ int mc_key(int code, int pressed)
             return took != 0;
         }
         if (knobs_taken & b) return 1;
-        if (tracks_held && !trigs && !scenes && (open_ || can_open())) {
-            set_open(!open_);
-            knobs_taken |= b;
-            return 1;
-        }
         if (!open_) return 0;
         if (help_) { knobs_taken |= b; return 1; }
         uint8_t k = (uint8_t)(code - KEY_PUSH_A + 1);
@@ -334,6 +354,11 @@ int mc_key(int code, int pressed)
 
 int mc_enc(int knob, int delta)
 {
+    if (knob == ENC_LEVEL && level) {
+        if (level == 1 && (delta == 1 || delta == -1)) { level = 2; return 1; }
+        level = 3;
+        return 0;
+    }
     if (!open_ || knob < 0 || knob >= KNOBS) return 0;
     if (help_) return 1;
     if (knobs_taken >> knob & 1) return 1;  /* a slip while it is clicked */
@@ -356,13 +381,21 @@ struct mc_api { volatile uint32_t value; };     /* modwerk_runtime_api */
 
 void mc_tick(void *api)
 {
-    /* DIAG: tracks held, knob presses taken, then trigs 8, scenes 4, may open 2, open 1, then the times opened */
-    if (api) ((struct mc_api *)api)->value = (uint32_t)tracks_held << 24 | (uint32_t)knobs_taken << 16 |
+    /* DIAG: LEVEL, knob presses taken, then trigs 8, scenes 4, may open 2, open 1, then the times opened */
+    if (api) ((struct mc_api *)api)->value = (uint32_t)level << 24 | (uint32_t)knobs_taken << 16 |
         (uint32_t)((trigs ? 8 : 0) | (scenes ? 4 : 0) | (can_open() ? 2 : 0) | open_) << 8 | opens;
     if (!loaded) load();
     if (open_ && !can_open()) set_open(0);
     if (open_ && open_part != PART_IDX) { open_part = PART_IDX; dirty = 1; }
-    if (help_ && ++help_wait >= HELP_TICKS) {
+    if (hint_ == 0) {                       /* some seconds after the start, stopped, on a parameter page */
+        if (seen() || open_) hint_ = 2;
+        else if (hint_ticks < HINT_AFTER) ++hint_ticks;
+        else if (can_open() && !PLAYING) { hint_ = 1; hint_ticks = 0; frame_ = 0; dirty = 1; }
+    } else if (hint_ == 1 && (++hint_ticks >= HINT_FOR || open_ || PLAYING || !can_open())) {
+        hint_ = 2;
+        dirty = 1;
+    }
+    if ((help_ || hint_ == 1) && ++help_wait >= HELP_TICKS) {
         help_wait = 0;
         frame_ = (uint8_t)((frame_ + 1) % 48);
         dirty = 1;
@@ -440,12 +473,12 @@ static void tracks_row(int x, int y, int tracks, int inverted, int on)
 /* small print, three pixels by five a letter: these letters and the space */
 static void small(int x, int y, const char *s)
 {
-    static const char set[] = "ABEGIKPSVY";
-    static const uint8_t letters[10][5] = {
-        { 2, 5, 7, 5, 5 }, { 6, 5, 6, 5, 6 }, { 7, 4, 6, 4, 7 }, { 3, 4, 5, 5, 3 }, { 7, 2, 2, 2, 7 },
-        { 5, 5, 6, 5, 5 }, { 6, 5, 6, 4, 4 }, { 3, 4, 2, 1, 6 }, { 5, 5, 5, 5, 2 }, { 5, 5, 2, 2, 2 } };
+    static const char set[] = "BEIKSVY/";
+    static const uint8_t letters[8][5] = {
+        { 6, 5, 6, 5, 6 }, { 7, 4, 6, 4, 7 }, { 7, 2, 2, 2, 7 }, { 5, 5, 6, 5, 5 },
+        { 3, 4, 2, 1, 6 }, { 5, 5, 5, 5, 2 }, { 5, 5, 2, 2, 2 }, { 1, 1, 2, 4, 4 } };
     for (; *s; ++s, x += 4)
-        for (int i = 0; i < 10; ++i)
+        for (int i = 0; i < 8; ++i)
             for (int r = 0; r < 5 && set[i] == *s; ++r)
                 for (int c = 0; c < 3; ++c)
                     if (letters[i][r] >> (2 - c) & 1) box(x + c, y + r, x + c, y + r, 1);
@@ -454,7 +487,7 @@ static void small(int x, int y, const char *s)
 /* ==== the help: a caption and a moving picture a step ======================== */
 static const char captions[HELPS][28] = {
     "ONE KNOB, MANY TRACKS", "CLICK A KNOB TO SET IT UP", "TURN TO PICK A PARAMETER",
-    "TAP T1-T8 TO PICK TRACKS", "CLICK AGAIN, THEN PLAY IT", "LEFT AND RIGHT FOR 6 MORE" };
+    "TAP T1-T8 TO PICK TRACKS", "CLICK AGAIN, THEN PLAY IT", "LEFT AND RIGHT FOR 6 MORE", "LEVEL OPENS AND CLOSES IT" };
 
 static void knob(int cx, int cy, int at)    /* at: 0-7, from low left round to low right */
 {
@@ -480,7 +513,7 @@ static void cell(int x, int y, const char *a, const char *b, int tracks, int on)
     text(x + 1, y + 1, a);
     text(x + 1, y + 10, b);
     tracks_row(x, y, tracks, 0, on);
-    if (on) box(x, y, x + 40, y + 28, 2);
+    if (on) box(x, y, x + 40, y + 17, 2);  /* not the tracks: they look the same */
 }
 
 /* a knob and the tracks it moves, their values as bars */
@@ -500,6 +533,18 @@ static void fan(int tracks, int inverted, int step)
         box(66, y, 118, y, 1);
         box(66, y - 2, 66 + v, y + 2, 1);
     }
+}
+
+static void draw_hint(void)
+{
+    box(10, 12, 117, 51, 0);
+    box(11, 13, 116, 50, 1);
+    box(12, 14, 115, 49, 0);
+    knob(30, 34, 3);
+    arrow(30, frame_ >> 1 & 1 ? 20 : 17, 0, 1);
+    text(50, 19, "MACROS");
+    text(50, 29, "CLICK LEVEL");
+    text(50, 38, "TO OPEN");
 }
 
 static void draw_help(void)
@@ -532,6 +577,14 @@ static void draw_help(void)
         }
         tracks_row(18, 13, n == 2 ? 1 : 3, n == 1 ? 2 : 0, 0);
         text(66, 33, state[n]);
+    } else if (help_ == 7) {
+        int down = f >> 2 & 1;              /* the page there, then not */
+        knob(30, 36, 3);
+        arrow(30, down ? 22 : 18, 0, 1);
+        text(47, 32, "LEV");
+        box(70, 17, 113, 46, 1);
+        box(71, 18, 112, 45, 0);
+        for (int k = 0; k < 6 && f >= 4 && f < 12; ++k) box(75 + 13 * (k % 3), 21 + 13 * (k / 3), 82 + 13 * (k % 3), 29 + 13 * (k / 3), 1);
     } else {
         for (int g = 0; g < 2; ++g) {       /* two pages of six knobs */
             int x = 24 + 42 * g;
@@ -550,23 +603,23 @@ static void draw_help(void)
     text(3, 55, "NO SKIP");
     text(help_ == HELPS ? 88 : 93, 55, help_ == HELPS ? "YES START" : "YES NEXT");
     for (int i = 0; i < HELPS; ++i)         /* where in the help */
-        if (i + 1 == help_) box(46 + 6 * i, 57, 49 + 6 * i, 60, 1);
-        else box(47 + 6 * i, 58, 48 + 6 * i, 59, 1);
+        if (i + 1 == help_) box(43 + 6 * i, 57, 46 + 6 * i, 60, 1);
+        else box(44 + 6 * i, 58, 45 + 6 * i, 59, 1);
 }
 
 void mc_draw(uint8_t *frame)
 {
-    if (!open_) return;
     fb = frame;
+    if (hint_ == 1 && !open_) draw_hint();
+    if (!open_) return;
     box(0, 0, 127, 63, 0);
     if (help_) {
         draw_help();
         return;
     }
-    for (int i = 0; i < 128; ++i)       /* between the rows: PAGE 1 or 2, its half solid, the other dotted */
-        if ((i < 49 || i > 78) && (i / 64 == page_ || i % 4 == 2)) box(i, 31, i, 31, 1);
-    small(52, 29, "PAGE");
-    digit(72, 29, page_);
+    digit(58, 29, page_);               /* between the rows: 1/2 or 2/2 */
+    small(62, 29, "/");
+    digit(66, 29, 1);
     for (int k = 0; k < KNOBS; ++k) {
         const struct macro *m = cur(k);
         int x = 1 + 43 * (k % 3), y = 34 * (k / 3), param = m->param, t, found = 0;
@@ -601,6 +654,6 @@ void mc_draw(uint8_t *frame)
                 text(x + 1, y + 10, "---");
         }
         tracks_row(x, y, m->tracks, m->inverted, on);
-        if (on) box(x, y, x + 40, y + 28, 2);
+        if (on) box(x, y, x + 40, y + 17, 2);  /* not the tracks: they look the same */
     }
 }

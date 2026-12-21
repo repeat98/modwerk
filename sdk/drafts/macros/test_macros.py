@@ -21,7 +21,7 @@ void mc_fw_text(int x,int y,const char*s){ assert(x>=0&&x<128&&y>=0&&y<60); text
 void mc_fw_format(uint32_t fn,char*o,int v){  (void)fn; number(o,v); }
 void mc_fw_redraw(void){ redraws++; }
 static void tap(int c){ mc_key(c,1); mc_key(c,0); }
-static void toggle(void){ assert(mc_key(0x10,1)==0); assert(mc_key(0x38,1)==1); assert(mc_key(0x38,0)==1); assert(mc_key(0x10,0)==0); }
+static void toggle(void){ assert(mc_key(0x3e,1)==0); assert(mc_key(0x3e,0)==0); }
 int main(void){
   static uint8_t frame[1026];
   w32(0x46c82456u,BANK);
@@ -29,11 +29,20 @@ int main(void){
     for(int s=0;s<6;s++){ w32(d+0x6a+4*s,0); w32(d+0x9a+4*s,128); } }
   w32(mc_fw_desc(2,3)+398,0);                       /* T3 has no effect on FX1 */
   *mc_mem(at(0,18))=20; *mc_mem(at(1,18))=120; *mc_mem(at(2,18))=50; *mc_mem(at(3,18))=60;
-  mc_tick(0); int idle=redraws; mc_tick(0); assert(redraws==idle&&idle==0);
+  loaded=0; mc_tick(0); int idle=redraws; mc_tick(0); assert(redraws==idle&&idle==0);
   /* closed: everything is stock's */
   assert(!mc_enc(0,1)); assert(!mc_key(0x38,1)); assert(!mc_key(0x38,0)); assert(!mc_key(0x32,1)); assert(!mc_key(0x32,0));
   frame[1]=0xaa; mc_draw(frame); assert(frame[1]==0xaa&&!texts);
   /* the first opening: the help, which changes nothing */
+  /* the hint: 3 s after the start, not while playing, gone at a key, which stock gets; not again this start */
+  w32(0x800065b8u,1); for(int i=0;i<400;i++) mc_tick(0); assert(hint_==0); w32(0x800065b8u,0); mc_tick(0); assert(hint_==1);
+  mc_draw(frame); assert(texts==3&&!open_); texts=0; assert(!mc_key(0x10,1)&&!mc_key(0x10,0)&&hint_==2); mc_draw(frame); assert(!texts);
+  hint_=0; hint_ticks=0; for(int i=0;i<900;i++) mc_tick(0); assert(hint_==2);
+  /* LEVEL: a click, even with a slip, opens; a turn, a key or a held trig does not */
+  mc_key(0x3e,1); assert(mc_enc(6,1)==1); assert(mc_enc(6,1)==0); mc_key(0x3e,0); assert(!open_);
+  mc_key(0x3e,1); assert(mc_enc(6,3)==0); mc_key(0x3e,0); assert(!open_); mc_key(0x3e,1); tap(0x10); mc_key(0x3e,0); assert(!open_);
+  mc_key(3,1); toggle(); mc_key(3,0); assert(!open_); assert(!mc_enc(6,1));
+  mc_key(0x3e,1); assert(mc_enc(6,-1)==1); mc_key(0x3e,0); assert(open_); toggle(); assert(!open_);
   toggle(); assert(help_==1); mc_draw(frame); assert(texts==3); assert(mc_enc(0,5)&&!writes); assert(mc_key(0x38,1)&&mc_key(0x38,0)&&!sel); tap(0x21); assert(!page_&&help_==2); tap(0x34); tap(0x34); assert(help_==1);
   { int r=redraws; for(int i=0;i<60;i++) mc_tick(0); assert(redraws-r>=3&&redraws-r<=5); }
   assert(!mc_key(0x22,1)&&!open_); toggle(); assert(help_==1);              /* left early: shown again */
@@ -79,9 +88,9 @@ int main(void){
   toggle(); assert(open_); toggle(); assert(!open_);
   toggle(); assert(!mc_key(0x22,1)&&!open_); mc_key(0x22,0);
   toggle(); w32(0x460d175cu,5); mc_tick(0); assert(!open_); int r=redraws; mc_tick(0); assert(redraws==r); w32(0x460d175cu,0); mc_tick(0); assert(redraws==r+1);
-  w32(0x80000012u,1); mc_key(0x10,1); assert(!mc_key(0x38,1)); mc_key(0x38,0); mc_key(0x10,0); w32(0x80000012u,0);
+  w32(0x80000012u,1); toggle(); assert(!open_); w32(0x80000012u,0);
   /* a knob released after the page closed is still taken; nothing sticks */
-  toggle(); assert(mc_key(0x39,1)); tap(0x32); tap(0x32); assert(!open_); mc_tick(0); assert(mc_key(0x39,0)==1); assert(!sel&&!knobs_taken&&!tracks_held&&!tracks_taken&&!end_taken);
+  toggle(); assert(mc_key(0x39,1)); tap(0x32); tap(0x32); assert(!open_); mc_tick(0); assert(mc_key(0x39,0)==1); assert(!sel&&!knobs_taken&&!level&&!tracks_taken&&!end_taken);
   puts("ok"); return 0; }
 '''
 @unittest.skipUnless(CC, 'no C compiler')

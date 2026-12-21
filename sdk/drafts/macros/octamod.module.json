@@ -23,7 +23,7 @@
       "The assignments are remembered through a power cycle"
     ],
     "usage": [
-      "On a parameter page, hold a TRACK key and press a knob to open the page. NO closes it.",
+      "On a parameter page, click LEVEL to open the page. NO or another click closes it.",
       "Click a knob to select it, turn it to choose its parameter and press T1-T8 to add or remove tracks. Click it again when done.",
       "Let go and turn the knob: the parameter moves on every chosen track."
     ]
@@ -42,15 +42,10 @@
     "location": "Audio tracks",
     "conflicts": [],
     "uiClaims": [
-      "key:TRACK+PUSHA",
-      "key:TRACK+PUSHB",
-      "key:TRACK+PUSHC",
-      "key:TRACK+PUSHD",
-      "key:TRACK+PUSHE",
-      "key:TRACK+PUSHF"
+      "key:LEVEL@TRACK PARAMETERS"
     ],
     "limitations": [
-      "OS 1.40C, MKII only: the page is opened by pressing a knob, and the MKI has no knob presses.",
+      "OS 1.40C, MKII only: the page is opened and set up by pressing knobs, and the MKI has no knob presses.",
       "Not run on a unit yet.",
       "Audio tracks only. SETUP page parameters are not included.",
       "The assignments are shared by every project and Part. The values they change belong to the Part, as with stock knobs.",
@@ -101,7 +96,7 @@
   "access": {
     "location": "Any SRC, LFO, AMP, FX1 or FX2 page of an audio track",
     "steps": [
-      "Hold a TRACK key and press a knob (A-F): the Macros page opens.",
+      "Click LEVEL: the Macros page opens.",
       "Click a knob, press T1-T8 to choose its tracks and turn it to choose its parameter; click it again.",
       "Turn the knob. NO, or TRACK + a knob press, closes the page."
     ],

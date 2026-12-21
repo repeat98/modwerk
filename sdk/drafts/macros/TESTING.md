@@ -20,8 +20,10 @@ Later builds the same night, same unit and base, no other module, driven over US
 - `7d7577ff`: RIGHT and LEFT change the page, each with its own assignments; page 1's record of the earlier build was read unchanged. No crash, stall or skipped render.
 - `c881395f`: the six help steps drew and moved; YES went through them. While they showed, stopped, the longest frame was 39.6 %, 0 skipped.
 - `5e4c1ed5`: both pages with their page number, a selected knob, help steps 1 and 6, on the screen; assignments unchanged by it.
+- Stock, no module: a LEVEL click shows the level as a number for a moment; Part 1's bytes did not change (one click).
+- `e15befec` (the source with HINT_FOR at 36000 ticks, so the hint waits for a key): the hint showed after the start. The author then used the LEVEL click and the help by hand and liked it. The six-second hint itself: host test only.
 - A trial is not removed while the sequencer plays: STOP, then `recover`.
 
 Not tested: a judgement of the sound, a power cycle, the CPU price, other modules.
 
-Still to check: TRACK + knobs B-F on stock; the value heard on a track that is not shown; Part save and reload; a power cycle; P-locks and scenes on a macro's parameter; beside LFO View and Butter Fingers.
+Still to check: LEVEL pressed and turned; the value heard on a track that is not shown; Part save and reload; a power cycle; P-locks and scenes on a macro's parameter; beside LFO View and Butter Fingers.

@@ -8,7 +8,7 @@ Two pages of six macros. Each knob, A to F, changes one parameter on the audio t
 
 | Do this | What happens |
 | --- | --- |
-| Hold a TRACK key, press a knob | opens the page from SRC, LFO, AMP, FX1 or FX2; closes it again |
+| Click LEVEL | opens the page from SRC, LFO, AMP, FX1 or FX2; closes it again |
 | Turn A-F | moves the parameter on every chosen track by the same amount |
 | Click a knob | selects it (its cell lights up); click it again, or press NO or YES, when done |
 | Turn the selected knob | chooses its parameter |
@@ -19,9 +19,9 @@ Two pages of six macros. Each knob, A to F, changes one parameter on the audio t
 
 A page key (SRC, AMP, LFO, FX1, FX2) closes it and opens that page. UP, DOWN, a menu or MIDI mode close it too. The trig keys and transport work as usual.
 
-The page is the same from every track, and each knob has its own tracks: A can be T1's filter, B T3's volume. A cell shows the page and parameter, its value on the first chosen track, and the eight tracks: a numbered square is in, a number between two lines is inverted, a dot is out. `EMPTY` has no track yet. The middle of the screen names the page.
+The page is the same from every track, and each knob has its own tracks: A can be T1's filter, B T3's volume. A cell shows the page and parameter, its value on the first chosen track, and the eight tracks: a numbered square is in, a number between two lines is inverted, a dot is out. `EMPTY` has no track yet. `1/2` or `2/2` in the middle is the page.
 
-The first time you open it, six short animated steps show how it works: YES or RIGHT for the next, LEFT back, NO to skip.
+Until you have seen the help, a small hint shows for a few seconds after a start, never while playing. The first time you open the page, seven short animated steps show how it works: YES or RIGHT for the next, LEFT back, NO to skip.
 
 ## Good to know
 
@@ -33,4 +33,4 @@ The first time you open it, six short animated steps show how it works: YES or R
 
 ## Compatibility
 
-Patches no stock code. It takes TRACK + a knob press, and the whole screen while its page is open.
+Patches no stock code. It takes a click of LEVEL (stock still shows the level; held and turned, LEVEL works as before from its second detent), and the whole screen while its page is open.
