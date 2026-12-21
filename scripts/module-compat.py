@@ -534,7 +534,8 @@ def policy_scope():
 def native_params(ids, modules):
     return {module_id: [dict(slot=slot, name=p.name.decode('ascii', 'replace') if p.name is not None else None,
                              default=p.default, count=p.count, formatter=p.formatter.value if p.formatter else None,
-                             labels=list(p.labels) if p.labels else None, mode=slot == getattr(module, 'mode_slot', None))
+                             labels=list(p.labels) if p.labels else None, mode=slot == getattr(module, 'mode_slot', None),
+                             widget=p.widget_word if getattr(p, 'only_widget_word', False) and p.widget_word else None)
                         for slot, p in enumerate(module.params) if p.active]
             for module_id, module in zip(ids, modules)}
 

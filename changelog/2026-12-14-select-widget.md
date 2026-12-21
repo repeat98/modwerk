@@ -1,1 +1,1 @@
-An Octatrack effect select can now give its own widget and keep its words: a four-value select can be drawn as stock's four-position switch, where the five-tick dial stopped its last value at two o'clock.
+Octatrack effect builders can give a three- or four-value select stock's 3–4 position switch and keep its words. It stays off until an Octatrack base accepts it on the FX page; effects keep the five-position switch until then.
