@@ -9,6 +9,7 @@ import catalog from '../sdk/catalog.json'
 import { PageError } from './components/PageError'
 import { RenderBoundary } from './components/RenderBoundary'
 import { loadWorkspaceData } from './workspace-data'
+import { assetUrl } from './hosting'
 
 // Only the catalog IDs are needed for old module links. The workspace loads the full documents.
 startRouting(catalog.modules.map(module => module.id))
@@ -19,7 +20,14 @@ const preview = import.meta.env.DEV ? new URLSearchParams(window.location.search
 
 const Workspace = lazy(async () => {
   // The startup hints fetch the workspace code while its catalogs are loading.
-  if (import.meta.env.PROD) await loadWorkspaceData()
+  if (import.meta.env.PROD) {
+    // Reuse the site's existing worker and scope without asking for notifications.
+    // Registration is optional and never holds up this visit.
+    try {
+      void navigator.serviceWorker?.register(assetUrl('push-sw.js')).catch(() => {})
+    } catch { /* Browser storage can be disabled. */ }
+    await loadWorkspaceData()
+  }
   return import('./Workspace')
 })
 const workspace = <Suspense fallback={<p role="status">Opening Modwerk…</p>}><Workspace /></Suspense>

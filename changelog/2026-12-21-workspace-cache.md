@@ -1,1 +1,1 @@
-Opening Modwerk downloads less code and can reuse unchanged module catalogs across site updates.
+Opening Modwerk downloads less code and can reuse unchanged catalogs, cover art and machine photos across site updates.
