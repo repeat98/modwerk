@@ -74,10 +74,10 @@
         .set    TRK_BANK,   0x8000182a
         .set    TRK_PART,   0x80001832
         .set    SCHED,      0x800065b8      | long: 1 while the sequencer queues
-        .set    POST_WRITE, 0x40022cd4      | (0): SYNC TO CARD's job posted; < 0 refused (-7 no project)
-        .set    MESSAGE_UP, 0x460d1e70      | long: stock's message box, 0 while none is open
-        .set    MESSAGE_CLOSE, 0x40056bec   | (): closes it
-        .set    SYNC_QUIET, 300             | UI ticks (5 s) without a key or a turn before Kits writes them
+        .set    PE_OPEN,    0x4002dc74      | (): the Part Edit opener stock's MKI FUNC+BANK jumps to from its Part window
+        .set    KCUE,       0x2a            | module_key codes (as Arr Rows)
+        .set    KLEFT,      0x34
+        .set    KRIGHT,     0x21
         .set    Q_BANK,     0x800065bf
         .set    Q_PTN,      0x800065c0
         .set    P_BANK,     0x800065bd      | the playing pattern
@@ -159,7 +159,7 @@
         .globl  kits_ev_banks_load, kits_ev_banks_loaded, kits_ev_bank_load, kits_ev_bank_loaded
         .globl  kits_ev_project_new, kits_ev_bank_written, kits_ev_project_store, kits_ev_project_stored
         .globl  kits_ev_project_reloaded, kits_ev_part_saved, kits_ev_part_clear, kits_ev_modules_ready
-        .globl  kits_partkey, kits_savekey, kits_mkisave, kits_level, kits_tick, kits_key
+        .globl  kits_partkey, kits_savekey, kits_mkisave, kits_level, kits_key, kits_tick
         .globl  kits_lcopy, kits_lpaste, kits_lclear, kits_pcopy, kits_psnap, kits_pstore_ptn
         .globl  kits_fright, kits_ptrig, kits_status, kits_freload
         .globl  kits_pages, kits_part_menu, KSTATE
@@ -479,20 +479,35 @@ kits_pm_ask:
         moveq   #1,%d0                  | MODWERK_PART_MENU_LEAVE_PART
 1:      rts
 
-| ot_part_menu's choose (action): SAVE KIT, RELOAD KIT, RENAME KIT, after
-| the base has closed stock's popup. C convention: what it calls keeps
-| d2-d7/a2-a6.
+| ot_part_menu's choose (action): SAVE KIT, SAVE AS NEW, DUPLICATE KIT,
+| RELOAD KIT, RENAME KIT, after the base has closed stock's popup. C
+| convention: what it calls keeps d2-d7/a2-a6.
 kits_pm_choose:
         tstl    READY
         bne.s   1f
         bra.w   kits_notice
 1:      movel   %sp@(4),%d0
-        beq.w   save_menu
+        beq.s   pm_save
+        subql   #1,%d0
+        beq.w   pm_savenew
+        subql   #1,%d0
+        beq.w   pm_dup
         subql   #1,%d0
         beq.s   pm_reload
         subql   #1,%d0
         beq.s   pm_rename
         rts
+
+| SAVE KIT: the current Part into the Kit its slot holds, at once, as stock's
+| Part SAVE. A slot with no Kit: SAVE AS NEW.
+pm_save:
+        bsr.w   cur_kit
+        cmpil   #NUSE,%d0
+        bcc.w   pm_savenew
+        suba.l  %a0,%a0                 | the Kit keeps its name
+        bsr.w   kits_save_current
+        lea     T_SAVED,%a0
+        bra.w   toast
 
 | ptn_kit -> d0 = the Kit the current pattern plays (its own, else the
 | current Part slot's), -1 for none.
@@ -594,13 +609,341 @@ rename_named:
         bra.w   toast
 9:      rts
 
-| 0x40058a64: the MKI FUNC+BANK dispatch. With the LOAD KIT list open:
-| SAVE KIT in its place (Octakit's FUNC+MIDI, then FUNC+BANK); with the
-| SAVE KIT list open: closed; with the Kit name editor open: cancelled.
-| Anywhere else the stock dispatch (PATTERN SETTINGS on the main screen).
-| The open list is KITS' when the callbacks M_OPEN stored are CBTAB; MOWN
-| is the one opened last, so that one. The editor is KITS' when its done
-| callback is save_named.
+| SAVE AS NEW: the name editor, on the current Kit's name (NEW KIT without
+| one), as stock's SAVE AS NEW on a project; confirmed, the current Part
+| goes into the first empty Kit and the pattern plays it (save_named).
+pm_savenew:
+        moveq   #-1,%d0
+        bsr.w   next_free               | the first empty Kit
+        tstl    %d0
+        bmi.w   pm_nofree
+        movel   %d0,SAVEK
+        bsr.w   cur_kit
+        cmpil   #NUSE,%d0
+        bcc.s   3f
+        movel   %d0,%sp@-
+        bsr.w   is_valid
+        movel   %d0,%d1
+        movel   %sp@+,%d0
+        tstl    %d1
+        beq.s   3f
+        bsr.w   kit_at
+        tstb    %a0@
+        bne.s   4f
+3:      lea     DEFNAME,%a0
+4:      lea     NAMEBUF,%a1
+        moveq   #7,%d1
+5:      moveb   %a0@+,%a1@+
+        subql   #1,%d1
+        bpl.s   5b
+        clrb    NAMEBUF+7
+        pea     save_named
+        pea     1
+        pea     NAMEBUF
+        pea     T_KITNAME
+        pea     7
+        jsr     T_OPEN
+        lea     %sp@(20),%sp
+        rts
+pm_nofree:
+        lea     T_NOFREE,%a0
+        bra.w   toast
+
+| DUPLICATE KIT: the current Part, unsaved edits and all (as a stock Part
+| copy), into a new Kit right after the Kit its slot holds, under that
+| Kit's name. The Kits after it, up to the first empty one, move one row
+| down, and everything that names them follows (kit_shift). The pattern
+| keeps its Kit, its edits stay unsaved. No empty Kit after it: NO EMPTY
+| KIT, nothing changes.
+pm_dup:
+        lea     %sp@(-16),%sp
+        movem.l %d2-%d3/%a2-%a3,%sp@
+        bsr.w   cur_kit
+        movel   %d0,%d2                 | d2 = k
+        cmpil   #NUSE,%d2
+        bcs.s   1f
+        lea     T_NOKIT,%a0
+        bra.w   8f
+1:      movel   %d2,%d3                 | d3 = the first empty Kit after k
+2:      addql   #1,%d3
+        cmpil   #NUSE,%d3
+        bcs.s   3f
+        lea     T_NOFREE,%a0
+        bra.w   8f
+3:      movel   %d3,%d0
+        bsr.w   is_valid
+        tstl    %d0
+        bne.s   2b
+        movel   %d2,%d0                 | k+1 .. e-1 -> k+2 .. e
+        movel   %d3,%d1
+        bsr.w   kit_shift
+        movel   %d2,%d0                 | the new record: k's name and flags,
+        bsr.w   kit_at                  | the working Part
+        moveal  %a0,%a2
+        movel   %d2,%d0
+        addql   #1,%d0
+        bsr.w   kit_at
+        moveal  %a0,%a3
+        moveal  %a2,%a0
+        moveal  %a3,%a1
+        moveq   #R_PAY,%d0
+        bsr.w   bytecopy
+        moveq   #0,%d0
+        moveb   CUR_BANK,%d0
+        bsr.w   bank_at
+        addal   #WORKOFF,%a0
+        moveq   #0,%d1
+        moveb   CUR_PART,%d1
+        andil   #3,%d1
+        movel   #PARTSZ,%d0
+        mulu.l  %d1,%d0
+        addal   %d0,%a0
+        pea     PARTSZ
+        movel   %a0,%sp@-
+        pea     %a3@(R_PAY)
+        jsr     MEMCPY
+        lea     %sp@(12),%sp
+        movel   %d2,%d0
+        addql   #1,%d0
+        bsr.w   vbit_set
+        moveq   #1,%d0
+        movel   %d0,KDIRTY
+        bsr.w   cs1_save
+        lea     T_DUPED,%a0
+8:      bsr.w   toast
+        movem.l %sp@,%d2-%d3/%a2-%a3
+        lea     %sp@(16),%sp
+        rts
+
+| ---- moving Kits: every name of a Kit follows its record ----------------
+| kit_shift: d0 = k, d1 = e (empty, k < e): the records k+1 .. e-1 move one
+| down to k+2 .. e, and every reference follows; k+1 is left as it was
+| (the caller fills it). A pattern or slot still naming the empty Kit e
+| (ASSIGN survives a clear) names no Kit after it. Keeps d2-d7/a2-a6.
+kit_shift:
+        lea     %sp@(-12),%sp
+        movem.l %d2-%d4,%sp@
+        movel   %d0,%d2
+        movel   %d1,%d3
+        bsr.w   map_ident
+        lea     KMAP,%a0                | map: k < r < e -> r + 1
+        movel   %d2,%d0
+1:      addql   #1,%d0
+        cmpl    %d3,%d0
+        bcc.s   2f
+        movel   %d0,%d1
+        addql   #1,%d1
+        moveb   %d1,%a0@(0,%d0:l)
+        bra.s   1b
+2:      moveq   #-1,%d1                 | what named the empty Kit e names none
+        moveb   %d1,%a0@(0,%d3:l)       | (a pool entry for it is freed: 0xff+1)
+        movel   %d3,%d4                 | records, from the end: e-1 -> e, ...
+3:      movel   %d4,%d0
+        subql   #1,%d0
+        cmpl    %d2,%d0
+        beq.s   4f
+        movel   %d4,%d1
+        bsr.w   reccopy
+        subql   #1,%d4
+        bra.s   3b
+4:      movel   %d3,%d0                 | valid: k+1 .. e-1 held Parts, so e does now
+        bsr.w   vbit_set
+        bsr.w   map_apply
+        movem.l %sp@,%d2-%d4
+        lea     %sp@(12),%sp
+        rts
+
+| kit_swap: d0 = a, d1 = b: the two records, their valid bits and every
+| reference trade places. Keeps d2-d7/a2-a6.
+kit_swap:
+        lea     %sp@(-20),%sp
+        movem.l %d2-%d5/%a2,%sp@
+        movel   %d0,%d2
+        movel   %d1,%d3
+        bsr.w   map_ident
+        lea     KMAP,%a0
+        moveb   %d3,%a0@(0,%d2:l)
+        moveb   %d2,%a0@(0,%d3:l)
+        movel   %d2,%d0                 | a -> scratch, b -> a, scratch -> b
+        bsr.w   kit_at
+        pea     REC
+        movel   %a0,%sp@-
+        pea     V3BUF                   | the v3 import's buffer: free outside a load
+        jsr     MEMCPY
+        lea     %sp@(12),%sp
+        movel   %d3,%d0
+        movel   %d2,%d1
+        bsr.w   reccopy
+        movel   %d3,%d0
+        bsr.w   kit_at
+        pea     REC
+        pea     V3BUF
+        movel   %a0,%sp@-
+        jsr     MEMCPY
+        lea     %sp@(12),%sp
+        movel   %d2,%d0
+        bsr.w   is_valid
+        movel   %d0,%d4
+        movel   %d3,%d0
+        bsr.w   is_valid
+        movel   %d0,%d5
+        movel   %d2,%d0
+        bsr.w   vbit_clr
+        movel   %d3,%d0
+        bsr.w   vbit_clr
+        tstl    %d5
+        beq.s   1f
+        movel   %d2,%d0
+        bsr.w   vbit_set
+1:      tstl    %d4
+        beq.s   2f
+        movel   %d3,%d0
+        bsr.w   vbit_set
+2:      bsr.w   map_apply
+        movem.l %sp@,%d2-%d5/%a2
+        lea     %sp@(20),%sp
+        rts
+
+| reccopy: d0 = from, d1 = to: the whole record, by stock's MEMCPY. The
+| valid bits are the caller's. Keeps d2-d7/a2-a6.
+reccopy:
+        movel   %a2,%sp@-
+        movel   %d1,%sp@-
+        bsr.w   kit_at
+        moveal  %a0,%a2
+        movel   %sp@+,%d0
+        bsr.w   kit_at
+        pea     REC
+        movel   %a2,%sp@-
+        movel   %a0,%sp@-
+        jsr     MEMCPY
+        lea     %sp@(12),%sp
+        movel   %sp@+,%a2
+        rts
+
+| vbit_set / vbit_clr: d0 = Kit: its valid bit alone (set_valid and
+| clr_valid also drop its pooled edits, which a move must keep).
+vbit_set:
+        movel   %d0,%d1
+        lsrl    #3,%d1
+        KLEA    O_VALID,%a0
+        andil   #7,%d0
+        bset    %d0,%a0@(0,%d1:l)
+        rts
+vbit_clr:
+        movel   %d0,%d1
+        lsrl    #3,%d1
+        KLEA    O_VALID,%a0
+        andil   #7,%d0
+        bclr    %d0,%a0@(0,%d1:l)
+        rts
+
+| map_ident: KMAP[i] = i for every Kit, 0xff (no Kit) included.
+map_ident:
+        lea     KMAP,%a0
+        moveq   #0,%d0
+1:      moveb   %d0,%a0@(0,%d0:l)
+        addql   #1,%d0
+        cmpil   #256,%d0
+        bne.s   1b
+        rts
+
+| map_apply: every name of a Kit through KMAP: the patterns' ASSIGN, the
+| slots' RESID, the edit pool's keys (Kit + 1, 0 free), UNDO KIT, the list
+| clipboard and its undo, the pattern clipboard and its undo; then the
+| files and the CS1 copy are behind. Keeps d2-d7/a2-a6.
+map_apply:
+        movel   %a2,%sp@-
+        lea     KMAP,%a2
+        KLEA    O_ASSIGN,%a0
+        movel   #256,%d0
+        bsr.s   map_bytes
+        KLEA    O_RESID,%a0
+        moveq   #64,%d0
+        bsr.s   map_bytes
+        lea     EDK,%a0
+        moveq   #NEDIT,%d0
+1:      moveq   #0,%d1
+        moveb   %a0@,%d1
+        beq.s   2f
+        subql   #1,%d1
+        moveb   %a2@(0,%d1:l),%d1
+        addql   #1,%d1
+        moveb   %d1,%a0@
+2:      addql   #1,%a0
+        subql   #1,%d0
+        bne.s   1b
+        lea     UNDOKIT,%a0
+        moveq   #1,%d0
+        bsr.s   map_bytes
+        lea     KCLIP,%a0
+        bsr.s   map_long
+        lea     KUNDO_K,%a0
+        bsr.s   map_long
+        lea     ACLIP,%a0
+        bsr.s   map_long
+        lea     AUNDO,%a0
+        bsr.s   map_long
+        moveq   #1,%d0
+        movel   %d0,KDIRTY
+        movel   %d0,EDIRTY
+        bsr.w   cs1_save
+        movel   %sp@+,%a2
+        rts
+| map_bytes: a0 = bytes, d0 = count, a2 = KMAP.
+map_bytes:
+        moveq   #0,%d1
+        moveb   %a0@,%d1
+        moveb   %a2@(0,%d1:l),%a0@+
+        subql   #1,%d0
+        bne.s   map_bytes
+        rts
+| map_long: a0 = a long naming a Kit (0-254; else left as it is).
+map_long:
+        movel   %a0@,%d0
+        cmpil   #NUSE,%d0
+        bcc.s   1f
+        moveb   %a2@(0,%d0:l),%d0
+        andil   #0xff,%d0
+        movel   %d0,%a0@
+1:      rts
+
+| CUE+LEFT / CUE+RIGHT in the Kit list: the Kit under the cursor one row up
+| or down, swapped with its neighbour (empty or not), and the cursor with
+| it. d0 = -1 up, 1 down.
+list_move:
+        lea     %sp@(-8),%sp
+        movem.l %d2-%d3,%sp@
+        movel   %d0,%d3
+        bsr.w   list_kit
+        movel   %d0,%d2
+        bmi.s   9f                      | UNDO KIT, or no list
+        movel   %d2,%d1
+        addl    %d3,%d1
+        bmi.s   9f                      | Kit 001 up: nothing
+        cmpil   #NUSE,%d1
+        bcc.s   9f                      | Kit 255 down: nothing
+        movel   %d1,%d3
+        movel   %d2,%d0
+        bsr.w   kit_swap
+        movel   %d3,%d0                 | the cursor on the Kit it moved
+        addql   #1,%d0                  | (row 0 is UNDO KIT)
+        movel   %d0,MSEL
+        movel   %d0,%sp@-
+        pea     M_STATE
+        jsr     M_SETSEL
+        addql   #8,%sp
+        bsr.w   relist
+9:      movem.l %sp@,%d2-%d3
+        lea     %sp@(8),%sp
+        rts
+
+| 0x40058a64: the MKI FUNC+BANK dispatch. With the Kit list open: the list
+| closes and the Part Edit window opens (KITS' actions), as stock's
+| FUNC+BANK opens it from its Part window (0x40058a86 -> PE_OPEN); with
+| the Kit name editor open (SAVE AS NEW, RENAME KIT): cancelled. Anywhere
+| else the stock dispatch (PATTERN SETTINGS on the main screen). The open
+| list is KITS' when the callbacks M_OPEN stored are CBTAB.
 kits_mkisave:
         tstl    READY
         beq.s   9f
@@ -608,87 +951,77 @@ kits_mkisave:
         beq.s   2f
         movel   T_DONE,%d0
         cmpil   #save_named,%d0
+        beq.s   1f
+        cmpil   #rename_named,%d0
         bne.s   9f
-        jmp     T_CANCEL                | done(0): nothing saved
+1:      jmp     T_CANCEL                | done(0): nothing saved
 2:      tstl    M_OBJ
         beq.s   9f
         movel   M_CBS,%d0
         cmpil   #CBTAB,%d0
         bne.s   9f
-        movel   MOWN,%d0
-        subql   #1,%d0
-        bne.s   1f
-        jsr     M_CLOSE                 | LOAD KIT: M_OBJ is clear after it
-1:      bra.w   save_menu
+        jsr     M_CLOSE                 | M_OBJ is clear after it
+        jmp     PE_OPEN                 | its popup call is the base's window
 9:      movel   %d3,%sp@-               | displaced
         movel   %d2,%sp@-
         movel   %sp@(12),%d3
         jmp     0x40058a6c
 
-| module_tick (api): every UI tick. kits.work and kitsedit.work are written
-| only when stock's bank writer runs (kits_st_bankw_post), and stock runs
-| it only for a project job: a SAVE KIT, a rename or a pool change would
-| otherwise wait for the next one and be lost at a power-off. So once the
-| files are behind and SYNC_QUIET ticks have passed with the transport
-| stopped, no message or list open and no key pressed or knob turned, Kits posts stock's SYNC TO CARD job (as Songbook does);
-| its bank writer then writes them, and the job's NOW SAFE TO EJECT! is
-| closed as it opens. A deferred PART notice takes one tick while inactive.
+| module_tick (api): every UI tick. After PART was refused while Kits was
+| not ready (kits_refused), its reason shows on the next tick, as opening
+| the stock window clears a toast. Otherwise one flag is read.
 kits_tick:
         tstl    SHOW_REASON
         beq.s   1f
         clrl    SHOW_REASON
         tstl    READY                   | a new grant or project may have intervened
         beq.w   kits_notice
-1:      tstl    SYNC_HUSH
-        bne.w   5f
-        tstl    KDIRTY
-        bne.s   1f
-        tstl    EDIRTY
-        bne.s   1f
-        clrl    SYNC_WAIT
-        rts
-1:      tstl    READY
-        beq.w   8f
-        tstl    NOWRITE
-        bne.w   8f
-        tstl    SCHED                   | playing: after the stop
-        bne.w   8f
-        tstl    MESSAGE_UP              | a message (KIT SAVED, a prompt) first
-        bne.w   8f
-        tstl    M_OBJ                   | a list (LOAD KIT, SAVE KIT) closed first
-        bne.w   8f
-        addql   #1,SYNC_WAIT
-        movel   SYNC_WAIT,%d0
-        cmpil   #SYNC_QUIET,%d0
-        bcs.w   9f
-        clrl    SYNC_WAIT
-        clrl    %sp@-
-        jsr     POST_WRITE
-        addql   #4,%sp
-        tstl    %d0
-        bmi.w   9f                      | refused (busy, or no project): tried again later
-        moveq   #1,%d0
-        movel   %d0,SYNC_HUSH
-        rts
-5:      tstl    MESSAGE_UP              | the job's NOW SAFE TO EJECT!
-        beq.s   6f
-        jsr     MESSAGE_CLOSE
-        clrl    SYNC_HUSH
-        rts
-6:      addql   #1,SYNC_HUSH            | stock's part of the job can take seconds
-        movel   SYNC_HUSH,%d0
-        cmpil   #600,%d0
-        bcs.w   9f
-        clrl    SYNC_HUSH
-        rts
-8:      clrl    SYNC_WAIT
-9:      rts
+1:      rts
 
-| module_key (code, pressed) -> 0: every key passes on. A key restarts the
-| quiet count, so Kits' write never lands under a musician's hands.
+| module_key (code, pressed) -> nonzero takes the key. Kits follows CUE
+| itself, and with CUE held in the Kit list LEFT and RIGHT move the Kit
+| under the cursor up and down (list_move), as Arr Rows moves its rows;
+| the release of a key whose press it took is taken too. Every other key,
+| and LEFT/RIGHT anywhere else, passes on.
 kits_key:
-        clrl    SYNC_WAIT
-        moveq   #0,%d0
+        movel   %sp@(4),%d0
+        movel   %sp@(8),%d1
+        cmpil   #KCUE,%d0
+        bne.s   1f
+        movel   %d1,CUEDOWN
+        bra.s   8f
+1:      moveq   #1,%d1                  | the key's bit in KTAKEN
+        cmpil   #KLEFT,%d0
+        beq.s   2f
+        moveq   #2,%d1
+        cmpil   #KRIGHT,%d0
+        bne.s   8f
+2:      tstl    %sp@(8)
+        bne.s   3f
+        movel   KTAKEN,%d0              | a release: ours when its press was
+        andl    %d1,%d0
+        beq.s   8f
+        eorl    %d0,KTAKEN
+        moveq   #1,%d0
+        rts
+3:      tstl    CUEDOWN
+        beq.s   8f
+        tstl    READY
+        beq.s   8f
+        tstl    M_OBJ
+        beq.s   8f
+        movel   M_CBS,%d0
+        cmpil   #CBTAB,%d0
+        bne.s   8f
+        orl     %d1,KTAKEN
+        moveq   #-1,%d0                 | LEFT: up
+        subql   #1,%d1
+        beq.s   4f
+        moveq   #1,%d0                  | RIGHT: down
+4:      bsr.w   list_move
+        moveq   #1,%d0
+        rts
+8:      moveq   #0,%d0
         rts
 
 | module_enc (encoder, delta) -> d0 nonzero takes the turn: the core's
@@ -697,7 +1030,6 @@ kits_key:
 | moves its cursor a row per detent (Octakit's LEVEL scroll); else 0, and
 | the turn goes on to the next module and stock's dispatch.
 kits_level:
-        clrl    SYNC_WAIT               | a turn restarts the quiet count
         moveq   #6,%d0
         cmpl    %sp@(4),%d0
         bne.s   9f
@@ -2649,54 +2981,9 @@ load_menu:
         lea     %sp@(20),%sp
         moveq   #1,%d0
         movel   %d0,MOWN
-        lea     T_LOADKIT,%a0           | the lists look alike: say which
-        bsr.w   toast
         movem.l %sp@,%d2-%d7/%a2-%a6
         lea     %sp@(44),%sp
 m_out:  rts
-
-| save_menu: the 255 Kits; the cursor on the current Part's Kit, else the
-| first empty one.
-save_menu:
-        tstl    T_OBJ
-        bne.s   m_out
-        tstl    M_OBJ
-        beq.s   1f
-        jmp     M_CLOSE
-1:      lea     %sp@(-44),%sp
-        movem.l %d2-%d7/%a2-%a6,%sp@
-        moveq   #0,%d0
-        bsr.w   labels
-        lea     save_yes,%a0
-        bsr.w   callbacks
-        bsr.w   cur_kit
-        cmpil   #NUSE,%d0
-        bcs.s   3f
-        moveq   #0,%d2                  | the first empty Kit
-2:      movel   %d2,%d0
-        bsr.w   is_valid
-        tstl    %d0
-        beq.s   4f
-        addql   #1,%d2
-        cmpil   #NUSE,%d2
-        bne.s   2b
-        moveq   #0,%d2
-4:      movel   %d2,%d0
-3:      movel   %d0,MSEL
-        pea     CBTAB
-        pea     LBTAB
-        pea     MSEL
-        movel   %d0,%sp@-
-        pea     NUSE
-        jsr     M_OPEN
-        lea     %sp@(20),%sp
-        moveq   #2,%d0
-        movel   %d0,MOWN
-        lea     T_SAVEKIT,%a0
-        bsr.w   toast
-        movem.l %sp@,%d2-%d7/%a2-%a6
-        lea     %sp@(44),%sp
-        rts
 
 | cur_kit -> d0 = the Kit in the current Part's slot (0xff none).
 cur_kit:
@@ -2744,55 +3031,6 @@ load_yes:
         pea     T_LOADED
         jsr     NOTIFY
         addql   #8,%sp
-        rts
-
-| the SAVE KIT row's YES: FUNC held saves now under the Kit's name (quick
-| save), else the name editor first.
-save_yes:
-        movel   MSEL,%d0
-        cmpil   #NUSE,%d0
-        bcc.s   9f
-        movel   %d0,SAVEK
-        pea     KFUNC
-        jsr     PUSHED
-        addql   #4,%sp
-        tstl    %d0
-        beq.s   1f
-        movel   SAVEK,%d0
-        suba.l  %a0,%a0
-        bsr.w   kits_save_current
-        pea     0x30
-        pea     T_SAVED
-        jsr     NOTIFY
-        addql   #8,%sp
-9:      rts
-1:      movel   SAVEK,%d0               | the name to edit: the Kit's, or NEW KIT
-        bsr.w   kit_at
-        lea     NAMEBUF,%a1
-        moveq   #7,%d1
-2:      moveb   %a0@+,%a1@+
-        subql   #1,%d1
-        bpl.s   2b
-        clrb    NAMEBUF+7
-        movel   SAVEK,%d0
-        bsr.w   is_valid
-        tstl    %d0
-        beq.s   3f
-        tstb    NAMEBUF
-        bne.s   4f
-3:      lea     DEFNAME,%a0
-        lea     NAMEBUF,%a1
-        moveq   #7,%d1
-5:      moveb   %a0@+,%a1@+
-        subql   #1,%d1
-        bpl.s   5b
-4:      pea     save_named
-        pea     1
-        pea     NAMEBUF
-        pea     T_KITNAME
-        pea     7
-        jsr     T_OPEN
-        lea     %sp@(20),%sp
         rts
 
 | the name editor's done (confirmed)
@@ -4032,7 +4270,6 @@ T_UNDO:    .asciz  "UNDO KIT"
 T_LOADED:  .asciz  "KIT LOADED"
 T_KRELOAD: .asciz  "KIT RELOADED"
 T_SAVED:   .asciz  "KIT SAVED"
-T_LOADKIT: .asciz  "LOAD KIT"
 T_SAVEKIT: .asciz  "SAVE KIT"
 T_EMPTY:   .asciz  "EMPTY KIT"
 T_NOUNDO:  .asciz  "NO UNDO KIT"
@@ -4060,6 +4297,9 @@ T_RELKIT:  .asciz  "RELOAD KIT"
 T_RENKIT:  .asciz  "RENAME KIT"
 T_RENAMED: .asciz  "KIT RENAMED"
 T_NOKIT:   .asciz  "NO KIT ON PATTERN"
+T_SAVENEW: .asciz  "SAVE AS NEW"
+T_DUPKIT:  .asciz  "DUPLICATE KIT"
+T_DUPED:   .asciz  "KIT DUPLICATED"
 
 | State: .data, as the package loads it at every install.
         .section .data
@@ -4067,11 +4307,11 @@ T_NOKIT:   .asciz  "NO KIT ON PATTERN"
 | ot_sample_memory (hook 52, include/modwerk_events.h): abi 1, the pages,
 | at (the base writes the pages' address here), two reserved longs.
 | ot_part_menu (hook 53, include/modwerk_events.h): abi 2, the parent row,
-| three actions, their rows, choose, the icon, ask.
+| five actions, their rows, choose, the icon, ask.
 kits_part_menu:
-        .long   2, T_KITS, 3, kits_pm_rows, kits_pm_choose, kits_pm_icon, kits_pm_ask
+        .long   2, T_KITS, 5, kits_pm_rows, kits_pm_choose, kits_pm_icon, kits_pm_ask
 kits_pm_rows:
-        .long   T_SAVEKIT, T_RELKIT, T_RENKIT
+        .long   T_SAVEKIT, T_SAVENEW, T_DUPKIT, T_RELKIT, T_RENKIT
 | A chest of drawers, drawn for Kits: 9 rows, bit 18 the leftmost of 19.
 kits_pm_icon:
         .long   0x00000, 0x07ff0, 0x04010, 0x04710, 0x07ff0, 0x04010, 0x04710, 0x07ff0, 0x00000
@@ -4122,8 +4362,8 @@ PUNDO_T:   .long   -1              | bank * 16 + pattern
 PUNDO_SUM: .long   0               | CRC-32 of stock's undo buffer after the snapshot
 SAVEK:     .long   0
 EDIRTY:    .long   0               | kitsedit.work behind the pool
-SYNC_WAIT: .long   0               | ticks the files have been behind, stopped, no message
-SYNC_HUSH: .long   0               | a SYNC job of Kits' own is running: its message is closed
+CUEDOWN:   .long   0               | CUE held, as module_key saw it
+KTAKEN:    .long   0               | bit 0 LEFT, 1 RIGHT: presses taken, so their releases are too
 V3MGEN:    .long   0
 V3MHAVE:   .long   0
 NO_PAGES:  .long   0               | ev_modules_ready ran without a loan
@@ -4148,6 +4388,7 @@ EDK:    .space  NEDIT                   | the edit pool: Kit + 1 per entry, 0 fr
         .align  4
 LBUF:   .space  NKITS*16
 REFD:   .space  32
+KMAP:   .space  256                     | a move's Kit map: old -> new (map_apply)
 REFRESH: .space 64
 V3GEN:  .space  NKITS*4
 V3HAVE: .space  32

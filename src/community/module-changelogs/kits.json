@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.1.3-experimental",
+    "date": "2026-12-21",
+    "changes": [
+      "One Kit list on PART (MKI: FUNC+MIDI), with no title flash; FUNC+PART (MKI: FUNC+BANK in the list) opens the Part Edit window, now on the MKI too.",
+      "SAVE KIT saves into the current Kit at once; SAVE AS NEW names a new Kit, starting from the current name.",
+      "DUPLICATE KIT copies the current Part, unsaved edits included, into a new Kit right after it; the pattern keeps its Kit.",
+      "CUE+LEFT/RIGHT in the list moves a Kit up or down; every pattern keeps playing the same Kit.",
+      "Kits no longer runs SYNC TO CARD by itself: as with stock Parts, save or sync the project before you power off."
+    ]
+  },
+  {
     "version": "0.1.2-experimental",
     "date": "2026-12-19",
     "changes": [

@@ -1,5 +1,24 @@
 # Kits testing
 
+## Kits 0.1.3-experimental (personal build), 15 and 20 December 2026
+
+**What changed.** One Kit list (PART; MKI FUNC+MIDI) with no title flash; FUNC+BANK in it opens the Part Edit window on
+the MKI; SAVE KIT saves at once, SAVE AS NEW, DUPLICATE KIT and CUE+LEFT/RIGHT moves are new; the automatic SYNC TO CARD
+of 0.1.2 is removed (developer's decision, 15 December: stock Parts have none either). `kits_tick` now only shows a
+deferred PART notice. On 20 December the owner's 0.1.2 startup fix (KITS WAITING / LOADING / NO RAM / FILE ERROR, READY
+after staging) was carried over from main's Kits folder.
+
+**Emulator, MKI panel** (ot_emu, base 0.8.6 RAM twin from the offline kit, card tree TESTSET; package SHA-256 prefix
+`eb58a148`, the same screens as the 15 December build): the list opens with no flash; FUNC+BANK opens Part Edit with five
+rows; SAVE KIT shows KIT SAVED; SAVE AS NEW opens the name editor on the current name and saves into Kit 065, which the
+pattern plays; DUPLICATE KIT on 003 made 004 a copy and moved 004 to 005, the status stayed 003; RELOAD KIT shows KIT
+RELOADED; RENAME KIT opens the editor; FUNC+BANK in the name editor cancels; CUE+LEFT/RIGHT swap Kits with the cursor
+and the pattern's status following; LEFT without CUE changes nothing. Reference remapping was read from the screens,
+not from memory peeks.
+
+**Not tested:** any unit; the startup notices with this build (installed before the plan's first press); a moved or
+duplicated Kit after SAVE PROJECT, RELOAD PROJECT and a power cycle; NO EMPTY KIT.
+
 ## Kits 0.1.2-experimental, PART at startup, 19 December 2026
 
 **Reproduction.** The base can announce MODULES LOADED before Kits has read the library.

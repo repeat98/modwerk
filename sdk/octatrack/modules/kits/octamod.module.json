@@ -3,7 +3,7 @@
   "id": "kits",
   "key": "KITS",
   "name": "Kits",
-  "version": "0.1.2-experimental",
+  "version": "0.1.3-experimental",
   "category": "scenes",
   "author": {
     "github": "sambanks",
@@ -67,7 +67,9 @@
       "key:FUNC+STOP@KITS",
       "key:FUNC+PLAY@KITS",
       "key:FUNC+BANK@KITS",
-      "key:LEVEL@KITS"
+      "key:LEVEL@KITS",
+      "key:CUE+LEFT@KITS",
+      "key:CUE+RIGHT@KITS"
     ],
     "limitations": [
       "OS 1.40C on the Modwerk base with the sample-memory loan (ot_sample_memory), over USB only: card firmware cannot include it.",
@@ -75,8 +77,8 @@
       "If PART or FUNC+PART shows KITS WAITING or KITS LOADING after MODULES LOADED, stop playback, wait a moment and try again.",
       "If two patterns share a Kit, use SAVE KIT on the pattern you edited before loading a different Kit on either pattern. Otherwise the first pattern can lose its unsaved sound.",
       "Borrows 331 pages (about 2 MB) of sample memory while installed: about 23 s less of 16-bit mono sample time. If the pool cannot spare them, PART shows KITS NO RAM and opens stock Parts.",
-      "Needs Modwerk base 0.8 or newer: FUNC+PART opens the Part Edit window with SAVE KIT, RELOAD KIT and RENAME KIT in PART's place. Stock's Part Edit rows are left out while Kits is on; while it is off its row is left out and the window is stock's.",
-      "No quick save with FUNC+YES in SAVE KIT: save with YES and the name editor. FUNC+YES in either list does what it does elsewhere.",
+      "Needs Modwerk base 0.8 or newer: FUNC+PART (MKI: FUNC+BANK in the Kit list) opens the Part Edit window with SAVE KIT, SAVE AS NEW, DUPLICATE KIT, RELOAD KIT and RENAME KIT in PART's place. Stock's Part Edit rows are left out while Kits is on; while it is off its row is left out and the window is stock's.",
+      "FUNC+YES in the Kit list does what it does elsewhere: SAVE KIT in the Part Edit window saves at once.",
       "A Kit carries no MIDI scene locks, and a kits.work from an octabam image with MIDI SCENES (version 2) is not read: that project then plays its Parts as stock.",
       "KITS FILE ERROR means Kits refused kits.work and left it untouched. Stock Parts remain available. Back up the whole project folder before saving, reloading or syncing.",
       "Keep Kits installed while you save, reload or copy a project that uses it: without it, kits.work is not saved or reloaded with the project.",
