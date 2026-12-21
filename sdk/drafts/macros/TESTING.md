@@ -18,6 +18,8 @@ Later builds the same night, same unit and base, no other module, driven over US
 - `49260e74`: the numbered squares.
 - `335e75f4`, on an unused bank: FX1 DEC with T7 normal and T8 inverted, +5 gave 69 and 59 from 64, -5 put both back.
 - `7d7577ff`: RIGHT and LEFT change the page, each with its own assignments; page 1's record of the earlier build was read unchanged. No crash, stall or skipped render.
+- `c881395f`: the six help steps drew and moved; YES went through them. While they showed, stopped, the longest frame was 39.6 %, 0 skipped.
+- `5e4c1ed5`: both pages with their page number, a selected knob, help steps 1 and 6, on the screen; assignments unchanged by it.
 - A trial is not removed while the sequencer plays: STOP, then `recover`.
 
 Not tested: a judgement of the sound, a power cycle, the CPU price, other modules.

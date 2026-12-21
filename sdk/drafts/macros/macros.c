@@ -11,6 +11,9 @@
  *     selected: turned            which parameter (SRC, LFO, AMP, FX1, FX2)
  *     selected: T1-T8             a track in, inverted (it moves the other way), out
  *
+ * The first opening shows the help, six steps (YES next, NO skips); YES on the
+ * page shows them again.
+ *
  * It patches no stock code. Values are written with stock's own page-1 writer
  * (0x40054cd8: the Part, the engine and the changed flags), from the UI task.
  * Two pages of six assignments (LEFT, RIGHT), the same for every project, live in battery RAM.
@@ -87,6 +90,9 @@ static uint32_t rd32(uint32_t a)
 /* ... and the inverted tracks: six masks, magic, check */
 #define NI(g)       (0x100f8f40u + 8u * (g))
 #define NI_M        0x49u
+/* the help was seen */
+#define NH          0x100f8f60u
+#define NH_M        0x48u
 
 struct macro { uint8_t param, tracks, inverted; };
 static struct macro mac[PAGES * KNOBS];
@@ -94,6 +100,10 @@ static uint8_t page_;                   /* the page shown, 0 or 1 */
 static struct macro *cur(int k) { return &mac[page_ * KNOBS + (unsigned)k]; }
 static uint8_t loaded, open_, dirty;
 static uint8_t tracks_held, tracks_taken, knobs_taken, scenes, end_taken, arrows_taken;
+#define HELPS       6
+static uint8_t help_;                   /* the help step shown, 1 to HELPS, 0: none */
+static uint8_t help_wait, frame_;       /* its picture moves on every HELP_TICKS */
+#define HELP_TICKS  15
 static uint8_t sel;                     /* the selected knob + 1, 0: none */
 static uint16_t trigs;
 static uint8_t open_part, opens;
@@ -211,7 +221,15 @@ static void set_open(int on)
     if (on) ++opens;
     open_part = PART_IDX;
     sel = 0;
+    help_ = on && !(M8(NH) == NH_M && M8(NH + 1) == (NH_M ^ 0xffu));
     dirty = 1;
+}
+
+static void help_seen(void)
+{
+    help_ = 0;
+    M8(NH) = NH_M;
+    M8(NH + 1) = NH_M ^ 0xffu;
 }
 
 int mc_key(int code, int pressed)
@@ -261,6 +279,7 @@ int mc_key(int code, int pressed)
             return 1;
         }
         if (!open_) return 0;
+        if (help_) { knobs_taken |= b; return 1; }
         uint8_t k = (uint8_t)(code - KEY_PUSH_A + 1);
         sel = sel == k ? 0 : k;
         knobs_taken |= b;
@@ -276,11 +295,13 @@ int mc_key(int code, int pressed)
         }
         if (end_taken & b) return 1;
         if (!open_) return 0;
-        if (sel) { sel = 0; dirty = 1; }    /* first the selection, then the page */
-        else {
-            set_open(0);
-            if (code == KEY_YES) return 0;
-        }
+        if (help_) {
+            if (code == KEY_YES && help_ < HELPS) ++help_, frame_ = 0;
+            else help_seen();
+        } else if (sel) sel = 0;            /* first the selection, then the page */
+        else if (code == KEY_YES) help_ = 1, frame_ = 0;
+        else set_open(0);
+        dirty = 1;
         end_taken |= b;
         return 1;
     }
@@ -293,8 +314,13 @@ int mc_key(int code, int pressed)
         }
         if (arrows_taken & b) return 1;
         if (!open_ || trigs) return 0;      /* a trig held: stock's micro timing */
-        page_ = code == KEY_RIGHT;
-        sel = 0;
+        if (help_) {
+            if (code == KEY_RIGHT ? help_ < HELPS : help_ > 1) help_ += code == KEY_RIGHT ? 1 : -1;
+            frame_ = 0;
+        } else {
+            page_ = code == KEY_RIGHT;
+            sel = 0;
+        }
         dirty = 1;
         arrows_taken |= b;
         return 1;
@@ -309,6 +335,7 @@ int mc_key(int code, int pressed)
 int mc_enc(int knob, int delta)
 {
     if (!open_ || knob < 0 || knob >= KNOBS) return 0;
+    if (help_) return 1;
     if (knobs_taken >> knob & 1) return 1;  /* a slip while it is clicked */
     if (sel == knob + 1) {
         struct macro *m = cur(knob);
@@ -335,6 +362,11 @@ void mc_tick(void *api)
     if (!loaded) load();
     if (open_ && !can_open()) set_open(0);
     if (open_ && open_part != PART_IDX) { open_part = PART_IDX; dirty = 1; }
+    if (help_ && ++help_wait >= HELP_TICKS) {
+        help_wait = 0;
+        frame_ = (uint8_t)((frame_ + 1) % 48);
+        dirty = 1;
+    }
     if (dirty && !WINDOW) {
         dirty = 0;
         redraw();
@@ -391,16 +423,153 @@ static void digit(int x, int y, int n)
 
 static const char pages[5][4] = { "SRC", "LFO", "AMP", "FX1", "FX2" };
 
+/* T1-T8 of a cell: a numbered square in, a number between two lines inverted; out a dot, or its number to tap */
+static void tracks_row(int x, int y, int tracks, int inverted, int on)
+{
+    for (int t = 0; t < 8; ++t) {
+        int tx = x + 5 * t, in = tracks >> t & 1;
+        if (inverted >> t & 1) {
+            box(tx, y + 19, tx + 4, y + 19, 1);
+            box(tx, y + 27, tx + 4, y + 27, 1);
+        } else if (in) box(tx, y + 20, tx + 4, y + 26, 1);
+        if (in || on) digit(tx + 1, y + 21, t);
+        else box(tx + 2, y + 23, tx + 2, y + 23, 1);
+    }
+}
+
+/* small print, three pixels by five a letter: these letters and the space */
+static void small(int x, int y, const char *s)
+{
+    static const char set[] = "ABEGIKPSVY";
+    static const uint8_t letters[10][5] = {
+        { 2, 5, 7, 5, 5 }, { 6, 5, 6, 5, 6 }, { 7, 4, 6, 4, 7 }, { 3, 4, 5, 5, 3 }, { 7, 2, 2, 2, 7 },
+        { 5, 5, 6, 5, 5 }, { 6, 5, 6, 4, 4 }, { 3, 4, 2, 1, 6 }, { 5, 5, 5, 5, 2 }, { 5, 5, 2, 2, 2 } };
+    for (; *s; ++s, x += 4)
+        for (int i = 0; i < 10; ++i)
+            for (int r = 0; r < 5 && set[i] == *s; ++r)
+                for (int c = 0; c < 3; ++c)
+                    if (letters[i][r] >> (2 - c) & 1) box(x + c, y + r, x + c, y + r, 1);
+}
+
+/* ==== the help: a caption and a moving picture a step ======================== */
+static const char captions[HELPS][28] = {
+    "ONE KNOB, MANY TRACKS", "CLICK A KNOB TO SET IT UP", "TURN TO PICK A PARAMETER",
+    "TAP T1-T8 TO PICK TRACKS", "CLICK AGAIN, THEN PLAY IT", "LEFT AND RIGHT FOR 6 MORE" };
+
+static void knob(int cx, int cy, int at)    /* at: 0-7, from low left round to low right */
+{
+    static const int8_t to[8][2] = { { -6, 6 }, { -8, 1 }, { -7, -4 }, { -3, -8 }, { 3, -8 }, { 7, -4 }, { 8, 1 }, { 6, 6 } };
+    for (int x = -12; x <= 12; ++x)
+        for (int y = -12; y <= 12; ++y) {
+            int r = x * x + y * y;
+            if (r <= 150 && r >= 118) box(cx + x, cy + y, cx + x, cy + y, 1);
+        }
+    for (int i = 3; i <= 8; ++i) {
+        int x = cx + to[at][0] * i / 8, y = cy + to[at][1] * i / 8;
+        box(x, y, x + 1, y + 1, 1);
+    }
+}
+
+static void arrow(int x, int y, int dx, int dy)     /* its tip, and where it points */
+{
+    for (int i = 0; i < 5; ++i) box(x - dx * i - (dy ? i : 0), y - dy * i - (dx ? i : 0), x - dx * i + (dy ? i : 0), y - dy * i + (dx ? i : 0), 1);
+}
+
+static void cell(int x, int y, const char *a, const char *b, int tracks, int on)
+{
+    text(x + 1, y + 1, a);
+    text(x + 1, y + 10, b);
+    tracks_row(x, y, tracks, 0, on);
+    if (on) box(x, y, x + 40, y + 28, 2);
+}
+
+/* a knob and the tracks it moves, their values as bars */
+static void fan(int tracks, int inverted, int step)
+{
+    int n = 0;
+    knob(20, 31, step);
+    box(35, 31, 46, 31, 1);
+    box(46, 18, 46, 44, 1);
+    for (int t = 0; t < 8; ++t) {
+        if (!(tracks >> t & 1)) continue;
+        int y = 18 + 13 * n++, inv = inverted >> t & 1, v = 6 * (inv ? 7 - step : step) + 3;
+        box(46, y, 52, y, 1);
+        if (inv) { box(56, y - 4, 60, y - 4, 1); box(56, y + 4, 60, y + 4, 1); }
+        else box(56, y - 3, 60, y + 3, 1);
+        digit(57, y - 2, t);
+        box(66, y, 118, y, 1);
+        box(66, y - 2, 66 + v, y + 2, 1);
+    }
+}
+
+static void draw_help(void)
+{
+    static const char sound[4][9] = { "SRC PTCH", "AMP VOL", "FX1 BASE", "FX2 SEND" };
+    static const char state[3][12] = { "T2 ON", "T2 INVERTED", "T2 OFF" };
+    int f = frame_ & 15, sweep = f < 8 ? f : 15 - f, half = f >> 1 & 1;
+    text(3, 2, captions[help_ - 1]);
+    box(0, 0, 127, 9, 2);
+    if (help_ == 1) { fan(0x07, 0, sweep); small(80, 49, "BY VIBSEEK"); }
+    else if (help_ == 5) fan(0x07, 0x02, sweep);
+    else if (help_ == 2) {
+        int down = (f >> 2) & 1;
+        knob(26, 36, 3);
+        arrow(26, down ? 22 : 18, 0, 1);
+        cell(70, 18, down ? "FX1 BASE" : "A", down ? "TAP T1-8" : "EMPTY", 0, down);
+    } else if (help_ == 3) {
+        int n = f >> 2;
+        knob(26, 32, 2 * n + 1);
+        arrow(46, 32, 1, 0);
+        arrow(6, 32, -1, 0);
+        cell(70, 18, sound[n], "TAP T1-8", 0, 1);
+    } else if (help_ == 4) {
+        int n = frame_ % 12 / 4, tap = frame_ % 4 == 0;
+        for (int t = 0; t < 8; ++t) {       /* the track keys */
+            int x = 9 + 14 * t;
+            box(x, 14, x + 11, 25, 1);
+            if (t != 1 || !tap) box(x + 1, 15, x + 10, 24, 0);
+            digit(x + 5, 18, t);
+        }
+        tracks_row(18, 13, n == 2 ? 1 : 3, n == 1 ? 2 : 0, 0);
+        text(66, 33, state[n]);
+    } else {
+        for (int g = 0; g < 2; ++g) {       /* two pages of six knobs */
+            int x = 24 + 42 * g;
+            box(x, 17, x + 37, 46, 1);
+            if (g != half) box(x + 1, 18, x + 36, 45, 0);
+            digit(x + 17, 48, g);
+            for (int k = 0; k < 6; ++k) {
+                int kx = x + 6 + 10 * (k % 3), ky = 22 + 13 * (k / 3);
+                box(kx, ky, kx + 5, ky + 6, 2);
+                box(kx + 2, ky + 1, kx + 3, ky + 3, 2);
+            }
+        }
+        arrow(8, 32, -1, 0);
+        arrow(119, 32, 1, 0);
+    }
+    text(3, 55, "NO SKIP");
+    text(help_ == HELPS ? 88 : 93, 55, help_ == HELPS ? "YES START" : "YES NEXT");
+    for (int i = 0; i < HELPS; ++i)         /* where in the help */
+        if (i + 1 == help_) box(46 + 6 * i, 57, 49 + 6 * i, 60, 1);
+        else box(47 + 6 * i, 58, 48 + 6 * i, 59, 1);
+}
+
 void mc_draw(uint8_t *frame)
 {
     if (!open_) return;
     fb = frame;
     box(0, 0, 127, 63, 0);
-    for (int i = 0; i < 128; ++i)           /* between the rows: the half of the shown page solid, the other dotted */
-        if (i / 64 == page_ ? i != 63 && i != 64 : i % 4 == 2) box(i, 31, i, 31, 1);
+    if (help_) {
+        draw_help();
+        return;
+    }
+    for (int i = 0; i < 128; ++i)       /* between the rows: PAGE 1 or 2, its half solid, the other dotted */
+        if ((i < 49 || i > 78) && (i / 64 == page_ || i % 4 == 2)) box(i, 31, i, 31, 1);
+    small(52, 29, "PAGE");
+    digit(72, 29, page_);
     for (int k = 0; k < KNOBS; ++k) {
         const struct macro *m = cur(k);
-        int x = 1 + 43 * (k % 3), y = 1 + 32 * (k / 3), param = m->param, t, found = 0;
+        int x = 1 + 43 * (k % 3), y = 34 * (k / 3), param = m->param, t, found = 0;
         struct cell c;
         char s[32];
         for (t = 0; t < 8 && !found; ++t)   /* the first chosen track that has it */
@@ -410,7 +579,6 @@ void mc_draw(uint8_t *frame)
             s[0] = (char)('A' + k);
             s[1] = 0;
             text(x + 1, y + 1, s);
-            text(x + 18, y + 1, page_ ? "P2" : "P1");
             text(x + 1, y + 10, "EMPTY");
         } else {
             text(x + 1, y + 1, pages[param / 6]);
@@ -432,15 +600,7 @@ void mc_draw(uint8_t *frame)
             } else
                 text(x + 1, y + 10, "---");
         }
-        for (t = 0; t < 8; ++t) {           /* T1-T8: a numbered square in, a number between two lines inverted; out a dot, or its number to tap */
-            int tx = x + 5 * t, in = m->tracks >> t & 1;
-            if (m->inverted >> t & 1) {
-                box(tx, y + 19, tx + 4, y + 19, 1);
-                box(tx, y + 27, tx + 4, y + 27, 1);
-            } else if (in) box(tx, y + 20, tx + 4, y + 26, 1);
-            if (in || on) digit(tx + 1, y + 21, t);
-            else box(tx + 2, y + 23, tx + 2, y + 23, 1);
-        }
+        tracks_row(x, y, m->tracks, m->inverted, on);
         if (on) box(x, y, x + 40, y + 28, 2);
     }
 }

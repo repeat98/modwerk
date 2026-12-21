@@ -14,11 +14,14 @@ Two pages of six macros. Each knob, A to F, changes one parameter on the audio t
 | Turn the selected knob | chooses its parameter |
 | T1-T8 with a knob selected | first tap adds the track, the second inverts it (it moves the other way), the third removes it |
 | RIGHT, LEFT | page 2, page 1: six more macros |
+| YES with none selected | shows the help again |
 | NO with none selected | closes the page |
 
-A page key (SRC, AMP, LFO, FX1, FX2) closes it and opens that page. YES, UP, DOWN, a menu or MIDI mode close it too. The trig keys and transport work as usual.
+A page key (SRC, AMP, LFO, FX1, FX2) closes it and opens that page. UP, DOWN, a menu or MIDI mode close it too. The trig keys and transport work as usual.
 
-The page is the same from every track, and each knob has its own tracks: A can be T1's filter, B T3's volume. A cell shows the page and parameter, its value on the first chosen track, and the eight tracks: a numbered square is in, a number between two lines is inverted, a dot is out. `EMPTY` has no track yet. The line across the middle is solid on the left for page 1, on the right for page 2.
+The page is the same from every track, and each knob has its own tracks: A can be T1's filter, B T3's volume. A cell shows the page and parameter, its value on the first chosen track, and the eight tracks: a numbered square is in, a number between two lines is inverted, a dot is out. `EMPTY` has no track yet. The middle of the screen names the page.
+
+The first time you open it, six short animated steps show how it works: YES or RIGHT for the next, LEFT back, NO to skip.
 
 ## Good to know
 

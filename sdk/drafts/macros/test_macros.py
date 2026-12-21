@@ -33,7 +33,16 @@ int main(void){
   /* closed: everything is stock's */
   assert(!mc_enc(0,1)); assert(!mc_key(0x38,1)); assert(!mc_key(0x38,0)); assert(!mc_key(0x32,1)); assert(!mc_key(0x32,0));
   frame[1]=0xaa; mc_draw(frame); assert(frame[1]==0xaa&&!texts);
-  toggle(); mc_tick(0); assert(redraws==1);
+  /* the first opening: the help, which changes nothing */
+  toggle(); assert(help_==1); mc_draw(frame); assert(texts==3); assert(mc_enc(0,5)&&!writes); assert(mc_key(0x38,1)&&mc_key(0x38,0)&&!sel); tap(0x21); assert(!page_&&help_==2); tap(0x34); tap(0x34); assert(help_==1);
+  { int r=redraws; for(int i=0;i<60;i++) mc_tick(0); assert(redraws-r>=3&&redraws-r<=5); }
+  assert(!mc_key(0x22,1)&&!open_); toggle(); assert(help_==1);              /* left early: shown again */
+  assert(mc_key(0x31,1)&&mc_key(0x31,1)&&mc_key(0x31,0)&&help_==2&&open_);
+  for(int h=1;h<=HELPS;h++) for(int i=0;i<48;i++){ help_=(uint8_t)h; frame_=(uint8_t)i; frame[1024]=0x77; mc_draw(frame); assert(frame[1024]==0x77); }
+  assert(mc_key(0x31,1)&&mc_key(0x31,0)&&!help_&&open_);
+  assert(mc_key(0x31,1)&&mc_key(0x31,0)&&help_==1); assert(mc_key(0x32,1)&&mc_key(0x32,0)&&!help_&&open_); tap(0x32); assert(!open_);
+  mc_tick(0); redraws=notrk=0; memset(frame,0,sizeof frame);
+  toggle(); assert(!help_); mc_tick(0); assert(redraws==1);
   frame[1024]=frame[1025]=0x77; mc_draw(frame); assert(notrk==6); assert(frame[1024]==0x77&&frame[1025]==0x77);
   assert(mc_enc(0,5)&&!writes);                     /* no track chosen */
   /* click knob A, choose T1 T2 T3, click again */
@@ -68,7 +77,6 @@ int main(void){
   assert(open_); assert(mc_key(0x32,1)&&mc_key(0x32,0)&&!open_);
   assert(!mc_key(0x21,1)&&!mc_key(0x21,0)&&!page_);
   toggle(); assert(open_); toggle(); assert(!open_);
-  toggle(); assert(!mc_key(0x31,1)&&!mc_key(0x31,0)&&!open_);
   toggle(); assert(!mc_key(0x22,1)&&!open_); mc_key(0x22,0);
   toggle(); w32(0x460d175cu,5); mc_tick(0); assert(!open_); int r=redraws; mc_tick(0); assert(redraws==r); w32(0x460d175cu,0); mc_tick(0); assert(redraws==r+1);
   w32(0x80000012u,1); mc_key(0x10,1); assert(!mc_key(0x38,1)); mc_key(0x38,0); mc_key(0x10,0); w32(0x80000012u,0);
