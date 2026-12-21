@@ -568,14 +568,12 @@ describe('sending a module', () => {
     unit.refusal = 5; unit.saving = true // the last Keep's save is still pending: minutes, not a moment
     await link.installModules('PREVIEW VOL', one)
     expect(link.getState().notice?.text).toMatch(/still saving your last change to its card.*Press STOP.*Saved and checked/)
-    // Busy with no save pending, then with the flags unreadable: the power-cycle advice either way.
-    const advice = /^The Octatrack answered that it’s busy, so nothing changed\. Waiting doesn’t clear this: save your project, switch the Octatrack off and on, then sync again\./
     unit.saving = false; unit.status = true
     await link.installModules('PREVIEW VOL', one)
-    expect(link.getState().notice?.text).toMatch(advice)
+    expect(link.getState().notice?.text).toMatch(/no pending card save.*If it stays busy.*save your project.*switch the Octatrack off and on/)
     unit.status = false
     await link.installModules('PREVIEW VOL', one)
-    expect(link.getState().notice?.text).toMatch(advice)
+    expect(link.getState().notice?.text).toMatch(/couldn’t check whether it’s saving to the card/)
   })
   it('offers the card file from the second sync in a row that stops while sending, until one is refused or kept', async () => {
     const unit = fakeUnit(), base = fakeSession(unit)

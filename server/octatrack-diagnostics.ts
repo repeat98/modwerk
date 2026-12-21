@@ -109,7 +109,9 @@ export function validateDiagnostic(value: unknown): OctatrackDiagnostic {
     return value as unknown as OctatrackDiagnostic
   }
   const readingKeys = ['state','failed','modules','dsp','intact','ran','cpu','tracks1to4','tracks5to8','frameGap','saved','savedCount','live','culprit','refusal']
-  const valid = object(value) && fields(value, ['id','event','phase','base','active','error','result','refusal','busy','reading','restore','modules','packages','buildKind','live','reason','log','area','kind','step','usb','upload','frames','client','failure','reconnect','machine','set'])
+  const valid = object(value) && fields(value, ['id','event','phase','base','active','error','result','refusal','busy','cardWrite','reading','restore','modules','packages','buildKind','live','reason','log','area','kind','step','usb','upload','frames','client','failure','reconnect','machine','set'])
+    && (!('cardWrite' in value) || value.event === 'sync_failed' && value.error === 'device' && value.refusal === 5
+      && (value.result === 'rejected' || value.result === 'backend') && ['pending', 'failed', 'idle', 'unknown'].some(state => state === value.cardWrite))
     // Another machine's log names it, carries its set identity instead of the Octatrack's hashes, and nothing else.
     && (!('machine' in value) || value.event === 'device_log' && value.phase === 'ready' && DIAGNOSTIC_LOG_MACHINES.some(machine => machine === value.machine) && ['base','active','error','result','refusal','busy','frames'].every(key => !(key in value)))
     && (!('set' in value) || 'machine' in value && object(value.set) && exactly(value.set, 'bytes,crc') && uint(value.set.crc) && uint(value.set.bytes))
