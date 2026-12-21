@@ -228,31 +228,62 @@ function initialExpandedFolders(scan: CardScanResult): Set<string> {
   return expanded
 }
 
-function NewFolderForm({
-  activeFolder,
+function NewFolderDialog({
+  initialParent,
+  folders,
   busy,
   onCreate,
   onCancel,
 }: {
-  activeFolder: string
+  initialParent: string
+  folders: string[]
   busy: boolean
-  onCreate: (name: string) => void
+  onCreate: (name: string, parent: string) => void
   onCancel: () => void
 }) {
+  const dialog = useRef<HTMLDialogElement>(null)
   const [name, setName] = useState('')
+  const [parent, setParent] = useState(initialParent)
+
+  useEffect(() => {
+    const element = dialog.current
+    const previousFocus = document.activeElement
+    if (element && !element.open) element.showModal()
+    return () => { if (previousFocus instanceof HTMLElement) previousFocus.focus({ preventScroll: true }) }
+  }, [])
+
   return (
-    <form
-      className="samples-new-folder"
-      onSubmit={event => {
-        event.preventDefault()
-        const trimmed = name.trim()
-        if (!trimmed) return
-        onCreate(trimmed)
-        setName('')
-      }}
+    <dialog
+      ref={dialog}
+      className="app-dialog samples-new-folder-dialog"
+      aria-labelledby="new-folder-title"
+      onCancel={event => { event.preventDefault(); if (!busy) onCancel() }}
     >
-      <label htmlFor="new-folder-input">New folder inside <code>{activeFolder || '/'}</code></label>
-      <div className="samples-inline-row">
+      <form
+        onSubmit={event => {
+          event.preventDefault()
+          const trimmed = name.trim()
+          if (!trimmed || busy) return
+          onCreate(trimmed, parent)
+        }}
+      >
+        <div className="section-title">
+          <h2 id="new-folder-title">New folder</h2>
+          <button type="button" className="icon-button" aria-label="Close" disabled={busy} onClick={onCancel}><Icon name="close" size={18}/></button>
+        </div>
+        <label htmlFor="new-folder-parent">Inside</label>
+        <select
+          id="new-folder-parent"
+          value={parent}
+          disabled={busy}
+          onChange={event => setParent(event.target.value)}
+        >
+          <option value="">/ (card root)</option>
+          {folders.map(folder => (
+            <option key={folder} value={folder}>{folder}</option>
+          ))}
+        </select>
+        <label htmlFor="new-folder-input">Folder name</label>
         <input
           id="new-folder-input"
           type="text"
@@ -262,10 +293,104 @@ function NewFolderForm({
           autoFocus
           onChange={event => setName(event.target.value)}
         />
-        <button type="submit" className="button button-primary" disabled={busy || !name.trim()}>Create</button>
-        <button type="button" className="button button-quiet" onClick={onCancel}>Cancel</button>
+        <p className="samples-new-folder-preview">Creates <code>{parent ? `${parent}/` : '/'}{name.trim() || '…'}</code></p>
+        <div className="samples-actions">
+          <button type="submit" className="button button-primary" disabled={busy || !name.trim()}>Create</button>
+          <button type="button" className="button button-quiet" disabled={busy} onClick={onCancel}>Cancel</button>
+        </div>
+      </form>
+    </dialog>
+  )
+}
+
+function DeleteFolderDialog({
+  folder,
+  sampleCount,
+  referencedCount,
+  busy,
+  onDelete,
+  onCancel,
+}: {
+  folder: string
+  sampleCount: number
+  referencedCount: number
+  busy: boolean
+  onDelete: () => void
+  onCancel: () => void
+}) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const [typed, setTyped] = useState('')
+  const [copied, setCopied] = useState(false)
+  const matches = typed === folder
+
+  useEffect(() => {
+    const element = dialog.current
+    const previousFocus = document.activeElement
+    if (element && !element.open) element.showModal()
+    return () => { if (previousFocus instanceof HTMLElement) previousFocus.focus({ preventScroll: true }) }
+  }, [])
+
+  return (
+    <dialog
+      ref={dialog}
+      className="app-dialog samples-delete-folder-dialog"
+      aria-labelledby="delete-folder-title"
+      onCancel={event => { event.preventDefault(); if (!busy) onCancel() }}
+    >
+    <form
+      className="samples-delete-guard"
+      onSubmit={event => {
+        event.preventDefault()
+        if (matches && !busy) onDelete()
+      }}
+    >
+      <div className="section-title">
+        <h2 id="delete-folder-title">Delete folder?</h2>
+        <button type="button" className="icon-button" aria-label="Close" disabled={busy} onClick={onCancel}><Icon name="close" size={18}/></button>
+      </div>
+      <p className="samples-delete-summary">
+        <code>{folder}</code>
+        {sampleCount > 0
+          ? <> and the {sampleCount} sample{sampleCount === 1 ? '' : 's'} inside will be removed from the card.</>
+          : <> will be removed from the card.</>}
+      </p>
+      {referencedCount > 0 && (
+        <p className="samples-warn-inline">
+          Warning: {referencedCount} sample{referencedCount === 1 ? '' : 's'} inside {referencedCount === 1 ? 'is' : 'are'} used by projects on this card.
+        </p>
+      )}
+      <label htmlFor="delete-folder-confirm">
+        This can’t be undone. To confirm, type or paste the folder name:{' '}
+        <code>{folder}</code>{' '}
+        <button
+          type="button"
+          className="button button-quiet samples-copy-name"
+          onClick={() => {
+            void navigator.clipboard?.writeText(folder).then(() => setCopied(true), () => setCopied(false))
+          }}
+        >{copied ? 'Copied' : 'Copy name'}</button>
+      </label>
+      <div className="samples-inline-row">
+        <input
+          id="delete-folder-confirm"
+          type="text"
+          autoComplete="off"
+          spellCheck={false}
+          placeholder={folder}
+          value={typed}
+          disabled={busy}
+          autoFocus
+          onChange={event => setTyped(event.target.value)}
+        />
+      </div>
+      <div className="samples-actions">
+        <button type="submit" className="button button-primary samples-danger-confirm" disabled={busy || !matches}>
+          Delete folder
+        </button>
+        <button type="button" className="button button-quiet" disabled={busy} onClick={onCancel}>Cancel</button>
       </div>
     </form>
+    </dialog>
   )
 }
 
@@ -279,6 +404,7 @@ const CardTreeBranch = memo(function CardTreeBranch({
   expandAll,
   busy,
   onToggleFolder,
+  onAddSubfolder,
   onSelectSample,
   onTogglePlay,
   onSampleDragStart,
@@ -295,6 +421,7 @@ const CardTreeBranch = memo(function CardTreeBranch({
   expandAll: boolean
   busy: boolean
   onToggleFolder: (folder: string) => void
+  onAddSubfolder: (folder: string) => void
   onSelectSample: (sample: CardSample) => void
   onTogglePlay: (sample: CardSample) => void
   onSampleDragStart: (event: DragEvent, sample: CardSample) => void
@@ -309,6 +436,7 @@ const CardTreeBranch = memo(function CardTreeBranch({
       return (
         <li key={child.path}>
           <div className="samples-folder-group">
+            <div className="samples-folder-line">
             <button
               type="button"
               className={`samples-folder-row${activeFolder === child.path ? ' is-active' : ''}${dropFolder === child.path ? ' is-drop-target' : ''}`}
@@ -324,6 +452,15 @@ const CardTreeBranch = memo(function CardTreeBranch({
               </span>
               <small>{total > 0 ? `${total}` : ''}</small>
             </button>
+            <button
+              type="button"
+              className="samples-folder-add"
+              title={`New folder inside ${child.name}`}
+              aria-label={`New folder inside ${child.name}`}
+              disabled={busy}
+              onClick={() => onAddSubfolder(child.path)}
+            >+</button>
+            </div>
             {isOpen && (
               <CardTreeBranch
                 node={child}
@@ -335,6 +472,7 @@ const CardTreeBranch = memo(function CardTreeBranch({
                 expandAll={expandAll}
                 busy={busy}
                 onToggleFolder={onToggleFolder}
+                onAddSubfolder={onAddSubfolder}
                 onSelectSample={onSelectSample}
                 onTogglePlay={onTogglePlay}
                 onSampleDragStart={onSampleDragStart}
@@ -631,7 +769,7 @@ export function OctatrackSamples({ active = true }: { active?: boolean }) {
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
   const [confirm, setConfirm] = useState<PendingConfirm | null>(null)
-  const [newFolderOpen, setNewFolderOpen] = useState(false)
+  const [newFolderParent, setNewFolderParent] = useState<string | null>(null)
   const [expandedFolders, setExpandedFolders] = useState<Set<string>>(() => new Set())
   const [dropFolder, setDropFolder] = useState<string | null>(null)
   const [dropZoneActive, setDropZoneActive] = useState(false)
@@ -894,7 +1032,7 @@ export function OctatrackSamples({ active = true }: { active?: boolean }) {
     setSelectedCardPath(undefined)
     setActiveFolder('')
     setConfirm(null)
-    setNewFolderOpen(false)
+    setNewFolderParent(null)
     setError('')
     setNotice('CF card closed in Modwerk. Eject the Octatrack drive in your OS before pressing NO on the unit.')
   }
@@ -1076,13 +1214,13 @@ export function OctatrackSamples({ active = true }: { active?: boolean }) {
     }
   }
 
-  async function executeCreateFolder(folderName: string) {
+  async function executeCreateFolder(folderName: string, parentFolder: string) {
     if (!cardRoot || !folderName.trim()) return
     mutationEpochRef.current++
     setBusy(true)
     setError('')
     try {
-      const created = await createFolderOnCard(cardRoot, activeFolder, folderName.trim())
+      const created = await createFolderOnCard(cardRoot, parentFolder, folderName.trim())
       setScan(prev => prev ? patchCardScan(prev, { folders: [...prev.folders, created] }) : prev)
       setExpandedFolders(prev => {
         const next = new Set(prev)
@@ -1094,7 +1232,7 @@ export function OctatrackSamples({ active = true }: { active?: boolean }) {
         return next
       })
       setActiveFolder(created)
-      setNewFolderOpen(false)
+      setNewFolderParent(null)
       setNotice(`Created folder ${created}.`)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Couldn’t create folder.')
@@ -1157,6 +1295,10 @@ export function OctatrackSamples({ active = true }: { active?: boolean }) {
     const referencedCount = samples.filter(sample => sample.references.length > 0).length
     setConfirm({ kind: 'bulk-convert', samples, scopeLabel, referencedCount })
   }
+
+  const handleAddSubfolder = useCallback((folder: string) => {
+    setNewFolderParent(folder)
+  }, [])
 
   const handleToggleFolder = useCallback((folder: string) => {
     setActiveFolder(folder)
@@ -1383,7 +1525,7 @@ export function OctatrackSamples({ active = true }: { active?: boolean }) {
             <button type="button" className="button button-quiet" disabled={busy || syncing} onClick={() => void refreshCard(cardRoot, undefined, undefined, scan)}>
               <Icon name="restore" size={15} />{syncing ? 'Syncing…' : 'Refresh'}
             </button>
-            <button type="button" className="button button-quiet" disabled={busy} onClick={() => setNewFolderOpen(open => !open)}>
+            <button type="button" className="button button-quiet" disabled={busy} onClick={() => setNewFolderParent(activeFolder)}>
               <Icon name="plus" size={15} />New folder
             </button>
             <button type="button" className="button button-quiet" disabled={busy} onClick={disconnectCard}>
@@ -1460,12 +1602,13 @@ export function OctatrackSamples({ active = true }: { active?: boolean }) {
           </div>
         )}
 
-        {newFolderOpen && (
-          <NewFolderForm
-            activeFolder={activeFolder}
+        {newFolderParent !== null && (
+          <NewFolderDialog
+            initialParent={newFolderParent}
+            folders={scan?.folders ?? []}
             busy={busy}
-            onCreate={name => void executeCreateFolder(name)}
-            onCancel={() => setNewFolderOpen(false)}
+            onCreate={(name, parent) => void executeCreateFolder(name, parent)}
+            onCancel={() => setNewFolderParent(null)}
           />
         )}
 
@@ -1536,7 +1679,19 @@ export function OctatrackSamples({ active = true }: { active?: boolean }) {
           </div>
         )}
 
-        {confirm && (confirm.kind === 'bulk-convert' || confirm.kind === 'delete-folder' || (confirm.sample.path !== selectedCardPath)) && (
+        {confirm?.kind === 'delete-folder' && (
+          <DeleteFolderDialog
+            key={confirm.folder}
+            folder={confirm.folder}
+            sampleCount={confirm.sampleCount}
+            referencedCount={confirm.referencedCount}
+            busy={busy}
+            onDelete={() => void executeDeleteFolder(confirm.folder)}
+            onCancel={() => setConfirm(null)}
+          />
+        )}
+
+        {confirm && (confirm.kind === 'bulk-convert' || (confirm.kind !== 'delete-folder' && confirm.sample.path !== selectedCardPath)) && (
           <div className="samples-confirm" role="alertdialog" aria-label="Confirm card change">
             {confirm.kind === 'bulk-convert' && (
               <>
@@ -1610,25 +1765,6 @@ export function OctatrackSamples({ active = true }: { active?: boolean }) {
                 </div>
               </>
             )}
-            {confirm.kind === 'delete-folder' && (
-              <>
-                <p>
-                  <strong>Delete folder {confirm.folder}?</strong>
-                  {confirm.sampleCount > 0 && <> Contains {confirm.sampleCount} sample{confirm.sampleCount === 1 ? '' : 's'}.</>}
-                  {confirm.referencedCount > 0 && (
-                    <span className="samples-warn-inline">
-                      {' '}Warning: {confirm.referencedCount} sample{confirm.referencedCount === 1 ? '' : 's'} inside {confirm.referencedCount === 1 ? 'is' : 'are'} used by projects on this card.
-                    </span>
-                  )}
-                </p>
-                <div className="samples-actions">
-                  <button type="button" className="button button-primary samples-danger-confirm" disabled={busy} onClick={() => void executeDeleteFolder(confirm.folder)}>
-                    Delete folder
-                  </button>
-                  <button type="button" className="button button-quiet" disabled={busy} onClick={() => setConfirm(null)}>Cancel</button>
-                </div>
-              </>
-            )}
           </div>
         )}
 
@@ -1686,6 +1822,7 @@ export function OctatrackSamples({ active = true }: { active?: boolean }) {
                 expandAll={isFiltering}
                 busy={busy}
                 onToggleFolder={handleToggleFolder}
+                onAddSubfolder={handleAddSubfolder}
                 onSelectSample={handleSelectCardSample}
                 onTogglePlay={handleToggleCardPlay}
                 onSampleDragStart={handleSampleDragStart}
