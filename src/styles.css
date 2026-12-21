@@ -2156,7 +2156,8 @@ h1 { font-size: var(--text-xl); }
 
   /* Bottom sheets: the menu and the machine chooser. */
   .mobile-menu-scrim, .sheet-scrim { position: fixed; inset: 0; z-index: 60; background: #0009; touch-action: none; }
-  .mobile-menu-panel, .library-machine-menu, .library-filter-sheet { position: fixed; z-index: 61; top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: min(80dvh, 640px); overflow-y: auto; overscroll-behavior: contain; padding: 0 10px calc(12px + env(safe-area-inset-bottom)); border: 1px solid var(--control-border); border-bottom: 0; border-radius: 18px 18px 0 0; background: var(--surface-raised); box-shadow: var(--shadow-popover); animation: sheet-in .22s ease-out; }
+  /* .machine-menu.library-machine-menu: devices.css loads later with the lazy workspace, and its equally specific dropdown rule would win. */
+  .mobile-menu-panel, .machine-menu.library-machine-menu, .library-filter-sheet { position: fixed; z-index: 61; top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: min(80dvh, 640px); overflow-y: auto; overscroll-behavior: contain; padding: 0 10px calc(12px + env(safe-area-inset-bottom)); border: 1px solid var(--control-border); border-bottom: 0; border-radius: 18px 18px 0 0; background: var(--surface-raised); box-shadow: var(--shadow-popover); animation: sheet-in .22s ease-out; }
   .sheet-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 12px; margin-bottom: 4px; padding: 20px 4px 4px 14px; background: var(--surface-raised); }
   .sheet-head strong { flex: 1; font-size: 15px; font-weight: 600; color: var(--text); }
   .sheet-handle { position: absolute; top: 8px; left: 50%; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: var(--control-border); }
