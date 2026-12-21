@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 2,
+  "id": "macros",
+  "key": "MACROS",
+  "name": "Macros",
+  "version": "0.1.0-experimental",
+  "category": "scenes",
+  "author": {
+    "github": "aleksanderfourfloor",
+    "credits": [
+      "aleksanderfourfloor"
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "MACROS",
+    "family": "Macros",
+    "summary": "Turn one parameter on several tracks at once, twelve of them on two pages.",
+    "overview": "Macros adds a page on which knobs A-F each control a parameter you choose, on the audio tracks you choose. One knob can move the filter of T1-T4 while the next moves the volume of T5, without changing track or page. Tracks keep their differences: each moves by the same amount from where it is.",
+    "highlights": [
+      "Twelve macros on two pages (LEFT, RIGHT): any SRC, LFO, AMP, FX1 or FX2 parameter",
+      "Each macro moves any of the eight audio tracks",
+      "The assignments are remembered through a power cycle"
+    ],
+    "usage": [
+      "On a parameter page, hold a TRACK key and press a knob to open the page. NO closes it.",
+      "Click a knob to select it, turn it to choose its parameter and press T1-T8 to add or remove tracks. Click it again when done.",
+      "Let go and turn the knob: the parameter moves on every chosen track."
+    ]
+  },
+  "controls": [
+    {
+      "name": "A-F",
+      "default": 0,
+      "count": 128,
+      "doc": "On the Macros page: turn to change the parameter on every chosen track. Click to select the knob, then turn to choose the parameter and press T1-T8 to choose tracks; click again when done.",
+      "labels": null
+    }
+  ],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "Audio tracks",
+    "conflicts": [],
+    "uiClaims": [
+      "key:TRACK+PUSHA",
+      "key:TRACK+PUSHB",
+      "key:TRACK+PUSHC",
+      "key:TRACK+PUSHD",
+      "key:TRACK+PUSHE",
+      "key:TRACK+PUSHF"
+    ],
+    "limitations": [
+      "OS 1.40C, MKII only: the page is opened by pressing a knob, and the MKI has no knob presses.",
+      "Not run on a unit yet.",
+      "Audio tracks only. SETUP page parameters are not included.",
+      "The assignments are shared by every project and Part. The values they change belong to the Part, as with stock knobs.",
+      "A macro names a knob position: on tracks with different machines or effects the same position can be a different parameter.",
+      "A track that reaches the end of its range stops there, so its distance to the others changes.",
+      "The page makes no parameter or scene locks: with a scene key held, or a trig held in TRACKS mode, a turn does nothing."
+    ],
+    "effectId": null
+  },
+  "resources": {
+    "recorded": "Not measured",
+    "storage": {
+      "label": "Storage",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "CPU / DSP load",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Host test only (test_macros.py). Not run in the emulator or on a unit.",
+    "hardwareStatus": "untested",
+    "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
+    "gates": [
+      "Worst-case cycles under parameter modulation and maximum load",
+      "Exact memory region and maximum-instance totals",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ]
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Original source by aleksanderfourfloor. Stock code is referenced by address only. No firmware, extracted routine or table is included."
+  },
+  "media": [],
+  "access": {
+    "location": "Any SRC, LFO, AMP, FX1 or FX2 page of an audio track",
+    "steps": [
+      "Hold a TRACK key and press a knob (A-F): the Macros page opens.",
+      "Click a knob, press T1-T8 to choose its tracks and turn it to choose its parameter; click it again.",
+      "Turn the knob. NO, or TRACK + a knob press, closes the page."
+    ],
+    "screenshots": []
+  }
+}

@@ -5,9 +5,11 @@
  "ranges": [
   {"from": "0x100f85a0", "to": "0x100f85e8", "owner": "kits", "what": "'KCS1': which Kit each of the 64 Part slots holds, and a sum that starts from the project's id"},
   {"from": "0x100f85e8", "to": "0x100f85f0", "owner": "track-trig-mode", "what": "each audio track's own trig mode, one byte a track (0 none, 1 CHROMATIC, 2 SLOTS, 3 SLICES)"},
+  {"from": "0x100f85f0", "to": "0x100f8600", "owner": "macros", "what": "'M1': the parameter and tracks of each of the six macros, and a check"},
   {"from": "0x100f8600", "to": "0x100f8f06", "owner": "playmodes", "what": "'PMNV': each pattern's play mode, 256 rows of 9 bytes and a 16-bit sum"},
   {"from": "0x100f8f10", "to": "0x100f8f24", "owner": "songbook", "what": "'ASB1': which book of arrangements the 8 slots hold, whether a backup of book 1 exists, whether that book was read only in part, whether a setlist plays from slots 7 and 8, a fingerprint of the slots, the serial of the copy that wrote it last, and its last eight project events"},
   {"from": "0x100f8f30", "to": "0x100f8f32", "owner": "output-matrix", "what": "matrix.s MET_REC: PHONES VOLUME (CONTROL > METRONOME) and the value ^ 0xa5, one word"},
+  {"from": "0x100f8f40", "to": "0x100f8f60", "owner": "macros", "what": "the inverted tracks of both pages' macros, 'I' and a check a page, then page 2's 'M1' record"},
   {"from": "0x100f9000", "to": "0x100f9044", "owner": "base", "what": "settings.c's 'MWS1': the choice kept for each of eight module settings (PROJ > MODWERK > SETTINGS), by the hash of its label"},
   {"from": "0x100f9044", "to": "0x100f91c8", "owner": "base", "what": "setting_presets.h MWP1 stores panel overrides for up to 32 imported module presets"},
   {"from": "0x100f91c8", "to": "0x100f91e8", "owner": "base", "what": "diag.c's 'MWFS': the 32 bytes on the frozen code's stack at 5 s of a UI freeze, under MWFZ's magic, read into the FREEZE_PC incident"},
