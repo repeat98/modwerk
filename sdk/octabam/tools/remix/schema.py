@@ -198,7 +198,11 @@ class Param:
         raw: stock's 3-4 position switch 0x40046c28, say (drawn on an FX
         page as a horizontal switch, MKII 14 Dec 2026), where CHORUS.TAPS'
         five-tick dial stops a 4-value select at two o'clock."""
-        return (self.formatter is Formatter.STEPPED and self.widget_word is not None
+        # An integer word only: the package builder carries named (unit,symbol)
+        # pointers for stock-DSP modules alone, so a named widget elsewhere
+        # would quietly fall back to the tick widget in its package.
+        return (self.formatter is Formatter.STEPPED and isinstance(self.widget_word,int)
+                and not isinstance(self.widget_word,bool)
                 and self.formatter_word is None and self.word_12a is None)
 
     def __post_init__(self):

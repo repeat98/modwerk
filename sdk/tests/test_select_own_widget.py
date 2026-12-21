@@ -39,6 +39,11 @@ class SelectOwnWidget(unittest.TestCase):
         with self.assertRaises(ValueError):
             select(formatter=Formatter.WIDE_STEPPED, widget_word=SW4)
 
+    def test_a_named_widget_is_refused_beside_a_formatter(self):
+        # The package builder carries named widgets only for stock-DSP modules.
+        with self.assertRaises(ValueError):
+            select(formatter=Formatter.STEPPED, widget_word=('core', 'some_widget'))
+
 
 if __name__ == '__main__':
     unittest.main()
