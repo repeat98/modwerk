@@ -295,7 +295,8 @@ int main(void)
     check("the open list is drawn again with the new book's names, once", list_draws == 1 && (as_tick(0), list_draws == 1));
     check("a book never visited starts on arrangement 1", chosen == 0);
     msg_up = 1; as_tick(0);
-    check("the job's NOW SAFE TO EJECT! is closed as it opens", msg_up == 0 && closes == 1);
+    check("the module's job (stock's job 15) shows no box, so a message up after it is left alone", msg_up == 1 && closes == 0);
+    msg_up = 0;
     msg_up = 1; as_tick(0);
     check("only that one: a later message stays", msg_up == 1);
     msg_up = 0;
@@ -1260,13 +1261,13 @@ int main(void)
       tap(NO); }
 
     check("stock's CHAIN ARR. %d text (and its shared %d) was never written", shared_writes == 0);
-    /* A setlist restarted from another song while one plays: that job's NOW SAFE TO EJECT! is closed too (the
-     * developer's MKI, 24 November 2026) */
+    /* A setlist restarted from another song while one plays: its job shows no box, and a message up after it stays
+     * (0.2.4: stock's job 15 instead of SYNC TO CARD's, whose NOW SAFE TO EJECT! was closed; MKI, 24 November 2026) */
     { uint32_t y = yes_handler; yes_handler = 0; change_window = 0x46c7d384u; as_tick(0); tap(YES); job(); change_window = 0; yes_handler = y; as_tick(0); }
     as_setlists_open(); tap(UP); tap(UP); tap(YES); job(); for (int i = 0; i < 300; ++i) as_tick(0);   /* from song 1 */
     as_setlists_open(); tap(DOWN); tap(YES);          /* again, from song 2 */
     { int c0 = closes; job(); msg_up = 1; for (int i = 0; i < 5; ++i) as_tick(0);
-      check("restarting a playing setlist from another song: its NOW SAFE TO EJECT! closed", closes == c0 + 1); msg_up = 0; }
+      check("restarting a playing setlist from another song: a message up after its job stays", closes == c0); msg_up = 0; }
 
     /* A project left in a setlist on a book other than 1: the load's return switches the book and starts the setlist
      * in one card job (the developer's MKI, 24 November 2026: a second job after the book was back) */

@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { MODULES } from '../catalog/modules'
+import { CpuLabel } from './OctatrackCpu'
 import { lastInventory, sameModules, SAVED_BY_ANOTHER_BASE, type Inventory } from '../config/inventory'
 import { syncHistory, type SyncRecord } from '../config/octatrack-progress'
 import type { Configuration } from '../config/workspace'
 import type { DiagnosticReading } from '../community/octatrack-diagnostics-contract'
+import { CARD_SET } from '../engine/elekloader/card-write'
 import type { OctatrackLink, UnitHealth } from '../engine/elekloader/octatrack-link'
 import { SELFTEST_FAILURES, selftestFaults } from '../engine/elekloader/selftest'
 import { useOctatrackLink } from '../hooks/useOctatrackLink'
@@ -15,19 +17,20 @@ import { SupportActions } from './SupportActions'
 import { MissingNote, type ProjectNeeds } from './OctatrackUpdate'
 
 const modules = (n: number) => n + (n === 1 ? ' module' : ' modules')
-const BUSY = ['sending', 'testing', 'trial', 'finishing']
+const BUSY = ['sending', 'testing', 'finishing']
 const percent = (value: number) => (value / 10).toFixed(0) + '%'
 const when = (at: string) => new Date(at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
-const OUTCOME: Record<SyncRecord['outcome'], [string, string]> = { kept: ['Kept', 'on'], undone: ['Undone', 'off'], failed: ['Failed', 'leaving'] }
+const OUTCOME: Record<SyncRecord['outcome'], [string, string]> = { kept: ['Saved', 'on'], undone: ['Previous set restored', 'off'], failed: ['Failed', 'leaving'] }
 
 /** What the card holds, from the self-test record (modset.c: 7 saved and read back, 1 restored at startup, 6 some refused
  * at startup, 10 some left out and 11 all held because the last start crashed or froze while loading them, 3 the skip key held,
- * 5 damaged, 8 and 9 save failed, 4 another base's, 2 nothing saved). After a partial restore, a base with the RESTORE
+ * 5 damaged, 8 save failed, 9 too large, 4 another base's, 2 nothing saved). After a partial restore, a base with the RESTORE
  * request names each module left out and why; an older one keeps the plain line. */
 function cardLine(health: UnitHealth, restore?: RestoreReport): { text: string; led: string; left?: ReturnType<typeof leftOutAtStartup> } {
   if (health.card === 'pending') return { text: 'Waiting to save. Press STOP and leave the Octatrack switched on.', led: 'load' }
-  if (health.card === 'failed') return { text: 'Saving failed. The Octatrack will try again when stopped.', led: 'leaving' }
+  if (health.card === 'failed' || health.saved === CARD_SET.saveFailed) return { text: 'Saving failed. Press STOP and leave the Octatrack on while it retries.', led: 'leaving' }
   if (health.card === 'unknown') return { text: 'Card save unconfirmed. Press STOP before switching off.', led: 'leaving' }
+  if (health.saved === 0) return { text: 'Checking the saved modules at startup…', led: 'load' }
   const left = (health.saved === 6 || health.saved === 10) && restore ? leftOutAtStartup(restore, MODULES) : undefined
   if (left) return { text: `Not all loaded at startup · ${health.live} of ${modules(restore!.count)} running. Sync your modules to put the rest back.`, led: 'leaving', left }
   return health.saved === 7 ? { text: `Saved and checked · ${modules(health.savedCount)}`, led: 'on' } : health.saved === 1 ? { text: `Restored at startup · ${modules(health.savedCount)}`, led: 'on' }
@@ -36,8 +39,9 @@ function cardLine(health: UnitHealth, restore?: RestoreReport): { text: string; 
     : health.saved === 11 ? { text: 'Held at startup: the last start crashed or froze while loading your modules. They load at the next start.', led: 'leaving' }
     : health.saved === 3 ? { text: 'Skipped at startup (PROJ or FUNC held). The saved modules load at the next start.', led: 'off' }
     : health.saved === 5 ? { text: 'The saved modules couldn’t be read, so none loaded. Sync your modules again.', led: 'leaving' }
-    : health.saved === 8 || health.saved === 9 ? { text: 'Saving failed. The modules run until you switch the Octatrack off.', led: 'leaving' }
-    : health.saved === SAVED_BY_ANOTHER_BASE ? { text: 'Saved by another base, so not loaded. Sync your modules again.', led: 'leaving' } : { text: 'Nothing saved on it yet', led: 'off' }
+    : health.saved === CARD_SET.tooBig ? { text: 'The last set was too large to save. Sync fewer modules.', led: 'leaving' }
+    : health.saved === SAVED_BY_ANOTHER_BASE ? { text: 'Saved by another base, so not loaded. Sync your modules again.', led: 'leaving' }
+    : health.saved === 2 ? { text: 'Nothing saved on it yet', led: 'off' } : { text: 'Card status unknown', led: 'off' }
 }
 /** The last self-test in words: its result and the first reason it failed. */
 function selftestLine(health: DiagnosticReading) {
@@ -60,7 +64,8 @@ export function OctatrackOverview({ link, inventory, sets, needs, health, active
   // A self-test started here (a sync's own stress test shows in its dialog); why it couldn’t run, when it couldn’t.
   const testing = status === 'testing' && !state.module, [why, setWhy] = useState<string | null>(null)
   const last = connected || busy ? undefined : lastInventory()
-  const unitIds = connected ? inventory?.moduleIds : last?.moduleIds
+  const restoring = connected && health?.saved === 0
+  const unitIds = connected ? restoring && !inventory?.moduleIds.length ? undefined : inventory?.moduleIds : last?.moduleIds
   const onUnit = sets.find(set => set.moduleIds.length > 0 && !!unitIds && sameModules(set.moduleIds, unitIds))
   const history = active ? syncHistory() : []
   const restore = useRestoreOutcomes(connected ? link : null, health)
@@ -91,7 +96,7 @@ export function OctatrackOverview({ link, inventory, sets, needs, health, active
           {onUnit ? <button type="button" className="text-button" onClick={() => onOpen(onUnit.id)}>= {onUnit.name}</button>
             : connected && !!inventory?.moduleIds.length && <button type="button" className="text-button" onClick={onSaveUnit}>Save as a module set</button>}</div>
         {unitIds?.length ? <ul className="hub-unit-modules">{unitIds.map(id => { const module = MODULES.find(item => item.id === id)
-          return <li key={id}><span className={'unit-led is-' + (connected ? 'on' : 'off')} aria-hidden="true" /><strong>{module?.name ?? id}</strong><small>{module?.detail ?? 'Not in the library'}</small></li> })}</ul>
+          return <li key={id}><span className={'unit-led is-' + (connected ? 'on' : 'off')} aria-hidden="true" /><strong>{module?.name ?? id}</strong><small><CpuLabel id={id}/>{module?.detail ?? 'Not in the library'}</small></li> })}</ul>
           : <p className="hub-empty">{unitIds ? 'No modules on it.' : connected ? 'Reading what’s on it…' : 'Connect your Octatrack to see what’s on it.'}</p>}
       </section>
       <section className="hub-cell hub-cell-history" aria-labelledby="hub-history-title">

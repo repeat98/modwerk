@@ -5,8 +5,8 @@ import { pageContentHtml, pageMetadataHtml, escapeHtml } from './page-html.ts'
 import { homeContent } from './seo-content.ts'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { HiatusLetter } from '../src/components/HiatusLetter.tsx'
-import { HIATUS_DESCRIPTION, HIATUS_TITLE, PAUSE_MESSAGE } from '../src/config/hiatus.ts'
+import { HiatusStatement } from '../src/components/HiatusStatement.tsx'
+import { FIRMWARE_PAUSED, HIATUS_DESCRIPTION, HIATUS_TITLE } from '../src/config/hiatus.ts'
 import { HOME_DESCRIPTION, HOME_TITLE } from '../src/site-metadata.ts'
 import { isModulePaused } from '../src/catalog/availability.ts'
 import { moduleIdFromSlug } from '../src/catalog/module-links.ts'
@@ -57,9 +57,25 @@ export function seo(hiatus = false): Plugin {
       // The titles are already escaped text from the public thread page generator.
       const forum = discussions.size ? '<h2>Community discussions</h2><ul>' + [...discussions].slice(0, 30).map(([url, title]) => `<li><a href="${escapeHtml(url)}">${title}</a></li>`).join('') + '</ul>' : ''
       const content = hiatus
-        ? '<h1>' + escapeHtml(HIATUS_TITLE) + '</h1><p>' + escapeHtml(PAUSE_MESSAGE) + '</p>' + renderToStaticMarkup(createElement(HiatusLetter))
+        ? renderToStaticMarkup(createElement(HiatusStatement, { firmwarePaused: FIRMWARE_PAUSED }))
         : homeContent(appUrl) + forum
       index.source = pageContentHtml(home, content)
+      // Direct links need the workspace as soon as the entry script runs. Use each page's
+      // existing <base> and the same hashed files and CORS mode as Vite's lazy import.
+      const workspace = Object.values(bundle).find(file => file.type === 'chunk' && file.facadeModuleId?.replaceAll('\\', '/').endsWith('/src/Workspace.tsx'))
+      if (workspace?.type === 'chunk') {
+        const catalogs = Object.keys(bundle).filter(name => /^assets\/(?:module-documents|machine-modules|module-changelogs)-[\w-]+\.json$/.test(name))
+        const hints = [
+          `<link rel="modulepreload" crossorigin href="${escapeHtml(workspace.fileName)}" data-catalogs="${escapeHtml(catalogs.join(' '))}">`,
+          ...Array.from(workspace.viteMetadata?.importedCss ?? [], css => `<link rel="preload" as="style" crossorigin href="${escapeHtml(css)}">`),
+        ].join('\n    ')
+        for (const page of Object.values(bundle)) {
+          if (page.type !== 'asset' || !page.fileName.endsWith('.html')) continue
+          // The root also serves the note and recovery tabs. Leave their hints inert until needed.
+          const links = hiatus && page.fileName === 'index.html' ? `<template id="workspace-preload">${hints}</template>` : hints
+          page.source = String(page.source).replace(/<script\b[^>]*src="[^"]*app-startup\.js"/, match => links + '\n    ' + match)
+        }
+      }
       this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: sitemapXml([String(index.source), ...pages], appUrl) })
       // public/robots.txt holds the crawler policy; emitting this asset replaces the copied file, so keep its rules.
       this.emitFile({ type: 'asset', fileName: 'robots.txt', source: robotsTxt(appUrl) })

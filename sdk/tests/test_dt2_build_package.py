@@ -4,6 +4,7 @@ import importlib.util
 import json
 import pathlib
 import shutil
+import subprocess
 import tempfile
 import unittest
 
@@ -25,6 +26,40 @@ def module(tmp, **fields):
 
 
 class BuildPackage(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("cc") or shutil.which("gcc"), "no host C compiler")
+    def test_tick_reads_the_live_view_controller(self):
+        # The loader passes its API word. A SETTINGS panel needs the current view controller
+        # on the very next tick, even if the package has not seen a draw yet.
+        with tempfile.TemporaryDirectory() as tmp:
+            src = pathlib.Path(tmp) / "tick.c"
+            program = pathlib.Path(tmp) / "tick"
+            src.write_text('#include <assert.h>\n#include <stdint.h>\n' + tool.ADAPTERS["ev_tick"][1].replace("FN", "panel_tick") + """
+static unsigned char brains[2][128], *active;
+static unsigned calls;
+uintptr_t fw_brain(void) { return (uintptr_t)active; }
+void panel_tick(void *ctrl) {
+    assert(active && ctrl == active + 0x40);
+    ((unsigned char *)ctrl)[0x20] = 1;
+    ++calls;
+}
+int main(void) {
+    unsigned api = 0;
+    module_tick(&api);
+    assert(calls == 0);
+    for (unsigned i = 0; i < 2; ++i) {
+        active = brains[i];
+        module_tick(&api);
+        assert(calls == i + 1 && active[0x40 + 0x20] == 1);
+    }
+    return 0;
+}
+""")
+            build = subprocess.run([shutil.which("cc") or shutil.which("gcc"), "-std=c99", "-Wall", "-Wextra",
+                                    "-Werror", "-I", str(tool.DT2 / "include"), str(src), "-o", str(program)],
+                                   capture_output=True, text=True)
+            self.assertEqual(build.returncode, 0, build.stderr)
+            subprocess.run([program], check=True)
+
     def test_the_recipe_is_the_flashed_builds(self):
         with tempfile.TemporaryDirectory() as tmp:
             sources, defines, symbols, subscribe = tool.recipe(module(tmp), "1.17")
@@ -55,7 +90,7 @@ class BuildPackage(unittest.TestCase):
     def test_the_site_s_packages_are_what_their_sources_build(self):
         # The site syncs these (scripts/digitakt-ii-module-packages.py): a module change without a new package, or a
         # package by hand, fails here.
-        import subprocess, sys
+        import sys
         result = subprocess.run([sys.executable, "-B", str(APP / "scripts/digitakt-ii-module-packages.py"), "--check"],
                                 capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)

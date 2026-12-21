@@ -1,21 +1,21 @@
 {
   "schema": 1,
   "module": "lfo-view",
-  "version": "0.1.0-experimental",
-  "sourceSha256": "0f716ddb169c6f52ea7ec51379a977ceeae085b3c9a46cae1632cba30a9be182",
+  "version": "0.1.1-experimental",
+  "sourceSha256": "edbb68b7e83160de2ad2f2e3f55628e9b9c0d70d8f1efa259d34f4e24ec8a41c",
   "kind": "coldfire",
   "trigger": "key",
   "cycles": {
     "unit": "cycles/event",
     "static": null,
-    "measured": 175400,
+    "measured": 160843,
     "budget": 26600000,
-    "method": "Executed instructions between the base's call sites and their returns, read with ot_emu's watch/hits (octabam f7d72906, Modwerk's adapted build, --interactive --dsp --dsp-rt --frame, pace on, MKII panel, no card) on the development twin a726d533 of base 0.8.6 (MAIN SHA-256 00b8e72d…), package d7ce0cb7 in a USB trial, LFO VIEW ON, track 1 with all three LFOs on PTCH (the widest dial, 1.2.3), 11 December 2026. Sites: key 0x40061dc8 to 0x40061dce, encoder 0x40061e00 to 0x40061e06, UI tick 0x40061e94 to 0x40061e9a, screen draw 0x40013cae to 0x40013cb4. The dearest call of every run: a UI tick while playing during the stress run, 175,400. Key presses: the YES jump in LFO SETUP 148,413 to 149,155 (stock's page change included), a page key while latched up to 86,894, DOWN or UP held about 3,000. Encoder: DOWN + knob A, the LFO depth written through stock's page-1 writer, 68,957 (stock's own knob turn there, without the module: 26,413). Screen draw with the dials: 15,609 to 20,904, 33,003 at most while playing (407 without the module). UI tick otherwise: median about 2,000, at most 122,987 stopped (119,441 without the module). Every count includes the stock code and interrupts that ran inside the call. Instructions, not cycles: the dearest is under 1 % of the budget."
+    "method": "Executed instructions between the base's call sites and their returns, read with ot_emu's watch/hits (octabam f7d72906, Modwerk's adapted build, --interactive --dsp --dsp-rt --frame, pace on, MKII panel, no card) on the development twin a726d533 of base 0.8.6 (MAIN SHA-256 00b8e72d…), package a0aab6dd in a USB trial, LFO VIEW ON, track 1 with all three LFOs on PTCH (the widest dial, 1.2.3), 17 December 2026. Sites: key 0x40061dc8 to 0x40061dce, encoder 0x40061e00 to 0x40061e06, UI tick 0x40061e94 to 0x40061e9a, screen draw 0x40013cae to 0x40013cb4. The dearest call of every run: a UI tick while playing during the stress run, 160,843. Key presses: the YES jump in LFO SETUP 148,348 to 150,890 (stock's page change included), a page key while latched up to 86,728, UP or DOWN up to 1,395. Encoder: UP or DOWN + knob A, written through stock's page-1 writer, 68,941 to 68,957. Screen draw with the dials: 14,788 to 22,887. UI tick otherwise: median about 2,000, at most 127,722. Every count includes the stock code and interrupts that ran inside the call. Instructions, not cycles: the dearest is under 1 % of the budget."
   },
   "stress": {
     "events": 20,
     "playing": true,
     "hangs": 0,
-    "method": "ot_emu, the same build, package and trial: with Part 1 playing, the YES jump (FUNC + LFO, then YES) ten times; STOP, PLAY and a change to Part 2 (PART held, RIGHT); ten more YES jumps; STOP. The trial's tick count rose throughout (34,334 to 35,914), the slot stayed running, ui read part 2 at the end, and the trial rolled back with no crash, stall, freeze or skipped track logged."
+    "method": "ot_emu, the same build, package and trial: with Part 1 playing, the YES jump (FUNC + LFO, then YES) ten times; STOP, PLAY and a change to Part 2; ten more YES jumps; STOP. The trial's tick count rose throughout (73,094 to 80,330), the slot stayed running, ui read part 2 at the end, and the trial rolled back with no crash, stall, freeze or skipped track logged."
   }
 }

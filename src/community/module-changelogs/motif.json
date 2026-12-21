@@ -1,0 +1,12 @@
+[
+  {
+    "version": "0.1.3-experimental",
+    "date": "2026-12-20",
+    "changes": [
+      "Double-tap SRC on a MIDI track and choose Motif to write an editable phrase.",
+      "Try 16 styles, change the route through the notes and vary later repeats.",
+      "See pitches, velocities and the playing step between the encoder values.",
+      "Confirm once before replacing notes. A hand edit brings the question back."
+    ]
+  }
+]

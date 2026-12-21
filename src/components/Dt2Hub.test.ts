@@ -87,8 +87,11 @@ describe('your Digitakt II', () => {
     expect(card.getAttribute('href')).toBe('#digitakt-ii/set')
     expect(card.textContent).toContain('2 modules on it')
     expect(card.textContent).toContain('On your Digitakt II')
-    expect(container.querySelector('a.instrument-action')?.getAttribute('href')).toBe('#digitakt-ii/set')
-    expect(container.querySelector('a.instrument-action')?.textContent).toBe('Chord Arp update')
+    expect(card.querySelector('.instrument-editing em')?.textContent).toBe('Editing · 1 update')
+    expect(card.getAttribute('aria-label')).toContain('1 update')
+    expect(container.querySelector('.instrument-action')).toBeNull()
+    await act(() => root.render(createElement(Dt2SidebarItem, { link: fake(ready()), set: { ...live, moduleIds: ['track-names'] }, current: false, onInstall() {} })))
+    expect(container.querySelector('.instrument-updates')).toBeNull()
   })
 })
 

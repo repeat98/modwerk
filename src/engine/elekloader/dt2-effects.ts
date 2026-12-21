@@ -4,7 +4,7 @@
 // scripts/dt2-effects.mjs compiles sdk/effects/ into such a part when the base is built; this file places what the
 // part needs and composes the part into a render plan beside the machines' (composeDt2MachineBuild), so the website and
 // scripts/link-image.mjs make the same image from the same base package.
-import { FX_START, FX_END, FX_L1, FX_L1_END, FX_TAGS, FX_WIDE, fxSlot } from '../elektron/dt2-fx-slots.ts'
+import { FX_DEV_TAGS, FX_START, FX_END, FX_L1, FX_L1_END, FX_TAGS, FX_WIDE, fxSlot } from '../elektron/dt2-fx-slots.ts'
 import { DT2_L1_FREE, DT2_SEND_CHANNEL, DT2_SENDS, planDt2Inserts, type Dt2InsertEffect, type Dt2RenderPlan } from '../elektron/dt2-sharc.ts'
 
 /** Where the insert effects live on the sound chip (byte addresses). L2 from 0x20020000 to 0x200c0000 is free of stock's
@@ -82,7 +82,7 @@ export type Dt2InsertPartEffect = { tag: string; c: number; init?: number; state
  * writes, so the receiver matches it: 1 the first ("FX", six pairs), 2 the one with the timing record ("FY", five
  * pairs, words 14 and 15; Dt2InsertOptions.timing). */
 export type Dt2InsertPart = {
-  version: 1 | 2 | 3
+  version: 1 | 2 | 3 | 4
   sends: boolean
   allocations: { address: number; bytes: Uint8Array; code: boolean }[]
   effects: (Dt2InsertPartEffect | null)[]
@@ -97,11 +97,12 @@ const byteAddress = (pc: number) => 0x20000000 + (pc - 0xb80000) * 2
 export function readDt2InsertPart(name: string, document: unknown): Dt2InsertPart | null {
   const part = (document as { build?: { dt2_inserts?: unknown } } | null)?.build?.dt2_inserts as Record<string, unknown> | undefined
   if (part === undefined) return null
-  if (part?.version === 3) {
-    if (part.sends !== true || JSON.stringify(part.slots) !== JSON.stringify(FX_TAGS) ||
+  if (part?.version === 3 || part?.version === 4) {
+    const tags = part.version === 4 ? FX_DEV_TAGS : FX_TAGS
+    if (part.sends !== true || JSON.stringify(part.slots) !== JSON.stringify(tags) ||
         Object.keys(part).some(key => !['version', 'slots', 'sends'].includes(key))) throw new Error(name + ': unsupported insert effects part (FX package layout)')
     // Reserve all slots, including absent effects. No engine bytes are in the base.
-    return { version: 3, sends: true, allocations: [], effects: [],
+    return { version: part.version, sends: true, allocations: [], effects: [],
       state: [{ address: FX_START, bytes: FX_END - FX_START }, { address: FX_L1, bytes: FX_L1_END - FX_L1 }] }
   }
   if (!part || (part.version !== 1 && part.version !== 2) || typeof part.sends !== 'boolean' || !Array.isArray(part.allocations) || !Array.isArray(part.effects) ||
@@ -137,15 +138,16 @@ const inside = (r: { start: number; end: number }, from: number, to: number) => 
  * receiver goes to the base's (planDt2MachineParts). Every range is checked against its place in DT2_INSERT_SHARC: the
  * dispatcher's code and data, the effects' code and statics, their state in L1's free tail or in L2's state range, and
  * no two overlapping. */
-export async function planDt2InsertPart(sharc: Uint8Array, part: Dt2InsertPart): Promise<Dt2RenderPlan> {
+export async function planDt2InsertPart(sharc: Uint8Array, part: Dt2InsertPart, usbMachines = false): Promise<Dt2RenderPlan> {
   const S = DT2_INSERT_SHARC
-  if (part.version === 3) {
-    const slots = FX_TAGS.map((_, i) => {
-      const { c, init, state, capacity, sendOnly } = fxSlot(i)
+  if (part.version === 3 || part.version === 4) {
+    const extended = part.version === 4
+    const slots = (extended ? FX_DEV_TAGS : FX_TAGS).map((_, i) => {
+      const { c, init, state, capacity, sendOnly } = fxSlot(i, extended)
       return { c, init, state, stateBytes: sendOnly || i === FX_WIDE ? 0 : capacity }
     })
     const plan = await planDt2Inserts(sharc, S.dispatcher, S.dispatcherData, slots,
-      { stack: { ...S.stack }, sends: true, timing: true, packages: true })
+      { stack: { ...S.stack }, sends: true, timing: true, packages: true, usbMachines })
     if (plan.allocations[0].bytes.length > S.dispatcherData - S.dispatcher || plan.allocations[1].bytes.length > FX_START - S.dispatcherData)
       throw new Error('The FX package receiver outgrew its reserved range')
     return plan

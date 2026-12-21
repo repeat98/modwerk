@@ -9,11 +9,8 @@
   "author": {
     "github": "repeat98",
     "credits": [
-      "TUNED COMB by Bryan T, contributed to octabam (Sam Banks' SDK), from the Octatrack module sdk/octatrack/modules/tuned-comb; C port for SHARC devices by Modwerk under the same licence.",
       "Bryan T (bryantysinger): TUNED COMB's design, Faust prototype, DSP56300 code, float reference, tables, declaration, render gate and hardware testing, contributed to octabam (pull request 1299, merged 30 November 2026).",
-      "Sam Banks: the octabam SDK, schema and render harness the module is written against.",
-      "Modwerk: the port (no SLOTS setting, live on FX1 and FX2; octabam's FUNC stops left out), README, TESTING.md, octamod.module.json and thumbnail.",
-      "Modwerk (repeat98) · Digitakt II port"
+      "Sam Banks: the octabam SDK, schema and render harness the module is written against."
     ],
     "contributors": [
       {
@@ -246,7 +243,7 @@
   "license": {
     "spdx": "MIT",
     "file": "LICENSE",
-    "declaration": "TUNED COMB by Bryan T, contributed to octabam (Sam Banks' SDK), from the Octatrack module sdk/octatrack/modules/tuned-comb; C port for SHARC devices by Modwerk under the same licence."
+    "declaration": "TUNED COMB by Bryan T, contributed to octabam (Sam Banks' SDK), from the Octatrack module sdk/octatrack/modules/tuned-comb."
   },
   "media": [
     {

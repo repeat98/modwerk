@@ -2,6 +2,36 @@
 
 Record what you ran, on which build and which unit, and what you saw. "Not tested" is a valid answer.
 
+## 0.1.1-experimental: UP/DOWN only when pressed first (17 December 2026)
+
+The author found that with LFO View and Play Modes both installed, Play Modes' TRACK + UP/DOWN did nothing: LFO View took UP/DOWN unless FUNC or a trig was held. 0.1.1 takes them only when no other key is down. Package SHA-256 `a0aab6dd18cbe66bfb4dd2e137a1b3bcaf005f9de8ee0abaddb396f7eb9a194b` (4,908 bytes of code and data, 104 of bss, no stock-code sites), built as below. The sections after this one are about 0.1.0's package `d7ce0cb7`.
+
+- Host gate: `python3 -B sdk/octatrack/modules/lfo-view/verify.py`, 65 passed, 0 failed. New: TRACK 1, TRACK 8, CUE, REC or TEMPO held, then UP or DOWN, left alone through repeats and release and taken again after; UP first, then TRACK; TRACK + DOWN while latched, the latch stays; FUNC + UP while latched ends it; a key held while the setting goes from OFF to ON.
+- ot_emu, not hardware evidence: twin `a726d533`, LFO VIEW ON, T1's SRC page, a watch on stock's UP/DOWN handler `0x400491a0`, the site Play Modes hooks. Play Modes itself was not installed: a trial of both as one set was refused on this twin (reason not found).
+
+| Gesture | 0.1.0 reaches the handler | 0.1.1 reaches the handler |
+| --- | --- | --- |
+| DOWN held alone + knob A | no | no |
+| TRACK 1 held + DOWN, + UP | no | yes |
+| CUE held + DOWN | no | yes |
+| UP tapped (latch, then unlatch) | no | no |
+| Latched, TRACK 1 held + DOWN | no | yes |
+
+- Cost in ot_emu, measured again (`evidence/performance.json`): the dearest call 160,843 instructions, a UI tick while playing; 20 YES jumps while playing without a hang. UP or DOWN costs up to 1,395.
+- On the unit, the author's test: Octatrack MKII, OS 1.40C, flashed base `e05aee5b` (0.8.7) with 23 kept modules, Play Modes `be4ff75a` among them. Package `a0aab6dd` in a 240 s RAM trial, rolled back, 17 December 2026. Asked whether TRACK + UP/DOWN and LFO View's own controls both worked as expected, the author reported: "Both worked". The steps given also covered TRACK + DOWN while latched; the report does not name it separately. The unit logged no fault and one note, the CPU at 90 % or more for 1 s; its log holds such peaks from before the trial too, without LFO View installed. All 23 modules were live afterwards.
+- On the unit, the agent's tests, 17 December 2026, package `a0aab6dd` on development twin `a726d533` of base 0.8.6 (RAM boot), bank H, H01, Part 1. `npm run test:procedure -- lfo-view --package … --no-emulator --scene 'H01, Part 1, stopped'`, 308 s: steps 1 to 4 and 6 to 10 passed, step 5 not run. Self-test passed, longest frame 396 µs; soak 2,400 operations with 300 pattern changes; at rest frame interrupt +0.1, CPU meter +0.7; Part 1 working = saved at the end. The stored setting was ON.
+- By hand in RAM trials, LFO VIEW ON: the SETTINGS row and its ON; the dials on SRC (PTCH, LFO 3) and FX2 (BASE, LFO 1); DOWN + knob, +10 and -10, and +48 and -48, Part 1 byte for byte the same after; TRACK 1 + DOWN, and the same after a tap on UP; the YES jump from LFO 1 to FX2 BASE. Each trial rolled back with nothing logged. Screens only: the latch itself and the trig LEDs can't be read over USB.
+- Before those, some screens were driven after their trial had ended: `device-send.py` waits behind a running trial unless this checkout holds the unit (`npm run unit -- hold`). They are not counted here. Keys sent blind in PROJ also reached SAVE CUR BANK, and bank H of the scratch project was very probably saved to the card.
+- A twin of 0.8.7 (`0d9702df`) started in ot_emu but hung on the unit after its RAM boot (blank or frozen screen, no USB); a power cycle brought the flashed base back. Cause not known.
+
+| Edge case | Why this change makes it a risk | How run | Result |
+| --- | --- | --- | --- |
+| TRACK + UP/DOWN beside Play Modes | The reported conflict | Author's trial beside Play Modes | reported as working |
+| TRACK + UP/DOWN while latched | The latch took every UP/DOWN | Host gate, ot_emu; a step of the author's trial | passed in the first two; not reported separately on the unit |
+| UP or DOWN first, then another key | Must stay LFO View's | Host gate | passed there; not tested on the unit |
+| The other key let go before UP/DOWN | The release must go where the press went | Host gate | passed there; not tested on the unit |
+| A release another module takes | Its key would count as held until pressed and let go again | Not run | not tested |
+
 ## Host gate
 
 `python3 -B sdk/drafts/lfo-view/verify.py`, 10 December 2026, on the draft's first commit: 49 passed, 0 failed. It compiles `lfo_view.c` for the host (`LV_HOST`) against a model of the OS 1.40C memory it reads and stubs of the stock routines it calls. It covers the SETTINGS record and OFF; the dial on a modulated knob only; the dotted outline at depth 0; no dial past PMTR 29, in another trig mode or in MIDI mode; UP/DOWN + knob through the page-1 writer, clamped; trigs 11-13; LED repaint only on change; tap latch; letting go off the page; FUNC + UP, MIDI, a window and a held trig staying stock's; another trig mode while held; OFF while latched; the YES jump. It proves logic only, not the drawing on a real screen.
@@ -109,7 +139,7 @@ Not done: project save and reload with it ON.
 
 ## Screenshots
 
-`media/ot-setting-on.png`, `ot-src-dial.png` and `ot-yes-jump.png`: the unit's LCD read over USB (`device-send.py png:`), 11 December 2026, package `d7ce0cb7` in a 120 s trial on twin `a726d533` (MAIN SHA-256 `00b8e72d…`), rolled back with nothing logged, Part 1 on H01 reloaded after. Plan and hashes in `media/capture.json`.
+`media/ot-setting-on.png`, `ot-src-dial.png` and `ot-yes-jump.png`: the unit's LCD read over USB (`device-send.py png:`), 17 December 2026, package `a0aab6dd` in RAM trials on twin `a726d533` (MAIN SHA-256 `00b8e72d…`), rolled back with nothing logged. The animations are 0.1.0's, package `d7ce0cb7`, 11 December 2026. Plan and hashes in `media/capture.json`.
 
 ## Emulator
 

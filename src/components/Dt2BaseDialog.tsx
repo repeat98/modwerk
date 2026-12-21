@@ -238,7 +238,7 @@ export function Dt2BaseDialog({ link, update, hostedBase, diagnosticsStep, onSte
   const buildAction = source === 'host' ? 'Getting the base…' : ready ? 'Building the base…'
     : firmware.hostedLoading ? 'Getting the OS…' : checking ? 'Checking…' : 'Continue'
   const confirmLine = state.status === 'unsupported' ? 'This browser can’t use MIDI, so it can’t check the unit. Open this page in Chrome or Edge on a computer.'
-    : awaitingModules ? 'The base is installed. Waiting for your kept modules and effects to finish loading…'
+    : awaitingModules ? 'The base is installed. Waiting for your saved modules and effects to finish loading…'
     : differentSet ? 'The base is running, but the installed modules differ from the saved list. Check the modules on the unit before syncing.'
     : current && changed && restore === 'incomplete' ? 'The new base is running. ' +
       (state.identity?.dt2RestoreMessage ?? 'The unit did not restore every module. Restart without holding SETTINGS, then check again.')
@@ -261,7 +261,7 @@ export function Dt2BaseDialog({ link, update, hostedBase, diagnosticsStep, onSte
     {stage === 'prepare' && <>
       <p id="base-install-intro" className="base-install-intro">{update && previous && previous !== 'stock'
         ? <>{localInstall ? <>Update to local build {localInstall.version}.</> : previous === expected && previousBuild === 'compatible'
-          ? <>Update base {DT2_BASE_VERSION} for a single progress bar across the whole set.</>
+          ? <>Update to base {DT2_BASE_VERSION} to choose your startup animation.</>
           : previous === expected && previousBuild === 'replace' ? <>Update to a different build of base {DT2_BASE_VERSION}. The version number stays the same.</>
           : previous === expected ? <>Reinstall base {DT2_BASE_VERSION}.</> : <>Base {version(previous)} → {DT2_BASE_VERSION}.</>} Leave your effects assigned. After restart, Modwerk checks your installed modules and their on/off settings.</>
         : <>Base {DT2_BASE_VERSION} lets you sync modules over USB. Your projects and samples stay on your Digitakt II.</>}</p>
@@ -297,6 +297,10 @@ export function Dt2BaseDialog({ link, update, hostedBase, diagnosticsStep, onSte
         <h3 id="base-stage-title" data-stage-title tabIndex={-1}>{ready ? 'Build the base' : 'The OS it builds from'}</h3>
         <DigiFirmwarePanel name={name} releases={device.firmware?.releases ?? []} firmware={firmware} />
         <p role={failed ? 'alert' : 'status'}>{buildMessage}</p>
+        {ready && buildState.phase === 'failed' && buildState.problems?.length ? <details className="build-report" open>
+          <summary>What the preflight found</summary>
+          <ul className="build-problems">{buildState.problems.map((problem, index) => <li key={index}>{problem}</li>)}</ul>
+        </details> : null}
       </>}
       {stage === 'send' && <>
         <h3 id="base-stage-title" data-stage-title tabIndex={-1}>{send.run?.done ? 'Press YES on the unit' : 'Send it over USB'}</h3>

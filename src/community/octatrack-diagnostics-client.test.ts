@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { validateDiagnostic } from '../../server/octatrack-diagnostics'
 import { OctatrackLink, RECONNECT_WAIT_MS, type LinkDiagnostic } from '../engine/elekloader/octatrack-link'
 import { fakeSession, fakeUnit } from '../dev/octatrack-link-fake'
 import { dt2Reporter, collectOctatrackDiagnostics, changeDiagnosticSharing, diagnosticPreference } from './octatrack-diagnostics'
@@ -52,8 +53,8 @@ describe('beta diagnostic collection',()=>{
     expect(countOctatrackAction).toHaveBeenNthCalledWith(1,'usb_sync_started');expect(countOctatrackAction).toHaveBeenNthCalledWith(2,'usb_sync_failed','refused-3')
   })
   it.each([
-    ['keep', undefined], ['undo', undefined], ['timeout', 'timeout'], ['ended', 'closed'],
-    ['other trial', 'mismatch'], ['no interface', 'unreadable'], ['lost again', 'lost-again'], ['unplug', undefined],
+    ['install', undefined], ['verify', undefined], ['timeout', 'timeout'], ['ended', 'closed'],
+    ['other transfer', 'mismatch'], ['no interface', 'unreadable'], ['lost again', 'lost-again'], ['unplug', undefined],
   ] as const)('counts the final sync outcome and reports a failed reconnect on %s', async (outcome, reconnect) => {
     vi.useRealTimers()
     const unit = fakeUnit(), link = new OctatrackLink(unit.usb, fakeSession(unit))
@@ -62,17 +63,20 @@ describe('beta diagnostic collection',()=>{
     try {
       await vi.waitFor(() => expect(link.getState().status).toBe('ready'))
       expect(await changeDiagnosticSharing(true)).toBe(true)
-      await link.update('module', [{ module: 'module', data: new Uint8Array(4000), reconnects: outcome !== 'unplug' }])
-      expect(link.getState().status).toBe('trial')
-      unit.orphan = link.getState().active ?? undefined
-      if (outcome === 'timeout') vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
-      unit.unplug()
+      const disconnect = link.subscribe(() => {
+        if (outcome === 'unplug' && link.getState().status === 'finishing') unit.unplug()
+      })
+      const transfer = link[outcome === 'verify' ? 'verify' : 'installModules']('module', [{ module: 'module', data: new Uint8Array(4000), reconnects: outcome !== 'unplug' }])
       if (outcome !== 'unplug') {
+        await vi.waitFor(() => expect(link.getState().status).toBe('finishing'))
+        unit.orphan = link.getState().active ?? undefined
+        if (outcome === 'timeout') vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+        unit.unplug()
         expect(vi.mocked(countOctatrackAction).mock.calls).toEqual([['usb_sync_started']])
         if (outcome === 'timeout') await vi.advanceTimersByTimeAsync(RECONNECT_WAIT_MS)
         else {
           if (outcome === 'ended') unit.orphan = undefined
-          if (outcome === 'other trial') unit.orphanTransaction = 8
+          if (outcome === 'other transfer') unit.orphanTransaction = 8
           unit.taken = outcome === 'lost again'
           unit.plug(outcome === 'no interface' ? 'stock' : 'base')
           if (outcome === 'lost again') {
@@ -81,18 +85,21 @@ describe('beta diagnostic collection',()=>{
             unit.unplug()
           }
           await vi.waitFor(() => expect(link.getState().reconnecting).toBeUndefined())
-          if (outcome === 'keep') await link.keep()
-          if (outcome === 'undo') await link.undo()
         }
       }
-      const terminal = outcome === 'keep' ? ['usb_sync_kept'] : outcome === 'undo' ? ['usb_sync_undone'] : ['usb_sync_failed', 'disconnected']
+      await transfer
+      disconnect()
+      const terminal = outcome === 'install' ? ['usb_sync_kept'] : outcome === 'verify' ? ['usb_sync_undone'] : ['usb_sync_failed', 'disconnected']
       expect(vi.mocked(countOctatrackAction).mock.calls).toEqual([['usb_sync_started'], terminal])
       const failures = () => vi.mocked(apiFetch).mock.calls.map(([, options]) => JSON.parse(String(options?.body)).data)
         .filter(event => event.event === 'sync_failed')
-      if (reconnect) await vi.waitFor(() => expect(failures()).toEqual([expect.objectContaining({
-        phase: 'trial', error: 'disconnected', step: 'trial', reconnect, base: unit.base,
-      })]))
-      else expect(failures()).toEqual([])
+      if (reconnect) {
+        await vi.waitFor(() => expect(failures()).toEqual([expect.objectContaining({
+          phase: 'finishing', error: 'disconnected', step: 'trial', reconnect, base: unit.base,
+        })]))
+        // Check the actual POST body against the Worker, including the link phase at disconnect.
+        expect(validateDiagnostic(failures()[0]).reconnect).toBe(reconnect)
+      } else expect(failures()).toEqual([])
     } finally { stop() }
   })
   it('collects numeric status after consent and stops on remote revocation',async()=>{

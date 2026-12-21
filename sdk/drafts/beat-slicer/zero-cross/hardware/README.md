@@ -92,11 +92,11 @@ another one. No hardware command is run merely by preparing this pack.
    --output NEW_JSON` verifies the exact artifacts and makes the review matrix
    and ZIP. Review also includes the original baseline/recovery evidence; the
    offline matrix alone never authorizes device use.
-3. RAM-boot the matching private base and use review/trial/self-test/Undo, in
-   short logged batches with a stated trial timeout. Do not use session `try`,
-   `--accept`, `lifecycle`, Keep or flash. A private trial does not inherit the
-   flashed saved set. Prepare/review base-bound companions before a full-set
-   trial; do not install stale copies merely because their names match.
+3. RAM-boot the matching private base. Review the packages, then use
+   `device -- test` or `device -- test-set` for short logged checks with an
+   explicit timeout. Run the self-test and verify restoration. Never install,
+   run `lifecycle` or flash. The private base does not inherit the saved set.
+   Prepare and review base-bound companions before testing a complete set.
 4. Load each fixture normally and verify the selected source/format/settings.
    Seed a visibly different old grid, then capture before opening the dialog.
    Agent-driven navigation must check the actual screen/state between steps;

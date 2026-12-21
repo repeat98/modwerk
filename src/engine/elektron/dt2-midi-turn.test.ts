@@ -26,7 +26,7 @@ vi.mock('./dt2-link', async original => ({
 }))
 vi.mock('./mc-link', async original => ({
   ...await original<typeof import('./mc-link')>(),
-  mcTry: unit.staged, mcFinish: async () => ({ phase: 'normal' }), mcUploadSession: unit.hello,
+  mcPublish: unit.staged, mcFinish: async () => ({ phase: 'normal' }), mcUploadSession: unit.hello,
 }))
 
 const name = 'Digitakt II'
@@ -54,29 +54,35 @@ beforeEach(() => {
 })
 afterEach(() => { vi.unstubAllGlobals(); vi.resetAllMocks() })
 
-it.each(['undo', 'close', 'install'] as const)('leaves other tabs silent until %s releases the line', async end => {
+it.each(['save', 'close', 'install'] as const)('leaves other tabs silent until %s releases the line', async end => {
   const owner = link(), other = link()
   await owner.connect()
   await other.connect()
   const close = owner.start()
   await owner.retry()
   const free = end === 'install' ? await owner.hold() : undefined
+  let resume!: () => void
+  let saving
   if (free) await owner.checkInstall(access, true)
   else {
-    await owner.update('Set', change)
-    expect(owner.getState().status).toBe('trial')
+    const gate = new Promise<void>(resolve => { resume = resolve })
+    unit.staged.mockImplementationOnce(async () => { await gate; return { phase: 'trial' } })
+    saving = owner.installModules('Set', change)
+    await vi.waitFor(() => expect(unit.staged).toHaveBeenCalledOnce())
   }
   unit.sent.mockClear()
-  await other.update('Set', change)
+  await other.installModules('Set', change)
   expect(other.getState().notice?.text).toMatch(/another.*tab/i)
   await expect(other.checkInstall(access, true)).rejects.toThrow(/another.*tab/i)
   await other.retry()
   expect(other.getState().status).toBe('busy')
   expect(unit.sent).not.toHaveBeenCalled()
   expect(unit.staged).toHaveBeenCalledTimes(free ? 0 : 1)
-  if (end === 'undo') await owner.undo()
+  if (end === 'close') close()
+  resume?.()
+  await saving
   free?.()
-  close()
+  if (end !== 'close') close()
   await other.retry()
   expect(other.getState().status).toBe('ready')
 })
@@ -85,7 +91,7 @@ it('releases the line after a failed transfer or a failed installer preflight', 
   const owner = link(), other = link()
   await owner.connect()
   unit.staged.mockRejectedValueOnce(new Error('Lost contact.'))
-  await owner.update('Mix', change)
+  await owner.installModules('Mix', change)
   const free = await owner.hold()
   unit.live = [row]
   unit.count = 1
@@ -100,10 +106,10 @@ it.each([{ live: [] }, { live: [{ ...row, sha: '' }] }])('checks again after an 
   unit.count = 1
   unit.live = live
   await other.connect()
-  expect(other.getState().identity?.dt2RestoreMessage).toMatch(/trial/)
-  await other.update('Mix', change)
+  expect(other.getState().identity?.dt2RestoreMessage).toMatch(/sync/)
+  await other.installModules('Mix', change)
   expect(unit.staged).not.toHaveBeenCalled()
-  await expect(other.checkInstall(access, true)).rejects.toThrow(/trial|changed/)
+  await expect(other.checkInstall(access, true)).rejects.toThrow(/sync|changed/)
   unit.live = [row]
   await other.retry()
   expect(other.getState().identity?.dt2Restore).toBeUndefined()
@@ -120,7 +126,7 @@ it('probes for a trial of a previously saved version only on explicit FX base in
   expect(unit.hello).not.toHaveBeenCalled()
   const base = mcUploadBase(DT2_RUN.crc)
   unit.hello.mockResolvedValueOnce({ status: { phase: 'trial', base } })
-  await expect(other.checkInstall(access, true)).rejects.toThrow(/trial/)
+  await expect(other.checkInstall(access, true)).rejects.toThrow(/transfer/)
   unit.hello.mockResolvedValueOnce({ status: { phase: 'normal', base } })
   await other.checkInstall(access, true)
 })

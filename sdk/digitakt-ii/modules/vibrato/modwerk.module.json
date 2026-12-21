@@ -9,11 +9,8 @@
   "author": {
     "github": "repeat98",
     "credits": [
-      "VIBRATO by Bryan T, contributed to octabam (Sam Banks' SDK), from the Octatrack module sdk/octatrack/modules/vibrato; C port for SHARC devices by Modwerk under the same licence.",
       "Bryan T (bryantysinger): VIBRATO's design, Faust prototype, DSP56300 code, float reference, tables, declaration, render gate and hardware testing, contributed to octabam (pull request 1045, 5 November 2026) with his SPD and DEP glide of the same day.",
-      "Sam Banks: the octabam SDK, schema and render harness the module is written against.",
-      "Modwerk: the port (no SLOTS setting, live on FX1 and FX2, one random seed for both cores), README, TESTING.md, octamod.module.json and thumbnail.",
-      "Modwerk (repeat98) · Digitakt II port"
+      "Sam Banks: the octabam SDK, schema and render harness the module is written against."
     ],
     "contributors": [
       {
@@ -160,7 +157,7 @@
   "license": {
     "spdx": "MIT",
     "file": "LICENSE",
-    "declaration": "VIBRATO by Bryan T, contributed to octabam (Sam Banks' SDK), from the Octatrack module sdk/octatrack/modules/vibrato; C port for SHARC devices by Modwerk under the same licence."
+    "declaration": "VIBRATO by Bryan T, contributed to octabam (Sam Banks' SDK), from the Octatrack module sdk/octatrack/modules/vibrato."
   },
   "media": [
     {

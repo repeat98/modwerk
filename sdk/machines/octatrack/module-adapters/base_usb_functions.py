@@ -376,6 +376,44 @@ def receiver_source(text):
 ''') + DIN_STATE + DISK_HOLD + CLOCK_GUARD
 
 
+def midi_transport(midi, receiver, sender):
+    """Build the two halves together. Only the bounded receiver reads EP2 completions."""
+    if (hashlib.sha256(midi.encode()).hexdigest() != '97c7e161711e2a515b97558367e9226d019810ca3c1709e7e75d81289fe3dd6b'
+            or hashlib.sha256(receiver.encode()).hexdigest() != '609b7dba1bb08677acc90501805001216a0d1aa6e927a3f24ce3a67eac35b11e'):
+        raise ValueError('USB MIDI transport changed. Review the EP2 snapshot, sender and reset layout.')
+    # Keep the imported endpoint setup and both entry hooks. The priority byte
+    # already lives on this caller's stack, safe across a nested sender.
+    setup = midi[:midi.index('| ---- usb_isr UI hook')]
+    hooks = midi[midi.index('| ---- midi_send entry hook'):midi.index('| ---- data ')]
+    hooks = hooks.replace("""    moveb   %sp@(31),%d0           | the byte (orig sp@(7) + 24 saved)
+    moveb   %d0,usbmidi_tmpbyte
+    lea     usbmidi_tmpbyte,%a0""", '    lea     %sp@(31),%a0')
+    # Pass a saved, masked snapshot through the decoder and both prime paths.
+    # An inactive or disk-held receiver passes zero, without touching EP2.
+    rx = receiver_source(receiver)
+    # SET_CONFIGURATION(1) can follow an unread mass-storage reply without
+    # a reset or SET_CONFIGURATION(0). EP1 OUT is already up. Flush only IN,
+    # before the storage task wakes, preserving the stock caller's registers.
+    config = 'usbmidi_rx_setcfg_shim:\n'
+    if rx.count(config) != 1:
+        raise ValueError('USB configuration entry changed. Review EP1 reply retirement.')
+    rx = rx.replace(config, config + '''    lea     %sp@(-16),%sp
+    moveml  %d0-%d1/%a0-%a1,%sp@
+    jsr     modwerk_usb_retire_replies
+    moveml  %sp@,%d0-%d1/%a0-%a1
+    lea     %sp@(16),%sp
+''')
+    rx = rx.replace('    tstb    usbmidi_up\n    beqw    9f', '    clrl    %sp@-\n    tstb    usbmidi_up\n    beqw    9f')
+    rx = rx.replace('    movel   EPCOMPLETE,%d0\n', '''    movel   EPCOMPLETE,%d0
+    andil   #EP2_BITS,%d0
+    movel   %d0,%sp@
+    movel   %d0,EPCOMPLETE
+''')
+    rx = rx.replace('2:  moveq   #4,%d1\n    movel   %d1,EPCOMPLETE          | w1c EP2 OUT\n', '2:\n')
+    rx = rx.replace('9:  moveml  %sp@,%d1-%d5/%a0-%a3', '9:  movel   %sp@+,%d0\n    moveml  %sp@,%d1-%d5/%a0-%a3')
+    return setup + sender + hooks, rx
+
+
 def audio_include(key):
     if key not in AUDIO_LAYOUTS:
         raise ValueError('Choose an explicit supported USB output layout.')
@@ -509,7 +547,16 @@ def assembly(base, descriptors, audio=None, slots=False):
             text += f'    .balign 4\n    .global {symbol}\n{symbol}:\n    .long {length}\n'
         text += ('    .global modwerk_cfg_native\nmodwerk_cfg_native:\n    .short %d\n    .byte %d, %d\n'
                  % (length, blobs['modwerk_cfg_fs'][4], int(audio is not None)))
+        # Match the live slot writer (uf_write_function) on twins with linked audio.
+        # Keep configuration() in package order: the packer extracts its suffix.
+        prefix = len(base.configuration(False, False, False))
+        midi_end = len(configuration(base, descriptors, False))
         for name, blob in blobs.items():
+            if (prefix != 41 or blob[prefix:prefix + 3] != bytes((8, 11, 2))
+                    or audio and blob[midi_end:midi_end + 3] != bytes((8, 11, 4))):
+                raise ValueError('USB association boundaries changed. Review the live slot writer.')
+            if audio:
+                blob = blob[:prefix] + blob[midi_end:] + blob[prefix:midi_end]
             text += '    .balign %d\n    .global %s\n%s:\n    .byte %s\n    .space %d\n' % (
                 SLOT, name, name, ', '.join('0x%02x' % byte for byte in blob), SLOT - len(blob))
         blobs = {}

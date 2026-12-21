@@ -40,7 +40,7 @@ These measurements used development controllers. The active pattern test on the 
 
 ## Authorship and licences
 
-Design and Octatrack engine by jrs1717 (sdk/octatrack/modules/fuzzbox); C port for SHARC devices by Modwerk under the same licence.
+Design and Octatrack engine by jrs1717 (sdk/octatrack/modules/fuzzbox).
 
 [Licence](LICENSE) · [Engine and controls](../../../effects/fuzzbox/)
 

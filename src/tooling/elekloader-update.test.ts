@@ -36,6 +36,20 @@ describe('the elekloader update', () => {
       expect(() => verifyCatalogFolder(folder)).toThrow('not in the catalog: stray.elemod')
     } finally { rmSync(folder, { recursive: true, force: true }) }
   })
+  it('derives Digitone II Kit bytes from the pinned descriptor', () => {
+    const folder = mkdtempSync(join(tmpdir(), 'modwerk-dn2-kit-'))
+    try {
+      const target = { device: 'digitone-mk2', os: '1.12', syx_sha256: '7e5b8a733d4ab1fdf7e5d22757f7d8eddaa3cbf71d0858874a791844c02ceb35' }
+      const id = 'voices', version = '1.0', file = id + '.elemod'
+      const sections = { '.run': { parts: [['hex', '00000001000001400000000000000000']] } }
+      const contribute = [{ to: 'core_kitdata', data: '00000000', relocs: [[0, 'abs32', 'sec:.run', 0]] }]
+      const data = text(JSON.stringify({ elemod: 2, id, version, target, sections, contribute }))
+      writeFileSync(join(folder, file), data)
+      const pin = { file, sha256: sha(data), id, version, device: target.device, os: target.os, kitDataBytes: 0 }
+      const { catalog } = catalogWithKitData({ revision: 'pins', cores: [], mods: [pin] }, folder)
+      expect(catalog.mods[0].kitDataBytes).toBe(320)
+    } finally { rmSync(folder, { recursive: true, force: true }) }
+  })
   it('keeps verified zero distinct from an unknown package Kit size', () => {
     const folder = mkdtempSync(join(tmpdir(), 'modwerk-kit-sizes-'))
     try {

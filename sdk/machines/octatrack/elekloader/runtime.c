@@ -307,6 +307,11 @@ static void REDRAW(void)
         ((void (*)(void))U32(setup + 44u))();
 }
 #endif
+/* events.json's skip for ev_project_new: USB DISK MODE is open, or the UI tick saw it open in the last two seconds
+ * (whether stock's flag is still set when it runs its new-project step at the mode's end was never measured). */
+static uint32_t disk_seen; /* the tick + 1 that last saw the mode open; 0 never */
+int modwerk_machine_usb_disk_recent(void);
+int modwerk_machine_usb_disk_recent(void) { return modwerk_machine_usb_disk() || (disk_seen && modwerk_runtime_ticks + 1u - disk_seen < 120u); }
 static uint32_t drawn_epoch, drawn_set;
 static int set_changed(void)
 {
@@ -337,6 +342,7 @@ void modwerk_runtime_tick(void)
         ((void (*)(struct modwerk_runtime_api *))f)(&modwerk_runtime_api);
     if (modwerk_runtime_redraw_wanted) modwerk_runtime_redraw_wanted = 0, REDRAW();
     if (changed) REDRAW();
+    if (modwerk_machine_usb_disk()) disk_seen = modwerk_runtime_ticks + 1u;
     modwerk_runtime_ticks = modwerk_runtime_ticks + 1;
 }
 void modwerk_runtime_draw(unsigned char *frame)

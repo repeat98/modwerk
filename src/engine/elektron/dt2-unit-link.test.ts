@@ -4,10 +4,10 @@ import { observeDt2 } from '../../community/dt2-status'
 import { pack7 } from './link-wire'
 import { DT2_RUN, DT2_BASE_VERSION } from './dt2-base'
 
-const trials = vi.hoisted(() => ({ tried: [] as number[], finished: [] as boolean[] }))
+const transfers = vi.hoisted(() => ({ published: [] as number[], finished: [] as boolean[] }))
 vi.mock('./mc-link', async original => ({ ...await original<typeof import('./mc-link')>(),
-  mcTry: async (_call: unknown, data: Uint8Array) => { trials.tried.push(data[0]); return { phase: 'trial' } },
-  mcFinish: async (_call: unknown, keep: boolean) => { trials.finished.push(keep); return { phase: 'normal' } } }))
+  mcPublish: async (_call: unknown, data: Uint8Array) => { transfers.published.push(data[0]); return { phase: 'trial' } },
+  mcFinish: async (_call: unknown, save: boolean) => { transfers.finished.push(save); return { phase: 'normal' } } }))
 const { Dt2Link } = await import('./dt2-unit-link')
 
 const put32 = (v: number) => [0, 1, 2, 3, 4].map(i => v >>> 7 * i & 0x7f)
@@ -24,18 +24,18 @@ function unit(answers: Record<number, number[]> | null, name = 'Elektron Digitak
   } }
   return { inputs: new Map([['i', input]]), outputs: new Map([['o', output]]) }
 }
-afterEach(() => { trials.tried.length = 0; trials.finished.length = 0 })
+afterEach(() => { transfers.published.length = 0; transfers.finished.length = 0 })
 
 describe('the Digitakt II link', () => {
-  it('does not send another module when the first Keep leaves a stale package hash', async () => {
+  it('does not send another module when the first save leaves a stale package hash', async () => {
     const version = DT2_BASE_VERSION.split('.').reduce((n, byte) => n * 256 + Number(byte), 0)
     const current = [1, ...Array(11).fill(0), 1, 0, 0, 0, DT2_RUN.crc, DT2_RUN.bytes, 0x00010106, version].flatMap(put32)
     const link = new Dt2Link(async () => unit({ 0x01: current, 0x35: SET }))
     await link.connect()
     expect(link.getState().identity?.dt2Build).toBe('current')
     const change = (id: number) => ({ module: 'm' + id, data: Uint8Array.from([77, 87, 82, 77, ...Array(24).fill(0), ...be(id)]) })
-    await link.update('Update installed modules', [change(0x7d2f8b1f), change(0x12345678)])
-    expect(trials).toEqual({ tried: [77], finished: [true] })
+    await link.installModules('Update installed modules', [change(0x7d2f8b1f), change(0x12345678)])
+    expect(transfers).toEqual({ published: [77], finished: [true] })
     expect(link.getState()).toMatchObject({ status: 'ready', notice: { tone: 'error', text: expect.stringContaining('don’t match') } })
   })
   it('does not offer an OS install after losing a connected base, and re-reads on retry', async () => {
@@ -89,16 +89,13 @@ describe('the Digitakt II link', () => {
     await stock.connect()
     expect(stock.getState().status).toBe('stock')
   })
-  it('keeps every change but the last at once, and the last on keep()', async () => {
+  it('refuses to report an install on an older controller that still lists the previous package', async () => {
     const link = new Dt2Link(async () => unit({ 0x01: ident(0x00000200), 0x35: SET }))
     await link.connect()
-    const change = (n: number) => ({ module: 'm' + n, data: Uint8Array.of(n) })
-    await link.update('My set', [change(1), change(2)])
-    expect(link.getState()).toMatchObject({ status: 'trial', module: 'My set' })
-    expect(trials).toEqual({ tried: [1, 2], finished: [true] })
-    await link.keep()
-    expect(trials.finished).toEqual([true, true])
-    expect(link.getState()).toMatchObject({ status: 'ready', notice: { tone: 'success' } })
+    const change = (n: number) => ({ module: 'm' + n, data: Uint8Array.from([n, ...Array(31).fill(0)]) })
+    await link.installModules('My set', [change(1), change(2)])
+    expect(transfers).toEqual({ published: [1], finished: [true] })
+    expect(link.getState()).toMatchObject({ status: 'ready', notice: { tone: 'error' } })
   })
   it('polls only the identity and the load, and reads the set again when the identity says it changed', async () => {
     const answers: Record<number, number[]> = { 0x01: ident(0x00000201), 0x35: SET }
