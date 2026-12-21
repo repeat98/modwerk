@@ -12,7 +12,9 @@
  * - A Part change (another Part, or a pattern of another bank) while it rings
  *   and DELAY stays on the track: the same fall to LOW_STOP. A track without a
  *   trig in the new pattern, or muted in the arrangement, would ring on at full
- *   level. The own FB comes back once the tail is gone, part_hold() ticks later.
+ *   level. The own FB comes back at the track's first trig, so its notes echo as
+ *   saved (a trig at the change itself: no fade), or once the tail is gone,
+ *   part_hold() ticks later.
  *   When another effect takes FX2 (from base 0.8.5 at the Part change itself,
  *   before that at the track's next trig) it lets go and writes nothing, so
  *   that effect plays as saved.
@@ -78,7 +80,7 @@ struct defrost_track {
     uint8_t own;               /* its own FB */
     uint8_t put;               /* the FB written: another one means a lock or knob took it */
     uint8_t goal;              /* the FB the ramp is heading for */
-    uint8_t pad;
+    volatile uint8_t trig;     /* a voice started since the last tick (defrost_trig) */
 };
 
 struct defrost_state {
@@ -153,6 +155,12 @@ static void release(struct defrost_track *d, unsigned t)
     d->left = 0;
 }
 
+/* ev_voice_bind_run: stock starts a track's voice afresh; muted tracks get none. Frame interrupt or a task. */
+void defrost_trig(unsigned track)
+{
+    if (track < TRACKS) df_at->t[track].trig = 1;
+}
+
 void defrost_tick(struct defrost_api *api)
 {
     struct defrost_state *s = df_at;
@@ -174,18 +182,21 @@ void defrost_tick(struct defrost_api *api)
     int any = 0;
     for (unsigned t = 0; t < TRACKS; ++t) {
         struct defrost_track *d = &s->t[t];
+        int trig = d->trig && playing;
+        d->trig = 0;
         /* Another effect took FX2: stock wrote that effect's own values, slot B is its now. Let go, write nothing (its
          * own FB here would be the DELAY's: heard and read on the MKI, 2 December 2026). */
         if (d->left && !delay_runs(t)) d->left = 0;
-        /* Its own FB back at PLAY or at the end of the hold, never if a lock or knob took it. */
-        if (d->left && (lane(t)[FB] != d->put || start || --d->left == 0)) release(d, t);
-        int parted = part && (s->frozen >> t & 1u) && delay_runs(t);
+        /* Its own FB back at PLAY, at a trig or at the end of the hold, never if a lock or knob took it. */
+        if (d->left && (lane(t)[FB] != d->put || start || trig || --d->left == 0)) release(d, t);
+        int parted = part && (s->frozen >> t & 1u) && delay_runs(t) && !trig;
         if (parted || (stop && (d->left || frozen_echo(t)))) {
             uint8_t fb = d->left ? d->goal : lane(t)[FB];
             hold(d, t, fb > LOW_STOP ? (uint8_t)LOW_STOP : fb, parted ? part_hold(t) : STOP_HOLD);
             any = 1;
         }
-        if (d->left) ramp(d, t);
+        /* Not in the tick of the Part change: the base may hand FX2 to another effect just after it. */
+        if (d->left && !parted) ramp(d, t);
         if (frozen_echo(t)) frozen |= (uint8_t)(1u << t);
     }
     s->frozen = frozen;

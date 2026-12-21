@@ -1,6 +1,7 @@
 {
   "schema": 1,
   "subscribe": [
-    {"event": "module_tick", "fn": "defrost_tick"}
+    {"event": "module_tick", "fn": "defrost_tick"},
+    {"event": "ev_voice_bind_run", "fn": "defrost_trig", "order": 50}
   ]
 }

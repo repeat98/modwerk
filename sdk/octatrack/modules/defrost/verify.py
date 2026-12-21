@@ -7,7 +7,7 @@
 - STOP takes FB of each frozen echo (FX2 DELAY with LOCK on or FB 127) down to 60 in the lane, the scene output and both
   record copies over 0.3 s, leaves everything else, and puts the own FB back at PLAY or 20 s later
 - an echo that cannot loop, another FX2, VOL, SEND and LOCK are left alone
-- a Part or bank change while it rings takes FB down to 60 the same way, for 4 to 20 s by TIME, then the own FB comes back
+- a Part or bank change while it rings takes FB down to 60 the same way, until the track's first trig or for 4 to 20 s by TIME
 - STOP during a Part hold keeps FB 60 and the own FB still comes back
 - once another effect takes FX2 the hold ends and nothing more is written, so that effect keeps the values stock gave
   it; a Part change with another effect already running writes nothing
@@ -143,12 +143,14 @@ with tempfile.TemporaryDirectory() as tmp:
         fresh()
         ram[field] = value
         tick()
+        check(f'{name}: nothing written in the tick of the change', vals(0) == {ECHO})
+        tick()
         check(f'{name}: FB starts falling, no jump', 0 < ram[lane(0) + 25] < 127, str(ram[lane(0) + 25]))
         tick(18)
         check(f'{name}: FB 60 on each frozen echo after 0.3 s, lower stays', vals(0) == {(40, 60, 100, 30, 60, 0)} and vals(3) == {LOCKED},
               f'{vals(0)} {vals(3)}')
         check(f'{name}: the others untouched', vals(1) == {DYING} and vals(2) == {ECHO})
-        tick(461)                                   # TIME 40: 480 ticks
+        tick(460)                                   # TIME 40: 480 ticks
         check(f'{name}: held 8 s, less a tick', vals(0) == {(40, 60, 100, 30, 60, 0)})
         tick()
         check(f'{name}: then its own FB', vals(0) == {ECHO} and vals(3) == {LOCKED}, f'{vals(0)} {vals(3)}')
@@ -174,6 +176,30 @@ with tempfile.TemporaryDirectory() as tmp:
         low = ram[lane(0) + 25]
         tick()
         check(f'Part change at TIME {time}: held {ticks} ticks', low == 60 and ram[lane(0) + 25] == 127, f'{low} {ram[lane(0) + 25]}')
+
+    fresh()
+    ram[PART] = 2
+    tick(60)
+    lib.defrost_trig(3)
+    lib.defrost_trig(8)                             # not a track
+    tick()
+    check('a trig on another track changes nothing here', vals(0) == {(40, 60, 100, 30, 60, 0)}, str(vals(0)))
+    lib.defrost_trig(0)
+    tick()
+    check('the first trig puts its own FB back at once', vals(0) == {ECHO}, str(vals(0)))
+    tick(600)
+    check('and it stays', vals(0) == {ECHO})
+    fresh()
+    ram[PART] = 2
+    lib.defrost_trig(0)
+    tick(30)
+    check('a trig at the Part change itself: no fade there, the other track unaffected', vals(0) == {ECHO} and vals(3) == {LOCKED})
+    fresh()
+    play(False)
+    tick(30)
+    lib.defrost_trig(0)
+    tick(30)
+    check('a voice started while stopped leaves the STOP tail', vals(0) == {(40, 60, 100, 30, 60, 0)}, str(vals(0)))
 
     LOFI = (0, 0, 0, 55, 0, 101)                    # LOFI's page 1 as read on the MKI: slot B 0, the FB Defrost writes
 
