@@ -71,10 +71,14 @@
 
 .samples-tree { list-style: none; padding: 0; margin: .25rem 0; }
 .samples-tree .samples-tree { margin-left: .85rem; border-left: 1px solid var(--line); padding-left: .5rem; }
-.samples-tree summary { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .42rem .5rem; border-radius: var(--radius-sm); border: 1px solid transparent; cursor: pointer; overflow-wrap: anywhere; font-size: var(--text-base); color: var(--text-secondary); }
-.samples-tree summary:hover { background: var(--surface-hover); color: var(--text); }
-.samples-folder-row.is-active { background: var(--surface); border-color: var(--line); color: var(--text); }
-.samples-folder-row.is-drop-target { border-color: var(--accent); background: var(--accent-soft); color: var(--text); }
+.samples-tree summary,
+.samples-tree .samples-folder-row { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .42rem .5rem; border-radius: var(--radius-sm); border: 1px solid transparent; background: transparent; cursor: pointer; overflow-wrap: anywhere; font-size: var(--text-base); color: var(--text-secondary); text-align: left; min-height: 36px; }
+.samples-tree summary:hover,
+.samples-tree .samples-folder-row:hover { background: var(--surface-hover); color: var(--text); }
+.samples-tree .samples-folder-row.is-active { background: var(--accent-soft); border-color: var(--accent-line); color: var(--text); }
+.samples-tree .samples-folder-row.is-drop-target { border-color: var(--accent); background: var(--accent-soft); color: var(--text); }
+.samples-folder-left { display: inline-flex; align-items: center; gap: .4rem; min-width: 0; }
+.samples-folder-caret { flex-shrink: 0; width: 12px; color: var(--muted); font-size: var(--text-xs); }
 .samples-folder-name { font-weight: 500; overflow-wrap: anywhere; min-width: 0; }
 
 .samples-file-item { display: flex; align-items: center; gap: .3rem; }

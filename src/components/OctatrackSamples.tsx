@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent } from 'react'
+import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent } from 'react'
 import {
   formatAudioSpec,
   inspectOctatrackAudio,
@@ -211,14 +211,74 @@ function LocalPreview({ sample, active, onPlay }: { sample: LocalSample; active:
   </section>
 }
 
-function CardTreeBranch({
+function countTreeSamples(node: FolderNode): number {
+  let total = node.samples.length
+  for (const child of node.children) total += countTreeSamples(child)
+  return total
+}
+
+function initialExpandedFolders(scan: CardScanResult): Set<string> {
+  // Small cards expand everything immediately; large cards expand top-level folders so we don't mount 5,000+ rows at once.
+  if (scan.samples.length <= 200) return new Set(scan.folders)
+  const expanded = new Set<string>()
+  for (const folder of scan.folders) {
+    const depth = folder.split('/').length - 1
+    if (depth <= 1) expanded.add(folder)
+  }
+  return expanded
+}
+
+function NewFolderForm({
+  activeFolder,
+  busy,
+  onCreate,
+  onCancel,
+}: {
+  activeFolder: string
+  busy: boolean
+  onCreate: (name: string) => void
+  onCancel: () => void
+}) {
+  const [name, setName] = useState('')
+  return (
+    <form
+      className="samples-new-folder"
+      onSubmit={event => {
+        event.preventDefault()
+        const trimmed = name.trim()
+        if (!trimmed) return
+        onCreate(trimmed)
+        setName('')
+      }}
+    >
+      <label htmlFor="new-folder-input">New folder inside <code>{activeFolder || '/'}</code></label>
+      <div className="samples-inline-row">
+        <input
+          id="new-folder-input"
+          type="text"
+          placeholder="e.g. Drums"
+          value={name}
+          disabled={busy}
+          autoFocus
+          onChange={event => setName(event.target.value)}
+        />
+        <button type="submit" className="button button-primary" disabled={busy || !name.trim()}>Create</button>
+        <button type="button" className="button button-quiet" onClick={onCancel}>Cancel</button>
+      </div>
+    </form>
+  )
+}
+
+const CardTreeBranch = memo(function CardTreeBranch({
   node,
   selectedSamplePath,
   playingId,
   activeFolder,
   dropFolder,
+  expandedFolders,
+  expandAll,
   busy,
-  onSelectFolder,
+  onToggleFolder,
   onSelectSample,
   onTogglePlay,
   onSampleDragStart,
@@ -231,8 +291,10 @@ function CardTreeBranch({
   playingId: string | null
   activeFolder: string
   dropFolder: string | null
+  expandedFolders: Set<string>
+  expandAll: boolean
   busy: boolean
-  onSelectFolder: (folder: string) => void
+  onToggleFolder: (folder: string) => void
   onSelectSample: (sample: CardSample) => void
   onTogglePlay: (sample: CardSample) => void
   onSampleDragStart: (event: DragEvent, sample: CardSample) => void
@@ -241,37 +303,50 @@ function CardTreeBranch({
   onFolderDrop: (event: DragEvent, folder: string) => void
 }) {
   return <ul className="samples-tree">
-    {node.children.map(child => (
-      <li key={child.path}>
-        <details open>
-          <summary
-            className={`samples-folder-row${activeFolder === child.path ? ' is-active' : ''}${dropFolder === child.path ? ' is-drop-target' : ''}`}
-            onClick={() => onSelectFolder(child.path)}
-            onDragOver={event => onFolderDragOver(event, child.path)}
-            onDragLeave={() => onFolderDragLeave(child.path)}
-            onDrop={event => onFolderDrop(event, child.path)}
-          >
-            <span className="samples-folder-name">{child.name}</span>
-            <small>{child.samples.length > 0 ? `${child.samples.length}` : ''}</small>
-          </summary>
-          <CardTreeBranch
-            node={child}
-            selectedSamplePath={selectedSamplePath}
-            playingId={playingId}
-            activeFolder={activeFolder}
-            dropFolder={dropFolder}
-            busy={busy}
-            onSelectFolder={onSelectFolder}
-            onSelectSample={onSelectSample}
-            onTogglePlay={onTogglePlay}
-            onSampleDragStart={onSampleDragStart}
-            onFolderDragOver={onFolderDragOver}
-            onFolderDragLeave={onFolderDragLeave}
-            onFolderDrop={onFolderDrop}
-          />
-        </details>
-      </li>
-    ))}
+    {node.children.map(child => {
+      const isOpen = expandAll || expandedFolders.has(child.path)
+      const total = countTreeSamples(child)
+      return (
+        <li key={child.path}>
+          <div className="samples-folder-group">
+            <button
+              type="button"
+              className={`samples-folder-row${activeFolder === child.path ? ' is-active' : ''}${dropFolder === child.path ? ' is-drop-target' : ''}`}
+              aria-expanded={isOpen}
+              onClick={() => onToggleFolder(child.path)}
+              onDragOver={event => onFolderDragOver(event, child.path)}
+              onDragLeave={() => onFolderDragLeave(child.path)}
+              onDrop={event => onFolderDrop(event, child.path)}
+            >
+              <span className="samples-folder-left">
+                <span className="samples-folder-caret" aria-hidden="true">{isOpen ? '▾' : '▸'}</span>
+                <span className="samples-folder-name">{child.name}</span>
+              </span>
+              <small>{total > 0 ? `${total}` : ''}</small>
+            </button>
+            {isOpen && (
+              <CardTreeBranch
+                node={child}
+                selectedSamplePath={selectedSamplePath}
+                playingId={playingId}
+                activeFolder={activeFolder}
+                dropFolder={dropFolder}
+                expandedFolders={expandedFolders}
+                expandAll={expandAll}
+                busy={busy}
+                onToggleFolder={onToggleFolder}
+                onSelectSample={onSelectSample}
+                onTogglePlay={onTogglePlay}
+                onSampleDragStart={onSampleDragStart}
+                onFolderDragOver={onFolderDragOver}
+                onFolderDragLeave={onFolderDragLeave}
+                onFolderDrop={onFolderDrop}
+              />
+            )}
+          </div>
+        </li>
+      )
+    })}
     {node.samples.map(sample => {
       const playing = playingId === sample.path
       return (
@@ -309,7 +384,7 @@ function CardTreeBranch({
       )
     })}
   </ul>
-}
+})
 
 function CardSampleInspector({
   cardRoot,
@@ -557,10 +632,11 @@ export function OctatrackSamples({ active = true }: { active?: boolean }) {
   const [error, setError] = useState('')
   const [confirm, setConfirm] = useState<PendingConfirm | null>(null)
   const [newFolderOpen, setNewFolderOpen] = useState(false)
-  const [newFolderName, setNewFolderName] = useState('')
+  const [expandedFolders, setExpandedFolders] = useState<Set<string>>(() => new Set())
   const [dropFolder, setDropFolder] = useState<string | null>(null)
   const [dropZoneActive, setDropZoneActive] = useState(false)
   const [playingId, setPlayingId] = useState<string | null>(null)
+  const deferredQuery = useDeferredValue(query)
 
   // Local-only selection (works without a CF card or File System Access API).
   const [localList, setLocalList] = useState<LocalSample[]>([])
@@ -681,6 +757,9 @@ export function OctatrackSamples({ active = true }: { active?: boolean }) {
       // If a user edit happened while a background sync was running, don't clobber it.
       if (background && mutationEpochRef.current !== epoch) return null
       setScan(next)
+      if (!background) {
+        setExpandedFolders(prev => (prev.size > 0 ? prev : initialExpandedFolders(next)))
+      }
       setActiveFolder(prev => {
         if (preferredFolder !== undefined && (preferredFolder === '' || next.folders.includes(preferredFolder))) {
           return preferredFolder
@@ -714,6 +793,7 @@ export function OctatrackSamples({ active = true }: { active?: boolean }) {
       setCardRoot(saved.handle)
       setSavedSession(null)
       setScan(cached)
+      setExpandedFolders(initialExpandedFolders(cached))
       setActiveFolder(initialFolder)
       setNotice(
         `Restored “${cached.rootName}”: ${cached.samples.length} sample${cached.samples.length === 1 ? '' : 's'}` +
@@ -810,6 +890,7 @@ export function OctatrackSamples({ active = true }: { active?: boolean }) {
     setSavedSession(null)
     void clearSavedCardSession()
     setScan(null)
+    setExpandedFolders(new Set())
     setSelectedCardPath(undefined)
     setActiveFolder('')
     setConfirm(null)
@@ -995,16 +1076,24 @@ export function OctatrackSamples({ active = true }: { active?: boolean }) {
     }
   }
 
-  async function executeCreateFolder() {
-    if (!cardRoot || !newFolderName.trim()) return
+  async function executeCreateFolder(folderName: string) {
+    if (!cardRoot || !folderName.trim()) return
     mutationEpochRef.current++
     setBusy(true)
     setError('')
     try {
-      const created = await createFolderOnCard(cardRoot, activeFolder, newFolderName.trim())
+      const created = await createFolderOnCard(cardRoot, activeFolder, folderName.trim())
       setScan(prev => prev ? patchCardScan(prev, { folders: [...prev.folders, created] }) : prev)
+      setExpandedFolders(prev => {
+        const next = new Set(prev)
+        let cur = created
+        while (cur) {
+          next.add(cur)
+          cur = parentFolderOf(cur)
+        }
+        return next
+      })
       setActiveFolder(created)
-      setNewFolderName('')
       setNewFolderOpen(false)
       setNotice(`Created folder ${created}.`)
     } catch (err) {
@@ -1069,20 +1158,41 @@ export function OctatrackSamples({ active = true }: { active?: boolean }) {
     setConfirm({ kind: 'bulk-convert', samples, scopeLabel, referencedCount })
   }
 
-  function handleSampleDragStart(event: DragEvent, sample: CardSample) {
+  const handleToggleFolder = useCallback((folder: string) => {
+    setActiveFolder(folder)
+    setExpandedFolders(prev => {
+      const next = new Set(prev)
+      if (next.has(folder)) next.delete(folder)
+      else next.add(folder)
+      return next
+    })
+  }, [])
+
+  const handleSelectCardSample = useCallback((sample: CardSample) => {
+    setSelectedCardPath(sample.path)
+    setActiveFolder(sample.folder)
+    setConfirm(null)
+  }, [])
+
+  const handleToggleCardPlay = useCallback((sample: CardSample) => {
+    if (!cardRoot) return
+    void toggleRowPreview(sample.path, sample.name, () => getCardSampleFile(cardRoot, sample))
+  }, [cardRoot, toggleRowPreview])
+
+  const handleSampleDragStart = useCallback((event: DragEvent, sample: CardSample) => {
     event.dataTransfer.setData(DRAG_SAMPLE_MIME, sample.path)
     event.dataTransfer.effectAllowed = 'move'
-  }
+  }, [])
 
-  function handleFolderDragOver(event: DragEvent, folder: string) {
+  const handleFolderDragOver = useCallback((event: DragEvent, folder: string) => {
     event.preventDefault()
     event.stopPropagation()
-    if (dropFolder !== folder) setDropFolder(folder)
-  }
+    setDropFolder(prev => (prev === folder ? prev : folder))
+  }, [])
 
-  function handleFolderDragLeave(folder: string) {
-    if (dropFolder === folder) setDropFolder(null)
-  }
+  const handleFolderDragLeave = useCallback((folder: string) => {
+    setDropFolder(prev => (prev === folder ? null : prev))
+  }, [])
 
   async function handleFolderDrop(event: DragEvent, folder: string) {
     event.preventDefault()
@@ -1131,20 +1241,21 @@ export function OctatrackSamples({ active = true }: { active?: boolean }) {
 
   const filteredSamples = useMemo(() => {
     if (!scan) return []
-    const needle = query.trim().toLowerCase()
+    const needle = deferredQuery.trim().toLowerCase()
     return scan.samples.filter(sample => {
       if (filter === 'incompatible' && sample.info.compatible) return false
       if (filter === 'referenced' && sample.references.length === 0) return false
       if (needle && !sample.path.toLowerCase().includes(needle)) return false
       return true
     })
-  }, [scan, query, filter])
+  }, [scan, deferredQuery, filter])
+
+  const isFiltering = filter !== 'all' || deferredQuery.trim().length > 0
 
   const cardTree = useMemo(() => {
     if (!scan) return null
-    const filtering = filter !== 'all' || query.trim().length > 0
-    return buildCardTree(scan.folders, filteredSamples, filtering)
-  }, [scan, filteredSamples, filter, query])
+    return buildCardTree(scan.folders, filteredSamples, isFiltering)
+  }, [scan, filteredSamples, isFiltering])
 
   const selectedCardSample = useMemo(
     () => scan?.samples.find(sample => sample.path === selectedCardPath),
@@ -1350,27 +1461,12 @@ export function OctatrackSamples({ active = true }: { active?: boolean }) {
         )}
 
         {newFolderOpen && (
-          <form
-            className="samples-new-folder"
-            onSubmit={event => {
-              event.preventDefault()
-              void executeCreateFolder()
-            }}
-          >
-            <label htmlFor="new-folder-input">New folder inside <code>{activeFolder || '/'}</code></label>
-            <div className="samples-inline-row">
-              <input
-                id="new-folder-input"
-                type="text"
-                placeholder="e.g. Drums"
-                value={newFolderName}
-                disabled={busy}
-                onChange={event => setNewFolderName(event.target.value)}
-              />
-              <button type="submit" className="button button-primary" disabled={busy || !newFolderName.trim()}>Create</button>
-              <button type="button" className="button button-quiet" onClick={() => { setNewFolderOpen(false); setNewFolderName('') }}>Cancel</button>
-            </div>
-          </form>
+          <NewFolderForm
+            activeFolder={activeFolder}
+            busy={busy}
+            onCreate={name => void executeCreateFolder(name)}
+            onCancel={() => setNewFolderOpen(false)}
+          />
         )}
 
         <div
@@ -1586,14 +1682,12 @@ export function OctatrackSamples({ active = true }: { active?: boolean }) {
                 playingId={activePlayingId}
                 activeFolder={activeFolder}
                 dropFolder={dropFolder}
+                expandedFolders={expandedFolders}
+                expandAll={isFiltering}
                 busy={busy}
-                onSelectFolder={setActiveFolder}
-                onSelectSample={sample => {
-                  setSelectedCardPath(sample.path)
-                  setActiveFolder(sample.folder)
-                  setConfirm(null)
-                }}
-                onTogglePlay={sample => void toggleRowPreview(sample.path, sample.name, () => getCardSampleFile(cardRoot, sample))}
+                onToggleFolder={handleToggleFolder}
+                onSelectSample={handleSelectCardSample}
+                onTogglePlay={handleToggleCardPlay}
                 onSampleDragStart={handleSampleDragStart}
                 onFolderDragOver={handleFolderDragOver}
                 onFolderDragLeave={handleFolderDragLeave}
