@@ -5,13 +5,22 @@
 import { MODULES } from '../catalog/modules'
 import { DIGI_MODS, digiModuleDocument } from '../devices/digi-mods'
 import type { Inventory, InventoryChanges, InventoryTarget } from '../config/inventory'
+import { USB_AUDIO_MODULE } from '../config/usb-audio'
 import type { VendorIdentity } from '../engine/elekloader/upload-usb'
-import { baseOutdated, moduleSetReview, moduleUpdates, USB_MODULE_IDS, type ModuleSetError } from '../engine/elekloader/module-set'
-import { DT2_PACKAGES, dt2ModuleUpdates, dt2Review } from '../engine/elektron/dt2-module-set'
+import { baseOutdated, moduleSetReview, USB_MODULE_IDS, type ModuleSetError } from '../engine/elekloader/module-set'
+import { DT2_PACKAGES, dt2Review } from '../engine/elektron/dt2-module-set'
 import { dt2Preview } from '../engine/elektron/dt2-preview'
 import { dt2BaseOutdated, dt2CanSyncFx, dt2CanSyncMachines } from '../engine/elektron/dt2-base'
 
-export type SyncReview = { changes?: InventoryChanges; updates?: string[]; needsSync: boolean; problem?: ModuleSetError | Error }
+export type SyncReview = { changes?: InventoryChanges; updates?: string[]; refreshes?: string[]; needsSync: boolean; problem?: ModuleSetError | Error }
+
+/** Reapplying a preset replaces the current USB Audio package too, but its version stays the same. */
+export function syncReplacements(review?: SyncReview, inventory?: Inventory) {
+  const updates = review?.updates ?? [], refreshes = review?.refreshes ?? []
+  const routing = inventory?.usbAudioLayout === 'configurable' && updates.includes(USB_AUDIO_MODULE)
+  return { updates: routing ? updates.filter(id => id !== USB_AUDIO_MODULE) : updates, refreshes, routing }
+}
+
 export type SyncMachine = {
   id: 'octatrack' | 'digitakt-ii'
   name: string
@@ -26,8 +35,6 @@ export type SyncMachine = {
   syncNote: string
   /** The page of the set you edit, where a sync starts. */
   setHref: string
-  /** Modules on the unit with a newer package on the site. */
-  updates(inventory: Inventory): string[]
 }
 
 export const OCTATRACK_SYNC: SyncMachine = {
@@ -38,7 +45,6 @@ export const OCTATRACK_SYNC: SyncMachine = {
   moduleName: id => MODULES.find(module => module.id === id)?.name,
   syncNote: 'Syncing stops playback on the Octatrack. Changes are saved to the card.',
   setHref: '#octatrack/set',
-  updates: moduleUpdates,
 }
 
 // Older local effect previews can supply packages without module documents.
@@ -70,5 +76,4 @@ export const DT2_SYNC: SyncMachine = {
   moduleName: id => DIGI_MODS.find(mod => mod.device === 'digitakt-ii' && mod.id === id)?.title,
   syncNote: 'Stop playback on the Digitakt II before you sync. Each change is saved to the +Drive.',
   setHref: '#digitakt-ii/set',
-  updates: dt2ModuleUpdates,
 }

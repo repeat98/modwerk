@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="192" viewBox="0 0 320 192" fill="none" role="img">
+  <title>One phrase, two endings</title>
+  <rect width="320" height="192" fill="#1c1c22"/>
+  <path stroke="#fff" stroke-opacity=".035" d="M20 52H300M20 97H300M20 142H300M64 33V163M128 33V163M192 33V163M256 33V163"/>
+  <g fill="#83c7bc" font-family="monospace" font-size="10" letter-spacing=".7">
+    <text x="25" y="29">RPT 8</text>
+    <text x="166" y="29">VAR 96</text>
+    <rect x="25" y="123" width="34" height="6" rx="2" opacity=".73"/>
+    <rect x="64" y="84" width="16" height="6" rx="2" opacity=".73"/>
+    <rect x="84" y="46" width="34" height="6" rx="2" opacity=".73"/>
+    <rect x="103" y="104" width="16" height="6" rx="2" opacity=".73"/>
+    <rect x="124" y="142" width="18" height="6" rx="2" opacity=".73"/>
+    <rect x="166" y="123" width="34" height="6" rx="2" opacity=".73"/>
+    <rect x="205" y="84" width="16" height="6" rx="2" opacity=".73"/>
+    <rect x="225" y="46" width="34" height="6" rx="2" opacity=".2"/>
+    <rect x="225" y="65" width="34" height="6" rx="2" opacity="1"/>
+    <rect x="244" y="104" width="16" height="6" rx="2" opacity=".2"/>
+    <rect x="244" y="123" width="16" height="6" rx="2" opacity="1"/>
+    <rect x="265" y="142" width="18" height="6" rx="2" opacity=".2"/>
+    <rect x="265" y="46" width="18" height="6" rx="2" opacity="1"/>
+    <circle cx="26" cy="160" r="2" opacity=".5"/>
+    <circle cx="44" cy="160" r="2" opacity=".5"/>
+    <circle cx="62" cy="160" r="2" opacity=".5"/>
+    <circle cx="80" cy="160" r="2" opacity=".5"/>
+    <circle cx="98" cy="160" r="2" opacity=".5"/>
+    <circle cx="116" cy="160" r="2" opacity=".5"/>
+    <circle cx="134" cy="160" r="2" opacity=".5"/>
+    <circle cx="152" cy="160" r="2" opacity=".5"/>
+    <circle cx="170" cy="160" r="2" opacity=".5"/>
+    <circle cx="188" cy="160" r="2" opacity=".5"/>
+    <circle cx="206" cy="160" r="2" opacity=".5"/>
+    <circle cx="224" cy="160" r="2" opacity=".5"/>
+    <circle cx="242" cy="160" r="2" opacity=".5"/>
+    <circle cx="260" cy="160" r="2" opacity=".5"/>
+    <circle cx="278" cy="160" r="2" opacity=".5"/>
+    <circle cx="296" cy="160" r="2" opacity=".5"/>
+  </g>
+</svg>

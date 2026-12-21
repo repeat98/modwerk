@@ -16,6 +16,7 @@ import { useOctatrackHealth } from '../hooks/useOctatrackHealth'
 import { useOctatrackLoad } from '../hooks/useOctatrackLoad'
 import { useOctatrackLink } from '../hooks/useOctatrackLink'
 import { HubSetHead, SetMenu, type SetAction } from './HubSets'
+import { syncReplacements } from './sync-machine'
 import { HubShell } from './HubShell'
 import { Icon, type IconName } from './Icon'
 import { OctatrackBackups } from './OctatrackBackups'
@@ -108,7 +109,7 @@ function DesktopOctatrackHub({ view, link, inventory, sets, selectedId, needs, u
   const same = (set: Configuration) => set.moduleIds.length > 0 && !!unitIds && sameModules(set.moduleIds.filter(id => !comesWithBase(id)), unitIds) &&
     (!audio || matchesUsbAudio(set.usbAudio, audio)) && (setLayout(set) === undefined || connected && baseLayout(identity?.base) === setLayout(set))
   const review = connected && inventory && selected ? moduleSetReview({ ...selected, usbAudio: selected.usbAudio }, inventory, identity?.capabilities, identity?.base) : undefined
-  const changes = review?.changes, updates = review?.updates ?? []
+  const changes = review?.changes, { updates, refreshes, routing } = syncReplacements(review, inventory)
   const needsBase = review?.problem instanceof BaseUpdateRequired || connected && baseOutdated(identity?.base)
   const wantedLayout = review?.problem instanceof BaseLayoutRequired ? review.problem.layout : undefined
   const model = identity?.model ? identity.model.replace('OCTATRACK', 'Octatrack') : 'Octatrack'
@@ -152,10 +153,14 @@ function DesktopOctatrackHub({ view, link, inventory, sets, selectedId, needs, u
   // Without USB here, the set still reaches an Octatrack on the base as the module file on the card (Setup).
   const syncLine: ReactNode = needsBase ? <span role="alert">{(review?.problem ?? new BaseUpdateRequired()).message}</span>
     : review?.problem ? <span role="alert">{review.problem.message}</span>
-    : changes ? review?.needsSync ? [changes.add.length && 'Adds ' + changes.add.length, changes.remove.length && 'Removes ' + changes.remove.length, updates.length && 'Updates ' + updates.length, changes.stockOff.length + changes.stockOn.length && 'Stock effects change'].filter(Boolean).join(' · ') || 'Ready to sync.'
+    : changes ? review?.needsSync ? [
+      changes.add.length && 'Adds ' + changes.add.length, changes.remove.length && 'Removes ' + changes.remove.length,
+      updates.length && 'Updates ' + updates.length, refreshes.length && 'Refreshes ' + refreshes.length,
+      routing && 'Changes USB Audio routing', changes.stockOff.length + changes.stockOn.length && 'Stock effects change',
+    ].filter(Boolean).join(' · ') || 'Ready to sync.'
       : selected?.moduleIds.length ? <span className="hub-insync"><span className="unit-led is-on" aria-hidden="true" />On your Octatrack</span> : 'Nothing to sync.'
     : busy ? 'Syncing…' : status === 'stock' ? 'Install the base to sync.' : connected ? 'Reading the Octatrack…'
-    : 'Connect to sync.'
+    : last?.moduleIds.length ? 'Connect to check for updates and sync.' : 'Connect to sync.'
   const facts = connected && <>
     <div><dt>Base</dt><dd title={identity!.base}>{baseVersion(identity!.base) ?? <code>{identity!.base.slice(0, 8)}</code>}</dd></div>
     {lastSync && <div><dt>Last sync here</dt><dd><b>{lastSync.name}</b> · <time dateTime={lastSync.at}>{when(lastSync.at)}</time></dd></div>}

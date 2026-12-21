@@ -1834,11 +1834,14 @@ void modwerk_status_stream_refused(unsigned slot, unsigned id, unsigned holder, 
     for (char *t = refused_name; *t; ++t) if (*t >= 'a' && *t <= 'z') *t = (char)(*t - 32);
     open = REFUSED, refused_left = 180u;
 }
-static void refused_box(unsigned char *frame)
+MW_PAGE_SIZE static void refused_box(unsigned char *frame)
 {
     canvas(frame);
-    fill(frame, 18u, 12u, 109u, 50u, 0);
-    outline(frame, 18u, 12u, 109u, 50u);
+    /* Only a pick that would fit without the stream gets a recovery instruction below the meters. */
+    unsigned usb = refused_reason == 4u && refused_busy == WHY_USB;
+    unsigned bottom = usb ? 58u : 50u;
+    fill(frame, 18u, 12u, 109u, bottom, 0);
+    outline(frame, 18u, 12u, 109u, bottom);
     unsigned slot = refused[1], c = refused_core;
     char where[8] = {'T', (char)('1' + (slot & 7u)), ' ', 'F', 'X', (char)(slot < 8u ? '1' : '2'), 0};
     if (refused_machine) where[3] = 'S', where[4] = 'R', where[5] = 'C'; /* a machine's voice, not an effect slot */
@@ -1896,6 +1899,7 @@ static void refused_box(unsigned char *frame)
         label(23u, y, "CPU"), share_bar(frame, 45u, y, 40, 6, cpu + part, part), percent(89u, y, cpu);
         if (!refused_dsp_add) label(23u, 42u, refused_busy == WHY_USB ? "USB AUDIO STREAM" : refused_busy == WHY_UNUSED ? "UNUSED MODULES" :
                                               refused_busy == WHY_PART ? "PART IS BUSY" : "CHANGE ONE FIRST");
+        if (usb) label(23u, 50u, refused_dsp_add ? "STOP USB AUDIO" : "QUIT DAW + RETRY");
         return;
     }
     const int32_t add = (int32_t)refused[4];
@@ -1957,7 +1961,7 @@ static void tick_mark(unsigned char *frame, unsigned x, unsigned y)
     for (unsigned i = 0; i < 8u; ++i) fill(frame, x + 3u + i, y + 7u - i, x + 3u + i, y + 8u - i, 1);
 }
 /* The base update: the whole screen, its title in a black band, the step and its bar, and what to leave alone. */
-static void update_screen(unsigned char *frame)
+MW_PAGE_SIZE static void update_screen(unsigned char *frame)
 {
     static const char *const step[] = {"WAITING FOR MODWERK", "RECEIVING NEW BASE", "SAVING NEW BASE", "RESTARTING"};
     canvas(frame);
@@ -1987,7 +1991,7 @@ static void update_screen(unsigned char *frame)
     label(34u, 55u, "KEEP THE POWER ON");
 }
 /* A module sync: a box as stock's dialogs, over the page, with what arrives and how far. */
-static void sync_box(unsigned char *frame)
+MW_PAGE_SIZE static void sync_box(unsigned char *frame)
 {
     canvas(frame);
     fill(frame, 14u, 12u, 113u, 51u, 0);

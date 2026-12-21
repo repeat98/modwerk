@@ -325,9 +325,12 @@ static uint32_t windows(const uint8_t *s, uint8_t *out)
     uint32_t n, want = s[6] | (uint32_t)s[7] << 8;
     if (s[0] == 0x80 && s[1] == 6 && s[3] == 0x0f && !s[2] && !s[4] && !s[5])
         blob = modwerk_bos, n = MODWERK_BOS_BYTES;
-    else if (s[0] == 0xc0 && s[1] == MODWERK_MS_VENDOR_CODE && !s[2] && !s[3] && s[4] == MODWERK_MS_OS_20_INDEX && !s[5])
+    else if (s[0] == 0xc0 && s[1] == MODWERK_MS_VENDOR_CODE && !s[2] && !s[3] && s[4] == MODWERK_MS_OS_20_INDEX && !s[5]) {
         blob = modwerk_msos20, n = MODWERK_MSOS20_BYTES;
-    else return 0;
+#ifdef MODWERK_USB_FUNCTIONS
+        if (want) modwerk_usb_function_ms_os();
+#endif
+    } else return 0;
     if (n > want) n = want;
     for (uint32_t i = 0; i < n; ++i) out[i] = blob[i];
     modwerk_ep0_reply = out;
@@ -683,7 +686,7 @@ void modwerk_ep0_bus_reset(void)
 /* Sys task, core-ot's 60 Hz ev_tick: a host silent for 10 s while an upload
  * or trial is open is handled as unplugged (mv_tick). */
 #define HOST_TIMEOUT_TICKS 600u
-int modwerk_modset_due(void); /* modset.c: a kept set waits for its save */
+int modwerk_modset_due(void); /* modset.c: a boot restore, project reads or a card save */
 int modwerk_modset_switch_due(void); /* modset.c: PROJ > MODWERK > MODULES asked for a module on or off */
 void modwerk_modset_notice_tick(void); /* modset.c: "MODULES LOADED" once the restored engines run */
 int modwerk_machine_usb_disk(void); /* runtime.c: stock's USB DISK MODE is open */
@@ -805,12 +808,12 @@ static void ep0_tick(void)
     if (modwerk_flash_tick()) wake(); /* the slots' first look, or the confirm (flash.c) */
     if (held) held = 0, wake(); /* the engine runs only when woken; an idle unit sends it nothing else */
     if (modwerk_modset_switch_due()) wake(); /* the engine switches it at its next service */
-    /* A kept set the card gate held back (playing, the card busy) or a failed write whose retry is due: twice a
-     * second. Only an OUT frame wakes the engine, and a host waiting for the save only reads, so without this the
-     * set stayed unsaved until the host's next command (owner's MKII, 20 October 2026: 20 s after a Keep). */
-    static uint8_t save_wait;
-    if (controller_started && ++save_wait >= 30u) {
-        save_wait = 0;
+    /* Once settled() lets USB through, held no longer wakes us for a delayed boot restore.
+     * Revisit it and any project reads or saves twice a second, even with no host sending frames.
+     * The engine task alone checks the card gate and does the work. */
+    static uint8_t card_wait;
+    if (controller_started && ++card_wait >= 30u) {
+        card_wait = 0;
         if (modwerk_modset_due()) wake();
     }
     /* A data stage that completes inside the ISR after its poll, while stock's completion loop runs, can lose its

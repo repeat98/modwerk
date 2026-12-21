@@ -341,7 +341,7 @@
       "bytes": 2652,
       "sha256": "6f6f9d212745c8ae235a5ee4f6be936f919bb54b4c73bd05d4111c81a3af013a",
       "path": "octatrack-modules/sidechain-compressor/0.2.2-experimental.mwrm",
-      "requiredBase": "d1255bc3df8791f4f2327f03e5d374700df6206d6c44226f0cae9932a681ba7a"
+      "requiredBase": "9a233273c4afaeed088d80e1dd8b2f8a35ff859f87fce9c9722baf58ef085261"
     },
     {
       "id": "output-matrix",
@@ -357,7 +357,7 @@
       "bytes": 4870,
       "sha256": "6218e4bf134ebb0cb7875a4cf71f885045a5d9fffe6edff786800b648583b007",
       "path": "octatrack-modules/output-matrix/0.2.0-experimental.mwrm",
-      "requiredBase": "d1255bc3df8791f4f2327f03e5d374700df6206d6c44226f0cae9932a681ba7a"
+      "requiredBase": "9a233273c4afaeed088d80e1dd8b2f8a35ff859f87fce9c9722baf58ef085261"
     },
     {
       "id": "cc-map",
@@ -373,7 +373,7 @@
       "bytes": 966,
       "sha256": "c7cd39a5f645d69279d3a288c40b8366e6638acdc042cf0fe68dfb9964a68ea2",
       "path": "octatrack-modules/cc-map/0.1.2-experimental.mwrm",
-      "requiredBase": "d1255bc3df8791f4f2327f03e5d374700df6206d6c44226f0cae9932a681ba7a"
+      "requiredBase": "9a233273c4afaeed088d80e1dd8b2f8a35ff859f87fce9c9722baf58ef085261"
     },
     {
       "id": "quantize-live-rec-toggle",
@@ -451,7 +451,7 @@
       "bytes": 1818,
       "sha256": "fa9ed9d8d9f3ac52e7e865c59a18a03112406820ca0ea89f93b561de4f655753",
       "path": "octatrack-modules/recorder-loop-fix/0.1.0-experimental.mwrm",
-      "requiredBase": "d1255bc3df8791f4f2327f03e5d374700df6206d6c44226f0cae9932a681ba7a"
+      "requiredBase": "9a233273c4afaeed088d80e1dd8b2f8a35ff859f87fce9c9722baf58ef085261"
     },
     {
       "id": "analog-bassdrum",
@@ -467,7 +467,7 @@
       "bytes": 26172,
       "sha256": "230e4753e6cd3815415cb8cc2b9e309fc69ade26f65bf3d1d6d7266d86db1923",
       "path": "octatrack-modules/analog-bassdrum/0.1.7-experimental.mwrm",
-      "requiredBase": "d1255bc3df8791f4f2327f03e5d374700df6206d6c44226f0cae9932a681ba7a",
+      "requiredBase": "9a233273c4afaeed088d80e1dd8b2f8a35ff859f87fce9c9722baf58ef085261",
       "requires": 0,
       "claims": 1,
       "entries": 1
@@ -691,7 +691,7 @@
       "id": "kits",
       "octabam": true,
       "usbOnly": true,
-      "version": "0.1.1-experimental",
+      "version": "0.1.2-experimental",
       "abi": 8,
       "features": 129,
       "sites": 15,
@@ -699,9 +699,9 @@
       "fills": 0,
       "name": "Kits",
       "module": "9ea848b6",
-      "bytes": 13546,
-      "sha256": "c1cb63e556add9aaf39eea5bfcdafc1ece923b51d9723c49f5caf6fd215ed072",
-      "path": "octatrack-modules/kits/0.1.1-experimental.mwrm"
+      "bytes": 14894,
+      "sha256": "3e2613e23a183e597638000a5dc4accc90de4ecd49b288c722a07c4f5bad2ea6",
+      "path": "octatrack-modules/kits/0.1.2-experimental.mwrm"
     },
     {
       "id": "tuner",
@@ -1042,16 +1042,16 @@
     {
       "id": "scat-johnson",
       "slots": "fx2",
-      "cycles": 160,
-      "cyclesKind": "modeled",
+      "cycles": 180,
+      "cyclesKind": "executed",
       "state": 96,
       "buffer": 15870,
       "octabam": true,
       "requiresFeatures": [
         "programs"
       ],
-      "version": "0.1.4-experimental",
-      "path": "octatrack-modules/scat-johnson/0.1.4-experimental.mwrm",
+      "version": "0.3.0-experimental",
+      "path": "octatrack-modules/scat-johnson/0.3.0-experimental.mwrm",
       "abi": 9,
       "features": 128,
       "sites": 0,
@@ -1059,8 +1059,8 @@
       "fills": 0,
       "name": "Scat Johnson",
       "module": "8dc4268c",
-      "bytes": 7576,
-      "sha256": "dc38e26ae51a0fc7c84ea9306e918dd19a9d2e3835d80deb52703b77881755fc",
+      "bytes": 12612,
+      "sha256": "05f52a537978cda807508106b6c249d18863175ac030af6f0820d0478623d789",
       "requires": 256,
       "claims": 0
     },
@@ -1354,6 +1354,56 @@
       "sha256": "4887548419aaa2f643e7ca0b721a6fba632a50a33a506f702d46acd440570bc4"
     },
     {
+      "id": "dub-johnson",
+      "slots": "fx2",
+      "cycles": 170,
+      "cyclesKind": "executed",
+      "state": 56,
+      "buffer": 15870,
+      "octabam": true,
+      "requiresFeatures": [
+        "programs"
+      ],
+      "version": "0.1.0-experimental",
+      "path": "octatrack-modules/dub-johnson/0.1.0-experimental.mwrm",
+      "abi": 9,
+      "features": 128,
+      "sites": 0,
+      "copies": 0,
+      "fills": 0,
+      "requires": 256,
+      "claims": 0,
+      "name": "Dub Johnson",
+      "module": "2141b555",
+      "bytes": 14864,
+      "sha256": "89570d593d7ceab953236f353d79bf618a4c070fbbfcec27cd343e5b6b8becb5"
+    },
+    {
+      "id": "johnson-johnson",
+      "slots": "both",
+      "cycles": 255,
+      "cyclesKind": "executed",
+      "state": 32,
+      "buffer": 0,
+      "octabam": true,
+      "requiresFeatures": [
+        "programs"
+      ],
+      "version": "0.1.1-experimental",
+      "path": "octatrack-modules/johnson-johnson/0.1.1-experimental.mwrm",
+      "abi": 9,
+      "features": 128,
+      "sites": 0,
+      "copies": 0,
+      "fills": 0,
+      "requires": 256,
+      "claims": 0,
+      "name": "Johnson Johnson",
+      "module": "aa83201b",
+      "bytes": 18588,
+      "sha256": "038341ceed6f5f6ef60cba2e3263cc2d3420c5401fd3681841e98b00a5773fb4"
+    },
+    {
       "id": "trig-mute",
       "octabam": true,
       "usbOnly": true,
@@ -1518,6 +1568,23 @@
       "module": "8729fd82",
       "bytes": 1384,
       "sha256": "ea66a44ef0d5b2b7285c5ebc204c7742fd9b0f94c801ed8369f19cc07d03e038"
+    },
+    {
+      "id": "motif",
+      "octabam": true,
+      "usbOnly": true,
+      "unitName": "Motif",
+      "version": "0.1.3-experimental",
+      "path": "octatrack-modules/motif/0.1.3-experimental.mwrm",
+      "abi": 8,
+      "features": 128,
+      "sites": 0,
+      "copies": 0,
+      "fills": 0,
+      "name": "Motif",
+      "module": "7d0c43be",
+      "bytes": 14424,
+      "sha256": "f9943b6df0a80903f5e54a1c4028b6316c793ce7be481705373b812effbed427"
     }
   ],
   "usbAudio": {
@@ -1533,7 +1600,7 @@
       "copies": 4,
       "fills": 0,
       "installPresets": true,
-      "requiredBase": "d1255bc3df8791f4f2327f03e5d374700df6206d6c44226f0cae9932a681ba7a"
+      "requiredBase": "9a233273c4afaeed088d80e1dd8b2f8a35ff859f87fce9c9722baf58ef085261"
     },
     "configurable-0.4.2": {
       "name": "USB Audio",
