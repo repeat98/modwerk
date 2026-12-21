@@ -97,14 +97,14 @@
       "purpose": "Assembly entries the base calls once a voice an audio block, lowest order first, before stock's amp record stores (0x40109c24): d0 rate word and d2 level word in and out, d3 voice, a2 state, a3 frame, a4 sound slice; d1/d4/a0 free, every other register kept (modwerk/amp.h; Modwerk base, every variant). Rewriters order 10-39, followers 60-89."
     },
     {
-      "name": "mw_param_stores",
-      "entry": 4,
-      "purpose": "Pointers to struct mw_param_store (modwerk/params.h): parameter ids a module keeps itself. The base answers stock's value read and write for them and lets them open stock's LFO destination list, filtered and placed by the module (every variant)."
-    },
-    {
       "name": "mw_voices",
       "entry": 4,
       "purpose": "Pointers to struct mw_voice (modwerk/voice.h): a digital voice machine, whose engine calls mw_voice_run; the base silences the analog circuit, writes and clears the voice's stream, ends hits and keeps the machine's type (Modwerk base, voices and send-bus variants)."
+    },
+    {
+      "name": "mw_param_stores",
+      "entry": 4,
+      "purpose": "Pointers to struct mw_param_store (modwerk/params.h): parameter ids a module keeps itself. The base answers stock's value read and write for them and lets them open stock's LFO destination list, filtered and placed by the module (every variant)."
     }
   ],
   "exports": [
