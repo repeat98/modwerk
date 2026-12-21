@@ -113,6 +113,9 @@
 .samples-inline-row select { appearance: none; background-image: var(--select-chevron); background-repeat: no-repeat; background-position: right 14px center; padding-right: 42px; }
 
 .samples-inspector-footer { border-top: 1px solid var(--line); padding-top: .75rem; display: flex; justify-content: flex-end; }
+.samples-inline-confirm { width: 100%; display: flex; flex-direction: column; gap: .6rem; }
+.samples-inline-confirm p { margin: 0; font-size: var(--text-sm); line-height: 1.5; color: var(--text-secondary); }
+.samples-inline-confirm code { font-family: var(--mono); font-size: .92em; background: var(--field); padding: .1rem .32rem; border-radius: var(--radius-xs); }
 .samples-danger-btn { color: var(--danger); }
 .samples-danger-link { color: var(--danger); font-size: var(--text-xs); }
 .samples-empty { margin: .5rem 0; font-size: var(--text-sm); color: var(--muted); }

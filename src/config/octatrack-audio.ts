@@ -109,6 +109,8 @@ export function readExtended80(bytes: Uint8Array, offset: number): number {
 }
 
 type ParsedWav = {
+  littleEndian: boolean
+  isRf64: boolean
   audioFormat: number
   subFormat?: number
   channels: number
@@ -119,36 +121,60 @@ type ParsedWav = {
   dataSize?: number
 }
 
+function isPrintableFourCC(bytes: Uint8Array, offset: number): boolean {
+  if (offset + 4 > bytes.length) return false
+  for (let i = 0; i < 4; i++) {
+    const b = bytes[offset + i]
+    if (b < 0x20 || b > 0x7e) return false
+  }
+  return true
+}
+
 function parseWav(bytes: Uint8Array): ParsedWav | undefined {
-  if (bytes.length < 12 || readTag(bytes, 0) !== 'RIFF' || readTag(bytes, 8) !== 'WAVE') return undefined
+  if (bytes.length < 12) return undefined
+  const riff = readTag(bytes, 0)
+  const littleEndian = riff === 'RIFF' || riff === 'RF64' || riff === 'BW64'
+  const bigEndian = riff === 'RIFX'
+  if ((!littleEndian && !bigEndian) || readTag(bytes, 8) !== 'WAVE') return undefined
+  const isRf64 = riff === 'RF64' || riff === 'BW64'
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
   let fmt: ParsedWav | undefined
   let dataOffset: number | undefined
   let dataSize: number | undefined
+  let rf64DataSize: number | undefined
   let offset = 12
   while (offset + 8 <= bytes.length) {
     const id = readTag(bytes, offset)
-    const size = view.getUint32(offset + 4, true)
+    const size = view.getUint32(offset + 4, littleEndian)
     const body = offset + 8
-    if (id === 'fmt ' && body + 16 <= bytes.length) {
-      const audioFormat = view.getUint16(body, true)
-      const channels = view.getUint16(body + 2, true)
-      const sampleRate = view.getUint32(body + 4, true)
-      const blockAlign = view.getUint16(body + 12, true)
-      const bitDepth = view.getUint16(body + 14, true)
+    if (id === 'ds64' && body + 16 <= bytes.length) {
+      const lo = view.getUint32(body + 8, true)
+      const hi = view.getUint32(body + 12, true)
+      rf64DataSize = hi * 2 ** 32 + lo
+    } else if (id === 'fmt ' && body + 16 <= bytes.length) {
+      const audioFormat = view.getUint16(body, littleEndian)
+      const channels = view.getUint16(body + 2, littleEndian)
+      const sampleRate = view.getUint32(body + 4, littleEndian)
+      const blockAlign = view.getUint16(body + 12, littleEndian)
+      const bitDepth = view.getUint16(body + 14, littleEndian)
       let subFormat: number | undefined
       if (audioFormat === 0xfffe && size >= 40 && body + 26 <= bytes.length) {
-        subFormat = view.getUint16(body + 24, true)
+        subFormat = view.getUint16(body + 24, littleEndian)
       }
-      fmt = { audioFormat, subFormat, channels, sampleRate, bitDepth, blockAlign }
+      fmt = { littleEndian, isRf64, audioFormat, subFormat, channels, sampleRate, bitDepth, blockAlign }
     } else if (id === 'data') {
       dataOffset = body
-      dataSize = size
+      dataSize = size === 0xffffffff && rf64DataSize !== undefined ? rf64DataSize : size
       if (fmt) break
     }
-    const step = 8 + size + (size & 1)
-    if (step <= 8) break
-    offset += step
+    const paddedStep = 8 + size + (size & 1)
+    if (paddedStep < 8) break
+    // Some real-world sample packs omit the 1-byte pad after an odd-sized metadata chunk.
+    if ((size & 1) === 1 && !isPrintableFourCC(bytes, offset + paddedStep) && isPrintableFourCC(bytes, offset + 8 + size)) {
+      offset += 8 + size
+    } else {
+      offset += paddedStep
+    }
   }
   if (!fmt) return undefined
   return { ...fmt, dataOffset, dataSize }
@@ -196,7 +222,7 @@ function parseAiff(bytes: Uint8Array): ParsedAiff | undefined {
       if (comm) break
     }
     const step = 8 + size + (size & 1)
-    if (step <= 8) break
+    if (step < 8) break
     offset += step
   }
   if (!comm) return undefined
@@ -218,6 +244,12 @@ export function inspectOctatrackAudio(name: string, bytes: Uint8Array): Octatrac
       ? wav.dataSize / (wav.sampleRate * wav.channels * byteDepth)
       : undefined
     const reasons: string[] = []
+    if (!wav.littleEndian) {
+      reasons.push('Big-endian RIFX WAV (needs standard WAV)')
+    }
+    if (wav.isRf64) {
+      reasons.push('RF64 WAV header (needs standard WAV)')
+    }
     if (wav.sampleRate !== OCTATRACK_SAMPLE_RATE) {
       reasons.push(`${formatSampleRate(wav.sampleRate)} (needs 44.1 kHz)`)
     }
@@ -286,11 +318,32 @@ export function inspectOctatrackAudio(name: string, bytes: Uint8Array): Octatrac
 
   const ext = name.split('.').pop()?.toUpperCase()
   const label = ext && ext !== name.toUpperCase() ? ext : 'This format'
+  if (bytes.length === 0) {
+    return { container: 'other', encoding: 'unknown', compatible: false, reasons: ['Empty file (0 bytes)'] }
+  }
+  if (bytes.length >= 4 && bytes[0] === 0x00 && bytes[1] === 0x05 && bytes[2] === 0x16 && bytes[3] === 0x07) {
+    return { container: 'other', encoding: 'unknown', compatible: false, reasons: ['macOS AppleDouble metadata (not audio)'] }
+  }
+  if (bytes.length >= 4 && readTag(bytes, 0) === 'book') {
+    return { container: 'other', encoding: 'unknown', compatible: false, reasons: ['macOS Finder alias / shortcut (not audio — safe to delete)'] }
+  }
+  if (bytes.length >= 4 && readTag(bytes, 0) === 'caff') {
+    return { container: 'other', encoding: 'unknown', compatible: false, reasons: ['Apple CAF audio (needs WAV)'] }
+  }
+  if (bytes.length >= 4 && bytes.slice(0, Math.min(16, bytes.length)).every(b => b === 0)) {
+    return { container: 'other', encoding: 'unknown', compatible: false, reasons: ['Corrupted or zeroed file (not valid audio)'] }
+  }
+  const magic = bytes.length >= 4
+    ? isPrintableFourCC(bytes, 0)
+      ? `"${readTag(bytes, 0)}"`
+      : [...bytes.slice(0, 4)].map(b => b.toString(16).padStart(2, '0')).join(' ')
+    : ''
+  const detail = (label === 'WAV' || label === 'WAVE') && magic ? `${label} with unrecognized header (${magic})` : `${label} (needs 44.1 kHz WAV)`
   return {
     container: 'other',
     encoding: 'unknown',
     compatible: false,
-    reasons: [`${label} (needs 44.1 kHz WAV)`],
+    reasons: [detail],
   }
 }
 
@@ -302,15 +355,37 @@ function readInt24(bytes: Uint8Array, offset: number, littleEndian: boolean): nu
   return raw & 0x800000 ? raw | ~0xffffff : raw
 }
 
-/** Pure-JS decoder for uncompressed PCM / IEEE float WAV and AIFF files. */
+function decodeALawSample(byte: number): number {
+  const v = byte ^ 0x55
+  let t = (v & 0x0f) << 4
+  const seg = (v & 0x70) >> 4
+  if (seg === 0) t += 8
+  else if (seg === 1) t += 0x108
+  else t = (t + 0x108) << (seg - 1)
+  return ((v & 0x80) ? t : -t) / 32768
+}
+
+function decodeMuLawSample(byte: number): number {
+  const v = ~byte & 0xff
+  const sign = v & 0x80
+  const exp = (v >> 4) & 0x07
+  const mant = v & 0x0f
+  const sample = ((mant << 3) + 0x84) << exp
+  const signed = sign ? 0x84 - sample : sample - 0x84
+  return signed / 32768
+}
+
+/** Pure-JS decoder for uncompressed PCM / IEEE float / G.711 WAV and AIFF files. */
 export function decodeUncompressedAudio(bytes: Uint8Array): DecodedAudio | undefined {
   const wav = parseWav(bytes)
-  if (wav && wav.dataOffset !== undefined && wav.dataSize !== undefined && wav.channels > 0 && wav.sampleRate > 0) {
+  if (wav && wav.dataOffset !== undefined && wav.channels > 0 && wav.sampleRate > 0) {
     const effective = wav.audioFormat === 0xfffe ? wav.subFormat : wav.audioFormat
     const bytesPerSample = wav.bitDepth / 8
     if (!Number.isInteger(bytesPerSample) || bytesPerSample <= 0) return undefined
     const frameBytes = wav.channels * bytesPerSample
-    const available = Math.min(wav.dataSize, Math.max(0, bytes.length - wav.dataOffset))
+    const remaining = Math.max(0, bytes.length - wav.dataOffset)
+    const declared = wav.dataSize && wav.dataSize !== 0xffffffff ? wav.dataSize : remaining
+    const available = Math.min(declared, remaining)
     const frames = Math.floor(available / frameBytes)
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
     const channels = Array.from({ length: wav.channels }, () => new Float32Array(frames))
@@ -321,9 +396,9 @@ export function decodeUncompressedAudio(bytes: Uint8Array): DecodedAudio | undef
           const at = base + ch * bytesPerSample
           let value: number
           if (wav.bitDepth === 8) value = (bytes[at] - 128) / 128
-          else if (wav.bitDepth === 16) value = view.getInt16(at, true) / 32768
-          else if (wav.bitDepth === 24) value = readInt24(bytes, at, true) / 8388608
-          else if (wav.bitDepth === 32) value = view.getInt32(at, true) / 2147483648
+          else if (wav.bitDepth === 16) value = view.getInt16(at, wav.littleEndian) / 32768
+          else if (wav.bitDepth === 24) value = readInt24(bytes, at, wav.littleEndian) / 8388608
+          else if (wav.bitDepth === 32) value = view.getInt32(at, wav.littleEndian) / 2147483648
           else return undefined
           channels[ch][frame] = value
         }
@@ -335,7 +410,19 @@ export function decodeUncompressedAudio(bytes: Uint8Array): DecodedAudio | undef
         const base = wav.dataOffset + frame * frameBytes
         for (let ch = 0; ch < wav.channels; ch++) {
           const at = base + ch * bytesPerSample
-          channels[ch][frame] = wav.bitDepth === 32 ? view.getFloat32(at, true) : view.getFloat64(at, true)
+          channels[ch][frame] = wav.bitDepth === 32
+            ? view.getFloat32(at, wav.littleEndian)
+            : view.getFloat64(at, wav.littleEndian)
+        }
+      }
+      return { sampleRate: wav.sampleRate, channels }
+    }
+    if ((effective === 6 || effective === 7) && wav.bitDepth === 8) {
+      for (let frame = 0; frame < frames; frame++) {
+        const base = wav.dataOffset + frame * frameBytes
+        for (let ch = 0; ch < wav.channels; ch++) {
+          const b = bytes[base + ch]
+          channels[ch][frame] = effective === 6 ? decodeALawSample(b) : decodeMuLawSample(b)
         }
       }
       return { sampleRate: wav.sampleRate, channels }

@@ -318,11 +318,14 @@ function CardSampleInspector({
   targetBitDepth,
   active,
   busy,
+  confirm,
   onPlay,
   onRename,
   onMove,
   onDelete,
   onConvert,
+  onConfirmAction,
+  onCancelConfirm,
 }: {
   cardRoot: CardDirectoryHandle
   sample: CardSample
@@ -330,11 +333,14 @@ function CardSampleInspector({
   targetBitDepth: TargetBitDepth
   active: boolean
   busy: boolean
+  confirm: PendingConfirm | null
   onPlay: () => void
   onRename: (sample: CardSample, newName: string) => void
   onMove: (sample: CardSample, targetFolder: string) => void
   onDelete: (sample: CardSample) => void
   onConvert: (sample: CardSample) => void
+  onConfirmAction: (pending: PendingConfirm) => void
+  onCancelConfirm: () => void
 }) {
   const [previewFile, setPreviewFile] = useState<File>()
   const [renameValue, setRenameValue] = useState(sample.name)
@@ -463,14 +469,70 @@ function CardSampleInspector({
     </div>
 
     <div className="samples-inspector-footer">
-      <button
-        type="button"
-        className="button button-quiet samples-danger-btn"
-        disabled={busy}
-        onClick={() => onDelete(sample)}
-      >
-        Delete from card
-      </button>
+      {confirm && confirm.kind === 'delete-sample' && confirm.sample.path === sample.path ? (
+        <div className="samples-inline-confirm" role="alertdialog" aria-label="Confirm delete">
+          <p>
+            <strong>Delete {sample.name}?</strong>
+            {sample.otName && <> Paired <code>{sample.otName}</code> will also be deleted.</>}
+            {sample.references.length > 0 && (
+              <span className="samples-warn-inline">
+                {' '}Warning: referenced in {sample.references.length} project slot{sample.references.length === 1 ? '' : 's'}.
+              </span>
+            )}
+          </p>
+          <div className="samples-actions">
+            <button type="button" className="button button-primary samples-danger-confirm" disabled={busy} onClick={() => onConfirmAction(confirm)}>
+              Confirm delete
+            </button>
+            <button type="button" className="button button-quiet" disabled={busy} onClick={onCancelConfirm}>
+              Cancel
+            </button>
+          </div>
+        </div>
+      ) : confirm && confirm.kind === 'rename-sample' && confirm.sample.path === sample.path ? (
+        <div className="samples-inline-confirm" role="alertdialog" aria-label="Confirm rename">
+          <p>
+            <strong>Rename to {confirm.newName}?</strong>{' '}
+            <span className="samples-warn-inline">
+              Used in {sample.references.length} project slot{sample.references.length === 1 ? '' : 's'} — slots will keep pointing to the old filename.
+            </span>
+          </p>
+          <div className="samples-actions">
+            <button type="button" className="button button-primary" disabled={busy} onClick={() => onConfirmAction(confirm)}>
+              Rename anyway
+            </button>
+            <button type="button" className="button button-quiet" disabled={busy} onClick={onCancelConfirm}>
+              Cancel
+            </button>
+          </div>
+        </div>
+      ) : confirm && confirm.kind === 'move-sample' && confirm.sample.path === sample.path ? (
+        <div className="samples-inline-confirm" role="alertdialog" aria-label="Confirm move">
+          <p>
+            <strong>Move to {confirm.targetFolder || 'card root'}?</strong>{' '}
+            <span className="samples-warn-inline">
+              Used in {sample.references.length} project slot{sample.references.length === 1 ? '' : 's'} — slots will keep pointing to the old path.
+            </span>
+          </p>
+          <div className="samples-actions">
+            <button type="button" className="button button-primary" disabled={busy} onClick={() => onConfirmAction(confirm)}>
+              Move anyway
+            </button>
+            <button type="button" className="button button-quiet" disabled={busy} onClick={onCancelConfirm}>
+              Cancel
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button
+          type="button"
+          className="button button-quiet samples-danger-btn"
+          disabled={busy}
+          onClick={() => onDelete(sample)}
+        >
+          Delete from card
+        </button>
+      )}
     </div>
   </section>
 }
@@ -1378,7 +1440,7 @@ export function OctatrackSamples({ active = true }: { active?: boolean }) {
           </div>
         )}
 
-        {confirm && (
+        {confirm && (confirm.kind === 'bulk-convert' || confirm.kind === 'delete-folder' || (confirm.sample.path !== selectedCardPath)) && (
           <div className="samples-confirm" role="alertdialog" aria-label="Confirm card change">
             {confirm.kind === 'bulk-convert' && (
               <>
@@ -1555,11 +1617,18 @@ export function OctatrackSamples({ active = true }: { active?: boolean }) {
               targetBitDepth={bitDepth}
               active={active}
               busy={busy}
+              confirm={confirm}
               onPlay={stopRowPreview}
               onRename={requestRename}
               onMove={requestMove}
               onDelete={sample => setConfirm({ kind: 'delete-sample', sample })}
               onConvert={sample => void executeConvertSample(sample)}
+              onConfirmAction={pending => {
+                if (pending.kind === 'delete-sample') void executeDeleteSample(pending.sample)
+                else if (pending.kind === 'rename-sample') void executeRenameSample(pending.sample, pending.newName)
+                else if (pending.kind === 'move-sample') void executeMoveSample(pending.sample, pending.targetFolder)
+              }}
+              onCancelConfirm={() => setConfirm(null)}
             />
           ) : (
             <div className="samples-preview samples-preview-empty">

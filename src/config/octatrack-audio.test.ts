@@ -178,4 +178,25 @@ describe('Octatrack audio compatibility and conversion', () => {
     expect(convertedWavName('break 48k.aiff')).toBe('break 48k.wav')
     expect(otSidecarName('my.kick.wav')).toBe('my.kick.ot')
   })
+
+  it('handles WAVs with 0-byte JUNK chunks and reports clear diagnostics for empty or non-audio files', async () => {
+    const baseWav = encodePcmWav(makeSine(48000, 480, 1), 48000, 16)
+    // Inject an 8-byte 0-length JUNK chunk right after RIFF/WAVE header (offset 12).
+    const withJunk = new Uint8Array(baseWav.length + 8)
+    withJunk.set(baseWav.subarray(0, 12), 0)
+    withJunk.set([0x4a, 0x55, 0x4e, 0x4b, 0, 0, 0, 0], 12) // "JUNK" size=0
+    withJunk.set(baseWav.subarray(12), 20)
+    new DataView(withJunk.buffer).setUint32(4, withJunk.length - 8, true)
+
+    const info = inspectOctatrackAudio('kick_junk.wav', withJunk)
+    expect(info.container).toBe('wav')
+    expect(info.sampleRate).toBe(48000)
+    const converted = await prepareSampleForOctatrack('kick_junk.wav', withJunk, { bitDepth: 16 })
+    expect(converted.info.compatible).toBe(true)
+    expect(converted.info.sampleRate).toBe(44100)
+
+    expect(inspectOctatrackAudio('empty.wav', new Uint8Array(0)).reasons[0]).toContain('Empty file')
+    expect(inspectOctatrackAudio('meta.wav', new Uint8Array([0x00, 0x05, 0x16, 0x07, 0, 0])).reasons[0]).toContain('AppleDouble')
+    expect(inspectOctatrackAudio('weird.wav', new Uint8Array([0x63, 0x61, 0x66, 0x66, 0, 1])).reasons[0]).toContain('Apple CAF')
+  })
 })

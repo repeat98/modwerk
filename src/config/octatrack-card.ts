@@ -444,7 +444,7 @@ export async function scanOctatrackCard(root: CardDirectoryHandle, previous?: Pi
       try {
         const file = await entry.handle.getFile()
         const cached = prevByPath.get(entry.path)
-        const info = cached && cached.size === file.size && cached.lastModified === file.lastModified
+        const info = cached && cached.info.compatible && cached.size === file.size && cached.lastModified === file.lastModified
           ? cached.info
           : await inspectCardFileHeader(entry.name, file)
         const expectedOtPath = joinCardPath(entry.folder, otSidecarName(entry.name))
