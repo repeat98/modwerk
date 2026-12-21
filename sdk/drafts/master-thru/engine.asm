@@ -18,12 +18,16 @@
 ;
 ; The controls: the master's AMP slots, words 0-5 of its parameter record (each
 ; value << 16, with locks, LFOs and scenes applied and stock's smoothing): words
-; 1-2 VOL and PAN of input A, 4-5 those of input C. Words 0 and 3 are stock's
-; ATK and REL envelope words, not the slots (seen on the unit, 16 December
-; 2026), so the inputs are fixed: A, then C, each mono to both sides by PAN.
-; The eight coefficients come from them every block: no ColdFire work and no
-; writes (mt10 keeps the other modes, unused). Tables at X:@TAB@ (this feature's
-; region, initial words):
+; 1-2 VOL and PAN of the A/B pair, 4-5 those of the C/D pair. Stock never sends
+; slots 0 and 3 (INAB, INCD), so mt_frame (unit.s) writes both modes into word 3
+; every frame, tagged: H << 16 | ~H << 8, H = $80 | INAB << 3 | INCD. Without the
+; tag (a frame it did not write: stock's own value << 16, value <= 127) both pairs
+; are off. On the master, stock's AMP stage does not read word 3: bit 17 of word
+; $1e is set there, and the AMP routines after the exit take their plain copy
+; (MKI, 21 December 2026). In the block the inputs are C D A B: the A/B pair is
+; words 2-3, the C/D pair words 0-1 (heard on the MKI). The eight coefficients
+; come from the modes, VOLs and PANs every block. Tables at X:@TAB@ (this
+; feature's region, initial words):
 ;   +$000 VOL[128]  gain, unity at 64 (see engine.py for the curve and scale)
 ;   +$080 T[129]    balance, one table for both sides: R = T[PAN], L = T[128 - PAN];
 ;                   0 (stored 64) is centre, both sides unity

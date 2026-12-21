@@ -11,8 +11,10 @@
 | frame, with locks, LFOs and scenes applied, as words 0-5 of its parameter
 | record, and stock's own AMP stage leaves the master alone with them set
 | (TESTING.md). PLAYBACK's never reach the DSP. So the engine (engine.asm)
-| reads the six values there itself and nothing on the ColdFire runs for them.
-| The PLAYBACK page stays stock's (empty) for the master.
+| reads VOL and PAN there itself. INAB and INCD (slots 0 and 3) never reach the
+| DSP, so mt_frame (below) writes them, tagged, into T8's DSP record every frame
+| while MASTER TRACK is on (heard switching on an MKI development twin, 16 and 18
+| December 2026). The PLAYBACK page stays stock's (empty) for the master.
 |
 | The page: stock's AMP page (0x1ca bytes from 0x400d3950; the selector's
 | table points 0x38 bytes into it), copied from the unit's own OS the first
@@ -25,8 +27,8 @@
 | then longs at 0xa2, 0xd2 (count), 0x102 (text), 0x132 (widget), 0x162
 | (editor) + 4s; one nibble a slot at 0x1c6, slot 0 lowest.
 |
-| Runs only when stock asks for a page (a key press or a redraw of that
-| page), never per frame. Keeps every register but d0, as the selector expects.
+| The page code runs only when stock asks for a page (a key press or a redraw
+| of that page), never per frame; mt_frame is the only per-frame code. Keeps every register but d0, as the selector expects.
         .text
         .global mt_amp
 
@@ -244,7 +246,11 @@ mt_amp_page:
 | them, from the current Part's working store, into T8's DSP record of this
 | frame (0x80000110 + 512 f + 64*7, f at 0x800000e0), halfword 3, after
 | the frame builder has copied the record (0x4000cae8) and before it is sent.
-| A value past 4 (stock's REL default) is off. C convention: d0-d1/a0-a1 only.
+| Halfword 0 is rewritten after this hook (0x4000d4b0); 3 is not. Tagged as
+| H << 8 | ~H, H = 0x80 | INAB << 3 | INCD, so the engine never takes stock's
+| own value << 8 (value <= 127), left there on any frame this does not write,
+| for a route. A value past 4 (stock's REL default) is off.
+| C convention: d0-d1/a0-a1 only.
         .text
         .global mt_frame
         .equ    MASTER_ON, 0x80000034
