@@ -39,6 +39,7 @@ On an audio track (T8 when it is the master), hold FUNC and press FX1 or FX2, tu
 - The release follows the project tempo, read every block; the module keeps no clock of its own.
 - LCMP does nothing while SCHP is OFF: the signal passes exactly. With LCMP on, a steady bass drone comes out about 1 dB louder (the slow make-up is sized for a moving bass line).
 - The gain-reduction bar needs a base with the DSP stream (USB packages, base 0.8.6 and later); the package asks for it at install. Each slot playing BUS COMP takes one stream lane. A slot that a Part load brings back gets none: its outline is dotted until you pick BUS COMP again in that slot. With every lane taken (STREAM FULL), the bar stays dotted; the sound is never affected.
+- The bar hides while a window is open over the page (the PART menu, PART EDIT): those windows cover part of its column, and it never draws over a window. It returns when the window closes.
 
 ## Tests and measurements
 
