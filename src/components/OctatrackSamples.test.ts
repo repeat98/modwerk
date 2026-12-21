@@ -283,3 +283,31 @@ it('restores a saved CF card automatically when permission is granted, or offers
   expect(mock.handle.requestPermission).toHaveBeenCalledWith({ mode: 'readwrite' })
   expect(container.textContent).toContain('Reconnected “OCTATRACK”')
 })
+
+it('refuses deleting protected project and AUDIO folders in the UI while allowing sample subfolders', async () => {
+  const mock = makeMockCardHandle()
+  ;(window as { showDirectoryPicker?: unknown }).showDirectoryPicker = vi.fn(async () => mock.handle)
+
+  await act(async () => root.render(createElement(OctatrackSamples)))
+  const openBtn = [...container.querySelectorAll('button')].find(btn => btn.textContent?.includes('Open CF card'))!
+  await act(async () => openBtn.click())
+
+  // Default active folder is AUDIO — Delete button must be disabled.
+  const deleteAudioBtn = [...container.querySelectorAll<HTMLButtonElement>('button')].find(btn => btn.textContent === 'Delete “AUDIO”')!
+  expect(deleteAudioBtn).toBeDefined()
+  expect(deleteAudioBtn.disabled).toBe(true)
+  expect(deleteAudioBtn.title).toMatch(/AUDIO pool/i)
+
+  // Selecting Set01 (contains project.work) disables Delete.
+  const projBtn = [...container.querySelectorAll<HTMLButtonElement>('button')].find(btn => btn.textContent?.includes('Set01'))!
+  await act(async () => projBtn.click())
+  const deleteProjBtn = [...container.querySelectorAll<HTMLButtonElement>('button')].find(btn => btn.textContent === 'Delete “Set01”')!
+  expect(deleteProjBtn.disabled).toBe(true)
+  expect(deleteProjBtn.title).toMatch(/project folder/i)
+
+  // Selecting AUDIO/Drums allows Delete.
+  const drumsBtn = [...container.querySelectorAll<HTMLButtonElement>('button')].find(btn => btn.textContent?.includes('Drums'))!
+  await act(async () => drumsBtn.click())
+  const deleteDrumsBtn = [...container.querySelectorAll<HTMLButtonElement>('button')].find(btn => btn.textContent === 'Delete “Drums”')!
+  expect(deleteDrumsBtn.disabled).toBe(false)
+})

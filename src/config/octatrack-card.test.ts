@@ -6,6 +6,7 @@ import {
   createFolderOnCard,
   deleteFolderOnCard,
   deleteSampleOnCard,
+  folderDeleteProtectionReason,
   moveSampleOnCard,
   parseProjectSampleReferences,
   renameSampleOnCard,
@@ -328,5 +329,56 @@ describe('Octatrack CF card manager', () => {
     scan = await scanOctatrackCard(root)
     expect(scan.incompatibleCount).toBe(0)
     expect(scan.samples.find(s => s.name === 'b_48k.wav')?.info.bitDepth).toBe(24)
+  })
+
+  it('refuses deleting project folders, folders containing projects, Set folders, and AUDIO pools', async () => {
+    const root = createMockCard('OCTATRACK', {
+      LIVE_SET: {
+        AUDIO: {
+          Drums: {
+            'kick.wav': makeWavBytes(44100, 16),
+          },
+        },
+        PROJ1: {
+          'project.work': '[SAMPLE]\nTYPE=FLEX\nSLOT=001\nPATH=../AUDIO/Drums/kick.wav\n[/SAMPLE]\n',
+        },
+      },
+      EMPTY_SET: {
+        AUDIO: {},
+      },
+      AUDIO: {
+        Scratch: {},
+      },
+    })
+
+    const scan = await scanOctatrackCard(root)
+    expect(scan.projectFolders).toEqual(['LIVE_SET/PROJ1'])
+
+    // Project folder itself
+    expect(folderDeleteProtectionReason('LIVE_SET/PROJ1', scan)).toMatch(/project folder/i)
+    await expect(deleteFolderOnCard(root, 'LIVE_SET/PROJ1', scan)).rejects.toThrow(/project folder/i)
+
+    // Set folder containing a project
+    expect(folderDeleteProtectionReason('LIVE_SET', scan)).toMatch(/contains Octatrack project.*LIVE_SET\/PROJ1/i)
+    await expect(deleteFolderOnCard(root, 'LIVE_SET', scan)).rejects.toThrow(/contains Octatrack project/i)
+
+    // Set folder without projects yet (has AUDIO child)
+    expect(folderDeleteProtectionReason('EMPTY_SET', scan)).toMatch(/Set folder/i)
+    await expect(deleteFolderOnCard(root, 'EMPTY_SET', scan)).rejects.toThrow(/Set folder/i)
+
+    // Set AUDIO pool and top-level AUDIO pool
+    expect(folderDeleteProtectionReason('LIVE_SET/AUDIO', scan)).toMatch(/AUDIO pool/i)
+    expect(folderDeleteProtectionReason('EMPTY_SET/AUDIO', scan)).toMatch(/AUDIO pool/i)
+    expect(folderDeleteProtectionReason('AUDIO', scan)).toMatch(/AUDIO pool/i)
+    await expect(deleteFolderOnCard(root, 'LIVE_SET/AUDIO', scan)).rejects.toThrow(/AUDIO pool/i)
+
+    // Regular sample subfolders inside AUDIO remain deletable
+    expect(folderDeleteProtectionReason('LIVE_SET/AUDIO/Drums', scan)).toBeUndefined()
+    expect(folderDeleteProtectionReason('AUDIO/Scratch', scan)).toBeUndefined()
+    await deleteFolderOnCard(root, 'AUDIO/Scratch', scan)
+
+    const after = await scanOctatrackCard(root)
+    expect(after.folders).not.toContain('AUDIO/Scratch')
+    expect(after.projectFolders).toEqual(['LIVE_SET/PROJ1'])
   })
 })

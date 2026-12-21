@@ -80,6 +80,7 @@ export type CachedCardScan = Omit<CardScanResult, 'samples'> & {
 export type CardScanResult = {
   rootName: string
   folders: string[]
+  projectFolders: string[]
   samples: CardSample[]
   looksLikeOctatrackCard: boolean
   projectCount: number
@@ -234,7 +235,7 @@ export async function pickCardDirectory(): Promise<CardDirectoryHandle> {
   const picker = (window as {
     showDirectoryPicker?: (options?: { id?: string; mode?: 'read' | 'readwrite' }) => Promise<CardDirectoryHandle>
   }).showDirectoryPicker
-  if (!picker) throw new Error('This browser does not support direct folder access. Open Modwerk in Chrome, Edge, or the Modwerk desktop app.')
+  if (!picker) throw new Error('This browser does not support direct folder access. Open Modwerk in Chrome or Edge.')
   return picker({ id: 'octatrack-cf-card', mode: 'readwrite' })
 }
 
@@ -342,6 +343,7 @@ export function serializeCardScan(scan: CardScanResult): CachedCardScan {
   return {
     rootName: scan.rootName,
     folders: scan.folders,
+    projectFolders: scan.projectFolders,
     looksLikeOctatrackCard: scan.looksLikeOctatrackCard,
     projectCount: scan.projectCount,
     totalBytes: scan.totalBytes,
@@ -475,12 +477,14 @@ export async function scanOctatrackCard(root: CardDirectoryHandle, previous?: Pi
 
   folders.sort((a, b) => a.localeCompare(b))
   samples.sort((a, b) => a.path.localeCompare(b.path))
+  const sortedProjectFolders = [...projectFolders].sort((a, b) => a.localeCompare(b))
   return {
     rootName: root.name,
     folders,
+    projectFolders: sortedProjectFolders,
     samples,
     looksLikeOctatrackCard,
-    projectCount: projectFolders.size,
+    projectCount: sortedProjectFolders.length,
     totalBytes,
     incompatibleCount,
   }
@@ -546,9 +550,52 @@ export async function createFolderOnCard(root: CardDirectoryHandle, parentFolder
   return joinCardPath(normalizeCardPath(parentFolder), safe)
 }
 
-export async function deleteFolderOnCard(root: CardDirectoryHandle, folderPath: string): Promise<void> {
+export function folderDeleteProtectionReason(
+  folderPath: string,
+  scan: { folders: string[]; projectFolders?: string[] },
+): string | undefined {
+  const normalized = normalizeCardPath(folderPath)
+  if (!normalized) return 'Cannot delete the card root folder.'
+  const lower = normalized.toLowerCase()
+  const prefixLower = `${lower}/`
+  const projects = (scan.projectFolders ?? []).map(normalizeCardPath).filter(Boolean)
+
+  if (projects.some(project => project.toLowerCase() === lower)) {
+    return `Cannot delete “${normalized}” because it is an Octatrack project folder.`
+  }
+
+  const containedProjects = projects.filter(project => project.toLowerCase().startsWith(prefixLower))
+  if (containedProjects.length > 0) {
+    return `Cannot delete “${normalized}” because it contains Octatrack project${containedProjects.length === 1 ? '' : 's'} (${containedProjects.join(', ')}).`
+  }
+
+  const hasAudioChild = scan.folders.some(folder => {
+    const candidate = normalizeCardPath(folder)
+    return parentFolderOf(candidate).toLowerCase() === lower && baseNameOf(candidate).toUpperCase() === 'AUDIO'
+  })
+  if (hasAudioChild) {
+    return `Cannot delete “${normalized}” because it is an Octatrack Set folder.`
+  }
+
+  const segments = normalized.split('/')
+  if (segments.length <= 2 && baseNameOf(normalized).toUpperCase() === 'AUDIO') {
+    return `Cannot delete “${normalized}” because it is an Octatrack AUDIO pool folder.`
+  }
+
+  return undefined
+}
+
+export async function deleteFolderOnCard(
+  root: CardDirectoryHandle,
+  folderPath: string,
+  protection?: { folders: string[]; projectFolders?: string[] },
+): Promise<void> {
   const normalized = normalizeCardPath(folderPath)
   if (!normalized) throw new Error('Cannot delete the card root folder.')
+  if (protection) {
+    const blocked = folderDeleteProtectionReason(normalized, protection)
+    if (blocked) throw new Error(blocked)
+  }
   const parent = await resolveDirectory(root, parentFolderOf(normalized))
   await parent.removeEntry(baseNameOf(normalized), { recursive: true })
 }

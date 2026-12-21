@@ -14,6 +14,7 @@ import {
   createFolderOnCard,
   deleteFolderOnCard,
   deleteSampleOnCard,
+  folderDeleteProtectionReason,
   getCardSampleFile,
   inputsFromFileList,
   loadSavedCardSession,
@@ -587,6 +588,11 @@ function CardSampleInspector({
             <Icon name="warn" size={14} /> Needs conversion{spec ? ` · ${spec}` : ''}
           </p>
           <p className="samples-muted">{sample.info.reasons.join(' · ')}</p>
+          {sample.otPath && sample.info.sampleRate && sample.info.sampleRate !== 44100 && (
+            <p className="samples-muted">
+              Note: paired <code>{sample.otName}</code> trim and slice points are stored in sample frames, so converting from {sample.info.sampleRate} Hz will shift them.
+            </p>
+          )}
           <button
             type="button"
             className="button button-primary"
@@ -1243,13 +1249,21 @@ export function OctatrackSamples({ active = true }: { active?: boolean }) {
 
   async function executeDeleteFolder(folder: string) {
     if (!cardRoot) return
+    if (scan) {
+      const blocked = folderDeleteProtectionReason(folder, scan)
+      if (blocked) {
+        setConfirm(null)
+        setError(blocked)
+        return
+      }
+    }
     mutationEpochRef.current++
     stopRowPreview()
     setBusy(true)
     setError('')
     setConfirm(null)
     try {
-      await deleteFolderOnCard(cardRoot, folder)
+      await deleteFolderOnCard(cardRoot, folder, scan ?? undefined)
       const prefix = `${folder}/`
       setScan(prev => prev ? patchCardScan(prev, {
         samples: prev.samples.filter(item => item.folder !== folder && !item.path.startsWith(prefix)),
@@ -1284,6 +1298,11 @@ export function OctatrackSamples({ active = true }: { active?: boolean }) {
 
   function requestDeleteFolder(folder: string) {
     if (!scan || !folder) return
+    const blocked = folderDeleteProtectionReason(folder, scan)
+    if (blocked) {
+      setError(blocked)
+      return
+    }
     const prefix = `${folder}/`
     const affected = scan.samples.filter(sample => sample.folder === folder || sample.path.startsWith(prefix))
     const referencedCount = affected.filter(sample => sample.references.length > 0).length
@@ -1456,7 +1475,7 @@ export function OctatrackSamples({ active = true }: { active?: boolean }) {
                 </button>
               </div>
             ) : (
-              <p className="samples-compat-warn">Direct CF card access requires Chrome, Edge, or the Modwerk desktop app.</p>
+              <p className="samples-compat-warn">Direct CF card access requires Chrome or Edge.</p>
             )}
           </div>
           <ol className="samples-steps">
@@ -1699,7 +1718,7 @@ export function OctatrackSamples({ active = true }: { active?: boolean }) {
                   <strong>
                     Convert {confirm.samples.length} unsupported sample{confirm.samples.length === 1 ? '' : 's'} {confirm.scopeLabel} to 44.1 kHz {bitDepth}-bit WAV?
                   </strong>{' '}
-                  Each file will be replaced in place on the CF card. Non-WAV files (like MP3 or AIFF) will become <code>.wav</code> with paired <code>.ot</code> files renamed to match.
+                  Each file will be replaced in place on the CF card. Non-WAV files (like MP3 or AIFF) will become <code>.wav</code> with paired <code>.ot</code> files renamed to match. Paired <code>.ot</code> trim and slice points are stored in sample frames, so converting from another sample rate will shift them.
                   {confirm.referencedCount > 0 && (
                     <span className="samples-warn-inline">
                       {' '}Warning: {confirm.referencedCount} of these {confirm.referencedCount === 1 ? 'is' : 'are'} referenced in a project on this card.
@@ -1799,16 +1818,20 @@ export function OctatrackSamples({ active = true }: { active?: boolean }) {
               >
                 / {scan.rootName}
               </button>
-              {activeFolder && (
-                <button
-                  type="button"
-                  className="text-button samples-danger-link"
-                  disabled={busy}
-                  onClick={() => requestDeleteFolder(activeFolder)}
-                >
-                  Delete “{baseNameOf(activeFolder)}”
-                </button>
-              )}
+              {activeFolder && (() => {
+                const deleteBlockReason = folderDeleteProtectionReason(activeFolder, scan)
+                return (
+                  <button
+                    type="button"
+                    className="text-button samples-danger-link"
+                    disabled={busy || Boolean(deleteBlockReason)}
+                    title={deleteBlockReason}
+                    onClick={() => requestDeleteFolder(activeFolder)}
+                  >
+                    Delete “{baseNameOf(activeFolder)}”
+                  </button>
+                )
+              })()}
             </div>
 
             {cardTree && (cardTree.children.length > 0 || cardTree.samples.length > 0) ? (
