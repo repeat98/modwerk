@@ -101,12 +101,10 @@ Keep panel edges quiet and use filled surfaces for separation; reserve bright
 outlines for focus. Native selects share the chevron token with a 14px edge inset
 and 42px right padding, including in dialogs and phone layouts.
 
-`main.tsx` loads `src/styles.css` and then the workspace lazily, so every
-stylesheet imported through `App` (and any lazy chunk) arrives later and wins
-over a rule of equal specificity in `styles.css`, including inside a media
-query. A shared rule there that must beat a component's (the phone sheets over
-`.machine-menu`) needs the higher selector, for example
-`.machine-menu.library-machine-menu`.
+`main.tsx` loads `src/styles.css` before the lazy workspace, so stylesheets
+imported through `App` arrive later and beat equally specific rules in
+`styles.css`, media queries included. Raise the shared selector to win (as in
+`.machine-menu.library-machine-menu`).
 When changing the palette, inspect rendered pages and keyboard focus at phone,
 tablet and desktop widths, and measure text contrast against the actual surface.
 
