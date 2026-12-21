@@ -14,7 +14,7 @@ export function widgetProblems(native) {
   for (const param of native) {
     const { formatter, count, labels } = param, where = `slot ${param.slot}` + (param.name ? ` (${param.name})` : '')
     if (!formatter || formatter === 'inherit' || count === null || count === undefined) continue
-    if (formatter === 'stepped' && count > 5 && count !== 7) problems.push(`${where}: a switch for ${count} values; a switch has five positions or seven, so use WIDE_STEPPED with labels`)
+    if (formatter === 'stepped' && count > 5) problems.push(`${where}: a switch for ${count} values; a switch has at most five positions, so use WIDE_STEPPED with labels`)
     else if (formatter === 'stepped' && !labels) problems.push(`${where}: a switch without labels shows numbers; give each position a word`)
     if ((formatter === 'plain' || formatter === 'bipolar') && count >= 2 && count <= 5) problems.push(`${where}: a knob for ${count} values; ${count} choices are a switch (STEPPED with labels)`)
     if (formatter === 'plain' && labels) problems.push(`${where}: a plain knob never draws its labels; use WIDE_STEPPED for a labelled list, or drop the labels`)

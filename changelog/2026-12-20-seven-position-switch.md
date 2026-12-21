@@ -1,1 +1,1 @@
-Octatrack effects can show a seven-choice control as the instrument's own seven-position switch, like the five-position one, instead of a dial.
+Octatrack effect builders can pick the instrument's own seven-position switch for a seven-choice control. It stays off until an Octatrack base accepts it on the FX page; effects keep the labelled dial until then.
