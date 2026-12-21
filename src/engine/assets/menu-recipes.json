@@ -2533,6 +2533,64 @@
           "sha256": "5d5023bfda06b668743d9245dee3f60c5d0ad178c28c725c843307f9cec372c4"
         }
       ]
+    },
+    {
+      "id": "push-pull",
+      "key": "PUSH PULL",
+      "author": "Andrey-Sidorkin",
+      "slot": 0,
+      "name": "CPS",
+      "labels": [
+        "20",
+        "30",
+        "60",
+        "100",
+        "150"
+      ],
+      "renames": {},
+      "wideMaximum": null,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 68,
+          "sha256": "fd00defe4256900466306c1c3612436691025f13fcd9cfefef2262d8b0c8427e"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 68,
+          "sha256": "fd00defe4256900466306c1c3612436691025f13fcd9cfefef2262d8b0c8427e"
+        }
+      ]
+    },
+    {
+      "id": "push-pull",
+      "key": "PUSH PULL",
+      "author": "Andrey-Sidorkin",
+      "slot": 3,
+      "name": "KPS",
+      "labels": [
+        "3",
+        "4",
+        "5",
+        "8",
+        "10",
+        "12",
+        "16"
+      ],
+      "renames": {},
+      "wideMaximum": 6,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 72,
+          "sha256": "c2f5f84c2f4c5c0f372ff84f8a077a32fd09178cf728fc8817650e0792748164"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 72,
+          "sha256": "c2f5f84c2f4c5c0f372ff84f8a077a32fd09178cf728fc8817650e0792748164"
+        }
+      ]
     }
   ],
   "repitchPatches": [

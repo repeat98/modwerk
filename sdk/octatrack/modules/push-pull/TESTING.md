@@ -46,7 +46,7 @@ Developer's stage (14 December 2026, their MKII on the flashed base 0.8.6 e05aee
 - "After a new trial the module sometimes does nothing, DELTA too": base issue #2550, reproduced 14 December 2026 on the MKII, RAM-booted development twin 355cfdfa (`device ui` reads the running FX ids). Part 1 saved with PUSH PULL on T4 FX1. Trial 1: T4 ran PUSH PULL by itself. After its rollback T4 ran NONE, and in trial 2 it stayed NONE while FUNC+FX1 opened with the cursor on PUSH PULL and its SETUP page shown; YES there changed nothing, so the knobs drew but did not reach the audio. Picking LO-FI, then PUSH PULL again, loaded it (T4 ran PUSH PULL). Not a fault of this module; the earlier "turning, no change" reports were probably this.
 - The same on the developer's flashed base 0.8.6 (e05aee5b) with its 7 kept modules, 14 December 2026, by ear (DELTA ON, LBA, HBA and TUBE at 0: silence means PUSH PULL runs): right after a new trial, without picking again, the track played its sound (the slot empty); after FUNC+FX1, LO-FI, YES, then FUNC+FX1, PUSH PULL, YES, silence (it runs).
 - Keep and power cycle (14 December 2026, flashed base 0.8.6 e05aee5b, kept beside the 7 modules; package 0b6604aa…, `device try --accept`: "kept on the card", card set 8 modules saved, 8 live). The developer picked it again right after the Keep (#2550), set the knobs, saved the project and power-cycled: no MISSING MODULES entry for PUSH PULL, the knob values came back, and it played at once without picking it again.
-- Not reported yet: Part save and reload on its own (without a power cycle).
+- Part save and reload on its own (without a power cycle): not reported on this package; reported ok on 1d3b2866, which has the same DSP source (below).
 
 ## Qualification run (14 December 2026, MKII, development twin 355cfdfa of base 0.8.6, release package 83cfa048, developer's OK for the Keeps)
 
@@ -61,9 +61,31 @@ Developer's stage (14 December 2026, their MKII on the flashed base 0.8.6 e05aee
 
 Afterwards the developer power-cycled; the flashed base 0.8.6 started with no modules, as the Keeps on the twin replaced both set files. Their set was restored with `device set … --accept`: Arr Rows 0.2.0, Defrost 0.1.0, Mute Modes 0.2.5, Play Modes 0.2.1, SIDECHAIN COMP 0.2.2 (bound to e05aee5b), Smart Reload 0.1.0, Songbook 0.2.4 (603a2f3e) and PUSH PULL 83cfa048. Trial verdict: no crash, stall, freeze or skipped track; kept on the card, card set 8 modules saved, 8 live.
 
+## Recorded over USB (14 December 2026, MKII, development twin 355cfdfa, package 83cfa048, trials only)
+
+MAIN recorded over USB while the agent drove the knobs on a playing pattern. LBA from 0 to 80 raised the low end by 4.2 dB, and a further 80 by another 2.9 dB. OUT turned down 30 steps lowered the output by about 10.7 dB. DELTA with every boost and cut at 0 left -90 dB, i.e. nothing. No dropouts in any take. Not verified: a scene lock on LBA (the scripted scene step did not run). These measure levels, not the sound.
+
+## Another package, not this release: 1d3b2866 (15 December 2026, MKII, flashed base 0.8.6 e05aee5b)
+
+A personal build of the author's, `1d3b286629ee54f0266d75573c53594437332292ac875507886b77b9c4bcf7db`. The DSP source is the one here; KPS is drawn as stock's seven-position switch instead of the labelled dial. Its results are kept apart from those of 83cfa048 above. This release keeps the dial: bases from 0.8.7 refuse that switch on an FX page (#3115).
+
+- Kept beside the seven other modules (`card set 7, 8 modules saved, 8 live`); the set's trial logged no crash, stall, freeze or skipped track.
+- The developer turned KPS through its seven positions: fine.
+- The developer's hand checks, as reported, each "ok":
+  1. CPS 150, KPS 16 and LBA about 64 saved in a Part, the knobs turned, the Part reloaded: the values came back, and stayed after a power cycle.
+  2. A loud kick and bass at LBA 127 with OUT at maximum: no clipping heard.
+  3. PUSH PULL on FX1 and FX2 of one track: both work on their own, and each DELTA hears only its own slot.
+  4. LBA in a scene: the crossfader moves it.
+
 ## Stock flows
 
 Not tested.
+
+## Bases
+
+On 22 December 2026 this package was rebuilt after merging main and came out byte-identical (`83cfa048…`). Every hardware result above is on base 0.8.6 or its development twin 355cfdfa. Base 0.8.7 or later: not tested on a unit.
+
+This package needs a base with the FX page fix of #3125. DELTA names stock's two-state switch (`0x40046f10`), and by the source of bases 0.8.7 to 0.8.10 (`recipe_end` in `fxpage.c`) such a page is refused, so PUSH PULL would install and be missing from the FX lists there. The author's personal build 1d3b2866 (above, same DELTA) was listed and worked on the MKII with that fix on base 0.8.10 (`6627789e`, flashed 21 December 2026).
 
 ## Performance
 
