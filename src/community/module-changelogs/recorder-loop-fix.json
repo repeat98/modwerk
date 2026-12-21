@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.1.1-experimental",
+    "date": "2026-12-10",
+    "changes": [
+      "Fixes trigs on a Flex track playing a recorder buffer being skipped, at random or every time, when the Octatrack follows an external MIDI clock (#2897).",
+      "A recorder buffer that is not being recorded into again now starts on every trig, as on the stock OS. The loop fixes for a track recording and playing its own buffer stay."
+    ]
+  },
+  {
     "version": "0.1.0-experimental",
     "date": "2026-10-07",
     "changes": [

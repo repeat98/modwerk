@@ -1,5 +1,14 @@
 # Recorder Loop Fix measurements
 
+## 0.1.1-experimental, 10 December 2026: seek binds only for a re-armed recorder
+
+**What changed.** In 0.1.0 `seekbind.s` took the bind's same-sample continuation, and `seekbind_ctr.s` skipped the voice counter, for every re-bind with the same slot, type and generation. Stock's bind (`0x4000f450`) reads the recorder's last arm sample (`0x46c7fa84[slot-128]`, written at `0x40006b3c`) and compares how far it moved since the voice's last bind (`+0x58`) with the voice's previous start (`+0x48`), returning 256 (new note) on a mismatch. With the hooks, a re-trig of a buffer recorded once, whose recorder never re-armed, was also a "continuation" with no counter bump. A voice that had already played to END stayed silent. Reported in the field under external MIDI clock (#2897, octabam #1394), and as the first-slice miss of octabam #908. In 0.1.1 both caves act only when the recorder re-armed since the voice's last bind (the self-recording loop, faults 1 and 2). Every other re-bind runs stock's code. The spacing and hold caves are unchanged.
+
+**Measured (software only).** Source oracles: all eight caves match their pins at three origins. `seekbind.s` and `seekbind_ctr.s` are now Modwerk corrections, like spacing. Native probe in the isolated container (emulator libraries built in the container from this checkout's `sdk/octabam/tools/emu/ot_emu`, mc68k `4a6d0d17`, LTO off; port regressions 4/4): passed, with the seek rows below. No stock image was read.
+
+**Not measured.** No unit or emulator audio run of 0.1.1, internal or external clock. The unit CPU price and UI captures are still those of 0.1.0. The hardware procedure is in the pull request.
+
+
 Recorded 7 October 2026. Version `0.1.0-experimental`, upstream `6f9e5bc9db0ae9fa99fa2f2a0f4de1fdb8e9a136`.
 
 ## Source identity
@@ -30,8 +39,8 @@ Before measuring, four port regressions passed: `emac`, `periph`, `mc68kColdFire
 | hold_xfade_a.s | 108 | 34 | 60 | 544 | 20 |
 | hold_xfade_b.s | 108 | 34 | 59 | 544 | 20 |
 | hold_xguard.s | 108 | 39 | 57 | 624 | 12 |
-| seek-counter | 2 | 5 | 13 | 80 | 0 |
-| seekbind | 2 | 5 | 10 | 80 | 0 |
+| seek-counter | 16 | 18 | 37 | 288 | 4 |
+| seekbind | 4 | 7 | 12 | 112 | 0 |
 | spacing | 555008 | 128 | 1007 | 2400 | 44 |
 | spacing-late-arm | 13279 | 128 | 1007 | 2400 | 44 |
 | spacing-fractional-and-uint32 | 1244352 | 128 | 1007 | 2400 | 44 |
@@ -39,7 +48,7 @@ Before measuring, four port regressions passed: `emac`, `periph`, `mc68kColdFire
 
 Model cycles use mc68k `4a6d0d17a1f2b30077ab726c27fe9bb770fa0456`, its MCF5206E timing model, cache-hit and zero-wait assumptions. They are not MCF5445x wall-clock measurements. V4 core bounds charge 16 cycles per ordinary instruction and 38 per long divide: a deliberately conservative envelope over the actual supported forms, branch misprediction, return prediction and up to three pipeline stalls per instruction. Sources use aligned data except documented stock accesses. The basis is [MCF54455 Reference Manual](https://www.nxp.com/docs/en/reference-manual/MCF54455RM.pdf), section 3.3.5, tables 3-12 through 3-20 (long divide <=35, return <=9, conditional branch <=8, MOVEM at most six registers in these hooks). External stock function bodies, their stack, cache misses, memory-bus waits, interrupt nesting and allocation contention are excluded, so the bound must not be presented as a complete interrupt deadline measurement.
 
-Spacing tests cover every integer BPM 30..300, RLEN 1..64, all eight track indices and 32 successive arm phases: 555,008 cases. An independent next-arm oracle asserts each of the first 32 ideal phases, balanced stack and restored scratch registers. Each hold path runs 108 cases covering END-1/END/END+1, forward/zero/reverse counts, recorder/ordinary buffers, mapped/empty fetches and successful/unmapped/zero-count fallback callbacks. Seek and counter tests exercise both same/different sample paths. The fetch callback is a synthetic fixture; actual stock fetch cost and audio continuity are separate full-project tests. A further 1,244,352 cases cover every tempo24 tick 720..7200, every RLEN 1..64, and consecutive phases immediately below uint32 overflow. Six unsupported-range cases preserve the displaced stock length. Post-wrap continuity, swing/speed/scale, memory reallocation, repeated restart and audio output remain unmeasured.
+Spacing tests cover every integer BPM 30..300, RLEN 1..64, all eight track indices and 32 successive arm phases: 555,008 cases. An independent next-arm oracle asserts each of the first 32 ideal phases, balanced stack and restored scratch registers. Each hold path runs 108 cases covering END-1/END/END+1, forward/zero/reverse counts, recorder/ordinary buffers, mapped/empty fetches and successful/unmapped/zero-count fallback callbacks. Seek tests cover same/different sample with and without a new recorder arm (continuation, stock compare, stock different path, registers kept); counter tests cover all sixteen combinations of same sample, recorder slot, FLEX type and new arm (counter kept only for a same-sample FLEX recorder re-bind after a new arm; store always replayed; a1 and +0x58 untouched). The fetch callback is a synthetic fixture; actual stock fetch cost and audio continuity are separate full-project tests. A further 1,244,352 cases cover every tempo24 tick 720..7200, every RLEN 1..64, and consecutive phases immediately below uint32 overflow. Six unsupported-range cases preserve the displaced stock length. Post-wrap continuity, swing/speed/scale, memory reallocation, repeated restart and audio output remain unmeasured.
 
 ## Long-run spacing correction
 

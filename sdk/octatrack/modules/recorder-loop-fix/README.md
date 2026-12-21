@@ -4,7 +4,7 @@
 
 Fix recorder-buffer voice reprime, counter resets, alternating recording lengths and sound-on-sound zero samples at the loop boundary.
 
-Version `0.1.0-experimental`. Select it in the Modwerk configurator. The owner approved release where current hardware evidence is missing; credited historical reports remain available in TESTING.md.
+Version `0.1.1-experimental`. Select it in the Modwerk configurator. The owner approved release where current hardware evidence is missing; credited historical reports remain available in TESTING.md.
 
 ## Controls
 
@@ -12,7 +12,7 @@ There are no new controls. Use the stock Flex recorder-buffer assignment, record
 
 ## Usage
 
-The fix runs automatically on recorder-buffer playback. At 128 BPM, a 16-step bar spans 82,687.5 samples at 44.1 kHz, so successive recording arms alternate between 82,687 and 82,688 samples. The patch retains a running voice, preserves the same-sample counter, attempts to match each recording length to the next arm and repeats the last valid sample instead of reading zero at END.
+The fix runs automatically on recorder-buffer playback. At 128 BPM, a 16-step bar spans 82,687.5 samples at 44.1 kHz, so successive recording arms alternate between 82,687 and 82,688 samples. While the recorder keeps re-arming (the self-recording loop), the patch retains a running voice, preserves the same-sample counter, attempts to match each recording length to the next arm and repeats the last valid sample instead of reading zero at END.
 
 ### Quick tutorial: compare a self-recording loop
 
@@ -29,6 +29,7 @@ OS 1.40C only, MKI and MKII source support; current Modwerk hardware testing is 
 
 - Automatic when included in a qualified image; there is no menu, knob or effect slot. Remove the module when building to restore stock behavior.
 - Applies to Flex playback of recorder buffers, including sound-on-sound. Ordinary sample playback fallback paths are retained.
+- A buffer recorded once and re-trigged restarts on every trig, as on the stock OS (0.1.1, #2897: 0.1.0 could skip such trigs, often under external MIDI clock).
 - Uses the stock tempo, arm sample and recorder length. It does not run a separate clock.
 - At fractional bar lengths, a wrap can still repeat or skip one sample; this does not guarantee a perfectly seamless loop at every tempo.
 - Eight hook sites and eleven pool-base literals are guarded and relocated by the native and browser builders. Builds that exhaust ROM space are refused.
