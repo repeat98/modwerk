@@ -1,6 +1,6 @@
 # Smart Reload
 
-Version 0.1.0-experimental · by @Andrey-Sidorkin · experimental, tested by its author on one MKI.
+Version 0.2.0-experimental · by @Andrey-Sidorkin · experimental, tested by its author on one MKI.
 
 ## Overview
 
@@ -8,7 +8,8 @@ An arrangement row can choose scenes A and B. Stock's RELOAD PART (FUNC + CUE) p
 Part, so after a reload in the middle of a song the crossfader morphs between the Part's scenes instead of the row's
 until the next row starts. With Smart Reload, in arranger mode, the Part reloads as always and the current row's scenes
 A and B are selected and heard at once, as the row plays without a reload: a side set to `--` ("no change") gets the
-scene the rows above left, and in pattern mode nothing changes.
+scene the rows above left, and in pattern mode nothing changes. The message says which happened: ROW SCENES RELOADED
+when the row's scenes came back, stock's PART n RELOADED when the reload was stock's alone.
 
 ## Controls
 
@@ -31,13 +32,13 @@ The current row is the row playing, or, stopped, the row PLAY continues from.
 
 1. In the arrangement editor, give row 0 scenes 2 and 3 (the Part's own are 1 and 9, say), and save the Part.
 2. PLAY from row 0: scenes 2 and 3 are selected. Turn a few knobs.
-3. Press FUNC + CUE: PART 1 RELOADED, the knobs are back where the Part was saved, and scenes 2 and 3 stay selected and heard; the crossfader still morphs between them.
+3. Press FUNC + CUE: ROW SCENES RELOADED, the knobs are back where the Part was saved, and scenes 2 and 3 stay selected and heard; the crossfader still morphs between them.
 
 ## Compatibility and limitations
 
 - **A change to a stock flow: RELOAD PART in arranger mode.** What changes: after FUNC + CUE (or RELOAD in the Part
   menu for the Part in use) in arranger mode, the selected scenes are the current row's instead of the Part's saved
-  ones; the Part is marked edited again, as the arranger marks it when a row sets its scenes. Why: in a song the row
+  ones and the message reads ROW SCENES RELOADED instead of PART n RELOADED; the Part is marked edited again, as the arranger marks it when a row sets its scenes. Why: in a song the row
   decides the scenes; stock's reload undid that until the next row. Considered instead: a new key gesture (another
   key for one more reload is easy to miss on stage, and stock's own reload already does the rest). Only while the
   module is installed and only in arranger mode; pattern mode is stock's. Checked beside it: pattern mode, a row side
@@ -53,6 +54,8 @@ The current row is the row playing, or, stopped, the row PLAY continues from.
   base hook is at that site and no other module patches it (`npm run modules:compat`). Other modules call the routine
   for their own reloads (Kits' RELOAD KIT and its FUNC + CUE with a Kit, Temp Save's undo): those get stock's reload
   only, untouched; the row's scenes come back only for stock's own FUNC + CUE and the Part menu's RELOAD.
+  Also taken: the two references to stock's PART n RELOADED text, one in each of those two callers, which point to the
+  module's own text; when no scene of the row came back it holds stock's words.
 - **Memory:** under 1 KB of code; no battery RAM, no files.
 
 ## Tests and measurements
@@ -66,7 +69,8 @@ and instruction hashes only.
 
 ## Screens and audio
 
-None yet: the module draws nothing of its own (stock's PART n RELOADED and its scene display).
+None yet: the module opens no page or window of its own. Its one text, ROW SCENES RELOADED, shows in stock's own message
+window in place of PART n RELOADED.
 
 ## Develop
 

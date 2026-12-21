@@ -3,7 +3,7 @@
   "id": "smart-reload",
   "key": "SMART RELOAD",
   "name": "Smart Reload",
-  "version": "0.1.0-experimental",
+  "version": "0.2.0-experimental",
   "category": "scenes",
   "author": {
     "github": "Andrey-Sidorkin",
@@ -155,7 +155,7 @@
           "Tested on one MKI only; not on an MKII.",
           "Beside Kits and Temp Save in a trial on the MKI, neither module's own keys worked there (Temp Save's FUNC + YES gave stock's ARM ALL, FUNC + MIDI opened stock's Part window instead of LOAD KIT), so their reloads beside Smart Reload were not run on a unit; the host test covers that a reload another module calls stays stock's.",
           "Only the Part in use takes the row's scenes: RELOAD of another Part from the Part menu is stock's.",
-          "The message stays stock's PART n RELOADED."
+          "ROW SCENES RELOADED does not name the Part's number, which stock's PART n RELOADED does."
         ],
         "report": "TESTING.md"
       },
@@ -165,7 +165,7 @@
           "steps": [
             "In the arrangement editor, give row 0 scenes 2 and 3 (the Part's own are 1 and 9, say), and save the Part.",
             "PLAY from row 0: scenes 2 and 3 are selected. Turn a few knobs.",
-            "Press FUNC + CUE: PART 1 RELOADED, the knobs are back where the Part was saved, and scenes 2 and 3 stay selected and heard; the crossfader still morphs between them."
+            "Press FUNC + CUE: ROW SCENES RELOADED, the knobs are back where the Part was saved, and scenes 2 and 3 stay selected and heard; the crossfader still morphs between them."
           ]
         },
         "screenshots": [],

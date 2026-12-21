@@ -38,6 +38,8 @@
 #define UI_QUEUE   0x460d17aeu
 #define EV_SCENE_A 0x400c0c43u
 #define EV_SCENE_B 0x400c0c42u
+#define STOCK_TEXT 0x400b41aau   /* the format both callers give sprintf after a reload: PART n RELOADED, 17 bytes */
+#define TEXT_BYTES 20u           /* the longer of the two texts with its 0; stock's own buffers hold 32 or more */
 
 #ifdef SR_HOST
 uint8_t host_rd8(uint32_t a);
@@ -148,6 +150,22 @@ static unsigned row_scenes(unsigned part)
     return done;
 }
 
+/* The text both of stock's callers format and show right after the reload: their two references to STOCK_TEXT point here
+ * (manifest.py), so the message costs no tick and no second window. Every way to either reference runs sr_reload
+ * first, which fills it: ROW SCENES RELOADED when a scene of the row was put back, else stock's own text. sprintf ignores
+ * the Part's number, which the first has no place for. */
+char sr_text[TEXT_BYTES];
+static void set_text(unsigned scenes)
+{
+    static const char ours[TEXT_BYTES] = "ROW SCENES RELOADED";
+    for (unsigned i = 0; i < TEXT_BYTES; ++i) {
+        char c = scenes ? ours[i] : (char)rd8(STOCK_TEXT + i);
+        sr_text[i] = c;
+        if (!c) break;
+    }
+    sr_text[TEXT_BYTES - 1u] = 0;
+}
+
 /* Stock's two callers of RELOAD PART, by the address each call returns to: the main screen's FUNC + CUE (the jsr at
  * 0x4005e05a) and the Part menu's RELOAD (0x4002dd56). Any other caller (a module's own reload: Kits' RELOAD KIT,
  * Temp Save's undo) gets stock's reload only, as it expects. */
@@ -160,8 +178,8 @@ unsigned sr_reload(unsigned part, uint32_t from)
 {
     unsigned rc = stock_reload(part);
     if (from != FROM_FUNC_CUE && from != FROM_PART_MENU) return rc;
-    if (rc) row_scenes(part & 3u);
-    else note(WHY_NOTHING_SAVED, rd32(ARR_ROW), 0, 0, 0, part);
+    if (rc) set_text(row_scenes(part & 3u));
+    else note(WHY_NOTHING_SAVED, rd32(ARR_ROW), 0, 0, 0, part);   /* stock shows its other text */
     return rc;
 }
 

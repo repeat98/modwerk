@@ -8,6 +8,9 @@ unsigned sr_reload(unsigned part, uint32_t from);
 #define CUE 0x4005e060u     /* the main screen's FUNC + CUE call returns here */
 #define MENU 0x4002dd5cu    /* the Part menu's RELOAD */
 unsigned sr_last(void);
+extern char sr_text[20];
+#define STOCK "PART %d RELOADED"
+#define OURS "ROW SCENES RELOADED"
 static unsigned diag(void) { return sr_last(); }
 
 #define N 4096
@@ -65,6 +68,8 @@ static void row(unsigned r, uint8_t type, unsigned bank, unsigned pattern, uint8
 static void setup(void)
 {
     used = 0; changed = posted = reloads = sounds = 0; part_saved = 1; memset(sound, 0, sizeof sound);
+    memset(sr_text, '?', sizeof sr_text);
+    for (unsigned i = 0; i < sizeof STOCK; ++i) host_wr8(0x400b41aau + i, (uint8_t)STOCK[i]);
     host_wr8(0x100b14ceu, 1);                            /* the bank the scene call is given */
     wr32(0x10000000u, ARR);
     host_wr8(ARR + 0x12, 0); host_wr8(ARR + 0x13, 3);    /* three rows */
@@ -151,6 +156,20 @@ int main(void)
     rc = sr_reload(0, 0x40d84abcu);
     check("another caller (a module's own reload: Kits, Temp Save): stock's reload only", rc == 1 && reloads == 1 && changed == 0
           && sounds == 0 && host_rd8(WORK(0)) == saved_a);
+
+    setup();
+    sr_reload(0, CUE);
+    check("message: ROW SCENES RELOADED when the row's scenes came back", !strcmp(sr_text, OURS));
+    wr32(0x460d1aecu, 0); sr_reload(0, CUE);
+    check("message: stock's again on the next reload, in pattern mode", !strcmp(sr_text, STOCK));
+    wr32(0x460d1aecu, 1); sr_reload(0, MENU);
+    check("message: the same from the Part menu", !strcmp(sr_text, OURS));
+    host_wr8(0x80000003u, 1); sr_reload(0, MENU);
+    check("message: stock's for another Part than the one in use", !strcmp(sr_text, STOCK));
+    setup(); row(0, 0, 1, 2, 0xff, 0xff); sr_reload(0, CUE);
+    check("message: stock's when no row sets a scene", !strcmp(sr_text, STOCK));
+    setup(); row(0, 0, 1, 2, 1, 0xff); sr_reload(0, CUE);
+    check("message: ROW SCENES RELOADED when only one side is set", !strcmp(sr_text, OURS));
 
     printf("%d checks, %d failed\n", checks, failures);
     return failures != 0;

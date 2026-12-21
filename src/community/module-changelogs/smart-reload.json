@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.2.0-experimental",
+    "date": "2026-12-22",
+    "changes": [
+      "The message now tells you what came back: ROW SCENES RELOADED when RELOAD PART kept the arrangement row's scenes.",
+      "PART n RELOADED still shows when the reload was stock's alone, as in pattern mode."
+    ]
+  },
+  {
     "version": "0.1.0-experimental",
     "date": "2026-11-24",
     "changes": [
