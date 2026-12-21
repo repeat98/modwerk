@@ -263,7 +263,10 @@ which it retries, so check what needs the words when the package is built.
 `abi9.py`'s `engine()` writes an ABI 10 package from an ABI 4 to 8 controller package with no DSP code, and
 `controller_sha256()` computes the digest as the loader does. The Octatrack's on-demand base admits an engine only from
 a controller one of its trust rows names, for a feature it packages (`sdk/machines/octatrack/dsp-sites.json` "packaged",
-today Analog BD), with its claims exactly that feature's regions (docs/OCTATRACK_PACKAGE_DSP_HOOKS.md, "Phase 1").
+with claims matching that feature's regions). See docs/OCTATRACK_PACKAGE_DSP_HOOKS.md, "Phase 1".
+On the experimental FLOAT branch, site 5 orders Analog BD before FLOAT. Feature 16 uses 264 X words
+per core at 0x3700–0x3807. Keep the 0x3840 stream buffer clear. A ledger entry alone grants no
+controller access. Only the private twin built with the matching controller policy can admit this draft.
 
 `abi9.py` writes an ABI 9 package from a DSP package `build.py` made (ABI 6, 7 or 8), copying everything else byte
 for byte (`--requires keybus`, `--claim y:0:w:0x7a0:16`). It is kept apart from `build.py`, whose hash is an input of
