@@ -92,7 +92,7 @@ static void accept(unsigned k, uint32_t n) { modwerk_modset_candidate(package[k]
 static void cut(void) /* RAM gone, the card and battery RAM kept: a crash restart or a power cycle */
 {
     memset(set, 0, sizeof set); restored = 0; pending = 0; slot = 0; keep_bytes = 0; prepared = installed = entered = 0; restore_tries = 0;
-    restore_count = 0; adopted = 0; unread = 0; reread = waited = 0; reread_at = 0; slot0_reads = 0;
+    restore_count = 0; adopted = 0; unread = 0; reread = waited = 0; reread_at = 0; slot0_reads = 0; ready_due = 0;
     modwerk_modset_result = 0; notice = 0; notice_after = 0; modwerk_test_ticks = 200;
     modwerk_modset_notice_tick(); /* the ticks before the restore */
 }
@@ -546,6 +546,24 @@ int main(void)
     refused_c = 0; modwerk_test_ticks += 600u; modwerk_modset_service(); CHECK(!refused_c); /* once a start */
     modwerk_test_gate = 1; modwerk_test_paused = 0; modwerk_modset_service();
     CHECK(modwerk_modset_result == RESTORED && installed == 2);
+    /* No further host or stock queue messages. Only the half-second tick can wake the engine. */
+    boot(); modwerk_test_gate = 0; modwerk_test_ticks = 900u; written = writes;
+    modwerk_modset_service(); refused_c = 0;
+    for (unsigned i = 0; i < 240u; ++i) {
+        run(30);
+        if (modwerk_modset_due()) modwerk_modset_service();
+    }
+    CHECK(!restored && !installed && !refused_c && writes == written);
+    modwerk_test_gate = 1; modwerk_test_paused = 0;
+    run(30);
+    if (modwerk_modset_due()) modwerk_modset_service();
+    CHECK(modwerk_modset_result == RESTORED && installed == 2);
+    CHECK(modwerk_modset_due()); /* the packages still need their project-ready pass */
+    modwerk_test_gate = 0; modwerk_modset_service();
+    CHECK(modwerk_modset_due());
+    modwerk_test_gate = 1;
+    if (modwerk_modset_due()) modwerk_modset_service();
+    CHECK(!modwerk_modset_due() && installed == 2 && writes == written);
     /* Which widened checks the card's set needs at power-up (diag.c reads the word): set at a save and at the restore,
      * cleared with a set that holds neither module, kept while PROJ skips the restore. */
     CHECK(modwerk_test_bounds == 0x4d574200u);

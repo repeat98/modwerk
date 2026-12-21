@@ -341,7 +341,7 @@
       "bytes": 2652,
       "sha256": "6f6f9d212745c8ae235a5ee4f6be936f919bb54b4c73bd05d4111c81a3af013a",
       "path": "octatrack-modules/sidechain-compressor/0.2.2-experimental.mwrm",
-      "requiredBase": "d1255bc3df8791f4f2327f03e5d374700df6206d6c44226f0cae9932a681ba7a"
+      "requiredBase": "0541c8f4461502acedbe176a92a829a436faf1fed78438400ea1d61892ae4e6d"
     },
     {
       "id": "output-matrix",
@@ -357,7 +357,7 @@
       "bytes": 4870,
       "sha256": "6218e4bf134ebb0cb7875a4cf71f885045a5d9fffe6edff786800b648583b007",
       "path": "octatrack-modules/output-matrix/0.2.0-experimental.mwrm",
-      "requiredBase": "d1255bc3df8791f4f2327f03e5d374700df6206d6c44226f0cae9932a681ba7a"
+      "requiredBase": "0541c8f4461502acedbe176a92a829a436faf1fed78438400ea1d61892ae4e6d"
     },
     {
       "id": "cc-map",
@@ -373,7 +373,7 @@
       "bytes": 966,
       "sha256": "c7cd39a5f645d69279d3a288c40b8366e6638acdc042cf0fe68dfb9964a68ea2",
       "path": "octatrack-modules/cc-map/0.1.2-experimental.mwrm",
-      "requiredBase": "d1255bc3df8791f4f2327f03e5d374700df6206d6c44226f0cae9932a681ba7a"
+      "requiredBase": "0541c8f4461502acedbe176a92a829a436faf1fed78438400ea1d61892ae4e6d"
     },
     {
       "id": "quantize-live-rec-toggle",
@@ -451,7 +451,7 @@
       "bytes": 1818,
       "sha256": "fa9ed9d8d9f3ac52e7e865c59a18a03112406820ca0ea89f93b561de4f655753",
       "path": "octatrack-modules/recorder-loop-fix/0.1.0-experimental.mwrm",
-      "requiredBase": "d1255bc3df8791f4f2327f03e5d374700df6206d6c44226f0cae9932a681ba7a"
+      "requiredBase": "0541c8f4461502acedbe176a92a829a436faf1fed78438400ea1d61892ae4e6d"
     },
     {
       "id": "analog-bassdrum",
@@ -467,7 +467,7 @@
       "bytes": 26172,
       "sha256": "230e4753e6cd3815415cb8cc2b9e309fc69ade26f65bf3d1d6d7266d86db1923",
       "path": "octatrack-modules/analog-bassdrum/0.1.7-experimental.mwrm",
-      "requiredBase": "d1255bc3df8791f4f2327f03e5d374700df6206d6c44226f0cae9932a681ba7a",
+      "requiredBase": "0541c8f4461502acedbe176a92a829a436faf1fed78438400ea1d61892ae4e6d",
       "requires": 0,
       "claims": 1,
       "entries": 1
@@ -1379,6 +1379,31 @@
       "sha256": "89570d593d7ceab953236f353d79bf618a4c070fbbfcec27cd343e5b6b8becb5"
     },
     {
+      "id": "johnson-johnson",
+      "slots": "both",
+      "cycles": 255,
+      "cyclesKind": "executed",
+      "state": 32,
+      "buffer": 0,
+      "octabam": true,
+      "requiresFeatures": [
+        "programs"
+      ],
+      "version": "0.1.1-experimental",
+      "path": "octatrack-modules/johnson-johnson/0.1.1-experimental.mwrm",
+      "abi": 9,
+      "features": 128,
+      "sites": 0,
+      "copies": 0,
+      "fills": 0,
+      "requires": 256,
+      "claims": 0,
+      "name": "Johnson Johnson",
+      "module": "aa83201b",
+      "bytes": 18588,
+      "sha256": "038341ceed6f5f6ef60cba2e3263cc2d3420c5401fd3681841e98b00a5773fb4"
+    },
+    {
       "id": "trig-mute",
       "octabam": true,
       "usbOnly": true,
@@ -1575,7 +1600,7 @@
       "copies": 4,
       "fills": 0,
       "installPresets": true,
-      "requiredBase": "d1255bc3df8791f4f2327f03e5d374700df6206d6c44226f0cae9932a681ba7a"
+      "requiredBase": "0541c8f4461502acedbe176a92a829a436faf1fed78438400ea1d61892ae4e6d"
     },
     "configurable-0.4.2": {
       "name": "USB Audio",

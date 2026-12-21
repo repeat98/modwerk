@@ -54,4 +54,4 @@ Jannik Aßfalg (@repeat98), MIT. The decision hash and placement follow the auth
 
 ![Four rows show the full 64-step cycle.](media/ot-cycle.png)
 
-**Audio preview.** [Listen to the comparison](media/audio-preview.mp3). The original synthesised loop plays dry, at MIX 64 and finally at 127. The offline DSP render uses RAND with STPS 15 and a dotted eighth delay. The return is louder at the wet end of MIX. [Media rights](media/LICENSE.md).
+**Audio preview.** [Loose Change, 125 BPM](media/audio-preview.mp3). The full beat plays for four bars. At 7.68 seconds the kick drops out for one bar of dry percussion and chords. At 9.60 seconds a 15-step pattern catches different hits on each pass through the 16-step loop. TIME moves from dotted eighths to eighth-note triplets at 16.32 seconds and sixteenths at 19.20. The beat returns with dotted eighths at 23.04, then the tape rings out alone. The offline render uses the module’s DSP. [Settings](media/audio-preview.json) · [Media rights](media/LICENSE.md).
