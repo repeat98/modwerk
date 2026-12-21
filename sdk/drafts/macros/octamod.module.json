@@ -46,7 +46,7 @@
     ],
     "limitations": [
       "OS 1.40C, MKII only: the page is opened and set up by pressing knobs, and the MKI has no knob presses.",
-      "Not run on a unit yet.",
+      "Tried on one MKII, alone on a development base. Not yet tested beside other modules, through a power cycle, or for its CPU price.",
       "Audio tracks only. SETUP page parameters are not included.",
       "The assignments are shared by every project and Part. The values they change belong to the Part, as with stock knobs.",
       "A macro names a knob position: on tracks with different machines or effects the same position can be a different parameter.",
@@ -78,7 +78,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Host test only (test_macros.py). Not run in the emulator or on a unit.",
+    "summary": "Host test passes. Timed tests on one MKII on a development base, with no other module; see TESTING.md for what is not tested.",
     "hardwareStatus": "untested",
     "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
     "gates": [
@@ -98,7 +98,7 @@
     "steps": [
       "Click LEVEL: the Macros page opens.",
       "Click a knob, press T1-T8 to choose its tracks and turn it to choose its parameter; click it again.",
-      "Turn the knob. NO, or TRACK + a knob press, closes the page."
+      "Turn the knob. NO or another click of LEVEL closes the page."
     ],
     "screenshots": []
   }
