@@ -2,7 +2,7 @@
   "schema": 1,
   "device": "digitakt-ii",
   "os": "1.17",
-  "about": "The Digitakt II base's hooks and tables a runtime package can reach, by the runtime loader's hook index (sdk/runtime/loader/loader.h). 0-3 are every core's events, dispatched by base/runtime.c. From 4 on: a table is a row the loader fills with each live module's handler or record, in (order, module id) order, which the base walks after the records linked into the build (the flashed modules'); a raise is a base entry the loader writes into a package's zero word raise_<event> when it loads it, so a package reaches base code and data without binding to a base build. events.py generates the loader's header (elekloader/base/runtime_events.h) and the empty dispatch range (runtime_events.s).",
+  "about": "The Digitakt II base's hooks and tables a runtime package can reach, by the runtime loader's hook index (sdk/runtime/loader/loader.h). 0-3 are every core's events, dispatched by base/runtime.c. From 4 on: a table is a row the loader fills with each live module's handler or record, in (order, module id) order, which the base walks after the records linked into the build (the flashed modules'); a raise is a base entry the loader writes into a package's zero word raise_<event> when it loads it, so a package reaches base code and data without binding to a base build. events.py generates the loader's header (elekloader/base/runtime_events.h) and the LED dispatch guard (runtime_events.s).",
   "events": [
     {"event": "ev_tick", "index": 0, "kind": "core", "prototype": "void f(void *ctrl)"},
     {"event": "ev_draw", "index": 1, "kind": "core", "prototype": "void f(void *bmp, void *ctrl)"},
@@ -22,6 +22,9 @@
     {"event": "mw_additem", "index": 9, "kind": "raise", "prototype": "void f(void *menu, const void *row)",
      "about": "core_additem for a package's SETTINGS rows, through the base's proxies"},
     {"event": "core_generation_mirror", "index": 10, "kind": "table", "room": 8, "record": "volatile uint32_t",
-     "walker": "base/runtime-rows.c mw_runtime_sync: a package's own copy of core_project_generation (and core_project_kitdata_generation, the same word), written by the base when the counter moves and when the package arrives, before any of its callbacks runs"}
+     "walker": "base/runtime-rows.c mw_runtime_sync: a package's own copy of core_project_generation (and core_project_kitdata_generation, the same word), written by the base when the counter moves and when the package arrives, before any of its callbacks runs"},
+    {"event": "ev_led_frame", "index": 11, "kind": "table", "room": 4,
+     "prototype": "void f(const struct dt2_led_frame *frame, struct dt2_led_colours *proposal)",
+     "walker": "modwerk/led-frame.c, after linked handlers, first valid colour per logical LED wins"}
   ]
 }

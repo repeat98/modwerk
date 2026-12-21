@@ -28,6 +28,7 @@
   },
   "add": {
     "sources": [
+      "../modwerk/led-frame.c",
       "../modwerk/seq-note-entry.s",
       "../modwerk/seq-note-bridge.c",
       "../modwerk/seq-note.c",
@@ -194,6 +195,13 @@
       "MW_AFTER_MOUNT": "0x400d3226"
     },
     "sites": [
+      {
+        "addr": "0x400309f0",
+        "len": 6,
+        "stockSha256": "751c95d4f3da436e7bc07e3b5f130ec4a9d3052b07d3e1d1bfc8b1b28e965116",
+        "op": "jmp",
+        "target": "mw_led_frame"
+      },
       {
         "addr": "0x400cccf2",
         "len": 6,
@@ -495,6 +503,7 @@
       "ev_seq_audio_phrase": 4,
       "core_mixer_pages": 4,
       "ev_audio_frame": 4,
+      "ev_led_frame": 4,
       "core_project_archive": 4,
       "core_machines": 4
     },

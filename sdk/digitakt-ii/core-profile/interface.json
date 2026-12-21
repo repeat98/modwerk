@@ -81,6 +81,19 @@
       "order": "lower subscription order first; linker breaks ties by module ID and contribution order",
       "room": 4,
       "purpose": "The arguments are the original stock transfer arguments and are borrowed for this call. A subscriber may update its own preallocated state and its explicitly reserved DSP frame-tail data words only. Preserve stock data, command words and reply storage. Do not allocate, block or retain the pointers."
+    },
+    {
+      "name": "ev_led_frame",
+      "when": "OS 1.17 UI task, after stock fills unclaimed keys, before the panel flush",
+      "handler": "void f(const struct dt2_led_frame *frame, struct dt2_led_colours *proposal); see mk2/led-frame.h",
+      "site": {
+        "os": "1.17",
+        "address": "0x400309f0",
+        "length": 6,
+        "instructions": 1,
+        "sha256": "751c95d4f3da436e7bc07e3b5f130ec4a9d3052b07d3e1d1bfc8b1b28e965116"
+      },
+      "order": "Linked then runtime, lower order first within each group. First valid proposal per lit key wins. Temporary indications override."
     }
   ],
   "tables": [
