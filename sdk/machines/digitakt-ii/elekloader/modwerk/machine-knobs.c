@@ -35,6 +35,9 @@ extern const uint32_t *core_stock_descriptor(uint32_t type);
  * when the machine stands for SAMPLE and names knob C. Built on first use, after the OS has built its own. */
 static uint32_t descriptors[DT2_MACHINE_COUNT][11];
 static uint8_t built[DT2_MACHINE_COUNT];
+#ifdef MODWERK_MACHINE_PACKAGES
+static const struct dt2_machine *described[DT2_MACHINE_COUNT], *shown_record;
+#endif
 
 const uint32_t *core_machine_descriptor(uint32_t type)
 {
@@ -43,6 +46,12 @@ const uint32_t *core_machine_descriptor(uint32_t type)
         return 0;
     }
     uint32_t n = type - DT2_MACHINE_FIRST;
+#ifdef MODWERK_MACHINE_PACKAGES
+    if (machine != described[n]) {
+        described[n] = machine;
+        built[n] = 0;
+    }
+#endif
     if (!built[n]) {
         const uint32_t *stock = core_stock_descriptor(machine->stands_for);
         for (uint32_t w = 0; w < 11; ++w) {
@@ -107,12 +116,29 @@ static void restore(void)
     shown = 0;
 }
 
+#ifdef MODWERK_MACHINE_PACKAGES
+void core_machine_forget_knobs(uint32_t type)
+{
+    if (type == shown) restore();
+    if (type >= DT2_MACHINE_FIRST && type <= DT2_MACHINE_LAST)
+        built[type - DT2_MACHINE_FIRST] = 0;
+}
+#endif
+
 /* Called by the machine descriptor lookup (machines-entry.s) for every type it is asked for: a page asks for the
  * machine's descriptor before it draws or edits that machine's knobs, so the rows carry the names of the machine
  * asked for last. */
 void core_machine_knob_names(uint32_t type)
 {
     const struct dt2_machine *machine = dt2_machine_at(type, core_machines);
+#ifdef MODWERK_MACHINE_PACKAGES
+    /* The receiver can finish while this page is visible. An empty
+     * slot and its installed player have the same kit type. */
+    if (machine != shown_record) {
+        shown_record = machine;
+        restore();
+    }
+#endif
     if ((machine ? type : 0) == shown) {
         return;
     }

@@ -7,6 +7,7 @@ import { sha } from '../engine/elektron/bytes.ts'
 import { depackSection } from '../engine/elektron/codec/depack.ts'
 import { ELEKTRON_VENDOR_ID, OCTATRACK_PRODUCT_ID, OctatrackLink, type LinkDevice, type LinkSession, type LinkUsb } from '../engine/elekloader/octatrack-link.ts'
 import { UPLOAD_TIMEOUT_MAX_MS, UploadDeviceError, UploadUnconfirmedError } from '../engine/elekloader/upload-session.ts'
+import { MWVS_STATUS_BYTES, MWVS_STATUS_REQUEST } from '../engine/elekloader/card-write.ts'
 import { SELFTEST_BYTES, VENDOR_CLASS, VENDOR_PROTOCOL, VENDOR_SUBCLASS, VendorTransportError } from '../engine/elekloader/upload-usb.ts'
 import { UPLOAD_CHUNK, type UploadPhaseName, type UploadResultName, type UploadStatus } from '../engine/elekloader/upload-wire.ts'
 import { publishedBinding as baseBinding } from '../engine/elekloader/octatrack-publication.ts'
@@ -71,6 +72,8 @@ export interface FakeUnit {
   /** The last Keep's card write failed and is retried: the base rejects every change with no loader refusal, its
    * record's `saved` 8 (modset.c modwerk_modset_check_set). */
   saveFailed?: boolean
+  /** The last Keep's card save is still pending: MWVS status (request 36) answers with bit 4 set. */
+  saving?: boolean
   /** The loader refuses the next publications with this reason, after staging (a resident controller quiescing: 5);
    * the base then drops the staged package. */
   publishRefusal?: number
@@ -183,6 +186,13 @@ export function fakeUnit(kind: 'base' | 'stock' | 'none' = 'base'): FakeUnit {
           }
           return { status: 'ok', data: reply }
         }
+        if (setup.request === MWVS_STATUS_REQUEST && (unit.status || unit.saving)) { // the preview saves immediately unless the card write failed
+          const status = new DataView(new ArrayBuffer(MWVS_STATUS_BYTES))
+          status.setUint32(0, 0x4d575653); status.setUint8(4, 1)
+          if (unit.saveFailed) status.setUint8(7, 16 | 32) // still pending after the failed write
+          else if (unit.saving) status.setUint8(7, 16)
+          return { status: 'ok', data: status }
+        }
         if (setup.request === 30 && unit.status) { // MWLD v1: CPU, tracks 5-8 and its peak, tracks 1-4 and its peak, per mille
           const load = new DataView(new ArrayBuffer(48)), ticks = Math.floor(Date.now() / 20) >>> 0, wave = (phase: number) => Math.round(80 * Math.sin(Date.now() / 9000 + phase))
           load.setUint32(0, 0x4d574c44); load.setUint8(4, 1); load.setUint8(5, 7); load.setUint16(6, 48); load.setUint32(8, ticks); load.setUint32(12, ticks * 3)
@@ -283,7 +293,7 @@ export function fakeSession(unit: FakeUnit, delay = 0) {
       startTrial: async () => status = { ...await step('trial'), active: staged },
       holdTrial: () => step('pending', unit.playing ? 'unsafe' : undefined),
       accept: async () => {
-        await step('ready'); unit.active = status.active!; unit.installed = unit.pending ?? unit.installed; unit.pending = undefined
+        await step('ready'); unit.active = status.active!; unit.orphan = undefined; unit.installed = unit.pending ?? unit.installed; unit.pending = undefined
         if (data && String.fromCharCode(...data.subarray(0, 4)) === 'ELEK') { // a base written to NOR (flash.c)
           const target = written()
           unit.flashed = target
@@ -297,6 +307,7 @@ export function fakeSession(unit: FakeUnit, delay = 0) {
           const removes = !view.getUint32(8) && !view.getUint32(20) && !view.getUint32(24) && (view.getUint16(4) < 5 || !view.getUint32(32))
           unit.modules = unit.modules.filter(item => item !== id).concat(removes ? [] : [id]); unit.kept.push((removes ? '-' : '+') + id)
         }
+        unit.status ??= true
         if (data && String.fromCharCode(...data.subarray(0, 4)) === 'MWRM') apply(data)
         else if (data && String.fromCharCode(...data.subarray(0, 4)) === 'MWMS') {
           const view = new DataView(data.buffer, data.byteOffset)

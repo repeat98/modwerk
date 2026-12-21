@@ -1,0 +1,281 @@
+{
+  "schemaVersion": 3,
+  "id": "midiverb",
+  "machine": "digitakt-ii",
+  "name": "Midiverb I/II",
+  "version": "0.1.0-experimental",
+  "category": "effects",
+  "exclusive": false,
+  "author": {
+    "github": "repeat98",
+    "contributors": [
+      {
+        "github": "thement",
+        "name": "thement"
+      }
+    ],
+    "credits": [
+      "Alesis and Keith Barr: the Midiverb (1986), Midiverb II and Midifex, and every program this module plays, read from their ROMs",
+      "Eric Brombaugh (emeb/MIDIVerb_RE, MIT): the reverse engineering of the Midiverb's DSP, its schematic, microcode and semantics, which the program model follows",
+      "thement (thement/midiverb_emulator, GPL-3.0): the decompiled Midiverb, Midiverb II and Midifex programs and the ROM layout the extractor reads"
+    ]
+  },
+  "maintainers": [
+    "repeat98"
+  ],
+  "presentation": {
+    "label": "MVRB",
+    "family": "Reverb",
+    "summary": "Play 225 Midiverb, Midiverb II and Midifex programs.",
+    "overview": "Select MV1, MV2 or FEX with BANK. Turn PROG to choose a program. For a grainy fade, try raising LEVL and lowering the return to match. Start at 64 or back off towards 32 if loud notes crunch.",
+    "highlights": [
+      "Track insert or send",
+      "Assignments and settings follow the kit."
+    ],
+    "usage": [
+      "On a track with a short hit, double-tap FX. Choose MIDIVERB and press YES, then NO to return to the FX page.",
+      "Press PLAY. Set F (BANK) to MV1 and B (PROG) to 28. Raise H (MIX) from 0 to 80 to hear the tail.",
+      "Press STOP. To replace the insert with the stock effects, double-tap FX, choose Default and press YES, then NO."
+    ]
+  },
+  "access": {
+    "location": "FX Setup or FUNC + FX → YES",
+    "steps": [
+      "Double-tap FX, select MIDIVERB with UP or DOWN and press YES. Press NO to return to the FX page for the main controls.",
+      "Press FUNC + FX, select a send with UP or DOWN and press YES. Choose MIDIVERB and press YES to return to the send page."
+    ],
+    "screenshots": [
+      "media/controls.png"
+    ]
+  },
+  "controls": [
+    {
+      "name": "Program (PROG)",
+      "doc": "FX knob B · send knob A",
+      "default": 0,
+      "labels": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16",
+        "17",
+        "18",
+        "19",
+        "20",
+        "21",
+        "22",
+        "23",
+        "24",
+        "25",
+        "26",
+        "27",
+        "28",
+        "29",
+        "30",
+        "31",
+        "32",
+        "33",
+        "34",
+        "35",
+        "36",
+        "37",
+        "38",
+        "39",
+        "40",
+        "41",
+        "42",
+        "43",
+        "44",
+        "45",
+        "46",
+        "47",
+        "48",
+        "49",
+        "50",
+        "51",
+        "52",
+        "53",
+        "54",
+        "55",
+        "56",
+        "57",
+        "58",
+        "59",
+        "60",
+        "61",
+        "62",
+        "63",
+        "64",
+        "65",
+        "66",
+        "67",
+        "68",
+        "69",
+        "70",
+        "71",
+        "72",
+        "73",
+        "74",
+        "75",
+        "76",
+        "77",
+        "78",
+        "79",
+        "80",
+        "81",
+        "82",
+        "83",
+        "84",
+        "85",
+        "86",
+        "87",
+        "88",
+        "89",
+        "90",
+        "91",
+        "92",
+        "93",
+        "94",
+        "95",
+        "96",
+        "97",
+        "98",
+        "99",
+        "100",
+        "101",
+        "102"
+      ]
+    },
+    {
+      "name": "Input level (LEVL)",
+      "doc": "FX knob C · send knob B",
+      "default": 64,
+      "labels": null
+    },
+    {
+      "name": "Bank (BANK)",
+      "doc": "FX knob F · send knob E",
+      "default": 0,
+      "labels": [
+        "MV1",
+        "MV2",
+        "FEX"
+      ]
+    },
+    {
+      "name": "Mix (MIX)",
+      "doc": "FX knob H · fixed fully wet on sends",
+      "default": 40,
+      "labels": null
+    }
+  ],
+  "compatibility": {
+    "releases": [
+      "1.17"
+    ],
+    "requires": [],
+    "conflicts": [],
+    "limitations": [
+      "A kit can save four distinct effects in eight slots. An insert takes one slot and a send takes two.",
+      "Two instances can run across tracks and sends. Play the first for about five seconds so the unit can measure the load. With MVR1 on Delay and MVR2 on Reverb, H sends the first to the second."
+    ]
+  },
+  "platform": {
+    "kind": "elemod",
+    "core": "1.1",
+    "build": "build.json",
+    "events": [],
+    "claims": []
+  },
+  "resources": {
+    "memoryBytes": 59552,
+    "fastBytes": null,
+    "load": {
+      "method": "hardware",
+      "display": "A03 with one instance, 67.81% mean DSP, 74.45% peak",
+      "conditions": "Whole pattern on OS 1.17, controller c6667539. Peak controller load 78.5%. Ten seconds on track 16. Other patterns can use more."
+    }
+  },
+  "evidence": {
+    "tier": "author-hardware",
+    "moduleVersion": "0.1.0-experimental",
+    "sourceSha256": "6017107dfebfc8721126b35f81f52c017747920fc96aa939b4e1107926e665f2",
+    "reports": [
+      "TESTING.md"
+    ],
+    "hardware": {
+      "model": "Digitakt II",
+      "release": "1.17",
+      "testedOn": "2026-12-12",
+      "tester": "Modwerk USB session on repeat98’s Digitakt II",
+      "durationMinutes": null,
+      "summary": "USB package 6f5b1be4c5c3af47d3e3ab120134380eba2dd992f9cce768986260240a27832e on the owner’s Digitakt II. The display showed the effect on track 16 with controller 92ea33af. A03 with one instance, 67.81% mean DSP, 74.45% peak. Whole pattern on OS 1.17, controller c6667539. Peak controller load 78.5%. Ten seconds on track 16. Other patterns can use more.",
+      "limitations": [
+        "These measurements used development controllers. The active pattern test on the 0.3.0 release controller remains open."
+      ]
+    },
+    "verifiedBy": null
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "A03 with one instance, 67.81% mean DSP, 74.45% peak. These measurements used development controllers. The active pattern test on the 0.3.0 release controller remains open.",
+    "documentation": {
+      "tutorial": {
+        "title": "First listen",
+        "steps": [
+          "On a track with a short hit, double-tap FX. Choose MIDIVERB and press YES, then NO to return to the FX page.",
+          "Press PLAY. Set F (BANK) to MV1 and B (PROG) to 28. Raise H (MIX) from 0 to 80 to hear the tail.",
+          "Press STOP. To replace the insert with the stock effects, double-tap FX, choose Default and press YES, then NO."
+        ]
+      },
+      "screenshots": [
+        "media/controls.png"
+      ],
+      "captureRecord": "capture.json"
+    }
+  },
+  "license": {
+    "spdx": "MIT AND LicenseRef-Alesis-Programs",
+    "file": "LICENSE",
+    "declaration": "MIT for the engine only. The Alesis programs are excluded (see LICENSE). The Octatrack Midiverb module draws on reverse engineering by Eric Brombaugh and thement. Keith Barr and Alesis created the original programs."
+  },
+  "media": [
+    {
+      "path": "media/thumbnail.svg",
+      "kind": "thumbnail",
+      "caption": "Midiverb I/II",
+      "alt": "Midiverb I/II module cover",
+      "credit": "Modwerk",
+      "license": "LicenseRef-Modwerk-Artwork",
+      "source": "Modwerk library cover for Midiverb I/II"
+    },
+    {
+      "path": "media/controls.png",
+      "kind": "screenshot",
+      "caption": "Midiverb I/II on track 16 during the OS 1.17 development run.",
+      "alt": "Digitakt II controls for Midiverb I/II",
+      "credit": "Modwerk hardware capture, Elektron user interface",
+      "license": "LicenseRef-Digi-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "hardware",
+        "release": "1.17",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "e2bfb85ac2520d0afc1549833714a63869594da30ea56317263bfaed092fd7e5",
+        "setup": "Choose track 16 on A04, open FX Setup, select Midiverb I/II and return to the FX page. Capture the active controls over USB on controller 92ea33af."
+      }
+    }
+  ]
+}

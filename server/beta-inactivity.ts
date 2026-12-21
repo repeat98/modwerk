@@ -8,9 +8,9 @@ import { SUPPORT_EMAIL } from '../src/support'
 import { DEVELOPMENT_DISCORD_URL } from '../src/config/development-discord'
 
 /** Days without a signed-in visit before the one reminder, and again after it before the place is freed. */
-export const BETA_IDLE_DAYS = 5
+export const BETA_IDLE_DAYS = 14
 const IDLE_SECONDS = BETA_IDLE_DAYS * 86400
-export const BETA_IDLE_EMAIL_VERSION = 'modwerk-beta-idle-002'
+export const BETA_IDLE_EMAIL_VERSION = 'modwerk-beta-idle-003'
 // A spell starts at the later of the last visit (the bell's presence poll) and joining the beta.
 const TESTERS = `SELECT u.id,a.email,u.beta_reminded_at AS reminded,COALESCE(p.seen_at,0) AS seen,
  COALESCE((SELECT CAST(strftime('%s',MAX(m.created_at)) AS INTEGER) FROM forum_moderation m WHERE m.target=u.id AND m.action IN ('beta-tester:accept','beta-tester:grant')),0) AS joined

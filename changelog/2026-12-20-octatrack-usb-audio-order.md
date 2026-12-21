@@ -1,0 +1,1 @@
+When a computer asks for the Microsoft USB descriptors, the Octatrack uses the earlier MIDI and USB Audio order on the next sync to help Windows reconnect. Other hosts keep the order used for older Linux systems.

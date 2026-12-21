@@ -237,6 +237,7 @@ jobs:
         with:
           context: .
           file: sdk/build/Dockerfile
+          build-args: DOCKERFILE_HASH=${{ hashFiles('sdk/build/Dockerfile') }}
           tags: modwerk-source-tools
           load: true
           provenance: false
@@ -283,6 +284,7 @@ jobs:
         with:
           context: .
           file: sdk/build/Dockerfile
+          build-args: DOCKERFILE_HASH=${{ hashFiles('sdk/build/Dockerfile') }}
           tags: modwerk-source-tools
           load: true
           provenance: false
@@ -340,6 +342,7 @@ jobs:
         with:
           context: .
           file: sdk/build/Dockerfile
+          build-args: DOCKERFILE_HASH=${{ hashFiles('sdk/build/Dockerfile') }}
           tags: modwerk-source-tools
           load: true
           provenance: false

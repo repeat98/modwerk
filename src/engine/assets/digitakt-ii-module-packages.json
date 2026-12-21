@@ -1,0 +1,195 @@
+{
+  "poolBytes": 655360,
+  "packages": [
+    {
+      "id": "airwindows-chorus",
+      "version": "0.1.0-experimental",
+      "name": "Air Chorus",
+      "module": "496d848e",
+      "bytes": 9856,
+      "runtimeBytes": 10064,
+      "sha256": "d768b3f75801582a0e3cdabc37df0764d557f8de2008e8540ec05dc848fbc816",
+      "path": "digitakt-ii-modules/airwindows-chorus/0.1.0-experimental.mwrm"
+    },
+    {
+      "id": "chord-arp",
+      "version": "0.1.1-experimental",
+      "name": "Chord Arp",
+      "module": "eca8722f",
+      "bytes": 14544,
+      "runtimeBytes": 18304,
+      "sha256": "ef25f2ce7d3c7cc3311242248e60caf2c7bdd7ff6544882d0549819c17399e44",
+      "path": "digitakt-ii-modules/chord-arp/0.1.1-experimental.mwrm"
+    },
+    {
+      "id": "elastic",
+      "version": "0.1.0-experimental.4",
+      "name": "LOOP",
+      "module": "98605138",
+      "bytes": 50200,
+      "runtimeBytes": 48624,
+      "sha256": "8e56fbd10ee44ad385db82c0b4a54fb5cd7d877bfcb36d2b2f9dbce8b92e1c5e",
+      "path": "digitakt-ii-modules/elastic/0.1.0-experimental.4.mwrm"
+    },
+    {
+      "id": "euclidean-scale",
+      "version": "0.2.1-experimental",
+      "name": "Euclidean Scale",
+      "module": "1b13279d",
+      "bytes": 3708,
+      "runtimeBytes": 20528,
+      "sha256": "25686d8af3b9be8f32bbcde7bc50ea71cfc81d8752b85d0771d8da1b589fb621",
+      "path": "digitakt-ii-modules/euclidean-scale/0.2.1-experimental.mwrm"
+    },
+    {
+      "id": "fet76",
+      "version": "0.1.0-experimental",
+      "name": "FET76",
+      "module": "bef47221",
+      "bytes": 11520,
+      "runtimeBytes": 11728,
+      "sha256": "9294c91cf205513f865097c5fa90a4221459663a75cf79f4beaf4fee8763a340",
+      "path": "digitakt-ii-modules/fet76/0.1.0-experimental.mwrm"
+    },
+    {
+      "id": "flanger",
+      "version": "0.1.0-experimental",
+      "name": "TZ Flanger",
+      "module": "ce1abb85",
+      "bytes": 4256,
+      "runtimeBytes": 4464,
+      "sha256": "8bac6d73851da4ec7a0326d6592137e2879dbf9b4f524d576b192fc18a2ee1fb",
+      "path": "digitakt-ii-modules/flanger/0.1.0-experimental.mwrm"
+    },
+    {
+      "id": "fuzzbox",
+      "version": "0.1.0-experimental",
+      "name": "Fuzzbox",
+      "module": "e2b0ff5e",
+      "bytes": 9760,
+      "runtimeBytes": 9968,
+      "sha256": "d9128d716a35008d0f980c3e7ff0bb1a6c6517acd96cbf580c9d13d1d16706b0",
+      "path": "digitakt-ii-modules/fuzzbox/0.1.0-experimental.mwrm"
+    },
+    {
+      "id": "lofi2",
+      "version": "0.1.0-experimental",
+      "name": "LOFI2",
+      "module": "d7bf66ce",
+      "bytes": 11936,
+      "runtimeBytes": 12144,
+      "sha256": "349d5b4d6e5a041739d4789a1c4c0b41b8d73d1048e2aef42a4af004e21fde27",
+      "path": "digitakt-ii-modules/lofi2/0.1.0-experimental.mwrm"
+    },
+    {
+      "id": "mackity",
+      "version": "0.1.0-experimental",
+      "name": "Mackity",
+      "module": "f265b22c",
+      "bytes": 3264,
+      "runtimeBytes": 3472,
+      "sha256": "e2f998851e0e4822eec09230e63ef0b215e6ff7fad28d09d718119158bbec29e",
+      "path": "digitakt-ii-modules/mackity/0.1.0-experimental.mwrm"
+    },
+    {
+      "id": "midiverb",
+      "version": "0.1.0-experimental",
+      "name": "Midiverb I/II",
+      "module": "e7e04dd9",
+      "bytes": 22140,
+      "runtimeBytes": 59760,
+      "sha256": "97043264c304bc6c8d832b15271688c4759ce162e26c79a965fe890da2c8828b",
+      "path": "digitakt-ii-modules/midiverb/0.1.0-experimental.mwre"
+    },
+    {
+      "id": "mute-latch",
+      "version": "0.1.0-experimental",
+      "name": "Mute Latch",
+      "module": "5b18674a",
+      "bytes": 1364,
+      "runtimeBytes": 1472,
+      "sha256": "ec893e28f6acfc3c55038ec759e5a1b7ae11b21c8bc1c70c82f25a38f5e39b46",
+      "path": "digitakt-ii-modules/mute-latch/0.1.0-experimental.mwrm"
+    },
+    {
+      "id": "phaser",
+      "version": "0.1.0-experimental",
+      "name": "Phaser",
+      "module": "c0c714ee",
+      "bytes": 5312,
+      "runtimeBytes": 5520,
+      "sha256": "a131c2553f376fb34ce22a37d0a92239e5ba22a893a9eed24c6c5f78f98f94eb",
+      "path": "digitakt-ii-modules/phaser/0.1.0-experimental.mwrm"
+    },
+    {
+      "id": "resonator",
+      "version": "0.1.0-experimental",
+      "name": "Resonator",
+      "module": "5bdf8162",
+      "bytes": 14208,
+      "runtimeBytes": 14416,
+      "sha256": "52509536f0194dc306a6544bcaa524f4c8953d56ec4832db67ac9a8eee7c9f8f",
+      "path": "digitakt-ii-modules/resonator/0.1.0-experimental.mwrm"
+    },
+    {
+      "id": "scat-johnson",
+      "version": "0.1.0-experimental",
+      "name": "Scat Johnson",
+      "module": "8dc4268c",
+      "bytes": 14528,
+      "runtimeBytes": 14736,
+      "sha256": "e9a05f0b120a277ddfe5b8cf2b14f0409f15d48d72eaa4d9925d23fba87dfa8e",
+      "path": "digitakt-ii-modules/scat-johnson/0.1.0-experimental.mwrm"
+    },
+    {
+      "id": "track-names",
+      "version": "0.1.3-experimental",
+      "name": "Track Names",
+      "module": "7d2f8b1f",
+      "bytes": 2300,
+      "runtimeBytes": 3776,
+      "sha256": "606796440e8757fd255012d0bcdbb6acc1739b5388a13ab78b50b5f402376c39",
+      "path": "digitakt-ii-modules/track-names/0.1.3-experimental.mwrm"
+    },
+    {
+      "id": "transient",
+      "version": "0.1.0-experimental",
+      "name": "Transient",
+      "module": "c9315b73",
+      "bytes": 2688,
+      "runtimeBytes": 2896,
+      "sha256": "b06f5fd378f171bda6a95dbf2cd0a2d976f1f276fd5a891bfd462fc5014e391f",
+      "path": "digitakt-ii-modules/transient/0.1.0-experimental.mwrm"
+    },
+    {
+      "id": "tuned-comb",
+      "version": "0.1.0-experimental",
+      "name": "Tuned Comb",
+      "module": "70dc6b4b",
+      "bytes": 6944,
+      "runtimeBytes": 7152,
+      "sha256": "df9d7ea4e8b2611af01d7e7f7aef87bb3359993feecbeadcfd678422ba183a63",
+      "path": "digitakt-ii-modules/tuned-comb/0.1.0-experimental.mwrm"
+    },
+    {
+      "id": "vca160",
+      "version": "0.1.0-experimental",
+      "name": "VCA160",
+      "module": "9d09a861",
+      "bytes": 2400,
+      "runtimeBytes": 2608,
+      "sha256": "4e9fc4b98cfd1b8bb16c0cf64e11e49640b64d16e71f013e8a2bf30bc1caa858",
+      "path": "digitakt-ii-modules/vca160/0.1.0-experimental.mwrm"
+    },
+    {
+      "id": "vibrato",
+      "version": "0.1.0-experimental",
+      "name": "Vibrato",
+      "module": "d4582ab2",
+      "bytes": 9728,
+      "runtimeBytes": 9936,
+      "sha256": "c32e1f4dc005f49cf233ffcbfd711509108b29459f7ddac5c543ed82754e77fc",
+      "path": "digitakt-ii-modules/vibrato/0.1.0-experimental.mwrm"
+    }
+  ]
+}

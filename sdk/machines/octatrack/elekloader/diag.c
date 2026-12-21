@@ -79,6 +79,12 @@ int32_t modwerk_test_stock_restore(void);
 #define STOCK_RESTORE() modwerk_test_stock_restore()
 #define UI_STATE modwerk_test_ui
 #define UI_SAVED modwerk_test_ui_saved
+extern uint32_t modwerk_test_bounds;
+uint8_t *modwerk_test_code(uint32_t at);
+#define BOUNDS modwerk_test_bounds
+#define CODE(at) modwerk_test_code(at)
+#define FLUSH(at) ((void)0)
+#define INVALIDATE() ((void)0)
 #else
 /* Battery RAM nothing else uses: stock references nothing in 0x100f859c-0x100fff00, PLAY MODES and PLOCKS end at
  * 0x100f8f06 and fxmap.c's map starts at 0x100fe000. */
@@ -131,6 +137,12 @@ static int32_t settings_check(unsigned i)
 #define STOCK_RESTORE() (((int32_t (*)(void))0x40025770u)())
 #define UI_STATE ((volatile uint8_t *)0x80000000u)
 #define UI_SAVED ((const volatile uint8_t *)0x100b14ccu)
+void modwerk_machine_flush_data(uint32_t address, uint32_t length); /* runtime.c */
+void modwerk_machine_invalidate_code(void);
+#define BOUNDS (*(const volatile uint32_t *)0x100f91e8u) /* modset.c's bounds() */
+#define CODE(at) ((volatile uint8_t *)(uintptr_t)((at) + 0x08000000u)) /* uncached, as runtime.c's modwerk_machine_code */
+#define FLUSH(at) modwerk_machine_flush_data(at, 1u)
+#define INVALIDATE() modwerk_machine_invalidate_code()
 #endif
 
 #define FREEZE_FRAMES 13781u /* five seconds of frames (44,100 / 16 a second): longer than a project load */
@@ -273,9 +285,22 @@ static void add_usb_gone(volatile struct diag_log *l)
 static struct { uint32_t fixes, settings, parts, patterns, first; int32_t result; } restore; /* .bss, cleared at boot */
 static uint32_t fixed(int32_t n) { return n > 0 ? (uint32_t)n : 0; }
 static uint16_t sixteen(uint32_t n) { return (uint16_t)(n < 65535u ? n : 65535u); }
+/* A muted trig's condition 65-127 (Trig Mute) and RLEN 65 (RLEN PLEN) are values stock's checks fix; each module
+ * widens its check while installed. When the card's set holds one (modset.c's bounds()), the restore runs with that
+ * check widened as the module widens it, and a second call puts stock's bytes back: no module is installed yet. */
+static const struct { uint32_t at; uint8_t flip, bit; } widened[] = {{0x4009a859u, 0x40u ^ 0x7fu, 1u}, {0x40002c73u, 0x40u ^ 0x41u, 2u},
+                                                                   {0x40002c79u, 0x40u ^ 0x41u, 2u}}; /* trig-mute's and rlen-plen's pokes */
+static void widen(uint32_t b)
+{
+    for (unsigned k = 0; k < 3u; ++k)
+        if (b & widened[k].bit) FLUSH(widened[k].at), *CODE(widened[k].at) ^= widened[k].flip;
+    INVALIDATE();
+}
 int32_t modwerk_boot_restore(void)
 {
-    uint32_t settings = 0, parts = 0, patterns = 0, first = 0, n;
+    uint32_t settings = 0, parts = 0, patterns = 0, first = 0, n, b = BOUNDS;
+    if (b >> 8 != 0x4d5742u) b = 0; /* "MWB" */
+    widen(b);
     for (unsigned i = 0; i < 3u; ++i)
         if ((n = fixed(SETTINGS_CHECK(i)))) { settings += n; if (!first) first = i + 1u; }
     for (unsigned p = 0; p < 4u; ++p) /* stock's order: each saved Part, then its working copy */
@@ -287,6 +312,7 @@ int32_t modwerk_boot_restore(void)
     if (settings) /* main took the UI state before the checks ran: take it again, fixed, as the restore reads the bank there */
         for (unsigned i = 0; i < 0x16u; ++i) UI_STATE[i] = UI_SAVED[i];
     int32_t result = fixes > RESTORE_TRUSTED ? -1 : STOCK_RESTORE();
+    widen(b);
     restore.fixes = fixes, restore.settings = settings, restore.parts = parts, restore.patterns = patterns, restore.first = first;
     restore.result = result;
     return result;

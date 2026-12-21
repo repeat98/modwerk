@@ -83,6 +83,14 @@ return after a load, once half a second of refusals has passed and nothing plays
 no project loaded, -3 or -53 while a job or a save is pending. Stopped, the job runs at once; playing, stock asks
 PLAYBACK WILL BE STOPPED, so the module switches only when stopped.
 
+Job 7 writes the project file, then the arrangements (`0x400915ac`), then the bank in use (`0x400917c8`, 0.62 s on the
+MKII, even with nothing changed). On the MKII a switch took 0.44 s before the arrangement writer and 1.3-1.6 s in all.
+Since 0.2.4 the module posts job 15 itself, as `0x40022cd4` posts job 7 and with its refusals: a record of type 15 and
+mask 0xff at +3 into the card queue (`0x40000c3c(0x460d17ce, record)`, which keeps the pointer: the record must stay).
+Job 15 (case `0x40085a18`) runs only the arrangement writer, with no SYNCING or NOW SAFE TO EJECT! box: a switch
+takes about 0.2 s. The record's callbacks at +4 (start), +8 (end) and +12 (each file written) are called unless 0;
++12 left unset crashed the MKII at the first file written (address error at `0x40062474`, 13 Dec 2026).
+
 ## The design
 
 The module steps into the writer's entry. On book 1 it runs stock's writer unchanged. On another book it writes the

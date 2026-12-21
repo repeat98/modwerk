@@ -24,10 +24,22 @@ describe('frontend MCP protocol and isolated site workflows', () => {
     const reverb = await service.call('site_catalogue', { query: 'octatrack reverb' })
     expect(reverb.modules.some(module => module.id === 'everb')).toBe(true)
     expect(reverb.modules.every(module => module.machine === 'octatrack')).toBe(true)
-    const midi = await service.call('site_catalogue', { query: 'digitakt midi' })
+    // Global search matches word fragments in names, including the first four letters of Midiverb.
+    const allMidi = await service.call('site_catalogue', { query: 'digitakt midi' })
+    const midi = await service.call('site_catalogue', { machine: 'digitakt', query: 'digitakt midi' })
     expect(midi.modules.length).toBeGreaterThan(0)
     expect(midi.modules.every(module => module.machine === 'digitakt')).toBe(true)
-    expect((await service.call('site_catalogue', { query: 'air chorus' })).modules.map(module => module.id)).toEqual(['airwindows-chorus'])
+    expect(midi.modules.map(module => module.id)).toContain('midi-expression')
+    expect(allMidi.modules.map(module => module.machine + '/' + module.id).sort()).toEqual(
+      [...midi.modules.map(module => 'digitakt/' + module.id), 'digitakt-ii/midiverb'].sort())
+    const chorus = await service.call('site_catalogue', { query: 'air chorus' })
+    expect(chorus.modules.map(module => module.machine + '/' + module.id).sort()).toEqual([
+      'digitakt-ii/airwindows-chorus', 'octatrack/airwindows-chorus',
+    ])
+    for (const machine of ['octatrack', 'digitakt-ii']) {
+      const result = await service.call('site_catalogue', { machine, query: 'air chorus' })
+      expect(result.modules.map(module => [module.machine, module.id])).toEqual([[machine, 'airwindows-chorus']])
+    }
     // The tool runs its own bundle of the site, so a test cannot stand a beta module in; the paused gate holds with and without beta.
     for (const beta of [false, true]) expect((await service.call('site_catalogue', { query: 'stem rec', beta })).modules.map(module => module.id)).not.toContain('stem-rec')
   })
@@ -59,7 +71,7 @@ describe('frontend MCP protocol and isolated site workflows', () => {
     const protocol = createProtocol(service)
     expect((await protocol({ jsonrpc: '2.0', id: 1, method: 'tools/list' })).error.code).toBe(-32002)
     expect((await protocol({ jsonrpc: '2.0', id: 2, method: 'initialize' })).result.capabilities.tools).toBeDefined()
-    expect((await protocol({ jsonrpc: '2.0', id: 3, method: 'tools/list' })).result.tools.some(item => item.name === 'device_undo')).toBe(true)
+    expect((await protocol({ jsonrpc: '2.0', id: 3, method: 'tools/list' })).result.tools.some(item => item.name === 'device_install')).toBe(true)
     expect((await protocol({ jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'site_features', arguments: {} } })).result.structuredContent.beta).toBe(true)
     expect((await protocol({ jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name: 'shell', arguments: {} } })).result.isError).toBe(true)
     expect(await protocol({ jsonrpc: '2.0', method: 'notifications/initialized' })).toBeUndefined()
@@ -87,7 +99,7 @@ describe('frontend MCP protocol and isolated site workflows', () => {
       // USB Audio comes with the base (here in its default layout, the set's), so it adds no package.
       const expected = publishedUsbAudioPackage ? moduleIds : moduleIds.filter(id => id !== 'usb-audio-out-tracks-main-cue')
       expect(prepared.changes).toHaveLength(expected.length)
-      expect(prepared.changes.every(change => /^[a-f0-9]{64}$/.test(change.sha256) && change.undoSha256)).toBe(true)
+      expect(prepared.changes.every(change => /^[a-f0-9]{64}$/.test(change.sha256) && !('undoSha256' in change))).toBe(true)
     }
     await expect(service.call('site_selection', { moduleIds: ['sidechain-compressor'], usb: true, capabilities })).rejects.toThrow('latest Modwerk base')
     const cardOnly = catalogue.modules.find(module => module.machine === 'octatrack' && !module.usb)
@@ -144,7 +156,7 @@ describe('frontend MCP protocol and isolated site workflows', () => {
   it('requires explicit API/device write opt-ins and rejects caller-selected file paths', async () => {
     await expect(service.call('api_request', { path: '/forum/threads', method: 'POST', body: {}, confirm: true })).rejects.toThrow('--allow-api-writes')
     await expect(service.call('device_status')).rejects.toThrow('--device-socket')
-    await expect(service.call('device_trial', { review: 'anything' })).rejects.toThrow('--allow-device-writes')
+    await expect(service.call('device_install', { review: 'anything' })).rejects.toThrow('--allow-device-writes')
     await expect(service.call('firmware_download', { request: {} })).rejects.toThrow('--stock')
     await expect(service.call('firmware_download', { request: {}, stock: '/etc/passwd' })).rejects.toThrow('Unexpected')
     await expect(service.call('set_save', { name: 'Duplicate', moduleIds: ['everb', 'everb'] })).rejects.toThrow('unique')

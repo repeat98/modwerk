@@ -1,12 +1,48 @@
 # Digitakt II: release tests a unit runs by hand
 
-The [test procedure](../../../docs/TEST_PROCEDURE.md)'s steps 6 to 10 need a USB link, and the Digitakt II has none yet ([GOAL.md](GOAL.md)). So a base release, and a module that adds sound-chip work, runs these three tests by hand on the exact image named by its SHA-256:
+Use the [USB link](LINK.md) for identity, inventory, load and trials during [steps 6–10](../../../docs/TEST_PROCEDURE.md#what-a-base-adds). Test the installed image named by its SHA-256. Label tester reports as reported and missing observations as “not run”.
 
-1. USB and Overbridge with the base installed.
-2. A long session.
-3. Headroom, measured on the unit.
+## Choose the test plan
 
-They prove what they measure on the unit that ran them, nothing else. "Not run" is a valid result. Write down what you saw, and keep what a tester reports labelled as reported.
+Use **full testing** (sections 1–3) for first releases and modules that add sound processing. Base updates also take the full plan unless the comparison and review below support **focused testing**. An unverified build, a changed audio path or a regression always requires full testing.
+
+For a base update, [build the private candidate](#rehearse-the-release) first. Before changing the installer pins, use the published release's merge commit and your own stock OS file. Save the output alongside the candidate.
+
+```sh
+node scripts/digitakt-ii-test-plan.mjs --from RELEASE_COMMIT --stock /private/OS1.17.syx --candidate /private/new-candidate
+```
+
+The command rebuilds the published image and relinks the candidate. It checks the images, controller identity, sections, FX slots and sends, package identities and files, shared code, source hashes and hooks. Only MAIN may differ. Errors or a full recommendation rule out the shorter run.
+
+A focused recommendation still needs a review of **every change since that release**, including the preference header `setstore.h`, build settings and controller hooks. Record which changes reach production. A new menu, separate preference or display order can qualify. Changes to sound, real-time scheduling, USB protocols, memory ownership, loader behavior, saved set or kit formats, firmware recovery or the DSP guard require full testing even with identical sound-chip bytes. Link earlier observations with their original builds and workloads. Missing evidence cannot be carried forward. If an earlier qualification was incomplete, limit a focused update to beta and list the open checks.
+
+## Focused update
+
+Use the [same preparations](#before-you-start) and run [USB and Overbridge](#1-usb-and-overbridge-with-the-base-installed) on the candidate. Keep the software, compatibility, set trial, Undo and restore checks. Exercise every changed path, its failure cases and the neighboring controls. The following replaces only the hour and load ladder in sections 2–3.
+
+1. Verify the release controller CRC and length, enabled modules, hashes and saved generation. Compare before and after normal restarts. A SETTINGS-held start must skip restore once. The next normal start must recover the saved set. Exercise the new behavior in both directions. Check the original kit and module settings after saving and reloading the scratch project.
+2. Record **15–20 minutes** of playback with the same USB setup as section 2. Include at least five minutes of busy A03, pattern changes through A01–A04 and the live edits from section 2. Repeat a project switch and reload. Listen, check the panel and scan the recording. Apply section 2's pass criteria.
+3. Include at least one continuous minute of A03 with the heaviest supported assignments actually processing. In the [unit queue](../../../docs/UNIT_QUEUE.md), sample `dt2_link.py load --cycles` before, during and after, allowing a full half-second window after playback. Record the workload, active effects, advancing windows, measured block count and worst peak since boot before restarting. Require at least **100,000 cycles remaining** (peak at most 566,667 of 666,667). This measures the observed run only. It cannot establish the ladder boundary.
+4. An unexpected identity, incomplete measurement, load regression, bypass, audio fault, freeze or failed recall stops qualification. Investigate and return to the full plan. If the set or workload cannot be verified, leave it open. Only the owner installs or power cycles the instrument.
+
+## Rehearse the release
+
+From the checkout's committed HEAD, run
+`python3 -B scripts/digitakt-ii-candidate.py --stock /private/OS1.17.syx --out /private/new-candidate`.
+Use a new private folder outside the checkout. The command builds the committed base
+in a temporary source tree. Before promotion, use `--version` with the next
+release number. Base 0.4.0 includes the USB machine loader.
+Use `--usb-machines --preview-module /path/to/module` to build the standalone package for
+`vite --mode dt2-preview` in a checkout with a free preview cache. The preview
+matches only that candidate’s version, controller CRC and length. It serves no OS.
+After promotion, omit these flags and compare package and image hashes with the rehearsal. It leaves out the test machine, remote controls
+and RAM boot, checks the slot contract, and writes the package, image and
+digests. After installation, compare the controller reported over USB with
+`run.crc32` and `run.bytes` in `candidate.json`. The package section length omits the linked
+tables. The sound code stays in the [individual packages](LINK.md#development-fx-packages).
+The normal release recipe and this private build share the same controller. Publish the
+prebuilt image with the [hosted base publisher](../../../docs/HOSTED_BASES.md#publish).
+A RAM trial of a development controller does not test the installed release.
 
 ## Before you start
 
@@ -52,6 +88,12 @@ One hour on the image, in Overbridge mode with the main output recorded over USB
 
 Pass: no freeze, reset or stuck note, the screen responds throughout, every setting comes back after the reloads and the power cycle, and the recording scans clean.
 
+On a separate four-pattern take with fixed controls, a quiet end to A01
+and a loud first hit on A02, compare the first hits of A02 and A03 with
+their repeats. A03 can change sound at the same level. See the
+[120 BPM recording example](../../../docs/verification/2026-12-12-digitakt-ii-endurance.md#a03-can-change-sound-at-nearly-the-same-level)
+before using `--patterns 4 --check-a03`.
+
 The click scan works on any WAV the recorder wrote:
 
 ```
@@ -62,9 +104,21 @@ Use `--grid` with the pattern's step length on a pattern of short drums, so the 
 
 ## 3. Headroom, measured on the unit
 
-The sound chip's budget for modules (`DT2_SHARC_BUDGET`, 60,000 instructions a block for now) rests on an assumption that hasn't been measured. It assumes a real cycle costs 1.13 to 1.41 emulator instructions, so that stock at its busiest uses 58-72 % of a block ([the effect slot's record](../../../docs/verification/2026-11-25-digitakt-ii-fx-slot.md#cost-and-memory)). This test measures the real figure, and the budget is set again from it.
+The [live DSP guard](elekloader/base/insert-fx-setup.c) estimates the cost of a new selection from the busiest block in the last four seconds,
+recent changes and provisional per-effect costs. It uses a stock floor of about 68%.
+An increase of up to 2% of a block can pass even above the normal 95% selection limit.
+Two consecutive half-second windows above 99% can temporarily bypass an effect.
+These are playback safeguards. The release still needs **100,000 free cycles** under
+the worst workload. Record which effects were actually processing throughout the test.
+A clean recording after the guard bypassed an effect cannot establish its headroom.
 
 **The ladder.** Several images, each the image under test plus a load routine on the sound chip that spends a fixed number of cycles every block, K: a counted loop of single-cycle instructions with nothing else in it. K steps through 120,000, 160,000, 200,000, 240,000, 280,000 and 320,000. The routine is development-only and never part of a release. It is not in the repository yet: it comes with the combined build, as a development base's test effect with a fixed count.
+
+Calibrate the loop at its actual memory location before using any step.
+Start with a small increment and compare measured cycles with a matched control
+that uses the same loop structure. Verify the cycle cost per iteration before
+setting K. The [simulated loop comparison](../../../docs/verification/2026-12-12-digitakt-ii-endurance.md#simulating-the-load-ladder)
+shows how the same instruction count gave very different timings in L1 and L2.
 
 1. Flash the image with no load routine. Play A03 for one minute, recorded over USB. That is the reference.
 2. Flash the middle of the ladder (200,000), and play and record A03 the same way.
@@ -73,16 +127,16 @@ The sound chip's budget for modules (`DT2_SHARC_BUDGET`, 60,000 instructions a b
 
 The last clean K is the headroom H, in cycles, with stock at its busiest and the image's modules at their worst case. Stock's real cost in that block is then 666,667 − H cycles. Over the emulator's 342,016 instructions for the same scene, that gives the real factor. Without modules, the budget becomes 0.85 × 666,667 − (666,667 − H) = H − 100,000 cycles: the 15 % margin stays free. A set of modules costs the difference between its H and the base-only H. That difference is the figure to compare with the cost the packages declare.
 
-Pass for a release: with the release's own set at its worst case, H is at least 100,000 (the 15 % margin). A set that leaves less has declared too low a cost, or the budget is too large.
+Pass for the full plan: with the release's own set at its worst case, H is at least 100,000 (the 15 % margin). A set that leaves less has declared too low a cost, or the budget is too large.
 
 ## The record
 
-Put the results in the release's verification record, one table per test:
+Name the plan and justify it in the verification record. Separate the candidate results, earlier evidence and checks still open. Include the following for each test.
 
 - the image's full SHA-256;
 - the unit, its OS (1.17) and the USB mode;
 - each step and what you saw;
 - each recording's scan summary;
-- for headroom, every ladder step you ran with its result, and the H you found.
+- for the full plan, each ladder step and measured H. For focused testing, the observed peak and remaining cycles. Mark the hour and ladder as outside the focused run.
 
-A step not run stays in the table as "not run", with the reason. Once the Digitakt II has a USB link, these tests become the test procedure's steps 6 to 10 on that link, and this page shrinks to what only a person can judge.
+Record a skipped step as “not run” with the reason. For [USB effects](LINK.md#development-fx-packages), also record the individual package hashes. A controller-only RAM boot cannot test a change to the sound-chip receiver.

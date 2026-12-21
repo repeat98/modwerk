@@ -1,0 +1,1 @@
+SDK: Selache, Jakob Kastelic's open-source C compiler, assembler, linker and simulator for SHARC+ DSPs, is in `vendor/selache`, pinned unchanged to his commit e672ba3 without its test corpus. It is the toolchain for writing Digitakt II insert effects in C and counting their cycles.

@@ -1,8 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later OR Elastic-2.0
 // Copyright (c) 2026 Jannik Aßfalg (repeat98)
 /// <reference types="vite/client" />
+declare const __PICTURE_VERSIONS__: Record<string, string>
+const pictures = typeof __PICTURE_VERSIONS__ === 'undefined' ? {} : __PICTURE_VERSIONS__
 /** Public files follow the Pages project path; community API is a separate origin. */
-export function assetUrl(path: string) { return (import.meta.env?.BASE_URL ?? '/') + path.replace(/^\//, '') }
+export function assetUrl(path: string) {
+  const file = path.replace(/^\//, '')
+  const version = Object.hasOwn(pictures, file) && pictures[file]
+  return (import.meta.env?.BASE_URL ?? '/') + file + (version ? '?v=' + version : '')
+}
 export function communityBase(configured = import.meta.env.VITE_COMMUNITY_API_URL ?? '') {
   if (!configured) return '/api'
   const url = new URL(configured)

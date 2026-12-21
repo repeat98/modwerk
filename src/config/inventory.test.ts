@@ -78,13 +78,12 @@ describe('the Octatrack hub', () => {
     expect(() => rememberInventory('aa', { moduleIds: [], removedStockFx: [] })).not.toThrow()
     expect(lastInventory()).toBeUndefined()
   })
-  it('steps the guided load from review through the trial to its result', () => {
+  it('steps the guided load from review through saving to its result', () => {
     expect(loadStep('ready', false, false)).toBe('review')
     expect(loadStep('ready', true, true)).toBe('loading') // preparing the packages
     expect(loadStep('sending', true, false)).toBe('loading')
-    expect(loadStep('trial', true, false)).toBe('trial')
-    expect(loadStep('finishing', true, false)).toBe('trial')
-    expect(loadStep('ready', true, false)).toBe('done') // kept, undone or failed: the link's notice says which
+    expect(loadStep('finishing', true, false)).toBe('saving')
+    expect(loadStep('ready', true, false)).toBe('done') // saved or failed: the link's notice says which
     expect(loadStep('idle', true, false)).toBe('done') // unplugged part way
   })
 })
