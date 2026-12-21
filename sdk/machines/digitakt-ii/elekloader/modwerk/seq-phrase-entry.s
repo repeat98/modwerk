@@ -7,8 +7,15 @@ core_seq_phrase_start:
 
         .globl core_seq_phrase_submit
 core_seq_phrase_submit:
+        /* Same live row as IF_NO_PHRASE in seq-note-entry.s. */
         tst.l ev_seq_audio_phrase
+        bne.s 1f
+        move.l %a0,-(%sp)
+        movea.l modwerk_runtime_event_row+8,%a0
+        tst.l (%a0)
+        movea.l (%sp)+,%a0
         beq.s stock
+1:
         lea -16(%sp),%sp
         movem.l %d0-%d1/%a0-%a1,(%sp)
         move.l 20(%sp),-(%sp)
