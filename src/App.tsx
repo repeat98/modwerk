@@ -360,7 +360,7 @@ export default function App() {
   const filter = octatrackCategoryRoute ?? 'all'
   const hubRoute = octatrackUi && !octatrackPublic && (route === 'octatrack' || route.startsWith('octatrack/'))
   // The Octatrack page's list: the unit's own pages (#octatrack is Status), and #octatrack/set for the set you edit.
-  const hubView: HubView = (['backups', 'setup', 'screen', 'diagnostics', 'set'] as const).find(view => route === 'octatrack/' + view) ?? 'status'
+  const hubView: HubView = (['backups', 'samples', 'setup', 'screen', 'diagnostics', 'set'] as const).find(view => route === 'octatrack/' + view) ?? 'status'
   useEffect(countVisitSource, []) // where this page load came from, once
   useEffect(() => {
     // Wait for access/catalog resolution; redirecting unit routes do not render a page.
