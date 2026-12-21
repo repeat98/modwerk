@@ -41,6 +41,8 @@ DETOURS = (
            "the Part edit menu's opener (MKII FUNC+PART): FUNC+PASTE+PART's clone, else stock (the base's Part Edit menu)"),
     Detour(0x40058A64, stock_guard(0x40058a64, 8, "2be469e0167bae6ee4ac4288dff1ce5ed285f46e1d21b5aa77321c0aecdb208c"), "kits", "kits_mkisave",
            "the MKI FUNC+BANK dispatch: SAVE KIT from LOAD KIT, else stock", pad_to=8),
+    Detour(0x40085A18, stock_guard(0x40085a18, 6, "affc8e4db393d355d58a439f4f94261ed6a69e9b2e442c65bbc8bee6e79e407e"), "kits", "kits_cardjob",
+           "kits: the card task's job 15 -- Kits' own record writes the changes log"),
     Detour(0x4004C146, stock_guard(0x4004c146, 6, "721b1a82cfa67d26611e24e28c05a498a15c2e72fbce2bc3a06cbad6e01cc6a7"), "kits", "kits_status",
            "the status line's Part field: NNN name of the pattern's Kit, NNN --- without one"),
     Detour(0x4005E038, stock_guard(0x4005e038, 10, "c3fb4ed43661714f0c251c3e565b8c4580d761d65cf108c80692f11ea32c9763"), "kits", "kits_freload",

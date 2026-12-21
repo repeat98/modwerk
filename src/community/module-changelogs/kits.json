@@ -7,7 +7,7 @@
       "SAVE KIT saves into the current Kit at once; SAVE AS NEW names a new Kit, starting from the current name.",
       "DUPLICATE KIT copies the current Part, unsaved edits included, into a new Kit right after it; the pattern keeps its Kit.",
       "CUE+LEFT/RIGHT in the list moves a Kit up or down; every pattern keeps playing the same Kit.",
-      "Kits no longer runs SYNC TO CARD by itself: as with stock Parts, save or sync the project before you power off."
+      "Kits no longer runs SYNC TO CARD: 5 seconds after you stop and leave the controls, it quietly saves only the changed Kits."
     ]
   },
   {

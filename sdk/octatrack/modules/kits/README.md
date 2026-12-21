@@ -42,7 +42,9 @@ In the Kit list:
 - A project without Kits is migrated the first time Kits reads it: each of the 64 Parts becomes a Kit (bank × 4 + Part) and its patterns keep playing it. A project with Em's Octakit files (kits3a.work, kits3b.work) and no kits.work is imported from them; her files stay on the card.
 - Kits are saved in kits.work in the project folder (written beside the bank files whenever stock writes them: SAVE, SYNC TO CARD, CHANGE) and in kits.strd with SAVE PROJECT. RELOAD PROJECT brings back kits.strd. Which Kit each slot and each pattern holds also survives a power cycle.
 - Unsaved edits put aside in the pool are saved in kitsedit.work beside kits.work (406 KB) and in kitsedit.strd with SAVE PROJECT, so they come back after a project load or a power cycle, and RELOAD PROJECT brings back the saved ones. A project saved before Kits 0.1.2 has no kitsedit.strd: RELOAD PROJECT then empties the pool.
-- As with stock's Parts, a SAVE KIT, a rename or a moved Kit reaches the card with the project's next write: SYNC TO CARD or SAVE before you power off.
+- A saved, new, renamed, moved, pasted or cleared Kit, and an edit put aside in the pool, reach the card by themselves: once the sequencer is stopped, no list or message is open and no key or knob was touched for 5 seconds, Kits writes only what changed since kits.work was last written, with no message and no SYNC TO CARD. Loading a Kit or changing pattern writes nothing.
+- These changes go to kitslog1.work and kitslog2.work in turn, beside kits.work. The next SAVE or SYNC TO CARD writes kits.work whole and the logs no longer count. Copy a project with all of its files.
+- Before those 5 seconds, or while playing, the change is not on the card yet: a power-off then loses the last changes, but every pattern keeps the Kit it had, also after a move or DUPLICATE KIT. SYNC TO CARD or SAVE writes at once.
 
 ### What changes in a stock flow
 
