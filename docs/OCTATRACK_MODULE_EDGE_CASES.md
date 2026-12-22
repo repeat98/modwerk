@@ -46,6 +46,7 @@ brought back the baseline exactly. Not yet: another project and back, a real pow
 | 15 | PROJ held from power-on (or FUNC held while the restore runs) skips the restore | Everything the project names is missing; the card's set is left alone, and the next normal boot restores it. PROJ since 11 November 2026 (owner): FUNC at power-on opens Elektron's Startup Menu, so FUNC had to come after the startup animation began. The MKI has no PROJ key: FUNC stays its gesture | FUNC: done (flashed beta, 12 October 2026; below). PROJ: in part (11 November 2026, below): MODULES SKIPPED through a RAM boot, not yet from a cold power-on on the flashed base, nor on an MKI |
 | 16 | A real power cycle into a flashed base that restores | MODULES LOADED, the set back from the card | done (flashed beta, 12 October 2026; below) |
 | 17 | The restore held back past 10 s (playback or USB disk mode right after boot) | Hosts then go ahead, and a late restore could still overwrite a change made before it. Installs need the transport stopped, so this needs the card unavailable or USB disk mode for 10 s after boot while installing | open (rare; shortcut in ep0.c) |
+| 17a | PLAY pressed while the unit starts | Stock queues a press made during the logo and starts the pattern as LOADING FILES ends. The base holds PLAY until the restore has ended (at most 30 s after those files are in; 2 s with no card). A MIDI start is not held: PRESS STOP TO LOAD MODULES, and the STOP loads them onto their tracks | built (host test; emulator, 22 December 2026) |
 
 ## While playing
 
