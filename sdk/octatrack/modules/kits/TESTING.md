@@ -85,6 +85,8 @@ and Songbook, a copy of a project.
 | PART opens the list on the current Kit, YES loads | Works |
 | FUNC+PART: five actions, no UNDO KIT before a load | Works |
 | UNDO KIT after a load, not on another pattern | Works |
+| Songbook 0.2.5 beside Kits: a Kit moved, another book opened and an arrangement chosen at once, about 10 s, power off | Works: the Kit order, the book and the arrangements came back |
+| Five Kits on five patterns of one bank, an unsaved edit on each (the fifth sets one aside), stopped about 10 s, power off | Works: all five edits came back |
 | CUE+LEFT/RIGHT moves a Kit, the patterns sound as before | Works |
 | A move, about 10 s stopped, power off and on | The new order is kept |
 | A move, power off before 5 s | The move is lost, the rest seemed in place |
