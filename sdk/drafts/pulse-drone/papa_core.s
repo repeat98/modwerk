@@ -1672,7 +1672,7 @@ papa_machine:
 	.zero	16
 	.long	papa_render
 	.zero	9
-	.string	"\b"
+	.string	"\n"
 	.zero	1
 	.long	papa_setup_page
 	.long	papa_setup_knob

@@ -216,5 +216,5 @@ const struct modwerk_machine_setup papa_machine = {.machine = {
     .abi = MODWERK_MACHINE_ABI, .sig = {'P', 'P'}, .sig_lo = 1, .sig_hi = 1, .label = "PULSE DRONE",
     .flags = MODWERK_MACHINE_LIST | MODWERK_MACHINE_SETUP_PAGE | MODWERK_MACHINE_SETUP_ALL,
     .defaults = defaults, .track_page = papa_page, .render = papa_render, .leave = papa_leave,
-    .reserved = {8},
+    .reserved = {10},
 }, .page = papa_setup_page, .knob = papa_setup_knob};
