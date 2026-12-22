@@ -1,3 +1,27 @@
+# FM Synth 0.1.8 experimental
+
+## Oscillators on the DSP, 22 December 2026
+
+Not run on a unit. `test_dsp.py` plays the same notes through two ColdFire copies of `poly.s`. One renders. The other sends its record to `dsp/engine.asm` in the DSP56300 interpreter. The runs used a stand-in for Unicorn built on octabam's ot_emu ColdFire core, because Unicorn was not installed. Run it again with Unicorn before release.
+
+| Check | Result |
+| --- | --- |
+| One voice: trigs at random splits, releases, feedback and moving SRC controls, 400 frames | every sample equal |
+| Changes between one voice and chords of 2 to 4 with their tails, 800 frames | within 2 of 65,536 steps |
+| A retrigger at each of the 16 splits of a sounding frame, one and four voices | within 1 step, one write lease a frame |
+| Write lease always refused | every sample the ColdFire's, no signed record |
+| Engine placed and lost under a sounding note | the note continues. If it is lost in a frame that a trig splits, the samples before that trig are silent once |
+| Note end and STOP | silent. The record is stock's again |
+| 300 damaged records under the signature | end within the frame's budget and write only the engine's words |
+
+| Instructions a frame, one sounding track | ColdFire 0.1.7 | ColdFire 0.1.8 | DSP |
+| --- | ---: | ---: | ---: |
+| One voice | 1,035 | 660 | 1,093 |
+| Four voices | 3,538 | 1,342 | 3,885 |
+| Worst record: five oscillators in a split frame | | | 5,261 |
+
+These are executed instructions, not time. The package reserves 332 instructions a sample for each FM track. The CPU price stays at 12 % of a frame, 0.1.7's reading, until a unit shows less.
+
 # FM Synth 0.1.7 experimental
 
 ## Render and AMP revision, 19 December 2026

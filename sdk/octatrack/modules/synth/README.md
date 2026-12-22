@@ -1,4 +1,8 @@
-# FM Synth — 0.1.7 experimental
+# FM Synth — 0.1.8 experimental
+
+FM Synth 0.1.8 runs its oscillators on the audio DSP. The ColdFire still handles notes, chords, glide and envelopes. It sends each track's voices to the DSP once a frame. In emulators one voice sounds identical to 0.1.7 at the 16 bits it always shipped, and chords stay within two steps. The ColdFire executes about a third fewer instructions for one voice and 62 % fewer for a four-voice chord. It has not run on a unit yet.
+
+The engine needs Modwerk base 0.8.11 over USB. Card builds keep the ColdFire renderer. When the DSP engine is not available for a moment, the ColdFire renders and the note continues. When a Part has no DSP room for another FM track, the base keeps that track silent and shows DSP FULL. See [TESTING.md](TESTING.md) for the comparison.
 
 FM Synth 0.1.7 softens bass attacks, ends held notes on STOP and skips the oscillator loop when the last voice fades. This includes chords. It needs base 0.8.6 or later. On an MKII with HOLD and REL at INF, one STOP brought the FM render meter back to zero in mono and with a four-voice chord. See [TESTING.md](TESTING.md) for the comparison and remaining checks.
 

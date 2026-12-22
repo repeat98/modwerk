@@ -24,9 +24,6 @@ sys.path.insert(0, str(HERE))
 import resident_dsp  # noqa: E402  (the engine-unit tools: two-origin relocations, long-form jumps)
 
 SITES = HERE.parent / 'dsp-sites.json'
-# Instructions a sample one FM track executes at worst: five oscillators in a frame split by a trig, with the chain's
-# and the core's other tracks' share (modules/synth/test_dsp.py measures and pins it).
-FM_CYCLES = 332
 BRA_LONG = 0x0d10c0  # DSP56300 BRA with a long displacement in the next word: an exit's branch
 
 
@@ -160,15 +157,19 @@ def analog_engine(sdk, work, assemble):
     return exit_engine('Analog BD', resident_dsp.ANALOG_BD, lambda cont: analog_text(sdk, cont), entry['label'], work, assemble)
 
 
-def analog_price():
-    """Analog BD's price per voice for its engine header (analog_bd_dsp_price.json): the voice's, with the fixed
+def engine_price(name):
+    """A DSP machine's price per voice for its engine header (<name>_dsp_price.json): the voice's, with the fixed
     per-core cost folded in (owner, 13 November 2026: it over-reserves at most three voices' share on a core and never
     under-charges), and the evidence's kind. Read here, not from machine-ports.json, so it is no controller source."""
-    price = json.loads((Path(__file__).with_name('analog_bd_dsp_price.json')).read_text())
+    price = json.loads((Path(__file__).with_name(name + '_dsp_price.json')).read_text())
     kind = price['kind'].removesuffix('-instructions')  # machine_ports.py's spelling: <kind>-instructions
     if kind not in abi9.ENGINE_KINDS:
-        raise ValueError('Analog BD\'s price must be executed or hardware evidence, not %r.' % price['kind'])
+        raise ValueError('%s\'s price must be executed or hardware evidence, not %r.' % (name, price['kind']))
     return price['perVoice'] + price['perCoreWhileEnabled'], kind
+
+
+def analog_price():
+    return engine_price('analog_bd')
 
 
 def analog_package(data, sdk, work, assemble):
@@ -211,9 +212,10 @@ def fm_x():
 def fm_package(data, sdk, work, assemble):
     """The paired FM Synth controller with its oscillators (modules/synth/dsp), which replace the track's source."""
     text = (Path(sdk) / 'modules/synth/dsp/engine.asm').read_text()
+    cycles, kind = engine_price('fm')
     unit = exit_engine('FM Synth', 32, lambda cont: (text.replace('@CONT@', '$%x' % cont), 0x7c00, fm_x()), 'fms_entry', work, assemble)
     return abi9.engine(data, unit['words'], unit['relocations'], unit['site'], 3, unit['exit'],
-                       [('x', abi9.BOTH_CORES, unit['address'], unit['init'])], cycles=FM_CYCLES, kind='executed')
+                       [('x', abi9.BOTH_CORES, unit['address'], unit['init'])], cycles=cycles, kind=kind)
 
 
 PACKAGES = {'analog-bassdrum': analog_package, 'amiga': amiga_package,

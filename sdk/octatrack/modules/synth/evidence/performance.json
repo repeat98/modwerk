@@ -1,14 +1,14 @@
 {
   "schema": 1,
   "module": "synth",
-  "version": "0.1.7-experimental",
+  "version": "0.1.8-experimental",
   "kind": "coldfire",
   "cycles": {
     "unit": "cycles/event",
     "static": null,
     "measured": null,
     "budget": null,
-    "method": "No chip-cycle bound or worst-case interrupt timing for 0.1.7. Its engine source is 0.1.6's with the #2030 change in upstream/synth/poly.s: fm_frame routes an FM track only while a voice of ours is on it, a silent track gets stock's silent supplier back, and a released mono voice at silence ends through the stock voice kill. The owner waives chip worst-case cycles for this exact source (sdk/approvals/synth-build-approval.json)."
+    "method": "No chip-cycle bound for 0.1.8. test_dsp.py counts executed instructions in the ColdFire and DSP56300 interpreters: a sounding track's frame takes 660 on the ColdFire (0.1.7: 1,035) at one voice and 1,342 (3,538) at four, and 1,093 and 3,885 on the DSP, 5,261 at worst."
   },
   "load": {
     "frameUs": 362.8,
@@ -16,7 +16,7 @@
     "moduleLongestUs": null,
     "stockIdlePercent": null,
     "moduleIdlePercent": null,
-    "method": "No cfmeter.py capture for 0.1.7. Read with the base's frame guard on the owner's MKII (OS 1.40C), RAM-booted development twin 0710d272 of base 0.8.8, package f3e9afa2 (the USB package published here) as a RAM trial of about five minutes, FM Synth alone, 19 December 2026 (TESTING.md): FM SYNTH on T1 read 34.5 % of the frame interrupt before any note; playing trigs on steps 1/5/9/13 read 36.7 to 36.8 % (longest frame up to 74.1 %), four voices 43.3 %, retrigs under a long release 54.1 % (longest frame 79.9 %). After one STOP, a double STOP, with the trigs removed and 9 and 20 s after a long release it read 34.3 to 34.6 % and T1's render 0.0: a silent FM track is back at its reading before the first note."
+    "method": "Not measured for 0.1.8. The declared CPU price stays at 0.1.7's 12 until a unit reading. Of 0.1.7: No cfmeter.py capture for 0.1.7. Read with the base's frame guard on the owner's MKII (OS 1.40C), RAM-booted development twin 0710d272 of base 0.8.8, package f3e9afa2 (the USB package published here) as a RAM trial of about five minutes, FM Synth alone, 19 December 2026 (TESTING.md): FM SYNTH on T1 read 34.5 % of the frame interrupt before any note; playing trigs on steps 1/5/9/13 read 36.7 to 36.8 % (longest frame up to 74.1 %), four voices 43.3 %, retrigs under a long release 54.1 % (longest frame 79.9 %). After one STOP, a double STOP, with the trigs removed and 9 and 20 s after a long release it read 34.3 to 34.6 % and T1's render 0.0: a silent FM track is back at its reading before the first note."
   },
   "stress": {
     "floodMessagesPerSecond": null,
@@ -25,6 +25,6 @@
     "stuckNotes": null,
     "hangs": null,
     "dropped": null,
-    "droppedExplanation": "No wire-rate MIDI flood for 0.1.7, and the test procedure (scripted pass, soak, price) has not run on it. In the 19 December 2026 RAM trial on the unit every reading had 0 frames skipped and no late-entry wait (latest entry at most 5.4 us late); the unit logged no crash, stall, freeze or skipped track, and notes rendered again after every silence. Nobody listened."
+    "droppedExplanation": "0.1.8 has not run on a unit. Of 0.1.7: No wire-rate MIDI flood for 0.1.7, and the test procedure (scripted pass, soak, price) has not run on it. In the 19 December 2026 RAM trial on the unit every reading had 0 frames skipped and no late-entry wait (latest entry at most 5.4 us late); the unit logged no crash, stall, freeze or skipped track, and notes rendered again after every silence. Nobody listened."
   }
 }

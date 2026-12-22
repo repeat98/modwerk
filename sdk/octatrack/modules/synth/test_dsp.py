@@ -280,7 +280,7 @@ class OnTheDsp(unittest.TestCase):
         own = 1 + 1 + 2 + 2 + 1 + 2  # resident_dsp.chain_layout: site jsr, bra, two dormant members, bsr, trampoline
         cost = -(-(spent + own + 3 * (other + 1)) // 16)
         print('\nFM track at worst: %d instructions a frame, %d a sample' % (spent, cost))
-        self.assertEqual(hook_engines.FM_CYCLES, cost)
+        self.assertEqual(hook_engines.engine_price('fm'), (cost, 'executed'))
 
     def test_a_damaged_record_cannot_run_away(self):
         """Any words under the signature end inside the frame's budget and write nowhere else."""
