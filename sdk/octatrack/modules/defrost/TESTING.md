@@ -17,7 +17,7 @@ Package `4228d174` (current code), base `6627789e`, beside the developer's nine 
 - `4228d174`, STOP on the first row: 1809, 608, 285, 134, 63, 30 over the next repeats, no click.
 - The fault of the earlier builds: PLAY took the arrangement back to the first row, and that Part change faded the new note's echo. Fixed by ignoring a Part change in the first half second after PLAY. The emulator never showed the fault.
 - With different effects on T8 in the two Parts the level fell by 31 dB at the change, with a click, without Defrost as well.
-- Suspected, not proven: a Defrost removed or replaced during a hold (up to 20 s after STOP) leaves FB low until the knob is moved.
+- A Defrost removed or replaced during a hold (up to 20 s after STOP) seems to have left FB low here too, as read on the MKI twin (below): the echo no longer froze, with FB 127 on the screen, until the developer turned the knob down and back.
 - Not tested on the unit with this build: LOCK, a trig on step 1, other tempos.
 - The developer, listening to the last passes: "вроде все хорошо" (all seems fine), the length of the fade stays.
 - Emulator, same package: a muted row change fades, and a restart after a double STOP keeps the first row's echo.
