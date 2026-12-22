@@ -3,7 +3,7 @@
 import { expect, it } from 'vitest'
 import { createHash } from 'node:crypto'
 import { frameCostTable } from '../src/engine/elekloader/set-package.ts'
-import { READING_TRIES, added, allocationReading, combined, curveFit, curveRunProblems, measuringCosts, notPlaying, priceInputs, restCost, REST_NOISE, machinePick, stockFit, machineToStatic, pickFailure, pickVerdict, machineTook, trackMachineAt, priceFileTarget, effectHandleIn, reading, writePrice, allowanceOf, hasInstances, rolledBackIn, curveWriteTo, mediumPattern, trigCounts } from './octatrack-price.mjs'
+import { READING_TRIES, added, allocationReading, combined, curveFit, curveRunProblems, measuringCosts, notPlaying, priceInputs, restCost, REST_NOISE, machinePick, stockFit, machineToStatic, pickFailure, pickVerdict, machineTook, trackMachineAt, priceFileTarget, effectHandleIn, reading, writePrice, allowanceOf, hasInstances, testStartedIn, rolledBackIn, curveWriteTo, mediumPattern, trigCounts } from './octatrack-price.mjs'
 
 function runtimeEffect(slots) {
   const data = Buffer.alloc(76)
@@ -182,7 +182,7 @@ it('reads a curve with the module\'s each booked at 0 and every other figure as 
 })
 
 it('reads the rollback from try on SIGINT and from recover (Windows sends a child no SIGINT)', () => {
-  expect(rolledBackIn('  12s: ticks 3752, value 0x0, slot running\ninterrupted: rolling back\nrolled back (pass --accept to keep it)\n')).toBe(true)
+  expect(rolledBackIn('  12s: ticks 3752, value 0x0, slot running\ninterrupted: rolling back\nrolled back\n')).toBe(true)
   expect(rolledBackIn('  12s: ticks 3752, value 0x0, slot running\nfound trial, generation 3, active a8bcdca3ac910e22…\nnow normal, generation 4, active 4c7eb79b844c8139…\n')).toBe(true)
   expect(rolledBackIn('  12s: ticks 3752, value 0x0, slot running\nrecovered from trial \nnormal, generation 4, active 4c7eb79b844c8139…\n')).toBe(true)
   expect(rolledBackIn('  12s: ticks 3752, value 0x0, slot running\n')).toBe(false)
@@ -309,4 +309,14 @@ it('stops before the curve without an empty pattern, or when grid recording neve
   await expect(mediumPattern({ ...fakeBank(full), skip: [2] })).rejects.toThrow(/no empty pattern in this bank/)
   await expect(mediumPattern({ ...fakeBank({}, 99), skip: [2] })).rejects.toThrow(/grid recording did not take on pattern 1/)
   expect(trigCounts(['0000000000001111\n', 'ffff', ''])).toEqual([4, 16, 0])
+})
+
+it('starts price readings only after the device announces a running test', () => {
+  const stage = 'set: 1 changes, 8476 bytes, 68 frame costs\n'
+  const start = 'test: 088c7660cdc11e95… running'
+  expect(testStartedIn(stage)).toBe(false)
+  expect(testStartedIn(stage + start.slice(0, -1))).toBe(false)
+  expect(testStartedIn(stage + start + '\n  1s: ticks 4096, module active: yes')).toBe(true)
+  expect(testStartedIn('  1s: ticks 4096, module active: yes')).toBe(false)
+  expect(testStartedIn('error: test: 088c7660cdc11e95… running')).toBe(false)
 })

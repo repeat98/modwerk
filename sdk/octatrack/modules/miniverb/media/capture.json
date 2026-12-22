@@ -1,89 +1,34 @@
 {
-  "firmware": "1.40C",
-  "imageSha256": "2a517bc54a92fbf811a3f7366ce27713fdcbdb1aeb2ebbd9bd9c2368ba317cfa",
-  "emulatorSha256": "3e04ecbfb9f00a45d7f8a832215241f3832443cd485d5cc58b3b5b97cfd7a4f0",
-  "setup": "Headless ot_emu; MKII panel; stopped transport; 128×64 LCD at integer scale 6.",
-  "palette": {
-    "on": [
-      240,
-      240,
-      240
-    ],
-    "off": [
-      24,
-      24,
-      24
-    ]
-  },
-  "keyMs": 150,
-  "plan": [
-    {
-      "wait": 3000
-    },
-    {
-      "press": [
-        "YES"
-      ]
-    },
-    {
-      "wait": 2000
-    },
-    {
-      "press": [
-        "NO"
-      ]
-    },
-    {
-      "press": [
-        "FUNC",
-        "FX2"
-      ]
-    },
-    {
-      "encoder": {
-        "name": "LEVEL",
-        "delta": 30
-      }
-    },
-    {
-      "press": [
-        "YES"
-      ]
-    },
-    {
-      "capture": "ot-location.png"
-    },
-    {
-      "press": [
-        "FX2"
-      ]
-    },
-    {
-      "capture": "ot-controls.png"
-    }
-  ],
-  "screenshots": {
-    "ot-location.png": "85a8ddddfff6d37547ea1c713286ba51b4fdcaca0161872966dc696f96632ba8",
-    "ot-controls.png": "eba744d308c1e461bff0b2e7b8f995d4a6e0d2d098868309dd9acbf6f35e6ab9"
-  },
   "schemaVersion": 1,
-  "captured": "2026-10-11",
+  "captured": "2026-12-22",
   "moduleId": "miniverb",
-  "moduleVersion": "0.2.1-experimental",
-  "captureMethod": "scripts/capture-module-ui.py in offline Linux container; actual 128x64 LCD, monochrome scale 6.",
+  "moduleVersion": "0.3.0-experimental",
+  "firmware": "1.40C",
+  "imageSha256": "a8fd9369b735a80932e4be1e8d55eb3832702a77b7ec6a12532c4e75da165b11",
+  "emulatorSha256": "7576eae2586cc4f79580bfb248b409cbd634a5667a259b5ac0ebf7954867d8ad",
+  "setup": "Headless ot_emu with MKII panel, OS 1.40C, stopped transport and a temporary development package. Native 128×64 LCD at 2× scale.",
+  "captureMethod": "scripts/octatrack-emulator/session.mjs, device test and scripts/device-send.py. Original grayscale panel PNGs.",
   "imageProfile": {
     "modules": [
       "miniverb"
     ],
-    "platform": [
-      "dsp-dynload-stock",
-      "dsp-dynload-stock-b"
-    ],
-    "baseCommit": "c9cae4ae0013b9fbce5a262c0865e4a0b29c3041",
-    "draftRuntimeSha256": "54f718c47683c8620e2cbeef0fd814583eacfca31051ced637ced287bfbdb283"
+    "baseCommit": "36456d1df0d825ca7a75c01c771cf55079c48420",
+    "packageSha256": "074588de5985076595cc405fab46cdad2ba32aebe01058e2f1ec57b2a654a867"
+  },
+  "plan": "YES w500 NO w500 NO w500 pickid:T1:FX2:23 w500 png:usb-default.png encE-20 w500 png:usb-min1.png encE+30 w500 png:usb-max1.png FUNC+FX2 w500 png:usb-setup1.png encA+20 w500 png:usb-switch1.png FX2 w500 png:usb-send1.png FUNC+FX2 w500 encA-20 w500 FX2 w500 png:usb-back1.png pick:T1:FX2:NONE w500 png:usb-end1.png",
+  "files": {
+    "usb-setup1.png": "ot-setup.png",
+    "usb-max1.png": "ot-controls.png",
+    "usb-switch1.png": "ot-location.png",
+    "usb-send1.png": "ot-send.png"
+  },
+  "screenshots": {
+    "ot-location.png": "863585b52b25afc1f1956f51bde63238d54264b2611244af466e2a3f65538e3e",
+    "ot-controls.png": "8c200ad5875e2ede22e41e486e33b0138c2bfeb060e1728227dc9528655cc911",
+    "ot-setup.png": "f7303ce974b02e97460405aaf3b6f78930e149e3af0c237e0db88d2ad0b220a5",
+    "ot-send.png": "fd7e3480905641e63d23db8ef660fda9a05b90d64f10a004e878db980cc566d7"
   },
   "limitations": [
-    "Emulator UI only; stopped transport, empty scratch card, no hardware evidence.",
-    "Private development candidate; diagnostic emulator watchdog extended from four to eight stalled windows, not a firmware change."
+    "UI only, DSP disabled. See TESTING.md for the rollback warning after capture."
   ]
 }

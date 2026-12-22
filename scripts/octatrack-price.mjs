@@ -26,9 +26,9 @@
 // booked at 0 (measuringCosts): a booked guess must not refuse or hush the further instances the curve is there to read
 // (Grain 0.1.3, 24 November 2026: each = first = 33.3 refused T3). Its first instance and the admission runs are judged as
 // booked. After the rollback the same package goes once more with this checkout's own table, which the unit then keeps.
-// Each module runs as a trial that is rolled back; nothing is kept. Base-bound packages are left out:
+// Each test restores the starting set. Base-bound packages are left out:
 // a twin does not trust them (docs/OCTATRACK_DRIVING.md).
-// A machine's in-use cost is read only by --curve, as the only module of its trial (its row in the list is then the sixth).
+// A machine's in-use cost is read only by --curve, as the only module of its test (its row in the list is then the sixth).
 // shortcut: a machine's price for octamod.module.json is not written here, read it with `cpu` on the track. Nor is its meter cost
 // (resources.cpuMeter): read `health` against the track on Flex by hand (docs/MODULE_PERFORMANCE.md); add it with the same step.
 import { spawn } from 'node:child_process'
@@ -77,7 +77,9 @@ export function allocationReading(text) {
   if (!pool || !core1 || !core0) return { unavailable: 'The development base did not report the module pool and both DSP program arenas.' }
   return { modulePoolBytes: Number(pool[1]), dspProgramWordsT1to4: Number(core1[1]), dspProgramWordsT5to8: Number(core0[1]) }
 }
-/** Whether a trial's output shows it rolled back: `try` says so on SIGINT, `device -- recover` by leaving the trial for normal
+// Both test and test-set print this after activation and USB settlement. A progress line says nothing about the FX slot.
+export const testStartedIn = log => /^test: [0-9a-f]{16}… running$/m.test(log)
+/** Whether a test's output shows it rolled back: `test` says so on SIGINT, `device -- recover` by leaving the test for normal
  *  ("recovered from trial", then "normal, …"; a served session's recover says "now normal, …"). */
 export const rolledBackIn = log => /rolled back/.test(log) || /^recovered from (trial|pending|recovery|publishing)\b/m.test(log) || /^now normal,/m.test(log)
 /** What went wrong with a pick, from the session's reply (device.mjs pick's errors), or null when the slot runs it. */
@@ -111,7 +113,7 @@ export function priceInputs(keyBus) {
   return keyBus ? { transport: 'playing', keyBus } : { transport: 'playing' }
 }
 
-/** A file trial uses the package header for its name and slots (loader.c). Its runtime id
+/** A file test uses the package header for its name and slots (loader.c). Its runtime id
  * also identifies a published module when the filename is a version or was renamed. */
 export function priceFileTarget(file, data, catalogue) {
   if (data.length < 68 || data.toString('ascii', 0, 4) !== 'MWRM') throw new Error('Not an Octatrack runtime package: ' + file)
@@ -301,7 +303,7 @@ if (import.meta.filename === process.argv[1]) {
   const chosen = positionals.length
     ? positionals.map(name => name.endsWith('.mwrm') ? priceFileTarget(resolve(name), readFileSync(name), [...catalogue, ...usbAudio]) : catalogue.find(row => row.id === name))
     : catalogue.filter(row => !row.requiredBase)
-  // All the readings are one turn on the unit (scripts/unit-queue.mjs); the trials below run inside it.
+  // All the readings are one turn on the unit (scripts/unit-queue.mjs); the tests below run inside it.
   await takeUnitTurn({ note: 'device:price ' + chosen.map(row => row.id).join(' ').slice(0, 100), command: 'npm run device:price -- ' + process.argv.slice(2).join(' ').slice(0, 300),
     expectMs: Math.max(10, (2 + readings) * chosen.length) * 60000 })
   const wait = ms => new Promise(done => setTimeout(done, ms))
@@ -358,7 +360,7 @@ if (import.meta.filename === process.argv[1]) {
     } catch { return undefined }
   }
   // The trig masks of a pattern of the current bank (1 to 16; machine_registry.c's PATTERN_STRIDE and PATTERN_TRACK): a module
-  // that writes trigs (VECTOR) leaves them after its trial's rollback, and the next reading would measure them as stock.
+  // that writes trigs (VECTOR) leaves them after its test's rollback, and the next reading would measure them as stock.
   const masksOf = async pattern => {
     const bank = parseInt((await send('mem:0x46c82456:4')).trim(), 16), masks = []
     for (let track = 0; track < 8; track++) masks.push((await send('mem:0x' + (bank + (Number(pattern) - 1) * 0x8ed8 + track * 0x91a).toString(16) + ':8')).trim())
@@ -491,21 +493,21 @@ if (import.meta.filename === process.argv[1]) {
     const packageSha256 = createHash('sha256').update(readFileSync(packagePath)).digest('hex')
     if (row.sha256 && packageSha256 !== row.sha256) throw new Error('Package SHA-256 differs from the release catalogue for ' + row.id)
     const trigs = await patternTrigs(), before = await measure(readings), result = { id: row.id, version: row.version, packageSha256, before }
-    // A curve: one-package set with the measuring table (measuringCosts, the header); otherwise a plain trial, which sends none.
+    // A curve: one-package set with the measuring table (measuringCosts, the header); otherwise a plain test, which sends none.
     const measuring = args.curve ? measuringCosts(costList, row.id) : null, costsFile = resolve(tmpdir(), `modwerk-price-costs-${process.pid}.json`)
     if (measuring) writeFileSync(costsFile, JSON.stringify(measuring))
     const device = (...rest) => spawn(process.execPath, [resolve(root, 'scripts/device.mjs'), ...rest, '--socket', args.share])
-    const trial = measuring ? device('set', packagePath, '--costs', costsFile, '--seconds', '600') : device('try', packagePath, '--seconds', '600')
-    let log = ''; trial.stdout.on('data', chunk => { log += chunk }); trial.stderr.on('data', chunk => { log += chunk })
-    const ended = new Promise(done => trial.on('exit', done))
-    // A large package uploads for a minute: wait for the trial or the try's own end, never cut an upload short
+    const check = measuring ? device('test-set', packagePath, '--costs', costsFile, '--seconds', '600') : device('test', packagePath, '--seconds', '600')
+    let log = ''; check.stdout.on('data', chunk => { log += chunk }); check.stderr.on('data', chunk => { log += chunk })
+    const ended = new Promise(done => check.on('exit', done))
+    // A large package uploads for a minute: wait for the test or the test's own end, never cut an upload short
     // (a 30 s limit here once interrupted Tape Echo's at 57 % and left the unit's sync dialog standing).
     let over = false; ended.then(() => { over = true })
-    for (let i = 0; i < 600 && !over && !/slot running/.test(log); i++) await wait(500)
-    if (!/slot running/.test(log)) {
+    for (let i = 0; i < 600 && !over && !testStartedIn(log); i++) await wait(500)
+    if (!testStartedIn(log)) {
       result.refused = log.split('\n').find(line => /refused|rejected/i.test(line))?.trim().slice(0, 200)
       if (!over || !result.refused) { // not a plain refusal: the unit may hold half an upload
-        console.log(row.id + ': the trial neither started nor was refused. Stopped; run `npm run device -- recover --socket ' + args.share + '`.\n' + log.slice(-400))
+        console.log(row.id + ': the test neither started nor was refused. Stopped; run `npm run device -- recover --socket ' + args.share + '`.\n' + log.slice(-400))
         break
       }
     }
@@ -528,15 +530,15 @@ if (import.meta.filename === process.argv[1]) {
         if (result.curve.notes?.some(note => note.startsWith('restore'))) result.restore = result.curve.notes.join('; ')
         if (result.curve.notPlayed) result.notPlayed = result.curve.notPlayed
       }
-    } catch (error) { // the at-rest reading did not play: roll the trial back below, then stop
+    } catch (error) { // the at-rest reading did not play: roll the test back below, then stop
       if (!(error instanceof NotPlayed)) throw error
       result.notPlayed = 'at rest: ' + error.message; delete result.atRestAdds
     }
     await send('STOP w500')
-    trial.kill('SIGINT') // rolls the trial back
+    check.kill('SIGINT') // rolls the test back
     await ended
-    // Windows sends a child no SIGINT: kill() ends it before its handler rolls back, and the trial stays on the unit.
-    // Roll it back as `npm run device -- recover` does, which finds the trial and leaves it for normal.
+    // Windows sends a child no SIGINT: kill() ends it before its handler rolls back, and the test stays on the unit.
+    // Roll it back as `npm run device -- recover` does, which finds the test and leaves it for normal.
     if (!result.refused && !rolledBackIn(log) && process.platform === 'win32') {
       const recover = device('recover'); recover.stdout.on('data', chunk => { log += chunk }); recover.stderr.on('data', chunk => { log += chunk })
       await new Promise(done => recover.on('exit', done))
@@ -544,11 +546,11 @@ if (import.meta.filename === process.argv[1]) {
     result.rolledBack = rolledBackIn(log) || Boolean(result.refused) // a refused module was never in
     // The measuring table outlives the rollback: offer the package once more with this checkout's table and roll it back a second later.
     if (measuring && /frame costs/.test(log)) {
-      let back = ''; const again = device('set', packagePath, '--seconds', '1')
+      let back = ''; const again = device('test-set', packagePath, '--seconds', '1')
       again.stdout.on('data', chunk => { back += chunk }); again.stderr.on('data', chunk => { back += chunk })
       await new Promise(done => again.on('exit', done))
       if (!/frame costs/.test(back) || !/rolled back/.test(back)) result.restore = `the unit may still judge ${row.id} by the measuring table (each 0): ` +
-        `put this checkout's table back with npm run device -- set ${packagePath} --seconds 1 --socket ${args.share}`
+        `put this checkout's table back with npm run device -- test-set ${packagePath} --seconds 1 --socket ${args.share}`
     }
     if (measuring) try { unlinkSync(costsFile) } catch { /* already gone */ }
     // Both can be needed: keep the table note when the trigs note follows it.
@@ -561,7 +563,7 @@ if (import.meta.filename === process.argv[1]) {
     if (result.notPlayed) console.log(row.id.padEnd(28) + 'NOT MEASURED: ' + result.notPlayed + '. Stopped; check that the pattern plays (npm run device -- state) and run it again')
     else console.log(row.id.padEnd(28) + (result.refused ? 'not installed: ' + result.refused : `at rest frame ${signed(result.atRestAdds.frame)}, cpu ${signed(result.atRestAdds.cpu)}` +
       (result.inUseAdds ? `; in use frame ${signed(result.inUseAdds.frame)}, cpu ${signed(result.inUseAdds.cpu)}, DSP ${signed(result.inUseAdds.dsp1to4)}/${signed(result.inUseAdds.dsp5to8)}` + (result.inUseAdds.dsp1to4Peak === undefined ? '' : ` (peak ${signed(result.inUseAdds.dsp1to4Peak)}/${signed(result.inUseAdds.dsp5to8Peak)})`) : '') + (result.inUseError ? '; in use: ' + result.inUseError : '') +
-      (result.restore ? '; ' + result.restore : '') + (result.rolledBack ? '' : '; THE TRIAL DID NOT ROLL BACK: stop and look')))
+      (result.restore ? '; ' + result.restore : '') + (result.rolledBack ? '' : '; RESTORATION FAILED. Stop and check the unit.')))
     if (!result.rolledBack || result.restore || result.notPlayed) break // never go on over a unit left in a state nobody chose
   }
   if (args.out) writeFileSync(args.out, JSON.stringify({ base: args.base, scene: args.scene, inputs, seconds, readings, slot: args.slot, measuredAt, results }, null, 1) + '\n')

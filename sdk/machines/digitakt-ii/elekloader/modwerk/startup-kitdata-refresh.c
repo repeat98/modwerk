@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 #include "digitakt-mk2/core.h"
 #include "project-archive.h"
+#include "runtime-rows.h"
 
 extern const uint32_t core_store_layout[];
 extern const uint32_t core_startup_kitdata_layout[4];
@@ -25,7 +26,7 @@ void core_startup_kitdata_refresh(uint8_t *file, const void *project)
         return;
 
     core_project_archive_write(file);
-    if (!core_kitdata[0]) {
+    if (!core_kitdata[0] && !*mw_runtime_row(MW_ROW_KITDATA)) {
         return;
     }
 

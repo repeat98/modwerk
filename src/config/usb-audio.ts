@@ -23,7 +23,7 @@ export type UsbAudioLayout = typeof USB_AUDIO_LAYOUTS[number]['id']
 /** `configurable` is the published package; `configurable-0.4.2` (the same streams, costlier on the frame interrupt),
  * `configurable-0.4.1` (its recording on the unit's clock while a Mac plays
  * in, which buzzed after a few minutes, #2263), `configurable-0.4` (USB input on an asynchronous endpoint, which Windows
- * refuses) and `configurable-0.3` (output only) older ones a unit may still run, kept for their exact Undo and replaced
+ * refuses) and `configurable-0.3` (output only) older ones a unit may still run, retained for compatibility checks and replaced
  * on the next sync. */
 export type UsbAudioPackageKind = UsbAudioLayout | 'configurable' | 'configurable-0.4.2' | 'configurable-0.4.1' | 'configurable-0.4' | 'configurable-0.3'
 export const isConfigurable = (kind?: UsbAudioPackageKind) => kind === 'configurable' || kind === 'configurable-0.4.2' || kind === 'configurable-0.4.1' || kind === 'configurable-0.4' || kind === 'configurable-0.3'

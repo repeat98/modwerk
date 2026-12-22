@@ -27,8 +27,27 @@ static void set_make(void)
     id=112;begin(0,0,RUNTIME_NONE,0,0,0,0);set_append();
     id=117;begin(64,0,0,0,0,1,0x77);site(STOCK+192,6);set_append();
 }
+static void check_removal_extent(void)
+{
+    uint8_t package[50] = {'M', 'W', 'R', 'M', 0, 3};
+    CHECK(!runtime_set_removes(0, 0) && !runtime_set_removes(package, 27));
+    CHECK(runtime_set_removes(package, 28));
+    package[5] = 4;
+    CHECK(runtime_set_removes(package, 32));
+    put32(package + 8, 64);
+    CHECK(!runtime_set_removes(package, 32));
+    put32(package + 8, 0);
+    put32(package + 24, 1);
+    CHECK(!runtime_set_removes(package, 32));
+    put32(package + 24, 0);
+    package[5] = 5;
+    CHECK(!runtime_set_removes(package, 35) && runtime_set_removes(package, sizeof package));
+    put32(package + 32, 1);
+    CHECK(!runtime_set_removes(package, sizeof package));
+}
 static void set_checks(void)
 {
+    check_removal_extent();
     const struct mu_backend *s=&modwerk_runtime_set_backend;
     struct runtime_module *old0=live[0],*old1=live[1];
     uint8_t before[sizeof stock];memcpy(before,stock,sizeof stock);
@@ -70,6 +89,14 @@ static void set_checks(void)
     CHECK(!s->restore(0) && !s->restore(0) && s->restore(0) && s->leave(0));
     CHECK(modwerk_runtime_free(0)==free_before && live[0]==old0 && live[1]==old1 && !memcmp(stock,before,sizeof stock));
     base_features=saved_features;
+    /* #3028: a set that removes live 112 frees its site for a later row; the reverse order still meets 112. */
+    set_start();set_offer[7]=2;id=112;begin(0,0,RUNTIME_NONE,0,0,0,0);set_append();
+    id=118;begin(64,0,0,0,0,1,0x78);site(STOCK+64,6);set_append();
+    CHECK(s->enter(0) && s->prepare(0,set_offer,set_bytes) && change_set.count==2 && s->discard(0) && s->leave(0));
+    set_start();set_offer[7]=2;id=118;begin(64,0,0,0,0,1,0x78);site(STOCK+64,6);set_append();
+    id=112;begin(0,0,RUNTIME_NONE,0,0,0,0);set_append();
+    CHECK(s->enter(0) && !s->prepare(0,set_offer,set_bytes) && modwerk_runtime_refusal()==RUNTIME_CONFLICT && s->discard(0) && s->leave(0));
+    CHECK(modwerk_runtime_free(0)==free_before && live[0]==old0 && live[1]==old1 && !memcmp(stock,before,sizeof stock));
     /* Bad framing, a repeated module and a stale baseline allocate nothing. */
     set_make();CHECK(s->enter(0));set_offer[48]^=1;CHECK(!s->prepare(0,set_offer,set_bytes));CHECK(s->discard(0));
     set_make();set_offer[set_bytes-1]=1;CHECK(!s->prepare(0,set_offer,set_bytes));CHECK(s->discard(0));

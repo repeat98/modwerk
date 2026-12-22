@@ -15,17 +15,24 @@ import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { VERDICT_FILES } from './checks.mjs'
 import { alternation, moduleFolders } from './machine-folders.mjs'
 import { tidy } from './lane.mjs'
+import { draft, markDraft } from './owed.mjs'
 import { findPython, pythonRefusal } from './python.mjs'
 import { changedFiles as branchFiles, descriptionProblems, instrumentFiles, readDescription } from './pr-body.mjs'
+import { nodeProblem } from './require-node.mjs'
+
+const nodeRefusal = await nodeProblem()
+if (nodeRefusal) { console.error(nodeRefusal); process.exit(1) }
 
 const GENERATORS = [['licenses:generate'], ['machines:generate'], ['modules:generate']]
 
 // The checks that judge a module. A module pull request never edits them: a red check names the fix, and a wrong check is its own
 // Fix: pull request (AGENTS.md, "Setup and checks"). A module release still carries its builder list, assets, comparisons and test lists.
 const MODULE_FOLDER = new RegExp(`^sdk\\/(?:${alternation(moduleFolders())})\\/modules\\/[^/]+\\/|^sdk\\/drafts\\/[^/]+\\/`)
-const GATE = /^(?:\.github\/workflows\/|sdk\/machines\/octatrack\/compatibility\.json$|sdk\/tests\/test_(?:module_compat|module_pairs|dsp_source_gates|dsp_register_contract)\.py$|scripts\/(?:modules|module-doctor|module-cpu-price|module-qualification|module-changelogs|perf-audit(?:-analysis)?|check|pr-ready|pr-check-plan|change-scope|machine-folders|author-update-git|pr-triage)\.mjs$|scripts\/(?:module-compat|module-pairs|dsp-source-gates|dsp-register-contract|octatrack-qualify)\.py$)/
+// Generated from VERDICT_FILES (scripts/checks.mjs, `gate`): a path there is a file, or a folder when it ends in "/".
+const GATE = new RegExp('^(?:' + VERDICT_FILES.filter(item => item.gate).map(item => item.path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + (item.path.endsWith('/') ? '' : '$')).join('|') + ')')
 /** The gate files a change edits while it also adds or changes a module; [] when it changes no module. */
 export function gateEdits(files) {
   return files.some(file => MODULE_FOLDER.test(file)) ? files.filter(file => GATE.test(file)) : []
@@ -124,8 +131,12 @@ export function authorRefusal(error, files = []) {
   return `This is not an automatic author update (${error}). Keep the PR to your own module's folder and its changelog entry, or ask the owner for a review.`
 }
 
-/** The verdict from what was found; every problem says what to do. */
-export function readiness({ python = null, dirty = [], behind = false, remote = 'upstream', target = 'main', regenerated = [], checkPassed = true, author = null, scope = null, changed = [], guideEdits = [], gateEdits = [], baseEdits = [], instrument = [], baseDraft = instrument.some(file => BASE.test(file)), compiled = null, board = null, conflicts = [], draftOnly = false, description = null, releaseNotes = [], forkNote = null }) {
+/** The command that reruns a check against the same base and part, skipping the steps that passed and that nothing changed
+ * since reaches (scripts/check-entry.mjs, carriedSteps). */
+export const rerunCommand = ({ base = null, part = null } = {}) => ['npm run check --', ...base ? ['--base', base] : [], ...part ? ['--part', part] : [], '--rerun-failed'].join(' ')
+
+/** The verdict from what was found; every problem says what to do. `rerun` is the exact command that reruns the check pr:ready ran. */
+export function readiness({ python = null, dirty = [], behind = false, remote = 'upstream', target = 'main', regenerated = [], checkPassed = true, rerun = rerunCommand({ base: remote + '/' + target }), author = null, scope = null, changed = [], guideEdits = [], gateEdits = [], baseEdits = [], instrument = [], baseDraft = instrument.some(file => BASE.test(file)), compiled = null, board = null, conflicts = [], draftOnly = false, description = null, releaseNotes = [], forkNote = null }) {
   const problems = [...board?.problems ?? []], notes = [...releaseNotes, forkNote, ...board?.notes ?? []].filter(Boolean)
   if (python) problems.push(python)
   if (gateEdits.length) problems.push(gateProblem(gateEdits))
@@ -135,7 +146,7 @@ export function readiness({ python = null, dirty = [], behind = false, remote = 
     ? `Merging current ${target} conflicts in ${conflicts.join(', ')}. Run git merge ${remote}/${target}, resolve them, commit, then run this again.`
     : `Your branch does not contain current ${target}. Merge it (git merge ${remote}/${target}), resolve any conflict, then run this again.`)
   if (regenerated.length) problems.push('The generated files were stale. They are regenerated now; commit them: ' + regenerated.join(', '))
-  if (!checkPassed) problems.push('npm run check failed: fix every failure above; CI runs the same checks. Between fixes, npm run check -- --base ' + remote + '/' + target + ' --rerun-failed skips what already passed (do not pipe check through tail; the shell may report tail\'s exit code).')
+  if (!checkPassed) problems.push('npm run check failed: fix every failure above; CI runs the same checks. Between fixes, ' + rerun + ' skips what already passed (do not pipe check through tail; the shell may report tail\'s exit code).')
   // --body: the description, as CI's describe check reads it (scripts/pr-body.mjs); null when no description was given.
   for (const problem of description ?? []) problems.push('Description: ' + problem)
   if (author) {
@@ -165,13 +176,13 @@ export function readiness({ python = null, dirty = [], behind = false, remote = 
   return { ok: problems.length === 0, problems, notes, instrument: instrument.length > 0, baseDraft }
 }
 
-/** What an unreachable board leaves undone: CI's board step refuses the pull request until each item is claimed. */
-const unclaimed = items => 'This branch adds ' + items.map(item => item.kind + ' ' + item.key).join(', ') + ', and CI\'s board step fails until '
-  + (items.length > 1 ? 'they are' : 'it is') + ' claimed: run this again once the board answers, or claim from a computer that reaches it ('
-  + items.map(item => 'npm run board -- claim ' + item.kind + ' ' + item.key).join('; ') + ') before you push.'
+/** What an unreachable board or a signed-out developer leaves unannounced; the pull request still shows the work. */
+const unclaimed = items => 'This branch adds ' + items.map(item => item.kind + ' ' + item.key).join(', ') + ', not on the board yet. Nothing waits on it; to announce '
+  + (items.length > 1 ? 'them' : 'it') + ': ' + items.map(item => 'npm run board -- claim ' + item.kind + ' ' + item.key).join('; ') + '.'
 
-/** Claim on the agent board what this branch adds (a module, a hook or table index, a migration), so two developers never
- * take the same one. Someone else's claim stops Ready; an unreachable board is a note, never a stop. */
+/** Claim on the agent board what this branch adds (a module, a hook or table index, a migration), so others see it.
+ * Only someone else's numbered slot (board.EXCLUSIVE) stops Ready; everything else, a signed-out developer and a refused
+ * claim included, is a note. */
 export async function boardClaims(root, base, board) {
   const needed = board.neededClaims({ root, base })
   if (!needed.length) return null
@@ -181,12 +192,13 @@ export async function boardClaims(root, base, board) {
     if (error instanceof board.BoardUnavailable) return { problems, notes: ['Board: claims not checked. ' + error.message + ' ' + unclaimed(needed)] }
     throw error
   }
-  for (const item of compared.others) problems.push(`${item.kind} ${item.key} (${item.why}) is claimed by ${board.describeClaim(item.claim)} on the agent board. Never work around a claim: ask them yourself (npm run board -- ask ${item.kind} ${item.key} "…"), or renumber or rename yours (docs/AGENT_BOARD.md).`)
+  for (const item of compared.others) if (board.EXCLUSIVE.includes(item.kind)) problems.push(`${item.kind} ${item.key} (${item.why}) is claimed by ${board.describeClaim(item.claim)} on the agent board. A number has one holder: take the next free one (docs/AGENT_BOARD.md).`)
+  else notes.push(`Board: ${item.kind} ${item.key} (${item.why}) is also claimed by ${board.describeClaim(item.claim)}. Tell them what you are doing and carry on (npm run board -- ask ${item.kind} ${item.key} "…").`)
   // A claim this pull request's holder keeps for it (a maintainer finishing their PR) stays theirs: claiming it would be refused.
   const forPull = compared.mine.filter(item => item.claim.holder !== login?.toLowerCase())
   for (const item of forPull) notes.push('Board: ' + item.kind + ' ' + item.key + ' is held for this pull request by ' + board.describeClaim(item.claim) + '; left with them.')
   const open = [...compared.free, ...compared.unknown, ...compared.mine.filter(item => !forPull.includes(item))]
-  if (!login && open.length) problems.push('This branch adds ' + open.map(item => item.kind + ' ' + item.key).join(', ') + ', which need your claim on the agent board. Sign in once with npm run board -- login, then run this again.')
+  if (!login && open.length) notes.push('Board: signed out (npm run board -- login). ' + unclaimed(open))
   else for (const item of open) {
     try {
       // A claim says what the work is; a note its holder wrote by hand stays, and one the server refuses never costs the claim.
@@ -196,7 +208,7 @@ export async function boardClaims(root, base, board) {
       notes.push((result.renewed ? 'Board: renewed your claim on ' : 'Board: claimed ') + item.kind + ' ' + request.key + ' for @' + login + '.')
     } catch (error) {
       if (error instanceof board.BoardUnavailable) { notes.push('Board: could not claim ' + item.kind + ' ' + item.key + '. ' + error.message + ' ' + unclaimed([item])); continue }
-      problems.push('Board: ' + item.kind + ' ' + item.key + ': ' + error.message)
+      notes.push('Board: could not claim ' + item.kind + ' ' + item.key + ': ' + error.message)
     }
   }
   return { problems, notes }
@@ -229,6 +241,15 @@ export function checkAndCommit(root, git, message, check) {
   return true
 }
 
+// The contract run leaves ownership.test.mjs to CI. The index covers both a staged --commit and a clean branch.
+// Count a rename's destination as a new path and ignore deleted files.
+export async function missingCheckAreas(git, base) {
+  const added = git('diff', '--cached', '--no-renames', '--diff-filter=A', '--name-only', '-z', base, '--')
+  if (!added) return []
+  const { areaRule } = await import('./pr-check-plan.mjs')
+  return added.split('\0').filter(path => path && areaRule(path) === null)
+}
+
 async function main(argv) {
   const root = fileURLToPath(new URL('../', import.meta.url))
   const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trimEnd()
@@ -239,7 +260,7 @@ async function main(argv) {
   const author = option('--author')?.replace(/^@/, '') ?? null
   const commit = option('--commit')
   // --draft: the pull request stays a draft until the exact build ran on a unit, so missing release evidence warns (scripts/modules.mjs).
-  if (argv.includes('--draft')) process.env.MODWERK_EVIDENCE_PENDING = '1'
+  if (argv.includes('--draft')) markDraft()
   if (argv.includes('--commit') && (!commit?.trim() || commit.startsWith('--'))) throw new Error('--commit needs a commit message.')
   const bodyFile = option('--body')
   if (argv.includes('--body') && (!bodyFile || bodyFile.startsWith('--'))) throw new Error('--body needs the description file (or - for stdin).')
@@ -282,6 +303,13 @@ async function main(argv) {
   // Assign before the expensive check. Ignored replay files leave the staged tree unchanged.
   const eligible = commit ? dirty.length && !git('ls-files', '--others', '--exclude-standard') && !git('diff', '--name-only') : !dirty.length && head !== base
   if (!python && !behind && eligible) {
+    const missing = await missingCheckAreas(git, base)
+    if (missing.length) {
+      console.error('No check area covers these new paths:\n' + missing.map(path => '  ' + path).join('\n'))
+      console.error('Use the naming pattern for the relevant area in scripts/pr-check-plan.mjs. See docs/CHECKS.md.')
+      console.log('Not ready yet. The full check has not run.')
+      return 1
+    }
     const { localReplay } = await import('./agent-eval/run.mjs')
     const tree = commit ? git('write-tree') : git('rev-parse', 'HEAD^{tree}')
     if (!localReplay(tree, remote, option('--eval-agent'))) return 2
@@ -291,8 +319,8 @@ async function main(argv) {
   // The contract part only: generators, catalogue, release notes, lint, types, the bundle and a narrow change's own tests. Full
   // Vitest and the SDK suite run in the pull request's CI, in parallel on its machines: here they took 5 to 30 minutes and
   // every session on the computer queued behind them (4 December 2026). --full runs them here too, as npm run check does.
-  const full = argv.includes('--full')
-  const check = () => npm('check', '--', '--base', base, ...(full ? [] : ['--part', 'contract']))
+  const full = argv.includes('--full'), part = full ? null : 'contract'
+  const check = () => npm('check', '--', '--base', base, ...(part ? ['--part', part] : []))
   if (commit && !python && !behind) {
     if (!checkAndCommit(root, git, commit, check)) {
       console.error('The full check failed. Fix the failure before committing.')
@@ -326,13 +354,13 @@ async function main(argv) {
   const claimed = boardModule && await boardClaims(root, base, boardModule), waiting = boardModule ? await boardModule.inboxNotes() : []
   const board = claimed || waiting.length ? { problems: claimed?.problems ?? [], notes: [...claimed?.notes ?? [], ...waiting] } : null
   const baseDraft = changed.some(isBase) || /^base\/[^/]+-next$/.test(git('branch', '--show-current'))
-  const draftOnly = process.env.MODWERK_EVIDENCE_PENDING === '1'
+  const draftOnly = draft()
   const description = body === null ? null : descriptionProblems(body, { draft: argv.includes('--draft'), files: branchFiles(git, base) })
   const branch = git('branch', '--show-current')
   let pushUrl = ''
   try { pushUrl = git('remote', 'get-url', remote) } catch { /* no remote */ }
   const verdict = readiness({
-    python, baseDraft, draftOnly, dirty, behind, conflicts, remote, target, regenerated, checkPassed, author, scope, changed, guideEdits,
+    python, baseDraft, draftOnly, dirty, behind, conflicts, remote, target, regenerated, checkPassed, rerun: rerunCommand({ base, part }), author, scope, changed, guideEdits,
     gateEdits: gateEdits(changed), baseEdits: baseEdits(changed), instrument: instrumentFiles(changed), compiled, board, description,
     releaseNotes: releaseBranchNotes(branch, changed), forkNote: forkVisibilityNote(pushUrl),
   })

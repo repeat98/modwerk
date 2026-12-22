@@ -2,7 +2,9 @@ import type { ModuleDocument } from './module-contract'
 import activeLoadEvidence from '../../docs/verification/2026-11-21-octatrack-active-load.json'
 import stackedCpuEvidence from '../../docs/verification/2026-11-21-octatrack-stacked-cpu-limits.json'
 import directDspEvidence from '../../docs/verification/2026-11-21-octatrack-direct-dsp-code.json'
-import modulePoolEvidence from '../../docs/verification/2026-11-21-octatrack-module-pool-allocation.json'
+import modulePoolNov21 from '../../docs/verification/2026-11-21-octatrack-module-pool-allocation.json'
+import modulePoolNov26 from '../../docs/verification/2026-11-26-octatrack-module-pool-allocation.json'
+import modulePoolDec22 from '../../docs/verification/2026-12-22-octatrack-module-pool-allocation.json'
 import playModesApproval from '../../sdk/approvals/playmodes-build-approval.json'
 import stemRecApproval from '../../sdk/approvals/stem-rec-build-approval.json'
 import packageManifest from '../engine/assets/octatrack-module-packages.json'
@@ -45,6 +47,7 @@ type ActiveRecord = {
   version: string
   releasePackageSha256: string
   reboundReleasePackageSha256?: string
+  dspOnlyReleasePackageSha256?: string
   packageSha256: string
   scene: string
   restoration: { liveInventoryRestored: boolean }
@@ -68,7 +71,14 @@ const performanceRecords = import.meta.glob<PerformanceRecord>(
   '../../sdk/octatrack/modules/*/evidence/performance.json',
   { eager: true, import: 'default' },
 )
-const modulePoolReadings = new Map(modulePoolEvidence.measurements.map(record => [record.module, record]))
+type PoolReading = {
+  module: string; version: string; package: string; packageSha256: string; loaderExtentBytes: number; scene: string; samplePoolBytes?: number
+  trials: { rolledBack: boolean; installed: { modulePoolBytes: number }; samplePagesBorrowed?: number }[]
+}
+const modulePoolReadings = ([['2026-11-21', modulePoolNov21], ['2026-11-26', modulePoolNov26], ['2026-12-22', modulePoolDec22]] as const)
+  .flatMap(([date, { instrument, developmentBase, measurements }]) => (measurements as PoolReading[]).map(record => ({
+    ...record, instrument, developmentBase, source: 'docs/verification/' + date + '-octatrack-module-pool-allocation.json',
+  })))
 const activeLoadReadings = new Map<string, ActiveRecord>(activeLoadEvidence.measurements.map(record => [record.module, record]))
 const stackedCpuReadings = new Map(stackedCpuEvidence.measurements.map(record => [record.module, record]))
 const directDspReadings = new Map(directDspEvidence.modules.map(record => [record.module, record]))
@@ -98,12 +108,15 @@ const evidencePath = (id: string) => 'sdk/octatrack/modules/' + id + '/evidence/
 const recordedPrice = (id: string) => records['../../' + evidencePath(id)]
 const activeEvidencePath = 'docs/verification/2026-11-21-octatrack-active-load.json'
 
-function currentActiveLoad(document: ModuleDocument) {
+function currentActiveLoad(document: ModuleDocument, processor: 'cpu' | 'dsp') {
   const record = activeLoadReadings.get(document.id)
   const entry = resourcePackage(document.id)
   if (record?.version !== document.version || entry?.version !== document.version
     || !/^[a-f0-9]{64}$/.test(record.packageSha256) || !record.restoration.liveInventoryRestored) return
   if (record.releasePackageSha256 === entry.sha256) return record
+  if (processor === 'dsp' && record.dspOnlyReleasePackageSha256 === entry.sha256) {
+    return { ...record, scene: record.scene + ' The controller changed since this measurement. The DSP code is unchanged.' }
+  }
   if (record.reboundReleasePackageSha256 === entry.sha256) {
     return { ...record, scene: record.scene + ' Measured on development base ' + activeLoadEvidence.developmentBase.slice(0, 8)
       + '. Only the controller addresses changed in this release package.' }
@@ -123,7 +136,7 @@ function pairedLoad(workload: ActiveWorkload, metric: 'frame' | 'dsp1to4' | 'dsp
 }
 
 export function measuredActiveCpu(document: ModuleDocument) {
-  const active = currentActiveLoad(document)
+  const active = currentActiveLoad(document, 'cpu')
   const workload = active?.workloads.find(workload => workload.cpuGauge)
   if (active && workload) {
     const load = pairedLoad(workload, 'frame')
@@ -210,7 +223,7 @@ export function readDspLoad(document: ModuleDocument, record: DevicePriceRecord 
 }
 
 export function measuredDspLoad(document: ModuleDocument): DspLoadReading | undefined {
-  const active = currentActiveLoad(document)
+  const active = currentActiveLoad(document, 'dsp')
   const primary = active?.workloads.find(workload => workload.core === 'T1–4' || workload.core === 'T5–8')
   if (active && primary?.core) {
     const load = pairedLoad(primary, primary.core === 'T1–4' ? 'dsp1to4' : 'dsp5to8')
@@ -266,8 +279,8 @@ export function measuredTrackedMemory(document: ModuleDocument) {
 }
 
 export function measuredModulePool(document: ModuleDocument) {
-  const record = modulePoolReadings.get(document.id)
-  if (record?.version !== document.version || record.trials.length < 2 || record.loaderExtentBytes <= 0
+  const record = modulePoolReadings.find(reading => reading.module === document.id && reading.version === document.version)
+  if (!record || record.trials.length < 2 || record.loaderExtentBytes <= 0
     || record.trials.some(trial => !trial.rolledBack || trial.installed.modulePoolBytes !== record.loaderExtentBytes)) return
   if (record.package === 'published') {
     const entry = resourcePackage(document.id)
@@ -277,8 +290,8 @@ export function measuredModulePool(document: ModuleDocument) {
   if (sampleBytes !== undefined && (!Number.isSafeInteger(sampleBytes) || sampleBytes <= 0
     || record.trials.some(trial => !trial.samplePagesBorrowed || trial.samplePagesBorrowed * 6144 !== sampleBytes))) return
   return {
-    bytes: record.loaderExtentBytes, device: modulePoolEvidence.instrument,
-    base: modulePoolEvidence.developmentBase, scene: record.scene, sampleBytes,
-    source: 'docs/verification/2026-11-21-octatrack-module-pool-allocation.json',
+    bytes: record.loaderExtentBytes, device: record.instrument,
+    base: record.developmentBase, scene: record.scene, sampleBytes,
+    source: record.source,
   }
 }

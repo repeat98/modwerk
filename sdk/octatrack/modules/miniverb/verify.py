@@ -21,6 +21,7 @@ ap = argparse.ArgumentParser(description=__doc__)
 ap.add_argument('--sdk', type=Path, required=True)
 ap.add_argument('--stock', type=Path, required=True)
 ap.add_argument('--output', type=Path, required=True)
+ap.add_argument('--send-only', action='store_true', help='Run routing and packed parameter checks on both cores')
 args = ap.parse_args()
 sdk, output = args.sdk.resolve(), args.output.resolve()
 output.mkdir(parents=True, exist_ok=True)
@@ -43,8 +44,8 @@ candidate = registry._load_one(folder / 'manifest.py')
 from remix.schema import Remix  # noqa: E402
 registry.remix = lambda _: Remix(name='miniverb-tone-test', doc='Private DSP regression.', modules=('MINIVERB',), fallback='NONE')
 import build_bus  # noqa: E402
-assert [p.name.decode() for p in candidate.params[:6]] == ['DECAY', 'DAMP', 'TONE', 'MOD', 'RATE', 'MIX']
-report = {'moduleVersion': '0.2.3-experimental', 'sampleRate': 44100,
+report = {'moduleVersion': json.loads((folder / 'octamod.module.json').read_text())['version'], 'sampleRate': 44100,
+          'scope': 'send' if args.send_only else 'full',
           'framesPerBlock': 16, 'hardware': 'not tested', 'checks': [], 'loads': [],
           'sources': {name: hashlib.sha256((folder / name).read_bytes()).hexdigest()
                       for name in ('miniverb.asm', 'manifest.py', 'verify.py')},
@@ -79,6 +80,7 @@ def assembled(name, path):
 
 old = assembled('baseline', baseline_asm)
 new = assembled('candidate', folder / 'miniverb.asm')
+released = assembled('released', folder / 'upstream/miniverb-0.2.3.asm')
 published_asm = folder / 'upstream/miniverb-0.2.2.asm'
 pub = assembled('published', published_asm)
 import cycle_count  # noqa: E402
@@ -96,27 +98,88 @@ def render(mod, mems, tag, blocks, values=None, **kw):
     extra = ['-paramfile', str(csv), *kw.pop('extra', [])]
     return bench.run(mod, mems, tag, blocks, extra=extra, **kw)
 
-def knobs(tone=64, mix=127):
-    p = bench.knobs(candidate); p[2] = tone; p[5] = mix; return p
+def knobs(tone=64, mix=127, mode=0):
+    p = bench.knobs(candidate)
+    p[2], p[5], p[6] = tone, mix, mode
+    return p
 
-# 0.2.3 only wraps the ring at 15,870 words instead of 16,384 (reads end at 13,749) and clears that span in
-# the same 128 dry calls; the published 0.2.2 program is the oracle, so every output must be bit-identical:
-# eight moving instances on both cores, every trig split on both cores, and the hot mixer input at each
-# Tone endpoint.
+
+# Leave a gap longer than the F glide before the second hit. With SEND shut,
+# that hit must pass at unity and must never turn up in the reverb afterwards.
+for core in (0, 1):
+    blocks = 3400
+    first, second = 512 * 16, 1100 * 16
+    hits = [0] * (blocks * 16)
+    hits[first:first+2] = [1500000, -900000]
+    one = bench.raw(output / 'one_hit.raw', hits)
+    hits[second:second+2] = [-1400000, 1000000]
+    two = bench.raw(output / 'two_hits.raw', hits)
+    off, on = knobs(mix=0, mode=1), knobs(mode=1)
+
+    def audition(tag, path, events):
+        _, audio = render(candidate, new, f'{tag}_{core}', blocks, events, instances=1,
+                          inputs=[path], positions=[4 * core], split=[7], extra=['-audio', '0'])
+        return audio[0]
+
+    dry = audition('closed', two, [(0, off)])
+    gate(f'core {core}: SEND 0 from start is exact dry', list(dry[::2]) == hits and list(dry[1::2]) == hits)
+    events = [(0, on), (640, off)]
+    tail = audition('throw', one, events)
+    both = audition('throw_dry', two, events)
+    half = audition('half', one, [(0, knobs(mix=64, mode=1)), (640, off)])
+    # Compare only the wet tail. An on/off switch masquerading as a send
+    # would give the same energy at both positions.
+    ratio = sum(x*x for x in half[2*second:]) / max(1, sum(x*x for x in tail[2*second:]))
+    gate(f'core {core}: SEND 64 feeds half the level of SEND 127', 0.23 < ratio < 0.28, energyRatio=ratio)
+    gate(f'core {core}: SEND 127 retains dry and closing it leaves a tail',
+         tail[2*first:2*first+4] == dry[2*first:2*first+4] and max(map(abs, tail[2*second:])) > 1000)
+    gate(f'core {core}: no new feed after closing SEND',
+         all(b - a == (hits[i//2] if i >= 2*second else 0) for i, (a, b) in enumerate(zip(tail, both))))
+    switched = audition('switch', two, [(0, knobs(mix=0)), (800, off), (1800, knobs(mix=0))])
+    gate(f'core {core}: switching to SEND reveals the tail, returning to MIX 0 restores dry',
+         any(switched[2*second+4:2*1800*16]) and not any(switched[2*1816*16:]))
+
+# Exercise all twelve parameter bytes, including the five spare SETUP
+# positions. Changing the unused halves of a packed pair must not leak
+# into the mode selector. The ordinary 30 s run below uses real controls.
 splits = [1, 3, 7, 15, 15, 7, 3, 1]
+blocks = math.ceil(2 * 44100 / 16)
+streams = []
+for k in range(8):
+    csv = output / f'locks_{k}.csv'
+    with csv.open('w') as stream:
+        for i in range(blocks):
+            values = bench.knobs(candidate, i, k)
+            values[7:] = [(i * (2*j + 1) + 17*k + j) % 128 for j in range(7, 12)]
+            print(i, *values, sep=',', file=stream)
+    streams.extend(['-paramfile', str(csv)])
+row, packed = bench.run(candidate, new, 'locks', blocks, split=splits,
+                        inputs=[bench.source(blocks, k) for k in range(8)],
+                        extra=[*streams, '-dirty', '56300', '-guard', '15870', '-guard-shared'])
+report['loads'].append(row)
+gate('all twelve slots moving on eight dirty instances',
+     len(re.findall(r'\b0 stray write regions, 0 CLOBBERING', (output / 'miniverb_locks.log').read_text())) == 8
+     and row['clipped_samples'] == 0, blocks=row['blocks'], peak=max(c['peak_block'] for c in row['cores']))
+
+if args.send_only:
+    sys.exit(0)
+
+# Automate the original six slots exactly as the released module did. The new
+# SETUP selector stays at MIX for identity, and moves in the isolation runs.
+mix_only = baseline  # same six active controls and ranges
 cases = [('eight', dict(split=splits))] + [(f'split{s}', dict(instances=2, positions=[0, 4], split=[s, s])) for s in range(16)]
 for tag, kw in cases:
     ins = [bench.source(2048, k) for k in range(kw.get('instances', 8))]
-    _, x = bench.run(candidate, new, 'ident_new_' + tag, 2048, automate=True, inputs=ins, **kw)
-    _, y = bench.run(candidate, pub, 'ident_pub_' + tag, 2048, automate=True, inputs=ins, **kw)
-    gate(f'moving controls, {tag}: bit-identical to published 0.2.2', x == y, instances=len(x))
+    _, x = bench.run(mix_only, new, 'ident_new_' + tag, 2048, automate=True, inputs=ins, **kw)
+    _, y = bench.run(mix_only, released, 'ident_pub_' + tag, 2048, automate=True, inputs=ins, **kw)
+    gate(f'moving controls, {tag}: bit-identical to published 0.2.3', x == y, instances=len(x))
 hot = bench.raw(output / 'ident_hot.raw', [round(.9 * 8388607 * math.sin(2 * math.pi * 733 * n / 44100)) for n in range(4096 * 16)])
 for tone in (0, 64, 127):
     p = knobs(tone, 32)
     kw = dict(instances=2, inputs=[hot, hot], positions=[0, 4], split=[7, 7], extra=['-audio', '0'])
     _, x = render(candidate, new, f'ident_hot_new_{tone}', 4096, [(0, p)], **kw)
-    _, y = render(candidate, pub, f'ident_hot_pub_{tone}', 4096, [(0, p)], **kw)
-    gate(f'0.9 FS, MIX 32, TONE {tone}, both cores: bit-identical to published 0.2.2', x == y)
+    _, y = render(mix_only, released, f'ident_hot_pub_{tone}', 4096, [(0, p)], **kw)
+    gate(f'0.9 FS, MIX 32, TONE {tone}, both cores: bit-identical to published 0.2.3', x == y)
 
 
 # Low-level neutral audio retains the tank and differs only by the bounded
@@ -147,12 +210,17 @@ for tone in (0, 64, 127):
 # that with output clipping. The reference removes only the two mix bodies;
 # their final stores bound the measured wet output. Judge only samples where
 # that wet store did not limit, with the known dry input still within range.
-mix_body = '''        move    x:(r7+$2a),y1
+mix_body = '''        asr     #$3,a,a
+        move    a,x1
+        asl     #$3,a,a
+        move    x:(r7+$3e),y1
         move    x:(r0),b
         sub     b,a
         asr     #$3,a,a
         move    a,x0
         mpy     x0,y1,a
+        move    x:(r7+$36),y1
+        mac     -y1,x1,a
         asl     #$3,a,a
         add     b,a
         move    a,x:(r0)+'''
@@ -206,13 +274,14 @@ for hz in (70, 4000):
     else:
         gate('dark endpoint removes highs; bright endpoint retains highs', gains[0] < -10 and abs(gains[127]) < 1, gainDb=gains)
 
-# The benchmark's automation drives all six controls independently. Real
+# The benchmark's automation drives all seven controls independently. Real
 # per-core allocator regions and r7 strides exercise all eight instances.
-splits = [1, 3, 7, 15, 15, 7, 3, 1]
 row, together = bench.run(candidate, new, 'eight_moving', 2048, automate=True,
                           inputs=[bench.source(2048, k) for k in range(8)], split=splits,
                           extra=['-guard', '15870', '-guard-shared'])
 report['loads'].append(row)
+gate('spare SETUP fields and dirty init leave all eight outputs unchanged',
+     all(a == b[:len(a)] for a, b in zip(together, packed)))
 gate('eight instances: private and shared Y/program bounds',
      len(re.findall(r'\b0 stray write regions, 0 CLOBBERING', (output / 'miniverb_eight_moving.log').read_text())) == 8)
 # Control: published 0.2.2's ring and clear covered all 16,384 words, Sidechain Compressor's key window

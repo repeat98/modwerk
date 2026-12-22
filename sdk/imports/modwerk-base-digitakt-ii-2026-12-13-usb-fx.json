@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "kind": "elekloader-catalog",
+  "revision": "modwerk-base-digitakt-ii-2026-12-13-usb-fx",
+  "about": "Modwerk Digitakt II 0.3.0 for OS 1.17. Install optional insert and send effects over USB. No effect engines or developer remote controls are included.",
+  "cores": [
+    {
+      "file": "modwerk-base-digitakt-ii-17ba7bc2.elemod",
+      "sha256": "17ba7bc2113d920eeff9f006fff67c3dc7d448b6c9d824df593c6c162c9d7837",
+      "id": "core",
+      "version": "1.1",
+      "device": "digitakt-mk2",
+      "os": "1.17",
+      "license": "GPL-2.0-or-later",
+      "source": {
+        "repo": "repeat98/modwerk",
+        "commit": "44b766e817a21e7562e1e9e77a84e758051b2c63",
+        "path": "sdk/imports/packages/modwerk-base-digitakt-ii/modwerk-base-digitakt-ii-17ba7bc2.elemod"
+      }
+    }
+  ],
+  "mods": []
+}

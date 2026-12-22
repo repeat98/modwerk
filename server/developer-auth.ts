@@ -5,7 +5,7 @@ import { developerModules } from '../src/community/modules'
 import { maintainedDevices } from '../src/community/device-support'
 import { claimDeclaredModules } from './module-claims'
 
-/** Module authors and maintainers, and device maintainers (machine.json `deviceMaintainer`), use the developer sign-in. */
+/** Module authors and maintainers, and device maintainers (machine.json `deviceMaintainers`), use the developer sign-in. */
 export const creatorLogin = (login: string | null | undefined) => developerModules(login).length > 0 || maintainedDevices(login).length > 0
 
 function configuration(env:Env) {

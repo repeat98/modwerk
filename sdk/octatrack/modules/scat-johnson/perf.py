@@ -45,7 +45,7 @@ def loop_words(asm, label):
 
 
 def moving(blocks, seed=1):
-    """Every slot swept by triangles an eighth of a turn apart (SIZE 0-5, LEN 0-7, MODE 0-2 by their steps),
+    """Every slot swept by triangles an eighth of a turn apart (SIZE 0-5, LEN 0-7, MODE 0-5 by their steps),
     everything jumped at random every 37 blocks."""
     rnd = random.Random(seed)
     rows = {}
@@ -53,10 +53,10 @@ def moving(blocks, seed=1):
         row = [min(127, 128 - abs(((b + 32 * k) % 256) - 128)) for k in range(12)]
         row[2] = (b // 96) % 6
         row[3] = (b // 48) % 8
-        row[R.MODE_SLOT] = (b // 128) % 3
+        row[R.MODE_SLOT] = (b // 128) % len(R.MODE_NAMES)
         if b % 37 == 0:
             row = [rnd.randrange(128) for _ in range(12)]
-            row[2], row[3], row[R.MODE_SLOT] = rnd.randrange(6), rnd.randrange(8), rnd.randrange(3)
+            row[2], row[3], row[R.MODE_SLOT] = rnd.randrange(6), rnd.randrange(8), rnd.randrange(len(R.MODE_NAMES))
         rows[b] = tuple(row)
     return rows
 
@@ -86,6 +86,11 @@ def main():
             print(f"static: {loop_words(asm, 'sjpl')} cycles/sample with a repeat playing, "
                   f"{loop_words(asm, 'sjll')} listening (the per-sample loops' words)", flush=True)
             sig = G.noise(16 * BLOCKS, 0.7, 5)
+            # Include both active stream legs, with separate input and
+            # output halfwords in the synthetic dispatcher bank.
+            lane = asm.image(x={0x207: 0, 0x1000: 0,
+                                **{0x7fb1+4*k: 0x1000 for k in range(16)},
+                                **{0x7fb2+4*k: 0x1001 for k in range(16)}}, name="stream")
             cases = {"defaults": dict(knobs=R.DEFAULTS), "moving": dict(rows=moving(BLOCKS))}
             for m, name in enumerate(R.MODE_NAMES):
                 cases[f"dearest {name}"] = dict(knobs=V.knobs(R.DEAREST, mode=m))
@@ -94,7 +99,7 @@ def main():
                 for name, knobs in cases.items():
                     found = {}
                     for split in range(16):
-                        found[split] = G.run(asm, [G.Instance(sig, sig, **knobs)], split=split or None,
+                        found[split] = G.run(asm, [G.Instance(sig, sig, **knobs)], image=lane, split=split or None,
                                              pwords=[(0, 0x13, V.tempo(bpm))], tag="m").meter
                         if found[split] > worst[0]:
                             worst = (found[split], f"{name} at {bpm} BPM, split {split}")

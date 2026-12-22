@@ -3,16 +3,16 @@
 """Drive an Analog Rytm MKII that runs a Modwerk base with the link (base/link.c, ../LINK.md).
 
 Talks to the unit over its USB MIDI port (mido). Every base answers ident (with the set identity),
-load and log; a development base also the screen and memory reads, and keys, encoders and the remote
+load, log and the runtime loader; a development base also the screen and memory reads, and keys, encoders and the remote
 YES, which need GLOBAL > REMOTE CTRL: ON on the unit and stop as soon as someone touches the panel
 (status HUMAN).
 
     rytm_link.py ident
     rytm_link.py load                           # the audio load: last half second, its dearest block, since boot
     rytm_link.py log [--json FILE] [--raw FILE] # the diagnostics log, the Octatrack's layout
-    rytm_link.py try PACKAGE.mwrm --seconds 20 [--keep]  # a runtime module on trial (every base), then undo or keep
-    rytm_link.py mods | keep | undo             # the module pool and live modules; end a trial
-    rytm_link.py remove NAME --seconds 5 [--keep]        # that module out, on trial
+    rytm_link.py test PACKAGE.mwrm [--seconds 20]  # hardware check in RAM, then restore the starting set
+    rytm_link.py test-remove NAME [--seconds 5]   # check removal, then restore the starting set
+    rytm_link.py mods                           # the module pool and live modules
     rytm_link.py screen --png shot.png          # the 128x64 screen; --ascii prints it
     rytm_link.py mem 0x402728bd 8
     rytm_link.py steps 'GLOBAL w300 DOWN*3 YES png:shot.png NO'
@@ -644,7 +644,7 @@ def flash(link, path, label, reboot_s=90, ram=False):
         sys.exit('The unit runs %s, not %s.' % (who['label'], label))
 
 
-# ---- the runtime loader over the link (development bases; base/modules.c, the Model:Cycles' transport and its mc_link.py) ----
+# ---- the runtime loader over the link (every base; base/modules.c, the Model:Cycles' transport and its mc_link.py) ----
 WIRE = dict(hello=0, enter=1, begin=2, chunk=3, verify=4, commit=5, accept=6, rollback=7, abort=8, leave=9)
 RESULTS = ['ok', 'state', 'unsafe (playing?)', 'identity', 'limit (too large)', 'stale', 'length', 'conflict', 'hash',
            'rejected', 'backend', 'needs recovery', 'progress']
@@ -707,30 +707,18 @@ def loader_mods(link):
         first += n
 
 
-def loader_finish(link, keep):
-    r = loader_frame(link, 'hello', 0, bytes(32))
-    session, t = r['session'], r['current'] or r['last']
-    if PHASES[r['phase']] != 'trial':
-        raise RuntimeError('nothing on trial (phase %s)' % PHASES[r['phase']])
-    loader_must(link, 'enter', 0, session)
-    loader_must(link, 'accept' if keep else 'rollback', t, session)
-    r = loader_must(link, 'leave', t, session)
-    return '%s: phase %s, generation %d' % ('kept' if keep else 'undone', PHASES[r['phase']], r['generation'])
-
-
 def empty_package(name):
     """No image, hooks or sites under the module's id (the first four bytes of the SHA-256 of its name): removal."""
     import hashlib
     return b'MWRM' + struct.pack('>HH6I', 4, 0, 0, 0, 0, 0, 0, int.from_bytes(hashlib.sha256(name.encode()).digest()[:4], 'big'))
 
 
-def loader_try(link, pkg, seconds, keep):
-    """pkg on trial: begin, chunks, verify, commit; a request a second (ten quiet seconds undo it); then keep or undo."""
+def check_package(link, pkg, seconds):
     import hashlib
     r = loader_frame(link, 'hello', 0, bytes(32))
     session = r['session']
     if PHASES[r['phase']] != 'normal':
-        raise RuntimeError('the loader is busy (phase %s): wait 10 s, or rytm_link.py undo' % PHASES[r['phase']])
+        raise RuntimeError('the loader is busy (phase %s): wait 10 s without sending commands' % PHASES[r['phase']])
     crc = int(link.ident()['set_crc'], 16)
     if r['base'] != hashlib.sha256(crc.to_bytes(4, 'big')).digest():
         raise RuntimeError("the unit's base identity does not match its set CRC %#x" % crc)
@@ -743,12 +731,23 @@ def loader_try(link, pkg, seconds, keep):
     while loader_must(link, 'commit', t, session)['result'] == 12:
         pass
     loader_must(link, 'leave', t, session)
-    print('on trial for %g s (%d bytes)' % (seconds, len(pkg)), flush=True)
-    end = time.time() + seconds
-    while time.time() < end:
-        time.sleep(1)
-        loader_frame(link, 'hello', 0, bytes(32))
-    return loader_finish(link, keep)
+    print('checking in RAM for %g s (%d bytes)' % (seconds, len(pkg)), flush=True)
+    end = time.monotonic() + seconds
+    try:
+        while time.monotonic() < end:
+            time.sleep(1)
+            loader_frame(link, 'hello', 0, bytes(32))
+    finally:
+        now = loader_frame(link, 'hello', 0, bytes(32))
+        if (PHASES[now['phase']] != 'trial' or now['session'] != session or now['current'] != t
+                or now['active'] != hashlib.sha256(pkg).digest()):
+            sys.exit('transfer changed during the test, check the installed modules')
+        loader_must(link, 'enter', 0, session)
+        loader_must(link, 'rollback', t, session)
+        after = loader_must(link, 'leave', t, session)
+        if PHASES[after['phase']] != 'normal' or after['active'] != r['active']:
+            sys.exit('could not confirm restoration of the starting set')
+    return 'starting set restored'
 
 
 def main():
@@ -768,17 +767,13 @@ def main():
     s = sub.add_parser('diag', help="what a development base's RAM boot gate found at the last boot")
     s.add_argument('image', nargs='?', help='the image last uploaded, to compare the upload CRCs with')
     sub.add_parser('load', help='the audio load (every base)')
-    s = sub.add_parser('try', help='a runtime package on trial (every base)')
+    s = sub.add_parser('test', help='check a package in RAM and restore the starting set')
     s.add_argument('package')
     s.add_argument('--seconds', type=float, default=20)
-    s.add_argument('--keep', action='store_true')
-    s = sub.add_parser('remove', help='take a module out, on trial')
+    s = sub.add_parser('test-remove', help='check removal in RAM and restore the starting set')
     s.add_argument('name')
     s.add_argument('--seconds', type=float, default=5)
-    s.add_argument('--keep', action='store_true')
     sub.add_parser('mods', help='the module pool and the live modules')
-    sub.add_parser('keep', help='keep the module set on trial until the next power cycle')
-    sub.add_parser('undo', help='put the previous module set back')
     s = sub.add_parser('log', help='the diagnostics log (every base)')
     s.add_argument('--json', help='write it as JSON here')
     s.add_argument('--raw', help='write its bytes here')
@@ -874,17 +869,15 @@ def main():
             print(ascii_art(rows))
     elif a.cmd == 'mem':
         print(link.mem(a.addr, a.count).hex(' '))
-    elif a.cmd in ('try', 'remove'):
-        pkg = open(a.package, 'rb').read() if a.cmd == 'try' else empty_package(a.name)
-        print(loader_try(link, pkg, a.seconds, a.keep))
+    elif a.cmd in ('test', 'test-remove'):
+        pkg = open(a.package, 'rb').read() if a.cmd == 'test' else empty_package(a.name)
+        print(check_package(link, pkg, a.seconds))
         a.cmd = 'mods'
     if a.cmd == 'mods':
         free, largest, refusal, live = loader_mods(link)
         print('pool: %d bytes free, largest run %d; live modules: %d; last refusal: %s' % (free, largest, len(live), refusal))
         for ident, name in live:
             print('  module %s  %s' % (ident, name or '(no name)'))
-    elif a.cmd in ('keep', 'undo'):
-        print(loader_finish(link, a.cmd == 'keep'))
     elif a.cmd == 'load':
         for k, v in link.load().items():
             print('%s: %s' % (k, v))

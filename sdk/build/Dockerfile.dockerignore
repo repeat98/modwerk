@@ -1,5 +1,12 @@
 *
 !sdk/
+!sdk/imports/
+!sdk/imports/selache-*.json
+!scripts/
+!scripts/selache.mjs
+!vendor/
+!vendor/selache/
+!vendor/selache/**
 !sdk/octabam/
 !sdk/octabam/scripts/
 !sdk/octabam/scripts/vendor.sh

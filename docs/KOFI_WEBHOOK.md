@@ -12,7 +12,7 @@ The support page (`#support`) shows one card per device maintainer. The owner's 
 
 ## Device maintainers
 
-One person per device: `deviceMaintainer` in `sdk/machines/<id>/machine.json` names their GitHub login, set by a reviewed PR and `npm run machines:generate`. One person may maintain several devices and then has one card. The field grants no review or merge rights (`maintainers` and `deviceReviewers` do).
+`deviceMaintainers` in `sdk/machines/<id>/machine.json` lists each device's maintainers by GitHub login, set by a reviewed PR and `npm run machines:generate`. One person may maintain several devices and then has one card. The field grants no review or merge rights (`maintainers` and `deviceReviewers` do).
 
 A maintainer connects their Ko-fi themselves:
 

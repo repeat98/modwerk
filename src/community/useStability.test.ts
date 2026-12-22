@@ -10,8 +10,8 @@ vi.mock('./api', () => ({ api: vi.fn(), onCommunityReconnect: vi.fn() }))
 const answer = { generatedAt: '2026-11-30T12:00:00.000Z' }
 let root: Root, container: HTMLDivElement, current: ReturnType<typeof useStability>, visible: boolean
 const reconnectListeners = new Set<() => void>()
-function Harness({ enabled = true, token }: { enabled?: boolean; token?: string }) {
-  const value = useStability(enabled, token)
+function Harness({ enabled = true, token, machine }: { enabled?: boolean; token?: string; machine?: string }) {
+  const value = useStability(enabled, token, machine)
   useEffect(() => { current = value }, [value])
   return null
 }
@@ -69,6 +69,22 @@ it('never starts a second read while one is still running, and aborts it on unmo
   finish()
   await act(() => vi.advanceTimersByTimeAsync(STABILITY_POLL_MS * 2))
   expect(api).toHaveBeenCalledTimes(1)
+})
+
+it('clears the previous machine immediately, ignores late replies and rejects an untagged fallback', async () => {
+  await render()
+  let finish = () => {}
+  vi.mocked(api).mockImplementationOnce(() => new Promise(resolve => { finish = () => resolve({ machine: 'digitakt-ii' }) }))
+  const select = (machine: string) => act(async () => root.render(createElement(Harness, { machine })))
+  await select('digitakt-ii')
+  expect(current).toMatchObject({ data: null, loading: true })
+  const cycles = { machine: 'model-cycles', ...answer }
+  vi.mocked(api).mockResolvedValueOnce(cycles)
+  await select('model-cycles')
+  await act(async () => finish())
+  expect(current).toMatchObject({ data: cycles, error: '', loading: false })
+  await select('analog-rytm-mkii')
+  expect(current).toMatchObject({ data: null, error: expect.stringContaining('this machine'), loading: false })
 })
 
 it('reads nothing while disabled', async () => {
