@@ -339,9 +339,9 @@
       "name": "SIDECHAIN COMP",
       "module": "95cff696",
       "bytes": 2652,
-      "sha256": "d09e3c9e8c704e2cbbd140c99b0f45c41453f8d2530e960ae94f099ceb7bff34",
+      "sha256": "058427b9f5db3f665ae3ed3f065ab538737a38579ae15a4a821264da0e4a8146",
       "path": "octatrack-modules/sidechain-compressor/0.2.2-experimental.mwrm",
-      "requiredBase": "f488652707e6163d52c78285913d12ffc85497eff93ff3da7e57a5abf05317be"
+      "requiredBase": "488c081e3d240b953efdb8ff1587bff545334355417a2b40eaa306073688f0e7"
     },
     {
       "id": "output-matrix",
@@ -355,9 +355,9 @@
       "name": "OUTPUT MATRIX",
       "module": "caf158b5",
       "bytes": 4870,
-      "sha256": "dc3c9d0abb2d3d9657d45bfd3d6c7b804f694366eb769d24608ede6a4e125916",
+      "sha256": "6fee1ecfa55c728b77cc4a132ffd48b20f2f6d8fb4b727b9f74bc99074ecd284",
       "path": "octatrack-modules/output-matrix/0.2.0-experimental.mwrm",
-      "requiredBase": "f488652707e6163d52c78285913d12ffc85497eff93ff3da7e57a5abf05317be"
+      "requiredBase": "488c081e3d240b953efdb8ff1587bff545334355417a2b40eaa306073688f0e7"
     },
     {
       "id": "cc-map",
@@ -373,7 +373,7 @@
       "bytes": 966,
       "sha256": "c7cd39a5f645d69279d3a288c40b8366e6638acdc042cf0fe68dfb9964a68ea2",
       "path": "octatrack-modules/cc-map/0.1.2-experimental.mwrm",
-      "requiredBase": "f488652707e6163d52c78285913d12ffc85497eff93ff3da7e57a5abf05317be"
+      "requiredBase": "488c081e3d240b953efdb8ff1587bff545334355417a2b40eaa306073688f0e7"
     },
     {
       "id": "quantize-live-rec-toggle",
@@ -451,7 +451,7 @@
       "bytes": 1818,
       "sha256": "70bbd25adb040ad6464fdda368fd91a6d73ac5674276787d167fd7bb9620ac28",
       "path": "octatrack-modules/recorder-loop-fix/0.1.0-experimental.mwrm",
-      "requiredBase": "f488652707e6163d52c78285913d12ffc85497eff93ff3da7e57a5abf05317be"
+      "requiredBase": "488c081e3d240b953efdb8ff1587bff545334355417a2b40eaa306073688f0e7"
     },
     {
       "id": "analog-bassdrum",
@@ -461,13 +461,13 @@
       "sites": 0,
       "copies": 6,
       "fills": 0,
-      "version": "0.1.7-experimental",
+      "version": "0.1.8-experimental",
       "name": "Analog BD",
       "module": "abdb1445",
-      "bytes": 26172,
-      "sha256": "4d735c67b52133b92def07820561d4278ddb95373804c6216b221f417d4cafe5",
-      "path": "octatrack-modules/analog-bassdrum/0.1.7-experimental.mwrm",
-      "requiredBase": "f488652707e6163d52c78285913d12ffc85497eff93ff3da7e57a5abf05317be",
+      "bytes": 26164,
+      "sha256": "07df4aa792d91d03ec248349430321676dd7b7cce9bafa6af7b8c43ae4c5e667",
+      "path": "octatrack-modules/analog-bassdrum/0.1.8-experimental.mwrm",
+      "requiredBase": "488c081e3d240b953efdb8ff1587bff545334355417a2b40eaa306073688f0e7",
       "requires": 0,
       "claims": 1,
       "entries": 1
@@ -667,12 +667,12 @@
       "name": "Amiga",
       "module": "d0711972",
       "bytes": 20574,
-      "sha256": "f2b86d4c63a57cb2d4d8081d3b5871d23776d8265c9a101e0f09d1bf22a8b747",
+      "sha256": "a8789607f031ff842b1477a771ac04781bf85c52208d70304a232f85b5a3cfeb",
       "path": "octatrack-modules/amiga/0.3.2-experimental.mwrm",
       "requires": 0,
       "claims": 1,
       "entries": 1,
-      "requiredBase": "f488652707e6163d52c78285913d12ffc85497eff93ff3da7e57a5abf05317be",
+      "requiredBase": "488c081e3d240b953efdb8ff1587bff545334355417a2b40eaa306073688f0e7",
       "usbOnly": true
     },
     {
@@ -1604,7 +1604,7 @@
       "copies": 4,
       "fills": 0,
       "installPresets": true,
-      "requiredBase": "f488652707e6163d52c78285913d12ffc85497eff93ff3da7e57a5abf05317be"
+      "requiredBase": "488c081e3d240b953efdb8ff1587bff545334355417a2b40eaa306073688f0e7"
     },
     "configurable-0.4.2": {
       "name": "USB Audio",

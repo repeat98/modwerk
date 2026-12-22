@@ -308,7 +308,7 @@
         }
       ],
       "releasePackageSha256": "ffbdef92560ee1335c916fe21812319127362e5e7a8d42595fe8eaa198898224",
-      "reboundReleasePackageSha256": "dc3c9d0abb2d3d9657d45bfd3d6c7b804f694366eb769d24608ede6a4e125916"
+      "reboundReleasePackageSha256": "6fee1ecfa55c728b77cc4a132ffd48b20f2f6d8fb4b727b9f74bc99074ecd284"
     },
     {
       "module": "analog-bassdrum",
@@ -669,7 +669,7 @@
         }
       ],
       "reboundReleasePackageSha256": "ba32f3bb59a18aa4342b7ad927ef547c8aafd6e1253c402f3f731611e92a41dc",
-      "dspOnlyReleasePackageSha256": "d09e3c9e8c704e2cbbd140c99b0f45c41453f8d2530e960ae94f099ceb7bff34"
+      "dspOnlyReleasePackageSha256": "058427b9f5db3f665ae3ed3f065ab538737a38579ae15a4a821264da0e4a8146"
     },
     {
       "module": "usb-audio-out-tracks-main-cue",

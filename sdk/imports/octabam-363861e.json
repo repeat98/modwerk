@@ -39,7 +39,7 @@
       "revision": "363861e31ee963c478fab2b190a0fabe1d7ce37b",
       "sourcePath": "modules/analog-bassdrum/CPU.md",
       "sourceSha256": "b20288ccf080f0f3409479b228dea7ca4f3b3e40a7a0727a285df6cbcd637385",
-      "vendoredSha256": "cff1003baa434e5eb7bbd0e17260c78e9c64b7d42c3def69fdfed3eb8d1412f1",
+      "vendoredSha256": "11598739be4493dad8d270558bb5a4fc19dc4909274e15a79bb3966fda0ddb04",
       "localUpdates": [
         {
           "moduleVersion": "0.1.3-experimental",
@@ -60,6 +60,11 @@
           "moduleVersion": "0.1.7-experimental",
           "previousVendoredSha256": "6cee9e962705413905d2dd7444759c036a8ceede844471eb603b8c7f040aaae0",
           "reason": "Analog BD 0.1.7: the recorded-909 engine at half the DSP work (body and click from tables, one pointer walking the state, per-block envelope and slews, a lighter shared desk) and matching release documentation; original import and source fingerprints retained."
+        },
+        {
+          "moduleVersion": "0.1.8-experimental",
+          "previousVendoredSha256": "cff1003baa434e5eb7bbd0e17260c78e9c64b7d42c3def69fdfed3eb8d1412f1",
+          "reason": "Analog BD 0.1.8: both voices run one design from sdk/drafts/analog-bd-dsp-study (dsp_engine.py, ab_voice.asm, ab_mixer.asm), and matching release documentation; original import and source fingerprints retained."
         }
       ]
     },
@@ -69,7 +74,14 @@
       "revision": "363861e31ee963c478fab2b190a0fabe1d7ce37b",
       "sourcePath": "modules/analog-bassdrum/DSP808.md",
       "sourceSha256": "528cdd99c073af6dad381fd863ea67deb85f66bc8d2dbc8ae86caf52791d37b3",
-      "vendoredSha256": "528cdd99c073af6dad381fd863ea67deb85f66bc8d2dbc8ae86caf52791d37b3"
+      "vendoredSha256": "363181573f07faf646ddd1d3fecb219160fc141a410648480ea56c3345d0ac86",
+      "localUpdates": [
+        {
+          "moduleVersion": "0.1.8-experimental",
+          "previousVendoredSha256": "528cdd99c073af6dad381fd863ea67deb85f66bc8d2dbc8ae86caf52791d37b3",
+          "reason": "Analog BD 0.1.8: both voices run one design from sdk/drafts/analog-bd-dsp-study (dsp_engine.py, ab_voice.asm, ab_mixer.asm), and matching release documentation; original import and source fingerprints retained."
+        }
+      ]
     },
     {
       "path": "modules/analog-bassdrum/DSP909.md",
@@ -77,12 +89,17 @@
       "revision": "363861e31ee963c478fab2b190a0fabe1d7ce37b",
       "sourcePath": "modules/analog-bassdrum/DSP909.md",
       "sourceSha256": "bde115d77eff4cb940003bf96ad27af83af01da1407a51fb5ad4928be4f58a4b",
-      "vendoredSha256": "51f007ad943acaac5e6b317c5b67797e71f9f88f06203f34aff24f7ce9c94e58",
+      "vendoredSha256": "bfa5a593f9209a041a7dd4e03631d1e227e71c505daf7fa943c163fba9a5bd21",
       "localUpdates": [
         {
           "moduleVersion": "0.1.7-experimental",
           "previousVendoredSha256": "bde115d77eff4cb940003bf96ad27af83af01da1407a51fb5ad4928be4f58a4b",
           "reason": "Analog BD 0.1.7: the recorded-909 engine at half the DSP work (body and click from tables, one pointer walking the state, per-block envelope and slews, a lighter shared desk) and matching release documentation; original import and source fingerprints retained."
+        },
+        {
+          "moduleVersion": "0.1.8-experimental",
+          "previousVendoredSha256": "51f007ad943acaac5e6b317c5b67797e71f9f88f06203f34aff24f7ce9c94e58",
+          "reason": "Analog BD 0.1.8: both voices run one design from sdk/drafts/analog-bd-dsp-study (dsp_engine.py, ab_voice.asm, ab_mixer.asm), and matching release documentation; original import and source fingerprints retained."
         }
       ]
     },
@@ -92,7 +109,7 @@
       "revision": "363861e31ee963c478fab2b190a0fabe1d7ce37b",
       "sourcePath": "modules/analog-bassdrum/README.md",
       "sourceSha256": "4876d9613e5e65de0aefeef7ddd60ef6d0d5642c61b1fde60b97fc0f72255f68",
-      "vendoredSha256": "9092969c1bcc041d6a30e0d80504a52b91ade507268b768f62f0c4c29257989a",
+      "vendoredSha256": "87dce9aeb42857f1602a0fa816c05b241e3617b424fdb30927086e0202b08229",
       "importedVendoredSha256": "57743ee073204e2a1b51ed7abad7ddf44eae95faddc90d397ca707d30a2bdfed",
       "adaptation": " Octamod 0.1.1 version and native verification evidence appended; imported fingerprint retained.",
       "localDocumentationUpdate": {
@@ -143,6 +160,11 @@
           "moduleVersion": "0.1.7-experimental",
           "previousVendoredSha256": "ea128dba44925c29ad172d19cee817e95c774ff2b477015e7e9d505a0a51bbc5",
           "reason": "Analog BD 0.1.7: the recorded-909 engine at half the DSP work (body and click from tables, one pointer walking the state, per-block envelope and slews, a lighter shared desk) and matching release documentation; original import and source fingerprints retained."
+        },
+        {
+          "moduleVersion": "0.1.8-experimental",
+          "previousVendoredSha256": "9092969c1bcc041d6a30e0d80504a52b91ade507268b768f62f0c4c29257989a",
+          "reason": "Analog BD 0.1.8: both voices run one design from sdk/drafts/analog-bd-dsp-study (dsp_engine.py, ab_voice.asm, ab_mixer.asm), and matching release documentation; original import and source fingerprints retained."
         }
       ]
     },
@@ -176,12 +198,17 @@
       "revision": "363861e31ee963c478fab2b190a0fabe1d7ce37b",
       "sourcePath": "modules/analog-bassdrum/ab_glue.asm",
       "sourceSha256": "c78dc31dfcfc7a0c6f10ae24b39744a88bed5211346bcae4f6931e2e6489223c",
-      "vendoredSha256": "223822a05b1133c4fcaff146bf8734f271570812d04db0fedced215e633720cc",
+      "vendoredSha256": "e2d5030539f745f168f0f53d80fe95fad27dfafc6f93020eec7a0b21d2cd21f7",
       "localUpdates": [
         {
           "moduleVersion": "0.1.7-experimental",
           "previousVendoredSha256": "c78dc31dfcfc7a0c6f10ae24b39744a88bed5211346bcae4f6931e2e6489223c",
           "reason": "Analog BD 0.1.7: the recorded-909 engine at half the DSP work (body and click from tables, one pointer walking the state, per-block envelope and slews, a lighter shared desk) and matching release documentation; original import and source fingerprints retained."
+        },
+        {
+          "moduleVersion": "0.1.8-experimental",
+          "previousVendoredSha256": "223822a05b1133c4fcaff146bf8734f271570812d04db0fedced215e633720cc",
+          "reason": "Analog BD 0.1.8: both voices run one design from sdk/drafts/analog-bd-dsp-study (dsp_engine.py, ab_voice.asm, ab_mixer.asm), and matching release documentation; original import and source fingerprints retained."
         }
       ]
     },
