@@ -18,6 +18,8 @@ unsigned modwerk_dsp_arena_now(unsigned core);
 static uint32_t project;
 static unsigned waiting, hold, notice;
 static int checked;
+extern uint8_t modwerk_sidechain_priced;
+int modwerk_dsp_keybus_fits(void); /* dsp.c: the bank still fits with what Sidechain has booked */
 extern volatile uint8_t modwerk_sidechain_unpriced; /* controller_board.c: the bank leaves its load no room */
 enum { SIDECHAIN = MW_DSP_INDEX(MW_DSP_SIDECHAIN), KEYBUS = MW_DSP_INDEX(MW_DSP_KEYBUS) };
 
@@ -74,6 +76,7 @@ int mw_project_fx_wait(const uint8_t ids[16])
         if (words[c] + extra > room) optional_wont_fit = 1;
         if (dl_engine_reserved(c) && words[c] > modwerk_dsp_arena_now(c)) needs_room = 1;
     }
+    if (modwerk_sidechain_priced && !modwerk_dsp_keybus_fits()) needs_room = 1; /* its cycles, as its words */
     if (optional_wont_fit && modwerk_dsp_bank_names(24u)) notice = 1;
     if (needs_room && (modwerk_controller_held() & MW_DSP_SIDECHAIN)) {
         /* A busy page or an uncertain disable may keep a reservation. Give the usual

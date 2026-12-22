@@ -449,14 +449,15 @@ static unsigned keybus_at(unsigned c, uint32_t module)
     for (unsigned e = 0; e < SOURCE_ENGINES; ++e) if (source_engine[c][e].module == module) return e;
     return SOURCE_ENGINES;
 }
-/* 1: already charged on both cores, or it would fit beside each core's slots, as voices book them, and its sources now. */
+/* 1: it fits beside each core's slots, as voices book them, and its sources now. Also asked with it charged already, for
+ * what Sidechain adds to every COMPRESSOR. */
 int modwerk_dsp_keybus_fits(void)
 {
     uint32_t e = charged(MW_DSP_KEYBUS_HARDWARE, RUNTIME_HARDWARE);
     for (unsigned c = 0; c < 2u; ++c) {
-        if (keybus_at(c, KEYBUS_MODULE) < SOURCE_ENGINES) continue;
-        if (keybus_at(c, 0) == SOURCE_ENGINES ||
-            voice_slots(c) + modwerk_dsp_source_charge(c) + e > loaded_room[c]) return 0; /* the pick itself was judged by the allocator */
+        unsigned on = keybus_at(c, KEYBUS_MODULE) < SOURCE_ENGINES;
+        if ((!on && keybus_at(c, 0) == SOURCE_ENGINES) ||
+            voice_slots(c) + modwerk_dsp_source_charge(c) + (on ? 0u : e) > loaded_room[c]) return 0; /* the pick itself was judged by the allocator */
     }
     return 1;
 }

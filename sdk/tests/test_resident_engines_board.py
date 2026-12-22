@@ -277,10 +277,12 @@ int board_buffer_ranges_idle(unsigned feature) { return feature == 8u && test_wi
 static unsigned kb_fits = 1, kb_charged;
 static uint32_t kb_price = 72;
 uint32_t modwerk_dsp_keybus_price(unsigned c) { (void)c; return kb_charged ? 0u : kb_price; }
+static unsigned kb_keyed_fits = 1; /* 0: no room with every COMPRESSOR booked keyed, the tap charged or not */
+int modwerk_dsp_keybus_fits(void) { return kb_keyed_fits || test_cycles(24u) != 188u; }
 int modwerk_dsp_keybus_charge(int on)
 {
     if (!on) { kb_charged = 0; return 1; }
-    if (!kb_charged && !kb_fits) return 0;
+    if ((!kb_charged && !kb_fits) || !modwerk_dsp_keybus_fits()) return 0;
     kb_charged = 1; return 1;
 }
 /* What the bank uses (controller_board.c use_tick): the current bank, whether its Parts or tracks name stock COMPRESSOR
@@ -1426,8 +1428,9 @@ int main(int argc, char **argv)
     } else if (mode == 40) {
         /* No room for the tap's price: a reader still goes in (owner, 24 October 2026: its install never depends on the
          * Part on screen), nothing placed or charged, the bus waiting for room. Sidechain waits the same way (its tap and its
-         * keyed COMPRESSORs once ran uncharged and could fill a core past its ceiling): stock's COMPRESSOR plays, booked
-         * keyed as long as Sidechain is installed, and the unit says so once. With room both come. Sidechain goes and the bus stays for the reader (Sidechain's span a
+         * keyed COMPRESSORs once ran uncharged and could fill a core past its ceiling): stock's COMPRESSOR plays, booked as
+         * stock's with no tap, so a set that fits with it loses no effect for the module that waits, and the unit says so
+         * once. A reader may bring the tap meanwhile: Sidechain still waits for its keyed COMPRESSORs. With room both come. Sidechain goes and the bus stays for the reader (Sidechain's span a
          * hole under it); the reader goes and the bus is disabled, unplaced and its price let go. */
         kb_fits = 0;
         test_set_cycles(24u, 109u);
@@ -1440,12 +1443,30 @@ int main(int argc, char **argv)
         assert(install(pkg_sc, sizeof pkg_sc) == MU_APPLIED);
         run(300);
         assert(slot_for(SC, MW_CTL_BOUND) && !mw_engines_jobs && !dsp_mask[0] && !dsp_mask[1] && !kb_charged);
-        assert(test_cycles(24u) == 188u && modwerk_controller_keybus_pending(1u, keyed) == kb_price && !modwerk_controller_keybus_pending(1u, plain));
+        assert(test_cycles(24u) == 109u && !modwerk_controller_keybus_pending(1u, keyed) && !modwerk_controller_keybus_pending(1u, plain));
         assert(modwerk_sidechain_unpriced && mw_project_sidechain_notice() && !mw_project_sidechain_notice());
-        kb_fits = 1;
+        kb_fits = 1, kb_keyed_fits = 0;
         run(300);
+        assert(slot_for(SC, MW_CTL_BOUND) && dsp_mask[0] == 8 && dsp_mask[1] == 8 && kb_charged); /* the reader's tap alone */
+        assert(test_cycles(24u) == 109u && modwerk_sidechain_unpriced);
+        kb_keyed_fits = 1;
+        run(300);
+        assert(test_cycles(24u) == 188u);
         assert(slot_for(SC, MW_CTL_ACTIVE) && dsp_mask[0] == 9 && dsp_mask[1] == 9 && mw_engines_jobs == 8 && kb_charged && !sc_before_bus);
         assert(!modwerk_sidechain_unpriced && !modwerk_controller_keybus_pending(1u, keyed));
+        /* A stopped load of a set that fits with stock's COMPRESSOR only: Sidechain goes off first, its price with it, and
+         * only then are the set's effects judged. */
+        ++modwerk_project_loaded, kb_keyed_fits = 0;
+        int ready = mw_project_fx_wait(plain);
+        assert(ready < 0 && test_cycles(24u) == 188u);
+        for (unsigned tick = 0; tick < 600 && ready < 0; ++tick) { run(1); ready = mw_project_fx_wait(plain); }
+        assert(ready == 1 && !(dsp_mask[0] & 1) && !(dsp_mask[1] & 1) && test_cycles(24u) == 109u);
+        assert(!mw_project_fx_wait(plain));
+        run(300);
+        assert(modwerk_sidechain_unpriced && test_cycles(24u) == 109u && mw_project_sidechain_notice());
+        kb_keyed_fits = 1;
+        run(300);
+        assert(dsp_mask[0] == 9 && dsp_mask[1] == 9 && test_cycles(24u) == 188u);
         remove_module(SC);
         run(20);
         assert(test_cycles(24u) == 109u);
