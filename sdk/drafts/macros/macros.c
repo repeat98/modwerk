@@ -77,8 +77,8 @@ static uint32_t rd32(uint32_t a)
 #define LED_L0_DRAW 0x460e762cu         /* stock's trig light layer: its redraw and its blinks */
 #define LED_L0_TICK 0x460e7630u
 #define PLAYING     (rd32(0x800065b8u) == 1u)
-/* stock's own key records: nonzero while the key is down, whoever took it */
-#define KEY_IS_DOWN(code) (M8(0x46c7d8f1u + (uint32_t)(code) * 24u) != 0)
+/* the panel's key matrix: a key is down, whoever took it (stock's key records miss a key a module took) */
+#define KEY_IS_DOWN(code) (M8(0x46100b18u + ((uint32_t)(code) >> 3)) >> ((code) & 7) & 1)
 
 /* A page descriptor, from the pointer stock's getter returns: names (6 bytes a
  * slot), lowest value, count, text function, and a 64-bit map of the slots in

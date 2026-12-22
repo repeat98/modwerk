@@ -1,6 +1,6 @@
 # Macros testing
 
-Version 0.1.0-experimental. The unit results below are from earlier builds of this version, each named with its package. The current source adds the LFO View fix (see the FAIL below): host test only, not tested on a unit yet.
+Version 0.1.0-experimental. The current source is package `dfdecd2d`, run on an MKII on 22 December 2026 (last unit section). The results before it are from earlier builds of this version, each named with its package.
 
 Host test (`test_macros.py`): opening and closing, choosing tracks and parameters, inverted tracks, both pages, range limits, a track without the effect, held scenes and trigs, restoring and rejecting the saved record.
 
@@ -46,8 +46,17 @@ One run each, about 5 to 9 s a row; 0 skipped and 0 late entries in all of them.
 - LEVEL pressed and turned: the track level went 110, 68, 110; the page stayed closed.
 - SEQ: LEVEL does not open Macros in its window; opening SEQ closes Macros.
 - 300 random keys, turns and pattern picks while playing: longest frame 119.1 %, 0 skipped, no crash or stall.
-- FAIL (minor): with LFO View ON (it starts OFF), UP or DOWN held with a knob while Macros is open changes that track's LFO speed or depth and Macros stays on the screen, so the change is not seen. LFO View takes the key first. Fixed in the source since: Macros closes when UP or DOWN goes down, whoever takes it, and at the first LFO change when LFO View was latched before. The fix ran in the host test only.
+- FAIL (minor): with LFO View ON (it starts OFF), UP or DOWN held with a knob while Macros is open changes that track's LFO speed or depth and Macros stays on the screen, so the change is not seen. LFO View takes the key first. Fixed since, see the next section.
+
+Unit, 22 December 2026, later: same MKII and development twin `26a6eff7`, package `dfdecd2d` (this source), beside the same 16 modules, LFO View ON, driven over USB:
+
+- The assignments survived a power cycle: read back byte for byte on the RAM-booted twin (saved by `6badcd4f`).
+- UP or DOWN held, or UP tapped, while Macros is open: Macros closes before a knob is turned, and LFO View's change is seen.
+- LFO View latched by a tap first, then Macros opened: the first detent still changes the LFO, and Macros closes at it.
+- A macro afterwards moved its parameter on its five tracks, and back.
+- Playing, about 15 s of macro turns, UP, DOWN, opening and closing: longest frame 102.5 %, 0 skipped, no crash or stall; every value back where it was.
+- The build before it, `6c849f73`, FAILED the second point: it read stock's key records, which miss a key another module took. It now reads the key matrix.
 
 A random test against the host model (not in the repository): about 590 million actions in six runs, no assertion failed.
 
-Not tested: a judgement of the sound, the saved assignments after a power cycle (they survived a RAM restart), the CPU price with `device:price`, Butter Fingers, Part save and reload, P-locks and scenes on a macro's parameter.
+Not tested: a judgement of the sound, the CPU price with `device:price`, Butter Fingers, Part save and reload, P-locks and scenes on a macro's parameter.

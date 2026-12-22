@@ -47,7 +47,7 @@
     ],
     "limitations": [
       "OS 1.40C, MKII only: the page is opened and set up by pressing knobs, and the MKI has no knob presses.",
-      "Tried on one MKII, alone and beside 16 modules. Not yet tested through a power cycle or for its CPU price.",
+      "Tried on one MKII, alone and beside 16 modules. Its CPU price is not measured yet.",
       "Audio tracks only. SETUP page parameters are not included.",
       "The assignments are shared by every project and Part. The values they change belong to the Part, as with stock knobs.",
       "A macro names a knob position: on tracks with different machines or effects the same position can be a different parameter.",
