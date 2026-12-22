@@ -12132,7 +12132,7 @@
       "id": "analog-bassdrum",
       "key": "ANALOG BD",
       "name": "Analog BD",
-      "version": "0.1.7-experimental",
+      "version": "0.1.8-experimental",
       "category": "machines",
       "source": {
         "repository": "https://github.com/sambanks/octabam",
@@ -12282,23 +12282,23 @@
         ]
       },
       "resources": {
-        "recorded": "9 Oct 2026 (native/emulator regression; owner reports FLEX reboot persistence)",
+        "recorded": "22 Dec 2026 (0.1.8, emulator)",
         "storage": {
           "label": "DSP code",
-          "display": "1008 P words",
-          "value": 1008,
+          "display": "1000 P words",
+          "value": 1000,
           "unit": "P words",
           "method": "static",
-          "conditions": "Combined 808/909 glue and engines use 1008 P words (0.1.5: 997; 0.1.6 saves 26 by rescheduling and adds 37 for the FIXD tests and the 808's per-hit variation) plus the separate 35-word stock helper. Existing X upload remains 3776 words/core with four 64-word voices; Y/ColdFire allocation unchanged. Complete stack/lifetime bounds remain unmeasured.",
+          "conditions": "Glue and both engines take 1000 P words per core in the USB package (1004 in 0.1.7), plus the separate 35-word stock helper in a card build. The X upload remains 3776 words per core with four 64-word voices per model; Y and ColdFire allocation are unchanged. Complete stack/lifetime bounds remain unmeasured.",
           "source": "TESTING.md"
         },
         "processing": {
           "label": "DSP execution",
-          "display": "808: 252.13 · 909: 374.94",
+          "display": "808: 159.50 · 909: 171.50",
           "value": null,
           "unit": "instructions/sample",
           "method": "emulator",
-          "conditions": "Peak 4034/5999 executed instructions per 16-sample block in the 0.1.6 dsp_host comparison (52 scenarios: control extremes, SAT steps, ramps and jitter, random automation, retriggers); 0.1.5 measured 4260/6534 in the same set. Mean 3345/5519: about 15% fewer executed instructions on average than 0.1.5 (emulator count), peaks about 5% (808) and 8% (909) lower, with bit-identical audio and state. Not chip cycles or full-chain utilization; the declared DSP price (411 per voice) is unchanged, so no voice gains room. On a MKII (dev base meter, one voice, 16 trigs a bar) one voice loads its core 26 % (909) and 21 % (808) less than 0.1.5 (TESTING.md).",
+          "conditions": "Peak executed instructions per sample in bd909_host with random controls (favouring 0 and 127), retriggers at every frame offset and the mixer in use. On the moving-control case both versions ran, the 909 peaks at 167.56 (0.1.7: 186.94) and the 808 at 158.00 (183.56). A plain hit averages 64.41 (909) and 74.15 (808) against 178.73 and 158.51; a resting voice of either model takes 2.56. Not chip cycles or full-chain utilization; the declared DSP price (411 per voice) is unchanged, so no voice gains room.",
           "source": "TESTING.md"
         },
         "impact": {
@@ -12312,7 +12312,7 @@
           "dsp": {
             "level": "moderate",
             "basis": "measured-comparison",
-            "rationale": "0.1.7: peak 909 186 and 808 184 executed DSP instructions per sample (377 and 255 for 0.1.6 on the same cases), shipping configuration in bd909_host: defaults, FIXD, ATK/ACNT/DECAY/SAT/LOW/HIGH extremes, a trig at every frame offset, retriggers, moving knobs; a resting voice 3. The 909 reads its body and click from tables, walks its state in read order and moves its noise envelope and slews once a block; the desk keeps two curves of four. Executed instructions, not chip timing; the declared price of 411 per voice is unchanged until the new engine is measured.",
+            "rationale": "0.1.8: with moving controls and the mixer in use, peak 909 168 and 808 158 executed DSP instructions per sample (187 and 184 for 0.1.7 on the same case, bd909_host); a plain hit averages 64 and 74 (179 and 159), a resting voice of either model 3. The mixer has one saturation curve and is skipped at neutral settings. Executed instructions, not chip timing; the declared price of 411 per voice is unchanged until the new engine is measured on a unit.",
             "source": "CPU.md"
           },
           "memory": {
@@ -12325,10 +12325,11 @@
       },
       "tests": {
         "report": "TESTING.md",
-        "summary": "0.1.7: the recorded-909 engine (October refit) at half the 909's DSP work and about three quarters of the 808's, with a lighter shared desk. DSP matches its float model at -85 dB or better in the shipping configuration; the new 909 model matches the refit's at -63 dB with equal band levels; exact-render pins and the instruction-form precedent check pass; card and USB packages rebuilt (USB package identical on --check, same base and trust row). Not run on a unit: sound, install, several voices, persistence and chip timing are untested; the declared price is unchanged.",
+        "summary": "0.1.8: the engine from sdk/drafts/analog-bd-dsp-study, its 909 loop rescheduled bit for bit. In the emulator, controls, every trig offset, retriggers, rests, eight simultaneous voices and the packaged engine called at its source site for four tracks all match. Not run on a unit: sound, install, several voices, persistence and chip timing are untested; the declared price is unchanged.",
         "hardwareStatus": "untested",
         "evidenceRevision": "62e9a424b7a08d7fcbbf321124ba6ef10f63d852",
         "gates": [
+          "sdk/drafts/analog-bd-dsp-study/verify.py",
           "sdk/drafts/analog-bassdrum-909-reference/run.py",
           "sdk/drafts/analog-bassdrum-909-reference/qualification/multi-test.py",
           "sdk/drafts/analog-bassdrum-909-reference/qualification/ranges.py",
@@ -25704,7 +25705,7 @@
       "id": "cx-osc",
       "key": "CX OSC",
       "name": "Cx Osc",
-      "version": "0.1.0-experimental",
+      "version": "0.2.0-experimental",
       "category": "machines",
       "source": {
         "repository": "https://github.com/sambanks/octabam",
@@ -25737,7 +25738,7 @@
         "label": "Complex oscillator",
         "family": "Synth machines",
         "summary": "Buchla-style FM complex oscillator: wavefolder, CAR/MOD morph, SYMM skew and modulator feedback on a mono FLEX track.",
-        "overview": "CX OSC is a mono FLEX-track complex oscillator with two-operator FM and a sine wavefolder. Its signal runs from modulator through FM into the carrier, then through the MIX input crossfade and FOLD amount. PLAYBACK sets PTCH, RATO, INDX, FINE, FOLD and MIX; FUNC+PLAYBACK opens SRC SETUP for CAR and MOD waveform morphs, DEC index decay, SYMM fold skew, FDBK and PWM cycle lean. Additional CX OSC tracks depend on available capacity; the unit ran three and refused more under load. It uses the stock LFO page and has no VOIC or CHRD page.",
+        "overview": "CX OSC is a mono FLEX-track complex oscillator with two-operator FM and a sine wavefolder. Over USB its oscillators run on the audio DSP. Requires base 0.8.11. Its signal runs from modulator through FM into the carrier, then through the MIX input crossfade and FOLD amount. PLAYBACK sets PTCH, RATO, INDX, FINE, FOLD and MIX; FUNC+PLAYBACK opens SRC SETUP for CAR and MOD waveform morphs, DEC index decay, SYMM fold skew, FDBK and PWM cycle lean. Additional CX OSC tracks depend on available DSP capacity. It uses the stock LFO page and has no VOIC or CHRD page.",
         "highlights": [
           "Choose CX OSC from the FLEX machine list; the Part signature is CX,1. Additional CX OSC tracks depend on available capacity.",
           "Blend carrier or modulator into the folder input with MIX, then set wavefolder amount with FOLD.",
@@ -25832,7 +25833,7 @@
           "source": "TESTING.md"
         },
         "processing": {
-          "label": "ColdFire render",
+          "label": "ColdFire and DSP per track",
           "display": "6 % of a frame (mean, one playing track)",
           "value": 6,
           "unit": "percent-of-frame",
@@ -25845,14 +25846,14 @@
           "cpu": {
             "level": "high",
             "basis": "source-estimate",
-            "rationale": "Per-sample two-operator FM, morph tables and wavefolder work on ColdFire like FM Synth.",
+            "rationale": "Notes, pitch, envelopes and knob slews run on the ColdFire once a frame. It also renders the samples whenever the DSP engine is not available.",
             "source": "upstream/cxosc/poly.s"
           },
           "dsp": {
-            "level": "minimal",
+            "level": "high",
             "basis": "source-estimate",
-            "rationale": "No new DSP effect slot; audio passes through stock FLEX source and AMP.",
-            "source": "manifest.py"
+            "rationale": "Two-operator FM, morphs and the wavefolder replace the track's stock source. A track reserves 296 executed instructions a sample, its dearest frame.",
+            "source": "TESTING.md"
           },
           "memory": {
             "level": "moderate",
@@ -25873,10 +25874,11 @@
       },
       "tests": {
         "report": "TESTING.md",
-        "summary": "MKII dev twin 3dfbce8a (base 0.8.7 with FM take rests): medium-pattern device:price run recorded in evidence/frame-cost.json; owner waived release-cost in sdk/approvals/cx-osc-build-approval.json. On 13 December, submitter reported FM Synth coexistence, clean listening, working MIDI and controls on released base 0.8.6 e05aee5b with package 24712ac8; MCP verified Keep and both modules after a physical power cycle.",
+        "summary": "0.2.0 has not run on a unit. test_dsp.py compares its DSP output with the ColdFire renderer in two interpreters. Of 0.1.0: MKII dev twin 3dfbce8a (base 0.8.7 with FM take rests): medium-pattern device:price run recorded in evidence/frame-cost.json; owner waived release-cost in sdk/approvals/cx-osc-build-approval.json. On 13 December, submitter reported FM Synth coexistence, clean listening, working MIDI and controls on released base 0.8.6 e05aee5b with package 24712ac8; MCP verified Keep and both modules after a physical power cycle.",
         "hardwareStatus": "reported",
         "evidenceRevision": "7369a07858f6b1bfbb5c27fa778066a8670f0bea",
         "gates": [
+          "test_dsp.py: DSP output against the ColdFire renderer, splits, retriggers, a refused engine, the declared DSP price",
           "test_cx_osc_port.py: import pins, runtime contribute, SETUP_ALL flags, compat relation, package build",
           "test_cx_osc_load.py: morph stress preset bytes",
           "USB trial: accept without boot crash, CX OSC selectable, SRC SETUP FDBK encoder E",

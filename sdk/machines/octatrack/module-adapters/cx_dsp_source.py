@@ -27,13 +27,14 @@ def with_sender(poly):
 
 
 def port(module, sdk_root, work):
-    poly = [u for u in module.linked if '\nsy_mono:\n' in Path(u.source).read_text()]
+    sdk_root = Path(sdk_root)  # its units' sources are relative to it
+    poly = [u for u in module.linked if '\nsy_mono:\n' in (sdk_root / u.source).read_text()]
     if module.name != 'cx-osc' or len(poly) != 1 or any(u.label == 'cx_send' for u in module.linked):
         raise ValueError('Unexpected CX OSC controller input')
     work = Path(work).resolve()
     work.mkdir(parents=True, exist_ok=True)
     source, send = work / 'poly.s', work / 'send.s'
-    source.write_text(with_sender(Path(poly[0].source).read_text()))
-    sender(Path(sdk_root) / 'modules/cx-osc', send)
+    source.write_text(with_sender((sdk_root / poly[0].source).read_text()))
+    sender(sdk_root / 'modules/cx-osc', send)
     return replace(module, linked=tuple(replace(u, source=str(source)) if u is poly[0] else u for u in module.linked) + (
         replace(poly[0], label='cx_send', source=str(send), cpu='5475', stock_copies=(), exports=(), defsyms=(), include=None, reference=None),))

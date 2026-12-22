@@ -80,13 +80,6 @@ zg04:
         move    #$0,r0
         move    #>$ffffff,m1            ; both engines index with r1 and r4 linearly
         move    #>$ffffff,m4
-        move    x:(r6+$6),a
-        tst     a
-        beq     zg05
-        bsr     zq01
-        bra     zg06
-zg05:
-        bsr     zv01
-zg06:
+        bsr     zq01                    ; reads MODEL itself: 808 or 909
         move    ssh,x0                  ; drop the seam's return: the stock
         jmp     @CONT@                 ; source is skipped

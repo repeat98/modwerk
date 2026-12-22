@@ -1,3 +1,19 @@
+# 0.1.8: one design for both voices
+
+Executed DSP instructions per sample from `bd909_host`, glue excluded, `sdk/drafts/analog-bd-dsp-study/verify.py`, 22 December 2026:
+
+| | 909 0.1.7 | 909 0.1.8 | 808 0.1.7 | 808 0.1.8 |
+|---|---:|---:|---:|---:|
+| One hit at the defaults, mean | 178.73 | 64.41 | 158.51 | 74.15 |
+| One hit at the defaults, peak | 183.62 | 101.88 | 181.88 | 101.69 |
+| Moving knobs, retriggers, mixer in use, mean | 181.18 | 158.22 | 180.76 | 150.10 |
+| Moving knobs, retriggers, mixer in use, peak | 186.94 | 167.56 | 183.56 | 158.00 |
+| Resting | 2.81 | 2.56 | 156.19 | 2.56 |
+
+With random knobs (0 and 127 favoured) and retriggers at every offset the peaks are 171.50 (909) and 159.50 (808). The study's own 909 peaked at 209.69 on the moving case, above 0.1.7. The loop was rescheduled without changing a sample: the oscillator and decay are inline, one pointer walks the state in read order, decisions that hold for a whole run are made once per run, and both waves are stored as cells and slopes that one constant step reaches. That costs 286 X table words and saves 7 P words against the study.
+
+The USB package's engine is 1,000 P words (1,004 in 0.1.7). The card build reports its own count when it is built; the PLATE REV limit below still applies. These are emulator counts, not chip cycles. The ColdFire side is unchanged. The declared price (411 per voice, 0.1.5's full-chain measurement) over-states the cost and stays until a full-chain or chip measurement.
+
 # 0.1.7: the recorded-909 engine
 
 Executed DSP instructions per sample, from `bd909_host`, in the shipping configuration (glue excluded; both engines and the one shared desk, assembled as `ab_image` and `hook_engines` do). 0.1.6 is `main`'s source run on the same nine cases per model (defaults, FIXD, ATK/ACNT 127, DECAY 127, SAT/LOW/HIGH 127, LPF 63, a trig at every frame offset, a retrigger roll, moving knobs):

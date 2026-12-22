@@ -137,7 +137,8 @@ class PriceTests(unittest.TestCase):
         self.assertEqual((doc['schema'], doc['kind'], doc['hardware']), ('modwerk-ab-dsp-price-v1', 'executed-instructions', False))
         for name, digest in doc['sourcePins'].items():
             self.assertEqual(hashlib.sha256((app / name).read_bytes()).hexdigest(), digest, name)
-        for name in ('ab_glue.asm', 'bd909.asm', 'bd808.asm', 'dsp909.py', 'dsp808.py', 'fit909.json'):
+        for name in ('ab_glue.asm', 'bd909.asm', 'bd808.asm', 'dsp909.py', 'dsp808.py', 'fit909.json',
+                     'dsp_engine.py', 'ab_voice.asm', 'ab_mixer.asm'):
             self.assertIn('sdk/octabam/modules/analog-bassdrum/' + name, doc['sourcePins'])  # its package's engine is the priced one
         self.assertGreaterEqual(doc['perVoice'], max(max(r['meanPerVoice'], r['peakPerVoice']) for r in doc['measuredIncrements']))
         self.assertGreaterEqual(doc['perCoreWhileEnabled'], max(max(r['mean'], r['peak']) for r in doc['measuredSeam']) + 0.25)

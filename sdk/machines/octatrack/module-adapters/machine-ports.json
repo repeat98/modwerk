@@ -1115,7 +1115,7 @@
     "sdk/octatrack/modules/cx-osc/upstream/cxosc/page.s": "f84e1e141d1fe9155e1b270795462618ded88660feab2b0a0e52120ea8c11332",
     "sdk/octatrack/modules/cx-osc/cx_registration.s": "c366f566284fafb19f327d103dde974748580ffffce1add36c178fa800378590",
     "sdk/octatrack/modules/cx-osc/dsp/send.c": "f331e46d019a37ef069f4d65cefec833c80f15ac69e4db65d88ac4e40a6bb54b",
-    "sdk/machines/octatrack/module-adapters/cx_dsp_source.py": "82c8aa8d49de17da69ba2072d3ee4581db5a93829820cb8419347c4790165f22",
+    "sdk/machines/octatrack/module-adapters/cx_dsp_source.py": "45b4ce59fafd3f23e9ab9c4477ba04e57fcd95ae860d20bf13aa2da23856b8be",
     "sdk/machines/octatrack/module-adapters/fm_dsp_source.py": "6bc4f6b55ff7cca52ffd947595c8482bae8c5477fe7ac2459d232ea430adde7e",
     "sdk/machines/octatrack/module-adapters/stock_hook_write_lease.h": "ab14679a5faae84ef47d1ca37e46b3171da45252d12310e0b4458228be8334be"
    },

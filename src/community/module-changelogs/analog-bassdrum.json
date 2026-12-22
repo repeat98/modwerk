@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.1.8-experimental",
+    "date": "2026-12-22",
+    "changes": [
+      "909: each hit opens with the short rise heard on the recorded 909, so its click lands 2 ms later than before.",
+      "Driven kicks sound different: the EQ now comes before one saturation stage. With SAT 0, LOW and HIGH 64 and LPF OFF the tone stays as it was.",
+      "The 808 now rests once its tail has ended, as the 909 does.",
+      "Less DSP work: under half for a plain 909 or 808, about a tenth less for a driven 909. DSP FULL still appears where it did.",
+      "Saved projects keep their settings; every knob means what it did."
+    ]
+  },
+  {
     "version": "0.1.7-experimental",
     "date": "2026-11-10",
     "changes": [

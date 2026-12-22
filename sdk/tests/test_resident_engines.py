@@ -65,8 +65,8 @@ ACTIVE = {resident_dsp.SIDECHAIN: ('X 1056 3', 'X %d %d' % (0x628d, 0x30000), 'Y
           resident_dsp.KEYBUS: ('X 1056 6', 'Y %d %d' % (0x33dfe, 0x10000), 'Y %d %d' % (0x3bdfe, 0x10000))}  # T7, both seeded
 # Each on-demand unit's words. Sidechain 0.2.0's 710 before the key bus split: its detector, MON commit, init and table
 # now, and the one-pass tap (with #640's phase rule) as the key bus's own unit.
-# Analog BD's engine is 1,004 words since 0.1.7 (#1413; 1,009 in 0.1.6).
-UNIT_WORDS = {1: 613, 2: 675, 4: 1004, 8: 97}  # 613 + 97 = 710: no word added or lost
+# Analog BD's engine is 1,000 words since 0.1.8 (1,004 in 0.1.7, #1413; 1,009 in 0.1.6).
+UNIT_WORDS = {1: 613, 2: 675, 4: 1000, 8: 97}  # 613 + 97 = 710: no word added or lost
 
 
 def read(name, path):
@@ -76,6 +76,7 @@ def read(name, path):
     return module
 
 
+AMIGA = 16  # Its package's engine always returns to the chain; its placement is proven when it is built (amiga_package).
 CONT = {'A': 0x426, 'B': 0x221}  # Analog BD's site's exit per payload (dsp-sites.json)
 
 
@@ -95,7 +96,7 @@ def placed(unit, tag, base, exit=None):
     return hook_engines.placed(unit, base, exit or CONT[tag]) if 'exit' in unit else resident_dsp.relocate(unit, base)
 
 
-# The made-up second member's engine (test_two_packaged_engines_share_a_chain_site), word 0 its entry: it replays the
+# The made-up further member's engine (test_two_packaged_engines_share_a_chain_site), word 0 its entry: it replays the
 # displaced instruction, counts the call, and renders (a mark, then the chain's exit) only a record signed $3303.
 # Formatted with its two X words and the trampoline. No label is a prefix of another (dsp_asm substitutes text).
 MEMBER_ENGINE = '''        move    a,x:>$20e
@@ -119,7 +120,7 @@ mzx01:
 
 @contextmanager
 def second_member(bit):
-    """resident_dsp with a made-up packaged feature `bit` as site 5's second chain member (X:$6000, 16 words)."""
+    """resident_dsp with a made-up packaged feature `bit` as site 5's last chain member (X:$6000, 16 words)."""
     names = ('LEDGER', 'FEATURES', 'PACKAGED', 'NAMES', 'ALLOWED')
     saved = {name: getattr(resident_dsp, name) for name in names}
     ledger = json.loads(json.dumps(saved['LEDGER']))
@@ -201,7 +202,7 @@ class ResidentEngines(unittest.TestCase):
         cls.ab = hook_engines.analog_engine(cls.ob.root, cls.work.name, cls.packages.assemble)
         for tag in 'AB':
             for feature in resident_dsp.FEATURES:
-                if feature & resident_dsp.ALLOWED[tag]:
+                if feature & resident_dsp.ALLOWED[tag] and feature != AMIGA:
                     cls.units[tag, feature] = cls.ab if feature & resident_dsp.PACKAGED else \
                         resident_dsp.engine_unit(cls.ob, tag, feature, cls.work.name, cls.packages.assemble)
 
@@ -286,7 +287,7 @@ class ResidentEngines(unittest.TestCase):
             r_words, r_labels, _ = receiver(resident, tag)
             d_words, d_labels, d_table = receiver(demand, tag)
             for feature in resident_dsp.FEATURES:
-                if not feature & allowed:
+                if not feature & allowed or feature == AMIGA:
                     continue
                 unit = self.ab if feature & packaged else demand['engines'][feature]
                 n = len(unit['words'])
@@ -374,12 +375,12 @@ class ResidentEngines(unittest.TestCase):
 
     @unittest.skipUnless(all(p.is_file() for p in LIBS) and shutil.which('c++'), 'vendored dsp56300 build unavailable')
     def test_two_packaged_engines_share_a_chain_site(self):
-        """Site 5 hosting Analog BD and a second packaged member (made up here: feature 16, a small engine that sees
+        """Site 5 hosting Analog BD and a second packaged member (made up here: feature 32, a small engine that sees
         every call, as BlackPyramids' must, and renders only a record signed $3303). The receiver places and
         switches both; the chain calls them in the catalogue's order, a member that renders skips every later one and
         the stock source, a disabled member's call is skipped, a dormant site runs only the replay; every path leaves
         the system stack as it found it (an engine leaves through the trampoline, which drops the site's return)."""
-        loader, work, harness, member = resident_source.load_loader(), Path(self.work.name), self.harness(), 16
+        loader, work, harness, member = resident_source.load_loader(), Path(self.work.name), self.harness(), 32
         seen, mark = 0x6000, 0x6001  # the made-up member's X words: calls it saw, and its render mark
         with second_member(member):
             for tag in 'AB':

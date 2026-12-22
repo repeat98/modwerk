@@ -14,7 +14,7 @@ describe('reviewed imports with verified loader-free composition', () => {
     expect(selection.validation).toBe('pending')
     expect(parseSelection(JSON.stringify(selection)).moduleIds).toEqual(imported)
     for (const id of imported) {
-      expect(selection.modules.find(module => module.id === id)?.version).toBe(id === 'usb-audio-out-tracks-main-cue' ? usbLayouts.version : id === 'analog-bassdrum' ? '0.1.7-experimental' : id === 'quantizer' ? '0.1.5-experimental' : '0.1.2-experimental')
+      expect(selection.modules.find(module => module.id === id)?.version).toBe(id === 'usb-audio-out-tracks-main-cue' ? usbLayouts.version : id === 'analog-bassdrum' ? '0.1.8-experimental' : id === 'quantizer' ? '0.1.5-experimental' : '0.1.2-experimental')
     }
   })
 
