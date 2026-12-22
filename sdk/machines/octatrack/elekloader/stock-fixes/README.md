@@ -3,6 +3,9 @@
 Every base links the stock fixes here. The first six sites below cover the original four fixes.
 The [stability trials](../../../../../docs/verification/2026-12-22-octatrack-stability.md) cover the arranger limit,
 Part handoff, soft timers, LFO reload, browser paths and the paste checks on bases with both registries.
+The [frame comparisons](../../../../../docs/verification/2026-12-22-octatrack-stability.md#frame-work-and-flash-space)
+cover 1× sample advance, empty slides and locks, and LFOs at zero depth. A depth subscriber such as FM Synth
+still gets every call. The LFO shortcut leaves the destination hook intact and resumes after its jump.
 The three sample browser builders reject a path over 259 bytes. This keeps the loading flag and
 current folder intact and avoids opening a different file with a shorter name.
 Each site in [stock_fixes.py](stock_fixes.py) is checked against the owner's OS 1.40C by SHA-256.

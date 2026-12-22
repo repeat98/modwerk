@@ -103,11 +103,63 @@ export function pack(data: Uint8Array, compress = true, lazy = false): Uint8Arra
 }
 
 export function packSection(data: Uint8Array, compress = true, lazy = false): Uint8Array {
-  const stream = pack(data, compress, lazy), out = new Uint8Array(8 + stream.length), view = new DataView(out.buffer)
+  return section(pack(data, compress, lazy))
+}
+
+function section(stream: Uint8Array): Uint8Array {
+  const out = new Uint8Array(8 + stream.length), view = new DataView(out.buffer)
   let sum = 0
   for (const b of stream) sum += b
   view.setUint32(0, stream.length)
   view.setUint32(4, sum >>> 0)
   out.set(stream, 8)
   return out
+}
+
+// Octatrack's linked run only. The boot decoder uses no repeat-offset codes,
+// so a suffix's cost is independent of how we got there. Compare a literal
+// with each short prefix of a match and its full length. Newest first, as in
+// firmware_codec/aplib.py. Keep the existing choice on equal bit costs.
+export function packRunSection(data: Uint8Array): Uint8Array {
+  const n = data.length, prev = new Int32Array(n).fill(-1)
+  const heads = new Map<number, number>()
+  for (let i = 0; i + 2 < n; i++) {
+    const key = data[i] << 16 | data[i + 1] << 8 | data[i + 2]
+    prev[i] = heads.get(key) ?? -1
+    heads.set(key, i)
+  }
+  const price = new Uint32Array(n + 1), length = new Uint16Array(n).fill(1), offset = new Uint32Array(n)
+  const gammaBits = (v: number) => 2 * (31 - Math.clz32(v))
+  for (let i = n - 1; i >= 0; i--) {
+    price[i] = 9 + price[i + 1]
+    const limit = Math.min(n - i, MAXCOUNT)
+    let best = MIN - 1
+    for (let j = prev[i], seen = 0; j >= 0 && seen < 96 && best < limit; j = prev[j], seen++) {
+      const d = i - j
+      if (d > MAXOFF) break
+      if (data[i + best] !== data[j + best]) continue
+      let size = MIN
+      while (size < limit && data[i + size] === data[j + size]) size++
+      if (size <= best) continue
+      const far = d > FAR ? 1 : 0, base = 11 + gammaBits((d + 767) >> 8)
+      for (let k = Math.max(best + 1, MIN + far); k <= Math.min(size, EARLY + 1); k++) {
+        const count = k > EARLY ? size : k, extra = count - 3 - far
+        const cost = base + (extra > 1 ? gammaBits(extra) : 0) + price[i + count]
+        if (cost < price[i]) {
+          price[i] = cost
+          length[i] = count
+          offset[i] = d
+        }
+      }
+      best = size
+      if (size >= EARLY) break
+    }
+  }
+  const w = new Writer(n + 1 + (n + 56 >> 3))
+  for (let i = 0; i < n; i += length[i]) {
+    if (offset[i]) w.match(offset[i], length[i])
+    else w.literal(data[i])
+  }
+  w.end()
+  return section(w.out.subarray(0, w.n))
 }

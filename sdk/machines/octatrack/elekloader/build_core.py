@@ -2410,6 +2410,8 @@ modwerk_retained_end:
             recipe['sites'].append(dict(addr=hex(addr), stock=stock.hex(), op='jmp', target=label))
     if args.site_events:  # the base owns these stock sites; packages subscribe (sdk/machines/octatrack/EVENTS.md)
         recipe['cflags'].append('-DMODWERK_RUNTIME_EVENTS')
+        # lfo_rest.s consults the same row as the generated depth dispatch.
+        recipe.setdefault('defsym', {})['MW_LFO_DEPTH_ROW'] = str(4 * (EVENTS.index('ev_fm_lfo_depth_frame') - EVENTS.FIRST))
         # .c files (machine_registry.c, midi_generators.c, lfo_pmtr_dest.c) are already pulled in by the *.c glob above.
         recipe['sources'] += ['runtime_events.s', 'machine_registry.s', 'midi_generators.s', 'lfo_pmtr_dest.s']
         for addr, n, guard, label in EVENTS.base_sites():
@@ -2645,13 +2647,12 @@ modwerk_retained_end:
     mapping = manifest.pop('_map')
     # MAIN stores .run packed (run_pack.py): the linked image again without its plain copy, repacked and verified as
     # patch.build does, so the RAM boot bound and every hash below are the packed image's.
-    from firmware_codec import aplib
     spec = importlib.util.spec_from_file_location('modwerk_run_pack', HERE/'run_pack.py')
     run_pack = importlib.util.module_from_spec(spec); spec.loader.exec_module(run_pack)
     parsed = formats.load(str(args.stock))[0]
     linked = formats.main_image(formats.parse(outputs['bin'], device), device)
     main_packed, run_proof = run_pack.pack(linked, manifest['link']['layout'], mapping, device.main_load,
-                                          lambda data: aplib.pack_section(data, lazy=True))
+                                          run_pack.pack_run_section)
     outputs = formats.write(parsed, formats.pack_main(main_packed, device), device, manifest['version'])
     manifest.update(main_sha256=sha(main_packed), main_len=len(main_packed),
                     output=formats.verify(outputs, parsed, main_packed, device, manifest['version']))

@@ -19,10 +19,43 @@ npm test -- src/engine/elekloader/run-pack.test.ts
 npm test -- scripts/octatrack-emulator/profile.test.mjs
 ```
 
-The ColdFire checks unpack the actual linked run. The paste test boots a blank emulated card and calls the linked guard on valid and invalid clips. It compares both the live Part and the source after each call. The two compression policies share the decoder. Only new builds carry the `mw_run_lazy` alias. Their inner section searches 96 previous matches and looks ahead by one byte. Older packages and the outer container keep their original packing. Check the bound pass, including controller rows. The reported slot size excludes the 16-byte outer header.
+The ColdFire checks unpack the actual linked run. The paste test boots a blank emulated card and calls the linked guard on valid and invalid clips. It compares both the live Part and the source after each call. New builds carry the `mw_run_cost` symbol. Both builders price literals and matches in bits, checking up to 96 earlier positions per three-byte key. They test prefixes through 64 bytes and the full match up to 2,048 bytes. Packages with `mw_run_lazy` keep one byte of lookahead. Earlier packages and the outer container keep their original packing. Check the bound pass, including controller rows. The reported slot size excludes the 16-byte outer header.
+
+## Frame work and flash space
+
+The base incorporates [sample advance and slide rest](https://github.com/sambanks/octabam/pull/1517) at `e56480b6` and [lock skip and LFO rest](https://github.com/sambanks/octabam/pull/1508) at `1eb9a511`. Both changes are from Sam Banks under the MIT licence above.
+
+To reproduce the comparison, set `PREV` to a private bound build from [92a91fa](https://github.com/repeat98/modwerk/commit/92a91fa625214a4921c49124c3085ce733ff6e2e). Build it with the same OS, layout and toolchain as `BUILD`. Set `NATIVE` to the [Octabam checkout](https://github.com/sambanks/octabam/tree/f7d7290663135ff8bc4ea18aa45d2854a7b332c1) with its native emulator libraries built in `out/emu`. The two builds run in separate processes because the port shares its EMAC state across machines.
+
+```sh
+python3 -B scripts/octatrack-emulator/verify-timing.py "$NATIVE" "$PREV" "$BUILD"
+```
+
+All 3,288 comparisons passed. These are counts of emulated ColdFire instructions between the same entry and exit addresses, including jumps. The table shows a fixed seed for each case. Instruction costs vary on the processor. A whole-frame measurement on hardware is still needed.
+
+| Work in the measured region | Previous beta | New beta |
+| --- | ---: | ---: |
+| 16 samples at 1×, forward or reverse | 150 | 20 |
+| Eight tracks without slides | 1,898 | 386 |
+| Four tracks with slides | 1,898 | 1,186 |
+| Eight tracks with slides | 1,898 | 1,986 |
+| Empty restore mask and lock record | 751 | 65 |
+| Full restore mask and all 32 locks set | 1,328 | 1,341 |
+| 24 live-mode LFOs at zero depth | 2,746 | 1,809 |
+| 12 of 24 at zero depth | 2,746 | 2,332 |
+| All 24 active | 2,746 | 2,842 |
+| All 24 at zero depth with HOLD on trig | 2,746 | 3,298 |
+| All 24 at zero depth with a depth subscriber | 2,890 | 3,226 |
+
+- Sample advance combines equal 32-bit step and period when the remainder is in range. The tests cover forward and reverse, position wrap, unequal rates, high words, fractional remainders and nonpositive counts.
+- Slides skip only a completely empty 32-byte record. Locks check restore and apply separately. The comparison includes registers, status flags and the affected memory for samples, slides and locks.
+- The LFO phase, restart and fractional advance still run. At depth zero the output scratch may differ until the next live evaluation. The test compares destinations, phase and fraction immediately and the full working area after raising depth. RND, either HOLD choice, contributed destinations and a registered depth handler retain all 24 calls. The subscriber fixture exercises the dispatcher with an empty callback entry. FM Synth uses this path for its clock. The shortcut rejoins after the entire Modwerk destination hook.
+- On the bound 0.8.11 build the container fell from 851,356 to 845,756 of 851,712 bytes. Free space grew from 356 to 5,956 bytes after adding the six detours. The boot decoder is unchanged. The native and browser packers produced identical images and agreed on 128 synthetic streams, including offsets around 3,328 and 65,536.
 
 ## What to check on MKI and MKII
 
+- Compare the two builds at 1×, pitched and reversed on eight tracks. Measure frame time and listen for glitches first on an empty pattern, then with slides and locks on every step. Clear the locks and check the Part values return.
+- Raise depth after several silent bars and compare phase and sound across RND, HOLD, designer waves and retriggers. Repeat with FM Synth and CX OSC loaded, including their clock and custom destinations.
 - Put a recognizable arrangement on either side of a scratch arrangement. Insert at END and in the middle at 255 and 256 rows, then save and reload all three. Repeat with Arr Rows. The capacity guard alone cannot prove that all 256 rows survive reload.
 - Alternate patterns across banks with two different Parts. Check step one, silence overrides and LFO AUTO CHANGE both ways, including designed waves. Repeat with Direct Jump Kyoti. The publication fix covers the stock tick. Direct Jump has a separate path.
 - Close tap tempo with FUNC held, reopen it and confirm other popups redraw. Check long quiet delay tails, an opening send and Tape Echo taking over the track.

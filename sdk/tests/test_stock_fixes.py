@@ -77,6 +77,26 @@ class SiteTests(unittest.TestCase):
             for at, length, name in owned:
                 self.assertFalse(address < at + length and at < address + n, '%#x meets %s' % (address, name))
 
+    def test_timing_sites_are_guarded_and_leave_the_event_hooks_intact(self):
+        targets = {'advance_fwd', 'advance_rev', 'sl_entry', 'lskip_rest', 'lskip_apply', 'lfo_rest'}
+        guards = {a: g for a, g, _, _ in FIX.STABILITY}
+        registry = json.loads(EVENTS.read_text(encoding='utf-8'))
+        reserved = [(int(e['site'], 16), e['length']) for e in registry['events'] + registry.get('owned', [])
+                    if e.get('site')]
+        reserved += [(a, n) for a, n, *_ in FIX.SITES]
+        reserved += [(a, 4 if op == 'ptr' else 6) for a, _, op, _ in FIX.STABILITY]
+        stock_at = lambda a, n: a.to_bytes(4, 'big') + bytes(n - 4)
+        sites = FIX.stability_sites(stock_at, lambda data: guards[int.from_bytes(data[:4], 'big')])
+        timing = [s for s in sites if s.get('target') in targets]
+        self.assertEqual({s['target'] for s in timing}, targets)
+        for site in timing:
+            addr = int(site['addr'], 16)
+            self.assertEqual((addr % 2, site['op'], len(bytes.fromhex(site['stock']))), (0, 'jmp', 6))
+            self.assertEqual(sum(a < addr + 6 and addr < a + n for a, n in reserved), 1, hex(addr))
+            with self.assertRaisesRegex(ValueError, hex(addr)):
+                FIX.stability_sites(stock_at, lambda data: '' if data == stock_at(addr, 6)
+                                    else guards[int.from_bytes(data[:4], 'big')])
+
     def test_direct_jump_kyoti_keeps_its_splice(self):
         """Its Plays-Free fix splices 0x4009b6f2..0x4009b703; the base's entry is the next instruction after the store
         that splice feeds, so the module's package still finds stock bytes there."""
@@ -133,6 +153,16 @@ class SourceTests(unittest.TestCase):
                 subprocess.run(['m68k-elf-objcopy', '-O', 'binary', '-j', '.text', str(elf), str(out)], check=True)
                 data = out.read_bytes()
                 self.assertEqual((len(data), hashlib.sha256(data).hexdigest()), (n, digest), copy)
+
+    @unittest.skipUnless(BINUTILS, 'no ColdFire binutils')
+    def test_lfo_rest_checks_the_dispatcher_only_on_event_bases(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            obj = Path(tmp) / 'rest.o'
+            for args in ([], ['--defsym', 'MW_LFO_DEPTH_ROW=264']):
+                subprocess.run(['m68k-elf-as', '-mcpu=54455', *args, str(FIXES / 'lfo_rest.s'), '-o', str(obj)],
+                               check=True)
+                symbols = subprocess.check_output(['m68k-elf-nm', '-u', str(obj)], text=True)
+                self.assertEqual('modwerk_runtime_event_row' in symbols, bool(args))
 
     @unittest.skipUnless(BINUTILS, 'no ColdFire binutils')
     def test_plays_free_assembles_for_the_base(self):

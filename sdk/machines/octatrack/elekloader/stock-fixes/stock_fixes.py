@@ -6,7 +6,8 @@ the owner's OS file and patches the site with a jmp or jsr to the base's own ent
 branch lands inside any of the first six sites (only on their first byte, where one does), checked on OS 1.40C."""
 
 SOURCES = ('pattern_led.s', 'part_reapply.s', 'trigless_locks.s', 'plays_free.s',
-           'cap.s', 'publish.s', 'timer.s', 'lforeload.s', 'browser.s')
+           'cap.s', 'publish.s', 'timer.s', 'lforeload.s', 'browser.s',
+           'advance.s', 'slide.s', 'lock_skip.s', 'lfo_rest.s')
 
 SITES = (
     # Empty-pattern LED (Zac-Kyoti, EMPTY_PATTERN_LED_FIX): the content test 0x4009a464 (pattern, bank).
@@ -36,6 +37,14 @@ def recipe_sites(stock_at, sha):
 # sambanks/octabam at 513012d. The seven moves keep the in-progress audio mask
 # in a1 until psf_publish. Every original branch target keeps its address.
 STABILITY = (
+    # Sample advance and slide rest (sambanks/octabam e56480b6).
+    (0x4000888a, 'dfd2a0564c053cbb75362e53724ad60461923c397659261ac6a649d35db26c0f', 'jmp', 'advance_fwd'),
+    (0x40008e60, 'dfd2a0564c053cbb75362e53724ad60461923c397659261ac6a649d35db26c0f', 'jmp', 'advance_rev'),
+    (0x4000cbfc, '1b94983d363987b20ae96a1daea6c58378324c795e57da4658bcc4cfbb2199fa', 'jmp', 'sl_entry'),
+    # Lock skip and LFO rest (1eb9a511). Keep Modwerk's depth callback and store hook intact.
+    (0x4000c52e, '4735bba634ecb62a61e01065b2b0ab8c4ee1b09b11decb61087fa67c61adb4af', 'jmp', 'lskip_rest'),
+    (0x4000c5a4, '77a26e4588f8aeaada89b4c7ae099b4c7bae87fb9bb665b8ec5c856f7bd5d31d', 'jmp', 'lskip_apply'),
+    (0x4000d014, '64fd13439665c5c2a3d74c167595627e15ecec18f0138ff2e01b49d90fe97e66', 'jmp', 'lfo_rest'),
     # Sample browser. Keep the two LEAs and JSR, replace only their absolute operands.
     (0x4006a59a, '1e35143789e655162c2073384f74e9f0ae53cfade6145575f1800b27c4849fd4', 'ptr', 'bpg_cat'),
     (0x4006a7e0, '723d6be36c4b79d70aefaca28cb685ee74461ac8e42937a664b21a15fc2509cf', 'ptr', 'bpg_join'),

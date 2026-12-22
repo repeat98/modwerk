@@ -134,6 +134,25 @@ class Decoder(unittest.TestCase):
         data += data[1000:5000] * 3
         self.assertEqual(hashlib.sha256(aplib.pack_section(data)).hexdigest(), PARITY)
 
+    def test_cost_stream_matches_browser_and_both_decoders(self):
+        data = (b'ABCD' * 64 + b'ACDDC' + bytes(range(256))) * 4
+        stream = run_pack.pack_run_section(data)
+        self.assertLess(len(stream), len(aplib.pack_section(data, lazy=True)))
+        self.assertEqual(hashlib.sha256(stream).hexdigest(),
+                         '18a1ec5957209010d48c7b5be07baa265d0382a0119a7af893f2802b9a2bd7f3')
+        self.assertEqual(decode(stream, len(data)), data)
+        self.assertEqual(elz.depack_section(stream), data)
+
+    def test_cost_stream_boundaries(self):
+        rng = random.Random(113)
+        for size in (0, 4, 64, 2048, 3328, 3329, 65536, 65537):
+            prefix = rng.randbytes(size)
+            data = prefix + prefix[:512]
+            data += bytes(-len(data) % 4)
+            stream = run_pack.pack_run_section(data)
+            self.assertEqual(decode(stream, len(data)), data)
+            self.assertEqual(elz.depack_section(stream), data)
+
     def test_lazy_stream_matches_the_browser_and_boot_decoder(self):
         # One byte ahead gives a longer match. The repeat is behind 79 shorter
         # matches, then a long run of zeros exercises overlapping references.
