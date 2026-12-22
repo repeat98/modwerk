@@ -381,6 +381,12 @@ unsigned modwerk_machine_unsounding(void)
 #ifdef __m68k__
 #pragma GCC pop_options
 #endif
+/* A pick, a refusal's box, the brake's list and the twice-a-second map on the UI task: built for size, for the flash slot. */
+#ifdef __m68k__
+#define UI_SIZE __attribute__((optimize("Os")))
+#else
+#define UI_SIZE
+#endif
 /* status.c's stock reserve: what the current Part's module machines cost but track `skip` (8: none), each track by its
  * `each` and the first of a machine by its `first` too, the first less `net` (the sample its track would otherwise
  * play), never below 0. A further one is charged whole: on a trigging track its trig starts cost about what the sample's
@@ -425,19 +431,23 @@ uint32_t modwerk_machine_frame_booked_but(unsigned silent, uint32_t net) { retur
  * books there (its first, then each, less `net` a track), what those tracks would still cost silent, and its label; how
  * many. `part`: another Part than the one in use (0), as a queued pattern names it. */
 static unsigned cpu_bill(const Machine *const *m, unsigned n, const Part *part, unsigned skip, uint8_t *over, const Machine **owners);
-unsigned modwerk_machine_part_machines(const volatile uint8_t *part, uint8_t tracks[8], uint32_t cost[8], uint32_t silent[8], const char *label[8], uint32_t net)
+static uint32_t table_price[8]; /* for the frame guard: each track's first << 16 | each, on the Part in use; 0 without a machine */
+UI_SIZE unsigned modwerk_machine_part_machines(const volatile uint8_t *part, uint8_t tracks[8], uint32_t cost[8], uint32_t silent[8], const char *label[8], uint32_t net)
 {
     if (!valid_bank()) return 0;
     const Machine *m[ROWS - 5u], *seen[8], *who = 0; unsigned n = machines(m), k = 0;
     uint8_t over = mw_cpu_refused;
+    int now = !part;
     if (part) cpu_bill(m, n, part, 8u, &over, 0); else part = current_part();
     for (unsigned t = 0; t < 8u; ++t) {
-        if (!owner(m, n, part, t, &who) || !who) continue;
+        if (!owner(m, n, part, t, &who)) who = 0;
+        uint32_t c = who ? frame_cost(who, 1, 0) : 0u, each = who ? frame_cost(who, 0, 0) : 0u;
+        if (now) table_price[t] = c << 16 | each;
+        if (!who) continue;
         unsigned j = 0;
         while (j < k && seen[j] != who) ++j;
         if (j == k) seen[k] = who, tracks[k] = 0, cost[k] = 0, silent[k] = 0, label[k] = who->label, ++k;
-        uint32_t c = frame_cost(who, !tracks[j], 0);
-        c = tracks[j] ? c : c > net ? c - net : 0u;
+        c = tracks[j] ? each : c > net ? c - net : 0u;
         if (over >> t & 1u) c = paused_cost(who, c); /* past the Part budget: silent already, nothing to save */
         cost[j] += c, silent[j] += paused_cost(who, c), tracks[j] = (uint8_t)(tracks[j] | 1u << t);
     }
@@ -472,7 +482,7 @@ volatile uint32_t mw_cpu_line_refusals, mw_cpu_pick_label, mw_cpu_pick_why;
 volatile uint32_t mw_cpu_pick_fig[3];
 int modwerk_machine_stopped(void); /* runtime.c */
 static void cpu_refuse(unsigned track, const Machine *who, unsigned booked);
-static void cpu_refuse(unsigned track, const Machine *who, unsigned booked)
+UI_SIZE static void cpu_refuse(unsigned track, const Machine *who, unsigned booked)
 {
     mw_cpu_refusals = mw_cpu_refusals + 1u, mw_cpu_refusal_tracks |= 1u << track, ++mw_cpu_track_refusals[track];
     mw_cpu_pick_label = modwerk_label4(who->label), mw_cpu_pick_why = 1u << 16 | track << 8 | 4u;
@@ -920,7 +930,7 @@ extern volatile uint32_t modwerk_machine_assigned; /* controller_board.c: it rea
 #else
 volatile uint32_t modwerk_machine_assigned; /* no controller_board.c in this base (it comes with --resident-stock-hooks) */
 #endif
-unsigned mw_assign(Part *part, unsigned track, unsigned row)
+UI_SIZE unsigned mw_assign(Part *part, unsigned track, unsigned row)
 {
     modwerk_machine_assigned = modwerk_machine_assigned + 1u;
     if (!valid_bank() || track >= 8) return row < 5 ? row : 1;
@@ -1364,12 +1374,14 @@ static int32_t credit;
 static uint32_t late, cost[16], after[16], end_at[16], timed; /* [track], then a track's second render [8 + track] */
 static uint32_t start_cost[16], start_after[16]; /* each render's cost, and the work after it, in the last frame a note started (the ceiling) */
 /* On a tight pattern (status.c's mw_tight) a step's stock load is read by its width, the tracks that start a voice in the
- * frame: [width] the work after each render in the last such frame, and each render's cost in the last frame its own
- * track started. Of this pattern only, and never decayed by a narrower step: with fifteen light steps between, the one
- * heavy step of a bar was judged by theirs and ran at 128.9 % every bar (host model). */
-static uint16_t wide_after[9][16], own_cost[16];
+ * frame: [width] the most work after each render in such a frame, and each render's most cost in a frame its own track
+ * started. Of this pattern only, and never lowered while it stays: with fifteen lighter steps between, narrower ones or as
+ * wide, the one heavy step of a bar was judged by theirs and ran at 129 to 130 % every bar (host model). */
+static uint32_t wide_after[9][16], own_cost[16];
 static uint16_t widths; /* those timed since the pattern came (bit w) */
 static uint8_t stepping, step_width; static uint32_t step_pattern;
+static const void *owing; static uint32_t owed; /* the machine whose notes start in this frame, and what the table says they still take */
+static uint32_t missed; /* what the renders the ceiling dropped in this frame last took */
 static uint16_t skipped[16];
 static uint32_t before;            /* the renders the last frame made (bit k), skipped or not */
 static uint8_t place[16], next[16], made; /* a render's place in the last frame's order, and in this frame's so far */
@@ -1429,12 +1441,6 @@ static uint32_t entered_late;
  * stall trace is stamped later in the frame (dl_frame), so the two can differ by tens of µs. */
 volatile uint16_t mw_late_ring[8];
 volatile uint32_t mw_late_count;
-static uint16_t eased(uint32_t now, uint32_t last) /* a rise at once, a fall by an eighth */
-{
-    last -= last >> 3;
-    if (now < last) now = last;
-    return (uint16_t)(now < 0xffffu ? now : 0xffffu);
-}
 static void steps_forget(void)
 {
     widths = 0;
@@ -1485,7 +1491,7 @@ void mw_frame_exit(void)
 {
     uint32_t now = DTCN3, d = now - mw_frame_t0, due = d + late;
     if (d > mw_frame_max) mw_frame_max = d;
-    if (d > mw_frame_window) mw_frame_window = d;
+    if (d + missed > mw_frame_window) mw_frame_window = d + missed; /* the frame it would have been: status.c's brake must see it */
     mw_frame_last = d;
     late = due > FRAME ? due - FRAME : 0;
     if (late > BRAKE_LATE && !mw_frame_brake) mw_frame_brake = 1, mw_frame_brakes = mw_frame_brakes + 1u;
@@ -1498,11 +1504,14 @@ void mw_frame_exit(void)
         if (starting) { uint32_t a = after[k], fall = start_after[k] - (start_after[k] >> 3); start_after[k] = a > fall ? a : fall; }
     }
     if (timed && stepping) {
-        uint16_t *w = wide_after[step_width];
-        for (unsigned k = 0; k < 16u; ++k) w[k] = eased(timed >> k & 1u ? after[k] : 0u, widths >> step_width & 1u ? w[k] : 0u);
+        uint32_t *w = wide_after[step_width];
+        for (unsigned k = 0; k < 16u; ++k) {
+            uint32_t a = timed >> k & 1u ? after[k] : 0u;
+            if (a > w[k] || !(widths >> step_width & 1u)) w[k] = a;
+        }
         widths |= (uint16_t)(1u << step_width);
     }
-    before = timed, timed = 0, made = 0, stepping = 0;
+    before = timed, timed = 0, made = 0, stepping = 0, missed = 0;
     start_prev = starting, starting = 0;
     frame_seen = 0;
 }
@@ -1526,27 +1535,37 @@ static unsigned dearer_later(unsigned k, uint32_t over)
 #define FRAME_CEILING (FRAME + 10560u) /* + 80 µs: 443 µs, 122 % */
 extern volatile uint32_t mw_tight; /* status.c */
 #define EVENTS 0x46104d0cu /* the frame builder's byte a track, written for all eight before the first renders: bit 4, a voice starts */
-/* The dearest machine's cost when the pattern that plays is tight, else 0. */
+/* What a USB stream stretches the frame by, in percent, when the pattern that plays is tight, else 0. */
 static uint32_t tight(void)
 {
     uint32_t h = mw_tight, id = (uint32_t)U8(PLAYING) * 16u + U8(PLAYING + 1u);
-    return ((h & 0xff0000u && h >> 24 == id ? h >> 16 & 0xffu : 0u) | (h & 0xffu && (h >> 8 & 0xffu) == id ? h & 0xffu : 0u)) * (FRAME / 500u);
+    return h & 0xff0000u && h >> 24 == id ? h >> 16 & 0xffu : (h >> 8 & 0xffu) == id ? h & 0xffu : 0u;
 }
 /* The first guarded render of a frame: its voice starts, those of the tracks before it from their START. */
 static void step_read(void)
 {
-    stepping = 0, step_width = 0;
+    stepping = 0, step_width = 0, owing = 0, owed = 0;
     if (!tight()) return;
     stepping = starting;
     for (unsigned t = 0; t < 8u; ++t) stepping |= (uint8_t)((U8(EVENTS + t) >> 4 & 1u) << t);
     for (unsigned s = stepping; s; s &= s - 1u) ++step_width;
+}
+/* What the table says the machine's note starts in this frame still take, this render's among them: its first, an each for
+ * every further track, less what they took so far. So a second track, or a track's second render, is not taken for the
+ * whole machine again. Two machines in turn each count from their first: the safe side. */
+static uint32_t still_owed(unsigned track, unsigned k)
+{
+    uint32_t p = table_price[track], unit = tight() * (FRAME / 1000u) / 100u; /* 1 per mille, stretched */
+    if (looked[track].who != owing) owing = looked[track].who, owed = (p >> 16) * unit;
+    else if (k < 8u) owed += (p & 0xffffu) * unit;
+    return owed;
 }
 /* f, or `instead` when f would overdraw the frame (`share`) or end it past the ceiling. */
 static int guarded_as(Render *f, Render *instead, unsigned track, unsigned ping, unsigned start, unsigned end, int share)
 {
     if (track >= 8u) return f(track, ping, start, end);
     unsigned k = track + 8u * (timed >> track & 1u);
-    uint32_t at = DTCN3, ends = at - mw_frame_t0 + cost[k] + after[k]; int r;
+    uint32_t at = DTCN3, own = cost[k], rest = after[k], ends = at - mw_frame_t0 + own + rest; int r;
     int32_t over = (int32_t)ends - credit - (int32_t)mw_frame_share;
     /* A note start costs a render far more than its steady frames (FM Synth on T8: 90 and 80 µs at C01's step 1, a few
      * µs between, owner's MKII, 22 November 2026), and the stock starts after it in the frame cost more too. A step's
@@ -1557,25 +1576,33 @@ static int guarded_as(Render *f, Render *instead, unsigned track, unsigned ping,
      * its track (guard_forget). shortcut: the first step since boot, and since then, has no figure yet and runs on the
      * steady costs. */
     unsigned starts = (starting | start_prev) != 0;
-    uint32_t peak = starts ? at - mw_frame_t0 + (start_cost[k] > cost[k] ? start_cost[k] : cost[k]) + (start_after[k] > after[k] ? start_after[k] : after[k]) : ends;
+    if (starts && start_cost[k] > own) own = start_cost[k];
+    if (starts && start_after[k] > rest) rest = start_after[k];
     /* On a tight pattern a step wider than any timed since it came runs without its module renders, once, and is timed: a
      * machine loses one frame, 0.36 ms, of that step, and nothing goes silent. From then on a render that starts a note is
-     * judged by the work after it in the narrowest step timed at least as wide, and by its own last start, or the dearest
-     * machine's figure from the table while it has none. shortcut: width alone tells steps apart, not which tracks or
-     * locks; tell the tracks apart if a trace shows an overrun at an equal width. */
+     * judged by the most work after it in the narrowest step timed at least as wide, and by its own dearest start, or what
+     * the table still expects (still_owed) while it has none. A render dropped for that guess counts in the frame's reading
+     * only as it last ran: the guess once stood there as a frame seen, and silenced machines that fit for 32 s.
+     * shortcut: width alone tells steps apart, so a lighter one as wide as the heaviest may lose its frame too; key the
+     * figures by the tracks that start if a unit run counts too many guard skips. */
     if (!timed) step_read();
     unsigned unread = 0;
+    uint32_t guess = 0;
     if (stepping) {
         unsigned w = step_width;
         while (w < 9u && !(widths >> w & 1u)) ++w;
-        uint32_t own = stepping >> track & 1u ? own_cost[k] ? own_cost[k] : k < 8u ? tight() : 0u : 0u;
-        if (w > 8u) unread = 1;
-        else peak = at - mw_frame_t0 + (own > cost[k] ? own : cost[k]) + wide_after[w][k];
+        unread = w > 8u, own = cost[k], rest = unread ? 0u : wide_after[w][k];
+        if (stepping >> track & 1u) {
+            uint32_t due = still_owed(track, k);
+            if (own_cost[k] > own) own = own_cost[k];
+            if (!own_cost[k] && due > own) guess = due - own;
+        }
     }
-    int ceiling = unread || (peak + entered_late > FRAME_CEILING && !dearer_later(k, peak + entered_late - FRAME_CEILING));
+    uint32_t peak = at - mw_frame_t0 + own + guess + rest + entered_late;
+    int ceiling = unread || (peak > FRAME_CEILING && !dearer_later(k, peak - FRAME_CEILING));
     if (ceiling || (share && over > 0 && !dearer_later(k, (uint32_t)over) && skipped[k] < PROBE && ++skipped[k] < PROBE)) {
         if (ceiling && skipped[k] < 0xffffu) ++skipped[k]; /* timed afresh when it runs again */
-        if (ceiling && !unread && peak > mw_frame_window) mw_frame_window = peak; /* the frame it would have been: status.c's brake must see it */
+        if (ceiling) missed += own;
         mw_frame_sheds = mw_frame_sheds + 1u, mw_frame_shed_tracks |= 1u << track;
         r = instead(track, ping, start, end);
     } else {
@@ -1587,7 +1614,10 @@ static int guarded_as(Render *f, Render *instead, unsigned track, unsigned ping,
         if (starting) start_cost[k] = c > start_cost[k] - (start_cost[k] >> 3) ? c : start_cost[k] - (start_cost[k] >> 3);
         else if (starts && c > start_cost[k]) start_cost[k] = c; /* the frame after a step's: only a dearer one counts */
         if (c > mw_frame_cost_max[k]) mw_frame_cost_max[k] = c;
-        if (stepping >> track & 1u) own_cost[k] = eased(c, own_cost[k]);
+        if (stepping >> track & 1u) {
+            if (c > own_cost[k]) own_cost[k] = c;
+            owed -= c < owed ? c : owed;
+        }
     }
     end_at[k] = DTCN3, timed |= 1u << k, next[k] = made++;
     return r;
@@ -1851,7 +1881,7 @@ static uint32_t mc_epoch, mc_refreshes;
 static uint8_t mc_epoch_seen, mc_stale = 1;
 /* status.c's tick, twice a second (the UI task): the map's check, a newly installed set's machines, and the absent
  * entries, worked out again every two seconds or at once after a change. */
-void modwerk_machine_map_refresh(void)
+UI_SIZE void modwerk_machine_map_refresh(void)
 {
     if (!(++mc_refreshes & 7u) || MCMAP->magic != MC_MAGIC) mc_valid(); /* the whole check every four seconds */
     uint32_t epoch = modwerk_runtime_owner_epoch();

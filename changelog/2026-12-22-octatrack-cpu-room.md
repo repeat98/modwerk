@@ -2,4 +2,4 @@
 - When playing the pattern would likely make room, CPU FULL now says PLAY 5 SEC FIRST. Patterns in a fast chain count too, and a muted track no longer keeps a pattern from being measured.
 - A pattern the unit has heard is known when you return to it: a machine that fits plays from the first step, one that does not is silent before it can make the audio drop. On the first visit to an eight-track pattern a heavy machine may wait about four seconds; on a six- or seven-track one the first busy step may start a hair late.
 - One long moment silences a machine for four seconds at most, and the box asks you to remove a module only where that helps.
-- STATUS shows CPU PEAK, the busiest moment, which decides what still fits. The site shows the CPU average.
+- STATUS shows CPU PEAK, the busiest moment, which decides what still fits. An effect's page now shows what a pick is charged, with its average beside it. While USB Audio streams, light effects still go in, up to 4 % in all.

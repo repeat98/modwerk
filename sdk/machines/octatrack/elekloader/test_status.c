@@ -376,7 +376,9 @@ static void box_off(void) { for (unsigned i = 0; i < 180u; ++i) memory_tick(); }
 static void pattern(unsigned id, unsigned busiest, unsigned tracks) { test_pattern = id, test_busiest = busiest, test_tracks = tracks; }
 static uint32_t stock_now(void) { return stock_reserve(0); }
 static const struct played *kept_now(void) { return played_find(test_pattern, test_part, shape_now()); } /* the playing pattern's figures */
-static uint32_t brake_now(void) { int m; return brake_stock(test_busiest, test_tracks, test_pattern, test_part, &m); }
+static uint32_t brake_now(void) { int m; uint32_t w; return brake_stock(test_busiest, test_tracks, test_pattern, test_part, &m, &w); }
+/* The pattern the guard holds as tight (1 the queued one), 0 none. */
+static unsigned tight_id(unsigned p) { uint32_t h = mw_tight >> (p ? 0u : 16u) & 0xffffu; return h & 0xffu ? h >> 8 : 0u; }
 static void check_admission(void)
 {
     uint32_t at = ticks; fx_set f[2]; uint16_t ids[2];
@@ -460,9 +462,9 @@ static void check_admission(void)
     /* The brake knows a pattern on every return, and queued, by the Part it plays; another Part's reading only raises it.
      * (Both measured as fitting, a chain of four-second patterns kept their machine silent; one read at 112.8 was judged by
      * the ladder's 109 on each return, and its first step ran at 128.9 %.) */
-    { int m; CHECK(brake_stock(8u, 8u, 69u, 0, &m) == 1020u && m); CHECK(brake_stock(8u, 8u, 69u, 1, &m) == 1128u && !m);
+    { int m; uint32_t w; CHECK(brake_stock(8u, 8u, 69u, 0, &m, &w) == 1020u && m); CHECK(brake_stock(8u, 8u, 69u, 1, &m, &w) == 1128u && !m);
       pattern(73u, 8u, 8u), read_as(1128u, 10u), pattern(68u, 1u, 1u), read_as(600u, 10u);
-      CHECK(brake_stock(8u, 8u, 73u, 0, &m) == 1128u && m); CHECK(brake_stock(8u, 8u, 73u, 1, &m) == 1128u && m);
+      CHECK(brake_stock(8u, 8u, 73u, 0, &m, &w) == 1128u && m); CHECK(brake_stock(8u, 8u, 73u, 1, &m, &w) == 1128u && m);
       test_queued = 73u, test_queued_busiest = 8u, test_machines_booked = 161u, test_machines_paused = 22u, booked_seen = 161u;
       CHECK(modwerk_status_hush(f, ids) == (73u << 8 | 2u)); test_queued = 69u; CHECK(!modwerk_status_hush(f, ids)); /* 102 + 16.1 */
       test_queued = 0xffffu, test_machines_booked = test_machines_paused = 0, booked_seen = 0; }
@@ -506,17 +508,39 @@ static void check_admission(void)
       memset(modwerk_test_live_fx, 0, 16), memset(&modwerk_test_costs, 0, sizeof modwerk_test_costs); }
     /* A tight pattern, for the frame guard: machines play on though a step may end past 122. Six tracks nobody measured
      * (98.5) with SYNTIZ (16.1, 9.1 of it past the sample it replaces): 102.3 at the heaviest known and 13.6 with it, 115.9,
-     * is none; Amiga's 23 is, and plays on. Known to fit, no longer; and known, FM Synth on 112.8, always. */
+     * is none; Amiga's 23 is, and plays on. Played through and known to fit, no longer; and known, FM Synth on 112.8, always. */
     test_queued = 0xffffu, pattern(86u, 6u, 6u), test_machines_booked = 91u;
-    CHECK(!modwerk_status_hush(f, ids) && !mw_tight);
+    CHECK(!modwerk_status_hush(f, ids) && !tight_id(0));
     test_machines_booked = 230u;
-    CHECK(!modwerk_status_hush(f, ids) && mw_tight == (86u << 8 | 115u) << 16);
-    test_queued = 87u, test_queued_busiest = 6u; CHECK(!modwerk_status_hush(f, ids) && (mw_tight & 0xffffu) == (87u << 8 | 115u));
+    CHECK(!modwerk_status_hush(f, ids) && tight_id(0) == 86u && !tight_id(1));
+    CHECK(mw_tight == (86u << 8 | 100u) << 16); modwerk_test_streams = 1u; (void)modwerk_status_hush(f, ids);
+    CHECK((mw_tight >> 16 & 0xffu) == 165u); modwerk_test_streams = 0;      /* what a stream makes of the table's figures */
+    test_queued = 87u, test_queued_busiest = 6u; CHECK(!modwerk_status_hush(f, ids) && tight_id(1) == 87u);
     test_queued = 0xffffu, booked_seen = 230u, read_as(1000u, 10u);
-    CHECK(!modwerk_status_hush(f, ids) && !mw_tight);
+    CHECK(!modwerk_status_hush(f, ids) && tight_id(0) == 86u);            /* known, but a long pattern's last step may be to come */
+    read_as(1000u, PLAYED_THROUGH); CHECK(!modwerk_status_hush(f, ids) && !tight_id(0));
     pattern(88u, 8u, 8u), test_machines_booked = 174u, test_machines_paused = 142u, booked_seen = 174u, read_as(1302u, 10u);
-    CHECK(modwerk_status_hush(f, ids) && !mw_tight);                      /* it saves 3.2 here: silent, so nothing left to hold */
-    test_machines_paused = 174u; CHECK(!modwerk_status_hush(f, ids) && mw_tight == (88u << 8 | 87u) << 16);
+    CHECK(modwerk_status_hush(f, ids));                                   /* it saves 3.2 here: silent */
+    test_machines_paused = 174u; CHECK(!modwerk_status_hush(f, ids) && tight_id(0) == 88u);
+    /* 64 steps at 120 BPM (16 readings a pass), 79.4 but for the last step, 112.8, with SYNTIZ (net 9.1 on the ladder, 16.1
+     * on a reading): known after four seconds, it was no longer tight and the last step ran at 128.9 % on every pass. Now
+     * SYNTIZ is silent there or the guard holds the step, on every pass, also after two minutes; and once a heavy
+     * step has been read, the pattern stays tight. */
+    pattern(89u, 8u, 8u), test_machines_booked = 161u, test_machines_paused = 22u, booked_seen = 161u;
+    for (unsigned pass = 0; pass < 30u; ++pass)
+        for (unsigned n = 0; n < 16u; ++n) {
+            unsigned hushed = modwerk_status_hush(f, ids) != 0, last = n == 15u;
+            if (last) CHECK(hushed || tight_id(0) == 89u);
+            test_silent = hushed ? 2u : 0u;
+            if (last && !hushed) ++mw_frame_sheds;                        /* the guard's: read as it would have been */
+            read_as((last ? 1128u : 794u) + (hushed ? 22u : 161u), 1u);
+        }
+    CHECK(kept_now()->peak == 1128u);
+    /* A frame that did run past the ceiling twice within 32 s silences for 32 s, not for four seconds each time. */
+    test_silent = 0, pattern(90u, 6u, 6u), read_as(1050u, 20u), read_as(1260u, 1u), read_as(1050u, 12u);
+    CHECK(!modwerk_status_hush(f, ids)); read_as(1260u, 1u);
+    for (unsigned n = 0; n < PLAYED_HOLD; ++n) { CHECK(modwerk_status_hush(f, ids)); test_silent = 2u, read_as(911u, 1u); }
+    test_silent = 0;
     test_machines_booked = test_machines_paused = 0, booked_seen = 0;
     /* The queued pattern, with its own Part: two Amigas there (31 net 7), none here. Its tracks are silent from its first frame. */
     { static const uint8_t other[16] = {0};
@@ -535,6 +559,16 @@ static void check_admission(void)
     CHECK(!modwerk_status_pick_busy(12, 0, "Lite", 90u, 91u, 0) && !modwerk_status_pick_busy(12, 0, "Same", 90u, 90u, 0));
     CHECK(modwerk_status_pick_busy(12, 0, "Heavy", 91u, 90u, 0)); box_off();
     CHECK(modwerk_status_pick_busy(1, 1, "CX OSC", 90u, 91u, 0)); box_off();
+    /* A light effect on the busiest pattern read, 112.8: against the ceiling that reading needs no margin, so Midiverb goes on
+     * until the frame would pass 122 by the table (four: 120.8), not after two. The line keeps it. */
+    pattern(91u, 8u, 8u), read_as(1128u, 20u);
+    for (unsigned n = 0; n < 5u; ++n) {
+        CHECK(modwerk_status_pick_busy(12, 0, "Midiverb", 20u, 0, 0) == (n == 4u));
+        if (n < 4u) test_rest += 20u, read_as(1128u + test_rest, 1u);
+    }
+    CHECK((mw_cpu_pick_fig[1] & 0xffffu) == HUSH_CEILING); box_off();
+    { static const uint8_t none[16] = {0}; CHECK(mw_part_frame_busy(none, 20u, 0, 0)); test_rest -= 20u, read_as(1188u, 80u); CHECK(!mw_part_frame_busy(none, 20u, 0, 0)); }
+    test_rest = 0;
     /* The first estimate against every recorded stock pattern (busiest step, tracks that trig, whether any track had a
      * sample, longest frame): never below what it read. Delays with LFOs and locks (110.6, 112.8) pass the ladder's 109
      * itself, as they did: the ladder is unchanged, and a reading above it now counts. */
@@ -1210,14 +1244,21 @@ int main(void)
         modwerk_test_streams = 0;
         CHECK(!modwerk_status_hush(f, ids));                                          /* the stream ended: 83 % */
         test_machines_booked = 0, transport_stopped = 1, hush_playing = 0; }
-      /* near-free (E-Verb's further instance, 1.8) beside the stream: up to the ceiling as it stands, 122, not stretched
-       * with it to 201. Six of them once took a frame to 181 %. A paste the same. */
-      modwerk_test_streams = 1u;
-      mw_stock_reserve = 700u; CHECK(!modwerk_status_pick_busy(12, 0, "E-Verb", 18u, 0, 0));  /* 115.5 + 2.9 */
-      { static const uint8_t none[16] = {0}; CHECK(!mw_part_frame_busy(none, 18u, 0, 0));
-        mw_stock_reserve = 760u; CHECK(mw_part_frame_busy(none, 18u, 0, 0)); }
-      CHECK(modwerk_status_pick_busy(12, 0, "E-Verb", 18u, 0, 0) && refused_busy == WHY_USB);  /* 125.4 + 2.9 */
-      for (unsigned i = 0; i < 180u; ++i) memory_tick();
+      /* Light effects beside the stream (Midiverb, 2.0): stock alone, stretched, passes 122 on a medium pattern, so two go
+       * in, the Part's first 4 %, and a third is refused for the stream. Six of them once took a frame to 181 %. Under 122
+       * they go on; a paste the same. The box names the stream though the pick is judged by 122, not by the line. */
+      { uint8_t t[12] = {0, 0, 0, 0x78, 0, 20, 0, 0, 0, 0, 0, 0}; static uint8_t set[16]; map_module[27] = 0x78u, modwerk_machine_frame_costs(t, 1);
+        memset(set, 0, sizeof set), modwerk_test_streams = 1u, mw_stock_reserve = 834u;               /* 137.6 stretched */
+        for (unsigned n = 0; n < 3u; ++n) {
+            set[8u + n] = 27u; CHECK(mw_part_frame_busy(set, 0, 0, 0) == (n == 2u));
+            CHECK(modwerk_status_pick_busy(8u + n, 0, "Midiverb", 20u, 0, 0) == (n == 2u));
+            if (n < 2u) modwerk_test_live_fx[8u + n] = 27u;
+        }
+        CHECK(refused_busy == WHY_USB); for (unsigned i = 0; i < 180u; ++i) memory_tick();
+        mw_stock_reserve = 1100u; CHECK(modwerk_status_pick_busy(10, 0, "Midiverb", 20u, 0, 0) && refused_busy == WHY_USB); /* 116 without it: past the line, not 122 */
+        for (unsigned i = 0; i < 180u; ++i) memory_tick();
+        mw_stock_reserve = 660u; CHECK(!modwerk_status_pick_busy(10, 0, "Midiverb", 20u, 0, 0));       /* 118.8 with all three */
+        memset(modwerk_test_live_fx, 0, 16), map_module[27] = 0, memset(&modwerk_test_costs, 0, sizeof modwerk_test_costs); }
       /* four seconds played while streaming: kept as without it, so the room comes back when it ends */
       mw_stock_reserve = 0, transport_stopped = 0, play_readings = 0, modwerk_test_streams = 1u;
       for (unsigned i = 0; i < 8u; ++i) frame_recent[i] = 825u;
