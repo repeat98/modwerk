@@ -8,8 +8,8 @@ earlier unit results; the [published 0.3.0 source](upstream/miniverb-0.3.0.asm)
 is the reference here.
 
 **Not done:** nobody has listened to it. Not tested on an MKI, across a power
-cycle or with a saved project loaded back. The full test procedure has
-not been run on this version.
+cycle or with a saved project loaded back. The test procedure ran
+without the unit; its unit steps were run one by one, below.
 
 ## What changed
 
@@ -177,3 +177,23 @@ the unit every rollback worked.
 | Switch MIX and SEND while playing | The send ramp now runs ahead of the reverb | MODE moving with the other controls, against 0.3.0 | pass |
 | Three on a core | Room for the third is the point of the release | All eight tracks picked on the MKII | pass: six run, T4 and T8 refused |
 | Part, project, reboot, locks and scenes by ear | Needs a unit and a listener | 12 Part switches only | not run |
+
+## Test procedure: miniverb 0.3.1-experimental, 22 December 2026
+
+`npm run test:procedure -- miniverb --published --no-unit --no-emulator`
+
+Package `80a9524f…`, 11 s. Steps 1 to 4 ran in this command; the unit steps were
+run one by one with the same tools, on the unit named above.
+
+| # | Step | Result |
+| --- | --- | --- |
+| 1 | Software checks (`module:doctor`) | passed |
+| 2 | Beside every other module (`modules:compat`) | passed |
+| 3 | Name the build | passed: `80a9524f` |
+| 4 | DSP cost model (`cycle-scan.mjs check`) | passed |
+| 5 | Emulator rehearsal | not run: left out with `--no-emulator` |
+| 6, 7, 10 | Read the unit, scripted pass, put back (`device:test`) | passed: T1-T3 and T5-T7 admitted, T4 and T8 refused for memory; 12 of 12 Part switches |
+| 8 | Soak | passed, but shortened to 60 s by the owner and without pattern changes |
+| 9 | Cost on the unit (`device:price`) | passed: +1.5 points on the longest frame, 0 dropped renders, 0 stalls |
+| 11 | Agent by hand | not run: Keep, a power cycle and recall of saved projects |
+| 12 | Submitter's own stage | not run: the owner approved the release without listening |
