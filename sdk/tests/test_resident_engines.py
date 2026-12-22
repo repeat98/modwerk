@@ -76,7 +76,7 @@ def read(name, path):
     return module
 
 
-AMIGA = 16  # Its package's engine always returns to the chain; its placement is proven when it is built (amiga_package).
+AT_BUILD = 16 | 32 | 64  # Amiga, FM Synth, CX OSC: hook_engines.py proves their engines' placement when it builds their packages.
 CONT = {'A': 0x426, 'B': 0x221}  # Analog BD's site's exit per payload (dsp-sites.json)
 
 
@@ -202,7 +202,7 @@ class ResidentEngines(unittest.TestCase):
         cls.ab = hook_engines.analog_engine(cls.ob.root, cls.work.name, cls.packages.assemble)
         for tag in 'AB':
             for feature in resident_dsp.FEATURES:
-                if feature & resident_dsp.ALLOWED[tag] and feature != AMIGA:
+                if feature & resident_dsp.ALLOWED[tag] and not feature & AT_BUILD:
                     cls.units[tag, feature] = cls.ab if feature & resident_dsp.PACKAGED else \
                         resident_dsp.engine_unit(cls.ob, tag, feature, cls.work.name, cls.packages.assemble)
 
@@ -287,7 +287,7 @@ class ResidentEngines(unittest.TestCase):
             r_words, r_labels, _ = receiver(resident, tag)
             d_words, d_labels, d_table = receiver(demand, tag)
             for feature in resident_dsp.FEATURES:
-                if not feature & allowed or feature == AMIGA:
+                if not feature & allowed or feature & AT_BUILD:
                     continue
                 unit = self.ab if feature & packaged else demand['engines'][feature]
                 n = len(unit['words'])
@@ -375,12 +375,12 @@ class ResidentEngines(unittest.TestCase):
 
     @unittest.skipUnless(all(p.is_file() for p in LIBS) and shutil.which('c++'), 'vendored dsp56300 build unavailable')
     def test_two_packaged_engines_share_a_chain_site(self):
-        """Site 5 hosting Analog BD and a second packaged member (made up here: feature 32, a small engine that sees
+        """Site 5 hosting Analog BD and a second packaged member (made up here: feature 128, a small engine that sees
         every call, as BlackPyramids' must, and renders only a record signed $3303). The receiver places and
         switches both; the chain calls them in the catalogue's order, a member that renders skips every later one and
         the stock source, a disabled member's call is skipped, a dormant site runs only the replay; every path leaves
         the system stack as it found it (an engine leaves through the trampoline, which drops the site's return)."""
-        loader, work, harness, member = resident_source.load_loader(), Path(self.work.name), self.harness(), 32
+        loader, work, harness, member = resident_source.load_loader(), Path(self.work.name), self.harness(), 128
         seen, mark = 0x6000, 0x6001  # the made-up member's X words: calls it saw, and its render mark
         with second_member(member):
             for tag in 'AB':
