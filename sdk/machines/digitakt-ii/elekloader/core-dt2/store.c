@@ -259,11 +259,25 @@ static void shadow_set(const void *addr, const uint8_t *bytes)
     copy(slot, bytes, AREA);
 }
 
+/* The performance's kit holds no module data: known to be none, so a copy or a save of it carries none too. */
+static void perform_empty(void)
+{
+    zero(perform, AREA);
+    perform[0] = MARK;
+    perform[1] = (uint8_t)(layout() >> 8);
+    perform[2] = (uint8_t)layout();
+}
+
+void core_perform_clear(void)
+{
+    perform_empty();
+    ++core_perform_changes;
+}
+
 static void shadow_drop(const void *addr)
 {
     if (is_perform(addr)) {
-        zero(perform, AREA);
-        ++core_perform_changes;
+        core_perform_clear();
         return;
     }
     for (unsigned int i = 0; i < SHADOWS; ++i)
@@ -286,10 +300,16 @@ int core_kit_performing(void)
     return pattern && *(const uint32_t *)(pattern + KIT_TAIL) == PERFORM_KIT;
 }
 
+/* The performance's area holds this layout's blocks. */
+static int perform_ours(void)
+{
+    return perform[0] == MARK && (uint16_t)(perform[1] << 8 | perform[2]) == layout();
+}
+
 /* A linked descriptor's block in the performance's area, 0 when that holds none. */
 static uint8_t *perform_block(const core_kitdata_t *data)
 {
-    if (perform[0] != MARK || (uint16_t)(perform[1] << 8 | perform[2]) != layout())
+    if (!perform_ours())
         return 0;
     uint32_t at = HEAD;
     for (const core_kitdata_t *const *d = core_kitdata; *d && (*d)->size <= AREA - at; ++d) {
@@ -312,6 +332,8 @@ int core_perform_load(const core_kitdata_t *data, uint8_t *block)
 
 void core_perform_save(const core_kitdata_t *data, const uint8_t *block)
 {
+    if (!perform_ours())
+        perform_empty();        /* none yet, or another layout's: start this one's */
     uint8_t *const to = perform_block(data);
     if (to)
         copy(to, block, data->size);

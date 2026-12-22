@@ -162,6 +162,30 @@ static void check_lofi2(void)
     CHECK(core_fx_insert[0] == LOFI2 && core_fx_setup[0][MODE_SLOT] == held);
 }
 
+/* An effect just picked starts mid-option too: its first detent, either way, keeps every short list's option. */
+static void check_picked(void)
+{
+    unsigned seen = 0;
+    available = (1u << (effect_count() - 1u)) - 1u;
+    for (unsigned id = 1; id < effect_count(); ++id) {
+        choose(0, 0);
+        choose(0, id);
+        if (core_fx_insert[0] != id) continue;
+        for (unsigned i = 0; i < SETUP_VALUES; ++i) {
+            const struct dt2_fx_value *v = setup_value(id, i);
+            const int steps = v && v->name ? (int)words_in(v) : 0;
+            if (steps < 3 || steps > 9 || !strcmp(v->label, "BANK")) continue;
+            at = v->label, ++seen;
+            const int was = option(core_fx_setup[0][i], steps);
+            CHECK(was == option(v->initial & 127u, steps));
+            for (int way = -1; way <= 1; way += 2)
+                CHECK(option(turned_to(v, core_fx_setup[0][i], way), steps) == was);
+        }
+    }
+    at = "effects just picked";
+    CHECK(seen > 3);
+}
+
 int main(void)
 {
     unsigned lists = 0;
@@ -181,6 +205,7 @@ int main(void)
     at = "the records";
     if (lists != 11) printf("%u short lists, not 11\n", lists), failed = 1;
     check_lofi2();
+    check_picked();
     if (!failed) puts("ok");
     return failed;
 }

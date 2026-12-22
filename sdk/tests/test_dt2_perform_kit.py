@@ -16,7 +16,8 @@ class PerformKit(unittest.TestCase):
             program = Path(tmp) / 'perform'
             build = subprocess.run(['cc', '-std=c11', '-O1', '-DMODWERK_HOST', '-Isdk/machines/digitakt-ii/include',
                                     'sdk/tests/dt2_perform_kit_host.c',
-                                    'sdk/machines/digitakt-ii/elekloader/core-dt2/store.c', '-o', program],
+                                    'sdk/machines/digitakt-ii/elekloader/core-dt2/store.c',
+                                    'sdk/machines/digitakt-ii/elekloader/modwerk/project-kitdata.c', '-o', program],
                                    cwd=APP, capture_output=True, text=True)
             self.assertEqual(build.returncode, 0, build.stderr)
             run = subprocess.run([program], capture_output=True, text=True)

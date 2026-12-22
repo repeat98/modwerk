@@ -46,6 +46,7 @@ int core_kit_on(void);
 int core_kit_performing(void);
 int core_perform_load(const core_kitdata_t *data, uint8_t *block);
 void core_perform_save(const core_kitdata_t *data, const uint8_t *block);
+void core_perform_clear(void); /* a replaced project's performance starts with none */
 extern volatile uint32_t core_perform_changes;
 /* Bytes a kit record holds for every module's kitdata block together. */
 uint32_t core_kitdata_room(void);

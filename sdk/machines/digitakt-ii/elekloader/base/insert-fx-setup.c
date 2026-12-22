@@ -400,12 +400,12 @@ static void follow_kit(void)
         perform_seen = changes;
         core_perform_load(&core_fx_kitdata, kit_blocks[PERFORM_BLOCK]);
     }
-    if (kit != live_kit && !reload && kit >= 0 && live_kit >= 0 && (performing || live_kit == PERFORM_BLOCK)
-        && same_block(kit, live_kit))
-        live_kit = kit;
     if (kit != live_kit || reload) {
+        const int was = live_kit;
+        const int keep = !reload && kit >= 0 && was >= 0 && (performing || was == PERFORM_BLOCK);
         reload = 0;
-        live_kit = kit;
+        live_kit = kit;                 /* before comparing: an edit made meanwhile is this kit's */
+        if (keep && same_block(kit, was)) return;
         core_fx_braked = 0, core_fx_send_braked = 0;
         unpack(kit);
 #ifdef MODWERK_FX_PACKAGES
@@ -1036,7 +1036,7 @@ static void choose(unsigned int track, unsigned int next)
     core_fx_braked = (uint16_t)braked;
     for (unsigned int i = 0; i < SETUP_VALUES; ++i) {
         const struct dt2_fx_value *v = setup_value(next, i);
-        core_fx_setup[track][i] = v ? (uint8_t)(v->initial & 127u) : 0u;
+        core_fx_setup[track][i] = initial_of(v);
     }
     core_fx_choice[track] = (uint8_t)next;
     /* Keep the frame clearing this track until the stock values are safe. */

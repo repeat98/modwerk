@@ -19,6 +19,7 @@
 void core_kitdata_save(uint8_t *record, const uint8_t *kit);
 void core_kitdata_load(uint8_t *kit, const uint8_t *record);
 void core_kit_copied(void *dst, const void *src);
+void core_project_clear_kitdata(void);
 
 static uint8_t kits[(PERFORM + 1u) * KIT], record[RECORD];
 static uint32_t pattern_object[0x140 / 4];
@@ -131,6 +132,51 @@ int main(void)
     core_kitdata_load(at(PERFORM), record);
     tick(1);
     CHECK(core_fx_send[2] == E_ALPHA && core_fx_send_values[2][0] == 81);
+
+    // A kit without the core's data (stock's, or another layout's) loaded into the performance: no module effects, and
+    // the ones picked then travel with it, saved or copied over a pattern's kit.
+    for (unsigned foreign = 0; foreign < 2; ++foreign) {
+        select_kit(0);
+        tick(1);
+        perform_on(0);
+        memset(record, 0, sizeof record);
+        if (foreign) core_kitdata_save(record, at(0)), record[PAD + 1] ^= 0x55;
+        core_kitdata_load(at(PERFORM), record);
+        tick(1);
+        CHECK(!core_fx_send[2] && !core_fx_insert[9]);
+        choose(9, E_BETA);
+        CHECK(choose_send(0, E_ALPHA));
+        tick(2);
+        memset(record, 0, sizeof record);
+        core_kitdata_save(record, at(PERFORM));
+        copy_kit(7, PERFORM);
+        perform_off(7);
+        CHECK(core_fx_send[0] == E_ALPHA && !core_fx_send[2] && core_fx_insert[9] == E_BETA);
+        core_kitdata_load(at(8), record);
+        CHECK(!memcmp(kit_blocks[8], kit_blocks[7], KIT_BYTES));
+    }
+    // The same kit copied untouched over one with module effects: that kit has none either.
+    select_kit(0);
+    tick(1);
+    perform_on(0);
+    memset(record, 0, sizeof record);
+    core_kitdata_load(at(PERFORM), record);
+    tick(1);
+    copy_kit(1, PERFORM);
+    perform_off(1);
+    CHECK(!core_fx_send[0] && !core_fx_send[2] && !core_fx_insert[9]);
+
+    // A project replaced while on: nothing of the old one's performance stays.
+    select_kit(0);
+    tick(1);
+    perform_on(0);
+    CHECK(core_fx_send[2] == E_ALPHA);
+    core_project_clear_kitdata();
+    tick(2);
+    CHECK(!core_fx_send[2] && !core_fx_insert[9]);
+    copy_kit(7, PERFORM);
+    perform_off(7);
+    CHECK(!core_fx_send[2] && !core_fx_insert[9]);
 
     if (failed) return 1;
     puts("ok");
