@@ -113,7 +113,7 @@ runs, once 2.9. Records scanned 23 November 2026:
 |---|---|---|---|---|---|---|---|---|
 | airwindows-chorus 0.1.3 | – | – | defaults/def | 602 | 649 | – | – | no in-use reading on the unit |
 | bbd 0.1.2 | 10.8 = 489 (T1 FX2) | – | STGS=1024/def | 469 | 528 | 1.04 | – | within 10 % |
-| euclid 0.1.7 | 5 = 227 (T1 FX2) | 6.2 = 281 | RATE=1/16/def | 223 | 223 | – | – | not comparable: the unit measured package 9c335c6e, not the published 0.1.7-experimental (cf20f4fb) |
+| euclid 0.1.7 | 5.3 = 240 (T1 FX2) | 6.4 = 290 | RATE=1/16/def | 223 | 223 | 1.08 | 1.30 | within 10 %; **peak above the dearest model** |
 | everb 0.1.2 | 13.3 = 603 (T1 FX2) | – | REV=OFF/def | 603 | 665 | 1.00 | – | within 10 % |
 | lofi2 0.1.1 | 10.3 = 467 (T1 FX2) | – | RING/def | 425 | 654 | 1.10 | – | within 10 % |
 | miniverb 0.3.0 | 12.5 = 567 (T1 FX2) | 11.8 = 535 | MIX/def | 565 | 623 | 1.00 | 0.86 | within 10 % |
