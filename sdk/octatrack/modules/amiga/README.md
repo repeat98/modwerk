@@ -1,6 +1,8 @@
 # Amiga
 
-Version 0.3.0-experimental · by Jannik Aßfalg (@repeat98) · experimental: played and measured on one MKII on a development base; the list of what was not tried is in [TESTING.md](TESTING.md).
+Version 0.3.2-experimental · development draft by Jannik Aßfalg (@repeat98)
+
+The [hybrid prototype](hybrid/README.md) runs in the ColdFire and DSP interpreters. It keeps the same controls and track settings. Its source hook still needs support in the Octatrack base. The last published build is 0.3.0-experimental.
 
 ## Overview
 

@@ -1,5 +1,9 @@
 # Amiga testing
 
+## Hybrid draft (0.3.2-experimental)
+
+[Interpreter results, package prerequisites and the home test](hybrid/README.md). The host gate covers the common code. The hybrid trial runs both processors with a modeled reader. No hybrid RAM trial, Keep, removal or power cycle has taken place. Hardware measurements below belong to earlier builds.
+
 Record what you ran, on which build and which unit, and what you saw. "Not tested" is a valid answer; never write a result you did not observe, and keep emulator runs apart from hardware ones.
 
 Version 0.3.0-experimental, package SHA-256 `acae3fef97f85a941c3215e1065353c94967ff44bb9528c22135c611a8edc32e` (`npm run octatrack:module-packages` at `ee4d3ba69`). It adds STR's SYNC, makes it the default, and takes "is this note looped" from stock's voice instead of SETUP's LOOP byte. Its unit run is under "On the unit (0.3.0-experimental)".
