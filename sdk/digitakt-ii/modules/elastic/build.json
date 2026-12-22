@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "sources": [
+    "src/main.c",
+    "src/page.c"
+  ],
+  "defsym": {},
+  "cflags": [],
+  "weak": [],
+  "subscribe": [
+    {
+      "event": "ev_frame_params",
+      "fn": "loop_frame",
+      "order": 50
+    },
+    {
+      "event": "ev_draw",
+      "fn": "loop_draw",
+      "order": 50
+    },
+    {
+      "event": "ev_enc",
+      "fn": "loop_encoder",
+      "order": 50
+    },
+    {
+      "event": "ev_tick",
+      "fn": "loop_tick",
+      "order": 50
+    }
+  ],
+  "contribute": [
+    {
+      "to": "core_machines",
+      "order": 50,
+      "data": "00000000",
+      "relocs": [
+        [
+          0,
+          "abs32",
+          "sym:elastic_machine",
+          0
+        ]
+      ]
+    }
+  ],
+  "collections": {},
+  "copied": [],
+  "regions": [],
+  "claims": [
+    "machine:9",
+    "screen:LOOP-SRC1",
+    "screen:LOOP-SRC2"
+  ],
+  "requires": [],
+  "derive": null,
+  "releases": {
+    "1.17": {
+      "defsym": {},
+      "cflags": [],
+      "sites": []
+    }
+  },
+  "sharc": {
+    "source": "src/player.sharc",
+    "players": [
+      {
+        "type": 9,
+        "entry": "elastic_play"
+      }
+    ]
+  }
+}

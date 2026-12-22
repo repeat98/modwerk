@@ -19,6 +19,11 @@ export function hasBetaUi(session: Session, released = USB_LINK) {
 export function hasOctatrackBase(session: Session, released = OCTATRACK_BASE_RELEASED || USB_LINK) {
   return released || hasBetaAccess(session)
 }
+/** What leaving the beta (Your account) takes away: beta modules and beta-only pages, and, until the Octatrack base path is
+ * released to everyone (OCTATRACK_BASE_RELEASED), that path too. */
+export const leaveBetaQuestion = (released = OCTATRACK_BASE_RELEASED) => released
+  ? 'Leave the beta? Beta modules and the beta-only pages go away for your account. Your Octatrack page, the base and USB sync stay. If you want back in later, just ask me on Discord.'
+  : 'Leave the beta? The beta modules and the Octatrack USB page go away for your account. If you want back in later, just ask me on Discord.'
 /** Whether this browser can reach a unit over USB at all: WebUSB in a secure context, on a computer (not a phone or a
  * touch-only tablet). Firefox, Safari and phones can't, whatever the session allows. */
 export function browserHasUsb(touchOnly: boolean, mobile = false) {

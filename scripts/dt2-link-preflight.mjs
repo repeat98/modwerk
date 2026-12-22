@@ -93,6 +93,8 @@ export function inspectBase(core, config, guards) {
       address + length <= 0x100000000, 'Invalid base site range')
     for (const guard of guards) {
       const start = Number(guard.address)
+      // A patch candidate the link now patches names its owner: that exact site, and no other, may take it.
+      if (guard.owner && site.target === guard.owner && address === start && length === guard.length) continue
       requireThat(address + length <= start || address >= start + guard.length,
         `Base site ${hex(address)} (${site.target ?? 'unnamed'}) overlaps ${guard.name}`)
     }
@@ -113,7 +115,9 @@ export function inspectStock(raw, bindings) {
       const boundary = wholeInstructions(image, Number(bindings.mainLoad), Number(guard.address), guard.length)
       requireThat(boundary.ok, `${guard.name}: ${boundary.note}`)
     }
-    return { name: guard.name, address: guard.address, length: guard.length, sha256: guard.sha256 }
+    requireThat(!guard.owner || guard.purpose === 'patch-candidate', `${guard.name}: only a patch candidate has an owner`)
+    return { name: guard.name, address: guard.address, length: guard.length, sha256: guard.sha256,
+      ...(guard.owner && { owner: guard.owner }) }
   })
   return { stockSha256: bindings.stockSha256, mainSha256: bindings.mainSha256,
     guards, profiles: bindings.profiles.map(profile => inspectProfile(image, bindings, profile)) }

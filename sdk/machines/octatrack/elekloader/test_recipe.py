@@ -283,6 +283,20 @@ class RuntimeSlotTests(unittest.TestCase):
     def test_dsp_effect_glue_on_the_host(self):
         self.host_test('test_dsp.c')
 
+    def test_pinned_effect_ids_are_the_ones_the_base_keeps(self):
+        """Every published package flagged pinned (build.py --pinned, header flag 2) names an id in dsp.c's pinned_ids, which
+        other effects take only when nothing else is free (#3058). A new pinned id goes into that list with the package."""
+        import pathlib, re
+        here = pathlib.Path(__file__).resolve().parent
+        kept = {int(n) for n in re.search(r'pinned_ids\[\] = \{([^}]*)\}', (here / 'dsp.c').read_text()).group(1).split(',')}
+        named = {}
+        for path in sorted((here.parents[3] / 'public/octatrack-modules').glob('*/*.mwrm')):
+            data = path.read_bytes()
+            if len(data) > 66 and data[5] >= 6 and data[6:8] and int.from_bytes(data[6:8], 'big') >> 1 & 1:
+                named.setdefault(data[38], set()).add(path.parent.name)
+        self.assertTrue(named, 'no pinned package found: the header layout changed')
+        self.assertLessEqual(set(named), kept, named)
+
     def test_in_use_request_on_the_host(self):
         """IN USE's wire and question box (in_use.h, ep0.c's bRequest 44)."""
         self.host_test('test_in_use.c')

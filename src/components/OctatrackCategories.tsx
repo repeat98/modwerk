@@ -6,7 +6,7 @@ import { LIBRARY_CATEGORIES, LIBRARY_CATEGORY_LABELS, type ModuleCategory } from
 import { CATEGORY_INKS } from '../catalog/module-sleeves.ts'
 import { Icon } from './Icon'
 import { BuildButton } from './LibraryTools'
-import { deviceHref } from '../devices/registry'
+import { DEVICES_BY_ID, deviceHref, deviceTitle } from '../devices/registry'
 
 const DESCRIPTIONS: Record<ModuleCategory, string> = {
   effects: 'New FX for the FX slots.',
@@ -29,7 +29,7 @@ export function OctatrackCategories({ modules, selected = [], buildHref }: { mod
   })
     .filter(item => item.names.length).sort((a, b) => b.names.length - a.names.length)
   return <div className="library-page octatrack-categories">
-    <div className="page-heading"><div><h1>Octatrack modules</h1><p>{modules.length} modules in {categories.length} categories. Pick what you want to change.</p></div>
+    <div className="page-heading"><div><h1>{deviceTitle(DEVICES_BY_ID.octatrack)}</h1><p>{modules.length} modules in {categories.length} categories. Pick what you want to change.</p></div>
       <div className="discovery-actions"><a className="button button-quiet" href="#library">Browse all modules <Icon name="arrow" size={15} /></a><BuildButton href={buildHref} label="Build firmware for Octatrack" /></div></div>
     <div className="category-grid">{categories.map(({ category, names, picked }) =>
       <a key={category} className={'category-card' + (picked ? ' has-selected' : '')} href={deviceHref('octatrack', category)} style={{ '--spot': CATEGORY_INKS[category] } as CSSProperties}>

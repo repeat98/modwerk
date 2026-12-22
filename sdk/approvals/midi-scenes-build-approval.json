@@ -1,16 +1,14 @@
 {
   "kind": "owner-approved-update",
   "id": "midi-scenes",
-  "version": "0.3.1-experimental",
+  "version": "0.3.2-experimental",
   "approvedBy": "repeat98",
-  "approvedOn": "2026-11-26",
+  "approvedOn": "2026-12-19",
   "waived": [
     "chip-worst-case-cycles",
-    "current-build-hardware",
-    "release-documentation"
+    "current-build-hardware"
   ],
-  "sourceSha256": "e725e5481d29e0844e9aca13c1b73b1af0c564a25ea8ad31805e03be65773687",
-  "ownerStatement": "Release MIDI Scenes 0.3.1-experimental. I waive the static cycle bound, the hardware qualification of this exact build and fresh UI captures for this version; keep 0.3.0's captures.",
-  "reason": "0.3.1 keeps lock tables for 24 Parts instead of 64, so it takes 126,768 bytes of the 768 KiB module pool instead of about 272 KB, and a typical beta set plus a new effect fits again (#2202). On the owner's MKII (development twin 8fd6d456 from RAM, 26 November 2026, trials rolled back) the scene A/B locks, clearing, the crossfader morph, the battery copy over a reinstall and 16 locks on all 8 tracks worked; the frame interrupt read 28.5 % with no module, 28.6 % installed without locks and 28.5 % with 16 locks and the crossfader sweeping, and device:price read +0 points at rest (TESTING.md, evidence/cpu-price.json). No static cycle count was made, CC output was not measured at a MIDI port, the owner's power-cycle check was not run, and device:qualify did not run on the exact release package and base. Its screens are those of 0.3.0 apart from the new message at the 24-Part cap, so 0.3.0's two captures stay.",
-  "retainedUiVersion": "0.3.0-experimental"
+  "sourceSha256": "237c38a55b680caffffeaa1503d3e1629b6ad58725941018c1f9701107e3ec08",
+  "ownerStatement": "On 19 December 2026 repeat98 was asked “MIDI Scenes 0.3.2 (#2702): release it with the same two waivers as 0.3.1 (no static cycle count, no MIDI flood test)?” and then “Should MIDI Scenes 0.3.2 and FM Synth 0.1.7 ship with the same waivers as their last versions, and should I close Amiga #1979?”, and answered “I go with all your suggestions”.",
+  "reason": "0.3.2 treats a muted scene as no scene (#2686): with a control locked in both scenes, muting both gives the encoder its CC back. On the owner's MKII (development twin 0710d272 of base 0.8.8 from RAM, 19 December 2026, trials rolled back) the fix was seen in the record byte and at the MIDI port: with both scenes muted the encoder sent its CC again, stopped and while playing, and unmuting gave the crossfader back; with 16 scene locks and the crossfader sweeping the frame interrupt read 39.8 % against 39.7 % without the module, no frame skipped (TESTING.md, evidence/performance.json). Fresh UI captures of 0.3.2 are committed. No static cycle count was made and no MIDI flood was sent into the unit, as for 0.3.0 and 0.3.1."
 }

@@ -15,7 +15,6 @@ export const STABILITY_GRADES = [
   { level: 'in-use', label: 'In regular use', downloads: 100, days: 14, quietDays: 14 },
 ] as const
 const LIMITED = 'Limited real-world testing'
-export const STABILITY_NOTE = 'The grade at the foot of each card rises with downloads and time without confirmed bugs; every module starts at ' + LIMITED.toLowerCase() + '. Confirmed bugs affecting the current version, or with unknown applicability, replace the grade. Unconfirmed reports are listed separately. Downloads and quiet time do not prove hardware reliability.'
 
 const DAY = 86400000
 const since = (value: string | null | undefined, now: number) => { const time = Date.parse(value ?? ''); return Number.isFinite(time) ? Math.max(0, (now - time) / DAY) : null }

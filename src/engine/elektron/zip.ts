@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Elekloader kit by irpina and contributors (3b31ef3, js/src/zip.ts). Modwerk browser version, 2026-11-27.
 // Enough of the zip format to take a stock OS file out of the .zip Elektron publishes it in: the central directory,
 // stored and deflated members (deflate through the platform's DecompressionStream) and the CRC-32 check, with
 // Python's zipfile messages.

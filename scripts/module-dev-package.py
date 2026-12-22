@@ -29,7 +29,7 @@ DEFAULT_UPSTREAM = Path.home() / '.cache/modwerk-upstream/elekloader'
 # scripts/build-module-packages.py writes for stepped and bipolar knobs: addresses, never stock bytes.
 P_ID_BYTE, P_ABBR, P_FULLNAME, P_PARAM_NAMES, P_DEFAULTS = 0x03, 0x04, 0x09, 0x16, 0x5e
 P_PENABLE_LO, P_PENABLE_HI = 0x18e, 0x18a
-STEPPED_FORMATTER, STEPPED_WIDGET, BIPOLAR_FORMATTER, BIPOLAR_12A = 0x4003c718, 0x40047254, 0x4003c7a0, 0x400328e4
+STEPPED_FORMATTER, BIPOLAR_FORMATTER, BIPOLAR_12A = 0x4003c718, 0x4003c7a0, 0x400328e4  # a switch's widget: Param.switch_widget
 BUILD_TAG = b'79'  # build_bus.BUILD_TAG as the catalogue's source build sets it (BUILD=79)
 
 
@@ -123,8 +123,7 @@ def draft_page(m, Formatter):
     for slot in (range(12) if m.stepped_slots else plain):
         integer(0xca + slot * 4, 4, 0); integer(0xfa + slot * 4, 4, 0)
     for slot in m.stepped_slots:
-        count = m.params[slot].count
-        integer(0xca + slot * 4, 4, STEPPED_FORMATTER); integer(0xfa + slot * 4, 4, STEPPED_WIDGET if count is not None and count <= 5 else 0)
+        integer(0xca + slot * 4, 4, STEPPED_FORMATTER); integer(0xfa + slot * 4, 4, m.params[slot].switch_widget)
         integer(0x12a + slot * 4, 4, 0)
     for slot in m.bipolar_slots:
         integer(0xca + slot * 4, 4, BIPOLAR_FORMATTER); integer(0xfa + slot * 4, 4, 0); integer(0x12a + slot * 4, 4, BIPOLAR_12A)
@@ -163,9 +162,17 @@ def pack_page(build, page):
     """The bytes build.page_section makes of a page recipe (scripts/module-dev.test.mjs checks the two agree)."""
     import struct
     inherited = sum(1 << slot for slot in page['inheritedEnable'])
+    integers = list(page['integers'])
+    widget_symbols = []
+    for widget in page.get('widgets', []):
+        offset = 0xfa + 4 * widget['slot']
+        if any(f['offset'] == offset for f in integers):
+            raise ValueError('FX widget duplicates an integer patch for slot %d.' % widget['slot'])
+        widget_symbols.append((52 + 8 * len(integers) + 4, widget['symbol']))
+        integers.append(dict(offset=offset, width=4, value=0))
     head = build.PAGE_MAGIC + struct.pack('>I', page['donor']) + bytes.fromhex(page['donorSha256']) + struct.pack(
-        '>HBBBBHI', inherited, len(page['integers']), len(page['strings']), len(page['formatters']), 0, 0, 0)
-    body = b''.join(struct.pack('>HBBI', f['offset'], f['width'], 0, f['value']) for f in page['integers'])
+        '>HBBBBHI', inherited, len(integers), len(page['strings']), len(page['formatters']), 0, 0, 0)
+    body = b''.join(struct.pack('>HBBI', f['offset'], f['width'], 0, f['value']) for f in integers)
     for f in page['strings']:
         text = f['value'].encode('latin-1')
         entry = struct.pack('>HBB', f['offset'], f['width'], len(text)) + text
@@ -182,7 +189,7 @@ def pack_page(build, page):
         relocations.append(entry_at + 4)
         relocations += [len(image) + r for r in f['relocations']]
         image += code + b'\0' * (-len(code) % 4)
-    return bytes(image), sorted(relocations)
+    return bytes(image), sorted(relocations), widget_symbols
 
 
 def main():
@@ -247,6 +254,9 @@ def main():
             if not Path(os.environ['ELEKLOADER_DSP_ASM']).exists():
                 sys.exit('No DSP assembler at %s. Build it once in the octabam checkout `npm run upstream:tools` keeps '
                          '(make setup), or set ELEKLOADER_DSP_ASM.' % os.environ['ELEKLOADER_DSP_ASM'])
+            if os.name == 'nt' and Path(os.environ['ELEKLOADER_DSP_ASM']).read_bytes()[:4] == b'\x7fELF':
+                sys.exit('The DSP assembler at %s is a Linux build, which Windows cannot run. Build the DSP draft under WSL, '
+                         'or set ELEKLOADER_DSP_ASM to a Windows build.' % os.environ['ELEKLOADER_DSP_ASM'])
             package = dsp_packages.package(ob, a.id, document['version'], work)
             packages = Path(work) / 'dsp-packages.json'
             packages.write_text(json.dumps(dict(packages=[package])))

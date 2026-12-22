@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
-import { SITE_PAGES, sitePageHtml, sitePages } from './site-pages.ts'
+import { MACHINE_CARDS, SITE_PAGES, sitePageHtml, sitePages } from './site-pages.ts'
 import { forumPages } from './forum-pages.ts'
 import { PATH_PAGES } from '../src/devices/registry.ts'
 import { DIGI_MODS } from '../src/devices/digi-mods.ts'
@@ -87,4 +87,15 @@ it('lists every library module on its machine page and every answer on the FAQ p
 it('ships the card every page names', () => {
   for (const page of SITE_PAGES) if (page.image) expect(existsSync(new URL('../public/' + page.image, import.meta.url)), page.image).toBe(true)
   expect(SITE_PAGES.filter(page => page.name.endsWith(' mods')).every(page => page.image)).toBe(true)
+})
+
+it('gives a machine with its own drawing that card, and keeps the earlier versions for links already shared', () => {
+  const page = sitePageHtml(html, SITE_PAGES.find(item => item.path === 'digitakt-ii/'), './')
+  expect(page).toContain('<meta property="og:image" content="https://modwerk.app/digitakt-ii-social-preview-v2.jpg" />')
+  expect(page).toContain('<meta name="twitter:image:alt" content="Digitakt II mods on Modwerk. A cut-paper drawing of the Digitakt II from above')
+  expect(sitePageHtml(html, SITE_PAGES.find(item => item.path === 'digitakt/'), './')).toContain('https://modwerk.app/digitakt-social-preview-v1.jpg')
+  for (const [device, { version }] of Object.entries(MACHINE_CARDS)) {
+    expect(existsSync(new URL(`../docs/social-preview/${device}.svg`, import.meta.url)), device).toBe(true)
+    for (let earlier = 1; earlier <= version; earlier++) expect(existsSync(new URL(`../public/${device}-social-preview-v${earlier}.jpg`, import.meta.url)), `${device} v${earlier}`).toBe(true)
+  }
 })

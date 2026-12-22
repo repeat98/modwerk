@@ -4,12 +4,17 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { installMatches, resetProblem } from './lane.mjs'
+import { installMatches, resetProblem, staleNote } from './lane.mjs'
 
 const lane = fileURLToPath(new URL('./lane.mjs', import.meta.url))
 const git = (cwd, ...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
 
 describe('lanes', () => {
+  it('warns at session start when the checkout is far behind main or lacks a skill main has', () => {
+    expect(staleNote({ behind: 40, mainSkills: ['a'], headSkills: ['a'] })).toBe('')
+    expect(staleNote({ behind: 900, mainSkills: ['a'], headSkills: ['a'] })).toMatch(/^This checkout is 900 commits behind origin\/main: .*npm run lane/)
+    expect(staleNote({ behind: 3, mainSkills: ['a', 'modwerk-ot'], headSkills: ['a'] })).toContain('it lacks /modwerk-ot.')
+  })
   const lock = { packages: { '': { name: 'modwerk' }, 'node_modules/a': { version: '1.0.0' }, 'node_modules/@esbuild/darwin-arm64': { version: '0.25.0', optional: true } } }
 
   it('borrows an install only when it is the install of the same lock file', () => {

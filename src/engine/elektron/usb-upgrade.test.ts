@@ -24,6 +24,7 @@ describe('sending a build to the unit over USB', () => {
   it('lists only machines whose upgrade over USB ran on a unit', () => {
     expect(usbUpgradePort('model-cycles')).toBe('Model:Cycles')
     expect(usbUpgradePort('analog-rytm-mkii')).toBe('Analog Rytm MKII')
+    expect(usbUpgradePort('digitakt-ii')).toBe('Digitakt II')
     expect(usbUpgradePort('analog-rytm-mki')).toBeUndefined()
     expect(usbUpgradePort('digitakt')).toBeUndefined()
     expect(usbUpgradePort('toString')).toBeUndefined()

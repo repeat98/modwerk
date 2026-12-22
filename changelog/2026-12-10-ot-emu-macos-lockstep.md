@@ -1,0 +1,1 @@
+- SDK: the Octatrack emulator session (`npm run device:emulator -- --dsp`) runs the DSP cores in lockstep on macOS, where ot_emu's real-time mode cannot start, so frames run there; `--real-time` and `--lockstep` choose either mode.
