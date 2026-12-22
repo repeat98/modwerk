@@ -2011,7 +2011,7 @@ nube_machine:
 	.zero	16
 	.long	nube_render
 	.zero	9
-	.string	"\f"
+	.string	"\020"
 	.zero	1
 	.long	nube_setup_page
 	.long	nube_setup_knob

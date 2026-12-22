@@ -266,5 +266,5 @@ const struct modwerk_machine_setup nube_machine = {.machine = {
     .abi = MODWERK_MACHINE_ABI, .sig = {'N', 'B'}, .sig_lo = 1, .sig_hi = 1, .label = "STACK DRONE",
     .flags = MODWERK_MACHINE_LIST | MODWERK_MACHINE_SETUP_PAGE | MODWERK_MACHINE_SETUP_ALL,
     .defaults = defaults, .track_page = nube_page, .render = nube_render, .leave = nube_leave,
-    .reserved = {12},
+    .reserved = {16},
 }, .page = nube_setup_page, .knob = nube_setup_knob};
