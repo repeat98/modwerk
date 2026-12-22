@@ -37,9 +37,9 @@ leaves broken pixels to its right, so this proposes `CHROMAT`.
 ## Tested
 
 The reference was built as a separate local module (a module may not depend on another, so it is not submitted that way).
-The mapping and the yellow lights were used by hand on one MKI, with the default still labelled `CHROMATIC`. The
-`CHROMAT` label is built but not yet seen on the unit. It has not been tested inside Scale Quantizer, or with MIDI input,
-live recording or an MKII.
+The mapping and the yellow lights were used by hand on one MKI, with the default still labelled `CHROMATIC`; the
+`CHROMAT` label was then checked on the same unit and fits its box. It has not been tested inside Scale Quantizer, or with
+MIDI input, live recording or an MKII.
 
 ## Reference implementation
 
