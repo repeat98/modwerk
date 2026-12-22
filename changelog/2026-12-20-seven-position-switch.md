@@ -1,0 +1,1 @@
+Octatrack effect builders can pick the instrument's own seven-position switch for a seven-choice control. It stays off until an Octatrack base accepts it on the FX page; effects keep the labelled dial until then.
