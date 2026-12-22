@@ -341,17 +341,16 @@ and its flags are read at state 3's entry, while state 2 still has it
 selected. With that (`dsp2-AB3`, `35b48eb4`) core 1 answered a probe and
 took E-Verb's 68 packets with frames running.
 
-**Clean a host word before a 56-bit compare.** E-Verb's upload to core 0
-was refused at its fifth packet every time: a WRITE whose opcode, count and
-offset, masked to 16 bits, were all in range (record `$020003`, count 24,
-offset 136, `dsp2-AB2`), with a good checksum and no overrun. The receiver
-masked each word with `and #$ffff` and then used `cmp` and `do`, which read
-all of A, and `and` leaves A2 stale (Octabam's own trap). The receiver now
-rewrites the header words masked once, after the magic check, and tests the
-magic with `eor` then `and`, whose Z flag looks only at A1. All 68 packets
-then went through on the unit (`dsp2-AB3`). The fix confirms that some header
-words reach the DSP with junk in bits 16 to 23. Which bits and why was not
-measured.
+**Clean a host word before a 56-bit compare or a count.** E-Verb's upload
+to core 0 was refused at its fifth packet every time (`dsp2-AB2`): `and
+#$ffff` leaves A2 stale, and `cmp`, `tst` and `do` read all of A. The
+receiver now rewrites its header words masked (`move a1,x:`) and tests the
+magic with `eor` then `and`, whose Z flag looks only at A1; all 68 packets
+then went through (`dsp2-AB3`). Frames write only the port's low 16 bits, so
+bits 16 to 23 keep what stock's boot upload wrote last: $03, from each
+core's start address (read from the OS, not measured on a unit; it does not
+explain AB2). Mask every record word an engine compares or counts with, and
+test it with $03 and random top bytes, not only 0.
 
 **The project's working state survives a RAM boot.** Picks made under one
 test base were still there after booting the next (stock keeps a working
