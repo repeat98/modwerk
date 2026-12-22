@@ -261,7 +261,11 @@ static void put_arr01_08(void)
     for (unsigned n = 0; n < SLOTS; ++n) { snprintf(p, sizeof p, "/SET/PROJ/arr%02u.work", n + 1); host_arr_write(p, n); }
 }
 static int tap(int code) { int t = as_key(code, 1); as_key(code, 0); return t; }
-static void job(void) { as_writer(0x100b14f0u, 0xff, 0, 0); }   /* the card task runs the posted job */
+int as_host_waiting(void);
+int as_host_ahead(void);
+static void one_job(void) { as_writer(0x100b14f0u, 0xff, 0, 0); }
+/* The card task runs the posted job. A switch chosen while an opened list's own job ran follows it: the next frame posts it. */
+static void job(void) { one_job(); if (as_host_waiting()) { as_tick(0); one_job(); } }
 static unsigned diag(void) { struct { volatile uint32_t value; } api = {0}; as_tick((void *)&api); return api.value; }
 static unsigned book(void) { return diag() & 15; }
 /* ARR > CHANGE's cursor on arrangement n (all 8 shown: the first row is 1) */
@@ -1486,6 +1490,39 @@ int main(void)
         check("updated from 0.2.5 on book 2: still book 2, whole", book() == 1 && rec[6] == 0); }
       w = writes; GO(LEFT); GO(RIGHT);
       check("after an update the first switch from book 1 writes its 8 files and its backup again", writes >= w + 8);
+      /* The list opened after a start writes the book in use ahead, so the first switch does not have to (0.2.6). */
+      #define OPEN() do { change_window = 0; as_tick(0); change_window = 0x46c7d384u; as_tick(0); } while (0)
+      while (book()) GO(LEFT);
+      mark(0x51); as_host_reinstall(); as_modules_ready();        /* edits of book 1 only battery RAM has */
+      int p0 = posted; w = writes; OPEN();
+      check("the list opened after a start posts one card job", posted == p0 + 1 && as_host_ahead() && writes == w);
+      as_tick(0); check("and only one", posted == p0 + 1);
+      one_job(); a1 = find("/SET/PROJ/arr01.work");
+      check("it writes book 1's files and its backup, and stays on book 1", book() == 0 && marked(0x51) && !as_host_ahead()
+            && a1->work[50] == cs1[W(0) + 50] && find("/SET/PROJ/arr01.bak")->work[50] == cs1[W(0) + 50] && writes >= w + 16);
+      p0 = posted; OPEN(); check("opened again: nothing to write, no job", posted == p0);
+      w = writes; sw = stock_writes; tap(RIGHT); one_job();
+      check("then the first switch writes no file of book 1", book() == 1 && writes == w && stock_writes == sw);
+      as_tick(0); tap(LEFT); job(); check("and book 1 comes back", book() == 0 && marked(0x51));
+
+      as_host_reinstall(); as_modules_ready(); OPEN(); p0 = posted; tap(RIGHT);
+      check("a switch chosen while that job runs waits", as_host_waiting() && posted == p0 && book() == 0);
+      tap(RIGHT); change_window = 0; one_job(); post_refuse = 3;       /* book() is a frame too */
+      check("not in the same job; stock still ending it: asked again", book() == 0 && as_host_waiting() && posted == p0); post_refuse = 0;
+      as_tick(0); one_job(); check("then it is made, once, the list closed or not", book() == 1 && !as_host_waiting() && posted == p0 + 1);
+
+      as_host_reinstall(); as_modules_ready(); w = writes; OPEN(); one_job();
+      check("on book 2 its own files are written, none of book 1", book() == 1 && writes >= w + 8 && a1->work[50] != cs1[W(0) + 50]);
+      w = writes; tap(LEFT); job(); check("so leaving it writes nothing", book() == 0 && marked(0x51) && writes == w);
+
+      as_host_reinstall(); as_modules_ready(); OPEN();
+      { p0 = posted; for (int i = 0; i < 601; ++i) as_tick(0);
+        check("a job that never came is given up", !as_host_ahead()); one_job(); }
+      as_host_reinstall(); as_modules_ready(); post_refuse = 3; OPEN(); post_refuse = 0;
+      check("refused by stock: a switch goes its own way", !as_host_ahead());
+      tap(RIGHT); one_job(); check("at once", book() == 1);
+      as_tick(0); tap(LEFT); job();
+      #undef OPEN
       #undef GO
     }
 

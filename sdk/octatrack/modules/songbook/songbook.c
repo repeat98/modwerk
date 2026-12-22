@@ -173,6 +173,10 @@ struct as_state {
     uint32_t fp_one[8];      /* the same for arr01-08.work, as stock's writer last wrote them (fp_omask) */
     uint32_t one_sum;        /* the slots' fingerprint when book 1 was last found to be its own (one_ok) */
     uint8_t fp_omask, one_ok;
+    uint8_t ahead;           /* a card job posted as the list opened: the book in use to its files before a switch */
+    uint8_t ahead_seen;      /* asked once for this opening of the list */
+    uint16_t ahead_ticks;    /* frames since it was posted */
+    int8_t want;             /* a book chosen while that job runs: switched to right after it (-1 none) */
     int8_t view;             /* ARR > BOOKS over a setlist: the book shown (-1: the book in the slots); nothing switched */
     int8_t names_req;        /* a card job posted to read that book's names */
     uint8_t yes_held;        /* YES in ARR > BOOKS over a setlist was ours: so is its release */
@@ -272,6 +276,8 @@ void as_host_reinstall(void) { st_at->magic = 0; } /* a fresh install: the modul
 static struct as_state saved_st;
 void as_host_keep_memory(void) { saved_st = st; }     /* another build runs a trial over this one ... */
 void as_host_back_memory(void) { st = saved_st; }     /* ... and this one comes back with its memory as it was */
+int as_host_waiting(void) { return st_at->want >= 0; } /* a switch chosen while the job of an opened list runs */
+int as_host_ahead(void) { return st_at->ahead; }
 #endif
 
 static void title_follow(const struct as_state *s);
@@ -304,6 +310,7 @@ static struct as_state *ready(void)
     s->pending = -1;
     s->view = -1;
     s->names_req = -1;
+    s->want = -1;
     evlog = rd32(RECORD + 16);                           /* the events before a power cycle */
     s->restore = -1;
     s->sl_req = -1;
@@ -1382,9 +1389,9 @@ static int write_one(struct as_state *s, uint32_t a1, uint32_t a2, uint32_t a3, 
     uint32_t now[SLOTS];
     for (unsigned n = 0; n < SLOTS; ++n) {
         now[n] = slot_fp(n);
-        if (s->pending >= 0 && (s->fp_omask >> n & 1u) && s->fp_one[n] == now[n]) a2 &= ~(1u << n);
+        if ((s->pending >= 0 || s->ahead) && (s->fp_omask >> n & 1u) && s->fp_one[n] == now[n]) a2 &= ~(1u << n);
     }
-    if (s->pending >= 0 && s->fp_omask == 0xffu && !(a2 & 0xffu)) return 0;
+    if ((s->pending >= 0 || s->ahead) && s->fp_omask == 0xffu && !(a2 & 0xffu)) return 0;
     int rc = stock_writer(a1, a2, a3, a4);
     if (rc < 0) { s->fp_omask = 0; return rc; }
     for (unsigned n = 0; n < SLOTS; ++n) if (a2 >> n & 1u) { s->fp_one[n] = now[n]; s->fp_omask |= (uint8_t)(1u << n); }
@@ -1398,6 +1405,22 @@ static int one_is_own(struct as_state *s)
     if (s->fp_bmask != 0xffu) return 0;
     for (unsigned n = 0; n < SLOTS; ++n) if (s->fp_bak[n] != slot_fp(n)) return 0;
     return 1;
+}
+/* Leaving book 1: its backup, which counts only when all eight files were written: a partial one is never read back
+ * (book 1 then comes from arr01-08 themselves). Book 1 holding another book's arrangements keeps its last own backup:
+ * the copy never replaces it. */
+static void back_up_one(struct as_state *s)
+{
+    if (!one_is_own(s) && book1_overwritten(s, names_in(s, 0, "work"))) { s->backup = 1; message("BOOK 1 BACKUP KEPT"); }
+    else s->backup = !s->damaged && write_book(s, 0);
+}
+/* Does the module know that the files hold the book in use? Not after a start or a load: then the next switch writes
+ * them all (8 files, for book 1 its 8 backups too), the wait the developer noticed on their MKII, 22 December 2026. */
+static int files_known(const struct as_state *s)
+{
+    if (s->check1) return 0;
+    if (s->book == 0) return s->fp_omask == 0xffu && s->fp_bmask == 0xffu;
+    return s->fp_book == s->book && s->fp_wmask == 0xffu;
 }
 /* Every job the module posts (a switch, a setlist's start, end or restart, a load's read) is card job 15, which shows
  * no message box. A stock SYNC job the writer runs in still ends with NOW SAFE TO EJECT!: closed when it opens,
@@ -1418,6 +1441,7 @@ int as_writer(uint32_t a1, uint32_t a2, uint32_t a3, uint32_t a4)
     }
     int rc = as_writer_(s, a1, a2, a3, a4);
     if (!s->load_read && !s->loading && !s->new_check) dir_keep(s);
+    s->ahead = 0;
     if (ours) s->hush = 0;
     else if (s->hush) s->hush = 1;
     return rc;
@@ -1509,13 +1533,7 @@ static int as_writer_(struct as_state *s, uint32_t a1, uint32_t a2, uint32_t a3,
         if (rc >= 0) {
             if (!s->select_due)                               /* (left for later: stock's index is not it) */
                 s->last[s->book] = (uint8_t)(rd8(INDEX) & 7u); /* the book left: which arrangement was chosen */
-            /* Leaving book 1: its backup, which counts only when all eight files were written: a partial one is never
-             * read back (book 1 then comes from arr01-08 themselves). */
-            if (s->book == 0) {
-                /* Book 1 holding another book's arrangements keeps its last own backup: the copy never replaces it. */
-                if (!one_is_own(s) && book1_overwritten(s, names_in(s, 0, "work"))) { s->backup = 1; message("BOOK 1 BACKUP KEPT"); }
-                else s->backup = !s->damaged && write_book(s, 0);
-            }
+            if (s->book == 0) back_up_one(s);
             int ok;
             if (to == 0 && s->backup) {
                 unsigned mark = restore_book1(s, &ok);       /* stock's next write puts these back into arr01-08 */
@@ -1531,7 +1549,7 @@ static int as_writer_(struct as_state *s, uint32_t a1, uint32_t a2, uint32_t a3,
             if (!ok) s->failed = 1;
         } else s->failed = 1;
         s->pending = -1;
-    }
+    } else if (s->ahead && rc >= 0 && s->book == 0 && !s->damaged) back_up_one(s);   /* the list opened: a switch may follow */
     ev(switched ? 9u : 0xau);
     if (!switched && !s->select_due) s->last[s->book] = (uint8_t)(rd8(INDEX) & 7u);   /* the choice in the book in use, as saved */
     sl_names(s);                                          /* the setlists: names as the book in the slots has them */
@@ -2192,7 +2210,7 @@ int as_key(int code, int pressed)
     if (!pressed) return 1;                                   /* its release is ours too */
     int cur = s->view >= 0 ? s->view : (int)s->book;
     if (trig && (!s->trig_alone || s->cue_down || code == cur)) return 1;   /* held with another, or this book */
-    if (s->pending >= 0) return 1;                            /* a switch is under way */
+    if (s->pending >= 0 || s->want >= 0) return 1;            /* a switch is under way */
     if (s->cue_down) { if (s->view < 0) move_arr(s, code == K_RIGHT ? 1 : -1); return 1; }
     if (!stopped()) { message("STOP TO CHANGE BOOK"); return 1; }
     int to = trig ? code : cur + (code == K_RIGHT ? 1 : -1);
@@ -2207,6 +2225,7 @@ int as_key(int code, int pressed)
         draw_change();
         return 1;
     }
+    if (s->ahead) { s->want = (int8_t)to; return 1; }         /* the book in use is on its way to the card: right after */
     s->pending = (int8_t)to;
     s->failed = 0;
     int rc = our_post(s);                                    /* stock: -7 no project, else busy or a save pending */
@@ -2215,6 +2234,35 @@ int as_key(int code, int pressed)
 }
 
 struct as_api { volatile uint32_t value; };
+
+/* ARR > BOOKS opened, stopped: what the first switch after a start or a load would write is written now, while the
+ * musician reads the list, by the same writer. Once an opening, and only when the module does not know the files. */
+static void write_ahead(struct as_state *s)
+{
+    int front = books_front();
+    if (!front) s->ahead_seen = 0;
+    if (s->ahead && ++s->ahead_ticks > 600u) s->ahead = 0;    /* the job never came: a switch goes its own way */
+    if (s->want >= 0 && !s->ahead) {
+        if (!stopped()) { s->want = -1; message("STOP TO CHANGE BOOK"); }   /* the list may be closed by now: still switched */
+        else if (s->sl_active) s->want = -1;
+        else {
+            s->pending = s->want;
+            s->failed = 0;
+            int rc = our_post(s);
+            if (rc >= 0 || rc == -7) s->want = -1;            /* else stock is still ending that job: again next frame */
+            if (rc < 0) s->pending = -1;
+            if (rc == -7) message("NO PROJECT");
+        }
+        return;
+    }
+    if (!front || s->ahead_seen || s->ahead || s->pending >= 0 || s->sl_active || s->damaged || s->verify || s->load_read
+        || s->loading || s->new_check || s->restore >= 0 || s->since_hook <= 240 || slots_are_foreign() || !stopped()) return;
+    s->ahead_seen = 1;
+    if (files_known(s)) return;
+    s->ahead = 1;                                             /* before the post: the card task may run at once */
+    s->ahead_ticks = 0;
+    if (our_post(s) < 0) s->ahead = 0;
+}
 
 /* A failed switch said, the fingerprint kept fresh, and the diagnostic word: bit 0-3 the book (0 = book 1), 4-7 the
  * book a switch is loading (+1; 0 none), 9 failed, 10 backup of book 1 kept. */
@@ -2453,6 +2501,7 @@ void as_tick(void *api)
     if (s->page && rd32(KEYS + K_YES * 0x18u) == MAIN_YES && !s->cue_down && !s->func_down) {
         if (++s->page_gone > 30) { s->page = 0; s->page_gone = 0; }
     } else s->page_gone = 0;
+    write_ahead(s);
     title_follow(s);
     if (s->failed) { s->failed = 0; message("BOOK FILE ERROR"); }
     if (s->book && s->pending < 0 && ++s->ticks >= 120) { s->ticks = 0; remember(s); }
