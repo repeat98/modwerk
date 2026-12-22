@@ -31,6 +31,9 @@ These are executed instructions, not time. Five or six stereo grains save about 
 rest's sums. A refused frame costs the ColdFire more than 0.2.0's, so it is tried once in 32. The package reserves 213 instructions
 a sample for each Grain track. The CPU price stays at 35 and the meter at 17 until a unit shows less.
 
+Two cases stay on the ColdFire: the part of a frame before a trig, and a packet that stock's reader makes of more than one segment. How
+often the second happens on a unit is not known.
+
 The engine takes 894 P words (510 of code, 384 of windows) and 110 X words at $7b92 on each core, and no Y. It keeps nothing between
 frames. The DSP study's sample cache is not used: Y $4000 to $BFFF belongs to the first two FX2 slots of each core.
 
