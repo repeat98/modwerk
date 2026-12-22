@@ -66,6 +66,9 @@
 .stability-columns button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; z-index: 1; }
 
 .stability-admin [data-series="freeze"] { --series-color: var(--series-1); }
+.stability-admin [data-series="hours"], .stability-admin [data-series="cpuMean"] { --series-color: var(--series-3); }
+.stability-admin [data-series="gap"] { --series-color: var(--series-2); }
+.stability-admin [data-series="dspMean"] { --series-color: var(--series-1); }
 .stability-admin [data-series="crash"] { --series-color: var(--series-2); }
 .stability-admin [data-series="stall"] { --series-color: var(--series-3); }
 .stability-admin [data-series="hot"] { --series-color: var(--series-4); }
