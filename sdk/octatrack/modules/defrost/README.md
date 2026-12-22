@@ -43,7 +43,7 @@ Nothing is saved: Defrost changes only the live values stock plays with, never t
 ## Compatibility and limitations
 
 - **A Part change to another effect** cannot fade: the DELAY is gone, and its echo with it.
-- **On base 0.8.2** stock ended the echo about two repeats after any Part change, so there was nothing left to fade (heard on an MKI). Under the emulator with base 0.8.10 it rings on, and fades with Defrost. On an MKII with base 0.8.10 plus its display fix it rings on without Defrost too, and fades with it (recorded, 22 December 2026).
+- **On base 0.8.2** stock ended the echo about two repeats after any Part change, so there was nothing left to fade (heard on an MKI). Under the emulator with base 0.8.6 it rings on, and fades with Defrost. On an MKII with base 0.8.10 plus its display fix it rings on without Defrost too, and fades with it (recorded, 22 December 2026).
 - **Effects on the master track.** If T8's effects differ between the two Parts, the level can jump at the change, with a click, and the fade cannot smooth that: keep T8 the same in both.
 - **A Part change in the first half second after PLAY** is taken as the start itself and fades nothing.
 - **Removing Defrost while it holds a low FB** (up to 20 s after STOP or a Part change) leaves FB 60 on that track until you turn FB or a locked trig sets it; a Part change does not always reset it. Defrost cannot tell when the base removes it, so it holds as briefly as it can.

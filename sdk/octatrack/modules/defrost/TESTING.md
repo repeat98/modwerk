@@ -37,7 +37,7 @@ Package `4228d174` (current code), base `6627789e`, beside the developer's nine 
 
 ## 0.2.0-experimental: earlier builds in the emulator
 
-22 December 2026, `ot_emu` in lockstep with its DSP, development twin of base 0.8.10, one FLEX kick on T1 with FX2 DELAY at FB 127, 120 BPM; T1's own stem recorded, FB read in the live lane. No hardware evidence: the sound, the cost at rest and `test:procedure` are not tested for this version. Everything below this section is about 0.1.0.
+22 December 2026, `ot_emu` in lockstep with its DSP, development twin of base 0.8.6 (`355cfdfa`; first noted here as 0.8.10 by mistake), one FLEX kick on T1 with FX2 DELAY at FB 127, 120 BPM; T1's own stem recorded, FB read in the live lane. No hardware evidence: the sound, the cost at rest and `test:procedure` are not tested for this version. Everything below this section is about 0.1.0.
 
 Package `7b7259e2` (the release code):
 
