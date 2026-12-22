@@ -3,7 +3,7 @@
 """Drive an Analog Rytm MKII that runs a Modwerk base with the link (base/link.c, ../LINK.md).
 
 Talks to the unit over its USB MIDI port (mido). Every base answers ident (with the set identity),
-load and log; a development base also the screen and memory reads, and keys, encoders and the remote
+load, log and the runtime loader; a development base also the screen and memory reads, and keys, encoders and the remote
 YES, which need GLOBAL > REMOTE CTRL: ON on the unit and stop as soon as someone touches the panel
 (status HUMAN).
 
@@ -644,7 +644,7 @@ def flash(link, path, label, reboot_s=90, ram=False):
         sys.exit('The unit runs %s, not %s.' % (who['label'], label))
 
 
-# ---- the runtime loader over the link (development bases; base/modules.c, the Model:Cycles' transport and its mc_link.py) ----
+# ---- the runtime loader over the link (every base; base/modules.c, the Model:Cycles' transport and its mc_link.py) ----
 WIRE = dict(hello=0, enter=1, begin=2, chunk=3, verify=4, commit=5, accept=6, rollback=7, abort=8, leave=9)
 RESULTS = ['ok', 'state', 'unsafe (playing?)', 'identity', 'limit (too large)', 'stale', 'length', 'conflict', 'hash',
            'rejected', 'backend', 'needs recovery', 'progress']
