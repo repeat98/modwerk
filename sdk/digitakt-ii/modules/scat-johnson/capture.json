@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "machine": "digitakt-ii",
+  "moduleId": "scat-johnson",
+  "moduleVersion": "0.1.0-experimental",
+  "firmware": "1.17",
+  "imageSha256": "ec7018521f87ca3402d0b3bfc44b200aa8ef020436761e511998cddd70ce2483",
+  "captures": [
+    {
+      "path": "media/controls.png",
+      "plan": "Choose track 15 on A03, open FX Setup, select Scat Johnson and return to the FX page. Capture the active controls over USB on controller c6667539.",
+      "sha256": "718c8e20db951e402b9d7a217f8a97d01a1746c89674a16747b097322c52f03f"
+    }
+  ]
+}

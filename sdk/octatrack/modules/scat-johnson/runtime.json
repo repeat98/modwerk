@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "contribute": [
+    {
+      "to": "ot_dsp_effects",
+      "data": "sj_dsp_effect",
+      "order": 50
+    }
+  ],
+  "subscribe": [
+    {
+      "event": "module_draw",
+      "fn": "sj_draw"
+    },
+    {
+      "event": "module_enc",
+      "fn": "sj_enc"
+    }
+  ]
+}

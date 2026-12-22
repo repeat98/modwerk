@@ -49,7 +49,9 @@ extern volatile struct diag_freeze_pc modwerk_test_freeze_pc;
 #define FREEZE_PC (&modwerk_test_freeze_pc)
 extern volatile struct diag_usb_gone modwerk_test_usb_gone;
 #define USB_GONE (&modwerk_test_usb_gone)
-extern volatile uint16_t modwerk_test_interrupted[4]; /* the frame interrupt's exception frame: format and vector, SR, PC */
+extern volatile uint16_t modwerk_test_interrupted[4u + DIAG_FREEZE_STACK_BYTES / 2u + 2u]; /* the frame interrupt's exception frame (format and vector, SR, PC), then the interrupted stack */
+extern volatile uint8_t modwerk_test_freeze_stack[DIAG_FREEZE_STACK_BYTES];
+#define FREEZE_STACK modwerk_test_freeze_stack
 #define INTERRUPTED modwerk_test_interrupted
 extern volatile uint32_t modwerk_test_tcb;
 #define CURRENT_TCB modwerk_test_tcb
@@ -77,6 +79,12 @@ int32_t modwerk_test_stock_restore(void);
 #define STOCK_RESTORE() modwerk_test_stock_restore()
 #define UI_STATE modwerk_test_ui
 #define UI_SAVED modwerk_test_ui_saved
+extern uint32_t modwerk_test_bounds;
+uint8_t *modwerk_test_code(uint32_t at);
+#define BOUNDS modwerk_test_bounds
+#define CODE(at) modwerk_test_code(at)
+#define FLUSH(at) ((void)0)
+#define INVALIDATE() ((void)0)
 #else
 /* Battery RAM nothing else uses: stock references nothing in 0x100f859c-0x100fff00, PLAY MODES and PLOCKS end at
  * 0x100f8f06 and fxmap.c's map starts at 0x100fe000. */
@@ -91,6 +99,7 @@ typedef char diag_lates_fit[sizeof(struct diag_lates) == 24u ? 1 : -1];
 #define FREEZE_PC ((volatile struct diag_freeze_pc *)0x100f9728u) /* after MWLR (battery-ram.json) */
 typedef char diag_freeze_pc_fits[sizeof(struct diag_freeze_pc) == 48u ? 1 : -1];
 #define USB_GONE ((volatile struct diag_usb_gone *)0x100f9758u) /* after MWFZ (battery-ram.json) */
+#define FREEZE_STACK ((volatile uint8_t *)0x100f91c8u) /* MWFS, after MWP1 (battery-ram.json) */
 typedef char diag_usb_gone_fits[0x100f9758u + sizeof(struct diag_usb_gone) <= 0x100f9800u ? 1 : -1];
 /* The exception frame of the interrupt modwerk_diag_frame runs in: the eDMA frame transfer's (level 6, stock's handler
  * 0x40004840 saves 16 bytes, then its step 7 is dsp_hooks.s's dl_state7, which saves 44 and keeps the stack pointer in
@@ -128,6 +137,12 @@ static int32_t settings_check(unsigned i)
 #define STOCK_RESTORE() (((int32_t (*)(void))0x40025770u)())
 #define UI_STATE ((volatile uint8_t *)0x80000000u)
 #define UI_SAVED ((const volatile uint8_t *)0x100b14ccu)
+void modwerk_machine_flush_data(uint32_t address, uint32_t length); /* runtime.c */
+void modwerk_machine_invalidate_code(void);
+#define BOUNDS (*(const volatile uint32_t *)0x100f91e8u) /* modset.c's bounds() */
+#define CODE(at) ((volatile uint8_t *)(uintptr_t)((at) + 0x08000000u)) /* uncached, as runtime.c's modwerk_machine_code */
+#define FLUSH(at) modwerk_machine_flush_data(at, 1u)
+#define INVALIDATE() modwerk_machine_invalidate_code()
 #endif
 
 #define FREEZE_FRAMES 13781u /* five seconds of frames (44,100 / 16 a second): longer than a project load */
@@ -227,6 +242,7 @@ static void add_freeze_pc(volatile struct diag_log *l)
     for (unsigned i = 0; i < 16u; ++i) b[i] = (uint8_t)(z->tcb[i / 4u] >> (24u - 8u * (i % 4u)));
     for (unsigned i = 0; i < 4u; ++i) b[16u + i] = (uint8_t)(z->pc[3] >> (24u - 8u * i));
     b[20] = (uint8_t)(z->sr[3] >> 8), b[21] = (uint8_t)z->sr[3];
+    for (unsigned i = 0; i < 16u; ++i) r->fx[i] = FREEZE_STACK[i], r->keys[i] = FREEZE_STACK[16u + i];
     push(l, r);
 }
 static uint8_t byte_of(uint32_t n) { return (uint8_t)(n < 255u ? n : 255u); }
@@ -269,9 +285,22 @@ static void add_usb_gone(volatile struct diag_log *l)
 static struct { uint32_t fixes, settings, parts, patterns, first; int32_t result; } restore; /* .bss, cleared at boot */
 static uint32_t fixed(int32_t n) { return n > 0 ? (uint32_t)n : 0; }
 static uint16_t sixteen(uint32_t n) { return (uint16_t)(n < 65535u ? n : 65535u); }
+/* A muted trig's condition 65-127 (Trig Mute) and RLEN 65 (RLEN PLEN) are values stock's checks fix; each module
+ * widens its check while installed. When the card's set holds one (modset.c's bounds()), the restore runs with that
+ * check widened as the module widens it, and a second call puts stock's bytes back: no module is installed yet. */
+static const struct { uint32_t at; uint8_t flip, bit; } widened[] = {{0x4009a859u, 0x40u ^ 0x7fu, 1u}, {0x40002c73u, 0x40u ^ 0x41u, 2u},
+                                                                   {0x40002c79u, 0x40u ^ 0x41u, 2u}}; /* trig-mute's and rlen-plen's pokes */
+static void widen(uint32_t b)
+{
+    for (unsigned k = 0; k < 3u; ++k)
+        if (b & widened[k].bit) FLUSH(widened[k].at), *CODE(widened[k].at) ^= widened[k].flip;
+    INVALIDATE();
+}
 int32_t modwerk_boot_restore(void)
 {
-    uint32_t settings = 0, parts = 0, patterns = 0, first = 0, n;
+    uint32_t settings = 0, parts = 0, patterns = 0, first = 0, n, b = BOUNDS;
+    if (b >> 8 != 0x4d5742u) b = 0; /* "MWB" */
+    widen(b);
     for (unsigned i = 0; i < 3u; ++i)
         if ((n = fixed(SETTINGS_CHECK(i)))) { settings += n; if (!first) first = i + 1u; }
     for (unsigned p = 0; p < 4u; ++p) /* stock's order: each saved Part, then its working copy */
@@ -283,6 +312,7 @@ int32_t modwerk_boot_restore(void)
     if (settings) /* main took the UI state before the checks ran: take it again, fixed, as the restore reads the bank there */
         for (unsigned i = 0; i < 0x16u; ++i) UI_STATE[i] = UI_SAVED[i];
     int32_t result = fixes > RESTORE_TRUSTED ? -1 : STOCK_RESTORE();
+    widen(b);
     restore.fixes = fixes, restore.settings = settings, restore.parts = parts, restore.patterns = patterns, restore.first = first;
     restore.result = result;
     return result;
@@ -492,7 +522,11 @@ static void freeze_pc(volatile struct diag_log *l, unsigned k)
     z->sr[k] = x[1];
     z->pc[k] = FRAME_VECTOR(format >> 2 & 0xffu) ? (uint32_t)x[2] << 16 | x[3] : 0xffffffffu;
     z->tcb[k] = CURRENT_TCB;
-    if (!k) z->magic = DIAG_FREEZE_PC_MAGIC;
+    if (!k) { /* the interrupted stack starts after the 8-byte frame and the pad its format counts (4-7: 0-3 bytes) */
+        const volatile uint8_t *s = (const volatile uint8_t *)x + 8u + (format >> 12 & 3u);
+        for (unsigned i = 0; i < DIAG_FREEZE_STACK_BYTES; ++i) FREEZE_STACK[i] = FRAME_VECTOR(format >> 2 & 0xffu) ? s[i] : 0u;
+        z->magic = DIAG_FREEZE_PC_MAGIC;
+    }
 }
 
 /* The host's USB frames (diag.h's USB_GONE), from the frame interrupt: one register read a frame. FRINDEX standing

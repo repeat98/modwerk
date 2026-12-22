@@ -28,7 +28,7 @@ describe('loading a module set from the card', () => {
     await act(async () => { [...container.querySelectorAll('dialog button')].find(item => item.textContent?.includes('without MODWERK1.SET'))!.dispatchEvent(new MouseEvent('click', { bubbles: true })) })
     expect(mocked.prepare).toHaveBeenCalledWith(set); expect(mocked.save).toHaveBeenCalledWith(file, 'MODWERK0.SET'); expect(mocked.count).toHaveBeenCalledWith(['everb', 'euclid'])
     // As a downloaded build did: update notifications and the hardware feedback reminder, for the versions the base packages hold.
-    expect(mocked.follow).toHaveBeenCalledWith(['everb', 'euclid'], { machine: 'Octatrack', os: '1.40C', modules: [expect.objectContaining({ id: 'everb', name: 'E-Verb' }), expect.objectContaining({ id: 'euclid' })] })
+    expect(mocked.follow).toHaveBeenCalledWith(['everb', 'euclid'], { machine: 'Octatrack', os: '1.40C', install: 'card', modules: [expect.objectContaining({ id: 'everb', name: 'E-Verb' }), expect.objectContaining({ id: 'euclid' })] })
     const dialog = container.querySelector('dialog.card-set-dialog')!
     expect(dialog.querySelector('h2')?.textContent).toBe('Put MODWERK0.SET on the card')
     expect([...dialog.querySelectorAll('.card-set-plan li')]).toHaveLength(3)

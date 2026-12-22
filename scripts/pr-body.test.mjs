@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, it } from 'vitest'
 import { parse } from 'yaml'
+import { requireAuthorChecks } from '../src/release/author-updates.ts'
 import { bodyProblems, localBase, parseArgs } from './pr-body.mjs'
 
 const template = readFileSync(new URL('../.github/pull_request_template.md', import.meta.url), 'utf8')
@@ -25,11 +26,30 @@ it('checks the description of a pull request into main or a cumulative base draf
   expect(workflow('module-pr.yml').on.pull_request.branches).not.toContain('base/*-next')
 })
 
-it('runs the jobs that repeat the catalogue checks only after module-contract passed, so one problem is one red job', () => {
+it('starts every job once scope has planned, and module-pr-ok judges all of them whatever they did', () => {
   const { jobs } = workflow('module-pr.yml')
-  for (const name of ['module-suites', 'module-paths-windows', 'octatrack-source']) expect([jobs[name].needs].flat(), name).toEqual(['scope', 'module-contract'])
-  for (const [name, job] of Object.entries(jobs)) if (!['scope', 'module-pr-ok'].includes(name)) expect([job.needs].flat(), name).toContain('scope')
-  expect(jobs['module-pr-ok'].needs).toEqual(expect.arrayContaining(Object.keys(jobs).filter(name => name !== 'module-pr-ok')))
+  expect(jobs.scope.needs).toBeUndefined()
+  for (const [name, job] of Object.entries(jobs)) if (!['scope', 'module-pr-ok'].includes(name)) expect([job.needs].flat(), name).toEqual(['scope'])
+  expect(jobs['module-pr-ok'].if).toBe('always()')
+  expect([...jobs['module-pr-ok'].needs].sort()).toEqual(Object.keys(jobs).filter(name => name !== 'module-pr-ok').sort())
+  // The scope job reads the live draft flag; the guard runs on that output and reads the flag again itself.
+  expect(jobs.scope.permissions).toEqual({ contents: 'read', actions: 'read', 'pull-requests': 'read' })
+  expect(jobs.scope.outputs.draft).toBe('${{ steps.draft.outputs.draft }}')
+  expect(jobs.scope.steps.find(step => step.id === 'draft').run).toMatch(/gh pr view "\$PR" --repo "\$GITHUB_REPOSITORY" --json isDraft/)
+  const guard = jobs['module-pr-ok'].steps.find(step => step.name === 'Count a draft\'s run only while the PR is a draft')
+  expect(guard.if).toBe('needs.scope.outputs.draft == \'1\'')
+  expect(guard.run).toMatch(/gh pr view "\$PR" --repo "\$GITHUB_REPOSITORY" --json isDraft/)
+  expect(jobs['module-pr-ok'].permissions).toEqual({ 'pull-requests': 'read' })
+})
+
+it('names the jobs an author release requires, as GitHub shows them', () => {
+  const { jobs } = workflow('module-pr.yml'), base = 'a'.repeat(40), head = 'b'.repeat(40)
+  // A check is named by the job's name or id; a matrix job's checks add its values, "module-suites (test:1/2)".
+  const names = Object.entries(jobs).map(([id, job]) => job.strategy?.matrix ? id + ' (x)'
+    : (job.name ?? id).replaceAll('${{ github.event.pull_request.base.sha }}', base).replaceAll('${{ github.event.pull_request.head.sha }}', head))
+  const run = { repository: { full_name: 'repeat98/modwerk' }, workflow_id: 12, path: '.github/workflows/module-pr.yml', event: 'pull_request', head_sha: head, status: 'completed', conclusion: 'success' }
+  const checks = names.map(name => ({ name, status: 'completed', conclusion: 'success' }))
+  expect(() => requireAuthorChecks(run, checks, 'repeat98/modwerk', head, base, 12, { octatrack: true, packages: true, elemodCompile: true, requireAggregate: true })).not.toThrow()
 })
 
 it('refuses an empty description or the template as it came, and asks for the guides answer', () => {

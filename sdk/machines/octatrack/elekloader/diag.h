@@ -40,6 +40,11 @@ struct diag_lates { uint32_t magic, count; uint16_t late[8]; };
 #define DIAG_FREEZE_PC_MAGIC 0x4d57465au
 #define DIAG_FREEZE_PC_SAMPLES 4u
 struct diag_freeze_pc { uint32_t magic, boot, pc[DIAG_FREEZE_PC_SAMPLES], tcb[DIAG_FREEZE_PC_SAMPLES]; uint16_t sr[DIAG_FREEZE_PC_SAMPLES]; };
+/* With the sample at 5 s ("MWFS", 0x100f91c8, bases from 0.8.6; MWFZ's magic and boot vouch for it): the 32 bytes
+ * the interrupted code had on its stack, right above the exception frame, as crash.s keeps for a crash. A loop's
+ * PC alone does not say who called it (stock's knob stepper 0x4003240c, 30 Nov 2026); its return address is here.
+ * 0 when the frame was not the frame transfer's. */
+#define DIAG_FREEZE_STACK_BYTES 32u
 typedef char diag_trace_layout[sizeof(struct diag_trace) == DIAG_TRACE_BYTES ? 1 : -1];
 /* When the host's USB frames stopped ("MWUG", 0x100f9758, bases from 0.8.3; #2290): the frame interrupt watches
  * FRINDEX, which a host's start-of-frame packets advance every millisecond (125 µs at high speed). When it stands still
@@ -107,7 +112,8 @@ struct diag_load {
  * FREEZE_PC (bases from 0.8.2, right after the FREEZE it belongs to, with its boot and second) where the processor
  * was during that freeze (struct diag_freeze_pc): `a`, `screen`, `tempo24` the program counter at 5, 6 and 7 s,
  * `cpu`, `dsp0`, `dsp1` the status register then; `machine` the four current TCBs (big-endian, 16 bytes), then the
- * program counter at 8 s and its status register; 0 where the tick moved again before that sample.
+ * program counter at 8 s and its status register; 0 where the tick moved again before that sample. From base 0.8.6
+ * `fx` then `keys` hold the stack's 32 bytes at 5 s (MWFS); before, `fx` is 0 and `keys` 0xff throughout.
  * USB_GONE (bases from 0.8.3, with the boot and second its frames stopped plus three) the host's frames stopped while
  * the base expected one (struct diag_usb_gone): `a` OTGSC, `screen` PORTSC1, `tempo24` USBCMD at 3 s, `cpu` the
  * reconnect's timer, `dsp0` the watchdog's detached count, `dsp1` its off count; `machine`, `fx` and `keys` one run of

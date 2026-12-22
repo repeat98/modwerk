@@ -2,6 +2,7 @@
 // Run inside the source-only container. The output is a recipe; stock-dependent
 // patches and FAST AUDIO fixups are materialized by the local browser engine.
 import { execFileSync } from 'node:child_process'
+import { pythonCommand } from './python.mjs'
 import { createHash } from 'node:crypto'
 import { rmSync } from 'node:fs'
 import { mkdir, mkdtemp, readdir, readFile, writeFile } from 'node:fs/promises'
@@ -122,7 +123,8 @@ for (const machine of machines.filter(item => item.sdk?.platform === 'elemod')) 
       // GCC 16.2's late-combine miscompile: refuse any C object that steps a register its destination reuses.
       const compiled = inputs.filter((_, index) => build.sources[index].endsWith('.c'))
       if (compiled.length) {
-        try { execFileSync('python3', ['-B', resolve(root, 'sdk/runtime/m68k_codegen.py'), '--objdump', cross + 'objdump', ...compiled], { stdio: 'inherit' }) }
+        const python = pythonCommand() // outside the try: its catch blames the compiler
+        try { execFileSync(python, ['-B', resolve(root, 'sdk/runtime/m68k_codegen.py'), '--objdump', cross + 'objdump', ...compiled], { stdio: 'inherit' }) }
         catch { throw new Error(selectedId + ' ' + release + ': see the ColdFire check above. fix: add -fno-late-combine-instructions to the module\'s build.json cflags') }
       }
       if (audioStack) {

@@ -6,7 +6,7 @@ import { NOTICE_NAME, NOTICE_PAGE, renderLicenseNotices, renderLicensePage, rend
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const write = process.argv.includes('--write')
 const notices = await renderLicenseNotices(root)
-// The site also ships the vendored Digitakt/Digitone builder; the Octatrack SDK copy stays its own.
+// The site also serves the third-party code whose notices are in vendor/licenses; the Octatrack SDK copy stays its own.
 // Website acknowledgements stay outside the native source inventory.
 const usbCredits = await readFile(resolve(root, 'LICENSES/USB_AUDIO_ATTRIBUTION.txt'), 'utf8')
 const audioPackage = JSON.parse(await readFile(resolve(root, 'node_modules/wavesurfer.js/package.json'), 'utf8'))

@@ -46,7 +46,7 @@
 | * CS1 keeps RESID and ASSIGN over a power-off (KCS1A, KCS1B), with the
 |   project's id in its sum.
 | * Until the base lends the pages (KBASE 0) Kits is inactive: READY stays 0,
-|   every site takes the stock path and no hook reads or writes a file.
+|   no hook reads or writes a file. PART waits for the base's decision.
 |
 | No `illegal`; a refused or failed step takes the stock path and counts.
 
@@ -74,6 +74,10 @@
         .set    TRK_BANK,   0x8000182a
         .set    TRK_PART,   0x80001832
         .set    SCHED,      0x800065b8      | long: 1 while the sequencer queues
+        .set    POST_WRITE, 0x40022cd4      | (0): SYNC TO CARD's job posted; < 0 refused (-7 no project)
+        .set    MESSAGE_UP, 0x460d1e70      | long: stock's message box, 0 while none is open
+        .set    MESSAGE_CLOSE, 0x40056bec   | (): closes it
+        .set    SYNC_QUIET, 300             | UI ticks (5 s) without a key or a turn before Kits writes them
         .set    Q_BANK,     0x800065bf
         .set    Q_PTN,      0x800065c0
         .set    P_BANK,     0x800065bd      | the playing pattern
@@ -122,6 +126,9 @@
         .set    IMG_LEN,    O_LIB+NKITS*REC | 1,622,944 bytes at KBASE
         .set    ED_LEN,     NEDIT*REC       | 405,632 bytes at EDBASE = KBASE + IMG_LEN
         .set    PAGES,      (IMG_LEN+ED_LEN+6143)/6144 | ot_sample_memory pages: 331
+        .set    EMAGIC,     0x4b454454      | 'KEDT': kitsedit.work, the edit pool
+        .set    EVERSION,   1
+        .set    EHDR_LEN,   16              | EMAGIC, EVERSION, CRC of EDK, CRC of the records
         .set    MAGIC,      0x4b495453      | 'KITS'
         .set    LROWS,      NUSE+1         | LOAD KIT: UNDO KIT, the Kits
         .set    CLIPBUF,    0x460c8122      | stock's clipboard
@@ -152,7 +159,7 @@
         .globl  kits_ev_banks_load, kits_ev_banks_loaded, kits_ev_bank_load, kits_ev_bank_loaded
         .globl  kits_ev_project_new, kits_ev_bank_written, kits_ev_project_store, kits_ev_project_stored
         .globl  kits_ev_project_reloaded, kits_ev_part_saved, kits_ev_part_clear, kits_ev_modules_ready
-        .globl  kits_partkey, kits_savekey, kits_mkisave, kits_level
+        .globl  kits_partkey, kits_savekey, kits_mkisave, kits_level, kits_tick, kits_key
         .globl  kits_lcopy, kits_lpaste, kits_lclear, kits_pcopy, kits_psnap, kits_pstore_ptn
         .globl  kits_fright, kits_ptrig, kits_status, kits_freload
         .globl  kits_pages, kits_part_menu, KSTATE
@@ -197,8 +204,8 @@ kits_chain:
 | the migration, the import and the current pattern's Kit after every bank
 | is in RAM.
 kits_st_loadall_pre:
-        bsr.w   kinit
         clrl    READY
+        bsr.w   kinit
         bra.w   read_project
 
 kits_st_loadall_post:
@@ -232,8 +239,8 @@ kits_st_loadmask_pre:
 1:      movel   %d1,LM_MODE
         subql   #3,%d1
         beq.s   5f
-        bsr.w   kinit
         clrl    READY
+        bsr.w   kinit
         clrl    JUSTLOADED
         bra.w   read_project
 5:      tstl    JUSTLOADED
@@ -289,8 +296,11 @@ kits_st_bankw_post:
 1:      rts
 
 | pstore_pre / pstore_post: the project store (.work -> .strd). kits.work
-| first, then its .strd copy.
+| and kitsedit.work first (the pool always, so the .strd copy is current),
+| then their .strd copies.
 kits_st_pstore_pre:
+        moveq   #1,%d0
+        movel   %d0,EDIRTY
         bra.w   write_if_dirty
 
 kits_st_pstore_post:
@@ -309,9 +319,15 @@ kits_st_pstore_post:
         pea     PSRC
         jsr     F_COPY
         lea     %sp@(12),%sp
+        tstl    EDIRTY                  | kitsedit.work not written: no copy
+        bne.s   1f
+        lea     FMT_ESTRD,%a0
+        lea     FMT_EWORK,%a1
+        bsr.w   edits_copy
 1:      rts
 
-| preload_post: the project reload (.strd -> .work): kits.strd back, read.
+| preload_post: the project reload (.strd -> .work): kits.strd back, read,
+| then the pool from kitsedit.strd (none saved: an empty pool, written).
 kits_st_preload_post:
         tstl    READY
         beq.s   1f
@@ -332,6 +348,17 @@ kits_st_preload_post:
         tstl    %d0
         bne.s   1f
         clrl    KDIRTY
+        lea     FMT_EWORK,%a0
+        lea     FMT_ESTRD,%a1
+        bsr.w   edits_copy
+        tstl    %d0
+        bmi.s   2f
+        bsr.w   read_edits
+        bra.w   cs1_save
+2:      bsr.w   ed_clear
+        moveq   #1,%d0
+        movel   %d0,EDIRTY
+        bsr.w   write_if_dirty
         bra.w   cs1_save
 1:      rts
 
@@ -393,6 +420,8 @@ kits_st_partclear:
 kits_partkey:
         tstl    READY
         bne.s   1f
+        bsr.s   kits_refused
+        beq.w   kits_notice
         tstl    0x460d1060              | displaced: the stock PART window
         jmp     0x4002e7be
 1:      bsr.w   paste_clone             | MKI FUNC+PASTE+MIDI
@@ -406,18 +435,43 @@ kits_partkey:
 | call is the base's Part Edit menu (ot_part_menu), where KITS > SAVE KIT is.
 kits_savekey:
         tstl    READY
-        beq.s   1f
-        bsr.w   paste_clone             | MKII FUNC+PASTE+PART
+        bne.s   3f
+        bsr.s   kits_refused
+        beq.w   kits_notice
+        bra.s   1f
+3:      bsr.w   paste_clone             | MKII FUNC+PASTE+PART
         tstl    %d0
         bne.s   2f
 1:      mvzb    0x100b14cf,%d0          | displaced
         jmp     0x4002dca2
 2:      rts
 
-| ot_part_menu's ask (abi 2), each time the Part Edit window opens: while
-| Kits holds its pages each pattern plays its Kit through the Part slots,
-| so PART's rows are left out and the window is Kits' own popup; without
-| the pages Kits is off and its row is left out (the window is stock's).
+| MODULES LOADED can precede both the sample loan and the project read.
+| Z set while waiting: show the notice alone. On refusal run stock and
+| show the reason on the next UI tick, as opening a window clears a toast.
+kits_refused:
+        tstl    NO_PAGES
+        bne.s   1f
+        tstl    NOWRITE
+        beq.s   2f
+1:      mov3q.l #1,SHOW_REASON
+2:      rts
+
+kits_notice:
+        lea     T_KMEM,%a0
+        tstl    NO_PAGES
+        bne.s   1f
+        lea     T_KBAD,%a0
+        tstl    NOWRITE
+        bne.s   1f
+        lea     T_KWAIT,%a0
+        tstl    KBASE
+        beq.s   1f
+        lea     T_KLOAD,%a0
+1:      bra.w   toast
+
+| ot_part_menu's ask (abi 2) includes KITS in place of PART only once
+| the project is ready.
 kits_pm_ask:
         moveq   #2,%d0                  | MODWERK_PART_MENU_LEAVE_ROW
         tstl    READY
@@ -431,8 +485,7 @@ kits_pm_ask:
 kits_pm_choose:
         tstl    READY
         bne.s   1f
-        lea     T_KOFF,%a0              | the base lent no pages: Kits is off
-        bra.w   toast
+        bra.w   kits_notice
 1:      movel   %sp@(4),%d0
         beq.w   save_menu
         subql   #1,%d0
@@ -572,12 +625,79 @@ kits_mkisave:
         movel   %sp@(12),%d3
         jmp     0x40058a6c
 
+| module_tick (api): every UI tick. kits.work and kitsedit.work are written
+| only when stock's bank writer runs (kits_st_bankw_post), and stock runs
+| it only for a project job: a SAVE KIT, a rename or a pool change would
+| otherwise wait for the next one and be lost at a power-off. So once the
+| files are behind and SYNC_QUIET ticks have passed with the transport
+| stopped, no message or list open and no key pressed or knob turned, Kits posts stock's SYNC TO CARD job (as Songbook does);
+| its bank writer then writes them, and the job's NOW SAFE TO EJECT! is
+| closed as it opens. A deferred PART notice takes one tick while inactive.
+kits_tick:
+        tstl    SHOW_REASON
+        beq.s   1f
+        clrl    SHOW_REASON
+        tstl    READY                   | a new grant or project may have intervened
+        beq.w   kits_notice
+1:      tstl    SYNC_HUSH
+        bne.w   5f
+        tstl    KDIRTY
+        bne.s   1f
+        tstl    EDIRTY
+        bne.s   1f
+        clrl    SYNC_WAIT
+        rts
+1:      tstl    READY
+        beq.w   8f
+        tstl    NOWRITE
+        bne.w   8f
+        tstl    SCHED                   | playing: after the stop
+        bne.w   8f
+        tstl    MESSAGE_UP              | a message (KIT SAVED, a prompt) first
+        bne.w   8f
+        tstl    M_OBJ                   | a list (LOAD KIT, SAVE KIT) closed first
+        bne.w   8f
+        addql   #1,SYNC_WAIT
+        movel   SYNC_WAIT,%d0
+        cmpil   #SYNC_QUIET,%d0
+        bcs.w   9f
+        clrl    SYNC_WAIT
+        clrl    %sp@-
+        jsr     POST_WRITE
+        addql   #4,%sp
+        tstl    %d0
+        bmi.w   9f                      | refused (busy, or no project): tried again later
+        moveq   #1,%d0
+        movel   %d0,SYNC_HUSH
+        rts
+5:      tstl    MESSAGE_UP              | the job's NOW SAFE TO EJECT!
+        beq.s   6f
+        jsr     MESSAGE_CLOSE
+        clrl    SYNC_HUSH
+        rts
+6:      addql   #1,SYNC_HUSH            | stock's part of the job can take seconds
+        movel   SYNC_HUSH,%d0
+        cmpil   #600,%d0
+        bcs.w   9f
+        clrl    SYNC_HUSH
+        rts
+8:      clrl    SYNC_WAIT
+9:      rts
+
+| module_key (code, pressed) -> 0: every key passes on. A key restarts the
+| quiet count, so Kits' write never lands under a musician's hands.
+kits_key:
+        clrl    SYNC_WAIT
+        moveq   #0,%d0
+        rts
+
 | module_enc (encoder, delta) -> d0 nonzero takes the turn: the core's
 | encoder event at the call of stock's dispatch 0x40061e00, which octabam's
 | STORE patched (runtime.json). With a KITS list open, LEVEL (encoder 6)
 | moves its cursor a row per detent (Octakit's LEVEL scroll); else 0, and
 | the turn goes on to the next module and stock's dispatch.
 kits_level:
+        clrl    SYNC_WAIT               | a turn restarts the quiet count
         moveq   #6,%d0
         cmpl    %sp@(4),%d0
         bne.s   9f
@@ -1097,6 +1217,7 @@ cpkit:  lea     %sp@(-8),%sp
 | ---- the pattern clipboard carries the pattern's Kit ----------------------
 | 0x40026eb0 (pattern): the pattern copy (FUNC+REC), current bank.
 kits_pcopy:
+        clrl    PUNDO_OP                | a new copy: the next paste pastes (as stock)
         lea     %sp@(-12),%sp
         movem.l %d0-%d1/%a0,%sp@
         tstl    READY
@@ -1358,7 +1479,9 @@ kits_ptrig:
         movel   %sp@(4),%d0
         movel   %d0,PTGT
         rts
-9:      movel   %a2,%sp@-               | displaced
+9:      moveq   #-1,%d0                 | a trig without FUNC: no target from an
+        movel   %d0,PTGT                | earlier PTN+FUNC+TRIG stays armed
+        movel   %a2,%sp@-               | displaced
         movel   %d2,%sp@-
         movel   %sp@(12),%d2
         jmp     0x40056b34
@@ -1394,9 +1517,18 @@ inactive_op:
         addql   #4,%sp
         lea     T_PCOPY,%a0
         bra.w   5f
-1:      cmpl    PUNDO_OP,%d3            | the same op on the same pattern: undo
+1:      cmpl    PUNDO_OP,%d3            | the same op on the same pattern of the same
+        bne.s   2f                      | bank, while stock's undo buffer still holds
+        moveq   #0,%d0                  | Kits' snapshot: undo. About two dozen stock
+        moveb   CUR_BANK,%d0            | routines refill that buffer, most not through
+        lsll    #4,%d0                  | 0x40026ef0, so its CRC is the check, not a
+        addl    %d2,%d0                 | hook on one of them
+        cmpl    PUNDO_T,%d0
         bne.s   2f
-        cmpl    PUNDO_T,%d2
+        lea     UNDOBUF,%a0
+        movel   #PSTRIDE,%d0
+        bsr.w   crc32
+        cmpl    PUNDO_SUM,%d0
         bne.s   2f
         movel   %d2,%sp@-
         pea     UNDOBUF
@@ -1404,18 +1536,26 @@ inactive_op:
         addql   #8,%sp
         clrl    PUNDO_OP
         lea     T_UNDONE,%a0
-        bra.s   5f
+        bra.w   5f
 2:      cmpil   #1,%d3
         bne.s   3f
         movel   0x460d0ffa,%d0          | paste: a pattern on the clipboard
         cmpil   #14,%d0
-        bne.s   4f
+        bne.w   4f
 3:      movel   %d2,%sp@-               | the target's undo snapshot
         pea     0x11
         jsr     0x40026ef0
         addql   #8,%sp
         movel   %d3,PUNDO_OP
-        movel   %d2,PUNDO_T
+        moveq   #0,%d0
+        moveb   CUR_BANK,%d0
+        lsll    #4,%d0
+        addl    %d2,%d0
+        movel   %d0,PUNDO_T             | bank * 16 + pattern
+        lea     UNDOBUF,%a0
+        movel   #PSTRIDE,%d0
+        bsr.w   crc32
+        movel   %d0,PUNDO_SUM
         cmpil   #1,%d3
         bne.s   10f
         movel   %d2,%sp@-
@@ -2077,8 +2217,11 @@ keep_unassigned:
 | slot's edits into the pool under its Kit (st_spill) and stages there;
 | when that Kit is staged again its edits come back as the slot's working
 | Part, unsaved (ed_restore). The library Kit changes only on SAVE KIT, as
-| in Em's Octakit (runtime/manager.S, gk_reserve's spill). The pool is RAM
-| only: cleared at every project load, dropped for a Kit that is written,
+| in Em's Octakit (runtime/manager.S, gk_reserve's spill). The pool is
+| written to kitsedit.work beside kits.work when it changed (write_if_dirty),
+| read back at a project load and a power-up (read_project), and copied to
+| and from kitsedit.strd with SAVE PROJECT and RELOAD PROJECT, as stock
+| keeps unsaved Parts. An entry is dropped for a Kit that is written,
 | cleared or loaded with LOAD KIT. A full pool counts CNT_NOSLOT, as before.
 
 | st_spill: kits_stage's d4 = bank, d7 = the pattern's slot -> d3 = a slot
@@ -2182,7 +2325,17 @@ ed_drop:
         bmi.s   9f
         lea     EDK,%a0
         clrb    %a0@(0,%d0:l)
+        bsr.s   ed_dirty
 9:      rts
+
+| ed_dirty: the pool changed: kitsedit.work is behind it. Keeps every
+| register (the condition codes are those of d0).
+ed_dirty:
+        movel   %d0,%sp@-
+        moveq   #1,%d0
+        movel   %d0,EDIRTY
+        movel   %sp@+,%d0
+        rts
 
 | ed_spill: d4 = bank, d1 = slot -> d0 = 1 when the slot's working Part
 | is in the pool under the Kit RESID
@@ -2230,6 +2383,7 @@ ed_spill:
         pea     %a3@(R_PAY)
         jsr     MEMCPY
         lea     %sp@(12),%sp
+        bsr.w   ed_dirty
         moveq   #1,%d0
 9:      movem.l %sp@,%d1-%d2/%a1/%a3
         lea     %sp@(16),%sp
@@ -2247,6 +2401,7 @@ ed_restore:
         bmi.w   9f
         lea     EDK,%a1
         clrb    %a1@(0,%d0:l)
+        bsr.w   ed_dirty
         moveal  %a0,%a3                 | a3 = the entry's record
         movel   %d4,%d0
         bsr.w   bank_at
@@ -2776,19 +2931,150 @@ fclose: pea     FOBJ
         addql   #4,%sp
         rts
 
-| write_if_dirty: kits.work when READY, KDIRTY and the file may be written.
+| write_if_dirty: when READY and the files may be written, kits.work when
+| KDIRTY and kitsedit.work when EDIRTY.
 write_if_dirty:
         tstl    READY
-        beq.s   1f
+        beq.s   9f
+        tstl    NOWRITE
+        bne.s   9f
         tstl    KDIRTY
         beq.s   1f
-        tstl    NOWRITE
-        bne.s   1f
         bsr.w   write_kits
         tstl    %d0
         bne.s   1f
         clrl    KDIRTY
-1:      rts
+1:      tstl    EDIRTY
+        beq.s   9f
+        bsr.w   write_edits
+        tstl    %d0
+        bne.s   9f
+        clrl    EDIRTY
+9:      rts
+
+| write_edits -> d0 = 0 when kitsedit.work holds the pool: the header, EDK
+| and every record (ED_LEN). Keeps d2-d7/a2-a6.
+write_edits:
+        movel   %d2,%sp@-
+        lea     EDHDR,%a1
+        movel   #EMAGIC,%d0
+        movel   %d0,%a1@
+        moveq   #EVERSION,%d0
+        movel   %d0,%a1@(4)
+        lea     EDK,%a0
+        moveq   #NEDIT,%d0
+        bsr.w   crc32
+        movel   %d0,EDHDR+8
+        moveal  EDBASE,%a0
+        movel   #ED_LEN,%d0
+        bsr.w   crc32
+        movel   %d0,EDHDR+12
+        lea     FMT_EWORK,%a0
+        lea     PATH,%a1
+        bsr.w   path
+        lea     PATH,%a0
+        lea     MODE_W,%a1
+        bsr.w   fopen
+        tstl    %d0
+        bmi.s   8f
+        lea     EDHDR,%a0
+        moveq   #EHDR_LEN,%d0
+        lea     F_WRITE,%a1
+        bsr.w   fio
+        movel   %d0,%d2
+        subql   #1,%d2
+        bne.s   7f
+        lea     EDK,%a0
+        moveq   #NEDIT,%d0
+        lea     F_WRITE,%a1
+        bsr.w   fio
+        movel   %d0,%d2
+        subql   #1,%d2
+        bne.s   7f
+        moveal  EDBASE,%a0
+        movel   #ED_LEN,%d0
+        lea     F_WRITE,%a1
+        bsr.w   fio
+        movel   %d0,%d2
+        subql   #1,%d2
+7:      bsr.w   fclose
+        tstl    %d2
+        bne.s   8f
+        moveq   #0,%d0
+        bra.s   9f
+8:      addql   #1,CNT_IOERR
+        moveq   #-1,%d0
+9:      movel   %sp@+,%d2
+        rts
+
+| read_edits: the pool from kitsedit.work; a missing or refused file leaves
+| it empty. EDIRTY clear afterwards. Keeps d2-d7/a2-a6.
+read_edits:
+        bsr.w   ed_clear
+        clrl    EDIRTY
+        lea     FMT_EWORK,%a0
+        lea     PATH,%a1
+        bsr.w   path
+        lea     PATH,%a0
+        lea     MODE_R,%a1
+        bsr.w   fopen
+        tstl    %d0
+        bmi.w   9f
+        lea     EDHDR,%a0
+        moveq   #EHDR_LEN,%d0
+        lea     F_READ,%a1
+        bsr.w   fio
+        subql   #1,%d0
+        bne.w   7f
+        movel   EDHDR,%d0
+        cmpil   #EMAGIC,%d0
+        bne.w   7f
+        moveq   #EVERSION,%d0
+        cmpl    EDHDR+4,%d0
+        bne.w   7f
+        lea     EDK,%a0
+        moveq   #NEDIT,%d0
+        lea     F_READ,%a1
+        bsr.w   fio
+        subql   #1,%d0
+        bne.w   7f
+        moveal  EDBASE,%a0
+        movel   #ED_LEN,%d0
+        lea     F_READ,%a1
+        bsr.w   fio
+        subql   #1,%d0
+        bne.w   7f
+        bsr.w   fclose
+        lea     EDK,%a0
+        moveq   #NEDIT,%d0
+        bsr.w   crc32
+        cmpl    EDHDR+8,%d0
+        bne.w   6f
+        moveal  EDBASE,%a0
+        movel   #ED_LEN,%d0
+        bsr.w   crc32
+        cmpl    EDHDR+12,%d0
+        bne.w   6f
+        rts
+7:      bsr.w   fclose
+6:      bsr.w   ed_clear                | refused: no edits rather than wrong ones
+9:      rts
+
+| edits_copy: a0 = the destination's format, a1 = the source's ->
+| d0 (< 0: failed). Clobbers d0/d1/a0/a1.
+edits_copy:
+        movel   %a1,%sp@-
+        lea     PSRC,%a1
+        bsr.w   path
+        movel   %sp@+,%a0
+        lea     PATH,%a1
+        bsr.w   path
+        clrl    %sp@-
+        pea     PATH
+        pea     PSRC
+        jsr     F_COPY
+        lea     %sp@(12),%sp
+        rts
 
 | write_kits -> d0 = 0 when kits.work holds the image. Keeps d2-d7/a2-a6.
 write_kits:
@@ -2889,7 +3175,7 @@ read_project:
         clrl    KDIRTY
         bsr.w   read_kits
         tstl    %d0
-        beq.s   9f
+        beq.w   read_edits              | the pool belongs to this kits.work
         subql   #1,%d0
         beq.s   1f
         bsr.w   lib_empty
@@ -2907,7 +3193,7 @@ read_project:
 9:      rts
 
 | post_load: d0 = 1 when CS1's RESID and ASSIGN replace the file's (the
-| power-up). Then READY, the CS1 copy, the current pattern's Kit.
+| power-up). Publish READY only after staging the current pattern's Kit.
 post_load:
         movel   %d0,%d7
         bsr.w   proj_id                 | the CS1 copy is this project's
@@ -2952,7 +3238,6 @@ post_load:
         tstl    NOWRITE                 | a refused kits.work: the Parts as stock
         bne.s   6f
         moveq   #1,%d0
-        movel   %d0,READY
         movel   %d0,JUSTLOADED
         bsr.w   cs1_save
         moveq   #0,%d0
@@ -2961,7 +3246,9 @@ post_load:
         moveb   CUR_PTN,%d1
         andil   #15,%d1
         moveq   #1,%d2
-        bra.w   kits_stage
+        bsr.w   kits_stage
+        moveq   #1,%d0
+        movel   %d0,READY
 6:      rts
 
 | forget_bank: d0 = bank: its slots' Kits unknown.
@@ -3713,7 +4000,11 @@ kits_ready:
         tstl    KBASE
         bne.s   9f
         movel   kits_pages+4,%d0        | at: written by the base before this event
-        beq.s   9f
+        bne.s   1f
+        moveq   #1,%d0
+        movel   %d0,NO_PAGES
+        rts
+1:      clrl    NO_PAGES                | a later set change can grant the loan
         movel   %d0,KBASE
         addil   #IMG_LEN,%d0
         movel   %d0,EDBASE
@@ -3726,6 +4017,8 @@ kits_ready:
 | ============================================================ data =========
 FMT_WORK:  .asciz  "%s/kits.work"
 FMT_STRD:  .asciz  "%s/kits.strd"
+FMT_EWORK: .asciz  "%s/kitsedit.work"
+FMT_ESTRD: .asciz  "%s/kitsedit.strd"
 FMT_V3A:   .asciz  "%s/kits3a.work"
 FMT_V3B:   .asciz  "%s/kits3b.work"
 MODE_R:    .asciz  "r"
@@ -3758,7 +4051,10 @@ T_PCOPY:   .asciz  "PATTERN COPIED"
 T_PPASTE:  .asciz  "PATTERN PASTED"
 T_PCLEAR:  .asciz  "PATTERN CLEARED"
 T_NOPCOPY: .asciz  "COPY A PATTERN FIRST"
-T_KOFF:    .asciz  "KITS NOT ACTIVE"
+T_KWAIT:   .asciz  "KITS WAITING"
+T_KLOAD:   .asciz  "KITS LOADING"
+T_KMEM:    .asciz  "KITS NO RAM"
+T_KBAD:    .asciz  "KITS FILE ERROR"
 T_KITS:    .asciz  "KITS"
 T_RELKIT:  .asciz  "RELOAD KIT"
 T_RENKIT:  .asciz  "RENAME KIT"
@@ -3822,10 +4118,16 @@ LASTPASTE: .long   -1              | bank*16 + pattern of the last pattern paste
 FRIGHT_BUSY: .long 0
 PTGT:      .long   -1              | PTN+FUNC+TRIG's target pattern
 PUNDO_OP:  .long   0
-PUNDO_T:   .long   -1
+PUNDO_T:   .long   -1              | bank * 16 + pattern
+PUNDO_SUM: .long   0               | CRC-32 of stock's undo buffer after the snapshot
 SAVEK:     .long   0
+EDIRTY:    .long   0               | kitsedit.work behind the pool
+SYNC_WAIT: .long   0               | ticks the files have been behind, stopped, no message
+SYNC_HUSH: .long   0               | a SYNC job of Kits' own is running: its message is closed
 V3MGEN:    .long   0
 V3MHAVE:   .long   0
+NO_PAGES:  .long   0               | ev_modules_ready ran without a loan
+SHOW_REASON: .long 0               | PART opened stock after a refusal
 UNDOKIT:   .byte   0xff
 NAMEBUF:   .space  9
         .align  4
@@ -3851,6 +4153,7 @@ V3GEN:  .space  NKITS*4
 V3HAVE: .space  32
 V3K256: .space  32                      | patterns her manifest gives Kit 256
 FOBJ:   .space  24
+EDHDR:  .space  EHDR_LEN                | kitsedit.work's header
 PATH:   .space  260
 PSRC:   .space  260
         .align  4

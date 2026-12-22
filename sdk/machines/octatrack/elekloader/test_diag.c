@@ -14,7 +14,8 @@ volatile struct diag_log modwerk_test_log;
 volatile struct diag_trace modwerk_test_trace;
 volatile struct diag_lates modwerk_test_lates;
 volatile struct diag_freeze_pc modwerk_test_freeze_pc;
-volatile uint16_t modwerk_test_interrupted[4];
+volatile uint16_t modwerk_test_interrupted[4u + DIAG_FREEZE_STACK_BYTES / 2u + 2u];
+volatile uint8_t modwerk_test_freeze_stack[DIAG_FREEZE_STACK_BYTES];
 volatile uint32_t modwerk_test_tcb;
 volatile uint16_t mw_late_ring[8];
 volatile uint32_t mw_late_count;
@@ -51,6 +52,12 @@ void modwerk_usb_sample(volatile struct diag_usb_sample *s)
  * first settings check does the same for the saved UI state's bank byte. The restore refuses while any is left. */
 uint8_t modwerk_test_cs1_parts[8][16], modwerk_test_cs1_patterns[16][16], modwerk_test_ui[0x16], modwerk_test_ui_saved[0x16];
 static unsigned restores, restored_bank;
+/* The three stock bytes Trig Mute and RLEN PLEN widen (stock: 0x40 each), and what they held while stock's restore ran. */
+uint32_t modwerk_test_bounds;
+static uint8_t code[3] = {0x40u, 0x40u, 0x40u};
+static uint32_t code_at_restore;
+uint8_t *modwerk_test_code(uint32_t at) { return &code[at == 0x4009a859u ? 0 : at == 0x40002c73u ? 1 : 2]; }
+static uint32_t code_now(void) { return (uint32_t)code[0] << 16 | (uint32_t)code[1] << 8 | code[2]; }
 int32_t modwerk_test_settings_check(unsigned which)
 {
     if (which || modwerk_test_ui_saved[2] <= 15u) return 0;
@@ -71,7 +78,7 @@ static int clean(void)
 }
 int32_t modwerk_test_stock_restore(void)
 {
-    ++restores;
+    ++restores, code_at_restore = code_now();
     if (!clean()) return -1;
     restored_bank = modwerk_test_ui[2]; /* stock puts the bank back where main's copy of the UI state says */
     return 0;
@@ -244,6 +251,7 @@ int main(void)
     modwerk_status[0] = 100u;
     modwerk_test_interrupted[0] = 0x4000u | 0x49u << 2, modwerk_test_interrupted[1] = 0x2000u;
     modwerk_test_interrupted[2] = 0x4001u, modwerk_test_interrupted[3] = 0x5520u, modwerk_test_tcb = 0x46c7bed8u;
+    for (unsigned i = 0; i < DIAG_FREEZE_STACK_BYTES + 4u; ++i) ((volatile uint8_t *)modwerk_test_interrupted)[8u + i] = (uint8_t)(0x10u + i);
     before = LOG->incidents;
     for (unsigned f = 0; f < FREEZE_FRAMES + 2756u; ++f) modwerk_diag_frame();
     CHECK(LOG->freeze_state == 1u && LOG->freeze.kind == DIAG_FREEZE && LOG->freeze.boot == 4u && LOG->freeze.fx[0] == 33u);
@@ -256,11 +264,13 @@ int main(void)
     CHECK(frozen->kind == DIAG_FREEZE && frozen->a == FREEZE_FRAMES + 2755u); /* the first frame only saw the tick move */
     CHECK(last()->kind == DIAG_FREEZE_PC && last()->seq == LOG->seq && last()->boot == 4u && last()->second == frozen->second);
     CHECK(last()->a == 0x40015520u && last()->cpu == 0x2000u && last()->screen == 0u && last()->tempo24 == 0u && last()->dsp0 == 0u);
-    CHECK(last()->machine[0] == 0x46u && last()->machine[3] == 0xd8u && last()->machine[4] == 0u && last()->keys[0] == 0xffu);
+    CHECK(last()->machine[0] == 0x46u && last()->machine[3] == 0xd8u && last()->machine[4] == 0u);
+    CHECK(last()->fx[0] == 0x10u && last()->fx[15] == 0x1fu && last()->keys[0] == 0x20u && last()->keys[15] == 0x2fu); /* the stack at 5 s */
     CHECK(FREEZE_PC->magic == 0u);
 
     /* Frozen until a power cycle, inside an interrupt handler at level 3 for the last two samples: the next start adds the
      * freeze with length 0 and its four samples, under the session it happened in. */
+    modwerk_test_interrupted[0] = 0x6000u | 0x49u << 2; /* format 6: the stack began 2 bytes past the frame */
     for (unsigned f = 0; f <= FREEZE_FRAMES + 2756u; ++f) modwerk_diag_frame();
     modwerk_test_interrupted[1] = 0x2300u, modwerk_test_interrupted[3] = 0x5526u, modwerk_test_tcb = 0x460ddde4u;
     for (unsigned f = 0; f < 2u * 2756u; ++f) modwerk_diag_frame();
@@ -272,6 +282,7 @@ int main(void)
     CHECK(frozen->kind == DIAG_FREEZE_PC && frozen->boot == 4u && frozen->a == 0x40015520u && frozen->screen == 0x40015520u && frozen->tempo24 == 0x40015526u);
     CHECK(frozen->cpu == 0x2000u && frozen->dsp0 == 0x2000u && frozen->dsp1 == 0x2300u && frozen->machine[11] == 0xe4u && frozen->machine[15] == 0xe4u);
     CHECK(frozen->machine[16] == 0x40u && frozen->machine[19] == 0x26u && frozen->machine[20] == 0x23u && frozen->machine[21] == 0u);
+    CHECK(frozen->fx[0] == 0x12u && frozen->keys[15] == 0x31u);
     CHECK(LOG->incident[(LOG->incidents - 4u) % DIAG_INCIDENTS].boot == 4u && LOG->incident[(LOG->incidents - 2u) % DIAG_INCIDENTS].kind == DIAG_START && last()->kind == DIAG_BASE && last()->boot == 5u);
 
     /* A frame that is not the frame transfer's (the DSP frame's vector, never seen): its program counter is all ones. */
@@ -280,6 +291,7 @@ int main(void)
     for (unsigned f = 0; f < FREEZE_FRAMES; ++f) modwerk_diag_frame();
     tick(), modwerk_diag_frame(), tick();
     CHECK(last()->kind == DIAG_FREEZE_PC && last()->a == 0xffffffffu && last()->boot == 5u);
+    CHECK(last()->fx[0] == 0u && last()->keys[15] == 0u); /* not the frame transfer's frame: no stack to trust */
     modwerk_test_interrupted[0] = 0x4000u | 0x48u << 2;
 
     /* Frames before the first tick of a start belong to nobody. */
@@ -361,7 +373,17 @@ int main(void)
     CHECK(modwerk_boot_restore() == -1 && restores == 0u);
     restart();
     CHECK(last()->kind == DIAG_RESTORE && last()->a == 72u && last()->dsp0 == 72u && last()->screen == 0x100u && last()->tempo24 == 0xffffffffu);
-    power_up();
+    /* Trig Mute and RLEN PLEN in the card's set (modset.c's "MWB" word): the restore runs with their checks widened as
+     * the modules widen them, and stock's bytes are back after it; without the word, or with only one, stock's or that one. */
+    modwerk_test_bounds = 0x4d574203u, power_up();
+    CHECK(modwerk_boot_restore() == 0 && code_at_restore == 0x7f4141u && code_now() == 0x404040u);
+    modwerk_test_bounds = 0x4d574201u, power_up();
+    CHECK(modwerk_boot_restore() == 0 && code_at_restore == 0x7f4040u && code_now() == 0x404040u);
+    modwerk_test_bounds = 0x4d574202u, power_up();
+    CHECK(modwerk_boot_restore() == 0 && code_at_restore == 0x404141u && code_now() == 0x404040u);
+    modwerk_test_bounds = 0x00000003u, power_up(); /* not the base's word */
+    CHECK(modwerk_boot_restore() == 0 && code_at_restore == 0x404040u && code_now() == 0x404040u);
+    modwerk_test_bounds = 0, power_up();
 
     /* The host's USB frames stop while one is expected (diag.h's USB_GONE): a sample at 3 s and one a second until 6 s,
      * then the tick adds the record, its first sample whole. The UI tick and ep0_tick run on; the reconnect tick doesn't. */

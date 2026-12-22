@@ -107,9 +107,11 @@
   "claims": [
     "ui:SMPL page key third press (ENGINE page, core_view_pages)",
     "ui:UP, DOWN, YES, NO and knobs A-H on the ENGINE page",
-    "ui:SAMPLE page for TRANSIENT (one page)",
+    "ui:SAMPLE page for TRANSIENT, STRETCH and ELASTIC (one page each)",
+    "ui:ELASTIC's TRIG/GATE switch drawn over knob G",
     "param:hidden ids 448-456, 458 and 459",
-    "audio:sample stream before the voice mixer"
+    "audio:sample stream before the voice mixer",
+    "read:tempo, pattern speed, sequencer step and pulse, sample names"
   ],
   "requires": [],
   "derive": null,

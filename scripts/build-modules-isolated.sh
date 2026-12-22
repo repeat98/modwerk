@@ -2,6 +2,14 @@
 # SPDX-License-Identifier: Elastic-2.0
 # Copyright (c) 2026 Jannik Aßfalg (repeat98)
 set -euo pipefail
+# The hash a toolchain image carries as its label. CI passes hashFiles('sdk/build/Dockerfile'): the SHA-256 of the file's SHA-256.
+dockerfile_hash() {
+  node -e '
+const { createHash } = require("node:crypto"), sha256 = bytes => createHash("sha256").update(bytes)
+console.log(sha256(sha256(require("node:fs").readFileSync(process.argv[1] + "/sdk/build/Dockerfile")).digest()).digest("hex"))' "$1"
+}
+# For a local docker build: --build-arg DOCKERFILE_HASH="$(bash scripts/build-modules-isolated.sh --dockerfile-hash)"
+if [ "$#" -eq 1 ] && [ "$1" = --dockerfile-hash ]; then dockerfile_hash "$(dirname "$0")/.."; exit; fi
 # Supply a clean checkout root, NEW output directory and locally built image ID.
 [ "$#" -eq 3 ] || { echo 'usage: build-modules-isolated.sh clean-checkout new-output image-id' >&2; exit 2; }
 source_dir=$(cd "$1" && pwd -P)
@@ -29,6 +37,13 @@ if ! command -v docker > /dev/null; then
   problem 'Docker is not installed. On a Mac, run brew install --cask docker-desktop in your own Terminal (it asks for your password), then open Docker once.'
 elif ! docker info > /dev/null 2>&1; then
   problem 'Docker is installed but not running: open Docker (or colima start) and run this again.'
+else
+  # An image from another Dockerfile is another toolchain: its packages need not match CI's. The label names the one it was built from.
+  expected=$(dockerfile_hash "$source_dir" 2> /dev/null || true)
+  labelled=$(docker image inspect "$image_id" --format '{{index .Config.Labels "app.modwerk.dockerfile-hash"}}' 2> /dev/null || true)
+  if [ -n "$expected" ] && [ "$labelled" != "$expected" ]; then
+    problem "The image does not match this checkout's sdk/build/Dockerfile (its label: ${labelled:-none}): in the checkout, run docker build --build-arg DOCKERFILE_HASH=$expected --file sdk/build/Dockerfile --tag modwerk-source-tools . and pass its new ID. Docker reuses the layers that did not change."
+  fi
 fi
 [ -z "$problems" ] || { printf 'The isolated build cannot start:\n%s' "$problems" >&2; exit 2; }
 mkdir -p "$output_dir"
@@ -48,7 +63,9 @@ git -C "$source_dir" cat-file commit "$source_commit" | git -C "$staging_dir" ha
 git -C "$source_dir" rev-parse "$source_commit^{tree}" | git -C "$source_dir" pack-objects --revs --stdout | git -C "$staging_dir" unpack-objects -q
 git -C "$staging_dir" update-ref HEAD "$source_commit"
 git -C "$staging_dir" read-tree "$source_commit"
-docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges --read-only --user "$(id -u):$(id -g)" --cpus 2 --memory 4g --pids-limit 128 --tmpfs /tmp:rw,nosuid,nodev,size=256m --env HOME=/tmp --mount "type=bind,source=$staging_dir,target=/source,readonly" --mount "type=bind,source=$output_dir,target=/output" "$image_id" python3 -B scripts/build-module-packages.py --vendor /opt/toolchain/vendor --output /output/packages --source-commit "$source_commit" || {
+# The container's user does not own the staged copy on every host (Docker Desktop on Windows), and git then refuses it as
+# dubious: safe.directory names /source alone, given by environment because HOME is a fresh /tmp.
+docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges --read-only --user "$(id -u):$(id -g)" --cpus 2 --memory 4g --pids-limit 128 --tmpfs /tmp:rw,nosuid,nodev,size=256m --env HOME=/tmp --env GIT_CONFIG_COUNT=1 --env GIT_CONFIG_KEY_0=safe.directory --env GIT_CONFIG_VALUE_0=/source --mount "type=bind,source=$staging_dir,target=/source,readonly" --mount "type=bind,source=$output_dir,target=/output" "$image_id" python3 -B scripts/build-module-packages.py --vendor /opt/toolchain/vendor --output /output/packages --source-commit "$source_commit" || {
   status=$?
   # Docker Desktop on macOS can refuse a bind source under /private/tmp ("bind source path does not exist").
   case "$output_dir" in /private/*) echo "Docker may not share $(dirname "$output_dir"): choose an output folder under \$HOME." >&2;; esac

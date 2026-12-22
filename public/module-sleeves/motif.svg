@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-200 -39 700 250" preserveAspectRatio="xMidYMid slice">
+<style>.k{fill:#1e1c1a}.s{fill:#2f8fcf;mix-blend-mode:multiply}.p{fill:#cfc6b5}</style>
+<rect class="p" x="-200" y="-39" width="700" height="250"/>
+<defs>
+    <pattern id="motif-dots" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle class="k" cx="2.5" cy="2.5" r="1.5"/></pattern>
+    <filter id="motif-cut" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" seed="5"/><feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="motif-grain" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="15" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.118  0 0 0 0 0.11  0 0 0 0 0.102  0.2 0 0 0 -0.055"/></filter>
+  </defs>
+  <g filter="url(#motif-cut)">
+    <rect class="k" x="20" y="103" width="34" height="16" rx="6"/>
+    <rect class="k" x="59" y="64" width="16" height="16" rx="6"/>
+    <rect class="k" x="79" y="26" width="34" height="16" rx="6"/>
+    <rect class="k" x="98" y="84" width="16" height="16" rx="6"/>
+    <rect class="k" x="119" y="122" width="18" height="16" rx="6"/>
+    <rect class="k" x="161" y="103" width="34" height="16" rx="6"/>
+    <rect class="k" x="200" y="64" width="16" height="16" rx="6"/>
+    <rect fill="url(#motif-dots)" x="220" y="26" width="34" height="16" rx="6"/>
+    <rect class="s" x="220" y="45" width="34" height="16" rx="6"/>
+    <rect fill="url(#motif-dots)" x="239" y="84" width="16" height="16" rx="6"/>
+    <rect class="s" x="239" y="103" width="16" height="16" rx="6"/>
+    <rect fill="url(#motif-dots)" x="260" y="122" width="18" height="16" rx="6"/>
+    <rect class="s" x="260" y="26" width="18" height="16" rx="6"/>
+    <rect class="k" x="60" y="145" width="7" height="5" rx="3"/>
+    <rect class="k" x="80" y="145" width="7" height="5" rx="3"/>
+    <rect class="k" x="100" y="142" width="7" height="8" rx="3"/>
+    <rect class="k" x="120" y="145" width="7" height="5" rx="3"/>
+    <rect class="k" x="161" y="142" width="7" height="8" rx="3"/>
+    <rect class="k" x="181" y="145" width="7" height="5" rx="3"/>
+    <rect class="k" x="201" y="145" width="7" height="5" rx="3"/>
+    <rect class="k" x="221" y="145" width="7" height="5" rx="3"/>
+    <rect class="k" x="241" y="142" width="7" height="8" rx="3"/>
+    <rect class="k" x="261" y="145" width="7" height="5" rx="3"/>
+  </g>
+  <rect x="-270" y="-39" width="840" height="250" filter="url(#motif-grain)"/>
+</svg>

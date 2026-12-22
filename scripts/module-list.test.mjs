@@ -191,6 +191,14 @@ describe('module:list', () => {
     expect(json('src/engine/assets/octatrack-module-packages.json').packages.find(row => row.id === 'desk')).toEqual({ id: 'desk', slots: 'both', cycles: 226,
       cyclesKind: 'executed', state: 32, buffer: 0, octabam: true, version: '0.1.0-experimental', path: 'octatrack-modules/desk/0.1.0-experimental.mwrm' })
   })
+  it('keeps an upstream/ file at its repository path when the path already starts with source.path', async () => {
+    // octabam ports keep upstream/modules/<id>/FILE; joining source.path (modules/<id>) again gave modules/<id>/modules/<id>/FILE.
+    rmSync(join(root, 'sdk/drafts/desk/upstream/Desk.cpp'))
+    write('sdk/drafts/desk/upstream/plugins/LinuxVST/src/Desk/Desk.cpp', CPP)
+    await list().promise
+    expect(json(`sdk/imports/desk-${REV.slice(0, 7)}.json`).files.map(file => [file.path, file.sourcePath])).toEqual([
+      ['upstream/plugins/LinuxVST/src/Desk/Desk.cpp', 'plugins/LinuxVST/src/Desk/Desk.cpp'], ['upstream/LICENSE', 'LICENSE']])
+  })
   const refused = async (pattern, options, ids) => {
     const before = snapshot()
     await expect(list(ids, options).promise).rejects.toThrow(pattern)

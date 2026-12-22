@@ -1,0 +1,294 @@
+{
+  "schemaVersion": 2,
+  "id": "trig-mute",
+  "key": "TRIG MUTE",
+  "name": "Trig Mute",
+  "version": "0.1.0-experimental",
+  "category": "machines",
+  "author": {
+    "github": "Hteah",
+    "contributors": [
+      {
+        "github": "8thmyth",
+        "name": "8thmyth"
+      }
+    ],
+    "credits": [
+      "Hteah: TRIG MUTE's design and ColdFire code, in Hteah/ot-mods (MIT, Copyright (c) 2026 Hteah).",
+      "8thmyth: the octabam pull request preparation and its emulator gate verify_trig_mute.py.",
+      "Sam Banks: octabam, which carries the module at ad1523f2; octabam's MIT licence (c) 2026 Sam Banks.",
+      "Modwerk: the port (the key on the base's module_key event, guarded module sites, the host gate), README, TESTING.md and octamod.module.json."
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "TRIG MUTE",
+    "family": "Workflow",
+    "summary": "Mute single trigs: in GRID RECORDING hold a step and press FUNC. The trig stays with its locks and condition but does not play; its red LED blinks.",
+    "overview": "Mute a trig without deleting it, as on the newer Elektron boxes. In GRID RECORDING on an audio track, hold one or more step keys and press FUNC: their trigs are muted, and FUNC again unmutes them. A muted trig keeps its parameter locks and its trig condition, does not play, and its red LED blinks. The mute is kept in the pattern itself, so it is saved, copied and pasted with the trig.",
+    "highlights": [
+      "Mute and unmute trigs with step + FUNC in GRID RECORDING",
+      "Locks and trig condition stay; the condition still edits in MICRO TIMING",
+      "Muted trigs blink, so you see them on the grid",
+      "Saved with the pattern: no file of its own"
+    ],
+    "usage": [
+      "Press REC for GRID RECORDING on an audio track and place a trig.",
+      "Hold the trig's step key and press FUNC: TRIG MUTED. It stays on the grid, blinks and does not play.",
+      "Hold it and press FUNC again: TRIG UNMUTED."
+    ]
+  },
+  "controls": [],
+  "compatibility": {
+    "firmware": "1.40C",
+    "effectId": null,
+    "location": "Project sequencer",
+    "conflicts": [],
+    "uiClaims": [
+      "key:TRIG+FUNC"
+    ],
+    "limitations": [
+      "A port in progress: not yet built as a Modwerk package or tried on a unit. Upstream (reported): octabam's emulator gate passed with the key on octabam's own layer repoint.",
+      "Remove the module and every muted trig plays again. The next project load without it turns each muted trig into an 8:8 trig and loses its own condition; saving then keeps that.",
+      "Not known yet: whether muted trigs survive a power cycle. The base restores modules after stock's power-up check of the battery copy, which may turn them into 8:8 trigs first.",
+      "7:8 and 8:8 trigs cannot be muted (CAN'T MUTE 7:8 8:8). Audio tracks only: on MIDI tracks FUNC is stock's.",
+      "With Quick Fill Trig Condition, TRIG + PAGE on a muted trig sets FILL and unmutes it."
+    ]
+  },
+  "resources": {
+    "recorded": "2026-12-07",
+    "storage": {
+      "label": "ColdFire code",
+      "display": "896 bytes",
+      "value": null,
+      "unit": "see display",
+      "method": "static",
+      "conditions": "The USB package 458fdb79, as built for the unit run on 7 December 2026: 896 bytes of ColdFire code and data, no bss. It keeps nothing of its own: a mute is stored in the trig's condition value, in the bank and its battery copy.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "ColdFire worst event",
+      "display": "1536 cycles/event",
+      "value": null,
+      "unit": "see display",
+      "method": "emulator",
+      "conditions": "perf:audit record: worst event 1536 cycles (static bound 1792) of a 96505-cycle deadline. One event is one frame interrupt's module work.",
+      "source": "evidence/performance.json"
+    },
+    "cpuPrice": {
+      "value": 0,
+      "unit": "percent-of-frame",
+      "measure": "frame-interrupt",
+      "tool": "npm run device:price -- --write",
+      "date": "2026-12-07",
+      "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); base development twin 17abd3e0 of base 0.8.5, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 42.9 % before, 42.9 % installed and used nowhere; CPU meter 60.5 % before, 60.7 % at rest.",
+      "source": "evidence/cpu-price.json"
+    },
+    "impact": {
+      "conditions": "One active instance at the dearest setting measured; on the unit, the frame-interrupt price on the bank, pattern and Part the unit was on, transport stopped (test:procedure).",
+      "cpu": {
+        "level": "minimal",
+        "basis": "measured-comparison",
+        "rationale": "On the unit (device:price, 7 December 2026) the frame interrupt read 42.9 % before and 42.9 % installed, the CPU meter 60.5 % and 60.7 %; in use it was tried by hand, not priced.",
+        "source": "evidence/cpu-price.json"
+      },
+      "dsp": {
+        "level": "minimal",
+        "basis": "measured-comparison",
+        "rationale": "No DSP code: the package carries no DSP words.",
+        "source": "evidence/performance.json"
+      },
+      "memory": {
+        "level": "low",
+        "basis": "source-estimate",
+        "rationale": "896 bytes at 1 instances (tests.qualification.memory).",
+        "source": "TESTING.md"
+      }
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Test procedure on the owner's MKII (development twin 17abd3e0 of base 0.8.5, RAM-booted, OS 1.40C), 7 December 2026: steps 6 to 10 passed; step 11 by hand on 8 December with LCD captures; perf:audit worst event 1536 cycles. The owner's listening, Keep and power cycle (step 12) are still to come.",
+    "hardwareStatus": "reported",
+    "evidenceRevision": "8d29d5e3e623b84bac2c8c56386a61af437bd2b5",
+    "gates": [
+      "Worst-case cycles under parameter modulation and maximum load",
+      "Exact memory region and maximum-instance totals",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ],
+    "qualification": {
+      "moduleVersion": "0.1.0-experimental",
+      "sourceSha256": "8e8355bf1e6b96b7233fbfe3662b27163b6eacfd55b1bc7855583133e669d007",
+      "cycles": [
+        {
+          "processor": "coldfire",
+          "worstCase": 1792,
+          "maxConfiguration": 1792,
+          "maxInstances": 1,
+          "budget": 96505,
+          "unit": "cycles/event",
+          "method": "static",
+          "conditions": {
+            "parameterExtremes": "One event is one frame interrupt's module work: the step handler's condition test (tmu_gate) for each track the sequencer steps in that frame. Static: tmu_gate's dearest path is 6 instructions plus the site's jmp; the flood saw up to 16 calls in one frame (the first count assumed eight), so the bound takes 16: 112 instructions. Measured under the flood below (PC watches on every instruction of the module image): at most 96 module instructions in one frame, 728 gate calls, at most 6 instructions each. Priced at 16 cycles an instruction; budget: one 362.8 us frame at 266 MHz. Outside the frame interrupt, in the UI task: the key handler (tmu_key, eight held trigs toggled at once) at most 683 instructions (390 entries; static bound 1,076), and the lock-flash pass (tmu_led) at most 462 (static bound 575).",
+            "parameterModulation": "It has no knobs, so nothing modulates it: it acts on key presses and on the sequencer's steps. The record's flood (1000 MIDI messages a second, a 250 BPM clock, 15 s) ran while its gestures were repeated.",
+            "modeSwitching": "It has no modes. A STOP and PLAY, Part 2 at 7 s and Part 1 at 10 s ran inside the flood; on the unit the soak (step 8) sent program changes with it installed.",
+            "maxLoad": "One instance: a ColdFire module installs once and serves every track. Worst frame 1536 cycles (bound 1792) of the 96505-cycle frame; in the emulator the longest frame read 178.1 us with stock alone and 179.2 us with it, of 362.8 us.",
+            "inputConditions": "The DRUMS fixture pattern playing, eight trigs on track 4 muted and unmuted together 20 times in GRID RECORDING, under the MIDI flood."
+          },
+          "report": "evidence/performance.json"
+        }
+      ],
+      "memory": {
+        "regions": [
+          {
+            "name": "ColdFire code and data of the USB package",
+            "space": "cpu-ram",
+            "words": 896,
+            "wordBits": 8,
+            "bytes": 896,
+            "scope": "shared"
+          }
+        ],
+        "perInstanceBytes": 0,
+        "sharedBytes": 896,
+        "maxInstances": 1,
+        "totalBytes": 896,
+        "conditions": "From the header of the USB package 458fdb79 (ABI 8). It has no DSP code and no bss; it runs on the stack of the task that calls it and reuses no stock block. A mute lives in the trig's own condition value, in the bank.",
+        "report": "TESTING.md"
+      },
+      "imageSha256": "458fdb79f7d58bb79b4c7d1d283a02b523adb589eb7b7a0711c484a28265d73d",
+      "hardware": {
+        "kind": "functional",
+        "status": "reported",
+        "model": "MKII",
+        "testedOn": "2026-12-07",
+        "tester": "repeat98",
+        "sourceRevision": "8d29d5e3e623b84bac2c8c56386a61af437bd2b5",
+        "imageSha256": "458fdb79f7d58bb79b4c7d1d283a02b523adb589eb7b7a0711c484a28265d73d",
+        "summary": "On an Octatrack MKII, 2026-12-07, npm run test:procedure ran on package 458fdb79 built from 8d29d5e3: Software checks, DSP cost model, Read the unit, Scripted unit pass, Soak, Cost on the unit, Put back passed. Step 11 by hand (8 December 2026): in GRID RECORDING a held trig + FUNC showed TRIG MUTED and again TRIG UNMUTED, an empty step + FUNC placed a muted trig, the muted trig kept its own condition (OFF), and FUNC alone stayed stock's.",
+        "limitations": [
+          "Not run on the unit beside other modules; the compatibility gate (module:doctor --draft) judged it beside every active module and the base.",
+          "Not run: the emulator rehearsal (the procedure ran with --no-emulator).",
+          "Not observed: that a muted trig stays silent (nobody listened), 7:8 and 8:8 refused, and a save, reload and power cycle.",
+          "Not done: how it plays, by ear (the owner's step 12).",
+          "Not done by hand: MIDI, scenes and recording with it on the unit; the emulator flood sent MIDI beside it.",
+          "Not done: it beside other modules installed on a unit.",
+          "Not applicable: it is not an effect; one copy serves every track.",
+          "Not done: a project save and reload, and a power cycle with it installed (the Keep and the power cycle are the owner's step 12)."
+        ],
+        "report": "TESTING.md"
+      },
+      "documentation": {
+        "tutorial": {
+          "title": "Quick tutorial",
+          "steps": [
+            "In GRID RECORDING place trigs on steps 1 and 5 and press PLAY.",
+            "Hold step 5 and press FUNC: step 5 stops playing and its LED blinks.",
+            "Hold step 5 and press FUNC again: it plays again."
+          ]
+        },
+        "screenshots": [
+          "media/trig-mute-muted.png",
+          "media/trig-mute-microtiming.png",
+          "media/trig-mute-unmuted.png",
+          "media/trig-mute-empty-step.png"
+        ],
+        "screenshotStyle": "black-and-white"
+      }
+    }
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "TRIG MUTE is Hteah's work from Hteah/ot-mods under the MIT licence (Copyright (c) 2026 Hteah), as carried by octabam at ad1523f2 (octabam's MIT licence, Copyright (c) 2026 Sam Banks, in upstream/LICENSE). Stock code is referenced by address, length and SHA-256 only. No Elektron firmware, extracted routine or table is included."
+  },
+  "media": [
+    {
+      "path": "media/trig-mute-muted.png",
+      "captureType": "hardware",
+      "caption": "In GRID RECORDING, hold a placed trig's TRIG key and press FUNC: the trig is muted and the screen says TRIG MUTED.",
+      "alt": "Octatrack pattern screen on track 4 in GRID RECORDING with the message TRIG MUTED.",
+      "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "Pattern screen, GRID RECORDING",
+        "shows": "location",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
+        "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 17abd3e0 of Modwerk base 0.8.5 (imageSha256 is that twin's MAIN image; nothing flashed). Trig Mute ran alone as a two 150-second RAM trial of package 458fdb79, the one the test procedure ran, built from 8d29d5e3e; the trial rolled back. Track 4 (a Box Beak 4 sample), pattern C02, GRID RECORDING (REC). Each message was captured while FUNC was still held: stock clears it when FUNC is released. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+      }
+    },
+    {
+      "path": "media/trig-mute-microtiming.png",
+      "captureType": "hardware",
+      "caption": "A muted trig keeps its own condition: holding it and pressing LEFT shows TRIG CONDITION OFF, as it was before the mute.",
+      "alt": "Octatrack MICRO TIMING window of the muted trig: TRIG COUNT 1, TRIG CONDITION (LEV) OFF.",
+      "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "MICRO TIMING (trig held + LEFT)",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
+        "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 17abd3e0 of Modwerk base 0.8.5 (imageSha256 is that twin's MAIN image; nothing flashed). Trig Mute ran alone as a two 150-second RAM trial of package 458fdb79, the one the test procedure ran, built from 8d29d5e3e; the trial rolled back. Track 4 (a Box Beak 4 sample), pattern C02, GRID RECORDING (REC). Each message was captured while FUNC was still held: stock clears it when FUNC is released. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+      }
+    },
+    {
+      "path": "media/trig-mute-unmuted.png",
+      "captureType": "hardware",
+      "caption": "Hold the trig and press FUNC again: TRIG UNMUTED, and it plays again.",
+      "alt": "Octatrack pattern screen on track 4 with the message TRIG UNMUTED.",
+      "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "Pattern screen, GRID RECORDING",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
+        "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 17abd3e0 of Modwerk base 0.8.5 (imageSha256 is that twin's MAIN image; nothing flashed). Trig Mute ran alone as a two 150-second RAM trial of package 458fdb79, the one the test procedure ran, built from 8d29d5e3e; the trial rolled back. Track 4 (a Box Beak 4 sample), pattern C02, GRID RECORDING (REC). Each message was captured while FUNC was still held: stock clears it when FUNC is released. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+      }
+    },
+    {
+      "path": "media/trig-mute-empty-step.png",
+      "captureType": "hardware",
+      "caption": "On an empty step, TRIG + FUNC places a trig that starts muted: TRIG MUTED.",
+      "alt": "Octatrack pattern screen on track 4 with the message TRIG MUTED after an empty step was held.",
+      "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "Pattern screen, GRID RECORDING",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
+        "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 17abd3e0 of Modwerk base 0.8.5 (imageSha256 is that twin's MAIN image; nothing flashed). Trig Mute ran alone as a two 150-second RAM trial of package 458fdb79, the one the test procedure ran, built from 8d29d5e3e; the trial rolled back. Track 4 (a Box Beak 4 sample), pattern C02, GRID RECORDING (REC). Each message was captured while FUNC was still held: stock clears it when FUNC is released. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+      }
+    }
+  ],
+  "access": {
+    "location": "The pattern screen in GRID RECORDING on an audio track, with a TRIG key held.",
+    "steps": [
+      "Select an audio track and press REC for GRID RECORDING.",
+      "Place a trig, hold its TRIG key and press FUNC to mute it; again to unmute.",
+      "Hold several TRIG keys and press FUNC to toggle them together."
+    ],
+    "screenshots": [
+      "media/trig-mute-muted.png",
+      "media/trig-mute-microtiming.png",
+      "media/trig-mute-unmuted.png",
+      "media/trig-mute-empty-step.png"
+    ]
+  },
+  "source": {
+    "repository": "https://github.com/sambanks/octabam",
+    "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+    "path": "modules/trig-mute"
+  }
+}

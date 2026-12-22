@@ -561,7 +561,6 @@ _LISTLINE = re.compile(r"^([0-9a-f]{6}): (\S+)(?:\s+(.*?))?\s*; "
 MPYSU_AUDITED = {
     "REVERB SERVER": {"x0,y0,a": 12, "x0,x1,a": 9, "x1,y1,a": 4},
     "CHARACTER":     {"x1,y1,b": 1},
-    "SPECTRUM":      {"x1,y1,b": 1},
 }
 # These flags substitute or excise module source (probes, the shimmer
 # excision, the marker splice, a candidate engine), so the shipping counts
@@ -886,11 +885,10 @@ def main():
             for step_slot in STEPPED_SLOTS[name]:
                 wr32(clone_P + 0x0ca + step_slot * 4, 0x4003c718)
                 # CHORUS.TAPS' tick widget has five positions hard-coded and
-                # draws nothing above value 4. Wider selects use the plain
-                # dial (B=0) while their A formatter still prints each label.
-                _count = _MODS[name].params[step_slot].count
-                wr32(clone_P + 0x0fa + step_slot * 4,
-                     0x40047254 if _count is not None and _count <= 5 else 0)
+                # draws nothing above value 4; a STEPPED seven-value select gets
+                # its 7-position twin, and wider selects the plain dial (B=0)
+                # while their A formatter still prints each label (Param.switch_widget).
+                wr32(clone_P + 0x0fa + step_slot * 4, _MODS[name].params[step_slot].switch_widget)
             # ...and P+0x12a MUST BE ZERO for a stepped control. Surveyed all
             # 20 stepped params in stock FX2 (count < 128): every single one
             # has 0x12a = 0, no exceptions. MODE sits in slot 7 and inherited

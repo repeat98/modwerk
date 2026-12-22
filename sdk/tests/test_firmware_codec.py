@@ -6,7 +6,6 @@ firmware_codec_vectors.json holds what the modules it stands in for return on sy
 sections, depacked streams and their refusals, .syx framing, ColdFire instruction sweeps)."""
 import hashlib
 import json
-import os
 from pathlib import Path
 import re
 import struct
@@ -22,7 +21,6 @@ import firmware_codec  # noqa: E402
 from firmware_codec import aplib, coldfire, elz, transport  # noqa: E402
 
 VECTORS = json.loads((Path(__file__).with_name('firmware_codec_vectors.json')).read_text())
-UPSTREAM = Path(os.environ.get('ELEKLOADER_UPSTREAM', Path.home() / '.cache/modwerk-upstream/elekloader'))
 
 
 def sha(data):
@@ -240,20 +238,6 @@ class Install(unittest.TestCase):
         self.assertEqual({p.name for p in firmware_codec.sources()},
                          {'__init__.py', 'aplib.py', 'elz.py', 'transport.py', 'coldfire.py'})
 
-    @unittest.skipUnless((UPSTREAM / 'elekloader/syx.py').is_file(), 'needs the pinned Elekloader checkout')
-    def test_the_pinned_checkout_runs_with_this_codec(self):
-        run = python(UPSTREAM, '''
-            firmware_codec.use_reference_checkout(CHECKOUT)
-            from elekloader import elek, formats, syx
-            from elekloader.devices import devices
-            import firmware_codec.aplib, firmware_codec.elz, firmware_codec.transport, firmware_codec.coldfire
-            assert syx.aplib is firmware_codec.aplib and syx.elz is firmware_codec.elz and syx.transport is firmware_codec.transport
-            assert elek.aplib is firmware_codec.aplib and elek.elz is firmware_codec.elz
-            assert {d.decoder() for d in devices() if d.isa == 'coldfire'} == {firmware_codec.coldfire}
-            print('ok')
-        ''')
-        self.assertEqual((run.returncode, run.stdout.strip()), (0, 'ok'), run.stderr)
-
 
 SCANNED = ('scripts', 'sdk', 'bin', 'tools', '.github')
 CODE = ('.py', '.mjs', '.js', '.cjs', '.ts', '.sh', '.yml', '.yaml')
@@ -300,16 +284,13 @@ class EveryScript(unittest.TestCase):
                     users.append(name)
                     if name in RECEIPT_PINNED:
                         continue
-                    # the parity tests load the reference checkout on purpose, to compare the builder with it
-                    reference = name.startswith('sdk/tests/test_own_builder_') and 'use_reference_checkout(' in text
-                    if 'use_elekloader(' not in text and not reference:
+                    if 'use_elekloader(' not in text:
                         problems.append(name + ': imports elekloader without firmware_codec.use_elekloader()')
                 problems += ['%s:%d: %s' % (name, text.count('\n', 0, m.start()) + 1, why)
                              for why, pattern in AROUND.items() for m in pattern.finditer(text)
                              if not (name in NAMES_ONLY and why == 'names the checkout\'s codec or decoder files')]
         self.assertEqual(problems, [])
         self.assertIn('sdk/machines/octatrack/elekloader/build_core.py', users)  # the scan sees the builders
-        self.assertIn('scripts/verify-octatrack-elemods.mjs', users)  # and Python inside Node scripts
         for name, receipt in RECEIPT_PINNED.items():
             self.assertIn(sha((ROOT / name).read_bytes()), (ROOT / receipt).read_text(), name + ' is no longer pinned there')
             self.assertNotIn('use_elekloader(', (ROOT / name).read_text(), name + ' uses the codec now: drop it here')

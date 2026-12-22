@@ -15,7 +15,7 @@ boot probe, not a resident sequencer API. This is a real documentation/API gap;
 it does not mean other machines lack shared sequencing.
 
 Main now has `seq-events` for Digitakt MK1 and Digitone MK1. The Digitakt
-[dependency](../../sdk/digitakt/dependencies/seq-events/README.md) is Dracyr's
+[dependency](https://github.com/repeat98/modwerk/blob/2aa5df02894f0a73a2134aea861610a6ba516099/sdk/digitakt/dependencies/seq-events/README.md) is Dracyr's
 GPL-2.0-or-later implementation from elekloader 0.11.0, unchanged source, with
 15 guarded sites. [#2312](https://github.com/repeat98/modwerk/pull/2312) records
 author hardware evidence for Track Solo, Modwerk link/UI checks, and its declared

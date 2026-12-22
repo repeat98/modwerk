@@ -209,7 +209,7 @@
     {
       "path": "media/decay-time.png",
       "kind": "screenshot",
-      "caption": "AMP page, DEC turned down: DECAY TIME, 2.2ms.",
+      "caption": "Press AMP and turn DEC down: the knob shows the decay as a time, in 0.2 ms steps at the short end.",
       "alt": "AMP page titled DECAY TIME with the DEC knob reading 2.2ms and a short decay drawn in the envelope picture.",
       "credit": "Nathaniel Pavel documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -225,7 +225,7 @@
     {
       "path": "media/hold-steps.png",
       "kind": "screenshot",
-      "caption": "AMP page, HLD at 42: HOLD TIME, one step.",
+      "caption": "Turn HLD to hold the note for a number of steps, here one, so it follows the tempo; 0 is no hold.",
       "alt": "AMP page titled HOLD TIME with the HLD knob reading 1, its length in steps.",
       "credit": "Nathaniel Pavel documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -241,7 +241,7 @@
     {
       "path": "media/env-reset-amp.png",
       "kind": "screenshot",
-      "caption": "SOUND SETTINGS: ENV RESET set to AMP.",
+      "caption": "Press FUNC + MUTE, open SOUND SETTINGS and set ENV RESET to AMP: every trig now starts from silence, without a click.",
       "alt": "SOUND SETTINGS menu with the ENV RESET row reading AMP.",
       "credit": "Nathaniel Pavel documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",

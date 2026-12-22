@@ -1,0 +1,55 @@
+{
+  "module": "scat-johnson",
+  "version": "0.3.0-experimental",
+  "base": "Development twin c958a69785bc82e2 of 0.8.9, MKII, OS 1.40C",
+  "scene": "MKII OS 1.40C, bank C Part 1, pick C02, measure C01, T1 T3 T6 T7 FX2",
+  "seconds": 8,
+  "measuredAt": "2026-12-20T11:27:23.286Z",
+  "tracks": [
+    "T1",
+    "T3",
+    "T6",
+    "T7"
+  ],
+  "rest": 0,
+  "first": 5.8,
+  "each": 0.9,
+  "points": [
+    86.9,
+    88.5,
+    93.6,
+    94.5,
+    91.7
+  ],
+  "adds": [
+    1.6,
+    6.7,
+    7.6,
+    4.8
+  ],
+  "admission": [
+    {
+      "pattern": "empty",
+      "number": 2,
+      "track": "T1",
+      "seconds": 8,
+      "admitted": true,
+      "frameMax": 70.2,
+      "frame": 35.1,
+      "dropped": 0,
+      "stalls": 0
+    },
+    {
+      "pattern": "medium",
+      "number": 1,
+      "track": "T1",
+      "seconds": 8,
+      "admitted": true,
+      "frameMax": 93.5,
+      "frame": 45.5,
+      "dropped": 0,
+      "stalls": 0
+    }
+  ],
+  "notes": []
+}
