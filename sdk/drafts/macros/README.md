@@ -1,6 +1,6 @@
 # Macros
 
-Version 0.1.0-experimental, by @aleksanderfourfloor. A draft: see TESTING.md for what ran on a unit.
+Version 0.1.0-experimental, by Aleksander (@aleksanderfourfloor), Vibseek. A draft: see TESTING.md for what ran on a unit.
 
 Two pages of six macros. Each knob, A to F, changes one parameter on the audio tracks you choose, so you can work across tracks and pages without leaving the page.
 

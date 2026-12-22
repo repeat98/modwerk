@@ -7,8 +7,9 @@
   "category": "scenes",
   "author": {
     "github": "aleksanderfourfloor",
+    "name": "Aleksander (Vibseek)",
     "credits": [
-      "aleksanderfourfloor"
+      "Developed by Aleksander (github.com/aleksanderfourfloor), Vibseek: idea, design and code."
     ]
   },
   "nativeManifest": "manifest.py",
@@ -74,6 +75,27 @@
       "method": "unmeasured",
       "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
       "source": "TESTING.md"
+    },
+    "impact": {
+      "conditions": "One copy with its page open, turning a macro on all eight audio tracks. Estimated from the source; the CPU price is not measured yet.",
+      "cpu": {
+        "level": "low",
+        "basis": "source-estimate",
+        "rationale": "Runs in the panel's own task, on keys, turns, screen draws and a light tick, never in the audio frame interrupt. One turn writes at most eight values and redraws once.",
+        "source": "TESTING.md"
+      },
+      "dsp": {
+        "level": "minimal",
+        "basis": "source-estimate",
+        "rationale": "No DSP code, tables, buffers or effect slots.",
+        "source": "TESTING.md"
+      },
+      "memory": {
+        "level": "low",
+        "basis": "source-estimate",
+        "rationale": "About 7.3 KB of ColdFire memory for code and data, and 50 bytes of battery RAM for the assignments. No sample memory or card file.",
+        "source": "TESTING.md"
+      }
     }
   },
   "tests": {
@@ -90,7 +112,7 @@
   "license": {
     "spdx": "MIT",
     "file": "LICENSE",
-    "declaration": "Original source by aleksanderfourfloor. Stock code is referenced by address only. No firmware, extracted routine or table is included."
+    "declaration": "Original source by Aleksander (@aleksanderfourfloor), Vibseek. Stock code is referenced by address only. No firmware, extracted routine or table is included."
   },
   "media": [],
   "access": {
