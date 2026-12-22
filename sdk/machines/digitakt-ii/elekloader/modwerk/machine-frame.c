@@ -11,8 +11,8 @@
  * (DT2_BASE_SHARC.stepSamples in the builder: the 1X step, tracks 1-16, the view track), and puts the machine view a
  * player posted into its reply, which comes back here with the next transfer.
  *
- * With no machine in core_machines nothing here runs: no tail words (the receiver then skips the wire and the view)
- * and no reply read. The reply is read only while a module's page has set a view track.
+ * Linked machines, acknowledged USB players and assigned effects share the wire.
+ * The reply is read only while a module's page has set a view track.
  */
 #include <stdint.h>
 #include <mk2/machines.h>
@@ -74,7 +74,24 @@ static const volatile uint8_t *kit_sounds(uintptr_t kit)
 
 #ifdef MODWERK_MACHINE_PACKAGES
 #include "../base/machine-packages.h"
+#include "../base/fx-packages.h"
 #endif
+
+static int machine_wire_needed(void)
+{
+    if (core_machines[0]) return 1;
+#ifdef MODWERK_MACHINE_PACKAGES
+    /* USB players have no linked record. Their ready bits follow the FX slots. */
+    if (dt2_fx_ready >> DT2_FX_SLOTS) return 1;
+#endif
+#ifdef MODWERK_FX_PACKAGES
+    extern uint8_t core_fx_insert[TRACKS], core_fx_send[3];
+    for (unsigned i = 0; i < TRACKS; ++i) if (core_fx_insert[i]) return 1;
+    if (core_fx_send[0] || core_fx_send[1] || core_fx_send[2]) return 1;
+#endif
+    return 0;
+}
+
 static unsigned int machine_type(const volatile uint8_t *sounds, unsigned int lead)
 {
     unsigned type = sounds && lead < TRACKS ? sounds[lead * SOUND_STRIDE + TYPE_OFFSET] : 0;
@@ -89,7 +106,7 @@ void core_machine_frame(unsigned int data_bytes, const void *data, unsigned int 
 {
     (void)data;
     (void)reply;
-    if (data_bytes != 0x802 || frame_bytes != 0xabc || !core_machines[0]) {
+    if (data_bytes != 0x802 || frame_bytes != 0xabc || !machine_wire_needed()) {
         return;
     }
     const uintptr_t pattern = STOCK_WORD(CURRENT_PATTERN);
