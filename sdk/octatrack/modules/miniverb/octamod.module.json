@@ -147,6 +147,15 @@
         "rationale": "The 15,870-word ring and 32-word X reservation are unchanged. The program grows by three words per core. Complete runtime bounds and hardware canaries remain unverified.",
         "source": "TESTING.md"
       }
+    },
+    "cpuPrice": {
+      "value": 0,
+      "unit": "percent-of-frame",
+      "measure": "frame-interrupt",
+      "tool": "npm run device:price -- --write",
+      "date": "2026-12-22",
+      "conditions": "C01, Part 1, stopped. MKII, OS 1.40C; base 3351c9f0 (base 0.8.10 development twin of main 96c1e8746); 3 readings of 8 s a state. Frame interrupt 46.9 % before, 46.9 % installed and used nowhere, 46.9 % on T1 FX2; CPU meter 62.5 % before, 62.5 % at rest, 62.5 % in use.",
+      "source": "evidence/cpu-price.json"
     }
   },
   "tests": {
