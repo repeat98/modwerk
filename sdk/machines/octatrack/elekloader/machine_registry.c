@@ -1377,8 +1377,24 @@ void mw_frame_enter(void)
     for (unsigned p = 0; p < 2u; ++p) if (mw_hush_fx[p] >> 24 == id) rest |= mw_hush_fx[p] & 0xffffffu;
     if (row) for (unsigned i = 0; *row; ++row, ++i) ((unsigned (*)(uint32_t, unsigned))*row)(deadline, i < 24u ? rest >> i & 1u : 0u);
 }
+#if defined MODWERK_DEV || defined MODWERK_HOST
+/* STRETCH TEST (dev.c, development bases): entries still to make late << 8 | how late each, µs. The frame interrupt
+ * runs on until the next entry can only be that late. After an entry LATE_HI late the DSP skips a frame, so the next
+ * one it asks for is two frames on. A frame already longer than that is left as it is. */
+volatile uint32_t mw_frame_stretch;
+static void stretch(void)
+{
+    uint32_t s = mw_frame_stretch, until = (entered_late >= LATE_HI ? 2u : 1u) * GRID + (s & 0xffu) * 132u;
+    if (!s) return;
+    mw_frame_stretch = s >= 0x200u ? s - 0x100u : 0;
+    while (DTCN3 - mw_frame_t0 + entered_late < until) {}
+}
+#endif
 void mw_frame_exit(void)
 {
+#if defined MODWERK_DEV || defined MODWERK_HOST
+    stretch();
+#endif
     uint32_t now = DTCN3, d = now - mw_frame_t0, due = d + late;
     if (d > mw_frame_max) mw_frame_max = d;
     if (d > mw_frame_window) mw_frame_window = d;

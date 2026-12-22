@@ -125,6 +125,7 @@ static uint32_t owner_epoch;
 uint32_t modwerk_runtime_owner_epoch(void) { return owner_epoch; }
 static int test_stopped; /* runtime.c: the transport */
 int modwerk_machine_stopped(void) { return test_stopped; }
+#define MODWERK_HOST /* with the stretch test */
 #include "machine_registry.c"
 #undef modwerk_runtime_event_row
 
@@ -1141,6 +1142,21 @@ static void check_late_entry(void)
       mw_frame_brake = 0;
       late_fresh(5000000u);
       CHECK(!entry(FRAME) && entry(FRAME + 149u * US) && !entry(2u * FRAME - 149u * US) && !wait_run && !mw_frame_brake); }
+    /* STRETCH TEST: one entry made 100 µs late, then two in a row, the second against the frame after the skipped one. */
+    for (unsigned n = 1; n <= 2u; ++n) {
+        late_fresh(5000000u);
+        CHECK(!entry(FRAME));
+        mw_frame_stretch = n << 8 | 100u;
+        for (unsigned i = 0; i < n; ++i) {
+            host_timer = mw_frame_t0 + 200u * US;
+            mw_frame_exit();
+            CHECK(entry(host_timer - entered) && entry_late >= 100u * US && entry_late < 100u * US + 4u * TICK && wait_run == i + 1u);
+        }
+        CHECK(!mw_frame_stretch && mw_late_waits == n);
+        host_timer = mw_frame_t0 + 200u * US;
+        uint32_t at = host_timer; mw_frame_exit();
+        CHECK(host_timer - at <= 2u * TICK && !entry(2u * FRAME - 100u * US));
+    }
     /* Lateness carries from one entry to the next: 60 µs twice is 120 µs. A frame that came early takes it back. */
     late_fresh(5000000u);
     CHECK(!entry(FRAME) && !entry(FRAME + 60u * US) && entry(FRAME + 60u * US) && entry_late == 120u * US - 132u);
