@@ -111,7 +111,7 @@
   },
   "synth": {
    "schema": 1,
-   "imageSha256": "1671071716df2cbd85935e20ab91cd2c6dde4fb24623e3f990eceaed1f46c862",
+   "imageSha256": "08db4cfc5cee98267dd9e980fd41fee3bddfc447a88bb30fce6d87f51ac9656a",
    "sources": {
     "sdk/machines/octatrack/module-adapters/fm_dsp_source.py": "6bc4f6b55ff7cca52ffd947595c8482bae8c5477fe7ac2459d232ea430adde7e",
     "sdk/machines/octatrack/module-adapters/fm_runtime.py": "87bf03d3129a002ff2074965d6f3ee99676e1ef14b8dd7ae7445b625f5b64cac",
@@ -482,7 +482,7 @@
   },
   "analog-bassdrum": {
    "schema": 1,
-   "imageSha256": "f2d326b59a0455cc71e142c0ea6908326ca59a4a918effbb03af885f7e7a478b",
+   "imageSha256": "0e8cf0c3b58c70dace5f457572b8ecbb8f2ae34d21f7d65788492c57ebf69e69",
    "sources": {
     "sdk/machines/octatrack/module-adapters/analog_bd_runtime.py": "b9c0e0f96632a0d0ab5283387edaae1b604e4e82e27e26b3fdc1666867d31daf",
     "sdk/machines/octatrack/module-adapters/analog_bd_write_lease.py": "3e6a3766f32176e9be69627ef2b71272970f2d02a2088e77673946b640d365c7",

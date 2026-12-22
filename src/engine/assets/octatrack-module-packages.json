@@ -214,8 +214,8 @@
       "entries": 1,
       "module": "e8c3e4fa",
       "bytes": 37642,
-      "sha256": "e23ef24ed087b35c9e5706bfe06a063bbbb02f96a00d817c20cb1a91af86cc20",
-      "requiredBase": "0bffe580170912f8b305ef33b61182a64cb72af0204a893a5796e3361307b87d"
+      "sha256": "c8b9aa4aa9fe317c02ab871b57af7fad3b18a0e407fe486da656c693f35133ee",
+      "requiredBase": "6dac6ab2b08e403297e952d0a90babe3fa65d86f67fc4f13829008e56ba436c0"
     },
     {
       "id": "quantizer",
@@ -336,9 +336,9 @@
       "name": "SIDECHAIN COMP",
       "module": "95cff696",
       "bytes": 2652,
-      "sha256": "2480954d89ed177d9236f6affd94cea83cab21a289d762368d8bfc15d8ae57ea",
+      "sha256": "17bd10d26180986e0f9c4e28e4ffe1ed5c00eddbf9f22d05e2f7779918be630d",
       "path": "octatrack-modules/sidechain-compressor/0.2.2-experimental.mwrm",
-      "requiredBase": "0bffe580170912f8b305ef33b61182a64cb72af0204a893a5796e3361307b87d"
+      "requiredBase": "6dac6ab2b08e403297e952d0a90babe3fa65d86f67fc4f13829008e56ba436c0"
     },
     {
       "id": "output-matrix",
@@ -352,9 +352,9 @@
       "name": "OUTPUT MATRIX",
       "module": "caf158b5",
       "bytes": 4870,
-      "sha256": "70f0d879cefe3ddd39b1ad1441c52d83077cda9de6447a3a25951e4b7cd2aa72",
+      "sha256": "86b0fddc1a91edc1c3d6211a0e13013bbd6982929d5e9f07f9f5071b30f30f00",
       "path": "octatrack-modules/output-matrix/0.2.0-experimental.mwrm",
-      "requiredBase": "0bffe580170912f8b305ef33b61182a64cb72af0204a893a5796e3361307b87d"
+      "requiredBase": "6dac6ab2b08e403297e952d0a90babe3fa65d86f67fc4f13829008e56ba436c0"
     },
     {
       "id": "cc-map",
@@ -370,7 +370,7 @@
       "bytes": 966,
       "sha256": "c7cd39a5f645d69279d3a288c40b8366e6638acdc042cf0fe68dfb9964a68ea2",
       "path": "octatrack-modules/cc-map/0.1.2-experimental.mwrm",
-      "requiredBase": "0bffe580170912f8b305ef33b61182a64cb72af0204a893a5796e3361307b87d"
+      "requiredBase": "6dac6ab2b08e403297e952d0a90babe3fa65d86f67fc4f13829008e56ba436c0"
     },
     {
       "id": "quantize-live-rec-toggle",
@@ -448,7 +448,7 @@
       "bytes": 1818,
       "sha256": "70bbd25adb040ad6464fdda368fd91a6d73ac5674276787d167fd7bb9620ac28",
       "path": "octatrack-modules/recorder-loop-fix/0.1.0-experimental.mwrm",
-      "requiredBase": "0bffe580170912f8b305ef33b61182a64cb72af0204a893a5796e3361307b87d"
+      "requiredBase": "6dac6ab2b08e403297e952d0a90babe3fa65d86f67fc4f13829008e56ba436c0"
     },
     {
       "id": "analog-bassdrum",
@@ -462,9 +462,9 @@
       "name": "Analog BD",
       "module": "abdb1445",
       "bytes": 26164,
-      "sha256": "fa24d3c282f27f273c15f2a1cce1cfb054b20d5d5f43a9946d809b3bab541e94",
+      "sha256": "30294eec32525de6d39bbbb2c05ef9ba9b558c9240ba735da1c913346337fec2",
       "path": "octatrack-modules/analog-bassdrum/0.1.8-experimental.mwrm",
-      "requiredBase": "0bffe580170912f8b305ef33b61182a64cb72af0204a893a5796e3361307b87d",
+      "requiredBase": "6dac6ab2b08e403297e952d0a90babe3fa65d86f67fc4f13829008e56ba436c0",
       "requires": 0,
       "claims": 1,
       "entries": 1
@@ -664,12 +664,12 @@
       "name": "Amiga",
       "module": "d0711972",
       "bytes": 20672,
-      "sha256": "72f5451644aac6deaae0762e3c34ab0ef28c5239ee625f4c5eec38688ca008b4",
+      "sha256": "641b117d1122aae034db5b727cbfe726b5a24664aa8db196a101101633489cb8",
       "path": "octatrack-modules/amiga/0.3.2-experimental.mwrm",
       "requires": 0,
       "claims": 1,
       "entries": 1,
-      "requiredBase": "0bffe580170912f8b305ef33b61182a64cb72af0204a893a5796e3361307b87d",
+      "requiredBase": "6dac6ab2b08e403297e952d0a90babe3fa65d86f67fc4f13829008e56ba436c0",
       "usbOnly": true
     },
     {
@@ -862,11 +862,11 @@
       "name": "Grain",
       "module": "2c224021",
       "bytes": 43362,
-      "sha256": "5ab285b5294160e438575ec6b41e4df0f1acbc7006086eaa71e8bfb20e11a6d0",
+      "sha256": "b8132d6b8b28af7bb8ce13dbd328a77b7668b8913f130198ab0cda07a87e61da",
       "requires": 0,
       "claims": 1,
       "entries": 1,
-      "requiredBase": "0bffe580170912f8b305ef33b61182a64cb72af0204a893a5796e3361307b87d"
+      "requiredBase": "6dac6ab2b08e403297e952d0a90babe3fa65d86f67fc4f13829008e56ba436c0"
     },
     {
       "id": "seq",
@@ -1502,11 +1502,11 @@
       "name": "Cx Osc",
       "module": "117bbb1a",
       "bytes": 38492,
-      "sha256": "c74f7af086f9e5cff5168dc14196a52c4bdbd202f4b7894898d2f708f5702279",
+      "sha256": "b3851f852cdfff00447a52aabb155745f8c8ef762f3ad4fcf0b3ab8c7b119730",
       "requires": 0,
       "claims": 1,
       "entries": 1,
-      "requiredBase": "0bffe580170912f8b305ef33b61182a64cb72af0204a893a5796e3361307b87d"
+      "requiredBase": "6dac6ab2b08e403297e952d0a90babe3fa65d86f67fc4f13829008e56ba436c0"
     },
     {
       "id": "pickup-free-loop",
@@ -1610,7 +1610,7 @@
       "copies": 4,
       "fills": 0,
       "installPresets": true,
-      "requiredBase": "0bffe580170912f8b305ef33b61182a64cb72af0204a893a5796e3361307b87d"
+      "requiredBase": "6dac6ab2b08e403297e952d0a90babe3fa65d86f67fc4f13829008e56ba436c0"
     },
     "configurable-0.4.2": {
       "name": "USB Audio",

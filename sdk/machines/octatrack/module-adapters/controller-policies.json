@@ -2,7 +2,7 @@
  {
   "module": "sidechain-compressor",
   "moduleId": 2513434262,
-  "controllerSha256": "6f9164bded4035b721bcc31c9d3e26c5696d38b5aafd1c8cbdbd28095a47591b",
+  "controllerSha256": "91e7ca5bf73c1fc37d6b6d49d2732a80462966a44c3109a4e201778404948a7d",
   "sourcePolicySha256": "0df2db8fae63c2eca62225ff9bd7314b2371ef984653213489ad17ffc50a0909",
   "revisions": [
    1,
@@ -21,7 +21,7 @@
  {
   "module": "output-matrix",
   "moduleId": 3404814517,
-  "controllerSha256": "3ff810223548c141a86609e0b01800653ee1ae7648ac9c45d0cae33739164b79",
+  "controllerSha256": "4e5e2307a3c056998a5bd13ac75eb0cf966bbc2e76ac9db3bfebdb7526e72d37",
   "sourcePolicySha256": "2120d2d4ea6f178183aed64ba11bc3172e9790a10e9a2c14879851352a363e66",
   "revisions": [
    1,
@@ -40,7 +40,7 @@
  {
   "module": "output-matrix",
   "moduleId": 3404814517,
-  "controllerSha256": "3ff810223548c141a86609e0b01800653ee1ae7648ac9c45d0cae33739164b79",
+  "controllerSha256": "4e5e2307a3c056998a5bd13ac75eb0cf966bbc2e76ac9db3bfebdb7526e72d37",
   "sourcePolicySha256": "2120d2d4ea6f178183aed64ba11bc3172e9790a10e9a2c14879851352a363e66",
   "revisions": [
    1,
@@ -59,7 +59,7 @@
  {
   "module": "output-matrix",
   "moduleId": 3404814517,
-  "controllerSha256": "3ff810223548c141a86609e0b01800653ee1ae7648ac9c45d0cae33739164b79",
+  "controllerSha256": "4e5e2307a3c056998a5bd13ac75eb0cf966bbc2e76ac9db3bfebdb7526e72d37",
   "sourcePolicySha256": "2120d2d4ea6f178183aed64ba11bc3172e9790a10e9a2c14879851352a363e66",
   "revisions": [
    1,
@@ -78,7 +78,7 @@
  {
   "module": "synth",
   "moduleId": 3905152250,
-  "controllerSha256": "1c1afc3a2e141a8bf18b88f865a261b63a13fb839178f2e39539485152efe6a7",
+  "controllerSha256": "2e7000dbe19dbaf8d61800dcc75acf74715a915047bac2a623b54c4279133508",
   "sourcePolicySha256": "9b87c28e6377bd4d493c1bac28fec815c4f52a1e259eebd4eab31766706eeb34",
   "revisions": [
    1,
@@ -97,7 +97,7 @@
  {
   "module": "analog-bassdrum",
   "moduleId": 2883261509,
-  "controllerSha256": "77e46d918128597cf39d51e48354caa05ca78000fa8facbe01d48d36e3ed01d7",
+  "controllerSha256": "7c8654ac6019730636131e54dfcccea2a74fa4118a344c7d65c1ccaab6faffd3",
   "sourcePolicySha256": "1e6107a23072936dc938fc938d7eb556de6a047d635151bc0749b10cc5abb402",
   "revisions": [
    1,
@@ -116,7 +116,7 @@
  {
   "module": "cx-osc",
   "moduleId": 293321498,
-  "controllerSha256": "cdb3f9ae96c058d8da034e9fba377a441b3b9ff4f94a4428a023fef0fa1efdcf",
+  "controllerSha256": "c504334f70ee757e1301dc9d31053703da4e7ff7bcc6d10f0e01ae76dd05b6e1",
   "sourcePolicySha256": "ed4cfc7eb95f8b04590d5df5751898c7983398e890852e7018411815249feb0a",
   "revisions": [
    1,
@@ -135,7 +135,7 @@
  {
   "module": "amiga",
   "moduleId": 3497073010,
-  "controllerSha256": "20df09b0da511233b54e3a14d865863d37e4f17191f4577fc22fbcc1858da324",
+  "controllerSha256": "f9f111602e26b0dcbc828ef34eaa90b2ca0fa26cd787c9ef66b4ed7109655198",
   "sourcePolicySha256": "58a5a6a16984c97c609e00f86b4afb55bdab0f1d7587f4c3def8fa89e558169b",
   "revisions": [
    1,
@@ -154,7 +154,7 @@
  {
   "module": "grain",
   "moduleId": 740442145,
-  "controllerSha256": "02f539aba7703d11a581830f5813bc857d0fa91ea79adc510d4e9f3c0573a0bc",
+  "controllerSha256": "4da0f1cbd1f1c1cea78b677a605b9ea2234058c65a5454dec10c7a8eca12af9f",
   "sourcePolicySha256": "1a59065b51b35f1bd411b2579ae0c8eb6a505aa6d5dcaf0e572da7f4047b5897",
   "revisions": [
    1,
