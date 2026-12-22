@@ -24,6 +24,28 @@ Later builds the same night, same unit and base, no other module, driven over US
 - `e15befec` (the source with HINT_FOR at 36000 ticks, so the hint waits for a key): the hint showed after the start. The author then used the LEVEL click and the help by hand and liked it. The six-second hint itself: host test only.
 - A trial is not removed while the sequencer plays: STOP, then `recover`.
 
-Not tested: a judgement of the sound, a power cycle, the CPU price, other modules.
+Unit, 22 December 2026: same MKII, package `6badcd4f` (this source), beside 16 modules (Mini Verb, Tape Echo, Euclid, LOFI2, Resonator, Midiverb, Cassettebox, VCA160, Echo Hall, FM Synth, Temp Save, SEQ, LFO View, Slice Mem, Amiga and DRSYNTH, a private machine).
 
-Still to check: LEVEL pressed and turned; the value heard on a track that is not shown; Part save and reload; a power cycle; P-locks and scenes on a macro's parameter; beside LFO View and Butter Fingers.
+On the flashed private base 0.8.702 (`8ffa5cdd`), ten minutes, stopped, by hand: opened four times, 0 skipped, rolled back cleanly.
+
+On its RAM-booted development twin `26a6eff7`, driven over USB, pattern with eight trigs on each of eight tracks:
+
+| | without Macros | with Macros |
+| --- | --- | --- |
+| Stopped, frame interrupt mean / longest | 33.4 / 55.0 % | 33.4 / 54.6 % |
+| Playing, untouched | 54.0 / 105.7 % | 53.9 / 99.9 % |
+| Playing, stock knobs turned | 54.5 / 104.5 % | 54.5 / 101.6 % |
+| Playing, page open | | 55.3 / 100.9 % |
+| Playing, two macros turned on eight tracks | | 55.8 / 105.9 % |
+
+One run each, about 5 to 9 s a row; 0 skipped and 0 late entries in all of them. The pattern passes 100 % without Macros too.
+
+- One macro on eight tracks, T8 inverted: +5 moved exactly that parameter on all eight, -5 put it back. AMP VOL -20 and back the same.
+- LEVEL pressed and turned: the track level went 110, 68, 110; the page stayed closed.
+- SEQ: LEVEL does not open Macros in its window; opening SEQ closes Macros.
+- 300 random keys, turns and pattern picks while playing: longest frame 119.1 %, 0 skipped, no crash or stall.
+- FAIL (minor): with LFO View ON (it starts OFF), UP or DOWN held with a knob while Macros is open changes that track's LFO speed or depth and Macros stays on the screen, so the change is not seen. LFO View takes the key first.
+
+A random test against the host model (not in the repository): about 590 million actions in six runs, no assertion failed.
+
+Not tested: a judgement of the sound, the saved assignments after a power cycle (they survived a RAM restart), the CPU price with `device:price`, Butter Fingers, Part save and reload, P-locks and scenes on a macro's parameter.
