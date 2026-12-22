@@ -109,13 +109,6 @@ def check_packages(builder):
         return available
 
     def build_for_check(entry, out, *args, **kwargs):
-        # FM hooks drop synth's migrated rests; published 0.1.5 cannot rebuild until the 0.1.6 follow-up on this base.
-        if entry.get('id') == 'synth' and entry.get('version') == '0.1.5-experimental':
-            data = (APP / 'public' / entry['path']).read_bytes()
-            Path(out).write_bytes(data)
-            print('%-18s %s kept unreproducible (FM hooks adapter; 0.1.6 follow-up)' % (
-                entry['id'], entry['sha256'][:16]), flush=True)
-            return data
         try:
             return build(entry, out, *args, **kwargs)
         except subprocess.CalledProcessError:
@@ -270,6 +263,21 @@ def resting_references(data, addresses):
     return bytes(out)
 
 
+def catalogue_documents(app):
+    """The module ids that have a catalogue document (src/catalog/module-documents.json, written by modules:generate)."""
+    return {m.get('id') for m in json.loads((app / 'src/catalog/module-documents.json').read_text()).get('modules', [])}
+
+
+def require_document(entry, documented):
+    """build.py names a package from its module's catalogue document and, without one (modules:generate stopped), from its
+    DSP key. Such a package differs from the one CI builds once the document exists (Tuned Comb 5aaeff8c against 522c2947,
+    9 December 2026), so refuse it. Here, not in the builder, whose source the base pins."""
+    if entry.get('id') not in documented:
+        raise SystemExit('%s has no catalogue document in src/catalog/module-documents.json, so its package would be named '
+                         'from its DSP key, not as CI builds it. Run npm run modules:generate until it passes, then build '
+                         'again.' % entry.get('id'))
+
+
 def main():
     spec = importlib.util.spec_from_file_location(
         'octatrack_module_packages', APP / 'sdk/machines/octatrack/elekloader/module_packages.py')
@@ -279,7 +287,11 @@ def main():
     # A catalogue name over the unit's 15 characters gets a shorter one on the unit: an entry's "unitName" becomes the
     # builder's --name. Here, not in the builder, whose source the base pins.
     build = getattr(builder, 'build', None)
+    documented = []
     def named_build(entry, *args, **kwargs):
+        if not documented:
+            documented.append(catalogue_documents(APP))
+        require_document(entry, documented[0])
         if not entry.get('unitName'):
             return build(entry, *args, **kwargs)
         run_process = builder.subprocess.run

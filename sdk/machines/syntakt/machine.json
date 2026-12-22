@@ -5,7 +5,7 @@
   "name": "Syntakt",
   "status": "research",
   "summary": "OS 1.40, 1.40A and 1.42 documented; 1.40A and 1.42 rebuilt byte-identical. Core started: the boot probe runs on a unit (1.42) and DIN recovery works; no SDRAM for mods yet.",
-  "deviceMaintainer": "GSM1980",
+  "deviceMaintainers": ["GSM1980"],
   "firmware": {
     "releases": [
       {
@@ -65,7 +65,7 @@
     {
       "label": "digiemu Syntakt port",
       "url": "https://github.com/irpina/digiemu/pull/33",
-      "note": "Emulator boots OS 1.40A to the live UI with the second ColdFire rendering its digital machines; analog tracks and the FPGA are not modelled. Open PR."
+      "note": "Digiemu, a fork of Em D’s Digikit, boots OS 1.40A to the live UI with the second ColdFire rendering its digital machines; analog tracks and the FPGA are not modelled. Open PR."
     },
     {
       "label": "Modwerk Syntakt OS research",

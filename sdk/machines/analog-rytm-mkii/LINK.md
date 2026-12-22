@@ -139,20 +139,19 @@ Every base carries the Octatrack's runtime loader ([`sdk/runtime/loader`](../../
 upload controller ([`sdk/runtime/upload`](../../runtime/upload/README.md), wire version 1), shared as on the
 Model:Cycles, with the Rytm's glue in [`runtime.c`](elekloader/base/runtime.c) and the Model:Cycles' link transport
 unchanged in [`modules.c`](elekloader/base/modules.c): `up_part` writes up to 96 bytes of an upload frame, `up_run`
-runs it on the UI task, `mods` lists the pool and the live modules. A trial loads a module to RAM; Keep keeps it until
-the next power cycle (nothing is saved); Undo, or ten seconds without a link request in any phase but the normal one,
-puts the previous set back; a power cycle always restores the flashed set. The loader refuses while a pattern plays
+runs it on the UI task, `mods` lists the pool and the live modules. Hardware checks run in RAM and
+restore the starting set. The loader also recovers after ten seconds without a request.
+Install a build containing the modules to use them across restarts. The loader refuses while a pattern plays
 (`unsafe`). A package up to 32 KiB goes in 2 KiB CHUNK frames; the pool holds 64 KiB of modules, 16 at most.
 
 ```
 python3 -B sdk/runtime/loader/build.py sdk/machines/analog-rytm-mkii/elekloader/examples/hello.c -o hello.mwrm
-rytm_link.py try hello.mwrm --seconds 20 [--keep]
+rytm_link.py test hello.mwrm --seconds 20
 rytm_link.py mods
-rytm_link.py keep | undo
-rytm_link.py remove NAME --seconds 5 [--keep]
+rytm_link.py test-remove NAME --seconds 5
 ```
 
-The developer MCP's `device_review`, `device_trial`, `device_keep` and `device_undo` do the same with
+The developer MCP checks a package with `device_review` and `device_verify` using
 `--elektron-midi` ([FRONTEND_MCP.md](../../../docs/FRONTEND_MCP.md#an-analog-rytm-mkii-over-its-link)). A module's
 handlers run on the UI task: `module_draw` gets the core's bitmap (stock's fillrect, `FILLRECT_AT`), `module_key` the
 panel's key code and whether it went down (a held key's repeats arrive as presses, as on the Model:Cycles), `module_enc` the knob (0-7 A-H, 8 LEVEL) and its count. Key codes and

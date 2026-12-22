@@ -4,7 +4,7 @@ Book 1 is stock's arr01-arr08; book 2 is arr09-arr16, and so on to book 16, arr1
 arrangement files in the project directory, written and read by stock's own routines. In ARR > CHANGE, stopped,
 LEFT/RIGHT step the book.
 
-A switch posts stock's own "write the project" job (SYNC TO CARD's, 0x40022cd4) and does its card work inside it, in
+A switch posts stock's own "write the arrangements" job (card job 15, no project file or bank) and does its card work inside it, in
 stock's card task: the module steps into stock's per-arrangement writer at its entry (0x400915ac, the one site it
 patches; no hook or other module uses it). On book 1 stock writes arr01-08 as always; on another book the book's 8
 files are written instead; then the next book is loaded. Leaving book 1 keeps a backup (arr01.bak .. arr08.bak);

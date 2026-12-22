@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { BETA_JOIN_MACHINES, betaJoinButton, type BetaPlaces } from '../community/beta-join'
 import { Icon } from '../components/Icon'
 import { DeviceImage, MachinePhotoCredits } from '../devices/DeviceImage'
 import { DEVICE_STEPS, deviceSteps } from '../devices/registry'
@@ -17,7 +18,7 @@ function stateLabel(machine: OverviewMachine) {
 }
 
 // The landing page: every machine as one tile, and where the machines without mods begin, an invitation to build the first one.
-export function OverviewPage({ overview }: { overview: Overview }) {
+export function OverviewPage({ overview, betaAccess = false, betaPlaces }: { overview: Overview; betaAccess?: boolean; betaPlaces?: BetaPlaces | null }) {
   const [filter, setFilter] = useState<OverviewKind | 'all'>('all')
   const count = (id: OverviewKind | 'all') => id === 'all' ? overview.machines.length : overview.machines.filter(machine => machine.kind === id).length
   const shown = overview.machines.filter(machine => filter === 'all' || machine.kind === filter)
@@ -30,7 +31,7 @@ export function OverviewPage({ overview }: { overview: Overview }) {
       <div className="overview-chips" role="group" aria-label="Show machines">{FILTERS.map(item => <button key={item.id} type="button" className={'overview-chip is-' + item.id} aria-pressed={filter === item.id} onClick={() => setFilter(item.id)}><span className="overview-chip-label">{item.label}</span>{item.short !== item.label && <span className="overview-chip-short" aria-hidden="true">{item.short}</span>}<small>{count(item.id)}</small></button>)}</div>
     </header>
     <div className="machine-grid">
-      {shown.filter(machine => machine.kind === 'mods').map(machine => <MachineTile key={machine.device.id} machine={machine} />)}
+      {shown.filter(machine => machine.kind === 'mods').map(machine => <MachineTile key={machine.device.id} machine={machine} betaAccess={betaAccess} betaPlaces={betaPlaces} />)}
       {filter !== 'research' && filter !== 'open' && <DevelopTile machines={overview.machines.filter(machine => machine.count).map(machine => machine.device.name)} />}
       {shown.filter(machine => machine.kind !== 'mods').map(machine => <MachineTile key={machine.device.id} machine={machine} />)}
       {(filter === 'all' || filter === 'open') && <><FridgeTile /><AddMachineTile /></>}
@@ -77,7 +78,7 @@ function AddMachineTile() {
 function FridgeTile() {
   return <article className="overview-tile is-locked is-open">
     <a className="overview-art" href="#forum?category=requests" aria-label="Help unfreeze: Elektron Fridge" onClick={() => { void new Audio(import.meta.env.BASE_URL + 'machines/elektron-fridge.m4a').play().catch(() => {}) }}>
-      <img className="device-photo is-cutout" src={import.meta.env.BASE_URL + 'machines/elektron-fridge.webp'} alt="" loading="lazy" decoding="async" />
+      <img className="device-photo is-cutout" src={assetUrl('machines/elektron-fridge.webp')} alt="" loading="lazy" decoding="async" />
       <span className="overview-lock" aria-hidden="true"><Icon name="lock" size={22} /></span>
       <span className="overview-cta" aria-hidden="true"><span><Icon name="plus" size={15} />Help unfreeze</span></span>
     </a>
@@ -88,7 +89,7 @@ function FridgeTile() {
   </article>
 }
 
-function MachineTile({ machine }: { machine: OverviewMachine }) {
+function MachineTile({ machine, betaAccess, betaPlaces }: { machine: OverviewMachine; betaAccess?: boolean; betaPlaces?: BetaPlaces | null }) {
   const { device } = machine, variants = device.variants?.join(' · ')
   // Without mods the machine is locked: its picture starts the work (the first mod once it has a core, otherwise unlocking it,
   // which needs programming experience), its name opens the research page.
@@ -109,7 +110,7 @@ function MachineTile({ machine }: { machine: OverviewMachine }) {
     </div>
   </article>
   }
-  return <a className={'overview-tile is-' + machine.kind + ' is-' + device.status} href={machine.href}>
+  const tile = <a className={'overview-tile is-' + machine.kind + ' is-' + device.status} href={machine.href}>
     <span className="overview-art"><DeviceImage device={device} /></span>
     <div className="overview-tile-body">
       <div className="overview-tile-line">
@@ -118,4 +119,15 @@ function MachineTile({ machine }: { machine: OverviewMachine }) {
       </div>
     </div>
   </a>
+  if (!BETA_JOIN_MACHINES.includes(device.id)) return tile
+  // The app sends null until it knows availability. A standalone overview without
+  // an availability reader leaves the final check to the invitation page.
+  const join = betaJoinButton(betaPlaces ?? null, device.name)
+  return <div className="overview-beta-tile">
+    {tile}
+    {betaAccess ? <span className="overview-beta-sticker is-member"><Icon name="check" size={15} /> Beta</span>
+      : betaPlaces === null ? <span className="overview-beta-sticker is-pending">Beta</span>
+      : join.href ? <a className="overview-beta-sticker" href={join.href} aria-label={'Join Beta for ' + device.name} title={join.label}>Join Beta</a>
+      : <span className="overview-beta-sticker is-full" title={join.label}>Beta full</span>}
+  </div>
 }

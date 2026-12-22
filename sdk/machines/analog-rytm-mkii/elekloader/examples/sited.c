@@ -8,7 +8,7 @@
  *
  *   python3 -B sdk/machines/model-cycles/tools/build_sites.py sdk/machines/analog-rytm-mkii/elekloader/examples/sited.c \
  *     --sites sdk/machines/analog-rytm-mkii/elekloader/examples/sited.sites.json -o sited.mwrm
- *   python3 sdk/machines/analog-rytm-mkii/tools/rytm_link.py try sited.mwrm --seconds 20 */
+ *   python3 sdk/machines/analog-rytm-mkii/tools/rytm_link.py test sited.mwrm --seconds 20 */
 #include "modwerk_module.h"
 
 #define FILLRECT ((void (*)(void *, int, int, int, int, int))0x40070726)

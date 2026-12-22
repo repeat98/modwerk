@@ -8,7 +8,7 @@
   ],
   "status": "preview",
   "summary": "OS 1.74 rebuilt byte-identical; modified OSes boot on hardware; stock recovers over MIDI DIN; core-ar2 0.3 with mod storage runs on units. Filter Hz is the first library module.",
-  "deviceMaintainer": "npp1993",
+  "deviceMaintainers": ["npp1993"],
   "firmware": {
     "releases": [
       {
@@ -41,6 +41,11 @@
     "tools": "done"
   },
   "research": [
+    {
+      "label": "Digikit",
+      "url": "https://github.com/ElekLabs/digikit",
+      "note": "The original Elekloader builder included Em D’s Digikit compression and SysEx code, with changes by irpina."
+    },
     {
       "label": "rytm-fw-re",
       "url": "https://github.com/ethernet8023/rytm-fw-re",

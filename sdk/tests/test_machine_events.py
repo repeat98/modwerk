@@ -38,10 +38,11 @@ def host(test, *sources):
 class MachineEventTests(unittest.TestCase):
     def test_machine_can_ask_for_muted_tracks_without_a_subscription(self):
         with tempfile.TemporaryDirectory() as temp:
-            # Keep synth's rests + ev_in_use so runtime_declaration accepts them and dropRests still names declared sites.
+            # Keep synth's ev_in_use so runtime_declaration accepts it. From 0.1.6 synth names no rests of its own: the
+            # base owns those sites as hooks 69 to 90.
             own = json.loads((ROOT / 'sdk/octabam/modules/synth/runtime.json').read_text())
             Path(temp, 'runtime.json').write_text(json.dumps({
-                'schema': 1, 'raise': ['ev_trig_muted'], 'subscribe': own['subscribe'], 'rests': own['rests'],
+                'schema': 1, 'raise': ['ev_trig_muted'], 'subscribe': own['subscribe'],
             }))
             declared = machine_ports.declaration('synth', folder=temp)
         self.assertEqual(declared['raise'], ['ev_trig_muted'])
@@ -86,13 +87,27 @@ class MachineEventTests(unittest.TestCase):
         ports = json.loads((ADAPTERS / 'machine-ports.json').read_text())['ports']
         protect = {(p['machine']['sig'], p['machine']['lo'], p['machine']['hi']) for p in ports.values()
                    if 'PROTECT' in p.get('machine', {}).get('flags', [])}
-        # A native machine module declares its signature in its package row (partSignature), not here; a draft
-        # without a package row is still named here.
+        # A native machine module's descriptor (.sig, .sig_lo, .sig_hi, .flags) in its own sources, modules and
+        # drafts alike, so a new PROTECT machine cannot be left off. A package row (partSignature) sets the range the
+        # base keeps where it is wider than the descriptor's.
         rows = json.loads((ROOT / 'src/engine/assets/octatrack-module-packages.json').read_text())['packages']
-        native = {(r['partSignature']['sig'], r['partSignature']['lo'], r['partSignature']['hi']) for r in rows
-                  if 'PROTECT' in r.get('partSignature', {}).get('flags', [])}
-        self.assertIn(('WV', 1, 15), native)  # SYNTIZ: the model is the version byte, 1-6 used, up to 15 kept
-        native |= {('FR', 1, 1)}  # FRACT (sdk/drafts/fract-machine/registration.c)
+        wide = {r['partSignature']['sig']: (r['partSignature']['lo'], r['partSignature']['hi']) for r in rows
+                if 'PROTECT' in r.get('partSignature', {}).get('flags', [])}
+        self.assertEqual(wide.get('WV'), (1, 15))  # SYNTIZ: the model is the version byte, 1-6 used, up to 15 kept
+        native = set()
+        for source in [*ROOT.glob('sdk/octatrack/modules/*/*.c'), *ROOT.glob('sdk/drafts/*/*.c')]:
+            text_c = source.read_text(errors='replace')
+            for m in re.finditer(r"\.sig\s*=\s*\{\s*'(.)',\s*'(.)'\s*\},\s*\.sig_lo\s*=\s*(\w+),\s*\.sig_hi\s*=\s*(\w+)",
+                                 text_c):
+                if 'MODWERK_MACHINE_PROTECT' not in text_c[m.end():text_c.find('};', m.end())]:
+                    continue
+                sig = m[1] + m[2]
+                if sig in wide:
+                    native.add((sig, *wide[sig]))
+                else:
+                    self.assertTrue(m[3].isdigit() and m[4].isdigit(), f'{source}: give {sig} a numeric range')
+                    native.add((sig, int(m[3]), int(m[4])))
+        self.assertTrue({'AM', 'GR', 'CX', 'FR', 'WV'} <= {sig for sig, _, _ in native}, native)
         self.assertEqual(known, protect | native)
         self.assertIn(('AB', 1, 1), known)
 
@@ -278,6 +293,27 @@ class MachineEventTests(unittest.TestCase):
             with tempfile.TemporaryDirectory() as temp:
                 Path(temp, 'e.s').write_text(text)
                 subprocess.run([asm, '-mcpu=54455', temp + '/e.s', '-o', temp + '/e.o'], check=True, capture_output=True)
+
+
+    def test_a_skipped_event_asks_the_base_before_any_handler(self):
+        """A call event's "skip": the site calls the base's predicate first and, on nonzero, runs no handler.
+        ev_project_new skips USB DISK MODE's end (runtime.c modwerk_machine_usb_disk_recent). Only call events at a site."""
+        spec = importlib.util.spec_from_file_location('ot_events', OT / 'events.py')
+        events = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(events)
+        reg = events.load()
+        new = next(e for e in reg['events'] if e['event'] == 'ev_project_new')
+        self.assertEqual(new['skip'], 'modwerk_machine_usb_disk_recent')
+        self.assertIn('int modwerk_machine_usb_disk_recent(void)', (OT / 'elekloader/runtime.c').read_text())
+        self.assertIn('| ev_project_new: void f(void)\n        jsr     modwerk_machine_usb_disk_recent\n        tst.l   %d0\n'
+                      '        bne     .L400909d8_ev_project_new_end\n        movea.l modwerk_runtime_event_row+', events.asm(reg))
+        doc = json.loads((OT / 'events.json').read_text())
+        take = next(i for i, x in enumerate(doc['events']) if x.get('kind') == 'take')
+        doc['events'][take]['skip'] = 'modwerk_machine_usb_disk_recent'
+        with tempfile.TemporaryDirectory() as temp:
+            Path(temp, 'e.json').write_text(json.dumps(doc))
+            with self.assertRaisesRegex(ValueError, 'skip'):
+                events.load(Path(temp, 'e.json'))
 
 
 if __name__ == '__main__':

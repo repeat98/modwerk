@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { InvalidFirmware, FirmwareReaderError } from '../firmware-errors'
 import type { StoredFirmware } from '../../storage/device'
 import type { DigiFirmwareClient } from './firmware-client'
 import type { DigiFirmwareInspection, DigiMachine } from './firmware'
 
-// `file` is the verified original, kept in memory for local builds only.
-export type DigiFirmwareView = { state: 'restoring' | 'empty' | 'reading' | 'ready'; firmware?: DigiFirmwareInspection; file?: File; saved?: boolean; error?: string; storageError?: string }
+// `file` is the verified original, kept in memory for local builds only. `hosted`: it is Modwerk's copy
+// (docs/HOSTED_BASES.md), never saved, so the musician's own saved file always wins on the next visit.
+export type DigiFirmwareView = { state: 'restoring' | 'empty' | 'reading' | 'ready'; firmware?: DigiFirmwareInspection; file?: File; saved?: boolean; hosted?: boolean; retrySaved?: boolean; error?: string; storageError?: string }
 type FirmwareStorage = {
   readFirmware(machine: DigiMachine): Promise<StoredFirmware | undefined>
   saveFirmware(file: File, machine: DigiMachine): Promise<void>
@@ -33,17 +35,21 @@ export function createDigiFirmwareSession(machine: DigiMachine, client: DigiFirm
       if (closed || initial !== generation) return
       if (!stored) { update({ state: 'empty' }); return }
       try {
-        if (!(stored.blob instanceof Blob) || typeof stored.name !== 'string') throw new Error('Invalid saved file.')
+        if (!(stored.blob instanceof Blob) || typeof stored.name !== 'string') throw new InvalidFirmware('Invalid saved file.')
         const file = new File([stored.blob], stored.name)
         const firmware = await client.inspect(machine, file)
         if (!closed && initial === generation) update({ state: 'ready', firmware, file, saved: true })
-      } catch {
+      } catch (error) {
         if (closed || initial !== generation) return
+        if (error instanceof FirmwareReaderError || error instanceof DOMException) {
+          update({ state: 'empty', retrySaved: true, error: 'Your saved OS could not be checked. Retry verification or reload the page. Your copy is still here.' })
+          return
+        }
         await persist(async current => { if (!closed && initial === generation) await current.forgetFirmware(machine) })
         if (!closed && initial === generation) update({ state: 'empty', error: 'The saved firmware failed verification and was removed. Choose the original file again.' })
       }
     } catch {
-      if (!closed && initial === generation) update({ state: 'empty', storageError: 'This browser could not read or remove the saved copy. Clear this site’s browser data to remove it.' })
+      if (!closed && initial === generation) update({ state: 'empty', retrySaved: true, storageError: 'This browser could not access the saved copy. Try again.' })
     }
   })()
   return {
@@ -65,6 +71,18 @@ export function createDigiFirmwareSession(machine: DigiMachine, client: DigiFirm
         }
       } catch (error) {
         if (!closed && current === generation) update({ ...view, state: view.firmware ? 'ready' : 'empty', error: error instanceof Error ? error.message : 'Could not read this firmware.' })
+      }
+    },
+    /** Modwerk's copy, checked like the musician's own file and kept for this page only. */
+    async takeHosted(file: File) {
+      if (closed) return
+      const current = ++generation
+      update({ ...view, state: 'reading', error: undefined })
+      try {
+        const firmware = await client.inspect(machine, file)
+        if (!closed && current === generation) update({ state: 'ready', firmware, file, hosted: true, storageError: view.storageError })
+      } catch (error) {
+        if (!closed && current === generation) update({ ...view, state: view.firmware ? 'ready' : 'empty', error: error instanceof Error ? error.message : 'Modwerk’s copy failed its check. Choose your own file.' })
       }
     },
     async remove() {

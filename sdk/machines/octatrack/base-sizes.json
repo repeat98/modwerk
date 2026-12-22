@@ -498,6 +498,46 @@
      "container": 851096
     }
    }
+  },
+  {
+   "base": "0.8.7",
+   "identity": "34f819c183bcb9deb68e3e77f3b2529ccee413d7df051969bc8808ec9e8d4d6c",
+   "layouts": {
+    "off": {
+     "main": 1364674,
+     "container": 850148
+    }
+   }
+  },
+  {
+   "base": "0.8.8",
+   "identity": "577e17475cc5c781dc304eda570b8a1ca02e0349c808d683ef2ac4e0bfbe05d1",
+   "layouts": {
+    "off": {
+     "main": 1365331,
+     "container": 850836
+    }
+   }
+  },
+  {
+   "base": "0.8.9",
+   "identity": "d1255bc3df8791f4f2327f03e5d374700df6206d6c44226f0cae9932a681ba7a",
+   "layouts": {
+    "off": {
+     "main": 1365783,
+     "container": 851400
+    }
+   }
+  },
+  {
+   "base": "0.8.10",
+   "identity": "0541c8f4461502acedbe176a92a829a436faf1fed78438400ea1d61892ae4e6d",
+   "layouts": {
+    "off": {
+     "main": 1365841,
+     "container": 851472
+    }
+   }
   }
  ]
 }

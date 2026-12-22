@@ -5,7 +5,8 @@
 //   npm run module:doctor -- --draft <id>  # a draft under sdk/drafts/, copied under sdk/octatrack/modules/ for the run and removed after:
 //                                          # its experimental lines (try it, share it), with the release lines listed as still to do
 //   npm run module:doctor -- --draft <id> --release  # the same draft judged as a release: every line counts
-//   npm run module:doctor -- <id> --base REF  # the module rules against the branch's merge base with REF (default origin/main),
+//   npm run module:doctor -- <id> --base REF  # the module rules against the branch's merge base with REF (default upstream/main
+//                                         in a fork's checkout, else origin/main, as pr:body picks it),
 //                                         as pr:ready runs them: a new version's publication gates count
 //   npm run module:doctor -- --all        # every catalog module and every Digitakt/Digitone module; CI runs this. It ends with
 //                                         # the modules due for a re-run on the unit (scripts/retest-queue.mjs), a report only
@@ -28,6 +29,8 @@ import { ANALOG_BD_DSP_COMPANIONS } from '../src/engine/analog-bd-layout.ts'
 import { crlfModuleFiles, moduleEarlierPerformanceSourceSha256, moduleNativeSourceSha256, modulePerformanceSourceSha256 } from './module-qualification.mjs'
 import { judgeRecord, ownerWaivedPerformanceRow, priceLimits, approvalCoversSource, stampVerdict } from './perf-audit-analysis.mjs'
 import { LINK_DEVICES } from '../src/engine/elektron/elemod.ts'
+import { dt2RuntimePin } from './digitakt-ii-runtime-pin.mjs'
+import { checkModuleKitData } from './module-doctor-kit-data.ts'
 import { stageDraft } from './draft-stage.mjs'
 import { requireZdlBinary, zdlPath } from './zdl-binaries.mjs'
 import { moduleCardless } from '../src/catalog/usb-only.ts'
@@ -37,6 +40,9 @@ import { BASES, PACKAGES, formatRetestQueue, packageHistory, retestQueue } from 
 import { RELEASE_COST_FROM, atRestStatus, cpuPriceStatus, frameCostStatus, readCpuPricePending, releaseDate } from './module-cpu-price.mjs'
 import { moduleTestFiles, passedTestsLine, runModuleTests, stateSeedsLine } from './module-tests.mjs'
 import { qualifyProblems } from './module-qualify.mjs'
+import { count } from './work-units.mjs'
+import { policy } from './check-policy.mjs'
+import { localBase } from './pr-body.mjs'
 
 // Modules first listed on or after this day carry a measured performance record (docs/MODULE_PERFORMANCE.md); earlier ones keep their qualification evidence.
 const PERFORMANCE_REQUIRED_FROM = '2026-10-07'
@@ -74,6 +80,11 @@ export function unitNameProblem(name, usbRow) {
   return 'display name "' + name + '" is ' + name.length + ' chars (>15-char .mwrm cap); module:dev truncates it unless "unitName" is set in src/engine/assets/octatrack-module-packages.json'
 }
 
+/** In the test procedure an Octatrack update's record still names the version before it, and modules:check stops there (the
+ * Octatrack module's own line says so). That stop is not a fault of a module with the same name on another machine: before
+ * 19 December 2026 its line turned red and step 1 failed (Resonator 0.1.1, beside the Digitakt II's Resonator). */
+export const waitsOnOctatrackRecord = ({ procedure, octatrack, rulesProblem, id }) => Boolean(procedure && octatrack && rulesProblem.startsWith(id + '.tests.qualification.moduleVersion:'))
+
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const args = process.argv.slice(2), all = args.includes('--all'), draft = args.includes('--draft'), release = args.includes('--release')
@@ -104,20 +115,32 @@ if (!all && !exists('sdk/octatrack/modules/' + ids[0]) && !machineModules.some(i
 // The module and catalog rules every PR already enforces (versions, documentation, qualification, gauges, media): run once,
 // against the branch's merge base with main (or --base REF) as pr:ready and CI run them, so a new version's own gates (the
 // publication evidence tier, its test procedure record) show here too; without a base they never ran, and doctor said green.
-const baseIndex = args.indexOf('--base'), baseRef = baseIndex < 0 ? 'origin/main' : args[baseIndex + 1]
+const baseIndex = args.indexOf('--base')
+// A fork's origin/main is the fork's own and can carry other modules' problems; CI compares with the repository's main.
+const remotes = spawnSync('git', ['remote'], { cwd: root, encoding: 'utf8' }).stdout?.split('\n') ?? []
+const baseRef = localBase(baseIndex < 0 ? null : args[baseIndex + 1], remotes)
 const mergeBase = spawnSync('git', ['merge-base', 'HEAD', baseRef], { cwd: root, encoding: 'utf8' })
 // A draft is judged as a module in the making (no base) unless --release asks for every release gate.
 const rulesBase = (!draft || release) && mergeBase.status === 0 && mergeBase.stdout.trim() ? ['--base', mergeBase.stdout.trim()] : []
-const rules = spawnSync(process.execPath, ['scripts/modules.mjs', ...rulesBase], { cwd: root, encoding: 'utf8' })
+// With a base, scripts/check-policy.json may narrow the gate to the modules the change reaches: --also adds every module this
+// run reports on (--all: each one), so a module the change does not touch is still judged. Without a base it judges them all.
+const named = all ? [...catalog.modules.map(item => item.id), ...machineModules.map(item => item.id)] : ids
+// Under "changed" the module-rules fix line names the module too, or its command would pass before the module is fixed. A policy
+// file that does not parse leaves the line as it is: the gate's own message names that.
+const alsoHint = id => { try { return policy(root).scope === 'changed' ? ' --also ' + id : '' } catch { return '' } }
+const rules = spawnSync(process.execPath, ['scripts/modules.mjs', ...rulesBase, ...(rulesBase.length ? named.flatMap(id => ['--also', id]) : [])], { cwd: root, encoding: 'utf8' })
+count('gateRuns')
 // Node prints the thrown message after the source excerpt and before the stack, an error dump and its version trailer: take the message line.
 const ruleLines = rules.stderr.trim().split('\n').filter(line => line && !/^\s+at /.test(line) && !/^Node\.js v/.test(line))
 const rulesProblem = rules.status === 0 ? '' : (ruleLines.find(line => /^\w*Error: /.test(line))?.replace(/^\w*Error: /, '') ?? ruleLines.at(-1) ?? 'failed')
 // Cross-compatibility of every active Octatrack module with every other and the base (scripts/module-compat.py): run once.
 // A single run also compares the module asked about when the catalogue does not list it yet (a draft, a new folder) or pauses it.
+// It gets no base, so the policy never narrows it: --with compares that module with every other, --all every pair.
 const withId = !all && exists('sdk/octatrack/modules/' + ids[0]) ? ['--with', ids[0]] : []
 const compat = spawnSync(pythonCommand(), ['-B', 'scripts/module-compat.py', '--json', '--native-params', ...withId],
   // UTF-8 mode: octabam's composition ledger reads module sources with the default encoding, the ANSI code page on Windows.
   { cwd: root, encoding: 'utf8', env: { PYTHONUTF8: '1', ...process.env } })
+count('gateRuns')
 const compatResult = (() => { try { return JSON.parse(compat.stdout) } catch { return null } })(), compatProblems = compatResult?.problems
 // The controls line uses the same native manifests the compatibility check already loaded.
 const nativeParams = compatResult?.nativeParams
@@ -302,7 +325,7 @@ function octatrack(id) {
   else if (document.tests.qualification) ok('qualification', 'bound to this source, nothing left drafted (npm run module:qualify -- ' + id + ' --check)')
 
   if (rulesProblem && recordWaits && (rulesProblem.startsWith(id + '.tests.qualification.moduleVersion:') || (!update && rulesProblem.startsWith(id + ': qualification source SHA-256 differs')))) info('module rules', 'npm run modules:check stops at this record, which ' + waits)
-  else if (rulesProblem) fail('module rules', 'npm run modules:check fails: ' + rulesProblem.slice(0, 220), 'fix what it names, then run npm run modules:check -- --base origin/main')
+  else if (rulesProblem) fail('module rules', 'npm run modules:check fails: ' + rulesProblem.slice(0, 220), 'fix what it names, then run npm run modules:check -- --base ' + baseRef + alsoHint(id))
   else ok('module rules', 'versions, documentation, tutorial, screenshots, qualification, resource gauges (npm run modules:check)')
 
   const build = json('src/engine/assets/module-build.json'), buildable = document.build?.status !== 'pending'
@@ -324,7 +347,7 @@ function octatrack(id) {
     else if (usbRow) fail('usb package', 'the USB package is ' + usbRow.version + ', not ' + document.version, 'npm run octatrack:module-packages, then -- --check')
     else if (paused) info('usb package', 'none: paused until it has one')
     else if (id === 'usb-audio-out-tracks-main-cue') info('usb package', 'none: USB Audio comes with the base, as one of its layouts (src/engine/elekloader/base-variants.ts)')
-    else fail('usb package', 'none. An Octatrack module ships as a package for the Modwerk base: install, Keep/Undo and removal, tested on a unit', 'build it as docs/ADD_A_MODULE.md#octatrack-base-and-usb-lifecycle describes, then npm run octatrack:module-packages')
+    else fail('usb package', 'none. An Octatrack module ships as a package for the Modwerk base: install, save verification and removal, tested on a unit', 'build it as docs/ADD_A_MODULE.md#octatrack-base-and-usb-lifecycle describes, then npm run octatrack:module-packages')
   }
   if (!cOnly && !paused && buildable && id !== 'usb-audio-out-tracks-main-cue') {
     const longName = unitNameProblem(document.name, usbRow)
@@ -362,6 +385,8 @@ function octatrack(id) {
 
 function machineModule({ id, machine, folder, zdl = false }) {
   const lines = []
+  const rulesWait = waitsOnOctatrackRecord({ procedure, octatrack: exists('sdk/octatrack/modules/' + id), rulesProblem, id })
+  const rulesWaitLine = { state: 'info', name: 'module rules', detail: 'npm run modules:check stops at the Octatrack module\'s record, which waits for this run' }
   const manifest = exists(folder + '/modwerk.module.json') ? json(folder + '/modwerk.module.json') : null
   if (!manifest) lines.push({ state: 'fail', name: 'manifest', detail: folder + '/modwerk.module.json is missing', fix: 'npm run module:new -- <id> --machine ' + machine + ' --author <login>' })
   else {
@@ -376,18 +401,33 @@ function machineModule({ id, machine, folder, zdl = false }) {
     try { if (manifest) requireZdlBinary(root, folder, manifest) } catch (error) { problem = error.message }
     if (manifest && !problem) lines.push({ state: 'ok', name: 'effect file', detail: zdlPath(manifest) + ' is the pinned release file' })
     else lines.push({ state: 'fail', name: 'effect file', detail: problem ?? 'no manifest', fix: 'npm run zdl:vendor -- ' + id + ' --checker <ZoomMultistompZDL checkout> --stock-dir <your stock blobs> (docs/ZDL_MODULE_CONTRACT.md)' })
-    if (rulesProblem) lines.push({ state: 'fail', name: 'module rules', detail: 'npm run modules:check fails: ' + rulesProblem.slice(0, 220), fix: 'fix what it names' })
+    if (rulesWait) lines.push(rulesWaitLine)
+    else if (rulesProblem) lines.push({ state: 'fail', name: 'module rules', detail: 'npm run modules:check fails: ' + rulesProblem.slice(0, 220), fix: 'fix what it names' })
     else lines.push({ state: 'ok', name: 'module rules', detail: 'contract v3 (zdl), evidence tier, documentation (npm run modules:check)' })
     return lines
   }
-  // The browser builds only from the files elekloader's catalog pins (vendor/elekloader/catalog/catalog.json); a mod's id is its catalog id.
-  // elekloader names the Rytm's and the Four's devices analog-rytm-mk2 and analog-four-mk2, which their machine ids do not start with,
-  // and the Digitakt II's digitakt-mk2, which the Digitakt's id does: match the link device's key where there is one.
-  const device = LINK_DEVICES.find(item => item.machine === machine)?.key
-  const pins = json('vendor/elekloader/catalog/catalog.json').mods.filter(mod => mod.id === id && (device ? mod.device === device : mod.device.startsWith(machine)))
-  if (pins.length) lines.push({ state: 'ok', name: 'browser builder', detail: 'pinned in the elekloader catalog for OS ' + pins.map(mod => mod.os).join(', ') })
-  else lines.push({ state: 'fail', name: 'browser builder', detail: 'no pinned .elemod file for ' + machine + ', so the browser cannot build it', fix: 'npm run elekloader:update -- ... (vendor/elekloader/README.md, Updating; docs/ADD_A_MODULE.md, Digitakt and Digitone)' })
-  if (rulesProblem) lines.push({ state: 'fail', name: 'module rules', detail: 'npm run modules:check fails: ' + rulesProblem.slice(0, 220), fix: 'fix what it names' })
+  // The Digitakt II installs its sound engines over USB. A controller .elemod
+  // cannot install one, even if it happens to share a name with an effect.
+  if (machine === 'digitakt-ii' && (manifest?.category === 'effects' || manifest?.category === 'machines')) {
+    try {
+      const pin = dt2RuntimePin(root, id, manifest.version, { machine: manifest.category === 'machines' })
+      lines.push({ state: 'ok', name: 'USB package', detail: pin.path + ', USB SHA-256 ' + pin.sha256 })
+    } catch (error) {
+      lines.push({ state: 'fail', name: 'USB package', detail: error.message, fix: 'npm run digitakt-ii:module-packages' })
+    }
+  } else {
+    // The browser builds only from the files elekloader's catalog pins (vendor/elekloader/catalog/catalog.json); a mod's id is its catalog id.
+    // elekloader names the Rytm's and the Four's devices analog-rytm-mk2 and analog-four-mk2, which their machine ids do not start with,
+    // and the Digitakt II's digitakt-mk2, which the Digitakt's id does: match the link device's key where there is one.
+    const device = LINK_DEVICES.find(item => item.machine === machine)?.key
+    const pins = json('vendor/elekloader/catalog/catalog.json').mods.filter(mod => mod.id === id && (device ? mod.device === device : mod.device.startsWith(machine)))
+    if (pins.length) lines.push({ state: 'ok', name: 'browser builder', detail: 'pinned in the elekloader catalog for OS ' + pins.map(mod => mod.os).join(', ') })
+    else lines.push({ state: 'fail', name: 'browser builder', detail: 'no pinned .elemod file for ' + machine + ', so the browser cannot build it', fix: 'npm run elekloader:update -- ... (vendor/elekloader/README.md, Updating; docs/ADD_A_MODULE.md, Digitakt and Digitone)' })
+    if ((machine === 'digitakt-ii' || machine === 'digitone-ii') && manifest) for (const pin of pins.filter(pin => pin.version === manifest.version))
+      lines.push(checkModuleKitData(resolve(root, 'vendor/elekloader/catalog'), pin, manifest.resources?.kitDataBytes))
+  }
+  if (rulesWait) lines.push(rulesWaitLine)
+  else if (rulesProblem) lines.push({ state: 'fail', name: 'module rules', detail: 'npm run modules:check fails: ' + rulesProblem.slice(0, 220), fix: 'fix what it names' })
   else lines.push({ state: 'ok', name: 'module rules', detail: 'contract v3, evidence tier, documentation (npm run modules:check)' })
   return lines
 }
@@ -416,10 +456,10 @@ function report(title, lines, tiered = false) {
   return lines.every(line => line.state !== 'fail')
 }
 
-// The agent board (docs/AGENT_BOARD.md): one read per run; a new module needs your claim, and someone else's claim stops it.
+// The agent board (docs/AGENT_BOARD.md): one read per run; the claim line informs and is never red.
 // Open questions and findings on the module or its machine are a line to read, never a red one.
 const board = await import('./agent-board.mjs'), boardView = await board.boardSnapshot({ kind: 'module' }, { messages: { moduleContext: true } })
-const boardLines = (machine, id, folder) => [board.moduleClaimLine({ root, machine, id, folder, ...boardView }), board.moduleMessagesLine({ machine, id, ...boardView })].filter(Boolean)
+const boardLines = (machine, id, folder) => [board.moduleClaimLine({ root, machine, id, folder, ...boardView, pullRequest: () => board.branchPullRequest(root) }), board.moduleMessagesLine({ machine, id, ...boardView })].filter(Boolean)
 let green = true
 const octatrackIds = all ? catalog.modules.map(item => item.id) : ids.filter(id => exists('sdk/octatrack/modules/' + id))
 function dspReports(script) {

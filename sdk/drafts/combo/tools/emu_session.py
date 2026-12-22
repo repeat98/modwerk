@@ -40,7 +40,7 @@ with open(card, 'wb') as f:
     f.write(codec.build_image(os.path.join(work, 'tree'), 32))
 sock, plane = os.path.join(work, 'ot.sock'), os.path.join(work, 'lcd.bin')
 log = open(os.path.join(out, 'emu.log'), 'w')
-# The arguments of scripts/octatrack-emulator/session.mjs (a USB trial needs --dsp --dsp-rt, and --max
+# The arguments of scripts/octatrack-emulator/session.mjs (a USB transfer needs --dsp --dsp-rt, and --max
 # keeps route A's 50M-instruction default from ending the boot), plus the scratch card and the LCD plane.
 p = subprocess.Popen([emu, '--interactive', '--image', os.path.join(twin, 'MAIN.raw'), '--usb-host', sock,
                       '--max', '400000000000', '--mkii', '--dsp', '--dsp-rt', '--frame', '--card', card,
@@ -107,10 +107,11 @@ try:
     while not os.path.exists(sock):
         run(200)
     cmd('pace on')
-    inst = subprocess.run(['node', 'scripts/device.mjs', 'try', pkg, '--accept', '--emulator', '--socket', sock],
+    inst = subprocess.run(['node', 'scripts/device.mjs', 'install', pkg, '--emulator', '--socket', sock],
                           cwd=repo, capture_output=True, text=True, timeout=900)
     open(os.path.join(out, 'install.txt'), 'w').write(inst.stdout + inst.stderr)
     print('install exit', inst.returncode, (inst.stdout + inst.stderr)[-400:], flush=True)
+    inst.check_returncode()
     cmd('pace off')
     run(1500)
     snap('0_boot')
