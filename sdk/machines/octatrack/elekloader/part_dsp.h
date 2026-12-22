@@ -11,6 +11,11 @@ const char *mw_part_dsp(const volatile uint8_t *ids, const struct mw_candidate_v
     for (unsigned i = 0; i < 16; ++i) {
         unsigned id = target[i] = ids[i];
         if (id >= MODWERK_FX_IDS || (fx_in(modwerk_fx_modules, id) && !owner[id])) return "MISSING FX";
+        /* Match dl_allocator_prepare before attributing a price to the slot. */
+        const struct dl_package *pkg = &dl_catalog[id];
+        if (!pkg->qualified || !(pkg->slots & (i < 8 ? 1u : 2u)) ||
+            (!pkg->resident && (!pkg->words || !pkg->alignment ||
+                                (pkg->alignment & (pkg->alignment - 1u))))) return "INVALID FX";
     }
     floors(target, least);
     for (unsigned i = 0; i < 16; ++i) {
@@ -26,7 +31,7 @@ const char *mw_part_dsp(const volatile uint8_t *ids, const struct mw_candidate_v
             fx += price > least[i] ? price : least[i];
             if (!fx_in(seen, id)) {
                 seen = fx_with(seen, id);
-                words += dl_catalog[id].words;
+                if (!dl_catalog[id].resident) words += dl_catalog[id].words;
             }
         }
         if (words > modwerk_dsp_arena[c]) return "DSP MEMORY FULL";

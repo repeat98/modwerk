@@ -6,7 +6,7 @@ the owner's OS file and patches the site with a jmp or jsr to the base's own ent
 branch lands inside any of the first six sites (only on their first byte, where one does), checked on OS 1.40C."""
 
 SOURCES = ('pattern_led.s', 'part_reapply.s', 'trigless_locks.s', 'plays_free.s',
-           'cap.s', 'publish.s', 'timer.s', 'lforeload.s')
+           'cap.s', 'publish.s', 'timer.s', 'lforeload.s', 'browser.s')
 
 SITES = (
     # Empty-pattern LED (Zac-Kyoti, EMPTY_PATTERN_LED_FIX): the content test 0x4009a464 (pattern, bank).
@@ -36,6 +36,10 @@ def recipe_sites(stock_at, sha):
 # sambanks/octabam at 513012d. The seven moves keep the in-progress audio mask
 # in a1 until psf_publish. Every original branch target keeps its address.
 STABILITY = (
+    # Sample browser. Keep the two LEAs and JSR, replace only their absolute operands.
+    (0x4006a59a, '1e35143789e655162c2073384f74e9f0ae53cfade6145575f1800b27c4849fd4', 'ptr', 'bpg_cat'),
+    (0x4006a7e0, '723d6be36c4b79d70aefaca28cb685ee74461ac8e42937a664b21a15fc2509cf', 'ptr', 'bpg_join'),
+    (0x4006a8a0, '723d6be36c4b79d70aefaca28cb685ee74461ac8e42937a664b21a15fc2509cf', 'ptr', 'bpg_join'),
     (0x4009e50c, '9f7d7f8c149d063d6ca39ef52d5cc62d10f7466ef7eca146de106dfff4f09130', 'jmp', 'arc_insert'),
     (0x400a468c, 'a3bcffc194da27235a82ea3a8536cf9ddfd73b247018f5e426cfdbecce808b3b', 'jmp', 'psf_publish'),
     (0x40031972, 'e629125e0c97c43ce8b4a6dfc79ccf7e904ba9a278c58b630723db7e985187ef', 'jmp', 'tf_tick'),
@@ -54,8 +58,9 @@ STABILITY = (
 def stability_sites(stock_at, sha):
     sites = []
     for address, guard, op, value in STABILITY:
-        stock = stock_at(address, 6)
-        if len(stock) != 6 or sha(stock) != guard:
+        size = 4 if op == 'ptr' else 6
+        stock = stock_at(address, size)
+        if len(stock) != size or sha(stock) != guard:
             raise ValueError('Stock bytes at %#x differ from OS 1.40C.' % address)
         sites.append(dict(addr=hex(address), stock=stock.hex(), op=op,
                           **({'new': value} if op == 'bytes' else {'target': value})))

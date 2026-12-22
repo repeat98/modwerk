@@ -11,6 +11,8 @@ E=sdk/machines/octatrack/elekloader
 npm run octatrack:base -- --stock "$STOCK" --beta --out "$BUILD"
 python3 -B "$E/stock-fixes/verify_stability.py" "$RAW" "$BUILD"
 python3 -B scripts/octatrack-emulator/verify-arranger.py "$RAW" "$BUILD"
+python3 -B scripts/octatrack-emulator/verify-browser.py "$RAW" "$BUILD"
+python3 -B "$E/test_recipe.py" RuntimeSlotTests.test_status_keys_on_the_host
 python3 -B scripts/octatrack-emulator/verify-paste.py "$OT_EMU" "$BUILD"
 python3 -B -m unittest sdk.tests.test_stock_fixes sdk.tests.test_part_admission sdk.tests.test_project_files sdk.tests.test_run_pack
 npm test -- src/engine/elekloader/run-pack.test.ts
@@ -24,9 +26,16 @@ The ColdFire checks unpack the actual linked run. The paste test boots a blank e
 - Put a recognizable arrangement on either side of a scratch arrangement. Insert at END and in the middle at 255 and 256 rows, then save and reload all three. Repeat with Arr Rows. The capacity guard alone cannot prove that all 256 rows survive reload.
 - Alternate patterns across banks with two different Parts. Check step one, silence overrides and LFO AUTO CHANGE both ways, including designed waves. Repeat with Direct Jump Kyoti. The publication fix covers the stock tick. Direct Jump has a separate path.
 - Close tap tempo with FUNC held, reopen it and confirm other popups redraw. Check long quiet delay tails, an opening send and Tape Echo taking over the track.
+- Browse a disposable card with nested samples at 259 and 260 bytes including the slash. Use a valid shorter name that matches the prefix of a longer one. The long row must fail without loading the shorter sample. Check preview, load, the current folder and reopening the browser.
 - Paste and undo a track, a Part and a FLEX SRC page at a machine limit, with a missing machine, a missing FX, a DSP pick pending and a busy USB stream. On refusal check that the source, destination and undo still work. Repeat while stopped and playing. Compare a load from a project made elsewhere. Keep the existing runtime fallback for loads.
 
-The [paste entry points](https://github.com/sambanks/octabam/pull/1380) feed a scratch Part to `mw_admit_part` in the UI task. It uses Modwerk's actual machine descriptors, price table and frame judge. The DSP preflight checks per-core voices, shared engines, code words, bank floors and committed or pending slot charges. The live allocator still decides placement and fragmentation. Callers with a queue must compose the pending edits before calling the helper. Kits' internal assignments and module-private queues remain outside the five stock hooks.
+The [paste entry points](https://github.com/sambanks/octabam/pull/1380) feed a scratch Part to `mw_admit_part` in the UI task. The preview never calls the pickers. FM sets a pick flag and Amiga and Grain rewrite defaults there. SYNTIZ and UNGEMACH treat an already signed track as a reselection. The guard counts their FLEX tracks across the proposed Part, with limits of three and one respectively. Keep the limits in `part_admission.h` in sync with the picker tests when adding a capped machine.
+
+For the current Part, the frame check combines the change in machine and effect costs, including the first slot of each effect, and applies the current USB factor. It leaves the live bookings, picker messages and wake state alone. Both active and inactive Parts check the per-track CPU allowance, effect qualification and FX1/FX2 eligibility. The DSP preflight checks per-core voices, shared engines, code words, bank floors and committed or pending slot charges. The live allocator still decides placement and fragmentation. Callers with a queue must compose the pending edits before calling the helper. Kits' internal assignments and module-private queues remain outside the five stock hooks.
+
+## Browser paths
+
+The three [Octabam browser patch sites](https://github.com/sambanks/octabam/tree/513012d360f90f28fce428c719ab65cc6372f9db/modules/browse-path-guard) point at bounded builders. The 260-byte buffers include the terminating zero. An oversized result becomes an empty path to avoid opening a valid prefix. The test drives the stock folder copy and both appends together, then calls the two linked formatting operands. It checks adjacent bytes, the original inputs and a successful path after overflow. Only a card test can confirm the browser's error display.
 
 ## Separate experiments
 

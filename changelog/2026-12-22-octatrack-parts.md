@@ -1,4 +1,5 @@
 - Octatrack base 0.8.11 protects the next arrangement when you add a row at the 256-row limit.
 - Pattern changes publish the new Part before audio starts. Tap tempo can cancel its own timer without stopping other screens from redrawing.
-- Track, Part and SRC page pastes and their undo check machine limits and available processing time before changing the Part.
+- Track, Part and SRC page pastes and their undo check machine limits, effect slots and available processing time before changing the Part.
 - Pattern changes reload LFOs in fewer instructions. The delay checks blocks of zero samples together.
+- The sample browser rejects paths over 259 bytes so a long name cannot overwrite the current folder or leave the browser stuck loading.

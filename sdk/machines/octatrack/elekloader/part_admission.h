@@ -4,6 +4,19 @@
 #include "part_voice.h"
 const char *mw_part_dsp(const volatile uint8_t *ids, const struct mw_candidate_voice *voices);
 
+int mw_part_frame_busy(const Part *part, uint32_t add, uint32_t gone, unsigned further);
+
+/* The picker calls admit_track BEFORE applying a signature. It may seed FM
+ * state or rewrite defaults. Its reselection exception also hides a paste
+ * that creates too many voices. Count these FLEX signatures in the complete
+ * Part instead. test_part_admission checks both limits against the pickers. */
+static unsigned track_limit(const Machine *who)
+{
+    if (who->sig[0] == 'W' && who->sig[1] == 'V') return 3; /* SYNTIZ */
+    if (who->sig[0] == 'U' && who->sig[1] == 'G') return 1; /* UNGEMACH */
+    return 8;
+}
+
 static unsigned first_instance(const Machine *const *owners, unsigned t)
 {
     for (unsigned i = 0; i < t; ++i) if (owners[i] == owners[t]) return 0;
@@ -15,7 +28,7 @@ static unsigned first_instance(const Machine *const *owners, unsigned t)
 const char *mw_admit_part(const Part *was, const Part *candidate)
 {
     const Machine *m[ROWS - 5u], *owners[8], *previous[8];
-    unsigned n = machines(m), changed = 8;
+    unsigned n = machines(m);
     uint8_t over;
     struct mw_candidate_voice voices[8] = {{0}};
     uint32_t add = 0, gone = 0;
@@ -25,7 +38,14 @@ const char *mw_admit_part(const Part *was, const Part *candidate)
         owner(m, n, was, t, &previous[t]);
         if (!who && orphan(candidate, t)) return "MISSING MACHINE";
         if (!who) continue;
-        if (who->admit_track && !who->admit_track(candidate, t)) return "MACHINE LIMIT";
+        if (candidate[0x22 + t] == 1) {
+            unsigned count = 1, limit = track_limit(who);
+            if (limit < 8) {
+                for (unsigned k = 0; k < t; ++k)
+                    count += owners[k] == who && candidate[0x22 + k] == 1;
+                if (count > limit) return "MACHINE LIMIT";
+            }
+        }
         if (who->source_kind) {
             if (!price(who, &voices[t].voice, &voices[t].kind)) return "NO DSP PRICE";
             voices[t].module = key(who);
@@ -33,23 +53,22 @@ const char *mw_admit_part(const Part *was, const Part *candidate)
         }
     }
     if (over) return "CPU FULL";
+    const char *reason = mw_part_dsp(candidate, voices);
+    if (reason) return reason;
     if (was == current_part()) {
+        unsigned further = 0;
         for (unsigned t = 0; t < 8; ++t) {
             const Machine *who = owners[t], *old = previous[t];
             if (who) {
                 unsigned first = first_instance(owners, t);
                 add += frame_cost(who, first, first && asleep(who));
-                if (who != old) changed = t;
+                if (!first && who != old) further |= 1u << t;
             }
             if (old) gone += frame_cost(old, first_instance(previous, t), 0);
         }
-        /* The frame meter already includes the current Part. Only charge
-         * its net increase, keeping the existing USB and pending costs. */
-        if (changed < 8 && add > gone &&
-            modwerk_status_pick_busy(changed, 2u, owners[changed]->label, add - gone, 0, 0))
-            return "PART IS BUSY";
+        if (mw_part_frame_busy(candidate, add, gone, further)) return "PART IS BUSY";
     }
-    return mw_part_dsp(candidate, voices);
+    return 0;
 }
 
 const char *mw_paste(const Part *clip, unsigned part, unsigned track, unsigned page)
