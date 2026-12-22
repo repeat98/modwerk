@@ -140,6 +140,22 @@ Verb's, which breaks that image, so `ringbank`, `verberation`, `void` and
 `flanger` were left out of the two private trees. That also explains the scan
 note in the 0.3.0 record.
 
+## Sound quality
+
+I did not run the audio audit again. The samples are the same as 0.3.0's, so
+its result carries over, its one failure included: a sustained 2,701 Hz tone at
+−1 dBFS misses the −60 dBc aliasing limit (MIX −30.4 dBc, SEND −49.0 dBc). At
+−12 dBFS all four tones pass. Keep some headroom, above all with SEND. The THRU
+noise in #428 is still unverified.
+
+## Package
+
+`scripts/build-modules-isolated.sh` on commit `c3e4df4c1`, then
+`npm run modules:import -- DIR --development`. Every compiled package came out
+as committed; only the build record's source hashes changed, because verify.py
+and the 0.3.0 reference count as module source. The release package is still
+`80a9524f…`, the one the unit ran.
+
 ## Emulator LCD
 
 The controls did not change. I repeated the 0.3.0 capture sequence with the
