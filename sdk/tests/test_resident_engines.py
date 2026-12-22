@@ -76,7 +76,7 @@ def read(name, path):
     return module
 
 
-AT_BUILD = 16 | 32 | 64  # Amiga, FM Synth, CX OSC: hook_engines.py proves their engines' placement when it builds their packages.
+AT_BUILD = 16 | 32 | 64 | 128  # Amiga, FM Synth, CX OSC, Grain: hook_engines.py proves their engines' placement when it builds their packages.
 CONT = {'A': 0x426, 'B': 0x221}  # Analog BD's site's exit per payload (dsp-sites.json)
 
 

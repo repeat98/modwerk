@@ -1,1 +1,20 @@
-{"perVoice": 999, "perCoreWhileEnabled": 0, "kind": "executed-instructions"}
+{
+ "schema": "modwerk-source-dsp-price-v1",
+ "moduleId": "grain",
+ "version": "0.2.1-experimental",
+ "kind": "executed-instructions",
+ "units": "DSP instructions per sample",
+ "perVoice": 213,
+ "perVoiceBasis": "One Grain track at worst: six mono grains, 3,364 instructions a 16-sample block, plus 9 for the chain's calls and 24 for Grain's test on the core's three other tracks; rounded up. sdk/octatrack/modules/grain/test_dsp.py measures and pins it.",
+ "perCoreWhileEnabled": 0,
+ "perCoreBasis": "inside perVoice",
+ "replaces": "nothing: the stock FLEX source stage still runs on the packet",
+ "typical": {
+  "oneStereoGrain": 75,
+  "fourStereoGrains": 193
+ },
+ "limits": [
+  "The DSP56300 interpreter's executed instructions; not chip cycles, physical timing or hardware headroom."
+ ],
+ "hardware": false
+}
