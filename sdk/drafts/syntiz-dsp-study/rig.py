@@ -20,7 +20,7 @@ FIELDS = ("model det uni wide sub sub2 pw pwm pws n2 n3 n4 chor drive rtrg "
 class Rig:
     def __init__(self, work):
         library = Path(work) / "bridge.so"
-        subprocess.run(["cc", "-Wall", "-Wextra", "-Werror", "-fPIC", "-shared",
+        subprocess.run(["cc", "-Wall", "-Wextra", "-Werror", "-Wno-unknown-pragmas", "-fPIC", "-shared",
                         "-O2", "-I", MODULE, HERE / "bridge.c", "-o", library], check=True)
         self.lib = C.CDLL(str(library))
         self.lib.stream.argtypes = [C.c_void_p]*3 + [C.c_uint, C.c_void_p, C.c_void_p]

@@ -47,7 +47,7 @@ class Rig:
         work = Path(work)
         control_header(work)
         library = work / "bridge.so"
-        subprocess.run(["cc", "-Wall", "-Wextra", "-Werror", "-fPIC", "-shared",
+        subprocess.run(["cc", "-Wall", "-Wextra", "-Werror", "-Wno-unknown-pragmas", "-fPIC", "-shared",
                         "-O2", "-I", MODULE, "-I", work, HERE / "bridge.c", "-o", library], check=True)
         self.lib = C.CDLL(str(library))
         self.lib.stream.argtypes = [C.c_void_p, C.c_uint, C.c_void_p, C.c_void_p]
