@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-200 -39 700 250" preserveAspectRatio="xMidYMid slice">
+<style>.k{fill:#1e1c1a}.s{fill:#3a52c4;mix-blend-mode:multiply}.p{fill:#cfc6b5}</style>
+<rect class="p" x="-200" y="-39" width="700" height="250"/>
+<defs>
+<filter id="sleeve-cut-stack-drone" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" seed="72"/><feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter>
+<filter id="sleeve-grain-stack-drone" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="122" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.118  0 0 0 0 0.11  0 0 0 0 0.102  0.2 0 0 0 -0.055"/></filter>
+<pattern id="dots-stack-drone" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx="2.5" cy="2.5" r="1.5" fill="#1e1c1a"/></pattern>
+</defs>
+<g filter="url(#sleeve-cut-stack-drone)">
+<g data-fit="1" transform="translate(6 -6)">
+<path class="k" d="M56,58 L114,28 L114,58 L172,28 L172,58 L230,28 L230,58Z"/><path class="s" d="M76,52 L134,22 L134,52 L192,22 L192,52 L250,22 L250,52Z"/><path class="k" d="M50,104 L108,74 L108,104 L166,74 L166,104 L224,74 L224,104Z"/><path class="s" d="M70,98 L128,68 L128,98 L186,68 L186,98 L244,68 L244,98Z"/><path fill="url(#dots-stack-drone)" d="M50,155 L108,125 L108,155 L166,125 L166,155 L224,125 L224,155Z"/><path class="k" d="M44,150 L102,120 L102,150 L160,120 L160,150 L218,120 L218,150Z"/><path class="s" d="M64,144 L122,114 L122,144 L180,114 L180,144 L238,114 L238,144Z"/>
+</g>
+</g>
+<rect x="-200" y="-39" width="700" height="250" filter="url(#sleeve-grain-stack-drone)"/>
+</svg>
