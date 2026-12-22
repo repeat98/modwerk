@@ -20,7 +20,17 @@ Package `4228d174` (current code), base `6627789e`, beside the developer's nine 
 - A Defrost removed or replaced during a hold (up to 20 s after STOP) seems to have left FB low here too, as read on the MKI twin (below): the echo no longer froze, with FB 127 on the screen, until the developer turned the knob down and back.
 - `4228d174` kept on the developer's MKII beside the nine others, 22 December 2026: saved to the card, no fault logged. After a power cycle the unit came back with all ten modules, Defrost among them; asked to listen for the fade again, the developer reported "all OK".
 - Emulator, `4228d174`, 120 BPM: a trig on step 1 of the new pattern fades nothing, FB stays 127; with LOCK on, FB went from 100 to 60 at the Part change (the scene was silent, so not heard).
-- Not tested on the unit with this build: LOCK, a trig on step 1, tempos other than 65 BPM, the CPU price.
+- More recordings with `4228d174` from the card, the same evening: two-row arrangement, DELAY on T1 at TIME 23, FB 127 in both Kits, only T1 audible, MIDI START. Peaks per 0.25 s from the row change (or STOP); no click in any of them.
+
+| Scene | Recorded |
+| --- | --- |
+| 120 BPM, T1 muted on row 2 | 1764 → 1441 → 536 → 234 → 56 → 27 → 11, about 2 s to silence |
+| the same with LOCK on (state set and reported by the developer) | 1763 → 1634 → 551 → 260 → 100 → 27 → 12 |
+| 180 BPM, T1 muted on row 2 | 1818 → 1045 → 191 → 35 → 6, about 1 s |
+| 120 BPM, LOCK off, a trig on step 1 of row 2 | no fade: the echo holds (1727 → 1601) and each new note joins it; STOP then fades it, 2009 → 918 → 427 → 114 → 42 → 20 |
+| 120 BPM, LOCK on, a trig on step 1 of row 2 | the old echo ends at the trig and the note plays dry; the same without Defrost (1138 → 9 in both), so stock's |
+
+- Not tested on the unit with this build: the CPU price.
 - The developer, listening to the last passes: "вроде все хорошо" (all seems fine), the length of the fade stays.
 - Emulator, same package: a muted row change fades, and a restart after a double STOP keeps the first row's echo.
 
