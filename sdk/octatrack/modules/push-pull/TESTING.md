@@ -77,6 +77,17 @@ A personal build of the author's, `1d3b286629ee54f0266d75573c53594437332292ac875
   3. PUSH PULL on FX1 and FX2 of one track: both work on their own, and each DELTA hears only its own slot.
   4. LBA in a scene: the crossfader moves it.
 
+## Emulator rehearsal (ot_emu with sound, 22 December 2026, package 83cfa048; not hardware evidence)
+
+On the author's personal base 0.8.10 with the FX page fix of #3125, PUSH PULL the only module, one kick on T1 (main output peak -20.5 dB with the effect flat):
+
+- Picked on FX1 and FX2 of T1; both pages drew.
+- Part saved, CPS, LBA and KPS on FX1 and LBA on FX2 turned, Part reloaded: every value came back, no difference to the saved copy.
+- LBA 127 raised the peak by 10.9 dB, the same on FX1 and on FX2. OUT at maximum alone raised it by 11.9 dB.
+- Full scale is reached and the signal clips (runs of samples at one level, -4.3 dB on the main output): LBA 127 with OUT at +32 (604 samples in 2 s) or at maximum (2560), and LBA 127 on both slots with OUT 0 (2405). LBA 127 on one slot with OUT 0 did not clip on this kick. The README tells the player to lower OUT.
+- FX2's DELTA with FX2 flat was silent while FX1 boosted: DELTA hears only its own slot. FX1's DELTA at LBA 0 left a -84 dB peak.
+- LBA 127 locked in a scene, 0 in the Part: the peak was -20.5, -15.2 and -9.6 dB with the crossfader at the far end, the middle and the scene's end.
+
 ## Stock flows
 
 Not tested.
