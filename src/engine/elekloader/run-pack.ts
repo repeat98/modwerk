@@ -10,10 +10,10 @@ import { depackSection } from '../elektron/codec/depack.ts'
 export const RUN_UNPACK = 'mw_run_unpack'
 
 /** MAIN with its trailing plain .run (from the layout's run_load, ddr's length) packed. */
-export function packRun(main: Uint8Array, layout: { run_load: number; ddr: [number, number] }, load: number): Uint8Array {
+export function packRun(main: Uint8Array, layout: { run_load: number; ddr: [number, number] }, load: number, lazy = false): Uint8Array {
   const at = layout.run_load - load, run = main.subarray(at)
   if (at <= 0 || run.length !== layout.ddr[1] - layout.ddr[0]) throw new Error('The base image does not end with its linked .run.')
-  const section = packSection(run)
+  const section = packSection(run, true, lazy)
   if (!equal(depackSection(section), run)) throw new Error('The packed .run does not unpack to the linked one.')
   const out = new Uint8Array(at + section.length)
   out.set(main.subarray(0, at))

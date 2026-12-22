@@ -12,7 +12,7 @@ from pathlib import Path
 
 ASM = Path(__file__).resolve().with_name('run_unpack.s')
 # decode() models exactly this routine: change both together, then this pin.
-ASM_SHA256 = '78241fcab328e00fe5f3e5a51568d3db25c1723708a40d9270491a05d074f592'
+ASM_SHA256 = '824f645af7e3440348597ce5e556e07be1a012ad223ae61167c75da2bd3f3825'
 UNCACHED = 0x08000000  # core-ot's mod.json defsym
 M = 0xFFFFFFFF
 

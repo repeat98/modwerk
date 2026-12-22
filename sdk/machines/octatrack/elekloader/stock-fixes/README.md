@@ -1,9 +1,10 @@
 # Stock OS fixes in the base
 
-Four fixes to stock Octatrack OS 1.40C behaviour that every Modwerk base carries. None adds anything to play, pick or
-set, so they are base work, not modules ([why](../../../../../docs/module-guides/README.md#choose-the-category)).
-`build_core.py` links the sources below into every base, whatever its flags, and patches the six stock sites in
-[`stock_fixes.py`](stock_fixes.py), each checked against the owner's OS file by its SHA-256.
+Every base links the stock fixes here. The first six sites below cover the original four fixes.
+The [stability trials](../../../../../docs/verification/2026-12-22-octatrack-stability.md) cover the arranger limit,
+Part handoff, soft timers, LFO reload and the paste checks on bases with both registries.
+Each site in [stock_fixes.py](stock_fixes.py) is checked against the owner's OS 1.40C by SHA-256.
+The new assembly and tests credit Sam Banks under [Octabam's MIT licence](LICENSE.octabam).
 
 Three of the fixes are Zac-Kyoti's code, MIT ([`LICENSE.kyoti`](LICENSE.kyoti)), from
 [Zac-Kyoti/octatrack-kyoti-fw](https://github.com/Zac-Kyoti/octatrack-kyoti-fw) at `2cd3109` (his octabam modules

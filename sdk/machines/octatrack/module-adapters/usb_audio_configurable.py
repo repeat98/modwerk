@@ -20,7 +20,25 @@ def checked(text, old, new):
     return text.replace(old, new)
 
 
-def configure_source(text):
+def pre_high_speed():
+    """Adapt sambanks/octabam #1515 to the configurable 20-word ring.
+
+    a1 is the speed flag. Only the full-speed fallback consumes the stereo
+    sums in d5 and d3. At high speed these and d0/d2 are free through MAIN.
+    """
+    lines = ['    movel   %a1,%d0', '    beq     .Lstems_sum']
+    regs = ('%d0', '%d2', '%d3', '%d5')
+    for pair in range(4):
+        for reg, offset in zip(regs, (0, 4, 128, 132)):
+            lines.append(f'    movel   %a0@({256 * pair + offset}),{reg}')
+        for op in ('clrb', 'byterev'):
+            lines.extend(f'    {op:<8}{reg}' for reg in regs)
+        lines.append(f'    moveml  %d0/%d2/%d3/%d5,%a3@({16 * pair})')
+    lines += ['    lea     %a3@(64),%a3', '    bra     .Lstems_done', '.Lstems_sum:']
+    return '\n'.join(lines) + '\n'
+
+
+def configure_source(text, *, fast_pre=False):
     # Use the existing per-sample POST_WORD and gain history for either stem
     # layout. The independently timed Main and Cue writes below are shared.
     for marker in ('| d2 = the stem', '    | The gain history', '| ==== TRACKS POST', '    .balign 4\npost_hidx:'):
@@ -70,7 +88,7 @@ def configure_source(text):
     lea     %a3@(64),%a3            | past the slot's track words, left as they were
     bra     .Lstems_done
 .Lstems_store:
-''' + loop + '.Lstems_done:\n' + text[end:]
+''' + (pre_high_speed() if fast_pre else '') + loop + '.Lstems_done:\n' + text[end:]
     # A packet that is one run of consecutive ring words (MAIN, MAIN + CUE, TRACK 8, the sixteen tracks) is
     # copied at high speed as the built-in copies it: mwua_begin_frame sets mwua_run_words (2, 4 or 16) and
     # mwua_run_off, and the packet copy moves those words alone (owner's MKII, 27 November 2026: MAIN + CUE's
@@ -214,7 +232,7 @@ mwua_gain: .space 4
     return text
 
 
-def source(root, module, layout, functions, load, sine_curve, package_hooks, *, usb_input=None):
+def source(root, module, layout, functions, load, sine_curve, package_hooks, *, usb_input=None, fast_pre=False):
     path = root / 'sdk/octatrack/modules' / module / 'layouts/usbaudio.s'
     raw = path.read_bytes()
     if hashlib.sha256(raw).hexdigest() != SOURCE_SHA:
@@ -223,7 +241,7 @@ def source(root, module, layout, functions, load, sine_curve, package_hooks, *, 
     text = functions.packet_readiness(functions.audio_source(raw.decode()))
     text = functions.audio_storage_source(text)
     text = checked(text, '    .include "remix.inc"', functions.audio_include(layout) + post.include(sine_curve(post)))
-    text = configure_source(text)
+    text = configure_source(text, fast_pre=fast_pre)
     text = package_hooks(text)
     text = checked(text, '    jsr     audio_frame_shim', '    jsr mwua_begin_frame\n    jsr     audio_frame_shim')
     # At rest the hook returns before it saves a register: no stream asked for, none to tear down, the idle

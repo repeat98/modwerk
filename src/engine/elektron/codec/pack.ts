@@ -42,7 +42,7 @@ class Writer {
 
 // Positions recorded per 3-byte key, newest first: an open-addressed table of chain heads plus a
 // link to the previous position with the same key. Only the WINDOW newest of a chain are ever visited.
-function greedy(d: Uint8Array, w: Writer) {
+function greedy(d: Uint8Array, w: Writer, lazy: boolean) {
   const n = d.length, last = n - 4
   if (last < 0) { for (const b of d) w.literal(b); return }
   const bits = Math.max(4, 33 - Math.clz32(n)), mask = (1 << bits) - 1, shift = 32 - bits
@@ -57,11 +57,12 @@ function greedy(d: Uint8Array, w: Writer) {
     if (keys[s] === -1) { keys[s] = key(p); prev[p] = -1 } else prev[p] = heads[s]
     heads[s] = p
   }
+  const depth = lazy ? 96 : WINDOW
   let i = 0
   while (i <= last) {
     const s = slot(key(i)), limit = Math.min(MAXCOUNT, n - i)
     let best = 0, bestOff = 0
-    for (let j = keys[s] === -1 ? -1 : heads[s], seen = 0; j >= 0 && seen < WINDOW; j = prev[j], seen++) {
+    for (let j = keys[s] === -1 ? -1 : heads[s], seen = 0; j >= 0 && seen < depth; j = prev[j], seen++) {
       const off = i - j
       if (off > MAXOFF) break // chains run newest first, so every later candidate is further still
       if (best >= limit || d[j + best] !== d[i + best]) continue // cannot beat the best so far
@@ -73,6 +74,17 @@ function greedy(d: Uint8Array, w: Writer) {
       }
     }
     record(i, s)
+    // Mirror firmware_codec/aplib.py. A literal buys at least one extra
+    // matched byte at the next position. Older sections stay greedy.
+    if (lazy && best && best + 1 <= Math.min(MAXCOUNT, n - i - 1)) {
+      const p = i + 1, next = slot(key(p))
+      for (let j = keys[next] === -1 ? -1 : heads[next], seen = 0; j >= 0 && seen < depth; j = prev[j], seen++) {
+        if (p - j > MAXOFF) break
+        let len = 3
+        while (len < best + 1 && d[j + len] === d[p + len]) len++
+        if (len === best + 1) { best = 0; break }
+      }
+    }
     if (!best) { w.literal(d[i++]); continue }
     w.match(bestOff, best)
     const stop = Math.min(i + best - 1, last)
@@ -82,16 +94,16 @@ function greedy(d: Uint8Array, w: Writer) {
   while (i < n) w.literal(d[i++])
 }
 
-export function pack(data: Uint8Array, compress = true): Uint8Array {
+export function pack(data: Uint8Array, compress = true, lazy = false): Uint8Array {
   const n = data.length, w = new Writer(n + 1 + (n + 56 >> 3)) // the all-literal size; matches only shrink it
-  if (compress) greedy(data, w)
+  if (compress) greedy(data, w, lazy)
   else for (const b of data) w.literal(b)
   w.end()
   return w.out.slice(0, w.n)
 }
 
-export function packSection(data: Uint8Array, compress = true): Uint8Array {
-  const stream = pack(data, compress), out = new Uint8Array(8 + stream.length), view = new DataView(out.buffer)
+export function packSection(data: Uint8Array, compress = true, lazy = false): Uint8Array {
+  const stream = pack(data, compress, lazy), out = new Uint8Array(8 + stream.length), view = new DataView(out.buffer)
   let sum = 0
   for (const b of stream) sum += b
   view.setUint32(0, stream.length)
