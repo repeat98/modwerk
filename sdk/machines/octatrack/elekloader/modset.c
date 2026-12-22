@@ -64,6 +64,8 @@ int modwerk_test_playing, modwerk_test_paused, modwerk_test_host_busy;
 #define STOPPED() (!modwerk_test_playing)
 #define REWOUND() (!modwerk_test_paused)
 #define HOST_BUSY() (modwerk_test_host_busy)
+int modwerk_test_no_card;
+#define CARD_READY() (!modwerk_test_no_card)
 #ifdef MODWERK_HOST_CARD
 extern uint8_t modwerk_test_card_io[512]; /* the fixture's stock file calls under the real store and load below */
 #define octamod_log_io modwerk_test_card_io
@@ -95,6 +97,7 @@ static int rewound(void)
 #define REWOUND() rewound()
 int modwerk_upload_busy(void); /* ep0.c: a host session is open (an install, a trial, its self-test) */
 #define HOST_BUSY() modwerk_upload_busy()
+#define CARD_READY() (*(volatile const uint32_t *)0x460d1cb8u == 1u) /* as GATE() reads it (stock_140c.c) */
 #endif
 /* A key held: code row * 8 + bit of the rows (status.c's and scripts/device.mjs's codes). FUNC 0x2d, PROJ 0x1c. */
 #define PANEL_HELD(code) (KEY_ROWS[(code) >> 3] >> ((code) & 7u) & 1u)
@@ -579,7 +582,9 @@ static int whole(int n)
 #define RESTORE_TRIES 20u
 #define RESTORE_REREADS 3u
 #define RESTORE_WAITED 600u /* ticks past the restore's start with the card gate shut: logged once */
-static unsigned reread, waited;
+static unsigned reread, waited, asked; /* asked: what the player was asked to stop, 1 a pause, 2 playback */
+static volatile uint8_t play_held; /* a PLAY press waited for the restore (modwerk_modset_holds_play) */
+static volatile uint32_t served_at; /* the first service that may restore: the engine task is done with the project's files */
 static uint32_t reread_at;
 /* Per package of set[], as ep0.c's RESTORE request reports it (status.h): its first byte 0 to try, 1 installed, 2 left
  * out. restore_count: the set's packages once the restore has run, else 0. */
@@ -768,6 +773,7 @@ static void restore(void)
     }
     if (!wa && !wb) { /* a file there that did not read whole, or could not be read, is DAMAGED: not "nothing saved" */
         modwerk_modset_result = ignored ? FOREIGN : a || b ? DAMAGED : NONE_SAVED;
+        if (play_held) notice_at = TICKS, notice = "PRESS PLAY AGAIN"; /* no other notice ends this wait */
         off_bytes = 0, slot = first; /* no set of this base's: its shelf goes with it */
         for (unsigned i = 0; i < HEADER; ++i) set[i] = 0;
         bounds(), modwerk_diag_set(); /* nothing restored: the log says so */
@@ -938,6 +944,21 @@ int modwerk_modset_due(void) { return !restored || ready_due || (pending && TICK
 /* A restored baseline without a staged package or any queued/retrying save. */
 int modwerk_modset_export_idle(void) { return restored && !pending && !candidate && !VOLATILE_BLOCKED(); }
 #endif
+/* status.c, at a PLAY press: 1 while it waits for this start's restore. Stock queues a PLAY pressed during the logo and
+ * starts the pattern as LOADING FILES ends; playback shuts the card gate, so it played without its modules until a STOP
+ * and nothing said so (a tester's report, 22 December 2026). At most PLAY_HOLD ticks once those files are in, however long
+ * they take, NO_CARD_HOLD with no card: PLAY is never lost to a restore that cannot run. A MIDI start is not held: the
+ * service below asks for the STOP. */
+#define PLAY_HOLD 1800u
+#define NO_CARD_HOLD 120u
+int modwerk_modset_holds_play(void)
+{
+    if (modwerk_modset_result || !STOPPED() || !REWOUND()) return 0;
+    if (served_at && TICKS - served_at >= (CARD_READY() ? PLAY_HOLD : NO_CARD_HOLD)) return 0;
+    play_held = 1;
+    SAY("LOADING MODULES"); /* hidden while stock's LOADING FILES window is up; the restore's own notice follows that */
+    return 1;
+}
 #define SAVE_FAIL_RECORDS 4u
 static uint32_t store_logged; /* the failure last logged (0 none since the last save) */
 static unsigned store_records; /* save failures logged this start */
@@ -952,15 +973,20 @@ void modwerk_modset_service(void)
         modwerk_modset_switch_result = switch_now(switch_id, switch_on);
         switch_asked = 0;
     }
+    if (!restored && TICKS > 180u) {
+        if (!served_at) served_at = TICKS;
+        /* What plays (a MIDI start) or is paused holds the restore back until a panel STOP: said once for each. */
+        unsigned moving = !STOPPED() ? 2u : !REWOUND();
+        if (moving && moving != asked) SAY("PRESS STOP TO LOAD MODULES");
+        asked = moving;
+    }
     if (!restored && !waited && TICKS > 180u + RESTORE_WAITED && (VOLATILE_BLOCKED() || !GATE())) {
-        /* The restore waits for the card gate, as long as it takes, and says nothing meanwhile: log once what holds it,
-         * and ask for the STOP that a pause or a MIDI STOP never gives (the gate waits for a rewind). Bits: 1 a host's
+        /* The restore waits for the card gate, as long as it takes: log once what holds it. Bits: 1 a host's
          * journal, 2 the gate, 4 stopped but not rewound. A unit with no card never opens the gate: it says so once too. */
         unsigned stuck = (unsigned)!!VOLATILE_BLOCKED() | (unsigned)!GATE() << 1 | (unsigned)(STOPPED() && !REWOUND()) << 2;
         waited = 1;
         modwerk_diag_refused(stuck, RESTORE_WAIT, 0, 0, 0), modwerk_diag_set(); /* a set record of 0 modules carries it: the
                                                                                     * record's module field holds the bits */
-        if (stuck & 4u) SAY("PRESS STOP TO LOAD MODULES");
     }
     if (VOLATILE_BLOCKED() || !GATE()) return;
     if (!restored) { /* three seconds in: the project and the card are up; then the restore's retries */

@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.3.0-experimental",
+    "date": "2026-12-22",
+    "changes": [
+      "RATE now uses the full dial for its eight speeds, from 0.34 to 2.69 Hz (#3158).",
+      "Press FUNC + FX2 and turn A to switch encoder F from MIX to SEND. MIX remains the default.",
+      "In SEND, the dry track stays at full level. Turn F down to stop feeding the reverb and let the tail ring out.",
+      "Reduces DSP work by scheduling delay reads earlier and combining operations in the reverb loop (#2027)."
+    ]
+  },
+  {
     "version": "0.2.3-experimental",
     "date": "2026-10-20",
     "changes": [

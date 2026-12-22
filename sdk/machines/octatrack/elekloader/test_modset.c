@@ -92,7 +92,7 @@ static void accept(unsigned k, uint32_t n) { modwerk_modset_candidate(package[k]
 static void cut(void) /* RAM gone, the card and battery RAM kept: a crash restart or a power cycle */
 {
     memset(set, 0, sizeof set); restored = 0; pending = 0; slot = 0; keep_bytes = 0; prepared = installed = entered = 0; restore_tries = 0;
-    restore_count = 0; adopted = 0; unread = 0; reread = waited = 0; reread_at = 0; slot0_reads = 0; ready_due = 0;
+    restore_count = 0; adopted = 0; unread = 0; reread = waited = asked = play_held = served_at = 0; reread_at = 0; slot0_reads = 0; ready_due = 0;
     modwerk_modset_result = 0; notice = 0; notice_after = 0; modwerk_test_ticks = 200;
     modwerk_modset_notice_tick(); /* the ticks before the restore */
 }
@@ -544,6 +544,38 @@ int main(void)
     for (unsigned i = 0; i < RESTORE_WAITED + 10u; ++i) ++modwerk_test_ticks, modwerk_modset_service();
     CHECK(!restored && refused_c == RESTORE_WAIT && refused_m == 6u && said("PRESS STOP TO LOAD MODULES") && set_records == records + 1);
     refused_c = 0; modwerk_test_ticks += 600u; modwerk_modset_service(); CHECK(!refused_c); /* once a start */
+    modwerk_test_gate = 1; modwerk_test_paused = 0; modwerk_modset_service();
+    CHECK(modwerk_modset_result == RESTORED && installed == 2);
+    /* PLAY before the restore, while the project's files still load: it waits and says why, until the modules are in, so
+     * the pattern never plays without them (a tester, 22 December 2026). The packages the loader refuses BUSY count too. */
+    modwerk_test_said = 0; boot();
+    CHECK(modwerk_modset_holds_play() && said("LOADING MODULES"));
+    refuse_id = 0x901u, busy_left = 1; modwerk_modset_service();
+    CHECK(!restored && modwerk_modset_holds_play());
+    modwerk_test_ticks += RESTORE_RETRY; modwerk_modset_service(); modwerk_test_said = 0;
+    CHECK(modwerk_modset_result == RESTORED && installed == 2 && !modwerk_modset_holds_play() && !modwerk_test_said);
+    /* A big project's files take longer than any limit and the service does not run meanwhile: still held. Never for good
+     * after them: 30 s, or 2 s with no card. A start that finds no set, or skips it, lets PLAY through at once. */
+    for (int none = 0; none < 2; ++none) {
+        uint32_t hold = none ? NO_CARD_HOLD : PLAY_HOLD;
+        boot(); modwerk_test_no_card = none; modwerk_test_gate = 0; modwerk_test_ticks = 3u * PLAY_HOLD;
+        CHECK(modwerk_modset_holds_play()); modwerk_modset_service();
+        modwerk_test_ticks += hold - 1u; CHECK(modwerk_modset_holds_play()); ++modwerk_test_ticks; CHECK(!modwerk_modset_holds_play());
+        modwerk_test_no_card = 0; modwerk_test_gate = 1;
+    }
+    HOLD(PROJ); boot(); modwerk_modset_service(); LET_GO(); CHECK(modwerk_modset_result == SKIPPED && !modwerk_modset_holds_play());
+    /* A start that finds no set shows nothing, unless a PLAY waited for it. */
+    card_unread[0] = card_unread[1] = 1; boot(); modwerk_modset_service(); modwerk_test_said = 0; run(NOTICE_LAST); CHECK(!modwerk_test_said);
+    boot(); CHECK(modwerk_modset_holds_play()); modwerk_modset_service(); run(NOTICE_LAST);
+    CHECK(modwerk_modset_result == DAMAGED && said("PRESS PLAY AGAIN") && !modwerk_modset_holds_play());
+    card_unread[0] = card_unread[1] = 0;
+    /* A MIDI start is not held, nor PLAY that pauses it: the unit asks for the STOP at once, once, and again for a pause,
+     * which never opens the gate; the STOP loads the modules. */
+    boot(); modwerk_test_gate = 0; modwerk_test_playing = 1; modwerk_test_said = 0; modwerk_modset_service();
+    CHECK(!modwerk_modset_holds_play() && said("PRESS STOP TO LOAD MODULES"));
+    modwerk_test_said = 0; modwerk_test_ticks += 900u; modwerk_modset_service(); CHECK(!modwerk_test_said);
+    modwerk_test_playing = 0; modwerk_test_paused = 1; modwerk_modset_service();
+    CHECK(!modwerk_modset_holds_play() && said("PRESS STOP TO LOAD MODULES") && !installed);
     modwerk_test_gate = 1; modwerk_test_paused = 0; modwerk_modset_service();
     CHECK(modwerk_modset_result == RESTORED && installed == 2);
     /* No further host or stock queue messages. Only the half-second tick can wake the engine. */
