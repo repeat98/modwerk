@@ -18,7 +18,12 @@ function matchDevice(machine, item) {
   const { title, body, labels, comments, files, headRefName, baseRefName } = item
   // The same effect can ship on several instruments. The report's Device row identifies the affected unit.
   const device = !files && body.match(/^\|\s*Device\s*\|\s*([^|\n]+)/im)?.[1]
-  if (device) return matches(device) ? 'device' : null
+  if (device) {
+    if (matches(device)) return 'device'
+    if (Object.values(names).some(name => name.test(device))) return null
+    // A Rytm report's row is only "MKII · OS 1.74": the module in its title names the instrument.
+    return matches(title) ? 'title' : null
+  }
 
   const file = files?.nodes.find(({ path }) => {
     // A copy of core-dt2 under the Digitone II belongs to that machine.

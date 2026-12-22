@@ -43,6 +43,16 @@ describe('device maintenance queue', () => {
     expect(numbers('model-cycles')).toEqual([5])
   })
 
+  it('reads the title when the Device row names no instrument', () => {
+    const body = '| Device | MKII · OS 1.74 |', comments = { nodes: [{ body: 'Same on my Octatrack?' }] }
+    const issues = [
+      item(1, { body, comments, title: '[analog-rytm-mkii-rave-stab] CPU light blinks' }),
+      item(2, { body, comments, title: '[rave-stab] CPU light blinks' }),
+    ]
+    expect(queue('analog-rytm-mkii', issues).items).toMatchObject([{ number: 1, match: 'title' }])
+    expect(queue('octatrack', issues).items).toEqual([])
+  })
+
   it('follows long file lists and calls out unresolved coverage', () => {
     const prs = [item(7, { files: { nodes: [] }, changedFiles: 2 }), item(8, { files: { nodes: [] }, changedFiles: 3500, url: 'large' })]
     const result = queue('octatrack', [], prs, [[{ filename: 'README.md' }], [{ filename: 'sdk/octabam/core/main.c' }]])
