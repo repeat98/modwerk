@@ -54,14 +54,32 @@ Mean time in the frame interrupt, one machine on T5 with a sample, of 363 µs:
 | Amiga | 157 | 222 |
 | Grain | 147 | 150 (DSP engine off) |
 
-The base's check around each DSP write (Begin and End) took about 3,400 instructions per track and frame. A leaner version with every check kept is on `q/fm-cx-dsp`. It has not run on a unit. Checking the owner once a frame instead of on every write would save more, but that is a safety decision for the owner.
+The base's check around each DSP write (Begin and End) took 3,436 instructions and 272 cold cache lines per track and frame. The version now on `q/fm-cx-dsp` (`ba826fffa`) keeps every check at 1,281 instructions and 193 lines. It has not run on a unit.
+
+Instructions and cold cache lines per frame for one track, from the emulator:
+
+| Machine | Released | Tested on the unit | Now |
+|---|---:|---:|---:|
+| FM Synth, 1 voice | 1,081 / 131 | 4,144 / 457 | 1,989 / 378 |
+| FM Synth, 4 voices | 2,855 / 181 | 4,620 / 495 | 2,465 / 416 |
+| CX OSC, sine | 1,942 / 66 | 3,705 / 347 | 1,550 / 266 |
+| CX OSC, heaviest sound | 4,256 / 104 | 3,705 / 347 | 1,550 / 266 |
+| Amiga, default | 1,012 / 118 | 4,094 / 384 | 1,939 / 305 |
+| Amiga, +12, SRR 16 | 4,654 / 191 | 4,239 / 414 | 2,084 / 335 |
+| Grain, 1 mono grain | 1,276 / 158 | DSP engine off | 1,872 / 335 |
+| Grain, 6 mono grains | 5,401 / 204 | DSP engine off | 3,675 / 377 |
+| Grain, 6 stereo grains | 5,170 / 240 | DSP engine off | 5,658 / 523 |
+
+Every new version still touches far more cold lines than the released one. If those decide the time, **none of them beats its released version**, not even at heavy settings. The forecast for FM Synth is 154 to 184 µs, against 134.5 released. One unit reading decides it. Saving much more means checking the slot's owner only when the ledger changes (about 640 instructions and 50 lines a frame), which is a safety decision for the owner.
+
+Grain's engine never switched on because the base accepted only ids below 128 in every command, and Grain's feature bit is 128. That is fixed, with a test. CX OSC 0.2.0 still fails the rule that a module costs nothing at rest.
 
 ## Next, in this order
 
 1. Power cycle, then read the inventory.
 2. Run the forced late-frame test on 0.8.10 and on both 0.8.11 builds. If one held frame can stall 0.8.10 too, fix the hold in the base first. If only #3157 stalls, leave it out. Then run the rows marked "not run" above before a release.
 3. Look for stall 65, last in a session: a stall needs a power cycle.
-4. Measure the machines again with the leaner check. Release one only if it costs less than the live version.
+4. Measure FM Synth, CX OSC and Amiga again with the leaner check on `q/fm-cx-dsp`, with the scene and `scripts/lease.py` as before (`mw_frame_busy` is at `0x40f95bbe`, `mw_frame_count` at `0x40f95bba` in that twin). For Grain, first check that its slot reaches state 6. Release one only if it costs less than the live version.
 5. Try the admission build at its limits, then list which effects gain or lose tracks before release.
 
 ## Rebuilding on another computer
