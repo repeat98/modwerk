@@ -64,8 +64,8 @@
     ],
     "limitations": [
       "OS 1.40C, MKII only: the page is opened and set up by pressing knobs, and the MKI has no knob presses.",
-      "Tried on one MKII, alone and beside 16 modules. Its CPU price is not measured yet.",
-      "Not tested with Track Solo, which uses the track keys too: with a knob selected, tap T1-T8 briefly, because holding one for half a second may start a solo.",
+      "Tried on one MKII, alone, beside 16 modules and beside Track Solo. Its CPU price is not measured yet.",
+      "With Track Solo: when a knob is selected, tap T1-T8 briefly. Holding one for half a second may start a solo as well.",
       "Audio tracks only. SETUP page parameters are not included.",
       "The assignments are shared by every project and Part. The values they change belong to the Part, as with stock knobs.",
       "A macro names a knob position: on tracks with different machines or effects the same position can be a different parameter.",
@@ -120,7 +120,7 @@
     "report": "TESTING.md",
     "summary": "Host test passes. Timed tests on one MKII on development bases, alone and beside 16 other modules; the assignments survived a power cycle. See TESTING.md for the builds and what is not tested.",
     "hardwareStatus": "untested",
-    "evidenceRevision": "6c5202f73703570152f080a6a155a6eedd00e877",
+    "evidenceRevision": "4020a3486ea0f0d1df34576a8d7a79ed7c6056bb",
     "gates": [
       "Worst-case cycles under parameter modulation and maximum load",
       "Exact memory region and maximum-instance totals",

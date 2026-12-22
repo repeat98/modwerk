@@ -1,6 +1,6 @@
 # Macros testing
 
-Version 0.1.0-experimental. The current source is package `dfdecd2d`, run on an MKII on 22 December 2026 (last unit section). The results before it are from earlier builds of this version, each named with its package.
+Version 0.1.0-experimental. The current source is package `605757f2`, run on an MKII on 22 December 2026 beside Track Solo only (last unit section). It differs from `dfdecd2d`, which ran beside 16 modules, only in how it forgets a held track key. The results before it are from earlier builds of this version, each named with its package.
 
 Host test (`test_macros.py`): opening and closing, choosing tracks and parameters, inverted tracks, both pages, range limits, a track without the effect, held scenes and trigs, restoring and rejecting the saved record.
 
@@ -48,7 +48,7 @@ One run each, about 5 to 9 s a row; 0 skipped and 0 late entries in all of them.
 - 300 random keys, turns and pattern picks while playing: longest frame 119.1 %, 0 skipped, no crash or stall.
 - FAIL (minor): with LFO View ON (it starts OFF), UP or DOWN held with a knob while Macros is open changes that track's LFO speed or depth and Macros stays on the screen, so the change is not seen. LFO View takes the key first. Fixed since, see the next section.
 
-Unit, 22 December 2026, later: same MKII and development twin `26a6eff7`, package `dfdecd2d` (this source), beside the same 16 modules, LFO View ON, driven over USB:
+Unit, 22 December 2026, later: same MKII and development twin `26a6eff7`, package `dfdecd2d`, beside the same 16 modules, LFO View ON, driven over USB:
 
 - The assignments survived a power cycle: read back byte for byte on the RAM-booted twin (saved by `6badcd4f`).
 - UP or DOWN held, or UP tapped, while Macros is open: Macros closes before a knob is turned, and LFO View's change is seen.
@@ -57,6 +57,17 @@ Unit, 22 December 2026, later: same MKII and development twin `26a6eff7`, packag
 - Playing, about 15 s of macro turns, UP, DOWN, opening and closing: longest frame 102.5 %, 0 skipped, no crash or stall; every value back where it was.
 - The build before it, `6c849f73`, FAILED the second point: it read stock's key records, which miss a key another module took. It now reads the key matrix.
 
+Unit, 22 December 2026, Track Solo: same MKII, RAM-booted development base `68866fc6` (private), stopped, only Macros and Track Solo 0.2.6 loaded, driven over USB. Knob A selected, then T3 tapped, held and tapped again; each should move T3 one step (in, inverted, out). One run each, all rolled back, the saved assignments unchanged:
+
+| Build | Loaded first | Held | Tap after the hold |
+| --- | --- | --- | --- |
+| `dfdecd2d` | Macros | 1 s | counted |
+| `dfdecd2d` | Track Solo | 3 s | FAIL: lost |
+| `605757f2` | Track Solo | 3 s | counted |
+| `605757f2` | Macros | 3 s | counted |
+
+Track Solo takes the release of a track key it held for half a second, and the old build then took the next tap for a repeat. Macros now forgets a track key the key matrix shows as up. Whether a solo sounds during the hold was not listened to.
+
 A random test against the host model (not in the repository): about 590 million actions in six runs, no assertion failed.
 
-Not tested: a judgement of the sound, the CPU price with `device:price`, Track Solo (it takes T1-T8 held for half a second; from the code, Macros may miss that key's release and ignore its next tap), Butter Fingers, Part save and reload, P-locks and scenes on a macro's parameter.
+Not tested: a judgement of the sound, the CPU price with `device:price`, `605757f2` beside the 16 modules or while playing, Butter Fingers, Part save and reload, P-locks and scenes on a macro's parameter.
