@@ -104,6 +104,17 @@ static int by_coldfire(unsigned track, uint8_t *s)
 static __attribute__((noinline, noclone)) void fm_dsp_end(struct mw_controller_write_lease *lease)
 {
     modwerk_controller_write_end(lease);
+    __asm__ volatile("");  /* a real call: the base's trust row names its return address */
+}
+
+/* What of the record's front this track may fill: 0 none of it, 1 silence up to the trig, 2 all of it or the held half. */
+static __attribute__((noinline, noclone)) unsigned front(unsigned track, const Word *header, unsigned start)
+{
+    const Word *base = (const Word *)(RECORDS + 336u * track + (PING ? 0xa80u : 0u));
+    if (start == 0 || (held.frame == FRAME && held.track == track && held.start == start)) return 2;
+    if (header != base + 4 + 2 * start || base[0] != start) return 0;
+    for (unsigned i = 0; i < 2 * start; i++) if (base[4 + i]) return 0;
+    return 1;               /* a note's first frame: stock's silence up to the trig */
 }
 
 int __attribute__((noinline, noclone, used)) fm_dsp_frame(unsigned track, Word *header, uint8_t *s)
@@ -118,22 +129,16 @@ int __attribute__((noinline, noclone, used)) fm_dsp_frame(unsigned track, Word *
         return 1;
     }
 
-    Word *base = (Word *)(RECORDS + 336u * track + (PING ? 0xa80u : 0u));
-    Word second[41], *end = segment(second, track, s, n);
-    unsigned whole = start == 0 || (held.frame == FRAME && held.track == track && held.start == start);
-    unsigned silent = 0;
-    if (!whole && header == base + 4 + 2 * start && base[0] == start) {
-        uint32_t any = 0;           /* a note's first frame: stock's silence up to the trig */
-        for (unsigned i = 0; i < 2 * start; i++) any |= base[4 + i];
-        whole = silent = !any;
-    }
+    static Word second[41];  /* only the frame interrupt comes here: static, to spare its stack */
+    Word *end = segment(second, track, s, n);
+    unsigned whole = front(track, header, start);
     struct mw_controller_write_lease lease;
     if (modwerk_controller_write_begin((uintptr_t)fm_dsp_frame, FEATURE, &lease) != 1) return by_coldfire(track, s);
     took[track] = FRAME + 1;
     if (whole) {
-        volatile Word *to = base;
+        volatile Word *to = (Word *)(RECORDS + 336u * track + (PING ? 0xa80u : 0u));
         *to++ = SIGN; *to++ = SIGN;
-        if (silent) *to++ = start << 16;
+        if (whole == 1) *to++ = start << 16;
         else if (start) for (Word *from = held.seg; from < held.end;) *to++ = *from++;
         for (Word *from = second; from < end;) *to++ = *from++;
     }

@@ -13244,7 +13244,7 @@
           "value": null,
           "unit": "cycles/block",
           "method": "unmeasured",
-          "conditions": "Emulated instructions, not cycles. Of one sounding track's frame the ColdFire executes 660 instead of 1,035 at one voice and 1,342 instead of 3,538 at four. The DSP executes 1,093 and 3,885. Not timed on a unit.",
+          "conditions": "Emulated instructions, not cycles. Of one sounding track's frame the ColdFire executes 673 instead of 1,035 at one voice and 1,331 instead of 3,538 at four. The DSP executes 1,093 and 3,885. Not timed on a unit.",
           "source": "TESTING.md"
         },
         "impact": {

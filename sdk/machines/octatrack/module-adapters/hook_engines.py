@@ -209,8 +209,16 @@ def fm_x():
     return [w & 0xffffff for w in sine[:256] + [(b - a) << 7 for a, b in zip(sine, sine[1:])]] + [0] * 0x40
 
 
+def resting(data, addresses):
+    """`data` with these 4-byte data sites resting with the module (octatrack-module-packages.py resting_references). A
+    package row's "restingReferences" would come too late here: the flags are in the controller digest the base trusts."""
+    host = _load('octatrack_module_packages_host', HERE.parents[3] / 'scripts/octatrack-module-packages.py')
+    return host.resting_references(data, addresses)
+
+
 def fm_package(data, sdk, work, assemble):
     """The paired FM Synth controller with its oscillators (modules/synth/dsp), which replace the track's source."""
+    data = resting(data, ['0x400d6434', '0x400d6458'])  # the STATIC renderer and FLEX start entries (TESTING.md)
     text = (Path(sdk) / 'modules/synth/dsp/engine.asm').read_text()
     cycles, kind = engine_price('fm')
     unit = exit_engine('FM Synth', 32, lambda cont: (text.replace('@CONT@', '$%x' % cont), 0x7c00, fm_x()), 'fms_entry', work, assemble)

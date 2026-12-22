@@ -16,8 +16,8 @@ Not run on a unit. `test_dsp.py` plays the same notes through two ColdFire copie
 
 | Instructions a frame, one sounding track | ColdFire 0.1.7 | ColdFire 0.1.8 | DSP |
 | --- | ---: | ---: | ---: |
-| One voice | 1,035 | 660 | 1,093 |
-| Four voices | 3,538 | 1,342 | 3,885 |
+| One voice | 1,035 | 673 | 1,093 |
+| Four voices | 3,538 | 1,331 | 3,885 |
 | Worst record: five oscillators in a split frame | | | 5,261 |
 
 These are executed instructions, not time. The package reserves 332 instructions a sample for each FM track. The CPU price stays at 12 % of a frame, 0.1.7's reading, until a unit shows less.
