@@ -34,9 +34,7 @@ def signed(v, bits=16):
 def engine():
     """The assembled engine with its windows, in the interpreter."""
     text = (HERE / 'dsp/engine.asm').read_text()
-    dsp = source_engine.SourceEngine(text, {hook_engines.GRAIN_X: [0] * hook_engines.GRAIN_WORDS})
-    for i, w in enumerate(hook_engines.grain_tables()):   # in place of its last word
-        dsp.lib.se_p(dsp.h, source_engine.ORG + len(dsp.words) - 1 + i, w)
+    dsp = source_engine.SourceEngine(text, {hook_engines.GRAIN_X: [0] * hook_engines.GRAIN_WORDS}, hook_engines.grain_tables())
     dsp.lib.se_alu.argtypes = [ctypes.c_void_p, ctypes.POINTER(ctypes.c_uint64), ctypes.c_int]
     return dsp
 

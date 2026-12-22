@@ -11,26 +11,27 @@
 #define MW_DSP_KEYBUS 8u
 #define MW_DSP_AMIGA 16u
 #define MW_DSP_FM_SYNTH 32u
-#define MW_DSP_FEATURES 63u  /* every feature bit */
+#define MW_DSP_CX_OSC 64u
+#define MW_DSP_FEATURES 127u  /* every feature bit */
 /* Features whose engine and initial words come from their controller's package (ABI 10), never from the base. */
-#define MW_DSP_PACKAGED 52u
+#define MW_DSP_PACKAGED 116u
 #define MW_DSP_RETURN_ONLY 16u
-#define MW_DSP_CORE_FEATURES(c) ((c) ? 61u : 63u)  /* the features core c carries: core 0 runs payload A, core 1 payload B */
+#define MW_DSP_CORE_FEATURES(c) ((c) ? 125u : 127u)  /* the features core c carries: core 0 runs payload A, core 1 payload B */
 #define MW_DSP_KEYBUS_EXECUTED 25u  /* its tap: executed instructions a sample for a core's four tracks, counted statically */
 #define MW_DSP_KEYBUS_HARDWARE 43u  /* its tap: chip cycles a sample for a core's four tracks, timed on a unit (evidence/keybus-tap-timing-20261123.json); its charge */
 /* What a held feature holds too. */
 #define MW_DSP_IMPLIED(f) ((f) | ((f) & 1u ? 8u : 0u))
 /* Cores a feature runs on: bit 0 core 0 (payload A, tracks 5-8), bit 1 core 1 (payload B, tracks 1-4). */
-#define MW_DSP_CORES(f) ((f) == 1u ? 3u : (f) == 2u ? 1u : (f) == 4u ? 3u : (f) == 8u ? 3u : (f) == 16u ? 3u : (f) == 32u ? 3u : 0u)
+#define MW_DSP_CORES(f) ((f) == 1u ? 3u : (f) == 2u ? 1u : (f) == 4u ? 3u : (f) == 8u ? 3u : (f) == 16u ? 3u : (f) == 32u ? 3u : (f) == 64u ? 3u : 0u)
 /* A feature's index (its bit's position); MW_DSP_COUNT for anything else. */
-#define MW_DSP_COUNT 6u
-#define MW_DSP_INDEX(f) ((f) == 1u ? 0u : (f) == 2u ? 1u : (f) == 4u ? 2u : (f) == 8u ? 3u : (f) == 16u ? 4u : (f) == 32u ? 5u : MW_DSP_COUNT)
+#define MW_DSP_COUNT 7u
+#define MW_DSP_INDEX(f) ((f) == 1u ? 0u : (f) == 2u ? 1u : (f) == 4u ? 2u : (f) == 8u ? 3u : (f) == 16u ? 4u : (f) == 32u ? 5u : (f) == 64u ? 6u : MW_DSP_COUNT)
 /* Words a feature's reset writes on each core it runs on (its regions there, in order), and its first region's
  * when it has more than one: a reset chunk never crosses it (one owned range per chunk). */
-#define MW_DSP_RESET_WORDS(f) ((f) == 1u ? 1042u : (f) == 2u ? 193u : (f) == 4u ? 3776u : (f) == 8u ? 1026u : (f) == 16u ? 320u : (f) == 32u ? 576u : 0u)
+#define MW_DSP_RESET_WORDS(f) ((f) == 1u ? 1042u : (f) == 2u ? 193u : (f) == 4u ? 3776u : (f) == 8u ? 1026u : (f) == 16u ? 320u : (f) == 32u ? 576u : (f) == 64u ? 184u : 0u)
 #define MW_DSP_RESET_SPLIT(f) ((f) == 1u ? 16u : (f) == 8u ? 514u : 0u)
 /* The logical end of the region a reset offset falls in: a chunk from o is at most MW_DSP_RESET_END(f, o) - o. */
-#define MW_DSP_RESET_END(f, o) ((f) == 1u ? ((o) < 16u ? 16u : (o) < 530u ? 530u : 1042u) : (f) == 2u ? 193u : (f) == 4u ? 3776u : (f) == 8u ? ((o) < 514u ? 514u : 1026u) : (f) == 16u ? 320u : (f) == 32u ? 576u : 0u)
+#define MW_DSP_RESET_END(f, o) ((f) == 1u ? ((o) < 16u ? 16u : (o) < 530u ? 530u : 1042u) : (f) == 2u ? 193u : (f) == 4u ? 3776u : (f) == 8u ? ((o) < 514u ? 514u : 1026u) : (f) == 16u ? 320u : (f) == 32u ? 576u : (f) == 64u ? 184u : 0u)
 
 struct mw_dsp_region { uint8_t feature, core, space; /* space: 1 x, 2 y */ uint8_t pad; uint32_t address, words; };
 static const struct mw_dsp_region mw_dsp_regions[] = {
@@ -51,6 +52,8 @@ static const struct mw_dsp_region mw_dsp_regions[] = {
     {16u, 1u, 1u, 0, 0x3700u, 0x140u}, /* amiga */
     {32u, 0u, 1u, 0, 0x7c00u, 0x240u}, /* fm_synth */
     {32u, 1u, 1u, 0, 0x7c00u, 0x240u}, /* fm_synth */
+    {64u, 0u, 1u, 0, 0x7e40u, 0xb8u}, /* cx_osc */
+    {64u, 1u, 1u, 0, 0x7e40u, 0xb8u}, /* cx_osc */
 };
 #define MW_DSP_REGIONS (sizeof mw_dsp_regions / sizeof mw_dsp_regions[0])
 
@@ -64,7 +67,7 @@ static const struct mw_dsp_site mw_dsp_sites[] = {
     {1u, 0u, {0x0u, 0x0u}}, /* 2 dsp_track_commit */
     {2u, 0u, {0x0u, 0x0u}}, /* 3 dsp_core0_mixdown */
     {2u, 0u, {0x0u, 0x0u}}, /* 4 dsp_core0_phones */
-    {52u, 1u, {0x426u, 0x221u}}, /* 5 dsp_track_source */
+    {116u, 1u, {0x426u, 0x221u}}, /* 5 dsp_track_source */
     {1u, 0u, {0x0u, 0x0u}}, /* 6 dsp_compressor_init */
 };
 #define MW_DSP_SITES (sizeof mw_dsp_sites / sizeof mw_dsp_sites[0])

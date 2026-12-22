@@ -33,8 +33,8 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "modules/analog-bassdrum"))
 sys.path.insert(0, str(ROOT / "tools/build"))
-import dsp808
 import dsp909  # noqa: E402
+import dsp_engine  # noqa: E402
 import ab_records  # noqa: E402  (stock DSP upload record helpers)
 
 BASE = ab_records.BASE
@@ -66,7 +66,6 @@ LOADER_X = (0x2360, 0x2368), (0x4360, 0x4368)
 TABLES = 0x2840                 # X: the tables, then the voice blocks
 VOICE_STRIDE = 0x40             # 2 * x:$418 (0/$20/$40/$60)
 KNOBS = 0x30                    # the knob block inside a voice block
-TABLES808 = 0x3200
 VOICES808 = 0x3600
 X_TOP = 0x3940                  # the lower of the two ledgers' free tops
 # Pre-boot destination and staging buffers for each DSP upload.
@@ -78,51 +77,40 @@ def die(msg):
 
 
 def layout():
-    lay = dsp909.default_layout(TABLES)
-    end = max(a + n for a, n in ((lay[k], len(v)) for k, v in
-                                  list(dsp909.tables()[0].items()) + list(dsp909.tables()[2].items())))
-    vbase = (end + 0x3F) & ~0x3F
-    if max(*dsp909.OFF.values(), *dsp808.OFF.values()) >= VOICE_STRIDE:
-        die("Analog BD state or scratch exceeds the 64-word voice stride")
-    if dsp909.SWORDS > KNOBS or KNOBS + 13 > VOICE_STRIDE:
-        die(f"a voice block holds {dsp909.SWORDS} state words and 13 knob words: "
-            f"stride {VOICE_STRIDE:#x} is too small")
-    if vbase + 4 * VOICE_STRIDE > X_TOP:
-        die(f"tables and voices end at X:{vbase + 4 * VOICE_STRIDE:05x}, past the free top {X_TOP:05x}")
+    _, data = dsp_engine.rewrite()
+    lay = {int(a, 16): [int(w, 16) for w in words] for _, a, *words in map(str.split, data.splitlines())}
+    vbase = (max(a + len(w) for a, w in lay.items()) + 0x3F) & ~0x3F
+    if min(lay) <= TABLES:
+        die(f"X:{TABLES:05x} is the USB base's core 1 load meter; the tables start after it")
+    if len(dsp_engine.NINE) > KNOBS or KNOBS + 13 > dsp_engine.LAST or dsp_engine.STEP >= VOICE_STRIDE:
+        die("Analog BD state, knobs or scratch exceed the 64-word voice stride")
+    if vbase + 4 * VOICE_STRIDE > VOICES808 or VOICES808 + 4 * VOICE_STRIDE > X_TOP:
+        die(f"tables and 909 voices end at X:{vbase + 4 * VOICE_STRIDE:05x}, past the 808's {VOICES808:05x}")
     return lay, vbase
 
 
 def x_image(lay, vbase):
-    """The X record: tables, then four voice blocks as zq02 leaves them."""
+    """The X record: tables, then four voice blocks per model as zq02 leaves them."""
     words = [0] * (VOICES808 + 4 * VOICE_STRIDE - TABLES)
-    assert vbase + 4 * VOICE_STRIDE <= TABLES808
-    assert VOICES808 + 4 * VOICE_STRIDE <= X_TOP
-    for name, vals in dsp808.tables().items():
-        start = dsp808.layout(TABLES808)[name]
-        assert start + len(vals) <= VOICES808
-        for i, v in enumerate(vals):
-            words[start - TABLES + i] = dsp909.q24(v)
-    tab, _, lists, _ = dsp909.tables()
-    for name, vals in list(tab.items()) + list(lists.items()):
-        for i, v in enumerate(vals):
-            words[lay[name] - TABLES + i] = dsp909.q24(v)
-    for k in range(4):
-        b = vbase - TABLES + k * VOICE_STRIDE
-        words[b + dsp909.OFF["C"]] = 0x7FFFFF
-        words[b + dsp909.OFF["KLPF"]] = 0x7FFFFF
-        words[b + dsp909.OFF["LCG"]] = dsp909.SEED
-    for k in range(4):
-        words[VOICES808 - TABLES + k * VOICE_STRIDE + 0x16] = 0x7fffff
+    for start, vals in lay.items():
+        words[start - TABLES:start - TABLES + len(vals)] = vals
+    for base in (vbase, VOICES808):
+        for block in range(base - TABLES, base - TABLES + 4 * VOICE_STRIDE, VOICE_STRIDE):
+            words[block + dsp_engine.NINE["AGE"]] = 0x7FFFFF
+            words[block + dsp_engine.NINE["RANDOM"]] = dsp909.SEED
     return words
 
 
+def text(cont, vbase):
+    """The glue with the engine behind it, leaving the source stage through stock P `cont`."""
+    glue = GLUE.read_text().replace("@VBASE@", f"${vbase:x}").replace("@V808@", f"${VOICES808:x}")
+    return glue.replace("@CONT@", f"${cont:x}") + "\n" + dsp_engine.rewrite()[0]
+
+
 def assemble(org, cont, lay, vbase, tag):
-    glue = GLUE.read_text().replace("@VBASE@", f"${vbase:x}").replace("@CONT@", f"${cont:x}")
-    glue = glue.replace("@V808@", f"${VOICES808:x}")
-    src = glue + "\n" + dsp909.source(lay, shared_desk=True, include_desk=False) + "\n" + dsp808.source(dsp808.layout(TABLES808), lay, shared_desk=True) + "\n" + dsp909.shared_desk_source(lay)
     OUT.mkdir(parents=True, exist_ok=True)
     binf = OUT / f"ab_{tag}.bin"
-    syms, _ = dsp909.assemble(org, lay, binf, src)
+    syms, _ = dsp909.assemble(org, lay, binf, text(cont, vbase))
     blob = binf.read_bytes()
     words = [blob[i] | blob[i + 1] << 8 | blob[i + 2] << 16 for i in range(0, len(blob), 3)]
     if len(words) > SPRING_WORDS - SHARED_WORDS:

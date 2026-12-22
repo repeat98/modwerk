@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.2.0-experimental",
+    "date": "2026-12-22",
+    "changes": [
+      "CX OSC's oscillators, morphs and wavefolder now run on the audio DSP and leave more CPU for the rest of the Part.",
+      "Sound, controls and saved Parts are unchanged.",
+      "If a Part has no DSP room left for another CX OSC track, that track stays silent and the display says DSP FULL.",
+      "Requires base 0.8.11."
+    ]
+  },
+  {
     "version": "0.1.0-experimental",
     "date": "2026-11-27",
     "changes": [

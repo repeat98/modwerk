@@ -42,6 +42,7 @@ def analog_sources(sdk):
     """Load exact authored generators without writing their SDK/out directory."""
     paths = {'dsp909': 'modules/analog-bassdrum/dsp909.py',
              'dsp808': 'modules/analog-bassdrum/dsp808.py',
+             'dsp_engine': 'modules/analog-bassdrum/dsp_engine.py',
              'ab_records': 'tools/build/ab_records.py',
              'ab_image': 'tools/build/ab_image.py'}
     old_path, previous = list(sys.path), {name: sys.modules.get(name) for name in paths}
@@ -78,13 +79,9 @@ def site(feature):
 def analog_text(sdk, cont):
     """Analog BD's authored engine text, leaving the stock source through stock P `cont`, and its initial X words."""
     with analog_sources(sdk) as loaded:
-        ab, nine, eight = (loaded[name] for name in ('ab_image', 'dsp909', 'dsp808'))
+        ab = loaded['ab_image']
         layout, voices = ab.layout()
-        glue = ab.GLUE.read_text().replace('@VBASE@', '$%x' % voices).replace('@V808@', '$%x' % ab.VOICES808)
-        glue = glue.replace('@CONT@', '$%x' % cont)
-        text = glue + '\n' + nine.source(layout, shared_desk=True, include_desk=False) + '\n' + \
-            eight.source(eight.layout(ab.TABLES808), layout, shared_desk=True) + '\n' + nine.shared_desk_source(layout)
-        return text, ab.TABLES, ab.x_image(layout, voices)
+        return ab.text(cont, voices), ab.TABLES, ab.x_image(layout, voices)
 
 
 def _unit(text, work, assemble):
@@ -115,10 +112,10 @@ def placed(unit, base, target):
     return out
 
 
-def exit_engine(name, feature, source, label, work, assemble):
+def exit_engine(name, feature, source, label, work, assemble, tables_p=()):
     """A packaged source that replaces the stock one, the same words on both cores: its one jump to the stock
     continuation is its site's exit, whose displacement the base writes per core. `source(cont)` is its text for stock
-    P `cont`, its X address and its initial X words. Proven: each core's own assembly, at the proof bases, equals
+    P `cont`, its X address and its initial X words. `tables_p` replaces its last word, a nop under the tables' label. Proven: each core's own assembly, at the proof bases, equals
     these words placed there with that core's exit."""
     entry, regions = site(feature)
     exits = {tag: int(entry['exit'][tag], 16) for tag in ('A', 'B')}
@@ -145,6 +142,10 @@ def exit_engine(name, feature, source, label, work, assemble):
             fresh, _ = resident_dsp.assemble_authored(units[tag]['text'], base, work, assemble)
             if fresh != placed(unit, base, cont):
                 raise ValueError('%s\'s placed engine differs from a fresh assembly at $%x on payload %s' % (name, base, tag))
+    if tables_p:
+        if unit['words'][-1] or unit['relocations'][-1] & 0x7fff == len(unit['words']) - 1:
+            raise ValueError(name + '\'s engine must end with the nop its tables replace')
+        unit['words'] = unit['words'][:-1] + list(tables_p)
     region = next(r for r in regions if r['space'] == 'x')
     if len(regions) != 1 or (tables, len(init)) != (int(region['start'], 16), int(region['words'], 16)):
         raise ValueError(name + '\'s initial words are not exactly its region (dsp-sites.json)')
@@ -227,6 +228,24 @@ def fm_package(data, sdk, work, assemble):
                        [('x', abi9.BOTH_CORES, unit['address'], unit['init'])], cycles=cycles, kind=kind)
 
 
+CX_X = [0] * 0xb8  # 44 words a track and 8 to work in
+
+
+def cx_tables():
+    """CX OSC's P tables: the sine in Q14 with its forward differences in pairs, then the morphs' weights (sy_pcw)."""
+    sine = [round(16384 * math.sin(i * math.tau / 256)) for i in range(257)]
+    return [w & 0xffffff for a, b in zip(sine, sine[1:]) for w in (a, b - a)] + [((i * 1057021 >> 19) * 33026 >> 7) << 8 for i in range(64)]
+
+
+def cx_package(data, sdk, work, assemble):
+    """The CX OSC controller with its oscillators (modules/cx-osc/dsp), which replace the track's source."""
+    text = (Path(sdk) / 'modules/cx-osc/dsp/engine.asm').read_text()
+    cycles, kind = engine_price('cx')
+    unit = exit_engine('CX OSC', 64, lambda cont: (text.replace('@CONT@', '$%x' % cont), 0x7e40, CX_X), 'cx_entry', work, assemble, cx_tables())
+    return abi9.engine(data, unit['words'], unit['relocations'], unit['site'], 3, unit['exit'],
+                       [('x', abi9.BOTH_CORES, unit['address'], unit['init'])], cycles=cycles, kind=kind)
+
+
 GRAIN_X, GRAIN_WORDS = 0x7b92, 0x6e  # scratch for one track at a time
 
 
@@ -258,5 +277,5 @@ def grain_package(data, sdk, work, assemble):
                        [('x', abi9.BOTH_CORES, GRAIN_X, [0] * GRAIN_WORDS)], cycles=cycles, kind=kind)
 
 
-PACKAGES = {'analog-bassdrum': analog_package, 'amiga': amiga_package,
-            'synth': fm_package, 'grain': grain_package}  # base-bound modules whose packages carry an engine
+PACKAGES = {'analog-bassdrum': analog_package, 'amiga': amiga_package, 'synth': fm_package,
+            'cx-osc': cx_package, 'grain': grain_package}  # base-bound modules whose packages carry an engine

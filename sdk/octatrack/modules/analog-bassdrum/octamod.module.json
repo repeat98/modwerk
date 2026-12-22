@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "version": "0.1.7-experimental",
+  "version": "0.1.8-experimental",
   "nativeManifest": "manifest.py",
   "media": [
     {
@@ -195,23 +195,23 @@
     ]
   },
   "resources": {
-    "recorded": "9 Oct 2026 (native/emulator regression; owner reports FLEX reboot persistence)",
+    "recorded": "22 Dec 2026 (0.1.8, emulator)",
     "storage": {
       "label": "DSP code",
-      "display": "1008 P words",
-      "value": 1008,
+      "display": "1000 P words",
+      "value": 1000,
       "unit": "P words",
       "method": "static",
-      "conditions": "Combined 808/909 glue and engines use 1008 P words (0.1.5: 997; 0.1.6 saves 26 by rescheduling and adds 37 for the FIXD tests and the 808's per-hit variation) plus the separate 35-word stock helper. Existing X upload remains 3776 words/core with four 64-word voices; Y/ColdFire allocation unchanged. Complete stack/lifetime bounds remain unmeasured.",
+      "conditions": "Glue and both engines take 1000 P words per core in the USB package (1004 in 0.1.7), plus the separate 35-word stock helper in a card build. The X upload remains 3776 words per core with four 64-word voices per model; Y and ColdFire allocation are unchanged. Complete stack/lifetime bounds remain unmeasured.",
       "source": "TESTING.md"
     },
     "processing": {
       "label": "DSP execution",
-      "display": "808: 252.13 · 909: 374.94",
+      "display": "808: 159.50 · 909: 171.50",
       "value": null,
       "unit": "instructions/sample",
       "method": "emulator",
-      "conditions": "Peak 4034/5999 executed instructions per 16-sample block in the 0.1.6 dsp_host comparison (52 scenarios: control extremes, SAT steps, ramps and jitter, random automation, retriggers); 0.1.5 measured 4260/6534 in the same set. Mean 3345/5519: about 15% fewer executed instructions on average than 0.1.5 (emulator count), peaks about 5% (808) and 8% (909) lower, with bit-identical audio and state. Not chip cycles or full-chain utilization; the declared DSP price (411 per voice) is unchanged, so no voice gains room. On a MKII (dev base meter, one voice, 16 trigs a bar) one voice loads its core 26 % (909) and 21 % (808) less than 0.1.5 (TESTING.md).",
+      "conditions": "Peak executed instructions per sample in bd909_host with random controls (favouring 0 and 127), retriggers at every frame offset and the mixer in use. On the moving-control case both versions ran, the 909 peaks at 167.56 (0.1.7: 186.94) and the 808 at 158.00 (183.56). A plain hit averages 64.41 (909) and 74.15 (808) against 178.73 and 158.51; a resting voice of either model takes 2.56. Not chip cycles or full-chain utilization; the declared DSP price (411 per voice) is unchanged, so no voice gains room.",
       "source": "TESTING.md"
     },
     "impact": {
@@ -225,7 +225,7 @@
       "dsp": {
         "level": "moderate",
         "basis": "measured-comparison",
-        "rationale": "0.1.7: peak 909 186 and 808 184 executed DSP instructions per sample (377 and 255 for 0.1.6 on the same cases), shipping configuration in bd909_host: defaults, FIXD, ATK/ACNT/DECAY/SAT/LOW/HIGH extremes, a trig at every frame offset, retriggers, moving knobs; a resting voice 3. The 909 reads its body and click from tables, walks its state in read order and moves its noise envelope and slews once a block; the desk keeps two curves of four. Executed instructions, not chip timing; the declared price of 411 per voice is unchanged until the new engine is measured.",
+        "rationale": "0.1.8: with moving controls and the mixer in use, peak 909 168 and 808 158 executed DSP instructions per sample (187 and 184 for 0.1.7 on the same case, bd909_host); a plain hit averages 64 and 74 (179 and 159), a resting voice of either model 3. The mixer has one saturation curve and is skipped at neutral settings. Executed instructions, not chip timing; the declared price of 411 per voice is unchanged until the new engine is measured on a unit.",
         "source": "CPU.md"
       },
       "memory": {
@@ -238,10 +238,11 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "0.1.7: the recorded-909 engine (October refit) at half the 909's DSP work and about three quarters of the 808's, with a lighter shared desk. DSP matches its float model at -85 dB or better in the shipping configuration; the new 909 model matches the refit's at -63 dB with equal band levels; exact-render pins and the instruction-form precedent check pass; card and USB packages rebuilt (USB package identical on --check, same base and trust row). Not run on a unit: sound, install, several voices, persistence and chip timing are untested; the declared price is unchanged.",
+    "summary": "0.1.8: the engine from sdk/drafts/analog-bd-dsp-study, its 909 loop rescheduled bit for bit. In the emulator, controls, every trig offset, retriggers, rests, eight simultaneous voices and the packaged engine called at its source site for four tracks all match. Not run on a unit: sound, install, several voices, persistence and chip timing are untested; the declared price is unchanged.",
     "hardwareStatus": "untested",
     "evidenceRevision": "62e9a424b7a08d7fcbbf321124ba6ef10f63d852",
     "gates": [
+      "sdk/drafts/analog-bd-dsp-study/verify.py",
       "sdk/drafts/analog-bassdrum-909-reference/run.py",
       "sdk/drafts/analog-bassdrum-909-reference/qualification/multi-test.py",
       "sdk/drafts/analog-bassdrum-909-reference/qualification/ranges.py",

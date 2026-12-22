@@ -3,7 +3,7 @@
   "id": "cx-osc",
   "key": "CX OSC",
   "name": "Cx Osc",
-  "version": "0.1.0-experimental",
+  "version": "0.2.0-experimental",
   "category": "machines",
   "source": {
     "repository": "https://github.com/sambanks/octabam",
@@ -23,7 +23,7 @@
     "label": "Complex oscillator",
     "family": "Synth machines",
     "summary": "Buchla-style FM complex oscillator: wavefolder, CAR/MOD morph, SYMM skew and modulator feedback on a mono FLEX track.",
-    "overview": "CX OSC is a mono FLEX-track complex oscillator with two-operator FM and a sine wavefolder. Its signal runs from modulator through FM into the carrier, then through the MIX input crossfade and FOLD amount. PLAYBACK sets PTCH, RATO, INDX, FINE, FOLD and MIX; FUNC+PLAYBACK opens SRC SETUP for CAR and MOD waveform morphs, DEC index decay, SYMM fold skew, FDBK and PWM cycle lean. Additional CX OSC tracks depend on available capacity; the unit ran three and refused more under load. It uses the stock LFO page and has no VOIC or CHRD page.",
+    "overview": "CX OSC is a mono FLEX-track complex oscillator with two-operator FM and a sine wavefolder. Over USB its oscillators run on the audio DSP. Requires base 0.8.11. Its signal runs from modulator through FM into the carrier, then through the MIX input crossfade and FOLD amount. PLAYBACK sets PTCH, RATO, INDX, FINE, FOLD and MIX; FUNC+PLAYBACK opens SRC SETUP for CAR and MOD waveform morphs, DEC index decay, SYMM fold skew, FDBK and PWM cycle lean. Additional CX OSC tracks depend on available DSP capacity. It uses the stock LFO page and has no VOIC or CHRD page.",
     "highlights": [
       "Choose CX OSC from the FLEX machine list; the Part signature is CX,1. Additional CX OSC tracks depend on available capacity.",
       "Blend carrier or modulator into the folder input with MIX, then set wavefolder amount with FOLD.",
@@ -140,7 +140,7 @@
       "source": "TESTING.md"
     },
     "processing": {
-      "label": "ColdFire render",
+      "label": "ColdFire and DSP per track",
       "display": "6 % of a frame (mean, one playing track)",
       "value": 6,
       "unit": "percent-of-frame",
@@ -153,14 +153,14 @@
       "cpu": {
         "level": "high",
         "basis": "source-estimate",
-        "rationale": "Per-sample two-operator FM, morph tables and wavefolder work on ColdFire like FM Synth.",
+        "rationale": "Notes, pitch, envelopes and knob slews run on the ColdFire once a frame. It also renders the samples whenever the DSP engine is not available.",
         "source": "upstream/cxosc/poly.s"
       },
       "dsp": {
-        "level": "minimal",
+        "level": "high",
         "basis": "source-estimate",
-        "rationale": "No new DSP effect slot; audio passes through stock FLEX source and AMP.",
-        "source": "manifest.py"
+        "rationale": "Two-operator FM, morphs and the wavefolder replace the track's stock source. A track reserves 296 executed instructions a sample, its dearest frame.",
+        "source": "TESTING.md"
       },
       "memory": {
         "level": "moderate",
@@ -172,10 +172,11 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "MKII dev twin 3dfbce8a (base 0.8.7 with FM take rests): medium-pattern device:price run recorded in evidence/frame-cost.json; owner waived release-cost in sdk/approvals/cx-osc-build-approval.json. On 13 December, submitter reported FM Synth coexistence, clean listening, working MIDI and controls on released base 0.8.6 e05aee5b with package 24712ac8; MCP verified Keep and both modules after a physical power cycle.",
+    "summary": "0.2.0 has not run on a unit. test_dsp.py compares its DSP output with the ColdFire renderer in two interpreters. Of 0.1.0: MKII dev twin 3dfbce8a (base 0.8.7 with FM take rests): medium-pattern device:price run recorded in evidence/frame-cost.json; owner waived release-cost in sdk/approvals/cx-osc-build-approval.json. On 13 December, submitter reported FM Synth coexistence, clean listening, working MIDI and controls on released base 0.8.6 e05aee5b with package 24712ac8; MCP verified Keep and both modules after a physical power cycle.",
     "hardwareStatus": "reported",
     "evidenceRevision": "7369a07858f6b1bfbb5c27fa778066a8670f0bea",
     "gates": [
+      "test_dsp.py: DSP output against the ColdFire renderer, splits, retriggers, a refused engine, the declared DSP price",
       "test_cx_osc_port.py: import pins, runtime contribute, SETUP_ALL flags, compat relation, package build",
       "test_cx_osc_load.py: morph stress preset bytes",
       "USB trial: accept without boot crash, CX OSC selectable, SRC SETUP FDBK encoder E",

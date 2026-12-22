@@ -13,7 +13,8 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[4]
-SOURCES = ('ab_glue.asm', 'bd909.asm', 'bd808.asm', 'dsp909.py', 'dsp808.py', 'fit909.json')
+SOURCES = ('ab_glue.asm', 'bd909.asm', 'bd808.asm', 'dsp909.py', 'dsp808.py', 'fit909.json',
+           'dsp_engine.py', 'ab_voice.asm', 'ab_mixer.asm')  # 0.1.8's engine on the first six's laws
 BUILD = ('tools/build/ab_image.py', 'tools/build/ab_records.py')
 # Engine-only per-voice peak, 0.1.4 DSP (0.1.5 is byte-identical): 6563 executed
 # instructions per 16-sample block, evidence/909-reference-costs.json.

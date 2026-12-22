@@ -1,3 +1,17 @@
+# Analog BD 0.1.8 — one design for both voices
+
+22 December 2026, emulator only. **Not run on a unit:** sound, install, Keep, Undo, save and reload, several voices, tracks 5-8, chip timing and maximum FX load are untested. The controller is 0.1.7's byte for byte, so the base's trust row admits the package and no base changes.
+
+- **Sound against 0.1.7** (defaults, FIXD on): 909 -36.10 dB over the first 25 ms and -65.00 dB to 750 ms, with the 96-sample rise lined up; 808 -74.77 and -72.68 dB. Driven settings differ on purpose: EQ first, then one curve.
+- **Against the study's engine:** the shipped 909 loop is a rescheduled version of it. Every sample is equal on 36 comparisons (both models; defaults, extremes, coloured, moving and random knobs with retriggers; the full, mixer-free and 808-onset builds).
+- **Behaviour:** dirty memory from two seeds, all 16 trig offsets, retriggers during the rise, accents that must not reach the old tail, silent gaps, FIXD repeats, knob extremes, eight simultaneous voices.
+- **As packaged:** glue, initial X words and relocated engine, called at the source site for four tracks of one core, equal the bare voice. `sdk/tests/test_resident_engines.py` places it on both cores beside a second source engine.
+- **Instruction forms:** `forms.py` finds none that neither stock nor 0.1.7 runs.
+- **Registers:** the packaged hook writes the registers 0.1.7's did, less n5 (`scripts/dsp-register-contract.py`).
+- **Performance record:** [performance.json](evidence/performance.json) holds the emulator peaks. Its stock comparison and stress run are still to come, so `module:doctor` stays red there.
+
+Run `sdk/drafts/analog-bd-dsp-study/verify.py` and `forms.py OS.bin`. Counts are in [CPU.md](CPU.md).
+
 # Analog BD 0.1.7 — the recorded-909 engine at half the DSP work
 
 10 November 2026. Package `7b921941` (`public/octatrack-modules/analog-bassdrum/0.1.7-experimental.mwrm`), for the same base as 0.1.6 (`requiredBase 500cdb6f`); its controller is unchanged, so the base's trust row admits it and no base changes. Run on the owner's MKII on 11 November 2026 ([Hardware](#hardware-mkii-11-november-2026)); the software results come from the emulator host or the source.

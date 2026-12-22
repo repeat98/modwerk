@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "kind": "source-packages",
-  "sourceCommit": "ffdd65c7397896defab12d0a0bfbc5bcac992c9b",
+  "sourceCommit": "e97f196814256fbed6804afc49e5d4ce5cd45f35",
   "nativeRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
-  "sourceTreeSha256": "5f2b93342bb1e9372a116b9bb7fbc532b74669384fdedd9561a9344ddffe4f20",
+  "sourceTreeSha256": "5c7d2083c044666a5ed0146236865d3b377b888794d20ace762f44a38e5feb0c",
   "compilerSha256": "015c7b4f8c2ba266bb65a6a10473234d2c089ecc96e0846ef2f969d3eaf9a74d",
   "moduleVersions": {
     "miniverb": "0.3.0-experimental",
@@ -40,7 +40,7 @@
     "echohall": "0.1.0",
     "dub-johnson": "0.1.0-experimental",
     "johnson-johnson": "0.1.1-experimental",
-    "analog-bassdrum": "0.1.7-experimental",
+    "analog-bassdrum": "0.1.8-experimental",
     "usb-audio-out-tracks-main-cue": "0.4.3-experimental",
     "quantizer": "0.1.5-experimental",
     "synth": "0.1.8-experimental",
@@ -69,7 +69,7 @@
     "smart-reload": "0.1.0-experimental",
     "defrost": "0.1.0-experimental",
     "bounce": "0.5.0-experimental",
-    "cx-osc": "0.1.0-experimental",
+    "cx-osc": "0.2.0-experimental",
     "pickup-free-loop": "0.1.0-experimental",
     "play-start": "0.2.0-experimental"
   },
@@ -107,8 +107,8 @@
       "sha256": "6f4823e51ae30e79f387f2e83dc684c74c7547be223f2e4246c7d51096aa6df5"
     },
     "requested-packages.json": {
-      "bytes": 1787469,
-      "sha256": "ee4beb2b7c5875d7713f1a82b937965209b8e3b3efb8518df7042eddfc4567ae"
+      "bytes": 1782760,
+      "sha256": "dcbaa2c84517870782ef9e751a546f75d4bd1e172de7bf763b13c13382147c6d"
     },
     "utility-packages.json": {
       "bytes": 11735,

@@ -175,7 +175,7 @@ class ToolSyntax(unittest.TestCase):
 EXTENSIONS = ['air-chorus-split-builder.json', 'plain-formatter-builder.json', 'floating-cave-overflow-builder.json', 'octabam-emulator-gates-5c71bc8c.json',
               'ptable2-builder.json', 'octabam-emulator-parent-exit-54200264.json', 'dram-rom-symbols-builder.json', 'runtime-join-builder.json',
               'fx-ids-preferred-builder.json', 'loadable-dsp-subst-builder.json', 'mpysu-spectrum-row-builder.json',
-              'seven-position-switch-builder.json']
+              'seven-position-switch-builder.json', 'analog-bd-one-design-builder.json']
 # Documentation-only imports, oldest first: upstream files byte for byte, no build input.
 DOC_IMPORTS = ['octabam-docs-30fbb8e4.json', 'octabam-docs-dcf93d37.json', 'octabam-docs-6328143e.json', 'octabam-docs-bc144523.json',
                'octabam-docs-5f8e779f.json', 'octabam-docs-54200264.json', 'octabam-docs-f7d72906.json']
@@ -329,6 +329,22 @@ class SelectiveImport(unittest.TestCase):
         self.assertTrue({'dsp-packages.json', 'descriptor-recipes.json', 'requested-packages.json'} <= {row['path'] for row in record['packages']})
         for row in record['packages']:
             self.assertEqual(row['before'], row['after'], row['path'])
+
+    def test_analog_bds_new_engine_changes_only_analog_bds_native_build(self):
+        import json
+        name = 'analog-bd-one-design-builder.json'
+        record = json.loads((ROOT.parent / 'infrastructure-verification' / name).read_text())
+        self.assertEqual(record['kind'], 'analog-bd-one-design-builder-regression')
+        self.assertEqual(set(record['builderAdaptations']), {'tools/build/ab_image.py'})
+        for path, change in record['builderAdaptations'].items():
+            self.assert_extension_holds(name, path, change['after'])
+        for path, digest in record['builderSourcesUnchanged'].items():
+            self.assert_extension_holds(name, path, digest)
+        # Every isolated build output is identical but requested-packages.json's analog section.
+        self.assertGreaterEqual(len(record['packages']), 11)
+        self.assertEqual({row['section'] for row in record['requestedSections']}, {'schema', 'revision', 'objects', 'groups', 'composition', 'bootstrap'})
+        for row in record['packages'] + record['requestedSections']:
+            self.assertEqual(row['before'], row['after'], row)
 
     def test_dropping_the_stale_spectrum_mpysu_row_preserves_existing_native_builds(self):
         import json
