@@ -33,6 +33,7 @@
   "sdk/tests/test_dt2_machine_packages.py::test_dt2_machine_packages.MachinePackages.test_both_slots_with_the_real_loader",
   "sdk/tests/test_dt2_runtime_bindings.py::test_dt2_runtime_bindings.Dt2RuntimeBindingsBuild.test_compiler_targets_the_instruments_cpu",
   "sdk/tests/test_dt2_runtime_bindings.py::test_dt2_runtime_bindings.Dt2RuntimeBindingsBuild.test_they_meet_the_loaders_machine_contract",
+  "sdk/tests/test_flex_reader.py::test_flex_reader.FlexReader.test_coldfire_build_calls_no_library",
   "sdk/tests/test_fm_runtime.py::fm_runtime_adapter_tests.LinkTests.test_complete_engine_links_and_relocates_without_pinned_units",
   "sdk/tests/test_fm_runtime.py::fm_runtime_adapter_tests.LinkTests.test_composed_callbacks_link_with_glue_and_replace_all_three_detours",
   "sdk/tests/test_fract_grain_only.py::test_fract_grain_only.FractGrainOnlyContract.test_adapter_compiles_for_mcf54455_and_passes_codegen_guard",
