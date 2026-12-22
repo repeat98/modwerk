@@ -50,7 +50,7 @@ constexpr u32 cur=0x80001c80;
 constexpr u32 rec=0x100bf000, slot=0x46c922c4+44, slotid=0x46c920a8, data=0x40a955e0;
 constexpr u32 len=44100, stk=0x47100000, ret=0x47200000, load=0x47031000;
 struct Packet {
-    std::array<u32,64> audio{};
+    std::array<u32,72> audio{};
     std::array<u32,84> record{};
     u32 offset=0;
     u32 count=0, reader=0, first=0, starts=0, cost=0, lineCount=0;

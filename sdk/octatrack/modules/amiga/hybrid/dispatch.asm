@@ -2,10 +2,14 @@
 ; X:$209 points at a 168-word track record. X:$418 is 0, $20, $40 or $60.
 ; X:$3700..$375f state, X:$3760..$377f save area, shared scratch on each core.
 ; Site 5 permits B, R4, X0. Preserve the remaining registers we touch.
+; A record word holds 16 bits. Its top byte is whatever the host port last
+; latched ($03 after stock's boot), so mask a word before using its value.
+; AND leaves A2/B2 as the read set them: reload the register from A1/B1.
 amiga_source:
     move x:>$209,r4
     move x:(r4+2),b
     and #>$ff00,b
+    move b1,b
     move #>$4d00,x0
     cmp x0,b
     beq tagged
@@ -46,6 +50,7 @@ tagged:
     move #>$ffffff,m7
     move x:(r4+2),b
     and #>$ffff,b
+    move b1,b
     move b1,x:>$3778
     clr a
     move a,x:(r4+2)          ; restore FLEX ring high half before stock reads it
@@ -106,8 +111,17 @@ restore:
     move x:>$3760,a0
     rts
 packet_pcm:
+    ; Clean BITS, LED, reset|SRR and the mix count once for every later read.
+    ; The phase and step words after them drop their own top bytes.
+    move r6,r0
+    do #4,cleaned
+    move x:(r0),a
+    and #>$ffff,a
+    move a1,x:(r0)+
+cleaned:
     move x:(r4+1),a
     and #>$ff,a
+    move a1,a
     move a1,n7
     ; Bound the blend by the packet and the PCM by the command trailer.
     move x:(r6+3),x0

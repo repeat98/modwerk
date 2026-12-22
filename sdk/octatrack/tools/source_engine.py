@@ -52,7 +52,7 @@ def _library():
     return _lib
 
 
-def assemble(text, work, org=ORG):
+def assemble(text, work, org=ORG, forms=('x0,y1',)):
     """(words, labels, trap problems) of an engine text, as hook_engines assembles it."""
     last = []
 
@@ -60,14 +60,15 @@ def assemble(text, work, org=ORG):
         last.append(G.assemble(source, folder, org=origin, name='engine%x' % origin))
         return last[-1].words, last[-1].syms
     words, labels = resident_dsp.assemble_authored(text.replace('@CONT@', '$%x' % CONT), org, Path(work), one)
-    return words, labels, G.trap_problems(last[-1])
+    return words, labels, G.trap_problems(last[-1], forms)
 
 
 class SourceEngine:
-    def __init__(self, text, init, tables=()):
-        """`tables`: P words that replace the text's last word, as hook_engines.exit_engine's tables_p."""
+    def __init__(self, text, init, tables=(), forms=('x0,y1',)):
+        """`tables`: P words that replace the text's last word, as hook_engines.exit_engine's tables_p.
+        `forms`: the products' operand orders (dsp_gate.trap_problems); None takes any the disassembler finds signed."""
         with tempfile.TemporaryDirectory() as work:
-            self.words, self.labels, problems = assemble(text, work)
+            self.words, self.labels, problems = assemble(text, work, forms=forms)
         if problems:
             raise ValueError(problems)
         if tables:
@@ -92,17 +93,18 @@ class SourceEngine:
     def x(self, at):
         return self.lib.se_get(self.h, at)
 
-    def track(self, record, slot=0):
+    def track(self, record, slot=0, offset=0xbad20c, top=None):
         """One call for the core's track `slot`, 0-3: (its 32 output words or None, instructions). The record's high
-        bytes are filled at random: the host port promises only 16 bits."""
+        bytes are filled at random: the host port promises only 16 bits; `top` is one byte for all of them. `offset` is
+        stock's split point, X:$20c."""
         assert len(record) == 168 and all(0 <= w < 65536 for w in record)
         put, rnd = self.lib.se_set, self.random
-        guards = [at + d for at, words in self.init.items() for d in (-1, len(words))] + [RECORD - 1, RECORD + 168, 0x20, 0x20a, 0x20c]
+        guards = [at + d for at, words in self.init.items() for d in (-1, len(words))] + [RECORD - 1, RECORD + 168, 0x20, 0x20a]
         for at in guards + list(range(0x20)):
             put(self.h, at, 0xbad000 + (at & 0xfff))
-        put(self.h, 0x209, RECORD); put(self.h, 0x418, slot * 0x20); put(self.h, 0x20b, 0x1e00)
+        put(self.h, 0x209, RECORD); put(self.h, 0x418, slot * 0x20); put(self.h, 0x20b, 0x1e00); put(self.h, 0x20c, offset)
         for i, w in enumerate(record):
-            put(self.h, RECORD + i, w | rnd.randrange(256) << 16)
+            put(self.h, RECORD + i, w | (rnd.randrange(256) if top is None else top) << 16)
         regs = [rnd.randrange(0x4000) for _ in range(16)] + [M] * 8
         got, spent = (ctypes.c_uint32 * 24)(*regs), ctypes.c_uint32()
         how = self.lib.se_call(self.h, ORG, CONT, got, ctypes.byref(spent), 100000)
@@ -110,7 +112,7 @@ class SourceEngine:
         free = {4} if how == 0 else {0, 1, 4, 5, 6, 8 + 1, 8 + 7}
         assert all(got[i] == regs[i] for i in range(24) if i not in free), 'the engine lost a register'
         assert all(self.x(at) == 0xbad000 + (at & 0xfff) for at in guards), 'the engine wrote outside its words'
-        assert self.x(0x20b) == (0x1e00 if how == 0 else 0x1e80)
+        assert (self.x(0x20b), self.x(0x20c)) == (0x1e00 if how == 0 else 0x1e80, offset)
         if how == 0:
             assert all(self.x(at) == 0xbad000 + at for at in range(0x20)), 'a refused record reached the audio'
             return None, spent.value
