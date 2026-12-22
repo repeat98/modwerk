@@ -1,111 +1,96 @@
 {
   "module": "euclid",
-  "version": "0.1.6-experimental",
-  "base": "46c30886 (base 0.8.2 development twin of main 48f4a9b9c)",
-  "scene": "Dev17 bank C, Part 1 as loaded after the RAM boot, stopped; picks on C02 (one trig, on T7), readings on C04 (trigs on steps 1/5/9/13 of T1-T4, T6, T7; T2 and T4 play samples; rebuilt in the working copy on 26 Nov, not saved) at 126 BPM; owner's MKII, OS 1.40C",
+  "version": "0.1.7-experimental",
+  "base": "3351c9f0 (base 0.8.10 development twin of main 96c1e8746)",
+  "scene": "C01, Part 1, stopped. MKII, OS 1.40C",
   "inputs": {
     "transport": "playing"
   },
   "seconds": 8,
   "readings": 3,
-  "measuredAt": "2026-11-26T20:57:38.612Z",
+  "measuredAt": "2026-12-22T15:52:36.665Z",
   "result": {
     "id": "euclid",
-    "version": "0.1.6-experimental",
-    "packageSha256": "27263940b8322448b69e13dc1d11108c6b909f9ba2b2c33bb96824e44093adf6",
+    "version": "file",
+    "packageSha256": "9c335c6e2a8e036faeb3c78ae5c1e5aa231ccbd072b6aa6652afb03f5eb4f8a9",
     "before": {
-      "frame": 35.6,
-      "frameMax": 80.5,
-      "frames": 67336,
+      "frame": 46.8,
+      "frameMax": 86.2,
+      "frames": 67309,
       "skipped": 0,
-      "cpu": 51.1,
-      "dsp1to4": 34.7,
-      "dsp5to8": 45.1,
+      "cpu": 62.4,
+      "dsp1to4": 40.6,
+      "dsp5to8": 45.5,
       "dsp1to4Peak": 41.6,
-      "dsp5to8Peak": 56.1,
+      "dsp5to8Peak": 46.7,
       "readings": 3,
       "spread": {
-        "frame": 0,
-        "cpu": 0.7,
-        "dsp1to4": 2.5,
-        "dsp5to8": 2.3,
-        "frameMax": 1.8,
+        "frame": 0.1,
+        "cpu": 0.5,
+        "dsp1to4": 2,
+        "dsp5to8": 0,
+        "frameMax": 0.3,
         "dsp1to4Peak": 0,
-        "dsp5to8Peak": 10.4
-      },
-      "allocation": {
-        "modulePoolBytes": 0,
-        "dspProgramWordsT1to4": 441,
-        "dspProgramWordsT5to8": 441
+        "dsp5to8Peak": 0.9
       }
     },
     "atRest": {
-      "frame": 37.3,
-      "frameMax": 82.1,
-      "frames": 67634,
+      "frame": 46.9,
+      "frameMax": 86.3,
+      "frames": 67336,
       "skipped": 0,
-      "cpu": 52.4,
-      "dsp1to4": 39.4,
-      "dsp5to8": 41.2,
-      "dsp1to4Peak": 41.4,
-      "dsp5to8Peak": 45.7,
+      "cpu": 62.4,
+      "dsp1to4": 40.3,
+      "dsp5to8": 45.5,
+      "dsp1to4Peak": 41.5,
+      "dsp5to8Peak": 46.7,
+      "readings": 3,
+      "spread": {
+        "frame": 0.1,
+        "cpu": 0.4,
+        "dsp1to4": 0,
+        "dsp5to8": 0,
+        "frameMax": 0.5,
+        "dsp1to4Peak": 0.4,
+        "dsp5to8Peak": 0.9
+      }
+    },
+    "atRestAdds": {
+      "frame": 0.1,
+      "cpu": 0,
+      "dsp1to4": -0.3,
+      "dsp5to8": 0,
+      "dsp1to4Peak": -0.1,
+      "dsp5to8Peak": 0
+    },
+    "inUse": {
+      "frame": 52.5,
+      "frameMax": 89.5,
+      "frames": 67294,
+      "skipped": 0,
+      "cpu": 65.7,
+      "dsp1to4": 45.6,
+      "dsp5to8": 45.5,
+      "dsp1to4Peak": 47.8,
+      "dsp5to8Peak": 46.5,
       "readings": 3,
       "spread": {
         "frame": 0,
         "cpu": 0.1,
-        "dsp1to4": 2.3,
-        "dsp5to8": 5,
-        "frameMax": 1,
-        "dsp1to4Peak": 0.6,
-        "dsp5to8Peak": 0.1
-      },
-      "allocation": {
-        "modulePoolBytes": 10480,
-        "dspProgramWordsT1to4": 441,
-        "dspProgramWordsT5to8": 441
-      }
-    },
-    "atRestAdds": {
-      "frame": 1.7,
-      "cpu": 1.3,
-      "dsp1to4": 4.7,
-      "dsp5to8": -3.9,
-      "dsp1to4Peak": -0.2,
-      "dsp5to8Peak": -10.4
-    },
-    "inUse": {
-      "frame": 39.8,
-      "frameMax": 85.4,
-      "frames": 67601,
-      "skipped": 0,
-      "cpu": 55.3,
-      "dsp1to4": 40.1,
-      "dsp5to8": 46.5,
-      "dsp1to4Peak": 47.8,
-      "dsp5to8Peak": 46.4,
-      "readings": 3,
-      "spread": {
-        "frame": 0.1,
-        "cpu": 1.3,
-        "dsp1to4": 2.4,
-        "dsp5to8": 5.7,
-        "frameMax": 0.7,
-        "dsp1to4Peak": 1,
+        "dsp1to4": 0.1,
+        "dsp5to8": 0,
+        "frameMax": 0.2,
+        "dsp1to4Peak": 0,
         "dsp5to8Peak": 0.7
-      },
-      "allocation": {
-        "modulePoolBytes": 10480,
-        "dspProgramWordsT1to4": 826,
-        "dspProgramWordsT5to8": 441
       }
     },
     "inUseAdds": {
-      "frame": 4.2,
-      "cpu": 4.2,
-      "dsp1to4": 5.4,
-      "dsp5to8": 1.4,
+      "frame": 5.7,
+      "cpu": 3.3,
+      "dsp1to4": 5,
+      "dsp5to8": 0,
       "dsp1to4Peak": 6.2,
-      "dsp5to8Peak": -9.7
+      "dsp5to8Peak": -0.2
     },
     "inUseOn": "T1 FX2",
     "curve": {
@@ -116,20 +101,20 @@
         "T7"
       ],
       "points": [
-        82.1,
-        84.8,
-        86.8,
-        87.3,
-        87.8
+        86.3,
+        90,
+        89.9,
+        91.6,
+        91.9
       ],
       "adds": [
-        2.7,
-        4.7,
-        5.2,
-        5.7
+        3.7,
+        3.6,
+        5.3,
+        5.6
       ],
-      "first": 4.2,
-      "each": 0.5,
+      "first": 3.7,
+      "each": 1.7,
       "notes": [],
       "admission": [
         {
@@ -138,19 +123,19 @@
           "track": "T1",
           "seconds": 8,
           "admitted": true,
-          "frameMax": 56.2,
-          "frame": 31.1,
+          "frameMax": 68.4,
+          "frame": 40.8,
           "dropped": 0,
           "stalls": 0
         },
         {
           "pattern": "medium",
-          "number": 4,
+          "number": 1,
           "track": "T1",
           "seconds": 8,
           "admitted": true,
-          "frameMax": 85.1,
-          "frame": 39.8,
+          "frameMax": 88.3,
+          "frame": 52.5,
           "dropped": 0,
           "stalls": 0
         }

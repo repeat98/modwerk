@@ -390,19 +390,19 @@
       }
     },
     "cpuPrice": {
-      "value": 4.2,
+      "value": 5.7,
       "unit": "percent-of-frame",
       "measure": "frame-interrupt",
       "tool": "npm run device:price -- --write",
-      "date": "2026-11-26",
-      "conditions": "Dev17 bank C, Part 1 as loaded after the RAM boot, stopped; picks on C02 (one trig, on T7), readings on C04 (trigs on steps 1/5/9/13 of T1-T4, T6, T7; T2 and T4 play samples; rebuilt in the working copy on 26 Nov, not saved) at 126 BPM; owner's MKII, OS 1.40C; base 46c30886 (base 0.8.2 development twin of main 48f4a9b9c); 3 readings of 8 s a state. Frame interrupt 35.6 % before, 37.3 % installed and used nowhere, 39.8 % on T1 FX2; CPU meter 51.1 % before, 52.4 % at rest, 55.3 % in use.",
+      "date": "2026-12-22",
+      "conditions": "C01, Part 1, stopped. MKII, OS 1.40C; base 3351c9f0 (base 0.8.10 development twin of main 96c1e8746); 3 readings of 8 s a state. Frame interrupt 46.8 % before, 46.9 % installed and used nowhere, 52.5 % on T1 FX2; CPU meter 62.4 % before, 62.4 % at rest, 65.7 % in use.",
       "source": "evidence/cpu-price.json"
     }
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "PLAY and resume reset the clock with audio interrupts masked, restore the full prior status register, and publish initialized after every clock field. Current-build hardware and chip timing are not measured. Software verification is recorded in TESTING.md.",
-    "hardwareStatus": "untested",
+    "summary": "On an Octatrack MKII: all eight tracks admitted, a 60 s soak and 12 Part switches without a fault, slightly less CPU than 0.1.6. Nobody listened. Software verification is in TESTING.md.",
+    "hardwareStatus": "reported",
     "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
     "gates": [
       "tools/verify/verify_euclid.py"

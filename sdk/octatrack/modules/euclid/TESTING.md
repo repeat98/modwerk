@@ -5,8 +5,41 @@ Version: 0.1.7-experimental · author: [Jannik Aßfalg](https://github.com/repea
 ## 0.1.7-experimental (22 December 2026)
 
 This update changes the ColdFire frame hook. The DSP, control layout, PLAY
-and resume adapters and the per-slot state size are unchanged. Hardware
-measurements below and the published CPU price refer to 0.1.6.
+and resume adapters and the per-slot state size are unchanged. The unit
+results come first; older hardware measurements further down refer to 0.1.6.
+
+## On an Octatrack MKII, 22 December 2026
+
+The owner's MKII on OS 1.40C, RAM-booted on development twin `3351c9f0` of base
+0.8.10 (main 96c1e8746), bank C, Part 1. Package SHA-256 `cf20f4fbd502990f3a58ce52529507907944d3c954c1dfc8133a13202263a1a5`.
+Every test rolled back, and the installed module set was unchanged afterwards.
+**Nobody listened to the result**, by the owner's choice.
+
+That is the release package. Costs and the soak ran on `9c335c6e`, whose code and data are identical; its
+header is one format version older. The release package then passed the same trial itself:
+eight of eight tracks, CPU 71.3 %, DSP peaks 67.3 % and 71.0 %, 12 of 12 Part switches.
+
+**Instances.** The CPU and DSP guard admitted Euclid on all eight tracks (FX2). Playing together: CPU 70.8 %,
+DSP peaks 67.3 % on T1–T4 and 70.2 % on T5–T8. 12 of 12 Part switches ran their own effects, no render skipped.
+
+**Cost**, both versions in the same scene (C01, playing, three 8 s readings a state):
+
+| | 0.1.6 | 0.1.7 |
+| --- | ---: | ---: |
+| Installed, unused: share of a frame | 0.0 | +0.1 |
+| On T1 FX2: share of a frame | +6.5 | +5.7 |
+| On T1 FX2: CPU meter | +3.9 | +3.3 |
+| Longest frame, first instance | +3.3 | +3.7 |
+| Longest frame, each further one | +1.7 | +1.7 |
+
+The mean cost fell a little. The longest frame did not measurably change. Alone it was admitted on the empty and the
+medium pattern (longest frames 68.4 % and 88.3 %), with no dropped render and no stall.
+
+**Soak.** 60 s, shortened from 120 s by the owner. 1,200 MIDI messages (236 starts and stops, knobs, mutes, scenes and the crossfader) with the
+effect confirmed on T1 and T5 before and after. No crash, stall or frozen frame, CPU meter at most
+67.3 %. Its program changes never reached the sequencer, so the soak did not cover pattern changes.
+
+Not tested: Keep and a power cycle, Part and project recall, an MKI, the full `test:procedure` run and long sessions.
 
 ### ColdFire
 
@@ -17,7 +50,7 @@ It checks the generated assembly and links each version separately at the
 same address. The probe counts instructions from entry into the frame hook
 through its final jump. The emulated records alternate between the two frame
 buffers. It uses no OS image. The counts exclude the original dispatcher,
-cache and bus timing. Hardware CPU savings still need measuring.
+cache and bus timing. The unit's savings are in the table above.
 
 Each case ran 11,025 blocks of 16 frames. The mean and peak exclude the
 first block, which includes slot initialization.

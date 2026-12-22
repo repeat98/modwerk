@@ -104,8 +104,8 @@ to the track; rotating Euclid or using an odd cycle length does not rotate
 that grid. Captured LOOP values are runtime state and are not saved in the
 project. STOP returns to the base cutoff or gain; PLAY resets rhythm phase.
 
-The hardware readings in [TESTING.md](TESTING.md) cover earlier versions.
-The 0.1.7 update still needs a hardware test.
+The hardware readings in [TESTING.md](TESTING.md) cover 0.1.7 and earlier versions.
+0.1.7 ran on an MKII without a fault. Nobody has listened to it there yet.
 
 ## Implementation
 
