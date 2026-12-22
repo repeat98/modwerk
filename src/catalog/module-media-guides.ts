@@ -7,17 +7,17 @@ type Media = { path: string; caption: string; alt: string }
 // the displayed version so a future UI change cannot inherit an outdated walkthrough.
 export const MODULE_MEDIA_GUIDES: Readonly<Record<string, ScreenshotGuide>> = {
   miniverb: {
-    version: '0.2.3-experimental',
+    version: '0.3.1-experimental',
     screenshots: [
       {
         path: 'media/ot-location.png',
-        caption: 'Hold FUNC and press FX2, turn LEVEL to Mini Verb and press YES.',
-        alt: 'FX2 SETUP effect chooser with Mini Verb selected.',
+        caption: 'Hold FUNC and press FX2. Choose Mini Verb with LEVEL and YES. Turn A to select MIX or SEND.',
+        alt: 'Mini Verb selected in FX2 SETUP with SEND on A.',
       },
       {
         path: 'media/ot-controls.png',
-        caption: 'Press FX2 and raise MIX to hear the reverb; DECAY sets how long the tail lasts.',
-        alt: 'Mini Verb main FX2 page with DECAY, DAMP and TONE above MOD, RATE and MIX.',
+        caption: 'Press FX2 and raise MIX to hear the reverb. Turn E through all eight RATE positions.',
+        alt: 'Mini Verb main FX2 page with RATE at 2.69 Hz and MIX on F.',
       },
     ],
   },
@@ -156,15 +156,15 @@ export const MODULE_MEDIA_GUIDES: Readonly<Record<string, ScreenshotGuide>> = {
     ],
   },
   tapeecho: {
-    version: '0.1.9-experimental',
+    version: '0.2.0-experimental',
     screenshots: [
       {
-        path: "media/ot-controls-mono.png",
+        path: "media/ot-020-main.png",
         caption: "Press FX2, set SYNC to BEAT and TIME to 80 for eighth-note repeats. MIX 0 is dry.",
         alt: "Tape Echo main controls on FX2: TIME, FDBK, WOW, AGE, SYNC and MIX.",
       },
       {
-        path: "media/ot-setup-mono.png",
+        path: "media/ot-020-setup.png",
         caption: "To add it, hold FUNC and press FX2, choose Tape Echo with LEVEL and press YES.",
         alt: "Tape Echo selected in the FX2 SETUP chooser. Its six active controls are on the main FX2 page.",
       },

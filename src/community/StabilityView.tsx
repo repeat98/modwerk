@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useStability } from './useStability'
 import { StabilityMachines } from './StabilityAdmin'
+import { hasStability } from './stability-contract'
 import './stability-admin.css'
 
 const LIVE = 'octatrack'
@@ -14,7 +15,7 @@ const NOTICE = 'Independent and unofficial; not affiliated with or endorsed by a
  * hold a secret. The secret goes only into the X-Stability-Share header: never the title, a log or a URL. */
 export function StabilityView({ token }: { token: string | null }) {
   const [machine, setMachine] = useState<string | null>(null)
-  const stability = useStability(token !== null && (machine ?? LIVE) === LIVE, token ?? '')
+  const stability = useStability(token !== null && hasStability(machine ?? LIVE), token ?? '', machine ?? LIVE)
   if (token === null || stability.gone) return <div className="stability-admin stability-view">
     <section className="configuration-section stability-gone" aria-labelledby="stability-gone-title">
       <h1 id="stability-gone-title">This link has expired or was withdrawn</h1>
