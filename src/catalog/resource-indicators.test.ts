@@ -34,9 +34,9 @@ describe('module resource gauges', () => {
       expect(indicators.map(indicator => indicator.id)).toEqual(['cpu', 'dsp', 'memory'])
       for (const indicator of indicators) {
         const price = document.resources.cpuPrice
-        const booked = document.category === 'machines' ? chargedFrameCost(document) : undefined
+        const booked = ['machines', 'effects'].includes(document.category) ? chargedFrameCost(document) : undefined
         if (indicator.id === 'cpu' && booked) {
-          // a machine shows what admission charges (frame-costs.json), not its descriptor price
+          // a machine or an effect shows what admission charges (frame-costs.json), not its descriptor price or its average
           expect(indicator).toMatchObject({ value: booked.first + '%', score: booked.first, maximum: 100, fill: booked.first, source: booked.source })
           expect(indicator.valueText).toContain(booked.each + '% for each further one')
         } else if (indicator.id === 'cpu' && price) {
@@ -137,8 +137,8 @@ describe('module resource gauges', () => {
   it('shows a machine by what the base charges its pick, with the measured active CPU load beside it', () => {
     const analog = MODULE_DOCUMENTS.find(module => module.id === 'analog-bassdrum')!
     for (const [id, first, active] of [
-      // Amiga 0.3.2 and Analog BD 0.1.8: their active loads were read on an earlier version
-      ['amiga', '26.6%', ''], ['analog-bassdrum', '24.4%', ''], ['vector', '0.2%', '0.6%'],
+      // Analog BD 0.1.8: its active load was read on an earlier version
+      ['analog-bassdrum', '24.4%', ''], ['vector', '0.2%', '0.6%'],
     ]) {
       const document = MODULE_DOCUMENTS.find(module => module.id === id)!
       const [cpu] = moduleResourceIndicators(document)
@@ -149,10 +149,10 @@ describe('module resource gauges', () => {
     // POLY8's booked curve was read on 0.3.4, not the published 0.3.3, and the unit is charged it all the same: shown, and said
     const [poly8] = moduleResourceIndicators(MODULE_DOCUMENTS.find(module => module.id === 'poly8')!)
     expect(poly8).toMatchObject({ value: '51%', status: 'Read on another version · first track' })
-    for (const [id, first] of [['synth', '17.4%'], ['cx-osc', '20.2%'], ['grain', '16.1%']]) {
+    for (const [id, first] of [['amiga', '26.6%'], ['synth', '17.4%'], ['cx-osc', '20.2%'], ['grain', '16.1%']]) {
       const [cpu, dsp] = moduleResourceIndicators(MODULE_DOCUMENTS.find(module => module.id === id)!)
       expect(cpu, id).toMatchObject({ value: first, status: 'Read on another version · first track' })
-      expect(dsp.valueText, id).toMatch(/^[\d,]+ cycles per sample per track$/)
+      expect(dsp.valueText, id).toMatch(id === 'amiga' ? /^[\d,]+ cycles/ : /^[\d,]+ cycles per sample per track$/)
     }
     // a voice's DSP charge: 7/4 of its engine package's price (hook_engines.py's 172 + 3)
     expect(moduleResourceIndicators(analog)[1]).toMatchObject({ value: '307 cycles', status: 'cycles/sample · Emulator' })
@@ -161,6 +161,16 @@ describe('module resource gauges', () => {
     const syntiz = MODULE_DOCUMENTS.find(module => module.id === 'syntiz')!
     expect(moduleResourceIndicators(syntiz)[0].status).toBe('Measured · first track')
     expect(moduleResourceIndicators({ ...syntiz, version: '99.0.0' })[0].status).not.toContain('first track')
+  })
+
+  it('shows an effect by what the base charges its pick, not by its average', () => {
+    // Glitchbox read 0 % on average and was refused at 4.6
+    for (const [id, first, average] of [['glitchbox', '4.6%', '0%'], ['echohall', '3.5%', '0%'], ['scat-johnson', '5.8%', '1.7%']]) {
+      const [cpu] = moduleResourceIndicators(MODULE_DOCUMENTS.find(module => module.id === id)!)
+      expect(cpu, id).toMatchObject({ value: first, benchmark: { value: average + ' of an audio frame on average' } })
+      expect(cpu.status, id).toMatch(/· first slot$/)
+      expect(cpu.valueText, id).toContain('for its first slot on a Part')
+    }
   })
 
   it('binds zero direct DSP cycles to the audited packages and preserves active DSP paths', () => {

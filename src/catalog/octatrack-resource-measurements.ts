@@ -180,7 +180,7 @@ export function chargedFrameCost(document: ModuleDocument) {
 /** What the base charges a pick of the module (frame-costs.json, generated from its instance curve: `first` for its first
  * track or slot on a Part, `each` for every further one), the figure a musician pays, whatever its first reading was
  * (owner, 26 November 2026). Only when it was read on this version: the module's own curve record, or the base's entry
- * naming the version (a base-bound module's is the base's, whatever its version). */
+ * naming the version (a base-bound module's entry that names none is the base's, whatever the version). */
 export function measuredFrameCost(document: ModuleDocument) {
   const cost = tableFrameCost(document.id)
   if (!cost) return
@@ -188,7 +188,8 @@ export function measuredFrameCost(document: ModuleDocument) {
   const record = 'sdk/octatrack/modules/' + document.id + '/evidence/frame-cost.json'
   const own = frameCostRecords['../../' + record]
   if (own ? own.module !== document.id || own.version !== document.version
-    : !measured.includes(document.id + ' ' + document.version) && !(resourcePackage(document.id) as { requiredBase?: unknown } | undefined)?.requiredBase) return
+    : !measured.includes(document.id + ' ' + document.version)
+      && (new RegExp('\\b' + document.id + ' \\d').test(measured) || !(resourcePackage(document.id) as { requiredBase?: unknown } | undefined)?.requiredBase)) return
   return { first, each, measured, source: own ? record : 'sdk/machines/octatrack/frame-costs-base.json' }
 }
 

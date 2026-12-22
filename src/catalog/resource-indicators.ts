@@ -90,22 +90,27 @@ export function moduleResourceIndicators(document: ModuleDocument) {
     ? document.tests.qualification?.cycles.find(record => record.processor === 'coldfire' && record.method === 'hardware' && record.unit === 'cycles/block')
     : undefined
   const levels = { minimal: { score: 1, label: 'Minimal' }, low: { score: 2, label: 'Low' }, moderate: { score: 3, label: 'Moderate' }, high: { score: 4, label: 'High' } }
-  // A machine shows what the base charges its pick, the figure admission refuses by (owner, 26 November 2026: the card's
-  // descriptor price, FM Synth's 4 % a playing track, was not what a track of it costs a Part).
-  const booked = document.category === 'machines' ? chargedFrameCost(document) : undefined
+  // A machine or an effect shows what the base charges its pick, the figure admission refuses by (owner, 26 November 2026:
+  // the card's descriptor price, FM Synth's 4 % a playing track, was not what a track of it costs a Part; Glitchbox read
+  // 0 % on average and is refused at 4.6). An effect's average on the frame is the benchmark beside it.
+  const machine = document.category === 'machines'
+  const booked = machine || document.category === 'effects' ? chargedFrameCost(document) : undefined
   return (['cpu', 'dsp', 'memory'] as const).map(id => {
     if (id === 'cpu' && booked) {
-      const value = booked.first + '%'
+      const value = booked.first + '%', first = machine ? 'first track' : 'first slot'
       return {
         id, label: 'CPU', ariaLabel: 'CPU cost', value, score: booked.first, maximum: 100, fill: booked.first,
-        status: booked.carried ? 'Read on another version · first track' : 'Measured · first track',
-        valueText: value + ' of an audio frame for its first track on a Part and ' + booked.each + '% for each further one: what the base charges when you pick it',
-        description: 'The longest audio frame\'s rise with one, two and more tracks of it on a medium pattern, measured on hardware: ' + booked.measured,
+        status: (booked.carried ? 'Read on another version · ' : 'Measured · ') + first,
+        valueText: value + ' of an audio frame for its ' + first + ' on a Part and ' + booked.each + '% for each further one: what the base charges when you pick it',
+        description: 'The longest audio frame\'s rise with one, two and more ' + (machine ? 'tracks' : 'slots') + ' of it on a medium pattern, measured on hardware: ' + booked.measured,
         source: booked.source,
         sourceInModwerk: true,
         benchmark: activeCpu ? {
           value: activeCpu.delta + '% of a frame added with ' + activeCpu.workload,
           basis: 'Active hardware measurement', source: activeCpu.source,
+        } : !machine && price ? {
+          value: price.value + '% of an audio frame on average', basis: 'Measured · ' + price.date,
+          source: 'sdk/octatrack/modules/' + document.id + '/' + price.source,
         } : undefined,
       }
     }
