@@ -755,17 +755,20 @@ static uint32_t effect_cost(unsigned id, int first, int waking);
 static int runs_elsewhere(unsigned slot, unsigned id);
 /* The module effects the live slots run but slot `skip` (16: none), each by its `each` and the first of a module by its
  * `first` too. */
-static uint32_t effects_booked(unsigned skip)
+int modwerk_machine_effect_resting(unsigned id);
+static uint32_t part_effects(const volatile uint8_t *ids, unsigned skip, int preview)
 {
     uint32_t sum = 0;
     for (unsigned k = 0; k < 16u; ++k) {
-        unsigned id = LIVE[k], first = 1;
+        unsigned id = ids[k], first = 1;
         if (k == skip) continue;
-        for (unsigned j = 0; j < k; ++j) if (j != skip && LIVE[j] == id) first = 0;
-        sum += effect_cost(id, (int)first, 0);
+        for (unsigned j = 0; j < k; ++j) if (j != skip && ids[j] == id) first = 0;
+        sum += effect_cost(id, (int)first, preview && first && fx_in(modwerk_fx_modules, id) &&
+                          modwerk_machine_effect_resting(id));
     }
     return sum;
 }
+static uint32_t effects_booked(unsigned skip) { return part_effects(LIVE, skip, 0); }
 static uint32_t reserved(unsigned machine_skip, unsigned effect_skip, uint32_t *net_out)
 {
     uint32_t net, r = stock_reserve(&net);
@@ -1778,7 +1781,6 @@ int modwerk_status_pick_busy(unsigned slot, unsigned machine, const char *label,
  * frame guard cannot drop them, so they push it onto the renders (owner's MKII, 22 November 2026: one Tape Echo on a
  * Part at 50.7 % took it to 62.1 % and 165 renders dropped in 11 s). The box names the slot as an effect's ("Tn FXn"). */
 void modwerk_fxmap_name(unsigned id, char *out); /* fxmap.c: 16 bytes */
-int modwerk_machine_effect_resting(unsigned id);  /* machine_registry.c: effect modules that rest */
 void modwerk_machine_effect_wake(unsigned id);
 /* What one more slot of the module effect at handle `id` adds, per mille: the table's `each`, and its `first` extra when
  * no other slot runs it; a module the table does not list, nothing, but mw_wake_mille when it wakes from resting. */
@@ -1788,6 +1790,21 @@ static uint32_t effect_cost(unsigned id, int first, int waking)
     if (id >= MODWERK_FX_IDS || !fx_in(modwerk_fx_modules, id) || !modwerk_fxmap_describe(id, &module, &layout, name)) return 0;
     if (modwerk_status_module_cost(module, &each, &extra)) return each + (first ? extra : 0u);
     return waking ? mw_wake_mille : 0u;
+}
+/* A paste changes several slots at once. Both the meter and reserve already
+ * include the live Part. Charge only the net increase, including a module's
+ * first effect and wake once. Do not book a pick, wake it or open a box. */
+int mw_part_frame_busy(const volatile uint8_t *part, uint32_t add, uint32_t gone, unsigned further)
+{
+    add += part_effects(part, 16u, 1);
+    gone += effects_booked(16u);
+    if (add <= gone + NEAR_FREE) return 0;
+    if (further)
+        for (unsigned mask = further & modwerk_machine_trigging(); mask; mask &= mask - 1u)
+            add += MEASURED_SAMPLE;
+    uint32_t delta = add - gone, g = stream_factor(), line = frame_line();
+    return measured_load(0) + scaled(delta, g) >= line ||
+           scaled(reserved(8u, 16u, 0) + delta, g) >= line;
 }
 static int runs_elsewhere(unsigned slot, unsigned id)
 {

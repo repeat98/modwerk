@@ -1,0 +1,179 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Exercise the actual paste preflight with the registry and DSP host fixtures."""
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+SDK = Path(__file__).resolve().parents[1]
+OT = SDK / 'machines/octatrack'
+REGISTRY = r"""
+#define main registry_suite
+#include "test_machine_registry.c"
+#undef main
+#include "part_admission.h"
+
+#include "engine.h"
+typedef unsigned char u8;
+typedef unsigned int u32;
+/* PICKERS */
+
+static int busy;
+int mw_part_frame_busy(const Part *part, uint32_t add, uint32_t gone, unsigned further)
+{
+    CHECK(part != part0());
+    (void)add; (void)gone; (void)further;
+    return busy;
+}
+
+const char *mw_part_dsp(const volatile uint8_t *ids, const struct mw_candidate_voice *v)
+{
+    (void)v;
+    return ids[2] == 26 ? "MISSING FX" : 0;
+}
+
+int main(void)
+{
+    put_u32(BANK, 0x46000000u);
+    struct modwerk_machine wave = A, ug = A, fm = F;
+    wave.sig[0] = 'W'; wave.sig[1] = 'V'; wave.sig_hi = WAVE_MODELS;
+    wave.admit_track = wave_admit_track;
+    ug.sig[0] = 'U'; ug.sig[1] = 'G'; ug.admit_track = ungemach_admit_track;
+    fm.admit_track = fm_admit_track;
+    const void *units[] = {&wave, &ug, &fm};
+    rows(units, 2, 0, 0);
+    uint8_t clip[PART_STRIDE] = {0}, saved[PART_STRIDE], original[PART_STRIDE];
+    memset((void *)part0(), 0, PART_STRIDE);
+    hot_line = 10000;
+    mw_cpu_allowance = 100;
+    for (unsigned i = 0; i < 2; ++i) {
+        const Machine *m = units[i];
+        unsigned max = track_limit(m);
+        CHECK(max < 8);
+        memset(clip, 0, sizeof clip);
+        for (unsigned t = 0; t <= max; ++t) {
+            CHECK(m->admit_track(clip, t) == (t < max)); /* picker, before assignment */
+            clip[0x22 + t] = 1;
+            memcpy(clip + SIG + 30*t, m->sig, 2);
+            clip[SIG + 30*t + 2] = t % m->sig_hi + 1;
+            CHECK(m->admit_track(clip, t)); /* reselection always succeeds */
+            if (t < max) CHECK(!mw_paste(clip, 0, 8, 0));
+        }
+        CHECK(!strcmp(mw_paste(clip, 0, 8, 0), "MACHINE LIMIT"));
+        clip[0x22 + max] = 2; /* inactive signature on a THRU track */
+        CHECK(!mw_paste(clip, 0, 8, 0));
+        memcpy((void *)part0(), clip, PART_STRIDE);
+        memcpy(original, clip, PART_STRIDE);
+        memset(clip, 0, sizeof clip);
+        clip[19] = clip[2334] = 1;
+        memcpy(clip + 2353, original + SIG, 3);
+        memcpy(saved, clip, sizeof clip);
+        CHECK(!strcmp(mw_paste(clip, 0, max, 1), "MACHINE LIMIT")); /* SRC */
+        CHECK(!strcmp(mw_paste(clip, 0, max, 0), "MACHINE LIMIT")); /* track */
+        CHECK(!mw_paste(clip, 0, 0, 0)); /* same owner */
+        CHECK(!memcmp(original, (void *)part0(), PART_STRIDE) && !memcmp(saved, clip, sizeof clip));
+        memset((void *)part0(), 0, PART_STRIDE);
+    }
+    memset(clip, 0, sizeof clip);
+    clip[0x22] = 1;
+    memcpy(clip + SIG, "FM\1", 3);
+    CHECK(!strcmp(mw_paste(clip, 0, 8, 0), "MISSING MACHINE"));
+    rows(units, 3, 0, 0);
+    clip[2] = 26;
+    CHECK(!strcmp(mw_paste(clip, 0, 8, 0), "MISSING FX"));
+    clip[2] = 0;
+    busy = 1;
+    CHECK(!strcmp(mw_paste(clip, 0, 8, 0), "PART IS BUSY"));
+    busy = 0;
+    CHECK(!mw_paste(clip, 0, 8, 0));
+    mw_cpu_allowance = 0;
+    CHECK(!strcmp(mw_paste(clip, 0, 8, 0), "CPU FULL"));
+    (void)fm_amp;
+    CHECK(!fm_picked && !fm_seed && !fm_seed_part && !voices && !releases && !hot_boxes);
+    return failures != 0;
+}
+"""
+
+DSP = r"""
+#define main dsp_suite
+#include "test_dsp.c"
+#undef main
+#include "part_dsp.h"
+
+int main(void)
+{
+    struct mw_candidate_voice v[8] = {{0}};
+    uint8_t ids[16] = {0};
+    dl_catalog[0] = (struct dl_package)STOCK;
+    CHECK(!mw_part_dsp(ids, v));
+    ids[3] = 26;
+    CHECK(!strcmp(mw_part_dsp(ids, v), "MISSING FX"));
+    owner[26] = 0x70;
+    dl_catalog[26] = (struct dl_package){3, 1, 100, 2, 0, 1, 0};
+    CHECK(!strcmp(mw_part_dsp(ids, v), "INVALID FX")); /* FX2 in FX1 */
+    ids[3] = 0; ids[11] = 26;
+    CHECK(!mw_part_dsp(ids, v));
+    dl_catalog[26].slots = 1;
+    CHECK(!strcmp(mw_part_dsp(ids, v), "INVALID FX")); /* FX1 in FX2 */
+    dl_catalog[26].slots = 3;
+    dl_catalog[26].qualified = 0;
+    CHECK(!strcmp(mw_part_dsp(ids, v), "INVALID FX"));
+    dl_catalog[26].qualified = 1;
+    dl_catalog[26].alignment = 3;
+    CHECK(!strcmp(mw_part_dsp(ids, v), "INVALID FX"));
+    dl_catalog[26].alignment = 1;
+    dl_catalog[26].words = 0;
+    CHECK(!strcmp(mw_part_dsp(ids, v), "INVALID FX"));
+    ids[11] = 0;
+    v[4] = v[5] = (struct mw_candidate_voice){42, 1000, 900, RUNTIME_HARDWARE};
+    CHECK(!mw_part_dsp(ids, v)); /* engine once, 2900 */
+    v[5].module = 43;
+    CHECK(!strcmp(mw_part_dsp(ids, v), "DSP 0 FULL"));
+    v[5].module = 42;
+    slot_cycles[4] = 221; /* queued */
+    CHECK(!strcmp(mw_part_dsp(ids, v), "DSP 0 FULL"));
+    slot_cycles[4] = 0;
+    v[1] = (struct mw_candidate_voice){42, 3565, 0, RUNTIME_HARDWARE};
+    CHECK(!mw_part_dsp(ids, v));
+    ids[9] = 7; dl_catalog[7].cycles = 1;
+    CHECK(!strcmp(mw_part_dsp(ids, v), "DSP 1 FULL"));
+    dl_catalog[7].resident = 0; dl_catalog[7].words = 2301;
+    CHECK(!strcmp(mw_part_dsp(ids, v), "DSP MEMORY FULL"));
+    CHECK(!modwerk_dsp_source_charge(0) && !modwerk_dsp_source_charge(1));
+    return failures != 0;
+}
+"""
+
+
+@unittest.skipUnless(shutil.which('cc'), 'host compiler unavailable')
+class PartAdmission(unittest.TestCase):
+    def run_case(self, case, *flags):
+        with tempfile.TemporaryDirectory() as work:
+            exe = Path(work) / 'admission'
+            subprocess.run(['cc', '-std=c99', '-Wall', '-Wextra', '-Werror', *flags,
+                            '-I', OT / 'elekloader', '-I', OT / 'include', '-I', OT / 'module-adapters',
+                            '-I', SDK / 'octabam/platform/dsp-dynload-transport', '-I', SDK / 'runtime/upload',
+                            '-I', SDK / 'runtime/loader', '-x', 'c', '-', '-o', exe], input=case.encode(), check=True)
+            subprocess.run([exe], check=True)
+
+    def test_paste(self):
+        # Compile the actual picker functions. Their state and pre-selection
+        # semantics are precisely what a successful preview must leave alone.
+        modules = SDK / 'octatrack/modules'
+
+        def section(name, begin, end):
+            text = (modules / name).read_text()
+            start = text.index(begin)
+            return text[start:text.index(end, start)]
+
+        wave = section('syntiz/machine.c', '#define WAVE_MAX_TRACKS', '/* ---- the render')
+        ug = section('ungemach/machine.c', 'static unsigned is_ungemach', '/* ---- the row')
+        fm = section('synth/registration.c', 'static unsigned signed_track', '__attribute__((noinline)) static void fm_seed_amp')
+        fm = fm.replace('(u32)part', '(u32)(uintptr_t)part')
+        self.run_case(REGISTRY.replace('/* PICKERS */', wave + ug + fm), '-I', modules / 'syntiz',
+                      '-DMODWERK_RUNTIME_EVENTS', '-DRUNTIME_MODULES=128u')
+
+    def test_dsp(self):
+        self.run_case(DSP, '-DMODWERK_HOST', '-DMODWERK_DSP_ALLOWANCE0=3120', '-DMODWERK_DSP_ALLOWANCE1=3565',
+                      '-DMODWERK_DSP_RESERVE=342')

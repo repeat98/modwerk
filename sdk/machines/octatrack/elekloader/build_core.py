@@ -1712,6 +1712,8 @@ def main():
                              'USB AUDIO IN; needs --resident-on-demand (the slot records) and --site-events.')
     parser.add_argument('--dsp-hook', choices=tuple(DSP_HOOK_EDITS), default='guard',
                         help="with --dsp-loader: the state-7 entry, guard (default); usbin, pretend, noflags, long: hardware bisect variants")
+    parser.add_argument('--frame-recovery', action='store_true',
+                        help='private dev twin only: probe a repeated DSP A bank before the audio join')
     parser.add_argument('--dsp-probe', choices=('A', 'B', 'S', 'W', 'M', 'X'),
                         help='Hardware probe of the DSP loader (dsp_loader.PROBES): A delivery only, B answer only, '
                              'S stock DSP payloads (the ColdFire transport alone; nothing answers); '
@@ -1774,6 +1776,8 @@ def main():
         parser.error('Private saved-set export requires the ordinary DSP loader without probes/burn.')
     if args.resident_stock_hooks and (not args.dsp_loader or args.dsp_probe or args.dsp_burn):
         parser.error('Private resident stock hooks require the ordinary DSP loader, without probes/burn.')
+    if args.frame_recovery and (not args.dev or not args.dsp_loader or args.dsp_probe or args.dsp_burn or args.measure_voices):
+        parser.error('--frame-recovery requires --dev --dsp-loader and no other DSP probes.')
     if args.measure_voices and (not args.dev or not args.dsp_loader):
         parser.error('--measure-voices is for a development twin: it needs --dev and --dsp-loader.')
     if args.resident_on_demand and not args.resident_stock_hooks:
@@ -2073,10 +2077,17 @@ def main():
         for lea, stock_list in ((0x40052496, 0x400d6090), (0x40052706, 0x400d6060)):
             if int.from_bytes(image[lea - device.main_load:lea - device.main_load + 4], 'big') != stock_list:
                 raise ValueError('An FX selector no longer reads its chooser list at %#x.' % lea)
-        dsp_sites, dsp_layout = loader_dsp.recipe(image, device, dsp, lambda path: sdk.dsp_assemble(path, str(source)), str(source),
+        def assemble_receiver(path):
+            return sdk.dsp_assemble(path, str(source))
+        if args.frame_recovery:
+            import frame_recovery
+            recovery = frame_recovery.Recovery(assemble_receiver)
+        dsp_sites, dsp_layout = loader_dsp.recipe(image, device, dsp, recovery if args.frame_recovery else assemble_receiver, str(source),
                                                   args.dsp_probe if args.dsp_probe in ('A', 'B', 'X') else None, args.dsp_burn, FX_IDS,
                                                   burn_window=args.dsp_burn_window,
                                                   **({'resident': resident_factory} if args.resident_stock_hooks else {}))
+        if args.frame_recovery:
+            dsp_sites.extend(recovery.sites(image, device, dsp, dsp_layout))
         if args.resident_stock_hooks:
             extra = usb_input.mailbox_initialization(image, device, dsp) if usb_input else None
             if stream:
@@ -2221,6 +2232,8 @@ def main():
                          usb=dict(interfaces=['msc', 'modwerk-vendor'], vendor=1, submit=True, backend='runtime-loader-3'),
                          boot='ram-1', **({'dev': ['key', 'panel', 'state', 'screen', 'usb-audio-main-cue']} if args.dev else {}),
                          **({'cachedModules': 'prototype-1'} if args.cached_modules else {}))
+    if args.frame_recovery:
+        configuration['frameRecovery'] = 'bank-sum-dev-1'
     if args.module_sets:
         configuration['usb']['moduleSets'] = 'mwms-1'
     if args.module_ui_roots:
@@ -2379,8 +2392,26 @@ modwerk_retained_end:
         recipe['cflags'].append('-DMODWERK_RESIDENT_STOCK_HOOKS')
     if args.resident_on_demand:
         recipe['cflags'].append('-DMODWERK_RESIDENT_ON_DEMAND')
+    if args.site_events and args.dsp_loader:
+        # Only the UI task asks these helpers. Include them after the live
+        # registry and DSP code to share prices and see pending bookings.
+        shutil.copyfile(HERE / 'part_voice.h', source / 'part_voice.h')
+        for unit, header in [('machine_registry.c', 'part_admission.h'), ('dsp.c', 'part_dsp.h')]:
+            shutil.copyfile(HERE / header, source / header)
+            with (source / unit).open('a') as out_file:
+                out_file.write('\n#pragma GCC optimize ("Os")\n#include "' + header + '"\n')
+        shutil.copyfile(HERE / 'part_paste.s', source / 'part_paste.s')
+        recipe['sources'].append('part_paste.s')
+        for addr, guard, label in STOCK_FIXES.PASTE:
+            start = addr - device.main_load
+            stock = image[start:start + 10]
+            if sha(stock) != guard:
+                raise ValueError('Unexpected paste entry at %#x.' % addr)
+            recipe['sites'].append(dict(addr=hex(addr), stock=stock.hex(), op='jmp', target=label))
     if args.site_events:  # the base owns these stock sites; packages subscribe (sdk/machines/octatrack/EVENTS.md)
         recipe['cflags'].append('-DMODWERK_RUNTIME_EVENTS')
+        # lfo_rest.s consults the same row as the generated depth dispatch.
+        recipe.setdefault('defsym', {})['MW_LFO_DEPTH_ROW'] = str(4 * (EVENTS.index('ev_fm_lfo_depth_frame') - EVENTS.FIRST))
         # .c files (machine_registry.c, midi_generators.c, lfo_pmtr_dest.c) are already pulled in by the *.c glob above.
         recipe['sources'] += ['runtime_events.s', 'machine_registry.s', 'midi_generators.s', 'lfo_pmtr_dest.s']
         for addr, n, guard, label in EVENTS.base_sites():
@@ -2440,6 +2471,7 @@ modwerk_retained_end:
         shutil.copyfile(HERE / 'stock-fixes' / name, source / name)
     recipe['sources'] += list(STOCK_FIXES.SOURCES)
     recipe['sites'] += STOCK_FIXES.recipe_sites(stock_at, sha)
+    recipe['sites'] += STOCK_FIXES.stability_sites(stock_at, sha)
     recipe['sites'] += (usb_profiles.sites(usb, usb_functions, stock_at, args.usb_audio) if usb_profiles else
                        usb_functions.sites(usb, stock_at, args.usb_audio, slots=usb_function_slots) if usb_functions else usb.sites(stock_at, args.dev))
     # RAM boot: the gate at the OS entry, and the DSP park in both payloads.
@@ -2615,12 +2647,12 @@ modwerk_retained_end:
     mapping = manifest.pop('_map')
     # MAIN stores .run packed (run_pack.py): the linked image again without its plain copy, repacked and verified as
     # patch.build does, so the RAM boot bound and every hash below are the packed image's.
-    from firmware_codec import aplib
     spec = importlib.util.spec_from_file_location('modwerk_run_pack', HERE/'run_pack.py')
     run_pack = importlib.util.module_from_spec(spec); spec.loader.exec_module(run_pack)
     parsed = formats.load(str(args.stock))[0]
     linked = formats.main_image(formats.parse(outputs['bin'], device), device)
-    main_packed, run_proof = run_pack.pack(linked, manifest['link']['layout'], mapping, device.main_load, aplib.pack_section)
+    main_packed, run_proof = run_pack.pack(linked, manifest['link']['layout'], mapping, device.main_load,
+                                          run_pack.pack_run_section)
     outputs = formats.write(parsed, formats.pack_main(main_packed, device), device, manifest['version'])
     manifest.update(main_sha256=sha(main_packed), main_len=len(main_packed),
                     output=formats.verify(outputs, parsed, main_packed, device, manifest['version']))
