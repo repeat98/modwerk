@@ -17,7 +17,9 @@ Since 0.2.0 the oscillators, morphs and wavefolder run on the audio DSP. The Col
 envelopes, slews and saved Parts and sends the voice to the DSP once a frame. In emulators the two renderers stay
 within three steps of 65,536. It has not run on a unit yet. The engine needs Modwerk base 0.8.11 over USB. When it is
 not available for a moment, the ColdFire renders and the note continues. When a Part has no DSP room for another CX
-OSC track, the base keeps that track silent and shows DSP FULL. See [TESTING.md](TESTING.md) for the comparison.
+OSC track, the base keeps that track silent and shows DSP FULL. Beside FILTER and DELAY on every track, four CX OSC
+tracks fit on tracks 1 to 4 and three on tracks 5 to 8. The base books each at 518 cycles a sample until a unit
+reading replaces the emulator's count. See [TESTING.md](TESTING.md) for the comparison.
 
 ## Controls
 
