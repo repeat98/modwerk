@@ -119,7 +119,9 @@ void host_message(const char *text);
 int host_stock_writer(uint32_t a1, uint32_t a2, uint32_t a3, uint32_t a4);
 #define rd8(a) host_rd8(a)
 static void wr8(uint32_t a, uint32_t v) { host_wr8(a, (uint8_t)v); }
+#define rd_long(a) rd32(a)
 #else
+static uint32_t rd_long(uint32_t a) { return *(volatile uint32_t *)a; }   /* one bus access of a long word, at an address of 4s */
 static uint32_t rd8(uint32_t a) { return *(volatile uint8_t *)a; }
 static void wr8(uint32_t a, uint32_t v) { *(volatile uint8_t *)a = (uint8_t)v; }
 #endif
@@ -499,7 +501,7 @@ static int read_place(struct as_state *s)
  * changed in two words would cancel out. */
 static uint32_t sum_words(uint32_t h, uint32_t a, uint32_t end)
 {
-    for (; a < end; a += 4u) { h = (h ^ rd32(a)) * 16777619u; h ^= h >> 15; }
+    for (; a < end; a += 4u) { h = (h ^ rd_long(a)) * 16777619u; h ^= h >> 15; }
     return h;
 }
 /* A fingerprint of the slots: the working blocks, the saved blocks and their flags. */
