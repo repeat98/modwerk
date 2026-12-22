@@ -189,6 +189,18 @@ Humanise), rytm-emu. The field moves to track bit 1 there, after Euclid Accents'
 | BD 80% by track, pattern 50% | 188.67 ms |
 | BD and BT unset, pattern 66% | 156.00 ms both |
 
+Rerun 2026-12-22 after `main` replaced the plain base `1ff3ad57` with `8c2aecf9` (the runtime loader back in the
+release bases): `npm run test:procedure -- analog-rytm-mkii:track-swing --stock ../../firmware/stock/Analog-Rytm_MKII_OS1.74.syx --elemod vendor/elekloader/catalog/modwerk-base-analog-rytm-mkii-8c2aecf9.elemod --label TS09 --emu ../rytm-emu/target/release/dtboot --no-unit`,
+49 s, steps as above. The build a new set gets is now `track-swing.syx` SHA-256
+`9de588cb410dbfc333f515e5151882a2d64910c946b5e08caa3c81a7f5cdd64c` (core 0.7.1, this module at track bit 0, 1178160
+bytes of flash headroom). Run on it in rytm-emu `2ac0f1f`:
+
+| case | result |
+|---|---|
+| cold boot | the kit screen |
+| `tools/emu/regress.sh` | as TS08: every verdict OK, every same-hits SAME (largest difference 0.042 ms), pattern change, clear, undo, paste and the 129 patterns at PTN alike |
+| the three screenshots' capture plans (`media/capture.json`) | byte-identical PNGs |
+
 #### Edge cases for this change
 
 | Case | Why this change makes it a risk | How run | Result |
@@ -209,7 +221,7 @@ Humanise), rytm-emu. The field moves to track bit 1 there, after Euclid Accents'
 
 #### For the pull request
 
-Tested on a unit: TS08 (`5d4e8975…`; this build but for the storage lineage, above), Analog Rytm MKII, OS 1.74, the Modwerk base and this module alone, by the author.
+Tested on a unit: TS08 (`5d4e8975…`; the plain base `1ff3ad57` and this module alone) and TSM9 (`0e03b1ef…`; the voices base `93c5cf27` and this module beside 13 others), Analog Rytm MKII, OS 1.74, by the author. Not run on the unit as the build a new set gets now (`9de588cb…`, plain base `8c2aecf9`); in rytm-emu it plays as TS08.
 Edge cases: the table above, one row a case.
 
 ## On the unit: 0.4.1-0.4.3 (TS06, TS07, TS08), author
@@ -228,6 +240,22 @@ playing on TS08.
 | performance mode, scenes, mutes while playing | works |
 
 Not tried on the unit: live recording, with or without micro timing.
+
+## On the unit: 0.4.3 beside 13 modules (TSM9), author
+
+Analog Rytm MKII, OS 1.74, 22 December 2026, tested by the author (@sn1c). TSM9 (`0e03b1ef…`) is the author's own
+set, flashed with Elektron Transfer and played since: the voices base `93c5cf27` with this module, Dice Lock, Euclid
+Accents, Filter Hz, Improved FLTR, LFO RND, Light Taps, Quick Fill Trig Condition, Quick Velocity+Aftertouch Assign,
+Rave Stab, Mono Synth, and three modules not in the library (an HH Alloy update, an Analog BD fix and the draft SY
+KEYS). Its lockfile descends from TS08's, so this module's field stays at track bit 0.
+
+| case | result |
+|---|---|
+| the swing popup, track values with knob A | works |
+| a track at its own swing against the pattern's, by ear | works |
+| project save, reload, power cycle | values kept |
+
+Not tried on the unit: live recording.
 
 The manifest's `evidence.sourceSha256` binds this report to the code:
 `shasum -a 256 build.json src/track-swing.s src/ui.c | shasum -a 256` in this folder, `412e34b3…` for 0.4.3.

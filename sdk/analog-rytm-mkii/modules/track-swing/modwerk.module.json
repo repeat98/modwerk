@@ -103,10 +103,10 @@
       "testedOn": "2026-12-21",
       "tester": "sn1c",
       "durationMinutes": 30,
-      "summary": "The author flashed builds of 0.4.1, 0.4.2 and this version (TS06, TS07, TS08; the Modwerk base and this module alone) on his Analog Rytm MKII, OS 1.74, and played for between 30 minutes and 2 hours. Set track values in the swing popup with knob A and the pads, back to PTN; listened to tracks at their own swing against the pattern's; saved the project and got the values back after reloading it and after a power cycle; pressed TRK and RTRG over the popup (0.4.2's redraw); played with performance mode, scenes and mutes. Reported as working.",
+      "summary": "The author flashed builds of 0.4.1, 0.4.2 and this version (TS06, TS07, TS08; the Modwerk base and this module alone) on his Analog Rytm MKII, OS 1.74, and played for between 30 minutes and 2 hours. Set track values in the swing popup with knob A and the pads, back to PTN; listened to tracks at their own swing against the pattern's; saved the project and got the values back after reloading it and after a power cycle; pressed TRK and RTRG over the popup (0.4.2's redraw); played with performance mode, scenes and mutes. Reported as working. On 22 December 2026 the same checks (popup, a track's swing by ear, save, reload, power cycle) passed on TSM9, the voices base with this module beside 13 others.",
       "limitations": [
         "Live recording, with or without micro timing, was not tried on the unit (emulator only).",
-        "Run alone, without other modules.",
+        "Not run on the unit as the build a new set gets now (plain base 8c2aecf9 with this module alone, 9de588cb…); in rytm-emu it plays as TS08.",
         "Load and memory are static figures, not measured on the unit."
       ]
     },
