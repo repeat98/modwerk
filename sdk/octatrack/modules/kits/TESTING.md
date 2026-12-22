@@ -76,6 +76,15 @@ book opened as left, and the arrangement files and the whole library were the sa
 
 This package has 15,211 bytes of code, 408 of data and 40,532 of bss. Cost and card time on the unit: not measured.
 
+**Test procedure**, `npm run test:procedure -- kits --no-unit`, package `8fef8e47`, 22 December 2026:
+
+| Step | Result |
+|---|---|
+| 1. Software checks, 2. compatibility, 3. build, 4. DSP cost model | Passed |
+| 5. Emulator rehearsal, development twin `d324c269` of this branch's base | Stopped in the scripted pass: `Part 2 did not become active`. A timed trial leaves Kits waiting and stock Part switching off (README), and the pass switches stock Parts. The trial rolled back, no fault logged |
+| 6 to 10 on a unit | Not run: step 7 is the same scripted pass, and a timed trial does not run Kits' own code |
+| 11 and 12 | By hand, below and in the emulator tables above |
+
 **On a unit, by hand** (reported by the developer, 22 December 2026): MKII, base 0.8.10 (`6627789e`), package SHA-256
 prefix `8fef8e47`, kept with Arr Rows, Bus Comp, Defrost, Mute Modes, Play Modes, Push Pull, Sidechain Comp, Smart Reload
 and Songbook, a copy of a project.

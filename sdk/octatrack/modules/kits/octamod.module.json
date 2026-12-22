@@ -227,7 +227,7 @@
         "summary": "On the developer's Octatrack MKII (OS 1.40C, base 0.8.10), package 8fef8e47 kept with nine other modules, by hand: the Kit list, load, Part Edit, UNDO KIT, Kit moves, power-offs before and after the card write, five unsaved edits on five patterns of one bank after a power-off, and a Songbook book switch while Kits' write was due. All as the README says; no clicks, gaps or wrong sound noticed while playing.",
         "limitations": [
           "Reported by the developer; the steps are in TESTING.md.",
-          "The scripted pass, soak and cost on the unit (test procedure steps 6 to 10) have not run on this build.",
+          "Test procedure steps 6 to 10 (scripted pass, soak, cost on the unit) have not run: the scripted pass switches stock Parts, which Kits keeps off during a timed trial.",
           "Not tried on an MKI unit; its keys and screens ran in the emulator.",
           "Card errors other than a full card, and the time a write takes on a unit, are not tested."
         ],
