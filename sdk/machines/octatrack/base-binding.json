@@ -1,24 +1,24 @@
 {
  "schema": 1,
- "identity": "5c34f909e7896ed9b5a756f68a9f44afff5a98e0772061ffd9a6b4134d63f9c0",
+ "identity": "2724055992062959abbdbc4273bacef99fe5060ae2c1a98effd74c2f2aad86fa",
  "arena": 1092507104,
  "pool": 1087982368,
  "symbols": {
-  "modwerk_controller_write_begin": 1084874020,
-  "modwerk_controller_write_end": 1084874048,
-  "modwerk_cue_cfg_clamp": 1085169884,
-  "modwerk_raise_ev_mute_keep": 1085175202
+  "modwerk_controller_write_begin": 1084874000,
+  "modwerk_controller_write_end": 1084874028,
+  "modwerk_cue_cfg_clamp": 1085169920,
+  "modwerk_raise_ev_mute_keep": 1085175238
  },
  "controllers": {
-  "sidechain-compressor": "906e57eaa6c3a3366df4bf01732643483f5affd513f47b05fbf9a1a716ef48a6",
-  "output-matrix": "38d003224c41821fb450ce9c000242fba29e217a2271a61f82ac7766ad535bc5",
-  "synth": "e8ed98a91a71cd902db38dadc6226e28959c6363dbf7edfbed9a29949070a833",
-  "analog-bassdrum": "febf947b2d3e1af8a68b974cf19e1918c3f82bbed1ab5b7a7c5c8060370b3a45",
-  "cx-osc": "32305fe2c358ece345d3c60d6b07b2ab184fb231f9584767aaa3291ff3a5d5a2",
-  "amiga": "46af44be5523f1d5ca17a9d3cdf5a4358c8b44d4fbddccfa15869ec1a9066660",
-  "grain": "890ed139fe28bcc17cbdbb2582c8b2f3145a328df4a90fdb719f58ff5abf06dc"
+  "sidechain-compressor": "b174047fbb01fa67b6ce54bcb3da40b515554377246db889bdf13ea55493cbd2",
+  "output-matrix": "505a33c37b0e43852e9a6c35846f29820d6660f31e6cb4b0aa89ffc828819dfd",
+  "synth": "6b91fad5959f4d13999cd3cc4d5c52507a28de91aaa4c4178f6b8f0c81009c71",
+  "analog-bassdrum": "6325fee8b6f398062dd9938ee3136b7439fab91f76dbd1c35240f3ff8f33b6af",
+  "cx-osc": "011e6b3a731c89f2e532d7393c52fec76af3b7e97a4b56d4b9b5f0f1439bf240",
+  "amiga": "e602b163db08d0375d4066a37668bed942e84170c9cbd0fcc4bf6d2f49b6a354",
+  "grain": "85b836b9e0d52485d8c4e3b262202fef6866d330db7948d36ba5c51cbc045eb1"
  },
  "variants": {
-  "off": "5c34f909e7896ed9b5a756f68a9f44afff5a98e0772061ffd9a6b4134d63f9c0"
+  "off": "2724055992062959abbdbc4273bacef99fe5060ae2c1a98effd74c2f2aad86fa"
  }
 }
