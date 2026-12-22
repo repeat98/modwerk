@@ -18,7 +18,7 @@ Euclid 0.1.7, Mini Verb 0.3.0 and 0.3.1, and Tape Echo 0.2.0. The files on the s
 | Analog BD 0.1.8 | `q/analog-bd-voice` | On hold for stall 65. Its earlier removal fault was the base's and is fixed. |
 | Amiga 0.3.2, FM Synth 0.1.8, CX OSC 0.2.0 | `q/fm-cx-dsp` | Work, but cost more CPU than the released versions. |
 | Grain 0.2.1 | `q/fm-cx-dsp`, `q/grain-dsp` | Its DSP engine never switched on in the tested build. A fix is committed and has not run on a unit. |
-| New admission rules and gauges | `q/admit-cpu` (contains `q/admit-dsp`) | Reviewed and repaired in software. No unit run. |
+| New admission rules and gauges | `q/admit-cpu` (contains `q/admit-dsp`) | Tip `1d79e7685`. Two reviews found faults, all repaired; the last repairs were not reviewed again. No unit run. |
 | SYNTIZ, Ungemach | `q/syntiz-ungemach-dsp` | Need wider DSP slots in the base. |
 
 FM Synth, CX OSC, Grain, SYNTIZ and Ungemach belong to other authors. They need the author's OK or the owner's waiver before a release.
@@ -102,7 +102,11 @@ Grain's engine never switched on because the base accepted only ids below 128 in
 2. Run the test for the held frame above. If one held frame can stall 0.8.10 too, fix the hold in the base first. If only #3157 stalls, leave it out. Then run the rows marked "not run" above before a release.
 3. Look for stall 65, last in a session: a stall needs a power cycle.
 4. Measure FM Synth, CX OSC and Amiga again with the leaner check on `q/fm-cx-dsp`, with the scene and `scripts/lease.py` as before (`mw_frame_busy` is at `0x40f95bbe`, `mw_frame_count` at `0x40f95bba` in that twin). For Grain, first check that its slot reaches state 6. Release one only if it costs less than the live version.
-5. Try the admission build at its limits, then list which effects gain or lose tracks before release.
+5. Do the 16 [admission runs](2026-12-22-octatrack-dsp-handover/admission-unit-runs.md) in their order. Analog BD comes last because of stall 65. The file also lists which effects gain or lose tracks, for the owner to see before a release.
+
+The admission branch still contains #3157, and was built before the leaner check and the Grain fix on `q/fm-cx-dsp`. Settle the held frame first, then bring both over and rebuild.
+
+Known limits of the new rules: a heavier step that first comes after equally wide lighter ones, more than four seconds in, still runs over once. A machine that cannot fit the heaviest step of a long pattern stays silent for most of it.
 
 ## Rebuilding on another computer
 
