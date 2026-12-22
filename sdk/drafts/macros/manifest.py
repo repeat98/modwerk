@@ -2,7 +2,7 @@
 
 No stock site is patched: runtime.json subscribes to the base's module_draw,
 module_key, module_enc and module_tick. Values go through stock's page-1
-writer 0x40054cd8. Assignments: 16 bytes of battery RAM (battery-ram.json).
+writer 0x40054cd8. Assignments: 50 bytes of battery RAM (battery-ram.json).
 """
 from remix.schema import Category, Gate, Kind, Module, Proof
 

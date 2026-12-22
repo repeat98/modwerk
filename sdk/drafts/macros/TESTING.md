@@ -59,4 +59,4 @@ Unit, 22 December 2026, later: same MKII and development twin `26a6eff7`, packag
 
 A random test against the host model (not in the repository): about 590 million actions in six runs, no assertion failed.
 
-Not tested: a judgement of the sound, the CPU price with `device:price`, Butter Fingers, Part save and reload, P-locks and scenes on a macro's parameter.
+Not tested: a judgement of the sound, the CPU price with `device:price`, Track Solo (it takes T1-T8 held for half a second; from the code, Macros may miss that key's release and ignore its next tap), Butter Fingers, Part save and reload, P-locks and scenes on a macro's parameter.
