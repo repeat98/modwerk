@@ -41,7 +41,7 @@ CONTROLLER_POLICY_SOURCES = ('controller_policy.c', 'controller_policy.h', 'cont
 # LFO PMTR table and controller association/write leases) stay at the kit's -O2. One exception, by function: the
 # sample editor's UI-task entry points (MW_UI_SIZE in sample_editor_service.c) and FX page management are built for
 # size; the sample editor's engine-task steps, which read the pairs, stay at -O2 (owner, #2699).
-SIZE_OPTIMIZED = ('wire.c', 'upload.c', 'boot_anim.c', 'saved_set_reader.c', 'part_menu.c', 'midi_generators.c', 'ep0.c', 'fxpage.c')
+SIZE_OPTIMIZED = ('wire.c', 'upload.c', 'boot_anim.c', 'saved_set_reader.c', 'part_menu.c', 'aed_file.c', 'midi_generators.c', 'ep0.c', 'fxpage.c')
 VOLATILE_SERVICE_SOURCES = ('volatile_service.c', 'volatile_service.h')
 # Fixed, default-empty private trust storage; no public admission flags.
 MACHINE_TRUST_SOURCES = ('machine_admission.c', 'machine_admission.h',
@@ -1726,6 +1726,8 @@ def main():
                         help='own the stock sites of sdk/machines/octatrack/events.json and dispatch their events to subscribed modules')
     parser.add_argument('--part-menu', action='store_true',
                         help='The Part Edit menu table (events.json ot_part_menu, part_menu.c); needs site events.')
+    parser.add_argument('--aed-file', action='store_true',
+                        help='The audio editor FILE page rows (events.json ot_aed_file_rows, aed_file.c); needs site events.')
     parser.add_argument('--sample-editor', action='store_true',
                         help='Private staged AED sample-editor service; needs site events and the ordinary DSP loader. Not a released base capability.')
     parser.add_argument('--table-owners', type=Path,
@@ -1768,6 +1770,8 @@ def main():
         parser.error('--packaged-usb-audio needs USB MIDI, site events, DSP loader and no linked USB Audio')
     if args.part_menu and not args.site_events:
         parser.error('--part-menu needs --site-events.')
+    if args.aed_file and not args.site_events:
+        parser.error('--aed-file needs --site-events.')
     if args.sample_editor and (not args.site_events or not args.dsp_loader or args.dsp_probe or args.dsp_burn):
         parser.error('--sample-editor needs --site-events and the ordinary --dsp-loader, without probes/burn.')
     if args.usb_audio_profiles and (not args.usb_midi or not args.usb_audio or not args.dsp_loader or args.dev or args.controller_policies):
@@ -1896,7 +1900,8 @@ def main():
     for name in ('ep0.c', 'usb_attach.h', 'usb_stock_sends.h', 'fxids.h', 'runtime.c', 'runtime.h', 'boot.c', 'boot.h', 'boot.s', 'flash.c', 'flash.h', 'slots.c', 'slots.h', 'modset.c', 'boot_anim.c', 'boot_anim.s', 'crash.c', 'crash.s', 'run_unpack.s') + (('dev.c',) if args.dev else ()) + (
             ('runtime_events.h', 'runtime_events.s', 'machine_registry.c', 'machine_registry.s', 'midi_generators.c',
              'midi_generators.s', 'sample_memory.c', 'lfo_pmtr_dest.c', 'lfo_pmtr_dest.s') if args.site_events else ()) + (
-            ('part_menu.c', 'part_menu.s') if args.part_menu else ()):
+            ('part_menu.c', 'part_menu.s') if args.part_menu else ()) + (
+            ('aed_file.c', 'aed_file.s') if args.aed_file else ()):
         shutil.copyfile(HERE / name, source / name)
     if args.site_events and args.dsp_loader:  # PROJ > MODWERK > SETTINGS (events.json ot_settings; status.c's page)
         for name in ('settings.c', 'settings.h', 'setting_presets.h'):
@@ -2432,6 +2437,8 @@ modwerk_retained_end:
                 continue  # knowing the staged registry entry does not enable its stock sites
             if s['table']=='ot_part_menu' and not args.part_menu:
                 continue
+            if s['table']=='ot_aed_file_rows' and not args.aed_file:
+                continue
             addr, n = s['site'], s['length']
             stock = image[addr - device.main_load:addr - device.main_load + n]
             if sha(stock) != s['guard']:
@@ -2508,6 +2515,9 @@ modwerk_retained_end:
                                 dict(event='ev_enc', fn='mw_part_menu_enc', order=89),
                                 dict(event='ev_tick', fn='mw_part_menu_tick', order=86),
                                 dict(event='ev_draw', fn='mw_part_menu_draw', order=91)]
+    if args.aed_file:  # aed_file.c: the FILE page's rows for a Flex slot
+        recipe['sources'].append('aed_file.s')
+        recipe['subscribe'].append(dict(event='ev_tick', fn='mw_aed_file_tick', order=86))
     recipe['subscribe'].append(dict(event='ev_draw', fn='modwerk_boot_draw', order=10))  # boot_anim.c, while it runs
     # The host time limit counts on the same tick (ep0.c).
     recipe['subscribe'].append(dict(event='ev_tick', fn='modwerk_ep0_tick', order=91))
@@ -2562,6 +2572,8 @@ modwerk_retained_end:
                              [name for name in USB_GROUP if name in recipe['sources']])
     elif usb_functions and not usb_profiles:
         recipe['sources'] = usb_reserve(source, recipe['sources'], recipe.get('defsym', {}), device, sdk)
+    if args.aed_file:  # linked last, after the USB block too, so every other part of the base keeps its address
+        recipe['sources'] = [n for n in recipe['sources'] if n not in ('aed_file.c', 'aed_file.s')] + ['aed_file.c', 'aed_file.s']
     (source/'mod.json').write_text(json.dumps(recipe, indent=2)+'\n')
     path, _ = sdk.build(str(source), str(args.stock), str(out/'package'))
     if usb_functions and not usb_profiles and not args.packaged_usb_audio:
