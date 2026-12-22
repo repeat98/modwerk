@@ -89,6 +89,12 @@ int main(void){
   toggle(); assert(!mc_key(0x22,1)&&!open_); mc_key(0x22,0);
   toggle(); w32(0x460d175cu,5); mc_tick(0); assert(!open_); int r=redraws; mc_tick(0); assert(redraws==r); w32(0x460d175cu,0); mc_tick(0); assert(redraws==r+1);
   w32(0x80000012u,1); toggle(); assert(!open_); w32(0x80000012u,0);
+  /* UP or DOWN taken by another module (LFO View) closes it all the same */
+  for(int i=0;i<2;i++){ uint32_t k=0x46c7d8f1u+(i?0x33u:0x20u)*24u; w32(0x460e762cu,1); toggle(); mc_tick(0); assert(open_); *mc_mem(k)=1; mc_tick(0); assert(!open_); *mc_mem(k)=0; }
+  /* latched before: the first LFO change behind the page closes it; a change over MIDI or by a macro does not */
+  toggle(); mc_tick(0); *mc_mem(at(0,6))+=1; mc_tick(0); assert(open_);
+  w32(0x460e762cu,0); mc_tick(0); assert(open_); mac[0].param=6; mac[0].tracks=1; mc_enc(0,3); mc_tick(0); assert(open_);
+  *mc_mem(at(0,9))+=1; mc_tick(0); assert(!open_); w32(0x460e762cu,1);
   /* a knob released after the page closed is still taken; nothing sticks */
   toggle(); assert(mc_key(0x39,1)); tap(0x32); tap(0x32); assert(!open_); mc_tick(0); assert(mc_key(0x39,0)==1); assert(!sel&&!knobs_taken&&!level&&!tracks_taken&&!end_taken);
   puts("ok"); return 0; }

@@ -73,7 +73,12 @@ static uint32_t rd32(uint32_t a)
 #define KEY_PUSH_A  0x38
 #define KEY_LEVEL   0x3e
 #define ENC_LEVEL   6
+#define KEY_UP      0x33
+#define LED_L0_DRAW 0x460e762cu         /* stock's trig light layer: its redraw and its blinks */
+#define LED_L0_TICK 0x460e7630u
 #define PLAYING     (rd32(0x800065b8u) == 1u)
+/* stock's own key records: nonzero while the key is down, whoever took it */
+#define KEY_IS_DOWN(code) (M8(0x46c7d8f1u + (uint32_t)(code) * 24u) != 0)
 
 /* A page descriptor, from the pointer stock's getter returns: names (6 bytes a
  * slot), lowest value, count, text function, and a 64-bit map of the slots in
@@ -228,11 +233,33 @@ static int can_open(void) { return !MIDI_MODE && !WINDOW && PAGE <= 4 && ACTIVE 
 
 static int seen(void) { return M8(NH) == NH_M && M8(NH + 1) == (NH_M ^ 0xffu); }
 
+/* Another module may take UP or DOWN, or the knobs, before this one hears of it (LFO View: speed and depth on
+ * the knobs, while UP or DOWN is held or after a tap). Its change must not happen behind this page. */
+static uint8_t lfo_seen[6], lfo_track, lfo_part;
+
+static int lfo_moved(int note)          /* the shown track's LFO speeds and depths; note: only remember them */
+{
+    uint32_t p = BANK_PTR + PART_IDX * 0x18b2u + 0x8ee9au + (uint32_t)(ACTIVE & 7) * 24u;
+    int same = !note && lfo_track == ACTIVE && lfo_part == PART_IDX, moved = 0;
+    for (unsigned i = 0; i < 6; ++i) {
+        uint8_t v = M8(p + i);
+        if (same && v != lfo_seen[i]) moved = 1;
+        lfo_seen[i] = v;
+    }
+    lfo_track = ACTIVE;
+    lfo_part = PART_IDX;
+    return moved;
+}
+
+/* stock's trig light layer is switched off: a module has the trigs, and maybe the knobs */
+#define LIGHTS_TAKEN (!rd32(LED_L0_DRAW) && !rd32(LED_L0_TICK))
+
 static void set_open(int on)
 {
     open_ = (uint8_t)on;
     if (on) ++opens;
     open_part = PART_IDX;
+    if (on) lfo_moved(1);
     sel = 0;
     help_ = on && !seen();
     frame_ = 0;
@@ -372,6 +399,7 @@ int mc_enc(int knob, int delta)
             }
     } else if (!(scenes || (trigs && TRIG_MODE == 0))) {
         turn(knob, delta);              /* never a lock: with a scene or a TRACKS trig held, nothing */
+        lfo_moved(1);                   /* its own change */
     }
     dirty = 1;
     return 1;
@@ -386,6 +414,8 @@ void mc_tick(void *api)
         (uint32_t)((trigs ? 8 : 0) | (scenes ? 4 : 0) | (can_open() ? 2 : 0) | open_) << 8 | opens;
     if (!loaded) load();
     if (open_ && !can_open()) set_open(0);
+    if (open_ && (KEY_IS_DOWN(KEY_UP) || KEY_IS_DOWN(KEY_DOWN))) set_open(0);
+    if (open_ && lfo_moved(0) && LIGHTS_TAKEN) set_open(0);
     if (open_ && open_part != PART_IDX) { open_part = PART_IDX; dirty = 1; }
     if (hint_ == 0) {                       /* some seconds after the start, stopped, on a parameter page */
         if (seen() || open_) hint_ = 2;

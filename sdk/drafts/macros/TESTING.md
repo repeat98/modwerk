@@ -1,5 +1,7 @@
 # Macros testing
 
+Version 0.1.0-experimental. The unit results below are from earlier builds of this version, each named with its package. The current source adds the LFO View fix (see the FAIL below): host test only, not tested on a unit yet.
+
 Host test (`test_macros.py`): opening and closing, choosing tracks and parameters, inverted tracks, both pages, range limits, a track without the effect, held scenes and trigs, restoring and rejecting the saved record.
 
 Emulator: Not tested.
@@ -24,7 +26,7 @@ Later builds the same night, same unit and base, no other module, driven over US
 - `e15befec` (the source with HINT_FOR at 36000 ticks, so the hint waits for a key): the hint showed after the start. The author then used the LEVEL click and the help by hand and liked it. The six-second hint itself: host test only.
 - A trial is not removed while the sequencer plays: STOP, then `recover`.
 
-Unit, 22 December 2026: same MKII, package `6badcd4f` (this source), beside 16 modules (Mini Verb, Tape Echo, Euclid, LOFI2, Resonator, Midiverb, Cassettebox, VCA160, Echo Hall, FM Synth, Temp Save, SEQ, LFO View, Slice Mem, Amiga and DRSYNTH, a private machine).
+Unit, 22 December 2026: same MKII, package `6badcd4f` (the source before the LFO View fix), beside 16 modules (Mini Verb, Tape Echo, Euclid, LOFI2, Resonator, Midiverb, Cassettebox, VCA160, Echo Hall, FM Synth, Temp Save, SEQ, LFO View, Slice Mem, Amiga and DRSYNTH, a private machine).
 
 On the flashed private base 0.8.702 (`8ffa5cdd`), ten minutes, stopped, by hand: opened four times, 0 skipped, rolled back cleanly.
 
@@ -44,7 +46,7 @@ One run each, about 5 to 9 s a row; 0 skipped and 0 late entries in all of them.
 - LEVEL pressed and turned: the track level went 110, 68, 110; the page stayed closed.
 - SEQ: LEVEL does not open Macros in its window; opening SEQ closes Macros.
 - 300 random keys, turns and pattern picks while playing: longest frame 119.1 %, 0 skipped, no crash or stall.
-- FAIL (minor): with LFO View ON (it starts OFF), UP or DOWN held with a knob while Macros is open changes that track's LFO speed or depth and Macros stays on the screen, so the change is not seen. LFO View takes the key first.
+- FAIL (minor): with LFO View ON (it starts OFF), UP or DOWN held with a knob while Macros is open changes that track's LFO speed or depth and Macros stays on the screen, so the change is not seen. LFO View takes the key first. Fixed in the source since: Macros closes when UP or DOWN goes down, whoever takes it, and at the first LFO change when LFO View was latched before. The fix ran in the host test only.
 
 A random test against the host model (not in the repository): about 590 million actions in six runs, no assertion failed.
 
