@@ -20,20 +20,20 @@ From the generated trial checkout, check the base with `python3 -B "$M/hybrid/ch
 
 The harness compiles `amiga.c` twice, once normally and once with `AMIGA_HYBRID_DSP`. It runs the ColdFire START and render callbacks and models the stock FLEX calls. The DSP56300 interpreter receives the entire track record each block. It gets no packet lengths from the host. The comparison ends before stock repitching. FLEX looping and reader counts are simplified, and PCH uses the test pitch in the model. The sounds are synthetic.
 
-All 27 scenarios ran for 6,000 blocks each. Every one of the 6,496,582 channel words matched, along with reader positions and START counts. The tests cover forward and reverse, changing controls and stretch modes, 16- and 24-bit sample pages, mono and stereo, both buffer banks, empty calls and up to three segments per packet. Register sentinels, adjacent voice state, other source signatures and packet boundaries are checked on each applicable path.
+All 27 scenarios ran for 6,000 blocks each, four times: a frame writes only the low 16 bits of a record word, so the DSP reads `$03` above them since stock's boot upload, and the runs use `$00`, `$03`, `$80` and a random byte there. Every one of the 25,986,328 channel words matched, along with reader positions and START counts. The first 0.3.2 build compared its tag with that byte in place, so with `$03` it returned before the mix. The tests cover forward and reverse, changing controls and stretch modes, 16- and 24-bit sample pages, mono and stereo, both buffer banks, empty calls and up to three segments per packet. Register sentinels, adjacent voice state, other source signatures and packet boundaries are checked on each applicable path.
 
 | Per 16 output samples | 0.3.0 ColdFire | Hybrid ColdFire | Saved | DSP mean | DSP peak |
 |---|---:|---:|---:|---:|---:|
-| Default | 1,006 | 676 | 32.8% | 749 | 757 |
-| SYNC at 115 BPM against 126 | 1,606 | 1,120 | 30.3% | 1,111 | 1,479 |
-| Pitch +12 | 2,279 | 1,225 | 46.2% | 1,940 | 2,663 |
-| LED | 2,585 | 676 | 73.8% | 2,154 | 2,321 |
-| Pitch +12, SRR 16 and LED | 5,343 | 1,225 | 77.1% | 7,757 | 8,559 |
-| Pitch +12, SPD 32, GRN 0, SRR 6 and LED | 5,494 | 1,276 | 76.8% | 7,537 | 8,357 |
+| Default | 1,006 | 676 | 32.8% | 781 | 789 |
+| SYNC at 115 BPM against 126 | 1,606 | 1,120 | 30.3% | 1,143 | 1,511 |
+| Pitch +12 | 2,279 | 1,225 | 46.2% | 1,972 | 2,695 |
+| LED | 2,585 | 676 | 73.8% | 2,189 | 2,389 |
+| Pitch +12, SRR 16 and LED | 5,343 | 1,225 | 77.1% | 7,856 | 8,686 |
+| Pitch +12, SPD 32, GRN 0, SRR 6 and LED | 5,494 | 1,276 | 76.8% | 7,635 | 8,461 |
 
 [Machine-readable results](results.json) give mean and peak instruction counts. The numbers include staging and publishing both commands under one lease. The interpreter models the two loader calls. It excludes the real lock cost, base dispatcher and stock routines. The two processors run separately. Their instruction counts cannot be added.
 
-The busiest measured block executed 8,662 DSP instructions. The private package reserves 768 executed instructions per sample before the loader applies its safety factor. The base keeps the normal CPU charge for a machine that still runs FLEX. The descriptor leaves the CPU price unset pending hardware measurements. The hardware test must establish actual timing and usable track count.
+The busiest block of these runs executed 8,826 DSP instructions, and a record filled to its end (36 stereo frames, all blended, LED on, the dearest SRR) 9,896, or 619 a sample. The private package reserves 768 executed instructions per sample before the loader applies its safety factor. The base keeps the normal CPU charge for a machine that still runs FLEX. The descriptor leaves the CPU price unset pending hardware measurements. The hardware test must establish actual timing and usable track count.
 
 ## Frame contract under test
 

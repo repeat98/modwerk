@@ -2,6 +2,8 @@
 ; X:r0 interleaved high,low halves, n7 source pairs. X:r6 8 command words.
 ; X:r7 per-voice state. The package initializes tables at X:3780..3830.
 ; Helpers use raw A1/B1 after masks and sign shifts to avoid stale extensions.
+; Packet words carry a stale top byte (dispatch.asm). High halves are signed:
+; ASL #8, A1, ASR #8 drops it. Low halves are masked where their value counts.
 entry:
     move x:(r6+2),a
     move #>$100,x0
@@ -92,11 +94,13 @@ postmix:
     beq masks
     move x:(r7+6),x0
     move x:(r7+8),a
-    cmp x0,a
+    eor x0,a
+    and #>$ffff,a
     bne masks
     move x:(r7+7),x0
     move x:(r7+9),a
-    cmp x0,a
+    eor x0,a
+    and #>$ffff,a
     bne masks
     move r0,r1
     move n7,b
@@ -104,10 +108,12 @@ postmix:
     move x:(r1)+,x0
     move x:(r1)+,y0
     move x:(r1)+,a
-    cmp x0,a
+    eor x0,a
+    and #>$ffff,a
     bne twosides
     move x:(r1)+,a
-    cmp y0,a
+    eor y0,a
+    and #>$ffff,a
     bne twosides
     nop
 sameend:
@@ -160,7 +166,7 @@ fastpath:
     move a1,a
     asr #8,a,a
     move x:(r1)+,b
-    tst b
+    and #>$ffff,b
     move #>1,x0
     beq exactlo
     add x0,a
@@ -219,7 +225,8 @@ stored:
     add x0,a
     move a1,x:(r7+2)
     move x:(r1+1),a
-    asr #4,a,a
+    and #>$ffff,a
+    lsr #4,a
     move x:(r7+3),x0
     add x0,a
     move a1,x:(r7+3)
@@ -231,7 +238,8 @@ stored:
     add x0,a
     move a1,x:(r7+4)
     move x:(r1+3),a
-    asr #4,a,a
+    and #>$ffff,a
+    lsr #4,a
     move x:(r7+5),x0
     add x0,a
     move a1,x:(r7+5)
@@ -469,7 +477,7 @@ reduce:
     asl #8,a,a
     move a1,a
     asr #8,a,a
-    tst b
+    and #>$ffff,b
     beq zerolow
     add #>1,a
 zerolow:

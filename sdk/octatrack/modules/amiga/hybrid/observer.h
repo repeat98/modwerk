@@ -9,7 +9,11 @@ struct Receiver {
     DSP core{mem,&px,&py};
     void set(u32 at,u32 v) {mem.set(MemArea_X,at,v&0xffffff);}
     u32 get(u32 at){return mem.get(MemArea_X,at);}
-    void pair(u32 at,u32 v){set(at,v>>16);set(at+1,v&65535);}
+    // The host port sends 16 bits a word. Bits 16-23 are its stale latch: $03 after stock's boot upload.
+    int top=0; // -1: random for every word
+    u32 seed=0x2545f491;
+    u32 latched(){return (top<0?random32(seed)&255:u32(top))<<16;}
+    void pair(u32 at,u32 v){set(at,latched()|v>>16);set(at+1,latched()|(v&65535));}
     explicit Receiver(const char* code) {
         auto bin=readfile(code);
         for(unsigned i=0;i<bin.size();i+=3)core.memWriteP(0x2000+i/3,bin[i]|bin[i+1]<<8|bin[i+2]<<16);
@@ -71,6 +75,38 @@ struct Receiver {
         }
         return core.getInstructionCounter()-t;
     }
+    // Equal held samples and equal input: the right channel takes the left one's filter, whatever it held.
+    void mono_after_stereo() {
+        Packet mono,blank;
+        mono.record.fill(0);
+        mono.count=8;mono.offset=0;
+        mono.record[0]=8;mono.record[1]=0x4d000000;
+        for(unsigned i=0;i<16;i++)mono.record[4+i]=(0x1000u*(1+i/2))<<16;
+        mono.record[76]=12u<<16|1;
+        for(unsigned i=6;i<10;i++)set(0x3700+48+i,latched()|(i%2?0x0055:0x1234));
+        set(0x3700+48+10,3000);set(0x3700+48+12,-3000);
+        blank.record=mono.record;
+        run(mono,blank,2);
+        for(unsigned i=0;i<8;i++)check(mono.audio[2*i]==mono.audio[2*i+1],"mono input kept two filters");
+    }
+    // The payload's 36 stereo frames, all blended, with LED on, at every SRR. hook_engines.py declares 768 a sample.
+    void fullest() {
+        u32 most=0;
+        for(unsigned srr=0;srr<128;srr++) {
+            reset();
+            for(unsigned b=0;b<4;b++) {
+                Packet p,blank;
+                p.record.fill(0);p.count=36;
+                p.record[0]=36;p.record[1]=0x4d000000;
+                for(unsigned i=0;i<72;i++)p.record[4+i]=(0x9000u+97*(i/2))<<16|i/2*31;
+                p.record[76]=4u<<16|1;p.record[77]=srr<<16|36;p.record[78]=0x1234;p.record[79]=0x0321;
+                blank.record=p.record;
+                most=std::max(most,run(p,blank,2));
+            }
+        }
+        fprintf(stderr,"fullest record: %u DSP instructions, %.0f a sample\n",most,std::ceil(most/16.));
+        check(most<=768*16,"a full record costs more than the package declares");
+    }
     void foreign_records() {
         Packet blank,other;
         for(u32 ring:{0u,0x909u,0x1234u,0x4effu,0x4e01u,0x4d00u}){
@@ -79,6 +115,11 @@ struct Receiver {
             if(ring==0x4d00u) {other.record[0]=255;other.record[77]=0;}
             run(blank,other,2);
         }
+        // $4e: only packet two is ours. Packet one keeps its PCM even with a valid command behind it.
+        other.record.fill(0x07abf101);
+        other.record[0]=4;other.record[1]=0x4e000000;
+        other.record[76]=4u<<16|1;other.record[77]=5u<<16;
+        run(blank,other,2);
     }
 };
 static std::vector<Packet> simulate(char** args,Case c,int frames) {
@@ -89,8 +130,9 @@ int main(int argc,char** argv){
     check(argc==11,"two images with symbols, DSP blob and block count");
     int frames=std::atoi(argv[10]);
     auto dsp=std::make_unique<Receiver>(argv[9]);
-    dsp->reset();
-    dsp->foreign_records();
+    const int tops[]={0,3,0x80,-1};
+    for(int top:tops){dsp->top=top;dsp->reset();dsp->foreign_records();dsp->reset();dsp->mono_after_stereo();}
+    dsp->fullest();
     std::make_unique<Cpu>(argv+5,Case{"refusal"})->refusals();
     std::vector<Case> tests={
         {"neutral",0,126,64,64,12},{"default"},{"sync",0,115},
@@ -116,6 +158,8 @@ int main(int argc,char** argv){
     for(Case c:tests){
         auto old=simulate(argv+1,c,frames);
         auto trial=simulate(argv+5,c,frames);
+        for(int top:tops) {
+        dsp->top=top;
         dsp->reset();
         unsigned long long dspCost=0;
         u32 peakDsp=0;
@@ -140,8 +184,9 @@ int main(int argc,char** argv){
             o+=a.cost;n+=b.cost;lo+=a.lineCount;ln+=b.lineCount;
         }
         auto mean=[frames](auto v){return (v+frames/2)/frames;};
-        printf("%s{\"case\":\"%s\",\"current\":%llu,\"candidate\":%llu,\"peak_current\":%u,\"peak_candidate\":%u,\"lines_current\":%llu,\"lines_candidate\":%llu,\"source_frames\":%u,\"mismatch\":%u,\"starts\":%u,\"dsp\":%llu,\"peak_dsp\":%u,\"rms_error\":%.10g,\"peak_error\":%.10g}\n",comma?",":"",c.name,mean(o),mean(n),peakO,peakN,mean(lo),mean(ln),samples,mis,old.back().starts,mean(dspCost),peakDsp,std::sqrt(squared/std::max(1u,2*samples)),maxerr);
+        printf("%s{\"case\":\"%s\",\"top\":%d,\"current\":%llu,\"candidate\":%llu,\"peak_current\":%u,\"peak_candidate\":%u,\"lines_current\":%llu,\"lines_candidate\":%llu,\"source_frames\":%u,\"mismatch\":%u,\"starts\":%u,\"dsp\":%llu,\"peak_dsp\":%u,\"rms_error\":%.10g,\"peak_error\":%.10g}\n",comma?",":"",c.name,top,mean(o),mean(n),peakO,peakN,mean(lo),mean(ln),samples,mis,old.back().starts,mean(dspCost),peakDsp,std::sqrt(squared/std::max(1u,2*samples)),maxerr);
         fflush(stdout);comma=true;
+        }
     }
     puts("]");
 }

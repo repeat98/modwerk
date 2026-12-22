@@ -162,7 +162,7 @@
   "sdk/machines/octatrack/module-adapters/analog-bd-parts/analog_bd_part_restore.c": "e2b354f38b51f8dd7e84f9b0ecdd9cfddc3fd0bcf17e76608b3383bbfe0f7021",
   "sdk/machines/octatrack/module-adapters/analog-bd-parts/analog_bd_part_restore.h": "a17a708e2fdc7449842163deaccff4026119f1f5d5a9b594aaf520c121d79131",
   "sdk/machines/octatrack/module-adapters/base_usb_functions.py": "1dd6ed8a03574fe6727352e67c710210dc560a6ab53d9366ed167aea77b1d2e2",
-  "sdk/machines/octatrack/module-adapters/controller-policies.json": "3a86737c3e2657fa7f8b071a6fea891e524d3cfc495ad69683410654fc62e3e8",
+  "sdk/machines/octatrack/module-adapters/controller-policies.json": "ad976a36901ba9531ba56ec76895629fd8952e009ca417efb8755fb4855ccda3",
   "sdk/machines/octatrack/module-adapters/controller-policy/controller_association.c": "46d9dbd5253fb89902b6e1e188677a621f2e79d1cadfaddce675d4abe98817e0",
   "sdk/machines/octatrack/module-adapters/controller-policy/controller_association.h": "29af6b27078afcb22caf6b18aef53ff25c8f2d0f6705d01ba0e312af03c9f0fd",
   "sdk/machines/octatrack/module-adapters/controller-policy/controller_board.c": "c237b0ee32b4198057e97fca540889eacabf0fcab5b665149f8e9bfee56f46f1",
