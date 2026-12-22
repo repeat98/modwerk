@@ -197,7 +197,7 @@ int modwerk_status_pick_busy(unsigned slot, unsigned machine, const char *label,
     mw_cpu_refusals = mw_cpu_refusals + 1u, ++hot_boxes, hot_box_track = slot, hot_box_cpu = cpu_now, hot_box_add = add, hot_box_gone = gone; return 1;
 }
 /* The site's measured costs: module 'L' (LIGHT) one track 2 % of a frame, 1 % to wake, while costs_listed. */
-static int costs_listed;
+static int costs_listed; static uint32_t light_wake = 10u;
 static int vector_listed; /* and VECTOR (signature S2, module 'S') measured at 0.2 % of a frame */
 static int prices_listed; /* and CHEAP's measured price, 17 % (frame-costs.json `price`, under PRICE_BIT) */
 static int paused_listed; /* and what LIGHT costs playing silent, 1.2 % (frame-costs.json `paused`, under PAUSED_BIT) */
@@ -207,7 +207,7 @@ int modwerk_status_module_cost(uint32_t module, uint32_t *use, uint32_t *wake)
     if (paused_listed && module == ('L' ^ 0x40000000u)) { *use = 12u, *wake = 0; return 1; }
     if (vector_listed && module == 'S') { *use = 2u, *wake = 0; return 1; } /* VECTOR's 0.2 % */
     if (!costs_listed || module != 'L') return 0;
-    *use = 20u, *wake = 10u;
+    *use = 20u, *wake = light_wake;
     return 1;
 }
 uint32_t modwerk_status_module_rest(uint32_t module) { return costs_listed && module == 'L' ? 15u : 0u; } /* 1.5 % at rest */
@@ -623,9 +623,12 @@ static void check_cpu_budget(void)
       uint32_t modwerk_machine_frame_booked(unsigned skip, uint32_t net);
       CHECK(modwerk_machine_frame_booked(8, 0) == 50u && modwerk_machine_frame_booked(7, 0) == 30u && modwerk_machine_frame_booked(6, 0) == 30u);
       CHECK(modwerk_machine_frame_booked(8, 25u) == 25u);                        /* the first less a sample's share, a further one whole */
-      /* A track playing silent (hushed) is booked at what it costs silent where the site measured it, else whole. */
+      /* A track playing silent (hushed) is booked at what it costs silent where the site measured it, else at 5.4 (whole when it
+       * costs less): with nothing to save the brake left Analog BD and CX OSC playing at 137 %. */
       uint32_t modwerk_machine_frame_booked_but(unsigned silent, uint32_t net);
-      CHECK(modwerk_machine_frame_booked_but(1u << 6, 0) == 50u);                 /* not measured: whole, as before 0.8.5 */
+      CHECK(modwerk_machine_frame_booked_but(1u << 6, 0) == 50u);                 /* not measured, and under 5.4 */
+      light_wake = 90u; /* LIGHT's first now 11: the first silent one is 5.4, a further one its 2 */
+      CHECK(modwerk_machine_frame_booked_but(1u << 6, 0) == 54u + 20u && modwerk_machine_frame_booked_but(3u << 6, 0) == 74u); light_wake = 10u;
       paused_listed = 1;
       CHECK(modwerk_machine_frame_booked_but(1u << 6, 0) == 32u && modwerk_machine_frame_booked_but(1u << 7, 0) == 42u); /* 12 for the silent one */
       CHECK(modwerk_machine_frame_booked_but(0, 0) == 50u && modwerk_machine_frame_booked(8, 0) == 50u);
@@ -820,6 +823,12 @@ static void check_busiest_step(void)
     for (unsigned t = 0; t < 5u; ++t) base[PATTERN_TRACK * t + 7u] |= 1u;                      /* pattern 1, step 1 */
     for (unsigned t = 0; t < 8u; ++t) base[PATTERN_STRIDE + PATTERN_TRACK * t + 7u] |= (uint8_t)(1u << t); /* pattern 2: Tn on step n */
     CHECK(modwerk_machine_pattern_trigs(most, tracks, id) == 1u && most[0] == 5u && tracks[0] == 5u);
+    /* Trig conditions: T4's and T5's step 1 are fills (word at step * 2, bits 0-6), and T1's step 2, which has no trig. */
+    { uint8_t firm, on; base[PATTERN_TRACK * 3u + TRIG_WORDS + 1u] = 1u, base[PATTERN_TRACK * 4u + TRIG_WORDS + 1u] = 0x81u, base[TRIG_WORDS + 3u] = 1u;
+      modwerk_machine_firm_trigs(&firm, &on); CHECK(firm == 3u && on == 3u);
+      base[PATTERN_TRACK * 3u + TRIG_WORDS + 1u] = base[PATTERN_TRACK * 4u + TRIG_WORDS + 1u] = 0x80u, base[TRIG_WORDS + 3u] = 0; /* no condition */
+      modwerk_machine_firm_trigs(&firm, &on); CHECK(firm == 5u && on == 5u);
+      base[PATTERN_TRACK * 3u + TRIG_WORDS + 1u] = base[PATTERN_TRACK * 4u + TRIG_WORDS + 1u] = 0; }
     playing[8] = 1u;                                                                             /* C02 queued */
     CHECK(modwerk_machine_pattern_trigs(most, tracks, id) == 2u && most[0] == 5u && most[1] == 1u && tracks[1] == 8u && id[0] == 32u && id[1] == 33u);
     CHECK(modwerk_machine_trigging() == 0x1fu);                                                   /* C01: T1-T5 trig */
@@ -859,7 +868,7 @@ static void check_busiest_step(void)
  * that plays with its own, whichever of the pattern and the Part in use changes first. */
 static void check_brake_patterns(void)
 {
-    uint8_t *base = (uint8_t *)AT(U32(BANK)), most[2], tracks[2]; uint16_t id[2]; const volatile uint8_t *part[2];
+    uint8_t *base = (uint8_t *)AT(U32(BANK)), most[2], tracks[2], own[2]; uint16_t id[2]; const volatile uint8_t *part[2];
     uint8_t *far = bank_d;
     const void *one[] = {&A}; uint8_t mt[8]; uint32_t mc[8], ms[8]; const char *ml[8];
     clear_sigs(), rows(one, 1, 0, 0), misc[0x0f] = 0;                    /* Part 1 in use, nothing on it */
@@ -868,26 +877,26 @@ static void check_brake_patterns(void)
     far[PATTERN_STRIDE * 4u + PATTERN_PART] = 1u;                        /* D05 plays Part 2 */
     for (unsigned t = 0; t < 8u; ++t) far[PATTERN_STRIDE * 4u + PATTERN_TRACK * t + 7u] = 1u;
     playing[5] = playing[7] = 2u, playing[6] = playing[8] = 0;           /* C01, nothing queued */
-    CHECK(modwerk_machine_brake_patterns(most, tracks, id, part) == 1u && id[0] == 32u && !part[0] && !most[0]);
+    CHECK(modwerk_machine_brake_patterns(most, tracks, id, part, own) == 1u && id[0] == 32u && !part[0] && !most[0]);
     playing[7] = 3u, playing[8] = 4u;                                    /* D05 queued: another bank, another Part */
-    CHECK(modwerk_machine_brake_patterns(most, tracks, id, part) == 2u && id[1] == 52u && most[1] == 8u && part[1] == AT(0x46800000u + PART_OFF + PART_STRIDE));
+    CHECK(modwerk_machine_brake_patterns(most, tracks, id, part, own) == 2u && id[1] == 52u && most[1] == 8u && part[1] == AT(0x46800000u + PART_OFF + PART_STRIDE) && !own[0] && own[1] == 1u);
     CHECK(modwerk_machine_part_machines(part[1], mt, mc, ms, ml, 0) == 1u && mt[0] == (1u << 2 | 1u << 4));
     CHECK(!modwerk_machine_part_machines(0, mt, mc, ms, ml, 0));         /* the Part in use has none */
     CHECK(modwerk_machine_pattern_trigs(most, tracks, id) == 1u);        /* a pick is still judged by this bank only */
     /* A pattern queued in this bank with another Part, then with the one in use. */
     playing[7] = 2u, playing[8] = 1u, base[PATTERN_STRIDE + PATTERN_PART] = 2u;
-    CHECK(modwerk_machine_brake_patterns(most, tracks, id, part) == 2u && id[1] == 33u && part[1] == AT(0x46000000u + PART_OFF + 2u * PART_STRIDE));
+    CHECK(modwerk_machine_brake_patterns(most, tracks, id, part, own) == 2u && id[1] == 33u && part[1] == AT(0x46000000u + PART_OFF + 2u * PART_STRIDE) && own[1] == 2u);
     base[PATTERN_STRIDE + PATTERN_PART] = 0;
-    CHECK(modwerk_machine_brake_patterns(most, tracks, id, part) == 2u && !part[1]);
-    playing[8] = 40u; CHECK(modwerk_machine_brake_patterns(most, tracks, id, part) == 1u); /* no pattern */
+    CHECK(modwerk_machine_brake_patterns(most, tracks, id, part, own) == 2u && !part[1]);
+    playing[8] = 40u; CHECK(modwerk_machine_brake_patterns(most, tracks, id, part, own) == 1u); /* no pattern */
     /* The switch: the pattern's byte moves, the Part in use and the bank not yet. Judged by its own until they do. */
     playing[5] = playing[7] = 3u, playing[6] = playing[8] = 4u;
-    CHECK(modwerk_machine_brake_patterns(most, tracks, id, part) == 1u && id[0] == 52u && most[0] == 8u && part[0] == AT(0x46800000u + PART_OFF + PART_STRIDE));
+    CHECK(modwerk_machine_brake_patterns(most, tracks, id, part, own) == 1u && id[0] == 52u && most[0] == 8u && part[0] == AT(0x46800000u + PART_OFF + PART_STRIDE) && own[0] == 1u);
     put_u32(BANK, 0x46800000u), misc[0x0f] = 1;                          /* they have: the Part in use */
-    CHECK(modwerk_machine_brake_patterns(most, tracks, id, part) == 1u && !part[0] && most[0] == 8u);
+    CHECK(modwerk_machine_brake_patterns(most, tracks, id, part, own) == 1u && !part[0] && most[0] == 8u);
     misc[0x0f] = 3;                                                      /* a Part chosen by hand later is the one judged */
-    for (unsigned k = 0; k < PART_SETTLE; ++k) modwerk_machine_brake_patterns(most, tracks, id, part);
-    CHECK(modwerk_machine_brake_patterns(most, tracks, id, part) == 1u && !part[0]);
+    for (unsigned k = 0; k < PART_SETTLE; ++k) modwerk_machine_brake_patterns(most, tracks, id, part, own);
+    CHECK(modwerk_machine_brake_patterns(most, tracks, id, part, own) == 1u && !part[0]);
     put_u32(BANK, 0x46000000u), misc[0x0f] = 0, memset(playing, 0, sizeof playing), memset(bank_d, 0, sizeof bank_d), clear_sigs(), rows(0, 0, 0, 0);
 }
 /* The tracks that trig with no sample to play: an empty slot, unless a step locks a sample; a module's machine; never THRU,

@@ -266,6 +266,7 @@ static int elsewhere(const Part *part, unsigned track, const Machine *who)
  * switch to a busier one is the guard's, the ceiling's and the late-entry wait's. Their count, or 0 without a bank. */
 #define PATTERN_STRIDE 0x8ed8u
 #define PATTERN_TRACK 0x91au
+#define TRIG_WORDS 0x89au
 #define PLAYING 0x800065bdu /* current bank and pattern, then the queued bank and pattern (OCTATRACK_DRIVING.md) */
 unsigned modwerk_machine_pattern(void) /* status.c: the pattern that plays, bank × 16 + pattern; 0xffff without a bank */
 {
@@ -287,7 +288,8 @@ unsigned modwerk_machine_trigging(void)
         for (unsigned b = 0; b < 8u; ++b) if (pattern[PATTERN_TRACK * t + b]) { mask |= 1u << t; break; }
     return mask;
 }
-static void pattern_counts(uint32_t bank, unsigned p, uint8_t *most, uint8_t *tracks)
+/* `firm`: only the trigs without a condition (a fill, a chance, 1:2), which play on every pass. */
+static void pattern_counts(uint32_t bank, unsigned p, uint8_t *most, uint8_t *tracks, int firm)
 {
     if (p > 15u) { *most = *tracks = 8u; return; } /* not a pattern of the bank: the safe side */
     const volatile uint8_t *pattern = AT(bank + PATTERN_STRIDE * p);
@@ -301,6 +303,8 @@ static void pattern_counts(uint32_t bank, unsigned p, uint8_t *most, uint8_t *tr
         const volatile uint8_t *m = pattern + PATTERN_TRACK * t;
         uint32_t w[2] = {(uint32_t)m[4] << 24 | (uint32_t)m[5] << 16 | (uint32_t)m[6] << 8 | m[7],
                          (uint32_t)m[0] << 24 | (uint32_t)m[1] << 16 | (uint32_t)m[2] << 8 | m[3]};
+        for (unsigned s = 0; firm && s < 64u; ++s) /* the step's trig word, its condition in bits 0-6 (Quick Fill) */
+            if (w[s >> 5] >> (s & 31u) & 1u && m[TRIG_WORDS + 2u * s + 1u] & 0x7fu) w[s >> 5] &= ~(1u << (s & 31u));
         if (w[0] | w[1]) any |= 1u << t;
         for (unsigned h = 0; h < 2u; ++h)
             for (uint32_t x = w[h], b = 0; b < 4u && x; ++b) { uint32_t carry = plane[h][b] & x; plane[h][b] ^= x; x = carry; }
@@ -318,29 +322,35 @@ unsigned modwerk_machine_pattern_trigs(uint8_t most[2], uint8_t tracks[2], uint1
 {
     if (!valid_bank()) return 0;
     unsigned at[2] = {U8(PLAYING + 1u), U8(PLAYING + 3u)}, n = U8(PLAYING + 2u) == U8(PLAYING) && at[1] != at[0] ? 2u : 1u;
-    for (unsigned i = 0; i < n; ++i) pattern_counts(U32(BANK), at[i], &most[i], &tracks[i]);
+    for (unsigned i = 0; i < n; ++i) pattern_counts(U32(BANK), at[i], &most[i], &tracks[i], 0);
     id[0] = (uint16_t)(U8(PLAYING) * 16u + at[0]), id[1] = (uint16_t)(U8(PLAYING) * 16u + at[1]);
     return n;
 }
-/* The same for status.c's predicted brake, with the Part each will play (0: the one in use): the queued pattern in any
+/* status.c: the pattern that plays, by its unconditional trigs. Twice a second: it reads each trig's word. */
+void modwerk_machine_firm_trigs(uint8_t *most, uint8_t *tracks)
+{
+    if (!valid_bank()) { *most = *tracks = 0; return; }
+    pattern_counts(U32(BANK), U8(PLAYING + 1u), most, tracks, 1);
+}
+/* The same for status.c's predicted brake, with the Part each will play (0: the one in use) and its `index`: the queued pattern in any
  * bank with its own Part, or a Part or bank change starts at the old Part's figure (two Amigas on a busy pattern's first
  * step: 126.8 %). The pattern and the Part in use may not change in one tick, so for PART_SETTLE ticks after a switch
  * the pattern that plays is judged by its own Part too. */
 #define PATTERN_PART 0x8e57u /* a pattern's Part, 0-3 (build_core.py's parts()) */
 #define PART_SETTLE 8u
-unsigned modwerk_machine_brake_patterns(uint8_t most[2], uint8_t tracks[2], uint16_t id[2], const volatile uint8_t *part[2])
+unsigned modwerk_machine_brake_patterns(uint8_t most[2], uint8_t tracks[2], uint16_t id[2], const volatile uint8_t *part[2], uint8_t index[2])
 {
     static uint16_t seen = 0xffffu; static uint8_t settle;
     if (!valid_bank()) return 0;
     for (unsigned i = 0; i < 2u; ++i) {
         unsigned b = U8(PLAYING + 2u * i), p = U8(PLAYING + 2u * i + 1u);
         if (i && ((b << 4 | p) == id[0] || b > 15u || p > 15u)) return 1; /* nothing queued */
-        id[i] = (uint16_t)(b << 4 | p), part[i] = 0;
+        id[i] = (uint16_t)(b << 4 | p), part[i] = 0, index[i] = (uint8_t)modwerk_machine_part_index();
         if (!i) { if (id[0] != seen) seen = id[0], settle = PART_SETTLE; else if (settle) --settle; }
         uint32_t bank = b < 16u && p < 16u && (i || settle) ? MW_BANK_AT(b) : U32(BANK);
-        pattern_counts(bank, p, &most[i], &tracks[i]);
+        pattern_counts(bank, p, &most[i], &tracks[i], 0);
         unsigned own = p < 16u ? AT(bank + PATTERN_STRIDE * p)[PATTERN_PART] : 4u;
-        if (own < 4u && (i || settle) && AT(bank + PART_OFF + own * PART_STRIDE) != current_part()) part[i] = AT(bank + PART_OFF + own * PART_STRIDE);
+        if (own < 4u && (i || settle) && AT(bank + PART_OFF + own * PART_STRIDE) != current_part()) part[i] = AT(bank + PART_OFF + own * PART_STRIDE), index[i] = (uint8_t)own;
     }
     return 2;
 }
@@ -379,15 +389,15 @@ unsigned modwerk_machine_unsounding(void)
  * hooks, note starts and frame work run on, only its render is stock's. The site measured it for the heavy machines
  * (frame-costs-base.json's `paused`, under the module id with PAUSED_BIT set): on the owner's MKII (29 November 2026,
  * a medium-heavy pattern, longest frame against STATIC on the same trigging track) FM Synth 0.1.5 20.0, POLY8 0.3.3
- * 10.2, Amiga 5.4, Grain 4.7, UNGEMACH 4.6, SYNTIZ 2.2 of a frame in percent. A machine the table does not list keeps
- * its whole `cost`, as bases before 0.8.5 netted it. */
+ * 10.2, Amiga 5.4, Grain 4.7, UNGEMACH 4.6, SYNTIZ 2.2 of a frame in percent. A machine the table does not list is taken
+ * at UNREAD_PAUSED: at its whole cost the brake saw nothing to save and left Analog BD and CX OSC playing at 137 %. */
+#define UNREAD_PAUSED 54u /* Amiga's; read the machine's own (frame-costs-base.json) */
 #define PAUSED_BIT 0x40000000u
 static uint32_t paused_cost(const Machine *who, uint32_t cost)
 {
     struct runtime_owner o; uint32_t use, unused;
-    if (modwerk_runtime_owner_at((uintptr_t)who, &o) == 1 && modwerk_status_module_cost(o.module ^ PAUSED_BIT, &use, &unused))
-        return use < cost ? use : cost;
-    return cost;
+    if (modwerk_runtime_owner_at((uintptr_t)who, &o) != 1 || !modwerk_status_module_cost(o.module ^ PAUSED_BIT, &use, &unused)) use = UNREAD_PAUSED;
+    return use < cost ? use : cost;
 }
 static uint32_t booked(unsigned skip, unsigned silent, uint32_t net)
 {
