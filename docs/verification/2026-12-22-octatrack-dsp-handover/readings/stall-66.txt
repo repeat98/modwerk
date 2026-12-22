@@ -1,5 +1,6 @@
 22 Dec 2026, 22:29. MKII, twin dd9e97b7 (0.8.11 fixes only), no module but USB Audio 0.4.3 in a timed test. Pattern C04: eight STATIC tracks,
 trigs 1 5 9 13 with pitch and rate locks, LFOs on T1-T4, computer recording MAIN. Stall 66 about 25 s into playing.
-Frame trace: 554 us gap (held entry, 200 us late), 534 us gap (second held entry: #3157 gives the frame up), 364, 359, stop.
+Frame trace: 554 us gap (held entry, 200 us late), 534 us gap, 364, 359, stop.
+The base's lateness record (mw_late_ring): 0 0 0.1 0 98.5 0 0.9 0 us. One held entry; #3157's second-hold path did not run.
 0.8.10 twin 3351c9f0, same scene: 40 s, 5 holds, no stall. The RAM boot tried afterwards staged fine but the unit never came back on USB.
 Stall 65 (15:xx, twin 6ebe4236, Analog BD 0.1.8): all 128 gaps on time, so not explained by this.

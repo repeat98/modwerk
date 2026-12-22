@@ -35,7 +35,9 @@ Twin `dd9e97b7`, RAM only. Its release build is `e113e4aa`. The comparison is a 
 | The same while a computer records MAIN | **fail: DSP stall 66 after about 25 s.** 0.8.10 played 40 s with 5 held frames and no stall |
 | PLAY while files load, slide trigs, paste and undo, Sidechain Compressor beside Mini Verb 0.3.1, the release image | not run: the unit was off USB |
 
-**The suspect is [#3157](https://github.com/repeat98/modwerk/pull/3157).** Its new rule gives a frame up when a second frame in a row is late. The trace shows that rule firing three frames before the stop (gaps 554, 534, 364, 359 µs). One stall is a suspicion, not proof. A build without it and an A/B test are being prepared.
+**The cause of stall 66 is open.** Three frames before the stop, one frame entered 98.5 µs late and was held to 190 µs. 0.8.10 has the same hold. At first the gaps (554, 534, 364, 359 µs) looked like the new rule in [#3157](https://github.com/repeat98/modwerk/pull/3157), which gives a frame up when a second one in a row is late. The base's own lateness record in the saved memory shows that rule did not run: the next entry was on time. So **0.8.10 may be able to stall this way too**. Its 40 s and 5 held frames without a stall are too few to tell.
+
+#3157 has never been shown to be safe on a unit, so a build without it is being prepared beside the one with it. The test that forces late frames covers one late entry as well as two.
 
 Stall 65, in the afternoon with Analog BD 0.1.8, does not fit: its last 128 frames were all on time. Its cause is unknown. Every base built that day contains #3157.
 
@@ -57,8 +59,8 @@ The base's check around each DSP write (Begin and End) took about 3,400 instruct
 ## Next, in this order
 
 1. Power cycle, then read the inventory.
-2. Run the A/B test for #3157. If only the build with it stalls, release 0.8.11 without it after the rows marked "not run" above.
-3. Look for stall 65 on the build without #3157, last in a session: a stall needs a power cycle.
+2. Run the forced late-frame test on 0.8.10 and on both 0.8.11 builds. If one held frame can stall 0.8.10 too, fix the hold in the base first. If only #3157 stalls, leave it out. Then run the rows marked "not run" above before a release.
+3. Look for stall 65, last in a session: a stall needs a power cycle.
 4. Measure the machines again with the leaner check. Release one only if it costs less than the live version.
 5. Try the admission build at its limits, then list which effects gain or lose tracks before release.
 
