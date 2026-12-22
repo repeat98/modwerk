@@ -23,9 +23,19 @@ int modwerk_dsp_keybus_fits(void); /* dsp.c: the bank still fits with what Sidec
 extern volatile uint8_t modwerk_sidechain_unpriced; /* controller_board.c: the bank leaves its load no room */
 enum { SIDECHAIN = MW_DSP_INDEX(MW_DSP_SIDECHAIN), KEYBUS = MW_DSP_INDEX(MW_DSP_KEYBUS) };
 
-int mw_project_sidechain_used(unsigned compressor)
+/* dsp.c, a claim: a machine's voice the Part names fits only without Sidechain. Off until that claim is through, eight
+ * ticks after the last one asked; 0 after ten seconds of asking (an engine that cannot be let go), and the box says so. */
+static unsigned way, asked;
+int mw_project_sidechain_way(void)
 {
-    return !hold && modwerk_dsp_bank_names(compressor);
+    if (asked >= 600u) return 0;
+    ++asked, way = 8u;
+    return 1;
+}
+int mw_project_sidechain_used(unsigned compressor) /* once a tick */
+{
+    if (way) --way; else asked = 0;
+    return !hold && !way && modwerk_dsp_bank_names(compressor);
 }
 
 /* The FX code lives below the lowest engine on a core. Keep the key bus if another reader needs it. */

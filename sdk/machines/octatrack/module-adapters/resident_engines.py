@@ -480,6 +480,23 @@ int modwerk_dsp_keybus_charge(int on)
         }
     return 1;
 }
+/* A voice the Part names already does not fit core c by `more`. 1: it would with stock's COMPRESSOR and without the tap,
+ * so Sidechain goes off first (project_fx.c), and the claim, asked again every tick, waits meanwhile (RUNTIME_BUSY, no
+ * box). Any bank, Part or project change comes by here: after a bank that had Sidechain on, a saved machine stayed silent
+ * for as long as its bank played. Machine lock held. */
+extern uint8_t modwerk_sidechain_priced, modwerk_keybus_readers; /* controller_board.c: a keyed COMPRESSOR's extra cycles, 0 none */
+int mw_project_sidechain_way(void);
+extern struct dl_package dl_catalog[MODWERK_FX_IDS];
+static int sidechain_way(unsigned c, uint32_t more)
+{
+    unsigned k = keybus_at(c, KEYBUS_MODULE);
+    uint32_t tap = k < SOURCE_ENGINES && !modwerk_keybus_readers ? source_engine[c][k].cycles : 0u, keyed = modwerk_sidechain_priced;
+    if (!tap && !keyed) return 0;
+    dl_catalog[24].cycles -= keyed;
+    int fits = voice_slots(c) + modwerk_dsp_source_charge(c) + more - tap <= loaded_room[c];
+    dl_catalog[24].cycles += keyed;
+    return fits && mw_project_sidechain_way();
+}
 '''
 
 
@@ -542,6 +559,12 @@ def dsp(text):
     # The key bus's tap (controller_board.c holds it): a per-core price, charged as a source engine is.
     text = _change(text, '/* A module id with no module: the null stub runs there, free on both slots. */\n',
                    KEYBUS_CHARGE + '/* A module id with no module: the null stub runs there, free on both slots. */\n', 'dsp key bus price')
+    # A saved machine's voice comes before Sidechain, wherever it is claimed.
+    text = _change(text, 'static int source_claim(unsigned track, uint32_t module,', 'static int sidechain_way(unsigned c, uint32_t more);\n'
+                   'static int source_claim(unsigned track, uint32_t module,', 'dsp Sidechain way declaration')
+    text = _change(text, '        uint32_t booked = slot_booking(c) + modwerk_dsp_source_charge(c);\n        refused_core = c',
+                   '        if (!pick && sidechain_way(c, total - before)) return RUNTIME_BUSY;\n'
+                   '        uint32_t booked = slot_booking(c) + modwerk_dsp_source_charge(c);\n        refused_core = c', 'dsp Sidechain way')
     # An evacuation (resident_engines.c) waits as compaction does: no self-test, no rebind, no pick waiting.
     return _change(text, 'static void compact_tick(void)\n',
                    '/* Resident engines on demand: code may move for an engine now (resident_engines.c adds the transport\n'

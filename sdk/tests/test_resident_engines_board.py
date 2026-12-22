@@ -228,6 +228,7 @@ unsigned test_words(unsigned p);
 void test_set_cycles(unsigned p, unsigned n);
 unsigned test_cycles(unsigned p);
 extern volatile uint8_t modwerk_sidechain_unpriced;
+extern uint8_t modwerk_sidechain_priced; int mw_project_sidechain_way(void);
 uint32_t modwerk_controller_keybus_pending(unsigned c, const uint8_t ids[16]);
 unsigned test_phase(void);
 uint32_t test_trims(void);
@@ -1467,6 +1468,22 @@ int main(int argc, char **argv)
         kb_keyed_fits = 1;
         run(300);
         assert(dsp_mask[0] == 9 && dsp_mask[1] == 9 && test_cycles(24u) == 188u);
+        /* A saved machine's voice fits only without it, whatever plays (dsp.c asks while the claim is refused): Sidechain goes
+         * off and its price with it, and comes back once nothing asks and it fits. An engine that never goes is given up on. */
+        unsigned asked = 0;
+        while (test_cycles(24u) == 188u && asked < 600u) { assert(mw_project_sidechain_way()); run(1); ++asked; }
+        assert(asked < 100u && !(dsp_mask[0] & 1) && !(dsp_mask[1] & 1) && !modwerk_sidechain_priced);
+        kb_keyed_fits = 0;
+        run(300);
+        assert(modwerk_sidechain_unpriced && test_cycles(24u) == 109u);
+        kb_keyed_fits = 1;
+        run(300);
+        assert(dsp_mask[0] == 9 && dsp_mask[1] == 9 && test_cycles(24u) == 188u);
+        for (asked = 0; mw_project_sidechain_way(); ++asked) assert(asked < 600u);
+        assert(asked == 600u);
+        run(300);
+        assert(dsp_mask[0] == 9 && dsp_mask[1] == 9 && test_cycles(24u) == 188u && mw_project_sidechain_way());
+        run(300);
         remove_module(SC);
         run(20);
         assert(test_cycles(24u) == 109u);

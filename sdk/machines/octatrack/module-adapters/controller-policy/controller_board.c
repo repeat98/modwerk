@@ -104,7 +104,7 @@ static uint8_t kb_priced;      /* the tap's price is charged on both cores (dsp.
  * evidence/cpu-price.json, MKII, 21 November 2026), less the tap. */
 #define SIDECHAIN_KEYED 79u
 extern struct dl_package dl_catalog[DL_PACKAGES];
-uint8_t modwerk_sidechain_priced; /* the tap's and every COMPRESSOR booked keyed */
+uint8_t modwerk_sidechain_priced; /* the tap's and every COMPRESSOR booked keyed: SIDECHAIN_KEYED, else 0 */
 volatile uint8_t modwerk_sidechain_unpriced; /* used, but the bank leaves its load no room: stock's COMPRESSOR plays (project_fx.c) */
 #endif
 static const uint32_t kb_zeros[MW_CONTROLLER_RESET_CHUNK]; /* the key bus's, Sidechain's and Matrix's reset words */
@@ -682,7 +682,7 @@ static void keybus_tick(void)
     uint32_t *compressor = &dl_catalog[COMPRESSOR].cycles;
     if (!stock_compressor) stock_compressor = *compressor;
     if (!sidechain) modwerk_sidechain_priced = 0;
-    else if (!modwerk_sidechain_priced) *compressor = stock_compressor + SIDECHAIN_KEYED, modwerk_sidechain_priced = (uint8_t)modwerk_dsp_keybus_charge(1), kb_priced |= modwerk_sidechain_priced;
+    else if (!modwerk_sidechain_priced) *compressor = stock_compressor + SIDECHAIN_KEYED, modwerk_sidechain_priced = modwerk_dsp_keybus_charge(1) ? kb_priced = 1, SIDECHAIN_KEYED : 0u;
     if (!modwerk_sidechain_priced) *compressor = stock_compressor;
     kb_wanted = (uint8_t)(modwerk_sidechain_priced || modwerk_keybus_readers);
     mw_engines_want(engine_features() | sidechain | (kb_wanted ? KEYBUS : 0u));
