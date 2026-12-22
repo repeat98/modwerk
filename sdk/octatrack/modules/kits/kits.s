@@ -368,7 +368,11 @@ kits_st_pstore_post:
 | then the pool from kitsedit.strd (none saved: an empty pool, written).
 kits_st_preload_post:
         tstl    READY
-        beq.s   1f
+        beq.w   1f
+        bsr.w   strd_look               | before it goes over kits.work and the library
+        subql   #1,%d0
+        beq.w   1f                      | none saved: the Kits stay as they are
+        bpl.w   5f                      | damaged: they stay too, and the player is told
         lea     FMT_WORK,%a0
         lea     PSRC,%a1
         bsr.w   path
@@ -381,10 +385,12 @@ kits_st_preload_post:
         jsr     F_COPY
         lea     %sp@(12),%sp
         tstl    %d0
-        bmi.s   1f
+        bmi.s   4f
         bsr.w   read_kits
         tstl    %d0
-        bne.s   1f
+        bne.s   6f
+        bsr.w   undo_none               | the undos and the pattern copy name the Kits
+        bsr.w   clips_none              | as they were before the reload
         clrl    KDIRTY
         bsr.w   log_clear
         bsr.w   card_same
@@ -401,7 +407,34 @@ kits_st_preload_post:
         bsr.w   write_if_dirty
 3:      bsr.w   log_write               | an empty log: the one on the card adds to this same kits.work
         bra.w   cs1_save
+4:      clrl    WPROJ                   | the copy broke off: kits.work may be cut short,
+        moveq   #1,%d0                  | the library is whole and is written again
+        movel   %d0,KDIRTY
+        movel   %d0,LDIRTY
+        rts
+5:      addql   #1,CNT_BADFILE
+        moveq   #1,%d0
+        movel   %d0,SHOWBAD
+        rts
+6:      clrl    READY                   | the card failed after the look: the library is
+        bsr.w   lib_empty               | not known, so it is never written, and the
+        bsr.w   log_clear               | project plays its Parts (KITS FILE ERROR)
+        bsr.w   undo_none
+        bsr.w   clips_none
+        moveq   #1,%d0
+        movel   %d0,NOWRITE
+        movel   %d0,SHOWBAD
 1:      rts
+
+| clips_none: no list undo, no pattern copy or undo with a Kit. Clobbers d0.
+clips_none:
+        clrl    ACLIP_SET
+        clrl    AUNDO_SET
+        clrl    KUNDO_OP
+        clrl    PUNDO_OP
+        moveq   #-1,%d0
+        movel   %d0,LASTPASTE
+        rts
 
 | partsaved (d0 = the part, the current bank): the stock Part Save's tail.
 | The saved Part goes into the slot's Kit (a Part Clear ends here too: the
@@ -1091,7 +1124,17 @@ kits_tick:
         clrl    SHOW_REASON
         tstl    READY                   | a new grant or project may have intervened
         beq.w   kits_notice
-1:      tstl    SHOWERR
+1:      tstl    SHOWBAD
+        beq.s   3f
+        moveq   #1,%d0                  | after the reload, over no other message
+        cmpl    JOB_RUNNING,%d0
+        beq.s   3f
+        tstl    MESSAGE_UP
+        bne.s   3f
+        clrl    SHOWBAD
+        lea     T_KBAD,%a0
+        bra.w   toast
+3:      tstl    SHOWERR
         beq.s   2f
         bsr.w   io_notice
 2:      tstl    LDIRTY
@@ -1600,8 +1643,13 @@ kit_undo:
         movem.l %d2-%d3/%a2,%sp@
         movel   KUNDO_K,%d2
         movel   %d2,%d0
-        moveq   #64,%d1
+        tstl    KUNDO_VALID
+        bne.s   3f
+        bsr.w   forget_kit              | back to an empty Kit: as a clear, its slots keep
+        bra.s   4f                      | what they play (no empty record goes into one)
+3:      moveq   #64,%d1
         bsr.w   others_mark
+4:
         movel   %d2,%d0
         bsr.w   kit_at
         moveal  %a0,%a2
@@ -2232,6 +2280,21 @@ kits_stage:
         moveb   %a3@(0,%d7:l),%d0
         cmpl    %d6,%d0
         beq.w   st_touch                | resident
+| another slot of the bank already holds the Kit, with any unsaved edits:
+| the pattern shares it, playing or not, as two patterns share a Part (no
+| Kit is copied). Before the pattern's own slot: the Kit as saved there would
+| leave this pattern without the edits.
+        moveq   #0,%d2
+3:      moveq   #0,%d0
+        moveb   %a3@(0,%d2:l),%d0
+        cmpl    %d6,%d0
+        bne.s   4f
+        movel   %d2,%d3
+        bra.w   st_point
+4:      addql   #1,%d2
+        moveq   #4,%d0
+        cmpl    %d2,%d0
+        bne.s   3b
         movel   %d7,%d1
         bsr.w   slot_ok
         tstl    %d0
@@ -2244,26 +2307,8 @@ st_own: movel   %d6,%d0                 | the pattern's own slot
         movel   %d7,%d1
         bsr.w   ed_restore
         bra.w   st_touch
-| another slot: one already holding the Kit (its unsaved bit is that
-| Kit's own edits), else the free one used longest ago
-2:      moveq   #0,%d2
-3:      cmpl    %d7,%d2
-        beq.s   4f
-        moveq   #0,%d0
-        moveb   %a3@(0,%d2:l),%d0
-        cmpl    %d6,%d0
-        bne.s   4f
-        movel   %d2,%d1
-        bsr.w   slot_ok_named
-        tstl    %d0
-        beq.s   4f
-        movel   %d2,%d3
-        bra.s   st_point
-4:      addql   #1,%d2
-        moveq   #4,%d0
-        cmpl    %d2,%d0
-        bne.s   3b
-        moveq   #-1,%d3                 | d3 = the choice
+| another slot: the free one used longest ago
+2:      moveq   #-1,%d3                 | d3 = the choice
         moveal  %d3,%a4                 | a4 = its stamp
         moveq   #0,%d2
 5:      cmpl    %d7,%d2
@@ -3674,6 +3719,65 @@ read_kits:
         rts
 
 
+| strd_look -> d0 = 0 when kits.strd is whole, 1 missing, 2 damaged. Read
+| in pieces beside the library, which it leaves alone. Keeps d2-d7/a2-a6.
+strd_look:
+        lea     %sp@(-16),%sp
+        movem.l %d2-%d5,%sp@
+        lea     FMT_STRD,%a0
+        lea     PATH,%a1
+        bsr.w   path
+        lea     PATH,%a0
+        lea     MODE_R,%a1
+        bsr.w   fopen
+        moveq   #1,%d5
+        tstl    %d0
+        bmi.w   9f
+        moveq   #2,%d5
+        lea     V3BUF,%a0
+        moveq   #HDR_LEN,%d0
+        lea     F_READ,%a1
+        bsr.w   fio
+        subql   #1,%d0
+        bne.w   8f
+        movel   V3BUF,%d0
+        cmpil   #MAGIC,%d0
+        bne.s   8f
+        moveq   #VERSION,%d0
+        cmpl    V3BUF+4,%d0
+        bne.s   8f
+        movel   V3BUF+8,%d0
+        cmpil   #IMG_LEN,%d0
+        bne.s   8f
+        movel   V3BUF+12,%d4            | d4 = its CRC
+        clrl    LCRC
+        movel   #IMG_LEN-HDR_LEN,%d3    | d3 = what is left
+1:      movel   #V3_REC,%d2             | d2 = this piece
+        cmpl    %d2,%d3
+        bcc.s   2f
+        movel   %d3,%d2
+2:      lea     V3BUF,%a0
+        movel   %d2,%d0
+        lea     F_READ,%a1
+        bsr.w   fio
+        subql   #1,%d0
+        bne.s   8f
+        lea     V3BUF,%a0
+        movel   %d2,%d0
+        movel   LCRC,%d1
+        bsr.w   crc_more
+        movel   %d0,LCRC
+        subl    %d2,%d3
+        bne.s   1b
+        cmpl    %d4,%d0
+        bne.s   8f
+        moveq   #0,%d5
+8:      bsr.w   fclose
+9:      movel   %d5,%d0
+        movem.l %sp@,%d2-%d5
+        lea     %sp@(16),%sp
+        rts
+
 | read_project: kits.work, else Em's v3 files (IMPORT), else the stock
 | Parts (MIGRATE) after the banks are in. A kits.work that is refused is
 | never overwritten (NOWRITE) and the project plays its Parts as stock.
@@ -3738,13 +3842,9 @@ post_load:
         beq.s   5f
         moveq   #1,%d0
         movel   %d0,KDIRTY
-5:      clrl    ACLIP_SET
-        clrl    AUNDO_SET
-        moveq   #-1,%d0
-        movel   %d0,LASTPASTE
+5:      bsr.w   clips_none              | d0 = -1 after it
         movel   %d0,KCLIP
         clrl    KCLIP_SET
-        clrl    KUNDO_OP
         movel   #MAGIC,%d0
         movel   %d0,KMAGIC
         lea     LRU,%a0
@@ -5142,6 +5242,7 @@ NO_PAGES:  .long   0               | ev_modules_ready ran without a loan
 IOERR:     .long   0               | the first card error of this write, 0 none
 SHOWERR:   .long   0               | a failed write's error, not shown yet
 ERRLINES:  .long   0, T_SPACE, T_KEPT
+SHOWBAD:   .long   0               | kits.strd refused by RELOAD PROJECT, not shown yet
 SHOW_REASON: .long 0               | PART opened stock after a refusal
 LDIRTY:    .long   0               | a changed record or pool entry is not on the card
 LPOSTED:   .long   0               | Kits' card job is in the queue
