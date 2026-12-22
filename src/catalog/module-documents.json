@@ -5603,7 +5603,7 @@
       "id": "fuzzbox",
       "key": "FUZZBOX",
       "name": "Fuzzbox",
-      "version": "0.2.0-experimental",
+      "version": "0.2.1-experimental",
       "category": "effects",
       "access": {
         "location": "FX1 or FX2 SETUP page of any track (the effect list).",
@@ -5699,14 +5699,14 @@
         "uiClaims": [],
         "limitations": [
           "Analog BD currently requires stock DSP effects; Fuzzbox is declared incompatible with it like other custom DSP effects.",
-          "SUST costs at most 349.8 executed DSP instructions a sample in dsp_host (VINT and CLIP 283, OCTV 317), 1.11x stock SPRING REV's worst. 0.1.0 cost 0 % of a frame at rest and in use on the author's MKII; 0.2.0 is not yet measured on a unit."
+          "Fuzzbox costs at most 283.7 executed DSP instructions a sample in dsp_host (SUST with a trig split; unsplit SUST 274, OCTV 258, VINT and CLIP 228), 0.90x stock SPRING REV's worst. It still declares 301 a sample, the room the base books for each pick, as 0.2.0 did, so no more instances fit at once than with 0.2.0. On the author's MKII (package 756c26df): 0 % of a frame at rest and in use, T1-T4's DSP load up 9.4 points with it on T1 FX2, seven admitted at once while playing."
         ]
       },
       "resources": {
-        "recorded": "2026-12-05",
+        "recorded": "2026-12-15",
         "storage": {
           "label": "DSP program / state",
-          "display": "857 words / 80-word state",
+          "display": "476 words / 80-word state",
           "value": null,
           "unit": "see display",
           "method": "static",
@@ -5715,11 +5715,11 @@
         },
         "processing": {
           "label": "DSP instruction peak",
-          "display": "350 instructions/sample per instance",
+          "display": "284 instructions/sample per instance",
           "value": null,
           "unit": "see display",
           "method": "emulator",
-          "conditions": "perf:audit record (perf.py in dsp_host): worst 310.1 executed instructions a sample with a trig split of 1 frame in SUST, unsplit 300.8 (VINT and CLIP 233.1), static floor 301; LO-FI 290.06 and DJ EQ 330.94 on the same stock image. Executed instructions, not chip cycles. On the author's MKII the DSP load of T1-T4 rose 10.6 points with it on T1 FX2.",
+          "conditions": "perf:audit record (perf.py in dsp_host): worst 283.7 executed instructions a sample with a trig split of 1 frame in SUST, unsplit 274.3 (OCTV 258.1, VINT 228.2, CLIP 228.8), static floor 272; LO-FI 290.06 and DJ EQ 330.94 on the same stock image. Executed instructions, not chip cycles. The package declares 301, the figure the base books for each pick. On the author's MKII (package 756c26df, 15 December 2026) the DSP load of T1-T4 rose 9.4 points with it on T1 FX2.",
           "source": "evidence/performance.json"
         },
         "impact": {
@@ -5727,13 +5727,13 @@
           "cpu": {
             "level": "minimal",
             "basis": "measured-comparison",
-            "rationale": "No ColdFire work besides the effect's descriptor: the ColdFire only forwards the knob words, as for any effect. On the unit the frame interrupt rose 0 points with it on T1 FX2 and 0 installed and unused; the instance curve read within the scene's noise (about 3 points), first 0 and each 0 on the last run.",
+            "rationale": "No ColdFire work besides the effect's descriptor: the ColdFire only forwards the knob words, as for any effect. On the unit the frame interrupt moved 0 points with it on T1 FX2 and 0 installed and unused; the instance curve read within the scene's noise (about 4 points), first 0.9 and each 0.9 on the last run.",
             "source": "evidence/cpu-price.json"
           },
           "dsp": {
             "level": "moderate",
             "basis": "measured-comparison",
-            "rationale": "310.1 executed instructions a sample worst case (SUST, two clipping stages and a tone blend), 1.07 of LO-FI (290.06) and 0.94 of DJ EQ (330.94); VINT and CLIP 0.84 of LO-FI. Four instances a core take 39 % of a core's 3,120. Chip timing is unmeasured.",
+            "rationale": "283.7 executed instructions a sample worst case (SUST, two clipping stages and a tone blend), 0.98 of LO-FI (290.06) and 0.86 of DJ EQ (330.94); VINT and CLIP 0.82 of LO-FI. The base books the declared 301 a pick: four instances a core take 1,204, 39 % of a core's 3,120. Chip timing is unmeasured.",
             "source": "evidence/performance.json"
           },
           "memory": {
@@ -5748,16 +5748,16 @@
           "unit": "percent-of-frame",
           "measure": "frame-interrupt",
           "tool": "npm run device:price -- --write",
-          "date": "2026-12-05",
-          "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); base development twin 117eb07f of base ddb56b72, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 54.2 % before, 54.2 % installed and used nowhere, 53.2 % on T1 FX2; CPU meter 72.4 % before, 71.9 % at rest, 70.7 % in use.",
+          "date": "2026-12-15",
+          "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); base development twin 117eb07f of base 0.8.5 (ddb56b72), the author's MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 53 % before, 52.9 % installed and used nowhere, 52.9 % on T1 FX2; CPU meter 70.1 % before, 69.7 % at rest, 69.9 % in use.",
           "source": "evidence/cpu-price.json"
         }
       },
       "tests": {
         "report": "TESTING.md",
-        "summary": "0.2.0 on the author's MKII (OS 1.40C), package 0ba6f459: npm run test:procedure on twin 117eb07f of base ddb56b72 passed steps 1-11 (beside every other module, seven instances admitted at once, Part switches, a 120 s soak, the price and curve: 0 % of a frame, the medium pattern admitted; by hand all four modes and SPUT on three instances). The author heard it (\"Sounds great\"), kept it on the flashed base in place of 0.1.0, opened a Part saved with 0.1.0 (MODE VINT, SPUT 0) and power-cycled: \"everything survived\". verify.py bit-exact in dsp_host; perf:audit worst 349.8 instructions a sample.",
+        "summary": "0.2.1 on the author's MKII (OS 1.40C), package 756c26df (the bit-for-bit smaller program): npm run test:procedure on twin 117eb07f of base 0.8.5 (ddb56b72) passed steps 1-10 on 15 December 2026 (beside every other module, seven instances admitted at once, Part switches, a 120 s soak with 274 pattern changes, the price and curve: 0 % of a frame, the medium pattern admitted), and step 11 by hand (every control and screen on FX1 and FX2, all four modes, SPUT and MODE switched while playing, recorded over USB, two instances, trials that expire with a page open). The author kept 756c26df on the flashed base and power-cycled: \"everything loads\". verify.py bit-exact in dsp_host; perf:audit worst 283.7 instructions a sample, under the declared 301.",
         "hardwareStatus": "reported",
-        "evidenceRevision": "ac988dd9dae751fa45f41c24f47a14dc91a1c4a7",
+        "evidenceRevision": "43af2e783ce53aaed00228ab4b54a35c89f647aa",
         "gates": [
           "Worst-case cycles under parameter modulation and maximum load",
           "Exact memory region and maximum-instance totals",
@@ -5781,23 +5781,23 @@
             ],
             "screenshotStyle": "black-and-white"
           },
-          "moduleVersion": "0.2.0-experimental",
-          "sourceSha256": "8fa9cfc68de2c706f35a838cfbfc4226787c29576dc68fcde5c911b9e38e8b86",
-          "imageSha256": "0ba6f4594466f020796d442a363c12d11b274c97c0baf37e3984ad32cbe87ef7",
+          "moduleVersion": "0.2.1-experimental",
+          "sourceSha256": "de40b01843f805e9bad15f1ae83c1fab2b01f854b54cdc7635e99c3d946c753f",
+          "imageSha256": "756c26df539bcc61ab9b0a4db1b11fcb7e4ef5dc35d1fb33e8a9b1a42c133fe8",
           "cycles": [
             {
               "processor": "dsp",
-              "worstCase": 343,
-              "maxConfiguration": 1372,
+              "worstCase": 284,
+              "maxConfiguration": 1204,
               "maxInstances": 8,
               "budget": 3120,
               "unit": "cycles/sample",
-              "method": "static",
+              "method": "emulator",
               "conditions": {
-                "parameterExtremes": "350 cycles a sample covers the measured worst case in dsp_host, 349.8 executed instructions with a trig split of 1 frame in SUST (the per-call setup, the level follower, SPUT's dead zone and the mode table run twice a block), over the defaults, the dearest setting in each of the four modes and a moving pattern, unsplit and with a split at every position 1-15 (perf.py, 96 cases). The static floor of the loop alone is 343. Executed instructions, not chip cycles.",
+                "parameterExtremes": "Measured worst 283.7 executed instructions a sample in dsp_host (recorded as 284), with a trig split of 1 frame in SUST (the per-call setup, the level follower, SPUT's dead zone and the mode table run twice a block), over the defaults, the dearest setting in each of the four modes (unsplit SUST 274.3, OCTV 258.1, VINT 228.2, CLIP 228.8; with a split OCTV 267.5, CLIP 238.2, VINT 237.7) and a moving pattern, unsplit and with a split at every position 1-15 (perf.py). The static floor of the loop alone is 272. The package declares 301 cycles a sample, the room the base books for each pick (unchanged from 0.2.0), which covers this worst. Executed instructions, not chip cycles. Re-measured after the bit-exact smaller program of 14 December 2026 (worst 281.6 before it) and the cost pass of 6 December 2026 (worst 349.8 before it). On the unit (step 9, 15 December 2026): T1-T4's DSP load +9.4 points with it on T1 FX2 while playing.",
                 "parameterModulation": "Knob words reach the DSP as value<<16 every call; six values glide per sample and SPUT is read once a call, so modulation costs nothing extra. perf.py's stress run changes every parameter word every block (DIST, TONE, VOL, MIX and SPUT swept, MODE stepped through four values, 12 slots, 3 LFO-shaped sweeps a track): 0 clobbers, 0 hangs. verify.py renders knob words with an LFO's fraction bits and page-2 words with their companion slots' bytes set bit for bit. The unit's soak sent program changes, transport, scenes, the crossfader and FX knob CCs.",
-                "modeSwitching": "MODE swaps a fixed table of constants (and clears OCTV's rectifier high-pass) once VOL's glide reaches zero; its cost is per call, inside the measured setup. verify.py renders MODE changes through all four voicings while playing, with and without a trig split every block, bit for bit; perf.py's moving case and stress run step MODE through four values; on the unit MODE was stepped SUST-VINT-CLIP-OCTV quickly while three instances played (health clean), and the procedure's Part switches ran their own effects.",
-                "maxLoad": "4 instances a core, 8 on both: 4 x 350 = 1,400 of the 3,120 cycles a core can spend a sample. Stress in dsp_host: 4 a core, per-core peaks 1,389.4 and 1,372.6. On the unit seven were admitted at once while playing (core peaks 885 and 847 per mille); the eighth was refused cleanly for budget.",
+                "modeSwitching": "MODE swaps a fixed table of constants (and clears OCTV's rectifier high-pass) once VOL's glide reaches zero; its cost is per call, inside the measured setup. verify.py renders MODE changes through all four voicings while playing, with and without a trig split every block, bit for bit; perf.py's moving case and stress run step MODE through four values. On the unit (756c26df) the scripted pass swept each knob and switched Parts with seven instances placed, and by hand (step 11) MODE was switched six times in 14 s while playing, recorded over USB: no isolated step.",
+                "maxLoad": "4 instances a core, 8 on both: the base books 4 x 301 = 1,204 of the 3,120 cycles a core can spend a sample (measured 4 x 283.7 = 1,135). Stress in dsp_host: 4 a core on 8 tracks, 0 clobbers, 0 hangs. On the unit (756c26df) seven were placed at once while playing (CPU 731, T1-4 peak 729, T5-8 peak 718 per mille); the eighth was refused by the scripted pass.",
                 "inputConditions": "perf.py: stereo noise at 0.7 of full scale; the stress stems are decaying bursts, a full-scale square, a 20 Hz-20 kHz sweep, full-scale noise, impulses, full-scale DC steps, silence and a chord. The sample loop has no data-dependent branch, so the input changes no cost; verify.py checks exact silence out for silence in, settled tails, and the level follower on a loud stretch then a quiet one."
               },
               "report": "evidence/performance.json"
@@ -5808,9 +5808,9 @@
               {
                 "name": "DSP program, the package's effect on each core it runs on",
                 "space": "dsp-p",
-                "words": 857,
+                "words": 476,
                 "wordBits": 24,
-                "bytes": 2571,
+                "bytes": 1428,
                 "scope": "shared"
               },
               {
@@ -5831,24 +5831,27 @@
               }
             ],
             "perInstanceBytes": 240,
-            "sharedBytes": 3283,
+            "sharedBytes": 2140,
             "maxInstances": 8,
-            "totalBytes": 5203,
-            "conditions": "From the header of the USB package 0ba6f459 (ABI 6): the effect's DSP program on each core it runs on and 80 state words an instance at X:(r7+$00..$4f), cleared by init. It reuses no stock block, keeps no delay buffer, uses no absolute Y memory and no scratch outside its state block; it calls nothing, so its stack use is the bsr depth of one.",
+            "totalBytes": 4060,
+            "conditions": "From the header of the USB package 756c26df (ABI 6): the effect's DSP program (476 words) on each core it runs on and 80 state words an instance at X:(r7+$00..$4f), cleared by init. It reuses no stock block, keeps no delay buffer, uses no absolute Y memory and no scratch outside its state block; it calls nothing, so its stack use is the bsr depth of one.",
             "report": "TESTING.md"
           },
           "hardware": {
             "kind": "functional",
             "status": "reported",
             "model": "MKII",
-            "testedOn": "2026-12-05",
+            "testedOn": "2026-12-15",
             "tester": "jrs1717",
-            "sourceRevision": "ac988dd9dae751fa45f41c24f47a14dc91a1c4a7",
-            "imageSha256": "0ba6f4594466f020796d442a363c12d11b274c97c0baf37e3984ad32cbe87ef7",
-            "summary": "On the author's Octatrack MKII, OS 1.40C, 5 December 2026: npm run test:procedure on package 0ba6f459 built from ac988dd9, on development twin 117eb07f of base ddb56b72, passed software checks, the check beside every other module, the DSP cost model, reading the unit, the scripted pass (both DSP cores, seven instances at once with the eighth refused for budget, Part switches), a 120 s soak with MIDI programs and AUTO changes, the price (0 % of a frame; the curve played, first 0.2, each 0, the empty and medium patterns admitted) and putting the Part back; by hand, on T1 FX1, T2 FX2 and T5 FX1 while playing, MODE stepped through all four, SPUT 0 to 127 and back, every main knob at 127, with no stall, error or crash. The author heard it in a RAM trial (\"Sounds great\"), kept it on the flashed base in place of 0.1.0, opened a Part saved with 0.1.0 (MODE VINT, SPUT 0), picked it with MODE and SPUT changed, saved the Part and power-cycled: \"everything survived\".",
+            "sourceRevision": "43af2e783ce53aaed00228ab4b54a35c89f647aa",
+            "imageSha256": "756c26df539bcc61ab9b0a4db1b11fcb7e4ef5dc35d1fb33e8a9b1a42c133fe8",
+            "summary": "On the author's Octatrack MKII, OS 1.40C, 15 December 2026: npm run test:procedure on package 756c26df (0.2.1, the bit-for-bit smaller program) built from 43af2e78, on development twin 117eb07f of base 0.8.5 (ddb56b72), passed the software checks, the check beside every other module, the DSP cost model, reading the unit, the scripted pass (both DSP cores, seven instances at once, knob sweeps, 12 of 12 Part switches), a 120 s soak with MIDI programs and AUTO changes (274 pattern changes), the price (0 % of a frame; the curve first 0.9, each 0.9; the empty and medium patterns admitted) and putting the Part back. Step 11 by hand on the same twin: every control and screen on FX1 and FX2 against the README, all four modes, SPUT, VOL and MIX extremes and MODE switched while playing, recorded on MAIN over USB with no dropout or isolated step; two instances on one track's FX1 and FX2, one edited while both played; three trials that expired with a page open rolled back cleanly. The author kept 756c26df on the flashed base 0.8.5 (ddb56b72) in one 60 s set with eleven other builds (no crash, stall, freeze or skipped track) and power-cycled: \"everything loads\".",
             "limitations": [
               "Not run: emulator rehearsal (no emulator session).",
-              "Not recorded over USB: MAIN and CUE with a sustained sound; the sound was judged by the author by ear.",
+              "Not run on base 0.8.10 (main's base): every unit run was on base 0.8.5 (ddb56b72) and its development twin 117eb07f.",
+              "Not done on 756c26df: Fuzzbox saved in a Part, then a Part reload and a power cycle. The author power-cycled with it kept (\"everything loads\"); on 0ddbf0c5, the same knob layout and output bit for bit, the author saved a Part with it and power-cycled: \"everything survived\".",
+              "Not heard by the author on 756c26df: it is bit for bit 0ddbf0c5's output in dsp_host, and the author waived listening for the 0.2.1 builds (\"I'll accept each listen and keep without listening\"). CUE was not recorded in step 11.",
+              "Not run by hand: both DSP cores by choice, eight instances, DSP FULL beside other modules, SPUT at different track levels, USB unplugged mid-transfer (step 7 placed seven at once on both cores).",
               "Tested on one MKII (OS 1.40C); not on an MKI.",
               "MIDI, scenes and recording were exercised by the soak's program changes, AUTO changes, scenes and crossfader, not judged by ear."
             ],
@@ -5865,8 +5868,8 @@
         {
           "path": "media/ot-location.png",
           "captureType": "hardware",
-          "caption": "Hold FUNC and press FX1, turn LEVEL to Fuzzbox and press YES; MODE picks the voicing, OCTV rings an octave up.",
-          "alt": "FX1 SETUP page listing effects with Fuzzbox selected; knob A shows the MODE switch set to OCTV, knob C the SPUT knob on C.",
+          "caption": "Hold FUNC and press FX1, turn LEVEL to Fuzzbox and press YES; MODE picks the voicing (here SUST), SPUT on knob C.",
+          "alt": "FX1 SETUP page listing effects with Fuzzbox selected; knob A shows the MODE switch set to SUST, knob C the SPUT knob.",
           "credit": "jrs1717 (USB screen capture on the author's unit)",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
@@ -5874,9 +5877,9 @@
             "page": "FX1 SETUP",
             "shows": "location",
             "firmware": "1.40C",
-            "moduleVersion": "0.2.0-experimental",
+            "moduleVersion": "0.2.1-experimental",
             "imageSha256": "276500fc89dae26719b9caf53a353f68c1b7c44e6879adaac4a268417956af49",
-            "setup": "The author's Octatrack, RAM-booted on the development twin 117eb07f of base ddb56b72 (OS 1.40C), Fuzzbox 0.2.0 (package 0ba6f459) in a rolled-back trial; project Mang112 95, pattern A01, T2 FX1 on Fuzzbox at DIST 84, TONE 84, VOL 64, MIX 100, MODE OCTV, SPUT 0 (knob C); transport stopped. The agent pressed the keys and read each frame over USB; the Part was reloaded after. imageSha256 is the twin's MAIN image."
+            "setup": "The author's Octatrack, RAM-booted on the development twin 117eb07f of base ddb56b72 (OS 1.40C), Fuzzbox 0.2.1 (package 0ddbf0c5) in a rolled-back trial; project Mang112 95, pattern A01, T2 FX1 on Fuzzbox at its defaults (MODE SUST, SPUT 0); transport stopped. The agent pressed the keys and read each frame over USB; the Part was reloaded after. imageSha256 is the twin's MAIN image."
           }
         },
         {
@@ -5891,9 +5894,9 @@
             "page": "FX1",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.2.0-experimental",
+            "moduleVersion": "0.2.1-experimental",
             "imageSha256": "276500fc89dae26719b9caf53a353f68c1b7c44e6879adaac4a268417956af49",
-            "setup": "The author's Octatrack, RAM-booted on the development twin 117eb07f of base ddb56b72 (OS 1.40C), Fuzzbox 0.2.0 (package 0ba6f459) in a rolled-back trial; project Mang112 95, pattern A01, T2 FX1 on Fuzzbox at DIST 84, TONE 84, VOL 64, MIX 100, MODE OCTV, SPUT 0 (knob C); transport stopped. The agent pressed the keys and read each frame over USB; the Part was reloaded after. imageSha256 is the twin's MAIN image."
+            "setup": "The author's Octatrack, RAM-booted on the development twin 117eb07f of base ddb56b72 (OS 1.40C), Fuzzbox 0.2.1 (package 0ddbf0c5) in a rolled-back trial; project Mang112 95, pattern A01, T2 FX1 on Fuzzbox at its defaults (MODE SUST, SPUT 0); transport stopped. The agent pressed the keys and read each frame over USB; the Part was reloaded after. imageSha256 is the twin's MAIN image."
           }
         }
       ]
