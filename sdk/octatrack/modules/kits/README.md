@@ -46,6 +46,7 @@ In the Kit list:
 - A saved, new, renamed, moved, pasted or cleared Kit, and an edit put aside in the pool, reach the card by themselves: once the sequencer is stopped, no list or message is open and no key or knob was touched for 5 seconds, Kits writes only what changed since kits.work was last written, with no message and no SYNC TO CARD. Loading a Kit or changing pattern writes nothing.
 - These changes go to kitslog1.work and kitslog2.work in turn, beside kits.work. The next SAVE or SYNC TO CARD writes kits.work whole and the logs no longer count. Copy a project with all of its files.
 - Before those 5 seconds, or while playing, the change is not on the card yet: a power-off then loses the last changes, but every pattern keeps the Kit it had, also after a move or DUPLICATE KIT. SYNC TO CARD or SAVE writes at once.
+- When the card refuses a Kits file, KITS NOT SAVED opens once the sequencer is stopped, with the instrument's own reason, such as CARD FULL. YES or NO closes it. The Kits stay in the instrument until it is switched off or another project is loaded: make room on the card, then use PROJECT > SAVE, or change a Kit again.
 
 ### What changes in a stock flow
 

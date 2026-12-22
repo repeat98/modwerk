@@ -108,6 +108,11 @@
         .set    T_DONE,     0x460e761a      | long: the open editor's done callback
         .set    T_CANCEL,   0x4007d950      | closes the editor, done(0)
         .set    SPRINTF,    0x40013a08
+        .set    ERR_TEXT,   0x4001fcb8      | (code) -> stock's words for a card error
+        .set    DIALOG,     0x4006d57c      | (title, count, lines, 0, 0): stock's message window, YES or NO closes it
+        .set    DIALOG_W,   0x460e5cd0      | long: it is open
+        .set    DIALOG_N,   0x460e5d24      | long: its lines
+        .set    DIALOG_L3,  0x460e5d66      | its third line's text
         .set    F_OPEN,     0x40016864      | (fo, path, mode, buffer, size)
         .set    F_READ,     0x40016564      | (fo, dst, n) -> 1
         .set    F_WRITE,    0x400166b8      | (fo, src, n) -> 1
@@ -1086,7 +1091,10 @@ kits_tick:
         clrl    SHOW_REASON
         tstl    READY                   | a new grant or project may have intervened
         beq.w   kits_notice
-1:      tstl    LDIRTY
+1:      tstl    SHOWERR
+        beq.s   2f
+        bsr.w   io_notice
+2:      tstl    LDIRTY
         beq.w   9f
         tstl    READY
         beq.s   8f
@@ -3296,18 +3304,77 @@ fopen:  pea     IOB_LEN
         pea     FOBJ
         jsr     F_OPEN
         lea     %sp@(20),%sp
-        rts
+        bra.s   io_note
 | fio: a0 = buffer, d0 = length, a1 = F_READ or F_WRITE -> d0 (1 = done)
 fio:    movel   %d0,%sp@-
         movel   %a0,%sp@-
         pea     FOBJ
         jsr     %a1@
         lea     %sp@(12),%sp
-        rts
+        bra.s   io_note
 fclose: pea     FOBJ
         jsr     F_CLOSE
         addql   #4,%sp
+| io_note: d0 = stock's result: the first error (< 0) since IOERR was cleared
+| stays in IOERR. Keeps d0, its flags set.
+io_note:
+        tstl    %d0
+        bge.s   1f
+        tstl    IOERR
+        bne.s   1f
+        movel   %d0,IOERR
+1:      tstl    %d0
         rts
+
+| io_fail: a write that failed: counted, and its reason shown by the next
+| quiet tick (io_notice). Clobbers d0.
+io_fail:
+        addql   #1,CNT_IOERR
+        movel   IOERR,%d0
+        beq.s   1f
+        movel   %d0,SHOWERR
+1:      rts
+
+| io_notice: SHOWERR in stock's message window (KITS NOT SAVED, stock's own
+| reason), once the transport is stopped, no save runs and no other window is
+| open. A save that fails for two files shows it once.
+io_notice:
+        tstl    SCHED
+        bne.w   1f
+        tstl    DIALOG_W
+        beq.s   2f
+        moveq   #3,%d0                  | its own window still up: the same message
+        cmpl    DIALOG_N,%d0
+        bne.w   1f
+        movel   DIALOG_L3,%d0
+        cmpl    T_KEPT,%d0
+        bne.w   1f
+        clrl    SHOWERR
+        rts
+2:
+        tstl    MESSAGE_UP
+        bne.s   1f
+        tstl    M_OBJ
+        bne.s   1f
+        tstl    T_OBJ
+        bne.s   1f
+        moveq   #1,%d0                  | a save still running: once, after its last file
+        cmpl    JOB_RUNNING,%d0
+        beq.s   1f
+        tstl    SAVE_PENDING
+        bne.s   1f
+        movel   SHOWERR,%sp@-
+        clrl    SHOWERR
+        jsr     ERR_TEXT
+        movel   %d0,ERRLINES
+        clrl    %sp@
+        clrl    %sp@-
+        pea     ERRLINES
+        pea     3
+        pea     T_NOTSAVED
+        jsr     DIALOG
+        lea     %sp@(20),%sp
+1:      rts
 
 | write_if_dirty: when READY and the files may be written, kits.work when
 | KDIRTY and kitsedit.work when EDIRTY.
@@ -3354,6 +3421,7 @@ write_if_dirty:
 | and every record (ED_LEN). Keeps d2-d7/a2-a6.
 write_edits:
         movel   %d2,%sp@-
+        clrl    IOERR
         lea     EDHDR,%a1
         movel   #EMAGIC,%d0
         movel   %d0,%a1@
@@ -3398,9 +3466,11 @@ write_edits:
 7:      bsr.w   fclose
         tstl    %d2
         bne.s   8f
+        tstl    IOERR                   | the last sector or the size, at the close
+        bne.s   8f
         moveq   #0,%d0
         bra.s   9f
-8:      addql   #1,CNT_IOERR
+8:      bsr.w   io_fail
         moveq   #-1,%d0
 9:      movel   %sp@+,%d2
         rts
@@ -3483,6 +3553,7 @@ write_kits:
         movel   %d3,%sp@-
         movel   %d4,%sp@-
         bsr.w   proj_id
+        clrl    IOERR
         moveq   #3,%d4
 0:      movel   KMOD,%d3
         addql   #1,SEQ
@@ -3516,6 +3587,8 @@ write_kits:
         bsr.w   fclose
         subql   #1,%d2
         bne.s   8f
+        tstl    IOERR                   | the last sector or the size, at the close
+        bne.s   8f
         cmpl    KMOD,%d3
         beq.s   1f
         subql   #1,%d4
@@ -3523,14 +3596,15 @@ write_kits:
         moveq   #1,%d0                  | the quiet write tries again
         movel   %d0,LDIRTY
         bra.s   8f
-1:      movel   KPROJ,%d0
+1:      clrl    SHOWERR
+        movel   KPROJ,%d0
         movel   %d0,WPROJ
         bsr.w   log_kitbits             | every Kit is in kits.work
         bsr.w   card_same
         moveq   #0,%d0
         bra.s   9f
 8:      clrl    WPROJ                   | no whole kits.work: the next write is one
-        addql   #1,CNT_IOERR
+        bsr.w   io_fail
         moveq   #-1,%d0
 9:      movel   %sp@+,%d4
         movel   %sp@+,%d3
@@ -3848,7 +3922,7 @@ log_open:
 | log_write: the card task. The log, or both files whole when this project's
 | directory has no kits.work of this library. A Kit changed meanwhile leaves
 | LDIRTY set for the next write. An I/O error waits for the next change (or
-| stock's own write: KDIRTY stays set). -> d0 = 0 written. Keeps d2-d7/a2-a6.
+| stock's own write: KDIRTY stays set), and the player is told (io_notice). -> d0 = 0 written. Keeps d2-d7/a2-a6.
 log_write:
         lea     %sp@(-16),%sp
         movem.l %d2-%d5,%sp@
@@ -3925,7 +3999,8 @@ log_write:
         moveq   #1,%d0
         movel   %d0,LDIRTY
         bra.w   9f
-60:     movel   LOGSLOT,%d0             | the other file than the last
+60:     clrl    IOERR
+        movel   LOGSLOT,%d0             | the other file than the last
         eoril   #1,%d0
         movel   %d0,LOGSLOT
         lea     MODE_W,%a1
@@ -3937,7 +4012,7 @@ log_write:
         lea     F_WRITE,%a1
         bsr.w   fio
         subql   #1,%d0
-        bne.s   7f
+        bne.w   7f
         lea     JTAB,%a0
         movel   #JTAB_LEN,%d0
         lea     F_WRITE,%a1
@@ -3958,6 +4033,7 @@ log_write:
         tstl    %d0
         bmi.s   8f
         moveq   #0,%d5
+        clrl    SHOWERR
         moveq   #1,%d0                  | kits.work is behind the log
         movel   %d0,KDIRTY
         addql   #1,CNT_LOG
@@ -3974,7 +4050,7 @@ log_write:
         movel   %d0,LDIRTY
         bra.s   81f
 7:      bsr.w   fclose
-8:      addql   #1,CNT_IOERR
+8:      bsr.w   io_fail
 81:     movel   LOGSLOT,%d0             | not whole: the next write goes over this one
         eoril   #1,%d0
         movel   %d0,LOGSLOT
@@ -4985,6 +5061,9 @@ T_KWAIT:   .asciz  "KITS WAITING"
 T_KLOAD:   .asciz  "KITS LOADING"
 T_KMEM:    .asciz  "KITS NO RAM"
 T_KBAD:    .asciz  "KITS FILE ERROR"
+T_NOTSAVED: .asciz "KITS NOT SAVED"
+        .balign 2
+T_KEPT:    .asciz  "KEPT UNTIL POWER OFF"
 T_KITS:    .asciz  "KITS"
 T_RELKIT:  .asciz  "RELOAD KIT"
 T_RENKIT:  .asciz  "RENAME KIT"
@@ -5060,6 +5139,9 @@ KTAKEN:    .long   0               | bit 0 LEFT, 1 RIGHT: presses taken, so thei
 V3MGEN:    .long   0
 V3MHAVE:   .long   0
 NO_PAGES:  .long   0               | ev_modules_ready ran without a loan
+IOERR:     .long   0               | the first card error of this write, 0 none
+SHOWERR:   .long   0               | a failed write's error, not shown yet
+ERRLINES:  .long   0, T_SPACE, T_KEPT
 SHOW_REASON: .long 0               | PART opened stock after a refusal
 LDIRTY:    .long   0               | a changed record or pool entry is not on the card
 LPOSTED:   .long   0               | Kits' card job is in the queue

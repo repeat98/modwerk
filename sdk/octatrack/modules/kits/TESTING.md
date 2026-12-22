@@ -42,11 +42,23 @@ again, and so did every other row of the table.
 | UNDO KIT after RELOAD KIT, pattern copy and paste, SAVE PROJECT, RELOAD PROJECT | Pass. RELOAD KIT and SAVE PROJECT keep it, a paste clears that pattern's, RELOAD PROJECT clears all |
 | DUPLICATE KIT on Kit 255 | Pass. NO EMPTY KIT, the library byte for byte unchanged |
 | Five patterns with five edited Kits, power off | Pass. The Kit set aside came back with its edit when its pattern was picked |
-| Card with 40 KB free: move, wait, power off | Every pattern and slot keeps its Kit. The move is lost, and nothing on the screen says that the write failed. With room again, the next change is written and survives a power-off |
+| Card with 40 KB free: move, wait, power off | Every pattern and slot keeps its Kit, the move is lost. This build said nothing about it: see KITS NOT SAVED below |
 | FUNC+MIDI while Kits starts | Pass. KITS LOADING, then the list opens |
 | MKII panel, base 0.8.10 RAM twin, with Arr Rows, Bus Comp, Defrost, Mute Modes, Play Modes, Push Pull, Sidechain Comp, Smart Reload and Songbook | Pass. List, Part Edit, load, UNDO KIT, move; nothing written while playing, written after the stop; the library identical after a power-off |
 
-**Not tested:** any unit, so also the time a write takes there; a change to a Kit inside a running write (the emulator's
+**KITS NOT SAVED**, package SHA-256 prefix `8fef8e47`, the same setup, the card filled to 40 KB free:
+
+| Case | Result |
+| --- | --- |
+| A move, then 9 s quiet | Pass. Stock's message window: KITS NOT SAVED, 'CARD FULL', KEPT UNTIL POWER OFF. YES and NO close it |
+| Left alone after it closes; another change | Pass. It does not come back by itself; the next failed write opens it again |
+| SAVE PROJECT, where two Kits files fail | Pass. kits.work is written and the window opens once |
+| Power off, room made on the card, a move | Pass. Patterns, slots and library as before the power-off; the move is written, no window |
+
+Every case of the two tables above ran again on this build and passed. By code only: the window waits while the sequencer
+plays, and an error at the close of a file counts as a failed write (it was ignored before).
+
+**Not tested:** card errors other than a full card; any unit, so also the time a write takes there; a change to a Kit inside a running write (the emulator's
 card finishes a write in under 1 ms, so no key lands in it); sound.
 
 ## Kits 0.1.3-experimental, earlier builds, 15 and 20 December 2026
