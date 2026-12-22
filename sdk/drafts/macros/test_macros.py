@@ -20,6 +20,7 @@ void mc_fw_write(int32_t t,int32_t f,int32_t v){ assert(t>=0&&t<8&&f>=0&&f<30&&v
 void mc_fw_text(int x,int y,const char*s){ assert(x>=0&&x<128&&y>=0&&y<60); texts++; if(!strcmp(s,"EMPTY")) notrk++; }
 void mc_fw_format(uint32_t fn,char*o,int v){  (void)fn; number(o,v); }
 void mc_fw_redraw(void){ redraws++; }
+static void down(int c,int on){ volatile uint8_t *k=mc_mem(0x46100b18u+((uint32_t)c>>3)); uint8_t b=(uint8_t)(1u<<(c&7)); *k=(uint8_t)(on?*k|b:*k&~b); }
 static void tap(int c){ mc_key(c,1); mc_key(c,0); }
 static void toggle(void){ assert(mc_key(0x3e,1)==0); assert(mc_key(0x3e,0)==0); }
 int main(void){
@@ -102,6 +103,15 @@ int main(void){
   *mc_mem(0x46100b1au)=4; assert(mc_key(0x12,1)==1&&mac[0].tracks==4); for(int i=0;i<60;i++) mc_tick(0); assert(mc_key(0x12,1)==1&&!mac[0].inverted);
   *mc_mem(0x46100b1au)=0; mc_tick(0); assert(tracks_taken==4); for(int i=0;i<10;i++) mc_tick(0); assert(!tracks_taken);
   *mc_mem(0x46100b1au)=4; assert(mc_key(0x12,1)==1&&mac[0].inverted==4); *mc_mem(0x46100b1au)=0; mc_tick(0); assert(mc_key(0x12,0)==1&&!tracks_taken);
+  /* any other release taken by another module: nothing stays held */
+  tap(0x38); tap(0x32); assert(!open_&&!sel); down(2,1); down(0x19,1); down(0x3e,1); mc_key(2,1); mc_key(0x19,1); mc_key(0x3e,1); for(int i=0;i<60;i++) mc_tick(0); assert(trigs==4&&scenes==1&&level);
+  down(2,0); down(0x19,0); down(0x3e,0); mc_tick(0); assert(trigs==4&&scenes==1); for(int i=0;i<10;i++) mc_tick(0); assert(!trigs&&!scenes&&!level); toggle(); assert(open_);
+  for(int i=0;i<4;i++){ static const int c[4]={0x39,0x21,0x31,0x32}; down(c[i],1); if(!open_) toggle(); assert(mc_key(c[i],1)==1); down(c[i],0); for(int j=0;j<10;j++) mc_tick(0); assert(!knobs_taken&&!arrows_taken&&!end_taken); }
+  /* FUNC or CUE held: the tracks (mute, cue), YES, NO, the arrows and LEVEL are not this page's */
+  if(open_) toggle(); toggle(); if(help_) tap(0x32); if(page_) tap(0x34); tap(0x38); assert(open_&&sel==1);
+  for(int i=0;i<2;i++){ static const int m[2]={KEY_FUNC,KEY_CUE}, c[5]={0x10,0x31,0x32,0x21,0x34}; uint8_t was=mac[0].tracks; down(m[i],1); mc_key(m[i],1);
+    for(int j=0;j<5;j++) assert(!mc_key(c[j],1)&&!mc_key(c[j],0)); assert(open_&&sel==1&&!help_&&!page_&&mac[0].tracks==was);
+    toggle(); assert(open_); mc_key(0x3e,1); assert(!mc_enc(6,1)); mc_key(0x3e,0); assert(open_); down(m[i],0); mc_key(m[i],0); }
   puts("ok"); return 0; }
 '''
 @unittest.skipUnless(CC, 'no C compiler')

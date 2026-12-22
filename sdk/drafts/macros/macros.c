@@ -74,6 +74,8 @@ static uint32_t rd32(uint32_t a)
 #define KEY_LEVEL   0x3e
 #define ENC_LEVEL   6
 #define KEY_UP      0x33
+#define KEY_CUE     0x2a
+#define KEY_FUNC    0x2d
 #define LED_L0_DRAW 0x460e762cu         /* stock's trig light layer: its redraw and its blinks */
 #define LED_L0_TICK 0x460e7630u
 #define PLAYING     (rd32(0x800065b8u) == 1u)
@@ -112,8 +114,9 @@ static struct macro *cur(int k) { return &mac[page_ * KNOBS + (unsigned)k]; }
 static uint8_t loaded, open_, dirty;
 static uint8_t level;                   /* LEVEL: 0 up, 1 pressed, 2 its slip taken, 3 used otherwise */
 static uint8_t tracks_taken, knobs_taken, scenes, end_taken, arrows_taken;
-static uint8_t tracks_up;               /* ticks a taken track key has been up without its release */
-#define TRACKS_UP   6
+static uint8_t stale;                   /* ticks some held key has been up without its release */
+static uint32_t stale_was[2];
+#define STALE_AFTER 6
 #define HELPS       7
 static uint8_t help_;                   /* the help step shown, 1 to HELPS, 0: none */
 static uint8_t help_wait, frame_;       /* its picture moves on every HELP_TICKS */
@@ -275,11 +278,14 @@ static void help_seen(void)
     M8(NH + 1) = NH_M ^ 0xffu;
 }
 
+/* FUNC or CUE held: a combination, stock's or another module's (mute, cue, Temp Save) */
+static int combined(void) { return KEY_IS_DOWN(KEY_FUNC) || KEY_IS_DOWN(KEY_CUE); }
+
 int mc_key(int code, int pressed)
 {
     if (code == KEY_LEVEL) {                /* stock gets it too: it shows the level */
         if (pressed) {
-            if (!level) level = trigs || scenes || tracks_taken || knobs_taken ? 3 : 1;
+            if (!level) level = trigs || scenes || tracks_taken || knobs_taken || combined() ? 3 : 1;
         } else {
             if ((level == 1 || level == 2) && (open_ || can_open())) set_open(!open_);
             level = 0;
@@ -307,7 +313,7 @@ int mc_key(int code, int pressed)
             return took != 0;
         }
         if (tracks_taken & b) return 1;  /* a repeat */
-        if (open_ && sel) {
+        if (open_ && sel && !combined()) {
             struct macro *m = cur(sel - 1);    /* in, inverted, out */
             if (!(m->tracks & b)) m->tracks |= b;
             else if (!(m->inverted & b)) m->inverted |= b;
@@ -343,7 +349,7 @@ int mc_key(int code, int pressed)
             return took != 0;
         }
         if (end_taken & b) return 1;
-        if (!open_) return 0;
+        if (!open_ || combined()) return 0;
         if (help_) {
             if (code == KEY_YES && help_ < HELPS) ++help_, frame_ = 0;
             else help_seen();
@@ -362,7 +368,7 @@ int mc_key(int code, int pressed)
             return took != 0;
         }
         if (arrows_taken & b) return 1;
-        if (!open_ || trigs) return 0;      /* a trig held: stock's micro timing */
+        if (!open_ || trigs || combined()) return 0;    /* a trig held: stock's micro timing */
         if (help_) {
             if (code == KEY_RIGHT ? help_ < HELPS : help_ > 1) help_ += code == KEY_RIGHT ? 1 : -1;
             frame_ = 0;
@@ -407,15 +413,40 @@ int mc_enc(int knob, int delta)
     return 1;
 }
 
-/* Track Solo takes the release of a track key held for half a second: forget such a key once it is up, or its next tap
- * is lost. Not at once: a release on its way must still be taken. */
-static void forget_tracks(void)
+/* What this page remembers of a key that is down: the set it is in, and its bit there. */
+static uint8_t *held(int code, uint8_t *bit)
 {
-    uint8_t up = 0;
-    for (int t = 0; t < 8; ++t)
-        if (tracks_taken >> t & 1 && !KEY_IS_DOWN(KEY_T1 + t)) up |= (uint8_t)(1u << t);
-    if (!up) tracks_up = 0;
-    else if (++tracks_up >= TRACKS_UP) { tracks_taken &= (uint8_t)~up; tracks_up = 0; }
+    *bit = (uint8_t)(1u << (code & 7));
+    if (code >= KEY_T1 && code < KEY_T1 + 8) return &tracks_taken;
+    if (code >= KEY_PUSH_A && code < KEY_PUSH_A + KNOBS) return &knobs_taken;
+    if (code == KEY_SCENE_A || code == KEY_SCENE_B) { *bit = code == KEY_SCENE_A ? 1 : 2; return &scenes; }
+    if (code == KEY_NO || code == KEY_YES) { *bit = code == KEY_NO ? 1 : 2; return &end_taken; }
+    if (code == KEY_LEFT || code == KEY_RIGHT) { *bit = code == KEY_LEFT ? 1 : 2; return &arrows_taken; }
+    if (code == KEY_LEVEL) { *bit = 0xff; return &level; }
+    return 0;
+}
+
+/* Another module may take a key's release (Track Solo: a track key held for half a second). Forget a key that is up,
+ * or its next tap is lost, or the page thinks a trig is held. Not at once: a release on its way must still count. */
+static void forget_stale(void)
+{
+    uint32_t now[2] = { 0, 0 };
+    uint8_t b, *h;
+    if (!(trigs || scenes || tracks_taken || knobs_taken || end_taken || arrows_taken || level)) { stale = 0; return; }
+    for (int code = 0; code < 64; ++code) {
+        int on = code < 16 ? trigs >> code & 1 : (h = held(code, &b)) && (*h & b);
+        if (on && !KEY_IS_DOWN(code)) now[code >> 5] |= 1u << (code & 31);
+    }
+    if (!(now[0] | now[1]) || now[0] != stale_was[0] || now[1] != stale_was[1]) {
+        stale = 0;
+        stale_was[0] = now[0];
+        stale_was[1] = now[1];
+    } else if (++stale >= STALE_AFTER) {
+        stale = 0;
+        trigs &= (uint16_t)~now[0];
+        for (int code = 16; code < 64; ++code)
+            if (now[code >> 5] >> (code & 31) & 1 && (h = held(code, &b))) *h &= (uint8_t)~b;
+    }
 }
 
 struct mc_api { volatile uint32_t value; };     /* modwerk_runtime_api */
@@ -426,7 +457,7 @@ void mc_tick(void *api)
     if (api) ((struct mc_api *)api)->value = (uint32_t)level << 24 | (uint32_t)knobs_taken << 16 |
         (uint32_t)((trigs ? 8 : 0) | (scenes ? 4 : 0) | (can_open() ? 2 : 0) | open_) << 8 | opens;
     if (!loaded) load();
-    forget_tracks();
+    forget_stale();
     if (open_ && !can_open()) set_open(0);
     if (open_ && (KEY_IS_DOWN(KEY_UP) || KEY_IS_DOWN(KEY_DOWN))) set_open(0);
     if (open_ && lfo_moved(0) && LIGHTS_TAKEN) set_open(0);
