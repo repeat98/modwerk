@@ -45,7 +45,13 @@ struct fx_map modwerk_test_map;
 extern uint8_t modwerk_test_live_fx[16]; /* dsp.c's */
 uint8_t modwerk_test_banks[16][8][16];
 int (*modwerk_test_write)(uint32_t file, const void *data, unsigned length);
-#define MAP (&modwerk_test_map)
+/* Before each access to the map the host test may run what preempts it there; not while the lock is held. */
+void (*modwerk_test_preempt)(void);
+static int test_locked;
+static struct fx_map *test_map(void) { if (modwerk_test_preempt && !test_locked) modwerk_test_preempt(); return &modwerk_test_map; }
+#define MAP test_map()
+#define LOCK() (test_locked = 1, 0u)
+#define UNLOCK(sr) (test_locked = 0, (void)(sr))
 #define RUNNING(i) modwerk_test_live_fx[i]
 #define PART_FX(bank, part, i) modwerk_test_banks[bank][part][i]
 unsigned modwerk_test_bank_now;
@@ -60,6 +66,10 @@ uint32_t modwerk_test_now; /* DTIM3's count, as the host test moves it */
 /* It ends below crash.c's record at 0x100ff800 (128 ids: 3,084 bytes). */
 typedef char map_fits[sizeof(struct fx_map) <= 0x1800u ? 1 : -1];
 #define RUNNING(i) (((const volatile uint8_t *)0x80000ec4u)[i]) /* what each track runs: FX1 T1-T8, then FX2 */
+uint32_t modwerk_machine_lock(void); /* runtime.c */
+void modwerk_machine_unlock(uint32_t sr);
+#define LOCK() modwerk_machine_lock()
+#define UNLOCK(sr) modwerk_machine_unlock(sr)
 #define NOW() (*(const volatile uint32_t *)0xfc07c00cu) /* DTIM3's free-running count, 132 MHz */
 /* All 16 banks stay in RAM; each holds four working Parts and four saved ones (dsp.c's PART). */
 #define PART_FX(bank, part, i) (((const volatile uint8_t *)(0x400e21e0u + (bank) * 0x9b340u + \
@@ -70,31 +80,49 @@ typedef char map_fits[sizeof(struct fx_map) <= 0x1800u ? 1 : -1];
 #endif
 
 static int handles_kept; /* modwerk_fxmap_handle's cache stands (below); every write to an entry ends it */
-static uint32_t checksum_of(unsigned words) /* the map's first `words` words */
+/* The sum of the map's first `words` words, as if its first two were these. */
+static uint32_t checksum_as(uint32_t magic, uint32_t generation, unsigned words)
 {
-    const volatile uint32_t *w = (const volatile uint32_t *)MAP;
-    uint32_t sum = 0x5a17u;
-    for (unsigned i = 0; i < words; ++i) sum = sum * 31u + w[i];
+    uint32_t sum = (0x5a17u * 31u + magic) * 31u + generation;
+    for (unsigned i = 2; i < words; ++i) sum = sum * 31u + ((const volatile uint32_t *)MAP)[i];
     return sum;
 }
-static uint32_t checksum(void) { return checksum_of((sizeof(struct fx_map) - 4u) / 4u); }
+#define WORDS ((sizeof(struct fx_map) - 4u) / 4u)
+/* Several tasks use the map: the engine writes it at a project load, the UI tick checks it and an install writes one
+ * entry. Any of them can run in the middle of another, and a check that met a half-written map took it for damage and
+ * put the catalogue's guesses over the project's handles (UNKNOWN FX; the next save then lost their lines). So a writer
+ * opens the map before its first entry and seals it after its last: the magic, the generation and the sum change
+ * together, under the lock. The sum itself (420 us on the unit) is made before, outside it, and again if another
+ * writer sealed meanwhile. Both words are ordinary RAM: a power cycle in the middle leaves a bad sum, as damage. */
+static volatile uint32_t writing, version; /* writers between open and seal; seals so far */
+static void hold(uint32_t by) /* 1 opens; the seal closes */
+{
+    uint32_t sr = LOCK();
+    writing = writing + by;
+    UNLOCK(sr);
+}
+static void open_map(void) { hold(1u); }
+static void seal(int fresh) /* fresh: generation 1, else the next */
+{
+    for (;;) {
+        uint32_t v = version, generation = fresh ? 1u : MAP->generation + 1u, sum = checksum_as(MAGIC, generation, WORDS), sr = LOCK();
+        int alone = v == version;
+        if (alone) MAP->magic = MAGIC, MAP->generation = generation, MAP->sum = sum, version = version + 1u, writing = writing - 1u;
+        UNLOCK(sr);
+        if (alone) return;
+    }
+}
+static uint32_t checksum(void) { return checksum_as(MAGIC, MAP->generation, WORDS); }
+static int sound(void) { return MAP->magic == MAGIC && MAP->sum == checksum(); }
 /* A map a 32-id base left (magic 'MWFX', 32 entries, its sum after them): the first 32 entries sit where they sat,
  * so a wider base keeps them, clears the rest and seals it as its own. Dropping it would forget, until the next
  * project load from the card, which handle the project gave each module (a RAM boot restores the project from
  * battery RAM, not the card): installs would then take other handles, and the project's would run dry. */
 #define OLD_WORDS ((8u + 24u * 32u) / 4u)
-static int widened(void)
+static int narrow(void)
 {
-    if (MODWERK_FX_IDS == 32u || MAP->magic != 0x4d574658u || ((const volatile uint32_t *)MAP)[OLD_WORDS] != checksum_of(OLD_WORDS))
-        return 0;
-    handles_kept = 0;
-    for (unsigned k = 32; k < MODWERK_FX_IDS; ++k) {
-        volatile struct fx_entry *e = &MAP->e[k];
-        e->module = 0, e->layout = 0, e->spare = 0;
-        for (unsigned i = 0; i < 16u; ++i) e->name[i] = 0;
-    }
-    MAP->magic = MAGIC, MAP->generation = MAP->generation + 1u, MAP->sum = checksum();
-    return 1;
+    return MODWERK_FX_IDS != 32u && MAP->magic == 0x4d574658u &&
+           ((const volatile uint32_t *)MAP)[OLD_WORDS] == checksum_as(0x4d574658u, MAP->generation, OLD_WORDS);
 }
 static void put(volatile struct fx_entry *e, uint32_t module, unsigned layout, const char *name);
 /* An entry's `spare` word: GUESS when the project never recorded the module and the map took the catalogue's (owner,
@@ -115,8 +143,16 @@ static void catalogue(void)
  * for its modules, and those would then run dry. */
 static void seeded(void)
 {
+    open_map();
     catalogue();
-    MAP->magic = MAGIC, MAP->generation = 1, MAP->sum = checksum();
+    seal(1);
+}
+static void repair(void)
+{
+    if (!narrow()) { seeded(); return; }
+    open_map();
+    for (unsigned k = 32; k < MODWERK_FX_IDS; ++k) put(&MAP->e[k], 0, 0, 0);
+    seal(0);
 }
 /* The whole check (the map's 3 KB in battery RAM, uncached: about 420 µs on the unit, 2.5 % of the CPU when it ran on
  * every tick, 20 October 2026) once a second; between, the magic and the generation word, which every writer here
@@ -130,19 +166,24 @@ static uint32_t checked_generation, checked_at, checked_calls, checks;
 static int checked;
 static int valid(void)
 {
-    uint32_t now = NOW();
+    uint32_t now = NOW(), v = version;
     ++checks;
     if (checked && now - checked_at < CHECK_EVERY && checks - checked_calls < 3600u && MAP->magic == MAGIC &&
         MAP->generation == checked_generation) return 1;
-    if (!((MAP->magic == MAGIC && MAP->sum == checksum()) || widened())) seeded();
-    checked = 1, checked_at = now, checked_calls = checks, checked_generation = MAP->generation;
+    if (writing) return MAP->magic == MAGIC; /* its writer goes on after us and seals it: nothing to judge yet */
+    uint32_t generation = MAP->generation;
+    if (!sound()) {
+        uint32_t sr = LOCK();
+        int ours = !writing && v == version; /* else a writer came while we summed: the next call looks again */
+        if (ours) writing = writing + 1u;
+        UNLOCK(sr);
+        if (!ours) return MAP->magic == MAGIC;
+        repair();
+        hold(~0u);
+        generation = MAP->generation, handles_kept = 0;
+    }
+    checked = 1, checked_at = now, checked_calls = checks, checked_generation = generation;
     return 1;
-}
-static void seal(void)
-{
-    MAP->magic = MAGIC;
-    MAP->generation = MAP->generation + 1u;
-    MAP->sum = checksum();
 }
 static void put(volatile struct fx_entry *e, uint32_t module, unsigned layout, const char *name)
 {
@@ -257,14 +298,18 @@ uint32_t modwerk_fxmap_named(unsigned id)
 void modwerk_fxmap_assign(unsigned id, uint32_t module, unsigned layout, const char *name)
 {
     if (!fx_in(modwerk_fx_modules, id)) return;
-    if (!valid()) { MAP->generation = 0; for (unsigned k = 0; k < MODWERK_FX_IDS; ++k) put(&MAP->e[k], 0, 0, 0); }
+    (void)valid(); /* a damaged map is repaired before it takes the entry */
+    open_map();
     put(&MAP->e[id], module, layout, name);
-    seal();
+    seal(0);
 }
 
 /* Journal checks never repair/seed a map or adopt a new generation. */
 uint32_t modwerk_fxmap_checked_generation(void)
-{ return MAP->magic==MAGIC && MAP->generation && MAP->sum==checksum()?MAP->generation:0; }
+{
+    uint32_t v = version, generation = MAP->generation;
+    return !writing && generation && sound() && v == version ? generation : 0; /* 0 also while another task writes it */
+}
 int modwerk_fxmap_allows_checked(unsigned id,uint32_t module)
 { return id<MODWERK_FX_IDS && modwerk_fxmap_checked_generation() && (!MAP->e[id].module || MAP->e[id].module==module); }
 int modwerk_fxmap_current(unsigned id,uint32_t module,unsigned layout,const char *name)
@@ -276,7 +321,7 @@ int modwerk_fxmap_current(unsigned id,uint32_t module,unsigned layout,const char
 int modwerk_fxmap_assign_checked(unsigned id,uint32_t module,unsigned layout,const char *name)
 {
     if(!fx_in(modwerk_fx_modules,id) || !module || !name || name[15] || !modwerk_fxmap_checked_generation() || MAP->generation==UINT32_MAX) return 0;
-    put(&MAP->e[id],module,layout,name);seal();
+    open_map(); put(&MAP->e[id],module,layout,name); seal(0);
     return modwerk_fxmap_current(id,module,layout,name);
 }
 
@@ -346,9 +391,10 @@ void modwerk_fxmap_loaded(int32_t result)
     modwerk_machine_map_loaded(result >= 0); /* its lines, then the installed machines the project names */
     if (result < 0) { loading = 0; return; } /* a failed load keeps the project that is still there */
     modwerk_fxmap_read = lines, modwerk_fxmap_machines_read = machine_lines;
+    open_map();
     if (lines) for (unsigned k = 0; k < MODWERK_FX_IDS; ++k) put(&MAP->e[k], staged[k].module, staged[k].layout, staged[k].name);
     else catalogue();
-    seal();
+    seal(0);
     ++modwerk_project_loaded;
     loading = 0; /* after the seal: a tick between would see the old generation and a half-written map */
 }

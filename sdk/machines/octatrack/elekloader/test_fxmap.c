@@ -36,6 +36,46 @@ static int capture(uint32_t file, const void *data, unsigned length)
 }
 static unsigned failures;
 #define CHECK(x) do { if (!(x)) { failures++; fprintf(stderr, "%s:%d: %s\n", __FILE__, __LINE__, #x); } } while (0)
+/* What runs in the middle of a writer or a check: the UI tick's question, or an install at handle 100, once, before the
+ * `at`-th access to the map. The tick asks as after a second, so it always makes the whole check. */
+static unsigned at, seen, installs;
+static int inside;
+static void preempt(void)
+{
+    if (inside || ++seen != at) return;
+    inside = 1;
+    if (installs) modwerk_fxmap_assign(100, 0x100u, 2, "Hundred");
+    else modwerk_test_now += CHECK_EVERY, (void)modwerk_fxmap_generation();
+    inside = 0;
+}
+static void load(void) /* a project whose lines name handles 9 and 99 */
+{
+    char a[] = "#MODWERK_FX=9:00000009:1:Nine", b[] = "#MODWERK_FX=99:00000099:1:Ninety-nine";
+    modwerk_fxmap_begin(1), modwerk_fxmap_line(a, 0), modwerk_fxmap_line(b, 0), modwerk_fxmap_loaded(0);
+}
+static int kept(void) /* after a second: the project's handles, none of the catalogue's, and a sum that holds */
+{
+    modwerk_test_now += CHECK_EVERY;
+    return modwerk_fxmap_module(9) == 0x09u && modwerk_fxmap_module(99) == 0x99u && !modwerk_fxmap_module(27) &&
+           modwerk_fxmap_checked_generation() != 0;
+}
+static unsigned lost(void (*work)(void), unsigned *moments) /* at how many moments `work` loses the project's map */
+{
+    unsigned n = 0;
+    for (at = 1;; ++at) {
+        load();
+        modwerk_test_now += CHECK_EVERY;
+        seen = 0, modwerk_test_preempt = preempt;
+        work();
+        modwerk_test_preempt = 0;
+        if (seen < at) break; /* past the work's last access */
+        n += !kept() || (installs && work != load && modwerk_fxmap_module(100) != 0x100u);
+    }
+    *moments = at - 1u;
+    return n;
+}
+static void check(void) { (void)modwerk_fxmap_generation(); }
+static void install(void) { modwerk_fxmap_assign(127, 0x127u, 3, "Last"); }
 int main(void)
 {
     modwerk_test_write = capture;
@@ -102,7 +142,16 @@ int main(void)
     CHECK(modwerk_fxmap_where(99, &bank, &part, &slot, &places) == 2 && bank == 2 && places == 1); /* the current bank last of all: still found */
     modwerk_test_bank_now = 99;                                                    /* no project: from bank A */
     CHECK(modwerk_fxmap_where(99, &bank, &part, &slot, &places) == 2 && bank == 2 && slot == 9);
+    /* A tick or an install in the middle of a load, a check or an install, at every access to the map. */
+    static void (*const work[3])(void) = {load, check, install};
+    static const char *const what[3] = {"load", "check", "install"};
+    for (installs = 0; installs < 2u; ++installs)
+        for (unsigned i = 0; i < 3u; ++i) {
+            unsigned moments, n = lost(work[i], &moments);
+            if (n) fprintf(stderr, "%s during a %s: the project's map lost at %u of %u moments\n", installs ? "install" : "tick", what[i], n, moments);
+            CHECK(!n && moments > MODWERK_FX_IDS / 8u);
+        }
     if (failures) { fprintf(stderr, "%u handle map checks failed\n", failures); return 1; }
-    puts("Octatrack handle map: ids 9, 99, 100 and 127 saved to project.work and loaded back passed.");
+    puts("Octatrack handle map: ids 9, 99, 100 and 127 saved to project.work and loaded back, and kept through a tick or an install at any moment of a write or a check, passed.");
     return 0;
 }

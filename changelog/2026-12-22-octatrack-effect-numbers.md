@@ -1,0 +1,1 @@
+- Fix: the Octatrack base no longer forgets which effect a project uses (MISSING MODULES showed UNKNOWN FX, and the next save lost it) when another part of the base looks at that list while a project is loading.
