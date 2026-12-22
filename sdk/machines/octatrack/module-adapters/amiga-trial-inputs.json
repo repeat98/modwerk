@@ -8,7 +8,5 @@
  "hybrid/dispatch.asm": "00945a850dd9aa96cfe4799df79addf2360350956a7dcf584ce1cd5d7e8cea1f",
  "hybrid/engine.asm": "539751d0f7ce0b297e47d92bc63a022983624fa79bddd62d9ec55d7d17467eee",
  "hybrid/initial-x.json": "6e5d5e97e57607ceca4d31d4858263d9d464995d57fd79ff5ce85b7c54b219ba",
- "hybrid/check_base.py": "b53c463e1f39997b7aca4f2d634f86eedad1c10284b51fac01af6869c76e3159",
- "octamod.module.json": "37596d670f6f1aac1cf59020894f4b8bcc9546c2f65fe99b3197d03a7f13642c",
- "CHANGELOG.json": "32a552b5d8a1f0e6768f62e7240c87428df472b6cd8a88467dba608e276dd481"
+ "hybrid/check_base.py": "b53c463e1f39997b7aca4f2d634f86eedad1c10284b51fac01af6869c76e3159"
 }

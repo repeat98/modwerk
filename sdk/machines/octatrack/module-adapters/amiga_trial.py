@@ -28,7 +28,11 @@ def configure(tree, source):
         if hashlib.sha256((source / MODULE / name).read_bytes()).hexdigest() != digest:
             raise ValueError('Amiga trial sources differ from the reviewed pair: ' + name)
     # The clone already contains the released module. Overlay only the reviewed inputs.
-    for name in pins:
+    # Bound source hashes must not include the screenshots or their MAIN hash.
+    # This allows a capture from this build to document it without changing it.
+    documentation = ('octamod.module.json', 'CHANGELOG.json', 'README.md', 'TESTING.md',
+                     'media/amiga-machine-list.png', 'media/amiga-src.png', 'media/amiga-src-setup.png')
+    for name in (*pins, *documentation):
         (target / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source / MODULE / name, target / name)
     catalog = tree / 'sdk/catalog.json'
