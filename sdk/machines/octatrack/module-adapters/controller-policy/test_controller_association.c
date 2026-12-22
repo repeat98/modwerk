@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 #include "controller_association.h"
+#include "dsp_ledger.h"
 #include "stock_hook_resources.h"
 #include <assert.h>
 #include <limits.h>
@@ -243,7 +244,42 @@ static void unknown_backend_proof_retains_generation(void) {
     f.unknown=16; assert(mw_controller_retire(&r,&b)==MW_CTL_CLOSED); assert(mw_controller_holds(&r,&b));
     f.unknown=0; assert(mw_controller_retire(&r,&b)==MW_CTL_OK);
 }
+/* The load meter's packets wrap the wire sequence between any two jobs of a live controller. Every feature of the ledger,
+ * a job on each of its cores at once, the numbers falling: the ticket alone tells a job from a late or repeated ACK. */
+static void wrapped_wire_sequence(unsigned feature) {
+    static const struct { unsigned kind; uint16_t sequence[2]; } steps[]={
+        {MW_CTL_RESET,{0xfff9u,3u}},{MW_CTL_ENABLE,{UINT16_MAX,UINT16_MAX}},{MW_CTL_DISABLE,{1u,2u}}};
+    struct fixture f={.resources=1,.closed=1,.published=1,.roots=1,.result=1,.complete=3};
+    struct mw_controller_registry r; mw_controller_registry_init(&r,&backend,&f);
+    struct mw_controller_declaration d=declaration(feature,1); unsigned slot,mask=MW_DSP_CORES(feature);
+    d.identity.required_cores=mask; for(unsigned c=0;c<2;++c) d.reset_words[c]=mask>>c&1u ? 24 : 0;
+    struct mw_controller_binding b=reserve(&r,&d,1,0x40100000u,0,&slot);
+    struct mw_controller_job was[2]={{0}};
+    for(unsigned k=0;k<3;++k) {
+        struct mw_controller_job j[2];
+        for(unsigned c=0;c<2;++c) if(mask>>c&1u) {
+            j[c]=operation(&r,&b,steps[k].kind,c);
+            j[c].wire_sequence=0; assert(mw_controller_start(&r,&b,&j[c])==MW_CTL_STALE);
+            j[c].wire_sequence=steps[k].sequence[c];
+            if(k) { struct mw_controller_job old=j[c]; old.ticket=was[c].ticket; assert(mw_controller_start(&r,&b,&old)==MW_CTL_STALE); }
+            assert(mw_controller_start(&r,&b,&j[c])==MW_CTL_PENDING && mw_controller_start(&r,&b,&j[c])==MW_CTL_STALE);
+        }
+        for(unsigned c=2;c--;) if(mask>>c&1u) { /* answered in the other order */
+            struct mw_controller_job other=j[c]; --other.ticket;
+            assert(mw_controller_ack(&r,&b,&other,1)==MW_CTL_STALE);  /* the same number, another job */
+            if(k) assert(mw_controller_ack(&r,&b,&was[c],1)==MW_CTL_STALE); /* the job before the wrap, late */
+            assert(mw_controller_ack(&r,&b,&j[c],1)==MW_CTL_OK && mw_controller_ack(&r,&b,&j[c],1)==MW_CTL_STALE);
+            assert(mw_controller_release_job(&r,&b,&j[c])==MW_CTL_OK && mw_controller_release_job(&r,&b,&j[c])==MW_CTL_STALE);
+            was[c]=j[c];
+        }
+        if(k==1) assert(mw_controller_publish(&r,&b)==MW_CTL_OK);
+    }
+    assert(r.slots[slot].state==MW_CTL_RETIRING && mw_controller_retire(&r,&b)==MW_CTL_OK);
+}
 int main(void) {
+    unsigned features=0;
+    for(unsigned feature=1;feature<256u;feature*=2) if(MW_DSP_CORES(feature)) { wrapped_wire_sequence(feature); ++features; }
+    assert(features==8u); /* FM Synth, CX OSC, Grain and Amiga with the others (dsp-sites.json) */
     for(unsigned feature=1;feature<=4;feature*=2) {
         two_origin_lifecycle(0x40100000u,feature); two_origin_lifecycle(0x40300000u,feature);
     }

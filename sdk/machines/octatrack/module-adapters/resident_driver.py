@@ -327,6 +327,9 @@ int dl_owned_lease_acquire(uint32_t generation) {
     if(DL_OWNED_DISABLED || !generation) return 0;
     uint16_t saved=owned_mask();
     int ok=!owned_lease && owned_idle() && dl_request_probe==requests && dl_request_stage==stages;
+    /* The lease holds back the packets that would carry the sequence past its wrap, so wrap it here, as a legacy
+     * packet does: nothing is in flight. 1,024 is above any publication: a full arena twice, 3 more a row. */
+    if(ok) for(unsigned c=0;c<2;++c) if(sequence[c]>65535u-1024u) sequence[c]=0;
     if(ok) owned_lease=generation;
     owned_restore(saved); return ok;
 }

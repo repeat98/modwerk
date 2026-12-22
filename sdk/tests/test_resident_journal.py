@@ -145,8 +145,13 @@ static void check(const struct mw_manager_core_receipt *r,unsigned c,unsigned co
     assert(first && last && first->core==c && last->core==c);
     assert(r->first_sequence==first->seq && r->last_sequence==last->seq && r->acknowledged_sequence==last->seq);
 }
+static void meter(unsigned c,unsigned to) { /* the load meter's packets: legacy jobs, one sequence number each */
+    while(seen[c]!=to) {
+        assert(dl_command_start(c,DL_PROBE,0,0,0));pump();assert(dl_job_status(c)==1);dl_job_release(c);nsent=0;
+    }
+}
 int main(int argc,char **argv) {
-    assert(argc==2);
+    assert(argc==2 || (argc==4 && !strcmp(argv[1],"13")));
     unsigned mode=(unsigned)strtoul(argv[1],0,10);
     struct runtime_journal_view r;struct mw_manager_core_receipt out[2];uint8_t required=0xff;
     setup();r=row(0);
@@ -340,6 +345,29 @@ int main(int argc,char **argv) {
         assert(mode==12 ? count(0,DL_WRITE)==1 : to->init==64+300+1);
         assert(allocator.live[0][40].offset==0 && bound_generation[0][40]==5 && !fx_in(stubbed[0],40));
         assert(mw_manager_journal_freeze(7)==1 && mw_manager_journal_stage(7,&r,0)==1); /* still its bound predecessor */
+    } else if(mode==13) { /* the lease holds the meter back, so nothing but the publication moves its own numbers on */
+        unsigned at=(unsigned)strtoul(argv[2],0,0),cores=(unsigned)strtoul(argv[3],0,0);
+        struct runtime_journal_view b=row(2),*rows[2]={&r,&b};
+        for(unsigned c=0;c<2;++c) place(c,42,200,10,21);
+        for(unsigned c=0;c<2;++c) if(cores>>c&1u) meter(c,at);
+        assert(mw_manager_journal_freeze(7)==1);
+        for(unsigned k=0;k<4;++k) { /* two rows, then back in reverse order: uploads and binds, then binds alone */
+            unsigned reverse=k>1;nsent=0;
+            if(k==2) progress.phase=RJ_ROLLBACK;
+            struct runtime_journal_view *v=rows[reverse ? 3u-k : k];
+            assert(mw_manager_journal_stage(7,v,(int)reverse)==1 && drive(7,40)==1);
+            assert(mw_manager_journal_receipt(7,v,(int)reverse,&required,out)==1 && required==3);
+            for(unsigned c=0;c<2;++c) {
+                assert(out[c].first_sequence && out[c].first_sequence<=out[c].last_sequence); /* journal_board.c's check */
+                assert(out[c].last_sequence-out[c].first_sequence+1u==nsent/2);
+            }
+        }
+        progress.phase=RJ_IDLE;assert(mw_manager_journal_release(7)==1);
+        for(unsigned c=0;c<2;++c) {
+            struct dl_owned_job x;
+            assert(!dl_owned_closed(c) && dl_command_start(c,DL_PROBE,0,0,0));pump();assert(dl_job_status(c)==1);dl_job_release(c);
+            assert(dl_owned_command_reserve(c,99,DL_PROBE,0,0,0,&x) && dl_owned_cancel(&x));
+        }
     } else assert(0);
     return 0;
 }
@@ -398,6 +426,11 @@ class ResidentJournal(unittest.TestCase):
                 with self.subTest(mode=mode):
                     result = subprocess.run([str(executable), str(mode)], capture_output=True, text=True)
                     self.assertEqual(result.returncode, 0, result.stderr)
+            for at in (0, *range(0xfff0, 0x10000)):  # a publication that starts where the packet number wraps
+                for cores in (1, 2, 3):
+                    with self.subTest(at=hex(at), cores=cores):
+                        result = subprocess.run([str(executable), '13', hex(at), str(cores)], capture_output=True, text=True)
+                        self.assertEqual(result.returncode, 0, result.stderr)
 
     @unittest.skipUnless(shutil.which('m68k-elf-gcc'), 'ColdFire compiler unavailable')
     def test_actual_journal_manager_and_transport_compile_for_mcf54455_at_o2(self):
