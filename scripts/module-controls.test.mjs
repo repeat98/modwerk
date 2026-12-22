@@ -51,6 +51,9 @@ describe('each knob drawn as what it holds', () => {
     expect(widgetProblems([{ ...param(5, 'TAPS', 'stepped', 4, ['1', '2', '3', '4']), widget: 0x40046c28 }])).toEqual([
       'slot 5 (TAPS): a select with its own switch (widget_word 0x40046c28) is dropped from the FX lists by Octatrack bases 0.8.7 and later until a base accepts it (#3115); leave widget_word out'])
     expect(widgetProblems([{ ...param(5, 'TAPS', 'stepped', 4, ['1', '2', '3', '4']), widget: null }])).toEqual([])
+    // stock's 7-position twin (Param.switch_widget) waits for a base that accepts it (#3115): seven is refused like six
+    expect(widgetProblems([param(4, 'KPS', 'stepped', 7, ['3', '4', '5', '8', '10', '12', '16'])])).toEqual([
+      'slot 4 (KPS): a switch for 7 values; a switch has at most five positions, so use WIDE_STEPPED with labels'])
     // the mode select's word stands in its five-letter name field; a select that is not the mode keeps its own name
     expect(widgetProblems([param(6, 'DECK', 'stepped', 4, ['STUDIO', 'HOME', 'POCKET', 'VHS'], true)])).toEqual([
       'slot 6 (DECK): the mode select shows its value\'s word in its five-letter name field, so STUDIO / POCKET are cut to STUDI / POCKE; use words of at most five letters'])

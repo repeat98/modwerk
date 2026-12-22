@@ -175,7 +175,7 @@ class ToolSyntax(unittest.TestCase):
 EXTENSIONS = ['air-chorus-split-builder.json', 'plain-formatter-builder.json', 'floating-cave-overflow-builder.json', 'octabam-emulator-gates-5c71bc8c.json',
               'ptable2-builder.json', 'octabam-emulator-parent-exit-54200264.json', 'dram-rom-symbols-builder.json', 'runtime-join-builder.json',
               'fx-ids-preferred-builder.json', 'loadable-dsp-subst-builder.json', 'mpysu-spectrum-row-builder.json',
-              'select-own-widget-builder.json']
+              'seven-position-switch-builder.json', 'select-own-widget-builder.json']
 # Documentation-only imports, oldest first: upstream files byte for byte, no build input.
 DOC_IMPORTS = ['octabam-docs-30fbb8e4.json', 'octabam-docs-dcf93d37.json', 'octabam-docs-6328143e.json', 'octabam-docs-bc144523.json',
                'octabam-docs-5f8e779f.json', 'octabam-docs-54200264.json', 'octabam-docs-f7d72906.json']
@@ -327,6 +327,22 @@ class SelectiveImport(unittest.TestCase):
         # commit and on the change writes identical files.
         self.assertGreaterEqual(len(record['packages']), 12)
         self.assertTrue({'dsp-packages.json', 'descriptor-recipes.json', 'menu-recipes.json'} <= {row['path'] for row in record['packages']})
+        for row in record['packages']:
+            self.assertEqual(row['before'], row['after'], row['path'])
+
+    def test_the_seven_position_switch_preserves_existing_native_builds(self):
+        import json
+        record = json.loads((ROOT.parent / 'infrastructure-verification/seven-position-switch-builder.json').read_text())
+        self.assertEqual(record['kind'], 'seven-position-switch-builder-regression')
+        self.assertEqual(set(record['builderAdaptations']), {'tools/build/build_bus.py', 'tools/remix/schema.py'})
+        for path, change in record['builderAdaptations'].items():
+            self.assert_extension_holds('seven-position-switch-builder.json', path, change['after'])
+        for path, digest in record['builderSourcesUnchanged'].items():
+            self.assert_extension_holds('seven-position-switch-builder.json', path, digest)
+        # No module on the base commit has a seven-value STEPPED control: the isolated package build on the base commit and
+        # on the change writes identical files.
+        self.assertGreaterEqual(len(record['packages']), 12)
+        self.assertTrue({'dsp-packages.json', 'descriptor-recipes.json', 'requested-packages.json'} <= {row['path'] for row in record['packages']})
         for row in record['packages']:
             self.assertEqual(row['before'], row['after'], row['path'])
 

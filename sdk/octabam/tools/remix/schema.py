@@ -133,6 +133,10 @@ class Formatter(Enum):
     BIPOLAR = "bipolar"   # a 0..127 knob DRAWN -64..+63 (SPRING BAL's dial: A = 0x4003c7a0, 0x12a = the signed number; 14 Sep 2026)
 
 
+SWITCH5_WIDGET = 0x40047254  # stock CHORUS.TAPS switch, five positions
+SWITCH7_WIDGET = 0x40047084  # its 7-position twin in OS 1.40C, which no stock effect uses
+
+
 @dataclass(frozen=True)
 class Param:
     """One of the twelve parameter slots on an effect's two pages.
@@ -181,6 +185,20 @@ class Param:
     @property
     def has_raw_words(self) -> bool:
         return any(w is not None for w in self.raw_words)
+
+    @property
+    def switch_widget(self) -> int:
+        """P+0x0fa for a stepped slot: stock's 5-position switch (CHORUS.TAPS,
+        0x40047254, values 0..4) for up to five values, its unused 7-position
+        twin (0x40047084, one SW_TAB glyph per value 0..6) for an explicitly
+        STEPPED seven-value control, else 0: the plain dial, which WIDE_STEPPED
+        fills (Resonator's seven-value TYPE keeps it). The development, release
+        and card builders all take the widget from here."""
+        if self.count is None or self.formatter not in (Formatter.STEPPED, Formatter.WIDE_STEPPED):
+            return 0
+        if self.count <= 5:
+            return SWITCH5_WIDGET
+        return SWITCH7_WIDGET if self.formatter is Formatter.STEPPED and self.count == 7 else 0
 
     @property
     def prints_labels(self) -> bool:
