@@ -1,0 +1,42 @@
+{
+ "schema": 1,
+ "subscribe": [
+  {
+   "event": "ev_chromatic_pitch",
+   "fn": "ms_pitch_take",
+   "order": 25
+  },
+  {
+   "event": "ev_chromatic_trig",
+   "fn": "ms_trig_take",
+   "order": 35
+  },
+  {
+   "event": "ev_chromatic_index",
+   "fn": "ms_index_take",
+   "order": 35
+  },
+  {
+   "event": "ev_octave_key",
+   "fn": "ms_octkey_take",
+   "order": 35
+  },
+  {
+   "event": "ev_octave_number",
+   "fn": "ms_octnum_take",
+   "order": 35
+  },
+  {
+   "event": "ev_play_increment",
+   "fn": "multi_vibrato",
+   "order": 30
+  }
+ ],
+ "contribute": [
+  {
+   "to": "ot_machines",
+   "order": 73,
+   "data": "multi_machine"
+  }
+ ]
+}
