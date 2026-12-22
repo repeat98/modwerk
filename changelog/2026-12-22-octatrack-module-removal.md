@@ -1,0 +1,2 @@
+- Octatrack base 0.8.11 lets go of Analog BD, Sidechain Compressor and Output Matrix whenever you remove or replace them. After a long session the unit could refuse for several minutes.
+- Their sound engines also start again without that wait when you return to a bank that uses them.

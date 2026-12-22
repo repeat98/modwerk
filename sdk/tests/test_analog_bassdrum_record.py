@@ -11,8 +11,8 @@ import sys
 import tempfile
 import unittest
 
-HERE = Path(__file__).resolve().parent
-SDK = HERE.parents[2]
+SDK = Path(__file__).resolve().parents[1]
+MODULE = SDK / 'octatrack/modules/analog-bassdrum'
 sys.path[:0] = [str(SDK / 'octatrack/tools'), str(SDK / 'machines/octatrack/module-adapters')]
 import hook_engines  # noqa: E402
 import source_engine  # noqa: E402
@@ -20,11 +20,11 @@ import source_engine  # noqa: E402
 TYPE = 6  # knob: 0 the 808, else the 909
 
 
-def source(module=HERE):
-    """hook_engines' engine text and initial X from this folder, not from the generated SDK copy."""
+def source():
+    """hook_engines' engine text and initial X from the module's folder, not from the generated SDK copy."""
     with tempfile.TemporaryDirectory() as folder:
         sdk = Path(folder).resolve()
-        shutil.copytree(module, sdk / 'modules/analog-bassdrum')
+        shutil.copytree(MODULE, sdk / 'modules/analog-bassdrum')
         (sdk / 'tools/build').mkdir(parents=True)
         for name in ('ab_image.py', 'ab_records.py'):
             shutil.copy(SDK / 'octabam/tools/build' / name, sdk / 'tools/build')
