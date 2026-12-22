@@ -137,15 +137,44 @@ export async function restore(send, start) {
   return { ok, summary, actions, problems }
 }
 
+// The soak sends audio mute CCs. FUNC+T addresses the panel's current mode,
+// so the same keypress on a MIDI page would change an unrelated MIDI track.
+async function midiMode(send) {
+  const [mode] = hexLines(await send(mem(0x80000012, 4)))
+  if (!/^(00000000|00000001)$/.test(mode)) throw new Error('Cannot read the Octatrack audio/MIDI mode')
+  return mode === '00000001'
+}
+
+async function toggleAudioMutes(send, toggle, problems) {
+  const midi = await midiMode(send)
+  try {
+    if (midi) {
+      await send('MIDI w300')
+      if (await midiMode(send)) {
+        problems.push('could not enter audio mode to restore the mutes. Close any open menu and retry the restore')
+        return
+      }
+    }
+    await send(Array.from({ length: 8 }, (_, t) => t).filter(t => toggle >> t & 1).map(t => `FUNC+T${t + 1} w150`).join(' '))
+  } finally {
+    if (midi && !(await midiMode(send))) {
+      await send('MIDI w300')
+      if (!(await midiMode(send))) problems.push('could not return to MIDI mode. Press MIDI to switch back')
+    }
+  }
+}
+
 /** The mutes and the focused track as step 6 found them: FUNC + a track key toggles its mute, a track key focuses it.
  * Solo and cue (the soak sends neither) are only checked. */
 async function tracksBack(send, was, actions, problems) {
   let now = await tracks(send)
   const toggle = now.mute ^ was.mute
   if (toggle) {
-    await send(Array.from({ length: 8 }, (_, t) => t).filter(t => toggle >> t & 1).map(t => `FUNC+T${t + 1} w150`).join(' '))
+    const before = problems.length
+    await toggleAudioMutes(send, toggle, problems)
+    if (problems.length !== before) return
     now = await tracks(send)
-    if (now.mute !== was.mute) problems.push(`the mutes are not back (${trackNames(now.mute) || 'none'} muted, at the start ${trackNames(was.mute) || 'none'}): set them by hand with FUNC + the track key, before a project save keeps them`)
+    if (now.mute !== was.mute) problems.push(`the mutes are not back (${trackNames(now.mute) || 'none'} muted, at the start ${trackNames(was.mute) || 'none'}): set them by hand in audio mode with FUNC + the track key, before a project save keeps them`)
     else actions.push(`mutes back to ${trackNames(was.mute) || 'none'}`)
   }
   if (now.track !== was.track) {

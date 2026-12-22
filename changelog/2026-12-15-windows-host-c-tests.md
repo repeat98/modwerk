@@ -1,0 +1,1 @@
+On Windows, the SDK's host C tests now find MSYS2's compiler in its usual folder when it isn't on PATH, so they run in `sdk:check` and `module:doctor` instead of quietly skipping. With no compiler at all, `sdk:check` now says every host C test will skip and what to install.

@@ -186,11 +186,12 @@ export function tableDrift(base = root) {
 }
 
 /** One record's verdict: {fail: [...], info: [...]}. `sourceSha256` is the module's source now; `earlierSha256` the same
- * source with presentation/, which records scanned before 25 November 2026 name; `performance` its evidence/performance.json, or null. */
+ * source as earlier definitions hashed it (moduleEarlierPerformanceSourceSha256: with a listing's files, with presentation/),
+ * one hash or a list; `performance` its evidence/performance.json, or null. */
 export function judge({ id, record, sourceSha256, earlierSha256, performance }) {
   const fail = [], info = []
   if (record.schema !== 1 || record.module !== id) fail.push(`${id}: not a cycle-scan record for this module`)
-  if (record.sourceSha256 !== sourceSha256 && !(earlierSha256 && record.sourceSha256 === earlierSha256))
+  if (record.sourceSha256 !== sourceSha256 && ![earlierSha256].flat().filter(Boolean).includes(record.sourceSha256))
     fail.push(`${id}: the module's source changed since its cycle scan: run node scripts/cycle-scan.mjs record ${id} on your computer`)
   const scan = record.dearest
   const measured = performance?.cycles?.unit === 'instructions/sample' ? performance.cycles.measured : undefined

@@ -39,9 +39,9 @@ CONTROLLER_POLICY_SOURCES = ('controller_policy.c', 'controller_policy.h', 'cont
 # settings, diag, the saved-set session/export and modset export-idle seam) and units holding or called under a
 # mask for longer (loader, dsp, stock hooks, metadata admission/lifetime/Part helpers, the sample editor, the
 # LFO PMTR table and controller association/write leases) stay at the kit's -O2. One exception, by function: the
-# sample editor's UI-task entry points (MW_UI_SIZE in sample_editor_service.c) are built for size; its engine-task
-# steps, which read the pairs, stay at -O2 (owner, #2699).
-SIZE_OPTIMIZED = ('wire.c', 'upload.c', 'boot_anim.c', 'saved_set_reader.c', 'part_menu.c', 'midi_generators.c', 'ep0.c')
+# sample editor's UI-task entry points (MW_UI_SIZE in sample_editor_service.c) and FX page management are built for
+# size; the sample editor's engine-task steps, which read the pairs, stay at -O2 (owner, #2699).
+SIZE_OPTIMIZED = ('wire.c', 'upload.c', 'boot_anim.c', 'saved_set_reader.c', 'part_menu.c', 'midi_generators.c', 'ep0.c', 'fxpage.c')
 VOLATILE_SERVICE_SOURCES = ('volatile_service.c', 'volatile_service.h')
 # Fixed, default-empty private trust storage; no public admission flags.
 MACHINE_TRUST_SOURCES = ('machine_admission.c', 'machine_admission.h',
@@ -2110,8 +2110,10 @@ def main():
                                    usb_functions.assembly(usb, usb_descriptors, args.usb_audio, slots=usb_function_slots)
                                    if usb_functions else usb.assembly(args.dev))
     if usb_functions:
-        (source/'usbmidi.s').write_text(usb_functions.midi_source((usb.OCTABAM / 'platform/usb-midi/usbmidi.s').read_text()))
-        (source/'usbmidi_rx.s').write_text(usb_functions.receiver_source((HERE / 'usbmidi_rx.s').read_text()))
+        midi, rx = usb_functions.midi_transport((usb.OCTABAM / 'platform/usb-midi/usbmidi.s').read_text(),
+                                                (HERE / 'usbmidi_rx.s').read_text(), (HERE / 'usbmidi_tx.s').read_text())
+        (source/'usbmidi.s').write_text(midi)
+        (source/'usbmidi_rx.s').write_text(rx)
         if usb_profiles:
             spec = importlib.util.spec_from_file_location('modwerk_other_usb_descriptors',
                 usb.AUDIO_DESCRIPTORS if args.usb_audio == usb_post.LAYOUT else usb.POST_AUDIO_DESCRIPTORS)
@@ -2169,7 +2171,7 @@ def main():
     if usb_functions:
         for path in (Path(usb_functions.__file__), descriptor_path,
                      usb.OCTABAM / 'platform/usb-midi/usbmidi.s',
-                     HERE / 'usbmidi_rx.s') + ((audio_path,) if args.usb_audio else ()):
+                     HERE / 'usbmidi_rx.s', HERE / 'usbmidi_tx.s') + ((audio_path,) if args.usb_audio else ()):
             inputs[path.relative_to(APP).as_posix()] = sha(path.read_bytes())
     if args.dsp_loader:
         for name in ('src/engine/assets/stock-dsp-metadata.json', 'src/engine/assets/chooser-metadata.json',

@@ -53,7 +53,7 @@ export const DSP_EFFECT_IDS: readonly string[] = MODULES.filter(module => module
 
 export function getModuleSource(module: FirmwareModule): string {
   const source = MODULE_DOCUMENTS.find(document => document.id === module.id)?.source
-  return source ? source.repository + '/tree/' + source.revision + '/' + source.path : CATALOG_SOURCE.repository + '/tree/' + CATALOG_SOURCE.revision + '/modules/' + module.id
+  return source ? source.repository + '/tree/' + source.revision + '/' + source.path : 'https://github.com/repeat98/modwerk/tree/main/' + module.sourcePath.replace(/\/manifest\.py$/, '')
 }
 
 // Removed from the library for good (owner, 12 November 2026). A saved configuration, version pin or backup that still

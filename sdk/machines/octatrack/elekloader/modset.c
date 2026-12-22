@@ -116,7 +116,8 @@ int modwerk_test_card_size(struct file_object *);
 static uint8_t set[SET_BYTES] __attribute__((aligned(4)));
 static const uint8_t *candidate; /* the package the host staged, until it is accepted or dropped */
 static uint32_t candidate_bytes;
-static unsigned pending, restored, slot;
+static unsigned pending, slot;
+static volatile unsigned restored, ready_due; /* the tick reads these, the engine changes them */
 static uint32_t retry_at;
 /* "MODULES LOADED" waits until the trusted controllers the bank's tracks use run their engines (Analog BD's, placed,
  * reset and enabled), so PLAY on it sounds them (owner's MKII, 27 October 2026: Analog BD stayed silent). Half a second
@@ -147,6 +148,8 @@ enum { GUARD_LEFT = 0x100u, GUARD_HELD = 0x101u, BOUND_LEFT = 0x102u, RESTORE_WA
                                                                          * the loader's codes */
 #ifdef MODWERK_HOST
 struct guard modwerk_test_guard;
+uint32_t modwerk_test_bounds;
+#define BOUNDS modwerk_test_bounds
 uint32_t modwerk_test_crashes, modwerk_test_stalls, modwerk_test_frames;
 #define GUARD (&modwerk_test_guard)
 #define CRASHES modwerk_test_crashes
@@ -155,6 +158,7 @@ uint32_t modwerk_test_crashes, modwerk_test_stalls, modwerk_test_frames;
 #else
 /* Battery RAM after dsp.c's stall record, below 0x100fff00 (fxmap.c: stock references nothing up to there). */
 #define GUARD ((volatile struct guard *)0x100ffb00u)
+#define BOUNDS (*(volatile uint32_t *)0x100f91e8u) /* "MWB" and bounds() below's bits, read by diag.c (battery-ram.json) */
 typedef char guard_fits_battery_ram[0x100ff900u + 456u <= 0x100ffb00u && 0x100ffb00u + sizeof(struct guard) <= 0x100fff00u ? 1 : -1];
 #define COUNT_OF(at, magic) (((const volatile uint32_t *)(at))[0] == (magic) ? ((const volatile uint32_t *)(at))[1] : 0u)
 #define CRASHES COUNT_OF(0x100ff800u, 0x4d574352u) /* crash.c: "MWCR", count */
@@ -691,11 +695,22 @@ static void restore_pass(void)
     restore_count = count;
     if (installed != count || foreign) seal(installed, end); /* another base's set is this base's from here on */
     modwerk_modset_generation = be32(set + 8), modwerk_modset_count = installed;
+    ready_due = installed != 0; /* ev_modules_ready runs on a separate visit to the engine */
     modwerk_modset_result = installed == count ? RESTORED : guarded ? LEFT_OUT : REFUSED;
     if (guarded) notice_at = TICKS, notice_after = GUARD_NOTICE, notice = guarded == 1u ? guard_text : "MODULES LEFT OUT";
     else if (installed && installed == count) notice_at = TICKS, notice = "MODULES LOADED";
     else SAY(bound_out && installed + bound_out == count ? "SYNC FOR ALL MODULES" : installed ? "SOME MODULES FAILED" : "MODULES NOT LOADED"); /* no engine changes what these say */
     modwerk_diag_set(); /* diag.c: the set this boot runs, in the unit's log */
+}
+/* Which of stock's checks a module of the card's set widens while installed, under "MWB": 1 Trig Mute (a muted trig's
+ * condition, 65-127), 2 RLEN PLEN (RLEN 65). diag.c's power-up restore runs those checks widened the same way, seconds
+ * before the set is back, so its fixes do not undo them; stock's checks run unchanged for everyone else. */
+static void bounds(void)
+{
+    uint32_t b = 0x4d574200u;
+    for (uint32_t at = HEADER, n = used(); at < n; at += 8u + ((be32(set + at + 4) + 3u) & ~3u))
+        b |= be32(set + at) == 0x50ec7151u ? 1u : be32(set + at) == 0xd1a58510u ? 2u : 0u; /* trig-mute, rlen-plen */
+    BOUNDS = b;
 }
 /* After a boot: the newest whole set, each package installed as a USB install would be. */
 static void restore(void)
@@ -753,7 +768,7 @@ static void restore(void)
         modwerk_modset_result = ignored ? FOREIGN : a || b ? DAMAGED : NONE_SAVED;
         off_bytes = 0, slot = first; /* no set of this base's: its shelf goes with it */
         for (unsigned i = 0; i < HEADER; ++i) set[i] = 0;
-        modwerk_diag_set(); /* nothing restored: the log says so */
+        bounds(), modwerk_diag_set(); /* nothing restored: the log says so */
         return;
     }
     slot = wb && (!wa || gb > ga) ? 1u : 0u; /* the newer one; the next save goes to the other */
@@ -770,7 +785,7 @@ static void restore(void)
     if (foreign) off_bytes = 0;
     for (unsigned i = 0; i < RUNTIME_MODULES; ++i) restore_outcome(i) = 0;
     restored = 0, left_out = left_why = left_used = left_largest = left_check = 0;
-    restore_pass();
+    bounds(), restore_pass(); /* the card's set, before restore_pass drops what it could not install */
 }
 /* ep0.c's tick (sys task, as the board's): the restore's notice, once its engines run or its time is up and no dialog of
  * status.c's shows (MISSING opens after a restore that left out a module the bank names); and the
@@ -914,8 +929,9 @@ int modwerk_modset_restored(void) { return (int)restored; }
  * Still exclude incomplete restore, queued saves and volatile work. */
 int mw_sample_storage_ready(void) { return restored && !pending && !JOURNAL_BLOCKED(); }
 #endif
-/* ep0.c's tick wakes the engine for this: a kept set not yet on the card whose save may run now (first try or retry). */
-int modwerk_modset_due(void) { return restored && pending && TICKS >= retry_at && !VOLATILE_BLOCKED(); }
+/* The boot wake can run while playback or the card holds the gate closed. The gate can only
+ * be checked on the engine task. Keep waking it through the restore and its project reads. */
+int modwerk_modset_due(void) { return !restored || ready_due || (pending && TICKS >= retry_at && !VOLATILE_BLOCKED()); }
 #ifdef MODWERK_SAVED_SET_EXPORT
 /* A restored baseline without a staged package or any queued/retrying save. */
 int modwerk_modset_export_idle(void) { return restored && !pending && !candidate && !VOLATILE_BLOCKED(); }
@@ -957,14 +973,19 @@ void modwerk_modset_service(void)
         extern const unsigned char modwerk_raise_ev_modules_ready[]; /* runtime_events.s: the base raises it, no module */
         extern void modwerk_sample_memory_service(void); /* sample_memory.c: ot_sample_memory's pages, before the raise */
         static uint32_t ready;
+        static int swept;
         uint32_t now = modwerk_runtime_owner_epoch();
         if (now != ready) {
-            ready = now;
+            ready = now, swept = 1;
             modwerk_sample_memory_service();
             (void)((unsigned (*)(void))(uintptr_t)modwerk_raise_ev_modules_ready)();
+        } else if (!swept) { /* a restore that installed nothing: pages the power-up kept for a borrower go back */
+            swept = 1;
+            modwerk_sample_memory_service();
         }
     }
 #endif
+    ready_due = 0;
     if (!pending || TICKS < retry_at) return;
     slot ^= 1u;
     if (!store(slot)) {
@@ -982,5 +1003,5 @@ void modwerk_modset_service(void)
     /* A file this start could not read gets the set too, at once, before it counts as saved: what it held never comes
      * back over it. */
     else if ((unread &= ~(1u << slot)) != 0u) retry_at = 0;
-    else pending = 0, store_logged = 0, modwerk_modset_result = SAVED, modwerk_diag_set(); /* the set as the card holds it, in the unit's log */
+    else pending = 0, store_logged = 0, modwerk_modset_result = SAVED, bounds(), modwerk_diag_set(); /* the set as the card holds it, in the unit's log */
 }

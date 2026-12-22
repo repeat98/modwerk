@@ -1,0 +1,1 @@
+When the Octatrack turns a sync down as busy, the site now checks whether it’s still saving to its card. If it is, you’re told to press STOP and wait as before. If it isn’t, waiting won’t help, so you’re told to save your project, switch the Octatrack off and on, then sync again.

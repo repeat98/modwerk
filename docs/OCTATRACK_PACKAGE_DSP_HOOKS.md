@@ -279,8 +279,8 @@ proves each site against its manifest, `dsp-source-gates.py` refuses a `rep`, an
 
 ### 4. The lifecycle (the on-demand engine path, generalised)
 
-Install, trial, Keep and Undo as for any package. The engine part follows today's on-demand order, with a
-**hook slot** in place of a feature bit:
+Sync and verify the card write. The engine follows the on-demand order, with a
+**hook slot** in place of a feature bit.
 
 1. admission: ledger (sites, claims), P room (`mw_engines_admit`'s dry run, the bank's Part union), cycles;
 2. WRITE (owned, read back), PLACE (op 10, word 7 = 1, word 4 the hook slot, word 5 the table offset; the base word per

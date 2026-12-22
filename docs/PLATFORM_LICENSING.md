@@ -82,7 +82,10 @@ The implementation audit used `main` at
   from `vendor/licenses/manifest.json`) carry the Elekloader kit's GPL notice,
   which stays with the builder that implements its formats, and a
   GPL-2.0-or-later notice crediting each third-party core, package and base
-  source the site serves, with its author and release.
+  source the site serves, with its author and release. The [builder and core
+  history](../sdk/imports/ELEKLOADER.md) identifies upstream authors separately
+  from the maintainer of each Modwerk release. The [Digikit file history](../sdk/imports/DIGIKIT.md)
+  traces the earlier codec and decoder sources and links the licence at each revision.
 
 The production Worker was also bundled with `wrangler deploy --dry-run --config
 wrangler.worker.jsonc --outdir <private-temp-folder> --metafile <private-temp-file>`.

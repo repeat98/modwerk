@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { useSheetScrollLock } from '../hooks/useSheetScrollLock'
 import { useSheetFocus } from '../hooks/useSheetFocus'
 import { Icon } from './Icon'
+import { useHiatusLinks } from './hiatus-context'
 import type { IconName } from './Icon'
 import { isAdminRoute } from '../community/admin-navigation'
 import { useSetWords } from '../community/beta-ui'
@@ -12,10 +13,11 @@ type MenuLink = { href: string; label: string; icon: IconName; current: boolean;
 
 // Phone-width home for the destinations the desktop sidebar lists under Configurations (Module sets on the Octatrack base path), Community and Help.
 // It opens as a bottom sheet, within thumb reach, and renders outside the app bar so the bar's stacking never clips it.
-export function MobileMenu({ route, online, selectedCount, configurationHref, admin, developer, highlightDevelop = false, onConfigurations, bookmarks, picks }: { route: string; online?: number | null; selectedCount: number; configurationHref?: string; admin: boolean; developer?: boolean; highlightDevelop?: boolean; onConfigurations?: () => void
+export function MobileMenu({ route, machine, online, selectedCount, configurationHref, admin, developer, highlightDevelop = false, onConfigurations, bookmarks, picks }: { route: string; machine?: string; online?: number | null; selectedCount: number; configurationHref?: string; admin: boolean; developer?: boolean; highlightDevelop?: boolean; onConfigurations?: () => void
   // The Bookmarked page, as the desktop sidebar shows it: a New badge until it is first opened, then the count.
   bookmarks?: { count: number; fresh: boolean }; picks?: 'new' | 'dot' | null }) {
   const w = useSetWords()
+  const hiatus = useHiatusLinks(machine)
   const [open, setOpen] = useState(false)
   const buttonRef = useRef<HTMLButtonElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
@@ -52,7 +54,9 @@ export function MobileMenu({ route, online, selectedCount, configurationHref, ad
     ],
     [
       { href: '#base', label: 'Base firmware', icon: 'shield', current: route === 'base' },
+      ...(hiatus ? [{ ...hiatus.restore, current: false }] : []),
       { href: '#faq', label: 'Help & FAQ', icon: 'help', current: route === 'faq' },
+      ...(hiatus ? [{ ...hiatus.note, current: false }] : []),
     ],
   ]
   const labels = ['Browse', 'Community', 'Help']

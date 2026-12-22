@@ -25,7 +25,10 @@ import { BASE_NEXT, localPythonProblem, moduleScopeProblems, rerunCommand } from
 import { findPython } from './python.mjs'
 import { selectionShadow } from './test-selection.mjs'
 import { readWorkUnits } from './work-units.mjs'
+import { nodeProblem } from './require-node.mjs'
 
+const nodeRefusal = await nodeProblem()
+if (nodeRefusal) { console.error(nodeRefusal); process.exit(1) }
 const root = fileURLToPath(new URL('../', import.meta.url))
 const npmCli = process.env.npm_execpath
 if (!npmCli) throw new Error('Run this script through npm run check or npm run build.')
@@ -169,16 +172,17 @@ function finish(name) {
   slot?.shrink?.(done)
 }
 
+const productionBundle = sleeves => run('build:bundle', [], { NODE_ENV: 'production', MODWERK_SLEEVES: sleeves })
 async function build() {
   // A type error must still prevent bundling, as in the original build command. The build renders every sleeve fresh, whatever
   // the environment says, so what it publishes never depends on a cache.
-  return await run('typecheck') && await run('build:bundle', [], { MODWERK_SLEEVES: '' })
+  return await run('typecheck') && await productionBundle('')
 }
 // The check's bundle reads the sleeve cache and renders only what has no entry; the bound on its renders is taken before it starts.
 let sleeveBound
 async function bundle() {
   if (!carried.has('build:bundle')) sleeveBound = await changedSleeves(root, scope?.files ?? [])
-  return run('build:bundle', [], { MODWERK_SLEEVES: 'cache' })
+  return productionBundle('cache')
 }
 
 // A lease fixes the workers its memory was priced at (its SDK jobs: sdkEnv). A value given stays, a whole number being what the lease

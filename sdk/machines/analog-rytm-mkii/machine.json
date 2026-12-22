@@ -42,6 +42,11 @@
   },
   "research": [
     {
+      "label": "Digikit",
+      "url": "https://github.com/ElekLabs/digikit",
+      "note": "The original Elekloader builder included Em D’s Digikit compression and SysEx code, with changes by irpina."
+    },
+    {
       "label": "rytm-fw-re",
       "url": "https://github.com/ethernet8023/rytm-fw-re",
       "note": "Static analysis of OS 1.74: format, boot contract, startup-menu recovery, display pipeline, plus a from-source replacement OS. Hardware-verified: flashed over USB, booted (display + memory probe), recovered to stock 1.74 over MIDI DIN via a hand-wired FT232RL adapter. No firmware hosted."

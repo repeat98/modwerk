@@ -5,9 +5,9 @@
 
 import type { LinkState } from '../engine/elekloader/octatrack-link'
 
-/** Something runs on the unit (a connection, a sync, a self-test, a trial, a base update): no question opens over it. */
+/** Something runs on the unit (a connection, a sync, a self-test, a base update): no question opens over it. */
 export const unitBusy = (state: Pick<LinkState, 'status' | 'baseUpdate'>) =>
-  ['connecting', 'sending', 'testing', 'trial', 'finishing'].includes(state.status) || !!state.baseUpdate && state.baseUpdate !== 'done'
+  ['connecting', 'sending', 'testing', 'finishing'].includes(state.status) || !!state.baseUpdate && state.baseUpdate !== 'done'
 /** Whether a question may open now: the page is visible, no other dialog is open and nothing runs on the unit. */
 export const mayAsk = (state?: Pick<LinkState, 'status' | 'baseUpdate'>) =>
   document.visibilityState === 'visible' && !document.querySelector('dialog[open]') && !(state && unitBusy(state))

@@ -928,8 +928,14 @@ int main(void)
         memset(&modwerk_test_costs, 0, sizeof modwerk_test_costs); }
       CHECK(modwerk_status_pick_busy(12, 0, "Echo", 200u, 0, 0) && refused_busy == WHY_USB && refused[4] == 330u); /* 80 % stretched: 132 */
       CHECK(strstr(shows(), "ECHO NEEDS +30%|CPU|90%|USB AUDIO STREAM|"));
+      CHECK(strstr(said, "USB AUDIO STREAM|QUIT DAW + RETRY|") && lit(18u, 58u));
+      CHECK(drawn[drawn_count - 1].top == 50 && drawn[drawn_count - 1].x + host_text_width(drawn[drawn_count - 1].text) < 109);
+      for (unsigned i = 0; i < 180u; ++i) memory_tick();
+      cpu_refusal_box(12, 0, "Echo", 990u, 330u, 1100u, WHY_USB, MODWERK_DSP_ALLOWANCE0 / 10u);
+      CHECK(strstr(shows(), "DSP|") && strstr(said, "CPU|90%|STOP USB AUDIO|"));
       for (unsigned i = 0; i < 180u; ++i) memory_tick();
       CHECK(modwerk_status_pick_busy(12, 0, "Echo", 600u, 0, 0) && refused_busy != WHY_USB); /* past the line without it */
+      CHECK(!strstr(shows(), "DAW") && !strstr(said, "USB AUDIO") && !lit(18u, 58u));
       for (unsigned i = 0; i < 180u; ++i) memory_tick();
       modwerk_test_streams = 0;
       CHECK(!modwerk_status_pick_busy(12, 0, "Echo", 200u, 0, 0));                  /* no stream: 80 % */

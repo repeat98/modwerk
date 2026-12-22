@@ -92,7 +92,7 @@ static void accept(unsigned k, uint32_t n) { modwerk_modset_candidate(package[k]
 static void cut(void) /* RAM gone, the card and battery RAM kept: a crash restart or a power cycle */
 {
     memset(set, 0, sizeof set); restored = 0; pending = 0; slot = 0; keep_bytes = 0; prepared = installed = entered = 0; restore_tries = 0;
-    restore_count = 0; adopted = 0; unread = 0; reread = waited = 0; reread_at = 0; slot0_reads = 0;
+    restore_count = 0; adopted = 0; unread = 0; reread = waited = 0; reread_at = 0; slot0_reads = 0; ready_due = 0;
     modwerk_modset_result = 0; notice = 0; notice_after = 0; modwerk_test_ticks = 200;
     modwerk_modset_notice_tick(); /* the ticks before the restore */
 }
@@ -546,6 +546,33 @@ int main(void)
     refused_c = 0; modwerk_test_ticks += 600u; modwerk_modset_service(); CHECK(!refused_c); /* once a start */
     modwerk_test_gate = 1; modwerk_test_paused = 0; modwerk_modset_service();
     CHECK(modwerk_modset_result == RESTORED && installed == 2);
+    /* No further host or stock queue messages. Only the half-second tick can wake the engine. */
+    boot(); modwerk_test_gate = 0; modwerk_test_ticks = 900u; written = writes;
+    modwerk_modset_service(); refused_c = 0;
+    for (unsigned i = 0; i < 240u; ++i) {
+        run(30);
+        if (modwerk_modset_due()) modwerk_modset_service();
+    }
+    CHECK(!restored && !installed && !refused_c && writes == written);
+    modwerk_test_gate = 1; modwerk_test_paused = 0;
+    run(30);
+    if (modwerk_modset_due()) modwerk_modset_service();
+    CHECK(modwerk_modset_result == RESTORED && installed == 2);
+    CHECK(modwerk_modset_due()); /* the packages still need their project-ready pass */
+    modwerk_test_gate = 0; modwerk_modset_service();
+    CHECK(modwerk_modset_due());
+    modwerk_test_gate = 1;
+    if (modwerk_modset_due()) modwerk_modset_service();
+    CHECK(!modwerk_modset_due() && installed == 2 && writes == written);
+    /* Which widened checks the card's set needs at power-up (diag.c reads the word): set at a save and at the restore,
+     * cleared with a set that holds neither module, kept while PROJ skips the restore. */
+    CHECK(modwerk_test_bounds == 0x4d574200u);
+    make(3, 0x50ec7151u, 0); make(4, 0xd1a58510u, 0); /* trig-mute, rlen-plen */
+    accept(3, 48); modwerk_modset_service(); CHECK(modwerk_test_bounds == 0x4d574201u);
+    accept(4, 48); modwerk_modset_service(); CHECK(modwerk_test_bounds == 0x4d574203u);
+    HOLD(PROJ); boot(); modwerk_test_bounds = 0x4d574203u; modwerk_modset_service(); LET_GO(); CHECK(modwerk_test_bounds == 0x4d574203u);
+    modwerk_test_bounds = 0; boot(); modwerk_modset_service(); CHECK(modwerk_test_bounds == 0x4d574203u); /* the restore reads the card's */
+    make(3, 0x50ec7151u, 1); accept(3, 36); modwerk_modset_service(); CHECK(modwerk_test_bounds == 0x4d574202u); /* Trig Mute removed */
     if (failures) { fprintf(stderr, "%u module set checks failed\n", failures); return 1; }
     puts("Octatrack module set: saved in turn, removals dropped, the newest whole set restored, damaged and foreign sets and a held PROJ or FUNC refused, "
          "a Keep joined only as the trial's identity and reported unsaved until saved, a start that crashed or stopped while restoring guarded, "
