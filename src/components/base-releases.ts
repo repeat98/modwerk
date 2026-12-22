@@ -35,10 +35,9 @@ export const BASE_HISTORY: Record<BaseMachineId, [BaseRelease, ...BaseRelease[]]
   ],
   octatrack: [
     {
-      version: '0.8.11', title: 'PLAY waits for your modules, and heavy projects recover from a late frame', note: '2026-12-22-octatrack-play-before-modules',
+      version: '0.8.11', title: 'PLAY waits for your modules, and pasted Parts are checked first', note: '2026-12-22-octatrack-play-before-modules',
       changes: [
         { area: 'Startup', detail: 'If you press PLAY right after switching on, the pattern no longer plays without its modules. When MODULES LOADED shows, press PLAY again.' },
-        { area: 'Audio', detail: 'On a heavy project, one very long audio frame could make every following frame late. The base now gives up one frame and is back on time.', note: '2026-12-22-octatrack-late-entry-chain' },
         { area: 'Modules', detail: 'Analog BD, Sidechain Compressor and Output Matrix can be removed or replaced at once, even after a long session.', note: '2026-12-22-octatrack-module-removal' },
         { area: 'Arranger', detail: 'Adding a row to a full arrangement no longer overwrites the next one.', note: '2026-12-22-octatrack-parts' },
         { area: 'Parts', detail: 'Pasting a track, a Part or an SRC page first checks that its machines and effects fit. If they don’t, your Part stays as it was.', note: '2026-12-22-octatrack-parts' },
