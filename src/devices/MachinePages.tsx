@@ -17,7 +17,8 @@ import type { CatalogBrowse } from '../catalog/catalog-browse'
 import { AVAILABLE_MODULES } from '../catalog/availability'
 import type { AddBlock } from '../catalog/add-blocks'
 import { moduleStability, STABILITY_NOTE } from '../catalog/module-stability'
-import { AddButton, CardFacts, CardProof, CardStats, ModuleCard } from '../components/ModuleCard'
+import { AddButton, CardFacts, CardLab, CardProof, CardStats, ModuleCard } from '../components/ModuleCard'
+const LAB = typeof location !== 'undefined' && location.search.includes('cardlab'), LAB_VARIANTS = ['now', 'a', 'b', 'c'], LAB_NAMES: Record<string, string> = { now: 'Now', a: 'A · Calm', b: 'B · Minimal', c: 'C · Printed' }
 import { LIMIT_REACHED } from '../catalog/set-limit'
 import { LibraryTools } from '../components/LibraryTools'
 import { LibraryResultsBar } from '../components/LibraryResultsBar'
@@ -214,7 +215,7 @@ export function MachineLibrary({ device, query, category, octatrackModules: octa
     {(!device || device.id === 'octatrack') && Object.values(octatrackBlocks ?? {}).some(block => block.kind === 'limit') && <p className="library-limit-note" role="status"><Icon name="lock" size={16} /><span>{LIMIT_REACHED}</span></p>}
     {shownGroups.map(group => <section key={group.device.id} className={'machine-section' + (onlyGroup ? ' is-only-group' : '')} aria-labelledby={!device ? 'machine-' + group.device.id : undefined}>
       {!device && <div className="library-subheading"><span id={'machine-' + group.device.id}>{group.device.name} <span className="subtle">· {group.count} {group.count === 1 ? 'module' : 'modules'}{group.device.status === 'preview' ? ' · preview' : ''}</span></span><div className="machine-library-actions"><a className="text-button" href={deviceHref(group.device.id)}>Open {group.device.name} library <Icon name="arrow" size={13} /></a>{group.device.family === 'zoom' && isZoomSetDevice(group.device.id) && <a className="button button-primary" href={zoomHubHref(group.device.id)}><Icon name="sliders" size={16}/>Your {group.device.name}</a>}{group.device.id !== 'octatrack' && group.device.family !== 'zoom' && canOpenBuild(group.device.id) && <a className="button button-primary" href={deviceHref(group.device.id,'configuration')} aria-label={(mobile ? 'Open configuration for ' : 'Build firmware for ') + group.device.name}><Icon name="sliders" size={16}/>{mobile ? 'Open configuration' : 'Build firmware'}</a>}</div></div>}
-      <div className="module-grid">{group.cards}</div>
+      <div className={"module-grid" + (LAB ? " is-lab" : "")}>{LAB ? [...LAB_VARIANTS.map(v => <p key={"label-" + v} className="card-lab-label">{LAB_NAMES[v]}</p>), ...group.cards.flatMap(card => LAB_VARIANTS.map(v => <CardLab.Provider key={(card as { key?: string }).key + "-" + v} value={v}><div className="card-lab" data-variant={v}>{card}</div></CardLab.Provider>))] : group.cards}</div>
     </section>)}
     {hasMods ? <>
       <p className="popularity-note">{statistics ? days ? periodCoverage(days, statistics[0]?.dailyStarted) : downloadCoverage(statistics[0]?.downloadsStarted) : 'Popularity counts are currently unavailable.'}{' ' + STABILITY_NOTE}{device && sort === 'recent' && device.id !== 'octatrack' && ' Addition dates are not available yet; this sort uses name order.'}</p>

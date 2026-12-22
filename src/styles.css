@@ -2531,3 +2531,34 @@ h1 { font-size: var(--text-xl); }
 }
 /* Copy details and Save report beside a USB error (SupportActions). */
 .support-actions { display: inline-flex; flex-wrap: wrap; gap: 4px 16px; margin: 6px 0 0; }
+
+/* LAB: card variants side by side (?cardlab). Not for the PR. */
+.module-grid.is-lab { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.card-lab-label { margin: 0; color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: .02em; }
+.card-lab { display: flex; min-width: 0; }
+.card-lab > .module-card { flex: 1; }
+.card-lab[data-variant="now"] .module-sleeve { height: 100%; }
+/* A and B: one fact line, no rule above the foot. */
+.card-lab:not([data-variant="now"]) .card-fact { margin: 10px 0 14px; color: var(--text-secondary); }
+.card-lab:not([data-variant="now"]) .card-fact { align-items: flex-start; }
+.card-lab:not([data-variant="now"]) .card-fact-mark { height: 1.6em; }
+.card-lab:not([data-variant="now"]) .card-fact-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; min-width: 0; overflow: hidden; }
+.card-lab:not([data-variant="now"]) .card-bottom { border-top: 0; padding-top: 0; }
+/* B and C: the foot shows only exceptions (Studio, a confirmed bug) and two quiet counts. */
+.card-lab:is([data-variant="b"], [data-variant="c"]) .module-stage-badge[data-stage="live"],
+.card-lab:is([data-variant="b"], [data-variant="c"]) .card-proof:not([data-level="reported"]),
+.card-lab:is([data-variant="b"], [data-variant="c"]) .card-stat:not(.is-downloads) { display: none; }
+/* C: the body is printed on the sleeve's paper, so the card is one object. */
+.card-lab[data-variant="c"] .module-card { --ink: #1e1c1a; border-color: transparent; background: var(--sleeve-grain), var(--sleeve-paper); color: var(--ink); }
+.card-lab[data-variant="c"] .module-card:hover { background-color: #d6cebe; }
+.card-lab[data-variant="c"] .module-card.is-selected { border-color: var(--ink); }
+.card-lab[data-variant="c"] .module-preview.is-sleeve { box-shadow: none; }
+.card-lab[data-variant="c"] .module-card-heading > a { color: var(--ink); }
+.card-lab[data-variant="c"] .card-credit, .card-lab[data-variant="c"] .card-credit a { color: #1e1c1a9e; }
+.card-lab[data-variant="c"] .card-credit a:hover { color: var(--ink); text-decoration: underline; }
+.card-lab[data-variant="c"] .card-fact { color: #1e1c1acc; }
+.card-lab[data-variant="c"] .card-bottom, .card-lab[data-variant="c"] .card-stat, .card-lab[data-variant="c"] .module-stage-badge, .card-lab[data-variant="c"] .module-beta-badge, .card-lab[data-variant="c"] .module-update-badge { color: #1e1c1a99; }
+.card-lab[data-variant="c"] .add-button { border-color: transparent; background: #1e1c1a17; color: var(--ink); }
+.card-lab[data-variant="c"] .add-button:hover { background: #1e1c1a29; }
+.card-lab[data-variant="c"] .add-button.is-added { background: var(--ink); color: var(--sleeve-paper); }
+.card-lab[data-variant="c"] .add-button.is-blocked { background: transparent; color: #1e1c1a99; }

@@ -1,4 +1,6 @@
-import { useContext, useId, useRef, useState, type ReactNode, type Ref } from 'react'
+import { createContext, useContext, useId, useRef, useState, type ReactNode, type Ref } from 'react'
+// LAB: which card variant a preview column shows.
+export const CardLab = createContext<string>('now')
 import { isBetaModule } from '../catalog/availability'
 import { moduleStage } from '../catalog/module-cautions'
 import { refusesAdd, type AddBlock } from '../catalog/add-blocks'
@@ -96,6 +98,11 @@ export function StageBadge({ id, descriptionId, confirmedIssues }: { id: string;
 export function CardFacts({ name, url, contributors = [], category, type, place }: { name: string; url: string; contributors?: readonly ModuleContributor[]; category: ModuleCategory; type: string; place?: string }) {
   const authors = [{ name, url }, ...contributors.map(contributor => ({ name: displayName(contributor.github, contributor.name), url: 'https://github.com/' + contributor.github }))]
   const label = LIBRARY_CATEGORY_LABELS[category]
+  const lab = useContext(CardLab)
+  if (lab !== 'now') return <>
+    <p className="card-credit">by {authors.map((author, index) => <span key={author.url}>{index > 0 && ', '}<a href={author.url} target="_blank" rel="noreferrer">{author.name}</a></span>)}</p>
+    <p className="card-fact" title={label + (place ? ' · lives on ' + place : '')}><span className="card-fact-mark" aria-hidden="true"><span className="card-kind-ink" /></span><span className="card-fact-text">{type !== label ? type : label}{place && ' · ' + place}</span></p>
+  </>
   return <>
     <p className="card-credit">by {authors.map((author, index) => <span key={author.url}>{index > 0 && ', '}<a href={author.url} target="_blank" rel="noreferrer">{author.name}</a></span>)}</p>
     <p className="card-fact"><span className="card-fact-mark" aria-hidden="true"><span className="card-kind-ink" /></span>{label}{type !== label && ' · ' + type}</p>

@@ -381,7 +381,7 @@ export default function App() {
   const [family,setFamily]=useState(initialBrowse?.family ?? 'all'),[sort,setSort]=useState(initialBrowse?.sort ?? DEFAULT_MODULE_SORT),[comparison,setComparison]=useState<string[]>([]),[compareOpen,setCompareOpen]=useState(false)
   const [liveOnly, setLiveOnly] = useState(false)
   const [statistics,setStatistics]=useState<ModuleStatistics[]|null>(null)
-  useEffect(()=>{let cancelled=false,latest=0;function read(path:string){if(!session.available)return;const request=++latest;void api<ModuleStatistics[]>(path).then(value=>{if(!cancelled&&request===latest)setStatistics(value)}).catch(()=>{if(!cancelled&&request===latest)setStatistics(null)})}
+  useEffect(()=>{let cancelled=false,latest=0;function read(path:string){if(import.meta.env.DEV&&location.search.includes('cardlab')){void fetch('/lab-summary.json').then(r=>r.json()).then(v=>{if(!cancelled)setStatistics(v)});return}if(!session.available)return;const request=++latest;void api<ModuleStatistics[]>(path).then(value=>{if(!cancelled&&request===latest)setStatistics(value)}).catch(()=>{if(!cancelled&&request===latest)setStatistics(null)})}
   // The server keeps one shared answer for a minute; after the member's own change, ask it to work the answer out again.
   const load=()=>read('/community/summary'),changed=()=>read('/community/summary?fresh=1');load();window.addEventListener(MODULE_STATISTICS_CHANGED,changed);const reconnected=onCommunityReconnect(load);return()=>{cancelled=true;reconnected();window.removeEventListener(MODULE_STATISTICS_CHANGED,changed)}},[session.available,onLibrary])
   const [importError,setImportError]=useState('')
