@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "kind": "source-packages",
-  "sourceCommit": "c473f70e8fba266686e9e785be2368c05c141804",
+  "sourceCommit": "752f8a3c803a7d8e25489b24bdcc030a2754559d",
   "nativeRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
-  "sourceTreeSha256": "47b44cc398b3f3e1d8c1b9855d2e33c7a0a73baf939551fa651e67771355f038",
-  "compilerSha256": "015c7b4f8c2ba266bb65a6a10473234d2c089ecc96e0846ef2f969d3eaf9a74d",
+  "sourceTreeSha256": "955312324cfe303e5ee33df2d5ca80bf09a91e5992d7082d3d22ca6456895fc0",
+  "compilerSha256": "982b86d3b589a3f1603852c851f41a5d87d93e1b4f2a2f253e63805efed734cc",
   "moduleVersions": {
     "miniverb": "0.2.3-experimental",
     "tapeecho": "0.1.9-experimental",
@@ -40,6 +40,7 @@
     "echohall": "0.1.0",
     "dub-johnson": "0.1.0-experimental",
     "johnson-johnson": "0.1.1-experimental",
+    "push-pull": "0.1.0-experimental",
     "analog-bassdrum": "0.1.7-experimental",
     "usb-audio-out-tracks-main-cue": "0.4.3-experimental",
     "quantizer": "0.1.5-experimental",
@@ -75,8 +76,8 @@
   },
   "files": {
     "dsp-packages.json": {
-      "bytes": 245552,
-      "sha256": "e656694a47b814fb6fcb5cb1df95562d82cb3b211540cf8b428a7f4a8e1ce38e"
+      "bytes": 255434,
+      "sha256": "c06358a04ca0b26238a5c70f18b9ebce2b307287a21530feb0fe7d2eccb5eeb7"
     },
     "resident-dsp.json": {
       "bytes": 6981,
@@ -95,12 +96,12 @@
       "sha256": "f4b17e0eb4e297e6dbfc61781fe5aed41262c1e7263e42579184c7cc15fa843e"
     },
     "menu-recipes.json": {
-      "bytes": 62438,
-      "sha256": "49048744ce60a253db801854319886f2a811a9193b9fbbb539a28fe63546dc03"
+      "bytes": 63749,
+      "sha256": "5d3a6af4e1aaaab4a7605d287fd25f350e0b8eb60bd955158a38e1745e84f71f"
     },
     "descriptor-recipes.json": {
-      "bytes": 235727,
-      "sha256": "6b1b885d9af8c68a3f27787729fbde0afa1a62cf29ebfc63d7b9141333812b67"
+      "bytes": 244272,
+      "sha256": "52fee24d83cf4cf70c91f6ca05c6b9cdbe1c694071e45d1adc8c809d0ff237a0"
     },
     "platform-writes.json": {
       "bytes": 15585,
