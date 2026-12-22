@@ -31,6 +31,8 @@ Digikit `d6de4d0` reported 50 windows at swung 2× and 26 at straight 1×, inclu
 
 ## Audio phrase proposal
 
+PLAY, step observation, empty steps and regular submission must all check both the linked phrase collection and the live USB row. A base installed on its own has an empty linked collection even after USB sync. Run `python sdk/tests/test_dt2_phrase_dispatch.py` from the repository root to check the three assembly guards.
+
 ```c
 void observe(const struct dt2_seq_grid_window *window);
 uint32_t phrase(const struct dt2_seq_grid_window *window, uint32_t pitch,
