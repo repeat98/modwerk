@@ -2,6 +2,8 @@
 
 ## 12 October 2026
 
+- After current signed-in diagnostic consent, browser errors and local Octatrack/base/Elekloader preparation and build failures emit fixed technical categories. Events carry no error text, filenames, URLs, firmware or selected modules; cancellation and failures from operations started before consent or under another account are omitted.
+
 - Beta USB sync preflights loader capabilities and exact machine-package layouts, including retained Undo packages, before fetching or sending changes. Package identities, group membership and bounded record structure are checked before a transaction; unrecognised layouts and individual-machine migrations without exact rollback identity are refused. This prepares the browser for additional USB packages without publishing them or changing the qualified base.
 
 - USB sync reviews now offer the base upgrade before fetching modules, show runtime package updates even when the module names stay the same, and return to the selected set after installation. A downloaded base remains pending until its exact IDENTIFY configuration digest reconnects; an older base or the download hash cannot confirm installation.
