@@ -11,7 +11,10 @@
  *
  * Project data: the project file's header gap (+0x1c .. +0x200): 'ELKP', then records {tag, size, data}, then a
  * zero tag. Bytes in either place that are not the core's are never written, and are counted in
- * core_store_conflicts. */
+ * core_store_conflicts.
+ *
+ * PERFORM KIT: stock copies the pattern's kit to a spare kit after the project's 128 and plays that one until it is
+ * switched off, when it selects the pattern's kit again. The spare kit's blocks are one packed area of their own. */
 #include <stdint.h>
 #include "digitakt-mk2/core.h"
 
@@ -52,6 +55,9 @@ static struct {
     uint8_t bytes[AREA];
 } shadows[SHADOWS];
 static unsigned int next_shadow;
+#define PERFORM_KIT CORE_KITS             /* stock's spare kit, right after the project's */
+static uint8_t perform[AREA];             /* its blocks; no mark: nothing known */
+volatile uint32_t core_perform_changes;   /* times stock replaced them */
 static uint8_t scratch[AREA]; /* not on the stack: memcpy runs on small task stacks */
 static uint16_t layout_id;    /* 0 until computed */
 
@@ -222,8 +228,15 @@ void core_kitdata_arrived(const core_kitdata_t *data, const uint8_t *(*record_of
     }
 }
 
+static int is_perform(const void *addr)
+{
+    return (uintptr_t)addr == FW_KITS + PERFORM_KIT * KIT_SIZE;
+}
+
 static uint8_t *shadow_of(const void *addr)
 {
+    if (is_perform(addr))
+        return perform[0] == MARK ? perform : 0;
     for (unsigned int i = 0; i < SHADOWS; ++i)
         if (shadows[i].addr == (uintptr_t)addr)
             return shadows[i].bytes;
@@ -232,6 +245,11 @@ static uint8_t *shadow_of(const void *addr)
 
 static void shadow_set(const void *addr, const uint8_t *bytes)
 {
+    if (is_perform(addr)) {
+        copy(perform, bytes, AREA);
+        ++core_perform_changes;
+        return;
+    }
     uint8_t *slot = shadow_of(addr);
     if (!slot) {
         shadows[next_shadow].addr = (uintptr_t)addr;
@@ -241,8 +259,27 @@ static void shadow_set(const void *addr, const uint8_t *bytes)
     copy(slot, bytes, AREA);
 }
 
+/* The performance's kit holds no module data: known to be none, so a copy or a save of it carries none too. */
+static void perform_empty(void)
+{
+    zero(perform, AREA);
+    perform[0] = MARK;
+    perform[1] = (uint8_t)(layout() >> 8);
+    perform[2] = (uint8_t)layout();
+}
+
+void core_perform_clear(void)
+{
+    perform_empty();
+    ++core_perform_changes;
+}
+
 static void shadow_drop(const void *addr)
 {
+    if (is_perform(addr)) {
+        core_perform_clear();
+        return;
+    }
     for (unsigned int i = 0; i < SHADOWS; ++i)
         if (shadows[i].addr == (uintptr_t)addr)
             shadows[i].addr = 0;
@@ -255,6 +292,51 @@ int core_kit_on(void)
         return -1;
     const uint32_t kit = *(const uint32_t *)(pattern + KIT_TAIL);
     return kit < CORE_KITS ? (int)kit : -1;
+}
+
+int core_kit_performing(void)
+{
+    const uint8_t *const pattern = *(const uint8_t *const *)PATTERN_OBJ;
+    return pattern && *(const uint32_t *)(pattern + KIT_TAIL) == PERFORM_KIT;
+}
+
+/* The performance's area holds this layout's blocks. */
+static int perform_ours(void)
+{
+    return perform[0] == MARK && (uint16_t)(perform[1] << 8 | perform[2]) == layout();
+}
+
+/* A linked descriptor's block in the performance's area, 0 when that holds none. */
+static uint8_t *perform_block(const core_kitdata_t *data)
+{
+    if (!perform_ours())
+        return 0;
+    uint32_t at = HEAD;
+    for (const core_kitdata_t *const *d = core_kitdata; *d && (*d)->size <= AREA - at; ++d) {
+        if (*d == data)
+            return perform + at;
+        at += (*d)->size;
+    }
+    return 0;
+}
+
+int core_perform_load(const core_kitdata_t *data, uint8_t *block)
+{
+    const uint8_t *const from = perform_block(data);
+    if (from)
+        copy(block, from, data->size);
+    else
+        zero(block, data->size);
+    return from != 0;
+}
+
+void core_perform_save(const core_kitdata_t *data, const uint8_t *block)
+{
+    if (!perform_ours())
+        perform_empty();        /* none yet, or another layout's: start this one's */
+    uint8_t *const to = perform_block(data);
+    if (to)
+        copy(to, block, data->size);
 }
 
 uint32_t core_kitdata_room(void)
