@@ -7,17 +7,27 @@ type Media = { path: string; caption: string; alt: string }
 // the displayed version so a future UI change cannot inherit an outdated walkthrough.
 export const MODULE_MEDIA_GUIDES: Readonly<Record<string, ScreenshotGuide>> = {
   miniverb: {
-    version: '0.2.3-experimental',
+    version: '0.3.0-experimental',
     screenshots: [
       {
         path: 'media/ot-location.png',
-        caption: 'Hold FUNC and press FX2, turn LEVEL to Mini Verb and press YES.',
-        alt: 'FX2 SETUP effect chooser with Mini Verb selected.',
+        caption: 'Hold FUNC and press FX2. Choose Mini Verb with LEVEL and press YES.',
+        alt: 'Mini Verb selected in FX2 SETUP with MIX on A.',
       },
       {
         path: 'media/ot-controls.png',
-        caption: 'Press FX2 and raise MIX to hear the reverb; DECAY sets how long the tail lasts.',
-        alt: 'Mini Verb main FX2 page with DECAY, DAMP and TONE above MOD, RATE and MIX.',
+        caption: 'Press FX2 and turn E through all eight RATE positions.',
+        alt: 'RATE at 2.69 Hz at the upper end of the dial with MIX on F.',
+      },
+      {
+        path: 'media/ot-setup.png',
+        caption: 'Press FUNC + FX2 and turn A to SEND.',
+        alt: 'FX2 SETUP with SEND selected on A.',
+      },
+      {
+        path: 'media/ot-send.png',
+        caption: 'Press FX2. Raise F for one hit, then turn it down to let the tail fade.',
+        alt: 'Mini Verb main page with SEND on F beside RATE.',
       },
     ],
   },

@@ -10,10 +10,10 @@ type Step = { title: string; text: string }
 type GuideMedia = NonNullable<ReturnType<typeof moduleMediaDocument>>['media'][number]
 // Teaching copy for exact published versions; other modules use their own usage documentation.
 const QUICK_TESTS: Record<string, { version: string; steps: Step[] }> = {
-  miniverb: { version: '0.2.3-experimental', steps: [
+  miniverb: { version: '0.3.0-experimental', steps: [
     { title: 'Load a sample.', text: 'Open a fresh project and play a sample on an audio track.' },
     { title: 'Choose MINI VERB.', text: 'Hold FUNC and press FX2. Choose Mini Verb with LEVEL, then press YES.' },
-    { title: 'Listen to the tail.', text: 'Press FX2. Raise MIX on encoder F, then try DECAY and TONE. TONE 64 is neutral; MIX 0 gives dry playback.' },
+    { title: 'Try a send.', text: 'Press FX2 and sweep RATE on E. F starts as MIX. Press FUNC + FX2, turn A to SEND and press FX2 again. Raise F for one hit, then turn it down. The tail keeps ringing.' },
   ] },
   tapeecho: { version: '0.1.2-experimental', steps: [
     { title: 'Play a sample.', text: 'Open a fresh project and play a sample on an audio track.' },
