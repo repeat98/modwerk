@@ -1,0 +1,215 @@
+{
+  "schemaVersion": 2,
+  "id": "pulse-drone",
+  "key": "PULSE DRONE",
+  "name": "Pulse Drone",
+  "version": "0.1.0-experimental",
+  "category": "machines",
+  "author": {
+    "github": "AForceTrulyEvil",
+    "name": "A Force Truly Evil",
+    "credits": [
+      "A Force Truly Evil, with Claude (Anthropic) as programming assistant (MIT)."
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "Pulse Drone",
+    "family": "Synth track machine",
+    "summary": "Two detuned square waves hammered by a stepped modulator: a drone that does not sit still.",
+    "overview": "Two detuned square waves driven by a stepped modulator. Point it at pitch (FM), level (AM), pulse width, or pitch and level together, and run it from slow rhythmic patterns up to very high rates, where it stops being rhythm and creates new harmonics. With sample and hold on top, it pulses, stutters and arpeggiates on its own.",
+    "highlights": [
+      "A drone that moves in steps, no samples.",
+      "FM, AM, pulse width, or pitch and level.",
+      "From rhythm up to audio rate."
+    ],
+    "usage": [
+      "Choose PULSE DRONE in the machine list, add a trig and press PLAY."
+    ]
+  },
+  "controls": [
+    {
+      "name": "PTCH",
+      "default": 28,
+      "count": 121,
+      "doc": "Pitch of the drone.",
+      "labels": null
+    },
+    {
+      "name": "RATE",
+      "default": 40,
+      "count": 128,
+      "doc": "Speed of the stepped modulator.",
+      "labels": null
+    },
+    {
+      "name": "AMT",
+      "default": 30,
+      "count": 128,
+      "doc": "How hard the modulator hits.",
+      "labels": null
+    },
+    {
+      "name": "DIVD",
+      "default": 0,
+      "count": 128,
+      "doc": "Steps of the modulator, 1 to 8.",
+      "labels": null
+    },
+    {
+      "name": "S&H",
+      "default": 0,
+      "count": 128,
+      "doc": "Random step, new on every cycle.",
+      "labels": null
+    },
+    {
+      "name": "TONE",
+      "default": 100,
+      "count": 128,
+      "doc": "Low-pass filter.",
+      "labels": null
+    },
+    {
+      "name": "MODE",
+      "default": 0,
+      "count": 4,
+      "doc": "What the modulator moves: FM, AM, PWM, FMAM.",
+      "labels": [
+        "FM",
+        "AM",
+        "PWM",
+        "FMAM"
+      ]
+    },
+    {
+      "name": "RNG",
+      "default": 0,
+      "count": 2,
+      "doc": "Modulator range: LO (rhythmic) or HI (audio rate).",
+      "labels": [
+        "LO",
+        "HI"
+      ]
+    },
+    {
+      "name": "SPRD",
+      "default": 2,
+      "count": 4,
+      "doc": "Stereo width.",
+      "labels": [
+        "MONO",
+        "NARW",
+        "WIDE",
+        "FULL"
+      ]
+    },
+    {
+      "name": "NOIS",
+      "default": 6,
+      "count": 17,
+      "doc": "Noise, 0 to 16.",
+      "labels": null
+    },
+    {
+      "name": "DETN",
+      "default": 20,
+      "count": 128,
+      "doc": "Detune between the two squares.",
+      "labels": null
+    }
+  ],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "Track machine",
+    "conflicts": [],
+    "uiClaims": [],
+    "limitations": [
+      "Experimental. Tried on one MKI; not on an MKII.",
+      "Keeps sounding, and costing CPU, while the track's AMP envelope is open."
+    ],
+    "effectId": null
+  },
+  "resources": {
+    "recorded": "2026-12-22",
+    "storage": {
+      "label": "Storage",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "CPU load",
+      "display": "About 10 percent of the CPU per track",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "The author measured the frame interrupt on one MKI (TESTING.md). No measurement with the Modwerk price tool yet.",
+      "source": "TESTING.md"
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Tried and CPU-measured by the author on one MKI. Persistence, several instances and MKII are still open (TESTING.md).",
+    "hardwareStatus": "untested",
+    "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
+    "gates": [
+      "Worst-case cycles under parameter modulation and maximum load",
+      "Exact memory region and maximum-instance totals",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ]
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Original code by A Force Truly Evil, under MIT. No firmware, extracted routines or tables."
+  },
+  "media": [
+    {
+      "path": "media/pulse-drone-src.png",
+      "captureType": "emulator",
+      "caption": "The SRC page of Pulse Drone.",
+      "alt": "Pulse Drone SRC page at its factory values.",
+      "credit": "A Force Truly Evil (emulator capture)",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "SRC",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "ac4535a9687fafe427f41267c9f7b38bba5e6b62f1aa28749cabdc5f7d6e9038",
+        "setup": "Headless ot_emu, MKII panel, a development base, this folder's package installed; 128x64 LCD at integer scale 2."
+      }
+    },
+    {
+      "path": "media/pulse-drone-setup.png",
+      "captureType": "emulator",
+      "caption": "The SRC SETUP page, with PULSE DRONE in the machine list.",
+      "alt": "Pulse Drone SRC SETUP page at its factory values.",
+      "credit": "A Force Truly Evil (emulator capture)",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "SRC SETUP",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "ac4535a9687fafe427f41267c9f7b38bba5e6b62f1aa28749cabdc5f7d6e9038",
+        "setup": "Headless ot_emu, MKII panel, a development base, this folder's package installed; 128x64 LCD at integer scale 2."
+      }
+    }
+  ],
+  "access": {
+    "location": "The track's machine list (double-tap TRACK, or SRC SETUP)",
+    "steps": [
+      "Double-tap a track key, choose PULSE DRONE in the machine list and press YES.",
+      "Add a trig and press PLAY; AMP HOLD keeps the drone open.",
+      "SRC + YES randomizes the SRC page; PTCH stays where it was."
+    ],
+    "screenshots": []
+  }
+}
