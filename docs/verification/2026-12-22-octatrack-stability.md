@@ -4,18 +4,20 @@ The base contains the stock fixes and LFO reload from [Sam Banks' Octabam at 513
 
 ## Reproduce locally
 
-Use Node 24, the repository toolchain, Unicorn with ColdFire support and the DSP host tools. Keep every output outside Git. Set `STOCK` to your OS 1.40C file, `RAW` to its original MAIN section, `BUILD` to a new private directory and `DSPBIN` to the directory holding `dsp_asm` and `dsp_host`.
+Use Node 24, the repository toolchain, Unicorn with ColdFire support and the DSP host tools. Keep every output outside Git. Set `STOCK` to your OS 1.40C file, `RAW` to its original MAIN section, `BUILD` to a new private directory, `OT_EMU` to the ot_emu executable and `DSPBIN` to the directory holding `dsp_asm` and `dsp_host`.
 
 ```sh
 E=sdk/machines/octatrack/elekloader
 npm run octatrack:base -- --stock "$STOCK" --beta --out "$BUILD"
 python3 -B "$E/stock-fixes/verify_stability.py" "$RAW" "$BUILD"
 python3 -B scripts/octatrack-emulator/verify-arranger.py "$RAW" "$BUILD"
-python3 -B -m unittest sdk.tests.test_stock_fixes sdk.tests.test_part_admission sdk.tests.test_project_files
-node --test scripts/octatrack-emulator/profile.test.mjs
+python3 -B scripts/octatrack-emulator/verify-paste.py "$OT_EMU" "$BUILD"
+python3 -B -m unittest sdk.tests.test_stock_fixes sdk.tests.test_part_admission sdk.tests.test_project_files sdk.tests.test_run_pack
+npm test -- src/engine/elekloader/run-pack.test.ts
+npm test -- scripts/octatrack-emulator/profile.test.mjs
 ```
 
-The ColdFire checks unpack the actual linked run. The two compression policies share the decoder. Only new builds carry the `mw_run_lazy` alias. Their inner section searches 96 previous matches and looks ahead by one byte. Older packages and the outer container keep their original packing. Check the bound pass, including controller rows. The reported slot size excludes the 16-byte outer header.
+The ColdFire checks unpack the actual linked run. The paste test boots a blank emulated card and calls the linked guard on valid and invalid clips. It compares both the live Part and the source after each call. The two compression policies share the decoder. Only new builds carry the `mw_run_lazy` alias. Their inner section searches 96 previous matches and looks ahead by one byte. Older packages and the outer container keep their original packing. Check the bound pass, including controller rows. The reported slot size excludes the 16-byte outer header.
 
 ## What to check on MKI and MKII
 
