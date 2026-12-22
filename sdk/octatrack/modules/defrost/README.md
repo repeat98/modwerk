@@ -1,6 +1,6 @@
 # Defrost
 
-Version 0.2.0-experimental · by @Andrey-Sidorkin · 0.1.0 tested on one Octatrack MKI over USB; the Part-change fade of 0.2.0 recorded on one MKII, with the track muted and unmuted.
+Version 0.2.0-experimental · by @Andrey-Sidorkin · 0.1.0 tested on one Octatrack MKI over USB; the fades of 0.2.0 recorded on one MKII at 65, 120 and 180 BPM, with the track muted and unmuted, and with LOCK on.
 
 ## Overview
 
