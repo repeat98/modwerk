@@ -1,5 +1,18 @@
 # Amiga testing
 
+## Hybrid draft (0.3.2-experimental)
+
+[Interpreter results, package prerequisites and the home test](hybrid/README.md). The host gate covers the common code. The hybrid trial runs both processors with a modeled reader. The emulated MKII accepted and rolled back the paired package alone and with Analog BD. No physical unit test, Keep or power cycle has taken place. Hardware measurements below belong to earlier builds.
+
+## Paired development build, 22 December 2026
+
+- RAM base \`092522ea06bdfd2c01d0307ed49650c7114044afb641e06fd4b35f2e571023cb\`, MAIN SHA-256 \`dbb23fcb8237dde61c684d984fa156cd8b8c79bbdbd2b763afc3d6128673e924\`.
+- Amiga 0.3.2-experimental, 20,574 bytes, SHA-256 \`194d3510e63540af5c229ec5ef8b63a6c959d5d23ffd042f06a9925b000c2cdc\`.
+- Headless ot_emu, MKII panel, 1.40C, DSP enabled and a copy of the MODWERK/DRUMS test card. The 28-second USB trial selected AMIGA from T1 SRC SETUP, displayed SRC and SRC SETUP, entered PLAY, stopped and switched the track back before rollback. The chooser and both control screens in the manifest are native 2x framebuffer captures from this build. The emulator logged a high CPU warning and no fault. Its meters do not establish device load or audio quality.
+- The six-second USB test set loaded Amiga alongside Analog BD, then rolled back. This checks package coexistence. Simultaneous sound, costs per track, real-time margins and rollback on a physical MKII remain unverified.
+
+## Earlier hardware observations
+
 Record what you ran, on which build and which unit, and what you saw. "Not tested" is a valid answer; never write a result you did not observe, and keep emulator runs apart from hardware ones.
 
 Version 0.3.0-experimental, package SHA-256 `acae3fef97f85a941c3215e1065353c94967ff44bb9528c22135c611a8edc32e` (`npm run octatrack:module-packages` at `ee4d3ba69`). It adds STR's SYNC, makes it the default, and takes "is this note looped" from stock's voice instead of SETUP's LOOP byte. Its unit run is under "On the unit (0.3.0-experimental)".
