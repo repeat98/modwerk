@@ -85,11 +85,11 @@
     },
     "processing": {
       "label": "ColdFire worst event",
-      "display": "12542328 cycles/event",
+      "display": "12508331 cycles/event",
       "value": null,
       "unit": "see display",
       "method": "emulator",
-      "conditions": "perf:audit record (evidence/performance.json): the dearest event, the card job posted once as ARR > BOOKS opens after a start or a load (the book in use to its files), 12,542,328 executed ColdFire instructions under ot_emu (package 908c4deb, a copy of a real project with eight named arrangements), of a 26,600,000 budget (100 ms at 266 MHz); every switch then 4.2 to 5.9 million. Since 0.2.4 it runs in stock's arrangements-only card job (job 15) on the card task, never in the audio frame: a switch writes only the arrangements, not the project file or the bank (before 0.2.4 it ran in SYNC TO CARD's job). About 0.2 s on the developer's MKII with 0.2.4; 0.2.6 was not timed on a unit. At rest the unit's frame interrupt rose 0.1 % (evidence/cpu-price.json).",
+      "conditions": "perf:audit record (evidence/performance.json): the dearest event, the card job posted once as ARR > BOOKS opens after a start or a load (the book in use to its files), 12,508,331 executed ColdFire instructions under ot_emu (package 23bd88a6, a copy of a real project with eight named arrangements), of a 26,600,000 budget (100 ms at 266 MHz); every switch then 4.2 to 5.9 million. Since 0.2.4 it runs in stock's arrangements-only card job (job 15) on the card task, never in the audio frame: a switch writes only the arrangements, not the project file or the bank (before 0.2.4 it ran in SYNC TO CARD's job). About 0.2 s on the developer's MKII with 0.2.4; 0.2.6 was not timed on a unit. At rest the unit's frame interrupt rose 0.1 % (evidence/cpu-price.json).",
       "source": "evidence/performance.json"
     },
     "impact": {

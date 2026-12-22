@@ -2,15 +2,15 @@
   "schema": 1,
   "module": "songbook",
   "version": "0.2.6-experimental",
-  "sourceSha256": "9b0a66339c8e78063ee68a7b3db56514271a56d7bb21c4213da9ac3e2ed2aea4",
+  "sourceSha256": "bd7fe06b7d95a463862c8fdd51f7e1c90ade777e7adeac38f78621a4ceb2e961",
   "kind": "coldfire",
   "trigger": "key",
   "cycles": {
     "unit": "cycles/event",
     "static": null,
-    "measured": 12542328,
+    "measured": 12508331,
     "budget": 26600000,
-    "method": "Measured under ot_emu (the adapted emulator, MKI panel, --dsp --dsp-rt, a local combined base 0.8.11 60fa89cf, package 908c4deb over the emulated USB beside ten other modules; emulator, not hardware) on a copy of a real project with eight named arrangements in book 1, executed ColdFire instructions, not chip cycles: the PC watch on stock's arrangement writer's entry (0x400915ac, the module's jmp) and its return into stock's job 15 (0x40085a52) during RIGHT and LEFT in ARR > BOOKS, interrupts and other tasks in the window included. The dearest card job is the one the module posts once as ARR > BOOKS opens, after a start or a load, when it does not know the files yet: the book in use to its 8 files and, for book 1, its 8 backups: 12,489,220 to 12,542,328 (34 file opens). A switch chosen while that job runs follows it as a second job. Every switch then: 4.2 to 5.9 million (9 opens). 0.2.5 on the same card and base: 20.59 million for the first, 14.30 million for the next 1 to 2 (41 opens), 5.6 to 6.0 million for the others. The figures up to 0.2.5 (13,784,150) came from an almost empty project and do not compare with these. 0.2.0's setlists add no card work of their own beyond this path, and their per-tick follow-up runs on the UI task. The switch runs inside stock's arrangements-only card job 15 on the card task, outside the audio frame; the module refuses it while playing."
+    "method": "Measured under ot_emu (the adapted emulator, MKI panel, --dsp --dsp-rt, a local combined base 0.8.11 60fa89cf, package 23bd88a6 over the emulated USB beside ten other modules; emulator, not hardware) on a copy of a real project with eight named arrangements in book 1, executed ColdFire instructions, not chip cycles: the PC watch on stock's arrangement writer's entry (0x400915ac, the module's jmp) and its return into stock's job 15 (0x40085a52) during RIGHT and LEFT in ARR > BOOKS, interrupts and other tasks in the window included. The dearest card job is the one the module posts once as ARR > BOOKS opens, after a start or a load, when it does not know the files yet: the book in use to its 8 files and, for book 1, its 8 backups: 12,483,803 to 12,508,331 (34 file opens). A switch chosen while that job runs follows it as a second job. Every switch then: 4.2 to 5.9 million (9 opens). 0.2.5 on the same card and base: 20.59 million for the first, 14.30 million for the next 1 to 2 (41 opens), 5.6 to 6.0 million for the others. The figures up to 0.2.5 (13,784,150) came from an almost empty project and do not compare with these. 0.2.0's setlists add no card work of their own beyond this path, and their per-tick follow-up runs on the UI task. The switch runs inside stock's arrangements-only card job 15 on the card task, outside the audio frame; the module refuses it while playing."
   },
   "stress": {
     "events": 20,
