@@ -1,26 +1,25 @@
 {
   "firmware": "1.40C",
-  "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
-  "packageSha256": "206aea063a0ac2228e9bc69b181fe8f98679409b700e9db36b76a13c585a557b",
-  "capturedOn": "2026-12-07",
-  "method": "hardware",
-  "setup": "The owner's MKII over USB, 7 December 2026: a development twin of Modwerk base 0.8.5 (MAIN SHA-256 in imageSha256) booted from RAM, Kits 0.1.2-experimental kept alone (package SHA-256 in packageSha256), project LIVE/Dev17, bank C. The unit's LCD framebuffer read over USB (device-send png step), 256 x 128, two pixels a dot.",
+  "imageSha256": "2edb0276c372f10e6ae5b921aad4d22466a42bc3b746028d45688fca6a059595",
+  "packageSha256": "8fef8e47ebff58e8b1f0f83148ac8106459a06afc956edd8ecb8359c6aecf9a2",
+  "emulatorSha256": "5d4323b7b29c20d9b1d6251df39a668923bf17788eacb1f60ac9b61c7f43d29c",
+  "capturedOn": "2026-12-22",
+  "method": "emulator",
+  "setup": "The headless emulator (ot_emu) with the MKII panel, 22 December 2026: a development twin of Modwerk base 0.8.10 (MAIN SHA-256 in imageSha256), Kits 0.1.3-experimental installed alone (package SHA-256 8fef8e47…), a project with Kits, bank D. The emulator's LCD framebuffer, 768 x 384, six pixels a dot.",
   "plan": [
-    "PATTERN + TRIG16",
+    "NO",
     "capture ot-status-kit.png",
-    "PLAY",
     "PART",
     "DOWN",
+    "DOWN",
     "capture ot-load-kit.png",
-    "STOP",
-    "PATTERN + TRIG2",
+    "YES",
     "FUNC + PART",
-    "capture ot-part-edit-kits.png",
-    "NO"
+    "capture ot-part-edit-kits.png"
   ],
   "files": {
-    "ot-status-kit.png": "376b95175fdcb914cf9dddae5d6698ecefbb6a501f650ceda0eeabb60761b59e",
-    "ot-load-kit.png": "93845c9481f9c1d01e2cad672e7d88906e3ff6aa14faf12767a5ea9ae618b89c",
-    "ot-part-edit-kits.png": "1cc3846bfdb0b3e7cc638d6a302ab63663fd91053b07e984c5fb77b6a5ff0d01"
+    "ot-status-kit.png": "6b25ed3530c42c9c9d68f05837b39e0aba67d5f71b9f4717449c8a82934e335b",
+    "ot-load-kit.png": "6ffffd7772888e908f05bd68f0107633a4c2f23f8de25bcbbf98f6ffe83fe681",
+    "ot-part-edit-kits.png": "dd2a214de6b5a54fe5712b8259f74283117574511c84bac668368545a0c933df"
   }
 }

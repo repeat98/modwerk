@@ -99,7 +99,7 @@ Em ([emuyia](https://github.com/emuyia)) designed Kits on the Octatrack in [Octa
 
 ![The status line names the Kit the pattern plays](media/ot-status-kit.png)
 
-With Kits installed the status line names the pattern's Kit: here 009 ONE.
+With Kits installed the status line names the pattern's Kit: here 013 ONE.
 
 ![PART opens the Kit list](media/ot-load-kit.png)
 
@@ -107,6 +107,6 @@ PART opens the Kit list with the project's Kits. YES on one makes the current pa
 
 ![FUNC + PART opens the Part Edit window with Kits' actions](media/ot-part-edit-kits.png)
 
-FUNC + PART opens the Part Edit window with Kits' actions in PART's place (this capture is 0.1.2's, with three of today's rows).
+FUNC + PART opens the Part Edit window with Kits' actions in PART's place; UNDO KIT shows once the pattern has a previous Kit.
 
-Captured on an MKII (media/capture.json). No audio: Kits changes what the Parts hold, not how they sound.
+Captured in the emulator with the MKII panel (media/capture.json). No audio: Kits changes what the Parts hold, not how they sound.

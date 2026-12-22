@@ -35,7 +35,7 @@
   "access": {
     "location": "PART (MKII) or FUNC+MIDI (MKI) from any page",
     "steps": [
-      "Press PART on the MKII, or FUNC+MIDI on the MKI, to open LOAD KIT.",
+      "Press PART on the MKII, or FUNC+MIDI on the MKI, to open the Kit list.",
       "Move to a Kit with UP and DOWN or the LEVEL encoder and press YES: the current pattern plays that Kit.",
       "Press FUNC+PART and YES on SAVE KIT on the MKII, or FUNC+MIDI then FUNC+BANK on the MKI; press YES on a Kit, edit its name and confirm to save the current Part into it."
     ],
@@ -167,53 +167,53 @@
   "media": [
     {
       "path": "media/ot-status-kit.png",
-      "captureType": "hardware",
-      "caption": "With Kits installed the status line names the Kit the pattern plays: 009 ONE.",
-      "alt": "Pattern screen of C16 on the SRC page; the status line reads 009 ONE where stock shows the Part.",
-      "credit": "Modwerk contributors (capture on the owner's MKII)",
+      "captureType": "emulator",
+      "caption": "With Kits installed the status line names the Kit the pattern plays: 013 ONE.",
+      "alt": "Pattern screen of D02 on the SRC page; the status line reads 013 ONE where stock shows the Part.",
+      "credit": "Modwerk contributors (headless emulator capture)",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
       "otUi": {
         "page": "Pattern screen",
         "shows": "location",
         "firmware": "1.40C",
-        "moduleVersion": "0.1.2-experimental",
-        "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
-        "setup": "The owner's MKII over USB, 7 December 2026: a development twin of Modwerk base 0.8.5 (MAIN SHA-256 in imageSha256) booted from RAM, Kits 0.1.2-experimental kept alone (package SHA-256 206aea06…), project LIVE/Dev17, bank C. The unit's LCD framebuffer read over USB (device-send png step), 256 x 128, two pixels a dot. Pattern C16, stopped."
+        "moduleVersion": "0.1.3-experimental",
+        "imageSha256": "2edb0276c372f10e6ae5b921aad4d22466a42bc3b746028d45688fca6a059595",
+        "setup": "The headless emulator (ot_emu) with the MKII panel, 22 December 2026: a development twin of Modwerk base 0.8.10 (MAIN SHA-256 in imageSha256), Kits 0.1.3-experimental installed alone (package SHA-256 8fef8e47…), a project with Kits, bank D. The emulator's LCD framebuffer, 768 x 384, six pixels a dot. Pattern D02, stopped."
       }
     },
     {
       "path": "media/ot-load-kit.png",
-      "captureType": "hardware",
-      "caption": "Press PART: LOAD KIT lists the project's Kits. YES on a Kit makes the current pattern play it, at once.",
-      "alt": "LOAD KIT list over the pattern screen: 007 THREE, 008 FOUR, 009 ONE, 010 TWO (selected).",
-      "credit": "Modwerk contributors (capture on the owner's MKII)",
+      "captureType": "emulator",
+      "caption": "Press PART (MKI: FUNC+MIDI): the list shows the project's Kits. YES on a Kit makes the current pattern play it, at once.",
+      "alt": "Kit list over the pattern screen: 012 FOUR, 013 ONE, 014 TWO, 015 THREE (selected).",
+      "credit": "Modwerk contributors (headless emulator capture)",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
       "otUi": {
-        "page": "LOAD KIT (PART)",
+        "page": "Kit list (PART)",
         "shows": "location-and-controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.1.2-experimental",
-        "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
-        "setup": "The owner's MKII over USB, 7 December 2026: a development twin of Modwerk base 0.8.5 (MAIN SHA-256 in imageSha256) booted from RAM, Kits 0.1.2-experimental kept alone (package SHA-256 206aea06…), project LIVE/Dev17, bank C. The unit's LCD framebuffer read over USB (device-send png step), 256 x 128, two pixels a dot. Pattern C16 playing; PART, then DOWN."
+        "moduleVersion": "0.1.3-experimental",
+        "imageSha256": "2edb0276c372f10e6ae5b921aad4d22466a42bc3b746028d45688fca6a059595",
+        "setup": "The headless emulator (ot_emu) with the MKII panel, 22 December 2026: a development twin of Modwerk base 0.8.10 (MAIN SHA-256 in imageSha256), Kits 0.1.3-experimental installed alone (package SHA-256 8fef8e47…), a project with Kits, bank D. The emulator's LCD framebuffer, 768 x 384, six pixels a dot. Pattern D02, stopped; PART, then DOWN twice."
       }
     },
     {
       "path": "media/ot-part-edit-kits.png",
-      "captureType": "hardware",
-      "caption": "Hold FUNC and press PART, then SAVE KIT to save the current Part as a Kit.",
-      "alt": "Part Edit popup over the pattern screen: SAVE KIT, RELOAD KIT, RENAME KIT (selected).",
-      "credit": "Modwerk contributors (capture on the owner's MKII)",
+      "captureType": "emulator",
+      "caption": "Hold FUNC and press PART (MKI: FUNC+BANK in the Kit list) for the Part Edit window. UNDO KIT shows once the pattern has a previous Kit.",
+      "alt": "Part Edit window over the pattern screen: SAVE KIT (selected), SAVE AS NEW, DUPLICATE KIT, RELOAD KIT, RENAME KIT, UNDO KIT.",
+      "credit": "Modwerk contributors (headless emulator capture)",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
       "otUi": {
         "page": "Part Edit (FUNC + PART)",
         "shows": "controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.1.2-experimental",
-        "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
-        "setup": "The owner's MKII over USB, 7 December 2026: a development twin of Modwerk base 0.8.5 (MAIN SHA-256 in imageSha256) booted from RAM, Kits 0.1.2-experimental kept alone (package SHA-256 206aea06…), project LIVE/Dev17, bank C. The unit's LCD framebuffer read over USB (device-send png step), 256 x 128, two pixels a dot. Pattern C02, stopped; FUNC+PART, the window reopened on the row used last. NO closed it."
+        "moduleVersion": "0.1.3-experimental",
+        "imageSha256": "2edb0276c372f10e6ae5b921aad4d22466a42bc3b746028d45688fca6a059595",
+        "setup": "The headless emulator (ot_emu) with the MKII panel, 22 December 2026: a development twin of Modwerk base 0.8.10 (MAIN SHA-256 in imageSha256), Kits 0.1.3-experimental installed alone (package SHA-256 8fef8e47…), a project with Kits, bank D. The emulator's LCD framebuffer, 768 x 384, six pixels a dot. Pattern D02, stopped, after loading another Kit; FUNC+PART."
       }
     }
   ]
