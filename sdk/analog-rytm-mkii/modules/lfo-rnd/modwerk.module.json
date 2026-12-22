@@ -124,15 +124,15 @@
     "hardware": {
       "model": "Analog Rytm MKII",
       "release": "1.74",
-      "testedOn": "2026-12-13",
+      "testedOn": "2026-12-21",
       "tester": "chevyone",
-      "durationMinutes": 5,
-      "summary": "chevyone reports: Hardware, Analog Rytm MKII OS 1.74, 2026-12-13, ML03 (.syx 60e9c692...66e8): a dev build of Modwerk's base with mw_param_stores (plain 63e1e9b1, core-ar2 0.7.1), lfo-rnd 1.2.2 and the MOD ENV draft, loaded to RAM. LFO pressed twice opened LFO RND; DS1's list opened at the left, filtered, and NO closed it (ML01, same lfo-rnd source); playing both modules together by hand with the sequencer running: \"Todo bien\" (all fine). 1.2.1's run (LU13, T582) covers the unchanged knob feel.",
+      "durationMinutes": 20,
+      "summary": "chevyone reports: Hardware, Analog Rytm MKII OS 1.74, 2026-12-13, ML03 (.syx 60e9c692...66e8): a dev build of Modwerk's base with mw_param_stores (plain 63e1e9b1, core-ar2 0.7.1), lfo-rnd 1.2.2 and the MOD ENV draft, loaded to RAM. LFO pressed twice opened LFO RND; DS1's list opened at the left, filtered, and NO closed it (ML01, same lfo-rnd source); playing both modules together by hand with the sequencer running: \"Todo bien\" (all fine). 2026-12-21, about 20 minutes with loading, dev bases: PV01 (.syx 72a32453...60cd, voices variant 9356ccd4, 1.2.2 with ANALOG BD): a kit with DS1 and DP1 set was saved, power cycled and reloaded: \"si todo carga OK\" (it all loads). PO21 (d749efc3...0771, voices variant without the hook d90eb8a9, 1.2.1): a kit saved there loaded on PV01 after a power cycle: \"yes it all works\". PS01 (0c62b896...5bed, send-bus variant c65fa0b9, 1.2.2 with CHORUS): \"los 2 funcionan\" (both work). 1.2.1's run (LU13, T582) covers the unchanged knob feel.",
       "limitations": [
-        "Judged by ear and hand only; no screens were compared on ML03 itself.",
-        "A sound save, reload and power cycle was not run on 1.2.2; the storage code is unchanged from 1.2.0 (T207).",
+        "Judged by ear and hand only; no screens were compared on ML03, PV01, PO21 or PS01.",
+        "The save, power cycle and reload was a kit's; the +Drive sound library was not run on 1.2.2, nor a kit saved with 1.2.0 or earlier.",
         "DS2, DP1 and DP2 were played by hand only; they use the same records and code as DS1.",
-        "The base build was a dev build of the hook's draft, not a released base."
+        "The base builds were dev builds of the hook's draft, not a released base."
       ]
     },
     "verifiedBy": null

@@ -121,7 +121,12 @@ LFO destination list, filtered by the entry's `list`. The list knows its knob on
 such hidden record shares (0), so the base remembers which id created the list: another id of the table never moves
 or confirms it. LFO RND 1.2.1 patched these six sites itself; MOD ENV is the second list knob. In rytm-emu (dev base
 plain `63e1e9b1`, MOD ENV ME06): MOD ENV's DST opened the list, a turn moved it, YES stored TUN and the envelope
-moved word 10, NO put the value back, and stock LFO DST's list behaved as before. Not yet tested on a unit.
+moved word 10, NO put the value back, and stock LFO DST's list behaved as before. On a MKII with OS 1.74, dev bases, the tester's
+report: ML03 (13 December 2026, plain `63e1e9b1`, `.syx` `60e9c692a72ff29cbedcf8e70c51cd99132445d1c29ce6c9ab853a22077666e8`)
+played LFO RND 1.2.2 and MOD ENV together; PV01 (21 December, voices `9356ccd4`, `72a32453feab61bd38af910ea28453540639a5cfceff0fe350e95cdcdbf860cd`)
+kept LFO RND's settings beside ANALOG BD through a kit save, power cycle and reload, and loaded a kit saved with
+LFO RND 1.2.1 on the base without the table (PO21, voices `d90eb8a9`, `d749efc3402151d90311aec7504c016a602b795b6a18099b61470628cc4c0771`);
+PS01 (21 December, send-bus `c65fa0b9`, `0c62b8963fe700ce25a4ab64102d7ef14a1e60abf1be799c4ce7efd00ea55bed`) played LFO RND beside CHORUS.
 
 ## Beside elekloader's core-ar2
 
