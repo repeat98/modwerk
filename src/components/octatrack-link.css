@@ -470,8 +470,11 @@ button.octatrack-status { width: 100%; border: 0; border-top: 1px solid var(--li
 .load-change.is-on { background: none; }
 .load-change .load-try {
   flex: none;
-  min-width: 64px;
-  min-height: 44px;
+  width: 64px;
+  height: 32px;
+  min-height: 32px;
+  padding-block: 0;
+  border-radius: 5px;
   margin-inline-start: auto;
   border-color: var(--line-hover);
   background: var(--surface);
@@ -482,7 +485,15 @@ button.octatrack-status { width: 100%; border: 0; border-top: 1px solid var(--li
 .load-dialog[data-machine="digitakt-ii"] .base-install-actions { min-width: 0; max-width: 100%; }
 .load-dialog[data-machine="digitakt-ii"] .base-install-actions > .button { flex-shrink: 0; min-height: 44px; }
 .load-dialog[data-machine="digitakt-ii"] .base-install-actions > .button-primary { white-space: normal; }
-.load-dialog .load-trial-actions > .button { flex: 0 0 auto; min-width: 96px; }
+.load-dialog[data-machine="digitakt-ii"] .load-trial-actions > .button {
+  flex: none;
+  width: 96px;
+  min-width: 96px;
+  height: 36px;
+  min-height: 36px;
+  padding-block: 0;
+  border-radius: 5px;
+}
 .load-dialog .load-trial-actions > .button-quiet { border-color: var(--control-border); }
 @media (max-width: 420px) {
   .load-dialog[data-machine="digitakt-ii"] .load-change { gap: 8px; }
