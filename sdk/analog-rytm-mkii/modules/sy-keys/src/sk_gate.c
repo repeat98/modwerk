@@ -36,6 +36,8 @@ int sk_gate_block(struct sk_gate *g, int32_t state, uint32_t rate, uint32_t leve
         g->grace--;
         return 1;
     }
+    if (state < 0)
+        return 0;                       /* the amp is idle: its envelope has ended */
     if (rate || level) {
         if ((level & 0xff) != SILENCE || (state != 3 && state != 4)) {
             g->falling = 0;

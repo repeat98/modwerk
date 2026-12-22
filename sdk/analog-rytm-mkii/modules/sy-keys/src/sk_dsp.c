@@ -11,7 +11,8 @@
  *
  * Per block: footage, DET, PINT and SUB are smoothed; one triangle pitch LFO
  * steps; POLY portamento slews each oscillator; MODE chords slew a shared base.
- * HELD(track, pitch) at 0x418f1820 is read-only, at most three cells a
+ * HELD(track, pitch), stock's held-note count at HELD_COUNT_AT (build.json, per
+ * release), is read-only, at most three cells a
  * render, keyed by the original MIDI note captured at the hit. */
 #include "sk_dsp.h"
 #include "modwerk/dsp.h"
@@ -25,7 +26,6 @@
 #define LFO_SPAN 1087047
 #define OCT (1 << 24)
 #define SEMI_Q24 1398101            /* 2^24 / 12 */
-#define HELD_BASE 0x418f1820u
 #define PW 0x80000000u              /* 50 % square */
 #define SQ_LEVEL Q31(0.58)
 
@@ -75,9 +75,12 @@ static int32_t held_of(int track, int pitch)
         return 0;
     return sk_held[track * 128 + pitch];
 #else
+#ifndef HELD_COUNT_AT
+#error "HELD_COUNT_AT: stock's held-note table, set per OS release in build.json"
+#endif
     if (track < 0 || track > 11 || pitch < 0 || pitch > 127)
         return 0;
-    return *(volatile int32_t *)(HELD_BASE + 4u * (uint32_t)(track * 128 + pitch));
+    return *(volatile int32_t *)(HELD_COUNT_AT + 4u * (uint32_t)(track * 128 + pitch));
 #endif
 }
 
@@ -364,30 +367,59 @@ int sk_hit(struct sk_voice *s, const struct sk_knobs *k)
     return 1;
 }
 
-static int32_t osc_wave(uint32_t p, uint32_t inc, uint32_t r, int square)
+/* One oscillator's block, added to dst. Away from its edges a saw is a line and a square a
+ * level, so a sample costs one add and one test; only the samples within an increment of an
+ * edge take the BLEP correction (two or so a cycle). The gain is worked in only while it
+ * moves: a block that starts and ends fully open skips it. Returns the phase. */
+static uint32_t osc_block(int32_t *dst, uint32_t p, uint32_t inc, uint32_t r, int square, int down, int32_t g, int32_t dg)
 {
-    int32_t saw = (int32_t)(p ^ 0x80000000u) >> 1;
-    int32_t pls = p < PW ? -HALF : HALF - 1;
-    uint32_t back = 0u - p;
+    uint32_t two = inc << 1;            /* INC_MAX is 2^30: no wrap */
+    int32_t level = qmul(HALF, SQ_LEVEL);
+    int open = g == MW_QMAX && !dg, j;
 
-    if (p < inc) {
-        int32_t b = blep(p, r);
-        saw += b;
-        pls += b;
-    } else if (back < inc) {
-        int32_t b = blep(back, r);
-        saw -= b;
-        pls -= b;
+    if (open && !square && down == 2) {     /* a held saw, what most blocks are */
+        int32_t *end = dst + SK_FRAMES;
+        p += inc;
+        while (dst < end) {
+            if (p + inc < two) {
+                int32_t x = ((int32_t)(p ^ 0x80000000u) >> 1) + (p < inc ? blep(p, r) : -blep(0u - p, r));
+                *dst++ += x >> 2;
+                p += inc;
+            } else {
+                do {
+                    *dst++ += (int32_t)(p ^ 0x80000000u) >> 3;
+                    p += inc;
+                } while (dst < end && p + inc >= two);
+            }
+        }
+        return p - inc;
     }
-    if (square) {
-        uint32_t q = p - PW;
-        if (q < inc)
-            pls -= blep(q, r);
-        else if ((0u - q) < inc)
-            pls += blep(0u - q, r);
-        return qmul(pls, SQ_LEVEL);
+
+    for (j = 0; j < SK_FRAMES; j++) {
+        int32_t x;
+        p += inc;
+        if (square) {
+            x = p < PW ? -level : level;
+            if (p + inc < two) {        /* the rise at 0 */
+                int32_t b = p < inc ? blep(p, r) : -blep(0u - p, r);
+                x += qmul(b, SQ_LEVEL);
+            } else if (p - PW + inc < two) {    /* the fall at half a cycle */
+                uint32_t q = p - PW;
+                int32_t b = q < inc ? -blep(q, r) : blep(0u - q, r);
+                x += qmul(b, SQ_LEVEL);
+            }
+        } else {
+            x = (int32_t)(p ^ 0x80000000u) >> 1;
+            if (p + inc < two)
+                x += p < inc ? blep(p, r) : -blep(0u - p, r);
+        }
+        if (!open) {
+            g += dg;
+            x = qmul(x, g);
+        }
+        dst[j] += x >> down;
     }
-    return saw;
+    return p;
 }
 
 void sk_render(struct sk_voice *s, const struct sk_knobs *k, int32_t *out)
@@ -402,13 +434,13 @@ void sk_render(struct sk_voice *s, const struct sk_knobs *k, int32_t *out)
     int reads = 0, any_held = 0, i, j;
     int32_t h[SK_OSC];
     int32_t to_gain[SK_OSC], g0[SK_OSC], dg[SK_OSC];
-    uint32_t inc[SK_OSC], r[SK_OSC], ph[SK_OSC];
+    uint32_t inc[SK_OSC], r[SK_OSC];
     int32_t target[SK_OSC];
     uint8_t on[SK_OSC];
     int use_alloc, lowest;
-    int32_t sub_to, sub_g0, sub_dg, sub_oct;
+    int32_t sub_to, sub_g0, sub_dg;
     uint32_t sub_ph, sub_inc;
-    int sub_on, sub_rise;
+    int sub_on, sub_rise, n;
 
     (void)k->ratio;
     s->square = (uint8_t)square;
@@ -507,44 +539,36 @@ void sk_render(struct sk_voice *s, const struct sk_knobs *k, int32_t *out)
         on[i] = (uint8_t)(g0[i] || to_gain[i]);
         s->osc[i].gain = to_gain[i];
         inc[i] = sk_osc_inc(ratio, octp);
-        r[i] = 0xffffffffu / inc[i];
-        ph[i] = s->osc[i].phase;
+        r[i] = on[i] ? 0xffffffffu / inc[i] : 0;
         s->osc[i].inc = inc[i];
         if (!use_alloc && !s->frozen && to_gain[i] == 0 && g0[i] == 0)
             s->osc[i].midi = -1;
         if (use_alloc && to_gain[i] == 0 && g0[i] == 0)
             s->osc[i].midi = -1;
-        if (on[i] && s->osc[i].midi >= 0 && (lowest < 0 || s->osc[i].midi < lowest))
-            lowest = s->osc[i].midi;
+        if (use_alloc && to_gain[i] && s->osc[i].midi >= 0 && (lowest < 0 || s->osc[i].midi < s->osc[lowest].midi))
+            lowest = i;
     }
 
-    if (s->frozen && poly && s->sub_midi >= 0)
-        lowest = s->sub_midi;
-    else if (poly && lowest >= 0)
-        s->sub_midi = (int16_t)lowest;
-    else if (!poly) {
-        lowest = k->midi;
-        s->sub_midi = (int16_t)lowest;
+    /* The sub doubles one note and glides with it, always an octave below: the lowest held
+     * note's oscillator, or the note itself when nothing is held (the sequencer, and the
+     * chord modes). Frozen, or between notes, it keeps the pitch it had, as the saws do. */
+    if (lowest >= 0) {
+        s->sub_midi = s->osc[lowest].midi;
+        s->sub_pitch = s->osc[lowest].pitch - OCT;
+    } else if (!use_alloc && !(s->frozen && poly)) {
+        s->sub_midi = (int16_t)k->midi;
+        s->sub_pitch = s->base_pitch - OCT;
     }
 
-    sub_to = 0;
-    sub_oct = 0;
-    if (k->sub && lowest >= 0) {
-        sub_to = ts;
-        sub_oct = sk_midi_oct(lowest) + footage - OCT + lfo;
-        if (poly)
-            s->sub_pitch = port_slew(s->sub_pitch, sub_oct, k->port);
-        else
-            s->sub_pitch = sub_oct;
-    }
+    sub_to = k->sub && s->sub_midi >= 0 ? ts : 0;
     sub_rise = (s->sub_gain == 0 && sub_to);
     if (sub_rise)
         s->sub_phase = 0;
     sub_g0 = s->sub_gain;
     sub_dg = (sub_to >> 5) - (sub_g0 >> 5);
     s->sub_gain = sub_to;
-    if (k->sub && lowest >= 0) {
-        sub_inc = sk_osc_inc(1 << 28, s->sub_pitch);
+    if (sub_to) {
+        sub_inc = sk_osc_inc(1 << 28, s->sub_pitch + lfo);
         s->sub_inc = sub_inc;
     } else {
         sub_inc = s->sub_inc ? s->sub_inc : 1;
@@ -552,35 +576,31 @@ void sk_render(struct sk_voice *s, const struct sk_knobs *k, int32_t *out)
     sub_ph = s->sub_phase;
     sub_on = (int)(sub_g0 || sub_to);
 
-    for (j = 0; j < SK_FRAMES; j++) {
-        int32_t sum = 0, wv[SK_OSC];
-        int n = 0;
-        for (i = 0; i < SK_OSC; i++) {
-            int32_t v, g;
-            if (!on[i])
-                continue;
-            ph[i] += inc[i];
-            v = osc_wave(ph[i], inc[i], r[i], square);
-            g = g0[i] + dg[i] * (j + 1);
-            v = qmul(v, g);
-            wv[n++] = v;
-        }
-        if (square && n >= 2) {
-            sum = qmul(wv[0], wv[1]);
-            if (n == 3)
-                sum = sadd(sum, wv[2] >> 2);
-        } else {
-            for (i = 0; i < n; i++)
-                sum = sadd(sum, wv[i] >> 2);
-        }
-        if (sub_on) {
-            int32_t g = sub_g0 + sub_dg * (j + 1);
-            sub_ph += sub_inc;
-            sum = sadd(sum, qmul(sk_sine(sub_ph), g) >> 3);
-        }
-        out[j] = sum;
+    for (i = 0, n = 0; i < SK_OSC; i++)
+        n += on[i];
+    for (j = 0; j < SK_FRAMES; j++)
+        out[j] = 0;
+    if (square && n >= 2) {
+        static int32_t ring[2][SK_FRAMES];      /* one voice renders at a time; not on the stack */
+        for (j = 0; j < SK_FRAMES; j++)
+            ring[0][j] = ring[1][j] = 0;
+        for (i = 0, n = 0; i < SK_OSC; i++)
+            if (on[i]) {
+                s->osc[i].phase = osc_block(n < 2 ? ring[n] : out, s->osc[i].phase, inc[i], r[i], 1, n < 2 ? 0 : 2, g0[i], dg[i]);
+                n++;
+            }
+        for (j = 0; j < SK_FRAMES; j++)
+            out[j] += qmul(ring[0][j], ring[1][j]);
+    } else {
+        for (i = 0; i < SK_OSC; i++)
+            if (on[i])
+                s->osc[i].phase = osc_block(out, s->osc[i].phase, inc[i], r[i], square, 2, g0[i], dg[i]);
     }
-    for (i = 0; i < SK_OSC; i++)
-        s->osc[i].phase = ph[i];
+    if (sub_on)
+        for (j = 0; j < SK_FRAMES; j++) {
+            sub_g0 += sub_dg;
+            sub_ph += sub_inc;
+            out[j] += qmul(sk_sine(sub_ph), sub_g0) >> 3;
+        }
     s->sub_phase = sub_ph;
 }

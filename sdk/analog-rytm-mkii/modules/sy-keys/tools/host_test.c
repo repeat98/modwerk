@@ -331,6 +331,15 @@ int main(void)
         while (sk_gate_block(&g, 3, 0xb01a7b2du, 0x80u) && i < 10000000)
             i++;
         CHECK(i == (int)sk_gate_blocks(0xb01a7b2du), "decay plays its estimate (%d blocks)", i);
+        /* A hold that goes straight to idle (state -1, record 0/0) sends no fall, as SY RAVE's
+         * author met on the unit: without the idle check the voice renders on for good. */
+        sk_gate_hit(&g);
+        i = 0;
+        while (i < 1000 && sk_gate_block(&g, i < 40 ? 2 : -1, i < 3 ? 0x30000000u : 0, i < 3 ? 0x7fu : 0))
+            i++;
+        CHECK(i == 40, "an idle amp after a hold goes quiet at once (%d blocks)", i);
+        sk_gate_hit(&g);
+        CHECK(sk_gate_block(&g, -1, 0, 0), "the grace after a hit ignores an idle amp");
     }
 
     /* sequencer POLY with HELD 0 plays one note */
@@ -373,6 +382,65 @@ int main(void)
     CHECK(sk_sub_midi(&v) == 48, "POLY SUB tracks the lowest note (48)");
     CHECK(fabs(cents(hz(sk_sub_inc_now(&v)), hz(sk_osc_inc(1 << 28, sk_midi_oct(48) - (1 << 24))))) < 5.0,
           "POLY SUB is −12 from 48");
+
+    /* SUB glides with the oscillator it doubles: an octave below it in every block */
+    {
+        static const int modes[4] = { 22, 43, 64, 86 };     /* UNI, OCT, 5TH, URNG */
+        double worst = 0;
+        int m, b;
+        for (m = 0; m < 4; m++) {
+            sk_held_clear();
+            sk_init(&v);
+            k = knobs(modes[m], 48, 0, 100, 0, 0, 127, 0, 48);
+            sk_hit(&v, &k);
+            settle(&v, &k, 4000);
+            k.midi = 72;
+            sk_hit(&v, &k);
+            for (b = 0; b < 200; b++) {
+                double c;
+                sk_render(&v, &k, blk);
+                c = fabs(cents(hz(sk_sub_inc_now(&v)), hz(sk_osc_inc_now(&v, 0)) / 2.0));
+                worst = c > worst ? c : worst;
+            }
+        }
+        CHECK(worst < 2.0, "SUB glides an octave below in UNI, OCT, 5TH and URNG (worst %.1f cents)", worst);
+
+        /* POLY, held notes: the sub stays under the lowest note's own glide */
+        worst = 0;
+        sk_held_clear();
+        sk_init(&v);
+        k = knobs(0, 48, 0, 100, 0, 0, 127, 0, 60);
+        sk_held_set(0, 60, 1);
+        sk_hit(&v, &k);
+        settle(&v, &k, 400);
+        k.midi = 48;
+        sk_held_set(0, 48, 1);
+        sk_hit(&v, &k);
+        for (b = 0; b < 200; b++) {
+            double c;
+            int low = 0;
+            sk_render(&v, &k, blk);
+            for (i = 0; i < SK_OSC; i++)
+                if (sk_osc_midi(&v, i) == 48)
+                    low = i;
+            c = fabs(cents(hz(sk_sub_inc_now(&v)), hz(sk_osc_inc_now(&v, low)) / 2.0));
+            worst = c > worst ? c : worst;
+        }
+        CHECK(worst < 2.0, "POLY SUB glides an octave below its note (worst %.1f cents)", worst);
+    }
+
+    /* POLY from the sequencer (HELD 0): the sub follows each new note, not the first */
+    sk_held_clear();
+    sk_init(&v);
+    k = knobs(0, 48, 0, 0, 0, 0, 127, 0, 48);
+    sk_hit(&v, &k);
+    settle(&v, &k, 16);
+    k.midi = 60;
+    sk_hit(&v, &k);
+    settle(&v, &k, 16);
+    CHECK(fabs(cents(hz(sk_sub_inc_now(&v)), f60 / 2.0)) < 2.0,
+          "POLY SUB follows a sequencer's second note (%.1f cents off)",
+          cents(hz(sk_sub_inc_now(&v)), f60 / 2.0));
 
     /* URNG: three oscs. PRNG one note: one osc. SK01 86 is zone 4. */
     sk_held_clear();

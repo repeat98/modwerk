@@ -77,7 +77,8 @@
     "1.74": {
       "defsym": {},
       "cflags": [
-        "-DPARAM_RECORDS_AT=0x401bfbc8"
+        "-DPARAM_RECORDS_AT=0x401bfbc8",
+        "-DHELD_COUNT_AT=0x418f1820"
       ],
       "sites": []
     }

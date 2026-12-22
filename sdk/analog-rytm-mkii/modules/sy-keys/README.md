@@ -23,7 +23,7 @@ A and E show their setting as their label (POLY, UNI, ... and 32', 16', ...) ins
   - **5TH** (64–84): two saws at the note, one a fifth up.
   - **URNG** (85–105): three squares at the note, through an experimental digital ring.
   - **PRNG** (106–127): POLY with squares, ringing when two or three notes sound.
-- **SUB** (B): a sine an octave below. In POLY and PRNG it follows the lowest note sounding, in the other modes the note. 0 is off.
+- **SUB** (B): a sine an octave below. In POLY and PRNG it follows the lowest note held, in the other modes the note, and it glides with it under POR. 0 is off.
 - **DEP** (C): depth of the internal triangle pitch LFO. 0 leaves the pitch alone.
 - **POR** (D): portamento. 0 is immediate. In POLY and PRNG each oscillator glides on its own note.
 - **OCT** (E): footage, 32' to 1'. 8' plays the note as it is.
@@ -33,12 +33,12 @@ A and E show their setting as their label (POLY, UNI, ... and 32', 16', ...) ins
 
 ## Usage
 
-The machine lists of the BD, SD, RS, BT, LT and MT tracks (pads 1, 2, 3, 5, 6 and 7), FUNC + SRC: last before UT NOISE on BD, SD, RS and BT, and just above XT CLASSIC on LT and MT. Put it on a spare track and keep your kick, snare and tom.
+The machine lists of pads 1 to 8 (BD, SD, RS, CP, BT, LT, MT and HT), FUNC + SRC: last before UT NOISE on BD, SD, RS, CP and BT, and just above XT CLASSIC on LT, MT and HT. RS and CP share one of the Rytm's voices, as do MT and HT, so within a pair the last hit cuts the other, whatever machines they hold. Put it on a spare track and keep your kick, snare and tom.
 
 ### Quick tutorial
 
 1. Select the BD track, press FUNC + SRC, scroll to SY KEYS in the SY section and press YES.
-2. MODE starts on POLY. Play overlapping MIDI notes on the track's channel: up to three pitches through one filter and AMP.
+2. MODE starts on POLY. Hold up to three notes on the pads in CHROMATIC mode, or over MIDI on the track's channel: they share one filter and AMP. The sequencer records one note per trig, so a pattern plays back mono.
 3. Turn OCT for the footage, DET for beating, POR for glide. Shorten AMP decay for a pluck; open the filter envelope for a sweep.
 4. Turn up DEP for vibrato, then tap G to switch the LFO between FREE and SYNC. It takes effect on the next note.
 5. Turn up SUB for a sine an octave down.
@@ -49,7 +49,8 @@ None: SY KEYS is a machine of its own. Choosing another machine, kits, sound loc
 
 ## Compatibility and limitations
 
-- Built for OS 1.74 on the Modwerk base's digital voices. Slot 37, on BD, SD, RS, BT, LT and MT (the tracks SY MONO and SY RAVE take); not on CP, HT, the hats or the cymbal.
+- Built for OS 1.74 on the Modwerk base's digital voices. Slot 37, on pads 1 to 8 (the tracks SY MONO and SY RAVE take); not on the hats, the cymbal or the cowbell.
+- **Chords are played live, not sequenced.** POLY and PRNG are paraphonic from the pads in CHROMATIC mode and over MIDI. The Rytm's sequencer keeps one note per trig, so LIVE RECORDING takes one note of a chord and the pattern plays back mono. For a chord from the sequencer, use OCT or 5TH, which stack oscillators on one note.
 - One analog AMP and filter per track: each Note On retriggers the AMP, and the oscillators hold the last chord through its tail. No legato in this version.
 - The LFO's FREE/SYNC is the sound's type field: it is not p-lockable.
 - URNG and PRNG are a digital product of squares, not an analog ring modulator.

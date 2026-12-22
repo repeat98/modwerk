@@ -28,14 +28,14 @@
     ],
     "usage": [
       "Select the BD track, press FUNC + SRC, scroll to SY KEYS in the SY section and press YES.",
-      "MODE starts on POLY. Play overlapping MIDI notes on the track's channel: up to three pitches through one filter and AMP.",
+      "MODE starts on POLY. Hold up to three notes on the pads in CHROMATIC mode, or over MIDI on the track's channel: they share one filter and AMP. The sequencer records one note per trig, so a pattern plays back mono.",
       "Turn OCT for the footage, DET for beating, POR for glide. Shorten AMP decay for a pluck; open the filter envelope for a sweep.",
       "Turn up DEP for vibrato, then tap G to switch the LFO between FREE and SYNC. It takes effect on the next note.",
       "Turn up SUB for a sine an octave down."
     ]
   },
   "access": {
-    "location": "The machine list of the BD, SD, RS, BT, LT or MT track (pads 1, 2, 3, 5, 6 and 7): SY KEYS. Its SYNTH page.",
+    "location": "The machine list of any track on pads 1 to 8 (BD, SD, RS, CP, BT, LT, MT, HT): SY KEYS. Its SYNTH page.",
     "steps": [
       "Select a track and press FUNC + SRC.",
       "Choose SY KEYS and press YES.",
@@ -56,7 +56,8 @@
     "conflicts": [],
     "limitations": [
       "Built for OS 1.74 only, on the Modwerk base's digital voices.",
-      "Offered on BD, SD, RS, BT, LT and MT, not on CP, HT, the hats or the cymbal.",
+      "Chords (POLY, PRNG) are played live, from the pads in CHROMATIC mode or over MIDI. The sequencer keeps one note per trig, so a recorded pattern plays back mono.",
+      "Offered on pads 1 to 8, not on the hats, the cymbal or the cowbell. RS and CP share one voice, as do MT and HT: only one track of a pair sounds at a time.",
       "One analog AMP and filter per track: each Note On retriggers the AMP and the oscillators hold the last chord through its tail. No legato in this version.",
       "The LFO's FREE/SYNC is the sound's type field and cannot be p-locked.",
       "URNG and PRNG are an experimental digital product of squares, not an analog ring circuit."
@@ -81,26 +82,27 @@
     "load": {
       "display": "About 9 points of the audio block for a three-note POLY chord, about 1 for one note",
       "method": "hardware",
-      "conditions": "The link's audio load (last half second) on the author's MKII, OS 1.74, SK06 RAM-booted, sequencer stopped, BD on SY KEYS POLY 32', SUB 0: 46.7 % at rest, 55.6 % (peak 60.9 %) 2 s into a held three-note MIDI chord, 47.8 % 2 s into one note (8 December 2026). SK07, SY KEYS on BD, SD, RS, BT, LT and MT, the same chord held on all six at once: 79.3 %; one note on all six: 67.7 %. mw_voice_meter not read."
+      "conditions": "The link's audio load (last half second), author's MKII, OS 1.74. SK06, sequencer stopped, BD on SY KEYS POLY: 46.7 % at rest, 55.6 % in a held three-note MIDI chord, 47.8 % in one note (8 December 2026). SK12, whose oscillators are lighter, the author's pattern with SY KEYS on five tracks: 69.7 to 70.7 % playing, 50.4 % stopped; with CHORUS on the send bus (SK13): 75.0 to 76.3 % (22 December 2026)."
     }
   },
   "evidence": {
     "tier": "author-hardware",
     "moduleVersion": "0.2.0-experimental",
-    "sourceSha256": "b832df0e23bf631f556fb2a677d0802a34d67d52b7176c18ede19669b66563be",
+    "sourceSha256": "b974dbfc7885db5033eafcd6b3e3aef8e0b6237edef4fa30bfe1b007262cbfe8",
     "reports": [
       "TESTING.md"
     ],
     "hardware": {
       "model": "Analog Rytm MKII",
       "release": "1.74",
-      "testedOn": "2026-12-08",
+      "testedOn": "2026-12-22",
       "tester": "chevyone",
       "durationMinutes": null,
-      "summary": "0.2.0-experimental on chevyone's Analog Rytm MKII, OS 1.74, on a development voices base from main (d90eb8a9): SK03 flashed, SK04 to SK07 RAM-booted over the development link (SK07, whose sha256 this is, is this source). Over the link: SY KEYS in the SY section of BD's machine list, the SYNTH page with MODE and OCT shown as their labels, DEP and RAT, the G tap stepping FREE and SYNC; the audio load 46.7 % at rest and 55.6 % two seconds into a held three-note MIDI chord. On SK07, SY KEYS in the RS, LT and MT lists too, picked on all six tracks, and 79.3 % with a three-note chord held on all six at once. The author played it: 'sounds very good'.",
+      "summary": "0.2.0-experimental on chevyone's Analog Rytm MKII, OS 1.74. SK12, whose sha256 this is, RAM-booted on a development voices base from main (f88f4a32): the author's pattern with SY KEYS on five tracks plays at 69.7 to 70.7 % audio load, and the author reports MODE and OCT locks on trigs, SUB with glide and in POLY from the sequencer, and three-pad chords all good. SK13, the same SY KEYS with CHORUS on the send-bus base: 75.0 to 76.3 %, no freeze logged in two to seven minutes of playing. SK03 to SK11 before it (8 and 22 December): the machine lists of pads 1 to 8, the SYNTH page and its labels, the G tap, and a project kept through a power cycle.",
       "limitations": [
-        "Ran on a development base with a USB test link, not the published base.",
-        "Not run: listening to six SY KEYS tracks at once, the RS/CP and MT/HT shared voices, sound locks of MODE and OCT, rytm-emu. A project saved with six SY KEYS tracks came back whole after a power cycle.",
+        "Ran on development bases with a USB test link, not the published base.",
+        "SK08, an earlier build on the send-bus base, froze the unit until a power cycle; the cause is not known. SK13 on that base did not.",
+        "Not run: rytm-emu, a long soak, two stock machines on a shared pair for comparison.",
         "mw_voice_meter not read; the load is the link's whole-block window."
       ]
     },
@@ -114,7 +116,7 @@
         "title": "Quick tutorial",
         "steps": [
           "Select the BD track, press FUNC + SRC, scroll to SY KEYS in the SY section and press YES.",
-          "MODE starts on POLY. Play overlapping MIDI notes on the track's channel: up to three pitches through one filter and AMP.",
+          "MODE starts on POLY. Hold up to three notes on the pads in CHROMATIC mode, or over MIDI on the track's channel: they share one filter and AMP. The sequencer records one note per trig, so a pattern plays back mono.",
           "Turn OCT for the footage, DET for beating, POR for glide. Shorten AMP decay for a pluck; open the filter envelope for a sweep.",
           "Turn up DEP for vibrato, then tap G to switch the LFO between FREE and SYNC. It takes effect on the next note.",
           "Turn up SUB for a sine an octave down."

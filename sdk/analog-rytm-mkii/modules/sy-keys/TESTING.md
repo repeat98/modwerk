@@ -17,6 +17,33 @@ Development base from main 144f2e178 (voices `d90eb8a9`), images linked with `--
 - **By ear (chevyone, on SK04):** "sounds very good". On MODE OCT with 32', SUB is quiet; kept as it is by the author's choice.
 - **Not tested:** listening to six voices at once, the RS/CP and MT/HT shared voices, sound locks of MODE and OCT, MIDI over the track channel with POLY beyond the author's own playing.
 
+## Unit, 22 December 2026 (Europe/London)
+
+Development bases from main 3eb7a0183's tree, RAM-booted over a flashed PS01 (a development image of another module). SK08 on the send-bus variant `43296b43` by mistake, SK09 to SK12 on voices `f88f4a32`.
+
+- **SK08 hung** (HELD_COUNT_AT moved to build.json; send-bus base): the author found the unit frozen; USB enumerated, the link gave no reply, a power cycle brought it back. Nothing was read before it and the diagnostics log does not outlive a boot, so the cause is not known. The set had the send bus's cost on top of the voices'.
+- **SK09, shared voices** (as reported by the author): SY KEYS on RS and a stock machine on CP cut each other, as do MT and HT. The pairs share one voice; not compared with two stock machines.
+- **SK10:** the AMP gate stops a voice whose AMP goes from a hold straight to idle (state below 0), as SY RAVE's does; before, the host test rendered on for good. SY KEYS is also in the CP and HT machine lists (read over the link). Five tracks of SY KEYS at once: "all sounding without a problem" (the author).
+- **SK11:** SUB glides an octave below the oscillator it doubles, and in POLY follows each of the sequencer's notes. Before, it jumped ahead of the glide in UNI, OCT, 5TH and URNG, glided on its own in POLY, and stayed on the sequencer's first note (host tests; the author heard it as odd).
+- **SK12:** a lighter oscillator loop. Old and new rendered side by side on the host in all six modes: the difference is 168 dB or more below the sound.
+- **Audio load, the author's pattern playing, five tracks on SY KEYS,** 20 readings over about 40 s each: SK11 80.0 to 84.5 %, dearest block of a window 92.9 to 99.2 %, since boot 100 %. SK12, the same saved project: 69.7 to 70.7 %, 80.4 to 86.7 %, since boot 88.2 %. Sequencer stopped: 50.4 % on both.
+- **SK12, by ear** (as reported by the author, "all good"): MODE and OCT locks on trigs, SUB with POR and in POLY from the sequencer, and a chord of three pads in CHROMATIC.
+- **SK13:** SK12's SY KEYS with CHORUS 0.1.0-experimental on the send-bus base `43296b43`, the variant SK08 hung on. It boots; sequencer stopped 57.1 %. The same five-track pattern with CHORUS on: 75.0 to 76.3 %, dearest block of a window 88.2 to 93.3 %, 20 readings over about 40 s, no HOT or FREEZE in the diagnostics log. The author then played it while changing pages and turning knobs and reported that it held up; the log read afterwards still had no HOT or FREEZE, dearest block since boot 93.7 %. By that log the pattern played for at least two minutes and less than seven, not the ten asked for.
+
+### Test procedure: sy-keys 0.2.0-experimental, 2026-12-22
+
+Image: `sy-keys-SK12.syx` sha256 `b974dbfc7885db5033eafcd6b3e3aef8e0b6237edef4fa30bfe1b007262cbfe8`, this source on the development voices base `f88f4a32`. `npm run test:procedure -- analog-rytm-mkii:sy-keys --package <image> --no-unit`: software checks and naming the build passed; emulator, scripted unit pass, soak and price on the unit not run (the Rytm has no cases or tools for them here); the unit by hand as above.
+
+| Case | Why this change makes it a risk | How run | Result |
+| --- | --- | --- | --- |
+| A hold that goes straight to an idle AMP | the voice waited for a fall that never comes | host test, failing before the fix | pass on the host; not singled out on the unit |
+| SUB under a glide, all modes; POLY from the sequencer | the sub's pitch was worked out apart from the oscillators | host tests, failing before; by ear on SK12 | pass |
+| The lighter oscillator loop | it must sound the same | old and new rendered side by side on the host, six modes | pass: 168 dB or more below the sound |
+| Five tracks playing | the audio block's budget | link load, 20 readings | pass: 69.7 to 70.7 % |
+| MODE and OCT locked on trigs | labels and sound follow the lock | by ear on SK12 | pass, as reported by the author |
+| RS with CP, MT with HT | each pair shares one voice | played on SK09 | the two cut each other, as documented |
+| With a send effect | the send-bus base costs more, and SK08 hung on it | SK13 with CHORUS, link load and log | pass for two to seven minutes: 75.0 to 76.3 % |
+
 ## Test procedure: sy-keys 0.2.0-experimental, 2026-12-08
 
 Build: revision `4777d17c91d9`, package `sy-keys-SK07.syx` SHA-256 `b832df0e23bf631f556fb2a677d0802a34d67d52b7176c18ede19669b66563be`. `npm run test:procedure -- analog-rytm-mkii:sy-keys --package /Users/chevyone/.modwerk/builds/sy-keys-SK07.syx --no-unit`, 23 s. Emulator results are not hardware evidence; only what ran on the unit is.
