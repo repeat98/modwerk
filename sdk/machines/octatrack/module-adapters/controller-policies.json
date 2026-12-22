@@ -2,7 +2,7 @@
  {
   "module": "sidechain-compressor",
   "moduleId": 2513434262,
-  "controllerSha256": "f29414732cecbb9be6a389ee383a831c20ecb8b27efdd18dd91501b45628f276",
+  "controllerSha256": "61ac3ccc4902d31a34a2877513bc639cdf1b309700b3c2152973d124d82b0913",
   "sourcePolicySha256": "0df2db8fae63c2eca62225ff9bd7314b2371ef984653213489ad17ffc50a0909",
   "revisions": [
    1,
@@ -21,7 +21,7 @@
  {
   "module": "output-matrix",
   "moduleId": 3404814517,
-  "controllerSha256": "97e7b1f41853d396a1b95855a78642a939b5bb33ed6d9f7cbdc696b03ef6d05a",
+  "controllerSha256": "2a9deafa9d035607dcf40b2b2b148e68ce410fd5f928dd673ddde501aee62aa8",
   "sourcePolicySha256": "2120d2d4ea6f178183aed64ba11bc3172e9790a10e9a2c14879851352a363e66",
   "revisions": [
    1,
@@ -40,7 +40,7 @@
  {
   "module": "output-matrix",
   "moduleId": 3404814517,
-  "controllerSha256": "97e7b1f41853d396a1b95855a78642a939b5bb33ed6d9f7cbdc696b03ef6d05a",
+  "controllerSha256": "2a9deafa9d035607dcf40b2b2b148e68ce410fd5f928dd673ddde501aee62aa8",
   "sourcePolicySha256": "2120d2d4ea6f178183aed64ba11bc3172e9790a10e9a2c14879851352a363e66",
   "revisions": [
    1,
@@ -59,7 +59,7 @@
  {
   "module": "output-matrix",
   "moduleId": 3404814517,
-  "controllerSha256": "97e7b1f41853d396a1b95855a78642a939b5bb33ed6d9f7cbdc696b03ef6d05a",
+  "controllerSha256": "2a9deafa9d035607dcf40b2b2b148e68ce410fd5f928dd673ddde501aee62aa8",
   "sourcePolicySha256": "2120d2d4ea6f178183aed64ba11bc3172e9790a10e9a2c14879851352a363e66",
   "revisions": [
    1,
@@ -78,7 +78,7 @@
  {
   "module": "synth",
   "moduleId": 3905152250,
-  "controllerSha256": "5b38d12f56f40b408f6e6a1b8d38cfe0b18846c6dd3720305d52270c6874fd4a",
+  "controllerSha256": "6fea33975be321ff5c1a1fbf02044242f7bfc509f512e291169afb49627cc712",
   "sourcePolicySha256": "9b87c28e6377bd4d493c1bac28fec815c4f52a1e259eebd4eab31766706eeb34",
   "revisions": [
    1,
@@ -97,7 +97,7 @@
  {
   "module": "analog-bassdrum",
   "moduleId": 2883261509,
-  "controllerSha256": "6747e6be30e1dfdedc3a89b6b27b27d8ef147d48d79bdf3f7941c7903b6c1f1a",
+  "controllerSha256": "108c452cb9000e243795426138236487de09ed4e74fd12175c361d20a484ce15",
   "sourcePolicySha256": "1e6107a23072936dc938fc938d7eb556de6a047d635151bc0749b10cc5abb402",
   "revisions": [
    1,
@@ -114,9 +114,28 @@
   "endReturn": 1094
  },
  {
+  "module": "cx-osc",
+  "moduleId": 293321498,
+  "controllerSha256": "bff3929a6c0bf78d2c5d0a670bbca413ad75a38157c38c0c5d220c5432abf4c4",
+  "sourcePolicySha256": "ed4cfc7eb95f8b04590d5df5751898c7983398e890852e7018411815249feb0a",
+  "revisions": [
+   1,
+   1,
+   1
+  ],
+  "feature": 64,
+  "requiredCores": 3,
+  "version": 1,
+  "imageBytes": 31644,
+  "entryName": "cx_dsp_frame",
+  "entry": 30996,
+  "beginReturn": 31120,
+  "endReturn": 30992
+ },
+ {
   "module": "amiga",
   "moduleId": 3497073010,
-  "controllerSha256": "d3242025bd429f835f9c94cd8555bc1648645c88ab4953a2aed19c8edb4d4210",
+  "controllerSha256": "da221b1c9cc16d9086193c2a5c5c80a769f2e5e1186ede845f08f049987f91cc",
   "sourcePolicySha256": "ac1f2f16e8fd9c21979b151b6a15e9355b5963cbe9f8ed000485e67d9bb82cdc",
   "revisions": [
    1,
