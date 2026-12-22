@@ -1,7 +1,8 @@
 # Mini Verb 0.3.1-experimental testing
 
 22 December 2026. This update changes how the reverb is computed, not what it
-computes: same controls, same sound, about half the DSP time. The
+computes: same controls, same sound, about 40 % less DSP time on the unit
+(price runs on T1: 567 cycles a sample for 0.3.0, 335 now). The
 [0.3.0 record](evidence/testing-0.3.0.md) holds the LCD, send, audio-audit and
 earlier unit results; the [published 0.3.0 source](upstream/miniverb-0.3.0.asm)
 is the reference here.
