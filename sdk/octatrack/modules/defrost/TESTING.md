@@ -18,7 +18,9 @@ Package `4228d174` (current code), base `6627789e`, beside the developer's nine 
 - The fault of the earlier builds: PLAY took the arrangement back to the first row, and that Part change faded the new note's echo. Fixed by ignoring a Part change in the first half second after PLAY. The emulator never showed the fault.
 - With different effects on T8 in the two Parts the level fell by 31 dB at the change, with a click, without Defrost as well.
 - A Defrost removed or replaced during a hold (up to 20 s after STOP) seems to have left FB low here too, as read on the MKI twin (below): the echo no longer froze, with FB 127 on the screen, until the developer turned the knob down and back.
-- Not tested on the unit with this build: LOCK, a trig on step 1, other tempos.
+- `4228d174` kept on the developer's MKII beside the nine others, 22 December 2026: saved to the card, no fault logged. Power cycle not done yet.
+- Emulator, `4228d174`, 120 BPM: a trig on step 1 of the new pattern fades nothing, FB stays 127; with LOCK on, FB went from 100 to 60 at the Part change (the scene was silent, so not heard).
+- Not tested on the unit with this build: LOCK, a trig on step 1, tempos other than 65 BPM, the CPU price.
 - The developer, listening to the last passes: "вроде все хорошо" (all seems fine), the length of the fade stays.
 - Emulator, same package: a muted row change fades, and a restart after a double STOP keeps the first row's echo.
 
