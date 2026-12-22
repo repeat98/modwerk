@@ -1,7 +1,7 @@
 {
  "schemaVersion": 1,
  "kind": "select-own-widget-builder-regression",
- "baseCommit": "0f5be3923245438067a046d7df621dae419768f8",
+ "baseCommit": "96c1e87461c71a354d419cc3d7afaa2e7697bcbc",
  "historicalRecord": "seven-position-switch-builder.json",
  "toolchainImage": "sha256:523fe21aef11a8fcbe7049f36f93f88203ed0650aaddfc48469139b0ab6bd469",
  "builderAdaptations": {
@@ -67,8 +67,8 @@
   },
   {
    "path": "requested-packages.json",
-   "before": "565aa834001c4d131f6efa9cf0f854bfc79af8264da1820cbaae68bbdc2ecc2f",
-   "after": "565aa834001c4d131f6efa9cf0f854bfc79af8264da1820cbaae68bbdc2ecc2f"
+   "before": "977da7ee2c1a903bf81959f790d603ce2f4f50207dc7faf47fb261bccee083a2",
+   "after": "977da7ee2c1a903bf81959f790d603ce2f4f50207dc7faf47fb261bccee083a2"
   },
   {
    "path": "resident-dsp.json",
