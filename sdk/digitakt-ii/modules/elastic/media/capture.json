@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "machine": "digitakt-ii",
+  "moduleId": "elastic",
+  "moduleVersion": "0.1.0-experimental.3",
+  "firmware": "1.17",
+  "imageSha256": "da0fbce196483e02f806eaa1f949181b71411594b69b72c0697a71bae9214ac5",
+  "captures": [
+    {
+      "path": "media/menu.png",
+      "sha256": "c75fccfe51abad2b83963ae771653e32fad5730a3d45c2f2a7d6d65ff77dff30",
+      "plan": "Digikit coupled emulator, LP13 OS 1.17 with development base 0.3.1 a4bf77b4. Generated stereo Break_174bpm in A7. Hold FUNC, tap SRC, release FUNC, DOWN eight times and UP once."
+    },
+    {
+      "path": "media/src.png",
+      "sha256": "47e9d72adeb27f6a1422b1d37ea6e5c0754c309720a72f81673e910efdb42cc0",
+      "plan": "Digikit coupled emulator, LP13 OS 1.17 with development base 0.3.1 a4bf77b4. Generated stereo Break_174bpm in A7. Hold FUNC, tap SRC, release FUNC, DOWN eight times and UP once. Press YES twice. Press SRC twice."
+    },
+    {
+      "path": "media/wave.png",
+      "sha256": "f9c39def3319879e7fae642541d447e5ca990654e07239af3b516b987899919b",
+      "plan": "Digikit coupled emulator, LP13 OS 1.17 with development base 0.3.1 a4bf77b4. Generated stereo Break_174bpm in A7. Hold FUNC, tap SRC, release FUNC, DOWN eight times and UP once. Press YES twice. Tap SRC."
+    },
+    {
+      "path": "media/grain.png",
+      "sha256": "7e88d35334e5131a4c02f7fa980565c6abbb3dbc9c9b5badc5b81dda04db958a",
+      "plan": "Digikit coupled emulator, LP13 OS 1.17 with development base 0.3.1 a4bf77b4. Generated stereo Break_174bpm in A7. Hold FUNC, tap SRC, release FUNC, DOWN eight times and UP once. Press YES twice. Press SRC twice. Push and turn C past FLOW to GRAIN."
+    },
+    {
+      "path": "media/hold.png",
+      "sha256": "f0e52ae66c6fcf50cf9022f7207fc0dabc71089a8fe63e3337242448acea3be3",
+      "plan": "Digikit coupled emulator, LP13 OS 1.17 with development base 0.3.1 a4bf77b4. Generated stereo Break_174bpm in A7. Hold FUNC, tap SRC, release FUNC, DOWN eight times and UP once. Press YES twice. Press SRC twice. Push and turn C past FLOW to GRAIN. Hold TRIG 1 and push and turn E to 64 ms."
+    }
+  ]
+}

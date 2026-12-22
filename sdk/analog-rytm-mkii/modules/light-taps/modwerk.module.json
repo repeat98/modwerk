@@ -139,7 +139,7 @@
     {
       "path": "media/light-taps-off.png",
       "kind": "screenshot",
-      "caption": "LIGHT TAPS: OFF, below SYSTEM in GLOBAL.",
+      "caption": "Press GLOBAL and scroll down past SYSTEM to LIGHT TAPS, off until you turn it on.",
       "alt": "GLOBAL menu with the LIGHT TAPS OFF row selected below SYSTEM.",
       "credit": "filefolder documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -155,7 +155,7 @@
     {
       "path": "media/light-taps-on.png",
       "kind": "screenshot",
-      "caption": "LIGHT TAPS: ON after YES.",
+      "caption": "Press YES to turn it on, then tap a pad lightly: it plays as a soft hit instead of nothing.",
       "alt": "GLOBAL menu with the LIGHT TAPS ON row selected.",
       "credit": "filefolder documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",

@@ -4,7 +4,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { BetaJoinPrompt } from './BetaJoinPrompt'
 import { CommunityContext, emptySession } from '../community/context'
-import { BETA_RISKS_VERSION } from '../config/beta-invitation'
+import { BETA_RISKS_VERSION, BETA_TESTER_LIMIT } from '../config/beta-invitation'
 import type { Session } from '../community/api'
 
 const mocks = vi.hoisted(() => ({ api: vi.fn(), post: vi.fn(), refresh: vi.fn(async () => {}) }))
@@ -36,7 +36,10 @@ it('stays away while the round is closed, and from a member whose invitation was
 
 it('sends a visitor to sign in and back to the join page, and Not now lasts for this round', async () => {
   answers(12); await render({ ...emptySession, available: true, registrationAvailable: true })
-  expect(container.textContent).toContain('12 of 50 places left')
+  // A Worker from before the pool size was sent: the size this page was built with.
+  expect(container.textContent).toContain(`12 of ${BETA_TESTER_LIMIT} places left`)
+  expect(container.textContent).toContain('a Digitakt II on OS 1.17')
+  expect(container.textContent).toContain('a MIDI interface with DIN ports, the only way back for an Octatrack or a Digitakt II that doesn’t start')
   expect(button('Sign in')?.getAttribute('href')).toBe('#account/login?next=' + encodeURIComponent('beta/join/public'))
   expect(button('Create account')).toBeDefined()
   expect(button('Join the beta')).toBeUndefined()
@@ -59,6 +62,15 @@ it('joins with the current risk acknowledgement only after the box is ticked, th
   await act(() => button('Join the beta')!.click())
   expect(mocks.post).toHaveBeenCalledWith('/auth/beta-invitations/public', { acceptRisks: true, risksVersion: BETA_RISKS_VERSION })
   expect(mocks.refresh).toHaveBeenCalled()
+})
+
+it('shows the Worker’s pool size and joins with the risk text it shows, even when the Worker names an older one', async () => {
+  mocks.api.mockImplementation(async (path: string) => path === '/auth/beta-join' ? { placesLeft: 100, limit: 140 } : { status: 'pending', risksVersion: 'modwerk-beta-risks-2026-10-16' })
+  mocks.post.mockResolvedValue({ status: 'active' }); await render()
+  expect(container.textContent).toContain('100 of 140 places left')
+  await act(() => container.querySelector<HTMLInputElement>('.risk-accept input')!.click())
+  await act(() => button('Join the beta')!.click())
+  expect(mocks.post).toHaveBeenCalledWith('/auth/beta-invitations/public', { acceptRisks: true, risksVersion: BETA_RISKS_VERSION })
 })
 
 it('offers no way in from a browser without USB', async () => {

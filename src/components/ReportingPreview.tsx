@@ -50,8 +50,8 @@ function ReportingComparison() {
       <PreviewPanel number="03" title="On a return visit" description="Only modules still waiting for feedback.">
         <ReminderPreview machine="octatrack" pendingIds={['tapehead']}/>
       </PreviewPanel>
-      <PreviewPanel number="04" title="Delayed check-in modal" description="The same actions, with a flashing guide below.">
-        <FirmwareFeedbackDialog build={build} inline onConfirm={async () => { setNotice('Preview working confirmation. Nothing was sent.') }} onReport={setReporting} onLater={() => setNotice('Preview snoozed until tomorrow. Nothing was scheduled.')} onClose={() => setNotice('Preview check-in dismissed.')}/>
+      <PreviewPanel number="04" title="Delayed check-in modal" description="What each module does, Live or Studio, with feedback beside it.">
+        <FirmwareFeedbackDialog build={build} inline onConfirm={async () => { setNotice('Preview working confirmation. Nothing was sent.') }} onReport={setReporting} onLater={() => setNotice('Preview closed: a reminder would come tomorrow. Nothing was scheduled.')} onStopReminders={() => setNotice('Preview reminders stopped for this build.')}/>
       </PreviewPanel>
       <PreviewPanel number="05" title="Octatrack issue form" description="Title, what happened and your model. Build attached.">
         <div className="module-issue-dialog reporting-preview-form"><div className="section-title"><h2>Report an issue · Mini Verb</h2></div><p className="service-note">Your downloaded modules and versions are already attached.</p><IssueReport id="miniverb" author="repeat98" embedded workspaceContext={downloadedReportContext(build)} preview/></div>

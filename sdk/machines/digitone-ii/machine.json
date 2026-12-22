@@ -5,7 +5,7 @@
   "name": "Digitone II",
   "status": "research",
   "summary": "Shares the Digitakt II platform and its sealed OS file. OS 1.12 rebuilds byte for byte, and modified builds boot on units: core-dn2 0.3's six UI events ran on a unit, and stock 1.12 restores it.",
-  "deviceMaintainer": "prodbysmolec",
+  "deviceMaintainers": ["prodbysmolec"],
   "firmware": {
     "releases": [
       {
@@ -29,6 +29,11 @@
     "mods": "open"
   },
   "research": [
+    {
+      "label": "Digikit",
+      "url": "https://github.com/ElekLabs/digikit",
+      "note": "Em D and contributors published the OS 1.12 memory map, container research and panel codes. We used their ColdFire emulator to test boot and menus."
+    },
     {
       "label": "Digitone II OS research",
       "url": "https://github.com/repeat98/modwerk/blob/main/docs/DIGITONE_II_OS_RESEARCH.md",

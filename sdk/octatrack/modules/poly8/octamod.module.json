@@ -204,7 +204,7 @@
     {
       "path": "media/poly8/setup-poly.png",
       "captureType": "emulator",
-      "caption": "Open SRC SETUP with FUNC+SRC, select POLY8 and press YES. New assignments start with LOOP OFF, so try a short sample first.",
+      "caption": "Hold FUNC and press SRC, select POLY8 and press YES; try a short sample first.",
       "alt": "SRC SETUP with POLY8 selected and LOOP OFF",
       "credit": "Modwerk contributors",
       "license": "MIT",
@@ -221,7 +221,7 @@
     {
       "path": "media/poly8/right-flex-pool.png",
       "captureType": "emulator",
-      "caption": "Double-press the track key to open the native FLEX slots; RIGHT opens them from the machine chooser. Select a loaded sample with YES, then press NO to return to SRC.",
+      "caption": "Double-press the track key for the FLEX slots and press YES on a loaded sample.",
       "alt": "FLEX slots with REPITCH_440 selected",
       "credit": "Modwerk contributors",
       "license": "MIT",
@@ -238,7 +238,7 @@
     {
       "path": "media/poly8/main-poly.png",
       "captureType": "emulator",
-      "caption": "Return to SRC and choose CHROMATIC with FUNC+DOWN. Hold several trig keys and turn PTCH to tune the chord; release the keys with finite AMP HOLD and REL to end the notes.",
+      "caption": "Hold FUNC and press DOWN for CHROMATIC, then hold several trig keys to play a chord.",
       "alt": "SRC POLY8 page with PTCH, STRT, LEN, RATE, RTRG and RTIM",
       "credit": "Modwerk contributors",
       "license": "MIT",
@@ -255,7 +255,7 @@
     {
       "path": "media/poly8/loop-encoder.png",
       "captureType": "emulator",
-      "caption": "Open SRC SETUP with FUNC+SRC and turn encoder A to change LOOP. AUTO is shown here; reselecting POLY8 keeps AUTO or PIPO, while a new assignment starts at OFF.",
+      "caption": "In SRC SETUP, turn A to set LOOP; a new POLY8 starts with it OFF.",
       "alt": "SRC SETUP with POLY8 selected and LOOP AUTO",
       "credit": "Modwerk contributors",
       "license": "MIT",
@@ -272,7 +272,7 @@
     {
       "path": "media/poly8/left-machine-chooser.png",
       "captureType": "emulator",
-      "caption": "Press LEFT from the FLEX slots to return to the machine list; POLY8 stays selected. Choose FLEX and press YES to replace POLY8, or press NO to keep the current assignment.",
+      "caption": "Press LEFT from the FLEX slots for the machine list, where FLEX and YES replace POLY8.",
       "alt": "Machine chooser with POLY8 selected below the stock machines",
       "credit": "Modwerk contributors",
       "license": "MIT",

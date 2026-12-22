@@ -34,8 +34,8 @@ SOURCES = {
     'modules/sidechain-compressor/patch_sc_dsp3.asm': '11022dbd84e1fffa71946aa19e8d8f0a51b1f25371c5b6b794066c855012ddf8',
     'modules/sidechain-compressor/sc_tables.py': 'cf4bba489c652fca75021f9d81a8aa8ecf0247ce6edc36b01420903c74324054',
     'modules/sidechain-compressor/sc_keyfilt.py': '8e68216a2ec8ec366c686fd7d6ab0690776b66065de58ab2aa807a5e88438edb',
-    'modules/output-matrix/manifest.py': '65d1ae009dc1c956ce2036181667434e31b361179ca138e5c8f1091227b55619',
-    'modules/output-matrix/matrix_mix.asm': '8f58596d8bd23bf50651d4288745c187ace9e6f9e0efffd34dcdad627b89476e',
+    'modules/output-matrix/manifest.py': 'd127a26b6d4b32ce90d1dba2bd966b0071dcccb05065b8797b6e8099db05746b',
+    'modules/output-matrix/matrix_mix.asm': '7d82d9b9ca4f974d8ac6f39d1d63d1cf8a54af3b8f80bb4f78ff8530f38d1483',
 }
 
 

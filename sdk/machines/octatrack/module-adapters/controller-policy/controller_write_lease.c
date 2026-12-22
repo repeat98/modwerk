@@ -22,8 +22,9 @@ volatile uint8_t modwerk_controller_lease_seen;
  * row, or that there is none. It runs on every frame a leased hook fires, so it is kept while nothing it read can
  * have changed: the loader's owner epoch (every install, discard, reclaim, publish, restore and journal switch; never
  * kept from an odd epoch, a change under way) and the registry's last bound generation (every bind). A reserve that
- * reuses the slot zeroes its generation; the policy rows are constant. Every call still checks the stack, the
- * slot's state and jobs, the backend's per-call facts and the owner's own header (modwerk_runtime_owner_held). */
+ * reuses the slot zeroes its generation; the policy rows are constant. Every Begin still checks the stack, the
+ * slot's state and jobs, the backend's per-call facts and the owner's own header (modwerk_runtime_owner_held); every
+ * End the stack, the owner's header and the slot's state (still_allowed). */
 #define DECIDED 8u
 enum { DECIDED_EMPTY, DECIDED_REFUSED, DECIDED_RESOLVED };
 struct decided {
@@ -157,9 +158,14 @@ static int still_allowed(void) {
     struct mw_controller_registry *r=&modwerk_controller_registry;
     const struct mw_controller_slot *s=&r->slots[writing.slot];
     if(modwerk_runtime_owner_held(&writing.owner,&writing.hint)!=1) return 0;
+    /* Begin found the slot writing (its state, enable ACKs and jobs, the backend's resources_idle, writes_blocked and
+     * owns_image) under this same even epoch, registry generation and slot binding, and has held the stable lock
+     * since. What it read changes only in the board's tick (modwerk_controller_tick, under that lock) or in the
+     * engine task, neither of which runs before this End: only the slot's state is read again. The owner and its
+     * header are checked above on every End, as on every Begin; a moved epoch or registry takes the full query. */
     if(!(writing.epoch&1u) && writing.epoch==modwerk_runtime_owner_epoch() && writing.bound==r->last_generation &&
         s->state!=MW_CTL_EMPTY && s->binding.generation==writing.binding.generation)
-        return mw_controller_slot_write_allowed(r,writing.slot)==1;
+        return s->state==MW_CTL_PUBLISHING || s->state==MW_CTL_ACTIVE;
     return mw_controller_control_write_allowed(r,&writing.binding)==1;
 }
 static int end_impl(struct mw_controller_write_lease *lease,uintptr_t pc,uintptr_t sp)

@@ -35,6 +35,19 @@ Built by Modwerk from third-party source, with the changes each source record na
   (src/engine/assets/linked-audio-0.7.11/octatrack-base.elemod), each GPL-3.0-or-later as a whole: irpina's Octatrack
   core 0.3.1 (irpina/elekloader at 3b31ef3, mods/core-ot), its hook bus bus.s byte for byte.
 
+Elekloader core history for the releases maintained by Modwerk (sdk/imports/ELEKLOADER.md)
+- Digitakt II USB 1e3cabea started with irpina and toonst's core-dt2 1.1 (0df8409).
+  Modwerk replaced the machine-specific core on 8 December 2026.
+- Analog Rytm MKII plain 8c2aecf9, send-bus 644850ab and voices 10094e43 started with irpina and
+  Iced-Cream's core-ar2 0.7 (fb58292). Modwerk replaced the machine-specific core on 28 November 2026.
+- Model:Cycles 6ecdd4b9 started with drumkilla's core-mc 0.3 (f20ffda) on irpina's hook bus.
+  Modwerk replaced the machine-specific core on 28 November 2026.
+- On 28 November 2026 Modwerk replaced the shared hooks on these machines. Elekloader's core.s was
+  written by irpina with changes by toonst, Iced-Cream, Simon Johansson and durchgemacht. The settings
+  hook was developed by toonst, irpina and Simon Johansson. The render and fast hooks came from toonst.
+- Octatrack started with irpina's core-ot 0.3.1 (3b31ef3). Modwerk imported and replaced the boot
+  copier, bus, draw gate and recipe on 28 November 2026. Record in sdk/imports/core-ot-source-3b31ef3.json.
+
 The third-party code is free software under the GNU General Public License, version 2 or (at your option) any later
 version. Corresponding source is at each release tag and commit above.
 

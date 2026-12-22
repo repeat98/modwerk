@@ -3,7 +3,7 @@
   "id": "songbook",
   "key": "SONGBOOK",
   "name": "Songbook",
-  "version": "0.1.0-experimental",
+  "version": "0.2.5-experimental",
   "category": "system",
   "author": {
     "github": "Andrey-Sidorkin",
@@ -15,20 +15,25 @@
   "presentation": {
     "label": "128 arrangements per project",
     "family": "Arranger",
-    "summary": "16 books of 8 arrangements per project, every one a stock arrangement file: book 1 is arr01 to arr08, book 16 is arr121 to arr128.",
-    "overview": "Songbook turns the Octatrack's 8 arrangements into 16 books of 8. Book 1 is stock's own arr01 to arr08 and stays exactly as it is; book 2 is arr09 to arr16, and so on up to arr128, all ordinary stock arrangement files in the project folder, written and read by the Octatrack's own code. In ARR > CHANGE, with the transport stopped, LEFT and RIGHT step through the books; inside a book every stock arrangement function works as usual. Setlists of up to 16 songs from any books follow in a later version.",
+    "summary": "128 arrangements per project as 16 books of 8, each a stock arrangement file, and 16 setlists of up to 16 songs from any book, played one after another without a gap.",
+    "overview": "Songbook works in two modes. In book mode the arranger plays the open book's arrangements as stock does; in setlist mode it plays a setlist's songs, taken from any book, one after another. A setlist starts from the SETLSTS page and ends when you press YES on an arrangement in ARR > BOOKS with the transport stopped (pattern mode only pauses it); while it is on, the main screen's Part box shows the setlist's name instead of the Part. The arranger menu's title shows which: ARR B2:3:NAME is book 2, arrangement 3 and its name; STL:GIG:2:NAME is the setlist GIG, its song 2 and that song's name. Songbook turns the Octatrack's 8 arrangements into 16 books of 8. Book 1 is stock's own arr01 to arr08 and stays as it is; book 2 is arr09 to arr16, and so on up to arr128, all ordinary stock arrangement files written and read by the Octatrack's own code. In ARR > BOOKS, with the transport stopped, LEFT and RIGHT step through the books, and the trig keys pick a book directly; inside a book every stock arrangement function works as usual. A setlist plays songs from any book in your order, each following the last without a gap. CUE + YES in ARR > BOOKS adds the arrangement under the cursor to the open setlist, and the SETLSTS page in the arranger menu (in place of stock's CHAIN) holds 16 setlists to start, reorder, copy and name. While a setlist plays, the main screen shows its name, the song's place and the next song; hold CUE and press YES there to pick the next song, or, stopped, the song to start from. A project comes back on its book after LOAD or RELOAD, and into its setlist after a power cycle.",
     "highlights": [
       "128 arrangements: 16 books of 8, book 1 untouched.",
       "Every arrangement is a stock file, arr01 to arr128.",
-      "Switch books with LEFT/RIGHT in ARR > CHANGE, stopped.",
-      "A project opens on book 1, also on a unit without the module."
+      "Two modes: one book's arrangements, or a setlist across books; the Part box shows which.",
+      "16 setlists of up to 16 songs from any book, played without a gap.",
+      "The main screen shows the setlist, the song's place and the next song.",
+      "A project comes back on the book you left it on; on a unit without the module it opens on book 1."
     ],
     "usage": [
-      "Open ARR > CHANGE (MKII: ARR, then CHANGE; MKI: FUNC + PATTERN for arrangement mode, FUNC + BANK, then CHANGE), with the transport stopped.",
-      "Press RIGHT or LEFT to step to the next or previous book (1 to 16); BOOK 2 and so on shows at the top right.",
-      "Pick one of the book's 8 arrangements as usual and edit, save or chain it: stock's arrangement functions work inside the book.",
-      "Save the project as usual: every book is saved with it.",
-      "Before removing the module, step back to book 1."
+      "Open ARR > BOOKS (MKII: ARR, then BOOKS; MKI: FUNC + PATTERN for arrangement mode, FUNC + BANK, then BOOKS), with the transport stopped.",
+      "Press RIGHT or LEFT, or a trig key, to change the book (1 to 16); BOOK 2 and so on shows at the top right.",
+      "Pick, edit, save or chain the book's 8 arrangements as usual.",
+      "To build a setlist, press CUE + YES on an arrangement in ARR > BOOKS; it goes to the end of the open setlist.",
+      "Open SETLSTS from the arranger menu. CUE + LEFT or RIGHT moves the song under the cursor up or down; FUNC + PLAY takes it out. Choose a song, press YES, close the menu with NO and press PLAY: the setlist plays song after song.",
+      "In arranger mode, hold CUE and press YES on the main screen to see the setlist. Playing, YES makes the song under the cursor the next one; stopped, the setlist starts from it once CUE is released.",
+      "To leave the setlist, stop, open ARR > BOOKS and press YES on an arrangement: book mode again, on that book and arrangement. LEFT and RIGHT there only show other books, to add songs from with CUE + YES. Stopped, pattern mode only pauses it: arranger mode on again comes back to the same song. While it plays, FUNC + PATTERN (MKII: FUNC + ARR) is refused.",
+      "Save the project as usual: every book and setlist is saved with it. Before removing the module, step back to book 1. If a save without the module put another book over book 1, Songbook shows BOOK 1 LOST: OPEN IT once it is back: open book 1 and it returns from its backup. It can tell only if that other book has at least 3 named arrangements."
     ]
   },
   "controls": [],
@@ -39,43 +44,60 @@
     "uiClaims": [
       "key:LEFT@ARR CHANGE",
       "key:RIGHT@ARR CHANGE",
-      "screen:ARR CHANGE"
+      "screen:ARR CHANGE",
+      "key:CUE+YES@ARR CHANGE",
+      "key:CUE+LEFT@ARR CHANGE",
+      "key:CUE+RIGHT@ARR CHANGE",
+      "screen:ARR MENU CHAIN",
+      "screen:SETLSTS",
+      "screen:ARR MENU CHANGE",
+      "key:CUE+YES@MAIN",
+      "screen:MAIN PART BOX",
+      "screen:ARR MENU TITLE",
+      "screen:ARR ROWS CHAIN LINE",
+      "key:TRIG@ARR CHANGE",
+      "key:TRIG@SETLSTS",
+      "screen:MAIN ARR NAME BAR",
+      "screen:MAIN ARR POSITION",
+      "key:FUNC+PATTERN@MAIN",
+      "key:FUNC+ARR@MAIN"
     ],
     "limitations": [
-      "OS 1.40C, tested on an MKI (the developer's own checks, build f068cd608, base 0.7.13); not tested on an MKII.",
+      "OS 1.40C, tested on an MKII (the package tests.qualification names: the test procedure on the development twin 355cfdfa of base 0.8.6 and the developer's own checks on the flashed base 0.8.6); 0.2.2 and earlier were tested on an MKI, whose keys 0.2.4 does not change; 0.2.4 was not run on an MKI.",
       "Books change only while the transport is stopped: the switch writes and reads the card, which stock itself does only stopped.",
       "Switch back to book 1 before removing the module: without it, stock's next save writes the book in use into arr01 to arr08. Book 1 is kept in a backup (arr01.bak to arr08.bak) and comes back the next time the module is installed and book 1 is chosen.",
-      "A project comes back to the book and arrangement it was saved or left on; a power cycle keeps the book in use. Without the module a project opens on book 1.",
-      "Stock's project copy functions copy book 1 only; copying the project folder copies every book."
+      "A project comes back to the book and arrangement it was saved or left on, or into its setlist from song 1; a power cycle keeps the book, or the setlist and its song, in use. Without the module a project opens on book 1.",
+      "Setlists borrow the open book's arrangements 7 and 8 while they play; end a setlist (YES on an arrangement in ARR > BOOKS) before removing the module, or stock's next save writes the setlist's copies into those two arrangements.",
+      "Edits made while a setlist plays are written when it ends; a RELOAD or power cycle before that drops them, as stock drops unsaved changes."
     ],
     "effectId": null
   },
   "resources": {
-    "recorded": "Not measured",
+    "recorded": "2026-12-21",
     "storage": {
-      "label": "Storage",
-      "display": "Not measured",
+      "label": "ColdFire code",
+      "display": "138620 bytes",
       "value": null,
-      "unit": "unknown",
-      "method": "unmeasured",
-      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "unit": "see display",
+      "method": "static",
+      "conditions": "The USB package 603a2f3e (builder's report): 34,328 bytes of ColdFire code and data and 103,576 of bss, 90,432 of it the setlist's 16 song blocks (5,652 bytes each) held ready so the next song starts without a gap; plus the 20-byte battery RAM record. No DSP memory.",
       "source": "TESTING.md"
     },
     "processing": {
-      "label": "CPU / DSP load",
-      "display": "Not measured",
+      "label": "ColdFire worst event",
+      "display": "13784150 cycles/event",
       "value": null,
-      "unit": "unknown",
-      "method": "unmeasured",
-      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
-      "source": "TESTING.md"
+      "unit": "see display",
+      "method": "emulator",
+      "conditions": "perf:audit record (evidence/performance.json): the dearest event, a book switch from book 1 to 2 while stopped, 13,784,150 executed ColdFire instructions under ot_emu (package 35ea319a), of a 26,600,000 budget (100 ms at 266 MHz); back to book 1, 9,005,691. Since 0.2.4 it runs in stock's arrangements-only card job (job 15) on the card task, never in the audio frame: a switch writes only the arrangements, not the project file or the bank (before 0.2.4 it ran in SYNC TO CARD's job). About 0.2 s on the developer's MKII. At rest the unit's frame interrupt rose 0.1 % (evidence/cpu-price.json).",
+      "source": "evidence/performance.json"
     },
     "impact": {
       "conditions": "A book switch at its dearest (book 1 to another, stopped): stock's save of arr01-08, book 1's backup, the next book read and the slots fingerprinted. Between switches the UI tick re-fingerprints the slots every 2 s off book 1.",
       "cpu": {
         "level": "low",
         "basis": "measured-comparison",
-        "rationale": "A switch runs inside stock's SYNC TO CARD job, stopped: 13.8 million executed ColdFire instructions under ot_emu from book 1 to 2, 7.8 million back, most of it stock's own file writes and reads. Off book 1 the UI tick fingerprints the 8 slots every 2 s (about 543,000 instructions, counted from the unit). Time on the unit is not measured.",
+        "rationale": "A switch runs inside stock's arrangements-only card job 15, stopped (SYNC TO CARD's job before 0.2.4): 13.8 million executed ColdFire instructions under ot_emu from book 1 to 2, 9.0 million back, most of it stock's own file writes and reads; about 0.2 s on the developer's MKII. Off book 1 the UI tick fingerprints the 8 slots every 2 s (about 543,000 instructions, counted from the unit).",
         "source": "TESTING.md"
       },
       "dsp": {
@@ -85,9 +107,9 @@
         "source": "TESTING.md"
       },
       "memory": {
-        "level": "minimal",
+        "level": "low",
         "basis": "measured-comparison",
-        "rationale": "7,292 bytes of ColdFire code and data and 4,728 of state, plus a 20-byte battery RAM record; on the card, stock arrangement files for books 2-16, book 1's backup and a 24-byte place file per project.",
+        "rationale": "28,252 bytes of ColdFire code and data and 101,156 of state (90,432 of it the setlist's 16 songs held ready), plus a 20-byte battery RAM record; on the card, stock arrangement files for books 2-16, book 1's backup, a place file and the setlists per project.",
         "source": "TESTING.md"
       }
     },
@@ -95,92 +117,87 @@
       "value": 0,
       "unit": "percent-of-frame",
       "measure": "frame-interrupt",
-      "tool": "npm run device:price",
-      "date": "2026-11-24",
-      "conditions": "MKI (OS 1.40C), the developer's test project in pattern mode, transport stopped, T1 selected; installed as a trial and used by no key press; development twin 4c7eb79b of the beta base (main 3043f8339); 8 s per reading. Frame interrupt 58.1 % before, 57.7 % installed; CPU meter 68.3 % before, 66.9 % at rest: within the reading's noise. On that twin the module's UI hooks were not seen to run (no BOOK label in ARR > CHANGE, RIGHT switched nothing): re-measure on a twin where they do.",
+      "tool": "npm run device:price -- --write",
+      "date": "2026-12-21",
+      "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); base development twin e8c97b33 of the developer's base 6627789e (0.8.10 with the FX page stock-widget fix); kept on the flashed base e05aee5b (0.8.6); 3 readings of 8 s a state. Frame interrupt 34 % before, 34 % installed and used nowhere; CPU meter 50.6 % before, 50.7 % at rest.",
       "source": "evidence/cpu-price.json"
     }
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Host gate (verify.py, 97 checks, a missing, unreadable or partly written book 1 backup, a file that fails to open once and a reload after it among them; several replaying the unit's event orders and stock's two load jobs); stock's file format for arr09 and up, the list redraw and per-book choice under ot_emu. On the developer's MKI (OS 1.40C): switching books 1-16, per-book choice, the playing refusal, ARR SAVE/RELOAD, FUNC + PLAY clears and their undo, a power cycle and arranger mode after LOAD (build c5027552c, base 0.7.5); LOAD and RELOAD returning to book 2 in arranger mode with book 1 intact, the main screen and PLAY on the returned book (build f068cd608, base 0.7.13, beside USB AUDIO), as the developer reported them; distinct books 1 and 2 kept through a power cycle and through a trial of another build with Undo, each followed by SYNC TO CARD (build b976e98ff, package 37f7e94f, base 0.7.13), as the developer reported them; a LOAD of another project and back, each on its own book and arrangement with the list cursor on it, PLAY and LEFT/RIGHT after it (build 85d544a68, package 81eb7172, base 0.7.13), as the developer reported them.",
+    "summary": "0.2.4 (package 603a2f3e): host gate verify.py, 325 checks; on the developer's MKII (OS 1.40C), test:procedure steps 1-10 on the development twin 355cfdfa of base 0.8.6 (a trial rolled back), then by hand on the flashed base 0.8.6 with the package kept: fast switches each coming back on its arrangement, an edit surviving a switch away and back, the same book after a power cycle with nothing saved, books browsed over a setlist, as the developer reported them. A switch now writes only the arrangements (stock's card job 15), so edits to the project and its banks stay in RAM until SYNC TO CARD or SAVE PROJECT. Earlier versions: Host gate (verify.py, 97 checks, a missing, unreadable or partly written book 1 backup, a file that fails to open once and a reload after it among them; several replaying the unit's event orders and stock's two load jobs); stock's file format for arr09 and up, the list redraw and per-book choice under ot_emu. On the developer's MKI (OS 1.40C): switching books 1-16, per-book choice, the playing refusal, ARR SAVE/RELOAD, FUNC + PLAY clears and their undo, a power cycle and arranger mode after LOAD (build c5027552c, base 0.7.5); LOAD and RELOAD returning to book 2 in arranger mode with book 1 intact, the main screen and PLAY on the returned book (build f068cd608, base 0.7.13, beside USB AUDIO), as the developer reported them; distinct books 1 and 2 kept through a power cycle and through a trial of another build with Undo, each followed by SYNC TO CARD (build b976e98ff, package 37f7e94f, base 0.7.13), as the developer reported them; a LOAD of another project and back, each on its own book and arrangement with the list cursor on it, PLAY and LEFT/RIGHT after it (build 85d544a68, package 81eb7172, base 0.7.13), as the developer reported them.",
     "hardwareStatus": "reported",
-    "evidenceRevision": "c642ca25548f9248a4059f2c5a2e004484447903",
+    "evidenceRevision": "0154ea0be6e20dd0de0657e478d3b54214092709",
     "gates": [
       "Worst-case cycles under parameter modulation and maximum load",
       "Exact memory region and maximum-instance totals",
       "Owner-reviewed real-hardware evidence with actual coverage and limitations"
     ],
     "qualification": {
-      "moduleVersion": "0.1.0-experimental",
-      "sourceSha256": "688b91a1b0fb9361b1adf43b92942dada8c88e56b27ff1c9fe049ff4096fca49",
-      "imageSha256": "84a8ba8ac39f74aaa8cd842f3179a1f8b0d38a24ffb32b56765daeb417c4ac47",
+      "moduleVersion": "0.2.5-experimental",
+      "sourceSha256": "84ee2ae320989612a1ccb81db2903e92fd26d96e2f8ed01c8178269ca60faf67",
       "cycles": [
         {
           "processor": "coldfire",
-          "worstCase": 13754188,
-          "maxConfiguration": 13754188,
+          "worstCase": 13782211,
+          "maxConfiguration": 13782211,
           "maxInstances": 1,
           "budget": 26600000,
           "unit": "cycles/event",
           "method": "emulator",
           "conditions": {
-            "parameterExtremes": "The dearest event is a book switch away from book 1: stock's writer saves arr01-08, the module writes book 1's backup (arr01.bak-arr08.bak) and reads the next book's 8 files, then fingerprints the 8 slots (90,440 bytes). 13,754,188 instructions from the writer's entry (0x400915ac) to its return (0x40091a76) on book 1 to 2; book 2 to 1 (backup read back) 7,849,450.",
-            "parameterModulation": "Not applicable: no parameters or audio; one switch per LEFT/RIGHT press in ARR > CHANGE, stopped, or one return after a project load.",
+            "parameterExtremes": "The dearest event is a book switch away from book 1: stock's writer saves arr01-08, the module writes book 1's backup (arr01.bak-arr08.bak) and reads the next book's 8 files, then fingerprints the 8 slots (90,440 bytes). 13,782,211 instructions from the writer's entry (0x400915ac) to its return into stock's job 15 (0x40085a52) on book 1 to 2; book 2 to 1 (backup read back) 8,957,272. From 0.2.3 a slot whose fingerprint matches the file it came from is not written again; the emulator run starts from a fresh project, so every slot is still written here. On the MKII (timing builds, 13-14 Dec 2026) the whole switch takes about 0.2 s since 0.2.4 posts stock's arrangements-only job 15; under SYNC TO CARD's job before it, 1.3-1.6 s.",
+            "parameterModulation": "Not applicable: no parameters or audio; one switch per LEFT/RIGHT or trig press in ARR > BOOKS, stopped (over a setlist, YES on another book's arrangement), or one return after a project load.",
             "modeSwitching": "Both directions measured; a switch between two other books writes and reads 8 files each and no backup, so it lies between the two.",
-            "maxLoad": "Executed ColdFire instructions under ot_emu, interrupts and every other task in that window included; one instance (the module is project-wide). Budget: 100 ms of ColdFire time at 266 MHz, a responsiveness target for a key press, as Apply Scene's; the switch runs inside stock's SYNC TO CARD job on the card task, refused while playing.",
+            "maxLoad": "Executed ColdFire instructions under ot_emu, interrupts and every other task in that window included; one instance (the module is project-wide). Budget: 100 ms of ColdFire time at 266 MHz, a responsiveness target for a key press, as Apply Scene's; the switch runs inside stock's arrangements-only card job 15 on the card task, refused while playing.",
             "inputConditions": "Empty arrangements; the arrangement blocks are fixed-size, so their content does not change the writes, reads or the fingerprint. Executed instructions, not cycles: cache and wait states are not modelled, and card time on the unit is not measured."
           },
-          "report": "TESTING.md"
+          "report": "evidence/performance.json"
         }
       ],
       "memory": {
         "regions": [
           {
-            "name": "ColdFire code and data (one linked unit)",
-            "space": "sdram",
-            "words": 7292,
+            "name": "ColdFire code and data of the USB package",
+            "space": "cpu-ram",
+            "words": 34328,
             "wordBits": 8,
-            "bytes": 7292,
+            "bytes": 34328,
             "scope": "shared"
           },
           {
-            "name": "ColdFire state (bss)",
-            "space": "sdram",
-            "words": 4728,
+            "name": "ColdFire bss of the USB package",
+            "space": "cpu-ram",
+            "words": 103576,
             "wordBits": 8,
-            "bytes": 4728,
-            "scope": "shared"
-          },
-          {
-            "name": "Battery RAM record (battery-ram.json)",
-            "space": "sdram",
-            "words": 20,
-            "wordBits": 8,
-            "bytes": 20,
+            "bytes": 103576,
             "scope": "shared"
           }
         ],
         "perInstanceBytes": 0,
-        "sharedBytes": 12040,
+        "sharedBytes": 137904,
         "maxInstances": 1,
-        "totalBytes": 12040,
-        "conditions": "The unit as the USB package carries it: 7,292 bytes of code and data and 4,728 of bss (the builder's report), plus the 20-byte battery RAM record at 0x100f8f10. On the card: arr09.work-arr128.work and their .strd copies (stock arrangement files), arr01.bak-arr08.bak and arrbook.work/.strd in the project folder. No DSP memory.",
+        "totalBytes": 137904,
+        "conditions": "The unit as the USB package 603a2f3e carries it: 34,328 bytes of code and data and 103,576 of bss (the package header; 90,432 of it the setlist's 16 song blocks and 2,048 the cache of the 16 books' arrangement names), plus the 20-byte battery RAM record at 0x100f8f10. On the card: arr09.work-arr128.work and their .strd copies (stock arrangement files), arr01.bak-arr08.bak, arrbook.work/.strd, the setlist file, and arrNN.sl with arrlend.work (the book's arrangements 7 and 8 while a setlist borrows them) in the project folder. No DSP memory.",
         "report": "TESTING.md"
       },
+      "imageSha256": "35ea319ae3984651b5f03fc1c288dce8ef11b59e4c38103950922527006ff433",
       "hardware": {
         "kind": "functional",
         "status": "reported",
-        "model": "MKI",
-        "testedOn": "2026-11-24",
+        "model": "MKII",
+        "testedOn": "2026-12-21",
         "tester": "Andrey-Sidorkin",
-        "sourceRevision": "c642ca25548f9248a4059f2c5a2e004484447903",
-        "imageSha256": "84a8ba8ac39f74aaa8cd842f3179a1f8b0d38a24ffb32b56765daeb417c4ac47",
-        "summary": "On the developer's Octatrack MKI (OS 1.40C, base 0.7.13 6d23e888), this exact package kept over USB beside USB AUDIO and Arr Rows: switching books, the per-book choice with the CHANGE list's cursor and YES on it after a switch and after closing and reopening the list, a LOAD of another project and back (each on its own book and arrangement, one card job of the module's, no NOW SAFE TO EJECT!), PLAY from the returned arrangement. Earlier builds of the same lineage covered SAVE/RELOAD PROJECT, ARR SAVE/RELOAD, FUNC + PLAY clears and undo, a power cycle and arranger mode (TESTING.md). As the developer reported them.",
+        "sourceRevision": "0154ea0be6e20dd0de0657e478d3b54214092709",
+        "imageSha256": "35ea319ae3984651b5f03fc1c288dce8ef11b59e4c38103950922527006ff433",
+        "summary": "On the developer's Octatrack MKII (OS 1.40C), package 35ea319a built from 0154ea0b: npm run test:procedure steps 1-10 passed on the development twin e8c97b33 of the developer's base 6627789e (0.8.10 with the FX page stock-widget fix), booted in RAM over it (emulator rehearsal, scripted pass, soak, cost at rest, put back). On the flashed base e05aee5b (0.8.6) the agent ran 120 s and 300 s RAM trials of 35ea319a with no crash, stall or freeze, then kept it in the developer's set of 9; after a power cycle it restored with no refusal. By hand during the 300 s trial: books switch as before and stay different; an edit survives a switch away and back; SAVE PROJECT then RELOAD PROJECT came back to the same book and arrangement; neither new notice appeared. Earlier versions' hand results are in TESTING.md.",
         "limitations": [
-          "No MKII.",
-          "The test procedure's scripted pass, soak and cost on the unit (steps 7-9) have not run yet (#2099, fixed in #2103); a trial of this package under the scripted pass ran about two minutes twice with no crash, stall, freeze or skipped track.",
-          "Removing the module on a book other than 1 is a documented limitation, not tested."
+          "Step 11 not done: no png: screenshot of each screen compared with the README, no MAIN and CUE recording over USB (the module plays no sound of its own).",
+          "Book 1 overwritten by another book while the module was away (the 20 December 2026 loss) was not reproduced on the unit, since it would overwrite a real book 1: the host gate covers the notice, the restore and the kept backup.",
+          "SAVE or RELOAD with no project open was not reproduced on the unit; the host gate checks that nothing is written.",
+          "USB DISK MODE left from the unit while the Mac still holds the card froze the unit once in stock's mass-storage code (freeze PC 0x4001d078), the open failure in sdk/octabam/docs/FAILURE_MODES.md; leaving by Eject on the Mac did not.",
+          "A power cycle in the middle of a book switch or a SAVE TO NEW copy was not tried.",
+          "Since 0.2.4 a switch no longer writes the project file or the bank in use: edits to them stay in RAM until the musician's own SYNC TO CARD or SAVE PROJECT, as stock."
         ],
         "report": "TESTING.md"
       },
@@ -188,15 +205,20 @@
         "tutorial": {
           "title": "Quick tutorial",
           "steps": [
-            "In ARR > CHANGE, press RIGHT: BOOK 2, with 8 empty arrangements.",
+            "In ARR > BOOKS, press RIGHT: BOOK 2, with 8 empty arrangements.",
             "Choose arrangement 1, open the editor and add a few rows.",
-            "Back in ARR > CHANGE, press LEFT: BOOK 1, your original arrangements.",
-            "Press RIGHT again: book 2's rows are back.",
-            "Press LEFT to return to book 1 before you finish."
+            "Back in ARR > BOOKS, press CUE + YES on it: it goes to setlist 1.",
+            "Press LEFT: BOOK 1, your original arrangements. Add one of them with CUE + YES too.",
+            "Open SETLSTS, press YES on the first song, close the menu with NO and press PLAY: book 2's song, then book 1's, without a gap.",
+            "Stop, open ARR > BOOKS and press YES on an arrangement of book 1 to end the setlist."
           ]
         },
         "screenshots": [
-          "media/ot-change-book.png"
+          "media/ot-books-list.png",
+          "media/ot-books-added.png",
+          "media/ot-setlists-page.png",
+          "media/ot-setlist-main.png",
+          "media/ot-setlist-window.png"
         ],
         "screenshotStyle": "black-and-white"
       }
@@ -209,34 +231,106 @@
   },
   "media": [
     {
-      "path": "media/ot-change-book.png",
+      "path": "media/ot-books-list.png",
       "captureType": "emulator",
-      "caption": "ARR > CHANGE after returning to book 1: BOOK 1 at the top right, the list redrawn with book 1's names, arrangement 3 chosen with the cursor on it. LEFT and RIGHT step the book, stopped.",
-      "alt": "ARR > CHANGE list of book 1 with SONG ALPHA, BRAVO and CHARLIE and BOOK 1 at the top right.",
+      "caption": "Open ARR > BOOKS with the transport stopped and press LEFT or RIGHT to change book.",
+      "alt": "ARR > BOOKS list of book 1 with SONG ALPHA, BRAVO and CHARLIE, BOOK 1 top right and LIST 1 bottom right.",
       "credit": "Andrey Sidorkin (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
       "otUi": {
-        "page": "ARR > CHANGE",
+        "page": "ARR > BOOKS",
+        "shows": "location",
+        "firmware": "1.40C",
+        "moduleVersion": "0.2.5-experimental",
+        "imageSha256": "24fcf9165af1a87bd725553d6327ae938333190bdfa00ce6e705ad408108863e",
+        "setup": "Headless ot_emu; MKI panel; stopped transport; Modwerk beta base 0.7.13 with the package over the emulated USB; 128x64 LCD as the panel link carries it, integer scale 6."
+      }
+    },
+    {
+      "path": "media/ot-books-added.png",
+      "captureType": "emulator",
+      "caption": "Highlight an arrangement and press CUE + YES to add it to the open setlist.",
+      "alt": "ARR > BOOKS with the message B1 1 ADDED TO LIST 1.",
+      "credit": "Andrey Sidorkin (headless capture)",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "ARR > BOOKS",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.2.5-experimental",
+        "imageSha256": "24fcf9165af1a87bd725553d6327ae938333190bdfa00ce6e705ad408108863e",
+        "setup": "Headless ot_emu; MKI panel; stopped transport; Modwerk beta base 0.7.13 with the package over the emulated USB; 128x64 LCD as the panel link carries it, integer scale 6."
+      }
+    },
+    {
+      "path": "media/ot-setlists-page.png",
+      "captureType": "emulator",
+      "caption": "Open SETLSTS from the arranger menu, press YES on a song, close the menu and press PLAY.",
+      "alt": "SETLIST 1 page with 1.1 SONG ALPHA and 1.2 SONG BRAVO, 2/16.",
+      "credit": "Andrey Sidorkin (headless capture)",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "SETLSTS",
         "shows": "location-and-controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "9c861d6f30aa6adeab6d536ae91b2a926405857495e16b422b5e74acd4d3cc24",
-        "setup": "Headless ot_emu; MKI panel; stopped transport; Modwerk beta base 0.7.5 with the package over the emulated USB; 128x64 LCD as the panel link carries it, integer scale 6."
+        "moduleVersion": "0.2.5-experimental",
+        "imageSha256": "24fcf9165af1a87bd725553d6327ae938333190bdfa00ce6e705ad408108863e",
+        "setup": "Headless ot_emu; MKI panel; stopped transport; Modwerk beta base 0.7.13 with the package over the emulated USB; 128x64 LCD as the panel link carries it, integer scale 6."
+      }
+    },
+    {
+      "path": "media/ot-setlist-main.png",
+      "captureType": "emulator",
+      "caption": "While a setlist plays, the main screen shows its name, the song's place and the next song.",
+      "alt": "Main screen with SETLIST 1 in the Part box, 1/2 under it and >SONG BRAVO after the rows.",
+      "credit": "Andrey Sidorkin (headless capture)",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "MAIN",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.2.5-experimental",
+        "imageSha256": "24fcf9165af1a87bd725553d6327ae938333190bdfa00ce6e705ad408108863e",
+        "setup": "Headless ot_emu; MKI panel; stopped transport; Modwerk beta base 0.7.13 with the package over the emulated USB; 128x64 LCD as the panel link carries it, integer scale 6."
+      }
+    },
+    {
+      "path": "media/ot-setlist-window.png",
+      "captureType": "emulator",
+      "caption": "Hold CUE and press YES on the main screen, then press YES on a song to play it next.",
+      "alt": "Setlist window over the main screen with song 1 playing and song 2 next.",
+      "credit": "Andrey Sidorkin (headless capture)",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "MAIN",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.2.5-experimental",
+        "imageSha256": "24fcf9165af1a87bd725553d6327ae938333190bdfa00ce6e705ad408108863e",
+        "setup": "Headless ot_emu; MKI panel; transport running; Modwerk beta base 0.7.13 with the package over the emulated USB; 128x64 LCD as the panel link carries it, integer scale 6."
       }
     }
   ],
   "access": {
-    "location": "ARR > CHANGE",
+    "location": "ARR > BOOKS and SETLSTS",
     "steps": [
-      "Open ARR > CHANGE (MKII: ARR, then CHANGE; MKI: FUNC + PATTERN for arrangement mode, FUNC + BANK, then CHANGE), with the transport stopped.",
-      "Press RIGHT or LEFT to step to the next or previous book (1 to 16); BOOK 2 and so on shows at the top right.",
-      "Pick one of the book's 8 arrangements as usual and edit, save or chain it: stock's arrangement functions work inside the book.",
-      "Save the project as usual: every book is saved with it.",
-      "Before removing the module, step back to book 1."
+      "Open ARR > BOOKS (MKII: ARR, then BOOKS; MKI: FUNC + PATTERN for arrangement mode, FUNC + BANK, then BOOKS), with the transport stopped.",
+      "Press RIGHT or LEFT, or a trig key, to change the book (1 to 16); BOOK 2 and so on shows at the top right. CUE + YES adds the arrangement under the cursor to the open setlist.",
+      "The setlists are on the SETLSTS page of the same arranger menu.",
+      "While a setlist plays, hold CUE and press YES on the main screen to see it and pick the next song.",
+      "Save the project as usual: every book and setlist is saved with it. Before removing the module, step back to book 1. If a save without the module put another book over book 1, Songbook shows BOOK 1 LOST: OPEN IT once it is back: open book 1 and it returns from its backup. It can tell only if that other book has at least 3 named arrangements."
     ],
     "screenshots": [
-      "media/ot-change-book.png"
+      "media/ot-books-list.png",
+      "media/ot-books-added.png",
+      "media/ot-setlists-page.png",
+      "media/ot-setlist-main.png",
+      "media/ot-setlist-window.png"
     ]
   }
 }

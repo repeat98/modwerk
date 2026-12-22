@@ -1,0 +1,277 @@
+{
+  "schemaVersion": 2,
+  "id": "page-loop",
+  "key": "PAGE LOOP",
+  "name": "Page Loop",
+  "version": "0.1.0-experimental",
+  "category": "machines",
+  "author": {
+    "github": "Hteah",
+    "contributors": [
+      {
+        "github": "8thmyth",
+        "name": "8thmyth"
+      }
+    ],
+    "credits": [
+      "Hteah: PAGE LOOP's design and ColdFire code, in Hteah/ot-mods (MIT, Copyright (c) 2026 Hteah).",
+      "8thmyth: the octabam pull request preparation and its emulator gate verify_page_loop.py.",
+      "Sam Banks: octabam, which carries the module at ad1523f2; octabam's MIT licence (c) 2026 Sam Banks.",
+      "Modwerk: the port (the key on the base's module_key event, guarded module sites, the host gate), README, TESTING.md and octamod.module.json."
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "PAGE LOOP",
+    "family": "Workflow",
+    "summary": "Loop one 16-step page of one track while you edit it: in GRID RECORDING hold PAGE and press trig 1-4. The other tracks play on, and the track comes back in time.",
+    "overview": "Loop one page of one track while you work on it, the way newer Elektron machines can. In GRID RECORDING hold PAGE and press trig 1 to 4: the current track, audio or MIDI, loops that 16-step page while every other track plays the full pattern. The same combo again ends it, and so does a pattern or bank change. When it ends, the track is exactly where it would have been, in time with the rest.",
+    "highlights": [
+      "PAGE + trig 1-4 in GRID RECORDING loops that page of the current track",
+      "Every other track keeps playing the whole pattern",
+      "Ends in time: the track rejoins where it would have been",
+      "Audio and MIDI tracks; a short last page loops the steps it has"
+    ],
+    "usage": [
+      "Make a pattern longer than 16 steps, press PLAY and press REC for GRID RECORDING.",
+      "Hold PAGE and press trig 2: LOOP PAGE 2. The current track loops steps 17-32 while you edit them.",
+      "Hold PAGE and press trig 2 again: LOOP OFF. The track plays the full pattern again, in time."
+    ]
+  },
+  "controls": [],
+  "compatibility": {
+    "firmware": "1.40C",
+    "effectId": null,
+    "location": "Project sequencer",
+    "conflicts": [
+      "playmodes"
+    ],
+    "uiClaims": [
+      "key:PAGE+TRIG"
+    ],
+    "limitations": [
+      "A port in progress: not yet tried on a unit. Upstream (reported): octabam's emulator gate passed with the key on octabam's own layer repoint, and octabam reports it run on an Octatrack MKI.",
+      "With a loop on, the first step after PLAY plays step 1 of the pattern, not the page's first step; from the second step on the page loops.",
+      "One loop at a time. It stays on its track when you change tracks and keeps looping outside GRID RECORDING until you end it.",
+      "On stock, PAGE + trig in GRID RECORDING places a trig and flips the page on release; with Page Loop that combo is the loop switch. PAGE + REC, PLAY and STOP stay stock's.",
+      "Does not combine with Play Modes: both change which step a track plays, so a looped track's page would follow its play mode instead."
+    ]
+  },
+  "resources": {
+    "recorded": "2026-12-07",
+    "storage": {
+      "label": "ColdFire code",
+      "display": "948 bytes",
+      "value": null,
+      "unit": "see display",
+      "method": "static",
+      "conditions": "The USB package baa3206e, as built for the unit run on 7 December 2026: 948 bytes of ColdFire code and data, no bss. Nothing is saved: the loop's state lives in the module's own data and ends at a pattern change or a power cycle.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "ColdFire worst event",
+      "display": "4176 cycles/event",
+      "value": null,
+      "unit": "see display",
+      "method": "emulator",
+      "conditions": "perf:audit record: worst event 4176 cycles (static bound 7600) of a 96505-cycle deadline. One event is one frame interrupt's module work.",
+      "source": "evidence/performance.json"
+    },
+    "cpuPrice": {
+      "value": 0,
+      "unit": "percent-of-frame",
+      "measure": "frame-interrupt",
+      "tool": "npm run device:price -- --write",
+      "date": "2026-12-07",
+      "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); base development twin 17abd3e0 of base 0.8.5, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 42.9 % before, 42.9 % installed and used nowhere; CPU meter 60.6 % before, 60.6 % at rest.",
+      "source": "evidence/cpu-price.json"
+    },
+    "impact": {
+      "conditions": "One active instance at the dearest setting measured; on the unit, the frame-interrupt price on the bank, pattern and Part the unit was on, transport stopped (test:procedure).",
+      "cpu": {
+        "level": "minimal",
+        "basis": "measured-comparison",
+        "rationale": "On the unit (device:price, 7 December 2026) the frame interrupt read 42.9 % before and 42.9 % installed, the CPU meter 60.6 % and 60.6 %; in use it was tried by hand, not priced.",
+        "source": "evidence/cpu-price.json"
+      },
+      "dsp": {
+        "level": "minimal",
+        "basis": "measured-comparison",
+        "rationale": "No DSP code: the package carries no DSP words.",
+        "source": "evidence/performance.json"
+      },
+      "memory": {
+        "level": "low",
+        "basis": "source-estimate",
+        "rationale": "948 bytes at 1 instances (tests.qualification.memory).",
+        "source": "TESTING.md"
+      }
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Test procedure on the owner's MKII (development twin 17abd3e0 of base 0.8.5, RAM-booted, OS 1.40C), 7 December 2026: steps 6 to 10 passed; step 11 by hand on 8 December with LCD captures; perf:audit worst event 4176 cycles. The owner's listening, Keep and power cycle (step 12) are still to come.",
+    "hardwareStatus": "reported",
+    "evidenceRevision": "8d29d5e3e623b84bac2c8c56386a61af437bd2b5",
+    "gates": [
+      "Worst-case cycles under parameter modulation and maximum load",
+      "Exact memory region and maximum-instance totals",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ],
+    "qualification": {
+      "moduleVersion": "0.1.0-experimental",
+      "sourceSha256": "3320bfe616ab6905da3a0a362abc4e3688488c417c027a1f5d97345ba78bec0e",
+      "cycles": [
+        {
+          "processor": "coldfire",
+          "worstCase": 7600,
+          "maxConfiguration": 7600,
+          "maxInstances": 1,
+          "budget": 96505,
+          "unit": "cycles/event",
+          "method": "static",
+          "conditions": {
+            "parameterExtremes": "One event is one frame interrupt's module work: the play-step advance, wrap and transport start detours for every track the sequencer steps in that frame. Static: all 16 tracks stepping and wrapping with one looped over a one-step span, about 475 instructions (pl_map's loop at 15 iterations). Measured under the flood below (PC watches on every instruction of the module image): at most 261 module instructions in one frame; pl_inc_a at most 40 a call over 704 calls. Priced at 16 cycles an instruction; budget: one 362.8 us frame at 266 MHz. The key handler (pl_key, UI task) took at most 91 instructions over 88 entries.",
+            "parameterModulation": "It has no knobs, so nothing modulates it: it acts on key presses and on the sequencer's steps. The record's flood (1000 MIDI messages a second, a 250 BPM clock, 15 s) ran while its gestures were repeated.",
+            "modeSwitching": "It has no modes. A STOP and PLAY, Part 2 at 7 s and Part 1 at 10 s ran inside the flood; on the unit the soak (step 8) sent program changes with it installed.",
+            "maxLoad": "One instance: a ColdFire module installs once and serves every track. Worst frame 4176 cycles (bound 7600) of the 96505-cycle frame; in the emulator the longest frame read 178.1 us with stock alone and 177.8 us with it, of 362.8 us.",
+            "inputConditions": "The DRUMS fixture pattern playing, PAGE + TRIG1-4 (loop on, loop off, another page, NO SUCH PAGE) 21 times with track changes between, under the MIDI flood."
+          },
+          "report": "evidence/performance.json"
+        }
+      ],
+      "memory": {
+        "regions": [
+          {
+            "name": "ColdFire code and data of the USB package",
+            "space": "cpu-ram",
+            "words": 948,
+            "wordBits": 8,
+            "bytes": 948,
+            "scope": "shared"
+          }
+        ],
+        "perInstanceBytes": 0,
+        "sharedBytes": 948,
+        "maxInstances": 1,
+        "totalBytes": 948,
+        "conditions": "From the header of the USB package baa3206e (ABI 8). It has no DSP code; its loop state is in its own data; it runs on the stack of the task that calls it and reuses no stock block.",
+        "report": "TESTING.md"
+      },
+      "imageSha256": "baa3206eb3e3c8d241d12f82dea45f9708c870317cb54be35070375e2fdadd11",
+      "hardware": {
+        "kind": "functional",
+        "status": "reported",
+        "model": "MKII",
+        "testedOn": "2026-12-07",
+        "tester": "repeat98",
+        "sourceRevision": "8d29d5e3e623b84bac2c8c56386a61af437bd2b5",
+        "imageSha256": "baa3206eb3e3c8d241d12f82dea45f9708c870317cb54be35070375e2fdadd11",
+        "summary": "On an Octatrack MKII, 2026-12-07, npm run test:procedure ran on package baa3206e built from 8d29d5e3: Software checks, DSP cost model, Read the unit, Scripted unit pass, Soak, Cost on the unit, Put back passed. Step 11 by hand (8 December 2026): while playing, PAGE + TRIG1 showed LOOP PAGE 1, again LOOP OFF, and PAGE + TRIG4 on a 16-step pattern NO SUCH PAGE.",
+        "limitations": [
+          "Not run on the unit beside other modules; the compatibility gate (module:doctor --draft) judged it beside every active module and the base.",
+          "Not run: the emulator rehearsal (the procedure ran with --no-emulator).",
+          "Not observed: the loop by ear, a 64-step pattern, and a pattern change ending the loop.",
+          "Not done: how it plays, by ear (the owner's step 12).",
+          "Not done by hand: MIDI, scenes and recording with it on the unit; the emulator flood sent MIDI beside it.",
+          "Not done: it beside other modules installed on a unit.",
+          "Not applicable: it is not an effect; one copy serves every track.",
+          "Not done: a project save and reload, and a power cycle with it installed (the Keep and the power cycle are the owner's step 12)."
+        ],
+        "report": "TESTING.md"
+      },
+      "documentation": {
+        "tutorial": {
+          "title": "Quick tutorial",
+          "steps": [
+            "Make a 64-step pattern, put trigs on steps 1 and 18 of track 1, and press PLAY.",
+            "Press REC, hold PAGE and press trig 2: track 1 loops steps 17-32, so step 18 plays every 16 steps while the other tracks play all 64.",
+            "Hold PAGE and press trig 2 again: track 1 plays the whole pattern again, on the step it would have been on."
+          ]
+        },
+        "screenshots": [
+          "media/page-loop-loop-page.png",
+          "media/page-loop-loop-off.png",
+          "media/page-loop-no-such-page.png"
+        ],
+        "screenshotStyle": "black-and-white"
+      }
+    }
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "PAGE LOOP is Hteah's work from Hteah/ot-mods under the MIT licence (Copyright (c) 2026 Hteah), as carried by octabam at ad1523f2 (octabam's MIT licence, Copyright (c) 2026 Sam Banks, in upstream/LICENSE). Stock code is referenced by address, length and SHA-256 only. No Elektron firmware, extracted routine or table is included."
+  },
+  "media": [
+    {
+      "path": "media/page-loop-loop-page.png",
+      "captureType": "hardware",
+      "caption": "In GRID RECORDING, hold PAGE and press trig 1: the pattern loops page 1 and the screen says LOOP PAGE 1.",
+      "alt": "Octatrack pattern screen on track 4, playing, with the message LOOP PAGE 1.",
+      "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "Pattern screen, GRID RECORDING",
+        "shows": "location",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
+        "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 17abd3e0 of Modwerk base 0.8.5 (imageSha256 is that twin's MAIN image; nothing flashed). Page Loop ran alone as a 240-second RAM trial of package baa3206e, the one the test procedure ran, built from 8d29d5e3e; the trial rolled back. Track 4 (a Box Beak 4 sample), 16-step pattern C02, GRID RECORDING, playing. Each message was captured while PAGE was still held. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+      }
+    },
+    {
+      "path": "media/page-loop-loop-off.png",
+      "captureType": "hardware",
+      "caption": "Hold PAGE and press the same trig again to end the loop: LOOP OFF.",
+      "alt": "Octatrack pattern screen on track 4, playing, with the message LOOP OFF.",
+      "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "Pattern screen, GRID RECORDING",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
+        "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 17abd3e0 of Modwerk base 0.8.5 (imageSha256 is that twin's MAIN image; nothing flashed). Page Loop ran alone as a 240-second RAM trial of package baa3206e, the one the test procedure ran, built from 8d29d5e3e; the trial rolled back. Track 4 (a Box Beak 4 sample), 16-step pattern C02, GRID RECORDING, playing. Each message was captured while PAGE was still held. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+      }
+    },
+    {
+      "path": "media/page-loop-no-such-page.png",
+      "captureType": "hardware",
+      "caption": "A page past the pattern's end is refused: PAGE + trig 4 on a 16-step pattern says NO SUCH PAGE.",
+      "alt": "Octatrack pattern screen on track 4 with the message NO SUCH PAGE.",
+      "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "Pattern screen, GRID RECORDING",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
+        "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 17abd3e0 of Modwerk base 0.8.5 (imageSha256 is that twin's MAIN image; nothing flashed). Page Loop ran alone as a 240-second RAM trial of package baa3206e, the one the test procedure ran, built from 8d29d5e3e; the trial rolled back. Track 4 (a Box Beak 4 sample), 16-step pattern C02, GRID RECORDING, playing. Each message was captured while PAGE was still held. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+      }
+    }
+  ],
+  "access": {
+    "location": "The pattern screen in GRID RECORDING, any audio or MIDI track, with PAGE held.",
+    "steps": [
+      "Select the track to loop and press REC for GRID RECORDING.",
+      "Hold PAGE and press trig 1, 2, 3 or 4 to loop that page; LOOP PAGE n shows.",
+      "Hold PAGE and press the same trig again to end it (LOOP OFF), or change pattern or bank."
+    ],
+    "screenshots": [
+      "media/page-loop-loop-page.png",
+      "media/page-loop-loop-off.png",
+      "media/page-loop-no-such-page.png"
+    ]
+  },
+  "source": {
+    "repository": "https://github.com/sambanks/octabam",
+    "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+    "path": "modules/page-loop"
+  }
+}

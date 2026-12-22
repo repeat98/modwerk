@@ -154,7 +154,7 @@
     {
       "path": "media/scene-edit.png",
       "kind": "screenshot",
-      "caption": "Scene edit with SCENE and FUNC held, after T1 and T2: the screen is stock's (SCENE: 1 footer); on the unit, T1 and T2 light for the tracks the scene mutes.",
+      "caption": "Hold SCENE until scene edit opens, then hold FUNC and press T1 and T2: this scene now mutes BD and SD.",
       "alt": "Kit K001 RYTMLINJE's synth page with a SCENE: 1 footer and LOCKS: 20, the scene edit view.",
       "credit": "Iced-Cream documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",

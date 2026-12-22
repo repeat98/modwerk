@@ -1,3 +1,4 @@
+import { postPage } from './forum-pagination'
 import { notePresence } from './presence'
 import { remoteSessionDue } from './remote-sessions'
 import { MENTION_SOURCE } from '../src/community/forum-contract'
@@ -53,12 +54,13 @@ export function notifyPostLike(db: Database, postId: string, actorId: string, li
   return db.prepare(`INSERT INTO notifications(id,user_id,kind,actor_id,thread_id,post_id,module_id) SELECT ${newId},p.user_id,'post_like',?,p.thread_id,p.id,t.module_id FROM forum_posts p JOIN forum_threads t ON t.id=p.thread_id JOIN users u ON u.id=p.user_id WHERE p.id=? AND p.user_id<>? AND u.suspended=0 AND u.username IS NOT NULL ON CONFLICT DO NOTHING`).bind(actorId, postId, actorId)
 }
 
-/** Comments, ratings and likes on a catalog module reach its current, claimed maintainers. */
-export function notifyModuleMaintainers(db: Database, moduleId: string, kind: 'module_comment' | 'module_rating' | 'module_like', actorId: string, commentId: string | null = null): Statement[] {
+/** Comments, ratings and bookmarks (kind `module_like`) on a catalog module reach its current, claimed maintainers.
+ * `when` is an SQL condition, with its values, that must hold for the notice to be written. */
+export function notifyModuleMaintainers(db: Database, moduleId: string, kind: 'module_comment' | 'module_rating' | 'module_like', actorId: string, commentId: string | null = null, when: { sql: string; values: unknown[] } = { sql: '1', values: [] }): Statement[] {
   const module = communityModule(moduleId)
   if (!module) return []
   const { recipients, values } = moduleDevelopers(module, actorId)
-  return [db.prepare(`INSERT INTO notifications(id,user_id,kind,actor_id,module_id,comment_id) SELECT ${newId},user_id,?,?,?,? FROM (${recipients}) WHERE 1 ON CONFLICT DO NOTHING`).bind(kind, actorId, module.id, commentId, ...values)]
+  return [db.prepare(`INSERT INTO notifications(id,user_id,kind,actor_id,module_id,comment_id) SELECT ${newId},user_id,?,?,?,? FROM (${recipients}) WHERE ${when.sql} ON CONFLICT DO NOTHING`).bind(kind, actorId, module.id, commentId, ...values, ...when.values)]
 }
 /** One bell entry per conversation until the recipient reads it: further messages while the first is unread stay quiet. */
 export function notifyMessage(db: Database, messageId: string, conversationId: string, senderId: string, recipientId: string) {
@@ -76,9 +78,9 @@ export function withdrawModuleLike(db: Database, moduleId: string, actorId: stri
 /** Notifications whose content was hidden or removed, or whose actor was suspended, are not shown or mailed. */
 export const VISIBLE = "(n.thread_id IS NULL OR t.hidden=0) AND (n.post_id IS NULL OR p.hidden=0) AND (n.kind<>'module_comment' OR c.id IS NOT NULL) AND (a.id IS NULL OR a.suspended=0 OR a.username IS NULL) AND (n.kind<>'message' OR (dm.id IS NOT NULL AND dm.hidden=0)) AND (n.kind<>'mention' OR n.thread_id IS NOT NULL OR (sh.id IS NOT NULL AND sh.hidden=0))"
 export const ITEM_SQL = `SELECT n.id,n.kind,n.seen,n.created_at,n.thread_id,n.post_id,n.module_id,n.module_version,a.username AS actor,a.avatar_id AS actor_avatar,a.id='${SYSTEM_AUTHOR}' AS actor_official,COALESCE(t.title,i.title,m.name) AS title,
- CASE WHEN n.kind IN ('reply','bug_report') THEN substr(p.body,1,200) WHEN n.kind='mention' THEN substr(COALESCE(p.body,sh.body),1,200) WHEN n.kind='module_comment' THEN substr(c.body,1,200) WHEN n.kind='issue_comment' THEN substr(n.excerpt,1,200) WHEN n.kind='message' THEN substr(dm.body,1,200) WHEN n.kind='request_status' THEN n.excerpt END AS excerpt,
+ CASE WHEN n.kind IN ('reply','bug_report') THEN substr(p.body,1,200) WHEN n.kind='mention' THEN substr(COALESCE(p.body,sh.body),1,200) WHEN n.kind='module_comment' THEN substr(c.body,1,200) WHEN n.kind='issue_comment' THEN substr(n.excerpt,1,200) WHEN n.kind='message' THEN substr(dm.body,1,200) WHEN n.kind IN ('request_status','module_milestone') THEN n.excerpt END AS excerpt,
  CASE WHEN n.kind='module_rating' THEN r.value END AS rating,n.issue_id,i.scope AS issue_scope,CASE WHEN n.issue_id IS NOT NULL THEN n.user_id=i.reporter_id END AS issue_reporter,CASE WHEN n.issue_id IS NOT NULL THEN i.public_json IS NOT NULL AND i.github_url IS NOT NULL END AS issue_public,n.github_actor,COALESCE(i.github_url,m.href) AS url,
- (SELECT CAST(COUNT(*)/30 AS INTEGER) FROM forum_posts preceding WHERE preceding.thread_id=p.thread_id AND (preceding.created_at<p.created_at OR (preceding.created_at=p.created_at AND preceding.rowid<p.rowid))) AS post_page
+ ${postPage()} AS post_page
  FROM notifications n LEFT JOIN users a ON a.id=n.actor_id LEFT JOIN forum_threads t ON t.id=n.thread_id LEFT JOIN forum_posts p ON p.id=n.post_id
  LEFT JOIN comments c ON c.id=n.comment_id LEFT JOIN ratings r ON n.kind='module_rating' AND r.module_id=n.module_id AND r.user_id=n.actor_id
  LEFT JOIN issues i ON i.id=n.issue_id LEFT JOIN module_releases m ON n.kind='module_update' AND m.module_id=n.module_id AND m.version=n.module_version LEFT JOIN messages dm ON dm.id=n.message_id

@@ -14,5 +14,6 @@ describe('what the unit’s project needs', () => {
     expect(note({ names: ['E-Verb'], unknown: ['Foo'] })).toContain('Foo isn’t in the library yet.')
     expect(note({ names: [], unknown: ['Foo', 'Bar'] })).toBe('Your project uses 2 modules not on your Octatrack Foo Bar Foo and Bar aren’t in the library yet.')
     expect(note({ names: [], unknown: [] })).toBe('')
+    expect(note({ names: [], unknown: ['modulation'] })).toBe('Your project uses 1 module not on your Octatrack modulation modulation was removed from the library. Your project plays without it.')
   })
 })

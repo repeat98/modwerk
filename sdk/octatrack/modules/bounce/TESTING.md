@@ -96,60 +96,9 @@ Fixed in 0.1.1, not yet run: the pattern record is written directly (working and
 
 The trial's verdict at 900 s was FAIL: the base's frame guard had skipped 16,749 renders on T1, the Grain track, during the trial, so `module:dev` rolled it back. Bounce has no render or frame hook; the skips are T1's machine over the frame on this project (the reason the developer wants to bounce it). Not checked: whether they were there before the trial.
 
-## The 0.2.0 prototype
+## Earlier prototypes
 
-**2 December 2026.** Built (`generate.py`), `npm run module:doctor -- --draft bounce` experimental lines green. Not yet run. New, from the developer's report on 0.1.1:
-
-- the merge length where the tracks' passes meet, else the longest;
-- Grain and synth tracks bounced as they sound, then PICK FLEX in the chooser;
-- the bounced track's AMP set to stock's values, its LFO depths to 0 and its FLEX page and setup to stock's, so the take plays as recorded;
-- RESET TRACK (FUNC+PART > BOUNCE), with a confirmation, to a fresh project's STATIC track. Its values are those of a fresh project created by OS 1.40C, the same for every track: read from the fresh project in octabam's tree, not from the OS image.
-
-To run on the unit: a merge of tracks with different per-track lengths; a Grain track bounced, then FLEX picked; AMP and LFO after a bounce; RESET TRACK on a FLEX track and on a Grain track (refused); UNDO after each.
-
-**2 December 2026, 0.2.0 on the same MKII**, same base and kept set, RAM trials never kept, in the developer's own project after a SAVE. The developer reported that everything listed above worked (merge, Grain bounce with PICK FLEX, AMP and LFO, RESET TRACK, UNDO), except:
-
-- T3 and T4, both STATIC, had been merged into T2's bounce (so cued for the take, then muted), then unmuted and reset with RESET TRACK. With a new sample loaded they made no sound. Two diagnostic builds (not committed) read their state while the pattern played: STATIC, FX1 FILTER and FX2 DELAY at a fresh project's values, stock AMP, trigs present, not muted, not cued, not soloed, track level 0x72, and the voice started on each trig. Sample preview was silent too, and so was T3 as FLEX with a sample in its Flex slot. They stayed silent after a SAVE and a power cycle (the developer's), and played again after the project was reloaded, which also undid the session. Cause found in the emulator, below: RESET TRACK's table of fresh values had one zero too many in the second page group, so the bytes after the LFO waves landed one field off. Fixed in 0.2.1.
-- After that power cycle, T1 and T2 (the bounced tracks) were silent too: the takes were only in the recorder buffers, which a power cycle empties (no WAV save yet).
-- The first 0.2.0 trial was stopped early for the diagnostic build. The diagnostic trials ended clean; the base logged no skipped renders after T1's Grain was bounced.
-
-Changed since: RESET TRACK and the Grain path take a Modwerk machine signature with any version 1-63 (syntiz signs models 1-15; 0.2.0 took 1-9). Not the cause here: T3 and T4 were STATIC before the merge.
-
-## The 0.2.1 prototype
-
-**2 December 2026, the silent tracks, emulator.** `ot_emu` (`--interactive --dsp --frame --mount`, MKII panel) on the development twin of the developer's base `4813a3e5…`, Bounce as a RAM trial over the emulated USB link. Fixture: a fresh project, eight tracks on their own generated sounds (octabam `make_test_audio`), trigs on steps 1, 5, 9 and 13, FX off. Levels are each track's RMS in the emulator's per-track output over about 0.5 s of emulated playing, so they compare tracks in one run, nothing more. Not hardware evidence.
-
-| Build | Steps | T3 | T4 | Others |
-| --- | --- | --- | --- | --- |
-| none (stock) | play | 94 | 115 | play |
-| 0.2.0 | RESET TRACK on T3 (no merge), four trigs on T3, play | **0** | 117 | play |
-| 0.2.1 | the same | 90 | 115 | play |
-| 0.2.1 | T2 bounced with T3 and T4 merged (BOUNCED; T3 and T4 muted) | 0 (muted) | 0 (muted) | play |
-| 0.2.1 | then T3 and T4 unmuted | 91 | 117 | play |
-| 0.2.1 | then RESET TRACK on T3 and T4, four trigs each, play | 91 | 113 | play |
-
-- **Cause, measured.** After 0.2.0's RESET TRACK, T3's Part bytes at `+0x2f2 + 30t` (LFO PMTR and WAVE, then the other setup pages) matched the untouched T2 and T4 up to byte 13, and from byte 14 on were theirs shifted one byte later: `FRESH` had seven zeros where a fresh project has six. Which field silences the voice was not isolated. The merge alone leaves T3 and T4 playing; RESET TRACK alone silences the track. So the developer's case was RESET TRACK. A Part reload rewrote the bytes, which is why reloading the project brought the sound back.
-- **Fix.** `FRESH` corrected; after RESET TRACK in 0.2.1, T3's and T4's Part bytes equal T2's in that group. `verify.py` now compares `FRESH`, range by range, with all eight tracks of a fresh project's Part 1 (octabam's `out/fresh/image/NOPROJ`, on the developer's computer; slot bytes excluded); it fails on 0.2.0's table at byte 14 and passes on 0.2.1's.
-- **Not tested** in this run: sample preview on a reset track, a reset FLEX track with a sample in its Flex slot, SAVE and power cycle after a reset, UNDO of a reset, and 0.2.1 on a unit.
-- **Driving note.** FUNC+PART reopens on the row last used, so a scripted run must read the screen before pressing YES: one run here pressed UNDO instead of RESET TRACK and is not counted.
-
-## The 0.3.0 prototype
-
-**3 December 2026, emulator only.** Same `ot_emu` setup as 0.2.1 (above), now with `--card-rw` so the card image keeps what the firmware writes; the card was read back with octabam's `emu_card.extract_image`. The fixture adds pattern A02 in PER TRACK mode (T1 16 steps, T2 12 steps, 1X). Not hardware evidence.
-
-| What | Steps | Seen |
-| --- | --- | --- |
-| WAV save | T1 bounced alone on A01 | BOUNCED, SAVED AS / `B1-261203-0036`; on the card `AUDIO/B1-261203-0036.wav` (RIFF, 2 channels, 44,100 Hz, 16 bit, 88,200 frames = one 16-step pass at 120 BPM, peak 8,320) and its 832-byte `.ot`; T1's sample name on the main page became the file's; T1 then played at its level before the bounce (251 against 246) |
-| Name taken | T1 bounced again in the same minute | `B1-261203-0036-2.wav`; the first file left as it was |
-| Cue level 0 | T2's cue level set to 0 (MIDI CC 47, channel 2), T2 merged into T1, YES | T2 CUE LEVEL IS 0, nothing armed; cue level put back to 108 |
-| MASTER TRACK | CONTROL > AUDIO > TRACK 8 MASTER (`0x80000034` = 1); BOUNCE on T8, YES; then BOUNCE on T1 with T8 merged, YES | T8 IS THE MASTER TRACK both times, nothing armed |
-| PER TRACK length | A02, BOUNCE on T2; then T1 merged | PASS 12 STEPS; PASS 48 STEPS (where 16 and 12 meet) |
-| PER TRACK start | A02, T2 left with one trig on step 1, bounced three times at different moments | each take 66,150 frames (12 steps), the hit at frame 0 and nowhere else: the take starts on the track's own step 1, not on the master pattern's (a chance match would be 1 in 27) |
-| UNDO | UNDO after the third T2 bounce | UNDONE; T2's Flex slot stayed the recorder buffer, as the bounce before it left it |
-
-The emulator's clock stood at 00:36 throughout, so every name has that minute. Not tested: a save onto a full card (stock shows its own error and never calls back; Bounce gives up after a while and the take stays in the buffer), SAVE SAMPLES TO = PROJECT, a project save and reload after a bounce, a power cycle, studio cue mode, MAIN TO CUE, and everything on a unit.
-
-**3 December 2026, 0.3.0 on the developer's MKII**, a RAM trial never kept. The developer reported that it "worked totally fine", and that they tried everything listed for 0.3.0 but a full card: bouncing one track and merged tracks, the WAV save, RESET TRACK and UNDO. The base and the exact steps are not recorded: this is their report, not a test record.
+0.2.0 to 0.3.0 are in Git history; 0.4.0, the first release, follows.
 
 ## The 0.4.0 prototype
 
@@ -203,6 +152,124 @@ Not tested: a project that was never saved (`<set>/AUDIO/BOUNCES/`), USB disk mo
 | FUNC+SRC | T2, FUNC+SRC | SRC SETUP opens on the MACHINE list (STATIC, FLEX, THRU, NEIGHBOR, PICKUP), where the player picks FLEX |
 
 **The popup on the unit, as reported by the developer:** package `1dcee07b` in a RAM trial on their MKII, release base `ddb56b72`, a Grain or synth track bounced. The trial's readout went RECORDING, then the popup (phase 9) for about 48 s, then the strip (phase 6), then the saved message (phase 4), and then closed, with no refusals: the popup appeared, a key closed it, FLEX was picked, and the take was saved. The developer found the popup too big and detailed, so it now has two lines: TAKE RECORDED, then CHANGE T*n* TO FLEX. The two-line version was then seen on the unit with package `196de6d7` ([below](#the-040-test-procedure-on-the-release-candidate)). Reloading a project made with SAVE TO NEW: not tested.
+
+## The 0.5.0 build (emulator)
+
+**4 December 2026, emulator only, nothing on a unit yet.** `ot_emu` with the MKII panel, the DSP and frame interrupt, the Bounce fixture project (every track FLEX on its own slot, trigs on steps 1, 5, 9, 13), base `4813a3e5`, Bounce 0.5.0 as a trial (local package `548dd85d` and the two builds just before it, which differ only in the changes named below). **Measured** unless marked:
+
+| Test | Result |
+| --- | --- |
+| Trig key colours in CHROMATIC, playing, BOUNCE open on T1 | 0.5.0 lamps (timed bytes): wrong 0.0 % of 4.3 emulated s, no LED row writes at all; 0.5.0 with 0.4.0's lamps (steady bytes): wrong 8.7 %, 86 spans up to 16.3 ms. Closing BOUNCE put back stock's bytes (timed 0, steady all lit). |
+| Trig key colours in TRACKS mode, playing | Wrong 4.5 %, 52 spans up to 16.6 ms: the running light passing keys 1-8 changes stock's steady byte until the next UI tick. |
+| BOUNCE TO in PROJ > MODWERK > SETTINGS | The row is there with FLEX and STATIC; on STATIC, BOUNCE opens reading `<>:STATIC`, also after the trial was reloaded. LEFT or RIGHT in the window switches it. |
+| STATIC bounce, T1 | Saved as `B-T1-A01-1`, loaded into STATIC slot 9 (the first free), T1 a STATIC machine on it, SRC SETUP TSTR AUTO. Whether a Static take keeps time after a tempo change: **not tested** (not listened to). |
+| Second STATIC bounce, T1 | `B-T1-A01-2` into the same STATIC slot 9 (reused). UNDO loaded `B-T1-A01-1` back into slot 9. |
+| Two FLEX bounces, T1 | `B-T1-A01-3`, then `-4`, both in FLEX slot 9 (reused). |
+| A bounce of the other kind | The first build kept a reuse to the kind the track played, so STATIC after FLEX took STATIC 10, and FLEX after a STATIC bounce lost the track's FLEX slot (the recorder byte stayed). Fixed: a track reuses its own slot of either kind, and a STATIC bounce keeps the track's FLEX slot byte. Then STATIC after FLEX reused STATIC 10 and FLEX after STATIC reused FLEX 10. |
+| Two banks (the developer's 0.4.0 report: a bounce of T1 in bank B replaced bank A's bounced T1, both on recorder buffer 1) | T1 bounced in A01 (Part 2) went to FLEX slot 11, T1 bounced in B01 (Part 1) to a fresh FLEX slot 12, since bank A's Part held 11. Back in A01, T1 still played `B-T1-A01-5`. |
+| FLEX bounce, T2, then UNDO | `B-T2-A01-1` into a fresh FLEX slot 11; UNDO freed slot 11 (empty path, free state) and T2 played its own sample again. |
+| CLEAN BOUNCES | Asked DELETE 2 FILES and deleted `B-T1-A01-2.wav` and `.ot`, not `-3` (UNDO's file) or the slots' files; a second run read NOTHING TO CLEAN (its second line ran past the screen edge, shortened since). After a project save and two more bounces it asked DELETE 8 FILES and kept `B-T1-A01-6`, which only `project.strd` named. The card image's directory and `fsck_msdos -n` agree, with no errors. |
+| SECURE BOUNCES on a 0.4.0 project | Package 0.4.0 bounced T5 (Part 1): recorder buffer 5 held `BOUNCES/B5-261204-2145.wav`, T5's Flex byte 0x84. With Part 2's working T5 and saved Part 3's T5 also set to 0x84 (poked, RAM and battery copies), SECURE BOUNCES read 1 TAKE IN A BUFFER, 3 USES IN THIS BANK; YES loaded the WAV into FLEX slot 9 and set all three bytes to 9 (RAM and battery copies), then SECURED 1 TAKE / SAVE THE PROJECT; T5's SRC page named the take. After a project SAVE, the bytes poked back to 0x84 in RAM came back as 9 with PROJECT > RELOAD. Its first build crashed the emulated unit while loading: a 31-character status line overran its 24-byte buffer; the draw buffers are 32 bytes since and the loading line is short. Cost not measured; other banks, a full slot list and a buffer recorded over: not tested. |
+| Cost | CLEAN's YES (folder walk and `project.strd` read): 724,894 instructions in the key call. A whole STATIC bounce: dearest UI tick 2,225,167 instructions (the take's end), median 5,918; key calls at most 71,380. 0.4.0's dearest was 2.45M. |
+| Not tested | No free slot; FLEX memory full; SAVE THE PROJECT FIRST; more than 64 files; MKI; anything on a unit. |
+
+**Edge cases for the unit run.** Each is still open; the run records what it saw on a named build.
+
+| Case | What to check | Result |
+| --- | --- | --- |
+| A project saved with 0.4.0 bounces | A track still plays a `B<track>-…` take from its recorder buffer: CLEAN keeps that file (`kept()` reads the recorder slots too), and a new bounce on that track works and plays from a slot. SECURE BOUNCES then moves the remaining ones. | Not tested |
+| A bounce another project uses | A WAV from this project's `BOUNCES` folder loaded into a slot of a second project of the set. CLEAN reads only this project's slots, `project.strd` and UNDO's file, so it deletes that WAV: confirm, and the README says so. | Not tested (read from the code) |
+| CLEAN and a Static bounce while Static tracks play | The sequencer plays several Static tracks streaming from the card while CLEAN deletes files, and while a bounce loads into a Static slot: listen for dropouts. | Not tested |
+| BOUNCE TO across a power cycle | Set STATIC, Keep the module, power cycle: BOUNCE opens on STATIC. The emulator showed it only across a trial reload. | Not run: no Keep on the author's unit (the owner agreed it can stay so) |
+| UNDO after CLEAN, CLEAN after UNDO | UNDO of a reused slot reloads its earlier file: CLEAN must have kept that file before, and UNDO after CLEAN loads it. CLEAN straight after UNDO (while UNDO's load runs, and after) deletes nothing the slots or the saved project use. | Pass on fdaee766, as reported: bounce, UNDO, CLEAN, bounce; and bounce, UNDO, CLEAN at once, PROJECT > SAVE, power cycle, reload without a PARSE ERROR (below). UNDO after CLEAN on a reused slot: not tested |
+| No free slot; FLEX memory full | BOUNCE keeps the take in the buffer and says why; SECURE BOUNCES stops with NO FREE FLEX SLOT. | Not tested |
+| SAVE THE PROJECT FIRST; more than 64 files | CLEAN in a never-saved project refuses; with over 64 unused files it says MORE LEFT. | Not tested |
+| SECURE BOUNCES in a second bank, and its cost | Run in each bank; the key press and the per-take tick cost. | Not tested |
+| Static timestretch | A Static take keeps time after a tempo change, by ear. | Not tested |
+| An MKI | The whole procedure on an MKI. | Not tested |
+
+## The loop click (#2714), on the author's unit
+
+6 December 2026, OS 1.40C, base ddb56b72, each build in its own two-minute trial, rolled back. Results as the author reported them by ear; phases from the trial readout.
+
+| Build | What was done | Result |
+| --- | --- | --- |
+| c813bb6a (0.5.0 before the fix) | T1 pad with a long release, T2 drums, 16 steps; T1 bounced with T2 merged, from stop | No click |
+| c813bb6a | Merged tracks of different lengths | A click at the loop point, from the playback: AMP HOLD 15.5 with a short release removed it, and so did REC SETUP 2 FOUT 0.063 set by hand before the bounce |
+| c813bb6a | The trial ended while BOUNCE was armed (readout phase 2 at rollback) | The armed take's recorder setup and cue bits stayed in the project; the author power cycled. A trial that ends mid-bounce leaves it half done: finish the bounce before the trial ends |
+| b17a429d (FOUT 0.063 when the track's was 0) | Bounce, then bounce the bounced track | A slight click remained. The first rebounce read TAKE INCOMPLETE although the readout shows it recorded its whole pass; the second worked |
+| 2346cdbf (FIN and FOUT 0.063; up to 0.5 s for the take's length after the recorder stops) | Bounce, then rebounce, the pattern playing | No click, but the fade-in softened the kick on step 1. No TAKE INCOMPLETE in three bounces |
+| ae8f81c5 (SETTINGS > BOUNCE: FADE IN OFF, FADE OUT 0.063 by default, always used) | 16, 8 and 7 steps merged | PASS 16 (LONGEST), as designed: they meet only at 112 steps, past RLEN's 64 |
+| ae8f81c5 | SETTINGS > BOUNCE's three rows, then a bounce with the default fades | Worked as described, the author reported ("test was successful") |
+| ae8f81c5 | T3 bounced twice | Names -1 then -2, the same Flex slot both times. The rebounce clicked loudly at the loop point: the first take, recorded while playing with no fade-in, starts mid-sound and its click is recorded into the second. AMP ATK 1 on the clip removed it |
+| 77efad84 (FIN 0, the clip's AMP ATK 1, FOUT 0.063) | Rebounce while playing | No click |
+| 809d4cb6 (CLIP ATTACK ON/OFF, ON by default) | Bounce T1 in bank A, then in bank B, back to A | A's T1 still plays A's take. During and after B's bounce, bank A's T2 sound was heard again on T2 (B's T2 has no trigs; it was silent after the bank switch), not in the take; a double STOP ended it. Cause open |
+| 809d4cb6 | BOUNCE TO STATIC in SETTINGS > BOUNCE | BOUNCE opens on STATIC; the take plays from a Static slot |
+| 809d4cb6 | CHROMATIC, BOUNCE open, TRIG 2 tapped | Fail for the lamps: keys keep the keyboard layout, only key 1 (the bounced track) turns red, no green. T2 merges: the window highlights it |
+| 809d4cb6 | A copy (SAVE TO NEW) of the author's 0.4.0 project, T5 playing a B5-… take from R5: CLEAN BOUNCES, then SECURE BOUNCES | Worked, the author reported: CLEAN kept the take, SECURE moved it into a Flex slot; after a save and reload T5 still plays that Flex slot |
+| 809d4cb6 | The same project playing, with Static tracks: CLEAN BOUNCES, YES | No dropouts heard, the author reported |
+| 809d4cb6 | A fresh, saved project (PROJECT 261206): bounce, UNDO, CLEAN, bounce (T1 Grain, then T5 FLEX) | **Fail.** The bounce after CLEAN read NOT SAVED: TAKE IN BUFFER, although its WAV and .ot were on the card, complete; no slot played them. Afterwards bank C would not load (PARSE ERROR, also after a reload): `bank03.work` differed from `bank03.strd`, both written by the same save, in one 16 KB cluster at offset 0x64000, where track 4's record was 64 bytes short and the next records shifted; its checksum no longer matched. `bank03.strd` was intact, and copying it over `bank03.work` restored bank C with nothing lost (author's OK). Cause not proven: Bounce calls the card's file functions from its UI tick, outside stock's card queue, which could disturb a stock write in progress. Not reproduced in the emulator (bounce, UNDO, CLEAN, bounce saved B-T1-A01-1; `fsck_msdos -n` clean) |
+| ee1885ce (module hash 4d6723e5; waits for the take's real length; no project or card writes while stock's engine works; LOOP off for the take) | Bounce T1, then T1 again; bounce T2, then T2 again; CLEAN BOUNCES; bounce | All saved (BOUNCED, SAVED AS), the author reported |
+| ee1885ce | A second trial: PROJECT > SAVE during a take, then another bounce | All saved; after a power cycle the project loads without PARSE ERROR, the author reported |
+
+The second bounce's NOT SAVED (E4/51, the WAV writer's −51) is a race, seen in ot_emu on 6 December 2026: while a take records, stock gives the recorder buffer the whole buffer's length (705,600 frames), and writes the take's length only when it ends. A re-arm can leave LIMIT set before the take ends (written at `0x40005e8e`), so Bounce could save the buffer while it still had the whole length. The old builds (809d4cb6, ff453218) failed in 4 of 5 double bounces; with the wait for a length other than the whole buffer's, 3 of 3 saved in ot_emu and every bounce saved on the author's unit. The bank damage did not happen again in those two trials; whether the engine gate is what prevents it is not proven.
+
+The PARSE ERROR the author saw when loading `PROJECT salva4` is older and not Bounce's: the Octatrack's logs show it on 3, 4 and 6 December for `bank16.work`, a file unchanged since 28 November and identical to its saved copy.
+
+The TAKE INCOMPLETE cause is not proven: the recorder stopping a moment before stock writes the take's length fits what the readout shows, and the wait removed it in three bounces. Emulator, same day: a merged two-track take (B-T1-A01-1, 2 s) had no sample jumps away from its sounds' own attacks.
+
+## The release run: package fdaee766
+
+**7 and 8 December 2026, the developer's MKII**, OS 1.40C. Each trial two minutes, rolled back; results by ear as the author reported them, phases from the trial readout.
+
+| Build | What was done | Result |
+| --- | --- | --- |
+| af55813c (lamps from the timed bytes) | CHROMATIC, BOUNCE open | Fail: only key 1 changed (yellow to red). The cause, read from the unit's memory: CHROMATIC sets most trig LEDs' brightness level to 0, so a colour written to them stays dark |
+| 9da15c83 (trig LEDs 0-15 at level 15 while BOUNCE is open, put back on close; keys 9-16 dark) | CHROMATIC, BOUNCE open, merging, scene keys held | Pass, the author reported: merge colours right, keys 9-16 dark |
+| 9da15c83 | FM Synth on T1: bounce, UNDO | **Fail.** T1 played FM Synth and the take at once, twice as loud, and CLEAN kept the take. The take had gone into the first empty Flex slot, 1, which every new Part's tracks point at; UNDO emptied it only when nothing pointed at it, and something always does |
+| fdaee766 (UNDO empties a slot that was empty before the bounce) | A Grain track: bounce, UNDO | Pass: only Grain's own sound, at its old level |
+| fdaee766 | An FM Synth track: bounce, UNDO | Pass: only FM Synth |
+| fdaee766 | An Ungemach track: bounce, UNDO | Pass: only Ungemach |
+| fdaee766 | Run A: bounce, UNDO, CLEAN BOUNCES, bounce | Pass |
+| fdaee766 | Run B: bounce, UNDO, CLEAN BOUNCES at once, PROJECT > SAVE, power cycle, reload | Pass: no PARSE ERROR |
+
+The trials ran on the flashed release base 0.8.5 (`ddb56b72`), with the developer's set (Grain, FM Synth, Ungemach among it) installed.
+
+**Test procedure, 8 December 2026,** development twin `7d1223b1` of base 0.8.5 (USB MIDI, RAM-booted, never flashed). Source `6794a61f`, package SHA-256 `fdaee766a6447ef12aa214d84aafca21cb20574592d6a20c8011e728375d039a`. Pattern C01, Part 1 (the procedure saved the Part once so that its RELOAD works at the end). `npm run test:procedure -- bounce --soak-programs 0-3`, 308 s:
+
+| Step | Result |
+| --- | --- |
+| 1 Software checks | passed |
+| 2 Beside every other module | passed |
+| 3 Name the build | passed: `fdaee766` |
+| 4 DSP cost model | passed |
+| 5 Emulator rehearsal | not run inside the procedure; the cost was measured in ot_emu on the same package (`evidence/performance.json`) |
+| 6 Read the unit | passed: working = saved |
+| 7 Scripted unit pass | passed (`device:test`) |
+| 8 Soak | passed: 2,400 operations in 122 s; Part 1 reloaded, working = saved |
+| 9 Cost on the unit | passed: frame interrupt 25.8 % before and 25.8 % installed and unused (0 points), CPU meter 38.4 % both |
+| 10 Put back | passed: nothing to put back |
+
+Steps 11 and 12 are the trials above. Not done on this package: a screenshot of every screen against the README, and MAIN and CUE recorded for dropouts.
+
+## The release run: test:procedure on package ee1885ce
+
+**6 December 2026, the developer's MKII**, OS 1.40C. Development twin `7d1223b1` of base 0.8.5 (USB MIDI, RAM-booted, never flashed); release base 0.8.5 stays flashed. Source `7be327b3`. Package SHA-256 `ee1885ced7e132d11179b9bde30ed6ed9a2476858b25e945df9c76c4e6b402ae`, the package of the developer's two trials above (`4d6723e5` is its module hash). A new project, pattern A01, Part 1. `npm run test:procedure -- bounce --soak-programs 0-3`, 302 s:
+
+| Step | Result |
+| --- | --- |
+| 1 Software checks | passed |
+| 2 Beside every other module | passed |
+| 3 Name the build | passed: `ee1885ce` |
+| 4 DSP cost model | passed |
+| 5 Emulator rehearsal | not run (no `MODWERK_OT_EMU` set for the procedure); the double bounces and the cost were run in ot_emu separately (above, and `evidence/performance.json`) |
+| 6 Read the unit | passed: Part 1 on A01, working = saved |
+| 7 Scripted unit pass | passed (`device:test`) |
+| 8 Soak | passed; Part 1 reloaded, working = saved |
+| 9 Cost on the unit | passed: frame interrupt 23.8 % before and 23.8 % installed and unused (0 points), CPU meter 36.4 % and 36.1 % |
+| 10 Put back | passed: nothing to put back, Part 1 working = saved |
+
+Steps 11 and 12 are the developer's two trials on this package (above): every bounce saved, also a rebounce, after CLEAN and after a save during a take, and the project reloaded without a PARSE ERROR. Not done on this package: a screenshot of every screen against the README, and MAIN and CUE recorded for dropouts.
 
 ## The 0.4.0 test procedure on the unit
 

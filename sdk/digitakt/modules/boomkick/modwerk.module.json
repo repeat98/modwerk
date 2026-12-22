@@ -201,7 +201,7 @@
     {
       "path": "media/chooser.png",
       "kind": "screenshot",
-      "caption": "BOOMKICK at the end of the SRC machine list, below SLICE. Press FUNC + SRC, scroll down to it and confirm with YES.",
+      "caption": "On an audio track press FUNC + SRC, scroll down past SLICE to BOOMKICK and confirm with YES.",
       "alt": "BOOMKICK highlighted at the bottom of the SRC machine list below SLICE on the Digitakt monochrome LCD",
       "credit": "Modwerk documentation capture; Elektron interface; kettricken module",
       "license": "LicenseRef-Digi-UI-Documentation",
@@ -217,7 +217,7 @@
     {
       "path": "media/src.png",
       "kind": "screenshot",
-      "caption": "BoomKick's SRC page with its defaults: TUNE, PNCH, TONE, TGHT, DCAY, SWEP, SWTM and CLIK. Play a trig for the 50 Hz drum.",
+      "caption": "Place a trig to hear the 50 Hz kick, then turn DCAY for a shorter or longer boom.",
       "alt": "BoomKick SRC page with eight knobs labelled TUNE, PNCH, TONE, TGHT, DCAY, SWEP, SWTM and CLIK on the Digitakt monochrome LCD",
       "credit": "Modwerk documentation capture; Elektron interface; kettricken module",
       "license": "LicenseRef-Digi-UI-Documentation",
@@ -233,7 +233,7 @@
     {
       "path": "media/src-punch.png",
       "kind": "screenshot",
-      "caption": "Turn knob B (PNCH) up for a deeper, faster pitch drop at the hit; the top line shows Punch=39 while turning. Then shape the body with DCAY and TONE.",
+      "caption": "Turn PNCH up for a deeper, faster pitch drop at the hit; try TONE next to colour the body.",
       "alt": "BoomKick SRC page while knob B is turned, with the top line reading Punch=39 and the knob label replaced by 39 on the Digitakt monochrome LCD",
       "credit": "Modwerk documentation capture; Elektron interface; kettricken module",
       "license": "LicenseRef-Digi-UI-Documentation",

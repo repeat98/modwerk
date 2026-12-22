@@ -21,8 +21,8 @@ Where the MS-70CDR stands on the stack every machine gets
   shared `device_status` and `device_load` use this link.
 - **Loading:** an effect is a file written to the pedal and added to its
   effect list; a power cycle loads it. The next loader milestone is one
-  RAM-only effect trial on the development base, with the original chain and
-  files verified after Undo and a separate unkept trial followed by a reboot.
+  RAM-only effect check on the development base. Verify the original chain
+  and files after automatic recovery and again after a reboot.
 - **Modules:** `sdk/zoom/modules/<id>/`, one folder per effect for the whole
   ZDL family, each naming the pedal it is developed on and every pedal's
   tested status.
