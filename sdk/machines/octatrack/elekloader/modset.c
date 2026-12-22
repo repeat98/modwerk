@@ -973,11 +973,15 @@ void modwerk_modset_service(void)
         extern const unsigned char modwerk_raise_ev_modules_ready[]; /* runtime_events.s: the base raises it, no module */
         extern void modwerk_sample_memory_service(void); /* sample_memory.c: ot_sample_memory's pages, before the raise */
         static uint32_t ready;
+        static int swept;
         uint32_t now = modwerk_runtime_owner_epoch();
         if (now != ready) {
-            ready = now;
+            ready = now, swept = 1;
             modwerk_sample_memory_service();
             (void)((unsigned (*)(void))(uintptr_t)modwerk_raise_ev_modules_ready)();
+        } else if (!swept) { /* a restore that installed nothing: pages the power-up kept for a borrower go back */
+            swept = 1;
+            modwerk_sample_memory_service();
         }
     }
 #endif
