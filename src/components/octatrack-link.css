@@ -468,7 +468,26 @@ button.octatrack-status { width: 100%; border: 0; border-top: 1px solid var(--li
 .load-change strong { display: block; font-size: 14px; font-weight: 500; }
 .load-change small { display: block; margin-top: 3px; color: var(--muted); font-size: 12px; }
 .load-change.is-on { background: none; }
-.load-change .load-try { flex: none; min-width: 58px; }
+.load-change .load-try {
+  flex: none;
+  min-width: 64px;
+  min-height: 44px;
+  margin-inline-start: auto;
+  border-color: var(--line-hover);
+  background: var(--surface);
+  color: var(--text);
+}
+.load-change .load-try:hover:not(:disabled) { background: var(--surface-hover); }
+.load-change:has(.load-try) .module-tile-state { background: transparent; border-color: transparent; }
+.load-dialog[data-machine="digitakt-ii"] .base-install-actions { min-width: 0; max-width: 100%; }
+.load-dialog[data-machine="digitakt-ii"] .base-install-actions > .button { flex-shrink: 0; min-height: 44px; }
+.load-dialog[data-machine="digitakt-ii"] .base-install-actions > .button-primary { white-space: normal; }
+.load-dialog .load-trial-actions > .button { flex: 0 0 auto; min-width: 96px; }
+.load-dialog .load-trial-actions > .button-quiet { border-color: var(--control-border); }
+@media (max-width: 420px) {
+  .load-dialog[data-machine="digitakt-ii"] .load-change { gap: 8px; }
+  .load-dialog[data-machine="digitakt-ii"] .load-change .compact-preview { width: 48px; height: 40px; }
+}
 .load-dialog .sync-placeholder { display: grid; place-items: center; color: var(--muted); }
 .load-transfer { margin-top: 16px; }
 .load-transfer .load-change-name strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

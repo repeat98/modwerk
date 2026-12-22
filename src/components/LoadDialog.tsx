@@ -245,7 +245,7 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
    * (octatrack-link.ts failed), and the review reads the unit again. */
   function reviewAgain() { setStarted(false); setError(''); logged.current = false }
 
-  return <dialog ref={dialog} className={'base-install-dialog load-dialog' + (acknowledge ? ' load-acknowledge' : '')} aria-labelledby="load-title" onCancel={event => { event.preventDefault(); if (closable) close() }}>
+  return <dialog ref={dialog} className={'base-install-dialog load-dialog' + (acknowledge ? ' load-acknowledge' : '')} data-machine={machine.id} aria-labelledby="load-title" onCancel={event => { event.preventDefault(); if (closable) close() }}>
     {closable && <button type="button" className="icon-button base-install-close" aria-label="Close" onClick={close}><Icon name="close" size={18} /></button>}
     <header className="base-install-header"><div>
       <span className="guide-eyebrow">{acknowledge ? 'Synced to ' : 'Sync to '}{name}</span>
@@ -345,7 +345,7 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
       {!trialModule && (transferring ? <p className="link-hint">Keep your Digitakt II connected.</p>
         : machine.syncNote && step === 'review' && connected && review?.needsSync && !blocked
         ? <p className="link-hint">{machine.syncNote}</p> : null)}
-      <div className="base-install-actions">
+      <div className={state.dt2Trial ? "base-install-actions load-trial-actions" : "base-install-actions"}>
         {trialModule ? state.dt2Trial ? <>
           <button type="button" className="button button-quiet" onClick={() => { setTrialDecision('Undo'); void trialLink?.finishModuleTrial(false) }}>Undo</button>
           <button type="button" className="button button-primary" onClick={() => { setTrialDecision('Keep'); void trialLink?.finishModuleTrial(true) }}>Keep</button>
