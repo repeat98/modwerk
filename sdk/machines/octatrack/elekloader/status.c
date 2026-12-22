@@ -849,7 +849,9 @@ static uint32_t stock_or(uint32_t ladder, unsigned id, unsigned part, uint32_t s
  * four-second patterns kept a machine silent that fits every one); before that the ladder, or what the pattern read
  * above it under any Part, which is kept while it is away. A stock above the ladder is a reading, so it needs no margin.
  * FIRST_VISIT: eight tracks on one step with delays, LFOs and locks read 112.8 against the ladder's 109, and a single
- * frame near 128 % has stopped the DSP for good, so an unknown one is taken at that. */
+ * frame near 128 % has stopped the DSP for good, so an unknown one is taken at that. Fewer tracks were never read that
+ * heavy: there the same 3.8 only makes the pattern a tight one (mw_tight), so nothing goes silent on a guess.
+ * *measured: 2 the pattern's own stock under this Part, 1 another Part's above the ladder, 0 the ladder. */
 #define FIRST_VISIT 38u
 static uint32_t brake_stock(unsigned most, unsigned tracks, unsigned id, unsigned part, int *measured)
 {
@@ -864,7 +866,7 @@ static uint32_t brake_stock(unsigned most, unsigned tracks, unsigned id, unsigne
     }
     if (known) high = known->sure; else if (most >= 8u) v += FIRST_VISIT;
     if (!known && high + tuned(TRACK_STOCK_ID, mw_track_stock) < v + MEASURED_SAMPLE) return v; /* each less what a machine nets of it */
-    *measured = 1;
+    *measured = known ? 2 : 1;
     uint32_t m = high + tuned(MEASURED_MARGIN_ID, MEASURED_MARGIN);
     if (known) m += known->hidden;
     return m < v ? m : high > v ? high : v;
@@ -930,6 +932,12 @@ static int hush_measured; /* the pattern that plays was judged by its own measur
 /* For diag.c's BRAKE record of a hush: the tracks silenced in the top byte, bit 16 judged by the ladder, 17 only for a
  * USB stream, 18 effects bypassed too; as the pattern that plays began with them. */
 volatile uint32_t mw_hush_why;
+/* For machine_registry.c's frame guard: the pattern that plays and one queued (halves as mw_hush's) whose machines play
+ * on though its busiest step may end past the ceiling: one nobody measured yet, at the heaviest stock known for its
+ * tracks, or one no silence makes light enough (FM Synth saves next to nothing). Low byte: the dearest machine's whole
+ * cost, 2 per mille a unit; 0: not tight. */
+volatile uint32_t mw_tight;
+static uint32_t hush_tight; /* hush_pick's, for one pattern */
 static char hush_names[2][17];
 static void hush_name(unsigned n, const char *name)
 {
@@ -984,6 +992,14 @@ static unsigned hush_pick(unsigned most, unsigned tracks, unsigned id, const vol
         ++count;
     }
     if (named) hush_count = count;
+    uint32_t worst = load, dearest = 0;
+    if (measured < 2) worst += (most < 8u ? FIRST_VISIT : 0u) + (measured ? 0u : tuned(TRACK_STOCK_ID, mw_track_stock) - MEASURED_SAMPLE);
+    if (nm && scaled(worst, g) > HUSH_CEILING) {
+        (void)modwerk_machine_part_machines(part, mt, mc, ms, ml, 0);
+        for (unsigned k = 0; k < nm; ++k) if (!(mt[k] & hushed) && mc[k] > dearest) dearest = mc[k];
+        dearest = (scaled(dearest, g) + 1u) / 2u;
+    }
+    hush_tight = dearest < 255u ? dearest : 255u;
     return hushed;
 }
 int modwerk_machine_stopped(void);
@@ -995,12 +1011,14 @@ uint32_t modwerk_status_hush(fx_set fx[2], uint16_t id[2])
     uint8_t most[2] = {0, 0}, tracks[2] = {0, 0}, own[2] = {0, 0}; const volatile uint8_t *part[2] = {0, 0};
     id[0] = id[1] = 0xffffu, fx[0] = fx[1] = (fx_set){{0}};
     unsigned patterns = modwerk_machine_brake_patterns(most, tracks, id, part, own);
-    uint32_t hush = 0;
+    uint32_t hush = 0, tight = 0;
     for (unsigned p = 0; p < 2u; ++p) {
         if (p >= patterns || id[p] > 255u) { id[p] = 0xffffu; continue; }
         unsigned t = hush_pick(most[p], tracks[p], id[p], part[p], own[p], &fx[p], !p);
         if (t) hush |= ((uint32_t)id[p] << 8 | t) << (p ? 0u : 16u);
+        if (hush_tight) tight |= ((uint32_t)id[p] << 8 | hush_tight) << (p ? 0u : 16u);
     }
+    mw_tight = tight;
     unsigned now = id[0] <= 255u && (hush >> 16 & 0xffu || fx_any(fx[0])) && !modwerk_machine_stopped();
     if (now && !hush_playing) {
         hush_notice_left = 180u, mw_frame_hushes = mw_frame_hushes + 1u;

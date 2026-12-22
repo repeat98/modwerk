@@ -1363,6 +1363,13 @@ volatile uint32_t mw_frame_cost_max[16]; /* each guarded render's longest time s
 static int32_t credit;
 static uint32_t late, cost[16], after[16], end_at[16], timed; /* [track], then a track's second render [8 + track] */
 static uint32_t start_cost[16], start_after[16]; /* each render's cost, and the work after it, in the last frame a note started (the ceiling) */
+/* On a tight pattern (status.c's mw_tight) a step's stock load is read by its width, the tracks that start a voice in the
+ * frame: [width] the work after each render in the last such frame, and each render's cost in the last frame its own
+ * track started. Of this pattern only, and never decayed by a narrower step: with fifteen light steps between, the one
+ * heavy step of a bar was judged by theirs and ran at 128.9 % every bar (host model). */
+static uint16_t wide_after[9][16], own_cost[16];
+static uint16_t widths; /* those timed since the pattern came (bit w) */
+static uint8_t stepping, step_width; static uint32_t step_pattern;
 static uint16_t skipped[16];
 static uint32_t before;            /* the renders the last frame made (bit k), skipped or not */
 static uint8_t place[16], next[16], made; /* a render's place in the last frame's order, and in this frame's so far */
@@ -1422,6 +1429,17 @@ static uint32_t entered_late;
  * stall trace is stamped later in the frame (dl_frame), so the two can differ by tens of µs. */
 volatile uint16_t mw_late_ring[8];
 volatile uint32_t mw_late_count;
+static uint16_t eased(uint32_t now, uint32_t last) /* a rise at once, a fall by an eighth */
+{
+    last -= last >> 3;
+    if (now < last) now = last;
+    return (uint16_t)(now < 0xffffu ? now : 0xffffu);
+}
+static void steps_forget(void)
+{
+    widths = 0;
+    for (unsigned k = 0; k < 16u; ++k) own_cost[k] = 0;
+}
 /* From the frame interrupt's entry, after stock's register save (machine_registry.s): level 5, stock's stack. */
 void mw_frame_enter(void)
 {
@@ -1459,6 +1477,7 @@ void mw_frame_enter(void)
     uint32_t deadline = entry_at - l + whole + GRID + DEADLINE_LATE;
     uintptr_t volatile *row = modwerk_runtime_event_row[MODWERK_EV_FRAME_DEADLINE - RUNTIME_EVENTS];
     uint32_t id = (uint32_t)U8(PLAYING) * 16u + U8(PLAYING + 1u), rest = 0; /* the predicted brake's dry effects, latched */
+    if (id != step_pattern) step_pattern = id, steps_forget();
     for (unsigned p = 0; p < 2u; ++p) if (mw_hush_fx[p] >> 24 == id) rest |= mw_hush_fx[p] & 0xffffffu;
     if (row) for (unsigned i = 0; *row; ++row, ++i) ((unsigned (*)(uint32_t, unsigned))*row)(deadline, i < 24u ? rest >> i & 1u : 0u);
 }
@@ -1478,7 +1497,12 @@ void mw_frame_exit(void)
         after[k] = now - end_at[k], place[k] = next[k];
         if (starting) { uint32_t a = after[k], fall = start_after[k] - (start_after[k] >> 3); start_after[k] = a > fall ? a : fall; }
     }
-    before = timed, timed = 0, made = 0;
+    if (timed && stepping) {
+        uint16_t *w = wide_after[step_width];
+        for (unsigned k = 0; k < 16u; ++k) w[k] = eased(timed >> k & 1u ? after[k] : 0u, widths >> step_width & 1u ? w[k] : 0u);
+        widths |= (uint16_t)(1u << step_width);
+    }
+    before = timed, timed = 0, made = 0, stepping = 0;
     start_prev = starting, starting = 0;
     frame_seen = 0;
 }
@@ -1500,6 +1524,23 @@ static unsigned dearer_later(unsigned k, uint32_t over)
  * click. So frames under the ceiling from their own stamp still carried the next entry into the wait; now a module
  * render in the later one drops out once instead. */
 #define FRAME_CEILING (FRAME + 10560u) /* + 80 µs: 443 µs, 122 % */
+extern volatile uint32_t mw_tight; /* status.c */
+#define EVENTS 0x46104d0cu /* the frame builder's byte a track, written for all eight before the first renders: bit 4, a voice starts */
+/* The dearest machine's cost when the pattern that plays is tight, else 0. */
+static uint32_t tight(void)
+{
+    uint32_t h = mw_tight, id = (uint32_t)U8(PLAYING) * 16u + U8(PLAYING + 1u);
+    return ((h & 0xff0000u && h >> 24 == id ? h >> 16 & 0xffu : 0u) | (h & 0xffu && (h >> 8 & 0xffu) == id ? h & 0xffu : 0u)) * (FRAME / 500u);
+}
+/* The first guarded render of a frame: its voice starts, those of the tracks before it from their START. */
+static void step_read(void)
+{
+    stepping = 0, step_width = 0;
+    if (!tight()) return;
+    stepping = starting;
+    for (unsigned t = 0; t < 8u; ++t) stepping |= (uint8_t)((U8(EVENTS + t) >> 4 & 1u) << t);
+    for (unsigned s = stepping; s; s &= s - 1u) ++step_width;
+}
 /* f, or `instead` when f would overdraw the frame (`share`) or end it past the ceiling. */
 static int guarded_as(Render *f, Render *instead, unsigned track, unsigned ping, unsigned start, unsigned end, int share)
 {
@@ -1517,10 +1558,24 @@ static int guarded_as(Render *f, Render *instead, unsigned track, unsigned ping,
      * steady costs. */
     unsigned starts = (starting | start_prev) != 0;
     uint32_t peak = starts ? at - mw_frame_t0 + (start_cost[k] > cost[k] ? start_cost[k] : cost[k]) + (start_after[k] > after[k] ? start_after[k] : after[k]) : ends;
-    int ceiling = peak + entered_late > FRAME_CEILING && !dearer_later(k, peak + entered_late - FRAME_CEILING);
+    /* On a tight pattern a step wider than any timed since it came runs without its module renders, once, and is timed: a
+     * machine loses one frame, 0.36 ms, of that step, and nothing goes silent. From then on a render that starts a note is
+     * judged by the work after it in the narrowest step timed at least as wide, and by its own last start, or the dearest
+     * machine's figure from the table while it has none. shortcut: width alone tells steps apart, not which tracks or
+     * locks; tell the tracks apart if a trace shows an overrun at an equal width. */
+    if (!timed) step_read();
+    unsigned unread = 0;
+    if (stepping) {
+        unsigned w = step_width;
+        while (w < 9u && !(widths >> w & 1u)) ++w;
+        uint32_t own = stepping >> track & 1u ? own_cost[k] ? own_cost[k] : k < 8u ? tight() : 0u : 0u;
+        if (w > 8u) unread = 1;
+        else peak = at - mw_frame_t0 + (own > cost[k] ? own : cost[k]) + wide_after[w][k];
+    }
+    int ceiling = unread || (peak + entered_late > FRAME_CEILING && !dearer_later(k, peak + entered_late - FRAME_CEILING));
     if (ceiling || (share && over > 0 && !dearer_later(k, (uint32_t)over) && skipped[k] < PROBE && ++skipped[k] < PROBE)) {
         if (ceiling && skipped[k] < 0xffffu) ++skipped[k]; /* timed afresh when it runs again */
-        if (ceiling && peak > mw_frame_window) mw_frame_window = peak; /* the frame it would have been: status.c's brake must see it */
+        if (ceiling && !unread && peak > mw_frame_window) mw_frame_window = peak; /* the frame it would have been: status.c's brake must see it */
         mw_frame_sheds = mw_frame_sheds + 1u, mw_frame_shed_tracks |= 1u << track;
         r = instead(track, ping, start, end);
     } else {
@@ -1532,6 +1587,7 @@ static int guarded_as(Render *f, Render *instead, unsigned track, unsigned ping,
         if (starting) start_cost[k] = c > start_cost[k] - (start_cost[k] >> 3) ? c : start_cost[k] - (start_cost[k] >> 3);
         else if (starts && c > start_cost[k]) start_cost[k] = c; /* the frame after a step's: only a dearer one counts */
         if (c > mw_frame_cost_max[k]) mw_frame_cost_max[k] = c;
+        if (stepping >> track & 1u) own_cost[k] = eased(c, own_cost[k]);
     }
     end_at[k] = DTCN3, timed |= 1u << k, next[k] = made++;
     return r;
@@ -1550,6 +1606,7 @@ static void ceiling_tick(void)
     uint32_t mask = modwerk_machine_mask();
     for (unsigned k = 0; k < 16u; ++k) /* a held render: measured again when it next runs, its step figures too */
         if (skipped[k]) cost[k] = start_cost[k] = start_after[k] = 0;
+    steps_forget();
     modwerk_machine_unmask(mask);
 }
 static void guard_forget(unsigned track)
@@ -1557,6 +1614,7 @@ static void guard_forget(unsigned track)
     if (track >= 8u) return;
     uint32_t mask = modwerk_machine_mask();
     for (unsigned k = track; k < 16u; k += 8u) cost[k] = after[k] = start_cost[k] = start_after[k] = 0, skipped[k] = 0;
+    steps_forget();
     modwerk_machine_unmask(mask);
 }
 /* The FLEX renderer, in the audio render: no mask. The row is read once, a word at a time; a module that left

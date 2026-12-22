@@ -504,6 +504,20 @@ static void check_admission(void)
       CHECK(brake_now() == 859u && !modwerk_status_hush(f, ids)); /* 85.9 + 4.1 + 23 */
       test_machines_booked = test_machines_paused = 0, booked_seen = 0, map_module[27] = 0;
       memset(modwerk_test_live_fx, 0, 16), memset(&modwerk_test_costs, 0, sizeof modwerk_test_costs); }
+    /* A tight pattern, for the frame guard: machines play on though a step may end past 122. Six tracks nobody measured
+     * (98.5) with SYNTIZ (16.1, 9.1 of it past the sample it replaces): 102.3 at the heaviest known and 13.6 with it, 115.9,
+     * is none; Amiga's 23 is, and plays on. Known to fit, no longer; and known, FM Synth on 112.8, always. */
+    test_queued = 0xffffu, pattern(86u, 6u, 6u), test_machines_booked = 91u;
+    CHECK(!modwerk_status_hush(f, ids) && !mw_tight);
+    test_machines_booked = 230u;
+    CHECK(!modwerk_status_hush(f, ids) && mw_tight == (86u << 8 | 115u) << 16);
+    test_queued = 87u, test_queued_busiest = 6u; CHECK(!modwerk_status_hush(f, ids) && (mw_tight & 0xffffu) == (87u << 8 | 115u));
+    test_queued = 0xffffu, booked_seen = 230u, read_as(1000u, 10u);
+    CHECK(!modwerk_status_hush(f, ids) && !mw_tight);
+    pattern(88u, 8u, 8u), test_machines_booked = 174u, test_machines_paused = 142u, booked_seen = 174u, read_as(1302u, 10u);
+    CHECK(modwerk_status_hush(f, ids) && !mw_tight);                      /* it saves 3.2 here: silent, so nothing left to hold */
+    test_machines_paused = 174u; CHECK(!modwerk_status_hush(f, ids) && mw_tight == (88u << 8 | 87u) << 16);
+    test_machines_booked = test_machines_paused = 0, booked_seen = 0;
     /* The queued pattern, with its own Part: two Amigas there (31 net 7), none here. Its tracks are silent from its first frame. */
     { static const uint8_t other[16] = {0};
       hush_notice_left = 0, pattern(70u, 1u, 1u), test_queued = 5u * 16u + 3u, test_queued_busiest = 8u, test_parts[1] = other, test_part_booked = 236u;

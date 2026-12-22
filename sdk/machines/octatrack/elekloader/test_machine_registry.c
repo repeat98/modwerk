@@ -10,6 +10,7 @@
 #include <string.h>
 static unsigned failures;
 #define CHECK(x) do { if (!(x)) { failures++; fprintf(stderr, "%s:%d: %s\n", __FILE__, __LINE__, #x); } } while (0)
+static uint8_t events[8]; /* the frame builder's byte a track: bit 4, a voice starts this frame */
 static uint8_t stock_voices[8 * 168]; /* stock's voice records (0x800049d8 + 168 * track): byte 0 is "playing" */
 static uint32_t render_states[8 * 10]; /* stock's render states (0x80004898 + 40 * track): +4 the RTRG count */
 static uint8_t live_fx[16]; /* what each slot runs (0x80000ec4): FX1 T1-T8, then FX2 */
@@ -30,7 +31,7 @@ static struct segment segments[] = {
     {0x40079240u, 0x10, code}, {0x400585f0u, 0x10, code + 0x10}, {0x4003c950u, 4, code + 0x20}, {0x40078678u, 4, code + 0x24},
     {0x400786ccu, 4, code + 0x28}, {0x40079904u, 4, code + 0x2c}, {0x40065c7cu, 4, code + 0x30}, {0x40078c20u, sizeof clamps, clamps},
     {0x800049d8u, sizeof stock_voices, stock_voices}, {0x80004898u, sizeof render_states, (uint8_t *)render_states},
-    {0x80000ec4u, sizeof live_fx, live_fx}, {0x800065b8u, sizeof playing, playing},
+    {0x80000ec4u, sizeof live_fx, live_fx}, {0x800065b8u, sizeof playing, playing}, {0x46104d0cu, sizeof events, events},
 };
 static uint8_t *host_at(uint32_t a)
 {
@@ -213,6 +214,7 @@ int modwerk_status_module_cost(uint32_t module, uint32_t *use, uint32_t *wake)
 uint32_t modwerk_status_module_rest(uint32_t module) { return costs_listed && module == 'L' ? 15u : 0u; } /* 1.5 % at rest */
 uint32_t modwerk_status_costs_key(void) { return (costs_listed ? 2u : 1u) + (prices_listed ? 4u : 0u) + (vector_listed ? 8u : 0u); } /* status.c's: another table, another key */
 static uint32_t test_hush; /* status.c's predicted brake */
+volatile uint32_t mw_tight; /* status.c's */
 uint32_t modwerk_status_hush(fx_set fx[2], uint16_t id[2])
 { fx[0] = fx[1] = (fx_set){{0}}; id[0] = (uint16_t)(test_hush >> 24), id[1] = 0xffffu; return test_hush; }
 static uint32_t cpu_in, cpu_out; /* what picks reported adding to the meter and exits taking away (status.c counts them) */
@@ -273,7 +275,7 @@ static const Part *slot(unsigned t) { return part0() + 0x22 + t; }
 static void fresh(void)
 {
     late = timed = before = 0; made = 0; credit = 0; frame_seen = 0; mw_frame_max = mw_frame_late_max = mw_frame_busy = mw_frame_count = 0;
-    starting = start_prev = 0; entered_late = 0;
+    starting = start_prev = stepping = 0; entered_late = 0, mw_tight = 0; steps_forget();
     for (unsigned k = 0; k < 16u; ++k) cost[k] = after[k] = end_at[k] = start_cost[k] = start_after[k] = 0, skipped[k] = 0, place[k] = next[k] = 0;
 }
 /* The track's render in a later frame than the last one: the lookup reads the Part again (mw_frame_exit ends a frame). */
@@ -1007,6 +1009,55 @@ static void check_brake(void)
       CHECK(a_renders == a0 + 1 && mw_frame_sheds == sheds + 1u);      /* entered late: it drops out once */
       frame(2, FRAME / 4u, 0); CHECK(a_renders == a0 + 2); }
     CHECK(mw_assign(part0(), 2, 1) == 1);
+}
+/* A step's frame on a tight pattern (status.c's mw_tight), in per mille of a frame: `starts` tracks start a voice, T4's
+ * machine `machine` for its render, `pre` and `tail` stock's work around it. 1: the render ran. */
+static int step(unsigned starts, uint32_t pre, uint32_t machine, uint32_t tail)
+{
+    for (unsigned t = 0; t < 8u; ++t) events[t] = starts >> t & 1u ? 0x10u : 0u;
+    mw_frame_t0 = host_timer, host_timer += pre * FRAME / 1000u, f_cost = machine * FRAME / 1000u;
+    int r = mw_source_render_impl(3, 0, 0, 1);
+    host_timer += tail * FRAME / 1000u, mw_frame_exit();
+    memset(events, 0, sizeof events);
+    for (unsigned i = 0; i < 40u; ++i) f_cost = FRAME / 50u, frame(3, FRAME / 10u, FRAME / 5u);
+    return r > 100;
+}
+static unsigned longest(void) { unsigned v = (unsigned)((uint64_t)mw_frame_max * 1000u / FRAME); mw_frame_max = 0; return v; }
+static void check_tight(void)
+{
+    const void *one[] = {&F};
+    enum { C01 = 32, C02 = 33 };
+    clear_sigs(); misc[0x0f] = 0; rows(one, 1, 0, 0); mw_ui_tick();
+    CHECK(mw_assign(part0(), 3, 5) == 1); mw_ui_tick();
+    playing[5] = 2u, playing[6] = 0;
+    /* FM Synth on T4 (18.6 % in its render) after a light pattern, on one of 112.8 stock: the first heavy step ran at
+     * 128.9 %, as did each bar's with light steps between. The first runs without it, and so does every one it never fits. */
+    fresh(); for (unsigned s = 0; s < 20u; ++s) CHECK(step(0x08u, 100u, 186u, 250u));
+    longest(); CHECK(step(0xffu, 400u, 186u, 703u) && longest() > 1280u);     /* not tight: as before */
+    fresh(); for (unsigned s = 0; s < 20u; ++s) step(0x08u, 100u, 186u, 250u);
+    longest(), playing[6] = 1u, mw_tight = (uint32_t)(C02 << 8 | 93u) << 16, steps_forget(); /* mw_frame_enter's, at the switch */
+    for (unsigned bar = 0; bar < 4u; ++bar) {
+        CHECK(!step(0xffu, 400u, 186u, 703u));
+        for (unsigned s = 0; s < 15u; ++s) CHECK(step(0x08u, 100u, 186u, 250u) || (!bar && !s));
+    }
+    CHECK(longest() < 1220u);
+    /* One it fits (90.4 of stock, 109.0 in all): the first step alone loses its frame, each bar's plays. */
+    fresh(), credit = FRAME / 2u, mw_tight = (uint32_t)(C02 << 8 | 93u) << 16;
+    uint32_t sheds = mw_frame_sheds;
+    CHECK(!step(0xffu, 300u, 186u, 604u) && mw_frame_sheds == sheds + 1u);
+    for (unsigned bar = 0; bar < 4u; ++bar) {
+        CHECK(step(0xffu, 300u, 186u, 604u));
+        for (unsigned s = 0; s < 15u; ++s) CHECK(step(0x0fu, 150u, 40u, 250u));
+    }
+    CHECK(mw_frame_sheds == sheds + 1u && longest() < 1220u);              /* a narrower step needs no reading of its own */
+    /* The table's figure until its own start is read: 101 of stock and 24 never run together, whatever it costs steady. */
+    fresh(), mw_tight = C02 << 8 | 120u;                                    /* from the queued half */
+    step(0xffu, 400u, 240u, 610u), step(0xffu, 400u, 240u, 610u); CHECK(longest() < 1220u);
+    /* Another pattern, one that is not tight, is judged as ever; a track before the machine counts by its START. */
+    playing[6] = 0; CHECK(!tight()); playing[6] = 1u;
+    fresh(), mw_tight = C02 << 8 | 93u, starting = 3u, step_read(); CHECK(stepping == 3u && step_width == 2u);
+    fresh(), memset(playing, 0, sizeof playing);
+    CHECK(mw_assign(part0(), 3, 1) == 1); mw_ui_tick();
 }
 /* A machine with no render of its own that adds no work inside stock's (VECTOR) leaves its track stock's sample
  * playback, unguarded: a frame past the ceiling sheds nothing there. One measured dearer, or not measured, stays
@@ -1821,6 +1872,7 @@ int main(void)
     check_engine_price();
     check_busiest_step(); check_rest_booked();
     check_brake();
+    check_tight();
     check_brake_patterns();
     check_unsounding();
     check_resting_machines();
