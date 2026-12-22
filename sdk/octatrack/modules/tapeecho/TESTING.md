@@ -1,5 +1,118 @@
 # Tape Echo testing
 
+Version: 0.2.0-experimental · author: [Jannik Aßfalg](https://github.com/repeat98)
+
+## Private DSP trial · 22 December 2026
+
+Hardware testing is pending. The 0.1.x CPU readings below are historical.
+Use the runtime build with explicit resource figures while the published
+package still describes the CPU version.
+
+```sh
+python3 -B sdk/octatrack/modules/tapeecho/test_voice.py
+python3 -B sdk/octatrack/modules/tapeecho/verify.py
+python3 -B sdk/octatrack/modules/tapeecho/verify.py --stress
+npm run module:dev -- tapeecho --build-only --slots fx2 --state 131 --buffer 15808 --cycles 414 --cycles-kind executed --out /tmp/tapeecho-020-trial.mwrm
+```
+
+- The host tests check the MIX law at every feedback setting, table layout,
+  FIR symmetry and DC gain. The render gate checks all 128 TIME positions at
+  30, 120, 133.5 and 300 BPM. Seven impulses from 551 to 132,300 samples peaked
+  2 to 8 samples after the target, including the filter response.
+- Both cores preserved the stereo input exactly at MIX 0. Switching from FREE
+  to BEAT recalled a note recorded before the switch. With the same burst,
+  feedback 0 died out and feedback 112 grew. Two dirty-memory seeds agreed.
+- During development, the 250 ms isolated repeat measured 0.22 dB below the
+  approved level example. The rising, driven and maximum-feedback intervals
+  differed by −0.05, −0.02 and −0.32 dB RMS before their final faded second.
+  The oscillation evolves differently. Three stereo automation runs matched
+  the pre-optimization DSP samples exactly at 300, 120 and 30 BPM.
+- At 300 BPM one instance peaked at 378.8 executed instructions per sample
+  unsplit and 403.4 split. Sweeping long BEAT divisions reached 406.2,
+  about 29% above the recorded SPRING REV peak of 314.19. Four instances
+  per synthetic core reached 1,614.2 and 1,589.3. Eight tracks ran for
+  two seconds with no stray writes or clobbers. This bypasses the device's
+  slot admission and cannot predict simultaneous hardware capacity.
+- A 414-instruction declaration reserves 725 chip cycles under the development
+  loader's 7/4 allowance for executed instructions. Measure chip timing and
+  main CPU load on a unit. Idle noise, aliasing and clipping across the full
+  knob range have not been independently qualified.
+
+### Test procedure for tapeecho 0.2.0-experimental on 22 December 2026
+
+Built from 0f5be3923245 with the DSP changes in this branch. Private runtime
+SHA-256 `6c93a3af02cf78f0c7adb72dd724cccced2e06db398afa0ac7edae405bb306f2`.
+The second build matched byte for byte. It has no ColdFire audio hooks and
+no patched stock-code sites.
+
+`npm run test:procedure -- tapeecho --package /tmp/tapeecho-020-fixedinit.mwrm --no-unit --emulator "$OT_EMU" --twin "$TWIN"`
+stopped at step 1. The doctor passed the host tests, DSP source, state and
+register checks, performance audit and compatibility. Publication still needs
+current captures, the device CPU price and frame curve, rebuilt release
+packages and qualification. The existing CPU records belong to the older
+implementation. Steps 2–12 did not run in that procedure. The DSP tests
+above and emulator checks below were run separately.
+
+| Edge case | Result |
+| --- | --- |
+| Dirty tape, muted return and dry stereo | Both seeds agreed. MIX 0 was sample-exact on both cores. |
+| Delay history across mode changes | The older impulse came back at the new division. |
+| Rapid BEAT changes and trigger splits | 406.2 peak against a 414 instruction admission declaration. |
+| Regeneration with the new curve | The boost affects the output only. The high-feedback test grew and the zero-feedback test decayed. |
+| Same ID and saved settings | The trial retained FX2 ID 15. Check levels on a copy of an existing Part on a unit. |
+
+`npm run perf:audit -- check sdk/octatrack/modules/tapeecho/evidence/performance.json`
+passed with notes. Four declared instances consume 1,656 of the 3,120
+instruction reference budget, leaving 1,464 in that model. Admission uses a
+separate chip-cycle estimate and bank reservations, so this is not a promise
+that four copies fit beside the stock effects on a device.
+
+### Startup and rollback
+
+The first runtime stalled when selected in the full emulator, even with
+an empty audio routine. The initializer used r1 to copy filter coefficients.
+The dispatcher needs that register to find the effect after initialization.
+The fix confines scratch pointers to r4 and r5. The render test now checks
+this invariant because its harness calls the two entry points separately.
+
+On the 1.40C development twin `0530846a37bbc619`, a disposable virtual
+card and both DSPs in lockstep, the corrected build loaded on T1 FX2.
+Frames advanced from 10,546 to 14,065 with zero recorded stalls or errors.
+Selecting NONE and rolling back restored the initial base. Choose the row
+on the device manually. The development bridge's text lookup could not
+read the descriptor name at its assigned address, so the rehearsal picked
+ID 15 through the chooser. The real-time emulator configuration had already
+stopped advancing audio frames before upload and could not test rollback.
+
+A second lockstep rehearsal on development twin `38538a79456358f5` selected
+Tape Echo on T1 and T5, one per core. The two loader counters reached
+129/129 accepted with 0/0 rejected. The emulator accepted encoder turns
+and reported playback at frame 15,143. After STOP and clearing both slots
+it reached 18,898 frames with zero stalls or errors. Rollback restored the
+base at generation 2. USB refusal counters were nonzero in both sessions
+(81 and 129 respectively) and steady during the observation windows. These
+are functional smoke tests. The audio comparisons use the standalone
+DSP harness. No recording or timing measurement came from a physical unit.
+
+### First unit check
+
+Use an empty scratch Part with transport stopped. Back up the project first.
+Try one track with the private package. Choose Tape Echo manually using
+FUNC + FX2, LEVEL and YES. Check MIX 0, 40, 64 and 127 against a short
+percussive hit. At 120 BPM use BEAT and TIME 80 for an eighth note. Sweep
+FREE and change BEAT divisions while repeats are audible. Lower the monitor
+level before trying FDBK 96, 112 and 127. Return feedback to zero, stop
+playback and restore the original effect before ending a timed trial.
+
+Record CPU and DSP peaks, any refused picks, glitches, or spill to a silent
+track. Check a second track and a busy Part only after the single-track check.
+Verify the old module returns after the test. A saved update, project recall
+and release packaging still need separate checks.
+
+---
+
+## Historical testing for the retired CPU engine
+
 Version: 0.1.9-experimental · author: [Jannik Aßfalg](https://github.com/repeat98)
 
 0.1.9 ran on a unit on 23 November 2026 (the overload scene and its instance curve, below); the earlier evidence is retained. No DSP qualification is claimed.

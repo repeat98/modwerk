@@ -1,5 +1,51 @@
 # Tape Echo
 
+Version: 0.2.0-experimental · author: [Jannik Aßfalg](https://github.com/repeat98)
+
+## DSP update for a hardware test
+
+This build replaces Tape Echo in FX2. It keeps module `tapeecho`, effect ID
+`0x0f`, the six controls in their original order, and their defaults.
+Use a scratch Part and check MIX on older projects. A saved MIX value can
+change the level of repeats. Start with low monitoring volume for self-oscillation.
+
+| Control | Default | What to listen for |
+| --- | ---: | --- |
+| TIME | 64 | FREE sweeps the motor from 46 to 231 ms. BEAT offers twelve divisions from 1/64 through dotted 1/4. |
+| FDBK | 64 | Repeats build into saturation at high settings. |
+| WOW | 25 | Slow pitch drift and irregular flutter. |
+| AGE | 64 | Darker repeats, more flutter and hiss as the tape wears. |
+| SYNC | FREE | BEAT follows the Octatrack tempo. Changes of division crossfade for 512 samples. |
+| MIX | 40 | Stereo dry at zero, full dry through 64 and only the mono echo at 127. |
+
+The approved curve raises the fully wet output by 6 dB for FDBK up to 64.
+Between 64 and 84 the output blends back to the original high-feedback curve.
+The boost comes after the feedback takeoff. It cannot change the gain inside the loop.
+
+### Signal path and cost
+
+`engine.asm` handles recording, filtering, motor slew, modulation, feedback and
+mixing at 44.1 kHz. It reads tempo from the instrument's DSP control stream.
+`voice.py` makes the transfer curve, gain, filter and modulation tables at
+build time. The only ColdFire routine in the manifest draws the TIME value.
+The old CPU implementation remains here for reference and is unlinked.
+
+Each active slot uses 131 X words and 15,808 Y words. A pair of signed 10-bit
+samples shares one exponent. A full-rate 10,752-sample ring feeds a 61-tap
+filter and a second ring holding 20,736 samples at one sixth the rate.
+This keeps earlier audio available across timing changes, up to three seconds
+at 30 BPM. Long delays have less high end. Both DSPs share the same design
+with a separate copy of the 1,022 program and 1,552 table words per core.
+
+See [TESTING.md](TESTING.md) for the private build and pending checks.
+
+---
+
+## Historical notes for the retired CPU engine
+
+The rest of this file describes releases through 0.1.9. Its CPU costs,
+delay buffer and fallback behavior apply only to those versions.
+
 Version: 0.1.9-experimental · author: [Jannik Aßfalg](https://github.com/repeat98)
 
 `TAPE ECHO` is on its own id `0x0f` beside FX2 **SPRING REV** (it replaced
