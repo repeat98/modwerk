@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.3.1-experimental",
+    "date": "2026-12-22",
+    "changes": [
+      "Uses about half the DSP time of 0.3.0 by its cycle model, with the same sound, so it can fit on more tracks.",
+      "Controls, defaults and saved projects are unchanged."
+    ]
+  },
+  {
     "version": "0.3.0-experimental",
     "date": "2026-12-22",
     "changes": [
