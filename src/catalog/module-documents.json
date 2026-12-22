@@ -172,7 +172,7 @@
           "measure": "frame-interrupt",
           "tool": "npm run device:price -- --write",
           "date": "2026-12-22",
-          "conditions": "C01, Part 1, stopped. MKII, OS 1.40C; base 3351c9f0 (base 0.8.10 development twin of main 96c1e8746); 3 readings of 8 s a state. Frame interrupt 46.9 % before, 46.9 % installed and used nowhere, 46.9 % on T1 FX2; CPU meter 62.5 % before, 62.5 % at rest, 62.5 % in use.",
+          "conditions": "C01, Part 1, stopped. MKII, OS 1.40C; base 3351c9f0 (base 0.8.10 development twin of main 96c1e8746); 3 readings of 8 s a state. Frame interrupt 46.8 % before, 46.8 % installed and used nowhere, 46.8 % on T1 FX2; CPU meter 62.3 % before, 62.4 % at rest, 62.4 % in use.",
           "source": "evidence/cpu-price.json"
         }
       },
@@ -894,12 +894,12 @@
           }
         },
         "cpuPrice": {
-          "value": 5.7,
+          "value": 5.1,
           "unit": "percent-of-frame",
           "measure": "frame-interrupt",
           "tool": "npm run device:price -- --write",
           "date": "2026-12-22",
-          "conditions": "C01, Part 1, stopped. MKII, OS 1.40C; base 3351c9f0 (base 0.8.10 development twin of main 96c1e8746); 3 readings of 8 s a state. Frame interrupt 46.8 % before, 46.9 % installed and used nowhere, 52.5 % on T1 FX2; CPU meter 62.4 % before, 62.4 % at rest, 65.7 % in use.",
+          "conditions": "C01, Part 1, stopped. MKII, OS 1.40C; base 3351c9f0 (base 0.8.10 development twin of main 96c1e8746); 3 readings of 8 s a state. Frame interrupt 47.3 % before, 47.3 % installed and used nowhere, 52.4 % on T1 FX2; CPU meter 66.2 % before, 66.1 % at rest, 65.7 % in use.",
           "source": "evidence/cpu-price.json"
         }
       },
