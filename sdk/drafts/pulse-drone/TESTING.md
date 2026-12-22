@@ -2,6 +2,8 @@
 
 ## On the unit
 
+Version 0.1.0-experimental: this exact package has not been run on a unit yet; what follows is from an earlier build.
+
 One MKI, 22 December 2026, development base in RAM, one track with 8 trigs a bar. Frame interrupt load over the idle
 unit (23.7 %): 10.1 points at factory settings (NOIS 8 at the time), 10.8 with everything up. No skipped frames in those readings. The build measured has the same engine as this folder, before
 the last changes to the SRC + YES handling and to defaults; this exact package has not run on a unit.
