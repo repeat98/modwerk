@@ -1113,7 +1113,11 @@
     "sdk/octatrack/modules/cx-osc/standalone/machine.s": "9b15fdef4dc24041b55592d06c32dc32ff005b441348056c16021018c7091423",
     "sdk/octatrack/modules/cx-osc/standalone/poly.s": "e28763db90ce16b2043b5872212a4b7aa4a41dc60d5c349905217071af293e6e",
     "sdk/octatrack/modules/cx-osc/upstream/cxosc/page.s": "f84e1e141d1fe9155e1b270795462618ded88660feab2b0a0e52120ea8c11332",
-    "sdk/octatrack/modules/cx-osc/cx_registration.s": "c366f566284fafb19f327d103dde974748580ffffce1add36c178fa800378590"
+    "sdk/octatrack/modules/cx-osc/cx_registration.s": "c366f566284fafb19f327d103dde974748580ffffce1add36c178fa800378590",
+    "sdk/octatrack/modules/cx-osc/dsp/send.c": "f331e46d019a37ef069f4d65cefec833c80f15ac69e4db65d88ac4e40a6bb54b",
+    "sdk/machines/octatrack/module-adapters/cx_dsp_source.py": "82c8aa8d49de17da69ba2072d3ee4581db5a93829820cb8419347c4790165f22",
+    "sdk/machines/octatrack/module-adapters/fm_dsp_source.py": "6bc4f6b55ff7cca52ffd947595c8482bae8c5477fe7ac2459d232ea430adde7e",
+    "sdk/machines/octatrack/module-adapters/stock_hook_write_lease.h": "ab14679a5faae84ef47d1ca37e46b3171da45252d12310e0b4458228be8334be"
    },
    "why": "Listed (#2293): sources under sdk/octatrack/modules/cx-osc/. Subscribes to FM take hooks 69-90; submitter reports successful on-unit coexistence with synth.",
    "subscribe": [
@@ -1261,6 +1265,26 @@
      "order": 45,
      "replaces": "pg_resolve"
     }
+   ],
+   "price": {
+    "voice": 0,
+    "engine": 0,
+    "kind": "executed",
+    "inEngine": true,
+    "source": "sdk/machines/octatrack/module-adapters/cx_dsp_price.json"
+   },
+   "controller": "cx_dsp_source",
+   "lease": {
+    "feature": 64,
+    "functions": [
+     "cx_dsp_frame",
+     "cx_dsp_end"
+    ],
+    "why": "dsp/send.c's one Begin and one End (machine_lease_policy.py); the engine itself is in the package, so it is no reviewed source here"
+   },
+   "imports": [
+    "modwerk_controller_write_begin",
+    "modwerk_controller_write_end"
    ]
   },
   "amiga": {

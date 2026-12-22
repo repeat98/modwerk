@@ -1,0 +1,20 @@
+{
+ "schema": "modwerk-source-dsp-price-v1",
+ "moduleId": "cx-osc",
+ "version": "0.2.0-experimental",
+ "kind": "executed-instructions",
+ "units": "DSP instructions per sample",
+ "perVoice": 296,
+ "perVoiceBasis": "One CX OSC track at worst: the dearest record a search over every field found, 4,682 instructions a 16-sample block, plus 9 for the chain's calls and 30 for CX OSC's test on the core's three other tracks; rounded up. sdk/octatrack/modules/cx-osc/test_dsp.py measures and pins it.",
+ "perCoreWhileEnabled": 0,
+ "perCoreBasis": "inside perVoice",
+ "replaces": "the stock source stage of its own track",
+ "typical": {
+  "sine": 145,
+  "bothMorphsAndPwm": 232
+ },
+ "limits": [
+  "The DSP56300 interpreter's executed instructions; not chip cycles, physical timing or hardware headroom."
+ ],
+ "hardware": false
+}

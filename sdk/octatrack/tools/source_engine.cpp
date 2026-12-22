@@ -27,7 +27,7 @@ int se_call(void* v, uint32_t pc, uint32_t exit, uint32_t* regs, uint32_t* spent
 	for(int i = 0; i < 8; ++i) { r.r[i].var = regs[i]; r.n[i].var = regs[8 + i]; }
 	for(int i = 0; i < 8; ++i) r.m[i].var = regs[16 + i];
 	const uint32_t back = 0x3f000;
-	r.sp.var = 0;
+	r.sp.var = r.sc.var = 0;  // SC too: it wraps after 254 calls and then ends a DO loop early
 	c.setPC(back + 1);
 	c.jsr(back);
 	c.jsr(pc);

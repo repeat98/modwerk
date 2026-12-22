@@ -64,11 +64,14 @@ def assemble(text, work, org=ORG):
 
 
 class SourceEngine:
-    def __init__(self, text, init):
+    def __init__(self, text, init, tables=()):
+        """`tables`: P words that replace the text's last word, as hook_engines.exit_engine's tables_p."""
         with tempfile.TemporaryDirectory() as work:
             self.words, self.labels, problems = assemble(text, work)
         if problems:
             raise ValueError(problems)
+        if tables:
+            self.words = self.words[:-1] + list(tables)
         self.lib, self.init = _library(), init
         self.h = ctypes.c_void_p(self.lib.se_new())
         for i, w in enumerate(self.words):

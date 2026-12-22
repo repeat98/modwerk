@@ -29,29 +29,27 @@ class DspSites(unittest.TestCase):
         self.assertIn('#define MW_DSP_KEYBUS 8u', header)
 
     def test_each_cores_feature_mask_comes_from_the_ledger(self):
-        # The first four features give the masks the board and the transport once spelled as 15 and 13; Amiga and FM Synth add 16 and 32 to both.
-        self.assertIn('#define MW_DSP_CORE_FEATURES(c) ((c) ? 61u : 63u)', dsp_sites.header(self.reg))
-        # A packaged feature past these lands in its cores' masks: one on both cores, one on core 0 only.
+        # The first four features give the masks the board and the transport once spelled as 15 and 13; Amiga, FM Synth and CX OSC add 16, 32 and 64 to both.
+        self.assertIn('#define MW_DSP_CORE_FEATURES(c) ((c) ? 125u : 127u)', dsp_sites.header(self.reg))
+        # The last free bit lands in its cores' masks, here core 0's only.
         reg = copy.deepcopy(self.reg)
-        reg['features'] += [{'bit': 64, 'name': 'both', 'cores': ['A', 'B'], 'implies': [], 'packaged': True, 'about': 'test'},
-                            {'bit': 128, 'name': 'core-a', 'cores': ['A'], 'implies': [], 'packaged': True, 'about': 'test'}]
-        reg['regions'] += [{'feature': 64, 'space': 'x', 'cores': ['A', 'B'], 'start': '0x7ec4', 'words': '0x8', 'about': 'test'},
-                           {'feature': 128, 'space': 'x', 'cores': ['A'], 'start': '0x7ecc', 'words': '0x8', 'about': 'test'}]
+        reg['features'] += [{'bit': 128, 'name': 'core-a', 'cores': ['A'], 'implies': [], 'packaged': True, 'about': 'test'}]
+        reg['regions'] += [{'feature': 128, 'space': 'x', 'cores': ['A'], 'start': '0x7f00', 'words': '0x8', 'about': 'test'}]
         self.assertIn('#define MW_DSP_CORE_FEATURES(c) ((c) ? 125u : 255u)', dsp_sites.header(reg))
 
     def test_only_packaged_preprocessors_can_omit_the_site_exit(self):
         self.assertIn('#define MW_DSP_RETURN_ONLY 16u', dsp_sites.header(self.reg))  # Amiga
         reg = copy.deepcopy(self.reg)
-        reg['features'].append(dict(bit=64, name='preprocessor', cores=['A', 'B'], implies=[],
+        reg['features'].append(dict(bit=128, name='preprocessor', cores=['A', 'B'], implies=[],
                                     packaged=True, returnOnly=True))
-        reg['sites'][5]['features'].append(64)
-        reg['regions'].append(dict(feature=64, space='x', cores=['A', 'B'], start='0x7ec4', words='0x8', about='test'))
+        reg['sites'][5]['features'].append(128)
+        reg['regions'].append(dict(feature=128, space='x', cores=['A', 'B'], start='0x7f00', words='0x8', about='test'))
         with tempfile.TemporaryDirectory() as d:
             path = pathlib.Path(d) / 'dsp-sites.json'
             path.write_text(json.dumps(reg))
             header = dsp_sites.header(dsp_sites.load(path))
-            self.assertIn('#define MW_DSP_PACKAGED 116u', header)
-            self.assertIn('#define MW_DSP_RETURN_ONLY 80u', header)
+            self.assertIn('#define MW_DSP_PACKAGED 244u', header)
+            self.assertIn('#define MW_DSP_RETURN_ONLY 144u', header)
 
     def test_a_region_over_the_dispatch_tables_is_refused(self):
         home, words = dsp_sites.dispatch_tables()

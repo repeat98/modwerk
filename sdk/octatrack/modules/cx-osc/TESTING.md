@@ -1,3 +1,27 @@
+# CX OSC 0.2.0 experimental
+
+## Oscillators on the DSP, 22 December 2026
+
+Not run on a unit. `test_dsp.py` runs two ColdFire copies of `standalone/poly.s`'s `sy_mono`. One renders. The other sends its record to `dsp/engine.asm` in the DSP56300 interpreter. Notes and knob slews above `sy_mono` are the same code on both sides, so the test writes the state they leave. The runs used a stand-in for Unicorn built on octabam's ot_emu ColdFire core, because Unicorn was not installed. Run it again with Unicorn before release.
+
+| Check | Result |
+| --- | --- |
+| Ten CAR and MOD morph settings, moving gain, index, PWM, MIX and FOLD, cold and warm trigs at any sample, 1,200 frames | within 3 of 65,536 steps |
+| A trig at each of the 16 splits of a sounding frame | within 4 steps, one write lease a frame |
+| Write lease always refused | every sample the ColdFire's, no signed record |
+| Engine placed and lost under a sounding note | the note continues. If it is lost in a frame that a trig splits, the samples before that trig are silent once |
+| 300 damaged records under the signature | end within the frame's budget and write only the engine's words |
+
+| Instructions a frame in `sy_mono`, one track | ColdFire 0.1.0 | ColdFire 0.2.0 | DSP |
+| --- | ---: | ---: | ---: |
+| Sine operators | 1,958 | 286 | 2,316 |
+| Both morphs above the saw, PWM off centre | 4,250 | 286 | 3,701 |
+| Dearest record a search found | | | 4,682 |
+
+These are executed instructions, not time. The package reserves 296 instructions a sample for each CX OSC track. The CPU price stays at 6 % of a frame, 0.1.0's reading, until a unit shows less.
+
+# CX OSC 0.1.0 experimental
+
 Version `0.1.0-experimental`, Octatrack MKII RAM-boot dev twin of base `0.8.2` (`46c30886a7e8f3f6`).
 
 ### Agent test on the unit, 2026-11-27

@@ -538,6 +538,7 @@ static int store(unsigned which)
  * dropped, since it may hold one of them. */
 static const uint32_t base_bound[] = {
     0xe8c3e4fau, /* synth */
+    0x117bbb1au, /* cx-osc */
     0xd0711972u, /* amiga */
     0x95cff696u, /* sidechain-compressor */
     0xcaf158b5u, /* output-matrix */
