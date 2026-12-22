@@ -1,0 +1,146 @@
+// Transfer a complete ColdFire record, high half then low half.
+// X:$5000..$50ff hold four voices in this isolated interpreter.
+using namespace dsp56k;
+struct Receiver {
+    DefaultMemoryValidator validator;
+    Memory mem{validator,0x080000,0x800000,0x200000};
+    Peripherals56362 px;
+    Peripherals56367 py;
+    DSP core{mem,&px,&py};
+    void set(u32 at,u32 v) {mem.set(MemArea_X,at,v&0xffffff);}
+    u32 get(u32 at){return mem.get(MemArea_X,at);}
+    void pair(u32 at,u32 v){set(at,v>>16);set(at+1,v&65535);}
+    explicit Receiver(const char* code) {
+        auto bin=readfile(code);
+        for(unsigned i=0;i<bin.size();i+=3)core.memWriteP(0x2000+i/3,bin[i]|bin[i+1]<<8|bin[i+2]<<16);
+        for(unsigned k=0;k<128;k++)set(0x5300+k,1048576/(16+k));
+        for(unsigned k=0;k<13;k++) {
+            set(0x5400+k,k==12?65535:(65535<<(12-k))&65535);
+            set(0x5420+k,k==12?0:(1<<(11-k))-1);
+        }
+        for(unsigned k=2;k<=16;k++)set(0x5500+k,8388608/k);
+    }
+    static constexpr u32 record=0x4000;
+    void reset() {
+        for(u32 at=0x5000;at<0x5100;at++)set(at,0);
+        for(unsigned t=0;t<4;t++)set(0x5000+64*t,65536);
+    }
+    u32 run(Packet& first, Packet& last, u32 track) {
+        const auto& block=last.record;
+        set(0x209,record); set(0x418,(track&3)*32);
+        set(record-1,0xbadeaf); set(record+168,0xc0ffee);
+        for(unsigned i=0;i<block.size();++i) pair(record+i*2,block[i]);
+        std::array<u32,256> state;
+        for(unsigned i=0;i<state.size();++i) state[i]=get(0x5000+i);
+        auto& r=core.regs();
+        for(int i=0;i<8;i++){
+            r.m[i].var=0xffffff;
+            r.r[i].var=0x1234+i;
+            r.n[i].var=0x4321+i;
+        }
+        // The interpreter stores the 56-bit accumulator left-aligned.
+        r.a.var=0x00123456abcdef00ULL;
+        r.x.var=0x123456765432;
+        r.y.var=0x234567654321;
+        core.setPC(0x3f000);core.jsr(0x2000);
+        auto t=core.getInstructionCounter();
+        for(unsigned i=0;core.getPC().toWord()!=0x3f000;i++) {
+            check(i<100000,"DSP runaway");
+            core.execInterpreter();
+        }
+        check(r.a.var==0x00123456abcdef00ULL && (r.x.var>>24)==0x123456 && r.y.var==0x234567654321,"source register clobber");
+        for(unsigned i=0;i<8;i++){
+            check(r.m[i].var==0xffffff && r.n[i].var==0x4321+i,"address mode clobber");
+            if(i!=4)check(r.r[i].var==0x1234+i,"address register clobber");
+        }
+        check(get(record-1)==0xbadeaf && get(record+168)==0xc0ffee,"DSP overran record");
+        bool tagged=(block[1]>>24)==0x4d || (block[1]>>24)==0x4e;
+        for(unsigned i=0;i<state.size();++i)
+            if(!tagged || i/64!=(track&3))check(state[i]==get(0x5000+i),"other voice changed");
+        auto word=[&](u32 i){return (get(record+2*i)<<16)|(get(record+2*i+1)&65535);};
+        std::array<bool,84> pcm{};
+        for(Packet* p:{&first,&last})for(unsigned j=0;j<2*p->count;++j) {
+            unsigned i=p->offset+4+j;
+            check(i<76,"outside source payload");
+            p->audio[j]=word(i);
+            pcm[i]=true;
+        }
+        for(unsigned i=0;i<84;i++) {
+            u32 expected=(i==1 && tagged)?block[i]&65535:block[i];
+            if(!pcm[i] || !tagged)check(word(i)==expected,"non-audio word changed");
+        }
+        return core.getInstructionCounter()-t;
+    }
+    void foreign_records() {
+        Packet blank,other;
+        for(u32 ring:{0u,0x909u,0x1234u,0x4effu,0x4e01u,0x4d00u}){
+            other.record.fill(0x87abf101);
+            other.record[1]=(ring<<16)|17;
+            if(ring==0x4d00u) {other.record[0]=255;other.record[77]=0;}
+            run(blank,other,2);
+        }
+    }
+};
+static std::vector<Packet> simulate(char** args,Case c,int frames) {
+    auto cpu=std::make_unique<Cpu>(args,c);
+    return cpu->run(frames);
+}
+int main(int argc,char** argv){
+    check(argc==11,"two images with symbols, DSP blob and block count");
+    int frames=std::atoi(argv[10]);
+    auto dsp=std::make_unique<Receiver>(argv[9]);
+    dsp->reset();
+    dsp->foreign_records();
+    std::vector<Case> tests={
+        {"neutral",0,126,64,64,12},{"default"},{"sync",0,115},
+        {"octave",12},{"slow",0,126,32},{"srr",0,126,64,64,4,16},
+        {"led",0,126,64,64,4,0,1},{"octaveBoth",12,126,64,64,4,16,1},
+        {"dense",12,126,32,0,4,6,1},{"reverse",12,115,32,8,7,0,0,3,2,1},
+        {"mono",0,115,32,0,3,127,1,2,1},{"full24",0,126,64,64,12,17,0,3,2},
+        {"moves16",0,126,64,64,4,0,0,2,2,0,1},{"moves24",0,126,64,64,4,0,0,3,2,0,1},
+        {"movesMono",0,126,64,64,4,0,0,3,1,0,1},
+        {"drums",0,126,64,64,4,0,0,3,2,0,0,3,1},
+        {"stretchBeat",0,126,39,35,4,6,1,3,2,0,0,3,1},
+        {"crushBeat",0,126,64,30,7,30,1,3,2,0,0,3,1},
+        {"cleanBeat",0,126,64,64,12,16,0,3,2,0,0,3,1},
+        {"minSRR",12,126,32,0,4,1,1},
+        {"off",0,126,64,64,4,0,0,2,2,0,0,0},
+        {"threeSegments",12,126,32,8,7,0,0,2,2,0,0,3,0,8},
+        {"twoSegments",0,126,64,64,4,0,0,2,2,0,0,3,0,4,1},
+        {"track8",0,126,64,64,4,0,0,2,2,0,0,3,0,0,1},
+        {"modeSweep",0,126,64,64,4,0,0,3,2,0,2,3,0,0,1},
+        {"monoLed",0,126,64,64,4,0,1,2,1},
+        {"pch",7,126,50,12,5,0,1,3,2,0,0,2}};
+    puts("[");bool comma=false;
+    for(Case c:tests){
+        auto old=simulate(argv+1,c,frames);
+        auto trial=simulate(argv+5,c,frames);
+        dsp->reset();
+        unsigned long long dspCost=0;
+        u32 peakDsp=0;
+        for(unsigned i=0;i<trial.size();i+=2) {
+            u32 cost=dsp->run(trial[i],trial[i+1],c.alt?7:0);
+            dspCost+=cost; peakDsp=std::max(peakDsp,cost);
+        }
+        double squared=0,maxerr=0;
+        unsigned long long o=0,n=0,lo=0,ln=0;
+        u32 peakO=0,peakN=0,mis=0,samples=0;
+        for(unsigned i=0;i<old.size();i++) {
+            Packet& a=old[i];Packet& b=trial[i];
+            check(a.count==b.count && a.reader==b.reader,"reader divergence");
+            check(a.first==b.first && a.starts==b.starts,"start divergence");
+            samples+=b.count;
+            for(u32 k=0;k<2*b.count;k++) {
+                double diff=(double(i32(a.audio[k]))-double(i32(b.audio[k])))/2147483648.;
+                squared+=diff*diff; maxerr=std::max(maxerr,std::abs(diff));
+                mis+=a.audio[k]!=b.audio[k];
+            }
+            if(i%2){peakO=std::max(peakO,a.cost+old[i-1].cost);peakN=std::max(peakN,b.cost+trial[i-1].cost);}
+            o+=a.cost;n+=b.cost;lo+=a.lineCount;ln+=b.lineCount;
+        }
+        auto mean=[frames](auto v){return (v+frames/2)/frames;};
+        printf("%s{\"case\":\"%s\",\"current\":%llu,\"candidate\":%llu,\"peak_current\":%u,\"peak_candidate\":%u,\"lines_current\":%llu,\"lines_candidate\":%llu,\"source_frames\":%u,\"mismatch\":%u,\"starts\":%u,\"dsp\":%llu,\"peak_dsp\":%u,\"rms_error\":%.10g,\"peak_error\":%.10g}\n",comma?",":"",c.name,mean(o),mean(n),peakO,peakN,mean(lo),mean(ln),samples,mis,old.back().starts,mean(dspCost),peakDsp,std::sqrt(squared/std::max(1u,2*samples)),maxerr);
+        fflush(stdout);comma=true;
+    }
+    puts("]");
+}
