@@ -582,7 +582,10 @@ def flash(link, path, label, reboot_s=90, ram=False):
     if not done:
         sys.exit('The unit never said the upload was complete; not confirming (nothing erased).')
     print('sent in %.1f s; confirming with YES%s' % (time.time() - t0, ' for a RAM boot' if ram else ''))
-    time.sleep(0.5)
+    # The unit is not done with the upload when it answers the last block. With a busy set running (54 to 70 % audio
+    # load, stopped) a YES half a second later was seen at the base's person check a second time, 18 UI ticks on,
+    # and that cancelled the RAM boot: 5 of 5 on a MKII at 0.5 s, 3 of 3 booted at 4 s. RYTM_YES_WAIT sets the seconds.
+    time.sleep(float(os.environ.get('RYTM_YES_WAIT', '4')))
     before = link.ident()['ticks']
     if ram:                                         # YES as below; the base resets where stock would flash
         link.ok('ramboot', *args)
