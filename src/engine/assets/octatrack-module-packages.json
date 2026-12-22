@@ -338,7 +338,7 @@
       "bytes": 2652,
       "sha256": "a4641e18b266272a85c832771cf927796e317304bc836e10994641d0435a35c3",
       "path": "octatrack-modules/sidechain-compressor/0.2.2-experimental.mwrm",
-      "requiredBase": "e113e4aaed5f5035904c8b4477c8f8e7563af2c43dda6733f61ec9a82e5287d1"
+      "requiredBase": "54605a1b83a0bcf5799a96e958d01fe38c914c839afa95b02a20dc92acee8820"
     },
     {
       "id": "output-matrix",
@@ -354,7 +354,7 @@
       "bytes": 4870,
       "sha256": "a0bbc035217da4ed67563a77ad6c405e7ad94ecaa08799584c887358dec8437c",
       "path": "octatrack-modules/output-matrix/0.2.0-experimental.mwrm",
-      "requiredBase": "e113e4aaed5f5035904c8b4477c8f8e7563af2c43dda6733f61ec9a82e5287d1"
+      "requiredBase": "54605a1b83a0bcf5799a96e958d01fe38c914c839afa95b02a20dc92acee8820"
     },
     {
       "id": "cc-map",
@@ -370,7 +370,7 @@
       "bytes": 966,
       "sha256": "c7cd39a5f645d69279d3a288c40b8366e6638acdc042cf0fe68dfb9964a68ea2",
       "path": "octatrack-modules/cc-map/0.1.2-experimental.mwrm",
-      "requiredBase": "e113e4aaed5f5035904c8b4477c8f8e7563af2c43dda6733f61ec9a82e5287d1"
+      "requiredBase": "54605a1b83a0bcf5799a96e958d01fe38c914c839afa95b02a20dc92acee8820"
     },
     {
       "id": "quantize-live-rec-toggle",
@@ -448,7 +448,7 @@
       "bytes": 1818,
       "sha256": "70bbd25adb040ad6464fdda368fd91a6d73ac5674276787d167fd7bb9620ac28",
       "path": "octatrack-modules/recorder-loop-fix/0.1.0-experimental.mwrm",
-      "requiredBase": "e113e4aaed5f5035904c8b4477c8f8e7563af2c43dda6733f61ec9a82e5287d1"
+      "requiredBase": "54605a1b83a0bcf5799a96e958d01fe38c914c839afa95b02a20dc92acee8820"
     },
     {
       "id": "analog-bassdrum",
@@ -464,7 +464,7 @@
       "bytes": 26172,
       "sha256": "856281ce5c8ca1af27805bb2656991bd9806d8419149bd8c99052bb9952fac42",
       "path": "octatrack-modules/analog-bassdrum/0.1.7-experimental.mwrm",
-      "requiredBase": "e113e4aaed5f5035904c8b4477c8f8e7563af2c43dda6733f61ec9a82e5287d1",
+      "requiredBase": "54605a1b83a0bcf5799a96e958d01fe38c914c839afa95b02a20dc92acee8820",
       "requires": 0,
       "claims": 1,
       "entries": 1
@@ -1597,7 +1597,7 @@
       "copies": 4,
       "fills": 0,
       "installPresets": true,
-      "requiredBase": "e113e4aaed5f5035904c8b4477c8f8e7563af2c43dda6733f61ec9a82e5287d1"
+      "requiredBase": "54605a1b83a0bcf5799a96e958d01fe38c914c839afa95b02a20dc92acee8820"
     },
     "configurable-0.4.2": {
       "name": "USB Audio",
