@@ -230,9 +230,9 @@ uint8_t core_fx_send_braked;                           /* insert-fx.c sends stoc
 #define CEILING (BLOCK / 100u * 99u)
 #define SEND_BRAKED 16u                                /* in a braked set the sends from this bit, the tracks below */
 static uint32_t recent[8], seen_windows, pending, pending_at, braked_at, refused_need;
-static uint8_t hot, brake_ticks, braked_track, refusal; /* braked_track: a track, or TRACKS + a send. refusal: 0 the
-                                                       * kit's block, 1 the sound chip, 2 a send effect on a track, 3
-                                                       * one already on another send */
+static uint8_t hot, brake_ticks, braked_track, refusal; /* braked_track: a track, or TRACKS + a send. refusal: 0, 6, 7
+                                                       * the kit's block (full_kit), 1 the sound chip, 2 a send
+                                                       * effect on a track, 3 one already on another send */
 static uint8_t was_stopped = 1;
 
 #ifdef MODWERK_FX_PACKAGES
@@ -956,6 +956,20 @@ static void refuse(uint8_t why)
     refusal = why, refused_ticks = 2 * TURN_TICKS, turned_ticks = 0;
 }
 
+/* Why pack turned these choices down: 6 a fifth effect, 7 a ninth record, 0 both. A missing effect counts too. */
+static uint8_t full_kit(const uint8_t *choice, const uint8_t *send)
+{
+    uint32_t kinds = 0;
+    unsigned int records = 0;
+    for (unsigned int s = 0; s < TRACKS + SENDS; ++s) {
+        unsigned int n = s < TRACKS ? choice[s] : send[s - TRACKS];
+        n = n ? (effect(n) ? n : 0) : core_fx_absent[s];
+        if (n) kinds |= 1u << n, records += records_of(s);
+    }
+    for (unsigned int k = 0; k < KIT_EFFECTS; ++k) kinds &= kinds - 1u;   /* what is left is past the four */
+    return !kinds ? 7 : records > KIT_RECORDS ? 0 : 6;
+}
+
 /* YES: the effect under the cursor becomes the track's, with its initial setup values. */
 static void choose(unsigned int track, unsigned int next)
 {
@@ -983,7 +997,7 @@ static void choose(unsigned int track, unsigned int next)
     }
 #endif
     if (!pack(live_kit, choice, core_fx_send, 1)) {   /* the kit's block is full: the track keeps its effect */
-        refuse(0);                                     /* the header says why */
+        refuse(full_kit(choice, core_fx_send));        /* the header says why */
         return;
     }
     const uint32_t braked = braked_now() & ~(1u << track), need = over_line(choice, core_fx_send, braked);
@@ -1040,7 +1054,7 @@ static int choose_send(unsigned int page, unsigned int next)
     }
 #endif
     if (!pack(live_kit, core_fx_choice, send, 1)) {
-        refuse(0);
+        refuse(full_kit(core_fx_choice, send));
         return 0;
     }
     const uint32_t braked = braked_now() & ~(1u << (SEND_BRAKED + page)), need = over_line(core_fx_choice, send, braked);
@@ -1659,6 +1673,10 @@ void core_fx_setup_draw(void *bmp, const uint8_t *ctrl)
     else if (refused_ticks && refusal == 5)
         fw_textf(bmp, FONT_HEADER, 19, 56, TEXT_LEFT, "Play 5s to measure");
 #endif
+    else if (refused_ticks && refusal == 6)
+        fw_textf(bmp, FONT_HEADER, 19, 56, TEXT_LEFT, "Max 4 FX types");
+    else if (refused_ticks && refusal == 7)
+        fw_textf(bmp, FONT_HEADER, 19, 56, TEXT_LEFT, "Max 8 FX slots");
     else if (refused_ticks)
         fw_textf(bmp, FONT_HEADER, 19, 56, TEXT_LEFT, "Max 4 FX, 8 slots");
     else if (turned_ticks && setup_value(choice, turned)) {

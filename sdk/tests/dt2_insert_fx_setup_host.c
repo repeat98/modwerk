@@ -687,15 +687,15 @@ int main(void)
     }
     save();
     choose(6, E_BETA);
-    CHECK(core_fx_choice[6] == 0 && refusal == 0 && refused_ticks);
+    CHECK(core_fx_choice[6] == 0 && refusal == 7 && refused_ticks);
     open = 1, sends = 0;
     draw();
-    CHECK(!strcmp(header(), "Max 4 FX, 8 slots"));
+    CHECK(!strcmp(header(), "Max 8 FX slots"));   // two effects only: the slots are what ran out
     open = 0, refused_ticks = 0;
     // A send's pick past the room is refused the same way.
     for (int k = 0; k < 1; ++k) {
         refused_ticks = 0;
-        CHECK(!choose_send(0, E_BETA) && core_fx_send[0] == 0 && refusal == 0 && refused_ticks);
+        CHECK(!choose_send(0, E_BETA) && core_fx_send[0] == 0 && refusal == 7 && refused_ticks);
     }
     // Four different effects, no fifth: a kit's tags.
     choose(5, 0);
@@ -706,6 +706,23 @@ int main(void)
     CHECK(core_fx_choice[4] == E_DELTA && core_fx_choice[5] == E_ECHO);
     choose(6, E_BIG);
     CHECK(core_fx_choice[6] == 0 && refusal == 0);
+    open = 1, sends = 0;
+    draw();
+    CHECK(!strcmp(header(), "Max 4 FX, 8 slots"));   // a fifth effect and a ninth slot: both ran out
+    // Two slots free: only the fifth effect is one too many, on a track and on a send.
+    choose(2, 0);
+    choose(3, 0);
+    choose(6, E_BIG);
+    CHECK(core_fx_choice[6] == 0 && refusal == 6);
+    draw();
+    CHECK(!strcmp(header(), "Max 4 FX types"));
+    CHECK(!choose_send(0, E_BIG) && core_fx_send[0] == 0 && refusal == 6);
+    // One slot free: a send needs two, a track still fits.
+    choose(2, E_ALPHA);
+    CHECK(core_fx_choice[2] == E_ALPHA && !choose_send(0, E_BETA) && refusal == 7);
+    choose(3, E_BETA);
+    CHECK(core_fx_choice[3] == E_BETA);
+    open = 0, refused_ticks = 0;
     // Round trip: every value back as it was, through the seven-bit packing.
     uint8_t setup_was[TRACKS][SETUP_VALUES], send_was[SENDS][12], choice_was[TRACKS], send_choice_was[SENDS];
     memcpy(setup_was, core_fx_setup, sizeof setup_was), memcpy(send_was, core_fx_send_values, sizeof send_was);
