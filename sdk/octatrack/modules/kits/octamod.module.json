@@ -21,13 +21,13 @@
     "summary": "255 Kits per project instead of four Parts per bank: each pattern plays its own Kit, saved and loaded by name.",
     "overview": "A Kit is a saved Part with a name: machines, samples by slot, effects, track and MIDI settings, LFOs and the 16 scenes. Kits keeps 255 of them per project and lets each pattern play its own, so patterns are no longer tied to their bank's four Parts. Press PART to load a Kit into the current pattern, FUNC+PART to save, reload or rename the pattern's Kit. Behind the scenes each pattern's Kit is copied into a free Part slot of its bank before the pattern plays, through the stock Part engine.",
     "highlights": [
-      "LOAD KIT and SAVE KIT lists with the Kits' names, UNDO KIT, and seven-character names.",
+      "A Kit list with the Kits' names, UNDO KIT for each pattern, and seven-character names.",
       "Each pattern plays its Kit; copying and pasting a pattern carries its Kit.",
       "Copy, paste and clear Kits in the list; FUNC+CUE reloads the pattern's Kit as saved.",
       "Projects without Kits are migrated: each stock Part becomes a Kit and its patterns keep playing it."
     ],
     "usage": [
-      "Press PART (MKI: FUNC+MIDI): LOAD KIT lists UNDO KIT and the 255 Kits. Choose one with YES: the current pattern plays it now.",
+      "Press PART (MKI: FUNC+MIDI): the list shows the 255 Kits. Choose one with YES: the current pattern plays it now.",
       "Press FUNC+PART and YES on SAVE KIT (MKI: FUNC+MIDI, then FUNC+BANK). Choose a Kit with YES, name it and confirm: the current Part is saved into it and the pattern plays it.",
       "The status line shows the current pattern's Kit as NNN name."
     ]

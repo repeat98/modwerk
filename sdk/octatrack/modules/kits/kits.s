@@ -159,7 +159,7 @@
         .set    PROJ_OPEN,  0x400255ec      | () -> nonzero with a project on the card
         .set    CARD_QUEUE, 0x460d17ce      | the card task's job queue
         .set    QUEUE_POST, 0x40000c3c      | (queue, record)
-        .set    LROWS,      NUSE+1         | LOAD KIT: UNDO KIT, the Kits
+        .set    LROWS,      NUSE           | the Kit list: the 255 Kits
         .set    CLIPBUF,    0x460c8122      | stock's clipboard
         .set    UNDOBUF,    0x460bf218      | stock's undo buffer
         .set    M_ROW,      0x460e5e40      | long: the open list's cursor
@@ -307,6 +307,7 @@ kits_st_newproj:
         bsr.w   kinit
         bsr.w   lib_empty
         bsr.w   log_clear
+        bsr.w   undo_none
         bsr.w   card_same
         clrl    WPROJ                   | no kits.work holds it yet
         moveq   #1,%d0
@@ -507,30 +508,88 @@ kits_notice:
 
 | ot_part_menu's ask (abi 2) includes KITS in place of PART only once
 | the project is ready.
+| UNDO KIT, the last row, is left out while the pattern has none.
 kits_pm_ask:
+        moveq   #5,%d0
+        movel   %d0,kits_part_menu+8
         moveq   #2,%d0                  | MODWERK_PART_MENU_LEAVE_ROW
         tstl    READY
         beq.s   1f
-        moveq   #1,%d0                  | MODWERK_PART_MENU_LEAVE_PART
+        bsr.w   undo_kit
+        tstl    %d0
+        bmi.s   2f
+        moveq   #6,%d0
+        movel   %d0,kits_part_menu+8
+2:      moveq   #1,%d0                  | MODWERK_PART_MENU_LEAVE_PART
 1:      rts
 
 | ot_part_menu's choose (action): SAVE KIT, SAVE AS NEW, DUPLICATE KIT,
-| RELOAD KIT, RENAME KIT, after the base has closed stock's popup. C
+| RELOAD KIT, RENAME KIT, UNDO KIT, after the base has closed stock's popup. C
 | convention: what it calls keeps d2-d7/a2-a6.
 kits_pm_choose:
         tstl    READY
         bne.s   1f
         bra.w   kits_notice
 1:      movel   %sp@(4),%d0
-        beq.s   pm_save
+        beq.w   pm_save
         subql   #1,%d0
         beq.w   pm_savenew
         subql   #1,%d0
         beq.w   pm_dup
         subql   #1,%d0
-        beq.s   pm_reload
+        beq.w   pm_reload
         subql   #1,%d0
-        beq.s   pm_rename
+        beq.w   pm_rename
+        subql   #1,%d0
+        beq.s   pm_undo
+        rts
+
+| UNDO KIT: the pattern plays the Kit it had before its last load; again,
+| the one it undid.
+pm_undo:
+        bsr.s   undo_kit
+        tstl    %d0
+        bmi.s   1f
+        bsr.w   kits_load_current
+        lea     T_LOADED,%a0
+        bra.w   toast
+1:      lea     T_NOUNDO,%a0
+        bra.w   toast
+
+| undo_kit -> d0 = the Kit the current pattern had before its last load,
+| -1 for none or a cleared one. Clobbers d1/a0/a1.
+undo_kit:
+        moveq   #0,%d0
+        moveb   CUR_BANK,%d0
+        lsll    #4,%d0
+        moveq   #0,%d1
+        moveb   CUR_PTN,%d1
+        andil   #15,%d1
+        addl    %d1,%d0
+        lea     UNDOK,%a0
+        moveq   #0,%d1
+        moveb   %a0@(0,%d0:l),%d1
+        cmpil   #NUSE,%d1
+        bcc.s   1f
+        movel   %d1,%sp@-
+        movel   %d1,%d0
+        bsr.w   is_valid
+        movel   %sp@+,%d1
+        tstl    %d0
+        beq.s   1f
+        movel   %d1,%d0
+        rts
+1:      moveq   #-1,%d0
+        rts
+
+| undo_none: no pattern has a Kit to go back to. Clobbers d0/d1/a0.
+undo_none:
+        lea     UNDOK,%a0
+        moveq   #-1,%d1
+        moveq   #64,%d0
+1:      movel   %d1,%a0@+
+        subql   #1,%d0
+        bne.s   1b
         rts
 
 | SAVE KIT: the current Part into the Kit its slot holds, at once, as stock's
@@ -920,8 +979,8 @@ map_apply:
 2:      addql   #1,%a0
         subql   #1,%d0
         bne.s   1b
-        lea     UNDOKIT,%a0
-        moveq   #1,%d0
+        lea     UNDOK,%a0
+        movel   #256,%d0
         bsr.s   map_bytes
         lea     KCLIP,%a0
         bsr.s   map_long
@@ -966,7 +1025,7 @@ list_move:
         movel   %d0,%d3
         bsr.w   list_kit
         movel   %d0,%d2
-        bmi.s   9f                      | UNDO KIT, or no list
+        bmi.s   9f                      | no list
         movel   %d2,%d1
         addl    %d3,%d1
         bmi.s   9f                      | Kit 001 up: nothing
@@ -976,7 +1035,6 @@ list_move:
         movel   %d2,%d0
         bsr.w   kit_swap
         movel   %d3,%d0                 | the cursor on the Kit it moved
-        addql   #1,%d0                  | (row 0 is UNDO KIT)
         movel   %d0,MSEL
         movel   %d0,%sp@-
         pea     M_STATE
@@ -1188,22 +1246,14 @@ list_kit:
         movel   MOWN,%d1
         beq.s   9f
         movel   M_ROW,%d0
-        subql   #1,%d1
-        bne.s   1f
-        subql   #1,%d0                  | LOAD KIT: row 0 is UNDO KIT
-1:      cmpil   #NUSE,%d0
+        cmpil   #NUSE,%d0
         bcs.s   9f
         moveq   #-2,%d0
 9:      rts
 
 | relist: the open list's rows again, drawn.
 relist:
-        moveq   #0,%d0
-        movel   MOWN,%d1
-        subql   #1,%d1
-        bne.s   1f
-        moveq   #1,%d0
-1:      bsr.w   labels
+        bsr.w   labels
         jsr     M_REDRAW
         moveq   #1,%d0
         movel   %d0,0x46c7c72c
@@ -1415,8 +1465,8 @@ redraw:
         rts
 
 | menu_follow: d0 = bank, d1 = the pattern just requested. With a KITS list
-| open, its cursor goes to that pattern's Kit (LOAD KIT: one row down for
-| UNDO KIT; SAVE KIT with no Kit: the first empty one). Keeps d2-d7/a2-a6.
+| open, its cursor goes to that pattern's Kit (none: the first row). Keeps
+| d2-d7/a2-a6.
 menu_follow:
         tstl    READY
         beq.w   9f
@@ -1436,26 +1486,9 @@ menu_follow:
         KLEA    O_ASSIGN,%a0
         moveq   #0,%d2
         moveb   %a0@(0,%d0:l),%d2       | d2 = the requested pattern's Kit
-        movel   MOWN,%d3
         cmpil   #NUSE,%d2
-        bcs.s   1f
-        cmpil   #2,%d3                  | none: SAVE -> the first empty Kit, LOAD -> 0
-        bne.s   4f
+        bcs.s   5f
         moveq   #0,%d2
-2:      movel   %d2,%d0
-        bsr.w   is_valid
-        tstl    %d0
-        beq.s   5f
-        addql   #1,%d2
-        cmpil   #NUSE,%d2
-        bne.s   2b
-        moveq   #0,%d2
-        bra.s   5f
-4:      moveq   #0,%d2
-        bra.s   5f
-1:      cmpil   #1,%d3                  | LOAD KIT: row 0 is UNDO KIT
-        bne.s   5f
-        addql   #1,%d2
 5:      movel   %d2,MSEL
         movel   %d2,%sp@-
         pea     M_STATE
@@ -1706,7 +1739,7 @@ kits_pstore_ptn:
         lea     %sp@(-16),%sp
         movem.l %d0-%d2/%a0,%sp@
         tstl    READY
-        beq.s   9f
+        beq.w   9f
         movel   %sp@(16+8),%d1
         andil   #15,%d1
         movel   %sp@(16+4),%d2
@@ -1736,7 +1769,13 @@ kits_pstore_ptn:
         bsr.w   assign_at
         movel   AUNDO,%d0
         moveb   %d0,%a0@
-8:      moveq   #1,%d0
+8:      movel   %a0,%d0                 | another pattern now: no undo of its loads
+        KLEA    O_ASSIGN,%a0
+        subl    %a0,%d0
+        lea     UNDOK,%a0
+        moveq   #-1,%d1
+        moveb   %d1,%a0@(0,%d0:l)
+        moveq   #1,%d0
         movel   %d0,KDIRTY
         bsr.w   cs1_save
 9:      movem.l %sp@,%d0-%d2/%a0
@@ -2963,8 +3002,13 @@ kits_load_current:
         addl    %d7,%d1
         KLEA    O_RESID,%a1
         moveb   %a1@(0,%d1:l),%d1
-1:      moveb   %d1,UNDOKIT
-        moveb   %d5,%a0@(0,%d0:l)       | ASSIGN
+1:      moveb   %d5,%a0@(0,%d0:l)       | ASSIGN
+        andil   #0xff,%d1
+        cmpl    %d5,%d1                 | the same Kit again (RELOAD KIT): the undo stays
+        beq.s   2f
+        lea     UNDOK,%a0
+        moveb   %d1,%a0@(0,%d0:l)
+2:
         moveq   #1,%d0                  | the Kit as the slot's saved Part; the
         movel   %d0,LI_SAVEDONLY        | stock reload makes it the working one
         movel   %d5,%d0                 | (machine transitions from the Part
@@ -3068,7 +3112,7 @@ kits_save_current:
 
 | ============================================================ the menus ====
 
-| load_menu: UNDO KIT, then the 255 Kits; the cursor on the current Part's.
+| load_menu: the 255 Kits; the cursor on the current Part's.
 load_menu:
         tstl    T_OBJ
         bne.w   m_out
@@ -3077,13 +3121,11 @@ load_menu:
         jmp     M_CLOSE                 | PART again closes it
 1:      lea     %sp@(-44),%sp
         movem.l %d2-%d7/%a2-%a6,%sp@
-        moveq   #1,%d0
-        bsr.w   labels                  | the rows, row 0 UNDO KIT
+        bsr.w   labels
         lea     load_yes,%a0
         bsr.w   callbacks
         bsr.w   cur_kit
-        addql   #1,%d0
-        cmpil   #NUSE+1,%d0
+        cmpil   #NUSE,%d0
         bcs.s   2f
         moveq   #0,%d0
 2:      movel   %d0,MSEL
@@ -3115,22 +3157,10 @@ cur_kit:
         movel   %d1,%d0
         rts
 
-| the LOAD KIT row's YES: row 0 = UNDO KIT, then the Kits
+| a Kit row's YES
 load_yes:
         movel   MSEL,%d0
-        tstl    %d0
-        bne.s   1f
-        moveq   #0,%d0
-        moveb   UNDOKIT,%d0
-        cmpil   #0xff,%d0
-        bne.s   2f
-        pea     0x30
-        pea     T_NOUNDO
-        jsr     NOTIFY
-        addql   #8,%sp
-        rts
-1:      subql   #1,%d0
-2:      movel   %d0,%sp@-
+        movel   %d0,%sp@-
         bsr.w   is_valid
         tstl    %d0
         bne.s   3f
@@ -3161,12 +3191,11 @@ save_named:
         addql   #8,%sp
 1:      rts
 
-| labels: d0 = 1 for the LOAD list (row 0 UNDO KIT). Rows "NNN name",
+| labels: the list's rows "NNN name",
 | "*" after a Kit no pattern plays, "NNN ---" for an empty Kit.
 labels:
         lea     %sp@(-28),%sp
         movem.l %d2-%d5/%a2-%a4,%sp@
-        movel   %d0,%d5
         lea     REFD,%a0                | which Kits an assignment names
         moveq   #7,%d1
 1:      clrl    %a0@+
@@ -3187,11 +3216,7 @@ labels:
         bpl.s   2b
         lea     LBTAB,%a3
         lea     LBUF,%a4
-        tstl    %d5
-        beq.s   4f
-        lea     T_UNDO,%a0
-        movel   %a0,%a3@+
-4:      moveq   #0,%d2
+        moveq   #0,%d2
 5:      movel   %a4,%a3@+
         movel   %d2,%d0
         bsr.w   is_valid
@@ -3583,6 +3608,7 @@ read_project:
         clrl    NOWRITE
         clrl    KDIRTY
         bsr.w   log_clear
+        bsr.w   undo_none
         bsr.w   read_kits
         tstl    %d0
         bne.s   2f
@@ -4974,11 +5000,11 @@ T_DUPED:   .asciz  "KIT DUPLICATED"
 | ot_sample_memory (hook 52, include/modwerk_events.h): abi 1, the pages,
 | at (the base writes the pages' address here), two reserved longs.
 | ot_part_menu (hook 53, include/modwerk_events.h): abi 2, the parent row,
-| five actions, their rows, choose, the icon, ask.
+| five or six actions (kits_pm_ask), their rows, choose, the icon, ask.
 kits_part_menu:
         .long   2, T_KITS, 5, kits_pm_rows, kits_pm_choose, kits_pm_icon, kits_pm_ask
 kits_pm_rows:
-        .long   T_SAVEKIT, T_SAVENEW, T_DUPKIT, T_RELKIT, T_RENKIT
+        .long   T_SAVEKIT, T_SAVENEW, T_DUPKIT, T_RELKIT, T_RENKIT, T_UNDO
 | A chest of drawers, drawn for Kits: 9 rows, bit 18 the leftmost of 19.
 kits_pm_icon:
         .long   0x00000, 0x07ff0, 0x04010, 0x04710, 0x07ff0, 0x04010, 0x04710, 0x07ff0, 0x00000
@@ -5009,7 +5035,7 @@ LM_MODE:   .long   0
 JUSTLOADED: .long  0               | a LOAD PROJECT's banks are what RESID says
 LI_SAVEDONLY: .long 0
 MSEL:      .long   0
-MOWN:      .long   0               | 1 LOAD KIT, 2 SAVE KIT list opened last
+MOWN:      .long   0               | 1: a Kit list was opened
 KCLIP:     .long   -1              | the Kit FUNC+REC copied in a list (its index)
 KCLIP_SET: .long   0               | 1: KCLIPREC holds a snapshot
 KUNDO_OP:  .long   0               | 1 paste, 2 clear: what KUNDOREC undoes
@@ -5049,7 +5075,6 @@ CNT_LOG:   .long   0               | logs written
 LCRC:      .long   0
 kits_job:  .byte   15, 0, 0, 0     | stock's job 15 with no arrangement and no callback
         .space  28
-UNDOKIT:   .byte   0xff
 NAMEBUF:   .space  9
         .align  4
 
@@ -5076,6 +5101,7 @@ V3HAVE: .space  32
 V3K256: .space  32                      | patterns her manifest gives Kit 256
 CARD:   .space  256                     | a Kit -> its number on the card
 CARD2:  .space  256
+UNDOK:  .space  256                     | per pattern: the Kit before its last load, 0xff none (undo_none)
 LBITS:  .space  40                      | records changed since kits.work: 256 Kits, 64 pool entries
 JHDR:   .space  JHDR_LEN
 JTAB:   .space  JTAB_LEN

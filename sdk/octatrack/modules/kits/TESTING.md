@@ -29,7 +29,13 @@ Kit (name and record CRC) of all 256 patterns and 64 Part slots.
 | SAVE, move, write, RELOAD PROJECT, power off | Pass. The saved library, before and after the power-off |
 | SAVE TO NEW with no other change, power off | Pass. The library is in the new folder (stock's FILE NOT FOUND there is the test card's missing samples: the same without Kits) |
 
-**Not tested:** any unit, so also the time a write takes there; a write while a Kit is being changed; a full card;
+**UNDO KIT in Part Edit**, package SHA-256 prefix `1e26e91b`, the same setup: the list starts at Kit 001 with no UNDO
+KIT row; Part Edit shows five rows before a load and UNDO KIT as the sixth after one; UNDO KIT brought back the pattern's
+Kit, also after a move had changed the numbers, and was offered again as a redo; a pattern with no load showed five rows,
+and going back showed six. On this build the move cases with a power-off (before, after and inside the write) passed
+again; the other rows of the table ran on `7fb44290`.
+
+**Not tested:** UNDO KIT after RELOAD PROJECT or a pattern paste; any unit, so also the time a write takes there; a write while a Kit is being changed; a full card;
 set-aside edits in a log; the startup notices with this build; NO EMPTY KIT.
 
 ## Kits 0.1.3-experimental, earlier builds, 15 and 20 December 2026
