@@ -24929,7 +24929,7 @@
       "id": "defrost",
       "key": "DEFROST",
       "name": "Defrost",
-      "version": "0.1.0-experimental",
+      "version": "0.2.0-experimental",
       "category": "playback",
       "access": {
         "location": "No page: it acts on STOP and on a Part change.",
@@ -24952,11 +24952,11 @@
         "label": "DEFROST",
         "family": "Fixes",
         "summary": "A frozen Echo Freeze Delay dies away on STOP instead of looping on.",
-        "overview": "On STOP, a DELAY on FX2 that would loop forever (LOCK on, or FB 127) gets FB 60 for 20 s or until PLAY, so it plays out like a normal echo tail. On a Part change, where stock breaks the echo off anyway, it ends after one clean repeat. Nothing is saved; the track's own feedback comes back by itself.",
+        "overview": "On STOP, a DELAY on FX2 that would loop forever (LOCK on, or FB 127) gets FB 60 for 20 s or until PLAY, so it plays out like a normal echo tail. On a Part change that keeps DELAY on the track it fades the same way, also on a track without a trig or muted in the arrangement. Nothing is saved; the track's own feedback comes back by itself.",
         "highlights": [
           "STOP ends a frozen echo like a normal tail",
           "PLAY brings the track's own feedback back",
-          "A Part change ends the echo in one clean repeat",
+          "A Part change fades the echo out too, even on a muted track",
           "No page, no setting, no key taken"
         ],
         "usage": [
@@ -24971,15 +24971,15 @@
         "conflicts": [],
         "uiClaims": [],
         "limitations": [
-          "A Part change cannot fade like STOP: stock breaks the echo off; Defrost makes it one clean repeat.",
+          "A Part change to another effect cannot fade: the DELAY is gone, and its echo with it.",
           "Removed during a hold (up to 20 s), the low FB stays on the track until FB is turned or a locked trig sets it."
         ]
       },
       "resources": {
-        "recorded": "2026-12-02",
+        "recorded": "2026-12-22",
         "storage": {
           "label": "ColdFire code",
-          "display": "912 bytes",
+          "display": "1180 bytes",
           "value": null,
           "unit": "see display",
           "method": "static",
@@ -24987,8 +24987,8 @@
           "source": "TESTING.md"
         },
         "processing": {
-          "label": "ColdFire worst tick",
-          "display": "30000 cycles/event",
+          "label": "ColdFire worst event",
+          "display": "40000 cycles/event",
           "value": null,
           "unit": "see display",
           "method": "static",
@@ -25021,16 +25021,16 @@
           "unit": "percent-of-frame",
           "measure": "frame-interrupt",
           "tool": "npm run device:price -- --write",
-          "date": "2026-12-02",
-          "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); base development twin 46c30886 of base 0.8.2, MKI, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 56.3 % before, 56.3 % installed and used nowhere; CPU meter 65.2 % before, 65.2 % at rest.",
+          "date": "2026-12-22",
+          "conditions": "E01 (trigs on eight tracks), Part 1, playing; base development twin d324c269 of base 0.8.10, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 56.1 % before, 56 % installed and used nowhere; CPU meter 65.7 % before, 65.8 % at rest.",
           "source": "evidence/cpu-price.json"
         }
       },
       "tests": {
         "report": "TESTING.md",
-        "summary": "Host gate (verify.py, 35 checks). On the developer's MKI (OS 1.40C) over USB: the STOP tail, PLAY and Part changes heard over many trials on base 0.8.2 (twin and flashed). Release run, 2 December 2026: npm run test:procedure on package 76244f07, steps 1-10 passed on the development twin 46c30886 of base 0.8.2; a 20-cycle PLAY/STOP/Part-change stress run with no fault; a Part change to LOFI read and heard: nothing written once LOFI took FX2. The developer's own stage (package 50e1e0b4) reported working.",
+        "summary": "Host gate (verify.py, 52 checks). On the developer's MKII (OS 1.40C), package 4228d174, 22 December 2026: npm run test:procedure steps 1-10 passed on the development twin d324c269 of base 0.8.10; the fade after a Part change and after STOP recorded at 65, 120 and 180 BPM on base 0.8.10 with a display fix, no click; a 20-cycle stress run with no fault; kept beside nine other modules and back after a power cycle. The developer heard the final build and confirmed it. 0.1.0 was tested on an MKI with base 0.8.2.",
         "hardwareStatus": "reported",
-        "evidenceRevision": "a0ae80f0d508374a4428df52fac787586d1d0c86",
+        "evidenceRevision": "fe082b23455339e6b62ac037cf73808f66159e70",
         "gates": [
           "modules/defrost/verify.py"
         ],
@@ -25047,23 +25047,23 @@
             "screenshots": [],
             "screenshotStyle": "black-and-white"
           },
-          "moduleVersion": "0.1.0-experimental",
-          "sourceSha256": "490e4eb49cec24ee90ad93dc3b52ac0ecd349ad13b725e7513d2665b2c09ef2c",
-          "imageSha256": "76244f074431f376cffe0bad79097c82f9ea3e91a0430e06b97331d7c009c61a",
+          "moduleVersion": "0.2.0-experimental",
+          "sourceSha256": "056359ec46a30551ec9f13692c6a24698bfcad0d343a99eb097d827173f0470c",
+          "imageSha256": "4228d174dd9a1858258db166e9e8c957f3065fa33759a765caec1d37098be758",
           "cycles": [
             {
               "processor": "coldfire",
-              "worstCase": 30000,
-              "maxConfiguration": 30000,
+              "worstCase": 40000,
+              "maxConfiguration": 40000,
               "maxInstances": 1,
               "budget": 26600000,
               "unit": "cycles/event",
               "method": "static",
               "conditions": {
-                "parameterExtremes": "No parameters. The dearest tick: a Part change with all eight tracks holding a frozen echo; bounded from the generated unit (evidence/performance.json).",
+                "parameterExtremes": "No parameters. The dearest tick: a Part change with all eight tracks holding a frozen echo; an upper bound from the generated unit, not a count in the emulator (evidence/performance.json).",
                 "parameterModulation": "Not applicable: no knobs, locks, LFO destinations or MIDI CCs of its own; a lock or knob on FX2 FB ends its hold on that track.",
-                "modeSwitching": "Pattern mode and arranger mode; 20 PLAY/STOP/Part-change cycles while playing on the unit, no hang.",
-                "maxLoad": "One instance; it runs on the UI task's 60 Hz tick, never in the frame interrupt; at rest 0 % of a frame.",
+                "modeSwitching": "Pattern mode and arranger mode; 20 cycles of PLAY, a Part change and STOP over MIDI on the unit, no hang.",
+                "maxLoad": "One instance; it runs on the UI task's 60 Hz tick, never in the frame interrupt; at rest 0 % of a frame, measured on a pattern with trigs on eight tracks.",
                 "inputConditions": "Not applicable: no audio path of its own; it writes FX2 FB values stock already plays with."
               },
               "report": "evidence/performance.json"
@@ -25072,44 +25072,44 @@
           "memory": {
             "regions": [
               {
-                "name": "ColdFire code and data (one linked unit)",
-                "space": "sdram",
-                "words": 792,
+                "name": "ColdFire code and data of the USB package",
+                "space": "cpu-ram",
+                "words": 1100,
                 "wordBits": 8,
-                "bytes": 792,
+                "bytes": 1100,
                 "scope": "shared"
               },
               {
-                "name": "ColdFire bss (state)",
-                "space": "sdram",
-                "words": 60,
+                "name": "ColdFire bss of the USB package",
+                "space": "cpu-ram",
+                "words": 80,
                 "wordBits": 8,
-                "bytes": 60,
+                "bytes": 80,
                 "scope": "shared"
               }
             ],
             "perInstanceBytes": 0,
-            "sharedBytes": 852,
+            "sharedBytes": 1180,
             "maxInstances": 1,
-            "totalBytes": 852,
-            "conditions": "The USB package 50e1e0b4 as its header shows it: 792 bytes of ColdFire code and data, 60 bytes of bss, one hook. No DSP memory, no files, no stock tables.",
+            "totalBytes": 1180,
+            "conditions": "The USB package 4228d174 as its header shows it: 1,100 bytes of ColdFire code and data, 80 bytes of bss. No DSP memory, no files, no stock tables.",
             "report": "TESTING.md"
           },
           "hardware": {
             "kind": "functional",
             "status": "reported",
-            "model": "MKI",
-            "testedOn": "2026-12-02",
+            "model": "MKII",
+            "testedOn": "2026-12-22",
             "tester": "Andrey-Sidorkin",
-            "sourceRevision": "a0ae80f0d508374a4428df52fac787586d1d0c86",
-            "imageSha256": "76244f074431f376cffe0bad79097c82f9ea3e91a0430e06b97331d7c009c61a",
-            "summary": "On the developer's Octatrack MKI (OS 1.40C), package 76244f07: npm run test:procedure steps 1-10 passed on the development twin 46c30886 of base 0.8.2 (scripted pass, a 120 s soak, cost at rest 0 % of a frame, rolled back, Part put back); 20 PLAY/STOP/Part-change cycles with no fault; a Part change from a frozen DELAY to a Part with LOFI on that track (its trig on step 9): FB 0 while DELAY still ran, then LOFI took FX2 with the values stock gave it and nothing written (read in RAM, heard by the developer). Heard by the developer over many 120 s trials of earlier packages on the twin and the flashed base 0.8.2: a frozen echo dies away after STOP, PLAY freezes it again, a Part change ends it in one repeat; STOP after a Part change, an FB knob, a scene with FB on the crossfader, beside other modules and a Part RELOAD all as expected (package 50e1e0b4, which differs only in what happens once another effect takes FX2).",
+            "sourceRevision": "fe082b23455339e6b62ac037cf73808f66159e70",
+            "imageSha256": "4228d174dd9a1858258db166e9e8c957f3065fa33759a765caec1d37098be758",
+            "summary": "On the developer's Octatrack MKII (OS 1.40C), package 4228d174, 22 December 2026: npm run test:procedure steps 1-10 passed on the development twin d324c269 of base 0.8.10 (emulator rehearsal, scripted pass with 12 Part switches, a 120 s soak, cost at rest 0 % of a frame on a pattern with trigs on eight tracks, rolled back, Part put back). On the flashed base 6627789e (0.8.10 with a display fix), beside nine other modules, MAIN recorded through an audio interface: after a Part change on a muted track the frozen echo falls to silence in about 2 s at 120 BPM and 1 s at 180 BPM, with LOCK on too, and after STOP, without a click; 20 cycles of PLAY, row change and STOP with no fault. Kept beside the nine others, it came back after a power cycle. The developer heard the final build and confirmed it.",
             "limitations": [
-              "Not run: the emulator rehearsal.",
-              "Not tested on an MKII.",
-              "Never kept: project save and reload and a power cycle not tested (nothing is saved by design).",
-              "A bank change ending in one repeat was not heard (the new pattern's trig ended the echo); covered by the host gate.",
-              "MAIN and CUE not recorded over USB."
+              "A Part change in pattern mode was not recorded on the unit with the final build, only in arrangement mode; earlier builds ran it in the emulator.",
+              "Removed or replaced within 20 s of STOP, it can leave FB low until the knob is turned down and back.",
+              "With LOCK on, a trig on step 1 of the new pattern ends the old echo at once: stock does the same without Defrost.",
+              "MIDI control of FX2, scenes on the crossfader, recording and saving a project were not tested with this version.",
+              "MAIN and CUE not recorded over USB; not tested on an MKI with this version."
             ],
             "report": "TESTING.md"
           }

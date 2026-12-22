@@ -1,6 +1,6 @@
 # Defrost testing
 
-Everything below was run on one Octatrack MKI, OS 1.40C, over USB, by the author (Andrey-Sidorkin) listening and an agent reading the unit's RAM. Each package ran as a 120 s trial in RAM, never kept. "Heard" means the author's ears; "read" means a RAM read over the developer link.
+Run over USB on the author's own units, OS 1.40C: 0.2.0 on an MKII, 0.1.0 on an MKI, by the author (Andrey-Sidorkin) listening and an agent reading the unit's RAM. Packages ran as trials in RAM; only `4228d174` was kept. "Heard" means the author's ears; "read" means a RAM read over the developer link.
 
 
 ## 0.2.0-experimental: recorded on an MKII, 22 December 2026
@@ -31,13 +31,14 @@ Package `4228d174` (current code), base `6627789e`, beside the developer's nine 
 | 120 BPM, LOCK on, a trig on step 1 of row 2 | the old echo ends at the trig and the note plays dry; the same without Defrost (1138 → 9 in both), so stock's |
 
 - Stress, 20 cycles of START, row change and STOP at 180 BPM over MIDI: the echo faded to silence in all 20, 0 renders skipped, no new crash record, the set unchanged (evidence/performance.json).
-- Not tested on the unit with this build: the CPU price.
-- The developer, listening to the last passes: "вроде все хорошо" (all seems fine), the length of the fade stays.
+- CPU price on the development twin `d324c269` of base 0.8.10, E01 with trigs on eight tracks playing: at rest frame interrupt -0.1 points, CPU meter +0.1, 0 renders skipped (evidence/cpu-price.json). The procedure's own reading, on the empty E12: 0 and +0.1.
+- `test:procedure` steps 1-10 passed on the MKII, below.
+- The developer, listening to the last passes: "вроде все хорошо" (all seems fine), the length of the fade stays; confirmed again after the procedure, the same day.
 - Emulator, same package: a muted row change fades, and a restart after a double STOP keeps the first row's echo.
 
 ## 0.2.0-experimental: earlier builds in the emulator
 
-22 December 2026, `ot_emu` in lockstep with its DSP, development twin of base 0.8.6 (`355cfdfa`; first noted here as 0.8.10 by mistake), one FLEX kick on T1 with FX2 DELAY at FB 127, 120 BPM; T1's own stem recorded, FB read in the live lane. No hardware evidence: the sound, the cost at rest and `test:procedure` are not tested for this version. Everything below this section is about 0.1.0.
+22 December 2026, `ot_emu` in lockstep with its DSP, development twin of base 0.8.6 (`355cfdfa`; first noted here as 0.8.10 by mistake), one FLEX kick on T1 with FX2 DELAY at FB 127, 120 BPM; T1's own stem recorded, FB read in the live lane. No hardware evidence. The sections below are about 0.1.0 unless they name 0.2.0.
 
 Package `7b7259e2` (the release code):
 
@@ -49,11 +50,11 @@ Package `7b7259e2` (the release code):
 
 Package `e031ded3` (an earlier build without the release at the first trig): STOP tail as in 0.1.0; pattern change DELAY to DELAY without trigs, gone after 2 s; TIME 127, gone after about 15 s, no new loop within the 25 s recorded.
 
-Without Defrost the same muted row rings on at full level. On the MKI with base 0.8.2 stock ended it after about two repeats; whether a unit on a current base does is not known. Not tested: LOCK on, a trig on the first step (host gate only), other tempos.
+Without Defrost the same muted row rings on at full level. On the MKI with base 0.8.2 stock ended it after about two repeats; on the MKII with base 0.8.10 it rings on (above).
 
 ## Host gate
 
-`python3 -B verify.py`: 35 checks pass (STOP, the 0.3 s ramp, PLAY, the 20 s and 4 s holds, Part and bank changes, a Part change to another effect (nothing written once it takes FX2), a taken FB, garbage state, the generated unit).
+`python3 -B verify.py`: 52 checks pass with 0.2.0 (35 with 0.1.0: STOP, the 0.3 s ramp, PLAY, the 20 s and 4 s holds, Part and bank changes, a Part change to another effect (nothing written once it takes FX2), a taken FB, garbage state, the generated unit).
 
 ## On the unit
 
@@ -80,7 +81,42 @@ Builds: development twin of base 0.8.2 (`46c30886`, booted to RAM) and the flash
 ## Performance
 
 `npm run device:price -- --write` on the development twin `46c30886`, the author's own project playing a pattern in pattern mode, 8 s per reading: at rest frame interrupt -0.3 points and CPU meter -0.4 (noise), re-measured on the final build `ac38a4f68`; price 0 % of a frame (`evidence/cpu-price.json`). Each UI tick reads the transport, the Part and eight FX2 ids and writes only when a fade starts or ends.
+
 ## Test procedure (agent)
+
+### Test procedure: defrost 0.2.0-experimental, 2026-12-22
+
+Build: revision `fe082b234553`, package `df020c.mwrm` SHA-256 `4228d174dd9a1858258db166e9e8c957f3065fa33759a765caec1d37098be758`. `npm run test:procedure -- defrost --package ~/.cache/modwerk-defrost-emu/df020c.mwrm --share /tmp/modwerk-share.sock --emulator ~/.cache/modwerk-songbook-emu/emu-adapted/ot_emu --twin ~/.cache/modwerk-twin/0810-dev-b --pick-pattern 12 --scene 'E12 (empty), Part 1, stopped' --out ~/.cache/modwerk-procedure/defrost-020-unit2`, 396 s. Emulator results are not hardware evidence; only what ran on the unit is.
+
+| # | Step | Layer | Result | Command | Evidence |
+|---|---|---|---|---|---|
+| 1 | Software checks | host | passed | `npm run module:doctor -- --procedure defrost` | logs/01-software.log |
+| 2 | Beside every other module | contract | passed | `npm run modules:compat -- defrost` | logs/02-compat.log |
+| 3 | Name the build | host | passed |  | logs/03-build.log |
+| 4 | DSP cost model | contract | passed | `node scripts/cycle-scan.mjs check` | logs/04-cost-model.log |
+| 5 | Emulator rehearsal (emulator) | emulator | passed: the development twin d324c269b61c1a20 in ot_emu, not hardware evidence; Part 1 on A01: nothing to put back; working = saved | `node scripts/device.mjs status --socket /var/folders/7w/c9jrjkp51jjdp_6nr6z41kcw0000gn/T/mw-emu-47839/share.sock`<br>`node scripts/octatrack-part-state.mjs read --socket /var/folders/7w/c9jrjkp51jjdp_6nr6z41kcw0000gn/T/mw-emu-47839/share.sock --out ~/.cache/modwerk-procedure/defrost-020-unit2/emulator/part-start.json`<br>`node scripts/device.mjs do inventory --socket /var/folders/7w/c9jrjkp51jjdp_6nr6z41kcw0000gn/T/mw-emu-47839/share.sock`<br>`npm run device:test -- --share /var/folders/7w/c9jrjkp51jjdp_6nr6z41kcw0000gn/T/mw-emu-47839/share.sock --testing-entry ~/.cache/modwerk-procedure/defrost-020-unit2/emulator/device-test.md ~/.cache/modwerk-defrost-emu/df020c.mwrm`<br>`node scripts/device.mjs do inventory --socket /var/folders/7w/c9jrjkp51jjdp_6nr6z41kcw0000gn/T/mw-emu-47839/share.sock`<br>`node scripts/octatrack-part-state.mjs restore --socket /var/folders/7w/c9jrjkp51jjdp_6nr6z41kcw0000gn/T/mw-emu-47839/share.sock --start ~/.cache/modwerk-procedure/defrost-020-unit2/emulator/part-start.json` | logs/05-emulator.log |
+| 6 | Read the unit | unit | passed: Part 1 on E12: working = saved, saved once so that RELOAD works at the end; T5, T6 muted at the start, as step 10 leaves them | `node scripts/device.mjs status --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs read --socket /tmp/modwerk-share.sock --out ~/.cache/modwerk-procedure/defrost-020-unit2/part-start.json`<br>`node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock` | logs/06-unit-read.log |
+| 7 | Scripted unit pass | unit | passed | `npm run device:test -- --share /tmp/modwerk-share.sock --testing-entry ~/.cache/modwerk-procedure/defrost-020-unit2/device-test.md ~/.cache/modwerk-defrost-emu/df020c.mwrm` | logs/07-unit-pass.log |
+| 8 | Soak | unit | passed: Part 1 on E12: transport stopped; working = saved | `node scripts/device.mjs test ~/.cache/modwerk-defrost-emu/df020c.mwrm --seconds 420 --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-soak.mjs --seconds 120 --programs 64-67 --log ~/.cache/modwerk-procedure/defrost-020-unit2/soak.json`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start ~/.cache/modwerk-procedure/defrost-020-unit2/part-start.json` | logs/08-soak.log |
+| 9 | Cost on the unit | unit | passed | `npm run device:price -- --share /tmp/modwerk-share.sock --out ~/.cache/modwerk-procedure/defrost-020-unit2/price.json --scene 'E12 (empty), Part 1, stopped' --pick-pattern 12 ~/.cache/modwerk-defrost-emu/df020c.mwrm` | logs/09-cost-unit.log |
+| 10 | Put back | unit | passed: Part 1 on E12: nothing to put back; working = saved | `node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start ~/.cache/modwerk-procedure/defrost-020-unit2/part-start.json` | logs/10-restore.log |
+| 11 | Agent by hand | unit | partly: Defrost has no control or screen; the fades recorded on the flashed base (above); MAIN and CUE not recorded over USB |  |  |
+| 12 | Submitter's own stage | unit | done: heard, kept, back after a power cycle, confirmed by the developer |  |  |
+
+#### Edge cases for 0.2.0
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| Fast tempo | the fade is timed in seconds | MKII, 180 BPM | silent in about 1 s, no click |
+| Muted track, no trig in the new pattern | nothing else ends the echo | MKII, 65 and 120 BPM | fades to silence |
+| Trig on step 1 of the new pattern | it comes with the Part change | MKII, LOCK off | no fade, the echo holds; STOP fades it |
+| LOCK on | the DELAY is frozen another way | MKII, 120 BPM | fades; a trig on step 1 ends the echo as stock does |
+| PLAY that changes the Part | it faded the new echo in earlier builds | MKII, arrangement restarted | the first row rings on |
+| New Part with another FX2 | Defrost must not write into it | emulator, LOFI, build `7b7259e2` | nothing written |
+| Removed during a hold | FB may stay low | MKII | FB seems to stay low until the knob is turned; in the README |
+| Beside other modules, power cycle | shared UI tick, persistence | MKII, nine others, kept | all ten back |
+| Swing, track speed, slow tempo under 65 BPM | the fade does not follow the sequencer | not run | not tested |
+| Bank change; project save and reload | a Part change by another route; nothing is saved by design | not run on this version (host gate) | not tested |
 
 ### Test procedure: defrost 0.1.0-experimental, 2026-12-02
 
