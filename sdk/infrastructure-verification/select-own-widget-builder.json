@@ -1,13 +1,13 @@
 {
  "schemaVersion": 1,
  "kind": "select-own-widget-builder-regression",
- "baseCommit": "31beea01ea4c6d393f3daa23e03dd5e41443f61c",
- "historicalRecord": "mpysu-spectrum-row-builder.json",
+ "baseCommit": "0f5be3923245438067a046d7df621dae419768f8",
+ "historicalRecord": "seven-position-switch-builder.json",
  "toolchainImage": "sha256:523fe21aef11a8fcbe7049f36f93f88203ed0650aaddfc48469139b0ab6bd469",
  "builderAdaptations": {
   "tools/remix/schema.py": {
-   "before": "7a073e736cb9aa0ff35b0dd2b0394db537df9b43a0336faa5f34735e6d08a48c",
-   "after": "f7277f177b56fe8c0569668c24cf8f8d2f2e8eeab4c4bb421b2f6ebf7f8f5cf2"
+   "before": "e66fa382528b6579bea1bc1fe59256076e4120159af63eae0b2b9dbc0c4bdbb2",
+   "after": "57c9de9e1ae1a3cf5f25243f04fd357936fecad8e3717a017448a2303587893b"
   },
   "tools/verify/verify_menu.py": {
    "before": "0adc55c172cab8b5cddafbcde92839dae9116f761a814d4a3bec4c916cd3bcde",
@@ -15,7 +15,7 @@
   }
  },
  "builderSourcesUnchanged": {
-  "tools/build/build_bus.py": "4ba52bf9af7855dff28a634490b18eb57bf1051a3795361236d86ab83dcd9e3e",
+  "tools/build/build_bus.py": "2d5341413fc56edddd0b74c067db63b9b6f7f1550a9866e4729057bac9826918",
   "tools/remix/registry.py": "212054b60b82f6e3442f805777da927c7a3cd8490274a297b22f93d9ef254f19",
   "tools/remix/ledger.py": "73407d159a965671da2255aef5864bd0c745dfa2a600575918f48c40fc170f83"
  },
