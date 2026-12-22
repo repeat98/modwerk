@@ -22,7 +22,7 @@
  * Turning LOCK off moved the last repeat closer, and STOP, STOP, STOP stays
  * stock's: it cuts the echo at once (heard on an MKI, 1 December 2026). There,
  * on base 0.8.2, stock ended the echo about two repeats after a Part change
- * whatever its values; under ot_emu with base 0.8.10 it rings on. Holds are
+ * whatever its values; on an MKII with base 0.8.10 it rings on. Holds are
  * short because a value Defrost wrote stays in the lane if the base removes it
  * mid-hold.
  *
