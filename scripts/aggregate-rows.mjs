@@ -86,7 +86,7 @@ const byKey = (_, key) => key
 const OCTATRACK = [
   { path: 'sdk/catalog.json', keys: ['schemaVersion', 'sourceRevision', 'modules'], sections: [{ key: 'modules', owner: byId }], shared: [] },
   { path: 'src/catalog/module-documents.json', keys: ['schemaVersion', 'revision', 'modules'], sections: [{ key: 'modules', owner: byId }], shared: [] },
-  { path: 'sdk/machines/octatrack/frame-costs.json', keys: ['about', 'stock', 'costs'], sections: [{ key: 'costs', owner: byKey }], shared: [] },
+  { path: 'sdk/machines/octatrack/frame-costs.json', keys: ['about', 'stock', 'earlier', 'costs'], sections: [{ key: 'costs', owner: byKey }], shared: [] },
   { path: 'sdk/machines/octatrack/module-adapters/standalone-recipes.json', keys: ['schema', 'ports'], sections: [{ key: 'ports', owner: byKey }],
     // Each port pins the hash of every file its image was built from, the package files of all modules among them.
     shared: [{ row: /^sources\.src\/engine\/assets\/[a-z-]+\.json$/, why: 'the hash of a file that holds every module\'s package' }] },

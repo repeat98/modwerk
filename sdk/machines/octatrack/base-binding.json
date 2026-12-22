@@ -1,24 +1,24 @@
 {
  "schema": 1,
- "identity": "b2351472ad783777c8bbd115adc8466f76eb884a4ac721f777c753c23ff6bd0e",
- "arena": 1092500960,
- "pool": 1087978272,
+ "identity": "85a27267b5ee94185bda8645ff720521935fec1c2feda69189a1708797575746",
+ "arena": 1092507104,
+ "pool": 1087980320,
  "symbols": {
-  "modwerk_controller_write_begin": 1084874092,
-  "modwerk_controller_write_end": 1084874120,
-  "modwerk_cue_cfg_clamp": 1085166704,
-  "modwerk_raise_ev_mute_keep": 1085172022
+  "modwerk_controller_write_begin": 1084874332,
+  "modwerk_controller_write_end": 1084874360,
+  "modwerk_cue_cfg_clamp": 1085168148,
+  "modwerk_raise_ev_mute_keep": 1085173466
  },
  "controllers": {
-  "sidechain-compressor": "28c2a77fd381bb964d53d9c65ccf8b21261b8480e60fc325247160b277302145",
-  "output-matrix": "75bba0eda661d430ab4cf4a6222fde2322dd1ac0c7d544d0d6023a949e952638",
-  "synth": "95270f1812fed83700974efc627976574d39728cd5031c71f9982ba08d35f0ef",
-  "analog-bassdrum": "6239f9b66c0b4d16cbdbb082a706c6fdbb61e2db10164d53eb2c6d41965ae63e",
-  "cx-osc": "d5da7fffc9856be08bb959863bd2fa961c39cfc385a48aaaa75b01de0b3760fe",
-  "amiga": "7a1f61d8f0d88f95431b3ff2af4ca5b4919f5310a417874efc5f3533f0c58c75",
-  "grain": "3197836b32e75164ab24883c27ddda04eed1a4523e7e6fde3b46870cf8aef749"
+  "sidechain-compressor": "5b8f0417d75b6dd6dc19b52807c67ed00bdf4e1b9e9fe108f4df3c23d57d3749",
+  "output-matrix": "87c7355e4982ee36d56aed03f3edbb075faf6b9b24330a12e9eac9430bbe5392",
+  "synth": "73179a9cb9a739ea5958d433348697847610cb5097e7ed68c0d28211644857ef",
+  "analog-bassdrum": "e62d8d5f757220dc6497d0d0f49fc7ebee22db22d4e4c687e71e41cc85af94fc",
+  "cx-osc": "8e8af44417c809a2f6a999c6d0aa3860d2652c0b12fe4a9b0c27d05f50faffb3",
+  "amiga": "fcc4477d0d0e44be79748f89c37a75c8419c84ff5f2922f11150106ff8e3f8e5",
+  "grain": "48097b6e40f1a9598574beb14c0bfb1703a9701b95d3ecac90f66153795b70a1"
  },
  "variants": {
-  "off": "b2351472ad783777c8bbd115adc8466f76eb884a4ac721f777c753c23ff6bd0e"
+  "off": "85a27267b5ee94185bda8645ff720521935fec1c2feda69189a1708797575746"
  }
 }
