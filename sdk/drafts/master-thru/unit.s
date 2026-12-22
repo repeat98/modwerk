@@ -250,17 +250,35 @@ mt_amp_page:
 | H << 8 | ~H, H = 0x80 | INAB << 3 | INCD, so the engine never takes stock's
 | own value << 8 (value <= 127), left there on any frame this does not write,
 | for a route. A value past 4 (stock's REL default) is off.
-| C convention: d0-d1/a0-a1 only.
+|
+| The write is the base's: it happens only under its write lease (the trust
+| row names mt_frame as the entry and this function's one Begin and one End
+| call as the continuations, machine_lease_policy.py). With MASTER TRACK off
+| it asks for none. A refused Begin skips the write, so that frame carries
+| stock's own halfword and the engine leaves both pairs off. A failed End
+| has the base cancel the controller; this only returns. The lease, 32 bytes,
+| lies in this frame above Begin's and End's arguments, as the base checks.
+| C convention: d0-d1/a0-a1 only (Begin and End keep the rest).
         .text
         .global mt_frame
+        .type   mt_frame, @function
         .equ    MASTER_ON, 0x80000034
         .equ    CUR_PART, 0x80000003
         .equ    DBPTR, 0x46c82456
         .equ    AMP_T8, 0x8ed80 + 0x1c8             | T8's AMP slots in a Part's working store
         .equ    FRAME_F, 0x800000e0
+        .equ    MASTER_THRU, 16                     | its feature (dsp-sites.json): the lease's
 mt_frame:
         tst.b   MASTER_ON
-        beq.s   9f
+        beq.w   9f                          | no write, no lease
+        lea     -32(%sp),%sp                | the lease
+        pea     (%sp)
+        pea     MASTER_THRU.w
+        pea     mt_frame:l
+        jsr     modwerk_controller_write_begin
+        lea     12(%sp),%sp
+        cmpi.l  #1,%d0
+        bne.w   8f                          | refused: no write
         movea.l DBPTR,%a0
         moveq   #0,%d0
         move.b  CUR_PART,%d0
@@ -291,4 +309,9 @@ mt_frame:
         or.l    %d1,%d0
         move.w  %d0,6(%a1)                  | halfword 3: H << 8 | ~H. Stock's copy of slot 3 is
                                             | value << 8 with value <= 127: never bit 15, low byte 0
+        pea     (%sp)
+        jsr     modwerk_controller_write_end
+        addq.l  #4,%sp
+8:      lea     32(%sp),%sp
 9:      rts
+        .size   mt_frame, . - mt_frame
