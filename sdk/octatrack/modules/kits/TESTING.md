@@ -44,7 +44,7 @@ again, and so did every other row of the table.
 | Five patterns with five edited Kits, power off | Pass. The Kit set aside came back with its edit when its pattern was picked |
 | Card with 40 KB free: move, wait, power off | Every pattern and slot keeps its Kit, the move is lost. This build said nothing about it: see KITS NOT SAVED below |
 | FUNC+MIDI while Kits starts | Pass. KITS LOADING, then the list opens |
-| MKII panel, base 0.8.10 RAM twin, with Arr Rows, Bus Comp, Defrost, Mute Modes, Play Modes, Push Pull, Sidechain Comp, Smart Reload and Songbook | Pass. List, Part Edit, load, UNDO KIT, move; nothing written while playing, written after the stop; the library identical after a power-off |
+| MKII panel, base 0.8.11 with the FX page fix of repeat98/modwerk#3125 (`188dfd82`) in RAM, with Arr Rows, Bus Comp, Defrost, Mute Modes, Play Modes, Push Pull, Sidechain Comp, Smart Reload and Songbook | Pass. List, Part Edit, load, UNDO KIT, move; nothing written while playing, written after the stop; the library identical after a power-off |
 
 **KITS NOT SAVED**, package SHA-256 prefix `8fef8e47`, the same setup, the card filled to 40 KB free:
 
@@ -58,8 +58,8 @@ again, and so did every other row of the table.
 Every case of the two tables above ran again on this build and passed. By code only: the window waits while the sequencer
 plays, and an error at the close of a file counts as a failed write (it was ignored before).
 
-**Songbook 0.2.5 beside Kits** (both post the card task's job 15), the same package, the ten-module set on the MKII panel
-twin: an arrangement edited, a Kit moved, then another book opened while Kits' write was due, once at once and once as
+**Songbook 0.2.5 beside Kits** (both post the card task's job 15), the same package, the ten-module set on the MKII panel,
+base `188dfd82`: an arrangement edited, a Kit moved, then another book opened while Kits' write was due, once at once and once as
 the 5 s ran out. Pass. The edited arrangement, Songbook's book and the Kits log were each written; after a power-off the
 book opened as left, and the arrangement files and the whole library were the same.
 
