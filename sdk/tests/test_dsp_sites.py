@@ -29,15 +29,16 @@ class DspSites(unittest.TestCase):
         self.assertIn('#define MW_DSP_KEYBUS 8u', header)
 
     def test_each_cores_feature_mask_comes_from_the_ledger(self):
-        # Today's four features give the masks the board and the transport once spelled as 15 and 13.
-        self.assertIn('#define MW_DSP_CORE_FEATURES(c) ((c) ? 13u : 15u)', dsp_sites.header(self.reg))
-        # A packaged feature past the first four lands in its cores' masks: one on both cores, one on core 0 only.
+        # Today's five features (Master Thru's 16 on both cores, as a chain member must be) give 29 and 31; the first
+        # four alone gave the 13 and 15 the board and the transport once spelled.
+        self.assertIn('#define MW_DSP_CORE_FEATURES(c) ((c) ? 29u : 31u)', dsp_sites.header(self.reg))
+        # A packaged feature past these lands in its cores' masks: one on both cores, one on core 0 only.
         reg = copy.deepcopy(self.reg)
-        reg['features'] += [{'bit': 16, 'name': 'both', 'cores': ['A', 'B'], 'implies': [], 'packaged': True, 'about': 'test'},
-                            {'bit': 32, 'name': 'core-a', 'cores': ['A'], 'implies': [], 'packaged': True, 'about': 'test'}]
-        reg['regions'] += [{'feature': 16, 'space': 'x', 'cores': ['A', 'B'], 'start': '0x7c04', 'words': '0x8', 'about': 'test'},
-                           {'feature': 32, 'space': 'x', 'cores': ['A'], 'start': '0x7c0c', 'words': '0x8', 'about': 'test'}]
-        self.assertIn('#define MW_DSP_CORE_FEATURES(c) ((c) ? 29u : 63u)', dsp_sites.header(reg))
+        reg['features'] += [{'bit': 32, 'name': 'both', 'cores': ['A', 'B'], 'implies': [], 'packaged': True, 'about': 'test'},
+                            {'bit': 64, 'name': 'core-a', 'cores': ['A'], 'implies': [], 'packaged': True, 'about': 'test'}]
+        reg['regions'] += [{'feature': 32, 'space': 'x', 'cores': ['A', 'B'], 'start': '0x7c04', 'words': '0x8', 'about': 'test'},
+                           {'feature': 64, 'space': 'x', 'cores': ['A'], 'start': '0x7c0c', 'words': '0x8', 'about': 'test'}]
+        self.assertIn('#define MW_DSP_CORE_FEATURES(c) ((c) ? 61u : 127u)', dsp_sites.header(reg))
 
     def test_only_packaged_preprocessors_can_omit_the_site_exit(self):
         self.assertIn('#define MW_DSP_RETURN_ONLY 0u', dsp_sites.header(self.reg))

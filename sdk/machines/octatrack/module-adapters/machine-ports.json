@@ -1239,6 +1239,23 @@
      "replaces": "pg_resolve"
     }
    ]
+  },
+  "master-thru": {
+   "controller": "master_thru_lease",
+   "lease": {
+    "feature": 16,
+    "functions": [
+     "mt_frame",
+     "mt_frame"
+    ],
+    "why": "its packaged feature (dsp-sites.json) and the function holding its one Begin and one End call: the frame hook writes the input modes into halfword 3 of track 8's DSP record only under the lease (machine_lease_policy.py)"
+   },
+   "imports": [
+    "modwerk_controller_write_begin",
+    "modwerk_controller_write_end"
+   ],
+   "sources": {},
+   "why": "Master Thru is no machine: its page detour and its frame hook are its own (runtime.json). Its one ColdFire write, the master's input modes (INAB, INCD) into halfword 3 of track 8's DSP record, tagged, is made under the base's write lease, so its trust row is an ordinary one-entry row: entry and Begin and End continuations all in mt_frame. Its engine and price come from its package (hook_engines.py); the board uses it while MASTER TRACK is on (controller_board.c master_tick)."
   }
  }
 }
