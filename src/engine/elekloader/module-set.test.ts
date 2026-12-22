@@ -99,7 +99,11 @@ describe('preparing a module set', () => {
     const published = (id: string) => file(manifest.packages.find(entry => entry.id === id)!.path)
     expect(changes[0]).toMatchObject({ removes: true, data: removalPackage('lofi2') })
     expect(changes[1]).toMatchObject({ replaces: true, data: published('flanger') })
-    const ordered = ['tapeecho', 'repitch', 'bbd', 'everb', 'airwindows-chorus', 'vca160', 'tuned-comb']
+    // Pinned effects first, then those in a fresh project's map, then the flexible ones; repitch is no effect and keeps its place.
+    const pinned = (id: string) => !!manifest.packages.find(entry => entry.id === id)!.pinned, mapped = ['everb', 'airwindows-chorus', 'tapeecho', 'bbd']
+    expect(pinned('bbd')).toBe(true)
+    const [first, ...rest] = [...mapped.filter(pinned), ...mapped.filter(id => !pinned(id)), 'vca160', 'tuned-comb']
+    const ordered = [first, 'repitch', ...rest]
     expect(changes.slice(2).map(c => sha(c.data))).toEqual(ordered.map(id => sha(published(id))))
     expect(changes.slice(2).every(c => !c.replaces)).toBe(true)
     expect(target.moduleIds).toEqual([...ids, 'flanger'])
