@@ -119,15 +119,14 @@ describe('module detail parity across machines', () => {
     expect(html).not.toContain('aria-valuenow="0"')
   })
 
-  it('shows the Octatrack CPU price as a hardware measurement with a local evidence record', () => {
+  it('shows what the base charges for an Octatrack effect, with its average and both evidence records', () => {
     const module = AVAILABLE_MODULES.find(module => module.id === 'euclid')!
     const price = MODULE_DOCUMENTS_BY_ID[module.id].resources.cpuPrice!
     const html = render(createElement(ModuleDetail, { module, selected: false, onToggle: noop }))
-    expect(html).toContain('role="meter" aria-label="CPU price" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + price.value + '"')
-    expect(html).toContain('aria-valuetext="' + price.value + '% of an audio frame, measured on hardware"')
-    expect(html).toContain('>' + price.value + '%</strong>')
-    expect(html).toContain('Measured · of frame')
-    expect(html).toContain('Measured on ' + price.date)
+    expect(html).toMatch(/role="meter" aria-label="CPU cost" aria-valuemin="0" aria-valuemax="100" aria-valuenow="3.7" aria-valuetext="3.7% of an audio frame[^"]*what the base charges/)
+    expect(html).toContain('Measured · first slot')
+    expect(html).toContain('/blob/main/sdk/octatrack/modules/euclid/evidence/frame-cost.json"')
+    expect(html).toContain(price.value + '% of an audio frame on average (Measured · ' + price.date + ')')
     expect(html).toContain('/blob/main/sdk/octatrack/modules/euclid/' + price.source + '"')
   })
 
