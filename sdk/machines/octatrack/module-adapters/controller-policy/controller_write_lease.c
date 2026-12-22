@@ -3,15 +3,21 @@
  * uploaded readiness, saved-file writes, retry or caller-owned IRQ authority.
  */
 #include "controller_write_lease.h"
+#ifdef __mcoldfire__
+#pragma GCC optimize ("Os") /* fewer cold cache lines a frame; the kit's own -f flags stay */
+#endif
+/* This record and the lines below are laid out by what a steady frame touches, in the CPU's 16-byte cache lines: a line
+ * that music has pushed out costs about as much as thirty instructions. */
+#define CACHE_LINE __attribute__((aligned(16)))
+enum { WORD_TICKET=1, WORD_STORAGE=6, WORDS=8 };
 struct write_record {
     const struct decided *line;  /* what Begin decided: no Begin touches a line while a record is active */
-    uintptr_t storage;
-    uint32_t original_irq,ticket;
+    uint32_t original_irq;
     unsigned hint;
     uint8_t active;
-};
+    uint32_t word[WORDS]; /* what Begin put in the lease; its ticket stays as the last one used */
+} CACHE_LINE;
 static struct write_record writing;
-static uint32_t last_write_ticket;
 /* Features whose trusted controller asked to write, granted or not: the board takes and clears them each tick, as a
  * sign that a track uses the feature (controller_board.c use_tick). Analog BD's renderer asks every frame for each of
  * its tracks, so a refusal while its engine is parked brings the engine back. */
@@ -26,13 +32,13 @@ volatile uint8_t modwerk_controller_lease_seen;
 #define DECIDED 8u
 enum { DECIDED_EMPTY, DECIDED_REFUSED, DECIDED_RESOLVED };
 struct decided {
-    uintptr_t entry,pc,image,exec;
+    uintptr_t entry,pc;
     uint32_t feature,epoch,bound;
-    struct runtime_owner owner;
+    uintptr_t end,canonical; /* End's return PC in this image; the entry in the image's canonical alias */
     unsigned hint;
-    uint16_t policy;
+    struct runtime_owner owner;
     uint8_t kind,slot,owned; /* owned: the backend's owns_image held for this binding and ledger */
-};
+} CACHE_LINE; /* 128 bytes on the machine */
 static struct decided decided[DECIDED];
 static struct decided nested; /* a nested Begin's own, or one from an odd epoch: at most one record is active */
 static unsigned decided_next;
@@ -57,14 +63,6 @@ static int owner_binding(const struct runtime_owner *o,uintptr_t image,const str
         image-o->image_offset==b->canonical_extent && o->extent_bytes==b->extent_bytes &&
         o->image_offset==b->image_offset && o->image_bytes==b->image_bytes &&
         equal(o->controller_sha256,b->identity.package_sha256,32);
-}
-/* The lease's eight words, written (check 0) or compared. */
-static __attribute__((noinline)) int lease_words(uint32_t *to,int check) {
-    const struct decided *d=writing.line;
-    const uint32_t word[8]={0x4d574c53u,writing.ticket,d->owner.generation,d->owner.module,
-        (uint32_t)d->image+modwerk_controller_write_policies[d->policy].entry,d->feature,(uint32_t)writing.storage,~writing.ticket};
-    for(unsigned k=0;k<8u;++k) { if(!check) to[k]=word[k]; else if(to[k]!=word[k]) return 0; }
-    return 1;
 }
 /* entry: an address inside an intact owned image, in the alias its code runs
  * from. The canonical extent comes from the loader's pool geometry only. */
@@ -101,7 +99,7 @@ static __attribute__((noinline)) struct decided *decide(uintptr_t entry,uint32_t
         for(unsigned n=0;n<modwerk_controller_write_policy_count;++n) {
             const struct mw_controller_write_policy *p=&modwerk_controller_write_policies[n];
             if(feature!=p->identity.feature || !trusted(p,b) || entry!=exec+p->entry || pc!=exec+p->begin_return) continue;
-            d->owner=owner;d->image=image;d->exec=exec;d->policy=(uint16_t)n;d->slot=(uint8_t)at;d->kind=DECIDED_RESOLVED;
+            d->owner=owner;d->canonical=image+p->entry;d->end=exec+p->end_return;d->slot=(uint8_t)at;d->kind=DECIDED_RESOLVED;
             return d; /* generations are unique: no other slot binds this owner */
         }
     }
@@ -114,7 +112,7 @@ static int begin_impl(uintptr_t entry,uint32_t feature,struct mw_controller_writ
 static int begin_impl(uintptr_t entry,uint32_t feature,struct mw_controller_write_lease *lease,uintptr_t pc,uintptr_t sp) {
     uint32_t irq=modwerk_machine_lock();
     int ok=0;
-    if(writing.active || !lease || last_write_ticket==UINT32_MAX || !modwerk_controller_write_policy_count ||
+    if(writing.active || !lease || writing.word[WORD_TICKET]==UINT32_MAX || !modwerk_controller_write_policy_count ||
         modwerk_controller_write_policy_count>MW_CONTROLLER_WRITE_POLICY_CAPACITY ||
         modwerk_controller_write_stack(sp,(uintptr_t)lease,16u)!=1) goto out;
     struct mw_controller_registry *r=&modwerk_controller_registry;
@@ -139,9 +137,12 @@ static int begin_impl(uintptr_t entry,uint32_t feature,struct mw_controller_writ
     if(ok) {
         d->owned=1;
         writing.active=1;__asm__ __volatile__("" ::: "memory"); /* first: from here a Begin in the frame interrupt refuses */
-        writing.line=d;writing.storage=(uintptr_t)lease;writing.original_irq=irq;writing.ticket=++last_write_ticket;
-        writing.hint=d->hint;
-        (void)lease_words(lease->opaque,0);
+        writing.line=d;writing.original_irq=irq;writing.hint=d->hint;
+        uint32_t *w=writing.word,ticket=w[WORD_TICKET]+1u;
+        w[0]=0x4d574c53u;w[WORD_TICKET]=ticket;w[2]=d->owner.generation;w[3]=d->owner.module;
+        w[4]=(uint32_t)d->canonical;w[5]=feature;w[WORD_STORAGE]=(uint32_t)(uintptr_t)lease;w[7]=~ticket;
+        uint32_t *to=lease->opaque;
+        for(unsigned k=WORDS;k;--k) *to++=*w++;
     }
     __asm__ __volatile__("" ::: "memory");
     if(shared) deciding=0;
@@ -178,12 +179,13 @@ static int end_impl(struct mw_controller_write_lease *lease,uintptr_t pc,uintptr
     /* Recover this record's original IRQ state even if caller storage, PC,
      * generation or opaque words are corrupt. Never dereference unproved RAM. */
     uint32_t irq=writing.original_irq;
-    int ok=lease && (uintptr_t)lease==writing.storage &&
+    int ok=lease && (uint32_t)(uintptr_t)lease==writing.word[WORD_STORAGE] &&
         modwerk_controller_write_stack(sp,(uintptr_t)lease,8u)==1 &&
-        pc==writing.line->exec+modwerk_controller_write_policies[writing.line->policy].end_return && still_allowed() &&
-        lease_words(lease->opaque,1);
+        pc==writing.line->end && still_allowed();
+    const uint32_t *held=ok ? lease->opaque : writing.word,*word=writing.word;
+    for(unsigned k=WORDS;k;--k) if(*held++!=*word++) ok=0;
     if(!ok) refuse_end();
-    writing.active=0;writing.storage=0;
+    writing.active=0;
     modwerk_machine_unlock(irq);return ok;
 }
 #ifndef MODWERK_HOST
