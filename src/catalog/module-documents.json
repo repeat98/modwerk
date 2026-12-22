@@ -22484,12 +22484,12 @@
       "id": "kits",
       "key": "KITS",
       "name": "Kits",
-      "version": "0.1.2-experimental",
+      "version": "0.1.3-experimental",
       "category": "scenes",
       "access": {
         "location": "PART (MKII) or FUNC+MIDI (MKI) from any page",
         "steps": [
-          "Press PART on the MKII, or FUNC+MIDI on the MKI, to open LOAD KIT.",
+          "Press PART on the MKII, or FUNC+MIDI on the MKI, to open the Kit list.",
           "Move to a Kit with UP and DOWN or the LEVEL encoder and press YES: the current pattern plays that Kit.",
           "Press FUNC+PART and YES on SAVE KIT on the MKII, or FUNC+MIDI then FUNC+BANK on the MKI; press YES on a Kit, edit its name and confirm to save the current Part into it."
         ],
@@ -22515,13 +22515,13 @@
         "summary": "255 Kits per project instead of four Parts per bank: each pattern plays its own Kit, saved and loaded by name.",
         "overview": "A Kit is a saved Part with a name: machines, samples by slot, effects, track and MIDI settings, LFOs and the 16 scenes. Kits keeps 255 of them per project and lets each pattern play its own, so patterns are no longer tied to their bank's four Parts. Press PART to load a Kit into the current pattern, FUNC+PART to save, reload or rename the pattern's Kit. Behind the scenes each pattern's Kit is copied into a free Part slot of its bank before the pattern plays, through the stock Part engine.",
         "highlights": [
-          "LOAD KIT and SAVE KIT lists with the Kits' names, UNDO KIT, and seven-character names.",
+          "A Kit list with the Kits' names, UNDO KIT for each pattern, and seven-character names.",
           "Each pattern plays its Kit; copying and pasting a pattern carries its Kit.",
           "Copy, paste and clear Kits in the list; FUNC+CUE reloads the pattern's Kit as saved.",
           "Projects without Kits are migrated: each stock Part becomes a Kit and its patterns keep playing it."
         ],
         "usage": [
-          "Press PART (MKI: FUNC+MIDI): LOAD KIT lists UNDO KIT and the 255 Kits. Choose one with YES: the current pattern plays it now.",
+          "Press PART (MKI: FUNC+MIDI): the list shows the 255 Kits. Choose one with YES: the current pattern plays it now.",
           "Press FUNC+PART and YES on SAVE KIT (MKI: FUNC+MIDI, then FUNC+BANK). Choose a Kit with YES, name it and confirm: the current Part is saved into it and the pattern plays it.",
           "The status line shows the current pattern's Kit as NNN name."
         ]
@@ -22548,7 +22548,9 @@
           "key:FUNC+STOP@KITS",
           "key:FUNC+PLAY@KITS",
           "key:FUNC+BANK@KITS",
-          "key:LEVEL@KITS"
+          "key:LEVEL@KITS",
+          "key:CUE+LEFT@KITS",
+          "key:CUE+RIGHT@KITS"
         ],
         "limitations": [
           "OS 1.40C on the Modwerk base with the sample-memory loan (ot_sample_memory), over USB only: card firmware cannot include it.",
@@ -22556,8 +22558,8 @@
           "If PART or FUNC+PART shows KITS WAITING or KITS LOADING after MODULES LOADED, stop playback, wait a moment and try again.",
           "If two patterns share a Kit, use SAVE KIT on the pattern you edited before loading a different Kit on either pattern. Otherwise the first pattern can lose its unsaved sound.",
           "Borrows 331 pages (about 2 MB) of sample memory while installed: about 23 s less of 16-bit mono sample time. If the pool cannot spare them, PART shows KITS NO RAM and opens stock Parts.",
-          "Needs Modwerk base 0.8 or newer: FUNC+PART opens the Part Edit window with SAVE KIT, RELOAD KIT and RENAME KIT in PART's place. Stock's Part Edit rows are left out while Kits is on; while it is off its row is left out and the window is stock's.",
-          "No quick save with FUNC+YES in SAVE KIT: save with YES and the name editor. FUNC+YES in either list does what it does elsewhere.",
+          "Needs Modwerk base 0.8 or newer: FUNC+PART (MKI: FUNC+BANK in the Kit list) opens the Part Edit window with SAVE KIT, SAVE AS NEW, DUPLICATE KIT, RELOAD KIT and RENAME KIT in PART's place. Stock's Part Edit rows are left out while Kits is on; while it is off its row is left out and the window is stock's.",
+          "FUNC+YES in the Kit list does what it does elsewhere: SAVE KIT in the Part Edit window saves at once.",
           "A Kit carries no MIDI scene locks, and a kits.work from an octabam image with MIDI SCENES (version 2) is not read: that project then plays its Parts as stock.",
           "KITS FILE ERROR means Kits refused kits.work and left it untouched. Stock Parts remain available. Back up the whole project folder before saving, reloading or syncing.",
           "Keep Kits installed while you save, reload or copy a project that uses it: without it, kits.work is not saved or reloaded with the project.",
@@ -22565,14 +22567,14 @@
         ]
       },
       "resources": {
-        "recorded": "19 December 2026, from the assembled module",
+        "recorded": "22 December 2026, from the assembled module",
         "storage": {
           "label": "Storage",
-          "display": "12 KB code, 38 KB buffers, 2 MB borrowed sample memory, 1.6 MB per kits.work",
-          "value": 51319,
+          "display": "15 KB code, 40 KB buffers, 2 MB borrowed sample memory, 1.6 MB per kits.work",
+          "value": 56151,
           "unit": "bytes",
           "method": "static",
-          "conditions": "m68k-elf-size of kits.s: 12,039 bytes of code, 296 of data, 38,984 of bss. Sample memory: 331 pages of 6,144 bytes for the library (1,622,944 bytes) and the edit pool (405,632 bytes). Battery RAM: 72 bytes at 0x100f85a0 and 256 at 0x100fbf00.",
+          "conditions": "m68k-elf-size of kits.s: 15,211 bytes of code, 408 of data, 40,532 of bss. Sample memory: 331 pages of 6,144 bytes for the library (1,622,944 bytes) and the edit pool (405,632 bytes). Battery RAM: 72 bytes at 0x100f85a0 and 256 at 0x100fbf00.",
           "source": "TESTING.md"
         },
         "processing": {
@@ -22617,17 +22619,18 @@
       },
       "tests": {
         "report": "TESTING.md",
-        "summary": "MKII emulator on base 0.8.8. Checked PART during startup and after loading, low sample memory and a damaged library. This build has no physical hardware test.",
-        "hardwareStatus": "untested",
-        "evidenceRevision": "e39515311e23a259fefb00a38c5b73d47893db6a",
+        "summary": "Package 8fef8e47 kept with nine other modules on the developer's MKII (base 0.8.10): Kit list, load, UNDO KIT, moves and power-offs checked by hand. Card writes, damaged files, a full card and Songbook beside it in the emulator. Not tried on an MKI.",
+        "hardwareStatus": "reported",
+        "evidenceRevision": "5ea761b9fe4cac49d543765cd265a1ac9ee8cc29",
         "gates": [],
         "documentation": {
           "tutorial": {
             "title": "Quick tutorial",
             "steps": [
               "Install Kits into a project and press PART (MKI: FUNC+MIDI). The list shows the project's Parts as Kits 001 to 064.",
-              "Change a sound on the current track, press FUNC+PART and YES on SAVE KIT (MKI: FUNC+MIDI, then FUNC+BANK), move to an empty Kit, press YES, type a name and confirm: `KIT SAVED`, and the status line shows the new Kit.",
-              "Select another pattern, press PART, choose the Kit you saved and press YES: that pattern now plays it. Switch between the two patterns while playing; each plays its own Kit."
+              "Change a sound on the current track, press FUNC+PART (MKI: FUNC+MIDI, then FUNC+BANK), choose SAVE AS NEW, change the name and confirm: `KIT SAVED`, and the status line shows the new Kit.",
+              "Select another pattern, open the Kit list, choose the Kit you saved and press YES: that pattern now plays it. Switch between the two patterns while playing; each plays its own Kit.",
+              "In the Kit list, hold CUE and press LEFT or RIGHT to move a Kit next to the Kits of its neighbouring patterns."
             ]
           },
           "screenshots": [
@@ -22636,6 +22639,98 @@
             "media/ot-part-edit-kits.png"
           ],
           "screenshotStyle": "black-and-white"
+        },
+        "qualification": {
+          "documentation": {
+            "tutorial": {
+              "title": "Quick tutorial",
+              "steps": [
+                "Install Kits into a project and press PART (MKI: FUNC+MIDI). The list shows the project's Parts as Kits 001 to 064.",
+                "Change a sound on the current track, press FUNC+PART (MKI: FUNC+MIDI, then FUNC+BANK), choose SAVE AS NEW, change the name and confirm: `KIT SAVED`, and the status line shows the new Kit.",
+                "Select another pattern, open the Kit list, choose the Kit you saved and press YES: that pattern now plays it. Switch between the two patterns while playing; each plays its own Kit.",
+                "In the Kit list, hold CUE and press LEFT or RIGHT to move a Kit next to the Kits of its neighbouring patterns."
+              ]
+            },
+            "screenshots": [
+              "media/ot-status-kit.png",
+              "media/ot-load-kit.png",
+              "media/ot-part-edit-kits.png"
+            ],
+            "screenshotStyle": "black-and-white"
+          },
+          "moduleVersion": "0.1.3-experimental",
+          "sourceSha256": "747faa1dbf062d11c07d412f12f40ca7a5c75369a1432513babc4adde61cd616",
+          "imageSha256": "8fef8e47ebff58e8b1f0f83148ac8106459a06afc956edd8ecb8359c6aecf9a2",
+          "cycles": [
+            {
+              "processor": "coldfire",
+              "worstCase": 1265646,
+              "maxConfiguration": 1265646,
+              "maxInstances": 1,
+              "budget": 26600000,
+              "unit": "cycles/event",
+              "method": "emulator",
+              "conditions": {
+                "parameterExtremes": "The dearest of the module's own events: the changes log (about 32 KB) written five seconds after a Kit move, on the card task. A Kit loaded with YES takes 57,878. Not judged by this budget, and over it: stock's SAVE PROJECT with a changed library, where the module writes kits.work and kitsedit.work whole inside stock's SAVING PROJECT window, 52,326,278 instructions; the first write into a project without a kits.work writes the same files.",
+                "parameterModulation": "Not applicable: no parameters, locks, LFO destinations or MIDI CCs of its own.",
+                "modeSwitching": "20 cycles of PLAY, two Kit loads and a Kit move while playing, STOP twice under ot_emu: no hang (evidence/performance.json).",
+                "maxLoad": "Executed ColdFire instructions under ot_emu, interrupts and every other task in the window included; one instance (the module is project-wide). Budget: 100 ms of ColdFire time at 266 MHz, a responsiveness target for a key press, as Songbook's.",
+                "inputConditions": "A project with 64 Kits. A log with many changed Kits costs more. Instructions, not cycles: cache and wait states are not modelled, and card time on the unit is not measured."
+              },
+              "report": "evidence/performance.json"
+            }
+          ],
+          "memory": {
+            "regions": [
+              {
+                "name": "ColdFire code and data of the USB package",
+                "space": "cpu-ram",
+                "words": 15620,
+                "wordBits": 8,
+                "bytes": 15620,
+                "scope": "shared"
+              },
+              {
+                "name": "ColdFire bss of the USB package",
+                "space": "cpu-ram",
+                "words": 40532,
+                "wordBits": 8,
+                "bytes": 40532,
+                "scope": "shared"
+              },
+              {
+                "name": "Borrowed sample memory: 331 pages of 6,144 bytes",
+                "space": "sdram",
+                "words": 2033664,
+                "wordBits": 8,
+                "bytes": 2033664,
+                "scope": "shared"
+              }
+            ],
+            "perInstanceBytes": 0,
+            "sharedBytes": 2089816,
+            "maxInstances": 1,
+            "totalBytes": 2089816,
+            "conditions": "The unit as the USB package 8fef8e47 carries it: 15,620 bytes of code and data and 40,532 of bss (the package header), plus the borrowed sample memory (the library and the edit pool) and battery RAM: 72 bytes at 0x100f85a0 and 256 at 0x100fbf00. On the card: kits.work, kitsedit.work and two changes logs.",
+            "report": "TESTING.md"
+          },
+          "hardware": {
+            "kind": "functional",
+            "status": "reported",
+            "model": "MKII",
+            "testedOn": "2026-12-22",
+            "tester": "Andrey-Sidorkin",
+            "sourceRevision": "5ea761b9fe4cac49d543765cd265a1ac9ee8cc29",
+            "imageSha256": "8fef8e47ebff58e8b1f0f83148ac8106459a06afc956edd8ecb8359c6aecf9a2",
+            "summary": "On the developer's Octatrack MKII (OS 1.40C, base 0.8.10), package 8fef8e47 kept with nine other modules, by hand: the Kit list, load, Part Edit, UNDO KIT, Kit moves, power-offs before and after the card write, five unsaved edits on five patterns of one bank after a power-off, and a Songbook book switch while Kits' write was due. All as the README says; no clicks, gaps or wrong sound noticed while playing.",
+            "limitations": [
+              "Reported by the developer; the steps are in TESTING.md.",
+              "The scripted pass, soak and cost on the unit (test procedure steps 6 to 10) have not run on this build.",
+              "Not tried on an MKI unit; its keys and screens ran in the emulator.",
+              "Card errors other than a full card, and the time a write takes on a unit, are not tested."
+            ],
+            "report": "TESTING.md"
+          }
         }
       },
       "license": {
@@ -22646,53 +22741,53 @@
       "media": [
         {
           "path": "media/ot-status-kit.png",
-          "captureType": "hardware",
-          "caption": "With Kits installed the status line names the Kit the pattern plays: 009 ONE.",
-          "alt": "Pattern screen of C16 on the SRC page; the status line reads 009 ONE where stock shows the Part.",
-          "credit": "Modwerk contributors (capture on the owner's MKII)",
+          "captureType": "emulator",
+          "caption": "With Kits installed the status line names the Kit the pattern plays: 013 ONE.",
+          "alt": "Pattern screen of D02 on the SRC page; the status line reads 013 ONE where stock shows the Part.",
+          "credit": "Modwerk contributors (headless emulator capture)",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
           "otUi": {
             "page": "Pattern screen",
             "shows": "location",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.2-experimental",
-            "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
-            "setup": "The owner's MKII over USB, 7 December 2026: a development twin of Modwerk base 0.8.5 (MAIN SHA-256 in imageSha256) booted from RAM, Kits 0.1.2-experimental kept alone (package SHA-256 206aea06…), project LIVE/Dev17, bank C. The unit's LCD framebuffer read over USB (device-send png step), 256 x 128, two pixels a dot. Pattern C16, stopped."
+            "moduleVersion": "0.1.3-experimental",
+            "imageSha256": "2edb0276c372f10e6ae5b921aad4d22466a42bc3b746028d45688fca6a059595",
+            "setup": "The headless emulator (ot_emu) with the MKII panel, 22 December 2026: a development twin of Modwerk base 0.8.10 (MAIN SHA-256 in imageSha256), Kits 0.1.3-experimental installed alone (package SHA-256 8fef8e47…), a project with Kits, bank D. The emulator's LCD framebuffer, 768 x 384, six pixels a dot. Pattern D02, stopped."
           }
         },
         {
           "path": "media/ot-load-kit.png",
-          "captureType": "hardware",
-          "caption": "Press PART: LOAD KIT lists the project's Kits. YES on a Kit makes the current pattern play it, at once.",
-          "alt": "LOAD KIT list over the pattern screen: 007 THREE, 008 FOUR, 009 ONE, 010 TWO (selected).",
-          "credit": "Modwerk contributors (capture on the owner's MKII)",
+          "captureType": "emulator",
+          "caption": "Press PART (MKI: FUNC+MIDI): the list shows the project's Kits. YES on a Kit makes the current pattern play it, at once.",
+          "alt": "Kit list over the pattern screen: 012 FOUR, 013 ONE, 014 TWO, 015 THREE (selected).",
+          "credit": "Modwerk contributors (headless emulator capture)",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
           "otUi": {
-            "page": "LOAD KIT (PART)",
+            "page": "Kit list (PART)",
             "shows": "location-and-controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.2-experimental",
-            "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
-            "setup": "The owner's MKII over USB, 7 December 2026: a development twin of Modwerk base 0.8.5 (MAIN SHA-256 in imageSha256) booted from RAM, Kits 0.1.2-experimental kept alone (package SHA-256 206aea06…), project LIVE/Dev17, bank C. The unit's LCD framebuffer read over USB (device-send png step), 256 x 128, two pixels a dot. Pattern C16 playing; PART, then DOWN."
+            "moduleVersion": "0.1.3-experimental",
+            "imageSha256": "2edb0276c372f10e6ae5b921aad4d22466a42bc3b746028d45688fca6a059595",
+            "setup": "The headless emulator (ot_emu) with the MKII panel, 22 December 2026: a development twin of Modwerk base 0.8.10 (MAIN SHA-256 in imageSha256), Kits 0.1.3-experimental installed alone (package SHA-256 8fef8e47…), a project with Kits, bank D. The emulator's LCD framebuffer, 768 x 384, six pixels a dot. Pattern D02, stopped; PART, then DOWN twice."
           }
         },
         {
           "path": "media/ot-part-edit-kits.png",
-          "captureType": "hardware",
-          "caption": "Hold FUNC and press PART, then SAVE KIT to save the current Part as a Kit.",
-          "alt": "Part Edit popup over the pattern screen: SAVE KIT, RELOAD KIT, RENAME KIT (selected).",
-          "credit": "Modwerk contributors (capture on the owner's MKII)",
+          "captureType": "emulator",
+          "caption": "Hold FUNC and press PART (MKI: FUNC+BANK in the Kit list) for the Part Edit window. UNDO KIT shows once the pattern has a previous Kit.",
+          "alt": "Part Edit window over the pattern screen: SAVE KIT (selected), SAVE AS NEW, DUPLICATE KIT, RELOAD KIT, RENAME KIT, UNDO KIT.",
+          "credit": "Modwerk contributors (headless emulator capture)",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
           "otUi": {
             "page": "Part Edit (FUNC + PART)",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.2-experimental",
-            "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
-            "setup": "The owner's MKII over USB, 7 December 2026: a development twin of Modwerk base 0.8.5 (MAIN SHA-256 in imageSha256) booted from RAM, Kits 0.1.2-experimental kept alone (package SHA-256 206aea06…), project LIVE/Dev17, bank C. The unit's LCD framebuffer read over USB (device-send png step), 256 x 128, two pixels a dot. Pattern C02, stopped; FUNC+PART, the window reopened on the row used last. NO closed it."
+            "moduleVersion": "0.1.3-experimental",
+            "imageSha256": "2edb0276c372f10e6ae5b921aad4d22466a42bc3b746028d45688fca6a059595",
+            "setup": "The headless emulator (ot_emu) with the MKII panel, 22 December 2026: a development twin of Modwerk base 0.8.10 (MAIN SHA-256 in imageSha256), Kits 0.1.3-experimental installed alone (package SHA-256 8fef8e47…), a project with Kits, bank D. The emulator's LCD framebuffer, 768 x 384, six pixels a dot. Pattern D02, stopped, after loading another Kit; FUNC+PART."
           }
         }
       ]
