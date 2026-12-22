@@ -31,7 +31,7 @@ static struct runtime_module *volatile live[RUNTIME_MODULES];
 /* One bit per position for each of the four UI hooks, lowest position first (ColdFire ff1). */
 static volatile uint32_t ui_positions[RUNTIME_EVENTS][(RUNTIME_MODULES + 31u) / 32u];
 static struct runtime_module *owned[OWNERS]; /* every module holding pool memory */
-static struct runtime_owner owner_identity[OWNERS]; /* never stored in uploaded/mutable module memory */
+static struct runtime_owner owner_identity[OWNERS] __attribute__((aligned(16))); /* never stored in uploaded/mutable module memory */
 static uint32_t owner_generation; /* nonzero, monotonic for this boot; exhaustion refuses */
 /* Changes whenever owned[], owner_identity[] or a position (live[]) changes: odd while a change is under way, so a
  * reader that interrupts one (the frame interrupt, a task holding the stable lock) never keeps what it saw. */
@@ -418,6 +418,10 @@ static void forget(const struct runtime_module *m)
         owners_changed(); return;
     }
 }
+#ifdef __mcoldfire__ /* the write lease runs this twice a frame: fewer cold cache lines */
+#pragma GCC push_options
+#pragma GCC optimize ("Os")
+#endif
 /* `bytes`, a multiple of 4, equal. By whole words where the machine can read one at both addresses: a 32-bit word needs
  * two-byte alignment on the ColdFire (GCC's m68k ABI places it so), four on others. */
 typedef uint32_t __attribute__((__may_alias__)) same_word;
@@ -426,7 +430,7 @@ static int same_words(const void *a, const void *b, uint32_t bytes)
     const uint8_t *x = a, *y = b;
     if (!(((uintptr_t)a | (uintptr_t)b) & (__alignof__(same_word) - 1u))) {
         const same_word *v = a, *w = b;
-        for (uint32_t n = 0; n < bytes / 4u; ++n) if (v[n] != w[n]) return 0;
+        for (uint32_t n = bytes / 4u; n; --n) if (*v++ != *w++) return 0;
         return 1;
     }
     for (uint32_t n = 0; n < bytes; ++n) if (x[n] != y[n]) return 0;
@@ -470,10 +474,12 @@ static int owner_is(unsigned i, const struct runtime_owner *value)
 int modwerk_runtime_owner_held(const struct runtime_owner *value, unsigned *hint)
 {
     if (!value || !value->generation || !hint) return 0;
-    if (*hint < owners && owner_is(*hint, value)) return 1;
-    for (unsigned i = 0; i < owners; ++i) if (i != *hint && owner_is(i, value)) { *hint = i; return 1; }
+    for (unsigned k = 0, i = *hint; k <= owners; i = k++) if (i < owners && owner_is(i, value)) { *hint = i; return 1; }
     return 0;
 }
+#ifdef __mcoldfire__
+#pragma GCC pop_options
+#endif
 int modwerk_runtime_owner_valid(const struct runtime_owner *value)
 {
     unsigned hint = OWNERS;
