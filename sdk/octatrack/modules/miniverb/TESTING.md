@@ -1,10 +1,33 @@
 # Mini Verb 0.3.0-experimental testing
 
-Draft, 22 December 2026. **No physical Octatrack was used.** The DSP and
+22 December 2026. The DSP and
 controls are in `bedce2b871c26dd61ab75dee0fbde224bbfa6419`. See the
 [0.2.3 record](evidence/testing-0.2.3.md) for earlier measurements and
 the [published source](upstream/miniverb-0.2.3.asm) used for comparison.
-The old CPU price and owner approval apply only to that release.
+The old owner approval applies only to that release.
+
+## On an Octatrack MKII, 22 December 2026
+
+The owner's MKII on OS 1.40C, RAM-booted on development twin `3351c9f0` of base
+0.8.10 (main 96c1e8746), bank C, Part 1. Package SHA-256 `074588de5985076595cc405fab46cdad2ba32aebe01058e2f1ec57b2a654a867`.
+Every test rolled back, and the installed module set was unchanged afterwards.
+**Nobody listened to the result**, by the owner's choice.
+
+**Instances.** With Mini Verb picked on all eight tracks (FX2), the guard admitted five and **refused T4, T7 and T8**.
+The released 0.2.3 was refused on the same three in the same scene. All five playing: CPU 65.9 %, DSP peaks 77.4 %
+on T1–T4 and 69.9 % on T5–T8 (0.2.3: 82.0 % and 72.0 %). 12 of 12 Part switches ran their own effects.
+
+**Cost.** Nothing measurable on the CPU, installed or in use. On T1 the DSP meter rose 12.9 points. The guard still
+charges the 397 modeled cycles with its 7/4 margin. Alone it was admitted on the empty and the medium pattern
+(longest frames 70.1 % and 85.8 %), with no dropped render and no stall.
+
+**Soak.** 60 s, shortened from 120 s by the owner. 1,200 MIDI messages (236 starts and stops, knobs, mutes, scenes and the crossfader) with the
+effect confirmed on T1 and T5 before and after. No crash, stall or frozen frame, CPU meter at most
+62.9 %. Its program changes never reached the sequencer, so the soak did not cover pattern changes.
+
+**Rollback.** Each USB test rolled back to normal. The `needs-recovery` state seen in the emulator (below) did not occur.
+
+Not tested: Keep and a power cycle, Part and project recall, an MKI, the full `test:procedure` run and long sessions.
 
 ## What changed
 
@@ -46,7 +69,7 @@ including after choosing NONE. This also happened with the published
 package on an earlier development base. The 35-second trial logged no
 crash, stall, freeze or skipped track. Longer sessions logged a CPU notice
 and no fault. Enabling emulated DSP did not resolve rollback. The sessions
-were stopped. Real USB rollback and the cause remain open.
+were stopped. It did not occur on the unit; the cause in the emulator remains open.
 
 ## Native DSP regressions
 
