@@ -46,6 +46,9 @@ def load(path=REGISTRY):
                                           isinstance(f.get('evidence'), str))) or \
                 f.get('packaged', False) not in (True, False):
             raise ValueError('dsp-sites.json: feature ' + f['name'] + ' has bad cores or implies')
+    for f in reg['features']:
+        if 'returnOnly' in f and (not f.get('packaged') or type(f['returnOnly']) is not bool):
+            raise ValueError('dsp-sites.json: only packaged engines can declare returnOnly (boolean)')
     packaged = {f['bit']: f for f in reg['features'] if f.get('packaged')}
     chained = []
     for n, s in enumerate(reg['sites']):
@@ -174,6 +177,7 @@ def header(reg):
     lines.append('#define MW_DSP_FEATURES %uu  /* every feature bit */' % sum(names))
     lines.append('/* Features whose engine and initial words come from their controller\'s package (ABI 10), never from the base. */')
     lines.append('#define MW_DSP_PACKAGED %uu' % sum(f['bit'] for f in reg['features'] if f.get('packaged')))
+    lines.append('#define MW_DSP_RETURN_ONLY %uu' % sum(f['bit'] for f in reg['features'] if f.get('returnOnly')))
     core = {tag: sum(f['bit'] for f in reg['features'] if tag in f['cores']) for tag in ('A', 'B')}
     lines.append('#define MW_DSP_CORE_FEATURES(c) ((c) ? %uu : %uu)  /* the features core c carries: core 0 runs payload A, '
                  'core 1 payload B */' % (core['B'], core['A']))

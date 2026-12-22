@@ -1,0 +1,1 @@
+Octatrack base (development): Amiga can process FLEX samples on both DSPs before repitching in a paired RAM trial. The trial keeps the existing track controls and the CPU charge for FLEX. Hardware timing and sound checks are pending.
