@@ -848,7 +848,7 @@ change only flips dispatch at a frame boundary; placement by track (tracks
 | DSP X | One 256-word r7 block per instance, of which `$00`–`$83` (132 words) are usable; `$84+` hung the unit (Octabam `AGENTS.md`). X:0x20–0xff is stock scratch. | A package declares its state words; more than 132 is refused. |
 | DSP Y | Stock gives every slot its own block through X:0x255: FX1 3K words at 0x1000/0x1c00/0x2800/0x3400, FX2 16K at 0x4000 and 0x8000, then the shared half (A: T7/T8 at 0x30000/0x34000, B: T3/T4 at 0x38000/0x3c000). Stock owns 0x30000–0x30047 and 0x38000–0x3800f inside T7's and T3's blocks (the Air Chorus collision). | The declared buffer, alignment and modulo needs must fit the slot's block, minus stock's owned words on T3/T7. A dynamic Y allocator gains nothing until the 16K program map is measured (Octabam). |
 | Shared RAM | 0x030000–0x03ffff is one physical store in both cores' P/X/Y views | One ledger across both cores; Elekloader's linker does not check it. |
-| DSP cycles | 16-sample frames; the clock is 4,532 instructions per sample (199.9 MHz / 44.1 kHz, measured on a board). Of the arithmetic 4,535 cycles per sample, our code may spend 3,120 (hardware, triangulated from three sweeps; stock takes about 1,415 by subtraction). Stock SPRING REV, one instance split 4: 314.0 executed instructions per sample in the emulator, the same on both cores; no modeled-cycle or hardware figure. | Per core and per Part: the sum of the declared worst cases of the active instances, plus the switch frame (the outgoing effect's sub-block and the incoming init run in one frame), within the budget. A declaration names its kind (hardware, modeled cycles or executed instructions); executed instructions from a few renders are not worst-case bounds. |
+| DSP cycles | 16-sample frames; the clock is 4,532 instructions per sample (199.9 MHz / 44.1 kHz, measured on a board). Of the arithmetic 4,535 cycles per sample, effects and voices may spend what `sdk/machines/octatrack/dsp-costs.json` leaves ([the ledger](#measured-on-the-owners-mkii-11-october-2026)). Stock SPRING REV, one instance split 4: 314.0 executed instructions per sample in the emulator, the same on both cores; no modeled-cycle or hardware figure. | Per core and per Part: the sum of the declared worst cases of the active instances, plus the switch frame (the outgoing effect's sub-block and the incoming init run in one frame), within the budget. A declaration names its kind (hardware, modeled cycles or executed instructions); executed instructions from a few renders are not worst-case bounds. |
 
 Module footprints recorded so far (P words / X / Y / cost): Air Chorus 795 /
 132 / 16,312 / 732 modeled; E-Verb 1,588 / 132 / 16,369 / 468 modeled;
@@ -1300,8 +1300,7 @@ Module packages fill its catalog instead of the build (`dsp.c`):
   code that fits each core's arena, at most 132 state words, a buffer that
   fits the slot's block (3K FX1, 16K FX2) and a known cycle figure within
   the allowance. On a pick: the allocator places the code once per core
-  and charges each instance's cycles against 2,808 per sample and core
-  (3,120 less the 10% margin); a pick that does not fit is refused before
+  and charges each instance's cycles against the core's allowance; a pick that does not fit is refused before
   anything is written, with `DSP MEMORY FULL`, `DSP FULL` (cycles; `DSP OVERLOAD` before 11 October 2026) or
   `DSP LOAD FAILED` on the screen, and the track keeps its effect. Removing
   or replacing a module whose effect a track runs is refused.
@@ -2391,7 +2390,7 @@ explicit trial-acceptance rules still apply.
 
 **Method.** `scripts/octatrack-measure.py` on S18:
 - The status meters count idle passes: core 0's main loop and core 1's counted wait, per 1024-frame window.
-- Busy = frame − passes × one pass. The frame is 72,520 cycles (16 samples); one pass is 20.0 cycles on core 0 and 14.48 on core 1.
+- Busy = frame − passes × one pass. The frame is 72,520 cycles (16 samples); one pass is 20.0 cycles on core 0 and 14.48 on core 1 (14.0 since 0.8.11: core 1 read 3.4 % high).
 - Each effect runs in FX2 on T1 (core 1) and T5 (core 0) against NONE, pattern playing.
 - Three settings: as picked, every knob at its minimum, every knob at its maximum. The dearest of the three is shown.
 - Figures are chip cycles per sample (of 4,532). Peak frames run 40–100 above.
@@ -2424,21 +2423,18 @@ explicit trial-acceptance rules still apply.
 DJ EQUALIZER's 331 executed instructions (emulator) run as 342 cycles: stock's code runs at about one cycle per instruction. Ours runs at 1.4–1.7.
 Not the loader's doing: on 14 October 2026 (dev twin of base `362fb24d`, `octatrack-measure.py`), SPRING REV and FILTER, now loaded on demand into the same arena and relocated like a module, measured 298 / 288 and 285 / 275 (dearest), as in the table. The extra cycles are in the modules' own DSP code (instruction mix, memory access or pipeline stalls the emulator does not count); not yet traced.
 
-**The ledger since S19 (owner's choice: a 90% frame ceiling)**, all in chip cycles:
-- **Allowances.** Core 0 3,120 and core 1 3,565, each 90% of the frame less stock's own work.
-- **Stock slots.** Until 24 October 2026 each was charged the dearest stock effect, 342, so a stock pick was never
-  refused. Since then (owner's choice, beta finding 34) each slot is charged at least the dearest stock effect its bank's
-  Parts name there (this table's figures, DELAY and NONE 0), so a Part switch or a RELOAD never needs room it was not
-  given. A stock pick dearer than its bank uses in that slot is refused (DSP FULL) when it would take what runs or
-  another Part of the bank past the allowance. Machine voices booked 342 a slot until 17 November 2026 (#1542).
-- **Modules.** A module carrying an emulator figure is charged 7/4 of it until it carries a hardware figure.
-- **Effect.** With 342 a slot, one ~665-cycle module fit on core 0 beside anything stock, two on core 1. In a bank of
-  FILTER and DELAY, three Mini Verbs (720 charged) fit on core 1 and two on core 0 (owner's MKII, 24 October 2026, twin of
-  this base: self-test peaks 73.9 % and 68.8 %).
-
-**Checked.** Qualification v2 on S19 with all six modules refused the second heavy module on each core and peaked at 68% (core 1) and 57% (core 0).
-
-**Before the ledger,** units were mixed (instruction counts against a cycle allowance). It admitted three E-Verbs beside five dearest stock effects on core 0, about 4,657 cycles against 4,532.
+**The ledger since 0.8.11**, all in measured chip cycles from `sdk/machines/octatrack/dsp-costs.json` (22 December 2026; it replaces the figures above):
+- **Allowances.** 90 % of the frame less stock's own work: T1-T4 (core 1) 3,369, T5-T8 (core 0) 3,229. Before, 3,565 and
+  3,120 with cheaper prices let a full T1-T4 need 103.8 % (`elekloader/dsp_places.py` prints the worst case and each module's places).
+  `build_core.py --dsp-ceiling 95` builds a twin with more; a unit must prove it with both cores full.
+- **Prices.** A released package is charged its measured cycles, found by its sha256. Any other keeps its own
+  declaration: a hardware figure as it is, an emulator figure at 7/4.
+- **Slots.** Each is charged at least the dearest stock effect its bank's Parts name there, so a Part switch or a
+  RELOAD never needs room it was not given.
+- **A pick** past the allowance is refused (DSP T1-4 FULL or DSP T5-8 FULL) before anything is written; one no dearer
+  than what its core books now is taken. **A Part or project that already holds its effects** loads up to 96 %. Past
+  that, module effects that do not fit stay dry with the box shown; the project keeps their names and settings.
+- **Shown = judged.** STATUS, MODULE COST and the box give shares of this allowance: 100 % is a full ledger, a saved set may read more.
 
 **Not yet measured:** heavier patterns (the stress project above) may raise stock's own work.
 

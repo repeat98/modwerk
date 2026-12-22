@@ -212,7 +212,8 @@ export const CHARGE_COVERS_MODEL_FROM = '2026-11-24'
 /** A charge within this share above the model is listed as a near miss. */
 export const NEAR_MISS = 0.05
 
-/** What the base's DSP admission charges an instance a sample for a package's declared figure: a hardware figure as it
+/** What the base's DSP admission charges an instance a sample for a package's declared figure while
+ * sdk/machines/octatrack/dsp-costs.json holds no reading of it: a hardware figure as it
  * is, an emulator figure (executed instructions, modeled cycles) at 7/4, rounded as the base rounds (dsp.c, charged()). */
 export const charged = (cycles, kind) => kind === 'hardware' ? cycles : Math.floor((cycles * 7 + 3) / 4)
 
@@ -223,7 +224,7 @@ export function judgeCharge({ id, record, row, listed }) {
   if (typeof row?.cycles !== 'number') { info.push(`${id}: its package declares no DSP cycles, so the admission charge is not compared`); return { fail, info } }
   if (row.version !== record.version) { info.push(`${id}: the package is ${row.version}, the cycle scan ${record.version}: the charge is not compared`); return { fail, info } }
   const charge = charged(row.cycles, row.cyclesKind), model = record.dearest.cycles, ratio = (charge / model).toFixed(3)
-  const said = `${id}: the base charges ${charge} cycles a sample (${row.cycles} ${row.cyclesKind}${row.cyclesKind === 'hardware' ? '' : ' x 7/4'}) ` +
+  const said = `${id}: its declaration charges ${charge} cycles a sample (${row.cycles} ${row.cyclesKind}${row.cyclesKind === 'hardware' ? '' : ' x 7/4'}) ` +
     `against ${model} modelled at ${record.dearest.setting}, ${ratio}x`
   if (charge >= model) { if (charge < model * (1 + NEAR_MISS)) info.push(said + `: a near miss, under ${NEAR_MISS * 100} % of room`); return { fail, info } }
   const fix = 'declare at least the modelled cycles, or a hardware figure measured at that setting (docs/MODULE_PERFORMANCE.md)'

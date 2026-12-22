@@ -1,0 +1,4 @@
+- Octatrack base 0.8.11: effects are admitted by what they really cost the DSP, measured on a unit. Tape Echo, BBD, VOID and Grainbox fit once more on tracks 5-8 beside a FILTER on every FX1.
+- Fixed: a set of the heaviest effects could ask a DSP for more time than it has, and drop out. LOFI2, and on tracks 1-4 E-Verb, Fuzzbox and Tuned Comb, on tracks 5-8 Midiverb, now fit once less.
+- A saved Part that is fuller than a new pick may be still loads, up to 96 % of the DSP. Past that its extra effects stay dry, a box says so, and the project keeps them.
+- The boxes say DSP T1-4 FULL or DSP T5-8 FULL, and STATUS, MODULE COST and the box show the same share that decides.

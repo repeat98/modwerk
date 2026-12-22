@@ -1,14 +1,21 @@
 import type { ModuleDocument } from './module-contract'
 import packageManifest from '../engine/assets/octatrack-module-packages.json'
+import dspCosts from '../../sdk/machines/octatrack/dsp-costs.json'
 import { measuredActiveCpu, measuredDspLoad, measuredInUseCpu, measuredFrameCost, measuredModulePool, measuredTrackedMemory, verifiedNoModuleDspCode } from './octatrack-resource-measurements'
 import { requireModuleResourceImpact } from './resource-impact'
 
 const packagesById = new Map(packageManifest.packages.map(entry => [entry.id, entry]))
+const measuredDsp = new Map(dspCosts.packages.map(entry => [entry.sha256, entry.cycles]))
 const packageDspEvidence = {
-  hardware: { unit: 'cycles/sample', basis: 'Hardware-based', description: 'The release package’s DSP price comes from hardware timing.' },
-  executed: { unit: 'instr./sample', basis: 'Emulator', description: 'The release package’s DSP price uses executed emulator instructions.' },
-  modeled: { unit: 'cycles/sample', basis: 'Modeled', description: 'The release package’s DSP price uses a static cycle model.' },
+  hardware: { basis: 'Hardware-based', description: 'The release package’s own hardware timing.' },
+  executed: { basis: 'Emulator', description: '7/4 of the instructions the emulator executed, until the package is measured on a unit.' },
+  modeled: { basis: 'Modeled', description: '7/4 of a static cycle model’s figure, until the package is measured on a unit.' },
 } as const
+/** What each DSP has for effects and machine voices: the ceiling's share of a sample less stock's own work (build_core.py, dsp_allowance). */
+const dspRoom = (own: number) => dspCosts.frame * dspCosts.ceiling / 100 - own
+/** What the base charges a released package's effect (dsp.c, chip_cycles): its measured cycles, else its own declaration. */
+export const dspCharge = (entry: { cycles: number; cyclesKind: string; sha256: string }) =>
+  measuredDsp.get(entry.sha256) ?? (entry.cyclesKind === 'hardware' ? entry.cycles : Math.floor((entry.cycles * 7 + 3) / 4))
 const qualificationDspBasis = { hardware: 'Measured', emulator: 'Emulator', static: 'Modeled' } as const
 const count = (value: number) => value.toLocaleString('en-US')
 const kilobytes = (bytes: number) => (bytes / 1000).toLocaleString('en-US', { maximumFractionDigits: 3 })
@@ -18,11 +25,13 @@ function dspIndicator(document: ModuleDocument) {
   if (entry?.version === document.version && 'cycles' in entry && typeof entry.cycles === 'number' && 'cyclesKind' in entry) {
     const evidence = packageDspEvidence[entry.cyclesKind as keyof typeof packageDspEvidence]
     if (evidence) {
-      const value = count(entry.cycles)
+      const measured = measuredDsp.has(entry.sha256), charge = dspCharge(entry), value = count(charge)
+      const share = (own: number) => Math.round(100 * charge / dspRoom(own)) + '%'
       return {
-        value, score: null, fill: 0, status: evidence.unit + ' · ' + evidence.basis, hardware: entry.cyclesKind === 'hardware',
-        valueText: value + ' ' + evidence.unit.replace('instr.', 'instructions').replace('/', ' per ') + ' per instance',
-        description: evidence.description + ' The figure is per active instance before the base applies any admission margin.',
+        value, score: null, fill: 0, status: 'cycles/sample · ' + (measured ? 'Hardware-based' : evidence.basis), hardware: measured || entry.cyclesKind === 'hardware',
+        valueText: value + ' cycles per sample per instance',
+        description: (measured ? 'Measured on an Octatrack MKII at its dearest settings.' : evidence.description) +
+          ` What the base charges each instance: ${share(dspCosts.ownWork.tracks1to4)} of the room T1–T4’s DSP has for effects, ${share(dspCosts.ownWork.tracks5to8)} of T5–T8’s.`,
         source: 'src/engine/assets/octatrack-module-packages.json',
         sourceInModwerk: true,
       }

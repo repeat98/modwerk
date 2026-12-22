@@ -1,7 +1,7 @@
 import { createElement, type ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import packageManifest from '../engine/assets/octatrack-module-packages.json'
+import dspCosts from '../../sdk/machines/octatrack/dsp-costs.json'
 import { ModuleDetail } from '../components/ModuleDetail'
 import { AVAILABLE_MODULES, listedModules } from '../catalog/availability'
 import { MODULES } from '../catalog/modules'
@@ -145,7 +145,7 @@ describe('module detail parity across machines', () => {
 
   it('renders all three Octatrack dials and uses an unscaled outline for kilobyte values', () => {
     const module = AVAILABLE_MODULES.find(module => module.id === 'lofi2')!
-    const dsp = packageManifest.packages.find(entry => entry.id === module.id)!.cycles
+    const dsp = dspCosts.packages.find(entry => entry.id === module.id)!.cycles
     const memory = MODULE_DOCUMENTS_BY_ID[module.id].tests.qualification!.memory
     const html = render(createElement(ModuleDetail, { module, selected: false, onToggle: noop }))
     expect(html).toContain('+10.3 percentage points of DSP core load')
