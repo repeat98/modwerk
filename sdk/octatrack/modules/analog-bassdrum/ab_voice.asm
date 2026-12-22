@@ -2,8 +2,9 @@
 ; r6 controls (12 bytes + trig offset or -1), n7 = 16. Both models have
 ; their own state, as in ab_glue. No Y memory or extra address registers.
 ; The voice writes one mono block. Only coloured hits visit the stereo desk.
-; X:00..0c sweep and amplitude, 0d..19 attack, 1a..26 mixer, 27..2f
-; controls and counters, 30..3c incoming record, 3d..3e last value and fade.
+; X:00..2f state, 30..3c incoming record, 3d..3e last value and fade.
+; dsp_engine.py's NINE names the 909's words, in the order its loop reads
+; them; the 808 keeps its own (sweep and amplitude 00..0a, controls, onset).
 ; Entry aliases match the released module. Both calls read TYPE at r6+6.
 
 zq02:
@@ -75,19 +76,19 @@ finish:
         lua     (r0-$20),r0
         bra     output
 
-; 808. The transient states are PC,PS,DC ($0d..$0f) and TONE ($10).
+; 808. The transient states are PC,PS,DC ($0d..$0f) and TONE ($12).
 ; The bend is per-sample even when SWEP moves through a long tail.
 eightctl:
         move    x:(r6),a
         move    a1,n1
         move    #>@B_INC@,r1
         move    x:(r1+n1),x0
-        move    x0,x:(r5+@AINCB@)
+        move    x0,x:(r5+$00)
         move    x:(r6+$1),a
         move    a1,n1
         move    #>@B_DP@,r1
         move    x:(r1+n1),x0
-        move    x0,x:(r5+@DKP@)
+        move    x0,x:(r5+$02)
         move    #>@B_BEND@,r1
         move    x:(r1+n1),x0
         move    x:(r6+$4),a
@@ -95,7 +96,7 @@ eightctl:
         move    a,y1
         mpy     x0,y1,a
         asl     a
-        move    a,x:(r5+@ASINCA@)
+        move    a,x:(r5+$01)
         move    x:(r6+$1),a
         move    #>@B_DE@,r1
         bsr     curve
@@ -148,12 +149,12 @@ seeded:
         bne     ninehit
 ; @ontrig@
         move    #>$7fffff,a
-        move    a,x:(r5+@EP@)
+        move    a,x:(r5+$03)
         move    a,x:(r5+@LEVEL@)
         move    #>$ffffff,a
         move    a,x:(r5+@FINE@)
         move    #>@U8@,a
-        move    a,x:(r5+@U@)
+        move    a,x:(r5+$04)
         move    #>@KVJ@,y1
         mpy     x0,y1,a
         move    a,y1
@@ -185,7 +186,23 @@ render:
         add     x1,b
         move    b,x:(r5+@AGE@)
         do      a1,eightend
-        bsr     osc
+; r4 advances from pitch to amplitude state. The signed cell is indexed
+; about the centre, so a wrapping phase needs no mask.
+        move    r5,r4
+        move    x:(r4)+,a
+        move    x:(r4)+,y0
+        move    x:(r4)+,y1
+        move    x:(r4),x0
+        mac     y0,x0,a         x0,b
+        mac     -x0,y1,b        #>$40,y0
+        move    b,x:(r4)+
+        move    x:(r4),x1
+        add     x1,a            b,x0
+        move    a1,x1
+        mpy     x1,y0,a         x1,x:(r4)+
+        move    a0,b
+        lsr     b               a1,n1
+        move    b1,y1
         move    #>@ROUND0@,r1
         move    x:(r1+n1),x0
         move    #>@ROUND1@,r1
@@ -195,7 +212,15 @@ render:
         mac     x0,y1,a         (r4)+
         move    (r4)+
         move    a,x1
-        bsr     decay
+; 48-bit decay with feedback from the high word.
+        move    x:(r4)+,y0
+        move    x:(r4)+,b
+        move    x:(r4)-,b0
+        move    b1,x0
+        mac     -y0,x0,b
+        move    b,x:(r4)+
+        move    b,x0
+        move    b0,x:(r4)+
         move    x:(r4)+,y1
         mpy     x0,y1,a         x:(r4)+,y1
         move    a,x0
@@ -230,12 +255,12 @@ render:
         add     x0,a
         move    x:(r5+$0b),y1
 tone:
-        move    x:(r5+$10),x0
+        move    x:(r5+$12),x0
         tfr     x0,b            a,x1
         move    x:(r5+$05),y0
         mac     x1,y0,b
         mac     -y0,x0,b
-        move    b,x:(r5+$10)
+        move    b,x:(r5+$12)
         asl     #$2,b,b
         move    b,x0
         mpy     x0,y1,a
@@ -329,7 +354,7 @@ ninehit:
         move    #>@KPBASE@,b
         move    #>@KPJIT@,y1
         mac     x0,y1,b
-        move    b,x:(r5+@E2@)
+        move    b,x:(r5+@COUNT@)
         move    x:(r5+@LAST@),x0
         move    x0,x:(r5+@FADE@)
         move    #>$feaaab,y1
@@ -356,16 +381,16 @@ ninehit:
         bsr     curve
         asl     a
         move    a,x0
-        move    x:(r5+@E2@),y1
+        move    x:(r5+@COUNT@),y1
         mpy     x0,y1,a
         move    a,x1
         move    x:(r6+$3),a
         asl     #$10,a,a
         move    a,y1
-; Two click weights, two decaying modes, charge and noise. The jittered
+; Noise, two click weights, two decaying modes and charge. The jittered
 ; excitation scales them together. The noise starts as equal exponentials.
         move    #>@GAINPAIRS@,r1
-        lua     (r5+@G1@),r4
+        lua     (r5+@E2N@),r4
         do      #$6,excited
         move    x:(r1)+,a
         move    x:(r1)+,x0
@@ -374,8 +399,8 @@ ninehit:
         mpy     x1,x0,a
         move    a,x:(r4)+
 excited:
-        move    a,x:(r5+@GN16@)
-        move    a,x:(r5+@E2N@)
+        move    x:(r5+@E2N@),x0
+        move    x0,x:(r5+@GN16@)
         move    #>@CSTART@,x0
         move    x0,x:(r5+@POS@)
         bra     shape
@@ -441,144 +466,146 @@ portion:
         move    b,x:(r5+@LEFT@)
         rts
 
-; One oscillator with separate weights on the fundamental and residual.
-; Both table reads use the same phase fraction. The VCA is already open
-; by the end of the transient, so skip its slew on the whole decay.
+; One oscillator with separate weights on the fundamental and residual. Age
+; decides the whole run: GATE holds the opening rate while the VCA still
+; slews, else a negative word; STAGE is 0 in the transient, 1 before it
+; (the charge's last 16 samples) and 3 after it. The click table ends in 16
+; rows of zeros, so a run that passes its last row needs no test.
+; r6 walks that table, n1 steps from one half table to the next.
 bodyrun:
-        move    a,x:(r5+@DENV@)
-        do      a1,nineend
-        bsr     osc
-        move    #>@KKF@,y0
-        mpy     y0,x0,a         #>@TD@,r1
-        add     #>$400000,a
-        move    a,x0
-        move    x:(r1+n1),x1
-        move    #>@TD1@,r1
-        move    x:(r1+n1),a
-        sub     x1,a            #>@CF@,r1
-        tfr     x1,b            a,y0
-        mac     y1,y0,b         x:(r1+n1),x1
-        move    #>@CF1@,r1
-        move    x:(r1+n1),a
-        sub     x1,a
-        tfr     x1,a            a,y0
-        mac     y1,y0,a         b,x1
-        move    x:(r4)+,y0
-        mpy     x1,y0,a         a,y1
-        mac     x0,y1,a
-        move    a,y1
-        move    x:(r5+@AGE@),a
-        cmp     #>$400,a
-        bge     opened
-        move    x:(r4),x0
-        move    #>@KA@,y0
-        tfr     x0,a
-        add     y0,a
-        mac     -y0,x0,a
-        move    a,x:(r4)+
-        move    a,x1
-        bsr     decay
-        mpy     x1,x0,a
-        move    a,x0
-        bra     weighted
-opened:
-        move    (r4)+
-        bsr     decay
-weighted:
-        mpy     x0,y1,a         x0,x1
-        move    x:(r4)+,y1
-        move    a,x0
-        mpy     x0,y1,a         x:(r4),x0
-        tfr     x0,b            #>@KTH@,y0
-        mac     x1,y0,b
-        mac     -y0,x0,b
-        move    b,x:(r4)+
-        move    b,x0
-        move    x:(r4)+,y0
-        mac     -y0,x0,a
-        asl     a
+        move    a,x:(r5+@COUNT@)
         move    x:(r5+@AGE@),b
+        clr     a               #>$3,x1
+        cmp     #>$d00,b
+        tge     x1,a
+        move    #>$1,x1
         cmp     #>$70,b
-        bge     excitegate
+        tlt     x1,a
+        move    a,x:(r5+@STAGE@)
+        move    #>@KA@,a
+        move    #>$800000,x1
+        cmp     #>$400,b
+        tge     x1,a
+        move    a,x:(r5+@GATE@)
+        move    r6,x:(r5+@CALLER@)
+        move    x:(r5+@POS@),a
+        move    #>@CEND@,x0
+        cmp     x0,a
+        tge     x0,a
+        move    a1,r6
+        move    #>$80,n1
+        move    x:(r5+@COUNT@),a
+        do      a1,nineend
+        lua     (r5)+,r4
+        move    x:(r4)+,a
+        move    x:(r4)+,y0
+        move    x:(r4)+,y1
+        move    x:(r4),x0
+        mac     y0,x0,a         x0,b
+        mac     -x0,y1,b        #>$40,y0
+        move    b,x:(r4)+
+        move    x:(r4),x1
+        add     x1,a            b,x0            #>@KKF@,y1
+        mpy     x0,y1,b         a1,x1
+; The product with the table's own address in A: cell in A1, fraction in A0.
+; Halving leaves the cell's low bit as the fraction's sign; an odd cell holds
+; its right end and is read backwards from there.
+        move    #>@WAVE@,a
+        mac     x1,y0,a         x1,x:(r4)+
+        asr     a               a1,r1
+        add     #>$400000,b
+        move    a0,y1
+        move    x:(r1)+n1,x1    b,y0
+        move    x:(r1)+n1,a
+        mac     y1,x1,a         x:(r1)+n1,x0
+        move    x:(r1),b
+        mac     x0,y1,b         a,x1
+        move    x:(r4)+,x0      b,y1
+        mpy     x1,x0,a         x:(r4)+,x0
+        mac     y1,y0,a         x:(r4)+,x1
+; 48-bit amplitude decay with feedback from the high word, then the opening.
+        mpy     -x1,x0,a        x:(r4)-,x0      a,y1
+        add     x,a             x:(r5),x0
+        tfr     x0,b            a,x:(r4)+       a,y0
+        move    a0,x:(r4)+
+        move    x:(r4)+,x1
+        btst    #$17,x1
+        bcs     opened
+        mac     -x1,x0,b
+        add     x1,b
+        move    b,x0
+        mpy     y0,x0,a         b,x:(r5)
+opened:
+        move    a,x0            #>@KTH@,y0
+        mpy     x0,y1,a         x:(r4)+,x1
+        mpy     y0,x0,b         x:(r4)+,x0      a,y1
+        mpy     y1,x1,a         x:(r4),x1
+        mac     -x1,y0,b
+        add     x1,b
+        move    b,x:(r4)+       b,y0
+        mac     -y0,x0,a        x:(r4)+,x1
+        asl     a               #>@LCGK@,y0
+        btst    #$0,x1
+        bcs     outside
+; Noise: only the low word of the generator's sum is used, so the high words
+; x1 and y1 may already hold the next operands.
+        move    x:(r4)+,x1
+        move    x:(r4)-,x0
+        mpy     y0,x0,b         #>@LCGC@,y0
+        add     x,b             #>@BNH@,y1
+        add     y,b             #>@ANH@,y0
+        move    b0,x0
+        mpy     x0,y1,b         x0,x:(r4)+
+        mac     -y1,x1,b        x0,x:(r4)+
+        move    x:(r4),x0
+        mac     y0,x0,b         #>@KL1@,y0
+        move    b,x:(r4)+       b,y1
+        mpy     y1,y0,b         x:(r4),x0
+        mac     -y0,x0,b        #>@KL2@,y0
+        add     x0,b
+        move    b,x:(r4)+       b,y1
+        mpy     y1,y0,b         x:(r4),x0
+        mac     -y0,x0,b        #>@K2@,y0
+        add     x0,b
+        move    b,x:(r4)+       b,y1
+        move    x:(r4),x0
+        mpy     y0,x0,b         #>@K3@,y0
+        move    b,x1
+        mac     y1,x1,a         b,x:(r4)+
+        move    x:(r4),x0
+        mpy     y0,x0,b         x:(r6)+,x1
+        move    b,x0
+        mac     -x0,y1,a        b,x:(r4)+
+; The click's two table rows, then its two slow discharge modes.
+        move    x:(r4)+,y1
+        mac     y1,x1,a         x:(r6)+,x1
+        move    x:(r4)+,y1
+        mac     y1,x1,a         x:(r4),x0
+        add     x0,a            #>@KPR@,y1
+        mpy     x0,y1,b         #>@AHP@,y1
+        move    b,x:(r4)+
+        move    x:(r4),x0
+        mpy     x0,y1,b
+        add     x0,a            b,x:(r4)
+        bra     record
+outside:
+        btst    #$1,x1
+        bcs     record
 ; Carry the end of the charge into the opening body. The pulse response
 ; continues the same offset and smoothly releases it to zero.
         move    x:(r5+@E1@),x0
         move    #>@DIP@,y1
         mac     x0,y1,a
-        bra     record
-
-excitegate:
-        cmp     #>$d00,b
-        bge     record
-        bsr     attack
 record:
         move    a,x:(r0)+
 nineend:
         move    a,x:(r5+@LAST@)
+        move    r6,x:(r5+@POS@)
+        move    x:(r5+@CALLER@),r6
         move    x:(r5+@AGE@),b
-        move    x:(r5+@DENV@),x0
+        move    x:(r5+@COUNT@),x0
         add     x0,b
         move    b,x:(r5+@AGE@)
-        rts
-
-; The discharge contains two modes. Fold gain into each state and stop
-; fetching the pulse response after its final row. Filter noise only
-; during the audible transient, keeping its two time constants separate.
-attack:
-        move    x:(r5+@POS@),b
-        cmp     #>@CEND@,b
-        bge     slow
-        move    b1,r1
-        move    x:(r4)+,y0
-        move    x:(r1)+,x0
-        mac     y0,x0,a         x:(r1)+,x0
-        move    x:(r4)+,y0
-        mac     y0,x0,a         r1,b
-        move    b,x:(r5+@POS@)
-        bra     modes
-slow:
-        lua     (r5+@G3@),r4
-modes:
-        move    x:(r4),x0
-        add     x0,a            #>@KPR@,y1
-        mpy     x0,y1,b         #>@AHP@,y1
-        move    b,x:(r4)+
-        move    x:(r4),x0
-        add     x0,a            #>@LCGK@,y0
-        mpy     x0,y1,b         #0,x1
-        move    b,x:(r4)
-        lua     (r5+@RANDOM@),r4
-        move    x:(r4),x0
-        mpy     y0,x0,b         #0,y1
-        add     x,b             #>@LCGC@,y0
-        add     y,b             #>@BNH@,y0
-        move    b0,x0
-        move    x0,x:(r4)+
-        move    x:(r4),y1
-        mpy     y0,x0,b         x0,x:(r4)+
-        mac     -y1,y0,b        #>@ANH@,y0
-        move    x:(r4),x0
-        mac     y0,x0,b         #>@KL1@,y0
-        move    b,x:(r4)+
-        move    x:(r4),x0
-        tfr     x0,b            b,x1
-        mac     x1,y0,b
-        mac     -y0,x0,b        #>@KL2@,y0
-        move    b,x:(r4)+
-        move    x:(r4),x0
-        tfr     x0,b            b,x1
-        mac     x1,y0,b
-        mac     -y0,x0,b        #>@K2@,y1
-        move    b,x:(r4)
-        move    b,x1
-        move    x:(r5+@GN16@),x0
-        mpy     x0,y1,b         #>@K3@,y1
-        move    b,x:(r5+@GN16@)
-        move    x:(r5+@E2N@),x0
-        mpy     x0,y1,b         b,y0
-        move    b,x:(r5+@E2N@)
-        mac     x1,y0,a         b,y0
-        mac     -x1,y0,a
         rts
 
 ; The voice has written the upper half of the 32-word stereo buffer.
@@ -643,40 +670,6 @@ curve:
         tfr     x0,a            a,x0
         mac     x0,y1,a
         rts
-
-
-; Shared oscillator. r4 advances from pitch to amplitude state. The signed
-; cell is indexed about the centre, so a wrapping phase needs no mask.
-osc:
-        move    r5,r4
-        move    x:(r4)+,a
-        move    x:(r4)+,y0
-        move    x:(r4)+,y1
-        move    x:(r4),x0
-        mac     y0,x0,a         x0,b
-        mac     -x0,y1,b        #>$40,y0
-        move    b,x:(r4)+
-        move    x:(r4),x1
-        add     x1,a            b,x0
-        move    a1,x1
-        mpy     x1,y0,a         x1,x:(r4)+
-        move    a0,b
-        lsr     b               a1,n1
-        move    b1,y1
-        rts
-
-; 48-bit decay with feedback from the high word. r4 enters at TAU.
-decay:
-        move    x:(r4)+,y0
-        move    x:(r4)+,b
-        move    x:(r4)-,b0
-        move    b1,x0
-        mac     -y0,x0,b
-        move    b,x:(r4)+
-        move    b,x0
-        move    b0,x:(r4)+
-        rts
-
 
 shape:
         move    x:(r5+@EP@),x0

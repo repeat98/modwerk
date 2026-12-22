@@ -1,12 +1,15 @@
 """DSP regression, sound comparisons and instruction counts. No OS image."""
 import argparse
+import os
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 
 import numpy as np
 
 from audition import BEAT, EDGE, PRE, SWEEPS, read
-from bench import Bench, RATE, Q, gate, current, db, patch, rms, sequence
+from bench import Bench, RATE, Q, SDK, gate, current, db, patch, rms, sequence
 from engine import rewrite
 
 
@@ -232,6 +235,47 @@ copied:
     print(f'Eight simultaneous voices matched solo. Peak per core including adapter {both.meters}')
 
 
+def packaged(bench):
+    """The engine as its USB package carries it (glue, initial X words, relocated), called at the source site for four
+    tracks of one core: every track must match the bare voice, from the package's X words alone."""
+    adapters = SDK / 'machines/octatrack/module-adapters'
+    sys.path[:0] = [str(adapters), str(SDK / 'machines/octatrack/elekloader')]
+    os.environ.setdefault('ELEKLOADER_DSP_ASM', str(gate.tool('dsp_asm')))
+    import dsp_packages
+    import hook_engines
+    vendor, native = gate.tool('dsp_asm').parents[3], bench.work / 'package-host'
+    libs = [vendor / 'build/source' / x for x in
+            ('dsp56kEmu/libdsp56kEmu.a', 'dsp56kBase/libdsp56kBase.a', 'asmjit/libasmjit.a', 'vtuneSdk/libvtuneSdk.a')]
+    subprocess.run(['c++', '-std=c++17', '-O2', '-w', '-DDSP56300_DEBUGGER=0', '-DASMJIT_STATIC', f'-I{vendor}/source',
+                    f'-I{vendor}/source/asmjit/src', SDK / 'tests/resident_engines_native.cpp', *filter(Path.is_file, libs),
+                    '-lpthread', '-ldl', '-o', native], check=True)
+    unit = hook_engines.analog_engine(SDK / 'octabam', str(bench.work), dsp_packages.assemble)
+    base, stock, record = 0x1c01, 0x426, 0x5000
+    steps = [f'P {base+i} {w}' for i, w in enumerate(hook_engines.placed(unit, base, stock))]
+    steps += [f'X {unit["address"]+i} {w}' for i, w in enumerate(unit['init'])]
+    tracks = []
+    for i in range(4):
+        k = patch(808 if i % 2 else 909, pitch=40+i*7, tune=i*40, fixed=i//2, attack=127-30*i, sat=(i//2)*70)
+        tracks.append(sequence(4096, [(j*512 + j, k) for j in range(8)]))
+    for rows in zip(*tracks):
+        for i, (*knobs, trig) in enumerate(rows):
+            words = [0xab09, 0, 0x909, int(trig >= 0), 0, 0, 0, 0, *knobs]
+            steps += [f'X {record+j} {w}' for j, w in enumerate(words)]
+            steps += [f'X {0x209} {record}', f'X {0x418} {0x20*i}', f'X {0x20c} {max(trig, 0)}',
+                      f'GO {base} 100000 {stock+1}', 'DUMP x 0 32']
+    script = bench.work / 'package-steps'
+    script.write_text('\n'.join(steps) + '\n')
+    lines = subprocess.run([native, script], capture_output=True, text=True, check=True).stdout.splitlines()
+    ran = [line.split() for line in lines if line.startswith('S ')]
+    assert len(ran) == 1024 and all(int(r[3]) == stock for r in ran)
+    blocks = np.array([[int(w) for w in line.split()[3:]] for line in lines if line.startswith('D ')])
+    audio = (((blocks ^ 0x800000) - 0x800000) / Q).reshape(-1, 4, 16, 2)
+    for i, blocks in enumerate(tracks):
+        solo, _ = bench.render('rewrite', blocks)
+        np.testing.assert_array_equal(audio[:, i].reshape(-1, 2), np.stack([solo, solo], axis=1))
+    print(f'Package: {len(unit["words"])} P. Four tracks matched the bare voice through its glue.')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--recordings', type=Path)
@@ -245,6 +289,7 @@ def main():
             compare(bench, model)
         transients(bench)
         isolation(bench)
+        packaged(bench)
         if args.recordings:
             reference(bench, args.recordings)
     print('PASS')

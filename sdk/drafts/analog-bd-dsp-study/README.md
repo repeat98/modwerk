@@ -1,6 +1,6 @@
 # Analog BD listening study
 
-This DSP56300 and ColdFire rewrite of [Analog BD 0.1.7](../../octatrack/modules/analog-bassdrum/README.md) runs in the emulator. The direct version is the smallest. It gives the same samples as the full rewrite at neutral mixer settings, adds a short rise to the 909 and lets the 808 rest after its tail. The published machine, its package and the Octatrack base are unchanged.
+This DSP56300 and ColdFire rewrite of [Analog BD 0.1.7](../../octatrack/modules/analog-bassdrum/README.md) runs in the emulator. Its full version ships as [0.1.8](../../octatrack/modules/analog-bassdrum/README.md) with the released ColdFire packet; the direct version and the 808 onset stay here. The direct version is the smallest. It gives the same samples as the full rewrite at neutral mixer settings, adds a short rise to the 909 and lets the 808 rest after its tail.
 
 ## Listen
 
@@ -30,11 +30,11 @@ The recording comparison lines up the steepest fall in each hit. The synth has F
 
 ## What runs
 
-- [voice.asm](voice.asm) accepts the existing 12 controls and the instrument's trigger offset in a 16-sample block. The test scripts alone set the beat. Both voices share a wrapping oscillator, interpolator addressing, 48-bit amplitude decay and rest handling. Each uses its existing 64-word X record including the controls. Both models retain separate records. The voice writes into the back half of the source buffer before expanding to dual mono in place.
+- [ab_voice.asm](../../octatrack/modules/analog-bassdrum/ab_voice.asm) accepts the existing 12 controls and the instrument's trigger offset in a 16-sample block. The test scripts alone set the beat. Both voices share a wrapping oscillator, interpolator addressing, 48-bit amplitude decay and rest handling. Each uses its existing 64-word X record including the controls. Both models retain separate records. The voice writes into the back half of the source buffer before expanding to dual mono in place.
 - The 808 folds its measured second harmonic into a periodic wave. Its damped trigger retires after about 36 ms. TONE still filters the combined body and trigger before the clip.
 - The 909 starts with a 96-sample charge and discharge. The previous output fades across it. The body opens at sample 96, the pulse fires at 112 and the pitch sweep starts moving at 144. The principal edge thus falls 2.18 ms later than in 0.1.7 at the same trig. The last part of the charge continues under the opening body, then fades through the first 57 samples of the pulse. On a retrigger the old tail keeps its accent until the exact sample of the new hit. The two discharges share excitation with the rise and filtered noise. The fast response ends after 112 rows, followed by two decaying modes. Noise work ends around 75 ms.
-- [engine.py](engine.py) uses the released coefficient laws and recorded-cycle harmonic fit. It generates the lead analytically from endpoint measurements, adjusts the two pulse responses and folds six Attack-dependent gains into one trigger loop. Pitch paths retain every control step. Less sensitive controls use 33 knots. No recording samples are embedded.
-- The full version adds [mixer.asm](mixer.asm). It applies EQ before one saturation curve, interpolates the drive and pad and bypasses the mixer at neutral. Driven settings and automation can sound different. The direct build omits SAT, LOW, HIGH and LPF processing. It retains the full control record for comparison.
+- [dsp_engine.py](../../octatrack/modules/analog-bassdrum/dsp_engine.py) uses the released coefficient laws and recorded-cycle harmonic fit. It generates the lead analytically from endpoint measurements, adjusts the two pulse responses and folds six Attack-dependent gains into one trigger loop. Pitch paths retain every control step. Less sensitive controls use 33 knots. No recording samples are embedded.
+- The full version adds [ab_mixer.asm](../../octatrack/modules/analog-bassdrum/ab_mixer.asm). It applies EQ before one saturation curve, interpolates the drive and pad and bypasses the mixer at neutral. Driven settings and automation can sound different. The direct build omits SAT, LOW, HIGH and LPF processing. It retains the full control record for comparison.
 
 ## Measurements
 
@@ -43,10 +43,12 @@ The recording comparison lines up the steepest fall in each hit. The synth has F
 | Engine | 909 mean | Peak | Tail | Idle | 808 mean | Peak | Tail | Idle | P code | X tables |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 0.1.7 | 178.73 | 183.62 | 178.75 | 2.81 | 158.51 | 181.88 | 156.12 | 156.19 | 916 | 3,234 |
-| Full, neutral | 86.91 | 145.44 | 83.00 | 2.56 | 78.15 | 105.69 | 77.06 | 2.56 | 927 | 2,073 |
-| Direct | 85.79 | 144.31 | 81.88 | 2.56 | 77.03 | 104.75 | 75.94 | 2.56 | 751 | 1,941 |
+| Full, neutral | 64.41 | 101.88 | 61.44 | 2.56 | 74.15 | 101.69 | 73.06 | 2.56 | 920 | 2,359 |
+| Direct | 63.29 | 100.75 | 60.31 | 2.56 | 73.03 | 100.75 | 71.94 | 2.56 | 744 | 2,227 |
 
-**The 909 mixer path is still expensive.** With moving knobs and retriggers every 2,048 samples, the full 909 averaged 190.85 and peaked at 209.69, up from 181.18 and 186.94. The full 808 measured 154.10 and 162.00, down from 180.76 and 183.56. With the mixer removed and the remaining controls moving, the direct 909 reached 125.92 mean and 144.75 peak, the direct 808 96.17 and 104.56.
+With moving knobs and retriggers every 2,048 samples, the full 909 averaged 158.22 and peaked at 167.56, down from 181.18 and 186.94. The first version of this study peaked at 209.69; its loop was rescheduled for 0.1.8 without changing a sample. The full 808 measured 150.10 and 158.00, down from 180.76 and 183.56. With the mixer removed and the remaining controls moving, the direct 909 reached 93.29 mean and 102.62 peak, the direct 808 92.17 and 100.56.
+
+[forms.py](forms.py) takes your own OS file and lists instruction forms that neither it nor 0.1.7 runs on the chip; there are none.
 
 The sound comparison reports 20 log10 of RMS(error) / RMS(reference). Lower is closer. At defaults with FIXD on, the 808 differed from the released engine by −74.77 dB in the first 25 ms and −72.68 dB from there to 750 ms. After accounting for the new rise, the 909 measured −36.10 and −65.00 dB respectively.
 
@@ -61,7 +63,7 @@ Against the supplied sweeps, the test compares endpoint medians with one fixed h
 
 The largest sample step at full Attack measured 0.2021 and 0.2022 against recording medians of 0.2024 and 0.2006. At minimum Attack it measured 0.0868 against 0.0827 and 0.0811. A third-order Butterworth bandpass measures the click from 2–8 kHz over 132 samples centred on the steepest drop. Across these four settings its RMS level was within 0.34 dB of the per-hit median.
 
-The gates check assembly, dirty initialization from two seeds, all 16 trigger offsets, retriggers during the rise, silent gaps, FIXD, knob extremes and moving controls. A separate guarded `dsp_host` run with a test adapter plays four different tracks per emulated core. All eight streams matched solo output exactly and both cores peaked at 681.5 instructions per sample including the adapter.
+The gates check assembly, dirty initialization from two seeds, all 16 trigger offsets, retriggers during the rise, silent gaps, FIXD, knob extremes and moving controls. A separate guarded `dsp_host` run with a test adapter plays four different tracks per emulated core. All eight streams matched solo output exactly and both cores peaked at 601.4 instructions per sample including the adapter.
 
 ## ColdFire
 
@@ -76,7 +78,7 @@ Run `python3 "$study/cpu.py"` with the repository's `m68k-elf-` tools on PATH an
 
 The candidate takes 54% fewer instructions in the measured function at a cost of 66 extra code bytes. Callees, stock rendering, hardware lease costs, cache behaviour and the rest of the OS are outside that count. The fixture is for local measurement only.
 
-**Hardware untested.** This study has no installer. Before integration, measure full tracks and chip timing on both cores, check instruction forms and placement, exercise the actual source dispatcher and model changes, test saved projects and listen on a unit. The current base binds Analog BD to its existing engines. These figures cannot set a hardware admission price.
+**Hardware untested.** Before release, measure full tracks and chip timing on both cores, exercise model changes, test saved projects and listen on a unit. These figures cannot set a hardware admission price.
 
 ## Credits
 

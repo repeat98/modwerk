@@ -40,6 +40,7 @@ def analog_sources(sdk):
     """Load exact authored generators without writing their SDK/out directory."""
     paths = {'dsp909': 'modules/analog-bassdrum/dsp909.py',
              'dsp808': 'modules/analog-bassdrum/dsp808.py',
+             'dsp_engine': 'modules/analog-bassdrum/dsp_engine.py',
              'ab_records': 'tools/build/ab_records.py',
              'ab_image': 'tools/build/ab_image.py'}
     old_path, previous = list(sys.path), {name: sys.modules.get(name) for name in paths}
@@ -76,13 +77,9 @@ def site(feature):
 def analog_text(sdk, cont):
     """Analog BD's authored engine text, leaving the stock source through stock P `cont`, and its initial X words."""
     with analog_sources(sdk) as loaded:
-        ab, nine, eight = (loaded[name] for name in ('ab_image', 'dsp909', 'dsp808'))
+        ab = loaded['ab_image']
         layout, voices = ab.layout()
-        glue = ab.GLUE.read_text().replace('@VBASE@', '$%x' % voices).replace('@V808@', '$%x' % ab.VOICES808)
-        glue = glue.replace('@CONT@', '$%x' % cont)
-        text = glue + '\n' + nine.source(layout, shared_desk=True, include_desk=False) + '\n' + \
-            eight.source(eight.layout(ab.TABLES808), layout, shared_desk=True) + '\n' + nine.shared_desk_source(layout)
-        return text, ab.TABLES, ab.x_image(layout, voices)
+        return ab.text(cont, voices), ab.TABLES, ab.x_image(layout, voices)
 
 
 def _unit(text, work, assemble):
