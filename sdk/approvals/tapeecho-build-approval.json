@@ -1,17 +1,15 @@
 {
   "kind": "owner-approved-update",
   "id": "tapeecho",
-  "version": "0.1.9-experimental",
-  "sourceSha256": "db9c74c4ee8b91d9b61658528b74020ded25e6dbba7fc4e0a82de6e5b021c193",
+  "version": "0.2.0-experimental",
+  "sourceSha256": "6271ba2d2fafefac732328bf48cbcfa7aba16e3d1d997702cddc280329f22b0e",
   "approvedBy": "repeat98",
-  "approvedOn": "2026-11-23",
+  "approvedOn": "2026-12-22",
   "waived": [
     "current-build-hardware",
     "chip-worst-case-cycles",
-    "complete-memory-bounds",
-    "release-documentation"
+    "complete-memory-bounds"
   ],
-  "ownerStatement": "Approved by repeat98 on 23 Nov 2026 (\"yes, approve tape echo 0.1.9\"), answering: \"Do you approve releasing it? Its hardware evidence would be today's runs on the unit; listening and Keep + power cycle stay with you.\"",
-  "reason": "Tape Echo 0.1.9 (0.1.7's rests, 0.1.8's ColdFire changes and overload hold, 0.1.9's ev_frame_deadline hold and rest) ships with base 0.8, which it requires. Unit evidence, owner's MKII, development twin 856cbbcf of base 0.8 (base/octatrack-next 9ac83b232), 23 Nov 2026, plain test package 9219d9e5 of this source (the release package differs only in its stock-copy records; evidence/frame-cost.json): in base 0.8's overload scene (seven other modules, 15 s takes, three of 0.1.9 against two of 0.1.6) the longest frame was 129.1-131.2 % against 138.8-139.3 %, the frame-interrupt share 55.6 % against 69.0 %, the latest frame entry 109-118 us late against 144-146 us, no stall or crash, and the base's predicted brake fired; both trials rolled back. Its instance curve in ordinary use is first 11.5, each 4.1 % of a frame against 0.1.6's 9.1 and 5.0 in the same run: dearer for one to three instances, cheaper at four, each a single 8 s reading (twin 28 on 22 Nov read 10.7/4.2 against 13.6/4.0); on one slot in use the CPU meter rose 9.7 points against 5.2. Not run: listening, the hold and rest by ear, Keep and a power cycle, test:procedure, the six- and seven-instance limit. No chip cycle or complete memory measurement exists for this version. The controls and pages are unchanged since 0.1.6, which already showed 0.1.2's captures. This binds only this exact version and native source.",
-  "retainedUiVersion": "0.1.2-experimental"
+  "ownerStatement": "Approved by repeat98 in chat on 22 Dec 2026 (\"Approve all three\"), answering: \"Do you approve releasing Euclid 0.1.7, Mini Verb 0.3.0 and Tape Echo 0.2.0 as tested, with the gaps listed above?\"",
+  "reason": "0.2.0 moves the audio from the ColdFire to the DSP, with a changed MIX curve and darker long echoes that nobody has heard on the unit. Owner's MKII, development twin 3351c9f0 of base 0.8.10, 22 Dec 2026, release package 6c93a3af: 5 of 8 tracks admitted, T4, T7 and T8 refused (0.1.9: 2 of 8), 12 of 12 Part switches, soak without a fault. Gaps named to the owner before approval: no listening, no pattern changes during the 60 s soak (shortened from 120 s by the owner), no power cycle, no recall of saved Parts and projects, no MKI, and not the full test procedure."
 }
