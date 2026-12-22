@@ -118,6 +118,8 @@ fx_set modwerk_fxmap_used(void)
 static int restored;
 int modwerk_modset_restored(void) { return restored; }
 volatile uint32_t modwerk_modset_result;
+static int holds_play;
+int modwerk_modset_holds_play(void) { return holds_play; }
 /* The memory box: picks (the guard's completed count) and USB accepts. */
 uint8_t modwerk_test_live_fx[16];
 volatile uint32_t dl_selection_completed, modwerk_boot_accepted;
@@ -356,6 +358,11 @@ int main(void)
     modwerk_status_load(load_out); CHECK(load_out[31] == 123u && load_out[19] == 118u);
     publish_load(); modwerk_status_load(load_out); CHECK(load_out[30] == 3u && load_out[31] == 232u && load_out[19] == 120u);
     CHECK(!modwerk_status_key(0, 1) && !modwerk_status_key(0, 0)); /* TRIG 1, dialog closed */
+    /* PLAY waits for the start's modules, its release too; STOP and REC do not, and a press let through keeps its release. */
+    holds_play = 1;
+    CHECK(modwerk_status_key(PLAY, 1) && modwerk_status_key(PLAY, 0) && !modwerk_status_key(STOP, 1) && !modwerk_status_key(REC, 1));
+    CHECK(modwerk_status_key(PLAY, 1)); holds_play = 0; CHECK(modwerk_status_key(PLAY, 0));
+    CHECK(!modwerk_status_key(PLAY, 1)); holds_play = 1; CHECK(!modwerk_status_key(PLAY, 0)); holds_play = 0;
     CHECK(!modwerk_status_key(CUE, 1));
     CHECK(modwerk_status_key(PROJ, 1) && modwerk_status_key(PROJ, 0)); /* CUE + PROJ: open, its release taken */
     CHECK(!modwerk_status_key(CUE, 0));

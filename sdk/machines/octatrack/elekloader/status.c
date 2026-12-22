@@ -1169,6 +1169,7 @@ volatile uint32_t modwerk_status_key_at; /* modwerk_runtime_ticks at the last ke
  * 2026: MISSING hid MINI VERB LEFT OUT until it timed out). */
 int modwerk_status_dialog(void);
 int modwerk_status_dialog(void) { return open != CLOSED || transfer != T_NONE; }
+int modwerk_modset_holds_play(void); /* modset.c: PLAY waits for this start's modules */
 int modwerk_status_key(int code, int pressed)
 {
     static int cue;
@@ -1184,6 +1185,7 @@ int modwerk_status_key(int code, int pressed)
         taken = -1;
         return 1;
     }
+    if (code == PLAY && modwerk_modset_holds_play()) { taken = code; return 1; }
     if (code == PROJ && cue) { open = open == SHOWN ? CLOSED : SHOWN; taken = code; return 1; }
     if (open == CLOSED || code == CUE || code == PLAY || code == STOP || code == REC) return 0;
     if (open == TEST) {
