@@ -1196,6 +1196,14 @@ int main(void)
         modwerk_test_streams = 0;
         CHECK(!modwerk_status_hush(f, ids));                                          /* the stream ended: 83 % */
         test_machines_booked = 0, transport_stopped = 1, hush_playing = 0; }
+      /* near-free (E-Verb's further instance, 1.8) beside the stream: up to the ceiling as it stands, 122, not stretched
+       * with it to 201. Six of them once took a frame to 181 %. A paste the same. */
+      modwerk_test_streams = 1u;
+      mw_stock_reserve = 700u; CHECK(!modwerk_status_pick_busy(12, 0, "E-Verb", 18u, 0, 0));  /* 115.5 + 2.9 */
+      { static const uint8_t none[16] = {0}; CHECK(!mw_part_frame_busy(none, 18u, 0, 0));
+        mw_stock_reserve = 760u; CHECK(mw_part_frame_busy(none, 18u, 0, 0)); }
+      CHECK(modwerk_status_pick_busy(12, 0, "E-Verb", 18u, 0, 0) && refused_busy == WHY_USB);  /* 125.4 + 2.9 */
+      for (unsigned i = 0; i < 180u; ++i) memory_tick();
       /* four seconds played while streaming: kept as without it, so the room comes back when it ends */
       mw_stock_reserve = 0, transport_stopped = 0, play_readings = 0, modwerk_test_streams = 1u;
       for (unsigned i = 0; i < 8u; ++i) frame_recent[i] = 825u;

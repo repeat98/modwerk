@@ -1907,7 +1907,8 @@ static int play_first(unsigned machine_skip, unsigned effect_skip, uint32_t add,
 int modwerk_status_pick_busy(unsigned slot, unsigned machine, const char *label, uint32_t add, uint32_t gone, uint32_t dsp)
 {
     /* A pick is not refused for load it does not add (owner, 22 November 2026): one adding at most NEAR_FREE is
-     * made past the line too, up to the ceiling the brake holds the frame under: sixteen of them add up. shortcut: one
+     * made past the line too, up to the ceiling the brake holds the frame under, which a USB stream (in `load`
+     * already) does not raise: sixteen of them add up. shortcut: one
      * threshold for every pick; per module from the table if one ever reads wrong. */
     /* ... nor an effect lighter than the one it replaces. Not a machine: its table figures are read on an empty track, and
      * UNGEMACH to CX OSC would really add. */
@@ -1928,7 +1929,7 @@ int modwerk_status_pick_busy(unsigned slot, unsigned machine, const char *label,
     uint32_t sample, base = reserved(machine ? slot : 8u, machine ? 16u : slot, &sample);
     uint32_t net = !machine || further ? add : add > sample ? add - sample : 0u; /* a first machine in a sample's place */
     uint32_t stock = scaled(base + net, g), load = measured > stock ? measured : stock;
-    if (load < line || (near_free && load < scaled(HUSH_CEILING, g))) return 0;
+    if (load < line || (near_free && load < HUSH_CEILING)) return 0;
     uint32_t before = load > stretched ? load - stretched : 0u, rest = modwerk_machine_rest_booked();
     mw_cpu_refusals = mw_cpu_refusals + 1u, mw_cpu_refusal_tracks |= 1u << (slot & 7u), ++mw_cpu_track_refusals[slot & 7u];
     uint32_t others = modwerk_machine_frame_booked(machine ? slot : 8u, sample) + effects_booked(machine ? 16u : slot); /* what changing the Part's modules would free */
@@ -1975,7 +1976,7 @@ int mw_part_frame_busy(const volatile uint8_t *part, uint32_t add, uint32_t gone
     if (further)
         for (unsigned mask = further & modwerk_machine_trigging(); mask; mask &= mask - 1u)
             add += MEASURED_SAMPLE;
-    uint32_t delta = add - gone, g = stream_factor(), line = near_free ? scaled(HUSH_CEILING, g) : frame_line();
+    uint32_t delta = add - gone, g = stream_factor(), line = near_free ? HUSH_CEILING : frame_line();
     return measured_load(0) + scaled(delta, g) >= line ||
            scaled(reserved(8u, 16u, 0) + delta, g) >= line;
 }
