@@ -70,7 +70,7 @@
       "The assignments are shared by every project and Part. The values they change belong to the Part, as with stock knobs.",
       "A macro names a knob position: on tracks with different machines or effects the same position can be a different parameter.",
       "A track that reaches the end of its range stops there, so its distance to the others changes.",
-      "The page makes no parameter or scene locks: with a scene key held, or a trig held in TRACKS mode, a turn does nothing."
+      "The page makes no parameter or scene locks: with a scene key held, or a trig held in TRACKS mode, a turn does nothing. In live recording, macro turns are not recorded."
     ],
     "effectId": null
   },

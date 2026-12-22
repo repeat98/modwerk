@@ -81,8 +81,17 @@ Unit, 22 December 2026, last: same MKII, RAM-booted development base `429af519` 
 | Page open, a macro turned on six tracks | 51.6 / 94.4 % | 73 % |
 
 - In the same set: the tap after a long hold of T3 counts; FUNC + T1 with a knob selected leaves the macro alone and the page open; FUNC + YES reaches Temp Save (TEMP SAVED shows), and Macros closes at that message box. Assignments and Part values unchanged afterwards.
-- Beside Butter Fingers alone: selecting a knob and tapping tracks work, 0 skipped while turning. Butter Fingers' own gesture, a trig held and a knob pressed, was not tried.
+- Beside Butter Fingers alone: selecting a knob and tapping tracks work, 0 skipped while turning. Its own gesture is tested below.
+
+Unit, 22 December 2026, Part, scenes and locks: same unit and package, RAM-booted development base `8acaed10` (private), an empty pattern and an unused Part, driven over USB; the Part's and the pattern's bytes were read before and after each step:
+
+- Part: RELOAD brings every macro value back, and a macro moves on from there; SAVE keeps the values a macro set, and a later RELOAD returns to them.
+- Scenes: with the page open and a scene key held, a turn does nothing. With a scene lock on T1's parameter, a macro changes the Part's value and leaves the lock.
+- Parameter locks, in grid recording: a macro changes the Part and leaves the lock; with a trig held, a turn makes no lock and moves nothing.
+- Live recording: macro turns wrote nothing to the pattern; the stock knob did. Known limit.
+- Butter Fingers loaded: with the page open, a trig held and knob A pressed selects the macro and leaves the lock; with it closed, stock clears the lock as usual.
+- No crash, stall or skipped track was logged.
 
 A random test against the host model (not in the repository): about 3.8 billion actions in six runs on this source, with releases taken by another module, no assertion failed.
 
-Not tested: a judgement of the sound, Part save and reload, P-locks and scenes on a macro's parameter, Butter Fingers' own gesture with the page open, CUE combinations (host test only). The power cycle and the LFO View cases were not repeated on the current build.
+Not tested: a judgement of the sound, CUE combinations (host test only), a scene or lock heard while a macro moves its parameter (its bytes were read, not listened to). The power cycle and the LFO View cases were not repeated on the current build.

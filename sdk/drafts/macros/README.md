@@ -28,7 +28,7 @@ Until you have seen the help, a small hint shows for a few seconds after a start
 - MKII only: the MKI has no knob presses.
 - The assignments are shared by all projects and survive a power cycle. Values are saved in the Part, as with stock knobs.
 - A macro names a knob position. On tracks with different machines or effects it can be a different parameter.
-- No parameter or scene locks from this page.
+- No parameter or scene locks from this page. In live recording a macro moves the sound, but its turns are not recorded; a stock knob's are.
 - SETUP parameters and MIDI tracks are not included.
 
 ## Compatibility
