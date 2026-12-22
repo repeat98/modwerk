@@ -121,7 +121,7 @@
         "limitations": [
           "When upgrading from 0.1.x, move MIX settings and automation from C to F and set TONE to 64. The six main controls keep their 0.2.x slots and values.",
           "SEND adds the reverb to the full dry track. Leave headroom for the return.",
-          "Physical hardware, chip timing, complete runtime memory bounds, played automation, Part/project persistence and physical reboot remain unverified for this source. The noise in report #428 has not been reproduced on hardware.",
+          "On the tested MKII five of eight tracks fit at once. Chip timing, complete runtime memory bounds, played automation, Part/project persistence and physical reboot remain unverified for this source. The noise in report #428 has not been reproduced on hardware.",
           "Cycle bounds use a static software model and inherited stock reserve; whole-instrument contention, maximum streaming/USB load and arbitrary companion FX are not measured."
         ]
       },
@@ -165,12 +165,21 @@
             "rationale": "The 15,870-word ring and 32-word X reservation are unchanged. The program grows by three words per core. Complete runtime bounds and hardware canaries remain unverified.",
             "source": "TESTING.md"
           }
+        },
+        "cpuPrice": {
+          "value": 0,
+          "unit": "percent-of-frame",
+          "measure": "frame-interrupt",
+          "tool": "npm run device:price -- --write",
+          "date": "2026-12-22",
+          "conditions": "C01, Part 1, stopped. MKII, OS 1.40C; base 3351c9f0 (base 0.8.10 development twin of main 96c1e8746); 3 readings of 8 s a state. Frame interrupt 46.9 % before, 46.9 % installed and used nowhere, 46.9 % on T1 FX2; CPU meter 62.5 % before, 62.5 % at rest, 62.5 % in use.",
+          "source": "evidence/cpu-price.json"
         }
       },
       "tests": {
         "report": "TESTING.md",
-        "summary": "In native DSP renders on both cores, MIX matches 0.2.3 across all 16 trigger splits. SEND retains dry audio, stops feeding new hits at zero and lets the existing tail decay. Emulator LCD captures show RATE and the MIX/SEND switch. Physical hardware and release qualification are pending.",
-        "hardwareStatus": "untested",
+        "summary": "On an Octatrack MKII: five of eight tracks admitted (T4, T7 and T8 refused, as in 0.2.3), a 60 s soak and 12 Part switches without a fault, no measurable CPU cost. Nobody listened. In native DSP renders MIX matches 0.2.3 across all 16 trigger splits.",
+        "hardwareStatus": "reported",
         "evidenceRevision": "bedce2b871c26dd61ab75dee0fbde224bbfa6419",
         "gates": [
           "verify.py checks the RATE selector, MIX identity against 0.2.3, SEND routing, ring guards against 0.2.2, tone, isolation and an eight-instance 30-second render.",
