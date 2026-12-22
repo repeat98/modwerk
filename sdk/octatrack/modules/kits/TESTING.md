@@ -33,10 +33,21 @@ Kit (name and record CRC) of all 256 patterns and 64 Part slots.
 KIT row; Part Edit shows five rows before a load and UNDO KIT as the sixth after one; UNDO KIT brought back the pattern's
 Kit, also after a move had changed the numbers, and was offered again as a redo; a pattern with no load showed five rows,
 and going back showed six. On this build the move cases with a power-off (before, after and inside the write) passed
-again; the other rows of the table ran on `7fb44290`.
+again, and so did every other row of the table.
 
-**Not tested:** UNDO KIT after RELOAD PROJECT or a pattern paste; any unit, so also the time a write takes there; a write while a Kit is being changed; a full card;
-set-aside edits in a log; the startup notices with this build; NO EMPTY KIT.
+**More cases on `1e26e91b`**, the same setup unless named:
+
+| Case | Result |
+| --- | --- |
+| UNDO KIT after RELOAD KIT, pattern copy and paste, SAVE PROJECT, RELOAD PROJECT | Pass. RELOAD KIT and SAVE PROJECT keep it, a paste clears that pattern's, RELOAD PROJECT clears all |
+| DUPLICATE KIT on Kit 255 | Pass. NO EMPTY KIT, the library byte for byte unchanged |
+| Five patterns with five edited Kits, power off | Pass. The Kit set aside came back with its edit when its pattern was picked |
+| Card with 40 KB free: move, wait, power off | Every pattern and slot keeps its Kit. The move is lost, and nothing on the screen says that the write failed. With room again, the next change is written and survives a power-off |
+| FUNC+MIDI while Kits starts | Pass. KITS LOADING, then the list opens |
+| MKII panel, base 0.8.10 RAM twin, with Arr Rows, Bus Comp, Defrost, Mute Modes, Play Modes, Push Pull, Sidechain Comp, Smart Reload and Songbook | Pass. List, Part Edit, load, UNDO KIT, move; nothing written while playing, written after the stop; the library identical after a power-off |
+
+**Not tested:** any unit, so also the time a write takes there; a change to a Kit inside a running write (the emulator's
+card finishes a write in under 1 ms, so no key lands in it); sound.
 
 ## Kits 0.1.3-experimental, earlier builds, 15 and 20 December 2026
 
