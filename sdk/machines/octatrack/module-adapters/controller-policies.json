@@ -2,7 +2,7 @@
  {
   "module": "sidechain-compressor",
   "moduleId": 2513434262,
-  "controllerSha256": "c9eb6c58afb8977f81ddf8a04f3a285643c77a31d7a612f28049f4840f9ce415",
+  "controllerSha256": "34a686431bb10d3c7f115531e87d6033d0aec1959e1ea41b21e0535288a7d3f6",
   "sourcePolicySha256": "0df2db8fae63c2eca62225ff9bd7314b2371ef984653213489ad17ffc50a0909",
   "revisions": [
    1,
@@ -21,7 +21,7 @@
  {
   "module": "output-matrix",
   "moduleId": 3404814517,
-  "controllerSha256": "04ed0b89978f281d8d88232b716f7362483c2fb895bd600d6fff3c8798b56d85",
+  "controllerSha256": "6e67580630877cb25762a7fb01b954d8dba036832591cd7a85875f682db541cb",
   "sourcePolicySha256": "2120d2d4ea6f178183aed64ba11bc3172e9790a10e9a2c14879851352a363e66",
   "revisions": [
    1,
@@ -40,7 +40,7 @@
  {
   "module": "output-matrix",
   "moduleId": 3404814517,
-  "controllerSha256": "04ed0b89978f281d8d88232b716f7362483c2fb895bd600d6fff3c8798b56d85",
+  "controllerSha256": "6e67580630877cb25762a7fb01b954d8dba036832591cd7a85875f682db541cb",
   "sourcePolicySha256": "2120d2d4ea6f178183aed64ba11bc3172e9790a10e9a2c14879851352a363e66",
   "revisions": [
    1,
@@ -59,7 +59,7 @@
  {
   "module": "output-matrix",
   "moduleId": 3404814517,
-  "controllerSha256": "04ed0b89978f281d8d88232b716f7362483c2fb895bd600d6fff3c8798b56d85",
+  "controllerSha256": "6e67580630877cb25762a7fb01b954d8dba036832591cd7a85875f682db541cb",
   "sourcePolicySha256": "2120d2d4ea6f178183aed64ba11bc3172e9790a10e9a2c14879851352a363e66",
   "revisions": [
    1,
@@ -78,7 +78,7 @@
  {
   "module": "analog-bassdrum",
   "moduleId": 2883261509,
-  "controllerSha256": "c629cffb54a686cc447e8dac900fe4ad4959bb25184f38cafbc21646a8b8afd3",
+  "controllerSha256": "0bd40eea9ba0a1e1432c1899afd5415a4c3fbd849e071b7bb52920d8a726b2d5",
   "sourcePolicySha256": "1e6107a23072936dc938fc938d7eb556de6a047d635151bc0749b10cc5abb402",
   "revisions": [
    1,
@@ -93,5 +93,24 @@
   "entry": 1106,
   "beginReturn": 1266,
   "endReturn": 1094
+ },
+ {
+  "module": "amiga",
+  "moduleId": 3497073010,
+  "controllerSha256": "02f6bd87fb596da82cddf8ff5159fcfc56e284f291635a7e665dd2c366b80493",
+  "sourcePolicySha256": "ac1f2f16e8fd9c21979b151b6a15e9355b5963cbe9f8ed000485e67d9bb82cdc",
+  "revisions": [
+   1,
+   1,
+   1
+  ],
+  "feature": 16,
+  "requiredCores": 3,
+  "version": 1,
+  "imageBytes": 15604,
+  "entryName": "amiga_render",
+  "entry": 13352,
+  "beginReturn": 14248,
+  "endReturn": 1698
  }
 ]

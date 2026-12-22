@@ -1239,6 +1239,37 @@
      "replaces": "pg_resolve"
     }
    ]
+  },
+  "amiga": {
+   "controller": "amiga_source",
+   "sources": {
+    "sdk/octatrack/modules/amiga/manifest.py": "bb1c64fc8e6a301ee11c9d0b7d363e84b5d285bc96376c2686b62082ac01503f",
+    "sdk/octatrack/modules/amiga/runtime.json": "93c817fa2d35dac74fc490683bb10cab5dde6e185d4e346c10cb3451d75c4b0c",
+    "sdk/octatrack/modules/amiga/amiga.c": "b50e2c81c7bc6d9fe8cf10b694476b6f4ea1b1d1b0ed0aa2794380257a729a2d",
+    "sdk/octatrack/modules/amiga/restart.inc": "8bc676c7a3e1dffce9727e8243a0d638f574e6ba96a59e1fb3a3f20dee591936",
+    "sdk/octatrack/modules/amiga/hybrid/render.h": "d963891176d31f506a605328f9f74a008a7c85ecfbd5eaca77c8e9f05c340763",
+    "sdk/octatrack/modules/amiga/hybrid/sender.h": "30c86e65baa25080d8abdd6479c73a85f2cdbffdb9bcfaf94855ad655349c90c",
+    "sdk/octatrack/modules/amiga/hybrid/dispatch.asm": "00945a850dd9aa96cfe4799df79addf2360350956a7dcf584ce1cd5d7e8cea1f",
+    "sdk/octatrack/modules/amiga/hybrid/engine.asm": "539751d0f7ce0b297e47d92bc63a022983624fa79bddd62d9ec55d7d17467eee",
+    "sdk/octatrack/modules/amiga/hybrid/initial-x.json": "6e5d5e97e57607ceca4d31d4858263d9d464995d57fd79ff5ce85b7c54b219ba",
+    "sdk/octatrack/modules/amiga/hybrid/check_base.py": "b53c463e1f39997b7aca4f2d634f86eedad1c10284b51fac01af6869c76e3159",
+    "sdk/machines/octatrack/module-adapters/amiga_source.py": "249a73329fe384cac0582b029ab78946d9a22fdb7dbf714903dc125052b06731",
+    "sdk/machines/octatrack/module-adapters/stock_hook_write_lease.h": "ab14679a5faae84ef47d1ca37e46b3171da45252d12310e0b4458228be8334be",
+    "sdk/machines/octatrack/include/modwerk_events.h": "d76186e53a39b49d18af73754a1d08b939c6914160139f5c93859cd7f1170511",
+    "sdk/machines/octatrack/include/modwerk_page.h": "19f02c99b474ea05c3e3741d4e323bc3139a2748b46aa1427af6ad2b0e2e448c"
+   },
+   "lease": {
+    "feature": 16,
+    "functions": [
+     "amiga_render",
+     "amiga_lease_end"
+    ]
+   },
+   "imports": [
+    "modwerk_controller_write_begin",
+    "modwerk_controller_write_end"
+   ],
+   "why": "Amiga submits one leased source record to the return-only site 5 member."
   }
  }
 }

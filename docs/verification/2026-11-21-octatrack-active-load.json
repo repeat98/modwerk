@@ -308,7 +308,7 @@
         }
       ],
       "releasePackageSha256": "ffbdef92560ee1335c916fe21812319127362e5e7a8d42595fe8eaa198898224",
-      "reboundReleasePackageSha256": "6218e4bf134ebb0cb7875a4cf71f885045a5d9fffe6edff786800b648583b007"
+      "reboundReleasePackageSha256": "dc3c9d0abb2d3d9657d45bfd3d6c7b804f694366eb769d24608ede6a4e125916"
     },
     {
       "module": "analog-bassdrum",
@@ -432,7 +432,7 @@
           ]
         }
       ],
-      "reboundReleasePackageSha256": "230e4753e6cd3815415cb8cc2b9e309fc69ade26f65bf3d1d6d7266d86db1923"
+      "reboundReleasePackageSha256": "4d735c67b52133b92def07820561d4278ddb95373804c6216b221f417d4cafe5"
     },
     {
       "module": "sidechain-compressor",
@@ -669,7 +669,7 @@
         }
       ],
       "reboundReleasePackageSha256": "ba32f3bb59a18aa4342b7ad927ef547c8aafd6e1253c402f3f731611e92a41dc",
-      "dspOnlyReleasePackageSha256": "6f6f9d212745c8ae235a5ee4f6be936f919bb54b4c73bd05d4111c81a3af013a"
+      "dspOnlyReleasePackageSha256": "d09e3c9e8c704e2cbbd140c99b0f45c41453f8d2530e960ae94f099ceb7bff34"
     },
     {
       "module": "usb-audio-out-tracks-main-cue",
