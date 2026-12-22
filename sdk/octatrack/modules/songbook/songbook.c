@@ -168,6 +168,9 @@ struct as_state {
     uint32_t fp_work[8];     /* each slot's fingerprint as its file of book fp_book holds it (fp_wmask: which are known) */
     uint32_t fp_bak[8];      /* the same for book 1's backup files (fp_bmask) */
     uint8_t fp_wmask, fp_bmask, fp_book, fp_own;
+    uint32_t fp_one[8];      /* the same for arr01-08.work, as stock's writer last wrote them (fp_omask) */
+    uint32_t one_sum;        /* the slots' fingerprint when book 1 was last found to be its own (one_ok) */
+    uint8_t fp_omask, one_ok;
     int8_t view;             /* ARR > BOOKS over a setlist: the book shown (-1: the book in the slots); nothing switched */
     int8_t names_req;        /* a card job posted to read that book's names */
     uint8_t yes_held;        /* YES in ARR > BOOKS over a setlist was ours: so is its release */
@@ -491,8 +494,18 @@ static int read_place(struct as_state *s)
     return s->place[4];
 }
 
+/* Battery RAM into a fingerprint, a long word at a time (all blocks are whole long words, at even ones): a byte at a
+ * time it was a good part of a book switch. The shift carries a word's top bits down: without it the same top bit
+ * changed in two words would cancel out. */
+static uint32_t sum_words(uint32_t h, uint32_t a, uint32_t end)
+{
+    for (; a < end; a += 4u) { h = (h ^ rd32(a)) * 16777619u; h ^= h >> 15; }
+    return h;
+}
 /* A fingerprint of the slots: the working blocks, the saved blocks and their flags. */
-static uint32_t slots_sum(void)
+static uint32_t slots_sum(void) { return sum_words(2166136261u, WORKING, WORKING + SUM_LEN); }
+/* As 0.2.5 and before wrote it into the record: an update keeps the book in the slots. */
+static uint32_t slots_sum_old(void)
 {
     uint32_t h = 2166136261u;
     for (uint32_t a = WORKING; a < WORKING + SUM_LEN; ++a) h = (h ^ rd8(a)) * 16777619u;
@@ -524,13 +537,11 @@ uint8_t as_own_ok;
 /* One slot's file as written now: its working and saved blocks and the 8 flags every file carries. */
 static uint32_t slot_fp(unsigned n)
 {
-    uint32_t h = 2166136261u;
-    for (uint32_t a = WORKING + n * BLOCK; a < WORKING + (n + 1u) * BLOCK; ++a) h = (h ^ rd8(a)) * 16777619u;
-    for (uint32_t a = WORKING + (SLOTS + n) * BLOCK; a < WORKING + (SLOTS + n + 1u) * BLOCK; ++a) h = (h ^ rd8(a)) * 16777619u;
-    for (uint32_t a = WORKING + 2u * SLOTS * BLOCK; a < WORKING + SUM_LEN; ++a) h = (h ^ rd8(a)) * 16777619u;
-    return h;
+    uint32_t h = sum_words(2166136261u, WORKING + n * BLOCK, WORKING + (n + 1u) * BLOCK);
+    h = sum_words(h, WORKING + (SLOTS + n) * BLOCK, WORKING + (SLOTS + n + 1u) * BLOCK);
+    return sum_words(h, WORKING + 2u * SLOTS * BLOCK, WORKING + SUM_LEN);
 }
-static void fp_forget(struct as_state *s) { s->fp_wmask = 0; s->fp_bmask = 0; s->names_ok = 0; }
+static void fp_forget(struct as_state *s) { s->fp_wmask = 0; s->fp_bmask = 0; s->fp_omask = 0; s->one_ok = 0; s->names_ok = 0; }
 /* Any write but write_book's own (a setlist's songs, only the edited ones) may change a book's files: what the module
  * knew of them is forgotten, and the next switch writes all 8 again. */
 static int arr_write(struct as_state *s, unsigned slot)
@@ -1280,17 +1291,20 @@ static int backup_differs(struct as_state *s)
         if (n >= 6u && lent()) continue;
         char name[NAME_LEN];
         slot_name(name, n);
-        if (!file_named(s, name, arr_number(0, n), "bak")) differs = 1;
+        for (unsigned i = 0; i < NAME_LEN; ++i) {
+            if (name[i] != file[FILE_NAME_AT + i]) { differs = 1; break; }
+            if (!name[i]) break;
+        }
     }
     return (int)differs;
 }
 /* Book 1's files hold another book: the slots match book 1's arr01-08 and that book's files, at least 3 names each, while
  * book 1's backup says otherwise. Stock without the module (a boot with no set, the module removed) saved that book's
  * slots over arr01-08 (the developer's MKII, 20 December 2026: book 2 over book 1, and the next switch then replaced
- * book 1's backup with the copy). The other book, or 0 when there is none. */
-static unsigned book1_overwritten(struct as_state *s)
+ * book 1's backup with the copy). The other book, or 0 when there is none. `own`: names_in(s, 0, "work"). */
+static unsigned book1_overwritten(struct as_state *s, unsigned own)
 {
-    if (names_in(s, 0, "work") < 3u || !backup_differs(s)) return 0;
+    if (own < 3u || !backup_differs(s)) return 0;
     for (unsigned b = 1; b < BOOKS; ++b) if (names_in(s, b, "work") >= 3u) return b;
     return 0;
 }
@@ -1330,14 +1344,14 @@ static void book1_check(struct as_state *s)
 {
     s->check1 = 0;
     if (s->book != 0 || !any_name()) return;
-    unsigned twin = book1_overwritten(s);
+    unsigned own = names_in(s, 0, "work"), twin = book1_overwritten(s, own);
     if (twin) {                                          /* the slots are that book; book 1 comes back from its backup */
         s->book = (uint8_t)twin; s->backup = 1; s->damaged = 1; s->redraw_list = 1;
         message("BOOK 1 LOST: OPEN IT");
         remember(s);
         return;
     }
-    if (names_are(s, 0)) return;
+    if (own || names_are(s, 0)) { s->one_sum = slots_sum(); s->one_ok = 1; return; }
     for (unsigned b = 1; b < BOOKS; ++b)
         if (names_are(s, b)) { s->book = (uint8_t)b; s->backup = 0; s->damaged = 1; ev(0xd); remember(s); return; }
 }
@@ -1359,6 +1373,30 @@ static int return_setlist(struct as_state *s)
     s->resume = -1;
     return 1;
 }
+/* Book 1 through stock's own writer. A switch asks for all 8 arrangements: those whose file holds them already, as that
+ * writer last wrote it, are left out, as write_book does for the other books. Any other job is stock's own, whole. */
+static int write_one(struct as_state *s, uint32_t a1, uint32_t a2, uint32_t a3, uint32_t a4)
+{
+    uint32_t now[SLOTS];
+    for (unsigned n = 0; n < SLOTS; ++n) {
+        now[n] = slot_fp(n);
+        if (s->pending >= 0 && (s->fp_omask >> n & 1u) && s->fp_one[n] == now[n]) a2 &= ~(1u << n);
+    }
+    if (s->pending >= 0 && s->fp_omask == 0xffu && !(a2 & 0xffu)) return 0;
+    int rc = stock_writer(a1, a2, a3, a4);
+    if (rc < 0) { s->fp_omask = 0; return rc; }
+    for (unsigned n = 0; n < SLOTS; ++n) if (a2 >> n & 1u) { s->fp_one[n] = now[n]; s->fp_omask |= (uint8_t)(1u << n); }
+    return rc;
+}
+/* Book 1 needs no look at the card for another book's arrangements: the slots are its backup's, or as they were when it
+ * was last found to be its own. Anything edited since is looked at again. */
+static int one_is_own(struct as_state *s)
+{
+    if (s->one_ok && s->one_sum == slots_sum()) return 1;
+    if (s->fp_bmask != 0xffu) return 0;
+    for (unsigned n = 0; n < SLOTS; ++n) if (s->fp_bak[n] != slot_fp(n)) return 0;
+    return 1;
+}
 /* Every job the module posts (a switch, a setlist's start, end or restart, a load's read) is card job 15, which shows
  * no message box. A stock SYNC job the writer runs in still ends with NOW SAFE TO EJECT!: closed when it opens,
  * counted from the job's end (the developer's MKI: it showed when a setlist was restarted from another song,
@@ -1374,6 +1412,7 @@ int as_writer(uint32_t a1, uint32_t a2, uint32_t a3, uint32_t a4)
     if (s->dir[0] && !s->load_read && !s->loading && !same_dir(s->dir, projdir())) {
         place_path(s->path, "work");                      /* a directory of the module's own already: never written over */
         if (!file_exists(s)) { s->hush = 1; copy_project(s); }   /* SAVE TO NEW: the module's files into the copy */
+        fp_forget(s);                                     /* what it knew is of the other directory's files */
     }
     int rc = as_writer_(s, a1, a2, a3, a4);
     if (!s->load_read && !s->loading && !s->new_check) dir_keep(s);
@@ -1448,7 +1487,7 @@ static int as_writer_(struct as_state *s, uint32_t a1, uint32_t a2, uint32_t a3,
     if (s->sl_req >= 0) s->hush = 1;                      /* our job: its NOW SAFE TO EJECT! is closed after */
     int rc = 0;
     if (s->pending >= 0) s->hush = 1;                     /* our job: its NOW SAFE TO EJECT! is closed after */
-    if (s->book == 0 && !s->damaged) rc = stock_writer(a1, lend_mask(a2), a3, a4);     /* book 1: arr01-08 as always */
+    if (s->book == 0 && !s->damaged) rc = write_one(s, a1, lend_mask(a2), a3, a4);      /* book 1: arr01-08 as always */
     else if (s->book == 0) {
         /* Book 1 read only in part: stock's writer would write every slot its mask names (a sync: all 8), the empty
          * ones too, over arr01-08 (it chooses by the mask or a missing file, never by this byte). Only the edited ones. */
@@ -1472,7 +1511,7 @@ static int as_writer_(struct as_state *s, uint32_t a1, uint32_t a2, uint32_t a3,
              * read back (book 1 then comes from arr01-08 themselves). */
             if (s->book == 0) {
                 /* Book 1 holding another book's arrangements keeps its last own backup: the copy never replaces it. */
-                if (book1_overwritten(s)) { s->backup = 1; message("BOOK 1 BACKUP KEPT"); }
+                if (!one_is_own(s) && book1_overwritten(s, names_in(s, 0, "work"))) { s->backup = 1; message("BOOK 1 BACKUP KEPT"); }
                 else s->backup = !s->damaged && write_book(s, 0);
             }
             int ok;
@@ -1735,7 +1774,9 @@ unsigned as_modules_ready(void)
     struct as_state *s = ready();
     if (s->ready && rd32(RECORD) == REC_MAGIC && rd32(RECORD + 12) == s->seq) return 0;
     s->ready = 1;
-    if (rd32(RECORD) == REC_MAGIC && rd8(RECORD + 4) < BOOKS && rd32(RECORD + 8) == slots_sum()) {
+    fp_forget(s);                                         /* memory kept through another build's trial: the files may differ */
+    if (rd32(RECORD) == REC_MAGIC && rd8(RECORD + 4) < BOOKS
+        && (rd32(RECORD + 8) == slots_sum() || rd32(RECORD + 8) == slots_sum_old())) {
         s->book = (uint8_t)rd8(RECORD + 4);
         s->backup = (uint8_t)rd8(RECORD + 5);
         /* The book in the slots was read only in part: still write back only what is edited, after a reinstall or

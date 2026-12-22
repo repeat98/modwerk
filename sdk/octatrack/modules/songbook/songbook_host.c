@@ -163,7 +163,8 @@ int host_read_slot(const char *path, unsigned slot)
     return 1;
 }
 int host_put(const char *path, const void *src, unsigned n) { struct file *f = create(path); memcpy(f->work, src, n); return 1; }
-int host_get(const char *path, void *dst, unsigned n) { struct file *f = find(path); if (!f) return 0; memcpy(dst, f->work, n); return 1; }
+static int looks;                                /* files opened to look at their first bytes */
+int host_get(const char *path, void *dst, unsigned n) { ++looks; struct file *f = find(path); if (!f) return 0; memcpy(dst, f->work, n); return 1; }
 int host_copy(const char *to, const char *from)
 {
     struct file *f = find(from);
@@ -920,7 +921,7 @@ int main(void)
       uint8_t mine = a7->work[400];
       host_stock_writer(0, 0x80u, 0, 0);            /* stock alone: only 8 saved with the setlist's copy */
       as_host_reinstall(); as_modules_ready(); as_tick(0); job(); as_tick(0);
-      check("installed again after a week's edit of arrangement 7: arr07.work keeps the edit, arr08.work gets its own back",
+      check("installed again after a week's edit of arrangement 7: arr07.work keeps the edit, arr08.work looks its own back",
             find("/SET/PROJ/arr07.work")->work[400] == mine && cs1[W(6) + 400] == mine && find("/SET/PROJ/arr08.work")->work[100] == b8
             && cs1[W(7) + 100] == b8 && find("/SET/PROJ/arrlend.work")->work[5] == 0); }
     /* The owner's review: a note never given back (the record lost), then a setlist on another book: the first book's
@@ -1175,7 +1176,7 @@ int main(void)
     as_setlists_open(); page_draw();
     check("and B's setlists are its own: empty, not A's", !strcmp(text_at(12), "EMPTY")); tap(NO);
     job();                                            /* a sync in B */
-    check("no file of B gets A's setlists or place", !find("/SET/PROJB/arrlists.work") && !(find("/SET/PROJB/arrbook.work") && find("/SET/PROJB/arrbook.work")->work[22]));
+    check("no file of B looks A's setlists or place", !find("/SET/PROJB/arrlists.work") && !(find("/SET/PROJB/arrbook.work") && find("/SET/PROJB/arrbook.work")->work[22]));
     job();                                            /* LOAD's save of project B */
     { uint32_t y = yes_handler; yes_handler = 0x4005e4c8u; page_draw();
       check("in B: no setlist shown in the Part box", text_at(34)[0] == 0);
@@ -1458,6 +1459,35 @@ int main(void)
       change_window = 0x46c7d384u; tap(LEFT); change_window = 0; job(); mark(0x40); cs1[CHG] = 0xff; job(); last_message[0] = 0;
       change_window = 0x46c7d384u; tap(RIGHT); change_window = 0; job();
       check("an ordinary book 1 still writes its backup", find("/SET/PROJ/arr01.bak")->work[50] == (uint8_t)(0x40 + (W(0) + 50) % 7) && !strstr(last_message, "BACKUP KEPT")); }
+
+    /* 0.2.5 looked at up to 24 files on every switch from book 1, and stock's writer wrote arr01-08 again each time
+     * (the developer's MKII, 22 December 2026: 1 to 2 got slower). Books 1 and 2 with names of their own. */
+    { struct file *a1;
+      #define GO(k) do { change_window = 0x46c7d384u; tap(k); change_window = 0; job(); } while (0)
+      while (book()) GO(LEFT);
+      mark(0x50); cs1[CHG] = 0xff; job(); GO(RIGHT);              /* saved, and its backup written */
+      GO(LEFT);
+      int w = writes, sw = stock_writes, g = looks; GO(RIGHT);
+      check("1 to 2 with nothing edited: no file of book 1 written, none looked at", book() == 1 && writes == w && stock_writes == sw && looks == g);
+      GO(LEFT); check("and book 1 comes back as it was", book() == 0 && marked(0x50));
+      cs1[W(3) + 100] ^= 0x15; w = writes; GO(RIGHT);
+      a1 = find("/SET/PROJ/arr04.work");
+      check("one arrangement of book 1 edited: only its file and its backup are written", writes == w + 2 && a1->work[100] == find("/SET/PROJ/arr04.bak")->work[100]);
+      GO(LEFT); check("and the edit comes back", cs1[W(3) + 100] == a1->work[100]);
+      cs1[W(3) + 40] ^= 0x80; cs1[W(3) + 80] ^= 0x80; w = writes; GO(RIGHT);
+      check("the same top bit changed in two rows is an edit too", writes == w + 2);
+      GO(LEFT); w = writes; job();
+      check("a job of stock's own on book 1 still writes all 8", writes == w + 8);
+      { uint32_t h = 2166136261u;                                 /* the record as 0.2.5 wrote it, book 2 in the slots */
+        GO(RIGHT);
+        for (unsigned i = 4; i < 4 + 2 * SLOTS * BLOCK + SLOTS; ++i) h = (h ^ cs1[i]) * 16777619u;
+        rec[8] = (uint8_t)(h >> 24); rec[9] = (uint8_t)(h >> 16); rec[10] = (uint8_t)(h >> 8); rec[11] = (uint8_t)h;
+        as_host_reinstall(); as_modules_ready();
+        check("updated from 0.2.5 on book 2: still book 2, whole", book() == 1 && rec[6] == 0); }
+      w = writes; GO(LEFT); GO(RIGHT);
+      check("after an update the first switch from book 1 writes its 8 files and its backup again", writes >= w + 8);
+      #undef GO
+    }
 
     printf("%d checks, %d failed\n", checks, failures);
     return failures != 0;
