@@ -24208,7 +24208,7 @@
       "id": "songbook",
       "key": "SONGBOOK",
       "name": "Songbook",
-      "version": "0.2.4-experimental",
+      "version": "0.2.5-experimental",
       "category": "system",
       "access": {
         "location": "ARR > BOOKS and SETLSTS",
@@ -24217,7 +24217,7 @@
           "Press RIGHT or LEFT, or a trig key, to change the book (1 to 16); BOOK 2 and so on shows at the top right. CUE + YES adds the arrangement under the cursor to the open setlist.",
           "The setlists are on the SETLSTS page of the same arranger menu.",
           "While a setlist plays, hold CUE and press YES on the main screen to see it and pick the next song.",
-          "Save the project as usual: every book and setlist is saved with it. Before removing the module, step back to book 1."
+          "Save the project as usual: every book and setlist is saved with it. Before removing the module, step back to book 1. If a save without the module put another book over book 1, Songbook shows BOOK 1 LOST: OPEN IT once it is back: open book 1 and it returns from its backup. It can tell only if that other book has at least 3 named arrangements."
         ],
         "screenshots": [
           "media/ot-books-list.png",
@@ -24245,7 +24245,7 @@
           "Two modes: one book's arrangements, or a setlist across books; the Part box shows which.",
           "16 setlists of up to 16 songs from any book, played without a gap.",
           "The main screen shows the setlist, the song's place and the next song.",
-          "A project opens on book 1, also on a unit without the module."
+          "A project comes back on the book you left it on; on a unit without the module it opens on book 1."
         ],
         "usage": [
           "Open ARR > BOOKS (MKII: ARR, then BOOKS; MKI: FUNC + PATTERN for arrangement mode, FUNC + BANK, then BOOKS), with the transport stopped.",
@@ -24255,7 +24255,7 @@
           "Open SETLSTS from the arranger menu. CUE + LEFT or RIGHT moves the song under the cursor up or down; FUNC + PLAY takes it out. Choose a song, press YES, close the menu with NO and press PLAY: the setlist plays song after song.",
           "In arranger mode, hold CUE and press YES on the main screen to see the setlist. Playing, YES makes the song under the cursor the next one; stopped, the setlist starts from it once CUE is released.",
           "To leave the setlist, stop, open ARR > BOOKS and press YES on an arrangement: book mode again, on that book and arrangement. LEFT and RIGHT there only show other books, to add songs from with CUE + YES. Stopped, pattern mode only pauses it: arranger mode on again comes back to the same song. While it plays, FUNC + PATTERN (MKII: FUNC + ARR) is refused.",
-          "Save the project as usual: every book and setlist is saved with it. Before removing the module, step back to book 1."
+          "Save the project as usual: every book and setlist is saved with it. Before removing the module, step back to book 1. If a save without the module put another book over book 1, Songbook shows BOOK 1 LOST: OPEN IT once it is back: open book 1 and it returns from its backup. It can tell only if that other book has at least 3 named arrangements."
         ]
       },
       "controls": [],
@@ -24295,10 +24295,10 @@
         ]
       },
       "resources": {
-        "recorded": "2026-12-13",
+        "recorded": "2026-12-21",
         "storage": {
           "label": "ColdFire code",
-          "display": "137904 bytes",
+          "display": "138620 bytes",
           "value": null,
           "unit": "see display",
           "method": "static",
@@ -24307,11 +24307,11 @@
         },
         "processing": {
           "label": "ColdFire worst event",
-          "display": "13782211 cycles/event",
+          "display": "13784150 cycles/event",
           "value": null,
           "unit": "see display",
           "method": "emulator",
-          "conditions": "perf:audit record (evidence/performance.json): the dearest event, a book switch from book 1 to 2 while stopped, 13,782,211 executed ColdFire instructions under ot_emu (package 603a2f3e), of a 26,600,000 budget (100 ms at 266 MHz); back to book 1, 8,957,272. Since 0.2.4 it runs in stock's arrangements-only card job (job 15) on the card task, never in the audio frame: a switch writes only the arrangements, not the project file or the bank (before 0.2.4 it ran in SYNC TO CARD's job). About 0.2 s on the developer's MKII. At rest the unit's frame interrupt did not rise (evidence/cpu-price.json).",
+          "conditions": "perf:audit record (evidence/performance.json): the dearest event, a book switch from book 1 to 2 while stopped, 13,784,150 executed ColdFire instructions under ot_emu (package 35ea319a), of a 26,600,000 budget (100 ms at 266 MHz); back to book 1, 9,005,691. Since 0.2.4 it runs in stock's arrangements-only card job (job 15) on the card task, never in the audio frame: a switch writes only the arrangements, not the project file or the bank (before 0.2.4 it ran in SYNC TO CARD's job). About 0.2 s on the developer's MKII. At rest the unit's frame interrupt rose 0.1 % (evidence/cpu-price.json).",
           "source": "evidence/performance.json"
         },
         "impact": {
@@ -24340,8 +24340,8 @@
           "unit": "percent-of-frame",
           "measure": "frame-interrupt",
           "tool": "npm run device:price -- --write",
-          "date": "2026-12-13",
-          "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); base development twin 355cfdfa of base 0.8.6, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 33.9 % before, 33.9 % installed and used nowhere; CPU meter 49.3 % before, 50.5 % at rest.",
+          "date": "2026-12-21",
+          "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); base development twin e8c97b33 of the developer's base 6627789e (0.8.10 with the FX page stock-widget fix); kept on the flashed base e05aee5b (0.8.6); 3 readings of 8 s a state. Frame interrupt 34 % before, 34 % installed and used nowhere; CPU meter 50.6 % before, 50.7 % at rest.",
           "source": "evidence/cpu-price.json"
         }
       },
@@ -24349,7 +24349,7 @@
         "report": "TESTING.md",
         "summary": "0.2.4 (package 603a2f3e): host gate verify.py, 325 checks; on the developer's MKII (OS 1.40C), test:procedure steps 1-10 on the development twin 355cfdfa of base 0.8.6 (a trial rolled back), then by hand on the flashed base 0.8.6 with the package kept: fast switches each coming back on its arrangement, an edit surviving a switch away and back, the same book after a power cycle with nothing saved, books browsed over a setlist, as the developer reported them. A switch now writes only the arrangements (stock's card job 15), so edits to the project and its banks stay in RAM until SYNC TO CARD or SAVE PROJECT. Earlier versions: Host gate (verify.py, 97 checks, a missing, unreadable or partly written book 1 backup, a file that fails to open once and a reload after it among them; several replaying the unit's event orders and stock's two load jobs); stock's file format for arr09 and up, the list redraw and per-book choice under ot_emu. On the developer's MKI (OS 1.40C): switching books 1-16, per-book choice, the playing refusal, ARR SAVE/RELOAD, FUNC + PLAY clears and their undo, a power cycle and arranger mode after LOAD (build c5027552c, base 0.7.5); LOAD and RELOAD returning to book 2 in arranger mode with book 1 intact, the main screen and PLAY on the returned book (build f068cd608, base 0.7.13, beside USB AUDIO), as the developer reported them; distinct books 1 and 2 kept through a power cycle and through a trial of another build with Undo, each followed by SYNC TO CARD (build b976e98ff, package 37f7e94f, base 0.7.13), as the developer reported them; a LOAD of another project and back, each on its own book and arrangement with the list cursor on it, PLAY and LEFT/RIGHT after it (build 85d544a68, package 81eb7172, base 0.7.13), as the developer reported them.",
         "hardwareStatus": "reported",
-        "evidenceRevision": "b752383a44b0395025cfede98058061f09f24f21",
+        "evidenceRevision": "0154ea0be6e20dd0de0657e478d3b54214092709",
         "gates": [
           "Worst-case cycles under parameter modulation and maximum load",
           "Exact memory region and maximum-instance totals",
@@ -24377,9 +24377,9 @@
             ],
             "screenshotStyle": "black-and-white"
           },
-          "moduleVersion": "0.2.4-experimental",
-          "sourceSha256": "5bb44dce54c7e8df9e69088b41e4c27f366eb2b510b346e620dc61f5504b4ab6",
-          "imageSha256": "603a2f3ee538a2130d6e439b1a56c1831040daf409d9b6e94e5f9e3e8221422c",
+          "moduleVersion": "0.2.5-experimental",
+          "sourceSha256": "84ee2ae320989612a1ccb81db2903e92fd26d96e2f8ed01c8178269ca60faf67",
+          "imageSha256": "35ea319ae3984651b5f03fc1c288dce8ef11b59e4c38103950922527006ff433",
           "cycles": [
             {
               "processor": "coldfire",
@@ -24429,18 +24429,18 @@
             "kind": "functional",
             "status": "reported",
             "model": "MKII",
-            "testedOn": "2026-12-13",
+            "testedOn": "2026-12-21",
             "tester": "Andrey-Sidorkin",
-            "sourceRevision": "b752383a44b0395025cfede98058061f09f24f21",
-            "imageSha256": "603a2f3ee538a2130d6e439b1a56c1831040daf409d9b6e94e5f9e3e8221422c",
-            "summary": "On the developer's Octatrack MKII (OS 1.40C), package 603a2f3e built from b752383a: npm run test:procedure steps 1-10 passed on the development twin 355cfdfa of base 0.8.6, booted in RAM over the flashed release base 0.8.6 (emulator rehearsal, scripted pass, soak, cost at rest, put back). A timing build of the same card job, driven over USB on the twin, switched 1 to 2, 2 to 1, 1 to 2 and 2 to 3 in 0.19-0.20 s each with no bank write and no SYNCING or NOW SAFE TO EJECT!; an earlier build without the job record's progress callback zeroed crashed the unit on the first file written (fixed before this package). By hand with 603a2f3e kept on the flashed base 0.8.6: switches are fast; each book comes back on its last chosen arrangement (a new one on 1); an edit survives a switch away and back; after a power cycle with nothing saved the same book came back with its arrangements; books browsed over a setlist as in 0.2.3. Earlier versions' hand results are in TESTING.md.",
+            "sourceRevision": "0154ea0be6e20dd0de0657e478d3b54214092709",
+            "imageSha256": "35ea319ae3984651b5f03fc1c288dce8ef11b59e4c38103950922527006ff433",
+            "summary": "On the developer's Octatrack MKII (OS 1.40C), package 35ea319a built from 0154ea0b: npm run test:procedure steps 1-10 passed on the development twin e8c97b33 of the developer's base 6627789e (0.8.10 with the FX page stock-widget fix), booted in RAM over it (emulator rehearsal, scripted pass, soak, cost at rest, put back). On the flashed base e05aee5b (0.8.6) the agent ran 120 s and 300 s RAM trials of 35ea319a with no crash, stall or freeze, then kept it in the developer's set of 9; after a power cycle it restored with no refusal. By hand during the 300 s trial: books switch as before and stay different; an edit survives a switch away and back; SAVE PROJECT then RELOAD PROJECT came back to the same book and arrangement; neither new notice appeared. Earlier versions' hand results are in TESTING.md.",
             "limitations": [
               "Step 11 not done: no png: screenshot of each screen compared with the README, no MAIN and CUE recording over USB (the module plays no sound of its own).",
-              "A setlist hand-over where the next song starts on the same pattern the last one ended on was not played on the unit (the developer's sets have none); the host gate covers the reset there.",
+              "Book 1 overwritten by another book while the module was away (the 20 December 2026 loss) was not reproduced on the unit, since it would overwrite a real book 1: the host gate covers the notice, the restore and the kept backup.",
+              "SAVE or RELOAD with no project open was not reproduced on the unit; the host gate checks that nothing is written.",
               "USB DISK MODE left from the unit while the Mac still holds the card froze the unit once in stock's mass-storage code (freeze PC 0x4001d078), the open failure in sdk/octabam/docs/FAILURE_MODES.md; leaving by Eject on the Mac did not.",
               "A power cycle in the middle of a book switch or a SAVE TO NEW copy was not tried.",
-              "Twice on 9 December 2026 an update installed on the developer's MKI left book 1 showing book 2's arrangements until RELOAD (card files intact); not reproduced on the development twin with one module or with the developer's set. 0.2.2 compares the slots' names with book 1's files after every start and keeps another book's slots as that book; on package 0f04d409 the developer's MKI kept book 1 through a Keep and a power cycle, kept book 2 open through a power cycle, and kept book 1 with an unsaved rename through a power cycle.",
-              "0.2.4's switch no longer writes the project file or the bank in use: edits to them stay in RAM until the musician's own SYNC TO CARD or SAVE PROJECT, as stock. A power cycle in the middle of the new card job was not tried."
+              "Since 0.2.4 a switch no longer writes the project file or the bank in use: edits to them stay in RAM until the musician's own SYNC TO CARD or SAVE PROJECT, as stock."
             ],
             "report": "TESTING.md"
           }
@@ -24464,7 +24464,7 @@
             "page": "ARR > BOOKS",
             "shows": "location",
             "firmware": "1.40C",
-            "moduleVersion": "0.2.4-experimental",
+            "moduleVersion": "0.2.5-experimental",
             "imageSha256": "24fcf9165af1a87bd725553d6327ae938333190bdfa00ce6e705ad408108863e",
             "setup": "Headless ot_emu; MKI panel; stopped transport; Modwerk beta base 0.7.13 with the package over the emulated USB; 128x64 LCD as the panel link carries it, integer scale 6."
           }
@@ -24481,7 +24481,7 @@
             "page": "ARR > BOOKS",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.2.4-experimental",
+            "moduleVersion": "0.2.5-experimental",
             "imageSha256": "24fcf9165af1a87bd725553d6327ae938333190bdfa00ce6e705ad408108863e",
             "setup": "Headless ot_emu; MKI panel; stopped transport; Modwerk beta base 0.7.13 with the package over the emulated USB; 128x64 LCD as the panel link carries it, integer scale 6."
           }
@@ -24498,7 +24498,7 @@
             "page": "SETLSTS",
             "shows": "location-and-controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.2.4-experimental",
+            "moduleVersion": "0.2.5-experimental",
             "imageSha256": "24fcf9165af1a87bd725553d6327ae938333190bdfa00ce6e705ad408108863e",
             "setup": "Headless ot_emu; MKI panel; stopped transport; Modwerk beta base 0.7.13 with the package over the emulated USB; 128x64 LCD as the panel link carries it, integer scale 6."
           }
@@ -24515,7 +24515,7 @@
             "page": "MAIN",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.2.4-experimental",
+            "moduleVersion": "0.2.5-experimental",
             "imageSha256": "24fcf9165af1a87bd725553d6327ae938333190bdfa00ce6e705ad408108863e",
             "setup": "Headless ot_emu; MKI panel; stopped transport; Modwerk beta base 0.7.13 with the package over the emulated USB; 128x64 LCD as the panel link carries it, integer scale 6."
           }
@@ -24532,7 +24532,7 @@
             "page": "MAIN",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.2.4-experimental",
+            "moduleVersion": "0.2.5-experimental",
             "imageSha256": "24fcf9165af1a87bd725553d6327ae938333190bdfa00ce6e705ad408108863e",
             "setup": "Headless ot_emu; MKI panel; transport running; Modwerk beta base 0.7.13 with the package over the emulated USB; 128x64 LCD as the panel link carries it, integer scale 6."
           }
