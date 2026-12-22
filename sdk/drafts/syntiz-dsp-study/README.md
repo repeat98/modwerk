@@ -70,6 +70,34 @@ The same `wave_render_track` handles a held C3 on the emulated V4e. Each value i
 
 This is 70.5–89.6% fewer ColdFire instructions in these callback tests. The numbers omit actual source dispatch, bus and cache costs. Hardware CPU savings remain unknown.
 
+## Without a wave table on the DSP
+
+`voice.asm` keeps all 32 cycles in program memory, 8,192 words the base's shared pool does not have. [engine.asm](engine.asm) and [send.c](send.c) keep the tables in the ColdFire image. Holding whole waves on the DSP would take 256 words a wave, up to four waves for a MORPH transition, and several blocks to send each. The sender instead looks up the samples a block reads and sends those: 16 a cycle, two cycles for TABLE, two or four for MORPH, one a voice for CHOIR. A wave change needs no upload, so nothing has to keep playing meanwhile. The ColdFire also owns every phase, so either side can render the next block.
+
+`engine.asm` is written for the base's per-track source hook (site 5): it reads the track's own source record, handles a frame split by a trig, and leaves the stock registers as it found them.
+
+| | `voice.asm` | `engine.asm` |
+| --- | ---: | ---: |
+| P, code + tables | 986 + 8,192 | 977 + 0 |
+| X a core | 64 a track | 101 for all four tracks |
+| Y | 1,024 a track | 552 for each ENS or CHOIR track, at most three a core |
+| Record, halfwords of 168 | 32 | 22 to 92, 116 with a trig inside |
+
+[verify_site.py](verify_site.py) compares it with `voice.asm` sample for sample: all six models, a new wave on every block, TIME from 0 to 127, retriggers, random settings each block and model changes. Then it splits frames at trigs against the original engine, refuses the write lease for a while, and interleaves three chorused tracks and a MORPH on one core. [coldfire_site.py](coldfire_site.py) counts the sender. Both need [source_engine.py](../../octatrack/tools/source_engine.py)'s emulator build.
+
+| Model | Original → sender, default | Original → sender, heavy | DSP peak default / heavy |
+| --- | ---: | ---: | ---: |
+| SAW | 1,773 → 409 | 3,779 → 447 | 80.8 / 186.3 |
+| PULSE | 2,268 → 457 | 3,952 → 478 | 91.2 / 195.9 |
+| ENS | 2,995 → 646 | 5,943 → 691 | 166.7 / 305.8 |
+| TABLE | 1,967 → 753 | 3,193 → 789 | 72.8 / 124.6 |
+| MORPH | 2,106 → 736 | 3,509 → 1,304 | 87.9 / 131.5 |
+| CHOIR | 2,872 → 790 | 4,610 → 1,294 | 158.7 / 233.2 |
+
+ENS and CHOIR peak on the block that clears a new chorus line. Packing that line three samples to two words costs about 33 instructions a sample. A track handed between the ColdFire and the DSP inside a note starts its output stage and chorus from rest: a step that has settled below −45 dB after 80 ms.
+
+It is not wired into the module. Site 5 is served by an eight-bit feature mask whose bits are all spoken for, and the chorus lines need Y claims the packaged-engine builder does not write yet. Nothing here ran on an instrument.
+
 ## Stress tests and limits
 
 [verify.py](verify.py) checks the assembled product forms and opcodes, silent blocks, reset flags, dirty memory, changing models, extreme pitches and controls, hard sync, crush and transitions. Rest took 2.6 instructions per sample. Four simultaneous ENS tracks per core, each playing four notes with both subs and chorus, peaked at 922.6 and 928.0. All eight streams matched solo renders from a different memory seed. The Y guards reported no stray writes. Settings changing every block across 2 Hz to 21.8 kHz reached 353.9 on one ENS track. These are observed costs in an interpreter. They cannot establish a worst case or safe hardware polyphony.

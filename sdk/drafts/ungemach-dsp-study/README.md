@@ -57,6 +57,21 @@ python3 sdk/drafts/ungemach-dsp-study/coldfire.py
 
 Counts are executed ColdFire instructions per 16-sample block including writes to a synthetic buffer. Each run skips the first 64 of 256 blocks when measuring. The heavy case alternates WAVE endpoints and triggers every 64 blocks. A separate replay reads both channels and the two packet halves, then checks the DSP output against the original ColdFire render. The figures exclude real dispatch, bus timing and cache costs.
 
+## Without the waveform bank on the DSP
+
+A block reads at most 64 words of the 24,576-word bank (32 of each of two waves, or 11 of each on a short mip), eight of the sine, and the bend only above three quarters of full scale. [engine.asm](engine.asm) and [send.c](send.c) leave the bank in the ColdFire image and send those samples with the block's controls. The sine is exactly symmetric, so a quarter is kept. The bend keeps every second point with the step to the next in the same word. The long moves became separate X words, since no address is free in both X and Y.
+
+| | `voice.asm` | `engine.asm` |
+| --- | ---: | ---: |
+| P, code + tables | 727 + 26,669 | 877 + 814 |
+| X, one track | 69 + 40 | 157 |
+| Y, one track | 1,024 + 40 | 1,024 |
+| Record, halfwords of 168 | 32 | up to 96 |
+
+`engine.asm` is written for the base's per-track source hook (site 5) and one track. [verify_site.py](verify_site.py) finds every sample of both channels equal to the original engine and to `voice.asm`, whole frames and frames split at trigs, over the cases of `verify.py`. The DSP takes 255 to 285 instructions a sample, 310 at its peak and 385 on a voice's first block, against 204 to 225 and 247. [coldfire_site.py](coldfire_site.py) counts 3,842 → 432 ColdFire instructions a frame by default and 5,043 → 805 with WAVE moving and PNCH.
+
+If the base refuses the write lease, the ColdFire plays on from the phases it last had and makes its waveforms again over 32 frames: heard as a break in the drone. It is not wired into the module, for the reasons in [SYNTIZ's study](../syntiz-dsp-study/README.md), and its waveforms and SYNTIZ's three chorus lines a core do not fit in Y together. Nothing here ran on an instrument.
+
 ## Limits and checks
 
 [verify.py](verify.py) checks opcode decoding, dirty memory, Y write guards, silence, automation, skipped control frames, repeated punch through the bend and pitch extremes. Silence cost 2.4 instructions per sample. Randomized controls peaked at 246.8. Four tracks per core moving WAVE together peaked at 966.8 and 987.0. All eight stereo streams matched their solo runs. These are observations on specific inputs. They leave little margin against a 1,000-instruction target and do not establish safe hardware polyphony.
