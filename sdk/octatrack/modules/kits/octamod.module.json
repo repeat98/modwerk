@@ -86,14 +86,14 @@
     ]
   },
   "resources": {
-    "recorded": "19 December 2026, from the assembled module",
+    "recorded": "22 December 2026, from the assembled module",
     "storage": {
       "label": "Storage",
-      "display": "12 KB code, 38 KB buffers, 2 MB borrowed sample memory, 1.6 MB per kits.work",
-      "value": 51319,
+      "display": "15 KB code, 40 KB buffers, 2 MB borrowed sample memory, 1.6 MB per kits.work",
+      "value": 56151,
       "unit": "bytes",
       "method": "static",
-      "conditions": "m68k-elf-size of kits.s: 12,039 bytes of code, 296 of data, 38,984 of bss. Sample memory: 331 pages of 6,144 bytes for the library (1,622,944 bytes) and the edit pool (405,632 bytes). Battery RAM: 72 bytes at 0x100f85a0 and 256 at 0x100fbf00.",
+      "conditions": "m68k-elf-size of kits.s: 15,211 bytes of code, 408 of data, 40,532 of bss. Sample memory: 331 pages of 6,144 bytes for the library (1,622,944 bytes) and the edit pool (405,632 bytes). Battery RAM: 72 bytes at 0x100f85a0 and 256 at 0x100fbf00.",
       "source": "TESTING.md"
     },
     "processing": {
@@ -138,7 +138,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "MKII emulator on base 0.8.8. Checked PART during startup and after loading, low sample memory and a damaged library. This build has no physical hardware test.",
+    "summary": "Package 8fef8e47 kept with nine other modules on the developer's MKII (base 0.8.10): Kit list, load, UNDO KIT, moves and power-offs checked by hand. Card writes, damaged files, a full card and Songbook beside it in the emulator. Not tried on an MKI.",
     "hardwareStatus": "untested",
     "evidenceRevision": "e39515311e23a259fefb00a38c5b73d47893db6a",
     "gates": [],

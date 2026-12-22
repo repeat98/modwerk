@@ -63,6 +63,19 @@ twin: an arrangement edited, a Kit moved, then another book opened while Kits' w
 the 5 s ran out. Pass. The edited arrangement, Songbook's book and the Kits log were each written; after a power-off the
 book opened as left, and the arrangement files and the whole library were the same.
 
+**Cost**, package `8fef8e47`, executed ColdFire instructions in the emulator (not chip cycles; `evidence/performance.json`,
+`npm run perf:audit -- check`):
+
+| Event | Instructions |
+|---|---|
+| A Kit loaded with YES | 57,878 |
+| The changes log, about 32 KB, five seconds after a move (card task) | 1,265,646 |
+| SAVE PROJECT with a changed library: both files whole, inside stock's SAVING PROJECT window (card task) | 52,326,278, over the 26,600,000 key-press budget |
+| UI tick at rest | 7 |
+| 20 cycles of PLAY, two loads and a move, STOP | no hang, no card error, all 64 Kits there |
+
+This package has 15,211 bytes of code, 408 of data and 40,532 of bss. Cost and card time on the unit: not measured.
+
 **On a unit, by hand** (reported by the developer, 22 December 2026): MKII, base 0.8.10 (`6627789e`), package SHA-256
 prefix `8fef8e47`, kept with Arr Rows, Bus Comp, Defrost, Mute Modes, Play Modes, Push Pull, Sidechain Comp, Smart Reload
 and Songbook, a copy of a project.

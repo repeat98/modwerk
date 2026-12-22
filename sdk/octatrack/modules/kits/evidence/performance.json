@@ -1,30 +1,20 @@
 {
   "schema": 1,
   "module": "kits",
-  "version": "0.1.2-experimental",
+  "version": "0.1.3-experimental",
   "kind": "coldfire",
+  "trigger": "key",
   "cycles": {
     "unit": "cycles/event",
     "static": null,
-    "measured": null,
-    "budget": null,
-    "method": "No static count or event measurement for this build. A key press displays loading status. Each UI tick checks for a pending refusal message before the existing idle sync checks. Edit-pool writes run inside stock's SYNC TO CARD job with playback stopped."
-  },
-  "load": {
-    "frameUs": 362.8,
-    "stockLongestUs": null,
-    "moduleLongestUs": null,
-    "stockIdlePercent": null,
-    "moduleIdlePercent": null,
-    "method": "No cfmeter.py capture for 0.1.2. The step 9 device:price measurement on this build is pending. See TESTING.md. 0.1.1's hardware record (package c1cb63e5, base 0.8 twin): six Kit loads while playing moved the CPU meter 0.1 points, with no skipped render."
+    "measured": 1265646,
+    "budget": 26600000,
+    "method": "Executed ColdFire instructions, not chip cycles, counted under ot_emu (the adapted emulator, MKII panel, a development twin of base 0.8.10, package 8fef8e47 over the emulated USB; emulator, not hardware) with a PC watch from a routine's entry to its return, interrupts and other tasks in the window included, 22 December 2026. The changes log written five seconds after a move (log_write, on the card task, stopped): 1,265,646, a log of about 32 KB. A Kit loaded with YES in the list (load_yes): 57,878, of which the copy into the Part slot (load_into) 5,681. The UI tick at rest (kits_tick): 7. Over the key-press budget of 100 ms at 266 MHz: SAVE PROJECT with a changed library writes kits.work and kitsedit.work whole, 52,326,278 instructions (kits.work alone 41,747,210), on the card task inside stock's SAVING PROJECT window, stopped; the first write into a project without a kits.work writes the same files. A log with many changed Kits costs more than the one measured. The cost at rest on the unit (device:price) and card time on the unit are not measured yet."
   },
   "stress": {
-    "floodMessagesPerSecond": null,
-    "clockBpm": null,
-    "seconds": null,
-    "stuckNotes": null,
-    "hangs": null,
-    "dropped": null,
-    "droppedExplanation": ""
+    "events": 20,
+    "playing": true,
+    "hangs": 0,
+    "method": "ot_emu (the adapted emulator, MKII panel, a development twin of base 0.8.10, package 8fef8e47 over the emulated USB; emulator, not hardware), 22 December 2026: 20 cycles of PLAY, two Kit loads from the list and a Kit move while playing, STOP twice; every fourth cycle left stopped long enough for the card write (5 log writes, no card error). The Kit list still opened at the end and all 64 Kits were there. No hang."
   }
 }
