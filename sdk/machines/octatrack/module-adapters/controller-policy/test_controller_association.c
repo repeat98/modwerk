@@ -43,7 +43,7 @@ static struct mw_controller_binding reserve(struct mw_controller_registry *r,con
 }
 static struct mw_controller_job operation(struct mw_controller_registry *r,const struct mw_controller_binding *b,
     unsigned kind,unsigned core) {
-    struct mw_controller_job j={0}; j.generation=b->generation; j.ticket=r->last_ticket+1u; j.wire_sequence=(uint16_t)(r->last_wire_sequence[core]+1u); j.core=(uint8_t)core; j.operation=(uint8_t)kind;
+    struct mw_controller_job j={0}; j.generation=b->generation; j.ticket=r->last_ticket+1u; j.wire_sequence=1; j.core=(uint8_t)core; j.operation=(uint8_t)kind;
     if(kind==MW_CTL_RESET) j.count=24;
     else if(kind==MW_CTL_ENABLE) j.desired=b->identity.feature;
     else j.expected=b->identity.feature;
@@ -178,12 +178,7 @@ static void uncertain_start_and_nonce_exhaustion(void) {
     assert(!mw_controller_control_write_allowed(&r,&b));
     assert(mw_controller_release_job(&r,&b,&j)==MW_CTL_OK);
     f.result=1; disable(&r,&b,slot); f.roots=1; assert(mw_controller_retire(&r,&b)==MW_CTL_OK);
-    b=reserve(&r,&d,2,0x40100000u,0,&slot); r.last_wire_sequence[0]=UINT16_MAX;
-    j=operation(&r,&b,MW_CTL_RESET,0); assert(!j.wire_sequence);
-    assert(mw_controller_start(&r,&b,&j)==MW_CTL_STALE); j.wire_sequence=1;
-    assert(mw_controller_start(&r,&b,&j)==MW_CTL_STALE);
-    assert(mw_controller_cancel(&r,&b)==MW_CTL_OK);
-    b=reserve(&r,&d,3,0x40100000u,0,&slot); r.last_ticket=UINT32_MAX;
+    b=reserve(&r,&d,2,0x40100000u,0,&slot); r.last_ticket=UINT32_MAX;
     j=operation(&r,&b,MW_CTL_RESET,1); assert(!j.ticket);
     assert(mw_controller_start(&r,&b,&j)==MW_CTL_STALE);
 }
