@@ -35,7 +35,7 @@ export const BASE_HISTORY: Record<BaseMachineId, [BaseRelease, ...BaseRelease[]]
   ],
   octatrack: [
     {
-      version: '0.8.11', title: 'PLAY waits for your modules, and heavy projects recover from a late frame', note: '2026-12-22-play-before-modules-load',
+      version: '0.8.11', title: 'PLAY waits for your modules, and heavy projects recover from a late frame', note: '2026-12-22-octatrack-play-before-modules',
       changes: [
         { area: 'Startup', detail: 'If you press PLAY right after switching on, the pattern no longer plays without its modules. When MODULES LOADED shows, press PLAY again.' },
         { area: 'Audio', detail: 'On a heavy project, one very long audio frame could make every following frame late. The base now gives up one frame and is back on time.', note: '2026-12-22-octatrack-late-entry-chain' },
