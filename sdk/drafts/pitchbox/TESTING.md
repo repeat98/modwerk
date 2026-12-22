@@ -671,3 +671,39 @@ So at -12 and +3 the drum loop no longer dies (46665a4c's fault): the level hold
 Also seen: in trial 1, a turn of -127 on PTCH followed 300 ms later by +40 left PTCH at +12 (t1-fine64.png). The other -127 turns registered. So the takes labelled VOC2 and INTV ran at PTCH +12.
 
 Screenshots and takes (scratchpad `s11e/pitchbox/`): t1-main-def.png, t1-setup-def.png, t1-mix0.png, t1-p12.png, t1-m12.png, t1-p3.png, t1-p0.png, t1-mix64.png, t1-fine0.png, t1-fine127.png, t1-voc127.png, t1-intvm12.png, t1-intvp12.png; t2-tone0.png, t2-tone127.png, t2-wide127.png, t2-wide0.png, t2-dly127.png, t2-dtun127.png, t2-fdbk80.png, t2-fdbk126.png, t2-tight.png, t2-grit.png, t2-past.png, t2-smth.png; t3-{m12,p3,p0,p12}-{set,held}.png; t4-main.png, t4-mix0.png; t5-p0.png, t5-g64.png, t5-g96.png, t5-g127.png, t5-g32.png, t5-g63.png; t6-fx1.png, t6-fx1-setup.png, t6-t1-main.png, t6-t3-mix0.png, t6-t3-p12.png, t6-t3-m12.png, t6-t3-p3.png, t6-t1-edited.png; t1-t6 preend and postend.png. Takes: t1-*.npy to t6-*.npy; scripts s11e/pb1-6.sh, the measures s11e/pbshift.py, pbtrack.py, pbfz.py, pbstep2.py, pbres.py.
+
+## Main merged and cdc466c5 rebuilt for the review (22 December 2026): no unit
+
+The owner asked (22 December 2026) for main merged, the code behind cdc466c5 pushed, the text to describe it, and the unit run held until the owner has read the new code. This section is software only; nothing here ran on a unit.
+
+- **Merge:** `upstream/main` at c6ce27805 (base 0.8.10) merged into module/pitchbox, no conflicts; `modules:generate`, `licenses:generate` and `machines:generate` changed nothing.
+- **Rebuilt, the same command as cdc466c5:** `npm run module:dev -- pitchbox --build-only --cycles 341 --cycles-kind executed --state 114 --buffer 15426 --slots fx2` on the merged tree: `pitchbox.mwrm`, SHA-256 `cdc466c592e7708f35367f3a2dd4523165612b77b3a4fee91944ea13ee30f99c`, byte for byte the package built from 805cb1d89 and tested from aea20daf6 (1,461 DSP words, 6 relocations). The commits after aea20daf6 changed only TESTING.md, README.md and the manifest's text, and nothing main brought in reaches the package. So steps 1-10 of 15 December stand for this source.
+- **In dsp_host on the merged tree:** `verify.py` 73/73 (dsp_gate.py 4c33a6ac), `test_reference.py`, `test_freeze.py` and `test_freeze_silence.py` pass; `module:doctor -- --draft pitchbox` with the board off (`MODWERK_BOARD=off`): the experimental lines green, the performance stamp current.
+- **The 15 December run folder** (procedure.json, price.json, procedure.md, unit-steps.json, soak.json, part-start.json and the package) is kept outside Git at `~/.modwerk/pitchbox-runs/2026-12-15-cdc466c5/` for `module:qualify` (procedure.json names the scratchpad path of the package; give it `--package` that folder's `pitchbox.mwrm`). Its step logs were already gone from the scratchpad.
+
+### What MIX changed since the pull request's first version (70698b1d)
+
+Both versions fade from the dry track to the shifted voices; what changed is the curve, the ends and the glide. With m the knob over 128 (MIX 127 snaps m to 1 in both):
+
+| MIX | 70698b1d: dry 1 - m, wet m | cdc466c5: dry 1 - m², wet m (2 - m) |
+|---|---|---|
+| 0 | dry 1 LSB under full (1 - m from a full scale of 1 - 2^-23) | the dry track bit for bit (its gain is kept as K - 1, 0 here) |
+| 32 | dry -2.5 dB, wet -12 dB | dry -0.6 dB, wet -7.2 dB |
+| 64 | each -6 dB (1/2) | each -2.5 dB (3/4) |
+| 96 | dry -12 dB, wet -2.5 dB | dry -7.2 dB, wet -0.6 dB |
+| 127 | the wet alone | the wet alone (K - 1 is -1 exactly, so the dry cancels exactly) |
+
+Musically: the old straight line dipped in the middle, since the shifted voices are not in phase with the dry track (about 3 dB less power at 64 than at either end). The new curve holds the middle full (each at 3/4: about +0.5 dB of power for uncorrelated sounds), brings the shifted voices in sooner and lets the dry go later. It is the law Glitchbox, Grainbox and Loopbox 0.2.0 use. Both glide the change over a call; the new dry gain lands exactly on its target. On the unit (cdc466c5, step 11, MAIN only) MIX 0, 64 and 127 read -19.7, -18.5 and -20.0 dBFS RMS on the drum loop at PTCH +12: the middle is no quieter than the ends.
+
+### Edge cases for what is new, and where each stands
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| GLID's trig dive with trig splits | the trig is taken in the frame's last call; a split at the trig's sample must start the drop there and run the full call once | verify.py: a trig every frame at sample 0, 1, 7 and 13 split there, GLID 64-127; single trigs at GLID 64-127 unsplit and split 5 (a test build places single trigs) | passed in dsp_host, bit for bit with the model. On the unit: not run: waiting for the owner's code read (15 December's GLID takes on cdc466c5 had the pattern's trigs, splits not placed on purpose) |
+| GLID's trig dive with several instances | each instance reads its own track's trig word and keeps its own ratio | verify.py runs two instances started together on their own buffers (not diving); dsp_host gives every instance the same trig word, so two diving instances on different tracks are not comparable there | not run: waiting for the owner's code read (on the unit: T1 and T3 with GLID on their upper half and different trigs, each dropping on its own track's trigs only) |
+| FDBK to 127 and back down | the freeze crossfades the ring's writes in over 46 ms and out again; the quiet rule waits for it to let go | verify.py: FDBK 100 to 127 and out to 50, with VOC2, DLY2, TONE and a MODE change while frozen, unsplit and split 11; frozen 2 s then FDBK 60: the tail ends in exact silence; test_freeze.py and test_freeze_silence.py | passed in dsp_host. On the unit (cdc466c5, 15 December, base 0.8.5 twin, MAIN only): 127 then 0 at PTCH -12, +3, 0 and +12, released with no burst. 127 then back to a middle value (60, 100, 126) on the unit, and CUE: not run: waiting for the owner's code read |
+| MIX at both ends | 0 must be the dry track exactly and 127 the shifted voices alone, under FDBK, the freeze and GLID | test_reference.py: MIX 0 bit for bit at the defaults, the dearest and FDBK 127 with GLID 100; MIX 127: K - 1 = -1 exactly and the dry cancels; verify.py: MIX swept 0-127-0 and with an LFO's fraction bits | passed in dsp_host. On the unit (cdc466c5, 15 December, MAIN only): MIX 0 shift 0.00, MIX 127 the shifted voices (shift +12.00). 0 and 127 recorded on MAIN and CUE: not run: waiting for the owner's code read |
+
+### Left for the final package, after the owner's code read
+
+If the final package is still cdc466c5: step 11 with MAIN and CUE recorded (the rows above among its edge cases), both screenshots, the Keep, a Part save and reload, and a power cycle, each record naming the base it ran on (main is at base 0.8.10; steps 1-10 and the first step 11 ran on base 0.8.5's development twin 117eb07f). Any other package: the whole procedure.

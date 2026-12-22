@@ -16,7 +16,7 @@
     "label": "PITCH",
     "family": "Pitch",
     "summary": "A pitch shifter and harmonizer for FX2 of any track: two voices from -12 to +12 semitones, feedback spirals, a freeze that holds a drone, glide and trig dives.",
-    "overview": "Pitchbox shifts the track's pitch on the DSP. Voice 1 (PTCH) moves it up to an octave either way; voice 2 (INTV, brought in by VOC2) adds a second interval for harmonies, so PTCH +4 with INTV +7 turns a note into a major triad. FINE tunes both, DTUN detunes them apart for a thick doubler, and GLID turns pitch changes into slides on its lower half; on its upper half every trig of the track drops the voices from above onto their pitch, from short percussive drops to long power-down swoops. FDBK feeds the shifted sound back so it climbs or falls in spirals, and at 127 freezes the spiral into a drone. TONE darkens the shifted voices, WIDE spreads them left and right, and MIX crossfades them with the dry track. MODE picks the windows: SMTH for pads, vocals and bass, TIGHT for drums, GRIT for a hard-switched lo-fi shifter; each voice's window follows its pitch.",
+    "overview": "Pitchbox shifts the track's pitch on the DSP. Voice 1 (PTCH) moves it up to an octave either way; voice 2 (INTV, brought in by VOC2) adds a second interval for harmonies, so PTCH +4 with INTV +7 turns a note into a major triad. FINE tunes both, DTUN detunes them apart for a thick doubler, and GLID turns pitch changes into slides on its lower half; on its upper half every trig of the track drops the voices from above onto their pitch, from short percussive drops to long power-down swoops. FDBK feeds the shifted sound back so it climbs or falls in spirals, and at 127 freezes the spiral into a drone. TONE darkens the shifted voices, WIDE spreads them left and right, and MIX crossfades them with the dry track, from the dry track exactly at 0 to the shifted voices alone at 127, with the middle kept full. MODE picks the windows: SMTH for pads, vocals and bass, TIGHT for drums, GRIT for a hard-switched lo-fi shifter; each voice's window follows its pitch.",
     "highlights": [
       "Two voices, each -12 to +12 semitones, for octaves, fifths and triads",
       "FDBK spirals that climb or fall with the pitch; 127 freezes the sound into a drone at the voices' pitch",
@@ -24,7 +24,7 @@
       "Three modes whose windows follow the pitch: SMTH, TIGHT and GRIT"
     ],
     "usage": [
-      "Select an audio track, hold FUNC and press FX2, turn LEVEL to PITCHBOX and press YES. Press FX2 for PTCH, FINE, INTV, VOC2, FDBK and MIX; hold FUNC and press FX2 for MODE, TONE, WIDE, GLID and DTUN.",
+      "Select an audio track, hold FUNC and press FX2, turn LEVEL to PITCHBOX and press YES. Press FX2 for PTCH, FINE, INTV, VOC2, FDBK and MIX; hold FUNC and press FX2 for MODE, TONE, WIDE, GLID, DTUN and DLY2.",
       "Start at the defaults (an octave up, MIX 64), then try PTCH -12 on a bass line, or PTCH +4 with INTV +7 and VOC2 127 on a lead."
     ]
   },
@@ -120,7 +120,7 @@
       "name": "MIX",
       "default": 64,
       "count": 128,
-      "doc": "A crossfade: 0 the dry track exactly, 64 both at about 2.5 dB down, 127 the shifted voices alone.",
+      "doc": "A crossfade that keeps the middle full: 0 the dry track exactly, 64 both at about 2.5 dB down, 127 the shifted voices alone.",
       "labels": null
     },
     {
@@ -176,7 +176,7 @@
     "conflicts": [],
     "uiClaims": [],
     "limitations": [
-      "Tested on one MKII (OS 1.40C, base ddb56b72); not on an MKI.",
+      "Tested on one MKII (OS 1.40C) on base 0.8.5 (ddb56b72 and its development twin); not yet on base 0.8.10, and not on an MKI.",
       "FX2 only (it needs the slot's buffer); the FX1 chooser does not offer it.",
       "A delay-line shifter: about half a window of latency plus the splice's reach, varying with the pitch (SMTH about 29 ms, 17 ms from +7 up; TIGHT 26, 15 or 9 ms; GRIT 15 or 9 ms) and a slight grain on long notes; the lowest notes shifted up in the shorter windows stay rougher.",
       "The GLID dive needs trigs on the track (Thru and live input without trigs hold the set pitch) and stops at 5 times the track's pitch. The FDBK 127 freeze holds the last 174 ms the effect heard as a loop, neither growing nor fading: a drum loop freezes into a stutter, a held chord into a steady drone.",
@@ -208,7 +208,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "9 December 2026, host only, not yet on a unit: the windows per pitch, GLID's trig dive, MIX's crossfade and the FDBK 127 freeze; verify.py 73 gates bit for bit against reference.py in dsp_host; test_reference.py 44/44; perf:audit worst 340.7 (1.08x SPRING REV, under 0.1.0's 341.3). 10 December 2026: 6a28f3c6 and bcab56a8 passed the track dry on the author's MKII (the knobs latched at the first call: a light call keyed on the dispatcher's a register, then on r0 + 2 n7, which the unit's 8-frame calls never meet); now a light call never follows a light call, with gates for a = 0 and 8-frame calls with splits; the new package not yet on a unit. Before them: perf:audit worst 341.3 (1.09x SPRING REV) after ARP was removed and the ring is cleared a chunk a call instead of all at init (the other modes bit for bit unchanged once started; 8890d91c stopped the DSP in step 7's Part switches; the new package 5c193596 passed test:procedure steps 1-11 on the author's MKII, step 7's six-instance Part switches and about 50 more on GRIT included, and is kept on the flashed base; the author saved it in a Part, reloaded and power-cycled: \"everything survived\"). On the author's MKII (OS 1.40C), package 00d3425a: test:procedure steps 1-11 passed; the author heard it, kept it on the flashed base ddb56b72, saved a Part and power-cycled: everything survived.",
+    "summary": "Package cdc466c5 (the windows per pitch, GLID's trig dive, MIX's crossfade, the FDBK 127 freeze that holds the ring, the 1,461-word program): in dsp_host verify.py 73/73 bit for bit against reference.py, test_reference.py 45/45, test_freeze.py and test_freeze_silence.py pass, perf:audit worst 338.6 executed instructions a sample (1.08x SPRING REV). On the author's MKII (OS 1.40C), base 0.8.5 (development twin 117eb07f of the flashed ddb56b72): test:procedure steps 1-10 passed on 15 December 2026 and step 11 by hand with MAIN recorded passed; kept on the author's card on the flashed 0.8.5, where the author power-cycled it (\"everything loads\"). Rebuilt on main at base 0.8.10 on 22 December 2026: the same SHA-256. Not yet run on 0.8.10: step 11 with MAIN and CUE, the Keep, a Part save and reload and a power cycle, held until the owner has read the code. Earlier packages (00d3425a, 5c193596, 0326bb5a) passed the procedure and survived the author's power cycles; TESTING.md keeps each record by build.",
     "hardwareStatus": "untested",
     "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
     "gates": [

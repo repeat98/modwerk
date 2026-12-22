@@ -1,0 +1,13 @@
+[
+  {
+    "version": "0.1.0-experimental",
+    "date": "2026-12-22",
+    "changes": [
+      "New: Pitchbox, a pitch shifter and harmonizer for FX2 of any track: two voices from -12 to +12 semitones, for octaves, fifths and triads.",
+      "FDBK makes spirals that climb or fall with the pitch; at 127 it freezes the last moment into a drone that holds through STOP until FDBK comes down.",
+      "GLID slides between pitches on its lower half; on its upper half every trig of the track swoops the voices down onto their pitch.",
+      "MIX crossfades the dry track with the shifted voices: 0 is the dry track exactly, 127 the shifted voices alone, and the middle stays full.",
+      "MODE picks SMTH, TIGHT or GRIT; each voice's window follows its pitch. FINE, DTUN, DLY2, TONE and WIDE shape the voices."
+    ]
+  }
+]

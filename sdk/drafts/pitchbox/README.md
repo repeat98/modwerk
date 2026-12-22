@@ -1,6 +1,6 @@
 # Pitchbox
 
-Version 0.1.0-experimental · by @jrs1717 · a draft. Package cdc466c5 (windows that follow the pitch, GLID's trig dive, MIX as a crossfade, the FDBK 127 freeze that holds the ring, and the smaller program) passed the test procedure's steps 1-11 on the author's MKII and is kept on the author's card (15 December 2026); the freeze held a drum loop at PTCH -12, 0, +3 and +12. Earlier builds passed too and survived the author's power cycles. Details in TESTING.md.
+Version 0.1.0-experimental · by @jrs1717 · a draft. This README describes package cdc466c5: windows that follow the pitch, GLID's trig dive, MIX as an equal-gain crossfade, the FDBK 127 freeze that holds the ring, and the smaller program. On base 0.8.5 (flashed ddb56b72, and its development twin 117eb07f) cdc466c5 passed the test procedure's steps 1-10 (15 December 2026) and step 11 by hand with MAIN recorded, and is kept on the author's card; the freeze held a drum loop at PTCH -12, 0, +3 and +12. Rebuilt on main at base 0.8.10 on 22 December 2026 it is still cdc466c5, byte for byte. Not yet run on base 0.8.10: step 11 with MAIN and CUE recorded, its screenshots, the Keep, a Part save and reload and a power cycle, held until the owner has read the code. Details in TESTING.md.
 
 ## Overview
 
@@ -30,7 +30,7 @@ While one of a voice's two read heads is silent, it searches for the spot where 
 | Main | C | INTV | -12 to +12 | +7 | Voice 2's pitch in semitones from the track. VOC2 brings it in. |
 | Main | D | VOC2 | 0-127 | 0 | Voice 2's level: 0 is a plain shifter, 127 as loud as voice 1. |
 | Main | E | FDBK | 0-127 | 0 | Feeds the shifted sound back: spirals that climb with the pitch up and fall with it down. 0 is off, 126 the most that still dies away. 127 freezes: the track stops going in and the last 174 ms it heard loop as a drone, at the pitch PTCH and INTV set, until FDBK comes down (crossfading in and out over about 46 ms each way). |
-| Main | F | MIX | 0-127 | 64 | A crossfade from the dry track to the shifted voices: 0 is the dry track exactly, 64 both at about 2.5 dB down, 127 the shifted voices alone. |
+| Main | F | MIX | 0-127 | 64 | A crossfade from the dry track to the shifted voices that keeps the middle full: 0 is the dry track exactly, 64 both at about 2.5 dB down (3/4 each), 127 the shifted voices alone. The shifted voices come in early and the dry track leaves late: at 32 the dry is 0.6 dB down and the voices 7 dB down; at 96 the voices are 0.6 dB down and the dry 7 dB down. |
 | Setup | A | MODE | SMTH, TIGHT, GRIT | SMTH | How it works and the windows it uses (above). A change fades the shifted sound out and back in. |
 | Setup | B | TONE | 0-127 | 100 | A low-pass on the shifted sound, 1 kHz at 0 to 18 kHz at 127. |
 | Setup | C | WIDE | 0-127 | 0 | Spreads voice 1 left and voice 2 right. 0 is both centred. |
