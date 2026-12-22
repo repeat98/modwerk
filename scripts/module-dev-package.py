@@ -29,7 +29,7 @@ DEFAULT_UPSTREAM = Path.home() / '.cache/modwerk-upstream/elekloader'
 # scripts/build-module-packages.py writes for stepped and bipolar knobs: addresses, never stock bytes.
 P_ID_BYTE, P_ABBR, P_FULLNAME, P_PARAM_NAMES, P_DEFAULTS = 0x03, 0x04, 0x09, 0x16, 0x5e
 P_PENABLE_LO, P_PENABLE_HI = 0x18e, 0x18a
-STEPPED_FORMATTER, STEPPED_WIDGET, BIPOLAR_FORMATTER, BIPOLAR_12A = 0x4003c718, 0x40047254, 0x4003c7a0, 0x400328e4
+STEPPED_FORMATTER, BIPOLAR_FORMATTER, BIPOLAR_12A = 0x4003c718, 0x4003c7a0, 0x400328e4  # a switch's widget: Param.switch_widget
 BUILD_TAG = b'79'  # build_bus.BUILD_TAG as the catalogue's source build sets it (BUILD=79)
 
 
@@ -123,8 +123,7 @@ def draft_page(m, Formatter):
     for slot in (range(12) if m.stepped_slots else plain):
         integer(0xca + slot * 4, 4, 0); integer(0xfa + slot * 4, 4, 0)
     for slot in m.stepped_slots:
-        count = m.params[slot].count
-        integer(0xca + slot * 4, 4, STEPPED_FORMATTER); integer(0xfa + slot * 4, 4, STEPPED_WIDGET if count is not None and count <= 5 else 0)
+        integer(0xca + slot * 4, 4, STEPPED_FORMATTER); integer(0xfa + slot * 4, 4, m.params[slot].switch_widget)
         integer(0x12a + slot * 4, 4, 0)
     for slot in m.bipolar_slots:
         integer(0xca + slot * 4, 4, BIPOLAR_FORMATTER); integer(0xfa + slot * 4, 4, 0); integer(0x12a + slot * 4, 4, BIPOLAR_12A)

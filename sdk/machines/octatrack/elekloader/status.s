@@ -72,12 +72,25 @@ mw_ts_gate:
         .equ    DELAY_FLOOR, 2048
 | a0 = words, d2 = how many. Answers equal when every word lies within DELAY_FLOOR of zero. Uses d1, d2, a0.
 mw_delay_silent:
+| Both taps (32 words) and the filter (4) are whole groups. Zero is common.
+| For a nonzero group repeat from its first word with the inclusive floor.
+        move.l  (%a0)+,%d1
+        or.l    (%a0)+,%d1
+        or.l    (%a0)+,%d1
+        or.l    (%a0)+,%d1
+        bne.s   1f
+        subq.l  #4,%d2
+        bne.s   mw_delay_silent
+        rts
+1:      subq.l  #8,%a0
+        subq.l  #8,%a0
+mw_delay_floor:
         move.l  (%a0)+,%d1
         addi.l  #DELAY_FLOOR,%d1
         cmpi.l  #2*DELAY_FLOOR,%d1
         bhi.s   9f                              | above the floor: not-equal (bhi: carry and zero clear)
         subq.l  #1,%d2
-        bne.s   mw_delay_silent
+        bne.s   mw_delay_floor
 9:      rts
 | d1 = the track whose read is due. Marks it and answers not-equal when the read can be left out. Uses d0, a0.
 mw_delay_quiet:

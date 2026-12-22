@@ -3,9 +3,11 @@
 
 Each site is (address, length, SHA-256 of the stock bytes there, op, target). build_core.py checks every guard against
 the owner's OS file and patches the site with a jmp or jsr to the base's own entry; no stock byte is kept here. No stock
-branch lands inside any of the six sites (only on their first byte, where one does), checked on OS 1.40C."""
+branch lands inside any of the first six sites (only on their first byte, where one does), checked on OS 1.40C."""
 
-SOURCES = ('pattern_led.s', 'part_reapply.s', 'trigless_locks.s', 'plays_free.s')
+SOURCES = ('pattern_led.s', 'part_reapply.s', 'trigless_locks.s', 'plays_free.s',
+           'cap.s', 'publish.s', 'timer.s', 'lforeload.s', 'browser.s',
+           'advance.s', 'slide.s', 'lock_skip.s', 'lfo_rest.s')
 
 SITES = (
     # Empty-pattern LED (Zac-Kyoti, EMPTY_PATTERN_LED_FIX): the content test 0x4009a464 (pattern, bank).
@@ -30,3 +32,55 @@ def recipe_sites(stock_at, sha):
             raise ValueError('Stock bytes at %#x are not the ones stock-fixes/stock_fixes.py names (%s).' % (address, target))
         sites.append(dict(addr=hex(address), stock=stock.hex(), op=op, target=target))
     return sites
+
+
+# sambanks/octabam at 513012d. The seven moves keep the in-progress audio mask
+# in a1 until psf_publish. Every original branch target keeps its address.
+STABILITY = (
+    # Sample advance and slide rest (sambanks/octabam e56480b6).
+    (0x4000888a, 'dfd2a0564c053cbb75362e53724ad60461923c397659261ac6a649d35db26c0f', 'jmp', 'advance_fwd'),
+    (0x40008e60, 'dfd2a0564c053cbb75362e53724ad60461923c397659261ac6a649d35db26c0f', 'jmp', 'advance_rev'),
+    (0x4000cbfc, '1b94983d363987b20ae96a1daea6c58378324c795e57da4658bcc4cfbb2199fa', 'jmp', 'sl_entry'),
+    # Lock skip and LFO rest (1eb9a511). Keep Modwerk's depth callback and store hook intact.
+    (0x4000c52e, '4735bba634ecb62a61e01065b2b0ab8c4ee1b09b11decb61087fa67c61adb4af', 'jmp', 'lskip_rest'),
+    (0x4000c5a4, '77a26e4588f8aeaada89b4c7ae099b4c7bae87fb9bb665b8ec5c856f7bd5d31d', 'jmp', 'lskip_apply'),
+    (0x4000d014, '64fd13439665c5c2a3d74c167595627e15ecec18f0138ff2e01b49d90fe97e66', 'jmp', 'lfo_rest'),
+    # Sample browser. Keep the two LEAs and JSR, replace only their absolute operands.
+    (0x4006a59a, '1e35143789e655162c2073384f74e9f0ae53cfade6145575f1800b27c4849fd4', 'ptr', 'bpg_cat'),
+    (0x4006a7e0, '723d6be36c4b79d70aefaca28cb685ee74461ac8e42937a664b21a15fc2509cf', 'ptr', 'bpg_join'),
+    (0x4006a8a0, '723d6be36c4b79d70aefaca28cb685ee74461ac8e42937a664b21a15fc2509cf', 'ptr', 'bpg_join'),
+    (0x4009e50c, '9f7d7f8c149d063d6ca39ef52d5cc62d10f7466ef7eca146de106dfff4f09130', 'jmp', 'arc_insert'),
+    (0x400a468c, 'a3bcffc194da27235a82ea3a8536cf9ddfd73b247018f5e426cfdbecce808b3b', 'jmp', 'psf_publish'),
+    (0x40031972, 'e629125e0c97c43ce8b4a6dfc79ccf7e904ba9a278c58b630723db7e985187ef', 'jmp', 'tf_tick'),
+    (0x400568be, '0e1e20bbcfdb1e2145fb022224a64acd403c8bdb603e4f3c5f74156afc7940b4', 'jsr', 'tf_tap'),
+    (0x40009ec8, '56691818b30a945a361437a71310f1dda107df14d64c9a9bc4aaf3fac3980d9c', 'jmp', 'lr_reload'),
+    (0x400a45aa, 'dc56c58d698ad01016b68028572560c25928891d354bd366a5c764881e8fbe98', 'bytes', '22444e714e71'),
+    (0x400a45ba, '11268479b38427a941a9ff3ddc1804facff89e5ca78705dfcc1d049ab2752514', 'bytes', '20094e714e71'),
+    (0x400a45c4, '672f34ead70c590eb5fcbbb726f28bebdd39d268ad57a3d98f1f203bbd4527cb', 'bytes', '22404e714e71'),
+    (0x400a460e, '11268479b38427a941a9ff3ddc1804facff89e5ca78705dfcc1d049ab2752514', 'bytes', '20094e714e71'),
+    (0x400a4618, '788e26fb77528e6e439eb81f4b403ac36738e0ef79c7f3b8d9c6ac16a14accdf', 'bytes', '22414e714e71'),
+    (0x400a462e, 'cd98e29655fee3928bf17a09f2fb8996729ff45b859a30c87f38adf0706d2879', 'bytes', '22094e714e71'),
+    (0x400a463a, '672f34ead70c590eb5fcbbb726f28bebdd39d268ad57a3d98f1f203bbd4527cb', 'bytes', '22404e714e71'),
+)
+
+
+def stability_sites(stock_at, sha):
+    sites = []
+    for address, guard, op, value in STABILITY:
+        size = 4 if op == 'ptr' else 6
+        stock = stock_at(address, size)
+        if len(stock) != size or sha(stock) != guard:
+            raise ValueError('Stock bytes at %#x differ from OS 1.40C.' % address)
+        sites.append(dict(addr=hex(address), stock=stock.hex(), op=op,
+                          **({'new': value} if op == 'bytes' else {'target': value})))
+    return sites
+
+
+# OS 1.40C, ten bytes at each store entrance. Only bases with both registries.
+PASTE = (
+    (0x40027e98, 'dff673c3c1fbc3335a73a0b82f36b1c022998ac132231525c8c5e1c510769423', 'mw_src_paste'),
+    (0x4002b99e, '135afcbe5b8a8ea6b91526d43024681a8fbbfa1f84b93443ba10fa29c9933e98', 'mw_track_paste'),
+    (0x4002b962, 'e4f5ebd25db499cae9f17bec1f36d67632e0839b504aef99abda483ee50cbcd7', 'mw_track_undo'),
+    (0x40029b8a, '2b791fa92efd34d8dc1b41b38dc81aa449a7c58e42e53643186e23de35452f7c', 'mw_part_paste'),
+    (0x40029b54, '8f8179aad723434887795caa8f7046c6442e836752597d48967cb9982512a35f', 'mw_part_undo'),
+)

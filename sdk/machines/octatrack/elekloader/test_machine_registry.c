@@ -550,7 +550,7 @@ static void check_flex_pool(void)
 }
 
 /* The CPU budget: a Part carries mw_cpu_allowance percent of a frame in machine renders. An unpriced machine costs
- * CPU_DEFAULT a track, a priced one its reserved[0]; a DSP voice that names none costs nothing. */
+ * CPU_DEFAULT a track, a priced one its reserved[0]; a DSP-only voice that names none costs nothing. */
 static const struct modwerk_machine P = {MODWERK_MACHINE_ABI, {'P', 'C'}, 1, 1, "DEAR", MODWERK_MACHINE_PROTECT, 0, a_defaults,
                                          0, 0, 0, 0, 0, 0, 0, 0, 0, 0, render_a, 0, 0, 0, 0, {30}};
 /* Priced 30, measured at 5 points of the meter (reserved[1]). */
@@ -558,6 +558,18 @@ static const struct modwerk_machine L = {MODWERK_MACHINE_ABI, {'L', 'T'}, 1, 1, 
                                          0, 0, 0, 0, 0, 0, 0, 0, 0, 0, render_a, 0, 0, 0, 0, {30, 5}};
 static void check_cpu_budget(void)
 {
+    /* These distinct descriptors exercise the same price cache as a pick. */
+    static struct modwerk_machine hybrid, dsp_only, measured;
+    hybrid = A;
+    hybrid.flags |= MODWERK_MACHINE_NATIVE_FLEX;
+    hybrid.source_kind = 1;
+    dsp_only = hybrid;
+    dsp_only.flags &= ~MODWERK_MACHINE_NATIVE_FLEX;
+    measured = hybrid;
+    measured.reserved[0] = 17;
+    CHECK(cpu_price(&hybrid) == CPU_DEFAULT);
+    CHECK(cpu_price(&dsp_only) == 0);
+    CHECK(cpu_price(&measured) == 17);
     const void *both[] = {&A, &P};
     rows(both, 2, 0, 0);
     for (unsigned t = 0; t < 8; ++t) { part0()[0x22 + t] = 1; for (unsigned k = 0; k < 3; ++k) part0()[60 + 30 * t + k] = 0; }
@@ -1052,14 +1064,15 @@ static void late_fresh(uint32_t at)
  * LATE_HI late; one that did not leaves at once; either way the frame's stamp is taken as it leaves. */
 static unsigned entry(uint32_t interval)
 {
-    uint32_t waits = mw_late_waits, longest = mw_late_wait_max;
+    uint32_t waits = mw_late_waits, longest = mw_late_wait_max, whole = wait_run ? GRID : 0, until = whole ? whole : LATE_HI;
     host_timer = entered += interval;
     mw_frame_enter();
     uint32_t kept = mw_frame_t0 - entered;
     CHECK(mw_frame_t0 == host_timer - TICK && entry_at == entered && mw_late_waits - waits <= 1u);
-    CHECK(entered_late == entry_late + kept); /* what the ceiling takes off: the lateness, and the wait on top */
+    if (mw_late_waits == waits) whole = 0;
+    CHECK(entered_late == entry_late + kept - whole); /* what the ceiling takes off: the lateness, and the wait on top */
     if (mw_late_waits == waits) { CHECK(!kept && mw_late_wait_max == longest); return 0; }
-    CHECK(entry_late + kept >= LATE_HI && entry_late + kept < LATE_HI + TICK && kept <= LATE_HI - LATE_LO);
+    CHECK(entry_late + kept >= until && entry_late + kept < until + TICK && kept <= until - LATE_LO);
     CHECK(mw_late_wait_max == (kept > longest ? kept : longest));
     return 1;
 }
@@ -1129,6 +1142,23 @@ static void check_late_entry(void)
       mw_frame_brake = 0;
       late_fresh(5000000u);
       CHECK(!entry(FRAME) && entry(FRAME + 149u * US) && !entry(2u * FRAME - 149u * US) && !wait_run && !mw_frame_brake); }
+    /* A Part with no module machine has nothing to brake: one 480 µs frame, then frames of `body` µs, each entry at its grid
+     * time or when the frame before it ends. Two entries wait at most, and the second leaves on the next frame's time. */
+    static const uint16_t bodies[] = {200, 240, 252, 254, 270, 308, 340, 355};
+    for (unsigned b = 0; b < sizeof bodies / sizeof *bodies; ++b) {
+        late_fresh(5000000u); mw_frame_brake = 0;
+        uint32_t grid = 5000000u, end = grid, waits;
+        for (unsigned i = 0; i < 2000u; ++i) {
+            grid += FRAME;
+            while ((int32_t)(end - grid) >= (int32_t)FRAME) grid += FRAME;
+            uint32_t at = (int32_t)(end - grid) > 0 ? end : grid;
+            waits = mw_late_waits;
+            entry(at - entered);
+            if (mw_late_waits != waits && wait_run > 1u) { CHECK(entered_late < TICK); grid += FRAME; }
+            end = mw_frame_t0 + (i == 10u ? 480u : bodies[b]) * US;
+        }
+        CHECK(mw_late_waits >= 1u && mw_late_waits <= 2u && !mw_frame_brake);
+    }
     /* Lateness carries from one entry to the next: 60 µs twice is 120 µs. A frame that came early takes it back. */
     late_fresh(5000000u);
     CHECK(!entry(FRAME) && !entry(FRAME + 60u * US) && entry(FRAME + 60u * US) && entry_late == 120u * US - 132u);

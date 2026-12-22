@@ -170,7 +170,7 @@ static unsigned owner(const Machine *const *m, unsigned n, const Part *part, uns
 /* The CPU budget. A machine that renders on the ColdFire takes its time from the frame interrupt, which the frame
  * guard below keeps under its share by dropping renders: a dropout nobody was told about. So a Part's machines are
  * admitted before they play, as the DSP budget admits effects: each track of a machine costs its descriptor's price
- * (percent of a frame; CPU_DEFAULT for a machine that names none, nothing for a DSP voice that names none), and a Part
+ * (percent of a frame; CPU_DEFAULT for a machine that names none, nothing for a DSP-only voice), and a Part
  * carries mw_cpu_allowance of them: the guard's share less the interrupt at rest and a typical load of stock tracks.
  * Nothing is kept: the bill is the Part's tracks in order, added up again at each pick and each UI tick, so a track
  * that left makes room at once. A pick past the allowance is refused with the CPU FULL box; a track past it after a
@@ -219,7 +219,10 @@ static unsigned cpu_price(const Machine *m)
     if (!priced_ok || epoch != priced_epoch || key != priced_key) priced_n = 0, priced_ok = !(epoch & 1u), priced_epoch = epoch, priced_key = key;
     for (unsigned i = 0; i < priced_n; ++i) if (priced[i] == m) return priced_at[i];
     struct runtime_owner o; uint32_t use, wake;
-    unsigned p = m->reserved[0] ? m->reserved[0] : m->source_kind ? 0u : CPU_DEFAULT;
+    /* A DSP preprocessor still runs the native FLEX reader and a ColdFire
+     * renderer. Only a source that replaces it can omit the default charge. */
+    unsigned dsp_only = m->source_kind && !(m->flags & MODWERK_MACHINE_NATIVE_FLEX);
+    unsigned p = m->reserved[0] ? m->reserved[0] : dsp_only ? 0u : CPU_DEFAULT;
     if (modwerk_runtime_owner_at((uintptr_t)m, &o) == 1 && modwerk_status_module_cost(o.module ^ PRICE_BIT, &use, &wake)) p = (use + 9u) / 10u;
     if (p > 255u) p = 255u;
     if (priced_ok && priced_n < ROWS - 5u) priced[priced_n] = m, priced_at[priced_n++] = (uint8_t)p;
@@ -1319,6 +1322,10 @@ volatile uint32_t mw_late_over;
  * switch), but a module-heavy Part could keep one going; past WAIT_RUN in a row the brake silences the module machines,
  * which ends it. The wait itself never stops: an entry let through in the window is what stalls the DSP for good. */
 #define WAIT_RUN 16u
+/* The brake has nothing to silence on a Part with no module machine, so there the chain ran on: a skipped DSP frame each
+ * time, on every track (emulated DSP, 22 December 2026, one 480 µs frame first: 38 in a row with frames of 308 µs, 184 in
+ * 380 frames and still going with 340 µs). So a second held entry in a row waits for the next frame's grid time instead (`whole`): that frame is given up
+ * once, and the interrupt runs as the next one, on time. */
 /* Of the waits since boot, for diag.c's DETAIL record: the ones after a frame interrupt that ran LATE_LONG or more,
  * the shape of the stall the wait exists for (an entry 131 to 162 µs late after a 465 to 530 µs frame, above), and the
  * ones under LATE_MID late, which wait only since LATE_LO came down from 110 µs. A wait is a click, so the field has
@@ -1338,7 +1345,7 @@ volatile uint32_t mw_late_count;
 /* From the frame interrupt's entry, after stock's register save (machine_registry.s): level 5, stock's stack. */
 void mw_frame_enter(void)
 {
-    uint32_t now = DTCN3, gap = now - entry_at, l = 0;
+    uint32_t now = DTCN3, gap = now - entry_at, l = 0, whole = 0;
     entry_at = now;
     if (gap < IDLE) {
         l = entry_late + gap;
@@ -1350,7 +1357,8 @@ void mw_frame_enter(void)
     if (l > LATE_LO && l < LATE_HI) {
         mw_late_hits = mw_late_hits + 1u;
         if (mw_late_wait_on) {
-            uint32_t need = LATE_HI - l, waited;
+            if (wait_run) whole = GRID;
+            uint32_t need = (whole ? whole : LATE_HI) - l, waited;
             if (mw_frame_last >= LATE_LONG) mw_late_after_long = mw_late_after_long + 1u;
             if (l < LATE_MID) mw_late_low = mw_late_low + 1u;
             do waited = DTCN3 - now; while (waited < need);
@@ -1363,12 +1371,12 @@ void mw_frame_enter(void)
         wait_run = 0;
         if (l >= LATE_HI) mw_late_over = mw_late_over + 1u; /* l < GRID - NEAR, and 0 after IDLE */
     }
-    mw_frame_t0 = now, entered_late = l + (now - entry_at);
+    mw_frame_t0 = now, entered_late = l + (now - entry_at) - whole; /* a whole frame given up: on time for the next */
     /* ev_frame_deadline (owner, 22 November 2026): by when work at IPL 5 (stock's delay routine, a ColdFire effect's
      * detours in it) must end for the next entry to be no more than 60 µs late: this frame's grid time (its entry less
      * its lateness), a frame on, 80 µs late, less a 20 µs margin. Tape Echo's work there is no render the guard can
      * drop, and took a busy Part past the frame ceiling and its entries into the late window. */
-    uint32_t deadline = entry_at - l + GRID + DEADLINE_LATE;
+    uint32_t deadline = entry_at - l + whole + GRID + DEADLINE_LATE;
     uintptr_t volatile *row = modwerk_runtime_event_row[MODWERK_EV_FRAME_DEADLINE - RUNTIME_EVENTS];
     uint32_t id = (uint32_t)U8(PLAYING) * 16u + U8(PLAYING + 1u), rest = 0; /* the predicted brake's dry effects, latched */
     for (unsigned p = 0; p < 2u; ++p) if (mw_hush_fx[p] >> 24 == id) rest |= mw_hush_fx[p] & 0xffffffu;
