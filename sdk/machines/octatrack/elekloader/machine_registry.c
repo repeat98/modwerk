@@ -1583,8 +1583,9 @@ static int guarded_as(Render *f, Render *instead, unsigned track, unsigned ping,
      * judged by the most work after it in the narrowest step timed at least as wide, and by its own dearest start, or what
      * the table still expects (still_owed) while it has none. A render dropped for that guess counts in the frame's reading
      * only as it last ran: the guess once stood there as a frame seen, and silenced machines that fit for 32 s.
-     * shortcut: width alone tells steps apart, so a lighter one as wide as the heaviest may lose its frame too; key the
-     * figures by the tracks that start if a unit run counts too many guard skips. */
+     * shortcut: width alone tells steps apart: a heavier step that first comes after lighter ones as wide runs once, and
+     * from then on those lighter ones may lose their frame too. Key the figures by the tracks that start if a unit run
+     * counts too many guard skips. */
     if (!timed) step_read();
     unsigned unread = 0;
     uint32_t guess = 0;
