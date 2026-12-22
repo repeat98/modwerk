@@ -1550,6 +1550,38 @@ static int set_row_valid(const struct journal_row *r, int published)
     struct runtime_journal_view v;
     return journal_view(r,&v) && live[r->position]==(published?r->after:r->before);
 }
+/* Project loads can move an effect before a replacement or during trial.
+ * Only the actual catalogue move can change its admitted handle. Undo still
+ * has to win that exact handle independently in switch_locked (#3132). */
+static int movable_effect(const struct runtime_module *m, uint32_t module, unsigned from)
+{
+    return m && m->id == module && m->dsp.module == module && m->dsp.count &&
+        m->dsp.slots && !m->dsp.pinned && m->dsp.id == from;
+}
+void modwerk_runtime_effect_moved(uint32_t module, uint32_t generation, unsigned from, unsigned to)
+{
+    if (!generation || to > UINT8_MAX || from == to) return;
+    uint32_t lock = modwerk_machine_lock();
+    for (unsigned i = 0; i < owners; ++i) {
+        struct runtime_module *m = owned[i];
+        if (owner_identity[i].generation != generation || !movable_effect(m, module, from) ||
+            !owner_intact(i) || modwerk_runtime_handle_reserved(module, to)) continue;
+        unsigned position = 0;
+        while (position < RUNTIME_MODULES && live[position] != m) ++position;
+        if (position == RUNTIME_MODULES) break;
+        struct runtime_module *undo = position == slot ? previous : 0;
+        /* The live pointer changes under the switch lock, before the
+         * publisher increments its row count. Trust the live row. */
+        for (unsigned j = 0; j < change_set.count; ++j) {
+            const struct journal_row *r = &change_set.row[j];
+            if (r->after == m && set_row_valid(r, 1)) undo = r->before;
+        }
+        m->dsp.id = (uint8_t)to;
+        if (movable_effect(undo, module, from)) undo->dsp.id = (uint8_t)to;
+        break;
+    }
+    modwerk_machine_unlock(lock);
+}
 static void set_end(const struct runtime_context *context)
 {
     change_set.count=change_set.published=0;change_set.preparing=change_set.complete=0;
