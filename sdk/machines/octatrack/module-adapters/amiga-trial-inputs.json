@@ -1,7 +1,7 @@
 {
  "manifest.py": "bb1c64fc8e6a301ee11c9d0b7d363e84b5d285bc96376c2686b62082ac01503f",
  "runtime.json": "93c817fa2d35dac74fc490683bb10cab5dde6e185d4e346c10cb3451d75c4b0c",
- "amiga.c": "5341edebad75da86176512d42ff058d616afeaa0e31abf97905b8c3e2477be9b",
+ "amiga.c": "b50e2c81c7bc6d9fe8cf10b694476b6f4ea1b1d1b0ed0aa2794380257a729a2d",
  "restart.inc": "8bc676c7a3e1dffce9727e8243a0d638f574e6ba96a59e1fb3a3f20dee591936",
  "hybrid/render.h": "d963891176d31f506a605328f9f74a008a7c85ecfbd5eaca77c8e9f05c340763",
  "hybrid/sender.h": "30c86e65baa25080d8abdd6479c73a85f2cdbffdb9bcfaf94855ad655349c90c",

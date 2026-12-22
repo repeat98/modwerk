@@ -550,7 +550,7 @@ static void check_flex_pool(void)
 }
 
 /* The CPU budget: a Part carries mw_cpu_allowance percent of a frame in machine renders. An unpriced machine costs
- * CPU_DEFAULT a track, a priced one its reserved[0]; a DSP voice that names none costs nothing. */
+ * CPU_DEFAULT a track, a priced one its reserved[0]; a DSP-only voice that names none costs nothing. */
 static const struct modwerk_machine P = {MODWERK_MACHINE_ABI, {'P', 'C'}, 1, 1, "DEAR", MODWERK_MACHINE_PROTECT, 0, a_defaults,
                                          0, 0, 0, 0, 0, 0, 0, 0, 0, 0, render_a, 0, 0, 0, 0, {30}};
 /* Priced 30, measured at 5 points of the meter (reserved[1]). */
@@ -558,6 +558,18 @@ static const struct modwerk_machine L = {MODWERK_MACHINE_ABI, {'L', 'T'}, 1, 1, 
                                          0, 0, 0, 0, 0, 0, 0, 0, 0, 0, render_a, 0, 0, 0, 0, {30, 5}};
 static void check_cpu_budget(void)
 {
+    /* These distinct descriptors exercise the same price cache as a pick. */
+    static struct modwerk_machine hybrid, dsp_only, measured;
+    hybrid = A;
+    hybrid.flags |= MODWERK_MACHINE_NATIVE_FLEX;
+    hybrid.source_kind = 1;
+    dsp_only = hybrid;
+    dsp_only.flags &= ~MODWERK_MACHINE_NATIVE_FLEX;
+    measured = hybrid;
+    measured.reserved[0] = 17;
+    CHECK(cpu_price(&hybrid) == CPU_DEFAULT);
+    CHECK(cpu_price(&dsp_only) == 0);
+    CHECK(cpu_price(&measured) == 17);
     const void *both[] = {&A, &P};
     rows(both, 2, 0, 0);
     for (unsigned t = 0; t < 8; ++t) { part0()[0x22 + t] = 1; for (unsigned k = 0; k < 3; ++k) part0()[60 + 30 * t + k] = 0; }

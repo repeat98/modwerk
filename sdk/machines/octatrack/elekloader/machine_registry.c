@@ -170,7 +170,7 @@ static unsigned owner(const Machine *const *m, unsigned n, const Part *part, uns
 /* The CPU budget. A machine that renders on the ColdFire takes its time from the frame interrupt, which the frame
  * guard below keeps under its share by dropping renders: a dropout nobody was told about. So a Part's machines are
  * admitted before they play, as the DSP budget admits effects: each track of a machine costs its descriptor's price
- * (percent of a frame; CPU_DEFAULT for a machine that names none, nothing for a DSP voice that names none), and a Part
+ * (percent of a frame; CPU_DEFAULT for a machine that names none, nothing for a DSP-only voice), and a Part
  * carries mw_cpu_allowance of them: the guard's share less the interrupt at rest and a typical load of stock tracks.
  * Nothing is kept: the bill is the Part's tracks in order, added up again at each pick and each UI tick, so a track
  * that left makes room at once. A pick past the allowance is refused with the CPU FULL box; a track past it after a
@@ -219,7 +219,10 @@ static unsigned cpu_price(const Machine *m)
     if (!priced_ok || epoch != priced_epoch || key != priced_key) priced_n = 0, priced_ok = !(epoch & 1u), priced_epoch = epoch, priced_key = key;
     for (unsigned i = 0; i < priced_n; ++i) if (priced[i] == m) return priced_at[i];
     struct runtime_owner o; uint32_t use, wake;
-    unsigned p = m->reserved[0] ? m->reserved[0] : m->source_kind ? 0u : CPU_DEFAULT;
+    /* A DSP preprocessor still runs the native FLEX reader and a ColdFire
+     * renderer. Only a source that replaces it can omit the default charge. */
+    unsigned dsp_only = m->source_kind && !(m->flags & MODWERK_MACHINE_NATIVE_FLEX);
+    unsigned p = m->reserved[0] ? m->reserved[0] : dsp_only ? 0u : CPU_DEFAULT;
     if (modwerk_runtime_owner_at((uintptr_t)m, &o) == 1 && modwerk_status_module_cost(o.module ^ PRICE_BIT, &use, &wake)) p = (use + 9u) / 10u;
     if (p > 255u) p = 255u;
     if (priced_ok && priced_n < ROWS - 5u) priced[priced_n] = m, priced_at[priced_n++] = (uint8_t)p;
