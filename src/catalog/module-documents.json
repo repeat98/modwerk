@@ -23870,7 +23870,7 @@
           "Press RIGHT or LEFT, or a trig key, to change the book (1 to 16); BOOK 2 and so on shows at the top right. CUE + YES adds the arrangement under the cursor to the open setlist.",
           "The setlists are on the SETLSTS page of the same arranger menu.",
           "While a setlist plays, hold CUE and press YES on the main screen to see it and pick the next song.",
-          "Save the project as usual: every book and setlist is saved with it. Before removing the module, step back to book 1."
+          "Save the project as usual: every book and setlist is saved with it. Before removing the module, step back to book 1. If a save without the module put another book over book 1, Songbook shows BOOK 1 LOST: OPEN IT once it is back: open book 1 and it returns from its backup. It can tell only if that other book has at least 3 named arrangements."
         ],
         "screenshots": [
           "media/ot-books-list.png",
@@ -23908,7 +23908,7 @@
           "Open SETLSTS from the arranger menu. CUE + LEFT or RIGHT moves the song under the cursor up or down; FUNC + PLAY takes it out. Choose a song, press YES, close the menu with NO and press PLAY: the setlist plays song after song.",
           "In arranger mode, hold CUE and press YES on the main screen to see the setlist. Playing, YES makes the song under the cursor the next one; stopped, the setlist starts from it once CUE is released.",
           "To leave the setlist, stop, open ARR > BOOKS and press YES on an arrangement: book mode again, on that book and arrangement. LEFT and RIGHT there only show other books, to add songs from with CUE + YES. Stopped, pattern mode only pauses it: arranger mode on again comes back to the same song. While it plays, FUNC + PATTERN (MKII: FUNC + ARR) is refused.",
-          "Save the project as usual: every book and setlist is saved with it. Before removing the module, step back to book 1. If a save without the module put another book over book 1, Songbook shows BOOK 1 LOST: OPEN IT once it is back: open book 1 and it returns from its backup."
+          "Save the project as usual: every book and setlist is saved with it. Before removing the module, step back to book 1. If a save without the module put another book over book 1, Songbook shows BOOK 1 LOST: OPEN IT once it is back: open book 1 and it returns from its backup. It can tell only if that other book has at least 3 named arrangements."
         ]
       },
       "controls": [],

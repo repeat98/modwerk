@@ -147,7 +147,7 @@ unless you edit that arrangement.
   in its 8 slots into arr01 to arr08. Leaving book 1 always keeps a backup of it (`arr01.bak` to `arr08.bak`, stock
   files too), and arriving at book 1 loads that backup and writes it back into arr01 to arr08.
   If a save without the module put another book over book 1, Songbook shows BOOK 1 LOST: OPEN IT once it is back:
-  open book 1 and it returns from its backup.
+  open book 1 and it returns from its backup. It can tell only if that other book has at least 3 named arrangements.
 - **Saved with the project.** SAVE PROJECT copies arr09 to arr128 to their `.strd` copies as stock does for arr01 to
   arr08, and RELOAD PROJECT copies them back. SAVE TO NEW copies every book, the setlists and where the project was left into
   the new project.
