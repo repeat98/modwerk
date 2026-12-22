@@ -11,7 +11,7 @@ import m68k_codegen  # noqa: E402
 
 
 def sender(folder, out):
-    """grain_machine.c as ColdFire assembly, sending; else as the module's generate.py compiles it for the card."""
+    """grain_machine.c as ColdFire assembly, sending; else as the module's generate.py makes grain_core.s."""
     subprocess.run(['m68k-elf-gcc', '-mcpu=54455', '-msoft-float', '-O2', *m68k_codegen.FLAGS, '-ffreestanding', '-fno-builtin',
                     '-fno-common', '-fno-jump-tables', '-fno-asynchronous-unwind-tables', '-fno-ident', '-fomit-frame-pointer',
                     '-DGRAN_SEND', '-I', HERE, '-I', HERE.parent / 'include', '-S', 'grain_machine.c', '-o', out], cwd=folder, check=True)

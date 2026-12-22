@@ -4,13 +4,13 @@ Grain 0.2.1-experimental · by A Force Truly Evil.
 
 ## 0.2.1-experimental: the grains are mixed on the DSP, 22 December 2026
 
-Not run on a unit. Nobody has listened to it. `test_dsp.py` compiles `grain_machine.c` as the USB build does and runs it in octabam's ColdFire
-emulator, then runs `dsp/engine.asm` in its DSP56300 interpreter. It compares the result with the card build's `grain_core.s`.
+Not run on a unit. Nobody has listened to it. `test_dsp.py` compiles `grain_machine.c` as the package has it and runs it in octabam's ColdFire
+emulator, then runs `dsp/engine.asm` in its DSP56300 interpreter. It compares the result with 0.2.0's renderer (`grain_core.s`, unchanged).
 Stock's Flex reader and the base's write lease are stand-ins. The sample is synthetic, 3,000 frames on scattered pages.
 
 | Check | Result |
 | --- | --- |
-| 2,880 frames in 16- and 24-bit, stereo and mono, with random PTCH, POS, SIZE, DENS, SPRY, SCAN, SHAP, MODE, EDGE, DIR and PAN, and trigs at any sample | every sample equal to the card build's |
+| 2,880 frames in 16- and 24-bit, stereo and mono, with random PTCH, POS, SIZE, DENS, SPRY, SCAN, SHAP, MODE, EDGE, DIR and PAN, and trigs at any sample | every sample equal to 0.2.0's |
 | Write lease refused at random | the ColdFire plays the same samples. It asks again after 31 frames |
 | Six full-scale grains, and packets of 1 to 24 frames | equal to `gran_render` |
 | Records of other machines | left alone after at most 8 instructions |

@@ -157,7 +157,7 @@ FLEX_START, FLEX_RENDER, BEGIN, END = 0x4000f450, 0x40004008, 0x47e00000, 0x47e0
 
 
 class Grain:
-    """grain_machine.c as the instrument runs it, compiled for the card or with the sender; stock's Flex reader and the
+    """grain_machine.c as the instrument runs it, as 0.2.0 compiled it (grain_core.s) or with the sender; stock's Flex reader and the
     base's write lease are stand-ins. Its sample is 3,000 frames on scattered pages."""
 
     def __init__(self, sends, bytes=2, channels=2):
@@ -233,30 +233,30 @@ class Grain:
 @unittest.skipUnless(source_engine.available() and coldfire_core.available() and shutil.which('m68k-elf-gcc'),
                      'needs octabam\'s emulator build and the ColdFire toolchain')
 class AsInstalled(unittest.TestCase):
-    """The compiled machine with the sender, then the engine, against the card's compiled machine."""
+    """The compiled machine with the sender, then the engine, against 0.2.0's compiled machine."""
 
     def test_the_two_builds_play_the_same(self):
         dsp, played = engine(), 0
         for bytes, channels in ((2, 2), (3, 2), (2, 1), (3, 1)):
-            card, base = Grain(False, bytes, channels), Grain(True, bytes, channels)
+            old, new = Grain(False, bytes, channels), Grain(True, bytes, channels)
             for seed in range(12):
                 r = random.Random(seed)
                 for frame in range(60):
                     if frame % 20 == 0:
                         knobs = dict(ptch=r.choice((64, 64, 4, 71, 124)), pos=r.randrange(128), size=r.randrange(128), dens=r.randrange(60, 128), spry=r.choice((0, 9, 127)),
                                      scan=r.choice((64, 90, 0)), shape=r.randrange(4), sync=r.randrange(2), edge=r.randrange(4), direction=r.choice((0, 64, 127)), pan=r.choice((0, 127, 40)))
-                        card.knobs(**knobs); base.knobs(**knobs)
+                        old.knobs(**knobs); new.knobs(**knobs)
                     trig = frame % 13 == 0
                     split = r.randrange(16) if trig else 0
-                    base.grants = r.random() < .98
-                    before = base.leases
-                    (want, _), (got, _) = card.frame(split, trig), base.frame(split, trig)
-                    self.assertLessEqual(base.leases, before + 1)
+                    new.grants = r.random() < .98
+                    before = new.leases
+                    (want, _), (got, _) = old.frame(split, trig), new.frame(split, trig)
+                    self.assertLessEqual(new.leases, before + 1)
                     if got[4] == 0x47:
                         self.assertIsNone(dsp.track(halves(got), TRACK)[0])
                         got = b''.join((dsp.x(RECORD + i) & 0xffff).to_bytes(2, 'big') for i in range(168))
                         played += 1
-                        self.assertEqual(base.leases, before + 1)
+                        self.assertEqual(new.leases, before + 1)
                     self.assertEqual(got[:160], want[:160], (bytes, channels, seed, frame))
         self.assertGreater(played, 1000)
 
@@ -269,7 +269,7 @@ class AsInstalled(unittest.TestCase):
                     g = Grain(sends, 3, channels)
                     g.knobs(**knobs)
                     cost.append(max([g.frame(trig=frame == 0)[1] for frame in range(300)][100:]))
-                print('\n[INFO] ColdFire instructions a frame, %s, %s: card %d, sending %d' % ('stereo' if channels == 2 else 'mono', label, *cost))
+                print('\n[INFO] ColdFire instructions a frame, %s, %s: 0.2.0 %d, sending %d' % ('stereo' if channels == 2 else 'mono', label, *cost))
                 self.assertLess(cost[1], cost[0])
 
     def test_a_refusing_engine_is_not_asked_every_frame(self):

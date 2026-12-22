@@ -2,7 +2,7 @@
  * Grain's grains to the DSP: the ColdFire's end (engine.asm is the other, and has the record's layout). The ColdFire
  * keeps every birth, cursor, edge and page of gran.c and reads the frames; the DSP does the windows, pans and sums.
  * Four stereo grains, or six mono, fill a record. Past that three go and the rest are mixed here as before, sent as
- * their sums. Included by gran.c when GRAN_SEND is defined: the base's build, never the card's. */
+ * their sums. Included by gran.c when GRAN_SEND is defined: in the package, not in grain_core.s. */
 #if defined(__m68k__)
 typedef uint32_t __attribute__((may_alias)) Long;
 #define PUT16(p, v) (*(p) = (uint16_t)(v))
