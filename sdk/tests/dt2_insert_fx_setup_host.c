@@ -126,7 +126,13 @@ int fw_textf(void *bmp, const void *font, int x, int y, unsigned int flags, cons
 }
 
 static int kit_on;
+#ifndef DT2_REAL_STORE                                   // dt2_perform_kit_host.c links the core's own store
 int core_kit_on(void) { return kit_on; }
+int core_kit_performing(void) { return 0; }
+volatile uint32_t core_perform_changes;
+int core_perform_load(const core_kitdata_t *data, uint8_t *block) { (void)data; (void)block; return 0; }
+void core_perform_save(const core_kitdata_t *data, const uint8_t *block) { (void)data; (void)block; }
+#endif
 static unsigned int loaded_track = 99, loaded_number = 99;
 void core_fx_load_main(unsigned int track, unsigned int number) { loaded_track = track, loaded_number = number; }
 uint8_t core_fx_insert[16];

@@ -206,7 +206,8 @@ uint8_t core_fx_send_values[SENDS][2 * SETUP_VALUES];
 #define OLD_CHOICES 16u
 #define OLD_VALUES 24u
 typedef char kit_room[KIT_VALUES + (KIT_RECORDS * SETUP_VALUES * 7u + 7u) / 8u + 1u <= KIT_BYTES ? 1 : -1];
-static uint8_t kit_blocks[CORE_KITS][KIT_BYTES];
+#define PERFORM_BLOCK CORE_KITS                         /* after the project's: what PERFORM KIT plays (store.c) */
+static uint8_t kit_blocks[CORE_KITS + 1][KIT_BYTES];
 static int live_kit = -2;                              /* the kit core_fx_choice holds; -2 none yet */
 static volatile uint8_t reload;                        /* the live kit's block was replaced (a load, a paste) */
 
@@ -289,7 +290,7 @@ static unsigned int with_tag(const uint8_t *tag)
 
 static void unpack(int kit)
 {
-    const uint8_t *b = kit >= 0 && kit < CORE_KITS ? kit_blocks[kit] : 0;
+    const uint8_t *b = kit >= 0 && kit <= PERFORM_BLOCK ? kit_blocks[kit] : 0;
     const int marked = b && b[0] == KIT_MARK;
     unsigned int record = 0;
 #ifdef MODWERK_FX_PACKAGES
@@ -349,15 +350,17 @@ static int pack(int kit, const uint8_t *choice, const uint8_t *send, int dry)
         records += records_of(s);
     }
     if (tags) b[0] = KIT_MARK;
-    if (!dry && kit >= 0 && kit < CORE_KITS)
+    if (!dry && kit >= 0 && kit <= PERFORM_BLOCK)
         for (unsigned int k = 0; k < KIT_BYTES; ++k) kit_blocks[kit][k] = b[k];
     return 1;
 }
+extern const core_kitdata_t core_fx_kitdata;
 /* Only a new insert choice initializes main values. Native turns already
  * update those values, and a setup or send edit must not touch any sound. */
 static void save_edit(unsigned track)
 {
     if (!pack(live_kit, core_fx_choice, core_fx_send, 0)) return;
+    if (live_kit == PERFORM_BLOCK) core_perform_save(&core_fx_kitdata, kit_blocks[PERFORM_BLOCK]);
 #ifdef MODWERK_FX_PACKAGES
     extern void core_fx_startup_save(int kit, unsigned track);
     core_fx_startup_save(live_kit, track);
@@ -378,10 +381,28 @@ const core_kitdata_t core_fx_kitdata = {
     .tag = { 'F', 'X', 'I', '1' }, .size = KIT_BYTES, .data = kit_blocks, .changed = kit_changed,
 };
 
-/* Follow the kit on: after a pattern change or a load, the live state is that kit's. */
+static int same_block(int a, int b)
+{
+    for (unsigned int k = 0; k < KIT_BYTES; ++k) if (kit_blocks[a][k] != kit_blocks[b][k]) return 0;
+    return 1;
+}
+
+/* Follow the kit on: after a pattern change or a load, the live state is that kit's. PERFORM KIT plays a copy of the
+ * pattern's kit, so edits go to the copy's block and leaving it unpacks the pattern's own; into it or out of it with
+ * equal blocks nothing is unpacked, so what plays (a braked effect too) goes on as it was. */
 static void follow_kit(void)
 {
-    const int kit = core_kit_on();
+    static uint32_t perform_seen;
+    const int performing = core_kit_performing(), kit = performing ? PERFORM_BLOCK : core_kit_on();
+    const uint32_t changes = core_perform_changes;
+    if (performing && (kit != live_kit || changes != perform_seen)) {
+        if (kit == live_kit) reload = 1;
+        perform_seen = changes;
+        core_perform_load(&core_fx_kitdata, kit_blocks[PERFORM_BLOCK]);
+    }
+    if (kit != live_kit && !reload && kit >= 0 && live_kit >= 0 && (performing || live_kit == PERFORM_BLOCK)
+        && same_block(kit, live_kit))
+        live_kit = kit;
     if (kit != live_kit || reload) {
         reload = 0;
         live_kit = kit;

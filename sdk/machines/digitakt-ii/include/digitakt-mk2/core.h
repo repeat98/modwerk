@@ -39,8 +39,14 @@ typedef struct {
     void (*set)(uint32_t value);
 } core_value_t;
 
-/* The kit on (the pattern on's), or -1 for none. */
+/* The kit on (the pattern on's), or -1 for none, which PERFORM KIT gives too: stock then plays a spare kit. */
 int core_kit_on(void);
+/* Nonzero while PERFORM KIT plays the spare kit. For the base: a linked descriptor's block there, read (zeros and 0
+ * when it has none) and written; core_perform_changes counts the times stock replaced them (on, a kit reload). */
+int core_kit_performing(void);
+int core_perform_load(const core_kitdata_t *data, uint8_t *block);
+void core_perform_save(const core_kitdata_t *data, const uint8_t *block);
+extern volatile uint32_t core_perform_changes;
 /* Bytes a kit record holds for every module's kitdata block together. */
 uint32_t core_kitdata_room(void);
 /* How often a save or load met bytes in the modules' areas that were not the core's (left as they were). Read only. */
