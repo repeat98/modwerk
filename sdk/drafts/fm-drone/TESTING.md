@@ -8,11 +8,13 @@ One MKI, 22 December 2026, development base in RAM, one track with 8 trigs a bar
 unit (23.7 %): 10.2 points with 3 voices and 10.9 with 4 (factory settings); 13.0 and 13.8 with everything up. No skipped frames in those readings. The build measured has the same engine as this folder, before
 the last changes to the SRC + YES handling and to defaults; this exact package has not run on a unit.
 
-The machine declares a reserve of 12 points to the frame guard, set before this measurement: to be matched to it before
-release.
+The machine declares a reserve of 10 points to the frame guard, the figure published for it.
 
-Not tested yet: project save/reload and power cycle, several instances with different settings on both halves, Parts and
-Kits switching, parameter locks and LFOs, MKII.
+A Force Truly Evil, 22 December 2026, one MKI, with their own build of the same code: projects saved with the three drones
+load back with every drone as it was, and LFOs on the drones work.
+
+Not tested yet: power cycle, several instances of the same drone on both halves, Parts and Kits switching, parameter
+locks, MKII.
 
 ## Stock flows
 

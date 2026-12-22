@@ -292,5 +292,5 @@ const struct modwerk_machine_setup fdrone_machine = {.machine = {
     .abi = MODWERK_MACHINE_ABI, .sig = {'F', 'D'}, .sig_lo = 1, .sig_hi = 1, .label = "FM DRONE",
     .flags = MODWERK_MACHINE_LIST | MODWERK_MACHINE_SETUP_PAGE | MODWERK_MACHINE_SETUP_ALL,
     .defaults = defaults, .track_page = fdrone_page, .render = fdrone_render, .leave = fdrone_leave,
-    .reserved = {12},
+    .reserved = {10},
 }, .page = fdrone_setup_page, .knob = fdrone_setup_knob};

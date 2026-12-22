@@ -2362,7 +2362,7 @@ fdrone_machine:
 	.zero	16
 	.long	fdrone_render
 	.zero	9
-	.string	"\f"
+	.string	"\n"
 	.zero	1
 	.long	fdrone_setup_page
 	.long	fdrone_setup_knob
