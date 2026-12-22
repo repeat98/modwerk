@@ -1,0 +1,55 @@
+{
+  "module": "miniverb",
+  "version": "0.3.0-experimental",
+  "base": "3351c9f0 (base 0.8.10 development twin of main 96c1e8746)",
+  "scene": "C01, Part 1, stopped. MKII, OS 1.40C",
+  "seconds": 8,
+  "measuredAt": "2026-12-22T15:57:07.045Z",
+  "tracks": [
+    "T1",
+    "T3",
+    "T6",
+    "T7"
+  ],
+  "rest": 0,
+  "first": 0,
+  "each": 0,
+  "points": [
+    87,
+    81.2,
+    86.9,
+    86.2,
+    85.4
+  ],
+  "adds": [
+    -5.8,
+    -0.1,
+    -0.8,
+    -1.6
+  ],
+  "admission": [
+    {
+      "pattern": "empty",
+      "number": 2,
+      "track": "T1",
+      "seconds": 8,
+      "admitted": true,
+      "frameMax": 70.1,
+      "frame": 37.1,
+      "dropped": 0,
+      "stalls": 0
+    },
+    {
+      "pattern": "medium",
+      "number": 1,
+      "track": "T1",
+      "seconds": 8,
+      "admitted": true,
+      "frameMax": 85.8,
+      "frame": 46.9,
+      "dropped": 0,
+      "stalls": 0
+    }
+  ],
+  "notes": []
+}
