@@ -1317,6 +1317,43 @@
     "modwerk_controller_write_end"
    ],
    "why": "Amiga submits one leased source record to the return-only site 5 member."
+  },
+  "grain": {
+   "controller": "grain_dsp_source",
+   "sources": {
+    "sdk/octatrack/modules/grain/manifest.py": "920e62783704074306aa3d4351e746686eee4369ec6859da4849e2fd06180df1",
+    "sdk/octatrack/modules/grain/runtime.json": "62d4056f8c0e5b45beafa3c675b9d75987ded0d32983c8ae7c5724b41ef34332",
+    "sdk/octatrack/modules/grain/grain_machine.c": "db4daef17d23f09e36ac63c55995566b9346e2be063a66e4abd2d1b8e68664f8",
+    "sdk/octatrack/modules/grain/gran.c": "c1f0593765b2f00e17804b1421508ec632c13db87c1e88e6c54c57f94db9656b",
+    "sdk/octatrack/modules/grain/gran.h": "84a27b11ff7435e11aabec639ffef0a302805cef6f1367d86fbf9616d4a4a552",
+    "sdk/octatrack/modules/grain/gran_tables.h": "ede7ca876b14d5923c165cea0b4668541fed6b348e42d4f8c039c431424eba68",
+    "sdk/octatrack/modules/grain/dsp/send.h": "afef6153007a5d130ac6d141fb69d6ea047462e782547e75323aeabf5cdd1b6f",
+    "sdk/octatrack/modules/grain/dsp/engine.asm": "d4e546645e074596f422d87d08f6cdd555d19589337317c9658862839a4335f1",
+    "sdk/machines/octatrack/module-adapters/grain_dsp_source.py": "7854cddce8c5b2b5c98899783af7ab73afcc2ede8a2cc80e246122433dbce8b7",
+    "sdk/machines/octatrack/module-adapters/stock_hook_write_lease.h": "ab14679a5faae84ef47d1ca37e46b3171da45252d12310e0b4458228be8334be",
+    "sdk/machines/octatrack/include/modwerk_events.h": "d76186e53a39b49d18af73754a1d08b939c6914160139f5c93859cd7f1170511",
+    "sdk/machines/octatrack/include/modwerk_page.h": "19f02c99b474ea05c3e3741d4e323bc3139a2748b46aa1427af6ad2b0e2e448c",
+    "sdk/runtime/m68k_codegen.py": "2ba57326583cbb0f9ada1d7c2b09fe4577a1ce35693b78dffaa4af7617dedfab"
+   },
+   "price": {
+    "voice": 0,
+    "engine": 0,
+    "kind": "executed",
+    "inEngine": true,
+    "source": "sdk/machines/octatrack/module-adapters/grain_dsp_price.json"
+   },
+   "lease": {
+    "feature": 128,
+    "functions": [
+     "grain_send",
+     "grain_send_end"
+    ]
+   },
+   "imports": [
+    "modwerk_controller_write_begin",
+    "modwerk_controller_write_end"
+   ],
+   "why": "Grain submits one leased source record to the return-only site 5 member, or mixes the same frames itself when the lease is refused."
   }
  }
 }

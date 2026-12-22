@@ -422,6 +422,39 @@ __asm__(".text\n\t.even\n\t.globl grain_copy\ngrain_copy:\n\t"
         "2:\tlea 24(%sp),%sp\n\tjmp 0x400041cc\n");
 
 /* La interrupcion de frame, dos veces por frame por pista nuestra: hasta 16 frames de salida por llamada. */
+#ifdef GRAN_SEND
+#include "stock_hook_write_lease.h"
+
+static __attribute__((noinline, noclone)) void grain_send_end(struct mw_controller_write_lease *lease)
+{
+    modwerk_controller_write_end(lease);
+    __asm__ volatile("");  /* a real call: the base's trust row names its return address */
+}
+
+/* The grains of a frame's last packet to the DSP: their frames go into the packet's own place in the track's record and,
+ * under the write lease, the tag that has the engine mix them (dsp/engine.asm). Refused, the ColdFire mixes the same
+ * frames, and the next ones without asking. 0: nothing has moved, gran_render plays the packet. */
+static __attribute__((noinline, noclone, used)) int grain_send(unsigned track, uintptr_t record, uintptr_t header,
+        const Prepared *c, int32_t *pcm, unsigned n)
+{
+    static uint8_t wait[8];     /* frames gran_render plays before the engine is asked again: a refusal costs both */
+    StereoSum mix[SEND_FRAMES];
+    if (wait[track]) { wait[track]--; return 0; }
+    if (U16(header) || U16(record + 4u) || !gran_sendable(n, (record + 336u - (uintptr_t)pcm) / 2u)) return 0;
+    if (!gran_send(&eng, track, &c->params, &smp[track], c->whole, c->frac, (Half *)pcm,
+                   (record + 336u - (uintptr_t)pcm) / 2u, n, mix)) return 1;
+    struct mw_controller_write_lease lease;
+    if (modwerk_controller_write_begin((uintptr_t)grain_send, 128u, &lease) == 1) {
+        U16(record + 4u) = (uint16_t)(0x4700u | (header - record) >> 2);
+        grain_send_end(&lease);
+    } else {
+        gran_unsend(mix, pcm, n);
+        wait[track] = 31;
+    }
+    return 1;
+}
+#endif
+
 int grain_render(unsigned track, unsigned ping, unsigned start, unsigned end)
 {
     uintptr_t fp = lane(track);
@@ -446,6 +479,10 @@ int grain_render(unsigned track, unsigned ping, unsigned start, unsigned end)
             const GranSample *sample = flex_sample(track, voice) ? &smp[track] : 0;
             Prepared *c = prepare_frame(track, &v, sample);
             if (sample) {
+#ifdef GRAN_SEND
+                /* shortcut: a frame a trig splits keeps its first part here; send both when trig frames need it. */
+                if (end != 16u || !grain_send(track, 0x80001c90u + 7u * (fp - 0x80000510u), before, c, pcm, sources))
+#endif
                 gran_render(&eng, track, &c->params, sample, c->whole, c->frac, pcm, sources);
             } else
                 for (unsigned i = 0; i < 2u * sources; ++i) pcm[i] = 0;   /* sample ilegible: silencio */
@@ -1254,6 +1291,9 @@ const struct modwerk_machine_setup grain_machine = {.machine = {
         MODWERK_MACHINE_SETUP_ALL | MODWERK_MACHINE_SETUP_PAGE,
     .defaults = defaults, .admit_track = grain_admit, .assign = grain_assign, .chooser_type = grain_chooser,
     .track_page = grain_page, .ui_tick = grain_ui_tick, .pool_open = grain_pool_open, .pool_left = grain_pool_left,
+#ifdef GRAN_SEND
+    .source_kind = 1,   /* the package carries the DSP price */
+#endif
     .render = grain_render,
     /* Media del frame en MKII, seis granos en SYNC: 33,3 a 34,1 puntos sobre la pista sin trigs (TESTING.md). */
     .reserved = {35, 17},   /* the CPU price (% of a frame), then the CPU meter it adds (resources.cpuMeter) */

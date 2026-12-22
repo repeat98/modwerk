@@ -1,12 +1,14 @@
 # Grain
 
-Version 0.2.0-experimental · by A Force Truly Evil (@AForceTrulyEvil). The author played an earlier build on an MKI. The [test record](TESTING.md) identifies the build for each result.
+Version 0.2.1-experimental · by A Force Truly Evil (@AForceTrulyEvil). This version has not run on a unit yet. The author played an earlier build on an MKI. The [test record](TESTING.md) identifies the build for each result.
 
 ## Overview
 
 Grain is a track machine that plays the track's Flex sample as a cloud of short grains. Each grain is a small piece of the sample, read from POS plus a random spread, shaped by a window and laid over the others; up to six sound at once. PTCH tunes the grains without changing their length. SCAN moves a read head through the sample, DIR sends a share of the grains backwards, PAN spreads them across the stereo field and SYNC puts them in time with the project.
 
 The SRC page shows the sample's waveform with a line at POS and the grains as they play. A third page made for the Octatrack, a third press of PLAYBACK, shows the waveform much larger with the six knobs and their values beside their names, which makes precise work far more comfortable. The track's AMP, LFOs, effects, scenes and parameter locks follow as for any sample.
+
+Since 0.2.1 the audio DSP mixes the grains. The ColdFire still places every grain and reads the sample, and sends each grain's frames to the DSP with the track's audio. Nothing of the sample stays in DSP memory, so DELAY and the reverbs keep theirs. Up to four stereo grains or six mono grains run on the DSP. With five or six stereo grains, the ColdFire mixes the ones that do not fit. It also mixes the start of a frame that a trig splits, and everything when the DSP engine is not available for a moment. Each way gives the same samples in emulation. This needs Modwerk base 0.8.11. Beside FILTER and DELAY on every track, the DSP has room for Grain on all eight tracks, but the CPU limit still applies. The base books each track at 373 DSP cycles a sample until a unit reading replaces the emulator's count.
 
 The grain engine started from Model-TG by TinyGregAudio (MIT) and is extended well beyond it: random pan per grain, SYNC, DIR, SCAN, POS in fine steps, many optimizations, and the screens. The connection to the Octatrack follows AMIGA by Jannik Aßfalg (MIT). See [Authorship and licences](#authorship-and-licences).
 

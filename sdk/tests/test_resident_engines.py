@@ -76,7 +76,7 @@ def read(name, path):
     return module
 
 
-AT_BUILD = 16 | 32 | 64  # Amiga, FM Synth, CX OSC: hook_engines.py proves their engines' placement when it builds their packages.
+AT_BUILD = 16 | 32 | 64 | 128  # Amiga, FM Synth, CX OSC, Grain: hook_engines.py proves their engines' placement when it builds their packages.
 CONT = {'A': 0x426, 'B': 0x221}  # Analog BD's site's exit per payload (dsp-sites.json)
 
 
@@ -120,14 +120,18 @@ mzx01:
 
 @contextmanager
 def second_member(bit):
-    """resident_dsp with a made-up packaged feature `bit` as site 5's last chain member (X:$6000, 16 words)."""
+    """resident_dsp with a made-up packaged feature `bit` as site 5's last chain member (X:$6000, 16 words), in
+    place of the registered one with that bit: every bit is taken."""
     names = ('LEDGER', 'FEATURES', 'PACKAGED', 'NAMES', 'ALLOWED')
     saved = {name: getattr(resident_dsp, name) for name in names}
     ledger = json.loads(json.dumps(saved['LEDGER']))
+    chain = next(s for s in ledger['sites'] if s['kind'] == 'chain')
+    chain['features'] = [f for f in chain['features'] if f != bit] + [bit]
+    ledger['regions'] = [r for r in ledger['regions'] if r['feature'] != bit]
+    ledger['features'] = [f for f in ledger['features'] if f['bit'] != bit]
     ledger['features'].append(dict(bit=bit, name='second-member', cores=['A', 'B'], implies=[], packaged=True))
-    next(s for s in ledger['sites'] if s['kind'] == 'chain')['features'].append(bit)
     ledger['regions'].append(dict(feature=bit, space='x', cores=['A', 'B'], start='0x6000', words='0x10'))
-    resident_dsp.LEDGER, resident_dsp.FEATURES, resident_dsp.PACKAGED = ledger, saved['FEATURES'] + (bit,), saved['PACKAGED'] | bit
+    resident_dsp.LEDGER, resident_dsp.FEATURES, resident_dsp.PACKAGED = ledger, tuple(f['bit'] for f in ledger['features']), saved['PACKAGED'] | bit
     resident_dsp.NAMES = {**saved['NAMES'], bit: 'second-member'}
     resident_dsp.ALLOWED = {tag: mask | bit for tag, mask in saved['ALLOWED'].items()}
     try:

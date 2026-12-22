@@ -18,6 +18,13 @@ void se_free(void* h) { delete static_cast<Host*>(h); }
 void se_p(void* h, uint32_t at, uint32_t v) { static_cast<Host*>(h)->core.memWriteP(at, v & 0xffffff); }
 void se_set(void* h, uint32_t at, uint32_t v) { static_cast<Host*>(h)->mem.set(MemArea_X, at, v & 0xffffff); }
 uint32_t se_get(void* h, uint32_t at) { return static_cast<Host*>(h)->mem.get(MemArea_X, at); }
+// The data ALU: a, b (56 bits, which the interpreter keeps shifted by 8), x, y (48 bits), put before a call or read after it.
+void se_alu(void* v, uint64_t* regs, int put)
+{
+	auto& r = static_cast<Host*>(v)->core.regs();
+	if(put) { r.a.var = regs[0] << 8; r.b.var = regs[1] << 8; r.x.var = regs[2]; r.y.var = regs[3]; }
+	else { regs[0] = uint64_t(r.a.var) >> 8; regs[1] = uint64_t(r.b.var) >> 8; regs[2] = r.x.var; regs[3] = r.y.var; }
+}
 // regs: r0-r7, n0-n7, m0-m7, in and out. Calls `pc` twice nested, as the base's site and chain do, and stops at the
 // return (0), at `exit` with only the site's return left (1), or after `limit` instructions (-1). *spent: executed.
 int se_call(void* v, uint32_t pc, uint32_t exit, uint32_t* regs, uint32_t* spent, uint32_t limit)

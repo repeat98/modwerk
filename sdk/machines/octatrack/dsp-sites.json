@@ -9,7 +9,8 @@
      "executed": 25, "hardware": 43, "evidence": "evidence/keybus-tap-timing-20261123.json", "cost": "its tap, per core while the base holds it. executed: instructions a sample for a core's four tracks, seeded, counted statically from its source (resident_dsp.keybus_executed; 25 since Sidechain Compressor 0.2.0's one-pass tap, 41 before). hardware: chip cycles a sample on core 0 of an MKII (load meter, the evidence file): 42.2 for the one-pass tap on 23 November 2026, charged rounded up; 51 on the 41-instruction tap (23 October 2026)"},
     {"bit": 16, "name": "amiga", "cores": ["A", "B"], "implies": [], "packaged": true, "returnOnly": true, "about": "Amiga's source: it processes the track's PCM and returns to FLEX; its engine and initial X words come from its controller's package"},
     {"bit": 32, "name": "fm-synth", "cores": ["A", "B"], "implies": [], "packaged": true, "about": "FM Synth's oscillators: they replace the track's source; engine and initial X words come from its controller's package"},
-    {"bit": 64, "name": "cx-osc", "cores": ["A", "B"], "implies": [], "packaged": true, "about": "CX OSC's oscillators: they replace the track's source; engine and initial X words come from its controller's package"}
+    {"bit": 64, "name": "cx-osc", "cores": ["A", "B"], "implies": [], "packaged": true, "about": "CX OSC's oscillators: they replace the track's source; engine and initial X words come from its controller's package"},
+    {"bit": 128, "name": "grain", "cores": ["A", "B"], "implies": [], "packaged": true, "returnOnly": true, "about": "Grain's mix: it plays the grains in the track's record into the track's PCM and returns to FLEX; its engine and initial X words come from its controller's package"}
   ],
   "sites": [
     {"index": 0, "name": "dsp_fx1_dispatch", "feature": 8, "module": "sidechain-compressor", "label": "sctap",
@@ -28,7 +29,7 @@
     {"index": 4, "name": "dsp_core0_phones", "feature": 2, "module": "output-matrix", "label": "omx_phn",
      "A": "0x0030a", "words": 2, "guardSha256": "749460b0c4484ec3134e24309d29382fd6265a4eeefbd813a9d97fa485a259f0",
      "when": "core 0's phones crossfade", "clobbers": [], "kind": "exclusive"},
-    {"index": 5, "name": "dsp_track_source", "features": [4, 16, 32, 64], "module": "analog-bassdrum", "label": "zg01",
+    {"index": 5, "name": "dsp_track_source", "features": [4, 16, 32, 64, 128], "module": "analog-bassdrum", "label": "zg01",
      "A": "0x0039c", "B": "0x001a2", "words": 2, "guardSha256": "e5789bc296dc4459ae42db3801b86bffe42ef74675547fd17f51cdc90e476315",
      "exit": {"A": "0x00426", "B": "0x00221"},
      "when": "per track per block, just before its source: X:$209 is the track's source record, X:$418 the track within its core",
@@ -48,6 +49,7 @@
     {"feature": 8, "space": "y", "cores": ["A", "B"], "start": "0x7e00", "words": "0x200", "about": "the key bus: 8 tracks x 64 words, the first 32 published; the first internal FX2 slot's tail (+$3E00), past every +$3DFD ring"},
     {"feature": 16, "space": "x", "cores": ["A", "B"], "start": "0x3700", "words": "0x140", "about": "Amiga: four voices, register saves and immutable tables"},
     {"feature": 32, "space": "x", "cores": ["A", "B"], "start": "0x7c00", "words": "0x240", "about": "FM Synth: the sine and its slopes, each track's last modulator samples, one track's working words"},
-    {"feature": 64, "space": "x", "cores": ["A", "B"], "start": "0x7e40", "words": "0xb8", "about": "CX OSC: 44 words of state a track, eight working words; its tables are in P"}
+    {"feature": 64, "space": "x", "cores": ["A", "B"], "start": "0x7e40", "words": "0xb8", "about": "CX OSC: 44 words of state a track, eight working words; its tables are in P"},
+    {"feature": 128, "space": "x", "cores": ["A", "B"], "start": "0x7b92", "words": "0x6e", "about": "Grain: working words for one track at a time, nothing kept between blocks; its windows are in P and its frames come in the record"}
   ]
 }

@@ -23556,7 +23556,7 @@
       "id": "grain",
       "key": "GRAIN",
       "name": "Grain",
-      "version": "0.2.0-experimental",
+      "version": "0.2.1-experimental",
       "category": "machines",
       "access": {
         "location": "The track's machine list (double-tap TRACK, or SRC SETUP)",
@@ -23586,7 +23586,7 @@
         "label": "Granular",
         "family": "Sample track machine",
         "summary": "A granular machine for the Flex sample: six windowed grains at a time, with random pan, a SYNC mode, a scanning read head and a waveform view with the live grains.",
-        "overview": "Grain is a track machine that plays the track's Flex sample as a cloud of short grains. Each grain is a small piece of the sample, read from POS plus a random spread, shaped by a window and laid over the others; up to six sound at once. PTCH tunes the grains without changing their length. SCAN moves the read head through the sample, DIR sends a share of the grains backwards, PAN spreads them across the stereo field and SYNC puts them in time with the project. The SRC page shows the sample's waveform with POS and the grains as they play, and a full-screen page, a third press of PLAYBACK, shows it larger with the six knobs and their values for precise work. The track's AMP, LFOs, effects, scenes and parameter locks follow as for any sample.",
+        "overview": "Grain is a track machine that plays the track's Flex sample as a cloud of short grains. Each grain is a small piece of the sample, read from POS plus a random spread, shaped by a window and laid over the others; up to six sound at once. The audio DSP mixes them. PTCH tunes the grains without changing their length. SCAN moves the read head through the sample, DIR sends a share of the grains backwards, PAN spreads them across the stereo field and SYNC puts them in time with the project. The SRC page shows the sample's waveform with POS and the grains as they play, and a full-screen page, a third press of PLAYBACK, shows it larger with the six knobs and their values for precise work. The track's AMP, LFOs, effects, scenes and parameter locks follow as for any sample.",
         "highlights": [
           "Six grains at a time, windowed by NORM, TRI, PERC or SQR, from 10 ms to one second long.",
           "PAN gives every grain its own random position in the stereo field, independent of where it was born.",
@@ -23704,6 +23704,7 @@
         "uiClaims": [],
         "limitations": [
           "Experimental. Earlier builds ran on an MKI and MKII. TESTING.md identifies the build and the remaining hardware checks.",
+          "0.2.1 has not run on a unit. It requires base 0.8.11. When a Part has no DSP room for another Grain track, the base keeps that track silent and shows DSP FULL.",
           "The base reserves 35 CPU points per Grain track. With dense 24-bit stereo, 20-channel USB capture and musical MIDI, six-voice Grain still skipped renders on both tested tracks. A busy Part can refuse the first Grain track.",
           "Up to six grains sound at once; with all six sounding, a grain that is due is not born.",
           "A sample the module cannot read, or one that is still loading, plays silence. Changing the sample while a note plays stops it, as on a Flex track.",
@@ -23716,14 +23717,14 @@
         ]
       },
       "resources": {
-        "recorded": "2026-11-24",
+        "recorded": "2026-12-22",
         "storage": {
           "label": "Module image and memory",
-          "display": "33,012 bytes of static runtime memory",
-          "value": 33012,
+          "display": "40,512 bytes of static runtime memory",
+          "value": 40512,
           "unit": "bytes",
           "method": "static",
-          "conditions": "Package e8d7c794 loads 30,148 bytes of code and data and declares 2,864 bytes of BSS. The deepest Grain-only audio path uses 780 stack bytes including return addresses and saved frame pointers (grain_render 168, gran_render 412, stereo_paged 92 and stereo_page 84 by GCC's stack-usage report, plus four return addresses and the frame pointers link.w saves). Stock calls, interrupt nesting and loader overhead are additional.",
+          "conditions": "0.2.1: 37,592 bytes of code and data and 2,920 bytes of BSS, plus 894 P words and 110 X words on each DSP core. No sample is kept in DSP memory. The deepest Grain-only audio path uses 832 stack bytes by GCC's stack-usage report (grain_render 188, grain_send 420, gran_unsend 116, stereo_page 84, four return addresses and two saved frame pointers). 0.2.0 took 35,520 bytes. Stock calls, interrupt nesting and loader overhead are additional.",
           "source": "TESTING.md"
         },
         "processing": {
@@ -23732,7 +23733,7 @@
           "value": 33640,
           "unit": "cycles/render",
           "method": "hardware",
-          "conditions": "Historical, measured on 0.1.0 and not repeated on 0.1.2 (its MKI meter readings are in TESTING.md). Package db843bc2, MKII OS 1.40C, RAM base 3a4c07fe. Dense six-voice 24-bit stereo on T1 and T5, tested separately. One minute per track with 20-channel capture and musical MIDI. The longest observed guarded callback took 16,820 ticks at 132 MHz (127.4 microseconds). The longest observed whole frame during Grain playback took 388.7 microseconds against the 362.8-microsecond deadline.",
+          "conditions": "Of 0.1.0; 0.2.1 has not been timed. Historical, measured on 0.1.0 and not repeated on 0.1.2 (its MKI meter readings are in TESTING.md). Package db843bc2, MKII OS 1.40C, RAM base 3a4c07fe. Dense six-voice 24-bit stereo on T1 and T5, tested separately. One minute per track with 20-channel capture and musical MIDI. The longest observed guarded callback took 16,820 ticks at 132 MHz (127.4 microseconds). The longest observed whole frame during Grain playback took 388.7 microseconds against the 362.8-microsecond deadline.",
           "source": "TESTING.md"
         },
         "impact": {
@@ -23740,19 +23741,19 @@
           "cpu": {
             "level": "high",
             "basis": "measured-comparison",
-            "rationale": "Historical, package db843bc2 (0.1.0; 0.1.2 readings are in TESTING.md). Package db843bc2 added 14.55 CPU-meter points on T1 and 16.55 on T5 against stock Flex. The base reserves 35 points per Grain track. The author reported about 15 points in typical use and 20 at dense settings on an earlier MKI build.",
+            "rationale": "0.2.1 executes fewer ColdFire instructions a frame in emulation: 2,252 instead of 3,558 with four stereo grains, 2,826 instead of 6,045 with six mono, 4,544 instead of 4,786 with six stereo. Not timed on a unit. Historical, package db843bc2 (0.1.0; 0.1.2 readings are in TESTING.md). Package db843bc2 added 14.55 CPU-meter points on T1 and 16.55 on T5 against stock Flex. The base reserves 35 points per Grain track. The author reported about 15 points in typical use and 20 at dense settings on an earlier MKI build.",
             "source": "TESTING.md"
           },
           "dsp": {
-            "level": "minimal",
+            "level": "high",
             "basis": "source-estimate",
-            "rationale": "No DSP program, effect slot or DSP state is added. The mixed grains go to the DSP through the stock Flex path, which repitches and filters them as it does a Flex track's.",
-            "source": "manifest.py"
+            "rationale": "The DSP windows, pans and sums the grains that fit the track's record, before the stock Flex stage. A track reserves 213 executed instructions a sample, its dearest frame.",
+            "source": "TESTING.md"
           },
           "memory": {
             "level": "minimal",
             "basis": "source-estimate",
-            "rationale": "The 31,524-byte package loads 30,148 bytes of code and data and reserves 2,864 bytes of zero-initialized state. It reads the existing Flex sample pages. Stack and loader overhead are additional.",
+            "rationale": "The package loads 37,592 bytes of code and data and reserves 2,920 bytes of zero-initialized state. It reads the existing Flex sample pages. Stack and loader overhead are additional.",
             "source": "TESTING.md"
           }
         },
@@ -23762,7 +23763,7 @@
           "measure": "machine-render",
           "tool": "npm run device -- do (guard)",
           "date": "2026-11-20",
-          "conditions": "Carried forward from package ff105b46. MKII 1.40C, base 06e08f35, B16 Part 1, 140 BPM. A stereo 16-bit Flex sample played on T1 in SYNC with DENS, SPRY and PAN 127. Across paired six-second windows with zero and 16 trigs, SQR and long grains added 31.4 points, NORM and long grains 31.7, and NORM and shorter grains 32.5. All reached six voices with zero skips. On package 0c5632f6 the 24-bit stereo MIDI trace peaked at 89.6% of a frame on T1 and 93.0% on T5, against 70.3% for stock Flex. Both Grain tracks dropped renders with 20-channel USB audio capture.",
+          "conditions": "Kept for 0.2.1 until a unit reading. Carried forward from package ff105b46. MKII 1.40C, base 06e08f35, B16 Part 1, 140 BPM. A stereo 16-bit Flex sample played on T1 in SYNC with DENS, SPRY and PAN 127. Across paired six-second windows with zero and 16 trigs, SQR and long grains added 31.4 points, NORM and long grains 31.7, and NORM and shorter grains 32.5. All reached six voices with zero skips. On package 0c5632f6 the 24-bit stereo MIDI trace peaked at 89.6% of a frame on T1 and 93.0% on T5, against 70.3% for stock Flex. Both Grain tracks dropped renders with 20-channel USB audio capture.",
           "source": "TESTING.md"
         },
         "cpuMeter": {
@@ -23771,18 +23772,19 @@
           "measure": "machine-meter",
           "tool": "npm run device -- do health, seven 1-second readings per arm",
           "date": "2026-11-21",
-          "conditions": "The largest of three paired runs against the same Part with the track on Flex: +16.55 meter points on T5 with 24-bit stereo, dense six voices and SPRY and SCAN at maximum (side-first build db843bc2), +14.55 on T1, and +8.9 on a 16-bit stereo sample at PTCH +24 with SIZE and DENS at maximum (MKII, 21 November 2026). The descriptor carries 17 in reserved[1].",
+          "conditions": "Kept for 0.2.1 until a unit reading. The largest of three paired runs against the same Part with the track on Flex: +16.55 meter points on T5 with 24-bit stereo, dense six voices and SPRY and SCAN at maximum (side-first build db843bc2), +14.55 on T1, and +8.9 on a 16-bit stereo sample at PTCH +24 with SIZE and DENS at maximum (MKII, 21 November 2026). The descriptor carries 17 in reserved[1].",
           "source": "evidence/cpu-meter.json"
         }
       },
       "tests": {
         "report": "TESTING.md",
-        "summary": "The published package db1cb96a differs from the measured 520215cb only in the waveform view's display code. 0.2.0 final package 520215cb on the author's MKI: frame-cost curve 16.1 % first and 8.6 % each further instance; admitted on an empty pattern, refused on the medium one (105.3 %). The POS lock byte test (copy, paste, clear, Flex and Static with the lock kept, crossfader moved) showed no volume jump. The full scripted test procedure was not run. Earlier builds: 0.2.0 package e8d7c794, 0e4bebd4's engine on 0.1.3: the two loops that run for every sample compile to the same instructions as in 0.1.2, and the EDGE code runs only when a grain is born or reaches an edge. On the author's MKI, with the official base 6d23e888 and a card set of seven modules, an eight-tone sample showed the notes the host renders predict in CLMP, WRAP and BNCE (package 8a4555de), and STOP played as expected. A later build (0e4bebd4) loaded, played and passed the rest of the release checklist. Stock CPU meter, DENS and SPRY at maximum, PTCH +24, all four EDGE modes: 65 to 68 %, about 66 to 67 % on average. Not recorded: a unit run of the final package, the frame-cost curve for 0.2.0 and the MKII. Previous release, 0.1.2 package f961b458, on the author's MKI with the official base 6d23e888 and a card set of seven modules: the set loaded; PTCH, the edges, the pool and the audition behaved as described, and the clipping case played clean. Stock CPU meter, Grain on one track, 24-bit stereo, PTCH +24, DENS and SPRY at maximum, idle 49.5 %: 70-71 % with a 0.03 MB kick, 68-69 % with a 1.55 MB sample; the long sample at PTCH 0 read 66-67 %. No dropouts heard; skipped renders were not counted. Project saved, power cycled and reloaded with this exact package (f961b458): Grain, its settings and the sound came back as left. Historical, 0.1.1 and earlier: 0.1.1 package 1b3728c0 differs from the unit-tested build c841ea87 only by its meter cost (reserved[1]). On the MKII, c841ea87 kept Grain rendering with the pool open and took the plain Flex path only for a FUNC+YES audition, until the next trig. 0.1.0 package ff5ac017, card-free in RAM: Grain played T1, FLEX could be picked after a pool jump, and Grain kept its engine with the pool open on another track. Its audio path differs from the timed builds only by the pool check: with USB audio capture closed, six-voice Grain played T1 and T5 with no skipped renders and no frame over the deadline. A 240 BPM, 1,096 messages/s MIDI flood left nothing sounding after STOP. It was kept over USB beside other modules, restored after a power cycle and removed again (side-first build db843bc2). The optional twenty-channel USB layout still overruns. Listening, project reload and a full module set remain open.",
+        "summary": "0.2.1 has not run on a unit. test_dsp.py compares its output, sample for sample, with 0.2.0's renderer in a ColdFire and a DSP56300 interpreter. Of 0.2.0 and earlier: The published package db1cb96a differs from the measured 520215cb only in the waveform view's display code. 0.2.0 final package 520215cb on the author's MKI: frame-cost curve 16.1 % first and 8.6 % each further instance; admitted on an empty pattern, refused on the medium one (105.3 %). The POS lock byte test (copy, paste, clear, Flex and Static with the lock kept, crossfader moved) showed no volume jump. The full scripted test procedure was not run. Earlier builds: 0.2.0 package e8d7c794, 0e4bebd4's engine on 0.1.3: the two loops that run for every sample compile to the same instructions as in 0.1.2, and the EDGE code runs only when a grain is born or reaches an edge. On the author's MKI, with the official base 6d23e888 and a card set of seven modules, an eight-tone sample showed the notes the host renders predict in CLMP, WRAP and BNCE (package 8a4555de), and STOP played as expected. A later build (0e4bebd4) loaded, played and passed the rest of the release checklist. Stock CPU meter, DENS and SPRY at maximum, PTCH +24, all four EDGE modes: 65 to 68 %, about 66 to 67 % on average. Not recorded: a unit run of the final package, the frame-cost curve for 0.2.0 and the MKII. Previous release, 0.1.2 package f961b458, on the author's MKI with the official base 6d23e888 and a card set of seven modules: the set loaded; PTCH, the edges, the pool and the audition behaved as described, and the clipping case played clean. Stock CPU meter, Grain on one track, 24-bit stereo, PTCH +24, DENS and SPRY at maximum, idle 49.5 %: 70-71 % with a 0.03 MB kick, 68-69 % with a 1.55 MB sample; the long sample at PTCH 0 read 66-67 %. No dropouts heard; skipped renders were not counted. Project saved, power cycled and reloaded with this exact package (f961b458): Grain, its settings and the sound came back as left. Historical, 0.1.1 and earlier: 0.1.1 package 1b3728c0 differs from the unit-tested build c841ea87 only by its meter cost (reserved[1]). On the MKII, c841ea87 kept Grain rendering with the pool open and took the plain Flex path only for a FUNC+YES audition, until the next trig. 0.1.0 package ff5ac017, card-free in RAM: Grain played T1, FLEX could be picked after a pool jump, and Grain kept its engine with the pool open on another track. Its audio path differs from the timed builds only by the pool check: with USB audio capture closed, six-voice Grain played T1 and T5 with no skipped renders and no frame over the deadline. A 240 BPM, 1,096 messages/s MIDI flood left nothing sounding after STOP. It was kept over USB beside other modules, restored after a power cycle and removed again (side-first build db843bc2). The optional twenty-channel USB layout still overruns. Listening, project reload and a full module set remain open.",
         "hardwareStatus": "reported",
         "evidenceRevision": "db1e077309f4c538a1b1b672960c345c22b07ead",
         "gates": [
           "python3 -B test_grain.py",
-          "python3 -B generate.py --check"
+          "python3 -B generate.py --check",
+          "python3 -B test_dsp.py"
         ],
         "documentation": {
           "tutorial": {

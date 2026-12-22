@@ -1,6 +1,45 @@
 # GRAIN testing
 
-Grain 0.2.0-experimental · by A Force Truly Evil.
+Grain 0.2.1-experimental · by A Force Truly Evil.
+
+## 0.2.1-experimental: the grains are mixed on the DSP, 22 December 2026
+
+Not run on a unit. Nobody has listened to it. `test_dsp.py` compiles `grain_machine.c` as the package has it and runs it in octabam's ColdFire
+emulator, then runs `dsp/engine.asm` in its DSP56300 interpreter. It compares the result with 0.2.0's renderer (`grain_core.s`, unchanged).
+Stock's Flex reader and the base's write lease are stand-ins. The sample is synthetic, 3,000 frames on scattered pages.
+
+| Check | Result |
+| --- | --- |
+| 2,880 frames in 16- and 24-bit, stereo and mono, with random PTCH, POS, SIZE, DENS, SPRY, SCAN, SHAP, MODE, EDGE, DIR and PAN, and trigs at any sample | every sample equal to 0.2.0's |
+| Write lease refused at random | the ColdFire plays the same samples. It asks again after 31 frames |
+| Six full-scale grains, and packets of 1 to 24 frames | equal to `gran_render` |
+| Records of other machines | left alone after at most 8 instructions |
+| 3,000 damaged records under Grain's signature | the engine returns and writes only its own words and the track's record |
+
+Instructions a frame while the grains sound, 24-bit sample, both render calls:
+
+| Grains | ColdFire 0.2.0 | ColdFire 0.2.1 | DSP |
+| --- | ---: | ---: | ---: |
+| 1 stereo | 1,840 | 1,308 | 1,200 |
+| 4 stereo | 3,558 | 2,252 | 3,078 |
+| 5 stereo | 4,183 | 3,916 | 2,722 |
+| 6 stereo | 4,786 | 4,544 | 2,722 |
+| 1 mono | 1,996 | 1,299 | 1,039 |
+| 6 mono | 6,045 | 2,826 | 3,364 |
+
+These are executed instructions, not time. Five or six stereo grains save about 5 % because only three fit the record beside the
+rest's sums. A refused frame costs the ColdFire more than 0.2.0's, so it is tried once in 32. The package reserves 213 instructions
+a sample for each Grain track. The CPU price stays at 35 and the meter at 17 until a unit shows less.
+
+Two cases stay on the ColdFire: the part of a frame before a trig, and a packet that stock's reader makes of more than one segment. How
+often the second happens on a unit is not known.
+
+The engine takes 894 P words (510 of code, 384 of windows) and 110 X words at $7b92 on each core, and no Y. It keeps nothing between
+frames. The DSP study's sample cache is not used: Y $4000 to $BFFF belongs to the first two FX2 slots of each core.
+
+Not tested: any unit, timing, listening, a project saved with 0.2.0, SAVE and power cycle, a recorder reading a Grain track, USB audio
+beside it, a full module set, and `verify_lanes.py`, which needs Unicorn. For the author's MKI: compare 0.2.0 and 0.2.1 with dense stereo
+and mono samples, live EDGE and SHAP changes, retrigs, and a Part with DELAY or a reverb on FX2 of every track.
 
 ## 0.2.0-experimental: EDGE, four ways to treat the sample's edges, 23 November 2026
 

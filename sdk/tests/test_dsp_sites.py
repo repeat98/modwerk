@@ -28,18 +28,27 @@ class DspSites(unittest.TestCase):
         self.assertIn('#define MW_DSP_IMPLIED(f) ((f) | ((f) & 1u ? 8u : 0u))', header)
         self.assertIn('#define MW_DSP_KEYBUS 8u', header)
 
-    def test_each_cores_feature_mask_comes_from_the_ledger(self):
-        # The first four features give the masks the board and the transport once spelled as 15 and 13; Amiga, FM Synth and CX OSC add 16, 32 and 64 to both.
-        self.assertIn('#define MW_DSP_CORE_FEATURES(c) ((c) ? 125u : 127u)', dsp_sites.header(self.reg))
-        # The last free bit lands in its cores' masks, here core 0's only.
+    def without_grain(self):
+        """The registry with its last bit free for a test's own feature."""
         reg = copy.deepcopy(self.reg)
+        self.assertEqual(reg['features'].pop()['name'], 'grain')
+        reg['sites'][5]['features'].remove(128)
+        reg['regions'] = [r for r in reg['regions'] if r['feature'] != 128]
+        return reg
+
+    def test_each_cores_feature_mask_comes_from_the_ledger(self):
+        # The first four features give the masks the board and the transport once spelled as 15 and 13; Amiga, FM Synth, CX OSC and Grain add 16, 32, 64 and 128 to both.
+        self.assertIn('#define MW_DSP_CORE_FEATURES(c) ((c) ? 253u : 255u)', dsp_sites.header(self.reg))
+        # A feature on one core lands in that core's mask only.
+        reg = self.without_grain()
         reg['features'] += [{'bit': 128, 'name': 'core-a', 'cores': ['A'], 'implies': [], 'packaged': True, 'about': 'test'}]
         reg['regions'] += [{'feature': 128, 'space': 'x', 'cores': ['A'], 'start': '0x7f00', 'words': '0x8', 'about': 'test'}]
         self.assertIn('#define MW_DSP_CORE_FEATURES(c) ((c) ? 125u : 255u)', dsp_sites.header(reg))
 
     def test_only_packaged_preprocessors_can_omit_the_site_exit(self):
-        self.assertIn('#define MW_DSP_RETURN_ONLY 16u', dsp_sites.header(self.reg))  # Amiga
-        reg = copy.deepcopy(self.reg)
+        self.assertIn('#define MW_DSP_RETURN_ONLY 144u', dsp_sites.header(self.reg))  # Amiga and Grain
+        reg = self.without_grain()
+        self.assertIn('#define MW_DSP_RETURN_ONLY 16u', dsp_sites.header(reg))
         reg['features'].append(dict(bit=128, name='preprocessor', cores=['A', 'B'], implies=[],
                                     packaged=True, returnOnly=True))
         reg['sites'][5]['features'].append(128)
