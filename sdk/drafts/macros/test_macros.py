@@ -97,6 +97,11 @@ int main(void){
   *mc_mem(at(0,9))+=1; mc_tick(0); assert(!open_); w32(0x460e762cu,1);
   /* a knob released after the page closed is still taken; nothing sticks */
   toggle(); assert(mc_key(0x39,1)); tap(0x32); tap(0x32); assert(!open_); mc_tick(0); assert(mc_key(0x39,0)==1); assert(!sel&&!knobs_taken&&!level&&!tracks_taken&&!end_taken);
+  /* Track Solo takes the release of a track key held for half a second: the next tap counts all the same */
+  toggle(); assert(open_); mac[0].tracks=0; mac[0].inverted=0; tap(0x38); assert(sel==1);
+  *mc_mem(0x46100b1au)=4; assert(mc_key(0x12,1)==1&&mac[0].tracks==4); for(int i=0;i<60;i++) mc_tick(0); assert(mc_key(0x12,1)==1&&!mac[0].inverted);
+  *mc_mem(0x46100b1au)=0; mc_tick(0); assert(tracks_taken==4); for(int i=0;i<10;i++) mc_tick(0); assert(!tracks_taken);
+  *mc_mem(0x46100b1au)=4; assert(mc_key(0x12,1)==1&&mac[0].inverted==4); *mc_mem(0x46100b1au)=0; mc_tick(0); assert(mc_key(0x12,0)==1&&!tracks_taken);
   puts("ok"); return 0; }
 '''
 @unittest.skipUnless(CC, 'no C compiler')

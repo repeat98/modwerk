@@ -111,7 +111,7 @@
       "memory": {
         "level": "low",
         "basis": "source-estimate",
-        "rationale": "About 7.3 KB of ColdFire memory for code and data, and 50 bytes of battery RAM for the assignments. No sample memory or card file.",
+        "rationale": "About 7.5 KB of ColdFire memory for code and data, and 50 bytes of battery RAM for the assignments. No sample memory or card file.",
         "source": "TESTING.md"
       }
     }

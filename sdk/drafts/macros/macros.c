@@ -112,6 +112,8 @@ static struct macro *cur(int k) { return &mac[page_ * KNOBS + (unsigned)k]; }
 static uint8_t loaded, open_, dirty;
 static uint8_t level;                   /* LEVEL: 0 up, 1 pressed, 2 its slip taken, 3 used otherwise */
 static uint8_t tracks_taken, knobs_taken, scenes, end_taken, arrows_taken;
+static uint8_t tracks_up;               /* ticks a taken track key has been up without its release */
+#define TRACKS_UP   6
 #define HELPS       7
 static uint8_t help_;                   /* the help step shown, 1 to HELPS, 0: none */
 static uint8_t help_wait, frame_;       /* its picture moves on every HELP_TICKS */
@@ -405,6 +407,17 @@ int mc_enc(int knob, int delta)
     return 1;
 }
 
+/* Track Solo takes the release of a track key held for half a second: forget such a key once it is up, or its next tap
+ * is lost. Not at once: a release on its way must still be taken. */
+static void forget_tracks(void)
+{
+    uint8_t up = 0;
+    for (int t = 0; t < 8; ++t)
+        if (tracks_taken >> t & 1 && !KEY_IS_DOWN(KEY_T1 + t)) up |= (uint8_t)(1u << t);
+    if (!up) tracks_up = 0;
+    else if (++tracks_up >= TRACKS_UP) { tracks_taken &= (uint8_t)~up; tracks_up = 0; }
+}
+
 struct mc_api { volatile uint32_t value; };     /* modwerk_runtime_api */
 
 void mc_tick(void *api)
@@ -413,6 +426,7 @@ void mc_tick(void *api)
     if (api) ((struct mc_api *)api)->value = (uint32_t)level << 24 | (uint32_t)knobs_taken << 16 |
         (uint32_t)((trigs ? 8 : 0) | (scenes ? 4 : 0) | (can_open() ? 2 : 0) | open_) << 8 | opens;
     if (!loaded) load();
+    forget_tracks();
     if (open_ && !can_open()) set_open(0);
     if (open_ && (KEY_IS_DOWN(KEY_UP) || KEY_IS_DOWN(KEY_DOWN))) set_open(0);
     if (open_ && lfo_moved(0) && LIGHTS_TAKEN) set_open(0);
