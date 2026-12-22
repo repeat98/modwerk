@@ -23,10 +23,14 @@ with `--elektron-midi` ([FRONTEND_MCP.md](../../../docs/FRONTEND_MCP.md#an-analo
 Every base, release or development, in every variant, answers `ident`, `load`, `diag` and `log`,
 and takes runtime modules on trial (`up_part`, `up_run`, `mods`: [Loading modules](#loading-modules)).
 A trial needs nobody at the unit, as on the Octatrack: any host with SysEx access to the unit's USB
-MIDI port can load a module on trial and Keep it, and a power cycle always undoes it (nothing is
-saved). Beyond that a release base reads and changes nothing: no host can press a key, read memory outside the
-log or confirm an upgrade on a release base, which answers every other request `bad request`. On the
-send-bus variant they cost 3,396 bytes of `.run` and 6,848 of RAM in the shared mod area, 6,148 of
+MIDI port can load a module on trial and keep it until the next power cycle.
+
+**A module is native code.** The loader checks where it goes and which stock sites it patches, not what it
+does, and packages are not signed. So through a module, a host with SysEx access can do anything the CPU can,
+on a release base too: read memory, press keys, or write flash, which a power cycle does not undo. Load only
+packages you trust. The base's own requests stay narrow: none on a release base presses a key, reads memory
+outside the log or confirms an upgrade, and it answers every other request `bad request`. On the
+send-bus variant `ident`, `load`, `diag` and `log` (not the loader, below) cost 3,396 bytes of `.run` and 6,848 of RAM in the shared mod area, 6,148 of
 it the log (voices the same; plain 3,348 and 6,848; measured 25 November 2026, before the whole-reply send), and one site each in stock's SysEx router and
 boot (`0x40083dd8`, `0x400008c6`). The boot site computes the set identity, with the data cache off
 (stock's own state at that point), over the `.run` block once a boot.
@@ -100,6 +104,9 @@ range, 5 a person is at the unit.
 | `diag` | 0x22 | no | every base: the diagnostics log's address and size in bytes (the Model:Cycles' and Digitone II's number) |
 | `load` | 0x23 | no | every base: the audio block's share of its period over the last look (ten UI ticks, about half a second while the UI keeps up), that look's dearest block and the dearest block since boot (tenths of a percent), the looks and the blocks counted (`load.c`) |
 | `log OFF N` | 0x24 | no | every base: up to 128 bytes of the diagnostics log from OFF, as `mem`'s reply (offset, count, bytes); nothing outside the log |
+| `up_part OFF BYTES` | 0x31 | no | every base: up to 96 bytes of an upload frame, written at OFF; `out of range` when they do not fit the frame |
+| `up_run LEN` | 0x32 | no | every base: runs the frame's first LEN bytes as one upload request and returns the controller's 144-byte response ([`sdk/runtime/upload`](../../runtime/upload/README.md)) |
+| `mods FROM` | 0x33 | no | every base: the module pool's free bytes and largest run, the last refusal and the live modules from the FROM-th |
 | `disarm` | 0x02 | no | turns the arm off and clears every key the link held |
 | `key ID FLAGS` | 0x10 | yes | a panel key message on the UI queue with the flags as given; a held key reads as held to `is_key_held` |
 | `enc N DELTA` | 0x11 | yes | an encoder message (0-7 A-H, 8 LEVEL) of one raw count, as the panel task posts it |
@@ -140,7 +147,8 @@ upload controller ([`sdk/runtime/upload`](../../runtime/upload/README.md), wire 
 Model:Cycles, with the Rytm's glue in [`runtime.c`](elekloader/base/runtime.c) and the Model:Cycles' link transport
 unchanged in [`modules.c`](elekloader/base/modules.c): `up_part` writes up to 96 bytes of an upload frame, `up_run`
 runs it on the UI task, `mods` lists the pool and the live modules. Hardware checks run in RAM and
-restore the starting set. The loader also recovers after ten seconds without a request.
+restore the starting set. The loader also recovers after ten seconds without an `up_part` or `up_run`; `ident`, `load`, `log` and `mods`
+do not keep a check alive.
 Install a build containing the modules to use them across restarts. The loader refuses while a pattern plays
 (`unsafe`). A package up to 32 KiB goes in 2 KiB CHUNK frames; the pool holds 64 KiB of modules, 16 at most.
 

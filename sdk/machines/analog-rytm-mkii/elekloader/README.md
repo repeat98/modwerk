@@ -22,7 +22,7 @@ sections (`sections.c`; [machine list sections](../README.md#machine-list-sectio
 [lean engine](#lean-engine) (`perf-*`), [pad pressure](#pad-pressure) (`pad-pressure.s`) and the [edit screens' redraw](#edit-screens-redraw) (`edit-redraw.s`). `add` holds the send bus (`sendbus.c`, `sendbus.s`, `fx-tables.h`;
 [send effects](../README.md#send-effects)). A site names the stock bytes it replaces by length and SHA-256 only; the
 build fills them from your OS. `common` holds the USB link's part every base carries (`link.c`, `link.s`, `load.c`, `diag.c`: identity, set
-identity, load and the diagnostics log; [LINK.md](../LINK.md)). `dev` goes only into development bases (`npm run
+identity, load and the diagnostics log) and the runtime loader (`runtime.c`, `modules.c`, `sdk/runtime`; [LINK.md](../LINK.md)). `dev` goes only into development bases (`npm run
 machine:base -- analog-rytm-mkii --dev`, never recorded or released): the rest of the link (`link.c` with `MODWERK_DEV`,
 `link-dev.s`: keys, pads, turns, screen, memory and the RAM boot).
 

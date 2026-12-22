@@ -3,7 +3,7 @@
 """Drive an Analog Rytm MKII that runs a Modwerk base with the link (base/link.c, ../LINK.md).
 
 Talks to the unit over its USB MIDI port (mido). Every base answers ident (with the set identity),
-load and log; a development base also the screen and memory reads, and keys, encoders and the remote
+load, log and the runtime loader; a development base also the screen and memory reads, and keys, encoders and the remote
 YES, which need GLOBAL > REMOTE CTRL: ON on the unit and stop as soon as someone touches the panel
 (status HUMAN).
 
