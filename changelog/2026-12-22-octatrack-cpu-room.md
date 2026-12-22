@@ -1,0 +1,5 @@
+- Octatrack base 0.8.11: on a pattern that has not played yet, tracks whose slots are empty no longer count as playing samples, so Analog BD and Amiga fit where they were refused.
+- When playing the pattern would likely make room, CPU FULL now says PLAY 5 SEC FIRST. It always gives a reason.
+- A lighter effect can always replace a heavier one. A machine is only silenced when that really helps, and before a queued pattern with its own Part starts.
+- Muting tracks no longer makes a busy pattern look light.
+- STATUS shows CPU PEAK, the busiest moment, which decides what still fits. The site shows the CPU average, and its false 85 % limit is gone.

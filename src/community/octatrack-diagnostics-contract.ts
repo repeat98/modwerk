@@ -389,7 +389,7 @@ export function usbGone(r: DeviceIncident): { stopped: number; ticks: number; ep
 }
 const UF_STATES = ['settled', 'reconnect due', 'off the bus', 'back on the bus']
 const USB_FLAGS = ['fresh', 'configured', 'USB DISK', 'RAM boot armed', 'reconnecting', 'receiving', 'host heard <10 s']
-const CPU_WHY = ['change one first', 'the Part is busy', 'unused modules', 'a USB stream', 'the Part budget']
+const CPU_WHY = ['change one first', 'the Part is busy', 'unused modules', 'a USB stream', 'the Part budget', 'play the pattern first']
 /** One line a person reads from a DETAIL record (diag.h, bases from 0.8.4): which check made the CPU refusals and what
  * the last one was for, then what kind the held late entries were, and how many the start itself brought. */
 export function describeDetail(r: DeviceIncident): string {

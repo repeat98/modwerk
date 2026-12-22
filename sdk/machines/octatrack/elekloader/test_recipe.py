@@ -328,6 +328,9 @@ class RuntimeSlotTests(unittest.TestCase):
             with self.subTest(defines=defines):
                 self.host_test('test_status.c', defines=defines)
 
+    def test_load_meter_window_is_read_whole(self):
+        self.host_test('test_dsp_window.c')
+
     def test_diagnostics_log_on_the_host(self):
         self.host_test('test_diag.c')
 

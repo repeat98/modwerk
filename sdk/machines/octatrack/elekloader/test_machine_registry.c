@@ -15,12 +15,15 @@ static uint32_t render_states[8 * 10]; /* stock's render states (0x80004898 + 40
 static uint8_t live_fx[16]; /* what each slot runs (0x80000ec4): FX1 T1-T8, then FX2 */
 static uint8_t playing[16];  /* 0x800065b8: +5 the current bank, +6 its pattern, +7 and +8 the queued ones */
 
+/* Two banks: the one the tests play, and bank D (3) for a pattern queued there. */
+#define MW_BANKS 1u
+#define MW_BANK_AT(b) ((b) == 3u ? 0x46800000u : 0x46000000u)
 /* Synthetic memory: a few segments at the addresses the registry reads. */
 struct segment { uint32_t base, size; uint8_t *bytes; };
 static uint8_t bank[0x9504au + 4u * 6322u + 64u], sram[4u * 6322u], misc[0x100], code[0x40], stocktab[0x80], ui[0x40], stockdef[12],
-    clamps[0x270];
+    clamps[0x270], bank_d[sizeof bank], slots[2u * 0x184cu]; /* stock's STATIC and FLEX slot states */
 static struct segment segments[] = {
-    {0x46000000u, sizeof bank, bank}, {0x100a4eceu, sizeof sram, sram}, {0x100b14c0u, 0x40, misc},
+    {0x46000000u, sizeof bank, bank}, {0x46800000u, sizeof bank_d, bank_d}, {0x46c90a78u, sizeof slots, slots}, {0x100a4eceu, sizeof sram, sram}, {0x100b14c0u, 0x40, misc},
     {0x80000000u, 0x40, misc + 0x40}, {0x46c82450u, 0x10, misc + 0x80}, {0x400a78c8u, 20, stocktab},
     {0x400d5f38u, 20, stocktab + 20}, {0x400b27d0u, 12, stocktab + 40}, {0x400b27dcu, 12, stocktab + 52}, {0x400b282cu, 12, stocktab + 64},
     {0x460e7380u, 0x20, ui}, {0x460e70e0u, 4, ui + 0x20}, {0x400d320cu, 12, stockdef},
@@ -217,11 +220,12 @@ void modwerk_dsp_source_engine_off(uint32_t module)
 }
 
 /* Synthetic machines (the descriptor ABI; no module code). */
+static uint32_t a_counts; /* what A's render takes */
 static int a_admit = 1, a_renders, f_renders, left, v_wraps;
 static const uint8_t a_defaults[12] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12};
 static unsigned admit_a(const volatile uint8_t *p, unsigned t) { (void)p; (void)t; return (unsigned)a_admit; }
 static uint32_t page_a(const volatile uint8_t *s) { (void)s; return 0x1234u; }
-static int render_a(unsigned t, unsigned p, unsigned s, unsigned e) { (void)t; (void)p; (void)s; (void)e; return ++a_renders; }
+static int render_a(unsigned t, unsigned p, unsigned s, unsigned e) { (void)t; (void)p; (void)s; (void)e; host_timer += a_counts; return ++a_renders; }
 static uint32_t f_cost;
 static int render_f(unsigned t, unsigned p, unsigned s, unsigned e) { (void)t; (void)p; (void)s; (void)e; host_timer += f_cost; return 100 + ++f_renders; }
 static void leave_a(unsigned t) { left = (int)t + 1; }
@@ -621,11 +625,11 @@ static void check_cpu_budget(void)
       CHECK(modwerk_machine_frame_booked_but(0, 0) == 50u && modwerk_machine_frame_booked(8, 0) == 50u);
       /* ... and the predicted brake's list: what each machine would still cost silent (both LIGHTs: 12 + 12); a track
        * past the Part budget is silent already, booked and saved at that (30 becomes 12). */
-      unsigned modwerk_machine_part_machines(uint8_t tracks[8], uint32_t cost[8], uint32_t silent[8], const char *label[8], uint32_t net);
+      unsigned modwerk_machine_part_machines(const volatile uint8_t *part, uint8_t tracks[8], uint32_t cost[8], uint32_t silent[8], const char *label[8], uint32_t net);
       { uint8_t mt[8]; uint32_t mc[8], ms[8]; const char *ml[8];
-        CHECK(modwerk_machine_part_machines(mt, mc, ms, ml, 0) == 1u && mt[0] == (3u << 6) && mc[0] == 50u && ms[0] == 24u);
+        CHECK(modwerk_machine_part_machines(0, mt, mc, ms, ml, 0) == 1u && mt[0] == (3u << 6) && mc[0] == 50u && ms[0] == 24u);
         mw_cpu_refused = 1u << 6;
-        CHECK(modwerk_machine_part_machines(mt, mc, ms, ml, 0) == 1u && mc[0] == 32u && ms[0] == 24u);
+        CHECK(modwerk_machine_part_machines(0, mt, mc, ms, ml, 0) == 1u && mc[0] == 32u && ms[0] == 24u);
         unsigned modwerk_machine_silent_tracks(void);
         CHECK(modwerk_machine_silent_tracks() == 1u << 6);                    /* past the budget: silent, as a hush */
         mw_frame_brake = 1;
@@ -845,6 +849,74 @@ static void check_busiest_step(void)
     for (unsigned t = 0; t < 8u; ++t) for (unsigned b = 0; b < 8u; ++b) base[PATTERN_TRACK * t + b] = 0;
     memset(playing, 0, sizeof playing);
 }
+/* The predicted brake's question: the queued pattern in any bank with its own Part, and right after a switch the pattern
+ * that plays with its own, whichever of the pattern and the Part in use changes first. */
+static void check_brake_patterns(void)
+{
+    uint8_t *base = (uint8_t *)AT(U32(BANK)), most[2], tracks[2]; uint16_t id[2]; const volatile uint8_t *part[2];
+    uint8_t *far = bank_d;
+    const void *one[] = {&A}; uint8_t mt[8]; uint32_t mc[8], ms[8]; const char *ml[8];
+    clear_sigs(), rows(one, 1, 0, 0), misc[0x0f] = 0;                    /* Part 1 in use, nothing on it */
+    uint8_t *part2 = far + PART_OFF + PART_STRIDE;                       /* D's Part 2: A on T3 and T5 */
+    for (unsigned t = 2; t < 5u; t += 2u) part2[0x22 + t] = 1, memcpy(part2 + SIG + 30u * t, A.sig, 2), part2[SIG + 30u * t + 2u] = A.sig_lo;
+    far[PATTERN_STRIDE * 4u + PATTERN_PART] = 1u;                        /* D05 plays Part 2 */
+    for (unsigned t = 0; t < 8u; ++t) far[PATTERN_STRIDE * 4u + PATTERN_TRACK * t + 7u] = 1u;
+    playing[5] = playing[7] = 2u, playing[6] = playing[8] = 0;           /* C01, nothing queued */
+    CHECK(modwerk_machine_brake_patterns(most, tracks, id, part) == 1u && id[0] == 32u && !part[0] && !most[0]);
+    playing[7] = 3u, playing[8] = 4u;                                    /* D05 queued: another bank, another Part */
+    CHECK(modwerk_machine_brake_patterns(most, tracks, id, part) == 2u && id[1] == 52u && most[1] == 8u && part[1] == AT(0x46800000u + PART_OFF + PART_STRIDE));
+    CHECK(modwerk_machine_part_machines(part[1], mt, mc, ms, ml, 0) == 1u && mt[0] == (1u << 2 | 1u << 4));
+    CHECK(!modwerk_machine_part_machines(0, mt, mc, ms, ml, 0));         /* the Part in use has none */
+    CHECK(modwerk_machine_pattern_trigs(most, tracks, id) == 1u);        /* a pick is still judged by this bank only */
+    /* A pattern queued in this bank with another Part, then with the one in use. */
+    playing[7] = 2u, playing[8] = 1u, base[PATTERN_STRIDE + PATTERN_PART] = 2u;
+    CHECK(modwerk_machine_brake_patterns(most, tracks, id, part) == 2u && id[1] == 33u && part[1] == AT(0x46000000u + PART_OFF + 2u * PART_STRIDE));
+    base[PATTERN_STRIDE + PATTERN_PART] = 0;
+    CHECK(modwerk_machine_brake_patterns(most, tracks, id, part) == 2u && !part[1]);
+    playing[8] = 40u; CHECK(modwerk_machine_brake_patterns(most, tracks, id, part) == 1u); /* no pattern */
+    /* The switch: the pattern's byte moves, the Part in use and the bank not yet. Judged by its own until they do. */
+    playing[5] = playing[7] = 3u, playing[6] = playing[8] = 4u;
+    CHECK(modwerk_machine_brake_patterns(most, tracks, id, part) == 1u && id[0] == 52u && most[0] == 8u && part[0] == AT(0x46800000u + PART_OFF + PART_STRIDE));
+    put_u32(BANK, 0x46800000u), misc[0x0f] = 1;                          /* they have: the Part in use */
+    CHECK(modwerk_machine_brake_patterns(most, tracks, id, part) == 1u && !part[0] && most[0] == 8u);
+    misc[0x0f] = 3;                                                      /* a Part chosen by hand later is the one judged */
+    for (unsigned k = 0; k < PART_SETTLE; ++k) modwerk_machine_brake_patterns(most, tracks, id, part);
+    CHECK(modwerk_machine_brake_patterns(most, tracks, id, part) == 1u && !part[0]);
+    put_u32(BANK, 0x46000000u), misc[0x0f] = 0, memset(playing, 0, sizeof playing), memset(bank_d, 0, sizeof bank_d), clear_sigs(), rows(0, 0, 0, 0);
+}
+/* The tracks that trig with no sample to play: an empty slot, unless a step locks a sample; a module's machine; never THRU,
+ * PICKUP or a recorder's buffer. */
+static void check_unsounding(void)
+{
+    uint8_t *base = (uint8_t *)AT(U32(BANK)), *part = base + PART_OFF;
+    const void *one[] = {&A};
+    clear_sigs(), rows(one, 1, 0, 0), misc[0x0f] = 0, playing[5] = playing[7] = 2u, playing[6] = playing[8] = 0;
+    CHECK(!modwerk_machine_unsounding());                                 /* no trig */
+    memset(slots, 0, sizeof slots);
+    for (unsigned t = 0; t < 8u; ++t) {
+        base[PATTERN_TRACK * t + 7u] = 1u, part[0x22 + t] = (uint8_t)(t & 1u);  /* STATIC, FLEX, ... each on slot 10 */
+        part[0x2ca + 5u * t] = part[0x2ca + 5u * t + 1u] = 10u;
+        for (unsigned k = 0; k < 64u; ++k) base[PATTERN_TRACK * t + 0x59u + 32u * k + 31u] = 255u;
+    }
+    CHECK(!modwerk_machine_unsounding());                                 /* both loaded */
+    slots[44u * 10u + 11u] = 1u;                                          /* the Static slot is free */
+    CHECK(modwerk_machine_unsounding() == 4u);
+    put_u32(0x46c922c4u + 440u + 8u, 1u);                                 /* and the Flex one */
+    CHECK(modwerk_machine_unsounding() == 8u);
+    base[PATTERN_TRACK * 2u + 0x59u + 32u * 63u + 31u] = 3u;              /* T3's last step locks another sample */
+    CHECK(modwerk_machine_unsounding() == 7u);
+    part[0x22 + 4] = 2u, part[0x2ca + 5u * 5u + 1u] = 130u;               /* T5 THRU, T6 a recorder's buffer */
+    CHECK(modwerk_machine_unsounding() == 5u);
+    base[PATTERN_TRACK * 7u + 7u] = 0;                                    /* T8 does not trig */
+    CHECK(modwerk_machine_unsounding() == 4u);
+    part[0x22 + 5] = 1u, memcpy(part + SIG + 150u, A.sig, 2), part[SIG + 152u] = A.sig_lo; /* a module's machine on T6 */
+    CHECK(modwerk_machine_unsounding() == 5u);
+    for (unsigned t = 0; t < 8u; ++t) {
+        base[PATTERN_TRACK * t + 7u] = 0, part[0x22 + t] = 1u, part[0x2ca + 5u * t] = part[0x2ca + 5u * t + 1u] = 0;
+        for (unsigned k = 0; k < 64u; ++k) base[PATTERN_TRACK * t + 0x59u + 32u * k + 31u] = 0;
+    }
+    memset(slots, 0, sizeof slots), memset(playing, 0, sizeof playing), clear_sigs(), rows(0, 0, 0, 0);
+}
 /* The reserve books each installed module's cost at rest, whether or not a track or slot uses it. */
 static void check_rest_booked(void)
 {
@@ -898,6 +970,17 @@ static void check_brake(void)
       CHECK(a_renders == a0 && mw_frame_sheds == sheds + 1u);
       frame(2, FRAME / 4u, 0), frame(2, FRAME / 4u, 0);
       CHECK(a_renders > a0); }
+    /* SYNTIZ on a busy pattern (stock 98.9 % and a render of 30 %): dropped at the ceiling, the frame runs 98.9 %, and
+     * status.c still reads the 128.9 it would have been, or its brake would never act. A frame under the ceiling reads
+     * as it ran. */
+    guard_forget(2), a_counts = FRAME / 10u * 3u;
+    for (unsigned k = 0; k < 4u; ++k) frame(0, 0, 0);
+    frame(2, FRAME / 2u, 0), mw_frame_window = 0, frame(2, FRAME / 2u, 0);
+    CHECK(mw_frame_window >= FRAME / 10u * 8u - 9u && mw_frame_window <= FRAME / 10u * 8u + 9u);
+    { uint32_t sheds = mw_frame_sheds; a0 = a_renders, mw_frame_window = 0;
+      frame(2, FRAME * 989u / 1000u, 0);
+      CHECK(a_renders == a0 && mw_frame_sheds == sheds + 1u && mw_frame_last < FRAME && mw_frame_window * 1000u / FRAME == 1288u); }
+    a_counts = 0, guard_forget(2);
     /* ... and the ceiling is the next entry's: a render that fits a frame stamped on time does not run in one that
      * entered 60 µs late (two heavy frames in a row, a Part change and its step 1: the wait's click). */
     for (unsigned k = 0; k < 4u; ++k) frame(0, 0, 0);
@@ -1720,6 +1803,8 @@ int main(void)
     check_engine_price();
     check_busiest_step(); check_rest_booked();
     check_brake();
+    check_brake_patterns();
+    check_unsounding();
     check_resting_machines();
     check_late_entry();
     check_stock_only(); /* last: it leaves VECTOR's rows */

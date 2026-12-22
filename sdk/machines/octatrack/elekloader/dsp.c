@@ -992,13 +992,25 @@ int modwerk_dsp_xwatch_read(unsigned core)
 #ifndef MODWERK_HOST
 extern volatile uint32_t dl_rejected[2];
 static volatile int meter_wanted = -1;
-static unsigned meter_first, meter_words;
+static unsigned meter_first, meter_words, meter_whole;
 /* Words first .. first + words - 1 of core's window (into modwerk_dsp_meter[first..]): 24 bits a tick. */
 int modwerk_dsp_meter_read(unsigned core, unsigned first, unsigned words)
 {
     if (core > 1 || meter_wanted >= 0 || !words || first + words > MISS_WORDS) return 0;
-    meter_first = first, meter_words = words;
+    meter_first = first, meter_words = words, meter_whole = 0;
     meter_wanted = (int)core;
+    return 1;
+}
+/* The window's least idle count, and with `both` its sum, each whole (dsp_window.h), into modwerk_dsp_meter[1] and [3];
+ * modwerk_dsp_meter_bits says 24 or 72 only once they are. */
+#include "dsp_window.h"
+static struct dsp_window window;
+static uint32_t window_frame;
+static unsigned window_asked, window_sum;
+int modwerk_dsp_meter_window(unsigned core, unsigned both)
+{
+    if (!modwerk_dsp_meter_read(core, 1u, both ? 3u : 1u)) return 0;
+    meter_whole = 1; /* the UI task's, as peek_tick is: it starts after this returns */
     return 1;
 }
 static int peeking = -1;
@@ -1036,6 +1048,7 @@ static void peek_tick(void)
             for (unsigned i = meter_first; i < meter_first + meter_words; ++i) modwerk_dsp_meter[i] = 0; /* only these: another read's stay */
             peek_from = meter[peeking] + meter_first, peek_into = modwerk_dsp_meter + meter_first;
             peek_bits = &modwerk_dsp_meter_bits, peek_words = meter_words;
+            window_asked = meter_whole, window_sum = 0, window.step = 0;
         }
         if (peeking < 0) return;
     }
@@ -1044,7 +1057,14 @@ static void peek_tick(void)
         int status = dl_job_status(c);
         if (!status) return; /* in flight */
         peek_inflight = 0;
-        if (status != -2) {  /* answered: refused (HF3) is a 1 */
+        if (status != -2 && window_asked) {
+            dl_job_release(c);
+            if (dsp_window_take(&window, (int)window_sum, status < 0, window_frame, dl_frames)) {
+                modwerk_dsp_meter[window_sum ? 3 : 1] = window.value;
+                if (window_sum || peek_words == 1u) { modwerk_dsp_meter_bits = 24u * peek_words, window_asked = 0, peeking = -1; return; }
+                window_sum = 1;
+            } else if (++window_asked > 300u) { window_asked = 0, peeking = -1; return; } /* 5 s and none whole: the other core's turn */
+        } else if (status != -2) {  /* answered: refused (HF3) is a 1 */
             if (status < 0) peek_into[bit / 24u] |= 1u << bit % 24u;
             dl_job_release(c);
             *peek_bits = ++bit;
@@ -1055,9 +1075,10 @@ static void peek_tick(void)
      * channel while the manager publishes (the status page reads all the time). */
     if (!dl_publication_idle() || probing >= 0) return;
     /* Bits 16-23 come from the word shifted right by 8 (the packet's mask is 16 bits). */
-    unsigned b = bit % 24u;
-    if (dl_command_start(c, DL_PEEK, b >= 16u, peek_from + bit / 24u, b >= 16u ? 1u << (b - 8u) : 1u << b)) peek_inflight = 1;
-    else peeking = -1; /* the manager or a probe took the core: keep what was read */
+    unsigned b = bit % 24u, from = peek_from + bit / 24u;
+    if (window_asked) from = dsp_window_ask(&window, (int)window_sum), b = from & 255u, from = meter[c] + (from >> 8), window_frame = dl_frames;
+    if (dl_command_start(c, DL_PEEK, b >= 16u, from, b >= 16u ? 1u << (b - 8u) : 1u << b)) peek_inflight = 1;
+    else window_asked = 0, peeking = -1; /* the manager or a probe took the core: keep what was read */
 }
 #endif
 #if !defined(MODWERK_HOST) || defined(MODWERK_HOST_SELFTEST) /* test_selftest.c runs it on the host */

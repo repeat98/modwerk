@@ -72,6 +72,7 @@ describe('the unit’s diagnostics log', () => {
     expect(parsed.incidents.map(r => r.kind)).toEqual(['detail'])
     expect(describeDetail(parsed.incidents[0])).toBe('CPU refusals since the start: 5 by the frame line, 2 by the Part budget; the last for TAPE (effect on T6 FX2: the Part is busy). ' +
       'Late entries held since the first tick: 3 after a frame of 450 µs or more, 40 less than 110 µs late; the start itself held 61 and had 151 later than the wait can hold')
+    expect(describeDetail({ ...parsed.incidents[0], tempo24: 13 << 8 | 5 })).toContain('(effect on T6 FX2: play the pattern first)') // status.c WHY_PLAY
     expect(validateDiagnostic({ id: crypto.randomUUID(), event: 'device_log', phase: 'ready', log: { loads: [], incidents: parsed.incidents } })).toBeTruthy()
   })
   it('reads what the last refusal judged and why a pattern was hushed (DETAIL and BRAKE, bases from 0.8.5)', () => {

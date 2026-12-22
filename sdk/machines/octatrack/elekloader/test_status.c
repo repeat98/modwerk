@@ -20,7 +20,8 @@ static int stream_full; /* dsp_programs.c's judgement of a pick's stream lane */
 int mw_programs_stream_pick(unsigned slot, unsigned id) { (void)slot, (void)id; return stream_full; }
 #endif
 const uint16_t modwerk_dsp_arena[2];
-int modwerk_dsp_meter_read(unsigned core, unsigned first, unsigned words) { (void)core, (void)first, (void)words; return 0; }
+int modwerk_dsp_meter_window(unsigned core, unsigned both) { (void)core, (void)both; return 0; }
+volatile uint32_t mw_frame_sheds; /* machine_registry.c's: renders dropped */
 uint32_t dl_buffers_in_use(void) { return 0; }
 unsigned modwerk_runtime_active(void) { return 0; }
 volatile struct selftest modwerk_selftest;
@@ -157,6 +158,18 @@ unsigned modwerk_machine_pattern_trigs(uint8_t most[2], uint8_t tracks[2], uint1
     return 1u;
 }
 unsigned modwerk_machine_trigging(void) { return test_trigging; }
+static unsigned test_unsounding; /* machine_registry.c: its tracks that trig without a sample */
+unsigned modwerk_machine_unsounding(void) { return test_unsounding; }
+/* ... and for the predicted brake: the same pattern, and one queued (0xffff none) with its own Part */
+static unsigned test_queued = 0xffffu, test_queued_busiest; static const volatile uint8_t *test_parts[2];
+unsigned modwerk_machine_brake_patterns(uint8_t most[2], uint8_t tracks[2], uint16_t id[2], const volatile uint8_t *part[2])
+{
+    unsigned n = modwerk_machine_pattern_trigs(most, tracks, id);
+    part[0] = test_parts[0], part[1] = test_parts[1];
+    if (test_queued == 0xffffu) return n;
+    id[1] = (uint16_t)test_queued, most[1] = tracks[1] = (uint8_t)test_queued_busiest;
+    return 2u;
+}
 static uint32_t test_rest; /* machine_registry.c's installed modules at rest */
 
 uint32_t modwerk_machine_rest_booked(void) { return test_rest; }
@@ -168,9 +181,12 @@ unsigned modwerk_machine_silent_tracks(void) { return test_silent; }
 uint32_t modwerk_machine_frame_booked_but(unsigned silent, uint32_t net) { (void)net; return silent >> 1 & 1u ? test_machines_paused : test_machines_booked; }
 /* ... and as the predicted brake lists them: one machine on T2 that books all of it */
 static int test_two_machines; /* and Amiga on T3: 26.6 playing, 5.4 silent */
-unsigned modwerk_machine_part_machines(uint8_t tracks[8], uint32_t cost[8], uint32_t silent[8], const char *label[8], uint32_t net)
+static uint32_t test_part_booked; /* what another Part's machine on T2 books */
+unsigned modwerk_machine_part_machines(const volatile uint8_t *part, uint8_t tracks[8], uint32_t cost[8], uint32_t silent[8], const char *label[8], uint32_t net)
 {
-    (void)net; if (!test_machines_booked) return 0;
+    (void)net;
+    if (part) return tracks[0] = 1u << 1, cost[0] = test_part_booked, silent[0] = 0, label[0] = "Amiga", test_part_booked != 0;
+    if (!test_machines_booked) return 0;
     tracks[0] = 1u << 1, cost[0] = test_machines_booked, silent[0] = test_machines_paused, label[0] = "Fm Synth";
     if (!test_two_machines) return 1;
     tracks[1] = 1u << 2, cost[1] = 266u, silent[1] = 54u, label[1] = "Amiga";
@@ -339,6 +355,132 @@ static void check_settings_panel(void)
     grouped_fixture = 0;
     fixture_rows = 0;
     modwerk_test_menu_open = close_menu = 0;
+}
+/* The measured stock, the first estimate, the brake and the boxes on the figures the unit read (owner's MKII, longest
+ * frame, per mille; docs/MODULE_PERFORMANCE.md). */
+static void read_as(uint32_t v, unsigned n) /* n half seconds, each with the longest frame v */
+{
+    while (n--) ticks = (ticks / 30u + 1u) * 30u, frame_newest = frame_recent[(ticks / 30u) % 8u] = v, cpu_note_played();
+}
+static void box_off(void) { for (unsigned i = 0; i < 180u; ++i) memory_tick(); }
+static void pattern(unsigned id, unsigned busiest, unsigned tracks) { test_pattern = id, test_busiest = busiest, test_tracks = tracks; }
+static uint32_t stock_now(void) { return stock_reserve(0); }
+static void check_admission(void)
+{
+    uint32_t at = ticks; fx_set f[2]; uint16_t ids[2];
+    mw_stock_reserve = RESERVE_ADAPTIVE, transport_stopped = 0, frame_adjust = 0, test_machines_booked = 0, test_rest = 0;
+    /* A phrase longer than four seconds: 105.6, then 80. The highest stands for 32 s, then the lower one. */
+    pattern(60u, 4u, 4u), read_as(1056u, 10u);
+    CHECK(stock_now() == 1096u);
+    read_as(800u, PLAYED_HOLD - 2u);
+    CHECK(stock_now() == 1096u);
+    read_as(800u, 10u);
+    CHECK(stock_now() == 840u);
+    /* Heavier than the ladder: 112.8 (delays, LFOs, locks) against 109. The measured figure wins, for picks and the brake. */
+    pattern(61u, 8u, 8u), read_as(1128u, 10u);
+    CHECK(stock_now() == 1168u && reserve_measured);
+    CHECK(modwerk_status_pick_busy(12, 0, "Echo", 21u, 0, 0) && !strstr(shows(), "PLAY 5 SEC")); /* measured: playing changes nothing */
+    box_off();
+    /* A window with dropped renders reads low: it neither lowers the figure, however long, nor is kept; a higher one counts. */
+    for (unsigned k = 0; k < 2u * PLAYED_HOLD; ++k) ++mw_frame_sheds, read_as(700u, 1u);
+    CHECK(stock_now() == 1168u);
+    ++mw_frame_sheds, read_as(1140u, 1u);
+    CHECK(stock_now() == 1180u);
+    pattern(62u, 4u, 4u);
+    for (unsigned k = 0; k < 20u; ++k) ++mw_frame_sheds, read_as(500u, 1u);
+    CHECK(stock_now() == 878u && !reserve_measured);                    /* never whole: the ladder */
+    read_as(500u, 7u); CHECK(stock_now() == 878u);
+    read_as(500u, 1u); CHECK(stock_now() == 600u && reserve_measured);  /* eight whole ones */
+    /* Muted, then unmuted: a busy pattern played muted is not known when it is unmuted; one known keeps its figure muted. */
+    pattern(63u, 8u, 8u), modwerk_test_mutes = 1u << 10, read_as(400u, 30u); /* T3 muted */
+    CHECK(stock_now() == 1090u && !reserve_measured);
+    modwerk_test_mutes = 0; CHECK(stock_now() == 1090u && modwerk_status_pick_busy(12, 0, "Echo", 21u, 0, 0));
+    CHECK(refused_busy == WHY_PLAY); box_off();                          /* playing it unmuted would let 2.1 in */
+    read_as(987u, 1u); CHECK(stock_now() == 1090u);
+    read_as(987u, 7u); CHECK(stock_now() == 1027u);
+    modwerk_test_mutes = 1u, read_as(400u, 2u * PLAYED_HOLD);            /* T1 soloed for a minute */
+    CHECK(stock_now() == 1027u);
+    modwerk_test_mutes = 1u << 16, read_as(987u, 9u); CHECK(clean_readings == 8u); /* a cue is no mute */
+    modwerk_test_mutes = 0;
+    /* Install, then pick: the figure measured before the set changed is gone, on this pattern and the ones before. */
+    test_epoch += 2u;
+    CHECK(stock_now() == 1090u && !reserve_measured);
+    pattern(61u, 8u, 8u); CHECK(stock_now() == 1090u && !reserve_measured);
+    /* Another Part, other trigs, or samples loaded under silent trigs: the ladder until it has played with them. */
+    pattern(64u, 4u, 4u), read_as(500u, 10u); CHECK(stock_now() == 600u);
+    test_part = 1u; CHECK(stock_now() == 878u); read_as(900u, 10u); CHECK(stock_now() == 940u);
+    test_part = 0; CHECK(stock_now() == 600u); read_as(500u, 10u);
+    test_unsounding = 4u; CHECK(stock_now() == 786u); read_as(520u, 10u); CHECK(stock_now() == 600u);
+    test_unsounding = 0; CHECK(stock_now() == 878u);
+    /* A hush changes the readings but not the figure: the brake does not let go and catch again. */
+    pattern(65u, 8u, 8u), test_machines_booked = 161u, test_machines_paused = 22u, read_as(1289u, 10u); /* SYNTIZ on B+: 128.9 as the guard saw it coming */
+    CHECK(played_stock == 1128u && modwerk_status_hush(f, ids) == (65u << 24 | 2u << 16));
+    test_silent = 2u, read_as(1150u, 1u); CHECK(modwerk_status_hush(f, ids));
+    read_as(1150u, 40u); CHECK(modwerk_status_hush(f, ids));
+    test_silent = 0;
+    /* Light to busy with SYNTIZ placed, never measured there, its renders dropped at the ceiling: the ladder lets it start
+     * (109 + 11.6 = 120.6), and the second reading silences it, for good while the pattern plays. */
+    pattern(66u, 1u, 1u), test_machines_booked = 161u, read_as(520u, 10u);
+    CHECK(!modwerk_status_hush(f, ids));
+    pattern(67u, 8u, 8u), test_machines_booked = 116u;                  /* booked against the ladder: net 7 */
+    CHECK(!modwerk_status_hush(f, ids));
+    test_machines_booked = 161u, booked_seen = 161u;
+    ++mw_frame_sheds, read_as(1289u, 1u);                                /* across the switch */
+    ++mw_frame_sheds, read_as(1289u, 1u);
+    CHECK(modwerk_status_hush(f, ids) == (67u << 24 | 2u << 16) && !played_known);
+    for (unsigned k = 0; k < 20u; ++k) { test_silent = 2u, ++mw_frame_sheds, read_as(1150u, 1u); CHECK(modwerk_status_hush(f, ids)); }
+    test_silent = 0, test_machines_booked = test_machines_paused = 0;
+    /* ... and a light pattern's figure never lets a busy one off, nor the reverse. */
+    pattern(68u, 1u, 1u), read_as(600u, 10u), pattern(69u, 8u, 8u), read_as(980u, 10u), pattern(68u, 1u, 1u), read_as(600u, 10u);
+    CHECK(stock_now() == 640u); pattern(69u, 8u, 8u); CHECK(stock_now() == 1020u);
+    /* On a visit back, picks know the figure but the brake keeps the ladder until it has settled. */
+    { int m; CHECK(brake_stock(8u, 8u, 69u, 0, &m) == 1090u && !m); read_as(980u, 10u); CHECK(brake_stock(8u, 8u, 69u, 0, &m) == 1020u && m); }
+    /* The queued pattern, with its own Part: two Amigas there (31 net 7), none here. Its tracks are silent from its first frame. */
+    { static const uint8_t other[16] = {0};
+      hush_notice_left = 0, pattern(70u, 1u, 1u), test_queued = 5u * 16u + 3u, test_queued_busiest = 8u, test_parts[1] = other, test_part_booked = 236u;
+      CHECK(modwerk_status_hush(f, ids) == (83u << 8 | 2u) && ids[1] == 83u && !hush_notice_left);
+      test_part_booked = 116u; CHECK(!modwerk_status_hush(f, ids));
+      test_parts[1] = 0, test_part_booked = 236u; CHECK(!modwerk_status_hush(f, ids)); /* the Part in use: no machine */
+      test_queued = 0xffffu; }
+    /* Never for nothing: FM Synth saves 0.7 (14.9 playing, 14.2 silent), so it plays on; SYNTIZ goes. */
+    { mw_stock_reserve = 1100u, test_machines_booked = 149u, test_machines_paused = 142u;
+      CHECK(!modwerk_status_hush(f, ids));
+      test_machines_booked = 161u, test_machines_paused = 22u; CHECK(modwerk_status_hush(f, ids));
+      test_machines_booked = test_machines_paused = 0, mw_stock_reserve = RESERVE_ADAPTIVE; }
+    /* At 115 % a lighter effect replaces a heavier one, an equal one too, a heavier one not; a machine is judged. */
+    pattern(71u, 8u, 8u), read_as(1150u, 10u);
+    CHECK(!modwerk_status_pick_busy(12, 0, "Lite", 90u, 91u, 0) && !modwerk_status_pick_busy(12, 0, "Same", 90u, 90u, 0));
+    CHECK(modwerk_status_pick_busy(12, 0, "Heavy", 91u, 90u, 0)); box_off();
+    CHECK(modwerk_status_pick_busy(1, 1, "CX OSC", 90u, 91u, 0)); box_off();
+    /* The first estimate against every recorded stock pattern (busiest step, tracks that trig, whether any track had a
+     * sample, longest frame): never below what it read. Delays with LFOs and locks (110.6, 112.8) pass the ladder's 109
+     * itself, as they did: the ladder is unchanged, and a reading above it now counts. */
+    { static const struct { uint8_t most, tracks, silent; uint16_t read; } unit[] = {
+          {0, 0, 0, 366}, {1, 1, 0, 642}, {4, 4, 0, 750}, {6, 6, 0, 815}, {8, 8, 0, 893}, {8, 8, 0, 987}, {8, 8, 0, 1010}, {8, 8, 0, 1056},
+          {6, 6, 0, 918} /* C01 with samples */, {8, 8, 1, 861} /* empty Static slots */, {6, 6, 1, 617}, {6, 6, 1, 694} /* delays awake */};
+      for (unsigned i = 0; i < sizeof unit / sizeof *unit; ++i) {
+          pattern(80u + i, unit[i].most, unit[i].tracks), test_unsounding = unit[i].silent ? unit[i].tracks : 0u;
+          CHECK(stock_now() >= unit[i].read && !reserve_measured);
+      } }
+    /* Analog BD and Amiga on T1 of the medium pattern (six tracks trig, nothing loaded under them), before it has played. */
+    pattern(100u, 6u, 6u), test_trigging = 0x3fu, test_unsounding = 6u;
+    CHECK(!modwerk_status_pick_busy(0, 1, "Analog BD", 244u, 0, 0) && !modwerk_status_pick_busy(0, 1, "Amiga", 266u, 0, 0));
+    /* Three of the six with samples: the ladder refuses both, and the box says what helps: 5 seconds of play. */
+    test_unsounding = 3u;
+    CHECK(modwerk_status_pick_busy(0, 1, "Analog BD", 244u, 0, 0) && refused_busy == WHY_PART); box_off(); /* 83.6 + 6 + 21.9 */
+    test_unsounding = 4u; CHECK(modwerk_status_pick_busy(0, 1, "Analog BD", 244u, 0, 0) && refused_busy == WHY_PLAY); box_off(); /* C04: measured 79.5 */
+    CHECK(modwerk_status_pick_busy(0, 1, "SYNTIZ", 186u, 0, 0) == 1 && refused_busy == WHY_PLAY && (mw_cpu_pick_why & 255u) == 5u);
+    CHECK(strstr(shows(), "|PLAY 5 SEC FIRST|")); box_off();
+    modwerk_test_mutes = 1u << 8; CHECK(modwerk_status_pick_busy(0, 1, "SYNTIZ", 186u, 0, 0) && refused_busy != WHY_PLAY); box_off(); /* its readings would not be kept */
+    modwerk_test_mutes = 0;
+    CHECK(modwerk_status_pick_busy(0, 1, "SYNTIZ", 186u, 0, 3600u) && refused_busy != WHY_PLAY); box_off(); /* the DSP would refuse it */
+    read_as(850u, 10u); CHECK(modwerk_status_pick_busy(0, 1, "SYNTIZ", 250u, 0, 0) && refused_busy != WHY_PLAY); box_off(); /* measured */
+    /* Eight busy sample tracks: no ColdFire machine fits, and nobody is sent to play first. */
+    pattern(101u, 8u, 8u), test_trigging = 0xffu, test_unsounding = 0;
+    CHECK(modwerk_status_pick_busy(0, 1, "SYNTIZ", 186u, 0, 0) && refused_busy == WHY_PART && strstr(shows(), "|PART IS BUSY|")); box_off();
+    ++modwerk_project_loaded, played_check(), pattern(0, 0, 0), test_trigging = test_unsounding = 0, transport_stopped = 1, frame_played = frame_newest = played_since = 0;
+    played_pattern = 0xffffu, reading_pattern = 0u, reading_shape = 0, switch_readings = 8u, across_run = 0, play_readings = 0, booked_seen = 0, ticks = at, hush_playing = 0, hush_notice_left = 0;
+    for (unsigned i = 0; i < 8u; ++i) frame_recent[i] = 0;
 }
 int main(void)
 {
@@ -539,11 +681,11 @@ int main(void)
       frame_newest = 600u;                                             /* stopped, past half the line (1100) */
       modwerk_test_live_fx[13] = 29; ++dl_selection_completed; memory_tick();
       CHECK(open == MEMORY && budget_slot == 13 && pick_load == 600u);
-      CHECK(strstr(shows(), "|MODS|110%|") && !strstr(said, "POOL"));          /* the modules' allowance: line less reserve */
+      CHECK(strstr(shows(), "|CPU PEAK|55%|") && !strstr(said, "POOL"));      /* 60 of the 110 where CPU FULL starts */
       modwerk_status_key(0, 1), modwerk_status_key(0, 0);
       frame_newest = 1300u;                                            /* past the line: a full bar, no more */
       modwerk_test_live_fx[13] = 27; ++dl_selection_completed; memory_tick();
-      CHECK(open == MEMORY && pick_load == 1300u && strstr(shows(), "|MODS|110%|"));
+      CHECK(open == MEMORY && pick_load == 1300u && strstr(shows(), "|CPU PEAK|100%|"));
       modwerk_status_key(0, 1), modwerk_status_key(0, 0);
       modwerk_test_live_fx[13] = 0; ++dl_selection_completed; memory_tick();
       budget_on = 0, frame_newest = 0, mw_stock_reserve = RESERVE_ADAPTIVE; }
@@ -571,7 +713,7 @@ int main(void)
     CHECK(!strcmp(modwerk_load_label, "STATUS") && !strcmp(modwerk_modules_label, "MODULE COST")); /* not read as loading modules */
     modwerk_load_menu(0);
     CHECK(open == SHOWN && tip_until == ticks + 120u);                 /* from the menu: the CUE + PROJ tip for 2 s */
-    CHECK(strstr(shows(), "CPU|") && strstr(said, "|DSP T1-4|") && strstr(said, "|DSP T5-8|") && strstr(said, "|MEM T1-4|") &&
+    CHECK(strstr(shows(), "|CPU PEAK|") && strstr(said, "|DSP T1-4|") && strstr(said, "|DSP T5-8|") && strstr(said, "|MEM T1-4|") &&
           strstr(said, "|MEM T5-8|") && !strstr(said, "WORKING NOW") && !strstr(said, "DSP SPACE USED")); /* five rows, no headings */
     CHECK(modwerk_status_key(NO, 1) && open == CLOSED && modwerk_status_key(NO, 0));
     /* A machine voice refused for cycles shows the same DSP FULL box, on "Tn SRC" (a track's source, no effect slot). */
@@ -614,7 +756,7 @@ int main(void)
     modwerk_status[CPU] = 640u;
     modwerk_status_cpu_refused(2, "Poly8", 360, 120, 450);                /* 36 % of 45 booked, POLY8's 12 % more */
     CHECK(open == REFUSED && refused_machine && refused[0] == 4 && refused[1] == 2 && refused_booked == 360 && refused[4] == 120);
-    CHECK(!strcmp(refused_name, "POLY8") && strstr(shows(), "POLY8 NEEDS +27%|CPU|80%|CHANGE ONE FIRST|")); /* of the 45 % allowance */
+    CHECK(!strcmp(refused_name, "POLY8") && strstr(shows(), "POLY8 NEEDS +27%|PEAK|80%|CHANGE ONE FIRST|")); /* of the 45 % allowance */
     for (unsigned i = 0; i < 180u; ++i) memory_tick();
     CHECK(open == CLOSED);
     /* Every module pick is judged by the frame share the unit would play at (mw_frame_line): a machine's
@@ -634,7 +776,7 @@ int main(void)
       CHECK(mw_cpu_track_refusals[5] == (uint8_t)(t6 + 1u)); /* T6's own counter moves, so diag.c's CPU record names T6 */
       CHECK(mw_cpu_line_refusals == 1u && mw_cpu_pick_label == 0x416d6967u && mw_cpu_pick_why >> 8 == (1u << 8 | 5u)); /* and its DETAIL: the frame line, "Amig", a machine on T6 */
       CHECK(mw_cpu_pick_fig[0] == (520u << 16 | 50u) && mw_cpu_pick_fig[1] == (120u << 16 | 500u) && mw_cpu_pick_fig[2] == 1u); /* 40 + 12 measured, 5 reserved, against 50, stopped */
-      CHECK(!strcmp(refused_name, "AMIGA") && strstr(shows(), "AMIGA NEEDS +24%|CPU|80%|PART IS BUSY|")); /* no module: the Part's own load */
+      CHECK(!strcmp(refused_name, "AMIGA") && strstr(shows(), "AMIGA NEEDS +24%|PEAK|80%|PART IS BUSY|")); /* no module: the Part's own load */
       for (unsigned i = 0; i < 180u; ++i) memory_tick();
       CHECK(open == CLOSED);
       /* A swap: what leaves comes off the kept figure, never off a stopped reading (which holds no renders). */
@@ -643,7 +785,7 @@ int main(void)
       for (unsigned i = 0; i < 180u; ++i) memory_tick();
       frame_played = 0, frame_newest = 600u;
       CHECK(!modwerk_status_pick_busy(5, 1, "Amiga", 0, 300u, 0));      /* past the line already: a free pick is made */
-      CHECK(modwerk_status_pick_busy(5, 1, "Amiga", 30u, 300u, 0) && refused_booked == 600u && refused_busy && strstr(shows(), "|CPU|100%|")); /* a dearer one: never past 100 % */
+      CHECK(modwerk_status_pick_busy(5, 1, "Amiga", 30u, 300u, 0) && refused_booked == 600u && refused_busy && strstr(shows(), "|PEAK|100%|")); /* a dearer one: never past 100 % */
       for (unsigned i = 0; i < 180u; ++i) memory_tick();
       frame_newest = 0; }
     /* The kept figure: after STOP, the share of the last four seconds played, until four more replace it. */
@@ -758,7 +900,7 @@ int main(void)
       modwerk_test_live_fx[12] = 27;
       CHECK(modwerk_status_effect_busy(13, 27, 0) == 1 && open == REFUSED && refused[0] == 4 && refused[1] == 13 && !refused_machine);
       CHECK(refused_booked == 480u && refused[4] == 80u && mw_cpu_refusal_tracks & 1u << 5 && frame_adjust == 200);
-      CHECK(strstr(shows(), "FX7 NEEDS +16%|CPU|96%|PART IS BUSY|"));
+      CHECK(strstr(shows(), "FX7 NEEDS +16%|PEAK|96%|PART IS BUSY|"));
       for (unsigned i = 0; i < 180u; ++i) memory_tick();
       CHECK(!modwerk_status_effect_busy(12, 8, 27) && frame_adjust == 120 && open == CLOSED); /* one of two leaves: each */
       modwerk_test_live_fx[12] = 8;
@@ -788,11 +930,11 @@ int main(void)
       modwerk_test_live_fx[11] = 27;
       CHECK(modwerk_status_frame_load() == 420u);                         /* the reserve with Tape Echo booked */
       CHECK(modwerk_status_effect_busy(12, 27, 0) == 1 && refused_booked == 420u && refused[4] == 80u && !refused_busy); /* 42 + 8 */
-      CHECK(strstr(shows(), "FX7 NEEDS +16%|CPU|84%|CHANGE ONE FIRST|"));
+      CHECK(strstr(shows(), "FX7 NEEDS +16%|PEAK|84%|CHANGE ONE FIRST|"));
       for (unsigned i = 0; i < 180u; ++i) memory_tick();
       dl_catalog[27].cycles = 312u;                                       /* an effect on the DSP too: its row, as DSP FULL's */
-      CHECK(modwerk_status_effect_busy(12, 27, 0) == 1 && refused_dsp_add == 100u && strstr(shows(), "FX7 NEEDS +16%|DSP|10%|CPU|84%|"));
-      CHECK(!strstr(said, "CHANGE ONE FIRST"));
+      CHECK(modwerk_status_effect_busy(12, 27, 0) == 1 && refused_dsp_add == 100u && strstr(shows(), "FX7 NEEDS +16%|DSP|10%|PEAK|84%|"));
+      CHECK(strstr(said, "PEAK|84%|CHANGE ONE FIRST|") && lit(18u, 58u));
       dl_catalog[27].cycles = 0;
       for (unsigned i = 0; i < 180u; ++i) memory_tick();
       test_machines_booked = 50u;
@@ -951,12 +1093,12 @@ int main(void)
         CHECK(stream_factor() == 1100u);
         memset(&modwerk_test_costs, 0, sizeof modwerk_test_costs); }
       CHECK(modwerk_status_pick_busy(12, 0, "Echo", 200u, 0, 0) && refused_busy == WHY_USB && refused[4] == 330u); /* 80 % stretched: 132 */
-      CHECK(strstr(shows(), "ECHO NEEDS +30%|CPU|90%|USB AUDIO STREAM|"));
+      CHECK(strstr(shows(), "ECHO NEEDS +30%|PEAK|90%|USB AUDIO STREAM|"));
       CHECK(strstr(said, "USB AUDIO STREAM|QUIT DAW + RETRY|") && lit(18u, 58u));
       CHECK(drawn[drawn_count - 1].top == 50 && drawn[drawn_count - 1].x + host_text_width(drawn[drawn_count - 1].text) < 109);
       for (unsigned i = 0; i < 180u; ++i) memory_tick();
       cpu_refusal_box(12, 0, "Echo", 990u, 330u, 1100u, WHY_USB, MODWERK_DSP_ALLOWANCE0 / 10u);
-      CHECK(strstr(shows(), "DSP|") && strstr(said, "CPU|90%|STOP USB AUDIO|"));
+      CHECK(strstr(shows(), "DSP|") && strstr(said, "PEAK|90%|STOP USB AUDIO|"));
       for (unsigned i = 0; i < 180u; ++i) memory_tick();
       CHECK(modwerk_status_pick_busy(12, 0, "Echo", 600u, 0, 0) && refused_busy != WHY_USB); /* past the line without it */
       CHECK(!strstr(shows(), "DAW") && !strstr(said, "USB AUDIO") && !lit(18u, 58u));
@@ -1075,7 +1217,7 @@ int main(void)
       CHECK(!across_run);
       for (unsigned r = 0; r < 8u; ++r) READ(780u);
       /* The measured stock nets a hushed machine by what it costs silent (T2's FM Synth, booked 30 %, 20 silent). */
-      mw_stock_reserve = RESERVE_ADAPTIVE, test_machines_booked = 300u, test_machines_paused = 200u, play_readings = 0;
+      mw_stock_reserve = RESERVE_ADAPTIVE, test_machines_booked = 300u, test_machines_paused = 200u, test_pattern = 44u;
       for (unsigned r = 0; r < 8u; ++r) READ(800u);
       CHECK(played_stock == 500u);                                       /* it played: 80 less its 30 */
       test_silent = 1u << 1, play_readings = 0;
@@ -1119,6 +1261,7 @@ int main(void)
       ++modwerk_project_loaded, test_busiest = 0, test_tracks = 0, test_pattern = 0, frame_played = 0, frame_newest = 0, played_since = 0;
       played_pattern = 0xffffu, played_shape = 0xffffffffu, reading_pattern = 0u, switch_readings = 8u, across_run = 0, play_readings = 0, ticks = at;
       for (unsigned i = 0; i < 8u; ++i) frame_recent[i] = 0; }
+    check_admission();
     /* Playing, what a pick replaces leaves the last four seconds too: a swap for a lighter module is never refused. */
     { transport_stopped = 0, mw_stock_reserve = 0, frame_adjust = 0, frame_played = 0;
       for (unsigned i = 0; i < 8u; ++i) frame_recent[i] = 1150u;

@@ -23,6 +23,13 @@
 #define PART_STRIDE 6322u
 #define SAVED_OFF 0x9504au                  /* the saved Parts, as dsp.c reads them */
 #define SRAM_PART 0x100a4eceu
+#ifndef MW_HOST
+#define MW_BANKS 16u
+#define MW_BANK_AT(b) (0x400e21e0u + (b) * 0x9b340u) /* all 16 banks stay in RAM (fxmap.c's PART_FX) */
+#elif !defined(MW_BANKS)
+#define MW_BANKS 1u
+#define MW_BANK_AT(b) (0x46000000u + 0u * (b)) /* the model holds one bank */
+#endif
 #define SIG 60u
 #define FLEX_PAGE 0x400d31aeu
 #define STATIC_PAGE 0x400d301cu
@@ -259,6 +266,11 @@ unsigned modwerk_machine_pattern(void) /* status.c: the pattern that plays, bank
     return valid_bank() ? U8(PLAYING) * 16u + U8(PLAYING + 1u) : 0xffffu;
 }
 unsigned modwerk_machine_part_index(void) { return U8(0x100b14cfu) & 3u; } /* status.c: the Part in use, 0-3 (current_part's) */
+/* The questions of the pick and the predicted brake, once a UI tick or a pick: built for size (as status.c). */
+#ifdef __m68k__
+#pragma GCC push_options
+#pragma GCC optimize ("Os")
+#endif
 /* status.c: the tracks (bit t) that trig anywhere in the pattern that plays; 0 without a bank. */
 unsigned modwerk_machine_trigging(void)
 {
@@ -269,40 +281,90 @@ unsigned modwerk_machine_trigging(void)
         for (unsigned b = 0; b < 8u; ++b) if (pattern[PATTERN_TRACK * t + b]) { mask |= 1u << t; break; }
     return mask;
 }
+static void pattern_counts(uint32_t bank, unsigned p, uint8_t *most, uint8_t *tracks)
+{
+    if (p > 15u) { *most = *tracks = 8u; return; } /* not a pattern of the bank: the safe side */
+    const volatile uint8_t *pattern = AT(bank + PATTERN_STRIDE * p);
+    /* Each track's 64 steps read once, eight bytes (the banks are uncached; every UI tick asks: reading a byte per
+     * step and track was 512 reads, an emulated 0.8.1 twin's busiest stretch of the tick, 25 November 2026), then
+     * every step counted at once: plane[h][b] is bit b of each step's count of trigging tracks, steps 1-32 (h 0)
+     * and 33-64 (h 1), one step a bit. */
+    uint32_t plane[2][4] = {{0, 0, 0, 0}, {0, 0, 0, 0}};
+    unsigned top = 0, any = 0;
+    for (unsigned t = 0; t < 8u; ++t) {
+        const volatile uint8_t *m = pattern + PATTERN_TRACK * t;
+        uint32_t w[2] = {(uint32_t)m[4] << 24 | (uint32_t)m[5] << 16 | (uint32_t)m[6] << 8 | m[7],
+                         (uint32_t)m[0] << 24 | (uint32_t)m[1] << 16 | (uint32_t)m[2] << 8 | m[3]};
+        if (w[0] | w[1]) any |= 1u << t;
+        for (unsigned h = 0; h < 2u; ++h)
+            for (uint32_t x = w[h], b = 0; b < 4u && x; ++b) { uint32_t carry = plane[h][b] & x; plane[h][b] ^= x; x = carry; }
+    }
+    for (unsigned h = 0; h < 2u; ++h) { /* the largest count: its bits from the top, among the steps that have them */
+        uint32_t steps = ~0u; unsigned v = 0;
+        for (unsigned b = 4u; b-- > 0u;) if (plane[h][b] & steps) v |= 1u << b, steps &= plane[h][b];
+        if (v > top) top = v;
+    }
+    unsigned count = 0;
+    for (; any; any &= any - 1u) ++count;
+    *most = (uint8_t)top, *tracks = (uint8_t)count;
+}
 unsigned modwerk_machine_pattern_trigs(uint8_t most[2], uint8_t tracks[2], uint16_t id[2])
 {
     if (!valid_bank()) return 0;
     unsigned at[2] = {U8(PLAYING + 1u), U8(PLAYING + 3u)}, n = U8(PLAYING + 2u) == U8(PLAYING) && at[1] != at[0] ? 2u : 1u;
+    for (unsigned i = 0; i < n; ++i) pattern_counts(U32(BANK), at[i], &most[i], &tracks[i]);
     id[0] = (uint16_t)(U8(PLAYING) * 16u + at[0]), id[1] = (uint16_t)(U8(PLAYING) * 16u + at[1]);
-    for (unsigned i = 0; i < n; ++i) {
-        unsigned p = at[i];
-        if (p > 15u) { most[i] = tracks[i] = 8u; continue; } /* not a pattern of the bank: the safe side */
-        const volatile uint8_t *pattern = AT(U32(BANK) + PATTERN_STRIDE * p);
-        /* Each track's 64 steps read once, eight bytes (the banks are uncached; every UI tick asks: reading a byte per
-         * step and track was 512 reads, an emulated 0.8.1 twin's busiest stretch of the tick, 25 November 2026), then
-         * every step counted at once: plane[h][b] is bit b of each step's count of trigging tracks, steps 1-32 (h 0)
-         * and 33-64 (h 1), one step a bit. */
-        uint32_t plane[2][4] = {{0, 0, 0, 0}, {0, 0, 0, 0}};
-        unsigned top = 0, any = 0;
-        for (unsigned t = 0; t < 8u; ++t) {
-            const volatile uint8_t *m = pattern + PATTERN_TRACK * t;
-            uint32_t w[2] = {(uint32_t)m[4] << 24 | (uint32_t)m[5] << 16 | (uint32_t)m[6] << 8 | m[7],
-                             (uint32_t)m[0] << 24 | (uint32_t)m[1] << 16 | (uint32_t)m[2] << 8 | m[3]};
-            if (w[0] | w[1]) any |= 1u << t;
-            for (unsigned h = 0; h < 2u; ++h)
-                for (uint32_t x = w[h], b = 0; b < 4u && x; ++b) { uint32_t carry = plane[h][b] & x; plane[h][b] ^= x; x = carry; }
-        }
-        for (unsigned h = 0; h < 2u; ++h) { /* the largest count: its bits from the top, among the steps that have them */
-            uint32_t steps = ~0u; unsigned v = 0;
-            for (unsigned b = 4u; b-- > 0u;) if (plane[h][b] & steps) v |= 1u << b, steps &= plane[h][b];
-            if (v > top) top = v;
-        }
-        unsigned count = 0;
-        for (; any; any &= any - 1u) ++count;
-        most[i] = (uint8_t)top, tracks[i] = (uint8_t)count;
-    }
     return n;
 }
+/* The same for status.c's predicted brake, with the Part each will play (0: the one in use): the queued pattern in any
+ * bank with its own Part, or a Part or bank change starts at the old Part's figure (two Amigas on a busy pattern's first
+ * step: 126.8 %). The pattern and the Part in use may not change in one tick, so for PART_SETTLE ticks after a switch
+ * the pattern that plays is judged by its own Part too. */
+#define PATTERN_PART 0x8e57u /* a pattern's Part, 0-3 (build_core.py's parts()) */
+#define PART_SETTLE 8u
+unsigned modwerk_machine_brake_patterns(uint8_t most[2], uint8_t tracks[2], uint16_t id[2], const volatile uint8_t *part[2])
+{
+    static uint16_t seen = 0xffffu; static uint8_t settle;
+    if (!valid_bank()) return 0;
+    for (unsigned i = 0; i < 2u; ++i) {
+        unsigned b = U8(PLAYING + 2u * i), p = U8(PLAYING + 2u * i + 1u);
+        if (i && ((b << 4 | p) == id[0] || b > 15u || p > 15u)) return 1; /* nothing queued */
+        id[i] = (uint16_t)(b << 4 | p), part[i] = 0;
+        if (!i) { if (id[0] != seen) seen = id[0], settle = PART_SETTLE; else if (settle) --settle; }
+        uint32_t bank = b < 16u && p < 16u && (i || settle) ? MW_BANK_AT(b) : U32(BANK);
+        pattern_counts(bank, p, &most[i], &tracks[i]);
+        unsigned own = p < 16u ? AT(bank + PATTERN_STRIDE * p)[PATTERN_PART] : 4u;
+        if (own < 4u && (i || settle) && AT(bank + PART_OFF + own * PART_STRIDE) != current_part()) part[i] = AT(bank + PART_OFF + own * PART_STRIDE);
+    }
+    return 2;
+}
+/* status.c's first estimate: how many of the tracks that trig in the pattern that plays have no sample to render: a
+ * module machine, or STATIC or FLEX on a slot with nothing loaded and no sample lock. THRU, NEIGHBOR, PICKUP and a
+ * recorder's buffer count as sounding. */
+static unsigned orphan(const Part *part, unsigned t);
+unsigned modwerk_machine_unsounding(void)
+{
+    static const uint32_t slots[2] = {0x46c90a78u, 0x46c922c4u}; /* STATIC's and FLEX's states, 44 bytes each: +8 nonzero while the slot is free or loads */
+    unsigned count = 0, mask = modwerk_machine_trigging();
+    if (!mask) return 0;
+    const Machine *m[ROWS - 5u], *who; unsigned n = machines(m);
+    const Part *part = current_part();
+    for (unsigned t = 0; t < 8u; ++t) {
+        if (!(mask >> t & 1u)) continue;
+        if (!owner(m, n, part, t, &who) && !orphan(part, t)) {
+            unsigned kind = part[0x22u + t], slot = kind < 2u ? part[0x2cau + 5u * t + kind] : 255u, step = 0;
+            if (slot > 127u || !U32(slots[kind] + 44u * slot + 8u)) continue;
+            const volatile uint8_t *lock = AT(U32(BANK) + PATTERN_STRIDE * U8(PLAYING + 1u)) + PATTERN_TRACK * t + 0x59u + 31u;
+            while (step < 64u && lock[32u * step] == 255u) ++step;
+            if (step < 64u) continue;
+        }
+        ++count;
+    }
+    return count;
+}
+#ifdef __m68k__
+#pragma GCC pop_options
+#endif
 /* status.c's stock reserve: what the current Part's module machines cost but track `skip` (8: none), each track by its
  * `each` and the first of a machine by its `first` too, the first less `net` (the sample its track would otherwise
  * play), never below 0. A further one is charged whole: on a trigging track its trig starts cost about what the sample's
@@ -345,12 +407,14 @@ uint32_t modwerk_machine_frame_booked(unsigned skip, uint32_t net) { return book
 uint32_t modwerk_machine_frame_booked_but(unsigned silent, uint32_t net) { return booked(8u, silent, net); }
 /* status.c's predicted brake: the current Part's module machines, each once, with the tracks it owns (bit t), what it
  * books there (its first, then each, less `net` a track), what those tracks would still cost silent, and its label; how
- * many. */
-unsigned modwerk_machine_part_machines(uint8_t tracks[8], uint32_t cost[8], uint32_t silent[8], const char *label[8], uint32_t net)
+ * many. `part`: another Part than the one in use (0), as a queued pattern names it. */
+static unsigned cpu_bill(const Machine *const *m, unsigned n, const Part *part, unsigned skip, uint8_t *over, const Machine **owners);
+unsigned modwerk_machine_part_machines(const volatile uint8_t *part, uint8_t tracks[8], uint32_t cost[8], uint32_t silent[8], const char *label[8], uint32_t net)
 {
     if (!valid_bank()) return 0;
     const Machine *m[ROWS - 5u], *seen[8], *who = 0; unsigned n = machines(m), k = 0;
-    const Part *part = current_part();
+    uint8_t over = mw_cpu_refused;
+    if (part) cpu_bill(m, n, part, 8u, &over, 0); else part = current_part();
     for (unsigned t = 0; t < 8u; ++t) {
         if (!owner(m, n, part, t, &who) || !who) continue;
         unsigned j = 0;
@@ -358,7 +422,7 @@ unsigned modwerk_machine_part_machines(uint8_t tracks[8], uint32_t cost[8], uint
         if (j == k) seen[k] = who, tracks[k] = 0, cost[k] = 0, silent[k] = 0, label[k] = who->label, ++k;
         uint32_t c = frame_cost(who, !tracks[j], 0);
         c = tracks[j] ? c : c > net ? c - net : 0u;
-        if (mw_cpu_refused >> t & 1u) c = paused_cost(who, c); /* past the Part budget: silent already, nothing to save */
+        if (over >> t & 1u) c = paused_cost(who, c); /* past the Part budget: silent already, nothing to save */
         cost[j] += c, silent[j] += paused_cost(who, c), tracks[j] = (uint8_t)(tracks[j] | 1u << t);
     }
     return k;
@@ -382,7 +446,7 @@ volatile uint32_t mw_cpu_refusals, mw_cpu_refusal_tracks; /* for diagnostics, as
 volatile uint8_t mw_cpu_track_refusals[8]; /* each track's refusals, wrapping: diag.c names the tracks refused since its last CPU record */
 /* Which check refused, and what (diag.c's DETAIL record): of mw_cpu_refusals, the ones status.c's frame line made (the
  * rest are the Part budget's, below), and the last refusal: its name (modwerk_label4) and why: status.c's WHY_* in the
- * low byte (4: the Part budget), the track or slot in the next, bit 16 a machine. In the field (0.8.x, November 2026)
+ * low byte (4: the Part budget, 5: WHY_PLAY), the track or slot in the next, bit 16 a machine. In the field (0.8.x, November 2026)
  * 274 refusals on 28 units could not be told apart by check or by module. */
 volatile uint32_t mw_cpu_line_refusals, mw_cpu_pick_label, mw_cpu_pick_why;
 /* ... and the figures the last refusal judged, per mille of a frame (diag.c's DETAIL): the measured load << 16 | the
@@ -1440,6 +1504,7 @@ static int guarded_as(Render *f, Render *instead, unsigned track, unsigned ping,
     int ceiling = peak + entered_late > FRAME_CEILING && !dearer_later(k, peak + entered_late - FRAME_CEILING);
     if (ceiling || (share && over > 0 && !dearer_later(k, (uint32_t)over) && skipped[k] < PROBE && ++skipped[k] < PROBE)) {
         if (ceiling && skipped[k] < 0xffffu) ++skipped[k]; /* timed afresh when it runs again */
+        if (ceiling && peak > mw_frame_window) mw_frame_window = peak; /* the frame it would have been: status.c's brake must see it */
         mw_frame_sheds = mw_frame_sheds + 1u, mw_frame_shed_tracks |= 1u << track;
         r = instead(track, ping, start, end);
     } else {
@@ -1616,16 +1681,10 @@ struct mc_map { uint32_t magic, generation; struct mc_entry e[MODWERK_MACHINE_MA
 #ifdef MW_HOST
 static struct mc_map host_mc_map;
 #define MCMAP (&host_mc_map)
-#ifndef MW_BANKS
-#define MW_BANKS 1u
-#define MW_BANK_AT(b) (0x46000000u + 0u * (b)) /* the model holds one bank */
-#endif
 #else
 /* Battery RAM after diag.c's trace of the frames before a stall (sdk/machines/octatrack/battery-ram.json). */
 #define MCMAP ((volatile struct mc_map *)0x100ffd40u)
 typedef char mc_map_fits[0x100ffd40u + sizeof(struct mc_map) <= 0x100fff00u ? 1 : -1];
-#define MW_BANKS 16u
-#define MW_BANK_AT(b) (0x400e21e0u + (b) * 0x9b340u) /* all 16 banks stay in RAM (fxmap.c's PART_FX) */
 #endif
 static uint32_t mc_checksum(void)
 {

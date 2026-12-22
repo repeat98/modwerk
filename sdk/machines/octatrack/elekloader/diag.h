@@ -124,7 +124,7 @@ struct diag_load {
  * context) what those two cannot say. Of CPU's refusals since the start: `a` the frame line's (status.c's pick check)
  * in the low 16 bits and the Part budget's (machine_registry.c) in the high, 65,535 at most each; `screen` the last
  * refused pick's name, its first four characters; `tempo24` why: status.c's WHY_* in the low byte (0 change one first,
- * 1 the Part is busy, 2 unused modules, 3 a USB stream; 4 the Part budget), the track or slot in the next, bit 16 a
+ * 1 the Part is busy, 2 unused modules, 3 a USB stream; 4 the Part budget; 5 play the pattern first), the track or slot in the next, bit 16 a
  * machine; from base 0.8.5, with a CPU record, what that last refusal judged (machine_registry.c's mw_cpu_pick_fig,
  * per mille of a frame, big-endian, 65,535 at most): `machine[2..3]` the measured load and `[4..5]` the reserve, each with
  * the pick on, `[6..7]` the pick's add, `[8..9]` the line (the Part budget: the price booked, 0, the pick's price, the
