@@ -18,7 +18,8 @@ Package `4228d174` (current code), base `6627789e`, beside the developer's nine 
 - The fault of the earlier builds: PLAY took the arrangement back to the first row, and that Part change faded the new note's echo. Fixed by ignoring a Part change in the first half second after PLAY. The emulator never showed the fault.
 - With different effects on T8 in the two Parts the level fell by 31 dB at the change, with a click, without Defrost as well.
 - Suspected, not proven: a Defrost removed or replaced during a hold (up to 20 s after STOP) leaves FB low until the knob is moved.
-- Not tested on the unit with this build: LOCK, a trig on step 1, other tempos. Not judged by ear yet.
+- Not tested on the unit with this build: LOCK, a trig on step 1, other tempos.
+- The developer, listening to the last passes: "вроде все хорошо" (all seems fine), the length of the fade stays.
 - Emulator, same package: a muted row change fades, and a restart after a double STOP keeps the first row's echo.
 
 ## 0.2.0-experimental: earlier builds in the emulator
