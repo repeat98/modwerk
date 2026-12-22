@@ -4,7 +4,7 @@
   "modules": [
     {
       "id": "miniverb",
-      "version": "0.2.3-experimental",
+      "version": "0.3.0-experimental",
       "addedAt": "2026-10-01T06:53:41Z"
     },
     {
@@ -14,7 +14,7 @@
     },
     {
       "id": "euclid",
-      "version": "0.1.6-experimental",
+      "version": "0.1.7-experimental",
       "addedAt": "2026-10-01T06:53:41Z"
     },
     {

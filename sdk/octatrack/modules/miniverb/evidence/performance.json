@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "module": "miniverb",
+  "version": "0.3.0-experimental",
+  "sourceSha256": "c0a0e78db37bf34ea5569f06786c14ae7cba1512292bbcc97e9bb8ab97d36319",
+  "kind": "dsp",
+  "cycles": {
+    "unit": "instructions/sample",
+    "static": 397,
+    "measured": 358.125,
+    "instancesPerCore": 4,
+    "method": "cycle_count.py measures 397 program words in the sample loop. benchmark.py runs 4,096 blocks of 16 frames at each split from 0 to 15 with one instance per core and the null stub peak subtracted. Both cores peak at 358.125 executed instructions/sample at TONE 0 with split 1. Four instances per core were stressed in dsp_host. Hardware capacity and chip timing are unverified."
+  },
+  "stock": {
+    "comparator": "SPRING REV",
+    "comparatorWorst": 314,
+    "dearestWorst": 330.94,
+    "baseline": "benchmark.py on OS 1.40C, matched inputs and splits, all SPRING types, both cores. DJ EQ 330.94 is the shared benchmark_stock_dsp.py maximum for this same stock image, as recorded by Resonator.",
+    "stockSha256": "164f31224bf61181e3f50e7dec40df9afcae5b16dbf6e4c0d0cc5e986af0a84e",
+    "justification": "Mini Verb runs four delay branches, eight in-loop diffusers, modulation and stereo tone shaping at full sample rate. Its worst measured instruction count is 1.14 times SPRING REV and below the previous Mini Verb maximum of 362.75."
+  },
+  "stress": {
+    "instancesPerCore": 4,
+    "tracks": 8,
+    "lfosPerTrack": 3,
+    "lockedSlots": 12,
+    "seconds": 2,
+    "guard": true,
+    "dirty": true,
+    "clobbers": 0,
+    "hangs": 0,
+    "method": "verify.py renders eight independent tone and transient inputs in dsp_host with splits 1/3/7/15 on each core, -dirty 56300, -guard 15870 and -guard-shared. For 5,513 blocks, each track receives a 12-slot parameter frame every block, with ramps and endpoint jumps on all seven controls and separate ramps on five spare fields. This models lock and LFO load at the DSP input. Firmware LFOs, locks and the sequencer remain untested. All eight guards passed, with no clipping. A second 82,688-block render moves the seven active controls for 30 seconds."
+  }
+}
