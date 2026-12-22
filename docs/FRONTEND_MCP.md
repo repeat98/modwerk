@@ -329,8 +329,10 @@ Model:Cycles; the Rytm's `cpu` is the audio block's share of its period, its
 `playing` the looks the sequencer played. `device_review` and `device_verify`
 check a package as on the Model:Cycles. Install a build to make changes persist.
 See [LINK.md](../sdk/machines/analog-rytm-mkii/LINK.md#loading-modules).
-A base without the loader refuses review. An earlier build ran the original
-loader checks on a unit on 25 November 2026
+A base from before the loader, or a release base of 1 December 2026 (1d8190fa,
+b83aed26, 6230ee6a, then 8b2663e1, dacd67fe, b37be733 and 442ca20c, b94a5ce2,
+7e4ca6c9, which left it out), refuses review (`hello was not confirmed`). An
+earlier build ran the original loader checks on a unit on 25 November 2026
 ([record](verification/2026-11-25-rytm-runtime-loader.md)). Tests run against a fake unit (`scripts/rytm-device.test.mjs`). On a unit (Nathaniel Pavel's MKII, 25
 November 2026): on SR01 (a development base with the link change, RAM-booted) `device_status` gave the set identity
 and named SR01's `.syx` in `--elektron-images`, `device_load` 58.5 %, `device_log` START and BASE, and

@@ -1,29 +1,28 @@
 {
   "schema": 1,
   "module": "miniverb",
-  "version": "0.3.0-experimental",
-  "sourceSha256": "c0a0e78db37bf34ea5569f06786c14ae7cba1512292bbcc97e9bb8ab97d36319",
+  "version": "0.3.1-experimental",
+  "sourceSha256": "deaaf2f1526e732279c54086e084c4604bef8a524c20b86231886e11ef50ebc0",
   "scanRevision": "cc7cffc1a675a763c5b8d6fbe1659f2b322cc540",
   "model": "DSP56300FM Table A-1 cycles and the A.2 and 3.5 stalls on one steady block of each --sweep setting; a model, not a measurement",
   "dearest": {
     "setting": "MIX/min",
     "settings": 6,
-    "instructions": 358.06,
-    "cycles": 622.75,
-    "stalls": 92.31,
+    "instructions": 244.13,
+    "cycles": 325.88,
+    "stalls": 54.88,
     "stallsByKind": {
-      "agu": 22,
-      "agu-lua": 2,
-      "arith": 67.19,
-      "arith-tcc": 1.06,
+      "agu": 1.88,
+      "arith": 49.88,
+      "arith-tcc": 3.06,
       "transfer": 0.06
     }
   },
   "defaults": {
     "setting": "MIX/def",
-    "instructions": 326.19,
-    "cycles": 565.13,
-    "stalls": 84.38
+    "instructions": 212.81,
+    "cycles": 284.56,
+    "stalls": 47.94
   },
   "stock": {
     "comparator": "SPRING REV",

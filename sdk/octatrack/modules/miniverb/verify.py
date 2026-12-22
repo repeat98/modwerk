@@ -81,12 +81,20 @@ def assembled(name, path):
 old = assembled('baseline', baseline_asm)
 new = assembled('candidate', folder / 'miniverb.asm')
 released = assembled('released', folder / 'upstream/miniverb-0.2.3.asm')
+v030 = assembled('v030', folder / 'upstream/miniverb-0.3.0.asm')
 published_asm = folder / 'upstream/miniverb-0.2.2.asm'
 pub = assembled('published', published_asm)
 import cycle_count  # noqa: E402
 for name, path in (('baseline', baseline_asm), ('published', published_asm), ('candidate', folder / 'miniverb.asm')):
     cycle_count._ASM['miniverb'] = path
     static = cycle_count.measure('miniverb')
+    if name == 'candidate':
+        # From 0.3.1 every stage is its own `do n7` loop and they run one after another, where cycle_count takes such
+        # loops for exclusive modes and reports the dearest alone. Add them up, with the dearer (tone) output path.
+        neutral = {'mb_l18z', 'mb_l19z'}
+        assert neutral < {label for label, _, _ in static['modes']}
+        static['cycles'] = static['words'] = sum(c for label, _, c in static['modes'] if label not in neutral)
+        static['loop_end'] = 'mb_l01z..mb_l17z'
     gate(name + ': static cycle marker preserves code', cycle_count.verify('miniverb', static))
     report[name + 'Static'] = {k: v for k, v in static.items() if k in ('words', 'cycles', 'total_words', 'loop_end')}
 
@@ -161,6 +169,10 @@ gate('all twelve slots moving on eight dirty instances',
      len(re.findall(r'\b0 stray write regions, 0 CLOBBERING', (output / 'miniverb_locks.log').read_text())) == 8
      and row['clipped_samples'] == 0, blocks=row['blocks'], peak=max(c['peak_block'] for c in row['cores']))
 
+_, packed_030 = bench.run(candidate, v030, 'locks_previous', blocks, split=splits,
+                      inputs=[bench.source(blocks, k) for k in range(8)], extra=[*streams, '-dirty', '56300'])
+gate('all twelve slots moving, MIX and SEND: bit-identical to published 0.3.0', packed == packed_030, instances=len(packed))
+
 if args.send_only:
     sys.exit(0)
 
@@ -173,6 +185,9 @@ for tag, kw in cases:
     _, x = bench.run(mix_only, new, 'ident_new_' + tag, 2048, automate=True, inputs=ins, **kw)
     _, y = bench.run(mix_only, released, 'ident_pub_' + tag, 2048, automate=True, inputs=ins, **kw)
     gate(f'moving controls, {tag}: bit-identical to published 0.2.3', x == y, instances=len(x))
+    _, x = bench.run(candidate, new, 'ident_send_new_' + tag, 2048, automate=True, inputs=ins, **kw)
+    _, y = bench.run(candidate, v030, 'ident_send_pub_' + tag, 2048, automate=True, inputs=ins, **kw)
+    gate(f'moving controls and MIX/SEND, {tag}: bit-identical to published 0.3.0', x == y, instances=len(x))
 hot = bench.raw(output / 'ident_hot.raw', [round(.9 * 8388607 * math.sin(2 * math.pi * 733 * n / 44100)) for n in range(4096 * 16)])
 for tone in (0, 64, 127):
     p = knobs(tone, 32)
@@ -207,26 +222,23 @@ for tone in (0, 64, 127):
 
 # Measure wet audio before the mixer. Using a full-wet render of the old
 # mixer as the oracle hides its clipped wet-minus-dry difference and confounds
-# that with output clipping. The reference removes only the two mix bodies;
+# that with output clipping. The reference removes only the four mix bodies;
 # their final stores bound the measured wet output. Judge only samples where
 # that wet store did not limit, with the known dry input still within range.
-mix_body = '''        asr     #$3,a,a
-        move    a,x1
-        asl     #$3,a,a
-        move    x:(r7+$3e),y1
-        move    x:(r0),b
-        sub     b,a
+mix_body = '''        asr     #$3,a,b
+        sub     x0,a
+        tfr     x0,b        b,x1
         asr     #$3,a,a
+        move    x:(r3)-,y1
         move    a,x0
-        mpy     x0,y1,a
-        move    x:(r7+$36),y1
+        mpy     x0,y1,a     x:(r3)+n3,y1
         mac     -y1,x1,a
         asl     #$3,a,a
         add     b,a
-        move    a,x:(r0)+'''
+        move    a,x:(r0)+n0'''
 source = (folder / 'miniverb.asm').read_text()
-assert source.count(mix_body) == 2
-reference_source = source.replace(mix_body, '        nop\n' * 8 + '        move    a,x:(r0)+')
+assert source.count(mix_body) == 4  # left and right, on the tone and the neutral path
+reference_source = source.replace(mix_body, '        nop\n' * 8 + '        move    a,x:(r0)+n0')
 reference_path = output / 'raw-wet-only.asm'
 reference_path.write_text(reference_source)
 report['rawWetMeasurementSourceSha256'] = hashlib.sha256(reference_source.encode()).hexdigest()
@@ -306,15 +318,23 @@ gate('interleaved cores preserve all eight outputs', skew == together)
 _, quiet = bench.run(candidate, new, 'dirty_silent', 1024, automate=True, mask=0,
                     extra=['-dirty', '56300', '-guard', '15870', '-guard-shared'])
 gate('dirty delay buffers: all eight silent after init', not any(v for channel in quiet for v in channel))
-# Explicitly dirty all scalars, including both new tone histories.
-dirty = []
-for c, mem in enumerate(new):
-    blob = mem.read_bytes(); body = blob[:-9]
-    for k in range(4):
-        body += struct.pack('<BII', 1, 0x6200 + k * 0x300, 0x100) + struct.pack('<I', 0x5a5a5a) * 0x100
-    p = output / f'dirty_scalar_{c}.mem'; p.write_bytes(body + blob[-9:]); dirty.append(p)
-_, a = bench.run(candidate, dirty, 'dirty_scalars', 1024, automate=True, mask=0)
+# Explicitly dirty the whole r7 block, including both tone histories and the per-sample records 0.3.1 keeps at
+# +$40..$7f, which INIT leaves as they are. Silence stays silent, and a played render is the same from two different fills:
+# nothing is read before it is written.
+def dirtied(seed):
+    paths = []
+    for c, mem in enumerate(new):
+        blob = mem.read_bytes(); body = blob[:-9]
+        for k in range(4):
+            body += struct.pack('<BII', 1, 0x6200 + k * 0x300, 0x100) + struct.pack('<I', seed) * 0x100
+        p = output / f'dirty_scalar_{seed:x}_{c}.mem'; p.write_bytes(body + blob[-9:]); paths.append(p)
+    return paths
+_, a = bench.run(candidate, dirtied(0x5a5a5a), 'dirty_scalars', 1024, automate=True, mask=0)
 gate('dirty scalar blocks: Tone states clear on every init', not any(v for channel in a for v in channel))
+for seed, fill in ((0x5a5a5a, 56300), (0xa5a5a5, 4711)):
+    _, a = bench.run(candidate, dirtied(seed), f'seed_{seed:x}', 2048, automate=True, split=splits,
+                     inputs=[bench.source(2048, k) for k in range(8)], extra=['-dirty', str(fill)])
+    gate(f'state filled with {seed:#x} and buffers with seed {fill}: all eight outputs unchanged', a == together)
 
 # Budget compares the exact current baseline on the same workload. Its
 # numbers are executed instructions, never fabricated chip cycle counts.
