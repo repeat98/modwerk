@@ -35,9 +35,16 @@ export const BASE_HISTORY: Record<BaseMachineId, [BaseRelease, ...BaseRelease[]]
   ],
   octatrack: [
     {
-      version: '0.8.11', title: 'What to do when USB Audio fills the CPU', note: '2026-12-21-octatrack-cpu-full',
+      version: '0.8.11', title: 'PLAY waits for your modules, and heavy projects recover from a late frame', note: '2026-12-22-play-before-modules-load',
       changes: [
-        { area: 'CPU FULL', detail: 'If a machine or effect would fit without the USB Audio stream, the message now tells you how to make room. The CPU limits stay the same.' },
+        { area: 'Startup', detail: 'If you press PLAY right after switching on, the pattern no longer plays without its modules. When MODULES LOADED shows, press PLAY again.' },
+        { area: 'Audio', detail: 'On a heavy project, one very long audio frame could make every following frame late. The base now gives up one frame and is back on time.', note: '2026-12-22-octatrack-late-entry-chain' },
+        { area: 'Modules', detail: 'Analog BD, Sidechain Compressor and Output Matrix can be removed or replaced at once, even after a long session.', note: '2026-12-22-octatrack-module-removal' },
+        { area: 'Arranger', detail: 'Adding a row to a full arrangement no longer overwrites the next one.', note: '2026-12-22-octatrack-parts' },
+        { area: 'Parts', detail: 'Pasting a track, a Part or an SRC page first checks that its machines and effects fit. If they don’t, your Part stays as it was.', note: '2026-12-22-octatrack-parts' },
+        { area: 'Kits', detail: 'Kits keeps its memory after switching on with a project that fills most of the sample memory. Restart once after updating the base.', note: '2026-12-22-kits-memory-at-power-up' },
+        { area: 'Mini Verb', detail: 'Mini Verb 0.3.0 and 0.3.1 fit on as many tracks beside Sidechain Compressor as 0.2.3 did.', note: '2026-12-22-miniverb-beside-sidechain' },
+        { area: 'CPU FULL', detail: 'If a machine or effect would fit without the USB Audio stream, the message now tells you how to make room. The CPU limits stay the same.', note: '2026-12-21-octatrack-cpu-full' },
       ],
     },
     {
