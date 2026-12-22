@@ -100,7 +100,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Host test passes. Timed tests on one MKII on a development base, with no other module; see TESTING.md for what is not tested.",
+    "summary": "Host test passes. Timed tests on one MKII on development bases, alone and beside 16 other modules; the assignments survived a power cycle. See TESTING.md for the builds and what is not tested.",
     "hardwareStatus": "untested",
     "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
     "gates": [
