@@ -614,6 +614,22 @@ twin, scripted pass, 90 s soak, cost at rest 0 points of the frame interrupt, pu
 | A setlist edited and ended, its songs from the open book's 7 or 8 | the backup must take the edit too | code: the edit is also written to arrNN.sl | not run on its own |
 | The stock OS with no Songbook at all | the owner's exact case | not run | the project load restores the slots before a save, as with 0.1.0 |
 
+## Faster book switches again (0.2.6), package `c698e068`
+
+Emulator only (ot_emu, adapted, MKI panel, `--dsp --dsp-rt`), 23 December 2026, on a local combined base 0.8.11
+(60fa89cf) and a copy of the developer's card: ten other modules, a project with eight named arrangements in book 1.
+Not hardware evidence. Not tested on a unit with this base: the switch by hand, the test procedure, the CPU price.
+
+- `try` over the kept 0.2.5 accepted at the first attempt; the restored set after a restart ran 0.2.6; `uninstall`
+  accepted. MISSING MODULES stayed empty throughout.
+- Executed ColdFire instructions of one switch: the first 1 to 2 after switching on 16.5 to 17.0 million (0.2.5: 20.6),
+  the next 1 to 2 5.7 million (0.2.5: 14.3), the others 4.2 to 5.8 million (0.2.5: 5.6 to 6.0). File opens: 42, then 9 on every
+  switch (0.2.5: 82, 41 and 9).
+- After the same six switches 0.2.5 and 0.2.6 left the same project files on the card.
+- Two runs of 10 cycles of PLAY, a switch while playing (STOP TO CHANGE BOOK), STOP twice, a switch: no hang, the
+  arranger menu answered.
+- The five captures retaken: identical to 0.2.5's.
+
 ## Two guards for book 1 (0.2.5, 20 December 2026), package `35ea319a`
 
 What changed, after the developer lost book 1 on their MKII (20 December 2026): a start with no set ran while book 2 was

@@ -1,14 +1,14 @@
 {
  "schemaVersion": 1,
- "captured": "2026-12-21",
+ "captured": "2026-12-23",
  "moduleId": "songbook",
- "moduleVersion": "0.2.5-experimental",
- "packageSha256": "35ea319ae3984651b5f03fc1c288dce8ef11b59e4c38103950922527006ff433",
- "sourceRevision": "5c7fd72b0",
+ "moduleVersion": "0.2.6-experimental",
+ "packageSha256": "c698e06874856954cb426d10b2288d77588836fcdd2946bbc7d1b0aa73f0db97",
+ "sourceRevision": "fd62b3a02",
  "firmware": "1.40C",
- "imageSha256": "24fcf9165af1a87bd725553d6327ae938333190bdfa00ce6e705ad408108863e",
+ "imageSha256": "203d82826115f6e4b8835bababf96e3e145c7be99cd12c635b1ee4570e5c6130",
  "emulatorSha256": "5d4323b7b29c20d9b1d6251df39a668923bf17788eacb1f60ac9b61c7f43d29c",
- "setup": "Headless ot_emu (octabam f7d72906, the adapted emulator), MKI panel, --dsp --dsp-rt, stopped transport (running for the setlist window); the Modwerk beta base 0.7.13 built from the developer's own 1.40C with the package installed over the emulated USB; a project created on an empty Set, arranger mode on, arrangements 1 and 2 of book 1 given two rows each, arrangements 1-3 named SONG ALPHA, BRAVO and CHARLIE through the emulator's memory poke; the LCD as the panel link carries it (module_draw included), 128x64 at integer scale 6.",
+ "setup": "Headless ot_emu (octabam f7d72906, the adapted emulator), MKI panel, --dsp --dsp-rt, stopped transport (running for the setlist window); a local combined Modwerk base 0.8.11 (60fa89cf) built from the developer's own 1.40C with the package installed over the emulated USB; a project created on an empty Set, arranger mode on, arrangements 1 and 2 of book 1 given two rows each, arrangements 1-3 named SONG ALPHA, BRAVO and CHARLIE through the emulator's memory poke; the LCD as the panel link carries it (module_draw included), 128x64 at integer scale 6.",
  "palette": {
   "on": [
    240,

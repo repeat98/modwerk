@@ -85,11 +85,11 @@
     },
     "processing": {
       "label": "ColdFire worst event",
-      "display": "13784150 cycles/event",
+      "display": "17037947 cycles/event",
       "value": null,
       "unit": "see display",
       "method": "emulator",
-      "conditions": "perf:audit record (evidence/performance.json): the dearest event, a book switch from book 1 to 2 while stopped, 13,784,150 executed ColdFire instructions under ot_emu (package 35ea319a), of a 26,600,000 budget (100 ms at 266 MHz); back to book 1, 9,005,691. Since 0.2.4 it runs in stock's arrangements-only card job (job 15) on the card task, never in the audio frame: a switch writes only the arrangements, not the project file or the bank (before 0.2.4 it ran in SYNC TO CARD's job). About 0.2 s on the developer's MKII. At rest the unit's frame interrupt rose 0.1 % (evidence/cpu-price.json).",
+      "conditions": "perf:audit record (evidence/performance.json): the dearest event, the first book switch after switching on, from book 1 to 2 while stopped, 17,037,947 executed ColdFire instructions under ot_emu (package c698e068, a copy of a real project with eight named arrangements), of a 26,600,000 budget (100 ms at 266 MHz); every later switch 4.2 to 5.8 million. Since 0.2.4 it runs in stock's arrangements-only card job (job 15) on the card task, never in the audio frame: a switch writes only the arrangements, not the project file or the bank (before 0.2.4 it ran in SYNC TO CARD's job). About 0.2 s on the developer's MKII with 0.2.4; 0.2.6 was not timed on a unit. At rest the unit's frame interrupt rose 0.1 % (evidence/cpu-price.json).",
       "source": "evidence/performance.json"
     },
     "impact": {
@@ -242,9 +242,9 @@
         "page": "ARR > BOOKS",
         "shows": "location",
         "firmware": "1.40C",
-        "moduleVersion": "0.2.5-experimental",
-        "imageSha256": "24fcf9165af1a87bd725553d6327ae938333190bdfa00ce6e705ad408108863e",
-        "setup": "Headless ot_emu; MKI panel; stopped transport; Modwerk beta base 0.7.13 with the package over the emulated USB; 128x64 LCD as the panel link carries it, integer scale 6."
+        "moduleVersion": "0.2.6-experimental",
+        "imageSha256": "203d82826115f6e4b8835bababf96e3e145c7be99cd12c635b1ee4570e5c6130",
+        "setup": "Headless ot_emu; MKI panel; stopped transport; a local combined Modwerk base 0.8.11 (60fa89cf) with the package over the emulated USB; 128x64 LCD as the panel link carries it, integer scale 6."
       }
     },
     {
@@ -259,9 +259,9 @@
         "page": "ARR > BOOKS",
         "shows": "controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.2.5-experimental",
-        "imageSha256": "24fcf9165af1a87bd725553d6327ae938333190bdfa00ce6e705ad408108863e",
-        "setup": "Headless ot_emu; MKI panel; stopped transport; Modwerk beta base 0.7.13 with the package over the emulated USB; 128x64 LCD as the panel link carries it, integer scale 6."
+        "moduleVersion": "0.2.6-experimental",
+        "imageSha256": "203d82826115f6e4b8835bababf96e3e145c7be99cd12c635b1ee4570e5c6130",
+        "setup": "Headless ot_emu; MKI panel; stopped transport; a local combined Modwerk base 0.8.11 (60fa89cf) with the package over the emulated USB; 128x64 LCD as the panel link carries it, integer scale 6."
       }
     },
     {
@@ -276,9 +276,9 @@
         "page": "SETLSTS",
         "shows": "location-and-controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.2.5-experimental",
-        "imageSha256": "24fcf9165af1a87bd725553d6327ae938333190bdfa00ce6e705ad408108863e",
-        "setup": "Headless ot_emu; MKI panel; stopped transport; Modwerk beta base 0.7.13 with the package over the emulated USB; 128x64 LCD as the panel link carries it, integer scale 6."
+        "moduleVersion": "0.2.6-experimental",
+        "imageSha256": "203d82826115f6e4b8835bababf96e3e145c7be99cd12c635b1ee4570e5c6130",
+        "setup": "Headless ot_emu; MKI panel; stopped transport; a local combined Modwerk base 0.8.11 (60fa89cf) with the package over the emulated USB; 128x64 LCD as the panel link carries it, integer scale 6."
       }
     },
     {
@@ -293,9 +293,9 @@
         "page": "MAIN",
         "shows": "controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.2.5-experimental",
-        "imageSha256": "24fcf9165af1a87bd725553d6327ae938333190bdfa00ce6e705ad408108863e",
-        "setup": "Headless ot_emu; MKI panel; stopped transport; Modwerk beta base 0.7.13 with the package over the emulated USB; 128x64 LCD as the panel link carries it, integer scale 6."
+        "moduleVersion": "0.2.6-experimental",
+        "imageSha256": "203d82826115f6e4b8835bababf96e3e145c7be99cd12c635b1ee4570e5c6130",
+        "setup": "Headless ot_emu; MKI panel; stopped transport; a local combined Modwerk base 0.8.11 (60fa89cf) with the package over the emulated USB; 128x64 LCD as the panel link carries it, integer scale 6."
       }
     },
     {
@@ -310,9 +310,9 @@
         "page": "MAIN",
         "shows": "controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.2.5-experimental",
-        "imageSha256": "24fcf9165af1a87bd725553d6327ae938333190bdfa00ce6e705ad408108863e",
-        "setup": "Headless ot_emu; MKI panel; transport running; Modwerk beta base 0.7.13 with the package over the emulated USB; 128x64 LCD as the panel link carries it, integer scale 6."
+        "moduleVersion": "0.2.6-experimental",
+        "imageSha256": "203d82826115f6e4b8835bababf96e3e145c7be99cd12c635b1ee4570e5c6130",
+        "setup": "Headless ot_emu; MKI panel; transport running; a local combined Modwerk base 0.8.11 (60fa89cf) with the package over the emulated USB; 128x64 LCD as the panel link carries it, integer scale 6."
       }
     }
   ],

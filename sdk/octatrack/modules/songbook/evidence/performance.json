@@ -1,21 +1,21 @@
 {
   "schema": 1,
   "module": "songbook",
-  "version": "0.2.5-experimental",
-  "sourceSha256": "1d794397b957a77bf43172f9d61c37b2aaa69f537247170c855ea11ddec02d54",
+  "version": "0.2.6-experimental",
+  "sourceSha256": "917f9c44e7826828d63ac3404cd1dd71d03726606ce62c7f3c9334a75e49e59f",
   "kind": "coldfire",
   "trigger": "key",
   "cycles": {
     "unit": "cycles/event",
     "static": null,
-    "measured": 13784150,
+    "measured": 17037947,
     "budget": 26600000,
-    "method": "Measured under ot_emu (the adapted emulator, MKI panel, development twin 46c30886 of base 0.8.2, package 35ea319a over the emulated USB; emulator, not hardware), executed ColdFire instructions, not chip cycles: the PC watch on stock's arrangement writer's entry (0x400915ac, the module's jmp) and its return into stock's job 15 (0x40085a52; 0x40091a76 under SYNC TO CARD before 0.2.4) during the dearest press, RIGHT in ARR > BOOKS from book 1 to 2 (stock saves arr01-08, the module writes book 1's backup, reads book 2's 8 files and fingerprints the slots, each slot also on its own since 0.2.3 so an unchanged one is not written again): 13,784,150 (0.2.4: 13,782,211; 0.2.5 adds the check that book 1 was not overwritten while the module was away, a read of the 8 backup names on leaving book 1), interrupts and other tasks in the window included; book 2 to 1: 9,005,691 (0.2.4: 8,957,272). 0.2.0's setlists add no card work of their own beyond this path, and their per-tick follow-up runs on the UI task (cost at rest 0 on the unit, evidence/cpu-price.json). The switch runs inside stock's arrangements-only card job 15 on the card task (SYNC TO CARD's job before 0.2.4), outside the audio frame; the module refuses it while playing."
+    "method": "Measured under ot_emu (the adapted emulator, MKI panel, --dsp --dsp-rt, a local combined base 0.8.11 60fa89cf, package c698e068 over the emulated USB beside ten other modules; emulator, not hardware) on a copy of a real project with eight named arrangements in book 1, executed ColdFire instructions, not chip cycles: the PC watch on stock's arrangement writer's entry (0x400915ac, the module's jmp) and its return into stock's job 15 (0x40085a52) during RIGHT and LEFT in ARR > BOOKS, interrupts and other tasks in the window included. The dearest press is the first RIGHT from book 1 to 2 after switching on, when the module knows none of the slots yet: 16,958,246 and 17,037,947 (42 file opens). Every later switch: 4,210,112 to 5,827,623 (9 opens). 0.2.5 on the same card and base: 20.59 million for the first, 14.30 million for the next 1 to 2 (41 opens), 5.6 to 6.0 million for the others. The figures up to 0.2.5 (13,784,150) came from an almost empty project and do not compare with these. 0.2.0's setlists add no card work of their own beyond this path, and their per-tick follow-up runs on the UI task. The switch runs inside stock's arrangements-only card job 15 on the card task, outside the audio frame; the module refuses it while playing."
   },
   "stress": {
     "events": 20,
     "playing": true,
     "hangs": 0,
-    "method": "ot_emu, the same twin and package, 14 December 2026 (package 603a2f3e): 20 cycles of PLAY, RIGHT or LEFT in ARR > BOOKS while playing (refused: STOP TO CHANGE BOOK), STOP twice, then the book switch, alternately RIGHT and LEFT, stopped. The writer ran twice per cycle (the switch and a write of stock's own), 40 times in all; ColdFire instructions kept advancing to the end and the arranger menu answered NO, no hang. "
+    "method": "ot_emu, the same base, package and project, 23 December 2026: two runs of 10 cycles of PLAY, RIGHT or LEFT in ARR > BOOKS while playing (refused: STOP TO CHANGE BOOK), STOP twice, then the book switch, alternately RIGHT and LEFT, stopped. The writer ran once per cycle, 20 times in all; ColdFire instructions kept advancing to the end, the arranger menu answered NO and no module was missing, no hang."
   }
 }
