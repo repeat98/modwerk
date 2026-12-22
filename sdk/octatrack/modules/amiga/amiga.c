@@ -452,7 +452,7 @@ static void view_close(uintptr_t fp, const View *w)
     U8(fp + 26u) = w->led; U8(fp + 27u) = w->srr; U8(fp + 28u) = w->str; U8(fp + 29u) = w->bits;
 }
 
-#ifdef AMIGA_HYBRID_BENCH
+#ifdef AMIGA_HYBRID_DSP
 #include "hybrid/sender.h"
 #endif
 
@@ -481,7 +481,7 @@ int amiga_start(unsigned track, unsigned sample, unsigned flags)
         }
     }
     amiga_note(v, window);
-#ifdef AMIGA_HYBRID_BENCH
+#ifdef AMIGA_HYBRID_DSP
     reset_pending[track] = 1;
 #endif
     v->slice = slice; v->strt = w.strt;
@@ -490,7 +490,7 @@ int amiga_start(unsigned track, unsigned sample, unsigned flags)
     return result;
 }
 
-#ifdef AMIGA_HYBRID_BENCH
+#ifdef AMIGA_HYBRID_DSP
 /* Both renderers restart through FLEX, including slice and reverse handling. */
 static __attribute__((noinline)) void restart(unsigned track, uintptr_t fp, AmigaVoice *v, uintptr_t voice, int32_t at, int back)
 {
@@ -565,7 +565,7 @@ int amiga_render(unsigned track, unsigned ping, unsigned start, unsigned end)
     return result;
 }
 
-#endif /* AMIGA_HYBRID_BENCH */
+#endif /* AMIGA_HYBRID_DSP */
 
 /* SRC E and F, SRC SETUP C to F, and the words their values show as. SRC D stays stock's own RATE. */
 static void number(char *out, unsigned n)
@@ -707,6 +707,10 @@ const struct modwerk_machine_setup amiga_machine = {.machine = {
         MODWERK_MACHINE_SETUP_ALL | MODWERK_MACHINE_SETUP_PAGE,
     .defaults = defaults, .admit_track = amiga_admit, .assign = amiga_assign, .chooser_type = amiga_chooser,
     .track_page = amiga_page, .ui_tick = amiga_ui_tick, .pool_open = amiga_pool_open, .pool_left = amiga_pool_left,
+#ifdef AMIGA_HYBRID_DSP
+    /* The package carries the DSP price. FLEX retains its normal CPU charge. */
+    .source_kind = 1,
+#endif
     .render = amiga_render,
 }, .page = amiga_setup_page};
 const struct modwerk_machine_start amiga_machine_start = {

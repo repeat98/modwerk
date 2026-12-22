@@ -22125,8 +22125,8 @@
         "uiClaims": [],
         "limitations": [
           "USB only: it loads on the Modwerk base over USB (it needs the base's machine list and START dispatch) and has no card build.",
-          "Experimental: played and measured on one MKII on a development base; TESTING.md lists what was not tried.",
-          "Measured on an MKII: one Amiga track beside seven FLEX tracks added 5.5 points to the frame interrupt at the defaults and up to 13.8 with PTCH +12, SRR and LED (0.1.0); this version is 2 to 3 points dearer. The base's CPU budget takes three Amiga tracks a Part and refuses a fourth with CPU FULL; three at the defaults beside four busy tracks already ran the frame late. Other installed modules leave less room: beside fifteen of them and three sounding FLEX tracks, one Amiga track took 12.6 to 16 points.",
+          "The hybrid version needs its paired RAM development base. Only earlier versions have been measured on an MKII.",
+          "Measured on an MKII: one Amiga track beside seven FLEX tracks added 5.5 points to the frame interrupt at the defaults and up to 13.8 with PTCH +12, SRR and LED (0.1.0); the earlier 0.3.0 build was 2 to 3 points dearer. The base's CPU budget takes three Amiga tracks a Part and refuses a fourth with CPU FULL; three at the defaults beside four busy tracks already ran the frame late. Other installed modules leave less room: beside fifteen of them and three sounding FLEX tracks, one Amiga track took 12.6 to 16 points.",
           "With a USB recording running as well, one Amiga track (0.1.0-experimental) at PTCH +12 with SRR and LED on beside seven FLEX tracks froze the unit until a power cycle.",
           "No stock RTRG or RTIM on an Amiga track: SPD and GRN take their knobs.",
           "Stock's own time-stretch (TSTR) is off on an Amiga track, and SETUP's LEN switch is LED: the track always uses stock's default length setting, LEN OFF.",
@@ -22147,11 +22147,11 @@
         "recorded": "2026-12-22",
         "storage": {
           "label": "Module image and memory",
-          "display": "15,726 code and data bytes, 2,128 BSS bytes in the controller test image",
-          "value": 17854,
+          "display": "15,604 code and data bytes, 3,632 BSS bytes in the hybrid controller",
+          "value": 19236,
           "unit": "bytes",
           "method": "static",
-          "conditions": "ColdFire ELF measured with m68k-elf-size. The separate DSP test program uses 722 P words. Package and final X allocation pending.",
+          "conditions": "The private package is 20,574 bytes. Each core uses 723 DSP P words and 320 X words.",
           "source": "hybrid/README.md"
         },
         "processing": {
@@ -22174,20 +22174,20 @@
           "dsp": {
             "level": "high",
             "basis": "source-estimate",
-            "rationale": "The source processor handles both channels before repitching. The busiest simulated block executed 8,660 DSP instructions on one track.",
+            "rationale": "The source processor handles both channels before repitching. The busiest simulated block executed 8,662 DSP instructions on one track.",
             "source": "hybrid/README.md"
           },
           "memory": {
             "level": "low",
             "basis": "source-estimate",
-            "rationale": "The test controller uses 17,854 bytes including BSS. Per-core DSP state, tables and program placement require an approved allocation.",
+            "rationale": "The controller uses 19,236 bytes including BSS. Each DSP uses 723 P words and 320 X words.",
             "source": "hybrid/README.md"
           }
         }
       },
       "tests": {
         "report": "TESTING.md",
-        "summary": "Development prototype. The host checks and the hybrid ColdFire and DSP interpreter comparison are documented in hybrid/README.md. No unit build or hardware result yet.",
+        "summary": "Development prototype. The host checks and the hybrid ColdFire and DSP interpreter comparison are documented in hybrid/README.md. The private RAM package has only run on the emulator.",
         "hardwareStatus": "untested",
         "evidenceRevision": "9b87b6ff25fa8f3c07147991c44bdd12c0929ab3",
         "gates": [
@@ -22224,26 +22224,26 @@
       "media": [
         {
           "path": "media/amiga-machine-list.png",
-          "captureType": "hardware",
-          "caption": "Double-tap a track key, move down to AMIGA and press YES.",
-          "alt": "Octatrack machine list, SELECT MACHINE TYPE: STATIC, FLEX, THRU, NEIGHBOR, PICKUP and AMIGA, with FLEX marked and the cursor on AMIGA.",
+          "captureType": "emulator",
+          "caption": "Hold FUNC and press SRC. Scroll past PICKUP to AMIGA, then press YES.",
+          "alt": "The T1 machine chooser highlights AMIGA below PICKUP. STATIC is the previous machine.",
           "credit": "repeat98; underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
           "otUi": {
-            "page": "Machine list (SELECT MACHINE TYPE)",
+            "page": "Machine list in SRC SETUP",
             "shows": "location",
             "firmware": "1.40C",
-            "moduleVersion": "0.3.0-experimental",
-            "imageSha256": "78202bad987758f29039ce444665e08b3ddc2298d707c5f6fc18e5c114762e2f",
-            "setup": "Captured over USB from the LCD of the owner's Octatrack MKII (OS 1.40C, development twin 1e66b504 of the Modwerk release base 27c9d36f, RAM-booted; imageSha256 is that twin's MAIN image) with the development session's png step on 14 November 2026, during a RAM trial of this version's release package acae3fef. 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited. Track 1 on FLEX, the cursor moved to AMIGA."
+            "moduleVersion": "0.3.2-experimental",
+            "imageSha256": "dbb23fcb8237dde61c684d984fa156cd8b8c79bbdbd2b763afc3d6128673e924",
+            "setup": "Headless ot_emu with the MKII panel, OS 1.40C, paired RAM base 092522ea06bdfd2c, Amiga package 194d3510e63540af. Stopped transport on T1, 2026-12-22. Native LCD framebuffer at 2x."
           }
         },
         {
           "path": "media/amiga-src.png",
-          "captureType": "hardware",
-          "caption": "Press SRC: PTCH sets the pitch and SPD the speed, so SPD 32 plays half speed at the same pitch.",
-          "alt": "Octatrack SRC page of an Amiga track: knobs PTCH, STRT, LEN, RATE, SPD and GRN, tempo 121.0, and the status line 8 BIT AMIGA.",
+          "captureType": "emulator",
+          "caption": "Press SRC. PTCH changes the pitch. Try SPD 32 to halve the speed at the same pitch.",
+          "alt": "The T1 AMIGA source page shows PTCH, STRT, LEN, RATE, SPD and GRN at a tempo of 120.0. The status line reads 8 BIT AMIGA.",
           "credit": "repeat98; underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
@@ -22251,16 +22251,16 @@
             "page": "SRC",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.3.0-experimental",
-            "imageSha256": "78202bad987758f29039ce444665e08b3ddc2298d707c5f6fc18e5c114762e2f",
-            "setup": "Captured over USB from the LCD of the owner's Octatrack MKII (OS 1.40C, development twin 1e66b504 of the Modwerk release base 27c9d36f, RAM-booted; imageSha256 is that twin's MAIN image) with the development session's png step on 14 November 2026, during a RAM trial of this version's release package acae3fef. 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited. Track 1 on Amiga with a Flex sample, at the defaults."
+            "moduleVersion": "0.3.2-experimental",
+            "imageSha256": "dbb23fcb8237dde61c684d984fa156cd8b8c79bbdbd2b763afc3d6128673e924",
+            "setup": "Headless ot_emu with the MKII panel, OS 1.40C, paired RAM base 092522ea06bdfd2c, Amiga package 194d3510e63540af. Stopped transport on T1, 2026-12-22. Native LCD framebuffer at 2x."
           }
         },
         {
           "path": "media/amiga-src-setup.png",
-          "captureType": "hardware",
-          "caption": "Hold FUNC and press SRC and try SRR about 20 with LED on for a grittier 8-bit sound.",
-          "alt": "Octatrack SRC SETUP page of an Amiga track: AMIGA marked in the machine list; LOOP AUTO, SLIC OFF, LED OFF, SRR 0, STR SYNC and the BITS knob.",
+          "captureType": "emulator",
+          "caption": "Hold FUNC and press SRC. Try SRR around 20 with LED on to soften the high end.",
+          "alt": "The AMIGA setup page shows LOOP AUTO, SLIC OFF, LED OFF, SRR 0, STR SYNC and BITS 8.",
           "credit": "repeat98; underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
@@ -22268,9 +22268,9 @@
             "page": "SRC SETUP",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.3.0-experimental",
-            "imageSha256": "78202bad987758f29039ce444665e08b3ddc2298d707c5f6fc18e5c114762e2f",
-            "setup": "Captured over USB from the LCD of the owner's Octatrack MKII (OS 1.40C, development twin 1e66b504 of the Modwerk release base 27c9d36f, RAM-booted; imageSha256 is that twin's MAIN image) with the development session's png step on 14 November 2026, during a RAM trial of this version's release package acae3fef. 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited. Track 1 on Amiga with a Flex sample, at the defaults: SRC SETUP."
+            "moduleVersion": "0.3.2-experimental",
+            "imageSha256": "dbb23fcb8237dde61c684d984fa156cd8b8c79bbdbd2b763afc3d6128673e924",
+            "setup": "Headless ot_emu with the MKII panel, OS 1.40C, paired RAM base 092522ea06bdfd2c, Amiga package 194d3510e63540af. Stopped transport on T1, 2026-12-22. Native LCD framebuffer at 2x."
           }
         }
       ]

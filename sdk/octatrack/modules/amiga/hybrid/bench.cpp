@@ -125,10 +125,17 @@ struct Cpu {
                 pos=c.back?(pos?pos-1:len-1):(pos+1)%len;
             }
             m.write32(voice+68,pos);m.write32(cur,a+16+n*8+c.extra);
+            if(occupied)m.write16(pack+4,0x3311);
+            if(oversized && m.read32(sp+16)==16)m.write32(cur,pack+308);
+            if(deny || occupied || oversized)for(u32 k=0;k<84;k++)raw[k]=m.read32(pack+4*k);
         }
         m68k_set_reg(cpu,M68K_REG_D0,1);
         m68k_set_reg(cpu,M68K_REG_PC,m.read32(sp));m68k_set_reg(cpu,M68K_REG_SP,sp+4);
     }
+    u32 ticket=0, grants=0, releases=0;
+    bool deny=false, oversized=false, occupied=false, badEnd=false;
+    u32 attempts=0;
+    std::array<u32,84> raw{};
     void call(u32 pc, u32 b, u32 d, u32 e,Packet& p) {
         auto cpu=m.getCpuState();
         m68k_set_reg(cpu,M68K_REG_SP,stk);m.write32(stk,ret);
@@ -136,6 +143,20 @@ struct Cpu {
         m68k_set_reg(cpu,M68K_REG_PC,pc);
         bool seen[2048]{};
         while(m.pc()!=ret) {
+            if(m.pc()==0x4702f000 || m.pc()==0x4702f100) {
+                u32 sp=m68k_get_reg(cpu,M68K_REG_SP);
+                if (m.pc()==0x4702f000) {
+                    ++attempts;
+                    check(!ticket && m.read32(sp+4)==render && m.read32(sp+8)==16,"wrong lease");
+                    if(!deny){ticket=m.read32(sp+12);++grants;}
+                } else {
+                    check(ticket && m.read32(sp+4)==ticket,"unmatched release");
+                    ++releases;ticket=0;
+                }
+                m68k_set_reg(cpu,M68K_REG_D0,!deny && !(badEnd && m.pc()==0x4702f100));
+                m68k_set_reg(cpu,M68K_REG_PC,m.read32(sp));m68k_set_reg(cpu,M68K_REG_SP,sp+4);
+                continue;
+            }
             if(m.pc()==0x40004008 || m.pc()==0x4000f450){model(m.pc());continue;}
             if(m.pc()<load || m.pc()>=load+sizeof(seen)*16 || ++p.cost>50000) {
                 fprintf(stderr,"unexpected PC %08x at %u\n",m.pc(),p.cost);
@@ -144,6 +165,31 @@ struct Cpu {
             auto ix=(m.pc()-load)/16;
             if(!seen[ix]) {++p.lineCount;seen[ix]=true;}
             check(m.step(),"ColdFire instruction failed");
+        }
+    }
+    void refusals() {
+        check(rejected!=0,"candidate missing refusal counter");
+        controls();
+        Packet p;
+        call(start,1,0,0,p);
+        for(unsigned mode=0;mode<5;mode++) {
+            attempts=grants=releases=0;
+            deny=mode==0; oversized=mode==1; occupied=mode==2; badEnd=mode==4;
+            m.write32(cur,pack);
+            for(unsigned k=0;k<84;k++)m.write32(pack+4*k,0xc0ffee);
+            call(render,c.alt,0,9,p);
+            check(!attempts,"early lease");
+            call(render,c.alt,9,16,p);
+            check(!ticket && grants==releases,"unbalanced refusal");
+            if(mode<3){
+                check(!grants && attempts==unsigned(deny),"unexpected lease");
+                check(m.read32(rejected)==mode+1,"missing refusal");
+                for(unsigned k=0;k<84;k++)check(raw[k]==m.read32(pack+4*k),"partial publication");
+            } else {
+                check(attempts==1 && releases==1 && (m.read16(pack+4)>>8)==0x4d,"retry failed");
+                if(!badEnd)check(m.read32(pack+308)>>24,"stale DSP state after refusal");
+                else check(m68k_get_reg(m.getCpuState(),M68K_REG_D0)==0xffffffff,"failed End not returned");
+            }
         }
     }
     std::vector<Packet> run(int frames) {
@@ -162,6 +208,7 @@ struct Cpu {
             if(frame==0 || (c.sweep && frame%83==0)) {
                 Packet s;frac=0;call(start,1,0,0,s);
             }
+            grants=releases=0;
             m.write32(cur,pack);
             for(u32 z=0;z<336;z+=4)m.write32(pack+z,0xabababab);
             u32 split=c.sweep?random32(seed)%17:9;
@@ -174,6 +221,7 @@ struct Cpu {
                 for(u32 j=0;j<2*p.count;j++)p.audio[j]=m.read32(before+16+4*j);
                 check(!rejected || !m.read32(rejected),"controller rejected a record");
                 p.offset=(before-pack)/4;
+                if(h)check(!ticket && grants==releases && grants<=1,"unbalanced frame");
                 if(h)for(u32 k=0;k<84;k++)p.record[k]=m.read32(pack+4*k);
                 for(u32 z=m.read32(cur)-c.extra;z<pack+304;z+=4)check(m.read32(z)==0xabababab,"write past PCM");
                 check(m.read16(lane)==0x4000+c.pitch*1280 && !m.read16(lane+2),"pitch or start changed");

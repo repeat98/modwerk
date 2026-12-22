@@ -16,7 +16,7 @@
     "moduleLongestUs": null,
     "stockIdlePercent": null,
     "moduleIdlePercent": null,
-    "method": "Pending a compatible source hook and a hardware comparison against 0.3.0-experimental. The modeled FLEX reader omits stock rendering costs."
+    "method": "Pending a hardware comparison against 0.3.0-experimental. The modeled FLEX reader omits stock rendering costs."
   },
   "stress": {
     "floodMessagesPerSecond": null,
@@ -25,6 +25,6 @@
     "stuckNotes": null,
     "hangs": null,
     "dropped": null,
-    "droppedExplanation": "No unit stress test for this prototype. The emulator checked frame records and source audio only."
+    "droppedExplanation": "No unit stress test for this prototype. The emulator checked frame records, source audio and USB package trials."
   }
 }

@@ -11,7 +11,7 @@ static __attribute__((noinline)) void shift_control(uintptr_t fp, const Controls
     U16(fp)=(uint16_t)(pitch<0x400?0x400:pitch>0x7c00?0x7c00:pitch);
 }
 static __attribute__((noinline)) void overlap(unsigned t,AmigaVoice *v,unsigned rest,
-        int32_t *pcm,unsigned n,volatile uint32_t *cmd) {
+        int32_t *pcm,unsigned n,uint32_t *cmd,UHalf *old) {
     if (v->jump || v->fade) {
         if (v->xlen) amiga_cross(v,pcm,n,&samples[t]);
         if (!rest) amiga_declick(v,pcm,n);
@@ -19,7 +19,7 @@ static __attribute__((noinline)) void overlap(unsigned t,AmigaVoice *v,unsigned 
     }
     unsigned step=v->xstep,phase=v->xk*step, count=v->xlen-v->xk;
     if (n<count) count=n;
-    pack_old(v,&samples[t],pcm,count);
+    pack_old(v,&samples[t],old,count);
     v->xk+=count;
     if (v->xk>=v->xlen) v->xlen=0;
     cmd[1]|=count;
@@ -27,8 +27,8 @@ static __attribute__((noinline)) void overlap(unsigned t,AmigaVoice *v,unsigned 
     if (!rest && n) {
         if (count==n) {
             unsigned q=(phase+(n-1)*step)>>16;
-            v->last[0]=mixed_last(pcm[2*n-2],q);
-            v->last[1]=mixed_last(pcm[2*n-1],q);
+            v->last[0]=mixed_last((pcm[2*n-2]&0xffff0000u)|old[2*n-2],q);
+            v->last[1]=mixed_last((pcm[2*n-1]&0xffff0000u)|old[2*n-1],q);
         } else {
             v->last[0]=pcm[2*n-2]; v->last[1]=pcm[2*n-1];
         }
@@ -40,7 +40,7 @@ static __attribute__((noinline)) void process(unsigned t,uintptr_t fp,uintptr_t 
     uintptr_t after=U32(CURSOR),voice=VOICE+t*168u;
     AmigaVoice *v=voices+t;
     unsigned src=0;
-    volatile uint32_t *cmd=(volatile uint32_t *)(base+(before==base?304:320));
+    uint32_t *cmd=0;
     int32_t *pcm=0;
     if (before-base<=288u && after>=before+16u && after<=base+304u) {
         uint32_t h=U32(before);
@@ -50,12 +50,9 @@ static __attribute__((noinline)) void process(unsigned t,uintptr_t fp,uintptr_t 
         if ((h&255u) && (ext!=8u || (h&0xff00u)) && after-before==16u+ext+8u*n) {
             pcm=(int32_t *)(before+16);
             src=n;
-            mark_record(base, before);
-            cmd[0]=((uint32_t)(w->bits > 12 ? 12 : w->bits)<<16)|!!w->led;
-            cmd[1]=((uint32_t)(w->srr > 127 ? 127 : w->srr)<<16)|(reset_pending[t]<<24);
-            reset_pending[t]=0;
+            cmd=stage(t,base,before,w->bits,w->led,w->srr);
         }
-    } else if (after>base+304u) { ++rejected;return; }
+    }
     unsigned tempo=0,bpm=0;
     if (w->str==3u) {
         uint32_t rec=U32(voice+8u);
@@ -78,7 +75,7 @@ static __attribute__((noinline)) void process(unsigned t,uintptr_t fp,uintptr_t 
     if (pcm && w->str && w->rate==0x7f00u && !v->back && v->window &&
         spd<=127u && grn<=127u && elapsed<96u+(grn*grn>>2) &&
         (sync || spd!=64u || v->got+src!=elapsed) && v->rest!=2u) {
-        if (v->xlen || v->jump || v->fade) overlap(t,v,0,pcm,src,cmd);
+        if (v->xlen || v->jump || v->fade) overlap(t,v,0,pcm,src,cmd,frames[t].old+(before-base)/4);
         else if (src) {
             v->last[0]=pcm[2*src-2]; v->last[1]=pcm[2*src-1];
         }
@@ -98,7 +95,7 @@ static __attribute__((noinline)) void process(unsigned t,uintptr_t fp,uintptr_t 
         U32(voice+40u)=U32(voice+48u)=v->origin;
     int rest=!w->str ? 0 : full?amiga_rest(v,out,src,spd):v->rest==2u?2:0;
     if (pcm) {
-        if (v->xlen || v->jump || v->fade) overlap(t,v,rest,pcm,src,cmd);
+        if (v->xlen || v->jump || v->fade) overlap(t,v,rest,pcm,src,cmd,frames[t].old+(before-base)/4);
         else if (!rest && src) {
             v->last[0]=pcm[2*src-2]; v->last[1]=pcm[2*src-1];
         }
@@ -130,24 +127,29 @@ int amiga_render(unsigned track,unsigned ping,unsigned start,unsigned end) {
     int result=FLEX_RENDER(track,ping,start,end);
     __asm__ volatile("" : "+a"(fp) : : "memory");
     uintptr_t voice=VOICE+track*168u;
-    if (U8(voice)) {
+    uintptr_t base=0x80001c90u+track*336u+(fp==0x80000510u+track*48u?0:0xa80u);
+    AmigaFrame *f=frames+track;
+    uintptr_t after=U32(CURSOR);
+    if (before==base || before!=f->next) f->valid=0;
+    f->next=after;
+    /* A second zero-length call can follow an already completed block. */
+    if (after<before || after-base>304u || before-base>304u || ((before|after)&3u) ||
+        (f->valid&2u) || (before!=base && before<base+16u)) {
+        f->valid=0;
+        reset_pending[track]=1;
+        ++rejected;
+    } else if (U8(voice) && (start!=16 || before==base)) {
         AmigaVoice *v=voices+track;
         unsigned out=end-start;
         if (v->rest==1 && out && out<v->left && w.str && w.rate>=0x7f00u &&
             !v->back && (w.tail>>24)==64u) {
-            uintptr_t base=0x80001c90u+track*336u+(fp==0x80000510u+track*48u?0:0xa80u);
-            uintptr_t after=U32(CURSOR);
             if (before-base>288u || after!=before+16u+8u*out || after>base+304u ||
                 U32(before)!=(out|(out<<8))) goto general;
             if (w.str==3u) {
                 uint32_t rec=U32(voice+8u);
                 if (rec>>20!=0x100u || U32(rec+0x114u)!=U32(TEMPO24)) goto general;
             }
-            volatile uint32_t *cmd=(volatile uint32_t *)(base+(before==base?304:320));
-            mark_record(base, before);
-            cmd[0]=((uint32_t)(w.bits > 12 ? 12 : w.bits)<<16)|!!w.led;
-            cmd[1]=((uint32_t)(w.srr > 127 ? 127 : w.srr)<<16)|(reset_pending[track]<<24);
-            reset_pending[track]=0;
+            stage(track,base,before,w.bits,w.led,w.srr);
             v->pos+=out<<6; v->played+=out; v->left-=out;
             unsigned grn=(w.tail>>8)&255u,since=v->since+out;
             if (grn>127u) grn=127u;
@@ -160,5 +162,17 @@ general:
     __asm__ volatile("move.l (%0),(%1)\n\tmove.l 4(%0),8(%1)\n\t"
                      "move.w 10(%0),26(%1)\n\tmove.w 12(%0),28(%1)"
                      : : "a"(&w),"a"(fp) : "memory");
+    if (end==16 && f->valid) {
+        struct mw_controller_write_lease lease;
+        unsigned mask=f->valid;
+        f->valid=0;
+        if (U16(base+4u) || modwerk_controller_write_begin((uintptr_t)amiga_render,16u,&lease)!=1) {
+            reset_pending[track]=1;
+            ++rejected;
+        } else {
+            publish(f,base,mask);
+            if (amiga_lease_end(&lease)<0) return -1;
+        }
+    }
     return result;
 }

@@ -1,5 +1,5 @@
 // Transfer a complete ColdFire record, high half then low half.
-// X:$5000..$50ff hold four voices in this isolated interpreter.
+// X:$3700..$375f hold four voices in this isolated interpreter.
 using namespace dsp56k;
 struct Receiver {
     DefaultMemoryValidator validator;
@@ -13,25 +13,25 @@ struct Receiver {
     explicit Receiver(const char* code) {
         auto bin=readfile(code);
         for(unsigned i=0;i<bin.size();i+=3)core.memWriteP(0x2000+i/3,bin[i]|bin[i+1]<<8|bin[i+2]<<16);
-        for(unsigned k=0;k<128;k++)set(0x5300+k,1048576/(16+k));
+        for(unsigned k=0;k<128;k++)set(0x3780+k,1048576/(16+k));
         for(unsigned k=0;k<13;k++) {
-            set(0x5400+k,k==12?65535:(65535<<(12-k))&65535);
-            set(0x5420+k,k==12?0:(1<<(11-k))-1);
+            set(0x3800+k,k==12?65535:(65535<<(12-k))&65535);
+            set(0x3810+k,k==12?0:(1<<(11-k))-1);
         }
-        for(unsigned k=2;k<=16;k++)set(0x5500+k,8388608/k);
+        for(unsigned k=2;k<=16;k++)set(0x3820+k,8388608/k);
     }
     static constexpr u32 record=0x4000;
     void reset() {
-        for(u32 at=0x5000;at<0x5100;at++)set(at,0);
-        for(unsigned t=0;t<4;t++)set(0x5000+64*t,65536);
+        for(u32 at=0x3700;at<0x3760;at++)set(at,0);
+        for(unsigned t=0;t<4;t++)set(0x3700+24*t,65536);
     }
     u32 run(Packet& first, Packet& last, u32 track) {
         const auto& block=last.record;
         set(0x209,record); set(0x418,(track&3)*32);
         set(record-1,0xbadeaf); set(record+168,0xc0ffee);
         for(unsigned i=0;i<block.size();++i) pair(record+i*2,block[i]);
-        std::array<u32,256> state;
-        for(unsigned i=0;i<state.size();++i) state[i]=get(0x5000+i);
+        std::array<u32,96> state;
+        for(unsigned i=0;i<state.size();++i) state[i]=get(0x3700+i);
         auto& r=core.regs();
         for(int i=0;i<8;i++){
             r.m[i].var=0xffffff;
@@ -56,7 +56,7 @@ struct Receiver {
         check(get(record-1)==0xbadeaf && get(record+168)==0xc0ffee,"DSP overran record");
         bool tagged=(block[1]>>24)==0x4d || (block[1]>>24)==0x4e;
         for(unsigned i=0;i<state.size();++i)
-            if(!tagged || i/64!=(track&3))check(state[i]==get(0x5000+i),"other voice changed");
+            if(!tagged || i/24!=(track&3))check(state[i]==get(0x3700+i),"other voice changed");
         auto word=[&](u32 i){return (get(record+2*i)<<16)|(get(record+2*i+1)&65535);};
         std::array<bool,84> pcm{};
         for(Packet* p:{&first,&last})for(unsigned j=0;j<2*p->count;++j) {
@@ -91,6 +91,7 @@ int main(int argc,char** argv){
     auto dsp=std::make_unique<Receiver>(argv[9]);
     dsp->reset();
     dsp->foreign_records();
+    std::make_unique<Cpu>(argv+5,Case{"refusal"})->refusals();
     std::vector<Case> tests={
         {"neutral",0,126,64,64,12},{"default"},{"sync",0,115},
         {"octave",12},{"slow",0,126,32},{"srr",0,126,64,64,4,16},

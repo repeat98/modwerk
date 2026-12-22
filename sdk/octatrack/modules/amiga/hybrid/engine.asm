@@ -1,6 +1,6 @@
 ; Amiga pre-resampling processor for the DSP56300 interpreter.
 ; X:r0 interleaved high,low halves, n7 source pairs. X:r6 8 command words.
-; X:r7 per-voice state. The boot fixture initializes tables at X:5300..5510.
+; X:r7 per-voice state. The package initializes tables at X:3780..3830.
 ; Helpers use raw A1/B1 after masks and sign shifts to avoid stale extensions.
 entry:
     move x:(r6+2),a
@@ -122,8 +122,8 @@ masks:
     cmp x0,a
     tgt x0,a
     move a1,n3
-    move #>$5400,r3
-    move #>$5420,r4
+    move #>$3800,r3
+    move #>$3810,r4
     move a1,n4
     move x:(r3+n3),x0
     move x:(r4+n4),x1
@@ -202,7 +202,7 @@ stored:
     move r0,r1
     move r0,r2
     move x:(r7+17),n3
-    move #>$5300,r3
+    move #>$3780,r3
     nop
     move x:(r3+n3),x0
     move x0,x:(r7+16)
@@ -250,10 +250,10 @@ phases:
     cmp x0,b
     blt takeone
     move b1,n4
-    move #>$5500,r4
+    move #>$3820,r4
     lua (r7+2),r3
     move x:(r4+n4),x0
-    move x0,x:(r7+24)
+    move x0,x:(r7+19)
     bsr average
     move a1,x:(r7+6)
     move b1,x:(r7+7)
@@ -424,7 +424,7 @@ average:
     sub #>1,a
     move a1,y0
 positive:
-    move x:(r7+24),y1
+    move x:(r7+19),y1
     mpy x0,y1,a
     move a1,x1
     move x0,b
@@ -437,7 +437,7 @@ positive:
     asl #12,b,b
     add y0,b
     move b1,x0
-    move x:(r7+24),y1
+    move x:(r7+19),y1
     mpy x0,y1,a
     move a1,x0
     move x:(r7+1),y1

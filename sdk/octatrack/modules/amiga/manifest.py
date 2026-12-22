@@ -21,7 +21,7 @@ MODULE = Module(
     author="repeat98",
     author_url="https://github.com/repeat98",
     proof=Proof.RENDER,
-    proof_note="Hybrid playback tested in two interpreters only. No hybrid package or unit trial yet (hybrid/README.md).",
+    proof_note="Hybrid playback tested in two interpreters. Private RAM package tested on the emulator only (hybrid/README.md).",
     doc="Track machine: a Flex sample at 8 bits and a lower storage rate, with a cyclic time-stretch.",
     linked=(
         Linked("amiga", "modules/amiga/amiga_core.s", cpu="5475", dram=True),  # the filter uses the EMAC

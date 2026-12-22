@@ -1,9 +1,8 @@
-; Amiga source-stage adapter for the interpreter. See hybrid/README.md.
+; Amiga source-stage adapter for site 5. See hybrid/README.md.
 ; X:$209 points at a 168-word track record. X:$418 is 0, $20, $40 or $60.
-; X:$5000..$50ff state, X:$5200..$521f save area, private to this fixture.
+; X:$3700..$375f state, X:$3760..$377f save area, shared scratch on each core.
 ; Site 5 permits B, R4, X0. Preserve the remaining registers we touch.
 amiga_source:
-    move a,x:>$20e
     move x:>$209,r4
     move x:(r4+2),b
     and #>$ff00,b
@@ -15,29 +14,29 @@ amiga_source:
     beq tagged
     rts
 tagged:
-    move a0,x:>$5200
-    move a1,x:>$5201
-    move a2,x:>$5202
-    move x1,x:>$5203
-    move y0,x:>$5204
-    move y1,x:>$5205
-    move r0,x:>$5206
-    move r1,x:>$5207
-    move r2,x:>$5208
-    move r3,x:>$5209
-    move r6,x:>$520a
-    move r7,x:>$520b
-    move n2,x:>$520c
-    move n3,x:>$520d
-    move n4,x:>$520e
-    move n7,x:>$520f
-    move m0,x:>$5210
-    move m1,x:>$5211
-    move m2,x:>$5212
-    move m3,x:>$5213
-    move m4,x:>$5214
-    move m6,x:>$5216
-    move m7,x:>$5217
+    move a0,x:>$3760
+    move a1,x:>$3761
+    move a2,x:>$3762
+    move x1,x:>$3763
+    move y0,x:>$3764
+    move y1,x:>$3765
+    move r0,x:>$3766
+    move r1,x:>$3767
+    move r2,x:>$3768
+    move r3,x:>$3769
+    move r6,x:>$376a
+    move r7,x:>$376b
+    move n2,x:>$376c
+    move n3,x:>$376d
+    move n4,x:>$376e
+    move n7,x:>$376f
+    move m0,x:>$3770
+    move m1,x:>$3771
+    move m2,x:>$3772
+    move m3,x:>$3773
+    move m4,x:>$3774
+    move m6,x:>$3776
+    move m7,x:>$3777
     move #>$ffffff,m0
     move #>$ffffff,m1
     move #>$ffffff,m2
@@ -47,12 +46,15 @@ tagged:
     move #>$ffffff,m7
     move x:(r4+2),b
     and #>$ffff,b
-    move b1,x:>$5218
+    move b1,x:>$3778
     clr a
     move a,x:(r4+2)          ; restore FLEX ring high half before stock reads it
     move x:>$418,a
-    asl a
-    add #>$5000,a
+    move a1,x0
+    asr #2,a,a
+    neg a
+    add x0,a
+    add #>$3700,a
     move a1,r7
     move #>$4e00,x0
     cmp x0,b
@@ -62,7 +64,7 @@ tagged:
     move a1,r6
     bsr packet_pcm
 second_packet:
-    move x:>$5218,b
+    move x:>$3778,b
     and #>$ff,b
     beq restore
     move #>8,x0
@@ -79,29 +81,29 @@ second_packet:
     move a1,r6
     bsr packet_pcm
 restore:
-    move x:>$5210,m0
-    move x:>$5211,m1
-    move x:>$5212,m2
-    move x:>$5213,m3
-    move x:>$5214,m4
-    move x:>$5216,m6
-    move x:>$5217,m7
-    move x:>$520f,n7
-    move x:>$520e,n4
-    move x:>$520d,n3
-    move x:>$520c,n2
-    move x:>$520b,r7
-    move x:>$520a,r6
-    move x:>$5209,r3
-    move x:>$5208,r2
-    move x:>$5207,r1
-    move x:>$5206,r0
-    move x:>$5205,y1
-    move x:>$5204,y0
-    move x:>$5203,x1
-    move x:>$5202,a2
-    move x:>$5201,a1
-    move x:>$5200,a0
+    move x:>$3770,m0
+    move x:>$3771,m1
+    move x:>$3772,m2
+    move x:>$3773,m3
+    move x:>$3774,m4
+    move x:>$3776,m6
+    move x:>$3777,m7
+    move x:>$376f,n7
+    move x:>$376e,n4
+    move x:>$376d,n3
+    move x:>$376c,n2
+    move x:>$376b,r7
+    move x:>$376a,r6
+    move x:>$3769,r3
+    move x:>$3768,r2
+    move x:>$3767,r1
+    move x:>$3766,r0
+    move x:>$3765,y1
+    move x:>$3764,y0
+    move x:>$3763,x1
+    move x:>$3762,a2
+    move x:>$3761,a1
+    move x:>$3760,a0
     rts
 packet_pcm:
     move x:(r4+1),a
