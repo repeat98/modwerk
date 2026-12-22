@@ -1,0 +1,141 @@
+# Push Pull testing
+
+Record what you ran, on which build and which unit, and what you saw. "Not tested" is a valid answer; never write a result you did not observe, and keep emulator runs apart from hardware ones.
+
+## Render gate (dsp_host, 13 December 2026, this draft)
+
+`python3 verify.py`: every gate passes (bit-exact against reference.py at defaults, the dearest setting, every CPS and KPS, automation, trig split, dirty state, two seeds, over-range words, two instances, TUBE and DELTA; silence and burst tails end in digital silence; the fixed-point build within 0.3 dB of the float design from 40 Hz to 12 kHz). Cycle meter: 247.2 instructions a sample at the defaults, 328.8 at the dearest setting (worst stock SPRING REV: 314).
+
+## Sound quality (npm run fx:audit, dsp_host renders, this draft)
+
+- Flat (defaults) and EQ only at its dearest (LBA, HBA 127, KPS 16, HQ 0): every row ok, aliasing under -94 dBc, idle digital silence, DC ok.
+- TUBE (14 December 2026, parallel harmonics): TUBE 64 and 127, every tone row ok, aliasing at or under -62.8 dBc, the output level of a -12 dBFS tone unchanged (-12.0). At TUBE 127 a -1 dBFS 1.1 kHz tone at OUT 0 touches full scale (the harmonics add level). The series curve before it took up to 4 dB off a loud bass's fundamental (developer: the low end lost its weight at 127). Dearest setting: only the -1 dBFS tones at 5.3 and 9.1 kHz hit the rails, from HBA's +18 dB at OUT 0.
+- Idle: digital silence at every setting. DC after 1.5 s: at most -54 dBFS (limit -45).
+
+## Knob clicks (block-phase step census, dsp_host, this draft)
+
+A 438.75 Hz tone at 0.3 FS while each knob turns: LBA -88.6, HBA -77.3, HQ -95.5, OUT -90.6, TUBE -62.5, CPS -70.0, KPS -69.4 dBFS. LBA's two gains glide per sample (was -55.3 before). TUBE, CPS and KPS still step once a call: not yet fixed.
+
+## On the unit (14 December 2026, MKII, OS 1.40C, development base 355cfdfa, package fdd6a9f882cb, commit 27c5ce01)
+
+Agent's stage (`npm run test:procedure -- push-pull --package …`, the development package built with `--cycles 330 --cycles-kind executed --state 82`; the default 600 modeled cycles was refused by the loader as RUNTIME_CYCLES):
+
+- Steps 1, 3, 4, 6–10 passed: the base accepted the package, selftest passed with modules 1/1 intact; device:test placed PUSH PULL on six tracks at once (peaks CPU 70.3 %, longest frame 382 µs); a 120 s soak of 2400 operations passed; Part 1 on D02 was put back, working = saved.
+- device:price: at rest frame +0.1, CPU −0.1; in use frame +0, CPU +0, DSP +4.1 points. PUSH PULL on T1: core 1 54.2 %, on T5: core 0 52.3 %; all at once CPU 69.1 %.
+- By hand, in a 120 s trial: PUSH PULL is the last row of T1's FX1 chooser; picked with YES. Page 1 shows CPS, LBA, KPS, HQ, HBA as in the README; SETUP (FUNC+FX1) shows TUBE, OUT and DELTA. Turned CPS to 150, LBA to 60, KPS to 16, HBA to 40, TUBE to 64 and DELTA to ON; every value showed on screen. CPS, KPS and DELTA move one word per several encoder steps. The trial ended with no crash, stall, freeze or skipped track logged and rolled back; FUNC+FX1's chooser then no longer listed it; a Part reload brought EQUALIZER back on T1.
+- `device try --pick T1:FX1:PUSH PULL` (and `PUSH_PULL`) did not find it in the chooser, while device:test's own pick did; picked by hand instead.
+- Not run: audio over USB (`rec`) with a sustained sound, FX2, a Part with it saved, the edge cases below.
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| Six instances, both cores | DSP cost 330 executed a sample | device:test, all at once | passed, CPU 69.1 % |
+| Pick on a busy pattern | admission at the 85 % line | not run: preflight asks for at most 6 tracks with trigs | not run |
+| Save in a Part, reload, power cycle | stored knob bytes, stepped knobs | not run: needs a Keep, the developer's | not run |
+| Loud kick and bass at LBA 127, OUT 0 | +14 dB shelf reaches full scale | not run on the unit: offline renders peak under 0 dBFS at OUT 32 | not run |
+
+Developer's stage (14 December 2026, their MKII on the flashed base 0.8.6 e05aee5b, `npm run module:dev` trials of 120 to 600 s, as reported):
+
+- LBA on a kick and bass loop: the low end fills out ("вроде да").
+- DELTA: heard the mids rather than the bass; explained (the dip and the phase shift), kept as it is.
+- KPS drew as a round dial, not a switch: the set became 3, 4, 5, 8, 10, 12, 16 kHz; stock's switch draws at most five, so it stays a labelled dial.
+- "I turn it and hear no change": LBA and HBA bunched their boost in the top third. Made even in dB along the knob, and the high shelf cut halved, as asked.
+- DELTA drawn as the horizontal two-state switch, as asked.
+- On build b521876c8 (600 s trial, no crash, stall or skipped track logged): "вроде все хорошо".
+- TUBE at 127 (the series curve): "a little of the bass's weight goes, and little else of TUBE is heard". Rebuilt as parallel harmonics (9a025ebe0); developer, 14 December 2026, flashed base 0.8.6: "with DELTA, TUBE is heard well".
+- CPS and KPS changed while playing: no clicks heard.
+- "After a new trial the module sometimes does nothing, DELTA too": base issue #2550, reproduced 14 December 2026 on the MKII, RAM-booted development twin 355cfdfa (`device ui` reads the running FX ids). Part 1 saved with PUSH PULL on T4 FX1. Trial 1: T4 ran PUSH PULL by itself. After its rollback T4 ran NONE, and in trial 2 it stayed NONE while FUNC+FX1 opened with the cursor on PUSH PULL and its SETUP page shown; YES there changed nothing, so the knobs drew but did not reach the audio. Picking LO-FI, then PUSH PULL again, loaded it (T4 ran PUSH PULL). Not a fault of this module; the earlier "turning, no change" reports were probably this.
+- The same on the developer's flashed base 0.8.6 (e05aee5b) with its 7 kept modules, 14 December 2026, by ear (DELTA ON, LBA, HBA and TUBE at 0: silence means PUSH PULL runs): right after a new trial, without picking again, the track played its sound (the slot empty); after FUNC+FX1, LO-FI, YES, then FUNC+FX1, PUSH PULL, YES, silence (it runs).
+- Keep and power cycle (14 December 2026, flashed base 0.8.6 e05aee5b, kept beside the 7 modules; package 0b6604aa…, `device try --accept`: "kept on the card", card set 8 modules saved, 8 live). The developer picked it again right after the Keep (#2550), set the knobs, saved the project and power-cycled: no MISSING MODULES entry for PUSH PULL, the knob values came back, and it played at once without picking it again.
+- Part save and reload on its own (without a power cycle): not reported on this package; reported ok on 1d3b2866, which has the same DSP source (below).
+
+## Qualification run (14 December 2026, MKII, development twin 355cfdfa of base 0.8.6, release package 83cfa048, developer's OK for the Keeps)
+
+`npm run device:qualify -- --keeps-ok --testing-entry run.md push-pull.mwrm` (package `83cfa048386060c92af5f7693e94080a5c297ed072004569901921c069f47968`, built with `--cycles 366 --cycles-kind executed --state 82`; the same DSP source as fdd6a9f8 and 0b6604aa, only the declared cycles differ):
+
+- Installed and kept, then removed and kept.
+- PUSH PULL on FX2 alone: T1 peak 482 ‰ of a frame, admitted in 116 ms; T5 peak 525 ‰, admitted in 115 ms.
+- All at once, playing: PUSH PULL on six tracks, refused on two (T4, T8) by admission, as intended; CPU 722 ‰, T1-4 peak 764 ‰, T5-8 peak 695 ‰.
+- Part switches: 12 of 12 ran their own effects within 3 s.
+- Crash test: not run. Result: passed, no failures.
+- Not covered: listening, the power cycle after it, MIDI, scenes and recording, modules beside other installed modules.
+
+Afterwards the developer power-cycled; the flashed base 0.8.6 started with no modules, as the Keeps on the twin replaced both set files. Their set was restored with `device set … --accept`: Arr Rows 0.2.0, Defrost 0.1.0, Mute Modes 0.2.5, Play Modes 0.2.1, SIDECHAIN COMP 0.2.2 (bound to e05aee5b), Smart Reload 0.1.0, Songbook 0.2.4 (603a2f3e) and PUSH PULL 83cfa048. Trial verdict: no crash, stall, freeze or skipped track; kept on the card, card set 8 modules saved, 8 live.
+
+## Recorded over USB (14 December 2026, MKII, development twin 355cfdfa, package 83cfa048, trials only)
+
+MAIN recorded over USB while the agent drove the knobs on a playing pattern. LBA from 0 to 80 raised the low end by 4.2 dB, and a further 80 by another 2.9 dB. OUT turned down 30 steps lowered the output by about 10.7 dB. DELTA with every boost and cut at 0 left -90 dB, i.e. nothing. No dropouts in any take. Not verified: a scene lock on LBA (the scripted scene step did not run). These measure levels, not the sound.
+
+## Another package, not this release: 1d3b2866 (15 December 2026, MKII, flashed base 0.8.6 e05aee5b)
+
+A personal build of the author's, `1d3b286629ee54f0266d75573c53594437332292ac875507886b77b9c4bcf7db`. The DSP source is the one here; KPS is drawn as stock's seven-position switch instead of the labelled dial. Its results are kept apart from those of 83cfa048 above. This release keeps the dial: bases from 0.8.7 refuse that switch on an FX page (#3115).
+
+- Kept beside the seven other modules (`card set 7, 8 modules saved, 8 live`); the set's trial logged no crash, stall, freeze or skipped track.
+- The developer turned KPS through its seven positions: fine.
+- The developer's hand checks, as reported, each "ok":
+  1. CPS 150, KPS 16 and LBA about 64 saved in a Part, the knobs turned, the Part reloaded: the values came back, and stayed after a power cycle.
+  2. A loud kick and bass at LBA 127 with OUT at maximum: no clipping heard.
+  3. PUSH PULL on FX1 and FX2 of one track: both work on their own, and each DELTA hears only its own slot.
+  4. LBA in a scene: the crossfader moves it.
+
+## Emulator rehearsal (ot_emu with sound, 22 December 2026, package 83cfa048; not hardware evidence)
+
+On the author's personal base 0.8.10 with the FX page fix of #3125, PUSH PULL the only module, one kick on T1 (main output peak -20.5 dB with the effect flat):
+
+- Picked on FX1 and FX2 of T1; both pages drew.
+- Part saved, CPS, LBA and KPS on FX1 and LBA on FX2 turned, Part reloaded: every value came back, no difference to the saved copy.
+- LBA 127 raised the peak by 10.9 dB, the same on FX1 and on FX2. OUT at maximum alone raised it by 11.9 dB.
+- Full scale is reached and the signal clips (runs of samples at one level, -4.3 dB on the main output): LBA 127 with OUT at +32 (604 samples in 2 s) or at maximum (2560), and LBA 127 on both slots with OUT 0 (2405). LBA 127 on one slot with OUT 0 did not clip on this kick. The README tells the player to lower OUT.
+- FX2's DELTA with FX2 flat was silent while FX1 boosted: DELTA hears only its own slot. FX1's DELTA at LBA 0 left a -84 dB peak.
+- LBA 127 locked in a scene, 0 in the Part: the peak was -20.5, -15.2 and -9.6 dB with the crossfader at the far end, the middle and the scene's end.
+
+## On the unit with the FX page fix (22 December 2026, MKII, OS 1.40C, package 83cfa048)
+
+RAM-booted development twin `e8c97b33` of the author's personal base 0.8.10 with the FX page change of #3125 (not a released base), the kept set skipped at the start (PROJ held), PUSH PULL the only module, trials only, nothing kept.
+
+Procedure (`npm run test:procedure -- push-pull --package … --pick-pattern 6 --measure-pattern 3`, revision 66944f3f3, bank F): steps 1-4 and 6-10 passed; step 5 left out (the rehearsal above).
+
+- Scripted pass: picked on FX2 of T1 and T5 alone (peaks 656 and 535 per mille of a frame), then on six tracks at once and refused on two by admission; longest frame 398 us; 12 of 12 Part switches.
+- Soak of 120 s: passed. `device:price`: at rest frame +0, CPU +0.1; in use frame +0.2, CPU +0.3. Admitted alone on the empty pattern (longest frame 53.7 %) and on F03, trigs on five tracks (87 %): 0 dropped, 0 stalls.
+- Two earlier starts did not count: Kits' own PART menu stopped step 6, and in bank E a Part already named the author's own PUSH PULL on T8, so step 7 could not put that track back.
+
+By the agent, T1 of F03 (a loud kick, the other tracks muted), MAIN recorded, 20-120 Hz level in dB:
+
+- PUSH PULL on FX1 and FX2, both pages drew. Two takes with it flat: the same, -31.3.
+- LBA 127: -22.4. With OUT at maximum: -19.9, and 200-800 Hz rose 13 dB: it clips. LBA 127 on both slots with OUT 0: 200-800 Hz rose 10 dB.
+- FX2's DELTA with FX2 flat: silent (-76 dB peak) while FX1 boosted.
+- LBA 127 in an empty scene, 0 in the Part: -31.3, -26.3, -22.4 across the crossfader.
+- Afterwards the Part was reloaded: no difference to the start.
+
+The developer, same trial, LBA 127 on that kick, as reported: all ok; it starts to overload at about OUT +20, "nothing really terrible heard". They noted that KPS is the labelled dial here, not the seven-position switch.
+
+Not run on this package on a unit: a Part saved with PUSH PULL's values and reloaded; a power cycle with it kept.
+
+## Stock flows
+
+Not tested.
+
+## Bases
+
+On 22 December 2026 this package was rebuilt after merging main and came out byte-identical (`83cfa048…`). The hardware results of 14 and 15 December are on base 0.8.6 or its development twin 355cfdfa; those of 22 December on the personal 0.8.10 twin. A released base 0.8.7 or later: not tested on a unit.
+
+This package needs a base with the FX page fix of #3125. DELTA names stock's two-state switch (`0x40046f10`), and by the source of bases 0.8.7 to 0.8.10 (`recipe_end` in `fxpage.c`) such a page is refused, so PUSH PULL would install and be missing from the FX lists there. The author's personal build 1d3b2866 (above, same DELTA) was listed and worked on the MKII with that fix on base 0.8.10 (`6627789e`, flashed 21 December 2026).
+
+## Performance
+
+`evidence/performance.json` (14 December 2026, source 5b1a382417d3… (restamped after a docstring change; the DSP source is unchanged), stamped by `npm run perf:audit -- check sdk/drafts/push-pull/evidence/performance.json --stamp`):
+
+| check | result |
+| --- | --- |
+| record | dsp record for push-pull@0.1.0-experimental |
+| cycles | 4 x 320 = 1280 of 3120 per sample per core (41 %), measured 365.5 per instance |
+| stock benchmark | 365.5 vs EQUALIZER 138 (2.65 x); the dearest stock effect is DJ EQ, 293.4; justified in the record |
+| stress | 4 per core, eight tracks, 3 LFOs and 12 locked slots, 2 s, no clobber, no hang |
+
+- Cycles: dsp_host `-meter` through verify.py's `run`, one instance, 65,536 frames of 0.7-RMS stereo noise, every trig split 0-15. Defaults 247.2 unsplit, 290.0 worst (split 1); dearest setting 320.0 unsplit, 365.5 worst (split 1). Stock figures: `benchmark_stock_dsp.py` on the author's own OS 1.40C image (EQUALIZER 138.0, SPRING REV 257.5, DJ EQ 293.4).
+- Stress: dsp_host, both cores, eight instances, `-guard -guard-shared -dirty 0x5a`, 2 s and a 2 s tail: 0 stray write regions, 0 clobbers, 0 hangs; per-core peak 1416.5 a sample (block 0, the inits).
+- CPU price, written by `npm run device:price -- --write --curve T1,T3,T6,T7` (package `83cfa048` declaring 366 executed cycles, development twin 355cfdfa of base 0.8.6, MKII, OS 1.40C, the bank and Part the unit was on, 14 December 2026): 0.2 % of a frame (`resources.cpuPrice`, `evidence/cpu-price.json`); at rest frame -0.2, CPU -0.2; in use frame +0.2, CPU +0, DSP +5.4 / +0.3. Curve on T1 T3 T6 T7: +0.8, -1.7, -2.3, -3.3 (first 0.8, each 0, `evidence/frame-cost.json`); admitted on the empty pattern (longest frame 93.7 %) and the medium one (98.2 %), 0 dropped, 0 stalls.
+- On the unit (test procedure, twin 355cfdfa): six instances at once, CPU 69.1 %, peak 70.3 %, longest frame 382 µs; `device:price` at rest: frame +0.1, CPU -0.1.
+
+## Screenshots (14 December 2026, MKII, development twin 355cfdfa, package 83cfa048, a 110 s trial)
+
+Read over USB with `device screen --png` and kept as captured (no edits): `media/push-pull-chooser.png` (FX1 SETUP list, PUSH PULL its last row), `media/push-pull-page.png` (FX1 page: CPS, LBA, KPS, HQ, HBA), `media/push-pull-setup.png` (FX1 SETUP: TUBE, OUT, DELTA). TUBE, OUT and DELTA sit on the SETUP page. A second FX1 press sent over USB left the FX1 page on screen; at the unit the author reports that a second FX1 press opens SETUP too (14 December 2026). The README and the access steps name both ways.
