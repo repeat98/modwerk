@@ -193,7 +193,7 @@ describe('preparing a module set', () => {
       expect((entry.requires ?? 0) & PROGRAM_AREAS).toBe(PROGRAM_AREAS)
       expect(new DataView(file(entry.path).buffer).getUint16(76) & PROGRAM_AREAS).toBe(PROGRAM_AREAS)
     }
-    expect([...abi9].sort()).toEqual(['amiga', 'analog-bassdrum', 'ring-sc', 'synth', ...programs.map(entry => entry.id)].sort())
+    expect([...abi9].sort()).toEqual(['amiga', 'analog-bassdrum', 'cx-osc', 'ring-sc', 'synth', ...programs.map(entry => entry.id)].sort())
     for (const id of abi9) await expect(prepareModuleSet({ name: id, moduleIds: [id] }, empty, fetched, { ...events, abi: 8 }, baseBinding.identity)).rejects.toBeInstanceOf(BaseUpdateRequired)
     const older = await compose(USB_MODULE_IDS.filter(id => !abi9.includes(id)), { ...events, abi: 8 })
     expect(older.map(change => change.module).sort()).toEqual([...manifest.packages.filter(entry => !abi9.includes(entry.id)).map(entry => entry.name), ...extraNames].sort())
