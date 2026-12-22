@@ -215,7 +215,7 @@
       "module": "e8c3e4fa",
       "bytes": 37642,
       "sha256": "1daf6b32840ac74e82087bfa590605644f45dc7b5500a344e8d446a71fd4beb1",
-      "requiredBase": "8a76d51a07d4331d0711cb0b00830056057c2a5ec169e4a23847e8ccbd871687"
+      "requiredBase": "5c34f909e7896ed9b5a756f68a9f44afff5a98e0772061ffd9a6b4134d63f9c0"
     },
     {
       "id": "quantizer",
@@ -341,7 +341,7 @@
       "bytes": 2652,
       "sha256": "76db9cfc7be67d5cfc56dd66a7ed09a064a00b344b479f8a07b14f53db6104fe",
       "path": "octatrack-modules/sidechain-compressor/0.2.2-experimental.mwrm",
-      "requiredBase": "8a76d51a07d4331d0711cb0b00830056057c2a5ec169e4a23847e8ccbd871687"
+      "requiredBase": "5c34f909e7896ed9b5a756f68a9f44afff5a98e0772061ffd9a6b4134d63f9c0"
     },
     {
       "id": "output-matrix",
@@ -357,7 +357,7 @@
       "bytes": 4870,
       "sha256": "ffca99dc4ffe0dce3ccad4f3c7533dbcb8f86f4c60d48fff992e7a48fca98694",
       "path": "octatrack-modules/output-matrix/0.2.0-experimental.mwrm",
-      "requiredBase": "8a76d51a07d4331d0711cb0b00830056057c2a5ec169e4a23847e8ccbd871687"
+      "requiredBase": "5c34f909e7896ed9b5a756f68a9f44afff5a98e0772061ffd9a6b4134d63f9c0"
     },
     {
       "id": "cc-map",
@@ -373,7 +373,7 @@
       "bytes": 966,
       "sha256": "c7cd39a5f645d69279d3a288c40b8366e6638acdc042cf0fe68dfb9964a68ea2",
       "path": "octatrack-modules/cc-map/0.1.2-experimental.mwrm",
-      "requiredBase": "8a76d51a07d4331d0711cb0b00830056057c2a5ec169e4a23847e8ccbd871687"
+      "requiredBase": "5c34f909e7896ed9b5a756f68a9f44afff5a98e0772061ffd9a6b4134d63f9c0"
     },
     {
       "id": "quantize-live-rec-toggle",
@@ -451,7 +451,7 @@
       "bytes": 1818,
       "sha256": "70bbd25adb040ad6464fdda368fd91a6d73ac5674276787d167fd7bb9620ac28",
       "path": "octatrack-modules/recorder-loop-fix/0.1.0-experimental.mwrm",
-      "requiredBase": "8a76d51a07d4331d0711cb0b00830056057c2a5ec169e4a23847e8ccbd871687"
+      "requiredBase": "5c34f909e7896ed9b5a756f68a9f44afff5a98e0772061ffd9a6b4134d63f9c0"
     },
     {
       "id": "analog-bassdrum",
@@ -467,7 +467,7 @@
       "bytes": 26164,
       "sha256": "2efe2ac981da0df5d9802812b85eb165f4eb18a27da9b8ee0137cf1903b7191f",
       "path": "octatrack-modules/analog-bassdrum/0.1.8-experimental.mwrm",
-      "requiredBase": "8a76d51a07d4331d0711cb0b00830056057c2a5ec169e4a23847e8ccbd871687",
+      "requiredBase": "5c34f909e7896ed9b5a756f68a9f44afff5a98e0772061ffd9a6b4134d63f9c0",
       "requires": 0,
       "claims": 1,
       "entries": 1
@@ -666,13 +666,13 @@
       "version": "0.3.2-experimental",
       "name": "Amiga",
       "module": "d0711972",
-      "bytes": 20574,
-      "sha256": "e8c105c352b8766675a70b4b6533ba376afe721cb1f8ec951e737da974364ee4",
+      "bytes": 20672,
+      "sha256": "b024cc078d99fba90a66690013d48eea4875bf3afff9d225578bc947c398c60e",
       "path": "octatrack-modules/amiga/0.3.2-experimental.mwrm",
       "requires": 0,
       "claims": 1,
       "entries": 1,
-      "requiredBase": "8a76d51a07d4331d0711cb0b00830056057c2a5ec169e4a23847e8ccbd871687",
+      "requiredBase": "5c34f909e7896ed9b5a756f68a9f44afff5a98e0772061ffd9a6b4134d63f9c0",
       "usbOnly": true
     },
     {
@@ -869,7 +869,7 @@
       "requires": 0,
       "claims": 1,
       "entries": 1,
-      "requiredBase": "8a76d51a07d4331d0711cb0b00830056057c2a5ec169e4a23847e8ccbd871687"
+      "requiredBase": "5c34f909e7896ed9b5a756f68a9f44afff5a98e0772061ffd9a6b4134d63f9c0"
     },
     {
       "id": "seq",
@@ -1509,7 +1509,7 @@
       "requires": 0,
       "claims": 1,
       "entries": 1,
-      "requiredBase": "8a76d51a07d4331d0711cb0b00830056057c2a5ec169e4a23847e8ccbd871687"
+      "requiredBase": "5c34f909e7896ed9b5a756f68a9f44afff5a98e0772061ffd9a6b4134d63f9c0"
     },
     {
       "id": "pickup-free-loop",
@@ -1613,7 +1613,7 @@
       "copies": 4,
       "fills": 0,
       "installPresets": true,
-      "requiredBase": "8a76d51a07d4331d0711cb0b00830056057c2a5ec169e4a23847e8ccbd871687"
+      "requiredBase": "5c34f909e7896ed9b5a756f68a9f44afff5a98e0772061ffd9a6b4134d63f9c0"
     },
     "configurable-0.4.2": {
       "name": "USB Audio",

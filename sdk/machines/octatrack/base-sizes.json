@@ -541,11 +541,11 @@
   },
   {
    "base": "0.8.11",
-   "identity": "8a76d51a07d4331d0711cb0b00830056057c2a5ec169e4a23847e8ccbd871687",
+   "identity": "5c34f909e7896ed9b5a756f68a9f44afff5a98e0772061ffd9a6b4134d63f9c0",
    "layouts": {
     "off": {
-     "main": 1361498,
-     "container": 847528
+     "main": 1361496,
+     "container": 847548
     }
    }
   }
