@@ -23,7 +23,7 @@ export const SELFTEST_FAILURES = [
   'the key bus a module needs can’t start until the Octatrack restarts (turn it off and on, then sync again)',
 ] as const
 
-/** Bits that measure load, not a fault: a DSP core (3) or the CPU (8) peaked over 90 %. The runtime guards both while
+/** Bits that measure load, not a fault: a DSP core (3) peaked over 99 % (90 before base 0.8.11) or the CPU (8) over 90 %. The runtime guards both while
  * the modules play (the DSP ledger refuses a pick past a core's allowance, the frame guard skips a machine's render
  * before the frame interrupt overruns), and a busy stock pattern alone reaches them, so they no longer fail a sync. In
  * the 20-27 October 2026 diagnostics 25 of 33 failed self-tests were the CPU bit alone; one tester removed modules from

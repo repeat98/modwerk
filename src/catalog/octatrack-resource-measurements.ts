@@ -164,14 +164,27 @@ export function measuredInUseCpu(document: ModuleDocument) {
   return { points: Math.round((stock - module) * 10) / 10, method: record.load?.method ?? '', source: path }
 }
 
+function tableFrameCost(id: string) {
+  const { first, each, measured = '' } = (frameCosts.costs as Record<string, { first?: number; each?: number; measured?: string }>)[id] ?? {}
+  if (typeof first !== 'number' || typeof each !== 'number' || !(first >= each && each >= 0 && first <= 100)) return
+  return { first, each, measured }
+}
+/** The same for the page of a published version: set-package.ts sends the unit the table's row whatever version it was read on,
+ * so a row read on another version is shown too, as `carried`. */
+export function chargedFrameCost(document: ModuleDocument) {
+  const current = measuredFrameCost(document)
+  if (current) return { ...current, carried: false }
+  const cost = resourcePackage(document.id)?.version === document.version ? tableFrameCost(document.id) : undefined
+  return cost && { ...cost, source: 'sdk/machines/octatrack/frame-costs.json', carried: true }
+}
 /** What the base charges a pick of the module (frame-costs.json, generated from its instance curve: `first` for its first
  * track or slot on a Part, `each` for every further one), the figure a musician pays, whatever its first reading was
  * (owner, 26 November 2026). Only when it was read on this version: the module's own curve record, or the base's entry
  * naming the version (a base-bound module's is the base's, whatever its version). */
 export function measuredFrameCost(document: ModuleDocument) {
-  const cost = (frameCosts.costs as Record<string, { first?: number; each?: number; measured?: string }>)[document.id]
-  const { first, each, measured = '' } = cost ?? {}
-  if (typeof first !== 'number' || typeof each !== 'number' || !(first >= each && each >= 0 && first <= 100)) return
+  const cost = tableFrameCost(document.id)
+  if (!cost) return
+  const { first, each, measured } = cost
   const record = 'sdk/octatrack/modules/' + document.id + '/evidence/frame-cost.json'
   const own = frameCostRecords['../../' + record]
   if (own ? own.module !== document.id || own.version !== document.version

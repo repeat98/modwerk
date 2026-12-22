@@ -211,7 +211,7 @@
       "value": null,
       "unit": "instructions/sample",
       "method": "emulator",
-      "conditions": "Peak executed instructions per sample in bd909_host with random controls (favouring 0 and 127), retriggers at every frame offset and the mixer in use. On the moving-control case both versions ran, the 909 peaks at 167.56 (0.1.7: 186.94) and the 808 at 158.00 (183.56). A plain hit averages 64.41 (909) and 74.15 (808) against 178.73 and 158.51; a resting voice of either model takes 2.56. Not chip cycles or full-chain utilization; the declared DSP price is 172 a voice (411 in 0.1.7), charged as 306 cycles.",
+      "conditions": "Peak executed instructions per sample in bd909_host with random controls (favouring 0 and 127), retriggers at every frame offset and the mixer in use. On the moving-control case both versions ran, the 909 peaks at 167.56 (0.1.7: 186.94) and the 808 at 158.00 (183.56). A plain hit averages 64.41 (909) and 74.15 (808) against 178.73 and 158.51; a resting voice of either model takes 2.56. Not chip cycles or full-chain utilization; the declared DSP price is 172 a voice (411 in 0.1.7), charged as 307 cycles.",
       "source": "TESTING.md"
     },
     "impact": {

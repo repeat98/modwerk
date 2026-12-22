@@ -143,8 +143,8 @@ have no DSP counterpart to reuse.
    Sidechain alone included. Main charges nothing for Sidechain's tap, and that charge (41 executed instructions a
    sample a core, 72 at 7/4) was a fifth of core 0's headroom over eight stock slots (allowance 3,120, reserve 342 a
    slot until beta finding 34 charged each slot its bank's dearest stock effect): Sidechain could have been refused where main admits it. Now the tap is charged only while a live package
-   *requires* the key bus; Sidechain alone is admitted and charged exactly as on main. (The tap's cost with Sidechain
-   alone stays uncharged, as on main.)
+   *requires* the key bus; Sidechain alone was admitted and charged exactly as on main. **Changed on 22 December 2026:**
+   uncharged, a full core with keyed COMPRESSORs passed 97 % of its time, so the tap is charged for Sidechain too.
 2. **The gated follow-up needs a new layout.** Its want words (`+$3DF6..+$3DFD`) meet E-Verb 0.1.2's and Mini Verb
    0.2.3's rings. Local wants can go in private Y past Sidechain's words (`$a00`.., free on stock on both cores), but a
    cross-core want must be in the window, which has no free word left; a single word per core would be written by the
@@ -355,11 +355,11 @@ stays byte-identical; only its feature split moves (KEYBUS, bit 8, out of SIDECH
 - KEYBUS is placed only while a reader package or Sidechain is installed, so it costs nothing otherwise. On a base with
   engines on demand (the beta base) a reader holds it only while the bank's Parts name the reader's effect
   (`keybus_read` in `controller_board.c`): installed but unused, the bus is off.
-- While a live package requires it, the base charges the tap on both cores as a per-core constant, before every FX
+- While a live package or Sidechain needs it, the base charges the tap on both cores as a per-core constant, before every FX
   slot, the way a source engine is charged: 43 chip cycles a sample for a core's four tracks, the one-pass tap timed
   at 42.2 on an MKII ([evidence](../sdk/machines/octatrack/evidence/keybus-tap-timing-20261123.json)); the old
-  41-instruction tap took 51, and 7/4 of a static count gave 72. Cycles do not scale with instructions. Sidechain alone
-  is not charged for it, as on main (review, change 1); a reader installed beside Sidechain is. The price is paid at
+  41-instruction tap took 51, and 7/4 of a static count gave 72. Cycles do not scale with instructions. Sidechain
+  is charged for it as a reader is (base 0.8.11), and each COMPRESSOR is booked keyed while it is installed. The price is paid at
   the pick, never at install (owner, 24 October 2026): a reader always goes in, and the FX allocator adds the price to
   any set that names a reader's effect while the tap is not charged (`modwerk_controller_keybus_pending`), so that
   pick or Part change is DSP FULL until it fits. The box counts the price and shows the core that ran out

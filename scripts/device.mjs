@@ -625,7 +625,7 @@ async function run(sequence, until = Infinity) { // serve: past its time limit a
       let r = await read(1)
       if (r.state !== 1) throw new Error('The self-test did not start: stop the transport, and let the loader finish.')
       for (const start = Date.now(); r.state === 1 && Date.now() - start < 120000; await wait(500)) { r = await read(0); if (trace) await trace(r, start) }
-      const why = ['a module broken', 'refused under load', 'frames stopped', 'a core over 90 %', 'loader errors or a stall', 'tracks not back', 'stopped', 'a module did not run alone', 'the CPU over 90 %', 'a frame late', 'code damaged'].filter((_, i) => r.failed >> i & 1)
+      const why = ['a module broken', 'refused under load', 'frames stopped', 'a DSP core over its limit (99 %; 90 % before base 0.8.11)', 'loader errors or a stall', 'tracks not back', 'stopped', 'a module did not run alone', 'the CPU over 90 %', 'a frame late', 'code damaged'].filter((_, i) => r.failed >> i & 1)
       console.log(`selftest ${['idle', 'running', 'passed', 'failed'][r.state]}${why.length ? ': ' + why.join(', ') : ''}${r.culprit ? ' (' + r.culprit + ')' : ''}; modules ${r.intact}/${r.modules} intact, ${r.dsp} with DSP effects; ` +
         `together ${r.ran}/${r.dsp} ran (last batch ${r.track.map(id => id ? '0x' + id.toString(16) : '-').join(' ')}), peaks CPU ${r.cpu / 10}% T1-4 ${r.peak[0] / 10}% T5-8 ${r.peak[1] / 10}%; longest frame ${(r.gap / 132).toFixed(0)} us; card set ${r.saved}, ${r.savedCount}/${r.live}`)
     }

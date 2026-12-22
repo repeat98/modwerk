@@ -150,13 +150,14 @@ describe('module detail parity across machines', () => {
     const html = render(createElement(ModuleDetail, { module, selected: false, onToggle: noop }))
     expect(html).toContain('+10.3 percentage points of DSP core load')
     expect(html).toContain('Measured · T1–4')
-    expect(html).toContain(dsp + ' cycles per sample per instance (cycles/sample · Hardware-based)')
+    expect(html).toContain(dsp + ' cycles') // what the base charges comes first, the load reading beside it
+    expect(html).toContain('cycles/sample · Hardware-based')
     expect(html).toContain('11.926 kilobytes at the supported instance limit')
     expect(html).toContain('11.926 kB')
     expect(html).toContain('Accounted total')
     expect(html).toContain('/blob/main/src/engine/assets/octatrack-module-packages.json"')
     expect(html).toContain('/blob/main/sdk/octatrack/modules/lofi2/' + memory.report + '"')
-    expect(html).toContain('role="meter" aria-label="DSP core load change" aria-valuemin="0" aria-valuemax="100" aria-valuenow="10.3"')
+    expect(html).toContain('role="meter" aria-label="DSP charge" aria-valuemin="0" aria-valuemax="100" aria-valuenow="20"')
     const gauges = html.match(/<dl class="module-resource-gauges">([\s\S]+?)<\/dl>/)![1]
     expect(gauges.match(/class="resource-gauge-track"/g)).toHaveLength(3)
     expect(gauges.match(/role="meter"/g)).toHaveLength(2)

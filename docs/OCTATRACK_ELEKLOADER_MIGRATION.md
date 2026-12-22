@@ -2428,13 +2428,16 @@ Not the loader's doing: on 14 October 2026 (dev twin of base `362fb24d`, `octatr
   3,120 with cheaper prices let a full T1-T4 need 103.8 % (`elekloader/dsp_places.py` prints the worst case and each module's places).
   `build_core.py --dsp-ceiling 95` builds a twin with more; a unit must prove it with both cores full.
 - **Prices.** A released package is charged its measured cycles, found by its sha256. Any other keeps its own
-  declaration: a hardware figure as it is, an emulator figure at 7/4.
+  declaration: a hardware figure as it is, an emulator figure at 7/4. `cycles` above `read` is a margin (`why` says for
+  what), shown with a `~`. While Sidechain Compressor is installed each COMPRESSOR is booked keyed (188, not 109), and it
+  starts, with its key tap's 43 a core, once the bank fits with it; until then stock's COMPRESSOR plays and the unit says so.
 - **Slots.** Each is charged at least the dearest stock effect its bank's Parts name there, so a Part switch or a
   RELOAD never needs room it was not given.
-- **A pick** past the allowance is refused (DSP T1-4 FULL or DSP T5-8 FULL) before anything is written; one no dearer
-  than what its core books now is taken. **A Part or project that already holds its effects** loads up to 96 %. Past
-  that, module effects that do not fit stay dry with the box shown; the project keeps their names and settings.
-- **Shown = judged.** STATUS, MODULE COST and the box give shares of this allowance: 100 % is a full ledger, a saved set may read more.
+- **A pick** past the allowance is refused before anything is written (the box says DSP FULL and names the slot; a
+  refused paste says DSP T1-4 FULL or DSP T5-8 FULL); one no dearer than what its core books now is taken. **A Part or
+  project that already holds its effects**, and the bank's other Parts when a stock pick raises their slots, get 94 %
+  (96 % on the 95 % twin): a mean, with peaks 1 to 3 points over it, until a unit runs 96 % on both cores. Past that, module effects that do not fit stay dry with the box shown; the project keeps their names and settings.
+- **Shown = judged.** STATUS, MODULE COST and the box give shares of this allowance: 100 % is a full ledger, a saved set may read more. The self-test fills the cores as a load may, so it fails at a 99 % peak.
 
 **Not yet measured:** heavier patterns (the stress project above) may raise stock's own work.
 

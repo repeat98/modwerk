@@ -1,0 +1,16 @@
+{
+ "schema": "modwerk-source-dsp-price-v1",
+ "moduleId": "amiga",
+ "version": "0.3.2-experimental",
+ "kind": "executed-instructions",
+ "units": "DSP instructions per sample",
+ "perVoice": 640,
+ "perVoiceBasis": "One track at worst: a record filled to its end (36 stereo frames, all blended, LED on, the dearest SRR) runs 9,896 instructions a 16-sample block, 619 a sample (sdk/octatrack/modules/amiga/hybrid/README.md), plus the chain's calls; rounded up.",
+ "perCoreWhileEnabled": 0,
+ "perCoreBasis": "inside perVoice",
+ "replaces": "nothing: the stock FLEX source stage still runs on the packet",
+ "limits": [
+  "The DSP56300 interpreter's executed instructions; not chip cycles, physical timing or hardware headroom."
+ ],
+ "hardware": false
+}

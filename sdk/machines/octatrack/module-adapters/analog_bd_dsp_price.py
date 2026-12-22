@@ -42,7 +42,7 @@ def declaration():
                                                  *('sdk/octabam/' + n for n in BUILD), EVIDENCE)},
         limits=['Executed instructions of the engine in an emulator host; not chip cycles, physical timing or hardware headroom.',
                 'On the owner\'s MKII three playing voices added 143 to 157 chip cycles a sample each to T1-T4\'s peak '
-                '(22 December 2026); the loader charges 7/4 of this price, 306.'],
+                '(22 December 2026); the loader charges 7/4 of this price, 307.'],
         hardware=False)
 
 

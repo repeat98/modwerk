@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { MODULE_DOCUMENTS } from './documents'
 import { parseModuleDocument, parseModuleResourceImpact } from './module-contract'
 import { dspCharge, moduleResourceIndicators } from './resource-indicators'
-import { measuredFrameCost, measuredInUseCpu, readDspLoad, readTrackedMemory } from './octatrack-resource-measurements'
+import { chargedFrameCost, measuredInUseCpu, readDspLoad, readTrackedMemory } from './octatrack-resource-measurements'
 import { parseRetainedResourceImpacts, requireModuleResourceImpact } from './resource-impact'
 import { resourceImpactFixture } from './test-fixtures/resource-impact'
 import example from '../../public/module-repository.example.json'
@@ -34,7 +34,7 @@ describe('module resource gauges', () => {
       expect(indicators.map(indicator => indicator.id)).toEqual(['cpu', 'dsp', 'memory'])
       for (const indicator of indicators) {
         const price = document.resources.cpuPrice
-        const booked = document.category === 'machines' ? measuredFrameCost(document) : undefined
+        const booked = document.category === 'machines' ? chargedFrameCost(document) : undefined
         if (indicator.id === 'cpu' && booked) {
           // a machine shows what admission charges (frame-costs.json), not its descriptor price
           expect(indicator).toMatchObject({ value: booked.first + '%', score: booked.first, maximum: 100, fill: booked.first, source: booked.source })
@@ -102,8 +102,8 @@ describe('module resource gauges', () => {
     const memory = lofi.tests.qualification!.memory
     const [, lofiDsp, lofiMemory] = moduleResourceIndicators(lofi)
     expect(lofiDsp).toMatchObject({
-      value: '+10.3 pp', status: 'Measured · T1–4', score: 10.3, maximum: 100, fill: 10.3,
-      benchmark: { value: lofiPrice + ' cycles per sample per instance', basis: 'cycles/sample · Hardware-based' },
+      value: lofiPrice + ' cycles', status: 'cycles/sample · Hardware-based', score: 20, maximum: 100, fill: 20,
+      benchmark: { value: '+10.3 percentage points of DSP core load', basis: 'Measured · T1–4' },
     })
     expect(lofiMemory).toMatchObject({ value: '11.926 kB', status: 'Accounted total', score: null })
     expect(lofiMemory.description).toContain((memory.sharedBytes / 1000) + ' kB shared')
@@ -114,10 +114,15 @@ describe('module resource gauges', () => {
     })
     expect(moduleResourceIndicators(outputMatrix)[0].benchmark?.value).toBe('13.1% of a frame added with ALL routes in MATRIX mode')
     expect(moduleResourceIndicators(bbd)[1]).toMatchObject({
-      value: '+10.8 pp', status: 'Measured · T1–4',
-      benchmark: { value: bbdPrice + ' cycles per sample per instance', basis: 'cycles/sample · Hardware-based' },
+      value: bbdPrice + ' cycles', status: 'cycles/sample · Hardware-based',
+      benchmark: { value: '+10.8 percentage points of DSP core load', basis: 'Measured · T1–4' },
     })
-    expect(moduleResourceIndicators(chorus)[1]).toMatchObject({ value: '+10.8 pp', status: 'Measured · T1–4', source: 'sdk/octatrack/modules/airwindows-chorus/TESTING.md' })
+    expect(moduleResourceIndicators(chorus)[1]).toMatchObject({ value: '567 cycles', benchmark: { value: '+10.8 percentage points of DSP core load', source: 'sdk/octatrack/modules/airwindows-chorus/TESTING.md' } })
+    // a charge over its reading is said to be one, never called measured
+    const comb = moduleResourceIndicators(MODULE_DOCUMENTS.find(document => document.id === 'tuned-comb')!)[1]
+    expect(comb).toMatchObject({ value: price('tuned-comb') + ' cycles', status: 'cycles/sample · With margin' })
+    expect(comb.description).toContain('Charged with a safety margin')
+    expect(comb.description).not.toContain('Measured on')
     const future = { ...rated(), id: lofi.id, version: '99.0.0' }
     expect(moduleResourceIndicators(future)[1]).toMatchObject({ value: 'High', status: 'Estimated' })
   })
@@ -132,21 +137,30 @@ describe('module resource gauges', () => {
   it('shows a machine by what the base charges its pick, with the measured active CPU load beside it', () => {
     const analog = MODULE_DOCUMENTS.find(module => module.id === 'analog-bassdrum')!
     for (const [id, first, active] of [
-      ['amiga', '26.6%', '7.4%'], ['analog-bassdrum', '24.4%', '10.1%'], ['vector', '0.2%', '0.6%'],
+      // Amiga 0.3.2 and Analog BD 0.1.8: their active loads were read on an earlier version
+      ['amiga', '26.6%', ''], ['analog-bassdrum', '24.4%', ''], ['vector', '0.2%', '0.6%'],
     ]) {
       const document = MODULE_DOCUMENTS.find(module => module.id === id)!
       const [cpu] = moduleResourceIndicators(document)
       expect(cpu, id).toMatchObject({ value: first, status: 'Measured · first track' })
-      expect(cpu.benchmark?.value, id).toContain(active.slice(0, -1) + '% of a frame added with')
+      if (active) expect(cpu.benchmark?.value, id).toContain(active + ' of a frame added with')
+      else expect(cpu.benchmark, id).toBeUndefined()
     }
-    // POLY8's booked curve was read on 0.3.4, not the published 0.3.3: its active load, as before
+    // POLY8's booked curve was read on 0.3.4, not the published 0.3.3, and the unit is charged it all the same: shown, and said
     const [poly8] = moduleResourceIndicators(MODULE_DOCUMENTS.find(module => module.id === 'poly8')!)
-    expect(poly8).toMatchObject({ value: '41.9%', status: 'Measured · in use' })
-    expect(moduleResourceIndicators(analog)[1]).toMatchObject({ value: '+5.6 pp', status: 'Measured · T1–4' })
+    expect(poly8).toMatchObject({ value: '51%', status: 'Read on another version · first track' })
+    for (const [id, first] of [['synth', '17.4%'], ['cx-osc', '20.2%'], ['grain', '16.1%']]) {
+      const [cpu, dsp] = moduleResourceIndicators(MODULE_DOCUMENTS.find(module => module.id === id)!)
+      expect(cpu, id).toMatchObject({ value: first, status: 'Read on another version · first track' })
+      expect(dsp.valueText, id).toMatch(/^[\d,]+ cycles per sample per track$/)
+    }
+    // a voice's DSP charge: 7/4 of its engine package's price (hook_engines.py's 172 + 3)
+    expect(moduleResourceIndicators(analog)[1]).toMatchObject({ value: '307 cycles', status: 'cycles/sample · Emulator' })
     // the active reading is bound to its version; a base-bound module's booked cost is the base's, whatever version it runs
     expect(moduleResourceIndicators({ ...analog, version: '99.0.0' })[0]).toMatchObject({ value: '24.4%', benchmark: undefined })
-    const amiga = MODULE_DOCUMENTS.find(module => module.id === 'amiga')!
-    expect(moduleResourceIndicators({ ...amiga, version: '99.0.0' })[0].status).not.toBe('Measured · first track')
+    const syntiz = MODULE_DOCUMENTS.find(module => module.id === 'syntiz')!
+    expect(moduleResourceIndicators(syntiz)[0].status).toBe('Measured · first track')
+    expect(moduleResourceIndicators({ ...syntiz, version: '99.0.0' })[0].status).not.toContain('first track')
   })
 
   it('binds zero direct DSP cycles to the audited packages and preserves active DSP paths', () => {

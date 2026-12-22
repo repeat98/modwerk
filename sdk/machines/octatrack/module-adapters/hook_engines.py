@@ -201,8 +201,9 @@ def amiga_package(data, sdk, work, assemble):
     init = json.loads((root / 'initial-x.json').read_text())
     if len(init) != 0x140 or any(type(v) is not int or not 0 <= v < 1 << 24 for v in init):
         raise ValueError('Amiga needs a complete X initializer')
+    cycles, kind = engine_price('amiga')
     return abi9.engine(data, words, relocations, entry['index'], 3, 0,
-                       [('x', abi9.BOTH_CORES, 0x3700, init)], cycles=640, kind='executed')  # a record filled to its end runs 619 (hybrid/README.md)
+                       [('x', abi9.BOTH_CORES, 0x3700, init)], cycles=cycles, kind=kind)
 
 
 def fm_x():

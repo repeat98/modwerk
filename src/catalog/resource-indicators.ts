@@ -1,11 +1,14 @@
 import type { ModuleDocument } from './module-contract'
 import packageManifest from '../engine/assets/octatrack-module-packages.json'
 import dspCosts from '../../sdk/machines/octatrack/dsp-costs.json'
-import { measuredActiveCpu, measuredDspLoad, measuredInUseCpu, measuredFrameCost, measuredModulePool, measuredTrackedMemory, verifiedNoModuleDspCode } from './octatrack-resource-measurements'
+import { measuredActiveCpu, measuredDspLoad, measuredInUseCpu, chargedFrameCost, measuredModulePool, measuredTrackedMemory, verifiedNoModuleDspCode } from './octatrack-resource-measurements'
 import { requireModuleResourceImpact } from './resource-impact'
 
 const packagesById = new Map(packageManifest.packages.map(entry => [entry.id, entry]))
-const measuredDsp = new Map(dspCosts.packages.map(entry => [entry.sha256, entry.cycles]))
+const measuredDsp = new Map(dspCosts.packages.map(entry => [entry.sha256, entry]))
+/** A DSP machine's price a voice (its engine package's header, hook_engines.py), always the emulator's count. */
+const voicePrices = new Map(Object.values(import.meta.glob<{ moduleId: string; perVoice: number; perCoreWhileEnabled: number; kind: string }>(
+  '../../sdk/machines/octatrack/module-adapters/*_dsp_price.json', { eager: true, import: 'default' })).map(entry => [entry.moduleId, entry]))
 const packageDspEvidence = {
   hardware: { basis: 'Hardware-based', description: 'The release package’s own hardware timing.' },
   executed: { basis: 'Emulator', description: '7/4 of the instructions the emulator executed, until the package is measured on a unit.' },
@@ -15,23 +18,46 @@ const packageDspEvidence = {
 const dspRoom = (own: number) => dspCosts.frame * dspCosts.ceiling / 100 - own
 /** What the base charges a released package's effect (dsp.c, chip_cycles): its measured cycles, else its own declaration. */
 export const dspCharge = (entry: { cycles: number; cyclesKind: string; sha256: string }) =>
-  measuredDsp.get(entry.sha256) ?? (entry.cyclesKind === 'hardware' ? entry.cycles : Math.floor((entry.cycles * 7 + 3) / 4))
+  measuredDsp.get(entry.sha256)?.cycles ?? (entry.cyclesKind === 'hardware' ? entry.cycles : Math.floor((entry.cycles * 7 + 3) / 4))
 const qualificationDspBasis = { hardware: 'Measured', emulator: 'Emulator', static: 'Modeled' } as const
 const count = (value: number) => value.toLocaleString('en-US')
 const kilobytes = (bytes: number) => (bytes / 1000).toLocaleString('en-US', { maximumFractionDigits: 3 })
 
+const share = (charge: number, own: number) => Math.round(100 * charge / dspRoom(own))
+/** The dial: the charge's share of the room on T1–T4. */
+const chargeDial = (charge: number) => {
+  const score = share(charge, dspCosts.ownWork.tracks1to4)
+  return { score, maximum: 100, fill: score, ariaLabel: 'DSP charge', charged: true }
+}
+const shares = (charge: number) =>
+  `${share(charge, dspCosts.ownWork.tracks1to4)}% of the room T1–T4’s DSP has for effects, ${share(charge, dspCosts.ownWork.tracks5to8)}% of T5–T8’s.`
+
 function dspIndicator(document: ModuleDocument) {
   const entry = packagesById.get(document.id)
+  const voice = entry?.version === document.version ? voicePrices.get(document.id) : undefined
+  if (voice) {
+    const executed = voice.perVoice + voice.perCoreWhileEnabled
+    const charge = dspCharge({ cycles: executed, cyclesKind: voice.kind.replace('-instructions', ''), sha256: '' }), value = count(charge)
+    return {
+      value, ...chargeDial(charge), status: 'cycles/sample · Emulator', hardware: false,
+      valueText: value + ' cycles per sample per track',
+      description: `7/4 of the ${executed} instructions the emulator executed. What the base charges each track that plays it: ` + shares(charge),
+      source: 'sdk/machines/octatrack/module-adapters', sourceInModwerk: true,
+    }
+  }
   if (entry?.version === document.version && 'cycles' in entry && typeof entry.cycles === 'number' && 'cyclesKind' in entry) {
     const evidence = packageDspEvidence[entry.cyclesKind as keyof typeof packageDspEvidence]
     if (evidence) {
-      const measured = measuredDsp.has(entry.sha256), charge = dspCharge(entry), value = count(charge)
-      const share = (own: number) => Math.round(100 * charge / dspRoom(own)) + '%'
+      // The charge is the reading itself, or more than it where the reading missed the dearest case (its `why`), as MODULE COST's ~.
+      const row = measuredDsp.get(entry.sha256), measured = row !== undefined && row.cycles - row.read < 1
+      const charge = dspCharge(entry), value = count(charge)
       return {
-        value, score: null, fill: 0, status: 'cycles/sample · ' + (measured ? 'Hardware-based' : evidence.basis), hardware: measured || entry.cyclesKind === 'hardware',
+        value, ...chargeDial(charge), status: 'cycles/sample · ' + (measured ? 'Hardware-based' : row ? 'With margin' : evidence.basis),
+        hardware: row !== undefined || entry.cyclesKind === 'hardware',
         valueText: value + ' cycles per sample per instance',
-        description: (measured ? 'Measured on an Octatrack MKII at its dearest settings.' : evidence.description) +
-          ` What the base charges each instance: ${share(dspCosts.ownWork.tracks1to4)} of the room T1–T4’s DSP has for effects, ${share(dspCosts.ownWork.tracks5to8)} of T5–T8’s.`,
+        description: (measured ? 'Measured on an Octatrack MKII at its dearest settings.'
+          : row ? 'Charged with a safety margin: an Octatrack MKII read ' + count(Math.ceil(row.read)) + ', and that reading may have missed its dearest case.' : evidence.description) +
+          ' What the base charges each instance: ' + shares(charge),
         source: 'src/engine/assets/octatrack-module-packages.json',
         sourceInModwerk: true,
       }
@@ -42,7 +68,7 @@ function dspIndicator(document: ModuleDocument) {
   const value = count(cycle.worstCase)
   const basis = qualificationDspBasis[cycle.method]
   return {
-    value, score: null, fill: 0, status: cycle.unit + ' · ' + basis, hardware: cycle.method === 'hardware',
+    value, score: null, fill: 0, status: cycle.unit + ' · ' + basis, charged: false, hardware: cycle.method === 'hardware',
     valueText: value + ' ' + cycle.unit.replace('/', ' per ') + ' for one instance',
     description: 'Worst-case DSP count for one instance in the qualification record. ' + cycle.conditions.maxLoad,
     source: 'sdk/octatrack/modules/' + document.id + '/' + cycle.report,
@@ -66,13 +92,13 @@ export function moduleResourceIndicators(document: ModuleDocument) {
   const levels = { minimal: { score: 1, label: 'Minimal' }, low: { score: 2, label: 'Low' }, moderate: { score: 3, label: 'Moderate' }, high: { score: 4, label: 'High' } }
   // A machine shows what the base charges its pick, the figure admission refuses by (owner, 26 November 2026: the card's
   // descriptor price, FM Synth's 4 % a playing track, was not what a track of it costs a Part).
-  const booked = document.category === 'machines' ? measuredFrameCost(document) : undefined
+  const booked = document.category === 'machines' ? chargedFrameCost(document) : undefined
   return (['cpu', 'dsp', 'memory'] as const).map(id => {
     if (id === 'cpu' && booked) {
       const value = booked.first + '%'
       return {
         id, label: 'CPU', ariaLabel: 'CPU cost', value, score: booked.first, maximum: 100, fill: booked.first,
-        status: 'Measured · first track',
+        status: booked.carried ? 'Read on another version · first track' : 'Measured · first track',
         valueText: value + ' of an audio frame for its first track on a Part and ' + booked.each + '% for each further one: what the base charges when you pick it',
         description: 'The longest audio frame\'s rise with one, two and more tracks of it on a medium pattern, measured on hardware: ' + booked.measured,
         source: booked.source,
@@ -131,8 +157,14 @@ export function moduleResourceIndicators(document: ModuleDocument) {
         source: activeCpu.source, sourceInModwerk: true,
       }
     }
+    const delta = dspLoad ? dspLoad.delta ?? Math.round((dspLoad.after - dspLoad.before) * 10) / 10 : 0
+    // What the base charges first: the figure a pick is judged by. The load a pattern showed is beside it.
+    if (id === 'dsp' && dsp?.charged) {
+      return { id, label: 'DSP core', ...dsp, value: dsp.value + ' cycles', benchmark: dspLoad ? {
+        value: (delta > 0 ? '+' : '') + delta + ' percentage points of DSP core load', basis: 'Measured · ' + dspLoad.core, source: dspLoad.source,
+      } : undefined }
+    }
     if (id === 'dsp' && dspLoad) {
-      const delta = dspLoad.delta ?? Math.round((dspLoad.after - dspLoad.before) * 10) / 10
       const value = (delta > 0 ? '+' : '') + delta
       const change = Math.abs(delta)
       return {

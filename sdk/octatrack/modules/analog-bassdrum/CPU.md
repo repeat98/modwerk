@@ -12,7 +12,7 @@ Executed DSP instructions per sample from `bd909_host`, glue excluded, `sdk/draf
 
 With random knobs (0 and 127 favoured) and retriggers at every offset the peaks are 171.50 (909) and 159.50 (808). The study's own 909 peaked at 209.69 on the moving case, above 0.1.7. The loop was rescheduled without changing a sample: the oscillator and decay are inline, one pointer walks the state in read order, decisions that hold for a whole run are made once per run, and both waves are stored as cells and slopes that one constant step reaches. That costs 286 X table words and saves 7 P words against the study.
 
-The USB package's engine is 1,000 P words (1,004 in 0.1.7). The card build reports its own count when it is built; the PLATE REV limit below still applies. These are emulator counts, not chip cycles. The ColdFire side is unchanged. The declared price follows this engine: 172 a voice (411, 0.1.5's, until 22 December 2026), which the base charges as 306 cycles; three playing voices on the owner's MKII added 143 to 157 each.
+The USB package's engine is 1,000 P words (1,004 in 0.1.7). The card build reports its own count when it is built; the PLATE REV limit below still applies. These are emulator counts, not chip cycles. The ColdFire side is unchanged. The declared price follows this engine: 172 a voice (411, 0.1.5's, until 22 December 2026), which the base charges as 307 cycles; three playing voices on the owner's MKII added 143 to 157 each.
 
 # 0.1.7: the recorded-909 engine
 
