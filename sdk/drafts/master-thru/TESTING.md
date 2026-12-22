@@ -4,7 +4,7 @@ Record what you ran, on which build and which unit, and what you saw. "Not teste
 
 ## On the unit
 
-Version 0.1.0-experimental, a draft: every trial below ran a prototype build of it (the pages only, no DSP part), not a package.
+Version 0.1.0-experimental, a draft. Up to 10 December every trial ran a prototype build of it (the pages only, no DSP part). From 16 December they ran the package with its engine on a development twin of the base (RAM-booted over USB, nothing flashed), before the write took the lease.
 
 **4 December 2026, MKI, OS 1.40C, base `ddb56b72`, prototype trial `a48f2bce` (the page only), RAM trial over USB, rolled back.** Reported by the developer (@takuhito-bit) from the unit's screen:
 
@@ -68,10 +68,34 @@ Known: LFO DEST names the module's PAN as stock's BAL. Whether to rename it ther
 
 The trial ran about 4 minutes with no refusal in its log, then was rolled back (`device recover`). Not tested: the sound (no engine yet).
 
+**16 December 2026, MKI, OS 1.40C, development twin `07d04f2534f1c019…` of `base/octatrack-next` with base/master-thru-feature (`--dev --measure-voices`, a development read-only row), RAM-booted.** The package with its engine, kept on the twin. Reported by the developer from the unit:
+
+- First, with the inputs fixed (no write): input A on the top row was heard at the master, and its VOL and PAN worked. B alone was silent, which showed the block's inputs are C D A B.
+- Then with the first per-frame write (halfword 3 = INAB << 8 | INCD, no tag, no lease), package `328ce0c3a4c204c5b3eaf4c5e6646f28c192cab00f8cd957b433b59d2b528f43`: INAB switched A B, A, B and A+B (INCD likewise); PAN and switching behaved as on a THRU machine; the level matched a THRU machine at VOL 0 with the same input; MASTER TRACK off silenced the inputs; bank and Part changes kept them.
+- Price: core 0's idle passes a frame, installed with MASTER TRACK on against removed, 30.5 fewer (39 cycles a sample); core 1, 9 a sample (master_thru_dsp_price.json).
+- Loader errors 0. An Undo right after a fresh install could leave the slot RELEASED: a base bug, fixed in #3006.
+
+Mistake that day: keeping a package on the twin rewrote the card's set files, so the flashed base came back with no modules. The developer's four effects were installed again on the flashed base.
+
+**18 December 2026, MKI, OS 1.40C, development twin `b8cbd2ff1f4eec46c0778e0419e53c1bfe6ac92b4f2dc16e90857480b164bbd3` (base/master-thru-feature `3ce370cce`), RAM-booted.** Package `b522fc7ae3f6ecdaf27280df47160b4355cc4f203d7cc6c6b56391fc8ecc37d0` (module/master-thru `ade7fb3a2`): the tagged write, no lease yet. Read over USB and heard:
+
+- With the hook writing, both frame buffers held the tag (for example `8a75` for INAB A, INCD C), and the DSP followed it. Without it (removed, or MASTER TRACK off), both held stock's `0x0200`.
+- A build that never writes (twin `e174c5a79f56c9727f0cd28ceddea48edfa2a7ed1f99aa6c3d79a24acd649943`, package `6e6facd168977e9b4623d0e6ec4f62a7eee687f3a43126bcdb4fdcc3d79cd18c`): inputs A–D silent, the other tracks normal.
+- MASTER TRACK off: no write, the slot parked, T8 an ordinary track. Back on: active again, the tag back, the inputs heard. An Undo of a removal: still active, the tag there. An accepted removal: stock's value in both buffers, a new install binds and the tag returns.
+- Switching, VOL and PAN as on 16 December. Loader errors 0.
+
+**21 December 2026, MKI, same twin (`b8cbd2ff…`) and package (`b522fc7a…`).** The owner's question, whether stock's AMP stage reads word 3 on the master:
+
+- With no module installed and MASTER TRACK on, T8's word `$1e` halfword read `0x0600` in both frame buffers (`0x8000030c`, `0x8000050c`); T7's read `0x0000`. Bit 17 of that word sends both AMP routines to their plain copy (ENGINE.md).
+- Inputs A–D silent, a sustained pad and a short sound on T1–T7 through the master: the developer heard the same level and release tail with the package installed (a 4-minute trial) and after it rolled back.
+- The trial's verdict: no crash, stall, freeze or skipped track.
+
+Not tested yet: the leased write (`mt_frame` under the base's lease) on a unit.
+
 ## Stock flows
 
 Not tested beyond the above.
 
 ## Performance
 
-Not measured. The page is built once, on the first AMP press on the master; nothing runs per frame on the ColdFire. The DSP engine runs on core 0 for every track but returns at once for all but the master; for the master it works out its eight coefficients and mixes 16 samples a block (ENGINE.md). Its cost on a unit (`npm run device:price`, the DSP load) is not measured yet.
+The page is built once, on the first AMP press on the master. Per frame on the ColdFire, only while MASTER TRACK is on: `mt_frame` takes the base's write lease and writes one halfword. Its cost has not been measured. The DSP engine runs on both cores for every track, returns at once for all but the master, and for the master mixes 16 samples a block: 39 cycles a sample on core 0 and 9 on core 1, measured on the MKI on 16 December 2026 (before the lease) with `--measure-voices` idle passes (master_thru_dsp_price.json).
