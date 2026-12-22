@@ -176,7 +176,7 @@ struct as_state {
     uint8_t ahead;           /* a card job posted as the list opened: the book in use to its files before a switch */
     uint8_t ahead_seen;      /* asked once for this opening of the list */
     uint16_t ahead_ticks;    /* frames since it was posted */
-    int8_t want;             /* a book chosen while that job runs: switched to right after it (-1 none) */
+    int8_t want;             /* chosen while that job runs, done right after it: a book, or BOOKS + the song a setlist starts at (-1 none) */
     int8_t view;             /* ARR > BOOKS over a setlist: the book shown (-1: the book in the slots); nothing switched */
     int8_t names_req;        /* a card job posted to read that book's names */
     uint8_t yes_held;        /* YES in ARR > BOOKS over a setlist was ours: so is its release */
@@ -278,6 +278,7 @@ void as_host_keep_memory(void) { saved_st = st; }     /* another build runs a tr
 void as_host_back_memory(void) { st = saved_st; }     /* ... and this one comes back with its memory as it was */
 int as_host_waiting(void) { return st_at->want >= 0; } /* a switch chosen while the job of an opened list runs */
 int as_host_ahead(void) { return st_at->ahead; }
+int as_host_setlist(void) { return st_at->sl_active; }
 #endif
 
 static void title_follow(const struct as_state *s);
@@ -1608,6 +1609,7 @@ static void sl_drop(struct as_state *s)
 {
     s->sl_active = 0; s->sl_req = -1; s->sl_go = 0; s->sl_end = 0; s->sl_restart = -1;
     s->peek = 0; s->peek_go = 0; s->page = 0; s->reread = 0; s->view = -1;
+    s->want = -1;                                         /* chosen in the project before: never in the next one */
     wr32(CHAIN, 0xffffffffu);                             /* its chain too: only setlists set one (SETLSTS replaces CHAIN) */
 }
 
@@ -2082,6 +2084,7 @@ static int page_key_(struct as_state *s, int code, int pressed)
         if (!n) break;                                         /* YES: the setlist from this song */
         if (!stopped()) { message("STOP TO START"); break; }
         if (s->sl_active) { s->sl_end = 1; s->sl_restart = (int8_t)s->page_cur; our_post(s); s->page = 0; break; }
+        if (s->ahead) { s->want = (int8_t)(BOOKS + s->page_cur); s->page = 0; break; }   /* the book first, then the setlist */
         {
             s->sl_req = (int8_t)s->page_cur;
             int rc = our_post(s);
@@ -2243,14 +2246,17 @@ static void write_ahead(struct as_state *s)
     if (!front) s->ahead_seen = 0;
     if (s->ahead && ++s->ahead_ticks > 600u) s->ahead = 0;    /* the job never came: a switch goes its own way */
     if (s->want >= 0 && !s->ahead) {
-        if (!stopped()) { s->want = -1; message("STOP TO CHANGE BOOK"); }   /* the list may be closed by now: still switched */
+        int list = s->want >= (int)BOOKS;
+        if (!stopped()) { s->want = -1; message(list ? "STOP TO START" : "STOP TO CHANGE BOOK"); }   /* the list may be closed by now: still done */
         else if (s->sl_active) s->want = -1;
         else {
-            s->pending = s->want;
+            if (list) s->sl_req = (int8_t)(s->want - (int)BOOKS);
+            else s->pending = s->want;
             s->failed = 0;
             int rc = our_post(s);
+            if (rc < 0) { s->pending = -1; s->sl_req = -1; }
             if (rc >= 0 || rc == -7) s->want = -1;            /* else stock is still ending that job: again next frame */
-            if (rc < 0) s->pending = -1;
+            else if (++s->ahead_ticks > 1200u) { s->want = -1; message("CARD BUSY"); }   /* the keys never wait for ever */
             if (rc == -7) message("NO PROJECT");
         }
         return;

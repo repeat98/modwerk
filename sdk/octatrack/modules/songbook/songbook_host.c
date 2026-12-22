@@ -263,6 +263,7 @@ static void put_arr01_08(void)
 static int tap(int code) { int t = as_key(code, 1); as_key(code, 0); return t; }
 int as_host_waiting(void);
 int as_host_ahead(void);
+int as_host_setlist(void);
 static void one_job(void) { as_writer(0x100b14f0u, 0xff, 0, 0); }
 /* The card task runs the posted job. A switch chosen while an opened list's own job ran follows it: the next frame posts it. */
 static void job(void) { one_job(); if (as_host_waiting()) { as_tick(0); one_job(); } }
@@ -1511,6 +1512,19 @@ int main(void)
       check("not in the same job; stock still ending it: asked again", book() == 0 && as_host_waiting() && posted == p0); post_refuse = 0;
       as_tick(0); one_job(); check("then it is made, once, the list closed or not", book() == 1 && !as_host_waiting() && posted == p0 + 1);
 
+      /* a load begins before the kept switch is made: it is not carried into the project loaded */
+      while (book()) GO(LEFT);
+      as_host_reinstall(); as_modules_ready(); OPEN(); tap(RIGHT); change_window = 0;
+      check("a switch is kept as a load begins", as_host_waiting());
+      as_project_load(); as_project_loaded(); as_project_new(); mark(0x51); settle(); job(); as_tick(0); job(); as_tick(0);
+      check("and dropped: the project loaded stays on its book", !as_host_waiting() && book() == 0);
+      /* stock busy for good: the keys come back */
+      while (book()) GO(LEFT);
+      as_host_reinstall(); as_modules_ready(); OPEN(); tap(RIGHT); change_window = 0; one_job(); post_refuse = 3;
+      for (int i = 0; i < 1300; ++i) as_tick(0);
+      check("stock busy for 20 s: given up, and it says so", !as_host_waiting() && book() == 0 && !strcmp(last_message, "CARD BUSY")); post_refuse = 0;
+      GO(RIGHT); check("and the next press switches", book() == 1);
+
       as_host_reinstall(); as_modules_ready(); w = writes; OPEN(); one_job();
       check("on book 2 its own files are written, none of book 1", book() == 1 && writes >= w + 8 && a1->work[50] != cs1[W(0) + 50]);
       w = writes; tap(LEFT); job(); check("so leaving it writes nothing", book() == 0 && marked(0x51) && writes == w);
@@ -1522,6 +1536,14 @@ int main(void)
       check("refused by stock: a switch goes its own way", !as_host_ahead());
       tap(RIGHT); one_job(); check("at once", book() == 1);
       as_tick(0); tap(LEFT); job();
+      while (book()) GO(LEFT);
+      /* a setlist chosen while the job runs starts after it, never CARD BUSY */
+      as_host_reinstall(); as_modules_ready(); change_window = 0; as_setlists_open(); one_job(); tap(NO);   /* its setlists read */
+      for (int i = 0; i < 300; ++i) as_tick(0);
+      OPEN(); change_window = 0; as_setlists_open(); last_message[0] = 0; p0 = posted;
+      tap(YES); check("a setlist started while that job runs waits", as_host_waiting() && posted == p0 && strcmp(last_message, "CARD BUSY"));
+      one_job(); as_tick(0); check("and has its own job right after", posted == p0 + 1 && !as_host_waiting()); one_job(); as_tick(0);
+      check("then it plays from its songs", as_host_setlist());
       #undef OPEN
       #undef GO
     }
