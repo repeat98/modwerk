@@ -13,7 +13,7 @@ const QUICK_TESTS: Record<string, { version: string; steps: Step[] }> = {
   miniverb: { version: '0.3.0-experimental', steps: [
     { title: 'Load a sample.', text: 'Open a fresh project and play a sample on an audio track.' },
     { title: 'Choose MINI VERB.', text: 'Hold FUNC and press FX2. Choose Mini Verb with LEVEL, then press YES.' },
-    { title: 'Try a send.', text: 'Press FX2 and sweep RATE on E. F starts as MIX. Press FUNC + FX2, turn A to SEND and press FX2 again. Raise F for one hit, then turn it down. The tail keeps ringing.' },
+    { title: 'Try a send.', text: 'Press FX2. F starts as MIX and TONE 64 is neutral. Sweep RATE on E. Press FUNC + FX2, turn A to SEND and press FX2 again. Raise F for one hit, then turn it down. The tail keeps ringing.' },
   ] },
   tapeecho: { version: '0.1.2-experimental', steps: [
     { title: 'Play a sample.', text: 'Open a fresh project and play a sample on an audio track.' },

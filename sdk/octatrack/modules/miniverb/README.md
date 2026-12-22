@@ -70,7 +70,7 @@ These are emulator captures of the 0.3.0 development build.
 
 Hold FUNC and press FX2. Choose Mini Verb with LEVEL and press YES.
 
-![Mini Verb selected in FX2 SETUP with MIX on A.](media/ot-location.png)
+![Mini Verb selected in FX2 SETUP with MIX on A.](media/ot-setup.png)
 
 Press FX2 and turn E through all eight RATE positions.
 
@@ -78,7 +78,7 @@ Press FX2 and turn E through all eight RATE positions.
 
 Press FUNC + FX2 and turn A to SEND.
 
-![FX2 SETUP with SEND selected on A.](media/ot-setup.png)
+![FX2 SETUP with SEND selected on A.](media/ot-location.png)
 
 Press FX2. Raise F for one hit, then turn it down to let the tail fade.
 

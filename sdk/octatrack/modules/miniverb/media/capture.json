@@ -13,19 +13,19 @@
       "miniverb"
     ],
     "baseCommit": "36456d1df0d825ca7a75c01c771cf55079c48420",
-    "packageSha256": "826039ad1b90cbade9b8c8761eb1356762a0c5f97d8a31e82c7bbd6a213d729d"
+    "packageSha256": "074588de5985076595cc405fab46cdad2ba32aebe01058e2f1ec57b2a654a867"
   },
-  "plan": "YES w500 NO w500 NO w500 pickid:T1:FX2:23 w500 png:default.png encE-20 w500 png:min1.png encE+30 w500 png:max1.png FUNC+FX2 w500 png:setup1.png encA+20 w500 png:switch1.png FX2 w500 png:send1.png FUNC+FX2 w500 encA-20 w500 FX2 w500 png:back1.png pick:T1:FX2:NONE w500 png:end1.png",
+  "plan": "YES w500 NO w500 NO w500 pickid:T1:FX2:23 w500 png:usb-default.png encE-20 w500 png:usb-min1.png encE+30 w500 png:usb-max1.png FUNC+FX2 w500 png:usb-setup1.png encA+20 w500 png:usb-switch1.png FX2 w500 png:usb-send1.png FUNC+FX2 w500 encA-20 w500 FX2 w500 png:usb-back1.png pick:T1:FX2:NONE w500 png:usb-end1.png",
   "files": {
-    "setup1.png": "ot-location.png",
-    "max1.png": "ot-controls.png",
-    "switch1.png": "ot-setup.png",
-    "send1.png": "ot-send.png"
+    "usb-setup1.png": "ot-setup.png",
+    "usb-max1.png": "ot-controls.png",
+    "usb-switch1.png": "ot-location.png",
+    "usb-send1.png": "ot-send.png"
   },
   "screenshots": {
-    "ot-location.png": "f7303ce974b02e97460405aaf3b6f78930e149e3af0c237e0db88d2ad0b220a5",
+    "ot-location.png": "863585b52b25afc1f1956f51bde63238d54264b2611244af466e2a3f65538e3e",
     "ot-controls.png": "8c200ad5875e2ede22e41e486e33b0138c2bfeb060e1728227dc9528655cc911",
-    "ot-setup.png": "863585b52b25afc1f1956f51bde63238d54264b2611244af466e2a3f65538e3e",
+    "ot-setup.png": "f7303ce974b02e97460405aaf3b6f78930e149e3af0c237e0db88d2ad0b220a5",
     "ot-send.png": "fd7e3480905641e63d23db8ef660fda9a05b90d64f10a004e878db980cc566d7"
   },
   "limitations": [

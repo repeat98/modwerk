@@ -20,9 +20,7 @@
         ],
         "screenshots": [
           "media/ot-location.png",
-          "media/ot-controls.png",
-          "media/ot-setup.png",
-          "media/ot-send.png"
+          "media/ot-controls.png"
         ]
       },
       "author": {
@@ -192,9 +190,7 @@
           },
           "screenshots": [
             "media/ot-location.png",
-            "media/ot-controls.png",
-            "media/ot-setup.png",
-            "media/ot-send.png"
+            "media/ot-controls.png"
           ],
           "screenshotStyle": "black-and-white"
         }
@@ -208,8 +204,8 @@
         {
           "path": "media/ot-location.png",
           "captureType": "emulator",
-          "caption": "Hold FUNC and press FX2. Choose Mini Verb with LEVEL and press YES.",
-          "alt": "Mini Verb selected in FX2 SETUP with MIX on A.",
+          "caption": "Hold FUNC and press FX2. Choose Mini Verb with LEVEL and YES. Turn A to select MIX or SEND.",
+          "alt": "Mini Verb selected in FX2 SETUP with SEND on A.",
           "credit": "Modwerk contributors (headless capture)",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
@@ -225,42 +221,8 @@
         {
           "path": "media/ot-controls.png",
           "captureType": "emulator",
-          "caption": "Press FX2 and turn E through all eight RATE positions.",
-          "alt": "RATE at 2.69 Hz at the upper end of the dial with MIX on F.",
-          "credit": "Modwerk contributors (headless capture)",
-          "license": "LicenseRef-OT-UI-Documentation",
-          "source": "original",
-          "otUi": {
-            "page": "FX2 main",
-            "shows": "controls",
-            "firmware": "1.40C",
-            "moduleVersion": "0.3.0-experimental",
-            "imageSha256": "a8fd9369b735a80932e4be1e8d55eb3832702a77b7ec6a12532c4e75da165b11",
-            "setup": "Headless ot_emu with MKII panel, OS 1.40C, stopped transport and a temporary development package. Native 128×64 LCD at 2× scale."
-          }
-        },
-        {
-          "path": "media/ot-setup.png",
-          "captureType": "emulator",
-          "caption": "Press FUNC + FX2 and turn A to SEND.",
-          "alt": "FX2 SETUP with SEND selected on A.",
-          "credit": "Modwerk contributors (headless capture)",
-          "license": "LicenseRef-OT-UI-Documentation",
-          "source": "original",
-          "otUi": {
-            "page": "FX2 SETUP",
-            "shows": "controls",
-            "firmware": "1.40C",
-            "moduleVersion": "0.3.0-experimental",
-            "imageSha256": "a8fd9369b735a80932e4be1e8d55eb3832702a77b7ec6a12532c4e75da165b11",
-            "setup": "Headless ot_emu with MKII panel, OS 1.40C, stopped transport and a temporary development package. Native 128×64 LCD at 2× scale."
-          }
-        },
-        {
-          "path": "media/ot-send.png",
-          "captureType": "emulator",
-          "caption": "Press FX2. Raise F for one hit, then turn it down to let the tail fade.",
-          "alt": "Mini Verb main page with SEND on F beside RATE.",
+          "caption": "Press FX2 and raise MIX to hear the reverb. Turn E through all eight RATE positions.",
+          "alt": "Mini Verb main FX2 page with RATE at 2.69 Hz and MIX on F.",
           "credit": "Modwerk contributors (headless capture)",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",

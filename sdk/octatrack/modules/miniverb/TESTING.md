@@ -11,7 +11,10 @@ The old CPU price and owner approval apply only to that release.
 RATE uses the SDK’s wide stepped dial. It keeps the original eight labels,
 default 2 and parameter range. SETUP A selects the name of F and changes
 the routing without writing new defaults. In the DSP, only value 1 in the
-upper field of the first packed SETUP pair selects SEND.
+upper field of the first packed SETUP pair selects SEND. I checked the
+0.2.3 descriptor recipe and its OS 1.40C donor. The recipe leaves SETUP A
+alone and the donor defaults it to zero, so an unchanged default loads
+as MIX. Actual Part recall and any non-default saved bytes still need a unit.
 
 Let F be the smoothed level and S the send mode weight. Feed the original
 tank with input scaled by `1 − S + S × F`. The output is
@@ -126,7 +129,23 @@ frequency occur in 0.2.3. At −12 dBFS all four tones passed the aliasing
 threshold in both modes. Keep headroom for dry plus return. Listening and
 the earlier THRU noise report #428 remain unverified.
 
-## Test procedure
+## Package and test procedure
+
+Built the source packages from commit `acddba19cfb2616bdafa75fd296b4c095b852e50`
+with `scripts/build-modules-isolated.sh` and imported them with
+`npm run modules:import -- DIR --development`. Rechecking with
+`--check-only --verify-existing` passed. The original 411-word budget
+reproduced the emulator package byte for byte. The measured static budget
+of 397 changed only byte 46 (one-based). The draft USB package is
+`public/octatrack-modules/miniverb/0.3.0-experimental.mwrm`, 3,014 bytes,
+SHA-256 `074588de5985076595cc405fab46cdad2ba32aebe01058e2f1ec57b2a654a867`.
+The original package and this build produced identical PNGs at all eight
+checkpoints of the capture sequence. The 40-second emulator trial logged
+no crash, stall, freeze or skipped track and the same rollback refusal.
+The standalone recipe pin test
+and `npm run octatrack:module-packages -- --check` passed, including
+byte-identical Tape Echo and Euclid packages after updating their input hashes.
+
 
 `npm run test:procedure -- miniverb --target emulator` stopped at step 1,
 module doctor. Steps 2–12 did not run through that command. Compatibility,
@@ -145,7 +164,7 @@ Not tested on a unit: no Octatrack was connected for this draft.
 | Case | Why this change makes it a risk | How run | Result |
 | --- | --- | --- | --- |
 | RATE positions | Eight values used to occupy a fraction of the arc | Sweep E on the emulator LCD and check each label and position | pass |
-| MIX compatibility | New arithmetic can change rounding or timing | Compare moving controls and hot inputs with 0.2.3 on both cores at every split | pass |
+| MIX compatibility | New arithmetic can change rounding or timing | Compare against 0.2.3 on both cores with moving controls at every split and hot inputs at split 7 | pass |
 | Select SEND and return | The visible label and DSP routing must agree | Toggle SETUP A, check F both ways and render transitions on both cores | pass |
 | Close SEND between hits | Muting the return cuts the tail, and leaving the input open reverberates the next hit | Compare matched one-hit and two-hit renders at F 0, 64 and 127 | pass |
 | Packed parameters and cross-track leakage | SETUP A shares a parameter word and each track needs independent state | Eight instances with all 12 slots changing, dirty memory, 15,870-word guard and isolated reference renders | pass |
