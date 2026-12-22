@@ -7,6 +7,8 @@
 - **Behaviour:** dirty memory from two seeds, all 16 trig offsets, retriggers during the rise, accents that must not reach the old tail, silent gaps, FIXD repeats, knob extremes, eight simultaneous voices.
 - **As packaged:** glue, initial X words and relocated engine, called at the source site for four tracks of one core, equal the bare voice. `sdk/tests/test_resident_engines.py` places it on both cores beside a second source engine.
 - **Instruction forms:** `forms.py` finds none that neither stock nor 0.1.7 runs.
+- **Registers:** the packaged hook writes the registers 0.1.7's did, less n5 (`scripts/dsp-register-contract.py`).
+- **Performance record:** [performance.json](evidence/performance.json) holds the emulator peaks. Its stock comparison and stress run are still to come, so `module:doctor` stays red there.
 
 Run `sdk/drafts/analog-bd-dsp-study/verify.py` and `forms.py OS.bin`. Counts are in [CPU.md](CPU.md).
 

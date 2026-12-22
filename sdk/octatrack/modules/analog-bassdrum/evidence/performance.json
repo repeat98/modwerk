@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "module": "analog-bassdrum",
+  "version": "0.1.8-experimental",
+  "kind": "dsp",
+  "cycles": {
+    "unit": "instructions/sample",
+    "static": null,
+    "measured": 171.5,
+    "instancesPerCore": 4,
+    "method": "sdk/drafts/analog-bd-dsp-study/verify.py, bd909_host, 22 December 2026: executed instructions in the dearest 16-sample block of one 909 with random knobs (0 and 127 favoured), retriggers at every offset and the mixer in use; the 808 peaks at 159.50. Four voices with their adapter peak at 601.4 a core in the eight-voice case. Not chip cycles."
+  },
+  "stock": {
+    "comparator": null,
+    "comparatorWorst": null,
+    "dearestWorst": null,
+    "baseline": "out/stock_dsp_bench/results.json",
+    "stockSha256": null,
+    "justification": "Pending: not benchmarked against a stock effect. Against 0.1.7 on the same moving-knob case the 909 peaks at 167.56 (186.94) and the 808 at 158.00 (183.56)."
+  },
+  "stress": {
+    "instancesPerCore": 4,
+    "tracks": 8,
+    "lfosPerTrack": null,
+    "lockedSlots": null,
+    "seconds": null,
+    "guard": null,
+    "dirty": null,
+    "clobbers": null,
+    "hangs": null
+  }
+}
