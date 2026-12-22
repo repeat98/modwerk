@@ -5,6 +5,9 @@ import { FAKE_BASE, fakeBaseOf, fakeSession, fakeUnit } from '../../dev/octatrac
 import { packSection } from '../elektron/codec/pack.ts'
 import { encodeBin } from '../elektron/octatrack-container.ts'
 import { removalPackage } from './module-set'
+import { publishedPackages } from './octatrack-publication'
+import { EARLIER_COSTS } from './set-package'
+import { rememberPackages } from '../../config/inventory'
 import { BaseTooBigError, LinkBusyError, OctatrackLink, POWER_CYCLE_MS, STAGE_CHUNK_KEY, RECONNECT_WAIT_MS, StaleLoadError, inUseText, linkBusy, octatrackRank, openFailure, pickOctatrack, tabLocks, type LinkDevice, type LinkUsb } from './octatrack-link'
 import { UploadUnconfirmedError } from './upload-session'
 import { UsbVendorTransport, VendorTransportError, parseBaseSlots } from './upload-usb'
@@ -1776,6 +1779,49 @@ it('uploads a capable base’s complete set once and accepts nothing before the 
     expect(staged).toHaveLength(2); expect(accept).toHaveBeenCalledTimes(1)
     expect(identity).toHaveBeenCalledTimes(2)
   } finally { stop(); identity.mockRestore() }
+})
+
+it('prices Tape Echo by the version the unit has after the sync: the published one, or the one it keeps', async () => {
+  const unit = fakeUnit(), device = (await unit.usb.getDevices())[0], transfer = device.controlTransferIn.bind(device)
+  vi.spyOn(device, 'controlTransferIn').mockImplementation(async (...args) => {
+    const reply = await transfer(...args)
+    if (args[0].request === 29 && reply.data) reply.data.setUint16(6, reply.data.getUint16(6) | 512 | 4096) // sets, with frame costs
+    return reply
+  })
+  const id = 0x9f482bb9, published = publishedPackages.packages.find(entry => entry.id === 'tapeecho')!
+  const identity = vi.spyOn(UsbVendorTransport.prototype, 'setIdentity').mockResolvedValue('72'.repeat(32))
+  const off = vi.spyOn(UsbVendorTransport.prototype, 'off').mockResolvedValue([])
+  // A price of its own, so the test does not hang on which version is published.
+  const earlier = EARLIER_COSTS as Record<string, { first: number; each: number }>, was = earlier.tapeecho
+  earlier.tapeecho = { first: 60, each: 50 }
+  const connect = fakeSession(unit), staged: Uint8Array[] = []
+  const link = new OctatrackLink(unit.usb, async () => {
+    const session = await connect(), stage = session.stage.bind(session)
+    return { ...session, get status() { return session.status }, stage: async (pkg, options) => { staged.push(pkg.data); return stage(pkg, options) } }
+  }, 300), stop = link.start()
+  const data = (module: number) => {
+    const bytes = new Uint8Array(36), view = new DataView(bytes.buffer)
+    view.setUint32(0, 0x4d57524d); view.setUint16(4, 4); view.setUint32(8, 4); view.setUint32(28, module); return bytes
+  }
+  const kept = async (module: number) => {
+    await link.installModules('Set', [{ module: 'A', data: data(module) }])
+    const view = new DataView(staged.at(-1)!.buffer), at = 84 + 36 + 4 // the cost table, after the one 36-byte package and its count
+    for (let i = at; i < view.byteLength; i += 12) if (view.getUint32(i) === id) return view.getUint16(i + 4) === 500
+    throw new Error('no price for Tape Echo')
+  }
+  const held = (sha256: string) => [{ handle: 9, layout: 0, module: id.toString(16), name: 'TAPE ECHO', sha256 }]
+  try {
+    await vi.waitFor(() => expect(link.getState().status).toBe('ready'))
+    const running = link.getState().identity!.base
+    expect(await kept(id)).toBe(false)                       // this sync brings the published one
+    expect(await kept(11)).toBe(true)                        // on the unit, never confirmed here: its dearer price
+    rememberPackages(running, new Map([[published.module, published.sha256]]))
+    expect(await kept(11)).toBe(false)                       // confirmed running
+    off.mockResolvedValue(held('19'.repeat(32)))
+    expect(await kept(11)).toBe(true)                        // 0.1.9 switched off on the unit can be switched on there
+    off.mockResolvedValue(held(published.sha256))
+    expect(await kept(11)).toBe(false)
+  } finally { stop(); identity.mockRestore(); off.mockRestore(); earlier.tapeecho = was }
 })
 
 describe('several Elektron devices allowed on the site', () => {

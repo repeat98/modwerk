@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseModuleCpuMeter, parseModuleCpuPrice, parseModuleDocument } from '../src/catalog/module-contract.ts'
-import { AT_REST_FROM, AT_REST_LIMIT, AT_REST_METER_FROM, AT_REST_METER_LIMIT, CPU_PRICE_PENDING_REASON, RELEASE_COST_FROM, curveProblem, FRAME_COST_FROM, FRAME_COST_RECORD, FRAME_COSTS_BASE_PATH, atRestStatus, frameCostStatus, frameCostsJson, generateFrameCosts, cReserved0, cpuPriceProblems, cpuPriceStatus, glueReserved0, machineDescriptors, parseCpuPricePending, portGlue, readCpuPricePending, readingsNote } from './module-cpu-price.mjs'
+import { AT_REST_FROM, AT_REST_LIMIT, AT_REST_METER_FROM, AT_REST_METER_LIMIT, CPU_PRICE_PENDING_REASON, RELEASE_COST_FROM, curveProblem, FRAME_COST_FROM, FRAME_COST_RECORD, FRAME_COSTS_BASE_PATH, atRestStatus, frameCostStatus, frameCostsJson, generateFrameCosts, NOT_ZERO_CPU, PROVEN_ZERO_CPU, cReserved0, cpuPriceProblems, cpuPriceStatus, glueReserved0, machineDescriptors, parseCpuPricePending, portGlue, readCpuPricePending, readingsNote } from './module-cpu-price.mjs'
 
 const repo = fileURLToPath(new URL('../', import.meta.url))
 const roots = []
@@ -337,6 +337,22 @@ describe('a release of an effect or a machine carries its instance curve', () =>
     const stocked = fixture({ [FRAME_COSTS_BASE_PATH]: { about: 'base', stock: { reserve: 105.6, trackStock: 7.2 }, costs: {} } })
     expect(JSON.parse(generateFrameCosts(stocked)).stock).toEqual({ reserve: 105.6, trackStock: 7.2 }) // the base's stock room travels too
     expect(text.split('\n').filter(line => line.startsWith('    "'))).toHaveLength(2)
+  })
+
+  it('zeroes only an effect without a ColdFire hook, only once it is listed as proven, and never Ringbank', () => {
+    const before = JSON.parse(generateFrameCosts(repo, [])).costs, packages = JSON.parse(readFileSync(join(repo, 'src/engine/assets/octatrack-module-packages.json'), 'utf8')).packages
+    const free = packages.filter(item => item.sites === 0 && item.features === 0 && before[item.id] && !NOT_ZERO_CPU[item.id]).map(item => item.id)
+    expect(free).toEqual(expect.arrayContaining(['echohall', 'glitchbox', 'resonator', 'fet76', 'shatter', 'airwindows-chorus', 'lofi2', 'mackity', 'everb', 'ring-sc', 'shred', 'transient', 'loopbox']))
+    const after = JSON.parse(generateFrameCosts(repo, free)).costs
+    for (const [id, cost] of Object.entries(before)) {
+      if (free.includes(id)) expect(after[id]).toMatchObject({ first: 0, each: 0, rest: 0, points: cost.points })
+      else expect(after[id]).toEqual(cost)
+    }
+    for (const id of ['bbd', 'euclid', 'scat-johnson', 'syntiz', 'amiga', 'ringbank']) { expect(before[id].first).toBeGreaterThan(0); expect(() => generateFrameCosts(repo, [id])).toThrow('PROVEN_ZERO_CPU: ' + id) }
+    expect(() => generateFrameCosts(repo, ['typo'])).toThrow('PROVEN_ZERO_CPU: typo')
+    // what ships: every listed id is allowed, and one not listed keeps its reading
+    const shipped = JSON.parse(generateFrameCosts(repo)).costs
+    for (const id of free) if (!PROVEN_ZERO_CPU.includes(id)) expect(shipped[id]).toEqual(before[id])
   })
 
   it('rewrites the base table with every field it has, the base\'s prices and paused figures included', () => {

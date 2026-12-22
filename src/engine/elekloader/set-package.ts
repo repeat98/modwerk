@@ -18,10 +18,14 @@ export const PRICE_BIT = 0x80000000
 export const PAUSED_BIT = 0x40000000
 export const STOCK_IDS = { stream: 0xffffffe0, streamDuplex: 0xffffffe1, streamByWidth: 0xffffffe2, trackStock: 0xfffffff1, line: 0xfffffff2, reserveBySteps: 0xfffffff3, reserveMargin: 0xfffffffc, reserveFloor: 0xfffffffd, trackPlay: 0xfffffffe, measuredMargin: 0xffffffff } as const
 type Stock = { stream?: number; streamDuplex?: number; streamByWidth?: readonly number[]; trackStock: number; line: number; reserveBySteps: readonly number[]; reserveMargin: number; reserveFloor: number; trackPlay: number; measuredMargin: number }
+type Cost = { first: number; each: number; rest?: number; price?: number; paused?: number }
+/** What a module's earlier, dearer version costs, for a unit that keeps it (frame-costs.json `earlier`), by module id. */
+export const EARLIER_COSTS: Readonly<Record<string, Cost>> = frameCosts.earlier
 /** The measured costs (sdk/machines/octatrack/frame-costs.json, percent: `first` alone, `each` further, `rest` installed
- * and unused, and the base's `stock`) as v2 sends them, by id ascending. */
-export function frameCostTable(costs: Record<string, { first: number; each: number; rest?: number; price?: number; paused?: number }> = frameCosts.costs, stock: Stock | null = frameCosts.stock): FrameCost[] {
-  const modules = Object.entries(costs).flatMap(([id, cost]) => {
+ * and unused, and the base's `stock`) as v2 sends them, by id ascending. `earlier`: the modules the unit keeps at their earlier
+ * version, priced as that. */
+export function frameCostTable(costs: Record<string, Cost> = frameCosts.costs, stock: Stock | null = frameCosts.stock, earlier: readonly string[] = []): FrameCost[] {
+  const modules = Object.entries({ ...costs, ...Object.fromEntries(earlier.map(id => [id, EARLIER_COSTS[id]])) }).flatMap(([id, cost]) => {
     const module = new DataView(sha256(new TextEncoder().encode(id)).buffer).getUint32(0) // build.py module_id()
     const entry = { module, use: Math.round(cost.each * 10), wake: Math.max(0, Math.round(cost.first * 10) - Math.round(cost.each * 10)),
       rest: Math.max(0, Math.round((cost.rest ?? 0) * 10)) }

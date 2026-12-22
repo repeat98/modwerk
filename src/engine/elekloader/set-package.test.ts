@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { encodeModuleSet, frameCostTable, parseSetIdentity, SET_CHANGES, SET_COSTS, SET_MAX_ABI } from './set-package'
+import { EARLIER_COSTS, encodeModuleSet, frameCostTable, parseSetIdentity, SET_CHANGES, SET_COSTS, SET_MAX_ABI } from './set-package'
 import { existsSync } from 'node:fs'
 
 const base = '31'.repeat(32), baseline = '45'.repeat(32)
@@ -88,6 +88,11 @@ describe('one module-set offer', () => {
     const shipped = JSON.parse(readFileSync(new URL('../../../sdk/machines/octatrack/frame-costs.json', import.meta.url), 'utf8'))
     const echo = shipped.costs.tapeecho
     expect(table.find(c => c.module === 0x9f482bb9)).toEqual({ module: 0x9f482bb9, use: Math.round(echo.each * 10), wake: Math.round(echo.first * 10) - Math.round(echo.each * 10), rest: Math.round((echo.rest ?? 0) * 10) })
+    // a unit that keeps Tape Echo 0.1.9 pays its ColdFire work, whatever the current version costs
+    expect(EARLIER_COSTS.tapeecho).toMatchObject({ first: 11.5, each: 4.1 })
+    expect(frameCostTable({ tapeecho: { first: 0.9, each: 0.2, rest: 0 } }, null)).toEqual([{ module: 0x9f482bb9, use: 2, wake: 7, rest: 0 }])
+    expect(frameCostTable({ tapeecho: { first: 0.9, each: 0.2, rest: 0 } }, null, ['tapeecho'])).toEqual([{ module: 0x9f482bb9, use: 41, wake: 74, rest: 0 }])
+    expect(frameCostTable(undefined, undefined, ['tapeecho'])).toHaveLength(table.length)
     const own = table.slice(-15)
     expect(own.map(c => c.module)).toEqual(Array.from({ length: 15 }, (_, i) => 0xfffffff1 + i))
     expect(own[0].use).toBe(Math.round(shipped.stock.trackStock * 10)); expect(own[1].use).toBe(Math.round(shipped.stock.line * 10))

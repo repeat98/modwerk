@@ -14,7 +14,9 @@ import { OCTATRACK } from '../elektron/devices.ts'
 import type { OctatrackDiagnostic, DiagnosticReading, DiagnosticSyncStep } from '../../community/octatrack-diagnostics-contract'
 import { isStagingCommand } from '../../community/octatrack-diagnostics-contract'
 import type { Ep0Diagnostics } from './upload-usb.ts'
-import { encodeModuleSet, frameCostTable } from './set-package.ts'
+import { EARLIER_COSTS, encodeModuleSet, frameCostTable } from './set-package.ts'
+import { publishedPackages } from './octatrack-publication.ts'
+import { rememberedPackages } from '../../config/inventory.ts'
 import { describeBase } from './base-variants.ts'
 import { LinkTrail, linkAttachment } from './link-trail.ts'
 import { diagnosticErrorKind } from '../../community/site-diagnostic-events'
@@ -718,7 +720,9 @@ export class OctatrackLink {
         const baseline = await this.transport!.setIdentity(abort.signal)
         this.live(connection)
         this.step = 'encode'
-        const costs = (this.state.identity?.capabilities?.features ?? 0) & RuntimeFeature.frameCosts ? frameCostTable() : undefined
+        const costs = (this.state.identity?.capabilities?.features ?? 0) & RuntimeFeature.frameCosts
+          ? frameCostTable(undefined, undefined, await this.keptEarlier(this.transport!, base, changes, abort.signal)) : undefined
+        this.live(connection)
         const data = encodeModuleSet(base, baseline, changes.map(change => change.data), costs)
         await this.install(session, data, abort.signal, received => this.set({ ...this.state, progress: received / data.length }), changes.length, restarted)
       } else {
@@ -838,6 +842,14 @@ export class OctatrackLink {
    * base can't say (no capability, BUSY, a failed read). */
   whereInUse(changes: readonly SetChange[], signal?: AbortSignal): Promise<InUseFinding[] | undefined> {
     return this.read('modules in use', transport => this.inUseOn(transport, changes, signal), signal).catch(() => undefined)
+  }
+  /** The modules with a dearer earlier version that the unit keeps through this sync: switched off there (OFF names each
+   * package), or running one this browser never confirmed as the published one. A module it does not have costs nothing. */
+  private async keptEarlier(transport: UsbVendorTransport, base: string, changes: readonly SetChange[], signal: AbortSignal) {
+    const kept = publishedPackages.packages.filter(entry => EARLIER_COSTS[entry.id] && !changes.some(change => packageTarget(change.data)?.module === entry.module))
+    if (!kept.length) return []
+    const off = await transport.off(signal).catch(() => undefined), known = rememberedPackages(base)
+    return kept.filter(entry => (off?.find(item => item.module === entry.module)?.sha256 ?? known[entry.module]) !== entry.sha256).map(entry => entry.id)
   }
   private async inUseOn(transport: UsbVendorTransport, changes: readonly SetChange[], signal?: AbortSignal): Promise<InUseFinding[] | undefined> {
     if (!((this.state.identity?.capabilities?.features ?? 0) & RuntimeFeature.inUse)) return undefined
