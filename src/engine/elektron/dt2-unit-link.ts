@@ -10,14 +10,14 @@ import { sha } from './bytes'
 import { localInstall, localInstallProblem } from './dt2-local-install'
 import { dt2BaseHasFx, dt2Build, dt2CanSyncFx, dt2CanSyncMachines } from './dt2-base'
 import { machineReadyLayout, DT2_PORT, readDt2Identity, Dt2Refused, dt2Modules, dt2Set, dt2SyncDisplay, parseDt2Ident, readDt2LinkLog, withDt2, type Dt2Identity, type Dt2SetModule } from './dt2-link'
-import { McRefused, McTransferChanged, mcFinish, mcPublish, mcUploadBase, mcUploadSession, type McCall, parseMcLoad, type McLoad, type McModules } from './mc-link'
+import { McRefused, McTransferChanged, mcFinish, mcPublish, mcSameTransaction, mcUploadBase, mcUploadSession, type McCall, parseMcLoad, type McLoad, type McModules } from './mc-link'
 import { findUnit, type MidiAccessLike } from './os-upgrade-midi'
 import { browserMidi } from './usb-upgrade'
 
 const IDENT = 0x01, LOAD = 0x23, BAD_REQUEST = 2, HISTORY = 150
 /** The first base with `set` (link.c CMD_SET): the site can tell what is kept, so it can sync. */
 const FIRST_SYNCING = [0, 2, 0]
-const POLL_MS = 2000, TIMEOUT_MS = 2000
+const POLL_MS = 2000, TIMEOUT_MS = 2000, TRIAL_PING_MS = 3000
 /** The set and the live modules are read again at least this often; between, only when the identity says they changed. */
 const SET_MS = 30000
 class OtherTab extends Error {
@@ -199,6 +199,7 @@ export class Dt2Link {
   private releaseInstall?: () => void
   private timer?: ReturnType<typeof setTimeout>
   private candidate?: UploadStatus
+  private trialTimer?: ReturnType<typeof setTimeout>
   /** Requests go out one at a time: the base answers one line. */
   private queue: Promise<unknown> = Promise.resolve()
   private abort?: AbortController
@@ -215,9 +216,12 @@ export class Dt2Link {
    * has that permission, so the link connects by itself without a prompt, as the Octatrack's does. */
   private readonly request: (() => Promise<MidiAccessLike>) | null
   private readonly granted: () => Promise<boolean>
-  constructor(request: (() => Promise<MidiAccessLike>) | null = browserMidi(), granted: () => Promise<boolean> = midiGranted) {
+  private readonly recordInventory: typeof rememberInventory
+  constructor(request: (() => Promise<MidiAccessLike>) | null = browserMidi(), granted: () => Promise<boolean> = midiGranted,
+    recordInventory = rememberInventory) {
     this.request = request
     this.granted = granted
+    this.recordInventory = recordInventory
     this.state = { status: request ? 'idle' : 'unsupported' }
   }
   /** Connects without asking when MIDI is already allowed: on a page's first use, when an install hands the line back,
@@ -287,6 +291,7 @@ export class Dt2Link {
       if (pair?.input === next?.input && pair?.output === next?.output) return
       pair = next
       this.portVersion++
+      if (this.state.dt2Trial) { void this.abandonModuleTrial(); return }
       this.setRead = undefined
       if (this.users && !this.held && !hidden()) {
         clearTimeout(this.timer)
@@ -309,6 +314,7 @@ export class Dt2Link {
       if (--this.users) return
       this.unwatch?.()
       clearTimeout(this.timer)
+      if (this.state.dt2Trial) void this.abandonModuleTrial()
       if (this.state.status === 'sending') this.cancel()
       if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', this.visibilityChanged)
     }
@@ -432,7 +438,7 @@ export class Dt2Link {
   /** Identity and load every poll, between syncs only.
    * The set and the live modules only when the identity changed or SET_MS has passed: Status reads lightly, two short
    * requests the base answers from memory. */
-  private async read(result?: { notice: NonNullable<LinkState['notice']>; skipDisplay?: boolean; expected?: readonly Dt2SetModule[]; recovery?: Dt2Change }) {
+  private async read(result?: { notice: NonNullable<LinkState['notice']>; skipDisplay?: boolean; expected?: readonly Dt2SetModule[]; restored?: boolean; recovery?: Dt2Change }) {
     // A missed reply can leave both MIDI ports connected. Verify even the first read.
     if (result?.recovery) this.interrupted = result.recovery
     // Only the sync itself may refresh the inventory before returning to ready.
@@ -487,7 +493,7 @@ export class Dt2Link {
         if (notice?.tone === 'success' && (!set || dt2RestoreState(identity) || unconfirmed(identity, set) ||
             (result?.expected && (previous?.crc !== identity.set?.crc || previous?.bytes !== identity.set?.bytes ||
               !dt2Matches(set, result.expected))) ||
-            identity.stored?.result !== 'saved'))
+            (!result?.restored && identity.stored?.result !== 'saved')))
           notice = { tone: 'error', text: 'Couldn’t confirm the +Drive save. Check the set on your unit before switching it off.' }
         if (result && !result.skipDisplay && this.displayOpen && identity.syncDisplay && this.state.syncItem) {
           const saved = notice?.tone === 'success'
@@ -561,7 +567,7 @@ export class Dt2Link {
       const unsettled = transient || dt2Recovery === 'unsaved'
       // Only record confirmed sets, even if SET had a hash for every live module.
       if (read.set && read.set !== previousSet && !unsettled && !restore && dt2Build(read.identity) !== 'newer')
-        rememberInventory(dt2BaseName(read.identity), dt2Inventory(read.set))
+        this.recordInventory(dt2BaseName(read.identity), dt2Inventory(read.set))
       const dt2Restore = restore ?? (unsettled ? 'incomplete' as const : undefined)
       const identity = { canSubmit, dt2Build: dt2Build(read.identity), dt2Restore, base: dt2BaseName(read.identity), model: 'Digitakt II',
         dt2RestoreMessage: restore === 'incomplete' ? dt2RestoreMessage(read.identity) : unsettled ? UNCONFIRMED : undefined }
@@ -594,7 +600,16 @@ export class Dt2Link {
   loadHistory(): readonly { at: number; load: McLoad | null }[] { return this.history }
 
   /** A batch stops on the first failure. Earlier confirmed saves remain installed. */
-  async installModules(module: string, changes: readonly SetChange[], reviewed?: UploadStatus) {
+  installModules(module: string, changes: readonly SetChange[], reviewed?: UploadStatus) {
+    return this.transferModules(module, changes, reviewed)
+  }
+
+  tryModule(change: SetChange) {
+    if (change.removes) throw new Error('Choose a module to try.')
+    return this.transferModules(change.module, [change], undefined, true)
+  }
+
+  private async transferModules(module: string, changes: readonly SetChange[], reviewed?: UploadStatus, trial = false) {
     if (this.held || !changes.length || this.state.status !== 'ready' || !this.state.identity?.canSubmit) return
     if (this.state.identity.dt2Restore === 'incomplete') {
       this.set({ ...this.state, notice: { tone: 'error', text: this.state.identity.dt2RestoreMessage ?? 'Check the installed modules before syncing.' } })
@@ -644,9 +659,9 @@ export class Dt2Link {
           this.pending = { before: previous, after: afterChange(previous, change), base: read }
           abort.signal.throwIfAborted()
           // The FX release shares its display across saves. Check ownership before opening it.
-          const source = read.release && read.fx && read.syncDisplay && read.set ? await idleUpload(call, read.set.crc) : call
+          const source = (trial || read.release && read.fx && read.syncDisplay) && read.set ? await idleUpload(call, read.set.crc) : call
           abort.signal.throwIfAborted()
-          if (read.syncDisplay) {
+          if (!trial && read.syncDisplay) {
             await dt2SyncDisplay(call, i + 1, total)
             this.displayOpen = true
             abort.signal.throwIfAborted()
@@ -661,6 +676,12 @@ export class Dt2Link {
           return result
         }, i === 0)
         if (!staged) throw new Error('The Digitakt II stopped answering.')
+        if (trial) {
+          this.reviewedAccess()
+          this.set({ status: 'finishing', identity, module, dt2Trial: change.module })
+          this.keepModuleTrialAlive()
+          return
+        }
         this.set({ status: 'finishing', identity, module, syncItem, progress: (i + 0.5) / total })
         await this.completeChange(true, sound, machines)
         expected = await this.verifyChange(true)
@@ -683,6 +704,56 @@ export class Dt2Link {
       await this.failed(error, saved, recovery)
     }
   }
+  private keepModuleTrialAlive() {
+    this.trialTimer = setTimeout(async () => {
+      try {
+        const candidate = this.candidate
+        if (!candidate || !this.state.dt2Trial) return
+        await this.syncCall(async call => {
+          if (!this.state.dt2Trial || this.candidate !== candidate) return true
+          const current = (await mcUploadSession(call))?.status
+          if (!current || current.phase !== 'trial' || !mcSameTransaction(current, candidate) ||
+              current.active !== candidate.active || current.generation !== candidate.generation) throw new McTransferChanged()
+          return true
+        })
+        if (this.state.dt2Trial) this.keepModuleTrialAlive()
+      } catch {
+        await this.abandonModuleTrial()
+      }
+    }, TRIAL_PING_MS)
+  }
+
+  async abandonModuleTrial() {
+    if (!this.state.dt2Trial) return
+    clearTimeout(this.trialTimer)
+    const recovery = this.pending
+    this.pending = this.candidate = undefined
+    this.set({ status: 'finishing', identity: this.state.identity })
+    await this.failed(new Error('Trial result unknown. Reconnect to check what’s running.'), 0, recovery)
+  }
+
+  async finishModuleTrial(keep: boolean) {
+    if (!this.state.dt2Trial) return
+    clearTimeout(this.trialTimer)
+    const recovery = this.pending
+    const sound = !!this.last?.identity.fx, machines = dt2CanSyncMachines(this.state.identity?.dt2Build)
+    const active = this.state
+    this.set({ status: 'finishing', identity: active.identity })
+    try {
+      await this.completeChange(keep, sound, machines)
+      const expected = await this.verifyChange(keep)
+      await this.read({ expected, restored: !keep, notice: { tone: 'success', text: keep ? 'Module kept.' : 'Previous set restored.' } })
+    } catch (error) {
+      if (error instanceof UploadDeviceError && error.status.command === 'enter' && error.status.result === 'unsafe' && error.status.phase === 'trial') {
+        this.set({ ...active, notice: { tone: 'error', text: 'Stop playback, then try again.' } })
+        this.keepModuleTrialAlive()
+        return
+      }
+      this.pending = this.candidate = undefined
+      await this.failed(new Error(keep ? 'Keep result unknown.' : 'Undo result unknown.'), 0, recovery)
+    }
+  }
+
   private async failed(error: unknown, saved: number, recovery?: Dt2Change) {
     if (error instanceof OtherTab) {
       this.setRead = undefined

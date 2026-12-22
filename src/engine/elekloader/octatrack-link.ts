@@ -174,6 +174,7 @@ export interface LinkState {
   /** `card`: the sync dialog offers the set as the card file beside the text (a sync that keeps failing in transport). */
   readonly notice?: { tone: 'success' | 'error'; text: string; card?: boolean }
   /** Readback after an interrupted Digitakt II transfer. */
+  readonly dt2Trial?: string
   readonly dt2Recovery?: 'unconfirmed' | 'restored' | 'unsaved' | 'checked'
   /** The device picker closed with nothing chosen: a cancel, or the Octatrack was not in its list. */
   readonly noDevice?: boolean

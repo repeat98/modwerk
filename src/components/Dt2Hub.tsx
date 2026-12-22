@@ -10,7 +10,7 @@ import { dormantDt2Link, noMidiDt2Link } from './dt2-dormant'
 import { BaseChangelog } from './BaseChangelog'
 import { localInstall, localInstallProblem } from '../engine/elektron/dt2-local-install'
 import { DT2_BASE_VERSION } from '../engine/elektron/dt2-base'
-import { dt2InstalledTarget, dt2Inventory, dt2ModuleId, prepareDt2Set } from '../engine/elektron/dt2-module-set'
+import { dt2InstalledTarget, dt2Inventory, dt2ModuleId, prepareDt2Set, prepareDt2Trial } from '../engine/elektron/dt2-module-set'
 import { DIGI_MODS } from '../devices/digi-mods'
 import { DigiModPreview } from '../devices/DigiModPreview'
 import { deviceHref } from '../devices/registry'
@@ -265,7 +265,7 @@ export function Dt2Sync({ link, set, onClose, onEdit, onInstallBase, onReport }:
   const { identity } = useOctatrackLink(link)
   const kept = link.kept(), inventory = kept && dt2Inventory(kept, identity?.dt2Build)
   const target = set ? { name: set.name, moduleIds: set.moduleIds } : dt2InstalledTarget(inventory ?? dt2Inventory([]))
-  return <LoadDialog link={link} machine={DT2_SYNC} set={target} installedOnly={!set} inventory={inventory}
+  return <LoadDialog link={link} machine={DT2_SYNC} trialLink={link} prepareTrial={prepareDt2Trial} set={target} installedOnly={!set} inventory={inventory}
     prepareUpdate={(target, signal) => prepareDt2Set(target, inventory ?? dt2Inventory([]), undefined, signal)} onClose={onClose} onEdit={onEdit} onInstallBase={onInstallBase} onReport={onReport} />
 }
 

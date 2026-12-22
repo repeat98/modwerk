@@ -468,6 +468,7 @@ button.octatrack-status { width: 100%; border: 0; border-top: 1px solid var(--li
 .load-change strong { display: block; font-size: 14px; font-weight: 500; }
 .load-change small { display: block; margin-top: 3px; color: var(--muted); font-size: 12px; }
 .load-change.is-on { background: none; }
+.load-change .load-try { flex: none; min-width: 58px; }
 .load-dialog .sync-placeholder { display: grid; place-items: center; color: var(--muted); }
 .load-transfer { margin-top: 16px; }
 .load-transfer .load-change-name strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

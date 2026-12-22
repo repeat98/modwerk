@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { UploadCommand, UploadPhase, UploadResult, type UploadPhaseName, type UploadResultName } from '../elekloader/upload-wire'
+import { UploadCommand, UploadPhase, UploadResult, digestBytes, type UploadPhaseName, type UploadResultName } from '../elekloader/upload-wire'
 
 export const base = '31'.repeat(32), session = '52'.repeat(32), old = '41'.repeat(32)
 const names = Object.fromEntries(Object.entries(UploadCommand).map(([name, code]) => [code, name]))
@@ -13,8 +13,8 @@ export function controller(refusals: number, progress = 0) {
     view.setUint32(0, 0x4d575552); view.setUint16(4, 1); view.setUint16(6, command); view.setUint32(8, transaction); view.setUint32(12, 128)
     ;[UploadResult.indexOf(result), UploadPhase.indexOf(state.phase), state.phase === 'publishing' ? 0 : 1, state.generation, state.last, state.current, state.received, 8192]
       .forEach((value, i) => view.setUint32(16 + 4 * i, value))
-    out.set(Buffer.from(base, 'hex'), 48); out.set(Buffer.from(session, 'hex'), 80)
-    if (state.phase !== 'publishing') out.set(Buffer.from(state.active, 'hex'), 112)
+    out.set(digestBytes(base), 48); out.set(digestBytes(session), 80)
+    if (state.phase !== 'publishing') out.set(digestBytes(state.active), 112)
     return out
   }
   const exchange = async (frame: Uint8Array) => {
@@ -28,7 +28,7 @@ export function controller(refusals: number, progress = 0) {
       case 'begin':
         if (state.phase !== 'ready' || transaction !== state.last + 1) return reply(command, transaction, 'state')
         state.last = state.current = transaction; state.phase = 'receiving'; state.received = 0
-        state.length = view.getUint32(48 + 68); state.digest = Buffer.from(frame.subarray(80, 112)).toString('hex'); break
+        state.length = view.getUint32(48 + 68); state.digest = Array.from(frame.subarray(80, 112), byte => byte.toString(16).padStart(2, '0')).join(''); break
       case 'chunk': state.received += frame.length - 52; break
       case 'verify': state.phase = 'verified'; break
       case 'commit':
