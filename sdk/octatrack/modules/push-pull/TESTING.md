@@ -88,13 +88,35 @@ On the author's personal base 0.8.10 with the FX page fix of #3125, PUSH PULL th
 - FX2's DELTA with FX2 flat was silent while FX1 boosted: DELTA hears only its own slot. FX1's DELTA at LBA 0 left a -84 dB peak.
 - LBA 127 locked in a scene, 0 in the Part: the peak was -20.5, -15.2 and -9.6 dB with the crossfader at the far end, the middle and the scene's end.
 
+## On the unit with the FX page fix (22 December 2026, MKII, OS 1.40C, package 83cfa048)
+
+RAM-booted development twin `e8c97b33` of the author's personal base 0.8.10 with the FX page change of #3125 (not a released base), the kept set skipped at the start (PROJ held), PUSH PULL the only module, trials only, nothing kept.
+
+Procedure (`npm run test:procedure -- push-pull --package … --pick-pattern 6 --measure-pattern 3`, revision 66944f3f3, bank F): steps 1-4 and 6-10 passed; step 5 left out (the rehearsal above).
+
+- Scripted pass: picked on FX2 of T1 and T5 alone (peaks 656 and 535 per mille of a frame), then on six tracks at once and refused on two by admission; longest frame 398 us; 12 of 12 Part switches.
+- Soak of 120 s: passed. `device:price`: at rest frame +0, CPU +0.1; in use frame +0.2, CPU +0.3. Admitted alone on the empty pattern (longest frame 53.7 %) and on F03, trigs on five tracks (87 %): 0 dropped, 0 stalls.
+- Two earlier starts did not count: Kits' own PART menu stopped step 6, and in bank E a Part already named the author's own PUSH PULL on T8, so step 7 could not put that track back.
+
+By the agent, T1 of F03 (a loud kick, the other tracks muted), MAIN recorded, 20-120 Hz level in dB:
+
+- PUSH PULL on FX1 and FX2, both pages drew. Two takes with it flat: the same, -31.3.
+- LBA 127: -22.4. With OUT at maximum: -19.9, and 200-800 Hz rose 13 dB: it clips. LBA 127 on both slots with OUT 0: 200-800 Hz rose 10 dB.
+- FX2's DELTA with FX2 flat: silent (-76 dB peak) while FX1 boosted.
+- LBA 127 in an empty scene, 0 in the Part: -31.3, -26.3, -22.4 across the crossfader.
+- Afterwards the Part was reloaded: no difference to the start.
+
+The developer, same trial, LBA 127 on that kick, as reported: all ok; it starts to overload at about OUT +20, "nothing really terrible heard". They noted that KPS is the labelled dial here, not the seven-position switch.
+
+Not run on this package on a unit: a Part saved with PUSH PULL's values and reloaded; a power cycle with it kept.
+
 ## Stock flows
 
 Not tested.
 
 ## Bases
 
-On 22 December 2026 this package was rebuilt after merging main and came out byte-identical (`83cfa048…`). Every hardware result above is on base 0.8.6 or its development twin 355cfdfa. Base 0.8.7 or later: not tested on a unit.
+On 22 December 2026 this package was rebuilt after merging main and came out byte-identical (`83cfa048…`). The hardware results of 14 and 15 December are on base 0.8.6 or its development twin 355cfdfa; those of 22 December on the personal 0.8.10 twin. A released base 0.8.7 or later: not tested on a unit.
 
 This package needs a base with the FX page fix of #3125. DELTA names stock's two-state switch (`0x40046f10`), and by the source of bases 0.8.7 to 0.8.10 (`recipe_end` in `fxpage.c`) such a page is refused, so PUSH PULL would install and be missing from the FX lists there. The author's personal build 1d3b2866 (above, same DELTA) was listed and worked on the MKII with that fix on base 0.8.10 (`6627789e`, flashed 21 December 2026).
 
