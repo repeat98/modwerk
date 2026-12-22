@@ -130,6 +130,8 @@ played LFO RND 1.2.2 and MOD ENV together; PV01 (21 December, voices `9356ccd4`,
 kept LFO RND's settings beside ANALOG BD through a kit save, power cycle and reload, and loaded a kit saved with
 LFO RND 1.2.1 on the base without the table (PO21, voices `d90eb8a9`, `d749efc3402151d90311aec7504c016a602b795b6a18099b61470628cc4c0771`);
 PS01 (21 December, send-bus `c65fa0b9`, `0c62b8963fe700ce25a4ab64102d7ef14a1e60abf1be799c4ce7efd00ea55bed`) played LFO RND beside CHORUS.
+Those builds came before the runtime loader joined the release bases; the merged packages (plain `76c9071c`, voices
+`92f8bae9`, send-bus `fbe48e6c`) have run only in rytm-emu, each with the same five LFO RND screens as before.
 
 ## Beside elekloader's core-ar2
 
