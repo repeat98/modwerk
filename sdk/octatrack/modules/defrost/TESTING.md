@@ -30,6 +30,7 @@ Package `4228d174` (current code), base `6627789e`, beside the developer's nine 
 | 120 BPM, LOCK off, a trig on step 1 of row 2 | no fade: the echo holds (1727 → 1601) and each new note joins it; STOP then fades it, 2009 → 918 → 427 → 114 → 42 → 20 |
 | 120 BPM, LOCK on, a trig on step 1 of row 2 | the old echo ends at the trig and the note plays dry; the same without Defrost (1138 → 9 in both), so stock's |
 
+- Stress, 20 cycles of START, row change and STOP at 180 BPM over MIDI: the echo faded to silence in all 20, 0 renders skipped, no new crash record, the set unchanged (evidence/performance.json).
 - Not tested on the unit with this build: the CPU price.
 - The developer, listening to the last passes: "вроде все хорошо" (all seems fine), the length of the fade stays.
 - Emulator, same package: a muted row change fades, and a restart after a double STOP keeps the first row's echo.
