@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Elekloader kit by irpina and contributors (3b31ef3, js/src/kit/build.ts). Modwerk browser version, 2026-11-27.
 // What a build page does around the builder: load a selection from the catalog and check it, follow a build in three
 // steps, and keep its log as text for a bug report.
 import { planBuild, type Catalog, type Pin } from './builder-catalog.ts'
+import type { Lock } from './store.ts'
 import type { Builder } from './builder-client.ts'
 import type { BuildResult, Check, Device, Ready } from './builder-protocol.ts'
 
@@ -12,7 +14,7 @@ export type Prepared =
 /** The owner's stock OS and a selection of catalog package ids, loaded and checked: the stock file must be the
  * machine and OS asked for, each package comes from the catalog with what it requires, and the core is the plan's,
  * chosen again once the packages are loaded with the core's RAM in view, as withCore takes it. */
-export async function prepare(builder: Builder, input: { catalog: Catalog; device: string; os: string; stock: Blob & { name: string }; ids: readonly string[] }): Promise<Prepared> {
+export async function prepare(builder: Builder, input: { catalog: Catalog; device: string; os: string; stock: Blob & { name: string }; ids: readonly string[]; exactPackages?: boolean }): Promise<Prepared> {
   const plan = planBuild(input.catalog, input.device, input.os, input.ids)
   if (!plan.core) return { ok: false, error: `The catalog has no core for ${input.device} OS ${input.os}.` }
   if (plan.missing.length) return { ok: false, error: `Not available for OS ${input.os}: ${plan.missing.join(', ')}.` }
@@ -24,7 +26,8 @@ export async function prepare(builder: Builder, input: { catalog: Catalog; devic
   for (const m of plan.mods) {
     const added = await builder.addCatalogMod(m.file)
     if (!added.ok) return { ok: false, error: added.error, device: stock.dev }
-    enabled = await builder.tick(enabled, added.mod.path)
+    // The Kit budget reviews the catalog plan. Keep a previously loaded package out of that build.
+    enabled = input.exactPackages ? [...enabled, added.mod.path] : await builder.tick(enabled, added.mod.path)
   }
   // the plan's core in place of any other the ticks chose (a build has one core): of those new enough, one whose RAM
   // holds the packages (its ram_area, at least their ram_bound and its own)
@@ -41,6 +44,16 @@ export async function prepare(builder: Builder, input: { catalog: Catalog; devic
   enabled = [...enabled.filter(p => !cores.some(c => c.path === p)), core.path].sort()
   const check = await builder.check(enabled)
   return check.ok ? { ok: true, enabled, check, device: stock.dev } : { ok: false, error: check.headline ?? 'These mods cannot be built together.', check, device: stock.dev }
+}
+
+/** builder.build with a configuration's mod-storage lockfile (null for a new layout). The kit's client has no store
+ * argument, so this sends the bridge's build call itself; a core that keeps mod storage returns the new lockfile as `store`. */
+export function buildWithLock(builder: Builder, enabled: readonly string[], version: string, name: string, store: Lock | null, log?: (line: string) => void) {
+  return builder.call<BuildResult>('build', { enabled, version, name, store }, undefined, log)
+}
+/** The lockfile a successful build returned, or null (a core without mod storage). */
+export function builtLock(result: BuildResult): Lock | null {
+  return result.ok && result.store && typeof result.store === 'object' ? result.store as Lock : null
 }
 
 /** The three steps a build page shows (link the packages, pack the OS, verify the file), from the builder's log: its

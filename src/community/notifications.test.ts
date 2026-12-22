@@ -114,8 +114,8 @@ describe('activity notifications', () => {
     expect((await items(fan.session)).items).toMatchObject([{kind:'reply',thread_id:'module-miniverb',excerpt:'Thanks!'}])
   })
 
-  it('tells the maintainer once about a bookmark, the old like included, and withdraws it when the bookmark goes', async () => {
-    const { call, db, member, items } = await fixture(), maintainer = await member('bookmaint'), fan = await member('fanfour')
+  it('tells the maintainer once about a bookmark in the bell only, the old like included, and withdraws it when the bookmark goes', async () => {
+    const { call, db, member, items, digests } = await fixture(), maintainer = await member('bookmaint'), fan = await member('fanfour')
     const developerId = crypto.randomUUID(), author = (await import('./modules')).communityModule('miniverb')!.author
     db.prepare('INSERT INTO users(id,display_name,github_id,github_login) VALUES(?,?,?,?)').run(developerId, '@' + author, '4242', author)
     db.prepare('INSERT INTO module_maintainers(module_id,user_id,github_login) VALUES(?,?,?)').run('miniverb', developerId, author)
@@ -126,6 +126,12 @@ describe('activity notifications', () => {
     const listed = (await items(maintainer.session)).items
     expect(listed.map(item => item.kind)).toEqual(['module_like'])
     expect(notificationLines(listed).map(line => line.text)).toEqual(['@fanfour bookmarked Mini Verb'])
+    // A single bookmark is never mailed: maintainers hear by email only when the bookmarks reach a milestone.
+    expect((await digests()).sent).toBe(0)
+    expect((await call('/modules/miniverb/comments', 'POST', { body: 'Lovely on pads.' }, fan.session)).status).toBe(200)
+    expect((await digests()).sent).toBe(1)
+    expect(sent[0].to).toEqual([maintainer.email]); expect(sent[0].text).toContain('Lovely on pads.'); expect(sent[0].text).not.toContain('bookmarked')
+    await call('/comments/' + (await (await call('/modules/miniverb', 'GET', undefined, fan.session)).json()).comments[0].id, 'DELETE', undefined, fan.session)
     expect(await (await call('/modules/miniverb', 'GET', undefined, fan.session)).json()).toMatchObject({ likes: 1, liked: true })
     expect(await (await call('/modules/miniverb/like', 'POST', { liked: false }, fan.session)).json()).toEqual({ ok: true })
     expect(await (await call('/bookmarks', 'GET', undefined, fan.session)).json()).toEqual({ ids: [] })

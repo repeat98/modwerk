@@ -14,7 +14,7 @@
 //                                             # signed in with the owner's site account (prompt, or MODWERK_EMAIL/PASSWORD)
 // Only the conversation is sent: the developer's prompts, the agent's replies and which tools ran and whether they failed.
 // Tool output, thinking, long code blocks, hex dumps, secrets and home paths stay here. Uses the board sign-in.
-import { chmod, lstat, mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises'
+import { chmod, glob, lstat, mkdir, open, readdir, readFile, stat, writeFile } from 'node:fs/promises'
 import { homedir, hostname, userInfo } from 'node:os'
 import { dirname, join } from 'node:path'
 import { execFileSync } from 'node:child_process'
@@ -118,8 +118,26 @@ async function claudeSessionFile(id = process.env.CLAUDE_CODE_SESSION_ID) {
   const found = await newest(folders.map(folder => join(root, folder, id + '.jsonl')))
   return found?.file ?? null
 }
-/** The transcript of the session running now: Claude Code's by its session id, otherwise the most recently written one
- * for this checkout. */
+// A checkout can host several Codex sessions, and a long-running thread can start outside the recent-day scan.
+async function codexSessionFile(id) {
+  const root = join(process.env.CODEX_HOME ?? join(homedir(), '.codex'), 'sessions')
+  if (/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id)) {
+    for await (const name of glob('????/??/??/rollout-*-' + id + '.jsonl', { cwd: root })) {
+      const file = join(root, name)
+      const handle = await open(file)
+      try {
+        for await (const line of handle.readLines()) {
+          const meta = JSON.parse(line)
+          if (meta.type === 'session_meta' && meta.payload?.id === id) return file
+          break
+        }
+      } catch (error) {
+        if (!(error instanceof SyntaxError)) throw error
+      } finally { await handle.close() }
+    }
+  }
+  throw new Error('Cannot identify the active Codex transcript. Name the intended conversation with --file <path>.')
+}
 export function agentFromTranscriptPath(file) {
   if (!file) return null
   if (/[\\/]\.codex[\\/]|rollout-/.test(file)) return 'codex'
@@ -131,6 +149,7 @@ export function agentFromTranscriptPath(file) {
 export async function findTranscript({ file, agent } = {}) {
   if (file) return { file, agent: agent ?? agentFromTranscriptPath(file) ?? 'claude-code' }
   const wanted = name => !agent || agent === name
+  if (wanted('codex') && process.env.CODEX_THREAD_ID) return { file: await codexSessionFile(process.env.CODEX_THREAD_ID), agent: 'codex' }
   const current = wanted('claude-code') ? await claudeSessionFile() : null
   if (current) return { file: current, agent: 'claude-code' }
   const claude = wanted('claude-code') ? await newest(await claudeCandidates()) : null

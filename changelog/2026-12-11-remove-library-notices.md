@@ -1,0 +1,1 @@
+Site: the notes at the foot of the module library are gone, on every machine: the explanation of download counts and grades, and the "experimental build" and "built from each author's pinned public release" lines. The link to other projects stays.

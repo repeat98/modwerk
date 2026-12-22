@@ -114,6 +114,25 @@ describe('the install guide’s diagnostics step', () => {
     await render(createElement(DiagnosticsInvitationGate, { memberId: 'member', link, eligible: true }))
     expect(dialog()).toBeNull()
   })
+  it('keeps the extra Digitakt II readings optional in Setup', async () => {
+    await render(createElement(DiagnosticsGuideStep, { machine: 'digitakt-ii' }))
+    const box = container.querySelector<HTMLInputElement>('input[type=checkbox]')!
+    expect(box.checked).toBe(false)
+    await act(async () => box.click())
+    await act(async () => { button('Share diagnostics').click(); await flush() })
+    expect(mocked.share).toHaveBeenCalledWith(true, true)
+  })
+  it('names the Digitakt II in its guide, says where to switch it off, and counts its answers apart', async () => {
+    await render(createElement(DiagnosticsGuideStep, { machine: 'digitakt-ii' }))
+    expect(container.textContent).toContain('Help make this work on every Digitakt II')
+    expect(container.textContent).toContain('When your Digitakt II started, each freeze with the last keys pressed')
+    expect(container.textContent).toContain('under Security & data in your account')
+    expect(container.textContent).not.toContain('Octatrack setup')
+    expect(container.querySelector('details')?.textContent).toContain('A Digitakt II with a Modwerk base keeps a log of its own')
+    await act(async () => { button('Not now').click(); await flush() })
+    expect(container.querySelector('[role="status"]')?.textContent).toBe('Nothing is shared. You can turn diagnostics on any time under Security & data in your account.')
+    expect(mocked.count.mock.calls).toEqual([['shown', 'guide-digitakt-ii'], ['not-now', 'guide-digitakt-ii']])
+  })
   it('renders nothing for a member who already shares, and where sharing isn’t possible', async () => {
     for (const state of [{ enabled: true, hasChoice: true }, { accountId: null }, { ready: true, available: false }]) {
       mocked.state = { ...mocked.state, enabled: false, accountId: 'member', available: true, ...state }

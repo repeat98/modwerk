@@ -5,7 +5,8 @@ import worker from '../../worker'
 import { cleanupOctatrackDiagnostics } from '../../server/octatrack-diagnostics'
 import { digest } from '../../server/security'
 import { computeStability, readStability, runStability, shownCells, STABILITY_ATTEMPTS, STABILITY_HOURS_PER_RUN } from '../../server/stability'
-import { OCTATRACK_DIAGNOSTICS_VERSION as version } from './octatrack-diagnostics-contract'
+import { machineStability, runMachineStability } from '../../server/machine-stability'
+import { DIAGNOSTIC_LOG_MACHINES, DT2_STATUS_VERSION, OCTATRACK_DIAGNOSTICS_VERSION as version } from './octatrack-diagnostics-contract'
 import { STABILITY_DAYS, STABILITY_MIN_SHARERS, type PublicStability, type StabilityDay } from './stability-contract'
 import baseVersions from '../../sdk/machines/octatrack/base-versions.json'
 import authors from '../../.github/module-authors.json'
@@ -37,9 +38,9 @@ async function fixture() {
       db.prepare('INSERT INTO octatrack_diagnostic_consent(user_id,enabled,version,changed_at) VALUES(?,?,?,?)').run(id, enabled, version, consented)
       if (maintains) db.prepare("INSERT INTO module_maintainers(module_id,user_id,github_login) VALUES('some-module',?,?)").run(id, 'gh' + github)
     }
-    const event = (data: Record<string, unknown>, at: number) => id.startsWith('guest')
-      ? db.prepare('INSERT INTO octatrack_guest_diagnostic_events(guest_id,event_id,consent_version,data_json,created_at) VALUES(?,?,?,?,?)').run(id, 'e' + ++n, version, JSON.stringify(data), time(at))
-      : db.prepare('INSERT INTO octatrack_diagnostic_events(user_id,event_id,consent_version,data_json,created_at) VALUES(?,?,?,?,?)').run(id, 'e' + ++n, version, JSON.stringify(data), time(at))
+    const event = (data: Record<string, unknown>, at: number, consent: string = version) => id.startsWith('guest')
+      ? db.prepare('INSERT INTO octatrack_guest_diagnostic_events(guest_id,event_id,consent_version,data_json,created_at) VALUES(?,?,?,?,?)').run(id, 'e' + ++n, consent, JSON.stringify(data), time(at))
+      : db.prepare('INSERT INTO octatrack_diagnostic_events(user_id,event_id,consent_version,data_json,created_at) VALUES(?,?,?,?,?)').run(id, 'e' + ++n, consent, JSON.stringify(data), time(at))
     return {
       id, event,
       /** A report running `base`; unless `starts` is false, with each of its boots' BASE incident naming `base`. */
@@ -63,6 +64,114 @@ const crowd = (make: Awaited<ReturnType<typeof fixture>>['sharer'], count: numbe
   Array.from({ length: count }, (_, index) => make(prefix + index, options))
 const dayOf = (data: PublicStability, day: string) => data.daily.find(bucket => bucket.start === day)!
 const EMPTY = { shown: false, hours: null, problems: null, warnings: null, cpuMean: null, cpuP95: null, dspMean: null, dspP95: null, dropoutShare: null }
+
+describe('Set-based machine stability', () => {
+  const dt2 = 'digitakt-ii'
+  const report = (machine: string, seq = 1, crc = 123456, gap = 1500) => ({
+    event: 'device_log', phase: 'ready', machine, set: { crc, bytes: 42 },
+    log: { loads: [{ ...window(seq, { samples: machine === dt2 ? 9000 : 600, frameGap: 0 }), tickGap: gap }],
+      incidents: [incident(seq + 1, 'freeze'), incident(seq + 2, 'hot')] },
+  })
+  async function setup() {
+    const server = await fixture(), { db, env } = server
+    const start = at('2026-11-30T09:00:00Z')
+    db.prepare('INSERT INTO stability_machine_hours(hour,attempts,done_at) VALUES(?,0,?)').run('2026-11-30T08', 'done')
+    const read = async (machine: typeof DIAGNOSTIC_LOG_MACHINES[number] = dt2) => (await machineStability(env.DB!, machine, NOW)).daily.at(-1)!
+    return { ...server, start, read, run: (n: number) => runMachineStability(env, start + n * HOUR + 120000) }
+  }
+
+  it('separates all four logs even at identical boot and sequence numbers, and deduplicates each set', async () => {
+    const { env, startAt, sharer, start, run, read, answer } = await setup()
+    startAt('2026-11-30T09')
+    crowd(sharer, 5).forEach(p => {
+      p.log(start, [window(4)])
+      for (const machine of DIAGNOSTIC_LOG_MACHINES) p.event(report(machine), start)
+      p.event(report(dt2), start + HOUR)
+      p.event(report(dt2, 1, 654321, 1499), start + HOUR)
+      p.event(report(dt2, 1, 654321, 42), start + 2 * HOUR)
+    })
+    expect(await run(3)).toBe(3)
+    expect(await run(3)).toBe(0)
+    expect(await read()).toMatchObject({ log: { windows: 15, freezes: 10, hot: null, cpuMean: null }, timing: { windows: 15, slow: 5 }, readings: null })
+    for (const machine of ['analog-rytm-mkii', 'model-cycles'] as const)
+      expect(await read(machine)).toMatchObject({ log: { windows: 5, freezes: 5, hot: 5, cpuMean: 300 }, timing: { windows: 5, slow: 5 } })
+    await runStability(env, NOW)
+    expect((await answer()).totals).toMatchObject({ hours: 0.4, problems: { freeze: 0 }, warnings: { hot: 0 } })
+  })
+
+  it('backfills independently in bounded batches and recovers after a failed hour', async () => {
+    const { env, db, count } = await fixture()
+    expect(await runMachineStability(env, NOW)).toBe(STABILITY_HOURS_PER_RUN)
+    expect(count('stability_hours')).toBe(0)
+    expect((await machineStability(env.DB!, dt2, NOW)).through).toBe('2026-11-01T03:00:00.000Z')
+    db.prepare('INSERT INTO stability_machine_hours(hour,attempts) VALUES(?,?)').run('2026-11-01T03', STABILITY_ATTEMPTS)
+    expect(await runMachineStability(env, NOW)).toBe(STABILITY_HOURS_PER_RUN)
+    expect((await machineStability(env.DB!, dt2, NOW)).through).toBe('2026-11-01T06:00:00.000Z')
+  })
+
+  it('holds each batch separately, drops withdrawals, excludes developers and guests cannot reach five', async () => {
+    const { env, db, sharer, start, run, read, count } = await setup()
+    const four = crowd(sharer, 4)
+    for (const p of [...four, sharer('guest-wait'), sharer('author', { role: 'developer' }), sharer('off', { enabled: 0 })])
+      p.event(report(dt2), start)
+    sharer('elsewhere').event(report('model-cycles'), start)
+    await run(1)
+    expect((await read()).log).toBeNull()
+    db.prepare("UPDATE octatrack_diagnostic_consent SET enabled=0 WHERE user_id='p0'").run()
+    sharer('next').event(report(dt2), start + HOUR)
+    await run(2)
+    expect((await read()).timing).toBeNull()
+    sharer('enough').event(report(dt2), start + 2 * HOUR)
+    await run(3)
+    expect((await read()).log?.windows).toBe(6)
+    four[1].event(report(dt2, 9), start + 3 * HOUR)
+    while (await run(15)) { /* close the day */ }
+    expect(await read()).toMatchObject({ closed: true, log: { windows: 6 } })
+    expect((await read('model-cycles')).log).toBeNull()
+    expect(count('stability_machine_work')).toBe(0)
+    for (const table of ['stability_machine_seen', 'stability_machine_days'])
+      expect(JSON.stringify(db.prepare('SELECT * FROM ' + table).all())).not.toMatch(/guest-wait|p0|123456|keys|username/)
+    await cleanupOctatrackDiagnostics(env.DB!, new Date(NOW + 32 * DAY))
+    expect(count('stability_machine_seen') + count('stability_machine_days') + count('stability_machine_hours')).toBe(0)
+  })
+
+  it('never lets an untimed window unlock a smaller group’s timing', async () => {
+    const { sharer, start, run, read } = await setup()
+    crowd(sharer, 4).forEach(p => p.event(report(dt2), start))
+    const fifth = sharer('fifth')
+    fifth.event({ ...report(dt2), log: { loads: [window(1)], incidents: [] } }, start)
+    await run(1)
+    expect(await read()).toMatchObject({ log: { windows: 5 }, timing: null })
+    fifth.event(report(dt2, 2), start + HOUR)
+    await run(2)
+    expect(await read()).toMatchObject({ log: { windows: 5 }, timing: { windows: 5, slow: 5 } })
+  })
+
+  it('counts only complete, fresh, separately consented status pairs and never adds them to hours', async () => {
+    const { db, sharer, start, run, read } = await setup()
+    const people = crowd(sharer, 6)
+    db.prepare('UPDATE octatrack_diagnostic_consent SET version=?').run(DT2_STATUS_VERSION)
+    const status = (id: string, signal = 'sample', measured = 750) => ({
+      event: 'dt2_status', machine: dt2, id, set: { crc: 11, bytes: 20 },
+      dt2: { ageSeconds: 0, signal, cpu: { mean: 410, peak: 700 }, dsp: { measured, mean: 320, peak: 490 } },
+    })
+    people.forEach((p, index) => {
+      p.event(status('no-consent'), start)
+      p.event(status('stale', 'missing'), start, DT2_STATUS_VERSION)
+      p.event(status('partial', 'connected', 300), start, DT2_STATUS_VERSION)
+      if (index < 4) p.event(status('ok'), start, DT2_STATUS_VERSION)
+    })
+    await run(1)
+    expect((await read()).readings).toBeNull()
+    db.prepare("UPDATE octatrack_diagnostic_consent SET version=? WHERE user_id='p0'").run(version)
+    people[4].event(status('extra'), start + HOUR, DT2_STATUS_VERSION)
+    await run(2)
+    expect((await read()).readings).toBeNull()
+    people[5].event(status('final'), start + 2 * HOUR, DT2_STATUS_VERSION)
+    await run(3)
+    expect(await read()).toMatchObject({ log: null, timing: null, readings: { count: 5, cpuMean: 410, dspMean: 320 } })
+  })
+})
 
 describe('Stability snapshots', () => {
   it('fills the 30 days a few finished hours a run, oldest first', async () => {
@@ -349,6 +458,7 @@ describe('Stability snapshots', () => {
     const jobs: Promise<unknown>[] = []
     worker.scheduled({ cron: '*/5 * * * *' }, server.env, { waitUntil: job => { jobs.push(job) } })
     await Promise.all(jobs)
+    expect(server.count('stability_machine_hours')).toBe(STABILITY_HOURS_PER_RUN)
     expect((await server.call('/stability')).status).toBe(404) // no public route
     expect((await server.call('/admin/stability')).status).toBe(403)
     server.db.prepare("INSERT INTO users(id,display_name,username,email_verified) VALUES('member','member','member',1)").run()

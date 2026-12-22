@@ -4,7 +4,7 @@
 #include "loader.h"
 #include "modwerk_sample_editor.h"
 struct mw_sample_action_view {
-    uint32_t action, entry_offset;
+    uint32_t action, entry_offset, flags;
     char label[32];
 };
 /* Decode one immutable bounded copy, supplied under the base's stable loader

@@ -10,10 +10,10 @@ type Step = { title: string; text: string }
 type GuideMedia = NonNullable<ReturnType<typeof moduleMediaDocument>>['media'][number]
 // Teaching copy for exact published versions; other modules use their own usage documentation.
 const QUICK_TESTS: Record<string, { version: string; steps: Step[] }> = {
-  miniverb: { version: '0.2.3-experimental', steps: [
+  miniverb: { version: '0.3.0-experimental', steps: [
     { title: 'Load a sample.', text: 'Open a fresh project and play a sample on an audio track.' },
     { title: 'Choose MINI VERB.', text: 'Hold FUNC and press FX2. Choose Mini Verb with LEVEL, then press YES.' },
-    { title: 'Listen to the tail.', text: 'Press FX2. Raise MIX on encoder F, then try DECAY and TONE. TONE 64 is neutral; MIX 0 gives dry playback.' },
+    { title: 'Try a send.', text: 'Press FX2. F starts as MIX and TONE 64 is neutral. Sweep RATE on E. Press FUNC + FX2, turn A to SEND and press FX2 again. Raise F for one hit, then turn it down. The tail keeps ringing.' },
   ] },
   tapeecho: { version: '0.1.2-experimental', steps: [
     { title: 'Play a sample.', text: 'Open a fresh project and play a sample on an audio track.' },
@@ -42,7 +42,7 @@ const QUICK_TESTS: Record<string, { version: string; steps: Step[] }> = {
     { title: 'Write a rhythm.', text: 'With LANE on TRIG, set PULS and ROT, then press [YES] to place sample or note trigs.' },
     { title: 'Add locks.', text: 'Turn LANE to PLCK, pick a parameter with D, set PULS / ROT and DPTH, then press [YES] again.' },
   ] },
-  synth: { version: '0.1.5-experimental', steps: [
+  synth: { version: '0.1.7-experimental', steps: [
     { title: 'Choose FM SYNTH.', text: 'In a fresh project, select an audio track. Hold FUNC + SRC, choose FM SYNTH with UP/DOWN and press YES. No sample is needed.' },
     { title: 'Add harmonics.', text: 'Press SRC, set RATO to 1 and raise INDX from 0. The sine tone gains FM harmonics; PTCH changes pitch.' },
     { title: 'Play a pattern.', text: 'Place a trig and press PLAY. Use AMP ATK, HOLD and REL to shape note length. The full instructions cover voices, chords and glide.' },

@@ -1,0 +1,55 @@
+{
+  "module": "euclid",
+  "version": "0.1.7-experimental",
+  "base": "3351c9f0 (base 0.8.10 development twin of main 96c1e8746)",
+  "scene": "C01, Part 1, stopped. MKII, OS 1.40C",
+  "seconds": 8,
+  "measuredAt": "2026-12-22T15:52:36.665Z",
+  "tracks": [
+    "T1",
+    "T3",
+    "T6",
+    "T7"
+  ],
+  "rest": 0,
+  "first": 3.7,
+  "each": 1.7,
+  "points": [
+    86.3,
+    90,
+    89.9,
+    91.6,
+    91.9
+  ],
+  "adds": [
+    3.7,
+    3.6,
+    5.3,
+    5.6
+  ],
+  "admission": [
+    {
+      "pattern": "empty",
+      "number": 2,
+      "track": "T1",
+      "seconds": 8,
+      "admitted": true,
+      "frameMax": 68.4,
+      "frame": 40.8,
+      "dropped": 0,
+      "stalls": 0
+    },
+    {
+      "pattern": "medium",
+      "number": 1,
+      "track": "T1",
+      "seconds": 8,
+      "admitted": true,
+      "frameMax": 88.3,
+      "frame": 52.5,
+      "dropped": 0,
+      "stalls": 0
+    }
+  ],
+  "notes": []
+}

@@ -313,9 +313,9 @@ works in the interrupt notice when the UI stops ticking.
 every site byte through the uncached alias inside the mask, about 6.5 µs a site: Play Modes (35 sites) held frames
 229 µs, FM Synth (24) 203 µs, Euclid (3) 25 µs (development twins of `99336d35`, 16 October 2026). Both in one set
 stopped the DSPs ([finding 46](OCTATRACK_BETA_TEST_PLAN.md#findings-log)).
-Now only the writes are masked, a word at a time, and the checks run under the lock: 69 µs for the same set. To
-measure, read `modwerk_masked_max` with `mem` on a development base (the outermost masked span since boot, in
-132 MHz counts); recording `__builtin_return_address(0)` in `modwerk_machine_unmask` beside it names the caller.
+Mask only writes and check under the lock (69 µs for that set). Time [idle transitions](verification/2026-12-16-octatrack-large-set-timing.md)
+too. Measure the outermost mask in 132 MHz counts on a private build. Check `modwerk_masked_max` against
+the development link’s readable ranges before using `mem`.
 
 **The DSP watchdog only sees stopped frames while a loader job waits.** `modwerk_dsp_stalled` counts only while a
 transfer or a job (a meter PEEK, a pick) is in flight, so the record is taken at the next such job, not when the
@@ -583,9 +583,9 @@ stay in the battery copy, and a RELOAD of a save
 that holds the value brings it back for the next power-up (#2201). From base
 0.8.2 the base runs those checks first and keeps their fixes, as a bank file
 load does (`diag.c` `modwerk_boot_restore`); more than 64 fixes is still
-refused; a start that fixed anything logs a RESTORE incident. A module whose Part bytes stock would fix must still be kept from the
-validator by the base before it is installed (beta findings 24, Analog BD,
-and 47, Sidechain's KEY, KFLT and KGN in COMPRESSOR's slots 8-11). The validator also caps stock fields, holds XVOL at 127 and
+refused; a start that fixed anything logs a RESTORE incident. A machine whose Part bytes stock would fix needs the base's
+`known[]` (beta findings 24, 47); a module that widens a stock check needs
+`modset.c` `bounds()` (Trig Mute, RLEN PLEN). The validator caps stock fields, holds XVOL at 127,
 runs on every bank read
 ([register](../sdk/octabam/docs/remixer/FAILURE_MODES.md#the-part-validator-caps-stock-fields-and-runs-on-every-bank-read)).
 To test, RAM-boot with the module set up in a scratch bank, or in ot_emu poke

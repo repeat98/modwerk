@@ -1,0 +1,158 @@
+{
+  "schemaVersion": 3,
+  "id": "midi-velocity-lfo",
+  "name": "MIDI Velocity LFO",
+  "version": "0.1.0",
+  "machine": "digitakt",
+  "category": "midi-usb",
+  "exclusive": false,
+  "author": { "github": "grav", "credits": ["grav"] },
+  "maintainers": ["grav"],
+  "presentation": {
+    "label": "MIDI VELOCITY LFO",
+    "family": "MIDI velocity modulation",
+    "summary": "Shape MIDI note velocities with the track LFO: scale your sequence or replace its dynamics.",
+    "overview": "Give an external synth or drum machine a moving velocity pattern with the Digitakt's MIDI LFO. VEL REL scales the velocities already in your sequence; VEL ABS replaces them with the LFO's movement. Both use the stock waveform, depth and timing controls.",
+    "highlights": ["Uses the stock LFO, with no second clock.", "Leaves note-offs unchanged and clamps sounding velocities to 1–127."],
+    "usage": ["Hold TRK and press trig 9–16 to select MIDI track A–H. Match its MIDI channel to your receiving instrument and use a sound that responds to velocity.", "On TRIG, set H — LFO.T to ON so sequencer notes can trigger the LFO. Enter a repeating note pattern with the same velocity on each trig.", "Press LFO. Push D to open DEST, turn D to VEL REL after CC8 Value, then push D to close.", "Choose a triangle waveform and FRE mode. Start playback, raise DEP from zero and adjust SPD to hear the phrase grow louder and softer.", "Try VEL ABS to replace the trig velocities. At zero depth, VEL REL keeps your trig velocities and VEL ABS gives 64.", "Select NONE to bypass velocity modulation and restore your sequence's own velocities. Press STOP to end playback."]
+  },
+  "access": {"location":"MIDI track > LFO > DEST","steps":["Hold TRK and press trig 9–16 to select MIDI track A–H.","On TRIG, set H — LFO.T to ON, then press LFO.","Push encoder D to open DEST, turn D to VEL REL or VEL ABS after CC8 Value, then push D to close."],"screenshots":["media/lfo-trigger.png","media/velocity-chooser.png","media/velocity-relative.png","media/velocity-absolute.png","media/velocity-bypass.png"]},
+  "controls": [
+    { "name": "DEST", "default": 0, "doc": "Choose VEL REL to scale each trig's velocity or VEL ABS to replace it. Both follow CC8 Value; select NONE to bypass velocity modulation.", "labels": ["VEL REL", "VEL ABS"] },
+    { "name": "DEP", "default": null, "doc": "Set the amount and polarity of modulation. At zero, VEL REL keeps the trig velocity and VEL ABS gives 64. Sounding velocities stay between 1 and 127.", "labels": null },
+    { "name": "SPD / MULT / FADE / WAVE / PHAS / MODE", "default": null, "doc": "Existing stock LFO controls and defaults are unchanged. The module adds no clock or oscillator.", "labels": null },
+    { "name": "TRIG: LFO.T", "default": null, "doc": "Allow sequencer trigs to trigger the LFO. MODE determines its response; LFO.T is not a general LFO on/off switch. Check this setting if modulation stays still after Stop/Play.", "labels": ["OFF", "ON"] }
+  ],
+  "compatibility": { "releases": ["1.54"], "requires": [], "conflicts": [], "limitations": ["Digitakt mk1, OS 1.54 only.", "VEL ABS replaces velocity locks rather than preserving their dynamics; use VEL REL to scale them.", "If depth changes the level but modulation stays still after Stop/Play, check TRIG > H > LFO.T and set it to ON.", "Opening the project in stock OS 1.54 without the module resets these destinations to NONE; choose them again after reinstalling."] },
+  "platform": { "kind": "elemod", "core": "4.4", "build": "build.json", "events": [], "claims": ["ui:MIDI LFO:VEL REL/VEL ABS destinations", "midi-lfo-destination:41", "midi-lfo-destination:42", "ui-parameter-id:164", "ui-parameter-id:165", "midi-lfo-file-destination:41", "midi-lfo-file-destination:42"] },
+  "resources": {
+    "memoryBytes": 812,
+    "fastBytes": 0,
+    "load": { "display": "0.00754% of the emulator instruction budget with eight MIDI tracks modulating", "method": "emulator", "conditions": "VD01, Digitakt mk1 OS 1.54, core 4.4, pinned digiemu c1b5735. 38,592 executed module .run instructions over 8.000 emulated seconds at 64 M instructions/s. All eight MIDI tracks had a trig on every step, VEL ABS and positive depth; each produced 53 varying note preparations. Eight audio tracks were programmed and mixed PCM was non-silent; individual audio voices were not verified. Instruction count, not cycle timing, audio-block cost, a worst-case bound or hardware load. See TESTING.md." }
+  },
+  "evidence": {
+    "tier": "author-hardware",
+    "moduleVersion": "0.1.0",
+    "sourceSha256": "0b116640b122df08a11f4d1b6a519d486bee12cb58637d5c67b76d9cd974dab9",
+    "reports": ["TESTING.md"],
+    "hardware": {
+      "model": "Digitakt mk1",
+      "release": "1.54",
+      "testedOn": "2026-12-10",
+      "tester": "grav",
+      "durationMinutes": 10,
+      "summary": "On December 10 the author reported listening tests of VEL REL and VEL ABS on standalone MV04 and repeated notes with MIDI Retrig in combined VR01. On December 11 the author reported that browser-built VD01 and VD02 worked on the unit and MIDI Retrig continued to work in VD02. See TESTING.md for all four image hashes.",
+      "limitations": ["The December 10 MV04/VR01 session was approximately ten minutes total; browser-build test duration was not reported.", "The author reported passes for NONE bypass, Stop/Play and save/power-cycle/reload on both VD01 and VD02.", "This report does not establish hardware load, timing, stock recovery or a full persistence matrix."]
+    },
+    "verifiedBy": null
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "18 host/ABI/ownership tests, 46 stock-record comparisons and 16 static companion link cases pass. MV04 emulator MIDI/persistence/removal checks pass. The pinned browser package, five VD01 monochrome captures and 50 catalogue tests are included; fresh VD01/VD02 boot/UI regressions pass. VD01 emulator load counts cover stopped, one-track and eight-track playback. The author reports both browser builds working on a Digitakt mk1 and MIDI Retrig still working in VD02. Full timing, persistence and companion qualification remain pending.",
+    "documentation": {
+      "tutorial": {
+        "title": "Make a moving velocity phrase",
+        "steps": [
+          "Hold TRK and press trig 9–16 to select MIDI track A–H. Match its MIDI channel to your receiving instrument and use a sound that responds to velocity.",
+          "On TRIG, set H — LFO.T to ON so sequencer notes can trigger the LFO. Enter a repeating note pattern with the same velocity on each trig.",
+          "Press LFO. Push D to open DEST, turn D to VEL REL after CC8 Value, then push D to close.",
+          "Choose a triangle waveform and FRE mode. Start playback, raise DEP from zero and adjust SPD to hear the phrase grow louder and softer.",
+          "Try VEL ABS to replace the trig velocities. At zero depth, VEL REL keeps your trig velocities and VEL ABS gives 64.",
+          "Select NONE to bypass velocity modulation and restore your sequence's own velocities. Press STOP to end playback."
+        ]
+      },
+      "screenshots": [
+        "media/lfo-trigger.png",
+        "media/velocity-chooser.png",
+        "media/velocity-relative.png",
+        "media/velocity-absolute.png",
+        "media/velocity-bypass.png"
+      ],
+      "captureRecord": "media/capture.json"
+    }
+  },
+  "license": { "spdx": "GPL-3.0-or-later", "file": "LICENSE", "declaration": "Original module implementation by grav, GPL-3.0-or-later. No stock code or tables are included." },
+  "media": [
+    { "path": "media/thumbnail.svg", "kind": "thumbnail", "caption": "The stock LFO shapes outgoing note velocities.", "alt": "A stock LFO signal transforms even velocities into a rising and falling phrase", "credit": "grav", "license": "GPL-3.0-or-later", "source": "Original signal-art illustration by grav; conceptual, not an instrument screen or measured output." },
+    {
+      "path": "media/lfo-trigger.png",
+      "kind": "screenshot",
+      "caption": "On MIDI TRIG, turn H to set LFO.T ON so sequencer notes can trigger the LFO.",
+      "alt": "MIDI A TRIG page with LFO Trig=ON and the LFO.T switch enabled.",
+      "credit": "grav documentation capture; Elektron interface; grav module",
+      "license": "LicenseRef-Digi-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "emulator",
+        "release": "1.54",
+        "moduleVersion": "0.1.0",
+        "imageSha256": "018ad88fefdcaed76cc2f0a10db9762b51803d7316be09b0c948f4a44f16ee83",
+        "setup": "Pinned digiemu c1b5735; native drawing, stopped disposable MIDI A project; core 4.4 and MIDI Velocity LFO only. Actual browser build VD01; no audio or hardware qualification."
+      }
+    },
+    {
+      "path": "media/velocity-chooser.png",
+      "kind": "screenshot",
+      "caption": "Push D on the LFO page, select VEL REL after CC8 Value, then push D to close.",
+      "alt": "MIDI A LFO destination chooser with VEL REL highlighted and VEL ABS directly below.",
+      "credit": "grav documentation capture; Elektron interface; grav module",
+      "license": "LicenseRef-Digi-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "emulator",
+        "release": "1.54",
+        "moduleVersion": "0.1.0",
+        "imageSha256": "018ad88fefdcaed76cc2f0a10db9762b51803d7316be09b0c948f4a44f16ee83",
+        "setup": "Pinned digiemu c1b5735; native drawing, stopped disposable MIDI A project; core 4.4 and MIDI Velocity LFO only. Actual browser build VD01; no audio or hardware qualification."
+      }
+    },
+    {
+      "path": "media/velocity-relative.png",
+      "kind": "screenshot",
+      "caption": "With VEL REL selected, raise DEP to scale your trig velocities; try a stronger depth while the phrase plays.",
+      "alt": "MIDI A LFO page showing the two-row VEL REL destination label and positive depth.",
+      "credit": "grav documentation capture; Elektron interface; grav module",
+      "license": "LicenseRef-Digi-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "emulator",
+        "release": "1.54",
+        "moduleVersion": "0.1.0",
+        "imageSha256": "018ad88fefdcaed76cc2f0a10db9762b51803d7316be09b0c948f4a44f16ee83",
+        "setup": "Pinned digiemu c1b5735; native drawing, stopped disposable MIDI A project; core 4.4 and MIDI Velocity LFO only. Actual browser build VD01; no audio or hardware qualification."
+      }
+    },
+    {
+      "path": "media/velocity-absolute.png",
+      "kind": "screenshot",
+      "caption": "Choose VEL ABS to replace the trig velocities; at zero depth, every note has velocity 64.",
+      "alt": "MIDI A LFO page showing the two-row VEL ABS destination label.",
+      "credit": "grav documentation capture; Elektron interface; grav module",
+      "license": "LicenseRef-Digi-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "emulator",
+        "release": "1.54",
+        "moduleVersion": "0.1.0",
+        "imageSha256": "018ad88fefdcaed76cc2f0a10db9762b51803d7316be09b0c948f4a44f16ee83",
+        "setup": "Pinned digiemu c1b5735; native drawing, stopped disposable MIDI A project; core 4.4 and MIDI Velocity LFO only. Actual browser build VD01; no audio or hardware qualification."
+      }
+    },
+    {
+      "path": "media/velocity-bypass.png",
+      "kind": "screenshot",
+      "caption": "Select NONE with D to restore the sequence's own velocities; press STOP when you finish.",
+      "alt": "MIDI A LFO page with the destination cleared to dashes.",
+      "credit": "grav documentation capture; Elektron interface; grav module",
+      "license": "LicenseRef-Digi-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "emulator",
+        "release": "1.54",
+        "moduleVersion": "0.1.0",
+        "imageSha256": "018ad88fefdcaed76cc2f0a10db9762b51803d7316be09b0c948f4a44f16ee83",
+        "setup": "Pinned digiemu c1b5735; native drawing, stopped disposable MIDI A project; core 4.4 and MIDI Velocity LFO only. Actual browser build VD01; no audio or hardware qualification."
+      }
+    }
+  ]
+}

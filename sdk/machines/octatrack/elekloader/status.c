@@ -1341,7 +1341,14 @@ static void cell(unsigned column, unsigned top, const char *name, const char *ma
     label(x, top, name);
     label((unsigned)(edge - (unsigned)TEXT_WIDTH(FONT, -1, mark)), top, mark);
 }
-static void test_page(unsigned char *frame)
+/* Only the open dialog's drawing runs here, on ev_draw. Keep these pages small
+ * enough for the update buffer without changing the meter or interrupt paths. */
+#if defined(__GNUC__) && !defined(__clang__)
+#define MW_PAGE_SIZE __attribute__((optimize("Os")))
+#else
+#define MW_PAGE_SIZE
+#endif
+MW_PAGE_SIZE static void test_page(unsigned char *frame)
 {
     volatile struct selftest *t = &modwerk_selftest;
     modwerk_selftest_refresh();
@@ -1410,7 +1417,7 @@ static void arrow(unsigned char *frame, unsigned x, unsigned y, int up)
 {
     for (unsigned r = 0; r < 3u; ++r) fill(frame, x + 2u - r, up ? y + r : y + 2u - r, x + 2u + r, up ? y + r : y + 2u - r, 1);
 }
-static void missing_page(unsigned char *frame)
+MW_PAGE_SIZE static void missing_page(unsigned char *frame)
 {
     unsigned n = missing[3];
     dialog(frame, "MISSING MODULES");
@@ -1456,7 +1463,7 @@ static void missing_page(unsigned char *frame)
     if (n) label(X0 + 4u, Y1 - 8u, text);
     button(frame, X1 - 26u, Y1 - 10u, "YES");
 }
-static void modules_page(unsigned char *frame)
+MW_PAGE_SIZE static void modules_page(unsigned char *frame)
 {
     unsigned n = modules_count(), estimate = 0;
     if (modules_top + ROWS > n) modules_top = n > ROWS ? n - ROWS : 0;
@@ -1495,7 +1502,7 @@ static void modules_page(unsigned char *frame)
     button(frame, X1 - 26u, Y1 - 10u, "YES");
 }
 /* MODULES: five rows, the cursor's with a pointer; the last line is why a switch was refused, else the keys. */
-static void switches_page(unsigned char *frame)
+MW_PAGE_SIZE static void switches_page(unsigned char *frame)
 {
     dialog(frame, "MODULES");
     if (!switch_count) label(X0 + 6u, Y0 + 17u, "NO MODULES INSTALLED.");
@@ -1533,7 +1540,7 @@ static void plus(unsigned x, unsigned top, uint32_t permille, int minus)
     label(x, top, t);
 }
 static void canvas(unsigned char *frame);
-static void memory_box(unsigned char *frame)
+MW_PAGE_SIZE static void memory_box(unsigned char *frame)
 {
     static const char *const names[3] = {"T1-4", "T5-8", "POOL"};
     uint32_t largest, pool = RUNTIME_POOL_BYTES - modwerk_runtime_free(&largest);
@@ -1827,7 +1834,7 @@ void modwerk_status_stream_refused(unsigned slot, unsigned id, unsigned holder, 
     for (char *t = refused_name; *t; ++t) if (*t >= 'a' && *t <= 'z') *t = (char)(*t - 32);
     open = REFUSED, refused_left = 180u;
 }
-static void refused_box(unsigned char *frame)
+MW_PAGE_SIZE static void refused_box(unsigned char *frame)
 {
     canvas(frame);
     fill(frame, 18u, 12u, 109u, 50u, 0);
@@ -1950,7 +1957,7 @@ static void tick_mark(unsigned char *frame, unsigned x, unsigned y)
     for (unsigned i = 0; i < 8u; ++i) fill(frame, x + 3u + i, y + 7u - i, x + 3u + i, y + 8u - i, 1);
 }
 /* The base update: the whole screen, its title in a black band, the step and its bar, and what to leave alone. */
-static void update_screen(unsigned char *frame)
+MW_PAGE_SIZE static void update_screen(unsigned char *frame)
 {
     static const char *const step[] = {"WAITING FOR MODWERK", "RECEIVING NEW BASE", "SAVING NEW BASE", "RESTARTING"};
     canvas(frame);
@@ -1980,7 +1987,7 @@ static void update_screen(unsigned char *frame)
     label(34u, 55u, "KEEP THE POWER ON");
 }
 /* A module sync: a box as stock's dialogs, over the page, with what arrives and how far. */
-static void sync_box(unsigned char *frame)
+MW_PAGE_SIZE static void sync_box(unsigned char *frame)
 {
     canvas(frame);
     fill(frame, 14u, 12u, 113u, 51u, 0);
@@ -2001,7 +2008,7 @@ void modwerk_status_draw(unsigned char *frame)
     MW_STAMP(22); status_draw(frame); MW_STAMP(13);
 }
 #ifdef MODWERK_SETTINGS
-static void settings_page(unsigned char *frame)
+MW_PAGE_SIZE static void settings_page(unsigned char *frame)
 {
     struct modwerk_setting_view view;
     if (choosing_setting && (!modwerk_settings_field(setting_module.row, settings_field_index(), &view) || view.epoch != setting_epoch))

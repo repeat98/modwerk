@@ -8,7 +8,7 @@
 
 .base-picker { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem 1rem; margin: 0; }
 .base-picker > span { color: var(--text-secondary); font-size: .875rem; font-weight: 600; }
-.base-picker .faq-machines { max-width: 100%; }
+.base-picker .faq-machines { max-width: 100%; flex-wrap: wrap; }
 
 .base-stack { max-width: 40rem; margin-block: 1.75rem; }
 .base-stack :is(h2, h3), .ot-controls h3, .ot-install h3 { margin: 0 0 1rem; font-size: var(--text-md); line-height: 1.25; }
@@ -108,6 +108,7 @@
 .ot-controls .base-screen h4 { margin-bottom: .25rem; color: var(--text); font-size: var(--text-md); font-weight: 600; }
 .ot-controls .base-screen figcaption > p { max-inline-size: 39ch; }
 .ot-controls > details { margin-top: 1rem; }
+.ot-controls > details > p { max-inline-size: 70ch; color: var(--text-secondary); font-size: .875rem; line-height: var(--reading-line-height); }
 .ot-install { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 1.5rem 3rem; margin-block: 2.25rem 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--line); }
 .ot-install p { max-inline-size: 48ch; margin: 0 0 .625rem; color: var(--text-secondary); font-size: .875rem; line-height: 1.55; }
 .ot-install .base-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-top: 1rem; }
@@ -120,7 +121,8 @@
 }
 @container (max-width: 38rem) {
   .ot-install { grid-template-columns: 1fr; }
-  .base-picker { display: grid; }
+  .base-picker { display: grid; width: 100%; }
+  .base-picker .faq-machines button { flex: 1 1 30%; min-height: 2.75rem; padding-inline: .375rem; }
   .base-device, .base-device-facts { padding-inline: 1rem; }
   .base-device { align-items: flex-start; flex-direction: column; }
   .base-facts, .base-sequence, .base-screens { grid-template-columns: 1fr; }
@@ -136,9 +138,6 @@
   .ot-controls .base-screen figcaption { padding: 0 .25rem 0 .75rem; }
 }
 @container (max-width: 30rem) {
-  .base-picker { width: 100%; }
-  .base-picker .faq-machines { flex-wrap: wrap; }
-  .base-picker .faq-machines button { flex: 1 1 auto; min-height: 2.75rem; padding-inline: .375rem; }
   .base-device.ot-intro { grid-template-columns: 1fr; padding-block: 1.25rem; }
   .base-stack-diagram { grid-template-columns: minmax(0, .75fr) minmax(0, 1.25fr); gap: .75rem; }
   .ot-controls .base-screen figure { display: block; }
@@ -150,5 +149,5 @@
   .base-device-picture { display: none; }
 }
 @container (max-width: 19rem) {
-  .base-picker .faq-machines { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .base-picker .faq-machines button { flex-basis: 45%; }
 }

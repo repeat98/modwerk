@@ -30,6 +30,7 @@ No new control. RLEN gains one value after MAX: PLEN. RLEN 1..64 and MAX are unc
 
 - How long one loop is: the playing pattern's length and scale, or in PER TRACK mode the recording track's own length and scale. The master length is not considered.
 - A Part saved with RLEN PLEN reads as MAX once the module is removed: the stock part check rewrites it on the next bank load. RLEN 1..64 and MAX parts load unchanged either way.
+- After a restart, RLEN set to PLEN reads MAX, also with RLEN PLEN kept on the Octatrack ([#2853](https://github.com/repeat98/modwerk/issues/2853)). The Octatrack most likely loads the project before the base puts the kept modules back, so the stock part check rewrites PLEN as above. Set RLEN to PLEN again after each restart.
 - Recorder Loop Fix works on the same recorder arm path, a few instructions later. A PLEN take skips its spacing correction (that correction is for recordings that follow each other on every pass). The two change different bytes and can be chosen together; test them together.
 - Not measured upstream: the drawn PLEN text and a manual REC press (the length path was run with a sequencer recorder trig, which takes the same route).
 

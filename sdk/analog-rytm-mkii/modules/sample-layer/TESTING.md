@@ -161,3 +161,114 @@ Build: revision `55b327d1380d`, package `sample-layer-SL20.syx` SHA-256 `3aa46eb
 - it beside the other modules installed on their unit
 - two instances with different settings, on both FX slots and both DSP cores where it can (docs/MODULE_QUALIFICATION.md)
 - Part reload, project save and reload, and a power cycle with it saved: what survives (the Keep and the power cycle are theirs)
+
+## STRETCH, builds SX01 to SX04 (0.2.0-experimental, 6 December 2026)
+
+Test images: Modwerk's plain development base `73a7737e` (from `main` 7e55ba8ac) plus Sample Layer built with `-DLIST_ENGINES=3` (STRETCH listed; it is the default from 0.2.0), on stock OS 1.74, linked by `scripts/link-image.mjs`; SX02 to SX04 keep SX01's storage layout (`--lock-in`). SX03 and SX04 also with `-DSL_LOAD_READOUT`. Each RAM-booted over the USB link on @chevyone's MKII (the flash kept DV01). The agent read the unit's identity after each boot; its remote keys did not reach the panel, so every result below is the author's report from playing the unit, not the agent's observation.
+
+| Build | Image sha256 | Change |
+| --- | --- | --- |
+| SX01 | `0f11b7dbf020e70612f1b03ac783cd10c490d05c323d24342b97576304e4a9cf` | STRETCH first version |
+| SX02 | `7c0ad1101fae5a05f8da048098a061f183947e189a47854e999f8c82c19b7d40` | a neutral trig plays stock's playback; the attack at full level |
+| SX03 | `e9587103d32a63e5dd89c9ed10f169911c2f8bf049f546c2972741b4ffbe55f7` | no grain skipped under load (two a voice above 86 %); load readout |
+| SX04 | `dbae84e6df0aadbd1b9f514409e77b9417f4ed950e0fabf67f5cce8abc2627e0` | one page (no waveform page), G = stock STA, PIT on a dial (id 456) |
+
+| Case | Build | Result |
+| --- | --- | --- |
+| STRETCH in the ENGINE list, its page, LEN up: a longer sound at the same pitch | SX01 | reported working ("tiene un sonido muy chulo") |
+| At its defaults STRETCH sounds different from SAMPLER | SX01 | reported: it did (the first grain faded the attack in) |
+| At its defaults STRETCH sounds as SAMPLER | SX02 | reported working ("sí, igual") |
+| Stretched sound while the sequencer plays | SX02 | reported broken up ("a saltos"), and still after STOP |
+| Stretched sound while the sequencer plays | SX03 | reported working ("ya suena super bien") |
+| Page without a waveform, STA on G, PIT drawn as a dial | SX04 | reported working ("sí, perfecto") |
+| Audio load with STRETCH on several tracks | SX03, SX04 | not measured: the readout was on screen, no figure reported |
+| Kit save and power cycle keep STRETCH's settings | — | not tested |
+| Chromatic notes transpose without changing the length | — | not tested separately |
+| Beside other Rytm modules | — | not tested |
+
+Host: not tested (no host model of STRETCH's render).
+
+## ELASTIC, builds SY01 to SY09 (0.2.0-experimental, 6 December 2026)
+
+ELASTIC was called STR.SYNC until SY08. Test images: Modwerk's plain development base `73a7737e` (from `main` 7e55ba8ac) plus Sample Layer on stock OS 1.74, linked by `scripts/link-image.mjs`, each keeping the storage layout of the one before (`--lock-in`, from SX05). Each RAM-booted over the USB link on @chevyone's MKII (the flash kept DV01). SY09 is this release's source.
+
+| Build | Image sha256 | Change |
+| --- | --- | --- |
+| SY01 | `6a9949df28389fb0ae0c6b68be2bf6b9a0884c306fca6f4effd85bf9658e4b4d` | first version: BAR, LOOP, PIT, a one-knob filter, GRN, POS |
+| SY02 | `266b0fe604eb56d5463e21c28694e46f6dfcaf1479d0f241214c9abab4d4d80c` | no filter; SPD 1/2, 1x, 2x; the loop's tempo found from its name or length |
+| SY3T | `03ccf4a755d4437f31151c6e5fafd7c194f3763cc7dc4be46fa8bb221265a2d7` | test only (`-DLIST_ENGINES=6`): the scrolling engine list with six engines |
+| SY03 | `9720aa74214db27d875148800b3544b30a1397ec848cf936ba6125373e0a84ba` | the scrolling engine list |
+| SY06 | `cee1631a150fcbe4455b3f64131b51efdff8eab4a9cf9e037d6f7eb9a9fb3f2d` | GATE, and the TRG/GAT switch drawn on G (on WID's id) |
+| SY08 | `7efb86f7cca916f5448a0ce081c4eb6175da418876b777fa286f4deebc399108` | G on SIZ's id; the words TRIG and GATE, centred in their cells |
+| SY09 | `ab7a1c5085caacc496940bb2cd56d74f6a8f9e59d60c16c96e46996a82e7c026` | the engine renamed ELASTIC |
+
+Observed by the agent over the link:
+
+- The sample names: slot 6 is `chs_ibe_125_001`, 184,320 frames at 48 kHz (3.84 s), read from the unit's memory: 2 bars at 125 BPM by its name and by its length.
+- The sequencer's step and pulse while a 16-step pattern played (28 reads over 8 s): the step counts 1 to 16 and starts again with the pattern, the pulse 0 to 5 within it.
+- SY02: the engine list ran off the screen's bottom with four engines (STR.SYNC's row cut).
+- SY3T: four rows, a scroll bar, the window following the cursor down to GRANULAR (the author moved it); the frame closes at row 61.
+- SY08, SY09: TRIG and GATE each 5 rows high in a 7-row cell, one row clear above and below; SY09's pages and list as in `media/` (ELASTIC's page at its defaults: SPD 1x, TRIG).
+- The link's remote encoder turns reach knobs C and F but not G on this page (SY06 to SY09); the author turned G by hand.
+- SY09, kit save and power cycle: the agent left LT on ELASTIC at its defaults (TRIG). The author turned G by hand, saved the project and power-cycled the unit, which came up on DV01 from the flash; the agent RAM-booted SY09 again. SMPL opened ENGINE with the cursor on ELASTIC, and ELASTIC's page showed GATE lit with SPD 1x: the engine and the mode the author set came back. The author then played the project and reported it sounding as before the power cycle ("sigue sonando igual").
+
+Reported by @chevyone from playing the unit (the tester's reports, not measurements):
+
+| Case | Build | Result |
+| --- | --- | --- |
+| A loop at the project's tempo, at its own pitch | SY01 | reported working ("suena muy bien"), straining a little with a full pattern playing |
+| The one-knob filter | SY01 | reported unusable: it could not be brought back to its centre; removed in SY02 |
+| SPD 1/2 and 2x, and the tempo found without setting it | SY02 to SY06 | not reported separately: the loop played in time in the author's GATE report on SY06 |
+| The scrolling list | SY3T, SY03 | reported working ("look nice") |
+| G turned by hand to GAT; GATE playing the part where the pattern is | SY06 | reported working ("this is so incredibly good") |
+| G turned by hand on SIZ's id | SY09 | working: the agent left LT on TRIG; after the author's save and power cycle it read GATE (below) |
+| ELASTIC's audio load | SY2R | measured: about 9 points a voice (below) |
+| Kit save and power cycle keep ELASTIC's settings | SY09 | pass: observed by the agent (below) |
+| A name without a tempo: the length read as bars | — | not tested on the unit |
+| Beside LFO RND | SY2L | reported working: ELASTIC and LFO RND on one track, each keeping its values (below) |
+
+#### Edge cases for this change
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| A kit saved by 0.1.0 | STRETCH and ELASTIC now take engines 2 and 3, and TRANSIENT's settings share the fields | 0.1.0's layout kept with `--lock-in` (S010 to SY10); kit saved on S010, reloaded on SY10 | pass, observed by the agent (below) |
+| Sounds saved by the SX and SY test builds | their engine's third bit is gone | not run | not supported: those builds were never released; such a sound comes back as SAMPLER or TRANSIENT |
+| GATE with the sequencer stopped | no pattern place to follow | reasoned: it plays from POS as TRIG | not run |
+| A pattern at another speed (2x, 1/2x) | GATE counts steps at the pattern's speed | the author played ELASTIC in GATE at 1x, 2x and 1/2x on SY2R | reported in time at each speed |
+| Silence at a loop's start or end | the length test reads the tempo | not run | not run: the README says to name such loops with their tempo |
+
+## The review on #2755: builds S010 to SY2L (7 December 2026)
+
+The review asked for 40 sound bits, so Sample Layer fits beside LFO RND again, for GATE's sequencer reads to be masked, and for three runs on the unit. STRETCH and ELASTIC became engines 2 and 3 (0.1.0 played those as SAMPLER) and `sample_layer_eng2` is gone; `sync_gate_at` reads the step, pulse, pulse time and clock with interrupts masked, as the base's `clock.c`. The audio load runs below led to two more changes in SY11: past 92 % of the audio block STRETCH and ELASTIC start a grain a whole window apart (one at a time), and the grain loop no longer checks the sample's and the window's ends on every frame (a host test of 3,000,000 random grains against the old loop: identical output and state).
+
+Test images: Modwerk's plain development base `73a7737e` plus Sample Layer, on stock OS 1.74, linked by `scripts/link-image.mjs`. Each RAM-booted over the USB link on @chevyone's MKII (the flash kept DV01).
+
+| Build | Image sha256 | What |
+| --- | --- | --- |
+| S010 | `374e3324d0acac79f5960eb9dbede3187dec6931a21d0ca9d9f93e911cc9dcd0` | the committed 0.1.0 package, for a kit saved by 0.1.0 |
+| SY10 | `d8df2be12b8382e9ee560b0438134c82633516f53ca35c98b0ce874dfd45e960` | engines 2 and 3, 40 bits, masked reads; S010's layout (`--lock-in`) |
+| SY1R | `befdc0fd8200026f251f368e82d5539210f9ff5d9eb74255f6736da68e2acbbe` | SY10 with `-DSL_LOAD_READOUT` (now also on ELASTIC's page) |
+| SY11 | `3347149c005d6bcbe71b0af13f82b5df4aa6051c9ecc3d0b41bacee7ccd5d190` | the load limit and the faster grain loop: this release's source |
+| SY2R | `bca82946c0f18f7d8c6082259214355420967775f2a5fb28e1d1b8234076d0ab` | SY11 with the load readout |
+| SY2L | `35ac5a1ab5dff766b329af2701d627994947267d9df53eab854a938d8ab2f3a9` | SY11 beside LFO RND 1.2.1: 16 + 40 = 56 of the sound's 56 bits |
+
+A kit saved by 0.1.0, observed by the agent over the link: on S010 the author set LT of kit OBSESSIVE to TRANSIENT, moved its knobs and saved the kit; the agent read TRANSIENT's page. After a RAM boot of SY10 the same page came back on LT: TRANSIENT, with PCH, DEC, the BAS/WID band and SHF where they were.
+
+The audio load, the peak of each second read from the readout over the link (the author played; the agent read the screen):
+
+| Project | Build | MT | Stopped | Playing |
+| --- | --- | --- | --- | --- |
+| OBSESSIVE (a full kit, TRANSIENT on LT) | SY1R | ELASTIC, GATE | 87 % | 100 %: the screen and keys stopped answering |
+| OBSESSIVE | SY1R | SAMPLER | 88 % | 94 % |
+| OBSESSIVE | SY2R | ELASTIC | — | 100 %, still slow |
+| A new project: MT ELASTIC, LT TRANSIENT, a kick | SY2R | ELASTIC | — | 89 to 93 %, the keys answering ("todo fluido") |
+| The same with a hi-hat added | SY2R | SAMPLER | 82 % | 83 % |
+| The same | SY2R | ELASTIC | — | 91 to 92 % (the author saw 96 to 98 % at times, and the unit slowing) |
+
+ELASTIC costs about 9 points of the audio block a voice (83 % to 92 %), STRETCH the same grains; TRANSIENT 1.6. The stopped load of the OBSESSIVE project alone (88 %) was 10 points over SL21's (78 %): on a project already near the top, one ELASTIC voice is enough to stop the unit answering. The README says so.
+
+Reported by @chevyone from playing the unit:
+
+- GATE at the pattern's 2x and 1/2x on SY2R: in time.
+- SY2L: ELASTIC on MT with LFO RND's two modifiers on the same sound, playing together, each page keeping its values. The sounds came up as SAMPLER on SY2L: LFO RND's 16 bits come first in that build's layout, so a project saved on SY11 alone is not read by it, as with any new set of modules.
+
