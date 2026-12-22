@@ -8,139 +8,106 @@
   },
   "seconds": 8,
   "readings": 3,
-  "measuredAt": "2026-12-22T16:01:37.314Z",
+  "measuredAt": "2026-12-22T16:45:52.453Z",
   "result": {
     "id": "tapeecho",
-    "version": "file",
+    "version": "0.2.0-experimental",
     "packageSha256": "6c93a3af02cf78f0c7adb72dd724cccced2e06db398afa0ac7edae405bb306f2",
     "before": {
       "frame": 46.9,
-      "frameMax": 86,
-      "frames": 67899,
+      "frameMax": 86.3,
+      "frames": 67510,
       "skipped": 0,
       "cpu": 62.4,
       "dsp1to4": 40.3,
       "dsp5to8": 45.5,
       "dsp1to4Peak": 41.6,
-      "dsp5to8Peak": 46.6,
+      "dsp5to8Peak": 46.7,
       "readings": 3,
       "spread": {
-        "frame": 0.1,
-        "cpu": 0.5,
+        "frame": 0.2,
+        "cpu": 0.4,
         "dsp1to4": 0,
         "dsp5to8": 0,
-        "frameMax": 0.9,
-        "dsp1to4Peak": 0,
-        "dsp5to8Peak": 0.8
+        "frameMax": 2.2,
+        "dsp1to4Peak": 0.3,
+        "dsp5to8Peak": 0.9
+      },
+      "allocation": {
+        "modulePoolBytes": 3968,
+        "dspProgramWordsT1to4": 441,
+        "dspProgramWordsT5to8": 441
       }
     },
     "atRest": {
       "frame": 46.8,
-      "frameMax": 86.2,
-      "frames": 67754,
+      "frameMax": 87.6,
+      "frames": 67291,
       "skipped": 0,
       "cpu": 62.4,
-      "dsp1to4": 39.4,
-      "dsp5to8": 45.5,
-      "dsp1to4Peak": 41.6,
-      "dsp5to8Peak": 46.4,
+      "dsp1to4": 40.3,
+      "dsp5to8": 45.1,
+      "dsp1to4Peak": 41.4,
+      "dsp5to8Peak": 46.6,
       "readings": 3,
       "spread": {
-        "frame": 0.1,
-        "cpu": 0.3,
-        "dsp1to4": 0.5,
+        "frame": 0,
+        "cpu": 0.2,
+        "dsp1to4": 0,
         "dsp5to8": 0,
-        "frameMax": 0.8,
-        "dsp1to4Peak": 0,
-        "dsp5to8Peak": 0.6
+        "frameMax": 1.5,
+        "dsp1to4Peak": 0.1,
+        "dsp5to8Peak": 0.8
+      },
+      "allocation": {
+        "modulePoolBytes": 12128,
+        "dspProgramWordsT1to4": 441,
+        "dspProgramWordsT5to8": 441
       }
     },
     "atRestAdds": {
       "frame": -0.1,
       "cpu": 0,
-      "dsp1to4": -0.9,
-      "dsp5to8": 0,
-      "dsp1to4Peak": 0,
-      "dsp5to8Peak": -0.2
+      "dsp1to4": 0,
+      "dsp5to8": -0.4,
+      "dsp1to4Peak": -0.2,
+      "dsp5to8Peak": -0.1
     },
     "inUse": {
-      "frame": 46.9,
-      "frameMax": 92.4,
-      "frames": 67328,
+      "frame": 46.8,
+      "frameMax": 90,
+      "frames": 67217,
       "skipped": 0,
       "cpu": 62.5,
-      "dsp1to4": 53,
-      "dsp5to8": 45.4,
-      "dsp1to4Peak": 54.2,
-      "dsp5to8Peak": 46.6,
+      "dsp1to4": 52.7,
+      "dsp5to8": 45.5,
+      "dsp1to4Peak": 54.5,
+      "dsp5to8Peak": 46.7,
       "readings": 3,
       "spread": {
         "frame": 0,
-        "cpu": 0,
-        "dsp1to4": 0,
-        "dsp5to8": 0.2,
-        "frameMax": 6.6,
-        "dsp1to4Peak": 0,
-        "dsp5to8Peak": 0.8
+        "cpu": 0.2,
+        "dsp1to4": 0.1,
+        "dsp5to8": 0,
+        "frameMax": 4.2,
+        "dsp1to4Peak": 0.3,
+        "dsp5to8Peak": 0.9
+      },
+      "allocation": {
+        "modulePoolBytes": 12128,
+        "dspProgramWordsT1to4": 3015,
+        "dspProgramWordsT5to8": 441
       }
     },
     "inUseAdds": {
-      "frame": 0,
+      "frame": -0.1,
       "cpu": 0.1,
-      "dsp1to4": 12.7,
-      "dsp5to8": -0.1,
-      "dsp1to4Peak": 12.6,
+      "dsp1to4": 12.4,
+      "dsp5to8": 0,
+      "dsp1to4Peak": 12.9,
       "dsp5to8Peak": 0
     },
     "inUseOn": "T1 FX2",
-    "curve": {
-      "tracks": [
-        "T1",
-        "T3",
-        "T6",
-        "T7"
-      ],
-      "points": [
-        86.2,
-        87.1,
-        85.9,
-        85.8,
-        86.4
-      ],
-      "adds": [
-        0.9,
-        -0.3,
-        -0.4,
-        0.2
-      ],
-      "first": 0.9,
-      "each": 0.2,
-      "notes": [],
-      "admission": [
-        {
-          "pattern": "empty",
-          "number": 2,
-          "track": "T1",
-          "seconds": 8,
-          "admitted": true,
-          "frameMax": 71,
-          "frame": 37,
-          "dropped": 0,
-          "stalls": 0
-        },
-        {
-          "pattern": "medium",
-          "number": 1,
-          "track": "T1",
-          "seconds": 8,
-          "admitted": true,
-          "frameMax": 90.9,
-          "frame": 46.8,
-          "dropped": 0,
-          "stalls": 0
-        }
-      ]
-    },
     "rolledBack": true
   }
 }

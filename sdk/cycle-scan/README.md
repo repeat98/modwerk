@@ -113,10 +113,10 @@ runs, once 2.9. Records scanned 23 November 2026:
 |---|---|---|---|---|---|---|---|---|
 | airwindows-chorus 0.1.3 | – | – | defaults/def | 602 | 649 | – | – | no in-use reading on the unit |
 | bbd 0.1.2 | 10.8 = 489 (T1 FX2) | – | STGS=1024/def | 469 | 528 | 1.04 | – | within 10 % |
-| euclid 0.1.7 | – | – | RATE=1/16/def | 223 | 223 | – | – | the unit reading is for 0.1.6-experimental, the record for 0.1.7-experimental |
+| euclid 0.1.7 | 5 = 227 (T1 FX2) | 6.2 = 281 | RATE=1/16/def | 223 | 223 | – | – | not comparable: the unit measured package 9c335c6e, not the published 0.1.7-experimental (cf20f4fb) |
 | everb 0.1.2 | 13.3 = 603 (T1 FX2) | – | REV=OFF/def | 603 | 665 | 1.00 | – | within 10 % |
 | lofi2 0.1.1 | 10.3 = 467 (T1 FX2) | – | RING/def | 425 | 654 | 1.10 | – | within 10 % |
-| miniverb 0.3.0 | – | – | MIX/def | 565 | 623 | – | – | the unit reading is for 0.2.3-experimental, the record for 0.3.0-experimental |
+| miniverb 0.3.0 | 12.9 = 585 (T1 FX2) | 11.8 = 535 | MIX/def | 565 | 623 | 1.03 | 0.86 | within 10 % |
 | resonator 0.1.1 | 8 = 363 (T1 FX2) | 8 = 363 | COLUN=NOTE/def | 358 | 371 | 1.01 | 0.98 | within 10 % |
 | ring-sc 0.2.1 | 7.5 = 340 (T1 FX2) | – | DUCK/def | 5 + 43 keybus | 122 + 43 keybus | – | – | not comparable: the reading does not say what its key bus carried, the scan's was silent; the unit read on d3d71297, the keybus charge (43) was timed on 856cbbcf |
 | shatter 0.1.0 | 14.1 = 639 (T1 FX2) | 13.9 = 630 | HARD/def | 207 | 398 | 3.08 | 1.58 | **outlier**; **peak above the dearest model** |
