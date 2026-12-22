@@ -1,0 +1,1 @@
+Octatrack base: reserves a DSP source slot and 264 X words per core for the DRSYNTH synth beside Analog BD, and aligns the package digests every write lease compares, so the loader reads them as words instead of byte by byte.

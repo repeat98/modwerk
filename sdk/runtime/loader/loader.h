@@ -93,7 +93,9 @@ struct runtime_dsp {
     uint8_t contributes;             /* the loader's: its hooks contribute to a table (machine UI roots may name it) */
     uint32_t hook_offset[RUNTIME_HOOKS]; /* the loader's: each hook word's image offset, RUNTIME_NONE without (a table's
                                       * record, read by the machine's admission) */
-    uint8_t package_sha256[MU_DIGEST_BYTES]; /* exact encoded package, retained across relocation;
+    /* Word aligned here and in runtime_owner: the m68k ABI aligns a long to 2, which put this one at 2 mod 4, and
+     * loader.c's same_digest then read it byte by byte, uncached, twice in every write lease. */
+    uint8_t package_sha256[MU_DIGEST_BYTES] __attribute__((aligned(4))); /* exact encoded package, retained across relocation;
                                             * private board declarations must never hash mutable image bytes */
     uint16_t requires;               /* ABI 9: base feature bits it needs (modwerk_machine_dsp_features) */
     uint8_t claim_count;             /* ABI 9: its claims, kept in its pool extent beside its DSP words */
@@ -125,7 +127,7 @@ struct runtime_owner {
     uint32_t generation, module;
     uintptr_t owned_extent; /* actual read alias; board canonicalization is a separate checked operation */
     uint32_t extent_bytes, image_offset, image_bytes;
-    uint8_t package_sha256[MU_DIGEST_BYTES];
+    uint8_t package_sha256[MU_DIGEST_BYTES] __attribute__((aligned(4)));
     uint8_t controller_sha256[MU_DIGEST_BYTES]; /* ABI 10: runtime_dsp's, what a board's trust rows pin */
 };
 int modwerk_runtime_owner_snapshot(const uint8_t *image,struct runtime_owner *);
