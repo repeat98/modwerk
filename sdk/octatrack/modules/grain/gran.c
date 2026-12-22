@@ -518,6 +518,13 @@ static __attribute__((noinline)) void stereo_paged(GranGrain *g, GranPage *pg, c
     }
 }
 
+#ifdef GRAN_SEND
+/* The DSP build (dsp/send.h): where a grain's frame 0 of this callback would go; 0 mixes the grain here. */
+typedef uint16_t __attribute__((may_alias)) Half;
+static Half *send_to[GRAN_MAX];
+static void send_grain(GranGrain *g, GranPage *pg, const GranSample *s, int32_t whole, uint32_t frac, Half *to, unsigned n);
+#endif
+
 static inline __attribute__((always_inline)) void mix_grain(GranTrack *t, const GranSample *s, GranGrain *g,
         int32_t w, uint32_t f, const uint16_t *win, StereoSum *mix, unsigned start, uint32_t m, uint32_t count,
         int stereo, int packed, uint32_t step, uint32_t span)
@@ -525,6 +532,12 @@ static inline __attribute__((always_inline)) void mix_grain(GranTrack *t, const 
     uint32_t idx = g->idx, fr = g->fr, ph = g->ph, phs = g->phs;
     int32_t cm, cs;
     (void)step;
+#ifdef GRAN_SEND
+        if (send_to[g - t->g]) {
+            send_grain(g, &t->pg, s, w, f, send_to[g - t->g] + (stereo ? 2u * start : start), m);
+            return;
+        }
+#endif
         /* Spray and reverse can leave a grain outside the sample for its remaining
          * lifetime. Advance its two cursors once when no frame can reach PCM.
          * Keep the scalar path if the unsigned index could wrap back into range. */
@@ -746,6 +759,21 @@ static __attribute__((noinline)) void mix_other(GranTrack *t, const GranSample *
     mix_voices(t, s, whole, frac, win, mix, n, count, stereo, 0);
 }
 
+/* The sums as the packet's left and right, held to 16 bits. */
+static inline __attribute__((always_inline)) void mix_out(const StereoSum *mix, int32_t *out, unsigned n)
+{
+    for (unsigned i = 0; i < n; ++i) {
+        int32_t mid = mix[i].mid, side = mix[i].side;
+        int32_t l = mid + side, r = mid - side;
+        if (((uint32_t)(l + 32768) | (uint32_t)(r + 32768)) > 65535u) {
+            mid = clamp16(mid); side = clamp16(side);
+            l = clamp16(mid + side); r = clamp16(mid - side);
+        }
+        out[2 * i] = l * 65536;
+        out[2 * i + 1] = r * 65536;
+    }
+}
+
 void gran_render(GranEngine *e, unsigned track, const GranParams *p, const GranSample *s, int32_t whole, uint32_t frac,
                  int32_t *out, unsigned n)
 {
@@ -765,14 +793,9 @@ void gran_render(GranEngine *e, unsigned track, const GranParams *p, const GranS
         mix_voices(t, s, whole, frac, win, mix, n, count, 1, 1);
     else
         mix_other(t, s, whole, frac, win, mix, n, count, stereo);
-    for (unsigned i = 0; i < n; ++i) {
-        int32_t mid = mix[i].mid, side = mix[i].side;
-        int32_t l = mid + side, r = mid - side;
-        if (((uint32_t)(l + 32768) | (uint32_t)(r + 32768)) > 65535u) {
-            mid = clamp16(mid); side = clamp16(side);
-            l = clamp16(mid + side); r = clamp16(mid - side);
-        }
-        out[2 * i] = l * 65536;
-        out[2 * i + 1] = r * 65536;
-    }
+    mix_out(mix, out, n);
 }
+
+#ifdef GRAN_SEND
+#include "dsp/send.h"
+#endif

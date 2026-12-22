@@ -16,6 +16,7 @@ import hashlib
 import importlib.util
 import json
 import math
+import re
 from pathlib import Path
 import sys
 
@@ -226,5 +227,36 @@ def fm_package(data, sdk, work, assemble):
                        [('x', abi9.BOTH_CORES, unit['address'], unit['init'])], cycles=cycles, kind=kind)
 
 
+GRAIN_X, GRAIN_WORDS = 0x7b92, 0x6e  # scratch for one track at a time
+
+
+def grain_tables():
+    """Grain's windows in P, Q23: NORMAL's first half and PERC, from the module's gran_tables.h."""
+    text = (HERE.parents[2] / 'octatrack/modules/grain/gran_tables.h').read_text()
+    hann, perc = ([int(v) for v in re.findall(r'\d+', text.split(name + '[256] = {')[1].split('}')[0])] for name in ('gran_hann', 'gran_perc'))
+    if len(hann) != 256 or len(perc) != 256 or hann != hann[::-1]:
+        raise ValueError('Grain\'s windows are not what its engine folds')
+    return [v << 8 for v in hann[:128] + perc]
+
+
+def grain_package(data, sdk, work, assemble):
+    """The Grain controller with its mix (modules/grain/dsp): as Amiga, it fills the FLEX packet and returns to the chain."""
+    entry, regions = site(128)
+    if [(r['space'], int(r['start'], 16), int(r['words'], 16)) for r in regions] != [('x', GRAIN_X, GRAIN_WORDS)]:
+        raise ValueError('Grain\'s scratch is not exactly its region (dsp-sites.json)')
+    text = (Path(sdk) / 'modules/grain/dsp/engine.asm').read_text()
+    words, relocations, labels = _unit(text, work, assemble)
+    if labels['gr_entry'] != 0 or labels['gr_tables'] != len(words) - 1 or words[-1]:
+        raise ValueError('Grain\'s engine must begin with its entry and end with the nop its windows replace')
+    unit = dict(words=words, relocations=relocations, exit=0)
+    for base in resident_dsp.ENGINE_PROOFS:
+        fresh, _ = resident_dsp.assemble_authored(text, base, work, assemble)
+        if fresh != placed(unit, base, 0):
+            raise ValueError('Grain\'s placed engine differs from a fresh assembly at $%x' % base)
+    cycles, kind = engine_price('grain')
+    return abi9.engine(data, words[:-1] + grain_tables(), relocations, entry['index'], 3, 0,
+                       [('x', abi9.BOTH_CORES, GRAIN_X, [0] * GRAIN_WORDS)], cycles=cycles, kind=kind)
+
+
 PACKAGES = {'analog-bassdrum': analog_package, 'amiga': amiga_package,
-            'synth': fm_package}  # base-bound modules whose packages carry an engine
+            'synth': fm_package, 'grain': grain_package}  # base-bound modules whose packages carry an engine
