@@ -44,6 +44,9 @@ SETUP A uses the first previously unused slot. Check that it reads MIX when
 loading an older Part. Locks, LFOs and scenes targeting F now follow the
 selected mode. Project recall on hardware still needs testing.
 
+On the tested MKII it runs on up to six tracks at once, three of T1 to T4 and
+three of T5 to T8. A fourth is refused with NO ROOM.
+
 **Upgrading from 0.1.x** requires moving MIX from C to F. Back up the project,
 copy the old MIX value to F in each Part, move its locks, scene assignments
 and LFO destinations to F and set C (TONE) to 64. To downgrade to 0.1.x,
@@ -52,9 +55,11 @@ reverse that mapping and remove TONE automation.
 ## Tests and measurements
 
 [TESTING.md](TESTING.md) covers the LCD check, [DSP regressions](verify.py),
-[stock comparison](benchmark.py) and remaining hardware work. The sample loop
-uses fewer program words than 0.2.3. Each instance still uses 32 scalar words
-and a 15,870-word ring, leaving the last 514 words of the FX2 slot untouched.
+[stock comparison](benchmark.py) and remaining hardware work. Since 0.3.1
+each stage runs over a whole block of samples: 902 program words, 96 scalar
+words a track and the same 15,870-word ring, leaving the last 514 words of the
+FX2 slot untouched. On an MKII the dearest setting measured 380 DSP cycles a
+sample, about the same as stock SPRING REV.
 
 ## Authorship and licences
 
@@ -66,7 +71,7 @@ Copyright (c) 2026 Sam Banks. See the [MIT licence](LICENSE) and
 
 ## Screens and audio
 
-These are emulator captures of the 0.3.0 development build.
+These are emulator captures. 0.3.1 draws them exactly as 0.3.0 did.
 
 Hold FUNC and press FX2. Choose Mini Verb with LEVEL and press YES.
 

@@ -7,7 +7,7 @@ type Media = { path: string; caption: string; alt: string }
 // the displayed version so a future UI change cannot inherit an outdated walkthrough.
 export const MODULE_MEDIA_GUIDES: Readonly<Record<string, ScreenshotGuide>> = {
   miniverb: {
-    version: '0.3.0-experimental',
+    version: '0.3.1-experimental',
     screenshots: [
       {
         path: 'media/ot-location.png',

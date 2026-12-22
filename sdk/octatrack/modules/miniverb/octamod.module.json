@@ -101,8 +101,8 @@
     "limitations": [
       "When upgrading from 0.1.x, move MIX settings and automation from C to F and set TONE to 64. The six main controls keep their 0.2.x slots and values.",
       "SEND adds the reverb to the full dry track. Leave headroom for the return.",
-      "On the tested MKII five of eight tracks fit at once. Chip timing, complete runtime memory bounds, played automation, Part/project persistence and physical reboot remain unverified for this source. The noise in report #428 has not been reproduced on hardware.",
-      "Cycle bounds use a static software model and inherited stock reserve; whole-instrument contention, maximum streaming/USB load and arbitrary companion FX are not measured."
+      "On the tested MKII six of eight tracks fit at once; T4 and T8 are refused with NO ROOM. Listening, an MKI, played automation, Part/project persistence, physical reboot and complete runtime memory bounds remain unverified for this source. The noise in report #428 has not been reproduced on hardware.",
+      "DSP cost was read on one MKII at three settings; whole-instrument contention, maximum streaming/USB load and arbitrary companion FX are not measured."
     ],
     "effectId": 23,
     "uiClaims": []
@@ -111,20 +111,20 @@
     "recorded": "2026-12-22",
     "storage": {
       "label": "DSP program / buffer",
-      "display": "541 words / 15,870-word ring",
+      "display": "902 words / 15,870-word ring",
       "value": null,
       "unit": "see display",
       "method": "static",
-      "conditions": "541 assembled DSP program words. The 15,870-word ring leaves the last 514 words of the 16K slot for Sidechain Compressor on T3 and T7. The selector and crossfade use spare words in the same 32-word X allocation.",
+      "conditions": "902 assembled DSP program words. The 15,870-word ring leaves the last 514 words of the 16K slot for Sidechain Compressor on T3 and T7. Each track uses 96 X words, 64 of them for the control values of one block.",
       "source": "TESTING.md"
     },
     "processing": {
       "label": "DSP instruction peak",
-      "display": "23,192 instructions/core/block",
+      "display": "17,248 instructions/core/block",
       "value": null,
       "unit": "see display",
       "method": "emulator",
-      "conditions": "Eight instances, four per core at 44.1 kHz, with moving controls and mixed trigger splits. Peak executed DSP host instructions per 16-sample block. Chip timing remains unmeasured.",
+      "conditions": "Eight instances, four per core at 44.1 kHz, with moving controls and mixed trigger splits. Peak executed DSP host instructions per 16-sample block. On an MKII one instance measured 379.2 cycles/sample at the dearest of three settings.",
       "source": "TESTING.md"
     },
     "impact": {
@@ -138,13 +138,13 @@
       "dsp": {
         "level": "moderate",
         "basis": "source-estimate",
-        "rationale": "397 sample-loop words, down from 411 in 0.2.3. The peak one-instance render took 358.125 instructions/sample against 314 for SPRING REV. The cycle scan including modeled stalls peaks at 622.75 cycles/sample. Chip timing and full-instrument contention remain unmeasured.",
+        "rationale": "The peak one-instance render took 265.25 instructions/sample against 314 for SPRING REV and 358.125 in 0.3.0. The cycle scan including modeled stalls peaks at 325.88 cycles/sample. An MKII measured 379.2, against 382.6 for SPRING REV in the same scene. Full-instrument contention remains unmeasured.",
         "source": "TESTING.md"
       },
       "memory": {
         "level": "moderate",
         "basis": "source-estimate",
-        "rationale": "The 15,870-word ring and 32-word X reservation are unchanged. The program grows by three words per core. Complete runtime bounds and hardware canaries remain unverified.",
+        "rationale": "The 15,870-word ring is unchanged. The program grows from 541 to 902 words per core and each track uses 96 X words instead of 32. Complete runtime bounds and hardware canaries remain unverified.",
         "source": "TESTING.md"
       }
     },
@@ -160,15 +160,16 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "On an Octatrack MKII: five of eight tracks admitted (T4, T7 and T8 refused, as in 0.2.3), a 60 s soak and 12 Part switches without a fault, no measurable CPU cost. Nobody listened. In native DSP renders MIX matches 0.2.3 across all 16 trigger splits.",
+    "summary": "On an Octatrack MKII: six of eight tracks admitted (T4 and T8 refused with NO ROOM), a 60 s soak and 12 Part switches without a fault, no measurable CPU cost. Nobody listened. In native DSP renders every sample matches 0.3.0, in MIX and SEND, across all 16 trigger splits.",
     "hardwareStatus": "reported",
     "gates": [
-      "verify.py checks the RATE selector, MIX identity against 0.2.3, SEND routing, ring guards against 0.2.2, tone, isolation and an eight-instance 30-second render.",
+      "verify.py checks the RATE selector, sample identity against 0.3.0 and 0.2.3, SEND routing, ring guards against 0.2.2, tone, isolation, dirty memory and an eight-instance 30-second render.",
+      "verify_ident.py: audio and carried-over state identical to 0.3.0 in 56 renders",
       "benchmark.py: matched worst-case SPRING REV comparison on both cores, all trigger splits",
       "Native/browser composition parity and changed-original refusal",
       "Reproducible source-only packages"
     ],
-    "evidenceRevision": "bedce2b871c26dd61ab75dee0fbde224bbfa6419",
+    "evidenceRevision": "c4a64facefcc331c8db8dbf42741e7b60e7240cc",
     "documentation": {
       "tutorial": {
         "title": "Quick tutorial",
@@ -204,9 +205,9 @@
         "page": "FX2 SETUP",
         "shows": "location",
         "firmware": "1.40C",
-        "moduleVersion": "0.3.0-experimental",
-        "imageSha256": "a8fd9369b735a80932e4be1e8d55eb3832702a77b7ec6a12532c4e75da165b11",
-        "setup": "Headless ot_emu with MKII panel, OS 1.40C, stopped transport and a temporary development package. Native 128×64 LCD at 2× scale."
+        "moduleVersion": "0.3.1-experimental",
+        "imageSha256": "cfbd84f3c3ac1ca3a37e19a737c5575d61061546e782cedca54029f25c21d8a3",
+        "setup": "Headless ot_emu with MKII panel, OS 1.40C, stopped transport and the release package in a timed trial. Native 128×64 LCD at 2× scale."
       }
     },
     {
@@ -221,9 +222,9 @@
         "page": "FX2 main",
         "shows": "controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.3.0-experimental",
-        "imageSha256": "a8fd9369b735a80932e4be1e8d55eb3832702a77b7ec6a12532c4e75da165b11",
-        "setup": "Headless ot_emu with MKII panel, OS 1.40C, stopped transport and a temporary development package. Native 128×64 LCD at 2× scale."
+        "moduleVersion": "0.3.1-experimental",
+        "imageSha256": "cfbd84f3c3ac1ca3a37e19a737c5575d61061546e782cedca54029f25c21d8a3",
+        "setup": "Headless ot_emu with MKII panel, OS 1.40C, stopped transport and the release package in a timed trial. Native 128×64 LCD at 2× scale."
       }
     },
     {
