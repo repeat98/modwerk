@@ -61,6 +61,10 @@ void mw_engines_want(unsigned features) { wanted_now = features; }
 int mw_engines_settled(void) { return QUIET() && SETTLED(); }
 
 typedef char mw_engine_features_are_the_ledgers[MW_ENGINE_FEATURES == MW_DSP_COUNT ? 1 : -1]; /* dsp_ledger.h */
+/* With all eight bits taken GCC makes a jump table, whose data the ColdFire code check reads as instructions. */
+#ifdef __mcoldfire__
+__attribute__((noinline, optimize("no-jump-tables")))
+#endif
 static unsigned index_of(unsigned feature) { return MW_DSP_INDEX(feature); }
 static int is_packaged(unsigned k) { return (MW_DSP_PACKAGED >> k & 1u) != 0; }
 static const struct mw_engine_unit *unit_of(unsigned c, unsigned k) { return is_packaged(k) ? &packaged[c][k] : &mw_engine_units[c][k]; }
