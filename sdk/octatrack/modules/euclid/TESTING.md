@@ -1,6 +1,146 @@
 # Euclid testing
 
-Version: 0.1.6-experimental · author: [Jannik Aßfalg](https://github.com/repeat98)
+Version: 0.1.7-experimental · author: [Jannik Aßfalg](https://github.com/repeat98)
+
+## 0.1.7-experimental (22 December 2026)
+
+This update changes the ColdFire frame hook. The DSP, control layout, PLAY
+and resume adapters and the per-slot state size are unchanged. Hardware
+measurements below and the published CPU price refer to 0.1.6.
+
+### ColdFire
+
+Run `python3 sdk/octatrack/modules/euclid/tools/compare_frames.py 36456d1df`
+from the repository root with m68k-elf GCC 16.2, binutils and the built
+octabam V4e emulator (`OCTABAM`, default `~/.cache/modwerk-upstream/octabam`).
+It checks the generated assembly and links each version separately at the
+same address. The probe counts instructions from entry into the frame hook
+through its final jump. The emulated records alternate between the two frame
+buffers. It uses no OS image. The counts exclude the original dispatcher,
+cache and bus timing. Hardware CPU savings still need measuring.
+
+Each case ran 11,025 blocks of 16 frames. The mean and peak exclude the
+first block, which includes slot initialization.
+
+| Case | First block, old → new | Mean, old → new | Peak, old → new |
+| --- | ---: | ---: | ---: |
+| Hook running, no matching slot | 443 → 138 | 443.2 → 138.2 | 450 → 145 |
+| One ENV | 1,883 → 478 | 748.4 → 392.4 | 845 → 473 |
+| One GATE | 1,878 → 475 | 738.2 → 380.4 | 840 → 470 |
+| One RAND | 1,893 → 491 | 735.5 → 375.9 | 856 → 487 |
+| One LOOP | 1,877 → 473 | 735.5 → 375.9 | 840 → 469 |
+| Four ENV, T1 and T2, both slots | 6,037 → 1,352 | 1,497.7 → 1,009.0 | 1,864 → 1,324 |
+| Four ENV, T1/T3/T6/T7 FX2 | 6,219 → 1,514 | 1,679.7 → 1,171.0 | 2,046 → 1,486 |
+| Sixteen slots with edits and removals | 22,587 → 4,790 | 3,770.1 → 2,689.7 | 6,051 → 4,825 |
+
+The separate four-track run selected slot indices 1, 5, 11 and 13 in a
+local copy of the same probe. All 16 outgoing cutoff or level words matched
+on every block. The clock and selected slots' state matched at every
+snapshot, including the 64
+random values and generator position. The probe excludes the new seed flag
+and padding. It checks registers, stack and both PLAY paths. The edit test
+covers a clock wrap, a backwards correction, a 120 to 90 BPM change,
+pattern change, global and per-track scale, swing mask edits, STOP and
+resume. The sixteen-slot case tests control logic only. It makes no claim
+about how many DSP effects the instrument admits.
+
+All 16 native checks in `tools/verify/verify_euclid.py`'s `control_tests`
+passed when called directly on the native C library. The vendored tree has
+no named Euclid remix. Tests include 7 track speeds × 5 rates × 3 swing
+amounts and precise pulse deadlines. A separate local comparison matched
+2,000,000 randomized control calls against 0.1.6 and checked every integer
+ramp from 0 through 32,767 against the original squared decay.
+
+### Audio
+
+Five independent pairs of 4 s stereo renders used both V4e traces to drive
+the unchanged assembled filter through the DSP56300 interpreter. Each fed
+the same synthesized stereo chords, bass and hats at 44.1 kHz, fully wet,
+with the actual 33-entry cutoff curve, 13 steps, 5 pulses and 66% swing.
+LP/ENV, AMP/GATE, BP/RAND, HP/LOOP and NOTCH/ENV all produced nonzero
+output and matched sample for sample before fades and shared export gain.
+The A/B WAV stays local. The TYPE history regression passed. No new
+standalone aliasing, DC or idle-tail audit was run.
+
+### DSP benchmark
+
+The private SDK copy used the owner's OS 1.40C and static stock effects.
+With the full registry, the legacy offline builder saw omitted effect IDs
+32–34 beyond its 32-entry table. Neither payload could be read by
+`send_probe`. The benchmark and cycle scan used a disposable module
+inventory without ringbank, void and verberation. No shared source or
+shipping selection was changed. The 88-module compatibility run used
+the full repository.
+
+I ran `python3 tools/harness/benchmark_stock_dsp.py`,
+`python3 modules/euclid/perf.py bench OUT` and
+`python3 modules/euclid/perf.py stress OUT --seconds 2` on the private tree.
+The benchmark and stress image hash was
+`257cb9981a6fb3e4c4413598e76bc238dd7d1904607df68d1b397da11b132075`.
+The fixed, moving and split cases used one instance per core and subtracted
+the null stub. These are peak executed instructions per sample.
+
+| Effect | Unsplit | With splits |
+| --- | ---: | ---: |
+| Euclid | 179.94 | 187.75 |
+| FILTER | 236.06 | 284.88 |
+| SPRING REV | 257.50 | 314.19 |
+| DJ EQ | 293.38 | 330.94 |
+
+Eight tracks with CHORUS followed by Euclid, three LFOs per track and
+20 locked slots per step ran with dirty state and memory guards. All 16
+instances finished with zero clobbers and no hangs. Euclid made no stray
+writes. The stock CHORUSes used their own scratch. The cycle scan modeled
+223.38 cycles per sample. The static loop count was 182 and the marker
+check passed.
+
+`npm run perf:audit -- check sdk/octatrack/modules/euclid/evidence/performance.json --stamp`
+passed all four checks.
+
+| Check | Result |
+| --- | --- |
+| Record | DSP, euclid 0.1.7-experimental |
+| Cycles | 4 × 182 = 728 of 3,120 per sample per core (23%), measured 187.75 per instance |
+| Stock benchmark | 0.66 × FILTER, highest stock peak 330.94 |
+| Stress | Four per core across eight tracks, no clobbers or hangs |
+
+### Runtime test
+
+`npm run module:dev -- euclid --build-only` twice produced identical plain
+runtime packages, SHA-256 `9c335c6e2a8e036faeb3c78ae5c1e5aa231ccbd072b6aa6652afb03f5eb4f8a9`.
+Code and initialized data went from 7,940 to 8,612 bytes. Seed data uses
+the existing 164 bytes per slot. The unrolled track scan trades code space
+for fewer instructions. The DSP still uses 385 words including its table.
+The published standalone package follows a separate build path.
+
+In the 1.40C development twin `38538a79456358f5` with both DSPs in lockstep,
+a local emulator driver loaded the runtime into a disposable MODWERK/DRUMS
+card session, selected chooser ID 29 on T1 FX2 and T5 FX1, edited controls,
+played, stopped, restarted, deselected both and rolled back. Both playback
+reads reported playing. The loader accepted 39/39 on each core with no
+rejections or errors. No crash, stall, freeze or skipped track was logged.
+The emulator's USB refusal counter read 93 throughout the four trial polls.
+The emulator CPU meter saturated and cannot establish the CPU price.
+`npm run modules:compat -- euclid` found no conflicts across 3,828 pairs.
+
+### LCD captures
+
+The 22 December captures show the actual MKII emulator framebuffer at
+4× scale, transport stopped. The same test package ran on development
+twin `38538a79456358f5` (MAIN SHA-256
+`41d62c86edcaf1ae28c8d9b78bb2eef5ff7750005e0d68deea8179a60178b913`).
+After the chooser confirmed T1 FX2 ID 29, I opened FX2 and FUNC+FX2.
+Two reads of each page matched. REC, FUNC+BANK, DOWN twice selected SWING
+on T1 at 50%. I inspected all three screenshots and rolled the trial back.
+
+### Still to check
+
+No hardware test on 0.1.7. On a unit, measure the installed and active
+frame cost on one and four tracks, play a saved Part, change swing and RATE,
+capture RAND into LOOP and restart. Remove and reselect just one slot,
+check both cores and slots, then check Part and project reload and a power
+cycle. Review the approval and standalone packages
+before publication.
 
 ## 0.1.6-experimental on base 0.8.7 (16 December 2026)
 

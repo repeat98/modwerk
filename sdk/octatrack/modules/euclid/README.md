@@ -1,6 +1,6 @@
 # Euclid
 
-Version: 0.1.3-experimental · author: [Jannik Aßfalg](https://github.com/repeat98)
+Version: 0.1.7-experimental · author: [Jannik Aßfalg](https://github.com/repeat98)
 
 ## Overview
 
@@ -80,10 +80,10 @@ turn **LEVEL** for that track, or hold **FUNC** while turning LEVEL for
 steps. **50%** means straight timing. The default swing mask selects the
 even-numbered steps; changing the amount keeps each track's mask.
 
-![Octatrack TRACK TRIG EDIT with SWING selected on track 1 and SWING TR1:62 displayed.](media/ot-swing-track.png)
+![Octatrack TRACK TRIG EDIT with SWING selected on track 1 at 50 percent.](media/ot-017-swing.png)
 
 This actual stock 1.40C menu capture shows the shared track settings that
-Euclid reads. See [swing capture provenance](docs/swing-capture.md) and the
+Euclid reads. See [capture details](TESTING.md#lcd-captures) and the
 [Octatrack MKII manual, sections 12.10 and 12.10.3](https://www.elektron.se/wp-content/uploads/2024/09/Octatrack-MKII-User-Manual_ENG_OS1.40A_210414.pdf#page=73).
 On MKI, FUNC is labelled FUNCTION; the same REC, FUNCTION+BANK and LEVEL
 workflow applies.
@@ -104,11 +104,8 @@ to the track; rotating Euclid or using an odd cycle length does not rotate
 that grid. Captured LOOP values are runtime state and are not saved in the
 project. STOP returns to the base cutoff or gain; PLAY resets rhythm phase.
 
-Current hardware status remains untested. This documentation update retains
-0.1.2-experimental's evidence and unchanged runtime inputs; the new swing
-capture demonstrates the stock menu only. It adds no audio, hardware or
-performance qualification. Costs and remaining measurements are described
-below and in [TESTING.md](TESTING.md).
+The hardware readings in [TESTING.md](TESTING.md) cover earlier versions.
+The 0.1.7 update still needs a hardware test.
 
 ## Implementation
 
@@ -122,7 +119,14 @@ Firmware addresses and sequencer-record strides are named and cited in the
 firmware documentation. Track scale, length, swing and masks are read once
 per track even when Euclid occupies both FX slots. The ColdFire engine derives
 only the envelope timing used by the active output mode; stopped and inactive
-instances skip it.
+instances skip it. All tracks use one snapshot of the transport, pattern
+and tempo per frame. Swing can delay a step, so the engine waits for the
+straight grid before calculating the delay. It checks swing again on each
+frame of the delay to follow live changes.
+
+The initial random values are computed at build time in each slot's existing
+storage. A slot that has played RAND rebuilds its original sequence when
+removed and selected again. PLAY and resume keep the captured values.
 
 `filter.asm` contains the stereo two-pole TPT state-variable core and a
 dedicated AMP path. AMP reproduces the original gain arithmetic exactly while
@@ -148,10 +152,8 @@ writes to the source project or hardware.
 
 The current revision has not been hardware-tested by these tools.
 
-The declared native suite and instruction costs above are source records;
-this editorial update did not rerun them. No comparable whole-chip load
-percentage or final storage measurement is supplied. The original test
-record and hardware status remain in [TESTING.md](TESTING.md).
+See [TESTING.md](TESTING.md) for the frame hook comparison and the
+checks run on this version.
 
 ## Authorship and licences
 
@@ -161,9 +163,8 @@ octabam by Sam Banks. Yves Rosius wrote the three DSP speed-ups in
 07441326). Module source retains its [MIT licence](LICENSE);
 see [SDK attribution](../../THIRD_PARTY.md) for component credits.
 The original UI captures have their [media rights declaration](media/LICENSE.md).
-Current captures have contributor declarations in [FX capture provenance](docs/fx-capture.md)
-and [swing capture provenance](docs/swing-capture.md); underlying Elektron
-interface rights remain reserved.
+See [current capture details](TESTING.md#lcd-captures) and the [media
+declaration](media/LICENSE.md). Underlying Elektron interface rights remain reserved.
 
 ## Screens and audio
 
@@ -175,15 +176,13 @@ Audio track FX1 or FX2 SETUP: Euclid in the effect chooser. These captures use F
 4. Press the same FX key to close SETUP for FREQ, RES, DEPTH, DEC, STEPS and PULSE.
 5. Hold FUNC and press that FX key again for ROT, RATE, TYPE, ATK, output mode and MIX. Labels change with TYPE and output mode.
 
-![Euclid main controls in its default filter/envelope mode: FREQ, RES, DEPTH, DEC, STEPS and PULSE.](media/ot-controls-monochrome.png)
+![Euclid selected in FX2 SETUP with ROT, RATE, TYPE, ATK, ENV and MIX.](media/ot-017-setup.png)
 
-![Euclid selected in FX2 SETUP: ROT, RATE, TYPE, ATK, ENV output mode and MIX.](media/ot-setup-monochrome.png)
+![Euclid on T1 FX2 showing FREQ, RES, DEPTH, DEC, STEPS and PULSE.](media/ot-017-main.png)
 
 These are actual headless-emulator LCD captures, not hardware results. See
-[TESTING.md](TESTING.md), [current FX capture provenance](docs/fx-capture.md),
-[original capture record](media/capture.json) and [media rights](media/LICENSE.md). The track swing capture above is
-recorded separately in [swing capture provenance](docs/swing-capture.md).
-No audio preview is included.
+[TESTING.md](TESTING.md#lcd-captures) for this version and the
+[original capture record](media/capture.json) for the earlier screens.
 
 **Audio preview.** [Listen](media/audio-preview.mp3). Owner-supplied modpad.wav at 128 BPM. An eight-bar middle excerpt (22.5–37.5 s) leaves both render-error ends out and preserves the supplied modulation and decay. Peak adjusted with short edge fades; no added gaps or DSP. Recording setup and module version were not supplied; this clip adds no hardware qualification. Source identity, permission, exact crop and encoding are in [audio preview provenance](media/audio-preview.json).
 
