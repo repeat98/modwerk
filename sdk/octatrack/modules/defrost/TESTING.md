@@ -13,10 +13,12 @@ Package `4228d174` (current code), base `6627789e`, beside the developer's nine 
 | `4228d174`, two passes | rings on | 1797, 835, 182 over the next repeats (0.66 s each), no click; the note on step 9 freezes again |
 | `8b6788c5` and `7b7259e2` | **faded right after PLAY** | nothing left to fade |
 
+- `4228d174` with T1 muted on the second row, two passes: the first row rings on, then 1788, 836, 390, 182, 85, 40 over the next repeats, no click, no new loop.
+- `4228d174`, STOP on the first row: 1809, 608, 285, 134, 63, 30 over the next repeats, no click.
 - The fault of the earlier builds: PLAY took the arrangement back to the first row, and that Part change faded the new note's echo. Fixed by ignoring a Part change in the first half second after PLAY. The emulator never showed the fault.
 - With different effects on T8 in the two Parts the level fell by 31 dB at the change, with a click, without Defrost as well.
 - Suspected, not proven: a Defrost removed or replaced during a hold (up to 20 s after STOP) leaves FB low until the knob is moved.
-- Not tested on the unit with this build: T1 muted on the second row, the STOP tail, LOCK, a trig on step 1, other tempos. Not judged by ear yet.
+- Not tested on the unit with this build: LOCK, a trig on step 1, other tempos. Not judged by ear yet.
 - Emulator, same package: a muted row change fades, and a restart after a double STOP keeps the first row's echo.
 
 ## 0.2.0-experimental: earlier builds in the emulator
