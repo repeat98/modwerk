@@ -37,7 +37,7 @@ This keeps earlier audio available across timing changes, up to three seconds
 at 30 BPM. Long delays have less high end. Both DSPs share the same design
 with a separate copy of the 1,022 program and 1,552 table words per core.
 
-See [TESTING.md](TESTING.md) for the private build and pending checks.
+See [TESTING.md](TESTING.md) for the unit results and what was not tested.
 
 ---
 
@@ -331,8 +331,8 @@ Module author: [Jannik Aßfalg](https://github.com/repeat98). Octabam attributio
 
 The original real emulator captures above show the FX2 chooser and the six active controls. Their monochrome exports below preserve every captured pixel, with only a two-color palette change. Their version/build identity remains 0.1.2-experimental; the panel, labels and controls they show are unchanged in 0.1.6, but the MIX knob stands at the old default 90 (now 40); see [capture provenance](media/capture.json) and [pixel-mask comparison](docs/monochrome-captures.md).
 
-![Tape Echo selected in FX2 SETUP.](media/ot-setup-mono.png)
+![Tape Echo selected in FX2 SETUP.](media/ot-020-setup.png)
 
-![Tape Echo main controls: TIME, FDBK, WOW, AGE, SYNC and MIX.](media/ot-controls-mono.png)
+![Tape Echo main controls: TIME, FDBK, WOW, AGE, SYNC and MIX.](media/ot-020-main.png)
 
 **Audio preview.** [Listen](media/audio-preview.mp3). Legowelt Juno 106 chord pluck: dry (0 s), clean 1/8 repeats (0.85 s; FDBK 78, WOW 10, AGE 20), worn dotted-1/8 repeats (3.85 s; FDBK 94, WOW 80, AGE 70). BEAT, 128 BPM, MIX 75. 7.85 s, no added gaps; tails edited short. First-hit RMS matched (20 ms). Offline computer render through Tape Echo 0.1.2's CPU engine, made before 0.1.6's MIX law: at MIX 75 the dry notes and the repeats both sound louder now. Not recorded on an Octatrack. Source credits, permission, excerpt preparation, settings, hashes and render details are in [audio preview provenance](docs/audio-preview.md).

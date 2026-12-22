@@ -2,11 +2,31 @@
 
 Version: 0.2.0-experimental · author: [Jannik Aßfalg](https://github.com/repeat98)
 
-## Private DSP trial · 22 December 2026
+## On an Octatrack MKII, 22 December 2026
 
-Hardware testing is pending. The 0.1.x CPU readings below are historical.
-Use the runtime build with explicit resource figures while the published
-package still describes the CPU version.
+The owner's MKII on OS 1.40C, RAM-booted on development twin `3351c9f0` of base
+0.8.10 (main 96c1e8746), bank C, Part 1. Package SHA-256 `6c93a3af02cf78f0c7adb72dd724cccced2e06db398afa0ac7edae405bb306f2`.
+Every test rolled back, and the installed module set was unchanged afterwards.
+**Nobody listened to the result**, by the owner's choice.
+
+**Instances.** With Tape Echo picked on all eight tracks (FX2), the guard admitted five and **refused T4, T7 and T8**.
+The released 0.1.9 got only T1 and T2 in the same scene. All five playing: CPU 64.3 %, DSP peaks 79.7 % on T1–T4
+and 71.3 % on T5–T8. 12 of 12 Part switches ran their own effects.
+
+**Cost.** On T1 it adds 0.0 % of a frame and 0.1 points on the CPU meter; the DSP meter rises 12.7 points. The longest
+frame grows by 0.9 % for the first instance and 0.2 % for each further one (0.1.9: 11.5 % and 4.1 %, measured on
+another scene and base). Alone it was admitted on the empty and the medium pattern (longest frames 71.0 % and
+90.9 %), with no dropped render and no stall.
+
+**Soak.** 60 s, shortened from 120 s by the owner. 1,200 MIDI messages (221 starts and stops, knobs, mutes, scenes and the crossfader) with the
+effect confirmed on T1 and T5 before and after. No crash, stall or frozen frame, CPU meter at most
+63.0 %. Its program changes never reached the sequencer, so the soak did not cover pattern changes.
+
+Not tested: Keep and a power cycle, Part and project recall, an MKI, the full `test:procedure` run and long sessions. The changed MIX curve and the darker long echoes have not been heard on the unit.
+
+## Software tests · 22 December 2026
+
+The 0.1.x CPU readings below are historical.
 
 ```sh
 python3 -B sdk/octatrack/modules/tapeecho/test_voice.py
@@ -34,8 +54,7 @@ npm run module:dev -- tapeecho --build-only --slots fx2 --state 131 --buffer 158
   two seconds with no stray writes or clobbers. This bypasses the device's
   slot admission and cannot predict simultaneous hardware capacity.
 - A 414-instruction declaration reserves 725 chip cycles under the development
-  loader's 7/4 allowance for executed instructions. Measure chip timing and
-  main CPU load on a unit. Idle noise, aliasing and clipping across the full
+  loader's 7/4 allowance for executed instructions. Idle noise, aliasing and clipping across the full
   knob range have not been independently qualified.
 
 ### Test procedure for tapeecho 0.2.0-experimental on 22 December 2026

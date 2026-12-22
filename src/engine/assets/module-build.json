@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
   "kind": "source-packages",
-  "sourceCommit": "c473f70e8fba266686e9e785be2368c05c141804",
+  "sourceCommit": "b19ccc4b305f02f36e7644955558046eac95d02d",
   "nativeRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
-  "sourceTreeSha256": "47b44cc398b3f3e1d8c1b9855d2e33c7a0a73baf939551fa651e67771355f038",
+  "sourceTreeSha256": "3e5133a5ea2e0bf08043fdd09dec26007ae2c7a44e32ff49bd369bd7c7a8f10f",
   "compilerSha256": "015c7b4f8c2ba266bb65a6a10473234d2c089ecc96e0846ef2f969d3eaf9a74d",
   "moduleVersions": {
     "miniverb": "0.2.3-experimental",
-    "tapeecho": "0.1.9-experimental",
+    "tapeecho": "0.2.0-experimental",
     "euclid": "0.1.6-experimental",
     "repitch": "0.2.1-experimental",
     "tapehead": "0.1.2-experimental",
@@ -75,20 +75,20 @@
   },
   "files": {
     "dsp-packages.json": {
-      "bytes": 245552,
-      "sha256": "e656694a47b814fb6fcb5cb1df95562d82cb3b211540cf8b428a7f4a8e1ce38e"
+      "bytes": 261901,
+      "sha256": "6c59bd1305382e1d72651713396f2572b0001d9c0b54597754cd7813da0c5378"
     },
     "resident-dsp.json": {
       "bytes": 6981,
       "sha256": "5820dc7e948cd6167fb7777903a35e390cda40fd90c33bc82149c8291b32a0da"
     },
     "coldfire-packages.json": {
-      "bytes": 364756,
-      "sha256": "0047088572d13043e7f8608d4eccaa831d42c4e58bdda4765668b4f5b91055cf"
+      "bytes": 137076,
+      "sha256": "507a65bc96eecece4bbb4003f23bdd26e0834b961d26ff427788b43802f43060"
     },
     "rom-packages.json": {
       "bytes": 28500,
-      "sha256": "68d9f0e5f388910e20cd00f5b00cbc1eb606258921d90d4a0d87dab934f835cb"
+      "sha256": "c0bd976cc0eb5307b1601ccfc7c44b8cdaaed946e230bd103eddd3f64e29566a"
     },
     "bootstrap-package.json": {
       "bytes": 2607,
@@ -100,11 +100,11 @@
     },
     "descriptor-recipes.json": {
       "bytes": 235727,
-      "sha256": "6b1b885d9af8c68a3f27787729fbde0afa1a62cf29ebfc63d7b9141333812b67"
+      "sha256": "ab43967a53bf6121be6bbc65389477d46bad14db7ed173d708146721986fedd8"
     },
     "platform-writes.json": {
-      "bytes": 15585,
-      "sha256": "6f4823e51ae30e79f387f2e83dc684c74c7547be223f2e4246c7d51096aa6df5"
+      "bytes": 14883,
+      "sha256": "325731f3a162e92351eedb6e9ee5ae910bea4a5a210ee16714c0d2c6bdc5d1a8"
     },
     "requested-packages.json": {
       "bytes": 1787469,

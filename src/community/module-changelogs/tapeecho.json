@@ -6,7 +6,7 @@
       "Tape Echo runs on the DSP and keeps the same six FX2 controls.",
       "Check MIX on existing Parts. Lower values follow stock Delay more closely. Fully wet repeats gain 6 dB at ordinary feedback.",
       "From FDBK 64 to 84 the original wet curve returns to keep self-oscillation under control.",
-      "Long delays use a darker, lower-rate tape history. Hardware testing is pending."
+      "Long delays use a darker, lower-rate tape history."
     ]
   },
   {
