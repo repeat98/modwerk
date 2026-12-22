@@ -23,12 +23,10 @@ const char *mw_part_dsp(const volatile uint8_t *ids, const struct mw_candidate_v
         if (pending > least[i]) least[i] = pending;
     }
     for (unsigned c = 0; c < 2; ++c) {
-        uint32_t fx = 0, voices = 0, words = 0;
+        uint32_t voices = 0, words = 0;
         fx_set seen = {{0}};
         for (unsigned i = 0; i < 16; ++i) if (source_core(i & 7u) == c) {
             unsigned id = target[i];
-            uint32_t price = dl_catalog[id].cycles;
-            fx += price > least[i] ? price : least[i];
             if (!fx_in(seen, id)) {
                 seen = fx_with(seen, id);
                 if (!dl_catalog[id].resident) words += dl_catalog[id].words;
@@ -43,9 +41,10 @@ const char *mw_part_dsp(const volatile uint8_t *ids, const struct mw_candidate_v
                 if (source_core(k) == c && v[k].module == v[t].module) first = 0;
             voices += charged(v[t].voice, v[t].kind) + (first ? charged(v[t].engine, v[t].kind) : 0u);
         }
-        uint32_t bank = bank_booking(least, c);
-        if ((bank > fx ? bank : fx) + voices > (c ? MODWERK_DSP_ALLOWANCE1 : MODWERK_DSP_ALLOWANCE0))
-            return c ? "DSP 1 FULL" : "DSP 0 FULL";
+        uint32_t total = would_book(target, least, c) + voices;
+        /* as a pick: the allowance, or no more than the core books now */
+        if (total > loaded_room[c] || (total > pick_room[c] && total > slot_booking(c) + modwerk_dsp_source_charge(c)))
+            return c ? "DSP T1-4 FULL" : "DSP T5-8 FULL";
     }
     return 0;
 }

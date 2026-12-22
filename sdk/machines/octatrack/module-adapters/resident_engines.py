@@ -457,7 +457,7 @@ int modwerk_dsp_keybus_fits(void)
     for (unsigned c = 0; c < 2u; ++c) {
         if (keybus_at(c, KEYBUS_MODULE) < SOURCE_ENGINES) continue;
         if (keybus_at(c, 0) == SOURCE_ENGINES ||
-            voice_slots(c) + modwerk_dsp_source_charge(c) + e > (c ? MODWERK_DSP_ALLOWANCE1 : MODWERK_DSP_ALLOWANCE0)) return 0;
+            voice_slots(c) + modwerk_dsp_source_charge(c) + e > loaded_room[c]) return 0; /* the pick itself was judged by the allocator */
     }
     return 1;
 }
@@ -498,14 +498,14 @@ def allocator(text):
                    '    steady[0]=modwerk_dsp_source_charge(0)+modwerk_controller_keybus_pending(0,ids); /* after the voices made way */\n'
                    '    steady[1]=modwerk_dsp_source_charge(1)+modwerk_controller_keybus_pending(1,ids);\n',
                    'allocator key bus price')
-    text = _change(text, '    if(steady[0]>a->allowance[0] || steady[1]>a->allowance[1]) return DL_ALLOC_CYCLES;',
-                   '    if(steady[0]>a->allowance[0] || steady[1]>a->allowance[1]) {\n'
-                   '        dl_cycles_core=steady[0]>a->allowance[0] ? 0u : 1u; return DL_ALLOC_CYCLES;\n    }',
+    text = _change(text, '    if(steady[0]>rooms[0] || steady[1]>rooms[1]) return DL_ALLOC_CYCLES;',
+                   '    if(steady[0]>rooms[0] || steady[1]>rooms[1]) {\n'
+                   '        dl_cycles_core=steady[0]>rooms[0] ? 0u : 1u; return DL_ALLOC_CYCLES;\n    }',
                    'allocator steady core')
     text = _change(text, '    if(crowded) return DL_ALLOC_CYCLES;\n', '    if(crowded) { dl_cycles_core=crowded-1u; return DL_ALLOC_CYCLES; }\n',
                    'allocator crowded core')
-    return _change(text, '        if(cost>a->allowance[c]-steady[c]) return DL_ALLOC_CYCLES;\n',
-                   '        if(cost>a->allowance[c]-steady[c]) { dl_cycles_core=c; return DL_ALLOC_CYCLES; }\n',
+    return _change(text, '        if(cost>rooms[c]-steady[c]) return DL_ALLOC_CYCLES;\n',
+                   '        if(cost>rooms[c]-steady[c]) { dl_cycles_core=c; return DL_ALLOC_CYCLES; }\n',
                    'allocator slot core')
 
 

@@ -24,14 +24,45 @@ struct code { const uint32_t *words; const uint16_t *relocations; uint16_t count
  * was not given, and eight stock slots of any bank fit a core (the dearest, MODWERK_DSP_RESERVE, eight times): only a
  * module, or a stock pick dearer than its bank's Parts use there, is refused. Machine voices and engines book the slots
  * the same way, and give way when a bank or project load needs more (make_way; owner, 17 November 2026, #1542). All in
- * chip cycles per sample (build_core.py). A module is admitted before its tracks are known, so against the smaller
- * core's allowance. */
+ * chip cycles per sample (build_core.py, from dsp-costs.json). A module is admitted before its tracks are known, so
+ * against the smaller core's allowance. */
 #define MODWERK_DSP_ALLOWANCE (MODWERK_DSP_ALLOWANCE0 < MODWERK_DSP_ALLOWANCE1 ? MODWERK_DSP_ALLOWANCE0 : MODWERK_DSP_ALLOWANCE1)
 typedef char stock_always_fits[8u * MODWERK_DSP_RESERVE <= MODWERK_DSP_ALLOWANCE ? 1 : -1];
-/* An instance's chip cycles. A claim from the emulator (executed instructions, modeled cycles) ran 1.42-1.74 times
- * that on the owner's MKII (11 October 2026); charged at 7/4 of it until the module carries a hardware figure. */
+/* A pick stops at the allowance. What a project already holds may fill MODWERK_DSP_LOADED: before 0.8.11 the ledger let
+ * in sets that really took up to 103.7 % of tracks 1-4's core, and one that plays today keeps its effects (room()). */
+#ifndef MODWERK_DSP_LOADED0 /* a harness without it */
+#define MODWERK_DSP_LOADED0 MODWERK_DSP_ALLOWANCE0
+#define MODWERK_DSP_LOADED1 MODWERK_DSP_ALLOWANCE1
+#endif
+typedef char loaded_never_tighter[MODWERK_DSP_LOADED0 >= MODWERK_DSP_ALLOWANCE0 && MODWERK_DSP_LOADED1 >= MODWERK_DSP_ALLOWANCE1 ? 1 : -1];
+static const uint32_t pick_room[2] = {MODWERK_DSP_ALLOWANCE0, MODWERK_DSP_ALLOWANCE1}, loaded_room[2] = {MODWERK_DSP_LOADED0, MODWERK_DSP_LOADED1};
+/* identity.c's (dsp-costs.json): what each released package's effect takes on the unit, by the package's exact bytes. */
+struct dsp_cost { uint8_t package[6]; uint16_t cycles; };
+extern const struct dsp_cost modwerk_dsp_costs[];
+extern const uint32_t modwerk_dsp_cost_count;
+#ifdef MODWERK_HOST
+__attribute__((weak)) const struct dsp_cost modwerk_dsp_costs[1] = {{{0}, 0}};
+__attribute__((weak)) const uint32_t modwerk_dsp_cost_count = 0;
+#endif
+static uint32_t __attribute__((noinline)) measured_cycles(const struct runtime_dsp *d) /* 0: not in the table; the flash slot is nearly full: once */
+{
+    for (uint32_t i = 0; i < modwerk_dsp_cost_count; ++i) {
+        unsigned b = 0;
+        while (b < 6u && modwerk_dsp_costs[i].package[b] == d->package_sha256[b]) ++b;
+        if (b == 6u) return modwerk_dsp_costs[i].cycles;
+    }
+    return 0;
+}
+/* An instance's chip cycles: measured for a package the table knows, else its own declaration. A claim from the emulator
+ * (executed instructions, modeled cycles) ran 1.42-1.74 times that on the owner's MKII (11 October 2026); charged at 7/4
+ * of it until the package is read on the unit. */
 static uint32_t charged(uint32_t cycles, uint8_t kind) { return kind == RUNTIME_HARDWARE ? cycles : (cycles * 7u + 3u) / 4u; }
-static uint32_t chip_cycles(const struct runtime_dsp *d) { return charged(d->cycles, d->kind); }
+static uint32_t __attribute__((noinline)) chip_cycles(const struct runtime_dsp *d)
+{
+    uint32_t cycles = measured_cycles(d);
+    return cycles ? cycles : charged(d->cycles, d->kind);
+}
+static uint8_t __attribute__((noinline)) is_measured(const struct runtime_dsp *d) { return d->kind == RUNTIME_HARDWARE || measured_cycles(d) != 0; }
 /* Source stage: a machine whose DSP voice replaces a track's stock source declares a price per voice (each track it
  * renders) and per core while its engine is on, in its own figure kind. Both are charged before every FX slot (the
  * allocator starts each core's sum at modwerk_dsp_source_charge), and a claim fits beside the bank's slots as the
@@ -44,6 +75,7 @@ static volatile uint8_t source_frozen; /* the self-test runs: no voice is charge
 static struct { uint32_t module, cycles; } source_engine[2][SOURCE_ENGINES];
 static unsigned source_core(unsigned track) { return track < 4u ? 1u : 0u; } /* the allocator's core_of: tracks 1-4 on core 1 */
 static uint32_t voice_slots(unsigned core); /* below: the core's slots as a voice books them */
+static uint32_t slot_booking(unsigned core);
 uint32_t modwerk_dsp_source_charge(unsigned core)
 {
     uint32_t sum = 0;
@@ -52,14 +84,15 @@ uint32_t modwerk_dsp_source_charge(unsigned core)
     for (unsigned t = 0; t < 8u; ++t) if (source_core(t) == core) sum += source_voice[t];
     return sum;
 }
-/* The last claim refused for cycles: the core and the cycles it asked for (its voice and any engine it adds), for the
- * DSP FULL box (status.c). A machine's voice has no effect pick to show a refusal, so the box says it. */
+/* The last claim refused for cycles: the core and what the claim would have added to its booking, for the DSP FULL box
+ * (status.c). A machine's voice has no effect pick to show a refusal, so the box says it. */
 static unsigned refused_core;
 static uint32_t refused_add;
 void modwerk_dsp_source_refusal(unsigned *core, uint32_t *add) { *core = refused_core, *add = refused_add; }
 /* `module` (its runtime id) renders `track`, replacing whatever claimed it; nothing changes unless the core's sources,
- * this voice, the module's engine and every slot fit its allowance. */
-int modwerk_dsp_source_claim(unsigned track, uint32_t module, uint32_t voice, uint32_t engine, uint8_t kind)
+ * this voice, the module's engine and every slot fit: a pick (`pick` 1) its allowance, or no more than the core books
+ * now; a machine the Part already names, the room a loaded set has. */
+static int source_claim(unsigned track, uint32_t module, uint32_t voice, uint32_t engine, uint8_t kind, int pick)
 {
     if (track >= 8u || !module || !kind || kind > RUNTIME_HARDWARE || voice > 0xffffu || engine > 0xffffu) return RUNTIME_MALFORMED;
     /* Its emptied cores would let a voice in that leaves the Part's own effects no room to come back: wait for its end. */
@@ -73,12 +106,29 @@ int modwerk_dsp_source_claim(unsigned track, uint32_t module, uint32_t voice, ui
     v = e = 0; /* a development twin measuring a voice (build_core.py --measure-voices): admitted uncharged */
 #endif
     uint32_t keep = old > e ? old : e;
-    uint32_t total = voice_slots(c) + modwerk_dsp_source_charge(c) - source_voice[track] - old + v + keep;
-    if (total > (c ? MODWERK_DSP_ALLOWANCE1 : MODWERK_DSP_ALLOWANCE0)) { refused_core = c, refused_add = v + keep - old; return RUNTIME_CYCLES; }
+    uint32_t before = voice_slots(c) + modwerk_dsp_source_charge(c), total = before - source_voice[track] - old + v + keep;
+    if (total > loaded_room[c] || (pick && total > pick_room[c] && total > before)) {
+        uint32_t booked = slot_booking(c) + modwerk_dsp_source_charge(c);
+        refused_core = c, refused_add = total > booked ? total - booked : 0u;
+        return RUNTIME_CYCLES;
+    }
     source_voice[track] = v, source_owner[track] = module;
     source_engine[c][at].module = module, source_engine[c][at].cycles = keep;
     return RUNTIME_OK;
 }
+/* What a claim would add to the core's booking, for the CPU FULL box's DSP row: 0 when it takes no more than the track's voice now. */
+uint32_t modwerk_dsp_voice_adds(unsigned track, uint32_t module, uint32_t voice, uint32_t engine, uint8_t kind)
+{
+    uint32_t e = charged(engine, kind), old = 0, add = charged(voice, kind);
+    if (track >= 8u) return 0;
+    for (unsigned i = 0; i < SOURCE_ENGINES; ++i) if (source_engine[source_core(track)][i].module == module) old = source_engine[source_core(track)][i].cycles;
+    add += e > old ? e - old : 0u;
+    return add > source_voice[track] ? add - source_voice[track] : 0u;
+}
+int modwerk_dsp_source_claim(unsigned track, uint32_t module, uint32_t voice, uint32_t engine, uint8_t kind)
+{ return source_claim(track, module, voice, engine, kind, 1); }
+int modwerk_dsp_source_keep(unsigned track, uint32_t module, uint32_t voice, uint32_t engine, uint8_t kind)
+{ return source_claim(track, module, voice, engine, kind, 0); }
 /* The track is back on its stock source (the machine left it, or its claim was refused): its voice is free. */
 void modwerk_dsp_source_release(unsigned track)
 {
@@ -187,21 +237,25 @@ static void floors(const uint8_t ids[16], uint32_t least[16])
         least[i] = most;
     }
 }
-/* What runs and each of the bank's four Parts (working copies), the dearest, on core: each slot its effect's cycles, at
- * least its floor. No Part switch needs more. */
-static uint32_t bank_booking(const uint32_t least[16], unsigned core)
+/* One set's cycles on core: each slot its effect's, at least its floor. */
+static uint32_t __attribute__((noinline)) set_booking(const volatile uint8_t *set, const uint32_t least[16], unsigned core)
+{
+    uint32_t sum = 0;
+    for (unsigned i = 0; i < 16u; ++i)
+        if (source_core(i & 7u) == core) {
+            unsigned id = set[i];
+            uint32_t x = id < MODWERK_FX_IDS ? dl_catalog[id].cycles : 0u;
+            sum += x > least[i] ? x : least[i];
+        }
+    return sum;
+}
+/* What runs and each of the bank's four Parts (working copies), the dearest, on core. No Part switch needs more. */
+static uint32_t __attribute__((noinline)) bank_booking(const uint32_t least[16], unsigned core)
 {
     uintptr_t bank = BANK;
     uint32_t most = 0;
     for (unsigned n = 0; n < (bank ? 5u : 1u); ++n) {
-        const volatile uint8_t *set = n ? PART(bank, n - 1u) : LIVE_FX;
-        uint32_t sum = 0;
-        for (unsigned i = 0; i < 16u; ++i)
-            if (source_core(i & 7u) == core) {
-                unsigned id = set[i];
-                uint32_t x = id < MODWERK_FX_IDS ? dl_catalog[id].cycles : 0u;
-                sum += x > least[i] ? x : least[i];
-            }
+        uint32_t sum = set_booking(n ? PART(bank, n - 1u) : LIVE_FX, least, core);
         most = sum > most ? sum : most;
     }
     return most;
@@ -229,16 +283,56 @@ __attribute__((weak)) void modwerk_machine_voice_shed(unsigned track) { modwerk_
 static void make_way(const uint32_t was[16])
 {
     for (unsigned c = 0; c < 2u; ++c) {
-        uint32_t bank = bank_booking(was, c), allowance = c ? MODWERK_DSP_ALLOWANCE1 : MODWERK_DSP_ALLOWANCE0;
-        for (unsigned t = c ? 4u : 8u; t-- > (c ? 0u : 4u) && bank + modwerk_dsp_source_charge(c) > allowance;)
+        uint32_t bank = bank_booking(was, c);
+        for (unsigned t = c ? 4u : 8u; t-- > (c ? 0u : 4u) && bank + modwerk_dsp_source_charge(c) > loaded_room[c];)
             if (source_owner[t]) modwerk_machine_voice_shed(t);
     }
 }
-/* The allocator's prepare (`ids` its target): each slot's floor into `least`, and 1 + the core where the target's raised
+/* What the core's slots would book with `ids` picked: that set, or what runs or a Part of the bank when dearer. */
+static uint32_t __attribute__((noinline)) would_book(const volatile uint8_t *ids, const uint32_t least[16], unsigned c)
+{
+    uint32_t set = set_booking(ids, least, c), bank = bank_booking(least, c);
+    return set > bank ? set : bank;
+}
+/* What core c may book for the set `ids`: the loaded room when the project already holds it there (what the tracks run,
+ * or a Part of the bank, working or saved: a project load, a Part switch, a RELOAD), or when it takes no more than the
+ * tracks do now, so a full project can always be made lighter; else, a pick or a pasted Part, the allowance. */
+static uint32_t room(const volatile uint8_t *ids, const uint32_t least[16], unsigned c)
+{
+    uintptr_t bank = BANK;
+    for (unsigned n = 0; n < 9u; ++n) {
+        const volatile uint8_t *set = n ? (bank ? PART(bank, n - 1u) : 0) : LIVE_FX;
+        unsigned i = 0;
+        while (set && i < 16u && (source_core(i & 7u) != c || set[i] == ids[i])) ++i;
+        if (i == 16u) return loaded_room[c];
+    }
+    return set_booking(ids, least, c) <= set_booking(LIVE_FX, least, c) ? loaded_room[c] : pick_room[c];
+}
+/* What each core would have booked with the last target the allocator judged, for the DSP FULL box (status.c). */
+static uint32_t judged[2];
+uint32_t modwerk_controller_keybus_pending(unsigned, const uint8_t *); /* controller_board.c, in a base that has it */
+__attribute__((weak)) uint32_t modwerk_controller_keybus_pending(unsigned c, const uint8_t *ids) { (void)c, (void)ids; return 0; }
+uint32_t modwerk_dsp_judged_add(unsigned c)
+{
+    uint32_t booked = slot_booking(c & 1u) + modwerk_dsp_source_charge(c & 1u);
+    return judged[c & 1u] > booked ? judged[c & 1u] - booked : 0u;
+}
+/* What picking `id` on the slot would add to its core's booking (the CPU FULL box's DSP row). */
+uint32_t modwerk_dsp_effect_adds(unsigned slot, unsigned id)
+{
+    uint8_t ids[16];
+    uint32_t least[16];
+    if (slot > 15u) return 0;
+    for (unsigned i = 0; i < 16u; ++i) ids[i] = LIVE_FX[i];
+    ids[slot] = (uint8_t)id, floors(ids, least);
+    unsigned c = source_core(slot & 7u);
+    return would_book(ids, least, c) - slot_booking(c); /* never less: `least` is at least the floors slot_booking uses */
+}
+/* The allocator's prepare (`ids` its target): each slot's floor into `least`, each core's room, and 1 + the core where the target's raised
  * floors (a stock pick dearer than its bank's Parts use there) take what runs or a Part of the bank past the allowance
  * beside the machines' voices, else 0, so a Part switch is never refused for a stock effect (owner, 24 October 2026, beta
  * finding 34). A Part switch, a load or the self-test names nothing the bank and the tracks do not: it raises none. */
-unsigned modwerk_dsp_slot_floors(const uint8_t ids[16], uint32_t least[16])
+unsigned modwerk_dsp_slot_floors(const uint8_t ids[16], uint32_t least[16], uint32_t rooms[2])
 {
     uint32_t was[16];
     unsigned raised = 0;
@@ -249,20 +343,24 @@ unsigned modwerk_dsp_slot_floors(const uint8_t ids[16], uint32_t least[16])
         uint32_t x = p < MODWERK_FX_IDS && !owner[p] ? dl_catalog[p].cycles : 0u;
         least[i] = x > was[i] ? x : was[i], raised |= least[i] > was[i];
     }
+    for (unsigned c = 0; c < 2u; ++c) {
+        judged[c] = would_book(ids, least, c) + modwerk_dsp_source_charge(c) + modwerk_controller_keybus_pending(c, ids);
+        rooms[c] = room(ids, least, c);
+    }
     for (unsigned c = 0; raised && c < 2u; ++c) {
         uint32_t voices = modwerk_dsp_source_charge(c), after = bank_booking(least, c) + voices;
-        if (after > (c ? MODWERK_DSP_ALLOWANCE1 : MODWERK_DSP_ALLOWANCE0) && after > bank_booking(was, c) + voices) return 1u + c;
+        if (after > pick_room[c] && after > bank_booking(was, c) + voices) return 1u + c;
     }
     return 0;
 }
 /* The STATUS page's DSP row and the box after a refused pick: the bank's dearest set on core, as the allocator books it. */
-static uint32_t slot_booking(unsigned core)
+static uint32_t __attribute__((noinline)) slot_booking(unsigned core)
 {
     uint32_t least[16];
     floors(no_target, least);
     return bank_booking(least, core);
 }
-static uint8_t owner_measured[MODWERK_FX_IDS]; /* 1: a hardware figure; 0: 7/4 of an emulator claim */
+static uint8_t owner_measured[MODWERK_FX_IDS]; /* 1: read on a unit; 0: 7/4 of an emulator claim */
 /* shortcut: a pinned module's ColdFire hooks still act on tracks running its id after it lets go of it (a project
  * from elsewhere naming another module there); give such modules their handle at run time to lift this. */
 static unsigned rebinding; /* ticks into a rebind, 0 none */
@@ -375,8 +473,9 @@ int modwerk_machine_dsp_admit(const struct runtime_dsp *from, struct runtime_dsp
     if (to->count > arena || to->state > SLOT_WORDS || to->buffer > (to->slots & 1u ? FX1_BUFFER : FX2_BUFFER)) return RUNTIME_MEMORY;
     /* shortcut: modeled cycles and executed instructions admit in this development base, at 7/4 (chip_cycles);
      * a release base admits hardware-timed figures only (owner, 10 October 2026). */
-    /* One instance must fit beside seven stock slots on a core. */
-    if (!to->kind || to->kind > RUNTIME_HARDWARE || chip_cycles(to) > MODWERK_DSP_ALLOWANCE - 7u * MODWERK_DSP_RESERVE)
+    /* One instance must fit a core alone; the allocator judges each pick beside what runs there (before 0.8.11 this asked
+     * for room beside seven DJ EQUALIZERs, which kept an effect dearer than that off the unit for good). */
+    if (!to->kind || to->kind > RUNTIME_HARDWARE || chip_cycles(to) > MODWERK_DSP_ALLOWANCE)
         return RUNTIME_CYCLES;
     return RUNTIME_OK;
 }
@@ -428,7 +527,7 @@ static void __attribute__((noinline)) catalogue_install(const struct runtime_dsp
     owner[to->id] = to->module, owner_layout[to->id] = to->layout, owner_pinned[to->id] = to->pinned;
     catalogue_generation[to->id] = generation;
     catalogue_stamp(to,catalogue_digest[to->id]);
-    owner_cycles[to->id] = chip_cycles(to), owner_measured[to->id] = to->kind == RUNTIME_HARDWARE;
+    owner_cycles[to->id] = chip_cycles(to), owner_measured[to->id] = is_measured(to);
     for (unsigned i = 0; i < 16u; ++i) owner_name[to->id][i] = to->name[i];
 }
 void modwerk_machine_dsp_switch(const struct runtime_dsp *from, const struct runtime_dsp *to)
@@ -487,7 +586,7 @@ static int checked_descriptor(const struct runtime_owner *o,const struct runtime
     unsigned arena=modwerk_dsp_arena[0]<modwerk_dsp_arena[1]?modwerk_dsp_arena[0]:modwerk_dsp_arena[1];
     if(d->count>arena || d->count>UINT16_MAX || d->state>SLOT_WORDS || !d->slots || d->slots>3u ||
        d->buffer>(d->slots&1u?FX1_BUFFER:FX2_BUFFER) || !d->kind || d->kind>RUNTIME_HARDWARE ||
-       chip_cycles(d)>MODWERK_DSP_ALLOWANCE-7u*MODWERK_DSP_RESERVE || d->init>=d->count || d->proc>=d->count ||
+       chip_cycles(d)>MODWERK_DSP_ALLOWANCE || d->init>=d->count || d->proc>=d->count ||
        !fx_in(modwerk_fx_modules,d->id) || d->name[15] || !owned_range(o,d->words,4u*d->count,4u) ||
        (d->relocation_count && !owned_range(o,d->relocations,2u*d->relocation_count,2u))) return 0;
     for(unsigned i=0;i<d->count;++i) if(d->words[i]>0xffffffu) return 0;
@@ -516,7 +615,7 @@ static int checked_catalogue(const struct runtime_owner *o,const struct runtime_
     catalogue_stamp(d,digest);
     if(!same_bytes(digest,catalogue_digest[id],MU_DIGEST_BYTES)) return 0;
     if(catalogue_generation[id]!=o->generation || owner_layout[id]!=d->layout || owner_pinned[id]!=d->pinned ||
-       owner_cycles[id]!=cycles || owner_measured[id]!=(d->kind==RUNTIME_HARDWARE) ||
+       owner_cycles[id]!=cycles || owner_measured[id]!=is_measured(d) ||
        !same_bytes((const uint8_t *)owner_name[id],(const uint8_t *)d->name,16u) || owner_page[id]!=d->page || owner_page_bytes[id]!=d->page_bytes ||
        p->words!=d->count || p->alignment!=1u || p->cycles!=cycles ||
        p->slots!=d->slots || p->resident || !p->qualified || p->buffer!=BUFFER_READS(d)) return 0;
@@ -703,7 +802,7 @@ int modwerk_dsp_budget(unsigned slot, struct modwerk_dsp_budget *out)
 {
     unsigned id = slot < 16u ? LIVE_FX[slot] : 0u, c = source_core(slot & 7u);
     if (slot >= 16u || id >= MODWERK_FX_IDS || !owner[id]) return 0;
-    out->core = (uint8_t)c, out->allowance = c ? MODWERK_DSP_ALLOWANCE1 : MODWERK_DSP_ALLOWANCE0;
+    out->core = (uint8_t)c, out->allowance = pick_room[c];
     out->charge = slot_booking(c) + modwerk_dsp_source_charge(c), out->effect_cycles = dl_slot_cycles(slot);
     out->words = dl_residency_words[c], out->arena = modwerk_dsp_arena[c];
     for (unsigned i = 0; i < 16u; ++i) out->name[i] = owner_name[id][i];
@@ -712,8 +811,7 @@ int modwerk_dsp_budget(unsigned slot, struct modwerk_dsp_budget *out)
 
 uint32_t modwerk_dsp_booked(unsigned core)
 {
-    uint32_t allowance = core ? MODWERK_DSP_ALLOWANCE1 : MODWERK_DSP_ALLOWANCE0, charge = slot_booking(core & 1u) + modwerk_dsp_source_charge(core);
-    return charge >= allowance ? 1000u : charge * 1000u / allowance;
+    return (slot_booking(core & 1u) + modwerk_dsp_source_charge(core & 1u)) * 1000u / pick_room[core & 1u];
 }
 
 /* Development only: a chooser pick or Part change replayed as the panel makes

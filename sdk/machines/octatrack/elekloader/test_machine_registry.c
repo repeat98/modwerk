@@ -172,6 +172,12 @@ int modwerk_dsp_source_claim(unsigned track, uint32_t module, uint32_t voice, ui
     if (used >= room) return 6; /* RUNTIME_CYCLES */
     voices |= (uint8_t)(1u << track); voice_of[track] = module; return 0;
 }
+/* The same claim for a machine the Part already names (a load, a Part change): counted, so a test can tell them apart. */
+static unsigned keeps;
+int modwerk_dsp_source_keep(unsigned track, uint32_t module, uint32_t voice, uint32_t engine, uint8_t kind)
+{ ++keeps; return modwerk_dsp_source_claim(track, module, voice, engine, kind); }
+uint32_t modwerk_dsp_voice_adds(unsigned track, uint32_t module, uint32_t voice, uint32_t engine, uint8_t kind)
+{ (void)track, (void)module, (void)engine, (void)kind; return voice; }
 static unsigned box_calls, box_track = 99; static const char *box_label;
 void modwerk_status_machine_refused(unsigned track, const char *label) { ++box_calls, box_track = track, box_label = label; }
 static unsigned cpu_boxes, cpu_box_track = 99; static uint32_t cpu_box_booked, cpu_box_add;
@@ -347,10 +353,10 @@ static void check_source_starts(void)
     fresh(); CHECK(frame(0, 0, 0) > 0);
     /* A source price is mandatory before START as well as before render. */
     custom.source_kind = 1; custom.source_voice = 411; custom.source_engine = 3;
-    room = 0; CHECK(!claim(0, &custom));
+    room = 0; CHECK(!claim(0, &custom, 1));
     CHECK(!selected_start(0, 1, 0xe0, fallback_start));
     CHECK(mw_source_render_impl(0, 0, 0, 16) == -9);
-    room = 1; CHECK(claim(0, &custom));
+    room = 1; CHECK(claim(0, &custom, 1));
     CHECK(selected_start(0, 1, 0xe0, fallback_start) == 1225);
     release(0);
     /* Unowned tracks and legacy machines keep the exact selected fallback,
@@ -721,19 +727,19 @@ static void check_engine_price(void)
     engine_module.dsp.kind = 1;
     fresh(); room = 1; voices = 0;
     unsigned made = claims_made;
-    CHECK(!claim(0, &ab) && claims_made == made);                  /* no engine installed: unpriced, refused */
+    CHECK(!claim(0, &ab, 1) && claims_made == made);                  /* no engine installed: unpriced, refused */
     engine_installed = 1; want_voice = 414, want_engine = 0, want_kind = 1;
-    CHECK(claim(0, &ab) && claims_made == made + 1); release(0);   /* the engine's price */
+    CHECK(claim(0, &ab, 1) && claims_made == made + 1); release(0);   /* the engine's price */
     engine_module.dsp.cycles = 191; want_voice = 191;
-    CHECK(claim(0, &ab) && claims_made == made + 2); release(0);   /* a new package's price, the same record */
+    CHECK(claim(0, &ab, 1) && claims_made == made + 2); release(0);   /* a new package's price, the same record */
     engine_module.dsp.kind = 3; want_kind = 3;
-    CHECK(claim(0, &ab)); release(0);                              /* hardware evidence */
+    CHECK(claim(0, &ab, 1)); release(0);                              /* hardware evidence */
     ab.source_engine = 2;                                          /* a per-core cost of another kind */
-    made = claims_made; CHECK(!claim(0, &ab) && claims_made == made);
+    made = claims_made; CHECK(!claim(0, &ab, 1) && claims_made == made);
     ab.source_kind = 3; want_engine = 2;
-    CHECK(claim(0, &ab)); release(0);                              /* of the engine's kind */
+    CHECK(claim(0, &ab, 1)); release(0);                              /* of the engine's kind */
     ab.source_engine = 0; ab.source_voice = 411;                   /* still priced in its record too */
-    made = claims_made; CHECK(!claim(0, &ab) && claims_made == made);
+    made = claims_made; CHECK(!claim(0, &ab, 1) && claims_made == made);
     engine_installed = 0; want_voice = 411, want_engine = 3, want_kind = 1;
 }
 /* The machines a project uses (owner, 16 November 2026: machines in the project map): noted when a track takes one,
@@ -1331,10 +1337,13 @@ int main(void)
     const void *de[] = {&D, &E};
     rows(de, 2, 0, 0);
     room = 1;
+    unsigned kept = keeps;
     CHECK(mw_assign(part0(), 4, 5) == 1 && voice_of[4] == key(&D));
     CHECK(mw_assign(part0(), 4, 6) == 1 && voice_of[4] == key(&E) && engine_offs == 2 && last_off == key(&D) && releases == 2);
+    CHECK(keeps == kept);                                                    /* picks: judged at a pick's room */
     CHECK(mw_source_render_impl(4, 0, 0, 1) > 100);
     part0()[60 + 120] = 'D'; part0()[61 + 120] = 'V'; mw_ui_tick();          /* a project load signs track 4 D */
+    CHECK(keeps == kept + 1u);                                               /* the Part names it: at a loaded set's */
     CHECK(voice_of[4] == key(&D) && engine_offs == 3 && last_off == key(&E) && mw_source_render_impl(4, 0, 0, 1) < 100);
     room = 0; part0()[60 + 120] = 'E'; part0()[61 + 120] = '2'; mw_ui_tick(); /* its core cannot carry E */
     CHECK(!voices && releases == 3 && engine_offs == 4 && last_off == key(&D));

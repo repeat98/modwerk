@@ -4,6 +4,7 @@
 import unittest
 from types import SimpleNamespace
 
+import build_core
 from build_core import stock_reference, strip
 from build_ports import check_table_contract, register_platform
 
@@ -222,7 +223,9 @@ class UsbBaseTests(unittest.TestCase):
 
 
 class RuntimeSlotTests(unittest.TestCase):
-    def host_test(self, *sources, defines=()):
+    SYNTHETIC = ('-DMODWERK_DSP_ALLOWANCE0=3120', '-DMODWERK_DSP_ALLOWANCE1=3565', '-DMODWERK_DSP_RESERVE=342')
+
+    def host_test(self, *sources, defines=(), ledger=SYNTHETIC, generated=''):
         import pathlib, shutil, subprocess, tempfile
         cc = shutil.which('cc')
         if not cc:
@@ -230,8 +233,8 @@ class RuntimeSlotTests(unittest.TestCase):
         here = pathlib.Path(__file__).resolve().parent
         loader = here.parents[2] / 'runtime/loader'
         with tempfile.TemporaryDirectory() as temp:
-            subprocess.run([cc, '-std=c99', '-Wall', '-Wextra', '-Werror', '-pedantic', '-DMODWERK_HOST', '-I', here,
-                            '-DMODWERK_DSP_ALLOWANCE0=3120', '-DMODWERK_DSP_ALLOWANCE1=3565', '-DMODWERK_DSP_RESERVE=342', *defines,
+            pathlib.Path(temp, 'generated.c').write_text('#include <stdint.h>\nextern const uint32_t generated_c;\n' + generated)
+            subprocess.run([cc, '-std=c99', '-Wall', '-Wextra', '-Werror', '-pedantic', '-DMODWERK_HOST', '-I', here, *ledger, *defines, temp + '/generated.c',
                             '-I', here.parents[3] / 'sdk/octabam/platform/dsp-dynload-transport',
                             '-I', here.parents[2] / 'runtime/upload', '-I', loader,
                             *[loader / s if s == 'loader.c' else here / s for s in sources], '-o', temp + '/t'],
@@ -282,6 +285,36 @@ class RuntimeSlotTests(unittest.TestCase):
 
     def test_dsp_effect_glue_on_the_host(self):
         self.host_test('test_dsp.c')
+
+    def test_dsp_prices_and_allowances_of_the_build_on_the_host(self):
+        """The DSP ledger with what build_core.py compiles in (dsp-costs.json), at each ceiling it builds."""
+        costs = build_core.DSP_COSTS
+        self.assertEqual(build_core.dsp_allowance(90), (3229, 3369))
+        self.assertEqual(build_core.dsp_allowance(95), (3455, 3596))
+        self.assertLessEqual(8 * build_core.DSP_RESERVE, min(build_core.dsp_allowance(build_core.DSP_CEILING)))
+        released = [next(row for row in costs['packages'] if row['id'] == key) for key in ('everb', 'miniverb', 'fuzzbox')]
+        generated = build_core.dsp_costs_c() + 'const uint32_t test_stock[32] = {%s};\n' % ','.join(
+            str(build_core.STOCK_CYCLES.get(fx, 0)) for fx in range(32)) + \
+            'const struct { uint8_t sha[32]; uint32_t cycles; } test_released[3] = {%s};\n' % ','.join('{{%s}, %d}' % (
+                ','.join(str(byte) for byte in bytes.fromhex(row['sha256'])), row['cycles']) for row in released)
+        for ceiling in (build_core.DSP_CEILING, 95):
+            with self.subTest(ceiling=ceiling):
+                self.host_test('test_dsp.c', defines=('-DMODWERK_TEST_PRICES',), generated=generated, ledger=[
+                    '-DMODWERK_DSP_RESERVE=%d' % build_core.DSP_RESERVE, *('-DMODWERK_DSP_%s%d=%d' % (key, core, cycles)
+                        for key, percent in (('ALLOWANCE', ceiling), ('LOADED', build_core.DSP_LOADED_CEILING))
+                        for core, cycles in enumerate(build_core.dsp_allowance(percent)))])
+
+    def test_no_full_ledger_takes_more_of_a_core_than_its_ceiling(self):
+        """Every combination of stock and released effects the ledger admits, at each effect's dearest known load."""
+        import dsp_places as places
+        for ceiling in (build_core.DSP_CEILING, 95, build_core.DSP_LOADED_CEILING):
+            for core, allowance in enumerate(build_core.dsp_allowance(ceiling)):
+                with self.subTest(ceiling=ceiling, core=core):
+                    self.assertLessEqual(places.percent(places.dearest(allowance), core), ceiling)
+        self.assertGreater(places.percent(places.dearest(places.BEFORE[1], 'before'), 1), 100)  # what 0.8.10 admitted
+        for row in build_core.DSP_COSTS['packages']:  # never under a reading, but for the one that contradicts itself
+            self.assertTrue(row['cycles'] >= row['read'] - .1 or row['id'] == 'shatter', row['id'])
+            self.assertTrue(row['cycles'] >= row['before'] or not row.get('signal'), row['id'])
 
     def test_pinned_effect_ids_are_the_ones_the_base_keeps(self):
         """Every published package flagged pinned (build.py --pinned, header flag 2) names an id in dsp.c's pinned_ids, which

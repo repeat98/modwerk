@@ -59,6 +59,8 @@ extern int mw_stock_validate(uint8_t *);
  * track's core, under its descriptor's address (a machine module contributes one). A base without it keeps these
  * defaults: a priced machine is never admitted, nor its voice rendered. */
 int modwerk_dsp_source_claim(unsigned track, uint32_t module, uint32_t voice, uint32_t engine, uint8_t kind);
+int modwerk_dsp_source_keep(unsigned track, uint32_t module, uint32_t voice, uint32_t engine, uint8_t kind); /* one the Part already names */
+uint32_t modwerk_dsp_voice_adds(unsigned track, uint32_t module, uint32_t voice, uint32_t engine, uint8_t kind);
 void modwerk_dsp_source_release(unsigned track);
 void modwerk_status_machine_refused(unsigned track, const char *label); /* status.c: the DSP FULL box for a machine */
 void modwerk_dsp_source_engine_off(uint32_t module);
@@ -71,6 +73,10 @@ void modwerk_status_cpu_left(uint32_t mille);    /* status.c: a machine left a t
 #ifndef MW_HOST
 __attribute__((weak)) int modwerk_dsp_source_claim(unsigned track, uint32_t module, uint32_t voice, uint32_t engine, uint8_t kind)
 { (void)track; (void)module; (void)voice; (void)engine; (void)kind; return RUNTIME_CYCLES; }
+__attribute__((weak)) int modwerk_dsp_source_keep(unsigned track, uint32_t module, uint32_t voice, uint32_t engine, uint8_t kind)
+{ (void)track; (void)module; (void)voice; (void)engine; (void)kind; return RUNTIME_CYCLES; }
+__attribute__((weak)) uint32_t modwerk_dsp_voice_adds(unsigned track, uint32_t module, uint32_t voice, uint32_t engine, uint8_t kind)
+{ (void)track; (void)module; (void)voice; (void)engine; (void)kind; return 0; }
 __attribute__((weak)) void modwerk_dsp_source_release(unsigned track) { (void)track; }
 __attribute__((weak)) void modwerk_status_machine_refused(unsigned track, const char *label) { (void)track; (void)label; }
 __attribute__((weak)) void modwerk_dsp_source_engine_off(uint32_t module) { (void)module; }
@@ -125,12 +131,12 @@ static int price(const Machine *who, uint32_t *voice, uint8_t *kind)
         }
     return *voice || who->source_engine;
 }
-static int claim(unsigned track, const Machine *who)
+static int claim(unsigned track, const Machine *who, int pick) /* pick 0: the Part names it already (dsp.c) */
 {
     const Machine *old = charged[track];
     if (old == who) return 1;
     uint32_t voice; uint8_t kind;
-    int refused = price(who, &voice, &kind) ? modwerk_dsp_source_claim(track, key(who), voice, who->source_engine, kind)
+    int refused = price(who, &voice, &kind) ? (pick ? modwerk_dsp_source_claim : modwerk_dsp_source_keep)(track, key(who), voice, who->source_engine, kind)
                                             : RUNTIME_MALFORMED;
     if (refused) {
         if (refused == RUNTIME_CYCLES && !(warned & 1u << track)) warned |= (uint8_t)(1u << track), modwerk_status_machine_refused(track, who->label);
@@ -811,7 +817,7 @@ static void charge(const Machine *const *m, unsigned n)
         const Machine *who = owners[t];
         if (who && !who->source_kind) who = 0;
         if (!who) warned &= (uint8_t)~(1u << t);
-        if (who ? charged[t] != who && !claim(t, who) : charged[t] != 0) release(t);
+        if (who ? charged[t] != who && !claim(t, who, 0) : charged[t] != 0) release(t);
     }
     for (unsigned t = 0; t < 8; ++t)
         if (over & ~cpu_warned & 1u << t && owners[t]) { /* the first new one: the box shows one at a time */
@@ -860,7 +866,7 @@ unsigned mw_assign(Part *part, unsigned track, unsigned row)
         uint32_t add = old != next ? frame_cost(next, !elsewhere(part, track, next), waking) : 0u;
         /* a unit whose frame this machine would fill does not take it; the one it replaces is judged gone */
         uint32_t voice = 0; uint8_t voice_kind = 0; /* a DSP voice: the box shows its core too */
-        if (old != next && next->source_kind && !price(next, &voice, &voice_kind)) voice = 0;
+        if (old != next && next->source_kind) voice = price(next, &voice, &voice_kind) ? modwerk_dsp_voice_adds(track, key(next), voice, next->source_engine, voice_kind) : 0u;
         if (old != next && modwerk_status_pick_busy(track, elsewhere(part, track, next) ? 2u : 1u, next->label, add, old ? frame_cost(old, !elsewhere(part, track, old), 0) : 0u, voice))
             return (unsigned)-1;
         if (old != next && cpu_price(next)) { /* before the DSP claim: nothing to give back */
@@ -870,7 +876,7 @@ unsigned mw_assign(Part *part, unsigned track, unsigned row)
                 return (unsigned)-1;
             }
         }
-        if (next->source_kind && old != next && !claim(track, next)) return (unsigned)-1;
+        if (next->source_kind && old != next && !claim(track, next, 1)) return (unsigned)-1;
         if (waking) { /* awake before the track becomes it: its hooks see the commit; else silent until the next tick */
             pick_who = next;
             modwerk_runtime_rest_poll();

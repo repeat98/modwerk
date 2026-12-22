@@ -376,16 +376,15 @@ margin and wakes it before stock writes the pick.
 
 `status.c` measures, all the time, the ColdFire's load (main's idle spin, timed on DTIM3, `status.s`), each
 DSP core's mean and peak load (core 0's own idle count, core 1's counted wait for core 0, `dsp_receiver.asm`),
-each core's code arena, the delay-buffer blocks and the module pool. CUE + PROJ shows it as a dialog (NO closes it),
+the code arenas, delay-buffer blocks and module pool. CUE + PROJ shows it as a dialog (NO closes it),
 and so does PROJ > MODWERK > STATUS: MODWERK BASE and its version over five rows, each with its bar: CPU, DSP T1-4 and
 DSP T5-8 (each DSP chip's time by its tracks, measured, with the recent peak; tracks 1-4 run on core 1, tracks 5-8 on
-core 0), then MEM T1-4 and MEM T5-8 (DSP memory per chip, the fuller of what admission books and its code memory: what says
-DSP MEMORY FULL first); `npm run device -- stats` prints it from the loader report on development
+core 0), then MEM T1-4 and MEM T5-8 (each chip's code memory: what says DSP MEMORY FULL); `npm run device -- stats` prints it from the loader report on development
 bases. PROJ > MODWERK is a fifth root category (Octabam's MAINMENU.md: the root window is five rows tall, stock fills
 four; `build_core.py` copies the four stock rows and appends it, with its icon and list): MODULES last ("Modules on
 and off" above), and before it STATUS, MODULE COST (each
-installed module's share of each core's frame from its own cycle figure, `~` when that is 7/4 of an emulator claim:
-the meters see only each core's sum), MISSING (each module a project names but no installed module serves, with where
+installed module's share of each core's allowance, as admission charges it (`../dsp-costs.json`), `~` when that is 7/4 of
+an emulator claim: the meters see only each core's sum), MISSING (each module a project names but no installed module serves, with where
 it is named first: the current bank, then the others, a working Part before a saved copy, `BANK A SAVED PART 2 T5`;
 its slots show NONE's page renamed MISSING, `MISS` in the footer; since 0.7.3 also each machine the project uses that
 no installed machine serves, from `machine_registry.c`'s machine map: a Part names a machine only by its signature, so
@@ -395,7 +394,7 @@ Each page is a level of the menu, as stock's are (base 0.8.2; before, a row clos
 stays open under the page, so NO, and LEFT or RIGHT (on STATUS, which has no list, any arrow), close the page back to
 the MODWERK list with the cursor on the row that opened it. YES on a page that closes closes the menu with it, as before.
 Any other key or knob closes the page and goes on to the menu as to stock's, so PROJ closes the menu. SELF TEST still
-closes the menu as it starts (it plays the pattern), and its NO stops the test. A DSP core's load is its idle passes times their calibrated cycles (20.0 on core 0, 14.5 on core 1)
+closes the menu as it starts (it plays the pattern), and its NO stops the test. A DSP core's load is its idle passes times their calibrated cycles (20.0 on core 0, 14.0 on core 1)
 of a 72,520-cycle frame; recalibrate with `build_core.py --dsp-burn 1000` (core 0) or `-1000` (core 1).
 
 

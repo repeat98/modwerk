@@ -129,15 +129,15 @@ int main(void)
     v[4] = v[5] = (struct mw_candidate_voice){42, 1000, 900, RUNTIME_HARDWARE};
     CHECK(!mw_part_dsp(ids, v)); /* engine once, 2900 */
     v[5].module = 43;
-    CHECK(!strcmp(mw_part_dsp(ids, v), "DSP 0 FULL"));
+    CHECK(!strcmp(mw_part_dsp(ids, v), "DSP T5-8 FULL"));
     v[5].module = 42;
     slot_cycles[4] = 221; /* queued */
-    CHECK(!strcmp(mw_part_dsp(ids, v), "DSP 0 FULL"));
+    CHECK(!strcmp(mw_part_dsp(ids, v), "DSP T5-8 FULL"));
     slot_cycles[4] = 0;
     v[1] = (struct mw_candidate_voice){42, 3565, 0, RUNTIME_HARDWARE};
     CHECK(!mw_part_dsp(ids, v));
     ids[9] = 7; dl_catalog[7].cycles = 1;
-    CHECK(!strcmp(mw_part_dsp(ids, v), "DSP 1 FULL"));
+    CHECK(!strcmp(mw_part_dsp(ids, v), "DSP T1-4 FULL"));
     dl_catalog[7].resident = 0; dl_catalog[7].words = 2301;
     CHECK(!strcmp(mw_part_dsp(ids, v), "DSP MEMORY FULL"));
     CHECK(!modwerk_dsp_source_charge(0) && !modwerk_dsp_source_charge(1));
