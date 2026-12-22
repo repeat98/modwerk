@@ -1,0 +1,7 @@
+1 frame max 121.5 % latest entry 79.6 us 0 in the window 0 waited stats cpu 871 
+1 frame max 122.9 % latest entry 85.1 us 2 in the window 2 waited stats cpu 974 
+1 frame max 129.8 % latest entry 109.8 us 1 in the window 1 waited stats cpu 954 
+1 frame max 131.9 % latest entry 117.7 us 2 in the window 2 waited stats cpu 962 
+{"health":{"frames":484370,"stalls":0,"errors":0,"ticks":103
+verdict: note (boot 1423 +130s) the CPU at 90 % or more for 1 s
+  FAIL (boot 1423 +140s) a late frame entry was held, so the DSP skipped a frame, heard as a click (1 since boot)

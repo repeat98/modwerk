@@ -1,0 +1,35 @@
+{"id": "none", "cpu": 47.5, "t14": 40.9, "t58": 49.7, "cyc58": 2250}
+{"tag": "amiga-new", "second": 0, "render": 44.5, "guard": ""}
+{"tag": "amiga-new", "second": 1, "render": 45.7, "guard": ""}
+{"tag": "amiga-new", "second": 2, "render": 49.2, "guard": ""}
+{"tag": "amiga-new", "second": 3, "render": 49.0, "guard": ""}
+{"tag": "amiga-new", "second": 4, "render": 44.5, "guard": ""}
+{"tag": "amiga-new", "second": 5, "render": 43.7, "guard": ""}
+{"partWorkingAsStart": true, "savedUntouched": true, "differs": []}
+{"partWorkingAsStart": true, "savedUntouched": true, "differs": []}
+{"id": "none", "cpu": 48.2, "t14": 40.5, "t58": 49.3, "cyc58": 2232}
+{"partWorkingAsStart": true, "savedUntouched": true, "differs": []}
+{"id": "none", "cpu": 48.0, "t14": 40.5, "t58": 49.3, "cyc58": 2232}
+{"tag": "amiga-released", "second": 0, "render": 29.9, "guard": ""}
+{"tag": "amiga-released", "second": 1, "render": 39.1, "guard": ""}
+{"tag": "amiga-released", "second": 2, "render": 37.9, "guard": ""}
+{"tag": "amiga-released", "second": 3, "render": 34.0, "guard": ""}
+{"tag": "amiga-released", "second": 4, "render": 30.2, "guard": ""}
+{"tag": "amiga-released", "second": 5, "render": 34.6, "guard": ""}
+{"partWorkingAsStart": true, "savedUntouched": true, "differs": []}
+{"id": "none", "cpu": 48.1, "t14": 40.9, "t58": 49.6, "cyc58": 2247}
+{"tag": "fm-new", "second": 0, "render": 38.9, "guard": ""}
+{"tag": "fm-new", "second": 1, "render": 30.0, "guard": ""}
+{"tag": "fm-new", "second": 2, "render": 30.4, "guard": ""}
+{"tag": "fm-new", "second": 3, "render": 30.5, "guard": ""}
+{"tag": "fm-new", "second": 4, "render": 30.7, "guard": ""}
+{"tag": "fm-new", "second": 5, "render": 38.1, "guard": ""}
+{"partWorkingAsStart": true, "savedUntouched": true, "differs": []}
+{"id": "none", "cpu": 47.5, "t14": 40.5, "t58": 49.3, "cyc58": 2232}
+{"tag": "fm-released", "second": 0, "render": 20.3, "guard": ""}
+{"tag": "fm-released", "second": 1, "render": 12.8, "guard": ""}
+{"tag": "fm-released", "second": 2, "render": 12.6, "guard": ""}
+{"tag": "fm-released", "second": 3, "render": 13.0, "guard": ""}
+{"tag": "fm-released", "second": 4, "render": 13.2, "guard": ""}
+{"tag": "fm-released", "second": 5, "render": 12.9, "guard": ""}
+{"partWorkingAsStart": true, "savedUntouched": true, "differs": []}

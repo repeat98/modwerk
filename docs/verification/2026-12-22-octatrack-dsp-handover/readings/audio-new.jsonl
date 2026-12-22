@@ -1,0 +1,6 @@
+{"id": "none", "cpu": 48.2, "t14": 40.9, "t58": 49.7, "cyc58": 2250}
+{"id": "AMIGA", "track": 5, "knobs": "as picked", "render": 72.8, "cpu": 68.6, "t14": 40.9, "t58": 52.4, "cyc58": 2370, "where": "A FILTER        @0     +441   T1 FX1, T2 FX1, T3 FX1, T4 FX1 / A FILTER        @0     +441   T5 FX1, T6 FX1, T7 FX1, T8 FX1"}
+{"partWorkingAsStart": true, "savedUntouched": true, "differs": []}
+{"id": "none", "cpu": 48.8, "t14": 40.5, "t58": 49.3, "cyc58": 2232}
+{"id": "GRAIN", "track": 5, "knobs": "as picked", "render": 57.5, "cpu": 58.0, "t14": 40.5, "t58": 49.3, "cyc58": 2232, "where": "A FILTER        @0     +441   T1 FX1, T2 FX1, T3 FX1, T4 FX1 / A FILTER        @0     +441   T5 FX1, T6 FX1, T7 FX1, T8 FX1"}
+{"partWorkingAsStart": true, "savedUntouched": true, "differs": []}

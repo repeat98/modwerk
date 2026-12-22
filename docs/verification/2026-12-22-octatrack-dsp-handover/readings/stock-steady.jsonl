@@ -1,0 +1,13 @@
+{"pattern": "C02", "fx": "NONE", "T1-4": {"cost": 0.0, "spread": 0.0, "windows": 1}, "T5-8": {"cost": 0.0, "spread": 0.0, "windows": 1}}
+{"pattern": "C02", "fx": "13", "T1-4": {"cost": 414.6, "spread": 0.0, "windows": 1}, "T5-8": {"cost": 401.0, "spread": 0.0, "windows": 1}}
+{"pattern": "C02", "fx": "28", "T1-4": {"cost": 338.5, "spread": 0.0, "windows": 1}, "T5-8": {"cost": 327.2, "spread": 0.0, "windows": 1}}
+{"pattern": "C02", "fx": "21", "T1-4": {"cost": 377.3, "spread": 7.3, "windows": 2}, "T5-8": {"cost": 361.4, "spread": 0.0, "windows": 1}}
+{"pattern": "C02", "fx": "18", "T1-4": {"cost": 365.3, "spread": 0.0, "windows": 1}, "T5-8": {"cost": 353.2, "spread": 0.0, "windows": 1}}
+{"pattern": "C02", "fx": "22", "T1-4": {"cost": 342.9, "spread": 0.0, "windows": 1}, "T5-8": {"cost": 331.6, "spread": 0.0, "windows": 1}}
+{"pattern": "C02", "fx": "20", "T1-4": {"cost": 306.5, "spread": 0.2, "windows": 2}, "T5-8": {"cost": 296.6, "spread": 0.0, "windows": 1}}
+{"pattern": "C02", "fx": "16", "T1-4": {"cost": 265.2, "spread": 0.0, "windows": 1}, "T5-8": {"cost": 256.4, "spread": 0.0, "windows": 1}}
+{"pattern": "C02", "fx": "12", "T1-4": {"cost": 245.3, "spread": 0.0, "windows": 1}, "T5-8": {"cost": 237.2, "spread": 0.0, "windows": 1}}
+{"pattern": "C02", "fx": "17", "T1-4": {"cost": 177.6, "spread": 0.0, "windows": 1}, "T5-8": {"cost": 171.6, "spread": 0.0, "windows": 1}}
+{"pattern": "C02", "fx": "19", "T1-4": {"cost": 151.2, "spread": 0.0, "windows": 1}, "T5-8": {"cost": 146.2, "spread": 0.0, "windows": 1}}
+{"pattern": "C02", "fx": "24", "T1-4": {"cost": 112.3, "spread": 0.0, "windows": 1}, "T5-8": {"cost": 108.7, "spread": 0.1, "windows": 3}}
+{"pattern": "C02", "fx": "5", "T1-4": {"cost": 78.1, "spread": 0.1, "windows": 2}, "T5-8": {"cost": 75.5, "spread": 0.1, "windows": 3}}

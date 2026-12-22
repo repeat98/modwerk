@@ -1,0 +1,48 @@
+{"id": "none", "cpu": 49.0, "t14": 40.5, "t58": 49.3, "cyc58": 2232}
+{"tag": "grain", "tickets": 0, "frames": 4321, "frame_us": 148.3, "render": "55.7"}
+{"tag": "grain", "tickets": 0, "frames": 4321, "frame_us": 151.8, "render": "41.3"}
+{"tag": "grain", "tickets": 0, "frames": 4322, "frame_us": 151.5, "render": "40.7"}
+{"tag": "grain", "tickets": 0, "frames": 4319, "frame_us": 147.9, "render": "34.8"}
+{"partWorkingAsStart": true, "savedUntouched": true, "differs": []}
+{"id": "none", "cpu": 48.1, "t14": 40.9, "t58": 49.6, "cyc58": 2247}
+{"tag": "fm-new", "tickets": 4321, "frames": 4321, "frame_us": 201.9, "render": "64.4"}
+{"tag": "fm-new", "tickets": 4321, "frames": 4321, "frame_us": 201.9, "render": "31.2"}
+{"tag": "fm-new", "tickets": 4321, "frames": 4321, "frame_us": 201.4, "render": "30.0"}
+{"tag": "fm-new", "tickets": 4322, "frames": 4321, "frame_us": 201.6, "render": "30.9"}
+{"partWorkingAsStart": true, "savedUntouched": true, "differs": []}
+{"id": "none", "cpu": 48.1, "t14": 40.5, "t58": 49.3, "cyc58": 2232}
+{"tag": "fm-old", "tickets": 0, "frames": 4323, "frame_us": 134.6, "render": "42.5"}
+{"tag": "fm-old", "tickets": 0, "frames": 4324, "frame_us": 134.5, "render": "13.7"}
+{"tag": "fm-old", "tickets": 0, "frames": 4327, "frame_us": 134.1, "render": "12.9"}
+{"tag": "fm-old", "tickets": 0, "frames": 4334, "frame_us": 134.3, "render": "12.7"}
+{"partWorkingAsStart": true, "savedUntouched": true, "differs": []}
+{"id": "none", "cpu": 48.2, "t14": 40.9, "t58": 49.6, "cyc58": 2246}
+{"tag": "cx-new", "tickets": 4323, "frames": 4323, "frame_us": 214.9, "render": "44.1"}
+{"tag": "cx-new", "tickets": 4325, "frames": 4325, "frame_us": 215.0, "render": "40.2"}
+{"tag": "cx-new", "tickets": 4325, "frames": 4325, "frame_us": 214.7, "render": "40.7"}
+{"tag": "cx-new", "tickets": 4322, "frames": 4322, "frame_us": 214.1, "render": "32.6"}
+{"partWorkingAsStart": true, "savedUntouched": true, "differs": []}
+{"id": "none", "cpu": 48.2, "t14": 40.5, "t58": 49.3, "cyc58": 2232}
+{"tag": "cx-old", "tickets": 0, "frames": 4324, "frame_us": 152.4, "render": "40.2"}
+{"tag": "cx-old", "tickets": 0, "frames": 4321, "frame_us": 152.7, "render": "24.6"}
+{"tag": "cx-old", "tickets": 0, "frames": 4319, "frame_us": 152.6, "render": "17.1"}
+{"tag": "cx-old", "tickets": 0, "frames": 4321, "frame_us": 152.2, "render": "17.3"}
+{"partWorkingAsStart": true, "savedUntouched": true, "differs": []}
+{"id": "none", "cpu": 48.1, "t14": 40.9, "t58": 49.7, "cyc58": 2250}
+{"tag": "amiga-new", "tickets": 4325, "frames": 4328, "frame_us": 221.3, "render": "72.2"}
+{"tag": "amiga-new", "tickets": 4325, "frames": 4331, "frame_us": 223.0, "render": "47.2"}
+{"tag": "amiga-new", "tickets": 4330, "frames": 4332, "frame_us": 222.9, "render": "43.9"}
+{"tag": "amiga-new", "tickets": 4339, "frames": 4347, "frame_us": 221.5, "render": "47.1"}
+{"partWorkingAsStart": true, "savedUntouched": true, "differs": []}
+{"id": "none", "cpu": 48.0, "t14": 40.5, "t58": 49.3, "cyc58": 2232}
+{"tag": "amiga-old", "tickets": 0, "frames": 4320, "frame_us": 155.8, "render": "48.8"}
+{"tag": "amiga-old", "tickets": 0, "frames": 4323, "frame_us": 159.2, "render": "34.0"}
+{"tag": "amiga-old", "tickets": 0, "frames": 4320, "frame_us": 158.9, "render": "27.3"}
+{"tag": "amiga-old", "tickets": 0, "frames": 4318, "frame_us": 155.1, "render": "31.2"}
+{"partWorkingAsStart": true, "savedUntouched": true, "differs": []}
+{"id": "none", "cpu": 48.4, "t14": 40.5, "t58": 49.3, "cyc58": 2232}
+{"tag": "grain-old", "tickets": 0, "frames": 4319, "frame_us": 145.6, "render": "32.6"}
+{"tag": "grain-old", "tickets": 0, "frames": 4325, "frame_us": 149.0, "render": "31.7"}
+{"tag": "grain-old", "tickets": 0, "frames": 4337, "frame_us": 148.8, "render": "28.5"}
+{"tag": "grain-old", "tickets": 0, "frames": 4319, "frame_us": 145.7, "render": "27.4"}
+{"partWorkingAsStart": true, "savedUntouched": true, "differs": []}

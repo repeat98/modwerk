@@ -1,0 +1,8 @@
+  0.1 packet numbers ['0x254', '0x217']
+ 46.6 before load ['0x8f63', '0x8064']
+ 47.8 loaded ['Analog BD', 'SIDECHAIN COMP', 'OUTPUT MATRIX'] ['0x8f8c', '0x8073']
+ 88.4 after wrap ['0xc6', '0xef97'] core 0
+ 88.6 RACK 1.40C, base dd9e97b728f8124d…
+{"health":{"frames":319298,"stalls":0,"errors":0,"ticks":6729,"cpu":349,"crash":13,"dsp":{"phase":0,"job0":-2,"job1":-1,"manager":0,"frameState":7,"frameBusy":0,"edmaErrors":0},"stall":65,"playing":false,"pattern":[2,3,2,3]}}
+ 89.5 exit 130 interrupted: rolling back |   41s: ticks 6736, value 0x0, module active: yes, USB refusals 6 | verdict: no crash, stall, freeze or skipped track logged during the transfer | rolled back | left upload mode in 11 ms | normal, generation 2, active dd9e97b728f8124d… | installed: none
+ 89.9 left ['[]', 'card set 4, 0 in set, 0 live'] ['0xd9', '0xefdf']

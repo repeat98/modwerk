@@ -1,0 +1,13 @@
+main-lfo #1
+frame max 110.9 %, latest start 10.9 %, in the frame interrupt 61.9 % over 34068 frames, skipped 0 on -, share 80.0 %
+late-entry wait on: latest entry 41.0 us late, 0 in the window (80-190 us), 0 waited, longest wait 0.0 us
+stats cpu 825 T1-4 399/421 T5-8 419/493 passes 2108.5 3011.7
+main-lfo #2
+frame max 109.3 %, latest start 9.3 %, in the frame interrupt 61.8 % over 34041 frames, skipped 0 on -, share 80.0 %
+late-entry wait on: latest entry 36.2 us late, 0 in the window (80-190 us), 0 waited, longest wait 0.0 us
+stats cpu 836 T1-4 400/420 T5-8 983/500 passes 64.2 3008.3
+main-lfo #3
+frame max 112.1 %, latest start 12.1 %, in the frame interrupt 61.8 % over 33950 frames, skipped 0 on -, share 80.0 %
+late-entry wait on: latest entry 45.7 us late, 0 in the window (80-190 us), 0 waited, longest wait 0.0 us
+stats cpu 786 T1-4 402/421 T5-8 453/499 passes 1987.1 2999.1
+{"health":{"frames":307747,"stalls":0,"errors":0,"ticks":6478,"cpu":839,"crash":13,"dsp":{"phase":0,"job0":-2,"job1":-1,

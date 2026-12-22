@@ -1,0 +1,4 @@
+{"pattern": "C02", "fx": "NONE", "T1-4": {"cost": 0.0, "spread": 0.1, "windows": 3}, "T5-8": {"cost": 0.0, "spread": 0.2, "windows": 3}}
+{"pattern": "C02", "fx": "4", "T1-4": {"cost": 314.2, "spread": 0.0, "windows": 1}, "T5-8": {"cost": 303.9, "spread": 0.0, "windows": 1}}
+{"pattern": "C01", "fx": "NONE", "T1-4": {"cost": 0.0, "spread": 159.9, "windows": 3}, "T5-8": {"cost": 0.0, "spread": 99.9, "windows": 3}}
+{"pattern": "C01", "fx": "4", "T1-4": {"cost": 323.1, "spread": 87.9, "windows": 2}, "T5-8": {"cost": 336.7, "spread": 0.0, "windows": 1}}
