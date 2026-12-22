@@ -196,7 +196,7 @@ with tempfile.TemporaryDirectory() as tmp:
     check('a trig at the Part change itself: no fade there, the other track unaffected', vals(0) == {ECHO} and vals(3) == {LOCKED})
     # PLAY takes the arrangement back to a row on another Part: the tick saw the new Part after the row's first note and
     # faded that note's echo (MKII recordings, 22 December 2026).
-    for late in (1, 3, 5):
+    for late in (1, 5, 20, 29):
         fresh()
         play(False)
         tick(1300)                                  # the STOP tail is over
@@ -206,6 +206,14 @@ with tempfile.TemporaryDirectory() as tmp:
         ram[PART] = 2
         tick(120)
         check(f'PLAY into another Part seen {late} ticks after its first note: the note keeps its frozen echo', vals(0) == {ECHO}, str(vals(0)))
+    fresh()
+    play(False)
+    tick(1300)
+    play(True)
+    tick(40)
+    ram[PART] = 2
+    tick(60)
+    check('a Part change later than half a second after PLAY fades', vals(0) == {(40, 60, 100, 30, 60, 0)}, str(vals(0)))
     fresh()
     lib.defrost_trig(0)
     tick(8)

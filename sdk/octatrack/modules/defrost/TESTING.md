@@ -3,7 +3,23 @@
 Everything below was run on one Octatrack MKI, OS 1.40C, over USB, by the author (Andrey-Sidorkin) listening and an agent reading the unit's RAM. Each package ran as a 120 s trial in RAM, never kept. "Heard" means the author's ears; "read" means a RAM read over the developer link.
 
 
-## 0.2.0-experimental: emulator only, not yet on a unit
+## 0.2.0-experimental: recorded on an MKII, 22 December 2026
+
+Package `4228d174` (current code), base `6627789e`, beside the developer's nine other modules, in RAM trials that rolled back with no crash, stall or skipped track; the inventory was the same afterwards. MIDI START, MAIN recorded through an audio interface; the arrangement goes from one Part to another, T1 DELAY FB 127 in both, T1 not muted, no effects on T8, 65 BPM.
+
+| Build | First row | Row change |
+|---|---|---|
+| no Defrost | rings on | rings on (peak 1734 to 1707), no click |
+| `4228d174`, two passes | rings on | 1797, 835, 182 over the next repeats (0.66 s each), no click; the note on step 9 freezes again |
+| `8b6788c5` and `7b7259e2` | **faded right after PLAY** | nothing left to fade |
+
+- The fault of the earlier builds: PLAY took the arrangement back to the first row, and that Part change faded the new note's echo. Fixed by ignoring a Part change in the first half second after PLAY. The emulator never showed the fault.
+- With different effects on T8 in the two Parts the level fell by 31 dB at the change, with a click, without Defrost as well.
+- Suspected, not proven: a Defrost removed or replaced during a hold (up to 20 s after STOP) leaves FB low until the knob is moved.
+- Not tested on the unit with this build: T1 muted on the second row, the STOP tail, LOCK, a trig on step 1, other tempos. Not judged by ear yet.
+- Emulator, same package: a muted row change fades, and a restart after a double STOP keeps the first row's echo.
+
+## 0.2.0-experimental: earlier builds in the emulator
 
 22 December 2026, `ot_emu` in lockstep with its DSP, development twin of base 0.8.10, one FLEX kick on T1 with FX2 DELAY at FB 127, 120 BPM; T1's own stem recorded, FB read in the live lane. No hardware evidence: the sound, the cost at rest and `test:procedure` are not tested for this version. Everything below this section is about 0.1.0.
 
