@@ -1,0 +1,220 @@
+{
+  "schemaVersion": 2,
+  "id": "fm-drone",
+  "key": "FM DRONE",
+  "name": "FM Drone",
+  "version": "0.1.0-experimental",
+  "category": "machines",
+  "author": {
+    "github": "AForceTrulyEvil",
+    "name": "A Force Truly Evil",
+    "credits": [
+      "A Force Truly Evil, with Claude (Anthropic) as programming assistant (MIT)."
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "FM Drone",
+    "family": "Synth track machine",
+    "summary": "Four detuned FM pairs that beat, drift and grind into a living stereo drone.",
+    "overview": "A living drone from up to four detuned FM pairs. They beat, drift and grind against each other, from a warm hum to a wall of metal, all from one track and no samples. MOVE keeps every operator drifting on its own. Press SRC + YES: the randomizer is your friend here and turns up lots of new textures.",
+    "highlights": [
+      "A full drone from one track, no samples.",
+      "Four distortion types.",
+      "SRC + YES: endless variations."
+    ],
+    "usage": [
+      "Choose FM DRONE in the machine list, add a trig and press PLAY."
+    ]
+  },
+  "controls": [
+    {
+      "name": "PTCH",
+      "default": 28,
+      "count": 121,
+      "doc": "Pitch of the drone.",
+      "labels": null
+    },
+    {
+      "name": "RTIO",
+      "default": 24,
+      "count": 128,
+      "doc": "Modulator to carrier ratio, from consonant to metallic.",
+      "labels": null
+    },
+    {
+      "name": "DEPT",
+      "default": 40,
+      "count": 128,
+      "doc": "FM depth.",
+      "labels": null
+    },
+    {
+      "name": "DETN",
+      "default": 30,
+      "count": 128,
+      "doc": "Detune between the pairs, in hertz.",
+      "labels": null
+    },
+    {
+      "name": "FDBK",
+      "default": 0,
+      "count": 128,
+      "doc": "Operator feedback, from clean to noise.",
+      "labels": null
+    },
+    {
+      "name": "DIST",
+      "default": 0,
+      "count": 128,
+      "doc": "Amount of distortion.",
+      "labels": null
+    },
+    {
+      "name": "VOIC",
+      "default": 3,
+      "count": 4,
+      "doc": "Number of FM pairs, 1 to 4.",
+      "labels": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ]
+    },
+    {
+      "name": "BRNG",
+      "default": 0,
+      "count": 2,
+      "doc": "DETN range: FINE or WIDE.",
+      "labels": [
+        "FINE",
+        "WIDE"
+      ]
+    },
+    {
+      "name": "SPRD",
+      "default": 2,
+      "count": 4,
+      "doc": "Stereo width: MONO, NARW, WIDE, FULL.",
+      "labels": [
+        "MONO",
+        "NARW",
+        "WIDE",
+        "FULL"
+      ]
+    },
+    {
+      "name": "DTYP",
+      "default": 0,
+      "count": 4,
+      "doc": "Distortion type: FOLD, ASYM, CRSH, HARD.",
+      "labels": [
+        "FOLD",
+        "ASYM",
+        "CRSH",
+        "HARD"
+      ]
+    },
+    {
+      "name": "MOVE",
+      "default": 24,
+      "count": 128,
+      "doc": "Slow random drift.",
+      "labels": null
+    }
+  ],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "Track machine",
+    "conflicts": [],
+    "uiClaims": [],
+    "limitations": [
+      "Experimental. Tried on one MKI; not on an MKII.",
+      "Keeps sounding, and costing CPU, while the track's AMP envelope is open."
+    ],
+    "effectId": null
+  },
+  "resources": {
+    "recorded": "2026-12-22",
+    "storage": {
+      "label": "Storage",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "CPU load",
+      "display": "About 10 percent of the CPU per track",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "The author measured the frame interrupt on one MKI (TESTING.md). No measurement with the Modwerk price tool yet.",
+      "source": "TESTING.md"
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Tried and CPU-measured by the author on one MKI. Persistence, several instances and MKII are still open (TESTING.md).",
+    "hardwareStatus": "untested",
+    "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
+    "gates": [
+      "Worst-case cycles under parameter modulation and maximum load",
+      "Exact memory region and maximum-instance totals",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ]
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Original code by A Force Truly Evil, under MIT. No firmware, extracted routines or tables."
+  },
+  "media": [
+    {
+      "path": "media/fm-drone-src.png",
+      "captureType": "emulator",
+      "caption": "The SRC page of FM Drone.",
+      "alt": "FM Drone SRC page at its factory values.",
+      "credit": "A Force Truly Evil (emulator capture)",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "SRC",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "ac4535a9687fafe427f41267c9f7b38bba5e6b62f1aa28749cabdc5f7d6e9038",
+        "setup": "Headless ot_emu, MKII panel, a development base, this folder's package installed; 128x64 LCD at integer scale 2."
+      }
+    },
+    {
+      "path": "media/fm-drone-setup.png",
+      "captureType": "emulator",
+      "caption": "The SRC SETUP page, with FM DRONE in the machine list.",
+      "alt": "FM Drone SRC SETUP page at its factory values.",
+      "credit": "A Force Truly Evil (emulator capture)",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "SRC SETUP",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "ac4535a9687fafe427f41267c9f7b38bba5e6b62f1aa28749cabdc5f7d6e9038",
+        "setup": "Headless ot_emu, MKII panel, a development base, this folder's package installed; 128x64 LCD at integer scale 2."
+      }
+    }
+  ],
+  "access": {
+    "location": "The track's machine list (double-tap TRACK, or SRC SETUP)",
+    "steps": [
+      "Double-tap a track key, choose FM DRONE in the machine list and press YES.",
+      "Add a trig and press PLAY; AMP HOLD keeps the drone open.",
+      "SRC + YES randomizes the SRC page; PTCH stays where it was."
+    ],
+    "screenshots": []
+  }
+}
