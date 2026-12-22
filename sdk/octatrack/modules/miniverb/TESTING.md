@@ -7,7 +7,8 @@ earlier unit results; the [published 0.3.0 source](upstream/miniverb-0.3.0.asm)
 is the reference here.
 
 **Not done:** nobody has listened to it. Not tested on an MKI, across a power
-cycle or with a saved project loaded back.
+cycle or with a saved project loaded back. The full test procedure has
+not been run on this version.
 
 ## What changed
 
