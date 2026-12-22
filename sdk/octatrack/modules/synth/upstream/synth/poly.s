@@ -1037,6 +1037,19 @@ sy_check:
 sy_alive:
         mvz.b   3(%a2),%d7               | source samples shipped by this call
         beq     sy_done
+        .ifdef  FM_DSP                   | Modwerk 0.1.8: a package renders on the DSP (dsp/send.c); 0 = here, this time
+        move.l  52(%sp),%d0
+        btst    %d0,(fm_fr+FR_NAT).l
+        beq.s   1f
+        move.l  %a3,-(%sp)
+        move.l  %a2,-(%sp)
+        move.l  %d0,-(%sp)
+        jsr     fm_dsp_frame
+        lea     12(%sp),%sp
+        tst.l   %d0
+        bne     sy_done
+1:
+        .endif
         lea     16(%a2),%a1              | their first L long
         tst.b   T_POLY(%a3)
         beq     sy_mono

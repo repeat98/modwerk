@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "synth",
-  "version": "0.1.7-experimental",
+  "version": "0.1.8-experimental",
   "status": "released",
   "basedOn": "fa4156543aa241e9fedb6782691d595388ea9e2c",
   "originalImport": "synth-949f3be.json",
@@ -21,7 +21,7 @@
     {
       "path": "upstream/synth/poly.s",
       "previousSha256": "5f6e39e55c813cd351538d00e0b02eb56cc253f803f95ca9450e140442064d60",
-      "draftSha256": "784f3d7e706e4c18ddd4ff505d0a4a06a9b113a916747d61335ecdde44c7d064"
+      "draftSha256": "c649c31124d4a8d08ec1e939f97393ada93e8605bb2c3ef18f568a5548a26a5b"
     },
     {
       "path": "upstream/quantizer/manifest.py",
@@ -67,7 +67,8 @@
   "changes": [
     "Rest while nothing in the project uses FM Synth: fm_in_use answers ev_in_use, and its frame-path detours and its STATIC renderer and FLEX start entries hold stock's bytes meanwhile.",
     "A silent FM track (no voice of ours, or a released voice at silence) ships its silence without the FM loop; #1928's faster fm_frame. #1928's frame-prepare clock and LFO gate are dropped: the rest covers the case they were for.",
-    "FM/1 tracks retire through the stock kill at mono and chord silence (#2030). Stop and pause release held voices, even at HOLD INF. Pitch-aware attacks, a shared oscillator loop and an exact pitch cache. The first pick seeds AMP in both Part copies and the live lane."
+    "FM/1 tracks retire through the stock kill at mono and chord silence (#2030). Stop and pause release held voices, even at HOLD INF. Pitch-aware attacks, a shared oscillator loop and an exact pitch cache. The first pick seeds AMP in both Part copies and the live lane.",
+    "A package for a base that hosts the engine renders on the DSP: poly.s calls dsp/send.c where it would render (FM_DSP), and dsp/engine.asm sums the voices at the track's source. Without the engine poly.s renders as before."
   ],
-  "publication": "0.1.7-experimental: a silent FM track leaves the engine's route (#2030), on 0.1.6's subscribing form (December 2026); not yet run on a unit. Before it, 0.1.6-experimental: 0.1.5's source in the subscribing form for base 0.8.6's FM engine hooks 69 to 90, with LIST on the machine row (9 December 2026). Before it, 0.1.5-experimental: #1928 and #1974 combined, then a silent-track path (22 November 2026) whose saving did not show on the unit (#2030); needs the owner's approval again. See TESTING.md."
+  "publication": "0.1.8-experimental: oscillators on the DSP over USB (22 December 2026); not yet run on a unit. Before it, 0.1.7-experimental: a silent FM track leaves the engine's route (#2030), on 0.1.6's subscribing form (December 2026); not yet run on a unit. Before it, 0.1.6-experimental: 0.1.5's source in the subscribing form for base 0.8.6's FM engine hooks 69 to 90, with LIST on the machine row (9 December 2026). Before it, 0.1.5-experimental: #1928 and #1974 combined, then a silent-track path (22 November 2026) whose saving did not show on the unit (#2030); needs the owner's approval again. See TESTING.md."
 }

@@ -4,7 +4,9 @@
 engines (a base-bound controller's). Synthetic: a published ABI 6 package made ABI 9, and the published Analog BD
 controller given a made-up engine, by abi9.py; no firmware."""
 import importlib.util
+import json
 from pathlib import Path
+import struct
 import sys
 import unittest
 
@@ -91,6 +93,19 @@ class PublishedAbi9(unittest.TestCase):
             with self.assertRaises(ValueError):
                 abi9.engine(controller, words, [1 | 0x8000], 5, 3, 6, [('x', 2, 0x2840, init)], cycles=cycles, kind=kind)
 
+
+    def test_an_engine_joins_a_controller_whose_sites_rest(self):
+        """FM Synth: two data sites rest with it, and the digest the base trusts it by is over those flags."""
+        row = next(r for r in json.loads((ROOT / 'src/engine/assets/octatrack-module-packages.json').read_text())['packages'] if r['id'] == 'synth')
+        data = (ROOT / 'public' / row['path']).read_bytes()
+        image, _, count, hooks, sites = struct.unpack_from('>IIIII', data, 8)
+        at, flags = 80 + 4 * hooks + image + 4 * count, []
+        for _ in range(sites):
+            flags.append(data[at + 4]); at += 40 + (data[at + 4] & 0x7f) + 2 * data[at + 7]
+        self.assertEqual(flags, [0x84, 0x84])
+        self.assertEqual(abi9._claims_end(data), at + 44 * row['copies'] + 12 * row['fills'])
+        binding = json.loads((ROOT / 'sdk/machines/octatrack/base-binding.json').read_text())
+        self.assertEqual(abi9.controller_sha256(data), binding['controllers']['synth'])
 
 if __name__ == '__main__':
     unittest.main()

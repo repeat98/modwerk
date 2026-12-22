@@ -234,7 +234,10 @@
     "sdk/octabam/modules/synth/upstream/quantizer/scale.s": "82242c407847ac61a6f60fe15bdc5b0b4fc852bac82c39745b5c838ec9389c64",
     "sdk/octabam/modules/synth/upstream/synth/manifest.py": "786154c440d71f372abb49f527d345d5d6d74e96959a4af2f3ce248683753314",
     "sdk/octabam/modules/synth/upstream/synth/page.s": "25e2a0624fcc30ee3a8db5966954113119fb5942855042f765e664a2f8544a70",
-    "sdk/octabam/modules/synth/upstream/synth/poly.s": "784f3d7e706e4c18ddd4ff505d0a4a06a9b113a916747d61335ecdde44c7d064"
+    "sdk/octabam/modules/synth/upstream/synth/poly.s": "c649c31124d4a8d08ec1e939f97393ada93e8605bb2c3ef18f568a5548a26a5b",
+    "sdk/octabam/modules/synth/dsp/send.c": "9e41761bc3ee2368b6e2b041b826e61260f67dc2460d6c5dfb437c0c0a3602d1",
+    "sdk/machines/octatrack/module-adapters/fm_dsp_source.py": "6bc4f6b55ff7cca52ffd947595c8482bae8c5477fe7ac2459d232ea430adde7e",
+    "sdk/machines/octatrack/module-adapters/stock_hook_write_lease.h": "ab14679a5faae84ef47d1ca37e46b3171da45252d12310e0b4458228be8334be"
    },
    "subscribe": [
     {
@@ -751,7 +754,27 @@
     "mw_fm_transport_stop": "fm_hook_transport_stop",
     "mw_midi_chromatic_on_gate": "fm_hook_midi_chromatic_on_gate",
     "mw_midi_chromatic_off_gate": "fm_hook_midi_chromatic_off_gate"
-   }
+   },
+   "price": {
+    "voice": 0,
+    "engine": 0,
+    "kind": "executed",
+    "inEngine": true,
+    "source": "sdk/machines/octatrack/module-adapters/fm_dsp_price.json"
+   },
+   "controller": "fm_dsp_source",
+   "lease": {
+    "feature": 32,
+    "functions": [
+     "fm_dsp_frame",
+     "fm_dsp_end"
+    ],
+    "why": "dsp/send.c's one Begin and one End (machine_lease_policy.py); the engine itself is in the package, so it is no reviewed source here"
+   },
+   "imports": [
+    "modwerk_controller_write_begin",
+    "modwerk_controller_write_end"
+   ]
   },
   "quantizer": {
    "sources": {

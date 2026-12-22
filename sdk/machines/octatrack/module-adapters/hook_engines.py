@@ -15,6 +15,7 @@ from contextlib import contextmanager
 import hashlib
 import importlib.util
 import json
+import math
 from pathlib import Path
 import sys
 
@@ -113,52 +114,62 @@ def placed(unit, base, target):
     return out
 
 
-def analog_engine(sdk, work, assemble):
-    """Analog BD's engine, the same words on both cores: its one jump to the stock continuation is its site's exit,
-    whose displacement the base writes per core. Proven: each core's own assembly, at the proof bases, equals these
-    words placed there with that core's exit."""
-    entry, regions = site(resident_dsp.ANALOG_BD)
+def exit_engine(name, feature, source, label, work, assemble):
+    """A packaged source that replaces the stock one, the same words on both cores: its one jump to the stock
+    continuation is its site's exit, whose displacement the base writes per core. `source(cont)` is its text for stock
+    P `cont`, its X address and its initial X words. Proven: each core's own assembly, at the proof bases, equals
+    these words placed there with that core's exit."""
+    entry, regions = site(feature)
     exits = {tag: int(entry['exit'][tag], 16) for tag in ('A', 'B')}
     units = {}
     for tag, cont in exits.items():
-        text, tables, init = analog_text(sdk, cont)
+        text, tables, init = source(cont)
         words, relocations, labels = _unit(text, work, assemble)
-        if labels.get(entry['label']) != 0:
-            raise ValueError('Analog BD\'s engine must begin with its entry ' + entry['label'])
+        if labels.get(label) != 0:
+            raise ValueError(name + '\'s engine must begin with its entry ' + label)
         # Its exit: the one relocation naming a fixed address, the continuation, after a long branch.
         fixed = [r & 0x7fff for r in relocations if r & 0x8000 and (words[r & 0x7fff] + (r & 0x7fff) - 1) & 0xffffff == cont]
         if len(fixed) != 1 or words[fixed[0] - 1] != BRA_LONG:
-            raise ValueError('Analog BD\'s engine must leave its site through one long branch to ' + hex(cont))
+            raise ValueError(name + '\'s engine must leave its site through one long branch to ' + hex(cont))
         exit = fixed[0]
         relocations = [r for r in relocations if r & 0x7fff != exit]
         words[exit] = 0
         units[tag] = dict(words=words, relocations=relocations, exit=exit, labels=labels, text=text)
     if (units['A']['words'], units['A']['relocations'], units['A']['exit']) != \
             (units['B']['words'], units['B']['relocations'], units['B']['exit']):
-        raise ValueError('Analog BD\'s engine differs between the cores beyond its exit')
+        raise ValueError(name + '\'s engine differs between the cores beyond its exit')
     unit = {k: units['A'][k] for k in ('words', 'relocations', 'exit')}
     for tag, cont in exits.items():
         for base in resident_dsp.ENGINE_PROOFS:
             fresh, _ = resident_dsp.assemble_authored(units[tag]['text'], base, work, assemble)
             if fresh != placed(unit, base, cont):
-                raise ValueError('Analog BD\'s placed engine differs from a fresh assembly at $%x on payload %s' % (base, tag))
+                raise ValueError('%s\'s placed engine differs from a fresh assembly at $%x on payload %s' % (name, base, tag))
     region = next(r for r in regions if r['space'] == 'x')
     if len(regions) != 1 or (tables, len(init)) != (int(region['start'], 16), int(region['words'], 16)):
-        raise ValueError('Analog BD\'s initial words are not exactly its region (dsp-sites.json)')
+        raise ValueError(name + '\'s initial words are not exactly its region (dsp-sites.json)')
     unit.update(init=init, address=tables, site=entry['index'],
                 sha256=hashlib.sha256(b''.join(w.to_bytes(3, 'big') for w in unit['words'])).hexdigest())
     return unit
 
 
-def analog_price():
-    """Analog BD's price per voice for its engine header (analog_bd_dsp_price.json): the voice's, with the fixed
+def analog_engine(sdk, work, assemble):
+    entry, _ = site(resident_dsp.ANALOG_BD)
+    return exit_engine('Analog BD', resident_dsp.ANALOG_BD, lambda cont: analog_text(sdk, cont), entry['label'], work, assemble)
+
+
+def engine_price(name):
+    """A DSP machine's price per voice for its engine header (<name>_dsp_price.json): the voice's, with the fixed
     per-core cost folded in (owner, 13 November 2026: it over-reserves at most three voices' share on a core and never
     under-charges), and the evidence's kind. Read here, not from machine-ports.json, so it is no controller source."""
-    price = json.loads((Path(__file__).with_name('analog_bd_dsp_price.json')).read_text())
+    price = json.loads((Path(__file__).with_name(name + '_dsp_price.json')).read_text())
     kind = price['kind'].removesuffix('-instructions')  # machine_ports.py's spelling: <kind>-instructions
     if kind not in abi9.ENGINE_KINDS:
-        raise ValueError('Analog BD\'s price must be executed or hardware evidence, not %r.' % price['kind'])
+        raise ValueError('%s\'s price must be executed or hardware evidence, not %r.' % (name, price['kind']))
     return price['perVoice'] + price['perCoreWhileEnabled'], kind
+
+
+def analog_price():
+    return engine_price('analog_bd')
 
 
 def analog_package(data, sdk, work, assemble):
@@ -192,4 +203,28 @@ def amiga_package(data, sdk, work, assemble):
                        [('x', abi9.BOTH_CORES, 0x3700, init)], cycles=768, kind='executed')
 
 
-PACKAGES = {'analog-bassdrum': analog_package, 'amiga': amiga_package}  # base-bound modules whose packages carry an engine
+def fm_x():
+    """FM Synth's initial X words: poly.s's sine table, its slopes for one fractional multiply, and cleared state."""
+    sine = [round(16384 * math.sin(i * math.tau / 256)) for i in range(257)]
+    return [w & 0xffffff for w in sine[:256] + [(b - a) << 7 for a, b in zip(sine, sine[1:])]] + [0] * 0x40
+
+
+def resting(data, addresses):
+    """`data` with these 4-byte data sites resting with the module (octatrack-module-packages.py resting_references). A
+    package row's "restingReferences" would come too late here: the flags are in the controller digest the base trusts."""
+    host = _load('octatrack_module_packages_host', HERE.parents[3] / 'scripts/octatrack-module-packages.py')
+    return host.resting_references(data, addresses)
+
+
+def fm_package(data, sdk, work, assemble):
+    """The paired FM Synth controller with its oscillators (modules/synth/dsp), which replace the track's source."""
+    data = resting(data, ['0x400d6434', '0x400d6458'])  # the STATIC renderer and FLEX start entries (TESTING.md)
+    text = (Path(sdk) / 'modules/synth/dsp/engine.asm').read_text()
+    cycles, kind = engine_price('fm')
+    unit = exit_engine('FM Synth', 32, lambda cont: (text.replace('@CONT@', '$%x' % cont), 0x7c00, fm_x()), 'fms_entry', work, assemble)
+    return abi9.engine(data, unit['words'], unit['relocations'], unit['site'], 3, unit['exit'],
+                       [('x', abi9.BOTH_CORES, unit['address'], unit['init'])], cycles=cycles, kind=kind)
+
+
+PACKAGES = {'analog-bassdrum': analog_package, 'amiga': amiga_package,
+            'synth': fm_package}  # base-bound modules whose packages carry an engine

@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.1.8-experimental",
+    "date": "2026-12-22",
+    "changes": [
+      "The FM oscillators now run on the audio DSP. Notes, chords and envelopes leave more CPU for the rest of the Part.",
+      "Sound, controls and saved Parts are unchanged.",
+      "If a Part has no DSP room left for another FM track, that track stays silent and the display says DSP FULL.",
+      "Requires base 0.8.11."
+    ]
+  },
+  {
     "version": "0.1.7-experimental",
     "date": "2026-12-19",
     "changes": [

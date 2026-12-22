@@ -537,6 +537,7 @@ static int store(unsigned which)
  * (sdk/tests/test_base_bound_set.py holds the list and the published packages together). The shelf of such a set is
  * dropped, since it may hold one of them. */
 static const uint32_t base_bound[] = {
+    0xe8c3e4fau, /* synth */
     0xd0711972u, /* amiga */
     0x95cff696u, /* sidechain-compressor */
     0xcaf158b5u, /* output-matrix */

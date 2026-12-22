@@ -109,12 +109,12 @@ def upgrade(data, requires=0, claims=(), entries=()):
 
 def _claims_end(data):
     """The offset where a package's DSP part begins: after its header, hooks, image, relocations, sites, copies and fills
-    (the loader's `p` before the claims)."""
+    (the loader's `p` before the claims). Bit 7 of a site's length says it rests (loader.h RUNTIME_SITE_RESTS)."""
     abi = struct.unpack_from('>H', data, 4)[0]
     image, _, count, hooks, sites = struct.unpack_from('>IIIII', data, 8)
     at = HEADERS[abi] + 4 * hooks + image + 4 * count
     for _ in range(sites):
-        n, r = (data[at + 4], data[at + 7]) if abi >= 7 else struct.unpack_from('>HH', data, at + 4)
+        n, r = (data[at + 4] & 0x7f, data[at + 7]) if abi >= 7 else struct.unpack_from('>HH', data, at + 4)
         at += 8 + (32 if abi >= 7 else n) + n + 2 * r
     copies = struct.unpack_from('>I', data, 68)[0] if abi >= 7 else 0
     fills = struct.unpack_from('>I', data, 72)[0] if abi >= 8 else 0

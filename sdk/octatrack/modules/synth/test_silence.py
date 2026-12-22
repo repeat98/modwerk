@@ -15,10 +15,12 @@ T = 1  # the FM track
 WATCH = [(REC, 16), (BUF, 0x400), (0x80001c80, 4), (0x80000110, 0x400), (0x80000810, 72 * 8)]  # what the DSP and stock see
 
 
-def build(defsym, source=Path(__file__).parent / "upstream/synth/poly.s"):
+def build(defsym, source=Path(__file__).parent / "upstream/synth/poly.s", beside=()):
     with tempfile.TemporaryDirectory() as work:
+        others = ["%d.o" % i for i in range(len(beside))]
         for command in (["as", "-mcpu=5475", *defsym, source, "-o", "p.o"],
-                        ["ld", "-Ttext", hex(CODE), "-e", "sy_render", "p.o", "-o", "p.elf"],
+                        *(["as", "-mcpu=5475", unit, "-o", out] for unit, out in zip(beside, others)),
+                        ["ld", "-Ttext", hex(CODE), "-e", "sy_render", "p.o", *others, "-o", "p.elf"],
                         ["objcopy", "-O", "binary", "p.elf", "p.bin"]):
             subprocess.run(["m68k-elf-" + command[0], *command[1:]], cwd=work, check=True)
         symbols = {f[2]: int(f[0], 16) for f in (row.split() for row in subprocess.check_output(

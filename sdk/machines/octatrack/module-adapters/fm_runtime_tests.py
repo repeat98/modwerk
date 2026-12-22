@@ -75,6 +75,9 @@ class LinkTests(unittest.TestCase):
                 subprocess.run(['m68k-elf-as', '-mcpu=54455', unit.source, '-o', obj],
                                check=True, capture_output=True)
                 objects.append(obj)
+            (work / 'imports.s').write_text(''.join('.globl %s\n.set %s,0x40a00000\n' % (n, n) for n in machine_ports.imports('synth')))
+            subprocess.run(['m68k-elf-as', '-mcpu=54455', work / 'imports.s', '-o', work / 'imports.o'], check=True)
+            objects.append(work / 'imports.o')  # the base's own functions, as build.py's octabam_machine binds them
             image, symbols, _, _ = build.link_units(objects, 'm68k-elf-', 0, work, anywhere=True)
             for row in entries:
                 if row['event'] in ('ev_fm_transport_stop', 'ev_midi_chromatic_on_gate', 'ev_midi_chromatic_off_gate'):

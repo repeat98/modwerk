@@ -55,7 +55,7 @@ describe('the base in each USB Audio layout', () => {
 
 describe('USB Audio in a module set', () => {
   const catalogue = createRuntimeCatalogue(manifest)
-  const empty = { moduleIds: [], removedStockFx: [] }, capable = { abi: 8, features: 0xffff, maxSites: 128, maxCopies: 128 }
+  const empty = { moduleIds: [], removedStockFx: [] }, capable = { abi: 10, features: 0xffff, maxSites: 128, maxCopies: 128 }
   const set = (layout?: UsbAudioLayout) => ({ name: 'Audio', moduleIds: [USB_AUDIO_MODULE], ...(layout ? { usbAudio: { layout } } : {}) })
 
   it('is selectable over USB because the base provides it', () => expect(USB_MODULE_IDS).toContain(USB_AUDIO_MODULE))

@@ -13024,7 +13024,7 @@
       "id": "synth",
       "key": "SYNTH MACHINE",
       "name": "FM Synth",
-      "version": "0.1.7-experimental",
+      "version": "0.1.8-experimental",
       "category": "machines",
       "source": {
         "repository": "https://github.com/sambanks/octabam",
@@ -13064,7 +13064,7 @@
         "label": "Two-operator FM",
         "family": "Synth machines",
         "summary": "Two-operator FM with a dedicated track machine, one to four voices, chords and glide.",
-        "overview": "FM SYNTH plays one to four paraphonic voices through the track's AMP and effects. Fast attacks soften on bass notes. STOP ends held notes, and silent tracks leave the FM render loop. Requires base 0.8.6 or later.",
+        "overview": "FM SYNTH plays one to four paraphonic voices through the track's AMP and effects. Over USB its oscillators run on the audio DSP, so chords ask less of the main processor. The sound and controls stay the same. Requires base 0.8.11.",
         "highlights": [
           "Dedicated machine chooser entry; no sample required.",
           "Pitch, ratio, index, fine tuning, feedback and index decay on SRC.",
@@ -13239,12 +13239,12 @@
           "source": "TESTING.md"
         },
         "processing": {
-          "label": "ColdFire synthesis",
+          "label": "ColdFire and DSP per track",
           "display": "Worst-case cycles unmeasured",
           "value": null,
           "unit": "cycles/block",
           "method": "unmeasured",
-          "conditions": "CF computes each FM sample and up to four voices per track. Parameter modulation, MIDI, mode changes and maximum eight-track loads have not been priced.",
+          "conditions": "Emulated instructions, not cycles. Of one sounding track's frame the ColdFire executes 673 instead of 1,035 at one voice and 1,331 instead of 3,538 at four. The DSP executes 1,093 and 3,885. Not timed on a unit.",
           "source": "TESTING.md"
         },
         "impact": {
@@ -13252,14 +13252,14 @@
           "cpu": {
             "level": "high",
             "basis": "source-estimate",
-            "rationale": "Per-sample two-operator FM and multiple voice/envelope/chord/glide paths execute on ColdFire.",
+            "rationale": "Voices, envelopes, chords and glide run on the ColdFire once a frame. It also renders the samples whenever the DSP engine is not available.",
             "source": "upstream/synth/poly.s"
           },
           "dsp": {
-            "level": "minimal",
+            "level": "high",
             "basis": "source-estimate",
-            "rationale": "No new DSP algorithm; generated audio passes through existing stock source, AMP and effect processing.",
-            "source": "manifest.py"
+            "rationale": "Two operators a voice for every sample replace the track's stock source. A track reserves 332 executed instructions a sample, its dearest frame.",
+            "source": "TESTING.md"
           },
           "memory": {
             "level": "high",
@@ -13280,7 +13280,7 @@
       },
       "tests": {
         "report": "TESTING.md",
-        "summary": "Build 843bae95 ran on the owner's Octatrack MKII in timed RAM trials on base 0.8.8 twin 0710d272. HOLD and REL at INF returned to idle after one STOP in mono and four voices. TESTING.md records the MAIN attack comparison, stale live SRC controls on first pick, USB stream muting and unqualified cases. No developer sign-off.",
+        "summary": "0.1.8 has not run on a unit. test_dsp.py compares its DSP output with the ColdFire renderer in two interpreters. The previous 0.1.7 build 843bae95 ran on the owner's Octatrack MKII in timed RAM trials on base 0.8.8 twin 0710d272. HOLD and REL at INF returned to idle after one STOP in mono and four voices. TESTING.md records the MAIN attack comparison, stale live SRC controls on first pick, USB stream muting and unqualified cases. No developer sign-off.",
         "hardwareStatus": "untested",
         "evidenceRevision": "73490ef77f36bf523bc28f2b385d62e331ec7c5c",
         "gates": [

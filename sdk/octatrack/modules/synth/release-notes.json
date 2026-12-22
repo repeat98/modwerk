@@ -1,14 +1,10 @@
 {
-  "version": "0.1.7-experimental",
-  "date": "2026-12-19",
+  "version": "0.1.8-experimental",
+  "date": "2026-12-22",
   "changes": [
-    "#2030: fm_frame routes an FM track to sy_render only while a voice of ours is on it or starts on it (FR_ON, the START bits); a silent FM track's renderer slot keeps stock's silent supplier, as before its first note. 0.1.5 and 0.1.6 routed every started FM track for good, and each frame shipped a silent source stream.",
-    "fm_source_dispatch (ev_fm_frame_source's take) gives an FM track with no voice of ours stock's silent supplier (0x400047f0): the track's last trig leaves the FLEX renderer bound in its next-renderer slot, which would render the dead voice every frame.",
-    "Finish mono and paraphonic FM/1 voices through VOICE_KILL once all tails are silent. Write both output channels explicitly on the last block and keep the legacy sample renderer intact.",
-    "LFO 3's depth stays muted on an FM track between its notes (FR_NAT), so CHRD does not act as an LFO depth there.",
-    "Share the interpolated FM loop, select the feedback path once per block and cache increments by the complete slewed pitch word. The default sound and control layout stay in place.",
-    "Round fast gain ramps and limit the attack speed on bass notes (#557). Keep phase and level across sounding mono retriggers.",
-    "Seed ATK 4, HOLD 32 and REL 64 on first selection in both Part copies and the live lane. HOLD counts from START. Normal note-offs follow REL, with 127 as long as 126.",
-    "Release gates on a transition out of play and on DSP all-off. Use a short fade for every REL value, permit live starts while stopped and restart cold after all-off. Requires base 0.8.6 or later."
+    "dsp/engine.asm replaces the stock source of an FM track (dsp-sites.json site 5, feature 32). Its record is signed $464d in words 0 and 2. The operator pair is the DSP study's.",
+    "dsp/send.c is called at sy_alive. It holds the half before a trig and publishes both halves under one write lease. A refused lease returns to poly.s's own renderer.",
+    "The last modulator samples live in DSP slots. A mono voice carried into a chord takes its slot with it.",
+    "The package is bound to its base (ABI 10): the base trusts the two lease calls and the engine travels in the package."
   ]
 }

@@ -166,8 +166,8 @@ describe('preparing a module set', () => {
   })
   it('preflights each package’s actual requirements and composes every published package on a capable base', async () => {
     const target = { name: 'All published', moduleIds: USB_MODULE_IDS }, fetched = vi.fn(load)
-    // RINGMOD SC is a published ABI 9 package (a key bus reader) and Analog BD's carries its engine for the base's hook
-    // site (ABI 10): a capable base reports ABI 10.
+    // RINGMOD SC is a published ABI 9 package (a key bus reader); Amiga's, Analog BD's and FM Synth's carry their engines for
+    // the base's hook site (ABI 10): a capable base reports ABI 10.
     const events = { abi: 10, features: 7 | 128 | 512 | RuntimeFeature.uiRoots | RuntimeFeature.judgedRests | RuntimeFeature.frameCosts, maxSites: 128, maxCopies: 128 } // Tuner asks for uiRoots (base 0.7.5); Tape Echo 0.1.9 for judged rests and frame costs (base 0.8)
     await expect(prepareModuleSet(target, empty, fetched)).rejects.toBeInstanceOf(BaseUpdateRequired)
     await expect(prepareModuleSet(target, empty, fetched, { ...events, features: 7 })).rejects.toBeInstanceOf(BaseUpdateRequired) // Repitch subscribes
@@ -193,7 +193,7 @@ describe('preparing a module set', () => {
       expect((entry.requires ?? 0) & PROGRAM_AREAS).toBe(PROGRAM_AREAS)
       expect(new DataView(file(entry.path).buffer).getUint16(76) & PROGRAM_AREAS).toBe(PROGRAM_AREAS)
     }
-    expect([...abi9].sort()).toEqual(['analog-bassdrum', 'ring-sc', ...programs.map(entry => entry.id)].sort())
+    expect([...abi9].sort()).toEqual(['amiga', 'analog-bassdrum', 'ring-sc', 'synth', ...programs.map(entry => entry.id)].sort())
     for (const id of abi9) await expect(prepareModuleSet({ name: id, moduleIds: [id] }, empty, fetched, { ...events, abi: 8 }, baseBinding.identity)).rejects.toBeInstanceOf(BaseUpdateRequired)
     const older = await compose(USB_MODULE_IDS.filter(id => !abi9.includes(id)), { ...events, abi: 8 })
     expect(older.map(change => change.module).sort()).toEqual([...manifest.packages.filter(entry => !abi9.includes(entry.id)).map(entry => entry.name), ...extraNames].sort())

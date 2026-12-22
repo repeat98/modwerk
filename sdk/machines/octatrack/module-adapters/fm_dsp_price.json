@@ -1,0 +1,20 @@
+{
+ "schema": "modwerk-source-dsp-price-v1",
+ "moduleId": "synth",
+ "version": "0.1.8-experimental",
+ "kind": "executed-instructions",
+ "units": "DSP instructions per sample",
+ "perVoice": 332,
+ "perVoiceBasis": "One FM track at worst: five oscillators (a mono voice over four fading voices) in a frame a trig splits, 5,261 instructions a 16-sample block, plus 9 for the chain's calls and 30 for FM Synth's test on the core's three other tracks; rounded up. sdk/octatrack/modules/synth/test_dsp.py measures and pins it.",
+ "perCoreWhileEnabled": 0,
+ "perCoreBasis": "inside perVoice",
+ "replaces": "the stock source stage of its own track",
+ "typical": {
+  "oneVoice": 69,
+  "fourVoices": 243
+ },
+ "limits": [
+  "The DSP56300 interpreter's executed instructions; not chip cycles, physical timing or hardware headroom."
+ ],
+ "hardware": false
+}
