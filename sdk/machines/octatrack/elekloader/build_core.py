@@ -307,18 +307,29 @@ ICON = ('.....#...#...#.....',
         '...#...........#...',
         '...#############...',
         '.....#...#...#.....')
-# Chip cycles per sample each core's eight FX slots may use (core 0, core 1): 90% of the 4,532-cycle frame less stock's
-# own work without effects, measured on the owner's MKII on 11 October 2026 (scripts/octatrack-measure.py: core 0 ~959,
-# it mixes; core 1 ~514; one pattern playing). The 90% ceiling is the owner's choice.
-DSP_ALLOWANCE = (3120, 3565)
-# Each stock effect's chip cycles a sample by effect id, the dearer core at its dearest of three settings, measured on the
-# same unit (docs/OCTATRACK_ELEKLOADER_MIGRATION.md's table; DELAY runs on the ColdFire; NONE and empty ids 0). A slot is
-# charged at least the dearest of these its bank's Parts name there (dsp.c; owner, 24 October 2026, beta finding 34).
-STOCK_CYCLES = {4: 285, 5: 80, 8: 0, 12: 193, 13: 342, 16: 242, 17: 147, 18: 295, 19: 128, 20: 249, 21: 299, 22: 257,
-                24: 102, 28: 311}  # FILTER SPATIALIZER DELAY EQUALIZER DJ-EQ PHASER FLANGER CHORUS COMB PLATE SPRING DARK COMP LO-FI
-# The dearest of them, DJ EQUALIZER (its 331 executed instructions in the emulator, stock_dsp_worst.py, run at about one a
-# cycle): what a machine's voice or engine still books each slot at, since a bank change may bring any stock effect.
+# The DSP ledger's figures (dsp-costs.json: read with the load meter on the owner's MKII, 22 December 2026).
+DSP_COSTS = json.loads((HERE.parent / 'dsp-costs.json').read_text())
+# Chip cycles per sample each core's voices and eight FX slots may use (core 0 tracks 5-8, core 1 tracks 1-4): the
+# ceiling's share of a frame less stock's own work without effects.
+def dsp_allowance(percent):
+    return tuple(int(round(DSP_COSTS['frame'] * percent / 100 - DSP_COSTS['ownWork'][k], 3)) for k in ('tracks5to8', 'tracks1to4'))
+DSP_CEILING = DSP_COSTS['ceiling']  # the one ceiling, percent of a frame; --dsp-ceiling 95 builds the twin that proves more
+# What a saved project may still load at: sets the looser ledger before 0.8.11 let in play on instead of losing an effect.
+DSP_LOADED_CEILING = DSP_COSTS['loadedCeiling']
+# Each stock effect's chip cycles a sample by effect id, at its dearest knobs (DELAY runs on the ColdFire; NONE and empty
+# ids 0). A slot is charged at least the dearest of these its bank's Parts name there (dsp.c; owner, 24 October 2026, beta
+# finding 34).
+STOCK_CYCLES = {8: 0, **{row['id']: row['cycles'] for row in DSP_COSTS['stock']}}
+# The dearest of them, DJ EQUALIZER: dsp.c checks at compile time that eight of it fit either core.
 DSP_RESERVE = max(STOCK_CYCLES.values())
+def dsp_costs_c(costs=DSP_COSTS):
+    """identity.c's table of the released packages' measured cycles: a package is found by its sha256's first 6 bytes."""
+    rows = costs['packages']
+    if len({row['sha256'][:12] for row in rows}) != len(rows) or any(not 0 < row['cycles'] < 65536 for row in rows):
+        raise ValueError('dsp-costs.json: two packages share their first six sha256 bytes, or a price is outside 1-65535.')
+    return ('struct dsp_cost { uint8_t package[6]; uint16_t cycles; };\nconst struct dsp_cost modwerk_dsp_costs[] = {%s};\n'
+            'const uint32_t modwerk_dsp_cost_count = %d;\n' % (', '.join('{{%s}, %d}' % (
+                ','.join('0x' + row['sha256'][i:i + 2] for i in range(0, 12, 2)), row['cycles']) for row in rows), len(rows)))
 # Effect ids the base handles, FX1 and FX2 alike (fxids.h MODWERK_FX_IDS; docs/OCTATRACK_MORE_EFFECT_IDS.md), set in
 # fx-ids.json alone: the runtime builder reads it too. 32 only to bisect.
 FX_IDS = BASE_FX_IDS = json.loads((HERE / 'fx-ids.json').read_text())['ids']  # main() may set FX_IDS to 32
@@ -590,20 +601,21 @@ DSP_EDITS = {
     # 2026): a Part switch or a RELOAD then needs no room it was not given, and a stock pick dearer than that is admitted.
     'allocator.c': (('#include "allocator.h"\n', '#include "allocator.h"\nuint32_t modwerk_dsp_source_charge(unsigned);\n'
                      '/* dsp.c\'s; harnesses without it charge each slot its own effect */\n'
-                     '__attribute__((weak)) unsigned modwerk_dsp_slot_floors(const uint8_t ids[16],uint32_t least[16])\n'
-                     '{ (void)ids; for(unsigned i=0;i<16;++i) least[i]=0; return 0; }\n'
+                     '__attribute__((weak)) unsigned modwerk_dsp_slot_floors(const uint8_t ids[16],uint32_t least[16],uint32_t rooms[2])\n'
+                     '{ (void)ids; (void)rooms; for(unsigned i=0;i<16;++i) least[i]=0; return 0; }\n'
                      '/* resident_engines.c\'s: `capacity` less the top words that engines of installed controllers will claim and\n'
                      ' * have not yet (#2189); harnesses and bases without them keep the whole capacity */\n'
                      '__attribute__((weak)) unsigned modwerk_dsp_soft_ceiling(unsigned c,unsigned capacity) { (void)c; return capacity; }\n'
                      'static unsigned soft_off; /* place() takes the whole capacity at once: the soft ceiling made the core not fit */\n'),
                     ('    if(!token || token==a->token) return DL_ALLOC_STALE;\n',
                      '    if(!token || token==a->token) return DL_ALLOC_STALE;\n'
-                     '    uint32_t least[16]; unsigned crowded=modwerk_dsp_slot_floors(ids,least); /* 1 + a core a raised floor overfills */\n'
+                     '    uint32_t least[16],rooms[2]={a->allowance[0],a->allowance[1]}; /* what each core may book: dsp.c\'s room() */\n'
+                     '    unsigned crowded=modwerk_dsp_slot_floors(ids,least,rooms); /* 1 + a core a raised floor overfills */\n'
                      '    steady[0]=modwerk_dsp_source_charge(0); steady[1]=modwerk_dsp_source_charge(1); /* after the voices made way */\n'
-                     '    if(steady[0]>a->allowance[0] || steady[1]>a->allowance[1]) return DL_ALLOC_CYCLES;\n'),
+                     '    if(steady[0]>rooms[0] || steady[1]>rooms[1]) return DL_ALLOC_CYCLES;\n'),
                     ('        if(pkg->cycles>a->allowance[c]-steady[c]) return DL_ALLOC_CYCLES;\n        steady[c]+=pkg->cycles;\n    }\n',
                      '        uint32_t cost=pkg->cycles>least[i] ? pkg->cycles : least[i];\n'
-                     '        if(cost>a->allowance[c]-steady[c]) return DL_ALLOC_CYCLES;\n        steady[c]+=cost;\n    }\n'
+                     '        if(cost>rooms[c]-steady[c]) return DL_ALLOC_CYCLES;\n        steady[c]+=cost;\n    }\n'
                      '    if(crowded) return DL_ALLOC_CYCLES;\n'),
                     ('    uint32_t steady[2]={0,0},overlap[2]={0,0};',
                      '    uint32_t steady[2]={0,0};'),
@@ -1744,6 +1756,8 @@ def main():
                         help='symbols.json of the empty-row build the rows were encoded against; refused if any symbol moved.')
     parser.add_argument('--dsp-loader', action='store_true',
                         help='Load every DSP effect, stock and module, on demand (needs ELEKLOADER_DSP_ASM, Node 24).')
+    parser.add_argument('--dsp-ceiling', type=int, choices=range(DSP_CEILING, DSP_LOADED_CEILING + 1), default=DSP_CEILING, metavar='PERCENT',
+                        help='the DSP share a pick may fill, percent of a frame (default %d; 95: a development twin to prove on the unit)' % DSP_CEILING)
     parser.add_argument('--dsp-burn', type=int, default=0,
                         help='with --dsp-loader, calibration only: core 0\'s receiver spends this many more cycles (2-4094, even) every frame; negative, core 1\'s.')
     parser.add_argument('--dsp-burn-window', type=lambda s: int(s, 0), default=0,
@@ -2240,7 +2254,8 @@ def main():
         configuration['usb']['uiRoots'] = 'mwur-1'
     if args.dsp_loader:
         configuration.update(dsp=dict(loader='dsp-dynload-3', stock='on-demand', rows='runtime',
-                                      allowance=DSP_ALLOWANCE, reserve=DSP_RESERVE, probe=args.dsp_probe, burn=args.dsp_burn, **({'burnWindow': args.dsp_burn_window} if args.dsp_burn_window else {}), hook=args.dsp_hook, arena=[dsp_layout[t]['tableWords'] - loader_dsp.SAVED for t in 'AB']))
+                                      allowance=dsp_allowance(args.dsp_ceiling), loaded=dsp_allowance(DSP_LOADED_CEILING), reserve=DSP_RESERVE,
+                                      costs=sha(json.dumps(DSP_COSTS['packages'], sort_keys=True).encode()), probe=args.dsp_probe, burn=args.dsp_burn, **({'burnWindow': args.dsp_burn_window} if args.dsp_burn_window else {}), hook=args.dsp_hook, arena=[dsp_layout[t]['tableWords'] - loader_dsp.SAVED for t in 'AB']))
     if usb_functions:
         configuration['usb'].update(interfaces=['msc', 'modwerk-vendor', 'midi-control', 'midi-streaming'] +
             (['audio-control', 'audio-streaming'] if args.usb_audio else []),
@@ -2321,6 +2336,7 @@ def main():
                             ',\n'.join('    {' + ', '.join('(const void *)%#xu' % int.from_bytes(stock_rows[24 * r + 4 * f:][:4], 'big')
                                                           for f in range(5)) + ', %#xu}' % int.from_bytes(stock_rows[24 * r + 20:][:4], 'big')
                                          for r in range(4))))
+        definitions += dsp_costs_c()
         definitions += 'const uint16_t modwerk_dsp_arena[2] = {%d, %d};\n' % tuple(
             dsp_layout[t]['tableWords'] - loader_dsp.SAVED for t in ('A', 'B'))
     (source/'identity.c').write_text(definitions)
@@ -2366,8 +2382,10 @@ modwerk_retained_end:
                         '-Wall', '-Wextra', '-Werror', '-DMODWERK_RUNTIME_METADATA_EXTERNAL', '-DMODWERK_RUNTIME_VOLATILE_JOURNAL', '-DMODWERK_FX_IDS=%du' % FX_IDS] + (['-DMODWERK_DSP_XWATCH'] if args.dsp_probe == 'X' else []) + [
                         '-DRUNTIME_MODULES=%du' % RUNTIME_MODULES, '-DRUNTIME_POOL_BYTES=%du' % RUNTIME_POOL_BYTES,
                         '-DRUNTIME_IMAGE_BYTES=%du' % RUNTIME_IMAGE_BYTES, '-DRUNTIME_MODULE_BYTES=%du' % RUNTIME_MODULE_BYTES] + (['-DMODWERK_DEV'] if args.dev else []) + (
-        ['-DMODWERK_DSP_LOADER', '-DMODWERK_DSP_ALLOWANCE0=%d' % DSP_ALLOWANCE[0], '-DMODWERK_DSP_ALLOWANCE1=%d' % DSP_ALLOWANCE[1],
-         '-DMODWERK_DSP_RESERVE=%d' % DSP_RESERVE] +
+        ['-DMODWERK_DSP_LOADER', '-DMODWERK_DSP_RESERVE=%d' % DSP_RESERVE] +
+        ['-DMODWERK_DSP_%s%d=%d' % (key, n, cycles) for key, percent in (('ALLOWANCE', args.dsp_ceiling), ('LOADED', DSP_LOADED_CEILING))
+         for n, cycles in enumerate(dsp_allowance(percent))] +
+        ['-DMODWERK_DSP_OWN%d=%d' % (n, round(DSP_COSTS['ownWork'][k])) for n, k in enumerate(('tracks5to8', 'tracks1to4'))] +
         ['-DMODWERK_DSP_%s%d=%d' % (key, n, dsp_layout[t][field]) for n, t in enumerate('AB')
          for key, field in (('TABLE', 'table'), ('WORDS', 'tableWords'), ('MISS', 'miss'), ('METER', 'meter'))] if args.dsp_loader else [])
     if args.measure_voices:  # dsp.c: voices admitted uncharged

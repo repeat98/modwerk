@@ -136,6 +136,7 @@ int dl_publication_idle(void) { return idle; }
 static uint32_t slot_cycles[16]; /* manager.c: no slot holds anything dearer than the stock reserve */
 volatile uint32_t dl_residency_words[2]; /* manager.c: each core's resident code words */
 uint32_t dl_slot_cycles(unsigned i) { return slot_cycles[i]; }
+static unsigned slot_floors(const uint8_t ids[16], uint32_t least[16]) { uint32_t rooms[2]; return modwerk_dsp_slot_floors(ids, least, rooms); }
 /* The source stage: per-voice and per-engine prices before the FX slots, any module, fail closed. */
 static void sources(void)
 {
@@ -190,18 +191,108 @@ static void sources(void)
     uint8_t ids[16]; uint32_t least[16];
     memcpy(ids, loaded + 0x8ed80, 16);
     for (unsigned i = 0; i < 16u; ++i) modwerk_test_live_fx[i] = ids[i];
-    CHECK(!modwerk_dsp_slot_floors(ids, least) && least[4] == 342 && least[12] == 342); /* the bank is never refused */
+    CHECK(!slot_floors(ids, least) && least[4] == 342 && least[12] == 342); /* the bank is never refused */
     CHECK(modwerk_dsp_source_charge(0) == 3u * 720u + 6u && !source_owner[7] && source_owner[6] == a);
     CHECK(modwerk_dsp_source_charge(1) == 400);
     CHECK(modwerk_dsp_source_claim(7, a, 411, 3, RUNTIME_EXECUTED) == RUNTIME_CYCLES); /* T8 asks again: no room */
     /* A pick the bank does not name never takes a voice's room: DJ EQ on T6 FX1 is refused, the voices stay. */
     ids[5] = 13;
-    CHECK(modwerk_dsp_slot_floors(ids, least) == 1u && modwerk_dsp_source_charge(0) == 3u * 720u + 6u);
+    CHECK(slot_floors(ids, least) == 1u && modwerk_dsp_source_charge(0) == 3u * 720u + 6u);
     modwerk_dsp_source_engine_off(a), modwerk_dsp_source_engine_off(b);
     loaded[0x8ed80 + 4] = loaded[0x8ed80 + 12] = 0;
     modwerk_test_bank = had_bank, dl_catalog[13].cycles = dj, memcpy(modwerk_test_live_fx, live, 16);
 }
 
+#ifdef MODWERK_TEST_PRICES
+/* The build's own figures (test_recipe.py: build_core.py's allowances and dsp-costs.json's table and stock prices). */
+#include "part_dsp.h"
+extern const uint32_t test_stock[32];
+extern const struct { uint8_t sha[32]; uint32_t cycles; } test_released[3]; /* E-Verb 0.1.2, Mini Verb 0.3.1, FUZZBOX 0.2.0 */
+static uint8_t project[0x9504a + 4 * 6322];
+static uint8_t *part_of(unsigned p) { return project + 0x8ed80 + p * 6322u; }
+/* The allocator's judgement (build_core.py's edits): the target at least at its floors beside the voices, in each core's room. */
+static int admits(const uint8_t *ids)
+{
+    uint32_t least[16], rooms[2];
+    unsigned crowded = modwerk_dsp_slot_floors(ids, least, rooms);
+    for (unsigned c = 0; c < 2u; ++c) if (set_booking(ids, least, c) + modwerk_dsp_source_charge(c) > rooms[c]) return 0;
+    return !crowded;
+}
+static void run(const uint8_t *ids) { for (unsigned i = 0; i < 16u; ++i) modwerk_test_live_fx[i] = ids[i]; memcpy(part_of(0), ids, 16); }
+static void prices(void)
+{
+    enum { FILTER = 4, DJEQ = 13, DARK = 22, FUZZ = 26 };
+    static const uint32_t words[3] = {1, 2, 3};
+    struct runtime_dsp none = {0}, d = {.words=words,.count=3,.init=1,.proc=2,.cycles=382,.id=26,.slots=2,.kind=RUNTIME_EXECUTED,.module=70,.name="E-Verb"};
+    /* A released package is charged what it was read at; a byte off, its own declaration. */
+    memcpy(d.package_sha256, test_released[0].sha, 32);
+    CHECK(chip_cycles(&d) == test_released[0].cycles && chip_cycles(&d) == 652 && is_measured(&d));
+    d.package_sha256[5] ^= 1u; CHECK(chip_cycles(&d) == (382 * 7 + 3) / 4 && !is_measured(&d));
+    memcpy(d.package_sha256, test_released[1].sha, 32), d.cycles = 380, d.kind = RUNTIME_HARDWARE;
+    CHECK(chip_cycles(&d) == 367);
+    d.package_sha256[0] ^= 1u; CHECK(chip_cycles(&d) == 380 && is_measured(&d));
+    /* The install gate: alone on the smaller core, nothing more. */
+    d.cycles = MODWERK_DSP_ALLOWANCE; CHECK(modwerk_machine_dsp_admit(&none, &d) == RUNTIME_OK);
+    d.cycles = MODWERK_DSP_ALLOWANCE + 1; CHECK(modwerk_machine_dsp_admit(&none, &d) == RUNTIME_CYCLES);
+    /* FUZZBOX published as the loader does it: the catalog, and the page, carry the measured price. */
+    memcpy(d.package_sha256, test_released[2].sha, 32), d.cycles = 301, d.kind = RUNTIME_EXECUTED, d.id = FUZZ;
+    modwerk_machine_dsp_switch(&none, &d);
+    CHECK(dl_catalog[FUZZ].cycles == 543 && owner_cycles[FUZZ] == 543 && owner_measured[FUZZ]);
+    for (unsigned k = 0; k < 32u; ++k) if (!owner[k]) dl_catalog[k].cycles = test_stock[k];
+    modwerk_test_bank = project;
+    uint8_t ids[16];
+    /* Eight of the dearest stock effect on both cores, picked one by one into an empty project. */
+    memset(ids, 0, 16), run(ids);
+    for (unsigned i = 0; i < 16u; ++i) { ids[i] = DJEQ; CHECK(admits(ids)); run(ids); }
+    memset(ids, 0, 16), run(ids);
+    /* FILTER on every FX1, FUZZBOX on FX2 while a pick fits: three a core at 90 %, and the box shows the refused figure. */
+    memset(ids, FILTER, 8), run(ids);
+    for (unsigned c = 0; c < 2u; ++c) {
+        unsigned first = c ? 8u : 12u, n = 0;
+        while (n < 4u) { ids[first + n] = FUZZ; if (!admits(ids)) break; run(ids), ++n; }
+        CHECK(n == (pick_room[c] - 4u * test_stock[FILTER]) / 543u);
+        if (n < 4u) {
+            uint32_t now = slot_booking(c);
+            CHECK(now + modwerk_dsp_judged_add(c) == 4u * test_stock[FILTER] + (n + 1u) * 543u && now + modwerk_dsp_judged_add(c) > pick_room[c]);
+            CHECK(modwerk_dsp_effect_adds(first + n, FUZZ) == modwerk_dsp_judged_add(c)); /* CPU FULL's DSP row: the same */
+            ids[first + n] = 0;
+        }
+    }
+    /* The same Part saved with four on T1-T4 (95.0 % of the chip, let in before 0.8.11): loads, stays and can be made
+     * lighter; a dearer pick is refused. Four on T5-T8 (98.1 %) no longer load: refused with the box, never silent. */
+    memset(ids, 0, 16), memset(ids, FILTER, 4), memset(ids + 8, FUZZ, 4);
+    memcpy(part_of(1), ids, 16);
+    CHECK(set_booking(ids, (uint32_t[16]){0}, 1) == 3596u && admits(ids)); /* the switch to Part 2 */
+    memcpy(part_of(0), ids, 16), memcpy((void *)modwerk_test_live_fx, ids, 16);
+    CHECK(admits(ids));
+    ids[8] = DARK; CHECK(admits(ids));
+    ids[8] = DJEQ; CHECK(admits(ids)); /* still lighter than FUZZBOX */
+    ids[8] = FUZZ, ids[0] = DJEQ; CHECK(!admits(ids));
+    memset(ids, 0, 16), memset(ids + 4, FILTER, 4), memset(ids + 12, FUZZ, 4);
+    memcpy(part_of(2), ids, 16);
+    CHECK(!admits(ids) && judged[0] > MODWERK_DSP_LOADED0);
+    memset(part_of(1), 0, 16), memset(part_of(2), 0, 16);
+    /* Machine voices: a load keeps what the Part names up to the loaded room, a pick stops at the allowance. Three Analog
+     * BD (725) beside four FILTERs on T1-T4: 95.1 %. */
+    memset(ids, 0, 16), memset(ids, FILTER, 4), run(ids);
+    CHECK(modwerk_dsp_voice_adds(0, 0xab, 411, 3, RUNTIME_EXECUTED) == 726);
+    CHECK(modwerk_dsp_source_claim(0, 0xab, 414, 0, RUNTIME_EXECUTED) == RUNTIME_OK && modwerk_dsp_source_claim(1, 0xab, 414, 0, RUNTIME_EXECUTED) == RUNTIME_OK);
+    CHECK(modwerk_dsp_source_claim(2, 0xab, 414, 0, RUNTIME_EXECUTED) == RUNTIME_CYCLES);
+    { unsigned core; uint32_t add; modwerk_dsp_source_refusal(&core, &add); CHECK(core == 1 && add == 725); }
+    CHECK(modwerk_dsp_source_keep(2, 0xab, 414, 0, RUNTIME_EXECUTED) == RUNTIME_OK);
+    CHECK(modwerk_dsp_source_claim(2, 0xcd, 400, 0, RUNTIME_EXECUTED) == RUNTIME_OK); /* a lighter machine in its place */
+    CHECK(modwerk_dsp_source_keep(3, 0xab, 414, 0, RUNTIME_EXECUTED) == RUNTIME_CYCLES);
+    modwerk_dsp_source_engine_off(0xab), modwerk_dsp_source_engine_off(0xcd);
+    /* A pasted Part is a pick. */
+    struct mw_candidate_voice v[8]; memset(v, 0, sizeof v);
+    memset(ids, 0, 16), run(ids);
+    memset(ids, FILTER, 4), memset(ids + 8, FUZZ, 4);
+    if (4u * test_stock[FILTER] + 4u * 543u > MODWERK_DSP_ALLOWANCE1) CHECK(!strcmp(mw_part_dsp(ids, v), "DSP T1-4 FULL"));
+    ids[8] = 0; CHECK(!mw_part_dsp(ids, v));
+    printf("DSP prices: the build's figures at %u/%u cycles a pick, %u/%u loaded passed.\n", MODWERK_DSP_ALLOWANCE1, MODWERK_DSP_ALLOWANCE0,
+           MODWERK_DSP_LOADED1, MODWERK_DSP_LOADED0);
+}
+#endif
 /* All handles held: FULL; past 32 ids the fixture's third handle, 40, is still free and goes to the newcomer. */
 static int full_or_40(const struct runtime_dsp *none, struct runtime_dsp t) /* a copy: admission writes the id it gives */
 {
@@ -231,6 +322,10 @@ int modwerk_modset_is_off(uint32_t module) { return module && module == dsp_off_
 static int popup(unsigned track, char *text) { return modwerk_dsp_missing_tick(rebind_tick(), track, text); }
 int main(void)
 {
+#ifdef MODWERK_TEST_PRICES
+    prices();
+    return failures != 0;
+#endif
     for (unsigned k = 32; k < MODWERK_FX_IDS; ++k) dl_catalog[k] = (struct dl_package)STOCK; /* identity.c's stubs */
     static const uint32_t words[3] = {1, 2, 3};
     static const uint16_t relocations[1] = {0};
@@ -292,11 +387,12 @@ int main(void)
     fx.slots = 2; CHECK(modwerk_machine_dsp_admit(&none, &fx) == RUNTIME_OK);                          /* FX2's 16K block */
     fx.buffer = 16385; CHECK(modwerk_machine_dsp_admit(&none, &fx) == RUNTIME_MEMORY);
     fx.slots = 1; fx.buffer = 0; fx.kind = 0; CHECK(modwerk_machine_dsp_admit(&none, &fx) == RUNTIME_CYCLES);
-    /* Chip cycles, against the smaller core (core 0 here): an instance fits beside seven dearest stock slots. */
-    fx.kind = RUNTIME_HARDWARE; fx.cycles = MODWERK_DSP_ALLOWANCE0 - 7 * MODWERK_DSP_RESERVE + 1; CHECK(modwerk_machine_dsp_admit(&none, &fx) == RUNTIME_CYCLES);
-    fx.cycles = MODWERK_DSP_ALLOWANCE0 - 7 * MODWERK_DSP_RESERVE; CHECK(modwerk_machine_dsp_admit(&none, &fx) == RUNTIME_OK);
+    /* Chip cycles, against the smaller core (core 0 here): an instance fits it alone (before 0.8.11: beside seven of the
+     * dearest stock slots, which kept one dearer than that off the unit for good). */
+    fx.kind = RUNTIME_HARDWARE; fx.cycles = MODWERK_DSP_ALLOWANCE0 + 1; CHECK(modwerk_machine_dsp_admit(&none, &fx) == RUNTIME_CYCLES);
+    fx.cycles = MODWERK_DSP_ALLOWANCE0; CHECK(modwerk_machine_dsp_admit(&none, &fx) == RUNTIME_OK);
     /* An emulator figure is charged at 7/4: the largest that still fits, and one more. */
-    fx.kind = RUNTIME_MODELED; fx.cycles = (4 * (MODWERK_DSP_ALLOWANCE0 - 7 * MODWERK_DSP_RESERVE) - 3) / 7; CHECK(modwerk_machine_dsp_admit(&none, &fx) == RUNTIME_OK);
+    fx.kind = RUNTIME_MODELED; fx.cycles = (4 * MODWERK_DSP_ALLOWANCE0 - 3) / 7; CHECK(modwerk_machine_dsp_admit(&none, &fx) == RUNTIME_OK);
     fx.cycles += 1; CHECK(modwerk_machine_dsp_admit(&none, &fx) == RUNTIME_CYCLES);
     fx.kind = RUNTIME_MODELED; fx.cycles = 244;
     /* Published: the manager's catalog names the code for both cores. */
@@ -410,11 +506,11 @@ int main(void)
         for (unsigned i = 0; i < 16u; ++i) ids[i] = 255u;
         dl_catalog[13].cycles = 342;                    /* DJ EQ, as identity.c charges it */
         bank[0x9504a + 3 * 6322 + 12] = 13;             /* Part 4's saved copy, FX2 on T5 */
-        modwerk_dsp_slot_floors(ids, least);
+        slot_floors(ids, least);
         CHECK(least[5] == 299 && least[12] == 342 && !least[0] && !least[9] && !least[1]);
         ids[0] = 13;                                    /* DJ EQ asked for on T1 FX1 */
         modwerk_test_live_fx[1] = 21;                   /* SPRING REV running on T2 FX1 */
-        modwerk_dsp_slot_floors(ids, least);
+        slot_floors(ids, least);
         CHECK(least[0] == 342 && least[1] == 299);
         bank[0x9504a + 3 * 6322 + 12] = 0, modwerk_test_live_fx[1] = 4, dl_catalog[13].cycles = 0;
         /* A stock pick dearer than the bank uses there, while another Part's modules fill that core, is refused: the
@@ -428,15 +524,15 @@ int main(void)
         owner[26] = 0x70, dl_catalog[26].cycles = 726, dl_catalog[4].cycles = 285, dl_catalog[5].cycles = 80;
         memcpy(bank + 0x8ed80, one, 16), memcpy(bank + 0x8ed80 + 6322, two, 16), memcpy(modwerk_test_live_fx, two, 16);
         memcpy(ids, two, 16);
-        CHECK(!modwerk_dsp_slot_floors(ids, least));                  /* what runs */
+        CHECK(!slot_floors(ids, least));                  /* what runs */
         memcpy(ids, one, 16);
-        CHECK(!modwerk_dsp_slot_floors(ids, least));                  /* the switch to Part 1 */
+        CHECK(!slot_floors(ids, least));                  /* the switch to Part 1 */
         memcpy(ids, two, 16), ids[11] = 21;                           /* SPRING REV on T4 FX2: 3,318 + 299 */
-        CHECK(modwerk_dsp_slot_floors(ids, least) == 2u && least[11] == 299);
+        CHECK(slot_floors(ids, least) == 2u && least[11] == 299);
         ids[11] = 5;                                                  /* SPATIALIZER, 80: fits */
-        CHECK(!modwerk_dsp_slot_floors(ids, least));
+        CHECK(!slot_floors(ids, least));
         memcpy(ids, two, 16), ids[15] = 21;                           /* on core 0, which has room */
-        CHECK(!modwerk_dsp_slot_floors(ids, least));
+        CHECK(!slot_floors(ids, least));
         CHECK(modwerk_dsp_booked(1) == 3318u * 1000u / 3565u);       /* the STATUS row: the bank's dearest set */
         memcpy(modwerk_test_live_fx, live, 16), memcpy(bank + 0x8ed80, part1, 16), memcpy(bank + 0x8ed80 + 6322, part2, 16);
         owner[26] = own26, dl_catalog[26] = cat26, dl_catalog[4] = cat4, dl_catalog[5] = cat5;

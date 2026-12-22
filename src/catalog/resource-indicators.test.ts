@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { MODULE_DOCUMENTS } from './documents'
 import { parseModuleDocument, parseModuleResourceImpact } from './module-contract'
-import { moduleResourceIndicators } from './resource-indicators'
+import { dspCharge, moduleResourceIndicators } from './resource-indicators'
 import { measuredFrameCost, measuredInUseCpu, readDspLoad, readTrackedMemory } from './octatrack-resource-measurements'
 import { parseRetainedResourceImpacts, requireModuleResourceImpact } from './resource-impact'
 import { resourceImpactFixture } from './test-fixtures/resource-impact'
@@ -15,6 +15,7 @@ import retained from '../../sdk/module-resource-estimates.json'
 import waivers from '../../sdk/approvals/module-release-waivers.json'
 import sdkCatalog from '../../sdk/catalog.json'
 import packageManifest from '../engine/assets/octatrack-module-packages.json'
+import dspCosts from '../../sdk/machines/octatrack/dsp-costs.json'
 
 // Every owner-approved update in sdk/approvals/, so a new approval needs no edit here.
 const ownerApproved = new Set(Object.values(import.meta.glob<{ kind: string, id: string }>('../../sdk/approvals/*-build-approval.json', { eager: true, import: 'default' }))
@@ -92,8 +93,11 @@ describe('module resource gauges', () => {
     const outputMatrix = MODULE_DOCUMENTS.find(document => document.id === 'output-matrix')!
     const bbd = MODULE_DOCUMENTS.find(document => document.id === 'bbd')!
     const chorus = MODULE_DOCUMENTS.find(document => document.id === 'airwindows-chorus')!
-    const lofiPrice = packageManifest.packages.find(entry => entry.id === lofi.id)!.cycles
-    const bbdPrice = packageManifest.packages.find(entry => entry.id === bbd.id)!.cycles
+    // What the base charges (dsp-costs.json): measured, whatever the package declares.
+    const price = (id: string) => dspCosts.packages.find(entry => entry.id === id)!.cycles
+    const lofiPrice = price(lofi.id), bbdPrice = price(bbd.id)
+    expect(dspCharge({ cycles: 400, cyclesKind: 'executed', sha256: 'another build' })).toBe(700)
+    expect(dspCharge({ cycles: 400, cyclesKind: 'hardware', sha256: 'another build' })).toBe(400)
     const hookPrice = outputMatrix.tests.qualification!.cycles.find(cycle => cycle.processor === 'dsp')!
     const memory = lofi.tests.qualification!.memory
     const [, lofiDsp, lofiMemory] = moduleResourceIndicators(lofi)
@@ -111,7 +115,7 @@ describe('module resource gauges', () => {
     expect(moduleResourceIndicators(outputMatrix)[0].benchmark?.value).toBe('13.1% of a frame added with ALL routes in MATRIX mode')
     expect(moduleResourceIndicators(bbd)[1]).toMatchObject({
       value: '+10.8 pp', status: 'Measured · T1–4',
-      benchmark: { value: bbdPrice + ' instructions per sample per instance', basis: 'instr./sample · Emulator' },
+      benchmark: { value: bbdPrice + ' cycles per sample per instance', basis: 'cycles/sample · Hardware-based' },
     })
     expect(moduleResourceIndicators(chorus)[1]).toMatchObject({ value: '+10.8 pp', status: 'Measured · T1–4', source: 'sdk/octatrack/modules/airwindows-chorus/TESTING.md' })
     const future = { ...rated(), id: lofi.id, version: '99.0.0' }

@@ -3,6 +3,7 @@ import type { OctatrackLink } from '../engine/elekloader/octatrack-link'
 import type { LoadReading } from '../engine/elekloader/upload-wire'
 import { droppedText, useOctatrackLoad } from '../hooks/useOctatrackLoad'
 import { loadPath, percent } from '../config/octatrack-load'
+import dspCosts from '../../sdk/machines/octatrack/dsp-costs.json'
 import './octatrack-load.css'
 
 /** One meter cell, tenths of a percent; `note` replaces the peak line. */
@@ -10,7 +11,7 @@ export function Meter({ area, title, value, peak, note }: { area: string; title:
   return <div className={'load-meter hub-cell ' + area}><span>{title}</span><strong>{percent(value)}</strong>{value == null ? <div className="load-meter-unavailable" aria-hidden="true" /> : <meter min={0} max={1000} value={value} aria-label={`${title} load`} aria-valuetext={percent(value)} />}<small>{note ?? (peak != null ? `Recent device peak ${percent(peak)}` : ' ')}</small></div>
 }
 const SERIES: { key: keyof Pick<LoadReading, 'cpu' | 'tracks1to4' | 'tracks5to8'>; title: string; className: string }[] = [
-  { key: 'cpu', title: 'CPU average', className: 'load-cpu' }, { key: 'tracks1to4', title: 'DSP tracks 1–4', className: 'load-core1' }, { key: 'tracks5to8', title: 'DSP tracks 5–8', className: 'load-core0' },
+  { key: 'cpu', title: 'CPU average', className: 'load-cpu' }, { key: 'tracks1to4', title: 'DSP T1–T4', className: 'load-core1' }, { key: 'tracks5to8', title: 'DSP T5–T8', className: 'load-core0' },
 ]
 
 /** The Status panel's load: three meter cells (the hardware meter windows now) and a cell with the last five minutes,
@@ -22,11 +23,11 @@ export function OctatrackLoad({ link, active }: { link: OctatrackLink | null; ac
   const off = !link?.getState().identity?.canSubmit || unsupported
   return <>
     <Meter area="hub-cell-cpu" title="CPU average · working now" value={latest?.cpu} />
-    <Meter area="hub-cell-dsp1" title="DSP tracks 1–4 · working now" value={latest?.tracks1to4} peak={latest?.peak1to4} />
-    <Meter area="hub-cell-dsp2" title="DSP tracks 5–8 · working now" value={latest?.tracks5to8} peak={latest?.peak5to8} />
+    <Meter area="hub-cell-dsp1" title="DSP T1–T4 · working now" value={latest?.tracks1to4} peak={latest?.peak1to4} />
+    <Meter area="hub-cell-dsp2" title="DSP T5–T8 · working now" value={latest?.tracks5to8} peak={latest?.peak5to8} />
     <LoadChart points={points} now={now} series={SERIES} onClear={clear}
       off={off ? unsupported ? 'Live load needs a newer Modwerk base than the one on your Octatrack.' : 'Connect your Octatrack over USB to see its live load.' : undefined}
-      note={notice || (dropped ? droppedText(dropped) : latest ? 'Every two seconds while your Octatrack is connected. The CPU runs the screen, the sequencer and the modules’ code; each DSP runs the sound, machines and effects of four tracks. Without any module an Octatrack reads about 45 % CPU stopped and 60 to 75 % playing. The CPU here is an average. Whether a module machine or effect still fits depends on the busiest moment of the pattern instead: PROJ › MODWERK › STATUS shows it on the Octatrack as CPU PEAK, and 100 % there is full.' : 'Waiting for live load. Syncing takes priority.')} />
+      note={notice || (dropped ? droppedText(dropped) : latest ? 'Every two seconds while your Octatrack is connected. The CPU runs the screen, the sequencer and the modules’ code; each DSP runs the sound, machines and effects of four tracks. A pick is refused (DSP FULL) once its DSP’s effects and machines would fill ' + dspCosts.ceiling + ' % of it at their dearest settings. Without any module an Octatrack reads about 45 % CPU stopped and 60 to 75 % playing. The CPU here is an average. Whether a module machine or effect still fits depends on the busiest moment of the pattern instead: PROJ › MODWERK › STATUS shows both limits on the Octatrack, where 100 % is full: CPU PEAK, and what is booked on each DSP.' : 'Waiting for live load. Syncing takes priority.')} />
   </>
 }
 

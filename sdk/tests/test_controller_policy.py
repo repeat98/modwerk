@@ -26,14 +26,15 @@ class ControllerPolicy(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which('cc'), 'Native C compiler unavailable')
     def test_only_reviewed_exact_packages_narrow_a_buffer_and_everything_else_is_closed(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            executable = Path(tmp) / 'closed-policy'
-            result = subprocess.run(['cc', '-std=c11', '-Wall', '-Wextra', '-Werror', '-pedantic', '-I' + str(RESIDENT),
-                str(POLICY / 'controller_policy.c'), str(POLICY / 'test_controller_policy.c'),
-                '-o', str(executable)], capture_output=True, text=True)
-            self.assertEqual(result.returncode, 0, result.stderr)
-            result = subprocess.run([str(executable)], capture_output=True, text=True)
-            self.assertEqual(result.returncode, 0, result.stderr)
+        for defines in ([], ['-DMODWERK_MINIVERB_BLOCK2=1']):  # the second: the build for block 2's run on the unit
+            with self.subTest(defines=defines), tempfile.TemporaryDirectory() as tmp:
+                executable = Path(tmp) / 'closed-policy'
+                result = subprocess.run(['cc', '-std=c11', '-Wall', '-Wextra', '-Werror', '-pedantic', '-I' + str(RESIDENT), *defines,
+                    str(POLICY / 'controller_policy.c'), str(POLICY / 'test_controller_policy.c'),
+                    str(RESIDENT / 'stock_hook_resources.c'), '-o', str(executable)], capture_output=True, text=True)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                result = subprocess.run([str(executable)], capture_output=True, text=True)
+                self.assertEqual(result.returncode, 0, result.stderr)
 
     @unittest.skipUnless(shutil.which('m68k-elf-gcc') and shutil.which('m68k-elf-nm'),
                          'ColdFire compiler/binutils unavailable')

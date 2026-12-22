@@ -16,7 +16,6 @@
 #include "selftest.h"
 #include "status.h"
 #include "fxids.h"
-#include "allocator.h" /* dl_catalog: an effect's DSP cycles, for CPU FULL's DSP row */
 #include "load_wire.h"
 void modwerk_status_close_menu(void); /* below, with the menu rows */
 extern const char modwerk_base_version[]; /* build_core.py, from base-version.json: "0.7.1" */
@@ -32,8 +31,14 @@ void modwerk_cost_stamp(unsigned k); /* diag.c: the development profile of the b
 #define NO 0x32
 #define FRAME_CYCLES 72520u /* 4,532 a sample (the board's clock), 16 samples */
 /* Cycles a hundred idle passes take: core 0's main loop and core 1's counted wait (c1wait), each calibrated on the
- * unit with 1,000 more cycles a frame (`--dsp-burn`): 50.0 and 69.1 fewer passes (11 October 2026). */
-static const uint32_t idle_cycles[2] = {2000u, 1448u};
+ * unit with 1,000 more cycles a frame (`--dsp-burn`): 50.0 and 69.1 fewer passes (11 October 2026). Core 1's read
+ * 14.48 there; 14.0, its loop's own length, makes 46 effects and settings cost the same on both cores (22 December
+ * 2026, where 14.48 read each 1.034 times dearer on core 1). */
+static const uint32_t idle_cycles[2] = {2000u, 1400u};
+#ifndef MODWERK_DSP_OWN0 /* stock's own work on each core, cycles a sample (build_core.py, dsp-costs.json); a harness: none */
+#define MODWERK_DSP_OWN0 0
+#define MODWERK_DSP_OWN1 0
+#endif
 enum { CPU, DSP0_MEAN, DSP0_PEAK, DSP1_MEAN, DSP1_PEAK, BUFFERS, POOL_USED, MODULES, WRAP, ARENA, SUM0, SUM1, STATUS_WORDS };
 /* WRAP: timer counts a frame; SUM0/1: each core's last window, idle passes summed over 1,024 frames */
 
@@ -90,6 +95,12 @@ static uint32_t busy(unsigned core, uint32_t idle)
     return c >= FRAME_CYCLES ? 0 : 1000u - c * 1000u / FRAME_CYCLES;
 }
 
+/* The core's metered load less stock's own work, per mille of the allowance: modwerk_dsp_booked's scale. */
+static uint32_t dsp_tick(unsigned core)
+{
+    uint32_t cycles = FRAME_CYCLES / 16u * modwerk_status[core ? DSP1_MEAN : DSP0_MEAN] / 1000u, own = core ? MODWERK_DSP_OWN1 : MODWERK_DSP_OWN0;
+    return cycles > own ? (cycles - own) * 1000u / (core ? MODWERK_DSP_ALLOWANCE1 : MODWERK_DSP_ALLOWANCE0) : 0u;
+}
 static uint32_t last_frames, last_idle, last_count, ticks;
 volatile uint32_t modwerk_status_reads; /* each core's window read back, counted (dsp.c's self-test waits for fresh ones) */
 volatile uint32_t modwerk_status_fast;  /* set by the self-test: the least idle count alone (the peak), 24 bits a window */
@@ -954,6 +965,8 @@ static unsigned memory_left; /* ticks the box still shows */
 extern volatile uint32_t dl_refusal[8];
 static unsigned refused_left, refused_reason, refused_core, refused_machine, refused_elsewhere;
 void modwerk_dsp_source_refusal(unsigned *core, uint32_t *add); /* dsp.c: the last machine voice refused for cycles */
+uint32_t modwerk_dsp_judged_add(unsigned core);              /* dsp.c: what the last refused effects would have added to the core's booking */
+uint32_t modwerk_dsp_effect_adds(unsigned slot, unsigned id); /* ... and what a pick would */
 static uint32_t refused[8], refused_booked, refused_words, refused_arena;
 static uint32_t refused_allowed, refused_busy, refused_dsp, refused_dsp_add; /* CPU FULL: what fits, the Part's own load the cause, the pick's DSP core as booked and what it adds (per mille) */
 static unsigned refused_holder, refused_dry; /* STREAM FULL: a slot that holds a lane (16 none); a Part's slots left dry, 0 a pick */
@@ -1371,6 +1384,7 @@ static void percent(unsigned x, unsigned top, uint32_t permille)
     *s++ = '%', *s = 0;
     label(x, top, t);
 }
+static uint32_t exact(uint32_t part, uint32_t whole) { return part * 1000u / whole; } /* past 100 % too: a loaded set */
 static uint32_t share(uint32_t part, uint32_t whole) { return whole ? (part > whole ? 1000u : part * 1000u / whole) : 0; }
 #ifdef MODWERK_HOST
 #define TEXT_WIDTH(font, limit, t) host_text_width(t)
@@ -1563,7 +1577,7 @@ MW_PAGE_SIZE static void modules_page(unsigned char *frame)
             if (!slots) *e++ = '-';
             else {
                 if (!m->measured) *e++ = '~';
-                e = number(e, (share(m->cycles * slots, core ? MODWERK_DSP_ALLOWANCE0 : MODWERK_DSP_ALLOWANCE1) + 5u) / 10u);
+                e = number(e, (exact(m->cycles * slots, core ? MODWERK_DSP_ALLOWANCE0 : MODWERK_DSP_ALLOWANCE1) + 5u) / 10u);
                 *e++ = '%';
             }
             *e = 0;
@@ -1630,7 +1644,7 @@ MW_PAGE_SIZE static void memory_box(unsigned char *frame)
         for (char *c = b.name; *c; ++c) if (*c >= 'a' && *c <= 'z') *c = (char)(*c - 32); /* as MISSING names them */
         label(23u, 15u, b.name), label((unsigned)(105 - TEXT_WIDTH(FONT, -1, where)), 15u, where);
         fill(frame, 18u, 22u, 109u, 22u, 1);
-        const uint32_t dsp = share(b.charge, b.allowance), dsp_part = share(b.effect_cycles, b.allowance),
+        const uint32_t dsp = exact(b.charge, b.allowance), dsp_part = share(b.effect_cycles, b.allowance),
                        mem = share(b.words, b.arena), before = share(words_before[b.core], b.arena);
         label(23u, 26u, "DSP"), share_bar(frame, 45u, 26u, 40, 6, dsp, dsp_part), plus(89u, 26u, dsp_part, 0);
         label(23u, 34u, "MEM"), share_bar(frame, 45u, 34u, 40, 6, mem, mem > before ? mem - before : 0);
@@ -1658,6 +1672,7 @@ int modwerk_status_refused(unsigned reason)
     /* No delay memory for an effect that reads none: the plan stopped at another slot (every pick plans all sixteen). */
     refused_elsewhere = refused[0] == 3u && !modwerk_dsp_reads_buffer(id);
     refused_reason = reason, refused_core = c, refused_booked = modwerk_dsp_booked(c), refused_words = dl_residency_words[c];
+    if (refused[0] == 1u) refused[4] = modwerk_dsp_judged_add(c); /* booked + this is the figure admission refused */
     refused_arena = c ? modwerk_status[ARENA] >> 16 : modwerk_status[ARENA] & 0xffffu; /* the arena as the page reads it */
     for (unsigned i = 0; i < sizeof refused_name; ++i) refused_name[i] = 0; /* a shorter name after a longer one */
     for (unsigned k = 0, n = modules_count(); k < n; ++k)
@@ -1921,8 +1936,7 @@ int modwerk_status_effect_busy(unsigned slot, unsigned id, unsigned old)
     uint32_t add = old != id ? effect_cost(id, !runs_elsewhere(slot, id), waking) : 0u;
     char name[16];
     modwerk_fxmap_name(id, name);
-    extern struct dl_package dl_catalog[MODWERK_FX_IDS];
-    if (modwerk_status_pick_busy(slot, 0u, name, add, gone, id < MODWERK_FX_IDS ? dl_catalog[id].cycles : 0u)) return 1;
+    if (modwerk_status_pick_busy(slot, 0u, name, add, gone, modwerk_dsp_effect_adds(slot, id))) return 1;
     if (mw_programs_stream_pick(slot, id)) return 1;
     if (waking) modwerk_machine_effect_wake(id);
     /* shortcut: counted when the guard passes the pick, before the DSP places it; a pick the DSP then refuses stays
@@ -2207,17 +2221,15 @@ static void status_draw(unsigned char *frame)
     dialog(frame, title);
     /* Two questions a player asks (owner, 15 October 2026): how hard it works now, and how much DSP space is left.
      * Five rows, each with its bar, no headings (owner, 16 November 2026): CPU PEAK, the longest frame a pick is judged by,
-     * of the line where CPU FULL starts (the site shows the CPU's average, which no pick goes by), then DSP T1-4 and T5-8, each chip's
-     * time by its tracks (measured, with the recent peak's tick), then MEM T1-4 and T5-8, each chip's DSP memory used: the
-     * fuller of what admission books and the chip's code memory, whichever says DSP MEMORY FULL first (effects and
-     * machines both take it). Tracks 1-4 run on core 1, tracks 5-8 on core 0. */
+     * of the line where CPU FULL starts (the site shows the CPU's average, which no pick goes by), then DSP T1-4 and T5-8, what admission
+     * books on each chip of what a pick may fill (100 %: DSP FULL; a set loaded from before 0.8.11 may stand past it),
+     * with a tick at what its meter reads now on the same scale, then MEM T1-4 and T5-8, each chip's code memory (100 %:
+     * DSP MEMORY FULL). Tracks 1-4 run on core 1, tracks 5-8 on core 0. */
     /* each core's arena spelled out: the on-demand build rewrites these reads (resident_engines.py status()) */
     const uint32_t code[2] = {share(dl_residency_words[0], modwerk_dsp_arena[0]), share(dl_residency_words[1], modwerk_dsp_arena[1])};
-    uint32_t used[2];
-    for (unsigned core = 0; core < 2u; ++core) { uint32_t booked = modwerk_dsp_booked(core); used[core] = booked > code[core] ? booked : code[core]; }
     static const char *const names[5] = {"CPU PEAK", "DSP T1-4", "DSP T5-8", "MEM T1-4", "MEM T5-8"};
-    const uint32_t value[5] = {share(modwerk_status_frame_load(), frame_line()), modwerk_status[DSP1_MEAN], modwerk_status[DSP0_MEAN], used[1], used[0]},
-                   peak[5] = {0, modwerk_status[DSP1_PEAK], modwerk_status[DSP0_PEAK], 0, 0};
+    const uint32_t value[5] = {share(modwerk_status_frame_load(), frame_line()), modwerk_dsp_booked(1), modwerk_dsp_booked(0), code[1], code[0]},
+                   peak[5] = {0, dsp_tick(1), dsp_tick(0), 0, 0};
     for (unsigned i = 0; i < 5u; ++i) {
         unsigned y = Y0 + 16u + 9u * i;
         label(X0 + 4u, y - 1u, names[i]);

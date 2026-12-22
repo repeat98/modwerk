@@ -194,9 +194,12 @@ unsigned modwerk_machine_part_machines(const volatile uint8_t *part, uint8_t tra
 }
 static fx_set test_dry; /* machine_registry.c: the effects that can bypass dry */
 fx_set modwerk_machine_deadline_effects(void) { return test_dry; }
-uint32_t modwerk_dsp_booked(unsigned core) { return core; } /* draws only */
+static uint32_t booked[2] = {0, 1}, judged_add = 327; /* dsp.c's ledger, per mille and cycles */
+uint32_t modwerk_dsp_booked(unsigned core) { return booked[core]; }
+uint32_t modwerk_dsp_judged_add(unsigned core) { (void)core; return judged_add; }
 unsigned modwerk_dsp_reads_buffer(unsigned id) { return id == 27u; } /* E-Verb reads one; Tape Echo (15) none */
-struct dl_package dl_catalog[MODWERK_FX_IDS]; /* the transport's effect catalog: each effect's DSP cycles */
+static uint32_t effect_adds; /* dsp.c: what a pick would add to the core's booking */
+uint32_t modwerk_dsp_effect_adds(unsigned slot, unsigned id) { (void)slot, (void)id; return effect_adds; }
 /* dsp.c's MODULE COST list: `installed` modules. */
 static unsigned installed;
 unsigned modwerk_dsp_module_loads(struct modwerk_module_load *out)
@@ -689,6 +692,8 @@ int main(void)
       modwerk_status_key(0, 1), modwerk_status_key(0, 0);
       modwerk_test_live_fx[13] = 0; ++dl_selection_completed; memory_tick();
       budget_on = 0, frame_newest = 0, mw_stock_reserve = RESERVE_ADAPTIVE; }
+    /* The meter's scale: 22 December's passes with a FILTER on every FX1 read 45.6 % on T5-T8 and 42.5 % on T1-T4. */
+    CHECK(busy(0, 1973u) == 456u && busy(1, 2980u) == 425u);
     /* DSP FULL with numbers (owner, 20 October 2026): the refused effect's slot and need, instead of the bare popup. */
     dl_refusal[0] = 1, dl_refusal[1] = 9, dl_refusal[2] = 27, dl_refusal[3] = 22, dl_refusal[4] = 327, dl_refusal[5] = 1602;
     dl_residency_words[1] = 1508;
@@ -696,6 +701,9 @@ int main(void)
     CHECK(modwerk_status_refused(3) && open == REFUSED);                /* DSP FULL on T2 FX2: the box */
     CHECK(refused_core == 1 && refused[4] == 327 && refused_words == 1508 && refused_reason == 3);
     dl_refusal[4] = 0; CHECK(refused[4] == 327);                        /* a snapshot: later refusals change nothing shown */
+    /* The box's figure is the one admission refused: what the core would have booked, over what a pick may fill. */
+    refused_booked = 930u;
+    CHECK(strstr(shows(), "NEEDS +9%|DSP|102%|"));                     /* 3,565 x 93 % + 327 = 3,642 of 3,565 */
     CHECK(!modwerk_status_key(0, 1) && open == CLOSED);                 /* a press closes it and goes on to stock */
     dl_refusal[0] = 3, dl_refusal[6] = 3, dl_refusal[7] = 3;
     CHECK(modwerk_status_refused(2) && open == REFUSED && refused[0] == 3); /* a buffer: DSP MEMORY FULL */
@@ -715,6 +723,9 @@ int main(void)
     CHECK(open == SHOWN && tip_until == ticks + 120u);                 /* from the menu: the CUE + PROJ tip for 2 s */
     CHECK(strstr(shows(), "|CPU PEAK|") && strstr(said, "|DSP T1-4|") && strstr(said, "|DSP T5-8|") && strstr(said, "|MEM T1-4|") &&
           strstr(said, "|MEM T5-8|") && !strstr(said, "WORKING NOW") && !strstr(said, "DSP SPACE USED")); /* five rows, no headings */
+    booked[1] = 874u, booked[0] = 1040u;                               /* DSP rows: what admission books, past 100 % for a loaded set */
+    CHECK(strstr(shows(), "|DSP T1-4|87%|DSP T5-8|104%|MEM T1-4|"));
+    booked[0] = 0, booked[1] = 1;
     CHECK(modwerk_status_key(NO, 1) && open == CLOSED && modwerk_status_key(NO, 0));
     /* A machine voice refused for cycles shows the same DSP FULL box, on "Tn SRC" (a track's source, no effect slot). */
     modwerk_status_machine_refused(0, "Analog BD");
@@ -932,10 +943,10 @@ int main(void)
       CHECK(modwerk_status_effect_busy(12, 27, 0) == 1 && refused_booked == 420u && refused[4] == 80u && !refused_busy); /* 42 + 8 */
       CHECK(strstr(shows(), "FX7 NEEDS +16%|PEAK|84%|CHANGE ONE FIRST|"));
       for (unsigned i = 0; i < 180u; ++i) memory_tick();
-      dl_catalog[27].cycles = 312u;                                       /* an effect on the DSP too: its row, as DSP FULL's */
+      effect_adds = 312u;                                                /* an effect on the DSP too: its row, as DSP FULL's */
       CHECK(modwerk_status_effect_busy(12, 27, 0) == 1 && refused_dsp_add == 100u && strstr(shows(), "FX7 NEEDS +16%|DSP|10%|PEAK|84%|"));
       CHECK(strstr(said, "PEAK|84%|CHANGE ONE FIRST|") && lit(18u, 58u));
-      dl_catalog[27].cycles = 0;
+      effect_adds = 0;
       for (unsigned i = 0; i < 180u; ++i) memory_tick();
       test_machines_booked = 50u;
       CHECK(modwerk_status_frame_load() == 470u);                         /* the Part's machines too */

@@ -61,8 +61,8 @@ export function OctatrackActivity({ link }: { link: OctatrackLink }) {
 }
 
 /** `tracks`: the track mask (T1 = bit 0) of the DSP that plays them. */
-const LOAD_ITEMS = [{ key: 'cpu', title: 'CPU avg', label: 'CPU average', tracks: 0 }, { key: 'tracks1to4', title: 'T1–4', label: 'DSP tracks 1–4', tracks: 0x0f },
-  { key: 'tracks5to8', title: 'T5–8', label: 'DSP tracks 5–8', tracks: 0xf0 }] as const
+const LOAD_ITEMS = [{ key: 'cpu', title: 'CPU avg', label: 'CPU average', tracks: 0 }, { key: 'tracks1to4', title: 'T1–4', label: 'DSP T1–T4', tracks: 0x0f },
+  { key: 'tracks5to8', title: 'T5–8', label: 'DSP T5–T8', tracks: 0xf0 }] as const
 
 /** The unit's live load while it is connected on a base that
  * reports it; a click opens Status. The CPU is its average: what a pick is judged by, the longest frame, shows on the unit (CPU PEAK). A track pair turns red while its sound drops. It shows what recordLoad already reads every two seconds, so it adds no USB transfer,

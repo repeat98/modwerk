@@ -14,7 +14,7 @@ import argparse, json, os, re, socket, sys
 
 SOCKET = os.environ.get('MODWERK_DEV_SOCKET', '/tmp/modwerk-dev.sock')
 FRAME, SAMPLES = 72520, 16
-PASS = {0: 20.00, 1: 14.48}  # cycles an idle pass (status.c idle_cycles)
+PASS = {0: 20.00, 1: 14.00}  # cycles an idle pass (status.c idle_cycles)
 STAT = re.compile(r'stats cpu (\d+) T1-4 (\d+)/(\d+) T5-8 (\d+)/(\d+) passes ([\d.]+) ([\d.]+)')
 
 

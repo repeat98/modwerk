@@ -102,8 +102,8 @@ static void manager(void)
     if (observed_valid && !memcmp(observed, modwerk_test_live_fx, 16)) return;
     memcpy(observed, modwerk_test_live_fx, 16), observed_valid = 1;
     uint8_t want[2][MODWERK_FX_IDS] = {{0}};
-    uint32_t cycles[2] = {0, 0}, least[16];
-    modwerk_dsp_slot_floors(modwerk_test_live_fx, least); /* as the allocator's prepare: each slot at least its floor */
+    uint32_t cycles[2] = {0, 0}, least[16], rooms[2];
+    modwerk_dsp_slot_floors(modwerk_test_live_fx, least, rooms); /* as the allocator's prepare: each slot at least its floor */
     for (unsigned i = 0; i < 16u; ++i) {
         unsigned c = core_of_slot(i), p = modwerk_test_live_fx[i];
         cycles[c] += dl_catalog[p].cycles > least[i] ? dl_catalog[p].cycles : least[i];
@@ -112,7 +112,7 @@ static void manager(void)
     for (unsigned c = 0; c < 2u; ++c) {
         unsigned words = 0;
         for (unsigned p = 0; p < MODWERK_FX_IDS; ++p) if (want[c][p] || loaded[c][p]) words += dl_catalog[p].words;
-        if (words > modwerk_dsp_arena[c] || cycles[c] > (c ? MODWERK_DSP_ALLOWANCE1 : MODWERK_DSP_ALLOWANCE0)) {
+        if (words > modwerk_dsp_arena[c] || cycles[c] > rooms[c]) {
             ++dl_residency_failures; /* refused: no code changes; a slot whose code is not bound is parked (NONE) */
             for (unsigned i = 0; i < 16u; ++i) {
                 unsigned p = modwerk_test_live_fx[i];

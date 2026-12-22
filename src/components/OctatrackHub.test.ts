@@ -304,7 +304,7 @@ describe('the load widget', () => {
     await act(() => root.render(createElement(OctatrackLoadWidget, { link })))
     expect(widget()?.getAttribute('href')).toBe('#octatrack')
     expect([...widget()!.querySelectorAll('strong')].map(item => item.textContent)).toEqual(['87%', '33%', '—'])
-    expect(widget()?.getAttribute('aria-label')).toBe('Octatrack load: CPU average 87.3%, DSP tracks 1–4 33.1%, DSP tracks 5–8 —. Open Status.')
+    expect(widget()?.getAttribute('aria-label')).toBe('Octatrack load: CPU average 87.3%, DSP T1–T4 33.1%, DSP T5–T8 —. Open Status.')
     expect(widget()?.classList.contains('is-near')).toBe(false)
     expect(widget()?.title).toBe('Live load. Opens Status.')
     stop()
