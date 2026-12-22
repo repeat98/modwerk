@@ -345,6 +345,11 @@ torn writes. Exact-build hardware, audio and reboot persistence remain open.
   and saved registers: an address inside a site (other than its first byte)
   means a paused task could resume in the middle of a new instruction, so
   the switch is refused and can be retried. Unknown task state also refuses.
+  Stacks are read in 2-byte steps, since a packed pointer can start there. Two
+  neighbouring words can then read as an address nobody holds: such a value is
+  passed over only when it is off the 4-byte grid and overlaps a return address
+  the machine is sure of (`modwerk_machine_return_address()`: right after a call
+  instruction in stock or base code; without a machine's own, never).
 - **No overwriting running code.** Pool memory is reused only once no
   paused task can return into it (above). Data-cache lines of a site are
   pushed before it is written, and the instruction and branch caches
@@ -387,6 +392,8 @@ A machine provides, next to its base:
 - `modwerk_machine_mask()` / `modwerk_machine_unmask()`.
 - `modwerk_machine_paused()`: every other task's live stack and saved
   registers, from the kernel's task records.
+- `modwerk_machine_return_address(value)`, optional: `value` is surely a return
+  address into stock or base code. Without it the loader refuses more.
 - Trampolines subscribed to its core's `ev_tick`, `ev_draw`, `ev_key` and
   `ev_enc`. Each reads every position (`modwerk_runtime_module(i)`) once
   and calls its hook.

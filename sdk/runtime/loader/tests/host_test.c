@@ -3,6 +3,7 @@
  * at 0x1000, fake paused-task memory, and a mask the code accesses must hold.
  * Module code never runs. */
 #define MODWERK_RUNTIME_REFERENCE_EXTERNAL
+#define MODWERK_RUNTIME_RETURN_EXTERNAL
 #define MODWERK_RUNTIME_METADATA_EXTERNAL
 #define MODWERK_RUNTIME_IMAGE_EXTERNAL
 #define MODWERK_RUNTIME_JOURNAL_EXTERNAL
@@ -43,7 +44,8 @@ __attribute__((constructor)) static void start_off_the_4gb_line(int argc, char *
 #endif
 static unsigned failures;
 #define CHECK(x) do { if (!(x)) { failures++; fprintf(stderr, "%s:%d: %s\n", __FILE__, __LINE__, #x); } } while (0)
-static uint8_t stock[256], original[256], paused[64], saved_registers[64];
+static uint8_t stock[256], original[256];
+static uint8_t paused[64] __attribute__((aligned(4))), saved_registers[64] __attribute__((aligned(4))); /* as a machine's stacks and registers */
 static int stopped = 1, masked, locked, flushed, unknown;
 int modwerk_machine_stopped(void) { return stopped; }
 /* Pool pushes (MODWERK_CACHED_MODULES): how many, the last range, and how many an instruction-cache invalidation
@@ -112,11 +114,14 @@ uint32_t modwerk_machine_reference(uint32_t value)
     if (value >= 0x40010000u && value < 0x40010040u) return alias_image ? alias_image + value - 0x40010000u : value + 0x08000000u;
     return value;
 }
-static int metadata_allow, metadata_why;
+static uint32_t return_address; /* the one value this host's code pushes with a call */
+int modwerk_machine_return_address(uint32_t value) { CHECK(locked); return return_address && value == return_address; }
+static int metadata_allow, metadata_why, foreign_roots; /* foreign_roots: as the Octatrack sets it for an ordinary module */
 int modwerk_machine_metadata_admit(const struct runtime_dsp *from, struct runtime_dsp *to,
     const struct runtime_context *context,enum runtime_metadata_operation operation)
 {
     (void)context;(void)operation;
+    to->foreign_roots = foreign_roots && to->present;
     return (from->flags | to->flags) & RUNTIME_GROUP_METADATA ? (metadata_allow ? metadata_why : RUNTIME_MALFORMED) : RUNTIME_OK;
 }
 static int image_check;
@@ -900,6 +905,41 @@ int main(void)
     CHECK(b->prepare(0, p, n) && b->publish(0) == MU_APPLIED && b->retire(0));
     CHECK(!modwerk_runtime_active() && modwerk_runtime_free(0) == RUNTIME_POOL_BYTES);
     metadata_allow = 0;
+
+    /* Two neighbouring words of a paused stack can read as an address in the old image two bytes off the grid. That is
+     * no reference when one of them is a return address (#3169: a commit's own, refused on every retry). A real pointer
+     * still refuses, on the grid (beside a return address too) and off it. */
+    foreign_roots = 1;
+    for (unsigned real = 0; real < 7; ++real) {
+        id = 82; begin(16, 0, 0, 0, 0, 0, 0x82);
+        CHECK(b->prepare(0, p, n) && b->publish(0) == MU_APPLIED && b->retire(0));
+        const struct runtime_module *image = modwerk_runtime_module(0);
+        CHECK(image && image->dsp.foreign_roots && image->dsp.image_bytes);
+        uint32_t into = (uint32_t)(uintptr_t)image->dsp.image + (image->dsp.image_bytes - 2u);
+        uint8_t *held = real == 4 ? saved_registers : paused;
+        free = modwerk_runtime_free(0);
+        begin(0, 0, RUNTIME_NONE, 0, 0, 0, 0);
+        if (real < 3) { /* the return address before the false pointer, or (1) after it; 2: no return address */
+            put32(held + 20u, 0x41230000u | (into >> 16)); put32(held + 24u, into << 16 | 0x4124u);
+            return_address = real == 0 ? be32(held + 20u) : real == 1 ? be32(held + 24u) : 0u;
+        } else if (real == 5) { /* on the grid, where the word two bytes before it reads as a return address */
+            put32(held + 20u, 0x41234123u); put32(held + 24u, into); return_address = be32(held + 22u);
+        } else if (real == 6) { /* off the grid, right after a return address */
+            return_address = 0x41230004u;
+            put32(held + 20u, return_address); put32(held + 26u, into);
+        } else put32(held + 20u + (real == 3 ? 0u : 2u), into);
+        if (real >= 2) {
+            CHECK(b->prepare(0, p, n) && b->publish(0) == MU_UNCHANGED && modwerk_runtime_refusal() == RUNTIME_BUSY);
+            CHECK(b->discard(0) && modwerk_runtime_module(0) == image && modwerk_runtime_free(0) == free);
+            memset(held, 0, 64);
+            CHECK(b->prepare(0, p, n));
+        } else CHECK(b->prepare(0, p, n));
+        CHECK(b->publish(0) == MU_APPLIED && b->retire(0));
+        CHECK(!modwerk_runtime_active() && modwerk_runtime_free(0) == RUNTIME_POOL_BYTES); /* the old image is freed too */
+        if (modwerk_runtime_active()) b->discard(0);
+        memset(held, 0, 64); return_address = 0;
+    }
+    foreign_roots = 0;
 
     /* Real reconstruction issues a board generation in a separate immutable
      * ledger. Snapshots confer no publication/readiness; reused addresses and

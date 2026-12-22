@@ -257,6 +257,10 @@ void modwerk_machine_unlock(uint32_t);
 unsigned modwerk_machine_paused(struct runtime_span *, unsigned max, const struct runtime_context *);
 /* Canonical value for reachability comparisons across mapped RAM aliases. */
 uint32_t modwerk_machine_reference(uint32_t);
+/* With the machine locked: is `value` surely a return address into stock or base code (inside it, right after a call
+ * instruction)? Never for an address in the module pool. A scan of a paused stack uses it to tell two neighbouring
+ * words from a reference. Weak: 0, not known, which only makes the loader refuse more. */
+int modwerk_machine_return_address(uint32_t value);
 /* DSP effects: may `to` take `from`'s place (either may be absent: count 0)?
  * A runtime_refusal; checked at admission and again, masked, at the switch,
  * which then calls dsp_switch. A machine without a DSP loader refuses any. */

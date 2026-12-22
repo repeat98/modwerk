@@ -121,6 +121,10 @@ __attribute__((weak)) int modwerk_machine_in_use(const struct runtime_module *m)
 #ifndef MODWERK_RUNTIME_REFERENCE_EXTERNAL
 __attribute__((weak)) uint32_t modwerk_machine_reference(uint32_t value) { return value; }
 #endif
+#ifndef MODWERK_RUNTIME_RETURN_EXTERNAL
+/* A machine that cannot tell return addresses: every value on a stack may be a reference. */
+__attribute__((weak)) int modwerk_machine_return_address(uint32_t value) { (void)value; return 0; }
+#endif
 
 #ifndef MODWERK_RUNTIME_METADATA_EXTERNAL
 __attribute__((weak)) int modwerk_machine_metadata_admit(const struct runtime_dsp *from, struct runtime_dsp *to,
@@ -537,6 +541,18 @@ int modwerk_runtime_restorable(uint32_t generation)
     }
     return 0;
 }
+/* The scans below read a paused stack in 2-byte steps, because the compiler aligns a 32-bit field of a structure to
+ * two bytes only: a real pointer can start there. So can the low half of one word followed by the high half of the
+ * next. Is the value at p (which looks like a reference) only that? Yes when p is off the 4-byte grid and one of the
+ * two words on the grid that it overlaps is a return address into code no module owns: a call pushed that word whole.
+ * On #3169 the return address of a commit and its first argument read as an address in Songbook, on every retry.
+ * A value on the grid always counts. */
+static int straddles(const uint8_t *p, const struct runtime_span *in)
+{
+    if (!((uintptr_t)p & 2u)) return 0;
+    return (p - in->from >= 2 && modwerk_machine_return_address(be32(p - 2))) ||
+           (in->to - p >= 6 && modwerk_machine_return_address(be32(p + 2)));
+}
 /* Locked: free every extent that no position, the transaction or a paused
  * task's stack or saved registers can reach. Unknown task state frees nothing. */
 static void reclaim(const struct runtime_context *context)
@@ -554,7 +570,7 @@ static void reclaim(const struct runtime_context *context)
             for (const uint8_t *p = span[k].from; p + 4 <= span[k].to && !reached; p += 2) {
                 uint32_t v = be32(p);
                 if (CACHED_MODULES || (owned[i]->dsp.flags & RUNTIME_GROUP_METADATA) || owned[i]->dsp.foreign_roots) v = modwerk_machine_reference(v);
-                reached = v >= lo && v < hi;
+                reached = v >= lo && v < hi && !straddles(p, &span[k]);
             }
         if (!reached) forget(owned[i]);
     }
@@ -613,7 +629,8 @@ static int in_flight(const struct runtime_module *a, const struct runtime_module
     for (unsigned i = 0; i < n; ++i)
         for (const uint8_t *p = span[i].from; p + 4 <= span[i].to; p += 2) {
             uint32_t v = be32(p);
-            if (retiring(a, v) || (v > lo && v < hi && (inside(a, v) || inside(b, v))) || (rows && in_dispatch(v))) return 1;
+            if ((retiring(a, v) || (v > lo && v < hi && (inside(a, v) || inside(b, v))) || (rows && in_dispatch(v))) &&
+                !straddles(p, &span[i])) return 1;
         }
     return 0;
 }
@@ -763,7 +780,8 @@ static int rests_in_flight(const struct runtime_module *m, const struct runtime_
         for (const uint8_t *p = span[i].from; p + 4 <= span[i].to; p += 2) {
             uint32_t v = be32(p);
             for (uint32_t k = 0; k < m->sites; ++k)
-                if (m->site[k].rests && v > m->site[k].address && v < m->site[k].address + m->site[k].length) return 1;
+                if (m->site[k].rests && v > m->site[k].address && v < m->site[k].address + m->site[k].length &&
+                    !straddles(p, &span[i])) return 1;
         }
     return 0;
 }

@@ -27,6 +27,7 @@ void modwerk_cost_stamp(unsigned k); /* diag.c: the development profile of the b
 #endif
 
 #define STOCK_FROM 0x40000400u      /* the OS image in RAM */
+#define BASE_FROM 0x40a955e0u       /* the base in RAM (boot.s RESERVE_LO) */
 #define BOOTLOADER_FROM 0x400de1e0u /* what the OS re-flashes the bootloader from; bank data follows it */
 
 /* Each slot holding `gone` takes `now`. */
@@ -111,6 +112,15 @@ uint32_t modwerk_machine_reference(uint32_t value)
 {
     return value >= STOCK_FROM && value < 0x47f00000u ? value + 0x08000000u : value;
 }
+/* Do the six bytes before a return address end in a call: JSR abs.l or BSR.L (6 bytes), JSR with one extension word or
+ * BSR.W (4), JSR (An) or BSR.B (2)? BSR.B 0x00 and 0xff are the first bytes of the longer forms. */
+int modwerk_machine_after_call(const volatile uint8_t *code)
+{
+    unsigned six = (unsigned)code[0] << 8 | code[1], four = (unsigned)code[2] << 8 | code[3], two = (unsigned)code[4] << 8 | code[5];
+    return six == 0x4eb9u || six == 0x61ffu ||
+           (four >= 0x4ea8u && four <= 0x4ebbu && four != 0x4eb9u) || four == 0x6100u ||
+           (two >= 0x4e90u && two <= 0x4e97u) || ((two & 0xff00u) == 0x6100u && two != 0x6100u && two != 0x61ffu);
+}
 
 #ifdef MODWERK_HOST
 int modwerk_test_stopped = 1;
@@ -128,6 +138,7 @@ uint32_t modwerk_machine_lock(void) { return 0; }
 void modwerk_machine_unlock(uint32_t sr) { (void)sr; }
 unsigned modwerk_machine_paused(struct runtime_span *span, unsigned max, const struct runtime_context *context)
 { (void)span; (void)context; return max + 1u; }
+int modwerk_machine_return_address(uint32_t value) { (void)value; return 0; }
 #else
 #define U8(a) (*(volatile uint8_t *)(a))
 #define U32(a) (*(volatile uint32_t *)(a))
@@ -250,6 +261,15 @@ unsigned modwerk_machine_paused(struct runtime_span *span, unsigned max, const s
             span[n++] = (struct runtime_span){(const uint8_t *)(uintptr_t)(tasks[i].tcb + 0x0cu), (const uint8_t *)(uintptr_t)(tasks[i].tcb + 0x4cu)};
     }
     return n;
+}
+/* Stock's code, or the base's own (its image ends where its BSS, which holds the module pool, starts). Every task runs
+ * both from their cached addresses. The core's link names __bss_start; a test's link without it knows stock's code only. */
+extern const uint8_t __bss_start[] __attribute__((weak));
+int modwerk_machine_return_address(uint32_t value)
+{
+    if (value & 1u || !((value >= STOCK_FROM + 6u && value < BOOTLOADER_FROM) ||
+                        (value >= BASE_FROM + 6u && value < (uint32_t)(uintptr_t)__bss_start))) return 0;
+    return modwerk_machine_after_call(modwerk_machine_code(value - 6u));
 }
 /* The running task's measured stack (the table above): 1 and its bounds, 0 when the task is unknown. */
 int modwerk_machine_stack(uintptr_t *lo, uintptr_t *hi)
