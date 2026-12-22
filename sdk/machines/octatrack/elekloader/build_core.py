@@ -316,6 +316,7 @@ def dsp_allowance(percent):
 DSP_CEILING = DSP_COSTS['ceiling']  # the one ceiling, percent of a frame; --dsp-ceiling 95 builds the twin that proves more
 # What a saved project may still load at: sets the looser ledger before 0.8.11 let in play on instead of losing an effect.
 DSP_LOADED_CEILING = DSP_COSTS['loadedCeiling']
+def dsp_loaded(ceiling): return max(DSP_LOADED_CEILING, ceiling + 1)  # the 95 % twin loads at 96
 # Each stock effect's chip cycles a sample by effect id, at its dearest knobs (DELAY runs on the ColdFire; NONE and empty
 # ids 0). A slot is charged at least the dearest of these its bank's Parts name there (dsp.c; owner, 24 October 2026, beta
 # finding 34).
@@ -323,13 +324,14 @@ STOCK_CYCLES = {8: 0, **{row['id']: row['cycles'] for row in DSP_COSTS['stock']}
 # The dearest of them, DJ EQUALIZER: dsp.c checks at compile time that eight of it fit either core.
 DSP_RESERVE = max(STOCK_CYCLES.values())
 def dsp_costs_c(costs=DSP_COSTS):
-    """identity.c's table of the released packages' measured cycles: a package is found by its sha256's first 6 bytes."""
+    """identity.c's table of the released packages' cycles, a package found by its sha256's first 6 bytes. Bit 15: the charge
+    is more than its reading, so MODULE COST shows it with a ~."""
     rows = costs['packages']
-    if len({row['sha256'][:12] for row in rows}) != len(rows) or any(not 0 < row['cycles'] < 65536 for row in rows):
-        raise ValueError('dsp-costs.json: two packages share their first six sha256 bytes, or a price is outside 1-65535.')
+    if len({row['sha256'][:12] for row in rows}) != len(rows) or any(not 0 < row['cycles'] < 32768 for row in rows):
+        raise ValueError('dsp-costs.json: two packages share their first six sha256 bytes, or a price is outside 1-32767.')
     return ('struct dsp_cost { uint8_t package[6]; uint16_t cycles; };\nconst struct dsp_cost modwerk_dsp_costs[] = {%s};\n'
             'const uint32_t modwerk_dsp_cost_count = %d;\n' % (', '.join('{{%s}, %d}' % (
-                ','.join('0x' + row['sha256'][i:i + 2] for i in range(0, 12, 2)), row['cycles']) for row in rows), len(rows)))
+                ','.join('0x' + row['sha256'][i:i + 2] for i in range(0, 12, 2)), row['cycles'] | (row['cycles'] - row['read'] >= 1) << 15) for row in rows), len(rows)))
 # Effect ids the base handles, FX1 and FX2 alike (fxids.h MODWERK_FX_IDS; docs/OCTATRACK_MORE_EFFECT_IDS.md), set in
 # fx-ids.json alone: the runtime builder reads it too. 32 only to bisect.
 FX_IDS = BASE_FX_IDS = json.loads((HERE / 'fx-ids.json').read_text())['ids']  # main() may set FX_IDS to 32
@@ -1756,7 +1758,7 @@ def main():
                         help='symbols.json of the empty-row build the rows were encoded against; refused if any symbol moved.')
     parser.add_argument('--dsp-loader', action='store_true',
                         help='Load every DSP effect, stock and module, on demand (needs ELEKLOADER_DSP_ASM, Node 24).')
-    parser.add_argument('--dsp-ceiling', type=int, choices=range(DSP_CEILING, DSP_LOADED_CEILING + 1), default=DSP_CEILING, metavar='PERCENT',
+    parser.add_argument('--dsp-ceiling', type=int, choices=range(DSP_CEILING, 96), default=DSP_CEILING, metavar='PERCENT',
                         help='the DSP share a pick may fill, percent of a frame (default %d; 95: a development twin to prove on the unit)' % DSP_CEILING)
     parser.add_argument('--dsp-burn', type=int, default=0,
                         help='with --dsp-loader, calibration only: core 0\'s receiver spends this many more cycles (2-4094, even) every frame; negative, core 1\'s.')
@@ -2254,7 +2256,7 @@ def main():
         configuration['usb']['uiRoots'] = 'mwur-1'
     if args.dsp_loader:
         configuration.update(dsp=dict(loader='dsp-dynload-3', stock='on-demand', rows='runtime',
-                                      allowance=dsp_allowance(args.dsp_ceiling), loaded=dsp_allowance(DSP_LOADED_CEILING), reserve=DSP_RESERVE,
+                                      allowance=dsp_allowance(args.dsp_ceiling), loaded=dsp_allowance(dsp_loaded(args.dsp_ceiling)), reserve=DSP_RESERVE,
                                       costs=sha(json.dumps(DSP_COSTS['packages'], sort_keys=True).encode()), probe=args.dsp_probe, burn=args.dsp_burn, **({'burnWindow': args.dsp_burn_window} if args.dsp_burn_window else {}), hook=args.dsp_hook, arena=[dsp_layout[t]['tableWords'] - loader_dsp.SAVED for t in 'AB']))
     if usb_functions:
         configuration['usb'].update(interfaces=['msc', 'modwerk-vendor', 'midi-control', 'midi-streaming'] +
@@ -2383,7 +2385,7 @@ modwerk_retained_end:
                         '-DRUNTIME_MODULES=%du' % RUNTIME_MODULES, '-DRUNTIME_POOL_BYTES=%du' % RUNTIME_POOL_BYTES,
                         '-DRUNTIME_IMAGE_BYTES=%du' % RUNTIME_IMAGE_BYTES, '-DRUNTIME_MODULE_BYTES=%du' % RUNTIME_MODULE_BYTES] + (['-DMODWERK_DEV'] if args.dev else []) + (
         ['-DMODWERK_DSP_LOADER', '-DMODWERK_DSP_RESERVE=%d' % DSP_RESERVE] +
-        ['-DMODWERK_DSP_%s%d=%d' % (key, n, cycles) for key, percent in (('ALLOWANCE', args.dsp_ceiling), ('LOADED', DSP_LOADED_CEILING))
+        ['-DMODWERK_DSP_%s%d=%d' % (key, n, cycles) for key, percent in (('ALLOWANCE', args.dsp_ceiling), ('LOADED', dsp_loaded(args.dsp_ceiling)))
          for n, cycles in enumerate(dsp_allowance(percent))] +
         ['-DMODWERK_DSP_OWN%d=%d' % (n, round(DSP_COSTS['ownWork'][k])) for n, k in enumerate(('tracks5to8', 'tracks1to4'))] +
         ['-DMODWERK_DSP_%s%d=%d' % (key, n, dsp_layout[t][field]) for n, t in enumerate('AB')

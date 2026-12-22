@@ -1040,6 +1040,7 @@ static uint32_t words_before[2];
 static uint32_t pick_load;
 #ifdef MODWERK_RESIDENT_ON_DEMAND
 int mw_project_sidechain_notice(void);
+extern volatile uint8_t modwerk_sidechain_unpriced; /* controller_board.c */
 static unsigned sidechain_notice_left;
 #endif
 static void memory_tick(void)
@@ -1525,7 +1526,7 @@ MW_PAGE_SIZE static void test_page(unsigned char *frame)
     for (unsigned i = 0; i < 3u; ++i) {
         unsigned y = Y0 + 34u + 6u * i;
         label(X0 + 4u, y - 1u, names[i]);
-        bar(frame, X0 + 30u, y, 52, 4, load[i], 900u); /* the tick: the 90 % limit */
+        bar(frame, X0 + 30u, y, 52, 4, load[i], i ? SELFTEST_DSP_LIMIT : 900u); /* the tick: the limit */
         percent(X0 + 86u, y - 1u, load[i]);
     }
     if (running) { /* progress, and how to stop it */
@@ -1537,13 +1538,13 @@ MW_PAGE_SIZE static void test_page(unsigned char *frame)
                           t->failed & SELFTEST_ABORTED ? "STOPPED" : t->failed & SELFTEST_BROKEN ? "MODULE BROKEN" :
                           t->failed & SELFTEST_CORRUPT ? "CODE DAMAGED" : t->failed & SELFTEST_NOT_LOADED ? "NOT ALL LOADED" :
                           t->failed & SELFTEST_STOPPED ? "DSP STOPPED" : t->failed & SELFTEST_LATE ? "FRAMES LATE" :
-                          t->failed & SELFTEST_PEAK ? "DSP OVER 90%" : t->failed & SELFTEST_CPU ? "CPU OVER 90%" :
+                          t->failed & SELFTEST_PEAK ? "DSP OVER 99%" : t->failed & SELFTEST_CPU ? "CPU OVER 90%" :
                           t->failed & SELFTEST_REFUSED ? "REFUSED" : t->failed & SELFTEST_COUNTED ? "LOADER ERRORS" : "FAILED";
     if (t->culprit_name[0] && t->state == SELFTEST_FAILED && !(t->failed & SELFTEST_ABORTED)) {
         /* which module, and what: the name in capitals (the font has no others), then a short reason */
         const char *why = t->failed & SELFTEST_BROKEN ? " BROKEN" : t->failed & SELFTEST_CORRUPT ? " DAMAGED" :
                           t->failed & SELFTEST_NOT_LOADED ? " TOO BIG" : t->failed & SELFTEST_STOPPED ? " STOPS DSP" :
-                          t->failed & SELFTEST_LATE ? " LATE" : t->failed & SELFTEST_PEAK ? " DSP 90%+" :
+                          t->failed & SELFTEST_LATE ? " LATE" : t->failed & SELFTEST_PEAK ? " DSP 99%+" :
                           t->failed & SELFTEST_CPU ? " CPU 90%+" : " FAILED";
         static char named[32];
         unsigned n = 0;
@@ -2258,7 +2259,7 @@ static void status_draw(unsigned char *frame)
         fill(frame, 13u, 18u, 114u, 45u, 0);
         outline(frame, 13u, 18u, 114u, 45u);
         centred(23u, "SIDECHAIN PAUSED");
-        centred(34u, "DSP MEMORY");
+        centred(34u, modwerk_sidechain_unpriced ? "DSP IS FULL" : "DSP MEMORY");
         return;
     }
 #endif

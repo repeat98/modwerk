@@ -439,9 +439,8 @@ def dev(text):
 
 
 KEYBUS_CHARGE = r'''/* Resident engines on demand: the key bus's tap (dsp_ledger.h), a per-core price like a source engine's. It runs for
- * every track of each core while the key bus is enabled, whoever holds it, but it is charged on both cores only while a
- * live package requires the key bus (a reader; controller_board.c): Sidechain alone is admitted and charged as before
- * the key bus (docs/OCTATRACK_PACKAGE_DSP_HOOKS.md, review change 1). Chip cycles per sample for a core's four tracks,
+ * every track of each core while the key bus is enabled, and is charged on both cores before it is, for a reader or for
+ * Sidechain (controller_board.c). Chip cycles per sample for a core's four tracks,
  * timed on an MKII with the load meter (dsp-sites.json's evidence), so charged as they are, without the 7/4. */
 #include "dsp_ledger.h"
 #define KEYBUS_MODULE 0x4b425553u

@@ -37,7 +37,7 @@ typedef char stock_always_fits[8u * MODWERK_DSP_RESERVE <= MODWERK_DSP_ALLOWANCE
 typedef char loaded_never_tighter[MODWERK_DSP_LOADED0 >= MODWERK_DSP_ALLOWANCE0 && MODWERK_DSP_LOADED1 >= MODWERK_DSP_ALLOWANCE1 ? 1 : -1];
 static const uint32_t pick_room[2] = {MODWERK_DSP_ALLOWANCE0, MODWERK_DSP_ALLOWANCE1}, loaded_room[2] = {MODWERK_DSP_LOADED0, MODWERK_DSP_LOADED1};
 /* identity.c's (dsp-costs.json): what each released package's effect takes on the unit, by the package's exact bytes. */
-struct dsp_cost { uint8_t package[6]; uint16_t cycles; };
+struct dsp_cost { uint8_t package[6]; uint16_t cycles; }; /* cycles: bit 15 when they are more than its reading */
 extern const struct dsp_cost modwerk_dsp_costs[];
 extern const uint32_t modwerk_dsp_cost_count;
 #ifdef MODWERK_HOST
@@ -59,10 +59,10 @@ static uint32_t __attribute__((noinline)) measured_cycles(const struct runtime_d
 static uint32_t charged(uint32_t cycles, uint8_t kind) { return kind == RUNTIME_HARDWARE ? cycles : (cycles * 7u + 3u) / 4u; }
 static uint32_t __attribute__((noinline)) chip_cycles(const struct runtime_dsp *d)
 {
-    uint32_t cycles = measured_cycles(d);
+    uint32_t cycles = measured_cycles(d) & 0x7fffu;
     return cycles ? cycles : charged(d->cycles, d->kind);
 }
-static uint8_t __attribute__((noinline)) is_measured(const struct runtime_dsp *d) { return d->kind == RUNTIME_HARDWARE || measured_cycles(d) != 0; }
+static uint8_t __attribute__((noinline)) is_measured(const struct runtime_dsp *d) { return d->kind == RUNTIME_HARDWARE || measured_cycles(d) - 1u < 0x7fffu; }
 /* Source stage: a machine whose DSP voice replaces a track's stock source declares a price per voice (each track it
  * renders) and per core while its engine is on, in its own figure kind. Both are charged before every FX slot (the
  * allocator starts each core's sum at modwerk_dsp_source_charge), and a claim fits beside the bank's slots as the
@@ -296,8 +296,9 @@ static uint32_t __attribute__((noinline)) would_book(const volatile uint8_t *ids
 }
 /* What core c may book for the set `ids`: the loaded room when the project already holds it there (what the tracks run,
  * or a Part of the bank, working or saved: a project load, a Part switch, a RELOAD), or when it takes no more than the
- * tracks do now, so a full project can always be made lighter; else, a pick or a pasted Part, the allowance. */
-static uint32_t room(const volatile uint8_t *ids, const uint32_t least[16], unsigned c)
+ * tracks do now (at `was`, the floors before the target raised them), so a full project can always be made lighter; else,
+ * a pick or a pasted Part, the allowance. */
+static uint32_t room(const volatile uint8_t *ids, const uint32_t least[16], const uint32_t was[16], unsigned c)
 {
     uintptr_t bank = BANK;
     for (unsigned n = 0; n < 9u; ++n) {
@@ -306,7 +307,7 @@ static uint32_t room(const volatile uint8_t *ids, const uint32_t least[16], unsi
         while (set && i < 16u && (source_core(i & 7u) != c || set[i] == ids[i])) ++i;
         if (i == 16u) return loaded_room[c];
     }
-    return set_booking(ids, least, c) <= set_booking(LIVE_FX, least, c) ? loaded_room[c] : pick_room[c];
+    return set_booking(ids, least, c) <= set_booking(LIVE_FX, was, c) ? loaded_room[c] : pick_room[c];
 }
 /* What each core would have booked with the last target the allocator judged, for the DSP FULL box (status.c). */
 static uint32_t judged[2];
@@ -329,7 +330,7 @@ uint32_t modwerk_dsp_effect_adds(unsigned slot, unsigned id)
     return would_book(ids, least, c) - slot_booking(c); /* never less: `least` is at least the floors slot_booking uses */
 }
 /* The allocator's prepare (`ids` its target): each slot's floor into `least`, each core's room, and 1 + the core where the target's raised
- * floors (a stock pick dearer than its bank's Parts use there) take what runs or a Part of the bank past the allowance
+ * floors (a stock pick dearer than its bank's Parts use there) take what runs or a Part of the bank past the loaded room
  * beside the machines' voices, else 0, so a Part switch is never refused for a stock effect (owner, 24 October 2026, beta
  * finding 34). A Part switch, a load or the self-test names nothing the bank and the tracks do not: it raises none. */
 unsigned modwerk_dsp_slot_floors(const uint8_t ids[16], uint32_t least[16], uint32_t rooms[2])
@@ -345,11 +346,11 @@ unsigned modwerk_dsp_slot_floors(const uint8_t ids[16], uint32_t least[16], uint
     }
     for (unsigned c = 0; c < 2u; ++c) {
         judged[c] = would_book(ids, least, c) + modwerk_dsp_source_charge(c) + modwerk_controller_keybus_pending(c, ids);
-        rooms[c] = room(ids, least, c);
+        rooms[c] = room(ids, least, was, c);
     }
     for (unsigned c = 0; raised && c < 2u; ++c) {
         uint32_t voices = modwerk_dsp_source_charge(c), after = bank_booking(least, c) + voices;
-        if (after > pick_room[c] && after > bank_booking(was, c) + voices) return 1u + c;
+        if (after > loaded_room[c] && after > bank_booking(was, c) + voices) return 1u + c;
     }
     return 0;
 }
@@ -360,7 +361,7 @@ static uint32_t __attribute__((noinline)) slot_booking(unsigned core)
     floors(no_target, least);
     return bank_booking(least, core);
 }
-static uint8_t owner_measured[MODWERK_FX_IDS]; /* 1: read on a unit; 0: 7/4 of an emulator claim */
+static uint8_t owner_measured[MODWERK_FX_IDS]; /* 1: read on a unit; 0: with a margin, or 7/4 of an emulator claim */
 /* shortcut: a pinned module's ColdFire hooks still act on tracks running its id after it lets go of it (a project
  * from elsewhere naming another module there); give such modules their handle at run time to lift this. */
 static unsigned rebinding; /* ticks into a rebind, 0 none */
@@ -1526,11 +1527,11 @@ static void together(volatile struct selftest *t)
         if (modwerk_status[0] > t->cpu) t->cpu = modwerk_status[0];
         modulate(st_want);
         if (modwerk_status_reads - st_reads < 3u && st_ticks < 240u) return;
-        /* what this batch did: frames stopped or late, a core or the CPU past 90 %: its dearest module named */
+        /* what this batch did: frames stopped or late, a core past its limit or the CPU past 90 %: its dearest module named */
         uint32_t before = t->failed;
         if (dl_frames == st_frames) t->failed |= SELFTEST_STOPPED;
         if (dl_frame_gap > SELFTEST_FRAME_LIMIT) t->failed |= SELFTEST_LATE;
-        if (t->peak[0] > 900u || t->peak[1] > 900u) t->failed |= SELFTEST_PEAK;
+        if (t->peak[0] > SELFTEST_DSP_LIMIT || t->peak[1] > SELFTEST_DSP_LIMIT) t->failed |= SELFTEST_PEAK;
         if (t->cpu > 900u) t->failed |= SELFTEST_CPU;
         if (t->failed != before && st_batch) blame(batch_ids[0], 0);
         chk_n[0] = chk_n[1] = chk_i[0] = chk_i[1] = chk_at[0] = chk_at[1] = chk_busy[0] = chk_busy[1] = 0;

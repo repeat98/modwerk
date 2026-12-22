@@ -211,7 +211,7 @@
       "value": null,
       "unit": "instructions/sample",
       "method": "emulator",
-      "conditions": "Peak executed instructions per sample in bd909_host with random controls (favouring 0 and 127), retriggers at every frame offset and the mixer in use. On the moving-control case both versions ran, the 909 peaks at 167.56 (0.1.7: 186.94) and the 808 at 158.00 (183.56). A plain hit averages 64.41 (909) and 74.15 (808) against 178.73 and 158.51; a resting voice of either model takes 2.56. Not chip cycles or full-chain utilization; the declared DSP price (411 per voice) is unchanged, so no voice gains room.",
+      "conditions": "Peak executed instructions per sample in bd909_host with random controls (favouring 0 and 127), retriggers at every frame offset and the mixer in use. On the moving-control case both versions ran, the 909 peaks at 167.56 (0.1.7: 186.94) and the 808 at 158.00 (183.56). A plain hit averages 64.41 (909) and 74.15 (808) against 178.73 and 158.51; a resting voice of either model takes 2.56. Not chip cycles or full-chain utilization; the declared DSP price is 172 a voice (411 in 0.1.7), charged as 306 cycles.",
       "source": "TESTING.md"
     },
     "impact": {
@@ -225,7 +225,7 @@
       "dsp": {
         "level": "moderate",
         "basis": "measured-comparison",
-        "rationale": "0.1.8: with moving controls and the mixer in use, peak 909 168 and 808 158 executed DSP instructions per sample (187 and 184 for 0.1.7 on the same case, bd909_host); a plain hit averages 64 and 74 (179 and 159), a resting voice of either model 3. The mixer has one saturation curve and is skipped at neutral settings. Executed instructions, not chip timing; the declared price of 411 per voice is unchanged until the new engine is measured on a unit.",
+        "rationale": "0.1.8: with moving controls and the mixer in use, peak 909 168 and 808 158 executed DSP instructions per sample (187 and 184 for 0.1.7 on the same case, bd909_host); a plain hit averages 64 and 74 (179 and 159), a resting voice of either model 3. The mixer has one saturation curve and is skipped at neutral settings. Executed instructions, not chip timing; the declared price is 172 a voice (411 in 0.1.7), and three voices on a MKII added 143 to 157 cycles each.",
         "source": "CPU.md"
       },
       "memory": {

@@ -1,63 +1,25 @@
 {
  "schema": "modwerk-ab-dsp-price-v1",
  "moduleId": "analog-bassdrum",
- "version": "0.1.5-experimental",
+ "version": "0.1.8-experimental",
  "kind": "executed-instructions",
  "units": "DSP instructions per sample",
- "perVoice": 411,
- "perVoiceBasis": "engine-only peak per 909 voice, ceil(6563/16), from sdk/octabam/modules/analog-bassdrum/evidence/909-reference-costs.json",
+ "perVoice": 172,
+ "perVoiceBasis": "the dearest 16-sample block of one 909 (the 808 peaks lower), rounded up; MODEL is a knob, so one price: sdk/octatrack/modules/analog-bassdrum/evidence/performance.json",
  "perCoreWhileEnabled": 3,
- "perCoreBasis": "seam path on non-AB tracks measured +2.00 (AB image vs original, same chain), plus the resident dormant-branch jmp, 4 tracks x 1 instruction per 16-sample block = 0.25 (static count)",
+ "perCoreBasis": "seam path on non-AB tracks measured +2.00 at most (0.1.5, AB image vs original, same chain), plus the resident dormant-branch jmp, 4 tracks x 1 instruction per 16-sample block = 0.25 (static count)",
  "replaces": "the stock source stage of its own track (measured above THRU and above FLEX); FX1/FX2 of that track stay ordinary slots",
  "voicesPerCore": 4,
  "measuredIncrements": [
   {
-   "case": "dark-909pair",
-   "baseline": "dark-stock",
-   "voices": 2,
-   "core": 1,
-   "meanPerVoice": 386.4484,
-   "peakPerVoice": 390.5625
+   "case": "one 909, random knobs, retriggers at every offset, mixer in use",
+   "voices": 1,
+   "peakPerVoice": 171.5
   },
   {
-   "case": "dark-909eight-core1",
-   "baseline": "dark-stock",
+   "case": "four voices with their adapter",
    "voices": 4,
-   "core": 1,
-   "meanPerVoice": 384.8995,
-   "peakPerVoice": 387.8438
-  },
-  {
-   "case": "eq-909pair-core0",
-   "baseline": "eq-stock-core0",
-   "voices": 2,
-   "core": 0,
-   "meanPerVoice": 382.3786,
-   "peakPerVoice": 384.5
-  },
-  {
-   "case": "eq-909pair-flex",
-   "baseline": "eq-stock-flex",
-   "voices": 2,
-   "core": 1,
-   "meanPerVoice": 379.6337,
-   "peakPerVoice": 379.75
-  },
-  {
-   "case": "dark-808pair",
-   "baseline": "dark-stock",
-   "voices": 2,
-   "core": 1,
-   "meanPerVoice": 244.6251,
-   "peakPerVoice": 248.9062
-  },
-  {
-   "case": "dark-808eight-core1",
-   "baseline": "dark-stock",
-   "voices": 4,
-   "core": 1,
-   "meanPerVoice": 243.2122,
-   "peakPerVoice": 246.2031
+   "peakPerVoice": 150.35
   }
  ],
  "measuredSeam": [
@@ -86,29 +48,11 @@
   "sdk/octabam/modules/analog-bassdrum/ab_mixer.asm": "1d1eee3c6f926dcf121fb45039718de85e4ca10df28665cff0856934837bccad",
   "sdk/octabam/tools/build/ab_image.py": "c6ea835a3d1fc22b26a01587d913eb8be680026182652ac388d11c09d0456144",
   "sdk/octabam/tools/build/ab_records.py": "71f44c4c54b281b5c813ffbab3abb98501620ad980582367004a1daeb2eeca45",
-  "sdk/octabam/modules/analog-bassdrum/evidence/909-reference-costs.json": "292991dce859c0cbff2527d1946d2b911e84d70707faea5b5ef6e119524c57a3"
- },
- "chains": {
-  "analogBd": [
-   {
-    "sha256": "86b78bc6df045be80639aed2aa0ec998626de702466ca55bbcd85c936c12679d",
-    "imageSha256": "3eec2a5995ffd28effe7cad61e588db3dd822d3bb253db84d888e709e2f3d2e4"
-   },
-   {
-    "sha256": "b380507e9f791af06274efdf4c3a12c9965ef5e2b3e9c755bac4bef9be865115",
-    "imageSha256": "3eec2a5995ffd28effe7cad61e588db3dd822d3bb253db84d888e709e2f3d2e4"
-   }
-  ],
-  "original": {
-   "sha256": "18ebcefdb66acef06d73bffffe62b0b68e3bc803840a5cf5b8ebc87543957df9",
-   "imageSha256": "164f31224bf61181e3f50e7dec40df9afcae5b16dbf6e4c0d0cc5e986af0a84e"
-  }
+  "sdk/octatrack/modules/analog-bassdrum/evidence/performance.json": "441019ff00c61e9884cd65a5898bd32d7600e39fb4b5d69a24e7526bad8ee8bd"
  },
  "limits": [
-  "ot_emu executed instructions over the four-track window, 850 frames after 50 warm-up, 300 BPM retriggers; not modeled chip cycles, physical timing or hardware headroom.",
-  "Increments are differences of window peaks/means between runs, not per-block paired differences.",
-  "Image: loader-free card composition of the same 0.1.5 DSP sources; the USB base runs that engine resident.",
-  "Private harness patch: the current registry has no stock FX parameters, so the project keeps its own FX bytes."
+  "Executed instructions of the engine in an emulator host; not chip cycles, physical timing or hardware headroom.",
+  "On the owner's MKII three playing voices added 143 to 157 chip cycles a sample each to T1-T4's peak (22 December 2026); the loader charges 7/4 of this price, 306."
  ],
  "hardware": false
 }

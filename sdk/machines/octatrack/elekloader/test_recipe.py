@@ -292,28 +292,30 @@ class RuntimeSlotTests(unittest.TestCase):
         self.assertEqual(build_core.dsp_allowance(90), (3229, 3369))
         self.assertEqual(build_core.dsp_allowance(95), (3455, 3596))
         self.assertLessEqual(8 * build_core.DSP_RESERVE, min(build_core.dsp_allowance(build_core.DSP_CEILING)))
-        released = [next(row for row in costs['packages'] if row['id'] == key) for key in ('everb', 'miniverb', 'fuzzbox')]
+        *released, margin = [next(row for row in costs['packages'] if row['id'] == key) for key in ('everb', 'miniverb', 'fuzzbox', 'tuned-comb')]
+        def c_row(row): return '{{%s}, %d}' % (','.join(str(byte) for byte in bytes.fromhex(row['sha256'])), row['cycles'])
         generated = build_core.dsp_costs_c() + 'const uint32_t test_stock[32] = {%s};\n' % ','.join(
             str(build_core.STOCK_CYCLES.get(fx, 0)) for fx in range(32)) + \
-            'const struct { uint8_t sha[32]; uint32_t cycles; } test_released[3] = {%s};\n' % ','.join('{{%s}, %d}' % (
-                ','.join(str(byte) for byte in bytes.fromhex(row['sha256'])), row['cycles']) for row in released)
+            'const struct { uint8_t sha[32]; uint32_t cycles; } test_released[3] = {%s};\n' % ','.join(c_row(row) for row in released) + \
+            'const struct { uint8_t sha[32]; uint32_t cycles; } test_margin = %s;\n' % c_row(margin)
         for ceiling in (build_core.DSP_CEILING, 95):
             with self.subTest(ceiling=ceiling):
                 self.host_test('test_dsp.c', defines=('-DMODWERK_TEST_PRICES',), generated=generated, ledger=[
                     '-DMODWERK_DSP_RESERVE=%d' % build_core.DSP_RESERVE, *('-DMODWERK_DSP_%s%d=%d' % (key, core, cycles)
-                        for key, percent in (('ALLOWANCE', ceiling), ('LOADED', build_core.DSP_LOADED_CEILING))
+                        for key, percent in (('ALLOWANCE', ceiling), ('LOADED', build_core.dsp_loaded(ceiling)))
                         for core, cycles in enumerate(build_core.dsp_allowance(percent)))])
 
     def test_no_full_ledger_takes_more_of_a_core_than_its_ceiling(self):
         """Every combination of stock and released effects the ledger admits, at each effect's dearest known load."""
         import dsp_places as places
-        for ceiling in (build_core.DSP_CEILING, 95, build_core.DSP_LOADED_CEILING):
+        self.assertEqual([build_core.dsp_loaded(c) for c in (90, 95)], [94, 96])
+        for ceiling in (build_core.DSP_CEILING, 95, build_core.dsp_loaded(90), build_core.dsp_loaded(95)):
             for core, allowance in enumerate(build_core.dsp_allowance(ceiling)):
                 with self.subTest(ceiling=ceiling, core=core):
                     self.assertLessEqual(places.percent(places.dearest(allowance), core), ceiling)
         self.assertGreater(places.percent(places.dearest(places.BEFORE[1], 'before'), 1), 100)  # what 0.8.10 admitted
-        for row in build_core.DSP_COSTS['packages']:  # never under a reading, but for the one that contradicts itself
-            self.assertTrue(row['cycles'] >= row['read'] - .1 or row['id'] == 'shatter', row['id'])
+        for row in build_core.DSP_COSTS['packages']:  # never under a reading
+            self.assertGreaterEqual(row['cycles'], row['read'] - .1, row['id'])
             self.assertTrue(row['cycles'] >= row['before'] or not row.get('signal'), row['id'])
 
     def test_pinned_effect_ids_are_the_ones_the_base_keeps(self):

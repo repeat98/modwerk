@@ -18,6 +18,7 @@ unsigned modwerk_dsp_arena_now(unsigned core);
 static uint32_t project;
 static unsigned waiting, hold, notice;
 static int checked;
+extern volatile uint8_t modwerk_sidechain_unpriced; /* controller_board.c: the bank leaves its load no room */
 enum { SIDECHAIN = MW_DSP_INDEX(MW_DSP_SIDECHAIN), KEYBUS = MW_DSP_INDEX(MW_DSP_KEYBUS) };
 
 int mw_project_sidechain_used(unsigned compressor)
@@ -93,7 +94,7 @@ void mw_project_sidechain_refused(void) { refused = 1; }
 int mw_project_sidechain_notice(void)
 {
     if (refused) {
-        if (mw_engines_admitted[SIDECHAIN] != 1u + MW_ENGINE_MEMORY) refused = 0; /* room after all */
+        if (mw_engines_admitted[SIDECHAIN] != 1u + MW_ENGINE_MEMORY && !modwerk_sidechain_unpriced) refused = 0; /* room after all */
         else if (!hold && !modwerk_fxmap_loading() && (modwerk_controller_held() & MW_DSP_SIDECHAIN) &&
                  modwerk_dsp_bank_names(24u)) {
             refused = notice = 0;

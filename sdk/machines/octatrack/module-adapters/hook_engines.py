@@ -202,7 +202,7 @@ def amiga_package(data, sdk, work, assemble):
     if len(init) != 0x140 or any(type(v) is not int or not 0 <= v < 1 << 24 for v in init):
         raise ValueError('Amiga needs a complete X initializer')
     return abi9.engine(data, words, relocations, entry['index'], 3, 0,
-                       [('x', abi9.BOTH_CORES, 0x3700, init)], cycles=768, kind='executed')
+                       [('x', abi9.BOTH_CORES, 0x3700, init)], cycles=640, kind='executed')  # a record filled to its end runs 619 (hybrid/README.md)
 
 
 def fm_x():

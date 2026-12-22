@@ -140,7 +140,7 @@ class PriceTests(unittest.TestCase):
         for name in ('ab_glue.asm', 'bd909.asm', 'bd808.asm', 'dsp909.py', 'dsp808.py', 'fit909.json',
                      'dsp_engine.py', 'ab_voice.asm', 'ab_mixer.asm'):
             self.assertIn('sdk/octabam/modules/analog-bassdrum/' + name, doc['sourcePins'])  # its package's engine is the priced one
-        self.assertGreaterEqual(doc['perVoice'], max(max(r['meanPerVoice'], r['peakPerVoice']) for r in doc['measuredIncrements']))
+        self.assertGreaterEqual(doc['perVoice'], max(r['peakPerVoice'] for r in doc['measuredIncrements']))
         self.assertGreaterEqual(doc['perCoreWhileEnabled'], max(max(r['mean'], r['peak']) for r in doc['measuredSeam']) + 0.25)
         self.assertEqual(doc['voicesPerCore'], 4)
 

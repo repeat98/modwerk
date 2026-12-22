@@ -207,6 +207,7 @@ static void sources(void)
 /* The build's own figures (test_recipe.py: build_core.py's allowances and dsp-costs.json's table and stock prices). */
 #include "part_dsp.h"
 extern const uint32_t test_stock[32];
+extern const struct { uint8_t sha[32]; uint32_t cycles; } test_margin; /* Tuned Comb 0.1.0: charged over its reading */
 extern const struct { uint8_t sha[32]; uint32_t cycles; } test_released[3]; /* E-Verb 0.1.2, Mini Verb 0.3.1, FUZZBOX 0.2.0 */
 static uint8_t project[0x9504a + 4 * 6322];
 static uint8_t *part_of(unsigned p) { return project + 0x8ed80 + p * 6322u; }
@@ -221,7 +222,7 @@ static int admits(const uint8_t *ids)
 static void run(const uint8_t *ids) { for (unsigned i = 0; i < 16u; ++i) modwerk_test_live_fx[i] = ids[i]; memcpy(part_of(0), ids, 16); }
 static void prices(void)
 {
-    enum { FILTER = 4, DJEQ = 13, DARK = 22, FUZZ = 26 };
+    enum { FILTER = 4, DJEQ = 13, CHORUS = 18, DARK = 22, FUZZ = 26 };
     static const uint32_t words[3] = {1, 2, 3};
     struct runtime_dsp none = {0}, d = {.words=words,.count=3,.init=1,.proc=2,.cycles=382,.id=26,.slots=2,.kind=RUNTIME_EXECUTED,.module=70,.name="E-Verb"};
     /* A released package is charged what it was read at; a byte off, its own declaration. */
@@ -231,6 +232,10 @@ static void prices(void)
     memcpy(d.package_sha256, test_released[1].sha, 32), d.cycles = 380, d.kind = RUNTIME_HARDWARE;
     CHECK(chip_cycles(&d) == 367);
     d.package_sha256[0] ^= 1u; CHECK(chip_cycles(&d) == 380 && is_measured(&d));
+    /* Charged with a margin over its reading: the price without the flag, and MODULE COST keeps its ~. */
+    memcpy(d.package_sha256, test_margin.sha, 32), d.kind = RUNTIME_EXECUTED;
+    CHECK(chip_cycles(&d) == test_margin.cycles && !is_measured(&d));
+    d.package_sha256[0] ^= 1u, d.kind = RUNTIME_HARDWARE;
     /* The install gate: alone on the smaller core, nothing more. */
     d.cycles = MODWERK_DSP_ALLOWANCE; CHECK(modwerk_machine_dsp_admit(&none, &d) == RUNTIME_OK);
     d.cycles = MODWERK_DSP_ALLOWANCE + 1; CHECK(modwerk_machine_dsp_admit(&none, &d) == RUNTIME_CYCLES);
@@ -258,33 +263,47 @@ static void prices(void)
             ids[first + n] = 0;
         }
     }
-    /* The same Part saved with four on T1-T4 (95.0 % of the chip, let in before 0.8.11): loads, stays and can be made
-     * lighter; a dearer pick is refused. Four on T5-T8 (98.1 %) no longer load: refused with the box, never silent. */
+    /* A Part saved with four on T1-T4 (95.0 % of the chip, let in before 0.8.11) loads on the 95 % twin only. One past the
+     * pick room and within the loaded room loads, stays and can be made lighter; a dearer pick is refused. Four on T5-T8
+     * (98.1 %) no longer load: refused with the box, never silent. */
     memset(ids, 0, 16), memset(ids, FILTER, 4), memset(ids + 8, FUZZ, 4);
     memcpy(part_of(1), ids, 16);
-    CHECK(set_booking(ids, (uint32_t[16]){0}, 1) == 3596u && admits(ids)); /* the switch to Part 2 */
+    CHECK(set_booking(ids, (uint32_t[16]){0}, 1) == 3596u && admits(ids) == (MODWERK_DSP_LOADED1 >= 3596)); /* the switch to Part 2 */
+    if (MODWERK_DSP_LOADED1 < 3596) ids[8] = DJEQ; /* 3,454 */
+    const uint8_t heaviest = ids[8];
+    memcpy(part_of(1), ids, 16);
+    CHECK(set_booking(ids, (uint32_t[16]){0}, 1) >= pick_room[1] && admits(ids));
     memcpy(part_of(0), ids, 16), memcpy((void *)modwerk_test_live_fx, ids, 16);
     CHECK(admits(ids));
     ids[8] = DARK; CHECK(admits(ids));
     ids[8] = DJEQ; CHECK(admits(ids)); /* still lighter than FUZZBOX */
-    ids[8] = FUZZ, ids[0] = DJEQ; CHECK(!admits(ids));
+    ids[8] = heaviest, ids[0] = DJEQ; CHECK(!admits(ids));
     memset(ids, 0, 16), memset(ids + 4, FILTER, 4), memset(ids + 12, FUZZ, 4);
     memcpy(part_of(2), ids, 16);
     CHECK(!admits(ids) && judged[0] > MODWERK_DSP_LOADED0);
     memset(part_of(1), 0, 16), memset(part_of(2), 0, 16);
-    /* Machine voices: a load keeps what the Part names up to the loaded room, a pick stops at the allowance. Three Analog
-     * BD (725) beside four FILTERs on T1-T4: 95.1 %. */
+    /* Another Part of the bank is a set the project holds: a stock pick here raises its floor up to the loaded room, not
+     * the pick room (CHORUS in an empty Part was refused for a Part of FILTERs and three FUZZBOX). A paste the same. */
+    struct mw_candidate_voice v[8]; memset(v, 0, sizeof v);
+    memset(ids, 0, 16), run(ids);
+    memset(part_of(1), FILTER, 4), memset(part_of(1) + 8, FUZZ, 3);
+    ids[11] = CHORUS; CHECK(admits(ids) && !mw_part_dsp(ids, v));
+    part_of(1)[11] = DJEQ, ids[0] = ids[1] = ids[2] = DJEQ;
+    CHECK(admits(ids) == (MODWERK_DSP_LOADED1 >= 3589));
+    memset(part_of(1), 0, 16);
+    /* Machine voices: a load keeps what the Part names up to the loaded room, a pick stops at the allowance. Three of 700
+     * (725 on the 95 % twin) beside four FILTERs on T1-T4: 93.4 and 95.1 %. */
+    const unsigned voice = MODWERK_DSP_LOADED1 < 3596 ? 400 : 414;
     memset(ids, 0, 16), memset(ids, FILTER, 4), run(ids);
     CHECK(modwerk_dsp_voice_adds(0, 0xab, 411, 3, RUNTIME_EXECUTED) == 726);
-    CHECK(modwerk_dsp_source_claim(0, 0xab, 414, 0, RUNTIME_EXECUTED) == RUNTIME_OK && modwerk_dsp_source_claim(1, 0xab, 414, 0, RUNTIME_EXECUTED) == RUNTIME_OK);
-    CHECK(modwerk_dsp_source_claim(2, 0xab, 414, 0, RUNTIME_EXECUTED) == RUNTIME_CYCLES);
-    { unsigned core; uint32_t add; modwerk_dsp_source_refusal(&core, &add); CHECK(core == 1 && add == 725); }
-    CHECK(modwerk_dsp_source_keep(2, 0xab, 414, 0, RUNTIME_EXECUTED) == RUNTIME_OK);
-    CHECK(modwerk_dsp_source_claim(2, 0xcd, 400, 0, RUNTIME_EXECUTED) == RUNTIME_OK); /* a lighter machine in its place */
-    CHECK(modwerk_dsp_source_keep(3, 0xab, 414, 0, RUNTIME_EXECUTED) == RUNTIME_CYCLES);
+    CHECK(modwerk_dsp_source_claim(0, 0xab, voice, 0, RUNTIME_EXECUTED) == RUNTIME_OK && modwerk_dsp_source_claim(1, 0xab, voice, 0, RUNTIME_EXECUTED) == RUNTIME_OK);
+    CHECK(modwerk_dsp_source_claim(2, 0xab, voice, 0, RUNTIME_EXECUTED) == RUNTIME_CYCLES);
+    { unsigned core; uint32_t add; modwerk_dsp_source_refusal(&core, &add); CHECK(core == 1 && add == charged(voice, RUNTIME_EXECUTED)); }
+    CHECK(modwerk_dsp_source_keep(2, 0xab, voice, 0, RUNTIME_EXECUTED) == RUNTIME_OK);
+    CHECK(modwerk_dsp_source_claim(2, 0xcd, voice - 14, 0, RUNTIME_EXECUTED) == RUNTIME_OK); /* a lighter machine in its place */
+    CHECK(modwerk_dsp_source_keep(3, 0xab, voice, 0, RUNTIME_EXECUTED) == RUNTIME_CYCLES);
     modwerk_dsp_source_engine_off(0xab), modwerk_dsp_source_engine_off(0xcd);
     /* A pasted Part is a pick. */
-    struct mw_candidate_voice v[8]; memset(v, 0, sizeof v);
     memset(ids, 0, 16), run(ids);
     memset(ids, FILTER, 4), memset(ids + 8, FUZZ, 4);
     if (4u * test_stock[FILTER] + 4u * 543u > MODWERK_DSP_ALLOWANCE1) CHECK(!strcmp(mw_part_dsp(ids, v), "DSP T1-4 FULL"));

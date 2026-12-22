@@ -33,7 +33,7 @@ All 27 scenarios ran for 6,000 blocks each, four times: a frame writes only the 
 
 [Machine-readable results](results.json) give mean and peak instruction counts. The numbers include staging and publishing both commands under one lease. The interpreter models the two loader calls. It excludes the real lock cost, base dispatcher and stock routines. The two processors run separately. Their instruction counts cannot be added.
 
-The busiest block of these runs executed 8,826 DSP instructions, and a record filled to its end (36 stereo frames, all blended, LED on, the dearest SRR) 9,896, or 619 a sample. The private package reserves 768 executed instructions per sample before the loader applies its safety factor. The base keeps the normal CPU charge for a machine that still runs FLEX. The descriptor leaves the CPU price unset pending hardware measurements. The hardware test must establish actual timing and usable track count.
+The busiest block of these runs executed 8,826 DSP instructions, and a record filled to its end (36 stereo frames, all blended, LED on, the dearest SRR) 9,896, or 619 a sample. The package reserves 640 executed instructions per sample before the loader applies its safety factor. The base keeps the normal CPU charge for a machine that still runs FLEX. The descriptor leaves the CPU price unset pending hardware measurements. The hardware test must establish actual timing and usable track count.
 
 ## Frame contract under test
 

@@ -187,6 +187,8 @@ static void drop_verb(void)
     loaded[0][27] = loaded[1][27] = 0, dropped = 1;
     if (drop_always) nudge = 0;
 }
+/* The meters' windows are fresh six ticks into a hold; the fixture's readings come faster. */
+static void meter_window(void) { if (st_step == HOLD && st_reads != ~0u && st_ticks < 7u) st_ticks = 7u; }
 /* Beta finding 63: while the test runs, a machine voice not charged before waits for its end; one charged keeps its. */
 static unsigned during_checked;
 static void frozen_claims(void)
@@ -340,6 +342,14 @@ int main(void)
     run(blank, &verb, 1);
     CHECK(modwerk_selftest.state == SELFTEST_FAILED && (modwerk_selftest.failed & SELFTEST_STOPPED));
     dl_residency_enabled = 1;
+    /* A core as full as admission fills it for a loaded set peaks past 90 % and passes; one next to a missed frame fails. */
+    during = meter_window, modwerk_status[4] = 960;
+    run(blank, &verb, 1);
+    CHECK(modwerk_selftest.state == SELFTEST_PASSED && modwerk_selftest.peak[0] == 960u);
+    modwerk_status[4] = 991;
+    run(blank, &verb, 1);
+    CHECK(modwerk_selftest.state == SELFTEST_FAILED && modwerk_selftest.failed == SELFTEST_PEAK);
+    during = 0, modwerk_status[4] = 0;
     if (failures) { fprintf(stderr, "%u self-test checks failed\n", failures); return 1; }
     puts("Octatrack self-test: a module crowded off one core runs on the other or on a core of its own, one no core holds "
          "fails alone and is named, a refused batch member runs in the next batch, and the Part and its knobs come back.");

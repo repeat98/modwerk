@@ -70,7 +70,7 @@ ARENA = WORDS - 64
 SIZES = {('A', 1): 300, ('A', 2): 773, ('A', 8): 88, ('B', 1): 300, ('B', 8): 88}  # Analog BD's: its package's
 
 
-PRICE = dict(cycles=414, kind='executed')  # Analog BD's price per voice in its engine header (411 + 3 folded)
+PRICE = dict(cycles=175, kind='executed')  # Analog BD's price per voice in its engine header (172 + 3 folded)
 
 def unit(tag, feature, n):
     """A made-up engine: words at base 0 with address and displacement relocations, as engine_unit shapes them."""
@@ -160,6 +160,8 @@ int test_live(unsigned c, unsigned p) { return allocator.live[c][p].present ? (i
 /* An open transaction's new place for p on core c (an evacuation's or a selection's), -1 none. */
 int test_target(unsigned c, unsigned p) { return allocator.phase && allocator.target[c][p].present ? (int)allocator.target[c][p].offset : -1; }
 unsigned test_active(unsigned i) { return allocator.active[i]; }
+void test_set_cycles(unsigned p, unsigned n) { dl_catalog[p].cycles = (uint16_t)n; }
+unsigned test_cycles(unsigned p) { return dl_catalog[p].cycles; }
 unsigned test_words(unsigned p) { return dl_catalog[p].resident ? 0u : dl_catalog[p].words; }
 unsigned test_phase(void) { return phase; }
 uint32_t test_trims(void) { return dl_trims; }
@@ -223,6 +225,10 @@ int test_live(unsigned c, unsigned p);
 int test_target(unsigned c, unsigned p);
 unsigned test_active(unsigned i);
 unsigned test_words(unsigned p);
+void test_set_cycles(unsigned p, unsigned n);
+unsigned test_cycles(unsigned p);
+extern volatile uint8_t modwerk_sidechain_unpriced;
+uint32_t modwerk_controller_keybus_pending(unsigned c, const uint8_t ids[16]);
 unsigned test_phase(void);
 uint32_t test_trims(void);
 uint32_t test_unloads(void);
@@ -1396,9 +1402,8 @@ int main(int argc, char **argv)
         assert(dl_refusal[0] == 2u && dl_refusal[1] == 4u && dl_refusal[2] == 3u && dl_refusal[5] == 900u);
     } else if (mode == 39) {
         /* A reader (ABI 9, requires the key bus) alone: the bus is placed at the top, reset and enabled on both cores,
-         * its price charged. Sidechain then comes without a second bus job; the reader goes and Sidechain keeps the bus,
-         * its price let go at once (Sidechain alone is charged as before the key bus); Sidechain goes and so does the
-         * bus. */
+         * its price charged. Sidechain then comes without a second bus job; the reader goes and Sidechain keeps the bus
+         * and its price (the tap runs for either); Sidechain goes and so do both. */
         assert(install(pkg_reader, sizeof pkg_reader) == MU_APPLIED);
         run(200);
         assert(dsp_mask[0] == 8 && dsp_mask[1] == 8 && words[0][3] == 1026 && words[1][3] == 1026 && kb_charged);
@@ -1411,7 +1416,7 @@ int main(int argc, char **argv)
         assert(words[0][3] == 1026 && dl_engine_reserved(0) == 388);
         assert(install(removal(READER), 32) == MU_APPLIED);
         run(50);
-        assert(dsp_mask[0] == 9 && dsp_mask[1] == 9 && mw_engines_jobs == 8 && !kb_charged);
+        assert(dsp_mask[0] == 9 && dsp_mask[1] == 9 && mw_engines_jobs == 8 && kb_charged);
         placed_at(0, 8, kb); placed_at(1, 8, kb);
         remove_module(SC);
         run(20);
@@ -1420,23 +1425,30 @@ int main(int argc, char **argv)
         assert(!dl_engine_reserved(0) && !dl_engine_reserved(1) && test_capacity(0) == top);
     } else if (mode == 40) {
         /* No room for the tap's price: a reader still goes in (owner, 24 October 2026: its install never depends on the
-         * Part on screen), nothing placed or charged, the bus waiting for room. Sidechain is not charged for the tap (it
-         * never was), so it comes as before the key bus, the bus with it, and nothing is charged. With room the reader's
-         * price is taken with no bus job at all. Sidechain goes and the bus stays for the reader (Sidechain's span a
+         * Part on screen), nothing placed or charged, the bus waiting for room. Sidechain waits the same way (its tap and its
+         * keyed COMPRESSORs once ran uncharged and could fill a core past its ceiling): stock's COMPRESSOR plays, booked
+         * keyed as long as Sidechain is installed, and the unit says so once. With room both come. Sidechain goes and the bus stays for the reader (Sidechain's span a
          * hole under it); the reader goes and the bus is disabled, unplaced and its price let go. */
         kb_fits = 0;
+        test_set_cycles(24u, 109u);
+        uint8_t keyed[16] = {[2] = 24u}, plain[16] = {0};
+        assert(!modwerk_controller_keybus_pending(1u, keyed)); /* stock's alone brings no tap */
         assert(install(pkg_reader, sizeof pkg_reader) == MU_APPLIED);
         run(100);
+        assert(test_cycles(24u) == 109u);
         assert(!mw_engines_jobs && !trails[0] && !kb_charged && !dsp_mask[0] && !dsp_mask[1]);
         assert(install(pkg_sc, sizeof pkg_sc) == MU_APPLIED);
         run(300);
-        assert(slot_for(SC, MW_CTL_ACTIVE) && dsp_mask[0] == 9 && dsp_mask[1] == 9 && mw_engines_jobs == 8 && !kb_charged);
+        assert(slot_for(SC, MW_CTL_BOUND) && !mw_engines_jobs && !dsp_mask[0] && !dsp_mask[1] && !kb_charged);
+        assert(test_cycles(24u) == 188u && modwerk_controller_keybus_pending(1u, keyed) == kb_price && !modwerk_controller_keybus_pending(1u, plain));
+        assert(modwerk_sidechain_unpriced && mw_project_sidechain_notice() && !mw_project_sidechain_notice());
         kb_fits = 1;
-        unsigned from[2] = {trails[0], trails[1]};
-        run(100);
-        assert(mw_engines_jobs == 8 && trails[0] == from[0] && trails[1] == from[1] && kb_charged); /* nothing sent */
+        run(300);
+        assert(slot_for(SC, MW_CTL_ACTIVE) && dsp_mask[0] == 9 && dsp_mask[1] == 9 && mw_engines_jobs == 8 && kb_charged && !sc_before_bus);
+        assert(!modwerk_sidechain_unpriced && !modwerk_controller_keybus_pending(1u, keyed));
         remove_module(SC);
         run(20);
+        assert(test_cycles(24u) == 109u);
         assert(dsp_mask[0] == 8 && dsp_mask[1] == 8 && kb_charged && modwerk_controller_held() == 8);
         unplaced(0, 1); unplaced(1, 1); placed_at(0, 8, kb); placed_at(1, 8, kb);
         assert(dl_engine_reserved(0) == 88 && test_capacity(0) == kb);

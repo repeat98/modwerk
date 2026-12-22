@@ -10,7 +10,7 @@ enum { SELFTEST_CONFIGURATION = 1, SELFTEST_TOGETHER, SELFTEST_STRESS, SELFTEST_
 #define SELFTEST_BROKEN 1u       /* a module's stock-code sites no longer hold its patches */
 #define SELFTEST_REFUSED 2u      /* a set that ran was refused when placed again */
 #define SELFTEST_STOPPED 4u      /* frames stopped */
-#define SELFTEST_PEAK 8u         /* a DSP core peaked over 90 % of a frame */
+#define SELFTEST_PEAK 8u         /* a DSP core peaked over SELFTEST_DSP_LIMIT */
 #define SELFTEST_COUNTED 16u     /* a stall, a loader rejection, error or rollback was counted */
 #define SELFTEST_NOT_BACK 32u    /* the tracks did not get back what they ran */
 #define SELFTEST_ABORTED 64u     /* NO, or the transport started */
@@ -23,6 +23,10 @@ enum { SELFTEST_CONFIGURATION = 1, SELFTEST_TOGETHER, SELFTEST_STRESS, SELFTEST_
 /* DTCN3 counts between two frames: one is about 47,900 (16 samples at 132 MHz). 68,000 and the 10,560 (80 µs) the
  * late-entry wait (machine_registry.c) may hold an entry: a frame it held comes up to 553 µs after the last. */
 #define SELFTEST_FRAME_LIMIT 78560u
+
+/* Per mille of a frame. The self-test fills the cores as a loaded set may (94 % on average, 96 on the 95 % twin), and peaks
+ * read 1 to 3 points over the average: a set admission takes does not fail, one that would miss a frame does. */
+#define SELFTEST_DSP_LIMIT 990u
 
 struct selftest {
     uint32_t state, phase, failed;

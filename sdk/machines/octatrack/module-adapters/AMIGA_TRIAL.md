@@ -20,7 +20,7 @@ The two passes link the development base with and without the controller rows. T
 
 * Site 5 calls Analog BD and then Amiga when both are loaded. Analog BD can exit to the stock continuation. The loader requires Amiga’s entry to have no exit. The preprocessor returns so the base replays the displaced instruction and FLEX repitches the PCM.
 * Feature 16 runs on both cores. Each uses 723 P words and X:$3700 through $383f (320 words). The claim starts after Analog BD and ends before the streaming buffer. The 24-word voice stride leaves space for register saves and tables.
-* The controller takes one lease for the two segments. FLEX retains its ordinary CPU budget. The maximum measured DSP block in the Amiga interpreter was 8,662 instructions for 16 output samples. The private package reserves 768 executed instructions per sample before the loader’s multiplier. This is a conservative trial reservation. Measure the actual cost on the unit.
+* The controller takes one lease for the two segments. FLEX retains its ordinary CPU budget. The maximum measured DSP block in the Amiga interpreter was 8,662 instructions for 16 output samples. A record filled to its end runs 9,896 (619 a sample), so the package reserves 640 executed instructions per sample before the loader’s multiplier (1,120 cycles; 768 until 22 December 2026). Measure the actual cost on the unit.
 
 ## RAM only
 

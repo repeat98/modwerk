@@ -16,6 +16,7 @@ static unsigned machine_core = 1; static uint32_t machine_add = 726;
 void modwerk_dsp_source_refusal(unsigned *core, uint32_t *add) { *core = machine_core, *add = machine_add; }
 #ifdef MODWERK_RESIDENT_ON_DEMAND
 int mw_project_sidechain_notice(void) { return 0; }
+volatile uint8_t modwerk_sidechain_unpriced;
 static int stream_full; /* dsp_programs.c's judgement of a pick's stream lane */
 int mw_programs_stream_pick(unsigned slot, unsigned id) { (void)slot, (void)id; return stream_full; }
 #endif

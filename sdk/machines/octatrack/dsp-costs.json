@@ -7,7 +7,7 @@
     "tracks5to8": 850.2
   },
   "ceiling": 90,
-  "loadedCeiling": 96,
+  "loadedCeiling": 94,
   "stock": [
     {"id": 4, "name": "FILTER", "cycles": 356, "read": 303.9, "before": 285, "why": "read at its default knobs, plus 52 for its dearest knobs, from the model and October's dearest of three settings"},
     {"id": 5, "name": "SPATIALIZER", "cycles": 100, "read": 75.5, "before": 80, "why": "read at its default knobs; the model's dearest"},
@@ -42,7 +42,7 @@
     {"id": "glitchbox", "version": "0.1.0-experimental", "sha256": "1ae4be591343727b7fb82eeaf3da28bfb0715c0b61d35f73cadc75ed18d809e0", "cycles": 392, "before": 406, "slots": "fx2", "buffer": 15870, "read": 348.6, "why": "the model's dearest split block: the three settings read missed its dearest"},
     {"id": "loopbox", "version": "0.1.1-experimental", "sha256": "5d3bf7c3efc0fe1b537887f912a46536a80ad89df7caa37d5524b17098b8c372", "cycles": 543, "before": 636, "slots": "fx2", "buffer": 15870, "read": 542.8},
     {"id": "void", "version": "0.1.1-experimental", "sha256": "6a12608622c77e3d60d06be8faf6c0b2004cdfa6b726f0b351431e35d2998cff", "cycles": 538, "before": 671, "slots": "both", "buffer": 0, "read": 489.0, "why": "the model's dearest split block: the three settings read missed its dearest"},
-    {"id": "shatter", "version": "0.1.0-experimental", "sha256": "7d11bcdbb66ad5e9d58c1d041a5d52550abbcbb952d5b0de2625365002f82837", "cycles": 417, "before": 417, "slots": "both", "buffer": 0, "read": 465.6, "signal": true, "why": "the charge before 0.8.11: its reading (466) disagrees with itself between the cores, and device:price read 618 to 636 on T1 (6 December 2026, evidence/cpu-price.json): settle before a release"},
+    {"id": "shatter", "version": "0.1.0-experimental", "sha256": "7d11bcdbb66ad5e9d58c1d041a5d52550abbcbb952d5b0de2625365002f82837", "cycles": 466, "before": 417, "slots": "both", "buffer": 0, "read": 465.6, "signal": true, "why": "its reading, and the most the unit run leaves it: eight playing, four a core, peaked at 54.0 and 59.9 % (its TESTING.md), so at most 451 and 466 each with stock's own work off. device:price's 618 to 636 (evidence/cpu-price.json) was there before one ran on a track"},
     {"id": "scat-johnson", "version": "0.3.0-experimental", "sha256": "05f52a537978cda807508106b6c249d18863175ac030af6f0820d0478623d789", "cycles": 315, "before": 315, "slots": "fx2", "buffer": 15870, "read": 115.7, "signal": true, "why": "the charge before 0.8.11: silence passed, and its work follows the signal"},
     {"id": "shred", "version": "0.1.0-experimental", "sha256": "49671f541efd6f6a50eb2e5c077940c8ea3c9843f05d9d5d025164b2618cda3a", "cycles": 229, "before": 354, "slots": "both", "buffer": 0, "read": 228.8},
     {"id": "grainbox", "version": "0.1.0-experimental", "sha256": "808a2cdb76fede5d1113f3af82eefa28e24093d8d34614fbaddf8d05f3d1b796", "cycles": 591, "before": 664, "slots": "fx2", "buffer": 15870, "read": 590.5},
@@ -53,7 +53,7 @@
     {"id": "verberation", "version": "0.1.0-experimental", "sha256": "cfd77ecd1d37b96d7ded457554c712ebc6d8a88c047989f678b9b8f9952a0a28", "cycles": 473, "before": 517, "slots": "fx2", "buffer": 14366, "read": 443.4, "why": "the model's dearest split block: the three settings read missed its dearest"},
     {"id": "flanger", "version": "0.1.0-experimental", "sha256": "0ee84035b568a6171e9c2a1bfe10d3c28a403a153d4e0dae55b57db5de0ec32f", "cycles": 291, "before": 333, "slots": "both", "buffer": 2048, "read": 290.6},
     {"id": "phaser", "version": "0.1.0-experimental", "sha256": "965f279ec657e055e28067b36c2838c107327b397f21b499684b2b73f49a6a8e", "cycles": 380, "before": 499, "slots": "both", "buffer": 0, "read": 379.5},
-    {"id": "tuned-comb", "version": "0.1.0-experimental", "sha256": "522c2947597e504f1378281b05e36470c0f0b8ddeefdee861657c50f93b0b61d", "cycles": 585, "before": 585, "slots": "both", "buffer": 3072, "read": 231.3, "signal": true, "why": "the charge before 0.8.11: silence passed, and its work follows the signal"},
+    {"id": "tuned-comb", "version": "0.1.0-experimental", "sha256": "522c2947597e504f1378281b05e36470c0f0b8ddeefdee861657c50f93b0b61d", "cycles": 525, "before": 585, "slots": "both", "buffer": 3072, "read": 231.3, "why": "read in silence, and its work follows the signal: three playing on T1-T3 peaked at 48.7 % (its TESTING.md), at most 499 each with stock's own work off, plus 5 %"},
     {"id": "echohall", "version": "0.1.0", "sha256": "4887548419aaa2f643e7ca0b721a6fba632a50a33a506f702d46acd440570bc4", "cycles": 376, "before": 356, "slots": "fx2", "buffer": 15870, "read": 375.1},
     {"id": "dub-johnson", "version": "0.1.0-experimental", "sha256": "89570d593d7ceab953236f353d79bf618a4c070fbbfcec27cd343e5b6b8becb5", "cycles": 298, "before": 298, "slots": "fx2", "buffer": 15870, "read": 263.0, "signal": true, "why": "the charge before 0.8.11: silence passed, and its work follows the signal"},
     {"id": "johnson-johnson", "version": "0.1.1-experimental", "sha256": "038341ceed6f5f6ef60cba2e3263cc2d3420c5401fd3681841e98b00a5773fb4", "cycles": 447, "before": 447, "slots": "both", "buffer": 0, "read": 169.2, "signal": true, "why": "the charge before 0.8.11: silence passed, and its work follows the signal"}

@@ -7,6 +7,7 @@
 #include "machine_lifetime.h"
 #include "dsp_ledger.h"       /* the features, their cores, what they imply and their reset words (dsp-sites.json) */
 #ifdef MODWERK_RESIDENT_ON_DEMAND
+#include "allocator.h"
 #include "resident_engines.h" /* engines on demand: placed before the first RESET, collected once nobody holds them */
 #else
 #define MW_ENGINE_PACKAGED_WORDS 0u /* no engines placed: a packaged feature's controller is never admitted */
@@ -98,7 +99,12 @@ static uint8_t kb_dirty[2];
 static uint8_t kb_wanted;      /* the last tick's verdict, for held() and the view */
 uint8_t modwerk_keybus_readers;     /* ... and whether a live package requires it (a reader) */
 #ifdef MODWERK_RESIDENT_ON_DEMAND
-static uint8_t kb_priced;      /* the tap's price is charged on both cores (dsp.c): only for readers */
+static uint8_t kb_priced;      /* the tap's price is charged on both cores (dsp.c) */
+/* A keyed COMPRESSOR's chip cycles a sample over stock's: T5-T8 read 41.0 % with stock's and 43.7 % keyed (sidechain-compressor's
+ * evidence/cpu-price.json, MKII, 21 November 2026), less the tap. */
+#define SIDECHAIN_KEYED 79u
+extern struct dl_package dl_catalog[DL_PACKAGES];
+volatile uint8_t modwerk_sidechain_unpriced; /* used, but the bank leaves its load no room: stock's COMPRESSOR plays (project_fx.c) */
 #endif
 static const uint32_t kb_zeros[MW_CONTROLLER_RESET_CHUNK]; /* the key bus's, Sidechain's and Matrix's reset words */
 /* The key bus cannot come up this boot: the board closed, or a core's state lost (its mask unknown, a lane stuck or its
@@ -598,9 +604,12 @@ static int keybus_read(void)
 /* The FX allocator's seam (resident_engines.allocator): the tap's price on core c that a set of effects (FX1 T1-T8, then
  * FX2) brings when it names a reader's effect while the tap is not charged there. So the pick or Part change that brings
  * a reader is DSP FULL when the tap does not fit beside it, as an effect is; its install never is (owner, 24 October
- * 2026: a project may never name it, and the Part it is installed beside may change). */
+ * 2026: a project may never name it, and the Part it is installed beside may change). A COMPRESSOR brings it as a
+ * reader does while Sidechain is installed. */
 uint32_t modwerk_controller_keybus_pending(unsigned c, const uint8_t ids[16])
 {
+    for (unsigned s = 0; s < 16u && KEYBUS_IMPLIED(slot_features()); ++s)
+        if (ids[s] == COMPRESSOR) return modwerk_dsp_keybus_price(c);
     for (unsigned i = 0; i < RUNTIME_MODULES; ++i) {
         const struct runtime_module *m = modwerk_runtime_module(i);
         int id = m && (m->dsp.requires & KEYBUS) ? HANDLE(m->dsp.module) : -1;
@@ -669,16 +678,21 @@ static void keybus_tick(void)
     kb_wanted = (uint8_t)(sidechain || modwerk_keybus_readers);
 #ifdef MODWERK_RESIDENT_ON_DEMAND
     mw_engines_want(engine_features() | sidechain | (kb_wanted ? KEYBUS : 0u));
-    /* The tap's price, on both cores, only while a reader requires the key bus: Sidechain alone is admitted and charged
-     * as before the key bus (its tap never was), so without a reader nothing changes for it. */
-    if (modwerk_keybus_readers && !kb_priced && modwerk_dsp_keybus_charge(1)) kb_priced = 1;
+    /* Every COMPRESSOR is booked keyed while Sidechain is installed (all of them read a key), then the tap's price on both
+     * cores, for a reader or Sidechain alike: neither comes up before the whole bank fits with it. */
+    static uint16_t stock_compressor;
+    if (!stock_compressor) stock_compressor = dl_catalog[COMPRESSOR].cycles;
+    dl_catalog[COMPRESSOR].cycles = (uint16_t)(stock_compressor + (KEYBUS_IMPLIED(slot_features()) ? SIDECHAIN_KEYED : 0u));
+    if (kb_wanted && !kb_priced && modwerk_dsp_keybus_charge(1)) kb_priced = 1;
+    if (sidechain && !kb_priced && !modwerk_sidechain_unpriced) mw_project_sidechain_refused();
+    modwerk_sidechain_unpriced = (uint8_t)(sidechain && !kb_priced);
 #endif
     uint8_t busy[2] = {(uint8_t)(transport.held[0] || kb_lane[0].op), (uint8_t)(transport.held[1] || kb_lane[1].op)};
     if (kb_wanted && (mask[0] & mask[1] & KEYBUS) != KEYBUS) {
 #ifdef MODWERK_RESIDENT_ON_DEMAND
-        /* Readers alone wait for the tap's price first; then the engine at the arena's top, as for any engine; nothing
+        /* The tap's price first; then the engine at the arena's top, as for any engine; nothing
          * is reset before PLACE is ACKed on both cores. */
-        if (!sidechain && !kb_priced) return;
+        if (!kb_priced) return;
         if (mw_engines_place(KEYBUS, 3u, KEYBUS_GENERATION, busy, mask, mask_known) <= 0) return;
 #endif
         for (unsigned c = 0; c < 2u; ++c) {
@@ -707,12 +721,10 @@ static void keybus_tick(void)
     }
 }
 #ifdef MODWERK_RESIDENT_ON_DEMAND
-/* The tap's price is let go once no reader is left: at once while Sidechain still holds the bus (as before the key
- * bus), otherwise once the bus is off and unplaced on both cores. */
+/* The tap's price is let go once the bus is off and unplaced on both cores. */
 static void keybus_release(void)
 {
-    if (kb_priced && !modwerk_keybus_readers && (KEYBUS_IMPLIED(engine_features()) ||
-        (!kb_wanted && !((mask[0] | mask[1]) & KEYBUS) && mw_engines[0][3].state == MW_ENGINE_FREE && mw_engines[1][3].state == MW_ENGINE_FREE)))
+    if (kb_priced && !kb_wanted && !((mask[0] | mask[1]) & KEYBUS) && mw_engines[0][3].state == MW_ENGINE_FREE && mw_engines[1][3].state == MW_ENGINE_FREE)
         (void)modwerk_dsp_keybus_charge(0), kb_priced = 0;
 }
 #endif
@@ -796,6 +808,7 @@ static void advance(unsigned at)
                                                                        m->dsp.engine_relocation_count, e->exit, mw_engine_exit_of(e->site, c)};
             mw_engines_package(b->identity.feature, b->generation, units);
         }
+        if (KEYBUS_IMPLIED(b->identity.feature) && !kb_priced && !roomless[at]) break; /* its load does not fit the bank: nothing placed */
         /* The whole engine or nothing: admission's dry run, now when it is used (a partial claim goes back, collected).
          * Room found again waits a tick, so the key bus Sidechain implies is wanted, and placed above it, first. */
         unsigned was = roomless[at];
