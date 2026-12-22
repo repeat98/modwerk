@@ -19,6 +19,7 @@ describe('module folder contract',()=>{
   const claims=(uiClaims:unknown)=>parseModuleDocument({...example,compatibility:{...example.compatibility,uiClaims}}).compatibility.uiClaims
   const presses=['TRIG','SCENEA','SCENEB'].flatMap(held=>['A','B','C','D','E','F'].map(knob=>`key:${held}+PUSH${knob}`))
   expect(claims(presses)).toEqual(presses)
+  expect(claims(['key:PUSHLEVEL@TRACK PARAMETERS','key:CUE+PUSHLEVEL'])).toEqual(['key:PUSHLEVEL@TRACK PARAMETERS','key:CUE+PUSHLEVEL'])
   expect(()=>claims(['key:TRIG+PUSHG'])).toThrow('compatibility.uiClaims')
   expect(()=>claims(['key:TRIG+PUSH'])).toThrow('compatibility.uiClaims')
   expect(()=>claims(Array(25).fill('key:TRIG+PUSHA'))).toThrow('compatibility.uiClaims')
