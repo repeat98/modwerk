@@ -1,0 +1,110 @@
+{
+ "schemaVersion": 1,
+ "kind": "analog-bd-one-design-builder-regression",
+ "baseCommit": "0d73e0a5a195e081448c740a714fac1cce3da1ef",
+ "historicalRecord": "air-chorus-split-builder.json",
+ "toolchainImage": "sha256:4b88084981a68b4c4e06d83dd5257292702ff925d7561be4ffc9888dc55ac6d4",
+ "builderAdaptations": {
+  "tools/build/ab_image.py": {
+   "before": "c4573d4e0715961f7081dc1d5a0639d42ac63313ccc9e50a0737ac0685e2fc14",
+   "after": "c6ea835a3d1fc22b26a01587d913eb8be680026182652ac388d11c09d0456144"
+  }
+ },
+ "builderSourcesUnchanged": {
+  "tools/build/build_bus.py": "2d5341413fc56edddd0b74c067db63b9b6f7f1550a9866e4729057bac9826918",
+  "tools/build/ab_records.py": "71f44c4c54b281b5c813ffbab3abb98501620ad980582367004a1daeb2eeca45",
+  "tools/remix/schema.py": "e66fa382528b6579bea1bc1fe59256076e4120159af63eae0b2b9dbc0c4bdbb2",
+  "tools/remix/registry.py": "212054b60b82f6e3442f805777da927c7a3cd8490274a297b22f93d9ef254f19",
+  "tools/remix/ledger.py": "73407d159a965671da2255aef5864bd0c745dfa2a600575918f48c40fc170f83"
+ },
+ "scope": "ab_image.py, which only Analog BD's builds load, takes its engine text and tables from the module's dsp_engine.py (0.1.8) in place of the two 0.1.7 engines and their shared desk. scripts/build-modules-isolated.sh run on baseCommit with Analog BD's engine commit 42551961b reverted (before) and on baseCommit itself (after), in one toolchain image: 11 output files are identical. requested-packages.json differs only in its analog section (the engine and its X words) and in the version label of Analog BD's three objects; module-build.json only in the change's own identity. Software checks only; no hardware result is inferred.",
+ "packages": [
+  {
+   "path": "THIRD_PARTY_NOTICES.txt",
+   "before": "6b974fad8b0c62326de2f622ca9198919aef57211f8a96649a0d13e0822fc8bb",
+   "after": "6b974fad8b0c62326de2f622ca9198919aef57211f8a96649a0d13e0822fc8bb"
+  },
+  {
+   "path": "bootstrap-package.json",
+   "before": "f4b17e0eb4e297e6dbfc61781fe5aed41262c1e7263e42579184c7cc15fa843e",
+   "after": "f4b17e0eb4e297e6dbfc61781fe5aed41262c1e7263e42579184c7cc15fa843e"
+  },
+  {
+   "path": "coldfire-packages.json",
+   "before": "7e9ef5b69b827ea4df039afbe25fe73e6b5e5940a9b53d71ba18891350a3d59b",
+   "after": "7e9ef5b69b827ea4df039afbe25fe73e6b5e5940a9b53d71ba18891350a3d59b"
+  },
+  {
+   "path": "descriptor-recipes.json",
+   "before": "e2e3e90a5f3a5de873744e1c16479db568e8e0c07b399c3cb04bdb5f608e3e9e",
+   "after": "e2e3e90a5f3a5de873744e1c16479db568e8e0c07b399c3cb04bdb5f608e3e9e"
+  },
+  {
+   "path": "dsp-packages.json",
+   "before": "0792ae201cc3ee0a2f81e0c2b95116ea76ba886d2de307d08942662cdfb0d04f",
+   "after": "0792ae201cc3ee0a2f81e0c2b95116ea76ba886d2de307d08942662cdfb0d04f"
+  },
+  {
+   "path": "menu-recipes.json",
+   "before": "dc1dee0833f34fe9ce89c7c5ccb857979402c9cd06fa18c6ac708a031696fd62",
+   "after": "dc1dee0833f34fe9ce89c7c5ccb857979402c9cd06fa18c6ac708a031696fd62"
+  },
+  {
+   "path": "platform-writes.json",
+   "before": "6f4823e51ae30e79f387f2e83dc684c74c7547be223f2e4246c7d51096aa6df5",
+   "after": "6f4823e51ae30e79f387f2e83dc684c74c7547be223f2e4246c7d51096aa6df5"
+  },
+  {
+   "path": "resident-dsp.json",
+   "before": "5820dc7e948cd6167fb7777903a35e390cda40fd90c33bc82149c8291b32a0da",
+   "after": "5820dc7e948cd6167fb7777903a35e390cda40fd90c33bc82149c8291b32a0da"
+  },
+  {
+   "path": "rom-packages.json",
+   "before": "68d9f0e5f388910e20cd00f5b00cbc1eb606258921d90d4a0d87dab934f835cb",
+   "after": "68d9f0e5f388910e20cd00f5b00cbc1eb606258921d90d4a0d87dab934f835cb"
+  },
+  {
+   "path": "usb-audio-packages.json",
+   "before": "5146f554f9705b06d9f1e024c030016120ca47326ff91114d3820d5cd9ceb0d4",
+   "after": "5146f554f9705b06d9f1e024c030016120ca47326ff91114d3820d5cd9ceb0d4"
+  },
+  {
+   "path": "utility-packages.json",
+   "before": "969cab6fe097cb8faf643de3494b8bb41c66139792144dbd9e634a33767f4b27",
+   "after": "969cab6fe097cb8faf643de3494b8bb41c66139792144dbd9e634a33767f4b27"
+  }
+ ],
+ "requestedSections": [
+  {
+   "section": "schema",
+   "before": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+   "after": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b"
+  },
+  {
+   "section": "revision",
+   "before": "e134d046be66cab8c3e9bcbacbae9b43981b1e0df5c2954c7bdd100aee0ca097",
+   "after": "e134d046be66cab8c3e9bcbacbae9b43981b1e0df5c2954c7bdd100aee0ca097"
+  },
+  {
+   "section": "objects",
+   "before": "6b04cd785b6fd365f8a1cd65839b471436cc9d1c87aa6dd789b2d2b6685e827b",
+   "after": "6b04cd785b6fd365f8a1cd65839b471436cc9d1c87aa6dd789b2d2b6685e827b"
+  },
+  {
+   "section": "groups",
+   "before": "0bf7428d190605a92e36c4e518edaef96916b35e563674fd35f84dccd37314db",
+   "after": "0bf7428d190605a92e36c4e518edaef96916b35e563674fd35f84dccd37314db"
+  },
+  {
+   "section": "composition",
+   "before": "53f151d49eacb4367327b83e0c02f64e8b5247af8649e1cf21c982c6b7b50c49",
+   "after": "53f151d49eacb4367327b83e0c02f64e8b5247af8649e1cf21c982c6b7b50c49"
+  },
+  {
+   "section": "bootstrap",
+   "before": "0408c0294546f757a3b11e96091ce4a8103d60024f2c266cbb96ab9eb3e7658b",
+   "after": "0408c0294546f757a3b11e96091ce4a8103d60024f2c266cbb96ab9eb3e7658b"
+  }
+ ]
+}

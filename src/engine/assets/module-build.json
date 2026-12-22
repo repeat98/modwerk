@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "kind": "source-packages",
-  "sourceCommit": "3bbc02dc6f69c45fc7d443fdfd32f2c2c3e91193",
+  "sourceCommit": "0d73e0a5a195e081448c740a714fac1cce3da1ef",
   "nativeRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
-  "sourceTreeSha256": "7e53f1b83a7e418994eddf5edd0dc2e1789f83f2ac0c2a542f67ec936f5c263d",
+  "sourceTreeSha256": "8f4a8b734b93359507b4e51f1ac686c8f04844d6ee07e050d4276d4a27595306",
   "compilerSha256": "015c7b4f8c2ba266bb65a6a10473234d2c089ecc96e0846ef2f969d3eaf9a74d",
   "moduleVersions": {
     "miniverb": "0.3.0-experimental",
@@ -40,7 +40,7 @@
     "echohall": "0.1.0",
     "dub-johnson": "0.1.0-experimental",
     "johnson-johnson": "0.1.1-experimental",
-    "analog-bassdrum": "0.1.7-experimental",
+    "analog-bassdrum": "0.1.8-experimental",
     "usb-audio-out-tracks-main-cue": "0.4.3-experimental",
     "quantizer": "0.1.5-experimental",
     "synth": "0.1.7-experimental",
@@ -107,8 +107,8 @@
       "sha256": "6f4823e51ae30e79f387f2e83dc684c74c7547be223f2e4246c7d51096aa6df5"
     },
     "requested-packages.json": {
-      "bytes": 1787469,
-      "sha256": "977da7ee2c1a903bf81959f790d603ce2f4f50207dc7faf47fb261bccee083a2"
+      "bytes": 1782760,
+      "sha256": "cba548609bb27e9acdba80dd7c27791138e3835f88e717442573f32644800bbe"
     },
     "utility-packages.json": {
       "bytes": 11735,
