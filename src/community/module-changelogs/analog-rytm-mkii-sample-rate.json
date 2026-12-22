@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.7.1-experimental",
+    "date": "2026-12-08",
+    "changes": [
+      "SMPL WAVEFORM puts its values back in stock's places: TUN, RATE and BR along the top where their names were, SMP's name as stock.",
+      "LOOP and LEV now sit over the waveform's lower right, where stock names LOP and LEV, each on a small box; the waveform stays as tall.",
+      "STA's S label steps up above them when STA reaches that corner."
+    ]
+  },
+  {
     "version": "0.7.0-experimental",
     "date": "2026-11-29",
     "changes": [

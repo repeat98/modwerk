@@ -185,22 +185,26 @@
    "schema": 1,
    "imageSha256": "dac1a8ba566961cc13ab4a653431ae423164660f4d441db8246dc507f8b0043c",
    "sources": {
+    "sdk/octabam/modules/tapeecho/test_voice.py": "1a48e16b39cdcc691e8da16b1d5e67ce0ce6a26bdeb313c2c5e6139812e4862c",
     "sdk/octabam/modules/tapeecho/cpu_hooks.s": "27a9b63286bb70c7606b5ed5ca42f899da75c0de54563217a0c8cd3466bbf41d",
-    "sdk/octabam/modules/tapeecho/runtime.json": "1b598258c15a58b60c60fb3c3d02048dad6b2ff40d1e62fd2f361de57ee9759e",
     "sdk/octabam/modules/tapeecho/cpu.c": "1be3c6e9b7895739562aa442b31c60a7dd6d04ebf5423622e294e0a2b8fe3f62",
     "sdk/octabam/modules/tapeecho/time_fmt.s": "f50337532bbd802f67bb3c93d975405c2e386ec2a75bf525a814b9f9756f9d15",
     "sdk/octabam/modules/tapeecho/cpu_tables.h": "1d2e3e062651f021ca94fd19339dde824bcf49c4d867da790c20957dd24db9b2",
-    "sdk/octabam/modules/tapeecho/manifest.py": "8444fc496776df2c719401f6967aba44a5922e15f0906268286663d012dd94b8",
-    "sdk/octabam/modules/tapeecho/octamod.module.json": "e1f92a6075ed211ad5144ba8d44893a2a462c9985422374f0f2abff0d328dc77",
+    "sdk/octabam/modules/tapeecho/manifest.py": "d7f48057d1f17c17f6c02883eba8ac50a648a05c332ce69d6f8fbe00d1cee8c3",
+    "sdk/octabam/modules/tapeecho/engine.asm": "7a36a2b67ca4396b400e2f829d34de19619a4c57b28845e64ba1f1d00c5be5b0",
+    "sdk/octabam/modules/tapeecho/octamod.module.json": "09dd700c189fef7183a2853a90f722e402c7cac9a0970e4494dccadbd2032564",
+    "sdk/octabam/modules/tapeecho/voice.py": "f8eb9b3e87bd5c8866fbefe4f301fc34cdd530479384190f530a4818d07b558a",
     "sdk/octabam/modules/tapeecho/cpu_kernels.s": "0abbfc5cb6189f08f5ecddb101867b67de23a8de6894ffb00c89583b420360bc",
     "sdk/octabam/modules/tapeecho/cpu.s": "925804ae201ea754a59addb39bd4cfbd39dfb34407b2369c7d5f99ff2114fca3",
     "sdk/octabam/modules/tapeecho/cpu_passthrough.asm": "68ef0beaa213de43e116d2feb367b437ef8c73c7f7b1c07328fde2d72edb3fdc",
     "sdk/octabam/modules/tapeecho/cpu.h": "b3afe117675ec7cc9a6cd3cf0930a482161575d5ca12d034016571e7646c2e72",
     "sdk/octabam/modules/tapeecho/generate_tables.py": "3461b659e2f22d7da776eb87755610094a4a3e72609c875e82902a8da9a8a69c",
+    "sdk/octabam/modules/tapeecho/verify.py": "7d1ac6abfa1661c219b594a192fda061dc490ad1d045a423148499a4f1660380",
     "sdk/octabam/modules/tapeecho/generate_cpu.py": "09477f59af29dc6b68458454f818ec999339f4f4eefadb979cc13236ce431353",
-    "sdk/octabam/modules/tapeecho/evidence/cpu-price.json": "e36a69f6d41fea8d53ce061599289edf1fecc99b6722542fe6504f578cc7f02c",
-    "sdk/octabam/modules/tapeecho/evidence/frame-cost.json": "f8baa3719226c7458de984c8708d3ad429e3dbd4e99ee50bf646901789cf2c74",
-    "sdk/octabam/modules/tapeecho/media/capture.json": "8e0627d47f074322917978cd4abf505d82d9b53ece8e8c2b1ad280b69cd2902b",
+    "sdk/octabam/modules/tapeecho/evidence/cpu-price.json": "7fe13ba80747deff3fbec25c68b9101d3df14c3c7f18a6b77516c0fed51ae488",
+    "sdk/octabam/modules/tapeecho/evidence/performance.json": "0a5c955ad357616aa2472a8c446d18cecaac1d39c94339b070e24baa3cf812f7",
+    "sdk/octabam/modules/tapeecho/evidence/frame-cost.json": "e406cf28462b8aa3297e597c69044ad8df673ada603a76cfb0b97cb5b7770b49",
+    "sdk/octabam/modules/tapeecho/media/capture.json": "d41f1742402580829a04bd2a5c09325acad984da4fc3239251ec2520d5bf171d",
     "sdk/octabam/tools/remix/platform_build.py": "e72b7a29b45851addecf135ad520db98b66f5e10c5cd354adf37fb52d6c2e42f",
     "sdk/octabam/tools/remix/machine_composition.py": "6be0efdccc78a4fd1fafdba0cf39fcdb9cf510e72bd26aa22e7cdfe06d857783",
     "sdk/octabam/tools/remix/stock_guard.py": "b05e115afaa11d1507273bdcd26e05c25e7a6424d3e0fb4eb21d797194e508b3",
@@ -233,10 +237,10 @@
     "src/engine/coldfire-elf.ts": "319ca0d835d1b0c602c8f4b06990016d0ebfe246cedbfc596cea3cc7adfe3cd2",
     "src/engine/module-build.ts": "dcd8397b8cecf6fab61debd9aa2f86f612da0ca6ccf363c79d56033bc170b993",
     "src/catalog/modules.ts": "030ab3cc3233b2f8ad40ae2c36721890b4a78eb30570813d8a0eb30cb1b74a76",
-    "src/engine/assets/dsp-packages.json": "e656694a47b814fb6fcb5cb1df95562d82cb3b211540cf8b428a7f4a8e1ce38e",
-    "src/engine/assets/descriptor-recipes.json": "6b1b885d9af8c68a3f27787729fbde0afa1a62cf29ebfc63d7b9141333812b67",
-    "src/engine/assets/menu-recipes.json": "49048744ce60a253db801854319886f2a811a9193b9fbbb539a28fe63546dc03",
-    "src/engine/assets/rom-packages.json": "68d9f0e5f388910e20cd00f5b00cbc1eb606258921d90d4a0d87dab934f835cb",
+    "src/engine/assets/dsp-packages.json": "19d7be0c4b56712f9c0c3d74cc0c0121880b129f645e8e95d0235eabf7770d65",
+    "src/engine/assets/descriptor-recipes.json": "24f75030df6cff8848ccd7b668efda768e6f6c2050dc063c053d428c3f29c090",
+    "src/engine/assets/menu-recipes.json": "dc1dee0833f34fe9ce89c7c5ccb857979402c9cd06fa18c6ac708a031696fd62",
+    "src/engine/assets/rom-packages.json": "c0bd976cc0eb5307b1601ccfc7c44b8cdaaed946e230bd103eddd3f64e29566a",
     "sdk/firmware_builder/__init__.py": "4d179f74220ab956f7e27550d315337c5af053c80a217feeba75f5db91b590ff",
     "sdk/firmware_builder/codec/__init__.py": "bdcd33ceb83a11ef027d0f6dd64d98c05e7665915d241bb2896e75140d1b49cb",
     "sdk/firmware_builder/codec/aplib.py": "fe74fc5048d3372512a385611fa8a226f93ab5859aa322dc6ce5a2b413730870",
@@ -422,17 +426,23 @@
   },
   "euclid": {
    "schema": 1,
-   "imageSha256": "5fc73790f3419521044aa8dab4bf08e44436a9d89797cf157777923cbf7e442b",
+   "imageSha256": "463fd3b4c156665215180e1aa0e6decc348e598825a8f681798e68ff8a01975f",
    "sources": {
-    "sdk/octabam/modules/euclid/control.s": "5a7881df366f6c7ec83c9b1a7cfe8825aedbe8af933ecf155c156223c744c263",
-    "sdk/octabam/modules/euclid/control.h": "3b46d1ec81f83942c0303bbb146cbd3509cabd7e030c4ed1d6ff7304181bb7b2",
-    "sdk/octabam/modules/euclid/hooks.s": "597006c7fd73fc9956170f284deb47a2ddd13c8f20e7a9669ef51fa469f767d1",
-    "sdk/octabam/modules/euclid/manifest.py": "e43eac70260eda028417be31773b2cd3abf4bf60698ca5968704de3774d1f31a",
-    "sdk/octabam/modules/euclid/octamod.module.json": "28fd54b1dc65b9dcb79fc72ca7a0ef653c6dc1c479e67f31e8aa91273972c5c7",
+    "sdk/octabam/modules/euclid/perf.py": "76ec33a896ebef4152acf0455333cbc06e3338fb848f22cb0977f61d51487bf0",
+    "sdk/octabam/modules/euclid/test_filter_type_history.py": "a68e3604eafb60c95b5e4e7b9858fe3461eddc32209a3e36de2b46f52ad9fa8d",
+    "sdk/octabam/modules/euclid/control.s": "d5416902b5eb2580d90814e2d711e3a8175226d6408bc0570e627997c306d5a2",
     "sdk/octabam/modules/euclid/runtime.json": "7618d1cb98bfc286334d7ded737783ba3a042f3c3c3243cdf34a0f1b992f9a6e",
-    "sdk/octabam/modules/euclid/control.c": "bb49a94ac7d63eb9d33258c995026d6ad8ac1843dbe8be1c2f944a6a38bd8333",
-    "sdk/octabam/modules/euclid/generate_control.py": "64e711025c513d5c3c933dbecf73a95e1193bb9a7ab31a11ad28906246dbf6fd",
+    "sdk/octabam/modules/euclid/control.h": "1fc09117eef23f2c4ab66f423b03310ef34e10200b6c122b56dc1e837f3a2581",
+    "sdk/octabam/modules/euclid/hooks.s": "152d2907e0f1fe4120949c55bf7d57dc11042faad68223e41c6919d991104c94",
+    "sdk/octabam/modules/euclid/manifest.py": "e43eac70260eda028417be31773b2cd3abf4bf60698ca5968704de3774d1f31a",
+    "sdk/octabam/modules/euclid/octamod.module.json": "c7e814a6bcfa319b88fe4230e63605a5a6045499275863195482c07e1b79655c",
+    "sdk/octabam/modules/euclid/control.c": "ec3c4d02b94dd537b6d693b0fd75dd86b4ce9842fdd82e4dfb4f105bc70fffc7",
+    "sdk/octabam/modules/euclid/generate_control.py": "ffe7c288363bb1740fe16c745cd6966477e9f9d988a0d173aab30251af128f5b",
     "sdk/octabam/modules/euclid/filter.asm": "67b60230bf134f222e5add9d0e5b11242015f1812a820e95191164f188f6d4a3",
+    "sdk/octabam/modules/euclid/tools/compare_frames.py": "5b26366ebd53a238383148398ec6a545ac80417d2dcd0d15f8365d5b1e423e89",
+    "sdk/octabam/modules/euclid/evidence/cpu-price.json": "5c4183ac2b969fbb1fb43dbf37ca7089ddbc80fdde43996953056991ed9715da",
+    "sdk/octabam/modules/euclid/evidence/performance.json": "6bf8911570e49652fa9b00547277a1f894029c8b6142524da194649b1495886d",
+    "sdk/octabam/modules/euclid/evidence/frame-cost.json": "6330b71012943c7a8a12fa1d8f400c492d6c5f8e57582e430136c4273b777b52",
     "sdk/octabam/modules/euclid/media/audio-preview.json": "566a6c339eaffab1936a40826ef2a9fdb552c519b635d1bfacec955a8b817b00",
     "sdk/octabam/modules/euclid/media/capture.json": "787927d11f68c1e148032d2098e1ce9486cae7d2bc293595cc2308d105c5dd75",
     "sdk/octabam/tools/remix/platform_build.py": "e72b7a29b45851addecf135ad520db98b66f5e10c5cd354adf37fb52d6c2e42f",
@@ -467,10 +477,10 @@
     "src/engine/coldfire-elf.ts": "319ca0d835d1b0c602c8f4b06990016d0ebfe246cedbfc596cea3cc7adfe3cd2",
     "src/engine/module-build.ts": "dcd8397b8cecf6fab61debd9aa2f86f612da0ca6ccf363c79d56033bc170b993",
     "src/catalog/modules.ts": "030ab3cc3233b2f8ad40ae2c36721890b4a78eb30570813d8a0eb30cb1b74a76",
-    "src/engine/assets/dsp-packages.json": "e656694a47b814fb6fcb5cb1df95562d82cb3b211540cf8b428a7f4a8e1ce38e",
-    "src/engine/assets/descriptor-recipes.json": "6b1b885d9af8c68a3f27787729fbde0afa1a62cf29ebfc63d7b9141333812b67",
-    "src/engine/assets/menu-recipes.json": "49048744ce60a253db801854319886f2a811a9193b9fbbb539a28fe63546dc03",
-    "src/engine/assets/rom-packages.json": "68d9f0e5f388910e20cd00f5b00cbc1eb606258921d90d4a0d87dab934f835cb",
+    "src/engine/assets/dsp-packages.json": "19d7be0c4b56712f9c0c3d74cc0c0121880b129f645e8e95d0235eabf7770d65",
+    "src/engine/assets/descriptor-recipes.json": "24f75030df6cff8848ccd7b668efda768e6f6c2050dc063c053d428c3f29c090",
+    "src/engine/assets/menu-recipes.json": "dc1dee0833f34fe9ce89c7c5ccb857979402c9cd06fa18c6ac708a031696fd62",
+    "src/engine/assets/rom-packages.json": "c0bd976cc0eb5307b1601ccfc7c44b8cdaaed946e230bd103eddd3f64e29566a",
     "sdk/firmware_builder/__init__.py": "4d179f74220ab956f7e27550d315337c5af053c80a217feeba75f5db91b590ff",
     "sdk/firmware_builder/codec/__init__.py": "bdcd33ceb83a11ef027d0f6dd64d98c05e7665915d241bb2896e75140d1b49cb",
     "sdk/firmware_builder/codec/aplib.py": "fe74fc5048d3372512a385611fa8a226f93ab5859aa322dc6ce5a2b413730870",
@@ -504,127 +514,9 @@
     "sdk/firmware_codec/aplib.py": "b1c6473b3bc81cfa4301f599693e7959c78fa0b033ba8c3d31f560fcc41e4d2a",
     "sdk/firmware_codec/coldfire.py": "c3b3736273ced01afd89cd75dd7ba78f6a3b0e0800971173bbc16e89bf1f56be",
     "sdk/firmware_codec/elz.py": "417eb28fbadcfdfb4f4efa56a7c88d7f4d248953f668fb308f56796acb37049f",
-    "sdk/firmware_codec/transport.py": "30f1b71c28cf4c57fdbe38c0e535465cc2f29503ef348888a68940f93f070ae5",
-    "sdk/octabam/modules/euclid/test_filter_type_history.py": "a68e3604eafb60c95b5e4e7b9858fe3461eddc32209a3e36de2b46f52ad9fa8d",
-    "sdk/octabam/modules/euclid/evidence/cpu-price.json": "f2250c09b06236cb0d026dc6a2ed9ba8caa64266d26c9fadf6477dc2b2e38604",
-    "sdk/octabam/modules/euclid/evidence/frame-cost.json": "40fea551cb43725c4848e14d51d6bf77d1fe090aa77689eb4ddcb72461a4223d",
-    "sdk/octabam/modules/euclid/evidence/performance.json": "48696b4bd822f4c836e64009831009ca9322f7a9db249f1ff69aca7b21147b80",
-    "sdk/octabam/modules/euclid/perf.py": "76ec33a896ebef4152acf0455333cbc06e3338fb848f22cb0977f61d51487bf0"
+    "sdk/firmware_codec/transport.py": "30f1b71c28cf4c57fdbe38c0e535465cc2f29503ef348888a68940f93f070ae5"
    },
-   "copies": [
-    {
-     "offset": 994,
-     "length": 19,
-     "address": 1074538000,
-     "sha256": "d79549e480eda591c8bac253ca51f45f0e46adc1a974a11f3adb6f1058e35401",
-     "purpose": "Independently authored select-offset table emitted by strings(labels); not an inherited stock DSP table. Labels and emitter are exact source inputs.",
-     "authored": {
-      "source": "src/engine/menu-formatters.ts",
-      "lines": [
-       15,
-       23
-      ],
-      "symbol": "strings(labels): select-offset table",
-      "method": "authored-emitter"
-     }
-    },
-    {
-     "offset": 1040,
-     "length": 17,
-     "address": 1074538052,
-     "sha256": "7ea3e88a66234442987a9d7c00de9cab4f5b489a50479af84d3885801cc658b1",
-     "purpose": "Independently authored select-offset table emitted by strings(labels); not an inherited stock DSP table. Labels and emitter are exact source inputs.",
-     "authored": {
-      "source": "src/engine/menu-formatters.ts",
-      "lines": [
-       15,
-       23
-      ],
-      "symbol": "strings(labels): select-offset table",
-      "method": "authored-emitter"
-     }
-    },
-    {
-     "offset": 1764,
-     "length": 17,
-     "address": 1074538068,
-     "sha256": "c9fcad68135e071d2f2c2951f1549b882182e14996c0a40b446c76dad30be07b",
-     "purpose": "Independently authored select-offset table emitted by strings(labels); not an inherited stock DSP table. Labels and emitter are exact source inputs.",
-     "authored": {
-      "source": "src/engine/menu-formatters.ts",
-      "lines": [
-       15,
-       23
-      ],
-      "symbol": "strings(labels): select-offset table",
-      "method": "authored-emitter"
-     }
-    },
-    {
-     "offset": 2847,
-     "length": 15,
-     "address": 1073823235,
-     "sha256": "e55084d95cae82126a193bb40a29bf95ccea984da71239f0921d8aa462575562",
-     "purpose": "Authored eu_pulse instruction span; reconstructed identically from guarded stock coincidence",
-     "authored": {
-      "source": "sdk/octabam/modules/euclid/control.s",
-      "lines": [
-       102,
-       108
-      ],
-      "symbol": "eu_pulse",
-      "method": "native-unit"
-     }
-    },
-    {
-     "offset": 2862,
-     "length": 3,
-     "address": 1073904372,
-     "sha256": "4922ffe36e9e6bbf37fa5b0cede482d9d358e9298688f88d3b254e5abe701a60",
-     "purpose": "Authored eu_process instruction span; reconstructed identically from guarded stock coincidence",
-     "authored": {
-      "source": "sdk/octabam/modules/euclid/control.s",
-      "lines": [
-       114,
-       114
-      ],
-      "symbol": "eu_process",
-      "method": "native-unit"
-     }
-    },
-    {
-     "offset": 2865,
-     "length": 5,
-     "address": 1073919575,
-     "sha256": "9cb0f53f6c3b6e0e99c6c40d3cc83e87812a0a09c922b793da49eb0da7b9ca0d",
-     "purpose": "Authored eu_process instruction span; reconstructed identically from guarded stock coincidence",
-     "authored": {
-      "source": "sdk/octabam/modules/euclid/control.s",
-      "lines": [
-       114,
-       115
-      ],
-      "symbol": "eu_process",
-      "method": "native-unit"
-     }
-    },
-    {
-     "offset": 5164,
-     "length": 18,
-     "address": 1074195396,
-     "sha256": "bf3b0da00e1f3fe9aff66ca39625cb7e811d034b6d64f60c698215414126d8ed",
-     "purpose": "Authored eu_publish_frame instruction span; reconstructed identically from guarded stock coincidence",
-     "authored": {
-      "source": "sdk/octabam/modules/euclid/control.s",
-      "lines": [
-       939,
-       951
-      ],
-      "symbol": "eu_publish_frame",
-      "method": "native-unit"
-     }
-    }
-   ],
+   "copies": [],
    "fills": []
   }
  }
