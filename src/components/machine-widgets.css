@@ -63,8 +63,8 @@
 .load-widget-label { display: flex; gap: 2px; align-items: center; color: var(--faint); }
 .load-widget-item strong { grid-column: 3; grid-row: 1; text-align: right; font-weight: 500; line-height: 1.35; }
 .load-widget-bar { grid-column: 2; grid-row: 1; height: 4px; }
-.load-widget-item.is-near, .load-warning { --meter-fill: var(--issue-confirmed); color: var(--issue-confirmed); }
+.load-warning { --meter-fill: var(--issue-confirmed); color: var(--issue-confirmed); }
 .load-widget-item.is-over, .load-widget:has(.is-over) .load-warning, .load-widget.is-stopped { --meter-fill: var(--danger); color: var(--danger); }
-.load-widget-item:is(.is-near, .is-over) .load-widget-label { color: inherit; }
+.load-widget-item.is-over .load-widget-label { color: inherit; }
 .load-warning { display: block; padding: 0 .5rem .5rem; }
 .load-widget.is-stopped { display: flex; align-items: center; gap: .5rem; padding: .5rem; }

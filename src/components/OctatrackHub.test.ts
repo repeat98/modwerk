@@ -297,15 +297,16 @@ describe('the sidebar Octatrack step', () => {
 
 describe('the load widget', () => {
   const widget = () => container.querySelector<HTMLAnchorElement>('.load-widget')
-  it('shows the recorded load in the status bar, marks CPU near its limit and opens Status', async () => {
+  it('shows the recorded load in the status bar, names the CPU figure an average and no limit, and opens Status', async () => {
     const reading = { ticks: 1, frames: 1, cpu: 873, tracks1to4: 331, tracks5to8: null, peak1to4: 400, peak5to8: null }
     const link = { ...unit(), liveLoad: vi.fn(async () => reading) } as unknown as OctatrackLink
     const stop = recordLoad(link); await act(async () => {})
     await act(() => root.render(createElement(OctatrackLoadWidget, { link })))
     expect(widget()?.getAttribute('href')).toBe('#octatrack')
     expect([...widget()!.querySelectorAll('strong')].map(item => item.textContent)).toEqual(['87%', '33%', '—'])
-    expect(widget()?.getAttribute('aria-label')).toBe('Octatrack load: CPU 87.3%, DSP tracks 1–4 33.1%, DSP tracks 5–8 —. Open Status.')
-    expect(widget()?.classList.contains('is-near')).toBe(true)
+    expect(widget()?.getAttribute('aria-label')).toBe('Octatrack load: CPU average 87.3%, DSP tracks 1–4 33.1%, DSP tracks 5–8 —. Open Status.')
+    expect(widget()?.classList.contains('is-near')).toBe(false)
+    expect(widget()?.title).toBe('Live load. Opens Status.')
     stop()
   })
   it('stays away without live load and while a sync has the unit', async () => {

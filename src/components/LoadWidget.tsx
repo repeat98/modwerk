@@ -8,7 +8,7 @@ export interface LoadItem {
   label?: string
   value?: number | null
   maximum?: number
-  warning?: 'near' | 'over'
+  warning?: 'over'
 }
 
 export function LoadWidget({ name, href, items, note, dropped }: {
@@ -40,7 +40,7 @@ export function LoadWidget({ name, href, items, note, dropped }: {
           </span>
         })}
       </span>}
-      {warning && <span className="load-warning">{dropped ? 'Dropping sound' : 'CPU limit reached'}</span>}
+      {warning && <span className="load-warning">Dropping sound</span>}
     </a>
   </section>
 }

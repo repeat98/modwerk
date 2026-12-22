@@ -60,14 +60,12 @@ export function OctatrackActivity({ link }: { link: OctatrackLink }) {
   </aside>
 }
 
-/** From this CPU load (tenths of a percent) the unit takes no further module machine or effect (the Status panel's note). */
-export const CPU_NEAR_LIMIT = 850
 /** `tracks`: the track mask (T1 = bit 0) of the DSP that plays them. */
-const LOAD_ITEMS = [{ key: 'cpu', title: 'CPU', label: 'CPU', tracks: 0 }, { key: 'tracks1to4', title: 'T1–4', label: 'DSP tracks 1–4', tracks: 0x0f },
+const LOAD_ITEMS = [{ key: 'cpu', title: 'CPU avg', label: 'CPU average', tracks: 0 }, { key: 'tracks1to4', title: 'T1–4', label: 'DSP tracks 1–4', tracks: 0x0f },
   { key: 'tracks5to8', title: 'T5–8', label: 'DSP tracks 5–8', tracks: 0xf0 }] as const
 
 /** The unit's live load while it is connected on a base that
- * reports it; a click opens Status. CPU turns amber from its limit, a track pair red while its sound drops. It shows what recordLoad already reads every two seconds, so it adds no USB transfer,
+ * reports it; a click opens Status. The CPU is its average: what a pick is judged by, the longest frame, shows on the unit (CPU PEAK). A track pair turns red while its sound drops. It shows what recordLoad already reads every two seconds, so it adds no USB transfer,
  * and it steps aside while a sync or base update has the unit. */
 export function OctatrackLoadWidget({ link }: { link: OctatrackLink }) {
   const { baseUpdate } = useOctatrackLink(link)
@@ -75,12 +73,11 @@ export function OctatrackLoadWidget({ link }: { link: OctatrackLink }) {
   if (!ready || unsupported || baseUpdate) return null
   if (stopped) return <a className="machine-widget load-widget is-stopped" href="#octatrack" title={DSP_STOPPED} aria-label={`${DSP_STOPPED} Open Status.`}><Icon name="warn" size={14} /><span>DSP stopped</span></a>
   const last = points.at(-1), latest = last && now - last.at <= 6000 ? last.reading : null
-  const cpuNear = (latest?.cpu ?? 0) >= CPU_NEAR_LIMIT
   const overTracks = dropped ? dropped.tracks || 0xff : 0 // a base that names no tracks marks both pairs
   return <LoadWidget name="Octatrack" href="#octatrack" dropped={!!dropped}
-    note={dropped ? droppedText(dropped) : cpuNear ? 'From 85 % CPU the Octatrack takes no further module machine or effect.' : undefined}
+    note={dropped ? droppedText(dropped) : undefined}
     items={LOAD_ITEMS.map(({ key, title, label, tracks }) => ({
       title: tracks && !(tracks & overTracks) ? title.replace('T', 'DSP ') : title,
-      label, value: latest?.[key], warning: tracks & overTracks ? 'over' : key === 'cpu' && cpuNear ? 'near' : undefined,
+      label, value: latest?.[key], warning: tracks & overTracks ? 'over' : undefined,
     }))} />
 }

@@ -55,8 +55,8 @@ it('opens each set separately and counts pedal effects without assuming the avai
 })
 
 it('keeps Status available while folded and reveals warnings even if folded', async () => {
-  const render = (near = false) => act(() => root.render(createElement(LoadWidget, {
-    name: 'Octatrack', href: '#octatrack', items: [{ title: 'CPU', value: near ? 850 : 500, warning: near ? 'near' : undefined }],
+  const render = (over = false) => act(() => root.render(createElement(LoadWidget, {
+    name: 'Octatrack', href: '#octatrack', items: [{ title: 'DSP T1–4', value: over ? 850 : 500, warning: over ? 'over' : undefined }],
   })))
   await render()
   expect(container.querySelector<HTMLElement>('.load-widget-bar span')?.style.width).toBe('50%')
@@ -65,7 +65,7 @@ it('keeps Status available while folded and reveals warnings even if folded', as
   expect(container.querySelector('a')?.hash).toBe('#octatrack')
   await render(true)
   expect(values()).toEqual(['85%'])
-  expect(container.textContent).toContain('CPU limit reached')
+  expect(container.textContent).toContain('Dropping sound')
 })
 
 it('uses the Digitakt II history, suppressing partial averages and expiring frozen readings', async () => {
