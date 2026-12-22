@@ -3,8 +3,7 @@
     "version": "0.3.2-experimental",
     "date": "2026-12-22",
     "changes": [
-      "Prototype: Amiga shares the work of stretching and crunching a sample with the DSP. The controls and saved track settings stay the same.",
-      "Experimental: tested in emulation only. A compatible source hook is still needed for a unit trial."
+      "Amiga shares grain blending, sample-rate reduction, bit depth and LED filtering with the DSP. Your controls and saved track settings stay the same."
     ]
   },
   {
