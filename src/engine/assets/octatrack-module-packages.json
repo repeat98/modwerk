@@ -264,16 +264,16 @@
       "pinned": true,
       "standalone": true,
       "abi": 8,
-      "features": 3,
+      "features": 1,
       "sites": 3,
-      "copies": 7,
+      "copies": 0,
       "fills": 0,
-      "version": "0.1.6-experimental",
+      "version": "0.1.7-experimental",
       "name": "Euclid",
       "module": "d54f5fed",
-      "bytes": 10056,
-      "sha256": "27263940b8322448b69e13dc1d11108c6b909f9ba2b2c33bb96824e44093adf6",
-      "path": "octatrack-modules/euclid/0.1.6-experimental.mwrm"
+      "bytes": 10476,
+      "sha256": "cf20f4fbd502990f3a58ce52529507907944d3c954c1dfc8133a13202263a1a5",
+      "path": "octatrack-modules/euclid/0.1.7-experimental.mwrm"
     },
     {
       "id": "bbd",
