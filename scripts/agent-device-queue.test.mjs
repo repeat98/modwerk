@@ -43,13 +43,17 @@ describe('device maintenance queue', () => {
     expect(numbers('model-cycles')).toEqual([5])
   })
 
-  it('reads the title when the Device row names no instrument', () => {
+  it('reads the module ids when the Device row names no instrument', () => {
     const body = '| Device | MKII · OS 1.74 |', comments = { nodes: [{ body: 'Same on my Octatrack?' }] }
+    const list = id => body + '\n\n### Modules in this configuration\n\n- `' + id + '` 0.1.0\n\nReported for the whole configuration.'
     const issues = [
       item(1, { body, comments, title: '[analog-rytm-mkii-rave-stab] CPU light blinks' }),
-      item(2, { body, comments, title: '[rave-stab] CPU light blinks' }),
+      item(2, { body: list('analog-rytm-mkii-sample-rate'), title: '[configuration] Freezes' }),
+      item(3, { body, comments, title: '[rave-stab] CPU light blinks' }),
+      item(4, { body: '| Device | Not sure · OS 1.40B |', title: '[resonator] Same as on the Rytm' }),
+      item(5, { body: list('analog-four-mkii-euclid-notes'), title: '[configuration] Like on the AR MKII' }),
     ]
-    expect(queue('analog-rytm-mkii', issues).items).toMatchObject([{ number: 1, match: 'title' }])
+    expect(queue('analog-rytm-mkii', issues).items.map(i => [i.number, i.match])).toEqual([[1, 'module'], [2, 'module']])
     expect(queue('octatrack', issues).items).toEqual([])
   })
 

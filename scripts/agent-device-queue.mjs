@@ -21,8 +21,11 @@ function matchDevice(machine, item) {
   if (device) {
     if (matches(device)) return 'device'
     if (Object.values(names).some(name => name.test(device))) return null
-    // A Rytm report's row is only "MKII · OS 1.74": the module in its title names the instrument.
-    return matches(title) ? 'title' : null
+    // A Rytm report's row is only "MKII · OS 1.74": its module ids name the instrument, the one in the title or,
+    // for a whole configuration, the listed ones. The rest of the title is the reporter's own text.
+    const listed = body.split('### Modules in this configuration')[1]?.split('###')[0] ?? ''
+    const ids = [title.match(/^\[([^\]]+)\]/)?.[1], ...Array.from(listed.matchAll(/^- `([^`]+)`/gm), m => m[1])]
+    return ids.some(matches) ? 'module' : null
   }
 
   const file = files?.nodes.find(({ path }) => {
