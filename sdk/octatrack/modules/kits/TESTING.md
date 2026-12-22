@@ -58,7 +58,21 @@ again, and so did every other row of the table.
 Every case of the two tables above ran again on this build and passed. By code only: the window waits while the sequencer
 plays, and an error at the close of a file counts as a failed write (it was ignored before).
 
-**Not tested:** card errors other than a full card; any unit, so also the time a write takes there; a change to a Kit inside a running write (the emulator's
+**On a unit, by hand** (reported by the developer, 22 December 2026): MKII, base 0.8.10 (`6627789e`), package SHA-256
+prefix `8fef8e47`, kept with Arr Rows, Bus Comp, Defrost, Mute Modes, Play Modes, Push Pull, Sidechain Comp, Smart Reload
+and Songbook, a copy of a project.
+
+| Step | Reported |
+| --- | --- |
+| PART opens the list on the current Kit, YES loads | Works |
+| FUNC+PART: five actions, no UNDO KIT before a load | Works |
+| UNDO KIT after a load, not on another pattern | Works |
+| CUE+LEFT/RIGHT moves a Kit, the patterns sound as before | Works |
+| A move, about 10 s stopped, power off and on | The new order is kept |
+| A move, power off before 5 s | The move is lost, the rest seemed in place |
+| Playing across patterns with different Kits, and the write after a stop | No clicks, gaps or wrong sound noticed |
+
+**Not tested:** an MKI unit; card errors other than a full card; the time a write takes on a unit, measured; a change to a Kit inside a running write (the emulator's
 card finishes a write in under 1 ms, so no key lands in it); sound.
 
 ## Kits 0.1.3-experimental, earlier builds, 15 and 20 December 2026
