@@ -58,6 +58,11 @@ again, and so did every other row of the table.
 Every case of the two tables above ran again on this build and passed. By code only: the window waits while the sequencer
 plays, and an error at the close of a file counts as a failed write (it was ignored before).
 
+**Songbook 0.2.5 beside Kits** (both post the card task's job 15), the same package, the ten-module set on the MKII panel
+twin: an arrangement edited, a Kit moved, then another book opened while Kits' write was due, once at once and once as
+the 5 s ran out. Pass. The edited arrangement, Songbook's book and the Kits log were each written; after a power-off the
+book opened as left, and the arrangement files and the whole library were the same.
+
 **On a unit, by hand** (reported by the developer, 22 December 2026): MKII, base 0.8.10 (`6627789e`), package SHA-256
 prefix `8fef8e47`, kept with Arr Rows, Bus Comp, Defrost, Mute Modes, Play Modes, Push Pull, Sidechain Comp, Smart Reload
 and Songbook, a copy of a project.
