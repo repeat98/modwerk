@@ -597,17 +597,23 @@ async function run(sequence, until = Infinity) { // serve: past its time limit a
       console.log(`late-entry wait ${on ? 'on' : 'off'}: latest entry ${us(latest)} late, ${hits} in the window (80-190 us), ${waits} waited, longest wait ${us(longest)}`)
     }
     else if ((m = /^stretch:(\d+)(?::([12]))?(?::(\d+))?$/.exec(step))) { // STRETCH TEST (dev request 49): US late, 1 or 2 entries in a row, TIMES about a second apart
-      const us = Number(m[1]), times = Number(m[3] ?? 1), read = async () => [Buffer.from(await devIn(42, 0, 20)), Buffer.from(await devIn(29, 0, 28)).readUInt32BE(12)]
+      const us = Number(m[1]), times = Number(m[3] ?? 1)
       if (us < 81 || us > 185) throw new Error('stretch: 81 to 185 us late, inside the late-entry window')
       let held = 0, latest = 0
-      await read() // both restart their window
+      const frames = async () => { // since the last call; both reads restart their window
+        const late = Buffer.from(await devIn(42, 0, 20))
+        latest = Math.max(latest, late.readUInt32BE(0))
+        held += late.readUInt32BE(8)
+        return Buffer.from(await devIn(29, 0, 28)).readUInt32BE(12)
+      }
+      await frames()
+      held = latest = 0
       for (let n = 1; n <= times; n++) {
         await devIn(49, us | Number(m[2] ?? 1) << 8, 1)
-        await wait(970) // not a whole number of steps, so it walks over the pattern
-        const [late, frames] = await read()
-        held += late.readUInt32BE(8)
-        latest = Math.max(latest, late.readUInt32BE(0))
-        if (frames < 1000) throw new Error(`the frames stopped at stretch ${n} of ${times} (${us} us, ${held} entries held so far): read \`stall\` and save the memory before a restart`)
+        await wait(920) // with the check below, not a whole number of steps, so it walks over the pattern
+        await frames()
+        await wait(50)
+        if (!await frames()) throw new Error(`the frames stopped at stretch ${n} of ${times} (${us} us, ${held} entries held): read \`stall\` and save the memory before a restart`)
       }
       console.log(`stretch ${us} us x${m[2] ?? 1}, ${times} times: ${held} entries held, the latest ${(latest / 132).toFixed(1)} us late, frames still running`)
     }
