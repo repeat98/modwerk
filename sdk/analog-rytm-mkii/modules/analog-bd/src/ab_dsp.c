@@ -61,17 +61,20 @@ OFFSET(struct ab_voice, v.b.u, 20);
 
 /* ---- the desk ---- */
 
-/* The desk's settings: the block's LOW and HIGH, its constants, and the model's output (a
- * shift and a trim, 0 for none). ab_desk.s reads it by these offsets. */
+/* The desk's settings: LOW and HIGH where the last block ended, its constants, the model's
+ * output (a shift and a trim, 0 for none), and LOW's and HIGH's steps a sample toward the
+ * block's knobs. ab_desk.s reads it by these offsets. */
 struct ab_desk_k {
     int32_t gl2, gh, tin, kb, km, kms2, pad, ksat;
     int32_t sh, top, bot, trim;
+    int32_t dgl2, dgh;
 };
 OFFSET(struct ab_desk_k, ksat, 28);
 OFFSET(struct ab_desk_k, trim, 44);
+OFFSET(struct ab_desk_k, dgh, 52);
 
 #define DESK_K(shift, t) { 0, 0, D_TIN32, KB, KM, KMS2, D_PAD, KSAT, \
-                           (shift), QMAX >> (shift), MW_QMIN >> (shift), (t) }
+                           (shift), QMAX >> (shift), MW_QMIN >> (shift), (t), 0, 0 }
 /* the 909's: the desk's 1, then its own shift */
 static struct ab_desk_k desk909_k = DESK_K(1 + OUT909_SHIFT, 0);
 static struct ab_desk_k desk808_k = DESK_K(1, TRIM808);
@@ -79,12 +82,13 @@ static struct ab_desk_k desk808_k = DESK_K(1, TRIM808);
 /* The desk at SAT 0 with LOW and HIGH (dsp909.Voice.desk), on a block in place: the input
  * trim, then the crossover's two one-poles, the bands' weights (0.1.7: LOW and HIGH weight
  * their bands; the low band's weight is halved here and the sum doubled in the curve's
- * input), and the output's curve.
+ * input), and the output's curve. A weight steps once a sample: a turned knob jumping
+ * the whole low band at once is a click.
  * The lite desk: the model's input curve is left out (at SAT 0 its input stays
  * under 0.3, where v - KSAT v^5 is within 0.05 % of v). */
 static void __attribute__((unused)) desk_c(struct ab_voice *s, int32_t *io, const struct ab_desk_k *k)
 {
-    int32_t lb = s->lb, m2 = s->m2;
+    int32_t lb = s->lb, m2 = s->m2, gl2 = k->gl2, gh = k->gh;
     for (int i = 0; i < AB_FRAMES; i++)
         io[i] = qmul(D_TIN32, io[i]);
     for (int i = 0; i < AB_FRAMES; i++) {
@@ -97,7 +101,10 @@ static void __attribute__((unused)) desk_c(struct ab_voice *s, int32_t *io, cons
         io[i] = m2;
     }
     for (int i = 0; i < AB_FRAMES; i++) {
-        int32_t acc = qsum3(k->gl2, sec_a[i], k->gh, sec_b[i], KMS2, io[i]);
+        int32_t acc;
+        gl2 += k->dgl2;
+        gh += k->dgh;
+        acc = qsum3(gl2, sec_a[i], gh, sec_b[i], KMS2, io[i]);
         io[i] = sshl(qmul(D_PAD, curve(sshl_in(acc, 5))), k->sh);
         if (k->trim)
             io[i] = qmul(io[i], k->trim);
@@ -447,6 +454,34 @@ static void COLD settings808(int32_t *set, const struct ab_knobs *k)
     set[S_GH] = 2 * KNOB(T_GL2, k->high);
 }
 
+/* A desk weight's next block end: an eighth of the way to the knob's (about 5 ms to settle),
+ * and the knob's itself once that is under a step. */
+static int32_t glide(int32_t at, int32_t to)
+{
+    int32_t d = (to - at) >> 3;
+    return d ? at + d : to;
+}
+
+/* The desk's LOW and HIGH for a block: from where the last block ended toward the knobs,
+ * the same step every sample. A hit opens on the knobs. */
+static void desk_gains(struct ab_voice *s, struct ab_desk_k *k, const int32_t *set)
+{
+    int32_t gl2, gh;
+    _Static_assert(AB_FRAMES == 32, "a block's step is a 32nd");
+    if (s->cnt == 0) {
+        s->gl2 = set[S_GL2];
+        s->gh = set[S_GH];
+    }
+    gl2 = glide(s->gl2, set[S_GL2]);
+    gh = glide(s->gh, set[S_GH]);
+    k->gl2 = s->gl2;
+    k->gh = s->gh;
+    k->dgl2 = (gl2 - s->gl2) >> 5;
+    k->dgh = (gh - s->gh) >> 5;
+    s->gl2 = gl2;
+    s->gh = gh;
+}
+
 /* ENV2 = e2 - e3 16 samples on, with its gain, and the ramp that reaches it */
 static void noise_ramp(struct ab_voice *s)
 {
@@ -532,7 +567,7 @@ static void render909(struct ab_voice *s, const struct ab_knobs *k, int32_t *res
     }
     if (!same_knobs(s, k))
         settings909(set, k);
-    desk909_k.gl2 = set[S_GL2]; desk909_k.gh = set[S_GH];
+    desk_gains(s, &desk909_k, set);
     half909(s, set, s->cnt, out);
     half909(s, set, s->cnt + H, out + H);
     desk(s, out, &desk909_k);
@@ -549,7 +584,7 @@ static void render808(struct ab_voice *s, const struct ab_knobs *k, int32_t *res
         settings808(set, k);
     r->inc = set[S_INC]; r->bend = set[S_BEND]; r->dp = set[S_DP]; r->de = set[S_DE]; r->gain = set[S_GAIN];
     r->kt = set[S_KT]; r->vel = set[S_VEL]; r->atk = set[S_ATK];
-    desk808_k.gl2 = set[S_GL2]; desk808_k.gh = set[S_GH];
+    desk_gains(s, &desk808_k, set);
     body808(s, y);
     /* 2. the damped trigger oscillator, until it retires: its sample cnt + i + 1 adds in
      * while it is below RETIRE808 */
