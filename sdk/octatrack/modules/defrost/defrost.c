@@ -49,6 +49,7 @@
 #define STOP_HOLD 1200u          /* UI ticks (60 a second): 20 s */
 #define PART_HOLD_MIN 240u       /* 4 s */
 #define PART_HOLD_TIME 12u       /* ticks per step of TIME: six repeats at 60 BPM (TIME 128 = a bar), so the tail is gone */
+#define TRIG_FRESH 6u            /* ticks (0.1 s) a trig counts as the new Part's: it can come before the tick sees the Part */
 #define TRACKS 8u
 #define TIME 24u                 /* lane byte: FX2 page 1 slot A */
 #define FB 25u                   /* lane byte: FX2 page 1 slot B */
@@ -73,7 +74,7 @@ extern uint8_t defrost_ram[];    /* the host test's fake 0x80000000 page */
 
 struct defrost_api { volatile uint32_t value; };   /* modwerk_runtime_api */
 
-#define MAGIC 0x44465233u      /* "DFR3": card builds do not zero .bss */
+#define MAGIC 0x44465234u      /* "DFR4": card builds do not zero .bss */
 
 struct defrost_track {
     uint16_t left;             /* ticks until its own FB comes back; 0: not held */
@@ -81,6 +82,7 @@ struct defrost_track {
     uint8_t put;               /* the FB written: another one means a lock or knob took it */
     uint8_t goal;              /* the FB the ramp is heading for */
     volatile uint8_t trig;     /* a voice started since the last tick (defrost_trig) */
+    uint8_t fresh;             /* ticks left in which that trig still counts for a Part change */
 };
 
 struct defrost_state {
@@ -182,14 +184,16 @@ void defrost_tick(struct defrost_api *api)
     int any = 0;
     for (unsigned t = 0; t < TRACKS; ++t) {
         struct defrost_track *d = &s->t[t];
-        int trig = d->trig && playing;
+        int voice = d->trig, trig = voice && playing;
         d->trig = 0;
+        if (voice) d->fresh = TRIG_FRESH;
+        else if (d->fresh) --d->fresh;
         /* Another effect took FX2: stock wrote that effect's own values, slot B is its now. Let go, write nothing (its
          * own FB here would be the DELAY's: heard and read on the MKI, 2 December 2026). */
         if (d->left && !delay_runs(t)) d->left = 0;
         /* Its own FB back at PLAY, at a trig or at the end of the hold, never if a lock or knob took it. */
         if (d->left && (lane(t)[FB] != d->put || start || trig || --d->left == 0)) release(d, t);
-        int parted = part && (s->frozen >> t & 1u) && delay_runs(t) && !trig;
+        int parted = part && (s->frozen >> t & 1u) && delay_runs(t) && !d->fresh;
         if (parted || (stop && (d->left || frozen_echo(t)))) {
             uint8_t fb = d->left ? d->goal : lane(t)[FB];
             hold(d, t, fb > LOW_STOP ? (uint8_t)LOW_STOP : fb, parted ? part_hold(t) : STOP_HOLD);
