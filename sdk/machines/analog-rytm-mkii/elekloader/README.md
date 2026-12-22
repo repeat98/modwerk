@@ -172,12 +172,12 @@ docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:$PWD" -w "$PWD"
 | Variant | Identity | `.run` | `.bss` | Relocations |
 |---|---|---|---|---|
 | irpina's release `core-ar2-0.7.elemod` (the reference) | — | 10,692 | 1,368 | 103 |
-| plain | `e6787a4a` | 53,318 | 117,780 | 1,036 |
-| voices | `7d4e86b1` | 57,654 | 119,244 | 1,114 |
-| send-bus | `adaab166` | 74,556 | 120,076 | 1,525 |
+| plain | `8c2aecf9` | 53,646 | 117,780 | 1,033 |
+| voices | `10094e43` | 57,978 | 119,244 | 1,111 |
+| send-bus | `644850ab` | 74,880 | 120,076 | 1,522 |
 
 Every variant has a 110-byte `.boot`. Most of each variant's `.run` and `.bss` above the reference is the USB link
-and the runtime loader every base carries (`common`): the loader alone about 32,700 and 108,800 bytes on plain, 96 KB of
+and the runtime loader every base carries (`common`): the loader alone about 33,000 and 108,800 bytes on plain, 96 KB of
 its `.bss` the pool and staging. It fits because base 0.7.1 links every set in the 3.7 MiB mod area (`coreDdr`). The send-bus
 variant uses 62 of the kit's 64 storage bits and 10 bits of each sound (the send, and a voice machine's type). The loader's first release builds, before a voice's empty-knob box (#2402) and the sends' hook (#2583): plain `a7456fa8`,
 send-bus `064c4cbb`, voices `859c0626` (the same loader), ran on Nathaniel Pavel's MKII on 2 December 2026, RAM-booted from the development base in flash with a
