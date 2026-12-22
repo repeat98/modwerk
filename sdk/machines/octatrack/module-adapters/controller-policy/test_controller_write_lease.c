@@ -47,6 +47,12 @@ const struct mw_controller_write_policy modwerk_controller_write_policies[1] = {
 
 static uint32_t store32(uint8_t *p, uint32_t v) { p[0] = (uint8_t)(v >> 24); p[1] = (uint8_t)(v >> 16); p[2] = (uint8_t)(v >> 8); p[3] = (uint8_t)v; return v; }
 
+/* The pair every frame of a leased hook runs, nothing changed since the one before: test_controller_write_lease.py
+ * counts its ColdFire instructions between these two calls. */
+void steady_from(void), steady_to(void);
+__attribute__((noinline)) void steady_from(void) { __asm__ __volatile__(""); }
+__attribute__((noinline)) void steady_to(void) { __asm__ __volatile__(""); }
+
 int main(void)
 {
     /* ABI 4: header 32 bytes, a 64-byte image, nothing else. */
@@ -96,6 +102,10 @@ int main(void)
     assert(begin_impl(exec + 8, 2, lease, exec + 16, sp) == 1 && depth == 1 && writing.active);
     assert(!begin_impl(exec + 8, 2, lease, exec + 16, sp) && depth == 1);    /* nested */
     assert(end_impl(lease, exec + 24, sp) == 1 && !depth && !writing.active);
+    steady_from();
+    int began = begin_impl(exec + 8, 2, lease, exec + 16, sp), ended = end_impl(lease, exec + 24, sp);
+    steady_to();
+    assert(began == 1 && ended == 1);
     /* Begin's decision is kept, but every call still checks the owner ledger entry and the owner's header:
      * a changed identity or digest refuses at once, without any ledger change. */
     uint32_t epoch = modwerk_runtime_owner_epoch();

@@ -1,0 +1,1 @@
+- Machines that mix on the Octatrack's DSP hand their notes over with less processor time each frame.

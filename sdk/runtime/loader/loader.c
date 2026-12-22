@@ -11,6 +11,7 @@
  *
  * shortcut: a fixed pool in the base's .bss; take arena pages on demand once
  * the OS's page allocator is audited. */
+#include <stddef.h>
 #include "loader.h"
 #include "context.h"
 #include "journal.h"
@@ -417,18 +418,21 @@ static void forget(const struct runtime_module *m)
         owners_changed(); return;
     }
 }
-/* Whole words where both digests are word aligned (every struct here holds them so). */
-typedef uint32_t __attribute__((__may_alias__)) digest_word;
-static int same_digest(const uint8_t *a, const uint8_t *b)
+/* `bytes`, a multiple of 4, equal. By whole words where the machine can read one at both addresses: a 32-bit word needs
+ * two-byte alignment on the ColdFire (GCC's m68k ABI places it so), four on others. */
+typedef uint32_t __attribute__((__may_alias__)) same_word;
+static int same_words(const void *a, const void *b, uint32_t bytes)
 {
-    if (!(((uintptr_t)a | (uintptr_t)b) & 3u)) {
-        const digest_word *x = (const digest_word *)(const void *)a, *y = (const digest_word *)(const void *)b;
-        for (unsigned n = 0; n < MU_DIGEST_BYTES / 4u; ++n) if (x[n] != y[n]) return 0;
+    const uint8_t *x = a, *y = b;
+    if (!(((uintptr_t)a | (uintptr_t)b) & (__alignof__(same_word) - 1u))) {
+        const same_word *v = a, *w = b;
+        for (uint32_t n = 0; n < bytes / 4u; ++n) if (v[n] != w[n]) return 0;
         return 1;
     }
-    for (unsigned n = 0; n < MU_DIGEST_BYTES; ++n) if (a[n] != b[n]) return 0;
+    for (uint32_t n = 0; n < bytes; ++n) if (x[n] != y[n]) return 0;
     return 1;
 }
+static int same_digest(const uint8_t *a, const uint8_t *b) { return same_words(a, b, MU_DIGEST_BYTES); }
 static int owner_intact(unsigned i)
 {
     const struct runtime_module *m = owned[i]; const struct runtime_owner *o = &owner_identity[i];
@@ -457,14 +461,10 @@ int modwerk_runtime_owner_snapshot(const uint8_t *image,struct runtime_owner *ou
     }
     return 0;
 }
+typedef char owner_has_no_gaps[offsetof(struct runtime_owner, controller_sha256) == 5u * sizeof(uint32_t) + sizeof(uintptr_t) + MU_DIGEST_BYTES ? 1 : -1];
 static int owner_is(unsigned i, const struct runtime_owner *value)
 {
-    const struct runtime_owner *o = &owner_identity[i];
-    return value->generation == o->generation && value->module == o->module &&
-        value->owned_extent == o->owned_extent && value->extent_bytes == o->extent_bytes &&
-        value->image_offset == o->image_offset && value->image_bytes == o->image_bytes &&
-        same_digest(value->package_sha256, o->package_sha256) && same_digest(value->controller_sha256, o->controller_sha256) &&
-        owner_intact(i);
+    return same_words(value, &owner_identity[i], offsetof(struct runtime_owner, controller_sha256) + MU_DIGEST_BYTES) && owner_intact(i);
 }
 /* Generations are unique, so at most one entry is `value`; *hint, where it was last, is tried first. */
 int modwerk_runtime_owner_held(const struct runtime_owner *value, unsigned *hint)
