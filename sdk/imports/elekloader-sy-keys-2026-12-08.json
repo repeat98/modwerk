@@ -7,7 +7,7 @@
   "mods": [
     {
       "file": "sy-keys-0.2.0-experimental-os1.74.elemod",
-      "sha256": "6512a2b2c2ff2b45dba1f8ff193924a30922bc236afffb4d42a4a6eb214bc668",
+      "sha256": "9943cc9257011a2de422b648409c35cdf74e83487bc413518dee65f0a55cabba",
       "id": "sy-keys",
       "version": "0.2.0-experimental",
       "device": "analog-rytm-mk2",
@@ -15,7 +15,7 @@
       "license": "GPL-3.0-or-later",
       "source": {
         "repo": "repeat98/modwerk",
-        "commit": "17af7d2975e51b4c9cd5e85081697848ee979f71",
+        "commit": "e044b493cbdd50b6ad86f37b5c30b9945866e2e7",
         "path": "sdk/imports/packages/sy-keys/sy-keys-0.2.0-experimental-os1.74.elemod"
       },
       "title": "SY KEYS",
@@ -23,12 +23,12 @@
         "core"
       ],
       "conflicts": [],
-      "summary": "SY KEYS: three digital oscillators into one analog filter and AMP on BD, SD, RS, BT, LT and MT, with three-note paraphony, a sine sub and a triangle pitch LFO.",
-      "description": "MODE chooses POLY (up to three overlapping MIDI notes), unison, octave, fifth or an experimental digital ring, and its knob is labelled with the mode. OCT is footage from 32' to 1', DET spreads the oscillators, POR glides, SUB adds a sine an octave down, and DEP and RAT are a triangle pitch LFO; tap G for free or note-sync.",
+      "summary": "SY KEYS: three digital oscillators into one analog filter and AMP on pads 1 to 8, with three-note paraphony, a sine sub and a triangle pitch LFO.",
+      "description": "MODE chooses POLY (up to three notes at once from the pads or MIDI; the sequencer plays one), unison, octave, fifth or an experimental digital ring, and its knob is labelled with the mode. OCT is footage from 32' to 1', DET spreads the oscillators, POR glides, SUB adds a sine an octave down, and DEP and RAT are a triangle pitch LFO; tap G for free or note-sync.",
       "category": "Synthesis",
       "author": "chevyone",
       "needs_core": "0.7",
-      "on_unit": "Its author played it on an Analog Rytm MKII on OS 1.74 (8 December 2026, SK03 flashed and SK04 to SK07 RAM-booted with a development base from main): the machine list on all six tracks, the SYNTH page and its labels, the G tap; the audio load went from 46.7 % at rest to 55.6 % two seconds into a held three-note chord, and to 79.3 % with that chord held on six tracks at once."
+      "on_unit": "Its author played it on an Analog Rytm MKII on OS 1.74 (22 December 2026, SK12 RAM-booted with a development base from main): five tracks at about 70 % audio load, MODE and OCT locks, SUB with glide and three-pad chords; 75 to 76 % with CHORUS on the send bus (SK13)."
     }
   ]
 }
