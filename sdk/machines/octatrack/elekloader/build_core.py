@@ -841,7 +841,9 @@ WIDTH_EDITS = {
                      '    fx_set keep[2]; /* Modwerk: more ids to place per core, beside the target\'s own */')),
     'allocator.c': (('(a->keep[c]>>(i-16)&1u ? i-16 : DL_NONE)', '(fx_in(a->keep[c],i-16) ? i-16 : DL_NONE)'),),
     'transfer.h': (('#include <stdint.h>\n#define DL_WORDS 64\n', '#include <stdint.h>\n#include "fxids.h"\n#define DL_WORDS 64\n'),),
-    'transfer.c': (('    if(c>1 || jobs[c].state || id>=32 ||', '    if(c>1 || jobs[c].state || id>=MODWERK_FX_IDS ||'),),
+    # Op 10's id is no effect: it is a mask of DSP features, bounded by the ledger beside this (resident_driver.transport,
+    # resident_engines.transport). Bounded here too, bit 128 was refused every PLACE and Grain's engine never ran.
+    'transfer.c': (('    if(c>1 || jobs[c].state || id>=32 ||', '    if(c>1 || jobs[c].state || (op!=10u && id>=MODWERK_FX_IDS) ||'),),
     'selection.c': (('s->track>7 || s->row>=32 || !s->bank) return 0;', 's->track>7 || s->row>=MODWERK_LIST_ROWS || !s->bank) return 0;'),
                     ('        if(id>31) return 0;', '        if(id>=MODWERK_FX_IDS) return 0;')),
     'buffers.h': (('#include <stdint.h>\n', '#include <stdint.h>\n#include "fxids.h"\n'),
