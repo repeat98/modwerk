@@ -1086,17 +1086,17 @@
     {
       "id": "defrost",
       "octabam": true,
-      "version": "0.1.0-experimental",
-      "path": "octatrack-modules/defrost/0.1.0-experimental.mwrm",
+      "version": "0.2.0-experimental",
+      "path": "octatrack-modules/defrost/0.2.0-experimental.mwrm",
       "abi": 8,
-      "features": 0,
+      "features": 128,
       "sites": 0,
       "copies": 0,
       "fills": 0,
       "name": "Defrost",
       "module": "b564073e",
-      "bytes": 940,
-      "sha256": "76244f074431f376cffe0bad79097c82f9ea3e91a0430e06b97331d7c009c61a"
+      "bytes": 1216,
+      "sha256": "4228d174dd9a1858258db166e9e8c957f3065fa33759a765caec1d37098be758"
     },
     {
       "id": "quick-fill-trig-condition",
