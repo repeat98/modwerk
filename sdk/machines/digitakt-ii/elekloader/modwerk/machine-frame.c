@@ -117,7 +117,7 @@ void core_machine_frame(unsigned int data_bytes, const void *data, unsigned int 
             core_machine_samples_per_step = STEP_SAMPLES_TIMES_TEMPO / tempo;
         }
     }
-    volatile uint16_t *tail = (volatile uint16_t *)(STOCK_WORD(DSP_QUEUE) + 4 * FIRST_TAIL_HALF + 2);
+    volatile uint16_t *tail = (volatile uint16_t *)((uintptr_t)STOCK_WORD(DSP_QUEUE) + 4 * FIRST_TAIL_HALF + 2);
     put(tail, DT2_MACHINE_WIRE, DT2_MACHINE_WIRE_MAGIC);
     put(tail, DT2_MACHINE_WIRE + 1, core_machine_samples_per_step);
     /* Each track's step at its speed: the pattern's speed, or the track's own in per-track mode (seq-note-bridge.c's
