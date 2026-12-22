@@ -543,10 +543,12 @@ int main(void)
     CHECK(inverted() == 0 && !strcmp(header(), "") && label_count("RATE") == 0);
     CHECK(turn(1, 5) == 0 && core_fx_send_values[0][0] == 0);
 
-    // YES again on Reverb: the list on ALPHA, the knobs its setup values (MODE a choice, one detent a step); NO goes
-    // back without loading anything.
+    // YES again on Reverb: the list on ALPHA, the knobs its setup values (MODE a choice, two detents from the end of its
+    // short list to the next); NO goes back without loading anything.
     send_group_stub.index = 1;
     CHECK(tap(FXK_YES) == 1 && sends && cursor == E_ALPHA);
+    CHECK(turn(2, 1) == 1 && core_fx_send_values[1][6] * 3 / 128 == 0);
+    CHECK(turn(2, 1) == 1 && core_fx_send_values[1][6] * 3 / 128 == 1);
     CHECK(turn(2, 1) == 1 && core_fx_send_values[1][6] == 64);
     CHECK(turn(3, -9) == 1 && core_fx_send_values[1][7] == 90);
     CHECK(tap(FXK_DOWN) == 1 && cursor == E_BETA);

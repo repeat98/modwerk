@@ -1237,7 +1237,14 @@ static int main_at(unsigned int s, unsigned int place)
     return -1;
 }
 
-/* Each detent advances a choice. On a send, spread the three BANK positions
+/* A list of three to SHORT_LIST choices takes SHORT_LIST_DETENTS detents a choice, so a small turn cannot pass over one.
+ * The value itself keeps the place inside its choice: each choice's zone is cut into that many equal places, and the
+ * page, the kit and the engine go on reading the zone. The stops are the middles of the first and last zones. */
+#define SHORT_LIST 9
+#define SHORT_LIST_DETENTS 3
+_Static_assert(SHORT_LIST * SHORT_LIST_DETENTS <= 64, "each place needs a value of its own");
+
+/* Otherwise each detent advances a choice. On a send, spread the three BANK positions
  * across the dial so a quick turn can stop in the middle. Store the position
  * in that slot's own seven-bit value. The display and engine use the same zones. */
 static void turn_value(uint8_t *values, int i, const struct dt2_fx_value *value, int32_t *event)
@@ -1249,6 +1256,12 @@ static void turn_value(uint8_t *values, int i, const struct dt2_fx_value *value,
     if (steps == 3 && value->label && same_tag(value->label, "BANK")) {
         v = values[i] + 4 * detents;
         v = v < 21 ? 21 : v > 106 ? 106 : v;          /* centre to centre, ten or eleven detents across MV2 */
+    } else if (steps >= 3 && steps <= SHORT_LIST) {
+        const int places = steps * SHORT_LIST_DETENTS, first = SHORT_LIST_DETENTS / 2, last = places - 1 - first;
+        int place = (int)values[i] * places / 128;
+        place = (place < first ? first : place > last ? last : place) + detents;
+        place = place < first ? first : place > last ? last : place;
+        v = (int)fx_step_word((unsigned)place, (unsigned)places);
     } else if (steps) {
         int zone = (int)values[i] * steps / 128 + detents;
         zone = zone < 0 ? 0 : zone >= steps ? steps - 1 : zone;
