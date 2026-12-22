@@ -3,13 +3,13 @@
   "id": "miniverb",
   "key": "MINIVERB",
   "name": "Mini Verb",
-  "version": "0.2.3-experimental",
+  "version": "0.3.0-experimental",
   "category": "effects",
   "author": {
     "github": "repeat98",
-    "name": "Jannik A\u00dffalg",
+    "name": "Jannik Aßfalg",
     "credits": [
-      "Jannik A\u00dffalg",
+      "Jannik Aßfalg",
       "octabam: Sam Banks; additional source attribution in SDK THIRD_PARTY.md"
     ]
   },
@@ -18,16 +18,17 @@
     "label": "DIFFUSED SPACE",
     "family": "Reverb",
     "summary": "A compact diffused reverb with wet-output tone and modulation.",
-    "overview": "Tone darkens or brightens the wet signal while DAMP controls high-frequency decay inside the unchanged tank. The dry/wet mixer preserves headroom for hot inputs and opposite-polarity wet audio.",
+    "overview": "DAMP darkens the reverb as it decays. TONE shapes the stereo return. Choose MIX to blend dry and wet, or SEND to feed individual sounds into the reverb while the dry track stays at full level.",
     "highlights": [
       "Diffused, modulated reverb tail",
       "Independent tail damping and output tone",
-      "Mix in the lower-right slot; Tone above it"
+      "Switch encoder F between MIX and SEND in FX2 SETUP"
     ],
     "usage": [
-      "Choose MINI VERB in FX2. DECAY and DAMP set the tail; TONE colors the wet output.",
+      "Choose Mini Verb in FX2. DECAY and DAMP set the tail. TONE colors the wet output.",
       "Turn TONE below 64 for darker reverb or above 64 for brighter reverb. At 64 the tone stage is bypassed.",
-      "MOD and RATE add movement. MIX is now encoder F, below TONE; set MIX to 0 to bypass."
+      "Turn MOD up and sweep RATE on E. The eight speeds from 0.34 to 2.69 Hz span the dial.",
+      "In FX2 SETUP, turn A to choose MIX or SEND. Return to FX2 and turn F. At SEND 0, the existing tail rings out."
     ]
   },
   "controls": [
@@ -63,7 +64,7 @@
       "name": "RATE",
       "default": 2,
       "count": 8,
-      "doc": "LFO speed: (value+1)*0.33646 Hz, continuous phase",
+      "doc": "Eight modulation speeds from 0.34 to 2.69 Hz. The default is 1.01 Hz.",
       "labels": [
         "0.34",
         "0.67",
@@ -79,8 +80,18 @@
       "name": "MIX",
       "default": 40,
       "count": 128,
-      "doc": "dry/wet, smoothed; 0 dry, 127 wet",
+      "doc": "MIX blends dry to wet. SEND feeds the reverb and leaves dry at full level.",
       "labels": null
+    },
+    {
+      "name": "MODE",
+      "default": 0,
+      "count": 2,
+      "doc": "Set encoder F to MIX or SEND on FX2 SETUP.",
+      "labels": [
+        "MIX",
+        "SEND"
+      ]
     }
   ],
   "compatibility": {
@@ -88,30 +99,32 @@
     "location": "FX2",
     "conflicts": [],
     "limitations": [
-      "Stored projects, locks, scenes and LFO destinations use parameter slots: old MIX in slot C becomes TONE. Reassign Mix to slot F and set Tone to 64.",
-      "Physical hardware, chip timing, complete runtime memory bounds, played automation, Part/project persistence and physical reboot remain unverified for this source. The noise in report #428 has not been reproduced on hardware.",
+      "When upgrading from 0.1.x, move MIX settings and automation from C to F and set TONE to 64. The six main controls keep their 0.2.x slots and values.",
+      "SEND adds the reverb to the full dry track. Leave headroom for the return.",
+      "On the tested MKII five of eight tracks fit at once. Chip timing, complete runtime memory bounds, played automation, Part/project persistence and physical reboot remain unverified for this source. The noise in report #428 has not been reproduced on hardware.",
       "Cycle bounds use a static software model and inherited stock reserve; whole-instrument contention, maximum streaming/USB load and arbitrary companion FX are not measured."
     ],
-    "effectId": 23
+    "effectId": 23,
+    "uiClaims": []
   },
   "resources": {
-    "recorded": "2026-10-13",
+    "recorded": "2026-12-22",
     "storage": {
       "label": "DSP program / buffer",
-      "display": "538 words / 15,870-word ring",
+      "display": "541 words / 15,870-word ring",
       "value": null,
       "unit": "see display",
       "method": "static",
-      "conditions": "538 assembled DSP program words (0.2.2: 532; six words outside the sample loop bound the start-up clear). The ring wraps at 15,870 words of the 16K Y allocation, so the slot's last 514 words (Sidechain Compressor's key window on T3 and T7) are never touched; unchanged 32-word X scalar allocation.",
+      "conditions": "541 assembled DSP program words. The 15,870-word ring leaves the last 514 words of the 16K slot for Sidechain Compressor on T3 and T7. The selector and crossfade use spare words in the same 32-word X allocation.",
       "source": "TESTING.md"
     },
     "processing": {
       "label": "DSP instruction peak",
-      "display": "23,488 instructions/core/block",
+      "display": "23,192 instructions/core/block",
       "value": null,
       "unit": "see display",
       "method": "emulator",
-      "conditions": "Eight instances, four per core, at 44.1 kHz and 16-sample blocks; moving controls and mixed trigger splits. Executed instructions, not chip cycles or whole-instrument CPU.",
+      "conditions": "Eight instances, four per core at 44.1 kHz, with moving controls and mixed trigger splits. Peak executed DSP host instructions per 16-sample block. Chip timing remains unmeasured.",
       "source": "TESTING.md"
     },
     "impact": {
@@ -125,13 +138,13 @@
       "dsp": {
         "level": "moderate",
         "basis": "source-estimate",
-        "rationale": "411 modeled loop cycles/sample (0.2.1: 415); conservative 8,192 modeled cycles/instance/block. Worst matched single instance 362.75 executed instructions/sample against worst SPRING REV 314.0 (1.16x) on both cores. Chip timing of this source and full-instrument contention are unmeasured; 0.2.0 measured 665 chip cycles/sample on one MKII core.",
+        "rationale": "397 sample-loop words, down from 411 in 0.2.3. The peak one-instance render took 358.125 instructions/sample against 314 for SPRING REV. The cycle scan including modeled stalls peaks at 622.75 cycles/sample. Chip timing and full-instrument contention remain unmeasured.",
         "source": "TESTING.md"
       },
       "memory": {
         "level": "moderate",
         "basis": "source-estimate",
-        "rationale": "Inherited 16K Y allocation, of which the ring uses 15,870 words, and the X reservation; 402,972 logical bytes for eight instances including both programs and full hardware stack capacity. Complete runtime bounds and hardware canaries remain unverified.",
+        "rationale": "The 15,870-word ring and 32-word X reservation are unchanged. The program grows by three words per core. Complete runtime bounds and hardware canaries remain unverified.",
         "source": "TESTING.md"
       }
     },
@@ -140,29 +153,30 @@
       "unit": "percent-of-frame",
       "measure": "frame-interrupt",
       "tool": "npm run device:price -- --write",
-      "date": "2026-11-18",
-      "conditions": "MKII, the owner's project Tresor Prep bank A pattern A01 Part 1 playing at 138 BPM (four-on-the-floor kick on T1, sample tracks sounding on T2, T5 and T6); FX1/FX2 before the module: T1 FILTER/NONE, T2 FILTER/DELAY, T3-T4 CHORUS/NONE, T5-T8 FILTER/DELAY; the effect measured on T1 FX2 in place of NONE; base development twin d3d71297 of base 0.7.8 (main 02dfa20ca); 8 s per reading. Frame interrupt 41.2 % before, 41.1 % installed and used nowhere, 41 % on T1 FX2; CPU meter 63.1 % before, 63.9 % at rest, 60.8 % in use.",
+      "date": "2026-12-22",
+      "conditions": "C01, Part 1, stopped. MKII, OS 1.40C; base 3351c9f0 (base 0.8.10 development twin of main 96c1e8746); 3 readings of 8 s a state. Frame interrupt 46.9 % before, 46.9 % installed and used nowhere, 46.9 % on T1 FX2; CPU meter 62.5 % before, 62.5 % at rest, 62.5 % in use.",
       "source": "evidence/cpu-price.json"
     }
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "0.2.3 output is bit-identical to published 0.2.2 under moving controls, every trigger split and hot input on both DSP cores; its ring wraps at 15,870 words, so it never writes the slot's last 514 words (Sidechain Compressor's key window on T3 and T7): guarded renders show no write past the ring, and the same guard catches 0.2.2. 76 current-source native DSP checks passed. Native/browser parity, isolated packages, hardware and the original THRU noise are not yet verified for this source; see TESTING.md.",
-    "hardwareStatus": "untested",
+    "summary": "On an Octatrack MKII: five of eight tracks admitted (T4, T7 and T8 refused, as in 0.2.3), a 60 s soak and 12 Part switches without a fault, no measurable CPU cost. Nobody listened. In native DSP renders MIX matches 0.2.3 across all 16 trigger splits.",
+    "hardwareStatus": "reported",
     "gates": [
-      "verify.py: bit-identity with published 0.2.2, the 15,870-word write guard and its 0.2.2 control, exact dry, bounded neutral quantization, raw-wet mixer regression, endpoint spectra, eight-instance isolation, dirty-state guards and 30-second moving render",
+      "verify.py checks the RATE selector, MIX identity against 0.2.3, SEND routing, ring guards against 0.2.2, tone, isolation and an eight-instance 30-second render.",
       "benchmark.py: matched worst-case SPRING REV comparison on both cores, all trigger splits",
       "Native/browser composition parity and changed-original refusal",
       "Reproducible source-only packages"
     ],
-    "evidenceRevision": "89d189e53192c76d8d3c5e26495578f61316fdf4",
+    "evidenceRevision": "bedce2b871c26dd61ab75dee0fbde224bbfa6419",
     "documentation": {
       "tutorial": {
         "title": "Quick tutorial",
         "steps": [
           "Select an audio track, hold FUNC and press FX2, then choose Mini Verb with LEVEL and YES.",
-          "Press FX2, turn encoder F (MIX) to 127, and compare encoder C (TONE) at 0, 64 and 127 while playing a sample.",
-          "Lower MIX to place the colored reverb behind the dry signal; set MIX to 0 to hear the exact dry signal and bypass the wet output."
+          "Press FX2 and raise MOD. Turn E through the eight RATE positions. F blends dry and wet by default.",
+          "Press FUNC + FX2 and turn A to SEND. Press FX2 to return to the main page.",
+          "Turn F up for one hit, then down to zero. The dry track stays up while the reverb fades."
         ]
       },
       "screenshots": [
@@ -181,8 +195,8 @@
     {
       "path": "media/ot-location.png",
       "captureType": "emulator",
-      "caption": "Hold FUNC and press FX2, choose Mini Verb with LEVEL, then press YES.",
-      "alt": "Mini Verb selected in the FX2 SETUP chooser.",
+      "caption": "Hold FUNC and press FX2. Choose Mini Verb with LEVEL and YES. Turn A to select MIX or SEND.",
+      "alt": "Mini Verb selected in FX2 SETUP with SEND on A.",
       "credit": "Modwerk contributors (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
@@ -190,16 +204,16 @@
         "page": "FX2 SETUP",
         "shows": "location",
         "firmware": "1.40C",
-        "moduleVersion": "0.2.1-experimental",
-        "imageSha256": "2a517bc54a92fbf811a3f7366ce27713fdcbdb1aeb2ebbd9bd9c2368ba317cfa",
-        "setup": "Headless ot_emu; MKII panel; stopped transport; 128\u00d764 LCD at integer scale 6."
+        "moduleVersion": "0.3.0-experimental",
+        "imageSha256": "a8fd9369b735a80932e4be1e8d55eb3832702a77b7ec6a12532c4e75da165b11",
+        "setup": "Headless ot_emu with MKII panel, OS 1.40C, stopped transport and a temporary development package. Native 128×64 LCD at 2× scale."
       }
     },
     {
       "path": "media/ot-controls.png",
       "captureType": "emulator",
-      "caption": "Press FX2 and compare TONE on encoder C at 0, 64 and 127; set MIX on encoder F to 0 to bypass.",
-      "alt": "Main FX2 page with DECAY, DAMP, TONE above MOD, RATE, MIX.",
+      "caption": "Press FX2 and raise MIX to hear the reverb. Turn E through all eight RATE positions.",
+      "alt": "Mini Verb main FX2 page with RATE at 2.69 Hz and MIX on F.",
       "credit": "Modwerk contributors (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
@@ -207,9 +221,9 @@
         "page": "FX2 main",
         "shows": "controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.2.1-experimental",
-        "imageSha256": "2a517bc54a92fbf811a3f7366ce27713fdcbdb1aeb2ebbd9bd9c2368ba317cfa",
-        "setup": "Headless ot_emu; MKII panel; stopped transport; 128\u00d764 LCD at integer scale 6."
+        "moduleVersion": "0.3.0-experimental",
+        "imageSha256": "a8fd9369b735a80932e4be1e8d55eb3832702a77b7ec6a12532c4e75da165b11",
+        "setup": "Headless ot_emu with MKII panel, OS 1.40C, stopped transport and a temporary development package. Native 128×64 LCD at 2× scale."
       }
     },
     {
@@ -228,7 +242,8 @@
       "Select an audio track with its TRACK key.",
       "Hold FUNC and press FX2 to open FX2 SETUP.",
       "Turn LEVEL to Mini Verb and press YES to assign it.",
-      "Press FX2 to close SETUP; DECAY, DAMP and TONE are above MOD, RATE and MIX."
+      "Press FX2 to use RATE on E and MIX on F.",
+      "Press FUNC + FX2 and turn A to SEND. Press FX2 again to use F as a send."
     ],
     "screenshots": [
       "media/ot-location.png",
