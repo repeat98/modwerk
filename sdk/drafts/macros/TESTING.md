@@ -1,6 +1,6 @@
 # Macros testing
 
-Version 0.1.0-experimental. The current source is package `605757f2`, run on an MKII on 22 December 2026 beside Track Solo only (last unit section). It differs from `dfdecd2d`, which ran beside 16 modules, only in how it forgets a held track key. The results before it are from earlier builds of this version, each named with its package.
+Version 0.1.0-experimental. The current source is package `02688955`, run on an MKII on 22 December 2026 (last unit section). The results before it are from earlier builds of this version, each named with its package.
 
 Host test (`test_macros.py`): opening and closing, choosing tracks and parameters, inverted tracks, both pages, range limits, a track without the effect, held scenes and trigs, restoring and rejecting the saved record.
 
@@ -68,6 +68,21 @@ Unit, 22 December 2026, Track Solo: same MKII, RAM-booted development base `6886
 
 Track Solo takes the release of a track key it held for half a second, and the old build then took the next tap for a repeat. Macros now forgets a track key the key matrix shows as up. Whether a solo sounds during the hold was not listened to.
 
-A random test against the host model (not in the repository): about 590 million actions in six runs, no assertion failed.
+Unit, 22 December 2026, last: same MKII, RAM-booted development base `429af519` (private), package `02688955` (this source), pattern with four trigs on each of T1 to T6, driven over USB, timed tests rolled back. New in this build: it forgets any key whose release another module took, and leaves FUNC and CUE combinations alone.
 
-Not tested: a judgement of the sound, the CPU price with `device:price`, `605757f2` beside the 16 modules or while playing, Butter Fingers, Part save and reload, P-locks and scenes on a macro's parameter.
+- CPU price, `device:price`, no other module, page closed, three readings of 8 s: frame interrupt 44.4 % without, 44.3 % with Macros; 0 skipped ([readings](evidence/cpu-price.json)).
+- Beside 16 modules (Track Solo loaded first, then Mini Verb, Tape Echo, Euclid, LOFI2, Resonator, Midiverb, Cassettebox, VCA160, Echo Hall, FM Synth, Temp Save, SEQ, LFO View, Slice Mem and Amiga), one run a row, 0 skipped:
+
+| Playing | Frame interrupt mean / longest | CPU meter |
+| --- | --- | --- |
+| Page closed, untouched | 50.0 / 100.5 % | 66 % |
+| Page closed, stock knob turned | 49.6 / 93.4 % | 67 % |
+| Page open, untouched | 49.6 / 97.8 % | 72 % |
+| Page open, a macro turned on six tracks | 51.6 / 94.4 % | 73 % |
+
+- In the same set: the tap after a long hold of T3 counts; FUNC + T1 with a knob selected leaves the macro alone and the page open; FUNC + YES reaches Temp Save (TEMP SAVED shows), and Macros closes at that message box. Assignments and Part values unchanged afterwards.
+- Beside Butter Fingers alone: selecting a knob and tapping tracks work, 0 skipped while turning. Butter Fingers' own gesture, a trig held and a knob pressed, was not tried.
+
+A random test against the host model (not in the repository): about 3.8 billion actions in six runs on this source, with releases taken by another module, no assertion failed.
+
+Not tested: a judgement of the sound, Part save and reload, P-locks and scenes on a macro's parameter, Butter Fingers' own gesture with the page open, CUE combinations (host test only). The power cycle and the LFO View cases were not repeated on the current build.

@@ -17,7 +17,7 @@ Two pages of six macros. Each knob, A to F, changes one parameter on the audio t
 | YES with none selected | shows the help again |
 | NO with none selected | closes the page |
 
-A page key (SRC, AMP, LFO, FX1, FX2) closes it and opens that page. UP, DOWN, a menu or MIDI mode close it too. The trig keys and transport work as usual.
+A page key (SRC, AMP, LFO, FX1, FX2) closes it and opens that page. UP, DOWN, a menu or MIDI mode close it too. The trig keys and transport work as usual, and so do FUNC or CUE with another key.
 
 The page is the same from every track, and each knob has its own tracks: A can be T1's filter, B T3's volume. A cell shows the page and parameter, its value on the first chosen track, and the eight tracks: a numbered square is in, a number between two lines is inverted, a dot is out. `EMPTY` has no track yet. `1/2` or `2/2` in the middle is the page.
 

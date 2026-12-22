@@ -64,7 +64,7 @@
     ],
     "limitations": [
       "OS 1.40C, MKII only: the page is opened and set up by pressing knobs, and the MKI has no knob presses.",
-      "Tried on one MKII, alone, beside 16 modules and beside Track Solo. Its CPU price is not measured yet.",
+      "Tried on one MKII, alone and beside 16 modules, Track Solo and Butter Fingers among them.",
       "With Track Solo: when a knob is selected, tap T1-T8 briefly. Holding one for half a second may start a solo as well.",
       "Audio tracks only. SETUP page parameters are not included.",
       "The assignments are shared by every project and Part. The values they change belong to the Part, as with stock knobs.",
@@ -91,15 +91,15 @@
       "value": null,
       "unit": "unknown",
       "method": "unmeasured",
-      "conditions": "The CPU price is not measured with device:price yet. TESTING.md has one run of frame interrupt readings on a busy pattern.",
+      "conditions": "The longest single event is not measured yet. The CPU price is resources.cpuPrice, with the page closed. TESTING.md has the readings with the page open and a macro turning.",
       "source": "TESTING.md"
     },
     "impact": {
-      "conditions": "One copy with its page open, turning a macro on all eight audio tracks. Estimated from the source; the CPU price is not measured yet.",
+      "conditions": "One copy with its page open, turning a macro on all eight audio tracks. Measured in one run each on an MKII; see TESTING.md.",
       "cpu": {
         "level": "low",
-        "basis": "source-estimate",
-        "rationale": "Runs in the panel's own task, on keys, turns, screen draws and a light tick, never in the audio frame interrupt. One turn writes at most eight values and redraws once.",
+        "basis": "measured-comparison",
+        "rationale": "Runs in the panel's own task, on keys, turns, screen draws and a light tick, never in the audio frame interrupt. One turn writes at most eight values and redraws once. On an MKII the frame interrupt's share rose by about 2 points while a macro was turned without a pause.",
         "source": "TESTING.md"
       },
       "dsp": {
@@ -111,16 +111,25 @@
       "memory": {
         "level": "low",
         "basis": "source-estimate",
-        "rationale": "About 7.5 KB of ColdFire memory for code and data, and 50 bytes of battery RAM for the assignments. No sample memory or card file.",
+        "rationale": "About 8 KB of ColdFire memory for code and data, and 50 bytes of battery RAM for the assignments. No sample memory or card file.",
         "source": "TESTING.md"
       }
+    },
+    "cpuPrice": {
+      "value": 0,
+      "unit": "percent-of-frame",
+      "measure": "frame-interrupt",
+      "tool": "npm run device:price -- --write",
+      "date": "2026-12-22",
+      "conditions": "A05: 4 trigs on each of T1-T6, no other module, Macros page closed; base development twin 429af519 of a private base 0.8.703, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 44.4 % before, 44.3 % installed and used nowhere; CPU meter 63.8 % before, 63.6 % at rest.",
+      "source": "evidence/cpu-price.json"
     }
   },
   "tests": {
     "report": "TESTING.md",
     "summary": "Host test passes. Timed tests on one MKII on development bases, alone and beside 16 other modules; the assignments survived a power cycle. See TESTING.md for the builds and what is not tested.",
     "hardwareStatus": "untested",
-    "evidenceRevision": "4020a3486ea0f0d1df34576a8d7a79ed7c6056bb",
+    "evidenceRevision": "7429868d31f1bdac0d4046b00bb551e1ac8e1909",
     "gates": [
       "Worst-case cycles under parameter modulation and maximum load",
       "Exact memory region and maximum-instance totals",

@@ -9,7 +9,7 @@ from remix.schema import Category, Gate, Kind, Module, Proof
 MODULE = Module(
     name="macros", key="MACROS", kind=Kind.CF_PATCH, category=Category.TRACK,
     author="aleksanderfourfloor", author_url="https://github.com/aleksanderfourfloor",
-    proof=Proof.UNTESTED, proof_note="Host test; timed tests on one MKII, alone, beside 16 modules and beside Track Solo.",
+    proof=Proof.UNTESTED, proof_note="Host test; timed tests on one MKII, alone and beside 16 modules, Track Solo and Butter Fingers among them.",
     doc="Knobs A-F each turn one parameter on several audio tracks, from one page.",
     gates=(Gate("modules/macros/verify.py", remix_arg=False),),
 )
