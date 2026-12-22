@@ -1,0 +1,127 @@
+/* Local comparison controls share the existing footer and never cover a module. */
+.widget-layouts { display: flex; align-items: center; gap: 2px; font-size: var(--text-sm); }
+.widget-layouts > span { color: var(--faint); font-size: var(--text-xs); }
+.widget-layouts > span:first-child { margin-right: 6px; }
+.widget-layouts > span:last-child { margin-left: 6px; }
+.widget-layouts button {
+  padding: 4px 8px;
+  min-height: 26px;
+  font: inherit;
+  color: var(--muted);
+  border: none;
+  border-radius: var(--radius-xs);
+  background: none;
+  cursor: pointer;
+}
+.widget-layouts button:hover { color: var(--text); background: var(--surface-hover); }
+.widget-layouts button[aria-pressed=true] { color: var(--accent-ink); background: var(--accent); font-weight: 500; }
+:is(.widgets-workspace, .widgets-strip) .set-meter { display: block; height: 3px; border-radius: 2px; background: var(--control-border); overflow: hidden; }
+.set-meter > span { display: block; height: 100%; background: var(--accent); border-radius: inherit; }
+.is-near .set-meter > span { background: var(--issue-confirmed); }
+
+/* Toolbar. The current set replaces the usual set shortcut. Load opens a native popover. */
+.app-toolbar:has(.widgets-toolbar) { grid-template-columns: minmax(0, 1fr) minmax(9rem, 1.25fr) minmax(max-content, 1fr); }
+.toolbar-actions:has(.widgets-toolbar .selection-widget) .configuration-button,
+.widgets-toolbar:not(:has(.selection-widget, .machine-widget)), .toolbar-load-preview:not(:has(.machine-widget)) { display: none; }
+.widgets-toolbar { flex: none; margin: 0; overflow: visible; display: flex; align-items: center; gap: .375rem; }
+.widgets-toolbar .set-widget { border: 0; }
+.widgets-toolbar .selection-widget, .toolbar-load-toggle {
+  display: flex;
+  gap: .5rem;
+  align-items: center;
+  height: 34px;
+  color: var(--text-secondary);
+  padding: 0 .5rem;
+  font-size: var(--text-base);
+  white-space: nowrap;
+}
+.widgets-toolbar .set-usage { padding: 2px 6px; border-radius: var(--radius-xs); background: var(--surface); font-size: var(--text-sm); }
+.widgets-toolbar .set-usage > span { display: none; }
+.toolbar-load-toggle { border: 0; background: var(--surface); cursor: pointer; }
+.toolbar-load-toggle svg:first-child { color: #7ed4a4; }
+.toolbar-load-toggle svg:last-child { color: var(--faint); transform: rotate(-90deg); }
+.toolbar-load-preview:has(.is-near) .toolbar-load-toggle svg:first-child { color: var(--issue-confirmed); }
+.toolbar-load-preview:has(.is-over, .is-stopped) .toolbar-load-toggle svg:first-child { color: var(--danger); }
+.toolbar-load-preview:has(:popover-open) .toolbar-load-toggle, .toolbar-load-toggle:hover { background: var(--surface-hover); color: var(--text); }
+.toolbar-load-preview:has(:popover-open) .toolbar-load-toggle svg:last-child { transform: rotate(90deg); }
+.toolbar-load-detail {
+  position: fixed;
+  inset: calc(var(--header-height) - 2px) var(--gutter) auto auto;
+  width: 256px;
+  max-height: 60dvh;
+  margin: 0;
+  padding: .25rem;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--muted);
+  box-shadow: var(--shadow-popover);
+}
+.toolbar-load-detail .machine-widget + .machine-widget { border-top: 1px solid var(--control-border); }
+.toolbar-load-detail .load-meters { padding-block: .25rem .625rem; }
+.toolbar-load-detail .load-widget-item strong { font-size: 16px; }
+.toolbar-load-detail .load-widget-bar { height: 6px; }
+
+/* Strip. A dedicated row below search stays visible while the library scrolls. */
+.workspace:has(> .widgets-strip) { grid-template-rows: var(--header-height) auto minmax(0, 1fr) minmax(36px, auto); }
+.widgets-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0 1.25rem;
+  min-width: 0;
+  margin: 0;
+  padding-inline: calc(var(--gutter) - .5rem);
+  background: var(--sidebar);
+}
+.widgets-strip > :is(.set-widget, .machine-widget) { border: 0; }
+.widgets-strip .set-widget { margin-right: auto; }
+.widgets-strip .selection-widget { display: flex; gap: .625rem; min-height: 36px; }
+.widgets-strip .set-machine { color: var(--text); font-weight: 500; }
+.widgets-strip .set-name { display: block; max-width: 11em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.widgets-strip .set-name::before { content: '/'; margin-right: .625rem; color: var(--accent-line); }
+.widgets-strip .set-meter { width: 56px; }
+.widgets-strip .set-usage { order: 2; }
+.widgets-strip .set-meter { order: 1; margin-left: .375rem; }
+.widgets-strip .load-panel, .widgets-strip .load-widget, .widgets-strip .load-meters, .widgets-strip .load-widget-item {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+.widgets-strip .widget-heading { width: auto; min-height: 36px; }
+.widgets-strip .load-meters { padding: 0; gap: 1rem; }
+.widgets-strip .load-widget { min-height: 36px; }
+.widgets-strip .load-widget-label { font-size: var(--text-sm); }
+.widgets-strip .load-widget-item strong { font-size: var(--text-sm); min-width: 3.5ch; text-align: right; }
+.widgets-strip .load-widget-bar { width: 48px; margin: 0; }
+.widgets-strip .widget-status { position: static; order: 2; padding-inline: .25rem .5rem; }
+.widgets-strip .widget-status > span { display: none; }
+.widgets-strip .load-widget:focus-visible { outline: 2px solid var(--accent); }
+.widgets-strip .load-widget:focus-visible .widget-status { outline: none; }
+.widgets-strip .load-warning { padding: 0 .25rem; }
+@media (max-width: 1279px) {
+  .widgets-strip .load-widget-bar, .widgets-strip .set-name { display: none; }
+}
+@media (max-width: 820px) {
+  .widgets-strip .set-meter, .widgets-toolbar .selection-widget > img { display: none; }
+  .widgets-strip .load-meters { gap: .625rem; }
+  .widgets-strip .load-widget-item { gap: .25rem; }
+  .widgets-toolbar .selection-widget { gap: .375rem; }
+  .widgets-toolbar .toolbar-load-toggle { font-size: 0; gap: .25rem; }
+}
+
+/* Workspace. Align each level to its value like the instrument's Status view. */
+.widgets-workspace { margin: .5rem 0 0; max-height: none; overflow: visible; }
+.widgets-workspace:not(:has(.selection-widget, .machine-widget)) { display: none; }
+.widgets-workspace > :is(.set-widget, .machine-widget) { border: none; }
+.widgets-workspace .selection-widget { padding: .5rem; row-gap: .5rem; }
+.widgets-workspace .set-meter { grid-column: 1 / -1; }
+.widgets-workspace .widget-heading { position: relative; gap: .375rem; padding-right: 14px; }
+.widgets-workspace .widget-heading > svg { position: absolute; right: 0; }
+.widgets-workspace .load-widget .load-meters { display: flex; flex-direction: column; padding: 0 .5rem .5rem; gap: .25rem; }
+.widgets-workspace .load-widget-item { grid-template-columns: 4rem minmax(0, 1fr) 3.25rem; align-items: center; grid-template-rows: auto; }
+.widgets-workspace .load-widget-item strong { grid-column: 3; grid-row: 1; text-align: right; font-size: var(--text-sm); }
+.widgets-workspace .load-widget-label { font-size: var(--text-sm); }
+.widgets-workspace .load-widget-bar { grid-column: 2; grid-row: 1; display: flex; gap: 0; margin: 0; border-radius: 2px; overflow: hidden; }
+.widgets-workspace .load-widget-bar span { flex: 1; }

@@ -25,7 +25,8 @@ function describeUnreadable(error: unknown, record: unknown): UnreadableSet {
   return { name, reason: error instanceof Error ? error.message : 'It could not be read.' }
 }
 
-export function useWorkspace({ restoreFirmware = true } = {}) {
+export function useWorkspace({ restoreFirmware = true, widgetPreview = false } = {}) {
+  const database = widgetPreview ? 'modwerk-widget-preview' : undefined
   const betaAccess = hasBetaAccess(useCommunity().session)
   const [configurations, setConfigurations] = useState<Configuration[]>([])
   const [activeId, setActiveId] = useState('')
@@ -87,11 +88,15 @@ export function useWorkspace({ restoreFirmware = true } = {}) {
     const client = createLazyFirmwareClient()
     clientRef.current = client
     async function load() {
-      const db = await openDeviceDatabase()
+      const db = await openDeviceDatabase(database)
       if (cancelled) { db.close(); return null }
       databaseRef.current = db
       const store = deviceStore(db), skipped: UnreadableSet[] = []
       let items = await store.listConfigurations((error, record) => skipped.push(describeUnreadable(error, record)))
+      if (import.meta.env.DEV && widgetPreview && !items.length) {
+        items = (await import('../dev/widget-preview')).sampleSets()
+        for (const item of items) await store.saveConfiguration(item)
+      }
       if (!items.length) { const item = newConfiguration('My first configuration'); await store.saveConfiguration(item); items = [item] }
       return { store, items, skipped, rememberedId: await store.activeConfiguration() }
     }
@@ -123,7 +128,7 @@ export function useWorkspace({ restoreFirmware = true } = {}) {
       } finally { if (!cancelled) setReady(true) }
     })()
     return () => { cancelled = true; alive.current = false; ++requestGeneration.current; client.dispose(); clientRef.current = null; storeRef.current = null; databaseRef.current?.close(); databaseRef.current = null }
-  }, [restoreFirmware, verifySaved])
+  }, [restoreFirmware, verifySaved, database, widgetPreview])
 
   function persist(operation: (store: DeviceStore) => Promise<void>) {
     setSaving(true)
@@ -133,7 +138,7 @@ export function useWorkspace({ restoreFirmware = true } = {}) {
       try { await operation(storeRef.current) } catch (error) {
         // A connection Safari dropped while the app was suspended stays dead; one fresh connection retries the save.
         if (!alive.current) throw error
-        const db = await openDeviceDatabase().catch(() => { throw error })
+        const db = await openDeviceDatabase(database).catch(() => { throw error })
         if (!alive.current) { db.close(); throw error }
         databaseRef.current?.close(); databaseRef.current = db
         storeRef.current = deviceStore(db)

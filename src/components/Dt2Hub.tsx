@@ -25,7 +25,8 @@ import { Icon } from './Icon'
 import { InstrumentItem } from './InstrumentItem'
 import { OctatrackSidebarStatus } from './OctatrackStatus'
 import { LoadChart, Meter } from './OctatrackLoad'
-import { DT2_DSP_BLOCK_CYCLES } from '../engine/elektron/mc-link'
+import { DT2_DSP_BLOCK_CYCLES, type McLoad } from '../engine/elektron/mc-link'
+import { LoadWidget } from './LoadWidget'
 import { DT2_SYNC } from './sync-machine'
 import './octatrack-load.css'
 
@@ -41,6 +42,40 @@ const tenths = (percent: number | null | undefined) => percent == null ? null : 
 /** Cycles of one sound chip block as tenths of a percent of it. */
 const dspTenths = (cycles: number | null | undefined) => cycles == null ? null : Math.round(cycles * 1000 / DT2_DSP_BLOCK_CYCLES)
 const DSP_WINDOW = 750 // Blocks in the Digitakt II's half-second LOAD reply (base/load.c).
+// A partial window still tells us about a busy block, but its average can hide missing replies.
+function loadPoint({ at, load }: { at: number; load: McLoad | null }) {
+  const dsp = load?.dsp
+  return { at, reading: load && load.windowPercent !== null ? {
+    audio: tenths(load.windowPercent)!,
+    dsp: dsp?.measured === DSP_WINDOW ? dspTenths(dsp.windowCycles) : null,
+    dspBlock: dsp && dsp.measured > 0 && dsp.measured <= DSP_WINDOW ? dspTenths(dsp.windowPeakCycles) : null,
+  } : null }
+}
+
+/** Both views follow the link's existing poll. Time keeps moving even if a window freezes. */
+function useLoadClock(link: Dt2Link) {
+  const [clock, setClock] = useState(() => new Date())
+  useEffect(() => {
+    const update = () => setClock(new Date())
+    const stop = link.subscribeReadings?.(update)
+    const timer = setInterval(update, 2000)
+    return () => { stop?.(); clearInterval(timer) }
+  }, [link])
+  return { now: clock.getTime(), clear: () => { link.clearLoadHistory(); setClock(new Date()) } }
+}
+
+export function Dt2LoadWidget({ link }: { link: Dt2Link }) {
+  const { status, identity } = useOctatrackLink(link)
+  const { now } = useLoadClock(link)
+  if (status !== 'ready' || !identity || !link.reading()?.load) return null
+  const last = link.loadHistory().at(-1)
+  const latest = last && now - last.at <= 6000 ? loadPoint(last).reading : null
+  return <LoadWidget name="Digitakt II" href={'#' + DT2_UNIT_ROUTE} items={[
+    { title: 'CPU', label: 'CPU audio', value: latest?.audio },
+    { title: 'DSP', value: latest?.dsp },
+    { title: 'DSP peak', label: 'DSP busiest measured block', value: latest?.dspBlock },
+  ]} />
+}
 const kilocycles = (cycles: number) => Math.round(cycles / 1000).toLocaleString('en') + 'k'
 const SERIES: { key: 'audio' | 'dsp' | 'dspBlock'; title: string; className: string }[] = [
   { key: 'audio', title: 'CPU', className: 'load-cpu' }, { key: 'dsp', title: 'DSP', className: 'load-core1' }, { key: 'dspBlock', title: 'DSP busiest block', className: 'load-core0' },
@@ -68,12 +103,7 @@ export function Dt2Hub({ view, link: given, sets, selectedId, header, grid, onSe
   const paused = useHiatus()
   const link = given ?? noMidiDt2Link()
   const state = useOctatrackLink(link), { status, identity } = state
-  // shortcut: the readings refresh with the page every two seconds rather than through the link's subscription, which
-  // tells only of state changes; move it there when another view needs the load.
-  const [clock, setClock] = useState(() => new Date())
-  useEffect(() => { const timer = setInterval(() => setClock(new Date()), 2000); return () => clearInterval(timer) }, [])
-  const clear = () => { link.clearLoadHistory(); setClock(new Date()) }
-  const now = clock.getTime()
+  const { now, clear } = useLoadClock(link)
   const reading = link.reading(), history = link.loadHistory().filter(point => now - point.at <= 300000)
   const connected = status === 'ready' && !!identity, canSync = connected && !!identity?.canSubmit
   // For a member who shares diagnostics, the base's own log at the first reading and every ten minutes, as the other
@@ -127,15 +157,7 @@ export function Dt2Hub({ view, link: given, sets, selectedId, header, grid, onSe
     : state.notice?.tone === 'error' ? ['Not connected', connect, state.notice.text]
     : ['Not connected', connect]
   const led = connected ? 'on' : busy ? 'load' : 'off'
-  // A partial window still tells us about a busy block, but its average can hide missing replies.
-  const points = history.map(({ at, load }) => {
-    const dsp = load?.dsp
-    return { at, reading: load && load.windowPercent !== null ? {
-      audio: tenths(load.windowPercent)!,
-      dsp: dsp?.measured === DSP_WINDOW ? dspTenths(dsp.windowCycles) : null,
-      dspBlock: dsp && dsp.measured > 0 && dsp.measured <= DSP_WINDOW ? dspTenths(dsp.windowPeakCycles) : null,
-    } : null }
-  })
+  const points = history.map(loadPoint)
   const last = points.at(-1), latest = connected && last && now - last.at <= 6000 ? last.reading : null
   const load = reading?.load, dsp = latest ? history.at(-1)?.load?.dsp : undefined
   const coverage = !dsp?.measured || dsp.measured === DSP_WINDOW ? undefined
