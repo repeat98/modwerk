@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.2.1-experimental",
+    "date": "2026-12-22",
+    "changes": [
+      "Over USB, the audio DSP now mixes the grains. Grain leaves more CPU for the rest of the Part, except with five or six stereo grains at once.",
+      "Sound, controls and saved Parts are unchanged.",
+      "If a Part has no DSP room left for another Grain track, that track stays silent and the display says DSP FULL.",
+      "Requires base 0.8.11."
+    ]
+  },
+  {
     "version": "0.2.0-experimental",
     "date": "2026-11-24",
     "changes": [
