@@ -22,6 +22,10 @@ uint8_t core_fx_insert[16];
 uint32_t mw_dsp_wmax, mw_load_windows;
 static int kit;
 int core_kit_on(void) { return kit; }
+int core_kit_performing(void) { return 0; }
+volatile uint32_t core_perform_changes;
+int core_perform_load(const core_kitdata_t *data, uint8_t *block) { (void)data; (void)block; return 0; }
+void core_perform_save(const core_kitdata_t *data, const uint8_t *block) { (void)data; (void)block; }
 void core_fx_startup_save(int n, unsigned track) { (void)n; (void)track; }
 int modwerk_machine_stopped(void) { return 0; }
 void fw_enc_init(void *block) { (void)block; }
