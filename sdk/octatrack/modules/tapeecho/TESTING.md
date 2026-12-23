@@ -31,16 +31,35 @@ echo went on fading, so the input was absent there, not the echo. The cause is o
 
 **The owner listened** to the fix, installed on the flashed base 0.8.10 (package `be523457`), and reported: "yes, sounds correct".
 
-**A faster sample loop came after that, and has not run on a unit.** It does the same arithmetic in another order. In `dsp_host`
+**A faster sample loop came after that.** It does the same arithmetic in another order. In `dsp_host`
 its output equals the build the owner heard, sample for sample, in 60 scenarios: random and moving controls, FREE and BEAT,
 30 to 300 BPM, all trigger splits, both cores and up to 156,800 samples. The cycle model reads 23 % less for a steady echo
 (521 to 401 a sample) and 24 % less in the dearest case (700 to 532). Every reading above is from the build before it.
+
+**The faster loop on the unit** (package `416d6368`, same twin, scene and recording method, timed trials that rolled back):
+
+- *Sound.* At the owner's settings the junk sits 41–57 dB below 440 Hz and 33–51 dB below 1200 Hz over five repeats, 13 dB
+  at 3000 Hz: the readings of `be523457`, but for single repeats up to 14 dB apart in both directions. FREE decays evenly at
+  FDBK 71. Nobody has listened to this build.
+- *DSP cost of one instance,* in chip cycles a sample over the same slot empty, from the busiest frame of each `stats` window:
+
+| Scene | `be523457` | `416d6368` |
+| --- | ---: | ---: |
+| BEAT, 333 ms, steady | 530 | 417 |
+| TIME, FDBK, WOW and AGE moving | up to 671 | up to 562 |
+| the same with ten trigs on the track | not measured | 467 steady, up to about 620 moving |
+
+  Only TIME moves raise it. **One window of about 200 read 1,038 instead; it did not come back and its cause is open.**
+- *How many fit.* A FILTER on every track's FX1. Booked as shipped (414 executed, charged 725), the guard admits 3 on T1–T4
+  and 2 on T5–T8. A private package booked at 620 (`--cycles-kind hardware`) got 3 and 3; a fourth on T4 with its FX1 empty was
+  refused at 101 %. With 3 and 3 playing and TIME moving, the cores peaked at 67.2 % and 71.8 %, and T3 recorded 32–50 dB below 1200 Hz.
+- No new crash or stall record in any of it.
 
 **Software.** `verify.py` has three new gates: a clean 300 Hz repeat from each tape (58.4 and 55.8 dB; 0.2.0 fails the
 sixth-rate one at 25.5 dB) and identical output after the running code moves (0.2.0 fails). `--stress` passes: at most
 401.2 instructions a sample of the 414 declared, eight instances with no stray write.
 
-Not tested: the faster loop on a unit, a code move observed on a unit, a power cycle after the last install, Part and project recall, an MKI, a soak and the full
+Not tested: listening to the faster loop, a code move observed on a unit, a power cycle after the last install, Part and project recall, an MKI, a soak and the full
 `test:procedure` run on this version. Bright notes on long delays stay rougher than low ones: the long tape runs at 7.35 kHz.
 
 ## 0.2.0 on an Octatrack MKII, 22 December 2026
