@@ -15,7 +15,7 @@
       "license": "GPL-3.0-or-later",
       "source": {
         "repo": "repeat98/modwerk",
-        "commit": "0000000000000000000000000000000000000000",
+        "commit": "b970356de5c35d651a91aa1b09a34abcbdc849e6",
         "path": "sdk/imports/packages/turing/turing-0.1.0-experimental-os1.74.elemod"
       },
       "title": "Turing",
