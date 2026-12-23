@@ -31,11 +31,16 @@ echo went on fading, so the input was absent there, not the echo. The cause is o
 
 **The owner listened** to the fix, installed on the flashed base 0.8.10 (package `be523457`), and reported: "yes, sounds correct".
 
+**A faster sample loop came after that, and has not run on a unit.** It does the same arithmetic in another order. In `dsp_host`
+its output equals the build the owner heard, sample for sample, in 60 scenarios: random and moving controls, FREE and BEAT,
+30 to 300 BPM, all trigger splits, both cores and up to 156,800 samples. The cycle model reads 23 % less for a steady echo
+(521 to 401 a sample) and 24 % less in the dearest case (700 to 532). Every reading above is from the build before it.
+
 **Software.** `verify.py` has three new gates: a clean 300 Hz repeat from each tape (58.4 and 55.8 dB; 0.2.0 fails the
 sixth-rate one at 25.5 dB) and identical output after the running code moves (0.2.0 fails). `--stress` passes: at most
-403.5 instructions a sample of the 414 declared, eight instances with no stray write.
+401.2 instructions a sample of the 414 declared, eight instances with no stray write.
 
-Not tested: a code move observed on a unit, a power cycle after the last install, Part and project recall, an MKI, a soak and the full
+Not tested: the faster loop on a unit, a code move observed on a unit, a power cycle after the last install, Part and project recall, an MKI, a soak and the full
 `test:procedure` run on this version. Bright notes on long delays stay rougher than low ones: the long tape runs at 7.35 kHz.
 
 ## 0.2.0 on an Octatrack MKII, 22 December 2026

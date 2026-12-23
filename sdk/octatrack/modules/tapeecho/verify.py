@@ -67,7 +67,8 @@ def check():
             "Preserve the dispatcher's effect ID during init",
             not re.search(r"\b[rnm]1\b", re.sub(r";.*", "", init), re.I),
         )
-        issues = G.trap_problems(asm)
+        # TRAPS.md: these operand orders all encode signed products.
+        issues = G.trap_problems(asm, forms=("x0,y1", "y0,x0", "y1,x1", "y1,y0"))
         gate(
             "Disassembly, signed products and interruptible loops",
             not issues,

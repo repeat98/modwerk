@@ -38,7 +38,7 @@ samples shares one exponent. A full-rate 10,752-sample ring feeds a 61-tap
 filter and a second ring holding 20,736 samples at one sixth the rate.
 This keeps earlier audio available across timing changes, up to three seconds
 at 30 BPM. Long delays have less high end. Both DSPs share the same design
-with a separate copy of the 1,020 program and 1,552 table words per core.
+with a separate copy of the 1,068 program and 1,552 table words per core.
 
 See [TESTING.md](TESTING.md) for the unit results and what was not tested.
 
