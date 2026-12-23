@@ -24,7 +24,7 @@ lower, and its curve tables hold the same words (compared in the emulator's DSP 
 
 ## Size
 
-`npm run module:dev -- improved-readouts --build-only`: 4,812 bytes of code and data, 532 bytes of state, 23 stock-code
+`npm run module:dev -- improved-readouts --build-only`: 4,684 bytes of code and data, 532 bytes of state, 23 stock-code
 sites (one call in the frame interrupt, 22 pointer words in stock page descriptors), no hooks, no DSP code.
 
 ## Review
@@ -78,20 +78,26 @@ before the next lock.
 ## Unit
 
 Octatrack MKII, 22 December 2026, by the author's agent over USB, on a development twin of base 0.8.6 (2b383411, from
-RAM), empty banks, 135 BPM, with the listed package `b74566ec` unless a line names another. `6b7423c6` has the same
-envelope code but looked at the tracks in every frame; the frequencies were recorded with `cc72f95a`, which has the same text
-code.
+RAM), empty banks, 135 BPM.
+
+Four packages of that day are named here. The listed one is `52e2ac64`. It differs from `b74566ec` only in the box around a
+locked value: its envelope code is the same, instruction for instruction (disassembly compared). `6b7423c6` has the same
+envelope arithmetic but looked at the tracks in every frame, and `cc72f95a` has the same text code.
 
 **The test procedure**, `npm run test:procedure -- improved-readouts` for 0.1.0-experimental, passed on the listed package: steps
-1 to 4 and 6 to 10 (step 5, the emulator rehearsal, was left out). The soak ran 2 minutes with 250 pattern changes, no crash or
-stall, and the unit was put back. Two earlier packages of the day passed it too, with 309 and 271 pattern changes.
+1 to 4 and 6 to 10 (step 5, the emulator rehearsal, was left out). It was a short, silent run, since only the box had changed: one
+track with trigs and no sample, a 1-minute soak, and no pattern change in it, because the project did not receive program changes.
+`b74566ec` passed the same steps with six tracks playing and a 2-minute soak with 250 pattern changes. No crash or stall in
+either, and the unit was put back.
 
-**Screens**: AMP with SYNC on and off, FILTER BASE and WDTH together, ATK and DEC, short values (0.8m, 2.1m, 0.4m,
+**Screens** (`52e2ac64`): AMP with SYNC on and off, FILTER BASE and WDTH together, ATK and DEC, short values (0.8m, 2.1m, 0.4m,
 3.6m), a trig lock on WDTH, scene locks on BASE and ATK, EQUALIZER, DJ EQUALIZER, and the FILTER page open while the package
-was rolled back (stock's numbers returned). Every number read from the screen agrees with the stored value. The Part and the
+was rolled back (stock's numbers returned). Every number read from the screen agrees with the stored value,
+and the box around a locked value has the same size for 349, 232m and 5.47k. The Part and the
 track's pattern came back byte for byte. No crash, stall, freeze or skipped track.
 
-**Envelopes as sound**, track 1 (FLEX, white noise) from MAIN at 48 kHz, the module in a trial. AMP with SYNC on, so at
+**Envelopes as sound** (`b74566ec` unless a line names another), track 1 (FLEX, white noise) from MAIN at 48 kHz,
+the module in a trial. AMP with SYNC on, so at
 135 BPM its times are 0.89 of the table's:
 
 | Setting | The screen's time | Recorded |
@@ -119,22 +125,24 @@ to about -23 dB.
 | EQUALIZER 60, 91 | 255, 1946 Hz | peaks at 255, 1946 Hz |
 | DJ EQUALIZER low 61, high 100 | 242, 6042 Hz | -3.3 dB and -3.0 dB there with that band closed |
 
-**CPU** (`evidence/cpu-price.json`): installed and used nowhere, on a pattern with six tracks playing, 0.2 points of
-the frame interrupt (54.1 to 54.3 %; 0.1 in two runs of `ab73e411`, the same code). In use,
-all eight tracks playing with AMP times and a FILTER envelope: 2.5 points (51.9 to 54.4 %), 1.3 of the CPU meter. Two earlier versions read 0.5 and 0.2 to 0.3 at
-rest on the same pattern; what a resting module costs is the code loaded in every frame, now 32 bytes.
+**CPU**: installed and used nowhere, `b74566ec` added 0.2 points of the frame interrupt on a pattern with six tracks playing
+(54.1 to 54.3 %; 0.1 in two runs of an earlier package with the same code). The listed package added 0.2 with one track playing
+(32.2 to 32.4 %, `evidence/cpu-price.json`). In use, all eight tracks playing with AMP times and a FILTER envelope (`b74566ec`):
+2.5 points (51.9 to 54.4 %), 1.3 of the CPU meter.
 
-**Performance record** (`evidence/performance.json`, emulator, `npm run perf:audit`): the dearest frame is 36,368 of 96,505
-cycles; under 1,000 MIDI messages a second at 250 BPM the longest frame interrupt grows by 11.6 us (3.2 % of a frame) and idle
-time falls by 3.1 points, with no stuck note, no hang and nothing dropped.
+**Performance record** (`evidence/performance.json`, the listed package in the emulator, `npm run perf:audit`): the dearest frame is
+36,368 of 96,505 cycles; under 1,000 MIDI messages a second at 250 BPM the longest frame interrupt grows by 10.1 us (2.8 % of a
+frame) and idle time falls by 3.0 points, with no stuck note, no hang and nothing dropped.
 
 **Beside other modules**: a 15 s trial of `6b7423c6` on the released base 0.8.6 (e05aee5b) with 26 kept modules: no crash, stall,
 freeze or skipped track; rolled back to the 26. Its screens were not read there: that base takes no remote keys.
 
-**Kept, and a power cycle**: the listed package was kept on the card of the released base 0.8.6 (e05aee5b) beside the 26
-modules after a clean 20 s trial. After a power cycle all 27 modules were there, and the author saw ATK read a time.
+**Kept, and a power cycle**: `b74566ec` was kept on the card of the released base 0.8.6 (e05aee5b) beside the 26 modules after a
+clean 20 s trial. After a power cycle all 27 modules were there, and the author saw ATK read a time. The listed package then
+replaced it the same way.
 
 **By a person**: the author tried the first package (the texts, with stock's envelope times) by hand on 22 December beside the
-26 modules: "It looks good". Nobody has judged the new envelope times by ear yet.
+26 modules: "It looks good". With `b74566ec` kept they asked for one box size for every locked value, which the listed package
+has. Nobody has judged the new envelope times by ear yet.
 
 Not tested: removing it again after a Keep, FILTER ATK as sound, HOLD with SYNC off as sound, an MKI.

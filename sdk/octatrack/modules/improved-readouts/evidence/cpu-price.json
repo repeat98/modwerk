@@ -2,66 +2,66 @@
   "module": "improved-readouts",
   "version": "0.1.0-experimental",
   "base": "development twin 2b383411 of base 0.8.6, MKII, OS 1.40C",
-  "scene": "H01, Part 1 (stock defaults): a trig every four steps on T1, T2, T3, T5, T6 and T7, samples on T1 and T2; FILTER and DELAY; 135 BPM",
+  "scene": "H03, Part 2 (stock defaults): a trig every four steps on T8, no sample; 135 BPM",
   "inputs": {
     "transport": "playing"
   },
   "seconds": 8,
   "readings": 3,
-  "measuredAt": "2026-12-23T03:40:43.936Z",
+  "measuredAt": "2026-12-23T04:43:43.084Z",
   "result": {
     "id": "improved-readouts",
     "version": "0.1.0-experimental",
-    "packageSha256": "b74566ec7647cabd8c578fe0345802ed50ab0aa12c3b61a008be382409fd76dc",
+    "packageSha256": "52e2ac6401b1d2eb910e72d538791b3485217c1641ddaf9c2e917cb80bf90222",
     "before": {
-      "frame": 54.1,
-      "frameMax": 92.2,
-      "frames": 67104,
+      "frame": 32.2,
+      "frameMax": 61.3,
+      "frames": 67069,
       "skipped": 0,
-      "cpu": 73.4,
-      "dsp1to4": 34.6,
+      "cpu": 45.7,
+      "dsp1to4": 38.6,
       "dsp5to8": 41.9,
-      "dsp1to4Peak": 35.8,
-      "dsp5to8Peak": 42.9,
+      "dsp1to4Peak": 39.7,
+      "dsp5to8Peak": 42.8,
       "readings": 3,
       "spread": {
-        "frame": 0.1,
-        "cpu": 0.4,
+        "frame": 0,
+        "cpu": 0.1,
         "dsp1to4": 0,
         "dsp5to8": 0,
-        "frameMax": 1,
-        "dsp1to4Peak": 0.1,
-        "dsp5to8Peak": 0.5
+        "frameMax": 1.1,
+        "dsp1to4Peak": 0,
+        "dsp5to8Peak": 0.7
       }
     },
     "atRest": {
-      "frame": 54.3,
-      "frameMax": 92.4,
-      "frames": 67037,
+      "frame": 32.4,
+      "frameMax": 61.4,
+      "frames": 67099,
       "skipped": 0,
-      "cpu": 73.3,
-      "dsp1to4": 34.6,
+      "cpu": 45.7,
+      "dsp1to4": 38.6,
       "dsp5to8": 41.9,
-      "dsp1to4Peak": 35.8,
-      "dsp5to8Peak": 43.3,
+      "dsp1to4Peak": 39.7,
+      "dsp5to8Peak": 42.9,
       "readings": 3,
       "spread": {
-        "frame": 0.1,
-        "cpu": 0.3,
+        "frame": 0,
+        "cpu": 0.1,
         "dsp1to4": 0,
         "dsp5to8": 0,
-        "frameMax": 1.2,
+        "frameMax": 1,
         "dsp1to4Peak": 0,
-        "dsp5to8Peak": 0.9
+        "dsp5to8Peak": 0.8
       }
     },
     "atRestAdds": {
       "frame": 0.2,
-      "cpu": -0.1,
+      "cpu": 0,
       "dsp1to4": 0,
       "dsp5to8": 0,
       "dsp1to4Peak": 0,
-      "dsp5to8Peak": 0.4
+      "dsp5to8Peak": 0.1
     },
     "rolledBack": true
   }
