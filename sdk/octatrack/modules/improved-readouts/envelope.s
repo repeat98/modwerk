@@ -15,6 +15,13 @@
 | +62 for the AMP only so; HOLD is stock's and has been counted before, from the real SYNC and tempo.
 | 0 (instant) and REL INF stay as they are.
 |
+| +62 is also where a module's effect finds the tempo. A track with one on FX1 or FX2 (any id that is not stock's) so
+| keeps its tempo and SYNC, and only the values change: IR_REAL less than the table's, which is for the largest +62,
+| and for the FILTER, which follows +62 always, ir_offset less again. The DSP's shortest ramp is 4.07 ms at 120 BPM
+| there: a shorter time, FILTER or AMP with SYNC on by the tempo, comes out as that.
+|
+| The setting ENVELOPE TIMES at STOCK (ir_stock) leaves every record alone.
+|
 | Two kinds of track keep stock's record, tempo word and all, so that a track costs next to nothing until it needs this:
 | - one stock holds stopped (its bit in 0x8000184a: from STOP to its next trig). It fades out in stock's 14 ms at most
 |   and is silent. Track 8 as MASTER is no such track: the others still sound through its FILTERs, so those count.
@@ -66,6 +73,8 @@ ir_env_records:
         lea     -60(%a1),%a0                    | the first of the frame's eight records
         moveq   #32,%d0
         move.l  %d0,ir_rest:l
+        tst.l   ir_stock:l
+        bne.w   .ir_out
         lea     IR_PING:l,%a1
         move.b  IR_STOPPED(%a1),%d1
         not.l   %d1
@@ -109,11 +118,12 @@ ir_env_records:
         lea     64(%a0),%a0
         tst.l   %d1
         bne.s   .ir_track
+.ir_out:
         rts
 
 | A track to convert. Its last result, while what it came from is the same: ir_seen, 64 bytes a track:
 |   +0 ATK and HOLD  +4 FX1 ATK, DEC  +8 FX2 ATK, DEC  +12 REL  +14 tempo * 24, 0 with no result  +16, +18 the FX ids
-|   +20 SYNC   and the results   +22 REL  +24 ATK and HOLD  +28 FX1 ATK, DEC  +32 FX2 ATK, DEC
+|   +20 SYNC   and the results   +21 SYNC  +22 REL  +24 ATK and HOLD  +28 FX1 ATK, DEC  +32 FX2 ATK, DEC  +36 tempo * 24
 .ir_go:
         clr.l   ir_rest:l                       | the next frame looks again
         move.l  %a0,%d0
@@ -149,8 +159,8 @@ ir_env_records:
         move.l  28(%a2),20(%a0)
         move.l  32(%a2),32(%a0)
         move.w  22(%a2),4(%a0)
-        move.b  #1,43(%a0)
-        move.w  #0x7fff,62(%a0)
+        move.b  21(%a2),43(%a0)
+        move.w  36(%a2),62(%a0)
         bra.w   .ir_next
 
 .ir_new:
@@ -162,14 +172,31 @@ ir_env_records:
         move.w  54(%a0),16(%a2)
         move.w  56(%a0),18(%a2)
         move.b  43(%a0),20(%a2)
-        lea     -36(%sp),%sp
-        movem.l %d1-%d5/%d7/%a4-%a5,(%sp)
-        move.l  %a2,32(%sp)
+        lea     -40(%sp),%sp
+        movem.l %d1-%d7/%a4-%a5,(%sp)
+        move.l  %a2,36(%sp)
         move.l  #IR_SHORTEST,%d5
         suba.l  %a4,%a4                         | ir_offset not read yet
-        mvs.w   (%a0),%d0                       | ATK
-        moveq   #0,%d7                          | the octaves taken off, in values
+        moveq   #0,%d6                          | IR_REAL on a track that keeps its tempo
+        moveq   #0,%d7                          | what .ir_fit takes off a value: octaves, or for the real tempo
+        mvz.w   54(%a0),%d0
+        mvz.w   56(%a0),%d1
+        move.l  %d0,%d2
+        or.l    %d1,%d2
+        lsr.l   #5,%d2
+        bne.s   8f
+        move.l  #IR_STOCK_FX,%d2
+        btst    %d0,%d2
+        beq.s   8f
+        btst    %d1,%d2
+        beq.s   8f
         move.w  #0x7fff,62(%a0)
+        bra.s   9f
+8:      bsr.w   .ir_tempo
+        move.l  #IR_REAL,%d6
+        move.l  %d6,%d7
+        add.l   %a5,%d7
+9:      mvs.w   (%a0),%d0                       | ATK
         moveq   #0,%d3                          | ATK's new value, 0 none
         cmp.l   %d5,%d0
         blt.s   1f
@@ -201,8 +228,10 @@ ir_env_records:
 4:      tst.l   %d4
         beq.s   5f
         move.w  %d4,4(%a0)
-5:      move.b  #1,43(%a0)
-        moveq   #4,%d3
+5:      tst.l   %d6
+        bne.s   8f
+        move.b  #1,43(%a0)
+8:      moveq   #4,%d3
         lea     12(%a0),%a2
         mvz.w   54(%a0),%d0
         cmp.l   %d3,%d0
@@ -213,13 +242,15 @@ ir_env_records:
         cmp.l   %d3,%d0
         bne.s   7f
         bsr.s   .ir_filter
-7:      movea.l 32(%sp),%a2
+7:      movea.l 36(%sp),%a2
         move.l  (%a0),24(%a2)
         move.l  20(%a0),28(%a2)
         move.l  32(%a0),32(%a2)
         move.w  4(%a0),22(%a2)
-        movem.l (%sp),%d1-%d5/%d7/%a4-%a5
-        lea     36(%sp),%sp
+        move.b  43(%a0),21(%a2)
+        move.w  62(%a0),36(%a2)
+        movem.l (%sp),%d1-%d7/%a4-%a5
+        lea     40(%sp),%sp
         bra.w   .ir_next
 
 | a2 = a FILTER's six values: its ATK and DEC. Keeps d3.
@@ -240,7 +271,7 @@ ir_env_records:
         move.w  %d1,10(%a2)
 2:      rts
 
-| d1 less the track's octaves, inside the DSP's range.
+| d1 less d7, inside the DSP's range.
 .ir_fit:
         sub.l   %d7,%d1
         cmp.l   %d5,%d1
@@ -268,23 +299,31 @@ ir_env_records:
         add.l   %d2,%d1
 1:      rts
 
-| d1 = an AMP value: the tempo's offset is added with SYNC on. a4 not 0: a5 is that offset. Clobbers d0.
+| d1 = an AMP value for this track: less IR_REAL where the tempo stays, else with SYNC on the tempo's offset is added
+| (a4 not 0: a5 is that offset). Clobbers d0.
 .ir_sync:
+        sub.l   %d6,%d1
+        tst.l   %d6
+        bne.s   2f
         tst.b   43(%a0)
         beq.s   2f
         move.l  %a4,%d0
-        beq.s   .ir_tempo
+        bne.s   1f
+        bsr.s   .ir_tempo
 1:      add.l   %a5,%d1
 2:      cmp.l   %d5,%d1
         bge.s   3f
         move.l  %d5,%d1
 3:      rts
+
+| a5 = ir_offset at the project's tempo, a4 = that tempo * 24. Clobbers d0.
 .ir_tempo:
         movea.l ir_offset:l,%a5
         mvz.w   0x8000181e:l,%d0                | tempo * 24, as stock put it in the record
         movea.l %d0,%a4
         cmp.l   ir_tempo:l,%d0
-        beq.s   1b
+        beq.s   1f
+        move.l  %a1,-(%sp)
         move.l  %a0,-(%sp)
         move.l  %d1,-(%sp)
         move.l  %d0,-(%sp)
@@ -293,12 +332,13 @@ ir_env_records:
         addq.l  #4,%sp
         move.l  (%sp)+,%d1
         movea.l (%sp)+,%a0
-        bra.s   1b
+        movea.l (%sp)+,%a1
+1:      rts
 
 | d1 = the longer of the track's two AMP values, past the range: d7 = the octaves to take off, then both again.
-| Its result also depends on the note's length so far, so none is kept.
+| Its result also depends on the note's length so far, so none is kept. Never on a track that keeps its tempo.
 .ir_long:
-        movea.l 32(%sp),%a2
+        movea.l 36(%sp),%a2
         clr.w   14(%a2)
         move.l  %a0,%d0
         subi.l  #0x110,%d0
@@ -333,9 +373,23 @@ ir_env_records:
         move.l  %d1,%d4
         bra.w   .ir_put
 
+        .ifdef  MODWERK_EVENTS
+| PROJ > MODWERK > SETTINGS: ENVELOPE TIMES, one ot_settings record. The base keeps the choice and calls ir_apply.
+        .section .rodata
+ir_label:  .asciz "ENVELOPE TIMES"
+ir_fine:   .asciz "FINE"
+ir_stocks: .asciz "STOCK"
         .data
         .balign 4
-        .globl  ir_tempo, ir_offset
+ir_choices: .long ir_fine, ir_stocks            | the first is the one a new unit starts with
+        .globl  ir_setting
+ir_setting: .long 1, ir_label, 2, ir_choices, ir_apply, 0
+        .endif
+
+        .data
+        .balign 4
+        .globl  ir_tempo, ir_offset, ir_stock
+ir_stock:  .long 0                              | 1: stock's envelope times
 ir_tempo:  .long 2880                           | the tempo ir_offset belongs to
 ir_offset: .long 0                              | ir_env_tempo(ir_tempo)
         .local  ir_rest

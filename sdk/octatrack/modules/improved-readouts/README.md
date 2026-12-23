@@ -9,11 +9,11 @@ Octatrack MKII, OS 1.40C. It gives the envelopes a fine short end, and shows tim
 - **Real units.** These knobs show what they do instead of 0-127.
 
 **Your projects will sound different.** A knob keeps its position, and the position now means another time
-([what changes](#changes-to-stock-flows)).
+([what changes](#changes-to-stock-flows)). One setting [puts stock's times back](#stocks-times-back).
 
 ## Controls
 
-The module has no page or setting of its own.
+The module works on stock's own pages. Its one setting is ENVELOPE TIMES in PROJ > MODWERK > SETTINGS.
 
 | Page | Knobs | Reads |
 | --- | --- | --- |
@@ -47,6 +47,20 @@ or WDTH shows both ends of the band.
   BPM they are twice as long, and the text says so. With SYNC off they are fixed.
 - **The FILTER's times are fixed.** Stock always stretched them with the tempo.
 - Parameter locks, scenes, the crossfader and LFOs work on these knobs as before.
+- **A track with a module's effect on FX1 or FX2 starts at 4.1 ms** (AMP REL at 2.1 ms). Its shorter positions all play, and
+  read, that. An effect that follows the tempo finds it where the shorter times need another number, so such a track keeps
+  the tempo. The limit is for 120 BPM: with the AMP's SYNC on, and for the FILTER always, it is 8.1 ms at 60 BPM and
+  2.0 ms at 240. Stock's own effects don't have it.
+
+### Stock's times back
+
+PROJ > MODWERK > SETTINGS > **ENVELOPE TIMES**:
+
+- **FINE**: the times above. A new install starts here.
+- **STOCK**: every envelope plays stock's times again, exactly, the FILTER's by the tempo. The knobs still read in ms and s, now
+  stock's: ATK 64 is 707 ms at 120 BPM.
+
+It holds for the whole instrument and every project, stays through a power cycle, and can be changed while playing.
 
 ### What the numbers mean
 
@@ -71,17 +85,17 @@ a softer one, 5 to 15 ms. A FILTER with DPTH up and a DEC of 20 to 60 ms makes a
 2. Open the AMP page and turn ATK up from 0, one click at a time: at 120 BPM it reads 0.4m, 0.5m, 0.6m. Hear the click at the start go soft.
 3. Turn HOLD down, then REL up from 0, to shorten the notes and give them a tail.
 4. Put a FILTER on FX1. Turn WDTH down until the text shows about 400, turn DPTH up, and set DEC to about 40m: each trig now opens the filter for a moment.
-5. To get back, set ATK to 0, HOLD to 127 and REL to 127 (INF), DPTH to its middle and WDTH to 127. Removing the module brings stock's times and texts back.
+5. To get back, set ATK to 0, HOLD to 127 and REL to 127 (INF), DPTH to its middle and WDTH to 127. For stock's envelope times, set PROJ > MODWERK > SETTINGS > ENVELOPE TIMES to STOCK.
 
 ## Changes to stock flows
 
 - **AMP ATK and REL and FILTER ATK and DEC play other times at the same knob position**, in every project, for everyone who
   installs the module. AMP ATK 64 was 0.7 s and is 36 ms, REL 64 was 0.4 s and is 36 ms, the FILTER's DEC 64 was 0.7 s and
-  is 156 ms. Why: a finer short end is what the module is for, and the knobs have 128 positions. A setting per
-  project or per unit was considered; the author chose one range that is part of the module. Nothing is written to a project, and removing the module brings stock's times back. Locks, scenes, the crossfader, LFOs and MIDI
+  is 156 ms. Why: a finer short end is what the module is for, and the knobs have 128 positions. To turn it off, set
+  ENVELOPE TIMES to [STOCK](#stocks-times-back). Nothing is written to a project. Locks, scenes, the crossfader, LFOs and MIDI
   CCs still work in 0-127.
 - **The FILTER's envelope no longer follows the tempo**, so its times can be read in ms. The AMP's still does with SYNC on in
-  AMP SETUP, stock's own switch.
+  AMP SETUP, stock's own switch. STOCK brings this back too.
 - **The knobs above read in ms, s, Hz and kHz.** Stock showed the raw value, and HOLD in steps.
 - **Turning BASE raises WDTH's dial and text too**, and the other way round. Stock raises only the turned knob.
 
@@ -91,7 +105,9 @@ a softer one, 5 to 15 ms. A FILTER with DPTH up and a DEC of 20 to 60 ms makes a
 - Machines that shape their notes themselves (FM SYNTH, POLY8) keep their own envelope times, which are stock's: on
   their tracks the AMP page's times are not what their notes play.
 - On a track whose REL is over 5 s, a FILTER stage that starts 93 ms or more into a note, or after its HOLD, can't be
-  shorter than 0.7 ms (3 ms at 30 BPM with the AMP's SYNC on).
+  shorter than 0.7 ms (3 ms at 30 BPM with the AMP's SYNC on). A track with a module's effect has its own limit
+  ([above](#the-envelope-times)) and not this one.
+- The setting needs a base with PROJ > MODWERK > SETTINGS.
 - STOP fades a track out as in stock, in 14 ms at most, whatever its REL.
 - With the FILTER's DPTH at 0 on a track whose ATK is 0 and whose REL is 0 or `INF`, the FILTER's envelope runs at stock's
   times. You hear nothing of it, unless a scene or an LFO moves DPTH off 0 in the middle of a note: the sweep then starts
@@ -102,7 +118,7 @@ a softer one, 5 to 15 ms. A FILTER with DPTH up and a DEC of 20 to 60 ms makes a
 - While the crossfader moves a value, the page shows the set value, as stock does.
 - It takes one call in the frame interrupt (0x4000d0e4, stock's last step on the eight track records it sends the DSP) and 13
   words in four stock page descriptors (AMP, FILTER, EQUALIZER, DJ EQUALIZER): each knob's text formatter, and the dial drawer
-  of BASE and WDTH.
+  of BASE and WDTH. Its setting is one row of the base's SETTINGS page.
   The DSP code is stock's. It installs beside every other listed module.
 
 ## Tests and measurements

@@ -7,7 +7,10 @@ envelope values in the record. ColdFire only: the DSP's own envelopes play them.
 
 Readouts, on the UI task: eleven knobs of four stock page descriptors get this module's
 value formatter (descriptor + 0x102 + 4 * knob), BASE and WDTH also its dial drawer
-(descriptor + 0x132 + 4 * knob): 13 words, pointers only. No DSP code, no setting.
+(descriptor + 0x132 + 4 * knob): 13 words, pointers only. No DSP code.
+
+One setting, ENVELOPE TIMES (PROJ > MODWERK > SETTINGS, the base's ot_settings table,
+runtime.json): FINE, or STOCK for stock's envelope times, read in ms too.
 """
 
 import os

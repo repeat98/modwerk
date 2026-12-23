@@ -32,3 +32,6 @@ static const uint16_t ir_log[65] = { /* log2(1 + i / 64), an octave = 34952.53 *
     33352, 33757, 34158, 34557, 34953};
 #define IR_LOG_OCTAVE 8947849u /* / 256 */
 #define IR_LOG_2880 401669 /* log2(2880) */
+#define IR_STOCK_FX 0x117f3131u /* no effect, and stock's effect ids */
+#define IR_REAL_ATK 407u /* 0.01 ms at 120 BPM: the shortest ramp under the real tempo */
+#define IR_REAL_REL 211u

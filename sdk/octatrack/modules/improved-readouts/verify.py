@@ -9,6 +9,9 @@ against the DSP's law.
 - the texts: at most 5 characters, the m/s/k changes at 9.95, 999.5 and 9995, 0, INF, OPEN
 - the curve: 0 instant, the agreed steps, 10 s at 127, no two positions with one time; the FILTER in whole blocks up to 5 ms
 - the values envelope.s gives the DSP play the times shown, at every tempo, none instant or endless by accident
+- a track with a module's effect: the values that play the same times under its own tempo word, and texts that stop at
+  the shortest ramp there; the current track's record decides, in the set of records that is the newest
+- ENVELOPE TIMES at STOCK: stock's law on ATK, REL and the FILTER, at every tempo; ir_apply takes 1 as STOCK, all else as FINE
 - AMP reads SYNC, tempo and the hold table of the current track and Part; HOLD with SYNC on is stock's
 - WDTH follows the BASE drawn before it; values outside 0..127 are clamped
 - BASE's and WDTH's dial take the knob record that has risen further; every other knob keeps stock's dial
@@ -28,6 +31,7 @@ import generate
 HERE = pathlib.Path(__file__).resolve().parent
 TEMPO24, BANK_PTR, CUR_TRACK, CUR_PART = 0x80001814, 0x46c82456, 0x100b14cc, 0x100b14cf
 HOLD_TIMES, POP, BANK = 0x400a9690, 0x46c7d248, 0x47000000
+PING, RECORDS = 0x800000e0, 0x80000110
 
 SHIM = r'''
 #include <stdint.h>
@@ -82,6 +86,17 @@ bad = [(k, i) for k, times, rel in (('ir_amp', FULL, 1), ('REL', FULL, 0.51941),
        if abs(played(vals[k][i], 32767) * rel / times[i] - 1) > 0.0015 or vals[k][i] < 0x80 or (k != 'REL' and vals[k][i] > 32480)]
 check("envelope.s's values play the curve", not bad and all(v[0] == 0 for v in vals.values()), str(bad[:6]))
 check("a FILTER time of whole blocks ends inside its last block", all(k - 1 < played(vals['ir_flt'][k], 32767) * 44.1 / 16 <= k for k in range(1, 15)))
+REAL_ATK, REAL_REL = generate.shortest(), generate.shortest(generate.REL_60DB)
+bad = []
+for t24 in (720, 1441, 2880, 3192, 7200):
+    off = round(2184.5333 * math.log2(2880 / t24))
+    for k, times, rel, least in (('ir_amp', FULL, 1, REAL_ATK), ('REL', FULL, 0.51941, REAL_REL), ('ir_flt', FILT, 1, REAL_ATK * 2880 / t24)):
+        for i in range(1, 128):  # envelope.s: less IR_REAL, the FILTER's less ir_offset too, no value under 0x80
+            v = max(vals[k][i] - generate.real() - (off if k == 'ir_flt' else 0), 0x80)
+            if v > 32480 or abs(played(v, t24 if k == 'ir_flt' else 2880) * rel / max(times[i], least) - 1) > 0.002:
+                bad.append((t24, k, i, v))
+check('under a track\'s own tempo word they play it too, from its shortest ramp on', not bad, str(bad[:6]))
+check('that ramp is 4.07 ms at 120 BPM, REL 2.11', near(round(REAL_ATK, 2), 4.07) and near(round(REAL_REL, 2), 2.11))
 words = [int(x) for l in generate.value_tables().splitlines() if '.word' in l for x in l.split('.word')[1].split(',')]
 check('the tables hold them, 129 rising words each', words == [x for k in ('ir_amp', 'ir_flt') for x in vals[k] + vals[k][-1:]]
       and all(a <= b <= a + 0xffff for k in ('ir_amp', 'ir_flt') for a, b in zip(vals[k], vals[k][1:])))
@@ -113,6 +128,11 @@ with tempfile.TemporaryDirectory() as tmp:
 
     w(BANK_PTR, 4, BANK)
 
+    def effects(track, fx1, fx2, ping=0):
+        w(PING, 4, ping)
+        w(RECORDS + 512 * ping + 64 * track + 54, 2, fx1)
+        w(RECORDS + 512 * ping + 64 * track + 56, 2, fx2)
+
     def sweep(name, law, skip=()):
         """Every value 0..126 against law(v): inside the last digit and 0.2 % (or 0.01, the code's unit), never backwards."""
         last, bad = -1.0, []
@@ -142,6 +162,68 @@ with tempfile.TemporaryDirectory() as tmp:
                 sync(track, part, 0)
         bad += sweep('ir_flt_time', lambda v: FILT[v])
     check('envelope times at seven tempos, SYNC on and off, three tracks and Parts', not bad, str(bad[:6]))
+
+    # A module's effect on FX1 or FX2 of the current track.
+    bad = []
+    for bpm24 in (720, 1441, 2880, 3192, 7200):
+        w(TEMPO24, 4, bpm24)
+        for on in (0, 1):
+            for track, part, fx in ((0, 0, (7, 0)), (7, 3, (4, 40)), (4, 1, (127, 26))):
+                w(CUR_TRACK, 1, track)
+                w(CUR_PART, 1, part)
+                sync(track, part, on)
+                effects(track, *fx, ping=on)
+                k = 2880 / bpm24 if on else 1
+                bad += sweep('ir_amp_atk', lambda v: FULL[v] and max(FULL[v], REAL_ATK) * k)
+                bad += sweep('ir_amp_rel', lambda v: FULL[v] and max(FULL[v], REAL_REL) * k)
+                bad += sweep('ir_flt_time', lambda v: FILT[v] and max(FILT[v], REAL_ATK * 2880 / bpm24))
+                sync(track, part, 0)
+                effects(track, 0, 0, ping=on)
+    check("a track with a module's effect reads its shortest times", not bad, str(bad[:6]))
+    w(TEMPO24, 4, 2880)
+    w(CUR_TRACK, 1, 3)
+    shown = []
+    for a in range(128):
+        effects(3, a, 0)
+        x = txt('ir_amp_atk', 1)
+        effects(3, 0, a)
+        shown.append((x, txt('ir_amp_atk', 1)))
+    check("only stock's effects leave the short times", [i for i, x in enumerate(shown) if x == ('0.4m',) * 2] == list(generate.STOCK_FX)
+          and all(x == ('4.1m',) * 2 for i, x in enumerate(shown) if i not in generate.STOCK_FX))
+    effects(3, 0, 0), effects(3, 7, 0, ping=1), effects(2, 7, 7)
+    check('the newest records count, and the own track', txt('ir_amp_atk', 1) == '0.4m')
+    effects(2, 0, 0), effects(3, 0, 0, ping=1), effects(3, 0, 0)
+
+    # ENVELOPE TIMES at STOCK.
+    law = lambda v: 3.90625 * 2 ** (v * 120 / 1024) if v else 0
+    bad = []
+    for bpm24 in (720, 1441, 2160, 2880, 3192, 4100, 7200):
+        w(TEMPO24, 4, bpm24)
+        for on in (0, 1):
+            for fx in (0, 7):
+                w(CUR_TRACK, 1, 5)
+                w(CUR_PART, 1, 2)
+                sync(5, 2, on)
+                effects(5, fx, 0)
+                lib.ir_apply(1)
+                k = 2880 / bpm24 if on else 1
+                bad += sweep('ir_amp_atk', lambda v: law(v) * k)
+                bad += sweep('ir_amp_rel', lambda v: law(v) * k * 0.51941)
+                bad += sweep('ir_flt_time', lambda v: law(v) * 2880 / bpm24)
+                lib.ir_apply(0)
+        sync(5, 2, 0), effects(5, 0, 0)
+    check("STOCK reads stock's times at seven tempos, SYNC on and off", not bad, str(bad[:6]))
+    w(TEMPO24, 4, 2880)
+    got = []
+    for choice in (0, 1, 2, 1, 0):
+        lib.ir_apply(choice)
+        got.append(ctypes.c_uint.in_dll(lib, 'ir_stock').value)
+    check('ir_apply: 1 is STOCK, all else FINE', got == [0, 1, 0, 1, 0], str(got))
+    lib.ir_apply(1)
+    check("STOCK's ends", [txt(n, v) for n in ('ir_amp_atk', 'ir_amp_rel', 'ir_flt_time') for v in (0, 1, 127)]
+          == ['0', '4.2m', '118s', '0', '2.2m', 'INF', '0', '4.2m', '118s'],
+          str([txt(n, v) for n in ('ir_amp_atk', 'ir_amp_rel', 'ir_flt_time') for v in (0, 1, 127)]))
+    lib.ir_apply(0)
 
     w(CUR_TRACK, 1, 2)
     w(CUR_PART, 1, 0)

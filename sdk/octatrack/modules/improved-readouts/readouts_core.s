@@ -61,6 +61,130 @@ show:
 	rts
 	.size	show, .-show
 	.align	2
+	.type	keeps_tempo, @function
+keeps_tempo:
+	move.l -2147483424,%d0
+	move.l %d2,-(%sp)
+	moveq #1,%d2
+	mvz.b 269161676,%d1
+	and.l %d2,%d0
+	moveq #31,%d2
+	lsl.l #3,%d0
+	add.l %d1,%d0
+	lsl.l #6,%d0
+	move.l %d0,%a1
+	move.l %d0,%a0
+	add.l #-2147483321,%a1
+	move.b (%a1),%d0
+	add.l #-2147483319,%a0
+	move.b (%a0),%d1
+	move.w %d0,%a1
+	move.l %a1,%d0
+	or.l %d1,%d0
+	mvz.b %d0,%d0
+	cmp.l %d0,%d2
+	jcs .L21
+	move.w %a1,%d0
+	move.l #293548337,%a0
+	mvz.b %d1,%d1
+	mvz.b %d0,%d0
+	move.l %d0,%a1
+	move.l %a0,%d0
+	move.l %a1,%d2
+	lsr.l %d2,%d0
+	move.l %a0,%d2
+	lsr.l %d1,%d2
+	moveq #1,%d1
+	and.l %d2,%d0
+	move.l (%sp)+,%d2
+	not.l %d0
+	and.l %d1,%d0
+	rts
+.L21:
+	move.l (%sp)+,%d2
+	moveq #1,%d0
+	rts
+	.size	keeps_tempo, .-keeps_tempo
+	.align	2
+	.type	ramp, @function
+ramp:
+	lea (-16,%sp),%sp
+	moveq #127,%d1
+	move.l 20(%sp),%d0
+	movem.l #1052,(%sp)
+	cmp.l %d0,%d1
+	jge .L25
+	move.l 24(%sp),%d1
+	move.l #36000000,%d2
+	move.w #15240,%a0
+	lea (root.0),%a2
+	divu.l %d1,%d2
+	move.l %a0,%d3
+	clr.l %d1
+	lsl.l #6,%d3
+	move.l %d2,%a1
+	move.l #32768,%d2
+	move.l %d2,%d4
+	mvz.w %d3,%d3
+.L29:
+	move.l %d4,%d0
+	lsr.l %d1,%d0
+	and.l %d3,%d0
+	tst.l %d0
+	jeq .L28
+	mvz.w (%a2,%d1.l*2),%d0
+	muls.l %d0,%d2
+	moveq #15,%d0
+	add.l #16384,%d2
+	lsr.l %d0,%d2
+.L28:
+	addq.l #1,%d1
+	moveq #12,%d0
+	cmp.l %d1,%d0
+	jne .L29
+	move.l %a1,%d1
+	move.l %a0,%d0
+	muls.l %d2,%d1
+	moveq #10,%d2
+	lsr.l %d2,%d0
+	moveq #15,%d2
+	lsr.l %d2,%d1
+	lsl.l %d0,%d1
+	add.l #16,%d1
+	lsr.l #5,%d1
+	move.l %d1,%a0
+.L24:
+	movem.l (%sp),#1052
+	move.l %a0,%d0
+	lea (16,%sp),%sp
+	rts
+.L25:
+	tst.l %d0
+	jlt .L40
+	mulu.w #120,%d0
+	move.l %d0,%a0
+	tst.l %d0
+	jeq .L24
+	move.l 24(%sp),%d1
+	move.l #36000000,%d2
+	move.l %a0,%d3
+	lsl.l #6,%d3
+	divu.l %d1,%d2
+	mvz.w %d3,%d3
+	clr.l %d1
+	lea (root.0),%a2
+	move.l %d2,%a1
+	move.l #32768,%d2
+	move.l %d2,%d4
+	jra .L29
+.L40:
+	movem.l (%sp),#1052
+	sub.l %a0,%a0
+	move.l %a0,%d0
+	lea (16,%sp),%sp
+	rts
+	.size	ramp, .-ramp
+	.align	2
 	.type	show3, @function
 show3:
 	move.l %d3,-(%sp)
@@ -70,13 +194,13 @@ show3:
 	move.l 20(%sp),%a0
 	move.l 24(%sp),%a1
 	cmp.l #994,%d0
-	jls .L27
+	jls .L49
 	cmp.l #99949,%d0
-	jls .L28
+	jls .L50
 	cmp.l #999499,%d0
-	jls .L29
+	jls .L51
 	cmp.l #9994999,%d0
-	jhi .L23
+	jhi .L45
 	move.l #10000,%d2
 	add.l #5000,%d0
 	divu.l %d2,%d0
@@ -88,7 +212,7 @@ show3:
 	move.l (%sp)+,%d2
 	move.l (%sp)+,%d3
 	jra show
-.L28:
+.L50:
 	moveq #100,%d3
 	add.l #50,%d0
 	divu.l %d3,%d0
@@ -99,7 +223,7 @@ show3:
 	move.l (%sp)+,%d2
 	move.l (%sp)+,%d3
 	jra show
-.L27:
+.L49:
 	moveq #10,%d2
 	addq.l #5,%d0
 	divu.l %d2,%d0
@@ -111,7 +235,7 @@ show3:
 	move.l (%sp)+,%d2
 	move.l (%sp)+,%d3
 	jra show
-.L23:
+.L45:
 	move.l %d1,12(%sp)
 	move.l #100000,%d3
 	add.l #50000,%d0
@@ -122,7 +246,7 @@ show3:
 	move.l (%sp)+,%d2
 	move.l (%sp)+,%d3
 	jra show
-.L29:
+.L51:
 	move.l #1000,%d3
 	add.l #500,%d0
 	divu.l %d3,%d0
@@ -153,22 +277,22 @@ show_hz:
 	move.l #32768,%d2
 	move.l %d2,%d4
 	lea (root.0),%a0
-.L32:
+.L54:
 	move.l %d4,%d1
 	lsr.l %d0,%d1
 	and.l %d3,%d1
 	tst.l %d1
-	jeq .L31
+	jeq .L53
 	mvz.w (%a0,%d0.l*2),%d1
 	muls.l %d1,%d2
 	moveq #15,%d1
 	add.l #16384,%d2
 	lsr.l %d1,%d2
-.L31:
+.L53:
 	addq.l #1,%d0
 	moveq #12,%d1
 	cmp.l %d0,%d1
-	jne .L32
+	jne .L54
 	lea (20,%sp),%a0
 	moveq #15,%d1
 	muls.l (%a0),%d2
@@ -187,6 +311,118 @@ show_hz:
 	lea (28,%sp),%sp
 	rts
 	.size	show_hz, .-show_hz
+	.align	2
+	.type	amp_time, @function
+amp_time:
+	subq.l #8,%sp
+	move.l %d2,-(%sp)
+	moveq #127,%d1
+	move.l 16(%sp),%d0
+	cmp.l %d0,%d1
+	jge .L62
+	moveq #127,%d0
+.L63:
+	lea ir_times,%a1
+	move.l 1187521622,%a0
+	move.l (%a1,%d0.l*4),%d1
+	tst.l %a0
+	jeq .L69
+	move.b 269161679,%d0
+	mvz.b 269161676,%d2
+	add.l #585849,%a0
+	mulu.w #30,%d2
+	mvz.b %d0,%d0
+	mulu.w #6322,%d0
+	add.l %d0,%a0
+	tst.b (%a0,%d2.l)
+	jeq .L69
+	move.l -2147477484,%a0
+	tst.l %a0
+	jeq .L70
+	tst.l %d1
+	jeq .L61
+	move.l %d1,4(%sp)
+	move.l %a0,8(%sp)
+	jsr keeps_tempo
+	move.l 8(%sp),%a0
+	move.l %a0,%d2
+	lsr.l #1,%d2
+	move.l 4(%sp),%d1
+	move.l %d2,%a1
+	tst.l %d0
+	jeq .L71
+	cmp.l 24(%sp),%d1
+	jcc .L72
+	move.l 24(%sp),%d1
+.L72:
+	clr.l 20(%sp)
+.L71:
+	move.l #2880,%d0
+	muls.l %d0,%d1
+	move.l %a0,%d2
+	add.l %a1,%d1
+	divu.l %d2,%d1
+	cmp.l 20(%sp),%d1
+	jcc .L61
+	move.l 20(%sp),%d1
+.L61:
+	move.l (%sp)+,%d2
+	move.l %d1,%d0
+	addq.l #8,%sp
+	rts
+.L69:
+	tst.l %d1
+	jeq .L61
+	move.l %d1,4(%sp)
+	jsr keeps_tempo
+	move.l 4(%sp),%d1
+	tst.l %d0
+	jeq .L61
+	cmp.l 24(%sp),%d1
+	jcc .L61
+	move.l 24(%sp),%d1
+	move.l %d1,%d0
+	move.l (%sp)+,%d2
+	addq.l #8,%sp
+	rts
+.L62:
+	tst.l %d0
+	jge .L63
+	clr.l %d0
+	jra .L63
+.L70:
+	tst.l %d1
+	jeq .L61
+	move.l %d1,4(%sp)
+	jsr keeps_tempo
+	move.l 4(%sp),%d1
+	tst.l %d0
+	jeq .L76
+	cmp.l 24(%sp),%d1
+	jcc .L73
+	move.l 24(%sp),%d1
+.L73:
+	move.w #1440,%a1
+	move.w #2880,%a0
+	clr.l 20(%sp)
+	jra .L71
+.L76:
+	move.w #1440,%a1
+	move.w #2880,%a0
+	jra .L71
+	.size	amp_time, .-amp_time
+	.align	2
+	.globl	ir_apply
+	.type	ir_apply, @function
+ir_apply:
+	moveq #1,%d1
+	cmp.l 4(%sp),%d1
+	seq %d0
+	mvs.b %d0,%d0
+	neg.l %d0
+	move.l %d0,ir_stock
+	rts
+	.size	ir_apply, .-ir_apply
 	.section	.rodata.str1.1
 .LC2:
 	.string	"s"
@@ -198,47 +434,45 @@ show_hz:
 	.type	ir_amp_atk, @function
 ir_amp_atk:
 	move.l %d2,-(%sp)
-	moveq #127,%d1
-	move.l 12(%sp),%d0
-	cmp.l %d0,%d1
-	jge .L40
-	moveq #127,%d0
-.L41:
-	lea ir_times,%a0
-	move.l 1187521622,%d1
-	move.l (%a0,%d0.l*4),%d0
-	tst.l %d1
-	jeq .L42
-	move.b 269161679,%d2
-	add.l #585849,%d1
-	move.w %d2,%a0
-	mvz.b 269161676,%d2
-	mulu.w #30,%d2
-	move.l %d2,%a1
-	move.w %a0,%d2
-	mvz.b %d2,%d2
-	mulu.w #6322,%d2
-	add.l %d2,%d1
-	tst.b (%a1,%d1.l)
-	jeq .L42
-	move.l -2147477484,%d1
-	tst.l %d1
-	jeq .L44
+	tst.l ir_stock
+	jeq .L105
+	move.l 1187521622,%d0
 	tst.l %d0
-	jeq .L46
-	move.l %d1,%d2
-	lsr.l #1,%d2
-	move.l %d2,%a0
-.L47:
-	move.l #2880,%d2
-	muls.l %d2,%d0
-	add.l %a0,%d0
-	divu.l %d1,%d0
-	moveq #36,%d1
-	cmp.l %d0,%d1
-	jls .L50
-	moveq #36,%d0
-.L50:
+	jeq .L115
+	move.b 269161679,%d1
+	mvz.b 269161676,%d2
+	add.l #585849,%d0
+	mulu.w #30,%d2
+	mvz.b %d1,%d1
+	move.l %d2,%a1
+	mulu.w #6322,%d1
+	add.l %d1,%d0
+	tst.b (%a1,%d0.l)
+	jeq .L115
+	move.l -2147477484,%d0
+	tst.l %d0
+	jeq .L115
+	move.l %d0,-(%sp)
+	move.l 16(%sp),-(%sp)
+	jsr ramp
+	addq.l #8,%sp
+.L109:
+	tst.l %d0
+	jne .L110
+.L118:
+	move.l 8(%sp),%a0
+	move.w #12288,(%a0)
+	move.l (%sp)+,%d2
+	rts
+.L105:
+	pea 407.w
+	pea 36.w
+	move.l 20(%sp),-(%sp)
+	jsr amp_time
+	lea (12,%sp),%sp
+	tst.l %d0
+	jeq .L118
+.L110:
 	pea .LC2
 	pea .LC3
 	move.l %d0,-(%sp)
@@ -247,25 +481,13 @@ ir_amp_atk:
 	lea (16,%sp),%sp
 	move.l (%sp)+,%d2
 	rts
-.L42:
-	tst.l %d0
-	jne .L50
-.L46:
-	move.l 8(%sp),%a0
-	move.w #12288,(%a0)
-	move.l (%sp)+,%d2
-	rts
-.L40:
-	tst.l %d0
-	jge .L41
-	clr.l %d0
-	jra .L41
-.L44:
-	tst.l %d0
-	jeq .L46
-	move.w #1440,%a0
-	move.l #2880,%d1
-	jra .L47
+.L115:
+	move.l #2880,%d0
+	move.l %d0,-(%sp)
+	move.l 16(%sp),-(%sp)
+	jsr ramp
+	addq.l #8,%sp
+	jra .L109
 	.size	ir_amp_atk, .-ir_amp_atk
 	.section	.rodata.str1.1
 .LC4:
@@ -276,29 +498,39 @@ ir_amp_atk:
 	.type	ir_amp_rel, @function
 ir_amp_rel:
 	move.l %d2,-(%sp)
-	moveq #126,%d0
-	cmp.l 12(%sp),%d0
-	jge .L57
+	moveq #126,%d1
+	move.l 12(%sp),%d0
+	cmp.l %d0,%d1
+	jge .L120
 	move.l 8(%sp),%a0
 	move.l %a0,%d0
 	lea .LC4,%a1
 	addq.l #4,%d0
-.L58:
+.L121:
 	move.b (%a1)+,(%a0)+
 	cmp.l %d0,%a0
-	jne .L58
+	jne .L121
 	move.l (%sp)+,%d2
 	rts
-.L57:
-	move.l 12(%sp),%d0
+.L120:
+	tst.l ir_stock
+	jne .L123
+	pea 211.w
+	pea 19.w
+	move.l %d0,-(%sp)
+	jsr amp_time
+	lea (12,%sp),%sp
 	tst.l %d0
-	jlt .L75
-	lea ir_times,%a0
+	jne .L137
+.L128:
+	move.l 8(%sp),%a0
+	move.w #12288,(%a0)
+	move.l (%sp)+,%d2
+	rts
+.L123:
 	move.l 1187521622,%d1
-	move.l (%a0,%d0.l*4),%d0
 	tst.l %d1
-	jeq .L61
-.L76:
+	jeq .L136
 	move.b 269161679,%d2
 	add.l #585849,%d1
 	move.w %d2,%a0
@@ -310,25 +542,26 @@ ir_amp_rel:
 	mulu.w #6322,%d2
 	add.l %d2,%d1
 	tst.b (%a1,%d1.l)
-	jeq .L61
+	jeq .L136
 	move.l -2147477484,%d1
 	tst.l %d1
-	jeq .L63
+	jeq .L136
+	move.l %d1,-(%sp)
+	move.l #133,%d2
+	move.l %d0,-(%sp)
+	jsr ramp
+	addq.l #8,%sp
+	move.l %d0,%d1
+	lsr.l #8,%d1
+	mvz.b %d0,%d0
+	muls.l %d2,%d1
+	mulu.w #133,%d0
+	add.l #128,%d0
+	lsr.l #8,%d0
+	add.l %d1,%d0
 	tst.l %d0
-	jeq .L65
-	move.l %d1,%d2
-	lsr.l #1,%d2
-	move.l %d2,%a0
-.L66:
-	move.l #2880,%d2
-	muls.l %d2,%d0
-	add.l %a0,%d0
-	divu.l %d1,%d0
-	moveq #19,%d1
-	cmp.l %d0,%d1
-	jls .L69
-	moveq #19,%d0
-.L69:
+	jeq .L128
+.L137:
 	pea .LC2
 	pea .LC3
 	move.l %d0,-(%sp)
@@ -337,28 +570,24 @@ ir_amp_rel:
 	lea (16,%sp),%sp
 	move.l (%sp)+,%d2
 	rts
-.L61:
-	tst.l %d0
-	jne .L69
-.L65:
-	move.l 8(%sp),%a0
-	move.w #12288,(%a0)
-	move.l (%sp)+,%d2
-	rts
-.L75:
-	clr.l %d0
-	lea ir_times,%a0
-	move.l 1187521622,%d1
-	move.l (%a0,%d0.l*4),%d0
-	tst.l %d1
-	jeq .L61
-	jra .L76
-.L63:
-	tst.l %d0
-	jeq .L65
-	move.w #1440,%a0
+.L136:
 	move.l #2880,%d1
-	jra .L66
+	move.l %d1,-(%sp)
+	move.l #133,%d2
+	move.l %d0,-(%sp)
+	jsr ramp
+	addq.l #8,%sp
+	move.l %d0,%d1
+	lsr.l #8,%d1
+	mvz.b %d0,%d0
+	muls.l %d2,%d1
+	mulu.w #133,%d0
+	add.l #128,%d0
+	lsr.l #8,%d0
+	add.l %d1,%d0
+	tst.l %d0
+	jeq .L128
+	jra .L137
 	.size	ir_amp_rel, .-ir_amp_rel
 	.align	2
 	.globl	ir_amp_hold
@@ -370,21 +599,21 @@ ir_amp_hold:
 	move.l 20(%sp),%d0
 	move.l 16(%sp),%a0
 	cmp.l %d0,%d1
-	jge .L78
+	jge .L141
 	move.l %a0,%d0
 	addq.l #4,%d0
 	lea .LC4,%a1
-.L79:
+.L142:
 	move.b (%a1)+,(%a0)+
 	cmp.l %d0,%a0
-	jne .L79
+	jne .L142
 	move.l (%sp)+,%d2
 	addq.l #8,%sp
 	rts
-.L78:
+.L141:
 	move.l 1187521622,%d1
 	tst.l %d1
-	jeq .L81
+	jeq .L144
 	move.b 269161679,%d2
 	add.l #585849,%d1
 	move.b %d2,7(%sp)
@@ -396,32 +625,32 @@ ir_amp_hold:
 	mulu.w #6322,%d2
 	add.l %d2,%d1
 	tst.b (%a1,%d1.l)
-	jeq .L81
+	jeq .L144
 	move.l -2147477484,%d1
 	move.l %d0,20(%sp)
 	move.l %a0,16(%sp)
 	move.l (%sp)+,%d2
 	addq.l #8,%sp
 	jmp 1073984464
-.L81:
+.L144:
 	tst.l %d0
-	jlt .L93
-.L82:
+	jlt .L156
+.L145:
 	add.l #268608932,%d0
 	lsl.l #2,%d0
 	move.l %d0,%a1
 	move.l (%a1),%d0
 	add.l #635,%d0
 	cmp.l #1269,%d0
-	jhi .L83
+	jhi .L146
 	move.w #12288,(%a0)
 	move.l (%sp)+,%d2
 	addq.l #8,%sp
 	rts
-.L93:
+.L156:
 	clr.l %d0
-	jra .L82
-.L83:
+	jra .L145
+.L146:
 	move.l #1270,%d2
 	divu.l %d2,%d0
 	pea .LC2
@@ -438,36 +667,105 @@ ir_amp_hold:
 	.globl	ir_flt_time
 	.type	ir_flt_time, @function
 ir_flt_time:
-	move.l 8(%sp),%d0
+	subq.l #4,%sp
+	move.l %d3,-(%sp)
+	move.l %d2,-(%sp)
+	tst.l ir_stock
+	jeq .L158
+	move.l -2147477484,%d0
+	tst.l %d0
+	jeq .L180
+	move.l %d0,-(%sp)
+	move.l 24(%sp),-(%sp)
+	jsr ramp
+	addq.l #8,%sp
+	move.l %d0,%d1
+	tst.l %d0
+	jne .L161
+.L160:
+	move.l 16(%sp),%a0
+	move.w #12288,(%a0)
+	move.l (%sp)+,%d2
+	move.l (%sp)+,%d3
+	addq.l #4,%sp
+	rts
+.L158:
+	move.l 20(%sp),%d0
 	moveq #127,%d1
 	cmp.l %d0,%d1
-	jge .L95
-	moveq #127,%d0
-.L96:
+	jlt .L181
+	tst.l %d0
+	jlt .L182
 	lea ir_filter_times,%a0
-	move.l (%a0,%d0.l*4),%d0
+	move.l (%a0,%d0.l*4),%d1
+	tst.l %d1
+	jeq .L160
+.L184:
+	move.l %d1,8(%sp)
+	jsr keeps_tempo
+	move.l 8(%sp),%d1
 	tst.l %d0
-	jne .L97
-.L101:
-	move.l 4(%sp),%a0
-	move.w #12288,(%a0)
-	rts
-.L95:
-	tst.l %d0
-	jge .L96
-	clr.l %d0
-	lea ir_filter_times,%a0
-	move.l (%a0,%d0.l*4),%d0
-	tst.l %d0
-	jeq .L101
-.L97:
+	jeq .L161
+	move.l -2147477484,%a0
+	tst.l %a0
+	jeq .L168
+	move.l %a0,%d0
+	lsr.l #1,%d0
+	move.l %a0,%d2
+	add.l #1172160,%d0
+	divu.l %d2,%d0
+	cmp.l %d1,%d0
+	jhi .L183
+.L161:
 	pea .LC2
 	pea .LC3
-	move.l %d0,-(%sp)
-	move.l 16(%sp),-(%sp)
+	move.l %d1,-(%sp)
+	move.l 28(%sp),-(%sp)
 	jsr show3
 	lea (16,%sp),%sp
+.L185:
+	move.l (%sp)+,%d2
+	move.l (%sp)+,%d3
+	addq.l #4,%sp
 	rts
+.L181:
+	moveq #127,%d0
+	lea ir_filter_times,%a0
+	move.l (%a0,%d0.l*4),%d1
+	tst.l %d1
+	jeq .L160
+	jra .L184
+.L182:
+	clr.l %d0
+	lea ir_filter_times,%a0
+	move.l (%a0,%d0.l*4),%d1
+	tst.l %d1
+	jeq .L160
+	jra .L184
+.L180:
+	move.l #2880,%d0
+	move.l %d0,-(%sp)
+	move.l 24(%sp),-(%sp)
+	jsr ramp
+	addq.l #8,%sp
+	move.l %d0,%d1
+	tst.l %d0
+	jeq .L160
+	jra .L161
+.L183:
+	pea .LC2
+	pea .LC3
+	move.l %d0,%d1
+	move.l %d1,-(%sp)
+	move.l 28(%sp),-(%sp)
+	jsr show3
+	lea (16,%sp),%sp
+	jra .L185
+.L168:
+	move.l #407,%d0
+	cmp.l %d1,%d0
+	jls .L161
+	jra .L183
 	.size	ir_flt_time, .-ir_flt_time
 	.align	2
 	.globl	ir_flt_base
@@ -476,9 +774,9 @@ ir_flt_base:
 	move.l 8(%sp),%d0
 	moveq #127,%d1
 	cmp.l %d0,%d1
-	jge .L103
+	jge .L187
 	moveq #127,%d0
-.L104:
+.L188:
 	move.w %d0,%d1
 	mulu.w #6197,%d1
 	move.l %d1,-(%sp)
@@ -488,9 +786,9 @@ ir_flt_base:
 	jsr show_hz
 	lea (12,%sp),%sp
 	rts
-.L103:
+.L187:
 	tst.l %d0
-	jge .L104
+	jge .L188
 	clr.l %d0
 	move.w %d0,%d1
 	mulu.w #6197,%d1
@@ -514,39 +812,39 @@ ir_flt_wdth:
 	moveq #127,%d0
 	move.l 12(%sp),%d1
 	cmp.l %d1,%d0
-	jge .L108
+	jge .L192
 	moveq #127,%d1
-.L109:
+.L193:
 	move.l last_base,%d0
 	moveq #127,%d2
 	cmp.l %d0,%d2
-	jge .L110
+	jge .L194
 	moveq #127,%d0
-.L111:
+.L195:
 	add.l %d1,%d0
 	moveq #126,%d1
 	cmp.l %d0,%d1
-	jge .L112
-.L118:
+	jge .L196
+.L202:
 	move.l 8(%sp),%a0
 	move.l %a0,%d0
 	lea .LC5,%a1
 	addq.l #5,%d0
-.L113:
+.L197:
 	move.b (%a1)+,(%a0)+
 	cmp.l %a0,%d0
-	jne .L113
+	jne .L197
 	move.l (%sp)+,%d2
 	rts
-.L110:
+.L194:
 	tst.l %d0
-	jge .L111
+	jge .L195
 	clr.l %d0
 	add.l %d1,%d0
 	moveq #126,%d1
 	cmp.l %d0,%d1
-	jlt .L118
-.L112:
+	jlt .L202
+.L196:
 	mulu.w #6197,%d0
 	move.l %d0,-(%sp)
 	pea 31520.w
@@ -555,11 +853,11 @@ ir_flt_wdth:
 	lea (12,%sp),%sp
 	move.l (%sp)+,%d2
 	rts
-.L108:
+.L192:
 	tst.l %d1
-	jge .L109
+	jge .L193
 	clr.l %d1
-	jra .L109
+	jra .L193
 	.size	ir_flt_wdth, .-ir_flt_wdth
 	.align	2
 	.globl	ir_eq_freq
@@ -568,9 +866,9 @@ ir_eq_freq:
 	move.l 8(%sp),%d0
 	moveq #127,%d1
 	cmp.l %d0,%d1
-	jge .L120
+	jge .L204
 	moveq #127,%d0
-.L121:
+.L205:
 	mulu.w #6197,%d0
 	move.l %d0,-(%sp)
 	pea 32000.w
@@ -578,9 +876,9 @@ ir_eq_freq:
 	jsr show_hz
 	lea (12,%sp),%sp
 	rts
-.L120:
+.L204:
 	tst.l %d0
-	jge .L121
+	jge .L205
 	clr.l %d0
 	mulu.w #6197,%d0
 	move.l %d0,-(%sp)
@@ -597,9 +895,9 @@ ir_dj_low:
 	move.l 8(%sp),%d0
 	moveq #127,%d1
 	cmp.l %d0,%d1
-	jge .L125
+	jge .L209
 	moveq #127,%d0
-.L126:
+.L210:
 	moveq #10,%d1
 	add.l #256,%d0
 	lsl.l %d1,%d0
@@ -610,9 +908,9 @@ ir_dj_low:
 	jsr show_hz
 	lea (12,%sp),%sp
 	rts
-.L125:
+.L209:
 	tst.l %d0
-	jge .L126
+	jge .L210
 	clr.l %d0
 	moveq #10,%d1
 	add.l #256,%d0
@@ -632,9 +930,9 @@ ir_dj_high:
 	move.l 8(%sp),%d0
 	moveq #127,%d1
 	cmp.l %d0,%d1
-	jge .L130
+	jge .L214
 	moveq #127,%d0
-.L131:
+.L215:
 	move.l #108853,%d1
 	muls.l %d1,%d0
 	lsr.l #6,%d0
@@ -645,9 +943,9 @@ ir_dj_high:
 	jsr show_hz
 	lea (12,%sp),%sp
 	rts
-.L130:
+.L214:
 	tst.l %d0
-	jge .L131
+	jge .L215
 	move.l #108853,%d1
 	clr.l %d0
 	muls.l %d1,%d0
@@ -681,16 +979,16 @@ ir_env_tempo:
 	move.l 16(%sp),%d0
 	movem.l #1036,(%sp)
 	tst.l %d0
-	jne .L137
+	jne .L221
 	clr.l ir_tempo
 	move.l #2880,%d0
-.L138:
+.L222:
 	moveq #15,%d1
-.L140:
+.L224:
 	add.l %d0,%d0
 	subq.l #1,%d1
 	tst.w %d0
-	jpl .L140
+	jpl .L224
 	move.l #8947849,%d2
 	muls.l %d2,%d1
 	moveq #9,%d2
@@ -721,10 +1019,10 @@ ir_env_tempo:
 	move.l %d0,ir_offset
 	lea (12,%sp),%sp
 	rts
-.L137:
+.L221:
 	move.l %d0,ir_tempo
 	tst.w %d0
-	jpl .L138
+	jpl .L222
 	moveq #9,%d2
 	move.l %d0,%d3
 	lsr.l %d2,%d3
@@ -1123,6 +1421,13 @@ ir_times:
 | +62 for the AMP only so; HOLD is stock's and has been counted before, from the real SYNC and tempo.
 | 0 (instant) and REL INF stay as they are.
 |
+| +62 is also where a module's effect finds the tempo. A track with one on FX1 or FX2 (any id that is not stock's) so
+| keeps its tempo and SYNC, and only the values change: IR_REAL less than the table's, which is for the largest +62,
+| and for the FILTER, which follows +62 always, ir_offset less again. The DSP's shortest ramp is 4.07 ms at 120 BPM
+| there: a shorter time, FILTER or AMP with SYNC on by the tempo, comes out as that.
+|
+| The setting ENVELOPE TIMES at STOCK (ir_stock) leaves every record alone.
+|
 | Two kinds of track keep stock's record, tempo word and all, so that a track costs next to nothing until it needs this:
 | - one stock holds stopped (its bit in 0x8000184a: from STOP to its next trig). It fades out in stock's 14 ms at most
 |   and is silent. Track 8 as MASTER is no such track: the others still sound through its FILTERs, so those count.
@@ -1174,6 +1479,8 @@ ir_env_records:
         lea     -60(%a1),%a0                    | the first of the frame's eight records
         moveq   #32,%d0
         move.l  %d0,ir_rest:l
+        tst.l   ir_stock:l
+        bne.w   .ir_out
         lea     IR_PING:l,%a1
         move.b  IR_STOPPED(%a1),%d1
         not.l   %d1
@@ -1217,11 +1524,12 @@ ir_env_records:
         lea     64(%a0),%a0
         tst.l   %d1
         bne.s   .ir_track
+.ir_out:
         rts
 
 | A track to convert. Its last result, while what it came from is the same: ir_seen, 64 bytes a track:
 |   +0 ATK and HOLD  +4 FX1 ATK, DEC  +8 FX2 ATK, DEC  +12 REL  +14 tempo * 24, 0 with no result  +16, +18 the FX ids
-|   +20 SYNC   and the results   +22 REL  +24 ATK and HOLD  +28 FX1 ATK, DEC  +32 FX2 ATK, DEC
+|   +20 SYNC   and the results   +21 SYNC  +22 REL  +24 ATK and HOLD  +28 FX1 ATK, DEC  +32 FX2 ATK, DEC  +36 tempo * 24
 .ir_go:
         clr.l   ir_rest:l                       | the next frame looks again
         move.l  %a0,%d0
@@ -1257,8 +1565,8 @@ ir_env_records:
         move.l  28(%a2),20(%a0)
         move.l  32(%a2),32(%a0)
         move.w  22(%a2),4(%a0)
-        move.b  #1,43(%a0)
-        move.w  #0x7fff,62(%a0)
+        move.b  21(%a2),43(%a0)
+        move.w  36(%a2),62(%a0)
         bra.w   .ir_next
 
 .ir_new:
@@ -1270,14 +1578,31 @@ ir_env_records:
         move.w  54(%a0),16(%a2)
         move.w  56(%a0),18(%a2)
         move.b  43(%a0),20(%a2)
-        lea     -36(%sp),%sp
-        movem.l %d1-%d5/%d7/%a4-%a5,(%sp)
-        move.l  %a2,32(%sp)
+        lea     -40(%sp),%sp
+        movem.l %d1-%d7/%a4-%a5,(%sp)
+        move.l  %a2,36(%sp)
         move.l  #IR_SHORTEST,%d5
         suba.l  %a4,%a4                         | ir_offset not read yet
-        mvs.w   (%a0),%d0                       | ATK
-        moveq   #0,%d7                          | the octaves taken off, in values
+        moveq   #0,%d6                          | IR_REAL on a track that keeps its tempo
+        moveq   #0,%d7                          | what .ir_fit takes off a value: octaves, or for the real tempo
+        mvz.w   54(%a0),%d0
+        mvz.w   56(%a0),%d1
+        move.l  %d0,%d2
+        or.l    %d1,%d2
+        lsr.l   #5,%d2
+        bne.s   8f
+        move.l  #IR_STOCK_FX,%d2
+        btst    %d0,%d2
+        beq.s   8f
+        btst    %d1,%d2
+        beq.s   8f
         move.w  #0x7fff,62(%a0)
+        bra.s   9f
+8:      bsr.w   .ir_tempo
+        move.l  #IR_REAL,%d6
+        move.l  %d6,%d7
+        add.l   %a5,%d7
+9:      mvs.w   (%a0),%d0                       | ATK
         moveq   #0,%d3                          | ATK's new value, 0 none
         cmp.l   %d5,%d0
         blt.s   1f
@@ -1309,8 +1634,10 @@ ir_env_records:
 4:      tst.l   %d4
         beq.s   5f
         move.w  %d4,4(%a0)
-5:      move.b  #1,43(%a0)
-        moveq   #4,%d3
+5:      tst.l   %d6
+        bne.s   8f
+        move.b  #1,43(%a0)
+8:      moveq   #4,%d3
         lea     12(%a0),%a2
         mvz.w   54(%a0),%d0
         cmp.l   %d3,%d0
@@ -1321,13 +1648,15 @@ ir_env_records:
         cmp.l   %d3,%d0
         bne.s   7f
         bsr.s   .ir_filter
-7:      movea.l 32(%sp),%a2
+7:      movea.l 36(%sp),%a2
         move.l  (%a0),24(%a2)
         move.l  20(%a0),28(%a2)
         move.l  32(%a0),32(%a2)
         move.w  4(%a0),22(%a2)
-        movem.l (%sp),%d1-%d5/%d7/%a4-%a5
-        lea     36(%sp),%sp
+        move.b  43(%a0),21(%a2)
+        move.w  62(%a0),36(%a2)
+        movem.l (%sp),%d1-%d7/%a4-%a5
+        lea     40(%sp),%sp
         bra.w   .ir_next
 
 | a2 = a FILTER's six values: its ATK and DEC. Keeps d3.
@@ -1348,7 +1677,7 @@ ir_env_records:
         move.w  %d1,10(%a2)
 2:      rts
 
-| d1 less the track's octaves, inside the DSP's range.
+| d1 less d7, inside the DSP's range.
 .ir_fit:
         sub.l   %d7,%d1
         cmp.l   %d5,%d1
@@ -1376,23 +1705,31 @@ ir_env_records:
         add.l   %d2,%d1
 1:      rts
 
-| d1 = an AMP value: the tempo's offset is added with SYNC on. a4 not 0: a5 is that offset. Clobbers d0.
+| d1 = an AMP value for this track: less IR_REAL where the tempo stays, else with SYNC on the tempo's offset is added
+| (a4 not 0: a5 is that offset). Clobbers d0.
 .ir_sync:
+        sub.l   %d6,%d1
+        tst.l   %d6
+        bne.s   2f
         tst.b   43(%a0)
         beq.s   2f
         move.l  %a4,%d0
-        beq.s   .ir_tempo
+        bne.s   1f
+        bsr.s   .ir_tempo
 1:      add.l   %a5,%d1
 2:      cmp.l   %d5,%d1
         bge.s   3f
         move.l  %d5,%d1
 3:      rts
+
+| a5 = ir_offset at the project's tempo, a4 = that tempo * 24. Clobbers d0.
 .ir_tempo:
         movea.l ir_offset:l,%a5
         mvz.w   0x8000181e:l,%d0                | tempo * 24, as stock put it in the record
         movea.l %d0,%a4
         cmp.l   ir_tempo:l,%d0
-        beq.s   1b
+        beq.s   1f
+        move.l  %a1,-(%sp)
         move.l  %a0,-(%sp)
         move.l  %d1,-(%sp)
         move.l  %d0,-(%sp)
@@ -1401,12 +1738,13 @@ ir_env_records:
         addq.l  #4,%sp
         move.l  (%sp)+,%d1
         movea.l (%sp)+,%a0
-        bra.s   1b
+        movea.l (%sp)+,%a1
+1:      rts
 
 | d1 = the longer of the track's two AMP values, past the range: d7 = the octaves to take off, then both again.
-| Its result also depends on the note's length so far, so none is kept.
+| Its result also depends on the note's length so far, so none is kept. Never on a track that keeps its tempo.
 .ir_long:
-        movea.l 32(%sp),%a2
+        movea.l 36(%sp),%a2
         clr.w   14(%a2)
         move.l  %a0,%d0
         subi.l  #0x110,%d0
@@ -1441,9 +1779,23 @@ ir_env_records:
         move.l  %d1,%d4
         bra.w   .ir_put
 
+        .ifdef  MODWERK_EVENTS
+| PROJ > MODWERK > SETTINGS: ENVELOPE TIMES, one ot_settings record. The base keeps the choice and calls ir_apply.
+        .section .rodata
+ir_label:  .asciz "ENVELOPE TIMES"
+ir_fine:   .asciz "FINE"
+ir_stocks: .asciz "STOCK"
         .data
         .balign 4
-        .globl  ir_tempo, ir_offset
+ir_choices: .long ir_fine, ir_stocks            | the first is the one a new unit starts with
+        .globl  ir_setting
+ir_setting: .long 1, ir_label, 2, ir_choices, ir_apply, 0
+        .endif
+
+        .data
+        .balign 4
+        .globl  ir_tempo, ir_offset, ir_stock
+ir_stock:  .long 0                              | 1: stock's envelope times
 ir_tempo:  .long 2880                           | the tempo ir_offset belongs to
 ir_offset: .long 0                              | ir_env_tempo(ir_tempo)
         .local  ir_rest
@@ -1452,6 +1804,8 @@ ir_offset: .long 0                              | ir_env_tempo(ir_tempo)
         .comm   ir_seen, 512, 16
         .text
         .equ    IR_REL, 2065
+        .equ    IR_REAL, 7664
+        .equ    IR_STOCK_FX, 0x117f3131
 | The knob positions 0..127 and one past the end.
         .section .rodata
         .balign 16

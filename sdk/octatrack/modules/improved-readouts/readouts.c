@@ -13,7 +13,10 @@
  *
  * Times. envelope.s gives the AMP's ATK and REL and the FILTER's ATK and DEC the times of
  * curve.py; ir_times and ir_filter_times are the same tables. The AMP's follow the tempo with
- * AMP SETUP's SYNC on (120 / BPM of the table); the FILTER's never do. HOLD is stock's, the
+ * AMP SETUP's SYNC on (120 / BPM of the table); the FILTER's never do. A track with a module's
+ * effect keeps its tempo word (envelope.s), under which no ramp is shorter than 4.07 ms at
+ * 120 BPM: the texts say so. With ENVELOPE TIMES at STOCK they read stock's own law, a ramp of
+ * 3.90625 ms * 2^(value * 120 / 1024) at 120 BPM, which the FILTER plays by the tempo. HOLD is stock's, the
  * ColdFire's: a table of samples * tempo24 (0x400a9690), read against the tempo or, with SYNC
  * off, against 120 BPM. So with SYNC on HOLD keeps stock's steps. ATK and the FILTER's DEC are
  * the whole ramp. REL is the time to -60 dB: its gain is 0.939 L^12 + 0.0606 L^6 + 0.0005 L^2 of
@@ -38,6 +41,8 @@
 #define HOLD_TIMES 0x400a9690u /* u32[128]: samples * tempo24, 127 never ends */
 #define KNOB_POP 0x46c7d248u   /* int, 20 bytes a knob: how far its dial has risen, text above 3 */
 #define T120 2880u
+#define PING 0x800000e0u       /* which of the two sets of track records is the newest */
+#define RECORDS 0x80000110u    /* + 512 * ping + 64 * track: +54 the FX1 id, +56 the FX2 id, halfwords below 128 */
 
 #ifdef IR_HOST
 uint32_t ir_r(uint32_t addr, unsigned bytes);
@@ -53,6 +58,14 @@ void ir_stock_dial(int x, int y, int knob, int v, int flags, void *format, void 
 #endif
 
 static int last_base; /* the FILTER BASE last drawn */
+
+/* ENVELOPE TIMES: 0 FINE, 1 STOCK. envelope.s reads it too. */
+#ifdef IR_HOST
+uint32_t ir_stock;
+#else
+extern uint32_t ir_stock;
+#endif
+void ir_apply(unsigned choice) { ir_stock = choice == 1; }
 
 static void text(char *p, const char *s) { while ((*p++ = *s++)) {} }
 
@@ -109,23 +122,60 @@ static uint32_t amp_sync(void)
     return bank && R8(bank + PARTS + R8(CUR_PART) * PART_LEN + AMP_SYNC + 30u * R8(CUR_TRACK)) ? tempo() : 0;
 }
 
-/* An AMP time of the table. A high tempo can ask for less than the envelope can do, `least`. */
-static uint32_t amp_time(int v, uint32_t least)
+static uint32_t at_tempo(uint32_t t, uint32_t t24) { return (t * T120 + t24 / 2) / t24; }
+
+/* The current track plays a module's effect, so envelope.s leaves it its tempo word. */
+static int keeps_tempo(void)
+{
+    uint32_t r = RECORDS + (R32(PING) & 1u) * 512u + 64u * R8(CUR_TRACK), a = R8(r + 55u), b = R8(r + 57u);
+    return a > 31 || b > 31 || !(IR_STOCK_FX >> a & IR_STOCK_FX >> b & 1u);
+}
+
+/* Stock's ramp at tempo24, in 0.01 ms. */
+static uint32_t ramp(int v, uint32_t t24)
+{
+    uint32_t e = (uint32_t)knob(v) * 120u; /* 1/1024 octave */
+    if (!e) return 0;
+    return (((((36000000u / t24) * pow2((e & 1023u) << 6)) >> 15) << (e >> 10)) + 16u) >> 5;
+}
+
+static uint32_t amp_ramp(int v)
+{
+    uint32_t t24 = amp_sync();
+    return ramp(v, t24 ? t24 : T120);
+}
+
+/* An AMP time. The envelope has a shortest one: `least` where a high tempo asks for less, `kept` at 120 BPM on a track
+ * that keeps its tempo. */
+static uint32_t amp_time(int v, uint32_t least, uint32_t kept)
 {
     uint32_t t = ir_times[knob(v)], t24 = amp_sync();
-    if (t && t24) {
-        t = (t * T120 + t24 / 2) / t24;
+    if (!t) return 0;
+    if (keeps_tempo()) {
+        if (t < kept) t = kept;
+        least = 0;
+    }
+    if (t24) {
+        t = at_tempo(t, t24);
         if (t < least) t = least;
     }
     return t;
 }
 
-void ir_amp_atk(char *p, int v) { show_time(p, amp_time(v, 36)); }
+void ir_amp_atk(char *p, int v)
+{
+    show_time(p, ir_stock ? amp_ramp(v) : amp_time(v, 36, IR_REAL_ATK));
+}
 
 void ir_amp_rel(char *p, int v)
 {
+    uint32_t t;
     if (v >= 127) text(p, "INF");
-    else show_time(p, amp_time(v, 19));
+    else if (!ir_stock) show_time(p, amp_time(v, 19, IR_REAL_REL));
+    else {
+        t = amp_ramp(v);
+        show_time(p, (t >> 8) * 133u + (((t & 255u) * 133u + 128u) >> 8)); /* 0.5195 */
+    }
 }
 
 void ir_amp_hold(char *p, int v)
@@ -135,7 +185,16 @@ void ir_amp_hold(char *p, int v)
     else show_time(p, (R32(HOLD_TIMES + 4u * (uint32_t)knob(v)) + 635u) / 1270u); /* / 2880 / 0.441 */
 }
 
-void ir_flt_time(char *p, int v) { show_time(p, ir_filter_times[knob(v)]); }
+void ir_flt_time(char *p, int v)
+{
+    uint32_t t = ir_filter_times[knob(v)], least;
+    if (ir_stock) t = ramp(v, tempo());
+    else if (t && keeps_tempo()) {
+        least = at_tempo(IR_REAL_ATK, tempo());
+        if (t < least) t = least;
+    }
+    show_time(p, t);
+}
 
 /* base in 1/6400 Hz, up by e / 65536 octaves. */
 static void show_hz(char *p, uint32_t base, uint32_t e)

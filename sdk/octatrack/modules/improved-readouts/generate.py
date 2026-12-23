@@ -23,6 +23,8 @@ FLAGS = ['-mcpu=54455', '-msoft-float', '-O2', '-ffreestanding', '-fno-builtin',
 
 OCTAVE = 256 * 1024 / 120       # the DSP's envelope values double the time every so many
 TEMPO = 32767                   # the tempo word envelope.s gives the DSP
+STOCK_FX = (0, 4, 5, 8, 12, 13, 16, 17, 18, 19, 20, 21, 22, 24, 28)  # no effect, and stock's; any other id is a module's
+SHORTEST = 0x80                 # the smallest value the DSP does not take as instant
 REL_60DB = 0.51941              # AMP REL's gain is 60 dB down after this much of its ramp
 
 
@@ -44,6 +46,16 @@ def rel():
     return round(-OCTAVE * math.log2(REL_60DB))
 
 
+def real():
+    """What a value loses on a track that keeps its own tempo word: the tables are for TEMPO, SYNC off is 120 BPM."""
+    return round(OCTAVE * math.log2(TEMPO / 2880))
+
+
+def shortest(rel_part=1):
+    """The shortest ramp there, in ms at 120 BPM."""
+    return 3.90625 * 2 ** (SHORTEST / OCTAVE) * rel_part
+
+
 def rows(values, each=12):
     return ',\n'.join('    ' + ', '.join(str(v) for v in values[i:i + each]) for i in range(0, len(values), each))
 
@@ -56,12 +68,16 @@ def header():
     out += ['static const uint16_t ir_log[65] = { /* log2(1 + i / 64), an octave = 34952.53 */',
             rows([round(16 * OCTAVE * math.log2(1 + i / 64)) for i in range(65)]) + '};',
             f'#define IR_LOG_OCTAVE {round(256 * 16 * OCTAVE)}u /* / 256 */',
-            f'#define IR_LOG_2880 {round(16 * OCTAVE * math.log2(2880))} /* log2(2880) */']
+            f'#define IR_LOG_2880 {round(16 * OCTAVE * math.log2(2880))} /* log2(2880) */',
+            f'#define IR_STOCK_FX {sum(1 << i for i in STOCK_FX):#x}u /* no effect, and stock\'s effect ids */',
+            f'#define IR_REAL_ATK {round(100 * shortest())}u /* 0.01 ms at 120 BPM: the shortest ramp under the real tempo */',
+            f'#define IR_REAL_REL {round(100 * shortest(REL_60DB))}u']
     return '\n'.join(out) + '\n'
 
 
 def value_tables():
-    out = [f'        .equ    IR_REL, {rel()}', '| The knob positions 0..127 and one past the end.', '        .section .rodata']
+    out = [f'        .equ    IR_REL, {rel()}', f'        .equ    IR_REAL, {real()}',
+           f'        .equ    IR_STOCK_FX, {sum(1 << i for i in STOCK_FX):#x}', '| The knob positions 0..127 and one past the end.', '        .section .rodata']
     for name, values in tables().items():
         v = [round(x) for x in values + values[-1:]]
         out += ['        .balign 16', f'{name}:']
