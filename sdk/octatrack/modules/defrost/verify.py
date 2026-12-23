@@ -484,6 +484,36 @@ with tempfile.TemporaryDirectory() as tmp:
     tick(60)
     check('all eight tracks trig on the same place in a new Part: no fade', vals(0) == {NEW127}, str(vals(0)))
 
+    fresh()
+    change(2)
+    tick(60)
+    for t in range(1, 8):
+        load(t)
+    tick(60)
+    ram[T_BANK], ram[T_PART] = ram[BANK], 2         # the last track's trig: same place, its hold over within the tick
+    setvals(0, NEW127)
+    tick(60)
+    check('the last of the eight tracks to load the new Part: it keeps its echo', vals(0) == {NEW127}, str(vals(0)))
+    fresh()
+    stop()
+    tick(60)
+    play(True)
+    for t in range(8):
+        ram[T_BANK + t], ram[T_PART + t] = ram[BANK], ram[PART]
+    setvals(0, ECHO)
+    tick(60)
+    check('all eight tracks load in the tick of PLAY: the note keeps its echo', vals(0) == {ECHO}, str(vals(0)))
+    for late in (0, 1):
+        fresh()
+        ram[MUTED] = 1
+        stop()
+        tick(60)
+        play(True)
+        tick(late)
+        load(0, ECHO)
+        tick(60)
+        check(f'PLAY on the same Part, a muted track loads {late} ticks later: its own FB is back', vals(0) == {ECHO}, str(vals(0)))
+
     # Muted or soloed out (Mute Modes' OTFX lets the trigs run): the old echo is all one hears.
     for name, mute, solo, dies in (('muted', 1, 0, True), ('another track soloed', 0, 4, True), ('soloed', 0, 1, False), ('another track muted', 2, 0, False)):
         fresh()

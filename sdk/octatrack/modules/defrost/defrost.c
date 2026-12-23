@@ -260,7 +260,7 @@ void defrost_tick(struct defrost_api *api)
     s->playing = playing;
     s->where = where;
 
-    /* No track without a Part: one loaded by hand, not by trigs (or by trigs on all eight, which PLACE and AGE tell). */
+    /* No track without a Part at a Part change: chosen by hand (or trigs on all eight, which PLACE and AGE tell). */
     int all = 1;
     for (unsigned t = 0; t < TRACKS; ++t) all = all && l.has[t] != NO_PART;
 
@@ -269,10 +269,12 @@ void defrost_tick(struct defrost_api *api)
         struct defrost_track *d = &s->t[t];
         uint16_t has = l.has[t];
         int loads = has != d->has && has != NO_PART;
+        /* By hand a track goes from Part to Part, some maybe a tick late; for the sequencer it has none until its trig. */
+        int by_hand = !start && (part ? all : d->has != NO_PART);
         int starts = l.place[t] != d->place || (l.age[t] && (!d->age || l.age[t] < d->age));
         /* One of the old Part's, a moment before the change, leaves the track without a Part. One on a silent track is
          * not heard (Mute Modes' OTFX lets it start): the old echo is, and goes on dying. */
-        int trig = playing && has == where && !(l.silent >> t & 1u) && (starts || (loads && !all));
+        int trig = playing && has == where && !(l.silent >> t & 1u) && (starts || (loads && !by_hand));
         d->has = has;
         d->place = l.place[t];
         d->age = l.age[t];
@@ -283,7 +285,7 @@ void defrost_tick(struct defrost_api *api)
             /* A Part just loaded: stock wrote its FB. */
             if (loads) {
                 own_fb(d, t);
-                if (trig) d->left = 0;
+                if (trig || (start && where == d->from)) d->left = 0;
             }
             /* A lock or a knob took FB: that value stays. */
             else if (lane(t)[FB] != d->put) d->left = 0;
