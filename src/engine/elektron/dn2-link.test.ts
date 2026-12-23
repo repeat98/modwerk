@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { sha } from '../../../vendor/elekloader/kit/src/bytes.ts'
 import { UploadSession } from '../elekloader/upload-session'
 import { UploadCommand, UploadPhase, UploadResult } from '../elekloader/upload-wire'
-import { frameRows, get32, ident, LINK_HEADER, linkRequest, LinkError, pack7 as linkPack7, parseLinkReply, readLog, screen, u32, unpack7, uploadTransport, type LinkLine, LINK_COMMANDS } from './dn2-link'
+import { bootdiag, frameRows, get32, ident, LINK_HEADER, linkRequest, LinkError, pack7 as linkPack7, parseLinkReply, readLog, screen, u32, unpack7, uploadTransport, type LinkLine, LINK_COMMANDS } from './dn2-link'
 
 // What link.c packs: groups of seven, each led by a byte holding their top bits.
 function pack7(data: Uint8Array): number[] {
@@ -52,6 +52,20 @@ const put = (memory: Map<number, number>, address: number, bytes: number[]) => b
 const be = (value: number) => [value >>> 24, value >>> 16 & 0xff, value >>> 8 & 0xff, value & 0xff]
 const get32be = (bytes: Uint8Array, at: number) => new DataView(bytes.buffer, bytes.byteOffset).getUint32(at)
 
+function replies(...bodies: number[][]) {
+  const sent: number[][] = []
+  let reply: Uint8Array
+  return {
+    sent,
+    send(data: Uint8Array) {
+      sent.push(Array.from(data.subarray(7, -1)))
+      const body = bodies.shift()
+      reply = Uint8Array.from([...LINK_HEADER, data[6], data[7] | 0x40, body ? 0 : 2, ...(body ?? []), 0xf7])
+    },
+    async next() { return reply },
+  }
+}
+
 describe('the Digitone II link from the site', () => {
   it('builds requests and reads replies in the Rytm link\'s format', () => {
     expect(Array.from(linkRequest(5, 'ident'))).toEqual([0xf0, 0x7d, 0x4d, 0x57, 0x4c, 1, 5, 0x01, 0xf7])
@@ -67,13 +81,60 @@ describe('the Digitone II link from the site', () => {
     expect(Object.keys(LINK_COMMANDS)).not.toContain('mem')
   })
 
+  it('reads the 15 boot gate words and two reset marks in one turn', async () => {
+    const words = Array.from({ length: 17 }, (_, i) => 0xffffffff - i)
+    const line = replies(words.flatMap(u32))
+    let turns = 0
+    expect(await bootdiag(line, async work => { turns++; return work() })).toEqual({ gate: words.slice(0, 15), marks: words.slice(15) })
+    expect(turns).toBe(1)
+    expect(line.sent).toEqual([[0x25]])
+  })
+
+  it.each([80, 84, 86, 90])('refuses a %i-byte bootdiag', async n => {
+    await expect(bootdiag(replies(Array(n).fill(0)))).rejects.toThrow('17 words')
+  })
+
+  it.each([15, 19, 21, 25])('stops before log on a %i-byte diag with a usable size', async n => {
+    const line = replies([0, 128, 0, 0, 0].flatMap(u32).slice(0, n))
+    await expect(readLog(line)).rejects.toThrow('four words')
+    expect(line.sent).toEqual([[0x22]])
+  })
+
+  it('does not probe other commands when an older build refuses a read', async () => {
+    const line = replies()
+    await expect(screen(line)).rejects.toMatchObject({ status: 2 })
+    await expect(bootdiag(line)).rejects.toMatchObject({ status: 2 })
+    expect(line.sent).toEqual([[0x20, ...u32(0)], [0x25]])
+  })
+
+  it('rejects high bits in packed screen, log and upload data', async () => {
+    const malformed = (n: number) => [0x80, ...pack7(new Uint8Array(n)).slice(1)]
+    const part = [...u32(0), ...u32(1), ...malformed(128)]
+    await expect(screen(replies(part))).rejects.toThrow('invalid packed block')
+    await expect(readLog(replies([0, 128, 0, 0].flatMap(u32), part))).rejects.toThrow('invalid packed block')
+    const transport = uploadTransport(replies(malformed(144)))
+    await expect(transport.exchange(new Uint8Array(48), new AbortController().signal)).rejects.toThrow('invalid packed block')
+  })
+
+  it('rejects a trailing group header even when the decoded log part would have the expected length', async () => {
+    const part = [...u32(0), ...u32(1), ...pack7(new Uint8Array(126)), 0]
+    await expect(readLog(replies([0, 126, 0, 0].flatMap(u32), part))).rejects.toThrow('invalid packed block')
+  })
+
   it('reads the frame on the screen in eight parts of one copy, asking for no address', async () => {
     const frame = new Uint8Array(1024)
     frame[7] = 0x01                              // x 0, y 0
     frame[8 * 127] = 0x80                        // x 127, y 63
     const line = unit(new Map(), undefined, frame), sent: number[][] = [], send = line.send
     line.send = data => { sent.push([data[7], get32(data, 8)]); send(data) }
-    const rows = await screen(line)
+    let turns = 0
+    const rows = await screen(line, async work => {
+      expect(sent).toHaveLength(turns++)
+      const part = await work()
+      expect(sent).toHaveLength(turns)
+      return part
+    })
+    expect(turns).toBe(8)
     expect(rows.flatMap((row, y) => row.flatMap((px, x) => px ? [[x, y]] : []))).toEqual([[0, 0], [127, 63]])
     expect(sent).toEqual([0, 128, 256, 384, 512, 640, 768, 896].map(off => [0x20, off]))
     expect(frameRows(new Uint8Array(1024))[0]).toHaveLength(128)
