@@ -1,15 +1,28 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The Digitone II link (base/link.c) on the host, with stock's sysex_send, queue, key tables, upload buffer and frame
 // pointers stubbed: run by test_dn2_link.py. Exit 0 and "ok" when every check holds; a failed check prints its line.
+#include <setjmp.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+
+// The reboot's order, as it happened: A its answer sent (status ok), W stock's working-state write, R the reset.
+static char events[16];
+static void note(char e)
+{
+    size_t n = strlen(events);
+    if (n + 1 < sizeof events)
+        events[n] = e;
+}
+#define REBOOT_REPLY (0x15 | 0x40)      // CMD_REBOOT's reply (checked against link.c below)
 
 static uint8_t last_reply[512];
 static int last_len, sent_count, sent_bytes, send_result;   // send_result: what stock's send returns (refused: -1)
 static int stub_sysex_send(const uint8_t *m, int n, const uint8_t *b, int s)
 {
     (void)b; (void)s;
+    if (n > 8 && m[7] == REBOOT_REPLY && m[8] == 0)     // taken: a refusal is not the answer that leads to the write
+        note('A');
     sent_bytes += n;
     if (n > (int)sizeof last_reply)
         n = (int)sizeof last_reply;
@@ -67,7 +80,20 @@ static uint8_t staging[64], pool[64];
 #define BOOT_ARG_AT ((uintptr_t)&boot_arg)
 #define STOCK_DELAY_AT ((uintptr_t)stub_delay)
 #define STOCK_DRAIN_AT ((uintptr_t)stub_drain)
+// The reboot's: stock's working-state block header, its bank and its write (0x400f1f8a), the reset status register.
+static uint32_t state_magic = 0x434f4b69;      // 'COKi'
+static int32_t state_bank = 1;
+static int state_writes;
+static void stub_state_write(void) { state_writes++; note('W'); }
+static uint8_t rsr;
+static int playing;
+int modwerk_machine_stopped(void) { return !playing; }   // runtime.c's: the sequencer's playing word
+#define STATE_AT ((uintptr_t)&state_magic)
+#define STATE_BANK_AT ((uintptr_t)&state_bank)
+#define STATE_WRITE_AT ((uintptr_t)stub_state_write)
+#define RSR_AT ((uintptr_t)&rsr)
 #include "../machines/digitone-ii/elekloader/base/link.c"
+_Static_assert(CMD_REBOOT == 0x15, "the stub's REBOOT_REPLY is CMD_REBOOT's reply");
 
 void mw_link_row_label(void) {}
 void core_additem(void *menu, const void *r) { (void)menu; (void)r; }
@@ -90,7 +116,15 @@ unsigned modwerk_runtime_active(void) { return 0; }
 #include <stdlib.h>
 void mw_cache_push(void) {}
 void mw_cache_off(void) {}
-void mw_link_reset(void) { abort(); }               // the RAM boot's reset: never reached by these checks
+static jmp_buf reset_jmp;
+static int expect_reset;
+void mw_link_reset(void)                            // the reset: reached only where a reboot check expects it
+{
+    if (!expect_reset)
+        abort();
+    note('R');
+    longjmp(reset_jmp, 1);
+}
 void mw_boot_enter(uint32_t arg) { (void)arg; abort(); }
 
 static int failed;
@@ -303,6 +337,7 @@ static void screen_checks(void)
         for (i = 0; i < 0x40; i++)
             if (i != CMD_IDENT && i != CMD_SCREEN && i != CMD_DISARM && i != CMD_KEY && i != CMD_ENC && i != CMD_RELEASE_ALL
                 && i != CMD_DIAG && i != CMD_FREEZE_TEST && i != CMD_LOG && i != CMD_RAMBOOT && i != CMD_BOOTDIAG
+                && i != CMD_REBOOT
 #ifdef CMD_UPLOAD
                 && i != CMD_UPLOAD
 #endif
@@ -314,6 +349,21 @@ static void screen_checks(void)
         act(m, (int)sizeof m);
         CHECK(last_reply[8] == ST_BAD && last_len == HEADER + 2);
     }
+}
+
+// The UI ticks up to the reboot's write: 1 when the reset came (mw_link_reset returned here), 0 when n ticks passed.
+static int ticks_until_reset(int n)
+{
+    volatile int i = 0;
+    if (setjmp(reset_jmp)) {
+        expect_reset = 0;
+        return 1;
+    }
+    expect_reset = 1;
+    for (i = 0; i < n; i++)
+        mw_link_tick();
+    expect_reset = 0;
+    return 0;
 }
 
 static int ui_sees_key(int key, int flags)             // stock's loop passes a posted key to ev_key; 1: taken, stock never sees it
@@ -516,6 +566,113 @@ int main(void)
     CHECK(ask1(CMD_BOOTDIAG, 0, 0) == ST_OK && last_len == HEADER + 1 + 17 * 5 + 1);
     for (i = 0; i < 17; i++)
         CHECK(get32(last_reply + 9 + 5 * i) == 0x11110000u + (uint32_t)i);   // DIAG 0-14, then MARK at 0x3c: words 15, 16
+
+    // Reboot: refused unless armed, stopped, with no prompt, no person, no RAM boot and no loader session open, and
+    // with stock's working-state block whole; then the answer, stock's write and the reset, in that order.
+    for (i = 0; i <= HUMAN_TICKS; i++)
+        mw_link_tick();
+    {
+        uint32_t refused = refused_count;
+        CHECK(mw_link_ramboot_due == 1);                // left asked for by the RAM boot checks
+        CHECK(ask1(CMD_REBOOT, 0, 0) == ST_BUSY && last_len == HEADER + 2);
+        mw_link_ramboot_due = 0;
+        disarm();
+        CHECK(ask1(CMD_REBOOT, 0, 0) == ST_NOT_ARMED);
+        set_armed((void **)&(void *){ upload_buf }, 1);
+        upload_buf[0] = 3;                              // UPGRADE OS NOW? waits
+        CHECK(ask1(CMD_REBOOT, 0, 0) == ST_FLASH);
+        upload_buf[0] = 0;
+        ui_sees_key(20, KEY_DOWN);                      // a person at the panel
+        CHECK(ask1(CMD_REBOOT, 0, 0) == ST_HUMAN);
+        for (i = 0; i <= HUMAN_TICKS; i++)
+            mw_link_tick();
+        playing = 1;                                    // the sequencer plays
+        CHECK(ask1(CMD_REBOOT, 0, 0) == ST_PLAYING && last_len == HEADER + 2);
+        playing = 0;
+        controller_started = 1;                         // an upload or trial open in the loader
+        controller.phase = MU_TRIAL;
+        CHECK(ask1(CMD_REBOOT, 0, 0) == ST_BUSY);
+        controller.phase = MU_NORMAL;
+        state_magic = 0;                                // stock is copying into the block
+        CHECK(ask1(CMD_REBOOT, 0, 0) == ST_BUSY);
+        state_magic = 0x434f4b69;
+        CHECK(refused_count == refused + 7);
+        CHECK(reboot_due == 0 && state_writes == 0 && events[0] == 0);   // nothing asked for, nothing written
+        for (i = 0; i < 2 * REBOOT_WAIT; i++)
+            mw_link_tick();
+        CHECK(state_writes == 0);
+    }
+    {
+        // Taken: the answer carries the bank stock writes; the write and the reset follow from the UI tick.
+        memset(upload_words, 0, 16);
+        CHECK(ask1(CMD_REBOOT, 0, 0) == ST_OK && last_len == HEADER + 2 + 5 && get32(last_reply + 9) == 1);
+        CHECK(!strcmp(events, "A") && MARK[1] == (DIAG_REBOOT | 1));
+        CHECK(ask1(CMD_REBOOT, 0, 0) == ST_BUSY);      // asked for already
+        CHECK(ticks_until_reset(REBOOT_WAIT - 1) == 0 && state_writes == 0);   // the reply leaves first
+        CHECK(ticks_until_reset(1) == 1);
+        CHECK(!strcmp(events, "AWR") && state_writes == 1);
+        CHECK(upload_words[0] == MB_REBOOT && upload_words[1] == 1 && MARK[1] == (DIAG_REBOOT | 4));
+        // The gate after that reset: the flashed OS, and ident's boot field says it was the link's reboot.
+        rsr = RSR_SOFT;
+        mw_boot_gate();
+        CHECK(boot_status == BOOT_REBOOT && upload_words[0] == 0);
+        CHECK(ask1(CMD_IDENT, 0, 0) == ST_OK && get32(last_reply + 9 + 5 * 9) == BOOT_REBOOT);
+        upload_words[0] = MB_REBOOT;                    // a mailbox DDR kept without a software reset says nothing
+        rsr = 0;
+        mw_boot_gate();
+        CHECK(boot_status == BOOT_NOT_SOFT && upload_words[0] == 0);
+        mw_boot_gate();                                 // one shot
+        CHECK(boot_status == BOOT_NOT_SOFT);
+        reboot_due = 0;
+    }
+    {
+        // The state changes between the answer and the write: nothing written, nothing reset.
+        int k;
+        for (k = 0; k < 4; k++) {
+            memset(events, 0, sizeof events);
+            state_writes = 0;
+            CHECK(ask1(CMD_REBOOT, 0, 0) == ST_OK);
+            if (k == 0)
+                playing = 1;
+            else if (k == 1)
+                upload_buf[0] = 3;
+            else if (k == 2)
+                ui_sees_key(21, KEY_DOWN);
+            else
+                disarm();
+            CHECK(ticks_until_reset(3 * REBOOT_WAIT) == 0);
+            CHECK(state_writes == 0 && !strcmp(events, "A") && MARK[1] == (DIAG_REBOOT | 8) && reboot_due == 0);
+            playing = 0;
+            upload_buf[0] = 0;
+            set_armed((void **)&(void *){ upload_buf }, 1);
+            for (i = 0; i <= HUMAN_TICKS; i++)
+                mw_link_tick();
+        }
+        // The block mid-change at the write: retried each tick, written once it is whole again...
+        memset(events, 0, sizeof events);
+        CHECK(ask1(CMD_REBOOT, 0, 0) == ST_OK);
+        state_magic = 0;
+        CHECK(ticks_until_reset(REBOOT_WAIT + 5) == 0 && state_writes == 0);
+        state_magic = 0x434f4b69;
+        CHECK(ticks_until_reset(1) == 1 && !strcmp(events, "AWR") && state_writes == 1);
+        // ...and given up after about a second when it never is.
+        memset(events, 0, sizeof events);
+        state_writes = 0;
+        reboot_due = 0;
+        CHECK(ask1(CMD_REBOOT, 0, 0) == ST_OK);
+        state_magic = 0;
+        CHECK(ticks_until_reset(REBOOT_WAIT + REBOOT_TRIES + 5) == 0);
+        CHECK(state_writes == 0 && MARK[1] == (DIAG_REBOOT | 9) && reboot_due == 0);
+        state_magic = 0x434f4b69;
+        // A bank stock would not write (-1, after a write already): answered as it is, and the reboot still goes, as a
+        // power cycle does.
+        memset(events, 0, sizeof events);
+        state_bank = -1;
+        CHECK(ask1(CMD_REBOOT, 0, 0) == ST_OK && get32(last_reply + 9) == 0xFFFFFFFFu);
+        CHECK(ticks_until_reset(REBOOT_WAIT) == 1 && !strcmp(events, "AWR") && upload_words[1] == 0xFFFFFFFFu);
+        state_bank = 1;
+        reboot_due = 0;
+    }
 
 #if defined(CMD_UPLOAD) && defined(OTHER_BUILD_DIGEST)
     // HELLO names this build: an offer bound to another development build (another layout) is refused, one bound to
