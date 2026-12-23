@@ -1,13 +1,49 @@
 # Tape Echo testing
 
-Version: 0.2.0-experimental · author: [Jannik Aßfalg](https://github.com/repeat98)
+Version: 0.2.1-experimental · author: [Jannik Aßfalg](https://github.com/repeat98)
 
-## On an Octatrack MKII, 22 December 2026
+## 0.2.1 on an Octatrack MKII, 23 December 2026
+
+The owner reported that 0.2.0 sounded "completely broken" on the unit, and its feedback "like a bit decimated mess".
+Two faults, both in `engine.asm`:
+
+- **Wrong sample of a pair.** The tape reader treated bit 23 of the tape position as a sign. It is part of the pair
+  index, so half of all positions read the neighbouring sample. The sixth-rate tape, used past about 243 ms, held samples
+  audibly, and feedback repeated it.
+- **Stale table address.** `init` kept the address of the P table. The base moves running code to pack it and does not run
+  `init` again, so the engine could read memory another effect had taken. `proc` now takes the address on every call.
+
+**Recorded over USB.** MKII, OS 1.40C, RAM-booted on development twin `3351c9f0` of base 0.8.10, bank C, Part 1, T3 a THRU
+machine fed sine bursts (200 ms, −12 dBFS) through USB Audio 0.4.3's inputs A/B, MAIN recorded. TIME 1/8 dotted at 135 BPM
+(333 ms), MIX 127. Level of everything but the note (±60 Hz) below the note, repeats 1 to 5:
+
+| Settings | Note | 0.2.0 (`6c93a3af`) | Fix (`be523457`) |
+| --- | ---: | ---: | ---: |
+| FDBK 80, WOW 0, AGE 0 | 300 Hz | 30 dB | 46–53 dB |
+| same | 800 Hz | 20 dB | 45 dB |
+| same | 1500 Hz | 9–10 dB | 25–34 dB |
+| FDBK 71, WOW 25, AGE 64 (the owner's) | 440 Hz | 29 dB | 41–57 dB |
+| same | 1200 Hz | 16–17 dB | 37–51 dB |
+| same | 3000 Hz | not measured | 13 dB, falling 21–23 dB a repeat |
+
+In 4 of about 40 takes the bursts never reached the track. One of them had MIX 64, and its dry sound was missing too while the earlier
+echo went on fading, so the input was absent there, not the echo. The cause is open. No new crash or stall record.
+
+**The owner listened** to the fix, installed on the flashed base 0.8.10 (package `be523457`), and reported: "yes, sounds correct".
+
+**Software.** `verify.py` has three new gates: a clean 300 Hz repeat from each tape (58.4 and 55.8 dB; 0.2.0 fails the
+sixth-rate one at 25.5 dB) and identical output after the running code moves (0.2.0 fails). `--stress` passes: at most
+403.5 instructions a sample of the 414 declared, eight instances with no stray write.
+
+Not tested: a code move observed on a unit, a power cycle after the last install, Part and project recall, an MKI, a soak and the full
+`test:procedure` run on this version. Bright notes on long delays stay rougher than low ones: the long tape runs at 7.35 kHz.
+
+## 0.2.0 on an Octatrack MKII, 22 December 2026
 
 The owner's MKII on OS 1.40C, RAM-booted on development twin `3351c9f0` of base
 0.8.10 (main 96c1e8746), bank C, Part 1. Package SHA-256 `6c93a3af02cf78f0c7adb72dd724cccced2e06db398afa0ac7edae405bb306f2`.
 Every test rolled back, and the installed module set was unchanged afterwards.
-**Nobody listened to the result**, by the owner's choice.
+**Nobody listened to 0.2.0** before its release, by the owner's choice.
 
 **Instances.** With Tape Echo picked on all eight tracks (FX2), the guard admitted five and **refused T4, T7 and T8**.
 The released 0.1.9 got only T1 and T2 in the same scene. All five playing: CPU 64.3 %, DSP peaks 79.7 % on T1–T4

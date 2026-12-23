@@ -1,6 +1,7 @@
 """Exercise the actual Tape Echo DSP insert with no device or firmware."""
 
 from pathlib import Path
+import math
 import random
 import re
 import sys
@@ -150,6 +151,17 @@ def check():
                 and max(map(abs, y[: d + 192])) < 300,
                 f"peak at {idx}",
             )
+        # A repeat of a quiet tone is that tone. Reading the wrong half of a pair
+        # holds samples, which an impulse's peak position does not show.
+        for name, sync, t, d in [("full-rate", 0, 60, 5888), ("sixth-rate", 1, 80, 11025)]:
+            s = G.tone(300, 0.05, d) + [0] * 5120
+            y = render([t, 0, 0, 0, sync, 127], s).outputs[0][0][d + 1000 : d + 3940]
+            w = 2 * math.pi * 300 / G.FS
+            re_, im = (2 / len(y) * sum(v * f(w * i) for i, v in enumerate(y)) for f in (math.cos, math.sin))
+            power = (re_ * re_ + im * im) / 2
+            rest = sum((v - re_ * math.cos(w * i) - im * math.sin(w * i)) ** 2 for i, v in enumerate(y)) / len(y)
+            clean = 10 * math.log10(power / rest)
+            gate(f"Clean tone from the {name} tape", clean > 45, f"{clean:.1f} dB")
         # Unlocking or changing rate must not reset the tape. A note recorded
         # while in FREE is already in the archive when switched to 500 ms.
         sig = [0] * 29504
@@ -171,6 +183,24 @@ def check():
         )
         sig = G.noise(24576, 0.65, 171)
         ins = G.Instance(sig, sig[::-1], rows=moving(len(sig) // 16, 11))
+        # The base packs DSP code by moving a running effect: proc continues in
+        # the new copy, init does not rerun and the old copy is reused.
+        moved = G.assemble(
+            HERE / "engine.asm", tmp, org=0x5000, name="moved", replace={"$fab1e0": "$6000"}
+        )
+        moved.syms["init"] = asm.syms["init"]
+        old = asm.words[: asm.syms["proc"] - asm.org]
+        junk = G.garbage(0x5A5A5A, len(TABLE))
+        # init needs its own table once; proc must not touch it again.
+        stale = moved.image(
+            extra=[(G.P, asm.org, old), (G.P, 0x3000, [0] * 931 + list(TABLE[931:992]) + junk[992:]),
+                   (G.P, 0x6000, TABLE)]
+        )
+        gate.same(
+            "Keeps playing after the base moves its code",
+            G.run(moved, [ins], image=stale, guard=BOUND).outputs[0],
+            G.run(asm, [ins], image=img, guard=BOUND).outputs[0],
+        )
         clean = gate.two_seeds(
             "Automation and both ring reads ignore dirty memory",
             asm,

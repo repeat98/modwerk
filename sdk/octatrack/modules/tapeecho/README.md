@@ -1,8 +1,11 @@
 # Tape Echo
 
-Version: 0.2.0-experimental · author: [Jannik Aßfalg](https://github.com/repeat98)
+Version: 0.2.1-experimental · author: [Jannik Aßfalg](https://github.com/repeat98)
 
-## DSP engine (0.2.0)
+## DSP engine (since 0.2.0)
+
+0.2.1 fixes two faults of 0.2.0: crushed repeats on delays past about 243 ms, and a lost sound table after the base
+moved the running code. Controls, defaults and saved settings are unchanged.
 
 0.2.0 replaces Tape Echo in FX2. It keeps module `tapeecho`, effect ID
 `0x0f`, the six controls in their original order, and their defaults.
@@ -35,7 +38,7 @@ samples shares one exponent. A full-rate 10,752-sample ring feeds a 61-tap
 filter and a second ring holding 20,736 samples at one sixth the rate.
 This keeps earlier audio available across timing changes, up to three seconds
 at 30 BPM. Long delays have less high end. Both DSPs share the same design
-with a separate copy of the 1,022 program and 1,552 table words per core.
+with a separate copy of the 1,020 program and 1,552 table words per core.
 
 See [TESTING.md](TESTING.md) for the unit results and what was not tested.
 
@@ -281,7 +284,7 @@ These are actual headless-emulator LCD captures. See [TESTING.md](TESTING.md),
 
 ## Overview
 
-Current version: **0.2.0-experimental**, the DSP engine described at the top. It ran on an MKII without a fault; nobody has listened to it there yet ([TESTING.md](TESTING.md)). The notes on 0.1.x below describe the retired CPU engine.
+Current version: **0.2.1-experimental**, the DSP engine described at the top. Its repeats were recorded and heard on an MKII ([TESTING.md](TESTING.md)). The notes on 0.1.x below describe the retired CPU engine.
 
 ### MIX and track level (0.1.6)
 
@@ -325,7 +328,7 @@ Tape Echo targets Octatrack OS 1.40C FX2 and keeps stock DELAY and SPRING REV av
 
 ## Tests and measurements
 
-The 0.2.0 results are at the top of [TESTING.md](TESTING.md). What follows concerns 0.1.x.
+The 0.2.1 and 0.2.0 results are at the top of [TESTING.md](TESTING.md). What follows concerns 0.1.x.
 
 See [TESTING.md](TESTING.md), Local gates and audition, and Status sections above for the original revision, executed-instruction figures and hardware limitations. Executed instructions are distinct from hardware cycles. 0.1.6 changes the output mix kernel, so the original evidence is history, not proof for this version; [TESTING.md](TESTING.md) lists what was re-run on the emulator for 0.1.6, including the new instruction figures. No physical-hardware result exists for it. The audio render verifies nonzero output, exact MIX 0, pass timing and decoded MP3 peaks below −1 dBFS without clipped samples. Its settings, source hashes and method are in [audio preview provenance](docs/audio-preview.md).
 

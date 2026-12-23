@@ -1,4 +1,4 @@
-; Tape Echo 0.2.0. Jannik Aßfalg, MIT. FX2, 44.1 kHz.
+; Tape Echo 0.2.1. Jannik Aßfalg, MIT. FX2, 44.1 kHz.
 ; X:(r7+offset), all offsets hex. Y words are private to the FX2 slot.
 ; 00 age, 01 near pair index, 02..09 biquads, 0a/b record FIR,
 ; 0c FIR pointer, 0d phase mod 12, 0e far pair index, 0f hiss state,
@@ -47,7 +47,6 @@ firzero:
 edgezero:
         nop
         move #>$fab1e0,r5
-        move r5,x:(r7+$27)
         move r5,a
         add #>931,a
         move a1,r5
@@ -82,7 +81,10 @@ proc:
         move #>$ffffff,m5
         move x:(r7+$0c),r3
         move #>1,n0
-        move x:(r7+$27),x1
+; The base moves running code to pack it and init does not rerun, so the
+; table address is only good for this call.
+        move #>$fab1e0,x1
+        move x1,x:(r7+$27)
 
 ; TIME is the first FX2 word. Q5 covers 132300 samples without sign wrap.
         move x:(r6+$04),a
@@ -854,15 +856,13 @@ address:
         bge nowrap
         add y0,a
 nowrap:
-; Preserve the existing tap choice on negative fractional offsets as
-; well as the second half of a pair (the original 56-bit zero test).
+; Bit 15 alone picks the half of the pair. Bit 23 is part of the pair index, not a sign.
         add y1,a b,x0
         move a1,r1
         and #>$7fff,b
         lsl #8,b
         move b1,x:(r7+$43)
         move y:(r1)+,a
-        jset #23,x0,nextword
         jset #15,x0,nextword
         bsr expandpair
         bra interpolate
