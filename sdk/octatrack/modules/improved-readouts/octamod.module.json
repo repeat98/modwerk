@@ -100,7 +100,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "On the author's MKII, OS 1.40C (22 December 2026): the test procedure with its 2-minute soak, every text on its page, attacks and releases recorded from MAIN against the text on screen, FILTER decays and the frequencies recorded with earlier packages that have the same code for them, the CPU cost at rest and in use, and a trial beside 26 kept modules. In the emulator: every knob position and 350 random settings through the DSP's own law. An independent code review found no open defect. Not covered: a Keep, a power cycle, an MKI.",
+    "summary": "On the author's MKII, OS 1.40C (22 December 2026): the test procedure with its 2-minute soak, every text on its page, attacks and releases recorded from MAIN against the text on screen, FILTER decays and the frequencies recorded with earlier packages that have the same code for them, the CPU cost at rest and in use, and a Keep beside 26 modules that survived a power cycle. In the emulator: every knob position and 350 random settings through the DSP's own law. An independent code review found no open defect. Not covered: an MKI, and the new envelope times judged by ear.",
     "hardwareStatus": "reported",
     "evidenceRevision": "4577a1c5ef5652eb90a111eff4b60af711b053e3",
     "gates": [
@@ -183,7 +183,6 @@
         "imageSha256": "b74566ec7647cabd8c578fe0345802ed50ab0aa12c3b61a008be382409fd76dc",
         "summary": "On the author's Octatrack MKII (OS 1.40C), 22 December 2026, over USB, on a development twin of base 0.8.6: npm run test:procedure on package b74566ec passed every unit step, with 250 pattern changes in the 2-minute soak and 0.2 points of the frame interrupt at rest. Agent-driven runs of the same package read every text on the AMP, FILTER, EQUALIZER and DJ EQUALIZER pages, with trig and scene locks, and compared attacks, releases and an attack locked on a trig, recorded from MAIN, with the times on screen: within 0.1 ms. FILTER decays and the frequencies were recorded with earlier packages of the same day that have the same envelope and text code (TESTING.md).",
         "limitations": [
-          "Not run: a Keep on the card and a power cycle.",
           "Not judged by ear yet: the author used an earlier package by hand, which had the texts and stock's envelope times. The new times were recorded and measured, not listened to.",
           "Not run on an MKI: the author has none.",
           "Not recorded as sound: the FILTER's ATK, and HOLD's time with SYNC off.",

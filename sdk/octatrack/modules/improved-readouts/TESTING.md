@@ -131,7 +131,10 @@ time falls by 3.1 points, with no stuck note, no hang and nothing dropped.
 **Beside other modules**: a 15 s trial of `6b7423c6` on the released base 0.8.6 (e05aee5b) with 26 kept modules: no crash, stall,
 freeze or skipped track; rolled back to the 26. Its screens were not read there: that base takes no remote keys.
 
-**By a person**: the author tried the first package (the texts) by hand on 22 December beside the 26 modules: "It looks
-good". The new envelope times were not judged by a person yet.
+**Kept, and a power cycle**: the listed package was kept on the card of the released base 0.8.6 (e05aee5b) beside the 26
+modules after a clean 20 s trial. After a power cycle all 27 modules were there, and the author saw ATK read a time.
 
-Not tested: a Keep, a power cycle, FILTER ATK as sound, HOLD with SYNC off as sound, an MKI.
+**By a person**: the author tried the first package (the texts, with stock's envelope times) by hand on 22 December beside the
+26 modules: "It looks good". Nobody has judged the new envelope times by ear yet.
+
+Not tested: removing it again after a Keep, FILTER ATK as sound, HOLD with SYNC off as sound, an MKI.
