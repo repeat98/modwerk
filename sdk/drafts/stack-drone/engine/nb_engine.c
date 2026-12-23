@@ -61,7 +61,9 @@ static void nb_frame(Nb *k, const NbControls *c, int first)
     unsigned raw = c->ptch >> 8, frac = c->ptch & 255u;
     if (raw < 4u) raw = 4u, frac = 0;
     if (raw >= 124u) raw = 124u, frac = 0;
-    const uint32_t ra = nb_root[raw - 4u], rb = raw < 124u ? nb_root[raw - 3u] : ra;
+    /* PTCH in Flex's units (64 the octave's C, 5 a semitone) over the octave OCT picks: 60 table steps an octave */
+    const unsigned at = 60u * (c->oct > NB_OCT_TOP ? NB_OCT_TOP : c->oct) + raw - 4u;
+    const uint32_t ra = nb_root[at], rb = raw < 124u ? nb_root[at + 1u] : ra;
     const uint32_t root = ra + (((rb - ra) >> 8) * frac);
     const int32_t *const ch = nb_chord[(c->chrd & 127u) >> 3], *const oc = nb_oct[c->octv & 7u];
     const int32_t depth = (int32_t)ddepth[dr] * 256;
