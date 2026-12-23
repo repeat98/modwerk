@@ -6,7 +6,7 @@
 
 ## On the unit
 
-22 December 2026, Octatrack MKI, OS 1.40C, base `34f819c1`, beside 25 other modules. Tried by GnocchiBalboa and reported as working:
+`0.1.0-experimental`, 22 December 2026, Octatrack MKI, OS 1.40C, base `34f819c1`, beside 25 other modules. Tried by GnocchiBalboa and reported as working:
 
 | What | Package |
 | --- | --- |
@@ -19,6 +19,8 @@
 | COPY MIDI TRACK and PASTE MIDI TRACK take the names along | `a2999a0d` |
 
 Read over USB: a two-minute trial of `ba4c5872` logged no crash, stall, freeze or skipped track; `745f4a0a` was saved to the card with the set.
+
+Every package here is a build of `0.1.0-experimental`; the code in this folder builds `740d3103`.
 
 Found on the unit and fixed: a click did nothing while a recorder held the base's card gate shut (`ba4c5872`); names went into every project opened afterwards (`b9a0ae01`, `6454b28b`).
 
