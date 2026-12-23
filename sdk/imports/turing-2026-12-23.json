@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "module": "analog-rytm-mkii/turing",
+  "version": "0.1.0-experimental",
+  "date": "2026-12-23",
+  "changes": [
+    "First release. TURING: a page behind LFO on each voice track with a 16-bit looping shift register moving one sound parameter (DST from the machine's SRC words and some SMPL, FLTR and AMP words), DEP, LCK (redraw / freeze at 64 / invert) and LEN 2-16; FUNC + trig keys flip cells and the trig LEDs show the loop while FUNC is held; YES bakes the loop into the pattern as stock p-locks on every step (TUN snapped to the pattern's PAD SCALE), NO right after restores the locks, the lock trigs' flags and DST. ev_key, ev_enc, ev_tick, ev_draw, ev_project and ev_render_in subscribers, a core_view_pages page (id 19); no stock site. Live modulation waits for a base hook."
+  ],
+  "runtimeSourceSha256": "9ef35804d462a830a27720c0ed395a32105678d7a839301ab96a484bcc8e4c0f",
+  "packages": [
+    {
+      "os": "1.74",
+      "path": "sdk/imports/packages/turing/turing-0.1.0-experimental-os1.74.elemod",
+      "sha256": "d691a9c51b79b9264596624db598c92ab3ffe72872f8420195fe1abf3cfc8c62"
+    }
+  ],
+  "stockPolicy": "No firmware or stock-derived code/tables are present. Addresses, lengths and SHA-256 guards are metadata; exported instructions and sections are authored module code. Local materialized recipes and firmware are never committed.",
+  "evidence": "sdk/analog-rytm-mkii/modules/turing/TESTING.md",
+  "requires": []
+}

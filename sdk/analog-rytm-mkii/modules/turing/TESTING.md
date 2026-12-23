@@ -29,6 +29,10 @@ base DV01, test builds RAM-booted over USB.
 
 `evidence.sourceSha256` is the SHA-256 of the JSON object mapping `build.json` and every file in `src/` (sorted) to its SHA-256. TU09 was built before a comment-only edit of `src/main.c`; relinking the edited source gives the same image (2a29bb27…).
 
+## Package, 23 December 2026
+
+Compiled in the pinned toolchain (`build-elemod-isolated.sh`, image `sha256:a3cec3b0…`) from commit 96f9207c8: `sdk/imports/packages/turing/turing-0.1.0-experimental-os1.74.elemod`, SHA-256 d691a9c5… (source tree 9ef35804…). Linked with `link-image.mjs --elemod` on the development base it gives TU09's image byte for byte (2a29bb27…), the build every unit result above from TU09 is about.
+
 ## Memory and load, 23 December 2026
 
 - Memory: linked on the development base, the shared mod area's `ramSpare` drops from 3,688,044 to 3,678,596 bytes with TURING (9,448 bytes); fast SRAM unchanged (0).
