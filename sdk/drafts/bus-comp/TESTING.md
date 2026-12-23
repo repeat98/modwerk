@@ -41,6 +41,15 @@ Unit: the author's Octatrack MKII, OS 1.40C. Every run was a RAM trial, rolled b
 
 The first twin boot did not come back on USB (the unit played on, the computer did not see it); a power cycle and a second boot worked.
 
+## In the emulator
+
+23 December 2026, package `358acaa5` (the inspection's fixes, declaring 250 cycles), `ot_emu` with development base `e8c97b33` (0.8.10 with the FX list fix), OS 1.40C, MKII panel. Emulator results, not hardware evidence.
+
+- *Beside eight modules* (Songbook, Arr Rows, Smart Reload, Mute Modes, Play Modes, Kits, Defrost, Push Pull), no sound: all nine install. BUS COMP picked on T8 FX1 and T1 FX2 at once; on T8 all nine knobs took their values (ATK 100 ms, the seventh position). Part SAVE, three knobs turned, RELOAD: every value back on both tracks. SYNC TO CARD and a power cycle: the modules and every value back; without SYNC TO CARD the project comes back as the card had it.
+- *Sound,* alone on T1 FX1, a kick, 2 s compared with no effect: MIX 0 is the same to the sample; THRS 0 differs by at most one 16-bit step (−90 dBFS); THRS −35 at RAT 4: RMS −7.6 dB, the first peak passes (ATK 10 ms); SAT 127: RMS −0.01 dB, below 150 Hz 0.00 dB; LCMP ON at SCHP 150: RMS −1.1 dB, peak +0.7 dB. Left and right equal in every take.
+- The gain-reduction bar has its lane (solid outline, reading 0.0) in a capture between two kicks; a moving bar was not captured.
+- Not tested here: an unequal left and right on the instrument, scenes, LFOs, removal of this package.
+
 ## Stock flows
 
 Not tested: no side-by-side comparison of stock flows with and without the module has been run. Project save and reload, parameter locks and LFOs on BUS COMP's knobs: not tested.
