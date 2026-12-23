@@ -33,7 +33,7 @@ An independent reader checked each version against the stock code, read-only.
 
 - **Texts**: every patched word, the calling conventions, the arithmetic for all values and tempos, the memory read: no
   crash and no wrong number. Known and left: on the FILTER page the small link mark between BASE and WDTH touches the
-  highlight of a locked value that fills its box.
+  highlight of a locked value.
 - **Envelope times**: a round for each version, as the code got lighter; the last, on the listed code, found nothing to fix.
   Fixed after the earlier ones: a jump the code wrote into itself went stale on a base that runs modules cached; a track with
   a very long REL lost its short stages after the first three frames of a note, now after 256; values under half a knob
@@ -42,8 +42,8 @@ An independent reader checked each version against the stock code, read-only.
 ## Host gate
 
 `python3 -B verify.py`: every value of every knob against these laws, tempos 30-300 BPM, SYNC on
-and off, tracks and Parts, WDTH for every BASE, the ends, the dial's shared record and the wider
-highlight; the envelope tables against `curve.py` through the DSP's own law, within 0.15 %. All pass.
+and off, tracks and Parts, WDTH for every BASE, the ends, the dial's shared record and the locked
+value's box; the envelope tables against `curve.py` through the DSP's own law, within 0.15 %. All pass.
 
 ## Emulator (stock image with the module's code and pointers in RAM)
 

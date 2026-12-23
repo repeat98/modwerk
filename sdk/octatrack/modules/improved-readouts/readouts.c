@@ -55,7 +55,6 @@ void ir_stock_invert(void *screen, int x0, int y0, int x1, int y1, int mode);
 #endif
 
 static int last_base; /* the FILTER BASE last drawn */
-static int wide;      /* the text last written fills the dial's 17 pixels: 1.58k, 1.375 */
 
 static void text(char *p, const char *s) { while ((*p++ = *s++)) {} }
 
@@ -65,7 +64,6 @@ static void show(char *p, uint32_t n, unsigned decimals, const char *unit)
     uint32_t d = 1;
     unsigned digits = 1;
     while (n / d > 9 || digits <= decimals) { d *= 10; ++digits; }
-    wide = digits + (decimals != 0) + (*unit != 0) > 4;
     for (; digits; d /= 10) {
         *p++ = (char)('0' + n / d % 10);
         if (--digits == decimals && decimals) *p++ = '.';
@@ -135,7 +133,7 @@ void ir_amp_rel(char *p, int v)
 void ir_amp_hold(char *p, int v)
 {
     if (v >= 127) text(p, "INF");
-    else if (amp_sync()) { ir_stock_hold(p, v); wide = p[1] && p[2] && p[3] && p[4]; }
+    else if (amp_sync()) ir_stock_hold(p, v);
     else show_time(p, (R32(HOLD_TIMES + 4u * (uint32_t)knob(v)) + 635u) / 1270u); /* / 2880 / 0.441 */
 }
 
@@ -168,15 +166,15 @@ void ir_dj_high(char *p, int v) { show_hz(p, 50000u, (7u << 16) + ((uint32_t)kno
 
 /* The stock dial for the knobs above. The FILTER's BASE (knob 0) and WDTH (knob 1) are
  * drawn on whichever of their two records has risen further, so turning one shows both
- * ends of the band; the dial uses its knob number for that record only. A locked value's
- * box is 17 pixels, x + 1 .. x + 17: a text that fills it gets a column more each side. */
+ * ends of the band; the dial uses its knob number for that record only. Stock's box
+ * around a locked value is 17 pixels, x + 1 .. x + 17, which 1.58k fills to the edge. These
+ * knobs always get a column more each side, so the box has one size whatever the text. */
 void ir_dial(int x, int y, int k, int v, int flags, void *format, void *screen)
 {
     if (format == (void *)ir_flt_base || format == (void *)ir_flt_wdth)
         k = (int)R32(KNOB_POP + 20u) > (int)R32(KNOB_POP);
-    wide = 0;
     ir_stock_dial(x, y, k, v, flags, format, screen);
-    if (wide && (flags & 3) == 1) { /* locked, full-size dial */
+    if (v >= 0 && (flags & 3) == 1) { /* locked, full-size dial; stock draws no box without a value */
         ir_stock_invert(screen, x, y + 1, x, y + 18, -1);
         ir_stock_invert(screen, x + 18, y + 1, x + 18, y + 18, -1);
     }

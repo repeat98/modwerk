@@ -84,7 +84,7 @@ a softer one, 5 to 15 ms. A FILTER with DPTH up and a DEC of 20 to 60 ms makes a
   AMP SETUP, stock's own switch.
 - **The knobs above read in ms, s, Hz and kHz.** Stock showed the raw value, and HOLD in steps.
 - **Turning BASE raises WDTH's dial and text too**, and the other way round. Stock raises only the turned knob.
-- **A locked value's highlight is one pixel wider** on each side when its text fills it.
+- **A locked value's highlight is one pixel wider** on each side than stock's, for these knobs, so that `1.58k` fits. It keeps that size for every value.
 
 ## Compatibility and limitations
 

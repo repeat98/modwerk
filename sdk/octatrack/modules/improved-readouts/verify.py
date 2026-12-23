@@ -12,7 +12,7 @@ against the DSP's law.
 - AMP reads SYNC, tempo and the hold table of the current track and Part; HOLD with SYNC on is stock's
 - WDTH follows the BASE drawn before it; values outside 0..127 are clamped
 - BASE's and WDTH's dial take the knob record that has risen further; any other knob keeps its own
-- a locked value whose text fills the box gets a column more each side, and no other draw does
+- a locked value's box gets a column more each side whatever its text, and no other draw does
 - curve.h and readouts_core.s are what their sources generate (when m68k-elf-gcc is on PATH)
 """
 import ctypes
@@ -224,15 +224,13 @@ with tempfile.TemporaryDirectory() as tmp:
     check("the dial's other arguments pass through", draw('ir_flt_wdth', 1, a=6)[0] == [60, 36, 0, 77, 9, 0, 0x5678])
     sides = [[60, 37, 60, 54, 0x5677], [78, 37, 78, 54, 0x5677]]
     got = [draw('ir_eq_freq', 0, v, 1) for v in (100, 127, 64, 0)]
-    check('a locked text of five characters widens its box', [(g[1], g[2], g[3]) for g in got]
-          == [('3.51k', sides, 2), ('20.6k', sides, 2), ('332', [], 0), ('5.0', [], 0)], str(got))
+    check('a locked value has one box size for every text', [(g[1], g[2], g[3]) for g in got]
+          == [('3.51k', sides, 2), ('20.6k', sides, 2), ('332', sides, 2), ('5.0', sides, 2)], str(got))
     sync(2, 0, 1)
     got = [draw('ir_amp_hold', 1, v, 1)[3] for v in (14, 20, 127)]
-    check("stock's HOLD steps too", got == [0, 2, 0], str(got))
+    check("stock's HOLD steps too", got == [2, 2, 2], str(got))
     check('no other draw widens it: not locked, small dial, no value', [draw('ir_eq_freq', 0, v, f)[3] for v, f in
           ((100, 0), (100, 8), (100, 3), (100, 11), (-1, 1))] == [0] * 5)
-    draw('ir_eq_freq', 0, 100, 1)
-    check('a wide text does not widen the next', draw('ir_flt_wdth', 1, 127, 1)[1:] == ('OPEN', [], 0))
 
 if shutil.which('m68k-elf-gcc'):
     done = subprocess.run([sys.executable, '-B', str(HERE / 'generate.py'), '--check'], capture_output=True, text=True)
