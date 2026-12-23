@@ -12,6 +12,8 @@
 - STOP during a Part hold keeps FB 60 and the own FB still comes back
 - once another effect takes FX2 the hold ends and nothing more is written, so that effect keeps the values stock gave
   it; a Part change with another effect already running writes nothing
+- a Part loaded without a trig (chosen by hand, or with a pattern while stopped) fades with its own FB kept for later
+- a trig that comes in the middle of a tick is never overwritten
 - a lock or knob that takes FB ends the hold on that track and keeps its value
 - a state of garbage (card builds do not zero .bss) behaves as a fresh one, and takes no action on its first tick
 - defrost_core.s is what defrost.c generates (when m68k-elf-gcc is on PATH)
@@ -27,9 +29,9 @@ HERE = pathlib.Path(__file__).resolve().parent
 RECORDS, PONG, LANES, OUTS = 0x110, 0x200, 0x810, 0xa50
 TRANSPORT, BANK, PART, TEMPO = 0x65b8, 0x1828, 0x1829, 0x181c  # what the sequencer plays
 T_BANK, T_PART = 0x182a, 0x1832     # what each track has loaded
-FX2, VOL, LOCK = 56, 28, 52
+FX2, VOL, LOCK, VOICE = 56, 28, 52, 61
 L_LOCK = 0x3c
-STATE = 92                        # bytes of struct defrost_state: 12 + 8 tracks of 10
+STATE = 108                       # bytes of struct defrost_state: 12 + 8 tracks of 12
 failed = []
 
 
@@ -105,9 +107,22 @@ with tempfile.TemporaryDirectory() as tmp:
         """STOP: stock marks the tracks too."""
         play(False)
         change()
+        for t in range(8):
+            for c in (0, 1):
+                ram[rec(t, c) + VOICE] &= ~0x40
+
+    def by_hand(part, vals=None):
+        """A Part chosen by hand, or with a pattern while stopped: stock loads it into all eight tracks, no trig."""
+        ram[PART] = part
+        for t in range(8):
+            ram[T_BANK + t], ram[T_PART + t] = ram[BANK], part
+        if vals:
+            setvals(0, vals)
 
     def load(t, vals=None):
-        """The track's first trig in the new Part: stock stamps the track and writes that Part's values."""
+        """A trig: stock starts the voice, stamps the track and, the first time, writes the Part's values."""
+        for c in (0, 1):
+            ram[rec(t, c) + VOICE] = 0x40 | (ram[rec(t, c) + VOICE] + 2) & 15
         ram[T_BANK + t], ram[T_PART + t] = ram[BANK], ram[PART]
         if vals:
             setvals(t, vals)
@@ -331,6 +346,90 @@ with tempfile.TemporaryDirectory() as tmp:
         load(0, NEW)
         tick(60)
         check(f'PLAY, a trig {late} ticks later: its values stay', vals(0) == {NEW}, str(vals(0)))
+
+    NEW127 = (24, 127, 90, 10, 50, 20)
+    # A Part chosen by hand while playing.
+    fresh()
+    by_hand(2, NEW127)
+    tick(60)
+    check('a Part chosen by hand: fades', vals(0) == {(24, 60, 90, 10, 50, 20)}, str(vals(0)))
+    load(0)
+    tick()
+    check('until the first trig: the new Part\'s FB', vals(0) == {NEW127}, str(vals(0)))
+    tick(600)
+    check('and nothing more after it', vals(0) == {NEW127}, str(vals(0)))
+    fresh()
+    by_hand(2, NEW127)
+    tick(241)
+    check('without a trig: the new Part\'s FB once the tail is gone', vals(0) == {NEW127} or ram[lane(0) + 25] == 60, str(vals(0)))
+    tick(60)
+    check('and it stays', vals(0) == {NEW127}, str(vals(0)))
+    fresh()
+    by_hand(2, NEW)
+    tick(60)
+    check('a Part chosen by hand whose echo dies by itself: untouched', vals(0) == {NEW}, str(vals(0)))
+    # Eight trigs on the first step are trigs.
+    fresh()
+    ram[PART] = 2
+    for t in range(8):
+        load(t)
+    setvals(0, NEW127)
+    tick(60)
+    check('all eight tracks trig on the first step: no fade', vals(0) == {NEW127}, str(vals(0)))
+    # A pattern on another Part chosen while the STOP tail rings.
+    for gap in (0, 5, 60):
+        fresh()
+        stop()
+        tick(gap)
+        by_hand(2, NEW127)
+        tick(60)
+        check(f'another Part chosen {gap} ticks after STOP: the tail goes on dying', vals(0) == {(24, 60, 90, 10, 50, 20)}, str(vals(0)))
+        play(True)
+        tick(30)
+        check(f'PLAY without a trig: still ({gap})', vals(0) == {(24, 60, 90, 10, 50, 20)}, str(vals(0)))
+        load(0)
+        tick()
+        check(f'its first trig: the new Part\'s FB ({gap})', vals(0) == {NEW127}, str(vals(0)))
+    fresh()
+    stop()
+    tick(60)
+    by_hand(2, NEW127)
+    tick(60)
+    play(True)
+    load(0)
+    tick()
+    check('a trig in the tick of PLAY: the new Part\'s FB at once', vals(0) == {NEW127}, str(vals(0)))
+    fresh()
+    stop()
+    tick(1300)
+    by_hand(2, NEW127)
+    tick(5)
+    play(True)
+    load(0)
+    tick(60)
+    check('another pattern, then PLAY with a note: it keeps its frozen echo', vals(0) == {NEW127}, str(vals(0)))
+
+    # The frame interrupt loads a Part (or writes FB) between the tick's look and its write.
+    IRQ = ctypes.CFUNCTYPE(None)
+    hook = ctypes.c_void_p.in_dll(lib, 'irq')
+    for at in range(2, 24):
+        fresh()
+        change(2)
+        tick(at)
+        fired = []
+
+        def once():
+            if not fired:
+                fired.append(1)
+                load(0, NEW)
+        cb = IRQ(once)
+        hook.value = ctypes.cast(cb, ctypes.c_void_p).value
+        tick()
+        hook.value = None
+        if not fired:
+            continue
+        tick(300)
+        check(f'a trig inside tick {at} of the ramp: its FB stays', vals(0) == {NEW}, str(vals(0)))
 
     LOFI = (0, 0, 0, 55, 0, 101)                    # LOFI's page 1 as read on the MKI: slot B 0, the FB Defrost writes
 

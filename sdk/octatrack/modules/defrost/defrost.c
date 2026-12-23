@@ -14,10 +14,10 @@
  *   trig in the new pattern, or muted in the arrangement, would ring on at full
  *   level. At the new pattern's first step stock marks every track as holding no
  *   Part, and a track keeps the old Part's values until its first trig loads the
- *   new one. So only a track whose trig has not loaded it fades, and the fade
- *   ends when it does: stock has then written that Part's FB and Defrost writes
- *   nothing. Without a trig the own FB comes back once the tail is gone, tail()
- *   ticks later.
+ *   new one. A Part chosen by hand, or with a pattern while stopped, is loaded
+ *   into all eight at once, without a trig: the echo rings on with the new
+ *   Part's FB, so that FB is the one held. The hold ends at the track's first
+ *   trig, or once the tail is gone, tail() ticks later.
  *   When another effect takes FX2 (from base 0.8.5 at the Part change itself,
  *   before that at the track's next trig) it lets go and writes nothing, so
  *   that effect plays as saved.
@@ -39,7 +39,10 @@
  * playing; 0x80001828/0x80001829 hold the bank and Part the sequencer plays (the
  * ones the screens use, 0x80000002/3, change a step earlier), 0x8000182a + t and
  * 0x80001832 + t those track t has loaded (255: none, set at STOP and at a Part
- * change), and 0x8000181c the tempo as BPM x 24 (emulator, 23 December 2026).
+ * change), and 0x8000181c the tempo as BPM x 24. Byte +61 of the record tells a
+ * trig: bit 6 is set while a voice started since STOP, bits 0-3 are the trig's
+ * place in the bar (two steps each, over 32); a Part loaded without a trig leaves
+ * it alone (emulator, 23 December 2026).
  *
  * Each tick reads the transport, the Part and the eight FX2 ids; it writes
  * only when a hold starts or ends.
@@ -63,6 +66,9 @@
 #define DELAY_ID 8u
 #define R_FX2 56u                /* record halfword: the running FX2 id */
 #define R_LOCK 52u               /* record byte: FX2 SETUP slot 10 */
+#define R_VOICE 61u              /* record byte: bit 6 a voice, bits 0-3 where its trig was */
+#define VOICE_ON 0x40u
+#define VOICE 0x4fu
 #define LANES 0x80000810u
 #define OUTS 0x80000a50u
 #define RECORDS 0x80000110u
@@ -105,11 +111,13 @@ struct defrost_api { volatile uint32_t value; };   /* modwerk_runtime_api */
 
 struct defrost_track {
     uint16_t left;             /* ticks until its own FB comes back; 0: not held */
-    uint8_t own;               /* its own FB */
+    uint8_t own;               /* its own FB, the new Part's once that is loaded */
     uint8_t put;               /* the FB written: another one means a lock or knob took it */
     uint8_t goal;              /* the FB the ramp is heading for */
     uint16_t from;             /* the bank and Part whose echo it is */
     uint16_t has;              /* the bank and Part the track had loaded, as last seen */
+    uint8_t voice;             /* the VOICE bits, as last seen */
+    uint8_t spare;
 };
 
 struct defrost_state {
@@ -172,12 +180,18 @@ static unsigned tail(unsigned t, unsigned least)
     return n < least ? least : n > TAIL_MAX ? TAIL_MAX : n;
 }
 
+/* The FB stock has in the lane now is the track's own. */
+static void own_fb(struct defrost_track *d, unsigned t)
+{
+    d->own = d->put = lane(t)[FB];
+    d->goal = d->own > LOW_STOP ? LOW_STOP : d->own;
+}
+
 /* FB down to LOW_STOP for at least so many ticks; a longer hold stays. */
 static void hold(struct defrost_track *d, unsigned t, unsigned ticks, uint16_t from)
 {
     if (!d->left) {
-        d->own = d->put = lane(t)[FB];
-        d->goal = d->own > LOW_STOP ? LOW_STOP : d->own;
+        own_fb(d, t);
         d->from = from;
     }
     if (d->left < ticks) d->left = (uint16_t)ticks;
@@ -218,22 +232,35 @@ void defrost_tick(struct defrost_api *api)
     s->playing = playing;
     s->where = where;
 
+    /* All eight tracks on a new Part at once: loaded by hand, not by trigs (or by eight of them, which VOICE tells). */
+    int all = part && !start;
+    for (unsigned t = 0; t < TRACKS; ++t) all = all && loaded(t) == where;
+
     int any = 0;
     for (unsigned t = 0; t < TRACKS; ++t) {
         struct defrost_track *d = &s->t[t];
         uint16_t has = loaded(t);
+        uint8_t voice = record(0, t)[R_VOICE] & VOICE;
         int loads = has != d->has && has != NO_PART;
+        /* One of the old Part's, a moment before the change, leaves the track without a Part. */
+        int trig = playing && has == where && (((voice & VOICE_ON) && voice != d->voice) || (loads && !all));
         d->has = has;
+        d->voice = voice;
         /* Another effect took FX2: stock wrote that effect's own values, slot B is its now. Let go, write nothing (its
          * own FB here would be the DELAY's: heard and read on the MKI, 2 December 2026). */
         if (!delay_runs(t)) d->left = 0;
         if (d->left) {
-            /* A lock, a knob or the Part a trig just loaded wrote FB: that value stays, even one equal to ours. */
-            if (loads || lane(t)[FB] != d->put) d->left = 0;
-            /* Its own FB back at PLAY, unless another Part plays now, or at the end of the hold. */
-            else if ((start && where == d->from) || --d->left == 0) release(d, t);
+            /* A Part just loaded: stock wrote its FB. */
+            if (loads) {
+                own_fb(d, t);
+                if (trig) d->left = 0;
+            }
+            /* A lock or a knob took FB: that value stays. */
+            else if (lane(t)[FB] != d->put) d->left = 0;
+            /* Its own FB back at a trig, at PLAY unless another Part plays now, or at the end of the hold. */
+            else if (trig || (start && where == d->from) || --d->left == 0) release(d, t);
         }
-        if ((stop || (part && has != where)) && (d->left || frozen_echo(t))) {
+        if ((stop || (part && !trig)) && (d->left || frozen_echo(t))) {
             hold(d, t, tail(t, stop ? STOP_HOLD : TAIL_MIN), was);
             any = 1;
         }
