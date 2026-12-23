@@ -43,16 +43,21 @@ class DspSites(unittest.TestCase):
     def test_only_packaged_preprocessors_can_omit_the_site_exit(self):
         self.assertIn('#define MW_DSP_RETURN_ONLY 0u', dsp_sites.header(self.reg))
         reg = copy.deepcopy(self.reg)
-        reg['features'].append(dict(bit=16, name='preprocessor', cores=['A', 'B'], implies=[],
+        # The next free bit, so the case holds whichever features the ledger has; its region in words no region claims.
+        bit = 2 * max(f['bit'] for f in reg['features'])
+        packaged = sum(f['bit'] for f in reg['features'] if f.get('packaged')) | bit
+        taken = [(int(r['start'], 16), int(r['start'], 16) + int(r['words'], 16)) for r in reg['regions'] if r['space'] == 'x']
+        start = next(s for s in range(0x3000, 0x3840 - 0x30 + 1, 0x10) if all(s + 0x30 <= a or s >= b for a, b in taken))
+        reg['features'].append(dict(bit=bit, name='preprocessor', cores=['A', 'B'], implies=[],
                                     packaged=True, returnOnly=True))
-        reg['sites'][5]['features'].append(16)
-        reg['regions'].append(dict(feature=16, space='x', cores=['A', 'B'], start='0x3700', words='0x140', about='test'))
+        reg['sites'][5]['features'].append(bit)
+        reg['regions'].append(dict(feature=bit, space='x', cores=['A', 'B'], start=hex(start), words='0x30', about='test'))
         with tempfile.TemporaryDirectory() as d:
             path = pathlib.Path(d) / 'dsp-sites.json'
             path.write_text(json.dumps(reg))
             header = dsp_sites.header(dsp_sites.load(path))
-            self.assertIn('#define MW_DSP_PACKAGED 20u', header)
-            self.assertIn('#define MW_DSP_RETURN_ONLY 16u', header)
+            self.assertIn('#define MW_DSP_PACKAGED %du' % packaged, header)
+            self.assertIn('#define MW_DSP_RETURN_ONLY %du' % bit, header)
 
     def test_a_region_over_the_dispatch_tables_is_refused(self):
         home, words = dsp_sites.dispatch_tables()
