@@ -16,7 +16,7 @@
     "label": "BUS COMP",
     "family": "Dynamics",
     "summary": "Bus compressor for the master or any track: threshold, ratio, attack, release, a detector high-pass so the bass passes, parallel mix.",
-    "overview": "A stereo-linked feed-forward compressor. Its detector listens through its own high-pass (SCHP), so the kick and bass do not pump the whole mix. Threshold in dB, four ratios, six attack times, four release times and AUTO, make-up gain, soft saturation and a parallel MIX; MIX 0 is an exact passthrough.",
+    "overview": "A stereo-linked feed-forward compressor. Its detector listens through its own high-pass (SCHP), so the kick and bass do not pump the whole mix. Threshold in dB, four ratios, seven attack times, six release notes at the project tempo and AUTO, make-up gain, soft saturation, a bass compressor (LCMP) and a parallel MIX; MIX 0 is an exact passthrough.",
     "highlights": [
       "Detector high-pass: the bass passes uncompressed",
       "Threshold and make-up in dB; release in notes at the tempo, or AUTO",
@@ -110,15 +110,16 @@
     {
       "name": "ATK",
       "default": 4,
-      "count": 6,
-      "doc": "Attack in milliseconds: 0.1, 0.3, 1, 3, 10 or 30",
+      "count": 7,
+      "doc": "Attack in milliseconds: 0.1, 0.3, 1, 3, 10, 30 or 100",
       "labels": [
         "0.1",
         "0.3",
         "1",
         "3",
         "10",
-        "30"
+        "30",
+        "100"
       ]
     },
     {
@@ -192,7 +193,7 @@
     "conflicts": [],
     "uiClaims": [],
     "limitations": [
-      "The gain-reduction bar needs a base with the DSP stream (base 0.8.6 and later). A slot a Part load brings back gets no stream lane: its outline is dotted until BUS COMP is picked again in that slot. The sound is never affected."
+      "The gain-reduction bar needs a base with the DSP stream (base 0.8.6 and later). Each BUS COMP takes one of the instrument's eight stream lanes; with all taken, the base shows STREAM FULL and refuses the pick. A slot a Part load brings back gets no lane: it plays, but its outline is dotted until BUS COMP is picked again in that slot."
     ],
     "effectId": 10
   },

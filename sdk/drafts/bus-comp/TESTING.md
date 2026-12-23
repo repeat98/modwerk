@@ -47,22 +47,32 @@ Not tested: no side-by-side comparison of stock flows with and without the modul
 
 ## Sound quality
 
-Offline, on the DSP host (`verify.py`, all gates pass on `d47ab996f`): the compression curve for every ratio, attack and release; SCHP OFF passes the detector exactly; MIX 0 is the dry track exactly; silence stays silent; SAT 127 gives 2 to 8 % distortion at −12 dBFS; a 15 + 1 frame block split compresses the same as 16 (0.001 dB); LCMP OFF and SCHP OFF are exact, a steady bass keeps its level within 1.5 dB, a decaying riff's notes come closer by at least 1 dB without losing body or level, 2 kHz passes within 0.2 dB, and a steady 40 Hz tone stays under 0.4 % distortion.
+**Code inspection, 23 December 2026.** A fresh review of the draft found three faults in the sound, all measured offline and fixed; nothing of this has been on the unit yet, and the unit runs above are of earlier builds:
 
-`npm run fx:audit` (14 December 2026): its signals rendered through the draft's engine in `dsp_host` at the dearest settings (THRS −40, RAT 10, ATK 0.1, REL AUTO, MKUP +15, SCHP 500, MIX 64, SAT 127, LCMP ON). No check failed:
+| Fault | Before | After |
+|---|---|---|
+| SAT's make-up was taken from the left channel only (SAT 127, one side 20 dB quieter) | right +3.9 dB, or −3.5 dB mirrored | each side within 0.3 dB |
+| LCMP held its running level for good on a bass 12 dB or more under it | a riff at −30 dBFS untouched; after a 20 dB drop the bass stayed +2.2 dB | evened out in both cases, down to −36 dBFS and after a 30 dB drop |
+| LCMP clipped a hot bass before the gain (50 Hz at −1 / −0.5 dBFS, MKUP −5) | 1.8 / 4.3 % distortion | 0.3 % |
+
+Elsewhere the engine is the same to the bit as the one before it: 40 renders each with random knobs and splits for SAT 0 with LCMP OFF, any SAT with the same left and right, and MIX 0, and an LCMP riff within reach of its level. At MKUP 0 LCMP's make-up can still lift a bass above −1 dBFS to full scale, as any gain does.
+
+Offline, on the DSP host (`verify.py`, 69 gates, all pass, 23 December 2026, with the schema of #3109): the compression curve for every ratio, attack and release; SCHP OFF passes the detector exactly; MIX 0 is the dry track exactly; silence stays silent; SAT 127 gives 2 to 8 % distortion at −12 dBFS; a 15 + 1 frame block split compresses the same as 16 (0.001 dB); LCMP OFF and SCHP OFF are exact, a steady bass keeps its level within 1.5 dB, a decaying riff's notes come closer by at least 1 dB without losing body or level, 2 kHz passes within 0.2 dB, and a steady 40 Hz tone stays under 0.4 % distortion.
+
+`npm run fx:audit` (23 December 2026): its signals rendered through the draft's engine in `dsp_host` at the dearest settings (THRS −40, RAT 10, ATK 0.1, REL AUTO, MKUP +15, SCHP 500, MIX 64, SAT 127, LCMP ON). One check failed, by 0.3 dB: aliasing of a 9102 Hz tone at −12 dBFS is −59.7 dBc against the audit's −60 dBc. The engine before the inspection's fixes gives the same renders to the byte; it comes from SAT's level make-up of 15 December:
 
 | Signal | Out dBFS | Harmonics dBc | Aliasing dBc | Residual dBc | DC dBFS | Rails |
 |---|---:|---:|---:|---:|---:|---:|
-| 1100 Hz −12 | −15.7 | −59.2 | −81.2 | −77.1 | −127.4 | 0 |
-| 1100 Hz −1 | −6.2 | −65.3 | −89.5 | −85.5 | −129.7 | 0 |
-| 2701 Hz −12 | −15.7 | −60.1 | −77.7 | −85.9 | −135.2 | 0 |
-| 2701 Hz −1 | −6.3 | −66.0 | −86.2 | −94.4 | −134.5 | 0 |
-| 5301 Hz −12 | −15.7 | −60.2 | −88.2 | −81.0 | −135.1 | 0 |
-| 5301 Hz −1 | −6.3 | −66.3 | −96.8 | −89.5 | −135.5 | 0 |
-| 9102 Hz −12 | −15.7 | < −140 | −60.2 | −81.2 | −135.1 | 0 |
-| 9102 Hz −1 | −6.3 | < −140 | −66.3 | −89.7 | −135.5 | 0 |
+| 1100 Hz −12 | −15.6 | −59.0 | −81.0 | −77.0 | −126.6 | 0 |
+| 1100 Hz −1 | −6.2 | −65.0 | −89.2 | −85.2 | −128.5 | 0 |
+| 2701 Hz −12 | −15.7 | −59.7 | −77.5 | −85.7 | −133.7 | 0 |
+| 2701 Hz −1 | −6.2 | −65.5 | −86.0 | −94.2 | −133.0 | 0 |
+| 5301 Hz −12 | −15.7 | −59.7 | −88.0 | −80.8 | −133.7 | 0 |
+| 5301 Hz −1 | −6.2 | −65.8 | −96.5 | −89.3 | −133.9 | 0 |
+| 9102 Hz −12 | −15.7 | −132.7 | −59.7 | −81.0 | −133.7 | 0 |
+| 9102 Hz −1 | −6.2 | −139.7 | −65.8 | −89.4 | −133.9 | 0 |
 
-- DC: −60 dBFS in gives −49.6 dBFS after 1.5 s alone (limit −45) and −63.9 dBFS under a tone.
+- DC: −60 dBFS in gives −49.6 dBFS after 1.5 s alone (limit −45) and −63.7 dBFS under a tone.
 - After the input stops: 1 LSB of activity (peak −126.4 dBFS), a note, not a failure.
 - Aliasing is the saturator's at SAT 127; at SAT 0 there is no waveshaper in the path.
 
@@ -79,9 +89,9 @@ Offline (`evidence/performance.json`, `npm run perf:audit -- check` passes, stam
 
 | Check | Result |
 |---|---|
-| Cycles | per-sample loop 191 words (`cycle_count.py`); measured 211.31 a sample unsplit, 235.62 worst with a trig split (`dsp_host -meter`, defaults and dearest, 32 renders); 4 a core = 764 of 3120 |
-| Against stock | COMPRESSOR 67.44 (3.49x, justified in the record), SPRING REV 257.50, DJ EQ 293.38, the dearest: `benchmark_stock_dsp.py` on the author's OS 1.40C image |
-| Stress | eight instances, four a core, eight stems and trig splits, all twelve slots locked each sixteenth plus three LFOs, `-guard -guard-shared -dirty`, 2 s and a 2 s tail: exit 0, no stray write, no clobber, no hang; per-core peak 918.2 a sample |
+| Cycles | per-sample loop 174 words (`cycle_count.py`); measured 207.19 a sample unsplit, 244.38 worst with a trig split (`dsp_host -meter`, defaults and dearest, 32 renders); 4 a core = 978 of 3120 at worst |
+| Against stock | COMPRESSOR 67.44 (3.62x, justified in the record), SPRING REV 257.50, DJ EQ 293.38, the dearest: `benchmark_stock_dsp.py` on the author's OS 1.40C image |
+| Stress | eight instances, four a core, eight stems and trig splits, all twelve slots locked each sixteenth plus three LFOs, `-guard -guard-shared -dirty`, 2 s and a 2 s tail: exit 0, no stray write, no clobber, no hang; per-core peak 940.3 a sample |
 
 Written by `device:price --write --curve T1,T3,T6,T7` (package declaring 236 cycles, same twin, 14 December 2026, a second run): CPU price 0.1 % of a frame (`resources.cpuPrice`, `evidence/cpu-price.json`); at rest frame +0.1, CPU meter +0.2; in use DSP +3.7 / +7.6 (peaks +2.5 / +6.9); admitted alone on the empty (49.6 %) and the medium pattern (90.3 %), nothing dropped. Its curve readings (−2.1, +3, −2.8, −3 points over 90.5–96.5 % of a frame) are within the readings' noise; the fit it wrote (`evidence/frame-cost.json`: first 3, each 0, rest 2) is that noise, and the first run's fit was first 0.1, each 0.1.
 

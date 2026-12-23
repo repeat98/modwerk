@@ -16,9 +16,9 @@
 ;                                                        at 150 Hz: the low end passes clean
 ;   w    = lo + m (h + S (driven - h))                 SAT's make-up, on the band SAT drives
 ;   out  = dry + M * (w - dry)                          MIX 0 = the dry word exactly
-;   LCMP: lo = low-pass(x) at the SCHP frequency, per channel; x' = x + K lo before
-;   the gain (K = gL - 1, so the high band passes and the low band is at gL; K 0 is
-;   the input word exactly). el follows |lo of (L + R)/2| (5 ms / 250 ms).
+;   LCMP: lo = low-pass(x) at the SCHP frequency, per channel; x G becomes x G + (K lo) G,
+;   summed in the accumulator so a hot bass does not clip before the gain (K = gL - 1, so the
+;   high band passes and the low band is at gL; K 0 adds nothing). el follows |lo of (L + R)/2| (5 ms / 250 ms).
 ; Per block:
 ;   es  += (e - es) * (rising ? 0.25 s : 1.6 s)          AUTO's slow follower
 ;   KREL = for a note, tempo24 x its factor x 4; AUTO its own coefficient
@@ -26,10 +26,12 @@
 ;   L32  = log2(lev) / 32                                clb, normf, table
 ;   gr32 = max(0, L32 - thr32) * (1 - 1 / RAT)           kept at r7 $13 for a meter
 ;   G    = 2^(32 (mk32 - gr32 - 3/32))                   gain / 8, exp2 table, normf
-;   m    = 1 + u + u^2 + u^3 (~ 1 / (1 - u)), u = S d(Lh), Lh = the last block's peak |h| (left), the
+;   m    = 1 + u + u^2 + u^3 (~ 1 / (1 - u)), u = S d(Lh), Lh = the last block's peak |h|, the
 ;          level into the saturator, d = 1 - its RMS out / in at that peak (T[SC_BASE], 3 dB steps,
-;          interpolated); kept / 2 at $30 and eased towards over 50 ms, so the level stays
-;   LCMP: av follows log2(el)/32 (2 s, held while el is 12 dB or more under it);
+;          interpolated); kept / 2 at $30 (L), $31 (R) and eased towards over 50 ms, so each
+;          channel keeps its level and the image stays put
+;   LCMP: av follows log2(el)/32 (2 s, held while el is 12 dB or more under it; after 2 s of that
+;   it falls 1 dB a second while el is over -60 dBFS, so a quieter part is found again);
 ;   gL = 2^(32 (m - gr)): gr 3:1 from av - 3 dB, at most 3 dB, m its running level; K = 0 when
 ;   LCMP is OFF or SCHP is OFF; K ramps, its last 16 LSB snapped.
 ;
@@ -49,8 +51,9 @@
 ;   $24 es  $25 gr32 (the gain reduction, >= 0, for a meter)  $26 REL index (6 = AUTO)  $27 slope
 ;   $28 scratch count  $29 thr32  $2a mk32 - 3/32  $2b av (starts at -18 dBFS)  $2c SCHP index  $2d Ll32
 ;   $2e av's coefficient this block  $2f m, the make-up (gr's running level)
-;   $30 SAT's make-up / 2 (starts at 1/2: unity)  $31 free
-;   $32 L lo, $33 R lo (SAT's 150 Hz split)  $34 L y, $35 R y (scratch)  $36 the block's peak |h| (L)
+;   $30 SAT's make-up / 2, L and $31 R (start at 1/2: unity)
+;   $32 L lo, $33 R lo (SAT's 150 Hz split)  $34 L y, $35 R y (scratch)  $36 the block's peak |h|, L and $37 R
+;   $38 blocks since el was last within 12 dB of av (stops at 2 s)
 ; The meter: gr32 ($25) >> 7 goes out every call through the stream (the slot record's word 2).
 ;
 ; Every mpy and mac is x0,y1 / x1,y0 / y1,y0 / x0,x0 (the signed encodings).
@@ -69,6 +72,7 @@ bc_zeroend:
         move    x0,x:(r7+$2b)
         move    #>$400000,x0            ; SAT's make-up starts at unity
         move    x0,x:(r7+$30)
+        move    x0,x:(r7+$31)
         rts
 
 proc:
@@ -321,12 +325,17 @@ proc:
         sub     x0,a
         asr     #$4,a,a
         move    a,x:(r7+$1b)
-; ---- SAT's make-up, per block: m / 2 = (1 + u + u^2 + u^3) / 2, u = S d(Ly) -----
+; ---- SAT's make-up, per block and channel: m / 2 = (1 + u + u^2 + u^3) / 2, u = S d(Lh) -----
+; r3 walks the peaks $36, $37; the make-ups $30, $31 are 6 under them
 ; Lh = log2(the last block's peak |h|) / 32, measured where SAT drives (whatever SCHP does to the
 ; detector); v = Lh + 8/32 in [0, 18/64): d = T[SC_BASE 140 + 64 v], interpolated
-        move    x:(r7+$36),b
+        move    #>$ffffff,m3
+        lua     (r7+$36),r3
+        move    #>$fffffa,n3
+        do      #2,>bc_scend
+        move    x:(r3),b
         move    #>$000000,x0
-        move    x0,x:(r7+$36)           ; a new block's peak
+        move    x0,x:(r3)               ; a new block's peak
         move    #>$000008,x0
         cmp     x0,b
         tlt     x0,b                    ; floored at 2^-20
@@ -394,13 +403,15 @@ proc:
         add     b,a
         asr     #$1,a,a
         add     #>$400000,a             ; target m / 2
-        move    x:(r7+$30),x0
+        move    x:(r3+n3),x0
         sub     x0,a
         move    a,x1
         move    #>$00ece9,y0            ; 50 ms at the block rate (manifest.py SC_EASE)
         move    x0,a
         mac     x1,y0,a
-        move    a,x:(r7+$30)
+        move    a,x:(r3+n3)
+        move    (r3)+
+bc_scend:
 ; ---- LCMP, per block ----------------------------------------------------------
 ; the low-pass at the SCHP frequency, T[LP_BASE 108 + 5 idx]
         move    x:(r7+$2c),a
@@ -485,6 +496,30 @@ proc:
         move    b,y0
         move    y1,a
         mac     x1,y0,a
+        move    a,x:(r7+$2b)
+; held (y0 = 0) for 2 s on end: av falls 1 dB a second while el is over -60 dBFS, so a part that is
+; much quieter is found again; shorter gaps, and silence, still hold it
+        move    x:(r7+$38),a
+        add     #>$000001,a
+        move    y0,b
+        tst     b
+        move    #>$000000,y1
+        tne     y1,a                    ; in reach: count again
+        move    #>$001588,x0            ; 2 s of blocks (manifest.py LC_WAIT)
+        cmp     x0,a
+        tgt     x0,a
+        move    a1,x:(r7+$38)
+        cmp     x0,a
+        move    #>$000010,x1            ; 1 dB a second (manifest.py LC_DROP)
+        move    x1,b
+        tlt     y1,b
+        move    x:(r7+$2d),a
+        move    #>$d82309,x0            ; -60 dBFS (manifest.py LC_FLOOR)
+        cmp     x0,a
+        tlt     y1,b
+        move    b,x0
+        move    x:(r7+$2b),a
+        sub     x0,a
         move    a,x:(r7+$2b)
 ; the low band's gain v (log2 / 32), d = Ll32 - av:
 ;   gr = clamp((d - T[138]) * 2/3, 0, T[139])     3:1 from 3 dB under av, at most 3 dB, at once
@@ -669,10 +704,10 @@ proc:
         move    a,x:(r2)+n2                     ; el
 ; ---- left (r0 at L) ------------------------------------------------------------
         move    x:(r5)+,y0                      ; K
-        mpy     y1,y0,a         x:(r0),x0       ; K lo; x0 = x
-        add     x0,a            x:(r5)+,y0      ; x' = x + K lo; y0 = G
-        move    a,y1
-        mpy     y1,y0,a
+        mpy     y1,y0,a         x:(r5)+,y0      ; K lo; y0 = G
+        move    x:(r0),x1       a,y1            ; x1 = x, y1 = K lo
+        mpy     x1,y0,a                         ; x G
+        mac     y1,y0,a                         ; + (K lo) G: no 24-bit stop before the gain
         move    x:(r7+$32),b                   ; SAT leaves the low end alone: lo = one-pole(y) at 150 Hz
         asl     #$3,a,a
         move    a,x:(r7+$34)                    ; y = clip(x G), kept for the end
@@ -719,10 +754,10 @@ proc:
 ; ---- right (r0 at R) ------------------------------------------------------------
         move    x:(r7+$10),y1                   ; lo R
         move    x:(r5)+,y0                      ; K
-        mpy     y1,y0,a         x:(r0),x0       ; K lo; x0 = x
-        add     x0,a            x:(r5)+,y0      ; x' = x + K lo; y0 = G
-        move    a,y1
-        mpy     y1,y0,a
+        mpy     y1,y0,a         x:(r5)+,y0      ; K lo; y0 = G
+        move    x:(r0),x1       a,y1            ; x1 = x, y1 = K lo
+        mpy     x1,y0,a                         ; x G
+        mac     y1,y0,a                         ; + (K lo) G: no 24-bit stop before the gain
         move    x:(r7+$33),b                   ; SAT leaves the low end alone: lo = one-pole(y) at 150 Hz
         asl     #$3,a,a
         move    a,x:(r7+$35)                    ; y = clip(x G), kept for the end
@@ -730,6 +765,12 @@ proc:
         move    a,x1                            ; h, in x1 to the end
         maci    #>$02b4de,x1,b                  ; lo += K (y - lo), 150 Hz (manifest.py SAT_SPLIT)
         move    b,x:(r7+$33)
+        move    x:(r7+$37),x0
+        tfr     x1,b
+        abs     b
+        cmp     x0,b
+        tlt     x0,b
+        move    b,x:(r7+$37)            ; the block's peak |h| (right)
         asl     #$2,a,a
         move    a,x0                            ; z = clip(4 h): +12 dB into the saturator
         mpy     x0,x0,b                         ; z^2
@@ -744,7 +785,7 @@ proc:
         asr     a
         move    a,y0                            ; (driven - h) / 2
         mpy     y1,y0,a
-        move    x:(r7+$30),y1                   ; m
+        move    x:(r7+$31),y1                   ; m
         asl     a
         add     x1,a                            ; hw = h + S (driven(h) - h)
         move    a,y0

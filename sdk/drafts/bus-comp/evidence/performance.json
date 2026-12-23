@@ -2,14 +2,14 @@
   "schema": 1,
   "module": "bus-comp",
   "version": "0.1.0-experimental",
-  "sourceSha256": "f02b804d50770ede6de1656393ab7d8a12aa2cda30c51e97b1815db5b6acb363",
+  "sourceSha256": "25e88c339d9d92f88fff656dfe8547380a2780e7a0b821978cab1bb0edabda4a",
   "kind": "dsp",
   "cycles": {
     "unit": "instructions/sample",
-    "static": 168,
-    "measured": 225.25,
+    "static": 174,
+    "measured": 244.38,
     "instancesPerCore": 4,
-    "method": "static: cycle_count.py _measure_loop() on the draft's engine.asm: the per-sample loop (do n7,>bc_end) 168 cycles, no inner loops, parallel moves throughout; the per-block work (detector, gain computer, LCMP's follower) runs once a block and adds about 27 a sample. measured: dsp_host -meter on the draft's own assembled image (verify.py's dsp_host_render), one instance, 65,536 frames of 0.7-RMS noise: 194.62 a sample with the defaults and with the dearest settings (THRS -40, RAT 10, ATK 0.1, REL AUTO, MKUP +15, SCHP 500, MIX 64, SAT 127, LCMP ON), 225.25 worst with a trig split (dearest, split 1). Every block runs the same path whatever the knobs. The loop rewrite of 20 December 2026 is bit-identical to the version before it (2,912 renders compared word for word, output and state) and cut 244 -> 195 a sample, 274 -> 225 worst. The release package declares 230 executed cycles."
+    "method": "static: cycle_count.py _measure_loop() on the draft's engine.asm: the per-sample loop (do n7,>bc_end) 174 cycles, no inner loops, parallel moves throughout; the per-block work (detector, gain computer, SAT's make-up once a channel, LCMP's follower) runs once a block and adds about 33 a sample. measured: dsp_host -meter on the draft's own assembled image (verify.py's dsp_host_render), one instance, 65,536 frames of 0.7-RMS noise, 32 renders: 207.19 a sample with the defaults and with the dearest settings (THRS -40, RAT 10, ATK 0.1, REL AUTO, MKUP +15, SCHP 500, MIX 64, SAT 127, LCMP ON), 244.38 worst with a trig split (dearest, split 1). Every block runs the same path whatever the knobs. 23 December 2026: a make-up for each channel and LCMP's slow level search added 12 a sample unsplit, 19 worst, over the loop of 20 December (195, 225). The release package declares 250 executed cycles."
   },
   "stock": {
     "comparator": "COMPRESSOR",
@@ -17,7 +17,7 @@
     "dearestWorst": 293.38,
     "baseline": "benchmark_stock_dsp.py on the author's own OS 1.40C image, 14 December 2026 (4,096 blocks, one instance a core at positions 0 and 4, audio at X:0, the null stub subtracted; fixed and moving knobs): COMPRESSOR 67.44, SPRING REV 257.50 (the cost target for new FX), LO-FI 275.44, DJ EQ 293.38, the dearest stock effect. The same image as the matched owner bench of 7 December (FET76's record). Only the figures and the image's SHA-256 are copied here; results.json stays private.",
     "stockSha256": "164f31224bf61181e3f50e7dec40df9afcae5b16dbf6e4c0d0cc5e986af0a84e",
-    "justification": "A bus compressor with a 2nd-order detector high-pass, a log-domain gain computer, a tempo-synced or program-dependent release, a soft saturator and LCMP, a separate low-band compressor with its own split filters and follower, all per sample. Stock COMPRESSOR is a much simpler design without them. At 195 instructions a sample unsplit (225 with a trig split) it stays under stock SPRING REV (257.50), the target for new effects, and DJ EQ (293.38); the stress run at four instances a core was clean, and on the unit it added no measurable frame or DSP load (TESTING.md, Performance)."
+    "justification": "A bus compressor with a 2nd-order detector high-pass, a log-domain gain computer, a tempo-synced or program-dependent release, a soft saturator and LCMP, a separate low-band compressor with its own split filters and follower, all per sample. Stock COMPRESSOR is a much simpler design without them. At 207 instructions a sample unsplit (244 with a trig split) it stays under stock SPRING REV (257.50), the target for new effects, and DJ EQ (293.38); the stress run at four instances a core was clean, and on the unit it added no measurable frame or DSP load (TESTING.md, Performance)."
   },
   "stress": {
     "instancesPerCore": 4,
@@ -29,6 +29,6 @@
     "dirty": true,
     "clobbers": 0,
     "hangs": 0,
-    "method": "dsp_host on the draft's own assembled image, both cores: eight instances, four a core, each track its own stem (decaying kicks, a full-level chord with the sides inverted, noise bursts and silence, a full-scale square) and trig split (0, 3, 8, 15, 1, 7, 12, 0); all twelve slots (the nine knobs and the three empty ones) locked to random values each sixteenth at 120 BPM plus three LFOs (sine on THRS, triangle on MIX, square on SAT); -guard 0x4000 -guard-shared -dirty 0x5a, 2 s and a 2 s tail (11,025 blocks): exit 0, 0 stray write regions, 0 clobbers, 0 hangs, per-core peaks 870.4 and 870.4 instructions a sample."
+    "method": "dsp_host on the draft's own assembled image, both cores: eight instances, four a core, each track its own stem (decaying kicks, a full-level chord with the sides inverted, noise bursts and silence, a full-scale square) and trig split (0, 3, 8, 15, 1, 7, 12, 0); all twelve slots (the nine knobs and the three empty ones) locked to random values each sixteenth at 120 BPM plus three LFOs (sine on THRS, triangle on MIX, square on SAT); -guard 0x4000 -guard-shared -dirty 0x5a, 2 s and a 2 s tail (11,025 blocks): exit 0, 0 stray write regions, 0 clobbers, 0 hangs, per-core peaks 940.3 and 940.3 instructions a sample."
   }
 }

@@ -22,7 +22,8 @@ running level, at most 3 dB, quick (5 ms), with a slow make-up (the reduction's 
 that gives the level back (1.5 x, since the loud notes carry the level), so loud notes come down,
 quiet ones up, and the bass keeps its loudness (a steady drone comes out about 1 dB up).
 The running level and the make-up hold while the bass is 12 dB or more under it (a break), so a
-drop meets the level of the part before it. OFF, or SCHP OFF, is the input word exactly.
+drop meets the level of the part before it; bass that stays there for 2 s, and over -60 dBFS, is a
+quieter part, and the level falls 1 dB a second to find it. OFF, or SCHP OFF, is the input word exactly.
 
 The ptable holds the attack, release and ratio constants, the five detector high-pass
 filters, and the log2 and exp2 interpolation tables. Everything below is generated here,
@@ -45,6 +46,9 @@ LC_RISE_S, LC_FALL_S = 2.0, 2.0           # the low band's running level, per bl
 LC_THRESH_DB = -3.0                      # 3:1 from this far under that level ...
 LC_CAP_DB = 3.0                          # ... at most this much; a slow make-up (gr's running level) gives it back
 LC_HOLD_BELOW_DB = 12.0                  # this far under its running level, the level holds (a break)
+LC_WAIT_S = 2.0                          # held this long on end, the level starts to fall ...
+LC_DROP_DB_S = 1.0                       # ... this fast ...
+LC_FLOOR_DBFS = -60.0                    # ... unless the bass is under this (silence holds it for good)
 LC_START_DBFS = -18.0                    # the running level at init (engine.asm, init)
 
 
@@ -143,7 +147,11 @@ SAT_SPLIT = q23(1.0 - math.exp(-2 * math.pi * SAT_SPLIT_HZ / FS))
 assert f"#>${SAT_SPLIT:06x}" in open(__file__.replace("manifest.py", "engine.asm")).read()
 assert f"#>${SC_EASE:06x}" in open(__file__.replace("manifest.py", "engine.asm")).read(), f"{SC_EASE:06x}"
 LC_START = q23(db32(LC_START_DBFS))
-assert f"#>${LC_START:06x}" in open(__file__.replace("manifest.py", "engine.asm")).read()
+LC_WAIT = round(LC_WAIT_S * FS / 16)
+LC_DROP = q23(db32(LC_DROP_DB_S) * 16 / FS)
+LC_FLOOR = q23(db32(LC_FLOOR_DBFS))
+for _c in (LC_START, LC_WAIT, LC_DROP, LC_FLOOR):
+    assert f"#>${_c:06x}" in open(__file__.replace("manifest.py", "engine.asm")).read(), f"{_c:06x}"
 
 THRS_LABELS = tuple(str(d) for d in range(-40, 1))
 MKUP_LABELS = tuple(f"{d:+d}" if d else "0" for d in range(-5, 16))

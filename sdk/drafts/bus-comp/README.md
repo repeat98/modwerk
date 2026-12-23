@@ -17,7 +17,7 @@ BUS COMP is a stereo-linked bus compressor for the master track or any track's F
 | 2 | RAT | 1.5, 2, 4, 10; default 4 | Ratio above the threshold (1.5:1 to 10:1) |
 | 2 | SCHP | OFF, 60, 150, 250, 500 Hz; default OFF | Detector high-pass: the bass below it does not push the compressor, but still passes through |
 | 2 | MIX | 0–127, default 127 | Parallel mix: 0 = the dry track exactly, 127 = the compressed track only |
-| 2 | SAT | 0–127, default 0 | Soft saturation after the compressor, above about 150 Hz only, so the low end stays clean; its level is made up so turning it up does not make the track quieter. 0 = off |
+| 2 | SAT | 0–127, default 0 | Soft saturation after the compressor, above about 150 Hz only, so the low end stays clean; its level is made up for each side, so turning it up neither makes the track quieter nor moves the stereo image. 0 = off |
 | 2 | LCMP | OFF, ON; default OFF | Bass compressor for the low band, up to about an octave above SCHP: it pulls loud bass notes down quickly (at most 3 dB) and gives the level back slowly, so the bass gets more even and keeps its loudness. Needs SCHP on |
 
 Page 1's right-hand column shows the gain reduction: a bar that grows down from 0 dB, with marks at 6, 12 and 18 dB, and the reading above it (0.0 to 9.9, then whole dB). It shows what the compressor itself applies, before MKUP, SAT and MIX. A dotted outline means the bar gets no reading (see below).
@@ -37,8 +37,9 @@ On an audio track (T8 when it is the master), hold FUNC and press FX1 or FX2, tu
 - Stereo-linked: one gain for both channels, driven by (L + R) / 2, so the image does not shift.
 - No buffer and nothing outside its own state block: it runs beside any other module and the stock effects. The effect id is assigned by the Modwerk base at install.
 - The release follows the project tempo, read every block; the module keeps no clock of its own.
-- LCMP does nothing while SCHP is OFF: the signal passes exactly. With LCMP on, a steady bass drone comes out about 1 dB louder (the slow make-up is sized for a moving bass line).
-- The gain-reduction bar needs a base with the DSP stream (USB packages, base 0.8.6 and later); the package asks for it at install. Each slot playing BUS COMP takes one stream lane. A slot that a Part load brings back gets none: its outline is dotted until you pick BUS COMP again in that slot. With every lane taken (STREAM FULL), the bar stays dotted; the sound is never affected.
+- LCMP does nothing while SCHP is OFF: the signal passes exactly. With LCMP on, a steady bass drone comes out about 1 dB louder (the slow make-up is sized for a moving bass line), so on a bass that peaks near 0 dBFS lower MKUP a little.
+- LCMP works around the bass's own running level and holds it through a break. When a part is more than 12 dB quieter, LCMP waits 2 seconds, then finds the new level at 1 dB a second; until then it does not even out that part.
+- The gain-reduction bar needs a base with the DSP stream (USB packages, base 0.8.6 and later); the package asks for it at install. Each slot playing BUS COMP takes one of the instrument's eight stream lanes, shared with every other effect that streams. With all eight taken the base shows STREAM FULL and does not let you pick BUS COMP in one more slot: the slot keeps its old effect until you free a lane. A slot that a Part load brings back gets no lane: it plays, but its outline is dotted until you pick BUS COMP again in that slot.
 - The bar hides while a window is open over the page (the PART menu, PART EDIT): those windows cover part of its column, and it never draws over a window. It returns when the window closes.
 
 ## Tests and measurements
@@ -55,5 +56,5 @@ Not captured yet.
 
 ## Develop
 
-- Hear it: `npm run module:dev -- bus-comp --cycles 230 --cycles-kind executed` builds it and tries it on your unit over USB. module:dev does not ask for the base's stream, so the bar stays dotted there: wrap the package with `python3 -B sdk/runtime/loader/abi9.py bus-comp.mwrm -o bus-comp-stream.mwrm --requires programs` and try that file with `npm run device -- try` to see it.
+- Hear it: `npm run module:dev -- bus-comp --cycles 250 --cycles-kind executed` builds it and tries it on your unit over USB. module:dev does not ask for the base's stream, so the bar stays dotted there: wrap the package with `python3 -B sdk/runtime/loader/abi9.py bus-comp.mwrm -o bus-comp-stream.mwrm --requires programs` and try that file with `npm run device -- try` to see it.
 - Check it: `npm run module:doctor -- --draft bus-comp`, and `python3 -B sdk/drafts/bus-comp/verify.py` (with numpy) for the offline gates: curves, LCMP, saturation, silence and the 15 + 1 frame split.

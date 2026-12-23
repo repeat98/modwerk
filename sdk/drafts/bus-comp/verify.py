@@ -15,7 +15,9 @@ Gates:
   release      -> AUTO recovers faster after a short burst than after a long one; the notes
                   (1/32 .. a bar) follow the tempo word (twice as long at 60 BPM as at 120) and let
                   go within their length
-  saturation   -> SAT 0 adds no distortion below the threshold; SAT 127 adds some when driven
+  saturation   -> SAT 0 adds no distortion below the threshold; SAT 127 adds some when driven, and keeps
+                  each channel's level when left and right are not equally loud
+  LCMP         -> evens out a riff, finds a quiet or much quieter bass, never clips a hot bass itself
   LFO words    -> page-1 words with a dirty low byte (an LFO's) render the same as clean ones
   split blocks -> a 15 + 1 frame split still compresses the same, within 0.2 dB
 
@@ -238,6 +240,32 @@ def lcmp(render):
     check("a drop after 8 s without bass is not squashed (first notes within 1 dB of later ones)",
           abs(first - settled) < 1.0, f"first {first:.1f} dBFS, settled {settled:.1f} dBFS")
 
+    def gain(v):
+        """LCMP's gain a note, dB: ON against OFF."""
+        x = np.array(q23(v))
+        g = (note_peaks(render(x, x, knobs(**off, SCHP=2, LCMP=1))[0])
+             - note_peaks(render(x, x, knobs(**off, SCHP=2, LCMP=0))[0]))
+        return g[: len(g) - len(g) % 2]  # the render drops a part block, so maybe the last note: loud, soft pairs
+
+    # 23 Dec 2026: the running level never fell, so a bass under -30 dBFS got nothing, and one 20 dB
+    # quieter than the part before it stayed 2 dB up.
+    for top in (-20, -30, -36):
+        g = gain(bass([top, top - 10] * 60))[-8:]
+        check(f"a riff at {top} dBFS is evened out within 30 s", g[1] - g[0] > 1.0 and abs(g[0]) < 1.0,
+              f"loud {g[0]:+.2f}, soft {g[1]:+.2f} dB")
+    for drop in (13, 20, 30):
+        g = gain(np.concatenate([bass([-4, -10] * 16), bass([-4 - drop, -10 - drop] * 70)]))[-8:]
+        check(f"after a part {drop} dB louder, the quieter riff is evened out within 35 s",
+              g[1] - g[0] > 1.0 and abs(g[0]) < 1.0, f"loud {g[0]:+.2f}, soft {g[1]:+.2f} dB")
+
+    # 23 Dec 2026: x + K lo stopped at 24 bits before the gain, whatever MKUP and THRS did.
+    for lev in (-3.0, -1.0, -0.1):
+        x = np.array(q23(tone(lev, 6 * FS, 50.0)))
+        a, _ = render(x, x, knobs(THRS=40, MKUP=0, SCHP=2, LCMP=1))
+        sq = np.abs(np.fft.rfft(np.asarray(a[-FS:], dtype=float) * np.hanning(FS)))
+        th = np.sqrt(sum(sq[50 * h - 2:50 * h + 3].max() ** 2 for h in range(2, 12))) / sq[48:53].max()
+        check(f"a 50 Hz bass at {lev} dBFS, MKUP -5: LCMP does not clip it (THD under 0.4 %)", th < 4e-3, f"{100 * th:.2f} %")
+
     f40 = 15 * FS / 16384  # 40.4 Hz, on an FFT bin
     x = np.array(q23(np.clip(0.7 * np.sin(2 * np.pi * f40 * t[:10 * n]), -1, 1)))
     a, _ = render(x, x, knobs(**off, SCHP=2, LCMP=1))
@@ -389,6 +417,15 @@ def main():
         worst = max(worst, abs(db(rms(L1[k:])) - db(rms(L0[k:]))))
     check("SAT 127 keeps the level: RMS within 1 dB of SAT 0 (noise, MKUP 0 to +12)", worst < 1.0,
           f"worst {worst:.2f} dB")
+    # Each channel's own level (23 Dec 2026: one make-up from the left moved the image up to 4 dB).
+    for la, ra in ((0.7, 0.07), (0.07, 0.7), (0.7, 0.35), (0.35, 0.7), (0.7, 0.0)):
+        xl, xr = np.array(q23(tone(db(la), FS))), np.array(q23(tone(db(ra), FS)))
+        for sat in (40, 127):
+            a, b = render(xl, xr, knobs(THRS=40)), render(xl, xr, knobs(THRS=40, SAT=sat))
+            d = [db(rms(q[FS // 2:])) - db(rms(p[FS // 2:])) for p, q in zip(a, b)]
+            check(f"SAT {sat}, left {db(la):.0f} / right {db(ra):.0f} dBFS: both levels kept (within 1 dB)",
+                  max(map(abs, d)) < 1.0, f"L {d[0]:+.2f} R {d[1]:+.2f} dB")
+
     # The low end passes clean (15 Dec 2026: the kick and bass lost their weight at SAT 127):
     # a 50 Hz tone at -6 dBFS into the saturator stays far cleaner than 1 kHz at the same level.
     x50 = np.array(q23(tone(-6, FS, 50.0)))
