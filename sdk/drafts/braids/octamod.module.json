@@ -1,0 +1,226 @@
+{
+  "schemaVersion": 2,
+  "id": "braids",
+  "key": "BRAIDS",
+  "name": "Braids",
+  "version": "0.1.0-experimental",
+  "category": "machines",
+  "author": {
+    "github": "AForceTrulyEvil",
+    "name": "A Force Truly Evil",
+    "credits": [
+      "Emilie Gillet: Mutable Instruments Braids, the oscillator (MIT). Not affiliated with or endorsed by Mutable Instruments.",
+      "A Force Truly Evil: the Octatrack machine, with Claude (Anthropic) as programming assistant (MIT).",
+      "The model list follows SYNTIZ's by @stigmagit (MIT), after Analog BD and VECTOR by repeat98 (MIT)."
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "Braids",
+    "family": "Synth track machine",
+    "summary": "Braids, the open-source macro oscillator: 47 synth models in one track machine.",
+    "overview": "Braids is Mutable Instruments' open-source macro oscillator, by Emilie Gillet, brought to the Octatrack: simple synths, yet very versatile, from virtual analog to FM, wavetables, vowels, Karplus-Strong strings, drums and noise. Each model is shaped with a handful of controls, which fit the six knobs of an Octatrack page very well.",
+    "highlights": [
+      "47 models, no samples.",
+      "Plays in tune from the CHROMATIC keys and MIDI.",
+      "An envelope for timbre and pitch that follows AMP's REL."
+    ],
+    "usage": [
+      "Choose BRAIDS in the machine list, pick a model, add a trig and press PLAY."
+    ]
+  },
+  "controls": [
+    {
+      "name": "PTCH",
+      "default": 64,
+      "count": 121,
+      "doc": "The note: 64 is C4, a semitone a detent, one octave each way. FUNC + turn jumps an octave.",
+      "labels": null
+    },
+    {
+      "name": "MODL",
+      "default": 0,
+      "count": 47,
+      "doc": "The synthesis model. RIGHT on the machine list, or a double tap of the track key, opens the list.",
+      "labels": [
+        "CSAW",
+        "MORF",
+        "SWSQ",
+        "FOLD",
+        "BUZZ",
+        "SQSB",
+        "SWSB",
+        "SQSY",
+        "SWSY",
+        "SAW3",
+        "SQR3",
+        "TRI3",
+        "SIN3",
+        "RING",
+        "SWRM",
+        "COMB",
+        "TOY",
+        "ZLPF",
+        "ZPKF",
+        "ZBPF",
+        "ZHPF",
+        "VOSM",
+        "VOWL",
+        "VFOF",
+        "HARM",
+        "FM",
+        "FBFM",
+        "WTFM",
+        "PLUK",
+        "BOWD",
+        "BLOW",
+        "FLUT",
+        "BELL",
+        "DRUM",
+        "KICK",
+        "CYMB",
+        "SNAR",
+        "WTBL",
+        "WMAP",
+        "WLIN",
+        "WTX4",
+        "NOIS",
+        "TWNQ",
+        "CLKN",
+        "CLOU",
+        "PRTC",
+        "QPSK"
+      ]
+    },
+    {
+      "name": "TIMB",
+      "default": 64,
+      "count": 128,
+      "doc": "The model's first tone control.",
+      "labels": null
+    },
+    {
+      "name": "COLR",
+      "default": 64,
+      "count": 128,
+      "doc": "The model's second tone control.",
+      "labels": null
+    },
+    {
+      "name": "ENV",
+      "default": 64,
+      "count": 128,
+      "doc": "How much the envelope moves TIMB or COLR, -64 to +63.",
+      "labels": null
+    },
+    {
+      "name": "OCT",
+      "default": 2,
+      "count": 4,
+      "doc": "Octave.",
+      "labels": [
+        "-2",
+        "-1",
+        "0",
+        "+1"
+      ]
+    },
+    {
+      "name": "EDST",
+      "default": 0,
+      "count": 2,
+      "doc": "Where ENV goes.",
+      "labels": [
+        "TIMB",
+        "COLR"
+      ]
+    },
+    {
+      "name": "PENV",
+      "default": 0,
+      "count": 4,
+      "doc": "Pitch drop on each trig.",
+      "labels": [
+        "OFF",
+        "LOW",
+        "MID",
+        "HIGH"
+      ]
+    },
+    {
+      "name": "FINE",
+      "default": 64,
+      "count": 128,
+      "doc": "Fine tuning.",
+      "labels": null
+    }
+  ],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "Track machine",
+    "conflicts": [],
+    "uiClaims": [],
+    "limitations": [
+      "Experimental: this version has not been tried on a unit yet.",
+      "Tried on an MKI only; not on an MKII.",
+      "A track switched back to FLEX gets FLEX's default settings."
+    ],
+    "effectId": null
+  },
+  "resources": {
+    "recorded": "2026-12-23",
+    "storage": {
+      "label": "Storage",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "See TESTING.md.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "CPU load",
+      "display": "7 to 16 percent of a frame per track, by model",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "The author measured the frame interrupt on one MKI with a private build of the same oscillator (TESTING.md).",
+      "source": "TESTING.md"
+    },
+    "cpuPrice": {
+      "value": 16,
+      "unit": "percent-of-frame",
+      "measure": "machine-render",
+      "tool": "npm run device -- do (guard)",
+      "date": "2026-12-16",
+      "conditions": "One MKI, development base in RAM, one track with 8 trigs a bar, AMP HOLD open; the heaviest model, rounded up. Measured on a private build; this version has to be read again (TESTING.md).",
+      "source": "TESTING.md"
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Emulator build only for this version; the oscillator and its costs were tried on one MKI in a private build (TESTING.md).",
+    "hardwareStatus": "untested",
+    "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
+    "gates": [
+      "Worst-case cycles under parameter modulation and maximum load",
+      "Exact memory region and maximum-instance totals",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ]
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Braids by Emilie Gillet and the machine code, both MIT."
+  },
+  "media": [],
+  "access": {
+    "location": "The track's machine list (double-tap TRACK, or SRC SETUP)",
+    "steps": [
+      "Double-tap a track key, choose BRAIDS in the machine list and press YES.",
+      "RIGHT on the BRAIDS row opens the list of 47 models.",
+      "Add a trig and press PLAY."
+    ],
+    "screenshots": []
+  }
+}

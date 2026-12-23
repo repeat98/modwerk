@@ -1,0 +1,17 @@
+{
+ "schema": 1,
+ "subscribe": [
+  {
+   "event": "ev_play_increment",
+   "fn": "braids_play_increment",
+   "order": 29
+  }
+ ],
+ "contribute": [
+  {
+   "to": "ot_machines",
+   "order": 76,
+   "data": "braids_machine"
+  }
+ ]
+}
