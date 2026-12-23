@@ -84,7 +84,6 @@ a softer one, 5 to 15 ms. A FILTER with DPTH up and a DEC of 20 to 60 ms makes a
   AMP SETUP, stock's own switch.
 - **The knobs above read in ms, s, Hz and kHz.** Stock showed the raw value, and HOLD in steps.
 - **Turning BASE raises WDTH's dial and text too**, and the other way round. Stock raises only the turned knob.
-- **A locked value's highlight is one pixel wider** on each side than stock's, for these knobs, so that `1.58k` fits. It keeps that size for every value.
 
 ## Compatibility and limitations
 
@@ -101,8 +100,9 @@ a softer one, 5 to 15 ms. A FILTER with DPTH up and a DEC of 20 to 60 ms makes a
   value that a knob, a scene, a slide, an LFO or a trigless lock first brings up can then come that much later; one locked on a
   trig is there from the note's start.
 - While the crossfader moves a value, the page shows the set value, as stock does.
-- It takes one call in the frame interrupt (0x4000d0e4, stock's last step on the eight track records it sends the DSP) and 22
-  words in four stock page descriptors (AMP, FILTER, EQUALIZER, DJ EQUALIZER): each knob's text formatter and dial drawer.
+- It takes one call in the frame interrupt (0x4000d0e4, stock's last step on the eight track records it sends the DSP) and 13
+  words in four stock page descriptors (AMP, FILTER, EQUALIZER, DJ EQUALIZER): each knob's text formatter, and the dial drawer
+  of BASE and WDTH.
   The DSP code is stock's. It installs beside every other listed module.
 
 ## Tests and measurements

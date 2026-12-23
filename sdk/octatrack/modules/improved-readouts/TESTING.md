@@ -24,16 +24,15 @@ lower, and its curve tables hold the same words (compared in the emulator's DSP 
 
 ## Size
 
-`npm run module:dev -- improved-readouts --build-only`: 4,684 bytes of code and data, 532 bytes of state, 23 stock-code
-sites (one call in the frame interrupt, 22 pointer words in stock page descriptors), no hooks, no DSP code.
+`npm run module:dev -- improved-readouts --build-only`: 4,524 bytes of code and data, 532 bytes of state, 14 stock-code
+sites (one call in the frame interrupt, 13 pointer words in stock page descriptors), no hooks, no DSP code.
 
 ## Review
 
 An independent reader checked each version against the stock code, read-only.
 
 - **Texts**: every patched word, the calling conventions, the arithmetic for all values and tempos, the memory read: no
-  crash and no wrong number. Known and left: on the FILTER page the small link mark between BASE and WDTH touches the
-  highlight of a locked value.
+  crash and no wrong number. No text is wider than the 17 pixels inside stock's box around a locked value.
 - **Envelope times**: a round for each version, as the code got lighter; the last, on the listed code, found nothing to fix.
   Fixed after the earlier ones: a jump the code wrote into itself went stale on a base that runs modules cached; a track with
   a very long REL lost its short stages after the first three frames of a note, now after 256; values under half a knob
@@ -42,8 +41,8 @@ An independent reader checked each version against the stock code, read-only.
 ## Host gate
 
 `python3 -B verify.py`: every value of every knob against these laws, tempos 30-300 BPM, SYNC on
-and off, tracks and Parts, WDTH for every BASE, the ends, the dial's shared record and the locked
-value's box; the envelope tables against `curve.py` through the DSP's own law, within 0.15 %. All pass.
+and off, tracks and Parts, WDTH for every BASE, the ends and the dial's shared record;
+the envelope tables against `curve.py` through the DSP's own law, within 0.15 %. All pass.
 
 ## Emulator (stock image with the module's code and pointers in RAM)
 
@@ -80,8 +79,8 @@ before the next lock.
 Octatrack MKII, 22 December 2026, by the author's agent over USB, on a development twin of base 0.8.6 (2b383411, from
 RAM), empty banks, 135 BPM.
 
-Four packages of that day are named here. The listed one is `52e2ac64`. It differs from `b74566ec` only in the box around a
-locked value: its envelope code is the same, instruction for instruction (disassembly compared). `6b7423c6` has the same
+Packages of that day named here: the listed one is `a1157d89`. It differs from `52e2ac64` and `b74566ec` only in the box around a
+locked value, which is now stock's own: the envelope code is the same, instruction for instruction (disassembly compared). `6b7423c6` has the same
 envelope arithmetic but looked at the tracks in every frame, and `cc72f95a` has the same text code.
 
 **The test procedure**, `npm run test:procedure -- improved-readouts` for 0.1.0-experimental, passed on the listed package: steps
@@ -90,10 +89,10 @@ track with trigs and no sample, a 1-minute soak, and no pattern change in it, be
 `b74566ec` passed the same steps with six tracks playing and a 2-minute soak with 250 pattern changes. No crash or stall in
 either, and the unit was put back.
 
-**Screens** (`52e2ac64`): AMP with SYNC on and off, FILTER BASE and WDTH together, ATK and DEC, short values (0.8m, 2.1m, 0.4m,
+**Screens** (`a1157d89`): AMP with SYNC on and off, FILTER BASE and WDTH together, ATK and DEC, short values (0.8m, 2.1m, 0.4m,
 3.6m), a trig lock on WDTH, scene locks on BASE and ATK, EQUALIZER, DJ EQUALIZER, and the FILTER page open while the package
 was rolled back (stock's numbers returned). Every number read from the screen agrees with the stored value,
-and the box around a locked value has the same size for 349, 232m and 5.47k. The Part and the
+and 349, 232m and 5.47k are drawn inside stock's box when locked. The Part and the
 track's pattern came back byte for byte. No crash, stall, freeze or skipped track.
 
 **Envelopes as sound** (`b74566ec` unless a line names another), track 1 (FLEX, white noise) from MAIN at 48 kHz,
@@ -138,11 +137,11 @@ frame) and idle time falls by 3.0 points, with no stuck note, no hang and nothin
 freeze or skipped track; rolled back to the 26. Its screens were not read there: that base takes no remote keys.
 
 **Kept, and a power cycle**: `b74566ec` was kept on the card of the released base 0.8.6 (e05aee5b) beside the 26 modules after a
-clean 20 s trial. After a power cycle all 27 modules were there, and the author saw ATK read a time. The listed package then
-replaced it the same way.
+clean 20 s trial. After a power cycle all 27 modules were there, and the author saw ATK read a time. `52e2ac64` then
+replaced it the same way, and 27 modules were there after another power cycle. The listed package took its place last@@KEEP3@@.
 
 **By a person**: the author tried the first package (the texts, with stock's envelope times) by hand on 22 December beside the
-26 modules: "It looks good". With `b74566ec` kept they asked for one box size for every locked value, which the listed package
-has. Nobody has judged the new envelope times by ear yet.
+26 modules: "It looks good". With `b74566ec` and `52e2ac64` kept they asked for one box size on every knob, which the listed
+package has. Nobody has judged the new envelope times by ear yet.
 
 Not tested: removing it again after a Keep, FILTER ATK as sound, HOLD with SYNC off as sound, an MKI.
