@@ -1,0 +1,318 @@
+
+| ---------------------------------------------------------------------------
+| The envelope times. SPDX-License-Identifier: MIT, Copyright (C) 2026 Nathaniel Pavel
+|
+| Stock builds the DSP's eight 64-byte track records afresh in every frame interrupt; the
+| last writer is 0x40004bd4, called at 0x4000d0e4. ir_env takes that call, runs it, and
+| then rewrites the envelope values in the record just built:
+|   +0 ATK, +4 REL (AMP)   +20 ATK, +22 DEC (FX1)   +32 ATK, +34 DEC (FX2)   value << 8, 8 fraction bits
+|   +43 AMP SYNC   +54, +56 the FX1 and FX2 ids (FILTER = 4)   +62 tempo * 24
+| The DSP makes a ramp of 3.90625 ms * 2^(value * 120 / 1024) * 2880 / (+62) from a value, instant below half a
+| knob step. With +62 at its largest that reaches 0.36 ms .. 10 s, so any curve is a table of values:
+| ir_amp and ir_flt, one word for each knob position, interpolated between positions (scenes, LFOs). REL's gain is
+| 60 dB down after 0.519 of its ramp: IR_REL more than ATK's value for the same time.
+| A tempo is a sum there: the AMP adds ir_offset with SYNC on. SYNC is then set for the DSP, which reads
+| +62 for the AMP only so; HOLD is stock's and has been counted before, from the real SYNC and tempo.
+| 0 (instant) and REL INF stay as they are.
+|
+| Two kinds of track keep stock's record, tempo word and all, so that a track costs next to nothing until it needs this:
+| - one stock holds stopped (its bit in 0x8000184a: from STOP to its next trig). It fades out in stock's 14 ms at most
+|   and is silent. Track 8 as MASTER is no such track: the others still sound through its FILTERs.
+| - one with nothing to convert: ATK 0, REL 0 or INF, no FILTER with a DPTH. At DPTH 0 the FILTER's envelope moves
+|   nothing, but it runs: a DPTH that leaves 0 in the middle of a note (a scene, an LFO) finds it where stock's longer
+|   time has it.
+|
+| What a track's values come from mostly stays the same from frame to frame, so its last result is kept (ir_seen).
+|
+| A ramp too long for that range halves +62 for its track, an octave for all its values. That would lengthen the
+| shortest stages, so the first 256 frames of a note (93 ms) keep the full +62; what a long ramp gains in them is
+| under 1 % of it, and the DSP takes the right rate up as soon as +62 changes.
+|
+| At its call site stock writes d0-d4 and a0-a3 before it reads them again (0x4000d0ea..0x4000d12c).
+        .text
+        .equ    IR_OCTAVE, 2185                 | one octave in values
+        .equ    IR_LONGEST, 32480               | above 0x7ee6 a REL never ends
+        .equ    IR_SHORTEST, 0x80               | below, the DSP takes a value as instant
+
+| In reach of a1, stock's ping: 0x80000034 TRACK 8 is MASTER, 0x8000184a the tracks it holds stopped.
+        .equ    IR_PING, 0x800000e0
+        .equ    IR_MASTER, 0x80000034-0x800000e0
+        .equ    IR_STOPPED, 0x8000184a-0x800000e0
+
+| The way past the tracks that need nothing is 112 bytes, seven cache lines: every frame loads them afresh.
+        .balign 16
+        .globl  ir_env
+ir_env: jsr     0x40004bd4:l
+ir_env_records:
+        lea     IR_PING:l,%a1
+        move.l  (%a1),%d0
+        lsl.l   #7,%d0
+        lea     0x30(%a1,%d0.l*4),%a0           | the first of the frame's eight records
+        move.b  IR_STOPPED(%a1),%d1
+        not.l   %d1
+        mvz.b   %d1,%d1                         | a bit for each track to look at
+        tst.b   IR_MASTER(%a1)
+        beq.s   1f
+        bset    #7,%d1
+1:      moveq   #IR_SHORTEST-1,%d2
+        moveq   #4,%d3                          | the FILTER's id
+        moveq   #64,%d4
+        lsl.l   #8,%d4                          | a DPTH of 0, its middle
+.ir_track:
+        lsr.l   #1,%d1
+        bcc.s   .ir_next
+        mvs.w   (%a0),%d0                       | ATK
+        cmp.l   %d2,%d0
+        bgt.s   .ir_go
+        mvs.w   4(%a0),%d0                      | REL
+        cmp.l   %d2,%d0
+        ble.s   2f
+        cmpi.w  #0x7ee6,%d0
+        ble.s   .ir_go
+2:      mvz.w   54(%a0),%d0
+        cmp.l   %d3,%d0
+        bne.s   3f
+        mvz.w   18(%a0),%d0
+        cmp.l   %d4,%d0
+        bne.s   .ir_go
+3:      mvz.w   56(%a0),%d0
+        cmp.l   %d3,%d0
+        bne.s   .ir_next
+        mvz.w   30(%a0),%d0
+        cmp.l   %d4,%d0
+        bne.s   .ir_go
+.ir_next:
+        lea     64(%a0),%a0
+        tst.l   %d1
+        bne.s   .ir_track
+        rts
+
+| A track to convert. Its last result, while what it came from is the same: ir_seen, 64 bytes a track:
+|   +0 ATK and HOLD  +4 FX1 ATK, DEC  +8 FX2 ATK, DEC  +12 REL  +14 tempo * 24, 0 with no result  +16, +18 the FX ids
+|   +20 SYNC   and the results   +22 REL  +24 ATK and HOLD  +28 FX1 ATK, DEC  +32 FX2 ATK, DEC
+.ir_go:
+        move.l  %a0,%d0
+        subi.l  #0x110,%d0
+        andi.l  #0x1c0,%d0                      | 64 * track
+        lea     ir_seen:l,%a2
+        adda.l  %d0,%a2
+        move.l  (%a0),%d0
+        cmp.l   (%a2),%d0
+        bne.s   .ir_new
+        move.l  20(%a0),%d0
+        cmp.l   4(%a2),%d0
+        bne.s   .ir_new
+        move.l  32(%a0),%d0
+        cmp.l   8(%a2),%d0
+        bne.s   .ir_new
+        move.w  4(%a0),%d0
+        cmp.w   12(%a2),%d0
+        bne.s   .ir_new
+        move.w  62(%a0),%d0
+        cmp.w   14(%a2),%d0
+        bne.s   .ir_new
+        move.w  54(%a0),%d0
+        cmp.w   16(%a2),%d0
+        bne.s   .ir_new
+        move.w  56(%a0),%d0
+        cmp.w   18(%a2),%d0
+        bne.s   .ir_new
+        move.b  43(%a0),%d0
+        cmp.b   20(%a2),%d0
+        bne.s   .ir_new
+        move.l  24(%a2),(%a0)
+        move.l  28(%a2),20(%a0)
+        move.l  32(%a2),32(%a0)
+        move.w  22(%a2),4(%a0)
+        move.b  #1,43(%a0)
+        move.w  #0x7fff,62(%a0)
+        bra.w   .ir_next
+
+.ir_new:
+        move.l  (%a0),(%a2)
+        move.l  20(%a0),4(%a2)
+        move.l  32(%a0),8(%a2)
+        move.w  4(%a0),12(%a2)
+        move.w  62(%a0),14(%a2)
+        move.w  54(%a0),16(%a2)
+        move.w  56(%a0),18(%a2)
+        move.b  43(%a0),20(%a2)
+        lea     -36(%sp),%sp
+        movem.l %d1-%d5/%d7/%a4-%a5,(%sp)
+        move.l  %a2,32(%sp)
+        move.l  #IR_SHORTEST,%d5
+        suba.l  %a4,%a4                         | ir_offset not read yet
+        mvs.w   (%a0),%d0                       | ATK
+        moveq   #0,%d7                          | the octaves taken off, in values
+        move.w  #0x7fff,62(%a0)
+        moveq   #0,%d3                          | ATK's new value, 0 none
+        cmp.l   %d5,%d0
+        blt.s   1f
+        lea     ir_amp:l,%a1
+        bsr.w   .ir_look
+        bsr.w   .ir_sync
+        move.l  %d1,%d3
+1:      moveq   #0,%d4                          | REL's
+        mvs.w   4(%a0),%d0
+        cmp.l   %d5,%d0
+        blt.s   2f
+        cmpi.l  #0x7ee6,%d0
+        bgt.s   2f
+        lea     ir_amp:l,%a1
+        bsr.w   .ir_look
+        addi.l  #IR_REL,%d1
+        bsr.w   .ir_sync
+        move.l  %d1,%d4
+2:      move.l  %d3,%d1
+        cmp.l   %d4,%d1
+        bge.s   3f
+        move.l  %d4,%d1
+3:      cmpi.l  #IR_LONGEST,%d1
+        bgt.w   .ir_long
+.ir_put:
+        tst.l   %d3
+        beq.s   4f
+        move.w  %d3,(%a0)
+4:      tst.l   %d4
+        beq.s   5f
+        move.w  %d4,4(%a0)
+5:      move.b  #1,43(%a0)
+        moveq   #4,%d3
+        lea     12(%a0),%a2
+        mvz.w   54(%a0),%d0
+        cmp.l   %d3,%d0
+        bne.s   6f
+        bsr.s   .ir_filter
+6:      lea     24(%a0),%a2
+        mvz.w   56(%a0),%d0
+        cmp.l   %d3,%d0
+        bne.s   7f
+        bsr.s   .ir_filter
+7:      movea.l 32(%sp),%a2
+        move.l  (%a0),24(%a2)
+        move.l  20(%a0),28(%a2)
+        move.l  32(%a0),32(%a2)
+        move.w  4(%a0),22(%a2)
+        movem.l (%sp),%d1-%d5/%d7/%a4-%a5
+        lea     36(%sp),%sp
+        bra.w   .ir_next
+
+| a2 = a FILTER's six values: its ATK and DEC. Keeps d3.
+.ir_filter:
+        mvs.w   8(%a2),%d0
+        cmp.l   %d5,%d0
+        blt.s   1f
+        lea     ir_flt:l,%a1
+        bsr.s   .ir_look
+        bsr.s   .ir_fit
+        move.w  %d1,8(%a2)
+1:      mvs.w   10(%a2),%d0
+        cmp.l   %d5,%d0
+        blt.s   2f
+        lea     ir_flt:l,%a1
+        bsr.s   .ir_look
+        bsr.s   .ir_fit
+        move.w  %d1,10(%a2)
+2:      rts
+
+| d1 less the track's octaves, inside the DSP's range.
+.ir_fit:
+        sub.l   %d7,%d1
+        cmp.l   %d5,%d1
+        blt.s   1f
+        cmpi.l  #IR_LONGEST,%d1
+        bgt.s   2f
+        rts
+1:      move.l  %d5,%d1
+        rts
+2:      move.l  #IR_LONGEST,%d1
+        rts
+
+| d0 = a knob value 0x0080..0x7fff, a1 = a table: d1 = the new value. Clobbers d0, d2.
+.ir_look:
+        move.l  %d0,%d2
+        lsr.l   #8,%d2
+        lea     (%a1,%d2.l*2),%a1
+        mvz.w   (%a1)+,%d1
+        mvz.b   %d0,%d0
+        beq.s   1f
+        mvz.w   (%a1),%d2
+        sub.l   %d1,%d2
+        mulu.w  %d0,%d2
+        lsr.l   #8,%d2
+        add.l   %d2,%d1
+1:      rts
+
+| d1 = an AMP value: the tempo's offset is added with SYNC on. a4 not 0: a5 is that offset. Clobbers d0.
+.ir_sync:
+        tst.b   43(%a0)
+        beq.s   2f
+        move.l  %a4,%d0
+        beq.s   .ir_tempo
+1:      add.l   %a5,%d1
+2:      cmp.l   %d5,%d1
+        bge.s   3f
+        move.l  %d5,%d1
+3:      rts
+.ir_tempo:
+        movea.l ir_offset:l,%a5
+        mvz.w   0x8000181e:l,%d0                | tempo * 24, as stock put it in the record
+        movea.l %d0,%a4
+        cmp.l   ir_tempo:l,%d0
+        beq.s   1b
+        move.l  %a0,-(%sp)
+        move.l  %d1,-(%sp)
+        move.l  %d0,-(%sp)
+        bsr.l   ir_env_tempo
+        movea.l %d0,%a5
+        addq.l  #4,%sp
+        move.l  (%sp)+,%d1
+        movea.l (%sp)+,%a0
+        bra.s   1b
+
+| d1 = the longer of the track's two AMP values, past the range: d7 = the octaves to take off, then both again.
+| Its result also depends on the note's length so far, so none is kept.
+.ir_long:
+        movea.l 32(%sp),%a2
+        clr.w   14(%a2)
+        move.l  %a0,%d0
+        subi.l  #0x110,%d0
+        andi.l  #0x1c0,%d0
+        lsr.l   #3,%d0                          | 8 * track
+        addi.l  #0x8000485c,%d0
+        movea.l %d0,%a1
+        move.l  (%a1),%d2                       | the note's length so far, samples * tempo
+        ble.s   1f
+        move.l  #2880,%d0
+        tst.b   43(%a0)
+        beq.s   2f
+        move.l  0x8000181c:l,%d0
+2:      mulu.w  #4096,%d0
+        cmp.l   %d2,%d0
+        bcc.s   .ir_clip                        | its first 256 frames
+1:      move.l  #32767,%d2
+3:      addi.l  #IR_OCTAVE,%d7
+        lsr.l   #1,%d2
+        subi.l  #IR_OCTAVE,%d1
+        cmpi.l  #IR_LONGEST,%d1
+        bgt.s   3b
+        move.w  %d2,62(%a0)
+.ir_clip:
+        move.l  %d3,%d1
+        beq.s   4f
+        bsr.w   .ir_fit
+        move.l  %d1,%d3
+4:      move.l  %d4,%d1
+        beq.w   .ir_put
+        bsr.w   .ir_fit
+        move.l  %d1,%d4
+        bra.w   .ir_put
+
+        .data
+        .balign 4
+        .globl  ir_tempo, ir_offset
+ir_tempo:  .long 2880                           | the tempo ir_offset belongs to
+ir_offset: .long 0                              | ir_env_tempo(ir_tempo)
+        .local  ir_seen
+        .comm   ir_seen, 512, 16
+        .text

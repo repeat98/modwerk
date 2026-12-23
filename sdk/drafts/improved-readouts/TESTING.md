@@ -1,0 +1,118 @@
+# Improved Readouts: testing
+
+0.1.0-experimental, 22 December 2026. OS 1.40C.
+
+## The laws behind the numbers (stock OS, no module)
+
+Read in the stock code, then measured. Emulator: `ot_emu`, stock 1.40C image; DSP: `dsp_host`
+running the stock payload A (tracks 5-8), with the audio block at X:$0 as on the unit.
+
+| What | Law | Measured |
+| --- | --- | --- |
+| AMP ATK, REL ramp, SYNC on | 3.90625 ms x 2^(v x 120 / 1024) x 120 / BPM | v 24-56 at 60, 90, 120 and 240 BPM: within 1 % (the reading step); the DSP's rate words agree to 0.01 ms |
+| AMP ramps, SYNC off | the same at 120 BPM | v 32 at 60 BPM: 52.9 ms (law 52.6) |
+| FILTER ATK, DEC ramp | the same, always with the tempo | v 24-56, same runs: within 1 % |
+| Track speed 2x, SYNC on | the same as at 1x | v 40 at 60 BPM: 201.3 ms at 1x and at 2x (the rate word) |
+| HOLD, SYNC off | stock's length table at 120 BPM | at 60 BPM: v 20 168.6-177.6 ms (171.9), v 34 309.0-318.0 ms (312.5) |
+| REL to -60 dB | 0.519 of the ramp | read in the DSP code (gain 0.939 L^12 + 0.0606 L^6 + 0.0005 L^2), then measured as audio on the unit, below |
+| FILTER ends | 5 Hz x 4400^(v / 128), resonance at 0.985 of it | rendered peaks at Q 100 and 120, v 40-110: 0.978-0.990 of the law |
+| EQUALIZER | 5 Hz x 4400^(v / 128) | rendered PRM peaks, v 64-127, Q 0, 64 and 127: within 0.2 %; shelves 2.7-2.9 dB short of a 12 dB gain there |
+| DJ EQUALIZER | 125 Hz x 4^(v / 128); 1 kHz x 10^(v / 128) | rendered bands meet within 0.4 %, at -3 dB |
+
+Payload B (tracks 1-4) was not rendered in the emulator; the unit's audio below is track 1, so payload B. Its code for these effects and envelopes is payload A's, 576 words
+lower, and its curve tables hold the same words (compared in the emulator's DSP memory).
+
+## Size
+
+`npm run module:dev -- improved-readouts --build-only`: 4,764 bytes of code and data, 532 bytes of state, 23 stock-code
+sites (one call in the frame interrupt, 22 pointer words in stock page descriptors), no hooks, no DSP code.
+
+## Review
+
+An independent reader checked each version against the stock code, read-only.
+
+- **Texts**: every patched word, the calling conventions, the arithmetic for all values and tempos, the memory read: no
+  crash and no wrong number. Known and left: on the FILTER page the small link mark between BASE and WDTH touches the
+  highlight of a locked value that fills its box.
+- **Envelope times**: a round for each version, as the code got lighter. Fixed after them: a jump the code wrote into
+  itself went stale on a base that runs modules cached; a track with a very long REL lost its short stages after the
+  first three frames of a note, now after 256; values under half a knob step are left to the DSP, which plays them as
+  instant. Known and left: the limits under "Not covered" in the README.
+
+## Host gate
+
+`python3 -B verify.py`: every value of every knob against these laws, tempos 30-300 BPM, SYNC on
+and off, tracks and Parts, WDTH for every BASE, the ends, the dial's shared record and the wider
+highlight; the envelope tables against `curve.py` through the DSP's own law, within 0.15 %. All pass.
+
+## Emulator (stock image with the module's code and pointers in RAM)
+
+Screens read and compared with the stored bytes:
+
+- FILTER on FX1 and FX2: turning BASE or WDTH shows both, both go together, ATK alone shows ATK.
+- A trig lock on WDTH only (70 over BASE 40: 6.66k), on BASE only (20: 18), on both.
+- Scene locks: BASE 50 on scene A (131), WDTH 60 over BASE 20 on scene B (932).
+- AMP with SYNC on (HOLD 1.375) and off (HOLD 172), on tracks 1 and 3; 0, INF, 118s.
+- EQUALIZER 332 and 3.51k, DJ EQUALIZER 250 and 6.04k.
+
+- The project tempo changed on the panel (TEMPO + LEVEL): ATK 64 reads 707 at 120 BPM and 751 at 113.
+
+The package itself, over the emulator's USB link: on the released base 0.8.6 (`e05aee5b`) it installs, runs and
+rolls back with no fault logged. On that base's development twin a 75 s trial ran the unit script: AMP with SYNC on
+and off, FILTER, a WDTH trig lock, scene locks on BASE and ATK, EQUALIZER, DJ EQUALIZER, and the rollback with the
+FILTER page open (the next turn showed stock's numbers again). Every text matched the laws in floating point, and
+the Part and the track's pattern came back byte for byte. The emulator measures no load.
+
+**Envelope times** (`envelope.s` in place of stock's call): every knob position, and 350 random sets of eight track
+records (values between positions, SYNC, tempos 30 to 300 BPM, FILTER on either slot, stopped tracks, MASTER): the
+DSP's own law on what it wrote gives the table's time within 0.12 %. A track with nothing to convert, and a stopped one,
+keep stock's record byte for byte. 150 sets sent twice give the same bytes; with one input changed, what a fresh start
+gives. The rates and ramps the DSP then ran, at 60 and 120 BPM: as the table says.
+
+## Unit
+
+Octatrack MKII, 22 December 2026, by the author's agent over USB, on a development twin of base 0.8.6 (2b383411, from
+RAM), an empty bank, 135 BPM. Frequencies were recorded with the first package (`cc72f95a`: texts only, the same text code
+for them); everything else with the final code (package `6b7423c6`).
+
+**Screens**: AMP with SYNC on and off, FILTER BASE and WDTH together, ATK and DEC, short values (0.8m, 2.1m, 0.4m, 3.6m),
+a trig lock on WDTH, scene locks on BASE and ATK, EQUALIZER, DJ EQUALIZER. Every number read from the screen agrees with
+the stored value. The Part and the track's pattern came back byte for byte. No crash, stall, freeze or skipped track. An
+earlier package was rolled back with the FILTER page open, and stock's numbers returned.
+
+**Envelopes as sound**, track 1 (FLEX, white noise) from MAIN at 48 kHz, the module in a trial. AMP with SYNC on, so at
+135 BPM its times are 0.89 of the table's:
+
+| Setting | The screen's time | Recorded |
+| --- | --- | --- |
+| AMP ATK 1, 7, 27, 47, 62 | 0.36, 0.89, 2.67, 8.89, 26.7 ms | 0.36, 0.90, 2.68, 8.93, 26.8 ms (a straight line) |
+| AMP REL 27, 47, 62 (to -60 dB) | 2.67, 8.89, 26.7 ms | 2.72, 8.96, 26.9 ms |
+| AMP REL 1, 7 | 0.36, 0.89 ms | 0.4-0.6, 0.95-1.0 ms: at the limit of what the recording resolves |
+| FILTER DEC 14, 24, 39, 52 | 5.08, 10.0, 30.0, 70.8 ms | 5.07, 10.0, 30.0, 70.7 ms |
+
+FILTER DEC was read against the stock FILTER: at 118 to 124 BPM a stock setting has the same time by stock's law, and
+5 % more or less at other tempos. The module's take cancels against the equal one to -39 to -55 dB, against the others
+to about -23 dB.
+
+**Frequencies and stock's laws as sound**, stock OS code, the same track:
+
+| Setting | The law | Recorded |
+| --- | --- | --- |
+| Stock AMP ATK 56, 64 | 328.2, 628.5 ms | 328.2, 628.6 ms (a straight line, within 0.5 %) |
+| Stock AMP REL 56, 64 (to -60 dB) | 170.5, 326.5 ms | 170.9, 326.4 ms (fit of the curve above, 0.08 dB rms) |
+| FILTER BASE 64, WDTH 30, Q 100 | 327, 2334 Hz | peaks at 328, 2329 Hz |
+| FILTER BASE 40, WDTH 50, Q 100 | 68, 1796 Hz | peaks at 68, 1792 Hz |
+| EQUALIZER 60, 91 | 255, 1946 Hz | peaks at 255, 1946 Hz |
+| DJ EQUALIZER low 61, high 100 | 242, 6042 Hz | -3.3 dB and -3.0 dB there with that band closed |
+
+**CPU** (`evidence/cpu-price.json`): installed and used nowhere, 0.2 points of the frame interrupt and 0.2 of the CPU
+meter. In use, measured with the version before (the same code for a converted track): all eight tracks playing with AMP
+times and a FILTER envelope, 2.2 points of the frame interrupt and 2.1 of the CPU meter.
+
+**Beside other modules**: a 15 s trial on the released base 0.8.6 (e05aee5b) with 26 kept modules: no crash, stall,
+freeze or skipped track; rolled back to the 26. Its screens were not read there: that base takes no remote keys.
+
+**By a person**: the author tried the first package (the texts) by hand on 22 December beside the 26 modules: "It looks
+good". The new envelope times were not judged by a person yet.
+
+Not tested: a Keep, a power cycle, FILTER ATK as sound, HOLD with SYNC off as sound, an MKI.

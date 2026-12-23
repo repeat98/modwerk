@@ -1,0 +1,127 @@
+# Improved Readouts
+
+Octatrack MKII, OS 1.40C. It gives the envelopes a fine short end, and shows times in ms and frequencies in Hz.
+
+## Overview
+
+- **Finer envelopes.** The AMP's ATK and REL and the FILTER's ATK and DEC get new times: 37 knob positions up to 5 ms on
+  the AMP, where stock has 3, and 10 s at the top instead of two minutes.
+- **Real units.** These knobs show what they do instead of 0-127.
+
+**Your projects will sound different.** A knob keeps its position, and the position now means another time
+([what changes](#changes-to-stock-flows)).
+
+## Controls
+
+The module has no page or setting of its own.
+
+| Page | Knobs | Reads |
+| --- | --- | --- |
+| AMP | ATK, REL | time |
+| AMP | HOLD | stock's steps with SYNC on in AMP SETUP, time with SYNC off |
+| FILTER (FX1, FX2) | ATK, DEC | time |
+| FILTER | BASE, WDTH | the two ends of the band, in Hz |
+| EQUALIZER | FRQ1, FRQ2 | frequency |
+| DJ EQUALIZER | LS F, HS F | the frequencies where LOW meets MID and MID meets HI |
+
+Times read `0.4m`, `18m`, `747m` (milliseconds), then `1.25s`. Frequencies read `38`, `398`, then `1.58k`. The text
+shows when stock's does: while you turn the knob, and on a locked value (a held trig, a held scene key). Turning BASE
+or WDTH shows both ends of the band.
+
+### The envelope times
+
+| Knob | AMP ATK, REL | a click | | Knob | FILTER ATK, DEC | a click |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0 | instant | | | 0 | instant | |
+| 1-27 | 0.4 - 3 ms | 0.1 ms | | 1-14 | 0.36 - 5.1 ms | 0.36 ms |
+| 28-37 | 3.2 - 5 ms | 0.2 ms | | | | |
+| 38-47 | 5.5 - 10 ms | 0.5 ms | | 15-24 | 5.5 - 10 ms | 0.5 ms |
+| 48-57 | 11 - 20 ms | 1 ms | | 25-34 | 11 - 20 ms | 1 ms |
+| 58-62 | 22 - 30 ms | 2 ms | | 35-39 | 22 - 30 ms | 2 ms |
+| 63-127 | 33 ms - 10 s (REL 9.1 s, at 126) | 9 % | | 40-127 | 32 ms - 10 s | 7 % |
+
+- The FILTER's envelope moves once every 0.36 ms, so it has fewer times at the short end: a finer click
+  would play the same thing twice.
+- **AMP REL at 127 never ends** (`INF`), as in stock.
+- **AMP, SYNC on** (AMP SETUP): the times follow the tempo as in stock. The table is for 120 BPM; at 60
+  BPM they are twice as long, and the text says so. With SYNC off they are fixed.
+- **The FILTER's times are fixed.** Stock always stretched them with the tempo.
+- Parameter locks, scenes, the crossfader and LFOs work on these knobs as before.
+
+### What the numbers mean
+
+- **ATK, HOLD and the FILTER's DEC** are the whole length. **REL** is the time until the sound is 60 dB
+  down, which is a little over half of the ramp: the last part is far below hearing. A track's own speed
+  (2x, 1/2x) changes none of them.
+- **BASE** is the high-pass end, **WDTH** the low-pass end (BASE + WDTH). `OPEN`: nothing is cut
+  at the top. Both are where the resonance sounds, within about 1 %. With Q at 0 the filter is
+  gentle, and its -3 dB points lie about 1.6 times inside the band's ends.
+- **EQUALIZER** in its peak type (PRM) boosts or cuts most at the frequency shown. In the shelf types it is
+  where the shelf comes within 3 dB of its full gain.
+- **DJ EQUALIZER** LS F and HS F are the crossovers: both bands are 3 dB down there.
+
+## Usage
+
+Install it and turn the knobs you already use. For a tight, clickless start, set the AMP's ATK between 0.4 and 2 ms; for
+a softer one, 5 to 15 ms. A FILTER with DPTH up and a DEC of 20 to 60 ms makes a pluck.
+
+### Quick tutorial
+
+1. Put a drum loop or a long sample on an audio track, place a few trigs and press PLAY.
+2. Open the AMP page and turn ATK up from 0, one click at a time: at 120 BPM it reads 0.4m, 0.5m, 0.6m. Hear the click at the start go soft.
+3. Turn HOLD down, then REL up from 0, to shorten the notes and give them a tail.
+4. Put a FILTER on FX1. Turn WDTH down until the text shows about 400, turn DPTH up, and set DEC to about 40m: each trig now
+   opens the filter for a moment.
+5. To get back, set ATK to 0, HOLD to 127 and REL to 127 (`INF`), DPTH to its middle and WDTH to 127. Removing the module brings
+   stock's times and texts back.
+
+## Changes to stock flows
+
+- **AMP ATK and REL and FILTER ATK and DEC play other times at the same knob position**, in every project, for everyone who
+  installs the module. AMP ATK 64 was 0.7 s and is 36 ms, REL 64 was 0.4 s and is 36 ms, the FILTER's DEC 64 was 0.7 s and
+  is 156 ms. Why: a finer short end is what the module is for, and the knobs have 128 positions. A setting per
+  project or per unit was considered; the author chose one range that is part of the module. Nothing is written to a project, and removing the module brings stock's times back. Locks, scenes, the crossfader, LFOs and MIDI
+  CCs still work in 0-127.
+- **The FILTER's envelope no longer follows the tempo**, so its times can be read in ms. The AMP's still does with SYNC on in
+  AMP SETUP, stock's own switch.
+- **The knobs above read in ms, s, Hz and kHz.** Stock showed the raw value, and HOLD in steps.
+- **Turning BASE raises WDTH's dial and text too**, and the other way round. Stock raises only the turned knob.
+- **A locked value's highlight is one pixel wider** on each side when its text fills it.
+
+## Compatibility and limitations
+
+- OS 1.40C, MKII. It was not tried on an MKI.
+- Machines that shape their notes themselves (FM SYNTH, POLY8) keep their own envelope times, which are stock's: on
+  their tracks the AMP page's times are not what their notes play.
+- On a track whose REL is over 5 s, a FILTER stage that starts 93 ms or more into a note, or after its HOLD, can't be
+  shorter than 0.7 ms (3 ms at 30 BPM with the AMP's SYNC on).
+- STOP fades a track out as in stock, in 14 ms at most, whatever its REL.
+- With the FILTER's DPTH at 0 on a track whose ATK is 0 and whose REL is 0 or `INF`, the FILTER's envelope runs at stock's
+  times. You hear nothing of it, unless a scene or an LFO moves DPTH off 0 in the middle of a note: the sweep then starts
+  from where stock's longer time has it. The next note is right.
+- While the crossfader moves a value, the page shows the set value, as stock does.
+- It takes one call in the frame interrupt (0x4000d0e4, stock's last step on the eight track records it sends the DSP) and 22
+  words in four stock page descriptors (AMP, FILTER, EQUALIZER, DJ EQUALIZER): each knob's text formatter and dial drawer.
+  The DSP code is stock's. It installs beside every other listed module.
+
+## Tests and measurements
+
+[TESTING.md](TESTING.md) has the runs. On an MKII, attacks, releases and filter decays recorded from MAIN match the text on
+the screen, and so do the filter and EQ frequencies. Installed and used nowhere it adds 0.2 points of the frame interrupt.
+
+## Authorship and licences
+
+By Nathaniel Pavel (@npp1993). MIT, see [LICENSE](LICENSE). Original code; stock code is referenced by address only. The times
+and the way they read follow their Analog Rytm MKII modules Improved AMP and Filter Hz.
+
+## Screens and audio
+
+- `media/ot-amp-times.png`: the AMP page, ATK 0.8m, REL 2.1m, HOLD in steps with SYNC on.
+- `media/ot-filter-band.png`: the FILTER, a band from 72 Hz to 1.92 kHz.
+- `media/ot-eq-frequencies.png`: the EQUALIZER, 1.95 kHz and 3.75 kHz.
+
+## Develop
+
+`readouts.c` (texts), `envelope.s` (times) and `curve.py` (the table) are the sources; `curve.h` and `readouts_core.s` are
+generated from them (`generate.py`). `python3 -B verify.py` is the host gate. `npm run module:dev -- improved-readouts
+--build-only` builds the package.

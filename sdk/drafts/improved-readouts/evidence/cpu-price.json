@@ -1,0 +1,68 @@
+{
+  "module": "improved-readouts",
+  "version": "0.1.0-experimental",
+  "base": "0.8.6 dev twin 2b383411",
+  "scene": "L01: T1 FLEX white noise on step 1, HOLD INF; seven STATIC tracks without trigs; FILTER and DELAY on all; 135 BPM",
+  "inputs": {
+    "transport": "playing"
+  },
+  "seconds": 8,
+  "readings": 3,
+  "measuredAt": "2026-12-23T01:46:59.553Z",
+  "result": {
+    "id": "improved-readouts",
+    "version": "file",
+    "packageSha256": "6b7423c630d6225e5aadd352483160bd63e02ae40c72816e29d5db77bbe9fe5c",
+    "before": {
+      "frame": 30,
+      "frameMax": 65.7,
+      "frames": 67084,
+      "skipped": 0,
+      "cpu": 43.5,
+      "dsp1to4": 32.8,
+      "dsp5to8": 42,
+      "dsp1to4Peak": 33.9,
+      "dsp5to8Peak": 43,
+      "readings": 3,
+      "spread": {
+        "frame": 0,
+        "cpu": 0.2,
+        "dsp1to4": 0,
+        "dsp5to8": 0,
+        "frameMax": 0.5,
+        "dsp1to4Peak": 0.1,
+        "dsp5to8Peak": 0.9
+      }
+    },
+    "atRest": {
+      "frame": 30.2,
+      "frameMax": 65.8,
+      "frames": 67087,
+      "skipped": 0,
+      "cpu": 43.7,
+      "dsp1to4": 32.8,
+      "dsp5to8": 42,
+      "dsp1to4Peak": 33.9,
+      "dsp5to8Peak": 43,
+      "readings": 3,
+      "spread": {
+        "frame": 0.1,
+        "cpu": 0.2,
+        "dsp1to4": 0,
+        "dsp5to8": 0,
+        "frameMax": 0.8,
+        "dsp1to4Peak": 0.1,
+        "dsp5to8Peak": 0.9
+      }
+    },
+    "atRestAdds": {
+      "frame": 0.2,
+      "cpu": 0.2,
+      "dsp1to4": 0,
+      "dsp5to8": 0,
+      "dsp1to4Peak": 0,
+      "dsp5to8Peak": 0
+    },
+    "rolledBack": true
+  }
+}

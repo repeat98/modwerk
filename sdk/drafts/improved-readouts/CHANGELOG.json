@@ -1,0 +1,13 @@
+[
+  {
+    "version": "0.1.0-experimental",
+    "date": "2026-12-22",
+    "changes": [
+      "AMP ATK and REL have fine steps at the short end: 0.4 to 3 ms in 0.1 ms steps, 37 positions up to 5 ms, 10 s at the top.",
+      "The FILTER's ATK and DEC too, fixed in ms at every tempo. Older projects play with the new times.",
+      "Those times read in ms (m) and s; HOLD too with SYNC off.",
+      "FILTER BASE and WDTH read as the band's two ends in Hz; turning either shows both.",
+      "EQUALIZER FRQ1 and FRQ2 and DJ EQUALIZER LS F and HS F read in Hz."
+    ]
+  }
+]
