@@ -8,8 +8,9 @@
 // DEP scales around the destination's own value: on TUN in whole semitones that keep to the pattern's PAD SCALE.
 //
 // The page is TURING, behind LFO on a voice track (the LFO key, pressed again: core_view_pages). Knobs A DST (a list
-// of destinations), B DEP, C LCK, D LEN; the trig keys 1..LEN show the loop's bits and flip one when pressed; BAKE
-// writes the loop into the pattern as stock p-locks on every step of the track, and turns DST off.
+// of destinations), B DEP, C LCK, D LEN. Plain trig keys stay stock's; FUNC + trig keys 1..LEN flip the loop's bits,
+// and while FUNC is held the trig LEDs show them. BAKE (YES) writes the loop into the pattern as stock p-locks on every
+// step of the track and turns DST off; NO right after puts everything back.
 //
 // Settings live with the sound (they travel with kits and sounds); each track's loop lives with the project, as it
 // stands at the loop's first step, so PLAY always starts the loop from there.
