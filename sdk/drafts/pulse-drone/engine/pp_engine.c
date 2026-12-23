@@ -67,7 +67,9 @@ static void pp_frame(Pp *k, const PpControls *c, int first)
     unsigned raw = c->ptch >> 8, frac = c->ptch & 255u;
     if (raw < 4u) raw = 4u, frac = 0;
     if (raw >= 124u) raw = 124u, frac = 0;
-    const uint32_t ra = pp_root[raw - 4u], rb = raw < 124u ? pp_root[raw - 3u] : ra;
+    /* PTCH in Flex's units (64 the octave's C, 5 a semitone) over the octave OCT picks: 60 table steps an octave */
+    const unsigned at = 60u * (c->oct > PP_OCT_TOP ? PP_OCT_TOP : c->oct) + raw - 4u;
+    const uint32_t ra = pp_root[at], rb = raw < 124u ? pp_root[at + 1u] : ra;
     const uint32_t root = ra + (((rb - ra) >> 8) * frac);
     const unsigned dm = c->detn & 127u;
     const uint32_t half = pp_detn[dm] >> 1;
