@@ -42,7 +42,10 @@
  * change), and 0x8000181c the tempo as BPM x 24. Byte +61 of the record tells a
  * trig: bit 6 is set while a voice started since STOP, bits 0-3 are the trig's
  * place in the bar (two steps each, over 32); a Part loaded without a trig leaves
- * it alone (emulator, 23 December 2026).
+ * it alone. 0x8000485c + 8 t counts the time since the trig, for AMP HOLD: it
+ * starts again at each trig, also one on the same place as the last (emulator,
+ * 23 December 2026). 0x8000000a and b: the muted and the soloed tracks. A Part
+ * chosen by hand moves 0x80001828/9 first and the eight tracks one by one after it.
  *
  * Each tick reads the transport, the Part and the eight FX2 ids; it writes
  * only when a hold starts or ends.
@@ -79,6 +82,8 @@
 #define TRACK_PART 0x80001832u
 #define NO_PART 0xffffu
 #define TEMPO24 0x8000181cu
+#define AGE 0x8000485cu          /* + 8 t: the time since the track's trig */
+#define MUTED 0x8000000au        /* a bit a track; the byte after it: soloed */
 
 #ifdef DEFROST_HOST
 extern uint8_t defrost_ram[];    /* the host test's fake 0x80000000 page */
@@ -107,7 +112,7 @@ static void unmask(unsigned sr)
 
 struct defrost_api { volatile uint32_t value; };   /* modwerk_runtime_api */
 
-#define MAGIC 0x44465236u      /* "DFR6": card builds do not zero .bss */
+#define MAGIC 0x44465237u      /* "DFR7": card builds do not zero .bss */
 
 struct defrost_track {
     uint16_t left;             /* ticks until its own FB comes back; 0: not held */
@@ -118,6 +123,14 @@ struct defrost_track {
     uint16_t has;              /* the bank and Part the track had loaded, as last seen */
     uint8_t voice;             /* the VOICE bits, as last seen */
     uint8_t spare;
+    uint32_t age;              /* AGE, as last seen */
+};
+
+/* What stock's interrupt moves together, read together. */
+struct defrost_look {
+    uint16_t where, has[TRACKS];
+    uint8_t voice[TRACKS], silent;
+    uint32_t age[TRACKS];
 };
 
 struct defrost_state {
@@ -157,12 +170,27 @@ static uint16_t loaded(unsigned t)
     return bank == 255u || part == 255u ? NO_PART : (uint16_t)(bank << 8 | part);
 }
 
-/* FB in the lane, the scene output and both record copies, unless a trig loaded a Part or something else wrote FB since
- * the tick looked: then the next tick lets go. */
-static void put_fb(struct defrost_track *d, unsigned t, uint8_t v)
+static void look(struct defrost_look *l)
 {
     unsigned sr = mask();
-    if (loaded(t) == d->has && lane(t)[FB] == d->put) {
+    l->where = PAIR(RAM(NOW_BANK));
+    uint8_t solo = RAM(MUTED)[1];
+    l->silent = RAM(MUTED)[0] | (solo ? (uint8_t)~solo : 0);
+    for (unsigned t = 0; t < TRACKS; ++t) {
+        l->has[t] = loaded(t);
+        l->voice[t] = record(0, t)[R_VOICE] & VOICE;
+        l->age[t] = *(volatile uint32_t *)RAM(AGE + 8u * t);
+    }
+    unmask(sr);
+}
+
+/* FB in the lane, the scene output and both record copies, unless a trig loaded a Part or something else wrote FB since
+ * the tick looked: then the next tick lets go. 0: the track's Part changed since. */
+static int put_fb(struct defrost_track *d, unsigned t, uint8_t v)
+{
+    unsigned sr = mask();
+    int same = loaded(t) == d->has;
+    if (same && lane(t)[FB] == d->put) {
         lane(t)[FB] = v;
         RAM(OUTS)[64u * t + 50u] = v;
         record(0, t)[26u] = v;
@@ -170,6 +198,7 @@ static void put_fb(struct defrost_track *d, unsigned t, uint8_t v)
         d->put = v;
     }
     unmask(sr);
+    return same;
 }
 
 /* Ticks until the tail is gone at this TIME and tempo, or the own FB would freeze what is left of it. */
@@ -207,18 +236,19 @@ static void ramp(struct defrost_track *d, unsigned t)
     put_fb(d, t, (uint8_t)v);
 }
 
-/* Its own FB back, unless a lock or knob changed it since. */
+/* Its own FB back, unless a lock or knob changed it since; at the next tick if the track's Part changed just now. */
 static void release(struct defrost_track *d, unsigned t)
 {
-    put_fb(d, t, d->own);
-    d->left = 0;
+    d->left = !put_fb(d, t, d->own);
 }
 
 void defrost_tick(struct defrost_api *api)
 {
     struct defrost_state *s = df_at;
     uint8_t playing = *(volatile uint32_t *)RAM(TRANSPORT) == 1u;
-    uint16_t where = PAIR(RAM(NOW_BANK));
+    struct defrost_look l;
+    look(&l);
+    uint16_t where = l.where;
     if (s->magic != MAGIC) {
         uint8_t *p = (uint8_t *)s;
         for (unsigned i = 0; i < sizeof *s; ++i) p[i] = 0;
@@ -232,20 +262,23 @@ void defrost_tick(struct defrost_api *api)
     s->playing = playing;
     s->where = where;
 
-    /* All eight tracks on a new Part at once: loaded by hand, not by trigs (or by eight of them, which VOICE tells). */
-    int all = part && !start;
-    for (unsigned t = 0; t < TRACKS; ++t) all = all && loaded(t) == where;
+    /* No track without a Part: one loaded by hand, not by trigs (or by trigs on all eight, which VOICE and AGE tell). */
+    int all = 1;
+    for (unsigned t = 0; t < TRACKS; ++t) all = all && l.has[t] != NO_PART;
 
     int any = 0;
     for (unsigned t = 0; t < TRACKS; ++t) {
         struct defrost_track *d = &s->t[t];
-        uint16_t has = loaded(t);
-        uint8_t voice = record(0, t)[R_VOICE] & VOICE;
+        uint16_t has = l.has[t];
+        uint8_t voice = l.voice[t];
         int loads = has != d->has && has != NO_PART;
-        /* One of the old Part's, a moment before the change, leaves the track without a Part. */
-        int trig = playing && has == where && (((voice & VOICE_ON) && voice != d->voice) || (loads && !all));
+        int starts = (voice & VOICE_ON) && (voice != d->voice || l.age[t] < d->age);
+        /* One of the old Part's, a moment before the change, leaves the track without a Part. One on a silent track is
+         * not heard (Mute Modes' OTFX lets it start): the old echo is, and goes on dying. */
+        int trig = playing && has == where && !(l.silent >> t & 1u) && (starts || (loads && !all));
         d->has = has;
         d->voice = voice;
+        d->age = l.age[t];
         /* Another effect took FX2: stock wrote that effect's own values, slot B is its now. Let go, write nothing (its
          * own FB here would be the DELAY's: heard and read on the MKI, 2 December 2026). */
         if (!delay_runs(t)) d->left = 0;
@@ -264,8 +297,8 @@ void defrost_tick(struct defrost_api *api)
             hold(d, t, tail(t, stop ? STOP_HOLD : TAIL_MIN), was);
             any = 1;
         }
-        /* Not in the tick of the Part change: the base may hand FX2 to another effect just after it. */
-        if (d->left && !part) ramp(d, t);
+        /* Not in the tick of the Part change or its load: the base may hand FX2 to another effect just after it. */
+        if (d->left && !part && !loads) ramp(d, t);
     }
     s->fades += (uint32_t)any;
     api->value = s->fades;

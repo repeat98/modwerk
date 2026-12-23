@@ -13,7 +13,9 @@
 - once another effect takes FX2 the hold ends and nothing more is written, so that effect keeps the values stock gave
   it; a Part change with another effect already running writes nothing
 - a Part loaded without a trig (chosen by hand, or with a pattern while stopped) fades with its own FB kept for later
-- a trig that comes in the middle of a tick is never overwritten
+- a trig that comes in the middle of a tick is never overwritten, and never missed
+- a trig on the same place as the last one is one too; on a muted or soloed-out track it does not end the fade
+- a tick in the middle of a Part chosen by hand sees no trig in it
 - a lock or knob that takes FB ends the hold on that track and keeps its value
 - a state of garbage (card builds do not zero .bss) behaves as a fresh one, and takes no action on its first tick
 - defrost_core.s is what defrost.c generates (when m68k-elf-gcc is on PATH)
@@ -31,7 +33,8 @@ TRANSPORT, BANK, PART, TEMPO = 0x65b8, 0x1828, 0x1829, 0x181c  # what the sequen
 T_BANK, T_PART = 0x182a, 0x1832     # what each track has loaded
 FX2, VOL, LOCK, VOICE = 56, 28, 52, 61
 L_LOCK = 0x3c
-STATE = 108                       # bytes of struct defrost_state: 12 + 8 tracks of 12
+AGE, MUTED, SOLOED = 0x485c, 0x0a, 0x0b
+STATE = 140                       # bytes of struct defrost_state: 12 + 8 tracks of 16
 failed = []
 
 
@@ -56,8 +59,18 @@ with tempfile.TemporaryDirectory() as tmp:
     state = (ctypes.c_uint8 * STATE).in_dll(lib, 'df')
     api = Api()
 
+    def age(t, v=None):
+        """The time since the track's trig, in the host's own order; it runs while a voice is held."""
+        a = slice(AGE + 8 * t, AGE + 8 * t + 4)
+        if v is not None:
+            ram[a] = list(v.to_bytes(4, sys.byteorder))
+        return int.from_bytes(bytes(ram[a]), sys.byteorder)
+
     def tick(n=1):
         for _ in range(n):
+            for t in range(8):
+                if ram[RECORDS + 64 * t + VOICE] & 0x40:
+                    age(t, age(t) + 1000)
             lib.defrost_tick(ctypes.byref(api))
 
     def rec(t, copy=0):
@@ -119,10 +132,11 @@ with tempfile.TemporaryDirectory() as tmp:
         if vals:
             setvals(0, vals)
 
-    def load(t, vals=None):
+    def load(t, vals=None, same=False):
         """A trig: stock starts the voice, stamps the track and, the first time, writes the Part's values."""
         for c in (0, 1):
-            ram[rec(t, c) + VOICE] = 0x40 | (ram[rec(t, c) + VOICE] + 2) & 15
+            ram[rec(t, c) + VOICE] = 0x40 | (ram[rec(t, c) + VOICE] + (0 if same else 2)) & 15
+        age(t, 16)
         ram[T_BANK + t], ram[T_PART + t] = ram[BANK], ram[PART]
         if vals:
             setvals(t, vals)
@@ -439,6 +453,104 @@ with tempfile.TemporaryDirectory() as tmp:
             continue
         tick(300)
         check(f'a trig inside tick {at} of the ramp: its FB stays', vals(0) == {NEW}, str(vals(0)))
+
+    # A trig on the same place as the track's last one (its only trig is on step 1).
+    fresh()
+    load(0)
+    tick(60)
+    by_hand(2, NEW127)
+    tick(60)
+    load(0, same=True)
+    tick()
+    check('a trig on the same place after a Part chosen by hand: its FB at once', vals(0) == {NEW127}, str(vals(0)))
+    fresh()
+    for t in range(8):
+        load(t)
+    tick(60)
+    ram[PART] = 2
+    for t in range(8):
+        load(t, same=True)
+    setvals(0, NEW127)
+    tick(60)
+    check('all eight tracks trig on the same place in a new Part: no fade', vals(0) == {NEW127}, str(vals(0)))
+
+    # Muted or soloed out (Mute Modes' OTFX lets the trigs run): the old echo is all one hears.
+    for name, mute, solo, dies in (('muted', 1, 0, True), ('another track soloed', 0, 4, True), ('soloed', 0, 1, False), ('another track muted', 2, 0, False)):
+        fresh()
+        ram[MUTED], ram[SOLOED] = mute, solo
+        change(2)
+        load(0, NEW127)
+        tick(60)
+        check(f'a trig in the first step, {name}: {"fades" if dies else "keeps its echo"}', (ram[lane(0) + 25] == 60) == dies, str(vals(0)))
+        fresh()
+        change(2)
+        tick(60)
+        ram[MUTED], ram[SOLOED] = mute, solo
+        load(0, NEW127)
+        tick(60)
+        load(0)
+        tick(60)
+        check(f'trigs during the hold, {name}: {"it goes on" if dies else "it ends"}', (ram[lane(0) + 25] == 60) == dies, str(vals(0)))
+        ram[MUTED] = ram[SOLOED] = 0
+        load(0)
+        tick()
+        check(f'the first trig heard again, {name}: the new FB', vals(0) == {NEW127}, str(vals(0)))
+
+    # The tick runs in the middle of a Part chosen by hand: some tracks have it, the others not yet.
+    for done in range(9):
+        fresh()
+        by_hand(0)
+        tick(5)
+        ram[PART] = 2
+        for t in range(done):
+            ram[T_PART + t] = 2
+        if done:
+            setvals(0, NEW127)
+        tick()
+        by_hand(2, NEW127)
+        tick(60)
+        check(f'a Part chosen by hand, seen with {done} tracks loaded: fades', vals(0) == {(24, 60, 90, 10, 50, 20)}, str(vals(0)))
+
+    # Stock's interrupt at each place the tick can take one.
+    def at_irq(n, act):
+        """One tick with act() at its nth way into masked code; whether it got there."""
+        seen = []
+
+        def f():
+            seen.append(1)
+            if len(seen) == n:
+                act()
+        cb = IRQ(f)
+        hook.value = ctypes.cast(cb, ctypes.c_void_p).value
+        tick()
+        hook.value = None
+        return len(seen) >= n
+
+    def new_note():
+        change(2)
+        load(0, NEW127)
+
+    for n in (1, 2, 3):
+        fresh()
+        change(1)                                   # T1 and T4 held, so that the tick writes
+        tick(5)
+        if at_irq(n, new_note):
+            tick(60)
+            check(f'the new Part and its note inside the tick (place {n}): it keeps its echo', vals(0) == {NEW127}, str(vals(0)))
+    for name, end in (('the last tick of a hold', lambda: tick(30)), ('the tick of PLAY', lambda: play(True))):
+        for n in (1, 2):
+            fresh()
+            stop()
+            tick()
+            by_hand(0, ECHO)                        # loaded again (a second STOP), so that the change below shows
+            tick(30)
+            end()
+            if name != 'the tick of PLAY':
+                while ram[lane(0) + 25] == 60 and int.from_bytes(bytes(state[12:14]), sys.byteorder) > 1:
+                    tick()
+            fired = at_irq(n, lambda: change(0))
+            tick(4000)
+            check(f'tracks lose their Part in {name} (place {n}): the own FB still comes back', fired and vals(0) == {ECHO}, str(vals(0)))
 
     LOFI = (0, 0, 0, 55, 0, 101)                    # LOFI's page 1 as read on the MKI: slot B 0, the FB Defrost writes
 
