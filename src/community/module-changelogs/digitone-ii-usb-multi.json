@@ -1,0 +1,12 @@
+[
+  {
+    "version": "0.4.1-experimental",
+    "date": "2026-11-23",
+    "changes": [
+      "First release for Digitone II OS 1.12.",
+      "USB MULTI/MIDI, a fourth choice in SETTINGS > SYSTEM > USB CONFIG, sends 42 channels to the computer.",
+      "Inputs 1-32 are the 16 tracks as stereo pairs, then the main mix, the delay, reverb and chorus returns and the audio inputs.",
+      "Class compliant, 48 kHz, 24 bits: no driver needed."
+    ]
+  }
+]
