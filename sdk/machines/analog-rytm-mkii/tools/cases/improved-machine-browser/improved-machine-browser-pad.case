@@ -1,0 +1,63 @@
+# Improved Machine Browser (0.2.0-experimental): the pad plays the machine FUNC + YES loaded, with the list still
+# open. BD CLASSIC sounds, DISABLE (the list's last row) does not, BD HARD sounds again. MAIN is recorded: a unit and
+# --audio.
+# The list is open while its left edge and icon are on the screen (x 56 to 74).
+# Changes BD in the active kit, unsaved, and does not put it back: reload the kit after.
+name: improved-machine-browser-pad
+state: changes
+target: unit
+
+hold TRK
+key BD
+release TRK
+wait 300
+cc 15 0
+wait 600
+cc 17 90
+wait 400
+key SRC
+wait 1000
+screen page
+key FUNC+SRC
+wait 600
+screen open
+key DOWN
+wait 500
+key FUNC+YES
+wait 800
+audio classic MAIN 900
+wait 100
+pad BD down 100
+wait 150
+pad BD up
+wait 1300
+key FUNC+DOWN x12
+wait 500
+key FUNC+YES
+wait 1200
+screen disable
+mem d 0x8000ea00 1
+audio none MAIN 900
+wait 100
+pad BD down 100
+wait 150
+pad BD up
+wait 1300
+key FUNC+UP x14
+wait 500
+key FUNC+YES
+wait 800
+audio hard MAIN 900
+wait 100
+pad BD down 100
+wait 150
+pad BD up
+wait 1300
+screen hardlist
+key NO
+expect d == 1b
+expect classic.peak > -40
+expect hard.peak > -40
+expect none.peak < classic.peak - 20
+expect none.peak < hard.peak - 20
+expect hardlist == open region 56 9 19 46
