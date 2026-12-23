@@ -1,0 +1,58 @@
+Case,State,Window,Mean CPU interrupt us
+Empty,loaded,1,121.17
+Empty,loaded,2,121.07
+Empty,loaded,3,121.45
+FM 0.1.7,loaded,1,120.53
+FM 0.1.7,loaded,2,120.44
+FM 0.1.7,loaded,3,120.7
+FM 0.1.7,assigned,1,136.17
+FM 0.1.7,assigned,2,136.14
+FM 0.1.7,assigned,3,136.76
+FM 0.1.7,after,1,136.54
+FM 0.1.7,after,2,136.09
+FM 0.1.7,after,3,136.79
+CPU FM,loaded,1,120.94
+CPU FM,loaded,2,121.02
+CPU FM,loaded,3,121.93
+CPU FM,assigned,1,135.47
+CPU FM,assigned,2,135.16
+CPU FM,assigned,3,135.88
+CPU FM,after,1,135.44
+CPU FM,after,2,135.76
+CPU FM,after,3,136.75
+Grain 0.2.0,loaded,1,121.36
+Grain 0.2.0,loaded,2,121.75
+Grain 0.2.0,loaded,3,122.05
+Grain 0.2.0,assigned,1,121.54
+Grain 0.2.0,assigned,2,121.66
+Grain 0.2.0,assigned,3,122.22
+Empty repeat,loaded,1,120.84
+Empty repeat,loaded,2,121.21
+Empty repeat,loaded,3,121.84
+CPU FM direct,loaded,1,120.52
+CPU FM direct,loaded,2,120.32
+CPU FM direct,loaded,3,120.67
+CPU FM direct,assigned,1,135.29
+CPU FM direct,assigned,2,135.32
+CPU FM direct,assigned,3,136.46
+CPU FM direct,after,1,135.73
+CPU FM direct,after,2,135.36
+CPU FM direct,after,3,136.96
+FM 0.1.7 direct,loaded,1,121.23
+FM 0.1.7 direct,loaded,2,121.41
+FM 0.1.7 direct,loaded,3,121.79
+FM 0.1.7 direct,assigned,1,148.93
+FM 0.1.7 direct,assigned,2,148.46
+FM 0.1.7 direct,assigned,3,150.35
+FM 0.1.7 direct,after,1,136.07
+FM 0.1.7 direct,after,2,135.9
+FM 0.1.7 direct,after,3,137.46
+CPU FM matched,loaded,1,121.03
+CPU FM matched,loaded,2,120.97
+CPU FM matched,loaded,3,121.6
+CPU FM matched,assigned,1,135.68
+CPU FM matched,assigned,2,135.55
+CPU FM matched,assigned,3,136.71
+CPU FM matched,after,1,135.56
+CPU FM matched,after,2,135.67
+CPU FM matched,after,3,136.84

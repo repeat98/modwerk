@@ -1,0 +1,6 @@
+T5,Version,Window 1 (us),Window 2 (us),Window 3 (us),Median (us),Change (%)
+baseline,release,125.06,125.37,125.89,125.37,
+synth,release,169.03,167.94,168.13,168.13,
+synth,trial,195.57,194.28,195.11,195.11,16.05
+grain,release,157.4,158.39,158.98,158.39,
+grain,trial,199.48,199.88,200.62,199.88,26.19

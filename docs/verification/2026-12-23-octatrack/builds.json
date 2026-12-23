@@ -1,0 +1,14 @@
+{
+  "base": "4e6cb44041883be995169e345599e36ba096c49d1dde51d5452743d961bde214",
+  "version": "0.8.10-dev",
+  "ceiling": 90,
+  "ramOnly": true,
+  "commit": "2f95a7839cd6281cbc4d6f902ca025b9cd01a353",
+  "packages": {
+    "synth": "b3fa8e5e8c40a7998f159c9a1bec76b006f7e3f9a7b56d97133c062f53aaaba1"
+  },
+  "release": "843bae95d77c04f15220e06cc4e394fe5647cd1c42bc55d5085c0489b62a865e",
+  "image": {
+    "mainSha256": "8923fae4415654968157fcf4ecb8fcd9d41b94980123f3c33ea74cc0ac2f67f3"
+  }
+}

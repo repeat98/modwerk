@@ -1,0 +1,5 @@
+Path,"Original range, stock","Original range, base",Base handler including displaced instructions,Net added per frame
+LFO depth,48.0,24.0,240.0,216.0
+LFO destination,48.0,24.0,120.0,96.0
+LFO store,48.0,24.0,120.0,96.0
+Track source,24.0,8.0,88.0,72.0

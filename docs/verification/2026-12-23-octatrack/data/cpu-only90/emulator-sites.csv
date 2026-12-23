@@ -1,0 +1,23 @@
+Nearest preceding code label in base,Instructions,Instructions per frame
+modwerk_site_4000d03e,806400,168.0
+mw_lfo_pmtr_store,576000,120.0
+modwerk_stock_4000d03e_8,345600,72.0
+modwerk_stock_4000d046_6,345600,72.0
+mw_frame_enter,341073,71.057
+modwerk_site_4000d514,268800,56.0
+mw_frame_exit,230420,48.004
+mw_render_call,230400,48.0
+mw_lfo_pmtr_pick,230400,48.0
+modwerk_stock_4000d514_8,153600,32.0
+modwerk_stock_4000d52e_4,115200,24.0
+modwerk_stock_4000d440_4,76800,16.0
+modwerk_usb_function_frame,48000,10.0
+mw_render_first,38400,8.0
+mw_render_second,38400,8.0
+core_frame,33600,7.0
+modwerk_site_4000cf4a,33600,7.0
+modwerk_usb_frame_shim,33600,7.0
+mw_frame_entry,19200,4.0
+modwerk_stock_4000d9a6_10,14400,3.0
+modwerk_stock_4000cf4a_6,9600,2.0
+mw_frame_leave,4800,1.0

@@ -1,0 +1,5 @@
+Run,Guard fallbacks,Distinct frame timestamps,T5 fallbacks,New late holds,Frame peak (%),T5 peak (%)
+Original,12,2,2,0,89.5,19.6
+Original after long playback,7,1,2,0,91.7,21.1
+Corrected,6,1,1,0,93.6,21.4
+Corrected with DSP candidate,6,1,1,0,110.7,43.0
