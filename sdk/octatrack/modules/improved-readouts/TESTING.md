@@ -125,6 +125,10 @@ the project on the unit uses these envelopes.
 module's tempo word; at STOCK stock's bytes were back in the frame interrupt and the record held stock's own value (0x4000, 628.5 ms)
 and the project's tempo word (3240); back at FINE, 31.9 ms again. The Part was as before.
 
+**Kept, and a power cycle**: on the released base 0.8.6 (e05aee5b), beside the author's 26 other modules, `bd56dd30` ran a clean 10 s
+trial and replaced `a1157d89` on the card. After a power cycle the start restored all 27 modules, this one at its 8,038 bytes; the author
+saw ATK read a time and the ENVELOPE TIMES setting on its page.
+
 Not run on the unit: the first note after a rest at FINE, RELOAD PROJECT while resting.
 
 ### `ab3909f7`
@@ -150,7 +154,7 @@ it reads 3.6m with SYNC on and 4.1m with SYNC off, REL 1.9m and 2.1m, the FILTER
 STOCK and back to FINE on its page while the pattern played: at STOCK, ATK 64 read 629m (SYNC on) and 707m (off) with stock's own value
 and tempo word in the record, then the fine times came back. The Part and the pattern came back byte for byte.
 
-Not tested with either package: a Keep and a power cycle, the setting through a power cycle, the fine times recorded again
+Not tested with either package: the setting at STOCK through a power cycle, the fine times recorded again
 as sound (their code is unchanged), other tempo-synced modules than these two.
 
 ## Unit, 22 December 2026: earlier packages

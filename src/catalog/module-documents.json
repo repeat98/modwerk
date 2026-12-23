@@ -29576,7 +29576,7 @@
       },
       "tests": {
         "report": "TESTING.md",
-        "summary": "On the author's MKII, OS 1.40C (22 and 23 December 2026): the test procedure with the listed package, on base 0.8.10, with pattern changes, its CPU cost with no track using it, at STOCK and in use. With an earlier package that has the same code in the frame interrupt: Tape Echo and TZ Flanger keep the tempo beside a long ATK, recorded from MAIN, and ENVELOPE TIMES switched while playing. With packages of the day before that have the same times: attacks, releases, FILTER decays and the frequencies recorded against the text on screen, and a Keep beside 26 modules that survived a power cycle. In the emulator: every knob position and hundreds of random settings through the DSP's own law, and when the module rests and wakes. An independent code review found no open defect. Not covered: an MKI, a Keep of the listed package, and the new envelope times judged by ear.",
+        "summary": "On the author's MKII, OS 1.40C (22 and 23 December 2026): the test procedure with the listed package, on base 0.8.10, with pattern changes, its CPU cost with no track using it, at STOCK and in use. With an earlier package that has the same code in the frame interrupt: Tape Echo and TZ Flanger keep the tempo beside a long ATK, recorded from MAIN, and ENVELOPE TIMES switched while playing. With packages of the day before that have the same times: attacks, releases, FILTER decays and the frequencies recorded against the text on screen, and the listed package kept beside 26 modules on base 0.8.6 through a power cycle. In the emulator: every knob position and hundreds of random settings through the DSP's own law, and when the module rests and wakes. An independent code review found no open defect. Not covered: an MKI, and the new envelope times judged by ear.",
         "hardwareStatus": "reported",
         "evidenceRevision": "19733102a3e2426f9ccc3d9009984ef5063b99e7",
         "gates": [
@@ -29684,7 +29684,7 @@
               "Not recorded as sound: the FILTER's ATK, and HOLD's time with SYNC off.",
               "Recorded as sound on track 1 (FLEX) from MAIN only; the other tracks and machines rest on the emulator and on the per-track arithmetic being the same.",
               "The limits in the README (a value that first appears in the middle of a note, REL over 5 s with a short FILTER stage) were found in the code and checked in the emulator, not heard on the unit.",
-              "Not kept permanently, and not run beside the author's other modules: the Keep beside 26 modules and the power cycle are of a1157d89, on base 0.8.6. The setting through a power cycle was not tried.",
+              "The setting at STOCK through a power cycle was not tried; kept beside 26 modules on base 0.8.6, the package itself came back after one.",
               "The knobs' texts, locks and pages were read on the unit with earlier packages that have the same code for them, not again with bd56dd30.",
               "The emulator step of test:procedure was left out; the emulator runs in TESTING.md were made separately.",
               "Resting at FINE, in a project without these envelopes, was seen in the emulator only; the project on the unit uses them."
