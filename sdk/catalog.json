@@ -451,6 +451,11 @@
       "id": "motif",
       "version": "0.1.3-experimental",
       "addedAt": "2026-12-20T11:20:21Z"
+    },
+    {
+      "id": "improved-readouts",
+      "version": "0.1.0-experimental",
+      "addedAt": "2026-12-23T03:11:00Z"
     }
   ]
 }

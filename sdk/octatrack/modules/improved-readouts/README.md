@@ -70,10 +70,8 @@ a softer one, 5 to 15 ms. A FILTER with DPTH up and a DEC of 20 to 60 ms makes a
 1. Put a drum loop or a long sample on an audio track, place a few trigs and press PLAY.
 2. Open the AMP page and turn ATK up from 0, one click at a time: at 120 BPM it reads 0.4m, 0.5m, 0.6m. Hear the click at the start go soft.
 3. Turn HOLD down, then REL up from 0, to shorten the notes and give them a tail.
-4. Put a FILTER on FX1. Turn WDTH down until the text shows about 400, turn DPTH up, and set DEC to about 40m: each trig now
-   opens the filter for a moment.
-5. To get back, set ATK to 0, HOLD to 127 and REL to 127 (`INF`), DPTH to its middle and WDTH to 127. Removing the module brings
-   stock's times and texts back.
+4. Put a FILTER on FX1. Turn WDTH down until the text shows about 400, turn DPTH up, and set DEC to about 40m: each trig now opens the filter for a moment.
+5. To get back, set ATK to 0, HOLD to 127 and REL to 127 (INF), DPTH to its middle and WDTH to 127. Removing the module brings stock's times and texts back.
 
 ## Changes to stock flows
 
@@ -110,7 +108,7 @@ a softer one, 5 to 15 ms. A FILTER with DPTH up and a DEC of 20 to 60 ms makes a
 ## Tests and measurements
 
 [TESTING.md](TESTING.md) has the runs. On an MKII, attacks, releases and filter decays recorded from MAIN match the text on
-the screen, and so do the filter and EQ frequencies. Installed and used nowhere it adds 0.2 points of the frame interrupt.
+the screen, and so do the filter and EQ frequencies. Installed and used nowhere it adds 0.1 points of the frame interrupt.
 
 ## Authorship and licences
 
@@ -119,12 +117,16 @@ and the way they read follow their Analog Rytm MKII modules Improved AMP and Fil
 
 ## Screens and audio
 
-- `media/ot-amp-times.png`: the AMP page, ATK 0.8m, REL 2.1m, HOLD in steps with SYNC on.
-- `media/ot-filter-band.png`: the FILTER, a band from 72 Hz to 1.92 kHz.
-- `media/ot-eq-frequencies.png`: the EQUALIZER, 1.95 kHz and 3.75 kHz.
+![The AMP page: ATK reads 0.8m, HOLD 1.375 and REL 2.1m; VOL and BAL show no text.](media/ot-amp-times.png)
 
-## Develop
+The AMP page: ATK 0.8m, REL 2.1m, and HOLD in steps with SYNC on.
 
-`readouts.c` (texts), `envelope.s` (times) and `curve.py` (the table) are the sources; `curve.h` and `readouts_core.s` are
-generated from them (`generate.py`). `python3 -B verify.py` is the host gate. `npm run module:dev -- improved-readouts
---build-only` builds the package.
+![The FX1 FILTER page: BASE reads 72 and WDTH 1.92k.](media/ot-filter-band.png)
+
+The FILTER: a band from 72 Hz to 1.92 kHz.
+
+![The FX1 EQUALIZER page: FRQ1 reads 1.95k and FRQ2 3.75k.](media/ot-eq-frequencies.png)
+
+The EQUALIZER: 1.95 kHz and 3.75 kHz.
+
+There is no audio preview: the module adds no sound of its own.

@@ -8,60 +8,60 @@
   },
   "seconds": 8,
   "readings": 3,
-  "measuredAt": "2026-12-23T02:58:07.755Z",
+  "measuredAt": "2026-12-23T03:09:27.618Z",
   "result": {
     "id": "improved-readouts",
     "version": "file",
-    "packageSha256": "755a1cce7cb5290466497621be951393c736ddff9cd0e619693ad380b09bf35a",
+    "packageSha256": "ab73e411a90de57b86fab956fbbbe9880818a05def251a5d44a14fcbfd7975b7",
     "before": {
       "frame": 54.1,
-      "frameMax": 93.2,
-      "frames": 67077,
+      "frameMax": 92.7,
+      "frames": 67112,
       "skipped": 0,
-      "cpu": 73,
+      "cpu": 73.2,
       "dsp1to4": 34.6,
       "dsp5to8": 41.9,
-      "dsp1to4Peak": 35.7,
+      "dsp1to4Peak": 35.8,
       "dsp5to8Peak": 42.8,
       "readings": 3,
       "spread": {
         "frame": 0.1,
-        "cpu": 0.4,
+        "cpu": 0.1,
         "dsp1to4": 0,
         "dsp5to8": 0,
-        "frameMax": 1.8,
+        "frameMax": 1,
         "dsp1to4Peak": 0,
         "dsp5to8Peak": 0.4
       }
     },
     "atRest": {
-      "frame": 54.4,
-      "frameMax": 93.1,
-      "frames": 67033,
+      "frame": 54.2,
+      "frameMax": 92.3,
+      "frames": 67078,
       "skipped": 0,
       "cpu": 73.5,
       "dsp1to4": 34.6,
       "dsp5to8": 41.9,
-      "dsp1to4Peak": 35.8,
-      "dsp5to8Peak": 42.9,
+      "dsp1to4Peak": 35.7,
+      "dsp5to8Peak": 43.2,
       "readings": 3,
       "spread": {
         "frame": 0.1,
         "cpu": 0.4,
         "dsp1to4": 0,
         "dsp5to8": 0,
-        "frameMax": 1.6,
+        "frameMax": 0.9,
         "dsp1to4Peak": 0,
-        "dsp5to8Peak": 0.5
+        "dsp5to8Peak": 0.8
       }
     },
     "atRestAdds": {
-      "frame": 0.3,
-      "cpu": 0.5,
+      "frame": 0.1,
+      "cpu": 0.3,
       "dsp1to4": 0,
       "dsp5to8": 0,
-      "dsp1to4Peak": 0.1,
-      "dsp5to8Peak": 0.1
+      "dsp1to4Peak": -0.1,
+      "dsp5to8Peak": 0.4
     },
     "rolledBack": true
   }

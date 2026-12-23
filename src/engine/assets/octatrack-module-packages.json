@@ -1582,6 +1582,23 @@
       "module": "7d0c43be",
       "bytes": 14424,
       "sha256": "f9943b6df0a80903f5e54a1c4028b6316c793ce7be481705373b812effbed427"
+    },
+    {
+      "id": "improved-readouts",
+      "octabam": true,
+      "unitName": "Improv Readouts",
+      "usbOnly": true,
+      "version": "0.1.0-experimental",
+      "path": "octatrack-modules/improved-readouts/0.1.0-experimental.mwrm",
+      "abi": 7,
+      "features": 1,
+      "sites": 23,
+      "copies": 0,
+      "fills": 0,
+      "name": "Improv Readouts",
+      "module": "a2cd1ec1",
+      "bytes": 6124,
+      "sha256": "b74566ec7647cabd8c578fe0345802ed50ab0aa12c3b61a008be382409fd76dc"
     }
   ],
   "usbAudio": {

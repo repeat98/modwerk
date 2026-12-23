@@ -1,0 +1,13 @@
+[
+  {
+    "version": "0.1.0-experimental",
+    "date": "2026-12-22",
+    "changes": [
+      "New module: the AMP's ATK and REL get a fine short end (0.4 ms, then 0.1 ms a click) and 10 s at the top. The FILTER's ATK and DEC get one too, in 0.36 ms steps.",
+      "Your projects will sound different: a knob keeps its position, and the position now means another time. There is no setting; removing the module brings stock's times back.",
+      "The FILTER's envelope no longer stretches with the tempo. The AMP's still follows it with SYNC on.",
+      "Those times read in ms (m) and s, and HOLD too with SYNC off.",
+      "FILTER, EQUALIZER and DJ EQUALIZER frequencies read in Hz. FILTER BASE and WDTH show the two ends of the band."
+    ]
+  }
+]
