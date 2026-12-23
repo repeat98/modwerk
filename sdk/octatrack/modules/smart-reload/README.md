@@ -38,7 +38,8 @@ The current row is the row playing, or, stopped, the row PLAY continues from.
 
 - **A change to a stock flow: RELOAD PART in arranger mode.** What changes: after FUNC + CUE (or RELOAD in the Part
   menu for the Part in use) in arranger mode, the selected scenes are the current row's instead of the Part's saved
-  ones and the message reads ROW SCENES RELOADED instead of PART n RELOADED; the Part is marked edited again, as the arranger marks it when a row sets its scenes. Why: in a song the row
+  ones and the message reads ROW SCENES RELOADED instead of PART n RELOADED; the Part is marked edited again, as the
+  arranger marks it when a row sets its scenes. Why: in a song the row
   decides the scenes; stock's reload undid that until the next row. Considered instead: a new key gesture (another
   key for one more reload is easy to miss on stage, and stock's own reload already does the rest). Only while the
   module is installed and only in arranger mode; pattern mode is stock's. Checked beside it: pattern mode, a row side
@@ -56,7 +57,7 @@ The current row is the row playing, or, stopped, the row PLAY continues from.
   only, untouched; the row's scenes come back only for stock's own FUNC + CUE and the Part menu's RELOAD.
   Also taken: the two references to stock's PART n RELOADED text, one in each of those two callers, which point to the
   module's own text; when no scene of the row came back it holds stock's words.
-- **Memory:** under 1 KB of code; no battery RAM, no files.
+- **Memory:** 1,068 bytes of code and data; no battery RAM, no files.
 
 ## Tests and measurements
 

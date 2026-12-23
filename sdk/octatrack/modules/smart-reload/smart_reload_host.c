@@ -86,6 +86,7 @@ static void setup(void)
 
 int main(void)
 {
+    check("message: words before the first reload (an install during one), never an empty window", !strcmp(sr_text, "PART RELOADED"));
     setup();
     unsigned rc = sr_reload(0, CUE);
     check("arranger mode, row 0: stock reloads the Part", reloads == 1 && rc == 1);
@@ -170,6 +171,10 @@ int main(void)
     check("message: stock's when no row sets a scene", !strcmp(sr_text, STOCK));
     setup(); row(0, 0, 1, 2, 1, 0xff); sr_reload(0, CUE);
     check("message: ROW SCENES RELOADED when only one side is set", !strcmp(sr_text, OURS));
+
+    setup(); row(1, 0, 1, 4, 0xff, 0xff); wr32(0x80006698u, 1); sr_reload(0, CUE);
+    check("message: ROW SCENES RELOADED for a \"--\"/\"--\" row that takes both scenes from the rows above", !strcmp(sr_text, OURS)
+          && host_rd8(WORK(0)) == 1 && host_rd8(WORK(0) + 1) == 2);
 
     printf("%d checks, %d failed\n", checks, failures);
     return failures != 0;

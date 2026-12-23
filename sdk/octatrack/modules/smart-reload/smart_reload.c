@@ -153,8 +153,9 @@ static unsigned row_scenes(unsigned part)
 /* The text both of stock's callers format and show right after the reload: their two references to STOCK_TEXT point here
  * (manifest.py), so the message costs no tick and no second window. Every way to either reference runs sr_reload
  * first, which fills it: ROW SCENES RELOADED when a scene of the row was put back, else stock's own text. sprintf ignores
- * the Part's number, which the first has no place for. */
-char sr_text[TEXT_BYTES];
+ * the Part's number, which the first has no place for. The words it starts with show only if the module is installed while a reload is
+ * under way: stock then returns to a caller that names this text before sr_reload ever ran. */
+char sr_text[TEXT_BYTES] = "PART RELOADED";
 static void set_text(unsigned scenes)
 {
     static const char ours[TEXT_BYTES] = "ROW SCENES RELOADED";

@@ -8,6 +8,9 @@ Read from the developer's own OS 1.40C (disassembly) and checked under ot_emu; n
   when the Part has nothing saved, else copies the saved Part (0x18b2 bytes) over the bank's working copy and over the
   working Part at 0x100a4ece + part * 0x18b2, clears the Part's edited bits and returns 1. The callers show
   `PART %d RELOADED` or `SAVE PART FIRST`.
+- Only those two callers name the first text (0x400b41aa), each in the operand of a pea right after the call returned
+  non-zero: 0x4005e082 (FUNC + CUE) and 0x4002dd74 (the Part menu). 0.2.0 points both to its own text. Each caller has
+  32 bytes for the formatted text: its stack frame, and 0x460d1040.
 - Entry: `lea -32(%sp),%sp ; movem.l %d2-%d5/%a2-%a3,(%sp)` (8 bytes), the module's jmp site; it replays them and
   continues at 0x4004aabc.
 

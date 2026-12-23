@@ -333,8 +333,9 @@ sr_reload:
 ours.0:
 	.string	"ROW SCENES RELOADED"
 	.globl	sr_text
-	.section	.bss
+	.data
 	.type	sr_text, @object
 	.size	sr_text, 20
 sr_text:
-	.zero	20
+	.string	"PART RELOADED"
+	.zero	6

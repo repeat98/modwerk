@@ -4,21 +4,33 @@ Record what you ran, on which build and which unit, and what you saw. "Not teste
 
 ## Host gate
 
-`verify.py`: 21 checks of smart_reload.c against simulated memory and a stock RELOAD PART that copies the saved Part's
+`verify.py`: 31 checks of smart_reload.c against simulated memory and a stock RELOAD PART that copies the saved Part's
 scenes back: the row's scenes written to the working Part and the bank's copy, the Part marked edited, the scene sent
 to the sound per side; a `--` side left to the Part; pattern mode, no row, a row past the last, a REM row, another
 bank, another Part, another Part reloaded and nothing to reload all leave stock's reload alone; stock's answer passed
-back. Then `generate.py --check`: the unit is what smart_reload.c generates.
+back; the message is ROW SCENES RELOADED when a scene of the row came back, else stock's. Then `generate.py --check`: the unit is what smart_reload.c generates.
 
 ## Under ot_emu (not hardware evidence)
 
 The row layout and the current-row variable (RESEARCH.md): rows poked with scenes showed them in the arranger rows;
-PLAY from row 0 set the Part's scenes to the row's. RELOAD PART itself was not run there (the project's Part was never
-saved).
+PLAY from row 0 set the Part's scenes to the row's. With 0.1.0 RELOAD PART itself was not run there (the project's Part
+was never saved).
+
+0.2.0, 23 December 2026, developer build `c0e98d38` (1,068 bytes) on a development twin `e8c97b33`, MKII panel, no
+sound, transport stopped. Part 1 saved from the Part menu, then T1's delay FB changed before each reload:
+
+| Beside | Reload | Message | FB back to the saved value |
+| --- | --- | --- | --- |
+| Arr Rows, Songbook | Arranger mode, row 000 with scenes 1/1, FUNC + CUE | ROW SCENES RELOADED | yes |
+| Arr Rows, Songbook | The same row, the Part menu's RELOAD | ROW SCENES RELOADED | seen on the screen |
+| Arr Rows, Songbook | Pattern mode, FUNC + CUE | PART 1 RELOADED | yes |
+| Arr Rows, Songbook, Kits | Arranger mode, FUNC + CUE on a pattern with a Kit | Kits' own KIT RELOADED; the reload is Kits' | yes |
+
+Not run there: the sound of the scenes, a reload while playing, the MKI panel with this build.
 
 ## On the unit
 
-Version 0.1.0-experimental, builds below.
+Version 0.2.0-experimental: not tested on a unit yet. Everything below ran on 0.1.0-experimental, builds as named.
 
 The developer's MKI (OS 1.40C), base `eb667962` (updated by the developer on 24 November 2026), Smart Reload the only
 module, kept over USB; as the developer reported it:
