@@ -22,6 +22,9 @@ envelope curves, knob texts and OVR curve are new code.
 | 0x40109b14 | 10 | jsr `improved_amp_ovr` | the reader of AMP OVR's live value, once a voice a block |
 | 0x400bcf8a | 2 | bytes | ENV RESET's setter keeps the amp bit (from rytm-mods 0015) |
 | 0x400ef8d6 | 2 | bytes | the ENV RESET menu steps by one: OFF, AMP, FILTER, AMP+FILT (from rytm-mods 0015) |
+| 0x40133178, 0x400a0e86 | 6 each | jsr `improved_amp_preview_hld` | stock's two sample previews (the sampler's and GLOBAL > SAMPLES') lock AMP HLD to 127, AUTO |
+| 0x40133184, 0x400a0e92 | 8 each | jsr `improved_amp_preview_dec` | and AMP DEC to the first value no shorter than stock's 16 |
+| 0x401c076c | 4 | bytes | AMP HLD's default, 127 (AUTO), in stock's parameter list |
 
 Addresses, lengths and SHA-256 guards are in `../build.json`; no stock bytes are included.
 

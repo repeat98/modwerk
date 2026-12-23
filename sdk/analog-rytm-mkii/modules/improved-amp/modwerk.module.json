@@ -140,7 +140,7 @@
     ]
   },
   "resources": {
-    "memoryBytes": 8796,
+    "memoryBytes": 8636,
     "fastBytes": null,
     "load": {
       "display": "About 1.6 points of the audio block at idle on the author's unit, about 1.0 of them in the amp record entries",
@@ -160,11 +160,11 @@
       "testedOn": "2026-12-22",
       "tester": "npp1993",
       "durationMinutes": null,
-      "summary": "0.2.0 (one ATK, DEC and REL curve; sample previews and new sounds hold): on npp1993's (the author's) Analog Rytm MKII, OS 1.74, by the author's automated test rig, 22 December 2026, from RAM, inside a private 45-module set: ten hits at 23 values of each knob on BD and SD, every value its own length from the knob's first on; times to 8.5 s; GLOBAL > SAMPLES' preview and a cleared AMP page. 0.1.3 (ENV RESET AMP's fade at twice the rate), 4 December 2026, from RAM, in a private 25-module set: nine sequenced BD trigs 250 ms apart on a voice at the top of its hold, on three BD machines, and retrigs at 120 and 200 BPM: the voice fell to silence in about 2 ms before every hit. IA23 (this release alone on the published plain base) replayed the three captures in rytm-emu.",
+      "summary": "0.2.0 (one ATK, DEC and REL curve; sample previews and new sounds hold): on npp1993's (the author's) Analog Rytm MKII, OS 1.74, by the author's automated test rig, 22 December 2026, from RAM, inside a private 45-module set: ten hits at 23 values of each knob on BD and SD, every value its own length from the knob's first on; times to 8.5 s; GLOBAL > SAMPLES' preview and a cleared AMP page. 0.1.3 (ENV RESET AMP's fade at twice the rate), 4 December 2026, from RAM, in a private 25-module set: nine sequenced BD trigs 250 ms apart on a voice at the top of its hold, on three BD machines, and retrigs at 120 and 200 BPM: the voice fell to silence in about 2 ms before every hit. IA24 (this release alone on the published plain base) replayed the three captures in rytm-emu.",
       "limitations": [
         "0.2.0 ran on the unit inside private sets only, not alone.",
         "Run by an automated rig; no person listened.",
-        "Run by an automated rig; no person listened to the gap before each hit.",
+        "0.1.3's fade: no person listened to the gap before each hit.",
         "0.1.3's fade ran inside a private 25-module set with a private speed-up of the trig scan's idle path that is not in this release, on a development base with a USB test link.",
         "The rig's own dips measure fails on the retrig cases: it counts the audio interface's input settling as level. The peak level and the AC content show silence.",
         "Not run for 0.1.3: the package flashed, a project save and load, a power cycle, the audio load, pads and MIDI notes (no pre-fade, as before)."
@@ -223,8 +223,8 @@
         "type": "emulator",
         "release": "1.74",
         "moduleVersion": "0.2.0-experimental",
-        "imageSha256": "acf2aad55327b21fd0d8ed3795828bbd94d4bd405b71b8e972239b668588fd19",
-        "setup": "Headless rytm-emu (dtboot) running IA23: the Modwerk base's published plain variant (8c2aecf9) and this folder's Improved AMP 0.2.0-experimental, linked by Modwerk's linker on stock OS 1.74, the default kit and pattern A01 at the emulator's 127.0 BPM. Firmware-rendered 128x64 screen at 3x. UI documentation only."
+        "imageSha256": "b1ead12f5246dc2e8ed2ffb1529c4c0665d479d3f3503cb88dae83af63bdf448",
+        "setup": "Headless rytm-emu (dtboot) running IA24: the Modwerk base's published plain variant (8c2aecf9) and this folder's Improved AMP 0.2.0-experimental, linked by Modwerk's linker on stock OS 1.74, the default kit and pattern A01 at the emulator's 127.0 BPM. Firmware-rendered 128x64 screen at 3x. UI documentation only."
       }
     },
     {
@@ -239,8 +239,8 @@
         "type": "emulator",
         "release": "1.74",
         "moduleVersion": "0.2.0-experimental",
-        "imageSha256": "acf2aad55327b21fd0d8ed3795828bbd94d4bd405b71b8e972239b668588fd19",
-        "setup": "Headless rytm-emu (dtboot) running IA23: the Modwerk base's published plain variant (8c2aecf9) and this folder's Improved AMP 0.2.0-experimental, linked by Modwerk's linker on stock OS 1.74, the default kit and pattern A01 at the emulator's 127.0 BPM. Firmware-rendered 128x64 screen at 3x. UI documentation only."
+        "imageSha256": "b1ead12f5246dc2e8ed2ffb1529c4c0665d479d3f3503cb88dae83af63bdf448",
+        "setup": "Headless rytm-emu (dtboot) running IA24: the Modwerk base's published plain variant (8c2aecf9) and this folder's Improved AMP 0.2.0-experimental, linked by Modwerk's linker on stock OS 1.74, the default kit and pattern A01 at the emulator's 127.0 BPM. Firmware-rendered 128x64 screen at 3x. UI documentation only."
       }
     },
     {
@@ -255,8 +255,8 @@
         "type": "emulator",
         "release": "1.74",
         "moduleVersion": "0.2.0-experimental",
-        "imageSha256": "acf2aad55327b21fd0d8ed3795828bbd94d4bd405b71b8e972239b668588fd19",
-        "setup": "Headless rytm-emu (dtboot) running IA23: the Modwerk base's published plain variant (8c2aecf9) and this folder's Improved AMP 0.2.0-experimental, linked by Modwerk's linker on stock OS 1.74, the default kit and pattern A01 at the emulator's 127.0 BPM. Firmware-rendered 128x64 screen at 3x. UI documentation only."
+        "imageSha256": "b1ead12f5246dc2e8ed2ffb1529c4c0665d479d3f3503cb88dae83af63bdf448",
+        "setup": "Headless rytm-emu (dtboot) running IA24: the Modwerk base's published plain variant (8c2aecf9) and this folder's Improved AMP 0.2.0-experimental, linked by Modwerk's linker on stock OS 1.74, the default kit and pattern A01 at the emulator's 127.0 BPM. Firmware-rendered 128x64 screen at 3x. UI documentation only."
       }
     }
   ]

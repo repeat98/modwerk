@@ -94,6 +94,10 @@ let a long sound restart cleanly on every step.
   performance moves stay smooth. `tools/ovr_table.py` builds the table from a sweep of the stage's
   distortion measured on the unit: knob k gives the stock value whose distortion rise is k/127 of the
   whole.
+- Sample previews: stock's two preview routines (the sampler's and GLOBAL > SAMPLES') lock AMP HLD to 0 and
+  DEC to 16 on the voice they play. `src/preview.s` replaces those four writes: HLD 127, AUTO, and the first DEC
+  value of `improved_amp_amp_dec` that is no shorter than stock's 16.
+- New sounds: a data site sets AMP HLD's default in stock's parameter list to 127, AUTO (stock: 0, its AUTO).
 - ENV RESET's values: two byte sites, as in Env Reset Amp. 0x400bcf8a lets the setter keep the amp
   bit, 0x400ef8d6 makes the menu step by one. The setting is the sound's byte, saved with it.
 - The knob texts come from core-ar2's `core_params` text for ids 50..58. HLD's is its table value in
@@ -127,10 +131,11 @@ exponential (straight lines in dB). A choke or stop still fades over stock's fix
 
 It needs Modwerk's Rytm base with the amp record hook. It takes the amp record through `ev_amp_record`,
 points stock's envelope table reads at its own tables, keeps stock's hold compare from ending a hold,
-replaces the OVR reader and two bytes of the ENV RESET menu (sites in [upstream/README.md](upstream/README.md)), and subscribes to `ev_tick`. Claims:
+replaces the OVR reader and two bytes of the ENV RESET menu, sets the hold and decay that stock's two sample previews
+lock, and changes AMP HLD's default to AUTO (sites in [upstream/README.md](upstream/README.md)), and subscribes to `ev_tick`. Claims:
 FUNC + turn on AMP HLD, the value text of AMP ATK/HLD/DEC and FILTER ATK/DEC/REL, the AMP page picture,
-SOUND SETTINGS ENV RESET's values, the amp and filter envelope tables, the amp hold compare and the
-overdrive's control. It
+SOUND SETTINGS ENV RESET's values, the amp and filter envelope tables, the amp hold compare, the
+overdrive's control, the sample previews' two locks and AMP HLD's default. It
 needs no other module. It cannot be installed with Env Reset Amp, whose ENV RESET values it carries:
 the configurator offers one or the other.
 
@@ -161,9 +166,9 @@ the configurator offers one or the other.
   at a speed above 1x) lasts one.
 - A sound saved with 0.1.3 or earlier plays its ATK, DEC and REL bytes on the new curve, so its times
   change (the top was 30 to 45 s, now 10 s). Nothing converts it.
-- Times are calibrated to one Rytm MKII: on 6 November 2026 its VCA ran attacks at 0.957x and decays at
-  0.918x the OS's timing model and the filter at 1.00x; on 22 December 2026 the new curve was measured on
-  its BD and SD (TESTING.md). Another unit may differ slightly. HLD is counted on the OS's clock and held
+- Times are calibrated to one Rytm MKII and were measured on its BD and SD on 22 December 2026 (TESTING.md).
+  Its VCA runs faster than the OS's timing model, so the tables are built for attacks at 0.967x and decays at
+  0.918x; the filter's are built for 1.00x. AMP ATK plays 2 to 4 % long from 2.4 ms on. Another unit may differ slightly. HLD is counted on the OS's clock and held
   its steps within 1 ms.
 - The first value of each knob is the shortest that played as its own there; it sounds up to 15 % longer than
   its text (FILTER DEC and REL 23 %). From 0.8 ms (FILTER DEC and REL 1.9 ms) the texts were right within 4 %
@@ -186,8 +191,8 @@ the configurator offers one or the other.
 ## Tests and measurements
 
 0.2.0's curve was recorded on the author's MKII on 22 December 2026, with the filter's own whistle as the
-tone: ten hits at 23 values of each knob, on BD and SD. Every value played as its own length from the
-knob's first on ([TESTING.md](TESTING.md)). This version alone has not run on a unit yet.
+tone: ten hits at 23 values of each knob, on BD and SD. Each of them played as its own length, from
+the knob's first value on ([TESTING.md](TESTING.md)). This version alone has not run on a unit yet.
 What follows is the earlier versions' record; their DEC, REL and ATK values were on the old curves.
 
 The envelope curves and the pre-fade were measured on the author's Analog Rytm MKII over USB in earlier
@@ -212,7 +217,7 @@ November, after a review made only the module end a timed hold, the hold and pre
 again (IL06), and a hold follows HLD turned to or from AUTO during a note. The package's own image
 (IA15) was then flashed: it booted, pad hits held their step, HLD and ENV RESET AMP came back after a
 project save and load and after a power cycle.
-Memory: 8,796 bytes of the shared mod area (8,716 in 0.1.2 and 0.1.3).
+Memory: 8,636 bytes of the shared mod area (the plain base 8c2aecf9 alone leaves 3,695,068, with this module 3,686,432; 0.1.3 takes 8,556 there).
 Load, on the author's unit with the sequencer stopped (TESTING.md): the audio block was 67.4 to 67.5 %
 busy with this module, where the base alone read 65.8 % earlier that day: about 1.6 points, about 1.0 of
 them in the amp record entries, which run every block for every voice (0.1 point more than before the
@@ -230,7 +235,7 @@ addresses only; no Elektron firmware is included.
 
 ## Screens and audio
 
-Screenshots are rytm-emu captures of build IA23 (0.2.0), this package linked alone on the Modwerk base
+Screenshots are rytm-emu captures of build IA24 (0.2.0), this package linked alone on the Modwerk base
 ([media/capture.json](media/capture.json)). No audio preview.
 
 ![AMP DEC reading a time](media/decay-time.png) ![AMP HLD reading steps](media/hold-steps.png) ![ENV RESET at AMP](media/env-reset-amp.png)

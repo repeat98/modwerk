@@ -55,7 +55,17 @@ package's `ptr` sites. Ten hits at 23 values of each knob, on BD and SD, none mi
   1.9 ms) all are within 4 %. AMP ATK plays 2 to 4 % long from 2.4 ms on, the same on both tracks.
 - **AMP DEC's first value is the least certain:** the method is up to 0.07 ms off there, and on BD the step to 0.6 ms is just
   over the rule's 2 deviations (2.1; on SD 30).
-- **Long times**, one hit twice, BD / SD, the difference from the text: LONG
+- **Two older cases did not count:** `improved-amp-sound` and `improved-amp-sound-filter` need a BD that rings for 3 s. The BD
+  of the kit in use rang 235 ms, so their checks failed; the recordings above measure the same times.
+- **Long times**, one hit twice, BD / SD, the difference from the text: 
+
+| Envelope | 1.01 s (FILTER DEC, REL 1.19) | 3.19 s (3.45) | 8.39 s (8.49) |
+| --- | --- | --- | --- |
+| AMP ATK | +2.4 / +2.5 % | +3.6 / +3.6 % | +2.2 / +2.3 % |
+| AMP DEC | -0.8 / -0.5 % | -2.3 / -2.1 % | -5.5 / -5.5 % |
+| FILTER ATK | 0.0 / -0.2 % | +0.2 / 0.0 % | 0.0 / 0.0 % |
+| FILTER DEC | -0.4 / -0.9 % | -1.3 / -1.7 % | -2.6 / -3.3 % |
+| FILTER REL | -1.1 / -1.3 % | -0.8 / -1.0 % | -0.7 / -1.0 % |
 
 This replaces two older statements: that AMP DEC's values 1 to 8 all measured 1 to 2 ms because of the amp's own 0.8 ms
 slew (read from the main outs with a low looped tone, too slow to show less), and that FILTER DEC and REL under 15 ms were
