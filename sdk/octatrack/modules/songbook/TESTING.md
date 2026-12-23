@@ -637,6 +637,12 @@ Not hardware evidence. Not tested on a unit: the switch by hand, the test proced
 - Two runs of 10 cycles of PLAY, a switch while playing (STOP TO CHANGE BOOK), STOP twice, a switch: no hang.
 - The five captures retaken: identical to 0.2.5's.
 
+The same day on the next local combined base 0.8.11 (80cbb6d4), the same package and card: `try`, the restored set
+after a restart, the switches, RIGHT and PLAY 60 ms after the list opened, a project load right after it opened (also
+after RIGHT), the setlist start, both runs of 10 cycles and `uninstall`. Every screen is the same as on 755842f0, the
+base between them, except the clock; the job 12.5 million instructions, the switches 4.2 to 5.8 million. The five
+captures were not retaken.
+
 ## Two guards for book 1 (0.2.5, 20 December 2026), package `35ea319a`
 
 What changed, after the developer lost book 1 on their MKII (20 December 2026): a start with no set ran while book 2 was
