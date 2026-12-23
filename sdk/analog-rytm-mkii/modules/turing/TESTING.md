@@ -41,3 +41,42 @@ Compiled in the pinned toolchain (`build-elemod-isolated.sh`, image `sha256:a3ce
 Not tested yet: audio of baked locks judged by a
 person, persistence across a power cycle, Turing beside other modules, UI tick and drawing time. Live modulation is not possible yet:
 it needs a base hook, requested from the owner on the board (23 December 2026).
+
+## Test procedure, 0.1.0-experimental, package d691a9c5 (image 2a29bb27), 23 December 2026
+
+`npm run test:procedure -- turing --package ~/modwerk-builds/turing/TU09-pkg.syx --link --emu DTBOOT`, 94 s. The image is
+`sdk/imports/packages/turing/turing-0.1.0-experimental-os1.74.elemod` (d691a9c5…) linked on the development base, SHA-256
+2a29bb27ca4b… (CRC afcf4a5b), the same image as TU09. Revision 3c36e735fcab, with this TESTING.md entry not yet committed.
+Unit: paulsso's Analog Rytm MKII, OS 1.74, flash DV01, scratch project on pattern A01. Emulator results are not hardware
+evidence; only what ran on the unit is.
+
+| # | Step | Layer | Result |
+|---|---|---|---|
+| 1 | Software checks (`module:doctor`) | host | passed |
+| 2 | Beside every other module | contract | not run: the Rytm has no such gate yet |
+| 3 | Name the build | host | passed: 2a29bb27 |
+| 4 | DSP cost model | contract | not run: Octatrack only |
+| 5 | Emulator rehearsal (`rytm_test.py emu`, cases/turing) | emulator | passed: turing-func-lck, turing-undo |
+| 6 | Read the unit (`rytm_link.py ident`) | unit | passed: DV01, armed |
+| 7 | Scripted unit pass (RAM boot, `rytm_test.py unit` cases/turing) | unit | passed: turing-func-lck, turing-undo |
+| 8 | Soak | unit | not run: no soak for the Rytm yet |
+| 9 | Cost on the unit | unit | by hand (above): audio load 52.05 % / 52.08 % with TURING, 51.48 % with the base alone, the same pattern |
+| 10 | Put back | unit | passed: label DV01, RAM image afcf4a5b, transport stopped |
+| 11 | Agent by hand | unit | done on TU09 (same image): every control by the README's steps, the four captures in media/ |
+| 12 | Submitter's own stage | unit | paulsso, on TU07 to TU09: the workflow, the TURING page and the trig LEDs ("visually the turing page works", "lock trigs gone after NO"). Not yet: listening to baked melodies, a power cycle with loops saved |
+
+#### Edge cases for this change
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| NO right after YES on a clean track | the bake adds lock trigs that stock's own call can't remove | TU09 on the unit by hand (paulsso); `turing-undo` on the unit and in rytm-emu | pass |
+| YES over an earlier bake, then NO | undo must restore the earlier locks, not empty steps | `turing-undo` on the unit and in rytm-emu | pass |
+| FUNC + knob C from below and above 64 | the snap must land on 64 from both sides | `turing-func-lck` on the unit (screens) and in rytm-emu | pass |
+| Plain trig keys on the TURING page | the page must not take stock's step entry | TU07 on the unit by hand | pass |
+| 64-step pattern, other track speeds | the bake writes the track's own length | not run yet |  |
+| Power cycle with loops saved | each loop lives in project storage | not run yet |  |
+| LOCK MEM FULL! | the bake must refuse and write nothing | not run yet |  |
+| Beside other Rytm modules | shared pages, keys and storage | not run yet |  |
+
+Tested on a unit: package 2a29bb27ca4b (image of d691a9c5), Analog Rytm MKII OS 1.74, test:procedure steps 6, 7, 10; the developer's stage partly done (workflow and screens, not yet listening or a power cycle).
+Edge cases: the table above.
