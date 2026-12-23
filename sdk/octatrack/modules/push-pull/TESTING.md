@@ -110,6 +110,15 @@ The developer, same trial, LBA 127 on that kick, as reported: all ok; it starts 
 
 Not run on this package on a unit: a Part saved with PUSH PULL's values and reloaded; a power cycle with it kept.
 
+## Glides, not yet in the committed package (23 December 2026)
+
+A code review by a fresh agent found that TUBE kept its DC blocker's memory while off (a -8.5 dBFS thump when set again over silence) and that HBA, HQ, KPS and TUBE stepped. The source now glides every setting, blocks DC on TUBE's harmonics alone and works the knobs out once a block. The committed package 83cfa048 does not have this; every hardware result above is of the old source. **On a unit: not tested.**
+
+- `verify.py`: passes. New checks by number: eight knob jumps without a click, TUBE set again over silence silent, TUBE's harmonics, four gains, and the budget. With TUBE_H2 cut to 0.05 or HIGH_CUT to 0 it now fails; before, it passed.
+- Cycles (`-meter`, every trig split): dearest setting 362.8 unsplit, 363.9 worst (was 320.0 and 365.5); defaults 296.4 (was 247.2). A first version declaring 417 was refused by the base in the emulator (RUNTIME_CYCLES; an executed figure may be at most 414).
+- With TUBE on, the lows are no longer thinned by the DC blocker: +0.5 dB at 30 Hz, +0.2 dB at 50 Hz. The harmonics' levels are unchanged.
+- Emulator with sound (not hardware evidence), development package 2cdc667c beside 83cfa048, base twin e8c97b33, a kick on T1: flat, and with LBA 80, HBA 90, OUT 45, the recordings are identical sample for sample. TUBE 127: the first 50 ms 0.4 dB louder, the rest within 0.1 dB. TUBE, HBA and KPS switched while playing: no sudden step. DELTA flat: silent. Part saved, TUBE, LBA and KPS turned, Part reloaded: no difference.
+
 ## Stock flows
 
 Not tested.
