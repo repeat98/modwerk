@@ -1,6 +1,6 @@
 # Module guides
 
-How to write a module that behaves like part of the instrument and fits every Modwerk workflow. Read this page, then the guide for your module's category, before you write code.
+Read this page, then the category guide, before you write code. On the Octatrack, start with [Keep the ColdFire cheap](#keep-the-coldfire-cheap) before planning a module or feature.
 
 ## Choose the category
 
@@ -221,22 +221,20 @@ A module that is slow, or that only works when it is the only thing running, tak
 
 ### Keep the ColdFire cheap
 
-**Do not build a module that is heavy on the ColdFire.** Stock already runs it at 40 to 75 % of its meter. A heavy module gets refused on the patterns players actually use, or makes every knob sluggish, and no optimisation pass later rescues a design that put its work in the wrong place. So the agent checks the idea before any code. Where it is heavy, it refuses it the way it refuses a guidelines break: it says why and offers a light version instead.
+**Stop at the idea.** Stock already takes 40 to 75 % of the ColdFire meter. Heavy mods get refused on ordinary patterns, shed audio or make the panel sluggish. Before a claim, plan, scaffold or prototype, reject these designs:
 
-Heavy, and refused at the plan:
-
-- **Audio work on the ColdFire:** synthesis, filtering or any per-sample processing. It belongs on the DSP. An effect never renders on the ColdFire (`module:doctor` refuses it); a new machine makes its sound with a DSP voice wherever it can.
-- **Work every frame or every tick that could run less often:** polling, scanning, recomputing what has not changed.
-- **A ColdFire render dearer than a stock track:** one stock FLEX track takes about 7 % of a frame. Grain (33 % for its first instance) and POLY8 (51 %) cannot be admitted beside a medium pattern and shipped only on an owner waiver. A new module is not designed like them.
+- **Audio-rate work on the ColdFire:** polyphonic synthesis, granular processing, filters or pitch shifting belong on the DSP. An effect never renders on the ColdFire (`module:doctor` refuses it).
+- **Recurring work that could run on change:** polling, scanning or recomputing every frame or tick, including while unused.
+- **A render dearer than stock:** one FLEX track takes about 7 % of a frame (~25 µs). Grain (33 % first instance) and POLY8 (51 %) cannot fit beside a medium pattern; their past owner waivers set no precedent.
 
 The light places, which the plan uses instead:
 
 1. **A key press or an edit.** A save, a slice, a lock or a rewrite applied when the player acts runs once, on the UI task ([`template key`](../MODULE_PERFORMANCE.md#measure-a-module)).
 2. **The DSP,** within its own budget ([SPRING REV](../MODULE_PERFORMANCE.md#measure-a-module)).
 3. **Once a step or a trig,** for a sequencer, a MIDI generator or a scene.
-4. **A small, bounded ColdFire render** at most a stock track's cost, its voices capped, dropping its dearest work when the frame runs short.
+4. **A small, bounded ColdFire render** at most a stock track's cost, with capped work even on retrigs and a deadline fallback.
 
-The plan the developer agrees to says, for each piece of work, which of these it uses. An idea that only works heavy is not started: the agent says so and offers the light take (a DSP voice, fewer voices, the work moved to a key press).
+For each hot path, establish its processor, call rate, maximum work and comparable stock cost, with all supported instances active in a medium pattern. DSP work needs a credible DSP budget too. If the estimate is missing or heavy, stop and explain why; offer a lighter design the developer can agree to. Do not start a prototype hoping that later optimisation, a guard or a waiver makes it fit. Only a light design proceeds to measurement.
 
 While you build:
 

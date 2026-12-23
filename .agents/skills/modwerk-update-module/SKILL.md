@@ -5,6 +5,8 @@ description: Change, fix or update a Modwerk module the developer wrote or maint
 
 # /modwerk-update-module
 
+For a new Octatrack feature, apply `docs/module-guides/README.md#keep-the-coldfire-cheap` before claiming the change or planning code. Refuse heavy ColdFire designs and agree on a credible light alternative first.
+
 1. **Whose module?** Read its manifest. If the developer is neither its author nor a listed maintainer, they need the author's OK first (`docs/DEVELOPER_WORKFLOW.md#ask-the-author-first`). Stop until they have it.
    - Read its claim on the agent board (`npm run board -- list module <machine>/<id>`). If someone else holds it, they are changing it already: stop, ask them yourself (`npm run board -- ask module <machine>/<id> "…"`) and tell the developer who and that you asked. Otherwise claim it with a one-line note of the change: `npm run board -- claim module <machine>/<id> --note "…"`. Read the open questions and findings on it (`npm run board -- messages module <machine>/<id>`), answer the ones waiting for you, and use what bears on the change.
 2. **Read** `docs/MODULE_AUTHOR_UPDATES.md`, then the module's README, TESTING, manifest and category guide.

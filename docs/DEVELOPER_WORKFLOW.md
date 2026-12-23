@@ -1,6 +1,6 @@
 # Developer workflow and distribution
 
-This is the common context for the **Start developing** page and its coding-agent prompts. Follow [Add or port a module](ADD_A_MODULE.md), [Author updates](MODULE_AUTHOR_UPDATES.md) and [Add a machine](ADD_A_MACHINE.md) for the implementation details. The concise page and complete copied prompt describe the same workflow.
+The **Start developing** page and agent prompts follow this workflow. On Octatrack, check [ColdFire feasibility](module-guides/README.md#keep-the-coldfire-cheap) as soon as a module or feature is proposed. Then follow [Add or port a module](ADD_A_MODULE.md), [Author updates](MODULE_AUTHOR_UPDATES.md) or [Add a machine](ADD_A_MACHINE.md).
 
 ## Choose an instrument
 
