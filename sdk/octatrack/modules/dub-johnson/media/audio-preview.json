@@ -1,21 +1,111 @@
 {
   "file": "media/audio-preview.mp3",
-  "sha256": "f35da7dcf2f554d610be3a70f1a606c9adce5a214a0a87193f94c22344ab38f5",
-  "seconds": 14,
+  "sha256": "7921c5eacdac083f94f3ef07eb36dcd2a64416b873a53ab4ac7e82e9a36f9631",
+  "seconds": 30.72,
+  "decodedPeakDbfs": -3.08,
+  "clippedSamples": 0,
   "moduleVersion": "0.1.0-experimental",
-  "method": "Original stereo loop synthesised from oscillators and noise. Two seconds dry, then two passes of four seconds with two seconds for the returns. Unmodified engine.asm rendered with dsp_host at 44.1 kHz. Synthetic base stream at 120 BPM. MIX 64 then 127, no per-pass normalisation.",
-  "parameters": [
-    80,
-    69,
-    3,
-    80,
-    29,
-    64,
-    1,
-    51,
-    122,
-    78,
-    64,
-    14
+  "method": "Offline render of engine.asm in dsp_host at 125 BPM. The simulated transport starts at 7.68 s and advances in 16-frame blocks at 44.1 kHz. Both source hashes cover four bars of stereo 24-bit little-endian PCM. The opening loop plays at 0.64 gain with 1 ms and 6 ms edge fades. One common output gain of 0.90 covers the following 12 bars, including the dry comparison and all fader moves. The MP3 has a 5 ms opening fade and uses LAME at 192 kbit/s.",
+  "routing": "MIX 127 on an aux return. DENS starts at 0. A 15-step throw pattern starts after the isolated dry bar. The dry fader pulls away so the echoes play alone. The beat returns at 23.04 s. DENS returns to 0 at 27.96 s and the tape rings out.",
+  "knobOrder": [
+    "SEED",
+    "DENS",
+    "TIME",
+    "FDBK",
+    "FILT",
+    "MIX",
+    "MODE",
+    "VARY",
+    "GATE",
+    "RES",
+    "AGE",
+    "STPS"
+  ],
+  "values": "Raw knob positions. STPS is length minus one. Times in seconds from the start of the MP3.",
+  "sample": {
+    "source": "Loose Change",
+    "bpm": 125,
+    "dryLoopPcmSha256": "1dee481fa55a8b098441ba90878ebc072f896d68749d06046f7a232d88bf1a79",
+    "effectInputPcmSha256": "772e3c5886c578b0f754e1ab67c2f77d28254fe2726f6ee88862f6e8e85023db",
+    "seed": 945,
+    "pattern": "Steps start at 1. Kick on 1, 5, 9 and 13. Bass on 3, 6, 8, 11, 12 and 14 in odd bars, on 3, 6, 7, 10, 11, 14 and 16 in bar 2, and on 3, 6, 7, 10, 11, 15 and 16 in bar 4. Chords on 4 and 7, then 10 in odd bars or 11 and 12 in even bars, plus 15 in bar 4. Late offbeats by up to 19 ms.",
+    "effectInput": "Coin taps, drums, chords, 29% shakers and 11.5% bass.",
+    "recipe": "NumPy default_rng(945). Falling sine kick, sliding harmonic bass, nine decaying oscillators per coin, pitched drums, filtered noise and chord stabs. Start with the four-bar dry mix. Repeat bar one of the isolated input eight times, then play all four input bars with the rhythm section fading out near the end."
+  },
+  "inputGain": 2.3,
+  "endFadeMs": 135,
+  "automation": [
+    {
+      "seconds": 7.68,
+      "knobs": [56, 0, 3, 85, 27, 127, 1, 32, 122, 105, 24, 14]
+    },
+    {
+      "seconds": 9.6,
+      "knobs": [56, 77, 3, 85, 27, 127, 1, 11, 115, 105, 24, 14]
+    },
+    {
+      "seconds": 11.52,
+      "knobs": [56, 77, 3, 87, 27, 127, 1, 11, 115, 105, 42, 14]
+    },
+    {
+      "seconds": 13.44,
+      "knobs": [56, 90, 3, 88, 14, 127, 1, 32, 122, 116, 87, 14]
+    },
+    {
+      "seconds": 14.16,
+      "knobs": [56, 0, 3, 78, 14, 127, 1, 32, 122, 116, 87, 14]
+    },
+    {
+      "seconds": 15.36,
+      "knobs": [56, 0, 3, 51, 14, 127, 1, 32, 122, 116, 87, 14]
+    },
+    {
+      "seconds": 16.32,
+      "knobs": [56, 80, 1, 80, 103, 127, 1, 32, 122, 112, 68, 14]
+    },
+    {
+      "seconds": 17.28,
+      "knobs": [56, 80, 1, 84, 108, 127, 1, 32, 122, 116, 68, 14]
+    },
+    {
+      "seconds": 18.6,
+      "knobs": [56, 0, 1, 80, 108, 127, 1, 32, 122, 116, 68, 14]
+    },
+    {
+      "seconds": 19.2,
+      "knobs": [56, 86, 0, 81, 35, 127, 1, 32, 81, 111, 51, 14]
+    },
+    {
+      "seconds": 21.12,
+      "knobs": [56, 86, 0, 84, 35, 127, 1, 32, 81, 111, 61, 14]
+    },
+    {
+      "seconds": 22.2,
+      "knobs": [56, 0, 0, 72, 35, 127, 1, 32, 81, 111, 61, 14]
+    },
+    {
+      "seconds": 23.04,
+      "knobs": [41, 77, 3, 86, 25, 127, 1, 32, 122, 101, 57, 14]
+    },
+    {
+      "seconds": 24.96,
+      "knobs": [41, 83, 3, 88, 19, 127, 1, 32, 122, 114, 80, 14]
+    },
+    {
+      "seconds": 26.88,
+      "knobs": [62, 88, 3, 90, 26, 127, 1, 32, 122, 118, 92, 14]
+    },
+    {
+      "seconds": 27.96,
+      "knobs": [62, 0, 3, 86, 26, 127, 1, 32, 122, 118, 92, 14]
+    },
+    {
+      "seconds": 28.8,
+      "knobs": [62, 0, 3, 81, 26, 127, 1, 32, 122, 118, 92, 14]
+    },
+    {
+      "seconds": 29.952,
+      "knobs": [62, 0, 3, 61, 26, 127, 1, 32, 122, 118, 92, 14]
+    }
   ]
 }

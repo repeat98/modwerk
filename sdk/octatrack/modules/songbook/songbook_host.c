@@ -295,7 +295,8 @@ int main(void)
     check("the open list is drawn again with the new book's names, once", list_draws == 1 && (as_tick(0), list_draws == 1));
     check("a book never visited starts on arrangement 1", chosen == 0);
     msg_up = 1; as_tick(0);
-    check("the job's NOW SAFE TO EJECT! is closed as it opens", msg_up == 0 && closes == 1);
+    check("the module's job (stock's job 15) shows no box, so a message up after it is left alone", msg_up == 1 && closes == 0);
+    msg_up = 0;
     msg_up = 1; as_tick(0);
     check("only that one: a later message stays", msg_up == 1);
     msg_up = 0;
@@ -501,6 +502,10 @@ int main(void)
     int before = file_count();
     as_project_stored();
     check("SAVE PROJECT copies arr09-arr24 and arrbook to .strd, and nothing past them", find("/SET/PROJ/arr09.strd") && find("/SET/PROJ/arr24.strd") && !find("/SET/PROJ/arr25.strd") && find("/SET/PROJ/arrbook.strd") && file_count() == before + 17);
+    host_dir = ""; before = file_count();          /* stock answered no project directory */
+    as_project_stored(); as_project_reloaded();
+    check("SAVE or RELOAD with no project directory writes nothing (not to the card's root)", file_count() == before && !find("/arrlists.strd") && !find("/arr09.strd"));
+    host_dir = "/SET/PROJ";
     mark(0x55); cs1[CHG] = 1; job();               /* book 2 edited and written after the save */
     as_project_reloaded(); as_project_new(); mark(0x10);
     check("RELOAD PROJECT leaves the slots on book 1", book() == 0);
@@ -1260,13 +1265,13 @@ int main(void)
       tap(NO); }
 
     check("stock's CHAIN ARR. %d text (and its shared %d) was never written", shared_writes == 0);
-    /* A setlist restarted from another song while one plays: that job's NOW SAFE TO EJECT! is closed too (the
-     * developer's MKI, 24 November 2026) */
+    /* A setlist restarted from another song while one plays: its job shows no box, and a message up after it stays
+     * (0.2.4: stock's job 15 instead of SYNC TO CARD's, whose NOW SAFE TO EJECT! was closed; MKI, 24 November 2026) */
     { uint32_t y = yes_handler; yes_handler = 0; change_window = 0x46c7d384u; as_tick(0); tap(YES); job(); change_window = 0; yes_handler = y; as_tick(0); }
     as_setlists_open(); tap(UP); tap(UP); tap(YES); job(); for (int i = 0; i < 300; ++i) as_tick(0);   /* from song 1 */
     as_setlists_open(); tap(DOWN); tap(YES);          /* again, from song 2 */
     { int c0 = closes; job(); msg_up = 1; for (int i = 0; i < 5; ++i) as_tick(0);
-      check("restarting a playing setlist from another song: its NOW SAFE TO EJECT! closed", closes == c0 + 1); msg_up = 0; }
+      check("restarting a playing setlist from another song: a message up after its job stays", closes == c0); msg_up = 0; }
 
     /* A project left in a setlist on a book other than 1: the load's return switches the book and starts the setlist
      * in one card job (the developer's MKI, 24 November 2026: a second job after the book was back) */
@@ -1422,6 +1427,37 @@ int main(void)
       check("the setlist ended and that book in the slots", !(rec[7] & 0x80) && book() == b0 + 1u);
       check("its arrangement 3 chosen", chosen == 2);
       change_window = 0; yes_handler = y; as_tick(0); }
+
+    /* The developer's MKII, 20 December 2026: a boot with no set while book 2 was in the slots let stock save book 2
+     * over arr01-08; the module came back taking the slots for book 1, and the next switch replaced book 1's backup
+     * with the copy. Book 1's own arrangements were then nowhere on the card. */
+    { char p[64];
+      mark(0x10);
+      for (unsigned n = 0; n < SLOTS; ++n) { snprintf(p, sizeof p, "/SET/PROJ/arr%02u.bak", n + 1); host_arr_write(p, n); }
+      mark(0x20);
+      for (unsigned n = 0; n < SLOTS; ++n) { snprintf(p, sizeof p, "/SET/PROJ/arr%02u.work", n + 9); host_arr_write(p, n); }
+      put_arr01_08();                                 /* stock without the module: book 2's slots over arr01-08 */
+      rec[4] = 0; rec[8] ^= 0xff;                     /* the record says book 1, its fingerprint off */
+      cs1[CHG] = 0; last_message[0] = 0;
+      as_host_reinstall(); as_modules_ready();
+      int w0 = writes; job();
+      check("book 1 overwritten by book 2: the slots are taken for book 2, and nothing is written", book() == 1 && writes == w0);
+      check("it says book 1 comes back from its backup", strstr(last_message, "BOOK 1 LOST") != 0);
+      check("book 1's backup is kept", find("/SET/PROJ/arr01.bak")->work[50] == (uint8_t)(0x10 + (W(0) + 50) % 7));
+      change_window = 0x46c7d384u; tap(LEFT); change_window = 0; job();
+      check("opening book 1 brings back its own arrangements", book() == 0 && marked(0x10));
+      cs1[CHG] = 0xff; job();
+      check("and the next write puts them back into arr01-08", find("/SET/PROJ/arr01.work")->work[50] == (uint8_t)(0x10 + (W(0) + 50) % 7)
+            && find("/SET/PROJ/arr09.work")->work[50] == (uint8_t)(0x20 + (W(0) + 50) % 7));
+      /* Taken for book 1 once more with the copy in the slots (no start check this time): leaving it keeps the backup. */
+      mark(0x20); put_arr01_08(); cs1[CHG] = 0; last_message[0] = 0;
+      change_window = 0x46c7d384u; tap(RIGHT); change_window = 0; job();
+      check("leaving book 1 that holds book 2's arrangements does not replace its backup", find("/SET/PROJ/arr01.bak")->work[50] == (uint8_t)(0x10 + (W(0) + 50) % 7)
+            && strstr(last_message, "BOOK 1 BACKUP KEPT") != 0);
+      /* A book 1 of its own, unlike any other book, still refreshes its backup on leaving. */
+      change_window = 0x46c7d384u; tap(LEFT); change_window = 0; job(); mark(0x40); cs1[CHG] = 0xff; job(); last_message[0] = 0;
+      change_window = 0x46c7d384u; tap(RIGHT); change_window = 0; job();
+      check("an ordinary book 1 still writes its backup", find("/SET/PROJ/arr01.bak")->work[50] == (uint8_t)(0x40 + (W(0) + 50) % 7) && !strstr(last_message, "BACKUP KEPT")); }
 
     printf("%d checks, %d failed\n", checks, failures);
     return failures != 0;

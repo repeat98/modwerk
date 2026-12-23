@@ -368,29 +368,8 @@
       "key": "TAPE ECHO",
       "author": "repeat98",
       "source": "modules/tapeecho/manifest.py",
-      "sourceSha256": "8444fc496776df2c719401f6967aba44a5922e15f0906268286663d012dd94b8",
-      "detours": [
-        {
-          "address": 1073753924,
-          "length": 8,
-          "sha256": "4c0570fc6ef0682508e64de2367e111c27f895b6b78e58c300b3f2e7b8010118",
-          "note": "reset CPU Tape Echo with stock delay rings",
-          "unit": "tapeecho",
-          "symbol": "te_cpu_reset",
-          "kind": "jmp",
-          "writeLength": 8
-        },
-        {
-          "address": 1073755674,
-          "length": 10,
-          "sha256": "44c264b0c51850739e6cc12dc26e78557067c3998a3fae1ba32b6bc0f337e49e",
-          "note": "CPU Tape Echo in the stock track-delay path",
-          "unit": "tapeecho",
-          "symbol": "te_cpu_hook",
-          "kind": "jmp",
-          "writeLength": 10
-        }
-      ]
+      "sourceSha256": "d7f48057d1f17c17f6c02883eba8ac50a648a05c332ce69d6f8fbe00d1cee8c3",
+      "detours": []
     },
     {
       "moduleId": "euclid",

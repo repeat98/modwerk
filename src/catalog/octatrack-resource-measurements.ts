@@ -2,7 +2,9 @@ import type { ModuleDocument } from './module-contract'
 import activeLoadEvidence from '../../docs/verification/2026-11-21-octatrack-active-load.json'
 import stackedCpuEvidence from '../../docs/verification/2026-11-21-octatrack-stacked-cpu-limits.json'
 import directDspEvidence from '../../docs/verification/2026-11-21-octatrack-direct-dsp-code.json'
-import modulePoolEvidence from '../../docs/verification/2026-11-21-octatrack-module-pool-allocation.json'
+import modulePoolNov21 from '../../docs/verification/2026-11-21-octatrack-module-pool-allocation.json'
+import modulePoolNov26 from '../../docs/verification/2026-11-26-octatrack-module-pool-allocation.json'
+import modulePoolDec22 from '../../docs/verification/2026-12-22-octatrack-module-pool-allocation.json'
 import playModesApproval from '../../sdk/approvals/playmodes-build-approval.json'
 import stemRecApproval from '../../sdk/approvals/stem-rec-build-approval.json'
 import packageManifest from '../engine/assets/octatrack-module-packages.json'
@@ -69,7 +71,14 @@ const performanceRecords = import.meta.glob<PerformanceRecord>(
   '../../sdk/octatrack/modules/*/evidence/performance.json',
   { eager: true, import: 'default' },
 )
-const modulePoolReadings = new Map(modulePoolEvidence.measurements.map(record => [record.module, record]))
+type PoolReading = {
+  module: string; version: string; package: string; packageSha256: string; loaderExtentBytes: number; scene: string; samplePoolBytes?: number
+  trials: { rolledBack: boolean; installed: { modulePoolBytes: number }; samplePagesBorrowed?: number }[]
+}
+const modulePoolReadings = ([['2026-11-21', modulePoolNov21], ['2026-11-26', modulePoolNov26], ['2026-12-22', modulePoolDec22]] as const)
+  .flatMap(([date, { instrument, developmentBase, measurements }]) => (measurements as PoolReading[]).map(record => ({
+    ...record, instrument, developmentBase, source: 'docs/verification/' + date + '-octatrack-module-pool-allocation.json',
+  })))
 const activeLoadReadings = new Map<string, ActiveRecord>(activeLoadEvidence.measurements.map(record => [record.module, record]))
 const stackedCpuReadings = new Map(stackedCpuEvidence.measurements.map(record => [record.module, record]))
 const directDspReadings = new Map(directDspEvidence.modules.map(record => [record.module, record]))
@@ -270,8 +279,8 @@ export function measuredTrackedMemory(document: ModuleDocument) {
 }
 
 export function measuredModulePool(document: ModuleDocument) {
-  const record = modulePoolReadings.get(document.id)
-  if (record?.version !== document.version || record.trials.length < 2 || record.loaderExtentBytes <= 0
+  const record = modulePoolReadings.find(reading => reading.module === document.id && reading.version === document.version)
+  if (!record || record.trials.length < 2 || record.loaderExtentBytes <= 0
     || record.trials.some(trial => !trial.rolledBack || trial.installed.modulePoolBytes !== record.loaderExtentBytes)) return
   if (record.package === 'published') {
     const entry = resourcePackage(document.id)
@@ -281,8 +290,8 @@ export function measuredModulePool(document: ModuleDocument) {
   if (sampleBytes !== undefined && (!Number.isSafeInteger(sampleBytes) || sampleBytes <= 0
     || record.trials.some(trial => !trial.samplePagesBorrowed || trial.samplePagesBorrowed * 6144 !== sampleBytes))) return
   return {
-    bytes: record.loaderExtentBytes, device: modulePoolEvidence.instrument,
-    base: modulePoolEvidence.developmentBase, scene: record.scene, sampleBytes,
-    source: 'docs/verification/2026-11-21-octatrack-module-pool-allocation.json',
+    bytes: record.loaderExtentBytes, device: record.instrument,
+    base: record.developmentBase, scene: record.scene, sampleBytes,
+    source: record.source,
   }
 }

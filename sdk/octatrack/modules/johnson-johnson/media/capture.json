@@ -1,0 +1,15 @@
+{
+  "moduleVersion": "0.1.1-experimental",
+  "firmware": "1.40C",
+  "base": "d324c269b61c1a20",
+  "packageSha256": "038341ceed6f5f6ef60cba2e3263cc2d3420c5401fd3681841e98b00a5773fb4",
+  "imageSha256": "a8fd9369b735a80932e4be1e8d55eb3832702a77b7ec6a12532c4e75da165b11",
+  "method": "Octatrack MKII on OS 1.40C, RAM development base d324c269b61c1a20. T2 on C02, Part 1 during the timed trial of 038341ce. LCD read over USB at 2×.",
+  "date": "2026-12-20",
+  "screenshots": {
+    "ot-setup.png": "c653bd5479563298aa92ed4a6ab0df5f0f138a246b81d134daed99140e5af64a",
+    "ot-controls.png": "560026c2b3053f9f09aaac13ae0ae4da7a501ee9a5039b2c6d9cfc63d2a300b9",
+    "ot-setup2.png": "5837992a6cfaf8ecee3cba4b933ffe95c12083c3378479b09c446ba5667e38fe",
+    "ot-cycle.png": "1523ca2c0e6a67bc87b4006489205bc55609951faaf3e345842f68c120f0651d"
+  }
+}

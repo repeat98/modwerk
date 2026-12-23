@@ -32,7 +32,7 @@ export type SyncMachine = {
   hasPackage(id: string): boolean
   moduleName(id: string): string | undefined
   /** Said under the review before a sync starts. */
-  syncNote: string
+  syncNote?: string
   /** The page of the set you edit, where a sync starts. */
   setHref: string
 }
@@ -43,7 +43,6 @@ export const OCTATRACK_SYNC: SyncMachine = {
   needsBase: identity => baseOutdated(identity?.base),
   hasPackage: id => USB_MODULE_IDS.includes(id),
   moduleName: id => MODULES.find(module => module.id === id)?.name,
-  syncNote: 'Syncing stops playback on the Octatrack. Changes are saved to the card.',
   setHref: '#octatrack/set',
 }
 

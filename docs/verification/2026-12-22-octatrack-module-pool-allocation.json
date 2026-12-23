@@ -1,0 +1,142 @@
+{
+  "schemaVersion": 1,
+  "instrument": "Octatrack MKII",
+  "developmentBase": "3351c9f09bceaa5a11444681feb7f30d6f13d577f35d2bde9023ac60656ae50b",
+  "loaderLayout": {
+    "moduleBytes": 1024,
+    "siteBytes": 74,
+    "claimBytes": 12,
+    "entryBytes": 8,
+    "alignment": 16
+  },
+  "method": "Two rolled-back RAM trials per package on the owner's MKII, on development twin 3351c9f0 of base 0.8.10 (built from main 96c1e8746), 22 December 2026, with npm run device:price -- --memory by release id: three readings a state in the first trial, one in the second. The module was the only one installed. The pool is read while it is installed and used nowhere, and again with the effect on T1 FX2: the same both times. In every trial the reading matched the full loader extent of the exact package with the 1,024-byte module record of a base with 89 site events.",
+  "scope": "ColdFire module-pool bytes for one installed module, and the resident DSP program words the installed module adds at rest. DSP memory, sample RAM and shared platform allocations use separate regions.",
+  "measurements": [
+    {
+      "module": "euclid",
+      "version": "0.1.7-experimental",
+      "package": "release-source",
+      "packageSha256": "cf20f4fbd502990f3a58ce52529507907944d3c954c1dfc8133a13202263a1a5",
+      "scope": "module pool with one module installed and unused",
+      "loaderExtentBytes": 11424,
+      "dspProgramWordsInUseT1": 385,
+      "scene": "Octatrack MKII, bank C pattern 1, Part 1, transport played by the tool. Each package ran alone in two separate RAM trials; the pool before a trial still held the previous trial’s module until the next install.",
+      "trials": [
+        {
+          "measuredAt": "2026-12-22T16:45:52.453Z",
+          "before": {
+            "modulePoolBytes": 0,
+            "dspProgramWordsT1to4": 441,
+            "dspProgramWordsT5to8": 441
+          },
+          "installed": {
+            "modulePoolBytes": 11424,
+            "moduleDspProgramWordsT1to4": 0,
+            "moduleDspProgramWordsT5to8": 0
+          },
+          "rolledBack": true,
+          "explicitRecovery": false
+        },
+        {
+          "measuredAt": "2026-12-22T16:51:40.694Z",
+          "before": {
+            "modulePoolBytes": 12128,
+            "dspProgramWordsT1to4": 441,
+            "dspProgramWordsT5to8": 441
+          },
+          "installed": {
+            "modulePoolBytes": 11424,
+            "moduleDspProgramWordsT1to4": 0,
+            "moduleDspProgramWordsT5to8": 0
+          },
+          "rolledBack": true,
+          "explicitRecovery": false
+        }
+      ]
+    },
+    {
+      "module": "miniverb",
+      "version": "0.3.0-experimental",
+      "package": "release-source",
+      "packageSha256": "074588de5985076595cc405fab46cdad2ba32aebe01058e2f1ec57b2a654a867",
+      "scope": "module pool with one module installed and unused",
+      "loaderExtentBytes": 3968,
+      "dspProgramWordsInUseT1": 541,
+      "scene": "Octatrack MKII, bank C pattern 1, Part 1, transport played by the tool. Each package ran alone in two separate RAM trials; the pool before a trial still held the previous trial’s module until the next install.",
+      "trials": [
+        {
+          "measuredAt": "2026-12-22T16:45:52.453Z",
+          "before": {
+            "modulePoolBytes": 11424,
+            "dspProgramWordsT1to4": 441,
+            "dspProgramWordsT5to8": 441
+          },
+          "installed": {
+            "modulePoolBytes": 3968,
+            "moduleDspProgramWordsT1to4": 0,
+            "moduleDspProgramWordsT5to8": 0
+          },
+          "rolledBack": true,
+          "explicitRecovery": false
+        },
+        {
+          "measuredAt": "2026-12-22T16:51:40.694Z",
+          "before": {
+            "modulePoolBytes": 11424,
+            "dspProgramWordsT1to4": 441,
+            "dspProgramWordsT5to8": 441
+          },
+          "installed": {
+            "modulePoolBytes": 3968,
+            "moduleDspProgramWordsT1to4": 0,
+            "moduleDspProgramWordsT5to8": 0
+          },
+          "rolledBack": true,
+          "explicitRecovery": false
+        }
+      ]
+    },
+    {
+      "module": "tapeecho",
+      "version": "0.2.0-experimental",
+      "package": "release-source",
+      "packageSha256": "6c93a3af02cf78f0c7adb72dd724cccced2e06db398afa0ac7edae405bb306f2",
+      "scope": "module pool with one module installed and unused",
+      "loaderExtentBytes": 12128,
+      "dspProgramWordsInUseT1": 2574,
+      "scene": "Octatrack MKII, bank C pattern 1, Part 1, transport played by the tool. Each package ran alone in two separate RAM trials; the pool before a trial still held the previous trial’s module until the next install.",
+      "trials": [
+        {
+          "measuredAt": "2026-12-22T16:45:52.453Z",
+          "before": {
+            "modulePoolBytes": 3968,
+            "dspProgramWordsT1to4": 441,
+            "dspProgramWordsT5to8": 441
+          },
+          "installed": {
+            "modulePoolBytes": 12128,
+            "moduleDspProgramWordsT1to4": 0,
+            "moduleDspProgramWordsT5to8": 0
+          },
+          "rolledBack": true,
+          "explicitRecovery": false
+        },
+        {
+          "measuredAt": "2026-12-22T16:51:40.694Z",
+          "before": {
+            "modulePoolBytes": 3968,
+            "dspProgramWordsT1to4": 441,
+            "dspProgramWordsT5to8": 441
+          },
+          "installed": {
+            "modulePoolBytes": 12128,
+            "moduleDspProgramWordsT1to4": 0,
+            "moduleDspProgramWordsT5to8": 0
+          },
+          "rolledBack": true,
+          "explicitRecovery": false
+        }
+      ]
+    }
+  ]
+}

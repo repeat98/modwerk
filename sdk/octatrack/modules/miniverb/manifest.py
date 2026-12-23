@@ -1,6 +1,6 @@
 """Full-rate, modulated four-branch diffused FDN insert with allocator-owned memory."""
 from remix.schema import (Gate, Category, Proof, BusRole, Claims, DspSection, Formatter, Harness,
-                          Kind, MenuEntry, Module, Param, YBase)
+                          Kind, MenuEntry, ModeView, Module, Param, YBase)
 
 MODULE = Module(
     name="miniverb", key="MINIVERB", kind=Kind.DSP_EFFECT,
@@ -18,13 +18,17 @@ MODULE = Module(
               doc="wet color: 0 dark, 64 neutral, 127 bright; smoothed"),
         Param(b"MOD", 80, active=True, formatter=Formatter.PLAIN,
               doc="two in-loop allpasses; smoothed 0..64 sample depth"),
-        Param(b"RATE", 2, count=8, active=True, formatter=Formatter.STEPPED,
+        Param(b"RATE", 2, count=8, active=True, formatter=Formatter.WIDE_STEPPED,
               labels=("0.34", "0.67", "1.01", "1.35", "1.68", "2.02", "2.36", "2.69"),
-              doc="LFO speed: (value+1)*0.33646 Hz, continuous phase"),
+              doc="Eight modulation speeds from 0.34 to 2.69 Hz. The default is 1.01 Hz."),
         Param(b"MIX", 40, active=True, formatter=Formatter.PLAIN,
-              doc="dry/wet, smoothed; 0 dry, 127 wet"),
-        *(Param() for _ in range(6)),
+              doc="MIX blends dry to wet. SEND feeds the reverb and leaves dry at full level."),
+        Param(b"MODE", 0, count=2, active=True, formatter=Formatter.STEPPED,
+              labels=("MIX", "SEND"), doc="Set encoder F to MIX or SEND on FX2 SETUP."),
+        *(Param() for _ in range(5)),
     ),
+    mode_slot=6,
+    mode_views=(ModeView(0, names={5: b"MIX"}), ModeView(1, names={5: b"SEND"})),
     dsp=DspSection(asm="modules/miniverb/miniverb.asm", priority=15,
                    bus_role=BusRole.NONE, ybase=YBase.NEVER,
                    r7_latch_slot=None, gate_label=None),

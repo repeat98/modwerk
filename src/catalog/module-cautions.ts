@@ -40,6 +40,9 @@ export const MODULE_CAUTIONS: Readonly<Record<string, ModuleCaution>> = Object.f
 
 export const moduleCaution = (id: string): ModuleCaution | undefined => MODULE_CAUTIONS[id]
 
+/** Include USB Audio for its streaming load, even if its resting measurement is small. */
+export const studioModules = (ids: readonly string[]) => ids.filter(id => id === USB_AUDIO_MODULE || moduleCaution(id))
+
 // The stage id stays 'live' in code and data attributes; musicians read the badge as Stable (owner, 7 December 2026).
 export type ModuleStage = { stage: 'live' | 'studio'; badge: 'Stable' | 'Studio'; detail: string }
 

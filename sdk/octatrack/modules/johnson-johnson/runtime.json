@@ -1,0 +1,5 @@
+{
+  "schema": 1,
+  "subscribe": [{"event":"module_draw","fn":"jj_draw"}],
+  "contribute": [{"to":"ot_dsp_effects","data":"jj_record","order":52}]
+}

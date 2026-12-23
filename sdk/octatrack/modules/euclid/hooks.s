@@ -46,11 +46,10 @@ eu_reset_clock:
         rts
 
 | Explicitly initialized, loader-owned DRAM, not uninitialized BSS. The
-| C's static assertions check these sizes on both target and host compilers.
+| generate_control.py appends the 16 seeded EuState records below.
         .balign 4
         .global eu_clock, eu_states
 eu_clock:
         .zero   20
 eu_states:
-        .zero   2624
 

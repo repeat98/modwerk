@@ -5,6 +5,7 @@ import { downloadedModuleGuide, type DownloadedModuleGuide } from '../community/
 import type { DownloadedBuild } from '../community/hardware-feedback'
 import type { ModuleStatistics } from '../community/module-statistics'
 import { moduleStage, type ModuleStage } from '../catalog/module-cautions'
+import { CpuLabel } from './OctatrackCpu'
 import { CARD_SET_FILE } from '../engine/elekloader/card-set'
 import { assetUrl } from '../hosting'
 import { Icon } from './Icon'
@@ -94,6 +95,7 @@ export function FirmwareFeedbackDialog({ build, onConfirm, onReport, onReportSet
             <span className="firmware-feedback-choice-copy">
               <strong>{module.name}</strong>
               {stage && <span className="module-stage-badge" data-stage={stage.stage}>{stage.badge}</span>}
+              {build.machine === 'Octatrack' && <CpuLabel id={module.id}/>}
               {result && <span className={'firmware-feedback-result' + (result === 'Reported working' ? ' is-working' : '')}><Icon name={result === 'Reported working' ? 'check' : 'message'} size={13}/>{result}</span>}
             </span>
           </button></li>
