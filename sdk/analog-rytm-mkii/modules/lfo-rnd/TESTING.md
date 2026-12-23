@@ -33,6 +33,10 @@ the list's entries and its left position are 1.2.1's.
 | Saved setting, power cycle | PV01 on a unit, with ANALOG BD: DS1 and DP1 set, kit saved, power cycled, kit reloaded | passes: "si todo carga OK" |
 | A kit saved with 1.2.1 | on a unit: saved on PO21 (1.2.1, the base without the hook), power cycled, loaded on PV01 (1.2.2) | passes: "yes it all works" |
 | On the voices and send-bus variants | on a unit, by ear: PV01 beside ANALOG BD, PS01 beside CHORUS | passes; PS01: "los 2 funcionan" (both work) |
+| On the merged release base (send-bus) | PR04 on a unit, from RAM, 2026-12-23: with BD ANALOG and CHORUS, about a minute by ear; a kit saved and reloaded on the image loaded before it (merged packages too), then a power cycle | passes, by ear: "ahora al encenderlo suena igual" (now, switched on, it sounds the same); DS1 and DP1 were not read back |
+
+PR04, `.syx` `2c3d352f4e50b88f029d5ab6b15551378ffe92d2c2c066e70ec04d5509c5b400`: release package `fbe48e6c` (send-bus, with the hook and the runtime
+loader), LFO RND 1.2.2, CHORUS and ANALOG BD. The merged plain (`76c9071c`) and voices (`92f8bae9`) packages have no unit result of their own.
 
 The 21 December builds, all OS 1.74 on dev bases (core-ar2 0.7.1), on chevyone's Analog Rytm MKII:
 
