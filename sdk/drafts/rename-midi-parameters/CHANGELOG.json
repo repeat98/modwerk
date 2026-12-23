@@ -1,0 +1,9 @@
+[
+  {
+    "version": "0.1.0-experimental",
+    "date": "2026-12-22",
+    "changes": [
+      "Name CC1 to CC10 on MIDI CONTROL 1 and 2: hold CUE and click a knob. The names follow a copied MIDI track."
+    ]
+  }
+]
