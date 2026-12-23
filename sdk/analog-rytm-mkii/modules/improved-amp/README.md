@@ -3,10 +3,10 @@
 ## Overview
 
 Module for the Analog Rytm MKII, OS 1.74. It reworks the AMP page: HLD runs from no hold to AUTO
-without cutting the attack, as a length in steps that follows the tempo, ATK, DEC and REL get fine steps at short times (0.2 ms
-up to 5 ms) and show times, OVR gets a fine low end, and SOUND SETTINGS > ENV RESET gains AMP and
+without cutting the attack, as a length in steps that follows the tempo, ATK, DEC and REL get one curve of round times
+(0.1 ms steps up to 3 ms, 10 s at the top) and show them, OVR gets a fine low end, and SOUND SETTINGS > ENV RESET gains AMP and
 AMP+FILT, which restart the amp envelope from silence on every sequenced trig without a click. The
-FILTER envelope's ATK, DEC and REL get the same curves and times. It is always on: there is no switch.
+FILTER envelope's ATK, DEC and REL get the same curve and times. It is always on: there is no switch.
 
 ## Controls
 
@@ -14,9 +14,7 @@ FILTER envelope's ATK, DEC and REL get the same curves and times. It is always o
 |---|---|---|
 | AMP HLD | 0 = AUTO, 1..127 = 15.6 ms .. 16 s from the trig, 7.8 ms steps to 250 ms | 0 = no hold, 1..126 = a hold in steps of the track, counted on the Rytm's clock, so it follows the tempo, the track's speed and an external clock: 0.005 to 124 steps (0.67 ms to 15.5 s at 120 BPM, 1x), fine at the short end (0.080 steps at 15, 0.411 at 31, 1.21 at 46, 2.38 at 57, then about 6 % a value). Thirteen values sit exactly on 0.125, 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 8, 16, 32 and 64 steps. 127 = AUTO. The decay never starts before the attack reaches the top. A hold ends on a block (0.67 ms), the OS's smallest hold step |
 | AMP HLD's number | 0..127 | the hold in steps, three digits: 0.005, 0.080, 0.125, 0.5, 1, 1.05, 2.38, 21.0, 124, AUTO. The same at every tempo and speed, as the hold is |
-| AMP DEC, FILTER DEC, FILTER REL | stock's curve: 7.9 ms at 1, about 8 ms steps at the low end, 300 ms at 23, 45 s at 127 | 0 instant, 0.2 ms steps to 5 ms (25), 0.5 ms to 15 ms (45), 1 ms to 25 ms (55), 2.5 ms to 50 ms (65), 5 ms to 100 ms (75), 10 ms to 200 ms (85), 25 ms to 300 ms (89), then about 14 % a step to 39.4 s (AMP 126) or 45 s (FILTER 127). AMP DEC 127 stays INF |
-| AMP ATK | 0 instant, 1 = 5.3 ms, about 5 ms steps at the low end, 127 = 30 s | 0 instant, 0.2 ms steps to 5 ms (25), 0.5 ms steps to 15 ms (45), then about 10 % a step to 30 s (measured on the unit) |
-| FILTER ATK | stock's curve (as AMP's) | the same new curve as AMP ATK, built for the filter's speed measured on the unit (1.00x the OS model) |
+| AMP ATK, AMP DEC, FILTER ATK, FILTER DEC, FILTER REL | stock's curves: about 5 ms steps at the low end of an attack and 8 ms of a decay, 30 s and 45 s at 127 | one curve of round times. 0 is as fast as the hardware goes. Value 1 is the shortest time that plays as its own, measured on the unit: AMP ATK, AMP DEC and FILTER ATK 0.5 ms, FILTER DEC and REL 1 ms. From there 0.1 ms steps to 3 ms, 0.2 to 5, 0.5 to 10, 1 to 20 and 2 to 30 ms, then equal steps of about 9 % to 10 s at 127. AMP DEC 127 stays INF |
 | AMP ATK, DEC, FILTER ATK, DEC, REL's numbers | 0..127 | times: an attack's full ramp, a decay's or release's time to -60 dB; AMP DEC 127 = INF |
 | FUNC + turn on HLD | jumps to AUTO | stops at 0, 0.125, 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 8, 16, 32, 64 steps and AUTO |
 | AMP OVR | the overdrive's control rises evenly with the knob, so most of the distortion arrives in the first few values | the same range, 0 and 127 as stock, spread so the distortion rises evenly: stock's first step takes about eight knob values, stock's 12 sits at 64. The number stays 0..127 |
@@ -29,11 +27,11 @@ let a long sound restart cleanly on every step.
 
 ### Quick tutorial
 
-1. Press AMP. Turn DEC down: the knob shows its time to -60 dB, in 0.2 ms steps below 5 ms.
+1. Press AMP. Turn DEC down: the knob shows its time to -60 dB, in 0.1 ms steps below 3 ms.
 2. Turn HLD to 0: the decay starts as soon as the attack peaks. Turn it up: the knob shows the hold in steps of the track (1 is one step), and the hold follows the tempo. At the top it reads AUTO (decay from note-off).
 3. Hold FUNC and turn HLD: it stops at 0, 0.125, 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 8, 16, 32 and 64 steps, then AUTO.
 4. Turn OVR up from 0: the first values add drive gently.
-5. On an analog BD sound set ATK to about 40 and DEC to 100 or more, and place trigs on every second step. Press PLAY: the attack is heard on the first trig only.
+5. On an analog BD sound set ATK to about 12ms and DEC to 1000ms or more, and place trigs on every second step. Press PLAY: the attack is heard on the first trig only.
 6. Open the SOUND menu (FUNC + MUTE) > SOUND SETTINGS and set ENV RESET to AMP: every trig now fades in at the ATK rate, without a click.
 
 ## How it works
@@ -71,6 +69,9 @@ let a long sound restart cleanly on every step.
   units each. No hold time is worked out from the tempo, so a change of tempo or speed reaches a
   running hold in the block it happens. A clock that stands for more than 12 blocks (8 ms) is counted
   on at the tempo word's rate, and a tempo word that is no tempo as 120 BPM, so a hold always ends.
+- The curve is `tools/curves.json`, a list of 128 times an envelope (FILTER DEC and REL share one). The
+  two table scripts below read it, and `tools/check_tables.py` checks that the tables in the source are
+  theirs and that every knob text is its list's time, none twice on a knob.
 - ATK's rates come from `atk_rate` (`tools/atk_table.py`, 16-bit packed): `improved_amp_voice` writes
   them into the attack's records (the trig's and each held block's) as they are sent.
 - FILTER ATK's rates come from `improved_amp_flt_atk` (same script, 32-bit words): a `ptr` site in
@@ -83,7 +84,9 @@ let a long sound restart cleanly on every step.
   reach, in place of the hold table's entry, so stock never ends a timed hold: only
   `improved_amp_voice` does. (Up to 0.1.1 a `ptr` site pointed it at a 512-byte table of that value.) Stock's tables stay where they are,
   unread by the OS. The AMP table is built for the VCA's
-  0.918x decay speed, the filter's for 1.00x. The same script builds `improved_amp_hold_steps`, the
+  0.918x decay speed, the filter's for 1.00x. Three tables also allow for the hardware's own ends:
+  a short attack is heard 0.125 ms shorter than its ramp and a short decay 0.125 ms longer than its fall
+  (0.25 ms for the filter's decay and release), and the texts say what is heard. The same script builds `improved_amp_hold_steps`, the
   hold in steps x 225,000 (a quarter of the clock's units in a step at one pulse a step). The hold is
   counted once a block (0.67 ms), so every hold is a whole number of blocks.
 - OVR: `src/ovr.s` replaces stock's reader of the knob's live value (0x40109b14, once a voice a block)
@@ -101,16 +104,16 @@ let a long sound restart cleanly on every step.
 
 | Change | For whom | Why | Neighbouring flows |
 | --- | --- | --- | --- |
-| AMP HLD 0 is no hold and 127 is AUTO (stock: 0 is AUTO, 127 is 16 s). HLD is a length in steps that follows the tempo and the track's speed (stock: a fixed time). ATK, DEC and REL follow new curves. | Anyone with the module installed, including projects made on stock. | A hold that starts at zero and grows with the knob, a hold that stays the same part of a step when the tempo moves, and resolution at the short end, need the knob's values to mean new lengths. | Saved sounds and projects play their stored bytes on the new curves (no migration); MIDI CC follows the knob. |
+| AMP HLD 0 is no hold and 127 is AUTO (stock: 0 is AUTO, 127 is 16 s). HLD is a length in steps that follows the tempo and the track's speed (stock: a fixed time). ATK, DEC and REL follow a new curve, 10 s at the top (stock: 30 and 45 s). | Anyone with the module installed, including projects made on stock. | A hold that starts at zero and grows with the knob, a hold that stays the same part of a step when the tempo moves, and resolution at the short end, need the knob's values to mean new lengths. | Saved sounds and projects play their stored bytes on the new curves (no migration); MIDI CC follows the knob. |
 | AMP OVR's values 1..126 give less drive than the same number on stock; 0 and 127 are unchanged. | Anyone with the module installed, including projects made on stock. | Stock packs most of the overdrive's range into the first few values. | Saved sounds keep their OVR byte and play it on the new curve; LFO, velocity and performance depths to OVR move along the same curve. |
 | FUNC + turn on HLD stops at 0, 0.125, 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 8, 16, 32 and 64 steps, then AUTO (stock: jumps to AUTO). | Anyone who uses the FUNC jump on HLD. | Quick access to holds on the step grid. | Other knobs' FUNC jumps are unchanged. |
 | ENV RESET steps OFF, AMP, FILTER, AMP+FILT (stock: OFF, FILTER). | Anyone who opens SOUND SETTINGS. | The amp envelope's restart is a setting of the sound, beside the filter's. | OFF and FILTER behave as stock. With AMP, a sounding voice is silent for up to about 7 ms before each sequenced trig. |
 
 The module is always on. Saved values keep their bytes and are read the new way: a project made on
 stock plays HLD 0 as no hold (was AUTO) and HLD 127 as AUTO (was 16 s), HLD 1..126 as lengths in steps at
-the tempo, ATK, DEC and REL on the new curves (the same byte is a different time, mostly shorter at the low end) and OVR on its new
+the tempo, ATK, DEC and REL on the new curve (the same byte is a different time, shorter than stock's nearly everywhere) and OVR on its new
 curve. MIDI CC follows the knobs. A new or cleared sound, a cleared AMP page and a new project start with HLD on
-AUTO, as on stock (from 0.1.4; a sound made with an earlier version, and stock's PRESETS project, keep their HLD 0,
+AUTO, as on stock (from 0.2.0; a sound made with an earlier version, and stock's PRESETS project, keep their HLD 0,
 no hold). Stock's sample
 previews (FUNC + YES in the sampler and in GLOBAL > SAMPLES) ask for stock's HLD 0 and DEC 16; the module gives
 them its AUTO and the same fade of about 170 ms, so they sound as on stock. There is no migration:
@@ -156,13 +159,17 @@ the configurator offers one or the other.
   tempo word's rate; that was not seen on a unit.
 - A hold ends on a block: a hold shorter than a block (0.67 ms; the lowest values above 120 BPM, or
   at a speed above 1x) lasts one.
-- AMP ATK and DEC times are calibrated to one Rytm MKII (EV06, 6 Nov 2026): its VCA ran attacks at
-  0.957x and decays at 0.918x the OS's timing model, so the ATK table is built for 0.957 and the
-  AMP DEC text is scaled by 0.918. The filter envelope, measured through the self-oscillating
-  filter's pitch, runs at the OS model's speed, so FILTER times need no factor; attacks under 3 ms
-  were not resolved. Another unit may differ slightly. HLD is counted on the OS's clock and held its steps within 1 ms.
-- AMP DEC under about 5 ms is blurred by the VCA's own slew (~0.8 ms): DEC 1..8 all measure 1-2 ms.
-  FILTER DEC and REL under 15 ms were not resolved on the unit (TESTING.md).
+- A sound saved with 0.1.3 or earlier plays its ATK, DEC and REL bytes on the new curve, so its times
+  change (the top was 30 to 45 s, now 10 s). Nothing converts it.
+- Times are calibrated to one Rytm MKII: on 6 November 2026 its VCA ran attacks at 0.957x and decays at
+  0.918x the OS's timing model and the filter at 1.00x; on 22 December 2026 the new curve was measured on
+  its BD and SD (TESTING.md). Another unit may differ slightly. HLD is counted on the OS's clock and held
+  its steps within 1 ms.
+- The first value of each knob is the shortest that played as its own there; it sounds up to 15 % longer than
+  its text (FILTER DEC and REL 23 %). From 0.8 ms (FILTER DEC and REL 1.9 ms) the texts were right within 4 %
+  up to 3 s; at 8.4 s AMP DEC played 5.5 % short. At 0 the hardware still takes about 0.45 ms for an AMP attack, 0.35 ms for a
+  FILTER attack and 0.9 ms for a FILTER decay or release; an AMP decay at 0 is shorter than the method can
+  read (0.6 ms).
 - OVR's curve comes from one unit's overdrive, measured with one sound. On the unit its level rise
   follows the design (8 gives stock's 1, 64 stock's 12, the ends unchanged); it has not been judged by
   ear yet (TESTING.md).
@@ -173,10 +180,15 @@ the configurator offers one or the other.
   the hold from ending; none does today, and the base's amp record hook allows it, so such a module
   would list this one in its conflicts.
 - On stock firmware a sound saved here plays the stock way: the old curves, HLD 0 = AUTO, HLD on AUTO = a hold of
-  about 16 s, and ENV RESET's amp bit ignored. Every new sound from 0.1.4 is saved with HLD on AUTO.
+  about 16 s, and ENV RESET's amp bit ignored. Every new sound from 0.2.0 is saved with HLD on AUTO.
 - Unit results: TESTING.md.
 
 ## Tests and measurements
+
+0.2.0's curve was recorded on the author's MKII on 22 December 2026, with the filter's own whistle as the
+tone: ten hits at 23 values of each knob, on BD and SD. Every value played as its own length from the
+knob's first on ([TESTING.md](TESTING.md)). This version alone has not run on a unit yet.
+What follows is the earlier versions' record; their DEC, REL and ATK values were on the old curves.
 
 The envelope curves and the pre-fade were measured on the author's Analog Rytm MKII over USB in earlier
 builds (EV04 to EN05), with rytm-emu for the screens ([TESTING.md](TESTING.md)): AMP DEC within 0.7 %
@@ -200,7 +212,7 @@ November, after a review made only the module end a timed hold, the hold and pre
 again (IL06), and a hold follows HLD turned to or from AUTO during a note. The package's own image
 (IA15) was then flashed: it booted, pad hits held their step, HLD and ENV RESET AMP came back after a
 project save and load and after a power cycle.
-Memory: 8,716 bytes of the shared mod area (the plain base alone leaves 119,004, with this module 110,288; 9,228 before 0.1.2, 9,548 before 0.1.1).
+Memory: 8,796 bytes of the shared mod area (8,716 in 0.1.2 and 0.1.3).
 Load, on the author's unit with the sequencer stopped (TESTING.md): the audio block was 67.4 to 67.5 %
 busy with this module, where the base alone read 65.8 % earlier that day: about 1.6 points, about 1.0 of
 them in the amp record entries, which run every block for every voice (0.1 point more than before the
@@ -218,7 +230,7 @@ addresses only; no Elektron firmware is included.
 
 ## Screens and audio
 
-Screenshots are rytm-emu captures of build IA17 (0.1.2), this package linked alone on the Modwerk base
+Screenshots are rytm-emu captures of build IA23 (0.2.0), this package linked alone on the Modwerk base
 ([media/capture.json](media/capture.json)). No audio preview.
 
 ![AMP DEC reading a time](media/decay-time.png) ![AMP HLD reading steps](media/hold-steps.png) ![ENV RESET at AMP](media/env-reset-amp.png)

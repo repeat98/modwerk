@@ -25,7 +25,7 @@ improved_amp_preview_hld:
         move.w  %d1,(%a2,%d0.l*2)
         rts
 
-        | The first value whose decay is no shorter than stock's DEC 16 (82 of
+        | The first value whose decay is no shorter than stock's DEC 16 (81 of
         | 127 today), at most 126: 127 is INF. The table rises.
         .globl  improved_amp_preview_dec
         .align  2

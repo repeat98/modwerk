@@ -1,4 +1,4 @@
-# Improved AMP (0.1.4-experimental): AMP HLD's default is 127, AUTO, as stock's 0 was. From HLD 20 (CC 79), clearing
+# Improved AMP (0.2.0-experimental): AMP HLD's default is 127, AUTO, as stock's 0 was. From HLD 20 (CC 79), clearing
 # the AMP page (AMP held, PLAY) sets BD's HLD target (0x8000e5f4) to 0x7f00; 0.1.3 and earlier set 0, no hold.
 # DEC goes to its default, INF, as before. A new sound takes the same default (sound init reads the same record).
 # Clears BD's AMP page in the active kit, unsaved, and does not put it back: reload the kit after.

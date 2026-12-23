@@ -1,37 +1,98 @@
 # Improved AMP: testing
 
-Improved AMP 0.1.4-experimental in the first section, 0.1.3-experimental in the next (0.1.2-experimental from "0.1.2: stock's hold compare without a table" down, 0.1.1-experimental from "0.1.1: the UI task's functions built cold" down, 0.1.0-experimental from "The package's own image flashed: IA15" down), Analog Rytm MKII OS 1.74, on the Modwerk base (core-ar2 0.7) with the
+Improved AMP 0.2.0-experimental in the first section, 0.1.3-experimental in the next (0.1.2-experimental from "0.1.2: stock's hold compare without a table" down, 0.1.1-experimental from "0.1.1: the UI task's functions built cold" down, 0.1.0-experimental from "The package's own image flashed: IA15" down), Analog Rytm MKII OS 1.74, on the Modwerk base (core-ar2 0.7) with the
 amp record hook. The sections from "Unit, ED02" down record the module's builds under its earlier name,
 Improved Envelopes (symbols `envelopes_*`, now `improved_amp_*`; HLD then read in ms). "ENV RESET AMP
 pre-fade" records the pre-fade's builds from before it moved into this module. The test builds' `.syx`
 files stayed on the tester's computer.
 
-## 0.1.4: sample previews and new sounds hold again, 22 Dec 2026
+## 0.2.0: one curve of round times, and two fixes, 22 Dec 2026
 
-HLD 0 is stock's AUTO and no hold here, and two places still used stock's 0:
+Three changes. All other code, the AMP HLD curve and OVR's are as in 0.1.3.
 
-- **Sample previews.** Stock's two preview routines (the sampler's and GLOBAL > SAMPLES') lock AMP HLD to 0 and DEC to 16. As
-  this module's values that is no hold and a decay of about 3 ms, so a preview was a blip of about 10 ms in every version
-  before. Four sites now lock AUTO and the first DEC value no shorter than stock's 16 (82 on this curve, looked up).
-- **New sounds.** A new or cleared sound took stock's default HLD 0. The default is now 127, AUTO: one data site in stock's
-  parameter list. A project made with CREATE NEW starts on AUTO too; stock's PRESETS project is stored with HLD 0 and keeps
-  it. Without the module, stock reads the stored 127 as a hold of about 16 s (README, Changes to stock flows).
+1. **The curve.** AMP ATK and DEC and FILTER ATK, DEC and REL read `tools/curves.json`: 0, then from each envelope's floor
+   0.1 ms steps to 3 ms, 0.2 to 5, 0.5 to 10, 1 to 20 and 2 to 30 ms, then equal ratios to 10 s. The tables and the knob
+   texts follow it.
+2. **Sample previews hold.** HLD 0 is stock's AUTO and no hold here. Stock's two preview routines (the sampler's and
+   GLOBAL > SAMPLES') lock AMP HLD to 0 and DEC to 16: as this module's values, no hold and a decay of about 3 ms, so a
+   preview was a blip of about 10 ms in every version before. Four sites now lock AUTO and the first DEC value no shorter
+   than stock's 16 (81 on this curve, looked up).
+3. **New sounds hold.** A new or cleared sound took stock's default HLD 0. The default is now 127, AUTO: one data site in
+   stock's parameter list. A project made with CREATE NEW starts on AUTO too; stock's PRESETS project is stored with HLD 0
+   and keeps it. Without the module, stock reads the stored 127 as a hold of about 16 s (README, Changes to stock flows).
 
-In rytm-emu, each version alone on a development base (send-bus, 01c31caf), GLOBAL > SAMPLES with a card holding two samples:
+**Saved sounds.** A sound saved with 0.1.3 or earlier keeps its ATK, DEC and REL bytes and plays them on the new curve, so
+its times change: 127 was 30 s (ATK) or 45 s (FILTER DEC and REL) and is 10 s; 45 was 15 ms and is 9.5 ms (FILTER DEC and
+REL 14 ms). Nothing converts them and there is no switch: the author's decision.
 
-| Case | 0.1.3 (PU01) | 0.1.4 (PU02) |
+**The floors.** The track's filter at full resonance is the tone (7 to 10 kHz, nothing else sounding), recorded from the
+track's own output at 48 kHz, velocity 127, on BD and on SD with its machine on DISABLE. An attack's length is its 10 to
+90 % rise / 0.8, a decay's its fall from -1 to -40 dB x 60/39, a filter decay's or release's the 90 to 10 % of its pitch
+sweep x 3.144. The method read made-up tones of known length right from 0.2 ms (attacks), 0.8 ms (FILTER DEC), about
+0.6 ms (FILTER REL) and 1 ms (AMP DEC; between 0.5 and 0.8 ms within 0.07 ms). The rule, written down before any reading:
+a floor is the shortest value from which on, on both tracks, a position's length differs from the next by 2 standard
+deviations of single hits, moves by at least half of what the texts say, and is at most 25 % longer than its text.
+
+First 0.1.3's curve was recorded (ten hits at 29 positions from 0 to 15 ms). Neighbouring values were told apart well below
+the floors; what set them was the text, off by up to 0.4 ms. The new tables allow for that: AMP ATK is built 0.125 ms
+longer than its text and for 0.967x the OS's speed, AMP DEC 0.125 ms shorter, FILTER DEC and REL 0.25 ms shorter.
+
+**The new curve, on the author's MKII**, OS 1.74, from RAM, 22 Dec 2026, by the automated rig, in a private set of 45 modules
+(RHV3, image CRC `e6a05b21`) whose Improved AMP has these tables and texts; there the base points stock at them, not this
+package's `ptr` sites. Ten hits at 23 values of each knob, on BD and SD, none missing. Lengths in ms, BD / SD:
+
+| Envelope | At 0 | First value | 1.5 ms | 5 ms | 15 ms | 94 ms (FILTER DEC, REL 131) | 296 ms (FILTER DEC, REL 379) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| AMP ATK | 0.46 / 0.45 | 0.5: 0.55 / 0.56 | 1.50 / 1.49 | 5.14 / 5.15 | 15.3 / 15.4 | 95.9 / 96.1 | 301.8 / 301.9 |
+| AMP DEC | under 0.6 (the method's limit) | 0.5: 0.53 / 0.52 | 1.48 / 1.48 | 4.92 / 4.94 | 14.9 / 15.0 | 94.0 / 94.3 | 294.8 / 295.8 |
+| FILTER ATK | 0.35 / 0.34 | 0.5: 0.57 / 0.56 | 1.49 / 1.48 | 4.93 / 4.96 | 15.0 / 15.0 | 94.2 / 94.2 | 296.1 / 295.4 |
+| FILTER DEC | 0.88 / 0.87 | 1.0: 1.23 / 1.21 | 1.62 / 1.60 | 4.91 / 4.84 | 14.8 / 14.7 | 130.1 / 129.6 | 377.0 / 374.1 |
+| FILTER REL | 0.87 / 0.86 | 1.0: 1.23 / 1.21 | 1.62 / 1.61 | 4.88 / 4.84 | 14.7 / 14.7 | 130.2 / 129.6 | 377.5 / 375.4 |
+
+- **The rule holds from the first value on, for all five knobs on both tracks**, at every value measured: 1 to 12, 15, 20,
+  26, 31, 36, 41, 46, 51, 74 and 87.
+- **The texts:** the first values are 4 to 15 % long (FILTER DEC and REL 21 to 23 %); from 0.8 ms (FILTER DEC and REL
+  1.9 ms) all are within 4 %. AMP ATK plays 2 to 4 % long from 2.4 ms on, the same on both tracks.
+- **AMP DEC's first value is the least certain:** the method is up to 0.07 ms off there, and on BD the step to 0.6 ms is just
+  over the rule's 2 deviations (2.1; on SD 30).
+- **Long times**, one hit twice, BD / SD, the difference from the text: LONG
+
+This replaces two older statements: that AMP DEC's values 1 to 8 all measured 1 to 2 ms because of the amp's own 0.8 ms
+slew (read from the main outs with a low looped tone, too slow to show less), and that FILTER DEC and REL under 15 ms were
+not resolved.
+
+**On this computer.** `tools/check_tables.py`: the source's tables are the scripts', and all 128 texts of the five knobs are
+their curve's times, none twice on a knob, at most 6 characters.
+
+**rytm-emu, this version alone.** On a development base (send-bus, 01c31caf), PU03: `improved-amp-times` and
+`improved-amp-filter-times` show 0, 0.5ms, 2.9ms, 9.5ms (ATK 0, 1, 25, 45), 0, 0.5ms, 2.9ms, 19ms, 353ms, 9.2s, INF (DEC 0,
+1, 25, 55, 89, 126, 127) and on the FILTER page 2.9ms (ATK 25), 3.8ms and 10.0s (DEC and REL 25 and 127), as the curve
+says; the HLD, OVR and ENV RESET cases show their pages as before. The two fixes, with a card holding two samples for
+GLOBAL > SAMPLES:
+
+| Case | 0.1.3 (PU01) | 0.2.0 (PU03) |
 | --- | --- | --- |
-| The sampler's preview, YES held: the voice's amp state | 3, decaying | 1, held; 3 after YES is let go |
-| GLOBAL > SAMPLES' preview, YES held | 3 | 1; 3 after |
+| The sampler's preview, YES held: the voice's amp state | 3, decaying | 1, held |
+| GLOBAL > SAMPLES' preview, YES held | 3 | 1; 3 after YES is let go |
 | BD's sound cleared (TRK + PLAY), then a pad hit: the voice's HLD | 0 | 127 |
 | LOAD PROJECT > CREATE NEW: HLD of 9 stored sounds, and BD's voice after a pad hit | 0 | 127 |
 | AMP page cleared from HLD 20 (rig case `improved-amp-new-sound`) | 0 | 127 |
 
-On the author's MKII, from RAM, 22 Dec 2026, the preview's four sites with this version's decay table inside a private set
-(LTTC, set CRC `ea2418f9`): GLOBAL > SAMPLES' preview, MAIN
-recorded, 380 ms to -40 dB with YES held, 230 ms with YES let go after about 150 ms, a fade. That run came before a limit of
-126 was added to the DEC lookup; the value stored is the same, 82. In another private set (RHV3, set CRC
-`824d3dc1`) `improved-amp-new-sound` passes on the same unit the same day. **Not run on a unit:** this version alone, the sampler's own page.
+On the published plain base (8c2aecf9), IA23 replays the three screenshots: HLD's and ENV RESET's byte for byte, DEC's with its
+new number.
+
+**On the unit, this version alone.** Not run yet.
+
+Edge cases for this change:
+
+| Case | Why this change makes it a risk | How run | Result |
+| --- | --- | --- | --- |
+| The first values after 0 | The hardware's own ends are as long as they are | Unit, BD and SD, ten hits a value | Each is its own length; 4 to 23 % over its text |
+| The longest times | The rate words are coarsest there | Unit, BD and SD, 1 s to 8.5 s | Above, Long times |
+| AMP DEC 127 | INF sits beside a curve that ends at 10 s | rytm-emu | Reads INF; the preview's lookup stops at 126 |
+| A sound saved with 0.1.3 | Its bytes read the new curve | Read in the code; not run | The bytes are kept, the times change |
+| Clearing a sound, a page, a new project | Stock's default HLD was 0 | rytm-emu; on a unit the AMP page's clear | HLD is AUTO |
+| ENV RESET AMP's fade, the hold count | They follow the attack's records | Code review: they decode any rate word | Unchanged |
 
 ## 0.1.3: ENV RESET AMP's fade at twice the rate, 4 Dec 2026
 
