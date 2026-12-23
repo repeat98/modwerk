@@ -186,12 +186,14 @@ with tempfile.TemporaryDirectory() as tmp:
         fresh()
         change(**{field: value})
         tick()
+        check(f'{name}: nothing written in the tick of the change', vals(0) == {ECHO})
+        tick()
         check(f'{name}: FB starts falling, no jump', 60 < ram[lane(0) + 25] < 127, str(ram[lane(0) + 25]))
         tick(18)
         check(f'{name}: FB 60 on each frozen echo after 0.3 s, lower stays', vals(0) == LOW and vals(3) == {LOCKED},
               f'{vals(0)} {vals(3)}')
         check(f'{name}: the others untouched', vals(1) == {DYING} and vals(2) == {ECHO})
-        tick(461)                                   # TIME 40: 480 ticks
+        tick(460)                                   # TIME 40: 480 ticks
         check(f'{name}: held 8 s, less a tick', vals(0) == LOW)
         tick()
         check(f'{name}: then its own FB', vals(0) == {ECHO} and vals(3) == {LOCKED}, f'{vals(0)} {vals(3)}')
@@ -368,6 +370,13 @@ with tempfile.TemporaryDirectory() as tmp:
     by_hand(2, NEW)
     tick(60)
     check('a Part chosen by hand whose echo dies by itself: untouched', vals(0) == {NEW}, str(vals(0)))
+    fresh()
+    by_hand(2, (10, 127, 20, 30, 40, 50))           # another effect, its slot B at 127: stock's values first, its id a tick later
+    tick()
+    for c in (0, 1):
+        ram[rec(0, c) + FX2 + 1] = 20
+    tick(300)
+    check('a Part with another effect chosen by hand: nothing written', vals(0) == {(10, 127, 20, 30, 40, 50)}, str(vals(0)))
     # Eight trigs on the first step are trigs.
     fresh()
     ram[PART] = 2

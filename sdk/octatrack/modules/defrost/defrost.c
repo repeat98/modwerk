@@ -264,7 +264,8 @@ void defrost_tick(struct defrost_api *api)
             hold(d, t, tail(t, stop ? STOP_HOLD : TAIL_MIN), was);
             any = 1;
         }
-        if (d->left) ramp(d, t);
+        /* Not in the tick of the Part change: the base may hand FX2 to another effect just after it. */
+        if (d->left && !part) ramp(d, t);
     }
     s->fades += (uint32_t)any;
     api->value = s->fades;
