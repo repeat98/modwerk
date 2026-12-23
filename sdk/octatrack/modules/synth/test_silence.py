@@ -156,6 +156,8 @@ class Silence(unittest.TestCase):
                 continue
             (a, ca), (b, cb) = (m.frame(*args) for m in machines)
             for new, full in zip(a, b):
+                if new is None and full is None:  # both slots use the silent supplier
+                    continue
                 if new is None or (not machines[0].on() and machines[1].on()):
                     # 0.1.6 ended the voice at silence and left the route: the full path must ship silence there too.
                     self.assertFalse(any(full[1][16 + 16:16 + 0x400]), "step %d %s" % (at, what))
@@ -165,6 +167,45 @@ class Silence(unittest.TestCase):
                     self.assertEqual(new, full, "step %d %s" % (at, what))
             costs.setdefault(what, []).append((ca, cb))
         return machines, costs
+
+    def test_idle_assignment_checks_the_live_part_before_routing(self):
+        """A fallback render asks the next frame to look. It never grants ownership itself."""
+        for t in range(8):
+            m = Machine(*self.new)
+            s, u = m.sym, m.u
+            types = BANK + s["MACH_OFF"]
+            sig = types + 26 + 30 * t
+            u.mem_write(types, bytes(8))
+            u.mem_write(types + t, b"\1")
+            u.mem_write(sig, b"FM\1")
+            masks = lambda: tuple(u.mem_read(s["fm_fr"] + s[k], 1)[0] for k in ("FR_NAT", "FR_ROUTE", "FR_ON"))
+            m.call("fm_frame")
+            m.call("sy_render", t, 0, 0, 16)
+            self.assertEqual(masks(), (0, 0, 0))
+            m.call("fm_frame")
+            self.assertEqual(masks(), (1 << t, 0, 0))
+            u.mem_write(types + t, b"\0")
+            m.call("fm_frame")
+            self.assertEqual(masks(), (0, 0, 0))
+            for machine, signature in ((0, b"FM\1"), (1, b"FM\2"), (1, b"AB\1"), (1, bytes(3)), (3, b"FM\1")):
+                u.mem_write(types + t, bytes([machine]))
+                u.mem_write(sig, signature)
+                m.call("sy_render", t, 0, 0, 16)
+                m.call("fm_frame")
+                self.assertEqual(masks(), (0, 0, 0))
+
+    def test_idle_discovery_preserves_first_note(self):
+        for start in (0, 5, 15):
+            cold, known = Machine(*self.new), Machine(*self.new)
+            for m in (cold, known):
+                m.slot = False
+                m.call("fm_frame")
+            known.call("sy_render", T, 0, 0, 16)
+            known.call("fm_frame")
+            self.assertEqual(known.u.mem_read(known.sym["fm_fr"] + known.sym["FR_NAT"], 1)[0], 1 << T)
+            for args in [(1, start), (0,), (1,), (0, 4)]:
+                self.assertEqual(known.frame(*args)[0], cold.frame(*args)[0])
+                self.assertEqual(known.state(), cold.state())
 
     def test_silent_notes_and_silence_again(self):
         script = ([("frame", p & 1) for p in range(12)]                             # no trig yet
@@ -215,7 +256,8 @@ class Silence(unittest.TestCase):
             counts[name] = dict(never=max(never), sounding=max(sounding), released=max(released), killed=max(killed))
         print("\nmodule instructions a frame for one FM track (fm_frame and two sy_render calls; stock calls stubbed):", counts)
         new, full = counts["0.1.5"], counts["full path"]
-        self.assertEqual(new["never"], full["never"])  # an FM track before its first START: unchanged
+        self.assertEqual(new["never"], new["killed"])  # same silence before and after the first voice
+        self.assertLess(new["never"] + 60, full["never"])
         self.assertLessEqual(new["sounding"], full["sounding"] + 10)  # a sounding note: the full path and two tests
         self.assertLess(new["killed"] + 60, full["killed"])
         self.assertLess(new["released"] * 2, full["released"])

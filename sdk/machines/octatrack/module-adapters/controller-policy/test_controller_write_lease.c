@@ -47,8 +47,18 @@ const struct mw_controller_write_policy modwerk_controller_write_policies[1] = {
 
 static uint32_t store32(uint8_t *p, uint32_t v) { p[0] = (uint8_t)(v >> 24); p[1] = (uint8_t)(v >> 16); p[2] = (uint8_t)(v >> 8); p[3] = (uint8_t)v; return v; }
 
+/* The pair every frame of a leased hook runs, nothing changed since the one before: test_controller_write_lease.py
+ * counts its ColdFire instructions between these two calls. */
+void steady_from(void), steady_to(void);
+__attribute__((noinline)) void steady_from(void) { __asm__ __volatile__(""); }
+__attribute__((noinline)) void steady_to(void) { __asm__ __volatile__(""); }
+
 int main(void)
 {
+    /* Compare the fast core mask with the generated ledger for every feature byte,
+     * including zero and combinations that do not name a controller. */
+    for (unsigned f = 0; f < 256u; ++f) assert(cores(f) == MW_DSP_CORES(f));
+
     /* ABI 4: header 32 bytes, a 64-byte image, nothing else. */
     static uint8_t package[96];
     memcpy(package, "MWRM", 4); package[5] = 4; store32(package + 8, 64); store32(package + 28, 0x2a);
@@ -96,11 +106,35 @@ int main(void)
     assert(begin_impl(exec + 8, 2, lease, exec + 16, sp) == 1 && depth == 1 && writing.active);
     assert(!begin_impl(exec + 8, 2, lease, exec + 16, sp) && depth == 1);    /* nested */
     assert(end_impl(lease, exec + 24, sp) == 1 && !depth && !writing.active);
+    steady_from();
+    int began = begin_impl(exec + 8, 2, lease, exec + 16, sp), ended = end_impl(lease, exec + 24, sp);
+    steady_to();
+    assert(began == 1 && ended == 1);
     /* Begin's decision is kept, but every call still checks the owner ledger entry and the owner's header:
      * a changed identity or digest refuses at once, without any ledger change. */
     uint32_t epoch = modwerk_runtime_owner_epoch();
     struct runtime_owner *identity = test_owner_identity(0);
     struct runtime_module *header = test_owned(0);
+    /* A cached decision never excuses even one changed byte in the ledger or the live digest.
+     * Exercise both halves of each pair, the last word and both boundaries of a write. */
+    uint8_t *areas[] = {(uint8_t *)identity, header->dsp.package_sha256, (uint8_t *)lease->opaque};
+    const unsigned sizes[] = {offsetof(struct runtime_owner, controller_sha256) + MU_DIGEST_BYTES,
+                              MU_DIGEST_BYTES, sizeof lease->opaque};
+    for (unsigned a = 0; a < 3; ++a) for (unsigned byte = 0; byte < sizes[a]; ++byte) {
+        uint8_t *at = &areas[a][byte];
+        if (a < 2) {
+            *at ^= 1u;
+            assert(!begin_impl(exec + 8, 2, lease, exec + 16, sp) && !depth && !writing.active);
+            *at ^= 1u;
+        }
+        struct mw_controller_slot saved = modwerk_controller_registry.slots[slot];
+        assert(begin_impl(exec + 8, 2, lease, exec + 16, sp) == 1 && depth == 1);
+        *at ^= 1u;
+        assert(!end_impl(lease, exec + 24, sp) && !depth && !writing.active);
+        *at ^= 1u;
+        assert(modwerk_controller_registry.slots[slot].state == MW_CTL_QUARANTINED);
+        modwerk_controller_registry.slots[slot] = saved;
+    }
     identity->package_sha256[9] ^= 1u;
     assert(!begin_impl(exec + 8, 2, lease, exec + 16, sp) && !depth);
     identity->package_sha256[9] ^= 1u;

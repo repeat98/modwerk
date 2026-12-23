@@ -313,6 +313,7 @@ DSP_COSTS = json.loads((HERE.parent / 'dsp-costs.json').read_text())
 # ceiling's share of a frame less stock's own work without effects.
 def dsp_allowance(percent):
     return tuple(int(round(DSP_COSTS['frame'] * percent / 100 - DSP_COSTS['ownWork'][k], 3)) for k in ('tracks5to8', 'tracks1to4'))
+DSP_FX1_MIN78 = DSP_COSTS['ownWork']['fx1Minimum7to8']
 DSP_CEILING = DSP_COSTS['ceiling']  # the one ceiling, percent of a frame; --dsp-ceiling 95 builds the twin that proves more
 # What a saved project may still load at: sets the looser ledger before 0.8.11 let in play on instead of losing an effect.
 DSP_LOADED_CEILING = DSP_COSTS['loadedCeiling']
@@ -855,7 +856,9 @@ WIDTH_EDITS = {
                      '    fx_set keep[2]; /* Modwerk: more ids to place per core, beside the target\'s own */')),
     'allocator.c': (('(a->keep[c]>>(i-16)&1u ? i-16 : DL_NONE)', '(fx_in(a->keep[c],i-16) ? i-16 : DL_NONE)'),),
     'transfer.h': (('#include <stdint.h>\n#define DL_WORDS 64\n', '#include <stdint.h>\n#include "fxids.h"\n#define DL_WORDS 64\n'),),
-    'transfer.c': (('    if(c>1 || jobs[c].state || id>=32 ||', '    if(c>1 || jobs[c].state || id>=MODWERK_FX_IDS ||'),),
+    # Op 10's id is no effect: it is a mask of DSP features, bounded by the ledger beside this (resident_driver.transport,
+    # resident_engines.transport). Bounded here too, bit 128 was refused every PLACE and Grain's engine never ran.
+    'transfer.c': (('    if(c>1 || jobs[c].state || id>=32 ||', '    if(c>1 || jobs[c].state || (op!=10u && id>=MODWERK_FX_IDS) ||'),),
     'selection.c': (('s->track>7 || s->row>=32 || !s->bank) return 0;', 's->track>7 || s->row>=MODWERK_LIST_ROWS || !s->bank) return 0;'),
                     ('        if(id>31) return 0;', '        if(id>=MODWERK_FX_IDS) return 0;')),
     'buffers.h': (('#include <stdint.h>\n', '#include <stdint.h>\n#include "fxids.h"\n'),
@@ -2384,7 +2387,8 @@ modwerk_retained_end:
                         '-Wall', '-Wextra', '-Werror', '-DMODWERK_RUNTIME_METADATA_EXTERNAL', '-DMODWERK_RUNTIME_VOLATILE_JOURNAL', '-DMODWERK_FX_IDS=%du' % FX_IDS] + (['-DMODWERK_DSP_XWATCH'] if args.dsp_probe == 'X' else []) + [
                         '-DRUNTIME_MODULES=%du' % RUNTIME_MODULES, '-DRUNTIME_POOL_BYTES=%du' % RUNTIME_POOL_BYTES,
                         '-DRUNTIME_IMAGE_BYTES=%du' % RUNTIME_IMAGE_BYTES, '-DRUNTIME_MODULE_BYTES=%du' % RUNTIME_MODULE_BYTES] + (['-DMODWERK_DEV'] if args.dev else []) + (
-        ['-DMODWERK_DSP_LOADER', '-DMODWERK_DSP_RESERVE=%d' % DSP_RESERVE] +
+        ['-DMODWERK_DSP_LOADER', '-DMODWERK_DSP_RESERVE=%d' % DSP_RESERVE,
+         '-DMODWERK_DSP_FX1_MIN78=%d' % DSP_FX1_MIN78] +
         ['-DMODWERK_DSP_%s%d=%d' % (key, n, cycles) for key, percent in (('ALLOWANCE', args.dsp_ceiling), ('LOADED', dsp_loaded(args.dsp_ceiling)))
          for n, cycles in enumerate(dsp_allowance(percent))] +
         ['-DMODWERK_DSP_OWN%d=%d' % (n, round(DSP_COSTS['ownWork'][k])) for n, k in enumerate(('tracks5to8', 'tracks1to4'))] +

@@ -129,6 +129,7 @@ static uint32_t owner_epoch;
 uint32_t modwerk_runtime_owner_epoch(void) { return owner_epoch; }
 static int test_stopped; /* runtime.c: the transport */
 int modwerk_machine_stopped(void) { return test_stopped; }
+#define MODWERK_HOST /* with the stretch test */
 #include "machine_registry.c"
 #undef modwerk_runtime_event_row
 
@@ -1048,6 +1049,23 @@ static void check_tight(void)
     clear_sigs(); misc[0x0f] = 0; rows(one, 1, 0, 0); mw_ui_tick();
     CHECK(mw_assign(part0(), 3, 5) == 1); mw_ui_tick();
     playing[5] = 2u, playing[6] = 0;
+    /* C01, six simultaneous starts. The first audio frame can precede the first playing UI tick.
+     * The next step in that same Part must use the timing the audio frame just learned. */
+    hold(0, C01, 174u, 0);
+    test_stopped = 1; ceiling_tick(); test_stopped = 0;
+    uint32_t first = mw_frame_sheds;
+    CHECK(!step(0x3fu, 300u, 174u, 400u));
+    ceiling_tick();
+    CHECK(step(0x3fu, 300u, 174u, 400u));
+    CHECK(mw_frame_sheds == first + 1u);
+    /* A real STOP or Part change still invalidates the learned step, even with no change of pattern. */
+    test_stopped = 1; ceiling_tick(); test_stopped = 0; ceiling_tick();
+    CHECK(!step(0x3fu, 300u, 174u, 400u));
+    CHECK(step(0x3fu, 300u, 174u, 400u));
+    misc[0x0f] = 1; ceiling_tick(); CHECK(!widths);
+    misc[0x0f] = 0; ceiling_tick();
+    CHECK(!step(0x3fu, 300u, 174u, 400u));
+    CHECK(step(0x3fu, 300u, 174u, 400u));
     /* FM Synth on T4 (18.6 % in its render) after a light pattern, on one of 112.8 stock: the first heavy step ran at
      * 128.9 %, as did each bar's with light steps between. The first runs without it, and so does every one it never fits. */
     fresh(); for (unsigned s = 0; s < 20u; ++s) CHECK(step(0x08u, 100u, 186u, 250u));
@@ -1269,6 +1287,7 @@ static void check_resting_machines(void)
 static uint32_t entered;
 static void late_fresh(uint32_t at)
 {
+    entry_seen = 0;
     entry_at = entry_late = wait_run = 0, entered = at, host_tick = TICK;
     mw_late_max = mw_late_hits = mw_late_waits = mw_late_wait_max = 0, mw_late_wait_on = 1;
 }
@@ -1276,15 +1295,14 @@ static void late_fresh(uint32_t at)
  * LATE_HI late; one that did not leaves at once; either way the frame's stamp is taken as it leaves. */
 static unsigned entry(uint32_t interval)
 {
-    uint32_t waits = mw_late_waits, longest = mw_late_wait_max, whole = wait_run ? GRID : 0, until = whole ? whole : LATE_HI;
+    uint32_t waits = mw_late_waits, longest = mw_late_wait_max;
     host_timer = entered += interval;
     mw_frame_enter();
     uint32_t kept = mw_frame_t0 - entered;
     CHECK(mw_frame_t0 == host_timer - TICK && entry_at == entered && mw_late_waits - waits <= 1u);
-    if (mw_late_waits == waits) whole = 0;
-    CHECK(entered_late == entry_late + kept - whole); /* what the ceiling takes off: the lateness, and the wait on top */
+    CHECK(entered_late == entry_late + kept); /* what the ceiling takes off: the lateness, and the wait on top */
     if (mw_late_waits == waits) { CHECK(!kept && mw_late_wait_max == longest); return 0; }
-    CHECK(entry_late + kept >= until && entry_late + kept < until + TICK && kept <= until - LATE_LO);
+    CHECK(entry_late + kept >= LATE_HI && entry_late + kept < LATE_HI + TICK && kept <= LATE_HI - LATE_LO);
     CHECK(mw_late_wait_max == (kept > longest ? kept : longest));
     return 1;
 }
@@ -1300,6 +1318,26 @@ static unsigned deadline_rest;
 static unsigned take_deadline(uint32_t deadline, unsigned rest) { deadline_seen = deadline, deadline_rest = rest, ++deadline_calls; return 0; }
 static void check_late_entry(void)
 {
+    /* MKII RAM boot. Frame 1 saw timer 86522 without a predecessor. Counting it from zero
+     * reported 159 late entries, even though the next gaps were normal, until the timer reset. */
+    late_fresh(0);
+    uint32_t boot_over = mw_late_over;
+    CHECK(!entry(86522u) && !entry_late);
+    CHECK(!entry(47897u) && !entry(47842u) && !entry(47874u));
+    for (unsigned i = 4; i < 159u; ++i) CHECK(!entry(FRAME));
+    CHECK(!mw_late_hits && !mw_late_waits && mw_late_over == boot_over);
+    CHECK(!entry(3964u - entered) && !entry_late); /* the timer restarted */
+    /* A first stamp in the wait window is an origin too. A real second interval still counts,
+     * even when a previous stamp or the diagnostic frame counter happens to be zero. */
+    late_fresh(0);
+    CHECK(!entry(GRID + 149u * US) && !entry_late && !mw_late_waits);
+    CHECK(entry(FRAME + 149u * US) && mw_late_waits == 1u);
+    late_fresh(0);
+    CHECK(!entry(0));
+    mw_late_count = 0;
+    CHECK(entry(FRAME + 149u * US) && mw_late_waits == 1u);
+    late_fresh(0);
+    CHECK(!entry(1u) && !entry(FRAME + 250u * US) && mw_late_over == boot_over + 1u);
     /* On the grid nothing waits and nothing counts as late; the first entry after the start is on time. */
     late_fresh(5000000u);
     for (unsigned i = 0; i < 6u; ++i) CHECK(!entry(FRAME));
@@ -1354,22 +1392,20 @@ static void check_late_entry(void)
       mw_frame_brake = 0;
       late_fresh(5000000u);
       CHECK(!entry(FRAME) && entry(FRAME + 149u * US) && !entry(2u * FRAME - 149u * US) && !wait_run && !mw_frame_brake); }
-    /* A Part with no module machine has nothing to brake: one 480 µs frame, then frames of `body` µs, each entry at its grid
-     * time or when the frame before it ends. Two entries wait at most, and the second leaves on the next frame's time. */
-    static const uint16_t bodies[] = {200, 240, 252, 254, 270, 308, 340, 355};
-    for (unsigned b = 0; b < sizeof bodies / sizeof *bodies; ++b) {
-        late_fresh(5000000u); mw_frame_brake = 0;
-        uint32_t grid = 5000000u, end = grid, waits;
-        for (unsigned i = 0; i < 2000u; ++i) {
-            grid += FRAME;
-            while ((int32_t)(end - grid) >= (int32_t)FRAME) grid += FRAME;
-            uint32_t at = (int32_t)(end - grid) > 0 ? end : grid;
-            waits = mw_late_waits;
-            entry(at - entered);
-            if (mw_late_waits != waits && wait_run > 1u) { CHECK(entered_late < TICK); grid += FRAME; }
-            end = mw_frame_t0 + (i == 10u ? 480u : bodies[b]) * US;
+    /* STRETCH TEST: one entry made 100 µs late, then two in a row, the second against the frame after the skipped one. */
+    for (unsigned n = 1; n <= 2u; ++n) {
+        late_fresh(5000000u);
+        CHECK(!entry(FRAME));
+        mw_frame_stretch = n << 8 | 100u;
+        for (unsigned i = 0; i < n; ++i) {
+            host_timer = mw_frame_t0 + 200u * US;
+            mw_frame_exit();
+            CHECK(entry(host_timer - entered) && entry_late >= 100u * US && entry_late < 100u * US + 4u * TICK && wait_run == i + 1u);
         }
-        CHECK(mw_late_waits >= 1u && mw_late_waits <= 2u && !mw_frame_brake);
+        CHECK(!mw_frame_stretch && mw_late_waits == n);
+        host_timer = mw_frame_t0 + 200u * US;
+        uint32_t at = host_timer; mw_frame_exit();
+        CHECK(host_timer - at <= 2u * TICK && !entry(2u * FRAME - 100u * US));
     }
     /* Lateness carries from one entry to the next: 60 µs twice is 120 µs. A frame that came early takes it back. */
     late_fresh(5000000u);

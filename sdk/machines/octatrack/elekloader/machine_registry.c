@@ -1421,10 +1421,6 @@ volatile uint32_t mw_late_over;
  * switch), but a module-heavy Part could keep one going; past WAIT_RUN in a row the brake silences the module machines,
  * which ends it. The wait itself never stops: an entry let through in the window is what stalls the DSP for good. */
 #define WAIT_RUN 16u
-/* The brake has nothing to silence on a Part with no module machine, so there the chain ran on: a skipped DSP frame each
- * time, on every track (emulated DSP, 22 December 2026, one 480 µs frame first: 38 in a row with frames of 308 µs, 184 in
- * 380 frames and still going with 340 µs). So a second held entry in a row waits for the next frame's grid time instead (`whole`): that frame is given up
- * once, and the interrupt runs as the next one, on time. */
 /* Of the waits since boot, for diag.c's DETAIL record: the ones after a frame interrupt that ran LATE_LONG or more,
  * the shape of the stall the wait exists for (an entry 131 to 162 µs late after a 465 to 530 µs frame, above), and the
  * ones under LATE_MID late, which wait only since LATE_LO came down from 110 µs. A wait is a click, so the field has
@@ -1434,6 +1430,7 @@ volatile uint32_t mw_late_over;
 #define LATE_LONG 59400u /* 450 µs */
 volatile uint32_t mw_late_after_long, mw_late_low;
 static uint32_t entry_at, entry_late, wait_run;
+static uint8_t entry_seen;
 /* How late this frame's stamp (mw_frame_t0) is against the grid: its entry's lateness and the wait on top. The
  * ceiling takes it off, so a frame that entered late cannot carry the next entry into the wait. */
 static uint32_t entered_late;
@@ -1449,9 +1446,12 @@ static void steps_forget(void)
 /* From the frame interrupt's entry, after stock's register save (machine_registry.s): level 5, stock's stack. */
 void mw_frame_enter(void)
 {
-    uint32_t now = DTCN3, gap = now - entry_at, l = 0, whole = 0;
+    uint32_t now = DTCN3, gap = now - entry_at, l = 0;
     entry_at = now;
-    if (gap < IDLE) {
+    /* The timer already runs before the first audio interrupt. Only a gap between two
+     * entries measures lateness. A stamp of zero is valid, including at a timer wrap. */
+    if (!entry_seen) entry_seen = 1;
+    else if (gap < IDLE) {
         l = entry_late + gap;
         do l = l > GRID ? l - GRID : 0; while (l >= GRID - NEAR);
     }
@@ -1461,8 +1461,7 @@ void mw_frame_enter(void)
     if (l > LATE_LO && l < LATE_HI) {
         mw_late_hits = mw_late_hits + 1u;
         if (mw_late_wait_on) {
-            if (wait_run) whole = GRID;
-            uint32_t need = (whole ? whole : LATE_HI) - l, waited;
+            uint32_t need = LATE_HI - l, waited;
             if (mw_frame_last >= LATE_LONG) mw_late_after_long = mw_late_after_long + 1u;
             if (l < LATE_MID) mw_late_low = mw_late_low + 1u;
             do waited = DTCN3 - now; while (waited < need);
@@ -1475,20 +1474,36 @@ void mw_frame_enter(void)
         wait_run = 0;
         if (l >= LATE_HI) mw_late_over = mw_late_over + 1u; /* l < GRID - NEAR, and 0 after IDLE */
     }
-    mw_frame_t0 = now, entered_late = l + (now - entry_at) - whole; /* a whole frame given up: on time for the next */
+    mw_frame_t0 = now, entered_late = l + (now - entry_at);
     /* ev_frame_deadline (owner, 22 November 2026): by when work at IPL 5 (stock's delay routine, a ColdFire effect's
      * detours in it) must end for the next entry to be no more than 60 µs late: this frame's grid time (its entry less
      * its lateness), a frame on, 80 µs late, less a 20 µs margin. Tape Echo's work there is no render the guard can
      * drop, and took a busy Part past the frame ceiling and its entries into the late window. */
-    uint32_t deadline = entry_at - l + whole + GRID + DEADLINE_LATE;
+    uint32_t deadline = entry_at - l + GRID + DEADLINE_LATE;
     uintptr_t volatile *row = modwerk_runtime_event_row[MODWERK_EV_FRAME_DEADLINE - RUNTIME_EVENTS];
     uint32_t id = (uint32_t)U8(PLAYING) * 16u + U8(PLAYING + 1u), rest = 0; /* the predicted brake's dry effects, latched */
     if (id != step_pattern) step_pattern = id, steps_forget();
     for (unsigned p = 0; p < 2u; ++p) if (mw_hush_fx[p] >> 24 == id) rest |= mw_hush_fx[p] & 0xffffffu;
     if (row) for (unsigned i = 0; *row; ++row, ++i) ((unsigned (*)(uint32_t, unsigned))*row)(deadline, i < 24u ? rest >> i & 1u : 0u);
 }
+#if defined MODWERK_DEV || defined MODWERK_HOST
+/* STRETCH TEST (dev.c, development bases): entries still to make late << 8 | how late each, µs. The frame interrupt
+ * runs on until the next entry can only be that late. After an entry LATE_HI late the DSP skips a frame, so the next
+ * one it asks for is two frames on. A frame already longer than that is left as it is. */
+volatile uint32_t mw_frame_stretch;
+static void stretch(void)
+{
+    uint32_t s = mw_frame_stretch, until = (entered_late >= LATE_HI ? 2u : 1u) * GRID + (s & 0xffu) * 132u;
+    if (!s) return;
+    mw_frame_stretch = s >= 0x200u ? s - 0x100u : 0;
+    while (DTCN3 - mw_frame_t0 + entered_late < until) {}
+}
+#endif
 void mw_frame_exit(void)
 {
+#if defined MODWERK_DEV || defined MODWERK_HOST
+    stretch();
+#endif
     uint32_t now = DTCN3, d = now - mw_frame_t0, due = d + late;
     if (d > mw_frame_max) mw_frame_max = d;
     if (d + missed > mw_frame_window) mw_frame_window = d + missed; /* the frame it would have been: status.c's brake must see it */
@@ -1633,7 +1648,10 @@ static void ceiling_tick(void)
 {
     const Part *part = valid_bank() ? current_part() : 0;
     if (!modwerk_machine_stopped() && part == ceiling_part) return;
-    ceiling_part = modwerk_machine_stopped() ? 0 : part;
+    /* STOP already clears the timings below. Remember which Part it cleared: the audio interrupt can
+     * learn the first step before the next UI tick. Treating PLAY on that same Part as a Part change
+     * discarded that reading, so the guard also dropped the second step of the same width. */
+    ceiling_part = part;
     uint32_t mask = modwerk_machine_mask();
     for (unsigned k = 0; k < 16u; ++k) /* a held render: measured again when it next runs, its step figures too */
         if (skipped[k]) cost[k] = start_cost[k] = start_after[k] = 0;

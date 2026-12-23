@@ -2,9 +2,10 @@
   "about": "The DSP cycles a sample the Octatrack base charges, all read with its load meter on the owner's MKII (22 December 2026, base 0.8.11's meter, empty pattern C02 playing), in true cycles: core 1's readings times 14/14.48, its idle pass's measured length, which makes both cores' figures equal. build_core.py builds the allowances, the stock prices and the released packages' table from this file; dsp.c charges a package by its exact bytes (sha256), so a newer or unknown one is charged by its own declaration (a hardware figure as it is, an emulator's at 7/4). `cycles` is the charge: the dearest of three knob settings (`read`), or more, with `why`; `before` is what 0.8.10 charged, for dsp_places.py. `signal`: its work may follow the signal or trigs, and the reading had neither, so it is never charged less than before.",
   "frame": 4532.5,
   "ownWork": {
-    "about": "stock's own work with no effect, less the four FILTERs the reading ran (passes 1973.4 and 2980.1)",
+    "about": "MKII C02, 23 December. T5-T8 without effects measured 995.5. With only T7 and T8 FX1 on DJ EQ it measured 1655.25. Round up the residual after two 401 charges and allow at least 73 on each of those two FX1 slots. An occupied FX2 gets no discount.",
     "tracks1to4": 709.8,
-    "tracks5to8": 850.2
+    "tracks5to8": 854,
+    "fx1Minimum7to8": 73
   },
   "ceiling": 90,
   "loadedCeiling": 94,

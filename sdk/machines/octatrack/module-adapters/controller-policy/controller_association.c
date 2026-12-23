@@ -8,7 +8,12 @@ static int same_digest(const uint8_t *a,const uint8_t *b) {
     for(unsigned i=0;i<32;++i) if(a[i]!=b[i]) return 0;
     return 1;
 }
-static unsigned cores(unsigned feature) { return MW_DSP_CORES(feature); }
+/* Each controller has exactly one feature bit. Read its two core bits from the same
+ * generated ledger without walking the list of features on every write. */
+static unsigned cores(unsigned feature) {
+    if (!feature || (feature & (feature - 1u))) return 0;
+    return (unsigned)!!(feature & MW_DSP_CORE_FEATURES(0)) | (!!(feature & MW_DSP_CORE_FEATURES(1)) << 1);
+}
 static int digest(const uint8_t d[32]) { unsigned v=0; for(unsigned i=0;i<32;++i) v|=d[i]; return v!=0; }
 static int identity(const struct mw_controller_identity *a,const struct mw_controller_identity *b) {
     return same_digest(a->package_sha256,b->package_sha256) && same_digest(a->source_policy_sha256,b->source_policy_sha256) &&

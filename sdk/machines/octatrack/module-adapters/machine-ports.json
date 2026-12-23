@@ -234,8 +234,8 @@
     "sdk/octabam/modules/synth/upstream/quantizer/scale.s": "82242c407847ac61a6f60fe15bdc5b0b4fc852bac82c39745b5c838ec9389c64",
     "sdk/octabam/modules/synth/upstream/synth/manifest.py": "786154c440d71f372abb49f527d345d5d6d74e96959a4af2f3ce248683753314",
     "sdk/octabam/modules/synth/upstream/synth/page.s": "25e2a0624fcc30ee3a8db5966954113119fb5942855042f765e664a2f8544a70",
-    "sdk/octabam/modules/synth/upstream/synth/poly.s": "c649c31124d4a8d08ec1e939f97393ada93e8605bb2c3ef18f568a5548a26a5b",
-    "sdk/octabam/modules/synth/dsp/send.c": "9e41761bc3ee2368b6e2b041b826e61260f67dc2460d6c5dfb437c0c0a3602d1",
+    "sdk/octabam/modules/synth/upstream/synth/poly.s": "76665377eb2954b52d7c9f9774749e2ef782d44f44d4f346b01b415da9311821",
+    "sdk/octabam/modules/synth/dsp/send.c": "a7ffe3fa9a951ba6624fd16cc04c774a57f60b112efab288114c33ca6123f728",
     "sdk/machines/octatrack/module-adapters/fm_dsp_source.py": "6bc4f6b55ff7cca52ffd947595c8482bae8c5477fe7ac2459d232ea430adde7e",
     "sdk/machines/octatrack/module-adapters/stock_hook_write_lease.h": "ab14679a5faae84ef47d1ca37e46b3171da45252d12310e0b4458228be8334be"
    },

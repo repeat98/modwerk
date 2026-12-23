@@ -3,8 +3,9 @@
   "date": "2026-12-22",
   "changes": [
     "dsp/engine.asm replaces the stock source of an FM track (dsp-sites.json site 5, feature 32). Its record is signed $464d in words 0 and 2. The operator pair is the DSP study's.",
-    "dsp/send.c is called at sy_alive. It holds the half before a trig and publishes both halves under one write lease. A refused lease returns to poly.s's own renderer.",
+    "At sy_alive, dsp/send.c packs eight words per voice, skips a second scan for mono without tails and sends both halves under one lease. If refused, poly.s renders on the CPU.",
     "The last modulator samples live in DSP slots. A mono voice carried into a chord takes its slot with it.",
+    "After a fallback render, the next frame checks the live Part for FM/1 so a silent track can rest before its first note.",
     "The package is bound to its base (ABI 10): the base trusts the two lease calls and the engine travels in the package."
   ]
 }

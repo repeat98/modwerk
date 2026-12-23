@@ -3,7 +3,8 @@
     "version": "0.1.8-experimental",
     "date": "2026-12-22",
     "changes": [
-      "The FM oscillators now run on the audio DSP. Notes, chords and envelopes leave more CPU for the rest of the Part.",
+      "The FM oscillators now run on the audio DSP. The CPU still handles notes, chords and envelopes.",
+      "On the MKII, a newly assigned FM track used less CPU before its first note and more CPU during playback than in 0.1.7.",
       "Sound, controls and saved Parts are unchanged.",
       "If a Part has no DSP room left for another FM track, that track stays silent and the display says DSP FULL.",
       "Requires base 0.8.11."

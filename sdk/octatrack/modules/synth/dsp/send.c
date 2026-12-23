@@ -73,7 +73,7 @@ static void step(Osc *o, unsigned slot, int istep, int n)
 }
 
 /* The state after those n samples, as fm_block and its callers leave it. */
-static void advance(unsigned track, uint8_t *s, int n)
+static void advance(unsigned track, uint8_t *s, int n, Word head)
 {
     if (T_POLY(s)) S_GPREV(s) = 0;
     else {
@@ -81,6 +81,9 @@ static void advance(unsigned track, uint8_t *s, int n)
         int gain = (S_GPREV(s) * 16 + n * (o->gain - S_GPREV(s))) >> 4;
         step(o, MONO, S_ISTEP(s), n);
         S_GPREV(s) = gain < 0 ? 0 : gain;
+        /* segment counted every active voice, including tails from a previous chord.
+         * With only the mono voice packed there is no second state to advance. */
+        if ((head & 0xffffu) == 0x0101u) return;
     }
     for (unsigned i = 0; i < 4; i++) {
         uint8_t *v = po_voices[track][i];
@@ -110,8 +113,9 @@ static __attribute__((noinline, noclone)) void fm_dsp_end(struct mw_controller_w
 /* What of the record's front this track may fill: 0 none of it, 1 silence up to the trig, 2 all of it or the held half. */
 static __attribute__((noinline, noclone)) unsigned front(unsigned track, const Word *header, unsigned start)
 {
+    if (!start) return 2;  /* no preceding samples at zero */
     const Word *base = (const Word *)(RECORDS + 336u * track + (PING ? 0xa80u : 0u));
-    if (start == 0 || (held.frame == FRAME && held.track == track && held.start == start)) return 2;
+    if (held.frame == FRAME && held.track == track && held.start == start) return 2;
     if (header != base + 4 + 2 * start || base[0] != start) return 0;
     for (unsigned i = 0; i < 2 * start; i++) if (base[4 + i]) return 0;
     return 1;               /* a note's first frame: stock's silence up to the trig */
@@ -125,7 +129,7 @@ int __attribute__((noinline, noclone, used)) fm_dsp_frame(unsigned track, Word *
         for (unsigned i = 0; i < 2 * n; i++) header[4 + i] = 0;  /* what plays if the engine goes before the second half */
         held.end = segment(held.seg, track, s, n);
         held.frame = FRAME; held.track = track; held.start = n;
-        advance(track, s, n);
+        advance(track, s, n, held.seg[0]);
         return 1;
     }
 
@@ -140,10 +144,19 @@ int __attribute__((noinline, noclone, used)) fm_dsp_frame(unsigned track, Word *
         *to++ = SIGN; *to++ = SIGN;
         if (whole == 1) *to++ = start << 16;
         else if (start) for (Word *from = held.seg; from < held.end;) *to++ = *from++;
-        for (Word *from = second; from < end;) *to++ = *from++;
+        /* One header and eight words per oscillator. Copy a complete voice at a time
+         * under the same lease, keeping the writes in record order. */
+        const Word *from = second;
+        *to++ = *from++;
+        while (from < end) {
+            #pragma GCC unroll 8
+            for (unsigned i = 0; i < 8; ++i) to[i] = from[i];
+            from += 8;
+            to += 8;
+        }
     }
     fm_dsp_end(&lease);
     if (!whole) return by_coldfire(track, s);
-    advance(track, s, n);
+    advance(track, s, n, second[0]);
     return 1;
 }

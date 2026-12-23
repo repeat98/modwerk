@@ -1,5 +1,53 @@
 # FM Synth 0.1.8 experimental
 
+## Frame dispatch and voice records on the MKII, 23 December 2026
+
+On OS 1.40C the two frame hooks ran 24 and 8 times per frame. The ColdFire emulator counted 408 dispatch instructions per frame, down from 528, when the first handler accepted unconditionally. Handlers with predicates still use the ordered search. The sender now skips a redundant scan of voices in mono records without tails and copies eight words per oscillator under the existing write lease.
+
+We repeated the C01 and C02 procedure below on development base 0.8.11. The control was the combined build from the previous test. The dispatch build used exactly the same five module images as the control. Only the FM package changed between the two new builds, and their base symbol addresses matched. The last row used the released FM package on the same development base as the new sender. These are whole-frame CPU times, with the highest observed active CPU percentage in the last column.
+
+| Base and FM package | Unassigned (µs) | Before first note (µs) | Active (µs) | After notes (µs) | Peak CPU |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Control `63c0ad29498546e3`, `5db006dc3ef0bd30` | 109.33 | 134.87 | 195.81 | 134.75 | 90.4 % |
+| Dispatch `4107da3ff81801fd`, `5db006dc3ef0bd30` | 109.04 | 133.01 | 193.70 | 132.91 | 90.3 % |
+| Dispatch and sender `09e2f4416d3c83ba`, `4877787b14220a1c` | 109.23 | 132.71 | 192.92 | 132.64 | 91.6 % |
+| FM 0.1.7 `843bae95d77c04f1` on `09e2f4416d3c83ba` | 109.12 | 147.02 | 167.99 | 131.97 | 74.5 % |
+
+The active median fell by 2.89 µs from the previous build. Stock STATIC moved from 128.55 to 128.25 µs, leaving a 2.59 µs reduction relative to stock. The sender alone accounted for a 0.78 µs difference between boots, small enough to warrant repetition. The new package still took 24.93 µs more CPU per active frame than 0.1.7. Its idle advantage was confined to the period before the first note. No idle window acquired a write lease.
+
+There was one boot per build with audio muted. These runs showed no skips, waits, stalls or new crashes. The DSP limits stayed at 90 % for new assignments and 94 % for saved sets. All CPU, slot and write guards remained enabled. These results leave dense patterns, multiple instances, listening and MKI testing open. The higher active CPU cost and peak preclude a performance release recommendation.
+
+The sender regression checks the addresses and number of words written for mono, chords, changing voice counts and split frames. A separate 2,000-frame comparison with the previous sender matched all 336 record bytes, voice state and lease counts, including refusal. The event test checks register and stack preservation, return addresses, ordered predicates and stock fallback.
+
+## Idle routing on the MKII, 23 December 2026
+
+Private RAM test on OS 1.40C, development base 0.8.11. The control used base `8d514502d1c9b719` and FM package `a83a8c3ed60ad3f9`. The idle change used `c3330e3e63aed803` and `0166def72a8a4539`. All other machine packages and the base symbol addresses matched. Both kept DSP admission at 90 % for new picks and 94 % for saved sets. No changes to the CPU prices, deadline guards or controller lease checks.
+
+The automated test played C01 with stock tracks for about four seconds, then measured an empty C02 with T1–4 and T6 on FLEX, FILTER on every track and FX2 empty. On T5 it tested stock STATIC, then DSP Grain and DSP FM in separate timed runs. Numbers below are CPU interrupt time for the whole frame. Idle values are medians of three windows. Active values are medians of seven manual-note window means. There was one boot per build.
+
+| FM on T5 | Control (µs) | Idle change (µs) |
+| --- | ---: | ---: |
+| Loaded, unassigned | 108.71 | 108.68 |
+| Assigned, before the first note | 148.33 | 134.98 |
+| Playing | 196.45 | 196.80 |
+| After the notes ended and playback restarted | 135.12 | 134.62 |
+
+Before the first note, the current slot switched to the stock silent supplier and the next slot kept the FLEX renderer. No idle interval acquired a write lease. The 13.35 µs saving applies to the assigned track before its first note. About 26 µs of CPU work remained above the unassigned case. The active windows showed no speedup. There were no skips, waits, stalls or crashes in these measurements. The device was muted. Listening, dense pattern playback with the candidate, multiple FM tracks, slot and core isolation, and persistence remain unverified.
+
+The ColdFire tests cover assignment on each track, rejected signatures, first notes, release, retrigger and GLIDE. The DSP tests compare the oscillator output and exercise lease refusal. No release approval or developer listening result is recorded here.
+
+### Combined controller comparison
+
+The same procedure on base `63c0ad29498546e3`, FM `5db006dc3ef0bd30` and Grain `a9b3aa05af7ddf2e` changed the stack, core and slot lookups. The module images only differed from the idle build at their two relocated write-lease calls. No additional timing probes ran. The three FM idle readings were 109.33 µs unassigned, 134.87 µs assigned and 134.75 µs after release.
+
+| Active T5 | Idle build (µs) | Combined (µs) | Idle build peak CPU | Combined peak CPU |
+| --- | ---: | ---: | ---: | ---: |
+| Stock STATIC | 128.52 | 128.55 | 65.1 % | 65.0 % |
+| DSP FM | 196.80 | 195.81 | 91.8 % | 90.4 % |
+| DSP Grain | 200.11 | 197.74 | 93.2 % | 94.9 % |
+
+The seven active windows for each module were faster on this boot. The Grain peak rose by 1.7 percentage points. The 90 % limit is for DSP admission. CPU time still approaches the frame deadline. These short single-module tests do not establish safe headroom on a loaded pattern. There were no measured skips, late waits, stalls or crashes. All three builds rolled back their timed module sets. The working and saved Part hashes and C01–C04 matched their original values before returning to 0.8.10 with all 23 original modules live.
+
 ## Oscillators on the DSP, 22 December 2026
 
 Not run on a unit. `test_dsp.py` plays the same notes through two ColdFire copies of `poly.s`. One renders. The other sends its record to `dsp/engine.asm` in the DSP56300 interpreter. The runs used a stand-in for Unicorn built on octabam's ot_emu ColdFire core, because Unicorn was not installed. Run it again with Unicorn before release.

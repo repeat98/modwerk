@@ -232,6 +232,35 @@ def _call(out, name, e, k):
                    % (SAVED, name, e['maskRegister'], SAVED + 4, e['wide']))
 
 
+def _frame_take(out, name, e, at):
+    """The LFO and source sites run 24 and 8 times per frame. When the first record has
+    no predicate, one saved address register suffices. Read the live row every time.
+    A predicate always takes the ordinary ordered path with the original registers."""
+    jsr = e['entry'] == 'jsr'
+    if jsr:
+        out.append(f'        pea     {at + e["length"]:#010x}\n')
+    out.append(f"""        lea     -8(%sp),%sp
+        move.l  %a0,(%sp)
+        movea.l modwerk_runtime_event_row+{4 * (e['index'] - FIRST)},%a0
+        movea.l (%a0),%a0
+        tst.l   %a0
+        beq.s   .L{name}_stock
+        tst.l   (%a0)
+        bne.s   .L{name}_ordered
+        move.l  4(%a0),4(%sp)
+        beq.s   .L{name}_stock
+        movea.l (%sp)+,%a0
+        rts
+.L{name}_stock:
+        movea.l (%sp),%a0
+        lea     {12 if jsr else 8}(%sp),%sp
+        bra.w   .L{name}_replay
+.L{name}_ordered:
+        movea.l (%sp),%a0
+        lea     {12 if jsr else 8}(%sp),%sp
+""")
+
+
 def _take(out, name, e, k, at):
     """One taker: each record {claims, entry} in order; claims 0 or nonzero takes. The entry then runs with every
     register and the stack as at the site (jsr: its rts returns past the site); entry 0 or no taker: stock."""
@@ -284,6 +313,9 @@ def asm(reg):
         out.append('\n| ---- %#010x: %s\n        .globl  modwerk_site_%s\nmodwerk_site_%s:\n' % (
             at, ', '.join(e['event'] for e in here), name, name))
         out += ['        %s\n' % line for line in s['head']]
+        frame_take = take and len(here) == 1 and here[0]['event'] in ('ev_fm_lfo_depth_frame', 'ev_fm_frame_source')
+        if frame_take:
+            _frame_take(out, name, here[0], at)
         out.append('        lea     -%d(%%sp),%%sp\n        movem.l %%d0-%%d1/%%a0-%%a2,(%%sp)\n' % frame)
         if not take and here[0]['results'] == 'mask':
             out.append('        clr.l   %d(%%sp)\n' % SAVED)
@@ -292,6 +324,8 @@ def asm(reg):
         for action in ('tail', 'done'):
             if s[action]:
                 out.append('.L%s_%s:\n        movem.l (%%sp),%%d0-%%d1/%%a0-%%a2\n        lea     %d(%%sp),%%sp\n' % (name, action, frame))
+                if frame_take and action == 'tail':
+                    out.append(f'.L{name}_replay:\n')
                 out += [_line(at, line) for line in s[action]]
     raised = list(filter(_raised, reg['events']))
     for e in raised:  # one short entry each; the loop is shared, so a hook costs the base ten bytes

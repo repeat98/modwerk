@@ -217,6 +217,36 @@ class OnTheDsp(unittest.TestCase):
         m = pair[1]
         self.assertEqual((m.read(m.sym['lease_args'], 4), m.read(m.sym['lease_args'] + 4, 4)), (m.sym['fm_dsp_frame'], 32))
 
+    def test_sender_writes_only_the_packed_words(self):
+        """One signature pair, then one header and eight words per voice, even across a chord change."""
+        import unicorn
+        pair = self.pair(voices=1, attack=2, release=50)
+        m = pair[1]
+        writes = []
+        def capture(cpu, access, addr, size, value, data):
+            if m.read(m.sym['lease_begins'], 4) != m.read(m.sym['lease_ends'], 4):
+                writes.append((addr, size, value & 0xffffffff))
+        m.u.hook_add(unicorn.UC_HOOK_MEM_WRITE, capture, begin=0x80001c90, end=0x80001c90 + 2 * 0xa80 - 1)
+        for i in range(64):
+            if i % 4 == 0:
+                self.both(pair, 'voices', 4 if i % 8 == 0 else 1)
+            writes.clear()
+            self.same(pair, 2, start=i // 4 if i % 4 == 0 else None)
+            self.assertTrue(m.sent)
+            base = RECORD + m.ping * 0xa80
+            self.assertEqual([(a, size) for a, size, _ in writes], [(base + 4 * j, 4) for j in range(len(writes))])
+            words = [v for _, _, v in writes]
+            self.assertEqual(words[:2], [0x464d0000] * 2)
+            at = 2
+            samples = 0
+            while at < len(words):
+                head = words[at]
+                samples += head >> 16
+                self.assertLessEqual(head & 255, 5)
+                at += 1 + 8 * (head & 255)
+            self.assertEqual((at, samples), (len(words), 16))
+            self.assertLessEqual(len(words), 84)
+
     def test_no_engine_is_the_coldfire_renderer(self):
         """A refused lease: every frame is the ColdFire's own, and the record never carries the signature."""
         for voices in (1, 3):

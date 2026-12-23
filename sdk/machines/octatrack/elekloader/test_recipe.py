@@ -289,8 +289,8 @@ class RuntimeSlotTests(unittest.TestCase):
     def test_dsp_prices_and_allowances_of_the_build_on_the_host(self):
         """The DSP ledger with what build_core.py compiles in (dsp-costs.json), at each ceiling it builds."""
         costs = build_core.DSP_COSTS
-        self.assertEqual(build_core.dsp_allowance(90), (3229, 3369))
-        self.assertEqual(build_core.dsp_allowance(95), (3455, 3596))
+        self.assertEqual(build_core.dsp_allowance(90), (3225, 3369))
+        self.assertEqual(build_core.dsp_allowance(95), (3451, 3596))
         self.assertLessEqual(8 * build_core.DSP_RESERVE, min(build_core.dsp_allowance(build_core.DSP_CEILING)))
         *released, margin = [next(row for row in costs['packages'] if row['id'] == key) for key in ('everb', 'miniverb', 'fuzzbox', 'tuned-comb')]
         def c_row(row): return '{{%s}, %d}' % (','.join(str(byte) for byte in bytes.fromhex(row['sha256'])), row['cycles'])
@@ -301,9 +301,22 @@ class RuntimeSlotTests(unittest.TestCase):
         for ceiling in (build_core.DSP_CEILING, 95):
             with self.subTest(ceiling=ceiling):
                 self.host_test('test_dsp.c', defines=('-DMODWERK_TEST_PRICES',), generated=generated, ledger=[
+                    '-DMODWERK_DSP_FX1_MIN78=%d' % build_core.DSP_FX1_MIN78,
                     '-DMODWERK_DSP_RESERVE=%d' % build_core.DSP_RESERVE, *('-DMODWERK_DSP_%s%d=%d' % (key, core, cycles)
                         for key, percent in (('ALLOWANCE', ceiling), ('LOADED', build_core.dsp_loaded(ceiling)))
                         for core, cycles in enumerate(build_core.dsp_allowance(percent)))])
+
+    def test_t5_to_t8_baseline_and_dj_eq_on_the_last_tracks(self):
+        """MKII C02, FX2 empty. Check the same three readings before changing either ceiling."""
+        own = build_core.DSP_COSTS['ownWork']['tracks5to8']
+        for eqs, measured in enumerate((995.5, 1325.5, 1655.25)):
+            with self.subTest(eqs=eqs):
+                booked = (2 - eqs) * build_core.DSP_FX1_MIN78 + eqs * build_core.STOCK_CYCLES[13]
+                self.assertGreaterEqual(own + booked, measured)
+                self.assertLessEqual(own + booked, measured + 5)
+                for percent in (90, 94, 95, 96):
+                    available = build_core.dsp_allowance(percent)[0] - booked
+                    self.assertLessEqual(measured + available, build_core.DSP_COSTS['frame'] * percent / 100)
 
     def test_no_full_ledger_takes_more_of_a_core_than_its_ceiling(self):
         """Every combination of stock and released effects the ledger admits, at each effect's dearest known load."""

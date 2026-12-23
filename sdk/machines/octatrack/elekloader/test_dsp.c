@@ -246,6 +246,21 @@ static void prices(void)
     for (unsigned k = 0; k < 32u; ++k) if (!owner[k]) dl_catalog[k].cycles = test_stock[k];
     modwerk_test_bank = project;
     uint8_t ids[16];
+    /* MKII C02. No effect, one DJ EQ, then both. Check what the allocator sees as well as the meter. */
+    memset(ids, 0, 16), run(ids);
+    uint32_t minima[16];
+    CHECK(!slot_floors(ids, minima));
+    for (unsigned i = 0; i < 16; ++i) CHECK(minima[i] == ((i == 6 || i == 7) ? 73u : 0u));
+    CHECK(slot_booking(0) == 146 && slot_booking(1) == 0);
+    CHECK(modwerk_dsp_effect_adds(6, DJEQ) == test_stock[DJEQ] - 73);
+    ids[6] = DJEQ; CHECK(admits(ids)); run(ids);
+    CHECK(slot_booking(0) == test_stock[DJEQ] + 73);
+    ids[7] = DJEQ; CHECK(admits(ids)); run(ids);
+    CHECK(slot_booking(0) == 2 * test_stock[DJEQ]);
+    memset(ids, 0, 16), run(ids);
+    part_of(1)[7] = FILTER;
+    CHECK(slot_booking(0) == test_stock[FILTER] + 73);
+    part_of(1)[7] = 0;
     /* Eight of the dearest stock effect on both cores, picked one by one into an empty project. */
     memset(ids, 0, 16), run(ids);
     for (unsigned i = 0; i < 16u; ++i) { ids[i] = DJEQ; CHECK(admits(ids)); run(ids); }

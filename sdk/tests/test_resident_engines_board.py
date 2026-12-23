@@ -34,6 +34,7 @@ module ownership, and playback starting during a copy. The light Part readmits S
 """
 import importlib.util
 import hashlib
+import json
 from pathlib import Path
 import shutil
 import subprocess
@@ -2224,6 +2225,52 @@ class ResidentEnginesBoard(unittest.TestCase):
                 with self.subTest(mode=mode):
                     result = subprocess.run([str(binary), str(mode)], capture_output=True, text=True)
                     self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_every_feature_can_be_placed_switched_on_and_off(self):
+        """The generated transport, at the base's real number of effect ids, takes every feature a core carries. Bit 128
+        (Grain) is past those ids: its PLACE was refused each tick, silently, so its engine never ran (owner's MKII, 22
+        December 2026)."""
+        ids = json.loads((ELEK / 'fx-ids.json').read_text())['ids']
+        with tempfile.TemporaryDirectory() as temp:
+            work = Path(temp)
+            generated(work, bundles())
+            (work / 'transfer.c').write_text('#include <stdint.h>\nextern uint32_t test_clock;\n' + (work / 'transfer.c').read_text())
+            (work / 'every.c').write_text('''#include <assert.h>
+#include "transfer.h"
+#include "dsp_ledger.h"
+uint32_t test_clock;
+unsigned modwerk_dsp_flags(unsigned c) { (void)c; return 0; } /* no frame runs here */
+void dl_residency_tick(void) {}
+void dl_selection_tick(void) {}
+void dl_show_message(const char *s, unsigned n) { (void)s; (void)n; }
+void modwerk_diag_frame(void) {}
+static void taken(unsigned c, unsigned id, unsigned init, unsigned proc)
+{
+    struct dl_owned_job job;
+    assert(dl_owned_command_reserve(c, 1, 10u, id, init, proc, &job) && dl_owned_cancel(&job));
+}
+int main(void)
+{
+    for (unsigned c = 0; c < 2u; ++c) for (unsigned f = 1; f <= MW_DSP_FEATURES; f <<= 1) {
+        unsigned all = MW_DSP_CORE_FEATURES(c); struct dl_owned_job job;
+        if (!(all & f)) { assert(!dl_owned_command_reserve(c, 1, 10u, f, 64u, 100u, &job)); continue; }
+        taken(c, f, 64u, 100u); taken(c, f, 0, 100u);          /* PLACE, unplace */
+        taken(c, all & ~f, all, 0); taken(c, all, all & ~f, 0); /* on and off beside every other feature */
+        assert(!dl_owned_command_reserve(c, 1, 10u, f | 256u, 64u, 100u, &job));
+        assert(!dl_owned_command_reserve(c, 1, 10u, 256u, 0, 0, &job));
+    }
+    struct dl_owned_job job;
+    assert(!dl_owned_command_reserve(0, 1, DL_BYPASS, MODWERK_FX_IDS, 0, 0, &job)); /* an effect id stays bounded */
+    return 0;
+}
+''')
+            built = subprocess.run(['cc', '-std=c11', '-Wall', '-Wextra', *SANITIZE, '-DDL_NATIVE_TEST', '-DMODWERK_FX_IDS=%du' % ids,
+                                    '-DMODWERK_DSP_TABLE0=%d' % TABLE, '-DMODWERK_DSP_TABLE1=%d' % TABLE,
+                                    '-DMODWERK_DSP_WORDS0=%d' % WORDS, '-DMODWERK_DSP_WORDS1=%d' % WORDS, '-I' + str(work), '-I' + str(RUNTIME),
+                                    str(work / 'every.c'), str(work / 'transfer.c'), '-o', str(work / 'every')], capture_output=True, text=True)
+            self.assertEqual(built.returncode, 0, built.stderr)
+            result = subprocess.run([str(work / 'every')], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_relocation_in_c_matches_resident_dsp_relocate(self):
         """The base's relocator (mw_engine_relocate) against resident_dsp.relocate, at several bases, on made-up

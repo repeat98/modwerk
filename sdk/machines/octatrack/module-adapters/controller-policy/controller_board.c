@@ -403,9 +403,12 @@ static int owns_image(void *u, const struct mw_controller_binding *b)
 static int resources_idle(void *u, const struct mw_controller_binding *b)
 {
     (void)u;
-    unsigned at = 0;
-    while (at < MW_CONTROLLER_SLOTS && b != &REGISTRY.slots[at].binding) ++at; /* a slot's own binding: no lookup */
-    if (at == MW_CONTROLLER_SLOTS || REGISTRY.slots[at].state == MW_CTL_EMPTY) at = slot_of(b);
+    /* The caller usually passes a live slot. The byte offset is only a hint, checked by
+     * exact pointer equality before reading the slot. Copies still take the full lookup. */
+    uintptr_t offset = (uintptr_t)b - (uintptr_t)&REGISTRY.slots[0].binding;
+    unsigned at = offset < sizeof REGISTRY.slots ? (unsigned)(offset / sizeof REGISTRY.slots[0]) : MW_CONTROLLER_SLOTS;
+    if (at == MW_CONTROLLER_SLOTS || b != &REGISTRY.slots[at].binding || REGISTRY.slots[at].state == MW_CTL_EMPTY)
+        at = slot_of(b);
     if (at < MW_CONTROLLER_SLOTS && verified[at] == b->generation && !modwerk_controller_policy_entries() &&
         (REGISTRY.slots[at].state == MW_CTL_PUBLISHING || REGISTRY.slots[at].state == MW_CTL_ACTIVE)) return 1;
     return dl_hook_buffer_ranges_idle(b->identity.feature) == 1;

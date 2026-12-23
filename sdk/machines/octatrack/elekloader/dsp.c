@@ -225,11 +225,16 @@ static uint32_t owner_cycles[MODWERK_FX_IDS]; /* an instance's chip cycles a sam
 /* Each slot's least charge: the dearest stock effect this bank's Parts name there, working or saved, the one it runs and
  * the one `ids` asks for. A module id counts nothing here: each module is admitted for itself, and a Part naming one
  * that does not fit is refused at the switch. */
+#ifndef MODWERK_DSP_FX1_MIN78
+#define MODWERK_DSP_FX1_MIN78 0u /* synthetic ledgers without the measured T7-T8 minimum */
+#endif
 static void floors(const uint8_t ids[16], uint32_t least[16])
 {
     uintptr_t bank = BANK;
     for (unsigned i = 0; i < 16u; ++i) {
-        uint32_t most = 0;
+        /* On T7 and T8 the first FILTER adds only 231 of its 304 cycles. Reserve the difference even with
+         * FX1 empty. A dearer stock effect, a module or another Part's floor already covers the minimum. */
+        uint32_t most = (i == 6u || i == 7u) ? MODWERK_DSP_FX1_MIN78 : 0u;
         for (unsigned n = 0; n < 10u; ++n) {
             unsigned p = n < 8u ? (bank ? PART(bank, n)[i] : 255u) : n == 8u ? LIVE_FX[i] : ids[i];
             if (p < MODWERK_FX_IDS && !owner[p] && dl_catalog[p].cycles > most) most = dl_catalog[p].cycles;

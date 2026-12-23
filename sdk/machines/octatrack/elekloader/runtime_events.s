@@ -284,6 +284,26 @@ modwerk_stock_4000cf4a_6:
 | ---- 0x4000d03e: ev_fm_lfo_depth_frame
         .globl  modwerk_site_4000d03e
 modwerk_site_4000d03e:
+        pea     0x4000d046
+        lea     -8(%sp),%sp
+        move.l  %a0,(%sp)
+        movea.l modwerk_runtime_event_row+264,%a0
+        movea.l (%a0),%a0
+        tst.l   %a0
+        beq.s   .L4000d03e_stock
+        tst.l   (%a0)
+        bne.s   .L4000d03e_ordered
+        move.l  4(%a0),4(%sp)
+        beq.s   .L4000d03e_stock
+        movea.l (%sp)+,%a0
+        rts
+.L4000d03e_stock:
+        movea.l (%sp),%a0
+        lea     12(%sp),%sp
+        bra.w   .L4000d03e_replay
+.L4000d03e_ordered:
+        movea.l (%sp),%a0
+        lea     12(%sp),%sp
         lea     -28(%sp),%sp
         movem.l %d0-%d1/%a0-%a2,(%sp)
 | ev_fm_lfo_depth_frame (take, jsr entry): the first record that claims the call
@@ -311,6 +331,7 @@ modwerk_site_4000d03e:
 .L4000d03e_tail:
         movem.l (%sp),%d0-%d1/%a0-%a2
         lea     28(%sp),%sp
+.L4000d03e_replay:
         .globl  modwerk_stock_4000d03e_8
 modwerk_stock_4000d03e_8:
         .space  8 | the site's own stock bytes
@@ -319,6 +340,25 @@ modwerk_stock_4000d03e_8:
 | ---- 0x4000d514: ev_fm_frame_source
         .globl  modwerk_site_4000d514
 modwerk_site_4000d514:
+        lea     -8(%sp),%sp
+        move.l  %a0,(%sp)
+        movea.l modwerk_runtime_event_row+340,%a0
+        movea.l (%a0),%a0
+        tst.l   %a0
+        beq.s   .L4000d514_stock
+        tst.l   (%a0)
+        bne.s   .L4000d514_ordered
+        move.l  4(%a0),4(%sp)
+        beq.s   .L4000d514_stock
+        movea.l (%sp)+,%a0
+        rts
+.L4000d514_stock:
+        movea.l (%sp),%a0
+        lea     8(%sp),%sp
+        bra.w   .L4000d514_replay
+.L4000d514_ordered:
+        movea.l (%sp),%a0
+        lea     8(%sp),%sp
         lea     -28(%sp),%sp
         movem.l %d0-%d1/%a0-%a2,(%sp)
 | ev_fm_frame_source (take, jmp entry): the first record that claims the call
@@ -344,6 +384,7 @@ modwerk_site_4000d514:
 .L4000d514_tail:
         movem.l (%sp),%d0-%d1/%a0-%a2
         lea     28(%sp),%sp
+.L4000d514_replay:
         .globl  modwerk_stock_4000d514_8
 modwerk_stock_4000d514_8:
         .space  8 | the site's own stock bytes

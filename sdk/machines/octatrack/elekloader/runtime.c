@@ -254,10 +254,20 @@ unsigned modwerk_machine_paused(struct runtime_span *span, unsigned max, const s
 /* The running task's measured stack (the table above): 1 and its bounds, 0 when the task is unknown. */
 int modwerk_machine_stack(uintptr_t *lo, uintptr_t *hi)
 {
+    /* Begin and End usually interrupt the same task. The hint only orders the search.
+     * Always read the current TCB and compare it with the immutable table, even on a hit.
+     * An intervening call can change the next hint without changing this lookup. */
+    static volatile uint8_t last;
     uint32_t current = U32(CURRENT_TCB);
-    for (unsigned i = 0; i < TASKS; ++i)
-        if (tasks[i].tcb == current) { *lo = tasks[i].stack, *hi = tasks[i].stack + tasks[i].size; return 1; }
-    return 0;
+    unsigned i = last;
+    if (i >= TASKS || tasks[i].tcb != current) {
+        for (i = 0; i < TASKS && tasks[i].tcb != current; ++i) {}
+        if (i == TASKS) return 0;
+        last = (uint8_t)i;
+    }
+    *lo = tasks[i].stack;
+    *hi = tasks[i].stack + tasks[i].size;
+    return 1;
 }
 #endif
 
