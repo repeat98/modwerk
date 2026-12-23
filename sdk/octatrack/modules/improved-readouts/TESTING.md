@@ -89,10 +89,10 @@ note had its new values in its first frame and kept them, the notes between kept
 before the next lock.
 
 **Out of the frame interrupt** (the listed package, in the emulated base 0.8.10 with a new, empty project; stock's bytes at 0x4000d0e4
-read over USB): it took its call out 8.8 to 9.2 s after the install, in three runs. One edit at a time on the panel brought it back
-in 0.07 to 0.10 s: ATK turned on the AMP page, an ATK lock on a trig, a REL lock in a scene, a FILTER's DPTH, an LFO aimed at
-ATK. With the edit undone it rested again after about 11 s. These runs found that a first version read the trig locks 31 bytes
-too far on, so that it never rested. Not run: RELOAD PROJECT, a MIDI CC (host gate only).
+read over USB): it took its call out 9.2 to 9.6 s after the install, in four runs. One edit at a time on the panel brought it back
+within 0.1 s: ATK turned on the AMP page, an ATK lock on a trig, a REL lock in a scene, a FILTER's DPTH, an LFO aimed at
+ATK. With the edit undone it rested again after 7 to 12 s. An earlier build read the trig locks 31 bytes too far on and never
+rested; these runs found it. Not run: RELOAD PROJECT, a MIDI CC (host gate only).
 
 ## Unit, 23 December 2026
 
@@ -120,6 +120,10 @@ The 0.8 is one short test a frame, 32 bytes, and depends on where the installer 
 pattern: 0.7 to 0.9 as built, 0.1 with 1,040 bytes more in front of it (one run), 0.2 in a build before the last, 0.0 for an empty call.
 A module can't choose its place, so it takes the call out when nothing needs it. Resting at FINE was seen in the emulator only:
 the project on the unit uses these envelopes.
+
+**ENVELOPE TIMES switched while the pattern played** (G01, T3 with ATK 64, SYNC on), read from the track record: FINE 31.9 ms with the
+module's tempo word; at STOCK stock's bytes were back in the frame interrupt and the record held stock's own value (0x4000, 628.5 ms)
+and the project's tempo word (3240); back at FINE, 31.9 ms again. The Part was as before.
 
 Not run on the unit: the first note after a rest at FINE, RELOAD PROJECT while resting.
 
