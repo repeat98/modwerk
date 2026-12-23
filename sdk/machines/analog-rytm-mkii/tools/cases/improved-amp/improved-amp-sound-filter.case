@@ -5,9 +5,10 @@
 # left open.
 # Against stock, measured on the unit on 10 Nov 2026 with this case's sound and settings, the hit's len20
 # in ms. Stock FILTER envelope (an image with the same core and link, no module): DEC 23 37.0, 65 336.0,
-# 89 985.5; REL 23 85.5, 65 385.0, 89 1045.5. The module: DEC 65 7.0, 75 13.5, 85 25.0, 89 36.5;
-# REL 65 56.0, 75 61.5, 85 73.5, 89 85.5. So the module's 89 is stock's 23, as the README says, and the
-# expects hold it there: stock's own envelope fails them.
+# 89 985.5; REL 23 85.5, 65 385.0, 89 1045.5. The module (0.1.0): DEC 65 7.0, 75 13.5, 85 25.0, 89 36.5;
+# REL 65 56.0, 75 61.5, 85 73.5, 89 85.5: 0.1's 89 was 300 ms, as stock's 23, and the expects hold it there:
+# stock's own envelope fails them. Since 0.2.0 the same four times (the windows keep their old names) are at 62 (49ms), 71 (102ms),
+# 79 (197ms) and 84 (297ms).
 # The case begins and ends by reloading the kit as saved (NO + PLAY MODE): the first screen shows the
 # saved kit's FILTER page, the second the page as the case set it, the last must show the first again.
 # The BD track needs a sound that rings for a second or more with the AMP envelope and the filter open.
@@ -38,9 +39,9 @@ cc 10 64
 cc 7 100
 key FLTR
 cc 70 0
-cc 71 65
+cc 71 62
 cc 72 0
-cc 73 65
+cc 73 62
 cc 74 0
 cc 75 0
 cc 76 0
@@ -48,25 +49,25 @@ cc 77 127
 wait 2700
 screen set
 expect set == ref
-cc 71 65
+cc 71 62
 wait 300
 audio d65 BD 1600
 wait 50
 note BD 100 1200
 wait 1700
-cc 71 75
+cc 71 71
 wait 300
 audio d75 BD 1600
 wait 50
 note BD 100 1200
 wait 1700
-cc 71 85
+cc 71 79
 wait 300
 audio d85 BD 1600
 wait 50
 note BD 100 1200
 wait 1700
-cc 71 89
+cc 71 84
 wait 300
 audio d89 BD 1600
 wait 50
@@ -74,25 +75,25 @@ note BD 100 1200
 wait 1700
 cc 72 127
 cc 71 127
-cc 73 65
+cc 73 62
 wait 300
 audio r65 BD 1600
 wait 50
 note BD 100 50
 wait 1700
-cc 73 75
+cc 73 71
 wait 300
 audio r75 BD 1600
 wait 50
 note BD 100 50
 wait 1700
-cc 73 85
+cc 73 79
 wait 300
 audio r85 BD 1600
 wait 50
 note BD 100 50
 wait 1700
-cc 73 89
+cc 73 84
 wait 300
 audio r89 BD 1600
 wait 50

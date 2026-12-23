@@ -1,5 +1,5 @@
-# Improved AMP (0.1.0-experimental): AMP ATK and DEC read as times with the fine low end: ATK 0, 0.2ms (1),
-# 5.0ms (25), 15.0ms (45); DEC 0, 0.2ms (1), 5.0ms (25), 25ms (55), 300ms (89), 39.4s (126), INF (127).
+# Improved AMP (0.2.0-experimental): AMP ATK and DEC read as times on the shared curve: ATK 0, 0.5ms (1),
+# 2.9ms (25), 9.5ms (45); DEC 0, 0.5ms (1), 2.9ms (25), 19ms (55), 353ms (89), 9.2s (126), INF (127).
 # Screens only: what the envelopes, the overdrive and the pre-fade sound like is in the sound cases.
 # The case sets what its references show: the BD track, every value of the page by CC on the auto channel
 # and, where a number depends on it, the tempo. The title bar (kit name, tempo, record state) and the status
