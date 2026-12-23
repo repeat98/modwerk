@@ -30,8 +30,8 @@ In rytm-emu, each version alone on a development base (send-bus, 01c31caf), GLOB
 On the author's MKII, from RAM, 22 Dec 2026, the preview's four sites with this version's decay table inside a private set
 (LTTC, set CRC `ea2418f9`): GLOBAL > SAMPLES' preview, MAIN
 recorded, 380 ms to -40 dB with YES held, 230 ms with YES let go after about 150 ms, a fade. That run came before a limit of
-126 was added to the DEC lookup; the value stored is the same, 82. **Not run on a unit:** this version alone, the sampler's own
-page, a new sound.
+126 was added to the DEC lookup; the value stored is the same, 82. In another private set (RHV3, set CRC
+`824d3dc1`) `improved-amp-new-sound` passes on the same unit the same day. **Not run on a unit:** this version alone, the sampler's own page.
 
 ## 0.1.3: ENV RESET AMP's fade at twice the rate, 4 Dec 2026
 
