@@ -158,6 +158,7 @@
         .set    JTAB_LEN,   JT_BITS+40
         .set    NLOG,       NKITS+NEDIT
         .set    LOG_QUIET,  300             | UI ticks (5 s) stopped with no key or knob before a write
+        .set    BAD_QUIET, LOG_QUIET/5   | UI ticks, 1 s: KITS FILE ERROR after a reload
         .set    MESSAGE_UP, 0x460d1e70      | long: a message box is open
         .set    JOB_RUNNING, 0x80000088     | long: 1 while a project job runs
         .set    SAVE_PENDING, 0x100f847c    | long: a save is pending
@@ -1126,14 +1127,20 @@ kits_tick:
         beq.w   kits_notice
 1:      tstl    SHOWBAD
         beq.s   3f
-        moveq   #1,%d0                  | after the reload, over no other message
-        cmpl    JOB_RUNNING,%d0
-        beq.s   3f
+        moveq   #1,%d0                  | after the reload and the load that follows it,
+        cmpl    JOB_RUNNING,%d0         | BAD_QUIET ticks with nothing on the screen:
+        beq.s   4f                      | earlier the progress window hides it
         tstl    MESSAGE_UP
-        bne.s   3f
+        bne.s   4f
+        addql   #1,SHOWBAD
+        movel   SHOWBAD,%d0
+        cmpil   #BAD_QUIET,%d0
+        bcs.s   3f
         clrl    SHOWBAD
         lea     T_KBAD,%a0
         bra.w   toast
+4:      moveq   #1,%d0
+        movel   %d0,SHOWBAD
 3:      tstl    SHOWERR
         beq.s   2f
         bsr.w   io_notice
@@ -5242,7 +5249,7 @@ NO_PAGES:  .long   0               | ev_modules_ready ran without a loan
 IOERR:     .long   0               | the first card error of this write, 0 none
 SHOWERR:   .long   0               | a failed write's error, not shown yet
 ERRLINES:  .long   0, T_SPACE, T_KEPT
-SHOWBAD:   .long   0               | kits.strd refused by RELOAD PROJECT, not shown yet
+SHOWBAD:   .long   0               | kits.strd refused by RELOAD PROJECT, 0 none, else quiet ticks since
 SHOW_REASON: .long 0               | PART opened stock after a refusal
 LDIRTY:    .long   0               | a changed record or pool entry is not on the card
 LPOSTED:   .long   0               | Kits' card job is in the queue

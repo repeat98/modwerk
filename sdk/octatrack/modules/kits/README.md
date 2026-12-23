@@ -30,6 +30,7 @@ In the Kit list:
 
 ## Usage
 
+- **Patterns of one bank that share a Kit play the same edits**, saved or not, as patterns sharing a stock Part do. Patterns in different banks each play their own copy until SAVE KIT.
 - **Save shared edits first.** If two patterns share a Kit, use SAVE KIT on the pattern you edited before loading a different Kit on either pattern. Otherwise the first pattern can lose its unsaved sound.
 - **The Kit list** lists the 255 Kits: `NNN name`, a `*` after a Kit no pattern plays, `NNN ---` for an empty one. It opens on the current Kit. YES on a Kit: the current pattern plays it, at once.
 - **SAVE KIT** saves the current Part into the Kit its slot holds, at once, as stock's Part SAVE (`KIT SAVED`). With no Kit there it works as SAVE AS NEW.
@@ -81,7 +82,7 @@ The base can show **MODULES LOADED** while Kits is still starting. PART (MKI FUN
 - While Kits is on, stock's Part Edit rows (RENAME, RELOAD, SAVE, SAVE ALL) are not in FUNC+PART: use KITS' actions. While Kits is off (no sample memory) its row is left out and the window is stock's.
 - FUNC+YES in the Kit list does what stock or Temp Save does elsewhere (octabam's FUNC+YES quick save is not here: SAVE KIT in the Part Edit window saves at once).
 - A Kit carries no MIDI scene locks. MIDI Scenes keeps its locks with the Part slot, so they stay with the slot when a Kit is copied into it. A kits.work written by an octabam image with MIDI SCENES (version 2) is not read.
-- Kits leaves a damaged or incompatible kits.work untouched. A missing file starts an import or creates Kits from stock Parts. Keep the original file with your backup.
+- Kits leaves a damaged or incompatible kits.work untouched. A missing file starts an import or creates Kits from stock Parts. Keep the original file with your backup. RELOAD PROJECT checks kits.strd first: when it is damaged, your current Kits stay as they are and `KITS FILE ERROR` shows. It also ends UNDO KIT and the list's undo.
 - Keep Kits installed while you save, reload or copy a project that uses it: without it, kits.work and kitsedit.work are not saved or reloaded with the project. If you edit Parts without Kits and install it again, it reads the older kits.work.
 - The first time Kits reads a project without kits.work, it writes one (1.6 MB), also when you install it into a running project.
 - The arranger and pattern changes made from the sequencer's tick play the Kit already in the slot. PTN+FUNC+TRIG works on the current bank only, and its clear clears the audio tracks' trigs and locks, not the MIDI tracks'.

@@ -4,9 +4,9 @@
     "date": "2026-12-21",
     "changes": [
       "One Kit list on PART (MKI: FUNC+MIDI), with no title flash; FUNC+PART (MKI: FUNC+BANK in the list) opens the Part Edit window, now on the MKI too.",
-      "SAVE KIT saves at once, SAVE AS NEW starts from the current name, and UNDO KIT is now in Part Edit, one undo for each pattern.",
-      "DUPLICATE KIT copies the current Part, unsaved edits included, into a new Kit right after it; the pattern keeps its Kit.",
+      "In Part Edit: SAVE AS NEW starts from the current name, DUPLICATE KIT copies the Part, unsaved edits included, into a new Kit, and UNDO KIT works per pattern.",
       "CUE+LEFT/RIGHT in the list moves a Kit up or down; every pattern keeps playing the same Kit.",
+      "Fixed: patterns of one bank with the same Kit play the same unsaved edits, undoing a paste keeps the sound, and a damaged saved file no longer replaces your Kits on RELOAD PROJECT.",
       "Kits no longer runs SYNC TO CARD: 5 seconds after you stop and leave the controls, it quietly saves only the changed Kits. If the card refuses, KITS NOT SAVED says why."
     ]
   },
