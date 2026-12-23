@@ -14,7 +14,8 @@ HLD 0 is stock's AUTO and no hold here, and two places still used stock's 0:
   this module's values that is no hold and a decay of about 3 ms, so a preview was a blip of about 10 ms in every version
   before. Four sites now lock AUTO and the first DEC value no shorter than stock's 16 (82 on this curve, looked up).
 - **New sounds.** A new or cleared sound took stock's default HLD 0. The default is now 127, AUTO: one data site in stock's
-  parameter list. The kits a fresh project comes with are stored with HLD 0 and keep it.
+  parameter list. A project made with CREATE NEW starts on AUTO too; stock's PRESETS project is stored with HLD 0 and keeps
+  it. Without the module, stock reads the stored 127 as a hold of about 16 s (README, Changes to stock flows).
 
 In rytm-emu, each version alone on a development base (send-bus, 01c31caf), GLOBAL > SAMPLES with a card holding two samples:
 
@@ -23,11 +24,13 @@ In rytm-emu, each version alone on a development base (send-bus, 01c31caf), GLOB
 | The sampler's preview, YES held: the voice's amp state | 3, decaying | 1, held; 3 after YES is let go |
 | GLOBAL > SAMPLES' preview, YES held | 3 | 1; 3 after |
 | BD's sound cleared (TRK + PLAY), then a pad hit: the voice's HLD | 0 | 127 |
+| LOAD PROJECT > CREATE NEW: HLD of 9 stored sounds, and BD's voice after a pad hit | 0 | 127 |
 | AMP page cleared from HLD 20 (rig case `improved-amp-new-sound`) | 0 | 127 |
 
-On the author's MKII, from RAM, 22 Dec 2026, the preview's four sites inside a private set: GLOBAL > SAMPLES' preview, MAIN
+On the author's MKII, from RAM, 22 Dec 2026, the preview's four sites with this version's decay table inside a private set
+(LTTC, set CRC `ea2418f9`): GLOBAL > SAMPLES' preview, MAIN
 recorded, 380 ms to -40 dB with YES held, 230 ms with YES let go after about 150 ms, a fade. That run came before a limit of
-126 was added to the DEC lookup; the value stored is the same. **Not run on a unit:** this version alone, the sampler's own
+126 was added to the DEC lookup; the value stored is the same, 82. **Not run on a unit:** this version alone, the sampler's own
 page, a new sound.
 
 ## 0.1.3: ENV RESET AMP's fade at twice the rate, 4 Dec 2026

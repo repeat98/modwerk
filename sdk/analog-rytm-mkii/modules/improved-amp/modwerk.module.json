@@ -105,7 +105,7 @@
     ],
     "limitations": [
       "Built for OS 1.74 only, on Modwerk's Rytm base with the amp record hook (ev_amp_record).",
-      "Always on: saved HLD, ATK, DEC, REL and OVR values read differently from stock while it is installed. HLD 0 is no hold instead of AUTO, 127 is AUTO instead of 16 s, 1 to 126 are lengths in steps that follow the tempo, and the others follow the new curves. Removing the module plays every project as before.",
+      "Always on: saved HLD, ATK, DEC, REL and OVR values read differently from stock while it is installed. HLD 0 is no hold instead of AUTO, 127 is AUTO instead of 16 s, 1 to 126 are lengths in steps that follow the tempo, and the others follow the new curves. Removing the module plays projects made on stock as before.",
       "Cannot be installed with Env Reset Amp: this module carries ENV RESET's AMP and AMP+FILT itself.",
       "ENV RESET AMP acts on trigs the Rytm schedules itself: pad hits, MIDI notes and the first trig after PLAY play as stock.",
       "With AMP set, a sounding voice is silent for up to about 7 ms before each sequenced trig; a retrig roll faster than twice that gets half its spacing to sound.",
@@ -113,7 +113,7 @@
       "On external MIDI clock a tick that arrives late shortens the next fade by as much; after a tick 6 ms or more late, the next trig plays as stock.",
       "HLD counts straight steps on the clock: swing does not move a hold's end. When an external clock's master stops, the hold runs on in time instead of waiting for the clock.",
       "Times shown are calibrated to one Rytm MKII (AMP attack 0.957x, decay 0.918x; the filter envelope runs at the OS model's speed), and OVR's curve to that unit's overdrive; another unit may differ slightly.",
-      "On stock firmware a sound saved here plays the stock way, with ENV RESET's amp bit ignored."
+      "On stock firmware a sound saved here plays the stock way, with ENV RESET's amp bit ignored. HLD on AUTO, as every new sound starts, is a hold of about 16 s there: turn it to 0, stock's AUTO."
     ]
   },
   "platform": {
@@ -221,8 +221,8 @@
         "type": "emulator",
         "release": "1.74",
         "moduleVersion": "0.1.4-experimental",
-        "imageSha256": "8335c6d266cab8f10f979c2afd416b617ed60ef954542777f6a6a2113c868ce1",
-        "setup": "Headless rytm-emu (dtboot) running PU02: a development base (01c31caf) and this folder's Improved AMP 0.1.4-experimental, linked by Modwerk's linker on stock OS 1.74, the default kit and pattern A01 at the emulator's 127.0 BPM. Firmware-rendered 128x64 screen at 3x. UI documentation only."
+        "imageSha256": "9109b287b8c22541a0dcb40cffe64711f2d23219c4af087317bb2bbe29b0b4b0",
+        "setup": "Headless rytm-emu (dtboot) running IA22: the Modwerk base's published plain variant (8c2aecf9) and this folder's Improved AMP 0.1.4-experimental, linked by Modwerk's linker on stock OS 1.74, the default kit and pattern A01 at the emulator's 127.0 BPM. Firmware-rendered 128x64 screen at 3x. UI documentation only."
       }
     },
     {
@@ -237,8 +237,8 @@
         "type": "emulator",
         "release": "1.74",
         "moduleVersion": "0.1.4-experimental",
-        "imageSha256": "8335c6d266cab8f10f979c2afd416b617ed60ef954542777f6a6a2113c868ce1",
-        "setup": "Headless rytm-emu (dtboot) running PU02: a development base (01c31caf) and this folder's Improved AMP 0.1.4-experimental, linked by Modwerk's linker on stock OS 1.74, the default kit and pattern A01 at the emulator's 127.0 BPM. Firmware-rendered 128x64 screen at 3x. UI documentation only."
+        "imageSha256": "9109b287b8c22541a0dcb40cffe64711f2d23219c4af087317bb2bbe29b0b4b0",
+        "setup": "Headless rytm-emu (dtboot) running IA22: the Modwerk base's published plain variant (8c2aecf9) and this folder's Improved AMP 0.1.4-experimental, linked by Modwerk's linker on stock OS 1.74, the default kit and pattern A01 at the emulator's 127.0 BPM. Firmware-rendered 128x64 screen at 3x. UI documentation only."
       }
     },
     {
@@ -253,8 +253,8 @@
         "type": "emulator",
         "release": "1.74",
         "moduleVersion": "0.1.4-experimental",
-        "imageSha256": "8335c6d266cab8f10f979c2afd416b617ed60ef954542777f6a6a2113c868ce1",
-        "setup": "Headless rytm-emu (dtboot) running PU02: a development base (01c31caf) and this folder's Improved AMP 0.1.4-experimental, linked by Modwerk's linker on stock OS 1.74, the default kit and pattern A01 at the emulator's 127.0 BPM. Firmware-rendered 128x64 screen at 3x. UI documentation only."
+        "imageSha256": "9109b287b8c22541a0dcb40cffe64711f2d23219c4af087317bb2bbe29b0b4b0",
+        "setup": "Headless rytm-emu (dtboot) running IA22: the Modwerk base's published plain variant (8c2aecf9) and this folder's Improved AMP 0.1.4-experimental, linked by Modwerk's linker on stock OS 1.74, the default kit and pattern A01 at the emulator's 127.0 BPM. Firmware-rendered 128x64 screen at 3x. UI documentation only."
       }
     }
   ]

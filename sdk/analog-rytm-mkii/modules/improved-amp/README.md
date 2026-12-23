@@ -109,11 +109,13 @@ let a long sound restart cleanly on every step.
 The module is always on. Saved values keep their bytes and are read the new way: a project made on
 stock plays HLD 0 as no hold (was AUTO) and HLD 127 as AUTO (was 16 s), HLD 1..126 as lengths in steps at
 the tempo, ATK, DEC and REL on the new curves (the same byte is a different time, mostly shorter at the low end) and OVR on its new
-curve. MIDI CC follows the knobs. A new or cleared sound, and a cleared AMP page, start with HLD on AUTO, as
-on stock (from 0.1.4; a sound first made with an earlier version keeps its HLD 0, no hold). Stock's sample
+curve. MIDI CC follows the knobs. A new or cleared sound, a cleared AMP page and a new project start with HLD on
+AUTO, as on stock (from 0.1.4; a sound made with an earlier version, and stock's PRESETS project, keep their HLD 0,
+no hold). Stock's sample
 previews (FUNC + YES in the sampler and in GLOBAL > SAMPLES) ask for stock's HLD 0 and DEC 16; the module gives
-them its AUTO and the same fade of about 170 ms, so they sound as on stock. There is no migration: removing the
-module plays every project as before.
+them its AUTO and the same fade of about 170 ms, so they sound as on stock. There is no migration:
+removing the module plays a project made on stock as before. A sound made here with HLD on AUTO, as every new one
+starts, holds for about 16 s on stock: once the module is gone, turn its HLD to 0, stock's AUTO.
 
 The ramps stay as stock makes them: the attack is a straight line in amplitude, decay and release are
 exponential (straight lines in dB). A choke or stop still fades over stock's fixed ~43 ms.
@@ -170,8 +172,8 @@ the configurator offers one or the other.
   top. Another module that rewrote that record's level for a holding voice, beyond a fade, would keep
   the hold from ending; none does today, and the base's amp record hook allows it, so such a module
   would list this one in its conflicts.
-- On stock firmware a sound saved here plays the stock way: HLD 0 = AUTO, the old curves, and ENV
-  RESET's amp bit ignored.
+- On stock firmware a sound saved here plays the stock way: the old curves, HLD 0 = AUTO, HLD on AUTO = a hold of
+  about 16 s, and ENV RESET's amp bit ignored. Every new sound from 0.1.4 is saved with HLD on AUTO.
 - Unit results: TESTING.md.
 
 ## Tests and measurements
