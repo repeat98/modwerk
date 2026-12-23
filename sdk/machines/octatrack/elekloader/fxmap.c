@@ -102,14 +102,21 @@ static void hold(uint32_t by) /* 1 opens; the seal closes */
     UNLOCK(sr);
 }
 static void open_map(void) { hold(1u); }
-static void seal(int fresh) /* fresh: generation 1, else the next */
+/* A repair under way: SEEDED puts the catalogue's entries, WIDENED clears those past a 32-id map (0 none). */
+enum { SEEDED = 1, WIDENED };
+static volatile uint32_t repairing;
+static void sealed(uint32_t generation, uint32_t sum) /* under the lock */
+{
+    MAP->magic = MAGIC, MAP->generation = generation, MAP->sum = sum, version = version + 1u, repairing = 0;
+}
+static uint32_t seal(void) /* the generation it gave the map */
 {
     for (;;) {
-        uint32_t v = version, generation = fresh ? 1u : MAP->generation + 1u, sum = checksum_as(MAGIC, generation, WORDS), sr = LOCK();
+        uint32_t v = version, generation = MAP->generation + 1u, sum = checksum_as(MAGIC, generation, WORDS), sr = LOCK();
         int alone = v == version;
-        if (alone) MAP->magic = MAGIC, MAP->generation = generation, MAP->sum = sum, version = version + 1u, writing = writing - 1u;
+        if (alone) sealed(generation, sum), writing = writing - 1u;
         UNLOCK(sr);
-        if (alone) return;
+        if (alone) return generation;
     }
 }
 static uint32_t checksum(void) { return checksum_as(MAGIC, MAP->generation, WORDS); }
@@ -130,29 +137,34 @@ static void put(volatile struct fx_entry *e, uint32_t module, unsigned layout, c
  * used for other effects, after its file lost their lines). MISSING names such a handle UNKNOWN FX, and a save writes no
  * line for it unless that module is installed there. */
 #define GUESS 1u
-static void catalogue(void)
+static void guess(unsigned k) /* the catalogue's entry at `k`, or an empty one */
 {
-    for (unsigned k = 0; k < MODWERK_FX_IDS; ++k) put(&MAP->e[k], 0, 0, 0);
+    put(&MAP->e[k], 0, 0, 0);
     for (unsigned i = 0; i < modwerk_fx_legacy_count; ++i)
-        if (modwerk_fx_legacy[i].id < MODWERK_FX_IDS)
-            put(&MAP->e[modwerk_fx_legacy[i].id], modwerk_fx_legacy[i].module, 0, modwerk_fx_legacy[i].name),
-            MAP->e[modwerk_fx_legacy[i].id].spare = GUESS;
+        if (modwerk_fx_legacy[i].id == k) put(&MAP->e[k], modwerk_fx_legacy[i].module, 0, modwerk_fx_legacy[i].name), MAP->e[k].spare = GUESS;
 }
 /* No map this base can read (a fresh battery, another layout): today's catalogue assignments, as a project without
  * '#MODWERK_FX=' lines gets at its load. An empty map instead would let installs take the handles a project names
- * for its modules, and those would then run dry. */
-static void seeded(void)
+ * for its modules, and those would then run dry.
+ * Another task may come in the middle. One that asks the map makes the same repair itself, whole, and goes on with a
+ * good map (a save then keeps its lines); a project load writes its own entries. So each entry goes in under the lock,
+ * and only while nobody wrote or sealed the map since `v`: else the map is theirs. 1: this call sealed it. */
+static int repair(uint32_t v)
 {
-    open_map();
-    catalogue();
-    seal(1);
-}
-static void repair(void)
-{
-    if (!narrow()) { seeded(); return; }
-    open_map();
-    for (unsigned k = 32; k < MODWERK_FX_IDS; ++k) put(&MAP->e[k], 0, 0, 0);
-    seal(0);
+    unsigned wide = repairing == WIDENED, k = wide ? 32u : 0;
+    uint32_t generation = 0, sum = 0;
+    for (;; ++k) {
+        if (k == MODWERK_FX_IDS) generation = wide ? MAP->generation + 1u : 1u, sum = checksum_as(MAGIC, generation, WORDS);
+        uint32_t sr = LOCK();
+        int ours = !writing && v == version;
+        if (ours) {
+            if (k == MODWERK_FX_IDS) sealed(generation, sum);
+            else if (wide) put(&MAP->e[k], 0, 0, 0);
+            else guess(k);
+        }
+        UNLOCK(sr);
+        if (!ours || k == MODWERK_FX_IDS) return ours;
+    }
 }
 /* The whole check (the map's 3 KB in battery RAM, uncached: about 420 µs on the unit, 2.5 % of the CPU when it ran on
  * every tick, 20 October 2026) once a second; between, the magic and the generation word, which every writer here
@@ -172,15 +184,13 @@ static int valid(void)
         MAP->generation == checked_generation) return 1;
     if (writing) return MAP->magic == MAGIC; /* its writer goes on after us and seals it: nothing to judge yet */
     uint32_t generation = MAP->generation;
-    if (!sound()) {
-        uint32_t sr = LOCK();
+    if (repairing || !sound()) {
+        uint32_t kind = narrow() ? WIDENED : SEEDED, sr = LOCK();
         int ours = !writing && v == version; /* else a writer came while we summed: the next call looks again */
-        if (ours) writing = writing + 1u;
+        if (ours && !repairing) repairing = kind; /* one under way knows better: its entries hide the old map's sum */
         UNLOCK(sr);
-        if (!ours) return MAP->magic == MAGIC;
-        repair();
-        hold(~0u);
-        generation = MAP->generation, handles_kept = 0;
+        if (!ours || !repair(v)) return MAP->magic == MAGIC;
+        generation = MAP->generation;
     }
     checked = 1, checked_at = now, checked_calls = checks, checked_generation = generation;
     return 1;
@@ -301,7 +311,21 @@ void modwerk_fxmap_assign(unsigned id, uint32_t module, unsigned layout, const c
     (void)valid(); /* a damaged map is repaired before it takes the entry */
     open_map();
     put(&MAP->e[id], module, layout, name);
-    seal(0);
+    seal();
+}
+
+/* Whether a task writes the map now: what it names is no answer yet. Always ends, unlike `loading` (below), which waits
+ * for the engine's own end of a load. */
+int modwerk_fxmap_writing(void) { return writing != 0; }
+/* As modwerk_fxmap_assign, only into the map of `generation`, on which the caller decided: the generation after it, or 0
+ * when another task wrote the map meanwhile (a project load between would get the last project's handle). */
+uint32_t modwerk_fxmap_assign_at(uint32_t generation, unsigned id, uint32_t module, unsigned layout, const char *name)
+{
+    uint32_t sr = LOCK();
+    int ours = generation && !writing && MAP->magic == MAGIC && MAP->generation == generation;
+    if (ours) writing = writing + 1u, put(&MAP->e[id], module, layout, name);
+    UNLOCK(sr);
+    return ours && seal() == generation + 1u ? generation + 1u : 0;
 }
 
 /* Journal checks never repair/seed a map or adopt a new generation. */
@@ -321,7 +345,7 @@ int modwerk_fxmap_current(unsigned id,uint32_t module,unsigned layout,const char
 int modwerk_fxmap_assign_checked(unsigned id,uint32_t module,unsigned layout,const char *name)
 {
     if(!fx_in(modwerk_fx_modules,id) || !module || !name || name[15] || !modwerk_fxmap_checked_generation() || MAP->generation==UINT32_MAX) return 0;
-    open_map(); put(&MAP->e[id],module,layout,name); seal(0);
+    open_map(); put(&MAP->e[id],module,layout,name); seal();
     return modwerk_fxmap_current(id,module,layout,name);
 }
 
@@ -393,8 +417,8 @@ void modwerk_fxmap_loaded(int32_t result)
     modwerk_fxmap_read = lines, modwerk_fxmap_machines_read = machine_lines;
     open_map();
     if (lines) for (unsigned k = 0; k < MODWERK_FX_IDS; ++k) put(&MAP->e[k], staged[k].module, staged[k].layout, staged[k].name);
-    else catalogue();
-    seal(0);
+    else for (unsigned k = 0; k < MODWERK_FX_IDS; ++k) guess(k);
+    seal();
     ++modwerk_project_loaded;
     loading = 0; /* after the seal: a tick between would see the old generation and a half-written map */
 }
@@ -402,9 +426,8 @@ void modwerk_fxmap_loaded(int32_t result)
 void modwerk_fxmap_write(uint32_t file)
 {
     modwerk_fxmap_written = 0;
-    if (!valid()) return;
     fx_set used = modwerk_fxmap_used();
-    for (unsigned k = 0; k < MODWERK_FX_IDS; ++k) {
+    for (unsigned k = 0; k < MODWERK_FX_IDS && valid(); ++k) { /* the machines below have a map of their own */
         if (!fx_in(used, k) || !MAP->e[k].module) continue;
         if (MAP->e[k].spare == GUESS && modwerk_dsp_owner(k) != MAP->e[k].module) continue; /* a guess no module confirms */
         char line[64];

@@ -244,6 +244,23 @@ static uint32_t dsp_off_module;
 int modwerk_modset_is_off(uint32_t module) { return module && module == dsp_off_module; }
 /* One tick of the MISSING popup, as modwerk_dsp_tick makes it: the rebind's step, then the popup. */
 static int popup(unsigned track, char *text) { return modwerk_dsp_missing_tick(rebind_tick(), track, text); }
+/* One visit before the `follow_at`-th access to the map: a load in the follower, or the follower in a load. */
+#define FOLLOW_TO (MODWERK_FX_IDS > 40u ? 40 : 27) /* far from 26: most of the load lies between */
+static unsigned follow_at, follow_seen;
+static int follow_load, follow_inside;
+static void follow_project(void)
+{
+    char line[] = "#MODWERK_FX=27:0000004b:1:Ring SC";
+    if (FOLLOW_TO == 40) line[12] = '4', line[13] = '0';
+    modwerk_fxmap_begin(1); modwerk_fxmap_line(line, 0); modwerk_fxmap_loaded(0);
+}
+static void follow_visit(void)
+{
+    if (follow_inside || ++follow_seen != follow_at) return;
+    follow_inside = 1;
+    if (follow_load) follow_project(); else rebind_tick();
+    follow_inside = 0;
+}
 int main(void)
 {
     for (unsigned k = 32; k < MODWERK_FX_IDS; ++k) dl_catalog[k] = (struct dl_package)STOCK; /* identity.c's stubs */
@@ -669,6 +686,33 @@ int main(void)
         echo.module = 0x4cu;                                              /* another module never takes it */
         CHECK(modwerk_machine_dsp_admit(&none, &echo) == RUNTIME_OK && echo.id != 27);
         modwerk_test_live_fx[8] = 0;
+    }
+    { /* The handles' follower at any moment of a project load, and a load at any moment of the follower, with an older
+       * map still to follow: the loaded map names the module once, at its own handle, and the module goes there. */
+        for (int inside_load = 0; inside_load < 2; ++inside_load) {
+            unsigned lost = 0;
+            for (follow_at = 1;; ++follow_at) {
+                for (unsigned k = 0; k < MODWERK_FX_IDS; ++k) release(k);
+                memset(modwerk_test_live_fx, 0, sizeof modwerk_test_live_fx);
+                rebinding = 0, moving_count = 0, idle = 1;
+                modwerk_fxmap_begin(1); modwerk_fxmap_line("#MODWERK_FX=26:0000004b:1:Ring SC", 0); modwerk_fxmap_loaded(0);
+                struct runtime_dsp ring = fx;
+                ring.module = 0x4b, ring.id = 26, ring.pinned = 0, strcpy(ring.name, "Ring SC");
+                modwerk_machine_dsp_switch(&none, &ring);
+                modwerk_fxmap_begin(1); modwerk_fxmap_line("#MODWERK_FX=27:00000046:1:Mod F", 0); modwerk_fxmap_loaded(0); /* not followed yet */
+                follow_seen = 0, follow_load = !inside_load, modwerk_test_preempt = follow_visit;
+                if (inside_load) follow_project(); else rebind_tick();
+                modwerk_test_preempt = 0;
+                if (follow_seen < follow_at) break;
+                for (unsigned i = 0; i < 12u; ++i) rebind_tick();
+                unsigned named = 0;
+                for (unsigned k = 0; k < MODWERK_FX_IDS; ++k) named += modwerk_test_map.e[k].module == 0x4bu;
+                lost += named != 1u || modwerk_fxmap_handle(0x4b) != FOLLOW_TO || owner[FOLLOW_TO] != 0x4bu || owner[26] || rebinding;
+            }
+            if (lost) fprintf(stderr, "%s: wrong at %u of %u moments\n", inside_load ? "follower in a load" : "load in the follower", lost, follow_at - 1u);
+            CHECK(!lost && follow_at > 8u);
+        }
+        for (unsigned k = 0; k < MODWERK_FX_IDS; ++k) release(k);
     }
     { /* The MISSING popup names what the loaded project's map names (MKII, 21 October 2026: "MISSING SPECTRUM" when a
        * project came back whose map gave Spectrum's catalogue handle to RINGMOD SC, which was installed). */

@@ -1,1 +1,2 @@
 - Fix: the Octatrack base no longer forgets which effect a project uses (MISSING MODULES showed UNKNOWN FX, and the next save lost it) when another part of the base looks at that list while a project is loading.
+- Fix: a project loaded or saved, or a module installed, while the base repairs that list keeps its effects and machines, and an effect module follows a project load to the right place even when both happen at once.
