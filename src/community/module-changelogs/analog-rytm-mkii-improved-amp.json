@@ -4,7 +4,7 @@
     "date": "2026-12-22",
     "changes": [
       "ATK, DEC and REL (AMP and FILTER) share one curve of round times: 0.1 ms steps up to 3 ms, 10 s at the top (AMP DEC keeps INF).",
-      "Each knob's first value is the shortest time that plays as its own, measured on the unit: AMP ATK, AMP DEC and FILTER ATK 0.5 ms, FILTER DEC and REL 1 ms.",
+      "Each knob's first value is the shortest time that still plays as its own: AMP ATK, AMP DEC and FILTER ATK 0.5 ms, FILTER DEC and REL 1 ms.",
       "Saved sounds keep their knob values, so their ATK, DEC and REL play different times than before.",
       "Fixed sample previews: FUNC + YES in the sampler and in GLOBAL > SAMPLES played only about 10 ms. The sample now sounds for as long as YES is held.",
       "Fixed new sounds: a new or cleared sound starts with HLD on AUTO, as on stock. It started with no hold."
