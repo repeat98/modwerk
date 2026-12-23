@@ -85,7 +85,7 @@ a softer one, 5 to 15 ms. A FILTER with DPTH up and a DEC of 20 to 60 ms makes a
 2. Open the AMP page and turn ATK up from 0, one click at a time: at 120 BPM it reads 0.4m, 0.5m, 0.6m. Hear the click at the start go soft.
 3. Turn HOLD down, then REL up from 0, to shorten the notes and give them a tail.
 4. Put a FILTER on FX1. Turn WDTH down until the text shows about 400, turn DPTH up, and set DEC to about 40m: each trig now opens the filter for a moment.
-5. To get back, set ATK to 0, HOLD to 127 and REL to 127 (INF), DPTH to its middle and WDTH to 127. For stock's envelope times, set PROJ > MODWERK > SETTINGS > ENVELOPE TIMES to STOCK.
+5. To get back, set ATK to 0, HOLD to 127 and REL to 127 (INF), DPTH to its middle and WDTH to 127. For stock's times on every track, choose STOCK under PROJ > MODWERK > SETTINGS > ENVELOPE TIMES.
 
 ## Changes to stock flows
 
@@ -115,8 +115,13 @@ a softer one, 5 to 15 ms. A FILTER with DPTH up and a DEC of 20 to 60 ms makes a
 - While no track uses these envelope times, the module only looks at the tracks when a note starts and every 12 ms. A
   value that a knob, a scene, a slide, an LFO or a trigless lock first brings up can then come that much later; one locked on a
   trig is there from the note's start.
+- At STOCK the module takes its call out of the frame interrupt altogether. At FINE it does so too, after 10 s, in a project that
+  has no use for it: no ATK, no REL from 1 to 126 and no FILTER DPTH on any knob, scene or trig, no lock on another effect's fourth
+  knob, and no LFO aimed at one of these. The first such value you turn or lock on the panel brings it back within about 0.2 s, one
+  that comes by MIDI, a paste or live recording when it first plays. A note that starts before that has stock's time.
 - While the crossfader moves a value, the page shows the set value, as stock does.
-- It takes one call in the frame interrupt (0x4000d0e4, stock's last step on the eight track records it sends the DSP) and 13
+- It takes one call in the frame interrupt (0x4000d0e4, stock's last step on the eight track records it sends the DSP), which
+  rests as above, and 13
   words in four stock page descriptors (AMP, FILTER, EQUALIZER, DJ EQUALIZER): each knob's text formatter, and the dial drawer
   of BASE and WDTH. Its setting is one row of the base's SETTINGS page.
   The DSP code is stock's. It installs beside every other listed module.
@@ -124,7 +129,8 @@ a softer one, 5 to 15 ms. A FILTER with DPTH up and a DEC of 20 to 60 ms makes a
 ## Tests and measurements
 
 [TESTING.md](TESTING.md) has the runs. On an MKII, attacks, releases and filter decays recorded from MAIN match the text on
-the screen, and so do the filter and EQ frequencies. Installed and used nowhere it adds at most 0.2 points of the frame interrupt; with all eight tracks in use, 2.5.
+the screen, and so do the filter and EQ frequencies. In a project that uses
+it, it adds up to 0.8 points of the frame interrupt while no playing track does, and 1.8 with all eight tracks in use. At rest it adds none.
 
 ## Authorship and licences
 
@@ -144,5 +150,9 @@ The FILTER: a band from 72 Hz to 1.92 kHz.
 ![The FX1 EQUALIZER page: FRQ1 reads 1.95k and FRQ2 3.75k.](media/ot-eq-frequencies.png)
 
 The EQUALIZER: 1.95 kHz and 3.75 kHz.
+
+![ENVELOPE TIMES under MODWERK > SETTINGS: FINE is chosen, STOCK is the other choice.](media/ot-envelope-times.png)
+
+The setting: FINE, or STOCK for stock's envelope times.
 
 There is no audio preview: the module adds no sound of its own.

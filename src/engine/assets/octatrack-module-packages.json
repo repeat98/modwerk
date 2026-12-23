@@ -1597,8 +1597,8 @@
       "fills": 0,
       "name": "Improv Readouts",
       "module": "a2cd1ec1",
-      "bytes": 6642,
-      "sha256": "ab3909f75288686abc7b173b1de2b638a3f9ba58d7bfb13a4d8b111296e87b7a"
+      "bytes": 8038,
+      "sha256": "bd56dd30a4aa50809beb77414ddbd01eb4e1262d5e2680e0bff32a3bca59093b"
     }
   ],
   "usbAudio": {
