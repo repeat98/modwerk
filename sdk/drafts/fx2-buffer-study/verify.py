@@ -53,8 +53,9 @@ def share_write(source):
 
 def measure(work):
     os.environ['ELEKLOADER_DSP_ASM'] = str(gate.tool('dsp_asm'))
-    ob = dsp_packages.Octabam(str(SDK / 'octabam'))
+    base.firmware_codec.use_elekloader()
     from elekloader.sdk import build
+    ob = dsp_packages.Octabam(str(SDK / 'octabam'))
     loader = resident_source.load_loader()
     payloads = json.loads(loader.METADATA.read_text())['payloads']
     assert sorted((p['tag'], p['core']) for p in payloads) == [('A', 0), ('B', 1)]
