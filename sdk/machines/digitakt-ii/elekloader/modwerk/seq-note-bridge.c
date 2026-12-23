@@ -132,6 +132,46 @@ static uint16_t scale_mask(uint8_t scale)
     return mask;
 }
 
+/* OS 1.17 FREEZE TRACK and trig deletion can leave one or four
+ * inherited voices. Only accept the complete neutral list for this hit.
+ * In particular an explicit pitch equal to the track default is a lock. */
+static int inherited_hit(const uint8_t *event, const uint8_t *pattern,
+                         unsigned int track, unsigned int step)
+{
+    const uint8_t *tr = pattern + TRACK_STRIDE * track;
+    const unsigned int hit = pattern_word(tr + 0x4a4 + 2u * step);
+    if (hit >= 128 || tr[0x5a4] || tr[0x485] > 127 || !tr[0x480] || tr[0x480] > 127 ||
+        pattern_word(event + 0x20) || pattern_word(event + 0x10) ||
+        pattern_word(event + 0x12) != track) {
+        return 0;
+    }
+    const uintptr_t pool = (uintptr_t)pattern + 0x6a50;
+    if (pattern_word(event + 0x1c) != pool >> 16 || pattern_word(event + 0x1e) != (pool & 65535u) ||
+        pattern_word(event + 0x2c) != (uintptr_t)tr >> 16 ||
+        pattern_word(event + 0x2e) != ((uintptr_t)tr & 65535u)) {
+        return 0;
+    }
+    unsigned int index = pattern_word(event + 0x22);
+    if (index != pattern_word(pattern + 0x12a50 + 2u * (128u * track + hit))) {
+        return 0;
+    }
+    for (unsigned int voice = 0; voice < 4; ++voice) {
+        if (index >= 8192 || (voice && tr[0x485 + voice] != 64)) {
+            return 0;
+        }
+        const uint8_t *row = pattern + 0x6a50 + 6u * index;
+        if (row[0] != track || row[1] != hit || row[2] != 255 ||
+            row[3] != 255 || row[4] != 255 || row[5]) {
+            return 0;
+        }
+        index = pattern_word(pattern + 0x13a50 + 2u * index);
+        if (index == 65535u) {
+            return voice == 0 || voice == 3;
+        }
+    }
+    return 0;
+}
+
 void core_seq_note_bridge(uint8_t *event, const uint8_t *pattern, uint32_t track, uint32_t step)
 {
     if (!NOTES || track >= 16 || step >= 128) {
@@ -151,12 +191,13 @@ void core_seq_note_bridge(uint8_t *event, const uint8_t *pattern, uint32_t track
 
     /* Only the queued note record shape verified on the audio path. */
     if (event[0] || event[1] || event[2] || event[3] > 1
-        || event[7] != 1 || event[13] != 1 || !event[0x27] || event[0x26] > 127) {
+        || event[7] != 1 || event[13] != 1) {
         return;
     }
 
-    /* Stock writes the default pitch only for a negative trig override index. */
-    if (!(event[0x20] & 0x80u)) {
+    const int indexed = !(event[0x20] & 0x80u);
+    if (indexed ? !inherited_hit(event, pattern, track, step)
+                : (!event[0x27] || event[0x26] > 127)) {
         return;
     }
 
@@ -169,7 +210,23 @@ void core_seq_note_bridge(uint8_t *event, const uint8_t *pattern, uint32_t track
     const struct dt2_seq_note_context context = {
         (uint16_t)slot, mask, (uint8_t)track, (uint8_t)step, root, DT2_SEQ_NOTE_EUCLIDEAN
     };
-    event[0x26] = (uint8_t)core_seq_note_pitch(&context, event[0x26]);
+    const uint8_t *tr = pattern + track * TRACK_STRIDE;
+    const uint8_t pitch = indexed ? tr[0x485] : event[0x26];
+    const uint8_t next = (uint8_t)core_seq_note_pitch(&context, pitch);
+    if (next == pitch) {
+        return;
+    }
+    if (indexed) {
+        /* The indexed path never filled the inline note. Materialize only
+         * this queued event, leaving the pattern and saved locks intact. */
+        event[0x24] = (uint8_t)track;
+        event[0x25] = (uint8_t)pattern_word(tr + 0x4a4 + 2u * step);
+        event[0x27] = tr[0x480];
+        event[0x28] = tr[0x481];
+        event[0x29] = 0;
+        event[0x20] = event[0x21] = event[0x22] = event[0x23] = 255;
+    }
+    event[0x26] = next;
 }
 
 int core_seq_note_start_bridge(uint8_t *event, const uint8_t *pattern, uint32_t track,
