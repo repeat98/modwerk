@@ -2,42 +2,42 @@
   "module": "improved-readouts",
   "version": "0.1.0-experimental",
   "base": "development twin 2b383411 of base 0.8.6, MKII, OS 1.40C",
-  "scene": "H03, Part 2 (stock defaults): a trig every four steps on T8, no sample; 135 BPM",
+  "scene": "H04, Part 2 (stock defaults): a trig every four steps on T8, no sample; 135 BPM",
   "inputs": {
     "transport": "playing"
   },
   "seconds": 8,
   "readings": 3,
-  "measuredAt": "2026-12-23T04:43:43.084Z",
+  "measuredAt": "2026-12-23T05:32:50.280Z",
   "result": {
     "id": "improved-readouts",
     "version": "0.1.0-experimental",
-    "packageSha256": "52e2ac6401b1d2eb910e72d538791b3485217c1641ddaf9c2e917cb80bf90222",
+    "packageSha256": "a1157d89dc8c0ae5608446e136f3ddd48cc8a6ab5c4fc3922106cbe4834c7603",
     "before": {
       "frame": 32.2,
-      "frameMax": 61.3,
-      "frames": 67069,
+      "frameMax": 60.8,
+      "frames": 67097,
       "skipped": 0,
-      "cpu": 45.7,
+      "cpu": 45.6,
       "dsp1to4": 38.6,
       "dsp5to8": 41.9,
       "dsp1to4Peak": 39.7,
-      "dsp5to8Peak": 42.8,
+      "dsp5to8Peak": 42.9,
       "readings": 3,
       "spread": {
         "frame": 0,
-        "cpu": 0.1,
+        "cpu": 0.3,
         "dsp1to4": 0,
         "dsp5to8": 0,
-        "frameMax": 1.1,
+        "frameMax": 0.7,
         "dsp1to4Peak": 0,
-        "dsp5to8Peak": 0.7
+        "dsp5to8Peak": 0.8
       }
     },
     "atRest": {
       "frame": 32.4,
-      "frameMax": 61.4,
-      "frames": 67099,
+      "frameMax": 62.7,
+      "frames": 67059,
       "skipped": 0,
       "cpu": 45.7,
       "dsp1to4": 38.6,
@@ -50,18 +50,18 @@
         "cpu": 0.1,
         "dsp1to4": 0,
         "dsp5to8": 0,
-        "frameMax": 1,
+        "frameMax": 1.1,
         "dsp1to4Peak": 0,
         "dsp5to8Peak": 0.8
       }
     },
     "atRestAdds": {
       "frame": 0.2,
-      "cpu": 0,
+      "cpu": 0.1,
       "dsp1to4": 0,
       "dsp5to8": 0,
       "dsp1to4Peak": 0,
-      "dsp5to8Peak": 0.1
+      "dsp5to8Peak": 0
     },
     "rolledBack": true
   }

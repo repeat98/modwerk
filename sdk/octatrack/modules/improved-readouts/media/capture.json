@@ -1,10 +1,10 @@
 {
   "firmware": "1.40C",
   "imageSha256": "f9a95ae57d8a96b2ad333ff288e4735f5e03d686e4535f86396e2f95ae5cb04f",
-  "packageSha256": "52e2ac6401b1d2eb910e72d538791b3485217c1641ddaf9c2e917cb80bf90222",
+  "packageSha256": "a1157d89dc8c0ae5608446e136f3ddd48cc8a6ab5c4fc3922106cbe4834c7603",
   "capturedOn": "2026-12-22",
   "method": "hardware",
-  "setup": "The author's MKII over USB, 22 December 2026: a development twin of Modwerk base 0.8.6 (MAIN SHA-256 in imageSha256) booted from RAM, Improved Readouts alone in a 70-second trial (package SHA-256 52e2ac64…), bank L pattern 1 of the author's scratch project, 135 BPM, stopped. The unit's LCD framebuffer read over USB (device-send png step) while the knob's text showed, 256 x 128, two pixels a dot. The trial rolled back and the Part was put back byte for byte.",
+  "setup": "The author's MKII over USB, 22 December 2026: a development twin of Modwerk base 0.8.6 (MAIN SHA-256 in imageSha256) booted from RAM, Improved Readouts alone in a 70-second trial (package SHA-256 a1157d89…), bank L pattern 1 of the author's scratch project, 135 BPM, stopped. The unit's LCD framebuffer read over USB (device-send png step) while the knob's text showed, 256 x 128, two pixels a dot. The trial rolled back and the Part was put back byte for byte.",
   "plan": [
     "T1, AMP; ATK, HOLD and REL set to 5, 20 and 20",
     "A +1, C +1",

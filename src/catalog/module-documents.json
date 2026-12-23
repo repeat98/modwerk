@@ -29512,11 +29512,11 @@
         "recorded": "2026-12-22",
         "storage": {
           "label": "ColdFire code",
-          "display": "about 5.2 KB",
+          "display": "about 5 KB",
           "value": null,
           "unit": "see display",
           "method": "static",
-          "conditions": "npm run module:dev -- improved-readouts --build-only: 4,812 bytes of code and data and 532 of state; one call in the frame interrupt, 22 pointer words in four stock page descriptors, no hooks, no DSP code.",
+          "conditions": "npm run module:dev -- improved-readouts --build-only: 4,524 bytes of code and data and 532 of state; one call in the frame interrupt, 13 pointer words in four stock page descriptors, no hooks, no DSP code.",
           "source": "TESTING.md"
         },
         "processing": {
@@ -29545,7 +29545,7 @@
           "memory": {
             "level": "low",
             "basis": "source-estimate",
-            "rationale": "About 5.2 KB of ColdFire RAM.",
+            "rationale": "About 5 KB of ColdFire RAM.",
             "source": "TESTING.md"
           }
         },
@@ -29555,7 +29555,7 @@
           "measure": "frame-interrupt",
           "tool": "npm run device:price -- --write",
           "date": "2026-12-23",
-          "conditions": "H03, Part 2 (stock defaults): a trig every four steps on T8, no sample; 135 BPM; base development twin 2b383411 of base 0.8.6, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 32.2 % before, 32.4 % installed and used nowhere; CPU meter 45.7 % before, 45.7 % at rest.",
+          "conditions": "H04, Part 2 (stock defaults): a trig every four steps on T8, no sample; 135 BPM; base development twin 2b383411 of base 0.8.6, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 32.2 % before, 32.4 % installed and used nowhere; CPU meter 45.6 % before, 45.7 % at rest.",
           "source": "evidence/cpu-price.json"
         }
       },
@@ -29563,7 +29563,7 @@
         "report": "TESTING.md",
         "summary": "On the author's MKII, OS 1.40C (22 December 2026): the test procedure and every text on its page with the listed package; with one that has the same envelope code, a 2-minute soak with pattern changes, attacks and releases recorded from MAIN against the text on screen, FILTER decays and the frequencies recorded with earlier packages that have the same code for them, the CPU cost at rest and in use, and a Keep beside 26 modules that survived a power cycle. In the emulator: every knob position and 350 random settings through the DSP's own law. An independent code review found no open defect. Not covered: an MKI, and the new envelope times judged by ear.",
         "hardwareStatus": "reported",
-        "evidenceRevision": "6ca3687f9bbcd13fb2000dcae49215bed0f18870",
+        "evidenceRevision": "581148478f2058fa02c2520756fc6aea7e4a0752",
         "gates": [
           "modules/improved-readouts/verify.py"
         ],
@@ -29605,8 +29605,8 @@
             "screenshotStyle": "black-and-white"
           },
           "moduleVersion": "0.1.0-experimental",
-          "sourceSha256": "1aa6861ec5b0e184ad28b3ffac4d727dc95aa534fea3d6bf919c6e3de937bb8f",
-          "imageSha256": "52e2ac6401b1d2eb910e72d538791b3485217c1641ddaf9c2e917cb80bf90222",
+          "sourceSha256": "418679a388bfdb341c47757b0fb8e1faf1613f5bd8e79e88b9adda332439f11d",
+          "imageSha256": "a1157d89dc8c0ae5608446e136f3ddd48cc8a6ab5c4fc3922106cbe4834c7603",
           "cycles": [
             {
               "processor": "coldfire",
@@ -29620,7 +29620,7 @@
                 "parameterExtremes": "One event is the module's one call in a frame interrupt. Static bound 2,820 instructions, 45,120 cycles at 16 cycles an instruction: all eight tracks on the longest path (every value changed since the last frame, SYNC on, REL over 5 s at 30 BPM, a FILTER with a DPTH on FX1 and FX2) and the tempo changed in the same frame. Dearest frame provoked in the emulator: 2,273 instructions, 36,368 cycles. Evidence: evidence/performance.json.",
                 "parameterModulation": "ATK, REL and both FILTERs' ATK and DEC moved on all eight tracks by 1,000 MIDI messages a second for 15 s: mean 1,988 instructions a frame, most 2,240. A value that did not change costs its compare: eight tracks, 427.",
                 "modeSwitching": "AMP SYNC on and off, a tempo drop from 250 to 30 BPM, a Part change, STOP and PLAY while playing: all under the static bound.",
-                "maxLoad": "Eight tracks playing at 250 BPM under that flood: the longest frame interrupt grew by 10.1 us of 362.8 us, idle time fell by 3.0 points, no message dropped, no hang (emulator). On the unit, eight tracks playing with AMP times and a FILTER envelope: 2.5 points of the frame interrupt, 1.3 of the CPU meter (package b74566ec, the same envelope code).",
+                "maxLoad": "Eight tracks playing at 250 BPM under that flood: the longest frame interrupt grew by 10.8 us of 362.8 us, idle time fell by 3.0 points, no message dropped, no hang (emulator). On the unit, eight tracks playing with AMP times and a FILTER envelope: 2.5 points of the frame interrupt, 1.3 of the CPU meter (package b74566ec, the same envelope code).",
                 "inputConditions": "No audio or MIDI input of its own. Installed and used nowhere it adds 0.2 points of the frame interrupt (unit, evidence/cpu-price.json): 39 instructions a frame, and a look at the tracks when a note starts and every 32nd frame."
               },
               "report": "evidence/performance.json"
@@ -29649,7 +29649,7 @@
             "sharedBytes": 5344,
             "maxInstances": 1,
             "totalBytes": 5344,
-            "conditions": "From the header of the USB package 52e2ac64: 4,684 bytes of code and data and 532 of bss in the base's module RAM. No DSP memory, no stock block reused and no scratch. In the frame interrupt it uses under 100 bytes of the interrupt's stack; the texts are made on the UI task's stack while their page is drawn.",
+            "conditions": "From the header of the USB package a1157d89: 4,524 bytes of code and data and 532 of bss in the base's module RAM. No DSP memory, no stock block reused and no scratch. In the frame interrupt it uses under 100 bytes of the interrupt's stack; the texts are made on the UI task's stack while their page is drawn.",
             "report": "TESTING.md"
           },
           "hardware": {
@@ -29658,9 +29658,9 @@
             "model": "MKII",
             "testedOn": "2026-12-22",
             "tester": "npp1993",
-            "sourceRevision": "6ca3687f9bbcd13fb2000dcae49215bed0f18870",
-            "imageSha256": "52e2ac6401b1d2eb910e72d538791b3485217c1641ddaf9c2e917cb80bf90222",
-            "summary": "On the author's Octatrack MKII (OS 1.40C), 22 December 2026, over USB, on a development twin of base 0.8.6: npm run test:procedure on package 52e2ac64 passed every unit step, with a 1-minute soak and 0.2 points of the frame interrupt at rest. An agent-driven run of the same package read every text on the AMP, FILTER, EQUALIZER and DJ EQUALIZER pages, with trig and scene locks. Package b74566ec, which has the same envelope code instruction for instruction and another box around a locked value, passed the same procedure with six tracks playing and 250 pattern changes in a 2-minute soak; its attacks, releases and an attack locked on a trig, recorded from MAIN, were within 0.1 ms of the times on screen. FILTER decays and the frequencies were recorded with earlier packages of the same day (TESTING.md).",
+            "sourceRevision": "581148478f2058fa02c2520756fc6aea7e4a0752",
+            "imageSha256": "a1157d89dc8c0ae5608446e136f3ddd48cc8a6ab5c4fc3922106cbe4834c7603",
+            "summary": "On the author's Octatrack MKII (OS 1.40C), 22 December 2026, over USB, on a development twin of base 0.8.6: npm run test:procedure on package a1157d89 passed every unit step, with a 1-minute soak and 0.2 points of the frame interrupt at rest. An agent-driven run of the same package read every text on the AMP, FILTER, EQUALIZER and DJ EQUALIZER pages, with trig and scene locks. Package b74566ec, which has the same envelope code instruction for instruction and another box around a locked value, passed the same procedure with six tracks playing and 250 pattern changes in a 2-minute soak; its attacks, releases and an attack locked on a trig, recorded from MAIN, were within 0.1 ms of the times on screen. FILTER decays and the frequencies were recorded with earlier packages of the same day (TESTING.md).",
             "limitations": [
               "Not judged by ear yet: the author used an earlier package by hand, which had the texts and stock's envelope times. The new times were recorded and measured, not listened to.",
               "Not run on an MKI: the author has none.",
@@ -29694,7 +29694,7 @@
             "firmware": "1.40C",
             "moduleVersion": "0.1.0-experimental",
             "imageSha256": "f9a95ae57d8a96b2ad333ff288e4735f5e03d686e4535f86396e2f95ae5cb04f",
-            "setup": "The author's MKII over USB, 22 December 2026: a development twin of Modwerk base 0.8.6 (MAIN SHA-256 in imageSha256) booted from RAM, Improved Readouts alone in a 40-second trial (package SHA-256 b74566ec…), bank L pattern 1 of the author's scratch project, 135 BPM, stopped. The unit's LCD framebuffer read over USB (device-send png step) while the knob's text showed, 256 x 128, two pixels a dot. The trial rolled back and the Part was put back byte for byte."
+            "setup": "The author's MKII over USB, 22 December 2026: a development twin of Modwerk base 0.8.6 (MAIN SHA-256 in imageSha256) booted from RAM, Improved Readouts alone in a 70-second trial (package SHA-256 a1157d89…), bank L pattern 1 of the author's scratch project, 135 BPM, stopped. The unit's LCD framebuffer read over USB (device-send png step) while the knob's text showed, 256 x 128, two pixels a dot. The trial rolled back and the Part was put back byte for byte."
           }
         },
         {
@@ -29711,7 +29711,7 @@
             "firmware": "1.40C",
             "moduleVersion": "0.1.0-experimental",
             "imageSha256": "f9a95ae57d8a96b2ad333ff288e4735f5e03d686e4535f86396e2f95ae5cb04f",
-            "setup": "The author's MKII over USB, 22 December 2026: a development twin of Modwerk base 0.8.6 (MAIN SHA-256 in imageSha256) booted from RAM, Improved Readouts alone in a 40-second trial (package SHA-256 b74566ec…), bank L pattern 1 of the author's scratch project, 135 BPM, stopped. The unit's LCD framebuffer read over USB (device-send png step) while the knob's text showed, 256 x 128, two pixels a dot. The trial rolled back and the Part was put back byte for byte."
+            "setup": "The author's MKII over USB, 22 December 2026: a development twin of Modwerk base 0.8.6 (MAIN SHA-256 in imageSha256) booted from RAM, Improved Readouts alone in a 70-second trial (package SHA-256 a1157d89…), bank L pattern 1 of the author's scratch project, 135 BPM, stopped. The unit's LCD framebuffer read over USB (device-send png step) while the knob's text showed, 256 x 128, two pixels a dot. The trial rolled back and the Part was put back byte for byte."
           }
         },
         {
@@ -29728,7 +29728,7 @@
             "firmware": "1.40C",
             "moduleVersion": "0.1.0-experimental",
             "imageSha256": "f9a95ae57d8a96b2ad333ff288e4735f5e03d686e4535f86396e2f95ae5cb04f",
-            "setup": "The author's MKII over USB, 22 December 2026: a development twin of Modwerk base 0.8.6 (MAIN SHA-256 in imageSha256) booted from RAM, Improved Readouts alone in a 40-second trial (package SHA-256 b74566ec…), bank L pattern 1 of the author's scratch project, 135 BPM, stopped. The unit's LCD framebuffer read over USB (device-send png step) while the knob's text showed, 256 x 128, two pixels a dot. The trial rolled back and the Part was put back byte for byte."
+            "setup": "The author's MKII over USB, 22 December 2026: a development twin of Modwerk base 0.8.6 (MAIN SHA-256 in imageSha256) booted from RAM, Improved Readouts alone in a 70-second trial (package SHA-256 a1157d89…), bank L pattern 1 of the author's scratch project, 135 BPM, stopped. The unit's LCD framebuffer read over USB (device-send png step) while the knob's text showed, 256 x 128, two pixels a dot. The trial rolled back and the Part was put back byte for byte."
           }
         }
       ]
