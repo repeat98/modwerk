@@ -13,6 +13,9 @@
 
         .section .boot, "ax"
         .globl  mw_run_unpack
+| Identical decoder. This alias tells the browser which match policy built the image.
+        .globl  mw_run_cost
+mw_run_cost:
 mw_run_unpack:
         lea     -40(%sp), %sp
         movem.l %d0-%d3/%a0-%a5, (%sp)

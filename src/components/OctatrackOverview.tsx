@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { MODULES } from '../catalog/modules'
+import { CpuLabel } from './OctatrackCpu'
 import { lastInventory, sameModules, SAVED_BY_ANOTHER_BASE, type Inventory } from '../config/inventory'
 import { syncHistory, type SyncRecord } from '../config/octatrack-progress'
 import type { Configuration } from '../config/workspace'
@@ -95,7 +96,7 @@ export function OctatrackOverview({ link, inventory, sets, needs, health, active
           {onUnit ? <button type="button" className="text-button" onClick={() => onOpen(onUnit.id)}>= {onUnit.name}</button>
             : connected && !!inventory?.moduleIds.length && <button type="button" className="text-button" onClick={onSaveUnit}>Save as a module set</button>}</div>
         {unitIds?.length ? <ul className="hub-unit-modules">{unitIds.map(id => { const module = MODULES.find(item => item.id === id)
-          return <li key={id}><span className={'unit-led is-' + (connected ? 'on' : 'off')} aria-hidden="true" /><strong>{module?.name ?? id}</strong><small>{module?.detail ?? 'Not in the library'}</small></li> })}</ul>
+          return <li key={id}><span className={'unit-led is-' + (connected ? 'on' : 'off')} aria-hidden="true" /><strong>{module?.name ?? id}</strong><small><CpuLabel id={id}/>{module?.detail ?? 'Not in the library'}</small></li> })}</ul>
           : <p className="hub-empty">{unitIds ? 'No modules on it.' : connected ? 'Reading what’s on it…' : 'Connect your Octatrack to see what’s on it.'}</p>}
       </section>
       <section className="hub-cell hub-cell-history" aria-labelledby="hub-history-title">

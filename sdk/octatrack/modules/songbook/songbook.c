@@ -10,8 +10,8 @@
  *
  *   In ARR > CHANGE, stopped: LEFT / RIGHT step to the book before / after.
  *
- * The card is used only in stock's card task: a switch posts stock's "write the project" job (SYNC TO CARD's,
- * 0x40022cd4), whose per-arrangement writer (0x400915ac) this module steps into. On book 1 stock's writer runs as
+ * The card is used only in stock's card task: a switch posts stock's "write the arrangements" job (card job 15),
+ * whose per-arrangement writer (0x400915ac) this module steps into; no project file or bank is written with it. On book 1 stock's writer runs as
  * always; on another book the book's 8 files are written instead. Then the next book is loaded. Leaving book 1 keeps a
  * backup of it (arr01.bak .. arr08.bak, stock's format); arriving at book 1 loads that backup and marks all 8 changed,
  * so stock's next write puts them back into arr01-08 even if those files were overwritten meanwhile.
@@ -52,7 +52,11 @@
 #define PLAYING 0x800065b8u          /* the transport */
 
 /* Stock routines, OS 1.40C. */
-#define POST_WRITE 0x40022cd4u       /* post_write(0): SYNC TO CARD's job; < 0 refused */
+#define CARD_QUEUE 0x460d17ceu       /* the card task's job queue (0x4008484e takes from it) */
+#define QUEUE_POST 0x40000c3cu       /* (queue, record): post a job record */
+#define JOB_RUNNING 0x80000088u      /* 1 while a card job runs: SYNC TO CARD refuses (-3) */
+#define SAVE_PENDING 0x100f847cu     /* a save pending: SYNC TO CARD refuses (-53), job 15 skips */
+#define PROJECT_OPEN 0x400255ecu     /* () -> 0 with no project loaded */
 #define PROJDIR 0x40025230u          /* projdir(0, 0) -> the project directory */
 #define SPRINTF 0x40013a08u
 #define F_OPEN 0x40016864u           /* (fo, path, mode, buffer, size) -> < 0 failed */
@@ -175,8 +179,8 @@ struct as_state {
     uint16_t since_hook;     /* frames since stock's last project event: a load is several jobs */
     uint8_t loading;         /* a load or reload began: the slots hold the old book until stock's new-project step */
     uint8_t reloaded_slots;  /* that step came: stock now puts arr01-08 in the slots, and a return may follow it */
-    uint8_t hush;            /* frames after a switch of ours in which the job's NOW SAFE TO EJECT! is closed */
-    uint8_t ours;            /* the card job posted is the module's own (its NOW SAFE TO EJECT! is closed) */
+    uint8_t hush;            /* frames after a stock SYNC job in which its NOW SAFE TO EJECT! is closed */
+    uint8_t ours;            /* the card job posted is the module's own (job 15: no message box to close) */
     int8_t restore_rc;       /* the last answer to posting the return after a load, for the diagnostic word */
     uint8_t loads, reloads;  /* project loads and reloads seen, for the diagnostic word */
     uint8_t new_check;       /* stock's new-project step came outside a load: which book the slots hold is decided once
@@ -343,7 +347,25 @@ static int copy_file(struct as_state *s) { return host_copy(s->path2, s->path); 
 static int put_data(struct as_state *s, const void *p, unsigned n) { return host_put(s->path, p, n); }
 static int get_data(struct as_state *s, void *p, unsigned n) { return host_get(s->path, p, n); }
 #else
-static int post_write(void) { return ((int (*)(int))POST_WRITE)(0); }
+/* Stock's card job 15 writes the arrangements a mask names, and nothing else: no project file, no bank, no SYNCING
+ * box and no NOW SAFE TO EJECT! (the card task's switch, 0x40084866; case 0x40085a18). Posted to the card queue as
+ * SYNC TO CARD's job is (0x40022cd4), refused for the same reasons: a job running (-3), a save pending (-53), no
+ * project (-7). Its writer call is the module's way in, as SYNC TO CARD's was, and a switch takes about 0.2 s instead
+ * of SYNC TO CARD's 1.3-1.6 s (MKII, 14 Dec 2026). Edits stay in RAM until the musician's own SYNC or SAVE.
+ * The record: type, mask at +3, then UI callbacks stock posts with the job's status: +4 at its start, +8 at its end,
+ * +12 for each file the writer finishes (the dispatcher's progress closure, 0x40084270). Each is skipped when 0; the
+ * last one unset crashed the unit on the first writer call with a file to write (MKII, 13 Dec 2026: address error at
+ * 0x40062474). The rest of the record stays 0. */
+static struct { uint8_t type, pad[2], mask; uint32_t start, done, progress, spare[4]; } arr_job;
+static int post_write(void)
+{
+    if (rd32(JOB_RUNNING) == 1u) return -3;
+    if (rd32(SAVE_PENDING)) return -53;
+    if (!((int (*)(void))PROJECT_OPEN)()) return -7;
+    arr_job.type = 15u; arr_job.mask = 0xffu; arr_job.start = arr_job.done = arr_job.progress = 0;
+    ((void (*)(uint32_t, void *))QUEUE_POST)(CARD_QUEUE, &arr_job);
+    return 1;
+}
 static void post_event(void) { ((void (*)(uint32_t, uint32_t))POST_EVENT)(UI_QUEUE, ARR_EVENT); }
 static const char *projdir(void) { return ((const char *(*)(int, int))PROJDIR)(0, 0); }
 static void clear_arr(unsigned slot) { ((void (*)(int))CLEAR_ARR)((int)slot); }
@@ -1233,6 +1255,46 @@ static int file_named(struct as_state *s, const char *name, unsigned number, con
     while (i < NAME_LEN && name[i] == file[FILE_NAME_AT + i] && name[i]) ++i;
     return i == NAME_LEN || name[i] == file[FILE_NAME_AT + i];
 }
+/* The slots against one kind of a book's files only (no backup fallback): how many named slots match, 0 on any miss. */
+static unsigned names_in(struct as_state *s, unsigned book, const char *ext)
+{
+    unsigned same = 0;
+    for (unsigned n = 0; n < SLOTS; ++n) {
+        if (n >= 6u && lent()) continue;
+        char name[NAME_LEN];
+        slot_name(name, n);
+        if (!name[0]) continue;
+        if (!file_named(s, name, arr_number(book, n), ext)) return 0;
+        ++same;
+    }
+    return same;
+}
+/* Book 1's backup is all there (arr01.bak .. arr08.bak), and at least one of its names is not the slots'. */
+static int backup_differs(struct as_state *s)
+{
+    char file[NAME_LEN + 24];
+    unsigned differs = 0;
+    for (unsigned n = 0; n < SLOTS; ++n) {
+        arr_path(s->path, arr_number(0, n), "bak");
+        if (!get_data(s, file, sizeof file)) return 0;
+        if (n >= 6u && lent()) continue;
+        char name[NAME_LEN];
+        slot_name(name, n);
+        if (!file_named(s, name, arr_number(0, n), "bak")) differs = 1;
+    }
+    return (int)differs;
+}
+/* Book 1's files hold another book: the slots match book 1's arr01-08 and that book's files, at least 3 names each, while
+ * book 1's backup says otherwise. Stock without the module (a boot with no set, the module removed) saved that book's
+ * slots over arr01-08 (the developer's MKII, 20 December 2026: book 2 over book 1, and the next switch then replaced
+ * book 1's backup with the copy). The other book, or 0 when there is none. */
+static unsigned book1_overwritten(struct as_state *s)
+{
+    if (names_in(s, 0, "work") < 3u || !backup_differs(s)) return 0;
+    for (unsigned b = 1; b < BOOKS; ++b) if (names_in(s, b, "work") >= 3u) return b;
+    return 0;
+}
+
 static int names_are(struct as_state *s, unsigned book)
 {
     unsigned same = 0;
@@ -1267,7 +1329,15 @@ static int any_name(void)
 static void book1_check(struct as_state *s)
 {
     s->check1 = 0;
-    if (s->book != 0 || !any_name() || names_are(s, 0)) return;
+    if (s->book != 0 || !any_name()) return;
+    unsigned twin = book1_overwritten(s);
+    if (twin) {                                          /* the slots are that book; book 1 comes back from its backup */
+        s->book = (uint8_t)twin; s->backup = 1; s->damaged = 1; s->redraw_list = 1;
+        message("BOOK 1 LOST: OPEN IT");
+        remember(s);
+        return;
+    }
+    if (names_are(s, 0)) return;
     for (unsigned b = 1; b < BOOKS; ++b)
         if (names_are(s, b)) { s->book = (uint8_t)b; s->backup = 0; s->damaged = 1; ev(0xd); remember(s); return; }
 }
@@ -1289,13 +1359,15 @@ static int return_setlist(struct as_state *s)
     s->resume = -1;
     return 1;
 }
-/* Every job the module posts (a switch, a setlist's start, end or restart, a load's read) borrows SYNC TO CARD's, which
- * ends with NOW SAFE TO EJECT!: closed when it opens, counted from the job's end (the developer's MKI: it showed when a
- * setlist was restarted from another song, 24 November 2026). */
+/* Every job the module posts (a switch, a setlist's start, end or restart, a load's read) is card job 15, which shows
+ * no message box. A stock SYNC job the writer runs in still ends with NOW SAFE TO EJECT!: closed when it opens,
+ * counted from the job's end (the developer's MKI: it showed when a setlist was restarted from another song,
+ * 24 November 2026). */
 int as_writer(uint32_t a1, uint32_t a2, uint32_t a3, uint32_t a4)
 {
     struct as_state *s = ready();
-    if (s->ours) { s->ours = 0; s->hush = 1; }
+    uint8_t ours = s->ours;                               /* job 15 shows no message box: nothing to close */
+    s->ours = 0;
     if (s->new_check) new_resolve(s);                     /* stock's new-project step is done: the slots tell */
     if (s->verify && !s->load_read) book_check(s);
     if (s->check1 && !s->load_read && !s->loading && !s->new_check) book1_check(s);
@@ -1305,7 +1377,8 @@ int as_writer(uint32_t a1, uint32_t a2, uint32_t a3, uint32_t a4)
     }
     int rc = as_writer_(s, a1, a2, a3, a4);
     if (!s->load_read && !s->loading && !s->new_check) dir_keep(s);
-    if (s->hush) s->hush = 1;
+    if (ours) s->hush = 0;
+    else if (s->hush) s->hush = 1;
     return rc;
 }
 static int as_writer_(struct as_state *s, uint32_t a1, uint32_t a2, uint32_t a3, uint32_t a4)
@@ -1397,7 +1470,11 @@ static int as_writer_(struct as_state *s, uint32_t a1, uint32_t a2, uint32_t a3,
                 s->last[s->book] = (uint8_t)(rd8(INDEX) & 7u); /* the book left: which arrangement was chosen */
             /* Leaving book 1: its backup, which counts only when all eight files were written: a partial one is never
              * read back (book 1 then comes from arr01-08 themselves). */
-            if (s->book == 0) s->backup = !s->damaged && write_book(s, 0);
+            if (s->book == 0) {
+                /* Book 1 holding another book's arrangements keeps its last own backup: the copy never replaces it. */
+                if (book1_overwritten(s)) { s->backup = 1; message("BOOK 1 BACKUP KEPT"); }
+                else s->backup = !s->damaged && write_book(s, 0);
+            }
             int ok;
             if (to == 0 && s->backup) {
                 unsigned mark = restore_book1(s, &ok);       /* stock's next write puts these back into arr01-08 */
@@ -1597,6 +1674,7 @@ unsigned as_project_stored(void)
 {
     struct as_state *s = ready();
     ev(4);
+    if (!*projdir()) return 0;                            /* no project directory: never the card's root */
     for (unsigned n = SLOTS + 1; n <= BOOKS * SLOTS; ++n) {
         arr_path(s->path, n, "work");
         arr_path(s->path2, n, "strd");
@@ -1616,6 +1694,7 @@ unsigned as_project_reloaded(void)
 {
     struct as_state *s = ready();
     ev(3);
+    if (!*projdir()) return 0;                            /* no project directory: never the card's root */
     sl_drop(s);                                           /* stock reloads the slots next */
     s->reloading = 1;
     fp_forget(s);

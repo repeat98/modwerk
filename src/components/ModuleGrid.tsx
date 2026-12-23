@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react'
 import { MODULES } from '../catalog/modules'
-import { unitState, type Inventory, type UnitState } from '../config/inventory'
+import { staysOff, unitState, type Inventory, type UnitState } from '../config/inventory'
 import { atLimit, canAdd, LIMIT_REACHED, overLimitMessage } from '../catalog/set-limit'
 import { pausedNotice } from '../catalog/availability'
 import { Icon } from './Icon'
 import { ModulePreview } from './ModulePreview'
+import { studioModules } from '../catalog/module-cautions'
+import { SetCpuNotice } from './OctatrackCpu'
 
 
 /** A lit LED means it is on the Octatrack right now; an outlined one means it is only in the module set. */
@@ -35,6 +37,7 @@ export function ModuleGrid({ ids, inventory, describe, onOpen, onRemove, onKeep,
   const tooMany = overLimitMessage(ids, 'sync', machine), full = atLimit(ids, machine)
   return <>
     {tooMany && <p className="service-note module-grid-limit" role="note">{tooMany}</p>}
+    {machine === 'octatrack' && <SetCpuNotice ids={studioModules(ids)} off={staysOff(ids, inventory)} />}
     <ul className="module-tiles" aria-label="Modules">
       {tiles.map(({ id, state }) => { const module = find(id), name = module?.name ?? id
         const face = <>{module ? module.preview : <span className="compact-preview" />}<strong>{name}</strong><small>{state && <StateChip state={state}>{chip[state]}</StateChip>}{module ? describe(id) : 'Not in the library'}</small></>

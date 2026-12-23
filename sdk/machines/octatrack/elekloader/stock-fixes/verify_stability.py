@@ -1,0 +1,401 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+"""Adapted from sambanks/octabam 513012d tools/verify/verify_{timer_fix,part_switch_fix,lfo_reload}.py.
+See LICENSE.octabam. Run with the original MAIN section and a private Modwerk build directory.
+"""
+import hashlib
+import json
+from pathlib import Path
+import random
+import sys
+
+from unicorn import Uc, UC_ARCH_M68K, UC_HOOK_CODE, UC_HOOK_MEM_WRITE, UC_MODE_BIG_ENDIAN
+from unicorn.m68k_const import (UC_CPU_M68K_CFV4E, UC_M68K_REG_PC, UC_M68K_REG_A0, UC_M68K_REG_A1,
+                                UC_M68K_REG_A2, UC_M68K_REG_A3, UC_M68K_REG_A7, UC_M68K_REG_D0,
+                                UC_M68K_REG_D1, UC_M68K_REG_D2, UC_M68K_REG_D3, UC_M68K_REG_D4,
+                                UC_M68K_REG_D5, UC_M68K_REG_D6)
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import run_pack  # noqa: E402
+
+if not __debug__ or len(sys.argv) != 3:
+    raise SystemExit("Use python3 verify_stability.py ORIGINAL_MAIN_SECTION BUILD_DIR (assertions enabled)")
+
+# Use the actual linked .run and detours. No synthetic runtime or downloaded OS.
+def images():
+    stock, build = map(Path, sys.argv[1:3])
+    raw = stock.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != '164f31224bf61181e3f50e7dec40df9afcae5b16dbf6e4c0d0cc5e986af0a84e':
+        raise ValueError('Expected the original OS 1.40C MAIN section')
+    main = (build / 'MAIN.raw').read_bytes()
+    symbols = json.loads((build / 'symbols.json').read_text())
+    manifest = json.loads((build / 'proofs.json').read_text())['manifest']
+    if hashlib.sha256(main).hexdigest() != manifest['main_sha256']:
+        raise ValueError('MAIN does not match the build')
+    at = symbols['__run_load'] - 0x40000400
+    run = run_pack.unpack(main, manifest['link']['layout'], symbols, 0x40000400)[at:]
+    return raw, main, symbols['__run_start'], run
+
+
+RAW, MAIN, BASE, RUN = images()
+
+
+def load(cpu, stock):
+    cpu.mem_write(0x40000400, RAW if stock else MAIN)
+    if not stock:
+        cpu.mem_write(BASE, RUN)
+
+
+FLAGS, BANK, PART = 0x46C7FA80, 0x46C7FF40, 0x46C7FF62
+BEGIN, INTERRUPT, END = 0x400A45A8, 0x400A4648, 0x400A469A
+
+
+def machine(stock):
+    cpu = Uc(UC_ARCH_M68K, UC_MODE_BIG_ENDIAN)
+    cpu.ctl_set_cpu_model(UC_CPU_M68K_CFV4E)
+    end = 0x42000000
+    dram_size = (end - 0x40000000 + 4095) & ~4095
+    for base, size in ((0x40000000, dram_size), (0x46100000, 0x10000),
+                       (0x46C70000, 0x20000), (0x80000000, 0x10000)):
+        cpu.mem_map(base, size)
+    load(cpu, stock)
+    return cpu
+
+
+def switch_run(cpu, bank, pattern, part, mode, default, interrupt):
+    # The audio pass uses bits 8..15. Tracks 1/4/7 follow the project,
+    # 2/5/8 force silence and 3/6 keep playing.
+    offset = bank * 0x9B340 + pattern * 0x8ED8
+    for t, override in enumerate([255, 1, 0, 255, 1, 0, 255, 1]):
+        cpu.mem_write(0x400DD963 + offset + (8 + t) * 0x91A,
+                      bytes([override]))
+    cpu.mem_write(0x400EB037 + offset, bytes([part]))
+    cpu.mem_write(0x800065BD, bytes([bank, pattern]))
+    cpu.mem_write(0x8000004F, bytes([default]))
+    cpu.mem_write(FLAGS, bytes(4))
+    cpu.mem_write(BANK, b"\x00")
+    cpu.mem_write(PART, b"\x00")
+    cpu.reg_write(UC_M68K_REG_A1, 0x12345678)
+    cpu.reg_write(UC_M68K_REG_A3, 0)
+    cpu.reg_write(UC_M68K_REG_A7, 0x40FF0000)
+    cpu.reg_write(UC_M68K_REG_D6, mode)
+    consumed = []
+    writes = []
+
+    # Model the read and clear at 0x4000af24..0x4000af6c. Take the
+    # interrupt after the track loop and again after the tick. Any
+    # nonzero intermediate publication can steal the change.
+    def consume(uc, *args):
+        mask = int.from_bytes(uc.mem_read(FLAGS, 4), "big")
+        if mask:
+            consumed.append((mask, uc.mem_read(BANK, 1)[0], uc.mem_read(PART, 1)[0]))
+            uc.mem_write(FLAGS, bytes(4))
+
+    def store(uc, access, addr, size, value, data):
+        if addr in (FLAGS, BANK, PART):
+            writes.append((addr, size))
+
+    hooks = [cpu.hook_add(UC_HOOK_MEM_WRITE, store)]
+    if interrupt:
+        hooks.append(cpu.hook_add(UC_HOOK_CODE, consume, begin=INTERRUPT, end=INTERRUPT))
+    try:
+        cpu.emu_start(BEGIN, END, count=600)
+        assert cpu.reg_read(UC_M68K_REG_PC) == END
+        assert cpu.reg_read(UC_M68K_REG_A7) == 0x40FF0010
+        consume(cpu)
+        return consumed, writes
+    finally:
+        for hook in hooks:
+            cpu.hook_del(hook)
+
+
+def switch_tick():
+    stock, fixed = machine(True), machine(False)
+    for bank, pattern, part in ((0, 1, 1), (2, 15, 3)):
+        for mode, default, mask in ((0, 0, 1), (0, 1, 1), (1, 0, 0x9203), (1, 1, 0xDB03)):
+            case = bank, pattern, part, mode, default
+            expected, _ = switch_run(stock, *case, False)
+            missed, _ = switch_run(stock, *case, True)
+            assert expected == [(mask, bank, part)], expected
+            assert missed == [(mask, 0, 0)], missed
+            for interrupt in (False, True):
+                actual, writes = switch_run(fixed, *case, interrupt)
+                assert actual == expected, (case, interrupt, actual, expected)
+                assert writes == [(BANK, 1), (PART, 1), (FLAGS, 4)], writes
+    print("PASS", "switch_tick", "stock race reproduced, complete audio mask published after bank and Part")
+
+
+TICK, TIMER, UNTIMER = 0x40031970, 0x40031A0C, 0x40031ABC
+TICKS, HEAD, SLOTS = 0x460D1E0C, 0x460D1E08, 0x460D5A28
+TAP_SLOT, TAP_WINDOW, TAP_CLOSE, WDESTROY = 0x400BB504, 0x460D16C4, 0x400568A8, 0x40055DB4
+CODE, STACK, DONE = 0x46F00000, 0x46F0F000, 0x46F0FF00     # scratch the test maps for itself
+
+
+def word(n):
+    return n.to_bytes(4, "big")
+
+
+class Machine:
+    def __init__(self, stock):
+        self.cpu = cpu = Uc(UC_ARCH_M68K, UC_MODE_BIG_ENDIAN)
+        cpu.ctl_set_cpu_model(UC_CPU_M68K_CFV4E)
+        end = 0x42000000
+        cpu.mem_map(0x40000000, (end - 0x40000000 + 4095) & ~4095)
+        cpu.mem_map(0x460D0000, 0x10000)
+        cpu.mem_map(CODE, 0x10000)
+        load(cpu, stock)
+        self.fired = []
+        self.names = {}
+        cpu.hook_add(UC_HOOK_CODE, self.enter, begin=CODE, end=CODE + 0xFFF)
+
+    def enter(self, cpu, address, size, data):
+        if address in self.names:
+            self.fired.append((self.read(TICKS), self.names[address]))
+
+    def read(self, address):
+        return int.from_bytes(self.cpu.mem_read(address, 4), "big")
+
+    def callback(self, name, body=b""):
+        address = CODE + 64 * len(self.names)
+        self.cpu.mem_write(address, body + b"\x4e\x75")
+        self.names[address] = name
+        return address
+
+    def call(self, address, *args):
+        sp = STACK - 4 * len(args) - 4
+        self.cpu.mem_write(sp, word(DONE) + b"".join(map(word, args)))
+        self.cpu.reg_write(UC_M68K_REG_A7, sp)
+        self.cpu.reg_write(UC_M68K_REG_A2, 0x12345678)
+        self.cpu.emu_start(address, DONE, count=200000)
+        assert self.cpu.reg_read(UC_M68K_REG_PC) == DONE, "did not return"
+        assert self.cpu.reg_read(UC_M68K_REG_A7) == sp + 4, "stack"
+        assert self.cpu.reg_read(UC_M68K_REG_A2) == 0x12345678, "a2"
+        return self.cpu.reg_read(UC_M68K_REG_D0)
+
+    def linked(self):
+        slots, node = [], self.read(HEAD)
+        while node:
+            slot = (node - SLOTS) // 16
+            assert slot not in slots, "the list loops"
+            slots.append(slot)
+            node = self.read(node + 12)
+        return sorted(slots)
+
+    def live(self):
+        return [i for i in range(32) if self.read(SLOTS + 16 * i + 8)]
+
+
+def cancels_itself(stock):
+    """Stock's tap tempo timeout: UNTIMER on its own slot, between two running timers."""
+    m = Machine(stock)
+    a = m.call(TIMER, 5, m.callback("a"))
+    cell = CODE + 0x2000
+    once = m.callback("once", b"\x2f\x39" + word(cell) + b"\x4e\xb9" + word(UNTIMER) + b"\x58\x8f")
+    m.cpu.mem_write(cell, word(m.call(TIMER, 12, once)))
+    b = m.call(TIMER, 7, m.callback("b"))
+    for _ in range(40):
+        m.call(TICK)
+    return m, [a, b], [t for t, n in m.fired if n == "a"], [t for t, n in m.fired if n == "b"]
+
+
+def restarts_in_its_slot(stock):
+    """A callback that frees its own slot, then starts a timer, which takes the same slot."""
+    m = Machine(stock)
+    new = m.callback("new")
+    first = m.callback("first", b"\x42\xb9" + word(SLOTS + 8) + b"\x48\x79" + word(new) +
+                       b"\x48\x78\x00\x14\x4e\xb9" + word(TIMER) + b"\x50\x8f")
+    assert m.call(TIMER, 4, first) == 0
+    m.call(TIMER, 5, m.callback("a"))
+    m.call(TIMER, 30, m.callback("b"))
+    for _ in range(64):
+        m.call(TICK)
+    return m
+
+
+def plain(stock, seed):
+    """Timers started and cancelled from outside callbacks only: the module changes nothing."""
+    m, rnd = Machine(stock), random.Random(seed)
+    for step in range(120):
+        action = rnd.random()
+        if action < 0.15:
+            m.call(TIMER, rnd.randrange(1, 40), m.callback(step))
+        elif action < 0.22 and m.live():
+            m.call(UNTIMER, rnd.choice(m.live()))
+        m.call(TICK)
+    return m.fired, bytes(m.cpu.mem_read(SLOTS, 512)), m.read(HEAD)
+
+
+def tap_close(stock):
+    """The tap tempo window closes with its timer still pending."""
+    m = Machine(stock)
+    m.cpu.mem_write(WDESTROY, b"\x4e\x75")
+    slot = m.call(TIMER, 150, m.callback("tap"))
+    m.cpu.mem_write(TAP_SLOT, word(slot))
+    m.cpu.mem_write(TAP_WINDOW, word(1))
+    m.call(TAP_CLOSE)
+    assert m.live() == m.linked() == []
+    return m.read(TAP_SLOT)
+
+
+def timers():
+    m, _, a, b = cancels_itself(True)
+    assert m.linked() == [] and a[-1] < 15, "stock no longer loses its timers: retire this module"
+    m, slots, a, b = cancels_itself(False)
+    assert m.linked() == m.live() == slots, (m.linked(), m.live())
+    assert a == list(range(5, 41, 5)) and b == list(range(7, 41, 7)), (a, b)
+
+    assert restarts_in_its_slot(True).linked() != [0, 1, 2]
+    m = restarts_in_its_slot(False)
+    assert m.linked() == m.live() == [0, 1, 2], (m.linked(), m.live())
+    assert [t for t, n in m.fired if n == "a"] == list(range(5, 65, 5))
+    assert [t for t, n in m.fired if n == "b"] == [30, 60]
+    assert [t for t, n in m.fired if n == "new"] == [24, 44, 64]
+
+    for seed in range(12):
+        assert plain(True, seed) == plain(False, seed), f"seed {seed}: differs from stock"
+
+    assert tap_close(True) == 0 and tap_close(False) == 0xFFFFFFFF
+    print("PASS", "timers", "a timer that cancels or restarts itself keeps the others; otherwise as stock")
+
+LFO_STACK = 0x46d00000
+ENTRY, BACK = 0x40009ec8, 0x4000a138
+MAPS = ((0x40000000, 0x00c00000), (0x46000000, 0x00e00000), (0x80000000, 0x10000))
+COMPARED = ((0x40000000, 0x00c00000), (0x46c00000, 0xc0000), (0x80000000, 0x10000))
+
+
+def run(entry, bank, part, seed):
+    uc = Uc(UC_ARCH_M68K, UC_MODE_BIG_ENDIAN, UC_CPU_M68K_CFV4E)
+    r = random.Random(seed)
+    for a, s in MAPS:
+        uc.mem_map(a, s)
+        if a != 0x46000000:
+            uc.mem_write(a, r.randbytes(s))
+    uc.mem_write(0x46c70000, r.randbytes(0x20000))
+    base = bank * 0x9b340 + part * 0x18b2
+    for t in range(8):
+        for lfo in range(3):
+            for trig in (0x4017126d + 30 * t, 0x40171463 + 36 * t):       # audio, MIDI TRIG bytes
+                uc.mem_write(base + trig + lfo, bytes([0 if r.random() < 0.7 else r.randrange(256)]))
+                if r.random() < 0.5:
+                    uc.mem_write(base + trig + lfo - 24, bytes([r.randrange(24)]))   # the wave
+    uc.mem_write(0x40000400, RAW)
+    uc.mem_write(BASE, RUN)
+    uc.reg_write(UC_M68K_REG_A7, LFO_STACK)
+    uc.reg_write(UC_M68K_REG_D5, part)
+    uc.reg_write(UC_M68K_REG_D6, bank)
+    uc.reg_write(UC_M68K_REG_D1, 0x18b2 * part)
+    uc.reg_write(UC_M68K_REG_D2, 0x9b340 * bank)
+    n = [0]
+    uc.hook_add(UC_HOOK_CODE, lambda *_: n.__setitem__(0, n[0] + 1))
+    uc.emu_start(entry, BACK, count=200000)
+    ok = (uc.reg_read(UC_M68K_REG_PC) == BACK and uc.reg_read(UC_M68K_REG_D5) == part
+          and uc.reg_read(UC_M68K_REG_D6) == bank)
+    return ok, n[0], b"".join(bytes(uc.mem_read(a, s)) for a, s in COMPARED)
+
+
+def reload_lfos():
+    linked = json.loads((Path(sys.argv[2]) / 'symbols.json').read_text())['lr_reload']
+    rng = random.Random(1)
+    totals = [0, 0]
+    for i in range(80):
+        bank, part = (i % 16, i // 16 % 4) if i < 64 else (rng.randrange(16), rng.randrange(4))
+        ok_a, n_a, mem_a = run(ENTRY, bank, part, i)
+        ok_b, n_b, mem_b = run(linked, bank, part, i)
+        if not (ok_a and ok_b) or mem_a != mem_b:
+            diff = next((k for k in range(len(mem_a)) if mem_a[k] != mem_b[k]), None)
+            print(f"  [FAIL] verify_lfo_reload: case {i} (bank {bank}, Part {part}): stock ok {ok_a}, module ok {ok_b}, "
+                  f"first differing byte at compare offset {diff}")
+            return 1
+        totals[0] += n_a
+        totals[1] += n_b
+    print(f"  [PASS] verify_lfo_reload: 80 cases, every compared byte identical; mean instructions stock "
+          f"{totals[0] / 80:.0f}, module {totals[1] / 80:.0f}")
+    return 0
+
+
+def arranger():
+    for stock in (True, False):
+        cpu = machine(stock)
+        for count in (255, 256, 257):
+            for row in (1, count):
+                cpu.reg_write(UC_M68K_REG_D0, count)
+                cpu.reg_write(UC_M68K_REG_D3, row)
+                # The stock append, middle and ROW LIMIT REACHED paths.
+                target = 0x4009e554 if row != count else 0x4009e512 if stock or count < 256 else 0x4009e5c6
+                cpu.emu_start(0x4009e50c, target, count=10)
+                assert cpu.reg_read(UC_M68K_REG_PC) == target, (stock, count, row)
+    print("PASS arranger append and middle routes at 255, 256, 257")
+
+
+def verify_paste():
+    """Exercise all ten exits. Replace the C judge and panel actions with returns."""
+
+    symbols = json.loads((Path(sys.argv[2]) / "symbols.json").read_text())
+    sp, done = 0x40ff1000, 0x40ff8000
+    for entry, clip, track, receiver, resume, rejected in [
+        (0x4002b99e, 0x460c8122, 5, 0x4002b654, 0x4002b9a8, done),
+        (0x4002b962, 0x460bf218, 5, 0x4002b654, 0x4002b96c, 0x4002b980),
+        (0x40029b8a, 0x460c8122, 8, 0x40029a4c, 0x40029b94, done),
+        (0x40029b54, 0x460bf218, 8, 0x40029a4c, 0x40029b5e, 0x40029b70),
+        (0x40027e98, 0x46100000, 5, None, 0x40027ea2, 0x40028f2e),
+    ]:
+        for refuse in (0, 1):
+            cpu = machine(False)
+            args = [] if not receiver else [2] if track == 8 else [2, track]
+            cpu.mem_write(sp, b''.join(map(word, [*args, done])))
+            cpu.reg_write(UC_M68K_REG_A7, sp)
+            cpu.reg_write(UC_M68K_REG_A2, clip)
+            cpu.reg_write(UC_M68K_REG_D4, 2)
+            cpu.reg_write(UC_M68K_REG_D5, track)
+            visits = []
+
+            def call(uc, pc, *_):
+                at = uc.reg_read(UC_M68K_REG_A7) + 4
+                visits.append(pc)
+                if pc == symbols['mw_paste']:
+                    expected = [clip, 2, track, int(not receiver)]
+                    assert uc.mem_read(at, 16) == b''.join(map(word, expected))
+                    uc.reg_write(UC_M68K_REG_D0, refuse)
+
+            for pc in (symbols['mw_paste'], 0x4005a2b8, receiver):
+                if pc:
+                    cpu.mem_write(pc, b'\x4e\x75')
+                    cpu.hook_add(UC_HOOK_CODE, call, begin=pc, end=pc)
+            target = rejected if refuse else resume
+            cpu.emu_start(entry, target, count=100)
+            assert cpu.reg_read(UC_M68K_REG_PC) == target
+            assert visits == [symbols['mw_paste']] + ([0x4005a2b8] if refuse else [receiver] if receiver else [])
+            delta = 4 * (len(args) + int(target == done)) if refuse else -4 if receiver else 0
+            assert cpu.reg_read(UC_M68K_REG_A7) == sp + delta
+    print("PASS five paste/undo entries, allowed and refused, stack and store calls")
+
+
+def delay():
+    symbols = json.loads((Path(sys.argv[2]) / 'symbols.json').read_text())
+    cpu = machine(False)
+    start, sp, done = 0x40ff0000, 0x40ff1000, 0x40ff8000
+    # The caller branches on Z. Read it with seq d0, not Unicorn's lazy SR.
+    cpu.mem_write(done, bytes.fromhex('57c0'))
+    cpu.mem_write(sp, word(done))
+    for n in (4, 32):
+        for i in range(n):
+            for value in (0, 2048, -2048, 2049, -2049, -1404, -2147483648, 2147483647):
+                cpu.mem_write(start, bytes(n * 4))
+                cpu.mem_write(start + 4 * i, word(value & 0xffffffff))
+                cpu.reg_write(UC_M68K_REG_A0, start)
+                cpu.reg_write(UC_M68K_REG_A7, sp)
+                cpu.reg_write(UC_M68K_REG_D2, n)
+                cpu.emu_start(symbols['mw_delay_silent'], done + 2, count=500)
+                assert cpu.reg_read(UC_M68K_REG_PC) == done + 2
+                assert bool(cpu.reg_read(UC_M68K_REG_D0) & 255) == (abs(value) <= 2048), (n, i, value)
+                if abs(value) <= 2048:
+                    assert cpu.reg_read(UC_M68K_REG_A0) == start + 4 * n
+    print("PASS delay floor and cursor, 288 cases")
+
+
+if __name__ == '__main__':
+    delay()
+    verify_paste()
+    arranger()
+    switch_tick()
+    timers()
+    sys.exit(reload_lfos())

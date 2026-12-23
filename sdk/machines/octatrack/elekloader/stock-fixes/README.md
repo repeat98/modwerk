@@ -1,9 +1,15 @@
 # Stock OS fixes in the base
 
-Four fixes to stock Octatrack OS 1.40C behaviour that every Modwerk base carries. None adds anything to play, pick or
-set, so they are base work, not modules ([why](../../../../../docs/module-guides/README.md#choose-the-category)).
-`build_core.py` links the sources below into every base, whatever its flags, and patches the six stock sites in
-[`stock_fixes.py`](stock_fixes.py), each checked against the owner's OS file by its SHA-256.
+Every base links the stock fixes here. The first six sites below cover the original four fixes.
+The [stability trials](../../../../../docs/verification/2026-12-22-octatrack-stability.md) cover the arranger limit,
+Part handoff, soft timers, LFO reload, browser paths and the paste checks on bases with both registries.
+The [frame comparisons](../../../../../docs/verification/2026-12-22-octatrack-stability.md#frame-work-and-flash-space)
+cover 1× sample advance, empty slides and locks, and LFOs at zero depth. A depth subscriber such as FM Synth
+still gets every call. The LFO shortcut leaves the destination hook intact and resumes after its jump.
+The three sample browser builders reject a path over 259 bytes. This keeps the loading flag and
+current folder intact and avoids opening a different file with a shorter name.
+Each site in [stock_fixes.py](stock_fixes.py) is checked against the owner's OS 1.40C by SHA-256.
+The new assembly and tests credit Sam Banks under [Octabam's MIT licence](LICENSE.octabam).
 
 Three of the fixes are Zac-Kyoti's code, MIT ([`LICENSE.kyoti`](LICENSE.kyoti)), from
 [Zac-Kyoti/octatrack-kyoti-fw](https://github.com/Zac-Kyoti/octatrack-kyoti-fw) at `2cd3109` (his octabam modules

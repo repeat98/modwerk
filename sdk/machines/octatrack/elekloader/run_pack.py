@@ -8,11 +8,12 @@ builds stay equal. decode() is run_unpack.s instruction by instruction, and pack
 back into .run. No stock bytes.
 """
 import hashlib
+import struct
 from pathlib import Path
 
 ASM = Path(__file__).resolve().with_name('run_unpack.s')
 # decode() models exactly this routine: change both together, then this pin.
-ASM_SHA256 = '78241fcab328e00fe5f3e5a51568d3db25c1723708a40d9270491a05d074f592'
+ASM_SHA256 = '31885d5c180942d3223d40e2f8402946d179607dbcd61401aa09c2ca4cb9d2c2'
 UNCACHED = 0x08000000  # core-ot's mod.json defsym
 M = 0xFFFFFFFF
 
@@ -141,6 +142,59 @@ def _layout(layout, symbols, load):
             symbols.get('__run_load') != run_load or start != ddr[0] or 4 * words != ddr[1] - ddr[0] or run_load <= load):
         raise ValueError('The packed .run needs the actual linked run layout.')
     return run_load - load, run_load, words, start
+
+
+def pack_run_section(data):
+    """Choose a low-bit-cost path through the run. No offset reuse in the boot decoder.
+
+    Each suffix can be priced independently. A literal costs nine bits. A match
+    costs one tag, the low offset byte, two length bits and the gamma codes.
+    Scan nearby matches first and try each length at its nearest distance.
+    For long runs consider the full match and the short prefixes to bound work.
+    """
+    from firmware_codec.aplib import _common, _Stream, BIAS, MAXCOUNT, MAXOFF, MIN, EARLY, FARLIMIT
+    data = bytes(data)
+    n = len(data)
+    prev = [-1] * n
+    heads = {}
+    for i in range(n - 2):
+        key = data[i:i + 3]
+        prev[i] = heads.get(key, -1)
+        heads[key] = i
+    price, length, offset = [0] * (n + 1), [1] * n, [0] * n
+    for i in range(n - 1, -1, -1):
+        price[i] = 9 + price[i + 1]
+        j, best, limit = prev[i], MIN - 1, min(n - i, MAXCOUNT)
+        for _ in range(96):
+            d = i - j
+            if j < 0 or d > MAXOFF or best >= limit:
+                break
+            if data[i + best] == data[j + best]:
+                size = _common(data, i, j, MIN, limit)
+                if size > best:
+                    far = int(d > FARLIMIT)
+                    base = 11 + 2 * (((d + BIAS) >> 8).bit_length() - 1)
+                    for k in range(max(best + 1, MIN + far), min(size, EARLY + 1) + 1):
+                        count = size if k > EARLY else k
+                        extra = count - 3 - far
+                        bits = base + (2 * (extra.bit_length() - 1) if extra > 1 else 0)
+                        cost = bits + price[i + count]
+                        if cost < price[i]:
+                            price[i], length[i], offset[i] = cost, count, d
+                    best = size
+                    if size >= EARLY:
+                        break
+            j = prev[j]
+    s = _Stream()
+    i = 0
+    while i < n:
+        if offset[i]:
+            s.match(offset[i], length[i])
+        else:
+            s.literal(data[i])
+        i += length[i]
+    stream = s.end()
+    return struct.pack('>II', len(stream), sum(stream) & 0xFFFFFFFF) + stream
 
 
 def pack(main, layout, symbols, load, pack_section):
