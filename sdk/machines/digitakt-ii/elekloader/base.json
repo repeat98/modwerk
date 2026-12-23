@@ -34,6 +34,9 @@
       "../modwerk/seq-grid.c",
       "../modwerk/seq-phrase.c",
       "../modwerk/seq-phrase-entry.s",
+      "../modwerk/seq-midi.c",
+      "../modwerk/key-note.c",
+      "../modwerk/key-note-entry.s",
       "../modwerk/project-generation.s",
       "../modwerk/startup-kitdata.s",
       "../modwerk/startup-kitdata-refresh.c",
@@ -370,6 +373,27 @@
         "target": "core_seq_note_step"
       },
       {
+        "addr": "0x4005c5e8",
+        "len": 6,
+        "stockSha256": "e5cf05d2f3a1229cf72d97b0e88d57ba3dae47c256be51d34dc2722eafd81fdb",
+        "op": "jmp",
+        "target": "core_key_note_on"
+      },
+      {
+        "addr": "0x4005c6b0",
+        "len": 6,
+        "stockSha256": "2da82ce9e35b9ad5e7ab6ec96199f91860283428a2afff6cf725a305ecb7e50c",
+        "op": "jmp",
+        "target": "core_key_note_off"
+      },
+      {
+        "addr": "0x400d8216",
+        "len": 8,
+        "stockSha256": "597d15098e5ab8e713a72ba8cb1fb6cd5b3f67df3347260742c9de9dd3be4df6",
+        "op": "jmp",
+        "target": "core_seq_midi_step"
+      },
+      {
         "addr": "0x400df9e0",
         "len": 6,
         "stockSha256": "9533b6838ac5d465f549cb8e073703485341b4cbd41dca80ab255b00c871435a",
@@ -493,6 +517,8 @@
       "ev_seq_note": 4,
       "ev_seq_grid": 4,
       "ev_seq_audio_phrase": 4,
+      "ev_seq_midi_phrase": 4,
+      "ev_midi_key_note": 4,
       "core_mixer_pages": 4,
       "ev_audio_frame": 4,
       "core_project_archive": 4,

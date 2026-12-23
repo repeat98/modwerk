@@ -12,6 +12,9 @@ enum {
     MW_ROW_PROJECT_ARCHIVE = 7,
     MW_ROW_KITDATA = 8,
     MW_ROW_GENERATION_MIRROR = 10,
+    /* Provisional: 11 is claimed on the board for a shared LED frame; these move up when it lands. */
+    MW_ROW_SEQ_MIDI_PHRASE = 11,
+    MW_ROW_MIDI_KEY_NOTE = 12,
 };
 const uintptr_t volatile *mw_runtime_row(unsigned index);
 #endif

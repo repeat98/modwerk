@@ -67,6 +67,19 @@
       "handler": "uint32_t handler(const struct dt2_seq_grid_window *window, uint32_t pitch, uint32_t velocity, struct dt2_seq_phrase_note *notes); write at most eight notes to notes and return their count. Zero passes through or ends continuation. REST is silent. OR CARRY into the count to request empty steps. Use the read-only stock deadlines, keep work bounded, and leave the stock queue untouched."
     },
     {
+      "name": "ev_midi_key_note",
+      "since": "1.1",
+      "when": "A note played on a MIDI track's trig keys, and its release, before stock sounds it (UI task). Notes from MIDI IN do not come here.",
+      "handler": "int f(const struct dt2_key_note *note); track, pitch, velocity (0 on a release) and whether the sequencer runs. Nonzero on a press takes the note from stock, its release included.",
+      "order": "every handler hears every note, lower order first"
+    },
+    {
+      "name": "ev_seq_midi_phrase",
+      "since": "1.1",
+      "when": "On every step of a playing MIDI track, with or without a note. Subscribers are visited in ascending contribution order; the first that answers has the step.",
+      "handler": "uint32_t handler(const struct dt2_seq_grid_window *window, const struct dt2_seq_midi_trig *trig, struct dt2_seq_phrase_note *notes); trig holds the placed trig's notes and length, 0 on a step without a note. Write at most eight notes in order and return their count. Zero leaves the step to stock. REST silences the trig. Stock sends the note-offs, at the longest stock note length within the release. Keep work bounded and leave the stock queue untouched."
+    },
+    {
       "name": "ev_seq_note",
       "since": "1.1",
       "when": "After the OS constructs a supported audio note, on PLAY and subsequent steps, before the note enters the stock queue.",

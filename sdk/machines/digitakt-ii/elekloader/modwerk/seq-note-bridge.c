@@ -2,11 +2,14 @@
 #include "seq-note.h"
 #include "seq-grid.h"
 #include "seq-phrase.h"
+#include "seq-midi.h"
 #include "mk2/core.h"
 #include "runtime-rows.h"
 
 /* Any handler, linked or a runtime package's (runtime-rows.h). */
 #define PHRASES (ev_seq_audio_phrase[0] || *mw_runtime_row(MW_ROW_SEQ_AUDIO_PHRASE))
+#define MIDI_PHRASES (ev_seq_midi_phrase[0] || *mw_runtime_row(MW_ROW_SEQ_MIDI_PHRASE))
+#define WINDOWS (PHRASES || MIDI_PHRASES)
 #define NOTES (ev_seq_note[0] || *mw_runtime_row(MW_ROW_SEQ_NOTE))
 
 /* Digitakt II OS 1.17. Guards for the stock sites and scale rows are in README.md. */
@@ -38,13 +41,13 @@ static unsigned int swing_trig(const uint8_t *track, unsigned int step)
 }
 
 static void observe_grid(const uint8_t *pattern, uint32_t track, uint32_t step,
-                         uint32_t lookahead, const uint8_t *play_event)
+                         uint32_t lookahead, const uint8_t *play_event, int audio)
 {
     const uintptr_t address = (uintptr_t)pattern;
     const uintptr_t offset = address - PATTERN_BASE;
     const uintptr_t slot = offset / PATTERN_STRIDE;
     const uintptr_t pending = PENDING_PATTERN;
-    if (track < 16 && PHRASES) {
+    if (track < 16 && WINDOWS) {
         core_seq_phrase_windows[track].length = 0;
     }
     if (track >= 16 || step >= 128 || slot >= PATTERN_COUNT ||
@@ -92,10 +95,10 @@ static void observe_grid(const uint8_t *pattern, uint32_t track, uint32_t step,
         }
     }
     if (core_seq_grid_timing(&window, tick, lookahead, swing, flags)) {
-        if (PHRASES) {
+        if (WINDOWS) {
             fw_memcpy(&core_seq_phrase_windows[track], &window, sizeof window);
         }
-        for (unsigned int i = 0; i < DT2_SEQ_GRID_HANDLERS && ev_seq_grid[i]; ++i) {
+        for (unsigned int i = 0; audio && i < DT2_SEQ_GRID_HANDLERS && ev_seq_grid[i]; ++i) {
             ev_seq_grid[i](&window);
         }
     }
@@ -104,7 +107,14 @@ static void observe_grid(const uint8_t *pattern, uint32_t track, uint32_t step,
 void core_seq_grid_observe(const uint8_t *pattern, uint32_t track, uint32_t step,
                            uint32_t lookahead)
 {
-    observe_grid(pattern, track, step, lookahead, 0);
+    observe_grid(pattern, track, step, lookahead, 0, 1);
+}
+
+/* A MIDI track's step: the window for its phrase. ev_seq_grid stays audio only. */
+void core_seq_midi_observe(const uint8_t *pattern, uint32_t track, uint32_t step,
+                           uint32_t lookahead)
+{
+    observe_grid(pattern, track, step, lookahead, 0, 0);
 }
 
 static int stock_event_valid(const uint8_t *event)
@@ -179,10 +189,27 @@ int core_seq_note_start_bridge(uint8_t *event, const uint8_t *pattern, uint32_t 
     if ((ev_seq_grid[0] || PHRASES) && stock_event_valid(event) &&
         event[0] == 0 && event[1] == 0 && event[2] == 0 && event[3] <= 1 &&
         event[7] == 1 && event[13] == 1 && *(const uint32_t *)(event + 16) == track) {
-        observe_grid(pattern, track, 0, 1, event);
+        observe_grid(pattern, track, 0, 1, event, 1);
         if (PHRASES && core_seq_phrase_replace(event, deadline)) {
             return 1;
         }
     }
+    if (MIDI_PHRASES && stock_event_valid(event) && *(const uint32_t *)event == 3 &&
+        *(const uint32_t *)(event + 16) == track) {
+        observe_grid(pattern, track, 0, 1, event, 0);
+        core_seq_midi_source(event, deadline);
+    }
     return 0;
+}
+
+/* Stock's submission of a step's event: 1 when a phrase took an audio event over; a MIDI event stays stock's. */
+int core_seq_submit_bridge(uint8_t *source, uint32_t deadline)
+{
+    if (stock_event_valid(source) && *(const uint32_t *)source == 3) {
+        if (MIDI_PHRASES) {
+            core_seq_midi_source(source, deadline);
+        }
+        return 0;
+    }
+    return PHRASES ? core_seq_phrase_replace(source, deadline) : 0;
 }
