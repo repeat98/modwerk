@@ -60,7 +60,7 @@
     },
     "processing": {
       "label": "ColdFire, in the frame interrupt",
-      "display": "0.1 points of the frame interrupt at rest; 2.5 with all eight tracks in use (MKII)",
+      "display": "0.2 points of the frame interrupt at rest; 2.5 with all eight tracks in use (MKII)",
       "value": null,
       "unit": "see display",
       "method": "static",
@@ -72,13 +72,13 @@
       "cpu": {
         "level": "low",
         "basis": "measured-comparison",
-        "rationale": "Installed and used nowhere it adds 0.1 points of the frame interrupt; with all eight tracks playing AMP times and a FILTER envelope, 2.5.",
+        "rationale": "Installed and used nowhere it adds 0.2 points of the frame interrupt; with all eight tracks playing AMP times and a FILTER envelope, 2.5.",
         "source": "evidence/cpu-price.json"
       },
       "dsp": {
         "level": "minimal",
         "basis": "source-estimate",
-        "rationale": "No DSP code.",
+        "rationale": "No DSP code: the audio path is stock's.",
         "source": "manifest.py"
       },
       "memory": {
@@ -89,12 +89,12 @@
       }
     },
     "cpuPrice": {
-      "value": 0.1,
+      "value": 0.2,
       "unit": "percent-of-frame",
       "measure": "frame-interrupt",
       "tool": "npm run device:price -- --write",
       "date": "2026-12-23",
-      "conditions": "H01, Part 1 (stock defaults): a trig every four steps on T1, T2, T3, T5, T6 and T7, samples on T1 and T2; FILTER and DELAY; 135 BPM; base development twin 2b383411 of base 0.8.6, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 54.1 % before, 54.2 % installed and used nowhere; CPU meter 73.2 % before, 73.5 % at rest.",
+      "conditions": "H01, Part 1 (stock defaults): a trig every four steps on T1, T2, T3, T5, T6 and T7, samples on T1 and T2; FILTER and DELAY; 135 BPM; base development twin 2b383411 of base 0.8.6, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 54.1 % before, 54.3 % installed and used nowhere; CPU meter 73.4 % before, 73.3 % at rest.",
       "source": "evidence/cpu-price.json"
     }
   },
@@ -102,7 +102,7 @@
     "report": "TESTING.md",
     "summary": "On the author's MKII, OS 1.40C (22 December 2026): the test procedure with its 2-minute soak, every text on its page, attacks and releases recorded from MAIN against the text on screen, FILTER decays and the frequencies recorded with earlier packages that have the same code for them, the CPU cost at rest and in use, and a trial beside 26 kept modules. In the emulator: every knob position and 350 random settings through the DSP's own law. An independent code review found no open defect. Not covered: a Keep, a power cycle, an MKI.",
     "hardwareStatus": "reported",
-    "evidenceRevision": "b2fbbd97b60197a86f074eae3700b577be1fc20c",
+    "evidenceRevision": "4577a1c5ef5652eb90a111eff4b60af711b053e3",
     "gates": [
       "modules/improved-readouts/verify.py"
     ],
@@ -140,8 +140,8 @@
             "parameterExtremes": "One event is the module's one call in a frame interrupt. Static bound 2,820 instructions, 45,120 cycles at 16 cycles an instruction: all eight tracks on the longest path (every value changed since the last frame, SYNC on, REL over 5 s at 30 BPM, a FILTER with a DPTH on FX1 and FX2) and the tempo changed in the same frame. Dearest frame provoked in the emulator: 2,273 instructions, 36,368 cycles. Evidence: evidence/performance.json.",
             "parameterModulation": "ATK, REL and both FILTERs' ATK and DEC moved on all eight tracks by 1,000 MIDI messages a second for 15 s: mean 1,988 instructions a frame, most 2,240. A value that did not change costs its compare: eight tracks, 427.",
             "modeSwitching": "AMP SYNC on and off, a tempo drop from 250 to 30 BPM, a Part change, STOP and PLAY while playing: all under the static bound.",
-            "maxLoad": "Eight tracks playing at 250 BPM under that flood: the longest frame interrupt grew by 11.6 us of 362.8 us, idle time fell by 3.1 points, no message dropped, no hang (emulator). On the unit, eight tracks playing with AMP times and a FILTER envelope: 2.5 points of the frame interrupt, 1.1 of the CPU meter.",
-            "inputConditions": "No audio or MIDI input of its own. Installed and used nowhere it adds 0.1 points of the frame interrupt (unit, evidence/cpu-price.json): 39 instructions a frame, and a look at the tracks when a note starts and every 32nd frame."
+            "maxLoad": "Eight tracks playing at 250 BPM under that flood: the longest frame interrupt grew by 11.6 us of 362.8 us, idle time fell by 3.1 points, no message dropped, no hang (emulator). On the unit, eight tracks playing with AMP times and a FILTER envelope: 2.5 points of the frame interrupt, 1.3 of the CPU meter.",
+            "inputConditions": "No audio or MIDI input of its own. Installed and used nowhere it adds 0.2 points of the frame interrupt (unit, evidence/cpu-price.json): 39 instructions a frame, and a look at the tracks when a note starts and every 32nd frame."
           },
           "report": "evidence/performance.json"
         }
@@ -169,23 +169,24 @@
         "sharedBytes": 5344,
         "maxInstances": 1,
         "totalBytes": 5344,
-        "conditions": "From the header of the USB package ab73e411: 4,812 bytes of code and data and 532 of bss in the base's module RAM. No DSP memory, no stock block reused and no scratch. In the frame interrupt it uses under 100 bytes of the interrupt's stack; the texts are made on the UI task's stack while their page is drawn.",
+        "conditions": "From the header of the USB package b74566ec: 4,812 bytes of code and data and 532 of bss in the base's module RAM. No DSP memory, no stock block reused and no scratch. In the frame interrupt it uses under 100 bytes of the interrupt's stack; the texts are made on the UI task's stack while their page is drawn.",
         "report": "TESTING.md"
       },
-      "imageSha256": "ab73e411a90de57b86fab956fbbbe9880818a05def251a5d44a14fcbfd7975b7",
+      "imageSha256": "b74566ec7647cabd8c578fe0345802ed50ab0aa12c3b61a008be382409fd76dc",
       "hardware": {
         "kind": "functional",
         "status": "reported",
         "model": "MKII",
         "testedOn": "2026-12-22",
         "tester": "npp1993",
-        "sourceRevision": "b2fbbd97b60197a86f074eae3700b577be1fc20c",
-        "imageSha256": "ab73e411a90de57b86fab956fbbbe9880818a05def251a5d44a14fcbfd7975b7",
-        "summary": "On the author's Octatrack MKII (OS 1.40C), 22 December 2026, over USB, on a development twin of base 0.8.6: npm run test:procedure on package ab73e411 passed every unit step, with 271 pattern changes in the 2-minute soak and 0.1 points of the frame interrupt at rest. Agent-driven runs of the same package read every text on the AMP, FILTER, EQUALIZER and DJ EQUALIZER pages, with trig and scene locks, and compared attacks, releases and an attack locked on a trig, recorded from MAIN, with the times on screen: within 0.1 ms. FILTER decays and the frequencies were recorded with earlier packages of the same day that have the same envelope and text code (TESTING.md).",
+        "sourceRevision": "4577a1c5ef5652eb90a111eff4b60af711b053e3",
+        "imageSha256": "b74566ec7647cabd8c578fe0345802ed50ab0aa12c3b61a008be382409fd76dc",
+        "summary": "On the author's Octatrack MKII (OS 1.40C), 22 December 2026, over USB, on a development twin of base 0.8.6: npm run test:procedure on package b74566ec passed every unit step, with 250 pattern changes in the 2-minute soak and 0.2 points of the frame interrupt at rest. Agent-driven runs of the same package read every text on the AMP, FILTER, EQUALIZER and DJ EQUALIZER pages, with trig and scene locks, and compared attacks, releases and an attack locked on a trig, recorded from MAIN, with the times on screen: within 0.1 ms. FILTER decays and the frequencies were recorded with earlier packages of the same day that have the same envelope and text code (TESTING.md).",
         "limitations": [
           "Not run: a Keep on the card and a power cycle.",
           "Not judged by ear yet: the author used an earlier package by hand, which had the texts and stock's envelope times. The new times were recorded and measured, not listened to.",
           "Not run on an MKI: the author has none.",
+          "Not recorded as sound: the FILTER's ATK, and HOLD's time with SYNC off.",
           "Recorded as sound on track 1 (FLEX) from MAIN only; the other tracks and machines rest on the emulator and on the per-track arithmetic being the same.",
           "The limits in the README (a value that first appears in the middle of a note, REL over 5 s with a short FILTER stage) were found in the code and checked in the emulator, not heard on the unit.",
           "The emulator step of test:procedure was left out; the emulator runs in TESTING.md were made separately."

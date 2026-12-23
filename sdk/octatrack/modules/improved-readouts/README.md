@@ -108,7 +108,7 @@ a softer one, 5 to 15 ms. A FILTER with DPTH up and a DEC of 20 to 60 ms makes a
 ## Tests and measurements
 
 [TESTING.md](TESTING.md) has the runs. On an MKII, attacks, releases and filter decays recorded from MAIN match the text on
-the screen, and so do the filter and EQ frequencies. Installed and used nowhere it adds 0.1 points of the frame interrupt.
+the screen, and so do the filter and EQ frequencies. Installed and used nowhere it adds at most 0.2 points of the frame interrupt; with all eight tracks in use, 2.5.
 
 ## Authorship and licences
 

@@ -34,10 +34,10 @@ An independent reader checked each version against the stock code, read-only.
 - **Texts**: every patched word, the calling conventions, the arithmetic for all values and tempos, the memory read: no
   crash and no wrong number. Known and left: on the FILTER page the small link mark between BASE and WDTH touches the
   highlight of a locked value that fills its box.
-- **Envelope times**: a round for each version, as the code got lighter; the last on the listed code found nothing to fix. Fixed after them: a jump the code wrote into
-  itself went stale on a base that runs modules cached; a track with a very long REL lost its short stages after the
-  first three frames of a note, now after 256; values under half a knob step are left to the DSP, which plays them as
-  instant. Known and left: the limits under "Not covered" in the README.
+- **Envelope times**: a round for each version, as the code got lighter; the last, on the listed code, found nothing to fix.
+  Fixed after the earlier ones: a jump the code wrote into itself went stale on a base that runs modules cached; a track with
+  a very long REL lost its short stages after the first three frames of a note, now after 256; values under half a knob
+  step are left to the DSP, which plays them as instant. Known and left: the limits in the README.
 
 ## Host gate
 
@@ -82,9 +82,9 @@ RAM), empty banks, 135 BPM, with the listed package `b74566ec` unless a line nam
 envelope code but looked at the tracks in every frame; the frequencies were recorded with `cc72f95a`, which has the same text
 code.
 
-**The test procedure**, `npm run test:procedure -- improved-readouts` for 0.1.0-experimental, on package `ab73e411` (the
-listed one with another spelling of its name): steps 1, 3, 4 and 6 to 10 passed. The soak ran 2
-minutes with 271 pattern changes, no crash or stall.
+**The test procedure**, `npm run test:procedure -- improved-readouts` for 0.1.0-experimental, passed on the listed package: steps
+1 to 4 and 6 to 10 (step 5, the emulator rehearsal, was left out). The soak ran 2 minutes with 250 pattern changes, no crash or
+stall, and the unit was put back. Two earlier packages of the day passed it too, with 309 and 271 pattern changes.
 
 **Screens**: AMP with SYNC on and off, FILTER BASE and WDTH together, ATK and DEC, short values (0.8m, 2.1m, 0.4m,
 3.6m), a trig lock on WDTH, scene locks on BASE and ATK, EQUALIZER, DJ EQUALIZER, and the FILTER page open while the package
@@ -119,12 +119,16 @@ to about -23 dB.
 | EQUALIZER 60, 91 | 255, 1946 Hz | peaks at 255, 1946 Hz |
 | DJ EQUALIZER low 61, high 100 | 242, 6042 Hz | -3.3 dB and -3.0 dB there with that band closed |
 
-**CPU** (`evidence/cpu-price.json`): installed and used nowhere, on a pattern with six tracks playing, 0.1 points of
-the frame interrupt (54.1 to 54.2 %). In use,
+**CPU** (`evidence/cpu-price.json`): installed and used nowhere, on a pattern with six tracks playing, 0.2 points of
+the frame interrupt (54.1 to 54.3 %; 0.1 in two runs of `ab73e411`, the same code). In use,
 all eight tracks playing with AMP times and a FILTER envelope: 2.5 points (51.9 to 54.4 %), 1.3 of the CPU meter. Two earlier versions read 0.5 and 0.2 to 0.3 at
 rest on the same pattern; what a resting module costs is the code loaded in every frame, now 32 bytes.
 
-**Beside other modules**: a 15 s trial on the released base 0.8.6 (e05aee5b) with 26 kept modules: no crash, stall,
+**Performance record** (`evidence/performance.json`, emulator, `npm run perf:audit`): the dearest frame is 36,368 of 96,505
+cycles; under 1,000 MIDI messages a second at 250 BPM the longest frame interrupt grows by 11.6 us (3.2 % of a frame) and idle
+time falls by 3.1 points, with no stuck note, no hang and nothing dropped.
+
+**Beside other modules**: a 15 s trial of `6b7423c6` on the released base 0.8.6 (e05aee5b) with 26 kept modules: no crash, stall,
 freeze or skipped track; rolled back to the 26. Its screens were not read there: that base takes no remote keys.
 
 **By a person**: the author tried the first package (the texts) by hand on 22 December beside the 26 modules: "It looks
