@@ -7,6 +7,7 @@ import { DIGI_DOWNLOADS_ENABLED, digiDownloadsEnabled, digiDownloadsOpen, isCore
 import { MACHINE_DEVICE, baseVariant, rytmVariant } from './machine-build'
 import { BETA_BASES, withoutBetaBases } from './beta-bases'
 import { planBuild as kitPlanBuild } from '../elektron/builder-catalog'
+import { pinned } from './test-pins'
 import DT2_BASE from '../../../sdk/machines/digitakt-ii/base-binding.json'
 import RYTM_BASE from '../../../sdk/machines/analog-rytm-mkii/base-binding.json'
 import CYCLES_BASE from '../../../sdk/machines/model-cycles/base-binding.json'
@@ -17,16 +18,8 @@ const VOICES = 'modwerk-base-analog-rytm-mkii-' + RYTM_BASE.variants.voices.slic
 const DT2 = 'modwerk-base-digitakt-ii-' + DT2_BASE.identity.slice(0, 8) + '.elemod'
 const CYCLES = 'modwerk-base-model-cycles-' + CYCLES_BASE.identity.slice(0, 8) + '.elemod'
 
-const RECORDS = Object.values(import.meta.glob<Catalog>('../../../sdk/imports/elekloader-*.json', { eager: true, import: 'default' }))
-/** The one package a module's own record (sdk/imports/elekloader-<id>-<date>.json) pins for a machine and OS. A release replaces
- * that record, so its new version needs no edit here. */
-function pinned(id: string, device: string, os: string) {
-  const pins = RECORDS.flatMap(record => record.mods).filter(mod => mod.id === id && mod.device === device && mod.os === os)
-  if (pins.length !== 1) throw new Error(`${pins.length} records in sdk/imports pin ${id} for ${device} ${os}, not one`)
-  return { id, device, os, file: pins[0].file, version: pins[0].version }
-}
 const rytm = (id: string) => pinned(id, 'analog-rytm-mk2', '1.74')
-const digiperform = pinned('digiperform', 'digitakt-mk1', '1.53').file, midiRetrig = pinned('midi-retrig', 'digitakt-mk1', '1.53').file
+const digitakt = (id: string) => pinned(id, 'digitakt-mk1', '1.53').file
 
 describe('the vendored elekloader catalog', () => {
   it('pins a core for every supported Digitakt and Digitone release', () => {
@@ -450,8 +443,8 @@ describe('preparing a build', () => {
     const { client, raw } = fakeClient()
     const prepared = await prepareBuild(client, { machine: 'digitakt', release: '1.53', stock, moduleIds: ['digiperform', 'midi-retrig'] })
     expect(prepared.ok).toBe(true)
-    expect(raw.addCatalogMod.mock.calls.map(call => call[0])).toEqual([digiperform, midiRetrig])
-    expect(prepared.ok && prepared.enabled).toEqual(['/work/core/core-4.4.elemod', '/work/mods/' + digiperform, '/work/mods/' + midiRetrig])
+    expect(raw.addCatalogMod.mock.calls.map(call => call[0])).toEqual([digitakt('digiperform'), digitakt('midi-retrig')])
+    expect(prepared.ok && prepared.enabled).toEqual(['/work/core/core-4.4.elemod', '/work/mods/' + digitakt('digiperform'), '/work/mods/' + digitakt('midi-retrig')])
   })
   it('builds the core alone when nothing is selected', async () => {
     const { client, raw } = fakeClient()
@@ -463,7 +456,7 @@ describe('preparing a build', () => {
     const check = vi.fn(async (enabled: string[]) => enabled.includes('/work/core/core-4.4.elemod') ? { ok: false, headline: 'Conflicts: the firmware cannot be built', problems: ['core 4.4 and midi-retrig patch the same bytes'] } : { ok: true })
     const { client } = fakeClient({ check })
     const prepared = await prepareBuild(client, { machine: 'digitakt', release: '1.53', stock, moduleIds: ['midi-retrig'] })
-    expect(prepared.ok && prepared.enabled).toEqual(['/work/core/core-2.1.elemod', '/work/mods/' + midiRetrig])
+    expect(prepared.ok && prepared.enabled).toEqual(['/work/core/core-2.1.elemod', '/work/mods/' + digitakt('midi-retrig')])
     expect(check).toHaveBeenCalledTimes(2)
   })
   it('answers the newest core\'s refusal when no core takes the mods', async () => {
