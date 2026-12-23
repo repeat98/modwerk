@@ -55,7 +55,7 @@
       "value": null,
       "unit": "see display",
       "method": "static",
-      "conditions": "npm run module:dev -- improved-readouts --build-only: 4,764 bytes of code and data and 532 of state; one call in the frame interrupt, 22 pointer words in four stock page descriptors, no hooks, no DSP code.",
+      "conditions": "npm run module:dev -- improved-readouts --build-only: 4,812 bytes of code and data and 532 of state; one call in the frame interrupt, 22 pointer words in four stock page descriptors, no hooks, no DSP code.",
       "source": "TESTING.md"
     },
     "processing": {
@@ -89,12 +89,12 @@
       }
     },
     "cpuPrice": {
-      "value": 0.2,
+      "value": 0.3,
       "unit": "percent-of-frame",
       "measure": "frame-interrupt",
       "tool": "npm run device:price -- --write",
       "date": "2026-12-23",
-      "conditions": "L01: T1 FLEX white noise on step 1, HOLD INF; seven STATIC tracks without trigs; FILTER and DELAY on all; 135 BPM; base 0.8.6 dev twin 2b383411; 3 readings of 8 s a state. Frame interrupt 30 % before, 30.2 % installed and used nowhere; CPU meter 43.5 % before, 43.7 % at rest.",
+      "conditions": "H01, Part 1 (stock defaults): a trig every four steps on T1, T2, T3, T5, T6 and T7, samples on T1 and T2; FILTER and DELAY; 135 BPM; base development twin 2b383411 of base 0.8.6, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 54.1 % before, 54.4 % installed and used nowhere; CPU meter 73 % before, 73.5 % at rest.",
       "source": "evidence/cpu-price.json"
     }
   },

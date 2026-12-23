@@ -1227,12 +1227,17 @@ ir_times:
 |
 | Two kinds of track keep stock's record, tempo word and all, so that a track costs next to nothing until it needs this:
 | - one stock holds stopped (its bit in 0x8000184a: from STOP to its next trig). It fades out in stock's 14 ms at most
-|   and is silent. Track 8 as MASTER is no such track: the others still sound through its FILTERs.
+|   and is silent. Track 8 as MASTER is no such track: the others still sound through its FILTERs, so those count.
 | - one with nothing to convert: ATK 0, REL 0 or INF, no FILTER with a DPTH. At DPTH 0 the FILTER's envelope moves
 |   nothing, but it runs: a DPTH that leaves 0 in the middle of a note (a scene, an LFO) finds it where stock's longer
 |   time has it.
 |
 | What a track's values come from mostly stays the same from frame to frame, so its last result is kept (ir_seen).
+|
+| While no track needs this, the records are looked at in the frame of any note's start, which stock has just marked in
+| the record (+60 bit 7), and in every 32nd (12 ms). A value locked on a trig is so converted from the note's first frame;
+| what a knob, a scene, an LFO or a trigless lock brings up can come 12 ms late. One track that needs it brings back every
+| frame.
 |
 | A ramp too long for that range halves +62 for its track, an octave for all its values. That would lengthen the
 | shortest stages, so the first 256 frames of a note (93 ms) keep the full +62; what a long ramp gains in them is
@@ -1249,21 +1254,38 @@ ir_times:
         .equ    IR_MASTER, 0x80000034-0x800000e0
         .equ    IR_STOPPED, 0x8000184a-0x800000e0
 
-| The way past the tracks that need nothing is 112 bytes, seven cache lines: every frame loads them afresh.
+| What runs in every frame is these 32 bytes, two lines of the cache: the frame's other work evicts them, and loading them
+| again is what a module at rest costs. Stock comes back with a1 behind the frame's eight records, at +60 of a ninth, and
+| with bit 23 of d0 clear.
         .balign 16
         .globl  ir_env
 ir_env: jsr     0x40004bd4:l
 ir_env_records:
+        moveq   #8,%d1
+1:      lea     -64(%a1),%a1
+        or.l    (%a1),%d0
+        subq.l  #1,%d1
+        bne.s   1b
+        subq.l  #1,ir_rest:l
+        ble.s   .ir_look_at
+        lsl.l   #8,%d0                          | +60 bit 7 of any track
+        bmi.s   .ir_look_at
+        rts
+
+.ir_look_at:
+        lea     -60(%a1),%a0                    | the first of the frame's eight records
+        moveq   #32,%d0
+        move.l  %d0,ir_rest:l
         lea     IR_PING:l,%a1
-        move.l  (%a1),%d0
-        lsl.l   #7,%d0
-        lea     0x30(%a1,%d0.l*4),%a0           | the first of the frame's eight records
         move.b  IR_STOPPED(%a1),%d1
         not.l   %d1
         mvz.b   %d1,%d1                         | a bit for each track to look at
+        suba.l  %a3,%a3
         tst.b   IR_MASTER(%a1)
         beq.s   1f
         bset    #7,%d1
+        bne.s   1f
+        lea     448(%a0),%a3                    | a MASTER held stopped: stock's fade REL does not count as a need
 1:      moveq   #IR_SHORTEST-1,%d2
         moveq   #4,%d3                          | the FILTER's id
         moveq   #64,%d4
@@ -1271,6 +1293,8 @@ ir_env_records:
 .ir_track:
         lsr.l   #1,%d1
         bcc.s   .ir_next
+        cmpa.l  %a3,%a0
+        beq.s   2f
         mvs.w   (%a0),%d0                       | ATK
         cmp.l   %d2,%d0
         bgt.s   .ir_go
@@ -1301,6 +1325,7 @@ ir_env_records:
 |   +0 ATK and HOLD  +4 FX1 ATK, DEC  +8 FX2 ATK, DEC  +12 REL  +14 tempo * 24, 0 with no result  +16, +18 the FX ids
 |   +20 SYNC   and the results   +22 REL  +24 ATK and HOLD  +28 FX1 ATK, DEC  +32 FX2 ATK, DEC
 .ir_go:
+        clr.l   ir_rest:l                       | the next frame looks again
         move.l  %a0,%d0
         subi.l  #0x110,%d0
         andi.l  #0x1c0,%d0                      | 64 * track
@@ -1523,6 +1548,8 @@ ir_env_records:
         .globl  ir_tempo, ir_offset
 ir_tempo:  .long 2880                           | the tempo ir_offset belongs to
 ir_offset: .long 0                              | ir_env_tempo(ir_tempo)
+        .local  ir_rest
+        .comm   ir_rest, 4, 4
         .local  ir_seen
         .comm   ir_seen, 512, 16
         .text

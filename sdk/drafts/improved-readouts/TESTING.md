@@ -24,7 +24,7 @@ lower, and its curve tables hold the same words (compared in the emulator's DSP 
 
 ## Size
 
-`npm run module:dev -- improved-readouts --build-only`: 4,764 bytes of code and data, 532 bytes of state, 23 stock-code
+`npm run module:dev -- improved-readouts --build-only`: 4,812 bytes of code and data, 532 bytes of state, 23 stock-code
 sites (one call in the frame interrupt, 22 pointer words in stock page descriptors), no hooks, no DSP code.
 
 ## Review
@@ -68,6 +68,12 @@ records (values between positions, SYNC, tempos 30 to 300 BPM, FILTER on either 
 DSP's own law on what it wrote gives the table's time within 0.12 %. A track with nothing to convert, and a stopped one,
 keep stock's record byte for byte. 150 sets sent twice give the same bytes; with one input changed, what a fresh start
 gives. The rates and ramps the DSP then ran, at 60 and 120 BPM: as the table says.
+
+**At rest**: while no track needs the module it looks at the tracks in the frame of a note's start and in every 32nd frame.
+396 cases of the counter, the start mark on each track and a track in need: none wrong. A pattern with every track at rest,
+an ATK lock on one trig, a FILTER DPTH lock on the next and a REL lock on the last, played with the sequencer: each locked
+note had its new values in its first frame and kept them, the notes between kept stock's record, and the module rested again
+before the next lock.
 
 ## Unit
 
