@@ -73,10 +73,10 @@ evidence; only what ran on the unit is.
 | YES over an earlier bake, then NO | undo must restore the earlier locks, not empty steps | `turing-undo` on the unit and in rytm-emu | pass |
 | FUNC + knob C from below and above 64 | the snap must land on 64 from both sides | `turing-func-lck` on the unit (screens) and in rytm-emu | pass |
 | Plain trig keys on the TURING page | the page must not take stock's step entry | TU07 on the unit by hand | pass |
-| 64-step pattern, other track speeds | the bake writes the track's own length | not run yet |  |
-| Power cycle with loops saved | each loop lives in project storage | not run yet |  |
-| LOCK MEM FULL! | the bake must refuse and write nothing | not run yet |  |
-| Beside other Rytm modules | shared pages, keys and storage | not run yet |  |
+| 64-step pattern, other track speeds | the bake writes the track's own length | by hand on the unit | not run: next unit session |
+| Power cycle with loops saved | each loop lives in project storage | by hand on the unit | not run: next unit session |
+| LOCK MEM FULL! | the bake must refuse and write nothing | by hand on the unit | not run: next unit session |
+| Beside other Rytm modules | shared pages, keys and storage | by hand on the unit | not run: next unit session |
 
 Tested on a unit: package 2a29bb27ca4b (image of d691a9c5), Analog Rytm MKII OS 1.74, test:procedure steps 6, 7, 10; the developer's stage partly done (workflow and screens, not yet listening or a power cycle).
 Edge cases: the table above.
