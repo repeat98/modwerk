@@ -192,7 +192,8 @@ the configurator offers one or the other.
 
 0.2.0's curve was recorded on the author's MKII on 22 December 2026, with the filter's own whistle as the
 tone: ten hits at 23 values of each knob, on BD and SD. Each of them played as its own length, from
-the knob's first value on ([TESTING.md](TESTING.md)). This version alone has not run on a unit yet.
+the knob's first value on ([TESTING.md](TESTING.md)). This version alone ran on it from RAM the same
+evening: the envelopes, the screens, both sample previews, a cleared sound page and a kit saved and reloaded.
 What follows is the earlier versions' record; their DEC, REL and ATK values were on the old curves.
 
 The envelope curves and the pre-fade were measured on the author's Analog Rytm MKII over USB in earlier

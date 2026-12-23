@@ -160,10 +160,10 @@
       "testedOn": "2026-12-22",
       "tester": "npp1993",
       "durationMinutes": null,
-      "summary": "0.2.0 (one ATK, DEC and REL curve; sample previews and new sounds hold): on npp1993's (the author's) Analog Rytm MKII, OS 1.74, by the author's automated test rig, 22 December 2026, from RAM, inside a private 45-module set: ten hits at 23 values of each knob on BD and SD, every value its own length from the knob's first on; times to 8.5 s; GLOBAL > SAMPLES' preview and a cleared AMP page. 0.1.3 (ENV RESET AMP's fade at twice the rate), 4 December 2026, from RAM, in a private 25-module set: nine sequenced BD trigs 250 ms apart on a voice at the top of its hold, on three BD machines, and retrigs at 120 and 200 BPM: the voice fell to silence in about 2 ms before every hit. IA24 (this release alone on the published plain base) replayed the three captures in rytm-emu.",
+      "summary": "0.2.0 (one ATK, DEC and REL curve; sample previews and new sounds hold): on npp1993's (the author's) Analog Rytm MKII, OS 1.74, by the author's automated test rig, 22 December 2026, from RAM, alone (PU04): six values of each knob on BD and SD, each its own length; the envelope, HLD, OVR and ENV RESET screens; both sample previews held; a cleared AMP page; a kit saved and reloaded. In a private 45-module set: 23 values of each knob, times to 8.5 s. 0.1.3 (ENV RESET AMP's fade at twice the rate), 4 December 2026, from RAM, in a private 25-module set: nine sequenced BD trigs 250 ms apart on a voice at the top of its hold, on three BD machines, and retrigs at 120 and 200 BPM: the voice fell to silence in about 2 ms before every hit. IA24 (this release alone on the published plain base) replayed the three captures in rytm-emu.",
       "limitations": [
-        "0.2.0 ran on the unit inside private sets only, not alone.",
-        "Run by an automated rig; no person listened.",
+        "0.2.0 ran alone on a development base with a USB test link, from RAM: not on the published plain base, and not flashed.",
+        "0.2.0: run by an automated rig; no person listened. Not run: a project save and load, a power cycle, CREATE NEW on the unit, the audio load.",
         "0.1.3's fade: no person listened to the gap before each hit.",
         "0.1.3's fade ran inside a private 25-module set with a private speed-up of the trig scan's idle path that is not in this release, on a development base with a USB test link.",
         "The rig's own dips measure fails on the retrig cases: it counts the audio interface's input settling as level. The peak level and the AC content show silence.",
@@ -175,7 +175,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "0.2.0 (one ATK, DEC and REL curve; previews and new sounds hold): on the author's MKII from RAM, 22 Dec 2026, inside a private set: 23 values of each knob on BD and SD, every value its own length from the first on, times to 8.5 s. 0.1.2: 11 rig cases on the MKII, 17 Nov 2026. 0.1.0: 25 cases, the package flashed.",
+    "summary": "0.2.0 (one ATK, DEC and REL curve; previews and new sounds hold): on the author's MKII from RAM, 22 Dec 2026, alone: six values of each knob on BD and SD, the screens, both previews, a kit saved and reloaded; in a private set: 23 values of each knob, times to 8.5 s. 0.1.2: 11 rig cases on the MKII, 17 Nov 2026. 0.1.0: 25 cases, the package flashed.",
     "documentation": {
       "tutorial": {
         "title": "Quick tutorial",

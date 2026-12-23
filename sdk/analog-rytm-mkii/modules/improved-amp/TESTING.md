@@ -88,21 +88,62 @@ GLOBAL > SAMPLES:
 | LOAD PROJECT > CREATE NEW: HLD of 9 stored sounds, and BD's voice after a pad hit | 0 | 127 |
 | AMP page cleared from HLD 20 (rig case `improved-amp-new-sound`) | 0 | 127 |
 
-On the published plain base (8c2aecf9), IA23 replays the three screenshots: HLD's and ENV RESET's byte for byte, DEC's with its
+On the published plain base (8c2aecf9), IA24 replays the three screenshots: HLD's and ENV RESET's byte for byte, DEC's with its
 new number.
 
-**On the unit, this version alone.** Not run yet.
+**On the unit, this version alone.** PU04 (image CRC `75db4982`, SHA-256 `c61a81b7…86ca`; the same code as PU03): this package's
+source on a development base with a USB test link (send-bus, 01c31caf), from RAM on the author's MKII, OS 1.74, 22 Dec 2026,
+20:49 to 21:06, by the automated rig, in a scratch project. Nobody listened. Ten hits at six values of each knob, lengths in ms,
+BD / SD:
+
+| Envelope | At 0 | First value | Value 11 | Value 20 | Value 36 | Value 74 |
+| --- | --- | --- | --- | --- | --- | --- |
+| AMP ATK | 0.45 / 0.45 | 0.5: 0.55 / 0.56 | 1.5: 1.50 / 1.49 | 2.4: 2.44 / 2.44 | 5: 5.13 / 5.15 | 94.2: 95.9 / 96.1 |
+| AMP DEC | under 0.6 (the method's limit) | 0.5: 0.53 / 0.52 | 1.5: 1.48 / 1.48 | 2.4: 2.36 / 2.36 | 5: 4.92 / 4.94 | 94.2: 94.0 / 94.3 |
+| FILTER ATK | 0.35 / 0.34 | 0.5: 0.57 / 0.56 | 1.5: 1.47 / 1.48 | 2.4: 2.39 / 2.37 | 5: 4.96 / 4.96 | 94.2: 94.2 / 94.1 |
+| FILTER DEC | 0.88 / 0.86 | 1.0: 1.23 / 1.21 | 2.0: 2.05 / 2.03 | 2.9: 2.88 / 2.85 | 7.5: 7.30 / 7.30 | 131: 130.3 / 129.4 |
+| FILTER REL | 0.87 / 0.86 | 1.0: 1.23 / 1.21 | 2.0: 2.04 / 2.03 | 2.9: 2.87 / 2.86 | 7.5: 7.37 / 7.30 | 131: 130.2 / 129.5 |
+
+- **Screens:** `improved-amp-times` and `-filter-times` show the 21 screens of the run above, pixel for pixel. `-hld`, `-hld-func`,
+  `-ovr` and `-env-reset` show what rytm-emu shows (HLD 0, 0.005 to 124 steps and AUTO, the FUNC stops 0.125 to 64, OVR 0, 1, 64 and
+  127, the four ENV RESET values); only the kit's own values beside them differ. The rig calls these cases errors, as no reference is stored.
+- **GLOBAL > SAMPLES, FUNC + YES:** held, the voice stays in its hold (HLD lock 127, DEC lock 81) and the sample sounds to its end;
+  let go after 150 ms, it stops 150 ms sooner.
+- **The sampler's preview of a take:** in its hold while YES is held, in its decay after.
+- **A cleared AMP page** (`improved-amp-new-sound`): HLD is AUTO.
+- **`improved-amp-save`:** HLD at 1 step and ENV RESET AMP, saved with the kit and changed, are back after the kit is reloaded.
+- **Not run on the unit for 0.2.0:** the published plain base, a flash, a project save and load, a power cycle, CREATE NEW, the audio
+  load (no code was added to the audio block), pads, a person's ear.
+
+### Test procedure, 0.2.0 (22 December 2026)
+
+Build: revision `bbdec99bbb9d`, package `IA24.syx` SHA-256 `b1ead12f5246dc2e8ed2ffb1529c4c0665d479d3f3503cb88dae83af63bdf448` (alone on the published plain base 8c2aecf9). `npm run test:procedure -- analog-rytm-mkii:improved-amp --no-unit --package IA24.syx`, 32 s. Emulator results are not hardware evidence; only what ran on the unit is.
+
+| # | Step | Layer | Result |
+|---|---|---|---|
+| 1 | Software checks | host | passed (`npm run module:doctor -- improved-amp`) |
+| 2 | Beside every other module | contract | not run: the Rytm has no such gate yet; the curve ran on the unit beside 44 other modules (RHV3) |
+| 3 | Name the build | host | passed: IA24; the release package links to the same bytes |
+| 4 | DSP cost model | contract | not run: Octatrack only |
+| 5 | Emulator rehearsal | emulator | not run from the runner; the rig's cases ran in rytm-emu by hand on PU03, the screenshots on IA24 (above) |
+| 6, 7, 10 | Read the unit, scripted pass, put back | unit | not run from the runner (`--no-unit`); the rig ran the cases on PU04 by hand (step 11) and put the flashed build back |
+| 8 | Soak | unit | not run: no Rytm soak yet |
+| 9 | Cost on the unit | unit | not run: no code was added to the audio block, the tables have the same size |
+| 11 | Agent by hand | unit | PU04 alone from RAM: envelopes, screens, both previews, a cleared page, a kit saved and reloaded (above): passed |
+| 12 | Submitter's own stage | unit | the author's: not run by ear; the measured times stand for it by their decision |
 
 Edge cases for this change:
 
 | Case | Why this change makes it a risk | How run | Result |
 | --- | --- | --- | --- |
-| The first values after 0 | The hardware's own ends are as long as they are | Unit, BD and SD, ten hits a value | Each is its own length; 4 to 23 % over its text |
-| The longest times | The rate words are coarsest there | Unit, BD and SD, 1 s to 8.5 s | Above, Long times |
-| AMP DEC 127 | INF sits beside a curve that ends at 10 s | rytm-emu | Reads INF; the preview's lookup stops at 126 |
-| A sound saved with 0.1.3 | Its bytes read the new curve | Read in the code; not run | The bytes are kept, the times change |
-| Clearing a sound, a page, a new project | Stock's default HLD was 0 | rytm-emu; on a unit the AMP page's clear | HLD is AUTO |
-| ENV RESET AMP's fade, the hold count | They follow the attack's records | Code review: they decode any rate word | Unchanged |
+| The first values after 0 | The hardware's own ends are as long as they are | Unit, alone and in the set, BD and SD, ten hits a value | pass: each is its own length, 4 to 23 % over its text |
+| The longest times | The rate words are coarsest there | Unit, in the set, BD and SD, 1 s to 8.5 s | pass: within 4 %, AMP DEC 5.5 % short at 8.4 s |
+| AMP DEC 127 | INF sits beside a curve that ends at 10 s | Unit, alone: the screen; rytm-emu: the preview's lookup | pass: reads INF; the lookup stops at 126 |
+| A preview let go early | It now has a hold to leave | Unit, alone: YES for 150 ms | pass: it stops |
+| A sound saved with 0.1.3 | Its bytes read the new curve | Read in the code; not run | not run: the bytes are kept, the times change |
+| Settings saved with the kit | HLD's default moved | Unit, alone: a kit saved, changed and reloaded | pass: HLD and ENV RESET are back |
+| A cleared page, a cleared sound, a new project | Stock's default HLD was 0 | Unit, alone: the page; rytm-emu: all three | pass: HLD is AUTO |
+| ENV RESET AMP's fade, the hold count | They follow the attack's records | Code review: they decode any rate word | not run on a unit for 0.2.0: that code is unchanged |
 
 ## 0.1.3: ENV RESET AMP's fade at twice the rate, 4 Dec 2026
 
