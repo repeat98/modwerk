@@ -30,8 +30,10 @@ export function findUnit(access: MidiAccessLike, name: string): { input: MidiIn;
 export function midiLine(input: MidiIn, output: MidiOut): UpgradeLine & { close(): void } {
   const queue: Uint8Array[] = []
   let waiting: ((m: Uint8Array | null) => void) | null = null, partial: number[] | null = null
+  let closed = false
   const deliver = (m: Uint8Array) => { if (waiting) { const w = waiting; waiting = null; w(m) } else queue.push(m) }
-  input.onmidimessage = event => {
+  const receive: NonNullable<MidiIn['onmidimessage']> = event => {
+    if (closed) return
     for (const b of event.data) {
       if (b === 0xf0) partial = [b]
       else if (partial && b === 0xf7) { partial.push(b); deliver(Uint8Array.from(partial)); partial = null }
@@ -39,9 +41,11 @@ export function midiLine(input: MidiIn, output: MidiOut): UpgradeLine & { close(
       else if (b < 0xf8) partial = null   // a status byte ends a SysEx message; real-time bytes may sit inside one
     }
   }
+  input.onmidimessage = receive
   return {
     send(data) { output.send(Array.from(data)) },
     next(ms) {
+      if (closed) return Promise.resolve(null)
       const queued = queue.shift()
       if (queued) return Promise.resolve(queued)
       return new Promise(resolve => {
@@ -50,6 +54,13 @@ export function midiLine(input: MidiIn, output: MidiOut): UpgradeLine & { close(
         waiting = done
       })
     },
-    close() { input.onmidimessage = null },
+    close() {
+      closed = true
+      if (input.onmidimessage === receive) input.onmidimessage = null
+      partial = null
+      queue.length = 0
+      waiting?.(null)
+      waiting = null
+    },
   }
 }
