@@ -160,6 +160,7 @@
         .set    LOG_QUIET,  300             | UI ticks (5 s) stopped with no key or knob before a write
         .set    BAD_QUIET, LOG_QUIET/5   | UI ticks, 1 s: KITS FILE ERROR after a reload
         .set    MESSAGE_UP, 0x460d1e70      | long: a message box is open
+        .set    UI_LAYERS,  0x460d165c      | long: the first open screen layer; each starts with the next one's address
         .set    JOB_RUNNING, 0x80000088     | long: 1 while a project job runs
         .set    SAVE_PENDING, 0x100f847c    | long: a save is pending
         .set    PROJ_OPEN,  0x400255ec      | () -> nonzero with a project on the card
@@ -390,8 +391,6 @@ kits_st_preload_post:
         bsr.w   read_kits
         tstl    %d0
         bne.s   6f
-        bsr.w   undo_none               | the undos and the pattern copy name the Kits
-        bsr.w   clips_none              | as they were before the reload
         clrl    KDIRTY
         bsr.w   log_clear
         bsr.w   card_same
@@ -420,22 +419,10 @@ kits_st_preload_post:
 6:      clrl    READY                   | the card failed after the look: the library is
         bsr.w   lib_empty               | not known, so it is never written, and the
         bsr.w   log_clear               | project plays its Parts (KITS FILE ERROR)
-        bsr.w   undo_none
-        bsr.w   clips_none
         moveq   #1,%d0
         movel   %d0,NOWRITE
         movel   %d0,SHOWBAD
 1:      rts
-
-| clips_none: no list undo, no pattern copy or undo with a Kit. Clobbers d0.
-clips_none:
-        clrl    ACLIP_SET
-        clrl    AUNDO_SET
-        clrl    KUNDO_OP
-        clrl    PUNDO_OP
-        moveq   #-1,%d0
-        movel   %d0,LASTPASTE
-        rts
 
 | partsaved (d0 = the part, the current bank): the stock Part Save's tail.
 | The saved Part goes into the slot's Kit (a Part Clear ends here too: the
@@ -1132,9 +1119,9 @@ kits_tick:
         beq.s   4f                      | earlier the progress window hides it
         tstl    MESSAGE_UP
         bne.s   4f
-        jsr     PROJ_OPEN               | 0 while LOADING PROJECT is up
-        tstl    %d0
-        beq.s   4f
+        moveal  UI_LAYERS,%a0           | only the home screen: no LOADING PROJECT window
+        tstl    %a0@
+        bne.s   4f
         addql   #1,SHOWBAD
         movel   SHOWBAD,%d0
         cmpil   #BAD_QUIET,%d0
@@ -3852,9 +3839,13 @@ post_load:
         beq.s   5f
         moveq   #1,%d0
         movel   %d0,KDIRTY
-5:      bsr.w   clips_none              | d0 = -1 after it
+5:      clrl    ACLIP_SET
+        clrl    AUNDO_SET
+        moveq   #-1,%d0
+        movel   %d0,LASTPASTE
         movel   %d0,KCLIP
         clrl    KCLIP_SET
+        clrl    KUNDO_OP
         movel   #MAGIC,%d0
         movel   %d0,KMAGIC
         lea     LRU,%a0

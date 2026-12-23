@@ -696,8 +696,8 @@
       "fills": 0,
       "name": "Kits",
       "module": "9ea848b6",
-      "bytes": 19406,
-      "sha256": "c6c326d39363dfb72d019fadd47a7b7f1c05c4310c2fdc5ddd6584412e369ce0",
+      "bytes": 19414,
+      "sha256": "f458c2190667e2616910ec45e5e0df7cbb056d062437709b9f8a9b7bc93bdd55",
       "path": "octatrack-modules/kits/0.1.3-experimental.mwrm"
     },
     {
