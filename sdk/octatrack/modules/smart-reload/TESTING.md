@@ -39,6 +39,11 @@ scenes 3 and 5, the cursor on row 000 with scenes 1 and 1; scenes read from RAM 
 | Arr Rows, Songbook | The Part menu's RELOAD | 1 and 1, the row's | yes |
 | Arr Rows, Songbook | Pattern mode, scenes 7 and 8 chosen, FUNC + CUE | 3 and 5, the Part's | not checked |
 
+While the arranger played row 001 beside Arr Rows, Songbook and Kits (emulator with sound; the Kit saved with scenes 3 and
+5, scenes 5 and 5 chosen by hand): FUNC + CUE showed KIT RELOADED, the scenes became 1 and 1, the row's, and playing went on.
+That the row's scenes are also heard is not shown: scene 5, with VOL and XVOL at their lowest on all eight tracks, was not
+silent in the emulator, and the cause is not found.
+
 Temp Save (with an earlier build of the same day): on the arranger's screen FUNC + YES made no copy and FUNC + NO was
 stock's DISARM ALL, so its undo was not run in arranger mode.
 
