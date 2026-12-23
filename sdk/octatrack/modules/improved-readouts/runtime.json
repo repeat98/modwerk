@@ -2,7 +2,7 @@
   "schema": 1,
   "subscribe": [
     {"event": "ev_in_use", "fn": "ir_in_use", "order": 50},
-    {"event": "ev_banks_loaded", "fn": "ir_loaded", "order": 50}
+    {"event": "ev_bank_loaded", "fn": "ir_loaded", "order": 50}
   ],
   "contribute": [
     {"to": "ot_settings", "data": "ir_setting", "order": 50}

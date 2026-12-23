@@ -300,10 +300,13 @@ with tempfile.TemporaryDirectory() as tmp:
 
     # Resting: a project of 16 banks at stock's defaults, then one thing in it at a time.
     BANK0, BANK_LEN, PART, PING, REC = 0x400e21e0, 0x9b340, 6322, 0x800000e0, 0x80000110
-    project = bytearray(b'\xff' * BANK_LEN)
+    project = bytearray(BANK_LEN)
+    for n in range(128):  # as a new project reads in the emulator: 255 in the steps' locks, other bytes beside them
+        at = (n >> 3) * 0x8ed8 + (n & 7) * 0x91a
+        project[at + 0x3e:at + 0x55], project[at + 0x59:at + 0x859] = b'\xaa' * 8 + bytes(8) + b'\x10\x02\0\xff\0\0\0', b'\xff' * 2048
     for p in range(8):
         at = (0x9504a if p > 3 else 0x8ed80) + (p & 3) * PART
-        project[at:at + 0x662] = bytes(0x662)
+        project[at + 0x662:at + 0x1662] = b'\xff' * 4096
         for t in range(8):
             project[at + t], project[at + 8 + t] = 4, 8
             project[at + 0x120 + 24 * t:at + 0x126 + 24 * t] = bytes((0, 127, 127, 108, 64, 0))
@@ -314,31 +317,34 @@ with tempfile.TemporaryDirectory() as tmp:
     ctypes.c_void_p.in_dll(lib, 'banks').value = ctypes.addressof(flat)
     rest = ctypes.c_uint.in_dll(lib, 'ir_rest')
 
-    def ticks(want, most=4000):
+    def ticks(want, most=6000):
         """UI ticks until ir_in_use answers so, or None."""
-        return next((n for n in range(1, most) if bool(lib.ir_in_use()) == want), None)
+        return next((n for n in range(1, most + 1) if bool(lib.ir_in_use()) == want), None)
 
     def record(track, at, value, size=2):
         w(REC + 512 + 64 * track + at, size, value)
 
-    w(PING, 4, 1), w(BANK_PTR, 4, BANK0 + 6 * BANK_LEN), w(CUR_PART, 1, 1), w(0x100b14d0, 1, 9)
+    w(PING, 4, 1), w(BANK_PTR, 4, BANK0 + 6 * BANK_LEN), w(CUR_PART, 1, 1), w(CUR_TRACK, 1, 7), w(0x100b14d0, 1, 9)
     for t in range(8):
         for at, val in ((0, 0), (4, 0x7f00), (18, 0x4000), (30, 0x1234), (54, 4), (56, 8)):
             record(t, at, val)
     lib.ir_loaded()
     first = ticks(False)
-    check('a project without these envelopes rests after one look, 640 ticks, and stays', first == 640 and ticks(True) is None, str(first))
+    check('a project without these envelopes rests after one look, 641 ticks, and stays', first == 641 and ticks(True) is None, str(first))
 
     here, saved = 6 * BANK_LEN + 0x8ed80 + PART, 0x9504a - 0x8ed80
-    step = lambda bank, pat, trk, n, k: bank * BANK_LEN + pat * 0x8ed8 + trk * 0x91a + 0x78 + 32 * n + k
+    step = lambda bank, pat, trk, n, k: bank * BANK_LEN + pat * 0x8ed8 + trk * 0x91a + 0x59 + 32 * n + k
     far = 15 * BANK_LEN + 0x8ed80 + 3 * PART
-    spots = {'ATK': (here + 0x120, 1, 2), 'REL': (here + 0x122 + 24 * 7, 126, 2), 'REL 1': (here + 0x122, 1, 2),
-             'FX1 DPTH': (here + 0x129 + 24 * 3, 63, 2), 'LFO on ATK': (here + 0x2f2, 12, 2), 'LFO on REL': (here + 0x2f3 + 30 * 7, 14, 2),
-             'LFO on DPTH': (here + 0x2f4, 21, 2), 'a lock in this pattern': (step(6, 9, 7, 63, 12), 0x20, 9),
-             'a REL lock': (step(6, 9, 0, 0, 14), 5, 9), 'a DPTH lock': (step(6, 9, 0, 0, 27), 90, 9),
-             'a scene': (here + 0x662 + 15 * 256 + 7 * 32 + 14, 40, 2600), 'another bank': (far + 0x120 + 24 * 7, 9, 2600),
-             'its last scene': (far + 0x662 + 4096 - 32 + 12, 9, 2600), 'a saved Part': (far + saved + 0x122, 9, 2600),
-             'its scene': (far + saved + 0x662 + 21, 9, 2600), 'the last lock': (step(15, 15, 7, 63, 21), 9, 2600)}
+    now, later = 4, 5200  # ticks: an edit at the panel, and anything else
+    spots = {'ATK': (here + 0x120, 1, now), 'REL': (here + 0x122 + 24 * 7, 126, now), 'REL 1': (here + 0x122, 1, now),
+             'FX1 DPTH': (here + 0x129 + 24 * 3, 63, now), 'LFO on ATK': (here + 0x2f2, 12, now),
+             'LFO on REL': (here + 0x2f3 + 30 * 7, 14, now), 'LFO on DPTH': (here + 0x2f4, 21, now),
+             "the track's lock": (step(6, 9, 7, 63, 12), 0x20, now), 'its first': (step(6, 9, 7, 0, 14), 5, now),
+             "the track's scenes": (here + 0x662 + 7 * 32 + 14, 40, now), 'the last scene': (here + 0x662 + 4096 - 32 + 27, 40, now),
+             "a neighbour's lock": (step(6, 9, 0, 0, 27), 90, later), 
+             'another bank': (far + 0x120 + 24 * 7, 9, later), 'its last scene': (far + 0x662 + 4096 - 32 + 12, 9, later),
+             'a saved Part': (far + saved + 0x122, 9, later), 'its scene': (far + saved + 0x662 + 21, 9, later),
+             'the first lock': (step(0, 0, 0, 0, 12), 9, later), 'the last lock': (step(15, 15, 7, 63, 21), 9, later)}
     bad = []
     for name, (at, val, most) in spots.items():
         was, flat[at], rest.value = flat[at], val, 20
@@ -346,15 +352,15 @@ with tempfile.TemporaryDirectory() as tmp:
         if woke is None or woke > most or rest.value or ticks(False) is not None:
             bad.append((name, 'awake', woke))
         lib.ir_loaded()
-        if ticks(False) is not None:
+        if not lib.ir_in_use() or ticks(False) is not None:
             bad.append((name, 'a look from the start'))
         flat[at] = was
         if ticks(False) is None or ticks(True) is not None:
             bad.append((name, 'rests again'))
-    check('any one of them wakes it, at once in the current Part and pattern, and keeps it awake', not bad, str(bad[:5]))
+    check('any one of them wakes it, within four ticks where a player edits, and keeps it awake', not bad, str(bad[:5]))
 
     bad = []
-    for name, at, val, back in (('ATK', 0, 0x100, 0), ('REL', 4, 0x7e00, 0x7f00), ('DPTH', 18, 0x4100, 0x4000)):
+    for name, at, val, back in (('ATK', 0, 0x100, 0), ('REL', 4, 0x7e00, 0x7f00), ('DPTH', 18, 0x4001, 0x4000)):
         record(5, at, val)
         w(0x8000184a, 1, 0x20)
         stopped = ticks(True)

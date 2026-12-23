@@ -45,7 +45,7 @@
 #define BANK_LEN 0x9b340u
 #define PATTERN_LEN 0x8ed8u    /* bank + pattern * this + track * TRACK_LEN + LOCKS + step * 32: a step's locks */
 #define TRACK_LEN 0x91au
-#define LOCKS 0x78u
+#define LOCKS 0x59u
 #define SCENES 0x662u          /* Part + this + scene * 256 + track * 32: a scene's locks */
 #define STOPPED 0x8000184au    /* a bit for each track stock holds stopped */
 #define PING 0x800000e0u       /* which of the two sets of track records is the newest */
@@ -261,11 +261,12 @@ int32_t ir_env_tempo(uint32_t t24)
  * base asks ir_in_use at every tick of the UI task, about 64 a second, and while it answers 0 the frame interrupt runs
  * stock's own call at 0x4000d0e4 (runtime.json "rests").
  *
- * FINE rests once a whole look through the project has found nothing: no ATK, no finite REL and no FILTER DPTH on a
- * knob, a scene or a trig, and no LFO aimed at one, in any bank and in no saved Part. So a pattern, Part or bank change
- * or a Part reload brings nothing new, and a lock is converted from its first frame. Awake it asks again once a second,
- * where it last found one. Resting it looks at every tick at what can change now: the current Part, the records (a MIDI
- * CC) and a track of the current pattern, and goes on through the rest of the project. */
+ * FINE rests once a look through the whole project, 10 s, has found nothing: no ATK, no finite REL and no FILTER DPTH on
+ * a knob, a scene or a trig, and no LFO aimed at one, in any bank and in no saved Part. So a pattern, Part or bank
+ * change or a Part reload brings nothing new. Awake it asks again once a second, where it last found one. Resting it
+ * looks at the records (a MIDI CC) at every tick, and within four at what a player edits: the current Part's knobs, and
+ * the current track's locks in its scenes and in the current pattern. An edit elsewhere (a paste, live recording) shows
+ * in the records when it first plays, so that note starts with stock's times; the look that goes on finds it too. */
 #ifdef IR_HOST
 uint32_t ir_rest;
 #else
@@ -277,7 +278,8 @@ extern uint32_t ir_rest;       /* envelope.s: frames until it looks at the recor
 #define UNITS (PART_UNITS + 2048u) /* and a track of a pattern: 16 banks, 16 patterns, 8 tracks */
 
 static uint32_t looked, clean; /* the next unit, and how many in a row had nothing */
-static uint8_t resting, pause;
+static uint8_t resting, pause, turn;
+static volatile uint8_t loaded;
 
 static int needs(unsigned atk, unsigned rel, unsigned dpth1, unsigned dpth2)
 {
@@ -335,28 +337,42 @@ static int records_need(void)
     for (t = 0; t < 8; ++t, r += 64) {
         if (stopped >> t & 1u) continue;
         rel = R8(r + 4) << 8 | R8(r + 5);
-        if (R8(r) || R8(r + 1) > 127 || (rel > 127 && rel <= 0x7ee6u) || (R8(r + 55) == 4 && R8(r + 18) != 64)
-            || (R8(r + 57) == 4 && R8(r + 30) != 64)) return 1;
+        if (R8(r) || R8(r + 1) > 127 || (rel > 127 && rel <= 0x7ee6u)
+            || (R8(r + 55) == 4 && (R8(r + 18) != 64 || R8(r + 19)))
+            || (R8(r + 57) == 4 && (R8(r + 30) != 64 || R8(r + 31)))) return 1;
     }
     return 0;
 }
 
-/* Looks again from the start: another project (ev_banks_loaded), or STOCK. */
-unsigned ir_loaded(void)
+/* What is edited at the panel, a part of it a turn. */
+static int edits_need(uint32_t bank, unsigned what)
 {
-    clean = 0, resting = 0, pause = 0;
+    uint32_t part = bank + PARTS + (R8(CUR_PART) & 3u) * PART_LEN, at, end;
+    unsigned track = R8(CUR_TRACK) & 7u;
+    if (what == 1) return track_needs(bank, R8(CUR_PATTERN) & 15u, track);
+    if (part_needs(part)) return 1;
+    at = part + SCENES + 32u * track;
+    for (end = at + 4096u; at < end; at += 256) if (locks_need(at)) return 1;
     return 0;
 }
+
+/* ev_bank_loaded: banks came from the card (a project, a reload), in another task: ir_in_use starts over. */
+unsigned ir_loaded(void) { loaded = 1; return 0; }
 
 unsigned ir_in_use(void)
 {
     uint32_t bank = R32(BANK_PTR);
-    unsigned n = resting ? 1 : 4, found = bank - BANK0 >= 16u * BANK_LEN; /* no project yet */
-    if (ir_stock) return ir_loaded();
+    unsigned n = 4, found = bank - BANK0 >= 16u * BANK_LEN; /* no project yet */
+    if (loaded || ir_stock) {
+        loaded = 0, clean = 0, resting = 0, pause = 0;
+        return !ir_stock;
+    }
     if (pause) return --pause, 1;
-    if (resting && !found)
-        found = part_needs(bank + PARTS + (R8(CUR_PART) & 3u) * PART_LEN) || records_need()
-                || track_needs(bank, R8(CUR_PATTERN) & 15u, looked & 7u);
+    if (resting && !found) {
+        turn = (turn + 1) & 3u;
+        found = records_need() || (turn < 2 && edits_need(bank, turn));
+        n = turn >> 1;
+    }
     while (!found && n--) {
         found = unit_needs(looked);
         if (found) break;
