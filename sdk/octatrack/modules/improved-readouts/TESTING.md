@@ -138,7 +138,8 @@ freeze or skipped track; rolled back to the 26. Its screens were not read there:
 
 **Kept, and a power cycle**: `b74566ec` was kept on the card of the released base 0.8.6 (e05aee5b) beside the 26 modules after a
 clean 20 s trial. After a power cycle all 27 modules were there, and the author saw ATK read a time. `52e2ac64` then
-replaced it the same way, and 27 modules were there after another power cycle. The listed package took its place last.
+replaced it the same way, and 27 modules were there after another power cycle. The listed package took its place last:
+after one more power cycle the author saw one box size on every knob, and all 27 modules were there.
 
 **By a person**: the author tried the first package (the texts, with stock's envelope times) by hand on 22 December beside the
 26 modules: "It looks good". With `b74566ec` and `52e2ac64` kept they asked for one box size on every knob, which the listed
