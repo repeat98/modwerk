@@ -39,7 +39,7 @@ describe('one Elekloader builder for machine extensions', () => {
     { betaUi: true, core: 'modwerk-base-digitakt-0e922f15.elemod', pages: 'machine-pages-2.0-os1.54.elemod' },
   ])('prepares the pinned Digitakt core and dependency with beta UI $betaUi', async ({ betaUi, core, pages }) => {
     const fake = catalogClient('digitakt-mk1', '1.54', 'core-4.4-os1.54.elemod', 'modwerk-base-digitakt-0e922f15.elemod')
-    const digistring = 'digistring-0.9.0-os1.54.elemod'
+    const digistring = BUILDER_CATALOG.mods.find(mod => mod.device === 'digitakt-mk1' && mod.os === '1.54' && mod.id === 'digistring')!.file
     await expect(prepareBuild(fake as unknown as Builder, { machine: 'digitakt', release: '1.54', stock, moduleIds: ['digistring'], betaUi }))
       .resolves.toMatchObject({ ok: true })
     expect(fake.addCatalogMod.mock.calls.flat()).toEqual([pages, digistring])
