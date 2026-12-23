@@ -34,8 +34,8 @@ its one Begin call and its one End call (machine_lease_policy.py reads them from
 
 ## Where the engine runs (DSP)
 
-`dsp_track_source` (site 5, `dsp-sites.json`), a chain member after Analog BD. Feature 16 on the development base (the
-agreed bit is 32, after BlackPyramids' 16 lands), on both cores, as a chain member must be. On core 1 it replays the
+`dsp_track_source` (site 5, `dsp-sites.json`), a chain member after Analog BD. Feature 16 (the owner's choice on #2604,
+23 December 2026: the first to land keeps 16), on both cores, as a chain member must be. On core 1 it replays the
 displaced instruction and returns: T8's master flag is never set there. Its engine, initial words and price travel in
 its package (ABI 10, hook_engines.py).
 
@@ -77,4 +77,6 @@ TRACK is on, charged on T8's source; 9 a sample on core 1 while enabled.
 - The leased build on a unit: the lease granted, a refused lease (a frame without the write), MASTER TRACK off and on,
   an Undo and an accepted removal, as on 18 December with the unleased build.
 - `device:price` again with the lease (the ColdFire side's cost per frame).
-- The release feature bit: 32 once BlackPyramids' 16 is in `base/octatrack-next`.
+- Listen for the DMA-block trap: X `$3700` is in the `$2000` block core 0's host DMA uses, and T8 is on core 0
+  (docs/OCTATRACK_HARDWARE_TRAPS.md, "Dense DSP work in a memory block a DMA uses"): one side of a track playing, or a
+  muted track leaking into MAIN. The engine does little per block, so it is not expected.
