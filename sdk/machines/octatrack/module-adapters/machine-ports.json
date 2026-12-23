@@ -234,7 +234,7 @@
     "sdk/octabam/modules/synth/upstream/quantizer/scale.s": "82242c407847ac61a6f60fe15bdc5b0b4fc852bac82c39745b5c838ec9389c64",
     "sdk/octabam/modules/synth/upstream/synth/manifest.py": "786154c440d71f372abb49f527d345d5d6d74e96959a4af2f3ce248683753314",
     "sdk/octabam/modules/synth/upstream/synth/page.s": "25e2a0624fcc30ee3a8db5966954113119fb5942855042f765e664a2f8544a70",
-    "sdk/octabam/modules/synth/upstream/synth/poly.s": "784f3d7e706e4c18ddd4ff505d0a4a06a9b113a916747d61335ecdde44c7d064"
+    "sdk/octabam/modules/synth/upstream/synth/poly.s": "209a27a139f35c7decf3a19db73bbe5b126e0b0f79d101cbbcaf7b85e514806f"
    },
    "subscribe": [
     {

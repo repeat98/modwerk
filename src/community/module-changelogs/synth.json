@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.1.8-experimental",
+    "date": "2026-12-23",
+    "changes": [
+      "On a newly assigned track that still uses the Modwerk renderer, FM Synth uses less CPU while waiting for the first note."
+    ]
+  },
+  {
     "version": "0.1.7-experimental",
     "date": "2026-12-19",
     "changes": [

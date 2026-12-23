@@ -1,4 +1,21 @@
-# FM Synth 0.1.7 experimental
+# FM Synth 0.1.8 experimental
+
+## CPU-only development comparison, 23 December 2026
+
+Private CPU package `b3fa8e5e8c40a799` compared with released 0.1.7 `843bae95d77c04f1`. The control rebuilt byte for byte with the two resting references. Both use the ColdFire renderer. The candidate asks the following frame to recheck the track after a fallback render. The live Part and FM signature still decide whether the silent supplier can take over. Neither version received a controller write lease.
+
+MKII on OS 1.40C, RAM development base `4e6cb44041883be9`, original 0.8.10 admission policy at 90 %. A short stock C01 playback preceded C02 with T1–4 and T6 on FLEX, FILTER on FX1 and FX2 empty. Values are whole CPU frame interrupt times in microseconds. The before and after columns use medians of three no-note window means. Playing uses seven manual-note window means. One boot, muted audio, T5 only.
+
+| Renderer initially on T5 | Version | Unassigned | Assigned before first note | Playing | After notes | Peak CPU |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Stock after a stock note | Released | 120.53 | 136.17 | 168.68 | 136.54 | 73.5 % |
+| Stock after a stock note | Candidate | 121.02 | 135.47 | 169.17 | 135.76 | 74.6 % |
+| Modwerk after FM, direct assignment | Released | 121.41 | 148.93 | 168.91 | 136.07 | 74.5 % |
+| Modwerk after FM, direct assignment | Candidate | 121.03 | 135.68 | 169.19 | 135.67 | 75.3 % |
+
+With both slots initially pointing at Modwerk's renderer, the candidate switched only the current slot to the silent supplier. That saved 13.25 µs before the first note. After a stock note both versions retained the stock renderer until the FM note. The large saving depends on the initial route. A separate direct assignment after Grain also started on the stock renderer and measured 135.32 µs idle and 169.27 µs active for the candidate.
+
+The change provided no measured benefit during playback. These single-track windows had no recorded skips, late waits, stalls or new crashes. Hardware listening, simultaneous FM tracks, dense starts, MKI behavior and persistence remain unverified. The first RAM boot and the return boot needed physical power cycles to recover USB. Both reached the requested base according to the device log. No release sign-off.
 
 ## Render and AMP revision, 19 December 2026
 

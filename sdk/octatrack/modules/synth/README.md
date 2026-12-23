@@ -1,4 +1,6 @@
-# FM Synth — 0.1.7 experimental
+# FM Synth — 0.1.8 experimental
+
+The 0.1.8 CPU candidate lets a newly assigned FM track use the silent renderer before its first note when the Modwerk renderer is still active. The MKII test showed a saving in that state. Active synthesis still takes the same CPU time within the variation of these short runs. See [the measurements](TESTING.md#cpu-only-development-comparison-23-december-2026).
 
 FM Synth 0.1.7 softens bass attacks, ends held notes on STOP and skips the oscillator loop when the last voice fades. This includes chords. It needs base 0.8.6 or later. On an MKII with HOLD and REL at INF, one STOP brought the FM render meter back to zero in mono and with a four-voice chord. See [TESTING.md](TESTING.md) for the comparison and remaining checks.
 

@@ -1328,6 +1328,7 @@ volatile uint32_t mw_late_over;
 #define LATE_LONG 59400u /* 450 µs */
 volatile uint32_t mw_late_after_long, mw_late_low;
 static uint32_t entry_at, entry_late, wait_run;
+static uint8_t entry_seen;
 /* How late this frame's stamp (mw_frame_t0) is against the grid: its entry's lateness and the wait on top. The
  * ceiling takes it off, so a frame that entered late cannot carry the next entry into the wait. */
 static uint32_t entered_late;
@@ -1340,7 +1341,10 @@ void mw_frame_enter(void)
 {
     uint32_t now = DTCN3, gap = now - entry_at, l = 0;
     entry_at = now;
-    if (gap < IDLE) {
+    /* The timer already runs before the first audio interrupt. Only a gap between two
+     * entries measures lateness. A stamp of zero is valid, including at a timer wrap. */
+    if (!entry_seen) entry_seen = 1;
+    else if (gap < IDLE) {
         l = entry_late + gap;
         do l = l > GRID ? l - GRID : 0; while (l >= GRID - NEAR);
     }

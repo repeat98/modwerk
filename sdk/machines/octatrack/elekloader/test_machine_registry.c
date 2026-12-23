@@ -1045,6 +1045,7 @@ static void check_resting_machines(void)
 static uint32_t entered;
 static void late_fresh(uint32_t at)
 {
+    entry_seen = 0;
     entry_at = entry_late = wait_run = 0, entered = at, host_tick = TICK;
     mw_late_max = mw_late_hits = mw_late_waits = mw_late_wait_max = 0, mw_late_wait_on = 1;
 }
@@ -1075,6 +1076,26 @@ static unsigned deadline_rest;
 static unsigned take_deadline(uint32_t deadline, unsigned rest) { deadline_seen = deadline, deadline_rest = rest, ++deadline_calls; return 0; }
 static void check_late_entry(void)
 {
+    /* MKII RAM boot. Frame 1 saw timer 86522 without a predecessor. Counting it from zero
+     * reported 159 late entries, even though the next gaps were normal, until the timer reset. */
+    late_fresh(0);
+    uint32_t boot_over = mw_late_over;
+    CHECK(!entry(86522u) && !entry_late);
+    CHECK(!entry(47897u) && !entry(47842u) && !entry(47874u));
+    for (unsigned i = 4; i < 159u; ++i) CHECK(!entry(FRAME));
+    CHECK(!mw_late_hits && !mw_late_waits && mw_late_over == boot_over);
+    CHECK(!entry(3964u - entered) && !entry_late); /* the timer restarted */
+    /* A first stamp in the wait window is an origin too. A real second interval still counts,
+     * even when a previous stamp or the diagnostic frame counter happens to be zero. */
+    late_fresh(0);
+    CHECK(!entry(GRID + 149u * US) && !entry_late && !mw_late_waits);
+    CHECK(entry(FRAME + 149u * US) && mw_late_waits == 1u);
+    late_fresh(0);
+    CHECK(!entry(0));
+    mw_late_count = 0;
+    CHECK(entry(FRAME + 149u * US) && mw_late_waits == 1u);
+    late_fresh(0);
+    CHECK(!entry(1u) && !entry(FRAME + 250u * US) && mw_late_over == boot_over + 1u);
     /* On the grid nothing waits and nothing counts as late; the first entry after the start is on time. */
     late_fresh(5000000u);
     for (unsigned i = 0; i < 6u; ++i) CHECK(!entry(FRAME));

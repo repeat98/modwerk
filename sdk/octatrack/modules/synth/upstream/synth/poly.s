@@ -422,6 +422,9 @@ sy_render:
         btst    #4,(%a1)                 | a voice starts: sy_no frees what the track held
         bne     sy_full
 sy_fast:
+        | The base can send a newly assigned FM track here before its first START. Ask the next
+        | frame to check its live type and signature. A stock or legacy call proves no ownership.
+        bset    %d0,FR_PROBE(%a0)
         bset    %d0,FR_STALE(%a0)        | S_CUR no longer follows this track's pitch (sy_sample snaps it)
         jmp     STOCK_RENDER
 | Modwerk 0.1.5: an FM track with no voice of ours (S_ON 0, FR_ON its mirror: no trig yet, or killed), GLIDE off,
@@ -5688,7 +5691,7 @@ fm_is_native:
 | po_is_synth, po_legbyte).
         .set    FR_PART, 0               | the current Part (bank + Part index * 6322, as 0.1.3 read it)
         .set    FR_ROUTE, 4              | bit t: the slot copy gives track t's render to sy_render this frame
-        .set    FR_NAT, 5                | bit t: track t is an FM/1-signed FLEX track that has started (fm_frame)
+        .set    FR_NAT, 5                | bit t: track t is an FM/1-signed FLEX track verified by fm_frame
         .set    FR_GLIDE, 6              | the GLIDE byte
         .set    FR_STALE, 7              | bit t: stock rendered track t alone since S_CUR was last set
         .set    FR_ON, 8                 | bit t: S_ON of track t is nonzero (written where S_ON is: sy_set, po_kill)
@@ -5696,11 +5699,13 @@ fm_is_native:
         .set    FR_IDLE, 10              | nonzero: fm_in_use answered 0 (FM Synth may rest)
         .set    FR_REBASE, 11            | nonzero: fm_in_use woke it, po_l3b_three drops the clock's next step
         .set    FR_TRANSPORT, 12         | long: last stock transport state, in the unused end of fm_fr
+        .set    FR_PROBE, 16             | bit t: check this fallback track once on the next frame
         .global fm_fr                    | registration.c fm_in_use writes FR_IDLE and FR_REBASE
         .balign 16
 fm_fr:
         .long   0
         .byte   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+        .byte   0
 
 | fm_frame: the frame's masks. Track t goes to the engine this frame (FR_ROUTE) when it is an FM track (FR_NAT), or a
 | sample track while GLIDE is on (its pitch may slide: sy_sample), while a voice of ours still plays on it
@@ -5712,8 +5717,8 @@ fm_fr:
 | (no slide) and plays a legacy marker as its sample.
 | Only the tracks that may need the engine are read: those an FM voice or a voice of ours was on last frame (FR_NAT,
 | FR_ON), those a voice starts on (the packer's event bytes, bit 4, which only the frame builder's track loop sets,
-| before this pass: 0x4000c642), and every track while GLIDE is on. A track that becomes an FM track is read at its
-| first START; until then it sounds nothing, as before (the base renders it, its stock voice stopped). With none of
+| before this pass: 0x4000c642), those sent to sy_fast last frame, and every track while GLIDE is on.
+| A verified FM track can use the silent supplier even before its first START. With none of
 | these, nothing of the Part is read: GLIDE and the event bytes are the frame's only reads (owner's MKII, 14 November
 | 2026: reading the eight tracks' bytes every frame cost 2.5 points of the frame interrupt).
 | The tracks stock renders alone this frame are marked stale (sy_sample snaps S_CUR to the pitch then, as 0.1.3's
@@ -5749,6 +5754,8 @@ fm_frame:
         bne.s   .ff_has_starts
         tst.b   %d1
         bne.s   .ff_active_no_start
+        tst.b   FR_PROBE(%a0)
+        bne.s   .ff_active_no_start
         tst.b   FR_NAT(%a0)
         bne.s   .ff_active_no_start
         tst.b   FR_ON(%a0)
@@ -5781,6 +5788,9 @@ fm_frame:
 .ff_started:
         mvz.b   FR_NAT(%a0),%d0          | the tracks read: FM last frame, a voice of ours on, a start, GLIDE: all
         or.l    %d3,%d0
+        mvz.b   FR_PROBE(%a0),%d1
+        or.l    %d1,%d0
+        clr.b   FR_PROBE(%a0)
         mvz.b   FR_ON(%a0),%d1
         or.l    %d1,%d0
         tst.b   FR_GLIDE(%a0)

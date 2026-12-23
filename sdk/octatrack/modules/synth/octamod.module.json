@@ -3,7 +3,7 @@
   "id": "synth",
   "key": "SYNTH MACHINE",
   "name": "FM Synth",
-  "version": "0.1.7-experimental",
+  "version": "0.1.8-experimental",
   "category": "machines",
   "source": {
     "repository": "https://github.com/sambanks/octabam",
@@ -259,7 +259,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Build 843bae95 ran on the owner's Octatrack MKII in timed RAM trials on base 0.8.8 twin 0710d272. HOLD and REL at INF returned to idle after one STOP in mono and four voices. TESTING.md records the MAIN attack comparison, stale live SRC controls on first pick, USB stream muting and unqualified cases. No developer sign-off.",
+    "summary": "Private CPU build b3fa8e5e ran in timed RAM trials on an Octatrack MKII with OS 1.40C. The silent route saved CPU before the first note on tracks using the Modwerk renderer. Active playback showed no speedup. See TESTING.md for the two USB reconnect failures and untested cases. No developer sign-off.",
     "hardwareStatus": "untested",
     "evidenceRevision": "73490ef77f36bf523bc28f2b385d62e331ec7c5c",
     "gates": [
