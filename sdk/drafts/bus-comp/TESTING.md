@@ -47,8 +47,10 @@ The first twin boot did not come back on USB (the unit played on, the computer d
 
 - *Beside eight modules* (Songbook, Arr Rows, Smart Reload, Mute Modes, Play Modes, Kits, Defrost, Push Pull), no sound: all nine install. BUS COMP picked on T8 FX1 and T1 FX2 at once; on T8 all nine knobs took their values (ATK 100 ms, the seventh position). Part SAVE, three knobs turned, RELOAD: every value back on both tracks. SYNC TO CARD and a power cycle: the modules and every value back; without SYNC TO CARD the project comes back as the card had it.
 - *Sound,* alone on T1 FX1, a kick, 2 s compared with no effect: MIX 0 is the same to the sample; THRS 0 differs by at most one 16-bit step (−90 dBFS); THRS −35 at RAT 4: RMS −7.6 dB, the first peak passes (ATK 10 ms); SAT 127: RMS −0.01 dB, below 150 Hz 0.00 dB; LCMP ON at SCHP 150: RMS −1.1 dB, peak +0.7 dB. Left and right equal in every take.
-- The gain-reduction bar has its lane (solid outline, reading 0.0) in a capture between two kicks; a moving bar was not captured.
-- Not tested here: an unequal left and right on the instrument, scenes, LFOs, removal of this package.
+- The gain-reduction bar during a kick (THRS −35, RAT 4), six captures in a row: 11, 10, 8.6, 4.4, 3.1, 2.4 dB, falling from the top and drawn cleanly; 0.0 between kicks. The kick's peak of −20.5 dBFS gives 10.9 dB at most.
+- Removing the package while the effect is on a track is refused (`RUNTIME_IN_USE`), as it should be.
+- LFO SETUP offers BUSC THRS as a destination; a scene lock on THRS is taken and leaves the knob's own value. Their sound: not tested yet.
+- Not tested here: an unequal left and right on the instrument, the sound of scenes and LFOs, removal of this package once the slot is on NONE.
 
 ## Stock flows
 
