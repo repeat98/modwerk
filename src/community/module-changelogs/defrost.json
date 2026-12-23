@@ -5,7 +5,7 @@
     "changes": [
       "A Part change now fades a frozen echo out over a few repeats, as STOP does, instead of cutting it after one.",
       "It works on a track without a trig, or muted in the arrangement, as long as the new Part keeps DELAY on it.",
-      "The track's own FB comes back at its first trig, or after 4 to 20 s without one."
+      "The track's first trig brings the new Part's own FB; without one the old FB comes back once the tail is gone (4 to 60 s)."
     ]
   },
   {

@@ -4,11 +4,11 @@ On STOP, every track whose FX2 is the stock DELAY and can loop forever (LOCK on,
 or FB at 127) drops its FB to 60 (over 0.3 s), so the repeats die away like a normal echo
 tail; its own FB comes back at PLAY or 20 s later. On a Part change (another
 Part, or a pattern of another bank) that keeps DELAY on the track it fades the
-same way, and the own FB comes back at the track's first trig or 4 to 20 s later, by TIME; another effect
+same way until the track's first trig loads the new Part, or for 4 to 60 s, by TIME and tempo; another effect
 there is left alone. SEND and LOCK are left alone; STOP, STOP, STOP stays stock's.
 
 No stock code is patched: the module reads the base's UI tick (runtime.json:
-module_tick), the transport word and the current bank and Part, and writes
+module_tick), the transport and tempo words and the bank and Part playing and loaded on each track, and writes
 only FB of a fading track: in its live lane, the scene
 output and both copies of its DSP frame record. No DSP code, no project
 bytes, no setting.

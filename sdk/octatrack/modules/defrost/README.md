@@ -20,9 +20,9 @@ None. Defrost has no page, no setting and takes no key. It acts on its own when 
 
 What it does, exactly:
 
-- **STOP:** every track whose FX2 is DELAY and can loop forever (LOCK on, or FB 127) gets FB 60 for 20 s (reached over 0.3 s: a jump clicked), by when the tail is gone. SEND, LOCK, VOL and the other values stay as they are.
+- **STOP:** every track whose FX2 is DELAY and can loop forever (LOCK on, or FB 127) gets FB 60 for 20 s (reached over 0.3 s: a jump clicked), longer for a long TIME at a slow tempo, by when the tail is gone. SEND, LOCK, VOL and the other values stay as they are.
 - **PLAY** (or 20 s after STOP): the track's own FB comes back, so the pattern sounds as it always did.
-- **A Part change** (another Part, or a pattern of another bank) while the echo rings: if the new Part has DELAY on that track too, FB falls to 60 the same way and the echo fades out, also on a track with no trig or muted in the arrangement. The track's own FB comes back at its first trig, so the new notes echo as saved, or without one after 4 to 20 s, longer for a longer TIME. A trig right at the Part change means no fade. If the new Part has another effect there, the echo ends when that effect takes FX2 (from base 0.8.5 at the Part change), and Defrost writes nothing to it.
+- **A Part change** (another Part, or a pattern of another bank) while the echo rings: if the new Part has DELAY on that track too, FB falls to 60 the same way from the new pattern's first step and the echo fades out, also on a track with no trig or muted in the arrangement. The track's first trig loads the new Part with its own FB, so the new notes echo as saved. Without a trig the old FB comes back after 4 to 60 s, longer for a longer TIME and a slower tempo, when the tail is gone. A trig on the first step means no fade. If the new Part has another effect there, the echo ends when that effect takes FX2 (from base 0.8.5 at the Part change), and Defrost writes nothing to it.
 - **STOP, STOP, STOP** stays stock's: it already cuts the echo at once.
 
 Nothing is saved: Defrost changes only the live values stock plays with, never the Part, the pattern or the project.
@@ -45,8 +45,7 @@ Nothing is saved: Defrost changes only the live values stock plays with, never t
 - **A Part change to another effect** cannot fade: the DELAY is gone, and its echo with it.
 - **On base 0.8.2** stock ended the echo about two repeats after any Part change, so there was nothing left to fade (heard on an MKI). Under the emulator with base 0.8.6 it rings on, and fades with Defrost. On an MKII with base 0.8.10 plus its display fix it rings on without Defrost too, and fades with it (recorded, 22 December 2026).
 - **Effects on the master track.** If T8's effects differ between the two Parts, the level can jump at the change, with a click, and the fade cannot smooth that: keep T8 the same in both.
-- **A Part change in the first half second after PLAY** is taken as the start itself and fades nothing.
-- **Removing Defrost while it holds a low FB** (up to 20 s after STOP or a Part change) leaves FB 60 on that track until you turn FB or a locked trig sets it; a Part change does not always reset it. Defrost cannot tell when the base removes it, so it holds as briefly as it can.
+- **Removing Defrost while it holds a low FB** (20 s after STOP, 4 to 60 s after a Part change) leaves FB 60 on that track until you turn FB or a locked trig sets it; a Part change does not always reset it. Defrost cannot tell when the base removes it, so it holds as briefly as it can.
 - **A lock or a knob turn** on FB while Defrost holds it wins: Defrost leaves that track's FB as you set it.
 - No stock code is patched and no key or screen is taken (`uiClaims` is empty), so it installs beside every other module.
 

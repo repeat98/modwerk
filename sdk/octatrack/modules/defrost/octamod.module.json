@@ -35,7 +35,7 @@
     "uiClaims": [],
     "limitations": [
       "A Part change to another effect cannot fade: the DELAY is gone, and its echo with it.",
-      "Removed during a hold (up to 20 s), the low FB stays on the track until FB is turned or a locked trig sets it."
+      "Removed during a hold (20 s after STOP, 4 to 60 s after a Part change), the low FB stays on the track until FB is turned or a locked trig sets it."
     ],
     "effectId": null
   },

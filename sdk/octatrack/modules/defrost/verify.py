@@ -7,7 +7,8 @@
 - STOP takes FB of each frozen echo (FX2 DELAY with LOCK on or FB 127) down to 60 in the lane, the scene output and both
   record copies over 0.3 s, leaves everything else, and puts the own FB back at PLAY or 20 s later
 - an echo that cannot loop, another FX2, VOL, SEND and LOCK are left alone
-- a Part or bank change while it rings takes FB down to 60 the same way, until the track's first trig or for 4 to 20 s by TIME
+- a Part or bank change while it rings takes FB down to 60 the same way, only on tracks no trig has loaded the new Part
+  on, until one does or the tail is gone, by TIME and tempo
 - STOP during a Part hold keeps FB 60 and the own FB still comes back
 - once another effect takes FX2 the hold ends and nothing more is written, so that effect keeps the values stock gave
   it; a Part change with another effect already running writes nothing
@@ -24,10 +25,11 @@ import tempfile
 
 HERE = pathlib.Path(__file__).resolve().parent
 RECORDS, PONG, LANES, OUTS = 0x110, 0x200, 0x810, 0xa50
-TRANSPORT, BANK, PART = 0x65b8, 0x02, 0x03
+TRANSPORT, BANK, PART, TEMPO = 0x65b8, 0x1828, 0x1829, 0x181c  # what the sequencer plays
+T_BANK, T_PART = 0x182a, 0x1832     # what each track has loaded
 FX2, VOL, LOCK = 56, 28, 52
 L_LOCK = 0x3c
-STATE = 62                        # bytes of struct defrost_state: 14 + 8 tracks of 6
+STATE = 92                        # bytes of struct defrost_state: 12 + 8 tracks of 10
 failed = []
 
 
@@ -44,7 +46,7 @@ class Api(ctypes.Structure):
 with tempfile.TemporaryDirectory() as tmp:
     so = pathlib.Path(tmp) / 'df.so'
     stub = pathlib.Path(tmp) / 'ram.c'
-    stub.write_text('#include <stdint.h>\nuint8_t defrost_ram[0x10000];\n')
+    stub.write_text('#include <stdint.h>\nuint8_t defrost_ram[0x10000];\nvoid (*irq)(void);\nvoid defrost_irq(void) { if (irq) irq(); }\n')
     subprocess.run(['cc', '-O2', '-shared', '-fPIC', '-DDEFROST_HOST', '-o', str(so), str(HERE / 'defrost.c'), str(stub)],
                    check=True)
     lib = ctypes.CDLL(str(so))
@@ -87,6 +89,31 @@ with tempfile.TemporaryDirectory() as tmp:
     def play(on):
         ram[TRANSPORT:TRANSPORT + 4] = list(int(on).to_bytes(4, sys.byteorder))  # the host reads the word in its own order
 
+    def tempo(bpm):
+        ram[TEMPO:TEMPO + 4] = list(int(bpm * 24).to_bytes(4, sys.byteorder))
+
+    def change(part=None, bank=None):
+        """The new pattern's first step: stock moves to its Part and marks every track as holding none."""
+        if bank is not None:
+            ram[BANK] = bank
+        if part is not None:
+            ram[PART] = part
+        for t in range(8):
+            ram[T_BANK + t] = ram[T_PART + t] = 255
+
+    def stop():
+        """STOP: stock marks the tracks too."""
+        play(False)
+        change()
+
+    def load(t, vals=None):
+        """The track's first trig in the new Part: stock stamps the track and writes that Part's values."""
+        ram[T_BANK + t], ram[T_PART + t] = ram[BANK], ram[PART]
+        if vals:
+            setvals(t, vals)
+
+    LOW = {(40, 60, 100, 30, 60, 0)}
+
     def snap():
         return bytes(ram[0:0x1000])
 
@@ -102,17 +129,18 @@ with tempfile.TemporaryDirectory() as tmp:
         setfx(2, 20, 1, ECHO)                       # a reverb
         setfx(3, 8, 1, LOCKED)
         play(playing)
+        tempo(120)
         for i in range(STATE):
             state[i] = 0xa5                         # garbage, as a card build leaves .bss
         tick()                                      # first tick: state set up, nothing done
-        tick()                                      # the next one sees the frozen echoes
+        tick()
 
     fresh()
     before = snap()
     tick(600)
     check('at rest nothing changes', snap() == before)
 
-    play(False)
+    stop()
     tick()
     f = ram[lane(0) + 25]
     check('STOP: FB starts falling, no jump', 60 < f < 127, str(f))
@@ -133,25 +161,23 @@ with tempfile.TemporaryDirectory() as tmp:
     check('and nothing more', snap() == after)
 
     fresh()
-    play(False)
+    stop()
     tick(100)
     play(True)
     tick()
     check('PLAY puts its own FB back at once', vals(0) == {ECHO}, str(vals(0)))
 
-    for name, field, value in (('another Part', PART, 2), ('another bank', BANK, 5)):
+    for name, field, value in (('another Part', 'part', 2), ('another bank', 'bank', 5)):
         fresh()
-        ram[field] = value
+        change(**{field: value})
         tick()
-        check(f'{name}: nothing written in the tick of the change', vals(0) == {ECHO})
-        tick()
-        check(f'{name}: FB starts falling, no jump', 0 < ram[lane(0) + 25] < 127, str(ram[lane(0) + 25]))
+        check(f'{name}: FB starts falling, no jump', 60 < ram[lane(0) + 25] < 127, str(ram[lane(0) + 25]))
         tick(18)
-        check(f'{name}: FB 60 on each frozen echo after 0.3 s, lower stays', vals(0) == {(40, 60, 100, 30, 60, 0)} and vals(3) == {LOCKED},
+        check(f'{name}: FB 60 on each frozen echo after 0.3 s, lower stays', vals(0) == LOW and vals(3) == {LOCKED},
               f'{vals(0)} {vals(3)}')
         check(f'{name}: the others untouched', vals(1) == {DYING} and vals(2) == {ECHO})
-        tick(460)                                   # TIME 40: 480 ticks
-        check(f'{name}: held 8 s, less a tick', vals(0) == {(40, 60, 100, 30, 60, 0)})
+        tick(461)                                   # TIME 40: 480 ticks
+        check(f'{name}: held 8 s, less a tick', vals(0) == LOW)
         tick()
         check(f'{name}: then its own FB', vals(0) == {ECHO} and vals(3) == {LOCKED}, f'{vals(0)} {vals(3)}')
         tick(120)                                   # T4's hold (TIME 50) ends too
@@ -160,72 +186,151 @@ with tempfile.TemporaryDirectory() as tmp:
         check(f'{name}: and nothing more', snap() == after)
 
     fresh()
-    ram[PART] = 2
+    change(2)
+    tick(40)
+    stop()
     tick(19)
-    play(False)
-    tick(19)
-    check('STOP during a Part hold keeps FB 60', vals(0) == {(40, 60, 100, 30, 60, 0)}, str(vals(0)))
+    check('STOP during a Part hold keeps FB 60', vals(0) == LOW, str(vals(0)))
     tick(1200)
     check('its own FB still comes back', vals(0) == {ECHO}, str(vals(0)))
 
-    for time, ticks in ((0, 240), (20, 240), (40, 480), (127, 1200)):
+    # Case 8: as many repeats at a slow tempo (30 BPM lasted three).
+    for bpm, time, ticks in ((120, 0, 240), (120, 20, 240), (120, 40, 480), (120, 127, 1524), (60, 40, 480), (30, 40, 960), (30, 127, 3048)):
         fresh()
+        tempo(bpm)
         setvals(0, (time,) + ECHO[1:])
-        ram[PART] = 2
+        change(2)
         tick(ticks)
         low = ram[lane(0) + 25]
         tick()
-        check(f'Part change at TIME {time}: held {ticks} ticks', low == 60 and ram[lane(0) + 25] == 127, f'{low} {ram[lane(0) + 25]}')
-
+        check(f'Part change at {bpm} BPM, TIME {time}: held {ticks} ticks', low == 60 and ram[lane(0) + 25] == 127, f'{low} {ram[lane(0) + 25]}')
     fresh()
-    ram[PART] = 2
+    tempo(30)
+    setvals(0, (127,) + ECHO[1:])
+    stop()
+    tick(3048)
+    check('STOP at 30 BPM, TIME 127: held until the tail is gone', ram[lane(0) + 25] == 60)
+    tick()
+    check('then its own FB, slow tempo', ram[lane(0) + 25] == 127)
+    fresh()
+    tempo(0)
+    change(2)
     tick(60)
-    lib.defrost_trig(3)
-    lib.defrost_trig(8)                             # not a track
-    tick()
-    check('a trig on another track changes nothing here', vals(0) == {(40, 60, 100, 30, 60, 0)}, str(vals(0)))
-    lib.defrost_trig(0)
-    tick()
-    check('the first trig puts its own FB back at once', vals(0) == {ECHO}, str(vals(0)))
-    tick(600)
-    check('and it stays', vals(0) == {ECHO})
-    fresh()
-    ram[PART] = 2
-    lib.defrost_trig(0)
-    tick(30)
-    check('a trig at the Part change itself: no fade there, the other track unaffected', vals(0) == {ECHO} and vals(3) == {LOCKED})
-    # PLAY takes the arrangement back to a row on another Part: the tick saw the new Part after the row's first note and
-    # faded that note's echo (MKII recordings, 22 December 2026).
-    for late in (1, 5, 20, 29):
+    check('no tempo yet: still fades', vals(0) == LOW)
+
+    NEW = (24, 110, 90, 10, 50, 20)                 # the new Part's DELAY
+    for name, new in (('another FB', NEW), ('FB 127', ECHO), ('FB 60, the value Defrost holds (case 6)', (40, 60, 100, 30, 60, 0))):
         fresh()
-        play(False)
+        change(2)
+        tick(60)
+        load(3)
+        tick()
+        check(f'a trig on another track changes nothing here ({name})', vals(0) == LOW, str(vals(0)))
+        load(0, new)
+        tick()
+        check(f'the first trig loads {name}: it stays as stock wrote it', vals(0) == {new}, str(vals(0)))
+        tick(1300)
+        check(f'and nothing more ({name})', vals(0) == {new}, str(vals(0)))
+
+    for late in (0, 1, 8):                          # case 5: the new values may come some ticks after the change
+        fresh()
+        change(2)
+        tick(late)
+        load(0, NEW)
+        tick(300)
+        check(f'a trig {late} ticks after the Part change loads it: its values stay', vals(0) == {NEW}, str(vals(0)))
+
+    # Case 1: a trig just before the change still belongs to the old Part (0.2.0 took it for the new one's).
+    for early in range(6):
+        fresh()
+        load(0, ECHO)
+        tick(early)
+        change(2)
+        tick(60)
+        check(f'a trig of the old Part {early} ticks before the change: fades', vals(0) == LOW, str(vals(0)))
+
+    # Case 2: a second Part change during the hold.
+    for gap in (3, 12, 30, 200):
+        fresh()
+        change(2)
+        tick(gap)
+        change(3)
+        tick(60)
+        check(f'two Part changes {gap} ticks apart: FB stays 60', vals(0) == LOW, str(vals(0)))
+        tick(700)
+        check(f'then its own FB ({gap})', vals(0) == {ECHO}, str(vals(0)))
+    fresh()
+    change(2)
+    tick(60)
+    change(0)
+    tick(60)
+    check('back to the first Part during the hold: the fade goes on', vals(0) == LOW, str(vals(0)))
+    # Case 3: PLAY soon after STOP into another Part.
+    for gap in (0, 1, 20):
+        fresh()
+        stop()
+        tick(60)
+        play(True)
+        tick(gap)
+        change(2)
+        tick(60)
+        check(f'STOP, PLAY, another Part {gap} ticks later, no trig: fades', vals(0) == LOW, str(vals(0)))
+    fresh()
+    stop()
+    tick(30)
+    change(2)
+    tick(30)
+    play(True)
+    tick(60)
+    check('another pattern chosen while stopped, then PLAY without a trig: the old echo stays down', vals(0) == LOW, str(vals(0)))
+    load(0, ECHO)
+    tick(60)
+    check('until the track\'s first trig', vals(0) == {ECHO}, str(vals(0)))
+    # The note of a row on another Part keeps its echo (MKII recordings, 22 December 2026).
+    for late in (0, 1, 5, 20, 29):
+        fresh()
+        stop()
         tick(1300)                                  # the STOP tail is over
-        lib.defrost_trig(0)
         play(True)
         tick(late)
-        ram[PART] = 2
+        change(2)
+        load(0, ECHO)
         tick(120)
-        check(f'PLAY into another Part seen {late} ticks after its first note: the note keeps its frozen echo', vals(0) == {ECHO}, str(vals(0)))
+        check(f'PLAY into another Part {late} ticks later with a note: it keeps its frozen echo', vals(0) == {ECHO}, str(vals(0)))
+
     fresh()
-    play(False)
-    tick(1300)
+    change(2)
+    tick(60)
+    stop()
+    tick(30)
     play(True)
-    tick(40)
-    ram[PART] = 2
-    tick(60)
-    check('a Part change later than half a second after PLAY fades', vals(0) == {(40, 60, 100, 30, 60, 0)}, str(vals(0)))
-    fresh()
-    lib.defrost_trig(0)
-    tick(8)
-    ram[PART] = 2
-    tick(60)
-    check('a note from before the Part change does not stop the fade', vals(0) == {(40, 60, 100, 30, 60, 0)}, str(vals(0)))
-    fresh()
-    play(False)
     tick(30)
-    lib.defrost_trig(0)
-    tick(30)
-    check('a voice started while stopped leaves the STOP tail', vals(0) == {(40, 60, 100, 30, 60, 0)}, str(vals(0)))
+    check('STOP and PLAY during a Part hold, no trig: the old echo stays down', vals(0) == LOW, str(vals(0)))
+
+    # Case 4: STOP and a Part change in one tick, with a trig of the old Part just before.
+    fresh()
+    load(0, ECHO)
+    stop()
+    change(2)
+    tick(60)
+    check('STOP and a Part change in one tick: fades', vals(0) == LOW, str(vals(0)))
+
+    # Case 7: stock stops a voice (the end of a sample, STOP, a pattern change): no trig, so nothing here ends the fade.
+    fresh()
+    load(0, ECHO)
+    change(2)
+    tick(300)
+    check('a long hold without a trig goes on', vals(0) == LOW, str(vals(0)))
+    # A trig after PLAY loads the same Part again: stock's values, in the tick of PLAY or later.
+    for late in (0, 1, 60):
+        fresh()
+        stop()
+        tick(60)
+        play(True)
+        tick(late)
+        load(0, NEW)
+        tick(60)
+        check(f'PLAY, a trig {late} ticks later: its values stay', vals(0) == {NEW}, str(vals(0)))
 
     LOFI = (0, 0, 0, 55, 0, 101)                    # LOFI's page 1 as read on the MKI: slot B 0, the FB Defrost writes
 
@@ -236,8 +341,8 @@ with tempfile.TemporaryDirectory() as tmp:
         setvals(t, LOFI)
 
     fresh()
-    ram[PART] = 2                                   # the running DELAY keeps its values until the trig
-    tick(20)
+    change(2)                                   # the running DELAY keeps its values until the trig
+    tick(40)
     check('Part change to another effect: FB 60 while DELAY still runs', vals(0) == {(40, 60, 100, 30, 60, 0)}, str(vals(0)))
     switch(0)
     tick()
@@ -246,9 +351,9 @@ with tempfile.TemporaryDirectory() as tmp:
     check('and nothing more is written there', vals(0) == {LOFI}, str(vals(0)))
 
     fresh()
-    ram[PART] = 2
-    tick(20)
-    play(False)
+    change(2)
+    tick(40)
+    stop()
     tick(5)
     switch(0)
     tick()
@@ -259,12 +364,12 @@ with tempfile.TemporaryDirectory() as tmp:
     fresh()
     for c in (0, 1):
         ram[rec(0, c) + FX2 + 1] = 20               # the effect switched before the Part change was seen
-    ram[PART] = 2
+    change(2)
     tick(300)
     check('Part change with another effect already running: nothing written', vals(0) == {ECHO}, str(vals(0)))
 
     fresh()
-    play(False)
+    stop()
     tick()
     ram[lane(0) + 25] = 77                          # a knob or lock took FB
     tick(1300)

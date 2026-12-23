@@ -3,414 +3,512 @@
 	.file	"defrost.c"
 	.text
 	.align	2
-	.globl	defrost_trig
-	.type	defrost_trig, @function
-defrost_trig:
-	move.l 4(%sp),%d0
-	mov3q.l #7,%d1
-	cmp.l %d0,%d1
-	jcs .L1
-	lsl.l #3,%d0
-	move.l df_at,%a0
-	add.l %d0,%a0
-	moveq #1,%d0
-	move.b %d0,19(%a0)
-.L1:
+	.type	put_fb, @function
+put_fb:
+	subq.l #4,%sp
+	move.l %a2,-(%sp)
+	move.l %d2,-(%sp)
+	move.l 20(%sp),%a1
+#APP
+| 93 "/Users/drossel/Projects/modwerk/.claude/worktrees/defrost-9a3d7c/sdk/octatrack/modules/defrost/defrost.c" 1
+	move.w %sr,%d2
+	move.w #0x2700,%sr
+| 0 "" 2
+#NO_APP
+	move.l %a1,%d1
+	add.l #-2147477462,%d1
+	move.l %d1,%a2
+	move.l #-2147477454,%a0
+	move.b (%a2),%d1
+	add.l %a1,%a0
+	move.b (%a0),%d0
+	mvz.b %d1,%d1
+	cmp.l #255,%d1
+	jeq .L4
+	mvz.b %d0,%d0
+	cmp.l #255,%d0
+	jeq .L4
+	lsl.l #8,%d1
+	move.l 16(%sp),%a0
+	or.l %d1,%d0
+	mvz.w 8(%a0),%d1
+	mvz.w %d0,%d0
+	cmp.l %d1,%d0
+	jeq .L11
+.L5:
+#APP
+| 98 "/Users/drossel/Projects/modwerk/.claude/worktrees/defrost-9a3d7c/sdk/octatrack/modules/defrost/defrost.c" 1
+	move.w %d2,%sr
+| 0 "" 2
+#NO_APP
+	move.l (%sp)+,%d2
+	move.l (%sp)+,%a2
+	addq.l #4,%sp
 	rts
-	.size	defrost_trig, .-defrost_trig
+.L11:
+	move.w %a1,%d1
+	mvz.b 3(%a0),%d0
+	mulu.w #72,%d1
+	move.l %d1,%a0
+	add.l #-2147481584,%a0
+	mvz.b 25(%a0),%d1
+	cmp.l %d1,%d0
+	jne .L5
+	mvz.w %a1,%d0
+	move.b 27(%sp),25(%a0)
+	move.l 16(%sp),%a2
+	lsl.l #6,%d0
+	move.l %d0,%a0
+	move.l %d0,%d1
+	move.l %d0,%a1
+	add.l #-2147480958,%a0
+	move.b 27(%sp),%d0
+	move.b 27(%sp),(%a0)
+	add.l #-2147483376,%d1
+	move.l %d1,%a0
+	add.l #-2147482864,%a1
+	move.b %d0,26(%a0)
+	move.b %d0,26(%a1)
+	move.b %d0,3(%a2)
+#APP
+| 98 "/Users/drossel/Projects/modwerk/.claude/worktrees/defrost-9a3d7c/sdk/octatrack/modules/defrost/defrost.c" 1
+	move.w %d2,%sr
+| 0 "" 2
+#NO_APP
+	move.l (%sp)+,%d2
+	move.l (%sp)+,%a2
+	addq.l #4,%sp
+	rts
+.L4:
+	moveq #-1,%d0
+	move.l 16(%sp),%a0
+	mvz.w 8(%a0),%d1
+	mvz.w %d0,%d0
+	cmp.l %d1,%d0
+	jne .L5
+	jra .L11
+	.size	put_fb, .-put_fb
 	.align	2
 	.globl	defrost_tick
 	.type	defrost_tick, @function
 defrost_tick:
-	move.l df_at,%a1
-	move.l -2147457608,%d0
 	lea (-64,%sp),%sp
 	movem.l #31996,(%sp)
-	mov3q.l #1,%d3
-	cmp.l %d0,%d3
-	seq %d2
-	move.w -2147483646,%d1
-	move.l #1145459253,%d7
-	move.l %d2,%d4
-	neg.l %d4
-	move.l %d4,52(%sp)
-	cmp.l (%a1),%d7
-	jeq .L6
-	move.l %a1,%d0
-	move.l %a1,%a0
-	add.l #78,%d0
-.L7:
+	move.l df_at,%a4
+	mov3q.l #1,%d2
+	move.l -2147457608,%d0
+	move.l #1145459254,%d3
+	move.w -2147477464,%d4
+	cmp.l %d0,%d2
+	seq %d1
+	neg.l %d1
+	cmp.l (%a4),%d3
+	jeq .L13
+	move.l %a4,%d0
+	move.l %a4,%a0
+	add.l #92,%d0
+.L14:
 	clr.b (%a0)+
-	cmp.l %a0,%d0
-	jne .L7
-	move.b 55(%sp),10(%a1)
-	move.w %d1,8(%a1)
-	move.l #1145459253,(%a1)
+	cmp.l %d0,%a0
+	jne .L14
+	move.b %d1,10(%a4)
+	move.w %d4,8(%a4)
+	move.l #1145459254,(%a4)
 	movem.l (%sp),#31996
 	lea (64,%sp),%sp
 	rts
-.L6:
-	mvz.w 8(%a1),%d5
-	mvz.w %d1,%d6
-	move.b 10(%a1),%d2
-	cmp.l %d5,%d6
-	jeq .L93
-	tst.b %d2
-	jeq .L10
-.L12:
-	sub.l %a6,%a6
-.L11:
-	move.b 11(%a1),%d0
-	move.b 55(%sp),10(%a1)
-	move.w %d1,8(%a1)
-	tst.b %d0
+.L13:
+	move.w 8(%a4),%a5
+	tst.b 10(%a4)
 	jeq .L16
-	subq.l #1,%d0
-	move.b %d0,11(%a1)
-.L16:
-	sub.l %a4,%a4
+	mov3q.l #1,%d7
+	cmp.l %d0,%d7
+	sne %d6
+	move.w %d4,8(%a4)
+	move.w %d4,58(%sp)
+	move.b %d1,10(%a4)
+	mvz.w %d4,%d7
+	mvz.w %a5,%d1
 	clr.l 60(%sp)
-	move.l #-2147481584,%a3
-	lea (14,%a1),%a0
-	clr.l %d1
-	clr.l 56(%sp)
-.L72:
-	move.l %d1,%d0
-	lsl.l #3,%d0
-	lea 19(%a1,%d0.l),%a2
-	tst.b (%a2)
-	jne .L17
-	clr.b (%a2)
-	move.b 6(%a0),%d0
-	jeq .L19
-	subq.l #1,%d0
-	move.b %d0,6(%a0)
-.L19:
-	mvz.w %d1,%d0
-	move.w (%a0),%d2
-	clr.l %d4
+	move.l #-2147481584,%a6
+	clr.l %d2
+	clr.l %d3
+	move.l %d1,54(%sp)
+	mvs.b %d6,%d6
+	lea (12,%a4),%a3
+	move.l %d7,46(%sp)
+	neg.l %d6
+.L65:
+	move.l %d2,%a0
+	add.l #-2147477462,%a0
+	move.b (%a0),%d1
+	move.b 8(%a0),%d0
+	mvz.b %d1,%d1
+	cmp.l #255,%d1
+	jeq .L73
+	mvz.b %d0,%d0
+	cmp.l #255,%d0
+	jeq .L73
+	lsl.l #8,%d1
+	mvz.w 8(%a3),%d4
+	or.l %d1,%d0
+	move.w %d0,%a0
+	cmp.l %d4,%d0
+	jeq .L74
+	not.l %d0
+	tst.w %d0
+	sne %d1
+	mvs.b %d1,%d1
+	neg.l %d1
+.L18:
+	mvz.w %d2,%d0
+	move.w %a0,8(%a3)
 	lsl.l #6,%d0
 	move.l %d0,%a2
 	add.l #-2147483376,%a2
-	tst.w %d2
-	jne .L21
-.L97:
-	cmp.l %d5,%d6
-	jeq .L83
-	tst.b 11(%a1)
-	jne .L83
-	mvz.b 12(%a1),%d3
-	btst %d1,%d3
-	jeq .L83
-.L42:
 	tst.b 56(%a2)
-	jne .L44
-	mvz.b 57(%a2),%d3
-	subq.l #8,%d3
-	tst.l %d3
-	jeq .L94
-.L44:
-	tst.l %a6
-	jne .L46
-	tst.w %d2
-	jeq .L36
-	move.b 3(%a0),%d3
-.L40:
-	move.b 4(%a0),%d2
-	mvz.b %d3,%d3
-	move.l %d3,48(%sp)
-	mvz.b %d2,%d7
-	move.l %d7,44(%sp)
-	cmp.l %d3,%d7
-	jeq .L36
-	mvz.b 2(%a0),%d7
-	cmp.l 44(%sp),%d7
-	jls .L62
-	move.l %d7,%d4
-	moveq #18,%d3
-	sub.l 44(%sp),%d4
-	divu.l %d3,%d4
-	move.l %d4,%d7
-	addq.l #1,%d7
-.L63:
-	move.l 44(%sp),%d3
-	cmp.l 48(%sp),%d3
-	jcc .L64
-	move.l 48(%sp),%a5
-	sub.l %d3,%a5
-	cmp.l %a5,%d7
-	jcc .L66
-	move.l 48(%sp),%d3
-	sub.l %d7,%d3
-	move.b %d3,%d2
-.L66:
-	move.l %d0,%d3
-	add.l #-2147480958,%d3
-	move.b %d2,25(%a3)
-	move.l %d3,%a5
-	add.l #-2147482864,%d0
-	move.b %d2,(%a5)
-	move.b %d2,26(%a2)
-	move.l %d0,%a5
-	move.b %d2,26(%a5)
-	move.b %d2,3(%a0)
-.L36:
-	tst.b 56(%a2)
-	jne .L69
+	jne .L19
 	mvz.b 57(%a2),%d0
 	subq.l #8,%d0
 	tst.l %d0
-	jeq .L95
-.L69:
-	addq.l #1,%d1
-	lea (72,%a3),%a3
-	addq.l #8,%a0
+	jeq .L20
+.L19:
+	clr.w (%a3)
+	tst.l %d6
+	jeq .L102
+.L21:
+	tst.b 56(%a2)
+	jne .L23
+	mvz.b 57(%a2),%d0
+	subq.l #8,%d0
+	tst.l %d0
+	jeq .L33
+.L90:
+	move.w (%a3),%d0
+	jne .L57
+.L23:
+	addq.l #1,%d2
+	lea (10,%a3),%a3
 	moveq #8,%d7
-	cmp.l %d1,%d7
-	jne .L72
-.L96:
-	move.w %a4,%d4
-	move.l 56(%sp),%a6
+	lea (72,%a6),%a6
+	cmp.l %d2,%d7
+	jne .L65
+.L103:
+	add.l 4(%a4),%d3
 	move.l 68(%sp),%a0
-	add.l 4(%a1),%a6
-	move.l %a6,4(%a1)
-	move.b %d4,12(%a1)
-	move.l %a6,(%a0)
+	move.l %d3,4(%a4)
+	move.l %d3,(%a0)
 	movem.l (%sp),#31996
 	lea (64,%sp),%sp
 	rts
-.L83:
-	tst.l %a6
-	jeq .L36
-.L23:
-	tst.b 56(%a2)
-	jne .L36
-	mvz.b 57(%a2),%d2
-	subq.l #8,%d2
-	tst.l %d2
-	jne .L36
+.L16:
+	mvz.b %d1,%d0
+	move.b %d1,10(%a4)
+	mvz.w %d4,%d7
+	mvz.w %a5,%d1
+	move.w %d4,8(%a4)
+	move.w %d4,58(%sp)
+	move.l %d0,60(%sp)
+	move.l #-2147481584,%a6
+	clr.l %d6
+	move.l %d1,54(%sp)
+	clr.l %d2
+	clr.l %d3
+	lea (12,%a4),%a3
+	move.l %d7,46(%sp)
+	jra .L65
+.L102:
+	move.l 54(%sp),%d7
+	cmp.l 46(%sp),%d7
+	jeq .L23
+	mvz.w %a0,%d0
+	cmp.l 46(%sp),%d0
+	jne .L21
+	addq.l #1,%d2
+	lea (10,%a3),%a3
+	moveq #8,%d7
+	lea (72,%a6),%a6
+	cmp.l %d2,%d7
+	jne .L65
+	jra .L103
+.L20:
+	move.w (%a3),%d0
+	jeq .L99
+	tst.l %d1
+	jne .L25
+	mvz.b 25(%a6),%d4
+	mvz.b 3(%a3),%d1
+	cmp.l %d4,%d1
+	jeq .L26
+.L25:
+	clr.w (%a3)
+	tst.l %d6
+	jne .L21
+	mvz.w 58(%sp),%d0
+	mvz.w %a5,%d1
+	cmp.l %d0,%d1
+	jeq .L23
+.L105:
+	mvz.w %a0,%d1
+	cmp.l %d0,%d1
+	jne .L21
+	addq.l #1,%d2
+	lea (10,%a3),%a3
+	moveq #8,%d7
+	lea (72,%a6),%a6
+	cmp.l %d2,%d7
+	jne .L65
+	jra .L103
+.L26:
+	tst.l 60(%sp)
+	jeq .L27
+	mvz.w 6(%a3),%d4
+	mvz.w 58(%sp),%d1
+	cmp.l %d4,%d1
+	jeq .L28
+.L27:
+	move.l %d0,%d1
+	subq.l #1,%d1
+	move.w %d1,(%a3)
+	jeq .L28
+	tst.l %d6
+	jne .L67
+	mvz.w 58(%sp),%d0
+	move.l %d0,%a1
+	mvz.w %a5,%d0
+	cmp.l %a1,%d0
+	jeq .L57
+	mvz.w %a0,%d0
+	cmp.l %a1,%d0
+	jeq .L57
+	move.l -2147477476,%d0
+	tst.l %d0
+	jne .L30
+	mvz.b 24(%a6),%d0
+	mulu.w #12,%d0
+	cmp.l #240,%d0
+	jcs .L88
+.L32:
+	mvz.w %d1,%d1
+	cmp.l %d1,%d0
+	jhi .L56
+	move.w (%a3),%d0
+	mov3q.l #1,%d3
+	tst.w %d0
+	jeq .L23
+	jra .L57
+.L33:
 	tst.b 52(%a2)
-	jne .L47
-	mvz.b 25(%a3),%d2
-	moveq #126,%d3
-	cmp.l %d2,%d3
-	jcc .L36
-.L47:
-	move.b 25(%a3),%d2
-	move.b 25(%a3),%d3
-	mvz.b %d2,%d7
+	jne .L35
+	mvz.b 25(%a6),%d0
+	moveq #126,%d4
+	cmp.l %d0,%d4
+	jcc .L90
+.L35:
+	move.l -2147477476,%d0
+	tst.l %d6
+	jne .L36
+	tst.l %d0
+	jne .L37
+	mvz.b 24(%a6),%d0
+	mulu.w #12,%d0
+	cmp.l #240,%d0
+	jcc .L39
+	mvz.w #240,%d0
+.L39:
+	move.b 25(%a6),%d1
+	mvz.b %d1,%d3
+	move.b %d1,%d5
 	move.l %d3,%d4
 	lsl.l #8,%d4
-	move.b %d3,%d4
-	move.w %d4,2(%a0)
+	move.b %d1,%d4
+	move.w %d4,2(%a3)
 	moveq #60,%d4
-	cmp.l %d7,%d4
-	jcc .L60
-	moveq #60,%d2
-.L60:
-	move.b %d2,4(%a0)
-	move.w #1200,(%a0)
-	move.b 3(%a0),%d3
-	mov3q.l #1,56(%sp)
-	jra .L40
-.L95:
-	tst.b 52(%a2)
-	jne .L71
-	mvz.b 25(%a3),%d0
-	moveq #126,%d3
-	cmp.l %d0,%d3
-	jcc .L69
-.L71:
-	mov3q.l #1,%d0
-	lsl.l %d1,%d0
-	move.l %a4,%d4
-	addq.l #1,%d1
-	lea (72,%a3),%a3
-	addq.l #8,%a0
-	moveq #8,%d7
-	or.l %d0,%d4
-	move.l %d4,%a4
-	cmp.l %d1,%d7
-	jne .L72
-	jra .L96
-.L10:
-	subq.l #1,%d0
-	tst.l %d0
-	jne .L12
-	move.w #286,%d4
-	move.w %d1,8(%a1)
-	sub.l %a4,%a4
-	mov3q.l #1,60(%sp)
-	move.l #-2147481584,%a3
-	sub.l %a6,%a6
-	lea (14,%a1),%a0
-	clr.l %d1
-	clr.l 56(%sp)
-	move.w %d4,10(%a1)
-	jra .L72
-.L17:
-	clr.b (%a2)
-	mvz.w %d1,%d0
-	moveq #6,%d7
-	lsl.l #6,%d0
-	move.w (%a0),%d2
-	mvz.b 55(%sp),%d4
-	move.b %d7,6(%a0)
-	move.l %d0,%a2
-	add.l #-2147483376,%a2
-	tst.w %d2
-	jeq .L97
-.L21:
-	tst.b 56(%a2)
-	jne .L32
-	mvz.b 57(%a2),%d3
-	subq.l #8,%d3
-	tst.l %d3
-	jeq .L27
-.L32:
-	clr.w (%a0)
-	cmp.l %d5,%d6
-	jeq .L83
-	tst.b 11(%a1)
-	jne .L83
-	mvz.b 12(%a1),%d2
-	btst %d1,%d2
-	jeq .L83
-	clr.w %d2
-	jra .L42
-.L27:
-	move.b 3(%a0),%d3
-	mvz.b 25(%a3),%d7
-	move.l %d7,%a5
-	mvz.b %d3,%d7
-	cmp.l %a5,%d7
-	jne .L30
-	or.l 60(%sp),%d4
-	jne .L30
-	move.l %d2,%d4
-	subq.l #1,%d4
-	move.w %d4,%d2
-	move.w %d4,(%a0)
-	jeq .L30
-	cmp.l %d5,%d6
-	jeq .L84
-	tst.b 11(%a1)
-	jne .L84
-	mvz.b 12(%a1),%d4
-	btst %d1,%d4
-	jne .L42
-.L84:
-	tst.l %a6
-	jeq .L40
-.L39:
-	move.b 4(%a0),%d2
-	moveq #60,%d7
-	mvz.b %d2,%d4
-	cmp.l %d4,%d7
-	jcc .L54
-	moveq #60,%d2
-.L54:
-	move.b %d2,4(%a0)
-	move.w #1200,(%a0)
-	mov3q.l #1,56(%sp)
-	jra .L40
-.L30:
-	mvz.b 25(%a3),%d2
-	cmp.l %d7,%d2
-	jne .L32
-	move.b 2(%a0),%d2
-	move.l %d0,%a5
-	add.l #-2147480958,%a5
-	move.b %d2,25(%a3)
-	move.b %d2,(%a5)
-	move.b %d2,26(%a2)
-	move.b %d2,-1880(%a5)
-	jra .L32
-.L46:
-	tst.w %d2
-	jeq .L23
-	move.b 3(%a0),%d3
-	jra .L39
-.L64:
-	move.l 44(%sp),%d4
-	sub.l 48(%sp),%d4
-	cmp.l %d7,%d4
-	jls .L66
-	add.l 48(%sp),%d7
-	move.l %d0,%d3
-	add.l #-2147480958,%d3
-	move.l %d3,%a5
-	add.l #-2147482864,%d0
-	move.b %d7,%d2
-	move.b %d2,25(%a3)
-	move.b %d2,(%a5)
-	move.b %d2,26(%a2)
-	move.l %d0,%a5
-	move.b %d2,26(%a5)
-	move.b %d2,3(%a0)
-	jra .L36
-.L62:
-	move.l 44(%sp),%a5
-	sub.l %d7,%a5
-	move.l %a5,%d7
-	moveq #18,%d3
-	divu.l %d3,%d7
-	addq.l #1,%d7
-	jra .L63
-.L93:
-	tst.b %d2
-	jeq .L10
-	mov3q.l #1,%d2
-	cmp.l %d0,%d2
-	sne %d4
-	mvs.b %d4,%d4
-	neg.l %d4
-	move.l %d4,%a6
-	jra .L11
-.L94:
-	tst.b 6(%a0)
-	jne .L44
-	tst.w %d2
-	jeq .L49
-	move.b 4(%a0),%d2
-	move.b 24(%a3),%d0
-	moveq #60,%d4
-	mvz.b %d2,%d3
 	cmp.l %d3,%d4
-	jcs .L90
+	jcc .L55
+	moveq #60,%d5
+.L55:
+	move.b %d5,4(%a3)
+	move.w %a5,6(%a3)
 .L56:
+	move.w %d0,(%a3)
+	mov3q.l #1,%d3
+.L57:
+	mvz.b 3(%a3),%d5
+	mvz.b 4(%a3),%d0
+	cmp.l %d5,%d0
+	jeq .L23
+	mvz.b 2(%a3),%d1
+	cmp.l %d0,%d1
+	jls .L59
+	move.l %d1,%d7
+	moveq #18,%d1
+	sub.l %d0,%d7
+	divu.l %d1,%d7
+	move.l %d7,%d1
+	addq.l #1,%d1
+.L60:
+	cmp.l %d5,%d0
+	jcc .L61
+	move.l %d5,%a1
+	sub.l %d0,%a1
+	cmp.l %a1,%d1
+	jcc .L63
+	sub.l %d1,%d5
+	mvz.b %d5,%d0
+.L63:
+	move.l %d0,-(%sp)
+	move.l %d2,-(%sp)
+	move.l %a3,-(%sp)
+	jsr put_fb
+	lea (12,%sp),%sp
+.L104:
+	addq.l #1,%d2
+	lea (10,%a3),%a3
+	moveq #8,%d7
+	lea (72,%a6),%a6
+	cmp.l %d2,%d7
+	jne .L65
+	jra .L103
+.L73:
+	move.w #-1,%a0
+	clr.l %d1
+	jra .L18
+.L74:
+	clr.l %d1
+	jra .L18
+.L61:
+	move.l %d0,%a1
+	sub.l %d5,%a1
+	cmp.l %d1,%a1
+	jls .L63
+	add.l %d5,%d1
+	mvz.b %d1,%d0
+	move.l %d0,-(%sp)
+	move.l %d2,-(%sp)
+	move.l %a3,-(%sp)
+	jsr put_fb
+	lea (12,%sp),%sp
+	jra .L104
+.L59:
+	move.l %d0,%a1
+	sub.l %d1,%a1
+	move.l %a1,%d1
+	moveq #18,%d7
+	divu.l %d7,%d1
+	addq.l #1,%d1
+	jra .L60
+.L28:
+	mvz.b 2(%a3),%d0
+	move.l %d0,-(%sp)
+	move.l %d2,-(%sp)
+	move.l %a3,-(%sp)
+	move.l %a0,62(%sp)
+	jsr put_fb
+	lea (12,%sp),%sp
+	clr.w (%a3)
+	move.l 50(%sp),%a0
+.L99:
+	tst.l %d6
+	jne .L21
+	mvz.w 58(%sp),%d0
+	mvz.w %a5,%d1
+	cmp.l %d0,%d1
+	jne .L105
+	jra .L23
+.L37:
+	mvz.w #17280,%d1
+	divu.l %d0,%d1
+	move.b 24(%a6),%d0
+	moveq #12,%d3
+	cmp.l %d1,%d3
+	jls .L52
+	moveq #12,%d1
+.L52:
 	mvz.b %d0,%d0
-	move.b %d2,4(%a0)
+	mulu.w %d1,%d0
+	cmp.l #3600,%d0
+	jhi .L83
+	cmp.l #240,%d0
+	jcc .L39
+	mvz.w #240,%d0
+	jra .L39
+.L40:
+	mvz.w #17280,%d1
+	moveq #12,%d7
+	divu.l %d0,%d1
+	move.b 24(%a6),%d0
+	cmp.l %d1,%d7
+	jls .L49
+	moveq #12,%d1
+.L49:
+	mvz.b %d0,%d0
+	mulu.w %d1,%d0
+	cmp.l #3600,%d0
+	jls .L50
+.L83:
+	mvz.w #3600,%d0
+	jra .L39
+.L36:
+	tst.l %d0
+	jne .L40
+	mvz.b 24(%a6),%d0
 	mulu.w #12,%d0
 	cmp.l #1200,%d0
-	jls .L57
+	jcc .L39
 	mvz.w #1200,%d0
-.L52:
-	move.w %d0,(%a0)
-	mov3q.l #1,56(%sp)
-	jra .L36
-.L49:
-	move.b 25(%a3),%d2
-	move.b 24(%a3),%d0
-	move.b 25(%a3),%d4
-	mvz.b %d2,%d7
-	move.l %d4,%d3
-	lsl.l #8,%d3
-	move.b %d4,%d3
-	move.w %d3,2(%a0)
-	moveq #60,%d3
-	cmp.l %d7,%d3
-	jcc .L56
-.L90:
-	moveq #60,%d2
-	jra .L56
-.L57:
+	jra .L39
+.L50:
+	cmp.l #1200,%d0
+	jcc .L39
+	mvz.w #1200,%d0
+	jra .L39
+.L67:
+	move.l -2147477476,%d0
+	tst.l %d0
+	jeq .L42
+	mvz.w #17280,%d3
+	moveq #12,%d7
+	divu.l %d0,%d3
+	move.b 24(%a6),%d0
+	cmp.l %d3,%d7
+	jls .L43
+	moveq #12,%d3
+.L43:
+	mvz.b %d0,%d0
+	mulu.w %d3,%d0
+	cmp.l #3600,%d0
+	jhi .L87
+.L89:
+	cmp.l #1200,%d0
+	jcc .L32
+	mvz.w #1200,%d0
+	jra .L32
+.L30:
+	mvz.w #17280,%d3
+	divu.l %d0,%d3
+	move.b 24(%a6),%d0
+	moveq #12,%d4
+	cmp.l %d3,%d4
+	jls .L46
+	moveq #12,%d3
+.L46:
+	mvz.b %d0,%d0
+	mulu.w %d3,%d0
+	cmp.l #3600,%d0
+	jhi .L87
 	cmp.l #240,%d0
-	jcc .L52
+	jcc .L32
+.L88:
 	mvz.w #240,%d0
-	mov3q.l #1,56(%sp)
-	move.w %d0,(%a0)
-	jra .L36
+	jra .L32
+.L42:
+	mvz.b 24(%a6),%d0
+	mulu.w #12,%d0
+	jra .L89
+.L87:
+	mvz.w #3600,%d0
+	jra .L32
 	.size	defrost_tick, .-defrost_tick
 	.data
 	.align	2
@@ -419,4 +517,4 @@ defrost_tick:
 df_at:
 	.long	df
 	.local	df
-	.comm	df,78,2
+	.comm	df,92,2
