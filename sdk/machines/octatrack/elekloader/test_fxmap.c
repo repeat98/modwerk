@@ -143,6 +143,11 @@ int main(void)
      * the catalogue's handles. */
     CHECK(mc_staged == 1 && mc_loaded == 1 && mc_sig[0] == 'P' && mc_sig[1] == 'L' && mc_lo == 1 && mc_hi == 1);
     CHECK(mc_module == 0x9fa85eefu && !strcmp(mc_name, "POLY8") && modwerk_fxmap_read == 4 && modwerk_fxmap_machines_read == 1);
+    /* The same with an error after the storing pass: the machines' lines are taken too. */
+    modwerk_fxmap_begin(1); modwerk_fxmap_line("#MODWERK_FX=9:00000009:1:Nine", 0); modwerk_fxmap_line("#MODWERK_FX=99:00000099:1:Ninety-nine", 0);
+    modwerk_fxmap_line("#MODWERK_FX=100:00000100:2:Hundred", 0); modwerk_fxmap_line("#MODWERK_FX=127:00000127:3:Last", 0);
+    mc_loaded = 0; modwerk_fxmap_loaded(-1);
+    CHECK(mc_loaded == 1);
     char name[16];
     modwerk_fxmap_name(100, name);
     CHECK(modwerk_fxmap_read == 4 && !strcmp(name, "Hundred") && modwerk_test_map.e[127].layout == 3);

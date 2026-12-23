@@ -569,7 +569,7 @@ int main(void)
     for (unsigned t = 1; t <= 29; ++t) CHECK(!modwerk_dsp_stalled(42900u, 1));
     CHECK(modwerk_dsp_stalled(42900u, 1));
     CHECK(!modwerk_dsp_stalled(42901u, 1));
-    /* The project's map (fxmap.c): '#MODWERK_FX=' lines in, only module handles, a failed load changes nothing. */
+    /* The project's map (fxmap.c): '#MODWERK_FX=' lines in, only module handles; a load that failed its check changes nothing. */
     for (unsigned k = 0; k < MODWERK_FX_IDS; ++k) release(k);
     for (unsigned i = 0; i < 16u; ++i) modwerk_test_live_fx[i] = 0;
     modwerk_fxmap_begin(0); modwerk_fxmap_line("#MODWERK_FX=26:00000099:1:Parse only", 1); /* the parse-only pass */
@@ -584,8 +584,17 @@ int main(void)
     CHECK(modwerk_fxmap_handle(0x46) == 27 && modwerk_fxmap_handle(0x47) == 26 && !modwerk_fxmap_module(21) &&
           modwerk_fxmap_handle(0x99) < 0 && !strcmp(name, "Mod G") && modwerk_test_map.e[26].layout == 2);
     uint32_t generation = modwerk_fxmap_generation();
-    modwerk_fxmap_begin(1); modwerk_fxmap_line("#MODWERK_FX=26:00000050:1:Other", 0); modwerk_fxmap_loaded(-1);
-    CHECK(modwerk_fxmap_handle(0x47) == 26 && modwerk_fxmap_generation() == generation);
+    uint32_t reads = modwerk_project_loaded;
+    modwerk_fxmap_begin(0); modwerk_fxmap_line("#MODWERK_FX=26:00000050:1:Other", 1); modwerk_fxmap_loaded(-1);
+    CHECK(modwerk_fxmap_handle(0x47) == 26 && modwerk_fxmap_generation() == generation && modwerk_project_loaded == reads);
+    /* Read, then an error elsewhere (a bank file missing): stock can still open the project, so its map is taken. */
+    modwerk_fxmap_begin(0); modwerk_fxmap_begin(1);
+    modwerk_fxmap_line("#MODWERK_FX=26:00000046:1:Mod F", 0); modwerk_fxmap_line("#MODWERK_FX=27:00000047:2:Mod G", 0);
+    modwerk_fxmap_loaded(-1);
+    CHECK(modwerk_fxmap_handle(0x46) == 26 && modwerk_fxmap_handle(0x47) == 27 && !modwerk_fxmap_loading() && modwerk_project_loaded == reads + 1u);
+    modwerk_fxmap_begin(0); modwerk_fxmap_begin(1); /* back to the first project */
+    modwerk_fxmap_line("#MODWERK_FX=26:00000047:2:Mod G", 0); modwerk_fxmap_line("#MODWERK_FX=27:00000046:1:Mod F", 0);
+    modwerk_fxmap_loaded(0);
     /* Handles follow the map: 0x46 goes to 27 whatever it prefers; with 26 and 27 named and used, a third finds none. */
     modwerk_test_live_fx[0] = 26; modwerk_test_live_fx[8] = 27;
     third = fx; third.module = 0x46; third.id = 26;

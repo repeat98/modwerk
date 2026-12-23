@@ -350,7 +350,7 @@ int modwerk_fxmap_assign_checked(unsigned id,uint32_t module,unsigned layout,con
 }
 
 /* The project file (fxmap.s). The loader parses project.work twice; the storing pass fills `staged`,
- * and the map takes it once the engine says the load succeeded. */
+ * and the map takes it at the load's end. */
 static struct fx_entry staged[MODWERK_FX_IDS];
 static int staging;
 static unsigned lines, machine_lines; /* machine lines apart: a project without effect lines still reads the catalogue's */
@@ -358,7 +358,7 @@ volatile uint32_t modwerk_fxmap_read, modwerk_fxmap_written; /* lines the last l
 volatile uint32_t modwerk_fxmap_machines_read, modwerk_fxmap_machines_written; /* the same for '#MODWERK_MC=' lines */
 /* Nonzero from the loader's first pass until the load's end has sealed its map: the tracks may already run the loading
  * project's handles under the last project's map (dsp.c's MISSING popup waits). Another task reads it. */
-/* A completed project read, including a legacy project with no handles. A failed read keeps the old Part. */
+/* A project read, including a legacy project with no handles and one read with an error (modwerk_fxmap_loaded). */
 volatile uint32_t modwerk_project_loaded;
 static volatile int loading;
 int modwerk_fxmap_loading(void) { return loading; }
@@ -410,10 +410,12 @@ void modwerk_fxmap_line(const char *line, uint32_t parse_only)
 }
 void modwerk_fxmap_loaded(int32_t result)
 {
-    if (!staging) { loading = 0; return; }
+    if (!staging) { loading = 0; return; } /* project.work failed its check: nothing of it was stored */
     staging = 0;
-    modwerk_machine_map_loaded(result >= 0); /* its lines, then the installed machines the project names */
-    if (result < 0) { loading = 0; return; } /* a failed load keeps the project that is still there */
+    /* The storing pass ran, so this project has replaced the last one, whatever `result` says: an error after it (a bank
+     * file missing) only makes stock ask whether to abort, and NO opens the project with what was read. */
+    (void)result;
+    modwerk_machine_map_loaded(1); /* its lines, then the installed machines the project names */
     modwerk_fxmap_read = lines, modwerk_fxmap_machines_read = machine_lines;
     open_map();
     if (lines) for (unsigned k = 0; k < MODWERK_FX_IDS; ++k) put(&MAP->e[k], staged[k].module, staged[k].layout, staged[k].name);
