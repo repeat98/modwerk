@@ -22,13 +22,13 @@ Table layout (words, Q23 fractions; push-pull.asm carries the offsets, verify.py
          Ad/4, 1/(2 Qd Ad)/4, log2(dip / base)/16
   HIGH   3 groups x 3 HQ rows x 11 HBA rows (0..10) of 5:
          Ap/4, 1/(2 Qp Ap)/4, log2(peak / KPS)/16, 1 - B, log2(shelf corner / F0)/16
-  TUBE   9 rows (TUBE 0, 16, .., 128) of 3: d/16, d b, N/2
+  TUBE   9 rows (TUBE 0, 16, .., 128) of 3: c2/16, c3/16, 0 (unused)
 As is the low shelf's gain, B the high shelf's; Ad and Ap are the Cookbook's A
 (10^(dB/40)) of the dip and the peak. A is blended between rows and squared each call (blending A^2 - 1 overshot between rows).
 Each band is y = x + (A^2 - 1) BP(x), BP the
 peaking biquad's band-pass part normalised to 1 at its centre, so no coefficient
-grows with the gain. The TUBE curve is F(u) = u - u^3/3 on u = d (x + b), x at full
-scale, limited to [-1, 1); out (F(u) - F(d b)) N, N = 1/(d (1 - (d b)^2)).
+grows with the gain. TUBE adds c2 u^2 + c3 u^3 beside the signal, u the part below
+3 kHz at full scale, limited to [-1, 1).
 """
 import math
 

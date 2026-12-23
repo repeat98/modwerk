@@ -24,27 +24,29 @@
 ;   KPS  x:(r6+3): 0..6 = 3, 4, 5, 8, 10, 12, 16 kHz (above 6 is 16)
 ;   HQ   x:(r6+4): the peak's width, sharp at 0, broad at 127 (rows 0..2)
 ;   HBA  x:(r6+5): high boost-and-cut, 0..127 over the rows 0..10
-;   TUBE x:(r6+$c) (slot 6): 0 off (the curve skipped), 1..127 drive, rows every 16
-;   OUT  x:(r6+$d) (slot 8): (k/64)^2, 64 is 0 dB; glides 1/64 a sample, snaps within 64 LSB
+;   TUBE x:(r6+$c) (slot 6): 0 off (the curve skipped once it has faded), 1..127 drive, rows every 16
+;   OUT  x:(r6+$d) (slot 8): (k/64)^2, 64 is 0 dB; glides like every setting (below)
 ;   DELTA x:(r6+$e) (slot 10): 0 off, 1 on: the change alone (wet - dry)
 ;
-; State (X, offsets from r7; init clears $00..$51):
-;   $00..$13 scratch for the call's arithmetic (two blended rows, cos sin G, the band's q, u, d, ...)
-;   $14..$1f the coefficient block, in the order pp_chan reads it:
-;     G(low shelf) LS, dip k/2 c/a0 -a2/2 g, peak k/2 c/a0 -a2/2 g, G(high shelf) SH
-;   $20 c2/16  $21 c3/16  $22 0  $23 unused     (TUBE: harmonics added to the part below 3 kHz)
-;   $24/$25 OUT target/run   $26 DELTA   $27 TUBE (0 off)   $28 seeded
-;   each side's block, L at $29, R at $3c (r5 in pp_chan):
+; State (X, offsets from r7; init clears $00..$5b):
+;   $00..$13 scratch for the call's arithmetic (two blended rows, cos sin G, the band's q, u, d, ...),
+;     then $00..$0e the glides' steps, ceil(target / 64), for the frame loop
+;   $14..$22 the targets, in the order pp_chan reads them:
+;     G(low shelf) LS, dip k/2 c/a0 -a2/2 g, peak k/2 c/a0 -a2/2 g, G(high shelf) SH, c2/16 c3/16 (TUBE:
+;     harmonics added to the part below 3 kHz), OUT        $23 unused
+;   $24..$32 the same fifteen as they run, each gliding 1/64 a sample. A band between two settings stays
+;     stable: the stable (c, a2) pairs form a triangle, and a glide moves on the line between two of them
+;   $33 DELTA   $34 TUBE runs (0: skipped)   $35 seeded
+;   each side's block, L at $36, R at $49 (r5 in pp_chan):
 ;     +0/+1 low shelf hi/lo   +2..+6 dip x1 x2 y1 y2 residual   +7..+b peak the same
-;     +c/+d high shelf hi/lo  +e/+f TUBE's 3 kHz split hi/lo   +10/+11 DC blocker hi/lo   +12 the dry input
-;   $4f/$50 the targets of LS ($15) and the dip's g ($19), which glide like OUT
-; Nothing above $51 is touched. Every product is the signed mpy/mac x0,y1 form.
+;     +c/+d high shelf hi/lo  +e/+f TUBE's 3 kHz split hi/lo   +10/+11 its DC blocker hi/lo   +12 the dry input
+; Nothing above $5b is touched. Every product is the signed mpy/mac x0,y1 form.
 ; CYCLES_FORWARD_BRANCHES
 init:
         move    r7,r5
         move    #>$ffffff,m5
         clr     a
-        do      #82,>pp_zero
+        do      #92,>pp_zero
         move    a,x:(r5)+
 pp_zero:
         nop
@@ -108,7 +110,7 @@ proc:
         move    x:(r7+$0c),x0
         move    x0,x:(r7+$14)
         move    x:(r7+$00),x0
-        move    x0,x:(r7+$4f)
+        move    x0,x:(r7+$15)
         move    x:(r7+$03),x0
         move    x0,x:(r7+$0d)
         move    x:(r7+$10),a
@@ -120,7 +122,7 @@ proc:
         move    x0,y1
         mpy     x0,y1,a
         sub     #>$080000,a
-        move    a,x:(r7+$50)
+        move    a,x:(r7+$19)
 ; ---- HIGH: KPS's row (KPSL, table word 269): base $49, Q trim $4a, group offset ----
         move    x:(r6+$3),a
         and     #>$7f0000,a
@@ -241,12 +243,9 @@ pp_hq:
         move    x0,x:(r7+$1e)
         move    x:(r7+$03),x0
         move    x0,x:(r7+$1f)
-; ---- TUBE: 0 skips the curve; else rows every 16 (TUBE, table word 840), t = (k & 15)/16 ----
+; ---- TUBE: rows (0 is nothing added) every 16 (TUBE, table word 840), t = (k & 15)/16 ----
         move    x:(r6+$c),a
         and     #>$7f0000,a
-        move    a1,x:(r7+$27)
-        tst     a
-        beq     pp_tubeoff
         move    a1,x0
         tfr     x0,b
         asr     #20,b,b
@@ -265,98 +264,117 @@ pp_hq:
         move    (r1)+n1
         lua     (r1+3),r3
         lua     (r7+$20),r4
-        move    #>3,n0
+        move    #>2,n0
         bsr     pp_blend
-pp_tubeoff:
 ; OUT: (k/128)^2 = (k/64)^2 / 4; DELTA: nonzero is on
         move    x:(r6+$d),a
         and     #>$7f0000,a
         move    a1,x0
         move    x0,y1
         mpy     x0,y1,a
-        move    a,x:(r7+$24)
+        move    a,x:(r7+$22)
         move    x:(r6+$e),a
         and     #>$7f0000,a
-        move    a1,x:(r7+$26)
-; The first call after init starts on the knob.
-        move    x:(r7+$28),a
+        move    a1,x:(r7+$33)
+; The first call after init starts on the knobs.
+        move    x:(r7+$35),a
         tst     a
         bne     pp_seeded
-        move    x:(r7+$24),x0
-        move    x0,x:(r7+$25)
-        move    x:(r7+$4f),x0
-        move    x0,x:(r7+$15)
-        move    x:(r7+$50),x0
-        move    x0,x:(r7+$19)
+        lua     (r7+$14),r1
+        lua     (r7+$24),r3
+        do      #15,>pp_first
+        move    x:(r1)+,x0
+        move    x0,x:(r3)+
+pp_first:
+        nop
         move    #>1,x0
-        move    x0,x:(r7+$28)
+        move    x0,x:(r7+$35)
 pp_seeded:
-; A glide within 64 LSB of its target snaps onto it.
-        move    x:(r7+$24),y0
-        move    x:(r7+$25),x0
-        move    y0,a
-        sub     x0,a
-        abs     a
+; Every setting within 64 LSB of its target snaps onto it; its step is ceil(target / 64), which holds a
+; setting that has arrived exactly: floor(63/64 t + ceil(t / 64)) = t.
+        lua     (r7+$14),r1
+        lua     (r7+$24),r3
+        lua     (r7+$00),r4
         move    #>64,x1
-        cmp     x1,a
-        move    x0,b
-        tlt     y0,b
-        move    b1,x:(r7+$25)
-        move    x:(r7+$4f),y0
-        move    x:(r7+$15),x0
-        move    y0,a
+        move    #>63,y1
+        do      #15,>pp_steps
+        move    x:(r1)+,y0
+        tfr     y0,a            x:(r3),x0
         sub     x0,a
+        tfr     x0,b
         abs     a
         cmp     x1,a
-        move    x0,b
         tlt     y0,b
-        move    b1,x:(r7+$15)
-        move    x:(r7+$50),y0
-        move    x:(r7+$19),x0
-        move    y0,a
-        sub     x0,a
+        tfr     y0,a            b1,x:(r3)+
+        add     y1,a
+        asr     #6,a,a
+        move    a1,x:(r4)+
+pp_steps:
+        nop
+; TUBE runs while it is set, fades, or its DC blocker still holds something: cutting that off is a step.
+; Then its memory is cleared, so the next note through it starts clean.
+        move    #>1,x1
+        move    x:(r7+$20),a
+        tst     a
+        bne     pp_tubeset
+        move    x:(r7+$30),a
+        tst     a
+        bne     pp_tubeset
+        move    x:(r7+$31),a
+        tst     a
+        bne     pp_tubeset
+        move    #>2,x0
+        move    x:(r7+$46),a
         abs     a
-        cmp     x1,a
-        move    x0,b
-        tlt     y0,b
-        move    b1,x:(r7+$19)
+        cmp     x0,a
+        bge     pp_tubeset
+        move    x:(r7+$59),a
+        abs     a
+        cmp     x0,a
+        bge     pp_tubeset
+        clr     a
+        move    a,x1
+        move    a,x:(r7+$44)
+        move    a,x:(r7+$45)
+        move    a,x:(r7+$46)
+        move    a,x:(r7+$47)
+        move    a,x:(r7+$57)
+        move    a,x:(r7+$58)
+        move    a,x:(r7+$59)
+        move    a,x:(r7+$5a)
+pp_tubeset:
+        move    x1,x:(r7+$34)
+        move    #>$13,n5
         do      n7,>pp_frameend
-; OUT, LS and the dip's g glide 1/64 a sample (LBA's two gains: stepping them once a call zippered)
-        move    x:(r7+$24),a
-        move    x:(r7+$25),x0
-        sub     x0,a
-        asr     #6,a,a
-        add     x0,a
-        move    a1,x:(r7+$25)
-        move    x:(r7+$4f),a
-        move    x:(r7+$15),x0
-        sub     x0,a
-        asr     #6,a,a
-        add     x0,a
-        move    a1,x:(r7+$15)
-        move    x:(r7+$50),a
-        move    x:(r7+$19),x0
-        sub     x0,a
-        asr     #6,a,a
-        add     x0,a
-        move    a1,x:(r7+$19)
+; the glides: run = 63/64 run + step (stepping a setting once a call zippered and clicked)
+        lua     (r7+$00),r1
+        lua     (r7+$24),r3
+        lua     (r7+$24),r4
+        move    #>$7e0000,y1
+        move    x:(r3)+,x0
+        do      #15,>pp_glide
+        mpy     x0,y1,a         x:(r1)+,b
+        add     b,a             x:(r3)+,x0
+        move    a,x:(r4)+
+pp_glide:
+        nop
         move    x:(r0),a
         asr     #4,a,a
         move    a,x1
-        lua     (r7+$29),r5
+        lua     (r7+$36),r5
         bsr     pp_chan
         move    a,x0
-        move    x:(r7+$25),y1
+        move    x:(r7+$32),y1
         mpy     x0,y1,a
         asl     #6,a,a
         move    a,x:(r0)+
         move    x:(r0),a
         asr     #4,a,a
         move    a,x1
-        lua     (r7+$3c),r5
+        move    (r5)+n5
         bsr     pp_chan
         move    a,x0
-        move    x:(r7+$25),y1
+        move    x:(r7+$32),y1
         mpy     x0,y1,a
         asl     #6,a,a
         move    a,x:(r0)+
@@ -454,7 +472,7 @@ pp_bdone:
 
 ; One side: x1 = its input /16, r5 its block; out in a (/16).
 pp_chan:
-        lua     (r7+$14),r4
+        lua     (r7+$24),r4
         move    r5,r3
         move    #>2,n3
         move    x1,x:(r5+$12)
@@ -533,8 +551,8 @@ pp_chan:
         sub     a,b
         move    b,x1
 ; TUBE: the part below 3 kHz (a one-pole low-pass at KTUBE, its state at +e) through the curve, the rest
-; past it, so the harmonics of the highs do not fold back. r4 reads on into $20, $21.
-        move    x:(r7+$27),a
+; past it, so the harmonics of the highs do not fold back. r4 reads on into $30, $31.
+        move    x:(r7+$34),a
         tst     a
         beq     pp_dry
         tfr     x1,a            x:(r3)+,b
@@ -561,23 +579,23 @@ pp_chan:
         move    a,x0
         move    x:(r4)+,y1
         mac     x0,y1,b
-        tfr     x1,a
-        add     b,a
-        move    a,x1
-; DC blocker after the curve: s += KDC (u - s), y = u - s (48-bit state)
-        tfr     x1,a            x:(r3)+,b
+        move    b,y0
+; DC blocker on the harmonics alone, so TUBE leaves the dry bass as it is and can fade to nothing:
+; s += KDC (h - s), y = x + h - s (48-bit state)
+        tfr     y0,a            x:(r3)+,b
         move    #>$002ea7,y1
         sub     b,a             x:(r3)-,b0
         move    a,x0
         mac     x0,y1,b
-        tfr     x1,a            b1,x:(r3)+
+        tfr     y0,a            b1,x:(r3)+
         move    b0,x:(r3)+
         move    b1,b
         sub     b,a
+        add     x1,a
         move    a,x1
 pp_dry:
 ; DELTA: subtract the dry input
-        move    x:(r7+$26),b
+        move    x:(r7+$33),b
         tst     b
         move    x:(r5+$12),x0
         tne     x0,b

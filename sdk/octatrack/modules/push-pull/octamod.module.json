@@ -74,14 +74,14 @@
       "name": "HBA",
       "default": 0,
       "count": 128,
-      "doc": "High boost with a shelf cut above it, even in dB along the knob: flat at 0, a +11 dB peak at 127 (+18 dB with HQ sharp, +8 dB broad)",
+      "doc": "High boost with a shelf cut above it, even in dB along the knob: flat at 0, a +12 dB peak at 127 (+18 to +20 dB with HQ sharp, +8 to +9 dB broad)",
       "labels": null
     },
     {
       "name": "TUBE",
       "default": 0,
       "count": 128,
-      "doc": "Tube colour: 2nd and a little 3rd harmonic added to the part below 3 kHz, beside it, so the bass keeps its weight; off at 0, a loud bass's 2nd harmonic at -12 dB at 127",
+      "doc": "Tube colour: 2nd and a little 3rd harmonic added to the part below 3 kHz, beside it, so the bass keeps its weight; off at 0, a loud bass's 2nd harmonic at -11 dB at 127",
       "labels": null
     },
     {
@@ -110,7 +110,7 @@
     "limitations": [
       "Experimental: rendered bit for bit against its model in dsp_host and run on an MKII over USB; not yet run on an MKI.",
       "No free effect id is left for card builds (docs/OCTATRACK_MORE_EFFECT_IDS.md); over USB the base assigns the live id.",
-      "CPS and KPS switch their frequency at once, so changing them while audio plays can click softly.",
+      "Every knob glides to its new value within a few milliseconds; DELTA switches at once.",
       "Big boosts at OUT 0 can reach full scale: lower OUT as you raise LBA or HBA.",
       "TUBE adds its harmonics without oversampling; it works on the part below 3 kHz only, so they do not fold back (TESTING.md, Sound quality)."
     ],
@@ -275,7 +275,7 @@
   "license": {
     "spdx": "MIT",
     "file": "LICENSE",
-    "declaration": "Replace with accurate authorship, attribution and original/licensed source and media rights. Never include Elektron firmware, extracted routines or tables."
+    "declaration": "Original code, tables, artwork and screenshots by Andrey-Sidorkin. The curves are fitted to frequency responses the author measured; no plugin code, presets, graphics, Elektron firmware, extracted routines or tables are included."
   },
   "media": [
     {

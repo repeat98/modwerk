@@ -52,9 +52,9 @@ MODULE = Module(
         Param(b"HQ", 64, 128, active=True, formatter=P,
               doc="The high peak's width: sharp at 0, broad at 127"),
         Param(b"HBA", 0, 128, active=True, formatter=P,
-              doc="High boost with a shelf cut above it, even in dB along the knob: flat at 0, a +11 dB peak at 127 (+18 dB with HQ sharp, +8 dB broad)"),
+              doc="High boost with a shelf cut above it, even in dB along the knob: flat at 0, a +12 dB peak at 127 (+18 to +20 dB with HQ sharp, +8 to +9 dB broad)"),
         Param(b"TUBE", 0, 128, active=True, formatter=P,
-              doc="Tube colour: 2nd and a little 3rd harmonic added to the part below 3 kHz, beside it, so the bass keeps its weight; off at 0, a loud bass's 2nd harmonic at -12 dB at 127"),
+              doc="Tube colour: 2nd and a little 3rd harmonic added to the part below 3 kHz, beside it, so the bass keeps its weight; off at 0, a loud bass's 2nd harmonic at -11 dB at 127"),
         BLANK,
         Param(b"OUT", 64, 128, active=True, formatter=B,
               doc="Output level (OUT/64)^2: silence at -64, 0 dB at 0, +12 dB at +63"),
@@ -81,7 +81,7 @@ MODULE = Module(
     harness=Harness(layout_char=None, is_server=False),
 
     gates=(Gate("modules/push-pull/verify.py", remix_arg=False),),
-    # TUBE on is the dearer loop (the curve and the DC blocker); every other
+    # TUBE on is the dearer loop (the curve and its DC blocker); every other
     # knob costs the same at any setting, and DELTA adds two instructions.
     dear={"CPS": 4, "LBA": 127, "KPS": 6, "HQ": 0, "HBA": 127, "TUBE": 127, "OUT": 127, "DELTA": 1},
 )

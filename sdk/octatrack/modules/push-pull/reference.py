@@ -76,7 +76,7 @@ def and1(a, mask):
 
 class Model:
     def __init__(self, dirty=None):
-        self.x = [0] * 0x52     # init clears $00..$51
+        self.x = [0] * 0x5c     # init clears $00..$5b
         self.p = TABLE
 
     def X(self, o):
@@ -155,10 +155,10 @@ class Model:
         self.lerp(r1, r1 + 5, t, 5, 0x00)
         self.freq(w56(ld(self.X(0x10)) + ld(self.X(0x01))))
         self.W(0x14, self.X(0x0c))
-        self.W(0x4f, self.X(0x00))
+        self.W(0x15, self.X(0x00))
         self.W(0x0d, self.X(0x03))
         self.band(w56(ld(self.X(0x10)) + ld(self.X(0x04))), 0x16)
-        self.W(0x50, lim(w56(mpy(self.X(0x02), self.X(0x02)) - ld(0x080000))))
+        self.W(0x19, lim(w56(mpy(self.X(0x02), self.X(0x02)) - ld(0x080000))))
         # HIGH
         a = and1(ld(w[3]), 0x7f0000) >> 16
         if a > ld(6):
@@ -199,33 +199,34 @@ class Model:
         self.W(0x1f, self.X(0x03))
         # TUBE
         a = and1(ld(w[6]), 0x7f0000)
-        self.W(0x27, hi(a))
-        if a:
-            x0 = hi(a)
-            i = hi(ld(x0) >> 20)
-            t = hi(asl(and1(ld(x0), 0x0f0000), 3))
-            r1 = T.OFF_TUBE + 3 * i
-            self.lerp(r1, r1 + 3, t, 3, 0x20)
+        x0 = hi(a)
+        i = hi(ld(x0) >> 20)
+        t = hi(asl(and1(ld(x0), 0x0f0000), 3))
+        r1 = T.OFF_TUBE + 3 * i
+        self.lerp(r1, r1 + 3, t, 2, 0x20)
         # OUT, DELTA
         x0 = hi(and1(ld(w[7]), 0x7f0000))
-        self.W(0x24, lim(mpy(x0, x0)))
-        self.W(0x26, hi(and1(ld(w[8]), 0x7f0000)))
-        if not self.X(0x28):
-            self.W(0x25, self.X(0x24))
-            self.W(0x15, self.X(0x4f))
-            self.W(0x19, self.X(0x50))
-            self.W(0x28, 1)
-        for t, run in ((0x24, 0x25), (0x4f, 0x15), (0x50, 0x19)):
-            y0, x0 = self.X(t), self.X(run)
-            if abs(ld(y0) - ld(x0)) < ld(64):
-                x0 = y0
-            self.W(run, x0)
+        self.W(0x22, lim(mpy(x0, x0)))
+        self.W(0x33, hi(and1(ld(w[8]), 0x7f0000)))
+        if not self.X(0x35):
+            for i in range(15):
+                self.W(0x24 + i, self.X(0x14 + i))
+            self.W(0x35, 1)
+        for i in range(15):
+            y0, x0 = self.X(0x14 + i), self.X(0x24 + i)
+            self.W(0x24 + i, y0 if abs(ld(y0) - ld(x0)) < ld(64) else x0)
+            self.W(i, hi(w56(ld(y0) + ld(63)) >> 6))
+        runs = self.X(0x20) or self.X(0x30) or self.X(0x31) or abs(self.X(0x46)) >= 2 or abs(self.X(0x59)) >= 2
+        if not runs:
+            for o in (0x44, 0x45, 0x46, 0x47, 0x57, 0x58, 0x59, 0x5a):
+                self.W(o, 0)
+        self.W(0x34, 1 if runs else 0)
 
     def chan(self, x1, s):
         """pp_chan: x1 = the input /16, s its block's offset; returns the accumulator."""
         X, W = self.X, self.W
         W(s + 0x12, x1)
-        cb = 0x14
+        cb = 0x24
 
         def shelf(o, g):
             b = w56(ld(X(o)) | lo(X(o + 1)))
@@ -262,7 +263,7 @@ class Model:
         lp = shelf(s + 0xc, X(cb + 10))
         a = mpy(lim(w56(ld(x1) - ld(lp))), X(cb + 11))
         x1 = lim(w56(ld(x1) - a))
-        if X(0x27):
+        if X(0x34):
             o = s + 0xe
             b = w56(ld(X(o)) | lo(X(o + 1)))
             a = w56(ld(x1) - ld(X(o)))
@@ -274,31 +275,30 @@ class Model:
             W(o + 1, lo(b))
             u = lim(asl(ld(lp), 4))
             u2 = lim(mpy(u, u))
-            b = mpy(u2, X(0x20))
+            b = mpy(u2, X(0x30))
             u3 = lim(mpy(u2, u))
-            b = w56(b + mpy(u3, X(0x21)))
-            x1 = lim(w56(ld(x1) + b))
+            b = w56(b + mpy(u3, X(0x31)))
+            h = lim(b)
             o = s + 0x10
             b = w56(ld(X(o)) | lo(X(o + 1)))
-            a = w56(ld(x1) - ld(X(o)))
+            a = w56(ld(h) - ld(X(o)))
             b = w56(b + mpy(lim(a), C["KDC"]))
             W(o, hi(b))
             W(o + 1, lo(b))
-            x1 = lim(w56(ld(x1) - ld(hi(b))))
-        b = ld(X(s + 0x12)) if X(0x26) else 0
+            x1 = lim(w56(ld(h) - ld(hi(b)) + ld(x1)))
+        b = ld(X(s + 0x12)) if X(0x33) else 0
         return w56(ld(x1) - b)
 
     def call(self, frames, words):
         self.setup(words)
         out = []
         for l, r in frames:
-            for t, run in ((0x24, 0x25), (0x4f, 0x15), (0x50, 0x19)):
-                a = w56(ld(self.X(t)) - ld(self.X(run)))
-                self.W(run, hi(w56((a >> 6) + ld(self.X(run)))))
+            for i in range(15):
+                self.W(0x24 + i, lim(w56(mpy(self.X(0x24 + i), 0x7e0000) + ld(self.X(i)))))
             res = []
-            for x, s in ((l, 0x29), (r, 0x3c)):
+            for x, s in ((l, 0x36), (r, 0x49)):
                 y = self.chan(lim(ld(x) >> 4), s)
-                res.append(lim(asl(mpy(lim(y), self.X(0x25)), 6)))
+                res.append(lim(asl(mpy(lim(y), self.X(0x32)), 6)))
             out.append(tuple(res))
         return out
 

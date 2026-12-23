@@ -11,7 +11,7 @@ composed image, the real dispatcher, the panel and the sound on a unit.
 Gates:
   1. Every instruction decodes as written: every product is the signed
      mpy/mac x0,y1 form, there is no rep, the state stays inside
-     X:(r7+$00..$51), and the constants and table offsets are tables.py's.
+     X:(r7+$00..$5b), and the constants and table offsets are tables.py's.
   2. Bit for bit the model in reference.py: noise at the defaults, the
      dearest setting, every CPS and KPS, knob automation, a trig split,
      an LFO's fraction bits, garbage before init, stored values past the
@@ -20,7 +20,11 @@ Gates:
      ends in exact silence.
   4. The render matches the float design (reference.float_response) within
      0.3 dB at tones across the band; LBA and HBA at 0 are flat within 0.1 dB.
-  5. The cycle meter, printed for TESTING.md and evidence/performance.json.
+  5. What a player hears change, as numbers and not from the model: no knob
+     jump steps the output (TUBE off and on under a bass included), TUBE set
+     again over silence is silent, TUBE's harmonics sit at their levels, and
+     LBA, HBA and the shelf cut reach the gains the README names.
+  6. The cycle meter, printed for TESTING.md and evidence/performance.json.
 """
 import math
 import os
@@ -168,6 +172,8 @@ def rms(v):
     return math.sqrt(sum(s * s for s in v) / len(v)) or 1e-30
 
 
+# dB, written down from the accepted 0.1.0 design: LBA's boost and dip, HBA's peak and shelf cut
+WANT = (11.5, -5.2, 11.8, -1.1)
 DEAR = {"CPS": 4, "LBA": 127, "KPS": 6, "HQ": 0, "HBA": 127, "TUBE": 127, "OUT": 127, "DELTA": 1}
 
 
@@ -215,7 +221,7 @@ def main():
              f"({len(products)} in the disassembly, {wanted} in the source)")
         gate("1 no rep, no mpysu/macsu", not any(re.search(r"\brep\b|mpysu|macsu", l) for l in dis))
         offsets = [int(m, 16) for m in re.findall(r"\(r[57]\+\$([0-9a-f]+)\)", src)]
-        gate("1 state inside X:(r7+$00..$51), the block init clears", max(offsets) <= 0x51 and "do      #82," in src,
+        gate("1 state inside X:(r7+$00..$5b), the block init clears", max(offsets) <= 0x5b and "do      #92," in src,
              "(highest $%02x)" % max(offsets))
         luas = [int(m, 16) for m in re.findall(r"lua\s+\(r\d\+\$([0-9a-f]+)\)", src)]
         gate("1 every lua displacement fits its 7-bit field (a larger one wraps below r7)",
@@ -306,7 +312,41 @@ def main():
             flat = max(flat, abs(level_db(got[0], f, m) - 20 * math.log10(0.25)))
         gate("4 LBA and HBA at 0 are flat", flat < 0.1, f"(worst {flat:.3f} dB)")
 
-        # 5. cost
+        # 5. by numbers: the model repeats the assembly, so it cannot catch a design fault
+        n5, at = 16 * 1200, 600
+        for name, f, amp, k0, k1 in (
+                ("TUBE 127 to 0", 55, 0.5, {"TUBE": 127}, {"TUBE": 0}), ("TUBE 0 to 127", 55, 0.5, {}, {"TUBE": 127}),
+                ("HBA 0 to 127", 440, 0.3, {"KPS": 3}, {"HBA": 127}), ("HBA 127 to 0", 440, 0.3, {"KPS": 3, "HBA": 127}, {"HBA": 0}),
+                ("HQ 0 to 127", 440, 0.3, {"KPS": 3, "HBA": 127, "HQ": 0}, {"HQ": 127}),
+                ("KPS 3 to 16", 440, 0.3, {"KPS": 0, "HBA": 127}, {"KPS": 6}),
+                ("LBA 0 to 127", 55, 0.1, {}, {"LBA": 127}), ("CPS 20 to 150", 55, 0.1, {"CPS": 0, "LBA": 127}, {"CPS": 4})):
+            x = tone(f, amp, n5)
+            (got,), _, _ = run(work, mem, syms, [(x, x, {0: k0, at: k1})], tag="step")
+            v = s24(got[0])
+            d = [abs(b - a) for a, b in zip(v, v[1:])]
+            here, usual = max(d[at * 16 - 8:at * 16 + 800]), max(max(d[at * 16 - 1700:at * 16 - 100]), max(d[-1700:]))
+            gate(f"5 {name} at once does not click", here < 1.2 * usual, f"({here / usual:.2f} x the tone's own largest step)")
+        x = tone(55, 0.9, 16 * 590) + [0] * (16 * 910)
+        (got,), _, _ = run(work, mem, syms, [(x, x, {0: {"TUBE": 127}, 580: {"TUBE": 0}, 1300: {"TUBE": 127}})], tag="thump")
+        gate("5 TUBE set again over silence is silent", not any(s24(got[0])[16 * 1300:]))
+        x = tone(100, 0.98, m)
+        (got,), _, _ = run(work, mem, syms, [(x, x, {0: {"TUBE": 127, "OUT": 45}})], tag="harm")
+        h1, h2, h3 = (level_db(got[0], 100 * h, m) for h in (1, 2, 3))
+        gate("5 TUBE 127 on a full-scale bass: 2nd harmonic at -10.5 dB, the 3rd at -30",
+             abs(h2 - h1 + 10.5) < 1 and abs(h3 - h1 + 30) < 2, f"({h2 - h1:.1f}, {h3 - h1:.1f} dB)")
+
+        def gain(f, k):
+            x = tone(f, 0.02, m)
+            (got,), _, _ = run(work, mem, syms, [(x, x, {0: k})], tag="gain")
+            return level_db(got[0], f, m) - 20 * math.log10(0.02)
+        for name, f, k, want in (("LBA 127 at CPS 60, 60 Hz", 60, {"LBA": 127}, WANT[0]),
+                                 ("LBA 127's dip, 500 Hz", 500, {"LBA": 127}, WANT[1]),
+                                 ("HBA 127 at KPS 5, HQ 64, 5 kHz", 5000, {"HBA": 127, "KPS": 2}, WANT[2]),
+                                 ("HBA 127's shelf cut at KPS 3, 16 kHz", 16000, {"HBA": 127, "KPS": 0}, WANT[3])):
+            g = gain(f, k)
+            gate(f"5 {name}: {want:+.1f} dB", abs(g - want) < 0.5, f"({g:+.2f})")
+
+        # 6. cost
         print(f"[INFO] cycle meter: {meter_def} a sample at the defaults, {meter_hot} at the dearest setting")
     if failures:
         sys.exit(f"[FAIL] {len(failures)}: {', '.join(failures)}")
