@@ -1132,6 +1132,9 @@ kits_tick:
         beq.s   4f                      | earlier the progress window hides it
         tstl    MESSAGE_UP
         bne.s   4f
+        jsr     PROJ_OPEN               | 0 while LOADING PROJECT is up
+        tstl    %d0
+        beq.s   4f
         addql   #1,SHOWBAD
         movel   SHOWBAD,%d0
         cmpil   #BAD_QUIET,%d0
