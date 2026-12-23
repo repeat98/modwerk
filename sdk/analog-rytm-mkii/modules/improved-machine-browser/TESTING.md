@@ -49,7 +49,34 @@ Two independent reviews of the source against the OS's code, one of them beside 
 
 ### Test procedure, 0.2.0 (23 December 2026)
 
-`npm run test:procedure -- analog-rytm-mkii:improved-machine-browser --no-unit --package BP02.syx`: the record follows.
+Build: revision `bd799e27fe3e`, package `BP02.syx` SHA-256 `0430ce70d133a3fd48054767bfc80eb66a2d28cadc353577e4b5969dc8ec7a61` (alone on the published plain base 8c2aecf9). `npm run test:procedure -- analog-rytm-mkii:improved-machine-browser --no-unit --package BP02.syx`, 6 s. Emulator results are not hardware evidence; only what ran on the unit is.
+
+| # | Step | Layer | Result |
+|---|---|---|---|
+| 1 | Software checks | host | passed (`npm run module:doctor -- improved-machine-browser`) |
+| 2 | Beside every other module | contract | not run: the Rytm has no such gate yet; it ran on the unit beside 44 other modules (BY04) and in rytm-emu beside three public ones (BP03) |
+| 3 | Name the build | host | passed: BP02; the release package links to the same bytes |
+| 4 | DSP cost model | contract | not run: Octatrack only |
+| 5 | Emulator rehearsal | emulator | not run from the runner; the rig's cases ran in rytm-emu by hand on BP01 and BP03, the screenshots on BP02 (above) |
+| 6, 7, 10 | Read the unit, scripted pass, put back | unit | not run from the runner (`--no-unit`); the rig ran the cases on BP01 by hand (step 11), reloaded the kit and put the flashed build back |
+| 8 | Soak | unit | not run: no Rytm soak yet |
+| 9 | Cost on the unit | unit | not run: nothing runs in the audio path |
+| 11 | Agent by hand | unit | BP01 alone from RAM: the seven cases above, their screens looked at: passed |
+| 12 | Submitter's own stage | unit | the author's: not yet played by hand |
+
+Edge cases for this change:
+
+| Case | Why this change makes it a risk | How run | Result |
+| --- | --- | --- | --- |
+| FUNC let go before YES, YES before FUNC | The gesture is two keys, and stock acts on YES's release | Unit, alone (`keys`) | pass: one load and the list stays; YES first does nothing, as on stock |
+| YES held | Stock repeats a held key | Unit, alone: held 1.8 s over the link, which sends no repeats; rytm-emu: held on the panel, with repeats (`repeat`) | pass: one load, and the release does not close the list |
+| NO, FLTR, SMPL, SRC and another track after a load | Each closes the list through the write that puts the first machine back | Unit, alone (`func-yes`, `close`) | pass: the machine and its knobs stay |
+| A knob moved over MIDI after a load | The same write puts knobs back | Unit, alone (`close`) | pass: it stays |
+| Another machine arrives while the list is open | A load would overwrite what a kit or program change brought | Unit, alone, the machine sent over MIDI (`replaced`) | pass: nothing loads over it |
+| A popup over the list | The list is then not the top screen | Unit, alone (`popup`) | pass |
+| The pad between two loads | It is what the gesture is for | Unit, alone, main output recorded (`pad`) | pass: it plays the machine just loaded |
+| Temp Save, which has FUNC + YES elsewhere | Both take the same two keys | rytm-emu (`temp-save`); not on the unit | pass: the list loads and saves nothing, the SRC page opens its popup |
+| Saved work | None: it stores nothing | The code | nothing to run |
 
 ## 0.1.0-experimental
 
