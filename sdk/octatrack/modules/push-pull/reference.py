@@ -290,7 +290,13 @@ class Model:
         return w56(ld(x1) - b)
 
     def call(self, frames, words):
-        self.setup(words)
+        if self.X(0x35) == 1:
+            self.W(0x35, 2)
+        elif self.X(0x35) and not self.X(0x23) and len(frames) <= 8:
+            self.W(0x23, 1)
+        else:
+            self.W(0x23, 0)
+            self.setup(words)
         out = []
         for l, r in frames:
             for i in range(15):

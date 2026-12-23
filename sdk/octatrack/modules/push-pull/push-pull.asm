@@ -33,10 +33,10 @@
 ;     then $00..$0e the glides' steps, ceil(target / 64), for the frame loop
 ;   $14..$22 the targets, in the order pp_chan reads them:
 ;     G(low shelf) LS, dip k/2 c/a0 -a2/2 g, peak k/2 c/a0 -a2/2 g, G(high shelf) SH, c2/16 c3/16 (TUBE:
-;     harmonics added to the part below 3 kHz), OUT        $23 unused
+;     harmonics added to the part below 3 kHz), OUT        $23 the last call kept its settings
 ;   $24..$32 the same fifteen as they run, each gliding 1/64 a sample. A band between two settings stays
 ;     stable: the stable (c, a2) pairs form a triangle, and a glide moves on the line between two of them
-;   $33 DELTA   $34 TUBE runs (0: skipped)   $35 seeded
+;   $33 DELTA   $34 TUBE runs (0: skipped)   $35 calls seen: 0, 1, 2 (more)
 ;   each side's block, L at $36, R at $49 (r5 in pp_chan):
 ;     +0/+1 low shelf hi/lo   +2..+6 dip x1 x2 y1 y2 residual   +7..+b peak the same
 ;     +c/+d high shelf hi/lo  +e/+f TUBE's 3 kHz split hi/lo   +10/+11 its DC blocker hi/lo   +12 the dry input
@@ -59,6 +59,32 @@ proc:
         move    #>$ffffff,m4
         move    #>$ffffff,m5
         move    #>$fab1e0,r2
+; A trig splits a block into two calls. A call of 8 frames or fewer goes on gliding to the targets it has and
+; leaves the knobs to the next call, so the arithmetic below runs once a block, not twice: at most 8 samples
+; late, inside the glide. Never on the first call, and never twice running. The second call ever keeps them
+; too, so the first block costs no more than the rest.
+        move    x:(r7+$35),a
+        tst     a
+        beq     pp_knobs
+        move    #>2,x0
+        cmp     x0,a
+        blt     pp_second
+        move    x:(r7+$23),a
+        tst     a
+        bne     pp_knobs
+        move    n7,a
+        move    #>8,x0
+        cmp     x0,a
+        bgt     pp_knobs
+        move    #>1,x0
+        move    x0,x:(r7+$23)
+        bra     pp_run
+pp_second:
+        move    x0,x:(r7+$35)
+        bra     pp_run
+pp_knobs:
+        clr     a
+        move    a,x:(r7+$23)
 ; ---- LOW: CPS's base (CPSL, table word 264) to $49 ----
         move    x:(r6+$0),a
         and     #>$7f0000,a
@@ -344,6 +370,7 @@ pp_steps:
         move    a,x:(r7+$5a)
 pp_tubeset:
         move    x1,x:(r7+$34)
+pp_run:
         move    #>$13,n5
         do      n7,>pp_frameend
 ; the glides: run = 63/64 run + step (stepping a setting once a call zippered and clicked)

@@ -257,6 +257,9 @@ def main():
         same("2 knob automation", got, nl, nr, rows)
         (got,), _, _ = run(work, mem, syms, [(nl, nr, rows)], extra=("-split", "5"), tag="split")
         same("2 a trig split every block", got, nl, nr, rows, split=5)
+        for at in (1, 8, 9, 15):
+            (got,), _, _ = run(work, mem, syms, [(nl, nr, rows)], extra=("-split", str(at)), tag="split")
+            same(f"2 a trig split at frame {at}", got, nl, nr, rows, split=at)
         (got,), _, _ = run(work, mem, syms, [(nl, nr, {0: {"LBA": 30, "HBA": 70}})],
                            extra=("-pword", "0:2=1eb700", "-pword", "0:5=46c300"), tag="lfo")
         same("2 LBA and HBA with an LFO's fraction bits", got, nl, nr, {0: {"LBA": 30, "HBA": 70}},
@@ -347,6 +350,10 @@ def main():
             gate(f"5 {name}: {want:+.1f} dB", abs(g - want) < 0.5, f"({g:+.2f})")
 
         # 6. cost
+        worst_split = max(run(work, mem, syms, [(nl, nr, {0: DEAR})], extra=("-split", str(at)), tag="cost")[1]
+                          for at in range(1, 16))
+        gate("6 the dearest setting with any trig split stays inside the base's budget for one slot (414)",
+             worst_split <= 414, f"({worst_split})")
         print(f"[INFO] cycle meter: {meter_def} a sample at the defaults, {meter_hot} at the dearest setting")
     if failures:
         sys.exit(f"[FAIL] {len(failures)}: {', '.join(failures)}")
