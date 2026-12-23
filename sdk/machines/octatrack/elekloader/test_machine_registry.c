@@ -1070,9 +1070,9 @@ static unsigned entry(uint32_t interval)
     mw_frame_enter();
     uint32_t kept = mw_frame_t0 - entered;
     CHECK(mw_frame_t0 == host_timer - TICK && entry_at == entered && mw_late_waits - waits <= 1u);
-    CHECK(entered_late == entry_late + kept); /* what the ceiling takes off: the lateness, and the wait on top */
+    CHECK(entered_late + (kept && mw_late_to >= GRID ? GRID : 0u) == entry_late + kept); /* what the ceiling takes off: the lateness, and the wait on top */
     if (mw_late_waits == waits) { CHECK(!kept && mw_late_wait_max == longest); return 0; }
-    CHECK(entry_late + kept >= LATE_HI && entry_late + kept < LATE_HI + TICK && kept <= LATE_HI - LATE_LO);
+    CHECK(entry_late + kept >= mw_late_to && entry_late + kept < mw_late_to + TICK && kept <= mw_late_to - LATE_LO);
     CHECK(mw_late_wait_max == (kept > longest ? kept : longest));
     return 1;
 }
@@ -1157,6 +1157,12 @@ static void check_late_entry(void)
         uint32_t at = host_timer; mw_frame_exit();
         CHECK(host_timer - at <= 2u * TICK && !entry(2u * FRAME - 100u * US));
     }
+    /* Let go at the next frame's grid time (dev.c LATE), a held entry gives its frame up whole: it is on time there, and
+     * so is the next one, a frame on. */
+    mw_late_to = GRID;
+    CHECK(late_by(149) && entered_late < TICK);
+    CHECK(!entry(2u * FRAME - 149u * US) && !entry_late && !entry(FRAME) && mw_late_waits == 1u);
+    mw_late_to = LATE_HI;
     /* Lateness carries from one entry to the next: 60 µs twice is 120 µs. A frame that came early takes it back. */
     late_fresh(5000000u);
     CHECK(!entry(FRAME) && !entry(FRAME + 60u * US) && entry(FRAME + 60u * US) && entry_late == 120u * US - 132u);

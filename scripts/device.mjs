@@ -506,7 +506,7 @@ async function streamRead(op) {
  * inventory (the installed modules, INVENTORY), restore (what this start's restore did with each saved module, RESTORE),
  * adopt / adopt:off (development bases: from the next start, restore the card's set another base wrote, writing none),
  * reload (the current Part from its saved copy, through the Part menu), savepart (SAVE there), gap (the longest time between frames since the last gap),
- * late, late:off, late:on (development bases: the late-entry wait's counts since the last read; switch it),
+ * late, late:off, late:on, late:US (development bases: the late-entry wait's counts since the last read; switch it; let a held entry go US late, 190 to 363, 363 the next frame's time),
  * stretch:US[:1|2[:TIMES]] (development bases: makes 1 or 2 frame entries in a row US late, TIMES about a second apart),
  * stream, stream:on, stream:off, stream:dsp (stream probe twins, build_core.py --stream-probe N through
  *   module-adapters/stream_probe.py: the block times since the last `stream`; start; stop; the core-0 checker's counts),
@@ -591,8 +591,8 @@ async function run(sequence, until = Infinity) { // serve: past its time limit a
       const [max, late, busy, frames, skips, tracks, share] = [0, 4, 8, 12, 16, 20, 24].map(at => b.readUInt32BE(at))
       console.log(`frame max ${pc(max)}, latest start ${pc(late)}, in the frame interrupt ${frames ? pc(busy * 256 / frames) : '-'} over ${frames} frames, skipped ${skips} on ${[...Array(8).keys()].filter(t => tracks >> t & 1).map(t => 'T' + (t + 1)).join(' ') || '-'}, share ${pc(share)}`)
     }
-    else if ((m = /^late(?::(on|off))?$/.exec(step))) { // LATE (dev request 42): the late-entry wait's counts since the last read; late:off / late:on switch it
-      const b = Buffer.from(await devIn(42, m[1] === 'off' ? 1 : m[1] === 'on' ? 2 : 0, 20)), us = n => `${(n / 132).toFixed(1)} us`
+    else if ((m = /^late(?::(on|off|\d+))?$/.exec(step))) { // LATE (dev request 42): the late-entry wait's counts since the last read; late:off / late:on switch it
+      const b = Buffer.from(await devIn(42, m[1] === 'off' ? 1 : m[1] === 'on' ? 2 : Number(m[1] ?? 0), 20)), us = n => `${(n / 132).toFixed(1)} us`
       const [latest, hits, waits, longest, on] = [0, 4, 8, 12, 16].map(at => b.readUInt32BE(at))
       console.log(`late-entry wait ${on ? 'on' : 'off'}: latest entry ${us(latest)} late, ${hits} in the window (80-190 us), ${waits} waited, longest wait ${us(longest)}`)
     }

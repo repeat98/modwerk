@@ -1308,6 +1308,13 @@ static uint8_t place[16], next[16], made; /* a render's place in the last frame'
 #define IDLE (4u * GRID)
 #define DEADLINE_LATE (10560u - 2640u) /* 80 µs late, less a 20 µs margin */
 volatile uint32_t mw_late_wait_on = 1;
+/* Where a held entry is let go. A development base can move it (dev.c LATE), up to the next frame's grid time: then the
+ * late frame is given up whole and the interrupt runs as the next one, on time (`whole`). */
+#if defined MODWERK_DEV || defined MODWERK_HOST
+volatile uint32_t mw_late_to = LATE_HI;
+#else
+#define mw_late_to LATE_HI
+#endif
 /* For diagnostics, since the last read: the latest entry, the entries in the window, the waits and the longest. */
 volatile uint32_t mw_late_max, mw_late_hits, mw_late_waits, mw_late_wait_max;
 volatile uint32_t mw_frame_skips; /* every wait since boot, each a DSP frame skipped (diag.c's `late` incident) */
@@ -1341,7 +1348,7 @@ volatile uint32_t mw_late_count;
 /* From the frame interrupt's entry, after stock's register save (machine_registry.s): level 5, stock's stack. */
 void mw_frame_enter(void)
 {
-    uint32_t now = DTCN3, gap = now - entry_at, l = 0;
+    uint32_t now = DTCN3, gap = now - entry_at, l = 0, whole = 0;
     entry_at = now;
     if (gap < IDLE) {
         l = entry_late + gap;
@@ -1353,7 +1360,8 @@ void mw_frame_enter(void)
     if (l > LATE_LO && l < LATE_HI) {
         mw_late_hits = mw_late_hits + 1u;
         if (mw_late_wait_on) {
-            uint32_t need = LATE_HI - l, waited;
+            uint32_t to = mw_late_to, need = to - l, waited;
+            if (to >= GRID) whole = GRID;
             if (mw_frame_last >= LATE_LONG) mw_late_after_long = mw_late_after_long + 1u;
             if (l < LATE_MID) mw_late_low = mw_late_low + 1u;
             do waited = DTCN3 - now; while (waited < need);
@@ -1366,12 +1374,12 @@ void mw_frame_enter(void)
         wait_run = 0;
         if (l >= LATE_HI) mw_late_over = mw_late_over + 1u; /* l < GRID - NEAR, and 0 after IDLE */
     }
-    mw_frame_t0 = now, entered_late = l + (now - entry_at);
+    mw_frame_t0 = now, entered_late = l + (now - entry_at) - whole;
     /* ev_frame_deadline (owner, 22 November 2026): by when work at IPL 5 (stock's delay routine, a ColdFire effect's
      * detours in it) must end for the next entry to be no more than 60 µs late: this frame's grid time (its entry less
      * its lateness), a frame on, 80 µs late, less a 20 µs margin. Tape Echo's work there is no render the guard can
      * drop, and took a busy Part past the frame ceiling and its entries into the late window. */
-    uint32_t deadline = entry_at - l + GRID + DEADLINE_LATE;
+    uint32_t deadline = entry_at - l + whole + GRID + DEADLINE_LATE;
     uintptr_t volatile *row = modwerk_runtime_event_row[MODWERK_EV_FRAME_DEADLINE - RUNTIME_EVENTS];
     uint32_t id = (uint32_t)U8(PLAYING) * 16u + U8(PLAYING + 1u), rest = 0; /* the predicted brake's dry effects, latched */
     for (unsigned p = 0; p < 2u; ++p) if (mw_hush_fx[p] >> 24 == id) rest |= mw_hush_fx[p] & 0xffffffu;

@@ -209,10 +209,13 @@ uint32_t modwerk_dev_request(const uint8_t *s, const uint8_t **reply, uint8_t *o
         goto sent;
     }
     case 42: { /* LATE: the late-entry wait (machine_registry.c); wValue 1 turns it off, 2 on (0 keeps it): since the last
-                * read the latest entry, the entries in the window, the waits, the longest; whether on */
-        if (want != 20u || value > 2u) break;
+                * read the latest entry, the entries in the window, the waits, the longest; whether on. 190 to 363 moves
+                * the time a held entry is let go, µs; 363 is the next frame's grid time */
+        if (want != 20u || (value > 2u && value - 190u > 173u)) break;
+        extern volatile uint32_t mw_late_to;
+        if (value > 2u) mw_late_to = value == 363u ? 47891u + 66u : value * 132u;
         extern volatile uint32_t mw_late_max, mw_late_hits, mw_late_waits, mw_late_wait_max, mw_late_wait_on;
-        if (value) mw_late_wait_on = value - 1u;
+        if (value - 1u < 2u) mw_late_wait_on = value - 1u;
         uint32_t v[5] = {mw_late_max, mw_late_hits, mw_late_waits, mw_late_wait_max, mw_late_wait_on};
         mw_late_max = mw_late_hits = mw_late_waits = mw_late_wait_max = 0;
         n = words(out, v, 5);
