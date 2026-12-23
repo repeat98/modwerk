@@ -1,10 +1,34 @@
 # Improved AMP: testing
 
-Improved AMP 0.1.3-experimental (0.1.2-experimental from "0.1.2: stock's hold compare without a table" down, 0.1.1-experimental from "0.1.1: the UI task's functions built cold" down, 0.1.0-experimental from "The package's own image flashed: IA15" down), Analog Rytm MKII OS 1.74, on the Modwerk base (core-ar2 0.7) with the
+Improved AMP 0.1.4-experimental in the first section, 0.1.3-experimental in the next (0.1.2-experimental from "0.1.2: stock's hold compare without a table" down, 0.1.1-experimental from "0.1.1: the UI task's functions built cold" down, 0.1.0-experimental from "The package's own image flashed: IA15" down), Analog Rytm MKII OS 1.74, on the Modwerk base (core-ar2 0.7) with the
 amp record hook. The sections from "Unit, ED02" down record the module's builds under its earlier name,
 Improved Envelopes (symbols `envelopes_*`, now `improved_amp_*`; HLD then read in ms). "ENV RESET AMP
 pre-fade" records the pre-fade's builds from before it moved into this module. The test builds' `.syx`
 files stayed on the tester's computer.
+
+## 0.1.4: sample previews and new sounds hold again, 22 Dec 2026
+
+HLD 0 is stock's AUTO and no hold here, and two places still used stock's 0:
+
+- **Sample previews.** Stock's two preview routines (the sampler's and GLOBAL > SAMPLES') lock AMP HLD to 0 and DEC to 16. As
+  this module's values that is no hold and a decay of about 3 ms, so a preview was a blip of about 10 ms in every version
+  before. Four sites now lock AUTO and the first DEC value no shorter than stock's 16 (82 on this curve, looked up).
+- **New sounds.** A new or cleared sound took stock's default HLD 0. The default is now 127, AUTO: one data site in stock's
+  parameter list. The kits a fresh project comes with are stored with HLD 0 and keep it.
+
+In rytm-emu, each version alone on a development base (send-bus, 01c31caf), GLOBAL > SAMPLES with a card holding two samples:
+
+| Case | 0.1.3 (PU01) | 0.1.4 (PU02) |
+| --- | --- | --- |
+| The sampler's preview, YES held: the voice's amp state | 3, decaying | 1, held; 3 after YES is let go |
+| GLOBAL > SAMPLES' preview, YES held | 3 | 1; 3 after |
+| BD's sound cleared (TRK + PLAY), then a pad hit: the voice's HLD | 0 | 127 |
+| AMP page cleared from HLD 20 (rig case `improved-amp-new-sound`) | 0 | 127 |
+
+On the author's MKII, from RAM, 22 Dec 2026, the preview's four sites inside a private set: GLOBAL > SAMPLES' preview, MAIN
+recorded, 380 ms to -40 dB with YES held, 230 ms with YES let go after about 150 ms, a fade. That run came before a limit of
+126 was added to the DEC lookup; the value stored is the same. **Not run on a unit:** this version alone, the sampler's own
+page, a new sound.
 
 ## 0.1.3: ENV RESET AMP's fade at twice the rate, 4 Dec 2026
 

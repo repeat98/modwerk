@@ -109,8 +109,11 @@ let a long sound restart cleanly on every step.
 The module is always on. Saved values keep their bytes and are read the new way: a project made on
 stock plays HLD 0 as no hold (was AUTO) and HLD 127 as AUTO (was 16 s), HLD 1..126 as lengths in steps at
 the tempo, ATK, DEC and REL on the new curves (the same byte is a different time, mostly shorter at the low end) and OVR on its new
-curve. MIDI CC follows the knobs. There is no migration: removing the module plays every project as
-before.
+curve. MIDI CC follows the knobs. A new or cleared sound, and a cleared AMP page, start with HLD on AUTO, as
+on stock (from 0.1.4; a sound first made with an earlier version keeps its HLD 0, no hold). Stock's sample
+previews (FUNC + YES in the sampler and in GLOBAL > SAMPLES) ask for stock's HLD 0 and DEC 16; the module gives
+them its AUTO and the same fade of about 170 ms, so they sound as on stock. There is no migration: removing the
+module plays every project as before.
 
 The ramps stay as stock makes them: the attack is a straight line in amplitude, decay and release are
 exponential (straight lines in dB). A choke or stop still fades over stock's fixed ~43 ms.
