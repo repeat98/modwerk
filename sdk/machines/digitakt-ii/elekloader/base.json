@@ -36,6 +36,7 @@
       "../modwerk/seq-phrase-entry.s",
       "../modwerk/project-generation.s",
       "../modwerk/startup-kitdata.s",
+      "../modwerk/slice-menu.s",
       "../modwerk/startup-kitdata-refresh.c",
       "../modwerk/project-archive.c",
       "../modwerk/project-kitdata.c",
@@ -382,6 +383,20 @@
         "stockSha256": "9123093562f982f533c055b957ef510dd2438a23b5bd8ed1470024b218b90344",
         "op": "jsr",
         "target": "core_project_created"
+      },
+      {
+        "addr": "0x400195a0",
+        "len": 8,
+        "stockSha256": "fb3faf67fa3414b135746a94fa12250e4f04c72f228e70faa318ec086197a7a6",
+        "op": "jmp",
+        "target": "core_slice_menu_open"
+      },
+      {
+        "addr": "0x40019694",
+        "len": 6,
+        "stockSha256": "89ad2956d13306096cd0dd1906f191b040073ea254121729db941d96b223e4e9",
+        "op": "jmp",
+        "target": "core_slice_menu_move"
       },
       {
         "addr": "0x4001702c",

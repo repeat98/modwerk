@@ -1,0 +1,1 @@
+- Digitakt II base: the SLICE machine's menu opens on the row you used last, so CREATE RANDOM LOCKS is one press away after the first time. Not yet tested on a unit.
