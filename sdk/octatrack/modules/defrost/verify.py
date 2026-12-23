@@ -14,7 +14,7 @@
   it; a Part change with another effect already running writes nothing
 - a Part loaded without a trig (chosen by hand, or with a pattern while stopped) fades with its own FB kept for later
 - a trig that comes in the middle of a tick is never overwritten, and never missed
-- a trig on the same place as the last one is one too; on a muted or soloed-out track it does not end the fade
+- a trig on the same place in the frame as the last one is one too; on a muted or soloed-out track it does not end the fade
 - a tick in the middle of a Part chosen by hand sees no trig in it
 - a lock or knob that takes FB ends the hold on that track and keeps its value
 - a state of garbage (card builds do not zero .bss) behaves as a fresh one, and takes no action on its first tick
@@ -454,7 +454,7 @@ with tempfile.TemporaryDirectory() as tmp:
         tick(300)
         check(f'a trig inside tick {at} of the ramp: its FB stays', vals(0) == {NEW}, str(vals(0)))
 
-    # A trig on the same place as the track's last one (its only trig is on step 1).
+    # A trig on the same place in the frame as the track's last one (one in sixteen).
     fresh()
     load(0)
     tick(60)

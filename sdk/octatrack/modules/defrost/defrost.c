@@ -40,10 +40,10 @@
  * ones the screens use, 0x80000002/3, change a step earlier), 0x8000182a + t and
  * 0x80001832 + t those track t has loaded (255: none, set at STOP and at a Part
  * change), and 0x8000181c the tempo as BPM x 24. Byte +61 of the record tells a
- * trig: bit 6 is set while a voice started since STOP, bits 0-3 are the trig's
- * place in the bar (two steps each, over 32); a Part loaded without a trig leaves
- * it alone. 0x8000485c + 8 t counts the time since the trig, for AMP HOLD: it
- * starts again at each trig, also one on the same place as the last (emulator,
+ * trig: bit 6 is set while a voice's AMP HOLD runs, bits 0-3 are the trig's place
+ * in the 16-sample frame, so one trig in sixteen has the place of the last; a Part
+ * loaded without a trig leaves it alone. 0x8000485c + 8 t counts the time since the
+ * trig, for AMP HOLD, and starts again at each (stock's code and the emulator,
  * 23 December 2026). 0x8000000a and b: the muted and the soloed tracks. A Part
  * chosen by hand moves 0x80001828/9 first and the eight tracks one by one after it.
  *
@@ -69,7 +69,7 @@
 #define DELAY_ID 8u
 #define R_FX2 56u                /* record halfword: the running FX2 id */
 #define R_LOCK 52u               /* record byte: FX2 SETUP slot 10 */
-#define R_VOICE 61u              /* record byte: bit 6 a voice, bits 0-3 where its trig was */
+#define R_VOICE 61u              /* record byte: bit 6 a voice, bits 0-3 its trig's place in the frame */
 #define VOICE_ON 0x40u
 #define VOICE 0x4fu
 #define LANES 0x80000810u
