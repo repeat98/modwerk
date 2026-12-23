@@ -6,8 +6,8 @@ step on the eight DSP track records), goes through ir_env, which then rewrites t
 envelope values in the record. ColdFire only: the DSP's own envelopes play them.
 
 Readouts, on the UI task: eleven knobs of four stock page descriptors get this module's
-value formatter (descriptor + 0x102 + 4 * knob) and dial drawer (descriptor + 0x132 +
-4 * knob): 22 words, pointers only. No DSP code, no setting.
+value formatter (descriptor + 0x102 + 4 * knob), BASE and WDTH also its dial drawer
+(descriptor + 0x132 + 4 * knob): 13 words, pointers only. No DSP code, no setting.
 """
 
 import os
@@ -45,9 +45,9 @@ MODULE = Module(
     linked=(
         Linked("readouts", os.path.join(_HERE, "readouts_core.s")),
     ),
-    symbol_refs=tuple(ref for word, stock, symbol, knob in KNOBS for ref in (
-        SymbolRef(word, stock, "readouts", symbol, knob + "'s value text"),
-        SymbolRef(word + 0x30, 0, "readouts", "ir_dial", knob + "'s dial"))),
+    symbol_refs=tuple(SymbolRef(word, stock, "readouts", symbol, knob + "'s value text") for word, stock, symbol, knob in KNOBS)
+    + tuple(SymbolRef(word + 0x30, 0, "readouts", "ir_dial", knob + "'s dial") for word, _, _, knob in KNOBS
+            if knob in ("FILTER BASE", "FILTER WDTH")),
     detours=(
         Detour(0x4000D0E4, stock_guard(0x4000d0e4, 6, "c5a498505b358f7c5ad3db70392392c5badbbb45682e27cd4035a45978ab5a56"),
                "readouts", "ir_env", "the frame's DSP track records: envelope times", kind="jsr"),

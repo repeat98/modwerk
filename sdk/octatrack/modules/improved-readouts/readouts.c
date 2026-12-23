@@ -43,7 +43,6 @@
 uint32_t ir_r(uint32_t addr, unsigned bytes);
 void ir_stock_hold(char *p, int v);
 void ir_stock_dial(int x, int y, int knob, int v, int flags, void *format, void *screen);
-void ir_stock_invert(void *screen, int x0, int y0, int x1, int y1, int mode);
 #define R8(a) ir_r((a), 1)
 #define R32(a) ir_r((a), 4)
 #else
@@ -51,7 +50,6 @@ void ir_stock_invert(void *screen, int x0, int y0, int x1, int y1, int mode);
 #define R32(a) (*(volatile uint32_t *)(uintptr_t)(a))
 #define ir_stock_hold ((void (*)(char *, int))0x4003b3d0u)
 #define ir_stock_dial ((void (*)(int, int, int, int, int, void *, void *))0x400479b4u)
-#define ir_stock_invert ((void (*)(void *, int, int, int, int, int))0x40012254u)
 #endif
 
 static int last_base; /* the FILTER BASE last drawn */
@@ -164,20 +162,13 @@ void ir_eq_freq(char *p, int v) { show_hz(p, 32000u, (uint32_t)knob(v) * OCT_440
 void ir_dj_low(char *p, int v) { show_hz(p, 50000u, (4u << 16) + (uint32_t)knob(v) * 1024u); }             /* 125 Hz */
 void ir_dj_high(char *p, int v) { show_hz(p, 50000u, (7u << 16) + ((uint32_t)knob(v) * 108853u >> 6)); }   /* 1 kHz */
 
-/* The stock dial for the knobs above. The FILTER's BASE (knob 0) and WDTH (knob 1) are
- * drawn on whichever of their two records has risen further, so turning one shows both
- * ends of the band; the dial uses its knob number for that record only. Stock's box
- * around a locked value is 17 pixels, x + 1 .. x + 17, which 1.58k fills to the edge. These
- * knobs always get a column more each side, so the box has one size whatever the text. */
+/* The stock dial for the FILTER's BASE (knob 0) and WDTH (knob 1). Both are drawn on whichever
+ * of their two records has risen further, so turning one shows both ends of the band; the dial
+ * uses its knob number for that record only. */
 void ir_dial(int x, int y, int k, int v, int flags, void *format, void *screen)
 {
-    if (format == (void *)ir_flt_base || format == (void *)ir_flt_wdth)
-        k = (int)R32(KNOB_POP + 20u) > (int)R32(KNOB_POP);
+    k = (int)R32(KNOB_POP + 20u) > (int)R32(KNOB_POP);
     ir_stock_dial(x, y, k, v, flags, format, screen);
-    if (v >= 0 && (flags & 3) == 1) { /* locked, full-size dial; stock draws no box without a value */
-        ir_stock_invert(screen, x, y + 1, x, y + 18, -1);
-        ir_stock_invert(screen, x + 18, y + 1, x + 18, y + 18, -1);
-    }
 }
 
 /* envelope.s calls this in the frame interrupt when the tempo has changed: what an AMP value

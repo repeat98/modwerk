@@ -11,8 +11,7 @@ against the DSP's law.
 - the values envelope.s gives the DSP play the times shown, at every tempo, none instant or endless by accident
 - AMP reads SYNC, tempo and the hold table of the current track and Part; HOLD with SYNC on is stock's
 - WDTH follows the BASE drawn before it; values outside 0..127 are clamped
-- BASE's and WDTH's dial take the knob record that has risen further; any other knob keeps its own
-- a locked value's box gets a column more each side whatever its text, and no other draw does
+- BASE's and WDTH's dial take the knob record that has risen further; every other knob keeps stock's dial
 - curve.h and readouts_core.s are what their sources generate (when m68k-elf-gcc is on PATH)
 """
 import ctypes
@@ -40,12 +39,9 @@ static uint32_t slot(uint32_t a) { uint32_t h = (a * 2654435761u) >> 18;
 void mem_set(uint32_t a, uint8_t v) { uint32_t h = slot(a); used[h] = 1; keys[h] = a; vals[h] = v; }
 uint32_t ir_r(uint32_t a, unsigned n) { uint32_t v = 0; for (unsigned i = 0; i < n; ++i) { uint32_t h = slot(a + i); v = v << 8 | (used[h] ? vals[h] : 0u); } return v; }
 void ir_stock_hold(char *p, int v) { strcpy(p, v == 14 ? "1.0" : "1.375"); }
-int dial[7], inverts, box[2][5]; char drawn[16];
+int dial[7];
 void ir_stock_dial(int x, int y, int k, int v, int flags, void *f, void *s) {
-    dial[0] = x; dial[1] = y; dial[2] = k; dial[3] = v; dial[4] = flags; dial[6] = (int)(uintptr_t)s;
-    drawn[0] = 0; if (v >= 0 && f) ((void (*)(char *, int))f)(drawn, v); }
-void ir_stock_invert(void *s, int x0, int y0, int x1, int y1, int mode) {
-    if (inverts < 2) { box[inverts][0] = x0; box[inverts][1] = y0; box[inverts][2] = x1; box[inverts][3] = y1; box[inverts][4] = mode + (int)(uintptr_t)s; } inverts++; }
+    dial[0] = x; dial[1] = y; dial[2] = k; dial[3] = v; dial[4] = flags; dial[5] = f != 0; dial[6] = (int)(uintptr_t)s; }
 '''
 
 failed = []
@@ -100,9 +96,6 @@ with tempfile.TemporaryDirectory() as tmp:
     lib.mem_set.argtypes = [ctypes.c_uint32, ctypes.c_uint8]
     lib.ir_dial.argtypes = [ctypes.c_int] * 5 + [ctypes.c_void_p] * 2
     dial = (ctypes.c_int * 7).in_dll(lib, 'dial')
-    inverts = ctypes.c_int.in_dll(lib, 'inverts')
-    box = (ctypes.c_int * 5 * 2).in_dll(lib, 'box')
-    drawn = (ctypes.c_char * 16).in_dll(lib, 'drawn')
 
     def w(addr, n, v):
         for i in range(n):
@@ -212,25 +205,13 @@ with tempfile.TemporaryDirectory() as tmp:
     def draw(name, knob, v=77, flags=9, a=0, b=0):
         w(POP, 4, a & 0xffffffff)
         w(POP + 20, 4, b & 0xffffffff)
-        inverts.value = 0
         lib.ir_dial(60, 36, knob, v, flags, ctypes.cast(getattr(lib, name), ctypes.c_void_p), 0x5678)
-        return list(dial), drawn.value.decode(), [list(box[i]) for i in range(min(inverts.value, 2))], inverts.value
+        return list(dial)
 
     rises = ((0, 0), (6, 0), (0, 6), (2, 5), (0x7fffffff, 0x7fffffff))
-    got = [draw(n, k, a=a, b=b)[0][2] for k, n in enumerate(('ir_flt_base', 'ir_flt_wdth')) for a, b in rises]
+    got = [draw(n, k, a=a, b=b)[2] for k, n in enumerate(('ir_flt_base', 'ir_flt_wdth')) for a, b in rises]
     check('BASE and WDTH share the risen record', got == [0, 0, 1, 1, 0] * 2, str(got))
-    got = [draw(n, k, a=0, b=6)[0][2] for n, k in (('ir_flt_time', 4), ('ir_flt_time', 5), ('ir_amp_atk', 0), ('ir_eq_freq', 0), ('ir_dj_low', 0))]
-    check('any other knob keeps its own', got == [4, 5, 0, 0, 0], str(got))
-    check("the dial's other arguments pass through", draw('ir_flt_wdth', 1, a=6)[0] == [60, 36, 0, 77, 9, 0, 0x5678])
-    sides = [[60, 37, 60, 54, 0x5677], [78, 37, 78, 54, 0x5677]]
-    got = [draw('ir_eq_freq', 0, v, 1) for v in (100, 127, 64, 0)]
-    check('a locked value has one box size for every text', [(g[1], g[2], g[3]) for g in got]
-          == [('3.51k', sides, 2), ('20.6k', sides, 2), ('332', sides, 2), ('5.0', sides, 2)], str(got))
-    sync(2, 0, 1)
-    got = [draw('ir_amp_hold', 1, v, 1)[3] for v in (14, 20, 127)]
-    check("stock's HOLD steps too", got == [2, 2, 2], str(got))
-    check('no other draw widens it: not locked, small dial, no value', [draw('ir_eq_freq', 0, v, f)[3] for v, f in
-          ((100, 0), (100, 8), (100, 3), (100, 11), (-1, 1))] == [0] * 5)
+    check("the dial's other arguments pass through", draw('ir_flt_wdth', 1, a=6) == [60, 36, 0, 77, 9, 1, 0x5678])
 
 if shutil.which('m68k-elf-gcc'):
     done = subprocess.run([sys.executable, '-B', str(HERE / 'generate.py'), '--check'], capture_output=True, text=True)
