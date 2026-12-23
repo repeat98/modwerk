@@ -38,7 +38,9 @@
 #define STEP_LOCK_SET_AT 0x400c058c     // (track, step, word, value, fine), with its notice
 #define STEP_AUDIBLE_AT 0x400bff7e      // (track, step): a trig that plays (low byte)
 #define STEP_LOCK_TRIG_AT 0x400c000e    // (track, step): a lock trig (low byte)
-#define STEP_MAKE_LOCK_TRIG_AT 0x400c2698   // (track, step, on)
+#define STEP_MAKE_LOCK_TRIG_AT 0x400c2698   // (track, step, on): makes one; with on 0 it does nothing
+#define STEP_FLAG_GET_AT 0x400bfa78     // (track, step, mask): a trig flag of the step
+#define STEP_FLAG_SET_AT 0x400c2482     // (track, step, mask, on), with its notice
 #define PLAYING_A_AT 0x405c8cf8         // both nonzero while the sequencer plays
 #define PLAYING_B_AT 0x405c8c90
 #define TRACK_STEP_AT 0x405c8cd0        // + track: the step the sequencer builds next; back to 0 at its length
@@ -94,6 +96,8 @@ typedef int (*set_read_t)(void *set, int id);
 typedef int (*step_lock_set_t)(void *track, int step, int word, int value, int fine);
 typedef unsigned char (*step_test_t)(void *track, int step);
 typedef void (*step_make_t)(void *track, int step, int on);
+typedef unsigned char (*step_flag_get_t)(void *track, int step, int mask);
+typedef void (*step_flag_set_t)(void *track, int step, int mask, int on);
 typedef int (*id_fine_t)(int id);
 typedef const int *(*page_info_t)(int page);
 typedef void (*vfn2_t)(void *, void *);
@@ -367,8 +371,90 @@ UI static int row_used(const char *data, int t, int w)
 static const char *notice;              // a message over the page for a moment
 static int notice_ticks;
 
+// What the last bake replaced, for NO right after it: each step's lock on that word (-1 none), the row's fine byte, the
+// lock trigs the bake made and the settings before it. Any other key or knob, another page, track or pattern ends it.
+#define STEP_COUNT 84                   // step + 84: a long, how many words the step locks
+#define VT_NOTICE 16                    // the locks' change notice
+static struct {
+    int valid, track, pattern, word, fine, steps;
+    short old[STEPS];
+    unsigned short flags[STEPS];        // a made lock trig's step: its trig flags before (bit i = TRIG_FLAGS[i])
+    unsigned char old_fine, made[STEPS / 8];
+    struct cfg cfg;
+} undo;
+
+// The trig flags stock's lock trig maker sets or clears. It has no way back (on 0 does nothing), so undo puts each
+// of them back as it was.
+static const unsigned short TRIG_FLAGS[] = {0x0001, 0x0080, 0x0800, 0x0100, 0x1000, 0x0200, 0x2000, 0x0400, 0x0040};
+#define TRIG_FLAG_COUNT (int)(sizeof TRIG_FLAGS / sizeof TRIG_FLAGS[0])
+
+UI static unsigned short flags_of(void *trk, int s)
+{
+    unsigned short f = 0;
+    int i;
+    for (i = 0; i < TRIG_FLAG_COUNT; i++)
+        if (((step_flag_get_t)STEP_FLAG_GET_AT)(trk, s, TRIG_FLAGS[i]))
+            f |= (unsigned short)(1u << i);
+    return f;
+}
+
+UI static void flags_back(void *trk, int s, unsigned short f)
+{
+    int i;
+    for (i = TRIG_FLAG_COUNT - 1; i >= 0; i--) {    // the trig itself (0x0001) last
+        int want = f >> i & 1;
+        if (!((step_flag_get_t)STEP_FLAG_GET_AT)(trk, s, TRIG_FLAGS[i]) != !want)
+            ((step_flag_set_t)STEP_FLAG_SET_AT)(trk, s, TRIG_FLAGS[i], want);
+    }
+}
+
+UI static char *pattern_locks(void *trk)
+{
+    void *locks = trk ? *(void **)((char *)trk + PATTERN_LOCKS) : 0;
+    return locks ? (char *)(*(word_t (**)(void *))(*(word_t *)locks + LOCKS_DATA))(locks) : 0;
+}
+
+UI static void locks_notice(void *trk)
+{
+    void *locks = *(void **)((char *)trk + PATTERN_LOCKS);
+    if (locks)
+        ((vfn2_t)(*(void ***)locks)[VT_NOTICE / 4])(locks, 0);
+}
+
+// NO after a bake: every step's lock on that word as it was, the bake's lock trigs gone, DST back.
+UI static void unbake(void)
+{
+    int t = undo.track, w = undo.word, s;
+    void *trk;
+    char *data;
+    undo.valid = 0;
+    if (t != selected_track() || undo.pattern != (signed char)U8(LIVE_PATTERN_AT))
+        return;
+    trk = (void *)((word2_t)PATTERN_TRACK_AT)(((word1_t)PATTERN_OF_AT)(project()), (word_t)t);
+    if (!trk || !(data = pattern_locks(trk)))
+        return;
+    for (s = 0; s < undo.steps; s++) {
+        char *step = data + MATRIX_TRACK * t + MATRIX_STEP * s;
+        if (undo.made[s >> 3] >> (s & 7) & 1)
+            flags_back(trk, s, undo.flags[s]);      // the lock trig the bake made, gone
+        if (undo.old[s] >= 0)
+            ((step_lock_set_t)STEP_LOCK_SET_AT)(trk, s, w, undo.old[s], undo.fine);
+        else if (*(short *)(step + 2 * w) >= 0) {      // off as stock's clear does: the word, and the step's count
+            unsigned *count = (unsigned *)(step + STEP_COUNT);
+            *(short *)(step + 2 * w) = -1;
+            if (*count)
+                --*count;
+        }
+    }
+    data[MATRIX_TRACK * t + MATRIX_FINE + w] = undo.old_fine;
+    locks_notice(trk);
+    sound_cfg_set(t, undo.cfg);
+    notice = "UNDONE";
+}
+
 // The loop into the pattern: on each step of the track, the value the loop plays there (from its first step, as PLAY
 // starts it), as a stock p-lock; an empty step gets a lock trig. Then DST goes off, so the sound is not moved twice.
+// NO right after puts it all back (unbake).
 UI static void bake(int t)
 {
     struct cfg c = cfgs[t];
@@ -378,6 +464,7 @@ UI static void bake(int t)
     uint16_t loop[STEPS];
     word_t pattern;
 
+    undo.valid = 0;
     if (!c.dst || !c.dep) {
         notice = "SET DST AND DEP";
         return;
@@ -401,10 +488,7 @@ UI static void bake(int t)
     steps = track_steps(live_pattern(), t);
     if (!trk || !steps)
         return;
-    {
-        void *locks = *(void **)((char *)trk + PATTERN_LOCKS);
-        data = locks ? (char *)(*(word_t (**)(void *))(*(word_t *)locks + LOCKS_DATA))(locks) : 0;
-    }
+    data = pattern_locks(trk);
     if (!data)
         return;
     if (!row_used(data, t, w) && lock_rows(data) + 1 + fine > LOCK_ROWS) {
@@ -412,6 +496,18 @@ UI static void bake(int t)
         return;
     }
     turing_preview(start_reg[t], c.len, c.lck, steps, loop);
+    undo.valid = 1;
+    undo.track = t;
+    undo.pattern = (signed char)U8(LIVE_PATTERN_AT);
+    undo.word = w;
+    undo.fine = fine;
+    undo.steps = steps;
+    undo.old_fine = (unsigned char)data[MATRIX_TRACK * t + MATRIX_FINE + w];
+    undo.cfg = c;
+    for (s = 0; s < STEPS; s++) {
+        undo.old[s] = *(const short *)(data + MATRIX_TRACK * t + MATRIX_STEP * s + 2 * w);
+        undo.made[s >> 3] = 0;
+    }
     for (s = 0; s < steps; s++) {
         int v;
         if (tun) {
@@ -420,8 +516,11 @@ UI static void bake(int t)
         } else
             v = base + (turing_offset(loop[s], c.dep) << 8);
         v = v < lo ? lo : v > hi ? hi : v;
-        if (!((step_test_t)STEP_AUDIBLE_AT)(trk, s) && !((step_test_t)STEP_LOCK_TRIG_AT)(trk, s))
+        if (!((step_test_t)STEP_AUDIBLE_AT)(trk, s) && !((step_test_t)STEP_LOCK_TRIG_AT)(trk, s)) {
+            undo.flags[s] = flags_of(trk, s);
             ((step_make_t)STEP_MAKE_LOCK_TRIG_AT)(trk, s, 1);
+            undo.made[s >> 3] |= (unsigned char)(1u << (s & 7));
+        }
         ((step_lock_set_t)STEP_LOCK_SET_AT)(trk, s, w, v, fine);
     }
     c.dst = 0;
@@ -737,6 +836,8 @@ void turing_tick(char *ctrl)
             }
     }
     t = selected_track();
+    if (undo.valid && (!up() || t != undo.track || undo.pattern != (signed char)U8(LIVE_PATTERN_AT)))
+        undo.valid = 0;                 // another page, track or pattern: the bake stays
     if (up() && !pad_mode && t < TRACKS && ((is_key_held_t)IS_KEY_HELD_AT)(KEY_FUNC)) {   // FUNC held: the loop
         unsigned want = (was_playing ? reg[t] : start_reg[t]) | (unsigned)(was_playing ? pos[t] : 0) << 16
             | (unsigned)cfgs[t].len << 24;
@@ -826,6 +927,7 @@ int turing_enc(void *brain, char *event)
     t = selected_track();
     c = cfgs[t];
     if (k == ENC_DST) {
+        undo.valid = 0;
         if (!list_open)
             list_show(t);
         else if (d) {
@@ -840,6 +942,7 @@ int turing_enc(void *brain, char *event)
         return 1;
     }
     list_open = 0;
+    undo.valid = 0;                     // a knob turned since the bake: it stays
     if (k == ENC_DEP) {
         int v = c.dep + d;
         c.dep = (signed char)(v < -64 ? -64 : v > 63 ? 63 : v);
@@ -867,8 +970,10 @@ int turing_enc(void *brain, char *event)
 }
 
 // ev_key: with the list open, UP and DOWN move, YES or A's press take, NO closes. Otherwise on the page FUNC + trig keys
-// 1..16 flip the loop's bits (plain trig keys are stock's, so trigs go in as on any page) and YES bakes. Any other key
-// may leave the page.
+// 1..16 flip the loop's bits (plain trig keys are stock's, so trigs go in as on any page), YES bakes and NO right after
+// a bake undoes it. Any other key may leave the page.
+static int no_taken;                    // NO's press undid a bake: its release is ours
+
 int turing_key(void *brain, char *event)
 {
     int key = *(int *)(event + 12), flags = *(int *)(event + 16), press = (flags & KEY_PRESSED) && !(flags & KEY_REPEAT);
@@ -901,6 +1006,18 @@ int turing_key(void *brain, char *event)
             return 1;
         list_open = 0;
     }
+    if (key == KEY_NO && (undo.valid || no_taken)) {   // NO right after a bake puts the locks back
+        if (press && undo.valid) {
+            unbake();
+            no_taken = 1;               // and its release is ours too
+            notice_ticks = 0;
+            redraw = 1;
+        } else if (!(flags & KEY_PRESSED))
+            no_taken = 0;
+        return 1;
+    }
+    if (press && key != KEY_FUNC && key != KEY_BAKE)
+        undo.valid = 0;                 // anything else done since: the bake stays
     if (key == KEY_PUSH_A) {
         if (press) list_show(t);
         return 1;
