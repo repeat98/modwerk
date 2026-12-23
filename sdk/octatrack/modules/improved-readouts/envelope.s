@@ -20,7 +20,8 @@
 | and for the FILTER, which follows +62 always, ir_offset less again. The DSP's shortest ramp is 4.07 ms at 120 BPM
 | there: a shorter time, FILTER or AMP with SYNC on by the tempo, comes out as that.
 |
-| The setting ENVELOPE TIMES at STOCK (ir_stock) leaves every record alone.
+| The setting ENVELOPE TIMES at STOCK (ir_stock) leaves every record alone. Then, and in a project that uses no
+| envelope, the base puts stock's own call back (readouts.c, ir_in_use), and nothing here runs.
 |
 | Two kinds of track keep stock's record, tempo word and all, so that a track costs next to nothing until it needs this:
 | - one stock holds stopped (its bit in 0x8000184a: from STOP to its next trig). It fades out in stock's 14 ms at most
@@ -392,7 +393,7 @@ ir_setting: .long 1, ir_label, 2, ir_choices, ir_apply, 0
 ir_stock:  .long 0                              | 1: stock's envelope times
 ir_tempo:  .long 2880                           | the tempo ir_offset belongs to
 ir_offset: .long 0                              | ir_env_tempo(ir_tempo)
-        .local  ir_rest
+        .globl  ir_rest
         .comm   ir_rest, 4, 4
         .local  ir_seen
         .comm   ir_seen, 512, 16

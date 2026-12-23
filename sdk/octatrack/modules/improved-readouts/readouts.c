@@ -5,7 +5,7 @@
  * AMP page's ATK, HOLD and REL and the stock FILTER's ATK and DEC read as times; the FILTER's BASE and WDTH, the
  * EQUALIZER's FRQ1 and FRQ2 and the DJ EQUALIZER's LS F and HS F read in Hz.
  *
- * Every ir_ function but ir_dial and ir_env_tempo is a stock value formatter, void f(char *text,
+ * Every ir_ function but ir_dial, ir_apply, ir_env_tempo, ir_in_use and ir_loaded is a stock value formatter, void f(char *text,
  * int value). The page drawer (0x4004d948) resolves the value it draws (the held
  * trig's lock, the held scene's lock, or the Part's) and the dial 0x400479b4 prints
  * the text, at most 15 characters. manifest.py points words of four stock page
@@ -41,6 +41,13 @@
 #define HOLD_TIMES 0x400a9690u /* u32[128]: samples * tempo24, 127 never ends */
 #define KNOB_POP 0x46c7d248u   /* int, 20 bytes a knob: how far its dial has risen, text above 3 */
 #define T120 2880u
+#define BANK0 0x400e21e0u      /* the first of the project's 16 banks, all in RAM, BANK_LEN apart */
+#define BANK_LEN 0x9b340u
+#define PATTERN_LEN 0x8ed8u    /* bank + pattern * this + track * TRACK_LEN + LOCKS + step * 32: a step's locks */
+#define TRACK_LEN 0x91au
+#define LOCKS 0x78u
+#define SCENES 0x662u          /* Part + this + scene * 256 + track * 32: a scene's locks */
+#define STOPPED 0x8000184au    /* a bit for each track stock holds stopped */
 #define PING 0x800000e0u       /* which of the two sets of track records is the newest */
 #define RECORDS 0x80000110u    /* + 512 * ping + 64 * track: +54 the FX1 id, +56 the FX2 id, halfwords below 128 */
 
@@ -247,4 +254,118 @@ int32_t ir_env_tempo(uint32_t t24)
     i = (m >> 9) & 63u;
     i = ((e * IR_LOG_OCTAVE + 128u) >> 8) + ir_log[i] + (((uint32_t)(ir_log[i + 1] - ir_log[i]) * (m & 511u) + 256u) >> 9);
     return ir_offset = (IR_LOG_2880 - (int32_t)i + 8) >> 4;
+}
+
+/* ---- Resting ----
+ * A project that uses none of these envelopes, or ENVELOPE TIMES at STOCK, has no need of ir_env in its frames. The
+ * base asks ir_in_use at every tick of the UI task, about 64 a second, and while it answers 0 the frame interrupt runs
+ * stock's own call at 0x4000d0e4 (runtime.json "rests").
+ *
+ * FINE rests once a whole look through the project has found nothing: no ATK, no finite REL and no FILTER DPTH on a
+ * knob, a scene or a trig, and no LFO aimed at one, in any bank and in no saved Part. So a pattern, Part or bank change
+ * or a Part reload brings nothing new, and a lock is converted from its first frame. Awake it asks again once a second,
+ * where it last found one. Resting it looks at every tick at what can change now: the current Part, the records (a MIDI
+ * CC) and a track of the current pattern, and goes on through the rest of the project. */
+#ifdef IR_HOST
+uint32_t ir_rest;
+#else
+extern uint32_t ir_rest;       /* envelope.s: frames until it looks at the records again */
+#endif
+#define CUR_PATTERN 0x100b14d0u
+#define SAVED 0x62cau          /* a working Part + this: its saved copy */
+#define PART_UNITS 512u        /* a quarter of a Part's scenes, its knobs with the first: 16 banks, 8 Parts */
+#define UNITS (PART_UNITS + 2048u) /* and a track of a pattern: 16 banks, 16 patterns, 8 tracks */
+
+static uint32_t looked, clean; /* the next unit, and how many in a row had nothing */
+static uint8_t resting, pause;
+
+static int needs(unsigned atk, unsigned rel, unsigned dpth1, unsigned dpth2)
+{
+    return atk || (rel && rel < 127) || dpth1 != 64 || dpth2 != 64;
+}
+
+/* 32 locks of a step or a scene, 255 for none. DPTH's place counts for every effect. */
+static int locks_need(uint32_t at)
+{
+    unsigned a = R8(at + 12), r = R8(at + 14), d1 = R8(at + 21), d2 = R8(at + 27);
+    return needs(a == 255 ? 0 : a, r, d1 == 255 ? 64 : d1, d2 == 255 ? 64 : d2);
+}
+
+static int part_needs(uint32_t part)
+{
+    unsigned t, i, k;
+    for (t = 0; t < 8; ++t) {
+        uint32_t p = part + 24u * t;
+        if (needs(R8(p + 0x120u), R8(p + 0x122u), R8(part + t) == 4 ? R8(p + 0x129u) : 64,
+                  R8(part + 8u + t) == 4 ? R8(p + 0x12fu) : 64)) return 1;
+        for (i = 0; i < 3; ++i) { /* an LFO's PMTR, numbered as the locks are */
+            k = R8(part + 0x2f2u + 30u * t + i);
+            if (k == 12 || k == 14 || k == 21 || k == 27) return 1;
+        }
+    }
+    return 0;
+}
+
+static int track_needs(uint32_t bank, unsigned pattern, unsigned track)
+{
+    uint32_t at = bank + pattern * PATTERN_LEN + track * TRACK_LEN + LOCKS, end = at + 2048u;
+    for (; at < end; at += 32) if (locks_need(at)) return 1;
+    return 0;
+}
+
+static int unit_needs(uint32_t n)
+{
+    uint32_t at, end;
+    if (n >= PART_UNITS) {
+        n -= PART_UNITS;
+        return track_needs(BANK0 + (n >> 7) * BANK_LEN, n >> 3 & 15u, n & 7u);
+    }
+    at = BANK0 + (n >> 5) * BANK_LEN + PARTS + (n >> 4 & 1u) * SAVED + (n >> 2 & 3u) * PART_LEN;
+    if (!(n & 3u) && part_needs(at)) return 1;
+    at += SCENES + (n & 3u) * 1024u;
+    for (end = at + 1024u; at < end; at += 32) if (locks_need(at)) return 1;
+    return 0;
+}
+
+/* The newest frame's records, but for the tracks stock holds stopped in its own fade. */
+static int records_need(void)
+{
+    uint32_t r = RECORDS + (R32(PING) & 1u) * 512u;
+    unsigned t, stopped = R8(STOPPED), rel;
+    for (t = 0; t < 8; ++t, r += 64) {
+        if (stopped >> t & 1u) continue;
+        rel = R8(r + 4) << 8 | R8(r + 5);
+        if (R8(r) || R8(r + 1) > 127 || (rel > 127 && rel <= 0x7ee6u) || (R8(r + 55) == 4 && R8(r + 18) != 64)
+            || (R8(r + 57) == 4 && R8(r + 30) != 64)) return 1;
+    }
+    return 0;
+}
+
+/* Looks again from the start: another project (ev_banks_loaded), or STOCK. */
+unsigned ir_loaded(void)
+{
+    clean = 0, resting = 0, pause = 0;
+    return 0;
+}
+
+unsigned ir_in_use(void)
+{
+    uint32_t bank = R32(BANK_PTR);
+    unsigned n = resting ? 1 : 4, found = bank - BANK0 >= 16u * BANK_LEN; /* no project yet */
+    if (ir_stock) return ir_loaded();
+    if (pause) return --pause, 1;
+    if (resting && !found)
+        found = part_needs(bank + PARTS + (R8(CUR_PART) & 3u) * PART_LEN) || records_need()
+                || track_needs(bank, R8(CUR_PATTERN) & 15u, looked & 7u);
+    while (!found && n--) {
+        found = unit_needs(looked);
+        if (found) break;
+        if (++looked == UNITS) looked = 0;
+        if (!resting && ++clean == UNITS) resting = 1;
+    }
+    if (found) {
+        if (resting) ir_rest = 0; /* its first frame looks at the records */
+        clean = 0, resting = 0, pause = 63;
+    }
+    return !resting;
 }
