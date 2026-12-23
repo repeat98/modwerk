@@ -172,6 +172,10 @@ describe('pr:ready verdict', () => {
       'sdk/drafts/new-fx/manifest.py', 'sdk/digitakt/modules/digiperform/build.json', 'scripts/coldfire-cases.json', 'src/community/module-changelogs/pickup-free-loop.json']))
       .toEqual([['pickup-free-loop'], ['--draft', 'new-fx'], ['digiperform']])
     expect(changedModules(['docs/SDK.md', 'scripts/pr-ready.mjs'])).toEqual([])
+    // A listed draft moves to its machine's folder and a removed module has none left: neither is there for the doctor (#2914).
+    const gone = ['sdk/drafts/combo/', 'sdk/octatrack/modules/removed/']
+    expect(changedModules(['sdk/drafts/combo/manifest.py', 'sdk/octatrack/modules/combo/manifest.py', 'sdk/octatrack/modules/removed/manifest.py'],
+      folder => !gone.includes(folder))).toEqual([['combo']])
     const verdict = readiness({ doctorFailed: [['pickup-free-loop']] })
     expect(verdict.ok).toBe(false)
     expect(verdict.problems).toEqual([expect.stringMatching(/^npm run module:doctor -- pickup-free-loop failed: fix the lines marked ✗ above/)])

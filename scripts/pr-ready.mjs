@@ -40,12 +40,13 @@ export function gateEdits(files) {
 }
 /** The modules a change touches, as module:doctor takes them: ['<id>'] for a module folder, ['--draft', '<id>'] for a draft.
  * The contract check never runs the doctor, and CI runs it only in the long library suite, so a stale performance stamp or
- * qualification hash passed pr:ready and failed CI (#2757, 9 December 2026). */
-export function changedModules(files) {
+ * qualification hash passed pr:ready and failed CI (#2757, 9 December 2026). A folder `present` says is gone at the head is left
+ * out: a listed draft's files move to its machine's folder, and the doctor finds no draft to check. */
+export function changedModules(files, present = () => true) {
   const found = new Map()
   for (const file of files) {
     const match = MODULE_FOLDER.exec(file)
-    if (!match) continue
+    if (!match || !present(match[0])) continue
     const draft = match[0].startsWith('sdk/drafts/'), id = match[0].split('/').at(-2)
     found.set((draft ? 'draft:' : '') + id, draft ? ['--draft', id] : [id])
   }
@@ -373,7 +374,7 @@ async function main(argv) {
   const draftOnly = draft()
   // The doctor for each module the branch changes (about 5 s each), once the contract check passed. A draft may still owe
   // release evidence the doctor counts, so a --draft run leaves it to the run without --draft. The board was checked above.
-  const doctored = !python && !dirty.length && !behind && checkPassed && !regenerated.length && !draftOnly ? changedModules(changed) : []
+  const doctored = !python && !dirty.length && !behind && checkPassed && !regenerated.length && !draftOnly ? changedModules(changed, folder => existsSync(resolve(root, folder))) : []
   const doctorFailed = doctored.filter(args => spawnSync(process.execPath, [npmCli, 'run', 'module:doctor', '--', ...args, '--base', base],
     { cwd: root, stdio: 'inherit', env: { ...process.env, MODWERK_BOARD: 'off' } }).status !== 0)
   const description = body === null ? null : descriptionProblems(body, { draft: argv.includes('--draft'), files: branchFiles(git, base) })
