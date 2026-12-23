@@ -2,9 +2,15 @@
 
 Written on the night of 22 December 2026 for picking the work up on another computer. The bench is an MKII on OS 1.40C with base 0.8.10 in flash.
 
-## First
+Updated on 23 December 2026, 07:50.
 
-**Switch the Octatrack off and on once.** After the stall below, a RAM boot did not bring it back on USB. Flash was never written, so it should start 0.8.10 and its own modules.
+## Start here
+
+**The live base 0.8.10 can stop the audio by itself.** On a RAM build of it, the first frame made 100 µs late on purpose, then held to 190 µs as the base does, stopped the DSP (stall 67). The timing matches last night's stall 66. The fix has not been found yet. The candidate: hold the late frame until the next regular frame, so one frame is given up whole.
+
+**The state of the unit.** Flash holds 0.8.10 and the owner's modules; it was never written. When this was written, the test build `02baf8f9` ran from RAM, stopped, with no stall. Switching the Octatrack off and on brings 0.8.10 back. Never save the project from a test build: the scenes live in memory only.
+
+**The next step** is the comparison below, "Next runs for the held frame". It needs the test build. That exists on the Mac that made it; another computer has to build it first ("Rebuilding on another computer").
 
 ## What is live
 
@@ -57,13 +63,31 @@ While the pattern plays, about a minute each:
 3. 0.8.11 with #3157 (`639c7eb5`): the same.
 4. `stretch:100:2:60` without #3157, then with it. Only this reaches the code of #3157.
 
-**Run 1, 23 December, 07:13: stall 67 at the first forced entry.** 0.8.10 plus the step (`bd2d9766`), the eight-track pattern of the table above, no USB audio, no module. One entry was made 100 µs late and held to 190 µs. The last gaps were 550, 534, 362 and 361 µs; stall 66 had 554, 534, 364 and 359. So **the live base's hold can stop the DSP by itself**, without #3157. It does not always: 128 entries were held during that boot, with the transport stopped, and the DSP ran on. Runs 2 and 3 have the same single hold and were not run. The unit needs a power cycle after each stall.
+**Run 1, 23 December, 07:13: stall 67 at the first forced entry.** 0.8.10 plus the step (`bd2d9766`), the eight-track pattern of the table above, no USB audio, no module. One entry was made 100 µs late and held to 190 µs. The last gaps were 550, 534, 362 and 361 µs; stall 66 had 554, 534, 364 and 359. So **the live base's hold can stop the DSP by itself**, without #3157. It does not always: 128 entries were held during that boot, with the transport stopped, and the DSP ran on. Runs 2 and 3 have the same single hold and were not run. The unit needs a power cycle after each stall. [Record and trace](2026-12-22-octatrack-dsp-handover/readings/stall-67.txt).
 
-`q/late-hold-test` adds a development step, `late:US` (190 to 363), that moves the time a held entry is let go. 363 gives the late frame up whole and enters on the next frame's time. Next: compare 363, 330, 290, 240 and, last, 190 with `stretch:100:1:60` on one build.
+### Next runs for the held frame
+
+Branch `q/late-hold-test` (`0ebad4e85`) is 0.8.11 without #3157, plus a development step, `late:US` (190 to 363), that moves the time a held entry is let go. 363 gives the late frame up whole and enters on the next frame's time. Release bases keep 190. The host tests of the hold pass (`sdk/tests/test_machine_events.py`, 23). It booted from RAM and played the pattern; **no forced late frame has run on it yet**.
+
+From that checkout, with `serve --share /tmp/modwerk-share.sock` running and the unit held (`npm run unit -- hold --for 60m`):
+
+1. `boot.sh DIR`. It waits 27 s more, because the base holds the panel for 25 s after a RAM boot and drops every key.
+2. `scene.sh`, `scene2.py`, `lfo.sh`: the full pattern, in memory only. The sample list must show a loop on all eight tracks.
+3. Start the pattern, then `hold.sh TAG US STEP`, one at a time. After a stall it saves the records by itself; also save the memory (`mem:0x40f90000:32768`, `0x411b0000`, `0x411b8000`) before the power cycle, and never commit those dumps.
+
+| Run | Command | What it tells |
+|---|---|---|
+| 1 | `hold.sh t363 363 stretch:100:1:60` | The candidate: a whole frame given up |
+| 2 | `t330 330`, then `t290 290`, `t240 240`, same step | Whether a shorter hold is enough |
+| 3 | `hold.sh t363x2 363 stretch:100:2:60` | Two late frames in a row |
+| 4 | Run 1 again while a computer records MAIN (`takes.sh`) | The scene of stall 66 |
+| 5 | `hold.sh t190 190 stretch:100:1:60`, **last** | The control: today's rule must stall again. If it does not, run 1 proves little |
+
+Forced entries were 100 µs late. Repeat the winner at 85, 140 and 180 µs. Before a release it also needs an entry past 190 µs, which no hold covers today: upstream holds entries of 190 to 330 µs until 330 after two of them stalled (octabam's FRAME GUARD by Sam Banks). Listen for the click: a given-up frame is a skipped one, as today.
 
 A clean minute is not proof of safety. The hold ends at 190 µs, and the trace puts the held entry before stall 66 at 200 µs. Upstream logs have entries at 205 and 209 µs that also stalled, so the target itself may be too close.
 
-The twins exist only on the computer that built them, under `~/.cache/modwerk-local/ot/q-stall-ab` and `q-base11b`.
+The twins exist only on the computer that built them, under `~/.cache/modwerk-local/ot/` in `q-stall-ab`, `q-base11b` and `q-hold`.
 
 Stall 65, in the afternoon with Analog BD 0.1.8, does not fit: its last 128 frames were all on time. Its cause is unknown. Every base built that day contains #3157.
 
@@ -102,8 +126,8 @@ Grain's engine never switched on because the base accepted only ids below 128 in
 
 ## Next, in this order
 
-1. Power cycle, then read the inventory.
-2. Run the test for the held frame above. If one held frame can stall 0.8.10 too, fix the hold in the base first. If only #3157 stalls, leave it out. Then run the rows marked "not run" above before a release.
+1. Finish the comparison for the held frame, then put the winner into the base. This comes before everything else, because the live base has the fault. #3157 changes only the second held frame in a row, so decide on it after run 3.
+2. Rebuild 0.8.11 with it and run the rows marked "not run" above before a release.
 3. Look for stall 65, last in a session: a stall needs a power cycle.
 4. Measure FM Synth, CX OSC and Amiga again with the leaner check on `q/fm-cx-dsp`, with the scene and `scripts/lease.py` as before (`mw_frame_busy` is at `0x40f95bbe`, `mw_frame_count` at `0x40f95bba` in that twin). For Grain, first check that its slot reaches state 6. Release one only if it costs less than the live version.
 5. Do the 16 [admission runs](2026-12-22-octatrack-dsp-handover/admission-unit-runs.md) in their order. Analog BD comes last because of stall 65. The file also lists which effects gain or lose tracks, for the owner to see before a release.
@@ -114,7 +138,15 @@ Known limits of the new rules: a heavier step that first comes after equally wid
 
 ## Rebuilding on another computer
 
-Test builds, firmware and memory dumps are not in Git. A test build (twin) is `build_core.py` with the flags of a normal build plus `--dev`, as the start of [driving the Octatrack](../OCTATRACK_DRIVING.md) says. `scripts/twin.sh` and `env.sh` beside this file are what built this one, with its bound packages. Adjust their paths. Hosting a new base needs the owner's Cloudflare login on that computer ([hosted bases](../HOSTED_BASES.md)).
+Test builds, firmware and memory dumps are not in Git. You need Node 24, `npm ci`, your own copy of the stock OS 1.40C `.bin` (SHA-256 `34695b606eb0…`), `npm run upstream:tools`, and a clone of `https://github.com/irpina/elekloader` at `3b31ef3c0` in `~/.cache/modwerk-upstream/elekloader`.
+
+1. `git worktree add ../q-hold q/late-hold-test`, and `npm ci` there.
+2. Make a folder for the build. Copy `scripts/env-hold.sh` (as `env.sh`), `twin-hold.sh` (as `twin.sh`) and `recapture.py` into it. In `env.sh`, set `W` (the checkout), `R` (the build folder), `STOCK`, `KIT` and `ELEKLOADER_DSP_ASM`. Correct the path in the first line of `twin.sh`.
+3. `twin.sh` ends by listing the release build, so put a `release` folder with a release build of `base/octatrack-0811-fixes` there, or drop those lines.
+4. Run `zsh twin.sh`, a few minutes. The result should be base `02baf8f97848d1db`, image SHA-256 `30b6fe194c3e2460…`, 849,580 bytes. Another identity means another source or compiler.
+5. In the test scripts, set `$SCRATCH` and `$HOME` paths. `parthash.mjs` imports `scripts/octatrack-part-state.mjs` from a checkout.
+
+Hosting a new base needs the owner's Cloudflare login on that computer ([hosted bases](../HOSTED_BASES.md)).
 
 [Readings](2026-12-22-octatrack-dsp-handover/readings) and [scripts](2026-12-22-octatrack-dsp-handover/scripts) are beside this file. The scripts never save the Part. They are one-off tools: some addresses fit one build only. `$SCRATCH` and `$HOME` stand for local folders. The [admission plan](2026-12-22-octatrack-dsp-handover/admission-plan.md) and its [critique](2026-12-22-octatrack-dsp-handover/admission-critic.md) came before the repairs. The [unit runs it still needs](2026-12-22-octatrack-dsp-handover/admission-unit-runs.md) have pass and fail numbers.
 
