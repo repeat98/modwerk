@@ -65,7 +65,7 @@ it('keeps Status available while folded and reveals warnings even if folded', as
   expect(container.querySelector('a')?.hash).toBe('#octatrack')
   await render(true)
   expect(values()).toEqual(['85%'])
-  expect(container.textContent).toContain('CPU limit reached')
+  expect(container.textContent).toContain('CPU is high')
 })
 
 it('uses the Digitakt II history, suppressing partial averages and expiring frozen readings', async () => {

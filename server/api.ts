@@ -346,7 +346,7 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
       if (path === '/api/admin/insights' && request.method === 'GET') return response(await adminInsights(db))
       if (path === '/api/admin/octatrack' && request.method === 'GET') return response(await adminOctatrack(db))
       // The admin Stability view: the stored anonymous aggregates (server/stability.ts), never reports.
-      if (path === '/api/admin/stability' && request.method === 'GET') return response(JSON.parse(await readStability(db)))
+      if (path === '/api/admin/stability' && request.method === 'GET') return response(JSON.parse(await readStability(db, Date.now(), url.searchParams.get('machine'))))
       const stabilityShares = path.startsWith('/api/admin/stability/shares') ? await stabilityShareRoutes(request,db,path,adminId!) : null
       if (stabilityShares) return stabilityShares
       if (path === '/api/admin/unanswered-threads' && request.method === 'GET') return response(await unansweredThreads(db,new Date(),url.searchParams))

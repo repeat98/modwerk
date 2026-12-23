@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "module": "analog-rytm-mkii/improved-machine-browser",
+  "version": "0.2.0-experimental",
+  "date": "2026-12-23",
+  "changes": [
+    "FUNC + YES in the machine list loads the outlined machine and leaves the list open; NO, the page keys and a change of track close it and keep the machine loaded last.",
+    "Closing the list no longer writes back SRC knobs turned over MIDI while it was open.",
+    "The same two subscriptions (ev_key, ev_enc), no stock site, one byte of state."
+  ],
+  "packages": [
+    {
+      "os": "1.74",
+      "path": "sdk/imports/packages/improved-machine-browser/improved-machine-browser-0.2.0-experimental-os1.74.elemod",
+      "sha256": "e693920bd6866233e77de29e3f4a15cd5a90b7a1198b35ca0c293a2b68f0b0ec"
+    }
+  ],
+  "stockPolicy": "No firmware or stock-derived code/tables are present. Addresses, lengths and SHA-256 guards are metadata; exported instructions and sections are authored module code. Local materialized recipes and firmware are never committed.",
+  "evidence": "sdk/analog-rytm-mkii/modules/improved-machine-browser/TESTING.md",
+  "requires": []
+}

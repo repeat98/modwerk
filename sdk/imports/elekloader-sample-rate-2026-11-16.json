@@ -6,17 +6,17 @@
   "cores": [],
   "mods": [
     {
-      "file": "sample-rate-0.7.0-experimental-os1.74.elemod",
-      "sha256": "5ffbb721aacc05fba42d06312ad261d3e9772f1214f8b8fcef68094805f53eeb",
+      "file": "sample-rate-0.7.1-experimental-os1.74.elemod",
+      "sha256": "50908be999a7aae9f6ff9cabf3c30ac0af5f2f971c6d9d79e5594e55d9a8bf84",
       "id": "sample-rate",
-      "version": "0.7.0-experimental",
+      "version": "0.7.1-experimental",
       "device": "analog-rytm-mk2",
       "os": "1.74",
       "license": "GPL-3.0-or-later",
       "source": {
         "repo": "repeat98/modwerk",
-        "commit": "9ef0eb9e3e212f0bc19be7137384a2bbad70303d",
-        "path": "sdk/imports/packages/sample-rate/sample-rate-0.7.0-experimental-os1.74.elemod"
+        "commit": "2105873a9926101c28e444d8ff5a5d556eb6d6ae",
+        "path": "sdk/imports/packages/sample-rate/sample-rate-0.7.1-experimental-os1.74.elemod"
       },
       "title": "Improved SMPL",
       "requires": [
@@ -28,7 +28,7 @@
       "category": "Playback",
       "author": "npp1993",
       "needs_core": "0.7",
-      "on_unit": "This package's source ran on the author's Analog Rytm MKII on OS 1.74 from RAM in the author's combo set (FJU1, with their development base); the author's rig found the sample-list jump working (11 checks). 0.6.3 ran as SU63 (30 checks); 0.6.0 (MSU1) was also played by the author, as the author reports."
+      "on_unit": "This package's source ran on the author's Analog Rytm MKII on OS 1.74 from RAM in the author's combo set (SSU3, with their development base); the author's rig found the SMPL WAVEFORM layout and the module's other screens working (six cases, twice). 0.7.0 ran as FJU1 (11 checks); 0.6.0 (MSU1) was also played by the author, as the author reports."
     }
   ]
 }
