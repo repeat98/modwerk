@@ -3,13 +3,14 @@
   "id": "fm-drone",
   "key": "FM DRONE",
   "name": "FM Drone",
-  "version": "0.1.0-experimental",
+  "version": "0.2.0-experimental",
   "category": "machines",
   "author": {
     "github": "AForceTrulyEvil",
     "name": "A Force Truly Evil",
     "credits": [
-      "A Force Truly Evil, with Claude (Anthropic) as programming assistant (MIT)."
+      "A Force Truly Evil, with Claude (Anthropic) as programming assistant (MIT).",
+      "The first draft's render glue (the packer record, the once-a-frame control read and the clearing of the stale trig offset) followed UNGEMACH's machine.c by GnocchiBalboa (MIT); since 0.2.0 it is written from the Modwerk documentation. The idea of one knob that travels a path of ratios (RTIO) and the slow drift of each voice also come from UNGEMACH."
     ]
   },
   "nativeManifest": "manifest.py",
@@ -30,9 +31,9 @@
   "controls": [
     {
       "name": "PTCH",
-      "default": 28,
+      "default": 49,
       "count": 121,
-      "doc": "Pitch of the drone.",
+      "doc": "Pitch, in semitones as FLEX's PTCH: CHROMATIC keys and MIDI notes play in tune. FUNC + turn moves the octave: the knob's middle plays C1 to C5.",
       "labels": null
     },
     {
@@ -131,7 +132,8 @@
     "uiClaims": [],
     "limitations": [
       "Experimental. Tried on one MKI; not on an MKII.",
-      "Keeps sounding, and costing CPU, while the track's AMP envelope is open."
+      "Keeps sounding, and costing CPU, while the track's AMP envelope is open.",
+      "A track switched back to FLEX gets FLEX's default settings, not the ones it had before the drone."
     ],
     "effectId": null
   },
@@ -148,11 +150,20 @@
     },
     "processing": {
       "label": "CPU load",
-      "display": "About 10 percent of the CPU per track",
+      "display": "Up to 14 percent of a frame per track",
       "value": null,
       "unit": "unknown",
       "method": "unmeasured",
-      "conditions": "The author measured the frame interrupt on one MKI (TESTING.md). No measurement with the Modwerk price tool yet.",
+      "conditions": "The author measured the frame interrupt on one MKI (TESTING.md): 13.8 points with 4 voices and everything up (10.9 at factory settings), rounded up. No measurement with the Modwerk price tool yet.",
+      "source": "TESTING.md"
+    },
+    "cpuPrice": {
+      "value": 14,
+      "unit": "percent-of-frame",
+      "measure": "machine-render",
+      "tool": "npm run device -- do (guard)",
+      "date": "2026-12-22",
+      "conditions": "One MKI, development base in RAM, one track with 8 trigs a bar: the frame interrupt over the idle unit (23.7 %), 13.8 points with 4 voices and everything up (10.9 at factory settings), rounded up. Measured on 0.1.0; 0.2.0 has to be read again (TESTING.md).",
       "source": "TESTING.md"
     }
   },
@@ -185,7 +196,7 @@
         "page": "SRC",
         "shows": "controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.1.0-experimental",
+        "moduleVersion": "0.2.0-experimental",
         "imageSha256": "ac4535a9687fafe427f41267c9f7b38bba5e6b62f1aa28749cabdc5f7d6e9038",
         "setup": "Headless ot_emu, MKII panel, a development base, this folder's package installed; 128x64 LCD at integer scale 2."
       }
@@ -202,7 +213,7 @@
         "page": "SRC SETUP",
         "shows": "controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.1.0-experimental",
+        "moduleVersion": "0.2.0-experimental",
         "imageSha256": "ac4535a9687fafe427f41267c9f7b38bba5e6b62f1aa28749cabdc5f7d6e9038",
         "setup": "Headless ot_emu, MKII panel, a development base, this folder's package installed; 128x64 LCD at integer scale 2."
       }

@@ -16,7 +16,9 @@ typedef struct {
     uint8_t move;
     uint8_t dtyp;
     uint8_t sprd;
+    uint8_t oct;     /* 0..FD_OCT_TOP: PTCH's 64 plays C1..C5 */
 } FdControls;
+#define FD_OCT_TOP 4u
 #define FD_PAIRS 4
 #define FD_WALK 12
 typedef struct {
@@ -52,7 +54,7 @@ void fd_render_part(Fd *k, const FdControls *c, int16_t *left, int16_t *right, u
 void fd_render_out(Fd *k, const FdControls *c, volatile uint32_t *dst, unsigned n, int fresh);
 extern const int16_t fd_sine[1025];
 extern const int16_t fd_sine4k[4096];
-extern const uint32_t fd_root_inc[121], fd_beat_fine[128], fd_beat_wide[128];
+extern const uint32_t fd_root_inc[361], fd_beat_fine[128], fd_beat_wide[128];
 extern const int32_t fd_ratio1[17], fd_ratio2[17];
 extern const uint16_t fd_dept[128], fd_drive[128], fd_fb[128];
 extern const uint16_t fd_comp[3][128], fd_fbgain[128];
