@@ -35,7 +35,7 @@
     "uiClaims": [],
     "limitations": [
       "Only the Part in use is given the row's scenes: RELOAD from the Part menu for another Part is stock's.",
-      "Another module's own reload (Kits' RELOAD KIT, Temp Save's undo) stays stock's: the row's scenes come back only for stock's FUNC + CUE and the Part menu's RELOAD.",
+      "The row's scenes come back for FUNC + CUE, also where Kits reloads its Kit with it, and for the Part menu's RELOAD. A module's reload by any other way (RELOAD KIT and LOAD KIT in Kits' lists, Temp Save's undo) stays stock's.",
       "Stopped, the row is the one PLAY continues from; nothing changes when there is none.",
       "Tested on one MKI only (OS 1.40C); not on an MKII."
     ],

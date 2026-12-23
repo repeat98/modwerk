@@ -4,6 +4,7 @@
     "date": "2026-12-22",
     "changes": [
       "The message now tells you what came back: ROW SCENES RELOADED when RELOAD PART kept the arrangement row's scenes.",
+      "With Kits, FUNC + CUE on a pattern with a Kit now keeps the row's scenes too; the message there is Kits' KIT RELOADED.",
       "PART n RELOADED still shows when the reload was stock's alone, as in pattern mode."
     ]
   },

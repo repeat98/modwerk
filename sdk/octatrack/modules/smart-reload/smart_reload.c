@@ -167,18 +167,33 @@ static void set_text(unsigned scenes)
     sr_text[TEXT_BYTES - 1u] = 0;
 }
 
-/* Stock's two callers of RELOAD PART, by the address each call returns to: the main screen's FUNC + CUE (the jsr at
- * 0x4005e05a) and the Part menu's RELOAD (0x4002dd56). Any other caller (a module's own reload: Kits' RELOAD KIT,
- * Temp Save's undo) gets stock's reload only, as it expects. */
+/* Which reloads bring the row's scenes back: the one FUNC + CUE asks for, whoever runs it, and the Part menu's RELOAD.
+ * Stock's two callers are known by the address each call returns to (the jsr at 0x4005e05a and at 0x4002dd56). A module
+ * may answer FUNC + CUE itself and call the reload from its own code (a Kit reloaded): cue_pressed finds that key press
+ * among the callers. Any other reload (Temp Save's undo, a Kit loaded from a list) stays stock's alone, as its caller
+ * expects. */
 #define FROM_FUNC_CUE   0x4005e060u
 #define FROM_PART_MENU  0x4002dd5cu
+#define KEY_ANSWERED    0x40031922u  /* where every key handler returns to: stock's one call for a press (0x40031920) */
+#define KEY_CUE         0x2au         /* its first argument, the key; the second is not 0 for a press */
+#define CALLERS_BYTES   256u         /* how far up the stack to look; Kits' reload is about 60 bytes below the call */
 
-/* Stock's RELOAD PART, stepped into at its entry: the reload first, then, for stock's own two callers, the row's
- * scenes. Stock's result goes back to its caller unchanged (0: the Part had nothing saved to reload). */
-unsigned sr_reload(unsigned part, uint32_t from)
+/* Whether this reload runs inside the answer to a CUE press: the return address into stock's key dispatch, then the key
+ * and the press, on the stack above. Without FUNC a CUE press reloads nothing. Only reads: nothing of the key tables is
+ * changed, so nothing in stock's own copy of them can point into a module that was removed. */
+static unsigned cue_pressed(uint32_t sp)
+{
+    for (uint32_t a = sp; a < sp + CALLERS_BYTES; a += 2)
+        if (rd32(a) == KEY_ANSWERED && rd32(a + 4) == KEY_CUE && rd32(a + 8)) return 1;
+    return 0;
+}
+
+/* Stock's RELOAD PART, stepped into at its entry: the reload first, then, for FUNC + CUE and the Part menu, the
+ * row's scenes. Stock's result goes back to its caller unchanged (0: the Part had nothing saved to reload). */
+unsigned sr_reload(unsigned part, uint32_t from, uint32_t sp)
 {
     unsigned rc = stock_reload(part);
-    if (from != FROM_FUNC_CUE && from != FROM_PART_MENU) return rc;
+    if (from != FROM_FUNC_CUE && from != FROM_PART_MENU && !cue_pressed(sp)) return rc;
     if (rc) set_text(row_scenes(part & 3u));
     else note(WHY_NOTHING_SAVED, rd32(ARR_ROW), 0, 0, 0, part);   /* stock shows its other text */
     return rc;
@@ -186,16 +201,18 @@ unsigned sr_reload(unsigned part, uint32_t from)
 
 #ifndef SR_HOST
 /* The site's jmp lands here with the caller's frame as at stock's entry: the return address at (sp), the Part's number
- * at 4(sp). sr_reload gets both. sr_stock_reload replays the two instructions the site displaced and runs the rest of
+ * at 4(sp). sr_reload gets both, and that sp. sr_stock_reload replays the two instructions the site displaced and runs the rest of
  * stock's reload. */
 __asm__(
     "\t.text\n"
     "\t.globl sr_reload_entry\n"
     "sr_reload_entry:\n"
-    "\tmove.l (%sp),-(%sp)\n"
-    "\tmove.l 8(%sp),-(%sp)\n"
+    "\tmove.l %sp,%d0\n"
+    "\tmove.l %d0,-(%sp)\n"
+    "\tmove.l 4(%sp),-(%sp)\n"
+    "\tmove.l 12(%sp),-(%sp)\n"
     "\tjsr sr_reload\n"
-    "\taddq.l #8,%sp\n"
+    "\tlea 12(%sp),%sp\n"
     "\trts\n"
     "\t.globl sr_stock_reload\n"
     "sr_stock_reload:\n"
