@@ -261,8 +261,9 @@ int32_t ir_env_tempo(uint32_t t24)
  * base asks ir_in_use at every tick of the UI task, about 64 a second, and while it answers 0 the frame interrupt runs
  * stock's own call at 0x4000d0e4 (runtime.json "rests").
  *
- * FINE rests once a look through the whole project, 10 s, has found nothing: no ATK, no finite REL and no FILTER DPTH on
- * a knob, a scene or a trig, and no LFO aimed at one, in any bank and in no saved Part. So a pattern, Part or bank
+ * FINE rests once a look through the whole project, 10 s, has found nothing: no ATK, no REL from 1 to 126 and no FILTER
+ * DPTH on a knob, a scene or a trig, no lock in DPTH's place of another effect, and no LFO aimed at any of these, in
+ * any bank, saved Parts included. So a pattern, Part or bank
  * change or a Part reload brings nothing new. Awake it asks again once a second, where it last found one. Resting it
  * looks at the records (a MIDI CC) at every tick, and within four at what a player edits: the current Part's knobs, and
  * the current track's locks in its scenes and in the current pattern. An edit elsewhere (a paste, live recording) shows
