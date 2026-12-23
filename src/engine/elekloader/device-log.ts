@@ -51,6 +51,13 @@ function stall(view: DataView, at: number): DeviceStall | undefined {
   return { count: view.getUint32(at + 4), reason: view.getUint32(at + 8), ticks: view.getUint32(at + 12), report: words(view, at + 20, n),
     ...frames(view, at + STALL_BYTES, view.getUint32(at + 4)), packets: [header(0), header(1)], host: [view.getUint16(at + 452), view.getUint16(at + 454)] }
 }
+/** diag.h's MWLR in battery RAM. The paged log only sees frames after the wait.
+ * Match the stall count before using these eight pre-wait timings, oldest first. */
+export function stallEntryTimes(data: Uint8Array, count: number): number[] | undefined {
+  const view = new DataView(data.buffer, data.byteOffset, data.byteLength)
+  if (view.byteLength !== 24 || view.getUint32(0) !== 0x4d574c52 || view.getUint32(4) !== count) return undefined
+  return Array.from({ length: 8 }, (_, i) => view.getUint16(8 + 2 * i) / 132)
+}
 /** The trace kept with stall record `count`, in µs, without the frames never written (a stall soon after the start). */
 function frames(view: DataView, at: number, count: number): { frames?: number[] } {
   if (view.byteLength < at + TRACE_BYTES || view.getUint32(at) !== 0x4d574654 || view.getUint32(at + 4) !== count) return {}

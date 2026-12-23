@@ -147,7 +147,7 @@ export interface DeviceStall { count: number; reason: number; ticks: number; rep
 const FRAME_US = 363, LATE_WINDOW = [110, 190] as const, LATE_TAIL = 6
 /** How late each of a stall's frames began against the DSP's frame grid, in µs: the lateness before it plus its gap
  * less one frame, never under 0. Past a whole frame (or within 20 µs of one) the DSP has skipped that frame, and a gap
- * of four frames or more starts again on time. The trace stamps a frame at dl_frame, not at the interrupt's entry, and
+ * of four frames or more starts again on time. The trace stamps a frame at dl_frame, after any wait. A whole-frame wait can look on time, and
  * the upload rounds to 1 µs, so read these to about 5 µs. */
 export function stallLateness(frames: number[]): number[] {
   let late = 0
@@ -169,7 +169,7 @@ function stallFrames(frames: number[]): string {
   const hit = late.reduce((found, us, i) => i >= from && us >= LATE_WINDOW[0] && us <= LATE_WINDOW[1] ? i : found, -1)
   return `${gaps.length} frames before it: last gaps ${gaps.slice(-8).join(' ')} us (363 is on time); longest ${gaps[longest]} us, ${gaps.length - 1 - longest} frames before the last, ` +
     `after a frame interrupt of ${runs[longest]} us (the longest ran ${Math.max(...runs)} us); the last began ${late.slice(-LATE_TAIL).join(' ')} us late: ` +
-    (hit < 0 ? `none ${LATE_WINDOW[0]} to ${LATE_WINDOW[1]} us late, so not the late entry`
+    (hit < 0 ? `none ${LATE_WINDOW[0]} to ${LATE_WINDOW[1]} us late in the post-wait trace`
       : `one ${late[hit]} us late, ${late.length - 1 - hit} before the last, after a frame interrupt of ${runs[hit]} us: fits the late entry (${LATE_WINDOW[0]} to ${LATE_WINDOW[1]} us)`)
 }
 /** The loader's packet opcodes (header word 2): 1 and 3-9 from dsp_receiver.asm's packet comment and its dispatch at
