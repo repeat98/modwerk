@@ -5,7 +5,7 @@ one, its active scenes with it: in arranger mode the scenes the playing row set 
 until the next row. The module steps into the reload at its entry (0x4004aab4; no base hook is there), lets stock
 reload, then, only when FUNC + CUE asked for it or the call comes from the Part menu's RELOAD (0x4002dd56), writes
 the current row's scenes into the reloaded Part as the arranger's row start (0x4004a100) does. FUNC + CUE counts
-whoever answers it (Kits reloads its Kit there): the module finds stock's call for the CUE press (0x40031920) on the stack, reading only. A module's reload by any other way (Kits' lists, Temp Save's undo) stays stock's only. The
+also where a module replaces stock's handler (Kits reloads its Kit there): the module finds stock's call for the CUE press (0x40031920) on the stack, reading only. A module's reload by any other way (Kits' lists, Temp Save's undo) stays stock's only. The
 message stock then shows says ROW SCENES RELOADED instead of PART n RELOADED when a scene of the row was put back: both callers'
 references to the text (0x4005e082, 0x4002dd74) point to the module's own (sr_text). A "--" side gets the scene the rows above left. Pattern mode, a row of another bank or Part, and a Part with nothing
 saved stay stock's reload. OS 1.40C addresses in smart_reload.c and RESEARCH.md; the logic is host-tested by verify.py.

@@ -53,7 +53,7 @@ The current row is the row playing, or, stopped, the row PLAY continues from.
   is in another bank or plays another Part, a LOOP/JUMP/HALT or REM row, and no current row leave the reload as stock.
 - **Takes:** stock's RELOAD PART routine, stepped into at its entry; no key gesture of its own (`uiClaims` empty). No
   base hook is at that site and no other module patches it (`npm run modules:compat`). It finds stock's
-  call for the CUE press among the reload's callers, reading only, so a module that answers FUNC + CUE keeps doing so.
+  call for the CUE press among the reload's callers, reading only, so a module that replaces stock's FUNC + CUE handler, as Kits does, keeps doing so.
   Other modules' reloads by any other way (Temp Save's undo) get stock's reload only, untouched.
 - **With Kits:** on a pattern with a Kit, FUNC + CUE reloads the Kit, the message is Kits' KIT RELOADED, and the row's
   scenes come back as they do for a Part. RELOAD KIT and LOAD KIT in Kits' own lists bring the Kit's scenes; the row's

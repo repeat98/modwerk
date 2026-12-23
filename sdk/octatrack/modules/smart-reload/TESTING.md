@@ -26,7 +26,7 @@ sound, transport stopped. Part 1 saved from the Part menu, then T1's delay FB ch
 | Arr Rows, Songbook | Pattern mode, FUNC + CUE | PART 1 RELOADED | yes |
 | Arr Rows, Songbook, Kits | Arranger mode, FUNC + CUE on a pattern with a Kit | Kits' own KIT RELOADED | yes |
 
-Then build `71f4b049` (1,204 bytes; FUNC + CUE counts whoever answers it), the same twin. The Kit or Part saved with
+Then build `71f4b049` (1,204 bytes; FUNC + CUE also counts where a module replaces stock's handler, as Kits does), the same twin. The Kit or Part saved with
 scenes 3 and 5, the cursor on row 000 with scenes 1 and 1; scenes read from RAM after each press:
 
 | Beside | Press | Scenes after | FB back |

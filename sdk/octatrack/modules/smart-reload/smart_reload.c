@@ -167,9 +167,9 @@ static void set_text(unsigned scenes)
     sr_text[TEXT_BYTES - 1u] = 0;
 }
 
-/* Which reloads bring the row's scenes back: the one FUNC + CUE asks for, whoever runs it, and the Part menu's RELOAD.
+/* Which reloads bring the row's scenes back: the one FUNC + CUE asks for and the Part menu's RELOAD.
  * Stock's two callers are known by the address each call returns to (the jsr at 0x4005e05a and at 0x4002dd56). A module
- * may answer FUNC + CUE itself and call the reload from its own code (a Kit reloaded): cue_pressed finds that key press
+ * may replace stock's FUNC + CUE handler and call the reload from its own code (a Kit reloaded): cue_pressed finds that key press
  * among the callers. Any other reload (Temp Save's undo, a Kit loaded from a list) stays stock's alone, as its caller
  * expects. */
 #define FROM_FUNC_CUE   0x4005e060u
