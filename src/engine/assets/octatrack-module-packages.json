@@ -1590,15 +1590,15 @@
       "usbOnly": true,
       "version": "0.1.0-experimental",
       "path": "octatrack-modules/improved-readouts/0.1.0-experimental.mwrm",
-      "abi": 7,
-      "features": 1,
+      "abi": 8,
+      "features": 129,
       "sites": 14,
       "copies": 0,
       "fills": 0,
       "name": "Improv Readouts",
       "module": "a2cd1ec1",
-      "bytes": 5394,
-      "sha256": "a1157d89dc8c0ae5608446e136f3ddd48cc8a6ab5c4fc3922106cbe4834c7603"
+      "bytes": 6642,
+      "sha256": "ab3909f75288686abc7b173b1de2b638a3f9ba58d7bfb13a4d8b111296e87b7a"
     }
   ],
   "usbAudio": {

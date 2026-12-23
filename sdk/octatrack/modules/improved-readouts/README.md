@@ -50,7 +50,7 @@ or WDTH shows both ends of the band.
 - **A track with a module's effect on FX1 or FX2 starts at 4.1 ms** (AMP REL at 2.1 ms). Its shorter positions all play, and
   read, that. An effect that follows the tempo finds it where the shorter times need another number, so such a track keeps
   the tempo. The limit is for 120 BPM: with the AMP's SYNC on, and for the FILTER always, it is 8.1 ms at 60 BPM and
-  2.0 ms at 240. Stock's own effects don't have it.
+  2.0 ms at 240. Stock's own effects don't have it, nor does Sidechain Compressor, which has no use for the tempo.
 
 ### Stock's times back
 
@@ -107,7 +107,7 @@ a softer one, 5 to 15 ms. A FILTER with DPTH up and a DEC of 20 to 60 ms makes a
 - On a track whose REL is over 5 s, a FILTER stage that starts 93 ms or more into a note, or after its HOLD, can't be
   shorter than 0.7 ms (3 ms at 30 BPM with the AMP's SYNC on). A track with a module's effect has its own limit
   ([above](#the-envelope-times)) and not this one.
-- The setting needs a base with PROJ > MODWERK > SETTINGS.
+- The module needs a Modwerk base that has PROJ > MODWERK > SETTINGS (November 2026 or later).
 - STOP fades a track out as in stock, in 14 ms at most, whatever its REL.
 - With the FILTER's DPTH at 0 on a track whose ATK is 0 and whose REL is 0 or `INF`, the FILTER's envelope runs at stock's
   times. You hear nothing of it, unless a scene or an LFO moves DPTH off 0 in the middle of a note: the sweep then starts

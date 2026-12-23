@@ -5,7 +5,7 @@
     "changes": [
       "New module: the AMP's ATK and REL get a fine short end (0.4 ms, then 0.1 ms a click) and 10 s at the top. The FILTER's ATK and DEC get one too, in 0.36 ms steps.",
       "Your projects will sound different: a knob keeps its position, and the position now means another time. PROJ > MODWERK > SETTINGS > ENVELOPE TIMES at STOCK puts stock's times back.",
-      "The FILTER's envelope no longer stretches with the tempo. The AMP's still follows it with SYNC on. Tempo-synced effects keep the tempo; a track with a module's effect has 4.1 ms as its shortest time.",
+      "The FILTER's envelope no longer stretches with the tempo. The AMP's still follows it with SYNC on. Tempo-synced effects keep the tempo: on a track with a module's effect the shortest time is about 4 ms at 120 BPM (REL 2 ms).",
       "Those times read in ms (m) and s, and HOLD too with SYNC off.",
       "FILTER, EQUALIZER and DJ EQUALIZER frequencies read in Hz. FILTER BASE and WDTH show the two ends of the band."
     ]

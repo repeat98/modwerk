@@ -20,9 +20,10 @@
     "overview": "Set an attack to 0.8 ms, 1.2 ms or 15 ms and read it on the knob. The AMP's ATK and REL and the stock FILTER's ATK and DEC get new times: fine steps where a hit is shaped, 10 s at the top. They, the AMP's HOLD, the FILTER's BASE and WDTH, the EQUALIZER's FRQ1 and FRQ2 and the DJ EQUALIZER's LS F and HS F show what they do in ms, seconds, Hz and kHz in place of 0-127. WDTH reads the upper end of the band, and turning BASE or WDTH shows both ends. Projects made without the module play with the new times while it is installed.",
     "highlights": [
       "AMP ATK and REL: 0.4 to 3 ms in 0.1 ms steps, 37 positions up to 5 ms where stock has 3, 10 s at the top",
-      "FILTER ATK and DEC: the same times, in steps of the filter's own 0.36 ms, and fixed in ms at every tempo",
+      "FILTER ATK and DEC: the same times, in steps of the filter's own 0.36 ms, fixed in ms when the tempo changes",
       "FILTER BASE and WDTH as the two ends of the band in Hz, shown together; EQUALIZER and DJ EQUALIZER frequencies in Hz",
-      "Parameter locks, scenes and LFOs work as before, and locks read the same way"
+      "Parameter locks, scenes and LFOs work as before, and locks read the same way",
+      "ENVELOPE TIMES under PROJ > MODWERK > SETTINGS: STOCK plays stock's times again, shown in ms"
     ],
     "usage": [
       "Open the AMP page and turn ATK or REL: the text under the knob is the time, m for milliseconds and s from 1 second.",
@@ -30,7 +31,18 @@
       "Hold a trig, or a scene key, and turn a knob: the locked value reads the same way."
     ]
   },
-  "controls": [],
+  "controls": [
+    {
+      "name": "ENVELOPE TIMES",
+      "default": 0,
+      "count": 2,
+      "labels": [
+        "FINE",
+        "STOCK"
+      ],
+      "doc": "FINE plays the module's envelope times. STOCK plays stock's times again on every track, and the knobs show those in ms. Kept by the base under PROJ > MODWERK > SETTINGS, not in the project."
+    }
+  ],
   "compatibility": {
     "firmware": "1.40C",
     "effectId": null,
@@ -39,9 +51,10 @@
     "uiClaims": [],
     "limitations": [
       "OS 1.40C, MKII.",
-      "Projects made without the module sound different: a knob keeps its position, and the position now means another time (AMP ATK 64 was 0.7 s and is 36 ms). There is no setting; removing the module brings stock's times back.",
+      "Projects made without the module sound different: a knob keeps its position, and the position now means another time (AMP ATK 64 was 0.7 s and is 36 ms). PROJ > MODWERK > SETTINGS > ENVELOPE TIMES at STOCK brings stock's times back, for the whole instrument.",
       "Values are stored, locked and sent over MIDI as 0-127, as stock does. While the crossfader moves a value the page shows the set value, as stock does.",
       "AMP ATK, HOLD and REL follow the project tempo with SYNC on in AMP SETUP; HOLD then keeps stock's steps. The FILTER's ATK and DEC no longer follow the tempo.",
+      "On a track with a module's effect on FX1 or FX2 the shortest time is 4.1 ms (AMP REL 2.1 ms) at 120 BPM, so that an effect that follows the tempo still finds it. There it follows the tempo: 8.1 ms at 60 BPM.",
       "FM SYNTH and POLY8 shape their notes themselves, with stock's times: on their tracks the AMP page's times are not what they play.",
       "REL is the time to -60 dB, not the length of its ramp.",
       "FILTER frequencies are where its resonance sounds; with Q at 0 the -3 dB point is about 1.6 times away. An EQ shelf's frequency is where it is within 3 dB of its full gain."
@@ -68,7 +81,7 @@
       "source": "TESTING.md"
     },
     "impact": {
-      "conditions": "One instance; the module has no settings. CPU measured on an MKII at rest and with all eight tracks in use.",
+      "conditions": "One instance; one setting, ENVELOPE TIMES. CPU measured on an MKII at rest and with all eight tracks in use.",
       "cpu": {
         "level": "low",
         "basis": "measured-comparison",
@@ -114,7 +127,7 @@
           "Open the AMP page and turn ATK up from 0, one click at a time: at 120 BPM it reads 0.4m, 0.5m, 0.6m. Hear the click at the start go soft.",
           "Turn HOLD down, then REL up from 0, to shorten the notes and give them a tail.",
           "Put a FILTER on FX1. Turn WDTH down until the text shows about 400, turn DPTH up, and set DEC to about 40m: each trig now opens the filter for a moment.",
-          "To get back, set ATK to 0, HOLD to 127 and REL to 127 (INF), DPTH to its middle and WDTH to 127. Removing the module brings stock's times and texts back."
+          "To get back, set ATK to 0, HOLD to 127 and REL to 127 (INF), DPTH to its middle and WDTH to 127. For stock's times on every track, choose STOCK under PROJ > MODWERK > SETTINGS > ENVELOPE TIMES."
         ]
       },
       "screenshots": [
@@ -201,7 +214,7 @@
             "Open the AMP page and turn ATK up from 0, one click at a time: at 120 BPM it reads 0.4m, 0.5m, 0.6m. Hear the click at the start go soft.",
             "Turn HOLD down, then REL up from 0, to shorten the notes and give them a tail.",
             "Put a FILTER on FX1. Turn WDTH down until the text shows about 400, turn DPTH up, and set DEC to about 40m: each trig now opens the filter for a moment.",
-            "To get back, set ATK to 0, HOLD to 127 and REL to 127 (INF), DPTH to its middle and WDTH to 127. Removing the module brings stock's times and texts back."
+            "To get back, set ATK to 0, HOLD to 127 and REL to 127 (INF), DPTH to its middle and WDTH to 127. For stock's times on every track, choose STOCK under PROJ > MODWERK > SETTINGS > ENVELOPE TIMES."
           ]
         },
         "screenshots": [
