@@ -57,6 +57,10 @@ While the pattern plays, about a minute each:
 3. 0.8.11 with #3157 (`639c7eb5`): the same.
 4. `stretch:100:2:60` without #3157, then with it. Only this reaches the code of #3157.
 
+**Run 1, 23 December, 07:13: stall 67 at the first forced entry.** 0.8.10 plus the step (`bd2d9766`), the eight-track pattern of the table above, no USB audio, no module. One entry was made 100 µs late and held to 190 µs. The last gaps were 550, 534, 362 and 361 µs; stall 66 had 554, 534, 364 and 359. So **the live base's hold can stop the DSP by itself**, without #3157. It does not always: 128 entries were held during that boot, with the transport stopped, and the DSP ran on. Runs 2 and 3 have the same single hold and were not run. The unit needs a power cycle after each stall.
+
+`q/late-hold-test` adds a development step, `late:US` (190 to 363), that moves the time a held entry is let go. 363 gives the late frame up whole and enters on the next frame's time. Next: compare 363, 330, 290, 240 and, last, 190 with `stretch:100:1:60` on one build.
+
 A clean minute is not proof of safety. The hold ends at 190 µs, and the trace puts the held entry before stall 66 at 200 µs. Upstream logs have entries at 205 and 209 µs that also stalled, so the target itself may be too close.
 
 The twins exist only on the computer that built them, under `~/.cache/modwerk-local/ot/q-stall-ab` and `q-base11b`.
