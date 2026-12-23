@@ -31,9 +31,9 @@ HERE = pathlib.Path(__file__).resolve().parent
 RECORDS, PONG, LANES, OUTS = 0x110, 0x200, 0x810, 0xa50
 TRANSPORT, BANK, PART, TEMPO = 0x65b8, 0x1828, 0x1829, 0x181c  # what the sequencer plays
 T_BANK, T_PART = 0x182a, 0x1832     # what each track has loaded
-FX2, VOL, LOCK, VOICE = 56, 28, 52, 61
+FX2, VOL, LOCK = 56, 28, 52
 L_LOCK = 0x3c
-AGE, MUTED, SOLOED = 0x485c, 0x0a, 0x0b
+PLACE, AGE, MUTED, SOLOED = 0x485b, 0x485c, 0x0a, 0x0b
 STATE = 140                       # bytes of struct defrost_state: 12 + 8 tracks of 16
 failed = []
 
@@ -60,7 +60,7 @@ with tempfile.TemporaryDirectory() as tmp:
     api = Api()
 
     def age(t, v=None):
-        """The time since the track's trig, in the host's own order; it runs while a voice is held."""
+        """The time since the track's trig, in the host's own order; it runs while AMP HOLD does."""
         a = slice(AGE + 8 * t, AGE + 8 * t + 4)
         if v is not None:
             ram[a] = list(v.to_bytes(4, sys.byteorder))
@@ -69,7 +69,7 @@ with tempfile.TemporaryDirectory() as tmp:
     def tick(n=1):
         for _ in range(n):
             for t in range(8):
-                if ram[RECORDS + 64 * t + VOICE] & 0x40:
+                if age(t):
                     age(t, age(t) + 1000)
             lib.defrost_tick(ctypes.byref(api))
 
@@ -121,8 +121,7 @@ with tempfile.TemporaryDirectory() as tmp:
         play(False)
         change()
         for t in range(8):
-            for c in (0, 1):
-                ram[rec(t, c) + VOICE] &= ~0x40
+            age(t, 0)
 
     def by_hand(part, vals=None):
         """A Part chosen by hand, or with a pattern while stopped: stock loads it into all eight tracks, no trig."""
@@ -134,8 +133,8 @@ with tempfile.TemporaryDirectory() as tmp:
 
     def load(t, vals=None, same=False):
         """A trig: stock starts the voice, stamps the track and, the first time, writes the Part's values."""
-        for c in (0, 1):
-            ram[rec(t, c) + VOICE] = 0x40 | (ram[rec(t, c) + VOICE] + (0 if same else 2)) & 15
+        if not same:
+            ram[PLACE + 8 * t] = (ram[PLACE + 8 * t] + 2) & 15
         age(t, 16)
         ram[T_BANK + t], ram[T_PART + t] = ram[BANK], ram[PART]
         if vals:
@@ -463,6 +462,17 @@ with tempfile.TemporaryDirectory() as tmp:
     load(0, same=True)
     tick()
     check('a trig on the same place after a Part chosen by hand: its FB at once', vals(0) == {NEW127}, str(vals(0)))
+    fresh()
+    load(0)
+    tick(60)
+    by_hand(2, NEW127)
+    age(0, 0)                                       # AMP HOLD of the old note ends
+    tick(60)
+    check('the end of an old note is no trig', vals(0) == {(24, 60, 90, 10, 50, 20)}, str(vals(0)))
+    load(0)
+    age(0, 0)                                       # a note so short that no tick sees its hold run
+    tick()
+    check('a very short note is one: its FB at once', vals(0) == {NEW127}, str(vals(0)))
     fresh()
     for t in range(8):
         load(t)

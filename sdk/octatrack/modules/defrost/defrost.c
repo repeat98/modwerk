@@ -39,11 +39,11 @@
  * playing; 0x80001828/0x80001829 hold the bank and Part the sequencer plays (the
  * ones the screens use, 0x80000002/3, change a step earlier), 0x8000182a + t and
  * 0x80001832 + t those track t has loaded (255: none, set at STOP and at a Part
- * change), and 0x8000181c the tempo as BPM x 24. Byte +61 of the record tells a
- * trig: bit 6 is set while a voice's AMP HOLD runs, bits 0-3 are the trig's place
- * in the 16-sample frame, so one trig in sixteen has the place of the last; a Part
- * loaded without a trig leaves it alone. 0x8000485c + 8 t counts the time since the
- * trig, for AMP HOLD, and starts again at each (stock's code and the emulator,
+ * change), and 0x8000181c the tempo as BPM x 24. What tells a trig, 8 bytes
+ * a track: 0x8000485b, its place in the 16-sample frame, written only by a trig (one
+ * in sixteen has the place of the last), and the long 0x8000485c, the time since it,
+ * for AMP HOLD: it starts again at each trig and is 0 once the hold is over. A Part
+ * loaded without a trig leaves both alone (stock's code and the emulator,
  * 23 December 2026). 0x8000000a and b: the muted and the soloed tracks. A Part
  * chosen by hand moves 0x80001828/9 first and the eight tracks one by one after it.
  *
@@ -69,9 +69,6 @@
 #define DELAY_ID 8u
 #define R_FX2 56u                /* record halfword: the running FX2 id */
 #define R_LOCK 52u               /* record byte: FX2 SETUP slot 10 */
-#define R_VOICE 61u              /* record byte: bit 6 a voice, bits 0-3 its trig's place in the frame */
-#define VOICE_ON 0x40u
-#define VOICE 0x4fu
 #define LANES 0x80000810u
 #define OUTS 0x80000a50u
 #define RECORDS 0x80000110u
@@ -82,7 +79,8 @@
 #define TRACK_PART 0x80001832u
 #define NO_PART 0xffffu
 #define TEMPO24 0x8000181cu
-#define AGE 0x8000485cu          /* + 8 t: the time since the track's trig */
+#define PLACE 0x8000485bu        /* + 8 t: where in a frame the track's last trig was */
+#define AGE 0x8000485cu          /* + 8 t: the time since it, while its AMP HOLD runs */
 #define MUTED 0x8000000au        /* a bit a track; the byte after it: soloed */
 
 #ifdef DEFROST_HOST
@@ -121,7 +119,7 @@ struct defrost_track {
     uint8_t goal;              /* the FB the ramp is heading for */
     uint16_t from;             /* the bank and Part whose echo it is */
     uint16_t has;              /* the bank and Part the track had loaded, as last seen */
-    uint8_t voice;             /* the VOICE bits, as last seen */
+    uint8_t place;             /* PLACE, as last seen */
     uint8_t spare;
     uint32_t age;              /* AGE, as last seen */
 };
@@ -129,7 +127,7 @@ struct defrost_track {
 /* What stock's interrupt moves together, read together. */
 struct defrost_look {
     uint16_t where, has[TRACKS];
-    uint8_t voice[TRACKS], silent;
+    uint8_t place[TRACKS], silent;
     uint32_t age[TRACKS];
 };
 
@@ -178,7 +176,7 @@ static void look(struct defrost_look *l)
     l->silent = RAM(MUTED)[0] | (solo ? (uint8_t)~solo : 0);
     for (unsigned t = 0; t < TRACKS; ++t) {
         l->has[t] = loaded(t);
-        l->voice[t] = record(0, t)[R_VOICE] & VOICE;
+        l->place[t] = *RAM(PLACE + 8u * t);
         l->age[t] = *(volatile uint32_t *)RAM(AGE + 8u * t);
     }
     unmask(sr);
@@ -262,7 +260,7 @@ void defrost_tick(struct defrost_api *api)
     s->playing = playing;
     s->where = where;
 
-    /* No track without a Part: one loaded by hand, not by trigs (or by trigs on all eight, which VOICE and AGE tell). */
+    /* No track without a Part: one loaded by hand, not by trigs (or by trigs on all eight, which PLACE and AGE tell). */
     int all = 1;
     for (unsigned t = 0; t < TRACKS; ++t) all = all && l.has[t] != NO_PART;
 
@@ -270,14 +268,13 @@ void defrost_tick(struct defrost_api *api)
     for (unsigned t = 0; t < TRACKS; ++t) {
         struct defrost_track *d = &s->t[t];
         uint16_t has = l.has[t];
-        uint8_t voice = l.voice[t];
         int loads = has != d->has && has != NO_PART;
-        int starts = (voice & VOICE_ON) && (voice != d->voice || l.age[t] < d->age);
+        int starts = l.place[t] != d->place || (l.age[t] && (!d->age || l.age[t] < d->age));
         /* One of the old Part's, a moment before the change, leaves the track without a Part. One on a silent track is
          * not heard (Mute Modes' OTFX lets it start): the old echo is, and goes on dying. */
         int trig = playing && has == where && !(l.silent >> t & 1u) && (starts || (loads && !all));
         d->has = has;
-        d->voice = voice;
+        d->place = l.place[t];
         d->age = l.age[t];
         /* Another effect took FX2: stock wrote that effect's own values, slot B is its now. Let go, write nothing (its
          * own FB here would be the DELAY's: heard and read on the MKI, 2 December 2026). */
