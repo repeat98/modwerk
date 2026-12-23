@@ -1,0 +1,43 @@
+# Improved Machine Browser (0.2.0-experimental): another machine arrives over MIDI (CC 15) while the list is open, as
+# a kit change would bring one. FUNC + YES loads nothing over it and leaves the list open; YES closes it and loads
+# nothing.
+# BD's machine is read as the engine has it (one byte a track, 0x8000ea00): BD HARD 0, BD CLASSIC 1, BD FM 13, the
+# first three of BD's list on stock's machines.
+# The list is open while its left edge and icon are on the screen (x 56 to 74).
+# Changes BD in the active kit, unsaved, and does not put it back: reload the kit after.
+name: improved-machine-browser-replaced
+state: changes
+
+hold TRK
+key BD
+release TRK
+wait 300
+cc 15 0
+wait 600
+cc 17 90
+wait 400
+key SRC
+wait 1000
+screen page
+key FUNC+SRC
+wait 600
+screen open
+cc 15 13
+wait 800
+mem a 0x8000ea00 1
+key DOWN
+wait 500
+screen outlined
+key FUNC+YES
+wait 400
+screen refused
+mem b 0x8000ea00 1
+key YES
+wait 1000
+screen closed
+mem c 0x8000ea00 1
+expect a == 0d
+expect refused == open region 56 9 19 46
+expect b == 0d
+expect closed != open region 56 9 19 46
+expect c == 0d
