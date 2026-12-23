@@ -2,6 +2,8 @@
 
 Braids is Mutable Instruments' open-source macro oscillator, by Emilie Gillet, brought to the Octatrack: simple synths, yet very versatile, from virtual analog to FM, wavetables, vowels, Karplus-Strong strings, drums and noise. Each model is shaped with a handful of controls, which fit the six knobs of an Octatrack page very well.
 
+**Many models are light: they use only 7 to 8 percent of the CPU per track.**
+
 Not affiliated with or endorsed by Mutable Instruments.
 
 ## Controls

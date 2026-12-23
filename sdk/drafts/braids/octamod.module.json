@@ -19,8 +19,9 @@
     "label": "Braids",
     "family": "Synth track machine",
     "summary": "Braids, the open-source macro oscillator: 47 synth models in one track machine.",
-    "overview": "Braids is Mutable Instruments' open-source macro oscillator, by Emilie Gillet, brought to the Octatrack: simple synths, yet very versatile, from virtual analog to FM, wavetables, vowels, Karplus-Strong strings, drums and noise. Each model is shaped with a handful of controls, which fit the six knobs of an Octatrack page very well.",
+    "overview": "Braids is Mutable Instruments' open-source macro oscillator, by Emilie Gillet, brought to the Octatrack: simple synths, yet very versatile, from virtual analog to FM, wavetables, vowels, Karplus-Strong strings, drums and noise. Each model is shaped with a handful of controls, which fit the six knobs of an Octatrack page very well. Many models are light: they use only 7 to 8 percent of the CPU per track.",
     "highlights": [
+      "Light models use only 7 to 8 percent CPU per track.",
       "47 models, no samples.",
       "Plays in tune from the CHROMATIC keys and MIDI.",
       "An envelope for timbre and pitch that follows AMP's REL."
