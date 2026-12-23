@@ -1,6 +1,6 @@
 # What Octatrack modules cost while nothing uses them, 23 December 2026
 
-**Most installed modules cost next to nothing until a track uses them. A few do cost something, and FM Synth can cost a lot while only another Part names it. Load at rest does not explain 100 % CPU or a freeze by itself.** The CPU guard works as written, but it never reads the CPU meter, and the site says it does.
+**Most installed modules cost next to nothing until a track uses them. A few do cost something, and FM Synth can cost a lot while only another Part names it. Load at rest does not explain 100 % CPU or a freeze by itself.** The CPU guard works as written, but it never reads the CPU meter. The site said it did, corrected with this record.
 
 A review of code, packages, existing unit records and reports, prompted by a player who saw 100 % CPU and a freeze with a large set ([#3062](https://github.com/repeat98/modwerk/issues/3062), 30 modules, and [#3082](https://github.com/repeat98/modwerk/issues/3082), 34, base 0.8.8). Main `eff1044ce`, base 0.8.10. **Nothing new ran on a unit or in the emulator.** Readings below come from the records named. Host runs and estimates are labelled.
 
@@ -36,7 +36,7 @@ UNGEMACH, SYNTIZ and CX OSC read zero installed and unused. Removing the "heavie
 ## Does the guard see it?
 
 - **It never compares a pick with the CPU meter.** `modwerk_status_pick_busy` (`status.c`) judges the longest frame, or the stock reserve, against 110 %. A meter at 100 % without a CPU FULL box is possible by design.
-- **The site says otherwise.** `OctatrackStatus.tsx` and `OctatrackLoad.tsx` promise that from 85 % CPU the unit takes no further module machine or effect.
+- **The site said otherwise.** `OctatrackStatus.tsx` and `OctatrackLoad.tsx` promised that from 85 % CPU the unit takes no further module machine or effect. Corrected with this record: around there the screen [begins to lag](2026-11-13-cpu-guard-panel-lag.md), nothing is refused.
 - **Few modules have a cost at rest on its books:** FM Synth 6.4, Loopbox 2, Grain 0.4. The rest count as 0. FM Synth awake through another Part is booked as resting.
 - **After a few seconds of playing it mostly corrects itself,** because the measured longest frame then holds the real load. In a host run of the real guard code, 3 or 9 unbooked points let no first machine pick past the line. 26 did in one case of 64, before the pattern had played.
 - **It cannot lower load that comes only from installed modules.** It can silence module machines and bypass some effects. With none placed it does nothing and says nothing.
@@ -49,7 +49,7 @@ The failed syncs in #3082 were refusal 5, busy. They were not a module count, me
 
 ## Next, in order
 
-1. Correct the 85 % text on the site. Say that 48 modules is a stability limit, not a CPU allowance.
+1. Say on the site that 48 modules is a stability limit, not a CPU allowance.
 2. Measure on an MKII (below).
 3. Settle the late-frame stop before base 0.8.11.
 4. FM Synth, with its author's OK: while awake it sends every starting sample track through its own render path, and for FLEX reads the sample's file path byte by byte. That is the suspected cause of the 26 points, not a proven one.
