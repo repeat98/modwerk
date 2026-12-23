@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Elekloader kit by irpina and contributors (3b31ef3, js/src/model.ts). Modwerk browser version, 2026-11-27.
 // The builder's working state, without a window: an in-memory store of packages and the owner's stock OS, the
 // library (the store's packages and the site's folders listed beside it), each package's description, the live
 // check of a selection, the build, the requirements a selection pulls in and the core it takes.

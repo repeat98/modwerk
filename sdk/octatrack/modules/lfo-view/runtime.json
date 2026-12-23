@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "subscribe": [
+    {"event": "module_draw", "fn": "lv_draw"},
+    {"event": "module_key", "fn": "lv_key"},
+    {"event": "module_enc", "fn": "lv_enc"},
+    {"event": "module_tick", "fn": "lv_tick"},
+    {"event": "ot_settings", "fn": "lv_setting", "order": 50}
+  ]
+}

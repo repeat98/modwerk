@@ -52,7 +52,39 @@ describe('SHARC assembler', () => {
     ['IF EQ F0 = F1 + F2', '010000081012'],
     ['IF NOT SV JUMP here', '062e00be8000'],
     ['NOP', '000000000000'],
+    // The second processing element's registers and the bit operations, each as Selache's selas encodes it
+    // (upstream e672ba3f, `-proc ADSP-21569`; its 48-bit forms without `-proc`).
+    ['DM(0x8035040) = S3', '115308035040'],
+    ['S3 = DM(0x8035040)', '105308035040'],
+    ['DM(0x8035042) = S15', '115f08035042'],
+    ['S15 = DM(0x8035041)', '105f08035041'],
+    ['S3 = R3', '703fa9bf'],
+    ['R3 = S3', '753f81bf'],
+    ['S15 = R0', '703e2fbf'],
+    ['R0 = S15', '75ff803f'],
+    ['S0 = R15', '70ffa83f'],
+    ['S7 = R9', '70beabbf'],
+    ['R12 = S10', '75bf063f'],
+    ['S4 = S5', '757eaa3f'],
+    ['S3 = DM(I0, M0)', '503e29800000'],
+    ['DM(I1, M0) = S0', '523ea8000000'],
+    ['F0 = F1 + F2, DM(I2, M1) = S5', '547eaa881012'],
+    ['S3 = 0x1234', '0f5300001234'],
+    ['BIT SET MODE1 0x200000', '140200200000'],
+    ['BIT CLR MODE1 0xE00000', '142200e00000'],
+    ['BIT TGL MODE1 0x1', '144200000001'],
+    ['BIT SET MODE2 0x1', '140400000001'],
+    ['BIT SET ASTATY 0x1', '140700000001'],
+    ['BIT SET STKYX 0x1', '140800000001'],
+    ['BIT SET USTAT2 0x1', '140100000001'],
   ])('%s', (statement, parcels) => expect(one(statement)).toBe(padded(parcels)))
+
+  it('refuses a bit operation on a register that is not a system register, or under a condition', () => {
+    expect(() => assembleSharc('.code 0x200d0000\nBIT SET LCNTR 1')).toThrow(/line 2: not a system register/)
+    expect(() => assembleSharc('.code 0x200d0000\nBIT CLR R0 1')).toThrow(/not a system register/)
+    expect(() => assembleSharc('.code 0x200d0000\nIF EQ BIT SET MODE1 1')).toThrow(/takes no condition/)
+    expect(() => assembleSharc('.code 0x200d0000\nS16 = R0')).toThrow(/line 2/)
+  })
 
   it('makes a linked call as the stock render loop does, pushing the return address minus one', () => {
     expect(one('CCALL 0x1c4ecf')).toBe(padded('1804001c4ecf' + '5ffe81000000' + '9fc000be8008'))

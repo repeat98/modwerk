@@ -21,7 +21,7 @@ export async function socialRoutes(request: Request, env: Env, db: Database, pat
     if (!session || !hex(flowHash)) {
       // Provider/Better Auth failures arrive as ?error=<code> on the redirect; log only the code (visible in `wrangler tail`).
       const reason = (() => { try { return new URL(result.headers.get('Location') ?? '', env.APP_URL!).searchParams.get('error') } catch { return null } })()
-      console.warn('social sign-in failed', callback[1], 'status=' + result.status, 'reason=' + (reason ?? (session ? 'missing_flow' : 'no_session')))
+      console.warn('social sign-in failed', callback[1], 'status=' + result.status, 'reason=' + (reason === 'account_not_linked' ? reason : session ? 'missing_flow' : 'no_session'))
       // Only the verified owner of the provider email reaches this; tell them to use their original sign-in.
       return redirect(returnUrl(env, reason === 'account_not_linked' ? 'account/sso-error?reason=exists' : 'account/sso-error'))
     }
@@ -63,5 +63,7 @@ export async function socialRoutes(request: Request, env: Env, db: Database, pat
   const ticket = token()
   await db.prepare("INSERT INTO social_flows(token_hash,challenge_hash,provider,mode,username,rules_version,newsletter,stage,expires,client) VALUES(?,?,?,?,?,?,?,'pending',?,?)").bind(await digest(ticket), body.challenge, body.provider, body.mode, username, body.mode === 'register' ? COMMUNITY_RULES_VERSION : null, body.mode === 'register' && body.newsletter === true ? 1 : 0, now() + 600, body.client === 'desktop' ? 'desktop' : 'web').run()
   const url = new URL(env.AUTH_BASE_URL!); url.pathname = url.pathname.replace(/\/$/, '') + '/sso/start/' + ticket
+  if (env.APP_URL && new URL(request.url).origin === new URL(env.APP_URL).origin)
+    return response({ url: new URL(url.pathname,env.APP_URL).href })
   return response({ url: url.href })
 }

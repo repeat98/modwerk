@@ -1,6 +1,6 @@
 # Improved SMPL (sample-rate) — test report
 
-Everything below was observed in rytm-emu on the named build. Nothing has run on a unit, and the emulator is not hardware evidence: the Hardware section is empty until the author reports from one.
+Each section says where it was observed, on the named build: in rytm-emu, which is not hardware evidence, or on the author's unit ("On the unit").
 
 - Source (0.1.0-experimental): fingerprint (`sha256` of `sha256sum build.json src/audio.s src/rate.c`) `42c5c9d9…b425` (`evidence.sourceSha256`).
 - Stock OS 1.74: `.syx` `cb0f99d6…e123`, the owner's file. Core: elekloader core-ar2 0.7 as vendored.
@@ -28,6 +28,26 @@ Everything below was observed in rytm-emu on the named build. Nothing has run on
 - Build SP13 (as SR15, with Pipo Loop `b0ed4fe7`; test image only): `.syx` `221e94bca82b49a56f4179a51df6e01ed472cdcff311475b1ea38a3c86834d5d`.
 - A core-only image, same stock and core, for comparison.
 - Emulator: rytm-emu `c5732f0`, headless `dtboot`, JIT on. One generated sample, RAMP, 23,777 frames (odd, so STA and END fall on no round multiple), on BD with LOP ON. Audio is dtboot's `--wav`. Voice words are read with `DTBOOT_PEEK`: step at rec + 12, position at rec + 4, effective FIN at 0x8000f7cc. A click means a sample-to-sample step over 40, or six times the median, on a ramp whose normal step is below 2; each run also flags the trig's own attack, which is not counted.
+
+## 0.7.1: SMPL WAVEFORM shows values in stock's places (2026-12-08)
+
+SMPL WAVEFORM keeps stock's top row in place: TUN, RATE and BR as values at stock's spots, SMP as stock draws it. LOP's and LEV's values are drawn over the taller waveform in their stock lower spots, each on a cleared box as narrow as its widest text allows (PIPO 16 pixels, LEV 13), inverted where the value is locked. STA and END keep no text there. When the S label would sit under one of those boxes it steps up above it, but only where it stays below E's place. The audio path is unchanged.
+
+- Source (0.7.1-experimental): fingerprint (`sha256` of `sha256sum build.json src/audio.s src/jump.c src/marks.c src/pipo.c src/pipo.s src/rate.c src/snap.c`) `ed5af35c…83c6` (`evidence.sourceSha256`).
+- Read in OS 1.74's code first: the SAMPLE page's draw (0x400d2004) draws the knobs column by column through the knob text routine (0x40037a56), then the waveform widget (0x4006cb16). That routine draws a value's five text rows from y - 13 and, for a lock, inverts 27 pixels around the knob's x. Stock also has a second text routine, a signed value in its own font. This version does not measure that routine's text and gives it stock's 27-pixel box.
+- rytm-emu `c5732f0`, headless `dtboot`, with one generated sample on BD. The emulator is not hardware.
+  - Images: SSD2 (the author's development base `3b04c124` + this source) `.syx` `f3a9482e…2fab`; SSD0 (the same base + 0.7.0) `.syx` `c9195c82…c140`; SSA5 (vendored core-ar2 0.7 + this source, for the screenshots) `.syx` `88235aa5…ca1b`.
+  - **The rig's case `sample-rate-smpl-screen`** (`sdk/machines/analog-rytm-mkii/tools/cases/sample-rate/`): BD's SAMPLE page set by CC (TUN +0, FIN 127, BR 0, SMP OFF, STA 0, END 127, LOP ON, LEV 100), then SMPL. It takes four screens of rows 9 to 54: idle; LOP PIPO and LEV 127 (the widest texts); STA 110 (S under LEV's box, so S steps up above it); and a LEV lock on a held trig in GRID RECORDING (inverted box). A last screen after leaving GRID RECORDING matches idle. SSD2 passes. SSD0 (0.7.0) fails all four.
+  - The 13 screenshots were recaptured on SSA5. The same capture plans replay 0.7.0's images byte for byte.
+- An independent review (a subagent given the sources, the disassembly and the case, not these conclusions) found the S label stub, the second text routine's widths, the saved-text record and stale wording; all fixed before the unit run. A second review moved the case's STA to 110 (98 only grazed LEV's box) and bounded the S step-up below E.
+
+### On the unit (8 Dec 2026)
+
+SSU3 was RAM-booted on Nathaniel Pavel's Analog Rytm MKII, OS 1.74, over the flashed BG15; the flash was not written. SSU3 is the author's 26-module combo set BG15 (set CRC `0cd30289`, `.syx` `dcf04b0e…d503`, unpacked CRC `9669ef12`). Its Improved SMPL is this source on the author's private CPU-efficiency branch: `marks.c` byte for byte, `rate.c`, `pipo.s` and `build.json` with this version's changes on that branch's own audio trim, and the manifest still labelled 0.7.0. It was run by the author's rig over the development link, not by a person.
+
+- **Six cases, all pass:** `sample-rate-smpl-screen` (above), `sample-rate-smpl-waveform`, `-fine-tun`, `-coarse-tun`, `-fine-lock` and `-rate-always`. The first run had no unit references yet. The screens were checked by eye, and the four `smpl-screen` screens match the emulator's references pixel for pixel in rows 9 to 54. The second run recorded the references and the third passed against them.
+- Pattern A01 of the unit's scratch project had no lock memory left (stock's LOCK MEM FULL! over the lock screens), so the runs were on pattern A16.
+- Not run on the unit: this source as a plain build without the combo set's audio trim, a PIPO lock's box, the step-up with a sample loaded (SMP was OFF; the S label's place follows STA either way), and anything by hand.
 
 ## 0.7.0: FUNC + UP and DOWN jump a page in the sample list (2026-11-29)
 

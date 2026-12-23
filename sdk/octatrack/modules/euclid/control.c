@@ -2,8 +2,11 @@
  * runtime library calls, or private copy of the tempo clock. Compile to the
  * checked-in ColdFire assembly with generate_control.py. */
 #include "control.h"
+#include <stddef.h>
 _Static_assert(sizeof(EuClock) == 20, "hooks.s clock allocation");
-_Static_assert(sizeof(EuState) == 164, "hooks.s instance allocation");
+_Static_assert(sizeof(EuState) == 164 && offsetof(EuState, rng) == 16 &&
+               offsetof(EuState, values) == 24 && offsetof(EuState, seeded) == 162,
+               "generate_control.py initial slot data");
 
 static uint32_t min_u(uint32_t a, uint32_t b) { return a < b ? a : b; }
 
@@ -54,17 +57,20 @@ unsigned eu_pulse(unsigned i, unsigned n, unsigned k) {
 }
 
 static uint32_t swing_at(const EuParams *p, uint32_t q) {
+    if (!p->swing) return 0;
     unsigned step_q = 2u * p->scale;
     unsigned step = q / step_q;
-    unsigned frac = q % step_q;
-    unsigned a = step % p->length, b = (a + 1) % p->length;
+    unsigned frac = q - step * step_q;
+    unsigned a = step % p->length;
     unsigned ma = a < 32 ? (p->mask_lo >> a) & 1 : (p->mask_hi >> (a - 32)) & 1;
-    unsigned mb = b < 32 ? (p->mask_lo >> b) & 1 : (p->mask_hi >> (b - 32)) & 1;
     /* Stock 0x4009d3e0: swing raw (display - 50) * 52920 * scale.
-     * Interpolate the offsets for the 1/32 subdivision. The swing grid
-     * belongs to the track, never to the rotated Euclidean cycle. */
-    uint32_t full = p->swing * 52920u * p->scale;
-    return full / step_q * (ma * (step_q - frac) + mb * frac);
+     * Dividing by 2 * scale cancels the scale exactly. Only a subdivision
+     * between track steps needs the neighbouring mask bit. */
+    uint32_t unit = p->swing * 26460u;
+    if (!frac) return ma ? unit * step_q : 0;
+    unsigned b = a + 1 == p->length ? 0 : a + 1;
+    unsigned mb = b < 32 ? (p->mask_lo >> b) & 1 : (p->mask_hi >> (b - 32)) & 1;
+    return unit * (ma * (step_q - frac) + mb * frac);
 }
 
 static uint16_t interpolate(unsigned from, unsigned to, uint32_t t, uint32_t duration) {
@@ -84,8 +90,14 @@ uint16_t eu_process(EuState *s, const EuClock *c, const EuParams *p,
     if (!period) period = 6;
 
     if (!s->initialized) {
-        s->rng = 0x6d2b79f5u ^ (0x9e3779b9u * (identity + 1));
-        for (unsigned i = 0; i < 64; ++i) s->values[i] = eu_random(&s->rng);
+        /* The installed image starts with a fresh table in each slot.
+         * Rebuild only after RAND changed it and the slot was removed,
+         * or for a zero-initialized native caller. PLAY preserves captures. */
+        if (!s->seeded) {
+            s->rng = 0x6d2b79f5u ^ (0x9e3779b9u * (identity + 1));
+            for (unsigned i = 0; i < 64; ++i) s->values[i] = eu_random(&s->rng);
+            s->seeded = 1;
+        }
         s->level = s->origin = s->target = 0;
         s->epoch = c->epoch - 1;
         s->initialized = 1;
@@ -122,10 +134,18 @@ uint16_t eu_process(EuState *s, const EuClock *c, const EuParams *p,
         if ((int32_t)(c->quantum - s->next) > (int32_t)(2 * period))
             s->next = (c->quantum / period + 1) * period;
         for (unsigned budget = 0; budget < 3; ++budget) {
-            int32_t distance = (int32_t)(s->next - c->quantum) * (int32_t)EU_QUANTUM
+            /* Swing can only delay a step. Keep reading it live once we
+             * reach the straight grid, including edits during the delay. */
+            int32_t ahead = (int32_t)(s->next - c->quantum);
+            if (ahead > 0) break;
+            int32_t distance = ahead * (int32_t)EU_QUANTUM
                              + (int32_t)swing_at(p, s->next) - (int32_t)c->remainder;
             if (distance > 0) break;
-            unsigned index = ((s->next / period) % n + n - p->rotate % n) % n;
+            unsigned index = (s->next / period) % n;
+            unsigned rotate = p->rotate;
+            if (rotate >= n) rotate %= n;
+            if (index < rotate) index += n;
+            index -= rotate;
             s->next += period;
             if (!eu_pulse(index, n, k)) continue;
             ++s->triggers;
@@ -133,7 +153,10 @@ uint16_t eu_process(EuState *s, const EuClock *c, const EuParams *p,
             s->age = (uint32_t)-distance >> 2;
             s->active = 1;
             if (mode >= 2) {
-                if (mode == 2) s->values[index] = eu_random(&s->rng);
+                if (mode == 2) {
+                    s->values[index] = eu_random(&s->rng);
+                    s->seeded = 0;
+                }
                 s->target = s->values[index];
             }
         }
@@ -149,7 +172,7 @@ uint16_t eu_process(EuState *s, const EuClock *c, const EuParams *p,
          * used to run for every instance on every frame: RAND/LOOP paid for
          * ENV decay, and an inactive or stopped effect paid for all of it. */
         uint32_t duration = (period * EU_QUANTUM) >> 16;
-        uint32_t attack = duration * p->attack * p->attack / 16129u;
+        uint32_t attack = p->attack ? duration * p->attack * p->attack / 16129u : 0;
         uint32_t age = s->age >> 14;
         if (mode == 0) {
             /* Keep the original short range through one step. The upper half
@@ -165,7 +188,11 @@ uint16_t eu_process(EuState *s, const EuClock *c, const EuParams *p,
             if (age < attack) s->level = interpolate(s->origin, EU_MAX, age, attack);
             else {
                 unsigned ramp = interpolate(EU_MAX, 0, age - attack, decay);
-                s->level = ramp * ramp / EU_MAX; /* curved, finite decay */
+                /* Exact floor(x / 32767) for 0 <= x <= 32767^2.
+                 * x >> 15 is the quotient or one less. Adding it and
+                 * one before shifting corrects the latter case. */
+                uint32_t x = ramp * ramp;
+                s->level = (x + (x >> 15) + 1) >> 15;
             }
         } else if (mode == 1) {
             uint32_t length = duration * (p->decay + 1u) / 128u;
@@ -216,30 +243,22 @@ enum {
 /* Called AFTER the stock parameter builder, scene interpolation and LFOs.
  * Only FREQ in a Euclid slot is replaced. Every other slot/id is untouched.
  * Record halfwords 6..11 = FX1, 12..17 = FX2; p2 = 18..20 / 24..26. */
-void eu_publish(uint16_t *record, unsigned track) {
-    unsigned running = U32(EU_TRANSPORT) == 1;
-    eu_clock_update(&eu_clock, U32(EU_FRAME_CLOCK));
-    if (record[27] != EU_ID && record[28] != EU_ID) {
-        eu_states[2 * track].initialized = 0;
-        eu_states[2 * track + 1].initialized = 0;
-        return;
-    }
-    volatile uint8_t *pattern = (volatile uint8_t *)(EU_BANK_BLOB
-        + U8(EU_SEQ_BANK) * EU_BANK_STRIDE
-        + U8(EU_SEQ_PATTERN) * EU_PATTERN_STRIDE);
+static __attribute__((noinline)) void eu_publish(uint16_t *record, unsigned track, volatile uint8_t *pattern,
+                       unsigned running, uint32_t elapsed) {
     volatile uint8_t *tr = pattern + track * EU_TRACK_STRIDE;
-    const unsigned scales[7] = {3, 4, 6, 8, 12, 24, 48};
     unsigned per_track = pattern[EU_PATTERN_SCALE_MODE];
     unsigned scale_idx = per_track ? tr[EU_TRACK_SCALE]
                                    : pattern[EU_PATTERN_SCALE];
     unsigned length = per_track ? tr[EU_TRACK_LENGTH]
                                 : pattern[EU_PATTERN_LENGTH];
-    unsigned scale = scales[scale_idx < 7 ? scale_idx : 2];
+    /* Sequencer scale codes 0..6 map to 3, 4, 6, 8, 12, 24, 48.
+     * Avoid constructing a lookup table on the interrupt stack per track. */
+    unsigned scale = scale_idx < 4 ? (3u + (scale_idx & 1)) << (scale_idx >> 1)
+                   : scale_idx < 7 ? 12u << (scale_idx - 4) : 6u;
     length = length && length <= 64 ? length : 16;
     unsigned swing = min_u(tr[EU_TRACK_SWING], 30);
     uint32_t mask_hi = *(volatile uint32_t *)(tr + EU_TRACK_SWING_MASK_HI);
     uint32_t mask_lo = *(volatile uint32_t *)(tr + EU_TRACK_SWING_MASK_LO);
-    uint32_t elapsed = U32(EU_TEMPO24) * 16u;
     for (unsigned fx = 0; fx < 2; ++fx) {
         EuState *s = &eu_states[2 * track + fx];
         if (record[27 + fx] != EU_ID) { s->initialized = 0; continue; }
@@ -262,8 +281,23 @@ void eu_publish(uint16_t *record, unsigned track) {
 
 void eu_publish_frame(void) {
     uint16_t *record = (uint16_t *)(0x80000110u + (U32(0x800000e0) & 1u) * 512u);
-    for (unsigned track = 0; track < 8; ++track)
-        eu_publish(record + track * 32, track);
+    /* All eight outgoing records share one transport snapshot. Keep the
+     * phase rolling even on frames with no Euclid slot in the active Part. */
+    unsigned running = U32(EU_TRANSPORT) == 1;
+    eu_clock_update(&eu_clock, U32(EU_FRAME_CLOCK));
+    uint32_t elapsed = U32(EU_TEMPO24) * 16u;
+    volatile uint8_t *pattern = (volatile uint8_t *)(EU_BANK_BLOB
+        + U8(EU_SEQ_BANK) * EU_BANK_STRIDE
+        + U8(EU_SEQ_PATTERN) * EU_PATTERN_STRIDE);
+    #pragma GCC unroll 8
+    for (unsigned track = 0; track < 8; ++track, record += 32) {
+        if (record[27] == EU_ID || record[28] == EU_ID) {
+            eu_publish(record, track, pattern, running, elapsed);
+        } else {
+            eu_states[2 * track].initialized = 0;
+            eu_states[2 * track + 1].initialized = 0;
+        }
+    }
 }
 #endif
 

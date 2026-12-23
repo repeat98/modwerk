@@ -1,10 +1,13 @@
 # Songbook testing
 
-Version 0.2.2-experimental (a setlist no longer writes its tempo into a pattern; section "A setlist no longer writes
-its tempo into a pattern") on 0.2.1-experimental (RELOAD in pattern mode keeps the sound), 0.2.0-experimental
+Version 0.2.4-experimental (a book switch posts stock's arrangements-only card job: about 0.2 s instead of 1.3-1.6 s;
+section "Faster book switches (0.2.4)") on 0.2.3-experimental (book preview over a setlist, FUNC + ARR on the MKII,
+unchanged slots not written again; section "Book preview over a setlist (0.2.3)"), 0.2.2-experimental (a setlist no
+longer writes its tempo into a pattern), 0.2.1-experimental (RELOAD in pattern mode keeps the sound), 0.2.0-experimental
 (setlists; section "Setlists (0.2.0)") and 0.1.0-experimental (books), called Arr Setlists until 22 November 2026. Host
-gate, emulator runs and the developer's own tests on their MKI, each on the named build below; the release build is
-package `0f04d409`, tested on the unit on 9 December 2026 on the development twin 355cfdfa of base 0.8.6.
+gate, emulator runs and the developer's own tests on their MKI and MKII, each on the named build below; the release
+build is package `603a2f3e`, tested on the developer's MKII on 14 December 2026 on the development twin 355cfdfa of base
+0.8.6 and kept on the flashed base 0.8.6.
 
 ## Host gate
 
@@ -246,6 +249,135 @@ shows the setlist while it is due to come back, and since `331dd4536` one job of
 3; the module's event log showed one job of its own after stock's load; about as many jobs on the screen as loading a
 project the module brings nothing back for (B on book 1), one more.
 
+## Faster book switches (0.2.4, the developer's request, 14 December 2026), package `603a2f3e`
+
+What changed: a switch no longer posts SYNC TO CARD's job (project file, arrangements, then the bank in use, 0.62 s even
+unchanged) but stock's card job 15, which runs only the arrangement writer the module steps into, with no SYNCING or
+NOW SAFE TO EJECT! box. Edits to the project and its banks stay in RAM until the musician's own SYNC TO CARD or SAVE
+PROJECT.
+
+Timing builds on the developer's MKII (DTIM3, hundredths of a second; the agent switching over USB on the development
+twin 355cfdfa): under SYNC TO CARD 0.44 s from the post to the writer, the writer 0.20-0.47 s, then 0.62 s of bank write,
+1.3-1.6 s in all. With job 15: 0 before the writer, 0.19-0.20 s in it, no bank write. The first job-15 build left the
+record's per-file progress callback (+12) unset: the unit restarted on the first switch that wrote a file (address error
+at 0x40062474 in stock's progress call); book 1's files were intact afterwards. With it zeroed, 1 to 2, 2 to 1, 1 to 2 and
+2 to 3 ran in a 120 s trial with no crash, stall or freeze.
+
+Host gate (`python3 verify.py`): 325 checks pass (job 15 leaves a message box alone; a restarted setlist's job too).
+
+ot_emu (adapted, MKI panel, package `603a2f3e`; emulator, not hardware): the five UI captures match 0.2.3's; the writer
+from its entry to its return into job 15 (0x40085a52) costs 13,782,211 instructions on book 1 to 2 (2 to 1: 8,957,272);
+40 stress cycles ran without a stall.
+
+By the developer on their MKII (OS 1.40C), flashed release base 0.8.6, package `603a2f3e` kept, as they reported: books
+switch fast; book 2's arrangement 3 chosen, then 1 and back to 2: the cursor on 3, and on 1 in book 4, never chosen; an
+edit in book 2 survives a switch away and back; after a power cycle with nothing saved the same book came back with its
+arrangements; browsing books over a setlist works as in 0.2.3 (the cursor stays on the setlist's slot 7).
+
+#### Test procedure: songbook 0.2.4-experimental, 2026-12-13
+
+Build: revision `b752383a44b0`, package `0.2.4-experimental.mwrm` SHA-256 `603a2f3ee538a2130d6e439b1a56c1831040daf409d9b6e94e5f9e3e8221422c`. `npm run test:procedure -- songbook --package public/octatrack-modules/songbook/0.2.4-experimental.mwrm --share /tmp/modwerk-share.sock`, 405 s. Emulator results are not hardware evidence; only what ran on the unit is.
+
+| # | Step | Layer | Result | Command | Evidence |
+|---|---|---|---|---|---|
+| 1 | Software checks | host | passed | `npm run module:doctor -- --procedure songbook` | logs/01-software.log |
+| 2 | Beside every other module | contract | passed | `npm run modules:compat -- songbook` | logs/02-compat.log |
+| 3 | Name the build | host | passed |  | logs/03-build.log |
+| 4 | DSP cost model | contract | passed | `node scripts/cycle-scan.mjs check` | logs/04-cost-model.log |
+| 5 | Emulator rehearsal (emulator) | emulator | passed: the development twin 355cfdfa5938acb7 in ot_emu, not hardware evidence; Part 1 on A01: nothing to put back; working = saved | `node scripts/device.mjs status --socket /var/folders/7w/c9jrjkp51jjdp_6nr6z41kcw0000gn/T/mw-emu-52023/share.sock`<br>`node scripts/octatrack-part-state.mjs read --socket /var/folders/7w/c9jrjkp51jjdp_6nr6z41kcw0000gn/T/mw-emu-52023/share.sock --out /var/folders/7w/c9jrjkp51jjdp_6nr6z41kcw0000gn/T/modwerk-procedure/songbook-2026-12-13-b752383a/emulator/part-start.json`<br>`node scripts/device.mjs do inventory --socket /var/folders/7w/c9jrjkp51jjdp_6nr6z41kcw0000gn/T/mw-emu-52023/share.sock`<br>`npm run device:test -- --share /var/folders/7w/c9jrjkp51jjdp_6nr6z41kcw0000gn/T/mw-emu-52023/share.sock --testing-entry /var/folders/7w/c9jrjkp51jjdp_6nr6z41kcw0000gn/T/modwerk-procedure/songbook-2026-12-13-b752383a/emulator/device-test.md /Users/drossel/Projects/modwerk-sb024/public/octatrack-modules/songbook/0.2.4-experimental.mwrm`<br>`node scripts/device.mjs do inventory --socket /var/folders/7w/c9jrjkp51jjdp_6nr6z41kcw0000gn/T/mw-emu-52023/share.sock`<br>`node scripts/octatrack-part-state.mjs restore --socket /var/folders/7w/c9jrjkp51jjdp_6nr6z41kcw0000gn/T/mw-emu-52023/share.sock --start /var/folders/7w/c9jrjkp51jjdp_6nr6z41kcw0000gn/T/modwerk-procedure/songbook-2026-12-13-b752383a/emulator/part-start.json` | logs/05-emulator.log |
+| 6 | Read the unit | unit | passed: Part 1 on B16: working = saved, saved once so that RELOAD works at the end | `node scripts/device.mjs status --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs read --socket /tmp/modwerk-share.sock --out /var/folders/7w/c9jrjkp51jjdp_6nr6z41kcw0000gn/T/modwerk-procedure/songbook-2026-12-13-b752383a/part-start.json`<br>`node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock` | logs/06-unit-read.log |
+| 7 | Scripted unit pass | unit | passed | `npm run device:test -- --share /tmp/modwerk-share.sock --testing-entry /var/folders/7w/c9jrjkp51jjdp_6nr6z41kcw0000gn/T/modwerk-procedure/songbook-2026-12-13-b752383a/device-test.md /Users/drossel/Projects/modwerk-sb024/public/octatrack-modules/songbook/0.2.4-experimental.mwrm` | logs/07-unit-pass.log |
+| 8 | Soak | unit | passed: Part 1 on B16: nothing to put back; working = saved | `node scripts/device.mjs try /Users/drossel/Projects/modwerk-sb024/public/octatrack-modules/songbook/0.2.4-experimental.mwrm --seconds 420 --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-soak.mjs --seconds 120 --programs 16-19 --log /var/folders/7w/c9jrjkp51jjdp_6nr6z41kcw0000gn/T/modwerk-procedure/songbook-2026-12-13-b752383a/soak.json`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start /var/folders/7w/c9jrjkp51jjdp_6nr6z41kcw0000gn/T/modwerk-procedure/songbook-2026-12-13-b752383a/part-start.json` | logs/08-soak.log |
+| 9 | Cost on the unit | unit | passed | `npm run device:price -- --share /tmp/modwerk-share.sock --out /var/folders/7w/c9jrjkp51jjdp_6nr6z41kcw0000gn/T/modwerk-procedure/songbook-2026-12-13-b752383a/price.json --scene 'the bank, pattern and Part the unit was on, transport stopped (test:procedure)' /Users/drossel/Projects/modwerk-sb024/public/octatrack-modules/songbook/0.2.4-experimental.mwrm` | logs/09-cost-unit.log |
+| 10 | Put back | unit | passed: Part 1 on B16: nothing to put back; working = saved | `node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start /var/folders/7w/c9jrjkp51jjdp_6nr6z41kcw0000gn/T/modwerk-procedure/songbook-2026-12-13-b752383a/part-start.json` | logs/10-restore.log |
+| 11 | Agent by hand | unit | passed on package 603a2f3e: step 7's scripted trial on the twin ran it with no crash, stall or freeze and rolled it back (self-test passed, inventory unchanged, longest frame 377 us); the agent then kept it on the flashed base 0.8.6 for step 12 (`device try --accept`). The agent's own USB switch timings ran on timing builds, not this package: see "Timing builds" above | `npm run device:test` (step 7); `npm run device -- try 0.2.4-experimental.mwrm --seconds 20 --accept` | logs/07-unit-pass.log |
+| 12 | Submitter's own stage | unit | passed, as the developer reported it, on package 603a2f3e kept on the flashed base 0.8.6: see "By the developer on their MKII" above and the edge cases below | by hand | the developer's report, 14 Dec |
+
+#### Edge cases for this change
+
+Derive them from what the change touches and run each one (docs/TEST_PROCEDURE.md#edge-cases). A start, from the manifest and the changed files:
+
+- a key gesture: the gesture in menus, SETUP pages, dialogs and the message box; a quick second press; a module holding a neighbouring gesture; each modifier (FUNC, SCENE A, SCENE B, a held trig) held before the window opens and pressed once it is open, the Part's working copy still equal to its saved one after (a screen check misses a silent lock) (docs/OCTATRACK_MODULE_EDGE_CASES.md#key-gestures-in-windows)
+- a page of its own: the page open when the trial ends or Undo runs; the page open during a Part or bank change (docs/OCTATRACK_DRIVING.md)
+- memory: the module pool nearly full; a delay buffer next to it; the largest set it can join (docs/OCTATRACK_HARDWARE_TRAPS.md#dsp-loader-dynamic-dsp-code)
+- persistence: saved in a Part, then a Part reload, a project reload and a power cycle; removed while a saved Part still names it (docs/OCTATRACK_MODULE_EDGE_CASES.md#copying-and-saving)
+- the loader: install, replace, remove and Undo; a set the base refuses rolls back whole; the pool full; a trial that expires with a page open (docs/OCTATRACK_HARDWARE_TRAPS.md#dsp-loader-dynamic-dsp-code)
+- DSP code: DSP FULL; both cores; the receiver window; pipeline stalls the instruction count hides (docs/OCTATRACK_HARDWARE_TRAPS.md#coldfire-and-dsp-load)
+- the USB link: USB unplugged mid-transfer; the host silent until the base rolls back; a reconnect (docs/OCTATRACK_HARDWARE_TRAPS.md#usb-and-ep0)
+- load and admission: the pick at the 85 % line with the delays quiet and open; the guard counters while playing (docs/OCTATRACK_HARDWARE_TRAPS.md#coldfire-and-dsp-load)
+- boot and restore: PROJ held at power-on; the restore held back; a RAM boot back to the flashed base (docs/OCTATRACK_MODULE_EDGE_CASES.md#boot-and-power)
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| Book switch that writes files (1 to 2, after edits) | job 15 calls a per-file progress callback from the job record; unset it crashed the MKII (address error 0x40062474, timing build tm5, 13 Dec) | agent over USB, MKII, twin 355cfdfa, fixed timing build (same job code), 120 s trial: 1 to 2, 2 to 1, 1 to 2, 2 to 3 | no crash, stall or freeze; each switch 0.19-0.20 s, no bank write, no SYNCING or NOW SAFE TO EJECT! |
+| Normal switches with the remembered arrangement | the choice and cursor are restored after the card job, which now ends differently | the developer by hand, MKII, base 0.8.6 (e05aee5b), package 603a2f3e kept: book 2 arrangement 3 chosen, 1 and back to 2, then book 4 | cursor on 3 in book 2, on 1 in book 4 |
+| An edit in a book, switch away and back | job 15 writes only arrangements: the book's own edits must still reach its files | the developer by hand, same build: edit in book 2, 2 to 1 to 2 | the edit stayed |
+| Power cycle after switches, nothing saved | the project file and bank are no longer synced by a switch | the developer by hand, same build | the same book came back with its arrangements |
+| Books browsed over a setlist (0.2.3 preview) | the preview's names read runs in the new job | the developer by hand, same build; agent timing build | other books shown at once, cursor stays on the setlist's slot 7 as in 0.2.3 |
+| Book 1's arrangements after the tm5 crash | the crash came on the first file write | the developer and agent looked at book 1 after the reboot | all names present (SET 1 ... 2TECH SET) |
+
+## Book preview over a setlist (0.2.3, the developer's requests, 13 December 2026), package `5b8d659d`
+
+What changed: opening ARR > BOOKS no longer ends a playing setlist. LEFT, RIGHT and the trig keys there only show
+another book's names (read from the card once and kept, about 2 KB for all 16 books); CUE + YES adds from the book
+shown; YES on an arrangement ends the setlist, switches to the book shown and chooses that arrangement. Closing the
+list, PLAY or the setlist's end show the playing book again. On the MKII, FUNC + ARR while a setlist plays is refused
+with STOP TO LEAVE SETLIST, like FUNC + PATTERN. A book switch no longer writes a slot whose fingerprint matches the file
+it came from.
+
+Host gate (`python3 verify.py`): 325 checks pass (preview, CUE + YES from the book shown, YES ending and switching, the
+view reset, SYNC writing nothing again, one unmarked edit writing one file).
+
+ot_emu (adapted, MKI panel, development twin 46c30886 of base 0.8.2, package `5b8d659d`; emulator, not hardware): the
+five UI captures match 0.2.2's; the book switch 1 to 2 costs 14,522,952 instructions (2 to 1: 9,066,567) on a fresh
+project, where every slot is still written; 40 stress cycles ran without a stall.
+
+By the developer on their MKII (OS 1.40C), flashed release base 0.8.6, package `5b8d659d` in 120 s trials, as they
+reported: BOOKS opened over a playing setlist keeps it; LEFT and RIGHT show other books' names without switching;
+CUE + YES adds from the book shown; YES on a shown arrangement ends the setlist and opens that book on it; FUNC + ARR
+while a setlist plays is refused (an earlier "it left" was pressed after the trial had rolled back). A switch takes
+about a second. A timing build of the same code (DTIM3, hundredths of a second) put most of it in stock's SYNC TO CARD
+job before the writer (0.31-0.48 s); the module's own writes took 0.29 s leaving book 1 and 0.03 s for unchanged books,
+its reads 0.17 s. A trial install while a setlist plays starts the module's memory afresh, and the next card job ends
+the setlist: known, as on 0.2.2.
+
+Test procedure on the developer's MKII, development twin 355cfdfa booted in RAM over the flashed base 0.8.6, scratch
+project B16 (`npm run test:procedure`, 13 December 2026). Earlier runs that day stopped before installing or at step 7
+for reasons outside the module: an unsaved Part and a pattern with 7 tracks of trigs (preflight); a share server started
+on 9 December for the MKI, which still opened the Part menu the MKI's way (restarted); arranger mode left on, which
+took the queued bank change; and a 12-second longest frame in the self-test, most likely left from before the run:
+a self-test alone cleared it (0.2.2 and 0.2.3 then passed step 7 alone at 376 and 385 us).
+
+| # | Step | Layer | Result | Command | Evidence |
+|---|---|---|---|---|---|
+| 1 | Software checks | host | passed | `npm run module:doctor -- --procedure songbook` | logs/01-software.log |
+| 2 | Beside every other module | contract | passed | `npm run modules:compat -- songbook` | logs/02-compat.log |
+| 3 | Name the build | host | passed |  | logs/03-build.log |
+| 4 | DSP cost model | contract | passed | `node scripts/cycle-scan.mjs check` | logs/04-cost-model.log |
+| 5 | Emulator rehearsal (emulator) | emulator | passed: the development twin 355cfdfa5938acb7 in ot_emu, not hardware evidence; Part 1 on A01: nothing to put back; working = saved | `node scripts/device.mjs status --socket /var/folders/7w/c9jrjkp51jjdp_6nr6z41kcw0000gn/T/mw-emu-429/share.sock`<br>`node scripts/octatrack-part-state.mjs read --socket /var/folders/7w/c9jrjkp51jjdp_6nr6z41kcw0000gn/T/mw-emu-429/share.sock --out /var/folders/7w/c9jrjkp51jjdp_6nr6z41kcw0000gn/T/modwerk-procedure/songbook-2026-12-13-0520176c/emulator/part-start.json`<br>`node scripts/device.mjs do inventory --socket /var/folders/7w/c9jrjkp51jjdp_6nr6z41kcw0000gn/T/mw-emu-429/share.sock`<br>`npm run device:test -- --share /var/folders/7w/c9jrjkp51jjdp_6nr6z41kcw0000gn/T/mw-emu-429/share.sock --testing-entry /var/folders/7w/c9jrjkp51jjdp_6nr6z41kcw0000gn/T/modwerk-procedure/songbook-2026-12-13-0520176c/emulator/device-test.md /Users/drossel/Projects/modwerk-sb021/public/octatrack-modules/songbook/0.2.3-experimental.mwrm`<br>`node scripts/device.mjs do inventory --socket /var/folders/7w/c9jrjkp51jjdp_6nr6z41kcw0000gn/T/mw-emu-429/share.sock`<br>`node scripts/octatrack-part-state.mjs restore --socket /var/folders/7w/c9jrjkp51jjdp_6nr6z41kcw0000gn/T/mw-emu-429/share.sock --start /var/folders/7w/c9jrjkp51jjdp_6nr6z41kcw0000gn/T/modwerk-procedure/songbook-2026-12-13-0520176c/emulator/part-start.json` | logs/05-emulator.log |
+| 6 | Read the unit | unit | passed: Part 1 on B16: working = saved, saved once so that RELOAD works at the end; T5, T6, T7 muted at the start, as step 10 leaves them | `node scripts/device.mjs status --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs read --socket /tmp/modwerk-share.sock --out /var/folders/7w/c9jrjkp51jjdp_6nr6z41kcw0000gn/T/modwerk-procedure/songbook-2026-12-13-0520176c/part-start.json`<br>`node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock` | logs/06-unit-read.log |
+| 7 | Scripted unit pass | unit | passed | `npm run device:test -- --share /tmp/modwerk-share.sock --testing-entry /var/folders/7w/c9jrjkp51jjdp_6nr6z41kcw0000gn/T/modwerk-procedure/songbook-2026-12-13-0520176c/device-test.md /Users/drossel/Projects/modwerk-sb021/public/octatrack-modules/songbook/0.2.3-experimental.mwrm` | logs/07-unit-pass.log |
+| 8 | Soak | unit | passed: Part 1 on B16: nothing to put back; working = saved | `node scripts/device.mjs try /Users/drossel/Projects/modwerk-sb021/public/octatrack-modules/songbook/0.2.3-experimental.mwrm --seconds 420 --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-soak.mjs --seconds 120 --programs 16-19 --log /var/folders/7w/c9jrjkp51jjdp_6nr6z41kcw0000gn/T/modwerk-procedure/songbook-2026-12-13-0520176c/soak.json`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start /var/folders/7w/c9jrjkp51jjdp_6nr6z41kcw0000gn/T/modwerk-procedure/songbook-2026-12-13-0520176c/part-start.json` | logs/08-soak.log |
+| 9 | Cost on the unit | unit | passed | `npm run device:price -- --share /tmp/modwerk-share.sock --out /var/folders/7w/c9jrjkp51jjdp_6nr6z41kcw0000gn/T/modwerk-procedure/songbook-2026-12-13-0520176c/price.json --scene 'the bank, pattern and Part the unit was on, transport stopped (test:procedure)' /Users/drossel/Projects/modwerk-sb021/public/octatrack-modules/songbook/0.2.3-experimental.mwrm` | logs/09-cost-unit.log |
+| 10 | Put back | unit | passed: Part 1 on B16: nothing to put back; working = saved | `node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start /var/folders/7w/c9jrjkp51jjdp_6nr6z41kcw0000gn/T/modwerk-procedure/songbook-2026-12-13-0520176c/part-start.json` | logs/10-restore.log |
+| 11 | Agent by hand | unit | to do |  |  |
+| 12 | Submitter's own stage | unit | to do |  |  |
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| FUNC + ARR on the MKII while a setlist plays (new gesture claim beside FUNC + PATTERN) | stock's FUNC + ARR left arranger mode and the setlist with it | hand, MKII, base 0.8.6 (e05aee5b), package 5b8d659d, 120 s trial: setlist playing, FUNC then ARR | refused with STOP TO LEAVE SETLIST, setlist kept; after STOP it leaves as before |
+| ARR > BOOKS opened over a playing setlist | opening BOOKS used to end the setlist | hand, same build | setlist kept playing |
+| LEFT / RIGHT / trig keys in BOOKS over a setlist, then close and reopen | names now come from a per-book cache read by the card job; the view must reset | hand, same build; host checks (325, 0 failed) | other books' names shown, nothing switched; closing resets to the playing book |
+| CUE + YES on a previewed book's row | the song must come from the book shown, not the playing one | hand, same build; host check "B2 2 ADDED" | added from the shown book |
+| YES on a previewed arrangement | ends the setlist, switches books and chooses the row in one card job | hand, same build; host end-of-main test | setlist ended, book switched, that arrangement chosen |
+| Book switch with unchanged slots, then one edited slot | write skip trusts a fingerprint: a missed edit would be lost on the card | host checks: SYNC rewrites nothing, one unmarked edit writes one file; MKII timing build: writer 0.03 s for unchanged books | edited slot written, unchanged skipped |
+| A trial install while a setlist plays | the install starts the module's memory fresh | hand, same build | the next card job ends the setlist (foreign slots), no damage; known, unchanged from 0.2.2 |
+
+Steps 11 and 12 were the developer's hand tests above.
+
+Tested on a unit: package 5b8d659dbc01, MKII, OS 1.40C, development twin 355cfdfa of base 0.8.6, test:procedure steps 5, 6, 7, 8, 9, 10; the developer's stage done on 5b8d659d (120 s trials on the flashed base 0.8.6).
+Edge cases: the table above, one row a case.
+
 ## A setlist no longer writes its tempo into a pattern (0.2.2, the developer's report, 9 December 2026), package `0f04d409`
 
 What was wrong (0.2.0 and 0.2.1): with per-pattern tempo on, pattern D02 stored at 70 came back at 140 after a setlist
@@ -481,6 +613,68 @@ twin, scripted pass, 90 s soak, cost at rest 0 points of the frame interrupt, pu
 | Update in place from 0.1.0 on book 2 | the record and arrbook.work from 0.1.0 | ot_emu; the developer's MKI (flashed 0.8.2, 0.1.0 kept on book 2, then Arr Rows, Smart Reload and Songbook `c8eb7186` kept) | book 2 and its arrangements kept, book 2 to 1 to 2 and a power cycle too (passed) |
 | A setlist edited and ended, its songs from the open book's 7 or 8 | the backup must take the edit too | code: the edit is also written to arrNN.sl | not run on its own |
 | The stock OS with no Songbook at all | the owner's exact case | not run | the project load restores the slots before a save, as with 0.1.0 |
+
+## Two guards for book 1 (0.2.5, 20 December 2026), package `35ea319a`
+
+What changed, after the developer lost book 1 on their MKII (20 December 2026): a start with no set ran while book 2 was
+in the slots, so stock saved book 2 over arr01-08, and the module's next switch then replaced book 1's backup with that
+copy.
+
+- SAVE PROJECT and RELOAD PROJECT write nothing when no project is open (no project directory): before, a SAVE seen with an
+  empty project path wrote `arrlists.strd` to the card's root (ARRLIS~1.STR on the developer's card, 15 December 2026).
+- On a start on book 1, if book 1's slots hold another book's names (at least 3 of them) and book 1's backup differs,
+  the module goes to that book, marks book 1 damaged and shows `BOOK 1 LOST: OPEN IT`; opening book 1 brings it back
+  from its backup. Leaving such a book 1 keeps the backup (`BOOK 1 BACKUP KEPT`) instead of overwriting it. An ordinary
+  book 1 still writes its backup on the way out.
+
+Host gate (`python3 verify.py`): 333 checks pass, among them the 20 December case (book 2's names in book 1's slots, a
+different backup: the notice, the restore on opening book 1, the backup kept on leaving) and an ordinary book 1 whose
+backup is still written.
+
+ot_emu (adapted, MKI panel, development twin 46c30886 of base 0.8.2, package `35ea319a`; emulator, not hardware): the
+UI captures used on the library page are byte-identical to 0.2.4's; the writer from book 1 to 2 costs 13,784,150
+instructions (0.2.4: 13,782,211), book 2 to 1 9,005,691 (8,957,272); 40 writer runs in the stress plan without a stall.
+
+On the developer's MKII (OS 1.40C), flashed base e05aee5b (0.8.6), by the agent: a 120 s and a 300 s RAM trial of
+`35ea319a`, no crash, stall or freeze (the 120 s trial's rollback was not confirmed over USB; a power cycle returned the
+kept 0.2.4). Then `35ea319a` kept in the developer's set of 9 (the first install-set failed on the frame counters left by
+the trials, a power cycle and the retry passed); after the next power cycle the restore loaded Songbook at 37,300 bytes,
+0.2.5's size, with no refusal.
+
+By the developer on their MKII, as they reported: during the 300 s trial, books switch as before, book 1 and book 2 stay
+different, an edit in a book survives a switch away and back, SAVE PROJECT then RELOAD PROJECT in ScRATCH2 comes back to
+the same book and arrangement; neither notice appeared (the books were intact). Book 1's loss itself was not reproduced
+on the unit: it would mean overwriting a real book 1.
+
+#### Test procedure: songbook 0.2.5-experimental, 2026-12-21
+
+Build: revision `0154ea0be6e2`, package `0.2.5-experimental.mwrm` SHA-256 `35ea319ae3984651b5f03fc1c288dce8ef11b59e4c38103950922527006ff433`. `npm run test:procedure -- songbook --package public/octatrack-modules/songbook/0.2.5-experimental.mwrm --share /tmp/mw-sb025.sock --emulator /Users/drossel/.cache/modwerk-songbook-emu/emu-adapted/ot_emu --twin /Users/drossel/twin-6627`, 436 s. Emulator results are not hardware evidence; only what ran on the unit is.
+
+| # | Step | Layer | Result | Command | Evidence |
+|---|---|---|---|---|---|
+| 1 | Software checks | host | passed | `npm run module:doctor -- --procedure songbook` | logs/01-software.log |
+| 2 | Beside every other module | contract | passed | `npm run modules:compat -- songbook` | logs/02-compat.log |
+| 3 | Name the build | host | passed |  | logs/03-build.log |
+| 4 | DSP cost model | contract | passed | `node scripts/cycle-scan.mjs check` | logs/04-cost-model.log |
+| 5 | Emulator rehearsal (emulator) | emulator | passed: the development twin e8c97b339d1f3821 in ot_emu, not hardware evidence; Part 1 on A01: nothing to put back; working = saved | `node scripts/device.mjs status --socket /var/folders/7w/c9jrjkp51jjdp_6nr6z41kcw0000gn/T/mw-emu-93679/share.sock`<br>`node scripts/octatrack-part-state.mjs read --socket /var/folders/7w/c9jrjkp51jjdp_6nr6z41kcw0000gn/T/mw-emu-93679/share.sock --out /var/folders/7w/c9jrjkp51jjdp_6nr6z41kcw0000gn/T/modwerk-procedure/songbook-2026-12-21-0154ea0b/emulator/part-start.json`<br>`node scripts/device.mjs do inventory --socket /var/folders/7w/c9jrjkp51jjdp_6nr6z41kcw0000gn/T/mw-emu-93679/share.sock`<br>`npm run device:test -- --share /var/folders/7w/c9jrjkp51jjdp_6nr6z41kcw0000gn/T/mw-emu-93679/share.sock --testing-entry /var/folders/7w/c9jrjkp51jjdp_6nr6z41kcw0000gn/T/modwerk-procedure/songbook-2026-12-21-0154ea0b/emulator/device-test.md /Users/drossel/Projects/modwerk-sb025/public/octatrack-modules/songbook/0.2.5-experimental.mwrm`<br>`node scripts/device.mjs do inventory --socket /var/folders/7w/c9jrjkp51jjdp_6nr6z41kcw0000gn/T/mw-emu-93679/share.sock`<br>`node scripts/octatrack-part-state.mjs restore --socket /var/folders/7w/c9jrjkp51jjdp_6nr6z41kcw0000gn/T/mw-emu-93679/share.sock --start /var/folders/7w/c9jrjkp51jjdp_6nr6z41kcw0000gn/T/modwerk-procedure/songbook-2026-12-21-0154ea0b/emulator/part-start.json` | logs/05-emulator.log |
+| 6 | Read the unit | unit | passed: Part 1 on E11: working = saved, saved once so that RELOAD works at the end; T5, T6 muted at the start, as step 10 leaves them | `node scripts/device.mjs status --socket /tmp/mw-sb025.sock`<br>`node scripts/octatrack-part-state.mjs read --socket /tmp/mw-sb025.sock --out /var/folders/7w/c9jrjkp51jjdp_6nr6z41kcw0000gn/T/modwerk-procedure/songbook-2026-12-21-0154ea0b/part-start.json`<br>`node scripts/device.mjs do inventory --socket /tmp/mw-sb025.sock` | logs/06-unit-read.log |
+| 7 | Scripted unit pass | unit | passed | `npm run device:test -- --share /tmp/mw-sb025.sock --testing-entry /var/folders/7w/c9jrjkp51jjdp_6nr6z41kcw0000gn/T/modwerk-procedure/songbook-2026-12-21-0154ea0b/device-test.md /Users/drossel/Projects/modwerk-sb025/public/octatrack-modules/songbook/0.2.5-experimental.mwrm` | logs/07-unit-pass.log |
+| 8 | Soak | unit | passed: Part 1 on E11: nothing to put back; working = saved | `node scripts/device.mjs test /Users/drossel/Projects/modwerk-sb025/public/octatrack-modules/songbook/0.2.5-experimental.mwrm --seconds 420 --socket /tmp/mw-sb025.sock`<br>`node scripts/octatrack-soak.mjs --seconds 120 --programs 64-67 --log /var/folders/7w/c9jrjkp51jjdp_6nr6z41kcw0000gn/T/modwerk-procedure/songbook-2026-12-21-0154ea0b/soak.json`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/mw-sb025.sock --start /var/folders/7w/c9jrjkp51jjdp_6nr6z41kcw0000gn/T/modwerk-procedure/songbook-2026-12-21-0154ea0b/part-start.json` | logs/08-soak.log |
+| 9 | Cost on the unit | unit | passed | `npm run device:price -- --share /tmp/mw-sb025.sock --out /var/folders/7w/c9jrjkp51jjdp_6nr6z41kcw0000gn/T/modwerk-procedure/songbook-2026-12-21-0154ea0b/price.json --scene 'the bank, pattern and Part the unit was on, transport stopped (test:procedure)' /Users/drossel/Projects/modwerk-sb025/public/octatrack-modules/songbook/0.2.5-experimental.mwrm` | logs/09-cost-unit.log |
+| 10 | Put back | unit | passed: Part 1 on E11: nothing to put back; working = saved | `node scripts/device.mjs do inventory --socket /tmp/mw-sb025.sock`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/mw-sb025.sock --start /var/folders/7w/c9jrjkp51jjdp_6nr6z41kcw0000gn/T/modwerk-procedure/songbook-2026-12-21-0154ea0b/part-start.json` | logs/10-restore.log |
+| 11 | Agent by hand | unit | passed: the agent's 120 s and 300 s RAM trials of this package and its Keep on the flashed base e05aee5b, 20 December 2026 (above); the agent drove no keys in them | `npm run device -- test public/octatrack-modules/songbook/0.2.5-experimental.mwrm --seconds 300 --socket /tmp/modwerk-share.sock`<br>`npm run device -- install-set <the set of 9> --socket /tmp/modwerk-share.sock` | this section |
+| 12 | Submitter's own stage | unit | done: the developer's checks during the 300 s trial (above) | | this section |
+
+#### Edge cases for this change
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| SAVE or RELOAD with no project open | the new guard on the project directory | host gate (verify.py: `as_project_stored`, `as_project_reloaded` with an empty directory write nothing) | passed (host); not run on the unit |
+| Book 1 overwritten by another book while the module was away | the new check at a start | host gate, the 20 December state | passed (host); not reproduced on the unit (it would overwrite a real book 1) |
+| Leaving an overwritten book 1 | the backup must survive | host gate | passed (host): `BOOK 1 BACKUP KEPT`, backup unchanged |
+| Leaving an ordinary book 1 | the check must not stop the backup | host gate (mark 0x40); the developer's switches on the unit | passed (host and unit) |
+| SAVE then RELOAD PROJECT | the guarded paths with a project open | the developer, ScRATCH2, 300 s trial | passed (unit, as reported) |
+| Kept, then a power cycle | the package restored from the card | the agent read the restore after the developer's power cycle | passed: Songbook 37,300 bytes, no refusal |
 
 ## Earlier records
 

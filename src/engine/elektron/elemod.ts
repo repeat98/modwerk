@@ -298,10 +298,10 @@ function initializedWord(section: Section | undefined, offset: number): number |
   return null
 }
 
-/** The Digitakt II core_kitdata table holds pointers to descriptors with a tag and a u32 byte count.
+/** The Digitakt II and Digitone II core_kitdata table holds pointers to descriptors with a tag and a u32 byte count.
  * A linkable package with no entries uses zero bytes. An entry whose size needs linking is unknown. */
 export function kitDataBytes(mod: ParsedMod): number | null {
-  if (mod.device.machine !== 'digitakt-ii' || mod.format !== 2) return null
+  if ((mod.device.machine !== 'digitakt-ii' && mod.device.machine !== 'digitone-ii') || mod.format !== 2) return null
   let bytes = 0
   for (const entry of mod.contribute.filter(entry => entry.to === 'core_kitdata')) {
     const [pointer] = entry.relocs

@@ -113,13 +113,14 @@ runs, once 2.9. Records scanned 23 November 2026:
 |---|---|---|---|---|---|---|---|---|
 | airwindows-chorus 0.1.3 | – | – | defaults/def | 602 | 649 | – | – | no in-use reading on the unit |
 | bbd 0.1.2 | 10.8 = 489 (T1 FX2) | – | STGS=1024/def | 469 | 528 | 1.04 | – | within 10 % |
-| euclid 0.1.5 | 5.5 = 249 (T1 FX2) | – | RATE=1/16/def | 232 | 232 | 1.07 | – | within 10 % |
+| euclid 0.1.7 | 5.3 = 240 (T1 FX2) | 6.4 = 290 | RATE=1/16/def | 223 | 223 | 1.08 | 1.30 | within 10 %; **peak above the dearest model** |
 | everb 0.1.2 | 13.3 = 603 (T1 FX2) | – | REV=OFF/def | 603 | 665 | 1.00 | – | within 10 % |
 | lofi2 0.1.1 | 10.3 = 467 (T1 FX2) | – | RING/def | 425 | 654 | 1.10 | – | within 10 % |
-| miniverb 0.2.3 | 14.1 = 639 (T1 FX2) | – | RATE=1.01/def | 641 | 699 | 1.00 | – | within 10 % |
+| miniverb 0.3.1 | 7.4 = 335 (T1 FX2) | 7.4 = 335 | MIX/def | 285 | 326 | 1.18 | 1.03 | **outlier** |
+| resonator 0.1.1 | 8 = 363 (T1 FX2) | 8 = 363 | COLUN=NOTE/def | 358 | 371 | 1.01 | 0.98 | within 10 % |
 | ring-sc 0.2.1 | 7.5 = 340 (T1 FX2) | – | DUCK/def | 5 + 43 keybus | 122 + 43 keybus | – | – | not comparable: the reading does not say what its key bus carried, the scan's was silent; the unit read on d3d71297, the keybus charge (43) was timed on 856cbbcf |
 | shatter 0.1.0 | 14.1 = 639 (T1 FX2) | 13.9 = 630 | HARD/def | 207 | 398 | 3.08 | 1.58 | **outlier**; **peak above the dearest model** |
-| sidechain-compressor 0.2.2 | 5.5 = 249 (T5 FX1) | – | MON=OFF/def | 107 | 107 | – | – | not comparable: the unit measured package 9f22861f, not the published 0.2.2-experimental (ba32f3bb); the reading does not say what its key bus carried, the scan's was silent |
+| sidechain-compressor 0.2.2 | 5.5 = 249 (T5 FX1) | – | MON=OFF/def | 107 | 107 | – | – | not comparable: the unit measured package 9f22861f, not the published 0.2.2-experimental (6f6f9d21); the reading does not say what its key bus carried, the scan's was silent |
 | tapehead 0.1.2 | 9.3 = 421 (T1 FX2) | – | COLOR=NORM/def | 425 | 426 | 0.99 | – | within 10 % |
 | vibrato 0.1.0 | – | – | SHP=SINE/def | 204 | 207 | – | – | no in-use reading on the unit |
 <!-- end of the generated table -->

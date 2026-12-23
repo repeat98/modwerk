@@ -21,7 +21,7 @@
         "2.69"
       ],
       "renames": {},
-      "wideMaximum": null,
+      "wideMaximum": 7,
       "proofs": [
         {
           "namesAddress": 1074621238,
@@ -32,6 +32,40 @@
           "namesAddress": 1074623350,
           "bytes": 96,
           "sha256": "ba5c19ddb5e6040a4dbdfa2cb60edc5e8a7176a0002c77115a2ad5f4a83ce422"
+        }
+      ]
+    },
+    {
+      "id": "miniverb",
+      "key": "MINIVERB",
+      "author": "repeat98",
+      "slot": 6,
+      "name": "MODE",
+      "labels": [
+        "MIX",
+        "SEND"
+      ],
+      "renames": {
+        "0": {
+          "5": "MIX",
+          "6": "MIX"
+        },
+        "1": {
+          "5": "SEND",
+          "6": "SEND"
+        }
+      },
+      "wideMaximum": null,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 156,
+          "sha256": "698a6b63948c25f50d2d9f448898ce5085b632ec689d8786cb9a6513aa0879db"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 156,
+          "sha256": "82140e50a1d80b4ef91bc3c64f7927b12c5c2121226a5012ba647ccb2b4e7257"
         }
       ]
     },
@@ -1522,30 +1556,48 @@
       "labels": [
         "EVEN",
         "RAND",
-        "FILL"
+        "FILL",
+        "E.STP",
+        "R.STP",
+        "F.STP"
       ],
       "renames": {
         "0": {
+          "11": "SWAP",
           "6": "EVEN"
         },
         "1": {
+          "11": "SWAP",
           "6": "RAND"
         },
         "2": {
+          "11": "SWAP",
           "6": "FILL"
+        },
+        "3": {
+          "11": "STPS",
+          "6": "E.STP"
+        },
+        "4": {
+          "11": "STPS",
+          "6": "R.STP"
+        },
+        "5": {
+          "11": "STPS",
+          "6": "F.STP"
         }
       },
-      "wideMaximum": null,
+      "wideMaximum": 5,
       "proofs": [
         {
           "namesAddress": 1074621238,
-          "bytes": 166,
-          "sha256": "12175c7c08b69a962e44bcb60c21e0bc478650c57049f586b89151fbe42b19f6"
+          "bytes": 292,
+          "sha256": "19aea61e2d2ead954da5954f8f4bec107748bf1b73ac1f6fa4b3641c450c641c"
         },
         {
           "namesAddress": 1074623350,
-          "bytes": 166,
-          "sha256": "e30ae03780b2bde6daa34d4d663b8db17c4a90abe0ae20bb22eb51a39bd6f7ee"
+          "bytes": 292,
+          "sha256": "825129336488bfba5cfe988c71a3906518ccbd3cd18862893ba9c27191ab00c0"
         }
       ]
     },
@@ -2155,6 +2207,364 @@
           "namesAddress": 1074623350,
           "bytes": 894,
           "sha256": "f08ba8535ee1f217930df040d31d6af20a4fc00e12b8433d3129b11ec66ee109"
+        }
+      ]
+    },
+    {
+      "id": "dub-johnson",
+      "key": "DUB JOHNSON",
+      "author": "repeat98",
+      "slot": 2,
+      "name": "TIME",
+      "labels": [
+        "1/16",
+        "1/8T",
+        "1/8",
+        "3/16",
+        "1/4"
+      ],
+      "renames": {},
+      "wideMaximum": null,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 74,
+          "sha256": "7efee50415da9d936819a0db1ec8847b0476f19fcddb5180f8d72808388d8857"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 74,
+          "sha256": "7efee50415da9d936819a0db1ec8847b0476f19fcddb5180f8d72808388d8857"
+        }
+      ]
+    },
+    {
+      "id": "dub-johnson",
+      "key": "DUB JOHNSON",
+      "author": "repeat98",
+      "slot": 6,
+      "name": "MODE",
+      "labels": [
+        "EVEN",
+        "RAND",
+        "FILL"
+      ],
+      "renames": {
+        "0": {
+          "6": "EVEN"
+        },
+        "1": {
+          "6": "RAND"
+        },
+        "2": {
+          "6": "FILL"
+        }
+      },
+      "wideMaximum": null,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 166,
+          "sha256": "12175c7c08b69a962e44bcb60c21e0bc478650c57049f586b89151fbe42b19f6"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 166,
+          "sha256": "e30ae03780b2bde6daa34d4d663b8db17c4a90abe0ae20bb22eb51a39bd6f7ee"
+        }
+      ]
+    },
+    {
+      "id": "dub-johnson",
+      "key": "DUB JOHNSON",
+      "author": "repeat98",
+      "slot": 11,
+      "name": "STPS",
+      "labels": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16",
+        "17",
+        "18",
+        "19",
+        "20",
+        "21",
+        "22",
+        "23",
+        "24",
+        "25",
+        "26",
+        "27",
+        "28",
+        "29",
+        "30",
+        "31",
+        "32",
+        "33",
+        "34",
+        "35",
+        "36",
+        "37",
+        "38",
+        "39",
+        "40",
+        "41",
+        "42",
+        "43",
+        "44",
+        "45",
+        "46",
+        "47",
+        "48",
+        "49",
+        "50",
+        "51",
+        "52",
+        "53",
+        "54",
+        "55",
+        "56",
+        "57",
+        "58",
+        "59",
+        "60",
+        "61",
+        "62",
+        "63",
+        "64"
+      ],
+      "renames": {},
+      "wideMaximum": 63,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 352,
+          "sha256": "5d5023bfda06b668743d9245dee3f60c5d0ad178c28c725c843307f9cec372c4"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 352,
+          "sha256": "5d5023bfda06b668743d9245dee3f60c5d0ad178c28c725c843307f9cec372c4"
+        }
+      ]
+    },
+    {
+      "id": "johnson-johnson",
+      "key": "JOHNSON JOHNSON",
+      "author": "repeat98",
+      "slot": 2,
+      "name": "VOIC",
+      "labels": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7"
+      ],
+      "renames": {},
+      "wideMaximum": 6,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 68,
+          "sha256": "de2a9e22a0685ffc75490af49d28099a0b10a5ba71d6cad25610f778fc5c1062"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 68,
+          "sha256": "de2a9e22a0685ffc75490af49d28099a0b10a5ba71d6cad25610f778fc5c1062"
+        }
+      ]
+    },
+    {
+      "id": "johnson-johnson",
+      "key": "JOHNSON JOHNSON",
+      "author": "repeat98",
+      "slot": 6,
+      "name": "MODE",
+      "labels": [
+        "EVEN",
+        "RAND",
+        "FILL"
+      ],
+      "renames": {},
+      "wideMaximum": null,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 62,
+          "sha256": "b02cf4af986c458916b85eeddda6a98e1834ed335fe4010d8b65a89508a8c6e5"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 62,
+          "sha256": "b02cf4af986c458916b85eeddda6a98e1834ed335fe4010d8b65a89508a8c6e5"
+        }
+      ]
+    },
+    {
+      "id": "johnson-johnson",
+      "key": "JOHNSON JOHNSON",
+      "author": "repeat98",
+      "slot": 8,
+      "name": "TYPE",
+      "labels": [
+        "VOWL",
+        "DECI",
+        "SHFT",
+        "FM",
+        "DICE"
+      ],
+      "renames": {
+        "0": {
+          "2": "VOIC",
+          "3": "MOVE",
+          "4": "MTH",
+          "9": "ENV",
+          "8": "VOWL"
+        },
+        "1": {
+          "2": "BITS",
+          "3": "HOLD",
+          "4": "BEND",
+          "9": "ENV",
+          "8": "DECI"
+        },
+        "2": {
+          "2": "HZ",
+          "3": "AMT",
+          "4": "BEND",
+          "9": "ENV",
+          "8": "SHFT"
+        },
+        "3": {
+          "2": "HZ",
+          "3": "DPTH",
+          "4": "BEND",
+          "9": "ENV",
+          "8": "FM"
+        },
+        "4": {
+          "2": "PICK",
+          "3": "MOVE",
+          "4": "BEND",
+          "9": "ENV",
+          "8": "DICE"
+        }
+      },
+      "wideMaximum": null,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 374,
+          "sha256": "69cb0f15f94d88e59e4d298f107d78fc6d15b4e3f928c2298394eb912429e444"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 374,
+          "sha256": "f49d468bfdf4898bd65e545d6c6214e2e311e571fc19f6fc483eb5781c0c3c28"
+        }
+      ]
+    },
+    {
+      "id": "johnson-johnson",
+      "key": "JOHNSON JOHNSON",
+      "author": "repeat98",
+      "slot": 11,
+      "name": "STPS",
+      "labels": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16",
+        "17",
+        "18",
+        "19",
+        "20",
+        "21",
+        "22",
+        "23",
+        "24",
+        "25",
+        "26",
+        "27",
+        "28",
+        "29",
+        "30",
+        "31",
+        "32",
+        "33",
+        "34",
+        "35",
+        "36",
+        "37",
+        "38",
+        "39",
+        "40",
+        "41",
+        "42",
+        "43",
+        "44",
+        "45",
+        "46",
+        "47",
+        "48",
+        "49",
+        "50",
+        "51",
+        "52",
+        "53",
+        "54",
+        "55",
+        "56",
+        "57",
+        "58",
+        "59",
+        "60",
+        "61",
+        "62",
+        "63",
+        "64"
+      ],
+      "renames": {},
+      "wideMaximum": 63,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 352,
+          "sha256": "5d5023bfda06b668743d9245dee3f60c5d0ad178c28c725c843307f9cec372c4"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 352,
+          "sha256": "5d5023bfda06b668743d9245dee3f60c5d0ad178c28c725c843307f9cec372c4"
         }
       ]
     }
