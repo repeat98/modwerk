@@ -58,7 +58,8 @@
       "PATTERN_OBJ": "0x446488d0",
       "MODS_STOCK": "0x400db390",
       "LEDS_CLEAR": "0x4002c3c6",
-      "FRAME_STRIDE": "101"
+      "FRAME_STRIDE": "101",
+      "PROJ_INFO_VTBL": "0x401dd340"
     },
     "sites": [
       {

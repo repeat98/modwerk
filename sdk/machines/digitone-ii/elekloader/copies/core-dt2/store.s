@@ -25,9 +25,10 @@
 
 | The device's layout, for store.c: the kit table, its stride, the bytes of a
 | kit record after its end mark (offset, length), the pattern object's
-| pointer (the pattern on at +0x138).
+| pointer (the pattern on at +0x138; on the Digitone II the project's), and the
+| vtable of stock's ProjectDataChangeInfo (Digitone II copy).
 core_store_layout:
-        .long   FW_KITS, KIT_SIZE, KIT_PAD, KIT_ROOM, PATTERN_OBJ
+        .long   FW_KITS, KIT_SIZE, KIT_PAD, KIT_ROOM, PATTERN_OBJ, PROJ_INFO_VTBL
 
 core_kit_save:
         move.l  %a3, -(%sp)
