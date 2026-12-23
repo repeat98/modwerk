@@ -100,7 +100,7 @@ a softer one, 5 to 15 ms. A FILTER with DPTH up and a DEC of 20 to 60 ms makes a
   times. You hear nothing of it, unless a scene or an LFO moves DPTH off 0 in the middle of a note: the sweep then starts
   from where stock's longer time has it. The next note is right.
 - While no track uses these envelope times, the module only looks at the tracks when a note starts and every 12 ms. A
-  value that a knob, a scene, an LFO or a trigless lock first brings up can then come that much later; one locked on a
+  value that a knob, a scene, a slide, an LFO or a trigless lock first brings up can then come that much later; one locked on a
   trig is there from the note's start.
 - While the crossfader moves a value, the page shows the set value, as stock does.
 - It takes one call in the frame interrupt (0x4000d0e4, stock's last step on the eight track records it sends the DSP) and 22

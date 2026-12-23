@@ -1236,7 +1236,7 @@ ir_times:
 |
 | While no track needs this, the records are looked at in the frame of any note's start, which stock has just marked in
 | the record (+60 bit 7), and in every 32nd (12 ms). A value locked on a trig is so converted from the note's first frame;
-| what a knob, a scene, an LFO or a trigless lock brings up can come 12 ms late. One track that needs it brings back every
+| what a knob, a scene, a slide, an LFO or a trigless lock brings up can come 12 ms late. One track that needs it brings back every
 | frame.
 |
 | A ramp too long for that range halves +62 for its track, an octave for all its values. That would lengthen the
