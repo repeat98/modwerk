@@ -82,7 +82,8 @@ RAM), empty banks, 135 BPM, with the listed package `b74566ec` unless a line nam
 envelope code but looked at the tracks in every frame; the frequencies were recorded with `cc72f95a`, which has the same text
 code.
 
-**`test:procedure`** (package `ab73e411`, the listed one under a name one letter longer): steps 1, 3, 4 and 6 to 10 passed. The soak ran 2
+**The test procedure**, `npm run test:procedure -- improved-readouts` for 0.1.0-experimental, on package `ab73e411` (the
+listed one with another spelling of its name): steps 1, 3, 4 and 6 to 10 passed. The soak ran 2
 minutes with 271 pattern changes, no crash or stall.
 
 **Screens**: AMP with SYNC on and off, FILTER BASE and WDTH together, ATK and DEC, short values (0.8m, 2.1m, 0.4m,
