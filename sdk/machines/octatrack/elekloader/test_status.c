@@ -1124,6 +1124,9 @@ int main(void)
         test_trigging = 0x3fu, modwerk_test_mutes = 1u << 10; PLAY_50_THEN_51(); transport_stopped = 0, test_machines_booked = 300u;
         CHECK(modwerk_status_hush(f, ids) == (50u << 24 | 2u << 16));     /* T3 was muted: the ladder */
         for (unsigned i = 0; i < 180u; ++i) memory_tick();
+        test_machines_booked = 0, hush_playing = 0, modwerk_test_mutes = 1u << 2; PLAY_50_THEN_51(); transport_stopped = 0, test_machines_booked = 300u;
+        CHECK(modwerk_status_hush(f, ids) == (50u << 24 | 2u << 16));     /* T3 was soloed, so the others were silent: the ladder */
+        for (unsigned i = 0; i < 180u; ++i) memory_tick();
         test_trigging = 0, modwerk_test_mutes = 0, test_machines_booked = 0, hush_playing = 0; }
       PLAY_50_THEN_51(); ++modwerk_project_loaded;
       CHECK(modwerk_status_frame_load() == 930u);                        /* a project load clears them */
