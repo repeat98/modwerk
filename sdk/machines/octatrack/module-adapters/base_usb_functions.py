@@ -181,6 +181,7 @@ CLOCK_GUARD = '''
 .set MW_CLOCK_GAP,  1881600         | DTCN0 counts: the clock handler's resync gap
 .set MW_CLOCK_SYNC, 0x1d04          | bit (status - 0xF0) for F2, F8, FA, FB, FC
 .set MW_CLOCK_START, 0x0c00         | ... for FA, FB
+.set MW_TRANSPORT,  0x80000029      | stock: TRANSPORT RECEIVE, 0 = it ignores START and CONTINUE
     .global mw_usb_clock_dropped
 mw_usb_clock_yields:
     mvzb    %a2@(1),%d1
@@ -192,7 +193,8 @@ mw_usb_clock_yields:
     movel   #MW_CLOCK_START,%d0
     btst    %d1,%d0
     beqs    1f
-    moveb   %d1,mw_usb_clk_cut      | the next tick is START's: CLOCK_SHARE
+    moveb   MW_TRANSPORT,%d0
+    moveb   %d0,mw_usb_clk_cut      | if stock takes START, the next tick is START's: CLOCK_SHARE
 1:  movel   CLK_T,%d0
     cmpl    mw_usb_clk_stamp,%d0
     beqs    9f                      | the last tick stamped was USB's (or none)
@@ -220,27 +222,30 @@ CLOCK_SHARE = '''
 | ---- USB clock ticks that wait share their time (Modwerk, base_usb_functions.py)
 .set MW_MIDI_COUNT, 0x46c7e978      | messages that wait for the MIDI task
 .set MW_STARTED,    0x46104ce8      | stock: the next tick handled is the first after START or CONTINUE
-| mw_usb_clk_push: d0 = a USB tick's time since the last tick, at SR 0x2700.
-| A tick after a gap, and any that wait with it, restart the handler's average,
-| as one after a gap does on stock. The first tick after START or CONTINUE is
-| left out, here and in the read: stock skips it, and its time is not a tick's.
-| Uses d0-d1.
+| mw_usb_clk_push: d0 = a USB tick's time since the last tick, d1 = its stamp, at
+| SR 0x2700. A tick after a gap, and any that wait with it, restart the handler's
+| average, as one after a gap does on stock. The first tick after START or
+| CONTINUE is left out: stock skips it, and its time is not a tick's. When it is
+| read, the ticks behind it get the time since its stamp to share, and none from
+| before START: by them a unit that starts late catches up. Uses d0-d1.
 mw_usb_clk_push:
+    tstb    mw_usb_clk_cut
+    bnes    3f
     movel   mw_usb_clk_n,%d1
     addql   #1,%d1
     cmpil   #MW_CLOCK_GAP,%d0
     bhis    1f
     tstl    mw_usb_clk_gap
     bnes    1f                      | the gap's tick still waits
-    tstb    mw_usb_clk_cut
-    bnes    3f
     addl    mw_usb_clk_sum,%d0
     bras    2f
 1:  movel   %d1,mw_usb_clk_gap
     moveq   #0,%d0
 2:  movel   %d0,mw_usb_clk_sum
     movel   %d1,mw_usb_clk_n
-3:  clrb    mw_usb_clk_cut
+    rts
+3:  movel   %d1,mw_usb_clk_start
+    clrb    mw_usb_clk_cut
     rts
 
 | mw_usb_clk_read: for the handler's `movel CLK_DT,%d4` at 0x40005a5e, where
@@ -261,16 +266,23 @@ mw_usb_clk_read:
     movel   %d1,%d0
     movel   %d1,mw_usb_clk_gap
     clrl    mw_usb_clk_sum
-1:  movel   mw_usb_clk_gap,%d1
+1:  tstl    MW_STARTED
+    bnes    6f
+    movel   mw_usb_clk_gap,%d1
     bnes    2f
-    tstl    MW_STARTED
-    bnes    4f
     movel   mw_usb_clk_sum,%d4
     movel   %d4,%d1
     divul   %d0,%d4
     subl    %d4,%d1
     movel   %d1,mw_usb_clk_sum
     bras    3f
+6:  movel   mw_usb_clk_stamp,%d1
+    subl    mw_usb_clk_start,%d1
+    cmpil   #MW_CLOCK_GAP,%d1
+    bhis    4f                      | an old one: this START came on MIDI IN
+    movel   %d1,mw_usb_clk_sum
+    clrl    mw_usb_clk_gap
+    bras    4f
 2:  subql   #1,%d1
     movel   %d1,mw_usb_clk_gap
     movel   #0x7fffffff,%d4         | over a gap: restart
@@ -282,6 +294,7 @@ mw_usb_clk_read:
 mw_usb_clk_n:         .long 0       | USB ticks that wait
 mw_usb_clk_gap:       .long 0       | as many if they wait with a gap's tick, else 0
 mw_usb_clk_sum:       .long 0       | the time they share, in DTCN0 counts
+mw_usb_clk_start:     .long 0       | DTCN0 at START's or CONTINUE's own tick
 mw_usb_clk_cut:       .byte 0       | nonzero: the next tick is START's or CONTINUE's
     .balign 2
 '''

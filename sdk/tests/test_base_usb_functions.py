@@ -119,7 +119,7 @@ class BaseUsbFunctions(unittest.TestCase):
             code = (root / 'rx.bin').read_bytes()
         uc = Uc(UC_ARCH_M68K, UC_MODE_BIG_ENDIAN)
         uc.ctl_set_cpu_model(m.UC_CPU_M68K_CFV4E)
-        for page in (0x10000, 0x30000, 0x40092000, 0x46100000, 0x46c83000, 0x4ecc9000, 0xfc070000, 0x7f000):
+        for page in (0x10000, 0x30000, 0x40092000, 0x46100000, 0x46c83000, 0x4ecc9000, 0xfc070000, 0x7f000, 0x80000000):
             uc.mem_map(page, 0x1000)
         uc.mem_write(0x10000, code)
         uc.mem_write(0x40092bbc, b'\x4e\x75')  # midi_rx_enqueue: record the byte, return

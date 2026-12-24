@@ -23,6 +23,7 @@ RING, HEAD, TAIL, COUNT = 0x46104c84, 0x46100b80, 0x46100b78, 0x46100b7c
 RS, PEND, SXLEN, WIDX, MSGS = 0x46100b70, 0x46100b74, 0x46100b6c, 0x46100b5c, 0x46100b84
 ENDPTPRIME, ENDPTFLUSH, ENDPTSTAT, EP2_RX_TD = 0xfc0b01b0, 0xfc0b01b4, 0xfc0b01b8, 0x4ec953e4
 CLK_DT, DTCN0, MIDI_COUNT, STARTED, HANDLER = 0x46c83466, 0xfc07000c, 0x46c7e978, 0x46104ce8, 0x40005a64
+TRANSPORT = 0x80000029  # the project's TRANSPORT RECEIVE
 GAP, BEAT = 1881600, 94080  # DTCN0 counts: the clock handler's resync gap, and one tick at 300 BPM
 TICK, START, CONTINUE, STOP = ((0xf, status, 0, 0) for status in (0xf8, 0xfa, 0xfb, 0xfc))
 SYMS = ('usbmidi_up', 'usbmidi_tx_busy', 'usbmidi_setcfg_shim', 'usbmidi_isr_shim')
@@ -57,8 +58,9 @@ class Unit:
         for page, size in ((0x30000, 0x1000), (0x40092000, 0x1000), (0x46100000, 0x5000), (0x46c83000, 0x1000), (0x46c8c000, 0x1000),
                            (0x40005000, 0x1000), (0x46c7e000, 0x1000),
                            (0x4ec94000, 0x2000), (0x4ecc9000, 0x1000), (0xfc070000, 0x1000), (0xfc0b0000, 0x1000),
-                           (0x4001d000, 0x1000), (0x7f000, 0x1000)):
+                           (0x4001d000, 0x1000), (0x7f000, 0x1000), (0x80000000, 0x1000)):
             uc.mem_map(page, size)
+        self.b(TRANSPORT, 1)
         uc.mem_write(0x10000, code)
         uc.mem_write(ENQUEUE, b'\x4e\x75')
         uc.mem_write(0x4001d184, b'\x4e\x75')  # the firmware's 64-byte EP2 OUT prime: return
@@ -175,7 +177,7 @@ class Unit:
             message = self.messages.pop(0)
             self.w(MIDI_COUNT, len(self.messages))
             if message != b'\xf8':
-                self.w(STARTED, message in (b'\xfa', b'\xfb'))  # stock's mark for START's own tick, until that is handled
+                self.w(STARTED, self.b(TRANSPORT) and message in (b'\xfa', b'\xfb'))  # stock's mark for START's own tick
                 continue
             self.uc.reg_write(m.UC_M68K_REG_SR, 0x2000)
             self.uc.reg_write(m.UC_M68K_REG_A7, 0x7ff00)
@@ -293,6 +295,34 @@ class SharedFramer(unittest.TestCase):
                 unit.clock(now, *events)
             times = unit.handle()
             self.assertEqual((times[:1] + times[2:], waiting()), ([BEAT] * 3, [0, 0, 0]))
+            # The clock rests or runs on until START, with or without a tick just before it. One packet two ticks late: those
+            # two read 0, so the unit, which starts late, catches up. Packets on time and only read late: each reads its own.
+            for before in (40 * BEAT, 3 * BEAT):
+                for events in ((start, TICK), (TICK, start, TICK)):
+                    now += before
+                    unit.clock(now, *events, TICK, TICK)
+                    self.assertEqual((unit.handle()[-2:], waiting()), ([0, 0], [0, 0, 0]))
+                    now += before
+                    unit.clock(now, *events)
+                    for _ in range(2):
+                        now += BEAT
+                        unit.clock(now, TICK)
+                    self.assertEqual((unit.handle()[-2:], waiting()), ([BEAT] * 2, [0, 0, 0]))
+        # TRANSPORT RECEIVE off: stock ignores START, so its own tick starts the new average with the others.
+        unit.b(TRANSPORT, 0)
+        now += 40 * BEAT
+        unit.clock(now, START, TICK, TICK, TICK)
+        self.assertEqual((unit.handle(), waiting()), ([0x7fffffff] * 3, [0, 0, 0]))
+        unit.b(TRANSPORT, 1)
+        # START on MIDI IN, a note behind the ticks: no USB tick is its own, and an earlier START's stamp is not used.
+        now += 40 * BEAT
+        unit.clock(now, TICK)
+        unit.handle()
+        unit.din(0xfa)
+        for events in ((TICK,), (TICK, (0x9, 0x90, 0x3c, 0x64))):
+            now += BEAT
+            unit.clock(now, *events)
+        self.assertEqual(unit.handle()[1:], [BEAT])
         # CLOCK RECEIVE was off: ticks nobody read, their sum past 31 bits. The next one starts anew, then all is well.
         unit.w(unit.sym['mw_usb_clk_n'], 2300)
         unit.w(unit.sym['mw_usb_clk_sum'], 0x90000000)
