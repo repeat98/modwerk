@@ -119,7 +119,7 @@
       "If DICE LOCK follows the same parameter on the same track, its next knob turn rewrites the locks TURING wrote.",
       "On TUN a trig with a note of its own can land outside the scale.",
       "The destination list follows the machine's parameter order, not always the knob order on SRC.",
-      "Tried on 16-step patterns on one MKII; 64 steps, other track speeds, power cycles and other modules beside it not tried."
+      "Tried on one MKII with 16- and 64-step patterns, through a power cycle, and beside Euclidean Accents; other track speeds and other Rytm modules beside it not tried."
     ]
   },
   "platform": {
@@ -163,10 +163,10 @@
       "testedOn": "2026-12-23",
       "tester": "paulsso",
       "durationMinutes": null,
-      "summary": "0.1.0-experimental on paulsso's Analog Rytm MKII, OS 1.74, RAM-booted over the development link on the development base (TU04 to TU09; TU09's image 2a29bb27… is what this source links). The page, DST list, DEP, LCK, FUNC + LCK and LEN; YES writing TUN, SWD and LEV locks that match the loop step for step (CH LEV read back and fitted exactly); NO right after YES putting all 16 steps back byte for byte and removing the lock trigs it made; plain trig keys placing trigs, FUNC + trig flipping cells, the trig LEDs showing the loop. Audio load about 0.6 % of a block above the base alone; 9,448 bytes of the shared mod area.",
+      "summary": "0.1.0-experimental on paulsso's Analog Rytm MKII, OS 1.74, RAM-booted over the development link on the development base (TU04 to TU09; TU09's image 2a29bb27… is what this source links). The page, DST list, DEP, LCK, FUNC + LCK and LEN; YES writing TUN, SWD and LEV locks that match the loop step for step (CH LEV read back and fitted exactly); NO right after YES putting all 16 steps back byte for byte and removing the lock trigs it made; plain trig keys placing trigs, FUNC + trig flipping cells, the trig LEDs showing the loop. Then on the package's image: a melody baked on TUN in a pad scale judged by ear, a 64-step bake, a power cycle with loops, settings and locks kept, LOCK MEM FULL! writing nothing on a full pattern, and TURING beside Euclidean Accents 1.2.0 (image TE01). Audio load about 0.6 % of a block above the base alone; 9,448 bytes of the shared mod area.",
       "limitations": [
         "Ran from RAM on a development base with a USB test link, not the published base.",
-        "Not run: 64-step patterns, track speeds other than 1X, a power cycle with loops saved, LOCK MEM FULL!, other modules beside it, baked melodies judged by ear in a scale other than the one set."
+        "Not run: track speeds other than 1X, Rytm modules other than Euclidean Accents beside it, UI tick and drawing time."
       ]
     },
     "verifiedBy": null

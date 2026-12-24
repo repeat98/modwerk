@@ -57,7 +57,7 @@ Built for OS 1.74 on the Modwerk base. It patches no stock site: it adds a page 
 - On TUN the scale is counted with the trig playing its own note, so a trig with a note of its own can land outside it.
 - The destination list follows the machine's own parameter order, which isn't always the knob order on SRC.
 - The page header shows TURING when you open it and then the kit name, as on every stock page.
-- Tried on 16-step patterns on one MKII. 64 steps, other track speeds, power cycles and other modules beside it aren't tried yet.
+- Tried on one MKII with 16- and 64-step patterns, through a power cycle, and beside Euclidean Accents. Track speeds other than 1X and other Rytm modules beside it aren't tried yet.
 
 ## Tests and measurements
 
