@@ -285,11 +285,12 @@ class RuntimeSlotTests(unittest.TestCase):
 
     def test_a_dsp_stop_reads_the_ports_before_it_empties_them(self):
         """recover() builds for the unit only, so its order is read here: the drain takes the words that show what a DSP waits
-        for, so port_words comes first, and the record counts its four words once they stand."""
+        for, so port_words comes first, and the record counts its four words and mw_delay_late once they stand."""
         import pathlib
         text = (pathlib.Path(__file__).resolve().parent / 'dsp.c').read_text().split('static void recover(unsigned reason)')[1]
         steps = [text.index(step) for step in ('modwerk_dsp_stall_record(reason);', 'port_words(STALL->report + STALL_PORTS,',
-                                               'STALL->report_words = STALL_PORTS + 4u;', '(void)HOST_RXL;')]
+                                               'STALL->report[STALL_PORTS + 4u] = mw_delay_late;',
+                                               'STALL->report_words = STALL_PORTS + 5u;', '(void)HOST_RXL;')]
         self.assertEqual(steps, sorted(steps))
 
     def test_pinned_effect_ids_are_the_ones_the_base_keeps(self):

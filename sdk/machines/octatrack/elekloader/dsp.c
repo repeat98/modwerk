@@ -899,7 +899,8 @@ void dl_abort(void);
  * offset or init, checksum, proc), what each track ran, and the host port's status: the selected core's ISR now
  * (RXDF bit 0 set: the core holds a word the ColdFire never took, so it waits at P:$97 for ever) and core 1's
  * as dsp_core1.s last read it. Read only: selecting a core here could break stock's transfer. recover() then adds
- * port_words' four from report word 85 on, where 128 effect ids end the loader's report; 89 is the next free one. */
+ * port_words' four from report word 85 on, where 128 effect ids end the loader's report, and status.s's mw_delay_late as
+ * word 89; 90 is the next free one. */
 struct stall { uint32_t magic, count, reason, ticks, report_words, report[96]; uint16_t tx[2][8]; uint8_t live[16]; uint16_t isr[2]; };
 #define STALL ((volatile struct stall *)0x100ff900u)
 #define STALL_PORTS 85u
@@ -907,7 +908,7 @@ typedef char stall_fits_battery_ram[0x100ff900u + sizeof(struct stall) <= 0x100f
 typedef char stall_ports_after_report[DSP_REPORT_WORDS <= STALL_PORTS ? 1 : -1];
 typedef char stall_holds_report[sizeof ((struct stall *)0)->report / 4u >= DSP_REPORT_WORDS ? 1 : -1]; /* 66 + status.c's 12, more past 32 ids */
 unsigned modwerk_dsp_report(uint32_t *out);
-extern volatile uint32_t modwerk_dsp_watch_ticks;
+extern volatile uint32_t modwerk_dsp_watch_ticks, mw_delay_late;
 void modwerk_dsp_stall_record(unsigned reason)
 {
     volatile struct stall *s = STALL;
@@ -950,7 +951,8 @@ static void recover(unsigned reason)
         *(volatile uint32_t *)0xfc044000u |= 1u << 17; /* eDMA CR: cancel the running transfer */
     }
     port_words(STALL->report + STALL_PORTS, reason == 1u ? 6600u : 0u); /* 50 us; none while frames may still run (2) */
-    STALL->report_words = STALL_PORTS + 4u; /* last: until then the record is as long as the loader's report */
+    STALL->report[STALL_PORTS + 4u] = mw_delay_late;
+    STALL->report_words = STALL_PORTS + 5u; /* last: until then the record is as long as the loader's report */
     for (unsigned core = 0; core < 2; ++core) {
         DSP_SELECT = (uint8_t)core;
         for (unsigned n = 0; n < 1024u && HOST_ISR & 1u; ++n) { (void)HOST_RXL; modwerk_dsp_drained = modwerk_dsp_drained + 1; }
