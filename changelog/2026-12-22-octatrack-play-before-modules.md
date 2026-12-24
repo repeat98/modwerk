@@ -1,3 +1,3 @@
-- Octatrack base 0.8.11: pressing PLAY right after switching on no longer plays the pattern without its modules.
+- Ships with the next Octatrack base: pressing PLAY right after switching on no longer plays the pattern without its modules.
 - PLAY now waits until the modules are in. When MODULES LOADED shows, press PLAY again. With no modules saved, it shows PRESS PLAY AGAIN.
 - When MIDI starts the Octatrack that early, it shows PRESS STOP TO LOAD MODULES. Press STOP and they load.
