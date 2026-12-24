@@ -136,6 +136,7 @@ static int booked_moved; /* a pick or an exit since the last reading: the next o
 unsigned modwerk_machine_pattern(void); /* machine_registry.c */
 static unsigned played_pattern = 0xffffu;
 static void note_stock(void);
+static void played_check(void);
 static unsigned reading_pattern = 0xffffu; /* the pattern the readings in a row were played on */
 /* Readings of that pattern since the switch, without the one across it (8 at most): right after a switch the last four
  * seconds are the pattern before's, so the frames a pick is judged by are this pattern's only, and until it has one the
@@ -146,6 +147,14 @@ static uint32_t across_run; /* readings in a row each across a switch: a chain f
  * seconds make them the kept figure (modwerk-bd, twin 30: after Amiga's pick C03 read 104.2 while the kept figure, the
  * reading before it with Amiga's table cost on top, said 102.9). */
 static uint32_t played_since;
+#ifdef MODWERK_HOST
+uint32_t modwerk_test_mutes;
+#define MUTES modwerk_test_mutes
+#else
+#define MUTES (*(volatile uint32_t *)0x80000008u) /* bits 0-7 solo, 8-15 mute, 16-23 cue (Mute Modes' patch_softmute.s) */
+#endif
+unsigned modwerk_machine_trigging(void); /* machine_registry.c: the tracks that trig in the pattern that plays */
+static unsigned whole_readings; /* readings in a row, 8 at most, with none of those tracks muted or soloed out */
 /* A set installed, removed or undone (the loader's owner epoch) starts the picks' account afresh: what they added is
  * the readings' to show again, and readings from before it are another Part's. Twin 32: after one set's trial rolled
  * back, the next set's first Tape Echo at 77 % was refused as PART IS BUSY against the last set's 110 %. */
@@ -157,7 +166,7 @@ static void epoch_check(void) /* each reading, and before a pick or an exit coun
 }
 static void cpu_note_played(void)
 {
-    epoch_check();
+    epoch_check(), played_check();
     uint32_t booked = modwerk_machine_frame_booked(8u, 0) + effects_booked(16u);
     if (booked != booked_seen) played_since = 0; /* the modules moved (a pick, a rollback, a Part reload): what plays now */
     if (modwerk_machine_stopped()) {
@@ -171,6 +180,8 @@ static void cpu_note_played(void)
         else { across_run = 0; if (switch_readings < 8u) ++switch_readings; }
         uint32_t g = stream_factor();
         if (!across && frame_newest * 1000u / g > played_since) played_since = frame_newest * 1000u / g;
+        uint32_t mutes = MUTES, solo = mutes & 255u;
+        if ((mutes >> 8 | (solo ? ~solo : 0u)) & modwerk_machine_trigging() & 255u) whole_readings = 0; else if (whole_readings < 8u) ++whole_readings;
         if (++adjust_readings >= 8u) frame_adjust = 0;
         /* braked, every module machine played silent and the frames say nothing of the Part: kept as they were */
         if (++play_readings >= 8u && !frame_adjust && !(modwerk_machine_silent_tracks() >> 8))
@@ -668,12 +679,12 @@ static uint32_t played_stock, played_shape = 0xffffffffu; /* that stock, and its
 /* Patterns played before keep that figure a while, so the same pattern gets the same answer stopped, after a switch
  * and before its four seconds (field, 0.8.4, 30 November 2026: UNGEMACH refused on a pattern stopped with everything
  * muted, admitted on it playing busier). A pick on the pattern that plays takes the last figure measured on it with
- * the same Part and trigs, at most ten minutes old. A project load or a set change clears them; a queued pattern and
- * the predicted brake keep the ladder. shortcut: a stock edit that keeps the trigs (a sample, a machine, an effect)
+ * the same Part and trigs, at most ten minutes old, and so does the predicted brake when no track of it was muted. A
+ * project load or a set change clears them; a pick keeps the ladder for a queued pattern. shortcut: a stock edit that keeps the trigs (a sample, a machine, an effect)
  * keeps the figure until it ages out; key a Part fingerprint too if the field shows drops after one. */
 #define PLAYED_PATTERNS 8u
 #define PLAYED_AGE 1200u /* readings: ten minutes */
-static struct { uint16_t id, stock; uint8_t part, shape; uint32_t at; } played[PLAYED_PATTERNS]; /* at 0: empty */
+static struct { uint16_t id, stock; uint8_t part, shape, whole; uint32_t at; } played[PLAYED_PATTERNS]; /* at 0: empty; whole: no track of it was muted */
 static uint32_t played_load = 0xffffffffu, played_epoch;
 extern volatile uint32_t modwerk_project_loaded; /* fxmap.c: each completed project load */
 unsigned modwerk_machine_part_index(void);       /* machine_registry.c: the Part in use, 0-3 */
@@ -681,6 +692,8 @@ static void played_check(void)
 {
     uint32_t epoch = modwerk_runtime_owner_epoch();
     if (modwerk_project_loaded == played_load && epoch == played_epoch) return;
+    if (modwerk_project_loaded != played_load) /* what the project before played at says nothing of this one */
+        frame_played = 0, frame_adjust = 0, played_since = 0, play_readings = adjust_readings = 0, played_pattern = 0xffffu;
     played_load = modwerk_project_loaded, played_epoch = epoch;
     for (unsigned k = 0; k < PLAYED_PATTERNS; ++k) played[k].at = 0;
 }
@@ -691,15 +704,15 @@ static void played_note(unsigned id, uint32_t stock, uint32_t shape)
     for (; k < PLAYED_PATTERNS && !(played[k].at && played[k].id == id && played[k].part == part); ++k)
         if (played[k].at < played[oldest].at) oldest = k;
     if (k == PLAYED_PATTERNS) k = oldest;
-    played[k].id = (uint16_t)id, played[k].part = (uint8_t)part, played[k].shape = (uint8_t)shape;
+    played[k].id = (uint16_t)id, played[k].part = (uint8_t)part, played[k].shape = (uint8_t)shape, played[k].whole = whole_readings >= 8u;
     played[k].stock = (uint16_t)(stock < 0xffffu ? stock : 0xffffu), played[k].at = ticks / 30u + 1u;
 }
-static int played_stock_of(unsigned id, unsigned shape, uint32_t *stock)
+static int played_stock_of(unsigned id, unsigned shape, int whole, uint32_t *stock)
 {
     played_check();
     unsigned part = modwerk_machine_part_index();
     for (unsigned k = 0; k < PLAYED_PATTERNS; ++k)
-        if (played[k].at && played[k].id == id && played[k].part == part && played[k].shape == shape &&
+        if (played[k].at && played[k].id == id && played[k].part == part && played[k].shape == shape && played[k].whole >= whole &&
             ticks / 30u + 1u - played[k].at <= PLAYED_AGE) return *stock = played[k].stock, 1;
     return 0;
 }
@@ -743,7 +756,7 @@ static uint32_t stock_reserve(uint32_t *net)
     uint32_t r = pattern_reserve(0, 0); int from_measured = 0;
     for (unsigned p = 0; p < patterns && p < 2u; ++p) {
         int m; uint32_t v = pattern_stock(p, most[p], tracks[p], id[p], &m), kept;
-        if (!p && !m && mw_stock_reserve == RESERVE_ADAPTIVE && played_stock_of(id[p], (unsigned)most[p] << 4 | tracks[p], &kept))
+        if (!p && !m && mw_stock_reserve == RESERVE_ADAPTIVE && played_stock_of(id[p], (unsigned)most[p] << 4 | tracks[p], 0, &kept))
             v = measured_stock(kept, v, &m); /* played before: its own figure, not the ladder */
         if (v > r || (!p && v == r)) r = v, from_measured = m;
     }
@@ -810,7 +823,10 @@ static void hush_name(unsigned n, const char *name)
 static unsigned hush_pick(unsigned p, unsigned most, unsigned tracks, unsigned id, fx_set *fx, int named)
 {
     uint8_t mt[8]; uint32_t mc[8], ms[8]; const char *ml[8]; int measured;
-    uint32_t fc[16], load = pattern_stock(p, most, tracks, id, &measured) + modwerk_machine_rest_booked();
+    uint32_t fc[16], kept, load = pattern_stock(p, most, tracks, id, &measured);
+    if (!measured && mw_stock_reserve == RESERVE_ADAPTIVE && played_stock_of(id, most << 4 | tracks, 1, &kept))
+        load = measured_stock(kept, load, &measured); /* played before, whole: its own figure from its first frame, else a chain hushed four seconds a pattern */
+    load += modwerk_machine_rest_booked();
     unsigned nm = modwerk_machine_part_machines(mt, mc, ms, ml, measured ? MEASURED_SAMPLE : tuned(TRACK_STOCK_ID, mw_track_stock)), fid[16], nf = 0;
     /* A hushed machine still costs what it costs silent (ms): silencing it saves the rest, so the biggest saving goes
      * first (FM Synth 0.1.5 saves 12.8 of its 32.8, Amiga 21.2 of 26.6) and one that saves nothing stays. */
@@ -1741,8 +1757,7 @@ uint32_t modwerk_status_module_rest(uint32_t module)
  * busy unit can always be made lighter. The box gives both in percent of the line, as the pick box's CPU bar does. */
 #define NEAR_FREE 20u /* 2 %: Mini Verb's first 1.5, E-Verb's 0.7, Vibrato's 0 */
 static uint32_t most16(uint32_t v) { return v < 0xffffu ? v : 0xffffu; }
-unsigned modwerk_machine_trigging(void); /* machine_registry.c: the tracks that trig in the pattern that plays */
-int modwerk_status_pick_busy(unsigned slot, unsigned machine, const char *label, uint32_t add, uint32_t gone, uint32_t dsp)
+int modwerk_status_pick_busy(unsigned slot, unsigned machine, const char *label, uint32_t add, uint32_t gone, uint32_t dsp, uint32_t rest)
 {
     /* A pick is not refused for load it does not add (owner, 22 November 2026): one adding at most NEAR_FREE is always
      * made. shortcut: one threshold for every pick; per module from the table if one ever reads wrong. */
@@ -1761,9 +1776,11 @@ int modwerk_status_pick_busy(unsigned slot, unsigned machine, const char *label,
     if (machine && !further && !gone && slot < 8u && modwerk_machine_trigging() >> slot & 1u) measured = measured > scaled(MEASURED_SAMPLE, g) ? measured - scaled(MEASURED_SAMPLE, g) : 0u;
     uint32_t sample, base = reserved(machine ? slot : 8u, machine ? 16u : slot, &sample);
     uint32_t net = !machine || further ? add : add > sample ? add - sample : 0u; /* a first machine in a sample's place */
+    if (!reserve_measured) base += rest; /* the ladder books awake modules only; a pattern's own figure was made with the rest off it */
     uint32_t stock = scaled(base + net, g), load = measured > stock ? measured : stock;
     if (load < line) return 0;
-    uint32_t before = load > stretched ? load - stretched : 0u, rest = modwerk_machine_rest_booked();
+    uint32_t before = load > stretched ? load - stretched : 0u;
+    rest = modwerk_machine_rest_booked();
     mw_cpu_refusals = mw_cpu_refusals + 1u, mw_cpu_refusal_tracks |= 1u << (slot & 7u), ++mw_cpu_track_refusals[slot & 7u];
     /* Why, in the box: a USB stream the pick would fit without; modules installed and used nowhere, when their cost at
      * rest is more than the pick's and what leaves no room; the Part's own sound; else the Part's modules, one of which
@@ -1792,6 +1809,11 @@ static uint32_t effect_cost(unsigned id, int first, int waking)
     if (id >= MODWERK_FX_IDS || !fx_in(modwerk_fx_modules, id) || !modwerk_fxmap_describe(id, &module, &layout, name)) return 0;
     if (modwerk_status_module_cost(module, &each, &extra)) return each + (first ? extra : 0u);
     return waking ? mw_wake_mille : 0u;
+}
+static uint32_t effect_rest(unsigned id) /* ... and its module's cost at rest, which the reserve does not book while it rests */
+{
+    uint32_t module; uint16_t layout; char name[16];
+    return modwerk_fxmap_describe(id, &module, &layout, name) ? modwerk_status_module_rest(module) : 0u;
 }
 /* A paste changes several slots at once. Both the meter and reserve already
  * include the live Part. Charge only the net increase, including a module's
@@ -1829,7 +1851,7 @@ int modwerk_status_effect_busy(unsigned slot, unsigned id, unsigned old)
     char name[16];
     modwerk_fxmap_name(id, name);
     extern struct dl_package dl_catalog[MODWERK_FX_IDS];
-    if (modwerk_status_pick_busy(slot, 0u, name, add, gone, id < MODWERK_FX_IDS ? dl_catalog[id].cycles : 0u)) return 1;
+    if (modwerk_status_pick_busy(slot, 0u, name, add, gone, id < MODWERK_FX_IDS ? dl_catalog[id].cycles : 0u, waking ? effect_rest(id) : 0u)) return 1;
     if (mw_programs_stream_pick(slot, id)) return 1;
     if (waking) modwerk_machine_effect_wake(id);
     /* shortcut: counted when the guard passes the pick, before the DSP places it; a pick the DSP then refuses stays

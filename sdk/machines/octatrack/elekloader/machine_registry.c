@@ -26,6 +26,11 @@
 #define SIG 60u
 #define FLEX_PAGE 0x400d31aeu
 #define STATIC_PAGE 0x400d301cu
+#ifdef MW_HOST /* a signature's three bytes in one read; a host is little-endian */
+#define SIGBYTES(s) ((uint32_t)(s)[0] << 16 | (uint32_t)(s)[1] << 8 | (s)[2])
+#else
+#define SIGBYTES(s) (*(const volatile uint32_t *)(s) >> 8)
+#endif
 #define ROWS 13u                             /* five stock machines and up to eight contributed (ot_machines' room) */
 typedef volatile uint8_t Part;
 typedef struct modwerk_machine Machine;
@@ -64,7 +69,7 @@ void modwerk_status_machine_refused(unsigned track, const char *label); /* statu
 void modwerk_dsp_source_engine_off(uint32_t module);
 void modwerk_status_cpu_refused(unsigned track, const char *label, uint32_t booked, uint32_t add, uint32_t allowed); /* status.c: the CPU FULL box, per mille of a frame */
 /* status.c: 1, with the CPU FULL box, when the frame share past this pick would reach the line; per mille of a frame */
-int modwerk_status_pick_busy(unsigned slot, unsigned machine, const char *label, uint32_t add, uint32_t gone, uint32_t dsp);
+int modwerk_status_pick_busy(unsigned slot, unsigned machine, const char *label, uint32_t add, uint32_t gone, uint32_t dsp, uint32_t rest);
 int modwerk_status_module_cost(uint32_t module, uint32_t *use, uint32_t *wake); /* status.c: the site's measured costs */
 void modwerk_status_cpu_entered(uint32_t mille); /* status.c: a machine took a track; the share shows it after four seconds played */
 void modwerk_status_cpu_left(uint32_t mille);    /* status.c: a machine left a track */
@@ -76,8 +81,8 @@ __attribute__((weak)) void modwerk_status_machine_refused(unsigned track, const 
 __attribute__((weak)) void modwerk_dsp_source_engine_off(uint32_t module) { (void)module; }
 __attribute__((weak)) void modwerk_status_cpu_refused(unsigned track, const char *label, uint32_t booked, uint32_t add, uint32_t allowed)
 { (void)track; (void)label; (void)booked; (void)add; (void)allowed; }
-__attribute__((weak)) int modwerk_status_pick_busy(unsigned slot, unsigned machine, const char *label, uint32_t add, uint32_t gone, uint32_t dsp)
-{ (void)slot; (void)machine; (void)label; (void)add; (void)gone; (void)dsp; return 0; }
+__attribute__((weak)) int modwerk_status_pick_busy(unsigned slot, unsigned machine, const char *label, uint32_t add, uint32_t gone, uint32_t dsp, uint32_t rest)
+{ (void)slot; (void)machine; (void)label; (void)add; (void)gone; (void)dsp; (void)rest; return 0; }
 __attribute__((weak)) int modwerk_status_module_cost(uint32_t module, uint32_t *use, uint32_t *wake) { (void)module; (void)use; (void)wake; return 0; }
 __attribute__((weak)) void modwerk_status_cpu_entered(uint32_t mille) { (void)mille; }
 __attribute__((weak)) void modwerk_status_cpu_left(uint32_t mille) { (void)mille; }
@@ -537,6 +542,13 @@ static int asleep(const Machine *who)
     for (unsigned k = 0; k < asleep_n; ++k) if (asleep_who[k] == who) return 1;
     return 0;
 }
+uint32_t modwerk_status_module_rest(uint32_t module);
+/* What a pick of `who` puts back into the reserve when it wakes its module: a resting one is not booked there. */
+static uint32_t wakes_rest(const Machine *who)
+{
+    struct runtime_owner o;
+    return asleep(who) && modwerk_runtime_owner_at((uintptr_t)who, &o) == 1 ? modwerk_status_module_rest(o.module) : 0u;
+}
 static void asleep_refresh(void) /* masked: the loader just changed the rows or the resting set */
 {
     asleep_n = 0;
@@ -579,7 +591,6 @@ static void fx_scanned(void) /* the machine map's refresh, with its whole scan *
     }
     if (fx_wanted >= 0 && (fx_in(used, (unsigned)fx_wanted) || fx_idle[fx_wanted] >= REST_AFTER)) fx_wanted = -1;
 }
-uint32_t modwerk_status_module_rest(uint32_t module);
 uint32_t modwerk_status_costs_key(void); /* status.c: the cost table as last checked */
 /* status.c's reserve: what every installed module adds on no track or slot (the table's `rest`), per mille. Each UI
  * tick asks (the hush), and each module is a search of the cost table, so the sum is kept while the installed set (the
@@ -593,7 +604,7 @@ uint32_t modwerk_machine_rest_booked(void)
     uint32_t sum = 0;
     for (unsigned p = 0; p < RUNTIME_MODULES; ++p) {
         const struct runtime_module *m = modwerk_runtime_module(p);
-        if (m) sum += modwerk_status_module_rest(m->id);
+        if (m && !modwerk_runtime_resting_at((uintptr_t)m)) sum += modwerk_status_module_rest(m->id); /* resting: nothing in the frame */
     }
     booked_ok = !(epoch & 1u), booked_epoch = epoch, booked_key = key, booked_sum = sum;
     return sum;
@@ -652,7 +663,8 @@ static uint32_t looked_up;          /* bit t: looked[t] stands; bit 8: flex_mach
  * a frame on eight FLEX tracks). Nothing below the frame interrupt runs inside it, so within one frame they cannot
  * change: the Part is read once a frame and each track is checked once a frame. mw_frame_exit ends the frame. */
 static const Part *frame_part;      /* the current Part this frame, 0 without a bank */
-static uint32_t frame_seen;         /* bit t: looked[t] was checked this frame; bit 8: frame_part was read */
+static uint32_t frame_seen;         /* bit t: looked[t] was checked this frame; bit 8: frame_part was read; bit 9: frame_hush */
+volatile uint32_t mw_frame_plain;   /* bit t: this frame, stock's own FLEX render is all the track needs (machine_registry.s) */
 
 /* Masked, right after the loader rewrote the rows (loader.h): nothing stock reads may still name a module that left. */
 void modwerk_lfo_pmtr_tables_changed(void); /* lfo_pmtr_dest.c: ot_lfo_pmtr_dest count / cache */
@@ -664,7 +676,7 @@ void modwerk_machine_tables_changed(void)
     modwerk_usb_functions_changed();
 #endif
     unsigned n = 0;
-    looked_up = 0, frame_seen = 0;
+    looked_up = 0, frame_seen = 0, mw_frame_plain = 0;
     for (uintptr_t volatile *row = modwerk_runtime_event_row[MACHINES]; *row && n < ROWS - 5u; ++row)
         n += ((const Machine *)*row)->abi == MODWERK_MACHINE_ABI;
     for (unsigned t = 0; t < 8; ++t) { /* a machine that left frees its voices and engine before its memory goes */
@@ -681,6 +693,7 @@ void modwerk_machine_tables_changed(void)
     for (unsigned k = 5; k < ROWS; ++k) mw_src_names[k] = (const char *)(uintptr_t)U32(0x400a78c8u + 4), mw_pb_table[k] = FLEX_PAGE;
     counts(n, sequencer());
     modwerk_lfo_pmtr_tables_changed();
+    booked_ok = 0; /* modwerk_machine_rest_booked: another set rests */
     asleep_refresh();
 }
 
@@ -792,7 +805,7 @@ static uint8_t arrivals(const Machine *const *owners, const uint8_t over)
         arrived[t] = who, frame_over &= (uint8_t)~(1u << t);
         if (!who || over >> t & 1u) continue; /* gone, or already past the price allowance */
         uint32_t add = frame_cost(who, !elsewhere(part, t, who), asleep(who)), gone = was ? frame_cost(was, !elsewhere(part, t, was), 0) : 0u;
-        if (modwerk_status_pick_busy(t, elsewhere(part, t, who) ? 2u : 1u, who->label, add, gone, 0)) frame_over |= (uint8_t)(1u << t);
+        if (modwerk_status_pick_busy(t, elsewhere(part, t, who) ? 2u : 1u, who->label, add, gone, 0, wakes_rest(who))) frame_over |= (uint8_t)(1u << t);
         else modwerk_status_cpu_entered(add), modwerk_status_cpu_left(gone);
     }
     return frame_over;
@@ -861,7 +874,7 @@ unsigned mw_assign(Part *part, unsigned track, unsigned row)
         /* a unit whose frame this machine would fill does not take it; the one it replaces is judged gone */
         uint32_t voice = 0; uint8_t voice_kind = 0; /* a DSP voice: the box shows its core too */
         if (old != next && next->source_kind && !price(next, &voice, &voice_kind)) voice = 0;
-        if (old != next && modwerk_status_pick_busy(track, elsewhere(part, track, next) ? 2u : 1u, next->label, add, old ? frame_cost(old, !elsewhere(part, track, old), 0) : 0u, voice))
+        if (old != next && modwerk_status_pick_busy(track, elsewhere(part, track, next) ? 2u : 1u, next->label, add, old ? frame_cost(old, !elsewhere(part, track, old), 0) : 0u, voice, wakes_rest(next)))
             return (unsigned)-1;
         if (old != next && cpu_price(next)) { /* before the DSP claim: nothing to give back */
             uint8_t over; unsigned booked = cpu_bill(m, n, part, track, &over, 0);
@@ -1175,6 +1188,7 @@ unsigned mw_setup_knob(unsigned row, unsigned index, int delta)
 #define PROBE 1024u  /* frames, about 0.37 s */
 typedef int Render(unsigned track, unsigned ping, unsigned start, unsigned end);
 typedef int SourceStart(unsigned track, unsigned sample, unsigned flags);
+static unsigned look(unsigned t, const Machine **who);
 /* Frame interrupt only, like mw_source_render_impl. The loader publishes rows
  * masked; no loader task can switch them during this interrupt. Callback,
  * descriptor and selected fallback stay live in this call's registers/stack,
@@ -1183,14 +1197,14 @@ typedef int SourceStart(unsigned track, unsigned sample, unsigned flags);
 int mw_source_start_impl(unsigned track, unsigned sample, unsigned flags, SourceStart *fallback)
 {
     if (track >= 8u) return 0;
-    const Machine *m[ROWS - 5u], *who = 0;
-    unsigned n = machines(m);
-    if (!valid_bank()) return fallback ? fallback(track, sample, flags) : 0;
-    if (!owner(m, n, current_part(), track, &who)) {
+    const Machine *who = 0;
+    unsigned kind = look(track, &who);
+    if (!frame_part) return fallback ? fallback(track, sample, flags) : 0;
+    if (kind == NOBODY || kind == ORPHAN) {
         start_refused[track] = 0;
-        return orphan(current_part(), track) ? 0 : fallback ? fallback(track, sample, flags) : 0;
+        return kind == ORPHAN ? 0 : fallback ? fallback(track, sample, flags) : 0;
     }
-    if (asleep(who)) { /* as an absent machine's track, until it wakes */
+    if (kind == ASLEEP) { /* as an absent machine's track, until it wakes */
         start_refused[track] = 0, wake_who[track] = who;
         return 0;
     }
@@ -1231,14 +1245,10 @@ SourceStart *mw_source_start_select(unsigned track, SourceStart *fallback)
 {
     if (track >= 8u) return 0;
     starting |= (uint8_t)(1u << track); /* every START, a module's or stock's: its render is the dear one */
-    if (!valid_bank()) return fallback;
-    const Machine *m[ROWS - 5u], *who = 0;
-    unsigned n = machines(m);
-    if (owner(m, n, current_part(), track, &who)) {
-        if (who->flags & MODWERK_MACHINE_START || asleep(who)) return source_start_dispatch;
-    } else if (orphan(current_part(), track)) {
-        return source_start_dispatch;
-    }
+    const Machine *who = 0;
+    unsigned kind = look(track, &who);
+    if (kind == ORPHAN || kind == ASLEEP || (kind == OWNED && who->flags & MODWERK_MACHINE_START)) return source_start_dispatch;
+    if (!frame_part) return fallback;
     start_refused[track] = 0;
     return fallback;
 }
@@ -1270,6 +1280,15 @@ static int braked(unsigned track)
     uint32_t h = mw_hush, id = (uint32_t)U8(PLAYING) * 16u + U8(PLAYING + 1u);
     return mw_frame_brake || (h >> 24 == id && h >> 16 >> track & 1u) || ((h >> 8 & 0xffu) == id && h >> track & 1u);
 }
+static uint32_t frame_hush; /* mw_hush's tracks for the pattern this frame plays, read once at its first render */
+static int silenced(unsigned track) /* braked(), for the renders */
+{
+    if (!(frame_seen >> 9 & 1u)) {
+        uint32_t h = mw_hush, id = (uint32_t)U8(PLAYING) * 16u + U8(PLAYING + 1u);
+        frame_hush = (h >> 24 == id ? h >> 16 : 0u) | ((h >> 8 & 0xffu) == id ? h : 0u), frame_seen |= 1u << 9;
+    }
+    return mw_frame_brake || (frame_hush >> track & 1u);
+}
 /* status.c: the tracks that render silence now (bit t): braked() and past the Part budget (mw_cpu_refused), both
  * stock's silent render; bit 8 while the brake holds them all. */
 unsigned modwerk_machine_silent_tracks(void)
@@ -1282,8 +1301,19 @@ unsigned modwerk_machine_silent_tracks(void)
 volatile uint32_t mw_frame_cost_max[16]; /* each guarded render's longest time since the last read: what a machine's `cpu` is set from */
 static int32_t credit;
 static uint32_t late, cost[16], after[16], end_at[16], timed; /* [track], then a track's second render [8 + track] */
-static uint32_t start_cost[16], start_after[16]; /* each render's cost, and the work after it, in the last frame a note started (the ceiling) */
+static uint32_t step_cost[2][16], step_after[2][16]; /* the same in the frame after a note start [0] and the one it came in [1] */
 static uint16_t skipped[16];
+static uint8_t again, unborn; /* tracks whose note start the guard dropped in the last frame, and in this one */
+extern Render *volatile mw_foreign_fn;
+static Render *owed_fn[8];     /* a foreign renderer that start was dropped from (mw_owed_render) */
+static uint32_t owed_epoch;    /* the module set it came from */
+/* The work after each render in a step's frame, by the step's width (the tracks that start a voice in it): the most since
+ * the pattern came. A bar's one heavy step is judged by a step at least as wide, not by the lighter ones before it. */
+#define EVENTS 0x46104d0cu /* the frame builder's byte a track, written for all eight before the first render: bit 4, a voice starts */
+static uint32_t wide_after[9][16], step_pattern;
+static uint16_t widths; /* those timed (bit w) */
+static uint8_t step_width;
+static uint32_t gone, gone_at[16]; /* what the renders dropped so far this frame last cost, and as each render ended */
 static uint32_t before;            /* the renders the last frame made (bit k), skipped or not */
 static uint8_t place[16], next[16], made; /* a render's place in the last frame's order, and in this frame's so far */
 /* The late-entry wait. The budget bounds how long a frame interrupt runs; this is about when the next one enters. A
@@ -1331,6 +1361,7 @@ volatile uint32_t mw_late_over;
 #define LATE_LONG 59400u /* 450 µs */
 volatile uint32_t mw_late_after_long, mw_late_low;
 static uint32_t entry_at, entry_late, wait_run;
+static uint8_t entry_seen;
 /* How late this frame's stamp (mw_frame_t0) is against the grid: its entry's lateness and the wait on top. The
  * ceiling takes it off, so a frame that entered late cannot carry the next entry into the wait. */
 static uint32_t entered_late;
@@ -1343,7 +1374,9 @@ void mw_frame_enter(void)
 {
     uint32_t now = DTCN3, gap = now - entry_at, l = 0;
     entry_at = now;
-    if (gap < IDLE) {
+    /* The timer already runs before the first audio interrupt. Only a gap between two entries measures lateness. */
+    if (!entry_seen) entry_seen = 1;
+    else if (gap < IDLE) {
         l = entry_late + gap;
         do l = l > GRID ? l - GRID : 0; while (l >= GRID - NEAR);
     }
@@ -1371,11 +1404,13 @@ void mw_frame_enter(void)
      * detours in it) must end for the next entry to be no more than 60 µs late: this frame's grid time (its entry less
      * its lateness), a frame on, 80 µs late, less a 20 µs margin. Tape Echo's work there is no render the guard can
      * drop, and took a busy Part past the frame ceiling and its entries into the late window. */
-    uint32_t deadline = entry_at - l + GRID + DEADLINE_LATE;
     uintptr_t volatile *row = modwerk_runtime_event_row[MODWERK_EV_FRAME_DEADLINE - RUNTIME_EVENTS];
-    uint32_t id = (uint32_t)U8(PLAYING) * 16u + U8(PLAYING + 1u), rest = 0; /* the predicted brake's dry effects, latched */
+    uint32_t id = (uint32_t)U8(PLAYING) * 16u + U8(PLAYING + 1u);
+    if (id != step_pattern) step_pattern = id, widths = 0;
+    if (!row || !*row) return; /* no subscriber: no arguments to work out */
+    uint32_t deadline = entry_at - l + GRID + DEADLINE_LATE, rest = 0; /* rest: the predicted brake's dry effects, latched */
     for (unsigned p = 0; p < 2u; ++p) if (mw_hush_fx[p] >> 24 == id) rest |= mw_hush_fx[p] & 0xffffffu;
-    if (row) for (unsigned i = 0; *row; ++row, ++i) ((unsigned (*)(uint32_t, unsigned))*row)(deadline, i < 24u ? rest >> i & 1u : 0u);
+    for (unsigned i = 0; *row; ++row, ++i) ((unsigned (*)(uint32_t, unsigned))*row)(deadline, i < 24u ? rest >> i & 1u : 0u);
 }
 #if defined MODWERK_DEV || defined MODWERK_HOST
 /* STRETCH TEST (dev.c, development bases): entries still to make late << 8 | how late each, µs. The frame interrupt
@@ -1390,8 +1425,10 @@ static void stretch(void)
     while (DTCN3 - mw_frame_t0 + entered_late < until) {}
 }
 #endif
+static uint32_t dearest; /* the dearest render of the last frame: dearer_later's way out */
 void mw_frame_exit(void)
 {
+    uint32_t most = 0;
 #if defined MODWERK_DEV || defined MODWERK_HOST
     stretch();
 #endif
@@ -1406,20 +1443,26 @@ void mw_frame_exit(void)
     credit = c > (int32_t)BURST ? (int32_t)BURST : c < -(int32_t)FRAME ? -(int32_t)FRAME : c;
     mw_frame_busy += d >> 8, mw_frame_count = mw_frame_count + 1u;
     if (timed) for (unsigned k = 0; k < 16u; ++k) if (timed >> k & 1u) {
-        after[k] = now - end_at[k], place[k] = next[k];
-        if (starting) { uint32_t a = after[k], fall = start_after[k] - (start_after[k] >> 3); start_after[k] = a > fall ? a : fall; }
+        uint32_t a = now - end_at[k] + gone - gone_at[k], *w = starting || start_prev ? &step_after[starting != 0][k] : 0;
+        if (w) *w = a > *w - (*w >> 3) ? a : *w - (*w >> 3); else after[k] = a;
+        if (step_width && (a > wide_after[step_width][k] || !(widths >> step_width & 1u))) wide_after[step_width][k] = a;
+        place[k] = next[k];
+        if (cost[k] > most) most = cost[k];
     }
-    before = timed, timed = 0, made = 0;
+    if (timed && step_width) widths |= (uint16_t)(1u << step_width);
+    before = timed, timed = 0, made = 0, gone = 0, step_width = 0, dearest = most;
+    again = unborn, unborn = 0;
     start_prev = starting, starting = 0;
-    frame_seen = 0;
+    frame_seen = 0, mw_frame_plain = 0;
 }
 /* Whether a render dearer than k, and dear enough to make up `over` alone, is still to come in this frame. */
 static unsigned dearer_later(unsigned k, uint32_t over)
 {
-    if (!(before >> k & 1u)) return 0;
+    if (!(before >> k & 1u) || dearest <= cost[k]) return 0; /* none is dearer: costs only fall until their render runs */
+    uint32_t room = 0;
     for (unsigned j = 0; j < 16u; ++j)
-        if (before >> j & 1u && !(timed >> j & 1u) && place[j] > place[k] && cost[j] > cost[k] && cost[j] >= over) return 1;
-    return 0;
+        if (before >> j & 1u && !(timed >> j & 1u) && place[j] > place[k] && cost[j] > cost[k]) room += cost[j];
+    return room >= over;
 }
 /* The ceiling (owner's MKII, 22 November 2026): a single frame interrupt of about 465 µs, 128 % of a frame, stopped the
  * DSP's frame exchange for good, whether a pattern change or an overload made it, before the brake's backlog could
@@ -1447,23 +1490,38 @@ static int guarded_as(Render *f, Render *instead, unsigned track, unsigned ping,
      * its track (guard_forget). shortcut: the first step since boot, and since then, has no figure yet and runs on the
      * steady costs. */
     unsigned starts = (starting | start_prev) != 0;
-    uint32_t peak = starts ? at - mw_frame_t0 + (start_cost[k] > cost[k] ? start_cost[k] : cost[k]) + (start_after[k] > after[k] ? start_after[k] : after[k]) : ends;
+    uint32_t *step = &step_cost[starting != 0][k], rest = step_after[starting != 0][k];
+    if (!timed) step_width = (uint8_t)(((U32(EVENTS) >> 4 & 0x01010101u) + (U32(EVENTS + 4u) >> 4 & 0x01010101u)) * 0x01010101u >> 24);
+    unsigned w = step_width;
+    while (w && w < 9u && !(widths >> w & 1u)) ++w;
+    if (w && w < 9u && wide_after[w][k] > rest) rest = wide_after[w][k];
+    uint32_t peak = starts || step_width ? at - mw_frame_t0 + (*step > cost[k] ? *step : cost[k]) + (rest > after[k] ? rest : after[k]) : ends;
+    /* A machine that starts its note in its render reads EVENTS there, in the frame's second call: a dropped start is late by
+     * a frame, not lost. The packer reads the byte after the render, so it goes back: no second START. shortcut: it waits
+     * as long as the render is dropped; give it a limit if a note is ever heard late. */
+    uint8_t bit = (uint8_t)(1u << track);
+    unsigned event = end == 16u ? U8(EVENTS + track) : 0u, begins = end == 16u && (event & 16u || again & bit);
     int ceiling = peak + entered_late > FRAME_CEILING && !dearer_later(k, peak + entered_late - FRAME_CEILING);
     if (ceiling || (share && over > 0 && !dearer_later(k, (uint32_t)over) && skipped[k] < PROBE && ++skipped[k] < PROBE)) {
         if (ceiling && skipped[k] < 0xffffu) ++skipped[k]; /* timed afresh when it runs again */
         mw_frame_sheds = mw_frame_sheds + 1u, mw_frame_shed_tracks |= 1u << track;
-        r = instead(track, ping, start, end);
+        if (begins) unborn |= bit, owed_fn[track] = f == mw_foreign_fn ? f : 0, owed_epoch = modwerk_runtime_owner_epoch();
+        r = instead(track, ping, start, end), gone += cost[k];
+        end_at[k] = DTCN3;
     } else {
         unsigned back = skipped[k] != 0;
         skipped[k] = 0;
+        if (begins && !(event & 16u)) U8(EVENTS + track) = (uint8_t)(event | 16u);
         r = f(track, ping, start, end);
-        uint32_t c = DTCN3 - at, fall = cost[k] - (cost[k] >> 3);
-        cost[k] = back || c > fall ? c : fall; /* a rise at once, a fall by an eighth a frame; after skips, as measured */
-        if (starting) start_cost[k] = c > start_cost[k] - (start_cost[k] >> 3) ? c : start_cost[k] - (start_cost[k] >> 3);
-        else if (starts && c > start_cost[k]) start_cost[k] = c; /* the frame after a step's: only a dearer one counts */
+        if (begins && !(event & 16u)) U8(EVENTS + track) = (uint8_t)event;
+        uint32_t done = DTCN3, c = done - at, *own = starts ? step : &cost[k], fall = *own - (*own >> 3);
+        end_at[k] = done;
+        *own = back || c > fall ? c : fall; /* a rise at once, a fall by an eighth a frame; after skips, as measured */
+#if defined MODWERK_DEV || defined MW_HOST /* only dev.c reads it */
         if (c > mw_frame_cost_max[k]) mw_frame_cost_max[k] = c;
+#endif
     }
-    end_at[k] = DTCN3, timed |= 1u << k, next[k] = made++;
+    gone_at[k] = gone, timed |= 1u << k, next[k] = made++;
     return r;
 }
 static int guarded(Render *f, Render *instead, unsigned track, unsigned ping, unsigned start, unsigned end)
@@ -1471,22 +1529,28 @@ static int guarded(Render *f, Render *instead, unsigned track, unsigned ping, un
     return guarded_as(f, instead, track, ping, start, end, 1);
 }
 static const Part *ceiling_part;
-/* At STOP or a Part change, renders the ceiling holds are timed afresh. */
+static uint8_t ceiling_stopped;
+/* At STOP or a Part change, renders the ceiling holds are timed afresh; while stopped, again after 8 PROBE (3 s). */
 static void ceiling_tick(void)
 {
     const Part *part = valid_bank() ? current_part() : 0;
-    if (!modwerk_machine_stopped() && part == ceiling_part) return;
-    ceiling_part = modwerk_machine_stopped() ? 0 : part;
+    unsigned stopped = modwerk_machine_stopped() != 0, moved = part != ceiling_part, anew = moved || stopped > ceiling_stopped;
+    ceiling_part = part, ceiling_stopped = (uint8_t)stopped;
+    if (!anew && !stopped) return;
     uint32_t mask = modwerk_machine_mask();
+    if (anew) again = unborn = 0;
+    if (moved) widths = 0;
     for (unsigned k = 0; k < 16u; ++k) /* a held render: measured again when it next runs, its step figures too */
-        if (skipped[k]) cost[k] = start_cost[k] = start_after[k] = 0;
+        if (skipped[k] && (anew || skipped[k] >= 8u * PROBE)) cost[k] = step_cost[0][k] = step_cost[1][k] = step_after[0][k] = step_after[1][k] = 0;
     modwerk_machine_unmask(mask);
 }
 static void guard_forget(unsigned track)
 {
     if (track >= 8u) return;
     uint32_t mask = modwerk_machine_mask();
-    for (unsigned k = track; k < 16u; k += 8u) cost[k] = after[k] = start_cost[k] = start_after[k] = 0, skipped[k] = 0;
+    again &= (uint8_t)~(1u << track), unborn &= (uint8_t)~(1u << track);
+    widths = 0;
+    for (unsigned k = track; k < 16u; k += 8u) cost[k] = after[k] = step_cost[0][k] = step_cost[1][k] = step_after[0][k] = step_after[1][k] = 0, skipped[k] = 0;
     modwerk_machine_unmask(mask);
 }
 /* The FLEX renderer, in the audio render: no mask. The row is read once, a word at a time; a module that left
@@ -1529,7 +1593,7 @@ static unsigned look(unsigned t, const Machine **who)
         if (!(frame_seen >> 8 & 1u)) frame_part = valid_bank() ? current_part() : 0, frame_seen |= 1u << 8;
         const Part *part = frame_part, *s = part ? part + SIG + 30 * t : 0; /* no offset from a null Part */
         if (!part) return NOBODY;
-        uint32_t bytes = (uint32_t)part[0x22 + t] << 24 | (uint32_t)s[0] << 16 | (uint32_t)s[1] << 8 | s[2];
+        uint32_t bytes = (uint32_t)part[0x22 + t] << 24 | SIGBYTES(s);
         if (!(looked_up >> t & 1u) || looked[t].part != part || looked[t].bytes != bytes) {
             const Machine *m[ROWS - 5u]; unsigned n = render_rows(m);
             looked[t].kind = owner(m, n, part, t, &looked[t].who) ? asleep(looked[t].who) ? ASLEEP : OWNED : orphan(part, t) ? ORPHAN : NOBODY;
@@ -1565,7 +1629,7 @@ int mw_source_render_impl(unsigned track, unsigned ping, unsigned start, unsigne
             if (native_flex) stop_stock(track);
             return STOCK(Render *, 0x400047f0u)(track, ping, start, end);
         }
-        if (mw_cpu_refused >> track & 1u || braked(track)) { /* past the CPU budget (charge()), or braked */
+        if (mw_cpu_refused >> track & 1u || silenced(track)) { /* past the CPU budget (charge()), or braked */
             if (native_flex) stop_stock(track);
             return STOCK(Render *, 0x400047f0u)(track, ping, start, end);
         }
@@ -1585,7 +1649,8 @@ int mw_source_render_impl(unsigned track, unsigned ping, unsigned start, unsigne
             if (m[k]->flags & MODWERK_MACHINE_RENDER_FLEX && m[k]->render) flex_machine = m[k];
         looked_up |= 1u << 8;
     }
-    if (flex_machine && !braked(track)) return guarded(flex_machine->render, STOCK(Render *, 0x40004008u), track, ping, start, end);
+    if (!flex_machine && track < 8u) mw_frame_plain |= 1u << track; /* its second pass goes straight to stock */
+    if (flex_machine && !silenced(track)) return guarded(flex_machine->render, STOCK(Render *, 0x40004008u), track, ping, start, end);
     return STOCK(Render *, 0x40004008u)(track, ping, start, end);
 }
 /* A renderer a module put into a track's slots itself, from the frame builder's two calls (machine_registry.s).
@@ -1595,6 +1660,19 @@ int mw_source_render_impl(unsigned track, unsigned ping, unsigned start, unsigne
  * like any other machine's; a STATIC or FLEX track nobody owns keeps stock's sample render when the module's would
  * overdraw the frame. */
 Render *volatile mw_foreign_fn; /* the renderer of this call, set by mw_render_call */
+/* FM Synth sends a silent track to its renderer only in the frame whose event byte holds the START (fm_frame reads it before
+ * the packer), so the frame after a dropped one brings stock's silent supplier: the renderer it was dropped from plays it. */
+Render *volatile mw_stock_fn;
+int mw_foreign_render(unsigned track, unsigned ping, unsigned start, unsigned end);
+int mw_owed_render(unsigned track, unsigned ping, unsigned start, unsigned end);
+int mw_owed_render(unsigned track, unsigned ping, unsigned start, unsigned end)
+{
+    Render *stock = mw_stock_fn;
+    if (track >= 8u || end != 16u || !(again >> track & 1u) || !owed_fn[track] || modwerk_runtime_owner_epoch() != owed_epoch)
+        return stock(track, ping, start, end); /* another module set: that renderer may be gone */
+    mw_foreign_fn = owed_fn[track];
+    return mw_foreign_render(track, ping, start, end);
+}
 int mw_foreign_render(unsigned track, unsigned ping, unsigned start, unsigned end)
 {
     Render *f = mw_foreign_fn; const Machine *who = 0;
@@ -1602,10 +1680,10 @@ int mw_foreign_render(unsigned track, unsigned ping, unsigned start, unsigned en
     unsigned kind = look(track, &who);
     if (kind == NOBODY) /* THRU, NEIGHBOR and PICKUP have no stand-in here */
         return frame_part && frame_part[0x22 + track] <= 1u
-            ? braked(track) ? STOCK(Render *, 0x40004008u)(track, ping, start, end) : guarded(f, STOCK(Render *, 0x40004008u), track, ping, start, end)
+            ? silenced(track) ? STOCK(Render *, 0x40004008u)(track, ping, start, end) : guarded(f, STOCK(Render *, 0x40004008u), track, ping, start, end)
             : f(track, ping, start, end);
     if (kind == ASLEEP) wake_who[track] = who;
-    if (kind == ORPHAN || kind == ASLEEP || start_refused[track] == who || mw_cpu_refused >> track & 1u || braked(track) ||
+    if (kind == ORPHAN || kind == ASLEEP || start_refused[track] == who || mw_cpu_refused >> track & 1u || silenced(track) ||
         (who->source_kind && charged[track] != who))
         return STOCK(Render *, 0x400047f0u)(track, ping, start, end);
     return who->source_kind ? guarded_as(f, STOCK(Render *, 0x400047f0u), track, ping, start, end, 0) : guarded(f, STOCK(Render *, 0x400047f0u), track, ping, start, end);
