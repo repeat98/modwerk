@@ -48,7 +48,7 @@ const OCTATRACK_REFERENCE_SCREENS: Screen[] = [
 const OCTATRACK_ALSO: [string, string][] = [
   ['MISSING', 'modules the open project uses that the Octatrack doesn’t have or has switched off, machines included, with where each is used, such as BANK A SAVED PART 2 T5, and YES to switch the ones that are off back on. Their tracks say so, MISSING POLY8 or POLY8 IS OFF, instead of going quiet without a word.'],
   ['MODWERK SYNC', 'a small box with a bar while a sync from this site sends your modules and starts them.'],
-  ['CPU FULL', 'when a machine or effect pick would overload the Octatrack, the base refuses it and says why, instead of overloading it. Stock machines, stock effects and NONE are never refused.'],
+  ['CPU FULL', 'when a machine or effect pick would overload the Octatrack, the base refuses it and says why, instead of overloading it. CPU FULL on a pattern you haven’t played yet? Let it play for five seconds and pick again. Otherwise resample the sound and play the sample. Stock machines, stock effects and NONE are never refused.'],
 ]
 
 // The install guide’s two hardware captures, with the FX page from TZ Flanger’s module guide between them.

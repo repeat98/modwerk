@@ -7,6 +7,7 @@ import { MODULE_DOCUMENTS_BY_ID } from '../catalog/documents'
 import { USB_AUDIO_MODULE } from '../config/usb-audio'
 import { classifyCpuCaution, isLiveModule, LIVE_PICKS, liveCheck, MODULE_CAUTIONS, moduleStage } from '../catalog/module-cautions'
 import { currentCpuPrice } from '../catalog/octatrack-resource-measurements'
+import frameCosts from '../../sdk/machines/octatrack/frame-costs.json'
 import type { ModuleStatistics } from '../community/module-statistics'
 import { ModuleDetail } from './ModuleDetail'
 import { LibraryTools } from './LibraryTools'
@@ -35,7 +36,7 @@ describe('Octatrack CPU cautions', () => {
       expect(MODULES.some(module => module.id === id), id).toBe(true)
       // The reading leads with the share that set the tier; a stacked-limit caution may carry no share of its own.
       const share = Number(caution.detail.match(/^(?:The release budgets )?(\d+(?:\.\d+)?)/)?.[1] ?? NaN)
-      if (!Number.isNaN(share)) expect(caution.tier, id).toBe(share >= 30 ? 'heavy' : 'high')
+      if (!Number.isNaN(share)) expect(caution.tier, id).toBe(share >= 20.6 ? 'heavy' : 'high')
     }
   })
 
@@ -144,11 +145,17 @@ describe('Octatrack CPU cautions', () => {
   })
 
   it.each([
-    [9.9, undefined], [10, 'high'], [29.9, 'high'], [30, 'heavy'],
+    [9.9, undefined], [10, 'high'], [20.5, 'high'], [20.6, 'heavy'],
   ])('derives the tier when a release price is %s percent of a frame', (value, tier) => {
     const document = MODULE_DOCUMENTS_BY_ID.miniverb
     const resources = { ...document.resources, cpuPrice: { ...document.resources.cpuPrice!, value } }
     expect(classifyCpuCaution({ ...document, resources })?.tier).toBe(tier)
+  })
+
+  it('counts what a machine costs once installed toward its first copy', () => {
+    const { first, each, rest } = frameCosts.costs.synth
+    if (!rest) return // a release that costs nothing at rest reads like every other machine
+    expect(MODULE_CAUTIONS.synth.detail).toBe(`${Number((first + rest).toFixed(1))} percentage points of audio-frame load for the first copy, ${rest} of them once the module is installed, and ${each} for each further one in the hardware instance test.`)
   })
 
   it.each(['poly8', 'tapeecho', 'syntiz'])('drops stale workload evidence for a new %s release', id => {

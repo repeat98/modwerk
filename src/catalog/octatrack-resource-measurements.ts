@@ -165,18 +165,28 @@ export function measuredInUseCpu(document: ModuleDocument) {
 }
 
 /** What the base charges a pick of the module (frame-costs.json, generated from its instance curve: `first` for its first
- * track or slot on a Part, `each` for every further one), the figure a musician pays, whatever its first reading was
- * (owner, 26 November 2026). Only when it was read on this version: the module's own curve record, or the base's entry
+ * track or slot on a Part, `each` for every further one, `rest` while installed and unused), the figure a musician pays,
+ * whatever its first reading was (owner, 26 November 2026). Only when it was read on this version: the module's own curve record, or the base's entry
  * naming the version (a base-bound module's is the base's, whatever its version). */
 export function measuredFrameCost(document: ModuleDocument) {
-  const cost = (frameCosts.costs as Record<string, { first?: number; each?: number; measured?: string }>)[document.id]
-  const { first, each, measured = '' } = cost ?? {}
+  const cost = (frameCosts.costs as Record<string, { first?: number; each?: number; rest?: number; measured?: string }>)[document.id]
+  const { first, each, rest = 0, measured = '' } = cost ?? {}
   if (typeof first !== 'number' || typeof each !== 'number' || !(first >= each && each >= 0 && first <= 100)) return
   const record = 'sdk/octatrack/modules/' + document.id + '/evidence/frame-cost.json'
   const own = frameCostRecords['../../' + record]
   if (own ? own.module !== document.id || own.version !== document.version
     : !measured.includes(document.id + ' ' + document.version) && !(resourcePackage(document.id) as { requiredBase?: unknown } | undefined)?.requiredBase) return
-  return { first, each, measured, source: own ? record : 'sdk/machines/octatrack/frame-costs-base.json' }
+  return { first, each, rest, measured, source: own ? record : 'sdk/machines/octatrack/frame-costs-base.json' }
+}
+
+/** Which of `machines` the base lets in as a Part's first on a pattern it has not measured yet, with `running` installed:
+ * `busiest` tracks trig on one step, `tracks` in all. status.c's own sum on the table the site sends, per mille as it counts. */
+export function firstMachinesThatFit(machines: readonly string[], running: readonly string[], busiest: number, tracks = busiest) {
+  const { stock } = frameCosts, costs = frameCosts.costs as Record<string, { first: number; rest?: number } | undefined>
+  const mille = (percent = 0) => Math.round(percent * 10)
+  const reserve = Math.max(mille(stock.reserveFloor), mille(stock.reserveBySteps[busiest]) + mille(stock.trackPlay) * (tracks - busiest) + mille(stock.reserveMargin))
+  const left = running.reduce((room, id) => room - mille(costs[id]?.rest), mille(stock.line) - reserve)
+  return machines.filter(id => { const cost = costs[id]; return cost && mille(cost.first) - mille(stock.trackStock) < left })
 }
 
 /** The release's CPU price, only when it was read on this version: its evidence/cpu-price.json names the version, a price from

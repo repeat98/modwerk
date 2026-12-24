@@ -335,6 +335,15 @@ const octatrack: FaqSection[] = [
         </>,
       },
       {
+        id: 'usb-disk-freeze',
+        title: 'Why did my Octatrack freeze after USB DISK MODE?',
+        keywords: 'freeze frozen hang usb disk mode eject card mac macos not ejected properly unplug cable restart',
+        answer: <>
+          <p>Your computer still had the card open. Switch the Octatrack off and on. Next time, eject the card on your computer and wait until it is gone; the Octatrack then leaves USB DISK MODE by itself.</p>
+          <p>If your Mac says the disk was not ejected properly, unplug the USB cable straight away and plug it in again: that can prevent the freeze.</p>
+        </>,
+      },
+      {
         id: 'module-fit',
         title: 'Why can’t I add or sync a module?',
         keywords: 'compatibility conflict cannot run together capacity memory fit room unavailable paused pending verification newer base',
@@ -346,7 +355,7 @@ const octatrack: FaqSection[] = [
             <li><strong>The set needs a newer base.</strong> Install it from the same place.</li>
             <li><strong>The module is paused or its checks are pending.</strong> It can’t be synced for now.</li>
           </ul>
-          <p>Processor time is checked on the Octatrack itself: when picking a module’s machine or effect would overload it, the base refuses the pick and shows CPU FULL. A module that takes a lot of processor time says so on its page.</p>
+          <p>Processor time is checked on the Octatrack itself: when picking a module’s machine or effect would overload it, the base refuses the pick and shows CPU FULL. CPU FULL on a pattern you haven’t played yet? Let it play for five seconds and pick again. Otherwise resample the sound and play the sample. A module that takes a lot of processor time says so on its page.</p>
         </>,
       },
       {
