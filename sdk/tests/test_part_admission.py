@@ -27,9 +27,12 @@ int mw_part_frame_busy(const Part *part, uint32_t add, uint32_t gone, unsigned f
     return busy;
 }
 
-const char *mw_part_dsp(const volatile uint8_t *ids, const struct mw_candidate_voice *v)
+static struct mw_candidate_voice had4;
+const char *mw_part_dsp(const volatile uint8_t *was, const struct mw_candidate_voice *held,
+                        const volatile uint8_t *ids, const struct mw_candidate_voice *v)
 {
-    (void)v;
+    CHECK(was == part0() && ids != part0());
+    (void)v, had4 = held[4];
     return ids[2] == 26 ? "MISSING FX" : 0;
 }
 
@@ -89,6 +92,47 @@ int main(void)
     CHECK(!mw_paste(clip, 0, 8, 0));
     mw_cpu_allowance = 0;
     CHECK(!strcmp(mw_paste(clip, 0, 8, 0), "CPU FULL"));
+
+    /* A Part that already lacks a machine: T5's is not installed. */
+    rows(units, 2, 0, 0);
+    mw_cpu_allowance = 100;
+    memset((void *)part0(), 0, PART_STRIDE);
+    part0()[0x22 + 4] = 1;
+    memcpy((void *)(part0() + SIG + 30*4), "FM\1", 3);
+    memset(clip, 0, sizeof clip);
+    clip[19] = clip[2334] = 1;                          /* a plain FLEX track */
+    CHECK(!mw_paste(clip, 0, 0, 0) && !mw_paste(clip, 0, 0, 1));
+    CHECK(!mw_paste(clip, 0, 4, 0));                    /* and in its place */
+    memcpy(clip, (void *)part0(), PART_STRIDE);
+    CHECK(!mw_paste(clip, 0, 8, 0));                    /* the same Part */
+    memcpy(clip + SIG + 30*3, "FM\1", 3), clip[0x22 + 3] = 1;
+    CHECK(!strcmp(mw_paste(clip, 0, 8, 0), "MISSING MACHINE")); /* one more */
+    memset(clip, 0, sizeof clip);
+    clip[19] = clip[2334] = 1;
+    memcpy(clip + 2353, "FM\1", 3);
+    CHECK(!strcmp(mw_paste(clip, 0, 0, 0), "MISSING MACHINE")); /* the paste brings it */
+    memcpy((void *)(part0() + SIG), "FM\1", 3), part0()[0x22] = 2;
+    CHECK(!strcmp(mw_paste(clip, 0, 0, 1), "MISSING MACHINE")); /* the SRC page turns a THRU track back into one */
+    memcpy((void *)(part0() + SIG), "WV\1", 3), part0()[0x22] = 1;
+    CHECK(!strcmp(mw_paste(clip, 0, 0, 0), "MISSING MACHINE")); /* over one that runs */
+
+    /* Four voices saved, room for two: lighter or the same is let through, a fifth is not. */
+    rows(units, 3, 0, 0);
+    memset((void *)part0(), 0, PART_STRIDE);
+    for (unsigned t = 1; t < 5; ++t) part0()[0x22 + t] = 1, memcpy((void *)(part0() + SIG + 30*t), "FM\1", 3);
+    mw_cpu_allowance = 2 * cpu_price(&fm);
+    CHECK(!strcmp(mw_paste(clip, 0, 0, 0), "CPU FULL") && !strcmp(mw_paste(clip, 0, 7, 0), "CPU FULL"));
+    CHECK(!mw_paste(clip, 0, 1, 0));                    /* FM Synth where one was */
+    memset(clip + 2353, 0, 3);
+    CHECK(!mw_paste(clip, 0, 0, 0) && !mw_paste(clip, 0, 7, 0) && !mw_paste(clip, 0, 2, 0));
+    memcpy(clip, (void *)part0(), PART_STRIDE);
+    CHECK(!mw_paste(clip, 0, 8, 0));
+
+    /* What T5's voice takes today reaches the DSP check. */
+    fm.source_kind = RUNTIME_HARDWARE, fm.source_voice = 700, fm.source_engine = 9;
+    rows(units, 3, 0, 0);
+    CHECK(!mw_paste(clip, 0, 8, 0));
+    CHECK(had4.module && had4.voice == 700 && had4.engine == 9 && had4.kind == RUNTIME_HARDWARE);
     (void)fm_amp;
     CHECK(!fm_picked && !fm_seed && !fm_seed_part && !voices && !releases && !hot_boxes);
     return failures != 0;
@@ -100,46 +144,81 @@ DSP = r"""
 #include "test_dsp.c"
 #undef main
 #include "part_dsp.h"
+static const struct mw_candidate_voice none[8];
+static const uint8_t empty[16];
+#undef PART
+#define PART(ids, v) mw_part_dsp(empty, none, ids, v)
 
 int main(void)
 {
     struct mw_candidate_voice v[8] = {{0}};
     uint8_t ids[16] = {0};
     dl_catalog[0] = (struct dl_package)STOCK;
-    CHECK(!mw_part_dsp(ids, v));
+    CHECK(!PART(ids, v));
     ids[3] = 26;
-    CHECK(!strcmp(mw_part_dsp(ids, v), "MISSING FX"));
+    CHECK(!strcmp(PART(ids, v), "MISSING FX"));
     owner[26] = 0x70;
     dl_catalog[26] = (struct dl_package){3, 1, 100, 2, 0, 1, 0};
-    CHECK(!strcmp(mw_part_dsp(ids, v), "INVALID FX")); /* FX2 in FX1 */
+    CHECK(!strcmp(PART(ids, v), "INVALID FX")); /* FX2 in FX1 */
     ids[3] = 0; ids[11] = 26;
-    CHECK(!mw_part_dsp(ids, v));
+    CHECK(!PART(ids, v));
     dl_catalog[26].slots = 1;
-    CHECK(!strcmp(mw_part_dsp(ids, v), "INVALID FX")); /* FX1 in FX2 */
+    CHECK(!strcmp(PART(ids, v), "INVALID FX")); /* FX1 in FX2 */
     dl_catalog[26].slots = 3;
     dl_catalog[26].qualified = 0;
-    CHECK(!strcmp(mw_part_dsp(ids, v), "INVALID FX"));
+    CHECK(!strcmp(PART(ids, v), "INVALID FX"));
     dl_catalog[26].qualified = 1;
     dl_catalog[26].alignment = 3;
-    CHECK(!strcmp(mw_part_dsp(ids, v), "INVALID FX"));
+    CHECK(!strcmp(PART(ids, v), "INVALID FX"));
     dl_catalog[26].alignment = 1;
     dl_catalog[26].words = 0;
-    CHECK(!strcmp(mw_part_dsp(ids, v), "INVALID FX"));
+    CHECK(!strcmp(PART(ids, v), "INVALID FX"));
     ids[11] = 0;
     v[4] = v[5] = (struct mw_candidate_voice){42, 1000, 900, RUNTIME_HARDWARE};
-    CHECK(!mw_part_dsp(ids, v)); /* engine once, 2900 */
+    CHECK(!PART(ids, v)); /* engine once, 2900 */
     v[5].module = 43;
-    CHECK(!strcmp(mw_part_dsp(ids, v), "DSP 0 FULL"));
+    CHECK(!strcmp(PART(ids, v), "DSP 0 FULL"));
     v[5].module = 42;
     slot_cycles[4] = 221; /* queued */
-    CHECK(!strcmp(mw_part_dsp(ids, v), "DSP 0 FULL"));
+    CHECK(!strcmp(PART(ids, v), "DSP 0 FULL"));
     slot_cycles[4] = 0;
     v[1] = (struct mw_candidate_voice){42, 3565, 0, RUNTIME_HARDWARE};
-    CHECK(!mw_part_dsp(ids, v));
+    CHECK(!PART(ids, v));
     ids[9] = 7; dl_catalog[7].cycles = 1;
-    CHECK(!strcmp(mw_part_dsp(ids, v), "DSP 1 FULL"));
+    CHECK(!strcmp(PART(ids, v), "DSP 1 FULL"));
     dl_catalog[7].resident = 0; dl_catalog[7].words = 2301;
-    CHECK(!strcmp(mw_part_dsp(ids, v), "DSP MEMORY FULL"));
+    CHECK(!strcmp(PART(ids, v), "DSP MEMORY FULL"));
+
+    /* The same overloads, already in the Part: only a worse one is refused. */
+    uint8_t was[16];
+    struct mw_candidate_voice held[8];
+    memcpy(was, ids, sizeof was), memcpy(held, v, sizeof held);
+    CHECK(!mw_part_dsp(was, held, ids, v));             /* memory and core 1 both full */
+    ids[0] = 6; dl_catalog[6].resident = 0; dl_catalog[6].words = 5; dl_catalog[6].alignment = 1; dl_catalog[6].slots = 3;
+    dl_catalog[6].cycles = 0;
+    CHECK(!strcmp(mw_part_dsp(was, held, ids, v), "DSP MEMORY FULL"));
+    ids[0] = 0;
+    v[1].voice += 1;
+    CHECK(!strcmp(mw_part_dsp(was, held, ids, v), "DSP 1 FULL"));
+    v[1].voice -= 2;
+    CHECK(!mw_part_dsp(was, held, ids, v));
+    v[1] = held[1], v[5].module = 43;
+    CHECK(!strcmp(mw_part_dsp(was, held, ids, v), "DSP 0 FULL")); /* the other core */
+
+    /* A missing effect the Part has already counts as none, on this slot only, also past the tables. */
+    const uint8_t missing[] = {27, 31, 32, 127, 200, 255};
+    for (unsigned i = 0; i < sizeof missing; ++i) {
+        memset(was, 0, sizeof was), was[3] = missing[i];
+        if (missing[i] == 31) dl_catalog[31].qualified = 0;
+        memcpy(ids, was, sizeof ids);
+        CHECK(!mw_part_dsp(was, none, ids, none));
+        ids[2] = 1;
+        CHECK(!mw_part_dsp(was, none, ids, none));
+        ids[2] = missing[i];
+        CHECK(!strcmp(mw_part_dsp(was, none, ids, none), missing[i] == 31 ? "INVALID FX" : "MISSING FX"));
+        ids[2] = 0, ids[3] = missing[i] == 27 ? 32 : 27;
+        CHECK(!strcmp(mw_part_dsp(was, none, ids, none), "MISSING FX"));
+    }
     CHECK(!modwerk_dsp_source_charge(0) && !modwerk_dsp_source_charge(1));
     return failures != 0;
 }
@@ -175,5 +254,6 @@ class PartAdmission(unittest.TestCase):
                       '-DMODWERK_RUNTIME_EVENTS', '-DRUNTIME_MODULES=128u')
 
     def test_dsp(self):
-        self.run_case(DSP, '-DMODWERK_HOST', '-DMODWERK_DSP_ALLOWANCE0=3120', '-DMODWERK_DSP_ALLOWANCE1=3565',
-                      '-DMODWERK_DSP_RESERVE=342')
+        # A missing effect's id may be past the tables: a read there traps.
+        self.run_case(DSP, '-fsanitize=bounds', '-fsanitize-undefined-trap-on-error', '-DMODWERK_HOST',
+                      '-DMODWERK_DSP_ALLOWANCE0=3120', '-DMODWERK_DSP_ALLOWANCE1=3565', '-DMODWERK_DSP_RESERVE=342')

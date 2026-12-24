@@ -2,3 +2,4 @@
 - LFOs with an EXP, iEXP or Deja Vu wave keep running at depth 0, so turning the depth up again plays the right value.
 - LFOs at depth 0 also cost less when FM Synth or CX OSC is on a track.
 - Tracks without scene locks take less of the CPU in every pattern. With scene locks on all eight tracks it takes slightly more than before.
+- A missing module or a full CPU elsewhere in the Part no longer stops you from pasting a track or an SRC page. Only a paste that makes it worse is refused.

@@ -2,7 +2,8 @@
  * Included at the end of machine_registry.c. The sys task owns this scratch
  * Part. Neither the live Part nor the clipboard is passed to a module. */
 #include "part_voice.h"
-const char *mw_part_dsp(const volatile uint8_t *ids, const struct mw_candidate_voice *voices);
+const char *mw_part_dsp(const volatile uint8_t *was, const struct mw_candidate_voice *held,
+                        const volatile uint8_t *ids, const struct mw_candidate_voice *voices);
 
 int mw_part_frame_busy(const Part *part, uint32_t add, uint32_t gone, unsigned further);
 
@@ -23,21 +24,40 @@ static unsigned first_instance(const Machine *const *owners, unsigned t)
     return 1;
 }
 
+static int part_voice(const Machine *who, struct mw_candidate_voice *v)
+{
+    if (!who || !who->source_kind) return 1;
+    if (!price(who, &v->voice, &v->kind)) return 0;
+    v->module = key(who), v->engine = who->source_engine;
+    return 1;
+}
+
 /* A caller with queued changes stages them in candidate before asking. Check
- * the complete result, including the other seven tracks. No claim or release. */
+ * the complete result, including the other seven tracks. No claim or release.
+ * A Part that already lacks a module or is over a budget may stay so: refuse
+ * only what the candidate makes worse. */
 const char *mw_admit_part(const Part *was, const Part *candidate)
 {
     const Machine *m[ROWS - 5u], *owners[8], *previous[8];
     unsigned n = machines(m);
     uint8_t over;
-    struct mw_candidate_voice voices[8] = {{0}};
+    struct mw_candidate_voice voices[8] = {{0}}, held[8] = {{0}};
     uint32_t add = 0, gone = 0;
+    unsigned need = 0, had = 0;
+    for (unsigned t = 0; t < 8; ++t) {
+        owner(m, n, was, t, &previous[t]);
+        had += previous[t] ? cpu_price(previous[t]) : 0u;
+        part_voice(previous[t], &held[t]);
+    }
     cpu_bill(m, n, candidate, 8, &over, owners);
     for (unsigned t = 0; t < 8; ++t) {
         const Machine *who = owners[t];
-        owner(m, n, was, t, &previous[t]);
-        if (!who && orphan(candidate, t)) return "MISSING MACHINE";
-        if (!who) continue;
+        if (!who) {
+            /* orphan() knows signatures only: a machine that ran here was not missing. */
+            if (orphan(candidate, t) && (previous[t] || !orphan(was, t))) return "MISSING MACHINE";
+            continue;
+        }
+        need += cpu_price(who);
         if (candidate[0x22 + t] == 1) {
             unsigned count = 1, limit = track_limit(who);
             if (limit < 8) {
@@ -46,14 +66,10 @@ const char *mw_admit_part(const Part *was, const Part *candidate)
                 if (count > limit) return "MACHINE LIMIT";
             }
         }
-        if (who->source_kind) {
-            if (!price(who, &voices[t].voice, &voices[t].kind)) return "NO DSP PRICE";
-            voices[t].module = key(who);
-            voices[t].engine = who->source_engine;
-        }
+        if (!part_voice(who, &voices[t])) return "NO DSP PRICE";
     }
-    if (over) return "CPU FULL";
-    const char *reason = mw_part_dsp(candidate, voices);
+    if (over && need > had) return "CPU FULL";
+    const char *reason = mw_part_dsp(was, held, candidate, voices);
     if (reason) return reason;
     if (was == current_part()) {
         unsigned further = 0;
