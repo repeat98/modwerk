@@ -1831,7 +1831,8 @@ static uint32_t effect_rest(unsigned id) /* ... and its module's cost at rest, w
 }
 /* A paste changes several slots at once. Both the meter and reserve already
  * include the live Part. Charge only the net increase, including a module's
- * first effect and wake once. Do not book a pick, wake it or open a box. */
+ * first effect and wake once. Do not book a pick, wake it or open a box. shortcut: a resting module the Part brings is
+ * not booked at rest (FM Synth's 6.4 % is the dearest); add it to the ladder as a pick does if such a paste is ever let in too full. */
 int mw_part_frame_busy(const volatile uint8_t *part, uint32_t add, uint32_t gone, unsigned further)
 {
     add += part_effects(part, 16u, 1);
