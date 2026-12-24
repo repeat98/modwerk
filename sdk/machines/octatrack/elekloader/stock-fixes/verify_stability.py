@@ -9,11 +9,14 @@ from pathlib import Path
 import random
 import sys
 
-from unicorn import Uc, UC_ARCH_M68K, UC_HOOK_CODE, UC_HOOK_MEM_WRITE, UC_MODE_BIG_ENDIAN
-from unicorn.m68k_const import (UC_CPU_M68K_CFV4E, UC_M68K_REG_PC, UC_M68K_REG_A0, UC_M68K_REG_A1,
-                                UC_M68K_REG_A2, UC_M68K_REG_A3, UC_M68K_REG_A7, UC_M68K_REG_D0,
-                                UC_M68K_REG_D1, UC_M68K_REG_D2, UC_M68K_REG_D3, UC_M68K_REG_D4,
-                                UC_M68K_REG_D5, UC_M68K_REG_D6)
+try:
+    from unicorn import Uc, UC_ARCH_M68K, UC_HOOK_CODE, UC_HOOK_MEM_WRITE, UC_MODE_BIG_ENDIAN
+    from unicorn.m68k_const import (UC_CPU_M68K_CFV4E, UC_M68K_REG_PC, UC_M68K_REG_A0, UC_M68K_REG_A1,
+                                    UC_M68K_REG_A2, UC_M68K_REG_A3, UC_M68K_REG_A7, UC_M68K_REG_D0,
+                                    UC_M68K_REG_D1, UC_M68K_REG_D2, UC_M68K_REG_D3, UC_M68K_REG_D4,
+                                    UC_M68K_REG_D5, UC_M68K_REG_D6)
+except ModuleNotFoundError:
+    raise SystemExit("verify_stability.py needs the Python package unicorn with ColdFire support")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import run_pack  # noqa: E402
 

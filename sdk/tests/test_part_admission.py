@@ -170,7 +170,7 @@ class PartAdmission(unittest.TestCase):
         wave = section('syntiz/machine.c', '#define WAVE_MAX_TRACKS', '/* ---- the render')
         ug = section('ungemach/machine.c', 'static unsigned is_ungemach', '/* ---- the row')
         fm = section('synth/registration.c', 'static unsigned signed_track', '__attribute__((noinline)) static void fm_seed_amp')
-        fm = fm.replace('(u32)part', '(u32)(uintptr_t)part')
+        fm = fm.replace('(u32)part', '(u32)(uintptr_t)part').replace('__attribute__((section(".data")))', '')
         self.run_case(REGISTRY.replace('/* PICKERS */', wave + ug + fm), '-I', modules / 'syntiz',
                       '-DMODWERK_RUNTIME_EVENTS', '-DRUNTIME_MODULES=128u')
 
