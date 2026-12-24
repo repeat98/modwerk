@@ -31,7 +31,7 @@ To reproduce the comparison, set `PREV` to a private bound build from [92a91fa](
 python3 -B scripts/octatrack-emulator/verify-timing.py "$NATIVE" "$PREV" "$BUILD"
 ```
 
-All 3,288 comparisons passed. These are counts of emulated ColdFire instructions between the same entry and exit addresses, including jumps. The table shows a fixed seed for each case. Instruction costs vary on the processor. A whole-frame measurement on hardware is still needed.
+All 3,288 comparisons passed. These are counts of emulated ColdFire instructions between the same entry and exit addresses, including jumps. The table shows a fixed seed for each case. Instruction costs vary on the processor. A whole-frame measurement on hardware is still needed. The LFO rows are from 24 December, against the same source without the six detours.
 
 | Work in the measured region | Previous beta | New beta |
 | --- | ---: | ---: |
@@ -41,21 +41,22 @@ All 3,288 comparisons passed. These are counts of emulated ColdFire instructions
 | Eight tracks with slides | 1,898 | 1,986 |
 | Empty restore mask and lock record | 751 | 65 |
 | Full restore mask and all 32 locks set | 1,328 | 1,341 |
-| 24 live-mode LFOs at zero depth | 2,746 | 1,809 |
-| 12 of 24 at zero depth | 2,746 | 2,332 |
-| All 24 active | 2,746 | 2,842 |
-| All 24 at zero depth with HOLD on trig | 2,746 | 3,298 |
-| All 24 at zero depth with a depth subscriber | 2,890 | 3,226 |
+| 24 live-mode LFOs at zero depth | 2,727 | 1,797 |
+| 12 of 24 at zero depth, one in five EXP or iEXP | 2,766 | 2,449 |
+| All 24 active | 2,766 | 2,862 |
+| All 24 at zero depth with HOLD | 2,723 | 3,191 |
+| All 24 at zero depth with EXP and iEXP | 2,985 | 3,153 |
+| All 24 at zero depth with a depth subscriber | 2,871 | 1,852 |
 
 - Sample advance combines equal 32-bit step and period when the remainder is in range. The tests cover forward and reverse, position wrap, unequal rates, high words, fractional remainders and nonpositive counts.
 - Slides skip only a completely empty 32-byte record. Locks check restore and apply separately. The comparison includes registers, status flags and the affected memory for samples, slides and locks.
-- The LFO phase, restart and fractional advance still run. At depth zero the output scratch may differ until the next live evaluation. The test compares destinations, phase and fraction immediately and the full working area after raising depth. RND, either HOLD choice, contributed destinations and a registered depth handler retain all 24 calls. The subscriber fixture exercises the dispatcher with an empty callback entry. FM Synth uses this path for its clock. The shortcut rejoins after the entire Modwerk destination hook.
+- The LFO phase, restart and fractional advance still run. At depth zero the output scratch may differ until the next live evaluation. The test runs the image's own TRIG modes for 12 frames at depth zero and 12 with the depth raised. It compares destinations, phase and fraction in every frame and the output once the depth is up. RND, EXP, iEXP, module waves such as Deja Vu's, HOLD and contributed destinations keep all their calls: EXP and iEXP decay their own last output, so a skipped call plays a wrong value until the next trig. With a registered depth handler only track 1's LFO 3 keeps its call at depth zero, once a frame. FM Synth counts its clock there. The subscriber fixture exercises the dispatcher with an empty callback entry. The shortcut rejoins after the entire Modwerk destination hook.
 - On the bound 0.8.11 build the container fell from 851,356 to 845,756 of 851,712 bytes. Free space grew from 356 to 5,956 bytes after adding the six detours. The boot decoder is unchanged. The native and browser packers produced identical images and agreed on 128 synthetic streams, including offsets around 3,328 and 65,536.
 
 ## What to check on MKI and MKII
 
 - Compare the two builds at 1×, pitched and reversed on eight tracks. Measure frame time and listen for glitches first on an empty pattern, then with slides and locks on every step. Clear the locks and check the Part values return.
-- Raise depth after several silent bars and compare phase and sound across RND, HOLD, designer waves and retriggers. Repeat with FM Synth and CX OSC loaded, including their clock and custom destinations.
+- Raise depth after several silent bars and compare phase and sound across EXP, iEXP, RND, HOLD, designer waves, a locked Deja Vu loop and retriggers. Repeat with FM Synth and CX OSC loaded, including their clock and custom destinations.
 - Put a recognizable arrangement on either side of a scratch arrangement. Insert at END and in the middle at 255 and 256 rows, then save and reload all three. Repeat with Arr Rows. The capacity guard alone cannot prove that all 256 rows survive reload.
 - Alternate patterns across banks with two different Parts. Check step one, silence overrides and LFO AUTO CHANGE both ways, including designed waves. Repeat with Direct Jump Kyoti. The publication fix covers the stock tick. Direct Jump has a separate path.
 - Close tap tempo with FUNC held, reopen it and confirm other popups redraw. Check long quiet delay tails, an opening send and Tape Echo taking over the track.

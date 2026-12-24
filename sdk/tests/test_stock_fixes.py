@@ -161,6 +161,12 @@ class SourceTests(unittest.TestCase):
                 data = out.read_bytes()
                 self.assertEqual((len(data), hashlib.sha256(data).hexdigest()), (n, digest), copy)
 
+    def test_only_waves_that_read_the_phase_alone_may_rest(self):
+        """EXP (6), iEXP (7), RND (10) and a module's wave (19-31) keep state a skipped call would leave stale."""
+        text = (FIXES / 'lfo_rest.s').read_text(encoding='utf-8')
+        mask = int(re.search(r'move\.l\s+#(0x[0-9a-f]+),%d4', text).group(1), 16)
+        self.assertEqual({wave for wave in range(32) if mask >> wave & 1}, {*range(6), 8, 9, *range(11, 19)})
+
     @unittest.skipUnless(BINUTILS, 'no ColdFire binutils')
     def test_lfo_rest_checks_the_dispatcher_only_on_event_bases(self):
         with tempfile.TemporaryDirectory() as tmp:
