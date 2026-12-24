@@ -1,13 +1,84 @@
 # Tape Echo testing
 
-Version: 0.2.0-experimental · author: [Jannik Aßfalg](https://github.com/repeat98)
+Version: 0.2.1-experimental · author: [Jannik Aßfalg](https://github.com/repeat98)
 
-## On an Octatrack MKII, 22 December 2026
+## 0.2.1 on an Octatrack MKII, 23–24 December 2026
+
+The owner reported that 0.2.0 sounded "completely broken" on the unit, and its feedback "like a bit decimated mess".
+Two faults, both in `engine.asm`:
+
+- **Wrong sample of a pair.** The tape reader treated bit 23 of the tape position as a sign. It is part of the pair
+  index, so half of all positions read the neighbouring sample. The sixth-rate tape, used past about 243 ms, held samples
+  audibly, and feedback repeated it.
+- **Stale table address.** `init` kept the address of the P table. The base moves running code to pack it and does not run
+  `init` again, so the engine could read memory another effect had taken. `proc` now takes the address on every call.
+
+**Recorded over USB.** MKII, OS 1.40C, RAM-booted on development twin `3351c9f0` of base 0.8.10, bank C, Part 1, T3 a THRU
+machine fed sine bursts (200 ms, −12 dBFS) through USB Audio 0.4.3's inputs A/B, MAIN recorded. TIME 1/8 dotted at 135 BPM
+(333 ms), MIX 127. Level of everything but the note (±60 Hz) below the note, repeats 1 to 5:
+
+| Settings | Note | 0.2.0 (`6c93a3af`) | Fix (`be523457`) |
+| --- | ---: | ---: | ---: |
+| FDBK 80, WOW 0, AGE 0 | 300 Hz | 30 dB | 46–53 dB |
+| same | 800 Hz | 20 dB | 45 dB |
+| same | 1500 Hz | 9–10 dB | 25–34 dB |
+| FDBK 71, WOW 25, AGE 64 (the owner's) | 440 Hz | 29 dB | 41–57 dB |
+| same | 1200 Hz | 16–17 dB | 37–51 dB |
+| same | 3000 Hz | not measured | 13 dB, falling 21–23 dB a repeat |
+
+In 4 of about 40 takes the bursts never reached the track. One of them had MIX 64, and its dry sound was missing too while the earlier
+echo went on fading, so the input was absent there, not the echo. The cause is open. No new crash or stall record.
+
+**The owner listened** to the fix, installed on the flashed base 0.8.10 (package `be523457`), and reported: "yes, sounds correct".
+
+**A faster sample loop came after that.** It does the same arithmetic in another order. In `dsp_host`
+its output equals the build the owner heard, sample for sample, in 60 scenarios: random and moving controls, FREE and BEAT,
+30 to 300 BPM, all trigger splits, both cores and up to 156,800 samples. The cycle model reads 23 % less for a steady echo
+(521 to 401 a sample) and 24 % less in the dearest case (700 to 532). Every reading above is from the build before it.
+
+**The faster loop on the unit** (package `416d6368`, same twin, scene and recording method, timed trials that rolled back):
+
+- *Sound.* At the owner's settings the junk sits 41–57 dB below 440 Hz and 33–51 dB below 1200 Hz over five repeats, 13 dB
+  at 3000 Hz: the readings of `be523457`, but for single repeats up to 14 dB apart in both directions. FREE decays evenly at
+  FDBK 71. Nobody has listened to this build.
+- *DSP cost of one instance,* in chip cycles a sample over the same slot empty, from the busiest frame of each `stats` window:
+
+| Scene | `be523457` | `416d6368` |
+| --- | ---: | ---: |
+| BEAT, 333 ms, steady | 530 | 417 |
+| TIME, FDBK, WOW and AGE moving | up to 671 | up to 562 |
+| the same with ten trigs on the track | not measured | 467 steady, up to about 620 moving |
+
+  Only TIME moves raise it. **One window of about 200 read 1,038 instead; it did not come back and its cause is open.**
+- *How many fit.* A FILTER on every track's FX1. Booked as shipped (414 executed, charged 725), the guard admits 3 on T1–T4
+  and 2 on T5–T8. A private package booked at 620 (`--cycles-kind hardware`) got 3 and 3; a fourth on T4 with its FX1 empty was
+  refused at 101 %. With 3 and 3 playing and TIME moving, the cores peaked at 67.2 % and 71.8 %, and T3 recorded 32–50 dB below 1200 Hz.
+- *Scripted trial* (`device:test`, no other module). Picked on all eight tracks, five admitted and T4, T7 and T8 refused, as
+  with 0.2.0. All five playing, the DSP peaks were 61.6 % on T1–T4 and 60.6 % on T5–T8 (0.2.0: 79.7 % and 71.3 %). 12 of 12
+  Part switches ran their own effects. A 120 s soak reached at most 61.5 % on either core, with no fault.
+- *Price run* (`device:price`, 23 December): no measurable frame or CPU cost, 9.1 points of T1–T4's DSP in use, admitted beside
+  the medium pattern with no dropped frame. [CPU](evidence/cpu-price.json) and [frame](evidence/frame-cost.json) records.
+- *Installed and power-cycled* (24 December). Installed on the flashed base 0.8.10 beside the owner's 26 other modules and saved
+  to the card. After a power cycle the unit reported the same set fingerprint and nothing missing.
+- *Recorded again* (24 December): 42 dB below 440 Hz and 35–51 dB below 1200 Hz over five repeats, at the same echo levels as
+  `be523457`. Another 40 load windows with all four knobs moving stayed at or under 57.3 % on T1–T4; the 1,038 reading did not return.
+- *USB dropout.* One trial that started USB Audio 0.4.3 beside this package took the unit off USB until a power cycle. The unit
+  logged no new crash or stall, and the same pair reconnected in the next trial. The cause is open.
+- No new crash or stall record in any of it.
+
+**Software.** `verify.py` has three new gates: a clean 300 Hz repeat from each tape (58.4 and 55.8 dB; 0.2.0 fails the
+sixth-rate one at 25.5 dB) and identical output after the running code moves (0.2.0 fails). `--stress` passes: at most
+401.2 instructions a sample of the 414 declared, eight instances with no stray write.
+
+Not tested: listening to the faster loop, a code move observed on a unit, Part and project recall, an MKI and the full
+`test:procedure` run on this version. Bright notes on long delays stay rougher than low ones: the long tape runs at 7.35 kHz.
+
+## 0.2.0 on an Octatrack MKII, 22 December 2026
 
 The owner's MKII on OS 1.40C, RAM-booted on development twin `3351c9f0` of base
 0.8.10 (main 96c1e8746), bank C, Part 1. Package SHA-256 `6c93a3af02cf78f0c7adb72dd724cccced2e06db398afa0ac7edae405bb306f2`.
 Every test rolled back, and the installed module set was unchanged afterwards.
-**Nobody listened to the result**, by the owner's choice.
+**Nobody listened to 0.2.0** before its release, by the owner's choice.
 
 **Instances.** With Tape Echo picked on all eight tracks (FX2), the guard admitted five and **refused T4, T7 and T8**.
 The released 0.1.9 got only T1 and T2 in the same scene. All five playing: CPU 64.3 %, DSP peaks 79.7 % on T1–T4
