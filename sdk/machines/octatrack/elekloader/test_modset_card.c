@@ -129,7 +129,7 @@ static void power_on(void) /* RAM gone, the card kept */
 {
     memset(set, 0, sizeof set), memset(&modwerk_test_guard, 0, sizeof modwerk_test_guard);
     off_bytes = 0, restored = pending = slot = 0, restore_tries = 0, candidate = 0, switch_asked = 0, running_count = 0;
-    reread[0] = reread[1] = waited = 0, reread_at = 0, store_logged = store_failed = 0, store_records = 0;
+    reread[0] = reread[1] = waited = 0, reread_at = 0, store_logged = 0, store_records = store_refused = 0;
     modwerk_modset_result = 0, modwerk_test_ticks = 200, cut_at = 0;
     start();
 }
@@ -414,20 +414,40 @@ static void save_waits(void)
     install(2); modwerk_test_gate = 0; halves(8); CHECK(pending && said("STOP ALL TRACKS TO SAVE")); /* a recorder's row */
     stop(); halves(2); install(3); modwerk_test_gate = 0, modwerk_test_no_card = 1; halves(100); CHECK(pending && !modwerk_test_said);
     modwerk_test_no_card = 0; stop(); halves(2); CHECK(!pending);
-    /* A full card: said once, not at every retry. */
-    card_room[0] = card_room[1] = 512u; install(4); halves(1); CHECK(pending && said("MODULES NOT SAVED"));
-    halves(200); CHECK(pending && !modwerk_test_said);
+    /* A full card: tried again half a second later, then said, once, and tried every ten seconds. */
+    card_room[0] = card_room[1] = 512u; install(4); halves(1); CHECK(pending && !modwerk_test_said);
+    halves(1); CHECK(pending && said("MODULES NOT SAVED"));
+    unsigned tries = writes_to[0] + writes_to[1]; /* one sector each */
+    halves(200); CHECK(pending && !modwerk_test_said && writes_to[0] + writes_to[1] == tries + 10u);
     memset(card_room, 0, sizeof card_room); halves(20); CHECK(!pending && modwerk_modset_result == SAVED);
 }
-/* No STOP saves a set the card refuses, or one without a card, so no PLAY asks for one. Every set the card refuses is
- * said, whatever the log still takes. */
+/* One write fails and the card takes the next (a fault that passes): saved half a second later, so a PLAY two seconds on
+ * finds it on the card and nothing is said. A PLAY before that asks for the STOP, and the STOP saves. */
+static void one_refusal(void)
+{
+    for (unsigned soon = 0; soon < 2u; ++soon) {
+        fresh_card(); install(0), save(); modwerk_test_said = 0;
+        card_room[0] = card_room[1] = 512u; install(1); halves(1); CHECK(pending && modwerk_modset_result == SAVE_FAILED);
+        memset(card_room, 0, sizeof card_room);
+        if (soon) { play(); halves(100); CHECK(pending && said("STOP TO SAVE MODULES")); stop(); }
+        halves(4); CHECK(!pending && modwerk_modset_result == SAVED && !modwerk_test_said);
+        power_on(); CHECK(modwerk_modset_result == RESTORED && runs(id_of(1)));
+    }
+    /* Two files that must both be written: each may refuse once. */
+    open_error[0] = open_error[1] = -5; power_on(); open_error[0] = open_error[1] = 0; modwerk_test_said = 0;
+    CHECK(unread == 3u); install(1);
+    for (unsigned i = 0; i < 4u; ++i) { CHECK(pending); card_room[0] = card_room[1] = i & 1u ? 0 : 512u; halves(1); }
+    CHECK(!pending && modwerk_modset_result == SAVED && !modwerk_test_said);
+}
+/* No STOP saves a set the card refuses twice in a row, or one without a card, so no PLAY asks for one. Every set the card
+ * refuses so is said, whatever the log still takes. */
 static void card_refuses(void)
 {
     fresh_card(); install(0), save(); modwerk_test_said = 0;
-    card_room[0] = card_room[1] = 512u; install(1); halves(1); CHECK(pending && said("MODULES NOT SAVED"));
+    card_room[0] = card_room[1] = 512u; install(1); halves(2); CHECK(pending && said("MODULES NOT SAVED"));
     for (unsigned i = 0; i < 10u; ++i) play(), halves(4), stop(), halves(40);
     CHECK(pending && !modwerk_test_said);
-    install(4); halves(1); CHECK(pending && said("MODULES NOT SAVED")); /* the next set, refused the same way */
+    install(4); halves(2); CHECK(pending && said("MODULES NOT SAVED")); /* the next set, refused the same way */
     /* A try that a PLAY cuts short may land after a STOP; when the card refuses that one too, it is said again. */
     modwerk_test_ticks += 600u, play_at = steps + 1u; halves(1), play_at = 0;
     halves(1); CHECK(pending && said("STOP TO SAVE MODULES"));
@@ -443,7 +463,7 @@ static void card_refuses(void)
         CHECK(pending && store_records == k + 1u);
         stop(); halves(4); CHECK(!pending);
     }
-    card_room[0] = card_room[1] = 512u, modwerk_test_said = 0; install(4); halves(1); CHECK(pending && said("MODULES NOT SAVED"));
+    card_room[0] = card_room[1] = 512u, modwerk_test_said = 0; install(4); halves(2); CHECK(pending && said("MODULES NOT SAVED"));
     /* No card: nothing, until one is there while it plays. */
     fresh_card(); install(0), save(); install(1); modwerk_test_said = 0;
     modwerk_test_no_card = 1;
@@ -462,6 +482,7 @@ int main(void)
     read_errors();
     save_failures();
     save_waits();
+    one_refusal();
     card_refuses();
     if (failures) { fprintf(stderr, "%u saved-set card checks failed\n", failures); return 1; }
     printf("Saved set on a card: %u power cuts, each start ran the previous whole set or the new one and the next save won; "

@@ -48,9 +48,9 @@ refusal 5, the pending save; 0 after a failed write); the base after it takes th
 a track keeps running; stop the unit before syncing, and a second STOP also stops tracks a first one leaves running.
 
 From the base after 0.8.10 the unit says so itself: `STOP TO SAVE MODULES` once per PLAY or pause, `STOP ALL TRACKS TO SAVE`
-after three seconds in which only a track or a recorder holds the save, `MODULES NOT SAVED` for each set the card refuses.
-With such a card, or none, it asks for no STOP, which would save nothing. A save that a PLAY interrupts runs again half a
-second after the gate opens, not ten (`test_modset_card.c`; no unit run).
+after three seconds in which only a track or a recorder holds the save, `MODULES NOT SAVED` for each set the card refuses
+twice, half a second apart. With such a card, or none, it asks for no STOP, which would save nothing. A save that a PLAY
+interrupts runs again half a second after the gate opens, not ten (`test_modset_card.c`; no unit run).
 
 The device tool then watches for up to 20 s and prints `saved to the card` or `not on the card yet`. Read that, not
 `do saved`: its card set stays 7 from an earlier save of the same start while a newer save waits (`modset.c` sets

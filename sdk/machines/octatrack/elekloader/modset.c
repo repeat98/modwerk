@@ -277,10 +277,10 @@ static int off_add(uint32_t id, const uint8_t *p, uint32_t length)
 /* The files this start's restore could not read in full (a bit per slot): the next save overwrites each before it counts
  * as saved. */
 static unsigned unread;
-static uint32_t store_failed; /* why the last store() of the set as it is now failed (STORE_FAILED below), 0 none did */
+static unsigned store_refused; /* how many tries in a row the card refused the set as it is now */
 static void seal(uint32_t count, uint32_t bytes)
 {
-    store_failed = 0;
+    store_refused = 0;
     /* A module in the set runs: a host installed it, or it was switched on. It leaves the shelf. */
     for (uint32_t at = HEADER; off_bytes && at < bytes; at += 8u + ((be32(set + at + 4) + 3u) & ~3u)) off_drop(be32(set + at));
     set[0] = 'M', set[1] = 'W', set[2] = 'S', set[3] = 'T';
@@ -411,7 +411,7 @@ int modwerk_modset_keep(const uint8_t *const package[], const uint32_t bytes[], 
 /* The journal accepted that Keep: the set is the kept set, saved as an accepted install is. */
 void modwerk_modset_kept(void) { if (keep_bytes) seal(keep_count, keep_bytes), pending = 1, retry_at = 0, keep_bytes = 0; }
 /* MWVS flags, read by the USB interrupt: 1 while the set's last change is not confirmed on the card, 3 once a
- * write of it failed (retried every ten seconds). */
+ * write of it failed (tried again until one lands). */
 unsigned modwerk_modset_unsaved(void) { return pending ? 1u | (unsigned)(modwerk_modset_result == SAVE_FAILED) << 1 : 0u; }
 #endif
 
@@ -442,11 +442,9 @@ void modwerk_modset_adopt_test(unsigned on) { ADOPT[1] = be32(modwerk_base_diges
  * gave there and the sector, in the set record the save failure logs (SAVE_FAIL; scripts/diagnostics-pull.mjs reads it),
  * with the file's length before the write. */
 enum { STORE_OPEN = 1, STORE_GATE, STORE_WRITE, STORE_CLOSE, STORE_REOPEN, STORE_READ, STORE_DIFFERS, STORE_RECLOSE };
-static uint32_t store_had;
+static uint32_t store_failed, store_had;
 #define STORE_FAILED(step, code, sector) \
     (store_failed = (uint32_t)(step) | ((uint32_t)(code) & 0xffu) << 8 | ((uint32_t)(sector) & 0xffffu) << 16, 0)
-/* The card did not take the set: no STOP brings it there. A PLAY that cut the write short (STORE_GATE) is not that. */
-#define CARD_REFUSED() (store_failed && (store_failed & 0xffu) != STORE_GATE)
 #if defined MODWERK_HOST && !defined MODWERK_HOST_CARD
 /* The pretend card keeps a file's shelf beside its set: op 2 reads it (its bytes, 0 none), op 3 writes it. Op 0 gives a
  * negative number for a file it cannot read. */
@@ -992,8 +990,8 @@ void modwerk_modset_service(void)
         switch_asked = 0;
     }
     if (!restored && !served_at && TICKS > 180u) served_at = TICKS;
-    /* No STOP saves a set the card refuses, and without a card none saves or loads one. */
-    if (!CARD_READY() || (restored && (!pending || CARD_REFUSED()))) asked = 0, tracks_at = 0;
+    /* No STOP saves a set the card refused twice in a row, and without a card none saves or loads one. */
+    if (!CARD_READY() || (restored && (!pending || store_refused > 1u))) asked = 0, tracks_at = 0;
     else if (TICKS > 180u) {
         /* What plays (a MIDI start) or is paused holds the restore or a save back until a panel STOP: said once for each.
          * A power-off before that STOP loses the unsaved set. */
@@ -1039,12 +1037,14 @@ void modwerk_modset_service(void)
 #endif
     ready_due = 0;
     if (!pending || TICKS < retry_at) return;
-    int told = CARD_REFUSED(); /* and said so: once for a set, whatever the log below still takes */
-    slot ^= 1u, store_failed = 0;
-    if (!store(slot)) {
-        if (CARD_REFUSED() && !told) SAY("MODULES NOT SAVED"); /* after a PLAY the service above asks for the STOP */
-        /* Again after ten seconds, or half a second when only a PLAY cut it short. */
-        slot ^= 1u, retry_at = TICKS + ((store_failed & 0xffu) == STORE_GATE ? RESTORE_RETRY : 600u), modwerk_modset_result = SAVE_FAILED;
+    slot ^= 1u;
+    int ok = store(slot);
+    /* A PLAY that cut the write short is no refusal: the service above asks for the STOP. */
+    store_refused = ok || (store_failed & 0xffu) == STORE_GATE ? 0u : store_refused + 1u;
+    if (!ok) {
+        if (store_refused == 2u) SAY("MODULES NOT SAVED"); /* once for a set, whatever the log below still takes */
+        /* Again after half a second, as a file that did not read: a fault may pass. After ten once refused twice. */
+        slot ^= 1u, retry_at = TICKS + (store_refused < 2u ? RESTORE_RETRY : 600u), modwerk_modset_result = SAVE_FAILED;
         /* In the unit's log: a set record whose refusal is SAVE_FAIL, its module field store_failed (the step in bits 0-7,
          * stock's answer in 8-15, the sector in 16-31), the bytes it wrote and the file's length before in the pool
          * fields, and 1 + the file in the check. Only when the failure changed, and at most SAVE_FAIL_RECORDS a start: a
