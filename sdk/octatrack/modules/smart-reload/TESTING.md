@@ -41,10 +41,18 @@ scenes 3 and 5, the cursor on row 000 with scenes 1 and 1; scenes read from RAM 
 
 While the arranger played row 001 beside Arr Rows, Songbook and Kits (emulator with sound; the Kit saved with scenes 3 and
 5, scenes 5 and 5 chosen by hand): FUNC + CUE showed KIT RELOADED, the scenes became 1 and 1, the row's, and playing went on.
-The scenes in the sound, the same way (a kick on every fourth step of T1; scene 5 with VOL and XVOL at their lowest): the
-row's scenes peak -20.5 dB, scenes 5 and 5 silent, after FUNC + CUE -20.5 dB again at the same average level. The Kit's own
-scene 5 would have stayed silent, as the crossfader was at B. A first try had a DELAY with feedback at 127 on the kick, whose
-tail no scene silences.
+The scenes in the sound, the same way (a kick on every fourth step of T1; scene 5 with VOL and XVOL at their lowest; the
+crossfader at the scene B end, `fader 0` in the emulator):
+
+| Scenes A and B | Sound |
+| --- | --- |
+| 1 and 1, the row's, playing | peak -20.5 dB |
+| 5 and 5, chosen by hand | silent |
+| 1 and 1, after FUNC + CUE | peak -20.5 dB, the same average level |
+| 3 and 5, the Kit's saved pair, chosen by hand as a control | silent |
+
+So the kick after FUNC + CUE comes from the row's scenes, not the Kit's. An earlier try had a DELAY with feedback at 127 on
+the kick, whose tail no scene silences.
 
 Temp Save (with an earlier build of the same day): on the arranger's screen FUNC + YES made no copy and FUNC + NO was
 stock's DISARM ALL, so its undo was not run in arranger mode.
