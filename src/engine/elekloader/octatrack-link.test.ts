@@ -5,7 +5,7 @@ import { FAKE_BASE, fakeBaseOf, fakeSession, fakeUnit } from '../../dev/octatrac
 import { packSection } from '../elektron/codec/pack.ts'
 import { encodeBin } from '../elektron/octatrack-container.ts'
 import { removalPackage } from './module-set'
-import { BaseTooBigError, LinkBusyError, OctatrackLink, POWER_CYCLE_MS, STAGE_CHUNK_KEY, RECONNECT_WAIT_MS, StaleLoadError, inUseText, linkBusy, takenNumberText, octatrackRank, openFailure, pickOctatrack, tabLocks, type LinkDevice, type LinkUsb } from './octatrack-link'
+import { BaseTooBigError, LinkBusyError, OctatrackLink, POWER_CYCLE_MS, STAGE_CHUNK_KEY, RECONNECT_WAIT_MS, StaleLoadError, inUseText, linkBusy, takenNumberText, octatrackRank, openFailure, pickOctatrack, tabLocks, type LinkDevice, type LinkUsb, type SetChange } from './octatrack-link'
 import { UploadUnconfirmedError } from './upload-session'
 import { UsbVendorTransport, VendorTransportError, parseBaseSlots } from './upload-usb'
 
@@ -1368,6 +1368,41 @@ describe('loading a module set', () => {
     await link.installModules('Live', [{ ...group, keeps: ['VECTOR', 'FM Synth'] }]) // no member leaves: no Part can be the cause
     expect(link.getState().notice?.text).toMatch(/^The Octatrack shows a page of VECTOR or FM Synth, which this sync updates/)
     expect(link.getState().notice?.text).not.toContain('Parts')
+  })
+  /** What the site says once the base refuses a set of three: at once, or as a set it never finished starting (`stuck`). */
+  async function refused(stuck: boolean, reason: { refusal: number; refusedPlace?: number; inUseSlot?: number }, last: SetChange = { ...set[2], module: 'E-Verb' }) {
+    const unit = fakeUnit(), base = fakeSession(unit)
+    let timedOut = false
+    unit.moduleSets = true; unit.modules = ['0000000a', '0000000b']
+    const link = new OctatrackLink(unit.usb, async (...args) => {
+      const session = await base(...args)
+      return !stuck || timedOut ? session : Object.create(session, { connectionTrusted: { get: () => !timedOut }, activate: { value: async () => {
+        timedOut = true; Object.assign(unit, reason)
+        throw new UploadUnconfirmedError('timeout', { ...session.status, phase: 'publishing', result: 'progress' }, new DOMException('timeout', 'TimeoutError'))
+      } } })
+    }, 50)
+    await link.connect()
+    if (!stuck) Object.assign(unit, reason)
+    await link.installModules('Live', [{ ...set[0], module: 'Tape Echo', replaces: true, removes: true }, { ...set[1], module: 'Lo-Fi II', replaces: true }, last])
+    return link.getState().notice?.text
+  }
+  it.each([['refused at once', false], ['never finished starting', true]] as const)('names the change and the real reason of a set %s, where the base says which it was', async (_, stuck) => {
+    expect(await refused(stuck, { refusal: 11, refusedPlace: 1 })).toMatch(/^Tape Echo couldn’t be removed\. A module this sync changes or removes still has its window open/)
+    expect(await refused(stuck, { refusal: 3, refusedPlace: 2 })).toMatch(/^Lo-Fi II couldn’t be updated\. A module in this sync changes the same part/)
+    expect(await refused(stuck, { refusal: 2, refusedPlace: 3 })).toMatch(/^E-Verb couldn’t be added\. There isn’t enough module memory/)
+    expect(await refused(stuck, { refusal: 1, refusedPlace: 3 })).toBe('E-Verb couldn’t be added. The Octatrack can’t run this module file.')
+    expect(await refused(stuck, { refusal: 5, refusedPlace: 2 })).toMatch(stuck ? /^Lo-Fi II couldn’t be updated\. The Octatrack ran out of time starting this set\./ : /^Lo-Fi II couldn’t be updated\. The Octatrack is busy\./)
+    expect(await refused(stuck, { refusal: 7, inUseSlot: 10 })).toMatch(/^Track 2 runs one of Tape Echo and Lo-Fi II as its FX2 effect/) // these bits name the slot there
+    // Full because of its fixed number only when it is the one refused.
+    const bbd = new Uint8Array(76); bbd.set([0x4d, 0x57, 0x52, 0x4d, 0, 8, 0, 3]); bbd.set([0x16, 0x33, 0x2a, 0x40], 28); bbd[38] = 14
+    expect(await refused(stuck, { refusal: 4, refusedPlace: 3 }, { module: 'BBD Delay', data: bbd })).toMatch(/^The Octatrack couldn’t add BBD Delay, so nothing changed\./)
+    expect(await refused(stuck, { refusal: 4, refusedPlace: 2 }, { module: 'BBD Delay', data: bbd })).toMatch(/^Lo-Fi II couldn’t be updated\. The Octatrack has no room/)
+  })
+  it('reads a base up to 0.8.10, which names no change, as before', async () => {
+    expect(await refused(false, { refusal: 2 })).toMatch(/^There isn’t enough module memory/)
+    expect(await refused(true, { refusal: 5 })).toBe('The Octatrack ran out of time starting this set. Press STOP and try a smaller set. If that works, add the other modules one at a time.')
+    // 10 without a change is the key bus being down, not this set's refusal.
+    for (const refusal of [0, 3, 10]) expect(await refused(true, { refusal }), String(refusal)).toBe('The Octatrack missed a reply, so nothing changed. Try again.')
   })
   it('names the effect that holds a fixed number when the base has no room for the one that needs it', async () => {
     // BBD Delay as published: ABI 8, flag 2 (a fixed number), 14 at byte 38.

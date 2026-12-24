@@ -63,6 +63,8 @@ export interface FakeUnit {
   refusal?: number
   /** With refusal 7, the effect slot that runs the module, as base 0.8.2 reports it (1-8 FX1 of T1-T8, 9-16 FX2). */
   inUseSlot?: number
+  /** With any other refusal, the change of the set it is about, as bases after 0.8.10 report it (from 1). */
+  refusedPlace?: number
   /** What its record says keeps a change from beginning (runtime.h MACHINE_BUSY_*, the track above), as base 0.8.2
    * reports it beside an `unsafe` (set `playing` too). */
   busy?: number
@@ -211,7 +213,7 @@ export function fakeUnit(kind: 'base' | 'stock' | 'none' = 'base'): FakeUnit {
         }
         if (setup.request !== 21 || refusal === undefined) return { status: 'stall' }
         const record = new DataView(new ArrayBuffer(SELFTEST_BYTES)) // the base's record, idle, with its last refusal
-        record.setUint32(92, (refusal | (unit.inUseSlot ?? 0) << 16 | (unit.busy ?? 0) << 24) >>> 0)
+        record.setUint32(92, (refusal | (unit.inUseSlot ?? unit.refusedPlace ?? 0) << 16 | (unit.busy ?? 0) << 24) >>> 0)
         if (unit.saveFailed) record.setUint32(60, 8) // saved: the last write failed
         if (unit.restoredMeanwhile) { record.setUint32(60, unit.restoredMeanwhile); record.setUint32(68, 40) } // saved, live
         return { status: 'ok', data: record }

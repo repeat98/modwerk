@@ -1208,12 +1208,15 @@ export class OctatrackLink {
     const refusedAs = error instanceof UploadDeviceError ? error.status.result : undefined
     const record = refusedAs && ['rejected', 'backend', 'unsafe'].includes(refusedAs) ?
       await this.transport?.selftest(false).catch(() => undefined) : undefined
-    const why = refusedAs === 'unsafe' ? undefined : record?.refusal ?? publishing?.refusal, busy = refusedAs === 'unsafe' ? record?.busy : undefined
+    const told = refusedAs === 'unsafe' ? undefined : record ?? publishing, why = told?.refusal, busy = refusedAs === 'unsafe' ? record?.busy : undefined
+    // The change a base after 0.8.10 refused; an older one never says which it was.
+    const refused = told?.refusedPlace ? this.changes[told.refusedPlace - 1] : undefined
+    const named = (text: string) => (refused ? `${refused.module} couldn’t be ${refused.removes ? 'removed' : refused.replaces ? 'updated' : 'added'}. ` : '') + text
     // Only a card save the base reports pending (MWVS) is one STOP lets finish.
     const flags = why === 5 ? await this.transport?.cardWrite().catch(() => undefined) : undefined
     const cardWrite = !flags ? 'unknown' : flags.failed ? 'failed' : flags.saving ? 'pending' : 'idle'
     if (connection !== this.connection) return
-    const taken = why === RUNTIME_FULL ? takenNumberText(this.changes, await this.transport?.inventory().catch(() => undefined),
+    const taken = why === RUNTIME_FULL ? takenNumberText(refused ? [refused] : this.changes, await this.transport?.inventory().catch(() => undefined),
       await this.transport?.missing().catch(() => undefined)) : undefined
     if (connection !== this.connection) return
     const label = error instanceof UploadDeviceError ? 'device' : error instanceof UploadUnconfirmedError ? 'transport' : error instanceof StaleLoadError ? 'stale' : error instanceof DOMException && error.name === 'AbortError' ? 'cancelled' : 'unknown'
@@ -1234,28 +1237,30 @@ export class OctatrackLink {
     this.session = undefined
     await this.release()
     const card = label === 'transport' && step === 'stage' ? ++this.stageDrops > 1 : (this.stageDrops = 0, false)
-    // A reply saying "still publishing" right up to the deadline isn't a lost reply. Refusal 5 here can mean a
-    // set the loader cannot switch in (#2990). A timeout of the USB command itself carries error.upload instead.
-    const busySet = step === 'activate' && why === 5 && error instanceof UploadUnconfirmedError &&
+    // A reply saying "still publishing" right up to the deadline isn't a lost reply: the loader cannot switch a change of
+    // the set in. Up to 0.8.10 that is always refusal 5 (#2990); a later base gives its real reason and the change (with 7
+    // the slot instead). A timeout of the USB command itself carries error.upload instead.
+    const stuck = step === 'activate' && (why === 5 || why === RUNTIME_IN_USE || !!refused) && error instanceof UploadUnconfirmedError &&
       !error.upload && error.lastConfirmed?.result === 'progress' && error.lastConfirmed.phase === 'publishing' &&
       cause instanceof DOMException && cause.name === 'TimeoutError'
     // Before CHUNK, changing the size of the set or its pieces cannot help. Only advise a replug after recovery.
     const early = failed?.command === 'enter' || failed?.command === 'begin'
     const saveUnconfirmed = error instanceof UploadUnconfirmedError &&
       (error.upload?.command === 'accept' || (error.upload?.command === 'leave' && error.lastConfirmed?.command === 'accept'))
+    const refusedText = why === RUNTIME_IN_USE ? inUseText(told?.inUseSlot ?? 0, this.replaced) :
+      taken ?? named(REJECTED[why ?? 0] ?? (stuck ? REFUSED.rejected! : explainLinkError(error)))
     const recoveredText = saveUnconfirmed
       ? 'USB stopped during the save. Check the installed modules and card status before syncing again.'
-      : busySet
-      ? 'The Octatrack ran out of time starting this set. Press STOP and try a smaller set. If that works, add the other modules one at a time.'
+      : stuck ? why !== 5 ? refusedText
+        : named('The Octatrack ran out of time starting this set. Press STOP and try a smaller set. If that works, add the other modules one at a time.')
       : early ? 'USB stopped before any module data was sent. Nothing changed. Reconnect the USB cable directly to your computer and try again.'
       : card && failed?.command === 'chunk' ? 'USB stopped again while sending the modules. Nothing changed. Try a different cable or USB port.'
       : RECOVERED
-    const reason = recovered && clean ? recoveredText : busySet ? 'The Octatrack couldn’t confirm which set is running.' :
+    const reason = recovered && clean ? recoveredText : stuck ? 'The Octatrack couldn’t confirm which set is running.' :
       refusedAs === 'unsafe' ? unsafeText(busy) : why === 0 && record?.saved === 0 ? NOT_RESTORED :
       why === 0 && record && [1, ...PARTLY_RESTORED].includes(record.saved) && record.live > 0 && this.state.active === this.state.identity?.base ? RESTORED_MEANWHILE :
       why === 0 && record?.saved === 8 ? refusesWhileSaving(this.state.identity?.base) ? NOT_SAVED : NOT_TAKEN :
-      why === 5 ? busyAdvice[flags?.saving && !refusesWhileSaving(this.state.identity?.base) ? 'unsaved' : cardWrite] :
-      why === RUNTIME_IN_USE ? inUseText(record?.inUseSlot ?? 0, this.replaced) : taken ?? REJECTED[why ?? 0] ?? explainLinkError(error)
+      why === 5 ? named(busyAdvice[flags?.saving && !refusesWhileSaving(this.state.identity?.base) ? 'unsaved' : cardWrite]) : refusedText
     const text = reason + (clean ? '' : ' ' + UNPLUG) + (card ? CARD_INSTEAD : '')
     if (this.device && connection === this.connection) {
       const notice = { tone: 'error', text, ...(card ? { card } : {}) } as const
