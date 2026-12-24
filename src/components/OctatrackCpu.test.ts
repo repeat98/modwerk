@@ -33,6 +33,10 @@ describe('what a set’s synths leave room for', () => {
     expect(notice(['output-matrix'])).toBe('On a busy pattern, the Octatrack may block a machine or effect, or silence one that’s playing.')
   })
 
+  it('says after the sync what to do about CPU FULL', () => {
+    expect(notice(['amiga'], { synced: true })).toMatch(/CPU FULL on a pattern you haven’t played yet\? Let it play for five seconds and pick again\. Otherwise resample the sound and play the sample\.$/)
+  })
+
   it('names no synth that fits beside USB Audio, whose stream stretches the load', () => {
     expect(notice(['synth', 'amiga', USB_AUDIO_MODULE])).toMatch(/^Plan on one of these synths per Part\. While USB Audio is streaming, /)
     expect(notice(['synth', 'amiga', USB_AUDIO_MODULE])).not.toContain('fits')

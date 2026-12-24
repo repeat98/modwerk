@@ -52,7 +52,7 @@ export function SetCpuNotice({ ids, off, onEdit, synced }: Props) {
         <span className="set-cpu-live"><b>Before you play live</b>, switch {ids.length === 1 ? 'it' : 'them'} off on the Octatrack in <code className="menu-path">PROJECT › MODWERK › MODULES</code>, or sync a set without {ids.length === 1 ? 'it' : 'them'}.</span>
       </p>}
       {usb && (synced || onEdit) && <p className="set-cpu-help"><b>CPU FULL with USB Audio?</b> Close the audio stream in your DAW, then try again. Stopping playback can leave the stream open.</p>}
-      {synced && !usb && <p className="set-cpu-help"><b>CPU FULL?</b> Try one demanding module at a time. For a synth, resample the sound and play the sample instead.</p>}
+      {synced && !usb && <p className="set-cpu-help"><b>CPU FULL on a pattern you haven’t played yet?</b> Let it play for five seconds and pick again. Otherwise resample the sound and play the sample.</p>}
     </div>
   </div>
 }
