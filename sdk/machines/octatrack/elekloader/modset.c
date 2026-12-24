@@ -302,10 +302,11 @@ int modwerk_modset_check_set(const uint8_t *data,uint32_t length)
     static const uint8_t *packages[RUNTIME_SET_CHANGES];static uint32_t lengths[RUNTIME_SET_CHANGES];
     if(!data) data=candidate,length=candidate_bytes;
     int n=runtime_set_parse(data,length,packages,lengths);
-    /* The reason the site reads after a refusal here, not the loader's last one: BUSY (it retries) while the last
-     * change is on its way to the card, else none. */
-    modwerk_runtime_refused(pending && modwerk_modset_result != SAVE_FAILED ? RUNTIME_BUSY : RUNTIME_OK);
-    if(!n || !restored || pending) return 0;
+    /* The reason the site reads after a refusal here, not the loader's last one: none but the two below. A last change
+     * that is not on the card yet refuses nothing: this one goes with it in the next save, and a smaller set must be
+     * able to replace one the card does not take (#2255). */
+    modwerk_runtime_refused(RUNTIME_OK);
+    if(!n || !restored) return 0;
     static uint32_t ids[RUNTIME_JOURNAL_ROWS],old_ids[RUNTIME_JOURNAL_ROWS];
     static uint8_t sha[RUNTIME_JOURNAL_ROWS*MU_DIGEST_BYTES],old_sha[RUNTIME_JOURNAL_ROWS*MU_DIGEST_BYTES];
     uint8_t digest[32];unsigned count=0,old_count=0;uint32_t end=HEADER,total=used();
