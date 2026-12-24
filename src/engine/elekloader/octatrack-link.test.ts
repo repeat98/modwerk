@@ -324,6 +324,7 @@ describe('sending a module', () => {
       expect(text).toContain('smaller set')
       expect(text).not.toContain('missed a reply')
     } else if (kind === 'no recovery') {
+      expect(text).toContain('couldn’t confirm which set is running')
       expect(text).toContain('Unplug the USB cable')
       expect(text).not.toContain('smaller set')
     } else expect(text).toContain('missed a reply')
