@@ -269,6 +269,16 @@ BASE_OWNS = {'usb-audio-out-tracks-main-cue': 'the base owns the USB configurati
 # base reads SRAM there: the same `mvzb`, the same flags, one CS1 read fewer per call. (Address, length, the stock
 # instruction's SHA-256, its replacement.) The ISR's other read of the byte (0x4000d212) is a rare branch and stays.
 PART_READ = (0x400068f0, 6, 'd0ec7e0980705bdda9e9859f3b6caa119d97dab71385585f3a78e9e893f81d5d', '71b980000003')
+# Modwerk's: the frame interrupt's page numbers. Stock builds each frame's voice records in one of two pages (0x800000e0)
+# while the bus sends the other (0x800000e4), and takes the page to build from the DSP's bank word. The DSP alternates that
+# word once a frame, so after a frame it skipped (a late entry) the same word comes again: stock then builds in the page
+# it is sending, and a core that gets half a record reads samples as loop counts and stops for good. The base alternates
+# the page itself and still reads the word, which releases the DSP. Nothing compares the two: the DSP picks its own bank,
+# and every other use of the page numbers only picks a ColdFire page. Stock's halt on a word above 1 can no longer fire.
+# In place, eight whole instructions: lea 0x800000e0,a0; move.l (a0),d0; move.l d0,4(a0); move.w 0x2000001c,d1;
+# moveq #1,d1; addq.l #1,d0; and.l d1,d0; move.l d0,(a0). The only branch into the span lands on its first byte.
+PAGE_TOGGLE = (0x4000aaee, 26, 'af88f204a53a31246d40a251108354813dbcf0be9d68fa5d6e7fdb8765b58bac',
+               '41f9800000e020102140000432392000001c72015280c0812080')
 # resident-runtime/cue_cfg.s: (address, guard bytes, guard SHA-256 = Output Matrix's manifest guard, the base's site).
 CUE_CFG_WIDENING = ((0x4008732a, 14, '968adf63466a054aefd6609f18536e3719bbcc144b6dc0a43de49794c3bb3718',
                      dict(op='jmp', target='modwerk_cue_cfg_clamp', length=6)),
@@ -2854,6 +2864,11 @@ modwerk_retained_end:
     addr, n, guard, new = PART_READ
     if sha(stock_at(addr, n)) != guard:
         raise ValueError('Stock bytes at %#x are not the current-Part read PART_READ names.' % addr)
+    recipe['sites'].append(dict(addr=hex(addr), stock=stock_at(addr, n).hex(), op='bytes', new=new))
+    # ... and alternates the page it builds itself (PAGE_TOGGLE): every base.
+    addr, n, guard, new = PAGE_TOGGLE
+    if sha(stock_at(addr, n)) != guard:
+        raise ValueError('Stock bytes at %#x are not the frame page numbers PAGE_TOGGLE names.' % addr)
     recipe['sites'].append(dict(addr=hex(addr), stock=stock_at(addr, n).hex(), op='bytes', new=new))
     # Stock OS fixes (stock-fixes/): every base, whatever its flags, so every layout and twin patches the same sites.
     for name in STOCK_FIXES.SOURCES:

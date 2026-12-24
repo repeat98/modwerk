@@ -1,0 +1,1 @@
+- Fix: on the Octatrack, one audio frame that came too late, at START, a pattern change or in a heavy Part, could stop the sound for good until a power cycle. A late frame can still click, but the note data of T1 to T8 now stays whole after it. Ships with the next base. Not yet tried on an Octatrack.
