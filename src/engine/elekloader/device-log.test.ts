@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEVICE_LOG_BYTES, DEVICE_LOG_PAGE, DEVICE_LOG_PAGES, DEVICE_LOG_SHEDS_PAGE, describeBrake, describeDetail, describeUsbGone, freezeSamples, freezeStack, parseDeviceLog, parseShedsPage, restartSeen, usbGone } from './device-log'
+import { DEVICE_LOG_BYTES, DEVICE_LOG_PAGE, DEVICE_LOG_PAGES, DEVICE_LOG_SHEDS_PAGE, describeBrake, describeDetail, describeUsbGone, freezeSamples, freezeStack, parseDeviceLog, parseShedsPage, restartSeen, stallEntryTimes, usbGone } from './device-log'
 import { DSP_REPORT_NAMES, describeStallFrames, describeStallPacket, describeStallPackets, stallLateness } from '../../community/octatrack-diagnostics-contract'
 import { validateDiagnostic } from '../../../server/octatrack-diagnostics'
 
@@ -172,15 +172,28 @@ describe('the unit’s diagnostics log, version 2', () => {
     const hit = trace([363, 100], [513, 520], [213, 100], [363, 100])
     expect(stallLateness(hit)).toEqual([0, 0, 0, 150, 0, 0])
     expect(describeStallFrames(hit)).toMatch(/the last began 0 0 0 150 0 0 us late: one 150 us late, 2 before the last, after a frame interrupt of 520 us: fits the late entry \(110 to 190 us\)$/)
-    // Later than the window the DSP skips a frame and runs on; earlier it catches up. Neither is the late entry.
+    // A trace outside the window cannot rule out a late entry before the guard waited.
     expect(stallLateness(trace([563, 570], [363, 100]))).toEqual([0, 0, 200, 200])
-    expect(describeStallFrames(trace([563, 570], [363, 100]))).toMatch(/none 110 to 190 us late, so not the late entry$/)
+    expect(describeStallFrames(trace([563, 570], [363, 100]))).toMatch(/none 110 to 190 us late in the post-wait trace$/)
     expect(describeStallFrames(trace([463, 470], [263, 100]))).toMatch(/the last began 0 0 100 0 us late: none/)
     // A skipped frame leaves the count a frame behind, which is on time again; so is the first frame after a long silence.
     expect(stallLateness(trace([710, 700], [363, 100]))).toEqual([0, 0, 0, 0])
     expect(stallLateness(trace([513, 520], [5000, 100], [363, 100]))).toEqual([0, 0, 150, 0, 0])
-    // An entry in the window long before the stop is not what stopped it.
-    expect(describeStallFrames(trace([513, 520], [213, 100], ...Array.from({ length: 8 }, (): [number, number] => [363, 100])))).toMatch(/so not the late entry$/)
+    // Only the last six frames contribute to the window summary.
+    expect(describeStallFrames(trace([513, 520], [213, 100], ...Array.from({ length: 8 }, (): [number, number] => [363, 100])))).toMatch(/none 110 to 190 us late in the post-wait trace$/)
+  })
+  it('keeps the early measurement separate when a whole-frame hold looks on time (MKII stall 68)', () => {
+    const data = new Uint8Array(32).subarray(4, 28), view = new DataView(data.buffer, data.byteOffset, data.byteLength)
+    view.setUint32(0, 0x4d574c52)
+    view.setUint32(4, 68)
+    view.setUint16(8 + 2 * 4, 13449)
+    expect(stallEntryTimes(data, 68)).toEqual([0, 0, 0, 0, 13449 / 132, 0, 0, 0])
+    expect(stallEntryTimes(data, 69)).toBeUndefined()
+    expect(stallEntryTimes(data.subarray(0, 23), 68)).toBeUndefined()
+    view.setUint32(0, 0)
+    expect(stallEntryTimes(data, 68)).toBeUndefined()
+    const trace = [363, 232, 362, 230, 362, 231, 365, 232, 727, 463, 361, 240, 362, 251, 363, 239]
+    expect(describeStallFrames(trace)).toMatch(/longest 727 us, 3 frames before the last.*none 110 to 190 us late in the post-wait trace$/)
   })
   it('reads the frame guard’s live skip count after the trace, where the base pages it', () => {
     const paged = (magic: number, lateOver = 0) => {
@@ -214,7 +227,7 @@ describe('the unit’s diagnostics log, version 2', () => {
     }
     expect(traced(2).frames).toEqual([363, 100, 1000, 800])
     expect(traced(2).host).toEqual([0x0002, 0x0018])
-    expect(describeStallFrames(traced(2).frames)).toBe('2 frames before it: last gaps 363 1000 us (363 is on time); longest 1000 us, 0 frames before the last, after a frame interrupt of 800 us (the longest ran 800 us); the last began 0 274 us late: none 110 to 190 us late, so not the late entry')
+    expect(describeStallFrames(traced(2).frames)).toBe('2 frames before it: last gaps 363 1000 us (363 is on time); longest 1000 us, 0 frames before the last, after a frame interrupt of 800 us (the longest ran 800 us); the last began 0 274 us late: none 110 to 190 us late in the post-wait trace')
     expect(traced(1).frames).toBeUndefined()
     expect(describeStallFrames(undefined)).toBe('')
     expect(() => validateDiagnostic({ id: crypto.randomUUID(), event: 'device_log', phase: 'ready', log: { loads: [], incidents: [], stall: traced(2) } })).not.toThrow()
