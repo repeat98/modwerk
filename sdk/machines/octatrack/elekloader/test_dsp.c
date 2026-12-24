@@ -397,7 +397,7 @@ int main(void)
     }
     /* A Part that names more effects than a core holds: its FX2 slots run two, its FX1 slots stay dry for want of room. A set
      * that updates both takes only the slots that ran, and gives each its own effect back, once. If the manager then
-     * refuses the whole Part they stay dry, and neither the self-test nor the next sync waits for them. */
+     * leaves them out they stay dry, and neither the self-test nor the next sync waits for them. */
     {
         struct runtime_dsp second = fx, second_new;
         uint8_t live[16], part[16];
@@ -417,7 +417,7 @@ int main(void)
         for (unsigned i = 0; i < 16u; ++i) CHECK(!modwerk_test_live_fx[i]);
         for (unsigned i = 0; i < 4u; ++i) return_tick();
         CHECK(!memcmp(modwerk_test_live_fx, part, 16) && !owed);
-        for (unsigned i = 0; i < 16u; ++i) modwerk_test_live_fx[i] = 0; /* the manager parks them: the Part does not fit */
+        for (unsigned i = 0; i < 16u; ++i) modwerk_test_live_fx[i] = 0; /* the manager leaves them out */
         for (unsigned i = 0; i < 8u; ++i) return_tick();
         CHECK(!returning && !owed);
         for (unsigned i = 0; i < 16u; ++i) CHECK(!modwerk_test_live_fx[i]);
