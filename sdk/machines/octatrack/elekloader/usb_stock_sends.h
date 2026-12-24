@@ -30,7 +30,7 @@ static inline void usb_stock_sends_retire(volatile uint32_t *pool, volatile uint
 
 /* last: the slot stock used last (its index at 0x400b986e). True with fewer than four slots free. Between two interrupts stock
  * takes at most four (the status after a CLEAR_FEATURE, a command's data and status, the disk task's next block), so with this
- * checked first it never finds the next one waiting. */
+ * checked first it never finds the next one waiting. ep0.c checks it only while the unit refuses card commands. */
 static inline int usb_stock_sends_full(const volatile uint32_t *pool, uint32_t last)
 {
     uint32_t s = last + 4u > USB_STOCK_SEND_LAST ? last + 4u - 12u : last + 4u;
