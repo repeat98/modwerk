@@ -1277,12 +1277,12 @@
     {
       "id": "flanger",
       "slots": "both",
-      "cycles": 190,
+      "cycles": 114,
       "cyclesKind": "executed",
       "state": 132,
       "buffer": 2048,
-      "version": "0.1.0-experimental",
-      "path": "octatrack-modules/flanger/0.1.0-experimental.mwrm",
+      "version": "0.1.1-experimental",
+      "path": "octatrack-modules/flanger/0.1.1-experimental.mwrm",
       "abi": 6,
       "features": 0,
       "sites": 0,
@@ -1290,8 +1290,8 @@
       "fills": 0,
       "name": "TZ Flanger",
       "module": "ce1abb85",
-      "bytes": 2372,
-      "sha256": "0ee84035b568a6171e9c2a1bfe10d3c28a403a153d4e0dae55b57db5de0ec32f"
+      "bytes": 2532,
+      "sha256": "6c06ab5bd3d562c6350ac12055960758ad6557f780404b5e9eb49d24911ea6a9"
     },
     {
       "id": "phaser",

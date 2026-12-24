@@ -2,6 +2,35 @@
 
 Record what you ran, on which build and which unit, and what you saw. "Not tested" is a valid answer; never write a result you did not observe, and keep emulator runs apart from hardware ones.
 
+## 0.1.1: fewer DSP cycles, the same sound (24 December 2026)
+
+**No unit has run 0.1.1.** These results come from the emulator and the chip's cycle model on a Mac. Everything after this section is
+0.1.0's, the runs on the unit included.
+
+`engine.asm` now takes a block (at most 16 frames) one stage at a time, the control first and then one channel after the other, instead of
+one sample at a time. The delay lines are walked with modulo pointers instead of masked addresses: every buffer the base hands out starts on
+a multiple of 1,024, an FX1 slot's $1c00 included (0.1.0's notes below call that one unaligned; it is not).
+
+| A sample | 0.1.0 | 0.1.1 |
+| --- | ---: | ---: |
+| Executed instructions, defaults | 177.1 | 97.1 |
+| Executed instructions, dearest | 177.9 | 97.9 |
+| Worst case with a trig split, and what the package books | 183.8, 190 | 113.8, 114 |
+| Cycles in the chip model, defaults and dearest | 292 and 294 | 110 and 112 |
+| Program words on each core | 366 | 403 |
+
+Compared bit for bit with 0.1.0:
+
+- 200 random renders in `dsp_host`, audio and state after every block: random knobs and knob moves, blocks of 16, 15, 8, 5 and 1 frames,
+  trig splits, both cores, FX1 and FX2 state blocks, garbage before `init`, LFO fraction bits, 20 to 320 BPM and five kinds of input. None
+  differs, and nothing above X:(r7+$83) is written.
+- `sdk/cycle-scan/verify_ident.py` on the composed image: 40 of 40 settings identical on both DSP cores' payloads.
+- The comparison notices small faults. Planted on purpose, one step of the tap's start and one unit in the DC blocker's constant each showed in every render.
+- `verify.py` passes all 31 gates against the unchanged [reference.py](reference.py), and `perf.py`'s stress run ends with no clobber and no
+  hang (455.0 and 423.2 instructions a sample a core, four instances each).
+
+`engine.asm` is `bde487525a425a8f…` (SHA-256). Not done: a run on a unit, its DSP load there, and listening.
+
 ## On the unit
 
 Steps 6 to 10 of the test procedure ran on the owner's unit (development twin 17abd3e0 of base 0.8.5 (RAM boot, nothing flashed), MKII, OS 1.40C), step 11 by hand in timed trials; the owner's own stage (listening, the Keep, a power cycle) has not run yet.

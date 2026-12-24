@@ -9815,7 +9815,7 @@
       "id": "flanger",
       "key": "TZ FLANGER",
       "name": "TZ Flanger",
-      "version": "0.1.0-experimental",
+      "version": "0.1.1-experimental",
       "category": "effects",
       "access": {
         "location": "FX1 or FX2 SETUP page of any track (the effect list).",
@@ -9933,27 +9933,27 @@
           "The whole effect runs 2.9 ms behind the dry track, MIX 0 included: the reference tap is what makes the through-zero sweep.",
           "With SYNC on a note value the sweep keeps the tempo but not the bar: its phase starts when the effect is chosen, not on PLAY.",
           "A loud track at high FB saturates the delay line, a hard clip.",
-          "Costs at most 183.8 executed DSP instructions a sample in dsp_host, 0.58x stock SPRING REV's worst; not yet measured on a unit."
+          "Costs at most 113.8 executed DSP instructions a sample in dsp_host, 0.36x stock SPRING REV's worst; 0.1.1 has not run on a unit."
         ]
       },
       "resources": {
-        "recorded": "2026-12-08",
+        "recorded": "2026-12-24",
         "storage": {
           "label": "DSP program / state",
-          "display": "366 words / 132-word state",
+          "display": "403 words / 132-word state",
           "value": null,
           "unit": "see display",
           "method": "static",
-          "conditions": "The USB package 0ee84035: 366 program words on each DSP core it runs on; 132 words of state per instance; 2048 delay-buffer words; 824 bytes of ColdFire code and data, no bss.",
+          "conditions": "The USB package: 403 program words on each DSP core it runs on; 132 words of state per instance, 99 of them scratch for the block; 2048 delay-buffer words; 824 bytes of ColdFire code and data, no bss.",
           "source": "TESTING.md"
         },
         "processing": {
           "label": "DSP instruction peak",
-          "display": "184 instructions/sample per instance",
+          "display": "114 instructions/sample per instance",
           "value": null,
           "unit": "see display",
           "method": "emulator",
-          "conditions": "perf:audit record: worst 183.8 executed instructions a sample (static floor 187), against FLANGER 131.06 and 330.94 for the dearest stock effect. Executed instructions, not chip cycles. On the unit the DSP load of T1-T4 rose 6.9 points with it on T1 FX2.",
+          "conditions": "perf:audit record: worst 113.8 executed instructions a sample (static floor 82), against FLANGER 131.06 and 330.94 for the dearest stock effect. Executed instructions, not chip cycles. Not read on a unit; 0.1.0, 183.8 at its worst, raised the DSP load of T1-T4 by 6.9 points on T1 FX2.",
           "source": "evidence/performance.json"
         },
         "impact": {
@@ -9965,15 +9965,15 @@
             "source": "evidence/cpu-price.json"
           },
           "dsp": {
-            "level": "moderate",
+            "level": "low",
             "basis": "measured-comparison",
-            "rationale": "183.8 executed instructions a sample worst case, 1.40 of FLANGER (131.06) and 0.56 of the dearest stock effect (330.94). Chip timing is unmeasured.",
+            "rationale": "113.8 executed instructions a sample worst case, 0.87 of FLANGER (131.06) and 0.34 of the dearest stock effect (330.94). Chip timing is unmeasured.",
             "source": "evidence/performance.json"
           },
           "memory": {
             "level": "low",
             "basis": "source-estimate",
-            "rationale": "54242 bytes at 8 instances, 2048 delay-buffer words each in Y memory (tests.qualification.memory).",
+            "rationale": "403 program words a core, 132 words of state and 2048 delay-buffer words an instance: 54353 bytes at 8 instances.",
             "source": "TESTING.md"
           }
         },
@@ -9989,8 +9989,8 @@
       },
       "tests": {
         "report": "TESTING.md",
-        "summary": "Test procedure on the owner's MKII (development twin 17abd3e0 of base 0.8.5, RAM-booted, OS 1.40C), 8 December 2026: steps 6 to 10 passed, step 11 by hand with LCD captures; perf:audit worst 183.8 instructions a sample. The owner's listening, Keep and power cycle (step 12) are still to come.",
-        "hardwareStatus": "reported",
+        "summary": "0.1.1 has run in the emulator only. Its audio and state equal 0.1.0's bit for bit in 200 random renders and 40 settings of the composed image; perf:audit reads 113.8 instructions a sample at worst. The hardware record below is 0.1.0's, on the owner's MKII.",
+        "hardwareStatus": "historical",
         "evidenceRevision": "ffa27b89e569579e793b7ea38057172f8c9ce1dc",
         "gates": [
           "Worst-case cycles under parameter modulation and maximum load",
