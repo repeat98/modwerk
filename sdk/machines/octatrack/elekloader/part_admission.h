@@ -35,17 +35,18 @@ static int part_voice(const Machine *who, struct mw_candidate_voice *v)
 /* A caller with queued changes stages them in candidate before asking. Check
  * the complete result, including the other seven tracks. No claim or release.
  * A Part that already lacks a module or is over a budget may stay so: refuse
- * only what the candidate makes worse. */
+ * only what the candidate makes worse. The budgets go in track order, so a
+ * lower total can still push a later track that plays out: `silent` is today's. */
 const char *mw_admit_part(const Part *was, const Part *candidate)
 {
     const Machine *m[ROWS - 5u], *owners[8], *previous[8];
     unsigned n = machines(m);
-    uint8_t over;
+    uint8_t over, silent;
     struct mw_candidate_voice voices[8] = {{0}}, held[8] = {{0}};
     uint32_t add = 0, gone = 0;
     unsigned need = 0, had = 0;
+    cpu_bill(m, n, was, 8, &silent, previous);
     for (unsigned t = 0; t < 8; ++t) {
-        owner(m, n, was, t, &previous[t]);
         had += previous[t] ? cpu_price(previous[t]) : 0u;
         part_voice(previous[t], &held[t]);
     }
@@ -68,7 +69,7 @@ const char *mw_admit_part(const Part *was, const Part *candidate)
         }
         if (!part_voice(who, &voices[t])) return "NO DSP PRICE";
     }
-    if (over && need > had) return "CPU FULL";
+    if (over && (need > had || over & ~silent)) return "CPU FULL";
     const char *reason = mw_part_dsp(was, held, candidate, voices);
     if (reason) return reason;
     if (was == current_part()) {

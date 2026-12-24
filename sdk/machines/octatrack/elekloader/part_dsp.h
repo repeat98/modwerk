@@ -14,17 +14,25 @@ static const char *part_fx_fault(unsigned id, unsigned slot)
 }
 
 /* What a Part's effects and voices take on each core. A missing effect takes
- * nothing: its id is past the tables, or its catalog row is the null stub. */
-static void part_dsp_bill(const uint8_t target[16], const struct mw_candidate_voice *v, uint32_t cycles[2], uint32_t words[2])
+ * nothing: its id is past the tables, or its catalog row is the null stub.
+ * Returns who finds no room: bit t a track's voice, bit 8 + core its effects.
+ * As in the allocator the effects go first, all or none, then each voice in
+ * track order.
+ * shortcut: the bank still holds the Part a paste replaces, so an effect it
+ * frees does not count as room yet. On the next load a dearer voice may take
+ * that room before a cheaper later one. Matters once two modules' voices have
+ * different prices. */
+static unsigned part_dsp_bill(const uint8_t target[16], const struct mw_candidate_voice *v, uint32_t cycles[2], uint32_t words[2])
 {
     uint32_t least[16];
+    unsigned silent = 0;
     floors(target, least);
     for (unsigned i = 0; i < 16; ++i) {
         uint32_t pending = dl_slot_cycles(i);
         if (pending > least[i]) least[i] = pending;
     }
     for (unsigned c = 0; c < 2; ++c) {
-        uint32_t fx = 0, voices = 0;
+        uint32_t fx = 0, allowance = c ? MODWERK_DSP_ALLOWANCE1 : MODWERK_DSP_ALLOWANCE0;
         fx_set seen = {{0}};
         words[c] = 0;
         for (unsigned i = 0; i < 16; ++i) if (source_core(i & 7u) == c) {
@@ -36,15 +44,20 @@ static void part_dsp_bill(const uint8_t target[16], const struct mw_candidate_vo
                 if (!dl_catalog[id].resident) words[c] += dl_catalog[id].words;
             }
         }
+        uint32_t bank = bank_booking(least, c), held = bank > fx ? bank : fx;
+        cycles[c] = held;
+        if (held > allowance) silent |= 256u << c;
         for (unsigned t = 0; t < 8; ++t) if (source_core(t) == c && v[t].module) {
-            unsigned first = 1;
+            uint32_t voice = charged(v[t].voice, v[t].kind), engine = charged(v[t].engine, v[t].kind);
+            unsigned first = 1, off = 1; /* the engine is booked once, and runs once a voice has room */
             for (unsigned k = 0; k < t; ++k)
-                if (source_core(k) == c && v[k].module == v[t].module) first = 0;
-            voices += charged(v[t].voice, v[t].kind) + (first ? charged(v[t].engine, v[t].kind) : 0u);
+                if (source_core(k) == c && v[k].module == v[t].module) first = 0, off &= silent >> k;
+            cycles[c] += voice + (first ? engine : 0u);
+            if (off) voice += engine;
+            if (held + voice > allowance) silent |= 1u << t; else held += voice;
         }
-        uint32_t bank = bank_booking(least, c);
-        cycles[c] = (bank > fx ? bank : fx) + voices;
     }
+    return silent;
 }
 
 /* `was` and `held`: the Part as it is. Refuse only what the paste makes worse. */
@@ -62,11 +75,11 @@ const char *mw_part_dsp(const volatile uint8_t *was, const struct mw_candidate_v
     for (unsigned t = 0; t < 8; ++t)
         if (v[t].module && (!v[t].kind || v[t].kind > RUNTIME_HARDWARE || v[t].voice > 65535 || v[t].engine > 65535))
             return "NO DSP PRICE";
-    part_dsp_bill(now, held, had, had_words);
-    part_dsp_bill(target, v, cycles, words);
+    unsigned silent = part_dsp_bill(now, held, had, had_words);
+    unsigned lost = part_dsp_bill(target, v, cycles, words) & ~silent;
     for (unsigned c = 0; c < 2; ++c) {
         if (words[c] > modwerk_dsp_arena[c] && words[c] > had_words[c]) return "DSP MEMORY FULL";
-        if (cycles[c] > (c ? MODWERK_DSP_ALLOWANCE1 : MODWERK_DSP_ALLOWANCE0) && cycles[c] > had[c])
+        if (lost & (c ? 0x20fu : 0x1f0u) || (cycles[c] > (c ? MODWERK_DSP_ALLOWANCE1 : MODWERK_DSP_ALLOWANCE0) && cycles[c] > had[c]))
             return c ? "DSP 1 FULL" : "DSP 0 FULL";
     }
     return 0;

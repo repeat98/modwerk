@@ -133,6 +133,26 @@ int main(void)
     rows(units, 3, 0, 0);
     CHECK(!mw_paste(clip, 0, 8, 0));
     CHECK(had4.module && had4.voice == 700 && had4.engine == 9 && had4.kind == RUNTIME_HARDWARE);
+
+    /* T1 and T3 play, T2 finds no room. FM Synth on T2 lowers the total, but takes T3's room. */
+    wave.reserved[0] = 42, fm.reserved[0] = 17, owner_epoch += 2; /* prices are kept per epoch */
+    rows(units, 3, 0, 0);
+    mw_cpu_allowance = 45;
+    memset((void *)part0(), 0, PART_STRIDE);
+    for (unsigned t = 0; t < 3; ++t) part0()[0x22 + t] = 1, memcpy((void *)(part0() + SIG + 30*t), t == 1 ? "WV\1" : "FM\1", 3);
+    memcpy(clip, (void *)part0(), PART_STRIDE);
+    CHECK(!mw_paste(clip, 0, 8, 0));
+    memcpy(clip + SIG + 30, "FM\1", 3);
+    CHECK(!strcmp(mw_paste(clip, 0, 8, 0), "CPU FULL"));
+    memset(clip, 0, sizeof clip);
+    clip[19] = clip[2334] = 1;
+    CHECK(!mw_paste(clip, 0, 1, 0) && !mw_paste(clip, 0, 2, 0));
+    memcpy(clip + 2353, "FM\1", 3);
+    CHECK(!strcmp(mw_paste(clip, 0, 1, 0), "CPU FULL"));
+    part0()[0x22 + 3] = 1, memcpy((void *)(part0() + SIG + 30*3), "FM\1", 3); /* T4 has no room either */
+    CHECK(!mw_paste(clip, 0, 3, 0));
+    memcpy(clip + 2353, "WV\1", 3);
+    CHECK(!strcmp(mw_paste(clip, 0, 3, 0), "CPU FULL")); /* a dearer one there would stay silent */
     (void)fm_amp;
     CHECK(!fm_picked && !fm_seed && !fm_seed_part && !voices && !releases && !hot_boxes);
     return failures != 0;
@@ -219,6 +239,39 @@ int main(void)
         ids[2] = 0, ids[3] = missing[i] == 27 ? 32 : 27;
         CHECK(!strcmp(mw_part_dsp(was, none, ids, none), "MISSING FX"));
     }
+
+    /* A lower total must not take the room of a voice that plays. T5 to T7 play beside T5's effects, T8 finds no room. */
+    dl_catalog[13] = dl_catalog[0], dl_catalog[13].cycles = 342;
+    memset(was, 0, sizeof was), was[4] = was[12] = 13, memcpy(ids, was, sizeof ids);
+    memset(held, 0, sizeof held);
+    for (unsigned t = 4; t < 8; ++t) held[t] = (struct mw_candidate_voice){42, 720, 6, RUNTIME_HARDWARE};
+    memcpy(v, held, sizeof v), v[7] = none[7];
+    CHECK(!mw_part_dsp(was, held, ids, v));
+    ids[7] = ids[15] = 13;                              /* 3534 instead of 3570: T7 would go */
+    CHECK(!strcmp(mw_part_dsp(was, held, ids, v), "DSP 0 FULL"));
+    ids[7] = ids[15] = 0;
+    held[4] = (struct mw_candidate_voice){43, 1700, 0, RUNTIME_HARDWARE};
+    held[5] = (struct mw_candidate_voice){44, 1000, 0, RUNTIME_HARDWARE};
+    held[6] = (struct mw_candidate_voice){45, 500, 90, RUNTIME_HARDWARE}, held[7] = none[7];
+    memcpy(v, held, sizeof v), v[5].voice = 700;        /* no effect changes: T6 would play and T7 go */
+    CHECK(!strcmp(mw_part_dsp(was, held, ids, v), "DSP 0 FULL"));
+    memcpy(v, held, sizeof v), v[6] = none[6];
+    CHECK(!mw_part_dsp(was, held, ids, v));
+    held[1] = (struct mw_candidate_voice){44, 2970, 0, RUNTIME_HARDWARE};
+    held[2] = (struct mw_candidate_voice){46, 1000, 0, RUNTIME_HARDWARE}, held[3] = held[6];
+    memcpy(v, held, sizeof v), v[2].voice = 560;        /* the same on core 1: T3 would play and T4 go */
+    CHECK(!strcmp(mw_part_dsp(was, held, ids, v), "DSP 1 FULL"));
+    memset(held, 0, sizeof held), held[4] = (struct mw_candidate_voice){43, 1700, 0, RUNTIME_HARDWARE};
+    held[5] = held[6] = (struct mw_candidate_voice){45, 150, 700, RUNTIME_HARDWARE}; /* neither voice has room for the engine */
+    held[7] = (struct mw_candidate_voice){44, 700, 0, RUNTIME_HARDWARE};
+    memcpy(v, held, sizeof v), v[6] = none[6];
+    v[5] = (struct mw_candidate_voice){46, 80, 0, RUNTIME_HARDWARE}; /* T8 played and would not */
+    CHECK(!strcmp(mw_part_dsp(was, held, ids, v), "DSP 0 FULL"));
+    memset(held, 0, sizeof held), held[7] = (struct mw_candidate_voice){42, 1500, 0, RUNTIME_HARDWARE};
+    for (unsigned t = 4; t < 7; ++t) was[t] = was[t + 8] = 13;
+    memcpy(ids, was, sizeof ids), ids[7] = 27, owner[27] = 0x71;
+    dl_catalog[27] = dl_catalog[13], dl_catalog[27].cycles = 1100;
+    CHECK(!strcmp(mw_part_dsp(was, held, ids, none), "DSP 0 FULL")); /* 3152 instead of 3552: the effects alone do not fit */
     CHECK(!modwerk_dsp_source_charge(0) && !modwerk_dsp_source_charge(1));
     return failures != 0;
 }
