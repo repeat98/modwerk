@@ -828,6 +828,8 @@ static void events_commit(void)
 static int events_stage(unsigned position, const struct runtime_module *to) { (void)position; (void)to; return 1; }
 static void events_commit(void) {}
 #endif
+static uint8_t in_switch;
+int modwerk_runtime_switching(void) { return in_switch; }
 /* One position's hooks, sites and DSP effect change together, with no other task running (locked) and the
  * stock-code bytes written masked. On any mismatch its module's sites are put back and nothing changes. */
 static int switch_locked(unsigned position, struct runtime_module *to, const struct runtime_context *context,int legacy_dsp)
@@ -835,9 +837,11 @@ static int switch_locked(unsigned position, struct runtime_module *to, const str
     if (!modwerk_machine_stopped()) return 0;
     const struct runtime_module *from = live[position];
     struct runtime_dsp want = *dsp_of(to); /* the machine keeps the effect id it gave at admission */
+    in_switch = 1;
     int ok = !in_flight(from, to, context) && !modwerk_machine_metadata_admit(dsp_of(from), &want, context, RUNTIME_METADATA_SWITCH) &&
         want.foreign_roots == dsp_of(to)->foreign_roots &&
         (!legacy_dsp || !modwerk_machine_dsp_admit(dsp_of(from), &want)) && want.id == dsp_of(to)->id;
+    in_switch = 0;
     int rows = subscribes(from) || subscribes(to);
     if (ok && rows) ok = events_stage(position, to);
     /* Only the writes run masked. The checks before and after them only read code, which the caller's lock keeps

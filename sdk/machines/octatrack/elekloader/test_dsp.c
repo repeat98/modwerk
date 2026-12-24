@@ -15,6 +15,8 @@ const struct fx_legacy modwerk_fx_legacy[] = {{0x873d83ccu, 27, "E-Verb"}};
 int modwerk_fxpage_build(unsigned id, uint8_t *recipe, uint32_t bytes, unsigned slots) { (void)id; (void)recipe; (void)bytes; (void)slots; return 1; }
 static int restoring; /* loader.c's: 1 while a restore switches */
 int modwerk_runtime_restoring(void) { return restoring; }
+static int switching = 1; /* loader.c's: 0 while a set is only prepared */
+int modwerk_runtime_switching(void) { return switching; }
 void modwerk_fxpage_drop(unsigned id) { (void)id; }
 /* Legacy tests have no production owner/journal authority. */
 int modwerk_runtime_owner_snapshot(const uint8_t *p,struct runtime_owner *o) { (void)p;(void)o;return 0; }
@@ -362,6 +364,24 @@ int main(void)
     CHECK(modwerk_test_live_fx[13] == 4 && !owed);
     for (unsigned i = 0; i < 4u; ++i) return_tick();
     CHECK(!returning);
+    /* A set that updates two effects prepares both before it switches either (#3106): preparing takes nothing off its track,
+     * so the manager stays idle for the second. The switch of the second waits for the first's code. */
+    {
+        struct runtime_dsp second = fx, second_new;
+        second.module = 71, second.id = 0;
+        CHECK(modwerk_machine_dsp_admit(&none, &second) == RUNTIME_OK);
+        modwerk_machine_dsp_switch(&none, &second), nudge = 0;
+        second_new = second, modwerk_test_live_fx[13] = 26, switching = 0;
+        CHECK(modwerk_machine_dsp_admit(&fx, &newer) == RUNTIME_OK && modwerk_test_live_fx[13] == 26 && !owed);
+        idle = 0; CHECK(modwerk_machine_dsp_admit(&second, &second_new) == RUNTIME_OK); idle = 1; /* another transaction */
+        switching = 1;
+        CHECK(modwerk_machine_dsp_admit(&fx, &newer) == RUNTIME_OK && !modwerk_test_live_fx[13]);
+        idle = 0; CHECK(modwerk_machine_dsp_admit(&second, &second_new) == RUNTIME_BUSY); idle = 1;
+        CHECK(modwerk_machine_dsp_admit(&second, &second_new) == RUNTIME_OK);
+        modwerk_machine_dsp_switch(&second, &none), nudge = 0;
+        for (unsigned i = 0; i < 8u; ++i) return_tick();
+        CHECK(modwerk_test_live_fx[13] == 26 && !returning);
+    }
     /* An update refused after the park (its buffer past the FX2 block) gives the old code back, which never left. */
     modwerk_test_live_fx[13] = 26;
     newer.buffer = FX2_BUFFER + 1u;

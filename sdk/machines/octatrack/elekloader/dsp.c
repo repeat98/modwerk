@@ -363,9 +363,9 @@ int modwerk_machine_dsp_admit(const struct runtime_dsp *from, struct runtime_dsp
     if (held) {
         int update = to->count && to->module == from->module; /* the loader switches only while nothing plays */
         if (!update && !modwerk_runtime_restoring()) { in_use_slot = (uint32_t)first_slot(held); return RUNTIME_IN_USE; } /* the host says why, and where */
-        park((unsigned)had, update);
+        if (modwerk_runtime_switching()) park((unsigned)had, update); /* not at prepare: the set's next effect would find the manager busy (#3106) */
     }
-    if (from->count && (!dl_publication_idle() || rebinding)) return RUNTIME_BUSY;
+    if (from->count && ((modwerk_runtime_switching() && !dl_publication_idle()) || rebinding)) return RUNTIME_BUSY;
     if (!to->count) return RUNTIME_OK;
     if (rebinding) return RUNTIME_BUSY;
     int id = had >= 0 ? had : choose(to->module, to->id, to->pinned);
