@@ -183,7 +183,7 @@ const earlier = existsSync(committed.versions) ? read(readFileSync(committed.ver
 same(Buffer.from(JSON.stringify({ schema: 1, bases: [...earlier, { version, identities }] }, null, 1) + '\n'), committed.versions)
 // A version main lacks gets the build's UTC day in base-releases.json (the admin Stability charts' release markers); the
 // owner corrects it to the merge day if the base ships later (scripts/base-releases.mjs).
-same(Buffer.from(datedReleases(readFileSync(committed.releases, 'utf8'), version, Boolean(taken), new Date().toISOString().slice(0, 10))), committed.releases)
+same(Buffer.from(datedReleases(readFileSync(committed.releases, 'utf8'), version, Boolean(taken), new Date().toISOString().slice(0, 10), args.write)), committed.releases)
 console.log('base ' + version + ': ' + binding.identity)
 console.log('package ' + sha(readFileSync(committed.package)) + ', fills ' + sha(readFileSync(committed.fills)))
 console.log('browser .bin = build_core.py .bin: ' + browser.sha256 + ' (' + browser.bin.length + ' bytes)')
