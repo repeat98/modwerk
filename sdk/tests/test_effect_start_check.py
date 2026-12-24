@@ -8,9 +8,11 @@ mailbox, or got its code bound without its init. Before the edit the "parts" run
 This builds the manager, allocator and buffer planner as the base build generates them (every edit table and resident
 transform, in build_core.py's order) and runs them against a model of the DSP's side: its dispatch and buffer tables
 change some frames after a command starts, an effect inits on the block its slot's entry names in the frame its id
-arrives, and keeps it. Frame interrupts come between ticks and at every point inside one that the model marks (AT). What
-each frame runs is judged by the block claims themselves, not by the manager's plan. No transfer or timing is modelled.
+arrives, and keeps it. Frame interrupts come between ticks and at every point inside one that the model marks (AT), and
+some frames are late. What each frame runs is judged by the block claims themselves, not by the manager's plan. No transfer
+or timing is modelled.
 """
+import hashlib
 import importlib.util
 from pathlib import Path
 import re
@@ -157,23 +159,21 @@ static void judge_by(void) /* the claims, once a set */
     walks = was;
 }
 
-/* The frame interrupt: tracks whose first trig in the new pattern is due get their Part's effects from stock, then the
- * hook, then the frame goes to the DSP. The loader counts it before or after. AT marks where it may come inside a tick:
+/* The frame interrupt: tracks whose first trig in the new pattern is due get their Part's effects from stock, then comes the
+ * check, then the frame goes to the DSP. The loader counts it before or after. AT marks where it may come inside a tick:
  * at the `fire`th one, or at random. */
+static unsigned lossy; /* one frame in so many is late: its packets never go out, and nobody counts it */
 static uint8_t due[8], other; /* other: a task of stock's gives T1's FX2 this effect, in the Part and in the slot, instead */
 static unsigned reached, fire, often, pick, picks;
 static void interrupt(void)
 {
-    unsigned early = rnd(2);
+    unsigned late = lossy && !rnd(lossy), early = !late && rnd(2);
     if (other) { LIVE[8] = PART(low[3])[8] = other, other = 0; return; }
     inside = 1;
     dl_frames += early;
-    for (unsigned t = 0; t < 8; ++t) if (due[t] && !--due[t]) {
-        LIVE[t] = PART(low[3])[t], LIVE[8 + t] = PART(low[3])[8 + t];
-        dl_trig_gate(t);
-    }
-    frame();
-    dl_frames += !early;
+    for (unsigned t = 0; t < 8; ++t) if (due[t] && !--due[t]) LIVE[t] = PART(low[3])[t], LIVE[8 + t] = PART(low[3])[8 + t];
+    dl_start_gate();
+    if (!late) frame(), dl_frames += !early;
     inside = 0;
 }
 static void at(void) { if (!masked && !inside && (++reached == fire || (often && !rnd(often)))) interrupt(); }
@@ -306,8 +306,8 @@ static unsigned panel(unsigned slot, unsigned id)
     int ready = dl_selection_prepare(&s, ++token);
     for (unsigned n = 0; n < 500 && ready == DL_SELECT_WAIT; ++n) ticks(1), ready = dl_selection_poll(token);
     if (ready != DL_SELECT_READY) { dl_selection_cancel(token); return 0; }
-    PART(low[3])[slot] = LIVE[slot] = (uint8_t)id, dl_selection_commit(token);
-    if (LIVE[slot] && LIVE[slot] != last[slot]) fault("the loader misses the pick", slot, id);
+    PART(low[3])[slot] = LIVE[slot] = (uint8_t)id, dl_selection_commit(token), interrupt();
+    if (LIVE[slot] != id) fault("the pick does not start at once", slot, id);
     ticks(200);
     return 1;
 }
@@ -335,22 +335,41 @@ static void back_again(void)
     if (dl_bound(1, LOFI) && dl_bound(1, PHASE)) fault("the pick unloaded nothing", 8, ECHO);
     change(1, 1, 0), dl_selection_cancel(1), settle_down();
 }
+/* No tick comes while the pattern goes to a Part with nothing in a slot and back, as when the UI is busy: an effect whose code
+ * and block are in place starts again at its trig. */
+static void no_tick(void)
+{
+    static const uint8_t slot[4] = {0, 8, 8, 8}, id[4] = {FILTER, DELAY, PLATE, VERB};
+    for (unsigned n = 0; n < 4; ++n) {
+        boot(0);
+        PART(0)[slot[n]] = id[n], PART(1)[slot[n]] = NONE;
+        change(0, 1, 0), settle_down();
+        for (unsigned part = 1; part < 5; ++part) {
+            change(part & 1u, 1, 0);
+            for (unsigned f = 0; f < 4; ++f) interrupt();
+            if (LIVE[slot[n]] != PART(part & 1u)[slot[n]]) fault("waits for a tick", slot[n], id[n]);
+        }
+        settle_down();
+    }
+}
 /* A write the DSP never gets to see, another one came first: T1's VERB plays on in its block though its entry names the next
- * one by now. A pick, then in the same frame the VERB of another Part, at its first trig (0) or without one (1). Or the tick
- * takes VERB off to start it there, and stock puts it back in the same frame, for a pick (2) or not (3). */
+ * one by now. A pick of DELAY, then in the same frame the VERB of another Part, at its first trig (0) or without one (1), or
+ * of NONE (2). Or the tick takes VERB off to start it there, and stock puts it back in the same frame (3). Or a Part with
+ * NONE (4) or DELAY (5, 6) there comes and goes in a late frame, and a tick sees VERB before the next one (6). */
 static void unseen(void)
 {
-    for (unsigned n = 0; n < 4; ++n) {
+    for (unsigned n = 0; n < 7; ++n) {
         boot(0);
         PART(0)[8] = PART(1)[8] = VERB;
         change(0, 1, 0), settle_down();
         buffers.table[1][1] = buffers.want[1][1] = dsp_table[1][1] = dl_buffers_base(1, 1, 1), dl_frames += 2;
-        if (n < 2) PART(0)[8] = LIVE[8] = desired[8] = DELAY, set_by_stock(), low[3] = 1;
-        if (n == 0) due[0] = 1;
+        if (n < 3) PART(0)[8] = LIVE[8] = n < 2 ? DELAY : NONE, low[3] = 1;
+        if (n > 3) PART(1)[8] = n == 4 ? NONE : DELAY, low[3] = 1, due[0] = lossy = 1, interrupt(), lossy = 0, low[3] = 0;
+        if (n == 6) LIVE[8] = VERB;
+        if (n == 0 || n == 4 || n == 5) due[0] = 1;
         else dl_residency_tick();
-        if (n > 1 && LIVE[8]) fault("its block is not the one its entry names", 8, VERB);
-        if (n > 1) LIVE[8] = VERB;
-        if (n == 2) desired[8] = VERB, set_by_stock();
+        if (n == 3 && LIVE[8]) fault("its block is not the one its entry names", 8, VERB);
+        if (n == 3) LIVE[8] = VERB;
         for (unsigned f = 0; f < 4; ++f) interrupt();
         settle_down();
     }
@@ -380,6 +399,9 @@ static void parts_of_a_bank(unsigned rounds)
             if (picks) ticks(60), picks = 0;
             if (!rnd(4)) set_busy = 1, ticks(rnd(12)), set_busy = 0, dl_residency_nudge(); /* a sync */
             fit += settle_down();
+            /* A Part reload writes all 16 ids again, a dry slot's too, and nothing announces it. */
+            for (unsigned i = 0; i < 16; ++i) LIVE[i] = PART(low[3])[i], at();
+            ticks(rnd(20));
         }
     }
     printf("%u Part changes, %u of them to a Part that fits\n", changes, fit);
@@ -397,11 +419,12 @@ static void storm(unsigned rounds)
             for (unsigned n = 0; n < 4; ++n) for (unsigned t = 0; t < 8; ++t) PART(n)[8 + t] = t % 4u < 3u ? readers[rnd(sizeof readers)] : NONE;
             change(0, 1, 0), settle_down(), often = 1 + rnd(12), apart = 2 + rnd(4);
         }
+        lossy = rnd(2) ? 0 : 2 + rnd(20);
         for (unsigned q = 0; q < 60; ++q) {
             if (seen_part == low[3] && !rnd(dense ? 2 : 4)) change(rnd(4), 1 + rnd(dense ? 3 : 12), rnd(4) ? 0 : rnd(256));
             picks = rnd(3), ticks(dense ? 1 : 1 + rnd(5));
         }
-        apart = 7, picks = 0, settle_down();
+        apart = 7, picks = lossy = 0, settle_down();
     }
 }
 /* One interrupt at each point of the ticks after a Part change in turn, with track 2's trig in it: between what the tick
@@ -464,6 +487,7 @@ int main(int argc, char **argv)
     else if (!strcmp(mode, "box")) one_box();
     else if (!strcmp(mode, "back")) back_again();
     else if (!strcmp(mode, "unseen")) unseen();
+    else if (!strcmp(mode, "no_tick")) no_tick();
     else if (!strcmp(mode, "parts")) parts_of_a_bank(argc > 2 ? (unsigned)atoi(argv[2]) : 400);
     else if (!strcmp(mode, "storm")) storm(argc > 2 ? (unsigned)atoi(argv[2]) : 4000);
     else if (!strcmp(mode, "races")) races();
@@ -510,10 +534,10 @@ def on_host(text):
     """Fixed addresses into the test's memory (M), the hook's entry out, and interrupts inside the tick (AT)."""
     text = re.sub(r'(\((?:const )?volatile uint(?:8|16|32)_t \*\))(0x[0-9a-f]{8}u)', r'\1M(\2)', text)
     text = re.sub(r'(\((?:const )?volatile uint(?:8|16|32)_t \*\))\(uintptr_t\)\(', r'\1M(', text)
-    text, entries = re.subn(r'__asm__\("\.text\\n\.globl dl_trig_gate_entry.*?"\);\n', '', text, flags=re.S)
+    text, entries = re.subn(r'__asm__\("\.text\\n\.globl dl_start_gate_entry.*?"\);\n', '', text, flags=re.S)
     assert entries == 1
-    for point, with_interrupt, count in (('seen=gate_seen();', 'seen=gate_seen(); at();', 3),
-                                         ('lets=gate_lets;', 'lets=gate_lets; at();', 1), ('                running(now);', '                running(now); at();', 1),
+    for point, with_interrupt, count in (('seen=gate_seen();', 'seen=gate_seen(); at();', 2),
+                                         ('            running(now);', '            running(now); at();', 1),
                                          ('g=gated[i],p=ids[i]', 'g=gated[i],p=(at(),ids[i])', 2),
                                          ('phase=6;', 'phase=6; at();', 2)):
         assert text.count(point) == count, point
@@ -546,7 +570,7 @@ class EffectStartCheck(unittest.TestCase):
         cls.temp.cleanup()
 
     def run_mode(self, *mode):
-        run = subprocess.run([str(Path(self.temp.name) / 'start_check'), *mode], capture_output=True, text=True)
+        run = subprocess.run([str(Path(self.temp.name) / 'start_check'), *mode], capture_output=True, text=True, timeout=900)
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
 
     def test_two_new_effects_never_start_in_one_block(self):
@@ -570,18 +594,21 @@ class EffectStartCheck(unittest.TestCase):
     def test_a_write_the_dsp_never_sees(self):
         self.run_mode('unseen')
 
+    def test_an_effect_is_back_after_none_without_a_tick(self):
+        self.run_mode('no_tick')
+
     def test_a_trig_at_every_point_of_the_tick(self):
         self.run_mode('races')
 
     def test_the_interrupts_table_is_the_walk(self):
         self.run_mode('table')
 
-    def test_the_hook_goes_on_after_what_it_displaces(self):
-        """The site gets a jmp, so its entry does both displaced instructions itself, with stock's stack, and jumps on."""
-        address, length, _, label = next(row for row in self.build.DYNLOAD_HOOKS if row[3] == 'dl_trig_gate_entry')
+    def test_the_check_comes_right_before_the_call_it_displaces(self):
+        """The site gets a jmp, so its entry packs the frame itself and jumps on. The guard is the SHA-256 of `jsr 0x40004bd4`."""
+        address, length, guard, label = next(row for row in self.build.DYNLOAD_HOOKS if row[3] == 'dl_start_gate_entry')
         entry = generated(self.build, 'manager.c').split('.globl %s' % label)[1].split('");')[0]
-        self.assertIn('move.b (%a1),3516(%a2)', entry)
-        self.assertRegex(entry, r'movea\.l 184\(%%?sp\),%%?a5\\n\\tjmp %#x\\n$' % (address + length))
+        self.assertTrue(entry.endswith(r'\tjsr dl_start_gate\n\tjsr 0x40004bd4\n\tjmp %#x\n' % (address + length)), entry)
+        self.assertEqual(hashlib.sha256(b'\x4e\xb9' + (0x40004bd4).to_bytes(4, 'big')).hexdigest(), guard)
 
 
 def late_transfer(state, done, waiting):
