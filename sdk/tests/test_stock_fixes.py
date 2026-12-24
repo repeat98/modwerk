@@ -78,7 +78,7 @@ class SiteTests(unittest.TestCase):
                 self.assertFalse(address < at + length and at < address + n, '%#x meets %s' % (address, name))
 
     def test_timing_sites_are_guarded_and_leave_the_event_hooks_intact(self):
-        targets = {'advance_fwd', 'advance_rev', 'sl_entry', 'lskip_rest', 'lskip_apply', 'lfo_rest'}
+        targets = {'advance_fwd', 'advance_rev', 'sl_entry', 'lskip_rest', 'lskip_apply', 'lfo_rest', 'scene_rest'}
         guards = {a: g for a, g, _, _ in FIX.STABILITY}
         registry = json.loads(EVENTS.read_text(encoding='utf-8'))
         reserved = [(int(e['site'], 16), e['length']) for e in registry['events'] + registry.get('owned', [])
@@ -96,6 +96,13 @@ class SiteTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, hex(addr)):
                 FIX.stability_sites(stock_at, lambda data: '' if data == stock_at(addr, 6)
                                     else guards[int.from_bytes(data[:4], 'big')])
+
+    def test_an_undo_is_never_judged(self):
+        """Stock's keys take a refused undo for "nothing to undo" and save the current state over the undo buffer."""
+        self.assertFalse({a for a, *_ in FIX.PASTE} & {0x4002b962, 0x40029b54})
+        text = (FIXES.parent / 'part_paste.s').read_text(encoding='utf-8')
+        self.assertRegex(text, r'mw_src_paste:\n\s+cmpa\.l\s+#UNDO,%a2.*\n\s+beq\.s\s+2f\n')
+        self.assertIn('\n2:      move.b  19(%a2),%d3', text)
 
     def test_direct_jump_kyoti_keeps_its_splice(self):
         """Its Plays-Free fix splices 0x4009b6f2..0x4009b703; the base's entry is the next instruction after the store
@@ -153,6 +160,12 @@ class SourceTests(unittest.TestCase):
                 subprocess.run(['m68k-elf-objcopy', '-O', 'binary', '-j', '.text', str(elf), str(out)], check=True)
                 data = out.read_bytes()
                 self.assertEqual((len(data), hashlib.sha256(data).hexdigest()), (n, digest), copy)
+
+    def test_only_waves_that_read_the_phase_alone_may_rest(self):
+        """EXP (6), iEXP (7), RND (10) and a module's wave (19-31) keep state a skipped call would leave stale."""
+        text = (FIXES / 'lfo_rest.s').read_text(encoding='utf-8')
+        mask = int(re.search(r'move\.l\s+#(0x[0-9a-f]+),%d4', text).group(1), 16)
+        self.assertEqual({wave for wave in range(32) if mask >> wave & 1}, {*range(6), 8, 9, *range(11, 19)})
 
     @unittest.skipUnless(BINUTILS, 'no ColdFire binutils')
     def test_lfo_rest_checks_the_dispatcher_only_on_event_bases(self):

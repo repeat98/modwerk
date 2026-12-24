@@ -46,11 +46,15 @@ struct Probe {
         for (unsigned i = 0; i < 15; ++i) reg(static_cast<m68k_register_t>(M68K_REG_D0 + i), rng());
         reg(M68K_REG_A7, stack);
     }
+    // visits: calls of the depth site, and those for track 1's LFO 3
     void run(Result& r, uint32_t start, uint32_t stop, unsigned* visits = nullptr) {
         reg(M68K_REG_PC, start);
         unsigned begin = r.instructions;
         while (m.pc() != stop) {
-            if (visits && m.pc() == 0x4000d03e) ++*visits;
+            if (visits && m.pc() == 0x4000d03e) {
+                ++visits[0];
+                visits[1] += get(M68K_REG_A4) == ram + 0x4858 && get(M68K_REG_D2) == 2;
+            }
             if (++r.instructions - begin > 20000 || !m.step()) {
                 std::fprintf(stderr, "%08x stopped at %08x\n", start, m.pc());
                 std::exit(1);
@@ -132,64 +136,114 @@ struct Probe {
         registers(r);
         return r;
     }
+    Result scenes(unsigned kind, unsigned seed) {
+        enum { none, one, half, sparse, dense, muted_a, muted_b, both };
+        std::mt19937 rng(seed * 8 + kind);
+        for (unsigned i = 0; i < 0x2000; i += 4) m.write32(ram + i, rng());
+        reset(rng);
+        const uint32_t ping = seed & 1, page = ram + 0x510 + ping * 384, record = ram + 0x110 + ping * 512;
+        m.write32(stack + 60, page);
+        m.write32(stack + 136, record);
+        // Knob values, any positive word, then any word at all.
+        for (unsigned i = 0; i < 896; i += 2)
+            m.write16(i < 512 ? record + i : page + i - 512,
+                      seed % 3 == 0 ? (rng() % 128) << 8 : seed % 3 == 1 ? rng() & 0x7fff : rng());
+        for (unsigned t = 0; t < 8; ++t)
+            for (unsigned i = 0; i < 64; ++i) {
+                const bool on = kind == one ? t == seed % 8 && i == seed * 7 % 60 : kind == half ? t % 2 && rng() % 6 == 0
+                              : kind == dense ? rng() % 4 != 0 : kind != none && rng() % 12 == 0;
+                // Stock reads neither of the four bytes after the 30 pairs.
+                m.write8(ram + 0xed4 + 64 * t + i, on || i >= 60 ? rng() % 128 : 0xff);
+            }
+        // The crossfader's two weights per track add up to -1.
+        for (unsigned i = 0; i < 20; ++i) {
+            const uint16_t x = rng() % 0x8001;
+            m.write32(ram + 0x3c60 + 4 * i, uint32_t(uint16_t(-x)) << 16 | uint16_t(x - 0x8000));
+        }
+        m.write8(ram + 6, kind == muted_a || kind == both);
+        m.write8(ram + 7, kind == muted_b || kind == both);
+        reg(M68K_REG_A7, stack - 12);
+        Result r;
+        run(r, 0x4000cc62, 0x4000cf40);
+        save(r, ram, 0x2000);
+        save(r, stack - 0x40, 0x100);
+        return r;
+    }
     Result lfo(unsigned mode, unsigned seed) {
+        enum { idle, active, half, random, hold, exponential, module, taker, contributed, designer };
+        constexpr unsigned rest = 12, frames = 24;
         std::mt19937 rng(seed);
         reset(rng);
-        const unsigned ping = seed & 1;
-        const uint32_t first = ram + 0x510 + ping * 384;
+        const uint32_t ping = seed & 1, page = ram + 0x510 + ping * 384, record = ram + 0x110 + ping * 512;
         m.write32(stack + 128, ping * 384);
         m.write32(stack + 94, ping * 512);
         for (unsigned i = 0; i < 0x2000; i += 4) m.write32(ram + i, 0);
         m.write32(ram + 0x181c, 2880);
-        // Model the two TRIG choices (normal and triggered). Either can
-        // hold the previous output, even when the current one stores live.
-        for (unsigned k : {0u, 8u}) {
-            uint32_t rec = ram + 0x6184 + k * 16;
-            m.write32(rec, 0x80000000u);
-            m.write32(rec + 4, 0);
-            m.write32(rec + 8, 0xffffffffu);
-            m.write32(rec + 12, 0x00ffffff);
-            m.write8(rec + 12, mode == 4 || (mode == 5 && k) || (mode == 6 && !k) ? 4 : 8);
-        }
-        m.write32(ram + 0x6284, 1);
+        // The OS image's own TRIG modes (FREE, TRIG, HOLD, ONE, HALF) and their flags.
+        for (unsigned i = 0; i < 256; i += 4) m.write32(ram + 0x6184 + i, m.read32(0x400d6310 + i));
+        for (unsigned i = 0; i < 32; i += 4) m.write32(ram + 0x6284 + i, m.read32(0x400d6410 + i));
+        // A module's wave that counts its own calls: addq.l #8,4(a0), rts.
+        m.write32(stack + 0x1000, 0x50a80004);
+        m.write16(stack + 0x1004, 0x4e75);
+        m.write32(0x400d6210 + 4 * 19, stack + 0x1000);
         // A registered taker with no entry runs stock via the real dispatcher.
-        // Count visits, so the test catches a skipped FM clock even at DEP 0.
-        m.write32(row, mode == 7 ? stack + 400 : 0);
+        // Count its calls, so the test catches a skipped FM clock at DEP 0.
+        m.write32(row, mode == taker ? stack + 400 : 0);
         m.write32(stack + 400, 0);
         m.write32(stack + 404, 0);
+        const uint8_t steady[] = {0, 1, 2, 3, 4, 5, 8, 9}, trigs[] = {0, 1, 3, 4};
+        uint8_t wave[24], trig[24];
+        uint16_t speed[24], values[8][30];
+        for (auto& track : values)
+            for (auto& value : track) value = (rng() % 128) << 8;
         for (unsigned i = 0; i < 24; ++i) {
-            unsigned l = i % 3, t = i / 3;
-            uint32_t page = first + 48 * t, state = ram + 0x10e8 + 28 * i;
-            m.write8(ram + 0x4858 + 8 * t, (t + seed) % 2);
-            m.write16(page + 12 + 2 * l, rng() & 0x7fff);
-            m.write16(page + 18 + 2 * l, mode == 1 || (mode == 2 && i % 2) ? 0x3000 : 0);
-            m.write8(page + 30 + l, mode == 8 ? 30 : (t % 2 ? 12 : 0) + l);
-            m.write8(page + 33 + l, mode == 3 ? 10 : mode == 9 ? 11 : (seed + i) % 10);
-            m.write8(page + 36 + l, 2);
-            m.write32(state, rng());
+            const uint32_t state = ram + 0x10e8 + 28 * i;
+            wave[i] = mode == random ? 10 : mode == exponential ? 6 + i % 2 : mode == module ? 19
+                    : mode == designer ? 11 + i % 8 : mode == active || mode == half ? (seed + i) % 10 : steady[(seed + i) % 8];
+            trig[i] = mode == hold ? 2 : trigs[(seed + i / 2) % 4];
+            speed[i] = rng() & 0x7fff;
+            m.write32(state, rng() & 0x7fffff);
+            m.write32(state + 4, rng() & 0x7fffff);      // the last output, which EXP and iEXP decay
+            m.write32(state + 8, rng() & 0x7fffff);
             m.write32(state + 24, rng() % 496125);
         }
-        Result r;
-        unsigned visits = 0;
-        run(r, 0x4000cf40, 0x4000d09a, &visits);
-        if (mode >= 3 && mode <= 8 && visits != 24) {
-            std::fprintf(stderr, "mode %u only %u depth calls\n", mode, visits);
-            std::exit(1);
+        Result r, later;
+        for (unsigned f = 0; f < frames; ++f) {
+            // Each frame starts from the Part's values, as the frame builder copies them.
+            for (unsigned t = 0; t < 8; ++t) {
+                for (unsigned i = 0; i < 12; ++i) m.write16(page + 48 * t + 2 * i, values[t][i]);
+                for (unsigned i = 0; i < 18; ++i) m.write16(record + 64 * t + 2 * i, values[t][12 + i]);
+                m.write8(ram + 0x4858 + 8 * t, (f == 3 || f == frames - 3) && (t + seed) % 2 ? 8 : 0);
+            }
+            for (unsigned i = 0; i < 24; ++i) {
+                const unsigned l = i % 3, t = i / 3;
+                const uint32_t at = page + 48 * t;
+                const bool on = f >= rest || mode == active || (mode == half && i % 2);
+                m.write16(at + 12 + 2 * l, speed[i]);
+                m.write16(at + 18 + 2 * l, on ? 0x3000 : 0);
+                m.write8(at + 30 + l, mode == contributed ? 30 : (t % 2 ? 12 : 0) + l);
+                m.write8(at + 33 + l, wave[i]);
+                m.write8(at + 36 + l, 2);
+                m.write8(at + 39 + l, trig[i]);
+            }
+            reg(M68K_REG_A7, stack);
+            unsigned visits[2] = {0, 0};
+            run(f ? later : r, 0x4000cf40, 0x4000d09a, visits);
+            const bool all = f >= rest || (mode >= random && mode <= module) || mode == contributed;
+            if ((all && visits[0] != 24) || (mode == taker && visits[1] != 1)) {
+                std::fprintf(stderr, "mode %u frame %u: %u depth calls, %u for track 1's LFO 3\n", mode, f, visits[0], visits[1]);
+                std::exit(1);
+            }
+            // Destinations, phases and fractions in every frame. A resting LFO's output scratch
+            // may be old until it runs again, so compare that once the depth is up.
+            save(r, page, 384);
+            save(r, record, 512);
+            for (unsigned i = 0; i < 24; ++i) {
+                const uint32_t state = ram + 0x10e8 + i * 28;
+                save(r, state, f < rest ? 4 : 28);
+                save(r, state + 12, 16);
+            }
         }
-        // Keep the live destinations, phases and fractions. Raw/held output
-        // scratch can differ on an idle oscillator until it runs again.
-        save(r, ram, 0x10e8);
-        for (unsigned i = 0; i < 24; ++i) {
-            const uint32_t state = ram + 0x10e8 + i * 28;
-            save(r, state, 4);
-            save(r, state + 12, 16);
-        }
-        // Bring every LFO back up. Now even the output scratch must agree.
-        for (unsigned i = 0; i < 24; ++i)
-            m.write16(first + 48 * (i / 3) + 18 + 2 * (i % 3), 0x4000);
-        reg(M68K_REG_A7, stack);
-        Result wake;
-        run(wake, 0x4000cf40, 0x4000d09a);
         save(r, ram, 0x2000);
         m.write32(row, 0);
         return r;
@@ -248,10 +302,15 @@ int main(int argc, char** argv) {
                 check(p.locks(t, 0, i, flags), "lock apply", false);
             }
         }
+    const char* locked[] = {"scenes no lock", "scenes one lock", "scenes four tracks", "scenes all tracks",
+                            "scenes all dense", "scenes A muted", "scenes B muted", "scenes both muted"};
+    for (unsigned seed = 0; seed < 64; ++seed)
+        for (unsigned kind = 0; kind < 8; ++kind) check(p.scenes(kind, seed), locked[kind], !seed, kind < 3);
     const char* modes[] = {"LFO idle", "LFO active", "LFO half", "LFO random", "LFO hold",
-                           "LFO hold on trig", "LFO hold off trig", "LFO depth subscriber",
+                           "LFO EXP and iEXP", "LFO module wave", "LFO depth subscriber",
                            "LFO contributed PMTR", "LFO designer"};
     for (unsigned mode = 0; mode < 10; ++mode)
-        for (unsigned seed = 0; seed < 16; ++seed) check(p.lfo(mode, seed), modes[mode], !seed, mode == 0 || mode == 2 || mode == 9);
+        for (unsigned seed = 0; seed < 16; ++seed) check(p.lfo(mode, seed), modes[mode], !seed,
+                                                       mode == 0 || mode == 2 || mode == 7 || mode == 9);
     if (compare) std::printf("PASS %u linked comparisons\n", n);
 }

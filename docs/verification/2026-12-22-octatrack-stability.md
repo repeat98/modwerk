@@ -31,7 +31,7 @@ To reproduce the comparison, set `PREV` to a private bound build from [92a91fa](
 python3 -B scripts/octatrack-emulator/verify-timing.py "$NATIVE" "$PREV" "$BUILD"
 ```
 
-All 3,288 comparisons passed. These are counts of emulated ColdFire instructions between the same entry and exit addresses, including jumps. The table shows a fixed seed for each case. Instruction costs vary on the processor. A whole-frame measurement on hardware is still needed.
+All 3,800 comparisons passed. These are counts of emulated ColdFire instructions between the same entry and exit addresses, including jumps. The table shows a fixed seed for each case. Instruction costs vary on the processor. A whole-frame measurement on hardware is still needed. The LFO and scene rows are from 24 December, against the same source without the detours.
 
 | Work in the measured region | Previous beta | New beta |
 | --- | ---: | ---: |
@@ -41,30 +41,36 @@ All 3,288 comparisons passed. These are counts of emulated ColdFire instructions
 | Eight tracks with slides | 1,898 | 1,986 |
 | Empty restore mask and lock record | 751 | 65 |
 | Full restore mask and all 32 locks set | 1,328 | 1,341 |
-| 24 live-mode LFOs at zero depth | 2,746 | 1,809 |
-| 12 of 24 at zero depth | 2,746 | 2,332 |
-| All 24 active | 2,746 | 2,842 |
-| All 24 at zero depth with HOLD on trig | 2,746 | 3,298 |
-| All 24 at zero depth with a depth subscriber | 2,890 | 3,226 |
+| No scene locks | 2,272 | 288 |
+| Scene locks on four tracks | 2,355 | 1,439 |
+| Scene locks on all eight tracks | 2,379 | 2,539 |
+| 24 live-mode LFOs at zero depth | 2,727 | 1,797 |
+| 12 of 24 at zero depth, one in five EXP or iEXP | 2,766 | 2,449 |
+| All 24 active | 2,766 | 2,862 |
+| All 24 at zero depth with HOLD | 2,723 | 3,191 |
+| All 24 at zero depth with EXP and iEXP | 2,985 | 3,153 |
+| All 24 at zero depth with a depth subscriber | 2,871 | 1,852 |
 
 - Sample advance combines equal 32-bit step and period when the remainder is in range. The tests cover forward and reverse, position wrap, unequal rates, high words, fractional remainders and nonpositive counts.
 - Slides skip only a completely empty 32-byte record. Locks check restore and apply separately. The comparison includes registers, status flags and the affected memory for samples, slides and locks.
-- The LFO phase, restart and fractional advance still run. At depth zero the output scratch may differ until the next live evaluation. The test compares destinations, phase and fraction immediately and the full working area after raising depth. RND, either HOLD choice, contributed destinations and a registered depth handler retain all 24 calls. The subscriber fixture exercises the dispatcher with an empty callback entry. FM Synth uses this path for its clock. The shortcut rejoins after the entire Modwerk destination hook.
+- Scene rest skips the blend between scene A and B for a track that neither scene locks. The comparison covers random locks, each scene mute, values of either sign, 8 KB of working memory and the stack. With a scene muted stock takes another path and nothing changes.
+- The LFO phase, restart and fractional advance still run. At depth zero the output scratch may differ until the next live evaluation. The test runs the image's own TRIG modes for 12 frames at depth zero and 12 with the depth raised. It compares destinations, phase and fraction in every frame and the output once the depth is up. RND, EXP, iEXP, module waves such as Deja Vu's, HOLD and contributed destinations keep all their calls: EXP and iEXP decay their own last output, so a skipped call plays a wrong value until the next trig. If WAVE or TRIG changes while an LFO rests at depth zero, EXP, iEXP and HOLD can start from an older output than stock's until the next trig or, for EXP and iEXP, the next cycle. With a registered depth handler only track 1's LFO 3 keeps its call at depth zero, once a frame. FM Synth counts its clock there. The subscriber fixture exercises the dispatcher with an empty callback entry. The shortcut rejoins after the entire Modwerk destination hook.
 - On the bound 0.8.11 build the container fell from 851,356 to 845,756 of 851,712 bytes. Free space grew from 356 to 5,956 bytes after adding the six detours. The boot decoder is unchanged. The native and browser packers produced identical images and agreed on 128 synthetic streams, including offsets around 3,328 and 65,536.
 
 ## What to check on MKI and MKII
 
 - Compare the two builds at 1×, pitched and reversed on eight tracks. Measure frame time and listen for glitches first on an empty pattern, then with slides and locks on every step. Clear the locks and check the Part values return.
-- Raise depth after several silent bars and compare phase and sound across RND, HOLD, designer waves and retriggers. Repeat with FM Synth and CX OSC loaded, including their clock and custom destinations.
+- Move the crossfader slowly and by its ends, first without scene locks, then with locks on one and on all eight tracks. Mute scene A, then B. Listen for steps in level or filter and measure the frame time in each case.
+- Raise depth after several silent bars and compare phase and sound across EXP, iEXP, RND, HOLD, designer waves, a locked Deja Vu loop and retriggers. Repeat with FM Synth and CX OSC loaded, including their clock and custom destinations.
 - Put a recognizable arrangement on either side of a scratch arrangement. Insert at END and in the middle at 255 and 256 rows, then save and reload all three. Repeat with Arr Rows. The capacity guard alone cannot prove that all 256 rows survive reload.
 - Alternate patterns across banks with two different Parts. Check step one, silence overrides and LFO AUTO CHANGE both ways, including designed waves. Repeat with Direct Jump Kyoti. The publication fix covers the stock tick. Direct Jump has a separate path.
 - Close tap tempo with FUNC held, reopen it and confirm other popups redraw. Check long quiet delay tails, an opening send and Tape Echo taking over the track.
 - Browse a disposable card with nested samples at 259 and 260 bytes including the slash. Use a valid shorter name that matches the prefix of a longer one. The long row must fail without loading the shorter sample. Check preview, load, the current folder and reopening the browser.
-- Paste and undo a track, a Part and a FLEX SRC page at a machine limit, with a missing machine, a missing FX, a DSP pick pending and a busy USB stream. On refusal check that the source, destination and undo still work. Repeat while stopped and playing. Compare a load from a project made elsewhere. Keep the existing runtime fallback for loads.
+- Paste and undo a track, a Part and a FLEX SRC page at a machine limit, with a missing machine, a missing FX, a DSP pick pending and a busy USB stream. On a refused paste check that the source and destination stay as they were. Undo is never refused: paste or clear, press the key again and check that the original is back, also when it does not fit. With a module missing on T5, paste a plain track onto T1. It must be let through. Repeat while stopped and playing. Compare a load from a project made elsewhere. Keep the existing runtime fallback for loads.
 
-The [paste entry points](https://github.com/sambanks/octabam/pull/1380) feed a scratch Part to `mw_admit_part` in the UI task. The preview never calls the pickers. FM sets a pick flag and Amiga and Grain rewrite defaults there. SYNTIZ and UNGEMACH treat an already signed track as a reselection. The guard counts their FLEX tracks across the proposed Part, with limits of three and one respectively. Keep the limits in `part_admission.h` in sync with the picker tests when adding a capped machine.
+The [paste entry points](https://github.com/sambanks/octabam/pull/1380) feed a scratch Part to `mw_admit_part` in the UI task. The preview never calls the pickers. FM sets a pick flag and Amiga and Grain rewrite defaults there. SYNTIZ and UNGEMACH treat an already signed track as a reselection. The guard counts their FLEX tracks across the proposed Part, with limits of three and one respectively. Keep the limits in `part_admission.h` in sync with the picker tests when adding a capped machine. A Part may already lack a machine or an effect, or hold more than its CPU or DSP budget. A paste is refused for these only when it makes them worse: a higher total, or a track, voice or effect set that has room today and would lose it. The budgets go in track order, so a lower total alone does not show that.
 
-For the current Part, the frame check combines the change in machine and effect costs, including the first slot of each effect, and applies the current USB factor. It leaves the live bookings, picker messages and wake state alone. Both active and inactive Parts check the per-track CPU allowance, effect qualification and FX1/FX2 eligibility. The DSP preflight checks per-core voices, shared engines, code words, bank floors and committed or pending slot charges. The live allocator still decides placement and fragmentation. Callers with a queue must compose the pending edits before calling the helper. Kits' internal assignments and module-private queues remain outside the five stock hooks.
+For the current Part, the frame check combines the change in machine and effect costs, including the first slot of each effect, and applies the current USB factor. It leaves the live bookings, picker messages and wake state alone. Both active and inactive Parts check the per-track CPU allowance, effect qualification and FX1/FX2 eligibility. The DSP preflight checks per-core voices, shared engines, code words, bank floors and committed or pending slot charges. The live allocator still decides placement and fragmentation. Callers with a queue must compose the pending edits before calling the helper. Kits' internal assignments and module-private queues remain outside the three stock hooks.
 
 ## Browser paths
 

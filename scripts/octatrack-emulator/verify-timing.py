@@ -49,7 +49,7 @@ def main():
         subprocess.run(['c++', '-O3', '-DNDEBUG', '-flto', '-std=c++17', '-DASMJIT_STATIC',
                         '-DDSP56300_DEBUGGER=0', '-I', native / 'tools/emu/ot_emu', '-I', native / 'vendor',
                         '-I', native / 'vendor/dsp56300/source', HERE / 'timing.cpp', *libs,
-                        '-ldl', '-lpthread', '-lrt', '-o', exe], check=True)
+                        '-ldl', '-lpthread', *(['-lrt'] if sys.platform.startswith('linux') else []), '-o', exe], check=True)
         # The native port keeps EMAC accumulators in process-global storage.
         # Give each image a fresh process with identical initial state.
         for mode, build in [('record', args.before), ('compare', args.after)]:
