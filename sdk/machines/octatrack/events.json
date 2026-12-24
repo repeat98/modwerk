@@ -3679,6 +3679,49 @@
    "order": "10-29: a machine claiming its own tracks (claims set); 30-49: a machine's bundled feature; 50-69: a standalone feature module. The first record that claims the call takes it.",
    "subscribers": [],
    "orderEvidence": "LFO Learn (#2690) claims encoder 0 for an LFO at DEP 0 and puts the track's last-turned slot in d3 on its first turn. Every other turn, and every PMTR past 29 that ot_lfo_pmtr_dest dials, stores as on the current base. In the emulator (14 December 2026) LFO Learn took only that turn and a second subscriber at order 60 got every turn it declined, with the Part byte and its copy equal after each."
+  },
+  {
+   "event": "ot_aed_file_rows",
+   "index": 93,
+   "kind": "table",
+   "site": null,
+   "length": 0,
+   "record": 12,
+   "key": null,
+   "room": 4,
+   "declaration": "struct modwerk_aed_file_row {\n    uint32_t abi;               /* MODWERK_AED_FILE_ROW_ABI */\n    const char *label;          /* its row on the FILE page: printable capitals, word-aligned, cut at 22 characters */\n    void (*choose)(void);       /* YES on the row, on the UI task, with the FILE page still open */\n};\n#define MODWERK_AED_FILE_ROW_ABI 1u",
+   "when": "the audio editor's FILE page opens for a Flex slot or a Flex recorder buffer (the six-row variant: LOAD NEW SAMPLE ... REVERT TO SAVED FILE); admitted contributions add their rows below stock's six, in table order, and the list scrolls as stock's lists do",
+   "context": "the UI task: choose is short and may open a window or a question of its own",
+   "contract": "Contribute one struct modwerk_aed_file_row (abi, label and choose set). The base copies stock's six rows and each record's label (word-aligned, its first 22 characters) into a resident table when the page opens, so stock keeps no module pointer; YES on a contributed row calls its choose only while the same record is still installed. The rows show for every source of the six-row variant (a Flex slot or a Flex recorder buffer): choose says itself when its source does not suit it. The Static variant (three rows) and every stock row are unchanged. With no contribution the page is stock's. A record that is not whole is left out.",
+   "order": "the rows' order below stock's six; the first four show.",
+   "subscribers": [],
+   "orderEvidence": "Quick Resampling (personal draft) is the first contributor.",
+   "sites": [
+    {
+     "site": "0x40076e04",
+     "length": 6,
+     "guard": "8b45d340f2a7f62ca287affca2f6630ee7fefca735f9399c11db154b3f2f2daa",
+     "op": "jmp",
+     "target": "mw_aed_file_at_40076e04",
+     "what": "the FILE page's list init for a Flex slot (kind 1 or 4): count 6 and six visible rows are on the stack, then pea of the list 0x460e7086 and jsr 0x4007ec60; the base replaces the count with 6 + the rows shown"
+    },
+    {
+     "site": "0x40076a30",
+     "length": 4,
+     "guard": "8e42f5249e42ba1260ed91ee35efd8a676eeb7c5efb32da9fbc9654f3a309cd2",
+     "op": "ptr",
+     "target": "mw_aed_file_table",
+     "what": "the FILE page's draw loop: move.l #rows,d3 for the Flex variant's label/callback pairs (0x400b2d92, 8 bytes a row)"
+    },
+    {
+     "site": "0x40076efe",
+     "length": 4,
+     "guard": "8e42f5249e42ba1260ed91ee35efd8a676eeb7c5efb32da9fbc9654f3a309cd2",
+     "op": "ptr",
+     "target": "mw_aed_file_table",
+     "what": "the FILE page's YES: lea rows,a0 for the Flex variant, then the cursor row's callback goes to 0x40020c28"
+    }
+   ]
   }
  ]
 }

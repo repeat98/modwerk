@@ -307,6 +307,11 @@ class RuntimeSlotTests(unittest.TestCase):
     def test_checked_journal_dsp_on_the_host(self):
         self.host_test('test_journal_dsp.c')
 
+    def test_audio_editor_file_rows_on_the_host(self):
+        import pathlib
+        include = pathlib.Path(__file__).resolve().parents[1] / 'include'
+        self.host_test('test_aed_file.c', defines=('-I', include))
+
     def test_fx_pages_on_the_host(self):
         self.host_test('test_fxpage.c')
 
