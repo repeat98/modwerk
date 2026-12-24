@@ -556,6 +556,7 @@ int main(void)
     CHECK(modwerk_status_refused(3) && open == REFUSED);                /* DSP FULL on T2 FX2: the box */
     CHECK(refused_core == 1 && refused[4] == 327 && refused_words == 1508 && refused_reason == 3);
     dl_refusal[4] = 0; CHECK(refused[4] == 327);                        /* a snapshot: later refusals change nothing shown */
+    strcpy(refused_name, "SCAT JOHNSON"); CHECK(strstr(shows(), "|SCAT J NEEDS +9%|")); /* 5 px a letter here: the figure stays inside */
     CHECK(!modwerk_status_key(0, 1) && open == CLOSED);                 /* a press closes it and goes on to stock */
     dl_refusal[0] = 3, dl_refusal[6] = 3, dl_refusal[7] = 3;
     CHECK(modwerk_status_refused(2) && open == REFUSED && refused[0] == 3); /* a buffer: DSP MEMORY FULL */

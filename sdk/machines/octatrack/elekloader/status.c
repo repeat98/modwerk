@@ -1894,6 +1894,17 @@ void modwerk_status_stream_refused(unsigned slot, unsigned id, unsigned holder, 
     for (char *t = refused_name; *t; ++t) if (*t >= 'a' && *t <= 'z') *t = (char)(*t - 32);
     open = REFUSED, refused_left = 180u;
 }
+/* "ECHO NEEDS +23%", `end` behind the name: a long name is cut, so the figure stays inside the box. */
+MW_PAGE_SIZE static void needs(char *name, char *end, uint32_t permille)
+{
+    for (;; --end) {
+        char *e = end;
+        for (const char *t = " NEEDS +"; *t; ) *e++ = *t++;
+        e = number(e, (permille + 5u) / 10u), *e++ = '%', *e = 0;
+        if (end == name || (end[-1] != ' ' && TEXT_WIDTH(FONT, -1, name) <= 82)) break;
+    }
+    label(23u, 26u, name);
+}
 MW_PAGE_SIZE static void refused_box(unsigned char *frame)
 {
     canvas(frame);
@@ -1948,10 +1959,7 @@ MW_PAGE_SIZE static void refused_box(unsigned char *frame)
      * bar that refused it carries the effect: the core keeps other Parts' code loaded until it needs the room, so its
      * words plus the effect's can pass 100 % on a DSP FULL that memory never refused (owner's MKII, 20 October 2026). */
     if (refused_reason == 4u) { /* the CPU budget: one bar, and what makes room */
-        const char *t = " NEEDS ";
-        while (*t) *e++ = *t++;
-        *e++ = '+', e = number(e, (refused[4] * 1000u / refused_allowed + 5u) / 10u), *e++ = '%', *e = 0;
-        label(23u, 26u, need);
+        needs(need, e, refused[4] * 1000u / refused_allowed);
         const uint32_t now = refused_booked * 1000u / refused_allowed, cpu = now < 1000u ? now : 1000u;
         const uint32_t part = refused[4] * 1000u / refused_allowed, y = refused_dsp_add ? 42u : 34u;
         if (refused_dsp_add) /* as DSP FULL draws its DSP row */
@@ -1966,10 +1974,7 @@ MW_PAGE_SIZE static void refused_box(unsigned char *frame)
     const uint32_t dsp_add = add > 0 && refused[0] == 1u ? (uint32_t)add * 1000u / allowance : 0u,
                    mem_add = refused_arena && refused[0] == 2u ? refused[5] * 1000u / refused_arena : 0u;
     const uint32_t dsp = refused_booked + dsp_add, mem = (refused_arena ? refused_words * 1000u / refused_arena : 0u) + mem_add;
-    const char *t = " NEEDS ";
-    while (*t) *e++ = *t++;
-    *e++ = '+', e = number(e, ((refused[0] == 1u ? dsp_add : mem_add) + 5u) / 10u), *e++ = '%', *e = 0;
-    label(23u, 26u, need);
+    needs(need, e, refused[0] == 1u ? dsp_add : mem_add);
     label(23u, 34u, "DSP"), share_bar(frame, 45u, 34u, 40, 6, dsp, dsp_add), percent(89u, 34u, dsp);
     label(23u, 42u, "MEM"), share_bar(frame, 45u, 42u, 40, 6, mem, mem_add), percent(89u, 42u, mem);
 }
