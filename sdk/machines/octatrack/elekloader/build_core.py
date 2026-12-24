@@ -1539,12 +1539,16 @@ START_CHECK_EDITS = {
         ('static int result=0;\n',
          'static int result=0;\n'
          'static unsigned quiet; /* the set planned was planned already, and only a pick came between */\n'
+         'static uint32_t refused_token; static int refused_why; /* the last pick refused */\n'
          '#if defined(__GNUC__) && !defined(__clang__)\n'
          '#define DL_UI_SIZE __attribute__((optimize("Os"))) /* the UI task only: what the frame interrupt runs keeps its speed */\n'
          '#else\n'
          '#define DL_UI_SIZE\n'
          '#endif\n'),
-        ('    if(automatic) dl_modal_pending=', '    if(automatic && !quiet) dl_modal_pending='),
+        ('    if(automatic) dl_modal_pending=', '    if(!automatic) { refused_token=current; refused_why=error; }\n    if(automatic && !quiet) dl_modal_pending='),
+        # The tick that refuses a waiting pick plans that set again in the same go: the pick still hears why.
+        ('    if(token!=current && token!=queued_token) return DL_SELECT_UNAVAILABLE;\n',
+         '    if(token!=current && token!=queued_token) return token==refused_token ? refused_why : DL_SELECT_UNAVAILABLE;\n'),
         ('!observed_valid;', 'observed_valid!=1u;'),
         ('    for(unsigned i=0;i<16;++i) observed[i]=ids[i];\n    observed_valid=1;\n',
          '    quiet=observed_valid==2u;\n'
@@ -1661,6 +1665,11 @@ SHED_EDITS = {
         ('        phase=2; cursor=0;\n    }\n    if(phase==5)', '        if(automatic==1 && !trimming) shed=shedding;\n        phase=2; cursor=0;\n    }\n    if(phase==5)'),
         ('int dl_selection_prepare(const struct dl_selection *s,uint32_t token) {\n',
          'int dl_selection_prepare(const struct dl_selection *s,uint32_t token) {\n    picked=s->slot<2u ? s->slot*8u+s->track : 16u;\n'),
+        # The box names the slot of the pick: others differ too while they wait for their code or their first trig.
+        ('    for(unsigned i=0;i<16;++i) if(desired[i]!=now[i]) { slot=i; break; }\n',
+         '    unsigned own=!automatic && picked<16u && desired[picked]!=now[picked];\n'
+         '    for(unsigned i=own ? picked : 0u;i<16;++i) if(desired[i]!=now[i]) { slot=i; break; }\n'),
+        ('    if(why==2u) {\n        unsigned full=overfull()', '    if(why==2u && !own) {\n        unsigned full=overfull()'),
         ('    if(unbound(dl_buffers_core(i),p) || (reads', '    if(((shed>>i&1u) && p==observed[i]) || unbound(dl_buffers_core(i),p) || (reads'),
         ('if(ids[i]!=observed[i]) quiet=0; observed[i]=ids[i]; }\n    observed_valid=1;\n',
          'if(ids[i]!=observed[i]) { quiet=0; shed&=~(1u<<i); } observed[i]=ids[i]; }\n    observed_valid=1; shedding=0; told=shed;\n'),

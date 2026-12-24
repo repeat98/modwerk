@@ -227,6 +227,17 @@ static void boot(unsigned controllers)
     dl_residency_nudge();
     judge_by();
 }
+/* The loader's answer to a waiting pick, as selection.c asks for it: a refusal says what there is too little of, also when the
+ * tick refused it and planned the running set again before this. Its box names the pick's slot (unless that runs the pick by
+ * now), not one that waits for its trig. */
+static unsigned refusals, elsewhere;
+static int answer(uint32_t token, unsigned slot, unsigned id)
+{
+    int ready = dl_selection_poll(token);
+    if (ready == DL_SELECT_UNAVAILABLE) fault("refused without a reason", slot, id);
+    if (ready < 0 && slot < 16 && id != LIVE[slot]) ++refusals, elsewhere += dl_refusal[1] != slot;
+    return ready;
+}
 /* An effect picked on the panel while it plays, as selection.c and stock's setter do it: the whole set is prepared, then
  * the Part and the slot get the new id outside the hook. A Part change drops a pick that waits. */
 static void pick_tick(void)
@@ -235,7 +246,7 @@ static void pick_tick(void)
     static uint32_t done;
     int ready;
     if (!pick && dl_frames - done < 3) return; /* no key comes that fast */
-    if (pick) ready = pick_part == low[3] ? dl_selection_poll(pick) : DL_SELECT_UNAVAILABLE;
+    if (pick) ready = pick_part == low[3] ? answer(pick, picked, wanted) : DL_SELECT_UNAVAILABLE;
     else if (picks && !rnd(picks)) {
         static const uint8_t two[] = {NONE, DELAY, ECHO, VERB, PHASE, PLATE, SPRING, WIDE, REVIEWED};
         struct dl_selection s = {0};
@@ -312,7 +323,7 @@ static unsigned panel(unsigned slot, unsigned id)
     for (unsigned i = 0; i < 16; ++i) s.target[i] = PART(low[3])[i];
     s.target[slot] = (uint8_t)id, s.slot = slot >> 3, s.track = slot & 7u;
     int ready = dl_selection_prepare(&s, ++token);
-    for (unsigned n = 0; n < 500 && ready == DL_SELECT_WAIT; ++n) ticks(1), ready = dl_selection_poll(token);
+    for (unsigned n = 0; n < 500 && ready == DL_SELECT_WAIT; ++n) ticks(1), ready = answer(token, slot, id);
     if (ready != DL_SELECT_READY) { dl_selection_cancel(token); return 0; }
     PART(low[3])[slot] = LIVE[slot] = (uint8_t)id, dl_selection_commit(token), interrupt();
     if (LIVE[slot] != id) fault("the pick does not start at once", slot, id);
@@ -406,7 +417,7 @@ static unsigned panel_part(unsigned part) /* a whole Part chosen on the panel: s
     struct dl_selection s = {.slot = 2};
     for (unsigned i = 0; i < 16; ++i) s.target[i] = PART(part)[i];
     int ready = dl_selection_prepare(&s, ++token);
-    for (unsigned n = 0; n < 500 && ready == DL_SELECT_WAIT; ++n) ticks(1), ready = dl_selection_poll(token);
+    for (unsigned n = 0; n < 500 && ready == DL_SELECT_WAIT; ++n) ticks(1), ready = answer(token, 16, part);
     if (ready != DL_SELECT_READY) { dl_selection_cancel(token); return 0; }
     low[3] = (uint8_t)part;
     for (unsigned i = 0; i < 16; ++i) LIVE[i] = PART(part)[i];
@@ -674,6 +685,7 @@ int main(int argc, char **argv)
     else if (!strcmp(mode, "races")) races();
     else if (!strcmp(mode, "table")) table();
     else return 2;
+    if (elsewhere > refusals / 200) fault("the box names another slot than the pick's", 0, 0); /* a few were written since */
     for (unsigned n = 0; faults[n].count; ++n) printf("%s: %u, first T%u FX%u, effect %u\n", faults[n].what, faults[n].count, (faults[n].slot & 7u) + 1, faults[n].slot / 8u + 1, faults[n].id);
     return faults[0].count != 0;
 }
