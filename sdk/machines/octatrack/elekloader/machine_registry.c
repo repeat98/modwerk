@@ -1309,8 +1309,9 @@ static uint8_t again, unborn; /* tracks whose note start the guard dropped in th
 extern Render *volatile mw_foreign_fn;
 static Render *owed_fn[8];     /* a foreign renderer that start was dropped from (mw_owed_render) */
 static uint32_t owed_epoch;    /* the module set it came from */
-/* The work after each render in a step's frame, by the step's width (the tracks that start a voice in it): the most since
- * the pattern came. A bar's one heavy step is judged by a step at least as wide, not by the lighter ones before it. */
+/* The work after each render in a step's frame, by the step's width (the tracks that start a voice in it): a rise at once,
+ * a fall by 1/32 a step as wide. A bar's one heavy step is judged by a step at least as wide, not by the lighter ones
+ * before it, and one long step (a Part that binds, a heavy machine since gone) is forgotten a few steps on. */
 #define EVENTS 0x46104d0cu /* the frame builder's byte a track, written for all eight before the first render: bit 4, a voice starts */
 static uint32_t wide_after[9][16], step_pattern;
 static uint16_t widths; /* those timed (bit w) */
@@ -1448,7 +1449,7 @@ void mw_frame_exit(void)
     if (timed) for (unsigned k = 0; k < 16u; ++k) if (timed >> k & 1u) {
         uint32_t a = now - end_at[k] + gone - gone_at[k], *w = starting || start_prev ? &step_after[starting != 0][k] : 0;
         if (w) *w = a > *w - (*w >> 3) ? a : *w - (*w >> 3); else after[k] = a;
-        if (step_width && (a > wide_after[step_width][k] || !(widths >> step_width & 1u))) wide_after[step_width][k] = a;
+        if (step_width) { uint32_t *v = &wide_after[step_width][k], f = widths >> step_width & 1u ? *v - (*v >> 5) : 0; *v = a > f ? a : f; }
         place[k] = next[k];
         if (cost[k] > most) most = cost[k];
     }

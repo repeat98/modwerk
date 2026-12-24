@@ -1705,6 +1705,17 @@ int main(void)
         for (unsigned i = 0; i < 6u; ++i) pair(10000, 2000, 7000, 8000, 0);
     }
     CHECK(mw_frame_max <= FRAME_CEILING);
+    /* A heavy machine (T4) that kept T3 out of each step gives way to FLEX on the same pattern: steps as wide fit now, and
+     * T3 is back after a few, not left out until the pattern changes. */
+    fresh(); unsigned left_out = 0;
+    for (unsigned s = 0; s < 104u; ++s) {
+        for (unsigned i = 0; i < 6u; ++i) pair(10000, 2000, 5000, 8000, 0);
+        unsigned out = !(pair(24000, 9000, s < 4u ? 22000 : 2000, 9000, 4) & 1u);
+        if (s < 4u) CHECK(out == (s > 0)); else left_out += out;
+        if (s == 3u) CHECK(mw_assign(part0(), 3, 1) == 1);
+    }
+    CHECK(left_out && left_out < 16u);
+    CHECK(mw_assign(part0(), 3, 5) == 1);
     memset(events, 0, sizeof events);
     CHECK(mw_assign(part0(), 2, 1) == 1);
     /* A track's second render in a frame has its own estimate: once measured, the heavy second render skips and the
