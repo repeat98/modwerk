@@ -1,0 +1,1 @@
+Octatrack: sixteen effects, among them RINGBANK, Glitchbox, Resonator and ECHO HALL, no longer count as CPU load they don't cause, so CPU FULL turns fewer picks down. Sync your set again to get this; the base stays as it is.
