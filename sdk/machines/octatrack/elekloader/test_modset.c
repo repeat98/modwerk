@@ -93,7 +93,7 @@ static void accept(unsigned k, uint32_t n) { modwerk_modset_candidate(package[k]
 static void cut(void) /* RAM gone, the card and battery RAM kept: a crash restart or a power cycle */
 {
     memset(set, 0, sizeof set); restored = 0; pending = 0; slot = 0; keep_bytes = 0; prepared = installed = entered = 0; restore_tries = 0;
-    restore_count = 0; adopted = 0; unread = 0; reread = waited = asked = play_held = served_at = 0; reread_at = 0; slot0_reads = 0; ready_due = 0;
+    restore_count = 0; adopted = 0; unread = 0; reread[0] = reread[1] = waited = asked = play_held = served_at = 0; reread_at = 0; slot0_reads = 0; ready_due = 0;
     modwerk_modset_result = 0; notice = 0; notice_after = 0; modwerk_test_ticks = 200;
     modwerk_modset_notice_tick(); /* the ticks before the restore */
 }
@@ -533,7 +533,7 @@ int main(void)
     accept(0, 48); modwerk_modset_service(); accept(1, 48); modwerk_modset_service();
     CHECK(be32(card[0] + 8) > be32(card[1] + 8)); /* slot 0 newer: the restore reads it again */
     slot0_fail = 2; boot(); modwerk_modset_service();
-    CHECK(!restored && !installed && reread == 1);
+    CHECK(!restored && !installed && reread[0] == 1);
     modwerk_test_ticks += RESTORE_RETRY; modwerk_modset_service();
     CHECK(modwerk_modset_result == RESTORED && installed == 2);
     slot0_fail = 0;
@@ -577,8 +577,9 @@ int main(void)
     CHECK(modwerk_modset_result == DAMAGED && said("PRESS PLAY AGAIN") && !modwerk_modset_holds_play());
     card_unread[0] = card_unread[1] = 0;
     /* A MIDI start is not held, nor PLAY that pauses it: the unit asks for the STOP at once, once, and again for a pause,
-     * which never opens the gate; the STOP loads the modules. */
-    boot(); modwerk_test_gate = 0; modwerk_test_playing = 1; modwerk_test_said = 0; modwerk_modset_service();
+     * which never opens the gate; the STOP loads the modules. Not while no card is there: a STOP loads nothing then. */
+    boot(); modwerk_test_gate = 0; modwerk_test_playing = modwerk_test_no_card = 1; modwerk_test_said = 0; modwerk_modset_service();
+    CHECK(!modwerk_test_said); modwerk_test_no_card = 0; modwerk_modset_service();
     CHECK(!modwerk_modset_holds_play() && said("PRESS STOP TO LOAD MODULES"));
     modwerk_test_said = 0; modwerk_test_ticks += 900u; modwerk_modset_service(); CHECK(!modwerk_test_said);
     modwerk_test_playing = 0; modwerk_test_paused = 1; modwerk_modset_service();
