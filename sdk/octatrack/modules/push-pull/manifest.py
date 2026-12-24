@@ -22,7 +22,7 @@ from remix.schema import (Category, Proof, BusRole, DspSection, Formatter, Gate,
                           MenuEntry, Module, Param, YBase)
 
 _T = run_path(str(Path(__file__).with_name("tables.py")))
-P, S, W, B = Formatter.PLAIN, Formatter.STEPPED, Formatter.WIDE_STEPPED, Formatter.BIPOLAR
+P, S, B = Formatter.PLAIN, Formatter.STEPPED, Formatter.BIPOLAR
 BLANK = Param(b"", 0, 128, active=False, formatter=P)
 
 MODULE = Module(
@@ -47,7 +47,7 @@ MODULE = Module(
         BLANK,
         Param(b"LBA", 0, 128, active=True, formatter=P,
               doc="Low boost and cut together, even in dB along the knob: flat at 0, about +6.5 dB at 64, +11.5 dB at the corner with a -5 dB dip above at 127"),
-        Param(b"KPS", 4, 7, active=True, formatter=W, labels=_T["KPS_NAMES"],
+        Param(b"KPS", 4, 7, active=True, formatter=S, labels=_T["KPS_NAMES"],
               doc="High peak in kHz: 3, 4, 5, 8, 10, 12 or 16; the shelf cut above it follows"),
         Param(b"HQ", 64, 128, active=True, formatter=P,
               doc="The high peak's width: sharp at 0, broad at 127"),

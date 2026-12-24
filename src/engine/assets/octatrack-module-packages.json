@@ -1405,7 +1405,7 @@
       "slots": "both",
       "cycles": 366,
       "cyclesKind": "executed",
-      "state": 82,
+      "state": 92,
       "buffer": 0,
       "version": "0.1.0-experimental",
       "path": "octatrack-modules/push-pull/0.1.0-experimental.mwrm",
