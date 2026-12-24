@@ -187,7 +187,9 @@ void modwerk_machine_flush_data(uint32_t address, uint32_t length)
 }
 #endif
 /* How long interrupts stay masked here, outermost spans only, in counts of the frame timer DTCN3 (132 MHz; a frame,
- * 16 samples, is about 48,000). Core 0's DMA2 dies when its frame's bank word waits a ring half for the host. */
+ * 16 samples, is about 48,000). Core 0's audio DMA outlives one such span: its interrupt restarts it twice before it stops,
+ * about 2 ms without a finished frame. A span near 300 us makes the DSP miss a frame's edge: the bank number repeats and
+ * stock sends the page it is still building (in the emulator; whether that is what stops a unit is open). */
 #define DTCN3 (*(volatile uint32_t *)0xfc07c00cu)
 volatile uint32_t modwerk_masked_max, modwerk_masked_last, modwerk_masked_spans;
 static uint32_t masked_at;
