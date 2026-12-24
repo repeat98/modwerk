@@ -19,7 +19,7 @@ Software results below ran in the DSP emulator (dsp_host, from the octabam check
 
 The package declares 197 executed instructions a sample (256 in 0.1.1): the cycle record's dearest setting, 196.63, rounded up. The base books 7/4 of that, 345 cycles instead of 448.
 
-The loop now uses `dmac`, which no Resonator had before. Stock effects run it on both cores; its result here is the emulator's.
+The loop now uses `dmac`, which no Resonator had before, in two forms. Stock's own code has `dmac ss x0,y1,a` on both cores. `dmac ss x0,y0,b` is in neither stock payload; stock has it only with a minus sign. In all, 36 of the loop's 61 different instruction words are in neither stock nor 0.1.1. What they compute is known from the emulator only, so the unit run has to cover them.
 
 The package's ColdFire part, which draws the pages, is byte for byte 0.1.1's. The screen captures stay labelled 0.1.1.
 
