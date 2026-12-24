@@ -109,7 +109,10 @@ A base stages the next base's image in RAM for the update's trial and takes only
 on every base before 13 November 2026, 1.5 MiB from that one on (`boot.h` `BOOT_IMAGE_BYTES`). A unit reports it as
 its upload capacity, and the link refuses a larger image before it sends anything (`BaseTooBigError`). The site then
 runs two updates in a row (`BaseInstallDialog.tsx` `updateOverUsb`): the step base, which every base takes, then the
-current one. The step base is the 13 November base, kept as three assets that are never regenerated
+current one. The step base is built from the base's own sources without the services an update never uses (the
+resident engines, USB input, stream channel and sample editor: `STEP` in `scripts/octatrack-base.mjs`), so its MAIN
+fits the old 1.25 MiB stage while it stages 1.5 MiB itself. `npm run octatrack:base -- --stock OS.bin --step --write`
+writes its three assets once and refuses a MAIN over the old stage; they are never regenerated after that
 (`src/engine/elekloader/base-step.ts`, pinned by `base-step.test.ts`). The second update starts while the step base
 still runs from RAM, so its first arming restarts the unit on the same base from flash and the link arms once more.
 If even the step base does not fit, the dialog sends the user to the card.
@@ -120,8 +123,16 @@ the step base's folder from the pinned assets and checks its identity; then `npm
 anything, and name this route. On two slots the new base's flash goes into the slot the unconfirmed step base holds,
 so the base that was confirmed before stays the fallback (MKII, 23 November 2026: `1bcbe613` to 0.8.1).
 
-- A base that raises the stage again becomes the next step base: copy its package, fills and variants over the three
-  assets and update the pins, in the pull request that first publishes a base too big for the old stage.
+- A base that raises the stage again gets the next step base: build it with `--step --write` from that base's
+  sources (narrow `STEP` if it does not fit the stage it must pass) and paste the pins the build prints into
+  `base-step.ts`, in the pull request that first publishes a base too big for the old stage. The owner publishes its
+  hosted image with the base (`npm run base:publish`).
+- The step base's PROJ > MODWERK > STATUS title shows the version of the sources it was built from (a step from
+  0.8.7's sources says MODWERK BASE 0.8.7), so on the unit it looks like that base. Tell the two apart by identity
+  (`npm run device -- status`, or the site's name for the base). It cannot carry a label of its own:
+  `build_core.py` takes the title's version from `base-version.json` alone, and every source beside it (that file,
+  `build_core.py` and `status.c` among them) is hashed into each base's identity, so a step-only label would change
+  the full base's identity too.
 - The packed container is the limit that binds first, and it is RAM's, not the flash's: the base that writes a base
   copies the container into its buffer `packed[FLASH_CONTAINER_BYTES]` (`flash.c`), 851,712 bytes once the page it
   keeps back is taken off. A slot holds 982,784 (`slots.h`). On two slots the running base writes the spare slot, so

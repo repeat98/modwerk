@@ -23,7 +23,8 @@ export const DEFAULT_LAYOUT: BaseLayout = (Object.entries(VARIANTS).find(([, ide
  * package's, which every other layout is a patch against. */
 export const MEMBER_LAYOUT: BaseLayout = 'off'
 /** The layout a base build takes: without a layout from a module set a member gets MEMBER_LAYOUT (USB MIDI alone), and
- * with USB Audio packaged the base is always that one; only the step base (base-step.ts) is built per layout. */
+ * with USB Audio packaged the base is always that one; the step base takes the layout asked for, and base-step.ts
+ * publishes it in 'off' alone. */
 export const buildLayout = (layout?: BaseLayout, step = false): BaseLayout => !step && USB_AUDIO_PACKAGED ? MEMBER_LAYOUT : layout ?? MEMBER_LAYOUT
 const IDENTITIES = new Map<string, BaseLayout>([[baseBinding.identity, DEFAULT_LAYOUT], ...Object.entries(VARIANTS).map(([layout, identity]) => [identity, layout as BaseLayout] as const)])
 
