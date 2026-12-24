@@ -1,5 +1,25 @@
 # Kits testing
 
+## Kits 0.1.3-experimental after the code inspection, emulator only, 23 December 2026
+
+The whole of `kits.s` was read before the release. Package SHA-256 prefix `5e7e0b17` replaces `8fef8e47`; the sections below are
+about `8fef8e47` and earlier. **Not tested on a unit yet**, neither MKI nor MKII. MKII panel, base 0.8.11 with the FX page fix
+(`188dfd82`) and nine other modules in the silent emulator; the runs with sound on a development build of base 0.8.10, with
+Arr Rows, Mute Modes, Smart Reload and Songbook.
+
+| Case | `8fef8e47` | `5e7e0b17` |
+| --- | --- | --- |
+| Two patterns of a bank share a Kit, one is edited, other Kits are played in between, then the second pattern | Fail. The second plays the Kit as saved | Pass. Both play the edit |
+| Clear a Kit, paste on it, visit a pattern that uses it, undo the paste | Fail. That pattern's Part is left nearly empty | Pass. The Part keeps playing |
+| RELOAD PROJECT, kits.strd whole | Pass | Pass. The saved Kits are back |
+| RELOAD PROJECT, one byte of kits.strd damaged | Fail. Neither the saved nor the current Kits are left | Pass. The current Kits stay, KITS FILE ERROR shows when the project is loaded |
+| The same, kits.strd cut short, or missing | Not run | Pass. The current Kits stay |
+| Power off after each of these reloads | Pass, with what the reload left | Pass. Library and patterns the same |
+| Six patterns, six Kits with unsaved edits, switched stopped, playing, edited while playing, stopped | Not run | Pass. Every working Part compared byte by byte; one byte that differed was the test script's own knob turn, repeated on purpose |
+| Arrangement row D02 to D03, then arranger off, stopped and playing | Not run | Pass. The Parts change only in the scenes the rows set |
+
+By code only: KITS FILE ERROR when the card fails between the check of kits.strd and its second reading.
+
 ## Kits 0.1.3-experimental: Kits' own small card write, emulator only, 22 December 2026
 
 **What changed.** The automatic SYNC TO CARD of 0.1.2 is gone. After 300 quiet UI ticks with a changed Kit or pool entry,
