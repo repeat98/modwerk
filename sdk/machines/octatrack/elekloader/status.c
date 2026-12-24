@@ -263,6 +263,7 @@ static void missing_check(void);
 static void missing_on_tick(void);
 static void switches_tick(void);
 static void memory_tick(void);
+static void guard_notice(void);
 static void status_tick(void);
 void modwerk_fxpage_missing(void); /* fxpage.c: once, unlisted module handles show MISSING, not NONE */
 void modwerk_status_tick(void)
@@ -293,6 +294,7 @@ static void status_tick(void)
     cpu_recent[(ticks / 30u) % 8u] = modwerk_status[CPU]; /* the page's CPU peak: the last four seconds */
     frame_note((ticks / 30u) % 8u);
     cpu_note_played();
+    guard_notice();
     if (reading >= 0) { /* least, most and sum of 1,024 frames, read 24 bits a tick */
         if (modwerk_dsp_meter_core == reading && modwerk_dsp_meter_bits >= (read_words == 1u ? 24u : 72u)) {
             if (read_words == 3u) {
@@ -810,6 +812,10 @@ volatile uint32_t mw_frame_hushes; /* for diagnostics: each pattern that began w
 fx_set modwerk_machine_deadline_effects(void); /* machine_registry.c: effects that can bypass dry (ev_frame_deadline's rest) */
 void modwerk_fxmap_name(unsigned id, char *out); /* fxmap.c: 16 bytes */
 static unsigned hush_notice_left, hush_playing, hush_count, hush_usb; /* hush_usb: without the USB stream nothing would go */
+static enum { SAY_HUSHED, SAY_BRAKED, SAY_DROPPED } hush_says; /* the same three seconds, for what the frame guard did */
+static char dropped_on[24]; /* "T1 T3" */
+extern volatile uint32_t mw_frame_brakes, mw_frame_dropped; /* machine_registry.c */
+extern volatile uint8_t mw_frame_brake;
 static int hush_measured; /* the pattern that plays was judged by its own measured stock, not the ladder */
 /* For diag.c's BRAKE record of a hush: the tracks silenced in the top byte, bit 16 judged by the ladder, 17 only for a
  * USB stream, 18 effects bypassed too; as the pattern that plays began with them. */
@@ -887,7 +893,7 @@ uint32_t modwerk_status_hush(fx_set fx[2], uint16_t id[2])
     }
     unsigned now = id[0] <= 255u && (hush >> 16 & 0xffu || fx_any(fx[0])) && !modwerk_machine_stopped();
     if (now && !hush_playing) {
-        hush_notice_left = 180u, mw_frame_hushes = mw_frame_hushes + 1u;
+        hush_notice_left = 180u, hush_says = SAY_HUSHED, mw_frame_hushes = mw_frame_hushes + 1u;
         mw_hush_why = (hush >> 16 & 0xffu) << 24 | (uint32_t)!hush_measured << 16 | (uint32_t)!!hush_usb << 17 | (uint32_t)fx_any(fx[0]) << 18;
     }
     hush_playing = now;
@@ -927,6 +933,7 @@ static unsigned sidechain_notice_left;
 static void memory_tick(void)
 {
     if (hush_notice_left && open == CLOSED) --hush_notice_left;
+    if (hush_says == SAY_BRAKED && !mw_frame_brake) hush_notice_left = 0; /* released */
 #ifdef MODWERK_RESIDENT_ON_DEMAND
     if (open == CLOSED && transfer == T_NONE) {
         if (sidechain_notice_left) --sidechain_notice_left;
@@ -2096,6 +2103,26 @@ MW_PAGE_SIZE static void settings_page(unsigned char *frame)
     button(frame, X1 - 24u, Y1 - 10u, "NO");
 }
 #endif
+/* What the frame guard did, said on the screen; it changes nothing. The brake silenced every module machine until STOP
+ * or a Part change; or a tenth of the frames skipped a render, two readings running, which sounds like a buzz or half a
+ * note: which tracks, once for each until it is quiet with the transport stopped. */
+#define DROPPED_FRAMES 138u /* of a reading's 1,378 */
+MW_PAGE_SIZE static void guard_notice(void) /* each reading */
+{
+    static uint32_t brakes, running, told; /* told: tracks named since then */
+    uint32_t dropped = mw_frame_dropped;
+    mw_frame_dropped = 0; /* shortcut: as mw_frame_window, a drop between this read and the write is lost */
+    running = dropped >> 8 >= DROPPED_FRAMES ? running + 1u : 0u;
+    if (!dropped && modwerk_machine_stopped()) told = 0;
+    if (mw_frame_brakes != brakes) {
+        brakes = mw_frame_brakes;
+        if (mw_frame_brake) hush_says = SAY_BRAKED, hush_notice_left = 180u;
+    } else if (running >= 2u && dropped & ~told & 0xffu && !hush_notice_left) {
+        char *s = dropped_on;
+        for (unsigned t = 0; t < 8u; ++t) if (dropped >> t & 1u) *s++ = 'T', *s++ = (char)('1' + t), *s++ = ' ';
+        s[-1] = 0, told |= dropped, hush_says = SAY_DROPPED, hush_notice_left = 180u;
+    }
+}
 static void status_draw(unsigned char *frame)
 {
     if (transfer == T_SYNC || transfer == T_SYNC_START) { sync_box(frame); return; }
@@ -2116,10 +2143,12 @@ static void status_draw(unsigned char *frame)
         return;
     }
 #endif
-    if (open == CLOSED && hush_notice_left) { /* the predicted brake's three seconds */
+    if (open == CLOSED && hush_notice_left) { /* the predicted brake's three seconds, or the frame guard's */
         canvas(frame);
         fill(frame, 13u, 18u, 114u, 45u, 0);
         outline(frame, 13u, 18u, 114u, 45u);
+        if (hush_says == SAY_BRAKED) { centred(26u, "MACHINES OFF"); centred(37u, "UNTIL STOP"); return; }
+        if (hush_says == SAY_DROPPED) { centred(23u, "CPU IS BUSY"); centred(34u, "SOUND GAPS ON"); centred(45u, dropped_on); return; }
         static char more[17];
         centred(23u, hush_usb ? "USB AUDIO STREAM" : "PATTERN IS BUSY");
         centred(34u, hush_names[0]);

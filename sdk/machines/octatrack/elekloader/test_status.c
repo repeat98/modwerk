@@ -141,6 +141,7 @@ int modwerk_dsp_budget(unsigned slot, struct modwerk_dsp_budget *out)
     return 1;
 }
 volatile uint32_t mw_frame_window; /* machine_registry.c's: the longest frame since the last reading */
+volatile uint32_t mw_frame_brakes, mw_frame_dropped; volatile uint8_t mw_frame_brake; /* ... its brake, and the frames that skipped a render over their tracks */
 static uint32_t test_machines_booked; /* machine_registry.c's booking of the Part's module machines */
 static uint32_t test_epoch; /* the loader's owner epoch: a set installed, removed or undone */
 uint32_t modwerk_runtime_owner_epoch(void) { return test_epoch; }
@@ -1095,6 +1096,29 @@ int main(void)
       test_silent = 0, test_machines_booked = 0, test_machines_paused = 0, test_pattern = 0, transport_stopped = 1, frame_played = 0, frame_newest = 0, played_since = 0;
       played_pattern = 0xffffu, played_shape = 0xffffffffu, reading_pattern = 0u, switch_readings = 8u, across_run = 0, play_readings = 0, ticks = at; /* settled on the tests' pattern */
       for (unsigned i = 0; i < 8u; ++i) frame_recent[i] = 0; }
+    /* What the frame guard did shows in the same box, and nothing else moves: a tenth of the frames without a render of a
+     * track, two readings running, names the tracks once each while it plays; the brake says so until STOP releases it. */
+    { transport_stopped = 0; hush_notice_left = 0;
+#define DROPPED(frames, tracks) (mw_frame_dropped = (frames) << 8 | (tracks), guard_notice())
+#define THREE_SECONDS() do { for (unsigned i = 0; i < 180u; ++i) memory_tick(); } while (0)
+      DROPPED(400u, 4u); CHECK(!mw_frame_dropped && !hush_notice_left);   /* one reading: a spike */
+      DROPPED(137u, 4u); DROPPED(138u, 4u); CHECK(!hush_notice_left && !shows()[0]);
+      DROPPED(138u, 0x24u); CHECK(hush_notice_left == 180u && !strcmp(shows(), "CPU IS BUSY|SOUND GAPS ON|T3 T6|"));
+      CHECK(!modwerk_status_dialog() && !modwerk_status_key(0, 1) && !modwerk_status_key(0, 0)); /* it holds no key */
+      THREE_SECONDS(); CHECK(!shows()[0]);
+      DROPPED(900u, 0x24u); DROPPED(0u, 0u); DROPPED(900u, 4u); DROPPED(900u, 4u); CHECK(!hush_notice_left); /* named already */
+      DROPPED(900u, 0xffu); CHECK(strstr(shows(), "|T1 T2 T3 T4 T5 T6 T7 T8|")); /* others too */
+      THREE_SECONDS(); transport_stopped = 1; DROPPED(0u, 0u); transport_stopped = 0;
+      DROPPED(900u, 1u); DROPPED(900u, 1u); CHECK(strstr(shows(), "|T1|"));  /* another play */
+      mw_frame_brake = 1, ++mw_frame_brakes, DROPPED(0u, 0u);              /* the brake takes its place */
+      CHECK(hush_notice_left == 180u && !strcmp(shows(), "MACHINES OFF|UNTIL STOP|"));
+      THREE_SECONDS(); DROPPED(0u, 0u); CHECK(!hush_notice_left && mw_frame_brake == 1u); /* said once; it stays on */
+      ++mw_frame_brakes, DROPPED(0u, 0u); memory_tick(); CHECK(hush_notice_left == 179u);
+      mw_frame_brake = 0, memory_tick(); CHECK(!hush_notice_left && !shows()[0]); /* STOP released it */
+      ++mw_frame_brakes, DROPPED(0u, 0u); CHECK(!hush_notice_left);        /* set and released since the last reading */
+#undef THREE_SECONDS
+#undef DROPPED
+      transport_stopped = 1; }
     /* A pattern played before keeps its measured stock: after another pattern and stopped, it gets the answer it got
      * playing, until other trigs, another Part, ten minutes, a project load or a set change (field, 0.8.4: UNGEMACH
      * refused on a pattern stopped, admitted on it playing). */
@@ -1119,6 +1143,7 @@ int main(void)
       { fx_set f[2]; uint16_t ids[2]; PLAY_50_THEN_51(); transport_stopped = 0, test_machines_booked = 300u;
         CHECK(!modwerk_status_hush(f, ids)); test_tracks = 7;
         CHECK(modwerk_status_hush(f, ids) == (50u << 24 | 2u << 16));     /* other trigs: the ladder */
+        CHECK(strstr(shows(), "PATTERN IS BUSY|FM SYNTH|"));              /* its own words, after the guard's */
         for (unsigned i = 0; i < 180u; ++i) memory_tick();
         test_tracks = 6, test_machines_booked = 0, hush_playing = 0;
         test_trigging = 0x3fu, modwerk_test_mutes = 1u << 10; PLAY_50_THEN_51(); transport_stopped = 0, test_machines_booked = 300u;

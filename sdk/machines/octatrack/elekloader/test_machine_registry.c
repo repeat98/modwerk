@@ -1582,6 +1582,7 @@ int main(void)
     f_cost = 45000;
     CHECK(frame(3, 10000, 10000) > 100 && mw_frame_max == 65000 && mw_frame_late_max == 17109 && !mw_frame_sheds);
     CHECK(frame(3, 10000, 10000) == -9 && frame(3, 10000, 10000) == -9 && mw_frame_sheds == 2u && mw_frame_shed_tracks == 1u << 3);
+    CHECK(mw_frame_dropped == (2u << 8 | 1u << 3));                       /* two frames, T4 */
     CHECK(frame(3, 10000, 10000) == -9 && silent_renders == s0 + 3);
     /* Sustained: each render's frame runs 87.6 % of a frame and the skipped ones 62.6 %. Renders and skips mix so the
      * frame interrupt's average stays at its share, and no frame starts late. */
@@ -1679,6 +1680,8 @@ int main(void)
     /* Stopped, a render past the ceiling (72,000) is not timed afresh at every UI tick, 60 times a second. */
     fresh(); test_stopped = 1; mw_ui_tick();
     for (unsigned i = 0; i < 8u; ++i) CHECK(pair(20000, 2000, 2000, 5000, 0) == 3u);
+    mw_frame_dropped = 0; CHECK(!pair(FRAME_CEILING + 1u, 2000, 2000, 0, 0) && mw_frame_dropped == (1u << 8 | 3u << 2)); /* a frame counts once */
+    fresh(); for (unsigned i = 0; i < 8u; ++i) CHECK(pair(20000, 2000, 2000, 5000, 0) == 3u);
     unsigned over_long = 0;
     for (unsigned i = 0; i < 2000u; ++i) { over_long += pair(20000, 2000, 45000, 5000, 0) >> 1; if (i % 46u == 45u) mw_ui_tick(); }
     CHECK(over_long == 1u);

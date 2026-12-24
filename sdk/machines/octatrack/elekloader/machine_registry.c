@@ -1256,6 +1256,7 @@ volatile uint32_t mw_frame_t0, mw_frame_share = FRAME / 5u * 4u; /* development 
 /* For diagnostics: the longest frame interrupt, the latest start past the frame's time, the time spent in it (/256)
  * over its frames, the skips and their tracks. */
 volatile uint32_t mw_frame_max, mw_frame_late_max, mw_frame_busy, mw_frame_count, mw_frame_sheds, mw_frame_shed_tracks;
+volatile uint32_t mw_frame_dropped; /* since status.c last read it: the frames that skipped a render (bits 8 up) and their tracks (0-7) */
 volatile uint32_t mw_frame_last; /* how long the frame interrupt last ran: diag.c's trace of the frames before a stall */
 volatile uint32_t mw_frame_window; /* the longest frame interrupt since status.c last read it (the CPU guard) */
 /* The brake (owner, 22 November 2026: past a longest frame of about 135 % the unit hung, within seconds or minutes and
@@ -1505,6 +1506,8 @@ static int guarded_as(Render *f, Render *instead, unsigned track, unsigned ping,
     if (ceiling || (share && over > 0 && !dearer_later(k, (uint32_t)over) && skipped[k] < PROBE && ++skipped[k] < PROBE)) {
         if (ceiling && skipped[k] < 0xffffu) ++skipped[k]; /* timed afresh when it runs again */
         mw_frame_sheds = mw_frame_sheds + 1u, mw_frame_shed_tracks |= 1u << track;
+        static uint32_t dropped_in; /* the last frame that did, by its stamp */
+        mw_frame_dropped = (mw_frame_dropped + (dropped_in != mw_frame_t0) * 256u) | 1u << track, dropped_in = mw_frame_t0;
         if (begins) unborn |= bit, owed_fn[track] = f == mw_foreign_fn ? f : 0, owed_epoch = modwerk_runtime_owner_epoch();
         r = instead(track, ping, start, end), gone += cost[k];
         end_at[k] = DTCN3;
