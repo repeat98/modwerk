@@ -59,14 +59,29 @@ proc:
         move    #>$ffffff,m4
         move    #>$ffffff,m1
         move    #>$ffffff,m3
-; State another build left: stock runs init only when a slot's effect id
-; changes, so a new version installed over the same id meets the old one's
-; state. Start afresh then, keeping only the slot's buffer base.
+; Stock runs init only when a slot's effect id changes. So a new version
+; installed over the same id meets the old one's state, and after a Part change
+; the base can give this slot another buffer while Midiverb plays on in the old
+; one, by then another effect's. Start afresh in both cases, in the buffer the
+; allocator's table now names: X:$256 + 2 a track, r7 being $6200 + $300 a track.
+        move    r7,a
+        sub     #>$6200,a
+        move    a1,x0
+        asl     a
+        add     x0,a
+        asr     #$a,a,a                 ; times 3 / 1024: 0, 2, 4, 6
+        add     #>$256,a
+        move    a1,r4
+        nop
+        move    x:(r4),b
+        move    x:(r7+$00),x0
+        cmp     x0,b
+        bne     mvqNEWB
         move    x:(r7+$19),a
         move    #>$4d5608,x0
         cmp     x0,a
         beq     mvqSIGK
-        move    x:(r7+$00),b
+mvqNEWB:
         move    r7,r4
         clr     a
         do      #32,>mvqSIGZ
