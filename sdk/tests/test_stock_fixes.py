@@ -140,6 +140,9 @@ class SiteTests(unittest.TestCase):
             self.assertTrue([a for a, *_ in FIX.STABILITY if start <= a < end], hex(start))
             for a in looked_for:
                 self.assertIn('cmp.l   %#x,' % a, sources)
+        # A resting LFO skips three of the base's own hooks (lfo_rest.s says when it may). An empty slide runs its loop once.
+        self.assertEqual({hex(a) for a in found if 0x4000d014 <= a < 0x4000d080 or 0x4000cbfc <= a < 0x4000cc36},
+                         {'0x4000d03e', '0x4000d046', '0x4000d07a'})
 
     def test_an_undo_is_never_judged(self):
         """Stock's keys take a refused undo for "nothing to undo" and save the current state over the undo buffer."""

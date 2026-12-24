@@ -529,11 +529,11 @@ REGS = {f'{kind}{i}': getattr(m68k_const, f'UC_M68K_REG_{kind.upper()}{i}') for 
 
 
 def against_stock(name, start, stop, live, cases):
-    """A frame loop's shorter version against stock's own, from the same memory. Compares core RAM, the frame's stack, the
-    EMAC and the `live` registers: those the code from `stop` on reads before it sets them. The others start at random, and
-    an interrupt's stack frame lands below the stack pointer before every instruction. A case with a label must take fewer
-    instructions than stock, unless the label ends in *."""
-    cpus, count, shown, emac = (machine(True), machine(False)), [0], [], 0x40ff8000
+    """A frame loop's shorter version against stock's own, from the same memory. Compares core RAM, the frame's stack, each
+    write anywhere else, the EMAC and the `live` registers: those the code from `stop` on reads before it sets them. The
+    others start at random, and an interrupt's stack frame lands below the stack pointer before every instruction. A case
+    with a label must take fewer instructions than stock, unless the label ends in *."""
+    cpus, count, strays, shown, emac = (machine(True), machine(False)), [0], [], [], 0x40ff8000
 
     def interrupt(uc, *_):
         count[0] += 1
@@ -541,6 +541,8 @@ def against_stock(name, start, stop, live, cases):
 
     for cpu in cpus:
         cpu.hook_add(UC_HOOK_CODE, interrupt, begin=0x40000400, end=0x41ffffff)
+        for begin, end in (0, SP - 0x401), (SP + 0x400, 0x7fffffff), (0x80008000, 0xffffffff):  # not the stack or core RAM
+            cpu.hook_add(UC_HOOK_MEM_WRITE, lambda uc, access, *write: strays.append(write), begin=begin, end=end)
         # macsr to d6 and 0 to macsr, for the bare accumulators; acc0..acc3, accext01, accext23 to d0..d5, mask to d7
         cpu.mem_write(emac, bytes.fromhex('a986a93c00000000a180a381a582a783ab84af85ad87'))
     for n, (label, registers, memory) in enumerate(cases):
@@ -553,9 +555,11 @@ def against_stock(name, start, stop, live, cases):
             for r, value in registers.items():
                 cpu.reg_write(REGS[r], value & 0xffffffff)
             count[0] = 0
+            strays.clear()
             cpu.emu_start(start, stop, count=20000)
             assert cpu.reg_read(UC_M68K_REG_PC) == stop, (name, n, 'did not reach the exit')
-            states.append([cpu.mem_read(0x80000000, 0x8000), cpu.mem_read(SP, 0x400), *(cpu.reg_read(REGS[r]) for r in live)])
+            states.append([strays.copy(), cpu.mem_read(0x80000000, 0x8000), cpu.mem_read(SP, 0x400),
+                           *(cpu.reg_read(REGS[r]) for r in live)])
             counts.append(count[0])
             cpu.emu_start(emac, emac + 22)
             states[-1] += [cpu.reg_read(REGS[f'd{i}']) for i in range(8)]
@@ -590,7 +594,8 @@ def trig_locks():
                     SP + 114: word(track), SP + 184: word(MASK + 4 * track), SP + 208: word(LANE + 72 * track + 31),
                     MASK + 4 * track: word(mask),
                     RECORD + 32 * track: bytes(rng.randrange(128) if locked >> b & 1 else 255 for b in range(32))})
-                yield names.get((track, flags, i)), {'a4': flags, 'd6': bank, 'd7': part}, memory
+                others = rng.getrandbits(32) & ~(4 | 8 | 64)    # a real trig has some of them set
+                yield names.get((track, flags, i)), {'a4': flags | others, 'd6': bank, 'd7': part}, memory
 
 
 def part_copies():
@@ -651,8 +656,9 @@ def chunk_counts():
     rng, voice = random.Random(4), 0x80003000
     names = {(16, 1, 0): '16 samples', (1, 1, 0): 'one sample*', (16, 1, 1): '16 samples of a loop*'}
     for count in (*range(18), 40):
-        # 0x7ffffff is the longest step whose sixteenfold fits in stock's product. Past it the product can wrap.
-        steps = -5 * (count > 0), 0, 1, *(rng.randrange(1, 0x7ffffff) for _ in range(12)), 0x7ffffff, 0x8000000, 0x30000000
+        # 0x7ffffff is the longest step whose sixteenfold fits in stock's product. From 0x10000001 on it can wrap past zero.
+        steps = (-5 * (count > 0), 0, 1, *(rng.randrange(1, 0x7ffffff) for _ in range(12)), 0x7ffffff, 0x8000000, 0x10000001,
+                 0x30000000)
         for step in steps:
             for repeats in (0, 1) if step > 0 else (0,):
                 yield names.get((count, step, repeats)), {'a3': voice, 'a6': SP + 0x200}, {
