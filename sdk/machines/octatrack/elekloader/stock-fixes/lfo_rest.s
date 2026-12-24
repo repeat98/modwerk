@@ -6,7 +6,9 @@
  * the TRIG mask, the waveform handler (`jsr` through 0x400d6210), the store of its output into the live
  * (+8) or held (+4) word, and `dest + DEP * value`, saturated, written back to the destination. At
  * DEP = 0 that write gives the destination its own value back, so only the records the handler and the
- * store keep can differ. They are left alone only where nothing later reads them stale:
+ * store keep can differ. They are left alone only where nothing later reads them stale while WAVE and TRIG
+ * stay as they are. Changed at depth 0, EXP, iEXP or a HOLD mode starts from an older output than stock's,
+ * until the next trig or, for EXP and iEXP, the next cycle:
  *
  *   - DEP's word is 0;
  *   - the TRIG mode stores live (record byte 12 = 8) with the trig bit clear and with it set, so +8 is
