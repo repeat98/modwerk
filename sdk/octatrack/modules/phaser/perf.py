@@ -4,8 +4,8 @@
     python3 -B perf.py              (the tools verify.py finds; a few minutes)
     python3 -B perf.py --stress     (the stress run only)
 
-static    the words the per-sample loop executes at 12 stages, from the assembled symbols: the loop body, ph_sw, and
-          ph_ch twice with its stage loop run 12 times, one cycle a word (bsr, rts and do/loop overhead not modelled).
+static    the instructions the loops over the block execute a frame at 12 stages, counted from the assembled symbols:
+          the control's loops, the audio and 12 trips of the stage loop (set-up once a block not counted).
 measured  executed instructions a sample from dsp_host's meter, one instance on verify.py's synthetic image: the
           defaults, the dearest setting (12 stages, BEAT) and a moving pattern (SPD, DEP, FB, CENT, MIX swept by
           triangles, STGS stepped through its four values, SYNC flipped, everything jumped every 37 blocks), each
@@ -32,16 +32,17 @@ SECONDS = 2
 
 
 def static(asm):
-    """The per-sample words at 12 stages: the loop body, ph_sw and twice ph_ch with 12 trips of its stage loop.
-    ph_ch is the last routine, so its words run to the end of the code; its stage loop is the 6 words before ph_st."""
-    s = asm.syms
-    sw = s["ph_ch"] - s["ph_sw"]
-    ch = asm.org + len(asm.words) - s["ph_ch"]
-    stage = 6
-    do = max(a for a, line in G.listing(asm).items() if line.mnemonic.lower() == "do" and "n7" in line.operands.lower())
-    body = s["ph_lp"] - (do + 2)               # the outer loop's body, after its two-word do
-    per_ch = ch + 11 * stage
-    return body + sw + 2 * per_ch, body, sw, ch
+    """The instructions of every loop over the block, a frame at 12 stages: the bodies from their end labels, the two
+    glide loops counted twice and the stage loop twelve times."""
+    s, listing = asm.syms, G.listing(asm)
+    body = {}
+    for end in ("ph_tr", "ph_xi", "ph_co", "ph_st", "ph_lp", "ph_ge"):
+        do = next(a for a, line in listing.items() if line.mnemonic.lower() == "do"
+                  and line.operands.endswith(f"${s[end]:x}"))
+        body[end] = sum(1 for a in listing if do < a < s[end])
+    audio = body["ph_lp"] - body["ph_st"]
+    control = 2 * body["ph_ge"] + body["ph_tr"] + body["ph_xi"] + body["ph_co"]
+    return control + audio + 12 * body["ph_st"], control, audio, body["ph_st"]
 
 
 def moving(blocks, seed=1, every_slot=False):
@@ -82,9 +83,9 @@ def main():
         work = pathlib.Path(tmp)
         asm = G.assemble(V.SOURCE, work)
         if "--stress" not in sys.argv:
-            total, body, sw, ch = static(asm)
-            print(f"static: {total} cycles/sample at 12 stages ({body} loop words + {sw} ph_sw words + 2 x ({ch} ph_ch "
-                  f"words + 11 more trips of its 6-word stage loop))")
+            total, control, audio, stage = static(asm)
+            print(f"static: {total} instructions/sample at 12 stages ({control} control + {audio} audio + 12 x {stage} "
+                  f"for a stage of both channels)")
             sig = G.noise(16 * BLOCKS, 0.7, 5)
             cases = {"defaults": dict(knobs=R.DEFAULTS), "dearest": dict(knobs=R.DEAREST),
                      "moving": dict(rows=moving(BLOCKS))}

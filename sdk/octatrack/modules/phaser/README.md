@@ -1,6 +1,6 @@
 # Phaser
 
-Version 0.1.0-experimental · by repeat98 · a draft: rendered and measured in dsp_host, run on the owner's MKII (test procedure steps 6 to 11, 8 December 2026), not yet listened to.
+Version 0.1.1-experimental · by repeat98 · rendered and measured in dsp_host, not yet run on a unit. 0.1.0, whose sound it repeats bit for bit, ran on the owner's MKII (test procedure steps 6 to 11, 8 December 2026); nobody has listened to either there.
 
 ## Overview
 
@@ -56,7 +56,7 @@ On MKI, FUNC is labelled FUNCTION.
 - The tempo word sits at a different place for FX1 and FX2; the effect tells them apart by its state block's place, as Shred does. That place is measured on stock 1.40C (Shred's record), not on this module.
 - With FB near either end, a loud track can reach full scale at the ringing peaks and is limited there (fx:audit: -1 dBFS tones at a peak, TESTING.md). Turn FB toward the centre or the track down.
 - Both channels share one sweep, so the stereo image stays as it came in.
-- Cost: at most 274 executed DSP instructions a sample (12 stages, BEAT, a trig split of one frame) in dsp_host, 0.87x stock SPRING REV's worst (314). 4 stages cost 168.
+- Cost: at most 183 executed DSP instructions a sample (12 stages, BEAT, a trig split of one frame) in dsp_host, 0.58x stock SPRING REV's worst (314). 4 stages cost 104. 0.1.0 took 275 and 168 for the same sound.
 
 ### Needs from the base
 
@@ -64,7 +64,7 @@ On MKI, FUNC is labelled FUNCTION.
 
 ## Tests and measurements
 
-On the owner's MKII (a development twin of base 0.8.5, RAM boot) steps 6 to 10 of the test procedure passed on 8 December 2026, and step 11 by hand on 8 December: picked by keys on track 2 FX1 and FX2, its pages captured, played with no crash or stall. Nobody has listened to it, kept it or power-cycled the unit with it yet (step 12). Details in [TESTING.md](TESTING.md).
+0.1.1 has not run on a unit. For 0.1.0, on the owner's MKII (a development twin of base 0.8.5, RAM boot) steps 6 to 10 of the test procedure passed on 8 December 2026, and step 11 by hand on 8 December: picked by keys on track 2 FX1 and FX2, its pages captured, played with no crash or stall. Nobody has listened to it, kept it or power-cycled the unit with it yet (step 12). Details in [TESTING.md](TESTING.md).
 
 ## Authorship and licences
 

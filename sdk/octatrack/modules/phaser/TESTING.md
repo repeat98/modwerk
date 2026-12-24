@@ -1,5 +1,33 @@
 # Phaser testing
 
+## 0.1.1: fewer DSP cycles, the same sound (24 December 2026)
+
+**No unit has run 0.1.1.** These results come from the emulator and the chip's cycle model on a Mac. Everything after this section is
+0.1.0's, the runs on the unit included.
+
+`engine.asm` now takes a block (at most 16 frames) one stage at a time, the control first and then both channels side by side, instead of
+one sample at a time. Coefficients stay in registers, and almost no instruction waits for the one before it.
+
+| A sample | 0.1.0 | 0.1.1 |
+| --- | ---: | ---: |
+| Executed instructions, defaults (4 stages) | 167.9 | 103.8 |
+| Executed instructions, dearest (12 stages, BEAT) | 265.1 | 169.0 |
+| Worst case with a trig split, and what the package books | 274.6, 285 | 182.4, 183 |
+| Cycles in the chip model, 4 and 12 stages | 261 and 375 | 115 and 181 |
+| Program words on each core | 365 | 409 |
+
+Compared bit for bit with 0.1.0:
+
+- 200 random renders in `dsp_host`, audio and state after every block: random knobs and knob moves, blocks of 16, 15, 8, 5 and 1 frames,
+  trig splits, both cores, FX1 and FX2 state blocks, garbage before `init`, LFO fraction bits, 20 to 320 BPM and five kinds of input. None
+  differs, and nothing above X:(r7+$83) is written.
+- `sdk/cycle-scan/verify_ident.py` on the composed image: 58 of 58 settings identical on both DSP cores' payloads.
+- The comparison notices small faults. Planted on purpose, a lost rounding in the all-pass and a slower glide each showed in every render.
+- `verify.py` passes all 33 gates against the unchanged [reference.py](reference.py), `test_reference.py` 18 of 18, and `perf.py`'s stress run
+  ends with no clobber and no hang (727.2 and 700.8 instructions a sample a core, four instances each).
+
+`engine.asm` is `b0ccf4eb1d146e8f…` (SHA-256). Not done: a run on a unit, its DSP load there, and listening.
+
 Everything below ran on 6 December 2026 on a Mac (Apple silicon) with octabam's DSP56300 tools (`dsp_asm`, `dsp_host`, the disassembler) built locally, on draft source `engine.asm` SHA-256 `7d7077a9f6b7607d…`, without firmware. None of it comes from a unit or from ot_emu.
 
 ## On the unit
