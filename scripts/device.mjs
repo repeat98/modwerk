@@ -723,13 +723,13 @@ async function stopping(step, recoverMs = 20000) {
 }
 
 /** A step the loader refused as busy (refusal 5: DSP code moving, a resident controller quiescing before it leaves) is
- * tried again for 5 s, as the site does; any other refusal is named with its next step (loader-refusals.mjs). */
+ * tried again until 5 s after the first refusal (a large set's upload alone outlasts that), as the site does; any other refusal is named with its next step (loader-refusals.mjs). */
 async function retried(step) {
-  for (const start = Date.now(); ; await wait(300)) {
+  for (let refusedAt; ; await wait(300)) {
     try { return await step() } catch (error) {
       if (!bench.socket.writable) throw error
       const refusal = /rejected|backend/.test(error.message) ? (await transport.selftest(false).catch(() => undefined))?.refusal : undefined
-      if (refusal === 5 && Date.now() - start < 5000) continue
+      if (refusal === 5 && Date.now() - (refusedAt ??= Date.now()) < 5000) continue
       if (refusal !== undefined) error.message += ` (loader refusal ${describeRefusal(refusal)})`
       throw error
     }
