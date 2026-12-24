@@ -1,40 +1,29 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Envelopes' AMP ATK curve: knob value -> amp envelope rate word (20-bit coefficient).
+"""AMP ATK's and FILTER ATK's tables: knob value -> linear rate word (20-bit coefficient), from the times in
+curves.json (each envelope's own list, 0 instant).
 
-The amp attack is a linear ramp from silence (-128) to the top (127), 255 levels. A
-coefficient c (e = c[19:16], m = c[15:0]) moves the level step / 2^23 levels per tick
-(2 samples at 48 kHz), step = ((0x7FFFFFFF - (m << 14)) >> e) - 32768, as the OS times its
-linear segments. The curve:
+An attack is a linear ramp: the amp's from silence (-128) to the top (127), 255 levels, the filter's 127. A
+coefficient c (e = c[19:16], m = c[15:0]) moves the level step / 2^23 levels per tick (2 samples at 48 kHz),
+step = ((0x7FFFFFFF - (m << 14)) >> e) - 32768, as the OS times its linear segments.
 
-    0          instant (c = 0)
-    1..25      0.2 ms steps, 0.2 .. 5 ms
-    26..45     0.5 ms steps, 5.5 .. 15 ms
-    46..127    x r a step, 15 ms .. 29.89 s (stock's ATK 127)
-
-Stored packed in 16 bits, e << 12 | m >> 4 (m rounded to a multiple of 16: at most 2.3e-4 off in
-step); unpacked as (u >> 12) << 16 | (u & 0xfff) << 4. Prints the C table for src/envelopes.c;
---check prints each value's time back from the packed table.
+The amp's is stored packed in 16 bits, e << 12 | m >> 4 (m rounded to a multiple of 16: at most 2.3e-4 off in
+step); unpacked as (u >> 12) << 16 | (u & 0xfff) << 4. Prints the C tables for src/improved-amp.c; --check
+prints each value's time back from the tables.
 """
+import json
+import pathlib
 import sys
 
 TICKS_PER_MS = 24.0          # 48 kHz, 2 samples a tick
-HW_SPEED = 0.957             # the unit's amp attack runs 0.957x the OS timing model (EV06, 6 Nov 2026)
+HW_SPEED = 0.967             # the unit's amp attack against the OS timing model (0.957 on 6 Nov 2026, 0.976 on 22 Dec)
 F_LEVELS, F_HW_SPEED = 127, 1.0    # the filter attack: 0 -> 127 levels, at the model's speed (EV13: 1.00x, 3 ms..390 ms)
-TOP_MS = 29889.0             # stock ATK 127's full ramp
 LEVELS = 255
+EARLY = 3 / 24               # ms a short amp attack is heard shorter than its ramp (22 Dec 2026; AMP_ATK_EARLY in the source)
 
 
-def curve_ms():
-    t = [0.0]
-    for k in range(1, 26):
-        t.append(0.2 * k)
-    for k in range(26, 46):
-        t.append(5.0 + 0.5 * (k - 25))
-    r = (TOP_MS / t[45]) ** (1.0 / (127 - 45))
-    for k in range(46, 128):
-        t.append(t[45] * r ** (k - 45))
-    return t
+def curve_ms(name):
+    return json.loads((pathlib.Path(__file__).parent / 'curves.json').read_text())[name]
 
 
 def step_of(c):
@@ -42,10 +31,10 @@ def step_of(c):
     return ((0x7FFFFFFF - (m << 14)) >> e) - 32768
 
 
-def encode(ms, levels=LEVELS, hw=HW_SPEED, packed=True):
+def encode(ms, levels=LEVELS, hw=HW_SPEED, packed=True, early=EARLY):
     if ms <= 0:
         return 0
-    ticks = ms / hw * TICKS_PER_MS - 1           # model ticks the unit plays in ms; +1 as the OS counts
+    ticks = (ms + early) / hw * TICKS_PER_MS - 1           # model ticks the unit plays in ms; +1 as the OS counts
     s = int(round(levels * 2 ** 23 / ticks)) + 32768
     n = 32 - s.bit_length() - 1            # clz(s) - 1: s << n has bit 30 as its top bit
     m = (0x7FFFFFFF - (s << n)) >> 14
@@ -59,21 +48,21 @@ def pack(c):
     return (c >> 16) << 12 | (c & 0xFFFF) >> 4
 
 
-def ramp_ms(c, levels=LEVELS, hw=HW_SPEED):
-    return ((levels << 23) / step_of(c) + 1) / TICKS_PER_MS * hw
+def ramp_ms(c, levels=LEVELS, hw=HW_SPEED, early=EARLY):
+    return ((levels << 23) / step_of(c) + 1) / TICKS_PER_MS * hw - early
 
 
 def main():
-    t = curve_ms()
+    t, tf = curve_ms('amp-atk'), curve_ms('filter-atk')
     table = [encode(x) for x in t]
-    ftable = [encode(x, F_LEVELS, F_HW_SPEED, False) for x in t]
+    ftable = [encode(x, F_LEVELS, F_HW_SPEED, False, 0) for x in tf]
     if '--check' in sys.argv:
         for k, (want, c) in enumerate(zip(t, table)):
             got = ramp_ms(c)
             err = 0 if want == 0 else (got - want) / want * 100
             print(f'{k:3d} want {want:10.3f} ms  c {c:05x}  got {got:10.3f} ms  {err:+.2f} %')
-        for k, (want, c) in enumerate(zip(t, ftable)):
-            got = ramp_ms(c, F_LEVELS, F_HW_SPEED)
+        for k, (want, c) in enumerate(zip(tf, ftable)):
+            got = ramp_ms(c, F_LEVELS, F_HW_SPEED, 0)
             err = 0 if want == 0 else (got - want) / want * 100
             print(f'{k:3d} want {want:10.3f} ms  c {c:05x}  got {got:10.3f} ms  {err:+.2f} %')
         return
@@ -83,9 +72,9 @@ def main():
         print('    ' + ', '.join(f'0x{pack(c):04x}' for c in table[i:i + 8]) + ',')
     print('};')
     print()
-    print('// The same curve for FILTER ATK (0 -> 127 levels), read by stock through the lea at')
+    print('// FILTER ATK knob -> linear rate coefficient (0 -> 127 levels), read by stock through the lea at')
     print('// 0x4010d2a8 (attack record and the state counter alike), so full 32-bit words.')
-    print('const uint32_t envelopes_flt_atk[128] __attribute__((aligned(4))) = {')
+    print('const uint32_t improved_amp_flt_atk[128] __attribute__((aligned(4))) = {')
     for i in range(0, 128, 8):
         print('    ' + ', '.join(f'0x{c:05x}' for c in ftable[i:i + 8]) + ',')
     print('};')

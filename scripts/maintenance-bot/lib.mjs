@@ -48,12 +48,15 @@ export async function checkSummary(api, sha) {
   return (await requiredChecks(api)).every(name => runs.some(run => run.name === name)) ? 'green' : 'incomplete'
 }
 
-/** The live state the policy decides against. */
+/** GitHub lists at most this many files of a pull request, so the policy cannot check one with more. */
+const FILE_LIMIT = 3000
+/** The live state the policy decides against. An error marked `tooLarge` stays until the pull request changes. */
 export async function readTarget(api, number) {
   const issue = await api('/issues/' + number)
   const target = { number, isPull: !!issue.pull_request, author: issue.user?.login ?? '', state: issue.state, comments: issue.comments, draft: false, head: '', files: [], firstTime: false, checksGreen: false }
   if (!target.isPull) return target
   const pull = await api('/pulls/' + number)
+  if (pull.changed_files >= FILE_LIMIT) throw Object.assign(new Error('it lists ' + pull.changed_files + ' changed files and GitHub shows at most ' + FILE_LIMIT), { tooLarge: true })
   const files = await pages(api, '/pulls/' + number + '/files')
   const waitingRuns = ((await api('/actions/runs?status=action_required&head_sha=' + pull.head.sha + '&per_page=30')).workflow_runs ?? []).length
   const checks = await checkSummary(api, pull.head.sha)

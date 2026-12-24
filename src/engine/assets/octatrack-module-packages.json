@@ -243,12 +243,12 @@
       "sites": 0,
       "copies": 0,
       "fills": 0,
-      "version": "0.2.0-experimental",
+      "version": "0.2.1-experimental",
       "name": "Tape Echo",
       "module": "9f482bb9",
-      "bytes": 11170,
-      "sha256": "6c93a3af02cf78f0c7adb72dd724cccced2e06db398afa0ac7edae405bb306f2",
-      "path": "octatrack-modules/tapeecho/0.2.0-experimental.mwrm",
+      "bytes": 11354,
+      "sha256": "416d63682b411dac374ae1346cd61e3ba90fc89969a75a44e199e21741770962",
+      "path": "octatrack-modules/tapeecho/0.2.1-experimental.mwrm",
       "buffer": 15808
     },
     {
@@ -919,8 +919,8 @@
       "cyclesKind": "executed",
       "state": 80,
       "buffer": 0,
-      "version": "0.2.0-experimental",
-      "path": "octatrack-modules/fuzzbox/0.2.0-experimental.mwrm",
+      "version": "0.2.1-experimental",
+      "path": "octatrack-modules/fuzzbox/0.2.1-experimental.mwrm",
       "abi": 6,
       "features": 0,
       "sites": 0,
@@ -928,8 +928,8 @@
       "fills": 0,
       "name": "Fuzzbox",
       "module": "e2b0ff5e",
-      "bytes": 4224,
-      "sha256": "0ba6f4594466f020796d442a363c12d11b274c97c0baf37e3984ad32cbe87ef7"
+      "bytes": 2698,
+      "sha256": "756c26df539bcc61ab9b0a4db1b11fcb7e4ef5dc35d1fb33e8a9b1a42c133fe8"
     },
     {
       "id": "glitchbox",

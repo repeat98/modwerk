@@ -1,0 +1,1 @@
+Octatrack effect builders can give a three- or four-value select stock's 3–4 position switch and keep its words. It stays off until an Octatrack base accepts it on the FX page; effects keep the five-position switch until then.

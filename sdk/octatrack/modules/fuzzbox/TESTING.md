@@ -222,3 +222,205 @@ Not tested. List the stock flows you compared with and without the module (docs/
 ```
 
 Measured unsplit: SUST 300.80, VINT and CLIP 233.10; worst 310.10 with a trig split of 1 frame. Stress: eight instances, four a core, every parameter word changing every block, splits of 1-15 frames, `-guard` and `-dirty`: exit 0, 0 clobbers, 0 stray writes, per-core peaks 1,233.6 and 1,216.3. The stock figures are LOFI2's record on the same stock image (evidence/performance.json says how).
+
+## 0.2.1: the cost pass (6 December 2026)
+
+At the developer's request (their sets ran out of DSP room with several of their effects at once), the engine was made cheaper: first bit-exact with 0.2.0 (a shorter clamped cubic, one-pole filters that drop a reload, one-mac glides, the follower's peak once a sample, VINT, CLIP and OCTV sharing one channel routine, all state at one-word offsets), then two intended trades: the band-limit and the two tone filters keep a 24-bit state instead of 48-bit (all above 500 Hz; the output differs from 0.2.0's by about -70 dB relative in SUST at full DIST and -80 to -112 dB elsewhere), and SUST's stage 1 is no longer halved before the x20 stage (stage 2's input moves by at most 10 LSB). DSP code 857 to 538 words; perf.py worst 349.8 to 281.6 executed instructions a sample. verify.py bit for bit against the updated reference.py, test_reference.py 19 pass, perf.py's stress run clobbers 0 and stray 0; evidence/performance.json re-measured and stamped. Not yet run on a unit: the test procedure comes next. The developer waived their listening stage for this build ("I'll accept each listen and keep with out listening").
+
+### 0.2.1 on the unit
+
+### Test procedure: fuzzbox 0.2.1-experimental, 2026-12-06
+
+Build: revision `d071fc1b2b70`, package `0.2.1-experimental.mwrm` SHA-256 `0ddbf0c53adb611f2157c66023cfcd7e6b10f9baecc8fad5e344eeea5cef5654`. `npm run test:procedure -- fuzzbox --package /Users/jasonstephenson/modwerk/.claude/worktrees/fuzzbox-021/public/octatrack-modules/fuzzbox/0.2.1-experimental.mwrm --share /tmp/modwerk-share.sock --no-emulator --soak-pc-channel 11 --soak-auto-channel 11 --out <run>`, 588 s. Emulator results are not hardware evidence; only what ran on the unit is.
+
+| # | Step | Layer | Result | Command | Evidence |
+|---|---|---|---|---|---|
+| 1 | Software checks | host | passed | `npm run module:doctor -- --procedure fuzzbox` | logs/01-software.log |
+| 2 | Beside every other module | contract | passed | `npm run modules:compat -- fuzzbox` | logs/02-compat.log |
+| 3 | Name the build | host | passed |  | logs/03-build.log |
+| 4 | DSP cost model | contract | passed | `node scripts/cycle-scan.mjs check` | logs/04-cost-model.log |
+| 5 | Emulator rehearsal | emulator | not run: no emulator session: left out with --no-emulator |  |  |
+| 6 | Read the unit | unit | passed: Part 1 on A01: working = saved, saved once so that RELOAD works at the end | `node scripts/device.mjs status --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs read --socket /tmp/modwerk-share.sock --out <run>/part-start.json`<br>`node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock` | logs/06-unit-read.log |
+| 7 | Scripted unit pass | unit | passed | `npm run device:test -- --share /tmp/modwerk-share.sock --testing-entry <run>/device-test.md /Users/jasonstephenson/modwerk/.claude/worktrees/fuzzbox-021/public/octatrack-modules/fuzzbox/0.2.1-experimental.mwrm` | logs/07-unit-pass.log |
+| 8 | Soak | unit | passed: Part 1 on A01: transport stopped, back on A01 from A04, Part 1 on A01 reloaded; working = saved | `node scripts/device.mjs try /Users/jasonstephenson/modwerk/.claude/worktrees/fuzzbox-021/public/octatrack-modules/fuzzbox/0.2.1-experimental.mwrm --seconds 420 --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-soak.mjs --seconds 120 --programs 0-3 --pc-channel 11 --auto-channel 11 --log <run>/soak.json`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start <run>/part-start.json` | logs/08-soak.log |
+| 9 | Cost on the unit | unit | passed | `npm run device:price -- --share /tmp/modwerk-share.sock --out <run>/price.json --scene 'the bank, pattern and Part the unit was on, transport stopped (test:procedure)' --curve T1,T3,T6,T7 /Users/jasonstephenson/modwerk/.claude/worktrees/fuzzbox-021/public/octatrack-modules/fuzzbox/0.2.1-experimental.mwrm` | logs/09-cost-unit.log |
+| 10 | Put back | unit | passed: Part 1 on A01: nothing to put back; working = saved | `node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start <run>/part-start.json` | logs/10-restore.log |
+| 11 | Agent by hand | unit | not run on 0ddbf0c5: the procedure's scripted pass covered the knob sweeps and Part switches with seven instances; the controls by hand and MAIN/CUE over USB were done on 0ba6f459 (above), whose controls and screens are unchanged |  |  |
+| 12 | Submitter's own stage | unit | in part (6 December 2026): kept on the flashed base ddb56b72 with the author's OK (`device try 0ddbf0c5 --seconds 60 --accept`: no crash, stall, freeze or skipped track; the kept set stayed 24, Fuzzbox replaced in place). Listening waived by the author ("I'll accept each listen and keep without listening"). Later power cycles of the flashed base brought the kept set back each time, but Fuzzbox itself was not saved in a Part and power-cycled on this build | `device try --accept` |  |
+
+#### Edge cases for this change
+
+Derive them from what the change touches and run each one (docs/TEST_PROCEDURE.md#edge-cases). A start, from the manifest and the changed files:
+
+- an effect slot: FX1 and FX2, both DSP cores, eight instances at once; one edited while another plays (docs/MODULE_QUALIFICATION.md#essential-persistence-and-instance-checks--8-october-2026)
+- memory: the module pool nearly full; a delay buffer next to it; the largest set it can join (docs/OCTATRACK_HARDWARE_TRAPS.md#dsp-loader-dynamic-dsp-code)
+- persistence: saved in a Part, then a Part reload, a project reload and a power cycle; removed while a saved Part still names it (docs/OCTATRACK_MODULE_EDGE_CASES.md#copying-and-saving)
+- the loader: install, replace, remove and Undo; a set the base refuses rolls back whole; the pool full; a trial that expires with a page open (docs/OCTATRACK_HARDWARE_TRAPS.md#dsp-loader-dynamic-dsp-code)
+- DSP code: DSP FULL; both cores; the receiver window; pipeline stalls the instruction count hides (docs/OCTATRACK_HARDWARE_TRAPS.md#coldfire-and-dsp-load)
+- the USB link: USB unplugged mid-transfer; the host silent until the base rolls back; a reconnect (docs/OCTATRACK_HARDWARE_TRAPS.md#usb-and-ep0)
+- load and admission: the pick at the 85 % line with the delays quiet and open; the guard counters while playing (docs/OCTATRACK_HARDWARE_TRAPS.md#coldfire-and-dsp-load)
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| Seven instances, both cores | the cost pass's new code on the dispatcher, which dsp_host does not model | step 7 | passed: seven placed at once while playing, core peaks 649 and 692 per mille, no failure |
+| Part switches with it placed | instances started again in one frame | step 7 | passed |
+| The frame-cost curve | the per-call work | step 9 `device:price --curve` | passed: first 3.4, each 0; empty and medium patterns admitted |
+| Replacing 0.2.0 on the card | the Keep replaces a kept module in place | step 12, the Keep | passed: accepted, the kept set stayed 24 |
+| Persistence of the knob bytes | a Part saved with it, reload, power cycle | not run on 0ddbf0c5 | not run; done on 0.2.0 ("everything survived"); the knob layout is unchanged |
+
+#### Left for the submitter at their unit
+
+- how it sounds and plays, and timing by ear
+- MIDI, scenes and recording with it
+- it beside the other modules installed on their unit
+- two instances with different settings, on both FX slots and both DSP cores where it can (docs/MODULE_QUALIFICATION.md)
+- Part reload, project save and reload, and a power cycle with it saved: what survives (the Keep and the power cycle are theirs)
+
+#### For the pull request
+
+Tested on a unit: package 0ddbf0c53adb, MKII, OS 1.40C (development twin 117eb07f of base ddb56b72), test:procedure steps 6-10; the developer's stage in part (kept on the flashed base; listening waived; no Part save and power cycle with it on this build).
+Edge cases: the table above, one row a case (or "Edge cases: none, because …").
+
+
+### The author's stage on 0ddbf0c5 (8 December 2026)
+
+8 December 2026, the author's MKII on their flashed base ddb56b72 (OS 1.40C): package 0ddbf0c5 (Fuzzbox 0.2.1) kept together with the author's other newest builds (Fuzzbox 0ddbf0c5, Glitchbox 26d589fa, Grainbox c744381c, Loopbox 2283bdc8) in one `npm run device -- set … --seconds 60 --accept`: no crash, stall, freeze or skipped track logged; the card still held its 20 modules, the four replaced in place. Then, as reported by jrs1717: Part saved, power cycle, "everything survived". A listen on this exact build was not reported (the author waived it on 6 December 2026).
+
+## A smaller DSP program, bit for bit (14 December 2026)
+
+At the developer's request (several of their effects on T1-T4 met MEMORY FULL: the four tracks share one core's code arena), the program is smaller with the sound unchanged: **538 to 476 words** (-62, -12 %). `reference.py` is untouched.
+
+- **One channel routine (-59 words with the loop):** the input high-pass, band-limit and SPUT front is written once and ends in `jmp (r3)` (the form MIDIVERB ships) to SUST's two stages or VINT, CLIP and OCTV's one; SUST's middle runs on into the shared VOL, DC blocker and MIX tail, the one-stage middle branches to it. One sample loop instead of two; proc picks r3 (`move #>label,r3`, as Airwindows Chorus picks r2) where it picked the loop.
+- **Short immediates (-3):** `#$7f`, `#$01`, `#$7e` where the long word only filled the top byte. The constants test_reference.py checks in `#>` form keep it.
+- **Cost (`perf.py`, dsp_host):** worst 281.6 to 283.7 executed instructions a sample (+0.7 %; SUST, a split of 1 frame, one `jmp` a channel), within the declared 301; SUST unsplit 272.2 to 274.3, VINT 224.1 to 228.2, CLIP 224.6 to 228.8, OCTV 253.9 to 258.1. Static 271 to 272 (perf.py's static count now follows the one channel routine). Stress: exit 0, 0 clobbers, 0 stray writes. `evidence/performance.json` re-measured and stamped.
+- **Bit for bit:** `verify.py` every gate passes against `reference.py`; `test_reference.py` 19/19. Before/after renders of the kept build's engine (package 0ddbf0c5, rebuilt first from this branch: same SHA-256) against the new one in dsp_host on the same inputs and knob rows: 54 cases, 1,204,224 output samples, **every sample identical**: the defaults and the dearest in each MODE, every knob at 0 and 127, each knob alone at 0, 1, 64, 126 and 127, the dearest split at 7, a near-silent input, silence into a burst, four moving patterns (every knob swept and jumped, MODE through all four and one past), the moving pattern at every split 1-15, garbage state, two instances, four instances over two cores.
+- **Package:** `npm run module:dev -- fuzzbox --build-only`: SHA-256 `756c26df539bcc61ab9b0a4db1b11fcb7e4ef5dc35d1fb33e8a9b1a42c133fe8` (module e2b0ff5e, DSP effect 10, 476 words). **Not run on a unit:** it sounds as 0ddbf0c5 by construction, but the new code's placement and the `jmp (r3)` dispatch want the test procedure on the unit before it replaces the kept build. `module:doctor` stays red on the qualification hash and the committed package's fingerprint until then.
+- **Not done:** the six glides as a DO loop (about 22 words) would write their runs through r4, which verify.py's state gate cannot see; they stay six r7-displaced glides.
+
+### Test procedure on package 756c26df, the shrink (14 December 2026, twin 117eb07f, A01 Part 1)
+
+`npm run test:procedure -- fuzzbox --package <scratchpad>/shrink2/fuzzbox.mwrm --share /tmp/modwerk-share.sock --no-emulator --soak-pc-channel 11 --soak-auto-channel 11` on revision 55bf5e597 (clean), package SHA-256 `756c26df539bcc61ab9b0a4db1b11fcb7e4ef5dc35d1fb33e8a9b1a42c133fe8`, 555 s, on the developer's MKII: development twin 117eb07f RAM-booted from the flashed base ddb56b72, test project bank A, Part 1. Record: scratchpad `unit-fuzzbox9b/`. **Result: passed on the unit.**
+
+| # | Step | Result |
+|---|---|---|
+| 1 | Software checks | passed |
+| 2 | Beside every other module | passed |
+| 3 | Name the build | passed |
+| 4 | DSP cost model | passed |
+| 5 | Emulator rehearsal | not run: no emulator session: left out with --no-emulator |
+| 6 | Read the unit | passed |
+| 7 | Scripted unit pass | passed |
+| 8 | Soak | passed |
+| 9 | Cost on the unit | passed |
+| 10 | Put back | passed |
+| 11 | Agent by hand | to do |
+| 12 | Submitter's own stage | to do |
+
+- **Self-test (step 7):** selftest passed; modules 1/1 intact, 1 with DSP effects; together 1/1 ran (last batch - - - - 0xa - - -), peaks CPU 70.9% T1-4 34.6% T5-8 52.6%; longest frame 380 us; card set 4, 0/1.
+- **Alone (step 7):** FUZZBOX on FX2 alone: T1 peak 442 per mille of a frame, admitted in 118 ms, T5 peak 525 per mille of a frame, admitted in 118 ms.
+- **All at once, playing (FUZZBOX, FUZZBOX, FUZZBOX, FUZZBOX, FUZZBOX, FUZZBOX, FUZZBOX, refused): CPU 732, T1-4 peak 729, T5-8 peak 718** per mille.
+- **Part switches: 12 of 12 ran their own effects within 3 s.**
+- **Soak (step 8):** 2400 operations in 122 s, 0 pattern changes, health median 12 ms (p95 13, most 18), CPU peak 460 per mille; the trial's verdict: no crash, stall, freeze or skipped track logged during the trial. The soak's program changes moved no pattern (0 pattern changes, CPU peak 460 against about 950 in the soaks earlier that evening), so this soak did not load the unit with pattern switching.
+- **Cost on the unit (step 9, T1 FX2, transport playing):** at rest frame +0, cpu -0.4; in use frame +0, cpu +0.1, DSP +9.1/+0.3 (peak +9.8/+0.1). Curve on T1 T3 T6 T7: +-0.9, +-6.5, +-0.6, +-7.8 -> rest 5.9, first 0, each 0. Admission: empty admitted, longest frame 37.2 %, 0 dropped, 0 stalls; medium admitted, longest frame 91.1 %, 0 dropped, 0 stalls. The model (evidence/performance.json): 283.7 executed instructions a sample at its dearest, 9.1 % of a core's 3,120.
+- **Earlier attempt:** `unit-fuzzbox9/` (revision 353218c1f, 36 s): step 1 failed: `module:doctor --procedure` said "package fingerprint: the committed packages were built from different module code"; the packages had not yet been rebuilt and imported. Nothing reached the unit.
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| an effect slot | FX1 and FX2, both DSP cores, eight instances at once; one edited while another plays | - | not run: two instances with different settings on both FX slots, one edited while another plays, is step 11 by hand (step 7 only picked it everywhere at once) |
+| memory | the module pool nearly full; a delay buffer next to it; the largest set it can join | - | not run: beside other modules on the same core (MEMORY FULL) is step 11 by hand or the author's set |
+| persistence | saved in a Part, then a Part reload, a project reload and a power cycle; removed while a saved Part still names it | - | not run: Part save, project reload and power cycle need the Keep and the power cycle, which are the author's (step 12) |
+| the loader | install, replace, remove and Undo; a set the base refuses rolls back whole; the pool full; a trial that expires with a page open | - | not run: install, replace, remove and Undo by hand are step 11; nothing was kept |
+| DSP code | DSP FULL; both cores; the receiver window; pipeline stalls the instruction count hides | - | not run: DSP FULL beside other modules on both cores is step 11 by hand |
+| the USB link | USB unplugged mid-transfer; the host silent until the base rolls back; a reconnect | - | not run: unplugging USB mid-transfer is step 11 by hand |
+| load and admission | the pick at the 85 % line with the delays quiet and open; the guard counters while playing | - | not run: the pick at the 85 % line by hand is step 11 (step 9's admission readings are above) |
+
+Not yet heard by the author; step 11 (agent by hand) to do, then the author's own stage (step 12). Nothing was kept: every trial rolled back.
+
+### Test procedure on package 756c26df, the shrink, soak rerun (15 December 2026, twin 117eb07f, A01 Part 1)
+
+`npm run test:procedure -- fuzzbox --package <scratchpad>/shrink2/fuzzbox.mwrm --share /tmp/modwerk-share.sock --no-emulator --soak-pc-channel 11 --soak-auto-channel 11` on revision 43af2e783 (clean), package SHA-256 `756c26df539bcc61ab9b0a4db1b11fcb7e4ef5dc35d1fb33e8a9b1a42c133fe8`, 585 s, on the developer's MKII: development twin 117eb07f RAM-booted from the flashed base ddb56b72, test project bank A, Part 1. Record: scratchpad `unit-fuzzbox12/`. **Result: passed on the unit.**
+
+| # | Step | Result |
+|---|---|---|
+| 1 | Software checks | passed |
+| 2 | Beside every other module | passed |
+| 3 | Name the build | passed |
+| 4 | DSP cost model | passed |
+| 5 | Emulator rehearsal | not run: no emulator session: left out with --no-emulator |
+| 6 | Read the unit | passed |
+| 7 | Scripted unit pass | passed |
+| 8 | Soak | passed |
+| 9 | Cost on the unit | passed |
+| 10 | Put back | passed |
+| 11 | Agent by hand | to do |
+| 12 | Submitter's own stage | to do |
+
+- **Self-test (step 7):** selftest passed; modules 1/1 intact, 1 with DSP effects; together 1/1 ran (last batch - - - - 0xa - - -), peaks CPU 70.5% T1-4 34.6% T5-8 51.7%; longest frame 379 us; card set 4, 0/1.
+- **Alone (step 7):** FUZZBOX on FX2 alone: T1 peak 442 per mille of a frame, admitted in 117 ms, T5 peak 521 per mille of a frame, admitted in 117 ms.
+- **All at once, playing (FUZZBOX, FUZZBOX, FUZZBOX, FUZZBOX, FUZZBOX, FUZZBOX, FUZZBOX, refused): CPU 731, T1-4 peak 729, T5-8 peak 718** per mille.
+- **Part switches: 12 of 12 ran their own effects within 3 s.**
+- **Soak (step 8):** 2400 operations in 122.1 s, 274 pattern changes, health median 12 ms (p95 14, most 55), CPU peak 957 per mille; the trial's verdict: note the CPU at 90 % or more for 3.5 s, no fault logged.
+- **Cost on the unit (step 9, T1 FX2, transport playing):** at rest frame -0.1, cpu -0.4; in use frame -0.1, cpu -0.2, DSP +9.4/+0 (peak +9.7/+6.3). Curve on T1 T3 T6 T7: +-3.5, +-4.2, +0.9, +-4.9 -> rest 4.2, first 0.9, each 0.9. Admission: empty admitted, longest frame 37.4 %, 0 dropped, 0 stalls; medium admitted, longest frame 87.8 %, 0 dropped, 0 stalls. The model (evidence/performance.json): 283.7 executed instructions a sample at its dearest, 9.1 % of a core's 3,120.
+- **Earlier attempt:** `unit-fuzzbox9b/` (14 December): passed steps 1-10, but its soak moved no pattern (0 pattern changes): the MIDI bridge had gone stale after a USB drop, so that soak did not load the unit with pattern switching. This run replaces it.
+- **Earlier attempt:** `unit-fuzzbox10/`: step 1 failed: the module's host test `test_reference.py` timed out on the computer (`spawnSync ... ETIMEDOUT`); nothing reached the unit.
+- **Earlier attempt:** `unit-fuzzbox11/`: passed steps 1-10, but its soak moved no pattern (0 pattern changes): the MIDI bridge had gone stale after a USB drop, so that soak did not load the unit with pattern switching.
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| an effect slot | FX1 and FX2, both DSP cores, eight instances at once; one edited while another plays | - | not run: two instances with different settings on both FX slots, one edited while another plays, is step 11 by hand (step 7 only picked it everywhere at once) |
+| memory | the module pool nearly full; a delay buffer next to it; the largest set it can join | - | not run: beside other modules on the same core (MEMORY FULL) is step 11 by hand or the author's set |
+| persistence | saved in a Part, then a Part reload, a project reload and a power cycle; removed while a saved Part still names it | - | not run: Part save, project reload and power cycle need the Keep and the power cycle, which are the author's (step 12) |
+| the loader | install, replace, remove and Undo; a set the base refuses rolls back whole; the pool full; a trial that expires with a page open | - | not run: install, replace, remove and Undo by hand are step 11; nothing was kept |
+| DSP code | DSP FULL; both cores; the receiver window; pipeline stalls the instruction count hides | - | not run: DSP FULL beside other modules on both cores is step 11 by hand |
+| the USB link | USB unplugged mid-transfer; the host silent until the base rolls back; a reconnect | - | not run: unplugging USB mid-transfer is step 11 by hand |
+| load and admission | the pick at the 85 % line with the delays quiet and open; the guard counters while playing | - | not run: the pick at the 85 % line by hand is step 11 (step 9's admission readings are above) |
+
+Not yet heard by the author; step 11 (agent by hand) to do, then the author's own stage (step 12). Nothing was kept: every trial rolled back.
+
+### Kept on the author's card, and the author's power cycle: package 756c26df (15 December 2026, flashed base ddb56b72)
+
+At the author's word ("keep"), after the author's power cycle back to the flashed base ddb56b72: one `npm run device -- set … --seconds 60 --accept` of twelve approved builds together (Rustbox 4d47c8e5, Filterbox 52051445, Cyclebox 43054c7a, Grainbox 689231f7, Glitchbox 8f205801, Loopbox 57668e29, Shimmerbox 48750608, Fuzzbox 756c26df, Cassettebox a4c5887e, Pitchbox cdc466c5, Corruptbox ce37f155, Drivebox 7c5d22ba): 12 changes, 90,628 bytes; the 60 s trial logged no crash, stall, freeze or skipped track; accepted, generation 1, active set 4244ad14. `device inuse` lists Fuzzbox kept. Reported by the author after a power cycle: "everything loads".
+
+### Step 11, agent by hand: package 756c26df, the shrink (15 December 2026, twin 117eb07f, A01 Part 1)
+
+Three 120 s trials of package 756c26df (SHA-256 `756c26df539bcc61…`, the file the procedure ran and the author kept) on T1 of A01 Part 1, development twin 117eb07f RAM-booted from the flashed base ddb56b72, by the device session. The crossfader was at B (`fader255`) and MAIN was recorded over the UR44 (CUE not recorded). The source was the Part's own drum loop on T1, which restarts on the track's trig every 2.526 s (95 BPM); T2-T8 muted. Every pick used a name no stock row fits (`pick:T1:FX2:ZZZ`, `pick:T1:FX1:ZZZ`), which takes the pickfix fallback ("picked the one unreadable effect, id 6"); `ui` read Fuzzbox on the slot each time before any take. Nothing was kept. After every trial: STOP and a Part 1 RELOAD, `ui` read part 1 stopped. A "step" is a one-sample second difference standing well above the largest other within 100 ms (the fuzzed drum hits themselves stand 0.8-1.3x). No USB drop in any trial. **Result: pass. No fault found.**
+
+- **Controls and screens:** the main page (DIST, TONE, VOL, MIX, defaults 64, 64, 64, 127) and the setup page (MODE on knob A, shown as its value word with a switch icon, SPUT on knob C) match the README, on FX2 and on FX1 (FUZZBOX last in both SETUP lists). Every turn read back as turned: DIST 0, 127, 64; TONE 0, 127, 64; VOL 0, 127, 64; MIX 0, 64, 127; SPUT 64, 127, 0; MODE SUST, VINT, CLIP, OCTV (held at OCTV past the end), back to SUST, one value a turn of 4.
+- **Levels at VOL 64, the defaults otherwise (4 s takes, playing; the README: "64 sounds about as loud as the dry track"):** the dry track (MIX 0) -19.8 dBFS RMS (loud parts -18.9, peak 0.428); SUST -16.0 (-15.5, 0.407), VINT -16.9 (-16.8), CLIP -17.2 (-16.5), OCTV -19.2 (-18.3). So 0.6 to 3.8 dB above the dry by RMS, with the crest factor down from 12.4 dB to 6.0-8.2 dB (the fuzz's flattening). How loud that sounds is the author's to judge. The level moves with TONE in SUST: at VOL 64, TONE 0 -9.6 dBFS (+6.5 dB on TONE 64; the 700 Hz low-pass keeps the bass), TONE 127 -18.8; in the MODE switch take at TONE 0, SUST ran about 7-10 dB louder than VINT, CLIP and OCTV. The README's level claim is about the track's level, not TONE; noted for the author.
+- **Spectral centroid of the mono sum (the same takes):** dry 172 Hz; SUST 557, VINT 271, CLIP 395, OCTV 512. DIST 0 352 Hz and 1.4 % of the power above 3 kHz, DIST 127 538 Hz and 3.6 %, at -16.5 and -15.8 dBFS (VOL keeps the level within 1 dB across DIST). TONE (SUST) 0 223 Hz, 64 556 Hz, 127 3,477 Hz with 36.5 % above 3 kHz. MIX 64 387 Hz at -17.9 dBFS, between the dry and the fuzz.
+- **VOL 0 and 127:** VOL 0 -95.9 dBFS, the recording's floor (the fuzz silenced; MIX 127). VOL 127 -2.0 dBFS, peak 1.000, 30 % of the samples at 0.99 of full scale or more: flat-topped at full scale, as the README says ("limited at full scale"); whether the flat tops are the unit's limit or the interface's input could not be told apart from this take.
+- **SPUT (5 ms windows of the mono sum; the dry loop has 0 % below -60 dBFS):** SUST SPUT 0 -16.1 dBFS, 0 % of windows below -60 dBFS; SPUT 64 -16.6, 1.3 %, longest 40 ms; SPUT 127 -19.6, 6.8 %, longest 130 ms. VINT SPUT 0 -17.9, 0 %; SPUT 127 -23.0, 7.0 %, longest 140 ms. The quiet stretches between and after hits become silence as SPUT rises, which is the gating the README describes; "the same at any track level" was not run (the track's level was not changed).
+- **Dropouts:** no exact-zero run inside sound and no repeated 64-sample block in any take of the three trials, except VOL 127's six repeated blocks, which are runs held at full scale. No isolated step in any take (largest 1.3x its neighbourhood).
+- **MODE switched while playing (T1 FX1, MIX 127, TONE 0 so a click would stand above the dark fuzz; 14 s, SUST to VINT, CLIP, OCTV and back to SUST, one turn every 1.9 s):** no second difference in the take stands more than 1.1x its 100 ms neighbourhood, and the largest within 0.5 s of each switch is 0.13-1.9x the take's 99.9th percentile (the largest, 1.9x, as SUST comes back louder). The level changes at each switch (SUST to VINT: -12 to -20 dBFS within 0.1 s). The README's 40 ms fade could not be told apart from the drum loop's own gaps in 2 ms windows; what the take shows is the absence of an isolated step. By ear is the author's.
+- **FX1 and FX2:** both offered, as the README says ("FX1 or FX2"): `pick:T1:FX1:ZZZ` ran it in 120 ms; FX1 alone, defaults, -16.1 dBFS, centroid 568 Hz (as FX2's SUST: -16.0, 557 Hz).
+- **Two instances, one on FX1 and one on FX2 of T1 (FX1 SUST defaults into FX2 CLIP, DIST 100, TONE 94), one edited while both play:** `ui` read Fuzzbox on both slots; `stats` cpu 713, T1-4 457/371 (one instance: cpu 681-684, T1-4 430/440); a 4 s take -17.8 dBFS. FX1's DIST, TONE and MIX turned and its MODE moved two values while both played (8 s): -16.7 dBFS, no step (largest 1.2x its neighbourhood), no drop. `stats` then cpu 719, T1-4 434/444; `health` 0 stalls, 0 errors, no crash record.
+- **A trial that expires with a page open:** trial 1 with T1 FX2's setup page open, trial 2 with its main page open, trial 3 with T1 FX1's main page open and Fuzzbox on both of T1's slots, all playing. Each rolled back on time ("no crash, stall, freeze or skipped track logged during the trial"), the twin then showed its MISSING MODULES notice (FUZZBOX, bank A Part 1 T1 FX2; LOFI2 on bank B, from the author's saved Parts) until the RELOAD, after which T1 read FILTER / DELAY.
+- **Put back:** STOP, Part 1 RELOAD: `ui` part 1 stopped, T1 FILTER / DELAY; `inventory` nothing installed; `inuse` empty; `health` 0 stalls, 0 errors, crash record 0, stall record count still 2 (as before the trials); `diaglog` logged no new incident in this boot but its once-every-five-minutes CPU readings. Working against saved not read: the only reader (`octatrack-part-state.mjs read`) saves the Part, and this session never saves one.
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| Every control and screen against the README | the code-size pass (one channel routine, `jmp (r3)`) | both pages on FX2 and FX1, each knob turned, png | pass |
+| Each MODE sounds through the new dispatch | proc picks the middle by `jmp (r3)` | SUST, VINT, CLIP, OCTV recorded at VOL 64 | pass: four different spectra (centroid 271-557 Hz against the dry 172 Hz), no dropout |
+| Levels at VOL 64 near the dry | the README's level claim | each MODE against MIX 0 | 0.6-3.8 dB above the dry by RMS, the crest factor 4-6 dB lower; SUST at TONE 0 6.5 dB above TONE 64 (for the author) |
+| SPUT 0 against 127 | the shared front holds SPUT | SUST 0/64/127, VINT 0/127 | pass: 0 % to 7 % of 5 ms windows below -60 dBFS, gaps up to 140 ms |
+| DIST, TONE, VOL, MIX extremes | the knob words through the shared tail | each recorded | pass: DIST and TONE move the spectrum as described, VOL 0 silent, VOL 127 at full scale, MIX 64 between |
+| MODE switched while playing | the fade and the swap of r3 | six switches on FX1 in 14 s, TONE 0, recorded | pass: no isolated step (at most 1.1x its neighbourhood) |
+| FX1 and FX2 | the README says either | picked on T1 FX1 and on T1 FX2 | pass: offered and running on both |
+| Two instances, FX1 and FX2, one edited while both play | an effect slot; two r3 states | T1 FX1 SUST into T1 FX2 CLIP, FX1 edited, recorded, stats | pass: cpu 713-719, no drop, no step |
+| A trial that expires with a page open | the loader | setup page (trial 1), main page (2), FX1 main page with two instances (3) | pass: rolled back, verdict clean; MISSING MODULES until the RELOAD |
+| Put back | the rollback | STOP, RELOAD, ui, inventory, inuse, health | pass |
+| Both DSP cores by choice; eight instances; DSP FULL beside other modules | | | not run: one sounding track (T1, core 1); the tools cannot pick a core; step 7 placed seven at once on both cores |
+| SPUT at different track levels | the README: "the same at any track level" | | not run: the track's level was not changed |
+| USB unplugged mid-transfer | | | not run by hand; no USB drop happened in these trials |
+| Saved in a Part, project reload, power cycle | persistence | | not run here: the author kept this build and power-cycled ("everything loads", 15 December) |
+
+Screenshots and takes, in /private/tmp/claude-501/-Users-jasonstephenson-modwerk/76602ace-c0e6-49b9-a40d-dacf7dcceed5/scratchpad/s11e/fuzzbox (scripts `fzcommon.sh`, `fz1.sh` to `fz3.sh`, `fzan.py`, `sput.py`, `fzsw.py`, `fzdip.py`, `steps.py` one folder up):
+- Screenshots: t1-main-def, t1-setup-def, t1-mix0, t1-mode-1 to -4, t1-mode-back, t1-sput64, t1-sput127, t1-sput0, t1-dist0, t1-dist127, t1-dist64, t1-tone0, t1-tone127, t1-tone64, t1-vol0, t1-vol127, t1-vol64, t1-mix64, t1-mix127, t1-setup-open, t1-preend, t1-postend, t2-sput64, t2-sput127, t2-vint-sput127, t2-vint-sput0, t2-dist0, t2-dist127, t2-tone0, t2-tone127, t2-vol0, t2-vol127, t2-mix64, t2-main-open, t2-preend, t2-postend, t3-fx1-main, t3-fx1-setup, t3-fx1-tone0, t3-switch-end, t3-fx2-setup, t3-fx2-main, t3-fx1-main-open, t3-preend, t3-postend (.png).
+- Takes: t1-sust, t1-dry, t1-mode1 (VINT), t1-mode2 (CLIP), t1-mode3 (OCTV), t1-sust2, t2-sust-sput0/64/127, t2-vint-sput127, t2-vint-sput0, t2-dist0, t2-dist127, t2-tone0, t2-tone127, t2-vol0, t2-vol127, t2-mix64, t3-fx1, t3-switch (with t3-switch-times.txt), t3-two, t3-two-edit (.npy); trial logs t1.log to t3.log, the run outputs fz*-run.out and diaglog-final.txt.
+- For the author: how the four MODEs, SPUT and the MODE switch sound; whether SUST at TONE 0 (about 6.5 dB above TONE 64 at the same VOL) is as meant.
+
+## The booked room, and the rebuild on main (22 December 2026)
+
+The package still declares **301 cycles a sample**, the figure the base books for each pick, as 0.2.0 did. The measured worst, 283.7 executed instructions a sample in dsp_host (281.6 before the smaller program), stays under it, but 0.2.1 gets no extra room: it is lighter on the DSP, yet no more instances fit at once than with 0.2.0. The release note, README and manifest now say so. The qualification records the measured worst (284, from 283.7) under the declared 301, which the base keeps booking.
+
+After merging main (base 0.8.10): `build-modules-isolated.sh` on ebec9a159 (image d8d79fff), `modules:import --development` (only the build record moved), Tape Echo's and Euclid's standalone recipes re-pinned, then `octatrack:module-packages -- --check`: every package identical, Fuzzbox **756c26df** (SHA-256 `756c26df539bcc61ab9b0a4db1b11fcb7e4ef5dc35d1fb33e8a9b1a42c133fe8`), the file the procedure, step 11 and the author's Keep ran. Every unit run above was on base 0.8.5 (`ddb56b72`, the flashed base, and its development twin 117eb07f); none on 0.8.10. Fuzzbox saved in a Part, then a Part reload and a power cycle, was done on 0ddbf0c5 (8 December: "everything survived"), not yet on 756c26df.
