@@ -79,7 +79,7 @@ An instrumented private ot_emu also counted every instruction of whole frame int
 
 These got dearer:
 
-- Scenes with both on and no lock take 60 more than before. A track with most of its parameters locked takes up to 120 more than before, most when only one of the two scenes locks them.
+- Scenes with both on and no lock take 60 more than before. A track with most of its parameters locked takes up to 120 more than before, most when only one of the two scenes locks them. With all eight tracks locked it starts at about eight scattered locks in each scene (200 more) or twelve in one (81 more), and ends at 948 more with all 30 in one scene. The table above shows less of it, because its eight samples save about 860 more than an empty project does.
 - Many scene locks on every one of the eight tracks take more than stock's loops: from eight a track when they are scattered or sixteen when they are neighbours, at most 1,108. With scene A muted that starts at thirteen and is at most 294, with B muted at eleven and at most 446.
 - Smoothing takes 91 more while something glides on all eight tracks. A voice's count takes up to 9 more with a loop or a repeat, for one or two samples or at a very high rate, and a run of up to three stereo frames 5 more.
 - With POLY8's hooks in place a track's first trig in a new Part takes 5 more.
