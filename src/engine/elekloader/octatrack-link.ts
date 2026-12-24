@@ -16,6 +16,7 @@ import { isStagingCommand } from '../../community/octatrack-diagnostics-contract
 import type { Ep0Diagnostics } from './upload-usb.ts'
 import { encodeModuleSet, frameCostTable } from './set-package.ts'
 import { baseVersion, describeBase } from './base-variants.ts'
+import { PARTLY_RESTORED } from './restore-outcomes.ts'
 import { LinkTrail, linkAttachment } from './link-trail.ts'
 import { diagnosticErrorKind } from '../../community/site-diagnostic-events'
 import loaderRefusals from '../../../sdk/runtime/loader-refusals.json' with { type: 'json' }
@@ -234,7 +235,9 @@ export function takenNumberText(changes: readonly Pick<SetChange, 'module' | 'da
  * base takes no change until it has (modset.c modwerk_modset_check_set). In November 2026 three units synced their whole
  * set into that window, read "can't run this module file", and had it back from the restore moments later. */
 const NOT_RESTORED = 'The Octatrack hasn’t loaded its saved modules yet, so nothing changed. It loads them a few seconds after it starts, while nothing plays or records. Wait until Status shows them, then sync again if anything is missing.'
-/** The same with `saved` 8: the last sync's card write failed, and the base takes no change until it lands (it retries
+/** The restore ran while the set was on its way (`saved` RESTORED, REFUSED or LEFT_OUT), so the set no longer fits what runs. */
+const RESTORED_MEANWHILE = 'The Octatrack loaded its saved modules while you were syncing, so nothing changed. Check Status, then sync again if anything is missing.'
+/** NOT_RESTORED's case with `saved` 8: the last sync's card write failed, and the base takes no change until it lands (it retries
  * every ten seconds while stopped; a restart drops it). On 26 November 2026 a tester's 166-198 kB sets never saved, and
  * each sync after one read "can't run this module file". */
 const NOT_SAVED = 'The Octatrack couldn’t save your last change to its card yet, so nothing changed. It takes no new change until that save lands, and keeps trying while it’s stopped. If Status doesn’t show “Saved and checked” soon, the card may be full: switch the Octatrack off and on, make room on the card, then sync again.'
@@ -252,6 +255,8 @@ const CARD_INSTEAD = ' If it keeps failing, load this set from the card instead:
 const RUNTIME_FULL = 4, RUNTIME_IN_USE = 7
 /** A module a sync removes or replaces (SetChange.replaces), as refusal 7 names it. */
 export interface Replaced { readonly module: string; readonly heldAs?: 'effect' | 'machine'; readonly removes?: boolean }
+/** `saved` 8 on a base that takes a new set meanwhile: a smaller one can replace the set its card has no room for. */
+const NOT_TAKEN = 'The Octatrack didn’t take this sync, so nothing changed. Your last change isn’t on its card yet either. Sync again. If saving keeps failing, make room on the card or sync fewer modules.'
 /** Each name once, at most five ("2 more" in the fifth place past that). */
 function shownNames(items: readonly Replaced[]) {
   const names = [...new Set(items.map(item => item.module))]
@@ -1217,7 +1222,9 @@ export class OctatrackLink {
       : card && failed?.command === 'chunk' ? 'USB stopped again while sending the modules. Nothing changed. Try a different cable or USB port.'
       : RECOVERED
     const reason = recovered && clean ? recoveredText : busySet ? 'The Octatrack couldn’t confirm which set is running.' :
-      refusedAs === 'unsafe' ? unsafeText(busy) : why === 0 && (record?.saved === 0 || record?.saved === 1 && record.live > 0 && this.state.active === this.state.identity?.base) ? NOT_RESTORED : why === 0 && record?.saved === 8 ? NOT_SAVED : why === 5 ? busyAdvice[cardWrite] :
+      refusedAs === 'unsafe' ? unsafeText(busy) : why === 0 && record?.saved === 0 ? NOT_RESTORED :
+      why === 0 && record && [1, ...PARTLY_RESTORED].includes(record.saved) && record.live > 0 && this.state.active === this.state.identity?.base ? RESTORED_MEANWHILE :
+      why === 0 && record?.saved === 8 ? refusesWhileSaving(this.state.identity?.base) ? NOT_SAVED : NOT_TAKEN : why === 5 ? busyAdvice[cardWrite] :
       why === RUNTIME_IN_USE ? inUseText(record?.inUseSlot ?? 0, this.replaced) : taken ?? REJECTED[why ?? 0] ?? explainLinkError(error)
     const text = reason + (clean ? '' : ' ' + UNPLUG) + (card ? CARD_INSTEAD : '')
     if (this.device && connection === this.connection) {

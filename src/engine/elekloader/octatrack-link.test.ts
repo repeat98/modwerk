@@ -553,15 +553,26 @@ describe('sending a module', () => {
     unit.restoring = true // rejected with no loader refusal, the record's saved still 0
     await link.installModules('PREVIEW VOL', one)
     expect(link.getState().notice?.text).toMatch(/hasn’t loaded its saved modules yet, so nothing changed/)
-    unit.restoredMeanwhile = 1 // ... or it ran while the set was on its way: 40 modules live by the time the record is read
-    await link.installModules('PREVIEW VOL', one)
-    expect(link.getState().notice?.text).toMatch(/saved modules/)
+    for (const saved of [1, 6, 10]) { // ... or it ran while the set was on its way, whole or in part: 40 modules live now
+      unit.restoredMeanwhile = saved
+      await link.installModules('PREVIEW VOL', one)
+      expect(link.getState().notice?.text).toBe('The Octatrack loaded its saved modules while you were syncing, so nothing changed. Check Status, then sync again if anything is missing.')
+    }
+    unit.active = 'aa'.repeat(32) // modules ran when the sync began: no restore came in between
+    const again = new OctatrackLink(unit.usb, fakeSession(unit), 300)
+    await again.connect(); await again.installModules('PREVIEW VOL', one)
+    expect(again.getState().notice?.text).toBe('The Octatrack can’t run this module file.')
   })
   it('says the last change is not on the card yet when a sync comes while its save keeps failing', async () => {
-    const { unit, link } = await linked()
-    unit.saveFailed = true // rejected with no loader refusal, the record's saved 8
-    await link.installModules('PREVIEW VOL', one)
-    expect(link.getState().notice?.text).toMatch(/^The Octatrack couldn’t save your last change to its card yet, so nothing changed\./)
+    const notice = async (base: string) => {
+      const { unit, link } = await linked('base', false, base)
+      unit.saveFailed = true // rejected with no loader refusal, the record's saved 8
+      await link.installModules('PREVIEW VOL', one)
+      return link.getState().notice?.text
+    }
+    expect(await notice(BASE_0810)).toMatch(/^The Octatrack couldn’t save your last change to its card yet, so nothing changed\./)
+    // The next base takes a sync meanwhile, so waiting for the save is no advice there.
+    expect(await notice(NEXT_BASE)).toBe('The Octatrack didn’t take this sync, so nothing changed. Your last change isn’t on its card yet either. Sync again. If saving keeps failing, make room on the card or sync fewer modules.')
   })
   it('names the modules a track may be using, once each and at most five', () => {
     const named = (...modules: string[]) => inUseText(0, modules.map(module => ({ module }))).replace(/^.*then try again\./, '')
