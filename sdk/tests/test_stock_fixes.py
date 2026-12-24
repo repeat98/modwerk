@@ -161,6 +161,46 @@ class SourceTests(unittest.TestCase):
                 data = out.read_bytes()
                 self.assertEqual((len(data), hashlib.sha256(data).hexdigest()), (n, digest), copy)
 
+    @unittest.skipUnless(BINUTILS and importlib.util.find_spec('unicorn'), 'no ColdFire binutils or Unicorn')
+    def test_late_ticks_do_not_stop_a_running_clock(self):
+        """clock.s: the lost-clock count ends only once no clock byte has come for 5.5 of its 60 Hz ticks."""
+        from unicorn import Uc, UC_ARCH_M68K, UC_MODE_BIG_ENDIAN, m68k_const as m
+        self.assertIn((0x40056cb6, 'jsr', 'clk_tick'), [(a, op, value) for a, _, op, value in FIX.STABILITY])
+        with tempfile.TemporaryDirectory() as tmp:
+            obj, elf, out = (Path(tmp) / name for name in ('clock.o', 'clock.elf', 'clock.bin'))
+            subprocess.run(['m68k-elf-as', '-mcpu=54455', str(FIXES / 'clock.s'), '-o', str(obj)], check=True)
+            subprocess.run(['m68k-elf-ld', '-Ttext=0x10000', '-e', '0x10000', '-o', str(elf), str(obj)], check=True)
+            subprocess.run(['m68k-elf-objcopy', '-O', 'binary', str(elf), str(out)], check=True)
+            code = out.read_bytes()
+        count, stamp, timer, back, lost = 0x46104cac, 0x46c8345a, 0xfc07000c, 0x20000, 1034880
+        cpu = Uc(UC_ARCH_M68K, UC_MODE_BIG_ENDIAN)
+        cpu.ctl_set_cpu_model(m.UC_CPU_M68K_CFV4E)
+        for page in (0x10000, back, 0x46104000, 0x46c83000, 0xfc070000):
+            cpu.mem_map(page, 0x1000)
+        cpu.mem_write(0x10000, code)
+        write = lambda at, value: cpu.mem_write(at, (value & 0xffffffff).to_bytes(4, 'big'))
+
+        def tick(left, age, now=0x1000, byte_at=None):  # a clock byte comes before instruction byte_at
+            write(timer, now)
+            write(stamp, now - age)
+            cpu.reg_write(m.UC_M68K_REG_A7, back + 0x800)
+            write(back + 0x800, back)
+            cpu.reg_write(m.UC_M68K_REG_D0, left)
+            at = 0x10000
+            for step in range(20):
+                if step == byte_at:
+                    write(timer, now + 9)
+                    write(stamp, now + 9)
+                if at != back:
+                    cpu.emu_start(at, back, count=1)
+                    at = cpu.reg_read(m.UC_M68K_REG_PC)
+            self.assertEqual(at, back)
+            return int.from_bytes(cpu.mem_read(count, 4), 'big')
+        for now in (0x1000, 0xfffffff0):  # the timer wraps every 380 s
+            self.assertEqual([tick(0, age, now) for age in (0, lost - 1, lost, 0x90000000)], [1, 1, 0, 0])
+        self.assertEqual([tick(left, 2 * lost) for left in (6, 1)], [6, 1])  # not yet at its end: as stock
+        self.assertEqual({tick(0, lost // 2, byte_at=step) for step in range(20)}, {1})
+
     def test_only_waves_that_read_the_phase_alone_may_rest(self):
         """EXP (6), iEXP (7), RND (10) and a module's wave (19-31) keep state a skipped call would leave stale."""
         text = (FIXES / 'lfo_rest.s').read_text(encoding='utf-8')

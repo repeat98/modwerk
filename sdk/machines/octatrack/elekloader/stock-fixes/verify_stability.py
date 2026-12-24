@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Adapted from sambanks/octabam 513012d tools/verify/verify_{timer_fix,part_switch_fix,lfo_reload}.py.
-See LICENSE.octabam. Run with the original MAIN section and a private Modwerk build directory.
+"""Adapted from sambanks/octabam 513012d tools/verify/verify_{timer_fix,part_switch_fix,lfo_reload}.py
+and ed57b9c51 verify_clock_fix.py. See LICENSE.octabam.
+Run with the original MAIN section and a private Modwerk build directory.
 """
 import hashlib
 import json
@@ -12,7 +13,7 @@ import sys
 try:
     from unicorn import Uc, UC_ARCH_M68K, UC_HOOK_CODE, UC_HOOK_MEM_WRITE, UC_MODE_BIG_ENDIAN
     from unicorn.m68k_const import (UC_CPU_M68K_CFV4E, UC_M68K_REG_PC, UC_M68K_REG_A0, UC_M68K_REG_A1,
-                                    UC_M68K_REG_A2, UC_M68K_REG_A3, UC_M68K_REG_A7, UC_M68K_REG_D0,
+                                    UC_M68K_REG_A2, UC_M68K_REG_A3, UC_M68K_REG_A4, UC_M68K_REG_A7, UC_M68K_REG_D0,
                                     UC_M68K_REG_D1, UC_M68K_REG_D2, UC_M68K_REG_D3, UC_M68K_REG_D4,
                                     UC_M68K_REG_D5, UC_M68K_REG_D6)
 except ModuleNotFoundError:
@@ -259,6 +260,83 @@ def timers():
     assert tap_close(True) == 0 and tap_close(False) == 0xFFFFFFFF
     print("PASS", "timers", "a timer that cancels or restarts itself keeps the others; otherwise as stock")
 
+
+COUNT_TICK, COUNTED = 0x40056C92, 0x40056D38               # the system task's lost-clock count, for one 60 Hz tick
+FOLLOWING, CLOCKS_LEFT, CLK_T, DTCN0 = 0x46104CA8, 0x46104CAC, 0x46C8345A, 0xFC07000C
+PERIOD = 11_289_600 // 60
+
+
+class ClockCount:
+    def __init__(self, stock, start=0):
+        self.cpu, self.now, self.pauses = machine(stock), start, 0
+        for page in (0x100B1000, 0x460D1000, STACK - 0x1000, DTCN0 & ~4095):
+            self.cpu.mem_map(page, 0x1000)
+        for routine in (0x40000C3C, 0x4009F5BC):            # post a message, pause playback
+            self.cpu.mem_write(routine, b"\x4e\x75")
+        self.cpu.hook_add(UC_HOOK_CODE, self.pause, begin=0x4009F5BC, end=0x4009F5BC)
+        self.cpu.mem_write(0x80000028, b"\x01")             # CLOCK RECEIVE
+        self.cpu.mem_write(0x800065B8, word(1))             # playing
+        self.clock()
+
+    def pause(self, *_):
+        self.pauses += 1
+
+    def arrive(self):                                       # a clock byte's stamp, from the DIN or USB interrupt
+        self.cpu.mem_write(CLK_T, word(self.now & 0xFFFFFFFF))
+
+    def clock(self):                                        # ... and the MIDI task handles it at once
+        self.arrive()
+        self.cpu.mem_write(FOLLOWING, word(1))
+        self.cpu.mem_write(CLOCKS_LEFT, word(7))
+
+    def tick(self, after):
+        self.now += after
+        self.cpu.mem_write(DTCN0, word(self.now & 0xFFFFFFFF))
+        for register, value in ((UC_M68K_REG_A7, STACK), (UC_M68K_REG_A3, 0x4009B290), (UC_M68K_REG_A4, 0x40000C3C)):
+            self.cpu.reg_write(register, value)
+        self.cpu.emu_start(COUNT_TICK, COUNTED, count=10000)
+        assert self.cpu.reg_read(UC_M68K_REG_PC) == COUNTED and self.cpu.reg_read(UC_M68K_REG_A7) == STACK
+        return self.pauses
+
+    def pauses_on(self, gaps):
+        return next((n for n, gap in enumerate(gaps, 1) if self.tick(gap)), None)
+
+
+def clock_stops(stock, seed):
+    """Ticks and clocks at their usual rate, the clock stopping at a random tick: every count and pause."""
+    rnd = random.Random(seed)
+    m, stop, seen = ClockCount(stock, rnd.getrandbits(32)), rnd.randrange(5, 60), []
+    for n in range(80):
+        if n < stop and rnd.random() < 0.8:
+            m.clock()
+        seen.append((m.tick(PERIOD + rnd.randrange(-PERIOD // 16, PERIOD // 16)), bytes(m.cpu.mem_read(CLOCKS_LEFT, 4))))
+    assert seen[-1][0] and seen[-1][1] == bytes(4), "a stopped clock did not pause playback"
+    return seen
+
+
+def lost_clock():
+    late = PERIOD // 40                                     # waiting ticks, handled 0.4 ms apart
+    assert ClockCount(True).pauses_on([late] * 40) == 7, "stock no longer pauses on a burst: retire this module"
+    for start in (0, 0xFFFFFF00, 0xFFFFFFFF - 3 * PERIOD):  # the timer wraps every 380 s
+        m = ClockCount(False, start)
+        for _ in range(5):
+            assert m.pauses_on([late] * 40) is None, "paused on a burst"
+            m.clock()
+        # the clock stops at the head of a burst: the pause comes once 5.5 ticks of time have passed
+        assert m.pauses_on([late] * 20 + [PERIOD] * 20) == 25, "a clock lost in a burst"
+    for stock in (True, False):                             # clocks arrive, but the MIDI task handles none
+        m = ClockCount(stock)
+        paused = next((n for n in range(1, 181) if (m.arrive(), m.tick(PERIOD))[1]), None)
+        assert paused == (7 if stock else None), paused
+    for seed in range(20):
+        assert clock_stops(True, seed) == clock_stops(False, seed), f"seed {seed}: differs from stock"
+    for stock in (True, False):                             # START's longer wait for its first clock
+        m = ClockCount(stock)
+        m.cpu.mem_write(CLOCKS_LEFT, word(961))
+        assert m.pauses_on([PERIOD] * 1000) == 961
+    print("PASS", "lost_clock", "a burst of late ticks keeps playing; a stopped clock pauses on stock's tick")
+
+
 LFO_STACK = 0x46d00000
 ENTRY, BACK = 0x40009ec8, 0x4000a138
 MAPS = ((0x40000000, 0x00c00000), (0x46000000, 0x00e00000), (0x80000000, 0x10000))
@@ -451,4 +529,5 @@ if __name__ == '__main__':
     arranger()
     switch_tick()
     timers()
+    lost_clock()
     sys.exit(reload_lfos())
