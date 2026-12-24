@@ -2,7 +2,7 @@
 
 Version: 0.2.1-experimental · author: [Jannik Aßfalg](https://github.com/repeat98)
 
-## 0.2.1 on an Octatrack MKII, 23 December 2026
+## 0.2.1 on an Octatrack MKII, 23–24 December 2026
 
 The owner reported that 0.2.0 sounded "completely broken" on the unit, and its feedback "like a bit decimated mess".
 Two faults, both in `engine.asm`:
@@ -53,13 +53,24 @@ its output equals the build the owner heard, sample for sample, in 60 scenarios:
 - *How many fit.* A FILTER on every track's FX1. Booked as shipped (414 executed, charged 725), the guard admits 3 on T1–T4
   and 2 on T5–T8. A private package booked at 620 (`--cycles-kind hardware`) got 3 and 3; a fourth on T4 with its FX1 empty was
   refused at 101 %. With 3 and 3 playing and TIME moving, the cores peaked at 67.2 % and 71.8 %, and T3 recorded 32–50 dB below 1200 Hz.
+- *Scripted trial* (`device:test`, no other module). Picked on all eight tracks, five admitted and T4, T7 and T8 refused, as
+  with 0.2.0. All five playing, the DSP peaks were 61.6 % on T1–T4 and 60.6 % on T5–T8 (0.2.0: 79.7 % and 71.3 %). 12 of 12
+  Part switches ran their own effects. A 120 s soak reached at most 61.5 % on either core, with no fault.
+- *Price run* (`device:price`, 23 December): no measurable frame or CPU cost, 9.1 points of T1–T4's DSP in use, admitted beside
+  the medium pattern with no dropped frame. [CPU](evidence/cpu-price.json) and [frame](evidence/frame-cost.json) records.
+- *Installed and power-cycled* (24 December). Installed on the flashed base 0.8.10 beside the owner's 26 other modules and saved
+  to the card. After a power cycle the unit reported the same set fingerprint and nothing missing.
+- *Recorded again* (24 December): 42 dB below 440 Hz and 35–51 dB below 1200 Hz over five repeats, at the same echo levels as
+  `be523457`. Another 40 load windows with all four knobs moving stayed at or under 57.3 % on T1–T4; the 1,038 reading did not return.
+- *USB dropout.* One trial that started USB Audio 0.4.3 beside this package took the unit off USB until a power cycle. The unit
+  logged no new crash or stall, and the same pair reconnected in the next trial. The cause is open.
 - No new crash or stall record in any of it.
 
 **Software.** `verify.py` has three new gates: a clean 300 Hz repeat from each tape (58.4 and 55.8 dB; 0.2.0 fails the
 sixth-rate one at 25.5 dB) and identical output after the running code moves (0.2.0 fails). `--stress` passes: at most
 401.2 instructions a sample of the 414 declared, eight instances with no stray write.
 
-Not tested: listening to the faster loop, a code move observed on a unit, a power cycle after the last install, Part and project recall, an MKI, a soak and the full
+Not tested: listening to the faster loop, a code move observed on a unit, Part and project recall, an MKI and the full
 `test:procedure` run on this version. Bright notes on long delays stay rougher than low ones: the long tape runs at 7.35 kHz.
 
 ## 0.2.0 on an Octatrack MKII, 22 December 2026

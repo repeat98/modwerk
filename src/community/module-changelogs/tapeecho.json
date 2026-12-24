@@ -1,7 +1,7 @@
 [
   {
     "version": "0.2.1-experimental",
-    "date": "2026-12-23",
+    "date": "2026-12-24",
     "changes": [
       "Fixes crushed, grainy repeats on delays longer than about a quarter of a second.",
       "Fixes the echo going wrong after you change effects and leave the controls alone for a few seconds.",

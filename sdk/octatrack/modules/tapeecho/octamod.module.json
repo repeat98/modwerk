@@ -87,7 +87,7 @@
     "effectId": 15
   },
   "resources": {
-    "recorded": "22 Dec 2026",
+    "recorded": "23 Dec 2026",
     "storage": {
       "label": "DSP memory per slot",
       "display": "15,808 Y + 131 X words",
@@ -99,8 +99,8 @@
     },
     "processing": {
       "label": "DSP instructions per sample",
-      "display": "406.2 peak in the emulator",
-      "value": 406.2,
+      "display": "401.2 peak in the emulator",
+      "value": 401.2,
       "unit": "instructions/sample",
       "method": "emulator",
       "conditions": "Single-instance DSP56300 emulator instruction counts. Hardware timing and simultaneous tracks remain unqualified.",
@@ -117,7 +117,7 @@
       "dsp": {
         "level": "high",
         "basis": "source-estimate",
-        "rationale": "Crossfades use two taps. Filtering, saturation and ongoing decimation run on the DSP. One instance peaked at 406.2 instructions per sample in the emulator.",
+        "rationale": "Crossfades use two taps. Filtering, saturation and ongoing decimation run on the DSP. One instance peaked at 401.2 instructions per sample in the emulator.",
         "source": "TESTING.md"
       },
       "memory": {
@@ -128,18 +128,18 @@
       }
     },
     "cpuPrice": {
-      "value": 0,
+      "value": 0.1,
       "unit": "percent-of-frame",
       "measure": "frame-interrupt",
       "tool": "npm run device:price -- --write",
-      "date": "2026-12-22",
-      "conditions": "C01, Part 1, stopped. MKII, OS 1.40C; base 3351c9f0 (base 0.8.10 development twin of main 96c1e8746); 3 readings of 8 s a state. Frame interrupt 46.9 % before, 46.8 % installed and used nowhere, 46.8 % on T1 FX2; CPU meter 62.4 % before, 62.4 % at rest, 62.5 % in use.",
+      "date": "2026-12-23",
+      "conditions": "C01, Part 1, stopped. MKII, OS 1.40C; C01 grid-recorded as the medium pattern (T1-T6 a trig on steps 1, 5, 9 and 13, unsaved), 78.8 % with stock alone; base 3351c9f0 (base 0.8.10 development twin of main 96c1e8746); 3 readings of 8 s a state. Frame interrupt 35.8 % before, 35.8 % installed and used nowhere, 35.9 % on T1 FX2; CPU meter 53 % before, 53.2 % at rest, 53 % in use.",
       "source": "evidence/cpu-price.json"
     }
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "On an Octatrack MKII: five of eight tracks admitted (T4, T7 and T8 refused), a 60 s soak and 12 Part switches without a fault, no measurable CPU cost. Nobody listened. Software tests are in TESTING.md.",
+    "summary": "On an Octatrack MKII: long echoes recorded clean where 0.2.0 was crushed, five of eight tracks admitted (T4, T7 and T8 refused), a 120 s soak and 12 Part switches without a fault. The owner listened to the fix before its loop was made faster, not to the faster loop. One DSP load reading of about 200 stays unexplained. Details are in TESTING.md.",
     "hardwareStatus": "reported",
     "evidenceRevision": "0f5be3923245438067a046d7df621dae419768f8",
     "gates": [
@@ -155,8 +155,8 @@
         ]
       },
       "screenshots": [
-        "media/ot-020-setup.png",
-        "media/ot-020-main.png"
+        "media/ot-021-setup.png",
+        "media/ot-021-main.png"
       ],
       "screenshotStyle": "black-and-white"
     }
@@ -168,7 +168,7 @@
   },
   "media": [
     {
-      "path": "media/ot-020-main.png",
+      "path": "media/ot-021-main.png",
       "captureType": "hardware",
       "caption": "On the main FX2 page, adjust TIME and FDBK for repeats, WOW and AGE for tape character, and SYNC for timing. MIX 0 returns to dry audio.",
       "alt": "Tape Echo main controls on FX2: TIME, FDBK, WOW, AGE, SYNC and MIX.",
@@ -179,13 +179,13 @@
         "page": "FX2 main",
         "shows": "controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.2.0-experimental",
+        "moduleVersion": "0.2.1-experimental",
         "imageSha256": "3165c4a6ace19ee65dfdbb807e42f207b199b56c2a5a7b6df5a33251d53130ae",
-        "setup": "The owner's Octatrack MKII on OS 1.40C, RAM-booted on development twin 3351c9f0 of base 0.8.10. Release package 6c93a3af ran as a timed test. Transport stopped; the unit's 128x64 LCD pixels at scale 2."
+        "setup": "The owner's Octatrack MKII on OS 1.40C, RAM-booted on development twin 3351c9f0 of base 0.8.10. Release package 416d6368 ran as a timed test. Transport stopped; the unit's 128x64 LCD pixels at scale 2."
       }
     },
     {
-      "path": "media/ot-020-setup.png",
+      "path": "media/ot-021-setup.png",
       "captureType": "hardware",
       "caption": "Select Tape Echo with LEVEL in audio-track FX2 SETUP, then press YES. Press FX2 to reach its six active controls.",
       "alt": "Tape Echo selected in the FX2 SETUP chooser. Its six active controls are on the main FX2 page.",
@@ -196,9 +196,9 @@
         "page": "FX2 SETUP",
         "shows": "location",
         "firmware": "1.40C",
-        "moduleVersion": "0.2.0-experimental",
+        "moduleVersion": "0.2.1-experimental",
         "imageSha256": "3165c4a6ace19ee65dfdbb807e42f207b199b56c2a5a7b6df5a33251d53130ae",
-        "setup": "The owner's Octatrack MKII on OS 1.40C, RAM-booted on development twin 3351c9f0 of base 0.8.10. Release package 6c93a3af ran as a timed test. Transport stopped; the unit's 128x64 LCD pixels at scale 2."
+        "setup": "The owner's Octatrack MKII on OS 1.40C, RAM-booted on development twin 3351c9f0 of base 0.8.10. Release package 416d6368 ran as a timed test. Transport stopped; the unit's 128x64 LCD pixels at scale 2."
       }
     },
     {
@@ -220,8 +220,8 @@
       "Press FX2 to close SETUP, then adjust TIME, FDBK, WOW, AGE, SYNC and MIX. All six active controls are on this main page."
     ],
     "screenshots": [
-      "media/ot-020-setup.png",
-      "media/ot-020-main.png"
+      "media/ot-021-setup.png",
+      "media/ot-021-main.png"
     ]
   }
 }
