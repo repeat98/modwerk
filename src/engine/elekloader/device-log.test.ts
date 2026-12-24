@@ -311,7 +311,7 @@ describe('the unit’s diagnostics log, version 2', () => {
     expect(describeStallPackets({ report: stopped() })).not.toContain('transfer chain')
     expect(describeStallPackets({ report: stopped({ pin7: 8998 }) })).toMatch(/\(frames minus pin7\): 2$/)
   })
-  it('says core 1 took no more words, never that it crashed, and reads both cores’ status from words 85 to 88', () => {
+  it('says core 1 took no more words, never that it crashed, and reads both cores’ status from words 85 to 88 and the late transfers from 89', () => {
     const TXDE = "it had not taken the ColdFire's last word (TXDE clear)"
     expect(describeStallPackets({ report: stopped(), host: [6, 0x18] })).toMatch(/; core 1 host port, as last read: it had not taken the ColdFire's last word \(TXDE clear\)$/)
     expect(describeStallPackets({ report: stopped(), host: [6, 6] })).not.toContain('core 1')
@@ -321,6 +321,8 @@ describe('the unit’s diagnostics log, version 2', () => {
     // The base waits between the two readings only when the frames had stopped (1).
     for (const reason of [2, 0, undefined]) expect(ports(reason), String(reason)).toMatch(/; core 0 host port before the drain: 0x7, read again at once 0x6; core 1 host port before the drain: 0x0, read again at once 0x8, it had not/)
     expect(describeStallPackets({ report: stopped({}, [3, 0, 3]) })).not.toContain('before the drain') // words past the record's own count are absent
+    expect(describeStallPackets({ report: stopped({}, [6, 6, 6, 6, 12]) })).toMatch(/; transfers to core 0 that ran late and went on by interrupt since the start: 12$/)
+    for (const last of [[], [0]]) expect(describeStallPackets({ report: stopped({}, [6, 6, 6, 6, ...last]) })).not.toContain('ran late')
   })
   it('reads what each track ran, and the words past the record’s own count stay out', () => {
     const data = (count: number) => log2(view => {

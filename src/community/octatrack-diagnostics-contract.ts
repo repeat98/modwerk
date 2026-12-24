@@ -239,6 +239,8 @@ export function describeStallPackets(stall: StallFacts | undefined): string {
     lines.push(`core ${core} host port before the drain: 0x${first.toString(16)}, ${stall?.reason === 1 ? '50 us later' : 'read again at once'} 0x${again.toString(16)}` +
       (again & 1 ? ', a word waiting for the ColdFire (RXDF)' : '') + (again & 2 ? '' : ', ' + NOT_TAKEN))
   }
+  // Word 89 (status.s mw_delay_late): how often a frame's transfer to core 0 was still running when stock looked at it.
+  if (report?.[89]) lines.push(`transfers to core 0 that ran late and went on by interrupt since the start: ${report[89]}`)
   return lines.join('; ')
 }
 /** The loader's report words, as the stall record and the development report (scripts/device.mjs) carry them
