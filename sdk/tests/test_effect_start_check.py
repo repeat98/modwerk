@@ -535,6 +535,21 @@ static void who_gives_way(void)
         if (dry() != 0x4400u << n || !named(1, 10 + n, VERB)) fault("not one on each core", dl_refusal[1], dl_refusal[2]);
     }
 }
+/* A core's code fits by size, but no hole takes T2's new one beside what plays, and packing cannot run. That one stays dry, not
+ * T5's too, whose code has to be loaded as well, and NONE can be picked. */
+static void no_hole(void)
+{
+    package(ECHO, 1500, 1), package(VERB, 1500, 1), package(LOFI, 1500, 0), package(PHASE, 1900, 0);
+    boot(0);
+    PART(0)[8] = PART(1)[8] = ECHO, PART(0)[9] = VERB, PART(1)[9] = PHASE, PART(0)[10] = PART(1)[10] = LOFI;
+    PART(0)[12] = ECHO, PART(0)[13] = VERB, PART(0)[14] = LOFI, PART(1)[12] = WIDE;
+    change(0, 1, 0), ticks(300);
+    if (dl_bound(0, WIDE)) fault("its code is loaded already", 12, WIDE);
+    change(1, 1, 0), ticks(300);
+    if (dry() != 1u << 9 || !named(2, 9, PHASE)) fault("not only the one without a hole", dl_refusal[1], dl_refusal[2]);
+    if (!panel(12, NONE)) fault("NONE refused", 12, NONE);
+    if (!panel(10, NONE) || dry()) fault("no room though its neighbour left", 9, PHASE);
+}
 /* Random banks and Part changes while playing, interrupts at random points of the tick, some tracks without a trig. */
 static void random_bank(unsigned r)
 {
@@ -650,6 +665,7 @@ int main(int argc, char **argv)
     else if (!strcmp(mode, "box")) one_box();
     else if (!strcmp(mode, "full")) one_too_many();
     else if (!strcmp(mode, "order")) who_gives_way();
+    else if (!strcmp(mode, "hole")) no_hole();
     else if (!strcmp(mode, "back")) back_again();
     else if (!strcmp(mode, "unseen")) unseen();
     else if (!strcmp(mode, "no_tick")) no_tick();
@@ -758,6 +774,9 @@ class EffectStartCheck(unittest.TestCase):
 
     def test_a_new_effect_gives_way_before_one_that_plays_on(self):
         self.run_mode('order')
+
+    def test_an_effect_no_hole_takes_leaves_one_slot_dry(self):
+        self.run_mode('hole')
 
     def test_random_picks_during_part_changes(self):
         self.run_mode('storm')

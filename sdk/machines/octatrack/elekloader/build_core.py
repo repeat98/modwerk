@@ -1639,6 +1639,8 @@ SHED_EDITS = {
          'DL_UI_SIZE static int shed_slot(unsigned why) {\n'
          '    if(automatic!=1 || trimming) return 0;\n'
          '    unsigned slot=why==3u ? buffers.stuck : 16u,best=0,full=why==1u ? 1u<<dl_cycles_core : why==2u ? overfull() : 1u<<dl_buffers_core(slot);\n'
+         '    if(!full) for(unsigned i=0;i<16;++i) /* it fits by size, but around the loaded code the plan found no place for one */\n'
+         '        if(desired[i]<DL_PACKAGES && !dl_catalog[desired[i]].resident && !allocator.target[dl_buffers_core(i)][desired[i]].present) full|=1u<<dl_buffers_core(i);\n'
          '    for(unsigned i=0;i<16;++i) {\n'
          '        if(desired[i]>=DL_PACKAGES || !fx_in(modwerk_fx_modules,desired[i]) || !(full>>dl_buffers_core(i)&1u)) continue;\n'
          '        unsigned rank=1u+(shed>>i&1u)+2u*(allocator.active[i]!=desired[i])+4u*helps(why,i);\n'
