@@ -2,3 +2,4 @@
 - An effect whose memory is still taken stays dry for a moment and then starts clean. Ships with the next base.
 - Fix: the sound no longer stops for good when no track's DELAY has anything to repeat and a transfer to the effects chip takes a moment longer.
 - With Sidechain Compressor installed, T1 to T4 and T5 to T8 each fit three Midiverb, Scat Johnson or Dub Johnson on FX2 instead of two, and T1 to T4 three Tape Echo.
+- With one module effect too many in a project or Part, only that effect stays dry, and the screen names it. Before, none of its module effects played and even NONE could be refused.
