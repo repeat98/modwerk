@@ -21,12 +21,19 @@ describe('what a set’s synths leave room for', () => {
   it.each([
     [4, 4, ['synth'], LIGHTER], [8, 8, ['synth'], []], [8, 8, [], []],
     [4, 4, [], ALL], [4, 6, [], LIGHTER], [4, 8, [], ['synth', 'syntiz', 'grain']], [2, 8, ['synth'], ['grain']], [1, 1, [], ALL],
-  ])('with %i tracks on one step and %i in all', (busiest, tracks, running, fit) => {
-    expect(firstMachinesThatFit(ALL, running, busiest, tracks)).toEqual(fit)
+  ])('with %i tracks on one step and %i in all, up to base 0.8.10', (busiest, tracks, running, fit) => {
+    expect(firstMachinesThatFit(ALL, running, busiest, tracks, '0.8.10')).toEqual(fit)
+  })
+
+  // Worked out from status.c's modwerk_status_pick_busy: `rest` counts for the pick that wakes the module, not for one that is only installed.
+  it.each([
+    [4, 4, ALL], [8, 8, []], [4, 6, LIGHTER], [4, 8, ['syntiz', 'grain']], [2, 8, ['syntiz', 'cx-osc', 'grain']],
+  ])('with %i tracks on one step and %i in all, from base 0.8.11 on', (busiest, tracks, fit) => {
+    for (const base of ['0.8.11', '0.9']) expect(firstMachinesThatFit(ALL, ['synth'], busiest, tracks, base)).toEqual(fit)
   })
 
   it('says it before the sync', () => {
-    expect(notice(['synth', 'syntiz', 'cx-osc', 'analog-bassdrum', 'amiga'])).toBe('Plan on one of these synths per Part. With four tracks in use, FM Synth, SYNTIZ, or Cx Osc fits; with eight, often none. Let the pattern play for five seconds before you pick one, so the Octatrack can measure it.')
+    expect(notice(['synth', 'syntiz', 'cx-osc', 'poly8'])).toBe('Plan on one of these synths per Part. With four tracks in use, FM Synth, SYNTIZ, or Cx Osc fits; with eight, often none. Let the pattern play for five seconds before you pick one, so the Octatrack can measure it.')
     expect(notice(['amiga'])).toMatch(/^With four tracks in use, Amiga fits; with eight, often none\./)
     expect(notice(['amiga', 'synth'], { off: ['synth'] })).toMatch(/^With four tracks in use, Amiga fits;/) // off costs nothing and can't be picked
     expect(notice(['poly8'])).toMatch(/^With four tracks in use, often none fits\./)

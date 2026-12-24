@@ -155,7 +155,7 @@ describe('Octatrack CPU cautions', () => {
   it('counts what a machine costs once installed toward its first copy', () => {
     const { first, each, rest } = frameCosts.costs.synth
     if (!rest) return // a release that costs nothing at rest reads like every other machine
-    expect(MODULE_CAUTIONS.synth.detail).toBe(`${Number((first + rest).toFixed(1))} percentage points of audio-frame load for the first copy, ${rest} of them once the module is installed, and ${each} for each further one in the hardware instance test.`)
+    expect(MODULE_CAUTIONS.synth.detail).toBe(`${Number((first + rest).toFixed(1))} percentage points of audio-frame load for the first copy, ${rest} of them for the module itself, and ${each} for each further one in the hardware instance test.`)
   })
 
   it.each(['poly8', 'tapeecho', 'syntiz'])('drops stale workload evidence for a new %s release', id => {

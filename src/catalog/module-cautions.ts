@@ -25,7 +25,7 @@ export function classifyCpuCaution(document: ModuleDocument): ModuleCaution | un
   const reading = active && active.delta === frameShare
     ? frameShare + ' percentage points of audio-frame load added with ' + active.workload + '.'
     : curve && first === frameShare
-      ? frameShare + ' percentage points of audio-frame load for the first copy' + (curve.rest > 0 ? ', ' + curve.rest + ' of them once the module is installed,' : '') + ' and ' + curve.each + ' for each further one in the hardware instance test.'
+      ? frameShare + ' percentage points of audio-frame load for the first copy' + (curve.rest > 0 ? ', ' + curve.rest + ' of them for the module itself,' : '') + ' and ' + curve.each + ' for each further one in the hardware instance test.'
       : price?.measure === 'machine-render'
       ? 'The release budgets ' + frameShare + '% of an audio frame per playing track.'
       : price && frameShare + ' percentage points of audio-frame load in the hardware price test.'

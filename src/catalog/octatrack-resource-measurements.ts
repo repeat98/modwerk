@@ -9,6 +9,7 @@ import playModesApproval from '../../sdk/approvals/playmodes-build-approval.json
 import stemRecApproval from '../../sdk/approvals/stem-rec-build-approval.json'
 import packageManifest from '../engine/assets/octatrack-module-packages.json'
 import frameCosts from '../../sdk/machines/octatrack/frame-costs.json'
+import { CURRENT_BASE_VERSION } from '../engine/elekloader/base-variants'
 import { moduleReleasedAt } from './module-releases'
 
 type AllocationReading = { modulePoolBytes: number; dspProgramWordsT1to4: number; dspProgramWordsT5to8: number }
@@ -181,14 +182,15 @@ export function measuredFrameCost(document: ModuleDocument) {
 
 /** Which of `machines` the base lets in as a Part's first on a pattern it has not measured yet, with `running` installed:
  * `busiest` tracks trig on one step, `tracks` in all. status.c's own sum on the table the site sends, per mille as it counts.
- * shortcut: up to base 0.8.10, which books every installed module's cost at rest. A later one books only the pick's own, so
- * this names too few synths beside FM Synth there: change it when that base ships. */
-export function firstMachinesThatFit(machines: readonly string[], running: readonly string[], busiest: number, tracks = busiest) {
+ * Up to 0.8.10 the base books every installed module's cost at rest, a later one only the pick's own.
+ * shortcut: goes by the base the site publishes, not the connected unit's; pass that if owners of an older one get refusals. */
+export function firstMachinesThatFit(machines: readonly string[], running: readonly string[], busiest: number, tracks = busiest, base = CURRENT_BASE_VERSION ?? '') {
   const { stock } = frameCosts, costs = frameCosts.costs as Record<string, { first: number; rest?: number } | undefined>
   const mille = (percent = 0) => Math.round(percent * 10)
   const reserve = Math.max(mille(stock.reserveFloor), mille(stock.reserveBySteps[busiest]) + mille(stock.trackPlay) * (tracks - busiest) + mille(stock.reserveMargin))
-  const left = running.reduce((room, id) => room - mille(costs[id]?.rest), mille(stock.line) - reserve)
-  return machines.filter(id => { const cost = costs[id]; return cost && mille(cost.first) - mille(stock.trackStock) < left })
+  const booksAll = base.localeCompare('0.8.10', 'en', { numeric: true }) <= 0
+  const left = (booksAll ? running : []).reduce((room, id) => room - mille(costs[id]?.rest), mille(stock.line) - reserve)
+  return machines.filter(id => { const cost = costs[id]; return cost && mille(cost.first) + (booksAll ? 0 : mille(cost.rest)) - mille(stock.trackStock) < left })
 }
 
 /** The release's CPU price, only when it was read on this version: its evidence/cpu-price.json names the version, a price from
