@@ -184,9 +184,12 @@ proc:
         mpy     x0,y1,a
         add     #>$e56cb1,a
         move    a,x:(r7+$29)
-; ---- MKUP, slot 1: mk32 - 3/32 ---------------------------------------------
+; ---- MKUP, slot 1: mk32 - 3/32, at most 20 (+15 dB): an LFO or a scene sends more --
         move    x:(r6+$1),a
         and     #>$7f0000,a
+        move    #>$140000,x0
+        cmp     x0,a
+        tgt     x0,a
         move    a1,x0
         move    #>$550a97,y1
         mpy     x0,y1,a

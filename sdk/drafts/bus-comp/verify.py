@@ -448,6 +448,11 @@ def main():
     d = abs(db(peak(clean[0])) - db(peak(sp[0])))
     check("a 15 + 1 frame split compresses the same", d <= 0.2, f"{d:.3f} dB")
 
+    # An LFO or a scene sends values past a knob's last one: MKUP stays at +15 dB.
+    x = q23(tone(-20, FS // 4)); ref = render(x, x, knobs(THRS=40, MKUP=20))
+    check("MKUP past its last value stays at +15 dB",
+          all(np.array_equal(ref[0], render(x, x, knobs(THRS=40, MKUP=v))[0]) for v in (21, 35, 64, 127)))
+
     if FAILS:
         sys.exit(f"[FAIL] bus-comp verify: {len(FAILS)} gate(s) failed")
     print("bus-comp verify: all gates pass")
