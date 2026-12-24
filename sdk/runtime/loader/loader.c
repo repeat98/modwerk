@@ -43,6 +43,7 @@ static struct runtime_module *candidate, *previous;
 static int prepared, held;
 static enum runtime_refusal refusal;
 static enum runtime_check refused_check; /* which admission check said `refusal` */
+static unsigned refused_place;            /* the package of a set it is about, from 1; 0 none */
 struct journal_row { struct runtime_module *before,*after; uint32_t before_generation,after_generation,module; uint16_t position; uint8_t published,touched,needs_restore; uint8_t package_sha256[MU_DIGEST_BYTES]; };
 struct runtime_journal { struct journal_row row[RUNTIME_JOURNAL_ROWS]; struct runtime_journal_progress progress; uint8_t preparing; };
 static struct runtime_journal journal;
@@ -187,7 +188,8 @@ unsigned modwerk_runtime_active(void)
     return n;
 }
 enum runtime_refusal modwerk_runtime_refusal(void) { return refusal; }
-void modwerk_runtime_refused(enum runtime_refusal why) { refusal = why, refused_check = RUNTIME_CHECK_NONE; }
+void modwerk_runtime_refused(enum runtime_refusal why, unsigned place) { refusal = why, refused_check = RUNTIME_CHECK_NONE, refused_place = place; }
+unsigned modwerk_runtime_refused_place(void) { return refused_place; }
 enum runtime_check modwerk_runtime_refused_check(void) { return refused_check; }
 uint32_t modwerk_runtime_value(void) { return modwerk_runtime_api.value; }
 uint32_t modwerk_runtime_calls(void) { return modwerk_runtime_ticks; }
@@ -207,7 +209,7 @@ unsigned modwerk_runtime_capabilities(uint8_t *out)
     out[10] = (uint8_t)(RUNTIME_COPIES >> 8); out[11] = (uint8_t)RUNTIME_COPIES;
     return 12u;
 }
-static int refuse(enum runtime_refusal why) { refusal = why, refused_check = RUNTIME_CHECK_NONE; return 0; }
+static int refuse(enum runtime_refusal why) { modwerk_runtime_refused(why, 0); return 0; }
 static int refuse_at(enum runtime_check check, enum runtime_refusal why) { refuse(why), refused_check = check; return 0; }
 /* ABI 9: the base features a package may require (loader.h). None unless the machine says so. */
 #ifndef MODWERK_RUNTIME_FEATURES_EXTERNAL
@@ -829,18 +831,21 @@ static int events_stage(unsigned position, const struct runtime_module *to) { (v
 static void events_commit(void) {}
 #endif
 static uint8_t in_switch;
+static int switch_why; static enum runtime_check switch_check; /* the machine's refusal of the last switch, 0 none, and which check */
 int modwerk_runtime_switching(void) { return in_switch; }
 /* One position's hooks, sites and DSP effect change together, with no other task running (locked) and the
  * stock-code bytes written masked. On any mismatch its module's sites are put back and nothing changes. */
 static int switch_locked(unsigned position, struct runtime_module *to, const struct runtime_context *context,int legacy_dsp)
 {
+    switch_why = 0;
     if (!modwerk_machine_stopped()) return 0;
     const struct runtime_module *from = live[position];
     struct runtime_dsp want = *dsp_of(to); /* the machine keeps the effect id it gave at admission */
     in_switch = 1;
-    int ok = !in_flight(from, to, context) && !modwerk_machine_metadata_admit(dsp_of(from), &want, context, RUNTIME_METADATA_SWITCH) &&
+    int ok = !in_flight(from, to, context) &&
+        !(switch_check = RUNTIME_CHECK_METADATA, switch_why = modwerk_machine_metadata_admit(dsp_of(from), &want, context, RUNTIME_METADATA_SWITCH)) &&
         want.foreign_roots == dsp_of(to)->foreign_roots &&
-        (!legacy_dsp || !modwerk_machine_dsp_admit(dsp_of(from), &want)) && want.id == dsp_of(to)->id;
+        (!legacy_dsp || !(switch_check = RUNTIME_CHECK_DSP, switch_why = modwerk_machine_dsp_admit(dsp_of(from), &want))) && want.id == dsp_of(to)->id;
     in_switch = 0;
     int rows = subscribes(from) || subscribes(to);
     if (ok && rows) ok = events_stage(position, to);
@@ -1039,7 +1044,7 @@ static int __attribute__((used)) prepare_context(void *u, const uint8_t *data, u
 #ifdef MODWERK_RUNTIME_SETS
     if(change_set.count && !change_set.preparing) return refuse(RUNTIME_BUSY);
 #endif
-    candidate = 0; prepared = 0; refusal = RUNTIME_OK, refused_check = RUNTIME_CHECK_NONE;
+    candidate = 0; prepared = 0; refuse(RUNTIME_OK);
     if (length < 28u || data[0] != 'M' || data[1] != 'W' || data[2] != 'R' || data[3] != 'M' || be16(data + 4) < 3u ||
         be16(data + 4) > RUNTIME_ABI || be16(data + 6) & ~(be16(data + 4) >= 8u ? 7u : be16(data + 4) >= 6u ? 3u : 0u)) return refuse(RUNTIME_MALFORMED);
     uint32_t abi = be16(data + 4), header = abi >= 9 ? RUNTIME_HEADER_BYTES : abi == 8 ? 76u : abi == 7 ? 72u : abi == 6 ? 68u : abi == 5 ? 50u : abi == 4 ? 32u : 28u;
@@ -1592,7 +1597,7 @@ static int __attribute__((used)) set_prepare_context(void *u,const uint8_t *data
     { const uint8_t *table; unsigned n=runtime_set_costs(data,bytes,&table); if(data[5]==2u) modwerk_machine_frame_costs(table,n); }
     for(int i=0;i<count;++i) {
         change_set.preparing=1;ok=prepare_context(u,packages[i],lengths[i],context);change_set.preparing=0;
-        if(!ok) return 0; /* discard owns every already-prepared image */
+        if(!ok) { refused_place=(unsigned)i+1u;return 0; } /* discard owns every already-prepared image */
         struct journal_row r={live[slot],candidate,0,0,be32(packages[i]+28),(uint16_t)slot,0,0,0,{0}};
         struct runtime_owner o;
         lock=modwerk_machine_lock();
@@ -1627,7 +1632,11 @@ static enum mu_publication __attribute__((used)) set_publish_context(void *u,con
     struct journal_row *r=&change_set.row[i];
     uint32_t lock=modwerk_machine_lock();int valid=set_row_valid(r,0);modwerk_machine_unlock(lock);
     if(!valid) return MU_UNCERTAIN;
-    if(!switch_to(r->position,r->after,context)) { refusal=RUNTIME_BUSY;return MU_PUBLISHING_MORE; }
+    if(!switch_to(r->position,r->after,context)) { /* the host asks again; until then the record names what waits, and why */
+        if(switch_why) refuse_at(switch_check,(enum runtime_refusal)switch_why); else refuse(RUNTIME_BUSY);
+        refused_place=i+1u;return MU_PUBLISHING_MORE;
+    }
+    refuse(RUNTIME_OK); /* what an earlier try waited for is over */
     r->published=1;++change_set.published;
     if(change_set.published<change_set.count) return MU_PUBLISHING_MORE;
     change_set.complete=1;return MU_APPLIED;

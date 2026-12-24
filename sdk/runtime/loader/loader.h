@@ -193,9 +193,12 @@ uint32_t modwerk_runtime_broken(void);               /* the first live module wh
 uint32_t modwerk_runtime_free(uint32_t *largest);    /* pool bytes free, and the largest free run */
 unsigned modwerk_runtime_list(uint8_t *out, unsigned first, unsigned most); /* INVENTORY: 4 + 24 x entries bytes */
 enum runtime_refusal modwerk_runtime_refusal(void);
-void modwerk_runtime_refused(enum runtime_refusal why); /* a machine check that refuses before the loader (Octatrack modset.c) */
+void modwerk_runtime_refused(enum runtime_refusal why, unsigned place); /* a machine check that refuses before the loader (Octatrack modset.c) */
+/* The package of a set the refusal is about, counted from 1 in the order the host sent them; 0 none, or a package on
+ * its own. It stays until the next package or set is prepared, or the set's next row goes through. */
+unsigned modwerk_runtime_refused_place(void);
 unsigned modwerk_runtime_refused_event(void);         /* after RUNTIME_EVENT: that event's hook index */
-/* Which admission check refused the last prepare, so one refusal code from several checks can be told apart
+/* Which admission check refused the last prepare, or a set's row at its switch, so one refusal code from several checks can be told apart
  * (RUNTIME_MEMORY: the pool, a claim meeting the machine's buffers, or the DSP's limits). None for every other refusal. */
 enum runtime_check { RUNTIME_CHECK_NONE, RUNTIME_CHECK_POOL, RUNTIME_CHECK_CLAIMS, RUNTIME_CHECK_METADATA, RUNTIME_CHECK_DSP };
 enum runtime_check modwerk_runtime_refused_check(void);

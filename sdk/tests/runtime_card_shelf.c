@@ -18,7 +18,7 @@ uint8_t modwerk_test_card_io[512];
 void modwerk_diag_set(void) {}
 void modwerk_diag_refused(uint32_t module, uint32_t refusal, uint32_t used, uint32_t largest, uint32_t check) { (void)module; (void)refusal; (void)used; (void)largest; (void)check; }
 enum runtime_refusal modwerk_runtime_refusal(void) { return RUNTIME_BUSY; }
-void modwerk_runtime_refused(enum runtime_refusal why) { (void)why; }
+void modwerk_runtime_refused(enum runtime_refusal why, unsigned place) { (void)why, (void)place; }
 
 static uint8_t card[2][SET_BYTES + 512u];
 static uint32_t card_length[2];

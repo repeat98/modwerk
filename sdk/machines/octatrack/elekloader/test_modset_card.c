@@ -27,7 +27,7 @@ void modwerk_diag_refused(uint32_t module, uint32_t refusal, uint32_t used, uint
 uint32_t modwerk_runtime_free(uint32_t *largest) { if (largest) *largest = RUNTIME_POOL_BYTES; return RUNTIME_POOL_BYTES; }
 enum runtime_check modwerk_runtime_refused_check(void) { return RUNTIME_CHECK_NONE; }
 enum runtime_refusal modwerk_runtime_refusal(void) { return RUNTIME_BUSY; }
-void modwerk_runtime_refused(enum runtime_refusal why) { (void)why; }
+void modwerk_runtime_refused(enum runtime_refusal why, unsigned place) { (void)why, (void)place; }
 
 /* The card: two files written in place. A read open of a missing file gives -12 and of an empty one -10, as the base's
  * logger reads stock's open (stock_140c.c); any other failure is an I/O error. */

@@ -1169,7 +1169,8 @@ void modwerk_selftest_refresh(void)
     modwerk_selftest.live = modwerk_runtime_active();
     { extern volatile uint32_t modwerk_flash_refusal; uint32_t loader = modwerk_runtime_refusal();
       modwerk_selftest.refusal = modwerk_flash_refusal ? 100u + modwerk_flash_refusal : /* flash.h: a refused or failed base write, apart from the loader's */
-          loader ? loader | (loader == RUNTIME_IN_USE && modwerk_runtime_refused_check() == RUNTIME_CHECK_DSP ? in_use_slot << 16 : 0u) : modwerk_controller_keybus_lost() ? (uint32_t)RUNTIME_FEATURE : (uint32_t)RUNTIME_OK; }
+          loader ? loader | (loader != RUNTIME_IN_USE ? modwerk_runtime_refused_place() & 0xffu : modwerk_runtime_refused_check() == RUNTIME_CHECK_DSP ? in_use_slot : 0u) << 16 :
+          modwerk_controller_keybus_lost() ? (uint32_t)RUNTIME_FEATURE : (uint32_t)RUNTIME_OK; }
 }
 enum { PLACE, WAIT, HOLD, CODE, CLEAR, EMPTY, RESET };
 /* st_live: what each slot ran before the test; st_base: the batch's background, that with a core the batch emptied

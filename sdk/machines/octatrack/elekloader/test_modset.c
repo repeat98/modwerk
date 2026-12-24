@@ -24,7 +24,8 @@ enum runtime_check modwerk_runtime_refused_check(void) { return (enum runtime_ch
 void modwerk_diag_refused(uint32_t module, uint32_t refusal, uint32_t used, uint32_t largest, uint32_t check) { refused_m = module, refused_c = refusal, refused_used = used, refused_largest = largest, refused_k = check; }
 enum runtime_refusal modwerk_runtime_refusal(void) { return refusal_now; }
 static enum runtime_refusal noted = RUNTIME_MALFORMED; /* what modset.c told the loader a refusal was */
-void modwerk_runtime_refused(enum runtime_refusal why) { noted = why; }
+static unsigned noted_place;                          /* ... and the package it named */
+void modwerk_runtime_refused(enum runtime_refusal why, unsigned place) { noted = why, noted_place = place; }
 #include <setjmp.h>
 #include <stdio.h>
 #include <string.h>

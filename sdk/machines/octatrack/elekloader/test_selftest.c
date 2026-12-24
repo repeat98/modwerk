@@ -67,6 +67,8 @@ static enum runtime_refusal test_refusal; /* the loader's own last refusal */
 enum runtime_refusal modwerk_runtime_refusal(void) { return test_refusal; }
 static enum runtime_check test_check; /* ... and the admission check that said it */
 enum runtime_check modwerk_runtime_refused_check(void) { return test_check; }
+static unsigned test_place; /* ... and the package of the set it is about */
+unsigned modwerk_runtime_refused_place(void) { return test_place; }
 static int test_keybus_lost; /* controller_board.c's answer: a live reader whose key bus cannot come up this boot */
 int modwerk_controller_keybus_lost(void) { return test_keybus_lost; }
 int modwerk_machine_stopped(void) { return !modwerk_test_playing; }
@@ -312,7 +314,11 @@ int main(void)
     test_refusal = RUNTIME_CONFLICT;
     modwerk_selftest_refresh();
     CHECK(modwerk_selftest.refusal == RUNTIME_CONFLICT);
-    /* A module a track runs: the slot that runs it rides above the refusal, so the site can name the track. */
+    /* A package of a set: its place rides above the refusal, so the site can name the module. */
+    test_place = 23u;
+    modwerk_selftest_refresh();
+    CHECK(modwerk_selftest.refusal == (23u << 16 | RUNTIME_CONFLICT));
+    /* A module a track runs: the slot that runs it is there instead, so the site can name the track. */
     test_refusal = RUNTIME_IN_USE, test_check = RUNTIME_CHECK_DSP, in_use_slot = 14u;
     modwerk_selftest_refresh();
     CHECK(modwerk_selftest.refusal == (14u << 16 | RUNTIME_IN_USE));
@@ -320,7 +326,7 @@ int main(void)
     test_check = RUNTIME_CHECK_NONE;
     modwerk_selftest_refresh();
     CHECK(modwerk_selftest.refusal == RUNTIME_IN_USE);
-    in_use_slot = 0;
+    in_use_slot = 0, test_place = 0;
     test_refusal = RUNTIME_OK;
     test_keybus_lost = 0;
     modwerk_selftest_refresh();

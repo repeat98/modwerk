@@ -305,7 +305,7 @@ int modwerk_modset_check_set(const uint8_t *data,uint32_t length)
     /* The reason the site reads after a refusal here, not the loader's last one: none but the two below. A last change
      * that is not on the card yet refuses nothing: this one goes with it in the next save, and a smaller set must be
      * able to replace one the card does not take (#2255). */
-    modwerk_runtime_refused(RUNTIME_OK);
+    modwerk_runtime_refused(RUNTIME_OK,0);
     if(!n || !restored) return 0;
     static uint32_t ids[RUNTIME_JOURNAL_ROWS],old_ids[RUNTIME_JOURNAL_ROWS];
     static uint8_t sha[RUNTIME_JOURNAL_ROWS*MU_DIGEST_BYTES],old_sha[RUNTIME_JOURNAL_ROWS*MU_DIGEST_BYTES];
@@ -323,8 +323,8 @@ int modwerk_modset_check_set(const uint8_t *data,uint32_t length)
     for(unsigned i=0;i<32u;++i) if(digest[i]!=data[48+i]) return 0;
     for(int i=0;i<n;++i) if(!removes(packages[i],lengths[i])) {
         /* The set would outgrow the saved set: say why, as the loader would. */
-        if(count==RUNTIME_JOURNAL_ROWS) { modwerk_runtime_refused(RUNTIME_FULL);return 0; }
-        if(lengths[i]>ROOM-end || 8u+((lengths[i]+3u)&~3u)>ROOM-end) { modwerk_runtime_refused(RUNTIME_MEMORY);return 0; }
+        if(count==RUNTIME_JOURNAL_ROWS) { modwerk_runtime_refused(RUNTIME_FULL,(unsigned)i+1u);return 0; }
+        if(lengths[i]>ROOM-end || 8u+((lengths[i]+3u)&~3u)>ROOM-end) { modwerk_runtime_refused(RUNTIME_MEMORY,(unsigned)i+1u);return 0; }
         ids[count]=module_of(packages[i],lengths[i]);mu_sha256(packages[i],lengths[i],sha+32u*count++);
         end+=8u+((lengths[i]+3u)&~3u);
     }

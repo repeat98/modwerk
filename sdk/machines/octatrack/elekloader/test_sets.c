@@ -87,8 +87,9 @@ int main(void)
     append(4,48);CHECK(modwerk_modset_check_set(offer,offer_bytes));
     boot();modwerk_modset_service();CHECK(modwerk_modset_result==RESTORED && installed==2);
     /* As many installed modules as the loader holds (once 20): 26 pass; one past the rows is FULL, not a bare refusal. */
-    unsigned bytes_now=offer_adding(24);CHECK(modwerk_modset_check_set(big,bytes_now));
+    unsigned bytes_now=offer_adding(24);CHECK(modwerk_modset_check_set(big,bytes_now) && !noted_place);
     bytes_now=offer_adding(RUNTIME_JOURNAL_ROWS-1u);CHECK(!modwerk_modset_check_set(big,bytes_now) && noted==RUNTIME_FULL);
+    CHECK(noted_place==RUNTIME_JOURNAL_ROWS-1u); /* two are installed: the last one offered is the one too many */
     /* A set the card does not have yet, waiting or after a write that failed, does not keep the next one out (#2255):
      * that one takes its place, and one save brings it back at the next start. An Undo of it still saves the first. */
     make(4,33,0);
