@@ -41,4 +41,8 @@ describe('what a set’s synths leave room for', () => {
     expect(notice(['synth', 'amiga', USB_AUDIO_MODULE])).toMatch(/^Plan on one of these synths per Part\. While USB Audio is streaming, /)
     expect(notice(['synth', 'amiga', USB_AUDIO_MODULE])).not.toContain('fits')
   })
+
+  it('says which USB Audio layout costs least', () => {
+    for (const synced of [false, true]) expect(notice([USB_AUDIO_MODULE], { synced })).toContain('MAIN or MAIN + CUE with INPUTS OFF costs least; 16 channels cost about three times as much.')
+  })
 })

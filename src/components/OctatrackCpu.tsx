@@ -35,7 +35,7 @@ export function SetCpuNotice({ ids, off, onEdit, synced }: Props) {
     : usb ? 'USB Audio uses CPU while streaming'
     : heavy ? 'Heavy CPU load' : 'High CPU load'
   const advice = usb
-    ? 'While USB Audio is streaming, the Octatrack may block a machine or effect, or silence one that’s playing.'
+    ? 'While USB Audio is streaming, the Octatrack may block a machine or effect, or silence one that’s playing. MAIN or MAIN + CUE with INPUTS OFF costs least; 16 channels cost about three times as much.'
     : 'On a busy pattern, the Octatrack may block a machine or effect, or silence one that’s playing.'
   return <div className="module-caution set-cpu" role="note" data-tier={heavy ? 'heavy' : 'high'}>
     <div className="set-cpu-heading">
