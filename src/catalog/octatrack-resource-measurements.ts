@@ -180,7 +180,9 @@ export function measuredFrameCost(document: ModuleDocument) {
 }
 
 /** Which of `machines` the base lets in as a Part's first on a pattern it has not measured yet, with `running` installed:
- * `busiest` tracks trig on one step, `tracks` in all. status.c's own sum on the table the site sends, per mille as it counts. */
+ * `busiest` tracks trig on one step, `tracks` in all. status.c's own sum on the table the site sends, per mille as it counts.
+ * shortcut: up to base 0.8.10, which books every installed module's cost at rest. A later one books only the pick's own, so
+ * this names too few synths beside FM Synth there: change it when that base ships. */
 export function firstMachinesThatFit(machines: readonly string[], running: readonly string[], busiest: number, tracks = busiest) {
   const { stock } = frameCosts, costs = frameCosts.costs as Record<string, { first: number; rest?: number } | undefined>
   const mille = (percent = 0) => Math.round(percent * 10)
