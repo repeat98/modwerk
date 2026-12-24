@@ -419,18 +419,23 @@ unsigned dl_selection_capture(unsigned slot, unsigned part, uintptr_t source, st
     for (unsigned i = 0; i < 16; ++i) s->before[i] = PART(low[3])[i], s->target[i] = PART(part)[i];
     return 1;
 }
+static unsigned chosen; /* 1 + the Part the setter took: stock writes its number after that tick */
 void dl_selection_apply(unsigned slot, unsigned part, uintptr_t source)
 {
     (void)slot, (void)source;
     if (!dl_selection_part_guard(part)) return;
-    low[3] = (uint8_t)part;
+    if (dl_modal_pending) fault("a box of its own for a Part that goes in", 0, part);
     for (unsigned i = 0; i < 16; ++i) LIVE[i] = PART(part)[i];
     dl_selection_applied();
+    chosen = part + 1;
 }
 static unsigned panel_part(unsigned part)
 {
     dl_selection_apply(2, part, 0);
-    for (unsigned n = 0; n < 500 && low[3] != part; ++n) dl_selection_tick(), ticks(1);
+    for (unsigned n = 0; n < 500 && low[3] != part; ++n) {
+        dl_selection_tick(), ticks(1);
+        if (chosen) low[3] = (uint8_t)(chosen - 1), chosen = 0;
+    }
     ticks(200);
     return low[3] == part;
 }
@@ -472,11 +477,11 @@ static void one_too_many(void)
         if (dry() || dl_modal_pending) fault("dry though there is room", last_slot, dry());
     }
     /* Such a Part goes in from the panel too, playing or stopped: chosen first, and again after another one. */
-    for (unsigned n = 0; n < 12; ++n) {
+    for (unsigned n = 0; n < 24; ++n) { /* the loader idle, or still at work: then the choice waits before it is refused */
         unsigned why = 1 + n % 3, first = 8 + n / 3 % 2 * 4;
-        four_sizes(why), boot(0), PLAYING = n < 6;
+        four_sizes(why), boot(0), PLAYING = n / 6 % 2;
         for (unsigned t = 0; t < 4; ++t) PART(1)[first + t] = four[why][t];
-        change(0, 1, 0), ticks(300);
+        change(0, 1, 0), ticks(n < 12 ? 300 : 2);
         for (unsigned k = 0; k < 2; ++k) {
             if (!panel_part(1)) fault("a whole Part is refused", first + 3, why);
             if (dry() != 1u << (first + 3) || !named(why, first + 3, four[why][3])) fault("not one slot dry and named", dl_refusal[1], dry());
@@ -497,7 +502,8 @@ static void one_too_many(void)
         if (later && !panel(11, PHASE)) fault("this pick fits", 11, PHASE);
         ticks(300);
         for (unsigned i = 0; i < 16; ++i) PART(2)[i] = i == 1 ? DELAY : PART(1)[i];
-        if (!panel_part(2)) fault("this Part fits as well", 1, DELAY);
+        uint32_t refused = refused_token;
+        if (!panel_part(2) || refused_token != refused) fault("this Part fits as well", 1, DELAY);
         if (dry() != 1u << 10 || dl_modal_pending) fault("no longer the same one", dl_refusal[1], dl_refusal[2]);
     }
     /* Only without T2's big one do the others fit. After NONE on T4 they would without T3's too, but that plays on. */
@@ -566,6 +572,19 @@ static void who_gives_way(void)
         for (unsigned i = 8; i < 16; i += 4) PART(1)[i + 1] = ECHO, PART(1)[i + 2 + n] = VERB, PART(1)[i + 3 - n] = PHASE;
         change(1, 1, 0), ticks(300);
         if (dry() != 0x4400u << n || !named(1, 10 + n, VERB)) fault("not one on each core", dl_refusal[1], dl_refusal[2]);
+    }
+}
+/* Two Parts that fit, not both at once: chosen in turn on the panel, each plays whole and without a box. */
+static void in_turn(void)
+{
+    package(ECHO, 1500, 1), package(VERB, 1500, 1), package(LOFI, 1500, 0), package(PHASE, 1900, 0);
+    for (unsigned n = 0; n < 40; ++n) {
+        boot(0), often = 20, PLAYING = n & 1u;
+        PART(0)[8] = ECHO, PART(0)[9] = LOFI, PART(0)[10] = PLATE, PART(0)[12] = VERB, PART(0)[13] = PHASE;
+        PART(1)[9] = VERB, PART(1)[11] = PHASE, PART(1)[14] = LOFI, PART(1)[15] = ECHO;
+        change(0, 1, 0), ticks(n % 5 * 60);
+        for (unsigned part = 1; part < 7; ++part)
+            if (!panel_part(part & 1u) || dry() || dl_modal_pending) fault("a Part that fits is cut or raises a box", dl_refusal[1], dl_refusal[2]), dl_modal_pending = 0;
     }
 }
 /* A core's code fits by size, but no hole takes T2's new one beside what plays, and packing cannot run. That one stays dry, not
@@ -699,6 +718,7 @@ int main(int argc, char **argv)
     else if (!strcmp(mode, "full")) one_too_many();
     else if (!strcmp(mode, "order")) who_gives_way();
     else if (!strcmp(mode, "hole")) no_hole();
+    else if (!strcmp(mode, "turn")) in_turn();
     else if (!strcmp(mode, "back")) back_again();
     else if (!strcmp(mode, "unseen")) unseen();
     else if (!strcmp(mode, "no_tick")) no_tick();
@@ -812,6 +832,9 @@ class EffectStartCheck(unittest.TestCase):
 
     def test_an_effect_no_hole_takes_leaves_one_slot_dry(self):
         self.run_mode('hole')
+
+    def test_parts_that_fit_play_whole_when_chosen_on_the_panel(self):
+        self.run_mode('turn')
 
     def test_random_picks_during_part_changes(self):
         self.run_mode('storm')

@@ -1604,6 +1604,7 @@ SHED_EDITS = {
          'static uint32_t shed,shedding,told;\n'
          'static unsigned picked;\n'
          'static uint8_t again[16];\n'
+         'static uint32_t parked;\n'
          'static void begin(const uint8_t *ids,uint32_t token,unsigned is_auto) {\n'
          '    bytes(desired,ids,16); current=token; automatic=is_auto; trimming=0;\n'
          '    if(!is_auto) for(unsigned i=0;i<16;++i) if((shed>>i&1u) && i!=picked && desired[i]==observed[i]) desired[i]=0; /* beside what plays */\n'),
@@ -1675,6 +1676,10 @@ SHED_EDITS = {
         ('        phase=2; cursor=0;\n    }\n    if(phase==5)', '        if(automatic==1 && !trimming) shed=shedding;\n        phase=2; cursor=0;\n    }\n    if(phase==5)'),
         ('int dl_selection_prepare(const struct dl_selection *s,uint32_t token) {\n',
          'int dl_selection_prepare(const struct dl_selection *s,uint32_t token) {\n    picked=s->slot<2u ? s->slot*8u+s->track : 16u;\n'),
+        # Stock writes the Part's number only after the tick that ran its setter: until then intended() reads the old Part, and a
+        # slot parked for that one was planned with its old effect, beside the new ones.
+        ('void dl_selection_commit(uint32_t token) {\n',
+         'void dl_selection_commit(uint32_t token) {\n    if(picked>15u) parked=0; /* a whole Part: all 16 ids are new */\n'),
         # The box names the slot of the pick: others differ too while they wait for their code or their first trig.
         ('    for(unsigned i=0;i<16;++i) if(desired[i]!=now[i]) { slot=i; break; }\n',
          '    unsigned own=!automatic && picked<16u && desired[picked]!=now[picked];\n'
