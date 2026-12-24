@@ -7,7 +7,8 @@ branch lands inside any of the first six sites (only on their first byte, where 
 
 SOURCES = ('pattern_led.s', 'part_reapply.s', 'trigless_locks.s', 'plays_free.s',
            'cap.s', 'publish.s', 'timer.s', 'lforeload.s', 'browser.s',
-           'advance.s', 'slide.s', 'lock_skip.s', 'lfo_rest.s', 'scene_rest.s')
+           'advance.s', 'slide.s',
+           'lock_skip.s', 'lfo_rest.s', 'scene_rest.s')
 
 SITES = (
     # Empty-pattern LED (Zac-Kyoti, EMPTY_PATTERN_LED_FIX): the content test 0x4009a464 (pattern, bank).

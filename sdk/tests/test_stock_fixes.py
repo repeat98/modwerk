@@ -8,6 +8,7 @@
    to the bytes his manifests pin (the Part fix's code with its two snapshot bytes moved to .bss).
 3. The build: build_core.py links the sources and patches the sites in every base, and refuses a changed stock byte.
 """
+import ast
 import hashlib
 import importlib.util
 import json
@@ -35,6 +36,26 @@ COPIES = (('pattern_led.s', 'patch_pattern_led.s', {'cave': 'mw_fix_pattern_led'
 PINNED = {'pattern_led.s': (0x400d7000, None, 318, 'bba9a36a315002a9c3a48e2790323ec1b7c9765114010609be2563fd8b654c27'),
           'part_reapply.s': (0x400d7000, 0x400d7190, 400, '0d5aa9fca21c4c3175bf39c677e6039e96d2173c2e2c428ba5cb37b2ac3a9053'),
           'trigless_locks.s': (0x400d7200, None, 240, '0fa04f4dad79809cdf7d6c9ef174e76424f49c3f5128697380fd86a2356c6571')}
+
+
+# Stock code a shorter frame loop skips: first byte, end and the hooks in it that the loop looks for on every call.
+SKIPPED = (
+    (0x4000888a, 0x400088a4, ()), (0x40008e60, 0x40008e7a, ()),
+    (0x4000c436, 0x4000c59e, ()), (0x4000c5a4, 0x4000c614, ()),
+    (0x4000ce42, 0x4000cefc, ()),
+)
+
+
+def named(path):
+    """The OS addresses a manifest, build script or recipe names, comments and docstrings left out."""
+    text = path.read_text(encoding='utf-8')
+    if path.suffix == '.json':
+        return {int(a, 16) for a in re.findall(r'"(0x[0-9a-fA-F]{8})"', text)}
+    if '0x4000' not in text.lower():
+        return set()
+    values = [n.value for n in ast.walk(ast.parse(text)) if isinstance(n, ast.Constant)]
+    return {int(v, 16) if type(v) is str else v for v in values
+            if type(v) is int or type(v) is str and re.fullmatch(r'0x[0-9a-fA-F]{8}', v)}
 
 
 def load(name, path):
@@ -78,24 +99,42 @@ class SiteTests(unittest.TestCase):
                 self.assertFalse(address < at + length and at < address + n, '%#x meets %s' % (address, name))
 
     def test_timing_sites_are_guarded_and_leave_the_event_hooks_intact(self):
-        targets = {'advance_fwd', 'advance_rev', 'sl_entry', 'lskip_rest', 'lskip_apply', 'lfo_rest', 'scene_rest'}
+        targets = [('advance_fwd', 6), ('advance_rev', 6), ('sl_entry', 6),
+                   ('lskip_rest', 6), ('lskip_apply', 6),
+                   ('lfo_rest', 6),
+                   ('scene_rest', 6)]
         guards = {a: g for a, g, _, _ in FIX.STABILITY}
         registry = json.loads(EVENTS.read_text(encoding='utf-8'))
         reserved = [(int(e['site'], 16), e['length']) for e in registry['events'] + registry.get('owned', [])
                     if e.get('site')]
         reserved += [(a, n) for a, n, *_ in FIX.SITES]
-        reserved += [(a, 4 if op == 'ptr' else 6) for a, _, op, _ in FIX.STABILITY]
         stock_at = lambda a, n: a.to_bytes(4, 'big') + bytes(n - 4)
         sites = FIX.stability_sites(stock_at, lambda data: guards[int.from_bytes(data[:4], 'big')])
-        timing = [s for s in sites if s.get('target') in targets]
-        self.assertEqual({s['target'] for s in timing}, targets)
-        for site in timing:
-            addr = int(site['addr'], 16)
-            self.assertEqual((addr % 2, site['op'], len(bytes.fromhex(site['stock']))), (0, 'jmp', 6))
-            self.assertEqual(sum(a < addr + 6 and addr < a + n for a, n in reserved), 1, hex(addr))
+        reserved += [(int(s['addr'], 16), len(s['stock']) // 2) for s in sites]
+        timing = [(s, int(s['addr'], 16), len(s['stock']) // 2) for s in sites if s.get('target') in dict(targets)]
+        self.assertCountEqual([(s['target'], size) for s, _, size in timing], targets)
+        for site, addr, size in timing:
+            self.assertEqual((addr % 2, site['op']), (0, 'ptr' if size == 4 else 'jmp'))
+            self.assertEqual(sum(a < addr + size and addr < a + n for a, n in reserved), 1, hex(addr))
             with self.assertRaisesRegex(ValueError, hex(addr)):
-                FIX.stability_sites(stock_at, lambda data: '' if data == stock_at(addr, 6)
+                FIX.stability_sites(stock_at, lambda data: '' if data == stock_at(addr, size)
                                     else guards[int.from_bytes(data[:4], 'big')])
+
+    def test_no_hook_is_skipped_unseen(self):
+        """A shorter loop skips a hook along with the stock code around it. Modules, drafts and the base name none in there
+        but those the loop looks for."""
+        found = set()
+        for folder in ('sdk/octatrack/modules', 'sdk/drafts', 'sdk/machines/octatrack'):
+            for path in (ROOT / folder).rglob('*'):
+                if path.suffix in ('.py', '.json') and path.parent != FIXES and 'evidence' not in path.parts:
+                    found |= named(path)
+        self.assertGreater(len(found), 500)
+        sources = ''.join((FIXES / name).read_text(encoding='utf-8') for name in FIX.SOURCES)
+        for start, end, looked_for in SKIPPED:
+            self.assertEqual({hex(a) for a in found if start <= a < end}, {hex(a) for a in looked_for})
+            self.assertTrue([a for a, *_ in FIX.STABILITY if start <= a < end], hex(start))
+            for a in looked_for:
+                self.assertIn('cmp.l   %#x,' % a, sources)
 
     def test_an_undo_is_never_judged(self):
         """Stock's keys take a refused undo for "nothing to undo" and save the current state over the undo buffer."""
