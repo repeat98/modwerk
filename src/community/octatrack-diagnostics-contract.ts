@@ -142,12 +142,14 @@ export interface DeviceCrash { count: number; vector: number; pc: number; sr: nu
  * began (363 on time) and how long the frame interrupt before it ran. Bases without the trace send none.
  * `packets`: each core's last loader packet header, eight 16-bit words (the record's tx[2][8]); sites before
  * 16 November 2026 sent none. `host`: the host port's status (the record's isr[2]): the selected core's ISR when the
- * stall was found, and core 1's as dsp_core1.s last read it; sites before 27 November 2026 sent none. */
-export interface DeviceStall { count: number; reason: number; ticks: number; report: number[]; frames?: number[]; packets?: number[][]; host?: number[] }
-const FRAME_US = 363, LATE_WINDOW = [110, 190] as const, LATE_TAIL = 6
+ * stall was found, and core 1's as dsp_core1.s last read it; sites before 27 November 2026 sent none.
+ * `live`: the effect id each slot ran (FX1 T1-T8, then FX2), 0 where the loader held one back; sites before
+ * 24 December 2026 sent none. */
+export interface DeviceStall { count: number; reason: number; ticks: number; report: number[]; frames?: number[]; packets?: number[][]; host?: number[]; live?: number[] }
+const FRAME_US = 363, LATE_WINDOW = [80, 200] as const, LATE_TAIL = 6
 /** How late each of a stall's frames began against the DSP's frame grid, in µs: the lateness before it plus its gap
  * less one frame, never under 0. Past a whole frame (or within 20 µs of one) the DSP has skipped that frame, and a gap
- * of four frames or more starts again on time. The trace stamps a frame at dl_frame, not at the interrupt's entry, and
+ * of four frames or more starts again on time. The trace stamps a frame at dl_frame, after any wait. A whole-frame wait can look on time, and
  * the upload rounds to 1 µs, so read these to about 5 µs. */
 export function stallLateness(frames: number[]): number[] {
   let late = 0
@@ -158,19 +160,21 @@ export function stallLateness(frames: number[]): number[] {
   })
 }
 /** A stall in a line: its frames (the last gaps, the longest with the run before it, and whether one of the last frames
- * began in the late entry's window, docs/MODULE_PERFORMANCE.md: about 150 µs late after a long frame), then each core's
+ * began in the late entry's window, docs/MODULE_PERFORMANCE.md: the base holds from 80 µs and lets go at 190, stamped a
+ * little later; past that no wait holds it), then each core's
  * last packet and whether a publication was under way (describeStallPackets). '' when the record holds none of these. */
-export function describeStallFrames(frames: number[] | undefined, stall?: Pick<DeviceStall, 'packets' | 'report' | 'host'>): string {
+export function describeStallFrames(frames: number[] | undefined, stall?: Pick<DeviceStall, 'packets' | 'report' | 'host' | 'live'>): string {
   return [frames?.length ? stallFrames(frames) : '', describeStallPackets(stall)].filter(Boolean).join('; ')
 }
 function stallFrames(frames: number[]): string {
   const gaps = frames.filter((_, i) => i % 2 === 0), runs = frames.filter((_, i) => i % 2 === 1), longest = gaps.indexOf(Math.max(...gaps))
   const late = stallLateness(frames), from = Math.max(0, late.length - LATE_TAIL)
-  const hit = late.reduce((found, us, i) => i >= from && us >= LATE_WINDOW[0] && us <= LATE_WINDOW[1] ? i : found, -1)
+  const hit = late.reduce((found, us, i) => i >= from && us >= LATE_WINDOW[0] ? i : found, -1)
   return `${gaps.length} frames before it: last gaps ${gaps.slice(-8).join(' ')} us (363 is on time); longest ${gaps[longest]} us, ${gaps.length - 1 - longest} frames before the last, ` +
     `after a frame interrupt of ${runs[longest]} us (the longest ran ${Math.max(...runs)} us); the last began ${late.slice(-LATE_TAIL).join(' ')} us late: ` +
-    (hit < 0 ? `none ${LATE_WINDOW[0]} to ${LATE_WINDOW[1]} us late, so not the late entry`
-      : `one ${late[hit]} us late, ${late.length - 1 - hit} before the last, after a frame interrupt of ${runs[hit]} us: fits the late entry (${LATE_WINDOW[0]} to ${LATE_WINDOW[1]} us)`)
+    (hit < 0 ? `none ${LATE_WINDOW[0]} us late or more in the post-wait trace`
+      : `one ${late[hit]} us late, ${late.length - 1 - hit} before the last, after a frame interrupt of ${runs[hit]} us: ` +
+        (late[hit] > LATE_WINDOW[1] ? 'too late to hold' : `fits the late entry (${LATE_WINDOW[0]} to ${LATE_WINDOW[1]} us)`))
 }
 /** The loader's packet opcodes (header word 2): 1 and 3-9 from dsp_receiver.asm's packet comment and its dispatch at
  * `coldops`, 2 STAGE from the transport's transfer.h enum, 10 PLACE and 11 the fixed reset from the resident transport
@@ -178,35 +182,58 @@ function stallFrames(frames: number[]): string {
 const PACKET_KINDS = ['', 'PROBE', 'STAGE', 'WRITE', 'BIND', 'UNBIND', 'BYPASS', 'BASE', 'PEEK', 'SUM', 'PLACE', 'RESET'], PACKET_MAGIC = 0x4c44
 /** The manager's phases (the transport's manager.c advance): what it sends in each. */
 const MANAGER_PHASES = ['', 'planning', 'writing', 'binding', 'bypassing', 'ready', 'unbinding the old', 'rolling back', 'writing tables', 'restoring tables']
+/** Stock effects whose code the loader binds, by their fixed ids, each with its proc minus init: both match, or it is a module. */
+const STOCK_BINDS: Record<number, [number, string]> = { 17: [13, 'FLANGER'], 21: [108, 'SPRING REV'], 22: [162, 'DARK REV'], 28: [29, 'LO-FI'] }
 /** One core's last packet from its header (dsp_receiver.asm: 0 magic, 1 sequence, 2 opcode, 3 core, 4 count or id,
- * 5 offset or init, 6 checksum, 7 proc, a WRITE's sum or a RESET's feature). The ColdFire clears the magic once the core
- * answers or after 64 frames without an answer (transfer.c dl_frame); the record is taken before anything else clears
- * it (dsp.c recover), so a magic still there is a packet in flight when the frames stopped: sent in their last frames.
+ * 5 offset or init, 6 checksum, 7 proc, a WRITE's sum or a RESET's feature). The ColdFire clears core 0's magic once it
+ * answers or after 64 frames without an answer (transfer.c dl_frame), core 1's as soon as the packet is sent
+ * (dsp_core1.s, in the frame after the one that wrote it); the record is taken before anything else clears it (dsp.c
+ * recover), so a magic still there is a packet in flight when the frames stopped, on core 1 perhaps not even sent, and
+ * a cleared one says nothing about core 1's answer.
  * Only dl_frame writes the header, so it is the last packet before the stop even when the record came later. */
 export function describeStallPacket(header: number[]): string {
   if (header.length < 8 || header.every(word => !word)) return 'none'
-  const [magic, , op, , a, b, , c] = header, kind = PACKET_KINDS[op]
-  const what = op === 3 || op === 9 ? `${kind} ${a} words at table offset ${b}` : op === 4 ? `BIND id ${a}, init ${b} proc ${c}`
+  const [magic, , op, core, a, b, , c] = header, kind = PACKET_KINDS[op], stock = STOCK_BINDS[a]
+  const what = op === 3 || op === 9 ? `${kind} ${a} words at table offset ${b}` : op === 4 ? `BIND id ${a}${stock?.[0] === c - b ? ` (${stock[1]})` : ''}, init ${b} proc ${c}`
     : op === 5 || op === 6 ? `${kind} id ${a}` : op === 7 ? `BASE entry ${a}` : op === 8 ? `PEEK P:$${b.toString(16)}`
       : op === 10 ? `PLACE feature ${a} at table offset ${b}` : op === 11 ? `RESET feature ${c}, ${a} words at table offset ${b}` : kind || `opcode ${op} (unknown)`
-  return what + (magic === PACKET_MAGIC ? ', in flight when the frames stopped' : magic ? `, magic $${magic.toString(16)}` : ', answered or timed out')
+  return what + (magic === PACKET_MAGIC ? `, ${core === 1 ? 'waiting to be sent or ' : ''}in flight when the frames stopped` : magic ? `, magic $${magic.toString(16)}` : core === 1 ? ', sent, answer unknown' : ', answered or timed out')
 }
 /** Each core's last packet, and whether the loader's manager was publishing (a pick, a Part change or an install) when
  * the stall was found: the report's `manager` word, phase in its low byte (0 idle). The watchdog finds a stall only
  * while a job waits (OCTATRACK_HARDWARE_TRAPS.md), so a publication may have begun after the frames stopped. */
-export function describeStallPackets(stall: Pick<DeviceStall, 'packets' | 'report' | 'host'> | undefined): string {
+export function describeStallPackets(stall: Pick<DeviceStall, 'packets' | 'report' | 'host' | 'live'> | undefined): string {
   const lines = (stall?.packets ?? []).map((header, core) => `core ${core} last packet: ${describeStallPacket(header)}`)
+  // The record comes about half a second after the stop: by then the loader may have parked a slot as 0.
+  const live = stall?.live
+  if (live) lines.push('effect ids running (FX1/FX2; 0 is held back, or none picked): ' + live.slice(0, 8).map((id, t) => `T${t + 1} ${id}/${live[8 + t]}`).join(' '))
   const report = (stall?.report?.[0] ?? 0) >= 11 ? stall?.report : undefined, word = (name: string) => report?.[DSP_REPORT_NAMES.indexOf(name)]
   const manager = word('manager'), phase = (manager ?? 0) & 0xff
-  if (manager !== undefined) lines.push(phase ? `a pick, Part change or install under way when it was found (manager phase ${phase}${MANAGER_PHASES[phase] ? ', ' + MANAGER_PHASES[phase] : ''})` : 'no pick, Part change or install under way when it was found')
-  // A job still waiting (status 0) whose core's header carries no magic was queued but never sent (transfer.c sends a
-  // queued job at the next frame): the frames had stopped before it, so it found the stall and did not cause it.
-  const unsent = [0, 1].filter(core => word(core ? 'job1' : 'job0') === 0 && stall?.packets?.[core]?.length && stall.packets[core][0] !== PACKET_MAGIC)
-  if (unsent.length) lines.push(`the waiting job on core ${unsent.join(' and ')} was never sent: the frames had stopped before it`)
+  if (manager !== undefined) lines.push(phase ? `a pick, Part change or install under way when it was found (manager phase ${phase}${MANAGER_PHASES[phase] ? ', ' + MANAGER_PHASES[phase] : ''})` : 'no pick, Part change or install under way when it was found' +
+    // The loader reads its meters with PEEK (8) when it has nothing else to do, so any other last packet is work just done.
+    (stall?.packets ?? []).flatMap((header, core) => header[2] && header[2] !== 8 ? [`, but core ${core}'s last packet was no meter read (${PACKET_KINDS[header[2]] ?? 'opcode ' + header[2]})`] : []).join(''))
+  // Stock's transfer chain ends every frame in state 7.
+  const state = word('frameState'), frames = word('frames'), pin7 = word('pin7')
+  if (state !== undefined && state !== 7) lines.push(`the ColdFire's transfer chain stopped in state ${state} (7 ends a frame)`)
+  if (frames !== undefined && pin7 !== undefined) lines.push(`frames that ended with the DSP's next request already waiting (frames minus pin7): ${frames - pin7}`)
+  // A job still waiting (status 0) while core 0's header carries no magic was queued but never sent (transfer.c sends a
+  // queued job at the next frame): the frames had stopped before it, so it found the stall and did not cause it. Core
+  // 1's magic goes when its packet is sent, so there this cannot be known.
+  if (word('job0') === 0 && stall?.packets?.[0]?.length && stall.packets[0][0] !== PACKET_MAGIC)
+    lines.push('the waiting job on core 0 was never sent: the frames had stopped before it')
   // dsp.c's HOST_ISR: bit 0 RXDF (the core holds a word the ColdFire never took, so it waits at P:$97), bit 1 TXDE.
+  // Core 1's is the last one a live frame read; 6 of 33 other field records had TXDE clear too, so it proves no crash.
+  const NOT_TAKEN = "it had not taken the ColdFire's last word (TXDE clear)"
   const isr = stall?.host?.[0], select = (word('eportPinFlagSelect') ?? 0) & 0xff
   if (isr !== undefined) lines.push(`core ${select} host port: ${isr & 1 ? 'a word waiting for the ColdFire (RXDF), so the core waits at P:$97 for it' : 'no word waiting for the ColdFire, so the core was not waiting on the host'}` +
-    (isr & 2 ? '' : ", and it had not taken the ColdFire's last word (TXDE clear)"))
+    (isr & 2 ? '' : ', and ' + NOT_TAKEN))
+  if (stall?.host && !(stall.host[1] & 2)) lines.push('core 1 host port, as last read: ' + NOT_TAKEN)
+  // Words 85 to 88 (dsp.c recover, bases that send them): both cores' HOST_ISR before the drain, then again 50 µs later.
+  if (report && report.length > 88) for (const core of [0, 1]) {
+    const [first, again] = [report[85 + core], report[87 + core]]
+    lines.push(`core ${core} host port before the drain: 0x${first.toString(16)}, 50 us later 0x${again.toString(16)}` +
+      (again & 1 ? ', a word waiting for the ColdFire (RXDF)' : '') + (again & 2 ? '' : ', ' + NOT_TAKEN))
+  }
   return lines.join('; ')
 }
 /** The loader's report words, as the stall record and the development report (scripts/device.mjs) carry them
@@ -390,10 +417,12 @@ export function usbGone(r: DeviceIncident): { stopped: number; ticks: number; ep
 const UF_STATES = ['settled', 'reconnect due', 'off the bus', 'back on the bus']
 const USB_FLAGS = ['fresh', 'configured', 'USB DISK', 'RAM boot armed', 'reconnecting', 'receiving', 'host heard <10 s']
 const CPU_WHY = ['change one first', 'the Part is busy', 'unused modules', 'a USB stream', 'the Part budget']
+/** The last refused pick's name in a DETAIL record: its first four characters. */
+export const pickName = (r: DeviceIncident) => String.fromCharCode(...[24, 16, 8, 0].map(shift => r.screen >>> shift & 0xff).filter(Boolean))
 /** One line a person reads from a DETAIL record (diag.h, bases from 0.8.4): which check made the CPU refusals and what
  * the last one was for, then what kind the held late entries were, and how many the start itself brought. */
 export function describeDetail(r: DeviceIncident): string {
-  const name = String.fromCharCode(...[24, 16, 8, 0].map(shift => r.screen >>> shift & 0xff).filter(Boolean))
+  const name = pickName(r)
   const slot = r.tempo24 >>> 8 & 0xff, machine = r.tempo24 >>> 16 & 1
   const refused = r.a ? `CPU refusals since the start: ${r.a & 0xffff} by the frame line, ${r.a >>> 16} by the Part budget; the last for ${name || 'an unnamed pick'} ` +
     `(${machine ? 'machine' : 'effect'} on T${slot % 8 + 1}${machine ? '' : slot > 7 ? ' FX2' : ' FX1'}: ${CPU_WHY[r.tempo24 & 0xff] ?? 'why ' + (r.tempo24 & 0xff)}). ` : ''

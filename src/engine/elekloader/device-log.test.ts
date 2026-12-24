@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEVICE_LOG_BYTES, DEVICE_LOG_PAGE, DEVICE_LOG_PAGES, DEVICE_LOG_SHEDS_PAGE, describeBrake, describeDetail, describeUsbGone, freezeSamples, freezeStack, parseDeviceLog, parseShedsPage, restartSeen, usbGone } from './device-log'
+import { DEVICE_LOG_BYTES, DEVICE_LOG_PAGE, DEVICE_LOG_PAGES, DEVICE_LOG_SHEDS_PAGE, describeBrake, describeDetail, describeUsbGone, freezeSamples, freezeStack, parseDeviceLog, parseShedsPage, restartSeen, stallEntryTimes, usbGone } from './device-log'
 import { DSP_REPORT_NAMES, describeStallFrames, describeStallPacket, describeStallPackets, stallLateness } from '../../community/octatrack-diagnostics-contract'
 import { validateDiagnostic } from '../../../server/octatrack-diagnostics'
 
@@ -171,16 +171,32 @@ describe('the unit’s diagnostics log, version 2', () => {
     // A 520 µs frame interrupt puts the next frame 150 µs late; two more come back to back, then none.
     const hit = trace([363, 100], [513, 520], [213, 100], [363, 100])
     expect(stallLateness(hit)).toEqual([0, 0, 0, 150, 0, 0])
-    expect(describeStallFrames(hit)).toMatch(/the last began 0 0 0 150 0 0 us late: one 150 us late, 2 before the last, after a frame interrupt of 520 us: fits the late entry \(110 to 190 us\)$/)
-    // Later than the window the DSP skips a frame and runs on; earlier it catches up. Neither is the late entry.
+    expect(describeStallFrames(hit)).toMatch(/the last began 0 0 0 150 0 0 us late: one 150 us late, 2 before the last, after a frame interrupt of 520 us: fits the late entry \(80 to 200 us\)$/)
+    // A trace outside the window cannot rule out a late entry before the guard waited.
     expect(stallLateness(trace([563, 570], [363, 100]))).toEqual([0, 0, 200, 200])
-    expect(describeStallFrames(trace([563, 570], [363, 100]))).toMatch(/none 110 to 190 us late, so not the late entry$/)
-    expect(describeStallFrames(trace([463, 470], [263, 100]))).toMatch(/the last began 0 0 100 0 us late: none/)
+    expect(describeStallFrames(trace([443, 450], [283, 100]))).toMatch(/the last began 0 0 80 0 us late: one 80 us late, 1 before/)
+    expect(describeStallFrames(trace([442, 450], [284, 100]))).toMatch(/the last began 0 0 79 0 us late: none 80 us late or more in the post-wait trace$/)
+    // The base lets a held entry go at 190 us and the trace stamps it a little later; past 200 no wait held it.
+    expect(describeStallFrames(trace([558, 460], [531, 230], [363, 100]))).toMatch(/one 195 us late, 2 before the last, after a frame interrupt of 460 us: fits the late entry \(80 to 200 us\)$/)
+    expect(describeStallFrames(trace([605, 640], [121, 100]))).toMatch(/one 242 us late, 1 before the last, after a frame interrupt of 640 us: too late to hold$/)
     // A skipped frame leaves the count a frame behind, which is on time again; so is the first frame after a long silence.
     expect(stallLateness(trace([710, 700], [363, 100]))).toEqual([0, 0, 0, 0])
     expect(stallLateness(trace([513, 520], [5000, 100], [363, 100]))).toEqual([0, 0, 150, 0, 0])
-    // An entry in the window long before the stop is not what stopped it.
-    expect(describeStallFrames(trace([513, 520], [213, 100], ...Array.from({ length: 8 }, (): [number, number] => [363, 100])))).toMatch(/so not the late entry$/)
+    // Only the last six frames contribute to the window summary.
+    expect(describeStallFrames(trace([513, 520], [213, 100], ...Array.from({ length: 8 }, (): [number, number] => [363, 100])))).toMatch(/none 80 us late or more in the post-wait trace$/)
+  })
+  it('keeps the early measurement separate when a whole-frame hold looks on time (MKII stall 68)', () => {
+    const data = new Uint8Array(32).subarray(4, 28), view = new DataView(data.buffer, data.byteOffset, data.byteLength)
+    view.setUint32(0, 0x4d574c52)
+    view.setUint32(4, 68)
+    view.setUint16(8 + 2 * 4, 13449)
+    expect(stallEntryTimes(data, 68)).toEqual([0, 0, 0, 0, 13449 / 132, 0, 0, 0])
+    expect(stallEntryTimes(data, 69)).toBeUndefined()
+    expect(stallEntryTimes(data.subarray(0, 23), 68)).toBeUndefined()
+    view.setUint32(0, 0)
+    expect(stallEntryTimes(data, 68)).toBeUndefined()
+    const trace = [363, 232, 362, 230, 362, 231, 365, 232, 727, 463, 361, 240, 362, 251, 363, 239]
+    expect(describeStallFrames(trace)).toMatch(/longest 727 us, 3 frames before the last.*none 80 us late or more in the post-wait trace$/)
   })
   it('reads the frame guard’s live skip count after the trace, where the base pages it', () => {
     const paged = (magic: number, lateOver = 0) => {
@@ -214,22 +230,23 @@ describe('the unit’s diagnostics log, version 2', () => {
     }
     expect(traced(2).frames).toEqual([363, 100, 1000, 800])
     expect(traced(2).host).toEqual([0x0002, 0x0018])
-    expect(describeStallFrames(traced(2).frames)).toBe('2 frames before it: last gaps 363 1000 us (363 is on time); longest 1000 us, 0 frames before the last, after a frame interrupt of 800 us (the longest ran 800 us); the last began 0 274 us late: none 110 to 190 us late, so not the late entry')
+    expect(describeStallFrames(traced(2).frames)).toBe('2 frames before it: last gaps 363 1000 us (363 is on time); longest 1000 us, 0 frames before the last, after a frame interrupt of 800 us (the longest ran 800 us); the last began 0 274 us late: one 274 us late, 0 before the last, after a frame interrupt of 800 us: too late to hold')
     expect(traced(1).frames).toBeUndefined()
     expect(describeStallFrames(undefined)).toBe('')
     expect(() => validateDiagnostic({ id: crypto.randomUUID(), event: 'device_log', phase: 'ready', log: { loads: [], incidents: [], stall: traced(2) } })).not.toThrow()
     expect(() => validateDiagnostic({ id: crypto.randomUUID(), event: 'device_log', phase: 'ready', log: { loads: [], incidents: [], stall: { ...traced(2), frames: [1] } } })).toThrow()
   })
   it('names each core’s last packet, whether it was still in flight, and a publication under way', () => {
-    const IN_FLIGHT = ', in flight when the frames stopped', DONE = ', answered or timed out'
-    expect(describeStallPacket([0x4c44, 7, 4, 1, 33, 1234, 0x1111, 1300])).toBe('BIND id 33, init 1234 proc 1300' + IN_FLIGHT)
+    // Core 1's header is cleared as soon as its packet is sent (dsp_core1.s), so an answer is only known for core 0.
+    const IN_FLIGHT = ', in flight when the frames stopped', QUEUED = ', waiting to be sent or in flight when the frames stopped', DONE = ', answered or timed out', SENT = ', sent, answer unknown'
+    expect(describeStallPacket([0x4c44, 7, 4, 1, 33, 1234, 0x1111, 1300])).toBe('BIND id 33, init 1234 proc 1300' + QUEUED)
     expect(describeStallPacket([0, 12, 3, 0, 24, 530, 0, 999])).toBe('WRITE 24 words at table offset 530' + DONE)
-    expect(describeStallPacket([0, 3, 5, 1, 33, 0, 0, 0])).toBe('UNBIND id 33' + DONE)
-    expect(describeStallPacket([0, 4, 6, 1, 40, 0, 0, 0])).toBe('BYPASS id 40' + DONE)
+    expect(describeStallPacket([0, 3, 5, 1, 33, 0, 0, 0])).toBe('UNBIND id 33' + SENT)
+    expect(describeStallPacket([0, 4, 6, 1, 40, 0, 0, 0])).toBe('BYPASS id 40' + SENT)
     expect(describeStallPacket([0x4c44, 9, 8, 0, 1, 0x1a2b, 0, 0x100])).toBe('PEEK P:$1a2b' + IN_FLIGHT)
     expect(describeStallPacket([0, 2, 9, 0, 256, 64, 0, 0])).toBe('SUM 256 words at table offset 64' + DONE)
     expect(describeStallPacket([0, 5, 7, 0, 3, 0, 0, 0])).toBe('BASE entry 3' + DONE)
-    expect(describeStallPacket([0, 1, 1, 1, 24, 0, 0, 0])).toBe('PROBE' + DONE)
+    expect(describeStallPacket([0, 1, 1, 1, 24, 0, 0, 0])).toBe('PROBE' + SENT)
     expect(describeStallPacket([0, 6, 10, 0, 2, 700, 0, 90])).toBe('PLACE feature 2 at table offset 700' + DONE)
     expect(describeStallPacket([0, 8, 11, 0, 24, 600, 0, 2])).toBe('RESET feature 2, 24 words at table offset 600' + DONE)
     expect(describeStallPacket([0, 8, 13, 0, 0, 0, 0, 0])).toBe('opcode 13 (unknown)' + DONE)
@@ -237,26 +254,28 @@ describe('the unit’s diagnostics log, version 2', () => {
     expect(describeStallPacket([])).toBe('none')
     // The manager word's low byte is its phase: a publication under way when the stall was found, or idle.
     const idle = -2 >>> 0, report = (phase: number, version = 12) => Object.assign(Array(85).fill(0), { 0: version, [DSP_REPORT_NAMES.indexOf('manager')]: phase,
-      [DSP_REPORT_NAMES.indexOf('job0')]: idle, [DSP_REPORT_NAMES.indexOf('job1')]: idle }) // no job waiting
+      [DSP_REPORT_NAMES.indexOf('job0')]: idle, [DSP_REPORT_NAMES.indexOf('job1')]: idle, [DSP_REPORT_NAMES.indexOf('frameState')]: 7 }) // no job waiting, the transfer chain at its end
+    const REST = "; frames that ended with the DSP's next request already waiting (frames minus pin7): 0"
     const packets = [[0, 40, 8, 0, 0, 0x300, 0, 1], [0x4c44, 7, 4, 1, 33, 1234, 0x1111, 1300]]
-    expect(describeStallPackets({ packets, report: report(6) })).toBe('core 0 last packet: PEEK P:$300' + DONE + '; core 1 last packet: BIND id 33, init 1234 proc 1300' + IN_FLIGHT +
-      '; a pick, Part change or install under way when it was found (manager phase 6, unbinding the old)')
-    expect(describeStallPackets({ report: report(0x00030000) })).toBe('no pick, Part change or install under way when it was found')
+    expect(describeStallPackets({ packets, report: report(6) })).toBe('core 0 last packet: PEEK P:$300' + DONE + '; core 1 last packet: BIND id 33, init 1234 proc 1300' + QUEUED +
+      '; a pick, Part change or install under way when it was found (manager phase 6, unbinding the old)' + REST)
+    expect(describeStallPackets({ report: report(0x00030000) })).toBe('no pick, Part change or install under way when it was found' + REST)
     expect(describeStallPackets({ report: report(6, 10) })).toBe('') // an older report's layout: no manager word
     expect(describeStallPackets(undefined)).toBe('')
     // Beside the late-entry verdict, and alone for a record without frames.
     const frames = [363, 100, 363, 100, 513, 520, 213, 100]
-    expect(describeStallFrames(frames, { packets, report: report(0) })).toMatch(/fits the late entry \(110 to 190 us\); core 0 last packet: PEEK P:\$300, answered or timed out; core 1 last packet: BIND id 33, init 1234 proc 1300, in flight when the frames stopped; no pick, Part change or install under way when it was found$/)
-    expect(describeStallFrames(undefined, { packets, report: [] })).toBe('core 0 last packet: PEEK P:$300' + DONE + '; core 1 last packet: BIND id 33, init 1234 proc 1300' + IN_FLIGHT)
+    expect(describeStallFrames(frames, { packets, report: report(0) })).toMatch(/fits the late entry \(80 to 200 us\); core 0 last packet: PEEK P:\$300, answered or timed out; core 1 last packet: BIND id 33, init 1234 proc 1300, waiting to be sent or in flight when the frames stopped; no pick, Part change or install under way when it was found, but core 1's last packet was no meter read \(BIND\); frames/)
+    expect(describeStallFrames(undefined, { packets, report: [] })).toBe('core 0 last packet: PEEK P:$300' + DONE + '; core 1 last packet: BIND id 33, init 1234 proc 1300' + QUEUED)
     // A waiting job (status 0) on a core whose header was answered never went out: it found the stall, it did not cause it.
     const waiting = (job0: number, job1: number) => Object.assign(report(8), { [DSP_REPORT_NAMES.indexOf('job0')]: job0, [DSP_REPORT_NAMES.indexOf('job1')]: job1 })
     const answered = [packets[0], [0, 7, 8, 1, 1, 0xa50, 0, 256]]
-    expect(describeStallPackets({ packets: answered, report: waiting(idle, 0) })).toMatch(/\(manager phase 8, writing tables\); the waiting job on core 1 was never sent: the frames had stopped before it$/)
-    expect(describeStallPackets({ packets, report: waiting(idle, 0) })).not.toMatch(/never sent/) // core 1's packet still in flight
+    expect(describeStallPackets({ packets: answered, report: waiting(0, idle) })).toMatch(/\(manager phase 8, writing tables\).*; the waiting job on core 0 was never sent: the frames had stopped before it$/)
+    expect(describeStallPackets({ packets: answered, report: waiting(idle, 0) })).not.toMatch(/never sent/) // unknowable for core 1
+    expect(describeStallPackets({ packets: [[0x4c44, 40, 8, 0, 0, 0x300, 0, 1], packets[1]], report: waiting(0, idle) })).not.toMatch(/never sent/) // still in flight
     expect(describeStallPackets({ report: waiting(0, 0) })).not.toMatch(/never sent/) // no headers: nothing to judge by
     // The host port as the record found it: core 0 (the select byte) holding a word for the ColdFire, or not.
-    expect(describeStallPackets({ report: report(0), host: [0x0003, 0] })).toMatch(/; core 0 host port: a word waiting for the ColdFire \(RXDF\), so the core waits at P:\$97 for it$/)
-    expect(describeStallPackets({ report: report(0), host: [0x0000, 0] })).toMatch(/; core 0 host port: no word waiting for the ColdFire, so the core was not waiting on the host, and it had not taken the ColdFire's last word \(TXDE clear\)$/)
+    expect(describeStallPackets({ report: report(0), host: [0x0003, 2] })).toMatch(/; core 0 host port: a word waiting for the ColdFire \(RXDF\), so the core waits at P:\$97 for it$/)
+    expect(describeStallPackets({ report: report(0), host: [0x0000, 2] })).toMatch(/; core 0 host port: no word waiting for the ColdFire, so the core was not waiting on the host, and it had not taken the ColdFire's last word \(TXDE clear\)$/)
     // The Worker takes the two headers and nothing else in their place.
     const stall = { count: 1, reason: 1, ticks: 2, report: report(0) }, upload = (s: object) => () => validateDiagnostic({ id: crypto.randomUUID(), event: 'device_log', phase: 'ready', log: { loads: [], incidents: [], stall: s } })
     expect(upload({ ...stall, packets })).not.toThrow()
@@ -266,7 +285,47 @@ describe('the unit’s diagnostics log, version 2', () => {
     for (const bad of [[packets[0]], [...packets, packets[0]], [packets[0], [...packets[1], 0]], [packets[0], [0x10000, 0, 0, 0, 0, 0, 0, 0]], [packets[0], 'BIND']])
       expect(upload({ ...stall, packets: bad }), JSON.stringify(bad)).toThrow()
     expect(upload({ count: 1, reason: 1, ticks: 2, packets })).toThrow()
-    expect(upload({ ...stall, live: Array(16).fill(0) })).toThrow()
+  })
+  // One record of each kind, with the values the analysis of 24 December 2026 sorted the field records by.
+  const stopped = (more: Record<string, number> = {}, tail: number[] = []) => [...Object.assign(Array(85).fill(0), { 0: 12 },
+    Object.fromEntries(Object.entries({ frames: 9000, pin7: 9000, frameState: 7, job0: -2 >>> 0, job1: -2 >>> 0, ...more }).map(([name, value]) => [DSP_REPORT_NAMES.indexOf(name), value]))), ...tail]
+  const METER = [0, 40, 8, 0, 0, 0x300, 0, 1]
+  it('names the stock effect a BIND loaded, only when its size fits too', () => {
+    for (const [id, words, name] of [[22, 162, 'DARK REV'], [28, 29, 'LO-FI'], [17, 13, 'FLANGER'], [21, 108, 'SPRING REV']] as const) {
+      expect(describeStallPacket([0x4c44, 7, 4, 0, id, 1234, 0, 1234 + words])).toContain(`BIND id ${id} (${name}), init 1234 proc ${1234 + words},`)
+      expect(describeStallPacket([0x4c44, 7, 4, 0, id, 1234, 0, 1235 + words])).toContain(`BIND id ${id}, init`) // a module's
+    }
+  })
+  it('names loader work just done where no publication was open, and leaves a meter read alone', () => {
+    expect(describeStallPackets({ packets: [[0, 7, 4, 0, 28, 1000, 0, 1029], METER], report: stopped() })).toContain("no pick, Part change or install under way when it was found, but core 0's last packet was no meter read (BIND);")
+    expect(describeStallPackets({ packets: [METER, METER], report: stopped() })).not.toContain('no meter read')
+  })
+  it('tells a stopped transfer chain and a request that came too early', () => {
+    expect(describeStallPackets({ report: stopped({ frameState: 6 }) })).toContain("; the ColdFire's transfer chain stopped in state 6 (7 ends a frame);")
+    expect(describeStallPackets({ report: stopped() })).not.toContain('transfer chain')
+    expect(describeStallPackets({ report: stopped({ pin7: 8998 }) })).toMatch(/\(frames minus pin7\): 2$/)
+  })
+  it('says core 1 took no more words, never that it crashed, and reads both cores’ status from words 85 to 88', () => {
+    const TXDE = "it had not taken the ColdFire's last word (TXDE clear)"
+    expect(describeStallPackets({ report: stopped(), host: [6, 0x18] })).toMatch(/; core 1 host port, as last read: it had not taken the ColdFire's last word \(TXDE clear\)$/)
+    expect(describeStallPackets({ report: stopped(), host: [6, 6] })).not.toContain('core 1')
+    const told = describeStallPackets({ report: stopped({}, [7, 0, 6, 8]), host: [7, 6] })
+    expect(told).toMatch(/; core 0 host port before the drain: 0x7, 50 us later 0x6; core 1 host port before the drain: 0x0, 50 us later 0x8, it had not/)
+    expect(told.endsWith(TXDE)).toBe(true)
+    expect(describeStallPackets({ report: stopped({}, [3, 0, 3]) })).not.toContain('before the drain') // words past the record's own count are absent
+  })
+  it('reads what each track ran, and the words past the record’s own count stay out', () => {
+    const read = (count: number) => parseDeviceLog(log2(view => {
+      const at = V2_END + 180
+      view.setUint32(at, 0x4d575354); view.setUint32(at + 4, 1); view.setUint32(at + 16, count)
+      stopped({}, [7, 0, 7, 0]).forEach((word, i) => view.setUint32(at + 20 + 4 * i, word))
+      ;[0, 0, 0, 30, 0, 0, 0, 0, 22, 8, 10, 8].forEach((id, i) => view.setUint8(at + 436 + i, id))
+      view.setUint16(at + 452, 6); view.setUint16(at + 454, 6)
+    }))!.stall!
+    expect(read(89).live).toEqual([0, 0, 0, 30, 0, 0, 0, 0, 22, 8, 10, 8, 0, 0, 0, 0])
+    expect(describeStallPackets(read(89))).toContain('effect ids running (FX1/FX2; 0 is held back, or none picked): T1 0/22 T2 0/8 T3 0/10 T4 30/8 T5 0/0 T6 0/0 T7 0/0 T8 0/0;')
+    expect(describeStallPackets(read(89))).toContain('core 1 host port before the drain: 0x0')
+    expect(describeStallPackets(read(85))).not.toContain('before the drain')
   })
   it('leaves the records out when their magic is missing', () => {
     const parsed = parseDeviceLog(log2(() => {}))!
