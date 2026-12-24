@@ -83,9 +83,10 @@ function rememberedChunk(): number {
     return STAGE_CHUNKS.slice(1).some(size => size === stored) ? stored : UPLOAD_CHUNK
   } catch { return UPLOAD_CHUNK }
 }
-/** A CHUNK whose transfer the browser reported failed or that got no reply in time: no refusal from the unit (a
- * SUBMIT it kept stalling at SETUP). A short OUT refused after a NetworkError can still benefit from smaller
- * pieces after its own retries run out. No malformed reply, not
+/** Data stages of one CHUNK that may break off, half a second each, before the set starts again in smaller pieces. */
+const CHUNK_TRIES = 3
+/** A CHUNK whose transfer the browser reported failed, whose data stage broke off, or that got no reply in time: no
+ * refusal from the unit (a SUBMIT it kept stalling at SETUP). No malformed reply, not
  * cancelled or unplugged. */
 function stalledChunk(error: unknown) {
   if (!(error instanceof UploadUnconfirmedError) || error.upload?.command !== 'chunk') return false
@@ -774,13 +775,17 @@ export class OctatrackLink {
     if (data.length > session.status.capacity) throw new UploadDeviceError({ ...session.status, result: 'limit' })
     for (let chunk = this.stageChunk, restarts = 0; ; ) {
       if (chunk !== UPLOAD_CHUNK || restarts) this.frames = { chunk, restarts }
+      const smaller = STAGE_CHUNKS.find(size => size < chunk)
       try {
         // A publication the loader refused as busy (a resident controller quiescing before it can leave) drops the staged
         // package: stage it again. One refused as playing keeps it: publish it again.
         await this.whenStopped(async () => {
           this.step = 'stage'
           if (!['verified', 'publishing'].includes(session.status.phase)) {
-            await session.stage({ base: session.status.base, data, sha256: sha(data) }, { signal, progress, chunk })
+            const transport = this.transport
+            if (transport && restarted && smaller) transport.chunkTries = CHUNK_TRIES
+            try { await session.stage({ base: session.status.base, data, sha256: sha(data) }, { signal, progress, chunk }) }
+            finally { if (transport) transport.chunkTries = undefined }
             if (chunk !== this.stageChunk) this.rememberChunk(chunk)
           }
           signal?.throwIfAborted() // cancelled, unplugged or left while the last chunk's reply was on its way
@@ -791,7 +796,6 @@ export class OctatrackLink {
       } catch (error) {
         // A stalled CHUNK: undo the half-staged transaction on a fresh session (staging never touched the running set)
         // and send the set again from the start in smaller pieces. Anything else, or the smallest size, fails as before.
-        const smaller = STAGE_CHUNKS.find(size => size < chunk)
         if (this.step !== 'stage' || !stalledChunk(error) || smaller === undefined || !restarted || !this.transport ||
           connection !== this.connection || signal?.aborted) throw error
         const fresh = await this.connectSession(this.transport, session.status.base).catch(() => undefined)

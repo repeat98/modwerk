@@ -1,4 +1,4 @@
-import { UPLOAD_CHUNK } from './upload-wire'
+import { encodeUploadRequest, UPLOAD_CHUNK } from './upload-wire'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { sha } from '../elektron/bytes.ts'
 import { FAKE_BASE, fakeBaseOf, fakeSession, fakeUnit } from '../../dev/octatrack-link-fake'
@@ -648,6 +648,31 @@ describe('sending a module', () => {
       await link.connect(); await link.installModules('PREVIEW VOL', one)
       expect(link.getState()).toMatchObject({ status: 'ready', notice: { tone: 'success' } })
       expect(unit.stagings.map(item => item.chunk)).toEqual([1024])
+    })
+    it('goes on in 1,024-byte pieces when the unit itself ends the data stage of every full one', async () => {
+      const unit = fakeUnit(), device = (await unit.usb.getDevices())[0], base = fakeSession(unit), read = device.controlTransferIn.bind(device)
+      let sequence = 0
+      const sent: number[] = []
+      vi.spyOn(device, 'controlTransferOut').mockImplementation(async (setup, bytes) => { sequence = setup.value; sent.push(bytes.length); return { status: 'stall', bytesWritten: 0 } })
+      vi.spyOn(device, 'controlTransferIn').mockImplementation(async (setup, length) => setup.request === 2 // RESULT: refused, this sequence
+        ? { status: 'ok', data: new DataView(Uint8Array.from([0x4d, 0x57, 0x55, 0x54, 1, 3, sequence >> 8, sequence & 255]).buffer) } : read(setup, length))
+      const connect: typeof base = async (transport, ...rest) => {
+        const session = await base(transport, ...rest)
+        return Object.create(session, { stage: { value: async (...stage: Parameters<typeof session.stage>) => {
+          if (stage[1]?.chunk === UPLOAD_CHUNK) {
+            const chunk = encodeUploadRequest({ command: 'chunk', session: '11'.repeat(32), transaction: 1, offset: 0, data: new Uint8Array(UPLOAD_CHUNK) })
+            await (transport as UsbVendorTransport).exchange(chunk, new AbortController().signal).catch(cause => {
+              throw new UploadUnconfirmedError('chunk was not confirmed', session.status, cause, { command: 'chunk', chunkOffset: 0 }) })
+          }
+          return session.stage(...stage)
+        } } })
+      }
+      const link = new OctatrackLink(unit.usb, connect, 300)
+      await link.connect(); await link.installModules('PREVIEW VOL', one)
+      expect(sent).toEqual([4096, 4096, 4096])
+      expect(link.getState()).toMatchObject({ status: 'ready', notice: { tone: 'success' } })
+      expect(unit.stagings.map(item => item.chunk)).toEqual([1024])
+      expect(localStorage.getItem(STAGE_CHUNK_KEY)).toBe('1024')
     })
     it('fails as before when the smallest pieces stall too, and offers the card file the second time', async () => {
       const unit = fakeUnit(), base = fakeSession(unit), connect = vi.fn(base)

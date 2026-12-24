@@ -259,6 +259,8 @@ export class UsbVendorTransport implements UploadTransport {
   private index: number
   private options: { retries?: number; pollMs?: number }
   private busy = false
+  /** Set while a set can start again in smaller pieces: how often one CHUNK's data stage may break off before it does. */
+  chunkTries?: number
   constructor(device: ControlDevice, interfaceNumber: number, options: { retries?: number; pollMs?: number } = {}) {
     if (!Number.isInteger(interfaceNumber) || interfaceNumber < 0 || interfaceNumber > 255) throw new RangeError('Invalid interface number.')
     this.device = device; this.index = interfaceNumber; this.options = options
@@ -601,7 +603,7 @@ export class UsbVendorTransport implements UploadTransport {
     // Reusing its sequence can make a refused SUBMIT look like its ready reply.
     let sequence = (await this.result(signal)).sequence
     const retries = this.options.retries ?? 8
-    for (let attempt = 0; ; attempt++) {
+    for (let attempt = 0, broken = 0; ; attempt++) {
       sequence = (sequence + 1) & 0xffff
       let sent: { status: string; bytesWritten: number } | undefined
       let transferError: unknown
@@ -621,7 +623,13 @@ export class UsbVendorTransport implements UploadTransport {
         (command === UploadCommand.begin || command === UploadCommand.chunk)
       const stalled = sent?.status === 'stall' && (state.sequence !== sequence || state.status === 'refused')
       if (!stalled && !refusedPiece) throw new VendorTransportError('The submission failed without a device refusal.', false, transferError)
-      if (attempt >= retries) throw new VendorTransportError('The device kept refusing the submission.', true, transferError)
+      // Refused under this sequence: the unit took the SETUP, and it ended the data stage itself after half a second
+      // (ep0.c), which the browser reports as a stall (#3050).
+      const brokeOff = state.sequence === sequence
+      if (brokeOff) broken++
+      if (attempt >= retries || command === UploadCommand.chunk && broken >= (this.chunkTries ?? Infinity))
+        throw new VendorTransportError('The device kept refusing the submission.', true,
+          transferError ?? (brokeOff ? new DOMException('The data stage did not complete.', 'NetworkError') : undefined))
       await wait(2 ** Math.min(attempt, 5), signal)
     }
   }
