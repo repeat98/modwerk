@@ -1,0 +1,89 @@
+{
+ "schemaVersion": 1,
+ "kind": "omitted-card-ids-builder-regression",
+ "baseCommit": "e1dbfda8aaf7909bc0fcc8299fb5752e107fe5a1",
+ "historicalRecord": "seven-position-switch-builder.json",
+ "toolchainImage": "sha256:4b88084981a68b4c4e06d83dd5257292702ff925d7561be4ffc9888dc55ac6d4",
+ "builderAdaptations": {
+  "tools/build/build_bus.py": {
+   "before": "2d5341413fc56edddd0b74c067db63b9b6f7f1550a9866e4729057bac9826918",
+   "after": "11cf482db3719ba3f73caa21f81b77c067d7fd81546e54ca439de2c37f6ca636"
+  }
+ },
+ "builderSourcesUnchanged": {
+  "tools/remix/schema.py": "e66fa382528b6579bea1bc1fe59256076e4120159af63eae0b2b9dbc0c4bdbb2",
+  "tools/remix/registry.py": "212054b60b82f6e3442f805777da927c7a3cd8490274a297b22f93d9ef254f19",
+  "tools/remix/ledger.py": "73407d159a965671da2255aef5864bd0c745dfa2a600575918f48c40fc170f83"
+ },
+ "scope": "A card build aliases an omitted module's effect id only when the id fits the 32-entry stock tables and no chosen module uses it. scripts/build-modules-isolated.sh run on the base commit and on the change, in the same toolchain image, writes identical files (12 files); module-build.json differs only in the change's own identity. The card image itself needs the OS and was not built here. Software checks only; no hardware result is inferred.",
+ "identityOnly": {
+  "path": "module-build.json",
+  "fields": [
+   "sources.tools/build/build_bus.py",
+   "sourceTreeSha256",
+   "sourceCommit"
+  ]
+ },
+ "packages": [
+  {
+   "path": "THIRD_PARTY_NOTICES.txt",
+   "before": "6b974fad8b0c62326de2f622ca9198919aef57211f8a96649a0d13e0822fc8bb",
+   "after": "6b974fad8b0c62326de2f622ca9198919aef57211f8a96649a0d13e0822fc8bb"
+  },
+  {
+   "path": "bootstrap-package.json",
+   "before": "f4b17e0eb4e297e6dbfc61781fe5aed41262c1e7263e42579184c7cc15fa843e",
+   "after": "f4b17e0eb4e297e6dbfc61781fe5aed41262c1e7263e42579184c7cc15fa843e"
+  },
+  {
+   "path": "coldfire-packages.json",
+   "before": "0047088572d13043e7f8608d4eccaa831d42c4e58bdda4765668b4f5b91055cf",
+   "after": "0047088572d13043e7f8608d4eccaa831d42c4e58bdda4765668b4f5b91055cf"
+  },
+  {
+   "path": "descriptor-recipes.json",
+   "before": "6b1b885d9af8c68a3f27787729fbde0afa1a62cf29ebfc63d7b9141333812b67",
+   "after": "6b1b885d9af8c68a3f27787729fbde0afa1a62cf29ebfc63d7b9141333812b67"
+  },
+  {
+   "path": "dsp-packages.json",
+   "before": "e656694a47b814fb6fcb5cb1df95562d82cb3b211540cf8b428a7f4a8e1ce38e",
+   "after": "e656694a47b814fb6fcb5cb1df95562d82cb3b211540cf8b428a7f4a8e1ce38e"
+  },
+  {
+   "path": "menu-recipes.json",
+   "before": "49048744ce60a253db801854319886f2a811a9193b9fbbb539a28fe63546dc03",
+   "after": "49048744ce60a253db801854319886f2a811a9193b9fbbb539a28fe63546dc03"
+  },
+  {
+   "path": "platform-writes.json",
+   "before": "6f4823e51ae30e79f387f2e83dc684c74c7547be223f2e4246c7d51096aa6df5",
+   "after": "6f4823e51ae30e79f387f2e83dc684c74c7547be223f2e4246c7d51096aa6df5"
+  },
+  {
+   "path": "requested-packages.json",
+   "before": "977da7ee2c1a903bf81959f790d603ce2f4f50207dc7faf47fb261bccee083a2",
+   "after": "977da7ee2c1a903bf81959f790d603ce2f4f50207dc7faf47fb261bccee083a2"
+  },
+  {
+   "path": "resident-dsp.json",
+   "before": "5820dc7e948cd6167fb7777903a35e390cda40fd90c33bc82149c8291b32a0da",
+   "after": "5820dc7e948cd6167fb7777903a35e390cda40fd90c33bc82149c8291b32a0da"
+  },
+  {
+   "path": "rom-packages.json",
+   "before": "68d9f0e5f388910e20cd00f5b00cbc1eb606258921d90d4a0d87dab934f835cb",
+   "after": "68d9f0e5f388910e20cd00f5b00cbc1eb606258921d90d4a0d87dab934f835cb"
+  },
+  {
+   "path": "usb-audio-packages.json",
+   "before": "5146f554f9705b06d9f1e024c030016120ca47326ff91114d3820d5cd9ceb0d4",
+   "after": "5146f554f9705b06d9f1e024c030016120ca47326ff91114d3820d5cd9ceb0d4"
+  },
+  {
+   "path": "utility-packages.json",
+   "before": "969cab6fe097cb8faf643de3494b8bb41c66139792144dbd9e634a33767f4b27",
+   "after": "969cab6fe097cb8faf643de3494b8bb41c66139792144dbd9e634a33767f4b27"
+  }
+ ]
+}
