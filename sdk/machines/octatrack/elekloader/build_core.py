@@ -231,6 +231,9 @@ DYNLOAD_HOOKS = (
     (0x4000332a, 6, '35712ed931e7b9f14e5721c866bf66a4ccded8e9b4626aadc3adc68d33f729fd', 'mw_delay_read0'),
     (0x400035ba, 8, 'dc58231763e0149114fe595c44a7495bb4b761d125428723426785e031a9ac67', 'mw_delay_read'),
     (0x4000362a, 6, '6fe3fe068b6c0068ddd69d19f2d916d6bcb80ffb2ba78d2268618e6f7dcf82e3', 'mw_delay_idle'),
+    # Modwerk's: ... and a frame transfer that outlasts the shortened routine no longer sticks (status.s). STEM REC has
+    # 0x40004b12-0x40004b19 right before it.
+    (0x40004b1a, 6, '6259ed6191fe02f7680206f1c3e66f467ce92c5d0b6e19b6fe153ded6b0919c7', 'mw_delay_done'),
     # Modwerk's: the recorder's control-record update writes its two CS1 fields only when they change (status.s); the
     # base's copy replaces the whole routine (0x4000432c..0x400043f2), which nothing else patches.
     (0x4000432c, 8, 'f537d32566bd64115d10ae86f44d24d947ff5cf58a554cf0b67ab60a34ad6e4d', 'mw_rec_update'))

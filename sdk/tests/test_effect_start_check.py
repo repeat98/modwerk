@@ -584,5 +584,46 @@ class EffectStartCheck(unittest.TestCase):
         self.assertRegex(entry, r'movea\.l 184\(%%?sp\),%%?a5\\n\\tjmp %#x\\n$' % (address + length))
 
 
+def late_transfer(state, done, waiting):
+    """status.s's mw_delay_done on these three words: (where it goes, 0x46104d3a afterwards, what it counted)."""
+    text = (ELEK / 'status.s').read_text().split('\nmw_delay_done:\n')[1].split('.bss')[0]
+    lines, labels = [], {}
+    for line in text.splitlines():
+        label, code = re.match(r'(?:(\d+):)?\s*([^|]*)', line).groups()
+        labels.update({label + 'f': len(lines)} if label else {})
+        lines += [code.split()] if code.strip() else []
+    memory = {'0x46104d3e': state, '0x46104d3a': 1, '0xfc04501e': 0x80 if done else 0x02, '0xfc044026': int(waiting), 'mw_delay_late': 0}
+    d, at, zero, minus = {}, 0, False, False
+    while True:
+        op, args = lines[at][0], lines[at][1].split(',')
+        at += 1
+        if op == 'jmp':
+            return args[0], memory['0x46104d3a'], memory['mw_delay_late']
+        elif op in ('move.l', 'move.w') and args[0] in memory: d[args[1]] = memory[args[0]]
+        elif op == 'move.l': memory[args[1]] = d[args[0]]
+        elif op == 'moveq': d[args[1]] = int(args[0][1:])
+        elif op == 'addq.l': memory[args[1]] += int(args[0][1:])
+        elif op == 'cmp.l': zero = d[args[0]] == d[args[1]]
+        elif op == 'tst.b': zero, minus = not d[args[0]] & 0xff, bool(d[args[0]] & 0x80)
+        elif op == 'btst': zero = not d[args[1]] >> int(args[0][1:]) & 1
+        elif op in ('bne.s', 'beq.s', 'bpl.s'):
+            if {'bne.s': not zero, 'beq.s': zero, 'bpl.s': not minus}[op]: at = labels[args[0]]
+        else: raise AssertionError(op)
+
+
+class DelayChain(unittest.TestCase):
+    """0x40004b1a, right after the delay routine: who starts state 6. For a late transfer nobody did, and the chain stuck."""
+    LEAVE, START = '0x40004bc8', '0x40004b44'
+
+    def test_a_transfer_that_is_over_goes_on_as_in_stock(self):
+        self.assertEqual(late_transfer(6, done=True, waiting=False), (self.START, 1, 0))
+        for state in (0, 5, 7):
+            self.assertEqual(late_transfer(state, done=True, waiting=False), (self.LEAVE, 1, 0))
+
+    def test_a_late_one_is_left_to_its_interrupt_and_counted(self):
+        for done, waiting in ((False, False), (True, True)):
+            self.assertEqual(late_transfer(6, done, waiting), (self.LEAVE, 3, 1))
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -1,2 +1,3 @@
 - Fix: on the Octatrack, a Part, bank or pattern change while it plays no longer stops the sound for good when it brings a delay or reverb module to another track. The effect could start in memory another effect or the base was using.
 - An effect whose memory is still taken stays dry for a moment and then starts clean. Ships with the next base.
+- Fix: the sound no longer stops for good when no track's DELAY has anything to repeat and a transfer to the effects chip takes a moment longer.
