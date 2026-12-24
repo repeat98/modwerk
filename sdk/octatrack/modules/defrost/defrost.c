@@ -82,6 +82,9 @@
 #define PLACE 0x8000485bu        /* + 8 t: where in a frame the track's last trig was */
 #define AGE 0x8000485cu          /* + 8 t: the time since it, while its AMP HOLD runs */
 #define MUTED 0x8000000au        /* a bit a track; the byte after it: soloed */
+#define SOLO_MODE 0x80000037u    /* set: a soloed track is heard, muted or not */
+#define MACHINE 0x80000eb4u      /* a byte a track: the running machine */
+#define NEIGHBOR 3u
 
 #ifdef DEFROST_HOST
 extern uint8_t defrost_ram[];    /* the host test's fake 0x80000000 page */
@@ -120,7 +123,7 @@ struct defrost_track {
     uint16_t from;             /* the bank and Part whose echo it is */
     uint16_t has;              /* the bank and Part the track had loaded, as last seen */
     uint8_t place;             /* PLACE, as last seen */
-    uint8_t spare;
+    uint8_t due;               /* a trig in this Part came while the track was silent */
     uint32_t age;              /* AGE, as last seen */
 };
 
@@ -172,8 +175,11 @@ static void look(struct defrost_look *l)
 {
     unsigned sr = mask();
     l->where = PAIR(RAM(NOW_BANK));
-    uint8_t solo = RAM(MUTED)[1];
-    l->silent = RAM(MUTED)[0] | (solo ? (uint8_t)~solo : 0);
+    uint8_t solo = RAM(MUTED)[1], muted = RAM(MUTED)[0];
+    l->silent = !solo ? muted : *RAM(SOLO_MODE) ? (uint8_t)~solo : (uint8_t)(muted | ~solo);
+    /* A track into a NEIGHBOR is heard through that one, whatever its own mute says. */
+    for (unsigned t = TRACKS - 1u; t--;)
+        if (RAM(MACHINE)[t + 1u] == NEIGHBOR) l->silent = (uint8_t)((l->silent & ~(1u << t)) | (l->silent >> (t + 1u) & 1u) << t);
     for (unsigned t = 0; t < TRACKS; ++t) {
         l->has[t] = loaded(t);
         l->place[t] = *RAM(PLACE + 8u * t);
@@ -260,16 +266,14 @@ void defrost_tick(struct defrost_api *api)
     s->playing = playing;
     s->where = where;
 
-    /* A Part loaded by hand reaches the tracks without a trig, all of them, some maybe a tick late. Trigs give each
-     * track its own, and leave their PLACE and AGE (but one in sixteen with next to no AMP HOLD). */
-    unsigned starts = 0, quiet = 0, all = 1;
+    /* A Part loaded by hand leaves no track without one, and no trig on those it loads. For the sequencer they have none
+     * until their trigs, and a trig leaves its PLACE and AGE (but one in sixteen with next to no AMP HOLD). */
+    unsigned starts = 0, by_hand = 1;
     for (unsigned t = 0; t < TRACKS; ++t) {
         struct defrost_track *d = &s->t[t];
         if (l.place[t] != d->place || (l.age[t] && (!d->age || l.age[t] < d->age))) starts |= 1u << t;
-        else if (l.has[t] != d->has && l.has[t] != NO_PART) ++quiet;
-        if (l.has[t] == NO_PART) all = 0;
+        if (l.has[t] == NO_PART || (l.has[t] != d->has && starts >> t & 1u)) by_hand = 0;
     }
-    int by_hand = all || quiet > 1;
 
     int any = 0;
     for (unsigned t = 0; t < TRACKS; ++t) {
@@ -277,8 +281,11 @@ void defrost_tick(struct defrost_api *api)
         uint16_t has = l.has[t];
         int loads = has != d->has && has != NO_PART;
         /* One of the old Part's, a moment before the change, leaves the track without a Part. One on a silent track is
-         * not heard (Mute Modes' OTFX lets it start): the old echo is, and goes on dying. */
-        int trig = playing && has == where && !(l.silent >> t & 1u) && ((starts >> t & 1u) || (loads && !by_hand));
+         * not heard (Mute Modes' OTFX lets it start): the old echo is, and goes on dying until the track is heard. */
+        if (part || stop) d->due = 0;
+        if (playing && has == where && ((starts >> t & 1u) || (loads && !by_hand))) d->due = 1;
+        int trig = d->due && !(l.silent >> t & 1u);
+        if (trig) d->due = 0;
         d->has = has;
         d->place = l.place[t];
         d->age = l.age[t];

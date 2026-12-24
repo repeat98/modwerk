@@ -33,7 +33,7 @@ TRANSPORT, BANK, PART, TEMPO = 0x65b8, 0x1828, 0x1829, 0x181c  # what the sequen
 T_BANK, T_PART = 0x182a, 0x1832     # what each track has loaded
 FX2, VOL, LOCK = 56, 28, 52
 L_LOCK = 0x3c
-PLACE, AGE, MUTED, SOLOED = 0x485b, 0x485c, 0x0a, 0x0b
+PLACE, AGE, MUTED, SOLOED, SOLO_MODE, MACHINE = 0x485b, 0x485c, 0x0a, 0x0b, 0x37, 0xeb4
 STATE = 140                       # bytes of struct defrost_state: 12 + 8 tracks of 16
 failed = []
 
@@ -503,8 +503,16 @@ with tempfile.TemporaryDirectory() as tmp:
     setvals(0, ECHO)
     tick(60)
     check('all eight tracks trig in the tick of PLAY: the note keeps its echo', vals(0) == {ECHO}, str(vals(0)))
+    fresh()
+    change(2)
+    tick(60)
+    for t in (0, 1, 2):                             # at 120 BPM every second bar has the same place; AMP HOLD 0
+        load(t, NEW127 if not t else None, same=True)
+        age(t, 0)
+    tick(60)
+    check('three tracks trig together without a trace: the note keeps its echo', vals(0) == {NEW127}, str(vals(0)))
     # By hand while tracks still wait for their first trig of the last Part.
-    for done in range(9):
+    for done in (0, 8):
         for waiting in ((0,), (0, 5), range(8)):
             fresh()
             by_hand(0)
@@ -522,8 +530,6 @@ with tempfile.TemporaryDirectory() as tmp:
             tick()
             by_hand(2, None if done else NEW127)
             tick(60)
-            if done == 1 and len(waiting) > 1:          # one track alone among some that wait: a trig as far as anyone can tell
-                continue
             check(f'by hand with {len(waiting)} tracks waiting, seen with {done} loaded: fades', ram[lane(0) + 25] == 60, str(vals(0)))
     fresh()
     change(2)
@@ -567,9 +573,34 @@ with tempfile.TemporaryDirectory() as tmp:
         tick(60)
         check(f'trigs during the hold, {name}: {"it goes on" if dies else "it ends"}', (ram[lane(0) + 25] == 60) == dies, str(vals(0)))
         ram[MUTED] = ram[SOLOED] = 0
-        load(0)
         tick()
-        check(f'the first trig heard again, {name}: the new FB', vals(0) == {NEW127}, str(vals(0)))
+        check(f'heard again, {name}: the new FB', vals(0) == {NEW127}, str(vals(0)))
+    for name, regs, dies in (('muted, but soloed in SOLO mode', {MUTED: 1, SOLOED: 1, SOLO_MODE: 1}, False),
+                             ('muted and soloed, no SOLO mode', {MUTED: 1, SOLOED: 1}, True),
+                             ('muted, heard through a NEIGHBOR', {MUTED: 1, MACHINE + 1: 3}, False),
+                             ('heard through two NEIGHBORs, the last one muted', {MUTED: 4, MACHINE + 1: 3, MACHINE + 2: 3}, True)):
+        fresh()
+        for a, v in regs.items():
+            ram[a] = v
+        change(2)
+        load(0, NEW127)
+        tick(60)
+        check(f'a trig in the new Part, {name}: {"fades" if dies else "keeps its echo"}', (ram[lane(0) + 25] == 60) == dies, str(vals(0)))
+    fresh()
+    ram[MUTED] = 1
+    change(2)
+    tick(60)
+    ram[MUTED] = 0
+    tick(60)
+    check('unmuted without a trig in between: the old echo goes on dying', vals(0) == LOW, str(vals(0)))
+    fresh()
+    ram[MUTED] = 1
+    load(0)
+    tick()
+    stop()
+    ram[MUTED] = 0
+    tick(60)
+    check('a silent trig, STOP, unmuted: the tail goes on dying', vals(0) == LOW, str(vals(0)))
 
     # The tick runs in the middle of a Part chosen by hand: some tracks have it, the others not yet.
     for done in range(9):
