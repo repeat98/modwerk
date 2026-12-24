@@ -1581,76 +1581,6 @@ START_CHECK_EDITS = {
     ),
 }
 
-# With one effect too many the loader refused a project's or Part's whole set: none of its module effects played, and every later
-# pick was refused with it, NONE included. An automatic set now goes on without one slot at a time and is planned again: the slot
-# whose buffer found no block, else the short core's last module effect, FX2 first. That slot stays dry and the box names it,
-# until a set it fits in is planned. Applied last; nothing else needs it.
-SHED_EDITS = {
-    'buffers.h': (('    uint8_t open;\n', '    uint8_t open, stuck;            /* Modwerk: the slot the last refused plan found no block for */\n'),),
-    'buffers.c': (
-        ('        target[i]=DL_BUF_NONE;\n        if(same', '        target[i]=DL_BUF_NONE; b->stuck=(uint8_t)i;\n        if(same'),
-        ('        unsigned taken=used[c][k];\n', '        unsigned taken=used[c][k]; b->stuck=(uint8_t)i;\n'),
-    ),
-    'manager.c': (
-        ('static void begin(const uint8_t *ids,uint32_t token,unsigned is_auto) {\n'
-         '    bytes(desired,ids,16); current=token; automatic=is_auto; trimming=0;\n',
-         '/* The slots an automatic set goes on without: dry until a set they fit in is planned. shedding: those of the plan under\n'
-         ' * way; told: the box is not for these; picked: the slot a pick is for, 16 a whole Part. */\n'
-         'static uint32_t shed,shedding,told;\n'
-         'static unsigned picked;\n'
-         'static uint8_t again[16];\n'
-         'static void begin(const uint8_t *ids,uint32_t token,unsigned is_auto) {\n'
-         '    bytes(desired,ids,16); current=token; automatic=is_auto; trimming=0;\n'
-         '    if(!is_auto) for(unsigned i=0;i<16;++i) if((shed>>i&1u) && i!=picked && desired[i]==observed[i]) desired[i]=0; /* beside what plays */\n'),
-        ('static void refusal_note(unsigned why) {\n',
-         'DL_UI_SIZE static unsigned overfull(void) { /* the cores desired\'s code does not fit, a bit each */\n'
-         '    unsigned need[2]={0,0};\n'
-         '    for(unsigned i=0;i<16;++i) {\n'
-         '        unsigned p=desired[i],c=dl_buffers_core(i),before=0;\n'
-         '        if(p>=DL_PACKAGES || dl_catalog[p].resident) continue;\n'
-         '        for(unsigned j=0;j<i;++j) if(desired[j]==p && dl_buffers_core(j)==c) before=1;\n'
-         '        if(!before) need[c]+=dl_catalog[p].words;\n'
-         '    }\n'
-         '    return (need[0]>allocator.capacity[0])|(unsigned)(need[1]>allocator.capacity[1])<<1;\n'
-         '}\n'
-         'DL_UI_SIZE static void refusal_note(unsigned why,unsigned gave) { /* gave: the slot the set goes on without, 16 none */\n'),
-        ('        unsigned need[2]={0,0},pick=16;\n'
-         '        for(unsigned i=0;i<16;++i) {\n'
-         '            unsigned p=desired[i],c=(i&7u)<4u ? 1u : 0u,again=0;\n'
-         '            if(p>=DL_PACKAGES || dl_catalog[p].resident) continue;\n'
-         '            for(unsigned j=0;j<i;++j) if(desired[j]==p && ((j&7u)<4u ? 1u : 0u)==c) again=1;\n'
-         '            if(!again) need[c]+=dl_catalog[p].words;\n'
-         '        }\n',
-         '        unsigned full=overfull(),pick=16;\n'),
-        ('(pass || need[c]>allocator.capacity[c])', '(pass || (full>>c&1u))'),
-        ('    dl_refusal[0]=why; dl_refusal[1]=slot;\n', '    if(gave<16u) slot=gave,now[slot]=0;\n    dl_refusal[0]=why; dl_refusal[1]=slot;\n'),
-        ('static void rollback(void) { cancelling=1; }\n',
-         'DL_UI_SIZE static int shed_slot(unsigned why) {\n'
-         '    if(automatic!=1 || trimming) return 0;\n'
-         '    unsigned slot=16,full=why==1u ? 1u<<dl_cycles_core : overfull();\n'
-         '    if(why==3u) slot=buffers.stuck;\n'
-         '    else for(unsigned i=16;i-- && slot>15u;) if(desired[i]<DL_PACKAGES && fx_in(modwerk_fx_modules,desired[i]) && (full>>dl_buffers_core(i)&1u)) slot=i;\n'
-         '    if(slot>15u) return 0;\n'
-         '    if(!(told>>slot&1u)) { refusal_note(why,slot); dl_modal_pending=why==1u ? 3 : 2; told=-1u; } /* one box a plan */\n'
-         '    shedding|=1u<<slot; shed|=1u<<slot; again[slot]=1; desired[slot]=0; ++dl_residency_failures;\n'
-         '    if(++auto_serial==0) auto_serial=0x80000000u;\n'
-         '    current=auto_serial; cursor=0; return 1;\n'
-         '}\n'
-         'static void rollback(void) { cancelling=1; }\n'),
-        ('            refusal_note(r==DL_ALLOC_CYCLES ? 1u : r==DL_ALLOC_MEMORY || r==DL_ALLOC_TRANSITION ? 2u : 0u);\n',
-         '            unsigned why=r==DL_ALLOC_CYCLES ? 1u : r==DL_ALLOC_MEMORY || r==DL_ALLOC_TRANSITION ? 2u : 0u;\n'
-         '            if(why && shed_slot(why)) return;\n'
-         '            refusal_note(why,16u);\n'),
-        ('                refusal_note(3u); report(', '                if(shed_slot(3u)) return;\n                refusal_note(3u,16u); report('),
-        ('        phase=2; cursor=0;\n    }\n    if(phase==5)', '        if(automatic==1 && !trimming) shed=shedding;\n        phase=2; cursor=0;\n    }\n    if(phase==5)'),
-        ('int dl_selection_prepare(const struct dl_selection *s,uint32_t token) {\n',
-         'int dl_selection_prepare(const struct dl_selection *s,uint32_t token) {\n    picked=s->slot<2u ? s->slot*8u+s->track : 16u;\n'),
-        ('    if(last[i]==OFF || unbound(', '    if(last[i]==OFF || ((shed>>i&1u) && p==observed[i]) || unbound('),
-        ('if(ids[i]!=observed[i]) quiet=0; observed[i]=ids[i]; }\n    observed_valid=1;\n',
-         'if(ids[i]!=observed[i]) { quiet=0; shed&=~(1u<<i); } observed[i]=ids[i]; }\n    observed_valid=1; shedding=0; told=shed;\n'),
-    ),
-}
-
 DSP_HOOK_EDITS = {
     'guard': {'hooks.s': GUARD_ENTRY},
     'pretend': {'hooks.s': GUARD_ENTRY + (('        moveq #1,%d2\n        move.l %d2,dl_phase\n        bra dl_write\n',
@@ -2371,7 +2301,7 @@ def main():
             elif saved_set_wiring and name == 'selection.c':
                 text = saved_set_wiring.selection(text)
             for old, new in (REFUSAL_EDITS.get(name, ()) + PART_FOLLOW_EDITS.get(name, ()) + SHARED_BUFFER_EDITS.get(name, ()) +
-                             START_CHECK_EDITS.get(name, ()) + SHED_EDITS.get(name, ())):
+                             START_CHECK_EDITS.get(name, ())):
                 if text.count(old) != 1:
                     raise ValueError('Octabam DSP loader refusal seam changed in %s; review the port.' % name)
                 text = text.replace(old, new)
