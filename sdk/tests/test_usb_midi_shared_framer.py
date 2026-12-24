@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The base's USB MIDI receiver beside DIN, and its rest during USB DISK MODE, run in Unicorn.
+"""The base's USB MIDI receiver beside DIN, its clock ticks, and its rest during USB DISK MODE, run in Unicorn.
 
 The receiver is the real built text (base_usb_functions.receiver_source). Stock's enqueue and framer are a Python
 model of what they do with their state words (no stock bytes): one FIFO and one framer shared by USB and DIN, with
@@ -22,6 +22,9 @@ ENQUEUE, FRAMER = 0x40092bbc, 0x40092bf4
 RING, HEAD, TAIL, COUNT = 0x46104c84, 0x46100b80, 0x46100b78, 0x46100b7c
 RS, PEND, SXLEN, WIDX, MSGS = 0x46100b70, 0x46100b74, 0x46100b6c, 0x46100b5c, 0x46100b84
 ENDPTPRIME, ENDPTFLUSH, ENDPTSTAT, EP2_RX_TD = 0xfc0b01b0, 0xfc0b01b4, 0xfc0b01b8, 0x4ec953e4
+CLK_DT, DTCN0, MIDI_COUNT, STARTED, HANDLER = 0x46c83466, 0xfc07000c, 0x46c7e978, 0x46104ce8, 0x40005a64
+GAP, BEAT = 1881600, 94080  # DTCN0 counts: the clock handler's resync gap, and one tick at 300 BPM
+TICK, START, CONTINUE, STOP = ((0xf, status, 0, 0) for status in (0xf8, 0xfa, 0xfb, 0xfc))
 SYMS = ('usbmidi_up', 'usbmidi_tx_busy', 'usbmidi_setcfg_shim', 'usbmidi_isr_shim')
 TOOLS = shutil.which('m68k-elf-as') and importlib.util.find_spec('unicorn')
 
@@ -52,6 +55,7 @@ class Unit:
         uc.ctl_set_cpu_model(m.UC_CPU_M68K_CFV4E)
         uc.mem_map(0x10000, 0x10000)
         for page, size in ((0x30000, 0x1000), (0x40092000, 0x1000), (0x46100000, 0x5000), (0x46c83000, 0x1000), (0x46c8c000, 0x1000),
+                           (0x40005000, 0x1000), (0x46c7e000, 0x1000),
                            (0x4ec94000, 0x2000), (0x4ecc9000, 0x1000), (0xfc070000, 0x1000), (0xfc0b0000, 0x1000),
                            (0x4001d000, 0x1000), (0x7f000, 0x1000)):
             uc.mem_map(page, size)
@@ -156,6 +160,43 @@ class Unit:
         self.uc.emu_start(self.sym['usbmidi_rx_decode'], 0x7fff0, count=200000)
         assert self.uc.reg_read(m.UC_M68K_REG_SR) & 0x700 == 0, 'the decoder must return unmasked'
 
+    def clock(self, now, *events):  # a packet at DTCN0 = now, and its messages in the MIDI task's queue
+        self.w(DTCN0, now)
+        self.usb(*events)
+        self.settle()
+        self.w(MIDI_COUNT, len(self.messages))
+
+    def handle(self, step=None, *packet, keep=0):
+        """The MIDI task takes the messages that wait, all but `keep`. -> the time the clock handler reads for each tick;
+        `packet`, a clock() call, interrupts the first read before its instruction `step`."""
+        m, times = self.m, []
+        saved = [getattr(m, f'UC_M68K_REG_{name}') for name in (*(f'{kind}{i}' for kind in 'DA' for i in range(8)), 'SR', 'PC')]
+        while len(self.messages) > keep:
+            message = self.messages.pop(0)
+            self.w(MIDI_COUNT, len(self.messages))
+            if message != b'\xf8':
+                self.w(STARTED, message in (b'\xfa', b'\xfb'))  # stock's mark for START's own tick, until that is handled
+                continue
+            self.uc.reg_write(m.UC_M68K_REG_SR, 0x2000)
+            self.uc.reg_write(m.UC_M68K_REG_A7, 0x7ff00)
+            at = self.sym['mw_usb_clk_read']
+            for _ in range(step or 0):
+                if at != HANDLER:
+                    self.uc.emu_start(at, HANDLER, count=1)
+                    at = self.uc.reg_read(m.UC_M68K_REG_PC)
+            if packet and self.uc.reg_read(m.UC_M68K_REG_SR) & 0x700 == 0:
+                registers = [self.uc.reg_read(r) for r in saved]
+                self.clock(*packet)
+                for register, value in zip(saved, registers):
+                    self.uc.reg_write(register, value)
+            step, packet = None, ()
+            if at != HANDLER:
+                self.uc.emu_start(at, HANDLER, count=100)
+            assert self.uc.reg_read(m.UC_M68K_REG_SR) & 0x700 == 0, 'the handler must go on unmasked'
+            times.append(self.uc.reg_read(m.UC_M68K_REG_D4))
+            self.w(STARTED, 0)
+        return times
+
     def call(self, name, arg):
         m = self.m
         self.uc.reg_write(m.UC_M68K_REG_SR, 0x2000)
@@ -214,6 +255,70 @@ class SharedFramer(unittest.TestCase):
         unit.usb((0x9, 0x90, 0x3c, 0x64), (0x8, 0x80, 0x3c, 0x00))
         unit.settle()
         self.assertEqual(unit.messages, [b'\x90\x3c\x64', b'\x80\x3c\x00'])
+
+    def test_usb_clock_ticks_that_wait_share_their_time(self):
+        unit, now = self.unit(), 0x90000000
+        waiting = lambda: [unit.r(unit.sym['mw_usb_clk_' + name]) for name in ('n', 'gap', 'sum')]
+        unit.clock(now, TICK)
+        self.assertEqual(unit.handle(), [0x7fffffff])  # the first tick, minutes after the last: the handler starts anew
+        for count in (1, 2, 1, 12, 1):  # in one packet: the receiver sees them at one time
+            now += count * BEAT
+            unit.clock(now, *[TICK] * count)
+            self.assertEqual(unit.handle(), [BEAT] * count)
+        before = now
+        for step in (1.2, 0.7, 1.4, 0.9, 1.1):  # a packet each: what they read adds up to the time that passed
+            now += int(step * BEAT)
+            unit.clock(now, TICK)
+        times = unit.handle()
+        self.assertEqual((sum(times), waiting()), (now - before, [0, 0, 0]))
+        self.assertLessEqual(max(times) - min(times), 1)
+        # A packet over the handler's gap: only its first tick has a time, and none of the others may pass for a fast beat.
+        now += 21 * BEAT
+        unit.clock(now, *[TICK] * 21)
+        self.assertEqual(unit.handle(), [0x7fffffff] * 21)
+        # A gap of 200 ms, and the unit stays one tick behind: until it has caught up no tick may pass for a slow beat.
+        times = []
+        for step in (BEAT, 2257920, *[BEAT] * 30):
+            now += step
+            unit.clock(now, TICK)
+            times += unit.handle(keep=1)
+        self.assertEqual(times + unit.handle(), [0x7fffffff] * 32)
+        now += BEAT
+        unit.clock(now, TICK)
+        self.assertEqual(unit.handle(), [BEAT])
+        # START 1 ms after a tick, and all of it waits: its own tick, which stock skips, leaves the others' time alone.
+        for start in (START, CONTINUE):
+            for after, *events in ((BEAT, STOP, TICK), (11290, start, TICK), (2 * BEAT, TICK, TICK)):
+                now += after
+                unit.clock(now, *events)
+            times = unit.handle()
+            self.assertEqual((times[:1] + times[2:], waiting()), ([BEAT] * 3, [0, 0, 0]))
+        # CLOCK RECEIVE was off: ticks nobody read, their sum past 31 bits. The next one starts anew, then all is well.
+        unit.w(unit.sym['mw_usb_clk_n'], 2300)
+        unit.w(unit.sym['mw_usb_clk_sum'], 0x90000000)
+        for expected in (0x7fffffff, BEAT):
+            now += BEAT
+            unit.clock(now, TICK)
+            self.assertEqual(unit.handle(), [expected])
+        unit.w(CLK_DT, 4711)  # DIN's tick, stamped by the UART's interrupt: read as on stock
+        unit.messages.append(b'\xf8')
+        self.assertEqual((unit.handle(), waiting()), ([4711], [0, 0, 0]))
+
+    def test_a_usb_packet_between_any_two_instructions_of_the_clock_read(self):
+        unit, now, open_steps = self.unit(), 10 * GAP, 0
+        unit.clock(now, TICK)
+        unit.handle()
+        for step in range(40):
+            start, now = now, now + 4 * BEAT
+            unit.clock(now - 2 * BEAT, TICK, TICK)
+            times = unit.handle(step, now, TICK, TICK)
+            if len(times) == 2:  # masked, or past the end: the packet comes after
+                unit.clock(now, TICK, TICK)
+                times += unit.handle()
+            else:
+                open_steps += 1
+            self.assertEqual((len(times), sum(times), unit.r(unit.sym['mw_usb_clk_n'])), (4, now - start, 0), step)
+        self.assertGreater(open_steps, 3)
 
     def test_disk_mode_holds_usb_midi_and_gives_it_back(self):
         unit = self.unit()

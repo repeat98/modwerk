@@ -423,11 +423,15 @@ shared MIDI receiver lives in [`usbmidi_rx.s`](usbmidi_rx.s), beside its upstrea
 Both reset/session-end paths retire its old session before continuing to the
 audio/stock handler, and SET_CONFIGURATION flushes EP2 before rewriting its
 queue heads. The file stays as imported: `receiver_source` in
-`base_usb_functions.py` adds, at guarded seams, the base's three changes to it:
+`base_usb_functions.py` adds, at guarded seams, the base's four changes to it:
 
 - **DIN clock wins.** While DIN clock runs (the UART's last `0xF8` stamp is under the
   clock handler's 167 ms resync gap old), USB clock, transport and song position
   are dropped, so the two clocks never add up to double the tempo.
+- **USB ticks that wait share their time** (`CLOCK_SHARE`). Stock's clock handler reads
+  the time between two ticks from one word, once the MIDI task gets to it. On a busy unit
+  two ticks in one packet each read 0, and the tempo jumped. Its read at `0x40005a5e` now
+  gets the waiting USB ticks' share. DIN's ticks are read as on stock.
 - **A USB message keeps DIN's running status** (`DIN_STATE`). Both inputs feed one
   stock FIFO and framer, which keeps one running status, one "second data byte
   pending" flag and a half-received message at its buffer's write index. A USB
@@ -446,7 +450,7 @@ queue heads. The file stays as imported: `receiver_source` in
 
 Not yet on a unit: whether Modwerk's base shows the torn blocks (a computer reading one large file
 several times in 1 MB uncached requests, playing with CLOCK SEND on, and comparing each 64 KB block
-across the reads), and the running-status case with a DAW on USB and a sender on DIN.
+across the reads), the running-status case with a DAW on USB and a sender on DIN, and USB clock into a busy unit.
 The legacy card module retains its own earlier source until its
 separate, versioned update; a base fix does not update that card download.
 

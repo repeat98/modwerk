@@ -96,9 +96,9 @@ class BaseUsbFunctions(unittest.TestCase):
     def test_receiver_clock_guard_is_two_insertions_and_refuses_drift(self):
         original = (ROOT / 'sdk/machines/octatrack/elekloader/usbmidi_rx.s').read_text()
         made = functions.receiver_source(original)
-        self.assertTrue(made.endswith(functions.CLOCK_GUARD))
+        self.assertTrue(made.endswith(functions.CLOCK_GUARD + functions.CLOCK_SHARE))
         self.assertEqual(made.count('6:  bsrw    mw_usb_clock_yields\n'), 1)
-        self.assertEqual(made.count('    movel   %d1,mw_usb_clk_stamp\n'), 1)
+        self.assertEqual(made.count('    movel   %d1,mw_usb_clk_stamp\n    bsrw    mw_usb_clk_push\n'), 1)
         for broken in (made, original.replace('    movel   %d1,CLK_T\n', ''), original.replace('6:  moveq   #0,%d2\n', '6:  moveq   #1,%d2\n')):
             with self.assertRaises(ValueError):
                 functions.receiver_source(broken)
