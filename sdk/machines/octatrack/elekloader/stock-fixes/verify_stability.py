@@ -327,15 +327,13 @@ def arranger():
 
 
 def verify_paste():
-    """Exercise all ten exits. Replace the C judge and panel actions with returns."""
+    """Exercise all six exits. Replace the C judge and panel actions with returns."""
 
     symbols = json.loads((Path(sys.argv[2]) / "symbols.json").read_text())
     sp, done = 0x40ff1000, 0x40ff8000
     for entry, clip, track, receiver, resume, rejected in [
         (0x4002b99e, 0x460c8122, 5, 0x4002b654, 0x4002b9a8, done),
-        (0x4002b962, 0x460bf218, 5, 0x4002b654, 0x4002b96c, 0x4002b980),
         (0x40029b8a, 0x460c8122, 8, 0x40029a4c, 0x40029b94, done),
-        (0x40029b54, 0x460bf218, 8, 0x40029a4c, 0x40029b5e, 0x40029b70),
         (0x40027e98, 0x46100000, 5, None, 0x40027ea2, 0x40028f2e),
     ]:
         for refuse in (0, 1):
@@ -366,7 +364,58 @@ def verify_paste():
             assert visits == [symbols['mw_paste']] + ([0x4005a2b8] if refuse else [receiver] if receiver else [])
             delta = 4 * (len(args) + int(target == done)) if refuse else -4 if receiver else 0
             assert cpu.reg_read(UC_M68K_REG_A7) == sp + delta
-    print("PASS five paste/undo entries, allowed and refused, stack and store calls")
+    print("PASS three paste entries, allowed and refused, stack and store calls")
+
+
+def undo_keys():
+    """Press stock's paste and clear keys twice, with a judge that lets every paste in and refuses every undo.
+    The second press must bring the Part back: a refused undo makes the key save over the undo buffer."""
+    judge = json.loads((Path(sys.argv[2]) / "symbols.json").read_text())["mw_paste"]
+    undo, clip, bank, sp, done = 0x460bf218, 0x460c8122, 0x41800000, 0x41fff000, 0x41ff8000
+    part = bank + 0x8ed80
+    copy_part, copy_track, copy_page = (0x4002e8f8, 0, 1), (0x4002993c, 0, 0), (0x40026314, clip, 0, 0, 0, 0)
+    for name, copy, key in [
+        ("Part paste", copy_part, (0x4002e868, 0, 1)), ("Part clear", None, (0x4002e7cc, 0, 1)),
+        ("track paste", copy_track, (0x4005eaf6, 0, 1)), ("SRC page paste", copy_page, (0x4005df40, 0, 1)),
+        ("SRC page clear", None, (0x4005cbd8, 0, 1)),
+    ]:
+        for stock in (True, False):
+            cpu = machine(stock)
+            for base, size in ((0x10000000, 0x200000), (0x46000000, 0x100000)):
+                cpu.mem_map(base, size)
+            cpu.mem_write(0x46c82456, word(bank))
+            # Messages, the redraw, sprintf and the post to the audio task: not the Part.
+            for pc in (0x4005a2b8, 0x4004d948, 0x40013a08, 0x40000c3c):
+                cpu.mem_write(pc, b"\x4e\x75")
+            if not stock:
+                cpu.mem_write(judge, b"\x4e\x75")
+
+                def refuse(uc, *_):
+                    source = int.from_bytes(uc.mem_read(uc.reg_read(UC_M68K_REG_A7) + 4, 4), "big")
+                    uc.reg_write(UC_M68K_REG_D0, int(source == undo))
+                cpu.hook_add(UC_HOOK_CODE, refuse, begin=judge, end=judge)
+
+            def press(at, *args):
+                cpu.mem_write(sp, b"".join(map(word, (done, *args))))
+                cpu.reg_write(UC_M68K_REG_A7, sp)
+                cpu.emu_start(at, done, count=2000000)
+                assert cpu.reg_read(UC_M68K_REG_PC) == done, (name, stock, "did not return")
+
+            # T1 is a THRU track. T5 has a machine's signature and turned SRC knobs.
+            cpu.mem_write(part + 0x22, bytes([2, 0, 0, 0, 1]))
+            cpu.mem_write(part + 162, bytes([70, 3, 9, 4, 1, 2] * 2) + bytes(6) + b"FM\1")
+            cpu.mem_write(part + 738, b"\x84")          # its own recorder, as every saved Part names it
+            if copy:
+                cpu.mem_write(0x460d10c8, word(1))      # the Part menu's row
+                press(*copy)
+            cpu.mem_write(0x460d10c8, word(0))
+            cpu.mem_write(0x100b14cc, b"\x04")          # T5
+            before = cpu.mem_read(part, 6322)
+            press(*key)
+            assert cpu.mem_read(part, 6322) != before, (name, stock, "did nothing")
+            press(*key)
+            assert cpu.mem_read(part, 6322) == before, (name, "stock" if stock else "build", "undo lost the original")
+    print("PASS five paste and clear keys, pressed twice, bring the Part back like stock")
 
 
 def delay():
@@ -395,6 +444,7 @@ def delay():
 if __name__ == '__main__':
     delay()
     verify_paste()
+    undo_keys()
     arranger()
     switch_tick()
     timers()

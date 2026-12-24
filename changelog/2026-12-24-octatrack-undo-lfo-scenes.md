@@ -1,0 +1,1 @@
+- Octatrack: pressing the key again after you paste or clear a track, a Part or an SRC page always brings back what was there, also when it holds a module that is missing or does not fit. Ships with the next base.

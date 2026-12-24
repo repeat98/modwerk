@@ -77,10 +77,9 @@ def stability_sites(stock_at, sha):
 
 
 # OS 1.40C, ten bytes at each store entrance. Only bases with both registries.
+# Never the undo stores (0x4002b962, 0x40029b54): part_paste.s says why.
 PASTE = (
     (0x40027e98, 'dff673c3c1fbc3335a73a0b82f36b1c022998ac132231525c8c5e1c510769423', 'mw_src_paste'),
     (0x4002b99e, '135afcbe5b8a8ea6b91526d43024681a8fbbfa1f84b93443ba10fa29c9933e98', 'mw_track_paste'),
-    (0x4002b962, 'e4f5ebd25db499cae9f17bec1f36d67632e0839b504aef99abda483ee50cbcd7', 'mw_track_undo'),
     (0x40029b8a, '2b791fa92efd34d8dc1b41b38dc81aa449a7c58e42e53643186e23de35452f7c', 'mw_part_paste'),
-    (0x40029b54, '8f8179aad723434887795caa8f7046c6442e836752597d48967cb9982512a35f', 'mw_part_undo'),
 )

@@ -97,6 +97,13 @@ class SiteTests(unittest.TestCase):
                 FIX.stability_sites(stock_at, lambda data: '' if data == stock_at(addr, 6)
                                     else guards[int.from_bytes(data[:4], 'big')])
 
+    def test_an_undo_is_never_judged(self):
+        """Stock's keys take a refused undo for "nothing to undo" and save the current state over the undo buffer."""
+        self.assertFalse({a for a, *_ in FIX.PASTE} & {0x4002b962, 0x40029b54})
+        text = (FIXES.parent / 'part_paste.s').read_text(encoding='utf-8')
+        self.assertRegex(text, r'mw_src_paste:\n\s+cmpa\.l\s+#UNDO,%a2.*\n\s+beq\.s\s+2f\n')
+        self.assertIn('\n2:      move.b  19(%a2),%d3', text)
+
     def test_direct_jump_kyoti_keeps_its_splice(self):
         """Its Plays-Free fix splices 0x4009b6f2..0x4009b703; the base's entry is the next instruction after the store
         that splice feeds, so the module's package still finds stock bytes there."""
