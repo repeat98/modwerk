@@ -2115,8 +2115,9 @@ MW_PAGE_SIZE static void guard_notice(void) /* each reading */
     running = dropped >> 8 >= DROPPED_FRAMES ? running + 1u : 0u;
     if (!dropped && modwerk_machine_stopped()) told = 0;
     if (mw_frame_brakes != brakes) {
-        brakes = mw_frame_brakes;
-        if (mw_frame_brake) hush_says = SAY_BRAKED, hush_notice_left = 180u;
+        uint8_t tracks[8]; uint32_t cost[8], silent[8]; const char *label[8];
+        brakes = mw_frame_brakes; /* stock alone can set it too: then nothing went silent */
+        if (mw_frame_brake && modwerk_machine_part_machines(tracks, cost, silent, label, 0)) hush_says = SAY_BRAKED, hush_notice_left = 180u;
     } else if (running >= 2u && dropped & ~told & 0xffu && !hush_notice_left) {
         char *s = dropped_on;
         for (unsigned t = 0; t < 8u; ++t) if (dropped >> t & 1u) *s++ = 'T', *s++ = (char)('1' + t), *s++ = ' ';

@@ -1110,12 +1110,15 @@ int main(void)
       DROPPED(900u, 0xffu); CHECK(strstr(shows(), "|T1 T2 T3 T4 T5 T6 T7 T8|")); /* others too */
       THREE_SECONDS(); transport_stopped = 1; DROPPED(0u, 0u); transport_stopped = 0;
       DROPPED(900u, 1u); DROPPED(900u, 1u); CHECK(strstr(shows(), "|T1|"));  /* another play */
-      mw_frame_brake = 1, ++mw_frame_brakes, DROPPED(0u, 0u);              /* the brake takes its place */
+      THREE_SECONDS(); mw_frame_brake = 1, ++mw_frame_brakes, DROPPED(0u, 0u); CHECK(!hush_notice_left); /* no machine in the Part: nothing is off */
+      test_machines_booked = 300u; DROPPED(900u, 2u), DROPPED(900u, 2u); CHECK(strstr(shows(), "|T2|"));
+      ++mw_frame_brakes, DROPPED(0u, 0u);                                  /* the brake takes its place */
       CHECK(hush_notice_left == 180u && !strcmp(shows(), "MACHINES OFF|UNTIL STOP|"));
       THREE_SECONDS(); DROPPED(0u, 0u); CHECK(!hush_notice_left && mw_frame_brake == 1u); /* said once; it stays on */
       ++mw_frame_brakes, DROPPED(0u, 0u); memory_tick(); CHECK(hush_notice_left == 179u);
       mw_frame_brake = 0, memory_tick(); CHECK(!hush_notice_left && !shows()[0]); /* STOP released it */
       ++mw_frame_brakes, DROPPED(0u, 0u); CHECK(!hush_notice_left);        /* set and released since the last reading */
+      test_machines_booked = 0;
 #undef THREE_SECONDS
 #undef DROPPED
       transport_stopped = 1; }
