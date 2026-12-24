@@ -411,6 +411,16 @@ def midi_transport(midi, receiver, sender):
 ''')
     rx = rx.replace('2:  moveq   #4,%d1\n    movel   %d1,EPCOMPLETE          | w1c EP2 OUT\n', '2:\n')
     rx = rx.replace('9:  moveml  %sp@,%d1-%d5/%a0-%a3', '9:  movel   %sp@+,%d0\n    moveml  %sp@,%d1-%d5/%a0-%a3')
+    # A halt cleared on the disk's endpoints drops its old replies first (ep0.c).
+    clear = '9:  jmp     0x4001daf2             | stock CLEAR_FEATURE continuation'
+    if setup.count(clear) != 1:
+        raise ValueError('The authored CLEAR_FEATURE handler changed. Review EP1 reply retirement.')
+    setup = setup.replace(clear, '''9:  moveq   #1,%d2
+    cmpl    %d1,%d2
+    bnes    8f
+    jsr     modwerk_ep1_clear_halt
+    movew   QH_SETUP_WIDX,%d0
+8:  jmp     0x4001daf2             | stock CLEAR_FEATURE continuation''')
     return setup + sender + hooks, rx
 
 
