@@ -10,7 +10,7 @@ import random
 import sys
 
 try:
-    from unicorn import Uc, UC_ARCH_M68K, UC_HOOK_CODE, UC_HOOK_MEM_WRITE, UC_MODE_BIG_ENDIAN
+    from unicorn import Uc, UC_ARCH_M68K, UC_HOOK_CODE, UC_HOOK_MEM_WRITE, UC_MODE_BIG_ENDIAN, m68k_const
     from unicorn.m68k_const import (UC_CPU_M68K_CFV4E, UC_M68K_REG_PC, UC_M68K_REG_A0, UC_M68K_REG_A1,
                                     UC_M68K_REG_A2, UC_M68K_REG_A3, UC_M68K_REG_A7, UC_M68K_REG_D0,
                                     UC_M68K_REG_D1, UC_M68K_REG_D2, UC_M68K_REG_D3, UC_M68K_REG_D4,
@@ -55,6 +55,7 @@ BEGIN, INTERRUPT, END = 0x400A45A8, 0x400A4648, 0x400A469A
 def machine(stock):
     cpu = Uc(UC_ARCH_M68K, UC_MODE_BIG_ENDIAN)
     cpu.ctl_set_cpu_model(UC_CPU_M68K_CFV4E)
+    cpu.reg_write(m68k_const.UC_M68K_REG_SR, 0x2700)    # supervisor, as the OS runs: the base masks interrupts
     end = 0x42000000
     dram_size = (end - 0x40000000 + 4095) & ~4095
     for base, size in ((0x40000000, dram_size), (0x46100000, 0x10000),
