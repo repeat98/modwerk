@@ -42,7 +42,10 @@ static unsigned fail_next[2];             /* the next read opens of each file th
 static int length_at_close;               /* a file's length lands only at its close, not with each sector */
 static unsigned steps, cut_at, writes_to[2]; /* stock calls so far; the one the power cut stops (0: none) */
 static jmp_buf power;
-static void step(void) { if (++steps == cut_at) longjmp(power, 1); }
+static unsigned play_at;                  /* the stock call during which the musician presses PLAY (0: none) */
+static void play(void) { modwerk_test_gate = 0, modwerk_test_playing = 1; }
+static void stop(void) { modwerk_test_gate = 1, modwerk_test_playing = 0; }
+static void step(void) { if (++steps == cut_at) longjmp(power, 1); if (steps == play_at) play(); }
 int olog_stock_open(struct file_object *f, const char *path, const char *mode, void *io, unsigned n)
 {
     unsigned which = path[8] == '1';
@@ -364,6 +367,49 @@ static void save_failures(void)
     CHECK(!pending && modwerk_modset_result == SAVED);
 }
 
+/* The base's tick wakes the engine twice a second while something is due: n half seconds, or until the card has the set;
+ * how many passed. */
+static unsigned halves(unsigned n)
+{
+    unsigned i = 0;
+    for (; i < n && pending; ++i) { modwerk_test_ticks += 30u; if (modwerk_modset_due()) modwerk_modset_service(); }
+    return i;
+}
+static int said(const char *text) { int yes = modwerk_test_said && !strcmp(modwerk_test_said, text); modwerk_test_said = 0; return yes; }
+/* A set that is not on the card yet: the unit says what it waits for, once, and saves soon after it can. */
+static void save_waits(void)
+{
+    /* PLAY before the save: asked for the STOP at once, not again; a pause asks again; the STOP saves. */
+    fresh_card(); install(0), save(); install(1); modwerk_test_said = 0;
+    play(); halves(1); CHECK(pending && said("STOP TO SAVE MODULES"));
+    halves(3600); CHECK(pending && !modwerk_test_said);
+    modwerk_test_playing = 0, modwerk_test_paused = 1; halves(1); CHECK(pending && said("STOP TO SAVE MODULES"));
+    modwerk_test_paused = 0; stop(); CHECK(halves(4) <= 1u && !pending && modwerk_modset_result == SAVED && !modwerk_test_said);
+    power_on(); CHECK(modwerk_modset_result == RESTORED && runs(id_of(1)));
+    /* PLAY during the save, at each of its stock calls: said, and saved within a second of the STOP. */
+    for (unsigned at = 1; at < 8u; ++at) {
+        fresh_card(); install(0), save(); install(1); modwerk_test_said = 0;
+        play_at = steps + at; halves(1); play_at = 0;
+        if (pending) { halves(4); CHECK(modwerk_modset_result == SAVE_FAILED && said("STOP TO SAVE MODULES")); }
+        stop(); CHECK(halves(8) <= 2u && !pending && modwerk_modset_result == SAVED);
+    }
+    /* STOP left a track running by itself: after three seconds the unit names the tracks, once. Never while the pattern
+     * plays, nor for a card that is not there, which no STOP brings back. */
+    fresh_card(); install(0), save(); install(1); modwerk_test_said = 0;
+    play(); halves(20); CHECK(said("STOP TO SAVE MODULES"));
+    modwerk_test_playing = 2; halves(6); CHECK(pending && !modwerk_test_said);
+    halves(1); CHECK(pending && said("STOP ALL TRACKS TO SAVE"));
+    halves(100); CHECK(pending && !modwerk_test_said);
+    stop(); CHECK(halves(2) <= 1u && !pending);
+    install(2); modwerk_test_gate = 0; halves(8); CHECK(pending && said("STOP ALL TRACKS TO SAVE")); /* a recorder's row */
+    stop(); halves(2); install(3); modwerk_test_gate = 0, modwerk_test_no_card = 1; halves(100); CHECK(pending && !modwerk_test_said);
+    modwerk_test_no_card = 0; stop(); halves(2); CHECK(!pending);
+    /* A full card: said once, not at every retry. */
+    card_room[0] = card_room[1] = 512u; install(4); halves(1); CHECK(pending && said("MODULES NOT SAVED"));
+    halves(200); CHECK(pending && !modwerk_test_said);
+    memset(card_room, 0, sizeof card_room); halves(20); CHECK(!pending && modwerk_modset_result == SAVED);
+}
+
 int main(void)
 {
     make_packages();
@@ -372,8 +418,9 @@ int main(void)
     length_at_close = 0;
     read_errors();
     save_failures();
+    save_waits();
     if (failures) { fprintf(stderr, "%u saved-set card checks failed\n", failures); return 1; }
     printf("Saved set on a card: %u power cuts, each start ran the previous whole set or the new one and the next save won; "
-           "unreadable files reported damaged and overwritten by the next save before it counted as saved.\n", cuts);
+           "unreadable files reported damaged and overwritten by the next save before it counted as saved, and a save that waits says what for.\n", cuts);
     return 0;
 }

@@ -60,12 +60,13 @@ int modwerk_test_settling;
 #define SETTLING() (modwerk_test_settling)
 int modwerk_test_dialog;
 #define DIALOG() (modwerk_test_dialog)
-int modwerk_test_playing, modwerk_test_paused, modwerk_test_host_busy;
+int modwerk_test_playing, modwerk_test_paused, modwerk_test_host_busy; /* playing 2: a track by itself, the transport at rest */
 #define STOPPED() (!modwerk_test_playing)
 #define REWOUND() (!modwerk_test_paused)
 #define HOST_BUSY() (modwerk_test_host_busy)
 int modwerk_test_no_card;
 #define CARD_READY() (!modwerk_test_no_card)
+#define TRACKS_ONLY() (CARD_READY() && modwerk_test_playing != 1 && !modwerk_test_paused)
 #ifdef MODWERK_HOST_CARD
 extern uint8_t modwerk_test_card_io[512]; /* the fixture's stock file calls under the real store and load below */
 #define octamod_log_io modwerk_test_card_io
@@ -98,6 +99,9 @@ static int rewound(void)
 int modwerk_upload_busy(void); /* ep0.c: a host session is open (an install, a trial, its self-test) */
 #define HOST_BUSY() modwerk_upload_busy()
 #define CARD_READY() (*(volatile const uint32_t *)0x460d1cb8u == 1u) /* as GATE() reads it (stock_140c.c) */
+/* The transport rewound, the card there and not lent to a computer: only a track or a recorder can hold GATE() shut. */
+int modwerk_machine_usb_disk(void); /* runtime.c */
+#define TRACKS_ONLY() (CARD_READY() && !modwerk_machine_usb_disk() && *(volatile const uint32_t *)0x800065b8u == 0u)
 #endif
 /* A key held: code row * 8 + bit of the rows (status.c's and scripts/device.mjs's codes). FUNC 0x2d, PROJ 0x1c. */
 #define PANEL_HELD(code) (KEY_ROWS[(code) >> 3] >> ((code) & 7u) & 1u)
@@ -580,7 +584,9 @@ static int whole(int n)
 #define RESTORE_TRIES 20u
 #define RESTORE_REREADS 3u
 #define RESTORE_WAITED 600u /* ticks past the restore's start with the card gate shut: logged once */
-static unsigned reread, waited, asked; /* asked: what the player was asked to stop, 1 a pause, 2 playback */
+#define SAVE_WAITED 180u /* ticks a save has waited behind a track that runs by itself before the unit names the tracks */
+static unsigned reread, waited, asked; /* asked: what the player was asked to stop, 1 a pause, 2 playback, 3 every track */
+static uint32_t tracks_at; /* since when only a track holds back a save, 0 none does */
 static volatile uint8_t play_held; /* a PLAY press waited for the restore (modwerk_modset_holds_play) */
 static volatile uint32_t served_at; /* the first service that may restore: the engine task is done with the project's files */
 static uint32_t reread_at;
@@ -974,11 +980,16 @@ void modwerk_modset_service(void)
         modwerk_modset_switch_result = switch_now(switch_id, switch_on);
         switch_asked = 0;
     }
-    if (!restored && TICKS > 180u) {
-        if (!served_at) served_at = TICKS;
-        /* What plays (a MIDI start) or is paused holds the restore back until a panel STOP: said once for each. */
+    if (!restored && !served_at && TICKS > 180u) served_at = TICKS;
+    if (restored && !pending) asked = 0, tracks_at = 0;
+    else if (TICKS > 180u) {
+        /* What plays (a MIDI start) or is paused holds the restore or a save back until a panel STOP: said once for each.
+         * A power-off before that STOP loses the unsaved set. */
         unsigned moving = !STOPPED() ? 2u : !REWOUND();
-        if (moving && moving != asked) SAY("PRESS STOP TO LOAD MODULES");
+        if (!restored || GATE() || !TRACKS_ONLY()) tracks_at = 0;
+        else if (!tracks_at) tracks_at = TICKS;
+        else if (TICKS - tracks_at >= SAVE_WAITED) moving = 3u; /* one STOP can leave a track running by itself */
+        if (moving && moving != asked) SAY(!restored ? "PRESS STOP TO LOAD MODULES" : moving == 3u ? "STOP ALL TRACKS TO SAVE" : "STOP TO SAVE MODULES");
         asked = moving;
     }
     if (!restored && !waited && TICKS > 180u + RESTORE_WAITED && (VOLATILE_BLOCKED() || !GATE())) {
@@ -1018,13 +1029,15 @@ void modwerk_modset_service(void)
     if (!pending || TICKS < retry_at) return;
     slot ^= 1u;
     if (!store(slot)) {
-        slot ^= 1u, retry_at = TICKS + 600u, modwerk_modset_result = SAVE_FAILED; /* ten seconds, then again */
+        /* Again after ten seconds, or half a second when only a PLAY cut it short. */
+        slot ^= 1u, retry_at = TICKS + ((store_failed & 0xffu) == STORE_GATE ? RESTORE_RETRY : 600u), modwerk_modset_result = SAVE_FAILED;
         /* In the unit's log: a set record whose refusal is SAVE_FAIL, its module field store_failed (the step in bits 0-7,
          * stock's answer in 8-15, the sector in 16-31), the bytes it wrote and the file's length before in the pool
          * fields, and 1 + the file in the check. Only when the failure changed, and at most SAVE_FAIL_RECORDS a start: a
          * save that keeps failing retries every ten seconds and would push every other record out of the log. */
         if (store_failed != store_logged && store_records < SAVE_FAIL_RECORDS) {
             store_logged = store_failed, ++store_records;
+            if ((store_failed & 0xffu) != STORE_GATE) SAY("MODULES NOT SAVED"); /* after a PLAY the service above asks for the STOP */
             modwerk_diag_refused(store_failed, SAVE_FAIL, ((used() + 511u) & ~511u) + off_bytes, store_had, 2u - slot);
             modwerk_diag_set();
         }
