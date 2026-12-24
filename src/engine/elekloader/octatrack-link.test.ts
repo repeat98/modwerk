@@ -584,6 +584,7 @@ describe('sending a module', () => {
   })
   it('names the pending card save when the unit stays busy past the wait only while it reports one (refusal 5)', async () => {
     const unit = fakeUnit(), link = new OctatrackLink(unit.usb, fakeSession(unit), 100)
+    unit.base = unit.active = BASE_0810
     await link.connect()
     unit.refusal = 5; unit.saving = true // the last Keep's save is still pending: minutes, not a moment
     await link.installModules('PREVIEW VOL', one)
