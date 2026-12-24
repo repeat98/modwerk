@@ -39,8 +39,8 @@ export const BASE_HISTORY: Record<BaseMachineId, [BaseRelease, ...BaseRelease[]]
       changes: [
         { area: 'Sound', detail: 'Changing the Part, bank or pattern while playing could start a delay or reverb in memory that was still in use, and the sound stopped for good. That no longer happens.' },
         { area: 'Effects', detail: 'When a project or a Part has one module effect too many, only one stays dry and a box names it.' },
-        { area: 'Effects', detail: 'An effect you pick that finds no room always says what it needs, and on which track.' },
-        { area: 'Sound', detail: 'One audio frame that came too late could stop the sound for good. It can still click, but the notes stay whole after it.', note: '2026-12-24-octatrack-skipped-frame' },
+        { area: 'Effects', detail: 'An effect you pick that finds no room now says what is full, and on which track.' },
+        { area: 'Sound', detail: 'Notes stay whole after an audio frame that came too late. Before, such a frame could stop the sound for good. It can still click.', note: '2026-12-24-octatrack-skipped-frame' },
         { area: 'CPU', detail: 'A note start the CPU guard has to drop now plays slightly late instead of being lost. CPU IS BUSY names the tracks that keep losing sound. MACHINES OFF says the module machines stay silent until you stop.', note: '2026-12-24-octatrack-cpu-guard' },
         { area: 'CPU', detail: 'Parameter locks, scene locks and 16-bit stereo samples take less of the CPU.', note: '2026-12-24-octatrack-lighter-loops' },
         { area: 'CPU', detail: 'Analog BD takes less of the CPU, and so does Output Matrix while OUT CFG is on MATRIX.', note: '2026-12-24-octatrack-write-lease' },

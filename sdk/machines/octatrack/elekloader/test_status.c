@@ -757,6 +757,11 @@ int main(void)
         CHECK(mw_part_frame_busy(was, proposed, 21, 0, 0));
         proposed[13] = 27;
         CHECK(mw_part_frame_busy(was, proposed, 0, 0, 0));    /* a third slot is */
+        proposed[13] = 0, was[12] = 0, frame_newest = 379u;
+        CHECK(!mw_part_frame_busy(was, proposed, 0, 0, 0));
+        frame_newest = 380u;
+        CHECK(mw_part_frame_busy(was, proposed, 0, 0, 0));    /* a dry effect copied to another track: that one is the first */
+        was[12] = 27, frame_newest = 490u;
         proposed[13] = proposed[12] = 0, proposed[11] = 29, map_module[29] = module;
         CHECK(mw_part_frame_busy(was, proposed, 0, 0, 0));    /* another effect over a dry one: the frame never held that */
         map_module[29] = 0;

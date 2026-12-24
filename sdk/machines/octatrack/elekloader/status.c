@@ -1831,15 +1831,17 @@ static uint32_t effect_rest(unsigned id) /* ... and its module's cost at rest, w
 }
 /* A paste changes several slots at once. Both the meter and reserve already
  * include the live Part. Charge only the net increase, including a module's
- * first effect and wake once. A slot the paste leaves as it is (`was`) adds nothing, also when the loader left it dry:
- * its cost is in neither figure. Do not book a pick, wake it or open a box. shortcut: a resting module the Part brings is
- * not booked at rest (FM Synth's 6.4 % is the dearest); add it to the ladder as a pick does if such a paste is ever let in too full. */
+ * first effect and wake once. A slot the paste leaves as it is (`was`) goes on as it plays, dry when the loader left it
+ * dry: then its cost is in neither figure, and a copy on another track is that module's first. Do not book a pick, wake it
+ * or open a box. shortcut: a resting module the Part brings is not booked at rest (FM Synth's 6.4 % is the dearest), nor is
+ * a dry effect that finds room again after a pick or a paste (15 points for a pick, 24 for a paste, the most a search on the
+ * host found); book them if such a change is ever let in too full. */
 int mw_part_frame_busy(const volatile uint8_t *was, const volatile uint8_t *part, uint32_t add, uint32_t gone, unsigned further)
 {
-    uint8_t held[16];
-    for (unsigned k = 0; k < 16u; ++k) held[k] = part[k] == was[k] ? was[k] : LIVE[k];
-    add += part_effects(part, 16u, 1);
-    gone += part_effects(held, 16u, 0);
+    uint8_t next[16];
+    for (unsigned k = 0; k < 16u; ++k) next[k] = part[k] == was[k] ? LIVE[k] : part[k];
+    add += part_effects(next, 16u, 1);
+    gone += effects_booked(16u);
     if (add <= gone + NEAR_FREE) return 0;
     if (further)
         for (unsigned mask = further & modwerk_machine_trigging(); mask; mask &= mask - 1u)
@@ -1901,7 +1903,7 @@ MW_PAGE_SIZE static void needs(char *name, char *end, uint32_t permille)
         char *e = end;
         for (const char *t = " NEEDS +"; *t; ) *e++ = *t++;
         e = number(e, (permille + 5u) / 10u), *e++ = '%', *e = 0;
-        if (end == name || (end[-1] != ' ' && TEXT_WIDTH(FONT, -1, name) <= 82)) break;
+        if (end == name || (end[-1] != ' ' && TEXT_WIDTH(FONT, -1, name) <= 84)) break;
     }
     label(23u, 26u, name);
 }
