@@ -96,9 +96,9 @@ class BaseUsbFunctions(unittest.TestCase):
     def test_receiver_clock_guard_is_two_insertions_and_refuses_drift(self):
         original = (ROOT / 'sdk/machines/octatrack/elekloader/usbmidi_rx.s').read_text()
         made = functions.receiver_source(original)
-        self.assertTrue(made.endswith(functions.CLOCK_GUARD))
+        self.assertTrue(made.endswith(functions.CLOCK_GUARD + functions.CLOCK_SHARE))
         self.assertEqual(made.count('6:  bsrw    mw_usb_clock_yields\n'), 1)
-        self.assertEqual(made.count('    movel   %d1,mw_usb_clk_stamp\n'), 1)
+        self.assertEqual(made.count('    movel   %d1,mw_usb_clk_stamp\n    bsrw    mw_usb_clk_push\n'), 1)
         for broken in (made, original.replace('    movel   %d1,CLK_T\n', ''), original.replace('6:  moveq   #0,%d2\n', '6:  moveq   #1,%d2\n')):
             with self.assertRaises(ValueError):
                 functions.receiver_source(broken)
@@ -119,7 +119,7 @@ class BaseUsbFunctions(unittest.TestCase):
             code = (root / 'rx.bin').read_bytes()
         uc = Uc(UC_ARCH_M68K, UC_MODE_BIG_ENDIAN)
         uc.ctl_set_cpu_model(m.UC_CPU_M68K_CFV4E)
-        for page in (0x10000, 0x30000, 0x40092000, 0x46100000, 0x46c83000, 0x4ecc9000, 0xfc070000, 0x7f000):
+        for page in (0x10000, 0x30000, 0x40092000, 0x46100000, 0x46c83000, 0x4ecc9000, 0xfc070000, 0x7f000, 0x80000000):
             uc.mem_map(page, 0x1000)
         uc.mem_write(0x10000, code)
         uc.mem_write(0x40092bbc, b'\x4e\x75')  # midi_rx_enqueue: record the byte, return

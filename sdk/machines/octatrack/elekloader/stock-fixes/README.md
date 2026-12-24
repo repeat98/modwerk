@@ -2,7 +2,7 @@
 
 Every base links the stock fixes here. The first six sites below cover the original four fixes.
 The [stability trials](../../../../../docs/verification/2026-12-22-octatrack-stability.md) cover the arranger limit,
-Part handoff, soft timers, LFO reload, browser paths and the paste checks on bases with both registries.
+Part handoff, soft timers, late MIDI clock, LFO reload, browser paths and the paste checks on bases with both registries.
 The [frame comparisons](../../../../../docs/verification/2026-12-22-octatrack-stability.md#frame-work-and-flash-space)
 cover the shorter copies of stock's frame loops: 1× sample advance, slides, parameter and scene locks, a voice's copies
 and counts, 16-bit stereo, smoothing, LFOs at zero depth and what a track's first trig takes out of a new Part. Most jump
@@ -13,6 +13,8 @@ EXP, iEXP, RND, module waves, HOLD and destinations of 30 and up never rest. The
 destination hook intact and resumes after its jump.
 The three sample browser builders reject a path over 259 bytes. This keeps the loading flag and
 current folder intact and avoids opening a different file with a shorter name.
+When a MIDI clock stops, stock counts seven 60 Hz ticks and pauses playback. The count now ends only if no clock byte
+has come for 92 ms, so a busy unit that counts late keeps playing while the clock runs.
 Each site in [stock_fixes.py](stock_fixes.py) is checked against the owner's OS 1.40C by SHA-256.
 The new assembly and tests credit Sam Banks under [Octabam's MIT licence](LICENSE.octabam).
 
