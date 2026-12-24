@@ -86,6 +86,13 @@ export async function exercise({ bench, peek }, mode, log = console.log) {
   }
   await send(commands[1])
   assert.deepEqual(await active(peek), [])
+  if (mode === 'unread') {
+    // More commands than stock has reply slots, and none of the replies is read.
+    for (let i = 0; i < 14; i++) assert.deepEqual(await bench.command('out 1 ' + wrapper(++tag, commands[0])), ['out', '1', '31'])
+    mode = 'recover'
+    await lap('14 unread replies', 24, false)
+    return { unread: 14, commands: tag }
+  }
   for (let slot = 4; slot <= 15; slot++) {
     for (let attempt = 0; ; attempt++) {
       assert.ok(attempt < 12, 'Did not reach slot ' + slot)
