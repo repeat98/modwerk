@@ -4,8 +4,11 @@ Every base links the stock fixes here. The first six sites below cover the origi
 The [stability trials](../../../../../docs/verification/2026-12-22-octatrack-stability.md) cover the arranger limit,
 Part handoff, soft timers, LFO reload, browser paths and the paste checks on bases with both registries.
 The [frame comparisons](../../../../../docs/verification/2026-12-22-octatrack-stability.md#frame-work-and-flash-space)
-cover 1× sample advance, empty slides and locks, tracks no scene locks, and LFOs at zero depth. A module that takes the depth site
-(FM Synth, CX OSC) is not called for a resting LFO, except track 1's LFO 3, where FM Synth counts its clock.
+cover the shorter copies of stock's frame loops: 1× sample advance, slides, parameter and scene locks, a voice's copies
+and counts, 16-bit stereo, smoothing, LFOs at zero depth and what a track's first trig takes out of a new Part. Most jump
+over a stretch of stock code, where a hook would not run. `sdk/tests/test_stock_fixes.py` holds these stretches and refuses
+a new hook in one until the loop looks for it on every call, as the Part copy does for POLY8's two. A module that takes the
+depth site (FM Synth, CX OSC) is not called for a resting LFO, except track 1's LFO 3, where FM Synth counts its clock.
 EXP, iEXP, RND, module waves, HOLD and destinations of 30 and up never rest. The LFO shortcut leaves the
 destination hook intact and resumes after its jump.
 The three sample browser builders reject a path over 259 bytes. This keeps the loading flag and
