@@ -7,7 +7,7 @@ import { runSelftest, waitUntilSaved } from './selftest.ts'
 import { sha } from '../elektron/bytes.ts'
 import { setBudget, UploadDeviceError, UploadSession, UploadUnconfirmedError } from './upload-session.ts'
 import { UPLOAD_CHUNK, type UploadResultName } from './upload-wire.ts'
-import { findVendorInterface, RuntimeFeature, UsbVendorTransport, VendorTransportError, type BaseSlots, type ControlDevice, type MissingModule, type OffModule, type RestoreReport, type SelftestRecord, type VendorIdentity } from './upload-usb.ts'
+import { findVendorInterface, InUseHow, RuntimeFeature, UsbVendorTransport, VendorTransportError, type BaseSlots, type ControlDevice, type MissingModule, type OffModule, type RestoreReport, type SelftestRecord, type VendorIdentity } from './upload-usb.ts'
 import * as formats from '../elektron/firmware-formats.ts'
 import type { ElekFile } from '../elektron/octatrack-container.ts'
 import { OCTATRACK } from '../elektron/devices.ts'
@@ -68,6 +68,9 @@ function release(base?: string) {
 }
 /** Up to 0.8.10 a base takes no set while the last one is not on the card yet. */
 const refusesWhileSaving = (base?: string) => release(base) <= 8010
+/** From 0.8.7 to 0.8.10 a base takes an updated effect off its tracks while it still checks the set, and then refuses
+ * every later change to an effect in it as busy (dsp.c modwerk_machine_dsp_admit; emulator, 0.8.9, 23 December 2026). */
+const busyAfterRunningEffect = (base?: string) => release(base) >= 8007 && release(base) <= 8010
 const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
 const errorName = (error: unknown) => error instanceof Error || error instanceof DOMException ? error.name : ''
 /** Payload bytes a CHUNK frame carries: the full 4 KiB control transfer, then the smaller pieces a sync starts again in
@@ -164,6 +167,17 @@ class NothingWritten extends Error {}
 export interface SetChange { readonly module: string; readonly data: Uint8Array; readonly replaces?: boolean; readonly reconnects?: boolean
   readonly heldAs?: 'effect' | 'machine'; readonly removes?: boolean; readonly holds?: readonly string[]; readonly keeps?: readonly string[] }
 
+/** Whether a change replaces or removes a module's DSP code, as far as its package tells: a removal carries none. */
+const changesEffect = ({ data, replaces, removes }: SetChange) => !!replaces && (!!removes ||
+  data.length >= 50 && data[5] >= 5 && new DataView(data.buffer, data.byteOffset, data.byteLength).getUint32(32) > 0)
+/** The change of `module`, an effect a track runs, behind the last other change to an effect. Never behind a new module:
+ * that may need bytes the effect's old version still holds, and the loader frees them in order (#3028). */
+function runningLast(changes: readonly SetChange[], module: string): readonly SetChange[] {
+  const at = changes.findIndex(change => packageTarget(change.data)?.module === module)
+  const last = changes.reduce((found, change, i) => changesEffect(change) && !change.reconnects ? i : found, at)
+  return [...changes.slice(0, at), ...changes.slice(at + 1, last + 1), changes[at], ...changes.slice(last + 1)]
+}
+
 export type LinkStatus = 'unsupported' | 'idle' | 'connecting' | 'stock' | 'busy' | 'ready' | 'sending' | 'testing' | 'finishing'
 export interface LinkState {
   readonly status: LinkStatus
@@ -241,6 +255,8 @@ const RESTORED_MEANWHILE = 'The Octatrack loaded its saved modules while you wer
  * every ten seconds while stopped; a restart drops it). On 26 November 2026 a tester's 166-198 kB sets never saved, and
  * each sync after one read "can't run this module file". */
 const NOT_SAVED = 'The Octatrack couldn’t save your last change to its card yet, so nothing changed. It takes no new change until that save lands, and keeps trying while it’s stopped. If Status doesn’t show “Saved and checked” soon, the card may be full: switch the Octatrack off and on, make room on the card, then sync again.'
+/** `saved` 8 on a base that takes a new set meanwhile: a smaller one can replace the set its card has no room for. */
+const NOT_TAKEN = 'The Octatrack didn’t take this sync, so nothing changed. Your last change isn’t on its card yet either. Sync again. If saving keeps failing, make room on the card or sync fewer modules.'
 // MWVS is a snapshot after the refusal. A save may have finished since VERIFY, and a failed read
 // cannot rule out a pending write that a power cycle would lose (#3021, #3106).
 const busyAdvice = {
@@ -255,8 +271,6 @@ const CARD_INSTEAD = ' If it keeps failing, load this set from the card instead:
 const RUNTIME_FULL = 4, RUNTIME_IN_USE = 7
 /** A module a sync removes or replaces (SetChange.replaces), as refusal 7 names it. */
 export interface Replaced { readonly module: string; readonly heldAs?: 'effect' | 'machine'; readonly removes?: boolean }
-/** `saved` 8 on a base that takes a new set meanwhile: a smaller one can replace the set its card has no room for. */
-const NOT_TAKEN = 'The Octatrack didn’t take this sync, so nothing changed. Your last change isn’t on its card yet either. Sync again. If saving keeps failing, make room on the card or sync fewer modules.'
 /** Each name once, at most five ("2 more" in the fifth place past that). */
 function shownNames(items: readonly Replaced[]) {
   const names = [...new Set(items.map(item => item.module))]
@@ -706,8 +720,14 @@ export class OctatrackLink {
     if (!changes.length || this.state.status !== 'ready' || !this.state.identity?.canSubmit || !base || !await this.claim()) return
     // Before anything is sent: a module this sync changes that a track, Part or open page still uses, as the base's own
     // refusal check sees it (IN USE, base 0.8.5 on). Nothing found, or no answer, and the sync goes ahead as before.
-    const inUse = await this.inUseOn(this.transport!, changes).catch(() => undefined)
+    let inUse = await this.inUseOn(this.transport!, changes).catch(() => undefined)
     if (connection !== this.connection) return
+    if (!inUse?.length && busyAfterRunningEffect(base)) {
+      const running = await this.runningEffects(this.transport!, changes).catch(() => [])
+      if (connection !== this.connection) return
+      if (running.length === 1) changes = runningLast(changes, running[0].answer.module)
+      else inUse = running.slice(1) // the first can stay
+    }
     if (inUse?.length) {
       await this.release()
       if (connection === this.connection) this.ready({ tone: 'error', text: inUseBeforeSyncText(inUse) })
@@ -877,12 +897,19 @@ export class OctatrackLink {
   whereInUse(changes: readonly SetChange[], signal?: AbortSignal): Promise<InUseFinding[] | undefined> {
     return this.read('modules in use', transport => this.inUseOn(transport, changes, signal), signal).catch(() => undefined)
   }
-  private async inUseOn(transport: UsbVendorTransport, changes: readonly SetChange[], signal?: AbortSignal): Promise<InUseFinding[] | undefined> {
+  /** The effects these changes update while a track runs them, the one on the most slots first. The base says so only when
+   * asked about their removal, whose other reasons (a page, a Part) keep no update out. */
+  private async runningEffects(transport: UsbVendorTransport, changes: readonly SetChange[]): Promise<InUseFinding[]> {
+    const slots = ({ answer }: InUseFinding) => answer.slots.toString(2).replaceAll('0', '').length
+    const found = await this.inUseOn(transport, changes.filter(change => changesEffect(change) && !change.removes), undefined, InUseHow.removed)
+    return (found ?? []).filter(slots).map(finding => ({ ...finding, how: InUseHow.replaced })).sort((a, b) => slots(b) - slots(a))
+  }
+  private async inUseOn(transport: UsbVendorTransport, changes: readonly SetChange[], signal?: AbortSignal, ask?: number): Promise<InUseFinding[] | undefined> {
     if (!((this.state.identity?.capabilities?.features ?? 0) & RuntimeFeature.inUse)) return undefined
     // Only a change that removes or replaces a module on the unit can meet one in use; a new module is in use nowhere.
     const targets = changes.flatMap(change => {
       const target = change.replaces ? packageTarget(change.data) : undefined
-      return target ? [{ name: change.module, ...target }] : []
+      return target ? [{ name: change.module, module: target.module, how: ask ?? target.how }] : []
     })
     if (!targets.length) return []
     const installed = await transport.inventory(signal)
