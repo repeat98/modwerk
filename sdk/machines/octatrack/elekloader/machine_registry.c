@@ -283,7 +283,7 @@ unsigned modwerk_machine_pattern_trigs(uint8_t most[2], uint8_t tracks[2], uint1
         unsigned p = at[i];
         if (p > 15u) { most[i] = tracks[i] = 8u; continue; } /* not a pattern of the bank: the safe side */
         const volatile uint8_t *pattern = AT(U32(BANK) + PATTERN_STRIDE * p);
-        /* Each track's 64 steps read once, eight bytes (the banks are uncached; every UI tick asks: reading a byte per
+        /* Each track's 64 steps read once, eight bytes (every UI tick asks: reading a byte per
          * step and track was 512 reads, an emulated 0.8.1 twin's busiest stretch of the tick, 25 November 2026), then
          * every step counted at once: plane[h][b] is bit b of each step's count of trigging tracks, steps 1-32 (h 0)
          * and 33-64 (h 1), one step a bit. */
@@ -658,10 +658,11 @@ static void use_scanned(const Machine *const *m, unsigned n, uint32_t mine)
 }
 static const Machine *flex_machine; /* the first RENDER_FLEX machine with a render: it takes unowned FLEX tracks */
 static uint32_t looked_up;          /* bit t: looked[t] stands; bit 8: flex_machine does */
-/* Those bytes are slow to read: the Part index is in battery RAM, about half a microsecond a read, and the bank's
- * are uncached (an MKII, 10 November 2026: with every answer kept, checking them on each render still took 4 points of
- * a frame on eight FLEX tracks). Nothing below the frame interrupt runs inside it, so within one frame they cannot
- * change: the Part is read once a frame and each track is checked once a frame. mw_frame_exit ends the frame. */
+/* Those bytes are slow to read: the Part index is in battery RAM, uncached, about half a microsecond a read; the bank's
+ * are cached, but a line gone cold costs again (an MKII, 10 November 2026: with every answer kept, checking them on
+ * each render still took 4 points of a frame on eight FLEX tracks). Nothing below the frame interrupt runs inside it, so
+ * within one frame they cannot change: the Part is read once a frame and each track is checked once a frame.
+ * mw_frame_exit ends the frame. */
 static const Part *frame_part;      /* the current Part this frame, 0 without a bank */
 static uint32_t frame_seen;         /* bit t: looked[t] was checked this frame; bit 8: frame_part was read; bit 9: frame_hush */
 volatile uint32_t mw_frame_plain;   /* bit t: this frame, stock's own FLEX render is all the track needs (machine_registry.s) */
@@ -1320,8 +1321,9 @@ static uint8_t place[16], next[16], made; /* a render's place in the last frame'
 /* The late-entry wait. The budget bounds how long a frame interrupt runs; this is about when the next one enters. A
  * long frame interrupt makes the next enter late against the DSP's frame grid. An entry about 150 µs late can be
  * followed by a frame exchange that stops for good, while entries less late run on and later ones make the DSP skip
- * one frame and run on (docs/MODULE_PERFORMANCE.md has the measurements). So an entry more than LATE_LO and less than LATE_HI late waits here until it is
- * LATE_HI late: at most 110 µs, with the interrupt held, before mw_frame_t0 is stamped, so the budget does not charge
+ * one frame (docs/MODULE_PERFORMANCE.md has the measurements). After that skip the DSP usually runs on, not always: 6
+ * of 172 forced holds of entries about 100 µs late stopped it (an MKII, December 2026, stalls 67 to 72). So an entry
+ * more than LATE_LO and less than LATE_HI late waits here until it is LATE_HI late: at most 110 µs, with the interrupt held, before mw_frame_t0 is stamped, so the budget does not charge
  * the wait to the frame. An entry's lateness is the last entry's plus the time between the two less GRID (a frame and
  * 0.5 µs, so that an error decays), never below 0; within NEAR of a whole frame or past it, it is less that frame
  * (the DSP skipped one: left at a frame less 0.5 µs it would decay into the window 0.1 s later and every entry
