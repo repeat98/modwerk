@@ -40,8 +40,9 @@ CONTROLLER_POLICY_SOURCES = ('controller_policy.c', 'controller_policy.h', 'cont
 # settings, diag, the saved-set session/export and modset export-idle seam) and units holding or called under a
 # mask for longer (loader, dsp, stock hooks, metadata admission/lifetime/Part helpers, the sample editor, the
 # LFO PMTR table and controller association/write leases) stay at the kit's -O2. One exception, by function: the
-# sample editor's UI-task entry points (MW_UI_SIZE in sample_editor_service.c) and FX page management are built for
-# size; the sample editor's engine-task steps, which read the pairs, stay at -O2 (owner, #2699).
+# sample editor's UI-task entry points (MW_UI_SIZE in sample_editor_service.c), the DSP loader's UI tick (DL_UI_SIZE
+# in START_CHECK_EDITS) and FX page management are built for size; the sample editor's engine-task steps, which read
+# the pairs, stay at -O2 (owner, #2699).
 SIZE_OPTIMIZED = ('wire.c', 'upload.c', 'boot_anim.c', 'saved_set_reader.c', 'part_menu.c', 'midi_generators.c', 'ep0.c', 'fxpage.c')
 VOLATILE_SERVICE_SOURCES = ('volatile_service.c', 'volatile_service.h')
 # Fixed, default-empty private trust storage; no public admission flags.
@@ -201,6 +202,9 @@ DYNLOAD_HOOKS = (
     (0x4004a8a4, 6, '20577862965e35b56da3cc4660ac5df6a325e455467496552d181b68fff15e2d', 'dl_part_guard'),
     # Modwerk's: core 1's packet right after stock's own push to core 1 (dsp_core1.s), at frame-transfer state 3.
     (0x400049ca, 8, '2945c558a5df272b3fb2ef6df3e3ab594b0c2c162f29c38ba624c3ec610c71f5', 'dl_state3'),
+    # Modwerk's: the frame interrupt, right before it packs the live effect ids for the DSP, the only place stock reads them
+    # (START_CHECK_EDITS: none starts unless it may; the entry makes the call it displaces).
+    (0x4000d0e4, 6, 'c5a498505b358f7c5ad3db70392392c5badbbb45682e27cd4035a45978ab5a56', 'dl_start_gate_entry'),
     # Modwerk's: the project's map of module effect handles in project.work (fxmap.s, fxmap.c), beside the
     # seams PLAY MODES and SCALE QUANTIZER patch, so both still install on this base (catalogue_overlaps).
     (0x400866e2, 8, '6b5f250f244620fe2acc97ddca8e7e1fa03b3b7a174ef7dc7bada335f1777378', 'mw_project_begin'),
@@ -228,6 +232,9 @@ DYNLOAD_HOOKS = (
     (0x4000332a, 6, '35712ed931e7b9f14e5721c866bf66a4ccded8e9b4626aadc3adc68d33f729fd', 'mw_delay_read0'),
     (0x400035ba, 8, 'dc58231763e0149114fe595c44a7495bb4b761d125428723426785e031a9ac67', 'mw_delay_read'),
     (0x4000362a, 6, '6fe3fe068b6c0068ddd69d19f2d916d6bcb80ffb2ba78d2268618e6f7dcf82e3', 'mw_delay_idle'),
+    # Modwerk's: ... and a frame transfer that outlasts the shortened routine no longer sticks (status.s). STEM REC has
+    # 0x40004b12-0x40004b19 right before it.
+    (0x40004b1a, 6, '6259ed6191fe02f7680206f1c3e66f467ce92c5d0b6e19b6fe153ded6b0919c7', 'mw_delay_done'),
     # Modwerk's: the recorder's control-record update writes its two CS1 fields only when they change (status.s); the
     # base's copy replaces the whole routine (0x4000432c..0x400043f2), which nothing else patches.
     (0x4000432c, 8, 'f537d32566bd64115d10ae86f44d24d947ff5cf58a554cf0b67ab60a34ad6e4d', 'mw_rec_update'))
@@ -1289,6 +1296,280 @@ REFUSAL_EDITS = {
         ('        dl_show_message(text,0x30);', '        if(reason<2u || !modwerk_status_refused(reason)) dl_show_message(text,0x30);')),
 }
 
+# An effect may start only where the loader lets it. Its init runs with the frame its id reaches the slot, and stock publishes a
+# track's new ids at its first trig in a pattern, up to a UI tick (17 ms) before reinit() sees them: until then an id whose code
+# was not bound yet got the dry stub's init and then its own code, and a buffer reader ran in whatever block its slot's entry
+# named, another effect's, the loader's packet code or stock's mailbox. A Part, bank or pattern change stopped the DSP that way,
+# and so did a Part reload, which writes a dry slot's id too. Stock writes live ids in 14 places, so dl_start_gate judges them
+# where the frame interrupt reads them for the DSP, and follow() and reinit() judge before they write: a start that is not
+# allowed yet stays NONE and is owed, as a parked id is. The interrupt never walks the installed modules: the tick keeps a table
+# of the blocks open to each id. What the tick judged counts only while no start was judged since. The block plan follows what
+# really started (runs[]). Applied after every table above.
+START_CHECK_EDITS = {
+    'buffers.h': (
+        ('    uint8_t live[16], target[16], known[16];\n',
+         '    uint8_t live[16], target[16], known[16];\n'
+         '    uint8_t runs[16];               /* Modwerk: 1 + the block slot i\'s reader started on and keeps, 0 none */\n'
+         '    uint8_t kept[16];               /* what the last committed plan gave, while another one is made or open */\n'),
+        ('its kind; 1 when another slot holds that block (live, or planned while a plan is open) or it names none; 1 when the\n'
+         ' * entry holds the block planned for the slot. */\n',
+         'its kind; 1 + that block when a reader (`reads`, its catalogue byte) may start there now, else 0: the entry is\n'
+         ' * written, the block open to it (`open`, a bit a block) and wide enough, and no other slot holds or runs on it. */\n'),
+        ('unsigned dl_buffers_shared(const struct dl_buffers *,unsigned i);\n'
+         'unsigned dl_buffers_ready(const struct dl_buffers *,unsigned i);\n',
+         'unsigned dl_buffers_starts(const struct dl_buffers *,unsigned i,unsigned reads,unsigned open);\n'),
+    ),
+    'buffers.c': (
+        ('        b->known[i]=0;\n', '        b->known[i]=b->runs[i]=0;\n'),
+        # A plan starts from what the readers run on, not from what the last one gave a set that has gone since. Refused or
+        # cancelled it leaves that as it was: slots may still be on their way to those blocks.
+        ('int dl_buffers_prepare(struct dl_buffers *b,', 'static int plan(struct dl_buffers *b,'),
+        ('int dl_buffers_next(',
+         'static void undo(struct dl_buffers *b) { for(unsigned i=0;i<16;++i) b->live[i]=b->target[i]=b->kept[i]; }\n'
+         'int dl_buffers_prepare(struct dl_buffers *b,const uint8_t running[16],const uint8_t ids[16],const uint8_t reads[MODWERK_FX_IDS]) {\n'
+         '    int fits=plan(b,running,ids,reads);\n'
+         '    if(fits==DL_BUF_MEMORY) undo(b);\n'
+         '    return fits;\n'
+         '}\n'
+         'int dl_buffers_next('),
+        ('    for(unsigned i=0;i<16;++i)\n'
+         '        if(!b->known[i] && b->live[i]!=DL_BUF_NONE && !(running[i]<MODWERK_FX_IDS && reads[running[i]]))\n'
+         '            b->live[i]=DL_BUF_NONE;\n',
+         '    for(unsigned i=0;i<16;++i) {\n'
+         '        b->kept[i]=b->live[i];\n'
+         '        if(!(running[i]<MODWERK_FX_IDS && reads[running[i]])) b->live[i]=DL_BUF_NONE;\n'
+         '        else if(b->runs[i]) b->live[i]=(uint8_t)(b->runs[i]-1u);\n'
+         '    }\n'),
+        ('    for(unsigned i=0;i<16;++i) b->target[i]=b->live[i];\n', '    undo(b);\n'),
+        ('unsigned dl_buffers_shared(const struct dl_buffers *b,unsigned i) {\n'
+         '    unsigned n=dl_buffers_held(b,i);\n'
+         '    if(n==DL_BUF_NONE) return 1;\n'
+         '    for(unsigned j=0;j<16;++j)\n'
+         '        if(j!=i && dl_buffers_core(j)==dl_buffers_core(i) && kind_of(j)==kind_of(i) &&\n'
+         '           (b->live[j]==n || (b->open && b->target[j]==n))) return 1;\n'
+         '    return 0;\n'
+         '}\n'
+         'unsigned dl_buffers_ready(const struct dl_buffers *b,unsigned i) {\n'
+         '    unsigned n=b->open ? b->target[i] : b->live[i];\n'
+         '    return n!=DL_BUF_NONE && dl_buffers_held(b,i)==n;\n'
+         '}\n',
+         'unsigned dl_buffers_starts(const struct dl_buffers *b,unsigned i,unsigned reads,unsigned open) {\n'
+         '    unsigned c=dl_buffers_core(i),e=dl_buffers_entry(i),n=dl_buffers_held(b,i);\n'
+         '    if(n==DL_BUF_NONE || !(open>>n&1u) || b->table[c][e]!=b->want[c][e] || (kind_of(i) && n==3u && reads>1u)) return 0;\n'
+         '    for(unsigned j=i&~3u;j<=(i|3u);++j)   /* the slots of its core and kind */\n'
+         '        if(j!=i && (b->live[j]==n || (b->open && b->target[j]==n) || b->runs[j]==n+1u)) return 0;\n'
+         '    return n+1u;\n'
+         '}\n'),
+    ),
+    'manager.c': (
+        ('static uint8_t last[16]={', 'static uint8_t last[16] __attribute__((aligned(4)))={'), # dl_start_gate reads it by words
+        ('static uint32_t seen_bank=0;\n',
+         'uint32_t modwerk_machine_mask(void);\n'
+         'void modwerk_machine_unmask(uint32_t);\n'
+         'static volatile uint8_t gated[16];  /* the id dl_start_gate kept back in each slot, 0 none: reinit() owes it */\n'
+         'static uint8_t again[16];           /* what runs there is judged again on the next tick (nudge) */\n'
+         'enum { OFF=254 };                   /* last[i]: the slot\'s effect was taken off, the DSP may not have had the NONE yet */\n'
+         '#ifdef MODWERK_RESIDENT_STOCK_HOOKS\n'
+         '/* The blocks modwerk_dsp_buffer_permitted opens to each id: bit core * 8 + kind * 4 + block. It walks every installed module, so\n'
+         ' * it is asked here, again when the module set, the held controllers or an id\'s module changed (nudge). */\n'
+         'static uint16_t open_blocks[DL_PACKAGES];\n'
+         'static uint32_t open_epoch=1u;      /* odd: none taken yet */\n'
+         'static void open_tick(void) {\n'
+         '    int modwerk_dsp_buffer_permitted(unsigned,unsigned,unsigned,unsigned);\n'
+         '    unsigned modwerk_controller_held(void);\n'
+         '    static unsigned open_held;\n'
+         '    uint32_t epoch=modwerk_runtime_owner_epoch();\n'
+         '    unsigned held=modwerk_controller_held();\n'
+         '    if((epoch&1u) || (epoch==open_epoch && held==open_held)) return;\n'
+         '    for(unsigned p=0;p<DL_PACKAGES;++p) {\n'
+         '        unsigned m=0;\n'
+         '        if(dl_catalog[p].buffer) for(unsigned n=0;n<16;++n)\n'
+         '            if((dl_catalog[p].slots>>(n>>2&1u)&1u) && modwerk_dsp_buffer_permitted(n>>3,n>>2&1u,n&3u,p)) m|=1u<<n;\n'
+         '        open_blocks[p]=(uint16_t)m;\n'
+         '    }\n'
+         '    open_held=held; open_epoch=epoch==modwerk_runtime_owner_epoch() && !modwerk_saved_set_busy() ? epoch : 1u;\n'
+         '}\n'
+         '#define OPEN(i,p) ((unsigned)open_blocks[p]>>(((i)&7u)<4u ? 8u : 0u)>>((i)>>3)*4u)\n'
+         '#else\n'
+         '#define OPEN(i,p) 15u\n'
+         '#endif\n'
+         'static unsigned unbound(unsigned c,unsigned p) {\n'
+         '    return !dl_catalog[p].resident && !slot_bound(c,p) && (fx_in(stubbed[c],p) || fx_in(dl_stub_at_boot,p));\n'
+         '}\n'
+         '/* 1 + the block p\'s init would read in slot i now, 0 when it reads none, HELD when p may not start there yet: its code is\n'
+         ' * not bound or that block is not its own. */\n'
+         'enum { HELD=255 };\n'
+         'static unsigned judge(unsigned i,unsigned p) {\n'
+         '    unsigned reads=initialized ? dl_catalog[p].buffer : 0u,n=0;\n'
+         '    if(unbound(dl_buffers_core(i),p) || (reads && !(n=dl_buffers_starts(&buffers,i,reads,OPEN(i,p))))) return HELD;\n'
+         '    return n;\n'
+         '}\n'
+         '/* Frame interrupt, right before the live ids are packed for the DSP: whoever wrote one since the last frame, it starts with\n'
+         ' * this one only where judge() lets it. */\n'
+         'void __attribute__((used)) dl_start_gate(void);\n'
+         'void dl_start_gate(void) {\n'
+         '    typedef uint32_t __attribute__((may_alias)) four;\n'
+         '    volatile uint8_t *ids=(volatile uint8_t *)0x80000ec4u;\n'
+         '    const volatile four *now=(const volatile four *)ids; const four *was=(const four *)last;\n'
+         '    if(now[0]==was[0] && now[1]==was[1] && now[2]==was[2] && now[3]==was[3]) return; /* nearly every frame */\n'
+         '    if(!dl_reinit_enabled || !dl_residency_enabled) return;\n'
+         '    for(unsigned i=0;i<16;++i) {\n'
+         '        unsigned p=ids[i],runs=HELD;\n'
+         '        if(p>=DL_PACKAGES || p==last[i]) continue;\n'
+         '        /* Until the DSP has had the slot\'s last change, p can be what it still runs, on the old block. */\n'
+         '        if(dl_frames-settled_at[i]>1u) {\n'
+         '            if(last[i]==OFF) last[i]=buffers.runs[i]=0;\n'
+         '            if(p) runs=judge(i,p);\n'
+         '        }\n'
+         '        if(p) {\n'
+         '            ++gate_runs;\n'
+         '            if(runs!=HELD) {\n'
+         '                buffers.runs[i]=(uint8_t)runs; last[i]=(uint8_t)p; settled=settled_at[i]=dl_frames;\n'
+         '                continue;\n'
+         '            }\n'
+         '            ids[i]=0; gated[i]=(uint8_t)p;\n'
+         '        }\n'
+         '        if(last[i] && last[i]!=OFF) { last[i]=OFF; settled_at[i]=dl_frames; } /* gone with this frame */\n'
+         '    }\n'
+         '}\n'
+         '__asm__(".text\\n.globl dl_start_gate_entry\\ndl_start_gate_entry:\\n"\n'
+         '        "\\tjsr dl_start_gate\\n\\tjsr 0x40004bd4\\n\\tjmp 0x4000d0ea\\n");\n'
+         '/* Stock wrote p in slot i since the last frame, or its effect has just been taken off: dl_start_gate goes first, before the DSP\n'
+         ' * has either, and the tick comes back to the slot. */\n'
+         'static unsigned fresh(unsigned i,unsigned p) { return p<DL_PACKAGES && p!=last[i]; }\n'
+         '/* The tick\'s writes to slot i: `id` starts there and `owe` is kept back, 0 none. 0 when a start was judged since `seen`, another\n'
+         ' * task wrote the slot since it showed `was`, or the DSP may not have had the last start there: judged again on the next tick. */\n'
+         'DL_UI_SIZE static unsigned settle(unsigned i,uint32_t seen,unsigned was,unsigned id,unsigned owe) {\n'
+         '    volatile uint8_t *ids=(volatile uint8_t *)0x80000ec4u;\n'
+         '    uint32_t bit=1u<<i,sr=modwerk_machine_mask();\n'
+         '    unsigned ok=gate_runs==seen && ids[i]==was && (!id || id==was || dl_frames-settled_at[i]>1u);\n'
+         '    if(ok) {\n'
+         '        gated[i]=0;\n'
+         '        if(!owe) parked&=~bit;\n'
+         '        else { if(!(parked&bit)) ++dl_parked; parked|=bit; owed_id[i]=(uint8_t)owe; }\n'
+         '        if(id) {\n'
+         '            buffers.runs[i]=id<DL_PACKAGES && initialized && dl_catalog[id].buffer ? (uint8_t)(dl_buffers_held(&buffers,i)+1u) : 0u;\n'
+         '            last[i]=(uint8_t)id; settled=settled_at[i]=dl_frames;\n'
+         '        } else if(last[i] || was) { last[i]=OFF; settled_at[i]=dl_frames; }\n'
+         '        if(id!=was) ids[i]=(uint8_t)id;\n'
+         '    }\n'
+         '    modwerk_machine_unmask(sr);\n'
+         '    return ok;\n'
+         '}\n'
+         'static uint32_t seen_bank=0;\n'),
+        ('        unsigned bit=1u<<i,want=intended(i);\n'
+         '        if(want>=DL_PACKAGES) continue;\n'
+         '        if(parked&bit) { if(want==owed_id[i]) continue; parked&=~bit; } /* it owed the old Part\'s id */\n'
+         '        else if(ids[i]==want) continue;\n'
+         '        ids[i]=(uint8_t)want; ++dl_part_follow;\n',
+         '        uint32_t seen=gate_seen();\n'
+         '        unsigned g=gated[i],p=ids[i],want=intended(i);\n'
+         '        if(want>=DL_PACKAGES || want==p || (!p && want==(g ? g : parked>>i&1u ? owed_id[i] : 0u))) continue;\n'
+         '        unsigned hold=want && judge(i,want)==HELD;\n'
+         '        if(!fresh(i,p) && settle(i,seen,p,hold ? 0u : want,hold ? want : 0u)) ++dl_part_follow;\n'
+         '        else seen_part=4u; /* again on the next tick */\n'),
+        ('/* A parked slot\'s id is ready: its code bound (or resident), and a reader\'s table entry holds its planned block. */\n'
+         'static unsigned owed_ready(unsigned c,unsigned i) {\n'
+         '    unsigned p=owed_id[i];\n'
+         '    if(!dl_catalog[p].resident && !slot_bound(c,p)) return 0;\n'
+         '    return !dl_catalog[p].buffer || !initialized || dl_buffers_ready(&buffers,i);\n'
+         '}\n', ''),
+        ('static void tables(void) {\n',
+         'static volatile uint32_t gate_runs; /* the starts dl_start_gate judged */\n'
+         'static uint32_t gate_seen(void) { uint32_t n=gate_runs; __asm__ __volatile__("" ::: "memory"); return n; }\n'
+         'static uint32_t settled,settled_at[16]; /* dl_frames at the last start, and at slot i\'s last start or end: the DSP has it with\n'
+         '                                         * the next frame counted, a late one never goes out */\n'
+         'static void tables(void) {\n'),
+        ('    if(i>=0) {\n        base_index=i;\n', '    if(i>=0) {\n        if(settled==dl_frames) return;  /* it starts from the entry it was judged by */\n        base_index=i;\n'),
+        ('            running(now);\n            if(dl_buffers_prepare(&buffers,now,desired,reads)!=DL_BUF_OK) {\n',
+         '            running(now);\n'
+         '            int fits=dl_buffers_prepare(&buffers,now,desired,reads);\n'
+         '            if(fits!=DL_BUF_OK && automatic==1) { /* its effects start only when checked, so those that run may move for it */\n'
+         '                for(unsigned i=0;i<16;++i) now[i]=0;\n'
+         '                fits=dl_buffers_prepare(&buffers,now,desired,reads);\n'
+         '            }\n'
+         '            if(fits!=DL_BUF_OK) {\n'),
+        ("""    follow(ids);
+    for(unsigned i=0;i<16;++i) {
+        unsigned bit=1u<<i,c=(i&7)<4 ? 1:0,p=ids[i];
+        if(parked&bit) {
+            if(p!=0) parked&=~bit;               /* stock published over it: judge that id */
+            else if(intended(i)!=owed_id[i]) { parked&=~bit; last[i]=0; continue; }
+            else {
+                if(owed_ready(c,i)) { ids[i]=owed_id[i]; parked&=~bit; last[i]=owed_id[i]; ++dl_reinit; }
+                continue;
+            }
+        }
+        if(p!=last[i] && p<DL_PACKAGES && ((!dl_catalog[p].resident && !slot_bound(c,p) &&
+           (fx_in(stubbed[c],p) || fx_in(dl_stub_at_boot,p))) ||
+           (dl_catalog[p].buffer && initialized && dl_buffers_shared(&buffers,i)))) {
+            owed_id[i]=(uint8_t)p; ids[i]=0; parked|=bit; last[i]=0; ++dl_parked; continue;
+        }
+        last[i]=(uint8_t)p;
+    }
+}
+""",
+         """    for(unsigned i=0;i<16;++i) {
+        uint32_t seen=gate_seen();
+        unsigned g=gated[i],p=ids[i],id=p,owe=0,anew=again[i],reads=p<DL_PACKAGES && initialized && dl_catalog[p].buffer;
+        if(fresh(i,p)) continue;
+        again[i]=0;
+        if(!p) {
+            owe=g ? g : (parked>>i&1u) && intended(i)==owed_id[i] ? owed_id[i] : 0u;
+            if(owe && !g && judge(i,owe)!=HELD) { id=owe; owe=0; }
+        } else if(p<DL_PACKAGES && ((anew ? judge(i,p)==HELD : unbound(dl_buffers_core(i),p)) ||
+                  /* running, but its entry moved: init read the old block */
+                  (reads && buffers.runs[i] && buffers.runs[i]!=dl_buffers_held(&buffers,i)+1u))) { owe=p; id=0; }
+        if(id==p && p==last[i] && !g && (parked>>i&1u)==(owe!=0) && (buffers.runs[i]!=0)==reads) continue;
+        if(!settle(i,seen,p,id,owe)) again[i]=1;
+        else if(id && !p) ++dl_reinit;
+    }
+    follow(ids);
+}
+"""),
+        ('    tripwire();\n    reinit();\n',
+         '    tripwire();\n'
+         '#ifdef MODWERK_RESIDENT_STOCK_HOOKS\n'
+         '    open_tick();\n'
+         '#endif\n'
+         '    reinit();\n'),
+        # A pick takes the place of a waiting automatic set and moves code and blocks for its own, refused or cancelled too.
+        ('    dl_publication_finish();\n', '    dl_publication_finish();\n'
+         '    if(observed_valid) observed_valid=2; /* planned again after it, without a second box when refused as before */\n'),
+        ('static int result=0;\n',
+         'static int result=0;\n'
+         'static unsigned quiet; /* the set planned was planned already, and only a pick came between */\n'
+         '#if defined(__GNUC__) && !defined(__clang__)\n'
+         '#define DL_UI_SIZE __attribute__((optimize("Os"))) /* the UI task only: what the frame interrupt runs keeps its speed */\n'
+         '#else\n'
+         '#define DL_UI_SIZE\n'
+         '#endif\n'),
+        ('    if(automatic) dl_modal_pending=', '    if(automatic && !quiet) dl_modal_pending='),
+        ('!observed_valid;', 'observed_valid!=1u;'),
+        ('    for(unsigned i=0;i<16;++i) observed[i]=ids[i];\n    observed_valid=1;\n',
+         '    quiet=observed_valid==2u;\n'
+         '    for(unsigned i=0;i<16;++i) { if(ids[i]!=observed[i]) quiet=0; observed[i]=ids[i]; }\n'
+         '    observed_valid=1;\n'),
+        # Ticks can come in one go when the UI task was busy: each waits for the DSP to have had what the last one wrote.
+        ('void dl_residency_tick(void) {\n', 'DL_UI_SIZE static void tick(void) {\n'),
+        ('    begin(observed,auto_serial,1);\n#endif\n}\n',
+         '    begin(observed,auto_serial,1);\n#endif\n}\n'
+         'void dl_residency_tick(void) {\n'
+         '    static uint32_t ticked=-2u;\n'
+         '    if(dl_frames-ticked<2u) return;\n'
+         '    tick(); ticked=dl_frames;\n'
+         '}\n'),
+        ('ids[i]=(parked>>i)&1u ? owed_id[i] : live[i];', 'ids[i]=(parked>>i)&1u ? owed_id[i] : live[i] ? live[i] : gated[i];'),
+        ('void dl_residency_nudge(void) { observed_valid=0; for(unsigned i=0;i<16;++i) last[i]=255; }',
+         'void dl_residency_nudge(void) {\n'
+         '#ifdef MODWERK_RESIDENT_STOCK_HOOKS\n'
+         '    open_epoch=1u;\n'
+         '#endif\n'
+         '    observed_valid=0; for(unsigned i=0;i<16;++i) again[i]=1; /* last[] still says what runs */\n'
+         '}'),
+    ),
+}
+
 DSP_HOOK_EDITS = {
     'guard': {'hooks.s': GUARD_ENTRY},
     'pretend': {'hooks.s': GUARD_ENTRY + (('        moveq #1,%d2\n        move.l %d2,dl_phase\n        bra dl_write\n',
@@ -2008,7 +2289,8 @@ def main():
                 text = saved_set_wiring.transfer(text, args.resident_stock_hooks)
             elif saved_set_wiring and name == 'selection.c':
                 text = saved_set_wiring.selection(text)
-            for old, new in REFUSAL_EDITS.get(name, ()) + PART_FOLLOW_EDITS.get(name, ()) + SHARED_BUFFER_EDITS.get(name, ()):
+            for old, new in (REFUSAL_EDITS.get(name, ()) + PART_FOLLOW_EDITS.get(name, ()) + SHARED_BUFFER_EDITS.get(name, ()) +
+                             START_CHECK_EDITS.get(name, ())):
                 if text.count(old) != 1:
                     raise ValueError('Octabam DSP loader refusal seam changed in %s; review the port.' % name)
                 text = text.replace(old, new)
