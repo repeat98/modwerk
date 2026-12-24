@@ -137,7 +137,10 @@ unsigned modwerk_machine_pattern(void); /* machine_registry.c */
 static unsigned played_pattern = 0xffffu;
 static void note_stock(void);
 static void played_check(void);
+static uint32_t played_stock, played_shape = 0xffffffffu; /* frame_played's stock, and its pattern's shape then */
+static uint32_t shape_of(unsigned pattern);
 static unsigned reading_pattern = 0xffffu; /* the pattern the readings in a row were played on */
+static uint32_t reading_shape = 0xffffffffu; /* its trigs at the last one */
 /* Readings of that pattern since the switch, without the one across it (8 at most): right after a switch the last four
  * seconds are the pattern before's, so the frames a pick is judged by are this pattern's only, and until it has one the
  * reserve decides (field, 0.8.x, November 2026: picks refused on a light pattern just after a heavy one, then admitted). */
@@ -168,7 +171,9 @@ static void cpu_note_played(void)
 {
     epoch_check(), played_check();
     uint32_t booked = modwerk_machine_frame_booked(8u, 0) + effects_booked(16u);
-    if (booked != booked_seen) played_since = 0; /* the modules moved (a pick, a rollback, a Part reload): what plays now */
+    uint32_t shape = shape_of(modwerk_machine_pattern()); unsigned retrigged = shape != reading_shape;
+    reading_shape = shape;
+    if (booked != booked_seen || retrigged) played_since = 0; /* the modules (a pick, a rollback, a Part reload) or the trigs moved: what plays now */
     if (modwerk_machine_stopped()) {
         play_readings = adjust_readings = 0;
         int32_t played = (int32_t)frame_played + (int32_t)booked - (int32_t)booked_seen;
@@ -179,7 +184,7 @@ static void cpu_note_played(void)
         if (across) play_readings = 0, reading_pattern = now, played_since = 0, switch_readings = 0, ++across_run; /* four seconds of this pattern first */
         else { across_run = 0; if (switch_readings < 8u) ++switch_readings; }
         uint32_t g = stream_factor();
-        if (!across && frame_newest * 1000u / g > played_since) played_since = frame_newest * 1000u / g;
+        if (!across && !retrigged && frame_newest * 1000u / g > played_since) played_since = frame_newest * 1000u / g;
         uint32_t mutes = MUTES, solo = mutes & 255u;
         if ((mutes >> 8 | (solo ? ~solo : 0u)) & modwerk_machine_trigging() & 255u) whole_readings = 0; else if (whole_readings < 8u) ++whole_readings;
         if (++adjust_readings >= 8u) frame_adjust = 0;
@@ -239,11 +244,11 @@ static void frame_note(unsigned at)
  * four seconds hold part of the picks since already: only the kept figure adds them. What stock may add later (a scene
  * that opens quiet delays, more trigs) is the reserve's (below), not this figure's: counted here as well, a medium
  * Part's four quiet delays took 7.2 of the room the reserve promised (owner's MKII, 22 November 2026). The kept figure
- * goes stale when the unit is made lighter while stopped (a stock pick, another project): four seconds of playing
- * replace it. */
+ * goes stale when the unit is made lighter while stopped (a stock pick): four seconds of playing replace it. Another
+ * project or other trigs drop it: the reserve decides then. */
 static uint32_t measured_load(uint32_t gone) /* `gone`: what a pick's predecessor takes, off both */
 {
-    unsigned elsewhere = played_pattern != 0xffffu && played_pattern != modwerk_machine_pattern();
+    unsigned elsewhere = played_pattern != 0xffffu && (played_pattern != modwerk_machine_pattern() || shape_of(played_pattern) != played_shape); /* other trigs: another pattern's */
     int32_t adjust = frame_adjust - (int32_t)gone, kept = (int32_t)(elsewhere ? 0u : frame_played) + adjust, now;
     if (reading_pattern == modwerk_machine_pattern() && (int32_t)played_since - (int32_t)gone > kept)
         kept = (int32_t)played_since - (int32_t)gone;              /* played with the picks since: higher, so honest */
@@ -675,7 +680,11 @@ static uint32_t pattern_reserve(unsigned most, unsigned tracks) /* a pattern's, 
  * refused a fourth). The ladder is samples on all eight tracks; a Part with empty slots plays lighter. Another pattern,
  * or the same one with other trigs, goes by the ladder until it has played. */
 #define MEASURED_SAMPLE 25u /* what a sample track's render was worth to a machine's first instance there, per mille */
-static uint32_t played_stock, played_shape = 0xffffffffu; /* that stock, and its pattern's busiest step << 4 | tracks */
+static uint32_t shape_of(unsigned pattern) /* its busiest step << 4 | tracks that trig, while it plays; else all ones */
+{
+    uint8_t most[2] = {0, 0}, tracks[2] = {0, 0}; uint16_t id[2];
+    return modwerk_machine_pattern_trigs(most, tracks, id) && id[0] == pattern ? (uint32_t)most[0] << 4 | tracks[0] : 0xffffffffu;
+}
 /* Patterns played before keep that figure a while, so the same pattern gets the same answer stopped, after a switch
  * and before its four seconds (field, 0.8.4, 30 November 2026: UNGEMACH refused on a pattern stopped with everything
  * muted, admitted on it playing busier). A pick on the pattern that plays takes the last figure measured on it with
@@ -718,14 +727,12 @@ static int played_stock_of(unsigned id, unsigned shape, int whole, uint32_t *sto
 }
 static void note_stock(void)
 {
-    uint8_t most[2] = {0, 0}, tracks[2] = {0, 0}; uint16_t id[2];
-    unsigned n = modwerk_machine_pattern_trigs(most, tracks, id);
     /* A hushed machine played silence: only what it costs silent is in the frames, so only that comes off
      * (machine_registry.c's paused_cost). shortcut: an effect bypassing dry (ev_frame_deadline's rest) still nets its
      * whole cost; only Tape Echo 0.1.9 can. */
     uint32_t modules = modwerk_machine_frame_booked_but(modwerk_machine_silent_tracks(), MEASURED_SAMPLE) + effects_booked(16u) + modwerk_machine_rest_booked();
     played_stock = frame_played > modules ? frame_played - modules : 0u;
-    played_shape = n && id[0] == played_pattern ? (uint32_t)most[0] << 4 | tracks[0] : 0xffffffffu;
+    played_shape = shape_of(played_pattern);
     if (played_shape != 0xffffffffu) played_note(played_pattern, played_stock, played_shape);
 }
 /* `*measured` 1 when the figure is the pattern's own measured stock: a machine's first instance then nets what a sample

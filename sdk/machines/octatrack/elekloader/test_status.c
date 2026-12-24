@@ -1138,6 +1138,14 @@ int main(void)
       for (unsigned i = 0; i < 180u; ++i) memory_tick();
       ++modwerk_project_loaded; READ(360u);
       CHECK(!modwerk_status_pick_busy(0, 1, "UNGM", 271u, 0, 0, 0) && !frame_played);
+      /* The same pattern with trigs cleared after STOP: what it played at with them all refuses no pick either. */
+      transport_stopped = 0, test_busiest = 4, test_tracks = 6; for (unsigned r = 0; r < 10u; ++r) READ(1080u);
+      transport_stopped = 1, frame_newest = 0;
+      CHECK(measured_load(0) == 1080u);
+      test_busiest = 2, test_tracks = 3, READ(360u);
+      CHECK(measured_load(0) == 360u && !modwerk_status_pick_busy(0, 1, "UNGM", 271u, 0, 0, 0) && open == CLOSED);
+      test_busiest = 4, test_tracks = 6;
+      CHECK(measured_load(0) == 1080u);                                  /* undone: it stands again */
 #undef PLAY_50_THEN_51
 #undef READ
       ++modwerk_project_loaded, test_busiest = 0, test_tracks = 0, test_pattern = 0, frame_played = 0, frame_newest = 0, played_since = 0;
