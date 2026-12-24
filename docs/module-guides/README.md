@@ -94,7 +94,7 @@ Every Octatrack module must install beside every other active module and the Mod
 - **One owner per byte.** No two modules, and no module and the base, may patch overlapping stock bytes or relocate the same stock table (Elekloader's rule 5).
 - **Share behaviour through hooks.** When two modules need to act at the same stock site, the base owns that site as a [hook](#hooks), and each module subscribes to it or contributes to its table. Never patch a site the base owns (Elekloader's rule 4).
 - **Copy stock bytes only from bytes nobody patches.** A copy taken from bytes that another module or the base patches depends on install order. Take the identical bytes from an unpatched location instead. For example, a Tape Echo runtime port copied 13 bytes from 0x4000230e, under the machine group's Part-validator hook at 0x40002318; its fix takes the same instruction bytes from 0x4003886a.
-- **An effect ID is only preferred.** The base gives each effect its own at install, so two modules may prefer one. Only a pinned ID (its ColdFire code names it: Tape Echo, Euclid, BBD) and the stock ID a replacement takes are exclusive.
+- **An effect ID is only preferred.** The base gives each effect its own at install, so two modules may prefer one. ColdFire code reads the ID it got (Midiverb's `mv_id`). Only pinned IDs (Euclid, BBD) and the stock ID a replacement takes are exclusive.
 
 The only exceptions are the reviewed entries in `sdk/machines/octatrack/compatibility.json`. Each names both modules, the exact addresses and a reason:
 

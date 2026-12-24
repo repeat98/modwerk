@@ -15,7 +15,7 @@ import type { OctatrackDiagnostic, DiagnosticReading, DiagnosticSyncStep } from 
 import { isStagingCommand } from '../../community/octatrack-diagnostics-contract'
 import type { Ep0Diagnostics } from './upload-usb.ts'
 import { encodeModuleSet, frameCostTable } from './set-package.ts'
-import { describeBase } from './base-variants.ts'
+import { baseVersion, describeBase } from './base-variants.ts'
 import { LinkTrail, linkAttachment } from './link-trail.ts'
 import { diagnosticErrorKind } from '../../community/site-diagnostic-events'
 import loaderRefusals from '../../../sdk/runtime/loader-refusals.json' with { type: 'json' }
@@ -60,6 +60,13 @@ const EP0_DIAGNOSTIC_MS = 1000
 const STOP_RETRY_MS = 200
 /** How often a unit another window or app holds is tried again, so it connects once they let go. */
 const BUSY_RETRY_MS = 3000
+/** A published base's version as one number (0.8.10 is 8010); 0 for one from before versions or a development build. */
+function release(base?: string) {
+  const [major = 0, minor = 0, patch = 0] = baseVersion(base)?.split('.').map(Number) ?? []
+  return major * 1e6 + minor * 1e3 + patch
+}
+/** Up to 0.8.10 a base takes no set while the last one is not on the card yet. */
+const refusesWhileSaving = (base?: string) => release(base) <= 8010
 const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
 const errorName = (error: unknown) => error instanceof Error || error instanceof DOMException ? error.name : ''
 /** Payload bytes a CHUNK frame carries: the full 4 KiB control transfer, then the smaller pieces a sync starts again in
@@ -203,6 +210,25 @@ export function unsafeText(busy = 0) {
  * loader's refusals (sdk/runtime/loader-refusals.json). A code without one shows the plain text above. */
 const REJECTED: Partial<Record<number, string>> = Object.fromEntries(
   loaderRefusals.refusals.flatMap(refusal => 'musician' in refusal && refusal.musician ? [[refusal.code, refusal.musician]] : []))
+/** Refusal 4 for an effect that can only have one number (a package's header flag 2, the number at byte 38: BBD Delay
+ * 14, Euclid 29): the installed effect that has it, or the one the open project still names there. Bases 0.8.6 and 0.8.7
+ * gave those numbers to other effects, and a project keeps them: until December 2026 the text above sent testers to
+ * remove other modules, which never helped. Undefined when no change is such an effect. */
+export function takenNumberText(changes: readonly Pick<SetChange, 'module' | 'data' | 'replaces'>[], installed: readonly MissingModule[] = [], missing: readonly MissingModule[] = []) {
+  const fixed = changes.filter(({ data }) => data.length >= 68 && data[5] >= 6 && data[7] & 2)
+  const named = (list: readonly MissingModule[], data: Uint8Array) => list.find(item => item.handle === data[38] && item.module !== packageTarget(data)?.module)?.name
+  for (const { module, data } of fixed) {
+    const holder = named(installed, data), used = named(missing, data)
+    if (holder) return `${module} can’t be added while ${holder} has the only effect number ${module} works with, so nothing changed. ` +
+      `Sync once without both, then add ${module} and sync. ${holder} can come back after that.`
+    if (used) return `${module} can’t be added yet, so nothing changed: this project still uses ${used} with the only effect number ${module} works with. ` +
+      'PROJ > MODWERK > MISSING on the Octatrack shows where. Pick another effect there, then sync again.'
+  }
+  // After a project load a base up to 0.8.10 still lists the numbers from before it; a restart puts that right.
+  const first = fixed.find(change => !change.replaces)
+  if (first) return `The Octatrack couldn’t add ${first.module}, so nothing changed. Another effect may have the only effect number ${first.module} works with. ` +
+    `Restart the Octatrack and sync again to see which one, or sync without ${first.module}.`
+}
 /** A "rejected" with no loader refusal while the record's `saved` is still 0: this start's restore has not run, and the
  * base takes no change until it has (modset.c modwerk_modset_check_set). In November 2026 three units synced their whole
  * set into that window, read "can't run this module file", and had it back from the restore moments later. */
@@ -222,7 +248,7 @@ const busyAdvice = {
 /** From the second sync in a row that stopped while sending: retrying failed 61 of 64 times (20-27 November 2026, #1596),
  * and the card file takes the same set there without USB. */
 const CARD_INSTEAD = ' If it keeps failing, load this set from the card instead:'
-const RUNTIME_IN_USE = 7
+const RUNTIME_FULL = 4, RUNTIME_IN_USE = 7
 /** A module a sync removes or replaces (SetChange.replaces), as refusal 7 names it. */
 export interface Replaced { readonly module: string; readonly heldAs?: 'effect' | 'machine'; readonly removes?: boolean }
 /** Each name once, at most five ("2 more" in the fifth place past that). */
@@ -338,6 +364,8 @@ export class OctatrackLink {
   private rows = 1
   /** What the last load removes or replaces on the unit (SetChange.replaces), named after refusal 7. */
   private replaced: readonly Replaced[] = []
+  /** What the last load sends, for refusal 4's text. */
+  private changes: readonly SetChange[] = []
   private abort?: AbortController
   private keepalive?: ReturnType<typeof setInterval>
   private baseStep?: BaseUpdateStep
@@ -681,6 +709,7 @@ export class OctatrackLink {
     }
     const abort = this.abort = new AbortController(), total = changes.reduce((sum, change) => sum + change.data.length, 0)
     this.rows = changes.length
+    this.changes = changes
     this.replaced = changes.filter(change => change.replaces).flatMap(({ module, heldAs, removes, holds, keeps }) => holds || keeps ?
       [...(holds ?? []).map(module => ({ module, heldAs, removes: true })), ...(keeps ?? []).map(module => ({ module, heldAs, removes: false }))] : [{ module, heldAs, removes }])
     this.audioChange = this.expectReconnect = changes.some(change => change.reconnects)
@@ -1146,6 +1175,9 @@ export class OctatrackLink {
     const flags = why === 5 ? await this.transport?.cardWrite().catch(() => undefined) : undefined
     const cardWrite = !flags ? 'unknown' : flags.failed ? 'failed' : flags.saving ? 'pending' : 'idle'
     if (connection !== this.connection) return
+    const taken = why === RUNTIME_FULL ? takenNumberText(this.changes, await this.transport?.inventory().catch(() => undefined),
+      await this.transport?.missing().catch(() => undefined)) : undefined
+    if (connection !== this.connection) return
     const label = error instanceof UploadDeviceError ? 'device' : error instanceof UploadUnconfirmedError ? 'transport' : error instanceof StaleLoadError ? 'stale' : error instanceof DOMException && error.name === 'AbortError' ? 'cancelled' : 'unknown'
     // An unclassified failure names its error type (never the message), so the diagnostics can tell a bug from a refusal;
     // a transport failure names what stopped it (the browser's USB error, a timeout, a dropped submission, else a reply
@@ -1181,8 +1213,8 @@ export class OctatrackLink {
       : card && failed?.command === 'chunk' ? 'USB stopped again while sending the modules. Nothing changed. Try a different cable or USB port.'
       : RECOVERED
     const reason = recovered && clean ? recoveredText : busySet ? 'The Octatrack couldn’t confirm which set is running.' :
-      refusedAs === 'unsafe' ? unsafeText(busy) : why === 0 && record?.saved === 0 ? NOT_RESTORED : why === 0 && record?.saved === 8 ? NOT_SAVED : why === 5 ? busyAdvice[cardWrite] :
-      why === RUNTIME_IN_USE ? inUseText(record?.inUseSlot ?? 0, this.replaced) : REJECTED[why ?? 0] ?? explainLinkError(error)
+      refusedAs === 'unsafe' ? unsafeText(busy) : why === 0 && (record?.saved === 0 || record?.saved === 1 && record.live > 0 && this.state.active === this.state.identity?.base) ? NOT_RESTORED : why === 0 && record?.saved === 8 ? NOT_SAVED : why === 5 ? busyAdvice[cardWrite] :
+      why === RUNTIME_IN_USE ? inUseText(record?.inUseSlot ?? 0, this.replaced) : taken ?? REJECTED[why ?? 0] ?? explainLinkError(error)
     const text = reason + (clean ? '' : ' ' + UNPLUG) + (card ? CARD_INSTEAD : '')
     if (this.device && connection === this.connection) {
       const notice = { tone: 'error', text, ...(card ? { card } : {}) } as const
@@ -1199,16 +1231,23 @@ export class OctatrackLink {
     return session.status.phase === 'normal'
   }
   /** Repeat a step the base refused only because the unit plays or records, or because its loader was busy for a
-   * moment (refusal 5: DSP code loading or moving), for `stopWaitMs`. A rollback the loader could not switch yet (an
+   * moment (refusal 5: DSP code loading or moving), for `stopWaitMs` from the first refusal: a large set's upload alone
+   * outlasts that, and its verify is the first to say busy. A rollback the loader could not switch yet (an
    * effect's code still being published just after it went in, emulator 12 October 2026) leaves the controller in
    * recovery, from where it rolls back again. */
   private async whenStopped<T>(step: () => Promise<T>, waitMs = this.stopWaitMs): Promise<T> {
     const connection = this.connection
-    for (const start = Date.now(); ; await wait(STOP_RETRY_MS)) {
+    for (let refusedAt = 0; ; await wait(STOP_RETRY_MS)) {
       this.live(connection)
       try { const result = await step(); this.live(connection); return result } catch (error) {
-        const recovery = error instanceof UploadDeviceError && error.status.result === 'needs-recovery'
-        if (Date.now() - start >= waitMs || !(unsafe(error) || recovery || await this.loaderBusy(error))) throw error
+        const again = unsafe(error) || error instanceof UploadDeviceError && error.status.result === 'needs-recovery'
+        if (Date.now() - (refusedAt ||= Date.now()) >= waitMs || !(again || await this.loaderBusy(error))) throw error
+        // Refused until the card has the last set: another upload before that only learns it again.
+        while (!again && refusesWhileSaving(this.state.identity?.base) && (await this.transport?.cardWrite().catch(() => undefined))?.saving) {
+          if (Date.now() - refusedAt >= waitMs) throw error
+          await wait(STOP_RETRY_MS)
+          this.live(connection)
+        }
       }
     }
   }
