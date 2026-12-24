@@ -322,7 +322,7 @@
   "tests": {
     "report": "TESTING.md",
     "summary": "verify.py passes in dsp_host (47 gates: pitch, chords, Colundi, scale, bodies, decay, silence, MIX at constant power, the soft clip's alias, split, dirty state); perf:audit passes at 0.62 of SPRING REV's worst. 0.1.2 plays and keeps its state bit for bit as the released 0.1.1 package in the DSP emulator, over random and moving settings, trig splits and both cores, and has not run on a unit. On the owner's MKII npm run test:procedure passed on 0.1.1 (19 December 2026, steps 1-4 and 6-10; the emulator rehearsal left out) and twice on 0.1.0 (24 November 2026, steps 1-4 and 6-10), with the by-hand checks and edge cases in TESTING.md. The owner listened to 0.1.1 on the unit with MIX moving and reported the crackle gone (19 December 2026).",
-    "hardwareStatus": "reported",
+    "hardwareStatus": "historical",
     "evidenceRevision": "14f30d7a21a0086f72b427f9e58b6d2dddcb318e",
     "gates": [
       "Worst-case cycles under parameter modulation and maximum load",
