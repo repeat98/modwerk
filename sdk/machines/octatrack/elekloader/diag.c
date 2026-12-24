@@ -409,8 +409,9 @@ void modwerk_diag_tick(void)
 static void diag_tick(void)
 {
     volatile struct diag_log *l = LOG;
-    /* The late entries of stock's own start, before this first tick (tens to 172 on units), make no incident: logged at
-     * second 0 they held back the session's first real one for HOT_GAP. The counts stay since boot. */
+    /* Late entries counted before this first tick make no incident: logged at second 0 they held back the session's
+     * first real one for HOT_GAP. Up to base 0.8.11 those were mostly entries on time (tens to 172 on units), misread
+     * by the guard's clock at the first interrupt (machine_registry.c's entry_seen). The counts stay since boot. */
     if (!started) { start(l); stalls = stall_count(); brakes = mw_frame_brakes, refused_seen = mw_cpu_refusals; frame_skips = start_skips = mw_frame_skips, late_overs = start_overs = mw_late_over; start_long = mw_late_after_long, start_low = mw_late_low; started = 1; return; }
     ticks = ticks + 1u;
     uint32_t stalled = stall_count(); /* a stall record since the last tick: keep the frames before it */
