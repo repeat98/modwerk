@@ -1,19 +1,25 @@
-import { UPLOAD_CHUNK } from './upload-wire'
+import { encodeUploadRequest, UPLOAD_CHUNK } from './upload-wire'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { sha } from '../elektron/bytes.ts'
 import { FAKE_BASE, fakeBaseOf, fakeSession, fakeUnit } from '../../dev/octatrack-link-fake'
 import { packSection } from '../elektron/codec/pack.ts'
 import { encodeBin } from '../elektron/octatrack-container.ts'
 import { removalPackage } from './module-set'
-import { BaseTooBigError, LinkBusyError, OctatrackLink, POWER_CYCLE_MS, STAGE_CHUNK_KEY, RECONNECT_WAIT_MS, StaleLoadError, inUseText, linkBusy, octatrackRank, openFailure, pickOctatrack, tabLocks, type LinkDevice, type LinkUsb } from './octatrack-link'
+import { BaseTooBigError, LinkBusyError, OctatrackLink, POWER_CYCLE_MS, STAGE_CHUNK_KEY, RECONNECT_WAIT_MS, StaleLoadError, inUseText, linkBusy, takenNumberText, octatrackRank, openFailure, pickOctatrack, tabLocks, type LinkDevice, type LinkUsb } from './octatrack-link'
 import { UploadUnconfirmedError } from './upload-session'
 import { UsbVendorTransport, VendorTransportError, parseBaseSlots } from './upload-usb'
 
 const settle = () => new Promise(resolve => setTimeout(resolve, 0))
 const deferred = () => { let resolve!: () => void; const promise = new Promise<void>(done => { resolve = done }); return { promise, resolve } }
-async function linked(kind: 'base' | 'stock' | 'none' = 'base', moduleSets = false) {
+// A base that takes a sync while the last one still waits for the card, and the last one that doesn't.
+const NEXT_BASE = '0b'.repeat(32), BASE_0810 = '0541c8f4461502acedbe176a92a829a436faf1fed78438400ea1d61892ae4e6d'
+vi.mock('./base-variants', async original => {
+  const actual = await original<typeof import('./base-variants')>()
+  return { ...actual, baseVersion: (identity?: string) => identity === '0b'.repeat(32) ? '0.8.11' : actual.baseVersion(identity) }
+})
+async function linked(kind: 'base' | 'stock' | 'none' = 'base', moduleSets = false, base = FAKE_BASE) {
   const unit = fakeUnit(kind), link = new OctatrackLink(unit.usb, fakeSession(unit), 300)
-  unit.moduleSets = moduleSets
+  unit.moduleSets = moduleSets; unit.base = unit.active = base
   link.start(); await settle(); await settle()
   return { unit, link }
 }
@@ -547,12 +553,26 @@ describe('sending a module', () => {
     unit.restoring = true // rejected with no loader refusal, the record's saved still 0
     await link.installModules('PREVIEW VOL', one)
     expect(link.getState().notice?.text).toMatch(/hasn’t loaded its saved modules yet, so nothing changed/)
+    for (const saved of [1, 6, 10]) { // ... or it ran while the set was on its way, whole or in part: 40 modules live now
+      unit.restoredMeanwhile = saved
+      await link.installModules('PREVIEW VOL', one)
+      expect(link.getState().notice?.text).toBe('The Octatrack loaded its saved modules while you were syncing, so nothing changed. Check Status, then sync again if anything is missing.')
+    }
+    unit.active = 'aa'.repeat(32) // modules ran when the sync began: no restore came in between
+    const again = new OctatrackLink(unit.usb, fakeSession(unit), 300)
+    await again.connect(); await again.installModules('PREVIEW VOL', one)
+    expect(again.getState().notice?.text).toBe('The Octatrack can’t run this module file.')
   })
   it('says the last change is not on the card yet when a sync comes while its save keeps failing', async () => {
-    const { unit, link } = await linked()
-    unit.saveFailed = true // rejected with no loader refusal, the record's saved 8
-    await link.installModules('PREVIEW VOL', one)
-    expect(link.getState().notice?.text).toMatch(/^The Octatrack couldn’t save your last change to its card yet, so nothing changed\./)
+    const notice = async (base: string) => {
+      const { unit, link } = await linked('base', false, base)
+      unit.saveFailed = true // rejected with no loader refusal, the record's saved 8
+      await link.installModules('PREVIEW VOL', one)
+      return link.getState().notice?.text
+    }
+    expect(await notice(BASE_0810)).toMatch(/^The Octatrack couldn’t save your last change to its card yet, so nothing changed\./)
+    // The next base takes a sync meanwhile, so waiting for the save is no advice there.
+    expect(await notice(NEXT_BASE)).toBe('The Octatrack didn’t take this sync, so nothing changed. Your last change isn’t on its card yet either. Sync again. If saving keeps failing, make room on the card or sync fewer modules.')
   })
   it('names the modules a track may be using, once each and at most five', () => {
     const named = (...modules: string[]) => inUseText(0, modules.map(module => ({ module }))).replace(/^.*then try again\./, '')
@@ -640,6 +660,31 @@ describe('sending a module', () => {
       expect(link.getState()).toMatchObject({ status: 'ready', notice: { tone: 'success' } })
       expect(unit.stagings.map(item => item.chunk)).toEqual([1024])
     })
+    it('goes on in 1,024-byte pieces when the unit itself ends the data stage of every full one', async () => {
+      const unit = fakeUnit(), device = (await unit.usb.getDevices())[0], base = fakeSession(unit), read = device.controlTransferIn.bind(device)
+      let sequence = 0
+      const sent: number[] = []
+      vi.spyOn(device, 'controlTransferOut').mockImplementation(async (setup, bytes) => { sequence = setup.value; sent.push(bytes.length); return { status: 'stall', bytesWritten: 0 } })
+      vi.spyOn(device, 'controlTransferIn').mockImplementation(async (setup, length) => setup.request === 2 // RESULT: refused, this sequence
+        ? { status: 'ok', data: new DataView(Uint8Array.from([0x4d, 0x57, 0x55, 0x54, 1, 3, sequence >> 8, sequence & 255]).buffer) } : read(setup, length))
+      const connect: typeof base = async (transport, ...rest) => {
+        const session = await base(transport, ...rest)
+        return Object.create(session, { stage: { value: async (...stage: Parameters<typeof session.stage>) => {
+          if (stage[1]?.chunk === UPLOAD_CHUNK) {
+            const chunk = encodeUploadRequest({ command: 'chunk', session: '11'.repeat(32), transaction: 1, offset: 0, data: new Uint8Array(UPLOAD_CHUNK) })
+            await (transport as UsbVendorTransport).exchange(chunk, new AbortController().signal).catch(cause => {
+              throw new UploadUnconfirmedError('chunk was not confirmed', session.status, cause, { command: 'chunk', chunkOffset: 0 }) })
+          }
+          return session.stage(...stage)
+        } } })
+      }
+      const link = new OctatrackLink(unit.usb, connect, 300)
+      await link.connect(); await link.installModules('PREVIEW VOL', one)
+      expect(sent).toEqual([4096, 4096, 4096])
+      expect(link.getState()).toMatchObject({ status: 'ready', notice: { tone: 'success' } })
+      expect(unit.stagings.map(item => item.chunk)).toEqual([1024])
+      expect(localStorage.getItem(STAGE_CHUNK_KEY)).toBe('1024')
+    })
     it('fails as before when the smallest pieces stall too, and offers the card file the second time', async () => {
       const unit = fakeUnit(), base = fakeSession(unit), connect = vi.fn(base)
       unit.stallAbove = 100
@@ -710,6 +755,41 @@ describe('sending a module', () => {
     setTimeout(() => { unit.refusal = undefined }, 50)
     await link.installModules('PREVIEW VOL', one)
     expect(link.getState()).toMatchObject({ status: 'ready', notice: { tone: 'success' } })
+  })
+  /** A link that counts the uploads, each `uploadMs` long. */
+  async function counted(waitMs: number, base = FAKE_BASE, uploadMs = 0) {
+    const unit = fakeUnit(), connect = fakeSession(unit)
+    unit.base = unit.active = base
+    let uploads = 0
+    const link = new OctatrackLink(unit.usb, async (...args) => {
+      const session = await connect(...args), stage = session.stage.bind(session)
+      session.stage = async (...set) => { ++uploads; await new Promise(done => setTimeout(done, uploadMs)); return stage(...set) }
+      return session
+    }, waitMs)
+    link.start(); await settle(); await settle()
+    return { unit, link, uploads: () => uploads }
+  }
+  it('stages a set again whose upload alone outlasts the wait, refused as busy at its verify', async () => {
+    const { unit, link, uploads } = await counted(300, FAKE_BASE, 400)
+    unit.refusal = 5
+    setTimeout(() => { unit.refusal = undefined }, 450) // busy at the first verify, free a moment later
+    await link.installModules('PREVIEW VOL', one)
+    expect(link.getState()).toMatchObject({ status: 'ready', notice: { tone: 'success' } })
+    expect(uploads()).toBe(2)
+  })
+  it('sends the set again once the card has the last one, or before that on a base that takes it', async () => {
+    const early = await counted(2000, BASE_0810)
+    early.unit.refusal = 5; early.unit.saving = true
+    setTimeout(() => { early.unit.saving = false; early.unit.refusal = undefined }, 500)
+    await early.link.installModules('PREVIEW VOL', one)
+    expect(early.link.getState()).toMatchObject({ status: 'ready', notice: { tone: 'success' } })
+    expect(early.uploads()).toBe(2) // none while the save was pending
+    const next = await counted(600, NEXT_BASE)
+    next.unit.refusal = 5; next.unit.saving = true
+    setTimeout(() => { next.unit.refusal = undefined }, 100) // busy with something else; the save stays pending past the wait
+    setTimeout(() => { next.unit.saving = false }, 1000)
+    await next.link.installModules('PREVIEW VOL', one)
+    expect(next.link.getState()).toMatchObject({ status: 'ready', notice: { tone: 'success' } })
   })
   it('stages again when the loader refused the publication as busy (a controller quiescing before it leaves)', async () => {
     const { unit, link } = await linked()
@@ -1279,6 +1359,38 @@ describe('loading a module set', () => {
     await link.installModules('Live', [{ ...group, keeps: ['VECTOR', 'FM Synth'] }]) // no member leaves: no Part can be the cause
     expect(link.getState().notice?.text).toMatch(/^The Octatrack shows a page of VECTOR or FM Synth, which this sync updates/)
     expect(link.getState().notice?.text).not.toContain('Parts')
+  })
+  it('names the effect that holds a fixed number when the base has no room for the one that needs it', async () => {
+    // BBD Delay as published: ABI 8, flag 2 (a fixed number), 14 at byte 38.
+    const bbd = new Uint8Array(76); bbd.set([0x4d, 0x57, 0x52, 0x4d, 0, 8, 0, 3]); bbd.set([0x16, 0x33, 0x2a, 0x40], 28); bbd[38] = 14
+    const add = [{ ...set[1], module: 'Loopbox' }, { module: 'BBD Delay', data: bbd }], item = (handle: number, module: string, name: string) => ({ handle, layout: 1, module, name })
+    const loopbox = item(14, '4fd229d0', 'Loopbox'), lofi = item(9, 'd7bf66ce', 'LOFI2'), itself = item(14, '16332a40', 'BBD Delay')
+    expect(takenNumberText(add, [lofi, loopbox])).toBe('BBD Delay can’t be added while Loopbox has the only effect number BBD Delay works with, so nothing changed. Sync once without both, then add BBD Delay and sync. Loopbox can come back after that.')
+    expect(takenNumberText(add, [lofi], [loopbox])).toMatch(/^BBD Delay can’t be added yet, so nothing changed: this project still uses Loopbox .* MISSING on the Octatrack shows where\. Pick another effect there, then sync again\.$/)
+    expect(takenNumberText(add, [itself, lofi])).toMatch(/^The Octatrack couldn’t add BBD Delay, .* Restart the Octatrack and sync again to see which one, or sync without BBD Delay\.$/)
+    expect(takenNumberText([{ module: 'BBD Delay', data: bbd, replaces: true }], [itself, lofi])).toBeUndefined() // an update has its number
+    expect(takenNumberText(set, [loopbox])).toBeUndefined() // no effect with a fixed number: the plain text stands
+    // Two effects with a fixed number in one sync: the one whose number is taken is named, in either order.
+    const euclid = bbd.slice(); euclid.set([0xf2, 0x65, 0xb2, 0x2c], 28); euclid[38] = 29
+    const both = [add[1], { module: 'Euclid', data: euclid }], onEuclid = { ...loopbox, handle: 29 }
+    for (const changes of [both, [...both].reverse()]) {
+      expect(takenNumberText(changes, [onEuclid])).toMatch(/^Euclid can’t be added while Loopbox has/)
+      expect(takenNumberText(changes, [loopbox])).toMatch(/^BBD Delay can’t be added while Loopbox has/)
+      expect(takenNumberText(changes, [lofi], [onEuclid])).toMatch(/^Euclid can’t be added yet, .* this project still uses Loopbox/)
+    }
+    const { unit, link } = await linked('base', true), device = (await unit.usb.getDevices())[0], transfer = device.controlTransferIn.bind(device)
+    vi.spyOn(device, 'controlTransferIn').mockImplementation(async (setup, length) => {
+      if (setup.request !== 27) return transfer(setup, length)
+      const view = new DataView(new ArrayBuffer(28)); view.setUint32(0, 0x4d574901); view.setUint8(4, 14); view.setUint32(8, 0x4fd229d0)
+      new TextEncoder().encode('Loopbox').forEach((byte, i) => view.setUint8(12 + i, byte))
+      return { status: 'ok', data: view }
+    })
+    unit.refusal = 4
+    await link.installModules('Live', add)
+    expect(link.getState().notice).toMatchObject({ tone: 'error', text: expect.stringMatching(/^BBD Delay can’t be added while Loopbox has/) })
+    expect(unit.kept).toEqual([])
+    await link.installModules('Live', set)
+    expect(link.getState().notice?.text).toBe('The Octatrack has no room for another module. Remove one, then try again.')
   })
   it('installs the complete set in one call', async () => {
     const { unit, link } = await loaded()

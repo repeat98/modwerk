@@ -72,6 +72,9 @@ export interface FakeUnit {
   /** The last Keep's card write failed and is retried: the base rejects every change with no loader refusal, its
    * record's `saved` 8 (modset.c modwerk_modset_check_set). */
   saveFailed?: boolean
+  /** The restore ran while the set was on its way: the record's `saved` says how it went (1 all, 6 or 10 part of it), with
+   * modules live by the time it is read. */
+  restoredMeanwhile?: number
   /** The last Keep's card save is still pending: MWVS status (request 36) answers with bit 4 set. */
   saving?: boolean
   /** The loader refuses the next publications with this reason, after staging (a resident controller quiescing: 5);
@@ -210,6 +213,7 @@ export function fakeUnit(kind: 'base' | 'stock' | 'none' = 'base'): FakeUnit {
         const record = new DataView(new ArrayBuffer(SELFTEST_BYTES)) // the base's record, idle, with its last refusal
         record.setUint32(92, (refusal | (unit.inUseSlot ?? 0) << 16 | (unit.busy ?? 0) << 24) >>> 0)
         if (unit.saveFailed) record.setUint32(60, 8) // saved: the last write failed
+        if (unit.restoredMeanwhile) { record.setUint32(60, unit.restoredMeanwhile); record.setUint32(68, 40) } // saved, live
         return { status: 'ok', data: record }
       },
     }
