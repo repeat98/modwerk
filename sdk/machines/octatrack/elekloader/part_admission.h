@@ -5,7 +5,7 @@
 const char *mw_part_dsp(const volatile uint8_t *was, const struct mw_candidate_voice *held,
                         const volatile uint8_t *ids, const struct mw_candidate_voice *voices);
 
-int mw_part_frame_busy(const Part *part, uint32_t add, uint32_t gone, unsigned further);
+int mw_part_frame_busy(const Part *was, const Part *part, uint32_t add, uint32_t gone, unsigned further);
 
 /* The picker calls admit_track BEFORE applying a signature. It may seed FM
  * state or rewrite defaults. Its reselection exception also hides a paste
@@ -83,7 +83,7 @@ const char *mw_admit_part(const Part *was, const Part *candidate)
             }
             if (old) gone += frame_cost(old, first_instance(previous, t), 0);
         }
-        if (mw_part_frame_busy(candidate, add, gone, further)) return "PART IS BUSY";
+        if (mw_part_frame_busy(was, candidate, add, gone, further)) return "PART IS BUSY";
     }
     return 0;
 }

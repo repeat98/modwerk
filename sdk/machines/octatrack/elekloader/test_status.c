@@ -736,21 +736,29 @@ int main(void)
       table[9] = 0;
       modwerk_machine_frame_costs(table, 1);
       CHECK(!modwerk_status_module_rest(module));                         /* the rewrite, not the copy the last lookup made */
-      { uint8_t proposed[16] = {0};
+      { uint8_t was[16] = {0}, proposed[16] = {0};
         unsigned wakes = effect_wakes, refusals = mw_cpu_refusals, prior = played_since;
         played_since = 0;
         proposed[11] = proposed[12] = 27;
-        CHECK(!mw_part_frame_busy(proposed, 19, 0, 0));  /* 280 + 120 + 80 + 19 */
-        CHECK(mw_part_frame_busy(proposed, 20, 0, 0));   /* at the line */
-        CHECK(!mw_part_frame_busy(proposed, 100, 81, 0));
+        CHECK(!mw_part_frame_busy(was, proposed, 19, 0, 0));  /* 280 + 120 + 80 + 19 */
+        CHECK(mw_part_frame_busy(was, proposed, 20, 0, 0));   /* at the line */
+        CHECK(!mw_part_frame_busy(was, proposed, 100, 81, 0));
         frame_newest = 300u;
-        CHECK(mw_part_frame_busy(proposed, 0, 0, 0));    /* effects alone */
+        CHECK(mw_part_frame_busy(was, proposed, 0, 0, 0));    /* effects alone */
         frame_newest = 280u, modwerk_test_streams = 1;
-        CHECK(mw_part_frame_busy(proposed, 0, 0, 0));    /* active USB stream */
+        CHECK(mw_part_frame_busy(was, proposed, 0, 0, 0));    /* active USB stream */
         modwerk_test_streams = 0;
         modwerk_test_live_fx[11] = 27;
-        CHECK(!mw_part_frame_busy(proposed, 0, 0, 0));   /* first already paid */
+        CHECK(!mw_part_frame_busy(was, proposed, 0, 0, 0));   /* first already paid */
         modwerk_test_live_fx[11] = 0;
+        frame_newest = 490u, was[11] = was[12] = 27;
+        CHECK(!mw_part_frame_busy(was, proposed, 0, 0, 0));   /* both dry, pasted onto itself: nothing new */
+        CHECK(mw_part_frame_busy(was, proposed, 21, 0, 0));
+        proposed[13] = 27;
+        CHECK(mw_part_frame_busy(was, proposed, 0, 0, 0));    /* a third slot is */
+        proposed[13] = proposed[12] = 0, proposed[11] = 29, map_module[29] = module;
+        CHECK(mw_part_frame_busy(was, proposed, 0, 0, 0));    /* another effect over a dry one: the frame never held that */
+        map_module[29] = 0;
         CHECK(!frame_adjust && open == CLOSED && wakes == effect_wakes && refusals == mw_cpu_refusals);
         frame_newest = 280u, played_since = prior; }
       CHECK(!modwerk_status_effect_busy(11, 27, 0) && frame_adjust == 120 && open == CLOSED); /* the Part's first */

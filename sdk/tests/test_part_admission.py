@@ -20,9 +20,9 @@ typedef unsigned int u32;
 /* PICKERS */
 
 static int busy;
-int mw_part_frame_busy(const Part *part, uint32_t add, uint32_t gone, unsigned further)
+int mw_part_frame_busy(const Part *was, const Part *part, uint32_t add, uint32_t gone, unsigned further)
 {
-    CHECK(part != part0());
+    CHECK(was == part0() && part != part0());
     (void)add; (void)gone; (void)further;
     return busy;
 }
