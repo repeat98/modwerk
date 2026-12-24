@@ -392,9 +392,11 @@ static unsigned dry(void) /* the slots that do not play what the Part names */
     for (unsigned i = 0; i < 16; ++i) n |= (LIVE[i] != PART(low[3])[i]) << i;
     return n;
 }
-static unsigned named(unsigned why, unsigned slot, unsigned id) /* what the box says, once */
+static unsigned named(unsigned why, unsigned slot, unsigned id) /* what the box says, once, and the self-test counts it */
 {
-    unsigned right = dl_modal_pending == (why == 1 ? 3u : 2u) && dl_refusal[0] == why && dl_refusal[1] == slot && dl_refusal[2] == id;
+    static unsigned counted;
+    unsigned right = dl_modal_pending == (why == 1 ? 3u : 2u) && dl_refusal[0] == why && dl_refusal[1] == slot && dl_refusal[2] == id && !dl_refusal[3];
+    right &= counted != dl_residency_failures, counted = dl_residency_failures;
     dl_modal_pending = 0;
     return right;
 }
@@ -411,22 +413,29 @@ static unsigned panel_part(unsigned part) /* a whole Part chosen on the panel: s
     dl_selection_commit(token), ticks(200);
     return 1;
 }
+static const uint8_t four[4][4] = {{0}, {LOFI, LOFI, LOFI, LOFI}, {ECHO, VERB, LOFI, PHASE}, {VERB, VERB, VERB, VERB}};
+static void four_sizes(unsigned why) /* three of the four fit */
+{
+    unsigned words = why == 2 ? 1600 : 600;
+    package(LOFI, words, 0), package(ECHO, words, 1), package(VERB, words, 1), package(PHASE, words, 0);
+    if (why == 1) dl_catalog[LOFI].cycles = 900;
+}
 static void one_too_many(void)
 {
-    static const uint8_t four[4][4] = {{0}, {LOFI, LOFI, LOFI, LOFI}, {ECHO, VERB, LOFI, PHASE}, {VERB, VERB, VERB, VERB}};
-    static const uint16_t words[4] = {0, 600, 1600, 600};
     for (unsigned n = 0; n < 24; ++n) {
-        unsigned why = 1 + n % 3, first = 8 + n / 3 % 2 * 4, last_slot = first + 3, later = n / 6 % 2, away = first + n / 12;
-        package(LOFI, words[why], 0), package(ECHO, words[why], 1), package(VERB, words[why], 1), package(PHASE, words[why], 0);
-        if (why == 1) dl_catalog[LOFI].cycles = 900;
+        unsigned why = 1 + n % 3, first = 8 + n / 3 % 2 * 4, last_slot = first + 3, there = last_slot ^ 4u, later = n / 6 % 2, away = first + n / 12;
+        four_sizes(why);
         boot(0), often = 20;
         for (unsigned t = 0; t < 4; ++t) PART(1)[first + t] = four[why][t];
-        PART(1)[last_slot ^ 4u] = WIDE;
+        PART(1)[there] = WIDE;
         if (later) PART(0)[first] = four[why][0];
         change(!later, 1, 0), ticks(300);
-        if (later) change(1, 8, 0), ticks(300);
+        if (later) {
+            change(1, 8, 0), ticks(300);
+            while (last_slot > first + 1 && dry() != 1u << last_slot) --last_slot; /* the new one whose trig came last: the others play by then */
+        }
         if (dry() != 1u << last_slot) fault("not one slot dry", last_slot, dry());
-        if (!named(why, last_slot, four[why][3])) fault("the box names something else", dl_refusal[1], dl_refusal[2]);
+        if (!named(why, last_slot, four[why][last_slot - first])) fault("the box names something else", dl_refusal[1], dl_refusal[2]);
         if (why == 3) { /* another effect too many there in the next Part, and back */
             for (unsigned i = 0; i < 16; ++i) PART(2)[i] = i == last_slot ? ECHO : PART(1)[i];
             for (unsigned part = 2; part; --part) {
@@ -434,7 +443,8 @@ static void one_too_many(void)
                 if (dry() != 1u << last_slot || !named(why, last_slot, PART(part)[last_slot])) fault("the next Part's is not named", last_slot, part);
             }
         }
-        if (!panel(last_slot ^ 4u, NONE)) fault("NONE refused on the other core", last_slot ^ 4u, NONE);
+        if (panel(last_slot, PART(low[3])[last_slot])) fault("taken though it has no place", last_slot, PART(low[3])[last_slot]);
+        if (!panel(there, NONE)) fault("NONE refused on the other core", there, NONE);
         if (dry() != 1u << last_slot || dl_modal_pending) fault("named again, or no longer dry", last_slot, dl_modal_pending);
         if (n & 1u) { if (!panel(last_slot, NONE)) fault("NONE refused on the dry slot", last_slot, NONE); }
         else if (!panel(away, NONE)) fault("NONE refused beside the dry slot", away, NONE);
@@ -445,7 +455,7 @@ static void one_too_many(void)
      * when another Part with the same effects is chosen on the panel. */
     for (unsigned n = 0; n < 6; ++n) {
         unsigned why = 1 + n / 2, later = n & 1u;
-        package(ECHO, why == 2 ? 2400 : 600, 1), package(VERB, why == 2 ? 2600 : 600, 1), package(PHASE, 400, 0);
+        package(ECHO, why == 2 ? 2400 : 600, 1), package(VERB, why == 2 ? 2600 : 600, 1), package(PHASE, 1400, 0);
         if (why == 1) dl_catalog[ECHO].cycles = dl_catalog[VERB].cycles = 1800;
         boot(why == 3 ? MW_DSP_SIDECHAIN : 0);
         PART(1)[0] = PHASE, PART(1)[8] = why == 3 ? ECHO : NONE, PART(1)[9] = ECHO, PART(1)[10] = VERB, PART(1)[11] = later ? NONE : PHASE;
@@ -472,6 +482,57 @@ static void one_too_many(void)
         for (unsigned t = 0; t < 4; ++t) PART(1)[8 + t] = four[why][t];
         change(1, 1, 0), ticks(300);
         if (dry() != 3u << 10 || !named(why, 11, four[why][3])) fault("not two dry and one named", dl_refusal[1], dl_refusal[2]);
+    }
+}
+/* Which one goes. Both Parts name the same effects on T2 to T4 (or T6 to T8), the second one more on T1 (or T5), which is too many:
+ * that one stays dry, and the others play on at every tick. Its own code may run already (DSP time, delay memory): then it
+ * starts before the plan, and is new all the same. */
+static void who_gives_way(void)
+{
+    for (unsigned n = 0; n < 12; ++n) {
+        unsigned why = 1 + n % 3, first = 8 + n / 3 % 2 * 4;
+        four_sizes(why);
+        boot(0), often = 20;
+        for (unsigned t = 0; t < 4; ++t) PART(1)[first + t] = four[why][t], PART(0)[first + t] = t ? four[why][t] : NONE;
+        change(0, 1, 0), ticks(300);
+        for (unsigned part = 1; part < 5; ++part) {
+            change(part & 1u, 1 + n / 6 * 7, 0);
+            for (unsigned k = 0; k < 300; ++k) {
+                ticks(1);
+                for (unsigned t = 1; t < 4; ++t) if (LIVE[first + t] != four[why][t]) fault("cut though both Parts name it", first + t, four[why][t]);
+            }
+            if (part & 1u ? dry() != 1u << first || !named(why, first, four[why][0]) : dry() || dl_modal_pending) fault("not the new one", first, dry());
+        }
+    }
+    /* No new one is big enough here: T4's, which plays, goes. One slot dry, not two. */
+    package(ECHO, 2400, 1), package(VERB, 2400, 1), package(PHASE, 300, 0), package(LOFI, 300, 0);
+    boot(0);
+    PART(0)[10] = PART(1)[10] = VERB, PART(0)[11] = PART(1)[11] = ECHO, PART(1)[8] = PHASE, PART(1)[9] = LOFI;
+    change(0, 1, 0), ticks(300), change(1, 1, 0), ticks(300);
+    if (dry() != 1u << 11 || !named(2, 11, ECHO)) fault("not one big one for two small ones", dl_refusal[1], dl_refusal[2]);
+    /* T3's goes, and stays the dry one beside a new one on T4, without a second box. Then only T1's leaving is enough: T3's plays. */
+    package(VERB, 2600, 1), package(LOFI, 4700, 0), package(PHASE, 400, 0);
+    boot(0);
+    PART(1)[9] = ECHO, PART(1)[10] = PART(2)[10] = PART(3)[10] = VERB, PART(2)[11] = PART(3)[8] = LOFI, PART(3)[9] = PHASE;
+    change(1, 1, 0), ticks(300);
+    if (dry() != 1u << 10 || !named(2, 10, VERB)) fault("not the last one", dl_refusal[1], dl_refusal[2]);
+    change(2, 1, 0), ticks(300);
+    if (dry() != 1u << 10 || dl_modal_pending) fault("another one instead of the dry one", dl_refusal[1], dl_refusal[2]);
+    change(3, 1, 0), ticks(300);
+    if (dry() != 1u << 8 || !named(2, 8, LOFI)) fault("the dry one goes though that is not enough", dl_refusal[1], dl_refusal[2]);
+    /* Stock's effects never go, though the set would fit without T4's too. */
+    package(VERB, 2300, 1);
+    boot(0);
+    PART(1)[8] = ECHO, PART(1)[9] = VERB, PART(1)[11] = PLATE;
+    change(1, 1, 0), ticks(300);
+    if (dry() != 1u << 9 || !named(2, 9, VERB)) fault("a stock effect goes", dl_refusal[1], dl_refusal[2]);
+    /* Both cores are short of DSP time: each goes on without its own one that is big enough, and the box names the first. */
+    package(ECHO, 600, 1), package(VERB, 600, 1), dl_catalog[ECHO].cycles = dl_catalog[VERB].cycles = 1800;
+    for (unsigned n = 0; n < 2; ++n) {
+        boot(0);
+        for (unsigned i = 8; i < 16; i += 4) PART(1)[i + 1] = ECHO, PART(1)[i + 2 + n] = VERB, PART(1)[i + 3 - n] = PHASE;
+        change(1, 1, 0), ticks(300);
+        if (dry() != 0x4400u << n || !named(1, 10 + n, VERB)) fault("not one on each core", dl_refusal[1], dl_refusal[2]);
     }
 }
 /* Random banks and Part changes while playing, interrupts at random points of the tick, some tracks without a trig. */
@@ -588,6 +649,7 @@ int main(int argc, char **argv)
     else if (!strcmp(mode, "home")) home_blocks();
     else if (!strcmp(mode, "box")) one_box();
     else if (!strcmp(mode, "full")) one_too_many();
+    else if (!strcmp(mode, "order")) who_gives_way();
     else if (!strcmp(mode, "back")) back_again();
     else if (!strcmp(mode, "unseen")) unseen();
     else if (!strcmp(mode, "no_tick")) no_tick();
@@ -693,6 +755,9 @@ class EffectStartCheck(unittest.TestCase):
 
     def test_one_effect_too_many_leaves_one_slot_dry_and_names_it(self):
         self.run_mode('full')
+
+    def test_a_new_effect_gives_way_before_one_that_plays_on(self):
+        self.run_mode('order')
 
     def test_random_picks_during_part_changes(self):
         self.run_mode('storm')

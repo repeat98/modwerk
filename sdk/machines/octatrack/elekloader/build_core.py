@@ -1572,8 +1572,10 @@ START_CHECK_EDITS = {
 
 # With one effect too many the loader refused a project's or Part's whole set: none of its module effects played, and every later
 # pick was refused with it, NONE included. An automatic set now goes on without one slot at a time and is planned again. It gives
-# up a slot whose leaving is enough: one that is dry already, so that an effect a pick has just put in plays on, else the last
-# one, FX2 first. That slot stays dry and the box names it, until a set it fits in is planned. Applied last; nothing else needs it.
+# up a slot whose leaving is enough: one that is dry already, else a new one, and one that plays on from the set before only if
+# none of those is enough; of equals the last one, FX2 first. allocator.active is the set loaded last: a new effect whose code is
+# there runs before the plan, so the slots themselves do not tell. That slot stays dry and the box names it, until a set it fits
+# in is planned. Applied last; nothing else needs it.
 SHED_EDITS = {
     'buffers.h': (('    uint8_t open;\n', '    uint8_t open, stuck;            /* Modwerk: the slot the last refused plan found no block for */\n'),),
     'buffers.c': (
@@ -1639,7 +1641,7 @@ SHED_EDITS = {
          '    unsigned slot=why==3u ? buffers.stuck : 16u,best=0,full=why==1u ? 1u<<dl_cycles_core : why==2u ? overfull() : 1u<<dl_buffers_core(slot);\n'
          '    for(unsigned i=0;i<16;++i) {\n'
          '        if(desired[i]>=DL_PACKAGES || !fx_in(modwerk_fx_modules,desired[i]) || !(full>>dl_buffers_core(i)&1u)) continue;\n'
-         '        unsigned rank=1u+(shed>>i&1u)+2u*helps(why,i);\n'
+         '        unsigned rank=1u+(shed>>i&1u)+2u*(allocator.active[i]!=desired[i])+4u*helps(why,i);\n'
          '        if(rank>=best) { best=rank; slot=i; }\n'
          '    }\n'
          '    if(slot>15u) return 0;\n'
