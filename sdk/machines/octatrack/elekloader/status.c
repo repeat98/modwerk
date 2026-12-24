@@ -1860,7 +1860,8 @@ static int mw_programs_stream_pick(unsigned slot, unsigned id) { (void)slot, (vo
 #endif
 int modwerk_status_effect_busy(unsigned slot, unsigned id, unsigned old)
 {
-    uint32_t gone = slot < 16u && old != id ? effect_cost(old, !runs_elsewhere(slot, old), 0) : 0u;
+    /* An effect the loader left dry (`old` only named) is not in the frame: nothing comes off for it. */
+    uint32_t gone = slot < 16u && old != id && LIVE[slot] == old ? effect_cost(old, !runs_elsewhere(slot, old), 0) : 0u;
     if (slot > 15u || !fx_in(modwerk_fx_modules, id)) { if (gone) modwerk_status_cpu_left(gone); return 0; }
     /* A resting effect module brings its ColdFire hooks back into the frame: judged with them on top, then woken
      * before stock writes the pick, so its first frame on the slot has its detours. */

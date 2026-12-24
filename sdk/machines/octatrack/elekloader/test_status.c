@@ -775,6 +775,14 @@ int main(void)
       CHECK(!modwerk_status_effect_busy(11, 8, 27) && !frame_adjust);   /* the last: its first */
       modwerk_test_live_fx[11] = 8;
       CHECK(!modwerk_status_effect_busy(11, 0, 8) && !modwerk_status_effect_busy(16, 27, 0) && !frame_adjust);
+      modwerk_test_live_fx[11] = 0, map_module[29] = module;            /* 27 named but dry */
+      CHECK(!modwerk_status_effect_busy(11, 0, 27) && !frame_adjust);
+      frame_newest = 380u;
+      CHECK(modwerk_status_effect_busy(11, 29, 27) == 1 && !frame_adjust); /* 38 + 12: refused */
+      for (unsigned i = 0; i < 180u; ++i) memory_tick();
+      frame_newest = 379u;
+      CHECK(!modwerk_status_effect_busy(11, 29, 27) && frame_adjust == 120);
+      map_module[29] = 0, frame_adjust = 0;
       effect_rests = 1, effect_wakes = 0, frame_newest = 381u;
       CHECK(modwerk_status_effect_busy(11, 27, 0) == 1 && !effect_wakes && effect_rests); /* 38.1 + 12: refused */
       for (unsigned i = 0; i < 180u; ++i) memory_tick();
