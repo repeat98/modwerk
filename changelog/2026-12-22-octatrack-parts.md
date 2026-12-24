@@ -1,5 +1,5 @@
 - Octatrack base 0.8.11: adding a row to a full arrangement (256 rows) no longer overwrites the next arrangement.
 - When a pattern change brings in another Part, that Part's settings are in place before the pattern starts.
-- Pasting a track, a Part or an SRC page, and undoing it, first checks that its machines and effects fit. If they don't, your Part stays as it was.
+- Pasting a track, a Part or an SRC page first checks that its machines and effects fit. If they don't, your Part stays as it was.
 - A sample folder with a very long name no longer leaves the sample browser stuck on loading.
 - Playing samples at normal speed, tracks without slides or locks and LFOs at zero depth take less of the CPU. Most of these fixes come from Sam Banks.
