@@ -85,6 +85,7 @@ static int card_boot(const char *path)
     for (unsigned i = 0; i < sizeof stock; ++i) stock[i] = (uint8_t)(0x40 + i);
     memcpy(original, stock, sizeof stock);
     modwerk_test_ticks = 200; modwerk_modset_service(); /* RAM gone, the card kept: the real restore and loader */
+    while (!modwerk_modset_result && modwerk_test_ticks < 400) modwerk_test_ticks += 30, modwerk_modset_service(); /* a torn file is read again */
     uint32_t lock = modwerk_machine_lock(); CHECK(modwerk_runtime_journal_digest(live_digest)); modwerk_machine_unlock(lock);
     CHECK(modwerk_modset_result == head[3] && modwerk_runtime_active() == head[4] && !memcmp(live_digest, digest, 32));
     if (failures) { fprintf(stderr, "%s: %u boot checks failed\n", path, failures); return 1; }

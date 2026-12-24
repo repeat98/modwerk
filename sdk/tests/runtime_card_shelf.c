@@ -78,8 +78,8 @@ static void power_on(void) /* RAM gone, the card kept */
 {
     memset(set, 0, sizeof set), memset(&modwerk_test_guard, 0, sizeof modwerk_test_guard);
     off_bytes = 0, restored = pending = slot = 0, restore_tries = 0, candidate = 0, switch_asked = 0, running_count = 0;
-    modwerk_modset_result = 0, modwerk_test_ticks = 200, cut_at = 0;
-    modwerk_modset_service();
+    reread = 0, reread_at = 0, modwerk_modset_result = 0, modwerk_test_ticks = 200, cut_at = 0;
+    modwerk_modset_service(); while (!restored) modwerk_test_ticks += RESTORE_RETRY, modwerk_modset_service(); /* a torn file is read again */
 }
 static int runs(uint32_t id) { for (unsigned i = 0; i < running_count; ++i) if (running[i] == id) return 1; return 0; }
 /* Which of the three are off now, as bits; -1 unless each is there exactly once with its own package. */

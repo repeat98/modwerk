@@ -97,6 +97,12 @@ static void cut(void) /* RAM gone, the card and battery RAM kept: a crash restar
     modwerk_modset_notice_tick(); /* the ticks before the restore */
 }
 static void boot(void) { modwerk_test_guard.armed = 0; cut(); } /* after a start that ran and settled */
+/* The restore of a start, with its later tries at a file that did not read. */
+static void start(void)
+{
+    modwerk_modset_service();
+    while (!restored && unread) modwerk_test_ticks += RESTORE_RETRY, modwerk_modset_service();
+}
 static void run(unsigned ticks) { while (ticks--) ++modwerk_test_ticks, ++modwerk_test_frames, modwerk_modset_notice_tick(); }
 static void stand(unsigned ticks) { while (ticks--) ++modwerk_test_ticks, modwerk_modset_notice_tick(); } /* frames stopped */
 static uint8_t named[2][72];
@@ -499,7 +505,7 @@ int main(void)
     CHECK(be32(card[1] + 8) == 3 && be32(card[0] + 8) == 2 && !pending);
     /* Both unreadable at a start: DAMAGED, not "nothing saved". A Keep made then is written to both files before it
      * counts as saved, so once they read again nothing of generation 3 is left to win over it. */
-    card_unread[0] = card_unread[1] = 1; boot(); modwerk_modset_service();
+    card_unread[0] = card_unread[1] = 1; boot(); start();
     CHECK(modwerk_modset_result == DAMAGED && !installed && used() == HEADER);
     card_unread[0] = card_unread[1] = 0; written = writes;
     accept(2, 48); modwerk_modset_service(); CHECK(pending && writes == written + 1 && modwerk_modset_due());
@@ -507,7 +513,7 @@ int main(void)
     boot(); modwerk_modset_service(); CHECK(modwerk_modset_result == RESTORED && installed == 1 && ids[0] == 0x503u);
     /* The newer unreadable, the older whole: the older restores and the Keep goes into the unreadable one, once. */
     accept(3, 48); modwerk_modset_service(); accept(4, 48); modwerk_modset_service(); /* older {503, 501}, newer + 502 */
-    card_unread[slot] = 1; boot(); modwerk_modset_service();
+    card_unread[slot] = 1; boot(); start();
     CHECK(modwerk_modset_result == RESTORED && installed == 2 && card_unread[slot ^ 1u]);
     card_unread[0] = card_unread[1] = 0; written = writes;
     accept(0, 36); modwerk_modset_service(); CHECK(!pending && writes == written + 1 && modwerk_modset_result == SAVED); /* 503 out */
@@ -565,8 +571,8 @@ int main(void)
     }
     HOLD(PROJ); boot(); modwerk_modset_service(); LET_GO(); CHECK(modwerk_modset_result == SKIPPED && !modwerk_modset_holds_play());
     /* A start that finds no set shows nothing, unless a PLAY waited for it. */
-    card_unread[0] = card_unread[1] = 1; boot(); modwerk_modset_service(); modwerk_test_said = 0; run(NOTICE_LAST); CHECK(!modwerk_test_said);
-    boot(); CHECK(modwerk_modset_holds_play()); modwerk_modset_service(); run(NOTICE_LAST);
+    card_unread[0] = card_unread[1] = 1; boot(); start(); modwerk_test_said = 0; run(NOTICE_LAST); CHECK(!modwerk_test_said);
+    boot(); CHECK(modwerk_modset_holds_play()); start(); run(NOTICE_LAST);
     CHECK(modwerk_modset_result == DAMAGED && said("PRESS PLAY AGAIN") && !modwerk_modset_holds_play());
     card_unread[0] = card_unread[1] = 0;
     /* A MIDI start is not held, nor PLAY that pauses it: the unit asks for the STOP at once, once, and again for a pause,
@@ -604,6 +610,12 @@ int main(void)
     accept(4, 48); modwerk_modset_service(); CHECK(modwerk_test_bounds == 0x4d574203u);
     HOLD(PROJ); boot(); modwerk_test_bounds = 0x4d574203u; modwerk_modset_service(); LET_GO(); CHECK(modwerk_test_bounds == 0x4d574203u);
     modwerk_test_bounds = 0; boot(); modwerk_modset_service(); CHECK(modwerk_test_bounds == 0x4d574203u); /* the restore reads the card's */
+    /* No file of the card reads: the unit says so, and the word stays, for the next start may read the set again. */
+    card_unread[0] = card_unread[1] = 1; boot(); modwerk_test_said = 0;
+    for (unsigned i = 0; i < RESTORE_REREADS; ++i) { CHECK(!restored); modwerk_modset_service(); modwerk_test_ticks += RESTORE_RETRY; }
+    card_unread[0] = card_unread[1] = 0;
+    CHECK(restored && modwerk_modset_result == DAMAGED && said("MODULES NOT LOADED") && modwerk_test_bounds == 0x4d574203u);
+    boot(); modwerk_modset_service(); CHECK(modwerk_modset_result == RESTORED);
     make(3, 0x50ec7151u, 1); accept(3, 36); modwerk_modset_service(); CHECK(modwerk_test_bounds == 0x4d574202u); /* Trig Mute removed */
     if (failures) { fprintf(stderr, "%u module set checks failed\n", failures); return 1; }
     puts("Octatrack module set: saved in turn, removals dropped, the newest whole set restored, damaged and foreign sets and a held PROJ or FUNC refused, "

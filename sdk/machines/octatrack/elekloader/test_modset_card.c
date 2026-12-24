@@ -38,6 +38,7 @@ static int card_exists[2], open_error[2]; /* open_error: what a read open of the
 static unsigned bad_sector[2];            /* 1 + the sector whose read fails, 0 none */
 static uint32_t card_room[2];             /* bytes a file can grow to before a write fails (a full card), 0 any */
 static unsigned read_opens[2], fail_after[2]; /* read opens of each file; past fail_after of them (0: never) they fail */
+static unsigned fail_next[2];             /* the next read opens of each file that fail */
 static int length_at_close;               /* a file's length lands only at its close, not with each sector */
 static unsigned steps, cut_at, writes_to[2]; /* stock calls so far; the one the power cut stops (0: none) */
 static jmp_buf power;
@@ -49,6 +50,7 @@ int olog_stock_open(struct file_object *f, const char *path, const char *mode, v
     step();
     f->word[0] = which, f->word[1] = 0, f->word[2] = mode[0] == 'w', f->word[4] = 0;
     if (f->word[2]) { card_exists[which] = 1; return 0; }
+    if (fail_next[which]) { --fail_next[which]; return -5; }
     if (fail_after[which] && ++read_opens[which] > fail_after[which]) return -5;
     return !card_exists[which] ? -12 : open_error[which] ? open_error[which] : !card_length[which] ? -10 : 0;
 }
@@ -112,13 +114,19 @@ static void make_packages(void)
         memset(removal[k], 0, 32), memcpy(removal[k], "MWRM", 4), removal[k][5] = 4, put32(removal[k] + 28, id_of(k));
     }
 }
+/* The restore of a start, with its later tries at a file that did not read. */
+static void start(void)
+{
+    modwerk_modset_service();
+    while (!restored && unread) modwerk_test_ticks += RESTORE_RETRY, modwerk_modset_service();
+}
 static void power_on(void) /* RAM gone, the card kept */
 {
     memset(set, 0, sizeof set), memset(&modwerk_test_guard, 0, sizeof modwerk_test_guard);
     off_bytes = 0, restored = pending = slot = 0, restore_tries = 0, candidate = 0, switch_asked = 0, running_count = 0;
     reread = waited = 0, reread_at = 0, store_logged = 0, store_records = 0;
     modwerk_modset_result = 0, modwerk_test_ticks = 200, cut_at = 0;
-    modwerk_modset_service();
+    start();
 }
 static void fresh_card(void)
 {
@@ -299,9 +307,16 @@ static void read_errors(void)
     CHECK(!newer && modwerk_modset_result == RESTORED);
     read_opens[0] = 0, fail_after[0] = 1; power_on();
     CHECK(!restored && reread == 1 && !running_count);
-    modwerk_test_ticks += RESTORE_RETRY; modwerk_modset_service(); fail_after[0] = 0;
+    modwerk_test_ticks += RESTORE_RETRY; start(); fail_after[0] = 0;
     CHECK(modwerk_modset_result == RESTORED && running_count && (unread & 1u));
     CHECK(keep_then_restart(&kept) && modwerk_modset_result == RESTORED && state() == kept);
+
+    /* A card that fails to read once at power-on, either file or both: the newest set all the same. */
+    for (unsigned files = 1; files < 4u; ++files) {
+        two_sets(3, &newer), power_on(), kept = state();
+        fail_next[0] = files & 1u, fail_next[1] = files >> 1; power_on();
+        CHECK(modwerk_modset_result == RESTORED && state() == kept && !unread && !fail_next[0] && !fail_next[1]);
+    }
 }
 
 /* #2255: a save that fails says where, in a set record (SAVE_FAIL): the step, stock's answer and the sector, the bytes

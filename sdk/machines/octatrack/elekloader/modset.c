@@ -751,6 +751,8 @@ static void restore(void)
     int ignored = unknown || (foreign && !FOREIGN_RESTORES());
     if (ignored) wa = wb = 0, ga = gb = 0, foreign = 0;
     unread = (unsigned)(a == LOAD_UNREAD) | (unsigned)(b == LOAD_UNREAD) << 1;
+    /* A read that failed is tried again before the start goes without its set, or with the older one. */
+    if (unread && !held && ++reread < RESTORE_REREADS) { restored = 0, reread_at = TICKS + RESTORE_RETRY; return; }
     int hold = guard_check(ga > gb ? ga : gb, picked);
     /* With no whole set the next save goes first to a file this start could not read: when only one could not be read,
      * that one save puts what it held out of the way. */
@@ -774,7 +776,8 @@ static void restore(void)
         if (play_held) notice_at = TICKS, notice = "PRESS PLAY AGAIN"; /* no other notice ends this wait */
         off_bytes = 0, slot = first; /* no set of this base's: its shelf goes with it */
         for (unsigned i = 0; i < HEADER; ++i) set[i] = 0;
-        bounds(), modwerk_diag_set(); /* nothing restored: the log says so */
+        if (modwerk_modset_result == DAMAGED) SAY("MODULES NOT LOADED"); else bounds(); /* the card's set may still name them */
+        modwerk_diag_set(); /* nothing restored: the log says so */
         return;
     }
     slot = wb && (!wa || gb > ga) ? 1u : 0u; /* the newer one; the next save goes to the other */
