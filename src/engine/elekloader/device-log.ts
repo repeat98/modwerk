@@ -45,7 +45,7 @@ function crash(view: DataView, at: number): DeviceCrash | undefined {
 }
 /** dsp.c's struct stall: magic, count, reason, ticks, report_words, 96 report words, then each core's last packet header
  * (eight 16-bit words a core), the live FX ids (a byte a slot) and the host ports' status (two 16-bit words). */
-function stall(view: DataView, at: number): DeviceStall | undefined {
+export function parseStall(view: DataView, at: number): DeviceStall | undefined {
   if (view.getUint32(at) !== 0x4d575354) return undefined
   const n = Math.min(view.getUint32(at + 16), 96), header = (core: number) => Array.from({ length: 8 }, (_, i) => view.getUint16(at + 404 + 16 * core + 2 * i))
   return { count: view.getUint32(at + 4), reason: view.getUint32(at + 8), ticks: view.getUint32(at + 12), report: words(view, at + 20, n),
@@ -91,7 +91,7 @@ export function parseDeviceLog(data: Uint8Array): DeviceLog | undefined {
   const bySeq = <T extends { seq: number }>(a: T, b: T) => a.seq - b.seq
   const end = logBytes(version)
   return { version, nonce: view.getUint32(8), boot: view.getUint32(12), seq: view.getUint32(16), stallSeen: view.getUint32(32), loads: loads.sort(bySeq), incidents: incidents.sort(bySeq),
-    ...(version >= 2 ? { crash: crash(view, end), stall: stall(view, end + CRASH_BYTES) } : {}), ...(version >= 2 ? sheds(view, end + CRASH_BYTES + STALL_BYTES + TRACE_BYTES) : {}) }
+    ...(version >= 2 ? { crash: crash(view, end), stall: parseStall(view, end + CRASH_BYTES) } : {}), ...(version >= 2 ? sheds(view, end + CRASH_BYTES + STALL_BYTES + TRACE_BYTES) : {}) }
 }
 /** After a boot or flash: did the unit start again, or did only its USB link drop? `before` is the log read before arming,
  * `after` the one read once it answers again: undefined where the base did not answer LOG, null before it wrote one. Each start

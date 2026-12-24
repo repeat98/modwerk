@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEVICE_LOG_BYTES, DEVICE_LOG_PAGE, DEVICE_LOG_PAGES, DEVICE_LOG_SHEDS_PAGE, describeBrake, describeDetail, describeUsbGone, freezeSamples, freezeStack, parseDeviceLog, parseShedsPage, restartSeen, stallEntryTimes, usbGone } from './device-log'
+import { DEVICE_LOG_BYTES, DEVICE_LOG_PAGE, DEVICE_LOG_PAGES, DEVICE_LOG_SHEDS_PAGE, describeBrake, describeDetail, describeUsbGone, freezeSamples, freezeStack, parseDeviceLog, parseShedsPage, parseStall, restartSeen, stallEntryTimes, usbGone } from './device-log'
 import { DSP_REPORT_NAMES, describeStallFrames, describeStallPacket, describeStallPackets, stallLateness } from '../../community/octatrack-diagnostics-contract'
 import { validateDiagnostic } from '../../../server/octatrack-diagnostics'
 import metadata from '../assets/stock-dsp-metadata.json' with { type: 'json' }
@@ -315,22 +315,25 @@ describe('the unit’s diagnostics log, version 2', () => {
     const TXDE = "it had not taken the ColdFire's last word (TXDE clear)"
     expect(describeStallPackets({ report: stopped(), host: [6, 0x18] })).toMatch(/; core 1 host port, as last read: it had not taken the ColdFire's last word \(TXDE clear\)$/)
     expect(describeStallPackets({ report: stopped(), host: [6, 6] })).not.toContain('core 1')
-    const told = describeStallPackets({ report: stopped({}, [7, 0, 6, 8]), host: [7, 6] })
+    const ports = (reason?: number) => describeStallPackets({ reason, report: stopped({}, [7, 0, 6, 8]), host: [7, 6] }), told = ports(1)
     expect(told).toMatch(/; core 0 host port before the drain: 0x7, 50 us later 0x6; core 1 host port before the drain: 0x0, 50 us later 0x8, it had not/)
     expect(told.endsWith(TXDE)).toBe(true)
+    // The base waits between the two readings only when the frames had stopped (1).
+    for (const reason of [2, 0, undefined]) expect(ports(reason), String(reason)).toMatch(/; core 0 host port before the drain: 0x7, read again at once 0x6; core 1 host port before the drain: 0x0, read again at once 0x8, it had not/)
     expect(describeStallPackets({ report: stopped({}, [3, 0, 3]) })).not.toContain('before the drain') // words past the record's own count are absent
   })
   it('reads what each track ran, and the words past the record’s own count stay out', () => {
-    const read = (count: number) => parseDeviceLog(log2(view => {
+    const data = (count: number) => log2(view => {
       const at = V2_END + 180
-      view.setUint32(at, 0x4d575354); view.setUint32(at + 4, 1); view.setUint32(at + 16, count)
+      view.setUint32(at, 0x4d575354); view.setUint32(at + 4, 1); view.setUint32(at + 8, 1); view.setUint32(at + 16, count)
       stopped({}, [7, 0, 7, 0]).forEach((word, i) => view.setUint32(at + 20 + 4 * i, word))
       ;[0, 0, 0, 30, 0, 0, 0, 0, 22, 8, 10, 8].forEach((id, i) => view.setUint8(at + 436 + i, id))
       view.setUint16(at + 452, 6); view.setUint16(at + 454, 6)
-    }))!.stall!
+    }), read = (count: number) => parseDeviceLog(data(count))!.stall!
     expect(read(89).live).toEqual([0, 0, 0, 30, 0, 0, 0, 0, 22, 8, 10, 8, 0, 0, 0, 0])
     expect(describeStallPackets(read(89))).toContain('effect ids running (FX1/FX2; 0 is held back, or none picked): T1 0/22 T2 0/8 T3 0/10 T4 30/8 T5 0/0 T6 0/0 T7 0/0 T8 0/0;')
-    expect(describeStallPackets(read(89))).toContain('core 1 host port before the drain: 0x0')
+    expect(describeStallPackets(read(89))).toContain('core 1 host port before the drain: 0x0, 50 us later 0x0')
+    expect(parseStall(new DataView(data(89).buffer, V2_END + 180, 456), 0)).toEqual(read(89)) // the record alone, as `npm run device -- do stall` reads it
     expect(describeStallPackets(read(85))).not.toContain('before the drain')
   })
   it('leaves the records out when their magic is missing', () => {

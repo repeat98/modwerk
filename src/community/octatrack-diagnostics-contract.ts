@@ -146,6 +146,7 @@ export interface DeviceCrash { count: number; vector: number; pc: number; sr: nu
  * `live`: the effect id each slot ran (FX1 T1-T8, then FX2), 0 where the loader held one back; sites before
  * 24 December 2026 sent none. */
 export interface DeviceStall { count: number; reason: number; ticks: number; report: number[]; frames?: number[]; packets?: number[][]; host?: number[]; live?: number[] }
+type StallFacts = Pick<DeviceStall, 'packets' | 'report' | 'host' | 'live'> & Partial<Pick<DeviceStall, 'reason'>>
 const FRAME_US = 363, LATE_WINDOW = [80, 200] as const, LATE_TAIL = 6
 /** How late each of a stall's frames began against the DSP's frame grid, in µs: the lateness before it plus its gap
  * less one frame, never under 0. Past a whole frame (or within 20 µs of one) the DSP has skipped that frame, and a gap
@@ -163,7 +164,7 @@ export function stallLateness(frames: number[]): number[] {
  * began in the late entry's window, docs/MODULE_PERFORMANCE.md: the base holds from 80 µs and lets go at 190, stamped a
  * little later; past that no wait holds it), then each core's
  * last packet and whether a publication was under way (describeStallPackets). '' when the record holds none of these. */
-export function describeStallFrames(frames: number[] | undefined, stall?: Pick<DeviceStall, 'packets' | 'report' | 'host' | 'live'>): string {
+export function describeStallFrames(frames: number[] | undefined, stall?: StallFacts): string {
   return [frames?.length ? stallFrames(frames) : '', describeStallPackets(stall)].filter(Boolean).join('; ')
 }
 function stallFrames(frames: number[]): string {
@@ -205,7 +206,7 @@ export function describeStallPacket(header: number[]): string {
 /** Each core's last packet, and whether the loader's manager was publishing (a pick, a Part change or an install) when
  * the stall was found: the report's `manager` word, phase in its low byte (0 idle). The watchdog finds a stall only
  * while a job waits (OCTATRACK_HARDWARE_TRAPS.md), so a publication may have begun after the frames stopped. */
-export function describeStallPackets(stall: Pick<DeviceStall, 'packets' | 'report' | 'host' | 'live'> | undefined): string {
+export function describeStallPackets(stall: StallFacts | undefined): string {
   const lines = (stall?.packets ?? []).map((header, core) => `core ${core} last packet: ${describeStallPacket(header)}`)
   // The record comes about half a second after the stop: by then the loader may have parked a slot as 0.
   const live = stall?.live
@@ -231,10 +232,11 @@ export function describeStallPackets(stall: Pick<DeviceStall, 'packets' | 'repor
   if (isr !== undefined) lines.push(`core ${select} host port: ${isr & 1 ? 'a word waiting for the ColdFire (RXDF), so the core waits at P:$97 for it' : 'no word waiting for the ColdFire, so the core was not waiting on the host'}` +
     (isr & 2 ? '' : ', and ' + NOT_TAKEN))
   if (stall?.host && !(stall.host[1] & 2)) lines.push('core 1 host port, as last read: ' + NOT_TAKEN)
-  // Words 85 to 88 (dsp.c recover, bases that send them): both cores' HOST_ISR before the drain, then again 50 µs later.
+  // Words 85 to 88 (dsp.c recover, bases that send them): both cores' HOST_ISR before the drain, then again. The base waits
+  // 50 µs between the two only when the frames had stopped (reason 1), so only then does the second show a core still running.
   if (report && report.length > 88) for (const core of [0, 1]) {
     const [first, again] = [report[85 + core], report[87 + core]]
-    lines.push(`core ${core} host port before the drain: 0x${first.toString(16)}, 50 us later 0x${again.toString(16)}` +
+    lines.push(`core ${core} host port before the drain: 0x${first.toString(16)}, ${stall?.reason === 1 ? '50 us later' : 'read again at once'} 0x${again.toString(16)}` +
       (again & 1 ? ', a word waiting for the ColdFire (RXDF)' : '') + (again & 2 ? '' : ', ' + NOT_TAKEN))
   }
   return lines.join('; ')
