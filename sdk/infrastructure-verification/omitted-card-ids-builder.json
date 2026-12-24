@@ -1,8 +1,8 @@
 {
  "schemaVersion": 1,
  "kind": "omitted-card-ids-builder-regression",
- "baseCommit": "e1dbfda8aaf7909bc0fcc8299fb5752e107fe5a1",
- "historicalRecord": "seven-position-switch-builder.json",
+ "baseCommit": "ec729211fc4e3041f874b3bbbdb9c590cfdd532f",
+ "historicalRecord": "select-own-widget-builder.json",
  "toolchainImage": "sha256:4b88084981a68b4c4e06d83dd5257292702ff925d7561be4ffc9888dc55ac6d4",
  "builderAdaptations": {
   "tools/build/build_bus.py": {
@@ -11,7 +11,7 @@
   }
  },
  "builderSourcesUnchanged": {
-  "tools/remix/schema.py": "e66fa382528b6579bea1bc1fe59256076e4120159af63eae0b2b9dbc0c4bdbb2",
+  "tools/remix/schema.py": "57c9de9e1ae1a3cf5f25243f04fd357936fecad8e3717a017448a2303587893b",
   "tools/remix/registry.py": "212054b60b82f6e3442f805777da927c7a3cd8490274a297b22f93d9ef254f19",
   "tools/remix/ledger.py": "73407d159a965671da2255aef5864bd0c745dfa2a600575918f48c40fc170f83"
  },
@@ -37,28 +37,28 @@
   },
   {
    "path": "coldfire-packages.json",
-   "before": "0047088572d13043e7f8608d4eccaa831d42c4e58bdda4765668b4f5b91055cf",
-   "after": "0047088572d13043e7f8608d4eccaa831d42c4e58bdda4765668b4f5b91055cf"
+   "before": "c09f61cf017fb70f22a59121c6814c16d74cbe833d6d9819130396da6b0102c7",
+   "after": "c09f61cf017fb70f22a59121c6814c16d74cbe833d6d9819130396da6b0102c7"
   },
   {
    "path": "descriptor-recipes.json",
-   "before": "6b1b885d9af8c68a3f27787729fbde0afa1a62cf29ebfc63d7b9141333812b67",
-   "after": "6b1b885d9af8c68a3f27787729fbde0afa1a62cf29ebfc63d7b9141333812b67"
+   "before": "24f75030df6cff8848ccd7b668efda768e6f6c2050dc063c053d428c3f29c090",
+   "after": "24f75030df6cff8848ccd7b668efda768e6f6c2050dc063c053d428c3f29c090"
   },
   {
    "path": "dsp-packages.json",
-   "before": "e656694a47b814fb6fcb5cb1df95562d82cb3b211540cf8b428a7f4a8e1ce38e",
-   "after": "e656694a47b814fb6fcb5cb1df95562d82cb3b211540cf8b428a7f4a8e1ce38e"
+   "before": "6d1226d8786a97e8dc62a6c8707e681e367f6f8e0b84c061b386e4fb0c5c59d5",
+   "after": "6d1226d8786a97e8dc62a6c8707e681e367f6f8e0b84c061b386e4fb0c5c59d5"
   },
   {
    "path": "menu-recipes.json",
-   "before": "49048744ce60a253db801854319886f2a811a9193b9fbbb539a28fe63546dc03",
-   "after": "49048744ce60a253db801854319886f2a811a9193b9fbbb539a28fe63546dc03"
+   "before": "dc1dee0833f34fe9ce89c7c5ccb857979402c9cd06fa18c6ac708a031696fd62",
+   "after": "dc1dee0833f34fe9ce89c7c5ccb857979402c9cd06fa18c6ac708a031696fd62"
   },
   {
    "path": "platform-writes.json",
-   "before": "6f4823e51ae30e79f387f2e83dc684c74c7547be223f2e4246c7d51096aa6df5",
-   "after": "6f4823e51ae30e79f387f2e83dc684c74c7547be223f2e4246c7d51096aa6df5"
+   "before": "325731f3a162e92351eedb6e9ee5ae910bea4a5a210ee16714c0d2c6bdc5d1a8",
+   "after": "325731f3a162e92351eedb6e9ee5ae910bea4a5a210ee16714c0d2c6bdc5d1a8"
   },
   {
    "path": "requested-packages.json",
@@ -72,8 +72,8 @@
   },
   {
    "path": "rom-packages.json",
-   "before": "68d9f0e5f388910e20cd00f5b00cbc1eb606258921d90d4a0d87dab934f835cb",
-   "after": "68d9f0e5f388910e20cd00f5b00cbc1eb606258921d90d4a0d87dab934f835cb"
+   "before": "b6416b88c84641208db2f6005de348f0adda13cd460c4b6413423ffe5781e7bb",
+   "after": "b6416b88c84641208db2f6005de348f0adda13cd460c4b6413423ffe5781e7bb"
   },
   {
    "path": "usb-audio-packages.json",
