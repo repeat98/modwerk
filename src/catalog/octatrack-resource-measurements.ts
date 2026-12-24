@@ -179,6 +179,16 @@ export function measuredFrameCost(document: ModuleDocument) {
   return { first, each, rest, measured, source: own ? record : 'sdk/machines/octatrack/frame-costs-base.json' }
 }
 
+/** Which of `machines` the base lets in as a Part's first on a pattern it has not measured yet, with `running` installed:
+ * `busiest` tracks trig on one step, `tracks` in all. status.c's own sum on the table the site sends, per mille as it counts. */
+export function firstMachinesThatFit(machines: readonly string[], running: readonly string[], busiest: number, tracks = busiest) {
+  const { stock } = frameCosts, costs = frameCosts.costs as Record<string, { first: number; rest?: number } | undefined>
+  const mille = (percent = 0) => Math.round(percent * 10)
+  const reserve = Math.max(mille(stock.reserveFloor), mille(stock.reserveBySteps[busiest]) + mille(stock.trackPlay) * (tracks - busiest) + mille(stock.reserveMargin))
+  const left = running.reduce((room, id) => room - mille(costs[id]?.rest), mille(stock.line) - reserve)
+  return machines.filter(id => { const cost = costs[id]; return cost && mille(cost.first) - mille(stock.trackStock) < left })
+}
+
 /** The release's CPU price, only when it was read on this version: its evidence/cpu-price.json names the version, a price from
  * before that file is dated on or after this version's release, and a machine's budget has its instance curve read on this
  * version. Live rests on it (module-cautions.ts); a price carried over from an older version does not count. */
