@@ -212,7 +212,7 @@ static void boot(unsigned controllers)
     dl_allocator_init(&allocator, dl_catalog, 0, 0, MODWERK_DSP_ALLOWANCE0, MODWERK_DSP_ALLOWANCE1);
     dl_buffers_init(&buffers, 0);
     memcpy(dsp_table, buffers.table, sizeof dsp_table);
-    initialized = phase = waiting = cancelling = queued_token = parked = seen_bank = dl_modal_pending = 0, seen_part = 255;
+    initialized = phase = waiting = cancelling = queued_token = parked = seen_bank = shed = dl_modal_pending = 0, seen_part = 255;
     stubbed[0] = stubbed[1] = (fx_set){{0}};
     memset(last, 255, sizeof last), memset(settled_at, 0, sizeof settled_at);
     fire = often = picks = pick = 0, bankp = 0x400e21e0u, held = controllers, epoch += 2;
@@ -236,7 +236,7 @@ static void pick_tick(void)
         static unsigned token;
         picked = 8 + rnd(8), wanted = two[rnd(sizeof two)], pick_part = low[3], pick = ++token;
         for (unsigned i = 0; i < 16; ++i) s.target[i] = PART(low[3])[i];
-        s.target[picked] = (uint8_t)wanted;
+        s.target[picked] = (uint8_t)wanted, s.slot = picked >> 3, s.track = picked & 7u;
         ready = dl_selection_prepare(&s, pick);
     } else return;
     if (ready == DL_SELECT_WAIT) return;
@@ -254,7 +254,9 @@ static void change(unsigned part, unsigned span, unsigned trigless)
     for (unsigned t = 0; t < 8; ++t) due[t] = trigless >> t & 1u ? 0 : (uint8_t)(1 + rnd(span));
 }
 /* ... and in the end every slot plays what its Part names, unless the planner has no place for them even with nothing
- * running: what ran before a change never keeps the new Part's effects dry. */
+ * running (what ran before a change never keeps the new Part's effects dry). Else the slots it left out are dry, and now and
+ * then one more than need be: the planner puts each reader where its entry points and never moves one it placed. */
+static unsigned left_out;
 static unsigned settle_down(void)
 {
     struct dl_buffers empty;
@@ -263,9 +265,9 @@ static unsigned settle_down(void)
     for (unsigned p = 0; p < DL_PACKAGES; ++p) reads[p] = dl_catalog[p].buffer;
     for (unsigned i = 0; i < 16; ++i) ids[i] = PART(low[3])[i];
     empty = buffers, empty.open = 0;
-    if (dl_buffers_prepare(&empty, none, ids, reads) != DL_BUF_OK) return 0;
-    for (unsigned i = 0; i < 16; ++i) if (LIVE[i] != ids[i]) fault("stays dry", i, ids[i]);
-    return 1;
+    unsigned fits = dl_buffers_prepare(&empty, none, ids, reads) == DL_BUF_OK;
+    for (unsigned i = 0; i < 16; ++i) if (LIVE[i] != ids[i]) { if (LIVE[i] || !(shed >> i & 1u)) fault("stays dry", i, ids[i]); left_out += fits; }
+    return fits;
 }
 
 /* Tracks 1 and 2 run a reader each on blocks 0 and 1 and let them go; track 4's wide one takes block 0, which track 1's
@@ -375,6 +377,97 @@ static void unseen(void)
     }
     if (!panel(9, ECHO)) fault("this pick fits", 9, ECHO);
 }
+/* One effect too many: for a core's DSP time (1), its code memory (2) or its delay memory (3), in the first Part or in one that
+ * brings effects whose code runs already. All but one play, on the other core too. The box names that one, once. NONE can be
+ * picked, there and elsewhere, and once a pick made room the slot plays again. */
+static unsigned dry(void) /* the slots that do not play what the Part names */
+{
+    unsigned n = 0;
+    for (unsigned i = 0; i < 16; ++i) n |= (LIVE[i] != PART(low[3])[i]) << i;
+    return n;
+}
+static unsigned named(unsigned why, unsigned slot, unsigned id) /* what the box says, once */
+{
+    unsigned right = dl_modal_pending == (why == 1 ? 3u : 2u) && dl_refusal[0] == why && dl_refusal[1] == slot && dl_refusal[2] == id;
+    dl_modal_pending = 0;
+    return right;
+}
+static unsigned panel_part(unsigned part) /* a whole Part chosen on the panel: stock's setter writes all its ids, a dry slot's too */
+{
+    static unsigned token = 2000000;
+    struct dl_selection s = {.slot = 2};
+    for (unsigned i = 0; i < 16; ++i) s.target[i] = PART(part)[i];
+    int ready = dl_selection_prepare(&s, ++token);
+    for (unsigned n = 0; n < 500 && ready == DL_SELECT_WAIT; ++n) ticks(1), ready = dl_selection_poll(token);
+    if (ready != DL_SELECT_READY) { dl_selection_cancel(token); return 0; }
+    low[3] = (uint8_t)part;
+    for (unsigned i = 0; i < 16; ++i) LIVE[i] = PART(part)[i];
+    dl_selection_commit(token), ticks(200);
+    return 1;
+}
+static void one_too_many(void)
+{
+    static const uint8_t four[4][4] = {{0}, {LOFI, LOFI, LOFI, LOFI}, {ECHO, VERB, LOFI, PHASE}, {VERB, VERB, VERB, VERB}};
+    static const uint16_t words[4] = {0, 600, 1600, 600};
+    for (unsigned n = 0; n < 24; ++n) {
+        unsigned why = 1 + n % 3, first = 8 + n / 3 % 2 * 4, last_slot = first + 3, later = n / 6 % 2, away = first + n / 12;
+        package(LOFI, words[why], 0), package(ECHO, words[why], 1), package(VERB, words[why], 1), package(PHASE, words[why], 0);
+        if (why == 1) dl_catalog[LOFI].cycles = 900;
+        boot(0), often = 20;
+        for (unsigned t = 0; t < 4; ++t) PART(1)[first + t] = four[why][t];
+        PART(1)[last_slot ^ 4u] = WIDE;
+        if (later) PART(0)[first] = four[why][0];
+        change(!later, 1, 0), ticks(300);
+        if (later) change(1, 8, 0), ticks(300);
+        if (dry() != 1u << last_slot) fault("not one slot dry", last_slot, dry());
+        if (!named(why, last_slot, four[why][3])) fault("the box names something else", dl_refusal[1], dl_refusal[2]);
+        if (why == 3) { /* another effect too many there in the next Part, and back */
+            for (unsigned i = 0; i < 16; ++i) PART(2)[i] = i == last_slot ? ECHO : PART(1)[i];
+            for (unsigned part = 2; part; --part) {
+                change(part, 1, 0), ticks(300);
+                if (dry() != 1u << last_slot || !named(why, last_slot, PART(part)[last_slot])) fault("the next Part's is not named", last_slot, part);
+            }
+        }
+        if (!panel(last_slot ^ 4u, NONE)) fault("NONE refused on the other core", last_slot ^ 4u, NONE);
+        if (dry() != 1u << last_slot || dl_modal_pending) fault("named again, or no longer dry", last_slot, dl_modal_pending);
+        if (n & 1u) { if (!panel(last_slot, NONE)) fault("NONE refused on the dry slot", last_slot, NONE); }
+        else if (!panel(away, NONE)) fault("NONE refused beside the dry slot", away, NONE);
+        if (dry() || dl_modal_pending) fault("dry though there is room", last_slot, dry());
+    }
+    /* T4's costs little time and no delay memory, and its code runs on T1 anyway: the set fits without T3's, not without T4's.
+     * When T4's comes later, by a pick that fits, it plays on, T3's stays the dry one and there is no second box. Nor is there
+     * when another Part with the same effects is chosen on the panel. */
+    for (unsigned n = 0; n < 6; ++n) {
+        unsigned why = 1 + n / 2, later = n & 1u;
+        package(ECHO, why == 2 ? 2400 : 600, 1), package(VERB, why == 2 ? 2600 : 600, 1), package(PHASE, 400, 0);
+        if (why == 1) dl_catalog[ECHO].cycles = dl_catalog[VERB].cycles = 1800;
+        boot(why == 3 ? MW_DSP_SIDECHAIN : 0);
+        PART(1)[0] = PHASE, PART(1)[8] = why == 3 ? ECHO : NONE, PART(1)[9] = ECHO, PART(1)[10] = VERB, PART(1)[11] = later ? NONE : PHASE;
+        change(1, 1, 0), ticks(300);
+        if (dry() != 1u << 10 || !named(why, 10, VERB)) fault("the wrong one is dry", dl_refusal[1], dl_refusal[2]);
+        if (later && !panel(11, PHASE)) fault("this pick fits", 11, PHASE);
+        ticks(300);
+        for (unsigned i = 0; i < 16; ++i) PART(2)[i] = i == 1 ? DELAY : PART(1)[i];
+        if (!panel_part(2)) fault("this Part fits as well", 1, DELAY);
+        if (dry() != 1u << 10 || dl_modal_pending) fault("no longer the same one", dl_refusal[1], dl_refusal[2]);
+    }
+    /* Only without T2's big one do the others fit. After NONE on T4 they would without T3's too, but that plays on. */
+    package(VERB, 4400, 1), package(ECHO, 600, 1), package(LOFI, 600, 0), package(PHASE, 400, 0);
+    boot(0);
+    PART(1)[8] = PHASE, PART(1)[9] = VERB, PART(1)[10] = ECHO, PART(1)[11] = LOFI;
+    change(1, 1, 0), ticks(300);
+    if (dry() != 1u << 9 || !named(2, 9, VERB) || !panel(11, NONE)) fault("not T2's", dl_refusal[1], dl_refusal[2]);
+    if (dry() != 1u << 9 || dl_modal_pending) fault("another one than before", dl_refusal[1], dl_refusal[2]);
+    /* Two too many: both dry, one box. */
+    for (unsigned why = 1; why < 3; ++why) {
+        package(LOFI, why == 1 ? 600 : 2400, 0), package(ECHO, 2400, 1), package(VERB, 2400, 1), package(PHASE, 2400, 0);
+        if (why == 1) dl_catalog[LOFI].cycles = 1200;
+        boot(0);
+        for (unsigned t = 0; t < 4; ++t) PART(1)[8 + t] = four[why][t];
+        change(1, 1, 0), ticks(300);
+        if (dry() != 3u << 10 || !named(why, 11, four[why][3])) fault("not two dry and one named", dl_refusal[1], dl_refusal[2]);
+    }
+}
 /* Random banks and Part changes while playing, interrupts at random points of the tick, some tracks without a trig. */
 static void random_bank(unsigned r)
 {
@@ -404,7 +497,8 @@ static void parts_of_a_bank(unsigned rounds)
             ticks(rnd(20));
         }
     }
-    printf("%u Part changes, %u of them to a Part that fits\n", changes, fit);
+    printf("%u Part changes, %u of them to a Part that fits, %u slots left out there\n", changes, fit, left_out);
+    if (left_out > changes / 500) fault("too many slots left out", 0, 0);
 }
 /* The same with picks in between, each planned while the last one, a Part change or its first trigs are in the works. Two
  * rounds of three with nothing but readers, whose blocks move all the time, and everything a few frames apart. */
@@ -485,6 +579,7 @@ int main(int argc, char **argv)
     if (!strcmp(mode, "blocks")) blocks();
     else if (!strcmp(mode, "home")) home_blocks();
     else if (!strcmp(mode, "box")) one_box();
+    else if (!strcmp(mode, "full")) one_too_many();
     else if (!strcmp(mode, "back")) back_again();
     else if (!strcmp(mode, "unseen")) unseen();
     else if (!strcmp(mode, "no_tick")) no_tick();
@@ -522,7 +617,7 @@ def generated(build, name):
         text = resident_engines.manager(resident_journal.manager(resident_placement.manager(text)))
     elif name == 'transfer.h':
         text = resident_driver.transport_header(text)
-    text = apply((build.REFUSAL_EDITS, build.PART_FOLLOW_EDITS, build.SHARED_BUFFER_EDITS, build.START_CHECK_EDITS), text)
+    text = apply((build.REFUSAL_EDITS, build.PART_FOLLOW_EDITS, build.SHARED_BUFFER_EDITS, build.START_CHECK_EDITS, build.SHED_EDITS), text)
     if name == 'allocator.c':
         text = resident_engines.allocator(text)
     elif name == 'manager.c':
@@ -587,6 +682,9 @@ class EffectStartCheck(unittest.TestCase):
 
     def test_the_part_before_an_abandoned_pick_plays_again(self):
         self.run_mode('back')
+
+    def test_one_effect_too_many_leaves_one_slot_dry_and_names_it(self):
+        self.run_mode('full')
 
     def test_random_picks_during_part_changes(self):
         self.run_mode('storm')
