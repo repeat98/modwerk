@@ -12,7 +12,7 @@ Page 1:
 
 - **CPS** (20, 30, 60, 100, 150 Hz; default 60): the low corner. The dip sits about three octaves above.
 - **LBA** (0–127, default 0): low boost and cut together. Flat at 0, about +6.5 dB at 64 and +11.5 dB with a −5 dB dip above it at 127, evenly in dB along the knob.
-- **KPS** (3, 4, 5, 8, 10, 12, 16 kHz; default 10): the high peak. The shelf cut above it follows.
+- **KPS** (a seven-position switch: 3, 4, 5, 8, 10, 12, 16 kHz; default 10): the high peak. The shelf cut above it follows.
 - **HQ** (0–127, default 64): the high peak's width, sharp at 0, broad at 127.
 - **HBA** (0–127, default 0): high boost with a gentle shelf cut above it. Flat at 0, a peak of about +12 dB at 127 (+18 to +20 dB with HQ sharp, +8 to +9 dB with it broad), evenly in dB along the knob.
 
@@ -38,6 +38,7 @@ Hold FUNC and press FX1 (or FX2) on an audio track, turn LEVEL to PUSH PULL and 
 
 ## Compatibility and limitations
 
+- Needs Modwerk base 0.8.11. Bases 0.8.7 to 0.8.10 install it but leave it out of the FX lists.
 - Installs beside every other module and the base (`modules:compat`). Over USB the base gives it its effect id; there is no free id left for a card build.
 - Every knob glides to its new value within a few milliseconds, so locks, scenes and Part changes do not click. DELTA switches at once.
 - TUBE runs without oversampling, to keep the DSP cost near stock SPRING REV. It adds the 2nd and 3rd harmonics of the part below 3 kHz. A hot bass with LBA up drives it past full scale, where it clips and adds higher harmonics too: turn the track down before it for a cleaner tone.
@@ -55,7 +56,7 @@ Original Modwerk code by Andrey-Sidorkin, under the licence in LICENSE. The curv
 
 ## Screens and audio
 
-None yet.
+The screens are above, under Getting there. No audio examples yet.
 
 ## Develop
 

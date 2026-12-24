@@ -2612,7 +2612,7 @@
         "16"
       ],
       "renames": {},
-      "wideMaximum": 6,
+      "wideMaximum": null,
       "proofs": [
         {
           "namesAddress": 1074621238,

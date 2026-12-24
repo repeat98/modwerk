@@ -110,14 +110,21 @@ The developer, same trial, LBA 127 on that kick, as reported: all ok; it starts 
 
 Not run on this package on a unit: a Part saved with PUSH PULL's values and reloaded; a power cycle with it kept.
 
-## Glides, not yet in the committed package (23 December 2026)
+## The current package 090c102b: gliding knobs, KPS as a switch (23 and 24 December 2026)
 
-A code review by a fresh agent found that TUBE kept its DC blocker's memory while off (a -8.5 dBFS thump when set again over silence) and that HBA, HQ, KPS and TUBE stepped. The source now glides every setting, blocks DC on TUBE's harmonics alone and works the knobs out once a block. The committed package 83cfa048 does not have this; every hardware result above is of the old source. **On a unit: not tested.**
+A code review by a fresh agent found that TUBE kept its DC blocker's memory while off (a -8.5 dBFS thump when set again over silence) and that HBA, HQ, KPS and TUBE stepped. The source now glides every setting, blocks DC on TUBE's harmonics alone and works the knobs out once a block. KPS is now stock's seven-position switch (`STEPPED`). Every hardware result above is of an earlier package. **On a unit: not tested.**
 
 - `verify.py`: passes. New checks by number: eight knob jumps without a click, TUBE set again over silence silent, TUBE's harmonics, four gains, and the budget. With TUBE_H2 cut to 0.05 or HIGH_CUT to 0 it now fails; before, it passed.
 - Cycles (`-meter`, every trig split): dearest setting 362.8 unsplit, 363.9 worst (was 320.0 and 365.5); defaults 296.4 (was 247.2). A first version declaring 417 was refused by the base in the emulator (RUNTIME_CYCLES; an executed figure may be at most 414).
 - With TUBE on, the lows are no longer thinned by the DC blocker: +0.5 dB at 30 Hz, +0.2 dB at 50 Hz. The harmonics' levels are unchanged.
 - Emulator with sound (not hardware evidence), development package 2cdc667c beside 83cfa048, base twin e8c97b33, a kick on T1: flat, and with LBA 80, HBA 90, OUT 45, the recordings are identical sample for sample. TUBE 127: the first 50 ms 0.4 dB louder, the rest within 0.1 dB. TUBE, HBA and KPS switched while playing: no sudden step. DELTA flat: silent. Part saved, TUBE, LBA and KPS turned, Part reloaded: no difference.
+
+Emulator, package 090c102b on a development twin of the unreleased combined base 0.8.11 (80cbb6d4), 24 December 2026 (not hardware evidence):
+
+- Listed in the FX1 and FX2 choosers and picked in both. KPS draws all seven positions with its word below: 3, 4, 5, 8, 10, 12, 16.
+- With sound, a kick on T1, against recordings of 83cfa048: flat, and with LBA 80, HBA 90, OUT 45, identical sample for sample. TUBE 127: the first 50 ms 0.4 dB louder, the rest within 0.1 dB. KPS switched 10, 3, 16, 4, 12 while playing: no sudden step.
+- Part saved, TUBE, LBA and KPS turned, Part reloaded: no difference.
+- Beside Songbook, Arr Rows, Smart Reload, Mute Modes, Play Modes, Kits, Defrost and Bus Comp: project saved, power cycle, all nine modules back; LBA, KPS, HBA, TUBE, DELTA and a KPS lock on step 1 unchanged.
 
 ## Stock flows
 
@@ -125,26 +132,26 @@ Not tested.
 
 ## Bases
 
-On 22 December 2026 this package was rebuilt after merging main and came out byte-identical (`83cfa048…`). The hardware results of 14 and 15 December are on base 0.8.6 or its development twin 355cfdfa; those of 22 December on the personal 0.8.10 twin. A released base 0.8.7 or later: not tested on a unit.
+The earlier package 83cfa048: The hardware results of 14 and 15 December are on base 0.8.6 or its development twin 355cfdfa; those of 22 December on the personal 0.8.10 twin. A released base 0.8.7 or later: not tested on a unit.
 
 This package needs a base with the FX page fix of #3125. DELTA names stock's two-state switch (`0x40046f10`), and by the source of bases 0.8.7 to 0.8.10 (`recipe_end` in `fxpage.c`) such a page is refused, so PUSH PULL would install and be missing from the FX lists there. The author's personal build 1d3b2866 (above, same DELTA) was listed and worked on the MKII with that fix on base 0.8.10 (`6627789e`, flashed 21 December 2026).
 
 ## Performance
 
-`evidence/performance.json` (14 December 2026, source 5b1a382417d3… (restamped after a docstring change; the DSP source is unchanged), stamped by `npm run perf:audit -- check sdk/drafts/push-pull/evidence/performance.json --stamp`):
+`evidence/performance.json` (24 December 2026, source 4696950fb1af…, stamped by `npm run perf:audit -- check sdk/octatrack/modules/push-pull/evidence/performance.json --stamp`). The stock figures are of 14 December, and the CPU price and the unit figures below are of the earlier package named there:
 
 | check | result |
 | --- | --- |
 | record | dsp record for push-pull@0.1.0-experimental |
-| cycles | 4 x 320 = 1280 of 3120 per sample per core (41 %), measured 365.5 per instance |
-| stock benchmark | 365.5 vs EQUALIZER 138 (2.65 x); the dearest stock effect is DJ EQ, 293.4; justified in the record |
+| cycles | 4 x 362.8 = 1451.2 of 3120 per sample per core (47 %), measured 363.9 per instance |
+| stock benchmark | 363.9 vs EQUALIZER 138 (2.64 x); the dearest stock effect is DJ EQ, 293.4; justified in the record |
 | stress | 4 per core, eight tracks, 3 LFOs and 12 locked slots, 2 s, no clobber, no hang |
 
-- Cycles: dsp_host `-meter` through verify.py's `run`, one instance, 65,536 frames of 0.7-RMS stereo noise, every trig split 0-15. Defaults 247.2 unsplit, 290.0 worst (split 1); dearest setting 320.0 unsplit, 365.5 worst (split 1). Stock figures: `benchmark_stock_dsp.py` on the author's own OS 1.40C image (EQUALIZER 138.0, SPRING REV 257.5, DJ EQ 293.4).
-- Stress: dsp_host, both cores, eight instances, `-guard -guard-shared -dirty 0x5a`, 2 s and a 2 s tail: 0 stray write regions, 0 clobbers, 0 hangs; per-core peak 1416.5 a sample (block 0, the inits).
+- Cycles: dsp_host `-meter` through verify.py's `run`, one instance, 65,536 frames of 0.7-RMS stereo noise, every trig split 0-15. Defaults 296.4 unsplit, 297.5 worst (split 1); dearest setting 362.8 unsplit, 363.9 worst (split 1). Stock figures: `benchmark_stock_dsp.py` on the author's own OS 1.40C image (EQUALIZER 138.0, SPRING REV 257.5, DJ EQ 293.4).
+- Stress: dsp_host, both cores, eight instances, `-guard -guard-shared -dirty 0x5a`, 2 s and a 2 s tail: 0 stray write regions, 0 clobbers, 0 hangs; per-core peak 1454.6 a sample (block 0, the inits).
 - CPU price, written by `npm run device:price -- --write --curve T1,T3,T6,T7` (package `83cfa048` declaring 366 executed cycles, development twin 355cfdfa of base 0.8.6, MKII, OS 1.40C, the bank and Part the unit was on, 14 December 2026): 0.2 % of a frame (`resources.cpuPrice`, `evidence/cpu-price.json`); at rest frame -0.2, CPU -0.2; in use frame +0.2, CPU +0, DSP +5.4 / +0.3. Curve on T1 T3 T6 T7: +0.8, -1.7, -2.3, -3.3 (first 0.8, each 0, `evidence/frame-cost.json`); admitted on the empty pattern (longest frame 93.7 %) and the medium one (98.2 %), 0 dropped, 0 stalls.
 - On the unit (test procedure, twin 355cfdfa): six instances at once, CPU 69.1 %, peak 70.3 %, longest frame 382 µs; `device:price` at rest: frame +0.1, CPU -0.1.
 
 ## Screenshots (14 December 2026, MKII, development twin 355cfdfa, package 83cfa048, a 110 s trial)
 
-Read over USB with `device screen --png` and kept as captured (no edits): `media/push-pull-chooser.png` (FX1 SETUP list, PUSH PULL its last row), `media/push-pull-page.png` (FX1 page: CPS, LBA, KPS, HQ, HBA), `media/push-pull-setup.png` (FX1 SETUP: TUBE, OUT, DELTA). TUBE, OUT and DELTA sit on the SETUP page. A second FX1 press sent over USB left the FX1 page on screen; at the unit the author reports that a second FX1 press opens SETUP too (14 December 2026). The README and the access steps name both ways.
+Read over USB with `device screen --png` and kept as captured (no edits): `media/push-pull-chooser.png` (FX1 SETUP list, PUSH PULL its last row), `media/push-pull-setup.png` (FX1 SETUP: TUBE, OUT, DELTA). TUBE, OUT and DELTA sit on the SETUP page. A second FX1 press sent over USB left the FX1 page on screen; at the unit the author reports that a second FX1 press opens SETUP too (14 December 2026). The README and the access steps name both ways. `media/push-pull-page.png` (FX1 page) is an emulator capture of package 090c102b, 24 December 2026, since KPS is drawn differently now.
