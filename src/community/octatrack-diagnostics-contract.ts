@@ -417,10 +417,12 @@ export function usbGone(r: DeviceIncident): { stopped: number; ticks: number; ep
 const UF_STATES = ['settled', 'reconnect due', 'off the bus', 'back on the bus']
 const USB_FLAGS = ['fresh', 'configured', 'USB DISK', 'RAM boot armed', 'reconnecting', 'receiving', 'host heard <10 s']
 const CPU_WHY = ['change one first', 'the Part is busy', 'unused modules', 'a USB stream', 'the Part budget']
+/** The last refused pick's name in a DETAIL record: its first four characters. */
+export const pickName = (r: DeviceIncident) => String.fromCharCode(...[24, 16, 8, 0].map(shift => r.screen >>> shift & 0xff).filter(Boolean))
 /** One line a person reads from a DETAIL record (diag.h, bases from 0.8.4): which check made the CPU refusals and what
  * the last one was for, then what kind the held late entries were, and how many the start itself brought. */
 export function describeDetail(r: DeviceIncident): string {
-  const name = String.fromCharCode(...[24, 16, 8, 0].map(shift => r.screen >>> shift & 0xff).filter(Boolean))
+  const name = pickName(r)
   const slot = r.tempo24 >>> 8 & 0xff, machine = r.tempo24 >>> 16 & 1
   const refused = r.a ? `CPU refusals since the start: ${r.a & 0xffff} by the frame line, ${r.a >>> 16} by the Part budget; the last for ${name || 'an unnamed pick'} ` +
     `(${machine ? 'machine' : 'effect'} on T${slot % 8 + 1}${machine ? '' : slot > 7 ? ' FX2' : ' FX1'}: ${CPU_WHY[r.tempo24 & 0xff] ?? 'why ' + (r.tempo24 & 0xff)}). ` : ''
