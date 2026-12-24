@@ -2,7 +2,7 @@
   "schema": 1,
   "module": "flanger",
   "version": "0.1.1-experimental",
-  "sourceSha256": "a95f0e0ed8515d571d51890543016cfbce9218493dab7313bf6b9ced1f235529",
+  "sourceSha256": "fa0a3fd6388f9b429745c68666e3dbb4e54118c70df84d46531ba793bf96474d",
   "kind": "dsp",
   "cycles": {
     "unit": "instructions/sample",

@@ -805,8 +805,8 @@
       "fills": 0,
       "name": "Mackity",
       "module": "f265b22c",
-      "bytes": 1682,
-      "sha256": "54fc93bd831db60bdaa0ad375aeb4ed2c9dd8ac5e9a74649adce9d70fac7a388"
+      "bytes": 1678,
+      "sha256": "cf8e088da857373a1d74669276b55a427522000d9d4ba7c7902bb7b9a4d29452"
     },
     {
       "id": "butter-fingers",
@@ -1291,12 +1291,12 @@
       "name": "TZ Flanger",
       "module": "ce1abb85",
       "bytes": 2532,
-      "sha256": "6c06ab5bd3d562c6350ac12055960758ad6557f780404b5e9eb49d24911ea6a9"
+      "sha256": "91b197e53e12f296091a826bf37ec07859ead85c0f245782178c20d7edd76fd8"
     },
     {
       "id": "phaser",
       "slots": "both",
-      "cycles": 183,
+      "cycles": 184,
       "cyclesKind": "executed",
       "state": 132,
       "buffer": 0,
@@ -1309,8 +1309,8 @@
       "fills": 0,
       "name": "Phaser",
       "module": "c0c714ee",
-      "bytes": 2470,
-      "sha256": "e5c2ac6d74d9c222c49b73f6f4f5f688f805a690255ae64e7200ec4eb5af8e79"
+      "bytes": 2524,
+      "sha256": "7a0e257b056f44c66594fb1ff9053f4106523d0fe534ee504db998c933badf5b"
     },
     {
       "id": "tuned-comb",

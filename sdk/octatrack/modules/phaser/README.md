@@ -56,7 +56,7 @@ On MKI, FUNC is labelled FUNCTION.
 - The tempo word sits at a different place for FX1 and FX2; the effect tells them apart by its state block's place, as Shred does. That place is measured on stock 1.40C (Shred's record), not on this module.
 - With FB near either end, a loud track can reach full scale at the ringing peaks and is limited there (fx:audit: -1 dBFS tones at a peak, TESTING.md). Turn FB toward the centre or the track down.
 - Both channels share one sweep, so the stereo image stays as it came in.
-- Cost: at most 183 executed DSP instructions a sample (12 stages, BEAT, a trig split of one frame) in dsp_host, 0.58x stock SPRING REV's worst (314). 4 stages cost 104. 0.1.0 took 275 and 168 for the same sound.
+- Cost: at most 184 executed DSP instructions a sample (12 stages, BEAT, a trig split of one frame) in dsp_host, 0.58x stock SPRING REV's worst (314). 4 stages cost 105. 0.1.0 took 275 and 168 for the same sound.
 
 ### Needs from the base
 

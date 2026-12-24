@@ -5,7 +5,8 @@
     python3 -B perf.py --stress     (the stress run only)
 
 static    the instructions the loops over the block execute a frame at 12 stages, counted from the assembled symbols:
-          the control's loops, the audio and 12 trips of the stage loop (set-up once a block not counted).
+          the control's loops, the audio with each channel's first stage, and 11 trips of both stage loops (set-up once
+          a block not counted).
 measured  executed instructions a sample from dsp_host's meter, one instance on verify.py's synthetic image: the
           defaults, the dearest setting (12 stages, BEAT) and a moving pattern (SPD, DEP, FB, CENT, MIX swept by
           triangles, STGS stepped through its four values, SYNC flipped, everything jumped every 37 blocks), each
@@ -33,16 +34,17 @@ SECONDS = 2
 
 def static(asm):
     """The instructions of every loop over the block, a frame at 12 stages: the bodies from their end labels, the two
-    glide loops counted twice and the stage loop twelve times."""
+    glide loops counted twice and the two stage loops eleven times (a channel's first stage runs ahead of its loop)."""
     s, listing = asm.syms, G.listing(asm)
     body = {}
-    for end in ("ph_tr", "ph_xi", "ph_co", "ph_st", "ph_lp", "ph_ge"):
+    for end in ("ph_tr", "ph_xi", "ph_co", "ph_st", "ph_sr", "ph_lp", "ph_ge"):
         do = next(a for a, line in listing.items() if line.mnemonic.lower() == "do"
                   and line.operands.endswith(f"${s[end]:x}"))
         body[end] = sum(1 for a in listing if do < a < s[end])
-    audio = body["ph_lp"] - body["ph_st"]
+    stage = body["ph_st"] + body["ph_sr"]
+    audio = body["ph_lp"] - stage
     control = 2 * body["ph_ge"] + body["ph_tr"] + body["ph_xi"] + body["ph_co"]
-    return control + audio + 12 * body["ph_st"], control, audio, body["ph_st"]
+    return control + audio + 11 * stage, control, audio, stage
 
 
 def moving(blocks, seed=1, every_slot=False):
@@ -84,7 +86,7 @@ def main():
         asm = G.assemble(V.SOURCE, work)
         if "--stress" not in sys.argv:
             total, control, audio, stage = static(asm)
-            print(f"static: {total} instructions/sample at 12 stages ({control} control + {audio} audio + 12 x {stage} "
+            print(f"static: {total} instructions/sample at 12 stages ({control} control + {audio} audio + 11 x {stage} "
                   f"for a stage of both channels)")
             sig = G.noise(16 * BLOCKS, 0.7, 5)
             cases = {"defaults": dict(knobs=R.DEFAULTS), "dearest": dict(knobs=R.DEAREST),

@@ -112,20 +112,20 @@
     "recorded": "2026-12-24",
     "storage": {
       "label": "DSP program / state",
-      "display": "409 words / 132-word state",
+      "display": "422 words / 132-word state",
       "value": null,
       "unit": "see display",
       "method": "static",
-      "conditions": "The USB package: 409 program words on each DSP core it runs on; 132 words of state per instance, 49 of them scratch for the block; no delay buffer; 736 bytes of ColdFire code and data, no bss.",
+      "conditions": "The USB package: 422 program words on each DSP core it runs on; 132 words of state per instance, 49 of them scratch for the block; no delay buffer; 736 bytes of ColdFire code and data, no bss.",
       "source": "TESTING.md"
     },
     "processing": {
       "label": "DSP instruction peak",
-      "display": "183 instructions/sample per instance",
+      "display": "184 instructions/sample per instance",
       "value": null,
       "unit": "see display",
       "method": "emulator",
-      "conditions": "perf:audit record: worst 182.4 executed instructions a sample (static floor 153), against CHORUS 293.06 and 330.94 for the dearest stock effect. Executed instructions, not chip cycles. Not read on a unit; 0.1.0, 274.6 at its worst, raised the DSP load of T1-T4 by 5.2 points on T1 FX2.",
+      "conditions": "perf:audit record: worst 183.8 executed instructions a sample (static floor 154), against CHORUS 293.06 and 330.94 for the dearest stock effect. Executed instructions, not chip cycles. Not read on a unit; 0.1.0, 274.6 at its worst, raised the DSP load of T1-T4 by 5.2 points on T1 FX2.",
       "source": "evidence/performance.json"
     },
     "cpuPrice": {
@@ -148,20 +148,20 @@
       "dsp": {
         "level": "moderate",
         "basis": "measured-comparison",
-        "rationale": "182.4 executed instructions a sample worst case, 0.62 of CHORUS (293.06) and 0.55 of the dearest stock effect (330.94). Chip timing is unmeasured.",
+        "rationale": "183.8 executed instructions a sample worst case, 0.63 of CHORUS (293.06) and 0.56 of the dearest stock effect (330.94). Chip timing is unmeasured.",
         "source": "evidence/performance.json"
       },
       "memory": {
         "level": "low",
         "basis": "source-estimate",
-        "rationale": "409 program words a core, 132 words of state an instance and no buffer: 5131 bytes at 8 instances.",
+        "rationale": "422 program words a core, 132 words of state an instance and no buffer: 5170 bytes at 8 instances.",
         "source": "TESTING.md"
       }
     }
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "0.1.1 has run in the emulator only. Its audio and state equal 0.1.0's bit for bit in 200 random renders and 58 settings of the composed image; perf:audit reads 182.4 instructions a sample at worst. The hardware record below is 0.1.0's, on the owner's MKII.",
+    "summary": "0.1.1 has run in the emulator only. Its audio and state equal 0.1.0's bit for bit in 200 random renders and 58 settings of the composed image; perf:audit reads 183.8 instructions a sample at worst. The hardware record below is 0.1.0's, on the owner's MKII.",
     "hardwareStatus": "historical",
     "evidenceRevision": "ffa27b89e569579e793b7ea38057172f8c9ce1dc",
     "gates": [

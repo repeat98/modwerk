@@ -28,8 +28,12 @@ Compared bit for bit with 0.1.0:
 - The comparison notices small faults. Planted on purpose, one step of the tap's start and one unit in the DC blocker's constant each showed in every render.
 - `verify.py` passes all 31 gates against the unchanged [reference.py](reference.py), and `perf.py`'s stress run ends with no clobber and no
   hang (455.0 and 423.2 instructions a sample a core, four instances each).
+- **Instruction forms.** Address-register numbers aside, every operation, every parallel move and every other instruction also occurs
+  in the original OS's DSP code or in a released module that has run on a unit. Only code reached from an entry point counts; a table
+  read as code proves nothing. Taken whole, 21 different instructions are new to the chip, and the emulator cannot prove them: the
+  first run on a unit is their test too, one effect at a time, and a stopped DSP needs a power cycle.
 
-`engine.asm` is `bde487525a425a8f…` (SHA-256). Not done: a run on a unit, its DSP load there, and listening.
+`engine.asm` is `835d3fa1279a972f…` (SHA-256). Not done: a run on a unit, its DSP load there, and listening.
 
 ## On the unit
 

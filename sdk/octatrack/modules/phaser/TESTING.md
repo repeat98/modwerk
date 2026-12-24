@@ -5,16 +5,16 @@
 **No unit has run 0.1.1.** These results come from the emulator and the chip's cycle model on a Mac. Everything after this section is
 0.1.0's, the runs on the unit included.
 
-`engine.asm` now takes a block (at most 16 frames) one stage at a time, the control first and then both channels side by side, instead of
-one sample at a time. Coefficients stay in registers, and almost no instruction waits for the one before it.
+`engine.asm` now takes a block (at most 16 frames) one stage at a time, the control first and then the audio, instead of one sample at a
+time. Coefficients stay in registers, and almost no instruction waits for the one before it.
 
 | A sample | 0.1.0 | 0.1.1 |
 | --- | ---: | ---: |
-| Executed instructions, defaults (4 stages) | 167.9 | 103.8 |
-| Executed instructions, dearest (12 stages, BEAT) | 265.1 | 169.0 |
-| Worst case with a trig split, and what the package books | 274.6, 285 | 182.4, 183 |
-| Cycles in the chip model, 4 and 12 stages | 261 and 375 | 115 and 181 |
-| Program words on each core | 365 | 409 |
+| Executed instructions, defaults (4 stages) | 167.9 | 105.0 |
+| Executed instructions, dearest (12 stages, BEAT) | 265.1 | 170.2 |
+| Worst case with a trig split, and what the package books | 274.6, 285 | 183.8, 184 |
+| Cycles in the chip model, 4 and 12 stages | 261 and 375 | 123 and 189 |
+| Program words on each core | 365 | 422 |
 
 Compared bit for bit with 0.1.0:
 
@@ -24,9 +24,13 @@ Compared bit for bit with 0.1.0:
 - `sdk/cycle-scan/verify_ident.py` on the composed image: 58 of 58 settings identical on both DSP cores' payloads.
 - The comparison notices small faults. Planted on purpose, a lost rounding in the all-pass and a slower glide each showed in every render.
 - `verify.py` passes all 33 gates against the unchanged [reference.py](reference.py), `test_reference.py` 18 of 18, and `perf.py`'s stress run
-  ends with no clobber and no hang (727.2 and 700.8 instructions a sample a core, four instances each).
+  ends with no clobber and no hang (732.8 and 705.9 instructions a sample a core, four instances each).
+- **Instruction forms.** Address-register numbers aside, every operation, every parallel move and every other instruction also occurs
+  in the original OS's DSP code or in a released module that has run on a unit. Only code reached from an entry point counts; a table
+  read as code proves nothing. Taken whole, 30 different instructions are new to the chip, and the emulator cannot prove them: the
+  first run on a unit is their test too, one effect at a time, and a stopped DSP needs a power cycle.
 
-`engine.asm` is `b0ccf4eb1d146e8f…` (SHA-256). Not done: a run on a unit, its DSP load there, and listening.
+`engine.asm` is `94db94b96abf3333…` (SHA-256). Not done: a run on a unit, its DSP load there, and listening.
 
 Everything below ran on 6 December 2026 on a Mac (Apple silicon) with octabam's DSP56300 tools (`dsp_asm`, `dsp_host`, the disassembler) built locally, on draft source `engine.asm` SHA-256 `7d7077a9f6b7607d…`, without firmware. None of it comes from a unit or from ot_emu.
 

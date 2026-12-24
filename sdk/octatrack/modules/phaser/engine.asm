@@ -249,10 +249,10 @@ ph_sd:
         lua     (r7+$30),r5
         lua     (r7+$20),r4
         move    #2,n1
-        move    #2,n4
+        move    #4,n4
         lua     (r5+$20),r3
         move    #3,n2
-        nop
+        lua     (r7+$21),r2
         nop
         lua     (r3+$3),r1
         bsr     ph_gl
@@ -279,7 +279,7 @@ ph_tr:
         sub     y,a
         sub     y,a
         lua     (r3+$4),r1
-        lua     (r3+$3),r4
+        lua     (r3+$4),r4
         move    a1,x:(r7+$28)
         move    a0,x:(r7+$29)
 ; x = CENT + DEP w, floored at 0, limited below 1. Its top 4 bits are the table's
@@ -297,8 +297,8 @@ ph_tr:
         move    a,y1
         mac     y1,x1,b         x:(r1)+n1,a
         move    x:(r1)+n1,y1
-        move    b1,x:(r4)+
-        move    b0,x:(r4)+n4
+        move    b0,x:(r4)-
+        move    b,x:(r4)+n4
 ph_xi:
 ; c = T[i] + f (T[i+1] - T[i]).
         lua     (r3+$3),r1
@@ -319,72 +319,89 @@ ph_co:
         lua     (r7+$24),r4
         move    a,x:(r2)+n2
         lua     (r3+$3),r1
-        nop
+        lua     (r7+$25),r2
         bsr     ph_gl
-; The audio, both channels together: FB, c and MIX at r1; the stages of L at r2
-; (r4 one ahead), of R at r5, modulo their count, so each frame ends where it began.
+; The audio: FB, c and MIX at r1; the stages of L read at r4 and written at r2, of R at r5
+; and r3, all modulo their count, so each frame ends where it began.
         move    x:(r7+$2d),a
-        move    x:(r7+$2d),n5
         sub     #>1,a
         move    r7,r2
+        move    r7,r4
+        lua     (r3+$3),r1
         move    a1,x0
-        lua     (r7+$1),r4
+        move    a1,n5
         lua     (r7+$10),r5
+        lua     (r7+$10),r3
         move    x0,m2
         move    x0,m4
         move    x0,m5
-        lua     (r3+$3),r1
-        move    x:(r7+$c),y0
+        move    x0,m3
+        move    x:(r7+$c),x1
         move    x:(r7+$1c),y1
         do      n7,>ph_lp
 ; In at half scale plus FB times the chain's last output, limited.
         move    x:(r0)+,a
         asr     a               x:(r0)-,b
         asr     b               x:(r1)+,x0
-        mac     y0,x0,a         x:(r2),x1
+        mac     x1,x0,a         x:(r4)+,x1
         mac     x0,y1,b
-        move    x:(r1)+,x0      a,y0
-        tfr     x1,b            b,y1
+        move    x:(r1)+,x0      a,y1
+        tfr     x1,b            b,y0
+; L's stages (R's input waits in y0), y = s + c x, s' = x - c y. The loop stores a stage's
+; s' in the next one's trip, so the last is stored behind it.
+        macr    x0,y1,b         x:(r5)+,x1
+        tfr     y1,a            b,y1
+        macr    -x0,y1,a        x:(r4)+,b
         do      n5,>ph_st
-        macr    y0,x0,b         x:(r5),a
-        macr    x0,y1,a         x:(r4)+,x1
-        tfr     y0,b            b,y0
-        tfr     y1,a            a,y1
-        macr    -y0,x0,b
-        macr    -x0,y1,a
-        move    b,x:(r2)+
-        tfr     x1,b            a,x:(r5)+
+        macr    x0,y1,b
+        move    a,x:(r2)+
+        tfr     y1,a            b,y1
+        macr    -x0,y1,a        x:(r4)+,b
 ph_st:
+; R's the same (L's output waits in x1).
+        tfr     x1,b            y1,x1
+        move    y0,y1
+        macr    x0,y1,b         a,x:(r2)+
+        tfr     y1,a            b,y1
+        macr    -x0,y1,a        x:(r5)+,b
+        do      n5,>ph_sr
+        macr    x0,y1,b
+        move    a,x:(r3)+
+        tfr     y1,a            b,y1
+        macr    -x0,y1,a        x:(r5)+,b
+ph_sr:
 ; Out: s + MIX (y - s/2).
-        move    x:(r0)+,a
-        neg     a               x:(r0)-,b
-        neg     b               x:(r1)+,x0
-        asr     a
-        asr     b
-        add     y0,a
-        add     y1,b
-        move    a,x1
-        move    x:(r0)+,a
-        mac     x1,x0,a         b,x1
-        move    x:(r0)-,b
-        mac     x1,x0,b         a,x:(r0)+
+        move    x:(r0)+,b
+        neg     b               a,x:(r3)+
+        asr     b               x:(r0)-,a
+        neg     a               x:(r1)+,x0
+        asr     a               (r4)-
+        add     x1,b            (r5)-
+        add     y1,a
+        move    b,y0
+        move    x:(r0)+,b
+        mac     y0,x0,b         a,y0
+        move    x:(r0)-,a
+        mac     y0,x0,a         b,x:(r0)+
         nop
-        move    b,x:(r0)+
+        move    a,x:(r0)+
 ph_lp:
-        move    y0,x:(r7+$c)
+        move    x1,x:(r7+$c)
         move    y1,x:(r7+$1c)
         move    #>$ffffff,m2
+        move    #>$ffffff,m3
         move    #>$ffffff,m4
         move    #>$ffffff,m5
         rts
 
-; Two glides, 1/64 a sample: target and run of each at r4, the runs into x:(r1) and
-; x:(r1+2) of every frame. Within 64 LSB a glide first snaps onto its target.
+; Two glides, 1/64 a sample: target and run of each at r4, the first run at r2 too, the
+; runs into x:(r1) and x:(r1+2) of every frame. Within 64 LSB a glide first snaps onto
+; its target.
 ph_gl:
-        move    x:(r4)+,x0
-        move    x:(r4)+,y0
         move    x:(r4)+,x1
-        move    x:(r4)-n4,y1
+        move    x:(r4)+,y1
+        move    x:(r4)+,x0
+        move    x:(r4),y0
         tfr     x0,a
         tfr     x1,b
         sub     y0,a
@@ -395,20 +412,20 @@ ph_gl:
         move    y0,a
         tlt     x0,a
         cmp     #>64,b
-        move    y1,b
-        tlt     x1,b
+        move    x1,b
+        tge     y1,b
         tfr     x0,a            a,y0
         tfr     x1,b            b,y1
         do      n7,>ph_ge
-        sub     y0,a
         sub     y1,b
-        asr     #6,a,a
+        sub     y0,a
         asr     #6,b,b
-        add     y0,a
+        asr     #6,a,a
         add     y1,b
-        tfr     x0,a            a,x:(r1)+n1     a,y0
-        tfr     x1,b            b,x:(r1)+       b,y1
+        add     y0,a
+        tfr     x1,b            b,x:(r1)+n1     b,y1
+        tfr     x0,a            a,x:(r1)+       a,y0
 ph_ge:
-        move    y0,x:(r4)+n4
-        move    y1,x:(r4)+
+        move    y1,x:(r2)+
+        move    y0,x:(r4)+
         rts

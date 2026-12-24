@@ -62,11 +62,11 @@
     "recorded": "2026-12-24",
     "storage": {
       "label": "DSP program / state",
-      "display": "282 words / 128-word state",
+      "display": "281 words / 128-word state",
       "value": null,
       "unit": "see display",
       "method": "static",
-      "conditions": "The USB package's DSP effect: 282 program words on each DSP core it runs on; 128 words of the 256-word X block per instance (37 kept between blocks, the rest scratch); no buffer, no Y memory, no ColdFire code per frame.",
+      "conditions": "The USB package's DSP effect: 281 program words on each DSP core it runs on; 128 words of the 256-word X block per instance (37 kept between blocks, the rest scratch); no buffer, no Y memory, no ColdFire code per frame.",
       "source": "TESTING.md"
     },
     "processing": {
@@ -75,7 +75,7 @@
       "value": null,
       "unit": "see display",
       "method": "emulator",
-      "conditions": "perf.py in dsp_host, 48 cases (defaults, TRIM 127, moving knobs, each unsplit and with a trig split at 1-15): worst 127.0 with a 1-frame split, 112.7 unsplit at every setting, against 290.1 for LO-FI and 330.9 for DJ EQ, the dearest stock effect. Executed instructions, not chip cycles. Not read on a unit; 0.1.0, 228.2 at its worst, raised the DSP meter on T1-T4 by 8.1 points on T1 FX2.",
+      "conditions": "perf.py in dsp_host, 48 cases (defaults, TRIM 127, moving knobs, each unsplit and with a trig split at 1-15): worst 126.8 with a 1-frame split, 112.6 unsplit at every setting, against 290.1 for LO-FI and 330.9 for DJ EQ, the dearest stock effect. Executed instructions, not chip cycles. Not read on a unit; 0.1.0, 228.2 at its worst, raised the DSP meter on T1-T4 by 8.1 points on T1 FX2.",
       "source": "TESTING.md"
     },
     "cpuPrice": {
@@ -98,20 +98,20 @@
       "dsp": {
         "level": "low",
         "basis": "measured-comparison",
-        "rationale": "127.0 executed instructions a sample worst case, 0.44 of LO-FI (290.06) and 0.38 of the dearest stock effect (330.94). Chip timing is unmeasured.",
+        "rationale": "126.8 executed instructions a sample worst case, 0.44 of LO-FI (290.06) and 0.38 of the dearest stock effect (330.94). Chip timing is unmeasured.",
         "source": "TESTING.md"
       },
       "memory": {
         "level": "low",
         "basis": "source-estimate",
-        "rationale": "282 program words per core, 128 words of the 256-word X block per instance, no buffer.",
+        "rationale": "281 program words per core, 128 words of the 256-word X block per instance, no buffer.",
         "source": "TESTING.md"
       }
     }
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "0.1.1 has run in the emulator only. Its audio and state equal 0.1.0's bit for bit in 200 random renders and 27 settings of the composed image; perf:audit reads 127.0 instructions a sample at worst. The hardware record below is 0.1.0's, on the owner's MKII.",
+    "summary": "0.1.1 has run in the emulator only. Its audio and state equal 0.1.0's bit for bit in 200 random renders and 27 settings of the composed image; perf:audit reads 126.8 instructions a sample at worst. The hardware record below is 0.1.0's, on the owner's MKII.",
     "hardwareStatus": "historical",
     "evidenceRevision": "ccbb96b6c06ae074159be45d66f69812d450793f",
     "gates": [

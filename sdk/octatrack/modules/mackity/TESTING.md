@@ -11,10 +11,10 @@ of one sample at a time. The biquads keep their coefficients and last values in 
 
 | A sample | 0.1.0 | 0.1.1 |
 | --- | ---: | ---: |
-| Executed instructions, every setting | 225.3 | 112.7 |
-| Worst case with a trig split, and what the package books | 228.2, 226 | 127.0, 127 |
+| Executed instructions, every setting | 225.3 | 112.6 |
+| Worst case with a trig split, and what the package books | 228.2, 226 | 126.8, 127 |
 | Cycles in the chip model | 365 | 133 |
-| Program words on each core | 208 | 282 |
+| Program words on each core | 208 | 281 |
 | State words an instance | 32 | 128 |
 
 Compared bit for bit with 0.1.0:
@@ -25,10 +25,15 @@ Compared bit for bit with 0.1.0:
 - `sdk/cycle-scan/verify_ident.py` on the composed image: 27 of 27 settings identical on both DSP cores' payloads.
 - The comparison notices small faults. Planted on purpose, one unit in a biquad coefficient and one in the output high-pass each showed in every render.
 - `verify.py` passes all 16 gates against the unchanged [reference.py](reference.py), `test_reference.py` 5 of 5 (its check of the constants
-  follows the new layout), and `perf.py`'s stress run ends with no clobber and no hang (508.0 and 479.4 instructions a sample a core, four
+  follows the new layout), and `perf.py`'s stress run ends with no clobber and no hang (507.0 and 478.6 instructions a sample a core, four
   instances each).
+- **Instruction forms.** Address-register numbers aside, every operation, every parallel move and every other instruction also occurs
+  in the original OS's DSP code or in a released module that has run on a unit; `move r4,r3` is in octabam's form register. Only code
+  reached from an entry point counts; a table read as code proves nothing. Taken whole, 21 different instructions are new to the chip,
+  and the emulator cannot prove them: the first run on a unit is their test too, one effect at a time, and a stopped DSP needs a power
+  cycle.
 
-`mackity.asm` is `7e4553ecc8f817ee…` (SHA-256). Not done: a run on a unit, its DSP load there, and listening.
+`mackity.asm` is `8762cc780bde85d3…` (SHA-256). Not done: a run on a unit, its DSP load there, and listening.
 
 Every result below was observed on 25 November 2026, on the files with these
 SHA-256 hashes:

@@ -4249,11 +4249,11 @@
         "recorded": "2026-12-24",
         "storage": {
           "label": "DSP program / state",
-          "display": "282 words / 128-word state",
+          "display": "281 words / 128-word state",
           "value": null,
           "unit": "see display",
           "method": "static",
-          "conditions": "The USB package's DSP effect: 282 program words on each DSP core it runs on; 128 words of the 256-word X block per instance (37 kept between blocks, the rest scratch); no buffer, no Y memory, no ColdFire code per frame.",
+          "conditions": "The USB package's DSP effect: 281 program words on each DSP core it runs on; 128 words of the 256-word X block per instance (37 kept between blocks, the rest scratch); no buffer, no Y memory, no ColdFire code per frame.",
           "source": "TESTING.md"
         },
         "processing": {
@@ -4262,7 +4262,7 @@
           "value": null,
           "unit": "see display",
           "method": "emulator",
-          "conditions": "perf.py in dsp_host, 48 cases (defaults, TRIM 127, moving knobs, each unsplit and with a trig split at 1-15): worst 127.0 with a 1-frame split, 112.7 unsplit at every setting, against 290.1 for LO-FI and 330.9 for DJ EQ, the dearest stock effect. Executed instructions, not chip cycles. Not read on a unit; 0.1.0, 228.2 at its worst, raised the DSP meter on T1-T4 by 8.1 points on T1 FX2.",
+          "conditions": "perf.py in dsp_host, 48 cases (defaults, TRIM 127, moving knobs, each unsplit and with a trig split at 1-15): worst 126.8 with a 1-frame split, 112.6 unsplit at every setting, against 290.1 for LO-FI and 330.9 for DJ EQ, the dearest stock effect. Executed instructions, not chip cycles. Not read on a unit; 0.1.0, 228.2 at its worst, raised the DSP meter on T1-T4 by 8.1 points on T1 FX2.",
           "source": "TESTING.md"
         },
         "impact": {
@@ -4276,13 +4276,13 @@
           "dsp": {
             "level": "low",
             "basis": "measured-comparison",
-            "rationale": "127.0 executed instructions a sample worst case, 0.44 of LO-FI (290.06) and 0.38 of the dearest stock effect (330.94). Chip timing is unmeasured.",
+            "rationale": "126.8 executed instructions a sample worst case, 0.44 of LO-FI (290.06) and 0.38 of the dearest stock effect (330.94). Chip timing is unmeasured.",
             "source": "TESTING.md"
           },
           "memory": {
             "level": "low",
             "basis": "source-estimate",
-            "rationale": "282 program words per core, 128 words of the 256-word X block per instance, no buffer.",
+            "rationale": "281 program words per core, 128 words of the 256-word X block per instance, no buffer.",
             "source": "TESTING.md"
           }
         },
@@ -4298,7 +4298,7 @@
       },
       "tests": {
         "report": "TESTING.md",
-        "summary": "0.1.1 has run in the emulator only. Its audio and state equal 0.1.0's bit for bit in 200 random renders and 27 settings of the composed image; perf:audit reads 127.0 instructions a sample at worst. The hardware record below is 0.1.0's, on the owner's MKII.",
+        "summary": "0.1.1 has run in the emulator only. Its audio and state equal 0.1.0's bit for bit in 200 random renders and 27 settings of the composed image; perf:audit reads 126.8 instructions a sample at worst. The hardware record below is 0.1.0's, on the owner's MKII.",
         "hardwareStatus": "historical",
         "evidenceRevision": "ccbb96b6c06ae074159be45d66f69812d450793f",
         "gates": [
@@ -10288,20 +10288,20 @@
         "recorded": "2026-12-24",
         "storage": {
           "label": "DSP program / state",
-          "display": "409 words / 132-word state",
+          "display": "422 words / 132-word state",
           "value": null,
           "unit": "see display",
           "method": "static",
-          "conditions": "The USB package: 409 program words on each DSP core it runs on; 132 words of state per instance, 49 of them scratch for the block; no delay buffer; 736 bytes of ColdFire code and data, no bss.",
+          "conditions": "The USB package: 422 program words on each DSP core it runs on; 132 words of state per instance, 49 of them scratch for the block; no delay buffer; 736 bytes of ColdFire code and data, no bss.",
           "source": "TESTING.md"
         },
         "processing": {
           "label": "DSP instruction peak",
-          "display": "183 instructions/sample per instance",
+          "display": "184 instructions/sample per instance",
           "value": null,
           "unit": "see display",
           "method": "emulator",
-          "conditions": "perf:audit record: worst 182.4 executed instructions a sample (static floor 153), against CHORUS 293.06 and 330.94 for the dearest stock effect. Executed instructions, not chip cycles. Not read on a unit; 0.1.0, 274.6 at its worst, raised the DSP load of T1-T4 by 5.2 points on T1 FX2.",
+          "conditions": "perf:audit record: worst 183.8 executed instructions a sample (static floor 154), against CHORUS 293.06 and 330.94 for the dearest stock effect. Executed instructions, not chip cycles. Not read on a unit; 0.1.0, 274.6 at its worst, raised the DSP load of T1-T4 by 5.2 points on T1 FX2.",
           "source": "evidence/performance.json"
         },
         "impact": {
@@ -10315,13 +10315,13 @@
           "dsp": {
             "level": "moderate",
             "basis": "measured-comparison",
-            "rationale": "182.4 executed instructions a sample worst case, 0.62 of CHORUS (293.06) and 0.55 of the dearest stock effect (330.94). Chip timing is unmeasured.",
+            "rationale": "183.8 executed instructions a sample worst case, 0.63 of CHORUS (293.06) and 0.56 of the dearest stock effect (330.94). Chip timing is unmeasured.",
             "source": "evidence/performance.json"
           },
           "memory": {
             "level": "low",
             "basis": "source-estimate",
-            "rationale": "409 program words a core, 132 words of state an instance and no buffer: 5131 bytes at 8 instances.",
+            "rationale": "422 program words a core, 132 words of state an instance and no buffer: 5170 bytes at 8 instances.",
             "source": "TESTING.md"
           }
         },
@@ -10337,7 +10337,7 @@
       },
       "tests": {
         "report": "TESTING.md",
-        "summary": "0.1.1 has run in the emulator only. Its audio and state equal 0.1.0's bit for bit in 200 random renders and 58 settings of the composed image; perf:audit reads 182.4 instructions a sample at worst. The hardware record below is 0.1.0's, on the owner's MKII.",
+        "summary": "0.1.1 has run in the emulator only. Its audio and state equal 0.1.0's bit for bit in 200 random renders and 58 settings of the composed image; perf:audit reads 183.8 instructions a sample at worst. The hardware record below is 0.1.0's, on the owner's MKII.",
         "hardwareStatus": "historical",
         "evidenceRevision": "ffa27b89e569579e793b7ea38057172f8c9ce1dc",
         "gates": [

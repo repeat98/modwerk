@@ -259,8 +259,9 @@ zsin_end:
         move    b,x:(r2)
 ; d = 128 + rc + A s, in 1/1024ths of the line: whole samples i, fraction f, and at
 ; $24 on the swept tap's step, i before - i + 2 ($23 takes -i of the first frame).
+; r2 steps ahead of its store, so it starts a frame early.
         lua     (r7+$38),r5
-        lua     (r7+$34),r2
+        lua     (r7+$2f),r2
         lua     (r7+$22),r3
         move    #5,n5
         move    #>$400,x1
@@ -273,13 +274,13 @@ zsin_end:
         nop
         move    a,x0
         mpy     x1,x0,a
-        tfr     y0,b
+        tfr     y0,b            (r2)+n2
         move    a1,y0
         sub     y0,b            a0,x0
         tfr     x0,a            x:(r5)+n5,x0
         lsr     a               x:(r1)+,y1
         add     #2,b
-        move    a1,x:(r2)+n2
+        move    a1,x:(r2)
         move    x:(r1)+n1,a
 zpos_end:
         move    #>2,x0
@@ -298,18 +299,18 @@ zpos_end:
         move    y0,x:(r7+$b)
         move    y1,x:(r7+$d)
         lua     (r7+$38),r1
-        move    x:(r7+$f),y0
+        move    x:(r7+$f),y1
         move    x:(r7+$10),x0
         move    #5,n1
         tfr     x0,a
         do      n7,>zhm_end
-        sub     y0,a
+        sub     y1,a
         asr     #6,a,a
-        add     y0,a
+        add     y1,a
         nop
-        tfr     x0,a            a,x:(r1)+n1     a,y0
+        tfr     x0,a            a,x:(r1)+n1     a,y1
 zhm_end:
-        move    y0,x:(r7+$f)
+        move    y1,x:(r7+$f)
 ; The audio, a channel at a time; both lines are 1,024-aligned in every slot.
         move    x:(r7+$5),a
         move    x:(r7+$4),x0
@@ -399,8 +400,8 @@ zchan:
         move    x:(r1)+,x1
         tfr     y1,a            a,y:(r2)+
         mac     -x0,y1,a
-        mac     x1,y0,a         x:(r1)+n1,x0    y:(r4)-,y0
-        nop
+        mac     x1,y0,a         x:(r1)+n1,x0
+        move    y:(r4)-,y0
         move    a,x:(r0)+n0
         move    y:(r4)+n4,a
 zch_end:
@@ -408,5 +409,5 @@ zch_end:
         nop
         nop
         move    b1,x:(r5)+
-        move    b0,x:(r5)
+        move    b0,x:(r5)+
         rts

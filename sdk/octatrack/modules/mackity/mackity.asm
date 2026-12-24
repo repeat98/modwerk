@@ -122,8 +122,8 @@ mack_seeded:
         move    y0,a
         tlt     x0,a
         cmp     #>64,b
-        move    y1,b
-        tlt     x1,b
+        move    x1,b
+        tge     y1,b
         move    r1,r3
         tfr     x0,a            a,y0
         tfr     x1,b            b,y1
@@ -146,13 +146,13 @@ mack_ge:
 ; Left, then right, up to the trim.
         move    r7,r5
         move    r0,r1
-        lua     (r3+$24),r4
+        lua     (r3+$23),r4
         bsr     mack_front
         lua     (r7+$36),r3
         lua     (r7+$c),r5
         lua     (r0+$1),r1
         nop
-        lua     (r3+$39),r4
+        lua     (r3+$38),r4
         bsr     mack_front
 ; Both channels: IN TRIM, the clip c, and the curve at quarter scale as
 ; c (1/4 - 0.0442 c^4), exactly c/4 - (0.1768/4) c^5.
@@ -161,8 +161,8 @@ mack_ge:
         move    #>$05a858,x1
         lua     (r1+$23),r4
         lua     (r1+$38),r5
+        lua     (r1+$38),r3
         move    x:(r1)+n1,y1
-        nop
         move    x:(r4),x0
         do      n7,>mack_ce
         mpy     x0,y1,a         x:(r5),y0
@@ -170,7 +170,7 @@ mack_ge:
         asl     #8,a,a
         asl     #8,b,b
         move    a,x0
-        mpy     x0,x0,a         b,x:(r5)        b,y0
+        mpy     x0,x0,a         b,x:(r5)+       b,y0
         mpy     y0,y0,b         x0,x:(r4)
         move    a,x0
         mpy     x0,x0,a         b,y0
@@ -178,13 +178,13 @@ mack_ge:
         tfr     y1,a            a,x0
         tfr     y1,b            b,y0
         mac     x1,x0,a         x:(r4),y1
-        mac     x1,y0,b
-        move    a,x0
-        mpy     -x0,y1,a        x:(r5),x0       b,y0
-        mpy     -y0,x0,b        x:(r1)+n1,y1
+        mac     x1,y0,b         x:(r3),x0
+        move    a,y0
+        mpy     -y1,y0,a        b,y1
+        mpy     -x0,y1,b        x:(r1)+n1,y1
         move    a,x:(r4)+
         move    x:(r4),x0
-        move    b,x:(r5)+
+        move    b,x:(r3)+
 mack_ce:
 ; Left, then right, from the curve to the output.
         lua     (r7+$36),r1
@@ -204,17 +204,17 @@ mack_ce:
         rts
 
 ; One channel up to the trimmer's input: in at x:(r1), two apart, state at r5, work
-; words from r4 - 1 (r4 takes the high-pass's first, empty store).
+; words from r4 (the high-pass's first, empty store goes one further).
 mack_front:
 ; High-pass in: s += K1 (h - s), y = h - s, h = x/4.
         move    x:(r5)+,b
         move    x:(r5)-,b0
         move    #>$003cfa,y1
-        move    r4,r2
+        lua     (r4+$1),r2
         move    x:(r1)+n1,x1
         move    b1,y0
         do      n7,>mack_he
-        tfr     x1,a            a,x:(r4)+
+        tfr     x1,a            a,x:(r2)+
         asr     #2,a,a
         sub     y0,a            x:(r1)+n1,x1
         move    a,x0
@@ -223,8 +223,7 @@ mack_front:
         move    b1,y0
         sub     y0,a
 mack_he:
-        move    a,x:(r4)
-        lua     (r2)-,r4
+        move    a,x:(r2)
         move    b1,x:(r5)+
         move    b0,x:(r5)+
 ; Biquad A, direct form 1, halved coefficients; the output doubled twice goes on.
