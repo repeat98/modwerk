@@ -7,6 +7,19 @@
 #include "sha256.c"
 volatile uint32_t modwerk_flash_refusal, modwerk_flash_quiesced; /* flash.c, not linked here */
 static int usb_disk; int modwerk_machine_usb_disk(void) { return usb_disk; } /* runtime.c, not linked here */
+/* The DSP host port for port_words: the core selected, the time, and what a core's status reads (dead: it never moves). */
+static volatile uint8_t port_core;
+static uint32_t port_time, port_step = 40, port_read_at[4];
+static unsigned port_reads, port_dead = 2;
+static uint32_t port_timer(void) { return port_time += port_step; }
+static uint16_t port_status(void)
+{
+    port_read_at[port_reads++ & 3u] = port_time;
+    return (uint16_t)(port_core << 8 | (port_core != port_dead && port_time > 6000u ? 6u : 9u));
+}
+#define DSP_SELECT port_core
+#define HOST_ISR port_status()
+#define FRAME_TIMER port_timer()
 #include "dsp.c"
 #include "fxmap.c"
 #include <stdio.h>
@@ -420,6 +433,15 @@ int main(void)
     CHECK(modwerk_test_live_fx[13] == 26);
     for (unsigned i = 0; i < 4u; ++i) return_tick();
     CHECK(!returning);
+    /* What a stall's record says of each core: its port's status, core 0 then core 1, and both again 50 us (6,600 counts)
+     * later, so the core that stopped is the one that stays as it was. A timer that stands never holds the unit here. */
+    {
+        uint32_t words[5] = {0, 0, 0, 0, 0xffffffffu};
+        port_dead = 1, port_words(words, 6600u);
+        CHECK(words[0] == 0x009u && words[1] == 0x109u && words[2] == 0x006u && words[3] == 0x109u && words[4] == 0xffffffffu);
+        CHECK(port_reads == 4 && port_read_at[2] - port_read_at[1] >= 6600u && port_read_at[2] - port_read_at[1] < 6800u);
+        port_step = 0, port_words(words, 6600u); CHECK(port_reads == 8);
+    }
     /* MODULE COST (status.c): the one module, unfloored 7/4 of its claim, an estimate, on T6 FX2 (core 0). */
     struct modwerk_module_load loads[MODWERK_FX_IDS];
     CHECK(modwerk_dsp_module_loads(loads) == 1 && loads[0].id == 26 && loads[0].cycles == (244 * 7 + 3) / 4 &&
