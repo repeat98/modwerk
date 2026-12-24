@@ -283,6 +283,15 @@ class RuntimeSlotTests(unittest.TestCase):
     def test_dsp_effect_glue_on_the_host(self):
         self.host_test('test_dsp.c')
 
+    def test_a_dsp_stop_reads_the_ports_before_it_empties_them(self):
+        """recover() builds for the unit only, so its order is read here: the drain takes the words that show what a DSP waits
+        for, so port_words comes first, and the record counts its four words once they stand."""
+        import pathlib
+        text = (pathlib.Path(__file__).resolve().parent / 'dsp.c').read_text().split('static void recover(unsigned reason)')[1]
+        steps = [text.index(step) for step in ('modwerk_dsp_stall_record(reason);', 'port_words(STALL->report + STALL_PORTS,',
+                                               'STALL->report_words = STALL_PORTS + 4u;', '(void)HOST_RXL;')]
+        self.assertEqual(steps, sorted(steps))
+
     def test_pinned_effect_ids_are_the_ones_the_base_keeps(self):
         """Every published package flagged pinned (build.py --pinned, header flag 2) names an id in dsp.c's pinned_ids, which
         other effects take only when nothing else is free (#3058). A new pinned id goes into that list with the package."""

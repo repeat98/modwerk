@@ -96,9 +96,11 @@ unsigned modwerk_machine_paused(struct runtime_span *span, unsigned max, const s
 static int dsp_why, dsp_switches;
 static struct runtime_dsp dsp_from, dsp_to;
 static int dsp_handle = -1; /* the effect id the machine gives, -1: the preferred one */
+static int dsp_marked; /* whether the loader said it was switching, at the last admission */
 int modwerk_machine_dsp_admit(const struct runtime_dsp *from, struct runtime_dsp *to)
 {
     (void)from;
+    dsp_marked = modwerk_runtime_switching();
     if (dsp_handle >= 0 && to->count) to->id = (uint8_t)dsp_handle;
     return dsp_why;
 }
@@ -601,12 +603,16 @@ int main(void)
     id = 41; begin5(0, 27, 5, 2); dsp_words(5, reloc, 2);
     dsp_why = RUNTIME_CYCLES;
     CHECK(!b->prepare(0, p, n) && modwerk_runtime_refusal() == RUNTIME_CYCLES && dsp_switches == 1);
+    /* Only the switch's own admission is marked: there the machine parks the running effect and waits for its DSPs, which
+     * at a prepare left the set's next effect refused as busy (#3106). */
     dsp_why = 0; id = 40; begin(0, 0, RUNTIME_NONE, 0, 0, 0, 0);
-    CHECK(b->prepare(0, p, n));
+    CHECK(b->prepare(0, p, n) && !dsp_marked);
     dsp_why = RUNTIME_BUSY;
-    CHECK(b->publish(0) == MU_UNCHANGED && b->discard(0) && modwerk_runtime_module(0) == fx && dsp_switches == 1);
+    CHECK(b->publish(0) == MU_UNCHANGED && dsp_marked && !modwerk_runtime_switching());
+    CHECK(b->discard(0) && modwerk_runtime_module(0) == fx && dsp_switches == 1);
     dsp_why = 0;
-    CHECK(b->prepare(0, p, n) && b->publish(0) == MU_APPLIED && b->retire(0) && !modwerk_runtime_module(0));
+    CHECK(b->prepare(0, p, n) && !dsp_marked && b->publish(0) == MU_APPLIED && dsp_marked && !modwerk_runtime_switching());
+    CHECK(b->retire(0) && !modwerk_runtime_module(0));
     CHECK(dsp_switches == 2 && dsp_from.id == 26 && !dsp_to.count);
 
     /* ABI 7: a site names its stock bytes by their SHA-256, and the loader reads them from the running code. */
