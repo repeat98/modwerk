@@ -57,7 +57,7 @@ RETURN = {'rts', 'rti'}
 LOOP = {'do', 'dor', 'rep'}  # their la/lc and stack words come back when they end
 MOVES = {'move', 'movec', 'movem', 'movep', 'lua', 'lea'}
 ALU = re.compile(r'^(add|addl|addr|sub|subl|subr|mpy|mpyr|mpysu|mpyuu|mpyi|mpyri|mac|macr|macsu|macuu|maci|macri|'
-                 r'dmac|asl|asr|lsl|lsr|rol|ror|abs|neg|not|clr|rnd|tfr|adc|sbc|and|or|eor|max|maxm|'
+                 r'dmacss|dmacsu|dmacuu|asl|asr|lsl|lsr|rol|ror|abs|neg|not|clr|rnd|tfr|adc|sbc|and|or|eor|max|maxm|'
                  r'div|inc|dec|clb|normf|extract|extractu|insert|merge|t(%s))$' % CC)
 BITS = {'bset', 'bclr', 'bchg'}
 REG = re.compile(r'^(a[012]?|b[012]?|a10|b10|ab|ba|x[01]?|y[01]?|[rnm][0-7]|sr|omr|sp|ssh|ssl|la|lc|ep|sz|sc|vba|mr|'
@@ -100,8 +100,7 @@ def written(field):
 
 def semantics(mnemonic, operands):
     """-> (registers written, flow, target text): flow is 'next', 'jump', 'cond', 'call' or 'return'."""
-    # An `ifcc` and dmac's signs (`dmac ss x0,y1,a`) are words of their own; mac's and mpy's are part of the mnemonic.
-    tokens = [t for t in operands.split() if not re.match(r'^(if(%s)?(\.u)?|ss|su|uu)$' % CC, t)]
+    tokens = [t for t in operands.split() if not re.match(r'^if(%s)?(\.u)?$' % CC, t)]
     if mnemonic in RETURN:
         return set(), 'return', None
     if JUMP.match(mnemonic) or COND.match(mnemonic) or CALL.match(mnemonic):
