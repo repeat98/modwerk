@@ -6,7 +6,8 @@ import { MODULES } from '../catalog/modules'
 import { MODULE_DOCUMENTS_BY_ID } from '../catalog/documents'
 import { USB_AUDIO_MODULE } from '../config/usb-audio'
 import { classifyCpuCaution, isLiveModule, LIVE_PICKS, liveCheck, MODULE_CAUTIONS, moduleStage } from '../catalog/module-cautions'
-import { currentCpuPrice, measuredFrameCost } from '../catalog/octatrack-resource-measurements'
+import { currentCpuPrice } from '../catalog/octatrack-resource-measurements'
+import frameCosts from '../../sdk/machines/octatrack/frame-costs.json'
 import type { ModuleStatistics } from '../community/module-statistics'
 import { ModuleDetail } from './ModuleDetail'
 import { LibraryTools } from './LibraryTools'
@@ -152,7 +153,7 @@ describe('Octatrack CPU cautions', () => {
   })
 
   it('counts what a machine costs once installed toward its first copy', () => {
-    const { first, each, rest } = measuredFrameCost(MODULE_DOCUMENTS_BY_ID.synth)!
+    const { first, each, rest } = frameCosts.costs.synth
     if (!rest) return // a release that costs nothing at rest reads like every other machine
     expect(MODULE_CAUTIONS.synth.detail).toBe(`${Number((first + rest).toFixed(1))} percentage points of audio-frame load for the first copy, ${rest} of them once the module is installed, and ${each} for each further one in the hardware instance test.`)
   })
