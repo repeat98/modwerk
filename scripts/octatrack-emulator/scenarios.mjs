@@ -54,6 +54,7 @@ export const scenarios = {
   repeat: usb('repeat'),
   reselect: usb('reselect'),
   recover: usb('recover'),
+  unread: usb('unread'),
   reset: usb('reset'),
   frames: {
     contracts: [registry],
