@@ -1089,14 +1089,14 @@
       "version": "0.2.0-experimental",
       "path": "octatrack-modules/defrost/0.2.0-experimental.mwrm",
       "abi": 8,
-      "features": 128,
+      "features": 0,
       "sites": 0,
       "copies": 0,
       "fills": 0,
       "name": "Defrost",
       "module": "b564073e",
-      "bytes": 1216,
-      "sha256": "4228d174dd9a1858258db166e9e8c957f3065fa33759a765caec1d37098be758"
+      "bytes": 2572,
+      "sha256": "ccc7ce156ff28464a5caa566d2a22733ced6928f1a41f3179e5a0adb30716708"
     },
     {
       "id": "quick-fill-trig-condition",
