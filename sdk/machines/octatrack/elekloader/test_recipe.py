@@ -384,7 +384,8 @@ class RuntimeSlotTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             for name in ('buffers.c', 'buffers.h'):
                 text = (transport / name).read_text()
-                for old, new in build_core.DSP_EDITS.get(name, ()) + build_core.WIDTH_EDITS.get(name, ()):
+                for old, new in (build_core.DSP_EDITS.get(name, ()) + build_core.WIDTH_EDITS.get(name, ()) +
+                                 build_core.START_CHECK_EDITS.get(name, ())):
                     self.assertEqual(text.count(old), 1, name)
                     text = text.replace(old, new)
                 (pathlib.Path(temp) / name).write_text(text)
