@@ -130,7 +130,7 @@ static unsigned block_of(unsigned c, unsigned k, uint32_t base)
     for (unsigned n = 0; n < 4; ++n) if (dl_buffers_base(c, k, n) == base) return n;
     return 4;
 }
-static void frame(void)
+static void frame(const uint8_t *ids)
 {
     for (unsigned c = 0; c < 2; ++c) if (job[c].busy && job[c].due && !--job[c].due) {
         unsigned op = job[c].op;
@@ -139,7 +139,7 @@ static void frame(void)
         else if (op != 0xffu) dsp_bound[c][job[c].id] = op == DL_BIND;
     }
     for (unsigned i = 0; i < 16; ++i) {
-        unsigned p = LIVE[i], c = dl_buffers_core(i), k = i >> 3, runs = p && (dl_catalog[p].resident || dsp_bound[c][p]);
+        unsigned p = ids[i], c = dl_buffers_core(i), k = i >> 3, runs = p && (dl_catalog[p].resident || dsp_bound[c][p]);
         if (p != dsp[i].id) dsp[i].id = (uint8_t)p, dsp[i].ready = 1, dsp[i].base = dsp_table[c][dl_buffers_entry(i)];
         else if (runs && !dsp[i].ready) fault("its code runs without its init", i, p);
         if (!runs) { dsp[i].ready = 0; continue; }
@@ -160,20 +160,26 @@ static void judge_by(void) /* the claims, once a set */
 }
 
 /* The frame interrupt: tracks whose first trig in the new pattern is due get their Part's effects from stock, then comes the
- * check, then the frame goes to the DSP. The loader counts it before or after. AT marks where it may come inside a tick:
- * at the `fire`th one, or at random. */
+ * check, then the frame goes to the DSP. The loader counts it before or after. With `paged` it goes as on the unit: the ids
+ * packed one interrupt ago, counted after the check. AT marks where the interrupt may come inside a tick: at the `fire`th
+ * one, or at random. */
 static unsigned lossy; /* one frame in so many is late: its packets never go out, and nobody counts it */
+static unsigned paged;
+static uint8_t page[16];
 static uint8_t due[8], other; /* other: a task of stock's gives T1's FX2 this effect, in the Part and in the slot, instead */
 static unsigned reached, fire, often, pick, picks;
 static void interrupt(void)
 {
-    unsigned late = lossy && !rnd(lossy), early = !late && rnd(2);
+    unsigned late = lossy && !rnd(lossy), early = !paged && !late && rnd(2);
+    uint8_t sent[16];
     if (other) { LIVE[8] = PART(low[3])[8] = other, other = 0; return; }
     inside = 1;
     dl_frames += early;
     for (unsigned t = 0; t < 8; ++t) if (due[t] && !--due[t]) LIVE[t] = PART(low[3])[t], LIVE[8 + t] = PART(low[3])[8 + t];
     dl_start_gate();
-    if (!late) frame(), dl_frames += !early;
+    memcpy(sent, page, 16);
+    for (unsigned i = 0; i < 16; ++i) page[i] = LIVE[i];
+    if (!late) frame(paged ? sent : page), dl_frames += !early;
     inside = 0;
 }
 static void at(void) { if (!masked && !inside && (++reached == fire || (often && !rnd(often)))) interrupt(); }
@@ -207,7 +213,7 @@ int modwerk_runtime_owner_snapshot(const uint8_t *a, struct runtime_owner *o) { 
 static void boot(unsigned controllers)
 {
     memset(low, 0, sizeof low), memset(ram, 0, sizeof ram), memset(job, 0, sizeof job), memset(dsp, 0, sizeof dsp);
-    memset(dsp_bound, 0, sizeof dsp_bound), memset(due, 0, sizeof due), memset((void *)gated, 0, sizeof gated);
+    memset(dsp_bound, 0, sizeof dsp_bound), memset(page, 0, sizeof page), memset(due, 0, sizeof due), memset((void *)gated, 0, sizeof gated);
     for (unsigned i = 0; i < 2; ++i) dl_pool_base[i] = dl_pool_words[i] = 0;
     dl_allocator_init(&allocator, dl_catalog, 0, 0, MODWERK_DSP_ALLOWANCE0, MODWERK_DSP_ALLOWANCE1);
     dl_buffers_init(&buffers, 0);
@@ -507,6 +513,7 @@ static void storm(unsigned rounds)
     static const uint8_t readers[] = {NONE, DELAY, ECHO, VERB, PLATE, SPRING, WIDE, REVIEWED};
     for (unsigned r = 0; r < rounds; ++r) {
         unsigned dense = r % 3u;
+        paged = r / 6u & 1u;
         random_bank(r);
         if (dense) {
             boot(0);
@@ -520,6 +527,7 @@ static void storm(unsigned rounds)
         }
         apart = 7, picks = lossy = 0, settle_down();
     }
+    paged = 0;
 }
 /* One interrupt at each point of the ticks after a Part change in turn, with track 2's trig in it: between what the tick
  * read, judged and wrote. Track 1 has no trig, so the tick starts its effect, on the block track 2's entry names too (odd

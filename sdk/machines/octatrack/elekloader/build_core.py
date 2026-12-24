@@ -1480,7 +1480,7 @@ START_CHECK_EDITS = {
          'static uint32_t settled,settled_at[16]; /* dl_frames at the last start, and at slot i\'s last start or end: the DSP has it with\n'
          '                                         * the next frame counted, a late one never goes out */\n'
          'static void tables(void) {\n'),
-        ('    if(i>=0) {\n        base_index=i;\n', '    if(i>=0) {\n        if(settled==dl_frames) return;  /* it starts from the entry it was judged by */\n        base_index=i;\n'),
+        ('    if(i>=0) {\n        base_index=i;\n', '    if(i>=0) {\n        if(dl_frames-settled<3u) return; /* it starts from the entry it was judged by, a transfer after its frame */\n        base_index=i;\n'),
         ('            running(now);\n            if(dl_buffers_prepare(&buffers,now,desired,reads)!=DL_BUF_OK) {\n',
          '            running(now);\n'
          '            int fits=dl_buffers_prepare(&buffers,now,desired,reads);\n'
