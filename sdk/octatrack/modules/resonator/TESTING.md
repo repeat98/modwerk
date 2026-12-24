@@ -21,7 +21,9 @@ The package declares 197 executed instructions a sample (256 in 0.1.1): the cycl
 
 The loop now uses `dmac`, which no Resonator had before. Stock effects run it on both cores; its result here is the emulator's.
 
-**Still needs a unit:** `npm run test:procedure` on this package (its hash is in `src/engine/assets/octatrack-module-packages.json` and belongs here with that record), the DSP meter and price of one instance, a soak with it in use, and listening beside 0.1.1.
+The package's ColdFire part, which draws the pages, is byte for byte 0.1.1's. The screen captures stay labelled 0.1.1.
+
+**Still needs a unit:** `npm run test:procedure` on this package (its hash is in `src/engine/assets/octatrack-module-packages.json` and belongs here with that record), the DSP meter and price of one instance, a soak with it in use, listening beside 0.1.1, and new captures of the three pages.
 
 ## Test procedure on the unit, 19 December 2026 (0.1.1)
 
@@ -314,4 +316,4 @@ The stock figures reproduce `benchmark_stock_dsp.py` on the owner's OS 1.40C exa
 
 768 bytes per instance, 10,820 shared, 16,964 for the eight instances claimed (0.1.1: 11,180 and 17,324; 0.1.0: 11,006 and 17,150). No allocator buffer, no Y memory, no scratch outside r7, no ColdFire code per frame. DSP sizes are logical 24-bit words.
 
-The USB package `e2ff22f7`'s header gives 1,540 program words a core, 91 state words an instance and 2,204 bytes of ColdFire code and data, no bss: 273 bytes per instance, 6,824 shared, 9,008 for eight instances. These are the figures `tests.qualification.memory` records. The package replaces the card build's ColdFire share and is not counted on top of the table; the X block's unused rest and the stack are as in the table.
+The USB package's header gives 1,480 program words a core, 91 state words an instance and 2,204 bytes of ColdFire code and data, no bss: 273 bytes per instance, 6,644 shared, 8,828 for eight instances. `tests.qualification.memory` still records 0.1.1's, from package `e2ff22f7`: 1,540 words, 6,824 shared, 9,008 for eight. The package replaces the card build's ColdFire share and is not counted on top of the table; the X block's unused rest and the stack are as in the table.
