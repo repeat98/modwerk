@@ -38,9 +38,9 @@ class ControllerWriteLease(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which('m68k-elf-gcc') and importlib.util.find_spec('unicorn'), 'ColdFire GCC or Unicorn unavailable')
     def test_a_steady_pair_is_short_on_the_coldfire(self):
-        """The same program, built for the ColdFire. Every leased track runs this pair each frame; with digests and
-        records at 2 mod 4 compared and copied a byte at a time, it was the largest part of a DSP machine's ColdFire
-        cost (owner's MKII, 22 December 2026). The board's own queries are stubs here, so the unit runs some more."""
+        """The same program, built for the ColdFire. Every leased track runs this pair each frame, so digests and records
+        at 2 mod 4 must not be compared and copied a byte at a time. The board's own queries are stubs here, so the unit
+        runs some more."""
         from unicorn import Uc, UC_ARCH_M68K, UC_MODE_BIG_ENDIAN, UC_HOOK_CODE
         from unicorn import m68k_const as m
         with tempfile.TemporaryDirectory() as temp:

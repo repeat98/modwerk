@@ -35,7 +35,8 @@ CONTROLLER_POLICY_SOURCES = ('controller_policy.c', 'controller_policy.h', 'cont
 # not by instruction counts, so it can only draw fewer frames in its 3.5 s. part_menu.c and midi_generators.c run
 # on the UI task only (their stock sites, ev_key/ev_enc/ev_tick/ev_draw, the UI tick's mw_ui_tick and their key
 # layers); their one masked stretch is a copy of a table of at most 7 or 16 rows (pm_entries, mg_generators), a
-# loop no longer at -Os than at -O2. Units an interrupt reaches (ep0, vendor, transfer, manager, selection,
+# loop no longer at -Os than at -O2. Apart from ep0.c, controller_write_lease.c and the loader's owner check (the last
+# two by their own pragma: fewer cold cache lines a frame), units an interrupt reaches (vendor, transfer, manager, selection,
 # settings, diag, the saved-set session/export and modset export-idle seam) and units holding or called under a
 # mask for longer (loader, dsp, stock hooks, metadata admission/lifetime/Part helpers, the sample editor, the
 # LFO PMTR table and controller association/write leases) stay at the kit's -O2. One exception, by function: the
