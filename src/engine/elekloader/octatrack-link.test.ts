@@ -594,6 +594,15 @@ describe('sending a module', () => {
     unit.status = false
     await link.installModules('PREVIEW VOL', one)
     expect(link.getState().notice?.text).toMatch(/couldn’t check whether it’s saving to the card/)
+    // The next base takes a sync while a save waits or keeps failing, so that save is not why it is busy.
+    unit.base = unit.active = NEXT_BASE
+    const next = new OctatrackLink(unit.usb, fakeSession(unit), 100)
+    await next.connect()
+    for (const failed of [false, true]) {
+      unit.saving = true; unit.saveFailed = failed
+      await next.installModules('PREVIEW VOL', one)
+      expect(next.getState().notice?.text).toBe('The Octatrack was busy, so nothing changed. Press STOP and sync again. Keep it on: your last change isn’t on its card yet.')
+    }
   })
   it('offers the card file from the second sync in a row that stops while sending, until one is refused or kept', async () => {
     const unit = fakeUnit(), base = fakeSession(unit)

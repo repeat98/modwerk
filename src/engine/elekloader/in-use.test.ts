@@ -8,6 +8,12 @@ import * as sets from './set-package'
 import { InUseHow, parseInUse, VendorTransportError, type InUseAnswer } from './upload-usb'
 
 const settle = () => new Promise(resolve => setTimeout(resolve, 0))
+// The base after 0.8.10, which updates any number of running effects in one sync.
+const NEXT_BASE = '0b'.repeat(32)
+vi.mock('./base-variants', async original => {
+  const actual = await original<typeof import('./base-variants')>()
+  return { ...actual, baseVersion: (identity?: string) => identity === '0b'.repeat(32) ? '0.8.11' : actual.baseVersion(identity) }
+})
 async function linked(inUse?: ReturnType<typeof fakeUnit>['inUse']) {
   const unit = fakeUnit(), link = new OctatrackLink(unit.usb, fakeSession(unit), 300)
   unit.moduleSets = true; unit.inUse = inUse // read with the capabilities when the link opens
@@ -134,7 +140,7 @@ describe('a sync asks the unit first', () => {
         const { unit } = await synced(base, { [LOFI]: running(0xff00) }, changes.filter(change => !change.reconnects))
         expect(unit.kept).toEqual(['-' + KEYS, '+' + VERB, '+' + COMB, '+' + LOFI, '+' + NEW])
       }
-      for (const base of [before, older, 'ab'.repeat(32)]) {
+      for (const base of [before, older, NEXT_BASE, 'ab'.repeat(32)]) {
         const { unit } = await synced(base, { [LOFI]: running(0xff00) }, changes.filter(change => !change.reconnects))
         expect(unit.kept).toEqual(['-' + KEYS, '+' + LOFI, '+' + VERB, '+' + COMB, '+' + NEW]) // as planned
       }
@@ -152,7 +158,7 @@ describe('a sync asks the unit first', () => {
       expect(sent).toBe(false); expect(unit.kept).toEqual([])
       expect(link.getState()).toMatchObject({ status: 'ready', notice: { tone: 'error',
         text: 'Track 3 runs Lo-Fi II as its FX2 effect, and this sync updates it. Pick another effect for FX2 on Track 3, then sync again. Nothing was sent.' } })
-      expect((await synced(before, inUse, changes.slice(0, 5))).unit.kept).toHaveLength(5)
+      for (const base of [before, NEXT_BASE]) expect((await synced(base, inUse, changes.slice(0, 5))).unit.kept).toHaveLength(5)
     })
     it('takes a page or a Part the base names for a removal as no reason against an update', async () => {
       const { unit } = await synced(last, { [LOFI]: { refusal: 11, held: 4 }, [VERB]: { refusal: 7, held: 2, parts: [1, 0, 0, 0, 0, 0, 0, 0] } }, changes.slice(0, 5))

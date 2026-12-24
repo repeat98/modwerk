@@ -264,6 +264,8 @@ const busyAdvice = {
   failed: 'The Octatrack couldn’t save your last change to its card. Press STOP and leave it on while it retries. Check the card status before syncing again.',
   unknown: 'The Octatrack is busy. We couldn’t check whether it’s saving to the card. Press STOP and check Status before trying again. Keep it on while a save may be pending.',
   idle: 'The Octatrack was busy. It now reports no pending card save. Press STOP and sync again. If it stays busy, save your project, wait for card activity to finish, then switch the Octatrack off and on.',
+  // Pending or failed on a base that takes a set meanwhile (refusesWhileSaving): the save is not why it was busy.
+  unsaved: 'The Octatrack was busy, so nothing changed. Press STOP and sync again. Keep it on: your last change isn’t on its card yet.',
 }
 /** From the second sync in a row that stopped while sending: retrying failed 61 of 64 times (20-27 November 2026, #1596),
  * and the card file takes the same set there without USB. */
@@ -1251,7 +1253,8 @@ export class OctatrackLink {
     const reason = recovered && clean ? recoveredText : busySet ? 'The Octatrack couldn’t confirm which set is running.' :
       refusedAs === 'unsafe' ? unsafeText(busy) : why === 0 && record?.saved === 0 ? NOT_RESTORED :
       why === 0 && record && [1, ...PARTLY_RESTORED].includes(record.saved) && record.live > 0 && this.state.active === this.state.identity?.base ? RESTORED_MEANWHILE :
-      why === 0 && record?.saved === 8 ? refusesWhileSaving(this.state.identity?.base) ? NOT_SAVED : NOT_TAKEN : why === 5 ? busyAdvice[cardWrite] :
+      why === 0 && record?.saved === 8 ? refusesWhileSaving(this.state.identity?.base) ? NOT_SAVED : NOT_TAKEN :
+      why === 5 ? busyAdvice[flags?.saving && !refusesWhileSaving(this.state.identity?.base) ? 'unsaved' : cardWrite] :
       why === RUNTIME_IN_USE ? inUseText(record?.inUseSlot ?? 0, this.replaced) : taken ?? REJECTED[why ?? 0] ?? explainLinkError(error)
     const text = reason + (clean ? '' : ' ' + UNPLUG) + (card ? CARD_INSTEAD : '')
     if (this.device && connection === this.connection) {
