@@ -2646,15 +2646,15 @@ modwerk_retained_end:
         raise ValueError('Core has unexpected unresolved imports: ' + str(mod.imports))
     outputs, manifest = patch.build(str(args.stock), [path], version=UPDATE_NAME)
     mapping = manifest.pop('_map')
-    # MAIN stores .run packed (run_pack.py): the linked image again without its plain copy, repacked and verified as
-    # patch.build does, so the RAM boot bound and every hash below are the packed image's.
+    # MAIN stores .run packed (run_pack.py): the linked image again without its plain copy, itself packed by the same
+    # packer and verified as patch.build does, so the RAM boot bound and every hash below are the packed image's.
     spec = importlib.util.spec_from_file_location('modwerk_run_pack', HERE/'run_pack.py')
     run_pack = importlib.util.module_from_spec(spec); spec.loader.exec_module(run_pack)
     parsed = formats.load(str(args.stock))[0]
     linked = formats.main_image(formats.parse(outputs['bin'], device), device)
     main_packed, run_proof = run_pack.pack(linked, manifest['link']['layout'], mapping, device.main_load,
                                           run_pack.pack_run_section)
-    outputs = formats.write(parsed, formats.pack_main(main_packed, device), device, manifest['version'])
+    outputs = formats.write(parsed, run_pack.pack_run_section(main_packed), device, manifest['version'])
     manifest.update(main_sha256=sha(main_packed), main_len=len(main_packed),
                     output=formats.verify(outputs, parsed, main_packed, device, manifest['version']))
     for ext, data in outputs.items():

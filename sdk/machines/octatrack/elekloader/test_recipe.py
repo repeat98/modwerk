@@ -247,7 +247,7 @@ class RuntimeSlotTests(unittest.TestCase):
 
     def test_usb_base_update_on_the_host(self):
         """flash.c (the base writing its own container to NOR) against an image the browser builder's packer packed
-        (src/engine/elektron/codec/pack.ts, run through Node): test_flash.c reads the fixture."""
+        (packRunSection in src/engine/elektron/codec/pack.ts, run through Node): test_flash.c reads the fixture."""
         import pathlib, random, shutil, struct, subprocess, tempfile
         node = shutil.which('node')
         if not node:
@@ -269,8 +269,8 @@ class RuntimeSlotTests(unittest.TestCase):
             raw, section = pathlib.Path(temp, 'image.raw'), pathlib.Path(temp, 'section.bin')
             raw.write_bytes(image)
             pack = ("import { readFileSync, writeFileSync } from 'node:fs'; import { pathToFileURL } from 'node:url';"
-                    "const [kit, src, dst] = process.argv.slice(1); const { packSection } = await import(pathToFileURL(kit).href);"
-                    "writeFileSync(dst, packSection(new Uint8Array(readFileSync(src))))")
+                    "const [kit, src, dst] = process.argv.slice(1); const { packRunSection } = await import(pathToFileURL(kit).href);"
+                    "writeFileSync(dst, packRunSection(new Uint8Array(readFileSync(src))))")
             packed = subprocess.run([node, '--input-type=module', '-e', pack, '--', str(kit), str(raw), str(section)], capture_output=True, text=True)
             if packed.returncode:
                 self.skipTest('node cannot run the kit codec: ' + packed.stderr.strip()[-200:])

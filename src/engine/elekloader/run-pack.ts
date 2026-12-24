@@ -9,6 +9,11 @@ import { depackSection } from '../elektron/codec/depack.ts'
 /** A base whose linked boot has this decoder stores .run packed; older packages copy it plain and stay as built. */
 export const RUN_UNPACK = 'mw_run_unpack'
 
+/** MAIN's own section: build_core.py's packer once a base links this name (run_unpack.s). The older packages keep the
+ * greedy one, as published. */
+export const packMain = (main: Uint8Array, symbols: ReadonlyMap<string, unknown>) =>
+  symbols.has('mw_main_cost') ? packRunSection(main) : packSection(main)
+
 /** MAIN with its trailing plain .run (from the layout's run_load, ddr's length) packed. */
 export function packRun(main: Uint8Array, layout: { run_load: number; ddr: [number, number] }, load: number, policy: boolean | 'cost' = false): Uint8Array {
   const at = layout.run_load - load, run = main.subarray(at)

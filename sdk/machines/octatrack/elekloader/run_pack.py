@@ -13,7 +13,7 @@ from pathlib import Path
 
 ASM = Path(__file__).resolve().with_name('run_unpack.s')
 # decode() models exactly this routine: change both together, then this pin.
-ASM_SHA256 = '31885d5c180942d3223d40e2f8402946d179607dbcd61401aa09c2ca4cb9d2c2'
+ASM_SHA256 = '292bd68de0081dcc0a20dee9eb941d509fb4b6ec950ea3204609a25013d86314'
 UNCACHED = 0x08000000  # core-ot's mod.json defsym
 M = 0xFFFFFFFF
 
@@ -145,7 +145,7 @@ def _layout(layout, symbols, load):
 
 
 def pack_run_section(data):
-    """Choose a low-bit-cost path through the run. No offset reuse in the boot decoder.
+    """Choose a low-bit-cost path through the run, or the whole MAIN (build_core.py). No offset reuse in the decoder.
 
     Each suffix can be priced independently. A literal costs nine bits. A match
     costs one tag, the low offset byte, two length bits and the gamma codes.
