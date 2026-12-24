@@ -1,11 +1,36 @@
 # Defrost testing
 
-Run over USB on the author's own units, OS 1.40C: 0.2.0 on an MKII, 0.1.0 on an MKI, by the author (Andrey-Sidorkin) listening and an agent reading the unit's RAM. Packages ran as trials in RAM; only `4228d174` was kept. "Heard" means the author's ears; "read" means a RAM read over the developer link.
+Run over USB on the author's own units, OS 1.40C: an earlier build of 0.2.0 on an MKII, 0.1.0 on an MKI, by the author (Andrey-Sidorkin) listening and an agent reading the unit's RAM. Packages ran as trials in RAM; only `4228d174` was kept. "Heard" means the author's ears; "read" means a RAM read over the developer link.
 
 
-## 0.2.0-experimental: recorded on an MKII, 22 December 2026
+## 0.2.0-experimental: current code, 24 December 2026 (emulator only)
 
-Package `4228d174` (current code), base `6627789e`, beside the developer's nine other modules, in RAM trials that rolled back with no crash, stall or skipped track; the inventory was the same afterwards. MIDI START, MAIN recorded through an audio interface; the arrangement goes from one Part to another, T1 DELAY FB 127 in both, T1 not muted, no effects on T8, 65 BPM.
+Three code inspections after 22 December found cases that `4228d174` handled wrongly; its records below stay as they are, for that build. The fixes are in package `ccc7ce15` (commit `b9a44300d`). **Not tested on a unit yet:** the fades, the cost at rest, the stress run and the procedure must run again there.
+
+What tells a trig (stock's code read, then measured in the emulator): the byte `0x8000485b` + 8 a track holds the trig's place in the 16-sample frame, and the long after it the time since the trig while AMP HOLD runs. An earlier fix read only the place, which one trig in sixteen repeats, so it missed those.
+
+`ot_emu` in lockstep with its DSP, development twin of base 0.8.10, one FLEX kick on T1 with FX2 DELAY at FB 127, T1's own stem recorded and FB read in the live lane. "Before" is `4d8d32a8`, a build between the two, run on the same card.
+
+| Take | Result with `ccc7ce15` | Before |
+|---|---|---|
+| 170 BPM, a trig on the last step before the Part change | FB 60 in 0.3 s, silent after about 1.5 s | the same |
+| 120 BPM, T1 muted, two Part changes 2 s apart | FB stays 60, silent | the same |
+| 120 BPM, DELAY, then a Part with LOFI on FX2 | fades until LOFI takes FX2, nothing written to it | the same |
+| 120 BPM, T1 muted in the new row, trigs on steps 5 and 13 | the trigs do not run; silent, FB 127 back after 4.6 s | the same |
+| 40 BPM, Part 2 chosen by hand | fades; the next trig brings FB 127 | the same |
+| 105 BPM, the same, with the next trig on the same place in the frame | FB 127 at that trig, the note echoes at full level | **missed: FB stayed 60, the note's echo faded** |
+| 120 BPM, STOP, another pattern chosen, PLAY | the tail goes on fading; the first note freezes as saved | the same |
+| 120 BPM, STOP, STOP, PLAY | the tail goes on fading; the first note freezes as saved | the same |
+| 120 BPM, Mute Modes `0.2.5` in OTFX, T1 muted by its key, Part 2 by hand | fades to silence past two silent trigs | **the first silent trig froze the rest of the echo (peak 14 to 11 for 4 s)** |
+| the same, T1 unmuted after 4.4 s | FB 127 back at once, the next note echoes as saved | not run |
+
+In the last two takes MUTE MODE was set to OTFX by writing its byte in RAM, not in the menu; the mute was the key (FUNC + T1).
+
+By the host gate only: a trig or a Part change inside the module's tick, solo, a NEIGHBOR chain, other tracks' trigs in the tick of a Part chosen by hand, eight trigs at once. Not tested: a trig missed with AMP HOLD near 0 (a known limit, README), T8 as the master with a solo, MIDI program change together with MIDI START.
+
+## 0.2.0-experimental: earlier build, recorded on an MKII, 22 December 2026
+
+Package `4228d174`, base `6627789e`, beside the developer's nine other modules, in RAM trials that rolled back with no crash, stall or skipped track; the inventory was the same afterwards. MIDI START, MAIN recorded through an audio interface; the arrangement goes from one Part to another, T1 DELAY FB 127 in both, T1 not muted, no effects on T8, 65 BPM.
 
 | Build | First row | Row change |
 |---|---|---|
@@ -54,7 +79,7 @@ Without Defrost the same muted row rings on at full level. On the MKI with base 
 
 ## Host gate
 
-`python3 -B verify.py`: 52 checks pass with 0.2.0 (35 with 0.1.0: STOP, the 0.3 s ramp, PLAY, the 20 s and 4 s holds, Part and bank changes, a Part change to another effect (nothing written once it takes FX2), a taken FB, garbage state, the generated unit).
+`python3 -B verify.py`: 183 checks pass with the current 0.2.0 (52 with `4228d174`, 35 with 0.1.0: STOP, the 0.3 s ramp, PLAY, the 20 s and 4 s holds, Part and bank changes, a Part change to another effect (nothing written once it takes FX2), a taken FB, garbage state, the generated unit).
 
 ## On the unit
 

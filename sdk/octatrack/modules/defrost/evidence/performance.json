@@ -8,14 +8,14 @@
   "cycles": {
     "unit": "cycles/event",
     "static": null,
-    "measured": 40000,
+    "measured": 80000,
     "budget": 26600000,
-    "method": "Defrost runs on the UI task's 60 Hz module_tick, never in the frame interrupt, so it is recorded as a UI event. The dearest tick: a Part change with all eight tracks holding a frozen echo. Bound from the generated unit defrost_core.s: 358 instructions, taken as if every one ran once for each of the 8 tracks at 12 cycles an instruction, 34,368 cycles, plus the one-time state clear, rounded up to 40,000: under 0.16 ms. An upper bound from the code, not an instruction count in ot_emu."
+    "method": "Defrost runs on the UI task's 60 Hz module_tick, never in the frame interrupt, so it is recorded as a UI event. The dearest tick: a Part change with all eight tracks holding a frozen echo. Bound from the generated unit defrost_core.s: 785 instructions, taken as if every one ran once for each of the 8 tracks at 12 cycles an instruction, 75,360 cycles, plus the one-time state clear, rounded up to 80,000: about 0.3 ms. An upper bound from the code, not an instruction count in ot_emu."
   },
   "stress": {
     "events": 20,
     "playing": true,
     "hangs": 0,
-    "method": "The developer's MKII, flashed base 6627789e (0.8.10 with a display fix), package 4228d174 from the card beside nine other modules, 22 December 2026: 20 cycles over MIDI of START, a two-row arrangement at 180 BPM with a frozen echo on T1 (FX2 DELAY, FB 127) and T1 muted on the second row, then STOP 2.4 s after START and 1.5 s of rest. MAIN recorded: the echo held on row 1 and faded to silence on row 2 in all 20. The unit's log: 0 renders skipped, no new crash record, late frame entries unchanged; the module set the same afterwards. The echo had already faded at each STOP; STOP on a ringing echo was recorded separately (TESTING.md)."
+    "method": "Run with the earlier build 4228d174, not yet with the current code. The developer's MKII, flashed base 6627789e (0.8.10 with a display fix), package 4228d174 from the card beside nine other modules, 22 December 2026: 20 cycles over MIDI of START, a two-row arrangement at 180 BPM with a frozen echo on T1 (FX2 DELAY, FB 127) and T1 muted on the second row, then STOP 2.4 s after START and 1.5 s of rest. MAIN recorded: the echo held on row 1 and faded to silence on row 2 in all 20. The unit's log: 0 renders skipped, no new crash record, late frame entries unchanged; the module set the same afterwards. The echo had already faded at each STOP; STOP on a ringing echo was recorded separately (TESTING.md)."
   }
 }
