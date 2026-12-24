@@ -16,6 +16,7 @@ static unsigned char near[32];
 /* 50.. : the owner's own effects as released, by shasum -a 256. */
 static const struct { const char *sha256; unsigned words; } own[] = {
     {"6c93a3af02cf78f0c7adb72dd724cccced2e06db398afa0ac7edae405bb306f2", 15808u}, /* Tape Echo 0.2.0 */
+    {"416d63682b411dac374ae1346cd61e3ba90fc89969a75a44e199e21741770962", 15808u}, /* Tape Echo 0.2.1 */
     {"d554753cf04faaf5dd3921a1b2c6ec34ed8d75521ae55a78148736ff560bd8f9", 15870u}, /* Midiverb 0.2.0 */
     {"05f52a537978cda807508106b6c249d18863175ac030af6f0820d0478623d789", 15870u}, /* Scat Johnson 0.3.0 */
     {"89570d593d7ceab953236f353d79bf618a4c070fbbfcec27cd343e5b6b8becb5", 15870u}, /* Dub Johnson 0.1.0 */
