@@ -656,10 +656,12 @@ NOR when a host asks, with stock's OS UPGRADE routines (the sector erase and
    quiesce: stock's routines mask only their command writes and the OS runs
    from RAM), with its own screen on the unit (BASE UPDATE, a bar, the panel held
    until it is saved: `status.c`'s transfer screens) and BASE SAVED after; the next start is from the new slot.
-3. On a unit already on two slots there is no trial: the running base takes the
-   new base's container for its spare slot (only the checks that keep the
-   bootloader safe: entry, bootstrap version, stock's bootloader copy), writes it
-   under OS UPGRADE's quiesce and stock's upgrade screen, and accept restarts the
+3. A unit already on two slots gets the same trial, then the new base writes
+   itself into the spare slot. The running base can still write the new base's
+   container there, but the site no longer asks for it (two-slot document below):
+   it makes only the checks that keep the bootloader safe (entry, bootstrap
+   version, stock's bootloader copy), writes under OS UPGRADE's quiesce and
+   stock's upgrade screen, and accept restarts the
    unit half a second on, as a RAM boot does but with no mailbox: Elektron's
    bootloader starts our boot stub, which starts the new slot. The host checks
    IDENTIFY. A base never takes another base's container on a unit with one copy.
