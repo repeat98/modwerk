@@ -501,7 +501,7 @@ def trig_locks():
     """A trig puts back what the last trig locked, then applies its own locks."""
     rng, full = random.Random(1), 0xffffffff
     three = 1 << 6 | 1 << 17 | 1 << 25
-    names = {(0, 0, 0): 'no locks', (0, 0, 1): 'three*', (0, 0, 2): 'all 32*', (0, 8, 2): 'restore*', (0, 64, 2): 'apply*'}
+    names = {(0, 0, 0): 'no locks', (0, 0, 1): 'three', (0, 0, 2): 'all 32', (0, 8, 2): 'restore', (0, 64, 2): 'apply'}
     for track in range(8):
         for flags in (0, 4, 8, 64):     # as stock tests them: 4 keeps the record, 8 applies nothing, 64 restores nothing
             pairs = [(0, 0), (three, three), (full, full), (0, three), (three, 0)]

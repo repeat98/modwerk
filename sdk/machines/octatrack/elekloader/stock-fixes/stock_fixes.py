@@ -42,8 +42,8 @@ STABILITY = (
     (0x4000888a, 'dfd2a0564c053cbb75362e53724ad60461923c397659261ac6a649d35db26c0f', 'jmp', 'advance_fwd'),
     (0x40008e60, 'dfd2a0564c053cbb75362e53724ad60461923c397659261ac6a649d35db26c0f', 'jmp', 'advance_rev'),
     (0x4000cbfc, '1b94983d363987b20ae96a1daea6c58378324c795e57da4658bcc4cfbb2199fa', 'jmp', 'sl_entry'),
-    # Lock skip and LFO rest (1eb9a511). Keep Modwerk's depth callback and store hook intact.
-    (0x4000c52e, '4735bba634ecb62a61e01065b2b0ab8c4ee1b09b11decb61087fa67c61adb4af', 'jmp', 'lskip_rest'),
+    # Lock skip (v0.7.4) and LFO rest (1eb9a511). Keep Modwerk's depth callback and store hook intact.
+    (0x4000c436, '1e1b28b257a2186dd9fa6e769c6178bc799e9d7179b58e4a9cb67905dca75c17', 'jmp', 'lskip_rest'),
     (0x4000c5a4, '77a26e4588f8aeaada89b4c7ae099b4c7bae87fb9bb665b8ec5c856f7bd5d31d', 'jmp', 'lskip_apply'),
     (0x4000d014, '64fd13439665c5c2a3d74c167595627e15ecec18f0138ff2e01b49d90fe97e66', 'jmp', 'lfo_rest'),
     # Scene rest: the head of the loop that blends a track's parameters between scene A and B.
