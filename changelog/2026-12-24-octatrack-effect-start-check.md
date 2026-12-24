@@ -2,5 +2,5 @@
 - An effect whose memory is still taken stays dry for a moment and then starts clean. One that finds no room stays dry. Ships with the next base.
 - Fix: the sound no longer stops for good when no track's DELAY has anything to repeat and a transfer to the effects chip takes a moment longer.
 - With Sidechain Compressor installed, T1 to T4 and T5 to T8 each fit three Midiverb, Scat Johnson or Dub Johnson on FX2 instead of two, and T1 to T4 three Tape Echo.
-- When a project, or a Part that a pattern brings, has one module effect too many, only one stays dry and a box names it. What already plays goes on if leaving out a new effect is enough. Before, all its new effects stayed dry and later picks were refused, often even NONE. Such a Part is still refused when you choose it on the panel.
+- When a project or a Part has one module effect too many, only one stays dry and a box names it, also when you choose the Part on the panel. What already plays goes on if leaving out a new effect is enough. Before, all its new effects stayed dry, later picks were refused, often even NONE, and so was the Part when you chose it on the panel.
 - An effect you pick that finds no room now says what it needs, and on which track, also when others were still loading or waiting for their first trig. With a long name the figure stays inside the box.

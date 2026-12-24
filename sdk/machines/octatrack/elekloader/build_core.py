@@ -1684,6 +1684,17 @@ SHED_EDITS = {
         ('if(ids[i]!=observed[i]) quiet=0; observed[i]=ids[i]; }\n    observed_valid=1;\n',
          'if(ids[i]!=observed[i]) { quiet=0; shed&=~(1u<<i); } observed[i]=ids[i]; }\n    observed_valid=1; shedding=0; told=shed;\n'),
     ),
+    'selection.c': (
+        ('static unsigned guard(unsigned slot,unsigned row,uintptr_t source) {\n',
+         '/* A pick without room is refused. A Part chosen on the panel goes in, as with its pattern: the loader leaves one effect dry and names it. */\n'
+         'static unsigned goes(unsigned slot,int result) {\n'
+         '    return result==DL_SELECT_READY || (slot==2 && (result==DL_SELECT_MEMORY || result==DL_SELECT_PROCESSING));\n'
+         '}\n'
+         'static unsigned guard(unsigned slot,unsigned row,uintptr_t source) {\n'),
+        ('    if(result==DL_SELECT_READY) { applying=token; return 1; }\n', '    if(goes(slot,result)) { applying=token; return 1; }\n'),
+        ('    if(result!=DL_SELECT_READY) { cancel(); refusal(result); return; }\n',
+         '    if(!goes(queued.slot,result)) { cancel(); refusal(result); return; }\n'),
+    ),
 }
 
 DSP_HOOK_EDITS = {

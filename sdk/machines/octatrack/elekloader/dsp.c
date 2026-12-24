@@ -174,7 +174,7 @@ static uint8_t owner_pinned[MODWERK_FX_IDS]; /* its ColdFire code names this id:
 static uint32_t owner_cycles[MODWERK_FX_IDS]; /* an instance's chip cycles a sample, unfloored (status.c's MODULE COST) */
 /* Each slot's least charge: the dearest stock effect this bank's Parts name there, working or saved, the one it runs and
  * the one `ids` asks for. A module id counts nothing here: each module is admitted for itself, and a Part naming one
- * that does not fit is refused at the switch. */
+ * that does not fit goes on without it. */
 static void floors(const uint8_t ids[16], uint32_t least[16])
 {
     uintptr_t bank = BANK;

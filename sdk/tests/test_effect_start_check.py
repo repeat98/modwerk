@@ -411,18 +411,28 @@ static unsigned named(unsigned why, unsigned slot, unsigned id) /* what the box 
     dl_modal_pending = 0;
     return right;
 }
-static unsigned panel_part(unsigned part) /* a whole Part chosen on the panel: stock's setter writes all its ids, a dry slot's too */
+/* A whole Part chosen on the panel, through selection.c: stock's setter behind its guard writes all its ids, a dry slot's too. */
+int modwerk_status_effect_busy(unsigned slot, unsigned id, unsigned old) { (void)slot, (void)id, (void)old; return 0; }
+unsigned dl_selection_capture(unsigned slot, unsigned part, uintptr_t source, struct dl_selection *s)
 {
-    static unsigned token = 2000000;
-    struct dl_selection s = {.slot = 2};
-    for (unsigned i = 0; i < 16; ++i) s.target[i] = PART(part)[i];
-    int ready = dl_selection_prepare(&s, ++token);
-    for (unsigned n = 0; n < 500 && ready == DL_SELECT_WAIT; ++n) ticks(1), ready = answer(token, 16, part);
-    if (ready != DL_SELECT_READY) { dl_selection_cancel(token); return 0; }
+    *s = (struct dl_selection){.bank = bankp, .part = low[3], .slot = slot, .row = part, .source = source};
+    for (unsigned i = 0; i < 16; ++i) s->before[i] = PART(low[3])[i], s->target[i] = PART(part)[i];
+    return 1;
+}
+void dl_selection_apply(unsigned slot, unsigned part, uintptr_t source)
+{
+    (void)slot, (void)source;
+    if (!dl_selection_part_guard(part)) return;
     low[3] = (uint8_t)part;
     for (unsigned i = 0; i < 16; ++i) LIVE[i] = PART(part)[i];
-    dl_selection_commit(token), ticks(200);
-    return 1;
+    dl_selection_applied();
+}
+static unsigned panel_part(unsigned part)
+{
+    dl_selection_apply(2, part, 0);
+    for (unsigned n = 0; n < 500 && low[3] != part; ++n) dl_selection_tick(), ticks(1);
+    ticks(200);
+    return low[3] == part;
 }
 static const uint8_t four[4][4] = {{0}, {LOFI, LOFI, LOFI, LOFI}, {ECHO, VERB, LOFI, PHASE}, {VERB, VERB, VERB, VERB}};
 static void four_sizes(unsigned why) /* three of the four fit */
@@ -460,6 +470,18 @@ static void one_too_many(void)
         if (n & 1u) { if (!panel(last_slot, NONE)) fault("NONE refused on the dry slot", last_slot, NONE); }
         else if (!panel(away, NONE)) fault("NONE refused beside the dry slot", away, NONE);
         if (dry() || dl_modal_pending) fault("dry though there is room", last_slot, dry());
+    }
+    /* Such a Part goes in from the panel too, playing or stopped: chosen first, and again after another one. */
+    for (unsigned n = 0; n < 12; ++n) {
+        unsigned why = 1 + n % 3, first = 8 + n / 3 % 2 * 4;
+        four_sizes(why), boot(0), PLAYING = n < 6;
+        for (unsigned t = 0; t < 4; ++t) PART(1)[first + t] = four[why][t];
+        change(0, 1, 0), ticks(300);
+        for (unsigned k = 0; k < 2; ++k) {
+            if (!panel_part(1)) fault("a whole Part is refused", first + 3, why);
+            if (dry() != 1u << (first + 3) || !named(why, first + 3, four[why][3])) fault("not one slot dry and named", dl_refusal[1], dry());
+            if (!panel_part(0) || dry() || dl_modal_pending) fault("the Part before is not back", first, dry());
+        }
     }
     /* T4's costs little time and no delay memory, and its code runs on T1 anyway: the set fits without T3's, not without T4's.
      * When T4's comes later, by a pick that fits, it plays on, T3's stays the dry one and there is no second box. Nor is there
@@ -749,11 +771,12 @@ class EffectStartCheck(unittest.TestCase):
             text = generated(cls.build, name)
             (out / name).write_text(on_host(text) if name == 'manager.c' else text)
         (out / 'main.c').write_text(HARNESS)
+        (out / 'selection.c').write_text('#define DL_NATIVE_TEST\n' + generated(cls.build, 'selection.c'))
         loader = ROOT / 'sdk/runtime/loader'
         run = subprocess.run(['cc', '-std=gnu11', '-O1', *SANITIZE, '-DMODWERK_FX_IDS=128u', '-DMODWERK_DSP_ALLOWANCE0=3120',
                               '-DMODWERK_DSP_ALLOWANCE1=3565', '-DMODWERK_RESIDENT_STOCK_HOOKS', '-DMODWERK_RESIDENT_ON_DEMAND', '-I', str(out),
                               '-I', str(ADAPTER / 'resident-runtime'), '-I', str(ADAPTER / 'controller-policy'), '-I', str(ELEK), '-I', str(loader),
-                              '-I', str(ROOT / 'sdk/runtime/upload'), str(out / 'main.c'), str(out / 'allocator.c'), str(out / 'buffers.c'),
+                              '-I', str(ROOT / 'sdk/runtime/upload'), str(out / 'main.c'), str(out / 'allocator.c'), str(out / 'buffers.c'), str(out / 'selection.c'),
                               str(ADAPTER / 'resident-runtime/stock_hook_resources.c'), '-o', str(out / 'start_check')], capture_output=True, text=True)
         if run.returncode:
             raise AssertionError(run.stderr)
