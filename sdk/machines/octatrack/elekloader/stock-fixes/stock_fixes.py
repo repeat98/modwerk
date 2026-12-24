@@ -8,7 +8,7 @@ branch lands inside any of the first six sites (only on their first byte, where 
 SOURCES = ('pattern_led.s', 'part_reapply.s', 'trigless_locks.s', 'plays_free.s',
            'cap.s', 'publish.s', 'timer.s', 'lforeload.s', 'browser.s', 'frame_loops.s',
            'advance.s', 'slide.s',
-           'lock_skip.s', 'lfo_rest.s', 'scene_rest.s')
+           'lock_skip.s', 'lfo_rest.s', 'scene_rest.s', 'part_copy.s')
 
 SITES = (
     # Empty-pattern LED (Zac-Kyoti, EMPTY_PATTERN_LED_FIX): the content test 0x4009a464 (pattern, bank).
@@ -63,6 +63,8 @@ STABILITY = (
     (0x4000d654, '87931b9a20a2e5b579ba0dadc27619fdb105aafa94ea3750f0f0a7acb5c181f5', 'jmp', 'fl_slew'),
     (0x4000d6c6, '1bfa59083c6c1527a9dccd35efd70ff013120b79220a602af6783ac3e283b32f', 'jmp', 'fl_next'),
     (0x4009e50c, '9f7d7f8c149d063d6ca39ef52d5cc62d10f7466ef7eca146de106dfff4f09130', 'jmp', 'arc_insert'),
+    # Part copy (v0.7.4): what a track's first trig in a new Part takes out of it. POLY8 hooks two places in there.
+    (0x4000c0b4, '1e1b28b257a2186dd9fa6e769c6178bc799e9d7179b58e4a9cb67905dca75c17', 'jmp', 'sr_part'),
     (0x400a468c, 'a3bcffc194da27235a82ea3a8536cf9ddfd73b247018f5e426cfdbecce808b3b', 'jmp', 'psf_publish'),
     (0x40031972, 'e629125e0c97c43ce8b4a6dfc79ccf7e904ba9a278c58b630723db7e985187ef', 'jmp', 'tf_tick'),
     (0x400568be, '0e1e20bbcfdb1e2145fb022224a64acd403c8bdb603e4f3c5f74156afc7940b4', 'jsr', 'tf_tap'),

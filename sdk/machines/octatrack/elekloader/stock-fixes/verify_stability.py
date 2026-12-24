@@ -515,6 +515,26 @@ def trig_locks():
                 yield names.get((track, flags, i)), {'a4': flags, 'd6': bank, 'd7': part}, memory
 
 
+def part_copies():
+    """A track's first trig in a new Part copies the track's settings out of it. POLY8 hooks two places in there."""
+    rng, sites = random.Random(3), []
+    for at, n, change in (0x4000c0d6, 8, '7001'), (0x4000c140, 6, '4228001a'):  # another machine; a setup byte cleared
+        own, hook = RAW[at - 0x40000400:][:n], 0x40ff0000 + (at & 0xfff)
+        sites.append(({at: own}, {at: b'\x4e\xf9' + word(hook),
+                                  hook: own[:4] + bytes.fromhex(change) + own[4:] + b'\x4e\xf9' + word(at + n)}))
+    for n in range(64):
+        for hooked in (0, 0), (1, 0), (0, 1), (1, 1):
+            bank, part, memory = part_store(rng)
+            if n % 8 == 7:      # a machine number of a module that is gone
+                memory[PARTS + bank * 635712 + part * 6322 + 18] = rng.randbytes(8)
+            for site, h in zip(sites, hooked):
+                memory.update(site[h])
+            track = n % 8
+            memory.update({SP + 114: word(track), SP + 208: word(LANE + 72 * track + 31)})
+            yield {(0, 0): 'one track', (1, 1): 'one track, both hooked*'}.get(hooked) if n == 0 else None, {
+                'd6': bank, 'd7': part}, memory
+
+
 def scenes():
     """The crossfader blends 30 parameters a track between scenes A and B: a byte of each in a row of 64, its top bit set
     where the scene locks nothing. The last four bytes of a row are spare."""
@@ -589,6 +609,7 @@ if __name__ == '__main__':
     arranger()
     switch_tick()
     against_stock('trig locks', 0x4000c42c, 0x4000c614, ('a4', 'a7'), trig_locks())
+    against_stock('Part copies', 0x4000c0b4, 0x4000c28e, ('d2', 'd3', 'd6', 'd7', 'a4', 'a7'), part_copies())
     against_stock('scenes', 0x4000cc62, 0x4000cf40, ('a7',), scenes())
     # Stock too keeps the copy routine's address in a3 for these two calls, and reads it for nothing else.
     against_stock('voice copies 1 and 2', 0x40007b9a, 0x40007d60, REGS.keys() - {'a3'}, voice_copies())
