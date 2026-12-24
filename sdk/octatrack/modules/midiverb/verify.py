@@ -8,7 +8,7 @@ input, LEVL, output interpolation and MIX in the DSP's integer arithmetic, and t
 update (generate.mjs lfoUpdate). generate.mjs proves the programs against the original machine; this proves the engine
 against them.
 
-  python3 verify.py                  the five cases
+  python3 verify.py                  the six cases
   python3 verify.py --all            and every program, unsplit and split at frames 1 and 7
   python3 verify.py --lfo FILE       and the LFOs against the firmware (FILE: generate.mjs --firmware --states)
   python3 verify.py --cycles [MV210 ...]   and sdk/cycle-scan's cycle model of each program (ILSCAN_HOST)
@@ -35,7 +35,8 @@ STREAM_AT = 0x3000
 FS = 1 << 23
 NONE = None
 DRIVER = """
-; verify.py's test driver: this call's three stream words into the parameter block, then the engine.
+; verify.py's test driver: this call's three stream words into the parameter block, then the engine. On the call the
+; word before the stream names (counted from 1), it first writes over the program's first jump, as another effect does.
 proc:
         move    #>$ffffff,m4
         move    x:(r7+$40),a
@@ -55,6 +56,16 @@ proc:
         move    x:(r7+$40),a
         add     #>$1,a
         move    a,x:(r7+$40)
+        move    #>$fab2df,r4
+        nop
+        move    p:(r4),x0
+        cmp     x0,a
+        bne     mvqPROC
+        move    x:(r7+$00),a
+        add     #>$3cfa,a
+        move    a1,r4
+        move    #>$123456,x0
+        move    x0,y:(r4)
         bra     mvqPROC
 """
 
@@ -101,8 +112,9 @@ def stream(plan, calls, kills=()):
     return out
 
 
-def model(chunks, left, right, knobs, lengths=None):
-    """What the engine outputs for one instance: lengths, the frames of each call (default 16 a call)."""
+def model(chunks, left, right, knobs, lengths=None, hit=None):
+    """What the engine outputs for one instance: lengths, the frames of each call (default 16 a call); hit, the call
+    before which another effect wrote over the program playing."""
     lev, mix = knobs[1] << 16, knobs[5] << 16
     mix = 0x7FFFFF if mix == 0x7F0000 else mix
     s = dict(playing=NONE, loading=NONE, next=0, loaded=False, sum=0, n=0, chk=None, counter=0, fade=0, kill=False)
@@ -168,6 +180,9 @@ def model(chunks, left, right, knobs, lengths=None):
             if s["loaded"]:
                 s.update(playing=s["loading"], loading=NONE, loaded=False)
             quiet = s["kill"] or s["playing"] is NONE
+            if call == hit and not quiet:           # the program no longer adds up: silent, and streamed again
+                s.update(playing=NONE, loading=NONE)
+                quiet = True
         if quiet:                                   # the reverb silent, the dry at its mix
             for n in range(start, min(start + block, len(left))):
                 out_l[n], out_r[n] = mixed(left[n], 0, mix, 0), mixed(right[n], 0, mix, 0)
@@ -284,16 +299,16 @@ def run(words, ring, p, w_in, out, lfo):
             acc = 0
 
 
-def render(asm, work, plan, left, right, knobs, kills=(), split=None):
+def render(asm, work, plan, left, right, knobs, kills=(), split=None, hit=None):
     """One instance in dsp_host (split: frames before each block's trig split) and the model's output for it."""
     blocks = (len(left) + 15) // 16
     lengths = [16] * blocks if split is None else [split, 16 - split] * blocks
     chunks = stream(plan, len(lengths), kills)
     image = G.write_image(asm.words, work / "m.mem", org=asm.org,
-                          extra=[(G.P, STREAM_AT, [w for t in chunks for w in t])])
+                          extra=[(G.P, STREAM_AT - 1, [0 if hit is None else hit + 1, *(w for t in chunks for w in t)])])
     # One instance a run: the synthetic image hands every instance the same allocator buffer.
     r = G.run(asm, [G.Instance(left, right, knobs=knobs)], image=image, split=split)
-    return tuple(r.outputs[0]), model(chunks, left, right, knobs, lengths), r.meter
+    return tuple(r.outputs[0]), model(chunks, left, right, knobs, lengths, hit), r.meter
 
 
 def silent(left, right, knobs):
@@ -418,7 +433,7 @@ def main():
     tmp = G.workdir("midiverb-gate-")
     work = pathlib.Path(tmp.name)
     source = DRIVER + (HERE / "engine.asm").read_text().replace("\nproc:\n", "\nmvqPROC:\n")
-    asm = G.assemble(source, work, replace={"$fab2e0": f"${STREAM_AT:x}"})
+    asm = G.assemble(source, work, replace={"$fab2e0": f"${STREAM_AT:x}", "$fab2df": f"${STREAM_AT - 1:x}"})
     problems = G.trap_problems(asm, forms=("x0,y1", "y0,x0"))  # TRAPS.md: both orders encode signed
     ok = not problems
     print(("[PASS]" if ok else "[FAIL]") + f" assembler traps: {problems or 'none'}")
@@ -437,13 +452,15 @@ def main():
     cases = [
         ("streamed from the start", [(0, a)], sig, right, (0, 32, 0, 0, 0, 127)),
         ("switched to another program", [(0, a), (520, b)], late, late, (0, 64, 0, 0, 0, 90)),
-        ("STOP's tail kill, then on", [(0, a)], sig, right, (0, 32, 0, 0, 0, 90), [(420, 460)]),
+        ("STOP's tail kill, then on", [(0, a)], sig, right, (0, 32, 0, 0, 0, 90), dict(kills=[(420, 460)])),
         ("no stream: the reverb silent", [(0, None)], sig, right, (0, 32, 0, 0, 0, 90)),
         ("a broken checksum: the reverb silent", [(0, (a, 9))], sig, right, (0, 32, 0, 0, 0, 90)),
+        ("another effect writes over the program, then on", [(0, a)], sig[:11600] + late[11600:], right, (0, 32, 0, 0, 0, 90),
+         dict(hit=420)),
     ]
     meter = 0
-    for name, plan, left_in, right_in, knobs, *kills in cases:
-        got, want, m = render(asm, work, plan, left_in, right_in, knobs, kills[0] if kills else ())
+    for name, plan, left_in, right_in, knobs, *more in cases:
+        got, want, m = render(asm, work, plan, left_in, right_in, knobs, **(more[0] if more else {}))
         meter = max(meter, m)
         diff = first_difference(got, want)
         quiet = got == silent(left_in, right_in, knobs)

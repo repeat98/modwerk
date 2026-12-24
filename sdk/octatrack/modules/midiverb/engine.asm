@@ -26,9 +26,9 @@
 ; 04 the LFO update keeps r4  05 first frame's (L+R)/2  06/07 the update keeps r3, the mode  08/09 current out L/R
 ; 0a program playing ($ffffff none)  0b/0c the out L/R played (frame B copies 08/09 there first)  0d mix  0e level
 ; 0f the update's scratch  10 program loading ($ffffff none)  11 its next chunk
-; 12 loaded (1)  13 its running sum  14 its N  15 its checksum
+; 12 loaded (1)  13 its running sum, then what its words add up to  14 its N  15 its checksum
 ; 16 fade calls left  17 the wet's mix  18 its fall a sample  19 this build's
-; signature ($4d5607: bump it with any change to this layout or the program's)  1a the tail kill holds
+; signature ($4d5608: bump it with any change to this layout or the program's)  1a the tail kill holds
 ; 1b program samples to the next LFO update, in $100s (0: the program's first)  1c-1f the two LFOs' state
 ; Program words (generate.mjs encode): the input's ring offset, then units [handler word][k offsets][offset]: k reads
 ; added to the accumulator, then the handler's operation. The handlers sit SLOT (24) words apart from mvqJTAB in
@@ -51,7 +51,7 @@ mvqZERO:
         move    #>$ffffff,a
         move    a,x:(r7+$0a)            ; nothing plays until a program arrives
         move    a,x:(r7+$10)
-        move    #>$4d5607,a
+        move    #>$4d5608,a
         move    a,x:(r7+$19)            ; this build's state
         rts
 
@@ -63,7 +63,7 @@ proc:
 ; changes, so a new version installed over the same id meets the old one's
 ; state. Start afresh then, keeping only the slot's buffer base.
         move    x:(r7+$19),a
-        move    #>$4d5607,x0
+        move    #>$4d5608,x0
         cmp     x0,a
         beq     mvqSIGK
         move    x:(r7+$00),b
@@ -77,7 +77,7 @@ mvqSIGZ:
         move    #>$ffffff,a
         move    a,x:(r7+$0a)
         move    a,x:(r7+$10)
-        move    #>$4d5607,a
+        move    #>$4d5608,a
         move    a,x:(r7+$19)
 mvqSIGK:
 ; The stream's chunk: k and g from r6+$c.
@@ -312,6 +312,17 @@ mvqPLAY:
         bne     mvqPRGB
         bra     mvqQUIT
 mvqPRGB:
+; Another effect can write this block while the base settles a Part change. The program's words are jump offsets, so it
+; plays only while they still add up to what the last call left; otherwise it falls silent and the stream brings it again.
+        bsr     mvqSUM_
+        move    x:(r7+$13),x0
+        cmp     x0,a
+        beq     mvqHELD
+        move    #>$ffffff,a
+        move    a,x:(r7+$0a)
+        move    a,x:(r7+$10)
+        bra     mvqQUIT
+mvqHELD:
 ; MIX (F): 127 is full wet. LEVL (B): k/32, unity at 32.
         move    x:(r6+$5),a
         move    #>$7f0000,x0
@@ -922,6 +933,20 @@ mvqMIX_:
 mvqSMPE:
         move    r5,x:(r7+$01)
         move    #>$ffffff,m5
+        bsr     mvqSUM_                 ; the LFOs rewrite some of the program's words
+        move    a,x:(r7+$13)
+        rts
+
+; a: the program's words 0..N-1 as they stand, added up.
+mvqSUM_:
+        move    x:(r7+$00),a
+        add     #>$3cf8,a
+        move    a1,r4
+        move    x:(r7+$14),x1
+        clr     a               y:(r4)+,x0
+        do      x1,>mvqSUME
+        add     x0,a            y:(r4)+,x0
+mvqSUME:
         rts
 
 ; No program plays (none yet, a fade ended, or one loading): the reverb is
