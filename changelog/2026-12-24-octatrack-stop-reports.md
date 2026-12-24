@@ -1,2 +1,3 @@
-Improvement: when your Octatrack's audio stops and you share diagnostics, the report now names the likely cause more carefully. It no longer rules out a frame that started late when one did, and it names Dark Reverb, Lo-Fi, Flanger and Spring Reverb when one of them was being loaded.
-The report also says which effect each track was running when the audio stopped.
+Improvement: if you share diagnostics, the report after your Octatrack's audio stopped now points to the right cause more often.
+It says which effect each track was running, and names DARK REV, LO-FI, FLANGER or SPRING REV if one of them was being loaded.
+It no longer rules out a frame that started late when there was one.

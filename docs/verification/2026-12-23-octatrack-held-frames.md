@@ -38,3 +38,23 @@ Stalls 68, 69, 71 and 72 each had three more frame stamps after the held entry. 
 Changing the grid constant alone cannot create a 32-sample block. The DSP raises the request, its two banks alternate, and the [USB callback](../OCTATRACK_API.md) runs every 16 samples. A 32-sample design would need coordinated changes to the DSP exchange, ColdFire processing and USB timing. The 363 µs trial withheld a reply for one frame and left that block size intact.
 
 Next, compare the same playing scene with the wait enabled and disabled on a test build, tracking the bank request and the ColdFire reply around each delayed entry. A skipped bank and a stopped exchange are distinct observations. No longer hold qualified for the double-entry or recording runs. No change to #3157, release firmware, modules or admission limits.
+
+## What the field records add (24 December 2026)
+
+Forced holds on the bench so far: 6 stops in 172 entries of about 100 µs (stalls 67–72). Of 29 shared stall records from bases with the wait, 23 show no late frame at all, so the wait does not explain most stops.
+
+What a skipped frame does, read in stock's code and run in the emulator: the DSP misses one edge, repeats its bank number, and stock sends the buffer it is still building. Core 1 takes no more words in both field records with that pattern. That a half-built buffer crashes it is inferred: 6 of 33 other records show the same status, and nobody has read a healthy unit's.
+
+Neither core has a timeout. Core 0 waits at P:$4b for its audio DMA, at P:$97 for the ColdFire to take a word (whether a unit really waits there is open) and at P:$a3 for core 1. After about 2 ms without a frame the DMA stays off. The watchdog still brought some stops back after half a second (stalls of [27 October](2026-10-27-engines-play-after-boot.md)). The held-frame stops here needed a power cycle.
+
+How the report tells the kinds apart:
+
+| Kind | In the report |
+| --- | --- |
+| Late entry, held and one frame skipped | one frame 80 to 200 µs late, a gap over 500 µs, then three frames on time; core 1's TXDE clear |
+| Late entry that met the next request | an entry 125 to 195 µs late, then frames back to back; frames minus pin7 is 1 or more |
+| Transfer chain stopped | frame state other than 7, frames short and on time |
+| Effect being loaded | manager phase 3, core 0's last packet a BIND, every frame on time |
+| Frames on time, nothing under way | none of the above; the cause is open |
+
+Lateness in the report now counts from 80 to 200 µs, the wait's own range as the trace stamps it. Above that it says "too late to hold".
