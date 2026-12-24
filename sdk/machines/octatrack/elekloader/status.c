@@ -926,9 +926,9 @@ static uint32_t words_before[2];
 /* The pick's CPU (owner, 17 November 2026: the box showed the DSP an effect took, not the CPU): the figure picks are judged
  * by, as it stood after the pick. */
 static uint32_t pick_load;
+static unsigned sidechain_notice_left;
 #ifdef MODWERK_RESIDENT_ON_DEMAND
 int mw_project_sidechain_notice(void);
-static unsigned sidechain_notice_left;
 #endif
 static void memory_tick(void)
 {
@@ -1195,10 +1195,10 @@ volatile uint32_t modwerk_status_key_at; /* modwerk_runtime_ticks at the last ke
 #define STOP 0x27
 #define PLAY 0x28
 #define REC 0x29
-/* modset.c: the restore's notice waits while one of these shows, since it would show beneath it (owner's MKII, 30 October
+/* modset.c: its texts wait while one of these shows, since they would show beneath it (owner's MKII, 30 October
  * 2026: MISSING hid MINI VERB LEFT OUT until it timed out). */
 int modwerk_status_dialog(void);
-int modwerk_status_dialog(void) { return open != CLOSED || transfer != T_NONE; }
+int modwerk_status_dialog(void) { return open != CLOSED || transfer != T_NONE || hush_notice_left || sidechain_notice_left; }
 int modwerk_modset_holds_play(void); /* modset.c: PLAY waits for this start's modules */
 int modwerk_status_key(int code, int pressed)
 {

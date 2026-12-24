@@ -421,6 +421,20 @@ static void save_waits(void)
     halves(200); CHECK(pending && !modwerk_test_said && writes_to[0] + writes_to[1] == tries + 10u);
     memset(card_room, 0, sizeof card_room); halves(20); CHECK(!pending && modwerk_modset_result == SAVED);
 }
+/* A box of status.c's covers the popup (MEMORY USED after a sync, CPU IS BUSY): what the unit asks for is said once that
+ * closes, whether it was open already or opened over the text; not again for one that opens later. */
+static void box_covers(void)
+{
+    fresh_card(); install(0), save(); install(1); modwerk_test_said = 0;
+    play(); halves(1); CHECK(said("STOP TO SAVE MODULES"));
+    modwerk_test_dialog = 1; halves(3); CHECK(pending && !modwerk_test_said);
+    modwerk_test_dialog = 0; halves(1); CHECK(said("STOP TO SAVE MODULES"));
+    halves(6), modwerk_test_dialog = 1, halves(3), modwerk_test_dialog = 0, halves(6); CHECK(pending && !modwerk_test_said);
+    stop(); halves(2); CHECK(!pending);
+    install(2), modwerk_test_dialog = 1; play(); halves(20); CHECK(pending && !modwerk_test_said);
+    modwerk_test_dialog = 0; halves(1); CHECK(said("STOP TO SAVE MODULES"));
+    modwerk_test_dialog = 1; halves(1); stop(); halves(2); modwerk_test_dialog = 0; halves(2); CHECK(!pending && !modwerk_test_said);
+}
 /* One write fails and the card takes the next (a fault that passes): saved half a second later, so a PLAY two seconds on
  * finds it on the card and nothing is said. A PLAY before that asks for the STOP, and the STOP saves. */
 static void one_refusal(void)
@@ -482,6 +496,7 @@ int main(void)
     read_errors();
     save_failures();
     save_waits();
+    box_covers();
     one_refusal();
     card_refuses();
     if (failures) { fprintf(stderr, "%u saved-set card checks failed\n", failures); return 1; }

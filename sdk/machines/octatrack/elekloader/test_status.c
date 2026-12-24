@@ -15,7 +15,8 @@ volatile int32_t modwerk_dsp_meter_core;
 static unsigned machine_core = 1; static uint32_t machine_add = 726;
 void modwerk_dsp_source_refusal(unsigned *core, uint32_t *add) { *core = machine_core, *add = machine_add; }
 #ifdef MODWERK_RESIDENT_ON_DEMAND
-int mw_project_sidechain_notice(void) { return 0; }
+static int sidechain_paused;
+int mw_project_sidechain_notice(void) { return sidechain_paused; }
 static int stream_full; /* dsp_programs.c's judgement of a pick's stream lane */
 int mw_programs_stream_pick(unsigned slot, unsigned id) { (void)slot, (void)id; return stream_full; }
 #endif
@@ -531,7 +532,7 @@ int main(void)
     modwerk_test_live_fx[9] = 27, modwerk_test_live_fx[10] = 29; ++dl_selection_completed; memory_tick();
     CHECK(open == CLOSED);                                             /* two slots changed: a Part change */
     ++modwerk_boot_accepted; memory_tick();
-    CHECK(open == MEMORY && budget_slot == -1);                        /* over USB: memory only, no slot */
+    CHECK(open == MEMORY && budget_slot == -1 && modwerk_status_dialog()); /* over USB: memory only, no slot */
     for (unsigned i = 0; i < 90u; ++i) memory_tick();
     CHECK(open == CLOSED);                                             /* gone after a second and a half */
     /* The pick's CPU (owner, 17 November 2026: the box showed the DSP Tape Echo took, not the CPU): the frame share as
@@ -1104,8 +1105,8 @@ int main(void)
       DROPPED(400u, 4u); CHECK(!mw_frame_dropped && !hush_notice_left);   /* one reading: a spike */
       DROPPED(137u, 4u); DROPPED(138u, 4u); CHECK(!hush_notice_left && !shows()[0]);
       DROPPED(138u, 0x24u); CHECK(hush_notice_left == 180u && !strcmp(shows(), "CPU IS BUSY|SOUND GAPS ON|T3 T6|"));
-      CHECK(!modwerk_status_dialog() && !modwerk_status_key(0, 1) && !modwerk_status_key(0, 0)); /* it holds no key */
-      THREE_SECONDS(); CHECK(!shows()[0]);
+      CHECK(modwerk_status_dialog() && !modwerk_status_key(0, 1) && !modwerk_status_key(0, 0)); /* modset.c's texts wait for it; it holds no key */
+      THREE_SECONDS(); CHECK(!shows()[0] && !modwerk_status_dialog());
       DROPPED(900u, 0x24u); DROPPED(0u, 0u); DROPPED(900u, 4u); DROPPED(900u, 4u); CHECK(!hush_notice_left); /* named already */
       DROPPED(900u, 0xffu); CHECK(strstr(shows(), "|T1 T2 T3 T4 T5 T6 T7 T8|")); /* others too */
       THREE_SECONDS(); transport_stopped = 1; DROPPED(0u, 0u); transport_stopped = 0;
@@ -1119,6 +1120,10 @@ int main(void)
       mw_frame_brake = 0, memory_tick(); CHECK(!hush_notice_left && !shows()[0]); /* STOP released it */
       ++mw_frame_brakes, DROPPED(0u, 0u); CHECK(!hush_notice_left);        /* set and released since the last reading */
       test_machines_booked = 0;
+#ifdef MODWERK_RESIDENT_ON_DEMAND
+      sidechain_paused = 1, memory_tick(), sidechain_paused = 0; CHECK(!strcmp(shows(), "SIDECHAIN PAUSED|DSP MEMORY|") && modwerk_status_dialog());
+      THREE_SECONDS(); CHECK(!shows()[0] && !modwerk_status_dialog());
+#endif
 #undef THREE_SECONDS
 #undef DROPPED
       transport_stopped = 1; }

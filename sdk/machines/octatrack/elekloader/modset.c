@@ -590,6 +590,7 @@ static int whole(int n)
 #define SAVE_WAITED 180u /* ticks a save has waited behind a track that runs by itself before the unit names the tracks */
 static unsigned reread[2]; /* reads of each file that failed this start */
 static unsigned waited, asked; /* asked: what the player was asked to stop, 1 a pause, 2 playback, 3 every track */
+static uint32_t asked_at; /* and when */
 static uint32_t tracks_at; /* since when only a track holds back a save, 0 none does */
 static volatile uint8_t play_held; /* a PLAY press waited for the restore (modwerk_modset_holds_play) */
 static volatile uint32_t served_at; /* the first service that may restore: the engine task is done with the project's files */
@@ -999,7 +1000,9 @@ void modwerk_modset_service(void)
         if (!restored || GATE() || !TRACKS_ONLY()) tracks_at = 0;
         else if (!tracks_at) tracks_at = TICKS;
         else if (TICKS - tracks_at >= SAVE_WAITED) moving = 3u; /* one STOP can leave a track running by itself */
-        if (moving && moving != asked) SAY(!restored ? "PRESS STOP TO LOAD MODULES" : moving == 3u ? "STOP ALL TRACKS TO SAVE" : "STOP TO SAVE MODULES");
+        /* A box of status.c's hides the popup (its 160 ticks): asked once it closes, also when it opened over the popup. */
+        if (DIALOG() && (moving != asked || TICKS - asked_at < 160u)) moving = 0;
+        if (moving && moving != asked) asked_at = TICKS, SAY(!restored ? "PRESS STOP TO LOAD MODULES" : moving == 3u ? "STOP ALL TRACKS TO SAVE" : "STOP TO SAVE MODULES");
         asked = moving;
     }
     if (!restored && !waited && TICKS > 180u + RESTORE_WAITED && (VOLATILE_BLOCKED() || !GATE())) {
