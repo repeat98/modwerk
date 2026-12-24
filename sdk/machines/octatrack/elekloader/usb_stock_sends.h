@@ -27,4 +27,13 @@ static inline void usb_stock_sends_retire(volatile uint32_t *pool, volatile uint
     for (unsigned n = 0; (*flush & USB_STOCK_SEND_EP1_IN) && n < USB_STOCK_SEND_SPINS; ++n) {}
     for (unsigned s = USB_STOCK_SEND_FIRST; s <= USB_STOCK_SEND_LAST; ++s) pool[8u * s + 1u] = 0;
 }
+
+/* last: the slot stock used last (its index at 0x400b986e). True with fewer than four slots free. Between two interrupts stock
+ * takes at most four (the status after a CLEAR_FEATURE, a command's data and status, the disk task's next block), so with this
+ * checked first it never finds the next one waiting. */
+static inline int usb_stock_sends_full(const volatile uint32_t *pool, uint32_t last)
+{
+    uint32_t s = last + 4u > USB_STOCK_SEND_LAST ? last + 4u - 12u : last + 4u;
+    return pool[8u * s + 1u] >> 7 & 1u;
+}
 #endif

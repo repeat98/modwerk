@@ -39,11 +39,13 @@ export async function active(peek) {
 
 export async function reconfigure(bench, mode) {
   if (mode === 'reset') return enumerate(bench, false)
-  assert.ok(['repeat', 'reselect'].includes(mode))
-  for (const value of mode === 'repeat' ? [1] : [0, 1]) {
-    await bench.setup(0, 9, value, 0, 0)
+  // recover: what a host sends to give a command up (mass-storage reset, then CLEAR_FEATURE(HALT) on the disk's IN and OUT endpoint).
+  const requests = { repeat: [[0, 9, 1, 0]], reselect: [[0, 9, 0, 0], [0, 9, 1, 0]], recover: [[0x21, 0xff, 0, 0], [2, 1, 0, 0x81], [2, 1, 0, 1]] }[mode]
+  assert.ok(requests)
+  for (const request of requests) {
+    await bench.setup(...request, 0)
     const [type, ep, payload] = await bench.command('in 0 64')
-    assert.ok(type === 'in' && ep === '0' && !payload, 'SET_CONFIGURATION did not complete')
+    assert.ok(type === 'in' && ep === '0' && !payload, 'The control request did not complete')
   }
 }
 

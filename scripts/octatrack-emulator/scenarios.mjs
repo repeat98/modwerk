@@ -53,6 +53,7 @@ export function levels(reply) {
 export const scenarios = {
   repeat: usb('repeat'),
   reselect: usb('reselect'),
+  recover: usb('recover'),
   reset: usb('reset'),
   frames: {
     contracts: [registry],
