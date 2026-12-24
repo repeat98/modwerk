@@ -191,6 +191,73 @@ class BaseUsbFunctions(unittest.TestCase):
                 self.assertIn('jsr     usbmidi_rx_bus_end\n    jmp     ' + continuation if audio else
                               'jmp     ' + midi, body)
 
+    @unittest.skipUnless(shutil.which('cc'), 'host C compiler unavailable')
+    def test_unread_disk_replies_are_dropped_only_while_the_unit_refuses_card_commands(self):
+        # ep0.c's own functions on pretend registers. With DISK MODE open and a card in, a dropped reply let the host go on
+        # while the card still worked, and the emulator then put blocks in the wrong place.
+        ep0 = (ROOT / 'sdk/machines/octatrack/elekloader/ep0.c').read_text()
+
+        def between(first, last):
+            return ep0[ep0.index(first):ep0.index(last)]
+        poll = between('static int disk_refuses', '#ifdef MODWERK_USB_FUNCTIONS\n    modwerk_usb_function_isr') + '}\n'
+        drop = between('void modwerk_usb_retire_replies(void)\n{', '/* Bus reset or session end')
+        source = '''#include <assert.h>
+#include <string.h>
+#include "usb_stock_sends.h"
+static struct unit { uint32_t pool[128], flush, ctrl1, disk, card, last, head, settled; } m, was;
+static volatile uint32_t *reg(uint32_t a)
+{
+    switch (a) {
+    case 0x460bb422u: return &m.disk;    /* USB DISK MODE is open */
+    case 0x460bb426u: return &m.card;    /* all ones with a card in */
+    case 0x400b986eu: return &m.last;    /* the reply slot used last */
+    case 0x4ec948ccu: return &m.head;    /* EP1 IN's queue head */
+    case 0x460bb37au: return &m.settled; /* no status is owed */
+    }
+    assert(!"a register this test does not know");
+    return 0;
+}
+#define REG(a) (*reg(a))
+#define STOCK_POOL m.pool
+#define ENDPTFLUSH m.flush
+#define ENDPTCTRL1 m.ctrl1
+''' + poll + drop + '''
+static void unread(unsigned state, unsigned replies)
+{
+    memset(&m, 0, sizeof m);
+    m.disk = state & 1u, m.card = state & 2u ? ~0u : 0u, m.ctrl1 = state & 4u ? 0x00010000u : 0u;
+    m.last = 3u + replies, m.head = 0x80u;
+    for (unsigned s = 4; s < 4u + replies; ++s) m.pool[8u * s + 1u] = 0x000d8080u;
+    was = m;
+}
+static int kept(void) { return !memcmp(&m, &was, sizeof m); }
+static int dropped(void)
+{
+    for (unsigned s = 4; s < 16u; ++s) if (m.pool[8u * s + 1u]) return 0;
+    return m.flush == USB_STOCK_SEND_EP1_IN;
+}
+int main(void)
+{
+    for (unsigned state = 0; state < 8u; ++state) {
+        unsigned open = (state & 3u) == 3u, halted = state >> 2;
+        unread(state, 8); modwerk_ep0_poll(); assert(kept()); /* room left: the host may still want them */
+        unread(state, 12); modwerk_ep0_poll(); assert(open ? kept() : dropped() && !m.head);
+        /* CLEAR_FEATURE: stock owes the status of a command it halted, and only of that one. */
+        unread(state, 1); modwerk_ep1_clear_halt(); assert(open ? kept() : dropped() && !m.head && m.settled != halted);
+        /* A bus reset and SET_CONFIGURATION drop them everywhere, but touch the queue head only while refusing. */
+        unread(state, 1); modwerk_usb_retire_replies(); assert(dropped() && m.head == (open ? 0x80u : 0u));
+    }
+    return 0;
+}
+'''
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / 't.c').write_text(source)
+            subprocess.run(['cc', '-std=c99', '-Wall', '-Wextra', '-Werror', '-I', ROOT / 'sdk/machines/octatrack/elekloader',
+                            root / 't.c', '-o', root / 't'], check=True)
+            ran = subprocess.run([root / 't'], capture_output=True, text=True)
+        self.assertEqual(ran.returncode, 0, ran.stderr)
+
     def test_one_isr_owner_and_full_guarded_midi_sender_span(self):
         old = functions.MIDI_DETOURS
         self.addCleanup(setattr, functions, 'MIDI_DETOURS', old)
