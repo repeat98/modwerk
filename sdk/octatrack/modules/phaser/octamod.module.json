@@ -138,11 +138,11 @@
       "source": "evidence/cpu-price.json"
     },
     "impact": {
-      "conditions": "One active instance at the dearest setting measured; on the unit, the frame-interrupt price on the bank, pattern and Part the unit was on, transport stopped (test:procedure); C05 taken as the medium pattern (T1-T6 a trig on steps 1, 5, 9 and 13, unsaved), 80 % with stock alone.",
+      "conditions": "One active instance at the dearest setting measured; on the unit, 0.1.0's frame-interrupt price on the bank, pattern and Part the unit was on, transport stopped (test:procedure); C05 taken as the medium pattern (T1-T6 a trig on steps 1, 5, 9 and 13, unsaved), 80 % with stock alone.",
       "cpu": {
         "level": "minimal",
         "basis": "measured-comparison",
-        "rationale": "On the unit the frame interrupt rose 0.1 points with it on T1 FX2 and 0 installed and unused; the instance curve read first 0, each 0.",
+        "rationale": "On the unit, with 0.1.0 (0.1.1 is not read yet), the frame interrupt rose 0.1 points with it on T1 FX2 and 0 installed and unused; the instance curve read first 0, each 0.",
         "source": "evidence/cpu-price.json"
       },
       "dsp": {

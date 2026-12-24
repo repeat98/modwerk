@@ -88,11 +88,11 @@
       "source": "evidence/cpu-price.json"
     },
     "impact": {
-      "conditions": "One active instance at the dearest setting (TRIM 127) with moving knobs and trig splits; no buffer; on the unit, the frame-interrupt price on a medium pattern.",
+      "conditions": "One active instance at the dearest setting (TRIM 127) with moving knobs and trig splits; no buffer; on the unit, 0.1.0's frame-interrupt price on a medium pattern.",
       "cpu": {
         "level": "minimal",
         "basis": "measured-comparison",
-        "rationale": "No ColdFire audio code: the stock FX page publishes the knobs. On the owner's MKII the frame interrupt rose 0.1 points with it on T1 FX2 and 0 installed and unused; the instance curve read first 0.9, each 0.9.",
+        "rationale": "No ColdFire audio code: the stock FX page publishes the knobs. On the owner's MKII, with 0.1.0 (0.1.1 is not read yet), the frame interrupt rose 0.1 points with it on T1 FX2 and 0 installed and unused; the instance curve read first 0.9, each 0.9.",
         "source": "TESTING.md"
       },
       "dsp": {
