@@ -260,21 +260,25 @@ void defrost_tick(struct defrost_api *api)
     s->playing = playing;
     s->where = where;
 
-    /* No track without a Part at a Part change: chosen by hand (or trigs on all eight, which PLACE and AGE tell). */
-    int all = 1;
-    for (unsigned t = 0; t < TRACKS; ++t) all = all && l.has[t] != NO_PART;
+    /* A Part loaded by hand reaches the tracks without a trig, all of them, some maybe a tick late. Trigs give each
+     * track its own, and leave their PLACE and AGE (but one in sixteen with next to no AMP HOLD). */
+    unsigned starts = 0, quiet = 0, all = 1;
+    for (unsigned t = 0; t < TRACKS; ++t) {
+        struct defrost_track *d = &s->t[t];
+        if (l.place[t] != d->place || (l.age[t] && (!d->age || l.age[t] < d->age))) starts |= 1u << t;
+        else if (l.has[t] != d->has && l.has[t] != NO_PART) ++quiet;
+        if (l.has[t] == NO_PART) all = 0;
+    }
+    int by_hand = all || quiet > 1;
 
     int any = 0;
     for (unsigned t = 0; t < TRACKS; ++t) {
         struct defrost_track *d = &s->t[t];
         uint16_t has = l.has[t];
         int loads = has != d->has && has != NO_PART;
-        /* By hand a track goes from Part to Part, some maybe a tick late; for the sequencer it has none until its trig. */
-        int by_hand = !start && (part ? all : d->has != NO_PART);
-        int starts = l.place[t] != d->place || (l.age[t] && (!d->age || l.age[t] < d->age));
         /* One of the old Part's, a moment before the change, leaves the track without a Part. One on a silent track is
          * not heard (Mute Modes' OTFX lets it start): the old echo is, and goes on dying. */
-        int trig = playing && has == where && !(l.silent >> t & 1u) && (starts || (loads && !by_hand));
+        int trig = playing && has == where && !(l.silent >> t & 1u) && ((starts >> t & 1u) || (loads && !by_hand));
         d->has = has;
         d->place = l.place[t];
         d->age = l.age[t];

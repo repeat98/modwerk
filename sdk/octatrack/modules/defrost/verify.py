@@ -490,19 +490,54 @@ with tempfile.TemporaryDirectory() as tmp:
     for t in range(1, 8):
         load(t)
     tick(60)
-    ram[T_BANK], ram[T_PART] = ram[BANK], 2         # the last track's trig: same place, its hold over within the tick
-    setvals(0, NEW127)
+    load(0, NEW127, same=True)
     tick(60)
     check('the last of the eight tracks to load the new Part: it keeps its echo', vals(0) == {NEW127}, str(vals(0)))
     fresh()
+    load(0)
     stop()
     tick(60)
     play(True)
     for t in range(8):
-        ram[T_BANK + t], ram[T_PART + t] = ram[BANK], ram[PART]
+        load(t, same=True)
     setvals(0, ECHO)
     tick(60)
-    check('all eight tracks load in the tick of PLAY: the note keeps its echo', vals(0) == {ECHO}, str(vals(0)))
+    check('all eight tracks trig in the tick of PLAY: the note keeps its echo', vals(0) == {ECHO}, str(vals(0)))
+    # By hand while tracks still wait for their first trig of the last Part.
+    for done in range(9):
+        for waiting in ((0,), (0, 5), range(8)):
+            fresh()
+            by_hand(0)
+            tick()
+            change(1)
+            for t in range(8):
+                if t not in waiting:
+                    load(t)
+            tick(60)
+            ram[PART] = 2
+            for t in range(done):
+                ram[T_PART + t], ram[T_BANK + t] = 2, ram[BANK]
+            if done:
+                setvals(0, NEW127)
+            tick()
+            by_hand(2, None if done else NEW127)
+            tick(60)
+            if done == 1 and len(waiting) > 1:          # one track alone among some that wait: a trig as far as anyone can tell
+                continue
+            check(f'by hand with {len(waiting)} tracks waiting, seen with {done} loaded: fades', ram[lane(0) + 25] == 60, str(vals(0)))
+    fresh()
+    change(2)
+    tick(60)
+    by_hand(2, NEW127)
+    tick(60)
+    check('the Part that plays loaded again by hand: the old echo goes on dying', vals(0) == {(24, 60, 90, 10, 50, 20)}, str(vals(0)))
+    fresh()
+    stop()
+    tick(60)
+    by_hand(2, NEW127)
+    play(True)
+    tick(60)
+    check('another pattern and PLAY in one tick, no trig: the old echo goes on dying', vals(0) == {(24, 60, 90, 10, 50, 20)}, str(vals(0)))
     for late in (0, 1):
         fresh()
         ram[MUTED] = 1
