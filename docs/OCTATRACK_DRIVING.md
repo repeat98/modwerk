@@ -3,10 +3,9 @@
 Drive an Octatrack, MKI or MKII, over USB with a development twin on your own unit: all of [the test
 procedure](TEST_PROCEDURE.md) runs there, the curve included. Build it with `build_core.py` and the flags that
 `scripts/octatrack-base.mjs` passes for `--beta`, without the controller rows, plus `--dev` and an `--output` outside Git,
-then `npm run device -- boot` that folder. A stream module's twin needs `--stream-channel`, and with `--dev` no
-`--sample-editor`, or it overflows its flash slot by 1,332 bytes (7 December 2026); without the channel it refuses every
-stream pick. A sample editor action (Threshold Slices) needs `--sample-editor`: without it the twin gives refusal 10,
-the key-bus text (19 December 2026). Without the controller rows the twin trusts no base-bound module (Analog BD,
+then `npm run device -- boot` that folder. A stream module's twin needs `--stream-channel`: without it the twin refuses
+every stream pick. A sample editor action (Threshold Slices) needs `--sample-editor`: without it the twin gives refusal
+10, the key-bus text (19 December 2026). Without the controller rows the twin trusts no base-bound module (Analog BD,
 Sidechain, Output Matrix). To test one, build it as `octatrack-base.mjs` does, plus `--dev`: the empty-row pass,
 `base_bound.py rows` against its `symbols.json`, then the build with `--controller-policies` and `--controller-layout`.
 `rows` stops at Analog BD (it refuses the twin's layout) after writing
