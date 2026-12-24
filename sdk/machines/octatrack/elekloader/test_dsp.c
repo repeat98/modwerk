@@ -382,6 +382,36 @@ int main(void)
         for (unsigned i = 0; i < 8u; ++i) return_tick();
         CHECK(modwerk_test_live_fx[13] == 26 && !returning);
     }
+    /* A Part that names more effects than a core holds: its FX2 slots run two, its FX1 slots stay dry for want of room. A set
+     * that updates both takes only the slots that ran, and gives each its own effect back, once. If the manager then
+     * refuses the whole Part they stay dry, and neither the self-test nor the next sync waits for them. */
+    {
+        struct runtime_dsp second = fx, second_new;
+        uint8_t live[16], part[16];
+        memcpy(live, modwerk_test_live_fx, 16);
+        second.module = 71, second.id = 0;
+        CHECK(modwerk_machine_dsp_admit(&none, &second) == RUNTIME_OK && second.id == 27);
+        modwerk_machine_dsp_switch(&none, &second), nudge = 0, second_new = second;
+        for (unsigned i = 0; i < 16u; ++i) modwerk_test_live_fx[i] = part[i] = i < 8u ? 0 : i & 1u ? 27 : 26;
+        switching = 0;
+        CHECK(modwerk_machine_dsp_admit(&fx, &newer) == RUNTIME_OK && modwerk_machine_dsp_admit(&second, &second_new) == RUNTIME_OK);
+        CHECK(!memcmp(modwerk_test_live_fx, part, 16) && !owed);
+        switching = 1;
+        CHECK(modwerk_machine_dsp_admit(&fx, &newer) == RUNTIME_OK && owed == 0x5500u);
+        modwerk_machine_dsp_switch(&fx, &newer), nudge = 0;
+        CHECK(modwerk_machine_dsp_admit(&second, &second_new) == RUNTIME_OK && owed == 0xff00u);
+        modwerk_machine_dsp_switch(&second, &second_new), nudge = 0;
+        for (unsigned i = 0; i < 16u; ++i) CHECK(!modwerk_test_live_fx[i]);
+        for (unsigned i = 0; i < 4u; ++i) return_tick();
+        CHECK(!memcmp(modwerk_test_live_fx, part, 16) && !owed);
+        for (unsigned i = 0; i < 16u; ++i) modwerk_test_live_fx[i] = 0; /* the manager parks them: the Part does not fit */
+        for (unsigned i = 0; i < 8u; ++i) return_tick();
+        CHECK(!returning && !owed);
+        for (unsigned i = 0; i < 16u; ++i) CHECK(!modwerk_test_live_fx[i]);
+        CHECK(modwerk_machine_dsp_admit(&second_new, &second) == RUNTIME_OK && !returning);
+        modwerk_machine_dsp_switch(&second_new, &none), nudge = 0;
+        memcpy(modwerk_test_live_fx, live, 16);
+    }
     /* An update refused after the park (its buffer past the FX2 block) gives the old code back, which never left. */
     modwerk_test_live_fx[13] = 26;
     newer.buffer = FX2_BUFFER + 1u;
