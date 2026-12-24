@@ -17,7 +17,8 @@ POLICY = ROOT / 'sdk/machines/octatrack/module-adapters/controller-policy'
 
 LEDGER = ('#include "loader.c"\n'  # the loader with its private owner ledger reachable
           'struct runtime_owner *test_owner_identity(unsigned i) { return &owner_identity[i]; }\n'
-          'struct runtime_module *test_owned(unsigned i) { return owned[i]; }\n')
+          'struct runtime_module *test_owned(unsigned i) { return owned[i]; }\n'
+          'void test_owner_epoch_step(void); void test_owner_epoch_step(void) { owner_epoch = owner_epoch + 1u; }\n')
 INCLUDES = ('-I', ROOT / 'sdk/runtime/loader', '-I', ROOT / 'sdk/runtime/upload', '-I', POLICY, '-I', POLICY.parent / 'resident-runtime')
 
 

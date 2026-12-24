@@ -40,7 +40,7 @@ struct decided {
     uint8_t kind,slot,owned; /* owned: the backend's owns_image held for this binding and ledger */
 } CACHE_LINE; /* 128 bytes on the machine */
 static struct decided decided[DECIDED];
-static struct decided nested; /* a nested Begin's own, or one from an odd epoch: at most one record is active */
+static struct decided nested[2]; /* not kept: a nested Begin's own [0]; one from an odd epoch [1], which it may interrupt */
 static unsigned decided_next;
 /* Set while a Begin reads or writes the lines. The frame interrupt can run a whole Begin and End inside a task's
  * Begin (the lock is level 4): that nested one keeps its decision to itself, so neither sees a line half written. */
@@ -80,11 +80,11 @@ int modwerk_controller_write_stack(uintptr_t sp,uintptr_t lease,unsigned frame) 
         !(lease&3u) && lease>=sp+frame && lease<=hi-sizeof(struct mw_controller_write_lease);
 }
 /* Nothing kept answers: decide again. Out of line, so that the usual Begin does not fetch it. shared: this Begin may
- * use the lines; otherwise, as from an odd epoch, it decides into `nested` alone. d: the site's own stale line. */
+ * use the lines; otherwise, as from an odd epoch, it decides into its own `nested` alone. d: the site's own stale line. */
 static __attribute__((noinline)) struct decided *decide(uintptr_t entry,uint32_t feature,uintptr_t pc,struct decided *d,int shared,
         uint32_t epoch,uint32_t bound) {
     const struct mw_controller_registry *r=&modwerk_controller_registry;
-    if(!shared || (epoch&1u)) d=&nested;
+    if(!shared || (epoch&1u)) d=&nested[shared];
     else if(!d) {
         for(unsigned k=0;!d && k<DECIDED;++k) if(decided[k].kind==DECIDED_EMPTY) d=&decided[k];
         if(!d) d=&decided[decided_next++%DECIDED];
