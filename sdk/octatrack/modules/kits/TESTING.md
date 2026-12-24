@@ -18,6 +18,14 @@ Arr Rows, Mute Modes, Smart Reload and Songbook.
 | Six patterns, six Kits with unsaved edits, switched stopped, playing, edited while playing, stopped | Not run | Pass. Every working Part compared byte by byte; one byte that differed was the test script's own knob turn, repeated on purpose |
 | Arrangement row D02 to D03, then arranger off, stopped and playing | Not run | Pass. The Parts change only in the scenes the rows set |
 
+Repeated on this package from the tables below, 24 December 2026, all with every pattern and slot on its Kit after the start: a Kit
+moved and power off before the write (the move is lost, nothing else), after the write (kept), and between the file and
+the battery-RAM copy (kept); the newest log damaged or cut short (the older one is used).
+
+**Test procedure**, `npm run test:procedure -- kits --no-unit`, 24 December 2026, on merged main: steps 1 to 4 passed. Step 5 was not
+run: its scripted pass switches stock Parts, which a timed trial leaves off (see below). Steps 6 to 10 wait for a unit.
+Cost was not measured again: the readings below are of `8fef8e47`.
+
 By code only: KITS FILE ERROR when the card fails between the check of kits.strd and its second reading.
 
 ## Kits 0.1.3-experimental: Kits' own small card write, emulator only, 22 December 2026
