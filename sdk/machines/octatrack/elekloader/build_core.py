@@ -272,7 +272,8 @@ PART_READ = (0x400068f0, 6, 'd0ec7e0980705bdda9e9859f3b6caa119d97dab71385585f3a7
 # Modwerk's: the frame interrupt's page numbers. Stock builds each frame's voice records in one of two pages (0x800000e0)
 # while the bus sends the other (0x800000e4), and takes the page to build from the DSP's bank word. The DSP alternates that
 # word once a frame, so after a frame it skipped (a late entry) the same word comes again: stock then builds in the page
-# it is sending, and a core that gets half a record reads samples as loop counts and stops for good. The base alternates
+# it is sending, and a core that gets half a record reads samples as loop counts and stops for good. In the emulator the
+# word can also be missing after held entries: stock then takes a recorded sample for the page and halts. The base alternates
 # the page itself and still reads the word, which releases the DSP. Nothing compares the two: the DSP picks its own bank,
 # and every other use of the page numbers only picks a ColdFire page. Stock's halt on a word above 1 can no longer fire.
 # In place, eight whole instructions: lea 0x800000e0,a0; move.l (a0),d0; move.l d0,4(a0); move.w 0x2000001c,d1;
