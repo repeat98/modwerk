@@ -164,6 +164,25 @@ class FloatingCavePlacement(unittest.TestCase):
         loop = source[source.index('    for _c, _b in _plan:'):]
         self.assertLess(loop.index('floating_cave_at('), loop.index('past the stock zero run (or into the long chooser list)'))
 
+class OmittedCardEffects(unittest.TestCase):
+    def omitted(self, modules, selected):
+        # Run the builder's own selection of omitted modules, without booting the firmware-dependent builder.
+        select = next(node for node in ast.walk(tree) if isinstance(node, ast.Assign)
+                      and any(isinstance(target, ast.Name) and target.id == '_omitted' for target in node.targets))
+        fixture = {'remix_modules': lambda: {m.key: m for m in modules}, 'REMIX': types.SimpleNamespace(modules=set(selected)),
+                   'NEW_IDS': {m.key: m.menu.fx2_id for m in modules if m.key in selected},
+                   'remix_registry': types.SimpleNamespace(CARD_FX_IDS=0x20)}
+        exec(compile(ast.Module(body=[select], type_ignores=[]), 'omitted_fixture', 'exec'), fixture)
+        return [m.key for m in fixture['_omitted']]
+
+    def test_only_free_ids_inside_the_card_tables_are_aliased(self):
+        def module(key, fx2_id):
+            return types.SimpleNamespace(key=key, is_stock=False, menu=types.SimpleNamespace(fx2_id=fx2_id, replaces=None))
+        modules = [module('CHOSEN', 0x0a), module('SAME ID', 0x0a), module('LAST', 0x1f), module('USB ONLY', 0x20), module('FREE', 0x0b)]
+        self.assertEqual(self.omitted(modules, ['CHOSEN']), ['LAST', 'FREE'])
+        # The id is free again once the module that shares it is left out too.
+        self.assertEqual(self.omitted(modules, []), ['CHOSEN', 'SAME ID', 'LAST', 'FREE'])
+
 class ToolSyntax(unittest.TestCase):
     def test_all_vendored_python_tools_parse(self):
         import ast
