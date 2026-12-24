@@ -136,6 +136,39 @@ struct Probe {
         registers(r);
         return r;
     }
+    Result scenes(unsigned kind, unsigned seed) {
+        enum { none, one, half, sparse, dense, muted_a, muted_b, both };
+        std::mt19937 rng(seed * 8 + kind);
+        for (unsigned i = 0; i < 0x2000; i += 4) m.write32(ram + i, rng());
+        reset(rng);
+        const uint32_t ping = seed & 1, page = ram + 0x510 + ping * 384, record = ram + 0x110 + ping * 512;
+        m.write32(stack + 60, page);
+        m.write32(stack + 136, record);
+        // Knob values, any positive word, then any word at all.
+        for (unsigned i = 0; i < 896; i += 2)
+            m.write16(i < 512 ? record + i : page + i - 512,
+                      seed % 3 == 0 ? (rng() % 128) << 8 : seed % 3 == 1 ? rng() & 0x7fff : rng());
+        for (unsigned t = 0; t < 8; ++t)
+            for (unsigned i = 0; i < 64; ++i) {
+                const bool on = kind == one ? t == seed % 8 && i == seed * 7 % 60 : kind == half ? t % 2 && rng() % 6 == 0
+                              : kind == dense ? rng() % 4 != 0 : kind != none && rng() % 12 == 0;
+                // Stock reads neither of the four bytes after the 30 pairs.
+                m.write8(ram + 0xed4 + 64 * t + i, on || i >= 60 ? rng() % 128 : 0xff);
+            }
+        // The crossfader's two weights per track add up to -1.
+        for (unsigned i = 0; i < 20; ++i) {
+            const uint16_t x = rng() % 0x8001;
+            m.write32(ram + 0x3c60 + 4 * i, uint32_t(uint16_t(-x)) << 16 | uint16_t(x - 0x8000));
+        }
+        m.write8(ram + 6, kind == muted_a || kind == both);
+        m.write8(ram + 7, kind == muted_b || kind == both);
+        reg(M68K_REG_A7, stack - 12);
+        Result r;
+        run(r, 0x4000cc62, 0x4000cf40);
+        save(r, ram, 0x2000);
+        save(r, stack - 0x40, 0x100);
+        return r;
+    }
     Result lfo(unsigned mode, unsigned seed) {
         enum { idle, active, half, random, hold, exponential, module, taker, contributed, designer };
         constexpr unsigned rest = 12, frames = 24;
@@ -269,6 +302,10 @@ int main(int argc, char** argv) {
                 check(p.locks(t, 0, i, flags), "lock apply", false);
             }
         }
+    const char* locked[] = {"scenes no lock", "scenes one lock", "scenes four tracks", "scenes all tracks",
+                            "scenes all dense", "scenes A muted", "scenes B muted", "scenes both muted"};
+    for (unsigned seed = 0; seed < 64; ++seed)
+        for (unsigned kind = 0; kind < 8; ++kind) check(p.scenes(kind, seed), locked[kind], !seed, kind < 3);
     const char* modes[] = {"LFO idle", "LFO active", "LFO half", "LFO random", "LFO hold",
                            "LFO EXP and iEXP", "LFO module wave", "LFO depth subscriber",
                            "LFO contributed PMTR", "LFO designer"};

@@ -78,7 +78,7 @@ class SiteTests(unittest.TestCase):
                 self.assertFalse(address < at + length and at < address + n, '%#x meets %s' % (address, name))
 
     def test_timing_sites_are_guarded_and_leave_the_event_hooks_intact(self):
-        targets = {'advance_fwd', 'advance_rev', 'sl_entry', 'lskip_rest', 'lskip_apply', 'lfo_rest'}
+        targets = {'advance_fwd', 'advance_rev', 'sl_entry', 'lskip_rest', 'lskip_apply', 'lfo_rest', 'scene_rest'}
         guards = {a: g for a, g, _, _ in FIX.STABILITY}
         registry = json.loads(EVENTS.read_text(encoding='utf-8'))
         reserved = [(int(e['site'], 16), e['length']) for e in registry['events'] + registry.get('owned', [])

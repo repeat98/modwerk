@@ -7,7 +7,7 @@ branch lands inside any of the first six sites (only on their first byte, where 
 
 SOURCES = ('pattern_led.s', 'part_reapply.s', 'trigless_locks.s', 'plays_free.s',
            'cap.s', 'publish.s', 'timer.s', 'lforeload.s', 'browser.s',
-           'advance.s', 'slide.s', 'lock_skip.s', 'lfo_rest.s')
+           'advance.s', 'slide.s', 'lock_skip.s', 'lfo_rest.s', 'scene_rest.s')
 
 SITES = (
     # Empty-pattern LED (Zac-Kyoti, EMPTY_PATTERN_LED_FIX): the content test 0x4009a464 (pattern, bank).
@@ -45,6 +45,8 @@ STABILITY = (
     (0x4000c52e, '4735bba634ecb62a61e01065b2b0ab8c4ee1b09b11decb61087fa67c61adb4af', 'jmp', 'lskip_rest'),
     (0x4000c5a4, '77a26e4588f8aeaada89b4c7ae099b4c7bae87fb9bb665b8ec5c856f7bd5d31d', 'jmp', 'lskip_apply'),
     (0x4000d014, '64fd13439665c5c2a3d74c167595627e15ecec18f0138ff2e01b49d90fe97e66', 'jmp', 'lfo_rest'),
+    # Scene rest: the head of the loop that blends a track's parameters between scene A and B.
+    (0x4000ce5a, '6abc29a79696af2b37d67eeae982a7b5fa2d00e1a0f6cf4f4fa4a0cc72988d58', 'jmp', 'scene_rest'),
     # Sample browser. Keep the two LEAs and JSR, replace only their absolute operands.
     (0x4006a59a, '1e35143789e655162c2073384f74e9f0ae53cfade6145575f1800b27c4849fd4', 'ptr', 'bpg_cat'),
     (0x4006a7e0, '723d6be36c4b79d70aefaca28cb685ee74461ac8e42937a664b21a15fc2509cf', 'ptr', 'bpg_join'),
