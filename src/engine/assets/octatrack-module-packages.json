@@ -792,12 +792,12 @@
     {
       "id": "mackity",
       "slots": "both",
-      "cycles": 226,
+      "cycles": 127,
       "cyclesKind": "executed",
-      "state": 32,
+      "state": 128,
       "buffer": 0,
-      "version": "0.1.0-experimental",
-      "path": "octatrack-modules/mackity/0.1.0-experimental.mwrm",
+      "version": "0.1.1-experimental",
+      "path": "octatrack-modules/mackity/0.1.1-experimental.mwrm",
       "abi": 6,
       "features": 0,
       "sites": 0,
@@ -805,8 +805,8 @@
       "fills": 0,
       "name": "Mackity",
       "module": "f265b22c",
-      "bytes": 1376,
-      "sha256": "5a58d4cc9ce2e5c2878ddafab9fa4437d4ded051066e1d0788307693330b39ac"
+      "bytes": 1682,
+      "sha256": "54fc93bd831db60bdaa0ad375aeb4ed2c9dd8ac5e9a74649adce9d70fac7a388"
     },
     {
       "id": "butter-fingers",

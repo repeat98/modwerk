@@ -1,5 +1,35 @@
 # Mackity testing
 
+## 0.1.1: fewer DSP cycles, the same sound (24 December 2026)
+
+**No unit has run 0.1.1.** These results come from the emulator and the chip's cycle model on a Mac. Everything after this section is
+0.1.0's, the runs on the unit included.
+
+`mackity.asm` now takes a block (at most 16 frames) one stage at a time, the filters a channel at a time and the curve both together, instead
+of one sample at a time. The biquads keep their coefficients and last values in registers. An instance's scratch reaches up to X:(r7+$7f);
+0.1.0 stopped at $1e.
+
+| A sample | 0.1.0 | 0.1.1 |
+| --- | ---: | ---: |
+| Executed instructions, every setting | 225.3 | 112.7 |
+| Worst case with a trig split, and what the package books | 228.2, 226 | 127.0, 127 |
+| Cycles in the chip model | 365 | 133 |
+| Program words on each core | 208 | 282 |
+| State words an instance | 32 | 128 |
+
+Compared bit for bit with 0.1.0:
+
+- 200 random renders in `dsp_host`, audio and state after every block: random knobs and knob moves, blocks of 16, 15, 8, 5 and 1 frames,
+  trig splits, both cores, FX1 and FX2 state blocks, garbage before `init`, LFO fraction bits and five kinds of input. None
+  differs, and nothing above X:(r7+$83) is written.
+- `sdk/cycle-scan/verify_ident.py` on the composed image: 27 of 27 settings identical on both DSP cores' payloads.
+- The comparison notices small faults. Planted on purpose, one unit in a biquad coefficient and one in the output high-pass each showed in every render.
+- `verify.py` passes all 16 gates against the unchanged [reference.py](reference.py), `test_reference.py` 5 of 5 (its check of the constants
+  follows the new layout), and `perf.py`'s stress run ends with no clobber and no hang (508.0 and 479.4 instructions a sample a core, four
+  instances each).
+
+`mackity.asm` is `7e4553ecc8f817ee…` (SHA-256). Not done: a run on a unit, its DSP load there, and listening.
+
 Every result below was observed on 25 November 2026, on the files with these
 SHA-256 hashes:
 
