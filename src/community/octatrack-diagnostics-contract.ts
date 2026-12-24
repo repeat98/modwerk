@@ -169,12 +169,14 @@ export function describeStallFrames(frames: number[] | undefined, stall?: Pick<D
 function stallFrames(frames: number[]): string {
   const gaps = frames.filter((_, i) => i % 2 === 0), runs = frames.filter((_, i) => i % 2 === 1), longest = gaps.indexOf(Math.max(...gaps))
   const late = stallLateness(frames), from = Math.max(0, late.length - LATE_TAIL)
-  const hit = late.reduce((found, us, i) => i >= from && us >= LATE_WINDOW[0] ? i : found, -1)
+  // The last one the wait could have held; only without any, the last one later than that.
+  const last = (most: number) => late.reduce((found, us, i) => i >= from && us >= LATE_WINDOW[0] && us <= most ? i : found, -1)
+  const fits = last(LATE_WINDOW[1]), hit = fits < 0 ? last(Infinity) : fits
   return `${gaps.length} frames before it: last gaps ${gaps.slice(-8).join(' ')} us (363 is on time); longest ${gaps[longest]} us, ${gaps.length - 1 - longest} frames before the last, ` +
     `after a frame interrupt of ${runs[longest]} us (the longest ran ${Math.max(...runs)} us); the last began ${late.slice(-LATE_TAIL).join(' ')} us late: ` +
     (hit < 0 ? `none ${LATE_WINDOW[0]} us late or more in the post-wait trace`
       : `one ${late[hit]} us late, ${late.length - 1 - hit} before the last, after a frame interrupt of ${runs[hit]} us: ` +
-        (late[hit] > LATE_WINDOW[1] ? 'too late to hold' : `fits the late entry (${LATE_WINDOW[0]} to ${LATE_WINDOW[1]} us)`))
+        (fits < 0 ? 'too late to hold' : `fits the late entry (${LATE_WINDOW[0]} to ${LATE_WINDOW[1]} us)`))
 }
 /** The loader's packet opcodes (header word 2): 1 and 3-9 from dsp_receiver.asm's packet comment and its dispatch at
  * `coldops`, 2 STAGE from the transport's transfer.h enum, 10 PLACE and 11 the fixed reset from the resident transport
@@ -182,8 +184,9 @@ function stallFrames(frames: number[]): string {
 const PACKET_KINDS = ['', 'PROBE', 'STAGE', 'WRITE', 'BIND', 'UNBIND', 'BYPASS', 'BASE', 'PEEK', 'SUM', 'PLACE', 'RESET'], PACKET_MAGIC = 0x4c44
 /** The manager's phases (the transport's manager.c advance): what it sends in each. */
 const MANAGER_PHASES = ['', 'planning', 'writing', 'binding', 'bypassing', 'ready', 'unbinding the old', 'rolling back', 'writing tables', 'restoring tables']
-/** Stock effects whose code the loader binds, by their fixed ids, each with its proc minus init: both match, or it is a module. */
-const STOCK_BINDS: Record<number, [number, string]> = { 17: [13, 'FLANGER'], 21: [108, 'SPRING REV'], 22: [162, 'DARK REV'], 28: [29, 'LO-FI'] }
+/** Every stock effect the loader binds, by its fixed id, each with its proc minus init (stock-dsp-metadata.json): both match, or it is a module. */
+const STOCK_BINDS: Record<number, [number, string]> = { 4: [12, 'FILTER'], 5: [10, 'SPATIALIZER'], 12: [5, 'EQUALIZER'], 13: [12, 'DJ EQ'], 16: [17, 'PHASER'], 17: [13, 'FLANGER'], 18: [32, 'CHORUS'],
+  19: [18, 'COMB FILTER'], 20: [85, 'PLATE REV'], 21: [108, 'SPRING REV'], 22: [162, 'DARK REV'], 24: [13, 'COMPRESSOR'], 28: [29, 'LO-FI'] }
 /** One core's last packet from its header (dsp_receiver.asm: 0 magic, 1 sequence, 2 opcode, 3 core, 4 count or id,
  * 5 offset or init, 6 checksum, 7 proc, a WRITE's sum or a RESET's feature). The ColdFire clears core 0's magic once it
  * answers or after 64 frames without an answer (transfer.c dl_frame), core 1's as soon as the packet is sent

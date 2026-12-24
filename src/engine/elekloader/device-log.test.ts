@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { DEVICE_LOG_BYTES, DEVICE_LOG_PAGE, DEVICE_LOG_PAGES, DEVICE_LOG_SHEDS_PAGE, describeBrake, describeDetail, describeUsbGone, freezeSamples, freezeStack, parseDeviceLog, parseShedsPage, restartSeen, stallEntryTimes, usbGone } from './device-log'
 import { DSP_REPORT_NAMES, describeStallFrames, describeStallPacket, describeStallPackets, stallLateness } from '../../community/octatrack-diagnostics-contract'
 import { validateDiagnostic } from '../../../server/octatrack-diagnostics'
+import metadata from '../assets/stock-dsp-metadata.json' with { type: 'json' }
 
 /** A log as diag.h lays it out, big-endian: header, freeze slot, 96 loads, 32 incidents. */
 function log(edit: (view: DataView) => void) {
@@ -179,6 +180,8 @@ describe('the unit’s diagnostics log, version 2', () => {
     // The base lets a held entry go at 190 us and the trace stamps it a little later; past 200 no wait held it.
     expect(describeStallFrames(trace([558, 460], [531, 230], [363, 100]))).toMatch(/one 195 us late, 2 before the last, after a frame interrupt of 460 us: fits the late entry \(80 to 200 us\)$/)
     expect(describeStallFrames(trace([605, 640], [121, 100]))).toMatch(/one 242 us late, 1 before the last, after a frame interrupt of 640 us: too late to hold$/)
+    // A later frame past the window does not hide the one before it that fits.
+    expect(describeStallFrames(trace([513, 520], [443, 450], [133, 100], [363, 100]))).toMatch(/the last began 0 0 150 230 0 0 us late: one 150 us late, 3 before the last, after a frame interrupt of 520 us: fits the late entry \(80 to 200 us\)$/)
     // A skipped frame leaves the count a frame behind, which is on time again; so is the first frame after a long silence.
     expect(stallLateness(trace([710, 700], [363, 100]))).toEqual([0, 0, 0, 0])
     expect(stallLateness(trace([513, 520], [5000, 100], [363, 100]))).toEqual([0, 0, 150, 0, 0])
@@ -290,8 +293,11 @@ describe('the unit’s diagnostics log, version 2', () => {
   const stopped = (more: Record<string, number> = {}, tail: number[] = []) => [...Object.assign(Array(85).fill(0), { 0: 12 },
     Object.fromEntries(Object.entries({ frames: 9000, pin7: 9000, frameState: 7, job0: -2 >>> 0, job1: -2 >>> 0, ...more }).map(([name, value]) => [DSP_REPORT_NAMES.indexOf(name), value]))), ...tail]
   const METER = [0, 40, 8, 0, 0, 0x300, 0, 1]
-  it('names the stock effect a BIND loaded, only when its size fits too', () => {
-    for (const [id, words, name] of [[22, 162, 'DARK REV'], [28, 29, 'LO-FI'], [17, 13, 'FLANGER'], [21, 108, 'SPRING REV']] as const) {
+  it('names every stock effect a BIND loaded, only when its size fits too', () => {
+    const stock = metadata.payloads.flatMap(payload => payload.packages)
+    expect(stock).toHaveLength(2 * 13)
+    for (const { fxId: id, init, proc, key: name } of stock) {
+      const words = proc - init
       expect(describeStallPacket([0x4c44, 7, 4, 0, id, 1234, 0, 1234 + words])).toContain(`BIND id ${id} (${name}), init 1234 proc ${1234 + words},`)
       expect(describeStallPacket([0x4c44, 7, 4, 0, id, 1234, 0, 1235 + words])).toContain(`BIND id ${id}, init`) // a module's
     }

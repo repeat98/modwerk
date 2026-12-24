@@ -57,4 +57,4 @@ How the report tells the kinds apart:
 | Effect being loaded | manager phase 3, core 0's last packet a BIND, every frame on time |
 | Frames on time, nothing under way | none of the above; the cause is open |
 
-Lateness in the report now counts from 80 to 200 µs, the wait's own range as the trace stamps it. Above that it says "too late to hold".
+Lateness in the report now counts from 80 to 200 µs, the wait's own range as the trace stamps it. Above that it says "too late to hold", unless another of the last six frames fits.
