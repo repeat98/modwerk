@@ -142,8 +142,10 @@ export interface DeviceCrash { count: number; vector: number; pc: number; sr: nu
  * began (363 on time) and how long the frame interrupt before it ran. Bases without the trace send none.
  * `packets`: each core's last loader packet header, eight 16-bit words (the record's tx[2][8]); sites before
  * 16 November 2026 sent none. `host`: the host port's status (the record's isr[2]): the selected core's ISR when the
- * stall was found, and core 1's as dsp_core1.s last read it; sites before 27 November 2026 sent none. */
-export interface DeviceStall { count: number; reason: number; ticks: number; report: number[]; frames?: number[]; packets?: number[][]; host?: number[] }
+ * stall was found, and core 1's as dsp_core1.s last read it; sites before 27 November 2026 sent none.
+ * `live`: the effect id each slot ran (FX1 T1-T8, then FX2), 0 where the loader held one back; sites before
+ * 24 December 2026 sent none. */
+export interface DeviceStall { count: number; reason: number; ticks: number; report: number[]; frames?: number[]; packets?: number[][]; host?: number[]; live?: number[] }
 const FRAME_US = 363, LATE_WINDOW = [80, 200] as const, LATE_TAIL = 6
 /** How late each of a stall's frames began against the DSP's frame grid, in µs: the lateness before it plus its gap
  * less one frame, never under 0. Past a whole frame (or within 20 µs of one) the DSP has skipped that frame, and a gap
@@ -161,7 +163,7 @@ export function stallLateness(frames: number[]): number[] {
  * began in the late entry's window, docs/MODULE_PERFORMANCE.md: the base holds from 80 µs and lets go at 190, stamped a
  * little later; past that no wait holds it), then each core's
  * last packet and whether a publication was under way (describeStallPackets). '' when the record holds none of these. */
-export function describeStallFrames(frames: number[] | undefined, stall?: Pick<DeviceStall, 'packets' | 'report' | 'host'>): string {
+export function describeStallFrames(frames: number[] | undefined, stall?: Pick<DeviceStall, 'packets' | 'report' | 'host' | 'live'>): string {
   return [frames?.length ? stallFrames(frames) : '', describeStallPackets(stall)].filter(Boolean).join('; ')
 }
 function stallFrames(frames: number[]): string {
@@ -200,8 +202,11 @@ export function describeStallPacket(header: number[]): string {
 /** Each core's last packet, and whether the loader's manager was publishing (a pick, a Part change or an install) when
  * the stall was found: the report's `manager` word, phase in its low byte (0 idle). The watchdog finds a stall only
  * while a job waits (OCTATRACK_HARDWARE_TRAPS.md), so a publication may have begun after the frames stopped. */
-export function describeStallPackets(stall: Pick<DeviceStall, 'packets' | 'report' | 'host'> | undefined): string {
+export function describeStallPackets(stall: Pick<DeviceStall, 'packets' | 'report' | 'host' | 'live'> | undefined): string {
   const lines = (stall?.packets ?? []).map((header, core) => `core ${core} last packet: ${describeStallPacket(header)}`)
+  // The record comes about half a second after the stop: by then the loader may have parked a slot as 0.
+  const live = stall?.live
+  if (live) lines.push('effect ids running (FX1/FX2; 0 is held back, or none picked): ' + live.slice(0, 8).map((id, t) => `T${t + 1} ${id}/${live[8 + t]}`).join(' '))
   const report = (stall?.report?.[0] ?? 0) >= 11 ? stall?.report : undefined, word = (name: string) => report?.[DSP_REPORT_NAMES.indexOf(name)]
   const manager = word('manager'), phase = (manager ?? 0) & 0xff
   if (manager !== undefined) lines.push(phase ? `a pick, Part change or install under way when it was found (manager phase ${phase}${MANAGER_PHASES[phase] ? ', ' + MANAGER_PHASES[phase] : ''})` : 'no pick, Part change or install under way when it was found' +
