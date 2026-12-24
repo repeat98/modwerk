@@ -16,6 +16,27 @@ Record what you ran, on which build and which unit, and what you saw. "Not teste
   - *Stress* (`python3 stress.py`, Midiverb II #69 the dear program half the time): eight instances pass as before; worst block per core 1,347.5 and 1,326.4 executed instructions a sample. Its test driver's call count moved from r7+$1e, now an LFO's, to r7+$40.
   - *Cost:* dsp_host's worst block 330.4 executed instructions a sample (Midiverb II #69), static.py 325.1; sdk/cycle-scan's model 595.0 cycles a sample (Midiverb II #69; the chorus and flange programs 581.8-595.0, every other at most 576.2, the median of the 225 397.2), the cap 726. The LFO update takes 123 instructions (two triangles) to 221 (two sines) once every eighth program sample; the tick and the four pointer moves cost every program sample. Forms the released engine never ran on a unit: `move (r5)+n5` modulo the ring, `move (r4)+n4` and `jmp (r1)`.
 
+## 0.2.1: a program another effect has overwritten (24 Dec 2026, emulator only, not run on a unit)
+
+Midiverb's program lies in its FX2 buffer and its words are jump offsets. While the base settles a Part change, another effect can write into the same buffer; 0.2.0 then jumped through that audio and the DSP stopped. 0.2.1 adds the program's words up before every call and compares them with what the last call left. On a mismatch it goes silent and takes the program from the stream again.
+
+- **The case itself** (`python3 verify.py`): one word of the program is written over mid-play. 0.2.1 goes silent, loads again and plays, bit for bit as the model; 0.2.0's engine makes `dsp_host` fail.
+- **The sound:** `verify.py --all`, all 225 programs, unsplit and split at frames 1 and 7, bit-exact against the model 0.2.0 passed. `stress.py` passes: 0 clobbers, worst block per core 1,615.5 and 1,526.4 executed instructions a sample (0.2.0: 1,347.5 and 1,326.4).
+- **Part changes on a whole Octatrack** (`ot_emu` with both DSP cores, the package built from this source, a trig on step 1 of every track): Part 1 has MIDIVERB on T3 and T7, Part 3 DELAY on every FX2, Part 2 DARK REV on T1 and T5 and MIDIVERB on T3 and T7; Parts 1, 3, 2 played in turn. 0.2.0 stopped the DSP 23 ms after the change to Part 2 on base 0.8.9 and 25 ms after it on the development tree of 23 December. 0.2.1 ran through 7 and 9 changes with no stop. DARK REV wrote into Midiverb's memory after the first change on both; the reverb stayed silent for as long as that Part played and was back the next time the Part came up.
+- **DSP cost:** the dearest program, Midiverb II #69, 330.4 to 397.4 executed instructions a sample at a trig split; in the cycle model 595.0 to 631.5 chip cycles, the median program 397.2 to 416.1. The unit read 613.3 where the model said 595.0, so 0.2.1 should read about 649 on T1-T4, above the 632 the package declares. Read it on a unit and raise that figure before the release.
+- **CPU cost:** PROG's count per bank comes from `stream.h` instead of a search in every frame. `mv_frame` takes 245 ColdFire instructions instead of 610 with Midiverb I on the active track, 245 instead of 298 with Midiverb II, 217 instead of 259 with another track active. Old and new code left the same bytes in 7,680 compared frames. `test_values.py` checks the counts against the table.
+
+Not run: anything on a unit. The CPU price, the instance curve and the hardware record in this folder are 0.2.0's.
+
+### perf:audit, 0.2.1 (`npm run perf:audit -- check sdk/octatrack/modules/midiverb/evidence/performance.json --stamp`, emulator figures)
+
+| Check | Result |
+| --- | --- |
+| record | dsp record for midiverb@0.2.1-experimental |
+| cycles | 4 x 358.6 = 1434.4 of 3120 per sample per core (46%), measured 397.4 per instance |
+| stock benchmark | 397.4 vs DARK REV 242.38 (1.64x); the dearest stock effect is 330.94; justified in the record |
+| stress | 4 per core, eight tracks, 3 LFOs and 12 locked slots, 2 s, no clobber, no hang |
+
 ## On the unit
 
 - **0.2.0 on the owner's MKII, 27 Nov 2026** (OS 1.40C, development twin `46c30886` of main's base 0.8.2, built from `48f4a9b9c`; Dev17 bank C, Part 1 as loaded after the RAM boot, C04, 126 BPM). Every trial was rolled back. None logged a crash, stall, freeze or skipped track.

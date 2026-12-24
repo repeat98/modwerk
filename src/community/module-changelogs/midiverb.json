@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.2.1-experimental",
+    "date": "2026-12-24",
+    "changes": [
+      "Fixed: after a Part change another delay or reverb could take Midiverb's memory, and the Octatrack could then lose all sound until a restart. Midiverb now goes silent instead.",
+      "When that happens the reverb can stay silent until the next Part change. The dry sound keeps playing.",
+      "Less CPU while you are on the Midiverb track.",
+      "Every program sounds as in 0.2.0, and saved projects are unchanged."
+    ]
+  },
+  {
     "version": "0.2.0-experimental",
     "date": "2026-11-26",
     "changes": [
