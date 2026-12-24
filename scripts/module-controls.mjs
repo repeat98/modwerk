@@ -16,6 +16,9 @@ export function widgetProblems(native) {
     if (!formatter || formatter === 'inherit' || count === null || count === undefined) continue
     if (formatter === 'stepped' && count > 5) problems.push(`${where}: a switch for ${count} values; a switch has at most five positions, so use WIDE_STEPPED with labels`)
     else if (formatter === 'stepped' && !labels) problems.push(`${where}: a switch without labels shows numbers; give each position a word`)
+    // Its own switch (Param.only_widget_word) waits for a base whose FX page check accepts it: bases 0.8.7 and later drop the
+    // whole effect from the FX lists (#3115), and the package still builds, so nothing else would say so.
+    if (formatter === 'stepped' && param.widget) problems.push(`${where}: a select with its own switch (widget_word 0x${param.widget.toString(16)}) is dropped from the FX lists by Octatrack bases 0.8.7 and later until a base accepts it (#3115); leave widget_word out`)
     if ((formatter === 'plain' || formatter === 'bipolar') && count >= 2 && count <= 5) problems.push(`${where}: a knob for ${count} values; ${count} choices are a switch (STEPPED with labels)`)
     if (formatter === 'plain' && labels) problems.push(`${where}: a plain knob never draws its labels; use WIDE_STEPPED for a labelled list, or drop the labels`)
     // The name field holds five letters (sdk/octabam/tools/remix/schema.py, Param.name), so a mode select's longer word is cut
