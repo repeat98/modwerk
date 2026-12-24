@@ -81,8 +81,7 @@
 #define TEMPO24 0x8000181cu
 #define PLACE 0x8000485bu        /* + 8 t: where in a frame the track's last trig was */
 #define AGE 0x8000485cu          /* + 8 t: the time since it, while its AMP HOLD runs */
-#define MUTED 0x8000000au        /* a bit a track; the byte after it: soloed */
-#define SOLO_MODE 0x80000037u    /* set: a soloed track is heard, muted or not */
+#define MUTED 0x8000000au        /* a bit a track; the byte after it: soloed, heard even if muted */
 #define MACHINE 0x80000eb4u      /* a byte a track: the running machine */
 #define NEIGHBOR 3u
 
@@ -176,7 +175,7 @@ static void look(struct defrost_look *l)
     unsigned sr = mask();
     l->where = PAIR(RAM(NOW_BANK));
     uint8_t solo = RAM(MUTED)[1], muted = RAM(MUTED)[0];
-    l->silent = !solo ? muted : *RAM(SOLO_MODE) ? (uint8_t)~solo : (uint8_t)(muted | ~solo);
+    l->silent = solo ? (uint8_t)~solo : muted;
     /* A track into a NEIGHBOR is heard through that one, whatever its own mute says. */
     for (unsigned t = TRACKS - 1u; t--;)
         if (RAM(MACHINE)[t + 1u] == NEIGHBOR) l->silent = (uint8_t)((l->silent & ~(1u << t)) | (l->silent >> (t + 1u) & 1u) << t);
@@ -266,14 +265,21 @@ void defrost_tick(struct defrost_api *api)
     s->playing = playing;
     s->where = where;
 
-    /* A Part loaded by hand leaves no track without one, and no trig on those it loads. For the sequencer they have none
-     * until their trigs, and a trig leaves its PLACE and AGE (but one in sixteen with next to no AMP HOLD). */
-    unsigned starts = 0, by_hand = 1;
+    /* A Part loaded by hand leaves no track without one, and most of the tracks it loads have no trig just then. For the
+     * sequencer they have none until their trigs, and a trig leaves its PLACE and AGE, but one in sixteen with next to
+     * no AMP HOLD: one track that loads alone has had a trig. */
+    unsigned starts = 0, trigs = 0, quiet = 0, moved = 0, all = 1;
     for (unsigned t = 0; t < TRACKS; ++t) {
         struct defrost_track *d = &s->t[t];
         if (l.place[t] != d->place || (l.age[t] && (!d->age || l.age[t] < d->age))) starts |= 1u << t;
-        if (l.has[t] == NO_PART || (l.has[t] != d->has && starts >> t & 1u)) by_hand = 0;
+        if (l.has[t] == NO_PART) all = 0;
+        else if (l.has[t] != d->has) {
+            if (starts >> t & 1u) ++trigs;
+            else ++quiet;
+            if (d->has != NO_PART) moved = 1;
+        }
     }
+    int by_hand = all && quiet >= trigs && (part || moved || quiet > 1);
 
     int any = 0;
     for (unsigned t = 0; t < TRACKS; ++t) {

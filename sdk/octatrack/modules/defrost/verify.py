@@ -33,7 +33,7 @@ TRANSPORT, BANK, PART, TEMPO = 0x65b8, 0x1828, 0x1829, 0x181c  # what the sequen
 T_BANK, T_PART = 0x182a, 0x1832     # what each track has loaded
 FX2, VOL, LOCK = 56, 28, 52
 L_LOCK = 0x3c
-PLACE, AGE, MUTED, SOLOED, SOLO_MODE, MACHINE = 0x485b, 0x485c, 0x0a, 0x0b, 0x37, 0xeb4
+PLACE, AGE, MUTED, SOLOED, MACHINE = 0x485b, 0x485c, 0x0a, 0x0b, 0xeb4
 STATE = 140                       # bytes of struct defrost_state: 12 + 8 tracks of 16
 failed = []
 
@@ -494,6 +494,25 @@ with tempfile.TemporaryDirectory() as tmp:
     tick(60)
     check('the last of the eight tracks to load the new Part: it keeps its echo', vals(0) == {NEW127}, str(vals(0)))
     fresh()
+    change(2)
+    tick(60)
+    for t in range(1, 8):
+        load(t)
+    tick(60)
+    load(0, NEW127, same=True)
+    age(0, 0)
+    tick(60)
+    check('the same without a trace of its trig (AMP HOLD 0)', vals(0) == {NEW127}, str(vals(0)))
+    for busy in (1, 4):                             # other tracks trig in the tick of the choice
+        fresh()
+        by_hand(0)
+        tick()
+        by_hand(2, NEW127)
+        for t in range(8 - busy, 8):
+            load(t)
+        tick(60)
+        check(f'a Part chosen by hand while {busy} other tracks trig: fades', vals(0) == {(24, 60, 90, 10, 50, 20)}, str(vals(0)))
+    fresh()
     load(0)
     stop()
     tick(60)
@@ -575,8 +594,7 @@ with tempfile.TemporaryDirectory() as tmp:
         ram[MUTED] = ram[SOLOED] = 0
         tick()
         check(f'heard again, {name}: the new FB', vals(0) == {NEW127}, str(vals(0)))
-    for name, regs, dies in (('muted, but soloed in SOLO mode', {MUTED: 1, SOLOED: 1, SOLO_MODE: 1}, False),
-                             ('muted and soloed, no SOLO mode', {MUTED: 1, SOLOED: 1}, True),
+    for name, regs, dies in (('muted, but soloed', {MUTED: 1, SOLOED: 1}, False),
                              ('muted, heard through a NEIGHBOR', {MUTED: 1, MACHINE + 1: 3}, False),
                              ('heard through two NEIGHBORs, the last one muted', {MUTED: 4, MACHINE + 1: 3, MACHINE + 2: 3}, True)):
         fresh()
