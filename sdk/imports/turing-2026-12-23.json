@@ -6,7 +6,7 @@
   "changes": [
     "First release. TURING: a page behind LFO on each voice track with a 16-bit looping shift register moving one sound parameter (DST from the machine's SRC words and some SMPL, FLTR and AMP words), DEP, LCK (redraw / freeze at 64 / invert) and LEN 2-16; FUNC + trig keys flip cells and the trig LEDs show the loop while FUNC is held; YES bakes the loop into the pattern as stock p-locks on every step (TUN snapped to the pattern's PAD SCALE), NO right after restores the locks, the lock trigs' flags and DST. ev_key, ev_enc, ev_tick, ev_draw, ev_project and ev_render_in subscribers, a core_view_pages page (id 19); no stock site. Live modulation waits for a base hook."
   ],
-  "runtimeSourceSha256": "0c5fcebda219cbeea0cd7c8f7327095115470e834375405aa68338a72e19c3a6",
+  "runtimeSourceSha256": "ff16dafbd37f9a65696c1393043a1a695c556653554d19e0bc88fb8ce51709c5",
   "packages": [
     {
       "os": "1.74",
