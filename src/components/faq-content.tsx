@@ -335,6 +335,15 @@ const octatrack: FaqSection[] = [
         </>,
       },
       {
+        id: 'usb-disk-freeze',
+        title: 'Why did my Octatrack freeze after USB DISK MODE?',
+        keywords: 'freeze frozen hang usb disk mode eject card mac macos not ejected properly unplug cable restart',
+        answer: <>
+          <p>Your computer still had the card open. Switch the Octatrack off and on. Next time, eject the card on your computer and wait until it is gone; the Octatrack then leaves USB DISK MODE by itself.</p>
+          <p>If your Mac says the disk was not ejected properly, unplug the USB cable straight away and plug it in again: that can prevent the freeze.</p>
+        </>,
+      },
+      {
         id: 'module-fit',
         title: 'Why can’t I add or sync a module?',
         keywords: 'compatibility conflict cannot run together capacity memory fit room unavailable paused pending verification newer base',
