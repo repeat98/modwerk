@@ -41,10 +41,17 @@ One row per path that writes the card. A new writer adds its row; "not known" st
 A sync (`install`, `install-set` or `uninstall` from the terminal) is live at once, but `modset.c` writes the set only through
 its card gate (`sdk/runtime/logging/stock_140c.c` `octamod_log_can_flush`) and only while no host journal holds it: no
 track or recorder running, the transport rewound by a panel STOP (a pause or a MIDI STOP is not enough), the card and USB
-idle. Kept while the unit plays, the set stays unsaved, a set offer meanwhile is refused as busy (loader refusal 5, the
-pending save; 0 after a failed write), and a power cycle brings back the set before it (11 December 2026, MKII, official
-0.8.6: a 27-module set lost that way). A sync's start presses STOP once (`boot.c`), so this happens when play restarts during sync or a track
-keeps running; stop the unit before syncing, and a second STOP also stops tracks a first one leaves running. The device tool then watches for up to 20 s and prints `saved to the card` or `not on the card yet`. Read that, not
+idle. Kept while the unit plays, the set stays unsaved, and a power cycle brings back the set before it (11 December 2026,
+MKII, official 0.8.6: a 27-module set lost that way). Up to base 0.8.10 a set offer meanwhile is refused as busy (loader
+refusal 5, the pending save; 0 after a failed write); the base after it takes the offer, and one save writes both
+(`test_sets.c`; no unit run). A sync's start presses STOP once (`boot.c`), so this happens when play restarts during sync or
+a track keeps running; stop the unit before syncing, and a second STOP also stops tracks a first one leaves running.
+
+From the base after 0.8.10 the unit says so itself: `STOP TO SAVE MODULES` once per PLAY or pause, `STOP ALL TRACKS TO SAVE`
+after three seconds in which only a track or a recorder holds the save, `MODULES NOT SAVED` when a write fails. A save that
+a PLAY interrupts runs again half a second after the gate opens, not ten (`test_modset_card.c`; no unit run).
+
+The device tool then watches for up to 20 s and prints `saved to the card` or `not on the card yet`. Read that, not
 `do saved`: its card set stays 7 from an earlier save of the same start while a newer save waits (`modset.c` sets
 `pending` and leaves its result); only the MWVS status (request 36, byte 7 bit 4) says a save is pending. The site and the
 device tool both check those flags alongside the card result (`card-write.ts`). Status checks again while a write

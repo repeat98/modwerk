@@ -65,7 +65,7 @@ int main(void)
     modwerk_modset_candidate(offer,offer_bytes);CHECK(modwerk_modset_check_set(0,0));
     modwerk_modset_accepted();
     CHECK(modwerk_modset_generation==generation+1u && modwerk_modset_count==2 && pending && writes==written);
-    CHECK(!modwerk_modset_check_set(offer,offer_bytes) && noted==RUNTIME_BUSY); /* not on the card yet: the site retries */
+    CHECK(!modwerk_modset_check_set(offer,offer_bytes) && noted==RUNTIME_OK); /* made against the old set: no retry helps */
     const uint8_t *want[]={package[3],package[4]};uint8_t expected[32],got[32];CHECK(identity(want,sizes,2,expected));
     uint32_t ids_now[2];uint8_t sha_now[64];unsigned count=0;
     for(uint32_t at=HEADER;at<used();++count) {
@@ -75,7 +75,7 @@ int main(void)
     CHECK(runtime_journal_set_digest(ids_now,sha_now,count,got) && !memcmp(got,expected,32));
     /* A torn final write restores the previous complete set at next boot. */
     write_fail=1;modwerk_modset_service();CHECK(pending && modwerk_modset_result==SAVE_FAILED);
-    CHECK(!modwerk_modset_check_set(offer,offer_bytes) && noted==RUNTIME_OK);   /* a failed save: no retry helps */
+    CHECK(!modwerk_modset_check_set(offer,offer_bytes) && noted==RUNTIME_OK);   /* nor after a failed save */
     write_fail=0;boot();modwerk_modset_service();
     CHECK(installed==2 && ids[0]==11 && ids[1]==22);
     /* A module refused at boot (beta finding 69): a sync from what runs is accepted, and the card keeps both. */
@@ -87,9 +87,26 @@ int main(void)
     append(4,48);CHECK(modwerk_modset_check_set(offer,offer_bytes));
     boot();modwerk_modset_service();CHECK(modwerk_modset_result==RESTORED && installed==2);
     /* As many installed modules as the loader holds (once 20): 26 pass; one past the rows is FULL, not a bare refusal. */
-    unsigned bytes_now=offer_adding(24);CHECK(modwerk_modset_check_set(big,bytes_now));
+    unsigned bytes_now=offer_adding(24);CHECK(modwerk_modset_check_set(big,bytes_now) && !noted_place);
     bytes_now=offer_adding(RUNTIME_JOURNAL_ROWS-1u);CHECK(!modwerk_modset_check_set(big,bytes_now) && noted==RUNTIME_FULL);
+    CHECK(noted_place==RUNTIME_JOURNAL_ROWS-1u); /* two are installed: the last one offered is the one too many */
+    /* A set the card does not have yet, waiting or after a write that failed, does not keep the next one out (#2255):
+     * that one takes its place, and one save brings it back at the next start. An Undo of it still saves the first. */
+    make(4,33,0);
+    for(unsigned failed=0;failed<2u;++failed) for(unsigned undo=0;undo<2u;++undo) {
+        boot();modwerk_modset_service();accept(4,48);
+        write_fail=failed;if(failed) modwerk_modset_service();
+        CHECK(pending && (modwerk_modset_result==SAVE_FAILED)==(int)failed);
+        generation=modwerk_modset_generation;
+        bytes_now=offer_adding(1u+undo);CHECK(modwerk_modset_check_set(big,bytes_now) && noted==RUNTIME_OK);
+        modwerk_modset_candidate(big,bytes_now);CHECK(modwerk_modset_check_set(0,0));
+        if(undo) modwerk_modset_candidate(0,0);else modwerk_modset_accepted();
+        CHECK(pending && modwerk_modset_generation==generation+!undo);
+        count=modwerk_modset_count;write_fail=0;modwerk_test_ticks+=600u;modwerk_modset_service();
+        CHECK(!pending && modwerk_modset_result==SAVED);
+        boot();modwerk_modset_service();CHECK(modwerk_modset_result==RESTORED && installed==count);
+    }
     if(failures) return 1;
-    puts("Whole saved set: exact baseline, no intermediate saves, one Keep generation, torn-write fallback passed.");
+    puts("Whole saved set: exact baseline, no intermediate saves, one Keep generation, torn-write fallback, a set accepted while the last one waits for the card passed.");
     return 0;
 }

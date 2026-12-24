@@ -7,6 +7,19 @@
 #include "sha256.c"
 volatile uint32_t modwerk_flash_refusal, modwerk_flash_quiesced; /* flash.c, not linked here */
 static int usb_disk; int modwerk_machine_usb_disk(void) { return usb_disk; } /* runtime.c, not linked here */
+/* The DSP host port for port_words: the core selected, the time, and what a core's status reads (dead: it never moves). */
+static volatile uint8_t port_core;
+static uint32_t port_time, port_step = 40, port_read_at[4];
+static unsigned port_reads, port_dead = 2;
+static uint32_t port_timer(void) { return port_time += port_step; }
+static uint16_t port_status(void)
+{
+    port_read_at[port_reads++ & 3u] = port_time;
+    return (uint16_t)(port_core << 8 | (port_core != port_dead && port_time > 6000u ? 6u : 9u));
+}
+#define DSP_SELECT port_core
+#define HOST_ISR port_status()
+#define FRAME_TIMER port_timer()
 #include "dsp.c"
 #include "fxmap.c"
 #include <stdio.h>
@@ -15,6 +28,8 @@ const struct fx_legacy modwerk_fx_legacy[] = {{0x873d83ccu, 27, "E-Verb"}};
 int modwerk_fxpage_build(unsigned id, uint8_t *recipe, uint32_t bytes, unsigned slots) { (void)id; (void)recipe; (void)bytes; (void)slots; return 1; }
 static int restoring; /* loader.c's: 1 while a restore switches */
 int modwerk_runtime_restoring(void) { return restoring; }
+static int switching = 1; /* loader.c's: 0 while a set is only prepared */
+int modwerk_runtime_switching(void) { return switching; }
 void modwerk_fxpage_drop(unsigned id) { (void)id; }
 /* Legacy tests have no production owner/journal authority. */
 int modwerk_runtime_owner_snapshot(const uint8_t *p,struct runtime_owner *o) { (void)p;(void)o;return 0; }
@@ -362,6 +377,54 @@ int main(void)
     CHECK(modwerk_test_live_fx[13] == 4 && !owed);
     for (unsigned i = 0; i < 4u; ++i) return_tick();
     CHECK(!returning);
+    /* A set that updates two effects prepares both before it switches either (#3106): preparing takes nothing off its track,
+     * so the manager stays idle for the second. The switch of the second waits for the first's code. */
+    {
+        struct runtime_dsp second = fx, second_new;
+        second.module = 71, second.id = 0;
+        CHECK(modwerk_machine_dsp_admit(&none, &second) == RUNTIME_OK);
+        modwerk_machine_dsp_switch(&none, &second), nudge = 0;
+        second_new = second, modwerk_test_live_fx[13] = 26, switching = 0;
+        CHECK(modwerk_machine_dsp_admit(&fx, &newer) == RUNTIME_OK && modwerk_test_live_fx[13] == 26 && !owed);
+        idle = 0; CHECK(modwerk_machine_dsp_admit(&second, &second_new) == RUNTIME_OK); idle = 1; /* another transaction */
+        switching = 1;
+        CHECK(modwerk_machine_dsp_admit(&fx, &newer) == RUNTIME_OK && !modwerk_test_live_fx[13]);
+        idle = 0; CHECK(modwerk_machine_dsp_admit(&second, &second_new) == RUNTIME_BUSY); idle = 1;
+        CHECK(modwerk_machine_dsp_admit(&second, &second_new) == RUNTIME_OK);
+        modwerk_machine_dsp_switch(&second, &none), nudge = 0;
+        for (unsigned i = 0; i < 8u; ++i) return_tick();
+        CHECK(modwerk_test_live_fx[13] == 26 && !returning);
+    }
+    /* A Part that names more effects than a core holds: its FX2 slots run two, its FX1 slots stay dry for want of room. A set
+     * that updates both takes only the slots that ran, and gives each its own effect back, once. If the manager then
+     * refuses the whole Part they stay dry, and neither the self-test nor the next sync waits for them. */
+    {
+        struct runtime_dsp second = fx, second_new;
+        uint8_t live[16], part[16];
+        memcpy(live, modwerk_test_live_fx, 16);
+        second.module = 71, second.id = 0;
+        CHECK(modwerk_machine_dsp_admit(&none, &second) == RUNTIME_OK && second.id == 27);
+        modwerk_machine_dsp_switch(&none, &second), nudge = 0, second_new = second;
+        for (unsigned i = 0; i < 16u; ++i) modwerk_test_live_fx[i] = part[i] = i < 8u ? 0 : i & 1u ? 27 : 26;
+        switching = 0;
+        CHECK(modwerk_machine_dsp_admit(&fx, &newer) == RUNTIME_OK && modwerk_machine_dsp_admit(&second, &second_new) == RUNTIME_OK);
+        CHECK(!memcmp(modwerk_test_live_fx, part, 16) && !owed);
+        switching = 1;
+        CHECK(modwerk_machine_dsp_admit(&fx, &newer) == RUNTIME_OK && owed == 0x5500u);
+        modwerk_machine_dsp_switch(&fx, &newer), nudge = 0;
+        CHECK(modwerk_machine_dsp_admit(&second, &second_new) == RUNTIME_OK && owed == 0xff00u);
+        modwerk_machine_dsp_switch(&second, &second_new), nudge = 0;
+        for (unsigned i = 0; i < 16u; ++i) CHECK(!modwerk_test_live_fx[i]);
+        for (unsigned i = 0; i < 4u; ++i) return_tick();
+        CHECK(!memcmp(modwerk_test_live_fx, part, 16) && !owed);
+        for (unsigned i = 0; i < 16u; ++i) modwerk_test_live_fx[i] = 0; /* the manager parks them: the Part does not fit */
+        for (unsigned i = 0; i < 8u; ++i) return_tick();
+        CHECK(!returning && !owed);
+        for (unsigned i = 0; i < 16u; ++i) CHECK(!modwerk_test_live_fx[i]);
+        CHECK(modwerk_machine_dsp_admit(&second_new, &second) == RUNTIME_OK && !returning);
+        modwerk_machine_dsp_switch(&second_new, &none), nudge = 0;
+        memcpy(modwerk_test_live_fx, live, 16);
+    }
     /* An update refused after the park (its buffer past the FX2 block) gives the old code back, which never left. */
     modwerk_test_live_fx[13] = 26;
     newer.buffer = FX2_BUFFER + 1u;
@@ -370,6 +433,15 @@ int main(void)
     CHECK(modwerk_test_live_fx[13] == 26);
     for (unsigned i = 0; i < 4u; ++i) return_tick();
     CHECK(!returning);
+    /* What a stall's record says of each core: its port's status, core 0 then core 1, and both again 50 us (6,600 counts)
+     * later, so the core that stopped is the one that stays as it was. A timer that stands never holds the unit here. */
+    {
+        uint32_t words[5] = {0, 0, 0, 0, 0xffffffffu};
+        port_dead = 1, port_words(words, 6600u);
+        CHECK(words[0] == 0x009u && words[1] == 0x109u && words[2] == 0x006u && words[3] == 0x109u && words[4] == 0xffffffffu);
+        CHECK(port_reads == 4 && port_read_at[2] - port_read_at[1] >= 6600u && port_read_at[2] - port_read_at[1] < 6800u);
+        port_step = 0, port_words(words, 6600u); CHECK(port_reads == 8);
+    }
     /* MODULE COST (status.c): the one module, unfloored 7/4 of its claim, an estimate, on T6 FX2 (core 0). */
     struct modwerk_module_load loads[MODWERK_FX_IDS];
     CHECK(modwerk_dsp_module_loads(loads) == 1 && loads[0].id == 26 && loads[0].cycles == (244 * 7 + 3) / 4 &&

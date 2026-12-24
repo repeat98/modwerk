@@ -363,9 +363,9 @@ int modwerk_machine_dsp_admit(const struct runtime_dsp *from, struct runtime_dsp
     if (held) {
         int update = to->count && to->module == from->module; /* the loader switches only while nothing plays */
         if (!update && !modwerk_runtime_restoring()) { in_use_slot = (uint32_t)first_slot(held); return RUNTIME_IN_USE; } /* the host says why, and where */
-        park((unsigned)had, update);
+        if (modwerk_runtime_switching()) park((unsigned)had, update); /* not at prepare: the set's next effect would find the manager busy (#3106) */
     }
-    if (from->count && (!dl_publication_idle() || rebinding)) return RUNTIME_BUSY;
+    if (from->count && ((modwerk_runtime_switching() && !dl_publication_idle()) || rebinding)) return RUNTIME_BUSY;
     if (!to->count) return RUNTIME_OK;
     if (rebinding) return RUNTIME_BUSY;
     int id = had >= 0 ? had : choose(to->module, to->id, to->pinned);
@@ -843,11 +843,24 @@ unsigned modwerk_dsp_missing_list(uint8_t *out, unsigned first, unsigned most)
 /* The host side of each core's HI08 (sdk/octabam/tools/emu/ot_emu/dsp.h): the
  * window at 0x20000000 shows the core the GPIO byte selects, one byte register
  * per 4-byte stride in the low byte of a 16-bit access. */
+#ifndef HOST_ISR /* test_dsp.c has its own three */
 #define DSP_SELECT (*(volatile uint8_t *)0xfc0a400cu)
 #define HOST_ISR (*(volatile uint16_t *)0x20000008u) /* bit 0 RXDF, 3 HF2, 4 HF3 */
+#define FRAME_TIMER (*(volatile uint32_t *)0xfc07c00cu) /* DTCN3: 132 MHz, free-running */
+#endif
 #define HOST_RXL (*(volatile uint16_t *)0x2000001cu) /* a read takes the word */
 #define HOST_TXL (*(volatile uint16_t *)0x2000001cu) /* a write gives the core a word */
 #define EDMA_ES (*(volatile uint32_t *)0xfc044004u) /* bit 31 VLD, 11-8 the channel in error */
+/* Each core's host port at a stall: HOST_ISR of core 0 and of core 1, and both again `apart` timer counts later, so a
+ * core that still runs shows. Only from recover(): selecting a core breaks a transfer under way. */
+static void __attribute__((unused)) port_words(volatile uint32_t *out, uint32_t apart) /* unused: host tests but test_dsp.c */
+{
+    for (unsigned i = 0; i < 4u; ++i) {
+        if (i == 2u) for (uint32_t from = FRAME_TIMER, spin = 0; FRAME_TIMER - from < apart && spin < 100000u; ++spin) {}
+        DSP_SELECT = (uint8_t)(i & 1u);
+        out[i] = HOST_ISR;
+    }
+}
 #ifndef MODWERK_HOST
 /* The receiver's answer (dsp_receiver.asm): HF2 toggles for each packet handled, HF3 says refused.
  * Called from the frame-transfer interrupt at its end, where core 0 is selected. Never select core 1
@@ -885,10 +898,13 @@ void dl_abort(void);
  * status.c, report_words of them), each core's last packet header (magic, sequence, opcode, core, count or id,
  * offset or init, checksum, proc), what each track ran, and the host port's status: the selected core's ISR now
  * (RXDF bit 0 set: the core holds a word the ColdFire never took, so it waits at P:$97 for ever) and core 1's
- * as dsp_core1.s last read it. Read only: selecting a core here could break stock's transfer. */
+ * as dsp_core1.s last read it. Read only: selecting a core here could break stock's transfer. recover() then adds
+ * port_words' four from report word 85 on, where 128 effect ids end the loader's report; 89 is the next free one. */
 struct stall { uint32_t magic, count, reason, ticks, report_words, report[96]; uint16_t tx[2][8]; uint8_t live[16]; uint16_t isr[2]; };
 #define STALL ((volatile struct stall *)0x100ff900u)
-typedef char stall_fits_battery_ram[0x100ff900u + sizeof(struct stall) <= 0x100fff00u ? 1 : -1];
+#define STALL_PORTS 85u
+typedef char stall_fits_battery_ram[0x100ff900u + sizeof(struct stall) <= 0x100ffb00u ? 1 : -1]; /* modset.c's guard follows */
+typedef char stall_ports_after_report[DSP_REPORT_WORDS <= STALL_PORTS ? 1 : -1];
 typedef char stall_holds_report[sizeof ((struct stall *)0)->report / 4u >= DSP_REPORT_WORDS ? 1 : -1]; /* 66 + status.c's 12, more past 32 ids */
 unsigned modwerk_dsp_report(uint32_t *out);
 extern volatile uint32_t modwerk_dsp_watch_ticks;
@@ -933,6 +949,8 @@ static void recover(unsigned reason)
         modwerk_dsp_edma_es = EDMA_ES;
         *(volatile uint32_t *)0xfc044000u |= 1u << 17; /* eDMA CR: cancel the running transfer */
     }
+    port_words(STALL->report + STALL_PORTS, reason == 1u ? 6600u : 0u); /* 50 us; none while frames may still run (2) */
+    STALL->report_words = STALL_PORTS + 4u; /* last: until then the record is as long as the loader's report */
     for (unsigned core = 0; core < 2; ++core) {
         DSP_SELECT = (uint8_t)core;
         for (unsigned n = 0; n < 1024u && HOST_ISR & 1u; ++n) { (void)HOST_RXL; modwerk_dsp_drained = modwerk_dsp_drained + 1; }
@@ -1151,7 +1169,8 @@ void modwerk_selftest_refresh(void)
     modwerk_selftest.live = modwerk_runtime_active();
     { extern volatile uint32_t modwerk_flash_refusal; uint32_t loader = modwerk_runtime_refusal();
       modwerk_selftest.refusal = modwerk_flash_refusal ? 100u + modwerk_flash_refusal : /* flash.h: a refused or failed base write, apart from the loader's */
-          loader ? loader | (loader == RUNTIME_IN_USE && modwerk_runtime_refused_check() == RUNTIME_CHECK_DSP ? in_use_slot << 16 : 0u) : modwerk_controller_keybus_lost() ? (uint32_t)RUNTIME_FEATURE : (uint32_t)RUNTIME_OK; }
+          loader ? loader | (loader != RUNTIME_IN_USE ? modwerk_runtime_refused_place() & 0xffu : modwerk_runtime_refused_check() == RUNTIME_CHECK_DSP ? in_use_slot : 0u) << 16 :
+          modwerk_controller_keybus_lost() ? (uint32_t)RUNTIME_FEATURE : (uint32_t)RUNTIME_OK; }
 }
 enum { PLACE, WAIT, HOLD, CODE, CLEAR, EMPTY, RESET };
 /* st_live: what each slot ran before the test; st_base: the batch's background, that with a core the batch emptied

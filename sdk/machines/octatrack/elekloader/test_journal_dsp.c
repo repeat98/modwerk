@@ -17,6 +17,7 @@ void modwerk_machine_map_loaded(int ok) { (void)ok; }
 int modwerk_machine_map_line(unsigned k, uint8_t *sig, unsigned *lo, unsigned *hi, uint32_t *module, char *name)
 { (void)k, (void)sig, (void)lo, (void)hi, (void)module, (void)name; return 0; }
 int modwerk_runtime_restoring(void) { return 0; } /* loader.c's: no restore here */
+int modwerk_runtime_switching(void) { return 1; }
 volatile uint32_t dl_residency_words[2]; /* manager.c: each core's resident code words (dsp.c's budget box) */
 #include "fxmap.c"
 #include "fxpage.c"
