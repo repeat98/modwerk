@@ -1326,8 +1326,8 @@ static uint8_t place[16], next[16], made; /* a render's place in the last frame'
  * of 172 forced holds of entries about 100 µs late stopped it (an MKII, December 2026, stalls 67 to 72). So an entry
  * more than LATE_LO and less than LATE_HI late waits here until it is LATE_HI late: at most 110 µs, with the interrupt held, before mw_frame_t0 is stamped, so the budget does not charge
  * the wait to the frame. An entry's lateness is the last entry's plus the time between the two less GRID (a frame and
- * 0.5 µs, so that an error decays), never below 0; within NEAR of a whole frame or past it, it is less that frame
- * (the DSP skipped one: left at a frame less 0.5 µs it would decay into the window 0.1 s later and every entry
+ * 0.1 µs, so that an error decays), never below 0; within NEAR of a whole frame or past it, it is less that frame
+ * (the DSP skipped one: left at a frame less that 0.1 µs it would decay into the window later and every entry
  * would wait); IDLE or more after the last entry it is 0. The timer wraps every 32.5 s: only differences are used.
  * On a unit (owner's MKII, 22 November 2026, base 0.8 twins) the stall came at a pattern change from an empty pattern to
  * a busy one with modules placed, the entry 131 to 162 µs late after a 465 to 530 µs frame. With the frame ceiling
@@ -1335,7 +1335,11 @@ static uint8_t place[16], next[16], made; /* a render's place in the last frame'
  * twenty in a row ran on, each with one to eight entries held (the wait alone held eight and stalled on the ninth). So
  * every base waits; a development base can switch it off for a comparison (dev.c LATE). A held entry puts up to 553 µs between
  * two frames: the self-test allows that much (selftest.h's SELFTEST_FRAME_LIMIT). */
-#define GRID (FRAME + 66u)
+/* The excess is also what every late entry in a row reads low, as only one on time clears it. At 0.5 µs (66), 40 of
+ * them read 20 µs low and a wait to 190 µs ended at 210; octabam's MKII stopped after one that ended at 212 (its
+ * #1522, Sam Banks). A unit's frame measured 47,892.4 there: GRID has to stay above every unit's, or entries on time
+ * add up to a wait. */
+#define GRID (FRAME + 13u)
 #define NEAR 2640u     /* 20 µs */
 #define LATE_LO 10560u /* 80 µs: stall 56 (twin 24) came from an entry the trace put 138 µs late and this clock under 110 */
 #define LATE_HI 25080u /* 190 µs */

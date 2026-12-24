@@ -1093,6 +1093,7 @@ static void check_resting_machines(void)
  * test's. */
 #define US 132u
 #define TICK 12u
+#define OVER (GRID - FRAME)
 static uint32_t entered;
 static void late_fresh(uint32_t at)
 {
@@ -1162,11 +1163,11 @@ static void check_late_entry(void)
     for (unsigned i = 0; i < 6u; ++i) CHECK(!entry(FRAME));
     CHECK(!mw_late_max && !mw_late_hits && !mw_late_waits && !mw_late_wait_max);
     /* Below the window (70, 75 and 80 µs) and past it (190, 195, 200 and 250 µs) an entry goes straight on. The
-     * lateness is 0.5 µs under the interval's excess: GRID. */
+     * lateness is GRID's excess (OVER) under the interval's. */
     static const uint16_t outside[] = {1, 60, 70, 75, 80, 191, 195, 200, 250, 340};
     for (unsigned i = 0; i < sizeof outside / sizeof *outside; ++i) {
         uint32_t over = mw_late_over;
-        CHECK(!late_by(outside[i]) && entry_late == outside[i] * US - 66u && mw_late_max == entry_late);
+        CHECK(!late_by(outside[i]) && entry_late == outside[i] * US - OVER && mw_late_max == entry_late);
         CHECK(!mw_late_hits && !mw_late_waits);
         /* Past the window it is counted since boot (octabam's two such entries, 205 and 209 µs, both stalled); below, not. */
         CHECK(mw_late_over - over == (outside[i] > 190u ? 1u : 0u));
@@ -1179,7 +1180,7 @@ static void check_late_entry(void)
     mw_frame_last = LATE_LONG - 1u;
     for (unsigned i = 0; i < sizeof inside / sizeof *inside; ++i) {
         uint32_t over = mw_late_over;
-        CHECK(late_by(inside[i]) && entry_late == inside[i] * US - 66u && mw_late_max == entry_late);
+        CHECK(late_by(inside[i]) && entry_late == inside[i] * US - OVER && mw_late_max == entry_late);
         CHECK(mw_late_hits == 1u && mw_late_waits == 1u && mw_late_wait_max >= LATE_HI - entry_late && mw_late_over == over);
     }
     /* Of those eight waits, the two under 110 µs late count as barely late, and none came after a long frame; one after
@@ -1200,6 +1201,14 @@ static void check_late_entry(void)
       late_fresh(5000000u); mw_late_wait_on = 0;
       CHECK(!entry(FRAME) && !entry(FRAME + 149u * US) && mw_late_over == over + 1u);
       late_fresh(5000000u); }
+    /* Late entries in a row, none on time between them (octabam #1522): after 40 at 60 µs, one 90 µs late still waits, and
+     * no longer than 5 µs past LATE_HI. A unit whose audio clock runs 200 ppm slow is never late on time. */
+    late_fresh(5000000u);
+    CHECK(!entry(FRAME) && !entry(FRAME + 60u * US));
+    for (unsigned i = 1; i < 40u; ++i) CHECK(!entry(FRAME));
+    CHECK(entry(FRAME + 30u * US) && 90u * US + mw_late_wait_max < LATE_HI + 5u * US);
+    late_fresh(5000000u);
+    for (unsigned i = 0; i < 5000u; ++i) CHECK(!entry(FRAME + 10u) && !entry_late);
     /* The DSP skips the frame after a waited entry: the next comes two frames less the lateness later, on the grid. */
     CHECK(late_by(149) && !entry(2u * FRAME - 149u * US) && !entry_late && !entry(FRAME) && mw_late_waits == 1u);
     /* A chain of held entries, each frame ending in the window again: WAIT_RUN in a row brake the module machines. */
@@ -1228,29 +1237,29 @@ static void check_late_entry(void)
     }
     /* Lateness carries from one entry to the next: 60 µs twice is 120 µs. A frame that came early takes it back. */
     late_fresh(5000000u);
-    CHECK(!entry(FRAME) && !entry(FRAME + 60u * US) && entry(FRAME + 60u * US) && entry_late == 120u * US - 132u);
+    CHECK(!entry(FRAME) && !entry(FRAME + 60u * US) && entry(FRAME + 60u * US) && entry_late == 120u * US - 2u * OVER);
     CHECK(mw_late_ring[(mw_late_count - 1u) & 7u] == entry_late && !mw_late_ring[(mw_late_count - 3u) & 7u]); /* kept for a stall */
     late_fresh(5000000u);
     CHECK(!entry(FRAME) && !entry(FRAME + 60u * US) && !entry(FRAME - 60u * US) && !entry(FRAME + 60u * US));
     /* It is taken modulo a frame (three frames and 150 µs: the DSP skipped two), and four frames or more without an
      * entry start it again at 0, whatever it was. */
     late_fresh(5000000u);
-    CHECK(!entry(FRAME) && entry(3u * FRAME + 150u * US) && entry_late == 150u * US + 2u * FRAME - 2u * GRID - 66u);
+    CHECK(!entry(FRAME) && entry(3u * FRAME + 150u * US) && entry_late == 150u * US + 2u * FRAME - 2u * GRID - OVER);
     late_fresh(5000000u);
     CHECK(!entry(FRAME) && !entry(5u * FRAME + 150u * US) && !entry_late && !entry(FRAME));
     late_fresh(5000000u);
     CHECK(!entry(FRAME) && !entry(FRAME + 70u * US) && entry_late && !entry(IDLE) && !entry_late && !mw_late_hits);
-    /* After a skipped frame the sum is a frame less 0.5 µs: it counts as that frame. Left standing it decays 0.5 µs a
-     * frame into the window, and about 150 entries on the grid wait:
+    /* After a skipped frame the sum is a frame less OVER: it counts as that frame. Left standing it decays OVER a
+     * frame into the window, and entries on the grid wait:
      * 800 entries after a waited entry and its skipped frame, and after one 250 µs late and its skipped frame. */
     late_fresh(5000000u);
     CHECK(!entry(FRAME) && entry(FRAME + 149u * US) && !entry(2u * FRAME - 149u * US) && !entry_late);
     for (unsigned i = 0; i < 800u; ++i) CHECK(!entry(FRAME));
-    CHECK(mw_late_waits == 1u && mw_late_hits == 1u && mw_late_max == 149u * US - 66u);
+    CHECK(mw_late_waits == 1u && mw_late_hits == 1u && mw_late_max == 149u * US - OVER);
     late_fresh(5000000u);
     CHECK(!entry(FRAME) && !entry(FRAME + 250u * US) && !entry(2u * FRAME - 250u * US) && !entry_late);
     for (unsigned i = 0; i < 800u; ++i) CHECK(!entry(FRAME));
-    CHECK(!mw_late_waits && !mw_late_hits && mw_late_max == 250u * US - 66u);
+    CHECK(!mw_late_waits && !mw_late_hits && mw_late_max == 250u * US - OVER);
     /* The same with the unit's frame a little off the nominal one, either way: no entry on its grid waits. */
     for (uint32_t off = 0; off < 3u; ++off) {
         late_fresh(5000000u);
@@ -1268,7 +1277,7 @@ static void check_late_entry(void)
     /* Switched off (development bases) it counts the entry and does not wait; the lateness is kept the same way. */
     CHECK(late_by(149) && mw_late_hits == 1u);
     late_fresh(5000000u); mw_late_wait_on = 0;
-    CHECK(!entry(FRAME) && !entry(FRAME + 149u * US) && entry_late == 149u * US - 66u && mw_late_max == entry_late);
+    CHECK(!entry(FRAME) && !entry(FRAME + 149u * US) && entry_late == 149u * US - OVER && mw_late_max == entry_late);
     CHECK(mw_late_hits == 1u && !mw_late_waits && !mw_late_wait_max && !entry(2u * FRAME - 149u * US) && !entry_late);
     /* The budget times the frame from the wait's end: a waited frame is charged what it ran, not the wait. */
     fresh(); CHECK(late_by(149));

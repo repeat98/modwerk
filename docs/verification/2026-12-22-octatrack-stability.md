@@ -4,7 +4,7 @@ The base contains the stock fixes and LFO reload from [Sam Banks' Octabam at 513
 
 ## Reproduce locally
 
-Use Node 24, the repository toolchain, Unicorn with ColdFire support and the DSP host tools. Keep every output outside Git. Set `STOCK` to your OS 1.40C file, `RAW` to its original MAIN section, `BUILD` to a new private directory, `OT_EMU` to the ot_emu executable and `DSPBIN` to the directory holding `dsp_asm` and `dsp_host`.
+Use Node 24, the repository toolchain, Unicorn with ColdFire support and the DSP host tools. The scene check needs Unicorn with [Octabam's patch](https://github.com/sambanks/octabam/blob/3566df8f2c57590808a848a7c74b875ea8345cb2/tools/patches/unicorn_emac_fractional.patch) for the multiplier unit. Keep every output outside Git. Set `STOCK` to your OS 1.40C file, `RAW` to its original MAIN section, `BUILD` to a new private directory, `OT_EMU` to the ot_emu executable and `DSPBIN` to the directory holding `dsp_asm` and `dsp_host`.
 
 ```sh
 E=sdk/machines/octatrack/elekloader
@@ -23,7 +23,7 @@ The ColdFire checks unpack the actual linked run. The paste test boots a blank e
 
 ## Frame work and flash space
 
-The base incorporates [sample advance and slide rest](https://github.com/sambanks/octabam/pull/1517) at `e56480b6` and [lock skip and LFO rest](https://github.com/sambanks/octabam/pull/1508) at `1eb9a511`. Both changes are from Sam Banks under the MIT licence above.
+The base incorporates [sample advance and slide rest](https://github.com/sambanks/octabam/pull/1517) at `e56480b6` and [LFO rest](https://github.com/sambanks/octabam/pull/1508) at `1eb9a511`. From [v0.7.4](https://github.com/sambanks/octabam/tree/3566df8f2c57590808a848a7c74b875ea8345cb2) it takes [lock skip, scene rest and the Part copy](https://github.com/sambanks/octabam/pull/1554), its [two parameters a pass](https://github.com/sambanks/octabam/pull/1572) and the [frame loops](https://github.com/sambanks/octabam/pull/1555). All of them are Sam Banks' work under the MIT licence above.
 
 To reproduce the comparison, set `PREV` to a private bound build from [92a91fa](https://github.com/repeat98/modwerk/commit/92a91fa625214a4921c49124c3085ce733ff6e2e). Build it with the same OS, layout and toolchain as `BUILD`. Set `NATIVE` to the [Octabam checkout](https://github.com/sambanks/octabam/tree/f7d7290663135ff8bc4ea18aa45d2854a7b332c1) with its native emulator libraries built in `out/emu`. The two builds run in separate processes because the port shares its EMAC state across machines.
 
@@ -31,19 +31,30 @@ To reproduce the comparison, set `PREV` to a private bound build from [92a91fa](
 python3 -B scripts/octatrack-emulator/verify-timing.py "$NATIVE" "$PREV" "$BUILD"
 ```
 
-All 3,800 comparisons passed. These are counts of emulated ColdFire instructions between the same entry and exit addresses, including jumps. The table shows a fixed seed for each case. Instruction costs vary on the processor. A whole-frame measurement on hardware is still needed. The LFO and scene rows are from 24 December, against the same source without the detours.
+All 4,336 comparisons between the base before and after the v0.7.4 loops passed on 24 December, and 4,716 against stock. These are counts of emulated ColdFire instructions between the same entry and exit addresses, including jumps. The table shows a fixed seed for each case, without the shortcut and with it. Instruction costs vary on the processor. A whole-frame measurement on hardware is still needed.
 
-| Work in the measured region | Previous beta | New beta |
+| Work in the measured region | Without | With |
 | --- | ---: | ---: |
 | 16 samples at 1×, forward or reverse | 150 | 20 |
 | Eight tracks without slides | 1,898 | 386 |
 | Four tracks with slides | 1,898 | 1,186 |
 | Eight tracks with slides | 1,898 | 1,986 |
-| Empty restore mask and lock record | 751 | 65 |
-| Full restore mask and all 32 locks set | 1,328 | 1,341 |
-| No scene locks | 2,272 | 288 |
-| Scene locks on four tracks | 2,355 | 1,439 |
-| Scene locks on all eight tracks | 2,379 | 2,539 |
+| A trig without locks, the last one had none | 896 | 36 |
+| A trig with three locks, the last one had three | 953 | 327 |
+| All 32 parameters locked on both | 1,515 | 1,018 |
+| No scene locks | 2,272 | 348 |
+| A few scene locks on four tracks | 2,355 | 1,354 |
+| A few on all eight tracks | 2,379 | 1,990 |
+| A few on all eight, scene A muted | 2,629 | 1,733 |
+| A few on all eight, scene B muted | 2,494 | 1,403 |
+| Three in four parameters of all eight tracks | 2,970 | 3,618 |
+| A track's settings out of a new Part | 1,233 | 254 |
+| One of a voice's 24-byte copies | 27 | 11 |
+| A voice's count of 16 samples | 56 | 17 |
+| 16 frames of a 16-bit stereo sample | 109 | 90 |
+| Smoothing with nothing gliding | 433 | 148 |
+| Smoothing with one parameter gliding | 454 | 216 |
+| Smoothing with a glide on all eight tracks | 1,646 | 1,737 |
 | 24 live-mode LFOs at zero depth | 2,727 | 1,797 |
 | 12 of 24 at zero depth, one in five EXP or iEXP | 2,766 | 2,449 |
 | All 24 active | 2,766 | 2,862 |
@@ -51,15 +62,45 @@ All 3,800 comparisons passed. These are counts of emulated ColdFire instructions
 | All 24 at zero depth with EXP and iEXP | 2,985 | 3,153 |
 | All 24 at zero depth with a depth subscriber | 2,871 | 1,852 |
 
+An instrumented private ot_emu also counted every instruction of whole frame interrupts. Its synthetic project loops one 16-bit stereo sample on eight FLEX tracks at 240 BPM, with FILTER and DELAY on each and the crossfader in the middle. "Before" is the base without the v0.7.4 loops. Each number is a median, for scene locks with no scene muted / A muted / B muted. Stock splits a voice's frame more often than the base, which moves its column by up to 2,500.
+
+| Whole frame interrupt | Stock | Before | With |
+| --- | ---: | ---: | ---: |
+| Empty project | 14,046 | 10,833 | 10,624 |
+| Eight samples playing | 20,376 | 16,631 | 15,558 |
+| Eight tracks trig at once, three locks each | 36,643 | 33,556 | 27,459 |
+| Eight tracks start in a new Part, 12 cases | 39,273–43,550 | 34,300–40,524 | 25,275–32,511 |
+| One scene lock | 22,853 / 23,177 / 23,024 | 16,921 / 18,897 / 18,814 | 15,648 / 15,578 / 15,685 |
+| One track whole, in A and B | 22,749 / 23,028 / 22,848 | 17,358 / 19,343 / 19,211 | 16,302 / 16,325 / 16,323 |
+| About three a scene on each of eight tracks | 22,766 / 23,350 / 23,213 | 19,682 / 19,192 / 19,116 | 18,039 / 17,070 / 17,195 |
+| Eight tracks whole, in A and B | 22,492 / 22,383 / 23,527 | 21,871 / 20,635 / 20,765 | 20,739 / 19,406 / 19,573 |
+| Eight tracks whole, in A only | 21,659 / 23,409 / 21,790 | 21,769 / 19,261 / 19,784 | 22,085 / 15,980 / 18,651 |
+| Eight tracks whole, in B only | 22,994 / 23,166 / 23,346 | 22,304 / 22,138 / 19,110 | 22,489 / 21,062 / 15,917 |
+
+These got dearer:
+
+- Scenes with both on and no lock take 60 more than before. A track with most of its parameters locked takes up to 120 more than before, most when only one of the two scenes locks them.
+- Many scene locks on every one of the eight tracks take more than stock's loops: from eight a track when they are scattered or sixteen when they are neighbours, at most 1,108. With scene A muted that starts at thirteen and is at most 294, with B muted at eleven and at most 446.
+- Smoothing takes 91 more while something glides on all eight tracks. A voice's count takes up to 9 more with a loop or a repeat, for one or two samples or at a very high rate, and a run of up to three stereo frames 5 more.
+- With POLY8's hooks in place a track's first trig in a new Part takes 5 more.
+
+How each shortcut works and what was compared:
+
 - Sample advance combines equal 32-bit step and period when the remainder is in range. The tests cover forward and reverse, position wrap, unequal rates, high words, fractional remainders and nonpositive counts.
-- Slides skip only a completely empty 32-byte record. Locks check restore and apply separately. The comparison includes registers, status flags and the affected memory for samples, slides and locks.
-- Scene rest skips the blend between scene A and B for a track that neither scene locks. The comparison covers random locks, each scene mute, values of either sign, 8 KB of working memory and the stack. With a scene muted stock takes another path and nothing changes.
+- Slides skip only a completely empty 32-byte record. The comparison includes registers, status flags and the affected memory for samples and slides.
+- The v0.7.4 loops leave other values than stock in registers and flags that nothing reads afterwards. The checks compare memory, the multiplier unit and every register that stock, a base hook or a module hook reads after the exit. Before every instruction they write an interrupt's stack frame over the free stack. Random values in the other registers at the trig, scene and Part copy exits changed nothing in the 17,088 frames below.
+- Trigs go from one set lock to the next. 1,376 cases cover each track, random banks, Parts and machines, and the flags that keep, restore or apply nothing.
+- The scene loops blend only what a scene locks, for both scenes on and for either muted. 1,920 frames cover values of either sign, crossfader positions and the time before the first crossfader message. They use a second accumulator. Stock's frame interrupt saves all four with their extension words, MACSR and the mask, and so does the delay's routine, the only stock code above it that uses the unit.
+- The Part copy runs stock's own copy while either place POLY8 hooks (`0x4000c0d6`, `0x4000c140`) is not stock's. 256 cases cover each track, both hooks and machine numbers of modules that are gone.
+- 17,088 frame interrupts of the eight-track project wrote the same bytes to memory and to the device registers before and after, apart from the base's frame clock and three stock counters that follow the card and a timer. Entered with random values in the multiplier unit, each gave them and every register back, and so did 17,089 calls of the delay's routine. No glide, mono or 24-bit sample ran there. The MIDI port's interrupt cut in eleven times, the delay's never.
 - The LFO phase, restart and fractional advance still run. At depth zero the output scratch may differ until the next live evaluation. The test runs the image's own TRIG modes for 12 frames at depth zero and 12 with the depth raised. It compares destinations, phase and fraction in every frame and the output once the depth is up. RND, EXP, iEXP, module waves such as Deja Vu's, HOLD and contributed destinations keep all their calls: EXP and iEXP decay their own last output, so a skipped call plays a wrong value until the next trig. If WAVE or TRIG changes while an LFO rests at depth zero, EXP, iEXP and HOLD can start from an older output than stock's until the next trig or, for EXP and iEXP, the next cycle. With a registered depth handler only track 1's LFO 3 keeps its call at depth zero, once a frame. FM Synth counts its clock there. The subscriber fixture exercises the dispatcher with an empty callback entry. The shortcut rejoins after the entire Modwerk destination hook.
+- The v0.7.4 loops add 1,076 bytes to the packed base: lock skip 244, the scene loops 340, the frame loops 168 and the Part copy 324. Together they take one of the 13,354 pages of 6 KB that hold samples.
 - On the bound 0.8.11 build the container fell from 851,356 to 845,756 of 851,712 bytes. Free space grew from 356 to 5,956 bytes after adding the six detours. The boot decoder is unchanged. The native and browser packers produced identical images and agreed on 128 synthetic streams, including offsets around 3,328 and 65,536.
 
 ## What to check on MKI and MKII
 
 - Compare the two builds at 1×, pitched and reversed on eight tracks. Measure frame time and listen for glitches first on an empty pattern, then with slides and locks on every step. Clear the locks and check the Part values return.
+- Change between patterns of different Parts with eight tracks starting on step one, then again with POLY8 on a track. Check each track's machine, settings and scene locks on that step. Use 16-bit, 24-bit, mono and stereo samples, short loops and slices.
 - Move the crossfader slowly and by its ends, first without scene locks, then with locks on one and on all eight tracks. Mute scene A, then B. Listen for steps in level or filter and measure the frame time in each case.
 - Raise depth after several silent bars and compare phase and sound across EXP, iEXP, RND, HOLD, designer waves, a locked Deja Vu loop and retriggers. Repeat with FM Synth and CX OSC loaded, including their clock and custom destinations.
 - Put a recognizable arrangement on either side of a scratch arrangement. Insert at END and in the middle at 255 and 256 rows, then save and reload all three. Repeat with Arr Rows. The capacity guard alone cannot prove that all 256 rows survive reload.

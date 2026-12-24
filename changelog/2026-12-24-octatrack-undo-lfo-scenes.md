@@ -1,2 +1,2 @@
 - Octatrack: pressing the key again after you paste or clear a track, a Part or an SRC page always brings back what was there, also when it holds a module that is missing or does not fit. Ships with the next base.
-- Tracks without scene locks take less of the CPU in every pattern. With scene locks on all eight tracks it takes slightly more than before.
+- Tracks without scene locks take less of the CPU in every pattern.

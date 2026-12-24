@@ -10,7 +10,7 @@ import random
 import sys
 
 try:
-    from unicorn import Uc, UC_ARCH_M68K, UC_HOOK_CODE, UC_HOOK_MEM_WRITE, UC_MODE_BIG_ENDIAN
+    from unicorn import Uc, UC_ARCH_M68K, UC_HOOK_CODE, UC_HOOK_MEM_WRITE, UC_MODE_BIG_ENDIAN, m68k_const
     from unicorn.m68k_const import (UC_CPU_M68K_CFV4E, UC_M68K_REG_PC, UC_M68K_REG_A0, UC_M68K_REG_A1,
                                     UC_M68K_REG_A2, UC_M68K_REG_A3, UC_M68K_REG_A7, UC_M68K_REG_D0,
                                     UC_M68K_REG_D1, UC_M68K_REG_D2, UC_M68K_REG_D3, UC_M68K_REG_D4,
@@ -55,6 +55,7 @@ BEGIN, INTERRUPT, END = 0x400A45A8, 0x400A4648, 0x400A469A
 def machine(stock):
     cpu = Uc(UC_ARCH_M68K, UC_MODE_BIG_ENDIAN)
     cpu.ctl_set_cpu_model(UC_CPU_M68K_CFV4E)
+    cpu.reg_write(m68k_const.UC_M68K_REG_SR, 0x2700)    # supervisor, as the OS runs: the base masks interrupts
     end = 0x42000000
     dram_size = (end - 0x40000000 + 4095) & ~4095
     for base, size in ((0x40000000, dram_size), (0x46100000, 0x10000),
@@ -444,11 +445,178 @@ def delay():
     print("PASS delay floor and cursor, 288 cases")
 
 
+SP, PARTS = 0x40ff1000, 0x40170f70
+LANE, MASK, RECORD = 0x80000810, 0x80001538, 0x80001558
+REGS = {f'{kind}{i}': getattr(m68k_const, f'UC_M68K_REG_{kind.upper()}{i}') for kind in 'da' for i in range(8)}
+
+
+def against_stock(name, start, stop, live, cases):
+    """A frame loop's shorter version against stock's own, from the same memory. Compares core RAM, the frame's stack, the
+    EMAC and the `live` registers: those the code from `stop` on reads before it sets them. The others start at random, and
+    an interrupt's stack frame lands below the stack pointer before every instruction. A case with a label must take fewer
+    instructions than stock, unless the label ends in *."""
+    cpus, count, shown, emac = (machine(True), machine(False)), [0], [], 0x40ff8000
+
+    def interrupt(uc, *_):
+        count[0] += 1
+        uc.mem_write(uc.reg_read(REGS['a7']) - 64, b'\xa5' * 64)
+
+    for cpu in cpus:
+        cpu.hook_add(UC_HOOK_CODE, interrupt, begin=0x40000400, end=0x41ffffff)
+        # macsr to d6 and 0 to macsr, for the bare accumulators; acc0..acc3, accext01, accext23 to d0..d5, mask to d7
+        cpu.mem_write(emac, bytes.fromhex('a986a93c00000000a180a381a582a783ab84af85ad87'))
+    for n, (label, registers, memory) in enumerate(cases):
+        rng, states, counts = random.Random(n), [], []
+        core, stack = rng.randbytes(0x8000), rng.randbytes(0x400)
+        registers = {**{r: rng.getrandbits(32) for r in REGS}, 'a7': SP, **registers}
+        for cpu in cpus:
+            for at, data in {0x80000000: core, SP: stack, **memory}.items():
+                cpu.mem_write(at, data)
+            for r, value in registers.items():
+                cpu.reg_write(REGS[r], value & 0xffffffff)
+            count[0] = 0
+            cpu.emu_start(start, stop, count=20000)
+            assert cpu.reg_read(UC_M68K_REG_PC) == stop, (name, n, 'did not reach the exit')
+            states.append([cpu.mem_read(0x80000000, 0x8000), cpu.mem_read(SP, 0x400), *(cpu.reg_read(REGS[r]) for r in live)])
+            counts.append(count[0])
+            cpu.emu_start(emac, emac + 22)
+            states[-1] += [cpu.reg_read(REGS[f'd{i}']) for i in range(8)]
+        assert states[0] == states[1], (name, n, label, 'differs from stock')
+        if label:
+            assert counts[1] < counts[0] or label.endswith('*'), (name, label, 'takes no less than stock', counts)
+            shown.append(f'{label} {counts[0]} -> {counts[1]}')
+    print(f'PASS {name}, {n + 1} cases as stock; instructions, stock -> build:', *shown, sep='\n    ')
+
+
+def part_store(rng):
+    """A bank and Part number and that Part's random data, with two of its scenes and a stock machine on each track."""
+    bank, part = rng.randrange(16), rng.randrange(4)
+    data = bytearray(rng.randbytes(6322))
+    data[:2] = bytes(rng.randrange(16) for _ in range(2))
+    data[18:26] = bytes(rng.randrange(5) for _ in range(8))
+    return bank, part, {PARTS + bank * 635712 + part * 6322: bytes(data)}
+
+
+def trig_locks():
+    """A trig puts back what the last trig locked, then applies its own locks."""
+    rng, full = random.Random(1), 0xffffffff
+    three = 1 << 6 | 1 << 17 | 1 << 25
+    names = {(0, 0, 0): 'no locks', (0, 0, 1): 'three', (0, 0, 2): 'all 32', (0, 8, 2): 'restore', (0, 64, 2): 'apply'}
+    for track in range(8):
+        for flags in (0, 4, 8, 64):     # as stock tests them: 4 keeps the record, 8 applies nothing, 64 restores nothing
+            pairs = [(0, 0), (three, three), (full, full), (0, three), (three, 0)]
+            pairs += [(1 << i, 1 << 31 - i) for i in range(32)] + [(rng.getrandbits(32), rng.getrandbits(32)) for _ in range(6)]
+            for i, (mask, locked) in enumerate(pairs):
+                bank, part, memory = part_store(rng)
+                memory.update({
+                    SP + 114: word(track), SP + 184: word(MASK + 4 * track), SP + 208: word(LANE + 72 * track + 31),
+                    MASK + 4 * track: word(mask),
+                    RECORD + 32 * track: bytes(rng.randrange(128) if locked >> b & 1 else 255 for b in range(32))})
+                yield names.get((track, flags, i)), {'a4': flags, 'd6': bank, 'd7': part}, memory
+
+
+def part_copies():
+    """A track's first trig in a new Part copies the track's settings out of it. POLY8 hooks two places in there."""
+    rng, sites = random.Random(3), []
+    for at, n, change in (0x4000c0d6, 8, '7001'), (0x4000c140, 6, '4228001a'):  # another machine; a setup byte cleared
+        own, hook = RAW[at - 0x40000400:][:n], 0x40ff0000 + (at & 0xfff)
+        sites.append(({at: own}, {at: b'\x4e\xf9' + word(hook),
+                                  hook: own[:4] + bytes.fromhex(change) + own[4:] + b'\x4e\xf9' + word(at + n)}))
+    for n in range(64):
+        for hooked in (0, 0), (1, 0), (0, 1), (1, 1):
+            bank, part, memory = part_store(rng)
+            if n % 8 == 7:      # a machine number of a module that is gone
+                memory[PARTS + bank * 635712 + part * 6322 + 18] = rng.randbytes(8)
+            for site, h in zip(sites, hooked):
+                memory.update(site[h])
+            track = n % 8
+            memory.update({SP + 114: word(track), SP + 208: word(LANE + 72 * track + 31)})
+            yield {(0, 0): 'one track', (1, 1): 'one track, both hooked*'}.get(hooked) if n == 0 else None, {
+                'd6': bank, 'd7': part}, memory
+
+
+def scenes():
+    """The crossfader blends 30 parameters a track between scenes A and B: a byte of each in a row of 64, its top bit set
+    where the scene locks nothing. The last four bytes of a row are spare."""
+    rng = random.Random(2)
+    # The share of bytes scene A locks, that of B, and on how many tracks.
+    kinds = {'no lock': (0, 0, 8), 'one lock': (0, 0, 8), 'one track': (1, 1, 1), 'a tenth': (.1, .1, 8), 'most': (.7, .7, 8),
+             'all of A': (1, 0, 8), 'all of B': (0, 1, 8), 'all': (1, 1, 8)}
+    dearer = ('most', 'all of A', 'all of B', 'most, B muted')
+    for n in range(60):
+        for muted in ((0, 0), (1, 0), (0, 1), (1, 1)):
+            for kind, (*share, tracks) in kinds.items():
+                rows = bytearray(
+                    rng.randrange(256) if i > 59 else rng.randrange(128) if (t - n) % 8 < tracks and rng.random() < share[i % 2]
+                    else rng.randrange(128, 256) if n % 8 == 7 else 255 for t in range(8) for i in range(64))
+                if kind == 'one lock':
+                    rows[n % 8 * 64 + n * 7 % 60] = rng.randrange(128)
+                # The two weights of a track add up to -1.0. Until the first crossfader message reaches it they are 0.
+                fades = [rng.choice((0, 1, 0x4000, 0x7fff, 0x8000, rng.randrange(0x8001))) for _ in range(20)]
+                weights = b''.join(word((-x & 0xffff) << 16 | x - 0x8000 & 0xffff if n % 8 or rng.random() * 64 < n else 0)
+                                   for x in fades)
+                label = kind + ('', ', B muted', ', A muted')[muted[1] - muted[0]]
+                yield label + '*' * (label in dearer) if n == 1 and muted != (1, 1) else None, {'a7': SP - 12}, {
+                    SP + 60: word(0x80000510 + n % 2 * 384), SP + 136: word(0x80000110 + n % 2 * 512),
+                    0x80000006: bytes(muted), 0x80000ed4: bytes(rows), 0x80003c60: weights}
+
+
+def voice_copies():
+    """A voice copies its 24 bytes of loop points to its own frame and back."""
+    for n in range(8):
+        yield None if n else 'one chunk', {'a2': 0x80002000 + 8 * n, 'a6': SP + 0x200, 'd2': SP + 0x200 - 48}, {
+            0x8000201f + 8 * n: b'\1'}
+
+
+def chunk_counts():
+    """How many samples of a chunk a voice plays, and where its loop or slice ends."""
+    rng, voice = random.Random(4), 0x80003000
+    names = {(16, 1, 0): '16 samples', (1, 1, 0): 'one sample*', (16, 1, 1): '16 samples of a loop*'}
+    for count in (*range(18), 40):
+        # 0x7ffffff is the longest step whose sixteenfold fits in stock's product. Past it the product can wrap.
+        steps = -5 * (count > 0), 0, 1, *(rng.randrange(1, 0x7ffffff) for _ in range(12)), 0x7ffffff, 0x8000000, 0x30000000
+        for step in steps:
+            for repeats in (0, 1) if step > 0 else (0,):
+                yield names.get((count, step, repeats)), {'a3': voice, 'a6': SP + 0x200}, {
+                    SP + 44: word(count), SP + 0x208: bytes([rng.choice((0, 2, 127, 255))]),
+                    voice + 4: word(repeats) + word(rng.randrange(4)) + word(rng.randrange(1 << 28)),
+                    voice + 24: word(rng.randrange(1 << 28)) + word(step & 0xffffffff)}
+
+
+def sample_formats():
+    """A voice reads 16 or 24-bit, mono or stereo sample frames. Only 16-bit stereo, the last one, has a loop of its own."""
+    voice, fp, names = 0x80002000, SP + 0x200, {(16, 3, 0): '16 stereo frames', (3, 3, 0): 'three stereo frames*'}
+    for count in range(34):
+        for kind in range(4):
+            for odd in (0, 2):
+                yield names.get((count, kind, odd)), {'a2': voice, 'a6': fp, 'd2': count, 'd3': 0x80004000 + odd}, {
+                    voice + 30: bytes([kind]), fp + 8: word(0x80006000), fp - 84: word(0x80003000)}
+
+
+def smoothing():
+    """Counters for 256 values that glide to a new setting, four values each. A negative one is done."""
+    rng = random.Random(5)
+    for n in range(166):
+        busy = [n == 1 or n == i + 2 or n > 65 and rng.random() * 100 < n - 65 for i in range(64)]
+        yield {0: 'all at rest', 1: 'all gliding*', 2: 'one gliding'}.get(n), {}, {0x80000db4: b''.join(
+            word(rng.choice((0, 1, rng.randrange(1 << 31))) if b else rng.randrange(1 << 31, 1 << 32)) for b in busy)}
+
+
 if __name__ == '__main__':
     delay()
     verify_paste()
     undo_keys()
     arranger()
     switch_tick()
+    against_stock('trig locks', 0x4000c42c, 0x4000c614, ('a4', 'a7'), trig_locks())
+    against_stock('Part copies', 0x4000c0b4, 0x4000c28e, ('d2', 'd3', 'd6', 'd7', 'a4', 'a7'), part_copies())
+    against_stock('scenes', 0x4000cc62, 0x4000cf40, ('a7',), scenes())
+    # Stock too keeps the copy routine's address in a3 for these two calls, and reads it for nothing else.
+    against_stock('voice copies 1 and 2', 0x40007b9a, 0x40007d60, REGS.keys() - {'a3'}, voice_copies())
+    against_stock('voice copy 3', 0x40007d4e, 0x40007d60, REGS, voice_copies())
+    against_stock('voice copy 4', 0x40007dc8, 0x40007dda, REGS, voice_copies())
+    against_stock('chunk counts', 0x40004126, 0x40004172, REGS, chunk_counts())
+    against_stock('sample formats', 0x4000873c, 0x40008806, REGS, sample_formats())
+    against_stock('smoothing', 0x4000d62c, 0x4000d6ce, REGS, smoothing())
     timers()
     sys.exit(reload_lfos())
