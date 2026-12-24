@@ -46,8 +46,10 @@ STABILITY = (
     (0x4000c436, '1e1b28b257a2186dd9fa6e769c6178bc799e9d7179b58e4a9cb67905dca75c17', 'jmp', 'lskip_rest'),
     (0x4000c5a4, '77a26e4588f8aeaada89b4c7ae099b4c7bae87fb9bb665b8ec5c856f7bd5d31d', 'jmp', 'lskip_apply'),
     (0x4000d014, '64fd13439665c5c2a3d74c167595627e15ecec18f0138ff2e01b49d90fe97e66', 'jmp', 'lfo_rest'),
-    # Scene rest: the head of the loop that blends a track's parameters between scene A and B.
-    (0x4000ce5a, '6abc29a79696af2b37d67eeae982a7b5fa2d00e1a0f6cf4f4fa4a0cc72988d58', 'jmp', 'scene_rest'),
+    # Scene rest (v0.7.4): the three loops that blend a track's parameters between scenes A and B, one for each mute.
+    (0x4000ce42, '234ee7f1c4ac0264d74f4c3f54bd54912d6dd2f82a90c44849a8172194ffb793', 'jmp', 'sr_morph'),
+    (0x4000cc96, 'bbfa482ccdbfd2dd7143b6be72bfba9ce98b60642e66217f8e0e148a8ad44aba', 'jmp', 'sr_bonly'),
+    (0x4000cd7a, '234ee7f1c4ac0264d74f4c3f54bd54912d6dd2f82a90c44849a8172194ffb793', 'jmp', 'sr_aonly'),
     # Sample browser. Keep the two LEAs and JSR, replace only their absolute operands.
     (0x4006a59a, '1e35143789e655162c2073384f74e9f0ae53cfade6145575f1800b27c4849fd4', 'ptr', 'bpg_cat'),
     (0x4006a7e0, '723d6be36c4b79d70aefaca28cb685ee74461ac8e42937a664b21a15fc2509cf', 'ptr', 'bpg_join'),
@@ -70,7 +72,7 @@ STABILITY = (
 def stability_sites(stock_at, sha):
     sites = []
     for address, guard, op, value in STABILITY:
-        size = 4 if op == 'ptr' else 6
+        size = 4 if op == 'ptr' else 8 if value in ('sr_morph', 'sr_aonly') else 6     # whole instructions
         stock = stock_at(address, size)
         if len(stock) != size or sha(stock) != guard:
             raise ValueError('Stock bytes at %#x differ from OS 1.40C.' % address)

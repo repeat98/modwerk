@@ -522,7 +522,7 @@ def scenes():
     # The share of bytes scene A locks, that of B, and on how many tracks.
     kinds = {'no lock': (0, 0, 8), 'one lock': (0, 0, 8), 'one track': (1, 1, 1), 'a tenth': (.1, .1, 8), 'most': (.7, .7, 8),
              'all of A': (1, 0, 8), 'all of B': (0, 1, 8), 'all': (1, 1, 8)}
-    faster = ('no lock', 'one lock', 'one track')
+    dearer = ('most', 'all of A', 'all of B', 'most, B muted')
     for n in range(60):
         for muted in ((0, 0), (1, 0), (0, 1), (1, 1)):
             for kind, (*share, tracks) in kinds.items():
@@ -536,7 +536,7 @@ def scenes():
                 weights = b''.join(word((-x & 0xffff) << 16 | x - 0x8000 & 0xffff if n % 8 or rng.random() * 64 < n else 0)
                                    for x in fades)
                 label = kind + ('', ', B muted', ', A muted')[muted[1] - muted[0]]
-                yield label + '*' * (label not in faster) if n == 1 and muted != (1, 1) else None, {'a7': SP - 12}, {
+                yield label + '*' * (label in dearer) if n == 1 and muted != (1, 1) else None, {'a7': SP - 12}, {
                     SP + 60: word(0x80000510 + n % 2 * 384), SP + 136: word(0x80000110 + n % 2 * 512),
                     0x80000006: bytes(muted), 0x80000ed4: bytes(rows), 0x80003c60: weights}
 

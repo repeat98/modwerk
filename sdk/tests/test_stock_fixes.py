@@ -42,6 +42,7 @@ PINNED = {'pattern_led.s': (0x400d7000, None, 318, 'bba9a36a315002a9c3a48e279032
 SKIPPED = (
     (0x4000888a, 0x400088a4, ()), (0x40008e60, 0x40008e7a, ()),
     (0x4000c436, 0x4000c59e, ()), (0x4000c5a4, 0x4000c614, ()),
+    (0x4000cc96, 0x4000cd22, ()), (0x4000cd7a, 0x4000cdfe, ()),
     (0x4000ce42, 0x4000cefc, ()),
 )
 
@@ -102,7 +103,7 @@ class SiteTests(unittest.TestCase):
         targets = [('advance_fwd', 6), ('advance_rev', 6), ('sl_entry', 6),
                    ('lskip_rest', 6), ('lskip_apply', 6),
                    ('lfo_rest', 6),
-                   ('scene_rest', 6)]
+                   ('sr_morph', 8), ('sr_bonly', 6), ('sr_aonly', 8)]
         guards = {a: g for a, g, _, _ in FIX.STABILITY}
         registry = json.loads(EVENTS.read_text(encoding='utf-8'))
         reserved = [(int(e['site'], 16), e['length']) for e in registry['events'] + registry.get('owned', [])
