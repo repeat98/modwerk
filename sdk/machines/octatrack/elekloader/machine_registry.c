@@ -1304,7 +1304,7 @@ volatile uint32_t mw_frame_cost_max[16]; /* each guarded render's longest time s
 static int32_t credit;
 static uint32_t late, cost[16], after[16], end_at[16], timed; /* [track], then a track's second render [8 + track] */
 static uint32_t step_cost[2][16], step_after[2][16]; /* the same in the frame after a note start [0] and the one it came in [1] */
-static uint16_t skipped[16];
+static uint16_t skipped[16], held; /* held: the renders (bit k) the ceiling skipped last, not the share */
 static uint8_t again, unborn; /* tracks whose note start the guard dropped in the last frame, and in this one */
 extern Render *volatile mw_foreign_fn;
 static Render *owed_fn[8];     /* a foreign renderer that start was dropped from (mw_owed_render) */
@@ -1507,6 +1507,7 @@ static int guarded_as(Render *f, Render *instead, unsigned track, unsigned ping,
     unsigned event = end == 16u ? U8(EVENTS + track) : 0u, begins = end == 16u && (event & 16u || again & bit);
     int ceiling = peak + entered_late > FRAME_CEILING && !dearer_later(k, peak + entered_late - FRAME_CEILING);
     if (ceiling || (share && over > 0 && !dearer_later(k, (uint32_t)over) && skipped[k] < PROBE && ++skipped[k] < PROBE)) {
+        held = (uint16_t)(ceiling ? held | 1u << k : held & ~(1u << k));
         if (ceiling && skipped[k] < 0xffffu) ++skipped[k]; /* timed afresh when it runs again */
         mw_frame_sheds = mw_frame_sheds + 1u, mw_frame_shed_tracks |= 1u << track;
         static uint32_t dropped_in; /* the last frame that did, by its stamp */
@@ -1536,7 +1537,8 @@ static int guarded(Render *f, Render *instead, unsigned track, unsigned ping, un
 }
 static const Part *ceiling_part;
 static uint8_t ceiling_stopped;
-/* At STOP or a Part change, renders the ceiling holds are timed afresh; while stopped, again after 8 PROBE (3 s). */
+/* At STOP or a Part change, renders the guard skips are timed afresh; while stopped, one the share skips at each tick, one
+ * the ceiling holds after 8 PROBE (3 s): each try of that one is a frame past the ceiling. */
 static void ceiling_tick(void)
 {
     const Part *part = valid_bank() ? current_part() : 0;
@@ -1547,7 +1549,7 @@ static void ceiling_tick(void)
     if (anew) again = unborn = 0;
     if (moved) widths = 0;
     for (unsigned k = 0; k < 16u; ++k) /* a held render: measured again when it next runs, its step figures too */
-        if (skipped[k] && (anew || skipped[k] >= 8u * PROBE)) cost[k] = step_cost[0][k] = step_cost[1][k] = step_after[0][k] = step_after[1][k] = 0;
+        if (skipped[k] && (anew || !(held >> k & 1u) || skipped[k] >= 8u * PROBE)) cost[k] = step_cost[0][k] = step_cost[1][k] = step_after[0][k] = step_after[1][k] = 0;
     modwerk_machine_unmask(mask);
 }
 static void guard_forget(unsigned track)

@@ -1685,6 +1685,15 @@ int main(void)
     unsigned over_long = 0;
     for (unsigned i = 0; i < 2000u; ++i) { over_long += pair(20000, 2000, 45000, 5000, 0) >> 1; if (i % 46u == 45u) mw_ui_tick(); }
     CHECK(over_long == 1u);
+    /* One the share alone skips is, though: after one dear frame T4 (then 6,000 in frames the rest fills to the share) is
+     * back within a few ticks, not after up to PROBE frames. */
+    fresh(); unsigned quiet = 0, longest = 0;
+    for (unsigned i = 0; i < 2000u; ++i) {
+        quiet = pair(31000, 2000, i == 100u ? 14000 : 6000, 5300, 0) >> 1 ? 0 : quiet + 1u;
+        if (quiet > longest) longest = quiet;
+        if (i % 46u == 45u) mw_ui_tick();
+    }
+    CHECK(longest && longest < 100u);
     test_stopped = 0; mw_ui_tick();
     /* The frame after a heavy step (56,800, so it enters 8,900 late) is judged by the last such frame, not by the step's. */
     fresh();
