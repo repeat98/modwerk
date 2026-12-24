@@ -22,7 +22,7 @@ ENQUEUE, FRAMER = 0x40092bbc, 0x40092bf4
 RING, HEAD, TAIL, COUNT = 0x46104c84, 0x46100b80, 0x46100b78, 0x46100b7c
 RS, PEND, SXLEN, WIDX, MSGS = 0x46100b70, 0x46100b74, 0x46100b6c, 0x46100b5c, 0x46100b84
 ENDPTPRIME, ENDPTFLUSH, ENDPTSTAT, EP2_RX_TD = 0xfc0b01b0, 0xfc0b01b4, 0xfc0b01b8, 0x4ec953e4
-CLK_DT, DTCN0, MIDI_COUNT, STARTED, HANDLER = 0x46c83466, 0xfc07000c, 0x46c7e978, 0x46104ce8, 0x40005a64
+CLK_DT, DTCN0, MIDI_COUNT, STARTED, CLOCKED, HANDLER = 0x46c83466, 0xfc07000c, 0x46c7e978, 0x46104ce8, 0x46104cec, 0x40005a64
 TRANSPORT = 0x80000029  # the project's TRANSPORT RECEIVE
 GAP, BEAT = 1881600, 94080  # DTCN0 counts: the clock handler's resync gap, and one tick at 300 BPM
 TICK, START, CONTINUE, STOP = ((0xf, status, 0, 0) for status in (0xf8, 0xfa, 0xfb, 0xfc))
@@ -197,6 +197,7 @@ class Unit:
             assert self.uc.reg_read(m.UC_M68K_REG_SR) & 0x700 == 0, 'the handler must go on unmasked'
             times.append(self.uc.reg_read(m.UC_M68K_REG_D4))
             self.w(STARTED, 0)
+            self.w(CLOCKED, 1)
         return times
 
     def call(self, name, arg):
@@ -308,6 +309,12 @@ class SharedFramer(unittest.TestCase):
                         now += BEAT
                         unit.clock(now, TICK)
                     self.assertEqual((unit.handle()[-2:], waiting()), ([BEAT] * 2, [0, 0, 0]))
+        # A rest under the gap, but stock has lost the clock and starts anew: no tick that waits may share the rest.
+        for after in (15 * BEAT, BEAT):
+            now += after
+            unit.clock(now, TICK)
+        unit.w(CLOCKED, 0)
+        self.assertEqual((unit.handle(), waiting()), ([0x7fffffff] * 2, [0, 0, 0]))
         # TRANSPORT RECEIVE off: stock ignores START, so its own tick starts the new average with the others.
         unit.b(TRANSPORT, 0)
         now += 40 * BEAT

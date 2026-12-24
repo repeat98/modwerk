@@ -222,6 +222,7 @@ CLOCK_SHARE = '''
 | ---- USB clock ticks that wait share their time (Modwerk, base_usb_functions.py)
 .set MW_MIDI_COUNT, 0x46c7e978      | messages that wait for the MIDI task
 .set MW_STARTED,    0x46104ce8      | stock: the next tick handled is the first after START or CONTINUE
+.set MW_CLOCKED,    0x46104cec      | stock: 0 once the clock was lost: the next tick handled starts a new average
 | mw_usb_clk_push: d0 = a USB tick's time since the last tick, d1 = its stamp, at
 | SR 0x2700. A tick after a gap, and any that wait with it, restart the handler's
 | average, as one after a gap does on stock. The first tick after START or
@@ -251,6 +252,7 @@ mw_usb_clk_push:
 | mw_usb_clk_read: for the handler's `movel CLK_DT,%d4` at 0x40005a5e, where
 | d0-d1 and d5 are free. No more ticks can wait than messages and FIFO bytes do.
 | Any beyond were never read (CLOCK RECEIVE off): start again, as after a gap.
+| So too once stock has lost the clock: no tick that waits may share that rest.
     .global mw_usb_clk_read
 mw_usb_clk_read:
     movew   %sr,%d5
@@ -264,12 +266,14 @@ mw_usb_clk_read:
     cmpl    %d0,%d1
     bccs    1f
     movel   %d1,%d0
-    movel   %d1,mw_usb_clk_gap
+5:  movel   %d0,mw_usb_clk_gap
     clrl    mw_usb_clk_sum
 1:  tstl    MW_STARTED
     bnes    6f
     movel   mw_usb_clk_gap,%d1
     bnes    2f
+    tstl    MW_CLOCKED
+    beqs    5b
     movel   mw_usb_clk_sum,%d4
     movel   %d4,%d1
     divul   %d0,%d4
