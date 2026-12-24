@@ -172,7 +172,6 @@ class Unit:
         """The MIDI task takes the messages that wait, all but `keep`. -> the time the clock handler reads for each tick;
         `packet`, a clock() call, interrupts the first read before its instruction `step`."""
         m, times = self.m, []
-        saved = [getattr(m, f'UC_M68K_REG_{name}') for name in (*(f'{kind}{i}' for kind in 'DA' for i in range(8)), 'SR', 'PC')]
         while len(self.messages) > keep:
             message = self.messages.pop(0)
             self.w(MIDI_COUNT, len(self.messages))
@@ -186,11 +185,11 @@ class Unit:
                 if at != HANDLER:
                     self.uc.emu_start(at, HANDLER, count=1)
                     at = self.uc.reg_read(m.UC_M68K_REG_PC)
-            if packet and self.uc.reg_read(m.UC_M68K_REG_SR) & 0x700 == 0:
-                registers = [self.uc.reg_read(r) for r in saved]
-                self.clock(*packet)
-                for register, value in zip(saved, registers):
-                    self.uc.reg_write(register, value)
+            if packet:
+                registers = self.uc.context_save()  # in Unicorn 2.1.4 a mere read of SR can lose the flags the next branch needs
+                if self.uc.reg_read(m.UC_M68K_REG_SR) & 0x700 == 0:
+                    self.clock(*packet)
+                self.uc.context_restore(registers)
             step, packet = None, ()
             if at != HANDLER:
                 self.uc.emu_start(at, HANDLER, count=100)
