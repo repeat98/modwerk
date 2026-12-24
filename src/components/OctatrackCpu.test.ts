@@ -42,7 +42,7 @@ describe('what a set’s synths leave room for', () => {
     expect(notice(['synth', 'amiga', USB_AUDIO_MODULE])).not.toContain('fits')
   })
 
-  it('says which USB Audio layout costs least', () => {
-    for (const synced of [false, true]) expect(notice([USB_AUDIO_MODULE], { synced })).toContain('MAIN or MAIN + CUE with INPUTS OFF costs least; 16 channels cost about three times as much.')
+  it('recommends no USB Audio layout while the table prices every stream the same', () => {
+    expect(notice([USB_AUDIO_MODULE])).toBe('While USB Audio is streaming, the Octatrack may block a machine or effect, or silence one that’s playing.')
   })
 })
