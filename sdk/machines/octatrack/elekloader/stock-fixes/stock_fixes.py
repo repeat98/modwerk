@@ -6,7 +6,7 @@ the owner's OS file and patches the site with a jmp or jsr to the base's own ent
 branch lands inside any of the first six sites (only on their first byte, where one does), checked on OS 1.40C."""
 
 SOURCES = ('pattern_led.s', 'part_reapply.s', 'trigless_locks.s', 'plays_free.s',
-           'cap.s', 'publish.s', 'timer.s', 'lforeload.s', 'browser.s',
+           'cap.s', 'publish.s', 'timer.s', 'lforeload.s', 'browser.s', 'frame_loops.s',
            'advance.s', 'slide.s',
            'lock_skip.s', 'lfo_rest.s', 'scene_rest.s')
 
@@ -54,6 +54,14 @@ STABILITY = (
     (0x4006a59a, '1e35143789e655162c2073384f74e9f0ae53cfade6145575f1800b27c4849fd4', 'ptr', 'bpg_cat'),
     (0x4006a7e0, '723d6be36c4b79d70aefaca28cb685ee74461ac8e42937a664b21a15fc2509cf', 'ptr', 'bpg_join'),
     (0x4006a8a0, '723d6be36c4b79d70aefaca28cb685ee74461ac8e42937a664b21a15fc2509cf', 'ptr', 'bpg_join'),
+    # Frame loops (v0.7.4): a voice's copies, its sample count, 16-bit stereo, and the smoothing's two entries.
+    (0x40007ba6, '1e7c83de34e861d77d0aea7b2f2c776b645fd60b3d4b1943fa87b6907c0f1c41', 'ptr', 'fl_copy'),
+    (0x40007d5c, '1e7c83de34e861d77d0aea7b2f2c776b645fd60b3d4b1943fa87b6907c0f1c41', 'ptr', 'fl_copy'),
+    (0x40007dd6, '1e7c83de34e861d77d0aea7b2f2c776b645fd60b3d4b1943fa87b6907c0f1c41', 'ptr', 'fl_copy'),
+    (0x4000413a, 'bd954951527a53b2f88a8854778281baae35fed1dc16c42a94f70f23dc55d99d', 'jmp', 'fl_count'),
+    (0x40008770, 'ae52777e0719946128772e5c70f4f34644ccb657aa9619f9730f3637fb06ee9b', 'jmp', 'fl_stereo'),
+    (0x4000d654, '87931b9a20a2e5b579ba0dadc27619fdb105aafa94ea3750f0f0a7acb5c181f5', 'jmp', 'fl_slew'),
+    (0x4000d6c6, '1bfa59083c6c1527a9dccd35efd70ff013120b79220a602af6783ac3e283b32f', 'jmp', 'fl_next'),
     (0x4009e50c, '9f7d7f8c149d063d6ca39ef52d5cc62d10f7466ef7eca146de106dfff4f09130', 'jmp', 'arc_insert'),
     (0x400a468c, 'a3bcffc194da27235a82ea3a8536cf9ddfd73b247018f5e426cfdbecce808b3b', 'jmp', 'psf_publish'),
     (0x40031972, 'e629125e0c97c43ce8b4a6dfc79ccf7e904ba9a278c58b630723db7e985187ef', 'jmp', 'tf_tick'),

@@ -541,6 +541,47 @@ def scenes():
                     0x80000006: bytes(muted), 0x80000ed4: bytes(rows), 0x80003c60: weights}
 
 
+def voice_copies():
+    """A voice copies its 24 bytes of loop points to its own frame and back."""
+    for n in range(8):
+        yield None if n else 'one chunk', {'a2': 0x80002000 + 8 * n, 'a6': SP + 0x200, 'd2': SP + 0x200 - 48}, {
+            0x8000201f + 8 * n: b'\1'}
+
+
+def chunk_counts():
+    """How many samples of a chunk a voice plays, and where its loop or slice ends."""
+    rng, voice = random.Random(4), 0x80003000
+    names = {(16, 1, 0): '16 samples', (1, 1, 0): 'one sample*', (16, 1, 1): '16 samples of a loop*'}
+    for count in (*range(18), 40):
+        # 0x7ffffff is the longest step whose sixteenfold fits in stock's product. Past it the product can wrap.
+        steps = -5 * (count > 0), 0, 1, *(rng.randrange(1, 0x7ffffff) for _ in range(12)), 0x7ffffff, 0x8000000, 0x30000000
+        for step in steps:
+            for repeats in (0, 1) if step > 0 else (0,):
+                yield names.get((count, step, repeats)), {'a3': voice, 'a6': SP + 0x200}, {
+                    SP + 44: word(count), SP + 0x208: bytes([rng.choice((0, 2, 127, 255))]),
+                    voice + 4: word(repeats) + word(rng.randrange(4)) + word(rng.randrange(1 << 28)),
+                    voice + 24: word(rng.randrange(1 << 28)) + word(step & 0xffffffff)}
+
+
+def sample_formats():
+    """A voice reads 16 or 24-bit, mono or stereo sample frames. Only 16-bit stereo, the last one, has a loop of its own."""
+    voice, fp, names = 0x80002000, SP + 0x200, {(16, 3, 0): '16 stereo frames', (3, 3, 0): 'three stereo frames*'}
+    for count in range(34):
+        for kind in range(4):
+            for odd in (0, 2):
+                yield names.get((count, kind, odd)), {'a2': voice, 'a6': fp, 'd2': count, 'd3': 0x80004000 + odd}, {
+                    voice + 30: bytes([kind]), fp + 8: word(0x80006000), fp - 84: word(0x80003000)}
+
+
+def smoothing():
+    """Counters for 256 values that glide to a new setting, four values each. A negative one is done."""
+    rng = random.Random(5)
+    for n in range(166):
+        busy = [n == 1 or n == i + 2 or n > 65 and rng.random() * 100 < n - 65 for i in range(64)]
+        yield {0: 'all at rest', 1: 'all gliding*', 2: 'one gliding'}.get(n), {}, {0x80000db4: b''.join(
+            word(rng.choice((0, 1, rng.randrange(1 << 31))) if b else rng.randrange(1 << 31, 1 << 32)) for b in busy)}
+
+
 if __name__ == '__main__':
     delay()
     verify_paste()
@@ -549,5 +590,12 @@ if __name__ == '__main__':
     switch_tick()
     against_stock('trig locks', 0x4000c42c, 0x4000c614, ('a4', 'a7'), trig_locks())
     against_stock('scenes', 0x4000cc62, 0x4000cf40, ('a7',), scenes())
+    # Stock too keeps the copy routine's address in a3 for these two calls, and reads it for nothing else.
+    against_stock('voice copies 1 and 2', 0x40007b9a, 0x40007d60, REGS.keys() - {'a3'}, voice_copies())
+    against_stock('voice copy 3', 0x40007d4e, 0x40007d60, REGS, voice_copies())
+    against_stock('voice copy 4', 0x40007dc8, 0x40007dda, REGS, voice_copies())
+    against_stock('chunk counts', 0x40004126, 0x40004172, REGS, chunk_counts())
+    against_stock('sample formats', 0x4000873c, 0x40008806, REGS, sample_formats())
+    against_stock('smoothing', 0x4000d62c, 0x4000d6ce, REGS, smoothing())
     timers()
     sys.exit(reload_lfos())
