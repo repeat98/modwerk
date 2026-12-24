@@ -578,8 +578,9 @@ def chunk_counts():
     rng, voice = random.Random(4), 0x80003000
     names = {(16, 1, 0): '16 samples', (1, 1, 0): 'one sample*', (16, 1, 1): '16 samples of a loop*'}
     for count in (*range(18), 40):
-        # 0x7ffffff is the longest step whose sixteenfold fits in stock's product. Past it the product can wrap.
-        steps = -5 * (count > 0), 0, 1, *(rng.randrange(1, 0x7ffffff) for _ in range(12)), 0x7ffffff, 0x8000000, 0x30000000
+        # 0x7ffffff is the longest step whose sixteenfold fits in stock's product. From 0x10000001 on it can wrap past zero.
+        steps = (-5 * (count > 0), 0, 1, *(rng.randrange(1, 0x7ffffff) for _ in range(12)), 0x7ffffff, 0x8000000, 0x10000001,
+                 0x30000000)
         for step in steps:
             for repeats in (0, 1) if step > 0 else (0,):
                 yield names.get((count, step, repeats)), {'a3': voice, 'a6': SP + 0x200}, {
