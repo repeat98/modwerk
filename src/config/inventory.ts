@@ -161,6 +161,10 @@ const CONFIRMED = 'modwerk.octatrack.confirmed-packages'
 export function rememberPackages(base: string, sums: ReadonlyMap<string, string>) {
   try { const all = JSON.parse(localStorage.getItem(CONFIRMED) ?? '{}'); localStorage.setItem(CONFIRMED, JSON.stringify({ ...all && typeof all === 'object' ? all : {}, [base]: Object.fromEntries(sums) })) } catch { /* storage is optional */ }
 }
+/** The bases this browser confirmed packages on. */
+export function rememberedBases(): string[] {
+  try { return Object.keys(JSON.parse(localStorage.getItem(CONFIRMED) ?? '{}')) } catch { return [] }
+}
 export function rememberedPackages(base: string): Record<string, string> {
   try { const value = JSON.parse(localStorage.getItem(CONFIRMED) ?? '{}')?.[base]; return value && typeof value === 'object' && Object.values(value).every(sum => typeof sum === 'string' && /^[0-9a-f]{64}$/.test(sum)) ? value : {} } catch { return {} }
 }
