@@ -919,8 +919,8 @@
       "cyclesKind": "executed",
       "state": 80,
       "buffer": 0,
-      "version": "0.2.0-experimental",
-      "path": "octatrack-modules/fuzzbox/0.2.0-experimental.mwrm",
+      "version": "0.2.1-experimental",
+      "path": "octatrack-modules/fuzzbox/0.2.1-experimental.mwrm",
       "abi": 6,
       "features": 0,
       "sites": 0,
@@ -928,8 +928,8 @@
       "fills": 0,
       "name": "Fuzzbox",
       "module": "e2b0ff5e",
-      "bytes": 4224,
-      "sha256": "0ba6f4594466f020796d442a363c12d11b274c97c0baf37e3984ad32cbe87ef7"
+      "bytes": 2698,
+      "sha256": "756c26df539bcc61ab9b0a4db1b11fcb7e4ef5dc35d1fb33e8a9b1a42c133fe8"
     },
     {
       "id": "glitchbox",
