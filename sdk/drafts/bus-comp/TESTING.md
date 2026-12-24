@@ -52,11 +52,12 @@ The first twin boot did not come back on USB (the unit played on, the computer d
 - *SAT with unequal sides,* 24 December, a steady 1 kHz tone with AMP BAL making the left side 12.4 dB quieter, MKUP +15, SAT 0 against 127: the loud side changes by +0.03 dB, the quiet side by +0.71 dB. The build before the inspection turns the loud side down by 2.56 dB in the same test, so the test shows the fault and the fix. The offline render of both engines gives the same values for this level. A kick is too short to tell the two builds apart (0.1 dB).
 - *Scenes and an LFO on THRS:* a scene lock at −40 dB compresses at that scene's end of the crossfader and leaves the other end untouched; the knob keeps its value. LFO 1 (SPD 100, DEP 127) from THRS −20 moves the tone's level between −24 and −40 dB; at DEP 0 the level is steady again.
 - *Removal and reinstall:* with the slot on NONE and the Part saved the package is removed, and the kick is then the same to the sample as with no effect. The earlier build and this one install again after it, and BUS COMP can be picked.
-- Not tested here: LFOs and scenes on the other knobs, parameter locks.
+- *Parameter locks on steps,* 24 December, a steady tone with a trig on steps 1, 5, 9 and 13, one lock at a time. THRS −40 on step 5: 16 dB down on that step, back at the next trig. MKUP +15 on step 13: 15 dB up. ATK 100 ms against 0.1 ms: the level under compression settles at −36 dB instead of −41 dB, on that step only. REL 1BAR against 1/32, on a step where the sound drops: 3 dB back after 450 ms against 8 dB back within 50 ms. The knobs keep their values; with the trigs cleared and set again the locks are gone. Locks on all four knobs, SYNC TO CARD, a power cycle: the take is the same within one 16-bit step. The five knobs of the second page take no step locks on the Octatrack.
+- Not tested here: LFOs and scenes on the knobs other than THRS.
 
 ## Stock flows
 
-Not tested: no side-by-side comparison of stock flows with and without the module has been run. Parameter locks on BUS COMP's knobs: not tested. Project save and reload, scenes and an LFO on THRS: in the emulator only (above).
+Not tested: no side-by-side comparison of stock flows with and without the module has been run. Project save and reload, parameter locks, scenes and an LFO on THRS: in the emulator only (above).
 
 ## Sound quality
 
