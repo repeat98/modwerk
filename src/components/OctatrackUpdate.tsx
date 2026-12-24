@@ -1,9 +1,11 @@
+import { useHiatus } from './hiatus-context'
+import { REMOVED_MODULE_IDS } from '../catalog/modules'
 import type { Inventory, InventoryTarget } from '../config/inventory'
 import type { SetChange } from '../engine/elekloader/octatrack-link'
 import './octatrack-link.css'
 
 /** The builder: the target set as what the base loads, change by change. */
-export type PrepareUpdate = (target: InventoryTarget) => Promise<{ name: string; changes: SetChange[] }>
+export type PrepareUpdate = (target: InventoryTarget, signal?: AbortSignal) => Promise<{ name: string; changes: SetChange[] }>
 /** The base: what is on the unit. */
 export type ReadInventory = () => Promise<Inventory>
 /** What the unit's project names that the unit lacks: library names, names the library does not know, and how to add
@@ -11,17 +13,19 @@ export type ReadInventory = () => Promise<Inventory>
 export interface ProjectNeeds { names: string[]; unknown: string[]; add?: () => void; limit?: string }
 const list = (items: string[]) => new Intl.ListFormat('en', { type: 'conjunction' }).format(items)
 export function MissingNote({ needs, onSync }: { needs?: ProjectNeeds; onSync?: () => void }) {
+  const paused = useHiatus()
   if (!needs || !needs.names.length && !needs.unknown.length) return null
   const { names, unknown, add, limit } = needs, count = names.length + unknown.length
+  const removed = unknown.filter(id => REMOVED_MODULE_IDS.includes(id)), upcoming = unknown.filter(id => !REMOVED_MODULE_IDS.includes(id))
+  const action = names.length > 0 && (limit ? <p className="file-error" role="note">{limit}</p> : add ? <button type="button" className="button button-quiet" onClick={add}>Add to set</button>
+    : !paused && onSync && <button type="button" className="button button-quiet" onClick={onSync}>Sync to Octatrack</button>)
   return <section className="usb-missing" aria-label="Missing modules">
     <div role="status">
-      <h3>{count} {count === 1 ? 'module missing' : 'modules missing'} from your Octatrack</h3>
+      <h3>Your project uses {count} {count === 1 ? 'module' : 'modules'} not on your Octatrack</h3>
       <ul aria-label="Modules your project needs">{[...names, ...unknown].map(name => <li key={name}>{name}</li>)}</ul>
-      {unknown.length > 0 && <p>{list(unknown)} {unknown.length === 1 ? 'isn’t' : 'aren’t'} in the library yet.</p>}
+      {upcoming.length > 0 && <p>{list(upcoming)} {upcoming.length === 1 ? 'isn’t' : 'aren’t'} in the library yet.</p>}
+      {removed.length > 0 && <p>{list(removed)} {removed.length === 1 ? 'was' : 'were'} removed from the library. Your project plays without {removed.length === 1 ? 'it' : 'them'}.</p>}
     </div>
-    <div className="usb-missing-action"><p>Your project uses {count === 1 ? 'this module' : 'these modules'}.</p>
-      {names.length > 0 && (limit ? <p className="file-error" role="note">{limit}</p> : add ? <button type="button" className="button button-quiet" onClick={add}>Add to set</button>
-        : onSync && <button type="button" className="button button-quiet" onClick={onSync}>Sync to Octatrack</button>)}
-    </div>
+    {action && <div className="usb-missing-action">{action}</div>}
   </section>
 }

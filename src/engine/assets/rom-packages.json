@@ -155,7 +155,7 @@
           "externals": {}
         }
       ],
-      "version": "0.1.9-experimental"
+      "version": "0.2.0-experimental"
     },
     {
       "label": "wide-dial",

@@ -1,5 +1,51 @@
 # Tape Echo
 
+Version: 0.2.0-experimental · author: [Jannik Aßfalg](https://github.com/repeat98)
+
+## DSP engine (0.2.0)
+
+0.2.0 replaces Tape Echo in FX2. It keeps module `tapeecho`, effect ID
+`0x0f`, the six controls in their original order, and their defaults.
+Use a scratch Part and check MIX on older projects. A saved MIX value can
+change the level of repeats. Start with low monitoring volume for self-oscillation.
+
+| Control | Default | What to listen for |
+| --- | ---: | --- |
+| TIME | 64 | FREE sweeps the motor from 46 to 231 ms. BEAT offers twelve divisions from 1/64 through dotted 1/4. |
+| FDBK | 64 | Repeats build into saturation at high settings. |
+| WOW | 25 | Slow pitch drift and irregular flutter. |
+| AGE | 64 | Darker repeats, more flutter and hiss as the tape wears. |
+| SYNC | FREE | BEAT follows the Octatrack tempo. Changes of division crossfade for 512 samples. |
+| MIX | 40 | Stereo dry at zero, full dry through 64 and only the mono echo at 127. |
+
+The approved curve raises the fully wet output by 6 dB for FDBK up to 64.
+Between 64 and 84 the output blends back to the original high-feedback curve.
+The boost comes after the feedback takeoff. It cannot change the gain inside the loop.
+
+### Signal path and cost
+
+`engine.asm` handles recording, filtering, motor slew, modulation, feedback and
+mixing at 44.1 kHz. It reads tempo from the instrument's DSP control stream.
+`voice.py` makes the transfer curve, gain, filter and modulation tables at
+build time. The only ColdFire routine in the manifest draws the TIME value.
+The old CPU implementation remains here for reference and is unlinked.
+
+Each active slot uses 131 X words and 15,808 Y words. A pair of signed 10-bit
+samples shares one exponent. A full-rate 10,752-sample ring feeds a 61-tap
+filter and a second ring holding 20,736 samples at one sixth the rate.
+This keeps earlier audio available across timing changes, up to three seconds
+at 30 BPM. Long delays have less high end. Both DSPs share the same design
+with a separate copy of the 1,022 program and 1,552 table words per core.
+
+See [TESTING.md](TESTING.md) for the unit results and what was not tested.
+
+---
+
+## Historical notes for the retired CPU engine
+
+The rest of this file describes releases through 0.1.9. Its CPU costs,
+delay buffer and fallback behavior apply only to those versions.
+
 Version: 0.1.9-experimental · author: [Jannik Aßfalg](https://github.com/repeat98)
 
 `TAPE ECHO` is on its own id `0x0f` beside FX2 **SPRING REV** (it replaced
@@ -235,7 +281,7 @@ These are actual headless-emulator LCD captures. See [TESTING.md](TESTING.md),
 
 ## Overview
 
-Published version: **0.1.6-experimental**. The original record above, including its older version label and all measured resource figures, is preserved verbatim. 0.1.6 changes how MIX sets the dry and echo levels (below); the echo path, feedback law and tone are the 0.1.2 engine's. The hardware status stays unmeasured.
+Current version: **0.2.0-experimental**, the DSP engine described at the top. It ran on an MKII without a fault; nobody has listened to it there yet ([TESTING.md](TESTING.md)). The notes on 0.1.x below describe the retired CPU engine.
 
 ### MIX and track level (0.1.6)
 
@@ -269,11 +315,17 @@ Use a backed-up test project and a short transient to hear the repeats clearly. 
 
 ## Compatibility and limitations
 
+0.2.0 runs on the DSP in FX2 on OS 1.40C. On the tested MKII the CPU and DSP guard admitted it on five of eight tracks at once and refused T4, T7 and T8; how many fit depends on the pattern and the other effects. Keeping it across a power cycle has not been tested for this version.
+
+**Retired CPU engine, 0.1.x.** The rest of this section is its record and does not describe 0.2.0.
+
 Tape Echo targets Octatrack OS 1.40C FX2 and keeps stock DELAY and SPRING REV available. It uses the shared 10 MiB DRAM arena and existing stock delay rings; the original CPU integration and resource figures above remain the evidence for these costs. The pinned historical record reports six instances running and a seventh freezing the unit; other historical builds froze during edits. The current candidate is not a hardware-confirmed fix. Timing headroom, cache/bus behavior and live-set reliability remain unqualified. 0.1.6 adds work only while MIX, FDBK or AGE is moving (see Tests and measurements). 0.1.8 does the same audio with less ColdFire work while the controls stand still, and holds every instance for one block when stock's delay routine starts more than a quarter frame late, so an overloaded unit drops echo instead of piling on; neither is measured on a unit yet ([TESTING.md](TESTING.md)).
 
 **0.1.9 requires Modwerk base 0.8 or newer**, whose `ev_frame_deadline` passes `rest`: on a pattern the base predicts past the frame ceiling it bypasses Tape Echo dry (no echo, no tail) and the echo starts afresh from the next audio when the pattern is lighter again; a block that would run past the frame's deadline plays dry at MIX's dry level and records its own input to the tape without the feedback's repeat; the dry level is the same as in the blocks around it. A development base that raises the event with its deadline only leaves `rest` a stale stack word, so the echo may drop out or never build there. On the owner's MKII (development twin 856cbbcf of base 0.8, 23 November 2026, the plain build of this source) the overload scene's frame-interrupt share fell from 69.0 % with 0.1.6 to 55.6 % and its latest frame entry from about 145 to 110 µs late; in ordinary use it measured dearer than 0.1.6 for one to three instances (first 11.5, each 4.1 % of a frame against 9.1 and 5.0) and cheaper at four. Not listened to on a unit yet; Keep and a power cycle not run.
 
 ## Tests and measurements
+
+The 0.2.0 results are at the top of [TESTING.md](TESTING.md). What follows concerns 0.1.x.
 
 See [TESTING.md](TESTING.md), Local gates and audition, and Status sections above for the original revision, executed-instruction figures and hardware limitations. Executed instructions are distinct from hardware cycles. 0.1.6 changes the output mix kernel, so the original evidence is history, not proof for this version; [TESTING.md](TESTING.md) lists what was re-run on the emulator for 0.1.6, including the new instruction figures. No physical-hardware result exists for it. The audio render verifies nonzero output, exact MIX 0, pass timing and decoded MP3 peaks below −1 dBFS without clipped samples. Its settings, source hashes and method are in [audio preview provenance](docs/audio-preview.md).
 
@@ -283,10 +335,10 @@ Module author: [Jannik Aßfalg](https://github.com/repeat98). Octabam attributio
 
 ## Screens and audio
 
-The original real emulator captures above show the FX2 chooser and the six active controls. Their monochrome exports below preserve every captured pixel, with only a two-color palette change. Their version/build identity remains 0.1.2-experimental; the panel, labels and controls they show are unchanged in 0.1.6, but the MIX knob stands at the old default 90 (now 40); see [capture provenance](media/capture.json) and [pixel-mask comparison](docs/monochrome-captures.md).
+Both screens were captured on the owner's MKII running 0.2.0 ([capture record](media/capture.json)). The earlier emulator captures of 0.1.2 are described in [the pixel comparison](docs/monochrome-captures.md).
 
-![Tape Echo selected in FX2 SETUP.](media/ot-setup-mono.png)
+![Tape Echo selected in FX2 SETUP.](media/ot-020-setup.png)
 
-![Tape Echo main controls: TIME, FDBK, WOW, AGE, SYNC and MIX.](media/ot-controls-mono.png)
+![Tape Echo main controls: TIME, FDBK, WOW, AGE, SYNC and MIX.](media/ot-020-main.png)
 
 **Audio preview.** [Listen](media/audio-preview.mp3). Legowelt Juno 106 chord pluck: dry (0 s), clean 1/8 repeats (0.85 s; FDBK 78, WOW 10, AGE 20), worn dotted-1/8 repeats (3.85 s; FDBK 94, WOW 80, AGE 70). BEAT, 128 BPM, MIX 75. 7.85 s, no added gaps; tails edited short. First-hit RMS matched (20 ms). Offline computer render through Tape Echo 0.1.2's CPU engine, made before 0.1.6's MIX law: at MIX 75 the dry notes and the repeats both sound louder now. Not recorded on an Octatrack. Source credits, permission, excerpt preparation, settings, hashes and render details are in [audio preview provenance](docs/audio-preview.md).

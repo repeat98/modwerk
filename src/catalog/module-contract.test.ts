@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { parseModuleDocument, requireModuleUiForPublication } from './module-contract'
 import { compareModuleVersions } from './versions'
@@ -10,10 +11,16 @@ describe('module folder contract',()=>{
   expect(claims(['key:UP+TEMPO','key:FUNC+LEFT@CHROMATIC','key:CUE+LEVEL','screen:TEMPO'])).toEqual(['key:UP+TEMPO','key:FUNC+LEFT@CHROMATIC','key:CUE+LEVEL','screen:TEMPO'])
   for(const invalid of [['key:UP+TMPO'],['key:up+TEMPO'],['TEMPO'],['screen:tempo'],'key:UP'])expect(()=>claims(invalid)).toThrow('compatibility.uiClaims')
  })
+ it('accepts any effect id the base has (4 to 127), past stock\'s 32',()=>{
+  const effectId=(id:unknown)=>parseModuleDocument({...example,compatibility:{...example.compatibility,effectId:id}}).compatibility.effectId
+  for(const id of [4,31,32,127,null])expect(effectId(id)).toBe(id)
+  for(const id of [0,3,128,10.5,'10'])expect(()=>effectId(id)).toThrow('compatibility.effectId')
+ })
  it('accepts encoder presses apart from turns, up to 24 claims',()=>{
   const claims=(uiClaims:unknown)=>parseModuleDocument({...example,compatibility:{...example.compatibility,uiClaims}}).compatibility.uiClaims
   const presses=['TRIG','SCENEA','SCENEB'].flatMap(held=>['A','B','C','D','E','F'].map(knob=>`key:${held}+PUSH${knob}`))
   expect(claims(presses)).toEqual(presses)
+  expect(claims(['key:PUSHLEVEL@TRACK PARAMETERS','key:CUE+PUSHLEVEL'])).toEqual(['key:PUSHLEVEL@TRACK PARAMETERS','key:CUE+PUSHLEVEL'])
   expect(()=>claims(['key:TRIG+PUSHG'])).toThrow('compatibility.uiClaims')
   expect(()=>claims(['key:TRIG+PUSH'])).toThrow('compatibility.uiClaims')
   expect(()=>claims(Array(25).fill('key:TRIG+PUSHA'))).toThrow('compatibility.uiClaims')
@@ -31,8 +38,11 @@ describe('module folder contract',()=>{
  it('requires exact versions and retains honest evidence for every catalog module',()=>{
   expect(parseModuleDocument(example).version).toBe('0.1.0')
   expect(catalog.modules.map(module=>parseModuleDocument(module).id)).toEqual(sdkCatalog.modules.map(module=>module.id))
-  expect(parseModuleDocument(catalog.modules.find(m=>m.id==='tapeecho')).tests.summary).toContain('seventh freezing')
-  expect(parseModuleDocument(catalog.modules.find(m=>m.id==='miniverb')).tests.hardwareStatus).toBe('untested')
+  for(const id of ['tapeecho','miniverb']){
+   const {hardwareStatus,summary}=JSON.parse(readFileSync(`sdk/octatrack/modules/${id}/octamod.module.json`,'utf8')).tests
+   expect(summary).toBeTruthy()
+   expect(parseModuleDocument(catalog.modules.find(m=>m.id===id)).tests).toMatchObject({hardwareStatus,summary})
+  }
  })
  it('requires exact source pins and an honest pending-build declaration',()=>{
   const source={repository:'https://github.com/sambanks/octabam',revision:'a'.repeat(40),path:'modules/quantizer'}
@@ -48,6 +58,13 @@ describe('module folder contract',()=>{
   const media={path:'media/screen.png',captureType:'emulator',caption:'Actual capture',alt:'The effect page',credit:'Author',license:'CC-BY-4.0',source:'original'}
   expect(parseModuleDocument({...example,media:[media]}).media[0].alt).toBe('The effect page')
   for(const change of [{path:'../media/screen.png'},{path:'media/upgrade.bin'},{captureType:'audio'},{credit:''},{source:'http://example.com/file'},{alt:''}])expect(()=>parseModuleDocument({...example,media:[{...media,...change}]})).toThrow()
+ })
+ it('accepts an optional presentation.externalGuide for long off-site docs',()=>{
+  const externalGuide={url:'https://ilia-murzinov.github.io/octabam/reference/modules/seq.html',label:'Full usage guide on octabam',note:'SEQ is a deep module, and its full guide is too long for this page.',detail:'Covers lanes, Harmony, phrase types and examples. This build lists page-1 lock destinations only.'}
+  expect(parseModuleDocument({...example,presentation:{...example.presentation,externalGuide}}).presentation.externalGuide).toEqual(externalGuide)
+  for(const change of [{url:'http://example.com/guide'},{url:'https://user:pass@example.com/guide'},{url:'not-a-url'},{label:''},{note:''},{detail:''},{extra:true}]) {
+    expect(()=>parseModuleDocument({...example,presentation:{...example.presentation,externalGuide:{...externalGuide,...change}}})).toThrow('presentation.externalGuide')
+  }
  })
  it('rejects broken controls and false numeric resource claims',()=>{
   const control=example.controls[0]

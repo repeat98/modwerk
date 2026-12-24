@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import flangerControls from '../../sdk/digitakt-ii/modules/flanger/media/controls.png'
 import { assetUrl } from '../hosting'
 import { DeviceImage, PhotoCredit } from '../devices/DeviceImage'
 import { DEVICES, DEVICES_BY_ID, deviceHref, deviceTitle, type DeviceProfile } from '../devices/registry'
@@ -7,6 +8,9 @@ import { CARD_SET_FILE } from '../engine/elekloader/card-set'
 import { MODULE_SKIP_HINT } from '../firmware-notices'
 import { Icon, type IconName } from './Icon'
 import { BaseChangelog } from './BaseChangelog'
+import { BASE_MACHINE_NAMES, DT2_BASE_VERSION, type BaseMachineId } from './base-releases'
+import { DeviceText } from './DeviceText'
+import { DT2_FX_SCREENS } from './dt2-fx-screens'
 import './base-page.css'
 
 /** A picture of the unit's own display: a real capture (emulator or module media), never a mock-up. */
@@ -47,6 +51,16 @@ const OCTATRACK_ALSO: [string, string][] = [
   ['CPU FULL', 'when a machine or effect pick would overload the Octatrack, the base refuses it and says why, instead of overloading it. Stock machines, stock effects and NONE are never refused.'],
 ]
 
+// The install guide’s two hardware captures, with the FX page from TZ Flanger’s module guide between them.
+const DT2_SCREENS: Screen[] = [
+  { src: screen(DT2_FX_SCREENS.insert.file), alt: DT2_FX_SCREENS.insert.alt, title: 'Choose a track insert',
+    caption: 'Select a track and double-tap FX. Pick an installed effect with UP or DOWN and press YES.', keys: 'Double-tap FX' },
+  { src: flangerControls, alt: 'Digitakt II track 16 FX page with TZ Flanger speed, depth, feedback, manual and mix controls', title: 'Shape the sound',
+    caption: 'Press NO to return to the FX page. With TZ Flanger loaded, turn knob C to change the depth of the sweep.', keys: 'FX' },
+  { src: screen(DT2_FX_SCREENS.send.file), alt: DT2_FX_SCREENS.send.alt, title: 'Change a send effect',
+    caption: 'Select Delay, Reverb or Chorus with UP or DOWN. Press YES to open its list, choose an effect and press YES again.', keys: 'FUNC + FX' },
+]
+
 const RYTM_SCREENS: Screen[] = [
   { src: screen('rytm-send-page.png'), alt: 'Analog Rytm SEND FX page for the bass drum with a SND knob', title: 'A send on every track',
     caption: 'Each track gets a SEND FX page with its send to the effect.' },
@@ -66,38 +80,55 @@ const SAFETY: Step[] = [
 ]
 
 /** The machines this page has a view for, as the FAQ has: one shows at a time. */
-type BaseMachine = 'octatrack' | 'zoom' | 'rytm' | 'others'
-const BASE_MACHINES: { id: BaseMachine; label: string }[] = [
-  { id: 'octatrack', label: 'Octatrack' },
-  { id: 'zoom', label: 'MS-70CDR' },
-  { id: 'rytm', label: 'Analog Rytm' },
-  { id: 'others', label: 'Others' },
+type BaseMachine = BaseMachineId | 'others'
+const BASE_MACHINES: { id: BaseMachineId; device: string }[] = [
+  { id: 'octatrack', device: 'octatrack' },
+  { id: 'digitakt-ii', device: 'digitakt-ii' },
+  { id: 'zoom', device: 'zoom-ms-70cdr' },
+  { id: 'rytm', device: 'analog-rytm-mkii' },
 ]
 /** The view for the machine the visitor has selected on the site: its own, or Others for a machine with no base yet. */
 function baseMachine(device?: string): BaseMachine {
-  return !device || device === 'octatrack' || device === 'all' ? 'octatrack' : device === 'zoom-ms-70cdr' ? 'zoom' : device === 'analog-rytm-mkii' ? 'rytm' : 'others'
+  if (!device || device === 'all') return 'octatrack'
+  return BASE_MACHINES.find(item => item.device === device)?.id ?? 'others'
 }
-const COVERED = new Set(['octatrack', 'zoom-ms-70cdr', 'analog-rytm-mkii'])
-const ORIGINAL_OS: Record<Exclude<BaseMachine, 'others'>, string> = {
-  octatrack: 'OS 1.40C',
-  zoom: 'Zoom 2.10 updater',
-  rytm: 'OS 1.74',
+const STACK: Record<BaseMachineId, { base: string; original: string }> = {
+  octatrack: { base: 'Install once to load and manage module sets.', original: 'Your own OS 1.40C file, read locally.' },
+  'digitakt-ii': { base: 'Install once to sync module sets over USB.', original: 'Elektron OS 1.17 on your Digitakt II.' },
+  zoom: { base: 'Adds MIDI control, clock sync and a mixer.', original: 'Your own Zoom 2.10 updater file, read locally.' },
+  rytm: { base: 'Adds shared support for your selected modules.', original: 'Your own OS 1.74 file, read locally.' },
 }
 
-function FirmwareStack({ machine }: { machine: Exclude<BaseMachine, 'others'> }) {
-  const original = ORIGINAL_OS[machine]
-  const Heading = machine === 'octatrack' ? 'h3' : 'h2'
+function FirmwareStack({ machine }: { machine: BaseMachineId }) {
+  const { base, original } = STACK[machine]
+  const Heading = machine === 'octatrack' || machine === 'digitakt-ii' ? 'h3' : 'h2'
   return <section className="base-stack" aria-labelledby="base-stack-title">
     <Heading id="base-stack-title">The firmware stack</Heading>
     <div className="base-stack-diagram">
       <img src={screen('firmware-stack.svg')} alt="" width={400} height={218} />
       <dl className="base-stack-layers">
-        <div><dt>Modules</dt><dd>Your choice of machines, effects and tools.</dd></div>
-        <div><dt>{machine === 'zoom' ? 'MIDISTOMP base' : 'Modwerk base'}</dt><dd>{machine === 'octatrack' ? 'Install once to load and manage module sets.' : machine === 'zoom' ? 'Adds MIDI control, clock sync and a mixer.' : 'Adds shared support for your selected modules.'}</dd></div>
-        <div><dt>Original OS</dt><dd>Your own {original} file, read locally.</dd></div>
+        <div><dt>Modules</dt><dd>{machine === 'digitakt-ii' ? 'Your choice of effects and tools, kept on the +Drive.' : 'Your choice of machines, effects and tools.'}</dd></div>
+        <div><dt>{machine === 'zoom' ? 'MIDISTOMP base' : 'Modwerk base'}</dt><dd>{base}</dd></div>
+        <div><dt>Original OS</dt><dd>{original}</dd></div>
       </dl>
     </div>
   </section>
+}
+
+function UsbBaseIntro({ machine, title, status, children }: {
+  machine: 'octatrack' | 'digitakt-ii'; title: string; status: string; children: React.ReactNode
+}) {
+  return <header className="base-section-heading base-device ot-intro">
+    <div>
+      <h2 id={'base-' + machine}>{title} <span className="base-status">{status}</span></h2>
+      <p>{children}</p>
+      <div className="base-actions">
+        <a className="button button-primary" href={'#' + machine + '/setup'}>Set up your {BASE_MACHINE_NAMES[machine]} <Icon name="arrow" size={15} /></a>
+        <button type="button" className="text-button" onClick={() => document.getElementById('base-changelog-title')?.focus()}>Read changelog</button>
+      </div>
+    </div>
+    <FirmwareStack machine={machine} />
+  </header>
 }
 
 function ScreenGallery({ screens, label }: { screens: Screen[]; label: string }) {
@@ -106,7 +137,7 @@ function ScreenGallery({ screens, label }: { screens: Screen[]; label: string })
       <div className="base-lcd"><img src={item.src} alt={item.alt} loading="lazy" decoding="async" /></div>
       <figcaption>
         <h4>{item.title}</h4>
-        <p>{item.caption}</p>
+        <p><DeviceText text={item.caption} /></p>
         {item.keys && <p className="base-keys"><span className="sr-only">Open with: </span><kbd>{item.keys}</kbd></p>}
       </figcaption>
     </figure>
@@ -150,29 +181,23 @@ function baseState(device: DeviceProfile) {
 /** `machine` is the device the visitor has selected on the site. */
 export function BasePage({ machine: device }: { machine?: string }) {
   const [machine, setMachine] = useState(() => baseMachine(device))
-  const others = DEVICES.filter(device => !COVERED.has(device.id) && (device.status !== 'open' || device.stack.base !== 'open'))
+  const others = DEVICES.filter(device => baseMachine(device.id) === 'others' && (device.status !== 'open' || device.stack.base !== 'open'))
   return <div className="base-page">
     <header className="base-heading">
       <h1>Base firmware</h1>
       <div className="base-picker">
         <div className="faq-machines" role="group" aria-label="Choose your instrument">{BASE_MACHINES.map(item =>
-          <button type="button" key={item.id} aria-pressed={item.id === machine} onClick={() => setMachine(item.id)}>{item.label}</button>)}</div>
+          <button type="button" key={item.id} aria-pressed={item.id === machine} onClick={() => setMachine(item.id)}>{BASE_MACHINE_NAMES[item.id]}</button>)}
+          <button type="button" aria-pressed={machine === 'others'} onClick={() => setMachine('others')}>Others</button>
+        </div>
       </div>
     </header>
     {(machine === 'zoom' || machine === 'rytm') && <FirmwareStack machine={machine} />}
 
     {machine === 'octatrack' && <section className="base-section" aria-labelledby="base-octatrack">
-      <header className="base-section-heading base-device ot-intro">
-        <div>
-          <h2 id="base-octatrack">Octatrack MKI and MKII <span className="base-status">Released</span></h2>
-          <p>Load a set of machines and effects over USB. The base adds a MODWERK menu under PROJECT where you can check the load and switch modules on or off.</p>
-          <div className="base-actions">
-            <a className="button button-primary" href="#octatrack/setup">Set up your Octatrack <Icon name="arrow" size={15} /></a>
-            <button type="button" className="text-button" onClick={() => document.getElementById('base-changelog-title')?.focus()}>Read changelog</button>
-          </div>
-        </div>
-        <FirmwareStack machine="octatrack" />
-      </header>
+      <UsbBaseIntro machine="octatrack" title="Octatrack MKI and MKII" status="Released">
+        Load a set of machines and effects over USB. The base adds a MODWERK menu under PROJECT where you can check the load and switch modules on or off.
+      </UsbBaseIntro>
       <section className="ot-controls" aria-labelledby="ot-controls-title">
         <h3 id="ot-controls-title">Octatrack controls</h3>
         <ScreenGallery screens={OCTATRACK_SCREENS} label="Octatrack module controls" />
@@ -185,9 +210,9 @@ export function BasePage({ machine: device }: { machine?: string }) {
       <section className="ot-install" aria-labelledby="ot-install-title">
         <div className="ot-install-intro">
           <h3 id="ot-install-title">Installation and recovery</h3>
-          <p>Back up your projects. For the first install, have your <a href="#faq/base-firmware">original OS 1.40C file</a> and a CompactFlash card ready.</p>
-          <p>Keep the original OS and a card reader or MIDI interface for recovery.</p>
-          <div className="base-actions"><a className="button button-primary" href="#octatrack/setup">Open Octatrack setup <Icon name="arrow" size={15} /></a><a href="#faq/risks">Installation risks</a></div>
+          <p>Back up your projects. For the first install, have a CompactFlash card ready. Signed in with a verified account, you get Modwerk’s prebuilt base; otherwise the browser builds it from your <a href="#faq/base-firmware">original OS 1.40C file</a>.</p>
+          <p>Keep the original OS and a MIDI interface: an Octatrack that doesn’t start is recovered only over MIDI.</p>
+          <div className="base-actions"><a href="#octatrack/setup">Open Octatrack setup</a><a href="#faq/risks">Installation risks</a></div>
         </div>
         <div className="ot-install-topics">
           <details className="base-reference"><summary>Install the base from a card</summary>
@@ -200,6 +225,43 @@ export function BasePage({ machine: device }: { machine?: string }) {
             <p>When Setup offers <strong>Install latest base</strong>, install the update and sync your module set again.</p>
           </details>
           <details className="base-reference"><summary>Recover or return to the original OS</summary><Steps steps={SAFETY} /></details>
+        </div>
+      </section>
+    </section>}
+
+    {machine === 'digitakt-ii' && <section className="base-section" aria-labelledby="base-digitakt-ii">
+      <UsbBaseIntro machine="digitakt-ii" title="Digitakt II" status="Beta">
+        Add an effect to one track or share it across tracks as a send. Anyone can browse the <a href="#digitakt-ii">Digitakt II library</a>. Beta testers can install base {DT2_BASE_VERSION} and sync modules over USB.
+      </UsbBaseIntro>
+      <section className="ot-controls" aria-labelledby="dt2-controls-title">
+        <h3 id="dt2-controls-title">Digitakt II controls</h3>
+        <ScreenGallery screens={DT2_SCREENS} label="Digitakt II effect controls" />
+        <details className="base-reference"><summary>Module switches and system load</summary>
+          <p>Stop playback and open <strong>SETTINGS › MODWERK › MODULES</strong>. Press <strong>YES</strong> to switch a module on or off. Open <a href="#digitakt-ii/unit">Status</a> on your computer to check CPU, DSP and free module memory.</p>
+        </details>
+      </section>
+      <BaseChangelog machine="digitakt-ii" />
+      <section className="ot-install" aria-labelledby="dt2-install-title">
+        <div className="ot-install-intro">
+          <h3 id="dt2-install-title">Installation and recovery</h3>
+          <p>Start with OS 1.17 on your Digitakt II. Back up your projects and samples with Elektron Transfer. Use Chrome or Edge on a computer with a USB data cable.</p>
+          <p>Keep Elektron’s original OS 1.17 .syx and a MIDI interface with DIN ports handy. If the unit won’t start, its startup menu can only receive the OS over MIDI DIN.</p>
+          <div className="base-actions"><a href="#digitakt-ii/setup">Open Digitakt II setup</a><a href="#faq/digi-recovery">Startup recovery guide</a></div>
+        </div>
+        <div className="ot-install-topics">
+          <details className="base-reference"><summary>Install or update the base</summary>
+            <p>Close Elektron Transfer and Overbridge. Connect one Digitakt II and open Setup. Use the prebuilt base with a verified account or build it locally from your OS 1.17 file.</p>
+            <p>Allow MIDI access and follow the guide. At <strong>UPGRADE OS NOW?</strong> press <strong>YES</strong> to install or <strong>NO</strong> to keep your current OS. Leave the power on until the unit restarts.</p>
+          </details>
+          <details className="base-reference"><summary>Sync a module set</summary>
+            <p>Add modules from the library to <a href="#digitakt-ii/set">your set</a>. Stop playback, choose <strong>Sync to Digitakt II</strong> and review the changes. The set stays on the +Drive across restarts.</p>
+          </details>
+          <details className="base-reference"><summary>Start once without modules</summary>
+            <p>Hold <strong>SETTINGS</strong> while switching on. The base stays installed and skips your modules for this start only.</p>
+          </details>
+          <details className="base-reference"><summary>Restore Elektron’s OS</summary>
+            <p>Use Elektron Transfer to install the original OS 1.17 .syx. If the unit won’t start, follow the <a href="#faq/digi-recovery">MIDI DIN recovery steps</a>.</p>
+          </details>
         </div>
       </section>
     </section>}
@@ -249,6 +311,6 @@ export function BasePage({ machine: device }: { machine?: string }) {
         <strong>{deviceTitle(device)}</strong><span>{baseState(device)}</span><Icon name="arrow" size={15} />
       </a></li>)}</ul>
     </section>}
-    {machine !== 'octatrack' && <footer className="base-footer">Share module sets as JSON. Keep firmware files on your computer. <a href="#faq">Help &amp; FAQ</a></footer>}
+    {machine !== 'octatrack' && machine !== 'digitakt-ii' && <footer className="base-footer">Share module sets as JSON. Keep firmware files on your computer. <a href="#faq">Help &amp; FAQ</a></footer>}
   </div>
 }

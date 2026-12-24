@@ -1,0 +1,75 @@
+# Improved Machine Browser (0.2.0-experimental): FUNC + YES in the machine list loads the outlined machine and leaves
+# the list open, again and again; a third one on the machine already loaded changes nothing. NO then closes the list
+# with another machine outlined and keeps the last one loaded and its knobs. 0.1.0 closes the list at the first FUNC +
+# YES.
+# BD's machine is read as the engine has it (one byte a track, 0x8000ea00): BD HARD 0, BD CLASSIC 1, BD FM 13, the
+# first three of BD's list on stock's machines.
+# BD's SRC knobs are the engine's targets, eight words from 0x8000e5c2.
+# The list is open while its left edge and icon are on the screen (x 56 to 74).
+# Changes BD in the active kit, unsaved, and does not put it back: reload the kit after.
+name: improved-machine-browser-func-yes
+state: changes
+
+hold TRK
+key BD
+release TRK
+wait 300
+cc 15 0
+wait 600
+cc 17 90
+wait 400
+key SRC
+wait 1000
+screen page
+key FUNC+SRC
+wait 600
+screen open
+mem m0 0x8000ea00 12
+mem k0 0x8000e5c2 16
+key DOWN
+wait 500
+mem m1 0x8000ea00 12
+screen outlined
+key FUNC+YES
+wait 400
+screen loaded
+mem m2 0x8000ea00 12
+mem k2 0x8000e5c2 16
+key DOWN
+wait 500
+screen outlined2
+mem m3 0x8000ea00 12
+key FUNC+YES
+wait 400
+screen loaded2
+mem m4 0x8000ea00 12
+key FUNC+YES
+wait 400
+screen again
+mem m5 0x8000ea00 12
+mem k5 0x8000e5c2 16
+key DOWN
+wait 500
+screen outlined3
+key NO
+wait 1000
+screen closed
+mem m6 0x8000ea00 12
+mem k6 0x8000e5c2 16
+wait 2500
+mem bd0 0x8000ea00 1
+expect page != open region 56 9 19 46
+expect m1 == m0
+expect loaded == open region 56 9 19 46
+expect m2 != m1
+expect k2 != k0
+expect m3 == m2
+expect loaded2 == open region 56 9 19 46
+expect m4 != m3
+expect again == open region 56 9 19 46
+expect m5 == m4
+expect outlined3 == open region 56 9 19 46
+expect closed != open region 56 9 19 46
+expect bd0 == 0d
+expect m6 == m4
+expect k6 == k5

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later
+/* SPDX-License-Identifier: GPL-2.0-or-later
  * Machine-neutral runtime module loader: the upload controller's backend
  * (README.md). A machine adds the glue declared at the end and trampolines
  * from its hook bus that call the active module's hooks. */
@@ -12,8 +12,6 @@
 #define RUNTIME_CAPABILITY_FLAGS 7u     /* CF sites, hash-backed stock copies, authored constant fills; and 128, site events, when the machine has them (64 is the volatile journal) */
 #define RUNTIME_HEADER_BYTES 80u        /* ABI 9 and 10: ABI 8 (76) plus requires u16, claim and hook-entry counts u8;
                                          * older headers: 76, 72, 68, 50, 32, 28 */
-#define RUNTIME_IMAGE_BYTES 131072u      /* one module's image (Tape Echo's tone table is 86 KiB) */
-#define RUNTIME_MODULE_BYTES 294912u     /* one module's image and bss (MIDI Scenes' locks: 64 Parts of 4 KiB) */
 #define RUNTIME_RELOCATIONS 2048u
 #define RUNTIME_SITES 128u
 #define RUNTIME_SITE_BYTES 32u
@@ -25,7 +23,14 @@
 #define RUNTIME_DSP_CLAIMS 16u           /* ABI 9: X/Y words the DSP code reads or writes outside its slot */
 #define RUNTIME_DSP_HOOK_ENTRIES 8u      /* ABI 9: entries for the base's stock-DSP hook sites (ABI 10: an engine's) */
 #define RUNTIME_DSP_INIT_WORDS 4096u     /* ABI 10: an engine's claims' initial words, 24-bit */
-/* A machine may raise these (the Octatrack: 128 modules in 768 KiB, build_core.py). */
+/* A machine may raise these (the Octatrack: 128 modules in 2 MiB, a module's image up to 256 KiB and its image and
+ * bss up to 512 KiB, build_core.py). */
+#ifndef RUNTIME_IMAGE_BYTES
+#define RUNTIME_IMAGE_BYTES 131072u      /* one module's image (Tape Echo's tone table is 86 KiB) */
+#endif
+#ifndef RUNTIME_MODULE_BYTES
+#define RUNTIME_MODULE_BYTES 294912u     /* one module's image and bss (MIDI Scenes' locks: 64 Parts of 4 KiB) */
+#endif
 #ifndef RUNTIME_POOL_BYTES
 #define RUNTIME_POOL_BYTES 262144u       /* every module's memory, reclaimed once nothing can reach it */
 #endif
@@ -95,8 +100,9 @@ struct runtime_dsp {
     const struct runtime_dsp_claim *claims;
     /* ABI 10: an engine instead of an effect (the package's slots 0): DSP words for the base's hook sites, at base 0,
      * each relocation an index (| 0x8000: the word holds a fixed P address, value - base; else an offset, value +
-     * base); count 0 here, so nothing takes it for an effect. Kept in its pool extent, as the claims are. Its `cycles`
-     * and `kind` are its price per voice (never 0, executed or hardware), outside the controller digest. */
+     * base); count 0 here, so nothing takes it for an effect. Kept in its pool extent, as the claims are. An engine
+     * prices each voice in `cycles` (more than 0) and says how in `kind` (executed or hardware); the controller digest
+     * leaves both out. */
     uint32_t engine_count, init_count;  /* init_count: every init claim's words, in claim order (`initial`) */
     uint16_t engine_relocation_count;
     uint8_t entry_count, pad;
@@ -261,9 +267,10 @@ enum runtime_metadata_operation { RUNTIME_METADATA_PREPARE=1, RUNTIME_METADATA_S
  * declaration and current/paused consumer checks. */
 int modwerk_machine_metadata_admit(const struct runtime_dsp *from, struct runtime_dsp *to,
     const struct runtime_context *,enum runtime_metadata_operation);
-/* Read-only format check of the reconstructed image, after relocations/copies/fills and before it receives an
- * owner identity or can be published. Locked; no roots, retirement, DSP commands or admission side effects.
- * image/page name reconstructed bytes; other arrays are still temporary. Default accepts. A runtime_refusal. */
+/* The machine's look at a module's DSP image once the loader has rebuilt it (relocated, copied, filled), before
+ * the image has an owner or is published. Called under the machine lock; it only reads: it starts no DSP command,
+ * takes no root and admits or retires nothing. `image` and `page` point at the rebuilt bytes; the other arrays are
+ * scratch at this point. Returns RUNTIME_OK, or the runtime_refusal to give; without a machine's own, it accepts. */
 int modwerk_machine_image_validate(const struct runtime_dsp *);
 int modwerk_machine_dsp_admit(const struct runtime_dsp *from, struct runtime_dsp *to); /* may set to->id */
 /* 1 while a restore switches (an Undo, or the rollback after a failed self-test): it puts a position back as it was

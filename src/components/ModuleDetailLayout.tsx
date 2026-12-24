@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { ModuleCommunity } from '../community/ModuleCommunity'
+import { ModuleCommunityContent } from '../community/ModuleCommunity'
 import { CreatorSupport } from '../community/CreatorSupport'
 import { ModuleChangelog } from '../community/ModuleChangelog'
 import { IssueCount, ModuleIssues } from '../community/ModuleIssues'
@@ -7,7 +7,7 @@ import { useModuleIssues } from '../community/issue-tracker'
 import { ModuleUpdateButton } from '../community/ModuleUpdateButton'
 import { ModuleWorksReportButton } from '../community/ModuleWorksReportButton'
 import { ModuleFeedbackPanel } from '../community/ModuleFeedbackPanel'
-import { useModuleWorksReports } from '../community/use-module-works-reports'
+import { useModuleCommunity } from '../community/use-module-community'
 import { ShareModuleButton } from '../community/ShareModuleButton'
 import { Icon } from './Icon'
 import { useCommunity } from '../community/context'
@@ -15,7 +15,8 @@ import { hasBetaAccess } from '../community/beta-access'
 import { catalogNeighbors, type CatalogBrowse } from '../catalog/catalog-browse'
 import { CatalogNavigation } from './CatalogNavigation'
 import { ModuleAuthors } from './ModuleAuthors'
-import { DISPLAY_AUTHORS, type ModuleContributor } from '../catalog/module-authors'
+import type { ModuleContributor } from '../catalog/module-authors'
+import { PORT_AUTHORS } from '../catalog/documents'
 import { refusesAdd, type AddBlock } from '../catalog/add-blocks'
 import { AddBlockChip, AddBlockPrompt } from './AddBlockPrompt'
 import { useAddBlockPrompt } from './use-add-block-prompt'
@@ -31,13 +32,15 @@ function linkedTab(): DetailTab {
   return tabs.find(value => value.toLowerCase() === query.get('tab')) ?? 'Overview'
 }
 
-export function ModuleDetailLayout({ id, title, family, detail, author, authorUrl, contributors, description, selected, onToggle, backHref, backLabel, preview, resources, notice, guide, issueReport, browse, onBackToResults, titleBadge, configureTarget, videoTarget, overviewIntro, addBlock, onSwap, modal = false }: {
+export function ModuleDetailLayout({ id, title, family, detail, author, authorUrl, contributors, description, selected, onToggle, backHref, backLabel, preview, resources, notice, guide, issueReport, browse, onBackToResults, titleBadge, guideLink, configureTarget, videoTarget, overviewIntro, addBlock, onSwap, modal = false }: {
   browse?: CatalogBrowse | null; onBackToResults?: () => void
   /** Shown in a dialog over another page: no way back, since nothing navigated. */
   modal?: boolean
   id: string; title: string; family: string; detail: string; author: string; authorUrl: string; description: string
   contributors?: readonly ModuleContributor[]
   titleBadge?: string
+  /** Off-site usage guide shown next to the module name. */
+  guideLink?: { url: string; label: string; title?: string }
   configureTarget?: string
   /** The id of the Overview's video section; the hero then links down to it. */
   videoTarget?: string
@@ -55,8 +58,14 @@ export function ModuleDetailLayout({ id, title, family, detail, author, authorUr
   const addTrigger = useRef<HTMLButtonElement>(null)
   const prompt = useAddBlockPrompt(pending, addTrigger)
   const [issueOpenRequest, setIssueOpenRequest] = useState(0)
-  const issues = useModuleIssues(id)
-  const workingCount = useModuleWorksReports(id)
+  const community = useModuleCommunity(id)
+  const { workingCount, checking, syncing } = community
+  const paused = checking || syncing
+  const issues = useModuleIssues(id, paused)
+  const communityTab = tab === 'Issues' || tab === 'Discussion'
+  const syncNote = <p className="service-note" role="status">
+    Community features for {title} are still syncing. <button className="text-button" onClick={community.retry}>Check again</button>
+  </p>
   const [discussionCount, setDiscussionCount] = useState<number | null>(null)
   const backRef = useRef<HTMLAnchorElement>(null)
   // Esc goes back, like the back link, unless it is already doing something else (typing, a dialog, a menu).
@@ -91,19 +100,19 @@ export function ModuleDetailLayout({ id, title, family, detail, author, authorUr
     document.getElementById('tab-Discussion')?.focus()
   }
   function showIssueReport() { setTab('Issues'); setIssueOpenRequest(request => request + 1) }
-  const discussionBadge = <span className="module-tab-count-slot"><span className="tab-count">{discussionCount ?? '—'}<span className="sr-only">{discussionCount === null ? ' comments loading' : discussionCount === 1 ? ' comment' : ' comments'}</span></span></span>
+  const discussionBadge = <span className="module-tab-count-slot"><span className="tab-count">{discussionCount ?? '—'}<span className="sr-only">{syncing ? ' comments unavailable' : discussionCount === null ? ' comments loading' : discussionCount === 1 ? ' comment' : ' comments'}</span></span></span>
   return <div className={'detail-page' + (navigation && navigation.total > 1 ? ' has-catalog-navigation' : '')}>
     {navigation && navigation.total > 1 && <CatalogNavigation navigation={navigation} />}
     {!modal && <div className="module-page-actions">
-      <div className="module-browse-context"><a ref={backRef} className="back-link" href={navigation?.backHref ?? backHref} onClick={navigation ? onBackToResults : undefined}><Icon name="back" size={15} />{navigation ? 'Back to results' : backLabel}</a>{navigation && <span className="catalog-position" aria-label={'Module ' + navigation.position + ' of ' + navigation.total + ' results'}>{navigation.position} of {navigation.total}</span>}</div>
+      <div className="module-browse-context"><a ref={backRef} className="back-link" href={navigation?.backHref ?? backHref} onClick={navigation ? onBackToResults : undefined}><Icon name="back" size={15} />{navigation ? navigation.backLabel : backLabel}</a>{navigation && <span className="catalog-position" aria-label={'Module ' + navigation.position + ' of ' + navigation.total + ' results'}>{navigation.position} of {navigation.total}</span>}</div>
       <div className="module-page-buttons"><ShareModuleButton id={id} title={title} /></div>
     </div>}
     <section className="detail-hero detail-hero-with-resources" aria-labelledby="module-title">
       {preview}
       <div className="detail-intro">
         <div className="detail-tags"><span className="pill">{family}</span><span className="subtle">{detail}</span></div>
-        <div className="detail-title"><h1 id="module-title">{title}</h1>{titleBadge && <span className="module-compatibility-badge">{titleBadge}</span>}</div>
-        <div className="module-creator"><ModuleAuthors name={author} url={authorUrl} contributors={contributors} by arrows>{!DISPLAY_AUTHORS[id] && <CreatorSupport key={id} id={id}/>}</ModuleAuthors></div>
+        <div className="detail-title"><h1 id="module-title">{title}</h1>{titleBadge && <span className="module-compatibility-badge">{titleBadge}</span>}{guideLink && <a className="module-guide-link" href={guideLink.url} target="_blank" rel="noreferrer" title={guideLink.title}>{guideLink.label}<span aria-hidden="true"> ↗</span></a>}</div>
+        <div className="module-creator"><ModuleAuthors name={author} url={authorUrl} contributors={contributors} by arrows>{!PORT_AUTHORS[id] && <CreatorSupport key={id} id={id}/>}</ModuleAuthors></div>
         <p className="detail-description">{description}</p>
         {notice && <div className="detail-notice">{notice}</div>}
         <div className="module-add-region">
@@ -117,9 +126,12 @@ export function ModuleDetailLayout({ id, title, family, detail, author, authorUr
             onSwap={() => { onSwap?.(prompt.conflict?.swapRemoveIds ?? []); prompt.close() }} onAddAnyway={() => { onToggle(); prompt.close() }} />}
         </div>
         {videoTarget && <button type="button" className="text-button module-watch-video" onClick={showVideo}><span className="module-watch-video-icon" aria-hidden="true"><Icon name="play" size={12} /></span>Watch the video</button>}
-        <ModuleUpdateButton id={id} compact />
-        <ModuleFeedbackPanel workingCount={workingCount} workingAction={<ModuleWorksReportButton key={id} id={id}/>} onReportIssue={showIssueReport}/>
-        <div className="detail-rating"><button className="text-button" onClick={showDiscussion}>Reviews & discussion{discussionBadge}</button></div>
+        {syncing && !communityTab && syncNote}
+        {!paused && <>
+          <ModuleUpdateButton id={id} compact />
+          <ModuleFeedbackPanel workingCount={workingCount} workingAction={<ModuleWorksReportButton key={id} id={id}/>} onReportIssue={showIssueReport}/>
+          <div className="detail-rating"><button className="text-button" onClick={showDiscussion}>Reviews & discussion</button></div>
+        </>}
       </div>
       {resources}
     </section>
@@ -131,20 +143,21 @@ export function ModuleDetailLayout({ id, title, family, detail, author, authorUr
         if (event.key === 'Home') next = tabs[0]
         if (event.key === 'End') next = tabs[tabs.length - 1]
         if (next) { event.preventDefault(); setTab(next); document.getElementById('tab-' + next)?.focus() }
-      }}>{value}{value === 'Issues' && <span className="module-tab-count-slot">{issues.data ? <IssueCount count={issues.data.openCount}/> : <span className="tab-count" aria-label={issues.error ? 'Issue count unavailable' : 'Loading issue count'}>—</span>}</span>}{value === 'Discussion' && discussionBadge}</button>)}
+      }}>{value}{value === 'Issues' && <span className="module-tab-count-slot">{issues.data ? <IssueCount count={issues.data.openCount}/> : <span className="tab-count" aria-label={syncing || issues.error ? 'Issue count unavailable' : 'Loading issue count'}>—</span>}</span>}{value === 'Discussion' && discussionBadge}</button>)}
     </div>
     <div id="detail-content" role="tabpanel" aria-labelledby={'tab-' + tab} tabIndex={0}>
       {tab === 'Overview' && <>
         {overviewIntro}
-        <ModuleCommunity id={id} mode="overview" onDiscuss={showDiscussion} onDiscussionCount={setDiscussionCount} />
+        <ModuleCommunityContent community={community} id={id} mode="overview" onDiscuss={showDiscussion} onDiscussionCount={setDiscussionCount} />
         <div className="module-guide">{guide}</div>
       </>}
-      {tab === 'Previews' && <ModuleCommunity id={id} mode="media" onDiscussionCount={setDiscussionCount} />}
-      {tab === 'Discussion' && <ModuleCommunity id={id} mode="discussion" onReportIssue={showIssueReport} onDiscussionCount={setDiscussionCount} />}
-      {tab === 'Changelog' && <ModuleChangelog key={id} id={id} />}
-      {tab === 'Issues' && <ModuleIssues key={id} id={id} issues={issues} onReportIssue={showIssueReport} />}
+      {tab === 'Previews' && <ModuleCommunityContent community={community} id={id} mode="media" onDiscussionCount={setDiscussionCount} />}
+      {communityTab && (syncing ? syncNote : checking && <p role="status">Loading community features…</p>)}
+      {!paused && tab === 'Discussion' && <ModuleCommunityContent community={community} id={id} mode="discussion" onReportIssue={showIssueReport} onDiscussionCount={setDiscussionCount} />}
+      {tab === 'Changelog' && <ModuleChangelog key={id} id={id} localOnly={paused} />}
+      {!paused && tab === 'Issues' && <ModuleIssues key={id} id={id} issues={issues} onReportIssue={showIssueReport} />}
       {/* Stays mounted on the other tabs so a report in progress is not lost. */}
-      <div hidden={tab !== 'Issues'}>{issueReport(issueOpenRequest)}</div>
+      <div hidden={paused || tab !== 'Issues'}>{issueReport(issueOpenRequest)}</div>
     </div>
   </div>
 }

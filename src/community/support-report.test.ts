@@ -1,3 +1,4 @@
+import { UploadDeviceError } from '../engine/elekloader/upload-session'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { FAKE_BASE, fakeSession, fakeUnit } from '../dev/octatrack-link-fake'
 import { OctatrackLink } from '../engine/elekloader/octatrack-link'
@@ -13,13 +14,39 @@ async function failedSync() {
   const unit = fakeUnit(), link = new OctatrackLink(unit.usb, fakeSession(unit), 300)
   link.start(); await settle(); await settle()
   unit.refusal = 7
-  await link.update('Grain', [{ module: 'Grain', data: new Uint8Array(2048) }])
+  await link.installModules('Grain', [{ module: 'Grain', data: new Uint8Array(2048) }])
   return { unit, link, attachment: link.supportAttachment(SUPPORT_ATTACHED_EVENTS) }
 }
 beforeEach(() => { vi.stubGlobal('navigator', { userAgent: windowsChrome }) })
 afterEach(() => { vi.unstubAllGlobals() })
 
 describe('what a member copies or saves after a USB error', () => {
+  it.each([
+    ['pending', /Press STOP.*Saved and checked/],
+    ['failed', /couldn’t save/],
+    ['idle', /If it stays busy.*save your project.*switch/],
+    ['unknown', /couldn’t check.*card/],
+  ] as const)('reports the card state read after verify refused the set as busy (%s)', async (state, advice) => {
+    const unit = fakeUnit(), connect = fakeSession(unit)
+    const link = new OctatrackLink(unit.usb, async (...args) => {
+      const session = await connect(...args)
+      return Object.create(session, { stage: { value: async () => {
+        throw new UploadDeviceError({ ...session.status, command: 'verify', result: 'rejected' }, { command: 'verify' })
+      } } })
+    }, 0)
+    await link.connect()
+    unit.refusal = 5
+    unit.status = state !== 'unknown'
+    unit.saving = state === 'pending'
+    unit.saveFailed = state === 'failed'
+    await link.installModules('Grain', [{ module: 'Grain', data: new Uint8Array(2048) }])
+    const message = link.getState().notice?.text
+    expect(message).toMatch(advice)
+    if (state !== 'idle') expect(message).not.toContain('switch the Octatrack off')
+    const report = link.supportAttachment(SUPPORT_ATTACHED_EVENTS)
+    expect(supportText(report)).toContain('at stage · unit answered rejected · refusal 5 · card write ' + state + ' · verify')
+    expect(validateSupportAttachment(JSON.parse(JSON.stringify(report)))).toEqual(report)
+  })
   it('says what failed, the base with its layout, the model, the browser and the events, in words', async () => {
     const { link, attachment } = await failedSync()
     const text = supportText(attachment, { what: 'Sync to Octatrack', error: link.getState().notice!.text })
@@ -43,6 +70,15 @@ describe('what a member copies or saves after a USB error', () => {
     expect(parseSupportFile(saved)).toEqual(many)
     expect(parseSupportFile('pasted on Discord without the JSON lines')).toBeUndefined()
     expect(supportFileName(new Date('2026-11-24T12:03:04.567Z'))).toBe('modwerk-support-20261124-120304.txt')
+  })
+  it('says when a sync went in smaller pieces after a stalled transfer, and the attachment takes it', () => {
+    const at = '2026-11-30T12:00:00.000Z', events: SupportAttachment['events'] = [
+      { at, event: 'sync_failed', phase: 'sending', error: 'transport', step: 'stage', frames: { chunk: 256, restarts: 2 } },
+      { at, event: 'kept', phase: 'finishing', frames: { chunk: 1024, restarts: 0 } }]
+    const text = supportText({ schema: 1, events })
+    expect(text).toContain('error transport · at stage · 256-byte pieces after 2 restarts')
+    expect(text).toMatch(/kept · finishing · 1024-byte pieces$/m)
+    expect(validateSupportAttachment({ schema: 1, events })).toEqual({ schema: 1, events })
   })
   it('says so when the page has no events', () => {
     expect(supportText({ schema: 1, events: [] })).toBe('Modwerk support details\nBase: not connected\nNo USB events since this page opened.\n')

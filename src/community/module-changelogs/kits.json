@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.1.2-experimental",
+    "date": "2026-12-19",
+    "changes": [
+      "If PART shows KITS WAITING or KITS LOADING at startup, stop playback, wait a moment and press PART again.",
+      "SAVE PROJECT and RELOAD PROJECT now keep edits even when you edit more than four Kits in a bank (#2605).",
+      "Kits syncs changes to the card after five seconds stopped with no keys or knobs in use, so wait for SYNCING PROJECT to finish before switching off.",
+      "Repeating a PTN+FUNC+TRIG paste or clear still undoes it, but a later undo no longer brings in a different pattern’s trigs or Part.",
+      "Known issue: If two patterns share a Kit, use SAVE KIT before loading another Kit on either pattern or you can lose the edit."
+    ]
+  },
+  {
     "version": "0.1.1-experimental",
     "date": "2026-11-21",
     "changes": [
@@ -17,8 +28,7 @@
       "Kits comes to Modwerk: 255 Kits per project, and each pattern plays its own. PART loads a Kit, FUNC+PART saves one.",
       "Projects without Kits are read in the first time: each Part becomes a Kit and its patterns keep playing it.",
       "Borrows about 2 MB of sample memory only while installed, and gives it back when removed. Needs Modwerk base 0.7.4 or newer, over USB.",
-      "Not offered together with Pattern Sample Locks: both use the Part menu. After a Sync, Kits starts working once you press Keep.",
-      "Known issue: SAVE KIT, pattern chains and a power cycle are not yet tested on a unit."
+      "Not offered together with Pattern Sample Locks: both use the Part menu. After a Sync, Kits starts working once you press Keep."
     ]
   }
 ]

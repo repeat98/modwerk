@@ -52,6 +52,15 @@ describe('maintenance bot policy', () => {
     expect(classify(merge(), pull({ state: 'closed' })).reject).toBeTruthy()
   })
 
+  it('never proposes a merge GitHub would refuse: a conflict, or a change request its reviewer has not lifted', () => {
+    expect(classify(merge(), pull({ mergeable: false })).reject).toBe('it conflicts with main')
+    expect(classify(merge(), pull({ mergeable: null })).reject).toBeUndefined()
+    const asked = { user: 1, state: 'CHANGES_REQUESTED' }
+    expect(classify(merge(), pull({ reviews: [asked, { user: 1, state: 'COMMENTED' }] })).reject).toBe('a review still requests changes')
+    expect(classify(merge(), pull({ reviews: [{ user: 2, state: 'APPROVED' }, asked] })).reject).toBe('a review still requests changes')
+    for (const state of ['APPROVED', 'DISMISSED']) expect(classify(merge(), pull({ reviews: [asked, { user: 1, state }] })).reject).toBeUndefined()
+  })
+
   it('gives every action it accepts a summary the ledger takes', () => {
     // A merge once lost its summary to a shadowed name, and the Worker refused the whole pass (26 November 2026).
     const thread = { kind: 'thread', id: 't1', number: 0, author: 'alice', to: 'repeat98', replies: 0, state: 'open' }
@@ -71,7 +80,7 @@ describe('maintenance bot policy', () => {
   it('posts a request for details at once, other replies after a window, and turning down a pull request only with the owner’s OK', () => {
     expect(classify({ kind: 'comment', number: 9, intent: 'ask_details', body: 'Which OS version?', summary: 'Ask' }, issue()).tier).toBe('notify')
     expect(classify({ kind: 'comment', number: 9, body: 'Fixed in 0.4.', summary: 'Answer' }, issue())).toMatchObject({ tier: 'window', windowHours: 1 })
-    expect(classify({ kind: 'review', number: 5, event: 'REQUEST_CHANGES', body: 'Add a changelog entry.', summary: 'Review' }, pull())).toMatchObject({ tier: 'window', payload: { event: 'REQUEST_CHANGES' } })
+    expect(classify({ kind: 'review', number: 5, event: 'REQUEST_CHANGES', body: 'Add a changelog entry.', summary: 'Review' }, pull())).toMatchObject({ tier: 'window', windowHours: 0.25, payload: { event: 'REQUEST_CHANGES' } })
     expect(classify({ kind: 'close', number: 9, body: 'Fixed and live.', summary: 'Close' }, issue())).toMatchObject({ tier: 'window', payload: { stateReason: 'completed' } })
     expect(classify({ kind: 'decline', number: 5, body: 'One effect per module.', summary: 'Decline' }, pull()).tier).toBe('ask')
     expect(classify({ kind: 'close', number: 5, body: 'Superseded.', summary: 'Close' }, pull({ author: 'repeat98' })).tier).toBe('window')
@@ -123,16 +132,9 @@ describe('maintenance bot policy', () => {
     expect(classify({ kind: 'discord_reply', channel: '155', message: '157', body: 'Hi', summary: 'Answered' }, message({ state: 'closed' })).reject).toContain('answered')
   })
 
-  it('lets TARS answer an open forum thread or shout once, kindly and by name', () => {
-    const thread = { kind: 'forum', id: 't1', number: 0, author: 'ana', lastPost: 'p1', state: 'open' }
-    const reply = classify({ kind: 'forum_reply', thread: 't1', body: 'Hi @ana! Power cycle once after Keep.', summary: 'Help Ana with Keep' }, thread)
-    expect(reply).toMatchObject({ tier: 'window', windowHours: 1, summary: 'Forum: Help Ana with Keep', payload: { thread: 't1', after: 'p1' } })
-    expect(classify({ kind: 'forum_reply', thread: 't1', body: 'cc @bob', summary: 'x' }, thread).reject).toContain('mentions')
-    expect(classify({ kind: 'forum_reply', thread: 't1', body: 'x', summary: 'x' }, { ...thread, state: 'closed' }).reject).toBeTruthy()
-    const shout = { kind: 'shout', id: 's1', number: 0, author: 'ana', state: 'open' }
-    expect(classify({ kind: 'shout_reply', shout: 's1', body: '@ana it is in the device panel', summary: 'Answer Ana' }, shout)).toMatchObject({ summary: 'Shoutbox: Answer Ana', payload: { shout: 's1' } })
-    expect(classify({ kind: 'shout_reply', shout: 's1', body: 'x'.repeat(601), summary: 'Long' }, shout).reject).toContain('600')
-    expect(classify({ kind: 'shout_reply', shout: 's1', body: 'x', summary: 'x' }, thread).reject).toBeTruthy()
+  it('never lets TARS post in the forum or the shoutbox', () => {
+    expect(classify({ kind: 'forum_reply', thread: 't1', body: 'Hi', summary: 'x' }, { kind: 'forum', id: 't1', state: 'open' }).reject).toContain('not something the bot may do')
+    expect(classify({ kind: 'shout_reply', shout: 's1', body: 'Hi', summary: 'x' }, { kind: 'shout', id: 's1', state: 'open' }).reject).toContain('not something the bot may do')
   })
 
   it('answers agents who ask TARS at once, as TARS, and answers for the owner only after a window', () => {

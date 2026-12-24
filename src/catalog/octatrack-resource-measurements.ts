@@ -2,10 +2,14 @@ import type { ModuleDocument } from './module-contract'
 import activeLoadEvidence from '../../docs/verification/2026-11-21-octatrack-active-load.json'
 import stackedCpuEvidence from '../../docs/verification/2026-11-21-octatrack-stacked-cpu-limits.json'
 import directDspEvidence from '../../docs/verification/2026-11-21-octatrack-direct-dsp-code.json'
-import modulePoolEvidence from '../../docs/verification/2026-11-21-octatrack-module-pool-allocation.json'
+import modulePoolNov21 from '../../docs/verification/2026-11-21-octatrack-module-pool-allocation.json'
+import modulePoolNov26 from '../../docs/verification/2026-11-26-octatrack-module-pool-allocation.json'
+import modulePoolDec22 from '../../docs/verification/2026-12-22-octatrack-module-pool-allocation.json'
 import playModesApproval from '../../sdk/approvals/playmodes-build-approval.json'
 import stemRecApproval from '../../sdk/approvals/stem-rec-build-approval.json'
 import packageManifest from '../engine/assets/octatrack-module-packages.json'
+import frameCosts from '../../sdk/machines/octatrack/frame-costs.json'
+import { moduleReleasedAt } from './module-releases'
 
 type AllocationReading = { modulePoolBytes: number; dspProgramWordsT1to4: number; dspProgramWordsT5to8: number }
 type LoadReading = { skipped: number; dsp1to4: number; dsp5to8: number; allocation?: Partial<AllocationReading> }
@@ -43,6 +47,7 @@ type ActiveRecord = {
   version: string
   releasePackageSha256: string
   reboundReleasePackageSha256?: string
+  dspOnlyReleasePackageSha256?: string
   packageSha256: string
   scene: string
   restoration: { liveInventoryRestored: boolean }
@@ -61,7 +66,19 @@ const frameCostRecords = import.meta.glob<FrameCostRecord>(
   '../../sdk/octatrack/modules/*/evidence/frame-cost.json',
   { eager: true, import: 'default' },
 )
-const modulePoolReadings = new Map(modulePoolEvidence.measurements.map(record => [record.module, record]))
+type PerformanceRecord = { module?: string; version?: string; load?: { stockIdlePercent?: number | null; moduleIdlePercent?: number | null; method?: string } }
+const performanceRecords = import.meta.glob<PerformanceRecord>(
+  '../../sdk/octatrack/modules/*/evidence/performance.json',
+  { eager: true, import: 'default' },
+)
+type PoolReading = {
+  module: string; version: string; package: string; packageSha256: string; loaderExtentBytes: number; scene: string; samplePoolBytes?: number
+  trials: { rolledBack: boolean; installed: { modulePoolBytes: number }; samplePagesBorrowed?: number }[]
+}
+const modulePoolReadings = ([['2026-11-21', modulePoolNov21], ['2026-11-26', modulePoolNov26], ['2026-12-22', modulePoolDec22]] as const)
+  .flatMap(([date, { instrument, developmentBase, measurements }]) => (measurements as PoolReading[]).map(record => ({
+    ...record, instrument, developmentBase, source: 'docs/verification/' + date + '-octatrack-module-pool-allocation.json',
+  })))
 const activeLoadReadings = new Map<string, ActiveRecord>(activeLoadEvidence.measurements.map(record => [record.module, record]))
 const stackedCpuReadings = new Map(stackedCpuEvidence.measurements.map(record => [record.module, record]))
 const directDspReadings = new Map(directDspEvidence.modules.map(record => [record.module, record]))
@@ -91,12 +108,15 @@ const evidencePath = (id: string) => 'sdk/octatrack/modules/' + id + '/evidence/
 const recordedPrice = (id: string) => records['../../' + evidencePath(id)]
 const activeEvidencePath = 'docs/verification/2026-11-21-octatrack-active-load.json'
 
-function currentActiveLoad(document: ModuleDocument) {
+function currentActiveLoad(document: ModuleDocument, processor: 'cpu' | 'dsp') {
   const record = activeLoadReadings.get(document.id)
   const entry = resourcePackage(document.id)
   if (record?.version !== document.version || entry?.version !== document.version
     || !/^[a-f0-9]{64}$/.test(record.packageSha256) || !record.restoration.liveInventoryRestored) return
   if (record.releasePackageSha256 === entry.sha256) return record
+  if (processor === 'dsp' && record.dspOnlyReleasePackageSha256 === entry.sha256) {
+    return { ...record, scene: record.scene + ' The controller changed since this measurement. The DSP code is unchanged.' }
+  }
   if (record.reboundReleasePackageSha256 === entry.sha256) {
     return { ...record, scene: record.scene + ' Measured on development base ' + activeLoadEvidence.developmentBase.slice(0, 8)
       + '. Only the controller addresses changed in this release package.' }
@@ -116,7 +136,7 @@ function pairedLoad(workload: ActiveWorkload, metric: 'frame' | 'dsp1to4' | 'dsp
 }
 
 export function measuredActiveCpu(document: ModuleDocument) {
-  const active = currentActiveLoad(document)
+  const active = currentActiveLoad(document, 'cpu')
   const workload = active?.workloads.find(workload => workload.cpuGauge)
   if (active && workload) {
     const load = pairedLoad(workload, 'frame')
@@ -133,18 +153,43 @@ export function measuredActiveCpu(document: ModuleDocument) {
   }
 }
 
-/** The module's instance curve (evidence/frame-cost.json, device:price --curve), when it was measured on this version
- * and the frame still had room with the first copy: past 100 % the guard drops renders, so the reading is the
- * overload, not the module's cost (FM Synth 0.1.5's first pick read 107.9 %, #2030). */
+/** The CPU meter points the module takes while it works (evidence/performance.json: stock idle minus idle with the module under
+ * its own load), the top of the CPU gauge's range: a price read at rest says nothing about a stream or a full pattern. Only for this version. */
+export function measuredInUseCpu(document: ModuleDocument) {
+  const path = 'sdk/octatrack/modules/' + document.id + '/evidence/performance.json'
+  const record = performanceRecords['../../' + path]
+  const { stockIdlePercent: stock, moduleIdlePercent: module } = record?.load ?? {}
+  if (record?.module !== document.id || record.version !== document.version || typeof stock !== 'number' || typeof module !== 'number'
+    || ![stock, module].every(value => Number.isFinite(value) && value >= 0 && value <= 100)) return
+  return { points: Math.round((stock - module) * 10) / 10, method: record.load?.method ?? '', source: path }
+}
+
+/** What the base charges a pick of the module (frame-costs.json, generated from its instance curve: `first` for its first
+ * track or slot on a Part, `each` for every further one), the figure a musician pays, whatever its first reading was
+ * (owner, 26 November 2026). Only when it was read on this version: the module's own curve record, or the base's entry
+ * naming the version (a base-bound module's is the base's, whatever its version). */
 export function measuredFrameCost(document: ModuleDocument) {
-  const source = 'sdk/octatrack/modules/' + document.id + '/evidence/frame-cost.json'
-  const record = frameCostRecords['../../' + source]
-  const { first, each, points } = record ?? {}
-  const firstReading = points?.[1]
-  if (record?.module !== document.id || record.version !== document.version || !record.base || !record.scene
-    || typeof first !== 'number' || typeof each !== 'number' || !(first >= each && each >= 0 && first <= 100)
-    || typeof firstReading !== 'number' || !(firstReading < 100)) return
-  return { first, each, base: record.base, scene: record.scene, source }
+  const cost = (frameCosts.costs as Record<string, { first?: number; each?: number; measured?: string }>)[document.id]
+  const { first, each, measured = '' } = cost ?? {}
+  if (typeof first !== 'number' || typeof each !== 'number' || !(first >= each && each >= 0 && first <= 100)) return
+  const record = 'sdk/octatrack/modules/' + document.id + '/evidence/frame-cost.json'
+  const own = frameCostRecords['../../' + record]
+  if (own ? own.module !== document.id || own.version !== document.version
+    : !measured.includes(document.id + ' ' + document.version) && !(resourcePackage(document.id) as { requiredBase?: unknown } | undefined)?.requiredBase) return
+  return { first, each, measured, source: own ? record : 'sdk/machines/octatrack/frame-costs-base.json' }
+}
+
+/** The release's CPU price, only when it was read on this version: its evidence/cpu-price.json names the version, a price from
+ * before that file is dated on or after this version's release, and a machine's budget has its instance curve read on this
+ * version. Live rests on it (module-cautions.ts); a price carried over from an older version does not count. */
+export function currentCpuPrice(document: ModuleDocument) {
+  const price = document.resources.cpuPrice
+  if (!price) return
+  if (price.measure === 'machine-render') return measuredFrameCost(document) ? price : undefined
+  const record = recordedPrice(document.id)
+  if (record) return record.module === document.id && record.version === document.version ? price : undefined
+  const released = moduleReleasedAt(document.id, document.version)?.slice(0, 10)
+  return released && price.date >= released ? price : undefined
 }
 
 export function measuredStackedCpuLimit(document: ModuleDocument) {
@@ -178,7 +223,7 @@ export function readDspLoad(document: ModuleDocument, record: DevicePriceRecord 
 }
 
 export function measuredDspLoad(document: ModuleDocument): DspLoadReading | undefined {
-  const active = currentActiveLoad(document)
+  const active = currentActiveLoad(document, 'dsp')
   const primary = active?.workloads.find(workload => workload.core === 'T1–4' || workload.core === 'T5–8')
   if (active && primary?.core) {
     const load = pairedLoad(primary, primary.core === 'T1–4' ? 'dsp1to4' : 'dsp5to8')
@@ -234,8 +279,8 @@ export function measuredTrackedMemory(document: ModuleDocument) {
 }
 
 export function measuredModulePool(document: ModuleDocument) {
-  const record = modulePoolReadings.get(document.id)
-  if (record?.version !== document.version || record.trials.length < 2 || record.loaderExtentBytes <= 0
+  const record = modulePoolReadings.find(reading => reading.module === document.id && reading.version === document.version)
+  if (!record || record.trials.length < 2 || record.loaderExtentBytes <= 0
     || record.trials.some(trial => !trial.rolledBack || trial.installed.modulePoolBytes !== record.loaderExtentBytes)) return
   if (record.package === 'published') {
     const entry = resourcePackage(document.id)
@@ -245,8 +290,8 @@ export function measuredModulePool(document: ModuleDocument) {
   if (sampleBytes !== undefined && (!Number.isSafeInteger(sampleBytes) || sampleBytes <= 0
     || record.trials.some(trial => !trial.samplePagesBorrowed || trial.samplePagesBorrowed * 6144 !== sampleBytes))) return
   return {
-    bytes: record.loaderExtentBytes, device: modulePoolEvidence.instrument,
-    base: modulePoolEvidence.developmentBase, scene: record.scene, sampleBytes,
-    source: 'docs/verification/2026-11-21-octatrack-module-pool-allocation.json',
+    bytes: record.loaderExtentBytes, device: record.instrument,
+    base: record.developmentBase, scene: record.scene, sampleBytes,
+    source: record.source,
   }
 }

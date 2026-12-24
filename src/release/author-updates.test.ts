@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ACTIONS_BOT_ID, AUTHOR_RELEASE_REQUEST, AUTHOR_RELEASE_EVIDENCE, authorizeAuthorUpdate, authorReleaseEvent, authorRequestedRelease, parseAuthorRegistry, requireAuthorChecks, type AuthorChange, type AuthorModule } from './author-updates'
+import { ACTIONS_BOT_ID, AUTHOR_RELEASE_REQUEST, AUTHOR_RELEASE_EVIDENCE, authorizeAuthorUpdate, authorReleaseEvent, authorRequestedRelease, changedControls, mayApprove, parseAuthorRegistry, parseTrustedAuthors, requireAuthorChecks, type AuthorChange, type AuthorModule } from './author-updates'
 
 const registry = { schemaVersion: 1 as const, accounts: { devilfish707: 86663946, irpina: 264014615 } }
 const author = { login: 'devilfish707', id: 86663946, type: 'User' }, base = 'b'.repeat(40), head = 'a'.repeat(40)
@@ -12,7 +12,7 @@ const body = '- [x] ' + AUTHOR_RELEASE_REQUEST + '\n- [x] ' + AUTHOR_RELEASE_EVI
 describe('module author release authority', () => {
   it('requires both explicit release authorization and evidence review', () => {
     expect(authorRequestedRelease(body)).toBe(true)
-    for (const text of [body.replace('[x]', '[ ]'), body.split('\n')[0], '> ' + body, body.replace('no required acceptance check is failed or untested.', 'some tests are pending.')]) expect(authorRequestedRelease(text)).toBe(false)
+    for (const text of [body.replace('[x]', '[ ]'), body.split('\n')[0], '> ' + body, body.replace('no required acceptance check is failed or untested;', 'some tests are pending;'), body.replace('; projects saved with the published version keep their controls and sound, apart from the fixes the release notes name.', '.')]) expect(authorRequestedRelease(text)).toBe(false)
   })
   it('uses immutable IDs from the trusted registry and supports case changes', () => {
     expect(authorizeAuthorUpdate(registry, { ...author, login: 'Devilfish707' }, modules, update()).modules).toEqual(['tapehead'])
@@ -30,6 +30,21 @@ describe('module author release authority', () => {
       [...update(), change('.github/module-authors.json', registry, { ...registry, accounts: { other: author.id } })],
     ]
     for (const changes of bad) expect(() => authorizeAuthorUpdate(registry, author, modules, changes)).toThrow()
+  })
+  it('sends changed published controls to owner review and lets additive ones through', () => {
+    const controls = [{ name: 'TIME', default: 64, count: 128, doc: 'delay time', labels: null }, { name: 'MODE', default: 0, count: 2, doc: 'mode', labels: ['TAPE', 'BBD'] }]
+    const published = { ...document, controls }
+    const release = (next: unknown[]) => authorizeAuthorUpdate(registry, author, [{ ...modules[0], document: published }], [change(path, published, { ...published, version: '0.1.3-experimental', controls: next })])
+    for (const next of [[...controls, { name: 'TONE', default: 0, count: 128, doc: 'new', labels: null }], [{ ...controls[0], default: 32, doc: 'longer delay time' }, controls[1]]]) expect(() => release(next)).not.toThrow()
+    expect(changedControls(controls, [controls[0]], true)).toEqual(['MODE removed'])
+    expect(changedControls(controls, [controls[1], controls[0]], true)).toEqual(['TIME moved', 'MODE moved'])
+    expect(changedControls(controls, [controls[1], controls[0]], false)).toEqual([])
+    expect(changedControls(controls, [controls[1]], false)).toEqual(['TIME renamed or removed'])
+    expect(changedControls(controls, [{ ...controls[0], name: 'DLY' }, controls[1]], true)).toEqual(['TIME renamed or replaced'])
+    expect(changedControls(controls, [{ ...controls[0], count: 64 }, { ...controls[1], labels: ['TAPE', 'DIGI'] }], true)).toEqual(['TIME range or values changed', 'MODE range or values changed'])
+    expect(changedControls(controls, [controls[0], { ...controls[1], count: 3, labels: ['TAPE', 'BBD', 'DIGI'] }], true)).toEqual([])
+    expect(changedControls(controls, [controls[0], { ...controls[1], count: 1, labels: ['TAPE'] }], true)).toEqual(['MODE range or values changed'])
+    expect(() => release([controls[1], controls[0]])).toThrow('Changed controls in tapehead (TIME moved, MODE moved)')
   })
   it('keeps module, upstream and media licence text changes on the owner review path', () => {
     for (const file of ['LICENSE', 'upstream/LICENSE.txt', 'media/LICENSE.md', 'COPYING', 'NOTICE']) expect(() => authorizeAuthorUpdate(registry, author, modules, [...update(), change(modules[0].folder + '/' + file, 'original terms', 'changed terms')])).toThrow('Licence text changes')
@@ -62,6 +77,40 @@ describe('module author release authority', () => {
     expect(authorizeAuthorUpdate(registry, author, modules, [...update(), change('src/engine/assets/dsp-packages.json', pkg, next)]).packages).toBe(true)
     expect(() => authorizeAuthorUpdate(registry, author, modules, [...update(), change('src/engine/assets/dsp-packages.json', pkg, { ...next, packages: [next.packages[0], { id: 'quantizer', code: 'tampered' }] })])).toThrow('common runtime')
     expect(() => authorizeAuthorUpdate(registry, author, modules, [...update(), change('src/engine/assets/bootstrap-package.json', { code: 'old' }, { code: 'new' })])).toThrow('common runtime')
+  })
+  it('accepts import records whose files resolve inside the module through root (#1541)', () => {
+    const record = (extra: Record<string, unknown>) => change('sdk/imports/tapehead-1234567.json', null, { modules: ['tapehead'], ...extra })
+    for (const extra of [{ files: [{ path: 'modules/tapehead/a.s' }] }, { root: 'sdk/octabam/modules/tapehead', files: [{ path: 'a.s' }] }, { root: 'sdk/octatrack/modules/tapehead', files: [{ path: 'upstream/b.cpp' }] }])
+      expect(authorizeAuthorUpdate(registry, author, modules, [...update(), record(extra)]).modules).toEqual(['tapehead'])
+    for (const extra of [{ root: 'sdk/octabam/modules/tapehead', files: [{ path: '../quantizer/a.s' }] }, { root: 'sdk/octabam/modules/quantizer', files: [{ path: 'a.s' }] }, { root: 'sdk/drafts/tapehead', files: [{ path: 'a.s' }] }, { root: 'sdk/octabam/modules/tapehead', files: [{ path: 'modules/tapehead/../../../../x' }] }])
+      expect(() => authorizeAuthorUpdate(registry, author, modules, [...update(), record(extra)])).toThrow('Import records')
+  })
+  it('lets only an author the owner trusts sign their own approval and ship their own Octatrack package', () => {
+    const trusted = parseTrustedAuthors({ schemaVersion: 1, authors: [{ login: 'Devilfish707', id: author.id, approvedBy: 'repeat98', approvedOn: '2026-12-02', ownerStatement: 'Trusted.' }] })
+    const version = '0.1.3-experimental', signed = { kind: 'owner-approved-update', id: 'tapehead', version, approvedBy: 'devilfish707' }
+    const packages = { packages: [{ id: 'tapehead', version: document.version, path: 'octatrack-modules/tapehead/' + document.version + '.mwrm' }, { id: 'quantizer', version: '1.0.0', path: 'octatrack-modules/quantizer/1.0.0.mwrm' }], usbAudio: {} }
+    const shipped = { ...packages, packages: [{ id: 'tapehead', version, path: 'octatrack-modules/tapehead/' + version + '.mwrm' }, packages.packages[1]] }
+    const costs = { about: 'generated', stock: {}, costs: { tapehead: { first: 3 }, quantizer: { first: 1 } } }
+    const release = [...update(), change('sdk/approvals/tapehead-build-approval.json', { ...signed, approvedBy: 'repeat98', version: document.version }, signed), change('public/octatrack-modules/tapehead/' + version + '.mwrm', null, 'bytes'),
+      change('src/engine/assets/octatrack-module-packages.json', packages, shipped), change('sdk/machines/octatrack/frame-costs.json', costs, { ...costs, costs: { ...costs.costs, tapehead: { first: 2 } } })]
+    expect(authorizeAuthorUpdate(registry, author, modules, release, undefined, trusted)).toMatchObject({ modules: ['tapehead'], packages: true })
+    // Without the owner's trust, or with another account's id under the same login, each of those files needs the owner.
+    for (const list of [new Map(), new Map([['devilfish707', 1]])]) expect(() => authorizeAuthorUpdate(registry, author, modules, release, undefined, list)).toThrow('Owner review')
+    const bad: [AuthorChange, string][] = [
+      [change('sdk/approvals/tapehead-build-approval.json', null, { ...signed, approvedBy: 'repeat98' }), 'own login'],
+      [change('sdk/approvals/tapehead-build-approval.json', null, { ...signed, id: 'quantizer' }), 'own login'],
+      [change('sdk/approvals/quantizer-build-approval.json', null, { ...signed, id: 'quantizer' }), 'Owner review'],
+      [change('sdk/approvals/trusted-authors.json', {}, {}), 'Owner review'],
+      [change('public/octatrack-modules/quantizer/9.mwrm', null, 'bytes'), 'Owner review'],
+      [change('src/engine/assets/octatrack-module-packages.json', packages, { ...shipped, packages: [shipped.packages[0], { ...packages.packages[1], version: '9' }] }), 'other modules'],
+      [change('src/engine/assets/octatrack-module-packages.json', packages, { ...shipped, packages: [{ ...shipped.packages[0], path: 'octatrack-modules/quantizer/1.0.0.mwrm' }, packages.packages[1]] }), 'Stale'],
+      [change('sdk/machines/octatrack/frame-costs.json', costs, { ...costs, stock: { changed: true } }), 'other modules'],
+    ]
+    for (const [edit, message] of bad) expect(() => authorizeAuthorUpdate(registry, author, modules, [...update(), edit], undefined, trusted)).toThrow(message)
+    expect(mayApprove('Devilfish707', document, trusted)).toBe(true)
+    expect(mayApprove('repeat98', document, new Map())).toBe(true)
+    for (const [signer, doc] of [['devilfish707', modules[1].document], ['irpina', modules[1].document], [undefined, document]] as const) expect(mayApprove(signer, doc, trusted)).toBe(false)
+    expect(() => parseTrustedAuthors({ schemaVersion: 1, authors: [{ login: 'devilfish707', id: author.id, approvedBy: 'devilfish707', approvedOn: '2026-12-02', ownerStatement: 'Self.' }] })).toThrow('Invalid')
   })
 })
 

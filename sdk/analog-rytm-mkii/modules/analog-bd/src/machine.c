@@ -29,7 +29,7 @@ static void bd_hit(int v, const struct mw_voice_play *p)
 {
     struct ab_voice *s = &voices[v];
     int model = p->type ? AB_909 : AB_808;
-    if (!(ready >> v & 1) || s->model != model)   // a retrig keeps the desk's and the slews' history
+    if (!(ready >> v & 1) || s->model != model)   // first hit or a type change: a clean voice
         ab_init(s, model);
     ready |= (uint8_t)(1u << v);
     ab_trig(s);

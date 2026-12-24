@@ -6,7 +6,7 @@
 import { createHash } from 'node:crypto'
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { plan } from './lanes.mjs'
+import { earlierReviews, plan } from './lanes.mjs'
 import { boardGet, checkSummary, discord, github, ledger, pages } from './lib.mjs'
 
 const daily = process.env.BOT_MODE === 'daily', dir = process.env.BOT_DIR ?? 'bot'
@@ -53,15 +53,13 @@ const rooms = chat && /^\d{17,20}$/.test(guild) ? await soft('Discord', async ()
   ].filter(room => !ignore.has(room.id) && room.last)
 }, []) : []
 
-// The site's forum and shoutbox, the last three days (TARS answers there too).
-const site = await soft('The forum', () => bot('/forum'), { threads: [], shouts: [] })
 const state = await bot('/state')
 let seen = {}
 try { seen = JSON.parse(state.items || '{}') } catch { /* an unreadable map means a first pass */ }
 const first = !Object.keys(seen).length
-const work = plan({ prs, issues, threads, rooms, forum: site.threads, shouts: site.shouts, seen, daily })
+const work = plan({ prs, issues, threads, rooms, seen, daily })
 // A source that is down keeps its old signatures, so its items are still new when it is back.
-if (down.length) for (const [key, value] of Object.entries(seen)) if (!(key in work.items) && /^[bdfs]/.test(key)) work.items[key] = value
+if (down.length) for (const [key, value] of Object.entries(seen)) if (!(key in work.items) && /^[bd]/.test(key)) work.items[key] = value
 // The first pass after this router ships has nothing to compare with. It records what is open and reviews
 // nothing, so the switch does not send every open pull request to the stronger model at once.
 if (first && !daily) {
@@ -76,13 +74,15 @@ if (run) {
   const recent = await bot('/actions/recent?hours=' + 24 * 14), todos = (await bot('/todos')).todos.map(({ id, target, command, note, urgent }) => ({ id, target, command, note, urgent }))
   const brief = list => list.map(({ number, title, author, draft, labels }) => ({ number, title, author, draft, labels }))
   // A lane sees the ledger for its own work, and every answer the owner stopped or approved: the precedents.
-  const ledgerFor = (numbers, ids) => recent.actions.filter(({ target, payload, status, tier, decided_at }) => numbers.has(target) || [payload?.thread, payload?.claim, payload?.channel, payload?.shout].some(id => ids.has(id)) || status === 'vetoed' || (tier === 'ask' && decided_at))
-    .map(({ payload, ...action }) => ({ ...action, body: payload?.body?.slice(0, 400), thread: payload?.thread, claim: payload?.claim, message: payload?.message, shout: payload?.shout }))
+  const ledgerFor = (numbers, ids) => recent.actions.filter(({ target, payload, status, tier, decided_at }) => numbers.has(target) || [payload?.thread, payload?.claim, payload?.channel].some(id => ids.has(id)) || status === 'vetoed' || (tier === 'ask' && decided_at))
+    .map(({ payload, ...action }) => ({ ...action, body: payload?.body?.slice(0, 400), thread: payload?.thread, claim: payload?.claim, message: payload?.message }))
   // What the owner's replies taught the bot (docs/MAINTENANCE_BOT.md, "How it improves"): standing rules for both lanes.
   const { lessons } = await bot('/lessons').catch(() => ({ lessons: [] }))
   const base = { mode: daily ? 'daily' : 'pass', now: new Date().toISOString(), down, lessons }
   if (work.hard.length) {
     const mine = new Set(work.hard)
+    // What the bot already told each author, so a recheck says only what changed (prompt.md, `review`).
+    for (const pr of prs) if (mine.has(pr.number)) pr.botReviews = earlierReviews(await api('/pulls/' + pr.number + '/reviews?per_page=100'))
     writeFileSync(join(dir, 'hard.json'), JSON.stringify({ ...base, lane: 'hard', work: { pullRequests: work.hard },
       prs: prs.map(pr => mine.has(pr.number) ? pr : brief([pr])[0]), issues: brief(issues),
       board: { threads: threads.filter(thread => mine.has(thread.pullRequest)), claims },
@@ -96,12 +96,11 @@ if (run) {
       const messages = ((await soft('Discord', () => chat('/channels/' + room.id + '/messages?limit=50'), [])) ?? []).filter(message => Date.parse(message.timestamp) >= since && (message.content || message.attachments?.length)).reverse()
       if (messages.length) conversations.push({ channel: room.id, name: room.name, messages: messages.map(message => ({ id: message.id, author: message.author?.username, bot: !!message.author?.bot, at: message.timestamp, replyTo: message.message_reference?.message_id, text: message.content.slice(0, 600) + (message.attachments?.length ? ' [' + message.attachments.length + ' attachment(s)]' : '') })) })
     }
-    const numbers = new Set([...light.issues, ...light.pullRequests]), ids = new Set([...light.board, ...light.discord, ...light.forum, ...site.shouts.map(shout => shout.id)])
-    const quiet = new Set(light.pullRequests), talk = new Set(light.board), posts = new Set(light.forum)
+    const numbers = new Set([...light.issues, ...light.pullRequests]), ids = new Set([...light.board, ...light.discord])
+    const quiet = new Set(light.pullRequests), talk = new Set(light.board)
     writeFileSync(join(dir, 'light.json'), JSON.stringify({ ...base, lane: 'light', work: light,
       issues, prs: prs.map(pr => quiet.has(pr.number) ? pr : brief([pr])[0]),
       board: { threads: threads.filter(thread => talk.has(thread.id)), claims }, discord: conversations,
-      forum: site.threads.filter(thread => posts.has(thread.id)), shoutbox: light.shoutbox ? site.shouts : [],
       todos, ledger: ledgerFor(numbers, ids) }, null, 1))
   }
   // The proposals start as the map to save; each lane's answer is added by model-status.mjs.
@@ -109,6 +108,6 @@ if (run) {
 }
 const output = process.env.GITHUB_OUTPUT
 if (output) appendFileSync(output, 'run=' + run + '\nfingerprint=' + fingerprint + '\ndown=' + [...new Set(down)].join(', ') + '\nhard=' + (run ? work.hard.join(' ') : '') + '\n')
-const count = work.light ? work.light.issues.length + work.light.pullRequests.length + work.light.board.length + work.light.discord.length + work.light.forum.length + Number(work.light.shoutbox) : 0
+const count = work.light ? work.light.issues.length + work.light.pullRequests.length + work.light.board.length + work.light.discord.length : 0
 console.log((state.paused ? 'Paused. ' : '') + prs.length + ' open pull requests, ' + issues.length + ' open issues, ' + threads.length + ' board threads, ' + claims.length + ' claims, ' + rooms.length + ' Discord rooms; '
   + (run ? 'hard lane: ' + work.hard.length + ' pull request(s), light lane: ' + count + ' item(s).' : first && !daily ? 'first pass: recorded what is open.' : 'nothing changed, the model is skipped.'))

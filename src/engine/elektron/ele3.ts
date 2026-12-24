@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // ELE3 containers in Digitakt, Digitone mk1, Analog Rytm MKII and Analog Four MKII OS files: read, rebuild with a new main OS, verify.
-// The layout follows elektron-firmware-tool's documentation (MIT). A rebuild changes only
+// The layout follows Marcel Bierling’s elektron-firmware-tool (MIT) and the format research of
+// Em D (Digikit) and irpina (Elekloader). See sdk/imports/DIGIKIT.md. A rebuild changes only
 // the main OS section's stored bytes, the 4-character version field and the framing messages' count; everything else
 // is copied from the owner's own stock file. No firmware content is embedded here.
 import { packSection, unpackSection } from '../aplib.ts'
@@ -9,9 +10,9 @@ import { CHUNK_SIZE, FIRST_COUNTER, contentChecksum, decodeDataMessages, encodeS
 const COUNT_OFFSET = 0x1c, TABLE_OFFSET = 0x20, ENTRY_SIZE = 16, VERSION_FIELD = [0x14, 0x18] as const
 const OFFSET_BIAS = 767, FAR_OFFSET = 3328
 
-export type DigiMachine = 'digitakt' | 'digitakt-ii' | 'digitone' | 'analog-rytm-mkii' | 'model-cycles'
+export type DigiMachine = 'digitakt' | 'digitakt-ii' | 'digitone' | 'analog-rytm-mkii' | 'analog-four-mkii' | 'model-cycles'
 // Machines with a container and linker profile; the app's firmware flow covers DigiMachine only.
-export type ElemodMachine = DigiMachine | 'syntakt' | 'analog-four-mkii' | 'digitone-ii'
+export type ElemodMachine = DigiMachine | 'syntakt' | 'digitone-ii'
 export type Ele3Device = { mainSection: number; mainLoad: number; stage: number; flashAt: number; flashLimit: number; sysexId: number; seal?: 'hmac' }
 
 // Facts about each machine's container and loader, from public research (elekloader device profiles).

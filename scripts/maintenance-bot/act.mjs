@@ -7,7 +7,7 @@ import { tagDiscordLinks } from '../../server/site-link-tags.ts'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { HARD_ONLY } from './lanes.mjs'
-import { TODO_COMMAND, actionId, classify } from './policy.mjs'
+import { TODO_COMMAND, actionId, classify, mergeBlock } from './policy.mjs'
 import { MARKER, approveRun, boardGet, discord, github, ledger, pages, readBoardTarget, readDiscordTarget, readTarget } from './lib.mjs'
 import { pilotReport } from './eval-pilot.mjs'
 import { dailyReport, weeklyRetro } from './report.mjs'
@@ -40,36 +40,34 @@ if (hasReview) {
   } catch { reviewError = 'The review file could not be read as a valid list of proposals.' }
 } else if (process.env.BOT_FINGERPRINT) reviewError = 'The review file is missing.'
 const labels = new Set((await pages(api, '/labels')).map(label => label.name))
-// The forum and the shoutbox as the policy sees them: a thread is open while its last post is not a helper's.
-let activity
-async function siteTarget(kind, id) {
-  activity ??= await bot('/forum')
-  if (kind === 'forum_reply') {
-    const thread = activity.threads.find(row => row.id === id), last = thread?.posts.at(-1)
-    return { kind: 'forum', id, number: 0, author: last?.author ?? '', lastPost: last?.id, state: thread && !thread.locked && last && !last.helper ? 'open' : 'closed' }
-  }
-  const index = activity.shouts.findIndex(row => row.id === id), shout = activity.shouts[index]
-  return { kind: 'shout', id, number: 0, author: shout?.author ?? '', state: shout && !shout.helper && !activity.shouts.slice(index + 1).some(row => row.helper) ? 'open' : 'closed' }
-}
 // Checks that wait for a maintainer need no model: the policy starts them, or asks when the diff changes what
 // the checks run from. One proposal per pull request head.
 const waiting = new Set(((await api('/actions/runs?status=action_required&per_page=50')).workflow_runs ?? []).map(run => run.head_sha))
 if (waiting.size) for (const pull of await pages(api, '/pulls?state=open')) {
   if (waiting.has(pull.head.sha)) proposals.actions.push({ kind: 'approve_run', number: pull.number, summary: 'Start checks: ' + pull.title.slice(0, 60), reason: 'A first-time contributor’s checks wait for a maintainer.', lane: 'hard' })
 }
-const accepted = []
+const accepted = [], tooLarge = new Map()
 for (const proposal of proposals.actions) {
-  const kind = String(proposal?.kind ?? ''), board = kind.startsWith('board_'), talk = kind === 'discord_reply', site = kind === 'forum_reply' || kind === 'shout_reply', number = board || talk || site ? 0 : Number(proposal?.number)
-  if (!board && !talk && !site && (!Number.isSafeInteger(number) || number < 1)) { rejected.push('A proposal named no pull request or issue.'); continue }
+  const kind = String(proposal?.kind ?? ''), board = kind.startsWith('board_'), talk = kind === 'discord_reply', number = board || talk ? 0 : Number(proposal?.number)
+  if (!board && !talk && (!Number.isSafeInteger(number) || number < 1)) { rejected.push('A proposal named no pull request or issue.'); continue }
   if (talk && !chat) { rejected.push('A Discord reply was proposed, but the bot has no Discord token.'); continue }
   // Merging and reviewing are the stronger model's work (lanes.mjs).
   if (HARD_ONLY.has(kind) && proposal.lane !== 'hard') { rejected.push('#' + number + ' ' + kind + ': only the hard lane merges and reviews.'); continue }
   try {
-    const where = site ? await siteTarget(kind, kind === 'forum_reply' ? proposal.thread : proposal.shout) : talk ? await readDiscordTarget(chat, proposal.channel, proposal.message) : board ? await readBoardTarget(kind, proposal.thread ?? proposal.claim) : await target(number)
+    const where = talk ? await readDiscordTarget(chat, proposal.channel, proposal.message) : board ? await readBoardTarget(kind, proposal.thread ?? proposal.claim) : await target(number)
     const decision = classify(proposal, where, labels)
-    if (decision.reject) { rejected.push((site ? 'Site' : talk ? 'Discord' : board ? 'Board' : '#' + number) + ' ' + kind + ': ' + decision.reject + '.'); continue }
+    if (decision.reject) { rejected.push((talk ? 'Discord' : board ? 'Board' : '#' + number) + ' ' + kind + ': ' + decision.reject + '.'); continue }
     accepted.push({ id: decision.id, kind: decision.payload.kind, target: number, tier: decision.tier, summary: decision.summary, reason: decision.reason, payload: decision.payload, windowHours: decision.windowHours })
-  } catch (error) { reviewError = 'The review could not read every proposal target.'; rejected.push('#' + number + ': could not be read (' + error.message + ').') }
+  } catch (error) {
+    // This log is public: a pull request or issue is named with its error, a Discord or board message is not.
+    const what = talk ? 'a Discord message' : board ? 'a board entry' : '#' + number + ' (' + error.message + ')'
+    rejected.push('The bot could not read ' + what + '.')
+    console.log('Could not read ' + what + '.')
+    // One too large to read fails the same way every pass: it is held back and the rest counts as reviewed. Any
+    // other error may pass, so the review is tried again.
+    if (error.tooLarge) tooLarge.set(number, error.message)
+    else reviewError = 'The review could not read ' + what + '.'
+  }
 }
 const { created } = accepted.length ? await bot('/actions', 'POST', { actions: accepted.slice(0, 50) }) : { created: [] }
 console.log(accepted.length + ' proposals accepted (' + created.length + ' new), ' + rejected.length + ' held back.')
@@ -81,6 +79,7 @@ for (const todo of proposals.todos) {
   if (!Number.isSafeInteger(number) || number < 0 || !TODO_COMMAND.test(command) || !note) { rejected.push('A to-do was not a /modwerk-* command with a number and a note.'); continue }
   todos.push({ id: actionId('todo', number, command), target: number, command, note, urgent: todo.urgent === true })
 }
+for (const [number, why] of tooLarge) todos.push({ id: actionId('todo', number, 'too large'), target: number, command: '/modwerk-review-prs ' + number, note: 'The bot cannot review it: ' + why + '. Merging its base branch into it may shorten the list', urgent: false })
 if (todos.length) await bot('/todos', 'POST', { todos })
 // The model may drop an open to-do it saw settled (answered, superseded, moved on); only ids that are open count.
 const open = new Set((await bot('/todos')).todos.map(todo => todo.id))
@@ -99,9 +98,9 @@ for (const run of (await api('/actions/runs?branch=main&status=completed&per_pag
 const sick = []
 const lost = (process.env.BOT_DOWN ?? '').split(', ').filter(Boolean)
 if (lost.length) sick.push({ id: actionId('todo', 0, 'bot down', lost.join(), today), target: 0, command: '/modwerk-maintain', note: SICK + lost.join(', ') + ' could not be read; the rest of the pass ran', urgent: true })
-if (process.env.PROPOSE_RESULT === 'failure') {
+if (process.env.PROPOSE_RESULT === 'failure' || reviewError) {
   const before = ((await api('/actions/workflows/maintenance-bot.yml/runs?status=completed&per_page=2')).workflow_runs ?? [])
-  if (before.length === 2 && before.every(run => run.conclusion === 'failure')) sick.push({ id: actionId('todo', 0, 'bot red', today), target: 0, command: 'gh run view ' + (process.env.GITHUB_RUN_ID ?? before[0].id) + ' --log-failed', note: SICK + 'its review failed three passes in a row', urgent: true })
+  if (before.length === 2 && before.every(run => run.conclusion === 'failure')) sick.push({ id: actionId('todo', 0, 'bot red', today), target: 0, command: 'gh run view ' + (process.env.GITHUB_RUN_ID ?? before[0].id) + ' --log-failed', note: (SICK + 'its review failed three passes in a row' + (process.env.MODEL_CAUSE || reviewError ? ': ' + (process.env.MODEL_CAUSE || reviewError) : '')).slice(0, 200), urgent: true })
 }
 if (sick.length) await bot('/todos', 'POST', { todos: sick })
 const failing = [...latest.values()].filter(run => run.conclusion === 'failure')
@@ -133,9 +132,6 @@ for (const todo of (await bot('/todos')).todos) {
   else if (todo.target) settled = (await api('/issues/' + todo.target).then(issue => issue.state, () => 'open')) === 'closed'
   if (settled) await bot('/todos/' + todo.id + '/status', 'POST', { status: 'dropped' })
 }
-
-// The shared list: to-dos about a pull request or issue stand on the agent board as wanted tasks anyone can take.
-await bot('/todos/share', 'POST').catch(error => console.log('The to-dos could not be shared on the board (' + error.message + ').'))
 
 if (daily) {
   // Diagnostics members share, counted by failure: a new failure, or one more than twice its usual daily rate.
@@ -169,12 +165,6 @@ async function upstreamWatch() {
 // 2. What is due: approved by the owner, a notice, or a window that closed without a Stop.
 async function carryOut(action) {
   const { payload } = action
-  if (payload.kind === 'forum_reply' || payload.kind === 'shout_reply') {
-    // The Worker posts only while nobody has answered; it says 409 otherwise.
-    const path = payload.kind === 'forum_reply' ? '/forum/threads/' + payload.thread + '/reply' : '/forum/shouts/' + payload.shout + '/reply'
-    try { await bot(path, 'POST', { body: payload.body, after: payload.after }) } catch (error) { if (error.status === 409) return ['expired', 'someone answered in the meantime']; throw error }
-    return ['done', '']
-  }
   if (payload.kind === 'discord_reply') {
     if (!chat) return ['failed', 'no Discord token']
     const now = await readDiscordTarget(chat, payload.channel, payload.message)
@@ -209,6 +199,7 @@ async function carryOut(action) {
       return ['done', '']
     case 'merge': {
       if (now.draft || !now.checksGreen) return ['expired', now.draft ? 'it became a draft' : 'its checks are no longer green']
+      if (mergeBlock(now)) return ['expired', mergeBlock(now)]
       // The Worker merges with the owner's token, at exactly the commit that was checked, so the merge counts as
       // the owner's for the site's release gate and starts the usual push workflows.
       let result

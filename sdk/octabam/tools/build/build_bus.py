@@ -561,7 +561,6 @@ _LISTLINE = re.compile(r"^([0-9a-f]{6}): (\S+)(?:\s+(.*?))?\s*; "
 MPYSU_AUDITED = {
     "REVERB SERVER": {"x0,y0,a": 12, "x0,x1,a": 9, "x1,y1,a": 4},
     "CHARACTER":     {"x1,y1,b": 1},
-    "SPECTRUM":      {"x1,y1,b": 1},
 }
 # These flags substitute or excise module source (probes, the shimmer
 # excision, the marker splice, a candidate engine), so the shipping counts
@@ -696,10 +695,12 @@ def assemble(src_text, org, label=""):
 # effect block: it is a package in the loader's catalog, relocation-proven
 # here, uploaded into the arena when a Part selects its id and stubbed until
 # then, exactly as the stock effects are. The rule is the build's own: the
-# module's source is rewritten by nothing but its defines (no bus role, no
-# housekeeping gate, no rotation latch, no Y base, no host guard, no hook,
-# no LFO table), it runs on both cores, and it is not the fallback every
-# unimplemented id aliases to. The payload loop refuses if the text differs. DspSection.resident keeps one built in.
+# module's source is rewritten by nothing but its defines and a payload-neutral
+# subst (no bus role, no housekeeping gate, no rotation latch, no Y base, no
+# host guard, no hook, no LFO table), it runs on both cores, and it is not the
+# fallback every unimplemented id aliases to. The payload loop refuses if the
+# text differs; loadable subst must agree on A and B too. DspSection.resident
+# keeps one built in.
 PTABLE_LITERAL = "$fab1e0"               # schema.DspSection.ptable's literal
 
 
@@ -708,7 +709,7 @@ def _loadable_text(m):
     it is not a plain insert (see above)."""
     d = m.dsp
     if not (DYNAMIC and not DEV and m.menu is not None and d is not None
-            and not m.is_stock and not m.menu.stock_dsp and not d.subst and not d.resident and not d.arena
+            and not m.is_stock and not m.menu.stock_dsp and not d.resident and not d.arena
             and m.key != REMIX.fallback and d.payloads == frozenset({"A", "B"})
             and not d.hooks and d.bus_role is BusRole.NONE and d.ybase is YBase.NEVER
             and d.r7_latch_slot is None and not d.override_markers
@@ -724,6 +725,11 @@ def _loadable_text(m):
         return None
     for _dn, _dv in d.defines:
         src = src.replace(f"@{_dn}@", str(int(_dv)))
+    if d.subst:
+        texts = {pl: d.source_for(pl, src) for pl in sorted(d.payloads)}
+        if len(set(texts.values())) != 1:
+            return None
+        src = texts["A"]
     return src
 
 
@@ -879,11 +885,10 @@ def main():
             for step_slot in STEPPED_SLOTS[name]:
                 wr32(clone_P + 0x0ca + step_slot * 4, 0x4003c718)
                 # CHORUS.TAPS' tick widget has five positions hard-coded and
-                # draws nothing above value 4. Wider selects use the plain
-                # dial (B=0) while their A formatter still prints each label.
-                _count = _MODS[name].params[step_slot].count
-                wr32(clone_P + 0x0fa + step_slot * 4,
-                     0x40047254 if _count is not None and _count <= 5 else 0)
+                # draws nothing above value 4; a STEPPED seven-value select gets
+                # its 7-position twin, and wider selects the plain dial (B=0)
+                # while their A formatter still prints each label (Param.switch_widget).
+                wr32(clone_P + 0x0fa + step_slot * 4, _MODS[name].params[step_slot].switch_widget)
             # ...and P+0x12a MUST BE ZERO for a stepped control. Surveyed all
             # 20 stepped params in stock FX2 (count < 128): every single one
             # has 0x12a = 0, no exceptions. MODE sits in slot 7 and inherited

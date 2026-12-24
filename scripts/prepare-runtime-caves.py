@@ -56,8 +56,8 @@ def private_output(path):
 def base_binding(symbols, main):
     arena, pool = symbols.get('arena_base'), symbols.get('pool')
     start, end = symbols.get('__bss_start'), symbols.get('__bss_end')
-    if any(type(value) is not int for value in (arena, pool, start, end)) or not (0x40a955e0 < arena < 0x47f00000 and start <= pool and pool + 786432 <= end):
-        raise ValueError('Private base map must contain the moved arena and the bounded 768 KiB runtime pool.')
+    if any(type(value) is not int for value in (arena, pool, start, end)) or not (0x40a955e0 < arena < 0x47f00000 and start <= pool and pool + 2097152 <= end):
+        raise ValueError('Private base map must contain the moved arena and the bounded 2 MiB runtime pool (build_core.py RUNTIME_POOL_BYTES).')
     for address in (0x4000045e, 0x4000046c, 0x400004c8):
         at = address - 0x40000400
         if at + 4 > len(main) or struct.unpack_from('>I', main, at)[0] != arena:
@@ -108,8 +108,8 @@ def main():
         sdk / ('modules/' + args.module + '/octamod.module.json'), sdk / 'tools/remix/schema.py')}
     concrete.update({'adapter/' + str(path.relative_to(ROOT)): path for path in (
         ROOT / 'scripts/prepare-runtime-caves.py', ROOT / 'sdk/machines/octatrack/module-adapters/cave_runtime.py')})
-    for path in (args.upstream / 'elekloader/sdk/octabam.py', args.upstream / 'elekloader/formats.py'):
-        concrete['upstream/' + path.relative_to(args.upstream).as_posix()] = path
+    for path in (ROOT / 'sdk/firmware_builder/sdk/octabam.py', ROOT / 'sdk/firmware_builder/formats.py'):
+        concrete[path.relative_to(ROOT).as_posix()] = path
     for cave in module.cf_patches:
         for path in adapter.source_files(sdk, cave.source):
             concrete['sdk/octabam/' + path.relative_to(sdk).as_posix()] = path

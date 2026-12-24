@@ -1,5 +1,5 @@
-// The Model:Cycles base downloads for beta testers before its review (DIGI_BETA_DOWNLOADS): in a released build
-// (USB_LINK off), a beta tester's build panel offers the file, a visitor's says downloads open after review.
+// Downloads by machine in a released build (USB_LINK off): the Model:Cycles is open to everyone since the owner released
+// it (3 December 2026), and DIGI_BETA_DOWNLOADS opens no unreleased machine to beta testers.
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
@@ -23,12 +23,9 @@ const panel = (machine: DigiMachine, session: typeof emptySession) => renderToSt
   createElement(DigiBuildPanel, { device: { id: machine, name: machine }, firmware: { state: 'empty' } as ReturnType<typeof useDigiFirmware>,
     moduleIds: [], onExport: vi.fn(), exported: false, canExport: false, results: null })))
 
-describe('Model:Cycles downloads before review', () => {
-  it('offers the built base to a beta tester', () => {
-    expect(panel('model-cycles', tester)).toContain('Download .syx')
-  })
-  it('keeps it from a visitor', () => {
-    expect(panel('model-cycles', emptySession)).not.toContain('Download .syx')
+describe('downloads by machine', () => {
+  it('offers a Model:Cycles build to a visitor', () => {
+    expect(panel('model-cycles', emptySession)).toContain('Download .syx')
   })
   it('opens no other unreleased machine to beta testers', () => {
     expect(panel('digitakt-ii', tester)).not.toContain('Download .syx')

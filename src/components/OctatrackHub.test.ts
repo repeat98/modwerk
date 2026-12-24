@@ -13,7 +13,7 @@ import { recordLoad } from '../hooks/useOctatrackLoad'
 import { publishedBinding as baseBinding } from '../engine/elekloader/published-octatrack.fixture'
 import { MODULE_SKIP_HINT } from '../firmware-notices'
 import { MODULES } from '../catalog/modules'
-import { sha } from '../../vendor/elekloader/kit/src/bytes.ts'
+import { sha } from '../engine/elektron/bytes.ts'
 
 vi.mock('./OctatrackDiagnostics', () => ({ OctatrackDiagnosticsSettings: () => null }))
 vi.mock('../engine/elekloader/module-set', async original => ({ ...await original<typeof import('../engine/elekloader/module-set')>(), moduleSetReview: vi.fn() }))
@@ -22,7 +22,7 @@ afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); sessionStorage.cl
 const ready: LinkState = { status: 'ready', identity: { canSubmit: true, base: baseBinding.identity, model: 'OCTATRACK MKII' } }
 const reading: DiagnosticReading = { state: 3, failed: 4, modules: 2, dsp: 1, intact: 2, ran: 1, cpu: 412, tracks1to4: 238, tracks5to8: 655, frameGap: 47900, saved: 7, savedCount: 2, live: 2, culprit: 0, refusal: 0 }
 function unit(state: LinkState = ready) {
-  return { getState: () => state, subscribe: () => () => {}, start: () => () => {}, update: vi.fn(), health: vi.fn(async () => reading), liveLoad: vi.fn(async () => undefined), savedBackup: vi.fn(async () => undefined), test: vi.fn(async () => 'the Octatrack couldn’t start it; stop playback and try again') } as unknown as OctatrackLink & { health: ReturnType<typeof vi.fn>; update: ReturnType<typeof vi.fn> }
+  return { getState: () => state, subscribe: () => () => {}, start: () => () => {}, installModules: vi.fn(), health: vi.fn(async () => reading), liveLoad: vi.fn(async () => undefined), savedBackup: vi.fn(async () => undefined), test: vi.fn(async () => 'the Octatrack couldn’t start it; stop playback and try again') } as unknown as OctatrackLink & { health: ReturnType<typeof vi.fn>; update: ReturnType<typeof vi.fn> }
 }
 const callbacks = () => ({ onSelect: vi.fn(), onSync: vi.fn(), onInstall: vi.fn(), onNew: vi.fn(), onImport: vi.fn(), onSetAction: vi.fn(), onFill: vi.fn(), onSaveUnit: vi.fn(), onReport: vi.fn() })
 let container: HTMLDivElement, root: ReturnType<typeof createRoot>
@@ -41,7 +41,7 @@ describe('the Octatrack page', () => {
     expect([...container.querySelectorAll('.hub-nav-item')].map(item => item.textContent)).toEqual(['Status', 'Backups', 'Setup', 'Screen', 'Diagnostics'])
     expect(container.querySelector('.hub-nav-item[aria-current="page"]')?.textContent).toBe('Status')
     expect(container.querySelectorAll('.hub-view:not([hidden])')).toHaveLength(1)
-    expect(container.querySelector('.hub-set.is-selected em')?.textContent).toBe('Editing · On your Octatrack')
+    expect(container.querySelector('.hub-set.is-selected em')?.textContent).toBe('On your Octatrack')
     // The compact picker opens a set; the list's rows do the same.
     const picker = container.querySelector<HTMLSelectElement>('.hub-set-picker')!
     await act(() => { picker.value = 'set:' + second.id; picker.dispatchEvent(new Event('change', { bubbles: true })) })
@@ -53,9 +53,9 @@ describe('the Octatrack page', () => {
     expect(open().querySelector('h2')?.textContent).toBe('Studio')
     expect(open().querySelector('.hub-sync')?.textContent).toContain('Adds 1 · Removes 1')
     expect(vi.mocked(moduleSetReview)).toHaveBeenLastCalledWith(second, inventory, undefined, ready.identity?.base)
-    expect(props.onSync).not.toHaveBeenCalled(); expect(link.update).not.toHaveBeenCalled()
+    expect(props.onSync).not.toHaveBeenCalled(); expect(link.installModules).not.toHaveBeenCalled()
     await act(() => button('Sync to Octatrack').click())
-    expect(props.onSync).toHaveBeenCalledExactlyOnceWith(second.id); expect(link.update).not.toHaveBeenCalled()
+    expect(props.onSync).toHaveBeenCalledExactlyOnceWith(second.id); expect(link.installModules).not.toHaveBeenCalled()
   })
 
   it('asks a unit on an older base to install the current one before anything syncs', async () => {
@@ -65,7 +65,7 @@ describe('the Octatrack page', () => {
     await act(() => root.render(createElement(OctatrackHub, { ...props, view: 'set', link, inventory, sets: [set], selectedId: set.id, header: null, grid: null, card: null })))
     expect(open().querySelector('.hub-sync')?.textContent).toContain('Update to the latest Modwerk base')
     await act(() => button('Install latest base').click())
-    expect(props.onInstall).toHaveBeenCalledOnce(); expect(link.update).not.toHaveBeenCalled()
+    expect(props.onInstall).toHaveBeenCalledOnce(); expect(link.installModules).not.toHaveBeenCalled()
   })
   it('acts on one set from its row menu and starts an empty set from what is on the unit', async () => {
     const live = newConfiguration('Live', ['miniverb']), empty = newConfiguration('Empty', [])
@@ -119,6 +119,21 @@ describe('the Octatrack page', () => {
     expect(open().querySelector('button')).toBeNull()
   })
 
+  it('refreshes a pending card write before showing Saved and checked', async () => {
+    const link = unit()
+    link.health.mockResolvedValueOnce({ ...reading, card: 'pending' }).mockResolvedValueOnce({ ...reading, card: 'saved' })
+    vi.useFakeTimers({ toFake: ['setTimeout'] })
+    try {
+      await act(() => root.render(createElement(OctatrackHub, { ...callbacks(), view: 'status', link, sets: [], selectedId: '', header: null, grid: null, card: null })))
+      expect(open().textContent).toContain('Waiting to save')
+      expect(open().textContent).not.toContain('Saved and checked')
+      await act(async () => { await vi.advanceTimersByTimeAsync(2000) })
+      expect(open().textContent).toContain('Saved and checked')
+      await act(async () => { await vi.advanceTimersByTimeAsync(2000) })
+      expect(link.health).toHaveBeenCalledTimes(2)
+    } finally { vi.useRealTimers() }
+  })
+
   it('shows the unit’s status from its own records and this browser’s syncs', async () => {
     const set = newConfiguration('Live', ['miniverb', 'synth']), link = unit(), props = callbacks()
     // The app records the load on every page; Status shows what it recorded.
@@ -142,7 +157,7 @@ describe('the Octatrack page', () => {
     expect([...open().querySelectorAll('.hub-history li strong')].map(item => item.textContent)).toEqual(['Live', 'Live'])
     await act(() => button('Report a problem').click())
     expect(props.onReport).toHaveBeenCalledWith(set.id)
-    expect(link.update).not.toHaveBeenCalled()
+    expect(link.installModules).not.toHaveBeenCalled()
   })
 
   it('says when not every saved module came back at startup', async () => {
@@ -191,7 +206,7 @@ describe('the Octatrack page', () => {
     expect(container.querySelector<HTMLElement>('.hub-view-samples')!.hidden).toBe(true); expect(pause).toHaveBeenCalledTimes(1)
     await render('samples')
     expect(open().textContent).toContain('kick.wav'); expect(createURL).toHaveBeenCalledTimes(1); expect(revokeURL).not.toHaveBeenCalled()
-    expect(props.onSync).not.toHaveBeenCalled(); expect(link.update).not.toHaveBeenCalled(); expect(fetch).not.toHaveBeenCalled()
+    expect(props.onSync).not.toHaveBeenCalled(); expect(link.installModules).not.toHaveBeenCalled(); expect(fetch).not.toHaveBeenCalled()
   })
 
   it('opens Samples and Setup without USB support or a module set', async () => {
@@ -225,7 +240,7 @@ describe('link results outside the sync dialog', () => {
     const listeners = new Set<() => void>(), link = { ...unit(), getState: () => state, subscribe: (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener) } } }
     await act(() => root.render(createElement(OctatrackActivity, { link: link as unknown as OctatrackLink })))
     expect(container.querySelector('.octatrack-activity')).toBeNull()
-    await act(() => { state = { ...ready, status: 'trial', module: 'Studio' }; listeners.forEach(listener => listener()) })
+    await act(() => { state = { ...ready, status: 'finishing', module: 'Studio' }; listeners.forEach(listener => listener()) })
     await act(() => { state = { ...ready, notice: { tone: 'success', text: 'Synced. Studio stays on your Octatrack, also after a restart.' } }; listeners.forEach(listener => listener()) })
     expect(container.querySelector('.octatrack-activity')?.textContent).toContain('Synced. Studio stays')
   })
@@ -251,7 +266,8 @@ describe('the way to the base install guide', () => {
   it('points only a browser without USB at the card file to load a set', async () => {
     const set = newConfiguration('Live', ['miniverb'])
     await act(() => root.render(createElement(OctatrackHub, { ...callbacks(), view: 'set', link: unit({ status: 'idle' }), sets: [set], selectedId: set.id, header: null, grid: null, card: null })))
-    expect(open().querySelector('.hub-sync')?.textContent).toBe('Connect your Octatrack to sync this set.Sync to Octatrack')
+    expect(open().querySelector('.hub-sync')?.textContent).toBe('Connect to sync.')
+    expect(open().querySelector<HTMLButtonElement>('.hub-editor-actions .button')?.disabled).toBe(true)
     await act(() => root.render(createElement(OctatrackHub, { ...callbacks(), view: 'set', link: null, sets: [set], selectedId: set.id, header: null, grid: null, card: null })))
     expect(open().querySelector('.hub-sync')).toBeNull()
     expect(container.querySelector('.hub-hero button')?.textContent).toBe('Load from the card')
@@ -269,11 +285,19 @@ describe('the sidebar Octatrack step', () => {
     await render(ready)
     expect(container.querySelector('.instrument-action')).toBeNull()
   })
+  it('keeps retry as the only step even with updates cached by a previous version', async () => {
+    localStorage.setItem('modwerk.octatrack.last-seen', JSON.stringify({ old: { moduleIds: ['everb'], outdated: ['everb'], at: '2026-12-19' } }))
+    const retry = vi.fn(), link = Object.assign(unit({ status: 'busy' }), { retry })
+    await act(() => root.render(createElement(OctatrackSidebarStatus, { link, onInstall: vi.fn() })))
+    expect(container.textContent).toBe('Try connecting again')
+    await act(() => container.querySelector('button')!.click())
+    expect(retry).toHaveBeenCalledOnce()
+  })
 })
 
 describe('the load widget', () => {
   const widget = () => container.querySelector<HTMLAnchorElement>('.load-widget')
-  it('shows the recorded load in the corner, marks CPU near its limit and opens Status', async () => {
+  it('shows the recorded load in the status bar, marks a high CPU without calling it the CPU FULL limit, and opens Status', async () => {
     const reading = { ticks: 1, frames: 1, cpu: 873, tracks1to4: 331, tracks5to8: null, peak1to4: 400, peak5to8: null }
     const link = { ...unit(), liveLoad: vi.fn(async () => reading) } as unknown as OctatrackLink
     const stop = recordLoad(link); await act(async () => {})
@@ -282,6 +306,8 @@ describe('the load widget', () => {
     expect([...widget()!.querySelectorAll('strong')].map(item => item.textContent)).toEqual(['87%', '33%', '—'])
     expect(widget()?.getAttribute('aria-label')).toBe('Octatrack load: CPU 87.3%, DSP tracks 1–4 33.1%, DSP tracks 5–8 —. Open Status.')
     expect(widget()?.classList.contains('is-near')).toBe(true)
+    expect(widget()?.textContent).toContain('CPU is high')
+    expect(widget()?.title).toContain('CPU FULL goes by the busiest moment of the sound, not by this reading')
     stop()
   })
   it('stays away without live load and while a sync has the unit', async () => {

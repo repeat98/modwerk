@@ -1,0 +1,49 @@
+# Dice Lock 0.1.0: each parameter keeps its own dice. BD's FLTR FRQ (knob E) and SRC knob A each
+# get Dice Lock and are let go; back on FLTR, YES + knob E rolls FRQ again although SRC was the
+# last one held. Then NO + knob on both takes Dice Lock off: BD's locks as they were. Reads
+# pattern A01's lock block (steps 1 to 11 of BD, 0x407e0774). Plays and stops pattern A01;
+# ends with BD's locks as they were. Needs the unit on pattern A01.
+name: dice-lock-two-params
+state: changes
+hold TRK
+key BD
+release TRK
+key FLTR
+wait 1500
+mem before 0x407e0774 1024
+key PLAY
+wait 500
+hold PUSH_E
+wait 300
+enc LEVEL +1 x10
+wait 1500
+release PUSH_E
+wait 500
+key SRC
+wait 1000
+hold PUSH_A
+wait 300
+enc LEVEL +1 x10
+wait 1500
+screen src
+expect src == ref region 8 14 112 36
+release PUSH_A
+wait 500
+mem held 0x407e0774 1024
+expect held != before
+key FLTR
+wait 1000
+key YES+PUSH_E
+wait 500
+mem rolled 0x407e0774 1024
+expect rolled != held
+key NO+PUSH_E
+wait 300
+key SRC
+wait 1000
+key NO+PUSH_A
+wait 300
+key STOP
+wait 500
+mem after 0x407e0774 1024
+expect after == before

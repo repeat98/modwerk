@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="576" viewBox="0 0 320 192" class="signal-art" fill="none" role="img" aria-labelledby="title description">
+<title id="title">Smart Reload — RELOAD PART keeps the arranger row's scenes</title>
+<desc id="description">Four arrangement rows, the third marked as the current one with scenes A 2 and B 3; a reload arrow loops back to the Part and the row's two scenes stay lit on a crossfader line. An illustration, not an Octatrack screenshot.</desc>
+<style>.signal-art{ width: 100%; height: calc(100% - 46px); overflow: visible; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+.signal-grid{ stroke: #ffffff; opacity: .035; stroke-width: .7; }
+.signal-main{ stroke: #83c7bc; stroke-width: 2.3; }
+.signal-secondary{ stroke: #83c7bc; opacity: .45; stroke-width: 1.7; }
+.signal-ghost{ stroke: #83c7bc; opacity: .2; stroke-width: 1.3; }
+.signal-dot, .rhythm-on{ fill: #83c7bc; }
+.signal-art text{ fill: #83c7bc; opacity: .52; font: 8px monospace; letter-spacing: .7px; stroke: none; }
+.signal-art{ height: calc(100% - 55px); }
+.signal-art text{ opacity: .8; font-size: 10px; }
+.signal-main{ stroke-width: 2.7; }
+.signal-secondary{ opacity: .65; }
+</style>
+<rect width="320" height="192" fill="#232328"/>
+<path class="signal-grid" d="M0 52H320M0 97H320M0 142H320M64 0V192M128 0V192M192 0V192M256 0V192"/>
+<path class="signal-ghost" d="M40 30H150"/>
+<path class="signal-ghost" d="M40 48H150"/>
+<path class="signal-main" d="M40 66H150"/>
+<circle class="signal-dot" cx="32" cy="66" r="2.2"/>
+<path class="signal-ghost" d="M40 84H150"/>
+<text x="160" y="69">A2 B3</text>
+<path class="signal-secondary" d="M150 66C200 66 230 50 260 50M260 50C290 50 290 100 260 100H220"/>
+<path class="signal-secondary" d="M226 95L220 100L226 105"/>
+<text x="232" y="122" text-anchor="middle">RELOAD</text>
+<path class="signal-main" d="M60 140H260"/>
+<circle class="signal-dot" cx="60" cy="140" r="4"/>
+<circle class="signal-dot" cx="260" cy="140" r="4"/>
+<text x="60" y="158" text-anchor="middle">A2</text>
+<text x="260" y="158" text-anchor="middle">B3</text>
+<text x="160" y="180" text-anchor="middle">THE ROW'S SCENES STAY</text>
+</svg>

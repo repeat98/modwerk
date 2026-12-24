@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="576" viewBox="0 0 320 192" role="img" aria-labelledby="title description">
+  <title id="title">Loopbox — the latest audio, looped three ways</title>
+  <desc id="description">Original illustration: one short loop of a track and what each type makes of it. LAYER stacks the loop at its speed with one twice as fast and one half as fast; DUB records the live track into the loop on every pass, each pass a little quieter under the new one; SLIDE glides two overlapping loops up in pitch. A conceptual drawing, not a measured render or an Octatrack screenshot.</desc>
+  <rect width="320" height="192" rx="14" fill="#202025"/>
+  <g fill="none" stroke="#36343f" stroke-width=".6"><path d="M24 52H296M24 97H296M24 142H296"/><path d="M64 34V158M128 34V158M192 34V158M256 34V158"/></g>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#a5a2b4">
+    <text x="24" y="21" fill="#ece8f6" font-size="10" letter-spacing="1.4">LOOPBOX</text>
+    <text x="268" y="21">FX2</text>
+    <text x="24" y="181">TIME · ACT · RPT</text>
+    <text x="236" y="181">MIX · TAIL</text>
+    <text x="64" y="160" text-anchor="middle" letter-spacing="1.2">LAYER</text>
+    <text x="160" y="160" text-anchor="middle" letter-spacing="1.2">DUB</text>
+    <text x="256" y="160" text-anchor="middle" letter-spacing="1.2">SLIDE</text>
+  </g>
+  <g fill="#26232f" stroke="#57736b" stroke-width=".8">
+    <rect x="22" y="40" width="84" height="110" rx="6"/>
+    <rect x="118" y="40" width="84" height="110" rx="6"/>
+    <rect x="214" y="40" width="84" height="110" rx="6"/>
+  </g>
+  <g fill="none" stroke="#57736b" stroke-width=".9" stroke-linecap="round">
+    <path d="M28 64 Q33 52 38 64 T48 64 T58 64 T68 64 T78 64 T88 64 T98 64"/>
+    <path d="M124 64 Q129 52 134 64 T144 64 T154 64 T164 64 T174 64 T184 64 T194 64"/>
+    <path d="M220 64 Q225 52 230 64 T240 64 T250 64 T260 64 T270 64 T280 64 T290 64"/>
+  </g>
+  <g fill="none" stroke="#57736b" stroke-width=".6" stroke-dasharray="2 3">
+    <path d="M256 78V140"/>
+  </g>
+  <g fill="none" stroke="#9fe0cc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M28 96 Q33 86 38 96 T48 96 T58 96 T68 96 T78 96 T88 96 T98 96"/>
+    <path d="M28 116 Q30.5 109 33 116 T38 116 T43 116 T48 116 T53 116 T58 116 T63 116 T68 116 T73 116 T78 116 T83 116 T88 116 T93 116 T98 116" opacity=".8"/>
+    <path d="M28 134 Q38 124 48 134 T68 134 T88 134 T98 134" opacity=".7"/>
+    <path d="M124 96 Q129 84 134 96 T144 96 T154 96 T164 96 T174 96 T184 96 T194 96"/>
+    <path d="M124 114 Q129 106 134 114 T144 114 T154 114 T164 114 T174 114 T184 114 T194 114" opacity=".6"/>
+    <path d="M124 130 Q129 125 134 130 T144 130 T154 130 T164 130 T174 130 T184 130 T194 130" opacity=".35"/>
+    <path d="M220 130 Q224.5 120 229 130 T238 130 Q241.5 122 245 126 T252 122 Q254.5 115 257 118 T262 114 Q264 108 266 110 T270 106 Q271.7 100 273.4 102 T277 98 Q278.5 93 280 95 T283 91 Q284.3 86 285.6 88 T288 85 T292 84"/>
+    <path d="M220 112 Q224.5 102 229 112 T238 112 Q241.5 104 245 108 T252 104 Q254.5 97 257 100 T262 96 Q264 90 266 92 T270 88" opacity=".6"/>
+  </g>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="6.5" fill="#a5a2b4" text-anchor="middle">
+    <text x="198" y="98" text-anchor="start">+</text>
+    <text x="102" y="98" text-anchor="start">1x</text><text x="102" y="118" text-anchor="start">2x</text><text x="102" y="136" text-anchor="start">½</text>
+  </g>
+</svg>

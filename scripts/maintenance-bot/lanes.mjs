@@ -13,11 +13,23 @@ const WEEK = 7 * 86400000, STARTING = 45 * 60000
 const sign = value => createHash('sha256').update(JSON.stringify(value)).digest('hex').slice(0, 12)
 
 /**
+ * The bot's own earlier reviews of a pull request, oldest first, in full, from GitHub's review list. The hard lane
+ * reviews again at every new head, and with only the ledger's 400-character excerpts it restated every open ask
+ * in full after each push (#2410: five reviews in 20 hours, all repeating the same two asks).
+ */
+export function earlierReviews(reviews, keep = 3) {
+  return (Array.isArray(reviews) ? reviews : [])
+    .filter(review => review?.user?.type === 'Bot' && String(review.body ?? '').includes('<!-- modwerk-maintenance-bot -->'))
+    .map(review => ({ at: review.submitted_at, head: String(review.commit_id ?? '').slice(0, 9), event: review.state, body: review.body.replace('<!-- modwerk-maintenance-bot -->', '').trim() }))
+    .slice(-keep)
+}
+
+/**
  * `seen` is the signature map the last successful pass saved. Returns each lane's work and `items`, the map to save
  * when this pass succeeds. An item left for a later pass keeps its old signature, so it counts as changed again.
  * The daily run also sweeps what only time changes: every issue and board thread, and pull requests quiet for a week.
  */
-export function plan({ prs, issues, threads, rooms, forum, shouts, seen = {}, daily = false, now = Date.now() }) {
+export function plan({ prs, issues, threads, rooms, seen = {}, daily = false, now = Date.now() }) {
   const items = {}
   const changed = (key, value) => { items[key] = sign(value); return seen[key] !== items[key] }
   const later = key => { if (seen[key]) items[key] = seen[key]; else delete items[key] }
@@ -38,9 +50,7 @@ export function plan({ prs, issues, threads, rooms, forum, shouts, seen = {}, da
     pullRequests: quiet,
     board: threads.filter(thread => changed('b' + thread.id, thread.replies.length) || daily).map(thread => thread.id),
     discord: rooms.filter(room => changed('d' + room.id, room.last)).map(room => room.id),
-    forum: forum.filter(thread => changed('f' + thread.id, thread.posts.at(-1)?.id ?? '')).map(thread => thread.id),
-    shoutbox: changed('s', shouts.at(-1)?.id ?? ''),
   }
-  const any = Object.values(light).some(value => value === true || value.length > 0)
+  const any = Object.values(light).some(value => value.length > 0)
   return { hard: due.slice(0, HARD_CAP).map(pr => pr.number), light: any ? light : null, items }
 }

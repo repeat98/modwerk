@@ -5,12 +5,45 @@
 /** 2026-11-11.1 adds each report's browser and OS family (`client`) and why a connection failed before it existed (`link_failed`).
  * 2026-11-19.1 says reports may lead to a personal email about a problem they show and its fix (server/diagnostics-mail.ts);
  * the owner chose to let it cover everyone already sharing (19 Nov 2026).
+ * 2026-11-25.1 adds an Analog Rytm MKII's own log, read on its page (`machine`, `set`); it covers everyone already
+ * sharing, as 2026-11-19.1 did (Nathaniel Pavel, maintainer, 25 Nov 2026; confirmed by the owner on #1934, 26 Nov 2026).
+ * 2026-12-03.1 adds a Model:Cycles' own log, read on its page in the same way; it covers everyone already sharing (owner,
+ * 3 Dec 2026).
+ * 2026-12-11.1 adds a Digitakt II's own log, read on its page in the same way; it covers everyone already sharing, as
+ * the earlier additions did (written for the Digitakt II beta, 11 Dec 2026; the owner confirms it on #2566).
  * A consent given under an earlier version keeps sharing (owner, 14 Nov 2026): a new version is what new choices record,
  * never a reason to ask members again. */
-export const OCTATRACK_DIAGNOSTICS_VERSION = '2026-11-19.1'
-/** The versions the server takes reports and choices under: the current one and the one before, so a page still open on
- * the previous text keeps sending after a deploy instead of being refused until it is reloaded. */
-export const OCTATRACK_DIAGNOSTICS_ACCEPTED: readonly string[] = [OCTATRACK_DIAGNOSTICS_VERSION, '2026-11-11.1']
+export const OCTATRACK_DIAGNOSTICS_VERSION = '2026-12-11.1'
+
+/** Only after a separate choice. Earlier consent continues to cover its original reports. */
+export const DT2_STATUS_VERSION = '2026-12-14.1'
+export const DT2_SIGNALS = ['connected', 'sample', 'changed', 'missing', 'disconnected', 'resumed', 'counter-reset', 'before-reset', 'high-load', 'meter-stalled', 'meter-resumed'] as const
+export const DT2_RESTORE_STATES = ['waiting', 'skipped', 'incomplete', 'effect-failed'] as const
+export type Dt2Signal = typeof DT2_SIGNALS[number]
+/** One observed half-second window. CPU and DSP in tenths of a percent. A partial DSP
+ * window has a block count and possibly a peak, never a full-window average. */
+export interface Dt2Status {
+  signal: Dt2Signal
+  ticks: number
+  windows?: number
+  restore?: typeof DT2_RESTORE_STATES[number]
+  ageSeconds: number
+  playing?: boolean
+  cpu?: { mean: number; peak: number }
+  dsp?: { measured: number; peak?: number; mean?: number }
+  modules?: { id: string; version?: string; on: boolean; live: boolean }[]
+  unknown?: number
+}
+export interface Dt2StatusEvent {
+  event: 'dt2_status'
+  phase: 'ready'
+  machine: 'digitakt-ii'
+  set: { crc: number; bytes: number }
+  dt2: Dt2Status
+}
+
+/** Ordinary sharing, the previous text for a page left open, and the optional Digitakt II extension. */
+export const OCTATRACK_DIAGNOSTICS_ACCEPTED: readonly string[] = [OCTATRACK_DIAGNOSTICS_VERSION, '2026-12-03.1', DT2_STATUS_VERSION]
 /** The invitation's Not now is remembered under this version, not the current one, so a new text never asks again. */
 export const DIAGNOSTICS_INVITATION_VERSION = '2026-11-11.1'
 export const DIAGNOSTIC_RETENTION_DAYS = 30
@@ -22,20 +55,28 @@ export const BASE_INSTALL_STAGES = ['opened', 'file-downloaded', 'first-connecti
 export type BaseInstallStage = typeof BASE_INSTALL_STAGES[number]
 /** Why the guide failed: the reasons it can report (BaseInstallDialog's BaseGuideFailure), and `other`, which the
  * browser and the server store for any reason not in this list. */
-export const BASE_INSTALL_FAILURES = ['no-webusb', 'site-outdated', 'build-failed', 'link-lost', 'update-refused', 'update-failed', 'wrong-base', 'other'] as const
+export const BASE_INSTALL_FAILURES = ['no-webusb', 'site-outdated', 'build-failed', 'link-lost', 'update-refused', 'update-failed', 'wrong-base', 'hosted-download-failed', 'other'] as const
 export type BaseInstallFailure = typeof BASE_INSTALL_FAILURES[number]
 /** Where the diagnostics invitation was shown: the install guide's last step, after a failure, on the first connection
- * in the hub or workspace (DiagnosticsInvitationGate), or opened by the member from the Diagnostics settings. */
-export const DIAGNOSTIC_INVITATION_PLACEMENTS = ['guide', 'after-failure', 'hub', 'settings'] as const
+ * in the hub or workspace (DiagnosticsInvitationGate), opened by the member from the Diagnostics settings, or the
+ * Digitakt II's install guide's last step (Dt2BaseDialog), counted apart from the Octatrack's. */
+export const DIAGNOSTIC_INVITATION_PLACEMENTS = ['guide', 'after-failure', 'hub', 'settings', 'guide-digitakt-ii'] as const
 export type DiagnosticInvitationPlacement = typeof DIAGNOSTIC_INVITATION_PLACEMENTS[number]
 export const DIAGNOSTIC_INVITATION_OUTCOMES = ['shown', 'shared', 'not-now'] as const
 export type DiagnosticInvitationOutcome = typeof DIAGNOSTIC_INVITATION_OUTCOMES[number]
 /** How far a run of the install guide got between opening and a first connection (BaseInstallDialog `onStep`), each at
  * most once per run, so the next look can see where people stop: the card steps (`card-…`, with `card-load-from-card`
- * for a browser without WebUSB, whose last step loads modules from the card), the OS file chosen or refused, the risk
+ * for a browser without WebUSB, whose last step loads modules from the card), the OS file chosen or refused or Modwerk's
+ * hosted base standing in for it (docs/HOSTED_BASES.md), the risk
  * accepted, the sign-in prompt asked, Connect pressed, and the USB update shown and started. */
-export const BASE_GUIDE_STEPS = ['card-download', 'os-file-ready', 'os-file-refused', 'risk-accepted', 'sign-in-asked', 'card-copy', 'card-install', 'card-connect', 'card-load-from-card', 'connect-pressed', 'usb-update-shown', 'usb-update-started'] as const
+export const BASE_GUIDE_STEPS = ['card-download', 'os-file-ready', 'hosted-base-ready', 'os-file-refused', 'risk-accepted', 'sign-in-asked', 'card-copy', 'card-install', 'card-connect', 'card-load-from-card', 'connect-pressed', 'usb-update-shown', 'usb-update-started'] as const
 export type BaseGuideStep = typeof BASE_GUIDE_STEPS[number]
+/** How far a run of the Digitakt II's install guide got (Dt2BaseDialog `onStep`), each at most once per run: opened,
+ * the risk accepted, the base built or not, sent or stopped, and what the unit then ran: the expected base
+ * (`confirmed`), still its OS or base from before (`still-previous`), or another base (`other-base`). Its own count,
+ * since the Octatrack's funnel counts above name no machine. */
+export const DT2_BASE_GUIDE_STEPS = ['opened', 'risk-accepted', 'built', 'build-failed', 'sent', 'send-failed', 'confirmed', 'still-previous', 'other-base'] as const
+export type Dt2BaseGuideStep = typeof DT2_BASE_GUIDE_STEPS[number]
 /** Why a USB sync failed (octatrack-link.ts `sync_failed`, or the unit going away mid-sync), as one fixed reason for the
  * identifier-free counts: the base's refusal by its code (sdk/runtime/loader-refusals.json), a refusal without one,
  * playback that would not stop (`unsafe`), a transfer the unit did not confirm by the sync step it stopped in, and the
@@ -60,7 +101,7 @@ export function syncFailureReason(event: { event: string; error?: string; step?:
  * A count whose list ends in `other` stores any other category as `other`; the rest refuse it. */
 export const OCTATRACK_STEP_COUNTS = {
   base_guide_opened: [], base_file_downloaded: [], base_first_connection: [], base_usb_update_done: [], base_install_failed: BASE_INSTALL_FAILURES,
-  base_guide_step: BASE_GUIDE_STEPS, usb_sync_failed_reason: SYNC_FAILURE_REASONS,
+  base_guide_step: BASE_GUIDE_STEPS, dt2_base_guide_step: DT2_BASE_GUIDE_STEPS, usb_sync_failed_reason: SYNC_FAILURE_REASONS,
   diagnostics_invite_shown: DIAGNOSTIC_INVITATION_PLACEMENTS, diagnostics_invite_shared: DIAGNOSTIC_INVITATION_PLACEMENTS, diagnostics_invite_not_now: DIAGNOSTIC_INVITATION_PLACEMENTS,
 } as const satisfies Record<string, readonly string[]>
 export type OctatrackStepCount = keyof typeof OCTATRACK_STEP_COUNTS
@@ -90,7 +131,7 @@ export type DiagnosticErrorKind = typeof DIAGNOSTIC_ERROR_KINDS[number]
 export interface DiagnosticLive { samples: number; cpu?: [number, number]; dsp1to4?: [number, number]; dsp5to8?: [number, number] }
 export const DIAGNOSTIC_UNRESPONSIVE = ['usb', 'ui'] as const
 /** `device_log`: records from the unit's own log (diag.h), uploaded at the next connection. */
-export const DEVICE_INCIDENTS = ['start', 'hot', 'freeze', 'crash', 'stall', 'set', 'base', 'shed', 'cpu', 'brake', 'usb', 'late', 'restore', 'freeze_pc'] as const
+export const DEVICE_INCIDENTS = ['start', 'hot', 'freeze', 'crash', 'stall', 'set', 'base', 'shed', 'cpu', 'brake', 'usb', 'late', 'restore', 'freeze_pc', 'usb_gone', 'detail'] as const
 /** `frameGap`: the window's longest time between two audio frames, µs (log version 2); `tickGap` its longest run of
  * frames without a UI tick. */
 export interface DeviceLoad { seq: number; boot: number; minute: number; cpu: [number, number]; dsp1to4: [number, number]; dsp5to8: [number, number]; samples: number; playing: number; frameGap?: number; tickGap?: number }
@@ -185,6 +226,25 @@ export interface DeviceIncident {
    * FX2), the last 16 key codes (255: none), stock's screen code and the tempo times 24. */
   machines: number[]; fx: number[]; keys: number[]; screen: number; tempo24: number; playing: boolean
 }
+/** modset.c STORE_FAILED in diag.c's set record (#2255). Only that record repurposes the
+ * screen as step, signed return byte and sector. The sizes are in 16-byte units. */
+export function describeSaveFailure(r: DeviceIncident): string {
+  if (r.kind !== 'set' || r.tempo24 !== 0x104) return ''
+  const step = r.screen & 255, code = r.screen << 16 >> 24, sector = r.screen >>> 16
+  const slot = (r.dsp1to4 & 255) - 1
+  const kib = (low: number, shift: number) => Math.round((low + ((r.dsp1to4 >>> shift) & 15) * 65536) / 64)
+  const where = ['', 'opening the file to write', 'the card gate closing (playing or a card job)', 'writing a sector',
+    'closing it after the write', 'opening it to read back', 'reading a sector back', 'a sector reading back different', 'closing it after the read back']
+  const file = slot === 0 || slot === 1 ? ' to MODWERK' + slot + '.SET' : ''
+  return 'save' + file + ' failed at ' + (where[step] || 'step ' + step) +
+    ([2, 3, 6, 7].includes(step) ? ' (sector ' + sector + ')' : '') + (code ? ', stock gave ' + code : '') +
+    '; ' + kib(r.cpu, 8) + ' KiB to write, the file ' + kib(r.dsp5to8, 12) + ' KiB before'
+}
+/** The machines besides the Octatrack whose own log (the Octatrack's layout, device-log.ts) a member shares, read over
+ * their link on their page (ModelCyclesUnit.tsx, Dt2Hub.tsx): a `device_log` that names its `machine`, with its set identity (`set`,
+ * the `.run` block's CRC32 and length) in place of the Octatrack's base and set hashes. */
+export const DIAGNOSTIC_LOG_MACHINES = ['analog-rytm-mkii', 'model-cycles', 'digitakt-ii'] as const
+export type DiagnosticLogMachine = typeof DIAGNOSTIC_LOG_MACHINES[number]
 export const DEVICE_LOG_LOADS = 40, DEVICE_LOG_INCIDENTS = 10 /* a record's most, so one fits the 8 KiB request */
 export const DIAGNOSTIC_USB_PHASES = ['unsupported', 'idle', 'connecting', 'stock', 'busy', 'ready', 'sending', 'testing', 'trial', 'finishing'] as const
 export const DIAGNOSTIC_USB_ERRORS = ['device', 'selftest', 'transport', 'cancelled', 'stale', 'save', 'rollback', 'unknown', 'disconnected'] as const
@@ -200,6 +260,8 @@ export type StagingCommand = typeof STAGING_COMMANDS[number]
 export const isStagingCommand = (value: unknown): value is StagingCommand => STAGING_COMMANDS.some(command => command === value)
 /** Upload v1 schema bounds: a 2 MiB staged set and a 48-byte header, 4-byte offset and 4096-byte payload. */
 export const STAGING_SET_BYTES = 2 * 1024 * 1024, STAGING_FRAME_BYTES = 48 + 4 + 4096
+/** `frames.restarts`: at most this many restarts in smaller pieces a sync (the link's STAGE_CHUNKS after the first). */
+export const STAGING_RESTARTS = 2
 /** The type of build. An elekloader build names its machine, so a failure says which machine it was for; plain
  * `elekloader` is what records sent before that say, and what a machine missing from the list falls back to. */
 export const DIAGNOSTIC_ELEKLOADER_MACHINES = ['digitakt', 'digitakt-ii', 'digitone', 'analog-rytm-mkii'] as const
@@ -229,11 +291,15 @@ export interface DiagnosticReading {
 }
 export interface OctatrackDiagnostic {
   id: string
-  event: typeof DIAGNOSTIC_EVENTS[number]
+  event: typeof DIAGNOSTIC_EVENTS[number] | 'dt2_status'
+  dt2?: Dt2Status
   phase: typeof DIAGNOSTIC_PHASES[number]
   buildKind?: DiagnosticBuildKind
   base?: string
   active?: string
+  /** A machine log or opt-in Digitakt II status and its controller identity. */
+  machine?: DiagnosticLogMachine
+  set?: { crc: number; bytes: number }
   error?: typeof DIAGNOSTIC_ERRORS[number]
   result?: typeof DIAGNOSTIC_RESULTS[number]
   refusal?: number
@@ -242,6 +308,8 @@ export interface OctatrackDiagnostic {
    * unknown, 3 the transport runs, 4 a track runs, 5 the loader's journal is busy), the track (0-15) in the high
    * nibble; 0 nothing any more, or a base before 0.8.2. */
   busy?: number
+  /** MWVS read after loader refusal 5. Does not identify the cause of the refusal. */
+  cardWrite?: 'pending' | 'failed' | 'idle' | 'unknown'
   reading?: DiagnosticReading
   /** On `health` after a start that loaded only part of the card's set (`reading.saved` 6 or 10): each module that start
    * left out (the base's RESTORE request), by catalogue id or `other`, with the loader's refusal (256 the boot guard) and
@@ -264,6 +332,10 @@ export interface OctatrackDiagnostic {
   usb?: number[]
   /** Offset into the staged package (CHUNK only). Remaining bytes refer to the entire EP0 OUT frame. */
   upload?: { command: StagingCommand; chunkOffset?: number; remainingBytes?: number }
+  /** On `sync_failed` and `kept`, only when the sync sent its set in pieces smaller than the full 4 KiB frame (from
+   * 30 November 2026): the payload bytes of each CHUNK in its last attempt, and how many times it started staging
+   * again in smaller pieces after a transfer stalled (octatrack-link.ts STAGE_CHUNKS). Absent: full frames, no restart. */
+  frames?: { chunk: number; restarts: number }
   live?: DiagnosticLive
   reason?: typeof DIAGNOSTIC_UNRESPONSIVE[number]
   log?: { loads: DeviceLoad[]; incidents: DeviceIncident[]; crash?: DeviceCrash; stall?: DeviceStall }
@@ -290,4 +362,73 @@ export function freezeSamples(r: DeviceIncident): { pc: number; sr: number; leve
   const pcs = [r.a, r.screen, r.tempo24, long(16)], srs = [r.cpu, r.dsp5to8, r.dsp1to4, r.machines[20] << 8 | r.machines[21]]
   return pcs.map((pc, i) => ({ pc, sr: srs[i], level: srs[i] >> 8 & 7, tcb: long(4 * i), task: TASKS.get(long(4 * i)) ?? 'TCB 0x' + long(4 * i).toString(16) }))
     .filter(s => s.pc || s.sr || s.tcb)
+}
+/** A FREEZE_PC record's stack (bases from 0.8.6, diag.h MWFS): the eight longs the frozen code had on its stack at 5 s,
+ * nearest first, where a loop's return address names its caller. [] on older bases (`fx` 0 and `keys` 0xff
+ * throughout) or when the frame was not the frame transfer's (all 0). */
+export function freezeStack(r: DeviceIncident): number[] {
+  const run = [...r.fx, ...r.keys]
+  if (run.every((b, i) => b === (i < 16 ? 0 : 0xff)) || run.every(b => !b)) return []
+  return [...Array(8).keys()].map(i => (run[4 * i] << 24 | run[4 * i + 1] << 16 | run[4 * i + 2] << 8 | run[4 * i + 3]) >>> 0)
+}
+/** One USB_GONE sample: the controller's OTGSC, PORTSC1 and USBCMD (its low byte after the first), the base's reconnect
+ * state (usb_function.c, 0-3), the watchdog's tries and diag.h's flags; the first also DEVICEADDR, FRINDEX and the rest. */
+export interface UsbGoneSample { otgsc: number; portsc: number; usbcmd: number; ufState: number; flags: number; wdTries: number
+  deviceaddr?: number; frindex?: number; ufTimer?: number; ufOff?: number; ufFlags?: number; wdOff?: number; wdDetached?: number }
+/** A USB_GONE record (diag.h, bases from 0.8.3; #2290): the host's USB frames stood still three seconds while the base
+ * expected a host. `samples` at 3, 4, 5 and 6 s, without those the frames came back before; `stopped` the reconnect's
+ * state when they stopped; `ticks`, `ep0`, `uf` how far the UI tick, ep0_tick and the reconnect tick moved in those 3 s. */
+export function usbGone(r: DeviceIncident): { stopped: number; ticks: number; ep0: number; uf: number; reconnects: number; samples: UsbGoneSample[] } {
+  const run = [...r.machines, ...r.fx, ...r.keys]
+  const long = (i: number) => (run[i] << 24 | run[i + 1] << 16 | run[i + 2] << 8 | run[i + 3]) >>> 0
+  const first: UsbGoneSample = { otgsc: r.a, portsc: r.screen, usbcmd: r.tempo24, ufState: run[8], flags: run[12], wdTries: run[11],
+    deviceaddr: long(0), frindex: long(4), ufTimer: r.cpu, ufOff: run[9], ufFlags: run[10], wdOff: r.dsp1to4, wdDetached: r.dsp5to8 }
+  const later = [20, 32, 44].map(at => ({ otgsc: long(at), portsc: long(at + 4), usbcmd: run[at + 8], ufState: run[at + 9], flags: run[at + 10], wdTries: run[at + 11] }))
+    .filter(s => s.otgsc || s.portsc || s.usbcmd || s.ufState || s.flags || s.wdTries)
+  return { stopped: run[13], ticks: run[14], ep0: run[15], uf: run[16], reconnects: run[17], samples: [first, ...later] }
+}
+const UF_STATES = ['settled', 'reconnect due', 'off the bus', 'back on the bus']
+const USB_FLAGS = ['fresh', 'configured', 'USB DISK', 'RAM boot armed', 'reconnecting', 'receiving', 'host heard <10 s']
+const CPU_WHY = ['change one first', 'the Part is busy', 'unused modules', 'a USB stream', 'the Part budget']
+/** One line a person reads from a DETAIL record (diag.h, bases from 0.8.4): which check made the CPU refusals and what
+ * the last one was for, then what kind the held late entries were, and how many the start itself brought. */
+export function describeDetail(r: DeviceIncident): string {
+  const name = String.fromCharCode(...[24, 16, 8, 0].map(shift => r.screen >>> shift & 0xff).filter(Boolean))
+  const slot = r.tempo24 >>> 8 & 0xff, machine = r.tempo24 >>> 16 & 1
+  const refused = r.a ? `CPU refusals since the start: ${r.a & 0xffff} by the frame line, ${r.a >>> 16} by the Part budget; the last for ${name || 'an unnamed pick'} ` +
+    `(${machine ? 'machine' : 'effect'} on T${slot % 8 + 1}${machine ? '' : slot > 7 ? ' FX2' : ' FX1'}: ${CPU_WHY[r.tempo24 & 0xff] ?? 'why ' + (r.tempo24 & 0xff)}). ` : ''
+  return refused + refusalFigures(r) + `Late entries held since the first tick: ${r.cpu} after a frame of 450 µs or more, ${r.dsp5to8} less than 110 µs late; ` +
+    `the start itself held ${r.dsp1to4} and had ${r.machines[0] << 8 | r.machines[1]} later than the wait can hold`
+}
+/** What the last refusal judged (diag.h's DETAIL, bases from 0.8.5, with a CPU record): '' without its figures. */
+function refusalFigures(r: DeviceIncident): string {
+  const m = r.machines, word = (i: number) => m[i] << 8 | m[i + 1], pct = (v: number) => (v / 10).toFixed(1) + ' %'
+  const flags = m[10]
+  if (!flags && ![2, 4, 6, 8].some(i => word(i))) return ''
+  const at = ` at ${word(12)} s`
+  if (flags >> 5 & 1) return `It judged the Part budget${at}${flags & 1 ? ', stopped' : ''}: ${pct(word(2))} booked + ${pct(word(6))} for the pick over ${pct(word(8))}. `
+  const by = flags >> 1 & 1 ? `the reserve (${flags >> 2 & 1 ? "the pattern's measured stock" : 'the ladder'})` : 'the measured frames'
+  return `It judged${at} ${flags & 1 ? 'stopped' : 'playing'}${flags >> 4 & 1 ? ', under 4 s since a pattern switch' : ''}${flags >> 3 & 1 ? ', a USB stream open' : ''}: ` +
+    `measured ${pct(word(2))}, reserve ${pct(word(4))}, both with the pick's ${pct(word(6))}, against ${pct(word(8))}; ${by} decided. `
+}
+/** One line a person reads from a BRAKE record: a hush (bit 23; bases from 0.8.5 with its tracks and why) or the brake. */
+export function describeBrake(r: DeviceIncident): string {
+  const tracks = [...Array(8).keys()].filter(t => r.a >>> 24 >> t & 1).map(t => 'T' + (t + 1)).join(',')
+  if (!(r.a >>> 23 & 1)) return `module machines silenced (${r.a & 0xffffff} since boot), the frame fell behind${tracks ? `; tracks shed ${tracks}` : ''}`
+  const why = [r.a >>> 16 & 1 && 'judged by the ladder', r.a >>> 17 & 1 && 'only for a USB stream', r.a >>> 18 & 1 && 'effects bypassed too'].filter(Boolean)
+  // bases before 0.8.5 kept the count in 23 bits and the rest 0, so 16 bits read both
+  return `module machines silenced on a pattern predicted past the frame ceiling (${r.a & 0xffff} since boot)` +
+    (tracks ? `; the last ${tracks}` : '') + (why.length ? ` (${why.join(', ')})` : '')
+}
+/** One line a person reads: which side gave up (no VBUS: the host's port; SUSP: suspended; pull-up off: the unit). */
+export function describeUsbGone(r: DeviceIncident): string {
+  const g = usbGone(r)
+  const sample = (s: UsbGoneSample) => [s.otgsc & 0x800 ? 'VBUS' : 'no VBUS', s.usbcmd & 1 ? 'pull-up on' : 'pull-up off',
+    s.portsc & 0x80 ? 'suspended' : s.portsc & 1 ? 'attached' : 'not attached', UF_STATES[s.ufState] ?? 'state ' + s.ufState,
+    ...USB_FLAGS.filter((_, i) => s.flags >> i & 1)].join(', ') + ` (OTGSC 0x${s.otgsc.toString(16)}, PORTSC1 0x${s.portsc.toString(16)})`
+  const [first, ...later] = g.samples
+  return `the host's USB frames stopped (${UF_STATES[g.stopped] ?? 'state ' + g.stopped} then); in 3 s the UI tick ran ${g.ticks}, ep0_tick ${g.ep0}, ` +
+    `the reconnect tick ${g.uf} times; ${g.reconnects} reconnects; at 3 s: ${sample(first)}, USBCMD 0x${first.usbcmd.toString(16)}, ` +
+    `address ${(first.deviceaddr ?? 0) >>> 25}, reconnect timer ${first.ufTimer}, watchdog off ${first.wdOff} detached ${first.wdDetached} tries ${first.wdTries}` +
+    later.map((s, i) => `; at ${4 + i} s: ${sample(s)}`).join('')
 }

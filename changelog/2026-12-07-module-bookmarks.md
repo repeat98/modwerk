@@ -1,0 +1,1 @@
+Library: bookmark a module with the ribbon in the corner of its card, and find your bookmarks under Bookmarked in the sidebar. Bookmarks live on your account, on every device; a visitor is asked to sign in, and the module they chose is saved once they are back.

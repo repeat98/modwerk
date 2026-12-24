@@ -8,7 +8,11 @@
 #define EUC_TRACKS 16u
 #define EUC_TRACK_SLOTS (EUC_PATTERNS * EUC_TRACKS)
 #define EUC_ENABLED UINT32_C(0x80000000)
-#define EUC_GENERATION UINT32_C(0x001fffff)
+#define EUC_GENERATION UINT32_C(0x00001fff)
+/* The pattern that rolled the melody, plus one. A pasted pattern carries it, so the
+ * copy plays the same melody. 0 (saves before 0.2.1) means the pattern it sits in. */
+#define EUC_ORIGIN UINT32_C(0x001fe000)
+#define EUC_ORIGIN_SHIFT 13
 #define EUC_RANGE UINT32_C(0x7fe00000)
 #define EUC_MIN_OCTAVE (-10)
 #define EUC_MAX_OCTAVE 10

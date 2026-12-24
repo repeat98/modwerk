@@ -133,6 +133,10 @@ class Formatter(Enum):
     BIPOLAR = "bipolar"   # a 0..127 knob DRAWN -64..+63 (SPRING BAL's dial: A = 0x4003c7a0, 0x12a = the signed number; 14 Sep 2026)
 
 
+SWITCH5_WIDGET = 0x40047254  # stock CHORUS.TAPS switch, five positions
+SWITCH7_WIDGET = 0x40047084  # its 7-position twin in OS 1.40C, which no stock effect uses
+
+
 @dataclass(frozen=True)
 class Param:
     """One of the twelve parameter slots on an effect's two pages.
@@ -183,18 +187,48 @@ class Param:
         return any(w is not None for w in self.raw_words)
 
     @property
+    def switch_widget(self) -> int:
+        """P+0x0fa for a stepped slot: stock's 5-position switch (CHORUS.TAPS,
+        0x40047254, values 0..4) for up to five values, its unused 7-position
+        twin (0x40047084, one SW_TAB glyph per value 0..6) for an explicitly
+        STEPPED seven-value control, else 0: the plain dial, which WIDE_STEPPED
+        fills (Resonator's seven-value TYPE keeps it). The development, release
+        and card builders all take the widget from here."""
+        if self.count is None or self.formatter not in (Formatter.STEPPED, Formatter.WIDE_STEPPED):
+            return 0
+        if self.count <= 5:
+            return SWITCH5_WIDGET
+        return SWITCH7_WIDGET if self.formatter is Formatter.STEPPED and self.count == 7 else 0
+
+    @property
     def prints_labels(self) -> bool:
         """The build emits a label formatter for this slot. A slot with raw
         descriptor words is drawn by those words, which take P+0x0ca: its
-        labels are display-only (the remixer's help row, the BCR map)."""
-        return bool(self.active and self.labels) and not self.has_raw_words
+        labels are display-only (the remixer's help row, the BCR map). A
+        STEPPED select that gives only a widget word keeps its labels: the
+        widget draws the dial, the label formatter still prints the word."""
+        return bool(self.active and self.labels) and (
+            not self.has_raw_words or self.only_widget_word)
+
+    @property
+    def only_widget_word(self) -> bool:
+        """A STEPPED select with its own widget (P+0x0fa) and nothing else
+        raw: stock's 3-4 position switch 0x40046c28, say (drawn on an FX
+        page as a horizontal switch, MKII 14 Dec 2026), where CHORUS.TAPS'
+        five-tick dial stops a 4-value select at two o'clock."""
+        # An integer word only: the package builder carries named (unit,symbol)
+        # pointers for stock-DSP modules alone, so a named widget elsewhere
+        # would quietly fall back to the tick widget in its package.
+        return (self.formatter is Formatter.STEPPED and isinstance(self.widget_word,int)
+                and not isinstance(self.widget_word,bool)
+                and self.formatter_word is None and self.word_12a is None)
 
     def __post_init__(self):
         for label,value in zip(("formatter_word","widget_word","word_12a"),self.raw_words):
             if value is None or isinstance(value,int) and not isinstance(value,bool) and 0<=value<=0xffffffff: continue
             if isinstance(value,tuple) and len(value)==2 and all(isinstance(x,str) and x for x in value): continue
             raise ValueError(f"{label}: expected u32 or (unit,symbol)")
-        if self.has_raw_words and self.formatter is not Formatter.INHERIT: raise ValueError("Raw descriptor words conflict with formatter")
+        if self.has_raw_words and self.formatter is not Formatter.INHERIT and not self.only_widget_word: raise ValueError("Raw descriptor words conflict with formatter (a STEPPED select may give widget_word alone)")
         if self.link and not self.active:
             raise ValueError(f"param {self.name!r}: link on a slot that is not drawn")
         if self.name is not None and len(self.name) > 5:
@@ -290,8 +324,11 @@ class MenuEntry:
         if self.stock_dsp and not self.replaces: raise ValueError("stock_dsp requires replaces")
         # 0x00-0x03 are the ids stock treats as bare synonyms for "no effect";
         # the first hardware test used them and got correct names with dead
-        # knobs and garbage audio.
-        if not 0x04 <= self.fx2_id <= 0x1f:
+        # knobs and garbage audio. No upper bound here: on the Modwerk base the
+        # id is only preferred, and the base gives the effect its own at install
+        # (its count: FX_IDS in sdk/machines/octatrack/elekloader/build_core.py);
+        # a card remix takes 0x04-0x1f only (registry.remix).
+        if self.fx2_id < 0x04:
             raise ValueError(f"fx2 id 0x{self.fx2_id:02x} is out of range "
                              f"(0x00-0x03 are stock's 'no effect' synonyms)")
         if len(self.abbr) > 4:
@@ -1316,8 +1353,7 @@ class Module:
                 f"STOCK effect -- the dispatch tables are shared with FX1, so "
                 f"this id would hijack that effect on both menus (see "
                 f"STOCK_FX2_IDS). Declare MenuEntry(replaces=\"<KEY>\") if "
-                f"that is what you mean. Free ids: "
-                f"{', '.join(f'0x{i:02x}' for i in range(0x04, 0x20) if i not in STOCK_FX2_IDS)}")
+                f"that is what you mean, or take an id stock does not use.")
         if self.menu is not None and self.menu.replaces:
             if self.kind is Kind.STOCK:
                 raise ValueError(f"{self.name}: a STOCK entry cannot replace "

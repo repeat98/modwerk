@@ -1,0 +1,39 @@
+# Sidechain Shaper 0.1.0: MAIN's level with every voice on the analog bus (no track picked) against the same voices
+# through the DAC (SD picked). With the transport stopped and KEY at OFF the shape's gain is unity, so any difference
+# is the DAC route's own. SD plays twice by MIDI, once each way; MAIN's peak and rms are compared.
+# Expects the project's SIDECHAIN settings at their defaults (no track picked, KEY OFF): trig 2 picks SD, and the
+# case taps it again to put it back. Same page path as sidechain-page (view on COMP at the start and the end).
+# Changes nothing saved; the pick is put back.
+name: sidechain-dac-level
+state: changes
+start: home
+transport: stopped
+target: unit
+hold TRK
+key BD
+release TRK
+key FX
+wait 500
+key FLTR
+wait 500
+key AMP
+wait 500
+key AMP
+wait 3500
+screen page
+expect page == ref region 0 9 128 46
+audio analog MAIN 800
+note SD
+wait 1500
+key T2
+wait 500
+audio dac MAIN 800
+note SD
+wait 1500
+key T2
+wait 500
+expect analog.hits == 1
+expect dac.hits == 1
+expect dac.peak == analog.peak within 1
+expect dac.rms == analog.rms within 1
+key AMP

@@ -1,0 +1,1 @@
+Improvement: Octatrack modules can claim pressing the LEVEL knob (`PUSHLEVEL`) in `compatibility.uiClaims`, apart from turning it. Two modules that both open with a LEVEL press are now caught before anyone installs them together, and a module that only presses LEVEL no longer clashes with one that turns it.

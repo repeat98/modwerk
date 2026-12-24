@@ -181,7 +181,7 @@ static unsigned owner(const Machine *const *m, unsigned n, const Part *part, uns
 #define CPU_DEFAULT 12u
 /* The prices bound a Part's renders at their worst. What else an installed set costs the frame interrupt (modules' hooks,
  * effects' ColdFire work, a DSP voice's glue) and what a machine costs in the frames between its worst ones no price
- * knows. So every module pick is also judged by the frame share the unit would play at with it (status.c,
+ * knows. So every module pick, and a machine a paste brings (arrivals()), is also judged by the frame share the unit would play at with it (status.c,
  * modwerk_status_pick_busy, against mw_frame_line, its longest frame): a machine by what one track of it adds there, as the site measured
  * it (frame_cost below), else by its measured meter cost (reserved[1]) or its price, a machine's renders being frame
  * interrupt time either way. Admitted by the meter instead, SYNTIZ took a Part from 50.7 % to 65.2 % of the frame and the
@@ -194,7 +194,37 @@ volatile uint32_t mw_wake_mille = 30u;
 volatile uint32_t mw_cpu_allowance = 45u, mw_cpu_booked; /* percent of a frame; development bases may change the allowance */
 volatile uint8_t mw_cpu_refused;    /* the current Part's tracks past the allowance: the frame interrupt reads it whole */
 static uint8_t cpu_warned;          /* ... whose box already showed, as `warned` */
-static unsigned cpu_price(const Machine *m) { return m->reserved[0] ? m->reserved[0] : m->source_kind ? 0u : CPU_DEFAULT; }
+/* Tracks whose machine has no render of its own and adds no work inside stock's (VECTOR writes stock trigs and locks):
+ * stock's sample playback there is a stock track's, unguarded like a FLEX track nobody owns. The guard timed it as the
+ * machine's own render against a price of about nothing and silenced it whenever a frame ran short (members' logs,
+ * 28 November 2026: VECTOR tracks shed on 13 units). POLY8, whose voices render inside stock's, measures far above
+ * STOCK_ONLY and stays guarded, as does a machine with no measured cost (CPU_DEFAULT). Set by the UI tick (charge). */
+#define STOCK_ONLY 10u /* per mille of a frame: a machine measured at most this adds nothing worth guarding */
+static volatile uint8_t stock_only;
+/* A machine's price: what the site measured one playing track of it to take (frame-costs.json's `price`, the mean
+ * share of the frame interrupt, sent as a cost entry under its module id with PRICE_BIT set), else its descriptor's
+ * (owner, 26 November 2026: FM Synth 0.1.5 named 4 and took 16.5 on a medium pattern, so a loaded Part carried eight).
+ * The Part's bill asks for each track every UI tick, so the prices are kept while the installed set (the loader's owner
+ * epoch, odd while a change runs) and the table stand. */
+#define PRICE_BIT 0x80000000u
+uint32_t modwerk_status_costs_key(void); /* status.c: the cost table as last checked */
+static const Machine *priced[ROWS - 5u];
+static uint8_t priced_at[ROWS - 5u];
+static unsigned priced_n;
+static uint32_t priced_epoch, priced_key;
+static int priced_ok;
+static unsigned cpu_price(const Machine *m)
+{
+    uint32_t epoch = modwerk_runtime_owner_epoch(), key = modwerk_status_costs_key();
+    if (!priced_ok || epoch != priced_epoch || key != priced_key) priced_n = 0, priced_ok = !(epoch & 1u), priced_epoch = epoch, priced_key = key;
+    for (unsigned i = 0; i < priced_n; ++i) if (priced[i] == m) return priced_at[i];
+    struct runtime_owner o; uint32_t use, wake;
+    unsigned p = m->reserved[0] ? m->reserved[0] : m->source_kind ? 0u : CPU_DEFAULT;
+    if (modwerk_runtime_owner_at((uintptr_t)m, &o) == 1 && modwerk_status_module_cost(o.module ^ PRICE_BIT, &use, &wake)) p = (use + 9u) / 10u;
+    if (p > 255u) p = 255u;
+    if (priced_ok && priced_n < ROWS - 5u) priced[priced_n] = m, priced_at[priced_n++] = (uint8_t)p;
+    return p;
+}
 static unsigned meter_cost(const Machine *m) { return m->reserved[1] ? m->reserved[1] : cpu_price(m); }
 /* What one more track of `who` adds to the longest frame, per mille of a frame: the site's measured `each`, and its
  * `first` extra on the Part's first track of it; a machine the table does not list, its measured meter cost or its
@@ -225,6 +255,7 @@ unsigned modwerk_machine_pattern(void) /* status.c: the pattern that plays, bank
 {
     return valid_bank() ? U8(PLAYING) * 16u + U8(PLAYING + 1u) : 0xffffu;
 }
+unsigned modwerk_machine_part_index(void) { return U8(0x100b14cfu) & 3u; } /* status.c: the Part in use, 0-3 (current_part's) */
 /* status.c: the tracks (bit t) that trig anywhere in the pattern that plays; 0 without a bank. */
 unsigned modwerk_machine_trigging(void)
 {
@@ -273,7 +304,21 @@ unsigned modwerk_machine_pattern_trigs(uint8_t most[2], uint8_t tracks[2], uint1
  * `each` and the first of a machine by its `first` too, the first less `net` (the sample its track would otherwise
  * play), never below 0. A further one is charged whole: on a trigging track its trig starts cost about what the sample's
  * did (modwerk-bd, twins 27 and 29: a second Amiga on C03 added 4.3 and 7.4 against its each of 4). */
-uint32_t modwerk_machine_frame_booked(unsigned skip, uint32_t net)
+/* What a machine's track still costs the frame while it plays silence (hushed, braked or past the Part budget): its
+ * hooks, note starts and frame work run on, only its render is stock's. The site measured it for the heavy machines
+ * (frame-costs-base.json's `paused`, under the module id with PAUSED_BIT set): on the owner's MKII (29 November 2026,
+ * a medium-heavy pattern, longest frame against STATIC on the same trigging track) FM Synth 0.1.5 20.0, POLY8 0.3.3
+ * 10.2, Amiga 5.4, Grain 4.7, UNGEMACH 4.6, SYNTIZ 2.2 of a frame in percent. A machine the table does not list keeps
+ * its whole `cost`, as bases before 0.8.5 netted it. */
+#define PAUSED_BIT 0x40000000u
+static uint32_t paused_cost(const Machine *who, uint32_t cost)
+{
+    struct runtime_owner o; uint32_t use, unused;
+    if (modwerk_runtime_owner_at((uintptr_t)who, &o) == 1 && modwerk_status_module_cost(o.module ^ PAUSED_BIT, &use, &unused))
+        return use < cost ? use : cost;
+    return cost;
+}
+static uint32_t booked(unsigned skip, unsigned silent, uint32_t net)
 {
     if (!valid_bank()) return 0;
     const Machine *m[ROWS - 5u], *who[8]; unsigned n = machines(m); uint32_t sum = 0;
@@ -284,13 +329,21 @@ uint32_t modwerk_machine_frame_booked(unsigned skip, uint32_t net)
         int first = 1;
         for (unsigned u = 0; u < t; ++u) if (who[u] == who[t]) first = 0;
         uint32_t cost = frame_cost(who[t], first, 0);
-        sum += !first ? cost : cost > net ? cost - net : 0u;
+        cost = !first ? cost : cost > net ? cost - net : 0u;
+        sum += silent >> t & 1u ? paused_cost(who[t], cost) : cost;
     }
     return sum;
 }
+uint32_t modwerk_machine_frame_booked(unsigned skip, uint32_t net) { return booked(skip, 0, net); }
+/* ... with every track in `silent` (bit t) at what it costs playing silence: status.c's measured stock. Netting a
+ * hushed machine's whole cost read a pattern's stock about 30 points low, and the hush lifted and came back; netting
+ * none kept FM Synth and Amiga silent on a pattern where both played at 109 % without a skipped render (owner's MKII,
+ * 29 November 2026). */
+uint32_t modwerk_machine_frame_booked_but(unsigned silent, uint32_t net) { return booked(8u, silent, net); }
 /* status.c's predicted brake: the current Part's module machines, each once, with the tracks it owns (bit t), what it
- * books there (its first, then each, less `net` a track) and its label; how many. */
-unsigned modwerk_machine_part_machines(uint8_t tracks[8], uint32_t cost[8], const char *label[8], uint32_t net)
+ * books there (its first, then each, less `net` a track), what those tracks would still cost silent, and its label; how
+ * many. */
+unsigned modwerk_machine_part_machines(uint8_t tracks[8], uint32_t cost[8], uint32_t silent[8], const char *label[8], uint32_t net)
 {
     if (!valid_bank()) return 0;
     const Machine *m[ROWS - 5u], *seen[8], *who = 0; unsigned n = machines(m), k = 0;
@@ -299,9 +352,11 @@ unsigned modwerk_machine_part_machines(uint8_t tracks[8], uint32_t cost[8], cons
         if (!owner(m, n, part, t, &who) || !who) continue;
         unsigned j = 0;
         while (j < k && seen[j] != who) ++j;
-        if (j == k) seen[k] = who, tracks[k] = 0, cost[k] = 0, label[k] = who->label, ++k;
+        if (j == k) seen[k] = who, tracks[k] = 0, cost[k] = 0, silent[k] = 0, label[k] = who->label, ++k;
         uint32_t c = frame_cost(who, !tracks[j], 0);
-        cost[j] += tracks[j] ? c : c > net ? c - net : 0u, tracks[j] = (uint8_t)(tracks[j] | 1u << t);
+        c = tracks[j] ? c : c > net ? c - net : 0u;
+        if (mw_cpu_refused >> t & 1u) c = paused_cost(who, c); /* past the Part budget: silent already, nothing to save */
+        cost[j] += c, silent[j] += paused_cost(who, c), tracks[j] = (uint8_t)(tracks[j] | 1u << t);
     }
     return k;
 }
@@ -322,10 +377,24 @@ static unsigned cpu_bill(const Machine *const *m, unsigned n, const Part *part, 
 }
 volatile uint32_t mw_cpu_refusals, mw_cpu_refusal_tracks; /* for diagnostics, as the guard's skips */
 volatile uint8_t mw_cpu_track_refusals[8]; /* each track's refusals, wrapping: diag.c names the tracks refused since its last CPU record */
+/* Which check refused, and what (diag.c's DETAIL record): of mw_cpu_refusals, the ones status.c's frame line made (the
+ * rest are the Part budget's, below), and the last refusal: its name (modwerk_label4) and why: status.c's WHY_* in the
+ * low byte (4: the Part budget), the track or slot in the next, bit 16 a machine. In the field (0.8.x, November 2026)
+ * 274 refusals on 28 units could not be told apart by check or by module. */
+volatile uint32_t mw_cpu_line_refusals, mw_cpu_pick_label, mw_cpu_pick_why;
+/* ... and the figures the last refusal judged, per mille of a frame (diag.c's DETAIL): the measured load << 16 | the
+ * reserve, each with the pick on, the pick's add << 16 | the line, then flags: bit 0 stopped, 1 the reserve decided, 2 the reserve was the
+ * pattern's own measured stock (else the ladder), 3 a USB stream, 4 under four seconds of the pattern since its switch,
+ * 5 the Part budget (then the booked price, 0, the pick's price and the allowance). */
+volatile uint32_t mw_cpu_pick_fig[3];
+int modwerk_machine_stopped(void); /* runtime.c */
 static void cpu_refuse(unsigned track, const Machine *who, unsigned booked);
 static void cpu_refuse(unsigned track, const Machine *who, unsigned booked)
 {
     mw_cpu_refusals = mw_cpu_refusals + 1u, mw_cpu_refusal_tracks |= 1u << track, ++mw_cpu_track_refusals[track];
+    mw_cpu_pick_label = modwerk_label4(who->label), mw_cpu_pick_why = 1u << 16 | track << 8 | 4u;
+    mw_cpu_pick_fig[0] = 10u * booked << 16, mw_cpu_pick_fig[1] = 10u * cpu_price(who) << 16 | 10u * mw_cpu_allowance;
+    mw_cpu_pick_fig[2] = 1u << 5 | (uint32_t)!!modwerk_machine_stopped();
     modwerk_status_cpu_refused(track, who->label, 10u * booked, 10u * cpu_price(who), 10u * mw_cpu_allowance);
 }
 /* The PROTECT machines this base knows by signature (module-adapters/machine-ports.json; sdk/tests checks the list).
@@ -335,9 +404,9 @@ static void cpu_refuse(unsigned track, const Machine *who, unsigned booked)
  * applied (0x40009094): every Part reads STATIC with stock defaults, no track is ever bound and the unit is silent
  * (beta finding 24). An absent machine's track renders stock's silent source, never stock FLEX reading its bytes.
  * A native machine module (not a port) is listed by name, never by a pattern: a FLEX track whose NEIGHBOR bytes
- * merely looked like a signature would go silent. WV 1-15: SYNTIZ (sdk/drafts/syntiz), its model in the version
- * byte (six used, the rest kept for more). FR 1: FRACT (sdk/drafts/fract-machine). */
-static const struct { uint8_t sig[2], lo, hi; } known[] = {{{'A', 'B'}, 1, 1}, {{'F', 'M'}, 1, 1}, {{'W', 'V'}, 1, 15}, {{'F', 'R'}, 1, 1}};
+ * merely looked like a signature would go silent. WV 1-15: SYNTIZ, its model in the version byte (six used, the rest
+ * kept for more). FR 1: FRACT (sdk/drafts/fract-machine). AM, GR, CX 1: Amiga, Grain, CX OSC. */
+static const struct { uint8_t sig[2], lo, hi; } known[] = {{{'A', 'B'}, 1, 1}, {{'F', 'M'}, 1, 1}, {{'W', 'V'}, 1, 15}, {{'F', 'R'}, 1, 1}, {{'A', 'M'}, 1, 1}, {{'G', 'R'}, 1, 1}, {{'C', 'X'}, 1, 1}};
 static unsigned orphan(const Part *part, unsigned t)
 {
     if (t >= 8 || part[0x22 + t] > 1) return 0;
@@ -583,6 +652,8 @@ static const Part *frame_part;      /* the current Part this frame, 0 without a 
 static uint32_t frame_seen;         /* bit t: looked[t] was checked this frame; bit 8: frame_part was read */
 
 /* Masked, right after the loader rewrote the rows (loader.h): nothing stock reads may still name a module that left. */
+void modwerk_lfo_pmtr_tables_changed(void); /* lfo_pmtr_dest.c: ot_lfo_pmtr_dest count / cache */
+
 void modwerk_machine_tables_changed(void)
 {
 #ifdef MODWERK_USB_FUNCTIONS
@@ -606,6 +677,7 @@ void modwerk_machine_tables_changed(void)
     }
     for (unsigned k = 5; k < ROWS; ++k) mw_src_names[k] = (const char *)(uintptr_t)U32(0x400a78c8u + 4), mw_pb_table[k] = FLEX_PAGE;
     counts(n, sequencer());
+    modwerk_lfo_pmtr_tables_changed();
     asleep_refresh();
 }
 
@@ -624,12 +696,40 @@ unsigned mw_type(unsigned type, const Part *ptr)
     unsigned row = t < 8 ? owner(m, n, part, (unsigned)t, &who) : 0;
     return row && type < 2 ? row : type;
 }
+/* A FLEX pool machine (POOL and NATIVE_FLEX, with no pool_open, chooser_type or assign of its own) has stock's sample pool
+ * as its pool. While the base has that window open on such a track (pool_track: track + 1, in this bank and Part), stock
+ * sees the track's own type, so its list is the FLEX slots and a load or pick there commits FLEX, which keeps the
+ * machine (mw_assign). Before this, the list was asked for the machine's row: one empty row, loads into FLEX slot 1. */
+static uint8_t pool_track, pool_part;
+static uint32_t pool_bank;
+static int flex_pool(const Machine *who)
+{
+    return who && (who->flags & (MODWERK_MACHINE_POOL | MODWERK_MACHINE_NATIVE_FLEX)) ==
+        (MODWERK_MACHINE_POOL | MODWERK_MACHINE_NATIVE_FLEX) && !who->pool_open && !who->chooser_type && !who->assign;
+}
+static int pool_here(unsigned track)
+{
+    return pool_track == track + 1u && valid_bank() && U32(BANK) == pool_bank && (U8(0x100b14cfu) & 3u) == pool_part &&
+        U32(0x460e70e0u) && !U8(0x80000015u);
+}
 unsigned mw_chooser_type(unsigned type, const Part *ptr)
 {
     const Machine *m[ROWS - 5u], *who; unsigned n = machines(m);
     if (valid_bank()) owner(m, n, current_part(), U8(0x100b14ccu), &who); else who = 0;
     if (who && who->chooser_type && who->chooser_type(type, ptr) != 5) return type;
+    if (flex_pool(who) && type < 2 && pool_here(U8(0x100b14ccu))) return type;
     return mw_type(type, ptr);
+}
+/* AED opens the sample stock's SRC row names (0x4003d014: 0x460d5c30 0 STATIC, 1 FLEX, 4 a recorder; any other row
+ * no sample, and 0x4006e160 then ignores the key). A FLEX pool machine's track plays its Flex slot, so its row there is
+ * FLEX: AED opens that slot as it does on a FLEX track. Every other machine row keeps stock's "no sample". */
+unsigned mw_aed_type(unsigned row)
+{
+    if (row < 5u) return row;
+    /* The row names the machine: right after a pick the setter runs before the track holds that machine, so its
+     * owner would still be the old one and AED would stay on "no sample" until the Flex list set the slot again. */
+    const Machine *m[ROWS - 5u]; unsigned n = machines(m);
+    return row - 5u < n && flex_pool(m[row - 5u]) ? 1u : row;
 }
 /* Stock's per-track voice records (0x800049d8 + 168 * track): byte 0 is "playing", which the trig start (0x4000f450)
  * sets and the sample fetch (0x40007960) reads silence while it is 0. A module machine is FLEX underneath, so each of
@@ -663,6 +763,37 @@ static void leave(Part *part, Part *mirror, unsigned track, const Machine *old)
     if (!old->assign && old->flags & MODWERK_MACHINE_PROTECT) flex_defaults(part, mirror, track);
     if (charged[track] == old) release(track); /* a priced machine that took the track was charged in its place */
 }
+/* A paste or a Part reload brings a machine onto a track of the Part that stays: judged against the frame line as a pick
+ * of it would be (status.c), and past it the track renders the silent source with the CPU FULL box until its machine
+ * changes. A tester pasted Amiga next to FM Synth where its pick was refused (CPU FULL, PART IS BUSY); that Part then
+ * clicked at pattern changes, and played clean with FLEX in its place. A Part or bank change and a project load bring
+ * another pattern, whose stock the picks were never judged on, and an install (a restore, a trial, MODULES) machines
+ * the Part already named: those stay the predicted brake's (status.c). */
+extern volatile uint32_t modwerk_project_loaded; /* fxmap.c: each completed project load */
+static const Part *arrival_part;
+static uint32_t arrival_load, arrival_epoch;
+static const Machine *arrived[8]; /* each track's machine as the last tick or pick left it */
+static uint8_t frame_over;        /* tracks a paste brought past the frame line */
+static uint8_t arrivals(const Machine *const *owners, const uint8_t over)
+{
+    const Part *part = current_part();
+    uint32_t epoch = modwerk_runtime_owner_epoch();
+    if (part != arrival_part || modwerk_project_loaded != arrival_load || epoch != arrival_epoch || modwerk_fxmap_loading()) {
+        arrival_part = part, arrival_load = modwerk_project_loaded, arrival_epoch = epoch, frame_over = 0;
+        for (unsigned t = 0; t < 8; ++t) arrived[t] = owners[t];
+        return 0;
+    }
+    for (unsigned t = 0; t < 8; ++t) {
+        const Machine *who = owners[t], *was = arrived[t];
+        if (who == was) continue;
+        arrived[t] = who, frame_over &= (uint8_t)~(1u << t);
+        if (!who || over >> t & 1u) continue; /* gone, or already past the price allowance */
+        uint32_t add = frame_cost(who, !elsewhere(part, t, who), asleep(who)), gone = was ? frame_cost(was, !elsewhere(part, t, was), 0) : 0u;
+        if (modwerk_status_pick_busy(t, elsewhere(part, t, who) ? 2u : 1u, who->label, add, gone, 0)) frame_over |= (uint8_t)(1u << t);
+        else modwerk_status_cpu_entered(add), modwerk_status_cpu_left(gone);
+    }
+    return frame_over;
+}
 /* Tracks that became a priced machine without an assignment (a project load, a Part change, a paste) are charged
  * here, and tracks charged to another machine than their own move to it; tracks no longer one are released. A track
  * its core cannot carry stays uncharged and renders silence. */
@@ -672,6 +803,7 @@ static void charge(const Machine *const *m, unsigned n)
     const Machine *owners[8];
     uint8_t over;
     unsigned booked = cpu_bill(m, n, current_part(), 8, &over, owners);
+    uint8_t pasted = arrivals(owners, over);
     for (unsigned t = 0; t < 8; ++t) {
         const Machine *who = owners[t];
         if (who && !who->source_kind) who = 0;
@@ -683,7 +815,11 @@ static void charge(const Machine *const *m, unsigned n)
             cpu_refuse(t, owners[t], booked);
             break;
         }
-    mw_cpu_refused = cpu_warned = over, mw_cpu_booked = booked;
+    mw_cpu_refused = (uint8_t)((cpu_warned = over) | pasted), mw_cpu_booked = booked;
+    uint8_t plain = 0;
+    for (unsigned t = 0; t < 8; ++t)
+        if (owners[t] && !owners[t]->render && !owners[t]->source_kind && frame_cost(owners[t], 1, 0) <= STOCK_ONLY) plain |= (uint8_t)(1u << t);
+    stock_only = plain;
 }
 /* Stock loads a track's live parameters from its Part (0x40001f18: bank, Part, track) where a commit changes the
  * stored type. A module machine is FLEX underneath, so FLEX <-> machine keeps the type and the live copy would stay on
@@ -737,6 +873,7 @@ unsigned mw_assign(Part *part, unsigned track, unsigned row)
             modwerk_runtime_rest_poll();
         }
         if (old != next) mc_assigned(next), modwerk_status_cpu_entered(add), guard_forget(track);
+        if (part == arrival_part) arrived[track] = next, frame_over &= (uint8_t)~(1u << track); /* judged here: no paste */
         if (old && old != next) leave(part, mirror, track, old);
         if (absent) flex_defaults(part, mirror, track);
         if (next->assign) return next->assign(part, track, 1);
@@ -758,6 +895,8 @@ unsigned mw_assign(Part *part, unsigned track, unsigned row)
         hush(part, track, row < 5 ? row : 1);
         leave(part, mirror, track, old);
         return relive(part, offset, track, row < 5 ? row : 1);
+    } else if (old && row < 2 && flex_pool(old) && part == current_part() && track == U8(0x100b14ccu) && pool_here(track)) {
+        return row;     /* a load or pick in its stock pool window: the sample changes, the machine stays */
     } else if (old || absent) {
         hush(part, track, row < 5 ? row : 1);
         if (old) leave(part, mirror, track, old);
@@ -842,6 +981,7 @@ static void brake_tick(void)       /* released at STOP or a Part change */
 static void ui_tick(void)
 {
     brake_tick();
+    if (pool_track && !pool_here(pool_track - 1u)) pool_track = 0;
     const Machine *m[ROWS - 5u]; unsigned n = machines(m);
     for (unsigned k = 0; k < n; ++k) if (m[k]->ui_tick) m[k]->ui_tick();
     charge(m, n);
@@ -920,9 +1060,12 @@ static unsigned open_pool(const Machine *const *m, unsigned n)
     if (!who) return 0;
     if (who->pool_open) who->pool_open();
     else {
+        if (flex_pool(who) && valid_bank())
+            pool_track = (uint8_t)(U8(0x100b14ccu) + 1u), pool_part = U8(0x100b14cfu) & 3u, pool_bank = U32(BANK);
         mw_stock_pool_open();
         if (U32(0x460e70e0u) && U32(0x460e739au)) STOCK(void (*)(void), 0x4007893cu)();
-        if (U32(0x460e70e0u)) STOCK(void (*)(unsigned, unsigned), 0x4007edb0u)(0x460e7386u, row);
+        /* stock's pool lists the samples of the list row under the cursor: a FLEX pool machine's is its backing type's */
+        if (U32(0x460e70e0u)) STOCK(void (*)(unsigned, unsigned), 0x4007edb0u)(0x460e7386u, pool_track ? backing() : row);
     }
     return 1;
 }
@@ -933,6 +1076,7 @@ void mw_pool_left(unsigned key, unsigned edge)
 {
     unsigned returning = U32(0x460e739au);
     const Machine *m[ROWS - 5u], *who; unsigned n = machines(m), row = current(m, n, &who);
+    pool_track = 0;     /* to the machine list: the machine's row again */
     if (who && who->pool_left) who->pool_left(key, edge);
     else STOCK(void (*)(unsigned, unsigned), 0x4007893cu)(key, edge);
     if (returning) back_to_row(row);
@@ -1123,6 +1267,15 @@ static int braked(unsigned track)
     uint32_t h = mw_hush, id = (uint32_t)U8(PLAYING) * 16u + U8(PLAYING + 1u);
     return mw_frame_brake || (h >> 24 == id && h >> 16 >> track & 1u) || ((h >> 8 & 0xffu) == id && h >> track & 1u);
 }
+/* status.c: the tracks that render silence now (bit t): braked() and past the Part budget (mw_cpu_refused), both
+ * stock's silent render; bit 8 while the brake holds them all. */
+unsigned modwerk_machine_silent_tracks(void)
+{
+    if (mw_frame_brake) return 0x1ffu;
+    unsigned silent = mw_cpu_refused;
+    for (unsigned t = 0; t < 8u; ++t) if (braked(t)) silent |= 1u << t;
+    return silent;
+}
 volatile uint32_t mw_frame_cost_max[16]; /* each guarded render's longest time since the last read: what a machine's `cpu` is set from */
 static int32_t credit;
 static uint32_t late, cost[16], after[16], end_at[16], timed; /* [track], then a track's second render [8 + track] */
@@ -1166,7 +1319,18 @@ volatile uint32_t mw_late_over;
  * switch), but a module-heavy Part could keep one going; past WAIT_RUN in a row the brake silences the module machines,
  * which ends it. The wait itself never stops: an entry let through in the window is what stalls the DSP for good. */
 #define WAIT_RUN 16u
+/* Of the waits since boot, for diag.c's DETAIL record: the ones after a frame interrupt that ran LATE_LONG or more,
+ * the shape of the stall the wait exists for (an entry 131 to 162 µs late after a 465 to 530 µs frame, above), and the
+ * ones under LATE_MID late, which wait only since LATE_LO came down from 110 µs. A wait is a click, so the field has
+ * to show how many the window could spare. Counted before the wait's loop, which runs to a time: the wait absorbs the
+ * work and no frame is longer for it. */
+#define LATE_MID 14520u  /* 110 µs */
+#define LATE_LONG 59400u /* 450 µs */
+volatile uint32_t mw_late_after_long, mw_late_low;
 static uint32_t entry_at, entry_late, wait_run;
+/* How late this frame's stamp (mw_frame_t0) is against the grid: its entry's lateness and the wait on top. The
+ * ceiling takes it off, so a frame that entered late cannot carry the next entry into the wait. */
+static uint32_t entered_late;
 /* The last eight entries' lateness, DTCN3 counts, as this clock saw it: diag.c keeps them with a stall ("MWLR"). The
  * stall trace is stamped later in the frame (dl_frame), so the two can differ by tens of µs. */
 volatile uint16_t mw_late_ring[8];
@@ -1187,6 +1351,8 @@ void mw_frame_enter(void)
         mw_late_hits = mw_late_hits + 1u;
         if (mw_late_wait_on) {
             uint32_t need = LATE_HI - l, waited;
+            if (mw_frame_last >= LATE_LONG) mw_late_after_long = mw_late_after_long + 1u;
+            if (l < LATE_MID) mw_late_low = mw_late_low + 1u;
             do waited = DTCN3 - now; while (waited < need);
             mw_late_waits = mw_late_waits + 1u, mw_frame_skips = mw_frame_skips + 1u;
             if (waited > mw_late_wait_max) mw_late_wait_max = waited;
@@ -1197,7 +1363,7 @@ void mw_frame_enter(void)
         wait_run = 0;
         if (l >= LATE_HI) mw_late_over = mw_late_over + 1u; /* l < GRID - NEAR, and 0 after IDLE */
     }
-    mw_frame_t0 = now;
+    mw_frame_t0 = now, entered_late = l + (now - entry_at);
     /* ev_frame_deadline (owner, 22 November 2026): by when work at IPL 5 (stock's delay routine, a ColdFire effect's
      * detours in it) must end for the next entry to be no more than 60 µs late: this frame's grid time (its entry less
      * its lateness), a frame on, 80 µs late, less a 20 µs margin. Tape Echo's work there is no render the guard can
@@ -1239,7 +1405,12 @@ static unsigned dearer_later(unsigned k, uint32_t over)
 /* The ceiling (owner's MKII, 22 November 2026): a single frame interrupt of about 465 µs, 128 % of a frame, stopped the
  * DSP's frame exchange for good, whether a pattern change or an overload made it, before the brake's backlog could
  * build (stalls 49 to 52). So no module render that would end the frame past FRAME_CEILING runs, whatever the credit;
- * a DSP voice's ColdFire side, which the share never drops, is timed and held to it too (`share` 0). */
+ * a DSP voice's ColdFire side, which the share never drops, is timed and held to it too (`share` 0). The ceiling is the
+ * next entry's: FRAME_CEILING less what this frame entered late (entered_late). A tester's MKII (base 0.8.5, 2 December
+ * 2026) held entries 80 to 110 µs late, none after a frame of 450 µs or more, each a skipped DSP frame, a click on every
+ * track, at Part changes with notes on the new pattern's step 1; with those notes 1/192 of a step later it did not
+ * click. So frames under the ceiling from their own stamp still carried the next entry into the wait; now a module
+ * render in the later one drops out once instead. */
 #define FRAME_CEILING (FRAME + 10560u) /* + 80 µs: 443 µs, 122 % */
 /* f, or `instead` when f would overdraw the frame (`share`) or end it past the ceiling. */
 static int guarded_as(Render *f, Render *instead, unsigned track, unsigned ping, unsigned start, unsigned end, int share)
@@ -1258,7 +1429,7 @@ static int guarded_as(Render *f, Render *instead, unsigned track, unsigned ping,
      * steady costs. */
     unsigned starts = (starting | start_prev) != 0;
     uint32_t peak = starts ? at - mw_frame_t0 + (start_cost[k] > cost[k] ? start_cost[k] : cost[k]) + (start_after[k] > after[k] ? start_after[k] : after[k]) : ends;
-    int ceiling = peak > FRAME_CEILING && !dearer_later(k, peak - FRAME_CEILING);
+    int ceiling = peak + entered_late > FRAME_CEILING && !dearer_later(k, peak + entered_late - FRAME_CEILING);
     if (ceiling || (share && over > 0 && !dearer_later(k, (uint32_t)over) && skipped[k] < PROBE && ++skipped[k] < PROBE)) {
         if (ceiling && skipped[k] < 0xffffu) ++skipped[k]; /* timed afresh when it runs again */
         mw_frame_sheds = mw_frame_sheds + 1u, mw_frame_shed_tracks |= 1u << track;
@@ -1316,6 +1487,7 @@ static void guard_forget(unsigned track)
  * keep the voice, still clear retrigs, and stop both if START or DSP admission refuses it. */
 #define RENDER_STATE 0x80004898u
 #define RENDER_STATE_STRIDE 40u
+#define RENDER_STATE_INTERVAL 24u /* the retrig interval, from RTIM through stock's table 0x400aae0c */
 static void stop_stock(unsigned track)
 {
     U8(VOICE + VOICE_STRIDE * track) = 0;
@@ -1358,9 +1530,13 @@ int mw_source_render_impl(unsigned track, unsigned ping, unsigned start, unsigne
             (who->flags & (MODWERK_MACHINE_NATIVE_FLEX | MODWERK_MACHINE_START)) ==
             (MODWERK_MACHINE_NATIVE_FLEX | MODWERK_MACHINE_START);
         if (who->render) {
-            if (native_flex) /* translated native reader: keep its voice, never stale RTRG */
-                *(volatile uint32_t *)AT(RENDER_STATE + RENDER_STATE_STRIDE * track + 4u) = 0;
-            else stop_stock(track); /* independent voices keep the existing stale-voice protection */
+            if (native_flex) { /* translated native reader: keep its voice, never stale RTRG */
+                /* OWN_RETRIG: the machine writes its own count and interval (+24) from its real RTRG and RTIM; keep
+                 * the count, unless the interval is 0, the restart-every-sample overrun of #1051. */
+                if (!(who->flags & MODWERK_MACHINE_OWN_RETRIG) ||
+                    !*(volatile uint32_t *)AT(RENDER_STATE + RENDER_STATE_STRIDE * track + RENDER_STATE_INTERVAL))
+                    *(volatile uint32_t *)AT(RENDER_STATE + RENDER_STATE_STRIDE * track + 4u) = 0;
+            } else stop_stock(track); /* independent voices keep the existing stale-voice protection */
         }
         if (start_refused[track] == who) {
             if (native_flex) stop_stock(track);
@@ -1374,6 +1550,7 @@ int mw_source_render_impl(unsigned track, unsigned ping, unsigned start, unsigne
             if (native_flex) stop_stock(track);
             return STOCK(Render *, 0x400047f0u)(track, ping, start, end);
         }
+        if (!who->render && stock_only >> track & 1u) return STOCK(Render *, 0x40004008u)(track, ping, start, end);
         Render *f = who->render ? who->render : STOCK(Render *, 0x40004008u); /* POLY8's voices render inside stock's */
         return who->source_kind ? guarded_as(f, STOCK(Render *, 0x400047f0u), track, ping, start, end, 0) : guarded(f, STOCK(Render *, 0x400047f0u), track, ping, start, end);
     } else if (kind == ORPHAN || kind == ASLEEP) { /* its bytes are the absent machine's, not FLEX's */

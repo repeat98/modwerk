@@ -116,7 +116,7 @@ describe('a conflicting add in the library', () => {
     expect(container.querySelector('.add-block-chip')?.textContent).toBe('Needs stock FX2 off')
     await render({ block: undefined })
     expect(container.querySelector('.add-block-chip')).toBeNull()
-    expect(container.querySelector('.card-bottom')?.textContent).toContain(DETAILS.tapehead.family)
+    expect(container.querySelector('.card-bottom')?.textContent).not.toContain(DETAILS.tapehead.family)
     await render({ block: conflict, selected: true })
     expect(container.querySelector('.add-block-chip')).toBeNull()
     expect(addButton().getAttribute('aria-label')).toBe('Remove TapeHead from configuration')

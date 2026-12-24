@@ -7,7 +7,8 @@
 //   Each state (before, at rest, in use) is --readings readings of --seconds: the record keeps their means, the highest longest
 //   frame and DSP peak, and each figure's spread. --key-bus says whether the scene plays into the key bus a key-bus effect reads.
 //   --curve T1,T3,T6,T7 [--pick-pattern 2] [--measure-pattern 1] [--admission-pattern N] [--limit 125] [--write-costs]: what the longest frame gains with the module on
-//   1, 2, 3… of those empty tracks (machines) or their slots (effects), each picked on the empty pattern and read on the busy one,
+//   1, 2, 3… of those empty tracks (machines) or their slots (effects), each picked on the empty pattern and read on the medium one
+//   (under 75 % with stock alone, it takes or grid-records one: mediumPattern),
 //   and the next-instance cost from it (curveFit: `first`, then `each`); it stops at the first skipped render or past --limit % (lower it
 //   for a run nobody watches: a frame interrupt past about 130 % can stop the DSP frames until a power cycle); --write saves it as the module's evidence/frame-cost.json, --write-costs into the base's own frame-costs-base.json;
 //   either regenerates frame-costs.json (as npm run modules:generate does), which admission charges.
@@ -17,16 +18,17 @@
 // It needs a development twin of the base (the guard request) behind `npm run device -- serve --share
 // /tmp/modwerk-share.sock`, and the scene is the caller's: select the pattern, leave the transport stopped, and say in
 // the record which (--scene). The unit takes a module only while stopped, so each reading is STOP, PLAY, the reading, STOP, and a
-// reading during which `state` says stopped is refused and ends the run. The curve does not start when the module at rest plus
-// its booked first instance (frame-costs.json) reaches CURVE_ROOM on --measure-pattern: pick a pattern with room.
+// reading during which `state` says stopped is refused and ends the run. Read it on the medium pattern even when the module takes
+// it past CURVE_ROOM: a lighter pattern reads a machine low (owner, 26 November 2026), and such a release needs the owner's
+// release-cost waiver (curveProblem).
 // The unit judges picks, and hushes machines while it plays, by the cost table the last v2 set sent, kept through rollbacks
 // and power cycles. So a curve installs its module as a one-package set with this checkout's table, the module's `each`
 // booked at 0 (measuringCosts): a booked guess must not refuse or hush the further instances the curve is there to read
 // (Grain 0.1.3, 24 November 2026: each = first = 33.3 refused T3). Its first instance and the admission runs are judged as
 // booked. After the rollback the same package goes once more with this checkout's own table, which the unit then keeps.
-// Each module runs as a trial that is rolled back; nothing is kept. Base-bound packages are left out:
+// Each test restores the starting set. Base-bound packages are left out:
 // a twin does not trust them (docs/OCTATRACK_DRIVING.md).
-// A machine's in-use cost is read only by --curve, as the only module of its trial (its row in the list is then the sixth).
+// A machine's in-use cost is read only by --curve, as the only module of its test (its row in the list is then the sixth).
 // shortcut: a machine's price for octamod.module.json is not written here, read it with `cpu` on the track. Nor is its meter cost
 // (resources.cpuMeter): read `health` against the track on Flex by hand (docs/MODULE_PERFORMANCE.md); add it with the same step.
 import { spawn } from 'node:child_process'
@@ -36,7 +38,7 @@ import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from '
 import { homedir, tmpdir } from 'node:os'
 import { basename, dirname, relative, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
-import { CPU_PRICE_PENDING_PATH, CPU_PRICE_RECORD, CURVE_ROOM, FRAME_COSTS_BASE_PATH, FRAME_COSTS_PATH, FRAME_COST_RECORD, frameCostsJson, generateFrameCosts, machineDescriptors, manifestJson, measuredPrice, curveProblem } from './module-cpu-price.mjs'
+import { CPU_PRICE_PENDING_PATH, CPU_PRICE_RECORD, FRAME_COSTS_BASE_PATH, FRAME_COSTS_PATH, FRAME_COST_RECORD, frameCostsJson, generateFrameCosts, machineDescriptors, manifestJson, measuredPrice, curveProblem, MEDIUM_FLOOR } from './module-cpu-price.mjs'
 import { takeUnitTurn } from './unit-queue.mjs'
 
 const mean = values => values.reduce((sum, value) => sum + value, 0) / values.length, tenth = value => Math.round(value * 10) / 10
@@ -75,6 +77,11 @@ export function allocationReading(text) {
   if (!pool || !core1 || !core0) return { unavailable: 'The development base did not report the module pool and both DSP program arenas.' }
   return { modulePoolBytes: Number(pool[1]), dspProgramWordsT1to4: Number(core1[1]), dspProgramWordsT5to8: Number(core0[1]) }
 }
+// Both test and test-set print this after activation and USB settlement. A progress line says nothing about the FX slot.
+export const testStartedIn = log => /^test: [0-9a-f]{16}… running$/m.test(log)
+/** Whether a test's output shows it rolled back: `test` says so on SIGINT, `device -- recover` by leaving the test for normal
+ *  ("recovered from trial", then "normal, …"; a served session's recover says "now normal, …"). */
+export const rolledBackIn = log => /rolled back/.test(log) || /^recovered from (trial|pending|recovery|publishing)\b/m.test(log) || /^now normal,/m.test(log)
 /** What went wrong with a pick, from the session's reply (device.mjs pick's errors), or null when the slot runs it. */
 export const pickFailure = reply => /error|refused|not admitted|timed out/i.test(reply) ? reply.trim().split('\n').find(line => /error|refused|not admitted|timed out/i.test(line)).slice(0, 200) : null
 /** The session's `state` reply says the transport is stopped (device.mjs: "stopped" or "playing"). */
@@ -83,14 +90,10 @@ export const notPlaying = reply => /^\s*stopped\b/.test(reply)
 export const allowanceOf = reply => { const m = /allowance (\d+) %/.exec(reply); return m ? Number(m[1]) : undefined }
 /** A reading taken while the transport stood: it is refused, never priced. */
 export class NotPlayed extends Error {}
-/** Why the curve cannot start, or null: stock and the module at rest (`atRest`, % of a frame on the measure pattern) plus its
- *  booked first instance leave no room under CURVE_ROOM, so the first reading would be the overload (FM Synth 0.1.5 at 107.9 %
- *  on Dev17 C04, 81 % stock alone). Unbooked (a new module): null, the first reading decides. */
-export function curveRoom({ atRest, booked, pattern }) {
-  if (typeof booked !== 'number' || typeof atRest !== 'number') return null
-  return atRest + booked < CURVE_ROOM ? null : `no room on pattern ${pattern}: it reads ${atRest} % with the module at rest, and its booked first instance ` +
-    `${booked} would take it to ${tenth(atRest + booked)} %, past ${CURVE_ROOM} %. Pick a pattern with room with --measure-pattern (fewer sample tracks)`
-}
+/** A reading the transport stopped in is taken once more. After test:procedure's soak (MIDI START and STOP, program changes) and
+ *  its Part RELOAD, the next PLAY on the author's MKII stopped by itself after 2 to 3 s, once, with no module installed (3 December
+ *  2026), so step 9 failed every run. A module that stops the transport stops the second reading too, and nothing is priced. */
+export const READING_TRIES = 2
 /** The table a curve installs its module with: `list` (frame-costs.json) with `id`'s `each` at 0, so admission and the
  *  base's hush charge a further instance nothing while the curve reads what it costs, and its `first` and `rest` as booked.
  *  The run's --limit and its stop at a dropped render guard the unit, as for any reading. Null when `id` is not booked:
@@ -110,17 +113,22 @@ export function priceInputs(keyBus) {
   return keyBus ? { transport: 'playing', keyBus } : { transport: 'playing' }
 }
 
-/** A file trial uses the package header for its name and slots (loader.c). Its runtime id
+/** A file test uses the package header for its name and slots (loader.c). Its runtime id
  * also identifies a published module when the filename is a version or was renamed. */
 export function priceFileTarget(file, data, catalogue) {
   if (data.length < 68 || data.toString('ascii', 0, 4) !== 'MWRM') throw new Error('Not an Octatrack runtime package: ' + file)
-  const row = catalogue.find(entry => entry.module === data.toString('hex', 28, 32))
+  const digest = createHash('sha256').update(data).digest('hex')
+  const row = catalogue.find(entry => entry.module === data.toString('hex', 28, 32) || entry.sha256 === digest)
   const id = row?.id ?? basename(file, '.mwrm')
   const name = data.toString('latin1', 50, 66).split('\0', 1)[0] || row?.name || id
   const slots = data.readUInt32BE(32) ? { 1: 'fx1', 2: 'fx2', 3: 'both' }[data[39]] : undefined
-  const version = row && createHash('sha256').update(data).digest('hex') === row.sha256 ? row.version : 'file'
-  return { id, name, slots, version, file }
+  const version = row && digest === row.sha256 ? row.version : 'file'
+  return { id, name, slots, module: data.toString('hex', 28, 32), version, file }
 }
+/** The live FX id is the installed module's inventory handle, not its package ID or descriptor name. */
+export const effectHandleIn = (inventory, moduleId) => inventory.find(module => module.module === moduleId && module.handle !== 0xff)?.handle
+/** Whether --curve can read this package's instances, as curve() below tells them: an effect by its header's slots, a machine by its descriptors. */
+export const hasInstances = ({ root, id, data }) => !!priceFileTarget(id, data, []).slots || machineDescriptors({ root, id }).length > 0
 
 const OVERLOAD = 125 // percent of a frame: no skips up to ~115 on an MKII, drops from ~120 (22 Nov 2026)
 /** Readings a state by default (--readings): one 8-s reading could not tell a module's cost from the scene's own scatter
@@ -150,6 +158,55 @@ export const stockFit = ({ empty, quiet, awake }) => ({ reserve: tenth(Math.max(
 // A module machine's row in the machine list when it is the only one installed: STATIC, FLEX, THRU, NEIGHBOR, PICKUP, then it.
 export const machinePick = (track, row = 5) => `NO w200 ${track} w300 ${track} ${track} w500 LEFT w400 UP*12 w200 DOWN*${row} w200 YES w800 NO w300`
 export const machineToStatic = track => `NO w200 ${track} w300 ${track} ${track} w500 LEFT w400 UP*12 w200 YES w800 NO w300`
+/** Where track `track` (0 to 7) keeps its machine in the current Part (`part`, 0 to 3, as 0x80000003 holds it) of the bank at
+ *  `bank`, as machine_registry.c's owner() reads it: the type byte (FLEX or STATIC, 0 or 1, under a module machine), then
+ *  the three signature bytes that name the module's machine. */
+export const trackMachineAt = (bank, part, track) => {
+  const at = bank + 0x8ed80 + (part & 3) * 6322 // PART_OFF, PART_STRIDE
+  return { type: at + 0x22 + track, signature: at + 60 + 30 * track } // SIG
+}
+// The medium pattern --curve builds when the measure pattern reads under MEDIUM_FLOOR (owner, 7 December 2026; built by hand
+// that day it read 78.1 % of a frame with stock alone): a trig on steps 1, 5, 9 and 13 of T1 to T6, grid-recorded on an empty
+// pattern of the bank and left unsaved. A trig on a track with no sample loads the frame but makes no sound.
+export const MEDIUM_TRACKS = [1, 2, 3, 4, 5, 6], MEDIUM_STEPS = [1, 5, 9, 13]
+/** A pattern's eight trig masks (hex, as `mem` answers) -> how many trigs each track has. */
+export const trigCounts = masks => masks.map(hex => [...BigInt('0x' + (hex.replace(/[^0-9a-f]/gi, '') || '0')).toString(2)].filter(bit => bit === '1').length)
+const builtMedium = counts => counts.every((count, i) => count === (MEDIUM_TRACKS.includes(i + 1) ? MEDIUM_STEPS.length : 0))
+/** The medium pattern on the current bank: one built earlier, else built now on the first empty pattern not in `skip`.
+ *  `masksOf(pattern)` reads a pattern's eight trig masks. -> { pattern, built }, or throws why there is none. A remote REC can
+ *  be lost (docs/OCTATRACK_DRIVING.md), so the first trig shows that grid recording is on before the rest go in. */
+export async function mediumPattern({ send, masksOf, skip = [] }) {
+  let empty
+  for (let pattern = 1; pattern <= 16; pattern++) {
+    if (skip.includes(pattern)) continue
+    const counts = trigCounts(await masksOf(pattern))
+    if (builtMedium(counts)) return { pattern, built: false }
+    if (!empty && counts.every(count => count === 0)) empty = pattern
+  }
+  if (!empty) throw new Error('no empty pattern in this bank to build the medium pattern on: clear one, or pass --measure-pattern with a medium one (docs/TEST_PROCEDURE.md#a-test-bank)')
+  await send(`PATTERN+TRIG${empty} w600`)
+  for (let tries = 0; trigCounts(await masksOf(empty))[0] !== 1; tries++) {
+    if (tries === 3) throw new Error(`grid recording did not take on pattern ${empty}: T1 has no single trig after three REC presses. Look at the unit (REC may still be on)`)
+    await send('REC w300 T1 w150 TRIG1 w150')
+  }
+  await send(MEDIUM_TRACKS.map(track => `T${track} w150 ` + MEDIUM_STEPS.filter(step => track > 1 || step > 1).map(step => 'TRIG' + step).join(' ')).join(' w150 ') + ' w150 REC w300')
+  const counts = trigCounts(await masksOf(empty))
+  if (!builtMedium(counts)) throw new Error(`pattern ${empty} took the wrong trigs (${counts.map((count, i) => `T${i + 1} ${count}`).join(', ')}; ${MEDIUM_STEPS.length} each on T1-T6 wanted). Look at the unit (REC may still be on), clear the pattern and run again`)
+  return { pattern: empty, built: true }
+}
+/** Whether a machine pick took, from the track's machine (its type byte and signature, as hex) before and after it: it took
+ *  when they changed and the type is FLEX or STATIC. Undefined when either could not be read. */
+export const machineTook = (was, now) => was === undefined || now === undefined ? undefined : now !== was && /^0[01]/.test(now)
+/** A machine pick's verdict, from the guard's refusal count before and after it (`before`, `after`) and the track's machine
+ *  (`was`, `now`). A pick refused for the CPU budget moves the count. A package not bound to the running base is refused
+ *  at the pick without moving it (MKI, 6 December 2026), so only the track's machine says so. */
+export const pickVerdict = ({ before, after, was, now }) => {
+  if (before !== undefined && after !== undefined && after !== before) return { admitted: false, why: 'refused' }
+  const took = machineTook(was, now)
+  if (took === false) return { admitted: false, why: 'refused without a count: the track does not run the machine (is the package bound to the running base?)' }
+  if (took === undefined && (before === undefined || after === undefined)) return { admitted: null, why: 'not verified: no symbols for the running base, and the track\'s machine could not be read' }
+  return { admitted: true }
+}
 
 /** Where a module's records go: its listed folder, else its draft (sdk/drafts/<id>), so a draft's price and curve travel with
  *  it into its release (Mackity, 25 November 2026, had both copied in by hand). Null when it has neither. */
@@ -157,6 +214,11 @@ export function moduleFolder(root, id) {
   for (const at of ['sdk/octatrack/modules', 'sdk/drafts']) if (existsSync(resolve(root, at, id, 'octamod.module.json'))) return resolve(root, at, id)
   return null
 }
+/** Why a result has no folder to write into: a package not in the catalogue takes its id from its file name (priceFileTarget). */
+export const noFolder = id => 'no sdk/octatrack/modules/' + id + ' or sdk/drafts/' + id + ' (a package not in the catalogue takes its id from its file name: name the file <module id>.mwrm)'
+/** Where a curve goes: 'folder' (the module's evidence) on --write, 'base' (frame-costs-base.json) only on --write-costs, else
+ *  null: a --write with no folder writes nothing, since the shared base table is not a module run's to change. */
+export const curveWriteTo = ({ write, writeCosts, folder }) => write && folder ? 'folder' : writeCosts ? 'base' : null
 /** One module's clean result as its price: { record } for CPU_PRICE_RECORD and { cpuPrice } for resources.cpuPrice, or
  *  { problem } saying why not. Writes nothing (module:qualify drafts from it too). */
 export function priceRecord({ document, result, base, scene, seconds, measuredAt, readings = 1, inputs, machine = false }) {
@@ -182,11 +244,24 @@ export function curveRecord({ result, version, base, scene, seconds, measuredAt,
   return { record: { module: result.id, version, base, scene, seconds, measuredAt, tracks, rest: restCost(result.before, result.atRest), first, each, points, adds, admission, notes } }
 }
 
+/** --curve must carry a clean curve and admission run, even without --write. */
+export function curveRunProblems(results, wanted = 3) {
+  if (!results.length) return ['no curve measurement completed']
+  return results.flatMap(result => {
+    const prefix = result.id + ': '
+    if (!result.curve || result.curve.error) return [prefix + (result.curve?.error ?? 'no curve measurement completed')]
+    const made = curveRecord({ result, version: result.version, wanted })
+    if (made.problem) return [prefix + made.problem]
+    const problem = curveProblem({ module: result.id, points: result.curve.points, admission: result.curve.admission })
+    return problem ? [prefix + problem] : []
+  })
+}
+
 /** --write for one module's result: its price into its manifest, its readings beside it, its line off the pending list. What it did.
  *  A draft (sdk/drafts/<id>) gets the same as a listed module. */
 export function writePrice({ root, result, base, scene, seconds, measuredAt, readings = 1, inputs }) {
   const id = result.id, folder = moduleFolder(root, id)
-  if (!folder) return 'not written: no sdk/octatrack/modules/' + id + ' or sdk/drafts/' + id
+  if (!folder) return 'not written: ' + noFolder(id)
   const manifest = resolve(folder, 'octamod.module.json'), text = readFileSync(manifest, 'utf8'), document = JSON.parse(text)
   const made = priceRecord({ document, result, base, scene, seconds, measuredAt, readings, inputs, machine: machineDescriptors({ root, id }).length > 0 })
   if (made.problem) return 'not written: ' + made.problem
@@ -208,7 +283,7 @@ if (import.meta.filename === process.argv[1]) {
     curve: { type: 'string' }, 'pick-pattern': { type: 'string', default: '2' }, 'measure-pattern': { type: 'string', default: '1' }, 'admission-pattern': { type: 'string' }, limit: { type: 'string', default: String(OVERLOAD) }, 'write-costs': { type: 'boolean' }, stock: { type: 'boolean' }, socket: { type: 'string', default: process.env.MODWERK_DEV_SOCKET ?? '/tmp/modwerk-dev.sock' }, share: { type: 'string', default: '/tmp/modwerk-share.sock' },
     readings: { type: 'string', default: String(READINGS) }, 'key-bus': { type: 'string' } } })
   // Admission is judged on the bank's medium pattern, the curve read on one with room (owner, 23 November 2026): by default the same.
-  const admissionPattern = args['admission-pattern'] ?? args['measure-pattern']
+  let admissionPattern = args['admission-pattern'] ?? args['measure-pattern']
   const root = resolve(import.meta.dirname, '..'), seconds = Number(args.seconds), measuredAt = new Date().toISOString()
   const readings = Number(args.readings), inputs = priceInputs(args['key-bus'])
   if (!Number.isInteger(readings) || readings < 1 || readings > 9) throw new Error('--readings takes 1 to 9 readings a state')
@@ -216,19 +291,19 @@ if (import.meta.filename === process.argv[1]) {
   if ((args.write || args['write-costs']) && !(args.base && args.scene)) throw new Error('--write and --write-costs need --base and --scene: the price names the base and what played (model, project, pattern)')
   if (args['write-costs'] && !args.curve && !args.stock) throw new Error('--write-costs writes a curve (--curve T1,T3,T6,T7) or the stock reserve (--stock)')
   // --write with --curve also writes each effect's or machine's curve: its evidence/frame-cost.json and its frame-costs.json line.
-  const catalogue = JSON.parse(readFileSync(resolve(root, 'src/engine/assets/octatrack-module-packages.json'), 'utf8')).packages
-  // What admission charges a module's first instance now (frame-costs.json): the curve needs that much room to be read.
+  const packages = JSON.parse(readFileSync(resolve(root, 'src/engine/assets/octatrack-module-packages.json'), 'utf8')), catalogue = packages.packages
+  // USB Audio's releases have rows of their own, without a runtime id: a release file is known by its hash (USB_AUDIO_MODULE, src/config/usb-audio.ts).
+  const usbAudio = Object.values(packages.usbAudio ?? {}).map(row => ({ ...row, id: 'usb-audio-out-tracks-main-cue' }))
+  // What admission charges now (frame-costs.json): a curve installs its module with it (measuringCosts).
   const costList = existsSync(resolve(root, FRAME_COSTS_PATH)) ? JSON.parse(readFileSync(resolve(root, FRAME_COSTS_PATH), 'utf8')) : null
-  const booked = costList?.costs ?? {}
-  const bookedFirst = id => booked[id]?.first
   // An ID is a catalogue row; a path to a .mwrm is that file, for a build that is not published yet. In the order given.
   const files = positionals.filter(name => name.endsWith('.mwrm')), ids = positionals.filter(name => !name.endsWith('.mwrm'))
   const unknown = ids.filter(id => !catalogue.some(row => row.id === id)).concat(files.filter(file => !existsSync(file)))
   if (unknown.length) throw new Error('No USB package for ' + unknown.join(', '))
   const chosen = positionals.length
-    ? positionals.map(name => name.endsWith('.mwrm') ? priceFileTarget(resolve(name), readFileSync(name), catalogue) : catalogue.find(row => row.id === name))
+    ? positionals.map(name => name.endsWith('.mwrm') ? priceFileTarget(resolve(name), readFileSync(name), [...catalogue, ...usbAudio]) : catalogue.find(row => row.id === name))
     : catalogue.filter(row => !row.requiredBase)
-  // All the readings are one turn on the unit (scripts/unit-queue.mjs); the trials below run inside it.
+  // All the readings are one turn on the unit (scripts/unit-queue.mjs); the tests below run inside it.
   await takeUnitTurn({ note: 'device:price ' + chosen.map(row => row.id).join(' ').slice(0, 100), command: 'npm run device:price -- ' + process.argv.slice(2).join(' ').slice(0, 300),
     expectMs: Math.max(10, (2 + readings) * chosen.length) * 60000 })
   const wait = ms => new Promise(done => setTimeout(done, ms))
@@ -237,6 +312,14 @@ if (import.meta.filename === process.argv[1]) {
     socket.setTimeout(30000, () => socket.destroy(new Error('The session did not answer "' + line + '" in 30 s.')))
     socket.on('data', chunk => { reply += chunk }).on('end', () => done(reply)).on('error', fail)
   })
+  const effectHandle = async row => {
+    const inventory = JSON.parse((await send('inventory')).trim().split('\n').at(-1))
+    if (!Array.isArray(inventory)) throw new Error('The base did not return an installed-module inventory.')
+    const handle = effectHandleIn(inventory, row.module)
+    if (handle === undefined) throw new Error('No installed FX id in inventory for ' + row.id)
+    return handle
+  }
+  const runningEffect = async (track, fx) => parseInt((await send(`mem:0x${(0x80000ec4 + 8 * (Number(fx) - 1) + Number(track.slice(1)) - 1).toString(16)}:1`)).trim(), 16)
   // `count` readings of one state (--readings for the before, at-rest and in-use states; the curve, the admission runs and
   // --stock take one a point). Each is STOP, PLAY, a new guard window, a meter reading about every second, the window, STOP.
   // STOP first: PLAY on a unit that is already playing pauses it, and that reading would be the stopped frame (frame 24 %,
@@ -244,14 +327,18 @@ if (import.meta.filename === process.argv[1]) {
   const measure = async (count = 1) => {
     const taken = []
     for (let n = 0; n < count; n++) {
-      await send('STOP w500 PLAY w2000 guard')
-      let text = '', stopped = 0
-      const samples = Math.max(3, Math.round(seconds))
-      for (let i = 0; i < samples; i++) { await wait(seconds * 1000 / samples); text += await send('stats'); if (notPlaying(await send('state'))) stopped++ }
-      const text2 = await send('guard')
-      await send('STOP w500')
-      if (stopped) throw new NotPlayed(`the transport was stopped at ${stopped} of ${samples} checks during a reading, so it measured no pattern: nothing was priced`)
-      taken.push(reading(text2 + text))
+      for (let attempt = 1; ; attempt++) {
+        await send('STOP w500 PLAY w2000 guard')
+        let text = '', stopped = 0
+        const samples = Math.max(3, Math.round(seconds))
+        for (let i = 0; i < samples; i++) { await wait(seconds * 1000 / samples); text += await send('stats'); if (notPlaying(await send('state'))) stopped++ }
+        const text2 = await send('guard')
+        await send('STOP w500')
+        if (stopped && attempt < READING_TRIES) { console.log(`the transport stopped at ${stopped} of ${samples} checks during a reading: taking it again`); continue }
+        if (stopped) throw new NotPlayed(`the transport was stopped at ${stopped} of ${samples} checks during ${READING_TRIES} readings, so it measured no pattern: nothing was priced`)
+        taken.push(reading(text2 + text))
+        break
+      }
     }
     const load = combined(taken)
     if (!args.memory) return load
@@ -261,9 +348,9 @@ if (import.meta.filename === process.argv[1]) {
       return { ...load, allocation: { unavailable: 'The development base did not answer the allocation read.' } }
     }
   }
-  const slotNames = async (track = args.slot) => /^(.+?)\s{2,}(.+)$/.exec((await send('ui')).split('\n').map(line => line.replace(/^[> ]+/, '')).find(line => line.startsWith(track + ' '))?.slice(track.length + 1).trim() ?? '') ?? [] // [, FX1, FX2]
-  // The guard's refusal count, from the symbols of the build `boot DIR` last started (device.mjs keeps its path): a refused
-  // machine pick shows nothing else over USB. Undefined when that build is not the one running.
+  // The guard's refusal count, from the symbols of the build `boot DIR` last started (device.mjs keeps its path): a pick the
+  // CPU budget refuses shows nothing else over USB (other refusals leave it, so pickMachine reads the track's machine too).
+  // Undefined when that build is not the one running.
   const refusals = async () => {
     try {
       const dir = readFileSync(resolve(homedir(), '.cache/modwerk-octatrack/last-boot'), 'utf8').trim()
@@ -273,11 +360,29 @@ if (import.meta.filename === process.argv[1]) {
     } catch { return undefined }
   }
   // The trig masks of a pattern of the current bank (1 to 16; machine_registry.c's PATTERN_STRIDE and PATTERN_TRACK): a module
-  // that writes trigs (VECTOR) leaves them after its trial's rollback, and the next reading would measure them as stock.
-  const trigMasks = async pattern => {
+  // that writes trigs (VECTOR) leaves them after its test's rollback, and the next reading would measure them as stock.
+  const masksOf = async pattern => {
     const bank = parseInt((await send('mem:0x46c82456:4')).trim(), 16), masks = []
     for (let track = 0; track < 8; track++) masks.push((await send('mem:0x' + (bank + (Number(pattern) - 1) * 0x8ed8 + track * 0x91a).toString(16) + ':8')).trim())
-    return masks.join(' ')
+    return masks
+  }
+  const trigMasks = async pattern => (await masksOf(pattern)).join(' ')
+  // Track T1-T8's machine in the current Part (trackMachineAt): its type byte and signature as hex, undefined unread.
+  const trackMachine = async track => {
+    try {
+      const bank = parseInt((await send('mem:0x46c82456:4')).trim(), 16), part = parseInt((await send('mem:0x80000003:1')).trim(), 16)
+      const at = trackMachineAt(bank, part, Number(track.slice(1)) - 1)
+      const bytes = (await send('mem:0x' + at.type.toString(16) + ':1')).trim() + (await send('mem:0x' + at.signature.toString(16) + ':3')).trim()
+      return /^[0-9a-f]{8}$/.test(bytes) ? bytes : undefined
+    } catch { return undefined }
+  }
+  // A machine pick, judged (pickVerdict); a refused one puts the track back on STATIC.
+  const pickMachine = async track => {
+    const before = await refusals(), was = await trackMachine(track)
+    await send(machinePick(track))
+    const verdict = pickVerdict({ before, after: await refusals(), was, now: await trackMachine(track) })
+    if (verdict.admitted === false) await send(machineToStatic(track))
+    return verdict
   }
   const patternTrigs = async () => { let all = ''; for (const pattern of new Set([args['pick-pattern'], args['measure-pattern'], admissionPattern])) all += (await trigMasks(pattern)) + ' | '; return all }
   // --curve: the module on 1, 2, 3… of these empty tracks (their slots for an effect), each picked on the empty pattern
@@ -286,28 +391,24 @@ if (import.meta.filename === process.argv[1]) {
     const tracks = args.curve.split(',').map(track => track.trim().toUpperCase()), fx = { fx1: '1', fx2: '2', both: '2' }[row.slots]
     const machine = !fx && machineDescriptors({ root, id: row.id }).length > 0
     if (!fx && !machine) return { error: 'not an effect or a machine: no curve' }
-    const name = (fxNames.get(row.id) ?? row.name).replaceAll(' ', '_'), was = {}, points = [result.atRest.frameMax], placed = [], notes = []
-    if (fx) for (const track of tracks) { was[track] = (await slotNames(track))[Number(fx)]; if (!was[track]) return { error: 'could not read what ' + track + ' FX' + fx + ' runs' } }
+    const was = {}, points = [result.atRest.frameMax], placed = [], notes = [], handle = fx ? await effectHandle(row) : undefined
+    if (fx) for (const track of tracks) was[track] = await runningEffect(track, fx)
     let skipped = result.atRest.skipped // the guard's count runs since boot: a reading skipped only when it grew
-    const noRoom = curveRoom({ atRest: result.atRest.frameMax, booked: bookedFirst(row.id), pattern: args['measure-pattern'] })
-    if (noRoom) notes.push(noRoom)
     let notPlayed
     // A machine's further instances are judged by the Part's CPU allowance too, by the price its descriptor carries (Grain 0.1.3:
     // 35 a track against 45, owner 26 November 2026), whatever the table books: the curve's picks run at 400 % (eight tracks at 50; --limit and the stop at a dropped render
     // still guard the unit), and the
     // allowance it had is back before the admission runs, which judge as a player's pick is judged.
-    const allowed = machine && !noRoom ? allowanceOf(await send('cpu')) : undefined
+    const allowed = machine ? allowanceOf(await send('cpu')) : undefined
     if (allowed !== undefined) { await send('cpu:400'); notes.push(`the Part's CPU allowance at 400 % for the curve's picks, back to ${allowed} % for the admission runs`) }
-    for (const track of noRoom ? [] : tracks) {
+    for (const track of tracks) {
       // Stopped, admission judges a pick by what the unit last played: play the empty pattern first, so it has room.
       await send(`PATTERN+TRIG${args['pick-pattern']} w600 PLAY w5000 STOP w600`)
-      const before = await refusals()
-      if (fx) { const failed = pickFailure(await send(`pick:${track}:FX${fx}:${name}`)); if (failed) { notes.push(track + ': ' + failed); break } }
+      if (fx) { const failed = pickFailure(await send(`pickid:${track}:FX${fx}:${handle}`)); if (failed) { notes.push(track + ': ' + failed); break } }
       else {
-        await send(machinePick(track))
-        const after = await refusals()
-        if (before === undefined || after === undefined) notes.push(track + ': not verified (no symbols for the running base)')
-        else if (after !== before) { notes.push(track + ': refused'); await send(machineToStatic(track)); break }
+        const pick = await pickMachine(track)
+        if (pick.admitted === null) notes.push(track + ': ' + pick.why)
+        else if (!pick.admitted) { notes.push(track + ': ' + pick.why); break }
       }
       placed.push(track)
       await send(`PATTERN+TRIG${args['measure-pattern']} w600`)
@@ -320,7 +421,7 @@ if (import.meta.filename === process.argv[1]) {
     }
     for (const track of placed) {
       if (!fx) { await send(machineToStatic(track)); continue }
-      const back = await send(`pick:${track}:FX${fx}:${was[track].replaceAll(' ', '_')}`)
+      const back = await send(`pickid:${track}:FX${fx}:${was[track]}`)
       if (pickFailure(back)) notes.push('restore ' + track + ': ' + pickFailure(back))
     }
     if (allowed !== undefined) await send('cpu:' + allowed)
@@ -332,15 +433,8 @@ if (import.meta.filename === process.argv[1]) {
     for (const [pattern, number] of [['empty', args['pick-pattern']], ['medium', admissionPattern]]) {
       const track = tracks[0], run = { pattern, number: Number(number), track, seconds }
       await send(`PATTERN+TRIG${number} w600 PLAY w5000 STOP w600`)
-      const before = await refusals()
-      if (fx) { const failed = pickFailure(await send(`pick:${track}:FX${fx}:${name}`)); run.admitted = !failed; if (failed) run.why = failed }
-      else {
-        await send(machinePick(track))
-        const after = await refusals()
-        run.admitted = before === undefined || after === undefined ? null : after === before
-        if (run.admitted === null) run.why = 'no symbols for the running base, so a refusal cannot be read'
-        if (run.admitted === false) await send(machineToStatic(track))
-      }
+      if (fx) { const failed = pickFailure(await send(`pickid:${track}:FX${fx}:${handle}`)); run.admitted = !failed; if (failed) run.why = failed }
+      else { const pick = await pickMachine(track); run.admitted = pick.admitted; if (pick.why) run.why = pick.why }
       if (run.admitted) {
         const was0 = await troubles()
         let load
@@ -349,13 +443,13 @@ if (import.meta.filename === process.argv[1]) {
         if (load) Object.assign(run, { frameMax: load.frameMax, frame: load.frame, dropped: load.skipped - skipped, stalls: was0 === undefined || now === undefined ? null : now - was0 })
         if (load) skipped = load.skipped
         if (!fx) await send(machineToStatic(track))
-        else { const back = await send(`pick:${track}:FX${fx}:${was[track].replaceAll(' ', '_')}`); if (pickFailure(back)) notes.push('restore ' + track + ': ' + pickFailure(back)) }
+        else { const back = await send(`pickid:${track}:FX${fx}:${was[track]}`); if (pickFailure(back)) notes.push('restore ' + track + ': ' + pickFailure(back)) }
       }
       admission.push(run)
     }
     await send(`PATTERN+TRIG${args['measure-pattern']} w600`)
     const adds = points.slice(1).map(point => tenth(point - points[0]))
-    return { tracks: placed, points, adds, ...curveFit(adds), notes, admission, ...(notPlayed ? { notPlayed } : {}), ...(noRoom ? { noRoom } : {}) }
+    return { tracks: placed, points, adds, ...curveFit(adds), notes, admission, ...(notPlayed ? { notPlayed } : {}) }
   }
   // --stock: what stock alone needs, so module admission leaves it room (owner, 22 November 2026) and a base that makes stock
   // cheaper gives modules more by itself: the longest frame on the empty pattern, on the busy one (eight tracks playing samples,
@@ -380,26 +474,40 @@ if (import.meta.filename === process.argv[1]) {
   }
   const results = []
   if (args.curve) await send(`PATTERN+TRIG${args['measure-pattern']} w600`) // the baseline on the pattern the curve is read on
+  // A curve read under MEDIUM_FLOOR does not carry a release: on a lighter measure pattern, use or build the medium one.
+  const stockAlone = args.curve ? (await measure()).frameMax : undefined
+  if (stockAlone < MEDIUM_FLOOR) {
+    const bank = 'ABCDEFGHIJKLMNOP'[parseInt((await send('mem:0x800065bd:1')).trim(), 16) & 15]
+    const { pattern, built } = await mediumPattern({ send, masksOf, skip: [Number(args['pick-pattern'])] })
+    await send(`PATTERN+TRIG${pattern} w600`)
+    const now = (await measure()).frameMax, name = bank + String(pattern).padStart(2, '0')
+    const note = `${name} ${built ? 'grid-recorded as' : 'taken as'} the medium pattern (T1-T6 a trig on steps 1, 5, 9 and 13, unsaved), ${now} % with stock alone`
+    console.log(`medium pattern: ${bank}${String(args['measure-pattern']).padStart(2, '0')} read ${stockAlone} % with stock alone, under ${MEDIUM_FLOOR} %; ${note}`)
+    if (now < MEDIUM_FLOOR) throw new Error(`${name} reads ${now} % with stock alone, still under ${MEDIUM_FLOOR} %: give more of T1-T6 a sample, or pass --measure-pattern with a medium pattern (docs/TEST_PROCEDURE.md#a-test-bank)`)
+    if (!args['admission-pattern']) admissionPattern = String(pattern)
+    args['measure-pattern'] = String(pattern)
+    args.scene = [args.scene, note].filter(Boolean).join('; ')
+  }
   for (const row of chosen) {
     const packagePath = row.file ?? resolve(root, 'public', row.path)
     const packageSha256 = createHash('sha256').update(readFileSync(packagePath)).digest('hex')
     if (row.sha256 && packageSha256 !== row.sha256) throw new Error('Package SHA-256 differs from the release catalogue for ' + row.id)
     const trigs = await patternTrigs(), before = await measure(readings), result = { id: row.id, version: row.version, packageSha256, before }
-    // A curve: one-package set with the measuring table (measuringCosts, the header); otherwise a plain trial, which sends none.
+    // A curve: one-package set with the measuring table (measuringCosts, the header); otherwise a plain test, which sends none.
     const measuring = args.curve ? measuringCosts(costList, row.id) : null, costsFile = resolve(tmpdir(), `modwerk-price-costs-${process.pid}.json`)
     if (measuring) writeFileSync(costsFile, JSON.stringify(measuring))
     const device = (...rest) => spawn(process.execPath, [resolve(root, 'scripts/device.mjs'), ...rest, '--socket', args.share])
-    const trial = measuring ? device('set', packagePath, '--costs', costsFile, '--seconds', '600') : device('try', packagePath, '--seconds', '600')
-    let log = ''; trial.stdout.on('data', chunk => { log += chunk }); trial.stderr.on('data', chunk => { log += chunk })
-    const ended = new Promise(done => trial.on('exit', done))
-    // A large package uploads for a minute: wait for the trial or the try's own end, never cut an upload short
+    const check = measuring ? device('test-set', packagePath, '--costs', costsFile, '--seconds', '600') : device('test', packagePath, '--seconds', '600')
+    let log = ''; check.stdout.on('data', chunk => { log += chunk }); check.stderr.on('data', chunk => { log += chunk })
+    const ended = new Promise(done => check.on('exit', done))
+    // A large package uploads for a minute: wait for the test or the test's own end, never cut an upload short
     // (a 30 s limit here once interrupted Tape Echo's at 57 % and left the unit's sync dialog standing).
     let over = false; ended.then(() => { over = true })
-    for (let i = 0; i < 600 && !over && !/slot running/.test(log); i++) await wait(500)
-    if (!/slot running/.test(log)) {
+    for (let i = 0; i < 600 && !over && !testStartedIn(log); i++) await wait(500)
+    if (!testStartedIn(log)) {
       result.refused = log.split('\n').find(line => /refused|rejected/i.test(line))?.trim().slice(0, 200)
       if (!over || !result.refused) { // not a plain refusal: the unit may hold half an upload
-        console.log(row.id + ': the trial neither started nor was refused. Stopped; run `npm run device -- recover --socket ' + args.share + '`.\n' + log.slice(-400))
+        console.log(row.id + ': the test neither started nor was refused. Stopped; run `npm run device -- recover --socket ' + args.share + '`.\n' + log.slice(-400))
         break
       }
     }
@@ -408,14 +516,13 @@ if (import.meta.filename === process.argv[1]) {
       result.atRest = await measure(readings); result.atRestAdds = added(before, result.atRest)
       const fx = { fx1: '1', fx2: '2', both: '2' }[row.slots]
       if (fx) try { // an effect: on the slot, measured, and the slot's own effect picked back
-        const was = (await slotNames())[Number(fx)]
-        if (!was) throw new Error('could not read what ' + args.slot + ' FX' + fx + ' runs, so nothing was picked')
+        const was = await runningEffect(args.slot, fx), handle = await effectHandle(row)
         // The chooser shows the effect descriptor's name, which can differ from the package's (Ring SC: "RINGMOD SC", its
         // package "SC Ringmod"): --fx-name ID=NAME names it. A pick that fails must not be measured as the effect in use.
-        const name = fxNames.get(row.id) ?? row.name, failed = pickFailure(await send(`pick:${args.slot}:FX${fx}:${name.replaceAll(' ', '_')}`))
+        const name = fxNames.get(row.id) ?? row.name, failed = pickFailure(await send(`pickid:${args.slot}:FX${fx}:${handle}`))
         if (failed) throw new Error('picking ' + name + ': ' + failed)
         result.inUse = await measure(readings); result.inUseAdds = added(before, result.inUse); result.inUseOn = args.slot + ' FX' + fx
-        const back = await send(`pick:${args.slot}:FX${fx}:${was.replaceAll(' ', '_')}`)
+        const back = await send(`pickid:${args.slot}:FX${fx}:${was}`)
         if (/error|refus|timed out/i.test(back)) result.restore = 'picking ' + was + ' back: ' + back.trim().slice(0, 120)
       } catch (error) { result.inUseError = error.message.slice(0, 200) }
       if (args.curve) {
@@ -423,21 +530,27 @@ if (import.meta.filename === process.argv[1]) {
         if (result.curve.notes?.some(note => note.startsWith('restore'))) result.restore = result.curve.notes.join('; ')
         if (result.curve.notPlayed) result.notPlayed = result.curve.notPlayed
       }
-    } catch (error) { // the at-rest reading did not play: roll the trial back below, then stop
+    } catch (error) { // the at-rest reading did not play: roll the test back below, then stop
       if (!(error instanceof NotPlayed)) throw error
       result.notPlayed = 'at rest: ' + error.message; delete result.atRestAdds
     }
     await send('STOP w500')
-    trial.kill('SIGINT') // rolls the trial back
+    check.kill('SIGINT') // rolls the test back
     await ended
-    result.rolledBack = /rolled back/.test(log) || Boolean(result.refused) // a refused module was never in
+    // Windows sends a child no SIGINT: kill() ends it before its handler rolls back, and the test stays on the unit.
+    // Roll it back as `npm run device -- recover` does, which finds the test and leaves it for normal.
+    if (!result.refused && !rolledBackIn(log) && process.platform === 'win32') {
+      const recover = device('recover'); recover.stdout.on('data', chunk => { log += chunk }); recover.stderr.on('data', chunk => { log += chunk })
+      await new Promise(done => recover.on('exit', done))
+    }
+    result.rolledBack = rolledBackIn(log) || Boolean(result.refused) // a refused module was never in
     // The measuring table outlives the rollback: offer the package once more with this checkout's table and roll it back a second later.
     if (measuring && /frame costs/.test(log)) {
-      let back = ''; const again = device('set', packagePath, '--seconds', '1')
+      let back = ''; const again = device('test-set', packagePath, '--seconds', '1')
       again.stdout.on('data', chunk => { back += chunk }); again.stderr.on('data', chunk => { back += chunk })
       await new Promise(done => again.on('exit', done))
       if (!/frame costs/.test(back) || !/rolled back/.test(back)) result.restore = `the unit may still judge ${row.id} by the measuring table (each 0): ` +
-        `put this checkout's table back with npm run device -- set ${packagePath} --seconds 1 --socket ${args.share}`
+        `put this checkout's table back with npm run device -- test-set ${packagePath} --seconds 1 --socket ${args.share}`
     }
     if (measuring) try { unlinkSync(costsFile) } catch { /* already gone */ }
     // Both can be needed: keep the table note when the trigs note follows it.
@@ -450,28 +563,33 @@ if (import.meta.filename === process.argv[1]) {
     if (result.notPlayed) console.log(row.id.padEnd(28) + 'NOT MEASURED: ' + result.notPlayed + '. Stopped; check that the pattern plays (npm run device -- state) and run it again')
     else console.log(row.id.padEnd(28) + (result.refused ? 'not installed: ' + result.refused : `at rest frame ${signed(result.atRestAdds.frame)}, cpu ${signed(result.atRestAdds.cpu)}` +
       (result.inUseAdds ? `; in use frame ${signed(result.inUseAdds.frame)}, cpu ${signed(result.inUseAdds.cpu)}, DSP ${signed(result.inUseAdds.dsp1to4)}/${signed(result.inUseAdds.dsp5to8)}` + (result.inUseAdds.dsp1to4Peak === undefined ? '' : ` (peak ${signed(result.inUseAdds.dsp1to4Peak)}/${signed(result.inUseAdds.dsp5to8Peak)})`) : '') + (result.inUseError ? '; in use: ' + result.inUseError : '') +
-      (result.restore ? '; ' + result.restore : '') + (result.rolledBack ? '' : '; THE TRIAL DID NOT ROLL BACK: stop and look')))
+      (result.restore ? '; ' + result.restore : '') + (result.rolledBack ? '' : '; RESTORATION FAILED. Stop and check the unit.')))
     if (!result.rolledBack || result.restore || result.notPlayed) break // never go on over a unit left in a state nobody chose
   }
   if (args.out) writeFileSync(args.out, JSON.stringify({ base: args.base, scene: args.scene, inputs, seconds, readings, slot: args.slot, measuredAt, results }, null, 1) + '\n')
+  if (args.curve) for (const problem of curveRunProblems(results, args.curve.split(',').length)) {
+    console.error('curve FAILED: ' + problem)
+    process.exitCode = 1
+  }
   if (args.write) for (const result of results) console.log(result.id.padEnd(28) + writePrice({ root, result, base: args.base, scene: args.scene, seconds, measuredAt, readings, inputs }))
   for (const result of results.filter(result => result.curve && !result.curve.error)) {
     const { first, each, adds, tracks, notes } = result.curve, wanted = args.curve.split(',').length
     const rest = restCost(result.before, result.atRest)
     console.log(result.id.padEnd(28) + `curve on ${tracks.join(' ')}: +${adds.join(', +')} -> rest ${rest}, first ${first}, each ${each}` + (notes.length ? ' (' + notes.join('; ') + ')' : ''))
-    const problem = curveProblem({ points: result.curve.points, admission: result.curve.admission })
+    const problem = curveProblem({ module: result.id, points: result.curve.points, admission: result.curve.admission })
     console.log(result.id.padEnd(28) + 'admission: ' + result.curve.admission.map(run => run.pattern + ' ' + (run.admitted ? `admitted, longest frame ${run.frameMax} %, ${run.dropped} dropped, ${run.stalls} stalls` : run.admitted === false ? 'REFUSED' : 'not verified')).join('; ') +
       (problem ? '\n' + ''.padEnd(28) + 'NOT RELEASABLE: ' + problem : ''))
     if (problem) process.exitCode = 1 // the test procedure's step 9 stops here: this build does not carry a release
     if (!args['write-costs'] && !args.write) continue
     // A listed module's folder, else its draft's: the curve travels with the draft (moduleFolder).
-    const folder = moduleFolder(root, result.id)
+    const folder = moduleFolder(root, result.id), to = curveWriteTo({ write: args.write, writeCosts: args['write-costs'], folder })
+    if (!to) { console.log(result.id.padEnd(28) + 'curve not written: ' + noFolder(result.id) + '; only --write-costs writes ' + FRAME_COSTS_BASE_PATH); continue }
     const version = folder ? JSON.parse(readFileSync(resolve(folder, 'octamod.module.json'), 'utf8')).version : result.version
     const made = curveRecord({ result, version, base: args.base, scene: args.scene, seconds, measuredAt, wanted })
     if (made.problem) { console.log(result.id.padEnd(28) + 'curve not written: ' + made.problem); continue }
     const measured = `${result.id} ${version} on ${tracks.join(' ')}: ${args.scene}; base ${args.base}; ${seconds} s a reading; ${measuredAt.slice(0, 10)} (npm run device:price -- --curve)`
     let wrote
-    if (args.write && folder) { // the release's own record, which module:doctor and modules:check hold its version to
+    if (to === 'folder') { // the release's own record, which module:doctor and modules:check hold its version to
       const record = resolve(folder, FRAME_COST_RECORD)
       mkdirSync(dirname(record), { recursive: true })
       writeFileSync(record, JSON.stringify(made.record, null, 2) + '\n')

@@ -1,0 +1,1 @@
+Site: bookmarks replace module likes. Every module you liked is now in your bookmarks, the heart on module cards and pages is a bookmark count, and the library sorts by Most bookmarked. A module's maintainers hear about new bookmarks the way they heard about likes, and milestones count bookmarks. Likes on forum posts stay as they are.

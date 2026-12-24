@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "kind": "elekloader-catalog",
+  "revision": "modwerk-base-digitakt-ii-2026-12-18-usb-machines",
+  "about": "Modwerk Digitakt II 0.4.0 for OS 1.17. Sync audio machines and effects as separate USB packages.",
+  "cores": [
+    {
+      "file": "modwerk-base-digitakt-ii-1e3cabea.elemod",
+      "sha256": "1e3cabea3a88ba8db91011c685e696445a0195f3b6a246ff8112711251c7abf1",
+      "id": "core",
+      "version": "1.1",
+      "device": "digitakt-mk2",
+      "os": "1.17",
+      "license": "GPL-2.0-or-later",
+      "source": {
+        "repo": "repeat98/modwerk",
+        "commit": "403092c27e6acdd45ec1872115724cba4ef5456d",
+        "path": "sdk/imports/packages/modwerk-base-digitakt-ii/modwerk-base-digitakt-ii-1e3cabea.elemod"
+      }
+    }
+  ],
+  "mods": []
+}

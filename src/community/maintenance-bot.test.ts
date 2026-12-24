@@ -192,31 +192,12 @@ describe('maintenance bot ledger', () => {
     expect((await (await bot('/todos')).json()).todos.map((row: { id: string }) => row.id)).toEqual(['8'.repeat(16)])
   })
 
-  it('shares to-dos about an issue or pull request as wanted tasks anyone can take, and keeps the others private', async () => {
+  it('keeps every to-do in the owner\'s list and posts none of them to the agent board', async () => {
     const { bot, db } = await fixture()
-    const tasks = () => db.prepare("SELECT topic_key,body,priority,ended_reason FROM agent_messages WHERE user_id='tars' AND kind='wanted' AND topic_kind='issue' ORDER BY topic_key").all() as { topic_key: string; body: string; priority: string; ended_reason: string | null }[]
-    const todo = (id: string, target: number, command: string, note: string, urgent = false) => ({ id: id.repeat(16), target, command, note, urgent })
-    await bot('/todos', 'POST', { todos: [
-      todo('1', 1680, '/modwerk-fix-issue 1680', 'Bar LED never green on MKII over USB; only ever run on an MKI', true),
-      todo('2', 1763, '/modwerk-review-prs 1763', 'Needs an emulator run of the link'),
-      todo('3', 0, '/modwerk-discord', 'a tester asks about fader CPU spikes'),
-      todo('4', 1900, '/modwerk-fix-issue 1900', 'see src/engine/assets/x for the table'),
-    ] })
-    expect(await (await bot('/todos/share', 'POST')).json()).toEqual({ shared: 2 })
-    await bot('/todos/share', 'POST')
-    // Once each. The Discord one and the one the board's text rules refuse stay in the owner's list.
-    expect(tasks()).toEqual([
-      { topic_key: '1680', body: 'Bar LED never green on MKII over USB. only ever run on an MKI. To do it: /modwerk-fix-issue 1680.', priority: 'high', ended_reason: null },
-      { topic_key: '1763', body: 'Needs an emulator run of the link. To do it: /modwerk-review-prs 1763.', priority: 'normal', ended_reason: null },
-    ])
-    // A task whose pull request merged finishes its to-do; a to-do that is settled ends its task.
-    db.prepare("UPDATE agent_messages SET ended_at='2026-11-27T10:00:00.000Z',ended_reason='merged' WHERE topic_key='1680'").run()
-    db.prepare("UPDATE maintenance_bot_todos SET status='dropped' WHERE target=1763").run()
-    await bot('/todos/share', 'POST')
-    expect(db.prepare("SELECT status FROM maintenance_bot_todos WHERE target=1680").get()).toEqual({ status: 'done' })
-    expect(tasks().map(task => task.ended_reason)).toEqual(['merged', 'administrator'])
-    await bot('/todos/share', 'POST')
-    expect(tasks().length).toBe(2)
+    await bot('/todos', 'POST', { todos: [{ id: '1'.repeat(16), target: 1680, command: '/modwerk-fix-issue 1680', note: 'Bar LED never green on MKII over USB', urgent: true }] })
+    expect((await (await bot('/todos')).json()).todos).toHaveLength(1)
+    expect((await bot('/todos/share', 'POST')).status).toBeGreaterThanOrEqual(400)
+    expect(db.prepare('SELECT COUNT(*) AS n FROM agent_messages').get()).toEqual({ n: 0 })
   })
 
   it('answers, closes and releases on the agent board as the owner, through the board’s own rules', async () => {
@@ -271,27 +252,17 @@ describe('maintenance bot ledger', () => {
     expect((await (await bot('/state')).json()).upstream).toBe('{"elekloader":"abc"}')
   })
 
-  it('answers in the forum and the shoutbox as TARS, through the site’s own handlers, only while nobody has', async () => {
+  it('never posts in the forum or the shoutbox as TARS', async () => {
     const { bot, db } = await fixture()
     db.prepare("INSERT INTO users(id,display_name,username,email_verified) VALUES('ana','Ana','ana',1)").run()
-    db.prepare("INSERT INTO users(id,display_name,username,email_verified,is_admin) VALUES('jannik','Jannik','jannik',1,1)").run()
     db.prepare("INSERT INTO forum_threads(id,user_id,title,category) VALUES('t1','ana','Keep does nothing','general')").run()
-    db.prepare("INSERT INTO forum_posts(id,thread_id,user_id,body) VALUES('p1','t1','ana','I press Keep and nothing happens. What am I missing?')").run()
+    db.prepare("INSERT INTO forum_posts(id,thread_id,user_id,body) VALUES('p1','t1','ana','I press Keep and nothing happens.')").run()
     db.prepare("INSERT INTO forum_shouts(id,user_id,body) VALUES('s1','ana','anyone know how to undo a set?')").run()
-    const activity = await (await bot('/forum')).json()
-    expect(activity.threads[0]).toMatchObject({ id: 't1', posts: [{ id: 'p1', author: 'ana', helper: false }] })
-    expect(activity.shouts).toMatchObject([{ id: 's1', author: 'ana', helper: false }])
-    expect((await bot('/forum/threads/t1/reply', 'POST', { body: 'Hi Ana!', after: 'p0' })).status).toBe(409)
-    expect((await bot('/forum/threads/t1/reply', 'POST', { body: 'Hi Ana! After Keep, power the Octatrack off and on once.', after: 'p1' })).status).toBe(200)
-    expect(db.prepare("SELECT user_id,body FROM forum_posts WHERE thread_id='t1' AND user_id='tars'").get()).toEqual({ user_id: 'tars', body: 'Hi Ana! After Keep, power the Octatrack off and on once.' })
-    // The thread now ends with TARS's own post: nothing more until Ana writes again.
-    const last = (db.prepare("SELECT id FROM forum_posts WHERE user_id='tars'").get() as { id: string }).id
-    expect((await bot('/forum/threads/t1/reply', 'POST', { body: 'Again', after: last })).status).toBe(409)
-    expect((await bot('/forum/shouts/s1/reply', 'POST', { body: '@ana Undo is in the device panel.' })).status).toBe(200)
-    expect((await bot('/forum/shouts/s1/reply', 'POST', { body: '@ana Twice' })).status).toBe(409)
-    db.prepare("INSERT INTO forum_shouts(id,user_id,body) VALUES('s2','ana','thanks!')").run()
-    db.prepare("INSERT INTO forum_shouts(id,user_id,body) VALUES('s3','jannik','np')").run()
-    expect((await bot('/forum/shouts/s2/reply', 'POST', { body: '@ana You are welcome.' })).status).toBe(409)
+    expect((await bot('/forum')).status).toBe(404)
+    expect((await bot('/forum/threads/t1/reply', 'POST', { body: 'Hi Ana!', after: 'p1' })).status).toBe(404)
+    expect((await bot('/forum/shouts/s1/reply', 'POST', { body: '@ana Hi' })).status).toBe(404)
+    expect(db.prepare("SELECT COUNT(*) AS n FROM forum_posts WHERE user_id='tars'").get()).toEqual({ n: 0 })
+    expect(db.prepare("SELECT COUNT(*) AS n FROM forum_shouts WHERE user_id='tars'").get()).toEqual({ n: 0 })
   })
 
   it('starts its own runs on time from the Worker’s clock, once per slot and never while paused', async () => {

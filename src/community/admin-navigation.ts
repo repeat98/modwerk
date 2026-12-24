@@ -8,6 +8,7 @@ export const toolGroups = [
   { label: 'Activity', sections: [
     { id: 'statistics', label: 'Statistics', description: 'Site usage and community activity' },
     { id: 'octatrack', label: 'Octatrack', description: 'USB syncs, diagnostics and tester mail' },
+    { id: 'stability', label: 'Stability', description: 'How units run, from shared diagnostics' },
   ] },
   { label: 'Community', sections: [
     { id: 'accounts', label: 'Accounts and access', description: 'Member roles, beta access and account email' },
@@ -16,6 +17,7 @@ export const toolGroups = [
     { id: 'news', label: 'News email', description: 'Compose and send member updates' },
   ] },
   { label: 'Contributions', sections: [
+    { id: 'pauses', label: 'Paused modules', description: 'Stop or resume downloads of a module' },
     { id: 'modules', label: 'Published modules', description: 'Manage approved contributions' },
     { id: 'review', label: 'Module pull requests', description: 'Review changes on GitHub' },
     { id: 'history', label: 'Review history', description: 'Read past decisions and review notes' },

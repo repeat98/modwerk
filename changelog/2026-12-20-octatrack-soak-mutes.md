@@ -1,0 +1,1 @@
+Development: Octatrack test runs that finish on a MIDI page now switch to audio mode to restore audio mutes, then switch back. If the panel refuses to switch, the runner leaves MIDI mutes alone and reports the problem.

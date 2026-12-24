@@ -1,0 +1,1 @@
+Module doctor: validate sleeve SVGs against the card recipe (`viewBox`, colours, grain, disallowed tags) and warn when an Octatrack display name exceeds the 15-character `.mwrm` cap without a `unitName` override.

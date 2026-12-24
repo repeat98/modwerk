@@ -14,7 +14,7 @@ export const SESSION_NOTE_LIMIT = 1000
 export const SESSION_ENTRY_LIMIT = 8000
 export const SESSION_TEXT_LIMIT = 3_000_000 // characters of kept text, before compression
 export const SESSION_GZIP_LIMIT = 1_000_000 // bytes the Worker accepts
-export const SESSION_AGENTS = ['claude-code', 'codex'] as const
+export const SESSION_AGENTS = ['claude-code', 'codex', 'cursor', 'antigravity'] as const
 export type SessionAgent = typeof SESSION_AGENTS[number]
 export type SessionEntry = { who: 'developer' | 'agent' | 'tool'; text: string; at?: string; failed?: true }
 export type SessionRemoved = { toolOutputs: number; thinking: number; codeBlocks: number; hexLines: number; blobs: number; secrets: number; skipped: number; trimmed: number }
@@ -194,6 +194,142 @@ export function readCodexRollout(lines: string[]): Omit<SessionDocument, 'note'>
     }
   }
   return { format: SESSION_FORMAT, agent: 'codex', ...(cwd ? { cwd } : {}), ...(branch ? { branch } : {}), ...(startedAt ? { startedAt, endedAt } : {}), entries, removed }
+}
+
+const CURSOR_TIMESTAMP = /<timestamp>([^<]+)<\/timestamp>/
+const CURSOR_SKIP = /^\s*(?:<(?:available_subagent|user_info|system_reminder|open_and_recently_viewed_files|git_status)|# AGENTS\.md instructions)/
+const cursorPrompt = (text: string) => {
+  const body = (text.match(/<user_query>\s*([\s\S]*?)\s*<\/user_query>/) ?? [])[1] ?? text
+  return body.replace(CURSOR_TIMESTAMP, '').trim()
+}
+const cursorAt = (text: string) => {
+  const match = text.match(CURSOR_TIMESTAMP)
+  if (!match) return undefined
+  const at = Date.parse(match[1].trim())
+  return Number.isFinite(at) ? new Date(at).toISOString() : undefined
+}
+const cursorToolName = (name: string) => (name === 'Shell' ? 'Bash' : name)
+const cursorToolInput = (name: string, input: unknown): Raw => {
+  if (!record(input)) return {}
+  if (name === 'Shell') return { command: input.command, description: input.description }
+  if (name === 'Read' || name === 'Write' || name === 'StrReplace') return { file_path: input.path, description: input.description }
+  if (name === 'Grep') return { pattern: input.pattern, description: input.path ?? input.description }
+  if (name === 'Glob') return { pattern: input.glob_pattern, description: input.target_directory }
+  return input
+}
+
+/** One Cursor transcript (`~/.cursor/projects/<cwd>/agent-transcripts/<id>/<id>.jsonl`), one JSON object per line. */
+export function readCursorTranscript(lines: string[]): Omit<SessionDocument, 'note'> {
+  const entries: SessionEntry[] = [], removed = emptyRemoved(), tools = new Map<string, SessionEntry>()
+  let startedAt: string | undefined, endedAt: string | undefined
+  for (const line of lines) {
+    let row: unknown
+    try { row = JSON.parse(line) } catch { continue }
+    if (!record(row) || !record(row.message)) continue
+    const role = str(row.role)
+    const blocks = Array.isArray(row.message.content) ? row.message.content.filter(record) : []
+    const text = blocks.filter(block => block.type === 'text').map(block => str(block.text)).join('\n')
+    const at = cursorAt(text) || str(row.timestamp) || undefined
+    if (at) { startedAt ??= at; endedAt = at }
+    if (role === 'user') {
+      for (const block of blocks) if (block.type === 'tool_result') {
+        removed.toolOutputs++
+        const tool = tools.get(str(block.tool_use_id))
+        if (tool && block.is_error === true) tool.failed = true
+      }
+      const prompt = cursorPrompt(text)
+      if (prompt && !CURSOR_SKIP.test(prompt)) entries.push({ who: 'developer', text: prompt, ...(at ? { at } : {}) })
+      else if (prompt) removed.skipped++
+      continue
+    }
+    if (role !== 'assistant') continue
+    if (text.trim()) entries.push({ who: 'agent', text, ...(at ? { at } : {}) })
+    for (const block of blocks) if (block.type === 'tool_use') {
+      const rawName = str(block.name)
+      const entry: SessionEntry = { who: 'tool', text: describeTool(cursorToolName(rawName), cursorToolInput(rawName, block.input)), ...(at ? { at } : {}) }
+      entries.push(entry)
+      const id = str(block.id)
+      if (id) tools.set(id, entry)
+    }
+  }
+  return { format: SESSION_FORMAT, agent: 'cursor', ...(startedAt ? { startedAt, endedAt } : {}), entries, removed }
+}
+
+const timeIso = (raw: unknown): string | undefined => {
+  const s = str(raw)
+  if (!s) return undefined
+  const ms = Date.parse(s)
+  return Number.isFinite(ms) ? new Date(ms).toISOString() : undefined
+}
+const ANTIGRAVITY_FAIL = /Command exited with code [1-9]|Encountered error in tool execution/
+
+/** Extracts the developer's own prompt from an Antigravity USER_INPUT step, ignoring compaction summaries and metadata. */
+export function antigravityPrompt(content: string): string {
+  const req = content.match(/<USER_REQUEST>\s*([\s\S]*?)\s*<\/USER_REQUEST>/)
+  if (req) return req[1].trim()
+  const bare = content.replace(/<ADDITIONAL_METADATA>[\s\S]*$/, '').trim()
+  return bare.startsWith('<CONTEXT_SUMMARY>') ? '' : bare
+}
+
+/** Unwraps Antigravity CLI tool_calls (whose argument values are JSON-encoded strings) for describeTool(). */
+export function antigravityToolCall(name: string, rawArgs: unknown): { tool: string; input: Raw } {
+  let parsed: unknown = rawArgs
+  if (typeof parsed === 'string') { try { parsed = JSON.parse(parsed) } catch { parsed = {} } }
+  const args: Raw = {}
+  if (record(parsed)) {
+    for (const [k, v] of Object.entries(parsed)) {
+      if (typeof v === 'string' && ((v.startsWith('"') && v.endsWith('"')) || v.startsWith('{') || v.startsWith('['))) {
+        try { args[k] = JSON.parse(v) } catch { args[k] = v }
+      } else args[k] = v
+    }
+  }
+  if (name === 'run_command') return { tool: 'Bash', input: { command: args.CommandLine, description: args.toolSummary } }
+  if (name === 'read_file') return { tool: 'Read', input: { file_path: args.Path } }
+  if (name === 'edit_file') return { tool: 'Edit', input: { file_path: args.Path } }
+  if (name === 'write_file') return { tool: 'Write', input: { file_path: args.Path } }
+  if (name === 'ask_question') {
+    const first = Array.isArray(args.questions) && record(args.questions[0]) ? str(args.questions[0].question) : ''
+    return { tool: 'ask_question', input: first ? { description: first } : {} }
+  }
+  if (name === 'enter_plan_mode') return { tool: 'enter_plan_mode', input: args.reason ? { description: args.reason } : {} }
+  return { tool: name, input: args }
+}
+
+/** One Antigravity CLI transcript (<appDataDir>/brain/<id>/.system_generated/logs/transcript.jsonl), one JSON object per line. */
+export function readAntigravityTranscript(lines: string[]): Omit<SessionDocument, 'note'> {
+  const entries: SessionEntry[] = [], removed = emptyRemoved(), pending: SessionEntry[] = []
+  let startedAt: string | undefined, endedAt: string | undefined
+  for (const line of lines) {
+    let row: unknown
+    try { row = JSON.parse(line) } catch { continue }
+    if (!record(row)) continue
+    const at = timeIso(row.created_at)
+    if (at) { startedAt ??= at; endedAt = at }
+    const type = str(row.type)
+    if (type === 'USER_INPUT') {
+      const prompt = antigravityPrompt(str(row.content))
+      if (prompt) entries.push({ who: 'developer', text: prompt, ...(at ? { at } : {}) })
+      else removed.skipped++
+    } else if (type === 'PLANNER_RESPONSE') {
+      if (str(row.thinking)) removed.thinking++
+      const text = str(row.content) || str(row.response)
+      if (text.trim()) entries.push({ who: 'agent', text, ...(at ? { at } : {}) })
+      const calls = Array.isArray(row.tool_calls) ? row.tool_calls.filter(record) : []
+      for (const block of calls) {
+        const { tool, input } = antigravityToolCall(str(block.name), block.args ?? block.arguments)
+        const entry: SessionEntry = { who: 'tool', text: describeTool(tool, input), ...(at ? { at } : {}) }
+        entries.push(entry)
+        pending.push(entry)
+      }
+    } else if (type === 'GENERIC') {
+      removed.toolOutputs++
+      const entry = pending.shift()
+      if (entry && ANTIGRAVITY_FAIL.test(str(row.content))) entry.failed = true
+    } else {
+      removed.skipped++
+    }
+  }
+  return { format: SESSION_FORMAT, agent: 'antigravity', ...(startedAt ? { startedAt, endedAt } : {}), entries, removed }
 }
 
 /** Scrubs every entry and the note, drops the entries the developer chose to leave out, and trims the middle of a session

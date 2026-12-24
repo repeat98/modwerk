@@ -224,7 +224,7 @@
     {
       "path": "media/dejavu_lfo_setup.png",
       "captureType": "emulator",
-      "caption": "LFO SETUP with WAVE = DJV",
+      "caption": "Hold FUNC and press LFO, set WAVE to DJV and PMTR to PTCH: SPD 127 repeats the same notes, lower mutates them.",
       "alt": "LFO setup page showing the DJV wave icon and label",
       "credit": "jankolkmeier (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -241,7 +241,7 @@
     {
       "path": "media/djq_lfo_setup.png",
       "captureType": "emulator",
-      "caption": "LFO SETUP with WAVE = DJQ",
+      "caption": "DJQ, the next wave, plays root, fifth and octaves on PTCH; set DEP to about 60 to reach them all.",
       "alt": "LFO setup page showing the DJQ wave icon: steps on a dotted grid",
       "credit": "jankolkmeier (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -258,7 +258,7 @@
     {
       "path": "media/djc_lfo_setup.png",
       "captureType": "emulator",
-      "caption": "LFO SETUP with WAVE = DJC",
+      "caption": "DJC, the last wave, glides from value to value instead of stepping.",
       "alt": "LFO setup page showing the DJC wave icon: a smooth curve",
       "credit": "jankolkmeier (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",

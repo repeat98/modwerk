@@ -8,10 +8,11 @@ import { createHash } from 'node:crypto'
 export const OWNER = 'repeat98'
 /**
  * Hours an action waits for the owner's Stop before it runs. Someone who asked for help hears back within the hour
- * (owner, 26 November 2026); the owner's own pull request merges after `ownMerge`.
+ * (owner, 26 November 2026); the owner's own pull request merges after `ownMerge`. A review posts at the next pass:
+ * held an hour, a review was dropped by each push in that hour, and an author who pushes often never got one.
  */
-export const WINDOW_HOURS = { merge: 12, ownMerge: 1, decision: 24, close: 12, comment: 1, review: 1, board_reply: 1, board_close: 12, discord_reply: 1, forum_reply: 1, shout_reply: 1 }
-const KINDS = new Set(['label', 'comment', 'review', 'merge', 'close', 'decline', 'board_reply', 'board_close', 'board_release', 'discord_reply', 'forum_reply', 'shout_reply', 'approve_run'])
+export const WINDOW_HOURS = { merge: 12, ownMerge: 1, decision: 24, close: 12, comment: 1, review: 0.25, board_reply: 1, board_close: 12, discord_reply: 1 }
+const KINDS = new Set(['label', 'comment', 'review', 'merge', 'close', 'decline', 'board_reply', 'board_close', 'board_release', 'discord_reply', 'approve_run'])
 const LABELS = /^(bug|documentation|duplicate|enhancement|question|invalid|wontfix|configuration|accessibility|good first issue|help wanted|needs-work|needs-info|priority:P[123]|module:[a-z0-9-]+)$/
 /**
  * Paths a merge never touches without the owner's OK: CI and the bot itself, deploy and schema, sign-in and
@@ -59,20 +60,30 @@ export function checkText(body, author) {
 const waives = proposal => proposal.exception === true || WAIVES.test([proposal.summary, proposal.reason, proposal.body].join(' '))
 
 /**
+ * Why GitHub would refuse a merge whose checks are green, or '': a conflict with main, or a reviewer whose latest
+ * verdict still requests changes, the bot's own included (#2110 and #2344 failed on these, November 2026).
+ */
+export function mergeBlock(target) {
+  if (target.mergeable === false) return 'it conflicts with main'
+  const latest = new Map((target.reviews ?? []).filter(review => ['APPROVED', 'CHANGES_REQUESTED', 'DISMISSED'].includes(review.state)).map(review => [review.user, review.state]))
+  return [...latest.values()].includes('CHANGES_REQUESTED') ? 'a review still requests changes' : ''
+}
+
+/**
  * Decides one proposal against the target's live state. `target` is what the executor read from GitHub:
- * { number, isPull, author, state, draft, head, comments, files, firstTime, checksGreen }.
+ * { number, isPull, author, state, draft, head, comments, files, firstTime, checksGreen, mergeable, reviews }.
  * Returns { tier, windowHours, id, payload } or { reject }.
  */
 export function classify(proposal, target, existingLabels = new Set()) {
   const kind = proposal?.kind
   if (!KINDS.has(kind)) return { reject: 'kind "' + kind + '" is not something the bot may do' }
-  const board = kind.startsWith('board_'), site = kind === 'forum_reply' || kind === 'shout_reply', chat = kind === 'discord_reply' || site
+  const board = kind.startsWith('board_'), chat = kind === 'discord_reply'
   if (!target || target.state !== 'open') return { reject: (chat ? 'that message was answered or is gone' : board ? 'that board thread or claim' : '#' + proposal.number) + (chat ? '' : ' is not open') }
   const summary = String(proposal.summary ?? '').trim().replace(/\s+/g, ' ').slice(0, 90), reason = String(proposal.reason ?? '').trim().slice(0, 800)
   if (!summary) return { reject: 'it has no summary' }
   // Every action pins the state it was proposed against; the executor drops it if the target moved on.
   const pin = { head: target.head ?? '', comments: target.comments }
-  const base = { summary: (kind === 'forum_reply' ? 'Forum: ' : kind === 'shout_reply' ? 'Shoutbox: ' : chat ? 'Discord: ' : board ? 'Board: ' : '#' + target.number + ' ') + summary, reason }
+  const base = { summary: (chat ? 'Discord: ' : board ? 'Board: ' : '#' + target.number + ' ') + summary, reason }
   const sensitive = (target.files ?? []).filter(file => !isSdkDoc(file) && SENSITIVE.some(pattern => pattern.test(file)))
   switch (kind) {
     case 'label': {
@@ -99,6 +110,7 @@ export function classify(proposal, target, existingLabels = new Set()) {
       if (!target.isPull) return { reject: 'only a pull request merges' }
       if (target.draft) return { reject: 'it is a draft' }
       if (!target.checksGreen) return { reject: 'its checks are not green' }
+      if (mergeBlock(target)) return { reject: mergeBlock(target) }
       if (proposal.head !== target.head) return { reject: 'it was reviewed at another commit' }
       // A merge runs in the owner's name (the site only publishes owner merges), so someone else's release always
       // asks the owner. The owner marked their own pull request ready, so it merges after a short window.
@@ -144,15 +156,6 @@ export function classify(proposal, target, existingLabels = new Set()) {
       const problem = body.length > 1500 ? 'it is over 1500 characters' : /(?<![\w`])@\w/.test(body) ? 'it mentions someone' : checkText(body, '')
       if (problem) return { reject: 'the Discord reply was held back because ' + problem }
       return { ...base, tier: 'window', windowHours: WINDOW_HOURS.discord_reply, id: actionId(kind, target.channel, target.id), payload: { kind, channel: target.channel, message: target.id, body, pin: {} } }
-    }
-    // TARS in the site's forum and shoutbox: the same rules as Discord, and it may greet the person by name.
-    case 'forum_reply': case 'shout_reply': {
-      if (target.kind !== (kind === 'forum_reply' ? 'forum' : 'shout')) return { reject: 'that is not a ' + (kind === 'forum_reply' ? 'forum thread' : 'shout') }
-      const body = String(proposal.body ?? '').trim(), limit = kind === 'forum_reply' ? 4000 : 600
-      const problem = body.length > limit ? 'it is over ' + limit + ' characters' : checkText(body, target.author)
-      if (problem) return { reject: 'the reply was held back because ' + problem }
-      const payload = kind === 'forum_reply' ? { kind, thread: target.id, after: target.lastPost, body, pin: {} } : { kind, shout: target.id, body, pin: {} }
-      return { ...base, tier: 'window', windowHours: WINDOW_HOURS[kind], id: actionId(kind, target.id, target.lastPost ?? ''), payload }
     }
     // A first-time contributor's checks wait for a maintainer to start them. A fork's run gets no secrets and a
     // read-only token, so they start at once; a diff that changes what the checks run from is the owner's tap.

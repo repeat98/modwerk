@@ -1,0 +1,245 @@
+{
+  "schemaVersion": 1,
+  "sources": [
+    "src/main.c"
+  ],
+  "defsym": {},
+  "cflags": [],
+  "weak": [],
+  "subscribe": [
+    {
+      "event": "ev_key",
+      "fn": "dice_lock_key",
+      "order": 30
+    },
+    {
+      "event": "ev_enc",
+      "fn": "dice_lock_enc",
+      "order": 30
+    },
+    {
+      "event": "ev_tick",
+      "fn": "dice_lock_tick",
+      "order": 50
+    },
+    {
+      "event": "ev_draw",
+      "fn": "dice_lock_draw",
+      "order": 60
+    }
+  ],
+  "contribute": [
+    {
+      "to": "core_page_fns",
+      "order": 1,
+      "data": "00000000",
+      "relocs": [
+        [
+          0,
+          "abs32",
+          "sym:dice_lock_fns",
+          0
+        ]
+      ]
+    },
+    {
+      "to": "core_page_fns",
+      "order": 1,
+      "data": "00000000",
+      "relocs": [
+        [
+          0,
+          "abs32",
+          "sym:dice_lock_fns",
+          8
+        ]
+      ]
+    },
+    {
+      "to": "core_page_fns",
+      "order": 1,
+      "data": "00000000",
+      "relocs": [
+        [
+          0,
+          "abs32",
+          "sym:dice_lock_fns",
+          16
+        ]
+      ]
+    },
+    {
+      "to": "core_page_fns",
+      "order": 1,
+      "data": "00000000",
+      "relocs": [
+        [
+          0,
+          "abs32",
+          "sym:dice_lock_fns",
+          24
+        ]
+      ]
+    },
+    {
+      "to": "core_page_fns",
+      "order": 1,
+      "data": "00000000",
+      "relocs": [
+        [
+          0,
+          "abs32",
+          "sym:dice_lock_fns",
+          32
+        ]
+      ]
+    },
+    {
+      "to": "core_page_fns",
+      "order": 1,
+      "data": "00000000",
+      "relocs": [
+        [
+          0,
+          "abs32",
+          "sym:dice_lock_fns",
+          40
+        ]
+      ]
+    },
+    {
+      "to": "core_page_fns",
+      "order": 1,
+      "data": "00000000",
+      "relocs": [
+        [
+          0,
+          "abs32",
+          "sym:dice_lock_fns",
+          48
+        ]
+      ]
+    },
+    {
+      "to": "core_page_fns",
+      "order": 1,
+      "data": "00000000",
+      "relocs": [
+        [
+          0,
+          "abs32",
+          "sym:dice_lock_fns",
+          56
+        ]
+      ]
+    },
+    {
+      "to": "core_page_fns",
+      "order": 1,
+      "data": "00000000",
+      "relocs": [
+        [
+          0,
+          "abs32",
+          "sym:dice_lock_fns",
+          64
+        ]
+      ]
+    },
+    {
+      "to": "core_page_fns",
+      "order": 1,
+      "data": "00000000",
+      "relocs": [
+        [
+          0,
+          "abs32",
+          "sym:dice_lock_fns",
+          72
+        ]
+      ]
+    },
+    {
+      "to": "core_page_fns",
+      "order": 1,
+      "data": "00000000",
+      "relocs": [
+        [
+          0,
+          "abs32",
+          "sym:dice_lock_fns",
+          80
+        ]
+      ]
+    },
+    {
+      "to": "core_page_fns",
+      "order": 1,
+      "data": "00000000",
+      "relocs": [
+        [
+          0,
+          "abs32",
+          "sym:dice_lock_fns",
+          88
+        ]
+      ]
+    },
+    {
+      "to": "core_page_fns",
+      "order": 1,
+      "data": "00000000",
+      "relocs": [
+        [
+          0,
+          "abs32",
+          "sym:dice_lock_fns",
+          96
+        ]
+      ]
+    },
+    {
+      "to": "core_page_fns",
+      "order": 1,
+      "data": "00000000",
+      "relocs": [
+        [
+          0,
+          "abs32",
+          "sym:dice_lock_fns",
+          104
+        ]
+      ]
+    },
+    {
+      "to": "core_page_fns",
+      "order": 1,
+      "data": "00000000",
+      "relocs": [
+        [
+          0,
+          "abs32",
+          "sym:dice_lock_fns",
+          112
+        ]
+      ]
+    }
+  ],
+  "collections": {},
+  "copied": [],
+  "regions": [],
+  "claims": [
+    "ui:knob held + LEVEL on the sound pages (DICE LOCK window)",
+    "ui:NO while a knob is held and the DICE LOCK window shows",
+    "ui:YES or NO held + knob press on the sound pages"
+  ],
+  "requires": [],
+  "derive": null,
+  "releases": {
+    "1.74": {
+      "defsym": {},
+      "cflags": [],
+      "sites": []
+    }
+  }
+}
