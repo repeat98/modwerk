@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.2.0-experimental",
+    "date": "2026-12-23",
+    "changes": [
+      "FUNC + YES in the machine list loads the outlined machine and leaves the list open, so you can play it, move on and load the next.",
+      "NO then closes the list and keeps the machine you loaded last. YES still loads and closes.",
+      "NO no longer undoes SRC knobs you turned over MIDI while the list was open."
+    ]
+  },
+  {
     "version": "0.1.0-experimental",
     "date": "2026-11-08",
     "changes": [

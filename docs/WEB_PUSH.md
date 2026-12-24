@@ -14,9 +14,7 @@ On iPhone/iPad (iOS/iPadOS 16.4+), open Modwerk in Safari, choose **Share → Ad
 5. Production config sets `WEB_PUSH_ENABLED` to `"true"`; install the secrets before deploying the Worker and frontend through the normal, authorized deployment workflow. Set it to `"false"` to pause delivery. Keep registration/privacy settings as configured.
 6. Open the website from your iPhone Home Screen, sign in with your administrator member account, enable **Admin sign-up alerts**, and send a test. Verify a controlled email signup and a completed social signup. Enable community push separately if desired.
 
-Do not put the private key in `VITE_*`, Git, build output, logs or chat. Changing the key pair requires devices to enable push again. Delivery is unavailable until the flag and all keys are configured. Local development defaults to disabled. Every device and topic still starts off.
-
-Opening the production workspace registers the same service worker for static assets. It reuses the browser’s HTTP cache for versioned site pictures and hashed scripts and styles under the app path. It leaves navigations, API traffic and firmware alone. Only the notification settings can request push permission or subscribe a device.
+Do not put the private key in `VITE_*`, Git, build output, logs or chat. Changing the key pair requires devices to enable push again. Delivery is unavailable until the flag and all keys are configured. Local development defaults to disabled; every device and topic still starts off. The manifest and service worker are static assets; the service worker has no fetch handler and does not cache or read firmware.
 
 ## Delivery and scope
 

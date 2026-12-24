@@ -1,0 +1,47 @@
+# Improved Machine Browser (0.2.0-experimental): FUNC + YES held on the emulator's panel, so that stock's key scan
+# repeats YES (the link's keys never repeat): one load, the list stays, and the release does not close it. Then DOWN
+# and a second one.
+# BD's machine is read as the engine has it (one byte a track, 0x8000ea00): BD HARD 0, BD CLASSIC 1, BD FM 13, the
+# first three of BD's list on stock's machines.
+# The list is open while its left edge and icon are on the screen (x 56 to 74).
+# Changes BD in the active kit, unsaved, and does not put it back: reload the kit after.
+name: improved-machine-browser-repeat
+state: changes
+target: emu
+
+hold TRK
+key BD
+release TRK
+wait 300
+cc 15 0
+wait 600
+cc 17 90
+wait 400
+key SRC
+wait 1000
+screen page
+key FUNC+SRC
+wait 600
+screen open
+key DOWN
+wait 500
+emu press FUNC 2600 &
+wait 300
+emu press YES 1800
+wait 4500
+screen s1
+mem a 0x8000ea00 1
+key DOWN
+wait 500
+key FUNC+YES
+wait 400
+screen s2
+mem b 0x8000ea00 1
+key NO
+wait 1000
+screen closed
+expect s1 == open region 56 9 19 46
+expect a == 01
+expect s2 == open region 56 9 19 46
+expect b == 0d
+expect closed != open region 56 9 19 46

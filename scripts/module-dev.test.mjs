@@ -39,6 +39,30 @@ describe('module:dev', () => {
     } finally { rmSync(out, { recursive: true, force: true }) }
   }, 120_000)
 
+  // The unit shows 15 characters: a longer catalogue name goes out under its package row's "unitName", as the site's package does.
+  it.skipIf(!tools || spawnSync('m68k-elf-as', ['--version']).status !== 0)('builds a listed module with a long name exactly as the site publishes it', () => {
+    const out = mkdtempSync(join(tmpdir(), 'modwerk-dev-test.')), row = published('quick-fill-trig-condition')
+    try {
+      expect(row.unitName).toBeTruthy()
+      const file = join(out, row.id + '.mwrm'), result = dev(row.id, '--listed', '--build-only', '--out', file)
+      expect(result.status, result.stderr).toBe(0)
+      expect(readFileSync(file).equals(readFileSync(join(root, 'public', row.path)))).toBe(true)
+    } finally { rmSync(out, { recursive: true, force: true }) }
+  }, 120_000)
+
+  it('names a package by its unitName, else by the catalogue, else by the first 15 characters of a draft\'s own name', () => {
+    const code = [
+      'import importlib.util',
+      "spec = importlib.util.spec_from_file_location('dev', 'scripts/module-dev-package.py')",
+      'dev = importlib.util.module_from_spec(spec); spec.loader.exec_module(dev)',
+      "long = dict(name='A Name Past Fifteen')",
+      "row = dict(unitName='Short Name')",
+      'print([dev.unit_name(row, long, True), dev.unit_name(row, long, False), dev.unit_name({}, long, True), dev.unit_name({}, long, False)])',
+    ].join('\n')
+    const result = spawnSync(python, ['-B', '-c', code], { cwd: root, encoding: 'utf8' })
+    expect(result.stdout.trim(), result.stderr).toBe("['Short Name', 'Short Name', None, 'A Name Past Fif']")
+  })
+
   // A draft has no committed page recipe, so module-dev-package.py derives one from its manifest. Derived for listed effects, it must
   // equal their committed recipes, and its packing must equal build.py's.
   it.skipIf(!tools)('derives and packs an effect page exactly as the catalogue build and build.py do', () => {

@@ -1,8 +1,11 @@
 # Tape Echo
 
-Version: 0.2.0-experimental · author: [Jannik Aßfalg](https://github.com/repeat98)
+Version: 0.2.1-experimental · author: [Jannik Aßfalg](https://github.com/repeat98)
 
-## DSP engine (0.2.0)
+## DSP engine (since 0.2.0)
+
+0.2.1 fixes two faults of 0.2.0: crushed repeats on delays past about 243 ms, and a lost sound table after the base
+moved the running code. Controls, defaults and saved settings are unchanged.
 
 0.2.0 replaces Tape Echo in FX2. It keeps module `tapeecho`, effect ID
 `0x0f`, the six controls in their original order, and their defaults.
@@ -35,7 +38,7 @@ samples shares one exponent. A full-rate 10,752-sample ring feeds a 61-tap
 filter and a second ring holding 20,736 samples at one sixth the rate.
 This keeps earlier audio available across timing changes, up to three seconds
 at 30 BPM. Long delays have less high end. Both DSPs share the same design
-with a separate copy of the 1,022 program and 1,552 table words per core.
+with a separate copy of the 1,068 program and 1,552 table words per core.
 
 See [TESTING.md](TESTING.md) for the unit results and what was not tested.
 
@@ -281,7 +284,7 @@ These are actual headless-emulator LCD captures. See [TESTING.md](TESTING.md),
 
 ## Overview
 
-Current version: **0.2.0-experimental**, the DSP engine described at the top. It ran on an MKII without a fault; nobody has listened to it there yet ([TESTING.md](TESTING.md)). The notes on 0.1.x below describe the retired CPU engine.
+Current version: **0.2.1-experimental**, the DSP engine described at the top. Its repeats were recorded and heard on an MKII ([TESTING.md](TESTING.md)). The notes on 0.1.x below describe the retired CPU engine.
 
 ### MIX and track level (0.1.6)
 
@@ -315,7 +318,7 @@ Use a backed-up test project and a short transient to hear the repeats clearly. 
 
 ## Compatibility and limitations
 
-0.2.0 runs on the DSP in FX2 on OS 1.40C. On the tested MKII the CPU and DSP guard admitted it on five of eight tracks at once and refused T4, T7 and T8; how many fit depends on the pattern and the other effects. Keeping it across a power cycle has not been tested for this version.
+0.2.0 runs on the DSP in FX2 on OS 1.40C. On the tested MKII the CPU and DSP guard admitted 0.2.0 and 0.2.1 on five of eight tracks at once and refused T4, T7 and T8; how many fit depends on the pattern and the other effects. 0.2.1 was still installed after a power cycle.
 
 **Retired CPU engine, 0.1.x.** The rest of this section is its record and does not describe 0.2.0.
 
@@ -325,7 +328,7 @@ Tape Echo targets Octatrack OS 1.40C FX2 and keeps stock DELAY and SPRING REV av
 
 ## Tests and measurements
 
-The 0.2.0 results are at the top of [TESTING.md](TESTING.md). What follows concerns 0.1.x.
+The 0.2.1 and 0.2.0 results are at the top of [TESTING.md](TESTING.md). What follows concerns 0.1.x.
 
 See [TESTING.md](TESTING.md), Local gates and audition, and Status sections above for the original revision, executed-instruction figures and hardware limitations. Executed instructions are distinct from hardware cycles. 0.1.6 changes the output mix kernel, so the original evidence is history, not proof for this version; [TESTING.md](TESTING.md) lists what was re-run on the emulator for 0.1.6, including the new instruction figures. No physical-hardware result exists for it. The audio render verifies nonzero output, exact MIX 0, pass timing and decoded MP3 peaks below −1 dBFS without clipped samples. Its settings, source hashes and method are in [audio preview provenance](docs/audio-preview.md).
 
@@ -335,10 +338,10 @@ Module author: [Jannik Aßfalg](https://github.com/repeat98). Octabam attributio
 
 ## Screens and audio
 
-Both screens were captured on the owner's MKII running 0.2.0 ([capture record](media/capture.json)). The earlier emulator captures of 0.1.2 are described in [the pixel comparison](docs/monochrome-captures.md).
+Both screens were captured on the owner's MKII running 0.2.1 ([capture record](media/capture.json)). The earlier emulator captures of 0.1.2 are described in [the pixel comparison](docs/monochrome-captures.md).
 
-![Tape Echo selected in FX2 SETUP.](media/ot-020-setup.png)
+![Tape Echo selected in FX2 SETUP.](media/ot-021-setup.png)
 
-![Tape Echo main controls: TIME, FDBK, WOW, AGE, SYNC and MIX.](media/ot-020-main.png)
+![Tape Echo main controls: TIME, FDBK, WOW, AGE, SYNC and MIX.](media/ot-021-main.png)
 
 **Audio preview.** [Listen](media/audio-preview.mp3). Legowelt Juno 106 chord pluck: dry (0 s), clean 1/8 repeats (0.85 s; FDBK 78, WOW 10, AGE 20), worn dotted-1/8 repeats (3.85 s; FDBK 94, WOW 80, AGE 70). BEAT, 128 BPM, MIX 75. 7.85 s, no added gaps; tails edited short. First-hit RMS matched (20 ms). Offline computer render through Tape Echo 0.1.2's CPU engine, made before 0.1.6's MIX law: at MIX 75 the dry notes and the repeats both sound louder now. Not recorded on an Octatrack. Source credits, permission, excerpt preparation, settings, hashes and render details are in [audio preview provenance](docs/audio-preview.md).

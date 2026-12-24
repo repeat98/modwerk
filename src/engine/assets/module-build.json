@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
   "kind": "source-packages",
-  "sourceCommit": "896f7c4d4bc7dedb0bc14c37c479895cb512117d",
+  "sourceCommit": "7cf24afb51f6be857a95af3509bac03e01703225",
   "nativeRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
-  "sourceTreeSha256": "ab5089acec851aa72fa7ccc820baa0eefb569b1c03f9ea5cbe86172b6c52357d",
+  "sourceTreeSha256": "52485fd6c5e5da640f32f116d39f26034d3fec190e4b1838b7da33c42982e615",
   "compilerSha256": "015c7b4f8c2ba266bb65a6a10473234d2c089ecc96e0846ef2f969d3eaf9a74d",
   "moduleVersions": {
     "miniverb": "0.3.1-experimental",
-    "tapeecho": "0.2.0-experimental",
+    "tapeecho": "0.2.1-experimental",
     "euclid": "0.1.7-experimental",
     "repitch": "0.2.1-experimental",
     "tapehead": "0.1.2-experimental",
@@ -22,7 +22,7 @@
     "midiverb": "0.2.0-experimental",
     "ringbank": "0.1.0-experimental",
     "void": "0.1.1-experimental",
-    "fuzzbox": "0.2.0-experimental",
+    "fuzzbox": "0.2.1-experimental",
     "glitchbox": "0.1.0-experimental",
     "loopbox": "0.1.1-experimental",
     "scat-johnson": "0.3.0-experimental",
@@ -75,8 +75,8 @@
   },
   "files": {
     "dsp-packages.json": {
-      "bytes": 264319,
-      "sha256": "19d7be0c4b56712f9c0c3d74cc0c0121880b129f645e8e95d0235eabf7770d65"
+      "bytes": 262297,
+      "sha256": "6d1226d8786a97e8dc62a6c8707e681e367f6f8e0b84c061b386e4fb0c5c59d5"
     },
     "resident-dsp.json": {
       "bytes": 6981,
@@ -88,7 +88,7 @@
     },
     "rom-packages.json": {
       "bytes": 28500,
-      "sha256": "c0bd976cc0eb5307b1601ccfc7c44b8cdaaed946e230bd103eddd3f64e29566a"
+      "sha256": "b6416b88c84641208db2f6005de348f0adda13cd460c4b6413423ffe5781e7bb"
     },
     "bootstrap-package.json": {
       "bytes": 2607,
