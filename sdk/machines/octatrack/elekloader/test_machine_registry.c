@@ -336,6 +336,14 @@ static void check_source_starts(void)
             CHECK(selected_start(t, 127u, f, fallback_start) == (int)(1127u + t + f));
     }
     CHECK(start_calls == 16u && !fallback_calls && !fm_calls);
+    /* The Part changes between two frames and a note starts first thing in the next: the new Part's track answers. */
+    part0()[PART_STRIDE + 0x22] = 1; fresh();
+    CHECK(selected_start(0, 127u, 0xc0u, fallback_start) == 1319); mw_frame_exit();
+    misc[0x0f] = 1; /* Part 2: T1 is plain FLEX there */
+    CHECK(selected_start(0, 127u, 0xc0u, fallback_start) == 2319 && fallback_calls == 1u); mw_frame_exit();
+    misc[0x0f] = 0;
+    CHECK(selected_start(0, 127u, 0xc0u, fallback_start) == 1319); mw_frame_exit();
+    start_calls = 16u, fallback_calls = 0;
     /* A trig gate can skip the selected call: selection has no START effects. */
     CHECK(mw_source_start_select(0, fallback_start) != fallback_start);
     CHECK(start_calls == 16u && !fallback_calls && !fm_calls);
