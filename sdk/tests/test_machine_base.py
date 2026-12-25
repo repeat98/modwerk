@@ -769,7 +769,7 @@ class MachineBases(unittest.TestCase):
             parts = machine_base.parts(config, add=add, leave=leave)
             for source in ("../base/runtime.c", "../base/modules.c", "../base/loader.c", "../base/upload.c", "../base/wire.c", "../base/sha256.c"):
                 self.assertIn(source, parts["sources"], name)
-            self.assertIn("sdk/runtime/loader/loader.c", parts["shared"]["base"], name)
+            self.assertIn("sdk/runtime/releases/5fef402d9/loader/loader.c", parts["shared"]["base"], name)
             subs = {(sub["event"], sub["fn"]) for sub in parts["subscribe"]}
             self.assertLessEqual({("ev_tick", "mw_runtime_tick"), ("ev_draw", "mw_runtime_draw"), ("ev_key", "mw_runtime_key"), ("ev_enc", "mw_runtime_enc")}, subs, name)
             self.assertFalse([fn for event, fn in subs if fn.startswith(("mw_runtime", "mw_modules")) and event.startswith("ev_render")], name)
@@ -786,7 +786,7 @@ class MachineBases(unittest.TestCase):
         config = json.loads((APP / "sdk/machines/analog-rytm-mkii/elekloader/base.json").read_text())
         folder = APP / "sdk/machines/analog-rytm-mkii/elekloader/core-ar2"
         includes = [folder, folder / "../base", APP / "sdk/machines/analog-rytm-mkii/include",
-                    APP / "sdk/runtime/loader", APP / "sdk/runtime/upload"]
+                    APP / "sdk/runtime/releases/5fef402d9/loader", APP / "sdk/runtime/releases/5fef402d9/upload"]
         spdx = re.compile(r"SPDX-License-Identifier:\s*GPL-2\.0-(or-later|only)\b")
         for name, add, leave in machine_base.variants(config):
             parts = machine_base.parts(config, add=add, leave=leave)

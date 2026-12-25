@@ -1,5 +1,7 @@
 """Default-empty mandatory board policy; no controller admission or MMIO."""
+import hashlib
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
@@ -34,6 +36,16 @@ class ControllerPolicy(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             result = subprocess.run([str(executable)], capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_a_reviewed_row_has_the_words_its_released_package_declares(self):
+        """With any other number the row never applies. Rows of superseded versions have no package here."""
+        rows = {bytes(int(x, 16) for x in row.split(',')): int(words) for row, words in
+                re.findall(r'\{\{(0x[0-9a-f]{2}(?:,0x[0-9a-f]{2}){31})\}, (\d+)u\}', (POLICY / 'controller_policy.c').read_text())}
+        released = {hashlib.sha256(data).digest(): int.from_bytes(data[48:50], 'big') for data in
+                    (path.read_bytes() for path in (ROOT / 'public/octatrack-modules').glob('*/*.mwrm'))}
+        both = rows.keys() & released.keys()
+        self.assertTrue(both)
+        self.assertEqual({row: rows[row] for row in both}, {row: released[row] for row in both})
 
     @unittest.skipUnless(shutil.which('m68k-elf-gcc') and shutil.which('m68k-elf-nm'),
                          'ColdFire compiler/binutils unavailable')

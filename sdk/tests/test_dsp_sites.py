@@ -39,6 +39,20 @@ class DspSites(unittest.TestCase):
                            {'feature': 32, 'space': 'x', 'cores': ['A'], 'start': '0x7c0c', 'words': '0x8', 'about': 'test'}]
         self.assertIn('#define MW_DSP_CORE_FEATURES(c) ((c) ? 29u : 63u)', dsp_sites.header(reg))
 
+    def test_only_packaged_preprocessors_can_omit_the_site_exit(self):
+        self.assertIn('#define MW_DSP_RETURN_ONLY 0u', dsp_sites.header(self.reg))
+        reg = copy.deepcopy(self.reg)
+        reg['features'].append(dict(bit=16, name='preprocessor', cores=['A', 'B'], implies=[],
+                                    packaged=True, returnOnly=True))
+        reg['sites'][5]['features'].append(16)
+        reg['regions'].append(dict(feature=16, space='x', cores=['A', 'B'], start='0x3700', words='0x140', about='test'))
+        with tempfile.TemporaryDirectory() as d:
+            path = pathlib.Path(d) / 'dsp-sites.json'
+            path.write_text(json.dumps(reg))
+            header = dsp_sites.header(dsp_sites.load(path))
+            self.assertIn('#define MW_DSP_PACKAGED 20u', header)
+            self.assertIn('#define MW_DSP_RETURN_ONLY 16u', header)
+
     def test_a_region_over_the_dispatch_tables_is_refused(self):
         home, words = dsp_sites.dispatch_tables()
         self.assertEqual((home, words), (0x7a92, 256))  # 128 ids: init[128], then proc[128]
@@ -72,6 +86,8 @@ class DspSites(unittest.TestCase):
         for mutate in (lambda r: r['sites'][1].update(index=7),
                        lambda r: r['sites'][0].update(kind='unknown-kind'),
                        lambda r: r['features'][3].update(bit=16),
+                       lambda r: r['features'][3].update(returnOnly=True),
+                       lambda r: r['features'][2].update(returnOnly='true'),
                        lambda r: r['regions'][0].update(shared=True),
                        lambda r: r['regions'][1].update(start='0x7f00')):
             reg = copy.deepcopy(self.reg)

@@ -148,6 +148,14 @@ export function modulesToPutBack(base: string, saved: number | undefined, invent
   const last = lastInventory(undefined, base)
   return last?.moduleIds.length ? last : undefined
 }
+/** What of it the site can sync, and the modules it leaves out: paused ones, and ones the site does not list. Undefined when
+ * nothing else is left. */
+export function availableToPutBack(last: LastSeen, available: (id: string) => boolean): LastSeen & { leftOut: string[] } | undefined {
+  const moduleIds = last.moduleIds.filter(available), leftOut = last.moduleIds.filter(id => !available(id))
+  if (!moduleIds.length) return undefined
+  // A set can't hold a USB Audio setup without the module.
+  return { ...last, moduleIds, leftOut, offIds: last.offIds?.filter(available), ...leftOut.includes(USB_AUDIO_MODULE) ? { usbAudio: undefined, usbAudioInstallPreset: undefined } : {} }
+}
 
 /** A listbox's keys: the option an arrow, Home or End moves to; undefined for any other key. */
 export function listboxMove(key: string, index: number, count: number): number | undefined {
@@ -160,6 +168,10 @@ export function listboxMove(key: string, index: number, count: number): number |
 const CONFIRMED = 'modwerk.octatrack.confirmed-packages'
 export function rememberPackages(base: string, sums: ReadonlyMap<string, string>) {
   try { const all = JSON.parse(localStorage.getItem(CONFIRMED) ?? '{}'); localStorage.setItem(CONFIRMED, JSON.stringify({ ...all && typeof all === 'object' ? all : {}, [base]: Object.fromEntries(sums) })) } catch { /* storage is optional */ }
+}
+/** The bases this browser confirmed packages on. */
+export function rememberedBases(): string[] {
+  try { return Object.keys(JSON.parse(localStorage.getItem(CONFIRMED) ?? '{}')) } catch { return [] }
 }
 export function rememberedPackages(base: string): Record<string, string> {
   try { const value = JSON.parse(localStorage.getItem(CONFIRMED) ?? '{}')?.[base]; return value && typeof value === 'object' && Object.values(value).every(sum => typeof sum === 'string' && /^[0-9a-f]{64}$/.test(sum)) ? value : {} } catch { return {} }

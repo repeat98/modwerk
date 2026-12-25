@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { hostLeft, machineSummary, members, pullAll, reportsByMember, saveFailure, shedLines, summary, unitLines, when } from './diagnostics-pull.mjs'
+import { hostLeft, machineSummary, members, pullAll, refusedLines, reportsByMember, saveFailure, shedLines, summary, unitLines, when } from './diagnostics-pull.mjs'
 
 const entry = (n, username = 'tester', data = { event: 'health', phase: 'ready' }) =>
   ({ eventId: 'e' + n, username, createdAt: new Date(Date.UTC(2026, 9, 15, 0, 0, n)).toISOString(), data })
@@ -344,6 +344,13 @@ describe('diagnostics pull', () => {
       .toEqual([['3', true], ['5', false], ['7', false]])
     expect(lines.find(l => l.includes('#6 '))).toContain('0x4001d078 level 0 in TCB 0x0 (stock’s USB DISK reply wait)')
   })
+  it('counts a freeze in the USB interrupt’s own reply wait, even after the keys that open USB DISK MODE', () => {
+    const at = (seq, kind, a = 0, more = {}) => ({ seq, boot: 1, second: 0, kind, a, cpu: 0, dsp1to4: 0, dsp5to8: 0, machines: Array(24).fill(0),
+      fx: Array(16).fill(0), keys: [...Array(12).fill(255), 0x1c, 0x20, 0x21, 0x31], screen: 0, tempo24: 0, playing: false, ...more })
+    const pc = (seq, a, sr) => at(seq, 'freeze_pc', a, { screen: a, cpu: sr, dsp5to8: sr })
+    const lines = unitLines([at(1, 'freeze'), pc(2, 0x4001d078, 0x2400), at(3, 'freeze'), pc(4, 0x4001cc70, 0x2400), at(5, 'freeze'), pc(6, 0x4001d6d8, 0x2400), at(7, 'freeze'), pc(8, 0x4001d078, 0x2700)])
+    expect(lines.filter(l => / freeze /.test(l)).map(l => [l.match(/#(\d+)/)[1], l.endsWith('not a hang)')])).toEqual([['1', false], ['3', false], ['5', false], ['7', true]])
+  })
   it.each([
     [0x3ffffffe, false], [0x40000000, true], [0x40fffffc, true], [0x41000000, false],
   ])('only prints instruction bytes the crash handler captured at PC %i', (pc, captured) => {
@@ -385,16 +392,31 @@ describe('diagnostics pull', () => {
   })
   it('puts each machine\'s skipped renders beside what admission books for it, most first', () => {
     const machines = Array(24).fill(0); machines.splice(0, 3, 1, 0x46, 0x4d); machines.splice(6, 3, 1, 0x46, 0x4d); machines.splice(15, 3, 1, 0x55, 0x47) // T1, T3 FM, T6 UG
+    const vector = Array(24).fill(0), other = Array(24).fill(1); vector.splice(3, 3, 0, 0x53, 0x32)
     const at = (seq, boot, kind, a) => ({ seq, boot, second: seq, kind, a, cpu: 800, dsp1to4: 0, dsp5to8: 0, machines, fx: Array(16).fill(0), keys: Array(16).fill(255), screen: 0, tempo24: 2880, playing: true })
     const member = (...records) => ({ incidents: new Map(records.map(r => ['0/' + r.seq, { ...r, epoch: 0 }])) })
     const found = new Map([
       ['a', member(at(1, 1, 'shed', (0b101 << 24 | 40) >>> 0), at(2, 1, 'shed', (0b101 << 24 | 900) >>> 0), at(3, 2, 'shed', 1 << 24 | 50))], // FM on T1 and T3 shed; a second start, T1 only
       ['b', member(at(1, 1, 'shed', (1 << 29 | 7) >>> 0))], // only T6 (UG) shed
+      // VECTOR on T2, named by a CPU record; what a set, a detail and a start record hold in that field names no machine.
+      ['c', member({ ...at(1, 1, 'cpu', 1), machines: vector }, { ...at(2, 1, 'set', 3), machines: other }, { ...at(3, 1, 'detail', 3), machines: other }, { ...at(4, 2, 'start', 0), machines: other })],
       ['repeat98', member(at(1, 1, 'shed', (0b101 << 24 | 99999) >>> 0))]])
-    const lines = shedLines(found, { synth: { first: 31.3, each: 26.9 } }, new Map([['FM', 'synth'], ['UG', 'ungemach']]))
+    const lines = shedLines(found, { synth: { first: 31.3, each: 26.9 } }, new Map([['FM', 'synth'], ['UG', 'ungemach'], ['S2', 'vector']]))
+    // Every log's track list names T6's UG, and b's names FM: only units and starts whose shed tracks held it dropped it.
     expect(lines).toEqual([
-      '  synth (FM): 1 unit, 2 starts, 950 renders skipped, 1 of those starts with two or more of its tracks; booked first 31.3, each 26.9',
-      '  ungemach (UG): 1 unit, 1 start, 7 renders skipped; not booked'])
+      '  synth (FM): dropped on 1 of 2 units whose log names it, 2 of 3 starts, 950 renders skipped, 1 of those starts with two or more of its tracks; booked first 31.3, each 26.9',
+      '  ungemach (UG): dropped on 1 of 2 units whose log names it, 1 of 3 starts, 7 renders skipped; not booked',
+      '  vector (S2): dropped on 0 of 1 unit whose log names it, 0 of 1 start, 0 renders skipped; not booked'])
+  })
+  it('names the last refused picks, each once, and which were taken while stopped', () => {
+    const at = (seq, boot, name, a, why = 1, stopped = 0) => ({ epoch: 0, seq, boot, second: seq, kind: 'detail', a, cpu: 0, dsp1to4: 0, dsp5to8: 0,
+      machines: [...Array(10).fill(0), stopped, ...Array(13).fill(0)], fx: Array(16).fill(0), keys: Array(16).fill(255), screen: Buffer.from(name).readUInt32BE(0), tempo24: why, playing: false })
+    const member = (...records) => ({ incidents: new Map(records.map(r => ['0/' + r.seq, r])) })
+    expect(refusedLines(new Map([
+      ['a', member(at(1, 1, 'TAPE', 1, 1, 1), at(2, 1, 'TAPE', 1), at(3, 1, 'TAPE', 2), at(4, 2, 'FM S', 1, 1 << 16), at(5, 3, 'NONE', 0))], // the second beside a LATE record: the same refusal
+      ['b', member(at(1, 1, 'TAPE', 1))], ['repeat98', member(at(1, 1, 'TAPE', 1))]]))).toEqual([
+      '  TAPE (effect): last refused pick 3 times on 2 units, 1 while stopped',
+      '  FM S (machine): last refused pick 1 time on 1 unit, 0 while stopped'])
   })
   it('names the machines a CPU record refused this time, and keeps an older base’s record as it was', () => {
     const machines = Array(24).fill(0); machines.splice(6, 3, 1, 0x46, 0x4d); machines.splice(15, 3, 0, 0x47, 0x52) // T3 FM, T6 GR

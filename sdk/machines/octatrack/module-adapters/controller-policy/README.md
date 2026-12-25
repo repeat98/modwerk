@@ -37,9 +37,10 @@ ACTIVE. A `0` publication result means definitely unchanged, not partial commit.
 
 Jobs bind generation, a board ticket, the actual 16-bit wire sequence, core,
 operation, reset offset/count and CAS expected/desired masks. RESET ranges are
-bounded to 24 words. The backend must refuse actual transport sequence wrap or
-reuse, including unrelated operations: the helper cannot observe unreported wire
-wraps. Exhausted generations and tickets also refuse. The RESTORE job
+bounded to 24 words. The ticket alone orders jobs. The load meter's packets wrap
+the wire sequence while a controller stays active, so a job after the wrap has a
+smaller number than the last one; the transport never lets one job span the wrap.
+Exhausted generations and tickets refuse. The RESTORE job
 operation is reserved and closed. `mw_controller_restore` instead re-arms a
 disabled (RETIRING) generation whose image is published again (an abandoned
 removal, a rolled-back replacement) for a complete zero reset and enable, only

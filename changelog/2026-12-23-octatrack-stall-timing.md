@@ -1,0 +1,1 @@
+Fix: Octatrack stall reports now distinguish timing measured after a wait from the original delay. On development builds, `npm run device -- do stall` also shows the last eight entry delays when the unit kept them for that stall.

@@ -1671,6 +1671,7 @@ static const unsigned char mv_value[3][MV_VALUES] = {
     224, 224,
   },
 };
+static const unsigned char mv_count[3] = {63, 102, 63};
 static const char mv_names[MV_PROGRAMS][20] = {
     "1 .2S SMALL BRIGHT", "2 .2S SMALL WARM", "3 .2S MEDIUM BRIGHT", "4 .3S SMALL BRIGHT",
     "5 .3S SMALL WARM", "6 .4S MEDIUM BRIGHT", "7 .4S MEDIUM WARM", "8 .6S SMALL BRIGHT",

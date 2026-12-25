@@ -1,6 +1,6 @@
 # Fuzzbox
 
-Version 0.2.0-experimental · by @jrs1717 · experimental: tested on the author's unit (see TESTING.md).
+Version 0.2.1-experimental · by @jrs1717 · experimental: tested on the author's unit (see TESTING.md).
 
 ## Overview
 
@@ -54,7 +54,7 @@ On MKI, FUNC is labelled FUNCTION.
 - Runs on FX1 or FX2 of any track and on both DSP cores; it needs no buffer.
 - Declared incompatible with Analog BD, which currently requires the stock DSP effects, as every custom DSP effect is.
 - A project that selects Fuzzbox on a set without it falls back as described in the base's missing-module rules.
-- Cost: at most 349.8 executed DSP instructions a sample in SUST, 283 in VINT and CLIP and 317 in OCTV in dsp_host, 1.11x stock SPRING REV's worst (314) and 1.06x DJ EQ's (331). 0.1.0 cost 0.1 % of a frame an instance on the author's MKII, with seven admitted at once.
+- Cost: at most 283.7 executed DSP instructions a sample in dsp_host (SUST with a trig split; unsplit at the dearest setting SUST 274, OCTV 258, VINT and CLIP 228), 0.90x stock SPRING REV's worst (314) and 0.86x DJ EQ's (331). 0.2.1 is lighter on the DSP than 0.2.0 (349.8) but still declares 301 a sample, the room the base books for each pick, so no more Fuzzboxes fit at once than with 0.2.0. On the author's MKII (package 756c26df): 0 % of a frame, tracks 1-4's DSP load up 9.4 points with it on T1 FX2, seven admitted at once while playing.
 - Aliasing: a hard fuzz folds high harmonics back at 44.1 kHz (fx:audit -5 to -22 dBc on 1-9 kHz tones at full DIST; TESTING.md). It was judged acceptable by ear; there is no oversampling.
 - VOL above 64 on a loud track reaches full scale and is limited there (a harder, flatter fuzz).
 
@@ -72,7 +72,7 @@ Original code by @jrs1717 under the MIT licence in [LICENSE](LICENSE). The voici
 
 ![Fuzzbox main page: DIST, TONE, VOL, MIX](media/ot-controls.png)
 
-Both captured on the author's Octatrack over USB from 0.2.0 (media/capture.json).
+Both captured on the author's Octatrack over USB from 0.2.1 (package 0ddbf0c5; the screens are the same in 756c26df) (media/capture.json).
 
 ## Develop
 

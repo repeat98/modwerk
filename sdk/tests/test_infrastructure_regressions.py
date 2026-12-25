@@ -164,6 +164,25 @@ class FloatingCavePlacement(unittest.TestCase):
         loop = source[source.index('    for _c, _b in _plan:'):]
         self.assertLess(loop.index('floating_cave_at('), loop.index('past the stock zero run (or into the long chooser list)'))
 
+class OmittedCardEffects(unittest.TestCase):
+    def omitted(self, modules, selected):
+        # Run the builder's own selection of omitted modules, without booting the firmware-dependent builder.
+        select = next(node for node in ast.walk(tree) if isinstance(node, ast.Assign)
+                      and any(isinstance(target, ast.Name) and target.id == '_omitted' for target in node.targets))
+        fixture = {'remix_modules': lambda: {m.key: m for m in modules}, 'REMIX': types.SimpleNamespace(modules=set(selected)),
+                   'NEW_IDS': {m.key: m.menu.fx2_id for m in modules if m.key in selected},
+                   'remix_registry': types.SimpleNamespace(CARD_FX_IDS=0x20)}
+        exec(compile(ast.Module(body=[select], type_ignores=[]), 'omitted_fixture', 'exec'), fixture)
+        return [m.key for m in fixture['_omitted']]
+
+    def test_only_free_ids_inside_the_card_tables_are_aliased(self):
+        def module(key, fx2_id):
+            return types.SimpleNamespace(key=key, is_stock=False, menu=types.SimpleNamespace(fx2_id=fx2_id, replaces=None))
+        modules = [module('CHOSEN', 0x0a), module('SAME ID', 0x0a), module('LAST', 0x1f), module('USB ONLY', 0x20), module('FREE', 0x0b)]
+        self.assertEqual(self.omitted(modules, ['CHOSEN']), ['LAST', 'FREE'])
+        # The id is free again once the module that shares it is left out too.
+        self.assertEqual(self.omitted(modules, []), ['CHOSEN', 'SAME ID', 'LAST', 'FREE'])
+
 class ToolSyntax(unittest.TestCase):
     def test_all_vendored_python_tools_parse(self):
         import ast
@@ -175,7 +194,7 @@ class ToolSyntax(unittest.TestCase):
 EXTENSIONS = ['air-chorus-split-builder.json', 'plain-formatter-builder.json', 'floating-cave-overflow-builder.json', 'octabam-emulator-gates-5c71bc8c.json',
               'ptable2-builder.json', 'octabam-emulator-parent-exit-54200264.json', 'dram-rom-symbols-builder.json', 'runtime-join-builder.json',
               'fx-ids-preferred-builder.json', 'loadable-dsp-subst-builder.json', 'mpysu-spectrum-row-builder.json',
-              'seven-position-switch-builder.json', 'select-own-widget-builder.json']
+              'seven-position-switch-builder.json', 'select-own-widget-builder.json', 'omitted-card-ids-builder.json']
 # Documentation-only imports, oldest first: upstream files byte for byte, no build input.
 DOC_IMPORTS = ['octabam-docs-30fbb8e4.json', 'octabam-docs-dcf93d37.json', 'octabam-docs-6328143e.json', 'octabam-docs-bc144523.json',
                'octabam-docs-5f8e779f.json', 'octabam-docs-54200264.json', 'octabam-docs-f7d72906.json']
@@ -343,6 +362,19 @@ class SelectiveImport(unittest.TestCase):
         # on the change writes identical files.
         self.assertGreaterEqual(len(record['packages']), 12)
         self.assertTrue({'dsp-packages.json', 'descriptor-recipes.json', 'requested-packages.json'} <= {row['path'] for row in record['packages']})
+        for row in record['packages']:
+            self.assertEqual(row['before'], row['after'], row['path'])
+
+    def test_the_omitted_card_ids_fix_preserves_existing_native_builds(self):
+        import json
+        record = json.loads((ROOT.parent / 'infrastructure-verification/omitted-card-ids-builder.json').read_text())
+        self.assertEqual(record['kind'], 'omitted-card-ids-builder-regression')
+        self.assertEqual(set(record['builderAdaptations']), {'tools/build/build_bus.py'})
+        for path, change in record['builderAdaptations'].items():
+            self.assert_extension_holds('omitted-card-ids-builder.json', path, change['after'])
+        for path, digest in record['builderSourcesUnchanged'].items():
+            self.assert_extension_holds('omitted-card-ids-builder.json', path, digest)
+        self.assertGreaterEqual(len(record['packages']), 12)
         for row in record['packages']:
             self.assertEqual(row['before'], row['after'], row['path'])
 

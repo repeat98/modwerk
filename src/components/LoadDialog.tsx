@@ -44,7 +44,7 @@ function DigitaktArtwork({ id }: { id?: string }) {
  * Runtime package changes are reviewed even when the visible member IDs stay the same. A base upgrade or
  * unavailable package stops preparation here; the installer preserves this set. A failed sync offers `onReport`.
  */
-export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly = false, putBack = false, comesBackOn = [], inventory, prepareUpdate, onClose, onInstallBase, onEdit, onReport }: {
+export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly = false, putBack = false, comesBackOn = [], leftOut = [], inventory, prepareUpdate, onClose, onInstallBase, onEdit, onReport }: {
   link: UnitLink; set: InventoryTarget; installedOnly?: boolean
   /** The machine it syncs (sync-machine.ts): the Octatrack's unless named. */
   machine?: SyncMachine; inventory?: Inventory; prepareUpdate?: PrepareUpdate; onClose: () => void
@@ -52,6 +52,8 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
   putBack?: boolean
   /** With `putBack`: the modules that were switched off on the unit before the base changed. They come back on. */
   comesBackOn?: readonly string[]
+  /** With `putBack`: the modules this sync can't put back, paused or not on the site. */
+  leftOut?: readonly string[]
   /** Opens the base installer: with a layout when the set needs the base in another USB Audio layout. */
   onInstallBase: (layout?: BaseLayout) => void; onEdit: () => void; onReport?: () => void
 }) {
@@ -187,6 +189,7 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
   // Modules the site doesn't list, installed from a computer (a developer's own build, an open pull request): the site sends
   // its set as the whole set, so a sync removes them, said by the name the unit gives them (issue #2850).
   const names = inventory?.localNames ?? {}, local = (changes?.remove ?? []).filter(id => !moduleName(id))
+  const resting = leftOut.filter(id => moduleName(id)), unlisted = leftOut.length - resting.length
   const failed = step === 'done' && !!(error || notice?.tone === 'error')
   const blocked = !!tooMany || !!problem || paused.length > 0
   const warnBefore = !!(studio.length && connected && review?.needsSync && !blocked)
@@ -212,6 +215,8 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
         : <>
           {putBack && <p className="base-install-intro">The base on your {name} changed, so it started without your modules. Sync them to put them back.</p>}
           {putBack && comesBackOn.length > 0 && <p className="base-install-intro">{list([...comesBackOn])} {comesBackOn.length === 1 ? 'was' : 'were'} switched off on your {name} and {comesBackOn.length === 1 ? 'comes' : 'come'} back on. To switch {comesBackOn.length === 1 ? 'it' : 'them'} off again, use <code className="menu-path">{machine.menu}</code> after the sync.</p>}
+          {putBack && resting.length > 0 && <p className="base-install-intro">{list(resting)} {resting.length === 1 ? 'is' : 'are'} paused for now, so this sync leaves {resting.length === 1 ? 'it' : 'them'} out.</p>}
+          {putBack && unlisted > 0 && <p className="base-install-intro">{unlisted === 1 ? 'One module isn’t' : unlisted + ' modules aren’t'} on the site. Install {unlisted === 1 ? 'it' : 'them'} again from your computer after the sync.</p>}
           <p className="load-summary">Adds {changes.add.length} · Removes {changes.remove.length}{updates.length > 0 && <> · Updates {updates.length}</>}{refreshes.length > 0 && <> · Refreshes {refreshes.length}</>}{routing && ' · Changes USB Audio routing'}</p>
           {refreshes.length > 0 && <p className="link-hint">We couldn’t verify individual versions on your Octatrack. Sync reinstalls the current versions of the modules marked “Refreshes”.</p>}
         </>}
