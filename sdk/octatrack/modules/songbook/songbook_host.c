@@ -502,6 +502,10 @@ int main(void)
     int before = file_count();
     as_project_stored();
     check("SAVE PROJECT copies arr09-arr24 and arrbook to .strd, and nothing past them", find("/SET/PROJ/arr09.strd") && find("/SET/PROJ/arr24.strd") && !find("/SET/PROJ/arr25.strd") && find("/SET/PROJ/arrbook.strd") && file_count() == before + 17);
+    host_dir = ""; before = file_count();          /* stock answered no project directory */
+    as_project_stored(); as_project_reloaded();
+    check("SAVE or RELOAD with no project directory writes nothing (not to the card's root)", file_count() == before && !find("/arrlists.strd") && !find("/arr09.strd"));
+    host_dir = "/SET/PROJ";
     mark(0x55); cs1[CHG] = 1; job();               /* book 2 edited and written after the save */
     as_project_reloaded(); as_project_new(); mark(0x10);
     check("RELOAD PROJECT leaves the slots on book 1", book() == 0);
@@ -1423,6 +1427,37 @@ int main(void)
       check("the setlist ended and that book in the slots", !(rec[7] & 0x80) && book() == b0 + 1u);
       check("its arrangement 3 chosen", chosen == 2);
       change_window = 0; yes_handler = y; as_tick(0); }
+
+    /* The developer's MKII, 20 December 2026: a boot with no set while book 2 was in the slots let stock save book 2
+     * over arr01-08; the module came back taking the slots for book 1, and the next switch replaced book 1's backup
+     * with the copy. Book 1's own arrangements were then nowhere on the card. */
+    { char p[64];
+      mark(0x10);
+      for (unsigned n = 0; n < SLOTS; ++n) { snprintf(p, sizeof p, "/SET/PROJ/arr%02u.bak", n + 1); host_arr_write(p, n); }
+      mark(0x20);
+      for (unsigned n = 0; n < SLOTS; ++n) { snprintf(p, sizeof p, "/SET/PROJ/arr%02u.work", n + 9); host_arr_write(p, n); }
+      put_arr01_08();                                 /* stock without the module: book 2's slots over arr01-08 */
+      rec[4] = 0; rec[8] ^= 0xff;                     /* the record says book 1, its fingerprint off */
+      cs1[CHG] = 0; last_message[0] = 0;
+      as_host_reinstall(); as_modules_ready();
+      int w0 = writes; job();
+      check("book 1 overwritten by book 2: the slots are taken for book 2, and nothing is written", book() == 1 && writes == w0);
+      check("it says book 1 comes back from its backup", strstr(last_message, "BOOK 1 LOST") != 0);
+      check("book 1's backup is kept", find("/SET/PROJ/arr01.bak")->work[50] == (uint8_t)(0x10 + (W(0) + 50) % 7));
+      change_window = 0x46c7d384u; tap(LEFT); change_window = 0; job();
+      check("opening book 1 brings back its own arrangements", book() == 0 && marked(0x10));
+      cs1[CHG] = 0xff; job();
+      check("and the next write puts them back into arr01-08", find("/SET/PROJ/arr01.work")->work[50] == (uint8_t)(0x10 + (W(0) + 50) % 7)
+            && find("/SET/PROJ/arr09.work")->work[50] == (uint8_t)(0x20 + (W(0) + 50) % 7));
+      /* Taken for book 1 once more with the copy in the slots (no start check this time): leaving it keeps the backup. */
+      mark(0x20); put_arr01_08(); cs1[CHG] = 0; last_message[0] = 0;
+      change_window = 0x46c7d384u; tap(RIGHT); change_window = 0; job();
+      check("leaving book 1 that holds book 2's arrangements does not replace its backup", find("/SET/PROJ/arr01.bak")->work[50] == (uint8_t)(0x10 + (W(0) + 50) % 7)
+            && strstr(last_message, "BOOK 1 BACKUP KEPT") != 0);
+      /* A book 1 of its own, unlike any other book, still refreshes its backup on leaving. */
+      change_window = 0x46c7d384u; tap(LEFT); change_window = 0; job(); mark(0x40); cs1[CHG] = 0xff; job(); last_message[0] = 0;
+      change_window = 0x46c7d384u; tap(RIGHT); change_window = 0; job();
+      check("an ordinary book 1 still writes its backup", find("/SET/PROJ/arr01.bak")->work[50] == (uint8_t)(0x40 + (W(0) + 50) % 7) && !strstr(last_message, "BACKUP KEPT")); }
 
     printf("%d checks, %d failed\n", checks, failures);
     return failures != 0;

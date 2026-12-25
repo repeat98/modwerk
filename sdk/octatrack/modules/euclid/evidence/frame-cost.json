@@ -1,10 +1,10 @@
 {
   "module": "euclid",
-  "version": "0.1.6-experimental",
-  "base": "46c30886 (base 0.8.2 development twin of main 48f4a9b9c)",
-  "scene": "Dev17 bank C, Part 1 as loaded after the RAM boot, stopped; picks on C02 (one trig, on T7), readings on C04 (trigs on steps 1/5/9/13 of T1-T4, T6, T7; T2 and T4 play samples; rebuilt in the working copy on 26 Nov, not saved) at 126 BPM; owner's MKII, OS 1.40C",
+  "version": "0.1.7-experimental",
+  "base": "3351c9f0 (base 0.8.10 development twin of main 96c1e8746)",
+  "scene": "C01, Part 1, stopped. MKII, OS 1.40C",
   "seconds": 8,
-  "measuredAt": "2026-11-26T20:57:38.612Z",
+  "measuredAt": "2026-12-22T15:52:36.665Z",
   "tracks": [
     "T1",
     "T3",
@@ -12,20 +12,20 @@
     "T7"
   ],
   "rest": 0,
-  "first": 4.2,
-  "each": 0.5,
+  "first": 3.7,
+  "each": 1.7,
   "points": [
-    82.1,
-    84.8,
-    86.8,
-    87.3,
-    87.8
+    86.3,
+    90,
+    89.9,
+    91.6,
+    91.9
   ],
   "adds": [
-    2.7,
-    4.7,
-    5.2,
-    5.7
+    3.7,
+    3.6,
+    5.3,
+    5.6
   ],
   "admission": [
     {
@@ -34,19 +34,19 @@
       "track": "T1",
       "seconds": 8,
       "admitted": true,
-      "frameMax": 56.2,
-      "frame": 31.1,
+      "frameMax": 68.4,
+      "frame": 40.8,
       "dropped": 0,
       "stalls": 0
     },
     {
       "pattern": "medium",
-      "number": 4,
+      "number": 1,
       "track": "T1",
       "seconds": 8,
       "admitted": true,
-      "frameMax": 85.1,
-      "frame": 39.8,
+      "frameMax": 88.3,
+      "frame": 52.5,
       "dropped": 0,
       "stalls": 0
     }

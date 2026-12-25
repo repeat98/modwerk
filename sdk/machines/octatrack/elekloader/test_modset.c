@@ -24,7 +24,8 @@ enum runtime_check modwerk_runtime_refused_check(void) { return (enum runtime_ch
 void modwerk_diag_refused(uint32_t module, uint32_t refusal, uint32_t used, uint32_t largest, uint32_t check) { refused_m = module, refused_c = refusal, refused_used = used, refused_largest = largest, refused_k = check; }
 enum runtime_refusal modwerk_runtime_refusal(void) { return refusal_now; }
 static enum runtime_refusal noted = RUNTIME_MALFORMED; /* what modset.c told the loader a refusal was */
-void modwerk_runtime_refused(enum runtime_refusal why) { noted = why; }
+static unsigned noted_place;                          /* ... and the package it named */
+void modwerk_runtime_refused(enum runtime_refusal why, unsigned place) { noted = why, noted_place = place; }
 #include <setjmp.h>
 #include <stdio.h>
 #include <string.h>
@@ -92,11 +93,17 @@ static void accept(unsigned k, uint32_t n) { modwerk_modset_candidate(package[k]
 static void cut(void) /* RAM gone, the card and battery RAM kept: a crash restart or a power cycle */
 {
     memset(set, 0, sizeof set); restored = 0; pending = 0; slot = 0; keep_bytes = 0; prepared = installed = entered = 0; restore_tries = 0;
-    restore_count = 0; adopted = 0; unread = 0; reread = waited = 0; reread_at = 0; slot0_reads = 0; ready_due = 0;
+    restore_count = 0; adopted = 0; unread = 0; reread[0] = reread[1] = waited = asked = play_held = served_at = 0; reread_at = 0; slot0_reads = 0; ready_due = 0;
     modwerk_modset_result = 0; notice = 0; notice_after = 0; modwerk_test_ticks = 200;
     modwerk_modset_notice_tick(); /* the ticks before the restore */
 }
 static void boot(void) { modwerk_test_guard.armed = 0; cut(); } /* after a start that ran and settled */
+/* The restore of a start, with its later tries at a file that did not read. */
+static void start(void)
+{
+    modwerk_modset_service();
+    while (!restored && unread) modwerk_test_ticks += RESTORE_RETRY, modwerk_modset_service();
+}
 static void run(unsigned ticks) { while (ticks--) ++modwerk_test_ticks, ++modwerk_test_frames, modwerk_modset_notice_tick(); }
 static void stand(unsigned ticks) { while (ticks--) ++modwerk_test_ticks, modwerk_modset_notice_tick(); } /* frames stopped */
 static uint8_t named[2][72];
@@ -226,8 +233,8 @@ int main(void)
     modwerk_test_gate = 0; modwerk_modset_service(); CHECK(pending && modwerk_modset_due()); modwerk_test_gate = 1;
     write_fail = 1; modwerk_modset_service();
     CHECK(modwerk_modset_result == SAVE_FAILED && pending && modwerk_modset_unsaved() == 3u && !modwerk_modset_due());
-    write_fail = 0; written = writes; modwerk_modset_service(); CHECK(writes == written); /* ten seconds to the retry */
-    modwerk_test_ticks += 600; CHECK(modwerk_modset_due()); modwerk_modset_service();
+    write_fail = 0; written = writes; modwerk_modset_service(); CHECK(writes == written); /* half a second to the retry */
+    modwerk_test_ticks += 30; CHECK(modwerk_modset_due()); modwerk_modset_service();
     CHECK(modwerk_modset_result == SAVED && !pending && !modwerk_modset_unsaved() && !modwerk_modset_due());
     accept(0, 48); CHECK(modwerk_modset_count == 4); modwerk_modset_service(); /* a legacy install keeps the kept */
     boot(); modwerk_modset_service(); CHECK(modwerk_modset_result == RESTORED && installed == 4);
@@ -499,7 +506,7 @@ int main(void)
     CHECK(be32(card[1] + 8) == 3 && be32(card[0] + 8) == 2 && !pending);
     /* Both unreadable at a start: DAMAGED, not "nothing saved". A Keep made then is written to both files before it
      * counts as saved, so once they read again nothing of generation 3 is left to win over it. */
-    card_unread[0] = card_unread[1] = 1; boot(); modwerk_modset_service();
+    card_unread[0] = card_unread[1] = 1; boot(); start();
     CHECK(modwerk_modset_result == DAMAGED && !installed && used() == HEADER);
     card_unread[0] = card_unread[1] = 0; written = writes;
     accept(2, 48); modwerk_modset_service(); CHECK(pending && writes == written + 1 && modwerk_modset_due());
@@ -507,7 +514,7 @@ int main(void)
     boot(); modwerk_modset_service(); CHECK(modwerk_modset_result == RESTORED && installed == 1 && ids[0] == 0x503u);
     /* The newer unreadable, the older whole: the older restores and the Keep goes into the unreadable one, once. */
     accept(3, 48); modwerk_modset_service(); accept(4, 48); modwerk_modset_service(); /* older {503, 501}, newer + 502 */
-    card_unread[slot] = 1; boot(); modwerk_modset_service();
+    card_unread[slot] = 1; boot(); start();
     CHECK(modwerk_modset_result == RESTORED && installed == 2 && card_unread[slot ^ 1u]);
     card_unread[0] = card_unread[1] = 0; written = writes;
     accept(0, 36); modwerk_modset_service(); CHECK(!pending && writes == written + 1 && modwerk_modset_result == SAVED); /* 503 out */
@@ -526,7 +533,7 @@ int main(void)
     accept(0, 48); modwerk_modset_service(); accept(1, 48); modwerk_modset_service();
     CHECK(be32(card[0] + 8) > be32(card[1] + 8)); /* slot 0 newer: the restore reads it again */
     slot0_fail = 2; boot(); modwerk_modset_service();
-    CHECK(!restored && !installed && reread == 1);
+    CHECK(!restored && !installed && reread[0] == 1);
     modwerk_test_ticks += RESTORE_RETRY; modwerk_modset_service();
     CHECK(modwerk_modset_result == RESTORED && installed == 2);
     slot0_fail = 0;
@@ -544,6 +551,39 @@ int main(void)
     for (unsigned i = 0; i < RESTORE_WAITED + 10u; ++i) ++modwerk_test_ticks, modwerk_modset_service();
     CHECK(!restored && refused_c == RESTORE_WAIT && refused_m == 6u && said("PRESS STOP TO LOAD MODULES") && set_records == records + 1);
     refused_c = 0; modwerk_test_ticks += 600u; modwerk_modset_service(); CHECK(!refused_c); /* once a start */
+    modwerk_test_gate = 1; modwerk_test_paused = 0; modwerk_modset_service();
+    CHECK(modwerk_modset_result == RESTORED && installed == 2);
+    /* PLAY before the restore, while the project's files still load: it waits and says why, until the modules are in, so
+     * the pattern never plays without them (a tester, 22 December 2026). The packages the loader refuses BUSY count too. */
+    modwerk_test_said = 0; boot();
+    CHECK(modwerk_modset_holds_play() && said("LOADING MODULES"));
+    refuse_id = 0x901u, busy_left = 1; modwerk_modset_service();
+    CHECK(!restored && modwerk_modset_holds_play());
+    modwerk_test_ticks += RESTORE_RETRY; modwerk_modset_service(); modwerk_test_said = 0;
+    CHECK(modwerk_modset_result == RESTORED && installed == 2 && !modwerk_modset_holds_play() && !modwerk_test_said);
+    /* A big project's files take longer than any limit and the service does not run meanwhile: still held. Never for good
+     * after them: 30 s, or 2 s with no card. A start that finds no set, or skips it, lets PLAY through at once. */
+    for (int none = 0; none < 2; ++none) {
+        uint32_t hold = none ? NO_CARD_HOLD : PLAY_HOLD;
+        boot(); modwerk_test_no_card = none; modwerk_test_gate = 0; modwerk_test_ticks = 3u * PLAY_HOLD;
+        CHECK(modwerk_modset_holds_play()); modwerk_modset_service();
+        modwerk_test_ticks += hold - 1u; CHECK(modwerk_modset_holds_play()); ++modwerk_test_ticks; CHECK(!modwerk_modset_holds_play());
+        modwerk_test_no_card = 0; modwerk_test_gate = 1;
+    }
+    HOLD(PROJ); boot(); modwerk_modset_service(); LET_GO(); CHECK(modwerk_modset_result == SKIPPED && !modwerk_modset_holds_play());
+    /* A start that finds no set shows nothing, unless a PLAY waited for it. */
+    card_unread[0] = card_unread[1] = 1; boot(); start(); modwerk_test_said = 0; run(NOTICE_LAST); CHECK(!modwerk_test_said);
+    boot(); CHECK(modwerk_modset_holds_play()); start(); run(NOTICE_LAST);
+    CHECK(modwerk_modset_result == DAMAGED && said("PRESS PLAY AGAIN") && !modwerk_modset_holds_play());
+    card_unread[0] = card_unread[1] = 0;
+    /* A MIDI start is not held, nor PLAY that pauses it: the unit asks for the STOP at once, once, and again for a pause,
+     * which never opens the gate; the STOP loads the modules. Not while no card is there: a STOP loads nothing then. */
+    boot(); modwerk_test_gate = 0; modwerk_test_playing = modwerk_test_no_card = 1; modwerk_test_said = 0; modwerk_modset_service();
+    CHECK(!modwerk_test_said); modwerk_test_no_card = 0; modwerk_modset_service();
+    CHECK(!modwerk_modset_holds_play() && said("PRESS STOP TO LOAD MODULES"));
+    modwerk_test_said = 0; modwerk_test_ticks += 900u; modwerk_modset_service(); CHECK(!modwerk_test_said);
+    modwerk_test_playing = 0; modwerk_test_paused = 1; modwerk_modset_service();
+    CHECK(!modwerk_modset_holds_play() && said("PRESS STOP TO LOAD MODULES") && !installed);
     modwerk_test_gate = 1; modwerk_test_paused = 0; modwerk_modset_service();
     CHECK(modwerk_modset_result == RESTORED && installed == 2);
     /* No further host or stock queue messages. Only the half-second tick can wake the engine. */
@@ -572,6 +612,12 @@ int main(void)
     accept(4, 48); modwerk_modset_service(); CHECK(modwerk_test_bounds == 0x4d574203u);
     HOLD(PROJ); boot(); modwerk_test_bounds = 0x4d574203u; modwerk_modset_service(); LET_GO(); CHECK(modwerk_test_bounds == 0x4d574203u);
     modwerk_test_bounds = 0; boot(); modwerk_modset_service(); CHECK(modwerk_test_bounds == 0x4d574203u); /* the restore reads the card's */
+    /* No file of the card reads: the unit says so, and the word stays, for the next start may read the set again. */
+    card_unread[0] = card_unread[1] = 1; boot(); modwerk_test_said = 0;
+    for (unsigned i = 0; i < RESTORE_REREADS; ++i) { CHECK(!restored); modwerk_modset_service(); modwerk_test_ticks += RESTORE_RETRY; }
+    card_unread[0] = card_unread[1] = 0;
+    CHECK(restored && modwerk_modset_result == DAMAGED && said("MODULES NOT LOADED") && modwerk_test_bounds == 0x4d574203u);
+    boot(); modwerk_modset_service(); CHECK(modwerk_modset_result == RESTORED);
     make(3, 0x50ec7151u, 1); accept(3, 36); modwerk_modset_service(); CHECK(modwerk_test_bounds == 0x4d574202u); /* Trig Mute removed */
     if (failures) { fprintf(stderr, "%u module set checks failed\n", failures); return 1; }
     puts("Octatrack module set: saved in turn, removals dropped, the newest whole set restored, damaged and foreign sets and a held PROJ or FUNC refused, "

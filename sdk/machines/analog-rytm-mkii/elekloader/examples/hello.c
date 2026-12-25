@@ -4,7 +4,7 @@
  * counting key presses (low half) and encoder turns (high half). It takes no events, so the unit works as usual.
  *
  *   python3 -B sdk/runtime/loader/build.py sdk/machines/analog-rytm-mkii/elekloader/examples/hello.c -o hello.mwrm
- *   python3 sdk/machines/analog-rytm-mkii/tools/rytm_link.py try hello.mwrm --seconds 20
+ *   python3 sdk/machines/analog-rytm-mkii/tools/rytm_link.py test hello.mwrm --seconds 20
  *
  * The Rytm's draw hook gets the core's bitmap: fill it with stock's own fillrect (FILLRECT_AT in base.json, OS 1.74:
  * bitmap, x0, y0, x1, y1, colour), 128 x 64 pixels, y = 0 the bottom row. */

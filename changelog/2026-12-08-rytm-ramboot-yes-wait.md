@@ -1,0 +1,1 @@
+Development, Analog Rytm MKII: `rytm_link.py flash` and `ramboot` wait 4 seconds after the upload before they confirm with YES (`RYTM_YES_WAIT` sets the seconds). With a busy module set running, the earlier half second let the unit see the YES twice and cancel the RAM boot, so the flashed OS came back; on a MKII 5 of 5 boots were cancelled before and 3 of 3 took with the wait.
