@@ -79,7 +79,7 @@ One-track mono/four-voice playback and MIDI selector recovery pass in emulation.
 
 LFO1 and LFO2 list FLEX's destination names on an FM SYNTH track, because the machine's SRC page is a copy of FLEX's. Each name stands for the SRC knob in the same position: STRT is RATO, LEN is INDX, RATE is FINE, RTRG is FDBK and RTIM is DEC; PTCH is PTCH ([#589](https://github.com/repeat98/modwerk/issues/589)). On the LFO page SPD3 is VOIC and DEP3 is CHRD. PTCH, SPD3 and the AMP page's ATK, HOLD and REL are tested in the emulator; the other SRC destinations are not.
 
-VOIC sweeps evenly between two scenes once you have set it: a track whose VOIC was never turned stores a value outside 1…4 that reads as 1, so the scene's voices come in only at the end of the crossfader.
+VOIC sweeps evenly between two scenes once you have set it: a track whose VOIC was never turned stores a value outside 1…4 that reads as 1, so the scene's voices come in only at the end of the crossfader. While you hold a scene, CHRD reads ---- as long as the track's own VOIC is 1; the locked chord plays all the same.
 
 ## Tests and measurements
 
