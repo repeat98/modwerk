@@ -1,6 +1,6 @@
 # Johnson Johnson
 
-0.1.1-experimental · Octatrack FX1 / FX2 · @repeat98
+0.1.2-experimental · Octatrack FX1 / FX2 · @repeat98
 
 ## Overview
 
@@ -53,11 +53,13 @@ MIX 0 returns to dry. Up to 96, gaps stay at full level. At 112 they play at hal
 
 ## Compatibility and limitations
 
-FX1 and FX2 on a stream-enabled Modwerk base for OS 1.40C. The base shares eight stream lanes across both slots and other streaming modules. Each active copy needs one. If STREAM FULL appears when you pick the effect, the previous effect stays in place. Free a lane and pick again. A slot recalled without a lane passes the input through.
+FX1 and FX2 on a stream-enabled Modwerk base for OS 1.40C. The base shares eight stream lanes across both slots and other streaming modules. Each active copy needs one, so at most eight play at once over all tracks and both slots. If STREAM FULL appears when you pick the effect, the previous effect stays in place. Free a lane and pick again. A slot recalled without a lane passes the input through.
 
 The wet signal is mono. The dry path keeps the stereo image. Switching between effects fades through the gap level for a few milliseconds. Very short gates can leave little time for a swell. Vowels need harmonics to work with. A pure sine or a bass drum may give them very little to say.
 
 ## Tests and measurements
+
+0.1.2 needs about 40% less of the DSP than 0.1.1 in our chip model and has not run on a unit yet. SHFT and FM read their sine from the Octatrack's own OS while they play. No part of it is in the module.
 
 DECI deliberately folds high frequencies down into the audible range. The 6-bit test reached +12.4 dBc relative to the remaining test tone. In DICE at maximum MOVE, P5 reached +30.7 dBc on a 9.1 kHz tone with very little of the original pitch left. SHFT and FM move energy away from that tone and also exceed the default relative threshold. See [TESTING.md](TESTING.md) for all five settings and the hardware checks.
 

@@ -1378,16 +1378,16 @@
     {
       "id": "johnson-johnson",
       "slots": "both",
-      "cycles": 255,
+      "cycles": 176,
       "cyclesKind": "executed",
-      "state": 32,
+      "state": 52,
       "buffer": 0,
       "octabam": true,
       "requiresFeatures": [
         "programs"
       ],
-      "version": "0.1.1-experimental",
-      "path": "octatrack-modules/johnson-johnson/0.1.1-experimental.mwrm",
+      "version": "0.1.2-experimental",
+      "path": "octatrack-modules/johnson-johnson/0.1.2-experimental.mwrm",
       "abi": 9,
       "features": 128,
       "sites": 0,

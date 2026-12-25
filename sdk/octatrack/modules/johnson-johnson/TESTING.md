@@ -1,3 +1,63 @@
+# Johnson Johnson 0.1.2-experimental
+
+## The same sound for fewer DSP cycles, 25 December 2026
+
+**Not tested on a unit.** Everything in this section ran in the DSP emulator and the chip's cycle model on a Mac. The unit results below belong to 0.1.1.
+
+| | 0.1.1 | 0.1.2 |
+| --- | ---: | ---: |
+| Cycles a sample in the chip model, dearest block with a trig split | 444.1 | 270.7 |
+| The same without a split | 410.6 | 226.9 |
+| Executed instructions, dearest case with a split | 247.3 | 171.4 |
+| Instructions a sample the package books | 255 | 176 |
+| Program words on each core, code and tables | 1,103 + 1,069 = 2,172 | 906 + 607 = 1,513 |
+| X state an insert, in words | 32 | 52 |
+
+The model is `sdk/cycle-scan/interlock_scan.py`. The dearest block was picked from 1,200 blocks of every TYPE with noise, near silence and silence, with moving controls and with splits at 1, 8 and 15. DICE choosing SHFT is the dearest in both versions.
+
+What changed in `engine.asm`:
+
+- One sample loop serves all effects and the dry fade.
+- The all-pass coefficients of SHFT sit in X memory beside their states, copied there by `init`. This is the larger state.
+- SHFT and FM read the OS's 1,024-point sine at X:$6c00 where it stands, as Vibrato and Tuned Comb do, and take one first-order step from the point below. The module's own 257-word sine is gone.
+- The reciprocal table of GATE is a division, once a block and only when ENV is off centre.
+- The hold curves are packed. The hashes, the grid and the vowel filters are as they were.
+
+Eight copies on one core come to 2,166 of the 3,120 cycles T5–T8 have for effects in the model, and are booked at 2,464. The effect still needs a stream lane for each copy and the unit has eight, so eight is the most over both cores together.
+
+### The OS's sine
+
+On the owner's OS 1.40C (MAIN `164f3122…`) the 1,024 words at X:$6c00 are the same on both DSP cores and equal a computed rounded sine, `round((2^23 - 1) sin(2πi / 1024))`, without a count of difference. The checks use that formula. No word of the OS is in this repository. In a static read of both payloads the OS only reads this range. The DSP sources of base 0.8.11 and its site list neither move nor write it, and an insert's state block ends below it. No trace on a unit confirms this.
+
+### Host results
+
+Run `python3 -B verify.py`, `python3 -B test_dice.py` and `python3 -B perf.py` from this folder. All pass, `verify.py` with 171 gates.
+
+- **VOWL and DECI are 0.1.1 bit for bit.** `verify.py` compares 28 renders of each. A separate run compared the published 0.1.1 engine in 20 renders of 5,000 blocks with moving controls, four input levels, splits and both cores.
+- **ENV and GATE are 0.1.1 bit for bit.** The gain target matched at 66,048 positions over every GATE, 43 values of ENV and 12 phases each.
+- **SHFT and FM differ by at least 84 dB below the wet signal.** In 1,200 random settings the worst were −84.2 dB in SHFT and −84.5 dB in FM. One quiet DICE hit, its wet signal at −52 dBFS, read −83.9 dB, where the last bit's rounding adds to the ratio. The loudest difference was −91.3 dBFS. Differences of one 24-bit count or less, on hits that ENV has nearly closed, are left out of the ratio. The sine is the only cause: with the old sine and its rounding put back, 60 renders of 5,000 blocks, DICE included, equal the published 0.1.1 bit for bit.
+- `verify.py` holds that reference by the SHA-256 of 112 renders taken from the published 0.1.1 engine, so a later edit cannot move both sides unseen.
+- State dirtied from two seeds changes nothing in any TYPE. Nothing above word 51 of the insert's state is written. M1, which wraps the sine, is linear again on exit.
+- Eight instances with moving controls ran for four seconds without a clobber or a stray write.
+- Planted faults fail the gates: M1 left modular, an all-pass coefficient one count off, the GATE reciprocal not rounded, an unproven product form, a state pointer four words on.
+- **Instruction forms.** Every product is a signed form of the source gate, whose rule is unchanged. A search over the disassembly found each operation (register names aside) and each parallel move in the OS's own DSP code or in a module that has run on a unit. Eighteen instructions are new to the chip as a whole pair. The emulator cannot prove those.
+
+Memory: each core shares 1,513 program words, 4,539 bytes. Both together, the unchanged 9,268 byte ColdFire image, 304 bytes of stack allowance and 52 X words per insert across eight inserts total 19,898 bytes. No Y delay line.
+
+### On a unit
+
+| Case | Result |
+| --- | --- |
+| Install, self-test, both FX slots on both cores | not tested |
+| DSP load of one copy beside 0.1.1 | not tested |
+| Four copies on each core, 12 Part switches | not tested |
+| Recording of SHFT and FM against 0.1.1 | not tested |
+| CPU price, frame cost and admission curve | not tested. The [price](evidence/cpu-price.json) and [frame cost](evidence/frame-cost.json) are 0.1.1's |
+| Soak, saved project with 0.1.1 settings, power cycle | not tested |
+| Listening by ear | not tested |
+
+---
+
 # Johnson Johnson 0.1.1-experimental
 
 ## DICE decimator
