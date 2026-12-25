@@ -3,9 +3,8 @@
 
     python3 -B perf.py            (the tools verify.py finds; about a minute)
 
-static    words of the per-sample loop plus twice the channel routine it calls, one cycle a word (the rule
-          tools/build/cycle_count.py prices straight-line loops by; the routine has no branch); the per-call
-          setup (knob decode, seeding, the glides' snap) apart. Pipeline cost of bsr/rts is not modelled.
+static    the instructions the loops over the block execute a frame, counted from the assembled symbols: the
+          glides and the curve once, the filters' loops once a channel (set-up once a block not counted).
 measured  executed instructions a sample from dsp_host's meter, one instance on verify.py's synthetic image (no
           null-stub subtraction): fixed knobs at the defaults and the dearest setting, a moving pattern (both knobs
           swept and jumped every block), each unsplit and with a trig split at every position 1-15.
@@ -33,20 +32,18 @@ BLOCKS = 4096
 
 
 def static(work):
+    """The instructions of every loop over the block, a frame: the glides and the curve once, the loops of
+    mack_front and mack_back once a channel."""
     blob, syms = V.assemble(work)
     dis = V.disassemble(blob)
-    words = {int(l[:6], 16): l for l in dis}
-    addrs = sorted(words)
-    size = {a: (addrs[i + 1] - a if i + 1 < len(addrs) else 1) for i, a in enumerate(addrs)}
-
-    def span(lo, hi):
-        return sum(size[a] for a in addrs if lo <= a < hi)
-    loop_lo = next(a for a in addrs if a > syms['proc'] and re.search(r'\bdo\s+n7', words[a]))
-    loop_lo += size[loop_lo]
-    loop = span(loop_lo, syms['mack_frameend'])
-    chan = span(syms['mack_chan'], max(addrs) + 1)
-    setup = span(syms['proc'], loop_lo)
-    return loop + 2 * chan, loop, chan, setup
+    addrs = [int(l[:6], 16) for l in dis]
+    body = {}
+    for end in ('mack_ge', 'mack_ce', 'mack_he', 'mack_ae', 'mack_be', 'mack_oe'):
+        do = next(int(l[:6], 16) for l in dis if re.search(r'\bdo\s+n7,>\$%x\b' % syms[end], l))
+        body[end] = sum(1 for a in addrs if do < a < syms[end])
+    both = body['mack_ge'] + body['mack_ce']
+    channel = sum(body.values()) - both
+    return both + 2 * channel, both, channel
 
 
 def meter(work, mem, syms, params, frames=16, extra=(), tag='m', blocks=BLOCKS):
@@ -85,9 +82,8 @@ def main():
     only_stress = '--stress' in sys.argv
     with tempfile.TemporaryDirectory() as tmp:
         work = pathlib.Path(tmp)
-        total, loop, chan, setup = static(work)
-        print(f'static: {total} cycles/sample in the loop ({loop} loop words + 2 x {chan} channel words); '
-              f'per-call setup {setup} words')
+        total, both, channel = static(work)
+        print(f'static: {total} instructions/sample in the loops ({both} for both channels + 2 x {channel} a channel)')
         blob, syms = V.assemble(work)
         mem = work / 'm.mem'
         V.write_mem(blob, mem)

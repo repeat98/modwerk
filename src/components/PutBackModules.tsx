@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { modulesToPutBack, type Inventory, type LastSeen } from '../config/inventory'
+import { availableToPutBack, modulesToPutBack, type Inventory, type LastSeen } from '../config/inventory'
 import type { OctatrackLink } from '../engine/elekloader/octatrack-link'
 import { useOctatrackHealth } from '../hooks/useOctatrackHealth'
 import { useOctatrackLink } from '../hooks/useOctatrackLink'
@@ -14,13 +14,13 @@ function firstOffer(base: string) {
   return seen !== base
 }
 
-/** A base change leaves the unit without its modules (modulesToPutBack): offers their sync once per base, once no
- * other dialog is open. Renders nothing; the link's state re-renders only this, not the app. */
-export function PutBackModules({ link, inventory, waiting, onPutBack }: { link: OctatrackLink; inventory?: Inventory; waiting: boolean; onPutBack: (last: LastSeen) => void }) {
+/** A base change leaves the unit without its modules (modulesToPutBack): offers the sync of those that are `available`
+ * once per base, once no other dialog is open. Renders nothing; the link's state re-renders only this, not the app. */
+export function PutBackModules({ link, inventory, waiting, available, onPutBack }: { link: OctatrackLink; inventory?: Inventory; waiting: boolean; available: (id: string) => boolean; onPutBack: (last: LastSeen & { leftOut: string[] }) => void }) {
   const base = useOctatrackLink(link).identity?.base, saved = useOctatrackHealth(link)?.saved
   useEffect(() => {
-    const last = base && !waiting ? modulesToPutBack(base, saved, inventory) : undefined
+    const seen = base && !waiting ? modulesToPutBack(base, saved, inventory) : undefined, last = seen && availableToPutBack(seen, available)
     if (base && last && firstOffer(base)) onPutBack(last)
-  }, [base, saved, inventory, waiting, onPutBack])
+  }, [base, saved, inventory, waiting, available, onPutBack])
   return null
 }

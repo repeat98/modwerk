@@ -30,7 +30,8 @@ it('keeps account credentials in a host cookie, rejects cross-site changes, and 
     cookie = value.split(';')[0]
     db.prepare('UPDATE users SET is_admin=1 WHERE username=?').run(username)
     expect(await (await send('session')).json()).toMatchObject({ admin:true, user:{username} })
-    db.prepare("UPDATE auth_sessions SET createdAt=datetime('now','-20 minutes')").run()
+    // As sign-in stores it. SQLite's datetime() leaves out the zone, so west of UTC the session read as a new one.
+    db.prepare('UPDATE auth_sessions SET createdAt=?').run(new Date(Date.now() - 20 * 60_000).toISOString())
     const stale = await serveSite(new Request(site+'/api/admin/remote-sessions', { method:'POST', headers:{ Origin:site, Cookie:cookie } }),env)
     expect(stale.status).toBe(403)
     expect(await stale.json()).toMatchObject({ error:expect.stringMatching(/Sign in again/) })

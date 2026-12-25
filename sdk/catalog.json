@@ -9,7 +9,7 @@
     },
     {
       "id": "tapeecho",
-      "version": "0.2.0-experimental",
+      "version": "0.2.1-experimental",
       "addedAt": "2026-10-01T06:53:41Z"
     },
     {
@@ -19,7 +19,7 @@
     },
     {
       "id": "repitch",
-      "version": "0.2.1-experimental",
+      "version": "0.2.2-experimental",
       "addedAt": "2026-10-01T06:53:41Z"
     },
     {
@@ -59,17 +59,17 @@
     },
     {
       "id": "resonator",
-      "version": "0.1.1-experimental",
+      "version": "0.1.2-experimental",
       "addedAt": "2026-11-24T11:32:33Z"
     },
     {
       "id": "mackity",
-      "version": "0.1.0-experimental",
+      "version": "0.1.1-experimental",
       "addedAt": "2026-11-25T08:23:53Z"
     },
     {
       "id": "midiverb",
-      "version": "0.2.0-experimental",
+      "version": "0.2.1-experimental",
       "addedAt": "2026-11-25T20:15:00Z"
     },
     {
@@ -84,7 +84,7 @@
     },
     {
       "id": "fuzzbox",
-      "version": "0.2.0-experimental",
+      "version": "0.2.1-experimental",
       "addedAt": "2026-12-01T01:27:19Z"
     },
     {
@@ -144,12 +144,12 @@
     },
     {
       "id": "flanger",
-      "version": "0.1.0-experimental",
+      "version": "0.1.1-experimental",
       "addedAt": "2026-12-08T09:58:50Z"
     },
     {
       "id": "phaser",
-      "version": "0.1.0-experimental",
+      "version": "0.1.1-experimental",
       "addedAt": "2026-12-08T09:59:00Z"
     },
     {

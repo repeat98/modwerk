@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.2.1-experimental",
+    "date": "2026-12-06",
+    "changes": [
+      "Lighter on the DSP: about a fifth less processing and a little over half the program, with the same sound.",
+      "Each Fuzzbox still reserves the same processing room as 0.2.0, so no more of them fit at once than before.",
+      "The top-end filters are a touch coarser inside, far below hearing."
+    ]
+  },
+  {
     "version": "0.2.0-experimental",
     "date": "2026-12-05",
     "changes": [

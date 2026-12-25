@@ -28,6 +28,9 @@ LOOP = STEP * 6              # calls a stream table holds, round and round
 BUFFERS = ({0x256: 0x4000, 0x258: 0x8000, 0x25a: 0x30000, 0x25c: 0x34000},   # stock's FX2 entries (1, 3, 5, 7): core 0
            {0x256: 0x4000, 0x258: 0x8000, 0x25a: 0x38000, 0x25c: 0x3c000})   # core 1
 WINDOW = 0x3dfe              # the words of its buffer an instance may write: the ring and its program area
+# The unit's FX2 state blocks, X:$6200 + $300 a track, from which the engine finds its table entry; and each core's audio at
+# X:$80-$17f, or dsp_host puts the last instances' over the dispatcher's words and that table.
+PLACES = ("-r7", "2,5,8,11,2,5,8,11", "-audioidx", "0,1,2,3,0,1,2,3")
 SPLITS = (1, 3, 7, 8, 12, 15, None, None)
 DRIVER = """
 ; stress.py's test driver: this instance's stream words, then the engine.
@@ -119,8 +122,9 @@ def main():
     extra = [(G.P, TABLE_AT, table), (G.P, STREAMS_AT, streams)]
     image = G.write_image(asm.words, work / "a.mem", org=asm.org, extra=extra, x=BUFFERS[0])
     image_b = G.write_image(asm.words, work / "b.mem", org=asm.org, extra=extra, x=BUFFERS[1])
-    flags = dict(guard=WINDOW, dirty=0x5a, extra=("-guard-shared",), timeout=3600, check=False)
-    together = G.run(asm, insts, image=image, image_b=image_b, **flags)
+    flags = dict(guard=WINDOW, dirty=0x5a, timeout=3600, check=False)
+    eight = dict(flags, extra=("-guard-shared", *PLACES))
+    together = G.run(asm, insts, image=image, image_b=image_b, **eight)
     ok = together.returncode == 0
     print(("[PASS]" if ok else "[FAIL]") + f" eight together: dsp_host exit {together.returncode}, layout {together.layout}")
     if not ok:
@@ -137,11 +141,11 @@ def main():
             # compared with the same eight where the other seven play their programs on silence.
             quiet = [x if j == i else G.Instance([0] * n, [0] * n, rows=x.rows, split=x.split, core=x.core)
                      for j, x in enumerate(insts)]
-            other = G.run(asm, quiet, image=image, image_b=image_b, **flags)
+            other = G.run(asm, quiet, image=image, image_b=image_b, **eight)
             same = other.returncode == 0 and other.outputs[i] == together.outputs[i]
             what = "equals itself beside seven silent instances (dsp_host's own word lands at this position)"
         else:
-            alone = G.run(asm, [inst], image=image, image_b=image_b, **flags)
+            alone = G.run(asm, [inst], image=image, image_b=image_b, extra=("-guard-shared",), **flags)
             same = alone.returncode == 0 and alone.outputs[0] == together.outputs[i]
             what = "equals itself alone"
         ok &= same

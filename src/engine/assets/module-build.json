@@ -1,15 +1,15 @@
 {
   "schemaVersion": 1,
   "kind": "source-packages",
-  "sourceCommit": "67474f3a89bab118d309c454ef4edcc8aa7c244c",
+  "sourceCommit": "cedf2fc716d707643af6317173155a71239b9a76",
   "nativeRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
-  "sourceTreeSha256": "80d07f0d8205b5491392b3b4614b349f44a4f7f0d1ea480e54b0fbea96bc5054",
+  "sourceTreeSha256": "3aae2d925a17e52bd4bff4750f2f58b5a26699ac0b8778570b132e857df2fb23",
   "compilerSha256": "015c7b4f8c2ba266bb65a6a10473234d2c089ecc96e0846ef2f969d3eaf9a74d",
   "moduleVersions": {
     "miniverb": "0.3.1-experimental",
-    "tapeecho": "0.2.0-experimental",
+    "tapeecho": "0.2.1-experimental",
     "euclid": "0.1.7-experimental",
-    "repitch": "0.2.1-experimental",
+    "repitch": "0.2.2-experimental",
     "tapehead": "0.1.2-experimental",
     "airwindows-chorus": "0.1.3-experimental",
     "everb": "0.1.2-experimental",
@@ -17,12 +17,12 @@
     "lofi2": "0.1.1-experimental",
     "ring-sc": "0.2.1-experimental",
     "vibrato": "0.1.0-experimental",
-    "resonator": "0.1.1-experimental",
-    "mackity": "0.1.0-experimental",
-    "midiverb": "0.2.0-experimental",
+    "resonator": "0.1.2-experimental",
+    "mackity": "0.1.1-experimental",
+    "midiverb": "0.2.1-experimental",
     "ringbank": "0.1.0-experimental",
     "void": "0.1.1-experimental",
-    "fuzzbox": "0.2.0-experimental",
+    "fuzzbox": "0.2.1-experimental",
     "glitchbox": "0.1.0-experimental",
     "loopbox": "0.1.1-experimental",
     "scat-johnson": "0.3.0-experimental",
@@ -34,8 +34,8 @@
     "fet76": "0.1.0-experimental",
     "vca160": "0.1.0-experimental",
     "verberation": "0.1.0-experimental",
-    "flanger": "0.1.0-experimental",
-    "phaser": "0.1.0-experimental",
+    "flanger": "0.1.1-experimental",
+    "phaser": "0.1.1-experimental",
     "tuned-comb": "0.1.0-experimental",
     "echohall": "0.1.0",
     "dub-johnson": "0.1.0-experimental",
@@ -64,7 +64,7 @@
     "slow-lfo": "0.1.0-experimental",
     "bar-led": "0.1.0-experimental",
     "stem-rec": "0.1.0-experimental",
-    "songbook": "0.2.6-experimental",
+    "songbook": "0.2.5-experimental",
     "arr-rows": "0.2.0-experimental",
     "smart-reload": "0.1.0-experimental",
     "defrost": "0.1.0-experimental",
@@ -75,8 +75,8 @@
   },
   "files": {
     "dsp-packages.json": {
-      "bytes": 264319,
-      "sha256": "19d7be0c4b56712f9c0c3d74cc0c0121880b129f645e8e95d0235eabf7770d65"
+      "bytes": 263387,
+      "sha256": "9034a222e1eb986e0219154d81df5332ceb9dcac0b56adeb8e9c7a839d5546a9"
     },
     "resident-dsp.json": {
       "bytes": 6981,
@@ -88,7 +88,7 @@
     },
     "rom-packages.json": {
       "bytes": 28500,
-      "sha256": "c0bd976cc0eb5307b1601ccfc7c44b8cdaaed946e230bd103eddd3f64e29566a"
+      "sha256": "3c28f4c7607e79525a0613dbe59bcafb9716d657e7bdbccf3779c3513e5881ec"
     },
     "bootstrap-package.json": {
       "bytes": 2607,
@@ -107,8 +107,8 @@
       "sha256": "325731f3a162e92351eedb6e9ee5ae910bea4a5a210ee16714c0d2c6bdc5d1a8"
     },
     "requested-packages.json": {
-      "bytes": 1791333,
-      "sha256": "f1517d97b65e968224c2cd5401c69565ccc08884768b627136f329f0c0fa0018"
+      "bytes": 1787469,
+      "sha256": "7b16da1b90180c0d1ccf5c142125a174b789b041eb2461b8e34e2ad1ecefb7a0"
     },
     "utility-packages.json": {
       "bytes": 11735,

@@ -1,15 +1,13 @@
 {
   "kind": "owner-approved-update",
   "id": "tapeecho",
-  "version": "0.2.0-experimental",
-  "sourceSha256": "6271ba2d2fafefac732328bf48cbcfa7aba16e3d1d997702cddc280329f22b0e",
+  "version": "0.2.1-experimental",
+  "sourceSha256": "522ef6000e3a28372150b97e0e4e9074dc3edb9c176862d452accf8b3e3c1518",
   "approvedBy": "repeat98",
-  "approvedOn": "2026-12-22",
+  "approvedOn": "2026-12-24",
   "waived": [
-    "current-build-hardware",
-    "chip-worst-case-cycles",
-    "complete-memory-bounds"
+    "chip-worst-case-cycles"
   ],
-  "ownerStatement": "Approved by repeat98 in chat on 22 Dec 2026 (\"Approve all three\"), answering: \"Do you approve releasing Euclid 0.1.7, Mini Verb 0.3.0 and Tape Echo 0.2.0 as tested, with the gaps listed above?\"",
-  "reason": "0.2.0 moves the audio from the ColdFire to the DSP, with a changed MIX curve and darker long echoes that nobody has heard on the unit. Owner's MKII, development twin 3351c9f0 of base 0.8.10, 22 Dec 2026, release package 6c93a3af: 5 of 8 tracks admitted, T4, T7 and T8 refused (0.1.9: 2 of 8), 12 of 12 Part switches, soak without a fault. Gaps named to the owner before approval: no listening, no pattern changes during the 60 s soak (shortened from 120 s by the owner), no power cycle, no recall of saved Parts and projects, no MKI, and not the full test procedure."
+  "ownerStatement": "Approved by repeat98 in chat on 23 Dec 2026 (\"I approve you bringing the update live\"), after a report on this build that named the unexplained load reading and that nobody had listened to the faster loop, and again on 24 Dec 2026 (\"yeah, please test it and bring it online\").",
+  "reason": "0.2.1 fixes two faults that make 0.2.0 sound broken on long delays. The owner listened to the fix before its sample loop was made faster (\"yes, sounds correct\"); the faster loop gives the same samples in 60 emulator scenarios and recorded as clean on the unit, but nobody has listened to it. Open: one of about 200 load windows on the owner's MKII read 1,038 chip cycles a sample where the others stayed at or under about 620; it did not come back, in 40 more windows on 24 Dec either, and its cause is unknown, so admission keeps charging 725. Not tested: recall of saved Parts and projects, an MKI and the full test procedure."
 }
