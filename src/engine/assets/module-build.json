@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "kind": "source-packages",
-  "sourceCommit": "cedf2fc716d707643af6317173155a71239b9a76",
+  "sourceCommit": "163e606eb3d9427b03487fd873d6477dc238b164",
   "nativeRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
-  "sourceTreeSha256": "3aae2d925a17e52bd4bff4750f2f58b5a26699ac0b8778570b132e857df2fb23",
+  "sourceTreeSha256": "3bad83092740ae296dbf077eb44f6fc7ddf76810096b4b72e0e53388a230367a",
   "compilerSha256": "015c7b4f8c2ba266bb65a6a10473234d2c089ecc96e0846ef2f969d3eaf9a74d",
   "moduleVersions": {
     "miniverb": "0.3.1-experimental",
@@ -39,7 +39,7 @@
     "tuned-comb": "0.1.0-experimental",
     "echohall": "0.1.0",
     "dub-johnson": "0.1.0-experimental",
-    "johnson-johnson": "0.1.1-experimental",
+    "johnson-johnson": "0.1.2-experimental",
     "analog-bassdrum": "0.1.7-experimental",
     "usb-audio-out-tracks-main-cue": "0.4.3-experimental",
     "quantizer": "0.1.5-experimental",
@@ -75,8 +75,8 @@
   },
   "files": {
     "dsp-packages.json": {
-      "bytes": 263387,
-      "sha256": "9034a222e1eb986e0219154d81df5332ceb9dcac0b56adeb8e9c7a839d5546a9"
+      "bytes": 259496,
+      "sha256": "a4ffc57a45c5e0702053279e6ea881605bdcf6dabb3135556b645f9a7f98883a"
     },
     "resident-dsp.json": {
       "bytes": 6981,

@@ -1378,16 +1378,16 @@
     {
       "id": "johnson-johnson",
       "slots": "both",
-      "cycles": 255,
+      "cycles": 176,
       "cyclesKind": "executed",
-      "state": 32,
+      "state": 52,
       "buffer": 0,
       "octabam": true,
       "requiresFeatures": [
         "programs"
       ],
-      "version": "0.1.1-experimental",
-      "path": "octatrack-modules/johnson-johnson/0.1.1-experimental.mwrm",
+      "version": "0.1.2-experimental",
+      "path": "octatrack-modules/johnson-johnson/0.1.2-experimental.mwrm",
       "abi": 9,
       "features": 128,
       "sites": 0,
@@ -1397,8 +1397,8 @@
       "claims": 0,
       "name": "Johnson Johnson",
       "module": "aa83201b",
-      "bytes": 18588,
-      "sha256": "038341ceed6f5f6ef60cba2e3263cc2d3420c5401fd3681841e98b00a5773fb4"
+      "bytes": 15962,
+      "sha256": "2764785034f36788fed86c6f8b24063522ef6b6877fcf31fd1bf2ffce7b894b9"
     },
     {
       "id": "trig-mute",
