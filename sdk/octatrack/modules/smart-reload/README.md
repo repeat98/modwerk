@@ -55,14 +55,15 @@ The current row is the row playing, or, stopped, the row PLAY continues from.
   base hook is at that site and no other module patches it (`npm run modules:compat`). It finds stock's
   call for the CUE press among the reload's callers, reading only, so a module that replaces stock's FUNC + CUE handler, as Kits does, keeps doing so.
   Other modules' reloads by any other way (Temp Save's undo) get stock's reload only, untouched.
-- **With Kits:** on a pattern with a Kit, FUNC + CUE reloads the Kit, the message is Kits' KIT RELOADED, and the row's
-  scenes come back as they do for a Part. RELOAD KIT and LOAD KIT in Kits' own lists bring the Kit's scenes; the row's
+- **With Kits:** on a pattern with a Kit, FUNC + CUE reloads the Kit and the row's scenes come back as they do for a
+  Part. The message then says ROW SCENES RELOADED; when no scene of the row came back it stays Kits' KIT RELOADED. The
+  module changes the message on the next UI tick, only when one is open (`runtime.json`: `module_tick`). RELOAD KIT and LOAD KIT in Kits' own lists bring the Kit's scenes; the row's
   return with the next row or the next FUNC + CUE. A `--` side looks at the rows above that play the same Part
   slot; Kits gives slots to Kits as patterns are played, so a row above that last played another Kit in this slot can
   lend its scene. Give the row its own scenes to be sure.
   Also taken: the two references to stock's PART n RELOADED text, one in each of those two callers, which point to the
   module's own text; when no scene of the row came back it holds stock's words.
-- **Memory:** 1,204 bytes of code and data; no battery RAM, no files.
+- **Memory:** 1,324 bytes of code and data, 4 of state; no battery RAM, no files.
 
 ## Tests and measurements
 

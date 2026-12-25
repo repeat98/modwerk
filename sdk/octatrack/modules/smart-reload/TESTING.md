@@ -4,11 +4,12 @@ Record what you ran, on which build and which unit, and what you saw. "Not teste
 
 ## Host gate
 
-`verify.py`: 35 checks of smart_reload.c against simulated memory and a stock RELOAD PART that copies the saved Part's
+`verify.py`: 44 checks of smart_reload.c against simulated memory and a stock RELOAD PART that copies the saved Part's
 scenes back: the row's scenes written to the working Part and the bank's copy, the Part marked edited, the scene sent
 to the sound per side; a `--` side left to the Part; pattern mode, no row, a row past the last, a REM row, another
 bank, another Part, another Part reloaded and nothing to reload all leave stock's reload alone; stock's answer passed
-back; the message is ROW SCENES RELOADED when a scene of the row came back, else stock's. Then `generate.py --check`: the unit is what smart_reload.c generates.
+back; the message is ROW SCENES RELOADED when a scene of the row came back, else stock's; beside a module that answers FUNC + CUE itself, the
+next tick shows it once, over an open message only. Then `generate.py --check`: the unit is what smart_reload.c generates.
 
 ## Under ot_emu (not hardware evidence)
 
@@ -57,11 +58,32 @@ the kick, whose tail no scene silences.
 Temp Save (with an earlier build of the same day): on the arranger's screen FUNC + YES made no copy and FUNC + NO was
 stock's DISARM ALL, so its undo was not run in arranger mode.
 
-Not run there: the sound of the scenes, a reload while playing, the MKI panel with this build.
+Then build `1fcd881c` (1,324 bytes; the message beside Kits), base `80cbb6d4`'s development twin, MKII panel, no sound,
+transport stopped, beside Songbook, Arr Rows, Mute Modes, Play Modes, Defrost, Bus Comp, Push Pull, Quick Resampling and
+Sidechain Comp. The Kit or Part saved with scenes 3 and 5; seen in screenshots:
+
+| Kits | Reload | Message | Scenes after |
+| --- | --- | --- | --- |
+| yes, Smart Reload installed last | Row 000 with scenes 1/1, FUNC + CUE | ROW SCENES RELOADED | 1 and 1 |
+| yes | RELOAD KIT in Part Edit | KIT RELOADED | not read |
+| yes | Pattern mode, FUNC + CUE | KIT RELOADED | 3 and 5 |
+| yes | Row 000 with `--`/`--`, scenes 7 and 8 chosen, FUNC + CUE | KIT RELOADED | 3 and 5 |
+| no, Smart Reload installed first | Row 000 with scenes 1/1, FUNC + CUE | ROW SCENES RELOADED | 1 and 1 |
+| no | The Part menu's RELOAD on that row | ROW SCENES RELOADED | 1 and 1 |
+| no | Pattern mode, FUNC + CUE | PART 1 RELOADED | 3 and 5 |
+| no, Smart Reload removed | Row 000 with scenes 1/1, FUNC + CUE | PART 1 RELOADED | 3 and 5 |
+
+With sound, all ten and Kits, the arranger playing row 001 (the kick test above, crossfader at the scene B end): FUNC + CUE
+showed ROW SCENES RELOADED, the scenes went from 5 and 5 to 1 and 1, and the sound from silent back to peak -20.5 dB, the
+level before; the Kit's saved pair 3 and 5, chosen by hand, was silent. Playing went on.
+
+Not run there: the MKI panel with 0.2.0. Whether KIT RELOADED shows for a frame first was not measured.
 
 ## On the unit
 
-Version 0.2.0-experimental: not tested on a unit yet. Everything below ran on 0.1.0-experimental, builds as named.
+Version 0.2.0-experimental, build `71f4b049`, before the message beside Kits: a temporary trial on the developer's MKII on 25
+December 2026, base `80cbb6d4` in RAM, beside nine modules with Kits. As reported: FUNC + CUE on a playing row brought the
+knobs back and kept the row's scenes. Build `1fcd881c` has not run on a unit. Everything below ran on 0.1.0-experimental, builds as named.
 
 The developer's MKI (OS 1.40C), base `eb667962` (updated by the developer on 24 November 2026), Smart Reload the only
 module, kept over USB; as the developer reported it:

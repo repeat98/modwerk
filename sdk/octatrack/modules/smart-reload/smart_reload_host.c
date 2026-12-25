@@ -10,6 +10,7 @@ unsigned sr_reload(unsigned part, uint32_t from, uint32_t sp);
 #define MENU 0x4002dd5cu    /* the Part menu's RELOAD */
 unsigned sr_last(void);
 extern char sr_text[20];
+void sr_tick(void *api);
 #define STOCK "PART %d RELOADED"
 #define OURS "ROW SCENES RELOADED"
 static unsigned diag(void) { return sr_last(); }
@@ -38,6 +39,8 @@ void host_scene_sound(unsigned bank, unsigned part, unsigned scene, unsigned sid
 {
     sound[side & 1][0] = bank; sound[side & 1][1] = part; sound[side & 1][2] = scene; sound[side & 1][3] = 1; ++sounds;
 }
+static char said[32]; static int says;   /* the message box: the last text shown over it, and how many */
+void host_message(const char *t, unsigned time) { ++says; snprintf(said, sizeof said, "%s", time == 0x30u ? t : "?"); }
 void host_post_event(uint32_t q, uint32_t e) { (void)q; (void)e; ++posted; }
 
 #define ARR 0x10000004u
@@ -68,7 +71,7 @@ static void row(unsigned r, uint8_t type, unsigned bank, unsigned pattern, uint8
 }
 static void setup(void)
 {
-    used = 0; changed = posted = reloads = sounds = 0; part_saved = 1; memset(sound, 0, sizeof sound);
+    sr_tick(0); used = 0; changed = posted = reloads = sounds = says = 0; said[0] = 0; part_saved = 1; memset(sound, 0, sizeof sound);
     memset(sr_text, '?', sizeof sr_text);
     for (unsigned i = 0; i < sizeof STOCK; ++i) host_wr8(0x400b41aau + i, (uint8_t)STOCK[i]);
     host_wr8(0x100b14ceu, 1);                            /* the bank the scene call is given */
@@ -188,6 +191,25 @@ int main(void)
     setup(); row(1, 0, 1, 4, 0xff, 0xff); wr32(0x80006698u, 1); sr_reload(0, CUE, SP);
     check("message: ROW SCENES RELOADED for a \"--\"/\"--\" row that takes both scenes from the rows above", !strcmp(sr_text, OURS)
           && host_rd8(WORK(0)) == 1 && host_rd8(WORK(0) + 1) == 2);
+
+    /* The message where another module answers FUNC + CUE and shows its own after the reload. */
+#define KITS() (wr32(SP + 60u, 0x40031922u), wr32(SP + 64u, 0x2a), wr32(SP + 68u, 1), sr_reload(0, 0x40d84abcu, SP))
+#define BOX(v) wr32(0x460d1e70u, (v))
+    setup(); KITS(); BOX(0x460d175cu); check("beside Kits: nothing shown during the reload itself", says == 0);
+    sr_tick(0); check("beside Kits: the next tick says ROW SCENES RELOADED over Kits' message", says == 1 && !strcmp(said, OURS));
+    sr_tick(0); check("beside Kits: once only", says == 1);
+    setup(); KITS(); sr_tick(0); BOX(0x460d175cu); sr_tick(0);
+    check("no message open at the next tick: none shown, then or later", says == 0);
+    setup(); wr32(0x460d1aecu, 0); KITS(); BOX(0x460d175cu); sr_tick(0);
+    check("beside Kits in pattern mode: Kits' message stays", says == 0);
+    setup(); row(0, 0, 1, 2, 0xff, 0xff); KITS(); BOX(0x460d175cu); sr_tick(0);
+    check("beside Kits, no row sets a scene: Kits' message stays", says == 0);
+    setup(); part_saved = 0; KITS(); BOX(0x460d175cu); sr_tick(0);
+    check("beside Kits, nothing saved: the other module's message stays", says == 0);
+    setup(); sr_reload(0, CUE, SP); BOX(0x460d175cu); sr_tick(0); sr_reload(0, MENU, SP); sr_tick(0);
+    check("stock's own two reloads: the message is stock's box, no second one", says == 0);
+    setup(); sr_reload(0, 0x40d84abcu, SP); BOX(0x460d175cu); sr_tick(0);
+    check("a Kit loaded from a list: no message of ours", says == 0);
 
     printf("%d checks, %d failed\n", checks, failures);
     return failures != 0;

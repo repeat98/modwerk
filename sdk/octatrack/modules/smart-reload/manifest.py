@@ -7,7 +7,8 @@ reload, then, only when FUNC + CUE asked for it or the call comes from the Part 
 the current row's scenes into the reloaded Part as the arranger's row start (0x4004a100) does. FUNC + CUE counts
 also where a module replaces stock's handler (Kits reloads its Kit there): the module finds stock's call for the CUE press (0x40031920) on the stack, reading only. A module's reload by any other way (Kits' lists, Temp Save's undo) stays stock's only. The
 message stock then shows says ROW SCENES RELOADED instead of PART n RELOADED when a scene of the row was put back: both callers'
-references to the text (0x4005e082, 0x4002dd74) point to the module's own (sr_text). A "--" side gets the scene the rows above left. Pattern mode, a row of another bank or Part, and a Part with nothing
+references to the text (0x4005e082, 0x4002dd74) point to the module's own (sr_text). Where another module
+answers FUNC + CUE with its own message (Kits), the next UI tick (sr_tick) puts ROW SCENES RELOADED in its place. A "--" side gets the scene the rows above left. Pattern mode, a row of another bank or Part, and a Part with nothing
 saved stay stock's reload. OS 1.40C addresses in smart_reload.c and RESEARCH.md; the logic is host-tested by verify.py.
 """
 
@@ -29,7 +30,7 @@ MODULE = Module(
     author="Andrey-Sidorkin",
     author_url="https://github.com/Andrey-Sidorkin",
     proof=Proof.UNTESTED,
-    proof_note="0.2.0: host gate (35 checks) and ot_emu, not on a unit yet. 0.1.0: the developer's MKI, build 0008101dc (base eb667962) beside Arr Rows and Songbook, as the developer reported it.",
+    proof_note="0.2.0: host gate (44 checks) and ot_emu, not on a unit yet. 0.1.0: the developer's MKI, build 0008101dc (base eb667962) beside Arr Rows and Songbook, as the developer reported it.",
     doc="In arranger mode, RELOAD PART brings back the current row's scenes A and B instead of the Part's.",
     linked=(Linked("smart_reload", os.path.join(_HERE, "smart_reload_core.s")),),
     detours=(Detour(RELOAD, stock_guard(RELOAD, 8, "b135c3d26b1fe44c606ada1d8c7b28ee8977c8b535504950904bcaa790480122"),

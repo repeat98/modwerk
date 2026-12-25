@@ -62,11 +62,11 @@
       "source": "evidence/performance.json"
     },
     "impact": {
-      "conditions": "One RELOAD PART (FUNC + CUE) in arranger mode at its dearest: stock's reload, then a scan of the current row and the rows above it (up to 256 rows, both sides) and two scene writes with their sound update. Nothing runs between reloads: no tick, frame or event hook.",
+      "conditions": "One RELOAD PART (FUNC + CUE) in arranger mode at its dearest: stock's reload, then a scan of the current row and the rows above it (up to 256 rows, both sides) and two scene writes with their sound update. Between reloads the UI tick reads one word; no frame or event hook.",
       "cpu": {
         "level": "minimal",
         "basis": "source-estimate",
-        "rationale": "Runs only inside stock's RELOAD PART, on the UI task, once per press: a loop over at most 256 rows of 22 bytes per side, then stock's own scene calls. No work in the frame interrupt or on any tick.",
+        "rationale": "Runs only inside stock's RELOAD PART, on the UI task, once per press: a loop over at most 256 rows of 22 bytes per side, then stock's own scene calls. No work in the frame interrupt; the UI tick reads one word and shows one message after a Kit's reload.",
         "source": "TESTING.md"
       },
       "dsp": {
