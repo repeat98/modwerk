@@ -4,7 +4,7 @@
     "date": "2026-12-25",
     "changes": [
       "With a scale on, the first chord plays the same notes as later ones (#590). The first note after PLAY and keys played after STOP follow HOLD (#710).",
-      "With the metronome on, notes are no longer cut on every beat (#3213). With LEG at POLY, a key you let go no longer makes a later note ring on or end at once. On base 0.8.11, a note that starts late on a busy unit no longer sounds after STOP.",
+      "The metronome no longer cuts notes on every beat (#3213). With LEG at POLY, a key you let go no longer changes a later note. On base 0.8.11, a note that starts late no longer sounds after STOP.",
       "LFOs and scene locks reach ATK, HOLD, REL, VOIC and CHRD. Found by Jan Kolkmeier (#883).",
       "An LFO on PTCH moves as far as on FLEX. A saved one now sweeps a fifth as far: multiply its DEP by five to get it back.",
       "In Mute Modes' DT-T and OTFX-T a muted FM track no longer plays its trigs. A note already sounding finishes (#777)."
