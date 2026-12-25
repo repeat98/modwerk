@@ -17,6 +17,7 @@ void modwerk_machine_map_loaded(int ok) { (void)ok; }
 int modwerk_machine_map_line(unsigned k, uint8_t *sig, unsigned *lo, unsigned *hi, uint32_t *module, char *name)
 { (void)k, (void)sig, (void)lo, (void)hi, (void)module, (void)name; return 0; }
 int modwerk_runtime_restoring(void) { return 0; } /* loader.c's: no restore here */
+int modwerk_runtime_switching(void) { return 1; }
 volatile uint32_t dl_residency_words[2]; /* manager.c: each core's resident code words (dsp.c's budget box) */
 #include "fxmap.c"
 #include "fxpage.c"
@@ -79,7 +80,7 @@ static void reset(void)
     memset(owner_page,0,sizeof owner_page);memset(owner_pinned,0,sizeof owner_pinned);memset(owner_cycles,0,sizeof owner_cycles);memset(owner_measured,0,sizeof owner_measured);
     memset(dl_codes,0,sizeof dl_codes);memset(serves,0,sizeof serves);memset(checked_recipe,0,sizeof checked_recipe);memset(wide,0,sizeof wide);
     for(unsigned k=0;k<MODWERK_FX_IDS;++k) dl_catalog[k]=(struct dl_package)STOCK;
-    memset(&modwerk_test_map,0,sizeof modwerk_test_map);seeded();rows();nudge=rebinding=checked_preflight_ready=0;consumes=authority=invalidations=0;
+    memset(&modwerk_test_map,0,sizeof modwerk_test_map);(void)valid();rows();nudge=rebinding=checked_preflight_ready=0;consumes=authority=invalidations=0;
 }
 static struct runtime_journal_view prepare(int code)
 {

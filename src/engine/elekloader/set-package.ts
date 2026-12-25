@@ -16,7 +16,7 @@ export interface FrameCost { module: number; use: number; wake: number; rest: nu
 export const PRICE_BIT = 0x80000000
 /** machine_registry.c PAUSED_BIT: what a machine's track costs playing silent travels under its module id with this bit flipped. */
 export const PAUSED_BIT = 0x40000000
-export const STOCK_IDS = { stream: 0xffffffe0, streamDuplex: 0xffffffe1, streamByWidth: 0xffffffe2, trackStock: 0xfffffff1, line: 0xfffffff2, reserveBySteps: 0xfffffff3, reserveMargin: 0xfffffffc, reserveFloor: 0xfffffffd, trackPlay: 0xfffffffe, measuredMargin: 0xffffffff } as const
+export const STOCK_IDS = { stream: 0xffffffe0, streamDuplex: 0xffffffe1, streamByWidth: 0xffffffe2, trackStock: 0xfffffff1, line: 0xfffffff2, reserveBySteps: 0xffffffe8, reserveMargin: 0xfffffffc, reserveFloor: 0xfffffffd, trackPlay: 0xfffffffe, measuredMargin: 0xffffffff } as const
 type Stock = { stream?: number; streamDuplex?: number; streamByWidth?: readonly number[]; trackStock: number; line: number; reserveBySteps: readonly number[]; reserveMargin: number; reserveFloor: number; trackPlay: number; measuredMargin: number }
 /** The measured costs (sdk/machines/octatrack/frame-costs.json, percent: `first` alone, `each` further, `rest` installed
  * and unused, and the base's `stock`) as v2 sends them, by id ascending. */
@@ -38,9 +38,9 @@ export function frameCostTable(costs: Record<string, { first: number; each: numb
     ...(stock.stream === undefined ? [] : [{ module: STOCK_IDS.stream, use: Math.round(stock.stream * 10), wake: 0, rest: 0 }]),
     ...(stock.streamDuplex === undefined ? [] : [{ module: STOCK_IDS.streamDuplex, use: Math.round(stock.streamDuplex * 10), wake: 0, rest: 0 }]),
     ...(stock.streamByWidth ?? []).map((figure, n) => ({ module: STOCK_IDS.streamByWidth + n, use: Math.round(figure * 10), wake: 0, rest: 0 })),
+    ...stock.reserveBySteps.map((figure, n) => ({ module: STOCK_IDS.reserveBySteps + n, use: Math.round(figure * 10), wake: 0, rest: 0 })),
     { module: STOCK_IDS.trackStock, use: Math.round(stock.trackStock * 10), wake: 0, rest: 0 },
     { module: STOCK_IDS.line, use: Math.round(stock.line * 10), wake: 0, rest: 0 },
-    ...stock.reserveBySteps.map((figure, n) => ({ module: STOCK_IDS.reserveBySteps + n, use: Math.round(figure * 10), wake: 0, rest: 0 })),
     { module: STOCK_IDS.reserveMargin, use: Math.round(stock.reserveMargin * 10), wake: 0, rest: 0 },
     { module: STOCK_IDS.reserveFloor, use: Math.round(stock.reserveFloor * 10), wake: 0, rest: 0 },
     { module: STOCK_IDS.trackPlay, use: Math.round(stock.trackPlay * 10), wake: 0, rest: 0 },

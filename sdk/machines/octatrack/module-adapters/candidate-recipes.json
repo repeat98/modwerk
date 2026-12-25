@@ -74,7 +74,7 @@
     "sdk/firmware_builder/store.py": "852e04b95b121b86e5d951803a313520508f6bcac1a4a4b272171a3d3bccf417",
     "sdk/firmware_builder/syx.py": "f74dcd7fcbc71f531678ea4aadf1b3f6678fcddc3edda01b96e8dd1d81e75da0",
     "sdk/firmware_codec/__init__.py": "13ee47247df188eb398d59f758c083bb1791ec3a2959e964395a8b760cc8a1db",
-    "sdk/firmware_codec/aplib.py": "b1c6473b3bc81cfa4301f599693e7959c78fa0b033ba8c3d31f560fcc41e4d2a",
+    "sdk/firmware_codec/aplib.py": "286ce90be8fbff2a4a23090e35ba824e64c3be22851fb4dd95b9519244b48a22",
     "sdk/firmware_codec/coldfire.py": "c3b3736273ced01afd89cd75dd7ba78f6a3b0e0800971173bbc16e89bf1f56be",
     "sdk/firmware_codec/elz.py": "417eb28fbadcfdfb4f4efa56a7c88d7f4d248953f668fb308f56796acb37049f",
     "sdk/firmware_codec/transport.py": "30f1b71c28cf4c57fdbe38c0e535465cc2f29503ef348888a68940f93f070ae5"
@@ -180,7 +180,7 @@
     "sdk/firmware_builder/store.py": "852e04b95b121b86e5d951803a313520508f6bcac1a4a4b272171a3d3bccf417",
     "sdk/firmware_builder/syx.py": "f74dcd7fcbc71f531678ea4aadf1b3f6678fcddc3edda01b96e8dd1d81e75da0",
     "sdk/firmware_codec/__init__.py": "13ee47247df188eb398d59f758c083bb1791ec3a2959e964395a8b760cc8a1db",
-    "sdk/firmware_codec/aplib.py": "b1c6473b3bc81cfa4301f599693e7959c78fa0b033ba8c3d31f560fcc41e4d2a",
+    "sdk/firmware_codec/aplib.py": "286ce90be8fbff2a4a23090e35ba824e64c3be22851fb4dd95b9519244b48a22",
     "sdk/firmware_codec/coldfire.py": "c3b3736273ced01afd89cd75dd7ba78f6a3b0e0800971173bbc16e89bf1f56be",
     "sdk/firmware_codec/elz.py": "417eb28fbadcfdfb4f4efa56a7c88d7f4d248953f668fb308f56796acb37049f",
     "sdk/firmware_codec/transport.py": "30f1b71c28cf4c57fdbe38c0e535465cc2f29503ef348888a68940f93f070ae5"

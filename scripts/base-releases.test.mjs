@@ -11,8 +11,10 @@ describe('base release days', () => {
     expect(fresh).toEqual({ schema: 1, $comment: 'note', releases: { '0.8.3': '2026-11-26', '0.8.4': '2026-11-27', '0.8.5': '2026-11-30' } })
     expect(Object.keys(fresh.releases).at(-1)).toBe('0.8.5')
   })
-  it('never moves a date, and never dates a version main already has', () => {
+  it('moves a draft’s date when --write builds it again, and never one main already has', () => {
+    expect(JSON.parse(datedReleases(text, '0.8.4', false, '2026-11-30', true)).releases).toEqual({ '0.8.3': '2026-11-26', '0.8.4': '2026-11-30' })
     expect(datedReleases(text, '0.8.4', false, '2026-11-30')).toBe(text)
+    expect(datedReleases(text, '0.8.4', true, '2026-11-30', true)).toBe(text)
     expect(datedReleases(text, '0.7.3', true, '2026-11-30')).toBe(text)
   })
   it('writes the committed file’s layout, so --write adds one line and a rebuild without it still matches', () => {

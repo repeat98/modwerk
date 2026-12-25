@@ -13,6 +13,7 @@
 
 struct runtime_owner *test_owner_identity(unsigned);
 struct runtime_module *test_owned(unsigned);
+void test_owner_epoch_step(void);
 static int depth;
 int modwerk_machine_stopped(void) { return 1; }
 void *modwerk_machine_uncached(void *p) { return p; }
@@ -33,19 +34,37 @@ int modwerk_machine_stack(uintptr_t *lo, uintptr_t *hi)
 { *lo = (uintptr_t)task_stack; *hi = *lo + sizeof task_stack; return 1; }
 
 static int one(void *u, const struct mw_controller_binding *b) { (void)u; (void)b; return 1; }
+/* owns_image is asked inside a Begin that has just decided: there the test lets the frame interrupt run. */
+static void (*interrupt)(void);
+static int owns(void *u, const struct mw_controller_binding *b)
+{ void (*run)(void) = interrupt; (void)u; (void)b; interrupt = 0; if (run) run(); return 1; }
 static int none(void *u) { (void)u; return 0; }
 static int submitted(void *u, const struct mw_controller_binding *b, const struct mw_controller_job *j) { (void)u; (void)b; (void)j; return 1; }
-static const struct mw_controller_backend backend = {one, one, none, submitted, submitted, one, one};
+static const struct mw_controller_backend backend = {owns, one, none, submitted, submitted, one, one};
 struct mw_controller_registry modwerk_controller_registry;
 /* The controller digest of the encoded package below (loader.h controller_sha256: the 96 bytes have no DSP part, so
  * the digest of its header, then of its image) and a source-policy digest. */
 #define CONTROLLER_SHA256 {0xae,0x4f,0xf7,0x13,0xd5,0x5f,0xe6,0x66,0x6c,0x0c,0xb7,0x3a,0x5e,0x0d,0x0b,0x22, \
                            0xcb,0x89,0x2e,0x4c,0xd5,0x4c,0x2c,0x13,0xc7,0x95,0xd1,0xa1,0xb3,0x37,0x8c,0x80}
 #define IDENTITY {CONTROLLER_SHA256, {4,5,6}, 0x2a, 1, 1, 1, 2, 1}
-const unsigned modwerk_controller_write_policy_count = 1;
-const struct mw_controller_write_policy modwerk_controller_write_policies[1] = {{IDENTITY, 1, 64, 8, 16, 24}};
+const unsigned modwerk_controller_write_policy_count = 2; /* one controller, two reviewed call sites */
+const struct mw_controller_write_policy modwerk_controller_write_policies[2] = {{IDENTITY, 1, 64, 8, 16, 24}, {IDENTITY, 1, 64, 40, 48, 56}};
 
 static uint32_t store32(uint8_t *p, uint32_t v) { p[0] = (uint8_t)(v >> 24); p[1] = (uint8_t)(v >> 16); p[2] = (uint8_t)(v >> 8); p[3] = (uint8_t)v; return v; }
+
+/* The pair every frame of a leased hook runs, nothing changed since the one before: test_controller_write_lease.py
+ * counts its ColdFire instructions between these two calls. */
+void steady_from(void), steady_to(void);
+__attribute__((noinline)) void steady_from(void) { __asm__ __volatile__(""); }
+__attribute__((noinline)) void steady_to(void) { __asm__ __volatile__(""); }
+
+static uintptr_t frame_exec;
+static void frame_interrupt(void)
+{
+    struct mw_controller_write_lease *lease = (void *)(task_stack + 192);
+    uintptr_t sp = (uintptr_t)task_stack + 128;
+    assert(begin_impl(frame_exec + 40, 2, lease, frame_exec + 48, sp) == 1 && end_impl(lease, frame_exec + 56, sp) == 1);
+}
 
 int main(void)
 {
@@ -96,6 +115,10 @@ int main(void)
     assert(begin_impl(exec + 8, 2, lease, exec + 16, sp) == 1 && depth == 1 && writing.active);
     assert(!begin_impl(exec + 8, 2, lease, exec + 16, sp) && depth == 1);    /* nested */
     assert(end_impl(lease, exec + 24, sp) == 1 && !depth && !writing.active);
+    steady_from();
+    int began = begin_impl(exec + 8, 2, lease, exec + 16, sp), ended = end_impl(lease, exec + 24, sp);
+    steady_to();
+    assert(began == 1 && ended == 1);
     /* Begin's decision is kept, but every call still checks the owner ledger entry and the owner's header:
      * a changed identity or digest refuses at once, without any ledger change. */
     uint32_t epoch = modwerk_runtime_owner_epoch();
@@ -125,6 +148,13 @@ int main(void)
     identity->package_sha256[17] ^= 1u;
     modwerk_controller_registry.slots[slot] = kept; /* undo the quarantine for the rest of this test */
     assert(begin_impl(exec + 8, 2, lease, exec + 16, sp) == 1 && end_impl(lease, exec + 24, sp) == 1 && !depth);
+    /* A whole pair in the frame interrupt, inside a task's Begin while a module install has the ledger open (an odd
+     * epoch, so neither keeps its decision), leaves the task its own: its End holds and quarantines nothing. */
+    test_owner_epoch_step(); frame_exec = exec; interrupt = frame_interrupt;
+    assert(begin_impl(exec + 8, 2, lease, exec + 16, sp) == 1 && !interrupt && depth == 1);
+    assert(end_impl(lease, exec + 24, sp) == 1 && !depth);
+    assert(modwerk_controller_registry.slots[slot].state != MW_CTL_QUARANTINED);
+    test_owner_epoch_step();
     /* A corrupt End still restores the original lock state and quarantines. */
     assert(begin_impl(exec + 8, 2, lease, exec + 16, sp) == 1 && depth == 1);
     lease->opaque[1] ^= 1u;
