@@ -1,0 +1,577 @@
+{
+ "elemod": 2,
+ "id": "track-swing",
+ "version": "0.4.3",
+ "title": "Track Swing",
+ "description": "Each pattern track can have its own swing, 50% to 80%, or follow the pattern's SWING (PTN).",
+ "category": "machines",
+ "author": "sn1c",
+ "license": "GPL-2.0-only",
+ "target": {
+  "device": "analog-rytm-mk2",
+  "product": "Analog Rytm MKII",
+  "os": "1.74",
+  "syx_sha256": "cb0f99d620edde994fb860c0e79cc2464e427d06882828cfdfb00fc53700e123",
+  "section3_sha256": "34cd0c4da8e4b810d1b25284475a99ea53821e2ab7d30a978bf15dc578251f3b",
+  "section3_len": 3005432
+ },
+ "sections": {
+  ".run": {
+   "align": 4,
+   "len": 1457,
+   "parts": [
+    [
+     "hex",
+     "2f024eb900000000588f4a8067064ef94006783a42a7487800064ef94006775acbfc000c61000040207c00014eb84ef94009ad92cdfc000c6100002c4ef94009ae684c04080061124ef94009cbf04c04080061064ef94009cc222f002002611c2200201f4e752f08200b80fc039502800000ffff204a6104205f4e754feffff448d703022f002f082f3c000000004eb9000000004fef000c53806b0a721eb08163122001600e206f0004203c00014eb8713008004cd703024fef000c4e7500004feffff448d7001c4eb94017fa0a2f004eb9400af0e242b900000000588f4a806764204022502f00206900284e90588f0680bf83761d0c8000a8ceff6248263c00014f0024004c432001243c0000039528014c4240034c4240044a8366280c8100002afb622023c4000000004cd7001c90810680407c89e323c00000000070014fef000c4e754cd7001c42804fef000c4e752079419f28f84a886734226800204a89672c206900184a886724220970210681000000145380b1c167144a806710226800084a89660c206800044a8866e642804e75223c401d4ad8b29157c0710044804e754feffff0702f48d70c0490af001c246f0020266f00182f40000c10126728204a42817100327c00067449b480674a102800015288d2894a0066e8538122016a025281e28197c12f0a4879000000002f0a42a742a72f2f0020486bfffd2f3c4027af942f2f00344eb94007154c4cef0c0400244fef00344e7510280001327c00025288d2894a00669a60b04e56fffc202e00102f024a806d76740a4c4208014c4208004202486efffc206e000c4878000348780001068000000030e1880681000000304868fff42f3c40272a582f2e00081d42fffe10013d40fffc4eb9400712d848790000000048780001487800012f2e000c2f3c40272a582f2e00084eb9400712d8242efff84fef00304e5e4e754879000000004878002e2f2e000c2f2e00084ebafede4fef0010242efff84e5e4e754fefffec48d7040c4ebafde224004a80660c20024cd7040c4fef00144e752f39000000002f39000000004879000000004eb90000000045fafe982f40001c48790000000048780016487800402f2f00304e9248780001487800154878003c42a74878003c2f2f00484eb9400707264fef00302ebc0000000048780020487800202f2f00244e924eb94017fa0a2f004eb9400af0ac2f004eb9400ab34a2f004eb9400aaf8041fafeb4224048690032487800202f2f003c2f4800344e904fef00242ebc0000000048780020487800602f2f00244e924fef0010206f000c4aaf0010676a202f0010721fb28065640680000000312f00761c487800602f2f00204e902239000000002001e7a8207900000000761f2f0122082f08487900000000b18124414eb9000000004fef0018b6806402701f7214e3a8260ab183200223c3000000004cd7040c4fef00144e7570ff60a2701f0680000000316098598f2f024ebafd1e4a80660e4ab9000000006656241f588f4e754ebafc764a8067ea223900000000741c2001e5a82f01741f20790000000022082f08487900000000b1812f4100104eb9000000004fef000cb4806402701f7214e3a8242f0004b580b0b90000000067a27001206f000c42b90000000011400020241f588f4e754feffff42f02206f00184aa8000c670c4281241f20014fef000c4e75206800102f48000c4ebafc7e22004a8067e44ebafbe222004a8067da2f39000000002f390000000041f900000000741f2f082f4000102f4800144eb9000000004fef000c222f0004206f0008b4806402701fd0af000c741fb4806c36701f2f002f39000000002f39000000002f082f4100144eb9000000004fef00107001222f000423c000000000241f20014fef000c4e754a806cc842802f002f39000000002f39000000002f082f4100144eb9000000004fef0010700123c000000000222f000460c40000ffffffff25730050544e0025005357494e47005041545445524e00545241434b00"
+    ]
+   ]
+  },
+  ".bss": {
+   "align": 4,
+   "size": 12
+  }
+ },
+ "symbols": {
+  "LIVE_TRK_SIZE": [
+   "abs",
+   917
+  ],
+  "PAT_SWING": [
+   "abs",
+   85688
+  ],
+  "SWING_MAX": [
+   "abs",
+   30
+  ],
+  "MAIN_RESUME": [
+   "abs",
+   1074376082
+  ],
+  "SLIDE_RESUME": [
+   "abs",
+   1074376296
+  ],
+  "REC_CUR_RESUME": [
+   "abs",
+   1074383856
+  ],
+  "REC_NEXT_RESUME": [
+   "abs",
+   1074383906
+  ],
+  "POPUP_ICON": [
+   "abs",
+   1074165594
+  ],
+  "POPUP_FRAME": [
+   "abs",
+   1074165818
+  ],
+  "swing_byte": [
+   ".run",
+   102
+  ],
+  "rec_byte": [
+   ".run",
+   90
+  ],
+  "swing_of": [
+   ".run",
+   124
+  ],
+  "find_edit": [
+   ".run",
+   192
+  ],
+  "edit_pattern": [
+   ".bss",
+   8
+  ],
+  "edit_track": [
+   ".bss",
+   4
+  ],
+  "up": [
+   ".run",
+   338
+  ],
+  "title": [
+   ".run",
+   420
+  ],
+  "value.constprop.0": [
+   ".run",
+   558
+  ],
+  "shown_sig": [
+   ".run",
+   1424
+  ],
+  "redraw": [
+   ".bss",
+   0
+  ],
+  "track_swing_rec_cur": [
+   ".run",
+   66
+  ],
+  "track_swing_slide": [
+   ".run",
+   52
+  ],
+  "track_swing_enc": [
+   ".run",
+   1198
+  ],
+  "track_swing_tick": [
+   ".run",
+   1070
+  ],
+  "track_swing_popup_draw": [
+   ".run",
+   724
+  ],
+  "track_swing_main": [
+   ".run",
+   32
+  ],
+  "track_swing_popup": [
+   ".run",
+   0
+  ],
+  "track_swing_rec_next": [
+   ".run",
+   78
+  ]
+ },
+ "exports": [
+  "track_swing_enc",
+  "track_swing_main",
+  "track_swing_popup",
+  "track_swing_popup_draw",
+  "track_swing_rec_cur",
+  "track_swing_rec_next",
+  "track_swing_slide",
+  "track_swing_tick"
+ ],
+ "imports": [
+  "core_store_get",
+  "core_store_set",
+  "track_swing"
+ ],
+ "weak": [],
+ "relocs": [
+  [
+   ".run",
+   4,
+   "abs32",
+   "sec:.run",
+   724
+  ],
+  [
+   ".run",
+   138,
+   "abs32",
+   "sym:track_swing",
+   0
+  ],
+  [
+   ".run",
+   144,
+   "abs32",
+   "sym:core_store_get",
+   0
+  ],
+  [
+   ".run",
+   216,
+   "abs32",
+   "sec:.bss",
+   8
+  ],
+  [
+   ".run",
+   296,
+   "abs32",
+   "sec:.bss",
+   4
+  ],
+  [
+   ".run",
+   314,
+   "abs32",
+   "sec:.bss",
+   8
+  ],
+  [
+   ".run",
+   494,
+   "abs32",
+   "sec:.run",
+   1428
+  ],
+  [
+   ".run",
+   646,
+   "abs32",
+   "sec:.run",
+   1435
+  ],
+  [
+   ".run",
+   692,
+   "abs32",
+   "sec:.run",
+   1431
+  ],
+  [
+   ".run",
+   756,
+   "abs32",
+   "sec:.bss",
+   4
+  ],
+  [
+   ".run",
+   762,
+   "abs32",
+   "sec:.bss",
+   8
+  ],
+  [
+   ".run",
+   768,
+   "abs32",
+   "sym:track_swing",
+   0
+  ],
+  [
+   ".run",
+   774,
+   "abs32",
+   "sym:core_store_get",
+   0
+  ],
+  [
+   ".run",
+   788,
+   "abs32",
+   "sec:.run",
+   1437
+  ],
+  [
+   ".run",
+   840,
+   "abs32",
+   "sec:.run",
+   1443
+  ],
+  [
+   ".run",
+   918,
+   "abs32",
+   "sec:.run",
+   1451
+  ],
+  [
+   ".run",
+   982,
+   "abs32",
+   "sec:.bss",
+   4
+  ],
+  [
+   ".run",
+   992,
+   "abs32",
+   "sec:.bss",
+   8
+  ],
+  [
+   ".run",
+   1006,
+   "abs32",
+   "sym:track_swing",
+   0
+  ],
+  [
+   ".run",
+   1016,
+   "abs32",
+   "sym:core_store_get",
+   0
+  ],
+  [
+   ".run",
+   1042,
+   "abs32",
+   "sec:.run",
+   1424
+  ],
+  [
+   ".run",
+   1084,
+   "abs32",
+   "sec:.bss",
+   0
+  ],
+  [
+   ".run",
+   1106,
+   "abs32",
+   "sec:.bss",
+   4
+  ],
+  [
+   ".run",
+   1122,
+   "abs32",
+   "sec:.bss",
+   8
+  ],
+  [
+   ".run",
+   1132,
+   "abs32",
+   "sym:track_swing",
+   0
+  ],
+  [
+   ".run",
+   1144,
+   "abs32",
+   "sym:core_store_get",
+   0
+  ],
+  [
+   ".run",
+   1170,
+   "abs32",
+   "sec:.run",
+   1424
+  ],
+  [
+   ".run",
+   1184,
+   "abs32",
+   "sec:.bss",
+   0
+  ],
+  [
+   ".run",
+   1256,
+   "abs32",
+   "sec:.bss",
+   4
+  ],
+  [
+   ".run",
+   1262,
+   "abs32",
+   "sec:.bss",
+   8
+  ],
+  [
+   ".run",
+   1268,
+   "abs32",
+   "sym:track_swing",
+   0
+  ],
+  [
+   ".run",
+   1286,
+   "abs32",
+   "sym:core_store_get",
+   0
+  ],
+  [
+   ".run",
+   1324,
+   "abs32",
+   "sec:.bss",
+   4
+  ],
+  [
+   ".run",
+   1330,
+   "abs32",
+   "sec:.bss",
+   8
+  ],
+  [
+   ".run",
+   1342,
+   "abs32",
+   "sym:core_store_set",
+   0
+  ],
+  [
+   ".run",
+   1358,
+   "abs32",
+   "sec:.bss",
+   0
+  ],
+  [
+   ".run",
+   1382,
+   "abs32",
+   "sec:.bss",
+   4
+  ],
+  [
+   ".run",
+   1388,
+   "abs32",
+   "sec:.bss",
+   8
+  ],
+  [
+   ".run",
+   1400,
+   "abs32",
+   "sym:core_store_set",
+   0
+  ],
+  [
+   ".run",
+   1412,
+   "abs32",
+   "sec:.bss",
+   0
+  ]
+ ],
+ "sites": [
+  {
+   "addr": "0x4009ad84",
+   "len": 14,
+   "stock_sha256": "870d3d19e45fca6bc4566456d42d858ca137a0635c071419df5d954444ad36f7",
+   "new": "4ef9000000004e714e714e714e71",
+   "kind": "code",
+   "relocs": [
+    [
+     2,
+     "abs32",
+     "sym:track_swing_main",
+     0
+    ]
+   ]
+  },
+  {
+   "addr": "0x4009ae5a",
+   "len": 14,
+   "stock_sha256": "773d7d3cff40dff8a603ed155b8efadf1e69e88d4cbf55fb53495e1b1866e903",
+   "new": "4ef9000000004e714e714e714e71",
+   "kind": "code",
+   "relocs": [
+    [
+     2,
+     "abs32",
+     "sym:track_swing_slide",
+     0
+    ]
+   ]
+  },
+  {
+   "addr": "0x4009cbe2",
+   "len": 14,
+   "stock_sha256": "34f194b0d7d599621a7932810753010289235906d67b8c11cd690fc94db3dc26",
+   "new": "4ef9000000004e714e714e714e71",
+   "kind": "code",
+   "relocs": [
+    [
+     2,
+     "abs32",
+     "sym:track_swing_rec_cur",
+     0
+    ]
+   ]
+  },
+  {
+   "addr": "0x4009cc14",
+   "len": 14,
+   "stock_sha256": "34f194b0d7d599621a7932810753010289235906d67b8c11cd690fc94db3dc26",
+   "new": "4ef9000000004e714e714e714e71",
+   "kind": "code",
+   "relocs": [
+    [
+     2,
+     "abs32",
+     "sym:track_swing_rec_next",
+     0
+    ]
+   ]
+  },
+  {
+   "addr": "0x40067754",
+   "len": 6,
+   "stock_sha256": "e6620d6fb7c33173b52ef118efd063f0021862c78094655e841cdb6f9c06b856",
+   "new": "4ef900000000",
+   "kind": "code",
+   "relocs": [
+    [
+     2,
+     "abs32",
+     "sym:track_swing_popup",
+     0
+    ]
+   ]
+  }
+ ],
+ "collections": {},
+ "contribute": [
+  {
+   "to": "ev_tick",
+   "order": 50,
+   "data": "00000000",
+   "relocs": [
+    [
+     0,
+     "abs32",
+     "sym:track_swing_tick",
+     0
+    ]
+   ],
+   "claims": []
+  },
+  {
+   "to": "ev_enc",
+   "order": 40,
+   "data": "00000000",
+   "relocs": [
+    [
+     0,
+     "abs32",
+     "sym:track_swing_enc",
+     0
+    ]
+   ],
+   "claims": []
+  }
+ ],
+ "copied": [],
+ "storage": [
+  {
+   "sym": "track_swing",
+   "scope": "track",
+   "bits": 5
+  }
+ ],
+ "resources": {
+  "regions": [],
+  "names": [
+   "sequencer:swing delay per track (trig_fire's swing reads)",
+   "sequencer:live-record step placement per track (0x4009cb2c's swing reads)",
+   "ui:knob A in the PATTERN SWING popup (FUNC + SWING)",
+   "ui:PATTERN SWING popup, redrawn as SWING: PATTERN | TRACK"
+  ],
+  "core": "0.7"
+ },
+ "requires": [
+  "core"
+ ],
+ "conflicts": [],
+ "signature": null
+}

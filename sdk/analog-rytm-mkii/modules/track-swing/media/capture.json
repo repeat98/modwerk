@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "machine": "analog-rytm-mkii",
+  "moduleId": "track-swing",
+  "moduleVersion": "0.4.3",
+  "firmware": "1.74",
+  "capturedAt": "2026-12-21T21:21:00Z",
+  "imageSha256": "5d4e89750a2409e2163c9ec2d011581678fa9d295a2c95f4a41377a2b5cf27d3",
+  "build": "Modwerk's linker: the Modwerk base (modwerk-base-analog-rytm-mkii-1ff3ad57, core 0.7.1) + this folder's Track Swing 0.4.3, materialised against stock OS 1.74, --version TS08",
+  "emulator": {
+    "name": "rytm-emu",
+    "repository": "https://github.com/trigcondition/rytm-emu",
+    "binary": "dtboot",
+    "settings": "no card image (the card starts formatted); --every 1000M, every event off it",
+    "revision": "2ac0f1f"
+  },
+  "conditions": "Cold boot; six NO presses clear the notices. FUNC + BANK G opens the swing popup on the kit screen, BD selected. Second capture: knob A 17 clicks right. Third: then the SD pad. Frames are dtboot's firmware-rendered 128x64 screen at 3x, unmodified.",
+  "captures": [
+    {
+      "path": "media/swing-popup.png",
+      "plan": "DTBOOT_END_PNG=swing-popup.png dtboot ts08.syx --instr 5600M --every 1000M --press NO@3200M --press NO@3500M --press NO@3800M --press NO@4100M --press NO@4400M --press NO@4700M --press FUNC@5100M:120M --press BANK_G@5150M:20M",
+      "sha256": "8ed53013c20b363afcf41fdeda4ffb48a49366426aadcf6baecceb0480f795e2"
+    },
+    {
+      "path": "media/track-66.png",
+      "plan": "DTBOOT_END_PNG=track-66.png dtboot ts08.syx --instr 5900M --every 1000M --press NO@3200M --press NO@3500M --press NO@3800M --press NO@4100M --press NO@4400M --press NO@4700M --press FUNC@5100M:120M --press BANK_G@5150M:20M --turn 0:1@5300Mx17/15M",
+      "sha256": "20846cb79343134600f4ad6dc0e60a7b0ec8db6d4ff5a1951557e9e19fde5848"
+    },
+    {
+      "path": "media/sd-ptn.png",
+      "plan": "DTBOOT_END_PNG=sd-ptn.png dtboot ts08.syx --instr 6100M --every 1000M --press NO@3200M --press NO@3500M --press NO@3800M --press NO@4100M --press NO@4400M --press NO@4700M --press FUNC@5100M:120M --press BANK_G@5150M:20M --turn 0:1@5300Mx17/15M --press SD@5900M:20M",
+      "sha256": "886be031082bdb7a9b850871289c5581cbb257852071b51d437aac5496e72a28"
+    }
+  ]
+}

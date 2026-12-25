@@ -1,0 +1,1 @@
+Fix: the Octatrack loader test for developers (`npm run device -- lifecycle`) no longer starts while modules are installed or switched off. It could leave its own test module saved beside them, which then blocked USB changes.

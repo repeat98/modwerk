@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-200 -39 700 250" preserveAspectRatio="xMidYMid slice">
+<style>.k{fill:#1e1c1a}.s{fill:#7d58b0;mix-blend-mode:multiply}.p{fill:#cfc6b5}</style>
+<rect class="p" x="-200" y="-39" width="700" height="250"/>
+<defs>
+    <filter id="sleeve-cut-419" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" seed="419"/><feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="sleeve-grain-419" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="519" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.118  0 0 0 0 0.11  0 0 0 0 0.102  0.2 0 0 0 -0.055"/></filter>
+    <pattern id="ht-419" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx="2.5" cy="2.5" r="1.5" class="k"/></pattern>
+  </defs>
+  <g filter="url(#sleeve-cut-419)">
+    <circle cx="70" cy="68" r="24" fill="url(#ht-419)"/>
+    <circle class="k" cx="70.0" cy="26.0" r="11"/>
+    <circle class="k" cx="99.7" cy="38.3" r="11"/>
+    <circle class="p" cx="99.7" cy="38.3" r="5.5"/>
+    <circle class="k" cx="112.0" cy="68.0" r="11"/>
+    <circle class="k" cx="99.7" cy="97.7" r="11"/>
+    <circle class="k" cx="70.0" cy="110.0" r="11"/>
+    <circle class="p" cx="70.0" cy="110.0" r="5.5"/>
+    <circle class="k" cx="40.3" cy="97.7" r="11"/>
+    <circle class="k" cx="28.0" cy="68.0" r="11"/>
+    <circle class="p" cx="28.0" cy="68.0" r="5.5"/>
+    <circle class="k" cx="40.3" cy="38.3" r="11"/>
+    <circle class="p" cx="40.3" cy="38.3" r="5.5"/>
+    <rect class="k" x="124" y="64" width="26" height="8" rx="4"/>
+    <rect class="k" x="152" y="110" width="146" height="8" rx="4"/>
+    <rect class="s" x="158.0" y="76" width="8" height="34" rx="3"/>
+    <rect class="s" x="169.5" y="92" width="8" height="18" rx="3"/>
+    <rect class="s" x="181.0" y="58" width="8" height="52" rx="3"/>
+    <rect class="s" x="192.5" y="84" width="8" height="26" rx="3"/>
+    <rect class="s" x="204.0" y="66" width="8" height="44" rx="3"/>
+    <rect class="s" x="215.5" y="98" width="8" height="12" rx="3"/>
+    <rect class="s" x="227.0" y="72" width="8" height="38" rx="3"/>
+    <rect class="s" x="238.5" y="52" width="8" height="58" rx="3"/>
+    <rect class="s" x="250.0" y="88" width="8" height="22" rx="3"/>
+    <rect class="s" x="261.5" y="62" width="8" height="48" rx="3"/>
+    <rect class="s" x="273.0" y="80" width="8" height="30" rx="3"/>
+    <rect class="s" x="284.5" y="94" width="8" height="16" rx="3"/>
+  </g>
+  <rect x="-270" y="-39" width="840" height="250" filter="url(#sleeve-grain-419)"/>
+</svg>
