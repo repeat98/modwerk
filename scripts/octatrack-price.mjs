@@ -8,7 +8,7 @@
 //   frame and DSP peak, and each figure's spread. --key-bus says whether the scene plays into the key bus a key-bus effect reads.
 //   --curve T1,T3,T6,T7 [--pick-pattern 2] [--measure-pattern 1] [--admission-pattern N] [--limit 125] [--write-costs]: what the longest frame gains with the module on
 //   1, 2, 3… of those empty tracks (machines) or their slots (effects), each picked on the empty pattern and read on the medium one
-//   (under 75 % with stock alone, it takes or grid-records one: mediumPattern),
+//   (under MEDIUM_FLOOR with stock alone, it takes or grid-records one: mediumPattern),
 //   and the next-instance cost from it (curveFit: `first`, then `each`); it stops at the first skipped render or past --limit % (lower it
 //   for a run nobody watches: a frame interrupt past about 130 % can stop the DSP frames until a power cycle); --write saves it as the module's evidence/frame-cost.json, --write-costs into the base's own frame-costs-base.json;
 //   either regenerates frame-costs.json (as npm run modules:generate does), which admission charges.
@@ -596,7 +596,7 @@ if (import.meta.filename === process.argv[1]) {
       wrote = 'wrote first ' + first + ', each ' + each + ' into ' + relative(root, record)
     } else { // --write-costs: the base's own list (a base-bound module, or the base owner's reading of a published version)
       const path = resolve(root, FRAME_COSTS_BASE_PATH), list = JSON.parse(readFileSync(path, 'utf8'))
-      writeFileSync(path, frameCostsJson({ ...list, costs: { ...list.costs, [result.id]: { rest, first, each, points: adds, measured } } }))
+      writeFileSync(path, frameCostsJson({ ...list, costs: { ...list.costs, [result.id]: { version, measuredAt, rest, first, each, points: adds, measured } } }))
       wrote = 'wrote first ' + first + ', each ' + each + ' into ' + FRAME_COSTS_BASE_PATH
     }
     writeFileSync(resolve(root, FRAME_COSTS_PATH), generateFrameCosts(root)) // as npm run modules:generate would

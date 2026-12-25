@@ -30,7 +30,7 @@ export function classifyCpuCaution(document: ModuleDocument): ModuleCaution | un
       ? 'The release budgets ' + frameShare + '% of an audio frame per playing track.'
       : price && frameShare + ' percentage points of audio-frame load in the hardware price test.'
   const detail = [reading, stacked?.detail].filter(Boolean).join(' ')
-  // 100 minus the 79.4 % stock takes on the medium pattern: from here the first copy does not fit beside it.
+  // 100 minus the 79.4 % stock took on the medium pattern before base 0.8.11 (69.5 % on it): kept as the Heavy line, so no label gets milder unasked.
   return { ...(frameShare >= 20.6 ? HEAVY : HIGH), detail }
 }
 

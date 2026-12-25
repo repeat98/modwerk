@@ -1,5 +1,5 @@
 - Ships with the next Octatrack base: adding a row to a full arrangement (256 rows) no longer overwrites the next arrangement.
 - When a pattern change brings in another Part, that Part's settings are in place before the pattern starts.
-- Pasting a track, a Part or an SRC page first checks that its machines and effects are installed and fit. If not, or if another track would fall silent, your Part stays as it was. A missing module or a full CPU elsewhere in the Part only stops a paste that makes it worse. If a paste says PART IS BUSY before the pattern has played, for example right after a start or a sync, let it play for five seconds and paste again.
+- Pasting a track, a Part or an SRC page first checks that its machines and effects are installed and fit. If not, or if another track would fall silent, your Part stays as it was. A missing module or a full CPU elsewhere in the Part only stops a paste that makes it worse.
 - A sample folder with a very long name no longer leaves the sample browser stuck on loading.
 - Playing samples at normal speed, tracks without slides or locks and most LFOs at depth 0 take less of the CPU. Most of these fixes come from Sam Banks.
