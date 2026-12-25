@@ -582,20 +582,22 @@ extern uint8_t modwerk_test_live_fx[16];
  * table), when that is more than the unit measures. Owner, 22 November 2026: most picks must not be refused, so not
  * against the bank's busiest pattern (one stacked eight-track pattern refused every pick in a bank); a later switch to
  * a busier one is the guard's, the ceiling's and the wait's. A pattern's longest frame follows how many tracks trig on
- * one step (samples on all eight, none trigging: 37.1 %, one: 64.2 %, then about 5.4 % a track to 101 % at eight,
- * owner's MKII, base 0.8): the reserve is that figure (reserve_by_step) with a margin for what a pattern cannot show
- * (delays opening added 7 % at eight), never under a floor, so a pick made stopped on an empty pattern keeps room for
- * its first trigs. Installed modules' cost at rest (the table's `rest`) is booked on top. mw_stock_reserve fixes the
- * reserve instead (development bases and tests); ~0 leaves it to the pattern. */
+ * one step (samples on all eight, none trigging: 32.2 %, one: 53.5 %, then about 4.8 % a track to 87.1 % at eight,
+ * owner's MKII, base 0.8.11): a pick's reserve is that figure (reserve_by_step), never under a floor, so a pick made
+ * stopped on an empty pattern keeps room for its first trigs. Nothing on top (owner, 25 December 2026: no one plays a
+ * pattern first to get a pick): with a margin, a pattern that had not played refused synths it then played without a
+ * dropped render. The predicted brake keeps the margin, for what a pattern cannot show (delays opening added 7 % at
+ * eight), so no pick made here is silenced at PLAY. Installed modules' cost at rest (the table's `rest`) is booked on
+ * top. mw_stock_reserve fixes the reserve instead (development bases and tests); ~0 leaves it to the pattern. */
 #define RESERVE_ADAPTIVE 0xffffffffu
 #ifndef MW_STOCK_RESERVE
 #define MW_STOCK_RESERVE RESERVE_ADAPTIVE
 #endif
-/* Per mille of a frame, each count measured; the set's `stock` carries newer ones. A track that trigs but not on the
- * busiest step adds about 2.6 % more (one trig on every step of eight tracks: 82.3 %, against 64.2 % for one on one
- * step; modwerk-bd, twin 7a5b0949), so a pattern is judged by both. */
+/* Per mille of a frame, each count measured on this base (twin 062b5f39, 24 December 2026); the set's `stock` carries
+ * newer ones. A track that trigs but not on the busiest step adds about 2.6 % more (one trig on every step of eight
+ * tracks: 82.3 %, against 64.2 % for one on one step; modwerk-bd, twin 7a5b0949), so a pattern is judged by both. */
 #define TRACK_PLAY 26u
-static const uint16_t reserve_by_step[9] = {371u, 642u, 700u, 753u, 798u, 846u, 905u, 958u, 1010u};
+static const uint16_t reserve_by_step[9] = {322u, 535u, 634u, 683u, 730u, 753u, 793u, 827u, 871u};
 #define RESERVE_MARGIN 80u
 /* A pattern that has played four seconds has shown most of what the ladder's margin is for: its 15 s longest frame read
  * 1 to 4 % over its 4 s one (modwerk-bd, twins 28 to 31), and with 8 % every first heavy machine on C03 was refused
@@ -619,8 +621,10 @@ uint32_t modwerk_machine_rest_booked(void); /* machine_registry.c: the installed
  * a base whose stock gets cheaper gives modules more room with a new measurement and no new base. */
 #define TRACK_STOCK_ID 0xfffffff1u
 #define FRAME_LINE_ID 0xfffffff2u
-#define RESERVE_STEP_ID 0xfffffff3u   /* + N, N = 0 to 8: the reserve for a bank whose busiest step trigs N tracks */
-#define RESERVE_MARGIN_ID 0xfffffffcu
+/* + N, N = 0 to 8: the reserve for a pattern whose busiest step trigs N tracks. Not 0xfffffff3 to 0xfffffffb: there
+ * every set carries the figures of the bases before 0.8.11, whose stock takes up to 14 % more. */
+#define RESERVE_STEP_ID 0xffffffe8u
+#define RESERVE_MARGIN_ID 0xfffffffcu /* the predicted brake's */
 #define RESERVE_FLOOR_ID 0xfffffffdu
 #define TRACK_PLAY_ID 0xfffffffeu
 #define MEASURED_MARGIN_ID 0xffffffffu /* the margin on a pattern's own measured stock */
@@ -668,12 +672,12 @@ static uint32_t frame_line(void)
     uint32_t line = tuned(FRAME_LINE_ID, 0u); /* a line of 0 would refuse every pick */
     return line ? line : mw_frame_line ? mw_frame_line : 1u;
 }
-static uint32_t pattern_reserve(unsigned most, unsigned tracks) /* a pattern's, by its busiest step and tracks that trig */
+static uint32_t pattern_reserve(unsigned most, unsigned tracks, uint32_t margin) /* a pattern's, by its busiest step and tracks that trig */
 {
     if (mw_stock_reserve != RESERVE_ADAPTIVE) return mw_stock_reserve;
     unsigned n = most > 8u ? 8u : most, t = tracks > 8u ? 8u : tracks < n ? n : tracks;
-    uint32_t r = tuned(RESERVE_STEP_ID + n, reserve_by_step[n]) + tuned(TRACK_PLAY_ID, TRACK_PLAY) * (t - n) +
-        tuned(RESERVE_MARGIN_ID, RESERVE_MARGIN), floor = tuned(RESERVE_FLOOR_ID, RESERVE_FLOOR);
+    uint32_t r = tuned(RESERVE_STEP_ID + n, reserve_by_step[n]) + tuned(TRACK_PLAY_ID, TRACK_PLAY) * (t - n) + margin,
+             floor = tuned(RESERVE_FLOOR_ID, RESERVE_FLOOR);
     return r > floor ? r : floor;
 }
 /* A pattern the unit has played four seconds on, with the trigs it has now, is judged by its own stock as measured
@@ -749,9 +753,9 @@ static uint32_t measured_stock(uint32_t stock, uint32_t ladder, int *measured) /
     *measured = 1;
     return m;
 }
-static uint32_t pattern_stock(unsigned p, unsigned most, unsigned tracks, unsigned id, int *measured) /* p 0: the pattern that plays */
+static uint32_t pattern_stock(unsigned p, unsigned most, unsigned tracks, unsigned id, uint32_t margin, int *measured) /* p 0: the pattern that plays */
 {
-    uint32_t v = pattern_reserve(most, tracks);
+    uint32_t v = pattern_reserve(most, tracks, margin);
     *measured = 0;
     if (p || mw_stock_reserve != RESERVE_ADAPTIVE || id != played_pattern || played_shape != (most << 4 | tracks)) return v;
     return measured_stock(played_stock, v, measured);
@@ -762,9 +766,9 @@ static uint32_t stock_reserve(uint32_t *net)
 {
     uint8_t most[2] = {0, 0}, tracks[2] = {0, 0}; uint16_t id[2];
     unsigned patterns = modwerk_machine_pattern_trigs(most, tracks, id);
-    uint32_t r = pattern_reserve(0, 0); int from_measured = 0;
+    uint32_t r = pattern_reserve(0, 0, 0); int from_measured = 0;
     for (unsigned p = 0; p < patterns && p < 2u; ++p) {
-        int m; uint32_t v = pattern_stock(p, most[p], tracks[p], id[p], &m), kept;
+        int m; uint32_t v = pattern_stock(p, most[p], tracks[p], id[p], 0, &m), kept;
         if (!p && !m && mw_stock_reserve == RESERVE_ADAPTIVE && played_stock_of(id[p], (unsigned)most[p] << 4 | tracks[p], 0, &kept))
             v = measured_stock(kept, v, &m); /* played before: its own figure, not the ladder */
         if (v > r || (!p && v == r)) r = v, from_measured = m;
@@ -836,7 +840,7 @@ static void hush_name(unsigned n, const char *name)
 static unsigned hush_pick(unsigned p, unsigned most, unsigned tracks, unsigned id, fx_set *fx, int named)
 {
     uint8_t mt[8]; uint32_t mc[8], ms[8]; const char *ml[8]; int measured;
-    uint32_t fc[16], kept, load = pattern_stock(p, most, tracks, id, &measured);
+    uint32_t fc[16], kept, load = pattern_stock(p, most, tracks, id, tuned(RESERVE_MARGIN_ID, RESERVE_MARGIN), &measured);
     if (!measured && mw_stock_reserve == RESERVE_ADAPTIVE && played_stock_of(id, most << 4 | tracks, 1, &kept))
         load = measured_stock(kept, load, &measured); /* played before, whole: its own figure from its first frame, else a chain hushed four seconds a pattern */
     load += modwerk_machine_rest_booked();

@@ -379,9 +379,10 @@ export const FRAME_COST_FROM = '2026-11-23' // the day after base 0.8's curves w
 // where the guard drops renders, and no step had ever checked that a module is admitted on an empty and a medium pattern.
 export const RELEASE_COST_FROM = '2026-11-24'
 export const CURVE_ROOM = 100 // percent of a frame: the first instance's reading must stay under it
-// The medium pattern's stock alone, at the least (MODULE_PERFORMANCE.md: about 80 %). A heavy machine reads low on a lighter one
-// (UNGEMACH 0.1.0: +14.6 with stock alone at 63.1 %, +23.5 at 78.7 %; FM Synth 0.1.5: +16.8 at 64.2 %, +26.9 at 81 %).
-export const MEDIUM_FLOOR = 75
+// The medium pattern's stock alone, at the least. A heavy machine reads low on a lighter one (UNGEMACH 0.1.0: +14.6 with stock
+// alone at 63.1 %, +23.5 at 78.7 %; FM Synth 0.1.5: +16.8 at 64.2 %, +26.9 at 81 %). The grid-recorded pattern (octatrack-price.mjs
+// MEDIUM_TRACKS) read 78.1 % up to base 0.8.10 and 69.8 on 0.8.11, whose stock takes less: the floor moved with it (75 before).
+export const MEDIUM_FLOOR = 67
 /** Why a current-version curve does not carry a release, or null: read on a pattern lighter than the medium one, its first reading
  *  past CURVE_ROOM, or no clean admission run. */
 export function curveProblem(record) {
