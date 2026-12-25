@@ -57,7 +57,8 @@
       "../base/loader.c",
       "../base/upload.c",
       "../base/wire.c",
-      "../base/sha256.c"
+      "../base/sha256.c",
+      "../base/project-name.s"
     ],
     "sites": [
       {
@@ -391,6 +392,13 @@
         "stockSha256": "eb4729c8cc3ef61110831a5721e52ded0c444bb1eab96d820d4b553988cf94d1",
         "op": "jmp",
         "target": "mw_pstore_list_gate"
+      },
+      {
+        "addr": "0x4000cda2",
+        "len": 6,
+        "stockSha256": "8ced7638db6a9873714639c3eaa8d516dfb09ebee94a7480ef9a2e3862a31c39",
+        "op": "jsr",
+        "target": "mw_project_name_set"
       }
     ],
     "cflags": [
@@ -621,6 +629,13 @@
         "stockSha256": "8d753c8b075b6816018e083a569be977258c02b63721ca61e82d721ccd63c61b",
         "op": "jsr",
         "target": "mw_voice_applied_gate"
+      },
+      {
+        "addr": "0x400af45c",
+        "len": 8,
+        "stockSha256": "f72bf231b92eebbc3f009d2ec9aa482eeb62483260c0ab461a26a94b93bfc397",
+        "op": "jsr",
+        "target": "mw_voice_reload_gate"
       },
       {
         "addr": "0x400fb274",

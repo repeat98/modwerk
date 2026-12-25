@@ -304,6 +304,28 @@ void mw_voice_applied(void *sound, int track)
         (*f)(sound, track);
 }
 
+#define KIT_SOUNDS 0x2a     // a kit's first drum-track sound
+#define SOUND_LEN 152
+#define SOUND_MACHINE 104   // the byte the page reload compares between the saved and the live sound
+
+// From voice.s, at the page reload's apply of a drum-track sound (0x400af45c; [PAGE]+NO on a SYNTH page): live and
+// saved are the live kit and its saved copy, machine -1 on any other page. Stock copies the page's words, which do
+// not reach mw_voice_type, and applies the sound through 0x4011f5c4, not the routine ev_sound_applied follows. Stock
+// gives the page's knobs their saved values when the machine is the saved one and their defaults otherwise; the type
+// follows the same rule (0 is the default).
+void mw_voice_page_reload(unsigned char *live, unsigned char *saved, int track, int machine)
+{
+    unsigned type = 0;
+    if (machine == -1 || (unsigned)track >= TRACKS)
+        return;
+    live += KIT_SOUNDS + SOUND_LEN * track;
+    saved += KIT_SOUNDS + SOUND_LEN * track;
+    if ((signed char)saved[SOUND_MACHINE] == (signed char)live[SOUND_MACHINE])
+        type = core_store_get(STORE(mw_voice_type), saved, 0);
+    core_store_set(STORE(mw_voice_type), live, 0, type);
+    mw_voice_applied(live, track);
+}
+
 // ---------------------------------------------------------------- the page
 
 static int asked, page_up, redraw, reread, dialled;

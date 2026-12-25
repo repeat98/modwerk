@@ -108,19 +108,19 @@
         "name": "Core image",
         "unit": "bytes",
         "value": 172178,
-        "note": "The base's plain variant (76c9071c), for a set with no send effect or digital voice machine: 54,398 bytes .run plus 117,780 .bss (the runtime loader about 33,000 and 108,800 of them, its pool and staging 96 KB), and a 110-byte .boot copier."
+        "note": "The base's plain variant (e4f0dffd), for a set with no send effect or digital voice machine: 54,506 bytes .run plus 117,780 .bss (the runtime loader about 33,000 and 108,800 of them, its pool and staging 96 KB), and a 110-byte .boot copier."
       },
       {
         "name": "Core image with the send bus",
         "unit": "bytes",
         "value": 195708,
-        "note": "The base's send-bus variant (fbe48e6c), for a set with a send effect: 75,632 bytes .run plus 120,076 bytes .bss, the runtime loader included. It reserves no work area: the effect that runs works in the shared area the modules leave free (CHORUS and FLANGER ask for 16 KB, PHASER none)."
+        "note": "The base's send-bus variant (b7ec2f72), for a set with a send effect: 75,992 bytes .run plus 120,076 bytes .bss, the runtime loader included. It reserves no work area: the effect that runs works in the shared area the modules leave free (CHORUS and FLANGER ask for 16 KB, PHASER none)."
       },
       {
         "name": "Core image with the digital voices",
         "unit": "bytes",
         "value": 177974,
-        "note": "The base's voices variant (92f8bae9), for a set with a digital voice machine and no send effect: send-bus's digital voices without the send bus, its pages, its clock or the FX list, 58,730 bytes .run plus 119,244 bytes .bss."
+        "note": "The base's voices variant (8287c478), for a set with a digital voice machine and no send effect: send-bus's digital voices without the send bus, its pages, its clock or the FX list, 59,086 bytes .run plus 119,244 bytes .bss."
       }
     ]
   },

@@ -135,6 +135,30 @@ Those builds came before the runtime loader joined the release bases; the merged
 `fbe48e6c`, `2c3d352f4e50b88f029d5ab6b15551378ffe92d2c2c066e70ec04d5509c5b400`) held LFO RND, CHORUS and
 ANALOG BD; a kit saved before a power cycle sounded the same on it, by ear. Plain and voices have no unit result.
 
+## Page reload of a digital voice
+
+Voices and send-bus bring back a digital voice's type with RELOAD PAGE ([SRC]+NO on a SYNTH page; `add`, `voice.c`,
+`voice.s`; sn1c, 25 December 2026). Stock's page reload (`0x400380ce` to `0x400b0686` to `0x400af32c`) copies the page's
+words from the saved kit, which do not reach `mw_voice_type`, and applies the sound through `0x4011f5c4`, not the
+routine `ev_sound_applied` follows. So BD ANALOG's knobs came back and its 808/909 did not, until the next kit or sound
+load. An 8-byte call site where the copy applies a drum track's sound (`0x400af45c`) sets the type from the saved kit
+when the machine is the saved one, and to 0 (the default) otherwise, as stock does for the page's knobs, then calls
+`mw_voice_applied`, so the voice and every `ev_sound_applied` subscriber follow. Other pages' reloads pass. It began as
+Page Reload Fix 0.1.0-local, a module, and moved here because fixes of the stock OS are base work. In rytm-emu
+(voices `8287c478` with ANALOG BD against voices `92f8bae9`): saved on 808, B tapped to 909 and TUN turned, [SRC]+NO:
+the next hit is the saved hit sample for sample and the page reads TON; on `92f8bae9` it stays 909 (SWT). [FLTR]+NO
+keeps 909. No unit result.
+
+## A loaded project's name
+
+Every variant keeps a loaded project's own name (`common`, `project-name.s`; sn1c, 25 December 2026). The project load
+(`0x4000cd2e`, at power-on and LOAD PROJECT) copies the loaded name with `set_name` (`0x4002b794`) at `0x4000cda2`
+without clearing the field first, as its five other callers do, and `set_name` writes no terminator. So a name
+shorter than the current one kept its tail: PRESETS loaded over NEW PROJECT read PRESETSJECT, and SAVE PROJECT AS
+offered that. The 6-byte call site clears the field's bytes before the copy and puts them back when `set_name` turns
+the name down. In rytm-emu (voices `8287c478` against `92f8bae9`, the card's project saved as 003, CREATE NEW, 003
+loaded, SAVE PROJECT AS): `8287c478` offers PRESETS, `92f8bae9` PRESETSJECT. No unit result.
+
 ## Beside elekloader's core-ar2
 
 This base is Modwerk's, not elekloader's core-ar2, and its core work happens here
@@ -193,9 +217,9 @@ docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:$PWD" -w "$PWD"
 | Variant | Identity | `.run` | `.bss` | Relocations |
 |---|---|---|---|---|
 | irpina's release `core-ar2-0.7.elemod` (the reference) | — | 10,692 | 1,368 | 103 |
-| plain | `76c9071c` | 54,398 | 117,780 | 1,048 |
-| voices | `92f8bae9` | 58,730 | 119,244 | 1,126 |
-| send-bus | `fbe48e6c` | 75,632 | 120,076 | 1,537 |
+| plain | `e4f0dffd` | 54,506 | 117,780 | 1,048 |
+| voices | `8287c478` | 59,086 | 119,244 | 1,133 |
+| send-bus | `b7ec2f72` | 75,992 | 120,076 | 1,544 |
 
 Every variant has a 110-byte `.boot`. Most of each variant's `.run` and `.bss` above the reference is the USB link
 and the runtime loader every base carries (`common`): the loader alone about 33,000 and 108,800 bytes on plain, 96 KB of

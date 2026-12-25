@@ -4780,7 +4780,7 @@ Built by Modwerk from third-party source, with the changes each source record na
 Elekloader core history for the releases maintained by Modwerk (sdk/imports/ELEKLOADER.md)
 - Digitakt II USB 1e3cabea started with irpina and toonst's core-dt2 1.1 (0df8409).
   Modwerk replaced the machine-specific core on 8 December 2026.
-- Analog Rytm MKII plain 76c9071c, send-bus fbe48e6c and voices 92f8bae9 started with irpina and
+- Analog Rytm MKII plain e4f0dffd, send-bus b7ec2f72 and voices 8287c478 started with irpina and
   Iced-Cream's core-ar2 0.7 (fb58292). Modwerk replaced the machine-specific core on 28 November 2026.
 - Model:Cycles 6ecdd4b9 started with drumkilla's core-mc 0.3 (f20ffda) on irpina's hook bus.
   Modwerk replaced the machine-specific core on 28 November 2026.
