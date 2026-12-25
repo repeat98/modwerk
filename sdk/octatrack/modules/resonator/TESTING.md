@@ -15,6 +15,10 @@ The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin `ca3f8750` 
 
 Not done: listening by ear, a saved Part or project with it, a power cycle with it installed, an MKI and the unit steps of the test procedure (6 to 11).
 
+### Test procedure: resonator 0.1.2-experimental, 25 December 2026, software steps
+
+Build: revision `de24494ae`, package SHA-256 `327926b4d03186b47462a69470732e831c0adf5d97e2fb6b3288707628f074d0`. `npm run test:procedure -- resonator --package public/octatrack-modules/resonator/0.1.2-experimental.mwrm --no-unit --no-emulator`: steps 1 (software checks), 2 (beside every other module), 3 (name the build) and 4 (DSP cost model) passed. Steps 5 to 12 did not run in it; what ran on the unit that day is listed under "On a unit, 25 December 2026".
+
 Every unit result further down is of 0.1.1 or 0.1.0, whose sample loop is another one.
 
 ### In the DSP emulator, 24 December 2026

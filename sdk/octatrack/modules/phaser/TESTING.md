@@ -43,6 +43,10 @@ The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin `ca3f8750` 
 
 Not done: listening by ear, a saved Part or project with it, a power cycle with it installed, an MKI and the unit steps of the test procedure (6 to 11).
 
+### Test procedure: phaser 0.1.1-experimental, 25 December 2026, software steps
+
+Build: revision `de24494ae`, package SHA-256 `7a0e257b056f44c66594fb1ff9053f4106523d0fe534ee504db998c933badf5b`. `npm run test:procedure -- phaser --package public/octatrack-modules/phaser/0.1.1-experimental.mwrm --no-unit --no-emulator`: steps 1 (software checks), 2 (beside every other module), 3 (name the build) and 4 (DSP cost model) passed. Steps 5 to 12 did not run in it; what ran on the unit that day is listed under "On a unit, 25 December 2026".
+
 Everything below ran on 6 December 2026 on a Mac (Apple silicon) with octabam's DSP56300 tools (`dsp_asm`, `dsp_host`, the disassembler) built locally, on draft source `engine.asm` SHA-256 `7d7077a9f6b7607d…`, without firmware. None of it comes from a unit or from ot_emu.
 
 ## On the unit

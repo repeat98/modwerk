@@ -46,6 +46,10 @@ The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin `ca3f8750` 
 
 Not done: listening by ear, a saved Part or project with it, a power cycle with it installed, an MKI and the unit steps of the test procedure (6 to 11).
 
+### Test procedure: flanger 0.1.1-experimental, 25 December 2026, software steps
+
+Build: revision `de24494ae`, package SHA-256 `91b197e53e12f296091a826bf37ec07859ead85c0f245782178c20d7edd76fd8`. `npm run test:procedure -- flanger --package public/octatrack-modules/flanger/0.1.1-experimental.mwrm --no-unit --no-emulator`: steps 1 (software checks), 2 (beside every other module), 3 (name the build) and 4 (DSP cost model) passed. Steps 5 to 12 did not run in it; what ran on the unit that day is listed under "On a unit, 25 December 2026".
+
 ## On the unit
 
 Steps 6 to 10 of the test procedure ran on the owner's unit (development twin 17abd3e0 of base 0.8.5 (RAM boot, nothing flashed), MKII, OS 1.40C), step 11 by hand in timed trials; the owner's own stage (listening, the Keep, a power cycle) has not run yet.

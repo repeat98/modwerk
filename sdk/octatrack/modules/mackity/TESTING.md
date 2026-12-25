@@ -46,6 +46,10 @@ The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin `ca3f8750` 
 
 Not done: listening by ear, a saved Part or project with it, a power cycle with it installed, an MKI and the unit steps of the test procedure (6 to 11).
 
+### Test procedure: mackity 0.1.1-experimental, 25 December 2026, software steps
+
+Build: revision `de24494ae`, package SHA-256 `cf8e088da857373a1d74669276b55a427522000d9d4ba7c7902bb7b9a4d29452`. `npm run test:procedure -- mackity --package public/octatrack-modules/mackity/0.1.1-experimental.mwrm --no-unit --no-emulator`: steps 1 (software checks), 2 (beside every other module), 3 (name the build) and 4 (DSP cost model) passed. Steps 5 to 12 did not run in it; what ran on the unit that day is listed under "On a unit, 25 December 2026".
+
 Every result below was observed on 25 November 2026, on the files with these
 SHA-256 hashes:
 
