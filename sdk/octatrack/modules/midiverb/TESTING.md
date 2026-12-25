@@ -38,6 +38,10 @@ The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin `ca3f8750` 
 
 Not done: listening by ear, all 225 programs on the unit, a saved Part or project with it, a power cycle with it installed, an MKI and the unit steps of the test procedure (6 to 11).
 
+### Test procedure: midiverb 0.2.1-experimental, 25 December 2026, software steps
+
+Build: revision `73cd4c875`, package SHA-256 `414757198d109d29197a2cdbcdbaece31290466e4841cb6fa5cd524eaa6a53e7`. `npm run test:procedure -- midiverb --package public/octatrack-modules/midiverb/0.2.1-experimental.mwrm --no-unit --no-emulator`: steps 1 (software checks), 2 (beside every other module), 3 (name the build) and 4 (DSP cost model) passed. Steps 5 to 12 did not run in it; what ran on the unit that day is listed under "On a unit, 25 December 2026".
+
 ### perf:audit, 0.2.1 (`npm run perf:audit -- check sdk/octatrack/modules/midiverb/evidence/performance.json --stamp`, emulator figures)
 
 | Check | Result |
