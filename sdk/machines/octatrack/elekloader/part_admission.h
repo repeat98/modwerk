@@ -79,7 +79,7 @@ const char *mw_admit_part(const Part *was, const Part *candidate)
             const Machine *who = owners[t], *old = previous[t];
             if (who) {
                 unsigned first = first_instance(owners, t);
-                add += netted(frame_cost(who, first, first && asleep(who)), first, net);
+                add += netted(frame_cost(who, first, first && asleep(who)), first, net) + (first ? wakes_rest(who) : 0u);
                 if (!first && who != old) further |= 1u << t;
             }
             unsigned was_first = old && first_instance(previous, t);

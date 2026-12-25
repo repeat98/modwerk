@@ -353,7 +353,7 @@ counts of zero (-120 dBFS) with its send gain at zero for 16,384 frames in a row
 whose echoes have died), its read and write are left out and only the dry gain is applied, as stock ramps it. Stock's
 filter never comes back to exact zero after a send, so this drops a residue below -120 dBFS rather than being
 bit-identical. A send that opens starts from silent taps. A module that takes the routine's seam before it (Tape Echo,
-`0x4000361a`) restarts the count. A pick is still judged as if the quiet delays could wake (the stock reserve's margin in `status.c` holds them), since a scene that opens the sends takes the whole saving back from the next frame: the skip buys margin, never admission. The A/B harness and the unit figures are in `delay-harness/`.
+`0x4000361a`) restarts the count. A pick holds no room for quiet delays that a scene may open later (owner, 25 December 2026); the predicted brake adds 8 % for them (`RESERVE_MARGIN` in `status.c`), since such a scene takes the whole saving back from the next frame. The A/B harness and the unit figures are in `delay-harness/`.
 
 `status.s` also replaces stock's recorder control-record update (`mw_rec_update`, `0x4000432c`), which a recording
 track runs about 1.5 times a frame: it writes the two CS1 fields it reads (`[r+300]`, `[r+308]`) only when their value

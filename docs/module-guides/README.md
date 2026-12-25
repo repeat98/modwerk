@@ -227,7 +227,7 @@ Heavy, and refused at the plan:
 
 - **Audio work on the ColdFire:** synthesis, filtering or any per-sample processing. It belongs on the DSP. An effect never renders on the ColdFire (`module:doctor` refuses it); a new machine makes its sound with a DSP voice wherever it can.
 - **Work every frame or every tick that could run less often:** polling, scanning, recomputing what has not changed.
-- **A ColdFire render dearer than a stock track:** one stock FLEX track takes about 7 % of a frame. Grain (33 % for its first instance) and POLY8 (51 %) cannot be admitted beside a medium pattern and shipped only on an owner waiver. A new module is not designed like them.
+- **A ColdFire render dearer than a stock track:** a sample track that trigs takes about 5 % of a frame. POLY8 (51 % for its first instance) cannot be admitted beside a medium pattern and shipped only on an owner waiver. A new module is not designed like it.
 
 The light places, which the plan uses instead:
 

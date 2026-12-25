@@ -152,9 +152,6 @@ export function curveFit(adds) {
   const first = Math.max(each, ...c.map((value, n) => value - n * each))
   return { first: tenth(first), each: tenth(each) }
 }
-/** Stock's own room from three longest-frame readings: the reserve is the busy pattern with every delay awake, and one track's
- *  share is what eight playing tracks add over the empty pattern, divided by eight (a machine is charged net of it). */
-export const stockFit = ({ empty, quiet, awake }) => ({ reserve: tenth(Math.max(quiet, awake)), trackStock: tenth(Math.max(0, quiet - empty) / 8) })
 // A module machine's row in the machine list when it is the only one installed: STATIC, FLEX, THRU, NEIGHBOR, PICKUP, then it.
 export const machinePick = (track, row = 5) => `NO w200 ${track} w300 ${track} ${track} w500 LEFT w400 UP*12 w200 DOWN*${row} w200 YES w800 NO w300`
 export const machineToStatic = track => `NO w200 ${track} w300 ${track} ${track} w500 LEFT w400 UP*12 w200 YES w800 NO w300`
@@ -289,7 +286,7 @@ if (import.meta.filename === process.argv[1]) {
   if (!Number.isInteger(readings) || readings < 1 || readings > 9) throw new Error('--readings takes 1 to 9 readings a state')
   const fxNames = new Map((args['fx-name'] ?? []).map(pair => { const at = pair.indexOf('='); if (at < 1) throw new Error('--fx-name takes ID=NAME, the name the FX chooser shows'); return [pair.slice(0, at), pair.slice(at + 1)] }))
   if ((args.write || args['write-costs']) && !(args.base && args.scene)) throw new Error('--write and --write-costs need --base and --scene: the price names the base and what played (model, project, pattern)')
-  if (args['write-costs'] && !args.curve && !args.stock) throw new Error('--write-costs writes a curve (--curve T1,T3,T6,T7) or the stock reserve (--stock)')
+  if (args['write-costs'] && !args.curve) throw new Error('--write-costs writes a curve (--curve T1,T3,T6,T7)')
   // --write with --curve also writes each effect's or machine's curve: its evidence/frame-cost.json and its frame-costs.json line.
   const packages = JSON.parse(readFileSync(resolve(root, 'src/engine/assets/octatrack-module-packages.json'), 'utf8')), catalogue = packages.packages
   // USB Audio's releases have rows of their own, without a runtime id: a release file is known by its hash (USB_AUDIO_MODULE, src/config/usb-audio.ts).
@@ -451,25 +448,18 @@ if (import.meta.filename === process.argv[1]) {
     const adds = points.slice(1).map(point => tenth(point - points[0]))
     return { tracks: placed, points, adds, ...curveFit(adds), notes, admission, ...(notPlayed ? { notPlayed } : {}) }
   }
-  // --stock: what stock alone needs, so module admission leaves it room (owner, 22 November 2026) and a base that makes stock
-  // cheaper gives modules more by itself: the longest frame on the empty pattern, on the busy one (eight tracks playing samples,
-  // the caller's scene) with the delays quiet, and with every delay's send open (the reserve). The Part is reloaded after, so
-  // run it on a Part whose working copy equals its saved one.
+  // --stock: what stock alone takes: the longest frame on the empty pattern, on the busy one (eight tracks playing samples,
+  // the caller's scene) with the delays quiet, and with every delay's send open. It only prints: the reserve in the base's
+  // table has a step for each number of tracks that trig (`reserveBySteps`), read one track at a time. The Part is reloaded
+  // after, so run it on a Part whose working copy equals its saved one.
   if (args.stock) {
     await send(`PATTERN+TRIG${args['pick-pattern']} w600`); const empty = await measure()
     await send(`PATTERN+TRIG${args['measure-pattern']} w600`); const quiet = await measure()
     await send([1, 2, 3, 4, 5, 6, 7, 8].map(t => `T${t} w150 FX2 w250 encF+40 w150`).join(' ') + ' w2000')
     const awake = await measure()
     await send('reload'); await send('part2 part1')
-    const stock = stockFit({ empty: empty.frameMax, quiet: quiet.frameMax, awake: awake.frameMax })
-    console.log(`stock: empty ${empty.frameMax} %, eight tracks ${quiet.frameMax} %, delays awake ${awake.frameMax} % -> reserve ${stock.reserve}, a track ${stock.trackStock}` +
+    console.log(`stock: empty ${empty.frameMax} %, eight tracks ${quiet.frameMax} %, delays awake ${awake.frameMax} %` +
       (awake.skipped > quiet.skipped ? ' (the delays-awake reading skipped renders: the scene is past what stock holds)' : ''))
-    if (args['write-costs']) {
-      const path = resolve(root, FRAME_COSTS_BASE_PATH), list = JSON.parse(readFileSync(path, 'utf8'))
-      writeFileSync(path, frameCostsJson({ ...list, stock: { ...list.stock, ...stock, measured: `${args.scene}; base ${args.base}; ${seconds} s a reading; ${measuredAt.slice(0, 10)} (npm run device:price -- --stock)` } }))
-      writeFileSync(resolve(root, FRAME_COSTS_PATH), generateFrameCosts(root))
-      console.log('stock: wrote the reserve into ' + FRAME_COSTS_BASE_PATH + ' and regenerated ' + FRAME_COSTS_PATH)
-    }
     if (!positionals.length) process.exit(0)
   }
   const results = []

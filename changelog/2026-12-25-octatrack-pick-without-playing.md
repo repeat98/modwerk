@@ -1,5 +1,6 @@
-Improvement: on the Octatrack you can pick a machine or effect on a pattern that has never played. Ships with the next base.
-- CPU FULL no longer refuses a synth only because the pattern has not played for a few seconds. FM Synth, SYNTIZ, Cx Osc, Grain, Amiga and Ungemach each go in beside samples on all eight tracks.
+Improvement: on the Octatrack a synth goes in on a pattern that has never played. Ships with the next base.
+- CPU FULL no longer refuses your first synth only because the pattern has not played for a few seconds. FM Synth, SYNTIZ, Cx Osc, Grain, Amiga and Ungemach each go in beside samples on the other seven tracks. A second synth can still be refused.
 - The check now goes by what stock really takes on this base. It used an older, higher estimate until the pattern had played.
+- The CPU figures of these six synths are new. Ungemach now reads High CPU, and Amiga has no CPU label any more. Your Octatrack gets the figures with the next sync that adds, removes or updates a module.
 - Pasting a Part counts its synths the way a pick does, and PLAY no longer silences a synth the check has just let in.
-- If a pattern does get too busy, a synth can lose notes or go silent while you play. The box names its track.
+- If a pattern does get too busy, a synth can lose notes or go silent while you play. A box names the synth that went silent, or the tracks that lose notes.

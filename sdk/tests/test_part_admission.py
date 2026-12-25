@@ -165,6 +165,17 @@ int main(void)
     CHECK(!mw_paste(clip, 0, 3, 0));
     memcpy(clip + 2353, "WV\1", 3);
     CHECK(!strcmp(mw_paste(clip, 0, 3, 0), "CPU FULL")); /* a dearer one there would stay silent */
+    /* A resting machine brings what its module costs on no track too, once, as its pick does. */
+    { struct modwerk_machine light = F;
+      const void *one[] = {&light};
+      light.sig[0] = 'L', costs_listed = 1, sample = 10, mw_cpu_allowance = 100;
+      rows(one, 1, 0, 0);
+      memset((void *)part0(), 0, PART_STRIDE), memset(clip, 0, sizeof clip);
+      for (unsigned t = 0; t < 2; ++t) clip[0x22 + t] = 1, memcpy(clip + SIG + 30*t, "LM\1", 3);
+      CHECK(!mw_paste(clip, 0, 8, 0) && judged_add == 30u - 10u + 20u);
+      asleep_who[0] = &light, asleep_n = 1;
+      CHECK(!mw_paste(clip, 0, 8, 0) && judged_add == 30u - 10u + 20u + 15u);
+      asleep_n = 0, costs_listed = 0, sample = 0; }
     (void)fm_amp;
     CHECK(!fm_picked && !fm_seed && !fm_seed_part && !voices && !releases && !hot_boxes);
     return failures != 0;

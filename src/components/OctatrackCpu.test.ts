@@ -23,10 +23,11 @@ describe('what a set’s synths leave room for', () => {
   })
 
   it('says it before the sync', () => {
-    expect(notice(['synth', 'cx-osc'])).toBe('FM Synth or Cx Osc fits on a Part even with all eight tracks in use. With two at once, one can drop out on a busy pattern.')
-    expect(notice(['ungemach'])).toMatch(/^Ungemach fits on a Part even with all eight tracks in use\. $/i)
-    expect(notice(['synth', 'poly8'])).toMatch(/^FM Synth fits .* in use\. POLY8 fits only with 2 tracks in use or fewer\. With two at once, /)
+    expect(notice(['synth', 'cx-osc'])).toBe('FM Synth or Cx Osc fits on a Part even with samples on the other seven tracks. Effects take room too, and the Octatrack may block a second synth.')
+    expect(notice(['ungemach'])).toMatch(/^Ungemach fits on a Part even with samples on the other seven tracks\. Effects take room too\.$/i)
+    expect(notice(['synth', 'poly8'])).toMatch(/^FM Synth fits .* seven tracks\. POLY8 fits only with 2 tracks in use or fewer\. Effects take room too, /)
     expect(notice(['ungemach', 'synth'], { off: ['synth'] })).not.toContain('FM Synth') // off costs nothing and can't be picked
+    expect(notice(['synth', USB_AUDIO_MODULE], { off: [USB_AUDIO_MODULE] })).toMatch(/^FM Synth fits /) // no stream to warn about
     expect(notice(['output-matrix'])).toBe('On a busy pattern, the Octatrack may block a machine or effect, or silence one that’s playing.')
   })
 

@@ -16,9 +16,9 @@ const nameOf = (id: string) => MODULES.find(module => module.id === id)?.name ??
 function SynthAdvice({ synths }: { synths: readonly string[] }) {
   const fits = synths.filter(id => tracksBesideFirst(id) === 8), tight = synths.filter(id => !fits.includes(id))
   return <p>
-    {fits.length > 0 && `${new Intl.ListFormat('en', { type: 'disjunction' }).format(fits.map(nameOf))} fits on a Part even with all eight tracks in use. `}
+    {fits.length > 0 && `${new Intl.ListFormat('en', { type: 'disjunction' }).format(fits.map(nameOf))} fits on a Part even with samples on the other seven tracks. `}
     {tight.map(id => `${nameOf(id)} fits only with ${Math.max(0, tracksBesideFirst(id))} tracks in use or fewer. `)}
-    {synths.length > 1 && 'With two at once, one can drop out on a busy pattern.'}
+    {synths.length > 1 ? 'Effects take room too, and the Octatrack may block a second synth.' : 'Effects take room too.'}
   </p>
 }
 
@@ -27,7 +27,7 @@ type Props = { ids: readonly string[]; off: readonly string[]; onEdit?: () => vo
 /** The whole target set matters, including modules already installed. An installed module may be switched off. */
 export function SetCpuNotice({ ids, off, onEdit, synced }: Props) {
   if (!ids.length) return null
-  const usb = ids.includes(USB_AUDIO_MODULE)
+  const usb = ids.includes(USB_AUDIO_MODULE) && !off.includes(USB_AUDIO_MODULE)
   const mixed = usb && ids.length > 1
   const synths = ids.filter(id => !off.includes(id) && MODULES.find(module => module.id === id)?.category === 'machines')
   const heavy = ids.some(id => moduleCaution(id)?.tier === 'heavy')
