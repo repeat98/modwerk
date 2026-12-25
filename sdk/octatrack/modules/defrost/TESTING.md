@@ -5,7 +5,7 @@ Run over USB on the author's own units, OS 1.40C: an earlier build of 0.2.0 on a
 
 ## 0.2.0-experimental: current code, 24 December 2026 (emulator only)
 
-Three code inspections after 22 December found cases that `4228d174` handled wrongly; its records below stay as they are, for that build. The fixes are in package `ccc7ce15` (commit `b9a44300d`). On a unit so far, one trial by ear only (below); the Part changes by hand and with a muted track, the cost at rest and the procedure must run again there.
+Three code inspections after 22 December found cases that `4228d174` handled wrongly; its records below stay as they are, for that build. The fixes are in package `ccc7ce15` (commit `b9a44300d`). On a unit so far, one trial by ear only (below); the Part changes by hand and with a muted track, the Keep are still to do there; the stress run and the procedure passed on 26 December 2026 (below).
 
 **Heard on the MKII, 25 December 2026** (trial of up to 900 s, base `80cbb6d4` booted to RAM, nothing kept), T1 with FX2 DELAY at FB 127. The developer answered yes to both:
 
@@ -36,6 +36,38 @@ What tells a trig (stock's code read, then measured in the emulator): the byte `
 In the last two takes MUTE MODE was set to OTFX by writing its byte in RAM, not in the menu; the mute was the key (FUNC + T1).
 
 By the host gate only: a trig or a Part change inside the module's tick, solo, a NEIGHBOR chain, other tracks' trigs in the tick of a Part chosen by hand, eight trigs at once. Not tested: a trig missed with AMP HOLD near 0 (a known limit, README), T8 as the master with a solo, MIDI program change together with MIDI START.
+
+### Test procedure: defrost 0.2.0-experimental, 26 December 2026 (current code)
+
+Build: revision `e79e6a5c96e2`, package `0.2.0-experimental.mwrm` SHA-256 `ccc7ce156ff28464a5caa566d2a22733ced6928f1a41f3179e5a0adb30716708`. `npm run test:procedure -- defrost --package public/octatrack-modules/defrost/0.2.0-experimental.mwrm --share /tmp/modwerk-share.sock --no-emulator --scene 'ScRATCH, B16, Part 1, stopped' --out ~/.cache/modwerk-procedure/defrost-020-unit-1226/record`, 289 s. Emulator results are not hardware evidence; only what ran on the unit is.
+
+| # | Step | Layer | Result | Command | Evidence |
+|---|---|---|---|---|---|
+| 1 | Software checks | host | passed | `npm run module:doctor -- --procedure defrost` | logs/01-software.log |
+| 2 | Beside every other module | contract | passed | `npm run modules:compat -- defrost` | logs/02-compat.log |
+| 3 | Name the build | host | passed |  | logs/03-build.log |
+| 4 | DSP cost model | contract | passed | `node scripts/cycle-scan.mjs check` | logs/04-cost-model.log |
+| 5 | Emulator rehearsal | emulator | not run: no emulator session: left out with --no-emulator |  |  |
+| 6 | Read the unit | unit | passed: Part 1 on B16: working = saved, saved once so that RELOAD works at the end | `node scripts/device.mjs status --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs read --socket /tmp/modwerk-share.sock --out ~/.cache/modwerk-procedure/defrost-020-unit-1226/record/part-start.json`<br>`node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock` | logs/06-unit-read.log |
+| 7 | Scripted unit pass | unit | passed | `npm run device:test -- --share /tmp/modwerk-share.sock --testing-entry ~/.cache/modwerk-procedure/defrost-020-unit-1226/record/device-test.md public/octatrack-modules/defrost/0.2.0-experimental.mwrm` | logs/07-unit-pass.log |
+| 8 | Soak | unit | passed: Part 1 on B16: transport stopped, back on B16 from B02; working = saved | `node scripts/device.mjs test public/octatrack-modules/defrost/0.2.0-experimental.mwrm --seconds 420 --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-soak.mjs --seconds 120 --programs 16-19 --log ~/.cache/modwerk-procedure/defrost-020-unit-1226/record/soak.json`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start ~/.cache/modwerk-procedure/defrost-020-unit-1226/record/part-start.json` | logs/08-soak.log |
+| 9 | Cost on the unit | unit | passed | `npm run device:price -- --share /tmp/modwerk-share.sock --out ~/.cache/modwerk-procedure/defrost-020-unit-1226/record/price.json --scene 'ScRATCH, B16, Part 1, stopped' public/octatrack-modules/defrost/0.2.0-experimental.mwrm` | logs/09-cost-unit.log |
+| 10 | Put back | unit | passed: Part 1 on B16: nothing to put back; working = saved | `node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start ~/.cache/modwerk-procedure/defrost-020-unit-1226/record/part-start.json` | logs/10-restore.log |
+| 11 | Agent by hand | unit | to do |  |  |
+| 12 | Submitter's own stage | unit | to do |  |  |
+
+Development base `cf0e6ea6` in RAM, no other module installed, on the MKII. The soak made 268 pattern changes in 122 s. The cost at rest was read on B16, a silent pattern: a light scene.
+
+#### Edge cases for the current code
+
+| Case | Result |
+|---|---|
+| Part change while playing, no trig on the track | unit: 12 of 12, FB 60 and back (stress run) |
+| Part change while playing, a trig on step 1 | unit: 12 of 12, FB stays 127 |
+| STOP, PLAY, a second STOP | heard on the unit, 25 December |
+| A Part by hand; a note on the last step before the change; a track muted in OTFX | emulator with sound; not heard on the unit |
+| Beside the other modules | emulator; on the unit not run with this package kept |
+| Saving, power cycle | Defrost saves nothing; not run with this package |
 
 ## 0.2.0-experimental: earlier build, recorded on an MKII, 22 December 2026
 
