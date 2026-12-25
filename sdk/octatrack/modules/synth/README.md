@@ -1,12 +1,13 @@
 # FM Synth — 0.1.8 experimental
 
-FM Synth 0.1.8 fixes four reports. It needs base 0.8.6 or later, and nothing about its pages or saved data changes.
+FM Synth 0.1.8 fixes five reports. It needs base 0.8.6 or later, and nothing about its pages or saved data changes.
 
 - **The first chord plays the right notes ([#590](https://github.com/repeat98/modwerk/issues/590)).** With a scale on, the first chord of a track could start on other notes than every later one.
 - **The first note after PLAY follows HOLD and REL ([#710](https://github.com/repeat98/modwerk/issues/710)).** It rang on until the next trig. Keys played after STOP could end early for the same reason. Both take the length of a step from the project's tempo and the pattern's scale, so they also follow a tempo, a scale or a pattern you changed while stopped.
 - **LFOs and scenes reach the envelope and the chord ([#883](https://github.com/repeat98/modwerk/issues/883)).** LFO 1 and 2 and scene locks now shape AMP ATK, HOLD and REL, and VOIC and CHRD. The crossfader sweeps VOIC and CHRD through every value between two scenes, and each applies at the next note. Found, and first fixed, by Jan Kolkmeier.
 - **An LFO on PTCH moves as far as on FLEX (#883).** One unit of DEP is 0.2 semitone, as on FLEX; it was a whole semitone. **This changes a saved project that has an LFO on an FM track's PTCH: it now sweeps a fifth as far.** Set DEP five times as high to get the old sweep back, which reaches ±25 semitones at DEP 127. FLEX itself stops at ±12.8. PTCH's knob, trig locks and scene locks stay in semitones.
 - **A muted FM track is silent in Mute Modes' DT-T and OTFX-T ([#777](https://github.com/repeat98/modwerk/issues/777)).** Its trigs, keys and MIDI notes start nothing while it is muted. A note already sounding at the mute plays on to the end of its HOLD, then fades with REL in DT-T and quickly in OTFX-T. With HOLD at INF it sounds until you press STOP or unmute and play the next trig.
+- **The metronome no longer cuts notes ([#3213](https://github.com/repeat98/modwerk/issues/3213)).** With it on, every beat ended every FM note that still sounded. Notes now last as they do with the metronome off, and STOP and pause end them as before.
 
 FM Synth 0.1.7 softened bass attacks, ended held notes on STOP and skipped the oscillator loop when the last voice fades. This includes chords. On an MKII with HOLD and REL at INF, one STOP brought the FM render meter back to zero in mono and with a four-voice chord. See [TESTING.md](TESTING.md) for the comparison and remaining checks.
 

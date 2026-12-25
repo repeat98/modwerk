@@ -196,7 +196,7 @@ class Silence(unittest.TestCase):
 
     def test_rel_127_fades_and_stop_cuts(self):
         """REL 127 (19 Dec 2026) is the longest release, not forever: a released mono voice reaches silence by itself;
-        after STOP (po_stop's bit 2) it takes the 1 ms floor."""
+        after STOP (S_ON bit 2) it takes the 1 ms floor."""
         for stopped, least, most in ((False, 10000, 40000), (True, 1, 40)):
             m = Machine(*self.new)
             s, rec = m.sym, m.sym["sy_state"] + 128 * T

@@ -69,9 +69,8 @@
 |     release or the MIDI note-off), the note ends by itself; REL
 |     exponential, tau = 0.295 ms x 2^(v/8.53) floored at 1 ms (po_relk), 127
 |     = 126 (19 Dec 2026: the longest release, about 12 s to silence, so every
-|     released voice ends by itself) -- and after STOP (po_stop: S_ON bit 2)
-|     all REL values take the 1 ms floor. After DSP all-off the next
-|     START is cold, even if it arrives during the fade. A start while the voice still
+|     released voice ends by itself) -- and after STOP (po_end_gates: S_ON
+|     bit 2) all REL values take the 1 ms floor. A start while the voice still
 |     sounds continues it phase-continuously from its level (the START rule);
 |   * PITCH per voice: target = V_ROOT + (PTCH word - the word at the last
 |     start), so a lock or slide or LFO on PTCH moves every voice by the
@@ -140,7 +139,7 @@
         .global sy_render, po_lfo3, po_lfo3b, po_lfopage
         .global po_mon, po_moff, po_mgate, po_mogate, po_mrec, po_mtrig
         .global po_ampstage, po_ampdraw1, po_ampdraw2, po_ampdraw3, po_ampedit, po_amplane
-        .global po_assign, po_machwin, po_machlist, po_loadsel, po_stop, po_kill
+        .global po_assign, po_machwin, po_machlist, po_loadsel, po_kill
         .global po_retrig
         .set    VOICE_BASE, 0x800049d8
         .set    VOICE_STRIDE, 0xa8
@@ -217,7 +216,6 @@
         .set    CV_ATK, 12               | flat slot 12 = AMP page slot 0 (ATK)
         .set    CUT_SHIFT, 3             | a stolen voice fades over 8 frames (2.9 ms): T_GMAX / 8 a frame (plan B)
         .set    TRANSPORT, 0x800065b8    | stock long: 1 running, 0 stopped, 2 paused / MIDI Stop
-        .set    GLOBAL_WORD, 0x46c80350  | the sequencer's STOP / restart word the frame builder turns into the DSP all-off (po_stop)
         .set    VOICE_KILL, 0x40006820   | the stock VOICE KILL's entry, (track): sy_mono_frame ends a silent voice there (0.1.6)
         .set    KILL_RET, 0x40006862     | the stock VOICE KILL 0x40006820: after its CF voice-byte clear (po_kill)
 | ---- the per-track record, 128 bytes: the mono voice (0..43, synth.s's layout) and the poly frame
@@ -235,7 +233,6 @@
                                          | reached the frame builder since that START (po_rel; BUILD 27) -- tst.b still
                                          | means "a synth plays": bits 1 / 2 are set only while bit 0 is;
                                          | bit 2: STOPPED, any release takes the 1 ms floor
-                                         | bit 3: DSP all-off, the next start must be cold even during the fade
         .set    S_GPREV, 38              | word: the gain the last rendered call ended at (sy_loop ramps S_GPREV -> S_GAIN across the call; every start clears it with the phases -- BUILD 26)
         .set    S_CUR, 40                | the slewed PTCH word, Q12 (GLIDE)
         .set    T_REF, 44                | paraphonic: the PTCH word at the last voice start
@@ -559,11 +556,7 @@ sy_cold_nohold:
         moveq   #0,%d1
 sy_cold_hold:
         move.l  %d1,S_HTIM(%a3)
-        btst    #3,S_ON(%a3)             | DSP all-off: even a same-frame restart comes from silence
-        beq.s   1f
-        bsr     po_free
-        bra.s   sy_cold1
-1:      tst.w   S_GPREV(%a3)
+        tst.w   S_GPREV(%a3)
         bne     sy_warm_env              | sounding: continuous
 sy_cold1:
         clr.l   S_PHC(%a3)               | silent: phase 0, the gain from 0
@@ -956,7 +949,7 @@ fm_muted:
 | the lane itself, which has the locks only) with the DSP's own laws as measured (stage 1):
 |   RELEASING (S_ON bit 1: po_rel for every note-off path -- the panel key's
 |     release, MIDI note-off, the sequencer's -- or the HOLD timer below, or
-|     po_stop): gain -= gain * k, k = po_relk[REL] (Q16 a frame: tau = 0.295 ms x
+|     STOP): gain -= gain * k, k = po_relk[REL] (Q16 a frame: tau = 0.295 ms x
 |     2^(REL / 8.53), at least 1 ms -- Tim's ~2 ms minimum fade even at REL 0;
 |     127 = 126, the longest; after STOP all values take the floor); a step below 1 still makes progress; at or under 64
 |     (-54 dB) the voice is silent (0; its next START is cold).
@@ -4594,18 +4587,11 @@ po_retrig_out:
         move.b  (%a0,%a1.l),%d0          | displaced, including original flags
         jmp     0x4000c63c
 
-| The base calls this on DSP all-off (STOP or restart). fm_frame also
-| catches a transport stop without all-off. Both drop all gates, even INF.
-po_stop:
-        clr.l   GLOBAL_WORD              | displaced
-        lea     -16(%sp),%sp
-        movem.l %d1/%d2/%a0/%a1,(%sp)
-        moveq   #15,%d0                  | include DSP all-off
-        bsr     po_end_gates
-        movem.l (%sp),%d1/%d2/%a0/%a1
-        lea     16(%sp),%sp
-        jmp     0x4000b2ce
-
+| ---- po_end_gates: STOP, a pause or a MIDI STOP (fm_frame's transport edge) drops every gate, even INF, and the
+| voices take the 1 ms release. Clobbers d1, d2, a0, a1.
+| Up to 0.1.7 this also ran from a hook at 0x4000b2c8 (po_stop), taken for a STOP: the word cleared there,
+| 0x46c80350, is the metronome's click. Stock writes it on every beat, only with the metronome on, so every beat
+| ended every sounding note (#3213). No kind of stop comes through it, and nothing of this module runs there now.
 po_end_gates:
         lea     sy_state(%pc),%a0
         lea     po_voices(%pc),%a1
@@ -4613,9 +4599,7 @@ po_end_gates:
 po_stop_t:
         btst    #0,S_ON(%a0)
         beq.s   po_stop_skip
-        btst    #3,S_ON(%a0)             | an edge in the same frame must not undo all-off
-        bne.s   po_stop_skip
-        move.b  %d0,S_ON(%a0)            | on, releasing, stopped, optionally DSP all-off
+        move.b  #7,S_ON(%a0)             | on, releasing, stopped
         clr.l   S_HTIM(%a0)
         clr.b   T_LEGKEY(%a0)            | no deferred hand-over can reopen this chord
         moveq   #4,%d2
@@ -4652,9 +4636,7 @@ po_stop_next:
 | synth playing), the four paraphonic voices freed (po_free: state 0, V_GAIN /
 | V_GPREV 0) with V_KEY / V_HOLD := 0. The next START is cold (sy_cold:
 | S_GPREV == 0 -> phase 0 from 0). A sample track's record is zeroed the same
-| way (S_ON was 0 already). po_stop (0x4000b2c8) stays as belt-and-braces for a
-| STOP that posts the global word without a kill: on a killed track it finds
-| S_ON 0 and does nothing. d0 / a0 are dead here (reloaded at 0x40006862 /
+| way (S_ON was 0 already). d0 / a0 are dead here (reloaded at 0x40006862 /
 | 0x40006866), a2 is set at 0x40006868; d1 / d2 / a1 preserved.
 po_kill:
         clr.b   %d0                      | displaced
@@ -5857,8 +5839,8 @@ fm_fr:
         .balign 16
 fm_frame:
         lea     fm_fr(%pc),%a0
-| A pause / MIDI Stop can leave the position intact without the DSP all-off.
-| Catch the edge once. A key played while stopped must still be able to sustain.
+| STOP, a pause or a MIDI STOP: end what sounds. Catch the edge once. A key played while stopped must still be
+| able to sustain.
         move.l  TRANSPORT,%d1
         cmp.l   FR_TRANSPORT(%a0),%d1
         beq.s   .ff_clocked
@@ -5870,12 +5852,11 @@ fm_frame:
         bhi.s   .ff_clocked
         tst.b   FR_ON(%a0)
         beq.s   .ff_clocked
-        lea     -16(%sp),%sp
-        movem.l %d0/%d2/%a0/%a1,(%sp)
-        moveq   #7,%d0                   | ordinary stop edge, the fade can still be heard
-        bsr     po_end_gates
-        movem.l (%sp),%d0/%d2/%a0/%a1
-        lea     16(%sp),%sp
+        lea     -12(%sp),%sp
+        movem.l %d2/%a0/%a1,(%sp)
+        bsr     po_end_gates             | the fade can still be heard
+        movem.l (%sp),%d2/%a0/%a1
+        lea     12(%sp),%sp
 .ff_clocked:
         mvz.b   GLIDE_AT,%d1
         move.b  %d1,FR_GLIDE(%a0)

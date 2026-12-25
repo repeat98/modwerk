@@ -1,14 +1,17 @@
 """The reports 0.1.8 answers, on the engine's ColdFire code with the frame builder's LFO pass around it: the first
-chord on a scale (#590), the first trig after PLAY (#710), a muted track (#777), LFOs and scenes (#883).
+chord on a scale (#590), the first trig after PLAY (#710), a muted track (#777), LFOs and scenes (#883), the metronome
+(#3213).
 
 The stock pass is modelled: tracks 8 to 1, LFO 3 to 1 on each, one depth read (po_lfo3b) a call, then the sum into
 the destination's halfword. Run directly with Unicorn and m68k-elf-binutils.
 """
+import ast
 import importlib.util
+import json
 import struct
 import unittest
 
-from test_envelope import TOOLS, TRANSPORT, Voice
+from test_envelope import SOURCE, TOOLS, TRANSPORT, Voice, adapted
 from test_silence import BANK, BUF, REC, T, build
 
 OTHER, MUTED, SCALE = 0x80008200, 0x8000a000, 0x8000a010  # another track's record; what the stubs answer
@@ -203,6 +206,48 @@ class Issues(unittest.TestCase):
         m.render(0)
         self.assertEqual(m.read(m.sym["KEYS_AT"] + T, 1), 0)
         self.assertFalse(m.on())
+
+    def test_777_notes_posted_while_muted_are_not_played_by_the_next_trig(self):
+        """A key and MIDI notes come with a START of their own. Dropped, they must not wait for the first trig after the
+        unmute: it plays its own pitch, as on a track nobody played on."""
+        for voices, chord in ((1, 0), (4, 0), (4, MI72)):
+            m, plain = Track(self.engine, voices, chord), Track(self.engine, voices, chord)
+            m.answer(MUTED, 1 << T)
+            for keys in ((13,), (0x80 | 60,), (0x80 | 60, 0x80 | 64, 0x80 | 67), (13, 0x80 | 72)):
+                for key in keys:
+                    if key & 0x80:
+                        m.call("po_mring_push", d1=key, d0=(key & 0x7f) - 20, d2=T)
+                    m.u.mem_write(m.sym["KEYS_AT"] + T, bytes([key]))
+                self.assertFalse(any(m.render(0)))
+            m.answer(MUTED, 0)
+            self.assertEqual(m.render(0), plain.render(0))
+            for _ in range(20):
+                self.assertEqual(m.render(), plain.render())
+            self.assertEqual(m.notes(), plain.notes())
+
+    def test_3213_the_metronome_leaves_the_notes_alone(self):
+        """0x46c80350 is the metronome's click word: with the metronome on stock writes it on every beat (3 on a bar's first,
+        1 on the others), and the frame builder clears it at 0x4000b2c8. Nothing of this module may run there: not
+        through the base's event (the USB package), not through a patch (the card version)."""
+        CLICK = 0x4000b2c8
+        port = json.loads((SOURCE.parents[5] / "machines/octatrack/module-adapters/machine-ports.json").read_text())["ports"]["synth"]
+        at_the_click = [port["callbacks"][s["fn"]] for s in port["subscribe"] if s["event"] == "ev_fm_transport_stop"]
+        usb = adapted(SOURCE)
+        for voices, chord in ((1, 0), (4, MI72)):
+            for hold, release in ((127, 100), (127, 127), (40, 90)):
+                clicks, none = (Track(usb, voices, chord, attack=0, hold=hold, release=release) for _ in range(2))
+                for m in (clicks, none):
+                    m.transport(1)
+                for frame in range(400):
+                    if frame % 100 == 90:
+                        for handler in at_the_click:
+                            clicks.call(handler)
+                    start = None if frame else 0
+                    self.assertEqual(clicks.render(start), none.render(start), (voices, hold, release, frame))
+                self.assertTrue(none.on())
+        for manifest in (SOURCE.parent / "manifest.py", SOURCE.parents[2] / "manifest.py"):
+            sites = {n.value for n in ast.walk(ast.parse(manifest.read_text())) if isinstance(n, ast.Constant)}
+            self.assertNotIn(CLICK, sites, manifest)
 
     def test_883_scenes_and_lfos_reach_the_envelope(self):
         """The frame builder puts them into the DSP voice record only; the lane keeps the knob or the lock."""

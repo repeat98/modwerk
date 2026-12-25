@@ -21,8 +21,7 @@ class Voice(Machine):
     def __init__(self, compiled, voices=1, attack=0, hold=127, release=127, pitch=64):
         super().__init__(*compiled)
         self.u.mem_map(0x460d1000, 0x1000)  # live record flag
-        self.u.mem_map(0x46c80000, 0x1000)  # global all-off
-        for tail in (0x4000b2ce, 0x4000c63c, 0x4000b522):
+        for tail in (0x4000c63c, 0x4000b522):
             self.u.mem_write(tail, bytes.fromhex("4e75"))
         self.lane = self.sym["CURVALS"] + 72 * T
         self.u.mem_write(self.lane + 8, bytes([voices, 0, 0, 8, attack, hold, release]))
@@ -76,20 +75,24 @@ class Voice(Machine):
         return self.call(name, a1=BUF)
 
 
+def adapted(source):
+    """The engine as the USB package has it: with the adapter's entries for the base's events, at the test rig's fixed addresses."""
+    path = SOURCE.parents[5] / "machines/octatrack/module-adapters/fm_runtime.py"
+    spec = importlib.util.spec_from_file_location("fm_runtime", path)
+    adapter = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(adapter)
+    with tempfile.TemporaryDirectory() as folder:
+        file = Path(folder) / "poly.s"
+        file.write_text(adapter.hook_callbacks(source.read_text()))
+        return build([], file)
+
+
 @unittest.skipUnless(TOOLS and importlib.util.find_spec("unicorn"), "needs Unicorn and ColdFire binutils")
 class Envelope(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.engine = build([])
-        # Use the same STOP adapter as a USB package, retaining the test rig's fixed mailbox addresses.
-        path = SOURCE.parents[5] / "machines/octatrack/module-adapters/fm_runtime.py"
-        spec = importlib.util.spec_from_file_location("fm_runtime", path)
-        adapter = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(adapter)
-        with tempfile.TemporaryDirectory() as folder:
-            adapted = Path(folder) / "poly.s"
-            adapted.write_text(adapter.hook_callbacks(SOURCE.read_text()))
-            cls.usb = build([], adapted)
+        cls.usb = adapted(SOURCE)
 
     def assert_rests(self, m):
         for frame in range(32):
@@ -118,33 +121,40 @@ class Envelope(unittest.TestCase):
                     self.assertEqual(m.render(0), onset)
                     for _ in range(36):
                         self.assertTrue(any(m.render()))  # no repeated stop while the key plays
-                    m.call("fm_hook_transport_stop")
+                    m.kill()  # STOP again: stock's voice kill
                     self.assert_rests(m)
                     m.transport(1)
                     self.assertEqual(m.render(0), onset)
 
-    def test_restart_during_all_off_cannot_reopen_the_previous_level(self):
+    def test_a_start_in_the_frame_of_a_stop_plays_and_the_next_stop_ends_it(self):
         for voices in (1, 2, 4):
-            m = Voice(self.usb, voices)
-            m.transport(1)
-            onset = m.render(0)
-            for _ in range(24):
+            for stopped in (0, 2):
+                m = Voice(self.usb, voices)
+                m.transport(1)
+                m.render(0)
+                for _ in range(24):
+                    m.render()
+                m.transport(stopped)
+                m.render(0)
+                self.assertEqual(m.on(), 1)
+                for _ in range(36):
+                    self.assertTrue(any(m.render()))
+                m.transport(1)
                 m.render()
-            m.call("fm_hook_transport_stop")
-            m.transport(0)
-            self.assertEqual(m.render(0), onset)
-            self.assertEqual(m.on(), 1)
+                m.transport(stopped)
+                self.assert_rests(m)
 
-    def test_all_off_is_bounded_even_during_attack_and_long_release(self):
+    def test_stop_is_bounded_even_during_attack_and_long_release(self):
         for voices in (1, 4):
             for rel in (0, 64, 126, 127):
-                m = Voice(self.engine, voices, attack=24, release=rel)
-                m.render(11)
-                for _ in range(10):
-                    m.render()
-                m.call("po_stop")
-                m.call("po_stop")
-                self.assert_rests(m)
+                for stopped in (0, 2):
+                    m = Voice(self.engine, voices, attack=24, release=rel)
+                    m.transport(1)
+                    m.render(11)
+                    for _ in range(10):
+                        m.render()
+                    m.transport(stopped)
+                    self.assert_rests(m)
 
     def test_hold_counts_from_start_and_rearms_on_retrig(self):
         for voices in (1, 4):
@@ -208,6 +218,7 @@ class Envelope(unittest.TestCase):
 
     def test_split_frames_rapid_retriggers_and_voice_changes(self):
         m = Voice(self.usb, release=0)
+        m.transport(1)
         self.assertEqual(m.event("po_retrig", 0x1f), 0x1f)
         for split in range(16):
             m.u.mem_write(m.lane + 8, bytes([1 + split % 4]))
@@ -217,7 +228,7 @@ class Envelope(unittest.TestCase):
             self.assertEqual(m.event("po_retrig", 0x10 | split, T + 1), 0x10 | split)
             self.assertEqual(m.event("po_retrig", 0x40), 0x40)
             self.assertTrue(any(m.render()))
-        m.call("fm_hook_transport_stop")
+        m.transport(0)
         self.assert_rests(m)
 
     def test_pitch_cache_uses_the_whole_word_and_survives_collisions(self):

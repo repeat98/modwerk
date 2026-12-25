@@ -183,12 +183,6 @@
     },
     {
       "path": "upstream/synth/manifest.py",
-      "address": 1073787592,
-      "length": 6,
-      "sha256": "172262e5ddbeacf59e683eccacdcbe33bfaa4609e2ff79f932b5e1b70a9a93bb"
-    },
-    {
-      "path": "upstream/synth/manifest.py",
       "address": 1073768540,
       "length": 6,
       "sha256": "98e9488a15bc1e186e25540bc49839ccd37ffcb4a835ab2c26ec17362380b922"

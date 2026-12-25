@@ -58,7 +58,7 @@ class SourceTests(unittest.TestCase):
 
 @unittest.skipUnless(shutil.which('m68k-elf-as'), 'native binutils required')
 class LinkTests(unittest.TestCase):
-    def test_composed_callbacks_link_with_glue_and_replace_all_three_detours(self):
+    def test_composed_callbacks_link_with_glue_and_replace_the_detours(self):
         import machine_ports
         firmware_codec.use_elekloader(UPSTREAM)
         from elekloader.sdk.octabam import Octabam
@@ -67,8 +67,11 @@ class LinkTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             work = Path(temp)
             adapted, entries = machine_ports.effective(original, SDK, work / 'source')
-            self.assertTrue({'po_stop', 'po_mgate', 'po_mogate', 'po_mtrig'}.isdisjoint(
+            self.assertTrue({'po_mgate', 'po_mogate', 'po_mtrig'}.isdisjoint(
                 d.symbol for d in adapted.detours))
+            # The metronome's click word is cleared at 0x4000b2c8: FM Synth is not there in either form (#3213).
+            self.assertNotIn(0x4000b2c8, {d.site for d in (*original.detours, *adapted.detours)})
+            self.assertNotIn('ev_fm_transport_stop', {row['event'] for row in entries})
             objects = []
             for unit in adapted.linked:
                 obj = work / (unit.label + '.o')
@@ -77,7 +80,7 @@ class LinkTests(unittest.TestCase):
                 objects.append(obj)
             image, symbols, _, _ = build.link_units(objects, 'm68k-elf-', 0, work, anywhere=True)
             for row in entries:
-                if row['event'] in ('ev_fm_transport_stop', 'ev_midi_chromatic_on_gate', 'ev_midi_chromatic_off_gate'):
+                if row['event'] in ('ev_midi_chromatic_on_gate', 'ev_midi_chromatic_off_gate'):
                     at = symbols[row['fn']]
                     self.assertEqual(image[at:at + 2], bytes.fromhex('4ef9'))
                     self.assertEqual(int.from_bytes(image[at + 2:at + 6], 'big'),

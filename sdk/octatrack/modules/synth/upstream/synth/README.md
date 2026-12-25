@@ -1,6 +1,6 @@
 # Synth machine (phase 5: paraphonic chords, the engine in DRAM; phase 4: glide; phase 3: the page; phase 2: the FM voice; phase 1: the hollow voice)
 
-> For the Modwerk adaptation, see [AMP controls and transport](../../README.md#controls). Fast attacks depend on pitch. STOP and pause release held notes, including chords, with a short fade. The notes below document the original engine.
+> For the Modwerk adaptation, see [AMP controls and transport](../../README.md#controls). Fast attacks depend on pitch. STOP and pause release held notes, including chords, with a short fade. Since 0.1.8 `po_stop` is gone: the word it hooked is the metronome's click (#3213, as in octatrick 2.12). The notes below document the original engine.
 
 **OCTATRICK2.9 (28 Sep 2026, later): FINE defaults to 0c when a track
 becomes a synth track.** A track that is made a synth track -- a FLEX track
@@ -180,10 +180,11 @@ sequencer trig as before; a finite HOLD ends by the engine's own timer; and
 STOP, a pattern change, a slot or project change and the sample preview stop
 all end a stock voice HARD through the one VOICE KILL `0x40006820(t)`, whose
 CF voice-byte clear carries `po_kill` (BUILD 33, below): the killed track's
-engine voices end at that instant. `po_stop` at 0x4000b2c8 (the frame
-builder's `clrl 0x46c80350`, after it turns the sequencer's STOP word into the
-DSP-wide all-off command) stays as belt-and-braces for a STOP that posts the
-word without a kill. Mute stays the DSP's output mute.
+engine voices end at that instant. (Until Modwerk's 0.1.7 `po_stop` at 0x4000b2c8,
+the frame builder's `clrl 0x46c80350`, was kept for "a STOP that posts the word
+without a kill". That word is the metronome's click, so `po_stop` released every
+voice on every beat; removed in 0.1.8, #3213. STOP, a pause and a MIDI STOP also
+end the voices at the transport's change since 0.1.7: `po_end_gates`.) Mute stays the DSP's output mute.
 
 **Voice stealing / chord memory**: state 3, a fade of T_GMAX / 8 a frame (8
 frames, 2.9 ms; `po_fr_cut`), then freed -- it was one frame. A voice the new
@@ -221,7 +222,9 @@ voices (`po_free`: state 0, `V_GAIN` / `V_GPREV` 0) and clears their `V_KEY` /
 `V_HOLD`. The DSP voice is dead at that instant, so the immediate zero is
 inaudible, and the next START is cold (`sy_cold`: `S_GPREV == 0` -> phase 0
 from 0). A sample track's record is zeroed the same way (nothing of ours was
-on). `po_stop` (0x4000b2c8) is kept as belt-and-braces: S_ON bit 2 (STOPPED)
+on). [Modwerk 0.1.8: the rest of this paragraph is history. `po_stop` is removed:
+the global word is the metronome's click and `0x80000060` the METRONOME switch.]
+`po_stop` (0x4000b2c8) is kept as belt-and-braces: S_ON bit 2 (STOPPED)
 with the released flag on every synth track, so the mono release
 (`po_mono_env`) and the paraphonic `T_RK` take `po_relk[0]` (tau 1 ms) where
 REL is 127 -- on a killed track it finds S_ON 0 and does nothing; it only
@@ -331,7 +334,7 @@ The cut measure is `max |step|` across the START against the tone's own slope
   earlier build); the engine adds nothing to it. On the rig `[0x80000060]`
   is 0, which gates every writer of the STOP word `0x46c80350`, so a panel
   STOP posts no DSP all-off there; whether the unit posts it at the STOP
-  press is untested.
+  press is untested. [It does not: that word is the metronome's click, #3213.]
 - **Project reload mid-note** (card eject + insert): silent after the boot,
   all flags 0, the next key a cold onset (x1.04).
 - **Machine change mid-note** (the machine window, FLEX -> STATIC and back)
