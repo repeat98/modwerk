@@ -2,12 +2,12 @@
   "kind": "owner-approved-update",
   "id": "flanger",
   "version": "0.1.1-experimental",
-  "sourceSha256": "80df43871c9e017fe45a2fe7935f87c0aaa0a51387363644c03a4c227f7e5299",
+  "sourceSha256": "c53142c31d549ebaae930e572eeb09b7a867e18653ac9a5369f7071bba6caa93",
   "approvedBy": "repeat98",
   "approvedOn": "2026-12-25",
   "waived": [
     "current-build-hardware"
   ],
-  "ownerStatement": "draft",
-  "reason": "draft"
+  "ownerStatement": "Approved by repeat98 in chat on 25 Dec 2026 (\"bring everything live that we worked on\"), after a report of 24 Dec that named this update and that it still needed a run on the unit, and \"you can also do hardware runs for the module updates, make sure they sound the same if possible\". The runs followed the same day; the owner has not listened to this version.",
+  "reason": "0.1.1 does the same sound with fewer DSP cycles. This package ran on the owner's MKII on 25 Dec: priced, one instance on every track that takes it, 150 Part changes and recorded against 0.1.0, without a stop or a skipped frame. The recordings of 0.1.0 and 0.1.1 match with the sweep held still; the moving sweep was compared in the emulator only, bit for bit. Not tested: listening by ear, a saved Part or project with it, a power cycle with it installed, an MKI and the unit steps of the full test procedure."
 }

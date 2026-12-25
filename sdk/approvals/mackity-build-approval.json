@@ -2,12 +2,12 @@
   "kind": "owner-approved-update",
   "id": "mackity",
   "version": "0.1.1-experimental",
-  "sourceSha256": "fbc1e025a2fbe34b31d7beed1f3bfbe009dc40aefff79690f92f727d67808687",
+  "sourceSha256": "8b448fa5cf7009edff4c588481dc74195455fc8ccfed7a0018df3f607e20f680",
   "approvedBy": "repeat98",
   "approvedOn": "2026-12-25",
   "waived": [
     "current-build-hardware"
   ],
-  "ownerStatement": "draft",
-  "reason": "draft"
+  "ownerStatement": "Approved by repeat98 in chat on 25 Dec 2026 (\"bring everything live that we worked on\"), after a report of 24 Dec that named this update and that it still needed a run on the unit, and \"you can also do hardware runs for the module updates, make sure they sound the same if possible\". The runs followed the same day; the owner has not listened to this version.",
+  "reason": "0.1.1 does the same sound with fewer DSP cycles. This package ran on the owner's MKII on 25 Dec: priced, one instance on every track that takes it, 150 Part changes and recorded against 0.1.0, without a stop or a skipped frame. The recordings match at the default settings. Not tested: listening by ear, a saved Part or project with it, a power cycle with it installed, an MKI and the unit steps of the full test procedure."
 }
