@@ -1,67 +1,67 @@
 {
   "module": "defrost",
   "version": "0.2.0-experimental",
-  "base": "development twin d324c269 of base 0.8.10, MKII, OS 1.40C",
-  "scene": "E01 (trigs on eight tracks), Part 1, playing",
+  "base": "development base cf0e6ea6 (0.8.11 with personal changes, identity 8d7eda73), MKII, OS 1.40C",
+  "scene": "ScRATCH, B16, Part 1, stopped",
   "inputs": {
     "transport": "playing"
   },
   "seconds": 8,
   "readings": 3,
-  "measuredAt": "2026-12-22T14:05:32.694Z",
+  "measuredAt": "2026-12-25T22:33:22.753Z",
   "result": {
     "id": "defrost",
     "version": "0.2.0-experimental",
-    "packageSha256": "4228d174dd9a1858258db166e9e8c957f3065fa33759a765caec1d37098be758",
+    "packageSha256": "ccc7ce156ff28464a5caa566d2a22733ced6928f1a41f3179e5a0adb30716708",
     "before": {
-      "frame": 56.1,
-      "frameMax": 94.3,
-      "frames": 67067,
+      "frame": 28.8,
+      "frameMax": 41.1,
+      "frames": 67074,
       "skipped": 0,
-      "cpu": 65.7,
-      "dsp1to4": 50.4,
-      "dsp5to8": 37,
-      "dsp1to4Peak": 57.4,
-      "dsp5to8Peak": 38.1,
+      "cpu": 44.7,
+      "dsp1to4": 60.3,
+      "dsp5to8": 46.4,
+      "dsp1to4Peak": 61.4,
+      "dsp5to8Peak": 50,
       "readings": 3,
       "spread": {
-        "frame": 0.8,
-        "cpu": 1,
+        "frame": 0,
+        "cpu": 0.2,
         "dsp1to4": 0,
-        "dsp5to8": 0.1,
-        "frameMax": 1.9,
-        "dsp1to4Peak": 4.7,
-        "dsp5to8Peak": 0.8
+        "dsp5to8": 0,
+        "frameMax": 1.3,
+        "dsp1to4Peak": 0,
+        "dsp5to8Peak": 3.5
       }
     },
     "atRest": {
-      "frame": 56,
-      "frameMax": 93.3,
-      "frames": 67075,
+      "frame": 28.8,
+      "frameMax": 40,
+      "frames": 67033,
       "skipped": 0,
-      "cpu": 65.8,
-      "dsp1to4": 50.6,
-      "dsp5to8": 37,
-      "dsp1to4Peak": 52.7,
-      "dsp5to8Peak": 38.2,
+      "cpu": 44.7,
+      "dsp1to4": 60.3,
+      "dsp5to8": 46.4,
+      "dsp1to4Peak": 61.4,
+      "dsp5to8Peak": 47.2,
       "readings": 3,
       "spread": {
-        "frame": 0.7,
-        "cpu": 0.4,
-        "dsp1to4": 0.1,
+        "frame": 0,
+        "cpu": 0.1,
+        "dsp1to4": 0,
         "dsp5to8": 0,
-        "frameMax": 2.1,
+        "frameMax": 0.4,
         "dsp1to4Peak": 0,
-        "dsp5to8Peak": 0.9
+        "dsp5to8Peak": 0.7
       }
     },
     "atRestAdds": {
-      "frame": -0.1,
-      "cpu": 0.1,
-      "dsp1to4": 0.2,
+      "frame": 0,
+      "cpu": 0,
+      "dsp1to4": 0,
       "dsp5to8": 0,
-      "dsp1to4Peak": -4.7,
-      "dsp5to8Peak": 0.1
+      "dsp1to4Peak": 0,
+      "dsp5to8Peak": -2.8
     },
     "rolledBack": true
   }

@@ -40,7 +40,7 @@
     "effectId": null
   },
   "resources": {
-    "recorded": "2026-12-22",
+    "recorded": "2026-12-25",
     "storage": {
       "label": "ColdFire code",
       "display": "2624 bytes",
@@ -64,8 +64,8 @@
       "unit": "percent-of-frame",
       "measure": "frame-interrupt",
       "tool": "npm run device:price -- --write",
-      "date": "2026-12-22",
-      "conditions": "E01 (trigs on eight tracks), Part 1, playing; base development twin d324c269 of base 0.8.10, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 56.1 % before, 56 % installed and used nowhere; CPU meter 65.7 % before, 65.8 % at rest.",
+      "date": "2026-12-26",
+      "conditions": "ScRATCH, B16, Part 1, stopped; base development base cf0e6ea6 (0.8.11 with personal changes, identity 8d7eda73), MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 28.8 % before, 28.8 % installed and used nowhere; CPU meter 44.7 % before, 44.7 % at rest.",
       "source": "evidence/cpu-price.json"
     },
     "impact": {
@@ -83,7 +83,7 @@
         "source": "manifest.py"
       },
       "memory": {
-        "level": "minimal",
+        "level": "low",
         "basis": "source-estimate",
         "rationale": "A 2.5 KB unit and 140 bytes of state.",
         "source": "TESTING.md"
@@ -92,20 +92,20 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Host gate (verify.py, 183 checks); ten takes with sound in the emulator, 24 December 2026, package ccc7ce15 (the current code; on the MKII only STOP and PLAY heard in a short trial, 25 December 2026). An earlier build of 0.2.0 on the developer's MKII (OS 1.40C), package 4228d174, 22 December 2026: npm run test:procedure steps 1-10 passed on the development twin d324c269 of base 0.8.10; the fade after a Part change and after STOP recorded at 65, 120 and 180 BPM on base 0.8.10 with a display fix, no click; a 20-cycle stress run with no fault; kept beside nine other modules and back after a power cycle. The developer heard that build and confirmed it. 0.1.0 was tested on an MKI with base 0.8.2.",
+    "summary": "Host gate (verify.py, 183 checks); ten takes with sound in the emulator, 24 December 2026. Package ccc7ce15 on the developer's MKII (OS 1.40C), development base cf0e6ea6 (0.8.11 with personal changes): STOP, PLAY and a second STOP heard on 25 December on base 80cbb6d4; on 26 December 24 Part changes while playing with a frozen echo, no fault, and npm run test:procedure steps 1-4 and 6-10 passed, 268 pattern changes in the soak. An earlier build of 0.2.0 (4228d174) was recorded there at 65, 120 and 180 BPM on 22 December. 0.1.0 was tested on an MKI with base 0.8.2.",
     "hardwareStatus": "reported",
-    "evidenceRevision": "fe082b23455339e6b62ac037cf73808f66159e70",
+    "evidenceRevision": "e79e6a5c96e22444a85c1ee0b8b4f751a062d8cd",
     "gates": [
       "modules/defrost/verify.py"
     ],
     "qualification": {
       "moduleVersion": "0.2.0-experimental",
-      "sourceSha256": "056359ec46a30551ec9f13692c6a24698bfcad0d343a99eb097d827173f0470c",
+      "sourceSha256": "5a893a18960c4226816c03bb5a4b3c9f9b84bd7e0149b557ddcc4195b7f683e0",
       "cycles": [
         {
           "processor": "coldfire",
-          "worstCase": 40000,
-          "maxConfiguration": 40000,
+          "worstCase": 80000,
+          "maxConfiguration": 80000,
           "maxInstances": 1,
           "budget": 26600000,
           "unit": "cycles/event",
@@ -113,8 +113,8 @@
           "conditions": {
             "parameterExtremes": "No parameters. The dearest tick: a Part change with all eight tracks holding a frozen echo; an upper bound from the generated unit, not a count in the emulator (evidence/performance.json).",
             "parameterModulation": "Not applicable: no knobs, locks, LFO destinations or MIDI CCs of its own; a lock or knob on FX2 FB ends its hold on that track.",
-            "modeSwitching": "Pattern mode and arranger mode; 20 cycles of PLAY, a Part change and STOP over MIDI on the unit, no hang.",
-            "maxLoad": "One instance; it runs on the UI task's 60 Hz tick, never in the frame interrupt; at rest 0 % of a frame, measured on a pattern with trigs on eight tracks.",
+            "modeSwitching": "24 Part changes by MIDI program change while playing on the unit (pattern mode), no hang; arranger mode in the emulator with this build and on the unit with the earlier 4228d174.",
+            "maxLoad": "One instance; it runs on the UI task's 60 Hz tick, never in the frame interrupt; at rest 0 % of a frame, read on a silent pattern.",
             "inputConditions": "Not applicable: no audio path of its own; it writes FX2 FB values stock already plays with."
           },
           "report": "evidence/performance.json"
@@ -125,43 +125,45 @@
           {
             "name": "ColdFire code and data of the USB package",
             "space": "cpu-ram",
-            "words": 1100,
+            "words": 2484,
             "wordBits": 8,
-            "bytes": 1100,
+            "bytes": 2484,
             "scope": "shared"
           },
           {
             "name": "ColdFire bss of the USB package",
             "space": "cpu-ram",
-            "words": 80,
+            "words": 140,
             "wordBits": 8,
-            "bytes": 80,
+            "bytes": 140,
             "scope": "shared"
           }
         ],
         "perInstanceBytes": 0,
-        "sharedBytes": 1180,
+        "sharedBytes": 2624,
         "maxInstances": 1,
-        "totalBytes": 1180,
-        "conditions": "The USB package 4228d174 as its header shows it: 1,100 bytes of ColdFire code and data, 80 bytes of bss. No DSP memory, no files, no stock tables.",
+        "totalBytes": 2624,
+        "conditions": "The USB package ccc7ce15 as module:dev shows it: 2,484 bytes of ColdFire code and data, 140 bytes of bss. No DSP memory, no files, no stock tables.",
         "report": "TESTING.md"
       },
-      "imageSha256": "4228d174dd9a1858258db166e9e8c957f3065fa33759a765caec1d37098be758",
+      "imageSha256": "ccc7ce156ff28464a5caa566d2a22733ced6928f1a41f3179e5a0adb30716708",
       "hardware": {
         "kind": "functional",
         "status": "reported",
         "model": "MKII",
-        "testedOn": "2026-12-22",
+        "testedOn": "2026-12-26",
         "tester": "Andrey-Sidorkin",
-        "sourceRevision": "fe082b23455339e6b62ac037cf73808f66159e70",
-        "imageSha256": "4228d174dd9a1858258db166e9e8c957f3065fa33759a765caec1d37098be758",
-        "summary": "On the developer's Octatrack MKII (OS 1.40C), package 4228d174, 22 December 2026: npm run test:procedure steps 1-10 passed on the development twin d324c269 of base 0.8.10 (emulator rehearsal, scripted pass with 12 Part switches, a 120 s soak, cost at rest 0 % of a frame on a pattern with trigs on eight tracks, rolled back, Part put back). On the flashed base 6627789e (0.8.10 with a display fix), beside nine other modules, MAIN recorded through an audio interface: after a Part change on a muted track the frozen echo falls to silence in about 2 s at 120 BPM and 1 s at 180 BPM, with LOCK on too, and after STOP, without a click; 20 cycles of PLAY, row change and STOP with no fault. Kept beside the nine others, it came back after a power cycle. The developer heard the final build and confirmed it.",
+        "sourceRevision": "e79e6a5c96e22444a85c1ee0b8b4f751a062d8cd",
+        "imageSha256": "ccc7ce156ff28464a5caa566d2a22733ced6928f1a41f3179e5a0adb30716708",
+        "summary": "On the developer's Octatrack MKII (OS 1.40C), package ccc7ce15, no other module installed, development base cf0e6ea6 (0.8.11 with personal changes) in RAM, 26 December 2026: npm run test:procedure passed its steps 1-4 and 6-10 (12 Part switches, a 120 s soak with 268 pattern changes, no cost at rest, rolled back, Part unchanged). Before it, 24 Part changes while playing with a DELAY at FB 127 on T4: FB fell to 60 and came back in all 12 without a trig, and stayed 127 in all 12 with one; 0 renders skipped. On 25 December the developer heard STOP, PLAY and a second STOP on base 80cbb6d4 and confirmed them.",
         "limitations": [
-          "A Part change in pattern mode was not recorded on the unit with the final build, only in arrangement mode; earlier builds ran it in the emulator.",
-          "Removed or replaced within 20 s of STOP, it can leave FB low until the knob is turned down and back.",
-          "With LOCK on, a trig on step 1 of the new pattern ends the old echo at once: stock does the same without Defrost.",
-          "MIDI control of FX2, scenes on the crossfader, recording and saving a project were not tested with this version.",
-          "MAIN and CUE not recorded over USB; not tested on an MKI with this version."
+          "The emulator rehearsal of the procedure was not run on this base; the module's own ten emulator takes ran on base 0.8.10.",
+          "With this build not heard on the unit: a Part chosen by hand, a note on the last step before the change, a track muted in MUTE MODE OTFX. All three passed in the emulator with sound.",
+          "Not tested on the unit with this build: beside the other modules, kept through a power cycle, arranger mode, MIDI control of FX2, scenes on the crossfader, recording.",
+          "The cost at rest was read on a silent pattern.",
+          "With AMP HOLD near 0 a note right after a Part change can rarely be missed; its echo then fades.",
+          "Removed or replaced during a hold, it can leave FB low until the knob is turned down and back.",
+          "Not tested on an MKI with this version."
         ],
         "report": "TESTING.md"
       },
