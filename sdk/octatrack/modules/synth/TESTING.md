@@ -71,7 +71,7 @@ next PLAY with the right length. After SAVE PROJECT and a restart with the card 
 ### Cost
 
 Instructions of FM Synth's own code in one audio frame, 24 LFO reads, the masks and the render calls of one track, stock
-calls stubbed (`test_issues.py`'s model). The whole frame interrupt runs tens of thousands.
+calls stubbed (`test_issues.py`'s model).
 
 | | 0.1.7 | 0.1.8 |
 | --- | ---: | ---: |
@@ -81,8 +81,9 @@ calls stubbed (`test_issues.py`'s model). The whole frame interrupt runs tens of
 | VOIC 4, a chord sounding | 3,760 | 3,808 |
 | VOIC 4, the frame of a trig | 5,462 | 5,553 |
 
-That is about 0.4 µs of a 363 µs frame by the base's 9.44 ns an instruction. No unit has timed it: the CPU price (12), the
-curve in `evidence/frame-cost.json` and `evidence/performance.json` are 0.1.7's.
+An estimate, at 266 MHz and two to three clocks an instruction: under half a microsecond more in a 363 µs frame, and
+about 1 µs in the second row. No unit has timed it: the CPU price (12), the curve in `evidence/frame-cost.json` and
+`evidence/performance.json` are 0.1.7's.
 
 ### Tests
 
