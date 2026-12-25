@@ -895,7 +895,7 @@
     {
       "id": "midiverb",
       "slots": "fx2",
-      "cycles": 632,
+      "cycles": 654,
       "cyclesKind": "hardware",
       "state": 32,
       "buffer": 15870,
@@ -910,7 +910,7 @@
       "name": "Midiverb I/II",
       "module": "e7e04dd9",
       "bytes": 63814,
-      "sha256": "5a7524ea8adf0d734f3da6f47959d46568bed06cf10f45c2940a007cbe895bd8"
+      "sha256": "414757198d109d29197a2cdbcdbaece31290466e4841cb6fa5cd524eaa6a53e7"
     },
     {
       "id": "fuzzbox",
