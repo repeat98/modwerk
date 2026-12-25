@@ -643,7 +643,7 @@ describe('the emulator rehearsal (step 5)', () => {
     let deps = streams(withSession(fakeDeps()))
     let steps = await runProcedure(moduleCtx({ rehearsal: { ...twin, channel: false } }), deps)
     expect(steps.find(step => step.id === 'emulator')).toMatchObject({ status: 'not run', reason: NO_STREAM + ' (the development twin 8fd6d456abf3865b)' })
-    expect(NO_STREAM).toMatch(/--stream-channel \(with --dev, leave out --sample-editor, or the flash slot overflows by 1,332 bytes\)$/)
+    expect(NO_STREAM).toMatch(/--stream-channel$/)
     expect(deps.sessions).toHaveLength(0)
     for (const [channel, answer] of [[true, true], [false, false]]) {
       deps = streams(withSession(fakeDeps()), answer)

@@ -3,7 +3,7 @@
   "id": "euclid",
   "key": "EUCLID",
   "name": "Euclid",
-  "version": "0.1.6-experimental",
+  "version": "0.1.7-experimental",
   "category": "effects",
   "author": {
     "github": "repeat98",
@@ -390,23 +390,41 @@
       }
     },
     "cpuPrice": {
-      "value": 4.2,
+      "value": 5.1,
       "unit": "percent-of-frame",
       "measure": "frame-interrupt",
       "tool": "npm run device:price -- --write",
-      "date": "2026-11-26",
-      "conditions": "Dev17 bank C, Part 1 as loaded after the RAM boot, stopped; picks on C02 (one trig, on T7), readings on C04 (trigs on steps 1/5/9/13 of T1-T4, T6, T7; T2 and T4 play samples; rebuilt in the working copy on 26 Nov, not saved) at 126 BPM; owner's MKII, OS 1.40C; base 46c30886 (base 0.8.2 development twin of main 48f4a9b9c); 3 readings of 8 s a state. Frame interrupt 35.6 % before, 37.3 % installed and used nowhere, 39.8 % on T1 FX2; CPU meter 51.1 % before, 52.4 % at rest, 55.3 % in use.",
+      "date": "2026-12-22",
+      "conditions": "C01, Part 1, stopped. MKII, OS 1.40C; base 3351c9f0 (base 0.8.10 development twin of main 96c1e8746); 3 readings of 8 s a state. Frame interrupt 47.3 % before, 47.3 % installed and used nowhere, 52.4 % on T1 FX2; CPU meter 66.2 % before, 66.1 % at rest, 65.7 % in use.",
       "source": "evidence/cpu-price.json"
     }
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "PLAY and resume reset the clock with audio interrupts masked, restore the full prior status register, and publish initialized after every clock field. Current-build hardware and chip timing are not measured. Software verification is recorded in TESTING.md.",
-    "hardwareStatus": "untested",
+    "summary": "On an Octatrack MKII: all eight tracks admitted, a 60 s soak and 12 Part switches without a fault, slightly less CPU than 0.1.6. Nobody listened. Software verification is in TESTING.md.",
+    "hardwareStatus": "reported",
     "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
     "gates": [
       "tools/verify/verify_euclid.py"
-    ]
+    ],
+    "documentation": {
+      "tutorial": {
+        "title": "Quick tutorial: follow the track swing",
+        "steps": [
+          "Select the audio track with its TRACK key, hold FUNC and press FX1 or FX2, then select Euclid with LEVEL and confirm with YES.",
+          "Press the same FX key to return to the main page. Set STEPS to 16 and PULSE to 5; in SETUP, keep RATE at 1/16 and OUT at ENV.",
+          "Press REC to enter Grid Recording, then hold FUNC and press BANK to open TRACK TRIG EDIT. Select SWING with UP/DOWN and turn LEVEL to set the track swing amount; 50% is straight timing.",
+          "For an all-track change, hold FUNC while turning LEVEL on the SWING row. SWING ALL changes every track's amount; Euclid follows the amount and swing steps of the track it occupies.",
+          "Press NO to close the menu and REC to leave Grid Recording. Start playback on a track with audible audio: Euclid's pulses follow its track swing grid. Press STOP to return to the base cutoff or gain, or set MIX to 0 for dry audio."
+        ]
+      },
+      "screenshots": [
+        "media/ot-017-setup.png",
+        "media/ot-017-main.png",
+        "media/ot-017-swing.png"
+      ],
+      "screenshotStyle": "black-and-white"
+    }
   },
   "license": {
     "spdx": "MIT",
@@ -415,27 +433,10 @@
   },
   "media": [
     {
-      "path": "media/ot-controls-monochrome.png",
+      "path": "media/ot-017-setup.png",
       "captureType": "emulator",
-      "caption": "Euclid main controls in its default filter/envelope mode: FREQ, RES, DEPTH, DEC, STEPS and PULSE.",
-      "alt": "Euclid main controls in its default filter/envelope mode: FREQ, RES, DEPTH, DEC, STEPS and PULSE.",
-      "credit": "Modwerk contributors (headless capture)",
-      "license": "LicenseRef-OT-UI-Documentation",
-      "source": "original",
-      "otUi": {
-        "page": "FX2 main",
-        "shows": "controls",
-        "firmware": "1.40C",
-        "moduleVersion": "0.1.3-experimental",
-        "imageSha256": "0186288f6fa4059fec7df0d1f1b9aec0ce67a79d7ed201dcf7ad37457edced0f",
-        "setup": "Reviewed headless ot_emu; MKII panel; unchanged approved Euclid native source; dedicated Euclid-only FX2 chooser and stock FX1 rows; empty scratch card; transport stopped; actual 128x64 LCD at integer scale 6 in monochrome. See docs/fx-capture.md."
-      }
-    },
-    {
-      "path": "media/ot-setup-monochrome.png",
-      "captureType": "emulator",
-      "caption": "Euclid selected in FX2 SETUP: ROT, RATE, TYPE, ATK, ENV output mode and MIX.",
-      "alt": "Euclid selected in FX2 SETUP: ROT, RATE, TYPE, ATK, ENV output mode and MIX.",
+      "caption": "Hold FUNC and press FX2, then turn LEVEL to Euclid and press YES.",
+      "alt": "FX2 SETUP on T1 with Euclid selected and the six setup controls visible.",
       "credit": "Modwerk contributors (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
@@ -443,16 +444,33 @@
         "page": "FX2 SETUP",
         "shows": "location-and-controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.1.3-experimental",
-        "imageSha256": "0186288f6fa4059fec7df0d1f1b9aec0ce67a79d7ed201dcf7ad37457edced0f",
-        "setup": "Reviewed headless ot_emu; MKII panel; unchanged approved Euclid native source; dedicated Euclid-only FX2 chooser and stock FX1 rows; empty scratch card; transport stopped; actual 128x64 LCD at integer scale 6 in monochrome. See docs/fx-capture.md."
+        "moduleVersion": "0.1.7-experimental",
+        "imageSha256": "41d62c86edcaf1ae28c8d9b78bb2eef5ff7750005e0d68deea8179a60178b913",
+        "setup": "MKII ot_emu with development twin 38538a79456358f5. Euclid 0.1.7 loaded on T1 FX2. Transport stopped. Actual 128×64 LCD at 4× scale. See TESTING.md for the package hash and steps."
       }
     },
     {
-      "path": "media/ot-swing-track.png",
+      "path": "media/ot-017-main.png",
       "captureType": "emulator",
-      "caption": "Track swing: REC enables Grid Recording; FUNC+BANK opens TRACK TRIG EDIT. Select SWING and turn LEVEL for this track. Euclid follows its track's swing amount and selected swing steps.",
-      "alt": "Octatrack TRACK TRIG EDIT with SWING selected on track 1 and SWING TR1:62 displayed.",
+      "caption": "Press FX2 and try 16 steps with 5 pulses to hear the rhythm.",
+      "alt": "Euclid on T1 FX2 showing FREQ, RES, DEPTH, DEC, STEPS and PULSE.",
+      "credit": "Modwerk contributors (headless capture)",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "FX2 main",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.7-experimental",
+        "imageSha256": "41d62c86edcaf1ae28c8d9b78bb2eef5ff7750005e0d68deea8179a60178b913",
+        "setup": "MKII ot_emu with development twin 38538a79456358f5. Euclid 0.1.7 loaded on T1 FX2. Transport stopped. Actual 128×64 LCD at 4× scale. See TESTING.md for the package hash and steps."
+      }
+    },
+    {
+      "path": "media/ot-017-swing.png",
+      "captureType": "emulator",
+      "caption": "In Grid Recording, press FUNC+BANK, select SWING and turn LEVEL to adjust the track.",
+      "alt": "Track 1 in TRACK TRIG EDIT with SWING selected at 50 percent and the even steps highlighted.",
       "credit": "Modwerk contributors (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
@@ -460,9 +478,9 @@
         "page": "TRACK TRIG EDIT / SWING",
         "shows": "controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.1.3-experimental",
-        "imageSha256": "164f31224bf61181e3f50e7dec40df9afcae5b16dbf6e4c0d0cc5e986af0a84e",
-        "setup": "Reviewed headless ot_emu; MKII panel; verified unmodified stock 1.40C MAIN OS; empty scratch card; transport stopped; Grid Recording enabled on T1. Actual 128x64 LCD pixels at integer scale 6. This shared stock swing menu configures the track timing followed by Euclid; no Euclid runtime was loaded for these stock-menu captures. See docs/swing-capture.md."
+        "moduleVersion": "0.1.7-experimental",
+        "imageSha256": "41d62c86edcaf1ae28c8d9b78bb2eef5ff7750005e0d68deea8179a60178b913",
+        "setup": "MKII ot_emu with development twin 38538a79456358f5. Euclid 0.1.7 loaded on T1 FX2. Transport stopped. Actual 128×64 LCD at 4× scale. See TESTING.md for the package hash and steps."
       }
     },
     {
@@ -485,9 +503,9 @@
       "Hold FUNC and press that FX key again for ROT, RATE, TYPE, ATK, output mode and MIX. Labels change with TYPE and output mode."
     ],
     "screenshots": [
-      "media/ot-controls-monochrome.png",
-      "media/ot-setup-monochrome.png",
-      "media/ot-swing-track.png"
+      "media/ot-017-setup.png",
+      "media/ot-017-main.png",
+      "media/ot-017-swing.png"
     ]
   },
   "source": {

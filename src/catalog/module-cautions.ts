@@ -18,18 +18,20 @@ export function classifyCpuCaution(document: ModuleDocument): ModuleCaution | un
   const stacked = measuredStackedCpuLimit(document)
   const price = document.resources.cpuPrice
   const curve = measuredFrameCost(document)
-  const frameShare = Math.max(active?.delta ?? 0, price?.value ?? 0, curve?.first ?? 0)
+  const first = curve ? Math.round((curve.first + curve.rest) * 10) / 10 : 0 // what its first copy takes, the cost at rest included
+  const frameShare = Math.max(active?.delta ?? 0, price?.value ?? 0, first)
   if (frameShare < 10 && !stacked) return
 
   const reading = active && active.delta === frameShare
     ? frameShare + ' percentage points of audio-frame load added with ' + active.workload + '.'
-    : curve && curve.first === frameShare
-      ? frameShare + ' percentage points of audio-frame load for the first copy and ' + curve.each + ' for each further one in the hardware instance test.'
+    : curve && first === frameShare
+      ? frameShare + ' percentage points of audio-frame load for the first copy' + (curve.rest > 0 ? ', ' + curve.rest + ' of them for the module itself,' : '') + ' and ' + curve.each + ' for each further one in the hardware instance test.'
       : price?.measure === 'machine-render'
       ? 'The release budgets ' + frameShare + '% of an audio frame per playing track.'
       : price && frameShare + ' percentage points of audio-frame load in the hardware price test.'
   const detail = [reading, stacked?.detail].filter(Boolean).join(' ')
-  return { ...(frameShare >= 30 ? HEAVY : HIGH), detail }
+  // 100 minus the 79.4 % stock took on the medium pattern before base 0.8.11 (69.5 % on it): kept as the Heavy line, so no label gets milder unasked.
+  return { ...(frameShare >= 20.6 ? HEAVY : HIGH), detail }
 }
 
 /** Use the published version's CPU evidence for both the card and detail page. */
@@ -39,6 +41,9 @@ export const MODULE_CAUTIONS: Readonly<Record<string, ModuleCaution>> = Object.f
 }))
 
 export const moduleCaution = (id: string): ModuleCaution | undefined => MODULE_CAUTIONS[id]
+
+/** Include USB Audio for its streaming load, even if its resting measurement is small. */
+export const studioModules = (ids: readonly string[]) => ids.filter(id => id === USB_AUDIO_MODULE || moduleCaution(id))
 
 // The stage id stays 'live' in code and data attributes; musicians read the badge as Stable (owner, 7 December 2026).
 export type ModuleStage = { stage: 'live' | 'studio'; badge: 'Stable' | 'Studio'; detail: string }

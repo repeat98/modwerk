@@ -69,6 +69,9 @@ describe('USB Audio as a module package', () => {
   it('replaces 0.4.2 with the cheaper 0.4.3', async () => {
     const { catalogue, fetched, data, on } = audioCatalogue(['configurable-0.4.1', 'configurable-0.4.2', 'configurable'])
     expect([on(9), on(10), on(11)].map(inventory => inventory.usbAudioLayout)).toEqual(['configurable-0.4.1', 'configurable-0.4.2', 'configurable'])
+    expect(catalogue.updates(on(10))).toEqual([USB_AUDIO_MODULE])
+    expect(catalogue.updates(on(11))).toEqual([])
+    expect(catalogue.updates({ ...on(10), moduleIds: [], offIds: [USB_AUDIO_MODULE] })).toEqual([])
     expect(catalogue.review(set('main'), on(10), capable)).toMatchObject({ needsSync: true, updates: [USB_AUDIO_MODULE], problem: undefined })
     const update = await catalogue.prepare(set('main'), on(10), fetched, capable)
     expect(update.changes).toEqual([{ module: 'USB Audio', data: data('configurable'), replaces: true, reconnects: true }])

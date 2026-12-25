@@ -35,6 +35,43 @@ export const BASE_HISTORY: Record<BaseMachineId, [BaseRelease, ...BaseRelease[]]
   ],
   octatrack: [
     {
+      version: '0.8.11', title: 'Part changes no longer stop the sound, and heavy sets lose fewer notes', note: '2026-12-24-octatrack-effect-start-check',
+      changes: [
+        { area: 'Sound', detail: 'Changing the Part, bank or pattern while playing could start a delay or reverb in memory that was still in use, and the sound stopped for good. That no longer happens.' },
+        { area: 'Effects', detail: 'When a project or a Part has one module effect too many, only one stays dry and a box names it.' },
+        { area: 'Effects', detail: 'An effect you pick that finds no room now says what is full, and on which track.' },
+        { area: 'Sound', detail: 'Notes stay whole after an audio frame that came too late. Before, such a frame could stop the sound for good. It can still click.', note: '2026-12-24-octatrack-skipped-frame' },
+        { area: 'CPU FULL', detail: 'FM Synth, SYNTIZ, Cx Osc, Grain, Amiga or Ungemach goes in as the first synth even beside samples on the other seven tracks. You no longer have to let the pattern play first.', note: '2026-12-25-octatrack-pick-without-playing' },
+        { area: 'CPU', detail: 'A note start the CPU guard has to drop now plays slightly late instead of being lost. CPU IS BUSY names the tracks that keep losing sound. MACHINES OFF says the module machines stay silent until you stop.', note: '2026-12-24-octatrack-cpu-guard' },
+        { area: 'CPU', detail: 'Parameter locks, scene locks and 16-bit stereo samples take less of the CPU.', note: '2026-12-24-octatrack-lighter-loops' },
+        { area: 'CPU', detail: 'Analog BD takes less of the CPU, and so does Output Matrix while OUT CFG is on MATRIX.', note: '2026-12-24-octatrack-write-lease' },
+        { area: 'CPU', detail: 'After a heavy project has run late for a while, the wait that protects the sound starts on time again.', note: '2026-12-24-octatrack-late-frames' },
+        { area: 'Sync', detail: 'Updating several effects that your tracks use no longer ends in “busy” on every try. The screen says what the Octatrack waits for before it saves the set.', note: '2026-12-24-octatrack-large-syncs' },
+        { area: 'Sync', detail: 'You can sync again while the last set still waits to be saved to the card.', note: '2026-12-24-octatrack-sync-while-saving' },
+        { area: 'Sync', detail: 'A module can no longer be refused as “busy” on every try, even after a restart, because of a chance value in memory.', note: '2026-12-22-octatrack-loader-false-busy' },
+        { area: 'USB Disk', detail: 'Leaving USB DISK MODE no longer freezes the Octatrack while the computer still has the card open. Eject the card on the computer first all the same.', note: '2026-12-23-octatrack-usb-disk-freeze' },
+        { area: 'MIDI clock', detail: 'A busy Octatrack no longer stops playing while the MIDI clock it follows is still running.', note: '2026-12-24-octatrack-late-midi-clock' },
+        { area: 'MIDI clock', detail: 'The tempo stays steady when a computer sends MIDI clock over USB to a heavy project.', note: '2026-12-24-octatrack-usb-clock-tempo' },
+        { area: 'Undo', detail: 'Pressing the key again after you paste or clear a track, a Part or an SRC page always brings back what was there.', note: '2026-12-24-octatrack-undo-lfo-scenes' },
+        { area: 'Startup', detail: 'If you press PLAY right after switching on, the pattern no longer plays without its modules. When MODULES LOADED shows, press PLAY again.', note: '2026-12-22-octatrack-play-before-modules' },
+        { area: 'Modules', detail: 'Analog BD, Sidechain Compressor and Output Matrix can be removed or replaced at once, even after a long session.', note: '2026-12-22-octatrack-module-removal' },
+        { area: 'Arranger', detail: 'Adding a row to a full arrangement no longer overwrites the next one.', note: '2026-12-22-octatrack-parts' },
+        { area: 'Parts', detail: 'Pasting a track, a Part or an SRC page first checks that its machines and effects fit. If they don’t, your Part stays as it was.', note: '2026-12-22-octatrack-parts' },
+        { area: 'Kits', detail: 'Kits keeps its memory after switching on with a project that fills most of the sample memory. Restart once after updating the base.', note: '2026-12-22-kits-memory-at-power-up' },
+        { area: 'Mini Verb', detail: 'Mini Verb 0.3.0 and 0.3.1 fit on as many tracks beside Sidechain Compressor as 0.2.3 did.', note: '2026-12-22-miniverb-beside-sidechain' },
+        { area: 'CPU FULL', detail: 'If a machine or effect would fit without the USB Audio stream, the message now tells you how to make room.', note: '2026-12-21-octatrack-cpu-full' },
+        { area: 'Base updates', detail: 'The base takes less of the space an update may use, which leaves room for later fixes. Nothing changes in how you play.', note: '2026-12-24-octatrack-base-room' },
+      ],
+    },
+    {
+      version: '0.8.10', title: 'USB Audio reconnects and saved modules at startup', note: '2026-12-20-octatrack-usb-audio-order',
+      changes: [
+        { area: 'USB Audio', detail: 'When Windows asks for its USB descriptors, the next sync presents MIDI before Audio again to help the browser reconnect.' },
+        { area: 'Startup', detail: 'If the card is busy or playback starts early, the Octatrack keeps checking for your saved modules. Effects and menus can return without a USB connection.', note: '2026-12-20-octatrack-restore-idle' },
+        { area: 'Flex', detail: 'Machines that use the Flex sample list keep the slot you pick. AED opens the editor for that slot.', note: '2026-12-18-machine-flex-pool-aed' },
+      ],
+    },
+    {
       version: '0.8.9', title: 'Missing modules never names one your project did not use', note: '2026-12-19-octatrack-missing-unknown-fx',
       changes: [
         { area: 'Missing modules', detail: 'An effect slot whose module your project never recorded reads UNKNOWN FX and its number, not a module you never installed. The site offers nothing to add for it.' },

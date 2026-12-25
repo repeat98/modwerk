@@ -60,10 +60,13 @@ int modwerk_test_settling;
 #define SETTLING() (modwerk_test_settling)
 int modwerk_test_dialog;
 #define DIALOG() (modwerk_test_dialog)
-int modwerk_test_playing, modwerk_test_paused, modwerk_test_host_busy;
+int modwerk_test_playing, modwerk_test_paused, modwerk_test_host_busy; /* playing 2: a track by itself, the transport at rest */
 #define STOPPED() (!modwerk_test_playing)
 #define REWOUND() (!modwerk_test_paused)
 #define HOST_BUSY() (modwerk_test_host_busy)
+int modwerk_test_no_card;
+#define CARD_READY() (!modwerk_test_no_card)
+#define TRACKS_ONLY() (CARD_READY() && modwerk_test_playing != 1 && !modwerk_test_paused)
 #ifdef MODWERK_HOST_CARD
 extern uint8_t modwerk_test_card_io[512]; /* the fixture's stock file calls under the real store and load below */
 #define octamod_log_io modwerk_test_card_io
@@ -95,6 +98,10 @@ static int rewound(void)
 #define REWOUND() rewound()
 int modwerk_upload_busy(void); /* ep0.c: a host session is open (an install, a trial, its self-test) */
 #define HOST_BUSY() modwerk_upload_busy()
+#define CARD_READY() (*(volatile const uint32_t *)0x460d1cb8u == 1u) /* as GATE() reads it (stock_140c.c) */
+/* The transport rewound, the card there and not lent to a computer: only a track or a recorder can hold GATE() shut. */
+int modwerk_machine_usb_disk(void); /* runtime.c */
+#define TRACKS_ONLY() (CARD_READY() && !modwerk_machine_usb_disk() && *(volatile const uint32_t *)0x800065b8u == 0u)
 #endif
 /* A key held: code row * 8 + bit of the rows (status.c's and scripts/device.mjs's codes). FUNC 0x2d, PROJ 0x1c. */
 #define PANEL_HELD(code) (KEY_ROWS[(code) >> 3] >> ((code) & 7u) & 1u)
@@ -116,7 +123,8 @@ int modwerk_test_card_size(struct file_object *);
 static uint8_t set[SET_BYTES] __attribute__((aligned(4)));
 static const uint8_t *candidate; /* the package the host staged, until it is accepted or dropped */
 static uint32_t candidate_bytes;
-static unsigned pending, restored, slot;
+static unsigned pending, slot;
+static volatile unsigned restored, ready_due; /* the tick reads these, the engine changes them */
 static uint32_t retry_at;
 /* "MODULES LOADED" waits until the trusted controllers the bank's tracks use run their engines (Analog BD's, placed,
  * reset and enabled), so PLAY on it sounds them (owner's MKII, 27 October 2026: Analog BD stayed silent). Half a second
@@ -269,8 +277,10 @@ static int off_add(uint32_t id, const uint8_t *p, uint32_t length)
 /* The files this start's restore could not read in full (a bit per slot): the next save overwrites each before it counts
  * as saved. */
 static unsigned unread;
+static unsigned store_refused; /* how many tries in a row the card refused the set as it is now */
 static void seal(uint32_t count, uint32_t bytes)
 {
+    store_refused = 0;
     /* A module in the set runs: a host installed it, or it was switched on. It leaves the shelf. */
     for (uint32_t at = HEADER; off_bytes && at < bytes; at += 8u + ((be32(set + at + 4) + 3u) & ~3u)) off_drop(be32(set + at));
     set[0] = 'M', set[1] = 'W', set[2] = 'S', set[3] = 'T';
@@ -294,10 +304,11 @@ int modwerk_modset_check_set(const uint8_t *data,uint32_t length)
     static const uint8_t *packages[RUNTIME_SET_CHANGES];static uint32_t lengths[RUNTIME_SET_CHANGES];
     if(!data) data=candidate,length=candidate_bytes;
     int n=runtime_set_parse(data,length,packages,lengths);
-    /* The reason the site reads after a refusal here, not the loader's last one: BUSY (it retries) while the last
-     * change is on its way to the card, else none. */
-    modwerk_runtime_refused(pending && modwerk_modset_result != SAVE_FAILED ? RUNTIME_BUSY : RUNTIME_OK);
-    if(!n || !restored || pending) return 0;
+    /* The reason the site reads after a refusal here, not the loader's last one: none but the two below. A last change
+     * that is not on the card yet refuses nothing: this one goes with it in the next save, and a smaller set must be
+     * able to replace one the card does not take (#2255). */
+    modwerk_runtime_refused(RUNTIME_OK,0);
+    if(!n || !restored) return 0;
     static uint32_t ids[RUNTIME_JOURNAL_ROWS],old_ids[RUNTIME_JOURNAL_ROWS];
     static uint8_t sha[RUNTIME_JOURNAL_ROWS*MU_DIGEST_BYTES],old_sha[RUNTIME_JOURNAL_ROWS*MU_DIGEST_BYTES];
     uint8_t digest[32];unsigned count=0,old_count=0;uint32_t end=HEADER,total=used();
@@ -314,8 +325,8 @@ int modwerk_modset_check_set(const uint8_t *data,uint32_t length)
     for(unsigned i=0;i<32u;++i) if(digest[i]!=data[48+i]) return 0;
     for(int i=0;i<n;++i) if(!removes(packages[i],lengths[i])) {
         /* The set would outgrow the saved set: say why, as the loader would. */
-        if(count==RUNTIME_JOURNAL_ROWS) { modwerk_runtime_refused(RUNTIME_FULL);return 0; }
-        if(lengths[i]>ROOM-end || 8u+((lengths[i]+3u)&~3u)>ROOM-end) { modwerk_runtime_refused(RUNTIME_MEMORY);return 0; }
+        if(count==RUNTIME_JOURNAL_ROWS) { modwerk_runtime_refused(RUNTIME_FULL,(unsigned)i+1u);return 0; }
+        if(lengths[i]>ROOM-end || 8u+((lengths[i]+3u)&~3u)>ROOM-end) { modwerk_runtime_refused(RUNTIME_MEMORY,(unsigned)i+1u);return 0; }
         ids[count]=module_of(packages[i],lengths[i]);mu_sha256(packages[i],lengths[i],sha+32u*count++);
         end+=8u+((lengths[i]+3u)&~3u);
     }
@@ -400,7 +411,7 @@ int modwerk_modset_keep(const uint8_t *const package[], const uint32_t bytes[], 
 /* The journal accepted that Keep: the set is the kept set, saved as an accepted install is. */
 void modwerk_modset_kept(void) { if (keep_bytes) seal(keep_count, keep_bytes), pending = 1, retry_at = 0, keep_bytes = 0; }
 /* MWVS flags, read by the USB interrupt: 1 while the set's last change is not confirmed on the card, 3 once a
- * write of it failed (retried every ten seconds). */
+ * write of it failed (tried again until one lands). */
 unsigned modwerk_modset_unsaved(void) { return pending ? 1u | (unsigned)(modwerk_modset_result == SAVE_FAILED) << 1 : 0u; }
 #endif
 
@@ -576,7 +587,13 @@ static int whole(int n)
 #define RESTORE_TRIES 20u
 #define RESTORE_REREADS 3u
 #define RESTORE_WAITED 600u /* ticks past the restore's start with the card gate shut: logged once */
-static unsigned reread, waited;
+#define SAVE_WAITED 180u /* ticks a save has waited behind a track that runs by itself before the unit names the tracks */
+static unsigned reread[2]; /* reads of each file that failed this start */
+static unsigned waited, asked; /* asked: what the player was asked to stop, 1 a pause, 2 playback, 3 every track */
+static uint32_t asked_at; /* and when */
+static uint32_t tracks_at; /* since when only a track holds back a save, 0 none does */
+static volatile uint8_t play_held; /* a PLAY press waited for the restore (modwerk_modset_holds_play) */
+static volatile uint32_t served_at; /* the first service that may restore: the engine task is done with the project's files */
 static uint32_t reread_at;
 /* Per package of set[], as ep0.c's RESTORE request reports it (status.h): its first byte 0 to try, 1 installed, 2 left
  * out. restore_count: the set's packages once the restore has run, else 0. */
@@ -694,6 +711,7 @@ static void restore_pass(void)
     restore_count = count;
     if (installed != count || foreign) seal(installed, end); /* another base's set is this base's from here on */
     modwerk_modset_generation = be32(set + 8), modwerk_modset_count = installed;
+    ready_due = installed != 0; /* ev_modules_ready runs on a separate visit to the engine */
     modwerk_modset_result = installed == count ? RESTORED : guarded ? LEFT_OUT : REFUSED;
     if (guarded) notice_at = TICKS, notice_after = GUARD_NOTICE, notice = guarded == 1u ? guard_text : "MODULES LEFT OUT";
     else if (installed && installed == count) notice_at = TICKS, notice = "MODULES LOADED";
@@ -744,6 +762,13 @@ static void restore(void)
     int ignored = unknown || (foreign && !FOREIGN_RESTORES());
     if (ignored) wa = wb = 0, ga = gb = 0, foreign = 0;
     unread = (unsigned)(a == LOAD_UNREAD) | (unsigned)(b == LOAD_UNREAD) << 1;
+    /* A read that failed is tried again before the start goes without its set, or with the older one. Each file has its
+     * own tries: one that never reads leaves the good one its own. */
+    reread[0] += unread & 1u, reread[1] += unread >> 1;
+    if (!held && (((unread & 1u) && reread[0] < RESTORE_REREADS) || ((unread & 2u) && reread[1] < RESTORE_REREADS))) {
+        restored = 0, reread_at = TICKS + RESTORE_RETRY;
+        return;
+    }
     int hold = guard_check(ga > gb ? ga : gb, picked);
     /* With no whole set the next save goes first to a file this start could not read: when only one could not be read,
      * that one save puts what it held out of the way. */
@@ -764,16 +789,18 @@ static void restore(void)
     }
     if (!wa && !wb) { /* a file there that did not read whole, or could not be read, is DAMAGED: not "nothing saved" */
         modwerk_modset_result = ignored ? FOREIGN : a || b ? DAMAGED : NONE_SAVED;
+        if (play_held) notice_at = TICKS, notice = "PRESS PLAY AGAIN"; /* no other notice ends this wait */
         off_bytes = 0, slot = first; /* no set of this base's: its shelf goes with it */
         for (unsigned i = 0; i < HEADER; ++i) set[i] = 0;
-        bounds(), modwerk_diag_set(); /* nothing restored: the log says so */
+        if (modwerk_modset_result == DAMAGED) SAY("MODULES NOT LOADED"); else bounds(); /* the card's set may still name them */
+        modwerk_diag_set(); /* nothing restored: the log says so */
         return;
     }
     slot = wb && (!wa || gb > ga) ? 1u : 0u; /* the newer one; the next save goes to the other */
     if (!slot && (int)load(0) != a) { /* it read whole, then not: nothing runs, set[] holds none of it, the generation stays */
         /* A card read that hiccups at power-on, read again half a second later, three times, before the start goes without
          * modules; then it says so and logs it (a tester's start that loaded nothing and logged nothing, 28 November 2026). */
-        if (++reread < RESTORE_REREADS) { restored = 0, reread_at = TICKS + RESTORE_RETRY; return; }
+        if (++reread[0] < RESTORE_REREADS) { restored = 0, reread_at = TICKS + RESTORE_RETRY; return; }
         modwerk_modset_result = DAMAGED, off_bytes = 0;
         for (unsigned i = 0; i < HEADER; ++i) set[i] = 0;
         put32(set + 8, ga);
@@ -927,12 +954,28 @@ int modwerk_modset_restored(void) { return (int)restored; }
  * Still exclude incomplete restore, queued saves and volatile work. */
 int mw_sample_storage_ready(void) { return restored && !pending && !JOURNAL_BLOCKED(); }
 #endif
-/* ep0.c's tick wakes the engine for this: a kept set not yet on the card whose save may run now (first try or retry). */
-int modwerk_modset_due(void) { return restored && pending && TICKS >= retry_at && !VOLATILE_BLOCKED(); }
+/* The boot wake can run while playback or the card holds the gate closed. The gate can only
+ * be checked on the engine task. Keep waking it through the restore and its project reads. */
+int modwerk_modset_due(void) { return !restored || ready_due || (pending && TICKS >= retry_at && !VOLATILE_BLOCKED()); }
 #ifdef MODWERK_SAVED_SET_EXPORT
 /* A restored baseline without a staged package or any queued/retrying save. */
 int modwerk_modset_export_idle(void) { return restored && !pending && !candidate && !VOLATILE_BLOCKED(); }
 #endif
+/* status.c, at a PLAY press: 1 while it waits for this start's restore. Stock queues a PLAY pressed during the logo and
+ * starts the pattern as LOADING FILES ends; playback shuts the card gate, so it played without its modules until a STOP
+ * and nothing said so (a tester's report, 22 December 2026). At most PLAY_HOLD ticks once those files are in, however long
+ * they take, NO_CARD_HOLD with no card: PLAY is never lost to a restore that cannot run. A MIDI start is not held: the
+ * service below asks for the STOP. */
+#define PLAY_HOLD 1800u
+#define NO_CARD_HOLD 120u
+int modwerk_modset_holds_play(void)
+{
+    if (modwerk_modset_result || !STOPPED() || !REWOUND()) return 0;
+    if (served_at && TICKS - served_at >= (CARD_READY() ? PLAY_HOLD : NO_CARD_HOLD)) return 0;
+    play_held = 1;
+    SAY("LOADING MODULES"); /* hidden while stock's LOADING FILES window is up; the restore's own notice follows that */
+    return 1;
+}
 #define SAVE_FAIL_RECORDS 4u
 static uint32_t store_logged; /* the failure last logged (0 none since the last save) */
 static unsigned store_records; /* save failures logged this start */
@@ -947,15 +990,28 @@ void modwerk_modset_service(void)
         modwerk_modset_switch_result = switch_now(switch_id, switch_on);
         switch_asked = 0;
     }
+    if (!restored && !served_at && TICKS > 180u) served_at = TICKS;
+    /* No STOP saves a set the card refused twice in a row, and without a card none saves or loads one. */
+    if (!CARD_READY() || (restored && (!pending || store_refused > 1u))) asked = 0, tracks_at = 0;
+    else if (TICKS > 180u) {
+        /* What plays (a MIDI start) or is paused holds the restore or a save back until a panel STOP: said once for each.
+         * A power-off before that STOP loses the unsaved set. */
+        unsigned moving = !STOPPED() ? 2u : !REWOUND();
+        if (!restored || GATE() || !TRACKS_ONLY()) tracks_at = 0;
+        else if (!tracks_at) tracks_at = TICKS;
+        else if (TICKS - tracks_at >= SAVE_WAITED) moving = 3u; /* one STOP can leave a track running by itself */
+        /* A box of status.c's hides the popup (its 160 ticks): asked once it closes, also when it opened over the popup. */
+        if (DIALOG() && (moving != asked || TICKS - asked_at < 160u)) moving = 0;
+        if (moving && moving != asked) asked_at = TICKS, SAY(!restored ? "PRESS STOP TO LOAD MODULES" : moving == 3u ? "STOP ALL TRACKS TO SAVE" : "STOP TO SAVE MODULES");
+        asked = moving;
+    }
     if (!restored && !waited && TICKS > 180u + RESTORE_WAITED && (VOLATILE_BLOCKED() || !GATE())) {
-        /* The restore waits for the card gate, as long as it takes, and says nothing meanwhile: log once what holds it,
-         * and ask for the STOP that a pause or a MIDI STOP never gives (the gate waits for a rewind). Bits: 1 a host's
+        /* The restore waits for the card gate, as long as it takes: log once what holds it. Bits: 1 a host's
          * journal, 2 the gate, 4 stopped but not rewound. A unit with no card never opens the gate: it says so once too. */
         unsigned stuck = (unsigned)!!VOLATILE_BLOCKED() | (unsigned)!GATE() << 1 | (unsigned)(STOPPED() && !REWOUND()) << 2;
         waited = 1;
         modwerk_diag_refused(stuck, RESTORE_WAIT, 0, 0, 0), modwerk_diag_set(); /* a set record of 0 modules carries it: the
                                                                                     * record's module field holds the bits */
-        if (stuck & 4u) SAY("PRESS STOP TO LOAD MODULES");
     }
     if (VOLATILE_BLOCKED() || !GATE()) return;
     if (!restored) { /* three seconds in: the project and the card are up; then the restore's retries */
@@ -970,18 +1026,28 @@ void modwerk_modset_service(void)
         extern const unsigned char modwerk_raise_ev_modules_ready[]; /* runtime_events.s: the base raises it, no module */
         extern void modwerk_sample_memory_service(void); /* sample_memory.c: ot_sample_memory's pages, before the raise */
         static uint32_t ready;
+        static int swept;
         uint32_t now = modwerk_runtime_owner_epoch();
         if (now != ready) {
-            ready = now;
+            ready = now, swept = 1;
             modwerk_sample_memory_service();
             (void)((unsigned (*)(void))(uintptr_t)modwerk_raise_ev_modules_ready)();
+        } else if (!swept) { /* a restore that installed nothing: pages the power-up kept for a borrower go back */
+            swept = 1;
+            modwerk_sample_memory_service();
         }
     }
 #endif
+    ready_due = 0;
     if (!pending || TICKS < retry_at) return;
     slot ^= 1u;
-    if (!store(slot)) {
-        slot ^= 1u, retry_at = TICKS + 600u, modwerk_modset_result = SAVE_FAILED; /* ten seconds, then again */
+    int ok = store(slot);
+    /* A PLAY that cut the write short is no refusal: the service above asks for the STOP. */
+    store_refused = ok || (store_failed & 0xffu) == STORE_GATE ? 0u : store_refused + 1u;
+    if (!ok) {
+        if (store_refused == 2u) SAY("MODULES NOT SAVED"); /* once for a set, whatever the log below still takes */
+        /* Again after half a second, as a file that did not read: a fault may pass. After ten once refused twice. */
+        slot ^= 1u, retry_at = TICKS + (store_refused < 2u ? RESTORE_RETRY : 600u), modwerk_modset_result = SAVE_FAILED;
         /* In the unit's log: a set record whose refusal is SAVE_FAIL, its module field store_failed (the step in bits 0-7,
          * stock's answer in 8-15, the sector in 16-31), the bytes it wrote and the file's length before in the pool
          * fields, and 1 + the file in the check. Only when the failure changed, and at most SAVE_FAIL_RECORDS a start: a

@@ -8,6 +8,7 @@
    to the bytes his manifests pin (the Part fix's code with its two snapshot bytes moved to .bss).
 3. The build: build_core.py links the sources and patches the sites in every base, and refuses a changed stock byte.
 """
+import ast
 import hashlib
 import importlib.util
 import json
@@ -35,6 +36,29 @@ COPIES = (('pattern_led.s', 'patch_pattern_led.s', {'cave': 'mw_fix_pattern_led'
 PINNED = {'pattern_led.s': (0x400d7000, None, 318, 'bba9a36a315002a9c3a48e2790323ec1b7c9765114010609be2563fd8b654c27'),
           'part_reapply.s': (0x400d7000, 0x400d7190, 400, '0d5aa9fca21c4c3175bf39c677e6039e96d2173c2e2c428ba5cb37b2ac3a9053'),
           'trigless_locks.s': (0x400d7200, None, 240, '0fa04f4dad79809cdf7d6c9ef174e76424f49c3f5128697380fd86a2356c6571')}
+
+
+# Stock code a shorter frame loop skips: first byte, end and the hooks in it that the loop looks for on every call.
+SKIPPED = (
+    (0x4000413a, 0x40004172, ()), (0x40008768, 0x40008776, ()), (0x4000d654, 0x4000d6ce, ()),
+    (0x4000888a, 0x400088a4, ()), (0x40008e60, 0x40008e7a, ()),
+    (0x4000c0b4, 0x4000c28e, (0x4000c0d6, 0x4000c140)),
+    (0x4000c436, 0x4000c59e, ()), (0x4000c5a4, 0x4000c614, ()),
+    (0x4000cc96, 0x4000cd22, ()), (0x4000cd7a, 0x4000cdfe, ()),
+    (0x4000ce42, 0x4000cefc, ()),
+)
+
+
+def named(path):
+    """The OS addresses a manifest, build script or recipe names, comments and docstrings left out."""
+    text = path.read_text(encoding='utf-8')
+    if path.suffix == '.json':
+        return {int(a, 16) for a in re.findall(r'"(0x[0-9a-fA-F]{8})"', text)}
+    if '0x4000' not in text.lower():
+        return set()
+    values = [n.value for n in ast.walk(ast.parse(text)) if isinstance(n, ast.Constant)]
+    return {int(v, 16) if type(v) is str else v for v in values
+            if type(v) is int or type(v) is str and re.fullmatch(r'0x[0-9a-fA-F]{8}', v)}
 
 
 def load(name, path):
@@ -76,6 +100,56 @@ class SiteTests(unittest.TestCase):
         for address, n, *_ in FIX.SITES:
             for at, length, name in owned:
                 self.assertFalse(address < at + length and at < address + n, '%#x meets %s' % (address, name))
+
+    def test_timing_sites_are_guarded_and_leave_the_event_hooks_intact(self):
+        targets = [('advance_fwd', 6), ('advance_rev', 6), ('sl_entry', 6),
+                   *[('fl_copy', 4)] * 3, ('fl_count', 6), ('fl_stereo', 6), ('fl_slew', 6), ('fl_next', 6),
+                   ('lskip_rest', 6), ('lskip_apply', 6),
+                   ('sr_part', 6),
+                   ('lfo_rest', 6),
+                   ('sr_morph', 8), ('sr_bonly', 6), ('sr_aonly', 8)]
+        guards = {a: g for a, g, _, _ in FIX.STABILITY}
+        registry = json.loads(EVENTS.read_text(encoding='utf-8'))
+        reserved = [(int(e['site'], 16), e['length']) for e in registry['events'] + registry.get('owned', [])
+                    if e.get('site')]
+        reserved += [(a, n) for a, n, *_ in FIX.SITES]
+        stock_at = lambda a, n: a.to_bytes(4, 'big') + bytes(n - 4)
+        sites = FIX.stability_sites(stock_at, lambda data: guards[int.from_bytes(data[:4], 'big')])
+        reserved += [(int(s['addr'], 16), len(s['stock']) // 2) for s in sites]
+        timing = [(s, int(s['addr'], 16), len(s['stock']) // 2) for s in sites if s.get('target') in dict(targets)]
+        self.assertCountEqual([(s['target'], size) for s, _, size in timing], targets)
+        for site, addr, size in timing:
+            self.assertEqual((addr % 2, site['op']), (0, 'ptr' if size == 4 else 'jmp'))
+            self.assertEqual(sum(a < addr + size and addr < a + n for a, n in reserved), 1, hex(addr))
+            with self.assertRaisesRegex(ValueError, hex(addr)):
+                FIX.stability_sites(stock_at, lambda data: '' if data == stock_at(addr, size)
+                                    else guards[int.from_bytes(data[:4], 'big')])
+
+    def test_no_hook_is_skipped_unseen(self):
+        """A shorter loop skips a hook along with the stock code around it. Modules, drafts and the base name none in there
+        but those the loop looks for."""
+        found = set()
+        for folder in ('sdk/octatrack/modules', 'sdk/drafts', 'sdk/machines/octatrack'):
+            for path in (ROOT / folder).rglob('*'):
+                if path.suffix in ('.py', '.json') and path.parent != FIXES and 'evidence' not in path.parts:
+                    found |= named(path)
+        self.assertGreater(len(found), 500)
+        sources = ''.join((FIXES / name).read_text(encoding='utf-8') for name in FIX.SOURCES)
+        for start, end, looked_for in SKIPPED:
+            self.assertEqual({hex(a) for a in found if start <= a < end}, {hex(a) for a in looked_for})
+            self.assertTrue([a for a, *_ in FIX.STABILITY if start <= a < end], hex(start))
+            for a in looked_for:
+                self.assertIn('cmp.l   %#x,' % a, sources)
+        # A resting LFO skips three of the base's own hooks (lfo_rest.s says when it may). An empty slide runs its loop once.
+        self.assertEqual({hex(a) for a in found if 0x4000d014 <= a < 0x4000d080 or 0x4000cbfc <= a < 0x4000cc36},
+                         {'0x4000d03e', '0x4000d046', '0x4000d07a'})
+
+    def test_an_undo_is_never_judged(self):
+        """Stock's keys take a refused undo for "nothing to undo" and save the current state over the undo buffer."""
+        self.assertFalse({a for a, *_ in FIX.PASTE} & {0x4002b962, 0x40029b54})
+        text = (FIXES.parent / 'part_paste.s').read_text(encoding='utf-8')
+        self.assertRegex(text, r'mw_src_paste:\n\s+cmpa\.l\s+#UNDO,%a2.*\n\s+beq\.s\s+2f\n')
+        self.assertIn('\n2:      move.b  19(%a2),%d3', text)
 
     def test_direct_jump_kyoti_keeps_its_splice(self):
         """Its Plays-Free fix splices 0x4009b6f2..0x4009b703; the base's entry is the next instruction after the store
@@ -133,6 +207,62 @@ class SourceTests(unittest.TestCase):
                 subprocess.run(['m68k-elf-objcopy', '-O', 'binary', '-j', '.text', str(elf), str(out)], check=True)
                 data = out.read_bytes()
                 self.assertEqual((len(data), hashlib.sha256(data).hexdigest()), (n, digest), copy)
+
+    @unittest.skipUnless(BINUTILS and importlib.util.find_spec('unicorn'), 'no ColdFire binutils or Unicorn')
+    def test_late_ticks_do_not_stop_a_running_clock(self):
+        """clock.s: the lost-clock count ends only once no clock byte has come for 5.5 of its 60 Hz ticks."""
+        from unicorn import Uc, UC_ARCH_M68K, UC_MODE_BIG_ENDIAN, m68k_const as m
+        self.assertIn((0x40056cb6, 'jsr', 'clk_tick'), [(a, op, value) for a, _, op, value in FIX.STABILITY])
+        with tempfile.TemporaryDirectory() as tmp:
+            obj, elf, out = (Path(tmp) / name for name in ('clock.o', 'clock.elf', 'clock.bin'))
+            subprocess.run(['m68k-elf-as', '-mcpu=54455', str(FIXES / 'clock.s'), '-o', str(obj)], check=True)
+            subprocess.run(['m68k-elf-ld', '-Ttext=0x10000', '-e', '0x10000', '-o', str(elf), str(obj)], check=True)
+            subprocess.run(['m68k-elf-objcopy', '-O', 'binary', str(elf), str(out)], check=True)
+            code = out.read_bytes()
+        count, stamp, timer, back, lost = 0x46104cac, 0x46c8345a, 0xfc07000c, 0x20000, 1034880
+        cpu = Uc(UC_ARCH_M68K, UC_MODE_BIG_ENDIAN)
+        cpu.ctl_set_cpu_model(m.UC_CPU_M68K_CFV4E)
+        for page in (0x10000, back, 0x46104000, 0x46c83000, 0xfc070000):
+            cpu.mem_map(page, 0x1000)
+        cpu.mem_write(0x10000, code)
+        write = lambda at, value: cpu.mem_write(at, (value & 0xffffffff).to_bytes(4, 'big'))
+
+        def tick(left, age, now=0x1000, byte_at=None):  # a clock byte comes before instruction byte_at
+            write(timer, now)
+            write(stamp, now - age)
+            cpu.reg_write(m.UC_M68K_REG_A7, back + 0x800)
+            write(back + 0x800, back)
+            cpu.reg_write(m.UC_M68K_REG_D0, left)
+            at = 0x10000
+            for step in range(20):
+                if step == byte_at:
+                    write(timer, now + 9)
+                    write(stamp, now + 9)
+                if at != back:
+                    cpu.emu_start(at, back, count=1)
+                    at = cpu.reg_read(m.UC_M68K_REG_PC)
+            self.assertEqual(at, back)
+            return int.from_bytes(cpu.mem_read(count, 4), 'big')
+        for now in (0x1000, 0xfffffff0):  # the timer wraps every 380 s
+            self.assertEqual([tick(0, age, now) for age in (0, lost - 1, lost, 0x90000000)], [1, 1, 0, 0])
+        self.assertEqual([tick(left, 2 * lost) for left in (6, 1)], [6, 1])  # not yet at its end: as stock
+        self.assertEqual({tick(0, lost // 2, byte_at=step) for step in range(20)}, {1})
+
+    def test_only_waves_that_read_the_phase_alone_may_rest(self):
+        """EXP (6), iEXP (7), RND (10) and a module's wave (19-31) keep state a skipped call would leave stale."""
+        text = (FIXES / 'lfo_rest.s').read_text(encoding='utf-8')
+        mask = int(re.search(r'move\.l\s+#(0x[0-9a-f]+),%d4', text).group(1), 16)
+        self.assertEqual({wave for wave in range(32) if mask >> wave & 1}, {*range(6), 8, 9, *range(11, 19)})
+
+    @unittest.skipUnless(BINUTILS, 'no ColdFire binutils')
+    def test_lfo_rest_checks_the_dispatcher_only_on_event_bases(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            obj = Path(tmp) / 'rest.o'
+            for args in ([], ['--defsym', 'MW_LFO_DEPTH_ROW=264']):
+                subprocess.run(['m68k-elf-as', '-mcpu=54455', *args, str(FIXES / 'lfo_rest.s'), '-o', str(obj)],
+                               check=True)
+                symbols = subprocess.check_output(['m68k-elf-nm', '-u', str(obj)], text=True)
+                self.assertEqual('modwerk_runtime_event_row' in symbols, bool(args))
 
     @unittest.skipUnless(BINUTILS, 'no ColdFire binutils')
     def test_plays_free_assembles_for_the_base(self):

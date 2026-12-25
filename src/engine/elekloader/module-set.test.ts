@@ -53,6 +53,22 @@ describe('the running set’s digest', () => {
 })
 
 describe('a single module at an older release on the unit', () => {
+  it('refreshes only retained running packages and installs new additions from the current publication', async () => {
+    const [running, added, off] = manifest.packages
+    const catalogue = createRuntimeCatalogue({ packages: [running, added, off] })
+    const target = { name: 'Live', moduleIds: [running.id, added.id, off.id] }
+    const unit = { ...empty, moduleIds: [running.id], offIds: [off.id], refresh: target.moduleIds }
+    const capabilities = { abi: 10, features: 0xffff, maxSites: 128, maxCopies: 128 }
+    expect(catalogue.updates(unit)).toEqual([])
+    expect(catalogue.review(target, unit, capabilities)).toMatchObject({
+      updates: [], refreshes: [running.id], changes: { add: [added.id] }, needsSync: true, problem: undefined,
+    })
+    const { changes } = await catalogue.prepare(target, unit, load, capabilities)
+    expect(changes).toHaveLength(2)
+    expect(changes[0]).toMatchObject({ replaces: true, data: file(running.path) })
+    expect(changes[1].replaces).toBeUndefined()
+    expect(changes[1].data).toEqual(file(added.path))
+  })
   it('is found by its package’s SHA-256 and replaced in place by the next sync', async () => {
     const entry = manifest.packages[0], catalogue = createRuntimeCatalogue({ packages: [entry] }), fetched = vi.fn(load)
     const unit = { ...empty, moduleIds: [entry.id] }, target = { name: 'Set', moduleIds: [entry.id] }
@@ -83,7 +99,11 @@ describe('preparing a module set', () => {
     const published = (id: string) => file(manifest.packages.find(entry => entry.id === id)!.path)
     expect(changes[0]).toMatchObject({ removes: true, data: removalPackage('lofi2') })
     expect(changes[1]).toMatchObject({ replaces: true, data: published('flanger') })
-    const ordered = ['tapeecho', 'repitch', 'bbd', 'everb', 'airwindows-chorus', 'vca160', 'tuned-comb']
+    // Pinned effects first, then those in a fresh project's map, then the flexible ones; repitch is no effect and keeps its place.
+    const pinned = (id: string) => !!manifest.packages.find(entry => entry.id === id)!.pinned, mapped = ['everb', 'airwindows-chorus', 'tapeecho', 'bbd']
+    expect(pinned('bbd')).toBe(true)
+    const [first, ...rest] = [...mapped.filter(pinned), ...mapped.filter(id => !pinned(id)), 'vca160', 'tuned-comb']
+    const ordered = [first, 'repitch', ...rest]
     expect(changes.slice(2).map(c => sha(c.data))).toEqual(ordered.map(id => sha(published(id))))
     expect(changes.slice(2).every(c => !c.replaces)).toBe(true)
     expect(target.moduleIds).toEqual([...ids, 'flanger'])
@@ -163,10 +183,17 @@ describe('preparing a module set', () => {
     const changes = await compose(USB_MODULE_IDS, events)
     expect(changes.map(change => change.module).sort()).toEqual([...manifest.packages.map(entry => entry.name), ...extraNames].sort())
     expect(changes.every(change => !('undo' in change))).toBe(true)
-    // An ABI 8 loader still takes every package but the ABI 9 and 10 ones (RINGMOD SC, Scat Johnson, Analog BD's engine package),
-    // which ask for the base update.
+    // Keep the known engine and key-bus cases. Program-area effects declare their
+    // requirement independently of the generated ABI and must all refuse ABI 8.
     const abi9 = manifest.packages.filter(entry => ((entry as { abi?: number }).abi ?? 0) >= 9).map(entry => entry.id)
-    expect([...abi9].sort()).toEqual(['analog-bassdrum', 'ring-sc', 'scat-johnson'])
+    const programs = manifest.packages.filter(entry => entry.requiresFeatures?.includes('programs'))
+    expect(programs.map(entry => entry.id)).toContain('scat-johnson')
+    for (const entry of programs) {
+      expect(entry.abi).toBe(9)
+      expect((entry.requires ?? 0) & PROGRAM_AREAS).toBe(PROGRAM_AREAS)
+      expect(new DataView(file(entry.path).buffer).getUint16(76) & PROGRAM_AREAS).toBe(PROGRAM_AREAS)
+    }
+    expect([...abi9].sort()).toEqual(['analog-bassdrum', 'ring-sc', ...programs.map(entry => entry.id)].sort())
     for (const id of abi9) await expect(prepareModuleSet({ name: id, moduleIds: [id] }, empty, fetched, { ...events, abi: 8 }, baseBinding.identity)).rejects.toBeInstanceOf(BaseUpdateRequired)
     const older = await compose(USB_MODULE_IDS.filter(id => !abi9.includes(id)), { ...events, abi: 8 })
     expect(older.map(change => change.module).sort()).toEqual([...manifest.packages.filter(entry => !abi9.includes(entry.id)).map(entry => entry.name), ...extraNames].sort())
@@ -476,7 +503,7 @@ describe('machine groups over USB', () => {
     // every member is one it updates in place, refused only while one of its pages is open.
     expect(prepared.changes).toEqual([{ module: 'Machines', data: next.data, replaces: true, heldAs: 'machine', keeps: ['VECTOR', 'FM Synth'] }])
     expect(catalogue.review(set, inventory(29), capable)).toMatchObject({ needsSync: false, updates: [], problem: undefined })
-    // The sidebar's count: what the unit has that a newer package replaces, whichever set is open.
+    // The installed packages with updates, before narrowing them to the open set.
     expect(catalogue.updates(inventory(14))).toEqual(['vector', 'synth'])
     expect(catalogue.updates({ ...inventory(14), moduleIds: [], offIds: ['vector', 'synth'] })).toEqual([])
     expect(catalogue.updates(inventory(29))).toEqual([])

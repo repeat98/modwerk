@@ -1,3 +1,4 @@
+import { UploadDeviceError } from '../engine/elekloader/upload-session'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { FAKE_BASE, fakeSession, fakeUnit } from '../dev/octatrack-link-fake'
 import { OctatrackLink } from '../engine/elekloader/octatrack-link'
@@ -20,6 +21,34 @@ beforeEach(() => { vi.stubGlobal('navigator', { userAgent: windowsChrome }) })
 afterEach(() => { vi.unstubAllGlobals() })
 
 describe('what a member copies or saves after a USB error', () => {
+  it.each([
+    ['pending', /Press STOP.*Saved and checked/],
+    ['failed', /couldn’t save/],
+    ['idle', /If it stays busy.*save your project.*switch/],
+    ['unknown', /couldn’t check.*card/],
+  ] as const)('reports the card state read after verify refused the set as busy (%s)', async (state, advice) => {
+    const unit = fakeUnit(), connect = fakeSession(unit)
+    // Base 0.8.10: a later one takes a sync while a save waits, so it words the pending and the failed one differently.
+    unit.base = unit.active = '0541c8f4461502acedbe176a92a829a436faf1fed78438400ea1d61892ae4e6d'
+    const link = new OctatrackLink(unit.usb, async (...args) => {
+      const session = await connect(...args)
+      return Object.create(session, { stage: { value: async () => {
+        throw new UploadDeviceError({ ...session.status, command: 'verify', result: 'rejected' }, { command: 'verify' })
+      } } })
+    }, 0)
+    await link.connect()
+    unit.refusal = 5
+    unit.status = state !== 'unknown'
+    unit.saving = state === 'pending'
+    unit.saveFailed = state === 'failed'
+    await link.installModules('Grain', [{ module: 'Grain', data: new Uint8Array(2048) }])
+    const message = link.getState().notice?.text
+    expect(message).toMatch(advice)
+    if (state !== 'idle') expect(message).not.toContain('switch the Octatrack off')
+    const report = link.supportAttachment(SUPPORT_ATTACHED_EVENTS)
+    expect(supportText(report)).toContain('at stage · unit answered rejected · refusal 5 · card write ' + state + ' · verify')
+    expect(validateSupportAttachment(JSON.parse(JSON.stringify(report)))).toEqual(report)
+  })
   it('says what failed, the base with its layout, the model, the browser and the events, in words', async () => {
     const { link, attachment } = await failedSync()
     const text = supportText(attachment, { what: 'Sync to Octatrack', error: link.getState().notice!.text })
