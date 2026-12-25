@@ -22,6 +22,8 @@ What changed: modes 1 to 6 share one copy of the loop body (a `do` inside the sa
 
 `verify.py` now finds the sample loop as the outer one of the two last `do`s and requires exactly two: its old rule took the last `do`, which would now be the inner loop and miss code around it.
 
+The package: `public/octatrack-modules/resonator/0.1.3-experimental.mwrm`, SHA-256 `5fc7b3cc4e9726b15889971aac34fc49595d9f7cfc5126911563b3a715a5af02` (6,196 bytes; 0.1.2: 8,220). `npm run octatrack:module-packages -- --check` rebuilds it byte for byte. It has six relocated words (four in 0.1.2) and the same 91 state words. Its DSP code played 1,920 more instances bit-identical to the 0.1.2 package.
+
 The package declares 194 executed instructions a sample (197 in 0.1.2): the cycle record's dearest setting, 193.63, rounded up. The base books 7/4 of that, 340 cycles instead of 345.
 
 ### Instruction forms the chip has not run in Resonator
