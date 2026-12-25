@@ -856,6 +856,39 @@ modwerk_stock_4003af0a_10:
         .space  10 | the site's own stock bytes
         jmp 0x4003af14
 
+| ---- 0x40040250: ev_track_key
+        .globl  modwerk_site_40040250
+modwerk_site_40040250:
+        lea     -20(%sp),%sp
+        movem.l %d0-%d1/%a0-%a2,(%sp)
+| ev_track_key: int f(unsigned code, unsigned event)
+        movea.l modwerk_runtime_event_row+384,%a2
+.L40040250_ev_track_key:
+        move.l  (%a2)+,%d0
+        beq     .L40040250_ev_track_key_end
+        move.l  28(%sp),-(%sp)
+        move.l  28(%sp),-(%sp)
+        movea.l %d0,%a0
+        jsr     (%a0)
+        lea     8(%sp),%sp
+        tst.l   %d0
+        beq     .L40040250_ev_track_key
+        cmpi.l  #1,%d0
+        beq     .L40040250_done
+        bra     .L40040250_tail
+.L40040250_ev_track_key_end:
+.L40040250_tail:
+        movem.l (%sp),%d0-%d1/%a0-%a2
+        lea     20(%sp),%sp
+        .globl  modwerk_stock_40040250_6
+modwerk_stock_40040250_6:
+        .space  6 | the site's own stock bytes
+        jmp 0x40040256
+.L40040250_done:
+        movem.l (%sp),%d0-%d1/%a0-%a2
+        lea     20(%sp),%sp
+        rts | the handler returns as stock's does for a key it ignores
+
 | ---- 0x40044968: ev_keyboard_draw
         .globl  modwerk_site_40044968
 modwerk_site_40044968:
@@ -1443,6 +1476,38 @@ modwerk_site_40059d56:
 modwerk_stock_40059d56_6:
         .space  6 | the site's own stock bytes
         jmp 0x40059d5c
+
+| ---- 0x40060cfc: ev_trig_key
+        .globl  modwerk_site_40060cfc
+modwerk_site_40060cfc:
+        lea     -20(%sp),%sp
+        movem.l %d0-%d1/%a0-%a2,(%sp)
+| ev_trig_key: int f(unsigned code, unsigned event)
+        movea.l modwerk_runtime_event_row+388,%a2
+.L40060cfc_ev_trig_key:
+        move.l  (%a2)+,%d0
+        beq     .L40060cfc_ev_trig_key_end
+        move.l  28(%sp),-(%sp)
+        move.l  28(%sp),-(%sp)
+        movea.l %d0,%a0
+        jsr     (%a0)
+        lea     8(%sp),%sp
+        tst.l   %d0
+        beq     .L40060cfc_ev_trig_key
+        cmpi.l  #1,%d0
+        beq     .L40060cfc_done
+        bra     .L40060cfc_tail
+.L40060cfc_ev_trig_key_end:
+.L40060cfc_tail:
+        movem.l (%sp),%d0-%d1/%a0-%a2
+        lea     20(%sp),%sp
+        .globl  modwerk_stock_40060cfc_6
+modwerk_stock_40060cfc_6:
+        .space  6 | the site's own stock bytes
+.L40060cfc_done:
+        movem.l (%sp),%d0-%d1/%a0-%a2
+        lea     20(%sp),%sp
+        rts | back to the key dispatcher, as when the trig logic ignores a key
 
 | ---- 0x400625e0: ev_midi_live_record_event
         .globl  modwerk_site_400625e0

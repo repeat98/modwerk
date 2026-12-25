@@ -9,6 +9,15 @@
   "ev_hook_reserved_68": "index reserved for CLYPS (#1997); neutral placeholder until owner lands",
   "ev_knob_turned": "added for LFO Learn (#2690), which remembers each track's last-turned parameter; it subscribes once a base ships this hook",
   "ev_frame_deadline": "Tape Echo subscribed it up to 0.1.9; 0.2.0 renders on the DSP and no longer needs it. Kept so installed older versions still load",
-  "ev_lfo_setup_store": "added for LFO Learn (#2690), which takes PMTR's first turn on an LFO at DEP 0; it subscribes once a base ships this hook"
+  "ev_lfo_setup_store": "added for LFO Learn (#2690), which takes PMTR's first turn on an LFO at DEP 0; it subscribes once a base ships this hook",
+  "ot_reserved_93": "placeholder table keeping index 93 for the CTRL hooks of #2896 (board claim octatrack/93-99), so ev_track_key and ev_trig_key can take 100 and 101; #2896 replaces it in place",
+  "ot_reserved_94": "placeholder table keeping index 94 for the CTRL hooks of #2896 (board claim octatrack/93-99), so ev_track_key and ev_trig_key can take 100 and 101; #2896 replaces it in place",
+  "ot_reserved_95": "placeholder table keeping index 95 for the CTRL hooks of #2896 (board claim octatrack/93-99), so ev_track_key and ev_trig_key can take 100 and 101; #2896 replaces it in place",
+  "ot_reserved_96": "placeholder table keeping index 96 for the CTRL hooks of #2896 (board claim octatrack/93-99), so ev_track_key and ev_trig_key can take 100 and 101; #2896 replaces it in place",
+  "ot_reserved_97": "placeholder table keeping index 97 for the CTRL hooks of #2896 (board claim octatrack/93-99), so ev_track_key and ev_trig_key can take 100 and 101; #2896 replaces it in place",
+  "ot_reserved_98": "placeholder table keeping index 98 for the CTRL hooks of #2896 (board claim octatrack/93-99), so ev_track_key and ev_trig_key can take 100 and 101; #2896 replaces it in place",
+  "ot_reserved_99": "placeholder table keeping index 99 for the CTRL hooks of #2896 (board claim octatrack/93-99), so ev_track_key and ev_trig_key can take 100 and 101; #2896 replaces it in place",
+  "ev_track_key": "T1-T8 key hook for Track Mutes (draft, #2966) and Play Modes, which patch its site today; Track Mutes subscribes when it leaves sdk/drafts, Play Modes at its next release",
+  "ev_trig_key": "trig-key hook for Track Mutes (draft, #2966) and Play Modes, which patch its site today; Track Mutes subscribes when it leaves sdk/drafts, Play Modes at its next release"
  }
 }
