@@ -103,9 +103,9 @@ tail was still fading when the recording ended.
   HOLD INF notes sound through every beat and end at the stop. The stems with the metronome on and off are the same, sample for sample.
 - **STOP beside a trig and beside a beat**: trigs on every step at 300 BPM and 2X (69 frames a step), metronome on, STOP one
   frame later each time, 76 frames in a row and then 20 around a trig on a beat. The STOP came either before the trig, which
-  then did not play, or a frame or more after it. The notes were silent within 7 ms of the key press each time.
+  then did not play, or a frame or more after it. The notes were silent within 7 ms of STOP each time.
 - **Live recording with PREROLL 1**: a key held 1.2 s through the count-in sounds until it is let go, STOP under a held key in the count-in ends it (stock's voice kill, about 0.75 s
-  after the key press, as with any key held while stopped), and a key held 1.3 s while recording sounds through the clicks.
+  after STOP, as with any key held while stopped), and a key held 1.3 s while recording sounds through the clicks.
 
 The 76 STOP steps and the LEG OFF cases of notes played while muted, below, ran on `9353fba9`, a build without the LEG POLY change. Its sixteen
 runs with the metronome on are this package's, sample for sample.
@@ -185,7 +185,9 @@ An estimate, at 266 MHz and two to three clocks an instruction: under half a mic
 
 From the module folder, with Unicorn 2.1.4 and m68k-elf binutils: `python3 -B -m unittest test_issues test_envelope
 test_silence test_in_use`. The thirteen tests in `test_issues.py` put stock's LFO pass and the scene and LFO sums around the
-engine. Twelve fail on 0.1.7; the last plays a LEG POLY hand-over, which must not change. Two also fail on `f7d26dce`: the metronome's (#3213), which calls
+engine. Twelve fail on 0.1.7; the last plays a LEG POLY hand-over, which must not change. It reads which key owns the
+voices, lets the first key go, which must not end the chord, and then the second, which must. On an engine built to never hand over it
+fails for keys and MIDI notes, with and without a chord. Two also fail on `f7d26dce`: the metronome's (#3213), which calls
 whatever the port subscribes to `ev_fm_transport_stop` on each beat and compares the samples with a run without beats, and the one for a hand-over left behind. `test_envelope.py`'s STOP cases now go through the transport word and the voice kill, not the hook. The rig in `test_silence.py` now writes the packer's record and the DSP voice
 record as the frame builder does, because the engine reads them, and its comparison no longer stops on a call that
 neither build renders. The changed rig passes on 0.1.7's engine too.

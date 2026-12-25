@@ -257,23 +257,42 @@ class Issues(unittest.TestCase):
                     self.assertFalse(m.on())
 
     def test_a_legato_key_takes_over_the_sounding_chord_while_it_is_held(self):
-        """LEG POLY itself: the hand-over still reaches a sounding chord, for a key that is down and for a MIDI note."""
+        """LEG POLY itself: a second key or MIDI note over a held one gets the sounding chord. Its PTCH lock alone moves the
+        notes, so look at whose they are: the chord outlives the first key and ends with the second."""
         for chord in (0, MI72):
-            for key in (17, 0x80 | 67):
-                m = Track(self.engine, 4, chord, attack=0, hold=127, release=0)
-                m.render(0)
-                for _ in range(30):
-                    m.render()
-                before = m.notes()
-                if key & 0x80:
-                    m.call("po_mheld_add", d1=key, d2=T)
-                else:
-                    m.u.mem_write(m.sym["KEYS_AT"] + 8 + 4 * T, struct.pack(">I", 1 << (key - 1)))
-                m.call("po_legkey", d0=key, d2=T)
-                m.params[0] += 5  # the key's PTCH lock
-                for _ in range(12):
-                    m.render()
-                self.assertEqual(m.notes(), [n + 5 for n in before] if chord else [before[0] + 5])
+            for first, second in ((5, 17), (0x80 | 60, 0x80 | 67)):
+                for semitones in (5, 0):  # 0: the same pitch, handed over without a lock to wait for
+                    m, case = Track(self.engine, 4, chord, attack=0, hold=127, release=0), (chord, first, semitones)
+
+                    def held(*keys):
+                        m.u.mem_write(m.sym["KEYS_AT"] + 8 + 4 * T, struct.pack(">I", sum(1 << k - 1 for k in keys if k < 0x80)))
+                        for key in (first, second):
+                            if key & 0x80:
+                                m.call("po_mheld_add" if key in keys else "po_mheld_del", d1=key, d2=T)
+
+                    def owners():
+                        voices = [m.sym["po_voices"] + 256 * T + 64 * i for i in range(4)]
+                        return {m.read(v + m.sym["V_KEY"], 1) for v in voices if m.read(v + m.sym["V_STATE"], 1) == 1}
+
+                    held(first)
+                    if first & 0x80:
+                        m.call("po_mring_push", d1=first, d0=m.params[0], d2=T)
+                    m.u.mem_write(m.sym["KEYS_AT"] + T, bytes([first]))
+                    m.render(0)
+                    for _ in range(30):
+                        m.render()
+                    before = m.notes()
+                    self.assertEqual((len(before), owners()), (4 if chord else 1, {first}), case)
+                    held(first, second)
+                    m.call("po_legkey", d0=second, d2=T)
+                    m.params[0] += semitones
+                    for keys in ((first, second), (second,)):
+                        held(*keys)
+                        for _ in range(40):
+                            m.render()
+                        self.assertEqual((m.notes(), owners()), ([n + semitones for n in before], {second}), case)
+                    held()
+                    self.assertLess(m.sounding(40), 40, case)
 
     def test_3213_the_metronome_leaves_the_notes_alone(self):
         """0x46c80350 is the metronome's click word: with the metronome on stock writes it on every beat (3 on a bar's first,
