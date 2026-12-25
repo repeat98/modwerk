@@ -18,18 +18,20 @@ export function classifyCpuCaution(document: ModuleDocument): ModuleCaution | un
   const stacked = measuredStackedCpuLimit(document)
   const price = document.resources.cpuPrice
   const curve = measuredFrameCost(document)
-  const frameShare = Math.max(active?.delta ?? 0, price?.value ?? 0, curve?.first ?? 0)
+  const first = curve ? Math.round((curve.first + curve.rest) * 10) / 10 : 0 // what its first copy takes, the cost at rest included
+  const frameShare = Math.max(active?.delta ?? 0, price?.value ?? 0, first)
   if (frameShare < 10 && !stacked) return
 
   const reading = active && active.delta === frameShare
     ? frameShare + ' percentage points of audio-frame load added with ' + active.workload + '.'
-    : curve && curve.first === frameShare
-      ? frameShare + ' percentage points of audio-frame load for the first copy and ' + curve.each + ' for each further one in the hardware instance test.'
+    : curve && first === frameShare
+      ? frameShare + ' percentage points of audio-frame load for the first copy' + (curve.rest > 0 ? ', ' + curve.rest + ' of them for the module itself,' : '') + ' and ' + curve.each + ' for each further one in the hardware instance test.'
       : price?.measure === 'machine-render'
       ? 'The release budgets ' + frameShare + '% of an audio frame per playing track.'
       : price && frameShare + ' percentage points of audio-frame load in the hardware price test.'
   const detail = [reading, stacked?.detail].filter(Boolean).join(' ')
-  return { ...(frameShare >= 30 ? HEAVY : HIGH), detail }
+  // 100 minus the 79.4 % stock takes on the medium pattern: from here the first copy does not fit beside it.
+  return { ...(frameShare >= 20.6 ? HEAVY : HIGH), detail }
 }
 
 /** Use the published version's CPU evidence for both the card and detail page. */
