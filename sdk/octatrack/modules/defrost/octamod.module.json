@@ -92,7 +92,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Host gate (verify.py, 183 checks); ten takes with sound in the emulator, 24 December 2026, package ccc7ce15 (the current code, not on a unit yet). An earlier build of 0.2.0 on the developer's MKII (OS 1.40C), package 4228d174, 22 December 2026: npm run test:procedure steps 1-10 passed on the development twin d324c269 of base 0.8.10; the fade after a Part change and after STOP recorded at 65, 120 and 180 BPM on base 0.8.10 with a display fix, no click; a 20-cycle stress run with no fault; kept beside nine other modules and back after a power cycle. The developer heard that build and confirmed it. 0.1.0 was tested on an MKI with base 0.8.2.",
+    "summary": "Host gate (verify.py, 183 checks); ten takes with sound in the emulator, 24 December 2026, package ccc7ce15 (the current code; on the MKII only STOP and PLAY heard in a short trial, 25 December 2026). An earlier build of 0.2.0 on the developer's MKII (OS 1.40C), package 4228d174, 22 December 2026: npm run test:procedure steps 1-10 passed on the development twin d324c269 of base 0.8.10; the fade after a Part change and after STOP recorded at 65, 120 and 180 BPM on base 0.8.10 with a display fix, no click; a 20-cycle stress run with no fault; kept beside nine other modules and back after a power cycle. The developer heard that build and confirmed it. 0.1.0 was tested on an MKI with base 0.8.2.",
     "hardwareStatus": "reported",
     "evidenceRevision": "fe082b23455339e6b62ac037cf73808f66159e70",
     "gates": [

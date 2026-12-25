@@ -9,7 +9,7 @@ put_fb:
 	movem.l #1036,(%sp)
 	move.l 24(%sp),%a1
 #APP
-| 104 "/Users/drossel/Projects/modwerk/.claude/worktrees/defrost-9a3d7c/sdk/octatrack/modules/defrost/defrost.c" 1
+| 104 "defrost.c" 1
 	move.w %sr,%d2
 	move.w #0x2700,%sr
 | 0 "" 2
@@ -42,7 +42,7 @@ put_fb:
 	jeq .L11
 .L5:
 #APP
-| 109 "/Users/drossel/Projects/modwerk/.claude/worktrees/defrost-9a3d7c/sdk/octatrack/modules/defrost/defrost.c" 1
+| 109 "defrost.c" 1
 	move.w %d2,%sr
 | 0 "" 2
 #NO_APP
@@ -75,7 +75,7 @@ put_fb:
 	move.b %d1,26(%a1)
 	move.b %d1,3(%a2)
 #APP
-| 109 "/Users/drossel/Projects/modwerk/.claude/worktrees/defrost-9a3d7c/sdk/octatrack/modules/defrost/defrost.c" 1
+| 109 "defrost.c" 1
 	move.w %d2,%sr
 | 0 "" 2
 #NO_APP
@@ -112,7 +112,7 @@ defrost_tick:
 	move.l %d0,58(%sp)
 	neg.l %d5
 #APP
-| 104 "/Users/drossel/Projects/modwerk/.claude/worktrees/defrost-9a3d7c/sdk/octatrack/modules/defrost/defrost.c" 1
+| 104 "defrost.c" 1
 	move.w %sr,%d6
 	move.w #0x2700,%sr
 | 0 "" 2
@@ -169,7 +169,7 @@ defrost_tick:
 	jne .L19
 .L184:
 #APP
-| 109 "/Users/drossel/Projects/modwerk/.claude/worktrees/defrost-9a3d7c/sdk/octatrack/modules/defrost/defrost.c" 1
+| 109 "defrost.c" 1
 	move.w %d6,%sr
 | 0 "" 2
 #NO_APP

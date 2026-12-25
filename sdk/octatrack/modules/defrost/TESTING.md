@@ -5,7 +5,12 @@ Run over USB on the author's own units, OS 1.40C: an earlier build of 0.2.0 on a
 
 ## 0.2.0-experimental: current code, 24 December 2026 (emulator only)
 
-Three code inspections after 22 December found cases that `4228d174` handled wrongly; its records below stay as they are, for that build. The fixes are in package `ccc7ce15` (commit `b9a44300d`). **Not tested on a unit yet:** the fades, the cost at rest, the stress run and the procedure must run again there.
+Three code inspections after 22 December found cases that `4228d174` handled wrongly; its records below stay as they are, for that build. The fixes are in package `ccc7ce15` (commit `b9a44300d`). On a unit so far, one trial by ear only (below); the Part changes by hand and with a muted track, the cost at rest, the stress run and the procedure must run again there.
+
+**Heard on the MKII, 25 December 2026** (trial of up to 900 s, base `80cbb6d4` booted to RAM, nothing kept), T1 with FX2 DELAY at FB 127. The developer answered yes to both:
+
+- STOP: the echo dies away over a few repeats without a click; PLAY: it holds again.
+- A second STOP during the fade: nothing of the echo is left hanging.
 
 What tells a trig (stock's code read, then measured in the emulator): the byte `0x8000485b` + 8 a track holds the trig's place in the 16-sample frame, and the long after it the time since the trig while AMP HOLD runs. An earlier fix read only the place, which one trig in sixteen repeats, so it missed those.
 
