@@ -175,7 +175,15 @@ int main(void)
       CHECK(!mw_paste(clip, 0, 8, 0) && judged_add == 30u - 10u + 20u);
       asleep_who[0] = &light, asleep_n = 1;
       CHECK(!mw_paste(clip, 0, 8, 0) && judged_add == 30u - 10u + 20u + 15u);
-      asleep_n = 0, costs_listed = 0, sample = 0; }
+      /* Awake, its last track goes: the paste gives that back too, as a pick does, but not while a saved Part names it. */
+      asleep_n = 0;
+      memcpy((void *)part0(), clip, PART_STRIDE), memset(clip, 0, sizeof clip);
+      CHECK(!mw_paste(clip, 0, 8, 0) && judged_gone == 30u - 10u + 20u + 15u);
+      volatile uint8_t *other = part0() + SAVED_OFF - PART_OFF + PART_STRIDE;
+      other[0x22] = 1, memcpy((void *)(other + SIG), "LM\1", 3);
+      CHECK(!mw_paste(clip, 0, 8, 0) && judged_gone == 30u - 10u + 20u);
+      other[0x22] = 0, memset((void *)(other + SIG), 0, 3);
+      costs_listed = 0, sample = 0; }
     (void)fm_amp;
     CHECK(!fm_picked && !fm_seed && !fm_seed_part && !voices && !releases && !hot_boxes);
     return failures != 0;

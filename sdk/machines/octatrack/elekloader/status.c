@@ -165,12 +165,14 @@ static void epoch_check(void) /* each reading, and before a pick or an exit coun
  * played again (FM Synth awake on no track: 19 points; it was refused at 125 % on the track it had just left, where the
  * reserve said 105 and it had played at 106; owner's MKII, 25 December 2026). */
 unsigned modwerk_machine_asleep(void); /* machine_registry.c */
+uint32_t modwerk_machine_rest_changes(void);
 static void cpu_note_played(void)
 {
     epoch_check(), played_check();
-    static unsigned asleep_seen, asleep_kept; /* machines at rest at the last reading, and at the one kept */
-    unsigned asleep = modwerk_machine_asleep(), slept = asleep > asleep_seen;
-    asleep_seen = asleep;
+    static unsigned asleep_kept; /* machines at rest at the reading kept */
+    static uint32_t changes_seen; uint32_t changes = modwerk_machine_rest_changes();
+    unsigned asleep = modwerk_machine_asleep(), slept = changes != changes_seen; /* also one that woke and rests again since: a refused pick of FM Synth */
+    changes_seen = changes;
     if (asleep > asleep_kept) played_stock = 0, played_pattern = 0xffffu, asleep_kept = asleep; /* kept with that module awake */
     uint32_t booked = modules_booked(8u, 16u);
     uint32_t shape = shape_of(modwerk_machine_pattern()); unsigned retrigged = shape != reading_shape;
@@ -613,6 +615,7 @@ unsigned modwerk_machine_pattern_trigs(uint8_t most[2], uint8_t tracks[2], uint1
 uint32_t modwerk_machine_frame_booked(unsigned skip, uint32_t net);
 int modwerk_status_module_cost(uint32_t module, uint32_t *use, uint32_t *wake);
 uint32_t modwerk_machine_rest_booked(void); /* machine_registry.c: the installed modules' cost at rest */
+uint32_t modwerk_machine_rest_leaving(void); /* ... and how much of it goes within seconds */
 const char *modwerk_machine_rest_label(void); /* ... and the machine with the most of it */
 /* The set's measured stock figures take the compiled ones' place (frame-costs.json's `stock`, as pseudo module ids), so
  * a base whose stock gets cheaper gives modules more room with a new measurement and no new base. */
@@ -829,7 +832,8 @@ static unsigned hush_pick(unsigned p, unsigned most, unsigned tracks, unsigned i
     uint32_t fc[16], kept, load = pattern_stock(p, most, tracks, id, margin, &measured);
     if (!measured && mw_stock_reserve == RESERVE_ADAPTIVE && played_stock_of(id, most << 4 | tracks, 1, &kept))
         load = measured_stock(kept, load, &measured); /* played before, whole: its own figure from its first frame, else a chain hushed four seconds a pattern */
-    load += modwerk_machine_rest_booked();
+    uint32_t rest = modwerk_machine_rest_booked(), going = modwerk_machine_rest_leaving();
+    load += rest > going ? rest - going : 0u; /* as the pick that sent them off was judged; the frame guard covers the seconds until then */
     unsigned nm = modwerk_machine_part_machines(mt, mc, ms, ml, modwerk_status_track_stock()), fid[16], nf = 0;
     /* A hushed machine still costs what it costs silent (ms): silencing it saves the rest, so the biggest saving goes
      * first (FM Synth 0.1.5 saves 12.8 of its 32.8, Amiga 21.2 of 26.6) and one that saves nothing stays. */
@@ -1667,6 +1671,7 @@ void modwerk_status_cpu_refused(unsigned track, const char *label, uint32_t book
 {
     cpu_refusal_box(track, 1u, label, booked, add, allowed, 0, 0);
 }
+int modwerk_status_box_free(void) { return open == CLOSED || open == MEMORY; }
 uint32_t modwerk_status_cpu_recent(void) { return recent_mean(); }
 extern volatile uint32_t mw_cpu_refusals, mw_cpu_refusal_tracks, mw_wake_mille; /* machine_registry.c */
 extern volatile uint32_t mw_cpu_line_refusals, mw_cpu_pick_label, mw_cpu_pick_why; /* ... which check refused, and what */

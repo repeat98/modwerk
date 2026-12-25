@@ -162,10 +162,14 @@ unsigned modwerk_machine_trigging(void) { return test_trigging; }
 static uint32_t test_rest; /* machine_registry.c's installed modules at rest */
 
 uint32_t modwerk_machine_rest_booked(void) { return test_rest; }
+static uint32_t test_leaving; /* ... of it on its way out */
+uint32_t modwerk_machine_rest_leaving(void) { return test_leaving; }
 static const char *test_rest_label; /* ... and the machine with the most of it */
 const char *modwerk_machine_rest_label(void) { return test_rest_label; }
 static unsigned test_asleep;
 unsigned modwerk_machine_asleep(void) { return test_asleep; }
+static uint32_t test_blinks; /* a machine woke and rests again */
+uint32_t modwerk_machine_rest_changes(void) { static unsigned was; static uint32_t n; if (was != test_asleep) was = test_asleep, ++n; return n + test_blinks; }
 static unsigned test_machine_track = 8; /* the track that holds it (8: not said, on none a pick takes) */
 uint32_t modwerk_machine_frame_booked(unsigned skip, uint32_t net) { (void)net; return skip < 8u && skip == test_machine_track ? 0u : test_machines_booked; }
 /* ... with a hushed track left out (test_silent: machine_registry.c's braked tracks, bit 8 the brake): T2's machine */
@@ -1114,13 +1118,19 @@ int main(void)
       CHECK(switch_readings == 7u && frame_played == 800u && measured_load(8u, 16u) == 800u); /* kept from this pattern's seven */
       READ(780u), READ(780u);
       CHECK(switch_readings == 8u && frame_played == 780u && played_pattern == 41u && measured_load(8u, 16u) == 800u); /* the 80 since the switch stays */
-      /* A machine's module that rests takes its readings along, playing and stopped; one that wakes drops nothing. */
+      /* A machine's module that rests or wakes takes its readings along, playing and stopped. */
       READ(1060u), test_asleep = 1u, READ(1050u);                        /* the reading it went to rest in still holds it */
       CHECK(measured_load(8u, 16u) == 0u);
       READ(850u);
       CHECK(measured_load(8u, 16u) == 850u);
       test_asleep = 0, READ(840u);
-      CHECK(measured_load(8u, 16u) == 850u && switch_readings == 2u);
+      CHECK(measured_load(8u, 16u) == 0u && !switch_readings);
+      /* A refused pick of a resting machine wakes it for one tick: both its changes fall between two readings, and the
+       * frame that held it is not what plays (AMIGA refused a minute later over an FM SYNTH that was never let in). */
+      READ(850u), ++test_blinks, READ(1148u);
+      CHECK(measured_load(8u, 16u) == 0u);
+      READ(850u);
+      CHECK(measured_load(8u, 16u) == 850u);
       for (unsigned r = 0; r < 8u; ++r) READ(1060u);
       transport_stopped = 1, READ(320u);
       CHECK(frame_played == 1060u && measured_load(8u, 16u) == 1060u);
@@ -1202,14 +1212,16 @@ int main(void)
       for (modwerk_test_streams = 0; modwerk_test_streams < 2u; ++modwerk_test_streams)
         for (test_busiest = 0; test_busiest <= 8u; ++test_busiest)
           for (test_tracks = test_busiest; test_tracks <= 8u; ++test_tracks)
-            for (uint32_t cost = 49u; cost < 700u; ++cost) {
-              if (modwerk_status_pick_busy(0, 1, "UNGM", cost, 0, 0, 0)) continue;
-              test_machines_booked = cost - 48u, ++in;
+            for (uint32_t cost = 98u; cost < 1400u; ++cost) {
+              const uint32_t gone = cost & 1u ? 189u : 0u;                 /* over FM Synth on its last track: 18.9 % go within seconds */
+              test_rest = gone;
+              if (modwerk_status_pick_busy(0, 1, "UNGM", cost / 2u, gone, 0, 0)) continue;
+              test_machines_booked = cost / 2u - 48u, test_leaving = gone, ++in;
               CHECK(!modwerk_status_hush(f, ids) && !fx_any(f[0]));
-              test_machines_booked = 0;
+              test_machines_booked = test_leaving = 0;
             }
       CHECK(in > 5000u);
-      modwerk_test_streams = 0, test_busiest = test_tracks = 0, hush_playing = 0; }
+      modwerk_test_streams = 0, test_busiest = test_tracks = 0, hush_playing = 0, test_rest = 0; }
     /* A pattern played before keeps its measured stock, for the predicted brake only: after another pattern it is silenced
      * by what it played at, until other trigs, another Part, ten minutes, a project load or a set change. A pick gets the
      * ladder's answer all along (field, 0.8.4: UNGEMACH refused on a pattern stopped, admitted on it playing). */

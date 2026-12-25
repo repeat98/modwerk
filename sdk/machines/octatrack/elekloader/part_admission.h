@@ -85,7 +85,9 @@ const char *mw_admit_part(const Part *was, const Part *candidate)
             unsigned was_first = old && first_instance(previous, t);
             if (old) gone += netted(frame_cost(old, was_first, 0), was_first, net);
         }
+        gone += leaves_rest(was, 8, 0, candidate); /* as a pick: modules whose last track the paste takes */
         if (mw_part_frame_busy(was, candidate, add, gone, further)) return "PART IS BUSY";
+        leaves_now();
     }
     return 0;
 }

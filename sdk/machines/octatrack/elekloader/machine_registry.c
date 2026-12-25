@@ -68,6 +68,7 @@ void modwerk_dsp_source_release(unsigned track);
 void modwerk_status_machine_refused(unsigned track, const char *label); /* status.c: the DSP FULL box for a machine */
 void modwerk_dsp_source_engine_off(uint32_t module);
 void modwerk_status_cpu_refused(unsigned track, const char *label, uint32_t booked, uint32_t add, uint32_t allowed); /* status.c: the CPU FULL box, per mille of a frame */
+int modwerk_status_box_free(void); /* status.c: 1 when it could open now */
 /* status.c: 1, with the CPU FULL box, when the frame share past this pick would reach the line; per mille of a frame */
 int modwerk_status_pick_busy(unsigned slot, unsigned machine, const char *label, uint32_t add, uint32_t gone, uint32_t dsp, uint32_t rest);
 int modwerk_status_module_cost(uint32_t module, uint32_t *use, uint32_t *wake); /* status.c: the site's measured costs */
@@ -80,6 +81,7 @@ __attribute__((weak)) void modwerk_status_machine_refused(unsigned track, const 
 __attribute__((weak)) void modwerk_dsp_source_engine_off(uint32_t module) { (void)module; }
 __attribute__((weak)) void modwerk_status_cpu_refused(unsigned track, const char *label, uint32_t booked, uint32_t add, uint32_t allowed)
 { (void)track; (void)label; (void)booked; (void)add; (void)allowed; }
+__attribute__((weak)) int modwerk_status_box_free(void) { return 1; }
 __attribute__((weak)) int modwerk_status_pick_busy(unsigned slot, unsigned machine, const char *label, uint32_t add, uint32_t gone, uint32_t dsp, uint32_t rest)
 { (void)slot; (void)machine; (void)label; (void)add; (void)gone; (void)dsp; (void)rest; return 0; }
 __attribute__((weak)) int modwerk_status_module_cost(uint32_t module, uint32_t *use, uint32_t *wake) { (void)module; (void)use; (void)wake; return 0; }
@@ -527,6 +529,9 @@ static struct { const Part *part; uint32_t bytes; const Machine *who; unsigned k
 int modwerk_fxmap_loading(void); /* fxmap.c: a project load runs */
 static const Machine *use_who[ROWS - 5u]; /* the rows' machines at the last scan, and how many scans in a row found */
 static uint8_t use_idle[ROWS - 5u];       /* no track of the project on each (UI task) */
+static uint32_t use_since[ROWS - 5u];     /* mc_refreshes, twice a second, when the first of those scans was */
+static uint32_t mc_refreshes;             /* the machine map's checks, below */
+#define LEAVING 10u /* half seconds a module nobody uses may take to rest: FM Synth's own look takes 4.3 s */
 static unsigned use_n;
 static uint32_t use_epoch;                /* the loader's owner epoch at the last scan: a set installed, removed or undone
                                            * since keeps every machine awake until REST_AFTER scans of the new set */
@@ -547,14 +552,16 @@ static uint32_t rest_of(const Machine *who)
 }
 /* What a pick of `who` puts back into the reserve when it wakes its module: a resting one is not booked there. */
 static uint32_t wakes_rest(const Machine *who) { return asleep(who) ? rest_of(who) : 0u; }
-static uint32_t leaves_rest(const Part *here, unsigned track, const Machine *next); /* and what the modules nobody uses any more take along (below) */
+static uint32_t leaves_rest(const Part *here, unsigned track, const Machine *next, const Part *whole); /* and what the modules nobody uses any more take along (below) */
+static uint32_t rest_changes; /* the resting set was worked out again */
 static void asleep_refresh(void) /* masked: the loader just changed the rows or the resting set */
 {
-    asleep_n = 0;
+    asleep_n = 0, ++rest_changes;
     for (uintptr_t volatile *row = modwerk_runtime_event_row[MACHINES]; *row && asleep_n < ROWS - 5u; ++row)
         if (modwerk_runtime_resting_at(*row)) asleep_who[asleep_n++] = (const Machine *)*row;
 }
 unsigned modwerk_machine_asleep(void) { return asleep_n; } /* status.c: how many machines rest */
+uint32_t modwerk_machine_rest_changes(void) { return rest_changes; } /* status.c: one woke or went to rest since */
 /* Effect modules rest the same way (owner, 20 November 2026): a module with a DSP effect and no ev_in_use of its own is
  * in use while a slot of the project names its effect id (fxmap.c's modwerk_fxmap_used: every bank's Parts, working
  * and saved, and what runs) or a live slot runs it (checked at every ask, so a paste or a load wakes it within a tick).
@@ -609,6 +616,15 @@ uint32_t modwerk_machine_rest_booked(void)
     booked_ok = !(epoch & 1u), booked_epoch = epoch, booked_key = key, booked_sum = sum;
     return sum;
 }
+/* ... and how much of it is about to go: awake machines no track names any more, on their way to rest. */
+static int leaving(unsigned k) { return use_idle[k] && mc_refreshes - use_since[k] < LEAVING; }
+uint32_t modwerk_machine_rest_leaving(void)
+{
+    uint32_t sum = 0;
+    for (unsigned k = 0; modwerk_runtime_owner_epoch() == use_epoch && k < use_n; ++k)
+        if (leaving(k) && !asleep(use_who[k])) sum += rest_of(use_who[k]);
+    return sum;
+}
 /* ... and the machine with the most of it, by its label, for the box that refuses a pick over it; 0 when none has any. */
 const char *modwerk_machine_rest_label(void)
 {
@@ -648,13 +664,14 @@ int modwerk_machine_in_use(const struct runtime_module *module)
 /* The machine map's scan found `mine` (bit k: a track of the project is m[k]): the count of idle scans for each. */
 static void use_scanned(const Machine *const *m, unsigned n, uint32_t mine)
 {
-    uint8_t idle[ROWS - 5u];
+    uint8_t idle[ROWS - 5u]; uint32_t since[ROWS - 5u];
     uint32_t epoch = modwerk_runtime_owner_epoch();
     int same_set = epoch == use_epoch, loading = modwerk_fxmap_loading();
     use_epoch = epoch;
     for (unsigned k = 0; k < n; ++k) {
         unsigned was = 0;
-        for (unsigned j = 0; same_set && j < use_n; ++j) if (use_who[j] == m[k]) was = use_idle[j];
+        since[k] = mc_refreshes;
+        for (unsigned j = 0; same_set && j < use_n; ++j) if (use_who[j] == m[k] && (was = use_idle[j])) since[k] = use_since[j];
         /* While a project loads, stock rewrites the banks a Part at a time (fxmap.c): a scan then counts what it sees
          * used, never an idle scan, so nothing rests on a half-loaded project. */
         idle[k] = mine >> k & 1u ? 0u : loading ? (uint8_t)was : (uint8_t)(was < 255u ? was + 1u : 255u);
@@ -663,7 +680,7 @@ static void use_scanned(const Machine *const *m, unsigned n, uint32_t mine)
         if (pick_who == m[k]) pick_who = 0;
         for (unsigned t = 0; t < 8u; ++t) if (wake_who[t] == m[k]) wake_who[t] = 0;
     }
-    for (unsigned k = 0; k < n; ++k) use_who[k] = m[k], use_idle[k] = idle[k];
+    for (unsigned k = 0; k < n; ++k) use_who[k] = m[k], use_idle[k] = idle[k], use_since[k] = since[k];
     use_n = n;
 }
 static const Machine *flex_machine; /* the first RENDER_FLEX machine with a render: it takes unowned FLEX tracks */
@@ -805,11 +822,13 @@ static void charge(const Machine *const *m, unsigned n)
         if (who ? charged[t] != who && !claim(t, who) : charged[t] != 0) release(t);
     }
     for (unsigned t = 0; t < 8; ++t)
-        if (over & ~cpu_warned & 1u << t && owners[t]) { /* the first new one: the box shows one at a time */
+        if (over & ~cpu_warned & 1u << t && owners[t]) { /* the first new machine: the box shows one at a time */
+            if (!modwerk_status_box_free()) break; /* asked again each tick: the next one once that box or page closes */
             cpu_refuse(t, owners[t], booked);
+            for (unsigned k = t; k < 8; ++k) if (owners[k] == owners[t]) cpu_warned |= (uint8_t)(1u << k);
             break;
         }
-    mw_cpu_refused = cpu_warned = over, mw_cpu_booked = booked;
+    mw_cpu_refused = over, cpu_warned &= over, mw_cpu_booked = booked;
     uint8_t plain = 0;
     for (unsigned t = 0; t < 8; ++t)
         if (owners[t] && !owners[t]->render && !owners[t]->source_kind && frame_cost(owners[t], 1, 0) <= STOCK_ONLY) plain |= (uint8_t)(1u << t);
@@ -824,6 +843,7 @@ static unsigned relive(const Part *part, uint32_t offset, unsigned track, unsign
     return type;
 }
 static void mc_assigned(const Machine *who); /* the machine map, below: a track takes an installed machine */
+static void leaves_now(void);                /* ... and what leaves_rest() just gave back is on its way out */
 static void guard_forget(unsigned track);    /* the frame guard, below: a track's figures are another machine's */
 /* A machine's admission precedes every mutation; -1 refuses. */
 #ifdef MODWERK_RESIDENT_ON_DEMAND
@@ -852,7 +872,7 @@ unsigned mw_assign(Part *part, unsigned track, unsigned row)
         /* a unit whose frame this machine would fill does not take it; the one it replaces is judged gone */
         uint32_t voice = 0; uint8_t voice_kind = 0; /* a DSP voice: the box shows its core too */
         if (old != next && next->source_kind && !price(next, &voice, &voice_kind)) voice = 0;
-        if (old != next && modwerk_status_pick_busy(track, elsewhere(part, track, next) ? 2u : 1u, next->label, add, leaves_rest(part, track, next), voice, wakes_rest(next)))
+        if (old != next && modwerk_status_pick_busy(track, elsewhere(part, track, next) ? 2u : 1u, next->label, add, leaves_rest(part, track, next, 0), voice, wakes_rest(next)))
             return (unsigned)-1;
         if (old != next && cpu_price(next)) { /* before the DSP claim: nothing to give back */
             uint8_t over; unsigned booked = cpu_bill(m, n, part, track, &over, 0);
@@ -867,7 +887,7 @@ unsigned mw_assign(Part *part, unsigned track, unsigned row)
             for (unsigned k = 0; k < use_n; ++k) if (use_who[k] == next) use_idle[k] = 0; /* as long as it slept: leaves_rest() */
             modwerk_runtime_rest_poll();
         }
-        if (old != next) mc_assigned(next), guard_forget(track);
+        if (old != next) mc_assigned(next), guard_forget(track), leaves_now();
         if (old && old != next) leave(part, mirror, track, old);
         if (absent) flex_defaults(part, mirror, track);
         if (next->assign) return next->assign(part, track, 1);
@@ -1752,20 +1772,31 @@ static uint32_t mc_scan(const Machine *const *m, unsigned n, uint32_t *mine)
     if (mine) *mine = owned;
     return found;
 }
-/* What modules give back within seconds once track `track` of `here` becomes `next`: the rest of each awake machine that no
- * other track of any Part, working or saved, names (modwerk_machine_in_use). One still awake after its idle scans has a use
- * of its own (FM Synth: GLIDE on, an old SYNTH sample in a FLEX slot) and keeps its cost. */
-static uint32_t leaves_rest(const Part *here, unsigned track, const Machine *next)
+/* What modules give back within seconds once track `track` of `here` becomes `next`, or all of `here` becomes `whole` (a
+ * paste): the rest of each awake machine that no other track of any Part, working or saved, names (modwerk_machine_in_use).
+ * One still awake after LEAVING has a use of its own (FM Synth: GLIDE on, an old SYNTH sample in a FLEX slot) and keeps its
+ * cost. shortcut: such a use shows only once no track names it, so a synth picked in its place is let in first and may be
+ * hushed after LEAVING; let the module say so if that is ever heard of. */
+static const Machine *leaves_who[ROWS - 5u];
+static void leaves_now(void) /* the pick is made: the predicted brake leaves them out from its next look, not from the next scan */
+{
+    for (unsigned k = 0; k < use_n; ++k)
+        for (unsigned i = 0; i < ROWS - 5u; ++i)
+            if (leaves_who[i] && leaves_who[i] == use_who[k] && !use_idle[k]) use_idle[k] = 1u, use_since[k] = mc_refreshes;
+}
+static uint32_t leaves_rest(const Part *here, unsigned track, const Machine *next, const Part *whole)
 {
     const Machine *m[ROWS - 5u]; uint32_t sum = 0;
+    for (unsigned i = 0; i < ROWS - 5u; ++i) leaves_who[i] = 0;
     for (unsigned n = valid_bank() ? machines(m) : 0u, i = 0; i < n; ++i) {
         uint32_t rest = m[i] == next || asleep(m[i]) ? 0u : rest_of(m[i]);
-        for (unsigned k = 0; k < use_n; ++k) if (use_who[k] == m[i] && use_idle[k] > REST_AFTER) rest = 0;
+        for (unsigned k = 0; k < use_n; ++k) if (use_who[k] == m[i] && use_idle[k] && !leaving(k)) rest = 0;
         for (unsigned b = 0; rest && b < MW_BANKS; ++b)
             for (unsigned p = 0; p < 8u; ++p) {
                 const Part *part = AT(MW_BANK_AT(b) + (p < 4u ? PART_OFF : SAVED_OFF - 4u * PART_STRIDE) + p * PART_STRIDE);
-                if (elsewhere(part, part == here ? track : 8u, m[i])) rest = 0;
+                if (part == here && whole ? elsewhere(whole, 8u, m[i]) : elsewhere(part, part == here ? track : 8u, m[i])) rest = 0;
             }
+        if (rest) leaves_who[i] = m[i];
         sum += rest;
     }
     return sum;
@@ -1810,7 +1841,7 @@ static void mc_note_named(void)
     if (changed) mc_seal();
 }
 static volatile uint32_t mc_absent; /* the entries the project names that no installed machine serves: the UI task's */
-static uint32_t mc_epoch, mc_refreshes;
+static uint32_t mc_epoch;
 static uint8_t mc_epoch_seen, mc_stale = 1;
 /* status.c's tick, twice a second (the UI task): the map's check, a newly installed set's machines, and the absent
  * entries, worked out again every two seconds or at once after a change. */

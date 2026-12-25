@@ -177,6 +177,8 @@ static unsigned box_calls, box_track = 99; static const char *box_label;
 void modwerk_status_machine_refused(unsigned track, const char *label) { ++box_calls, box_track = track, box_label = label; }
 static unsigned cpu_boxes, cpu_box_track = 99; static uint32_t cpu_box_booked, cpu_box_add;
 static uint32_t cpu_box_allowed;
+static int box_free = 1; /* no page or other box on the screen */
+int modwerk_status_box_free(void) { return box_free; }
 void modwerk_status_cpu_refused(unsigned track, const char *label, uint32_t booked, uint32_t add, uint32_t allowed)
 { (void)label; ++cpu_boxes, cpu_box_track = track, cpu_box_booked = booked, cpu_box_add = add, cpu_box_allowed = allowed; }
 /* status.c's frame judge: the share now (cpu_now) with the pick on top and what it replaces off, against the line. */
@@ -681,10 +683,17 @@ static void check_cpu_budget(void)
       CHECK(mw_assign(part0(), 7, 5) == (unsigned)-1 && hot_box_gone == 15u);
       cpu_now = hot_line - 10u;
       CHECK(mw_assign(part0(), 7, 7) == (unsigned)-1 && !hot_box_gone);
-      cpu_now = hot_line - 105u, use_n = 1, use_who[0] = &L, use_idle[0] = REST_AFTER;
+      cpu_now = hot_line - 105u, use_n = 1, use_who[0] = &L, use_idle[0] = 200u, use_since[0] = mc_refreshes; /* many picks, each with its scan, in little time */
       CHECK(mw_assign(part0(), 7, 5) == (unsigned)-1 && hot_box_gone == 15u);
-      cpu_now = hot_line - 106u, use_idle[0] = REST_AFTER + 1u;
+      cpu_now = hot_line - 106u, use_since[0] = mc_refreshes - LEAVING;
       CHECK(mw_assign(part0(), 7, 5) == (unsigned)-1 && !hot_box_gone);
+      /* ... and from the pick on, not from the next scan, the predicted brake leaves out what it was judged without. */
+      { uint32_t modwerk_machine_rest_leaving(void);
+        cpu_now = 0, use_idle[0] = 0, use_epoch = modwerk_runtime_owner_epoch();
+        CHECK(mw_assign(part0(), 7, 7) == 1 && !modwerk_machine_rest_leaving());
+        CHECK(mw_assign(part0(), 7, 5) == 1 && modwerk_machine_rest_leaving() == 15u && use_idle[0] == 1u);
+        mc_refreshes += LEAVING; CHECK(!modwerk_machine_rest_leaving()); mc_refreshes -= LEAVING;
+        CHECK(mw_assign(part0(), 7, 1) == 1); }
       use_n = 0, cpu_now = 0;
       judged_n = 1, judge(0, &L), resting_rec[0] = (uintptr_t)&L; masked = 1; modwerk_machine_tables_changed(); masked = 0;
       { const char *modwerk_machine_rest_label(void); CHECK(!modwerk_machine_rest_label()); } /* resting: it takes nothing */
@@ -721,6 +730,16 @@ static void check_cpu_budget(void)
     for (unsigned t = 0; t < 8; ++t) for (unsigned k = 0; k < 3; ++k) part0()[60 + 30 * t + k] = 0;
     mw_ui_tick();
     CHECK(!mw_cpu_refused);
+    /* Two machines past the allowance: each is named, the second once the first one's box is gone; none while a page is open. */
+    mw_cpu_allowance = 10, boxes = cpu_boxes, box_free = 0;
+    memcpy((void *)(part0() + SIG), "AB\1", 3), memcpy((void *)(part0() + SIG + 30), ((const Machine *)both[1])->sig, 2), part0()[SIG + 32] = 1;
+    mw_ui_tick(); CHECK(mw_cpu_refused == 3u && cpu_boxes == boxes);
+    box_free = 1; mw_ui_tick(); CHECK(cpu_boxes == boxes + 1 && cpu_box_track == 0);
+    box_free = 0; mw_ui_tick(); CHECK(cpu_boxes == boxes + 1);
+    box_free = 1; mw_ui_tick(); CHECK(cpu_boxes == boxes + 2 && cpu_box_track == 1);
+    mw_ui_tick(); CHECK(cpu_boxes == boxes + 2);
+    mw_cpu_allowance = 45; for (unsigned t = 0; t < 2; ++t) for (unsigned k = 0; k < 3; ++k) part0()[SIG + 30 * t + k] = 0;
+    mw_ui_tick(); CHECK(!mw_cpu_refused);
     /* A machine that comes back with a Part reload is not judged against the frame line, as with a Part change: past the
      * ceiling the predicted brake silences what it must (status.c). A paste was judged whole before it was written. */
     unsigned judged = hot_boxes;
