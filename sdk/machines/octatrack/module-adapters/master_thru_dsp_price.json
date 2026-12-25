@@ -1,0 +1,12 @@
+{
+ "schema": "modwerk-mt-dsp-price-v1",
+ "moduleId": "master-thru",
+ "kind": "hardware",
+ "units": "DSP cycles per sample on core 0 (T8, the master)",
+ "perVoice": 39,
+ "perVoiceBasis": "ceil(30.5 idle passes x 20 cycles a pass / 16 samples): core 0's idle passes a frame with the package installed and MASTER TRACK on (2217.9, ten readings) against removed (2248.4, five readings), the pattern playing; 100 passes = 2,000 cycles on core 0 (status.c, --dsp-burn calibration of 11 October 2026)",
+ "perCoreWhileEnabled": 9,
+ "perCoreBasis": "core 1, where the engine only replays the displaced instruction and returns: 9.0 idle passes a frame (3421.3 against 3412.3) x 1000/69.1 cycles a pass / 16 samples = 8.2, rounded up",
+ "measured": "16 December 2026, Octatrack MKI, development twin of base/octatrack-next with base/master-thru-feature (--dev --measure-voices), RAM-booted",
+ "heard": "inputs A-D at the master, INAB/INCD switching, PAN and level as a THRU machine at VOL 0, MASTER TRACK off silent, bank and Part changes (developer, 16 December 2026)"
+}

@@ -64,12 +64,14 @@ PACKAGES = {  # name: (module id, feature, image)
     'rival': (0x12345678, 1, bytes(range(3, 67))),
     'forged': (0x95cff696, 1, bytes(range(4, 68))),  # same module, untrusted bytes
     'ab': (0xabdb1445, 4, bytes(range(5, 133))),
+    'mt': (0x6d746872, 16, bytes(range(12, 76))),  # a controller with a packaged engine and no machine (Master Thru's kind)
     'plain': (0x11111100, 0, bytes(range(9, 41))),  # ordinary packages, no trust row
     'plain2': (0x22222200, 0, bytes(range(10, 42))),
     'plain2b': (0x22222200, 0, bytes(range(11, 43))),
 }
 UNTRUSTED = ('forged', 'plain', 'plain2', 'plain2b')
-CORES = {1: 3, 2: 1, 4: 3}
+CORES = {1: 3, 2: 1, 4: 3, 16: 3}
+MT_WORDS = 272                 # Master Thru's region on each core (dsp-sites.json): x:$3700, $110 words
 AB_WORDS = 3776                # Analog BD's region on each core (dsp-sites.json): x:$2840, $ec0 words
 AB_SITE, AB_EXITS = 5, (0x426, 0x221)
 BRA_LONG = 0x0d10c0
@@ -104,11 +106,20 @@ def ab_package(seed=0, n=998, image=None):
     return abi9.engine(data, words, relocations, AB_SITE, 3, exit, [('x', 2, 0x2840, ab_words(seed))], cycles=414, kind='executed')
 
 
+def mt_package(seed=0, n=162):
+    """A made-up Master Thru: a controller's CF image and its engine for site 5 (a chain member on both
+    cores, entered at word 0, one long branch to the exit), its initial words its region's."""
+    words, relocations, exit = ab_engine(seed + 7, n)
+    init = [(i * 40503 + seed) & 0xffffff for i in range(MT_WORDS)]
+    return abi9.engine(package(PACKAGES['mt'][0], PACKAGES['mt'][2]), words, relocations, AB_SITE, 3, exit,
+                       [('x', 2, 0x3700, init)], cycles=20, kind='executed')
+
+
 def header():
     """Packages as C arrays and their trust rows (entry 8, Begin 16, End 24)."""
     text, rows = '', ''
     for name, (module, feature, image) in PACKAGES.items():
-        data = ab_package() if name == 'ab' else package(module, image)
+        data = ab_package() if name == 'ab' else mt_package() if name == 'mt' else package(module, image)
         text += 'static const uint8_t pkg_%s[%d] = {%s};\n' % (name, len(data), ','.join(map(str, data)))
         if name in UNTRUSTED:
             continue
@@ -147,7 +158,7 @@ FIXTURE = r'''
 #include "packages.h"
 volatile uint32_t test_clock;
 static unsigned sr, flags[2], saved_busy, buffers_idle = 1, bus_idle = 1, ui_clear = 1, refuse_cas;
-static uint8_t mode_live, mode_cs1;
+static uint8_t mode_live, mode_cs1, master_on;
 unsigned modwerk_dsp_flags(unsigned c) { return flags[c]; }
 void modwerk_diag_frame(void) {} /* diag.c: the frame interrupt's freeze watch */
 unsigned mw_controller_transport_test_sr(void) { return sr; }
@@ -178,7 +189,8 @@ void dl_residency_tick(void) {}
 int dl_hook_buffer_ranges_idle(unsigned feature) { return (int)(feature == 8u ? bus_idle : buffers_idle); }
 #endif
 unsigned modwerk_controller_policy_entries(void) { return 0; }
-uint8_t mw_controller_board_test_read8(uint32_t a) { return a == 0x80000037u ? mode_live : a == 0x100b1497u ? mode_cs1 : 0xff; }
+uint8_t mw_controller_board_test_read8(uint32_t a)
+{ return a == 0x80000037u ? mode_live : a == 0x100b1497u ? mode_cs1 : a == 0x80000034u ? master_on : 0xff; }
 int mw_controller_board_test_ui(uintptr_t lo, uintptr_t hi) { (void)lo; (void)hi; return (int)ui_clear; }
 static uint8_t donor[sizeof donor_original];
 uint8_t *mw_controller_board_test_donor(uint32_t a) { assert(a == 0x400d5a82u); return donor; }
@@ -687,16 +699,17 @@ class ControllerBoard(unittest.TestCase):
         (work / 'packages.h').write_text(header())
         (work / 'fixture.c').write_text(FIXTURE)
 
-    def build(self, work, rows, manager=False):
+    def build(self, work, rows, manager=False, variant=None):
         flags = ['-std=c11', '-Wall', '-Wextra', '-Werror', *SANITIZE, '-fno-omit-frame-pointer',
                  '-DDL_NATIVE_TEST', '-DMW_CONTROLLER_TRANSPORT_TEST', '-DMW_CONTROLLER_BOARD_TEST',
                  '-DMODWERK_RUNTIME_METADATA_EXTERNAL', '-DMODWERK_FX_IDS=64', '-DMODWERK_DSP_TABLE0=4096',
                  '-DMODWERK_DSP_TABLE1=4096', '-DMODWERK_DSP_WORDS0=2000', '-DMODWERK_DSP_WORDS1=2000',
                  '-DMODWERK_DSP_ALLOWANCE0=3120', '-DMODWERK_DSP_ALLOWANCE1=3565',
                  *(['-DBOARD_ROWS'] if rows else []), *(['-DBOARD_MANAGER'] if manager else []),
+                 *(['-D' + variant] if variant else []),
                  '-I' + str(work), '-I' + str(POLICY), '-I' + str(ADAPTER), '-I' + str(RUNTIME),
                  '-I' + str(ROOT / 'sdk/runtime/loader'), '-I' + str(ROOT / 'sdk/runtime/upload')]
-        out = work / ('board-manager' if manager else 'board-rows' if rows else 'board-empty')
+        out = work / (variant.lower() if variant else 'board-manager' if manager else 'board-rows' if rows else 'board-empty')
         extra = [work / 'manager_unit.c', work / 'allocator.c', work / 'buffers.c', RUNTIME / 'stock_hooks.c',
                  RUNTIME / 'stock_hook_resources.c'] if manager else []
         result = subprocess.run(['cc', *flags, str(work / 'fixture.c'), str(POLICY / 'controller_board.c'),

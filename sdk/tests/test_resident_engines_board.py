@@ -148,6 +148,14 @@ const uint32_t dl_pmap16 = 0;
 const fx_set dl_stub_at_boot = {{0}}, modwerk_fx_modules = {{0, 0xffffffffu}};
 int modwerk_stock_hook_export_idle(void) { return 1; }
 uint32_t modwerk_dsp_source_charge(unsigned c) { (void)c; return 0; }
+/* dsp.c's source stage, as the board charges Master Thru on track 8 (master_tick): the last claim, and what it answers. */
+uint32_t test_source_module, test_source_voice; int test_source_answer;
+int modwerk_dsp_source_claim(unsigned track, uint32_t module, uint32_t voice, uint32_t engine, uint8_t kind)
+{ (void)engine; (void)kind; if (!test_source_answer && track == 7u) test_source_module = module, test_source_voice = voice; return test_source_answer; }
+void modwerk_dsp_source_release(unsigned track) { if (track == 7u) test_source_module = 0, test_source_voice = 0; }
+void modwerk_dsp_source_engine_off(uint32_t module) { (void)module; }
+unsigned test_refused_boxes; /* status.c's DSP FULL box, as master_tick opens it */
+void modwerk_status_machine_refused(unsigned track, const char *label) { (void)track; (void)label; ++test_refused_boxes; }
 int modwerk_dsp_buffer_permitted(unsigned c, unsigned k, unsigned b, unsigned id) { (void)c; (void)k; (void)b; (void)id; return 1; }
 int modwerk_stock_hook_buffer_policy(unsigned c, unsigned id, struct mw_hook_buffer_claim *out) { (void)c; (void)id; (void)out; return 0; }
 int modwerk_dsp_catalogue_handle(uint32_t module) { (void)module; return -1; }
@@ -247,7 +255,7 @@ extern uint8_t test_parts[4][16];
  * reset is incomplete; a disable invalidates the reset), RESET counted per feature, BIND/UNBIND/BYPASS into a dispatch
  * table: the FX code each id runs from the next frame on. */
 static uint32_t P[2][8192];
-static unsigned dsp_mask[2], words[2][4], base_word[2][4], answered[2], cas_count, sc_before_bus;
+static unsigned dsp_mask[2], words[2][5], base_word[2][5], answered[2], cas_count, sc_before_bus;
 static unsigned ab_reset[2][3776]; /* the words each core's Analog BD reset wrote */
 /* The key window held some slot buffer's words since the bus's reset began there (mode 41): only a reset from offset 0
  * (the receiver's fresh start) rewrites them, and the bus is never enabled over them. */
@@ -317,7 +325,7 @@ static void running_whole(void)
         ++frames_checked;
     }
 }
-static const unsigned totals[4] = {1042, 193, 3776, 1026};
+static const unsigned totals[5] = {1042, 193, 3776, 1026, 272}; /* 16: Master Thru's region */
 struct entry { unsigned op, w4, w5, w7; };
 static struct entry trail[2][8192];
 static unsigned trails[2];
@@ -336,17 +344,17 @@ static void dsp(void)
             for (unsigned i = 0; !reject && i < w4; ++i)
                 P[c][MODWERK_DSP_TABLE0 + w5 + i] = (unsigned)dl_tx[c][8 + 2 * i] << 8 | dl_tx[c][9 + 2 * i];
         } else if (op == 11u) {
-            unsigned f = w7, k = f == 1u ? 0 : f == 2u ? 1 : f == 4u ? 2 : f == 8u ? 3 : 4;
-            if (k <= 3 && !w5 && !(dsp_mask[c] & f)) words[c][k] = 0; /* offset 0: a fresh start (hookready cleared) */
-            reject = k > 3 || w5 != words[c][k] || (dsp_mask[c] & f);
+            unsigned f = w7, k = f == 1u ? 0 : f == 2u ? 1 : f == 4u ? 2 : f == 8u ? 3 : f == 16u ? 4 : 5;
+            if (k <= 4 && !w5 && !(dsp_mask[c] & f)) words[c][k] = 0; /* offset 0: a fresh start (hookready cleared) */
+            reject = k > 4 || w5 != words[c][k] || (dsp_mask[c] & f);
             for (unsigned i = 0; !reject && k == 2 && i < w4 && w5 + i < 3776u; ++i) /* Analog BD's words, as sent */
                 ab_reset[c][w5 + i] = (unsigned)dl_tx[c][8 + 2 * i] << 8 | dl_tx[c][9 + 2 * i];
             if (!reject) words[c][k] += w4;
             if (!reject && f == 8u && !w5) window_dirty[c] = 0, seed_live[c] = 0;
         } else if (op == 10u && w7) {
             /* PLACE: word 7 the engine's words (resident_dsp.receiver_place); core B carries no Output Matrix. */
-            unsigned f = w4, k = f == 1u ? 0 : f == 2u ? 1 : f == 4u ? 2 : f == 8u ? 3 : 4;
-            reject = k > 3 || (dsp_mask[c] & f) || (c && f == 2u) || w7 >= 0x2000u || (refuse_place[c] && w5 == refuse_place[c]);
+            unsigned f = w4, k = f == 1u ? 0 : f == 2u ? 1 : f == 4u ? 2 : f == 8u ? 3 : f == 16u ? 4 : 5;
+            reject = k > 4 || (dsp_mask[c] & f) || (c && f == 2u) || w7 >= 0x2000u || (refuse_place[c] && w5 == refuse_place[c]);
             if (!reject && base_word[c][k]) { reject = w5 != 0; if (!reject) base_word[c][k] = 0; }
             else if (!reject && w5) {
                 reject = w5 < 64u || w5 + w7 > MODWERK_DSP_WORDS0;
@@ -357,12 +365,12 @@ static void dsp(void)
             ++cas_count;
             reject = expected != dsp_mask[c] || (refuse_disable[c] && (expected & 8u) && !(desired & 8u)) ||
                      (refuse_enable[c] && !(expected & 8u) && (desired & 8u));
-            for (unsigned k = 0; k < 4; ++k)
+            for (unsigned k = 0; k < 5; ++k)
                 if (on >> k & 1u) reject |= words[c][k] != totals[k] || !base_word[c][k];
             assert(!((on & 8u) && window_dirty[c])); /* never the tap enabled over a buffer's words */
             if (!reject && (on & 1u) && !(desired & 8u)) ++sc_before_bus; /* Sidechain on before the key bus */
             if (!reject) {
-                for (unsigned f = 1, k = 0; f <= 8; f <<= 1, ++k) if ((expected & f) && !(desired & f)) words[c][k] = 0;
+                for (unsigned f = 1, k = 0; f <= 16; f <<= 1, ++k) if ((expected & f) && !(desired & f)) words[c][k] = 0;
                 if (desired & 8u) seed_live[c] = 1;
                 dsp_mask[c] = desired;
             }
@@ -483,7 +491,9 @@ static void remove_module(uint32_t module)
 #define SC 0x95cff696u
 #define MATRIX 0xcaf158b5u
 #define AB 0xabdb1445u
-#define K(f) ((f) == 1u ? 0u : (f) == 2u ? 1u : (f) == 4u ? 2u : 3u)
+#define MT 0x6d746872u /* a controller with a packaged engine and no machine (Master Thru's kind) */
+extern uint32_t test_source_module, test_source_voice; extern int test_source_answer; extern unsigned test_refused_boxes;
+#define K(f) ((f) == 1u ? 0u : (f) == 2u ? 1u : (f) == 4u ? 2u : (f) == 16u ? 4u : 3u)
 #define READER 0x6b627264u /* an ABI 9 package that requires the key bus */
 /* Placed exactly: the base word the receiver keeps names the engine's table offset, P holds every relocated word,
  * and the words a placement at the arena's top must have, made by resident_dsp.relocate, where it sits there. */
@@ -1972,6 +1982,66 @@ int main(int argc, char **argv)
         bank_module = 0; ++board_bank;
         run(400);
         assert(slot_for(AB, MW_CTL_RETIRING)); unplaced(0, 4); unplaced(1, 4);
+    } else if (mode == 78) {
+        /* Master Thru (no machine; its lease, asked for while MASTER TRACK is on, is not what finds it) is used only while MASTER TRACK is on: then its
+         * engine is placed, reset from its package and enabled on both cores, and its price charged on track 8's source.
+         * A bank change keeps it; off, the charge goes at once and the slot parks; on again, it comes back as at install.
+         * Refused for cycles, it waits unplaced with one DSP FULL box. An Undo of its removal brings back the same
+         * generation, active and charged; a kept removal releases it and its charge. No other packaged engine runs. */
+        leasing = 0; master_on = 0; ++board_bank; /* a bank that leased nothing (the fixture leases every feature until here) */
+        assert(install(pkg_mt, sizeof pkg_mt) == MU_APPLIED);
+        run(400);
+        assert(slot_for(MT, MW_CTL_BOUND) && !cas_count && !dl_engine_reserved(0) && !dl_engine_reserved(1) && !test_source_module);
+        master_on = 1;
+        run(600);
+        assert(slot_for(MT, MW_CTL_ACTIVE) && dsp_mask[0] == 16 && dsp_mask[1] == 16);
+        assert(test_source_module == MT && test_source_voice == 20 && !slot_for(AB, MW_CTL_ACTIVE));
+        unsigned at = mw_engines[0][K(16)].offset;
+        assert(mw_engines[0][K(16)].state == MW_ENGINE_PLACED && mw_engines[1][K(16)].state == MW_ENGINE_PLACED);
+        ++board_bank; /* a bank change: MASTER TRACK is the project's, so nothing moves */
+        run(300);
+        assert(slot_for(MT, MW_CTL_ACTIVE) && dsp_mask[0] == 16 && dsp_mask[1] == 16 && test_source_module == MT);
+        master_on = 0;
+        run(1);
+        assert(!test_source_module); /* its charge goes at once */
+        run(800);
+        assert(slot_for(MT, MW_CTL_RETIRING) && !dsp_mask[0] && !dsp_mask[1]);
+        unplaced(0, 16); unplaced(1, 16);
+        master_on = 1;
+        run(600);
+        assert(slot_for(MT, MW_CTL_ACTIVE) && dsp_mask[0] == 16 && dsp_mask[1] == 16 && test_source_module == MT);
+        assert(mw_engines[0][K(16)].offset == at);
+        /* No room in core 0's cycles: not used, so never placed, and the box once. */
+        master_on = 0;
+        run(800);
+        assert(slot_for(MT, MW_CTL_RETIRING) && !dsp_mask[0]);
+        test_source_answer = RUNTIME_CYCLES; master_on = 1;
+        unsigned boxes = test_refused_boxes;
+        run(600);
+        assert(slot_for(MT, MW_CTL_RETIRING) && !dsp_mask[0] && !dsp_mask[1] && !test_source_module && test_refused_boxes == boxes + 1u);
+        unplaced(0, 16); unplaced(1, 16);
+        test_source_answer = 0;
+        run(600);
+        const struct mw_controller_slot *was = slot_for(MT, MW_CTL_ACTIVE);
+        assert(was && dsp_mask[0] == 16 && dsp_mask[1] == 16 && test_source_module == MT);
+        /* Undo: a trial that removes it, rolled back. */
+        uint32_t generation = was->binding.generation;
+        assert(refused(removal(MT), 32) == RUNTIME_BUSY);
+        run(20);
+        assert(loader->enter(0) && loader->prepare(0, removal(MT), 32) && loader->publish(0) == MU_APPLIED);
+        run(400);
+        assert(slot_for(MT, MW_CTL_RETIRING) && !slot_for(MT, MW_CTL_RELEASED) && !test_source_module);
+        assert(loader->restore(0) && loader->leave(0));
+        run(600);
+        const struct mw_controller_slot *back = slot_for(MT, MW_CTL_ACTIVE);
+        assert(back && back->binding.generation == generation && dsp_mask[0] == 16 && dsp_mask[1] == 16 && test_source_module == MT);
+        /* The removal kept: released, no charge, its engine unplaced. */
+        assert(refused(removal(MT), 32) == RUNTIME_BUSY);
+        run(20);
+        assert(install(removal(MT), 32) == MU_APPLIED);
+        run(400);
+        assert(slot_for(MT, MW_CTL_RELEASED) && !test_source_module && !dsp_mask[0] && !dsp_mask[1]);
+        unplaced(0, 16); unplaced(1, 16);
     } else if (mode == 67) {
         /* #1736 (a tester's MKII, 18 November 2026): a trial that removes Analog BD and is rolled back left it silent
          * until a power cycle. The rollback brings back the same owner generation, so the board must still hold its
@@ -2157,7 +2227,7 @@ class ResidentEnginesBoard(unittest.TestCase):
             generated(work, bundles())
             binary, result = build(work)
             self.assertEqual(result.returncode, 0, result.stderr)
-            for mode in (*range(self.MODES), *range(69, 78)):
+            for mode in (*range(self.MODES), *range(69, 79)):
                 with self.subTest(mode=mode):
                     result = subprocess.run([str(binary), str(mode)], capture_output=True, text=True)
                     self.assertEqual(result.returncode, 0, result.stderr)
