@@ -1,0 +1,13 @@
+{
+  "kind": "owner-approved-update",
+  "id": "midiverb",
+  "version": "0.2.1-experimental",
+  "sourceSha256": "ccc973b11b1b21fe9eb7ee4dd9c5adb9d2a83630ac72fd70f254434419d8dc57",
+  "approvedBy": "repeat98",
+  "approvedOn": "2026-12-25",
+  "waived": [
+    "current-build-hardware"
+  ],
+  "ownerStatement": "Approved by repeat98 in chat on 25 Dec 2026 (\"bring everything live that we worked on\"), after a report of 24 Dec that named this update and that it still needed a run on the unit, and \"you can also do hardware runs for the module updates, make sure they sound the same if possible\". The runs followed the same day; the owner has not listened to this version.",
+  "reason": "0.2.1 fixes a fault that can stop the DSP: after a Part change that moves its buffer, 0.2.0 could run audio as its program. The fault and the fix were shown in the emulator. This package ran on the owner's MKII on 25 Dec: priced, 200 Part changes that each move its buffer and recorded against 0.2.0 at the default settings, without a stop or a skipped frame; the recordings match. Not tested: listening by ear, all 225 programs on the unit, a saved Part or project with it, a power cycle with it installed, an MKI and the unit steps of the full test procedure."
+}

@@ -82,7 +82,7 @@ int mw_controller_bind(struct mw_controller_registry *r,unsigned at,const struct
 int mw_controller_start(struct mw_controller_registry *r,const struct mw_controller_binding *b,const struct mw_controller_job *j) {
     struct mw_controller_slot *s=find(r,b);
     if(!s || !j || j->core>1u || !j->ticket || j->ticket<=r->last_ticket || j->generation!=b->generation ||
-       !j->wire_sequence || j->wire_sequence<=r->last_wire_sequence[j->core] || !(cores(b->identity.feature)>>j->core&1u)) return MW_CTL_STALE;
+       !j->wire_sequence || !(cores(b->identity.feature)>>j->core&1u)) return MW_CTL_STALE;
     if(!r->backend || !r->backend->start || !r->backend->job_closed || !r->backend->owns_image ||
        r->backend->owns_image(r->context,b)!=1 || !r->backend->writes_blocked || r->backend->writes_blocked(r->context) ||
        s->job_state[j->core]) return MW_CTL_CLOSED;
@@ -111,7 +111,7 @@ int mw_controller_start(struct mw_controller_registry *r,const struct mw_control
         } else if(s->disable_acks>>c&1u) return MW_CTL_CLOSED;
         next=MW_CTL_DISABLING;
     } else return MW_CTL_CLOSED;
-    s->jobs[c]=*j; s->job_state[c]=JOB_SUBMITTED; r->last_ticket=j->ticket; r->last_wire_sequence[c]=j->wire_sequence;
+    s->jobs[c]=*j; s->job_state[c]=JOB_SUBMITTED; r->last_ticket=j->ticket;
     int submitted=r->backend->start(r->context,b,j);
     if(submitted==0) { s->job_state[c]=JOB_NONE; return MW_CTL_CLOSED; }
     s->touched=1;

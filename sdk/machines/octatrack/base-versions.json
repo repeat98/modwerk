@@ -210,6 +210,12 @@
    "identities": [
     "0541c8f4461502acedbe176a92a829a436faf1fed78438400ea1d61892ae4e6d"
    ]
+  },
+  {
+   "version": "0.8.11",
+   "identities": [
+    "6c6d1700b69096dc79df56ad1f33d2aef368b248d4a677c59070f218fc1243a1"
+   ]
   }
  ]
 }

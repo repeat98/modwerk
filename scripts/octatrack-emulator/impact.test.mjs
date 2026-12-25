@@ -5,8 +5,8 @@ import { resolve } from 'node:path'
 import { expect, it } from 'vitest'
 import { validate } from './capture.mjs'
 import { changes, describe, lookup, pair, passed, plan } from './impact.mjs'
-import { levels, scenarios } from './scenarios.mjs'
-import { active, reconfigure, status, wrapper } from './usb-replies.mjs'
+import { evidence, levels, scenarios } from './scenarios.mjs'
+import { active, exercise, reconfigure, status, wrapper } from './usb-replies.mjs'
 
 const pc = 0x40001000
 const symbols = { 'core:usbmidi_rx_setcfg_shim': pc, 'core:modwerk_ep0_bus_reset': pc + 8 }
@@ -117,6 +117,38 @@ it('sees unread slots at either end of the ring and catches the previous reply t
   status(reply, 0x100b)
   expect(() => status(reply, 0x100c)).toThrow(/tag/)
   expect(() => status(reply.slice(0, -2), 0x100b)).toThrow()
+})
+
+it('accepts what each USB case returns and reaches, and refuses it without its entry', async () => {
+  const entries = { 1: pc + 2, 9: pc } // CLEAR_FEATURE and SET_CONFIGURATION
+  const known = { ...symbols, 'core:modwerk_ep1_clear_halt': entries[1] }
+  // `reset` is left out: each of its enumerations waits 300 ms.
+  for (const name of ['repeat', 'reselect', 'recover', 'unread']) {
+    // A good base: replies leave in order through slots 4-15, and both requests drop the unread ones.
+    const replies = [], pcs = []
+    let slot = 3
+    const reply = data => replies.push({ slot: slot = slot === 15 ? 4 : slot + 1, data })
+    const bench = {
+      async setup(_type, request) { if (entries[request]) { pcs.push(entries[request]); replies.length = 0 } },
+      async command(line) {
+        const [way, ep, hex] = line.split(' ')
+        if (ep === '0') return ['in', '0']
+        if (way === 'in') return ['in', '1', replies.shift().data]
+        const length = Buffer.from(hex, 'hex').readUInt32LE(8)
+        if (length) reply('00'.repeat(length))
+        reply('55534253' + hex.slice(8, 16) + '0000000000')
+        return ['out', '1', '31']
+      },
+    }
+    const peek = async () => {
+      const pool = Buffer.alloc(512)
+      for (const { slot } of replies) pool[32 * slot + 7] = 128
+      return pool.toString('hex')
+    }
+    const phase = { name, result: await exercise({ bench, peek }, name, () => {}), trace: { ...trace, pcs } }
+    evidence(name, [phase], known)
+    expect(() => evidence(name, [{ ...phase, trace: { ...trace, pcs: [] } }], known), name).toThrow()
+  }
 })
 
 it('separates MAIN from CUE and refuses truncated audio', () => {

@@ -48,9 +48,9 @@ struct mw_controller_backend {
     int (*resources_idle)(void *,const struct mw_controller_binding *);
     int (*writes_blocked)(void *); /* includes saved-export latch */
     /* 1: owned submission; 0: definitely not submitted; -1: unknown/touched.
-     * The adapter binds actual packet sequence + lifetime to ticket, and
-     * must refuse global transport sequence wrap (including other jobs).
-     * Helper monotonic checks alone cannot observe unreported wire wraps. */
+     * The adapter binds actual packet sequence + lifetime to ticket. The
+     * ticket alone orders jobs: the load meter's packets wrap the 16-bit
+     * sequence again and again while a controller stays active. */
     int (*start)(void *,const struct mw_controller_binding *,const struct mw_controller_job *);
     int (*job_closed)(void *,const struct mw_controller_binding *,const struct mw_controller_job *);
     /* 1 actual commit;0 definitely not committed/unchanged;other unknown,
@@ -68,7 +68,6 @@ struct mw_controller_slot {
 struct mw_controller_registry {
     struct mw_controller_slot slots[MW_CONTROLLER_SLOTS];
     uint32_t last_generation, last_ticket;
-    uint16_t last_wire_sequence[2];
     const struct mw_controller_backend *backend;
     void *context;
 };

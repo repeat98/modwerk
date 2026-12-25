@@ -4,8 +4,9 @@ Each handler's longest path (every conditional add taken), k read pairs before a
 program's units, plus frame B (its prologue stores the input), frame A (the input average and the interpolated
 output), END and MIX while a fade runs, averaged over the two frames of a program sample (the program runs every
 second frame). An LFO program adds its tick every program sample and its LFO update (mvqLFOU, its longest path) once
-every eighth. Per-call work (the stream's loader, the ring clear, the loop's set-up) is outside the sample loop and
-left out; dsp_host's meter counts it (verify.py, stress.py). The counts follow engine.asm as written: change them
+every eighth. The program's check (mvqSUM_, twice a call) is spread over a 16-frame call; a trig split doubles it. The
+other per-call work (the stream's loader, the ring clear, the loop's set-up) is left out; dsp_host's meter counts it
+all (verify.py, stress.py). The counts follow engine.asm as written: change them
 with it.
 """
 import json
@@ -41,8 +42,13 @@ def lfo(words):
     return (UPDATE[words[1 + words[3]]] - 4 - COST["tick"]) / 8
 
 
+def check(words):
+    """The program's check before and after a 16-frame call, a frame."""
+    return (20 + 2 * (words[0] & 0x7FFF)) / 16
+
+
 def sample_cost(words):
-    return ((FRAME_A + MIX) + (FRAME_B + units(words) + lfo(words) + MIX)) / 2
+    return ((FRAME_A + MIX) + (FRAME_B + units(words) + lfo(words) + MIX)) / 2 + check(words)
 
 
 def main():
