@@ -59,7 +59,7 @@ The wet signal is mono. The dry path keeps the stereo image. Switching between e
 
 ## Tests and measurements
 
-0.1.2 needs about 40% less of the DSP than 0.1.1 in our chip model and has not run on a unit yet. SHFT and FM read their sine from the Octatrack's own OS while they play. No part of it is in the module.
+0.1.2 needs about 40% less of the DSP than 0.1.1 in our chip model. On one Octatrack MKII eight copies ran on four tracks, on T1 to T4 and on T5 to T8. Its recordings match 0.1.1's. Nobody has listened to it there yet. SHFT and FM read their sine from the Octatrack's own OS while they play. No part of it is in the module.
 
 DECI deliberately folds high frequencies down into the audible range. The 6-bit test reached +12.4 dBc relative to the remaining test tone. In DICE at maximum MOVE, P5 reached +30.7 dBc on a 9.1 kHz tone with very little of the original pitch left. SHFT and FM move energy away from that tone and also exceed the default relative threshold. See [TESTING.md](TESTING.md) for all five settings and the hardware checks.
 

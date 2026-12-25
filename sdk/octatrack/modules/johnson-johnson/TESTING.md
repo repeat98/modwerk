@@ -2,7 +2,7 @@
 
 ## The same sound for fewer DSP cycles, 25 December 2026
 
-**Not tested on a unit.** Everything in this section ran in the DSP emulator and the chip's cycle model on a Mac. The unit results below belong to 0.1.1.
+The tables down to "On a unit" come from the DSP emulator and the chip's cycle model on a Mac. The unit runs of this version follow them. Results under the older headings belong to 0.1.1 and 0.1.0.
 
 | | 0.1.1 | 0.1.2 |
 | --- | ---: | ---: |
@@ -55,14 +55,20 @@ The isolated build and `npm run octatrack:module-packages` give a 15,962-byte AB
 
 ### On a unit
 
+25 and 26 December 2026, on the owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin `09e5b12b` of base 0.8.12. The release package (`2764785034f3`) ran in unsaved trials on an empty bank with every track muted, samples on all eight tracks. No run left a crash or stall record or skipped a frame.
+
 | Case | Result |
 | --- | --- |
-| Install, self-test, both FX slots on both cores | not tested |
-| DSP load of one copy beside 0.1.1 | not tested |
-| Four copies on each core, 12 Part switches | not tested |
-| Recording of SHFT and FM against 0.1.1 | not tested |
-| CPU price, frame cost and admission curve | not tested. The [price](evidence/cpu-price.json) and [frame cost](evidence/frame-cost.json) are 0.1.1's |
-| Soak, saved project with 0.1.1 settings, power cycle | not tested |
+| Self-test | passed, five times |
+| Every TYPE on T1 and T5 FX2, DENS and MIX 127, two knobs turned while it plays | VOWL, DECI, SHFT, FM and DICE ran on both cores. Longest frame 85.9 % |
+| Eight copies on one core, DICE with DENS and MIX 127 | all eight admitted on T1–T4, and on T5–T8. DSP peak 50.4 % and 58.8 %, longest frame 87.6 % |
+| 40 Part changes while playing, between eight on T1–T4 and eight on T5–T8 | no stop, longest frame 87.0 % |
+| DSP load of one copy | +2 points on its core at the default settings. 0.1.1 was not read beside it |
+| CPU price | 0.7 % of a frame in use, 0.1 at rest ([record](evidence/cpu-price.json)) |
+| Copies on T1, T3, T6 and T7 | the longest frame grew by 4.9, 6.0, 6.4 and 7.4 points ([record](evidence/frame-cost.json)). Single readings of that figure scatter by a few points |
+| Recording against 0.1.1 over USB, one copy on SHFT and one on FM | compared one step at a time, two takes of each version. Trigs fall on different fractions of a sample from bar to bar, and the effect then differs in either version. Where they fell alike, 27 % of the SHFT steps and 46 % of the FM steps, the versions differ by up to −85 dB below the signal, as the emulator says. Two takes of the same version matched in 23 % and 43 % of the steps |
+| Pictures | taken again with this version |
+| Saved project with 0.1.1 settings, power cycle, long soak, MKI | not tested |
 | Listening by ear | not tested |
 
 ---

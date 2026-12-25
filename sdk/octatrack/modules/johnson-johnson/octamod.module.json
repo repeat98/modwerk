@@ -224,7 +224,7 @@
       "value": null,
       "unit": "see display",
       "method": "emulator",
-      "conditions": "The highest host reading, 171.4, came from a quiet SHFT hit in DICE with a split at sample one. Not read on a unit.",
+      "conditions": "The highest host reading, 171.4, came from a quiet SHFT hit in DICE with a split at sample one. One copy on the unit added 2 points to its core at the default settings.",
       "source": "evidence/performance.json"
     },
     "cpuPrice": {
@@ -232,22 +232,22 @@
       "unit": "percent-of-frame",
       "measure": "frame-interrupt",
       "tool": "npm run device:price -- --write",
-      "date": "2026-12-20",
-      "conditions": "MKII 1.40C, bank C Part 1, C02 empty, C01 medium, T1 T3 T6 T7 FX2; base d324c269b61c1a20; 3 readings of 8 s a state. Frame interrupt 49.6 % before, 49.6 % installed and used nowhere, 50.3 % on T1 FX2; CPU meter 68.1 % before, 68.3 % at rest, 67.1 % in use.",
+      "date": "2026-12-25",
+      "conditions": "D01, Part 1, stopped before each reading. Owner's MKII, OS 1.40C, all tracks muted; samples on all eight tracks, T1-T6 trig on steps 1, 5, 9 and 13 (unsaved); base 09e5b12b (base 0.8.12 development twin of 583540c7b); 3 readings of 8 s a state. Frame interrupt 38.3 % before, 38.4 % installed and used nowhere, 39 % on T1 FX2; CPU meter 64.7 % before, 65 % at rest, 67.1 % in use.",
       "source": "evidence/cpu-price.json"
     },
     "impact": {
-      "conditions": "0.1.1 on an Octatrack MKII, 1.40C, development base d324c269b61c1a20. One instance on T1 FX2 replacing DELAY on C01. The DSP peak comes from the host with all controls moving, on this version.",
+      "conditions": "Octatrack MKII, 1.40C, development twin 09e5b12b of base 0.8.12. One instance on T1 FX2, samples on all eight tracks. The DSP peak comes from the host with all controls moving.",
       "cpu": {
         "level": "low",
         "basis": "measured-comparison",
-        "rationale": "Read with 0.1.1. The ColdFire code is unchanged. One instance on T1 FX2 added 0.7 points to the mean frame interrupt. The CPU meter read 1 point lower. With no active instance the changes were 0 and +0.2 respectively.",
+        "rationale": "One instance on T1 FX2 added 0.7 points to the mean frame interrupt and 2.4 to the CPU meter. With no active instance the changes were 0.1 and 0.3.",
         "source": "evidence/cpu-price.json"
       },
       "dsp": {
         "level": "moderate",
         "basis": "measured-comparison",
-        "rationale": "The peak was 171.4 executed instructions per sample in DICE, about 55% of the recorded SPRING REV reference. The chip model gives 270.7 cycles, 444.1 for 0.1.1. Not read on a unit.",
+        "rationale": "The peak was 171.4 executed instructions per sample in DICE, about 55% of the recorded SPRING REV reference. The chip model gives 270.7 cycles, 444.1 for 0.1.1. Eight copies in DICE brought T1–T4 to a peak of 50.4% on the unit, and T5–T8 to 58.8%.",
         "source": "evidence/performance.json"
       },
       "memory": {
@@ -260,7 +260,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "0.1.2 has not run on a unit. In the emulator VOWL and DECI equal 0.1.1 bit for bit, and SHFT and FM differ by about 80 dB below all but near-silent hits. The unit results in TESTING.md belong to 0.1.1.",
+    "summary": "0.1.2 ran on the owner's MKII in unsaved trials (25 and 26 December 2026): every TYPE on both cores, eight copies on four tracks, 40 Part changes, no stop and no skipped frame. Recordings of SHFT and FM match 0.1.1 to about 85 dB below the signal. In the emulator VOWL and DECI equal 0.1.1 bit for bit. Not tested: listening by ear, a saved project from 0.1.1, a power cycle, an MKI.",
     "hardwareStatus": "historical",
     "gates": [
       "Worst-case cycles under parameter modulation and maximum load",
@@ -307,7 +307,7 @@
       "path": "media/ot-setup.png",
       "captureType": "hardware",
       "caption": "Choose JOHNSON X2 in FX1 and turn ENV left for a faster decay on each vowel.",
-      "alt": "T2 FX1 setup with JOHNSON X2 selected, VOWL, negative ENV and STPS 15.",
+      "alt": "T2 FX1 setup with JOHNSON X2 selected, TYPE on VOWL and ENV turned left.",
       "credit": "repeat98",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
@@ -315,9 +315,9 @@
         "page": "FX1 SETUP",
         "shows": "location-and-controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.1.1-experimental",
-        "imageSha256": "a8fd9369b735a80932e4be1e8d55eb3832702a77b7ec6a12532c4e75da165b11",
-        "setup": "Octatrack MKII on OS 1.40C, RAM development base d324c269b61c1a20. T2 on C02, Part 1 during the timed trial of 038341ce. LCD read over USB at 2×."
+        "moduleVersion": "0.1.2-experimental",
+        "imageSha256": "e7501b26a5a75f9f7d93795a9a8ee7e768bd540d1092065ac667caed2c0a708b",
+        "setup": "Octatrack MKII on OS 1.40C, RAM development twin 09e5b12b of base 0.8.12. T2 of D01 during the unsaved trial of 27647850. LCD read over USB at 2×."
       }
     },
     {
@@ -332,16 +332,16 @@
         "page": "FX1",
         "shows": "controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.1.1-experimental",
-        "imageSha256": "a8fd9369b735a80932e4be1e8d55eb3832702a77b7ec6a12532c4e75da165b11",
-        "setup": "Octatrack MKII on OS 1.40C, RAM development base d324c269b61c1a20. T2 on C02, Part 1 during the timed trial of 038341ce. LCD read over USB at 2×."
+        "moduleVersion": "0.1.2-experimental",
+        "imageSha256": "e7501b26a5a75f9f7d93795a9a8ee7e768bd540d1092065ac667caed2c0a708b",
+        "setup": "Octatrack MKII on OS 1.40C, RAM development twin 09e5b12b of base 0.8.12. T2 of D01 during the unsaved trial of 27647850. LCD read over USB at 2×."
       }
     },
     {
       "path": "media/ot-setup2.png",
       "captureType": "hardware",
       "caption": "Select JOHNSON X2 again in FX2 and turn setup C to DICE for a different effect on each hit.",
-      "alt": "T2 FX2 setup with JOHNSON X2 selected, DICE and STPS 64.",
+      "alt": "T2 FX2 setup with JOHNSON X2 selected and TYPE on DICE.",
       "credit": "repeat98",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
@@ -349,9 +349,9 @@
         "page": "FX2 SETUP",
         "shows": "location-and-controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.1.1-experimental",
-        "imageSha256": "a8fd9369b735a80932e4be1e8d55eb3832702a77b7ec6a12532c4e75da165b11",
-        "setup": "Octatrack MKII on OS 1.40C, RAM development base d324c269b61c1a20. T2 on C02, Part 1 during the timed trial of 038341ce. LCD read over USB at 2×."
+        "moduleVersion": "0.1.2-experimental",
+        "imageSha256": "e7501b26a5a75f9f7d93795a9a8ee7e768bd540d1092065ac667caed2c0a708b",
+        "setup": "Octatrack MKII on OS 1.40C, RAM development twin 09e5b12b of base 0.8.12. T2 of D01 during the unsaved trial of 27647850. LCD read over USB at 2×."
       }
     },
     {
@@ -366,9 +366,9 @@
         "page": "FX2",
         "shows": "controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.1.1-experimental",
-        "imageSha256": "a8fd9369b735a80932e4be1e8d55eb3832702a77b7ec6a12532c4e75da165b11",
-        "setup": "Octatrack MKII on OS 1.40C, RAM development base d324c269b61c1a20. T2 on C02, Part 1 during the timed trial of 038341ce. LCD read over USB at 2×."
+        "moduleVersion": "0.1.2-experimental",
+        "imageSha256": "e7501b26a5a75f9f7d93795a9a8ee7e768bd540d1092065ac667caed2c0a708b",
+        "setup": "Octatrack MKII on OS 1.40C, RAM development twin 09e5b12b of base 0.8.12. T2 of D01 during the unsaved trial of 27647850. LCD read over USB at 2×."
       }
     }
   ],
