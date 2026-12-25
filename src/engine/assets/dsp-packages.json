@@ -892,8 +892,8 @@
       "key": "RESONATOR",
       "author": "repeat98",
       "sources": {
-        "modules/resonator/resonator.asm": "ad25b6c416453b38627dfec2fb1fe5a07f341907644eb7d4f17e907a055281d9",
-        "modules/resonator/manifest.py": "1182c72f37f16f85e5111fea45cfe6c65894f47a390e1ed2eaa7c9898d55c4f6"
+        "modules/resonator/resonator.asm": "6f8ef8f7cf30ec11c312d9d1befd3bce5af8d5505680f8ead57989ea977dc1be",
+        "modules/resonator/manifest.py": "2f72e9536f95f486abeac8e9a12bc1f594aa2c10f0f74246951d853957640730"
       },
       "fxId": 7,
       "words": 973,
