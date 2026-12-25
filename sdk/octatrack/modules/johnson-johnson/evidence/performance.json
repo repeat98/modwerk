@@ -2,7 +2,7 @@
   "schema": 1,
   "module": "johnson-johnson",
   "version": "0.1.2-experimental",
-  "sourceSha256": "64b7f0b637cbde628a8e308e17e5a386a512358e70de86c94edfb225f4106cdd",
+  "sourceSha256": "5cc18c7fef42808eda94d8beb420922457a481c9097de791625be99a78f33979",
   "kind": "dsp",
   "cycles": {
     "unit": "instructions/sample",
