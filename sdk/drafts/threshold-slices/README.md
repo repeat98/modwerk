@@ -1,6 +1,6 @@
 # Threshold Slices
 
-Version: `0.1.3-experimental` · author: @jonathanwardle1992-beep · draft.
+Version: `0.1.4-experimental` · author: @jonathanwardle1992-beep · draft.
 
 ## Overview
 
@@ -25,7 +25,7 @@ The right side shows the scan as a percent, then CREATE or REPLACE, or EMPTY, SH
 ## Usage
 
 1. Stop recording into the buffer you are editing. Playback of the pattern can continue.
-2. Open the popup and set the threshold and the gap. A drum loop often starts well at 40 and 50 ms. Then wait for the result: a loop of a few seconds scans in a few seconds, but a sample of about two minutes takes about two minutes. Turning an encoder starts the scan again, so set the encoders first.
+2. Open the popup and set the threshold and the gap. A drum loop often starts well at 40 and 50 ms. Then wait for the result: a loop of a few seconds scans in a few seconds, but a long sample takes minutes: about two for one two-minute sample, and about six for another long one. Turning an encoder starts the scan again, so set the encoders first.
 3. Press YES, then YES at the stock question. Play the slices with slice mode on. DELETE SLICE and DELETE ALL SLICES clear them the usual way.
 
 ### Quick tutorial: chop a loop on its hits
@@ -41,6 +41,7 @@ The right side shows the scan as a percent, then CREATE or REPLACE, or EMPTY, SH
 - Replacing slices can change the slice numbers parameter locks point at, on every track that uses the sample.
 - Slices written while the sequencer plays don't reach that playback: the track keeps playing the old slices, also after STOP and PLAY. Stock's CREATE SLICE GRID does the same (MKII, base 0.8.7, 19 December 2026). Write slices with the transport stopped.
 - A start on a rise can still click. Nothing is saved on its own.
+- The CPU meter averaged about 90 % on a MKII while a pattern played with the 0.1.3 popup open. No dropout was heard. 0.1.4 draws the popup less often; its effect has not been measured on a unit.
 - Tried by hand on a MKII only, never kept: not on the MKI, nor after a project save and a power cycle.
 
 ## Tests and measurements
@@ -53,4 +54,4 @@ Original module by @jonathanwardle1992-beep, MIT ([LICENSE](LICENSE)). The popup
 
 ## Screens and audio
 
-Every screen was checked against this README on a MKII on 20 December 2026 ([TESTING.md](TESTING.md)). No captures are in the repository.
+Every screen was checked against this README on a MKII on 20 December 2026, and the + and % added in 0.1.3 on 25 December ([TESTING.md](TESTING.md)). No captures are in the repository.

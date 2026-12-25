@@ -53,6 +53,25 @@ void ts_device_clear(unsigned char *frame,uint32_t x,uint32_t y,uint32_t w,uint3
   for(uint32_t column=x;column<x+w;++column)frame[column*8u+7u-band]&=keep;
  }
 }
+void ts_device_blank(union ts_device_popup *popup)
+{
+ for(uint32_t i=0;i<256u;++i)popup->words[i]=0;
+}
+/* Replaces columns 3-124, rows 1-62 of the screen with the popup, a word at a
+ * time. Rows 0 and 63 of those columns, the end bits of a column, stay. */
+void ts_device_copy(unsigned char *frame,const union ts_device_popup *popup)
+{
+ typedef uint32_t __attribute__((may_alias,aligned(1))) screen_word;
+ static const union { unsigned char bytes[8]; uint32_t words[2]; } keep={{0x80,0,0,0,0,0,0,0x01}};
+ screen_word *to=(screen_word *)(frame+TS_POPUP_X*8u);
+ const uint32_t *from=popup->words+TS_POPUP_X*2u;
+ const uint32_t upper=keep.words[0],lower=keep.words[1];
+ for(uint32_t left=TS_POPUP_W;left;--left) {
+  to[0]=(to[0]&upper)|from[0];
+  to[1]=(to[1]&lower)|from[1];
+  to+=2;from+=2;
+ }
+}
 /* Original compact lettering for the instrument-sized popup fields. */
 void ts_device_small_text(unsigned char *frame,uint32_t x,uint32_t y,const char *s)
 {

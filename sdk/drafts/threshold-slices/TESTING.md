@@ -1,5 +1,18 @@
 # Threshold Slices testing
 
+0.1.4-experimental: only how the popup reaches the screen changes; the scan and what the popup shows are the same as 0.1.3. 0.1.3 drew the whole popup for every composed frame, about 2,100 single-pixel writes. 0.1.4 draws it into its own copy when something shown changes and otherwise copies 122 columns, two words each. Host check (`test_popup.c`, run by `sdk.tests.test_threshold_slices`): over 200,000 random state changes the copied popup equals the drawn one, with the rest of the screen untouched, and leaving any of six tested fields out of the change check fails it. The package builds (module `768a69b3`, sha256 `a3e8ec0d…`, 6416 bytes of code and data, 2620 of bss). Not on a unit yet, so the CPU saving is not measured.
+
+0.1.3 on the owner's MKII, 25 December 2026: flashed base 0.8.10 (`0541c8f4`), 31 modules, package sha256 `0f4d5cec…` (the source of the `43e8c1b3…` build below; the output file's name is part of the package, so its checksum differs). A 2400 s `device test`, rolled back, the same 31 modules read back: no crash, stall, freeze or skipped render. The screen was read over USB every 3 to 4 seconds while the tester drove; the captures are not committed.
+
+- CH reads L+R and the scan shows its % sign: the two characters 0.1.3 added.
+- A long Flex sample at THR 100 GAP 400 took about six minutes a scan (359 s for the one timed from 0 % to the end with the pattern playing) and ended EMPTY.
+- CPU: with the pattern playing and the popup open, the CPU meter averaged 88 to 94 % in each five-minute window, with peaks of 100 %. The 88 % window was mostly a finished scan with the popup left open, so the scan is not the only cost. The window in which the popup was closed averaged 52 %, with the pattern playing for under half of it. The stock editor open and playing without the popup was not measured, so the popup's share is not proven. The tester heard no stutter or dropout.
+- THR turned up and down for about 75 s with the pattern playing: each turn restarted the scan at 50 %, and nothing stuck.
+- CREATE, on an Amen loop with no slices, transport stopped, THR 10 GAP 400: CREATE 6 SLICE, stock's CREATE SLICES? question, then the markers. The project was saved afterwards.
+- The loader's refusal count is not this module's: without it installed, the same base and 31 modules gave 43 refusals in 170 s, about one every 4 s, which matches the device session's 4 s ping.
+
+Not confirmed: the slices after a Part reload, a project reload and a power cycle.
+
 0.1.3-experimental: only the popup's lettering and the count beside a one-hit EMPTY change; the scan is the same as 0.1.1. The popup font gains + and %, so CH reads L+R and the scan reads `53%`, not `L R` and `53`. A single hit now reads EMPTY 0 SLICE, never EMPTY 1 SLICE. Host checks pass (`verify.py`, `sdk.tests.test_threshold_slices`, `module:doctor --draft`: the experimental lines green), and the package builds (module `4f049e73`, sha256 `43e8c1b3…`). Not on a unit yet: the two new characters on the screen.
 
 0.1.2 source on the owner's MKII, 20 December 2026: flashed base 0.8.7 (`34f819c1`), the same 24 modules as 19 December, Track Mutes' setting on. The 19 December package was not kept, so it was rebuilt from this branch: `python3 -B sdk/runtime/loader/build.py device_module.c threshold.c device_font.c --subscribe ot_sample_editor_actions:ts_sample_action:60` gave module `11e570be` (sha256 `05a0c584…`). The `--subscribe` flag carries `runtime.json`'s table entry, which a build from C sources does not read. A first build without it (`10608ce0`, sha256 `c6fb82ea…`) loaded, but the SLICE menu had no CREATE THRESHOLD SLICES row; its 1800 s `device test` was rolled back with no crash, stall, freeze or skipped track. The 1800 s `device test` of `05a0c584` was rolled back with no fault logged, and noted the CPU at 90 % or more for 32 s, starting about 196 s in, during the scan of the long sample below. The 24 modules read back afterwards. Step 11 (the screen read over USB about once a second while the tester drove; the captures are not committed):
@@ -60,11 +73,11 @@ CPU price, measured on the owner's MKII on 19 December 2026 (`npm run device:pri
 
 ## Resources
 
-The USB package `78d89ec0`: 5972 bytes of ColdFire code and data and 1592 bytes of bss, from its header. No DSP memory.
+The 0.1.4 USB package `a3e8ec0d`: 6416 bytes of ColdFire code and data and 2620 bytes of bss, from its header. The popup's copy of the screen is 1024 bytes of that. No DSP memory.
 
 ## Hardware
 
-See "Hardware and audio quality". Not yet run: a scan of 0.1.1 with the pattern playing, a project save and reload, and an audio capture.
+See "Hardware and audio quality". Not yet run: 0.1.4 on a unit, a project reload and power cycle with slices written, and an audio capture.
 
 ### Test procedure: 0.1.2-experimental, 19 December 2026
 

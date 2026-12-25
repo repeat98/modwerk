@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.1.4-experimental",
+    "date": "2026-12-25",
+    "changes": [
+      "Changed: the popup is drawn only when something on it changes, then copied to the screen. 0.1.3 drew the whole popup pixel by pixel for every frame. On a MKII with base 0.8.10 the CPU meter averaged 88 to 94 % while a pattern played and the popup was open, also after the scan had finished (PR #1285). No fault was logged and the tester heard no dropout.",
+      "Not verified: whether this lowers the CPU meter on a unit. Host tests check that the popup looks the same. The scan itself is unchanged.",
+      "Documentation: the README says a long sample can take about six minutes to scan."
+    ]
+  },
+  {
     "version": "0.1.3-experimental",
     "date": "2026-12-20",
     "changes": [

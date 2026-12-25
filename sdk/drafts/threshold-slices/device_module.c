@@ -27,6 +27,8 @@ static uint32_t consumed[2];
 #define COUNTS_PER_STEP 4
 
 static uint32_t saved_peak,peak_ready;
+static union ts_device_popup popup;
+static uint32_t popup_shown; /* shown() of what popup holds; 0: nothing drawn yet */
 static void close_editor(void)
 {
     if(active && editor)editor->cancel(token);
@@ -200,11 +202,17 @@ static uint32_t progress(void)
     into=scan.cursor-view.trim_start;if(into>span)into=span;
     pct=into*50u/span;return scan.phase?pct+50u:pct;
 }
-void module_draw(unsigned char *frame)
+/* Everything the popup shows, so an unchanged popup is copied, not drawn again. */
+static uint32_t shown(void)
+{
+    uint32_t done=scan.phase>=2u,result=done?scan.count:progress();
+    return level | gap<<4 | channel<<7 | (unsupported?1u:0u)<<9 | done<<10 |
+        (done?scan.status&7u:0u)<<12 | (done?reply&15u:0u)<<15 | (view.count?1u:0u)<<19 | (result&127u)<<20 |
+        (!view.frames || view.trim_end<=view.trim_start?1u:0u)<<27 | 1u<<31;
+}
+static void compose(unsigned char *frame)
 {
     char line[32],*at;
-    if(!active || !frame)return;
-    ts_device_clear(frame,3,1,122,62);
     ts_device_text_at(frame,4,4,"THRESHOLD SLICES");
     ts_device_invert(frame,4,3,120,9);
     ts_device_dashed_box(frame,6,15,81,38);
@@ -238,4 +246,19 @@ void module_draw(unsigned char *frame)
         right(frame,120,31,line);
     }
     ts_device_box(frame,3,1,122,62);
+}
+/* The base calls this for every composed frame. Drawing the popup pixel by
+ * pixel each time kept the UI task busy while a pattern played, so it is drawn
+ * once per change and copied from here. */
+void module_draw(unsigned char *frame)
+{
+    uint32_t now;
+    if(!active || !frame)return;
+    now=shown();
+    if(now!=popup_shown) {
+        ts_device_blank(&popup);
+        compose(popup.bytes);
+        popup_shown=now;
+    }
+    ts_device_copy(frame,&popup);
 }
