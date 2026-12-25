@@ -773,12 +773,12 @@
     {
       "id": "resonator",
       "slots": "both",
-      "cycles": 256,
+      "cycles": 197,
       "cyclesKind": "executed",
       "state": 91,
       "buffer": 0,
-      "version": "0.1.1-experimental",
-      "path": "octatrack-modules/resonator/0.1.1-experimental.mwrm",
+      "version": "0.1.2-experimental",
+      "path": "octatrack-modules/resonator/0.1.2-experimental.mwrm",
       "abi": 6,
       "features": 0,
       "sites": 0,
@@ -786,8 +786,8 @@
       "fills": 0,
       "name": "Resonator",
       "module": "5bdf8162",
-      "bytes": 8460,
-      "sha256": "e2ff22f7806cc1b3a7278a7f756c8e976e6cf10ec7876a46ca2834a6a90816e6"
+      "bytes": 8220,
+      "sha256": "327926b4d03186b47462a69470732e831c0adf5d97e2fb6b3288707628f074d0"
     },
     {
       "id": "mackity",

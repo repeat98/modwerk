@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "kind": "source-packages",
-  "sourceCommit": "d1f695c0d360d2657b1b316b51d77bb1e6de7723",
+  "sourceCommit": "7cf24afb51f6be857a95af3509bac03e01703225",
   "nativeRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
-  "sourceTreeSha256": "f88195e3955edc37da922622248991e9db47c56b186ac0ad54407379c353c393",
+  "sourceTreeSha256": "52485fd6c5e5da640f32f116d39f26034d3fec190e4b1838b7da33c42982e615",
   "compilerSha256": "015c7b4f8c2ba266bb65a6a10473234d2c089ecc96e0846ef2f969d3eaf9a74d",
   "moduleVersions": {
     "miniverb": "0.3.1-experimental",
@@ -18,7 +18,7 @@
     "ring-sc": "0.2.1-experimental",
     "vibrato": "0.1.0-experimental",
     "resonator": "0.1.1-experimental",
-    "mackity": "0.1.1-experimental",
+    "mackity": "0.1.0-experimental",
     "midiverb": "0.2.0-experimental",
     "ringbank": "0.1.0-experimental",
     "void": "0.1.1-experimental",
@@ -34,8 +34,8 @@
     "fet76": "0.1.0-experimental",
     "vca160": "0.1.0-experimental",
     "verberation": "0.1.0-experimental",
-    "flanger": "0.1.1-experimental",
-    "phaser": "0.1.1-experimental",
+    "flanger": "0.1.0-experimental",
+    "phaser": "0.1.0-experimental",
     "tuned-comb": "0.1.0-experimental",
     "echohall": "0.1.0",
     "dub-johnson": "0.1.0-experimental",
@@ -75,8 +75,8 @@
   },
   "files": {
     "dsp-packages.json": {
-      "bytes": 263494,
-      "sha256": "2d2da90f31ef1e033c8c68c5f3114019c46327af65c44ecf90de812d6e535cc2"
+      "bytes": 262297,
+      "sha256": "6d1226d8786a97e8dc62a6c8707e681e367f6f8e0b84c061b386e4fb0c5c59d5"
     },
     "resident-dsp.json": {
       "bytes": 6981,

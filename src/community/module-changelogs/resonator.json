@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.1.2-experimental",
+    "date": "2026-12-24",
+    "changes": [
+      "Resonator needs much less of the DSP, so more effects fit beside it.",
+      "Its sound and controls are unchanged, and saved projects play as before."
+    ]
+  },
+  {
     "version": "0.1.1-experimental",
     "date": "2026-11-27",
     "changes": [
