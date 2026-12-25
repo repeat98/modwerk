@@ -11,7 +11,7 @@ dispatcher, the panel and the sound on a unit.
 
 Gates:
   1. Every instruction decodes as the mnemonic written (no mpysu); the sample
-     loop is straight-line.
+     loop is straight-line, but for modes 1 to 6's loop, which is too.
   2. MIX 0 is exact passthrough, MIX 100 leaves the dry at (28/128)^2, MIX 127
      with the ring silenced is digital silence; zero in is exactly zero out
      with COLUN off and on. The mix is at constant power (dry^2 + ring^2 = 1
@@ -47,7 +47,7 @@ Gates:
   9. One PURE voice is centred (L == R); a chord differs L/R; TONE's two
      ends differ.
  10. The table's short forms, for every knob value (tables.py's models of
-     rzntheta, rzdecay and rzlerp): each note's theta is bit for bit the 24-bit
+     rznote and rzlerp): each note's theta is bit for bit the 24-bit
      theta of its frequency; the interpolated decay keeps T60 within 1 %,
      the input gain within 0.1 dB and TONE's corner within 2 % of their
      curves. In dsp_host: NOTE 0, 115, 116 and 127 ring at their pitch
@@ -243,10 +243,11 @@ def main():
     bad = [f"{a:04x} {wrote[a]} -> {m}" for a, m in dis if a in wrote and wrote[a] != m]
     gate("every instruction decodes as written", not bad and len(wrote) > 100, ", ".join(bad[:5]))
     gate("no mpysu anywhere", not [a for a, m in dis if m.startswith(("mpysu", "macsu"))])
-    do_at = max(a for a, m in dis if m == "do" and a < syms["rzframe"])
+    # Since 0.1.3 modes 1 to 6 are a loop of their own (rzmode): the sample loop's `do` is the one before it.
+    do_at = sorted(a for a, m in dis if m == "do" and a < syms["rzframe"])[-2]
     loop = [m for a, m in dis if do_at <= a < syms["rzframe"]]
     branch = re.compile(r"^(b|j)(sr|ra|mp|cc|cs|ne|eq|lt|le|gt|ge|pl|mi)|^rep|^brk")
-    gate("sample loop is straight-line", loop.count("do") == 1 and not [m for m in loop if branch.match(m)])
+    gate("sample loop is straight-line", loop.count("do") == 2 and not [m for m in loop if branch.match(m)])
 
     nh = T["note_hz"]
     off = [n for n in range(128) if T["note_word"](n) != T["theta"](nh(n))]

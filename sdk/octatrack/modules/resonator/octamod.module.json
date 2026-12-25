@@ -3,7 +3,7 @@
   "id": "resonator",
   "key": "RESONATOR",
   "name": "Resonator",
-  "version": "0.1.2-experimental",
+  "version": "0.1.3-experimental",
   "category": "effects",
   "author": {
     "github": "repeat98",
@@ -261,7 +261,7 @@
     "conflicts": [],
     "uiClaims": [],
     "limitations": [
-      "Three 15-minute RAM trials ran on the owner's unit (drafts of 23 Nov 2026), the first two to their end with no crash, stall, freeze or skipped track; the third, the eight-partial build, was unplugged by the owner at about 8 minutes. This layout (no DAMP, TONE on page 1) then passed the test procedure as 0.1.0 (24 Nov 2026) and 0.1.1 (19 Dec 2026). 0.1.2, the same sound for less DSP time, ran on the owner's MKII in unsaved trials (25 Dec 2026).",
+      "Three 15-minute RAM trials ran on the owner's unit (drafts of 23 Nov 2026), the first two to their end with no crash, stall, freeze or skipped track; the third, the eight-partial build, was unplugged by the owner at about 8 minutes. This layout (no DAMP, TONE on page 1) then passed the test procedure as 0.1.0 (24 Nov 2026) and 0.1.1 (19 Dec 2026). 0.1.2, the same sound for less DSP time, ran on the owner's MKII in unsaved trials (25 Dec 2026). 0.1.3, the same sound from a shorter program, has not run on a unit yet.",
       "A pitch, chord or type change settles within eight DSP blocks (2.9 ms): one partial retunes per block.",
       "Pitches assume 44.1 kHz. The input is summed to mono; the ring is spread across the stereo field.",
       "A sustained tone on a mode's pitch with long DCAY and high GAIN soft-clips; lower GAIN or DCAY for a clean ring."
@@ -269,23 +269,23 @@
     "effectId": 7
   },
   "resources": {
-    "recorded": "2026-12-24",
+    "recorded": "2026-12-25",
     "storage": {
       "label": "DSP program / state",
-      "display": "1480 words / 91-word state",
+      "display": "973 words / 91-word state",
       "value": null,
       "unit": "see display",
       "method": "static",
-      "conditions": "1,480 assembled program words on each DSP core (813 code, 667 table), placed in the space of SPRING REV and PLATE REV with 177 words to spare; 91 words of the 256-word X block per instance; no buffer and no Y memory.",
+      "conditions": "973 assembled program words on each DSP core (501 code, 472 table), placed in the space of SPRING REV and PLATE REV with 684 words to spare; 91 words of the 256-word X block per instance; no buffer and no Y memory.",
       "source": "TESTING.md"
     },
     "processing": {
       "label": "DSP instruction peak",
-      "display": "195 instructions/sample per instance",
+      "display": "191 instructions/sample per instance",
       "value": null,
       "unit": "see display",
       "method": "emulator",
-      "conditions": "benchmark_stock_dsp.py's method (one instance per core, 16-sample blocks, null stub subtracted) with the stock effects run through the same moving and split cases: worst of 249 cases 194.8 with a trig split (193.1 unsplit), against 314.2 for SPRING REV. Static loop count 166 cycles/sample. Executed instructions, not chip cycles.",
+      "conditions": "benchmark_stock_dsp.py's method (one instance per core, 16-sample blocks, null stub subtracted) with the stock effects run through the same moving and split cases: worst of 249 cases 191.3 with a trig split (189.5 unsplit), against 314.2 for SPRING REV. Static loop count 168 words/sample. Executed instructions, not chip cycles.",
       "source": "TESTING.md"
     },
     "cpuPrice": {
@@ -308,21 +308,21 @@
       "dsp": {
         "level": "moderate",
         "basis": "measured-comparison",
-        "rationale": "194.8 executed instructions/sample worst case with trig splits, against 314.2 for SPRING REV and 330.9 for DJ EQ (the dearest stock effect) under the same cases: 0.62 of SPRING REV (0.1.1: 0.81). The static bound for four per core is 18,496 of 49,920 modeled cycles per 16-frame block. No unit has timed 0.1.2: the 8.0 points one instance raised its core's DSP meter by are 0.1.1's, at the test pattern's settings; chip timing at the dearest setting is unmeasured.",
+        "rationale": "191.3 executed instructions/sample worst case with trig splits, against 314.2 for SPRING REV and 330.9 for DJ EQ (the dearest stock effect) under the same cases: 0.61 of SPRING REV (0.1.2: 0.62). The static bound for four per core is 17,192 of 49,920 modeled cycles per 16-frame block. No unit has timed 0.1.3: the 5.0 points one instance raised its core's DSP meter by are 0.1.2's, at the default settings; chip timing at the dearest setting is unmeasured.",
         "source": "TESTING.md"
       },
       "memory": {
         "level": "moderate",
         "basis": "source-estimate",
-        "rationale": "1,480 program words per core in two given-up stock reverbs' space, 91 used words of the 256-word X block per instance, no buffer: 273 bytes of state per instance (in a 768-byte X block) and 6,644 bytes shared for the USB package (10,820 in the native card build).",
+        "rationale": "973 program words per core in two given-up stock reverbs' space, 91 used words of the 256-word X block per instance, no buffer: 273 bytes of state per instance (in a 768-byte X block) and 5,123 bytes shared for the USB package (7,790 in the native card build).",
         "source": "TESTING.md"
       }
     }
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "verify.py passes in dsp_host (47 gates: pitch, chords, Colundi, scale, bodies, decay, silence, MIX at constant power, the soft clip's alias, split, dirty state); perf:audit passes at 0.62 of SPRING REV's worst. 0.1.2 plays and keeps its state bit for bit as the released 0.1.1 package in the DSP emulator, over random and moving settings, trig splits and both cores. On the owner's MKII its recording matches 0.1.1's, in unsaved trials (25 December 2026). On the owner's MKII npm run test:procedure passed on 0.1.1 (19 December 2026, steps 1-4 and 6-10; the emulator rehearsal left out) and twice on 0.1.0 (24 November 2026, steps 1-4 and 6-10), with the by-hand checks and edge cases in TESTING.md. The owner listened to 0.1.1 on the unit with MIX moving and reported the crackle gone (19 December 2026).",
-    "hardwareStatus": "reported",
+    "summary": "verify.py passes in dsp_host (47 gates: pitch, chords, Colundi, scale, bodies, decay, silence, MIX at constant power, the soft clip's alias, split, dirty state); perf:audit passes at 0.61 of SPRING REV's worst. 0.1.3 plays and keeps its state bit for bit as the released 0.1.2 package in the DSP emulator, over random and moving settings, trig splits and both cores, and has not run on a unit. On the owner's MKII 0.1.2's recording matches 0.1.1's, in unsaved trials (25 December 2026). On the owner's MKII npm run test:procedure passed on 0.1.1 (19 December 2026, steps 1-4 and 6-10; the emulator rehearsal left out) and twice on 0.1.0 (24 November 2026, steps 1-4 and 6-10), with the by-hand checks and edge cases in TESTING.md. The owner listened to 0.1.1 on the unit with MIX moving and reported the crackle gone (19 December 2026).",
+    "hardwareStatus": "historical",
     "evidenceRevision": "c3a0aa1668313945d77ff411cf47bdc505412e29",
     "gates": [
       "Worst-case cycles under parameter modulation and maximum load",

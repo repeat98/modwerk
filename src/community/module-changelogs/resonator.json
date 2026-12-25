@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.1.3-experimental",
+    "date": "2026-12-25",
+    "changes": [
+      "Resonator's program is a third shorter and leaves more of the DSP's memory to other effects.",
+      "Its sound and controls are unchanged, and saved projects play as before."
+    ]
+  },
+  {
     "version": "0.1.2-experimental",
     "date": "2026-12-25",
     "changes": [
