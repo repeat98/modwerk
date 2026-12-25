@@ -58,6 +58,7 @@ class Machine:
         lane = sym["CURVALS"] + 72 * T
         w(lane + sym["CV_ATK"], b"\4"); w(lane + sym["CV_HOLD"], b"\x7f"); w(lane + sym["CV_REL"], b"\x14")
         w(lane + sym["CV_VOIC"], b"\1")
+        self.effective = {}  # slot -> value, after the scene morph and the LFOs, where it differs from the lane's
         # Stock code the paths reach, as stubs: the sample renderer an FM track gets before its first START (sy_fast),
         # and the voice kill's return (po_kill).
         w(sym["STOCK_RENDER"], bytes.fromhex("70004e75"))  # moveq #0,%d0; rts
@@ -101,11 +102,22 @@ class Machine:
     def seen(self):
         return b"".join(bytes(self.u.mem_read(at, n)) for at, n in WATCH)
 
+    def copier(self, ping):
+        """The frame builder before the LFO pass: the lane's page-1 values (value << 8), with the scenes and the LFOs, into
+        the packer's record (slots 6-11, the LFO page) and the DSP voice record (12-17, the AMP page). frame writes 0-5."""
+        lane = self.u.mem_read(self.sym["CURVALS"] + 72 * T, 18)
+        words = [self.effective.get(slot, value) for slot, value in enumerate(lane)]
+        half = lambda at, values: self.u.mem_write(at, struct.pack(">6H", *(int(v * 256) for v in values)))
+        half(REC + 12, words[6:12])
+        half(self.sym["DSP_REC"] + ((ping & 1) << 9) + 64 * T, words[12:18])
+        half(self.sym["DSP_REC"] + ((~ping & 1) << 9) + 64 * T, [0] * 6)  # last frame's half, which the DSP has: not compared
+
     def frame(self, ping, start=None, glide=0):
         """One audio frame of track T: the copier's record, the frame's masks, the START, the two render calls."""
         u, s = self.u, self.sym
         u.mem_write(REC, struct.pack(">6H", 0x4000, 16 << 8, 40 << 8, 0x4000, 0, 40 << 8))  # PTCH, STRT, LEN, RATE, RTRG, RTIM
         u.mem_write(s["PING_AT"], struct.pack(">I", ping))
+        self.copier(ping)
         u.mem_write(s["GLIDE_AT"], bytes([glide]))
         u.mem_write(s["NIBBLE"], bytes(0x10 | start if t == T and start is not None else 0 for t in range(8)))
         out, used = [], self.count
@@ -154,7 +166,9 @@ class Silence(unittest.TestCase):
                 continue
             (a, ca), (b, cb) = (m.frame(*args) for m in machines)
             for new, full in zip(a, b):
-                if new is None or (not machines[0].on() and machines[1].on()):
+                if full is None:  # neither build renders this call (the frame's first half before the first note)
+                    self.assertIsNone(new, "step %d %s" % (at, what))
+                elif new is None or (not machines[0].on() and machines[1].on()):
                     # 0.1.6 ended the voice at silence and left the route: the full path must ship silence there too.
                     self.assertFalse(any(full[1][16 + 16:16 + 0x400]), "step %d %s" % (at, what))
                     # and the new path's own call, on the frame the kill fires, ships silence as well
@@ -187,6 +201,8 @@ class Silence(unittest.TestCase):
             m = Machine(*self.new)
             s, rec = m.sym, m.sym["sy_state"] + 128 * T
             m.u.mem_write(s["CURVALS"] + 72 * T + s["CV_REL"], b"\x7f")
+            if "po_amp" in s:  # 0.1.8: the value sy_ison keeps from the DSP voice record
+                m.u.mem_write(s["po_amp"] + 4 * T + 2, b"\x7f")
             m.u.mem_write(rec + s["S_GAIN"], struct.pack(">I", 32768))
             m.u.mem_write(rec + s["S_ON"], bytes([7 if stopped else 3]))
             for frames in range(1, most + 1):

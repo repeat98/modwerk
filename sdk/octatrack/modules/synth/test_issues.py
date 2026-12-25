@@ -1,0 +1,230 @@
+"""The reports 0.1.8 answers, on the engine's ColdFire code with the frame builder's LFO pass around it: the first
+chord on a scale (#590), the first trig after PLAY (#710), a muted track (#777), LFOs and scenes (#883).
+
+The stock pass is modelled: tracks 8 to 1, LFO 3 to 1 on each, one depth read (po_lfo3b) a call, then the sum into
+the destination's halfword. Run directly with Unicorn and m68k-elf-binutils.
+"""
+import importlib.util
+import struct
+import unittest
+
+from test_envelope import TOOLS, TRANSPORT, Voice
+from test_silence import BANK, BUF, REC, T, build
+
+OTHER, MUTED, SCALE = 0x80008200, 0x8000a000, 0x8000a010  # another track's record; what the stubs answer
+PTCH, HOLD_SLOT, REL_SLOT = 0, 13, 14
+LYDIAN, MI72 = 0x0AD5, 5 << 2 | 2
+NOTES = "C C# D D# E F F# G G# A A# B".split()
+
+
+class Track(Voice):
+    def __init__(self, compiled, voices=1, chord=0, **knobs):
+        super().__init__(compiled, voices, **knobs)
+        self.u.mem_write(self.lane + self.sym["CV_CHRD"], bytes([chord]))
+        self.pmtr, self.wave = [0, 0, 0], [0.0, 0.0, 0.0]  # LFO 1, 2, 3; DEP 1-3 are slots 9-11, so CHRD's byte is DEP3
+        self.step = 0
+        # The scale accessor and the base's ev_trig_muted: `move.l <answer>,%d0; rts`.
+        for at, answer in ((0x40001000, SCALE), (0x40001010, MUTED)):
+            self.u.mem_write(at, bytes.fromhex("2039") + struct.pack(">I", answer) + bytes.fromhex("4e75"))
+        self.u.mem_write(self.sym["SCALE_AT"], bytes.fromhex("4ef9") + struct.pack(">I", 0x40001000))
+        if "raise_ev_trig_muted" in self.sym:
+            self.u.mem_write(self.sym["raise_ev_trig_muted"], struct.pack(">I", 0x40001010))
+
+    def answer(self, at, value):
+        self.u.mem_write(at, struct.pack(">I", value))
+
+    def depth_read(self, track, lfo, pmtr, depth=None, entry="po_lfo3b"):
+        """One depth read: d0 as the stock code that follows gets it. depth None: as the record holds it."""
+        record = REC if track == T else OTHER
+        if depth is not None:
+            self.u.mem_write(record + 0x12 + 2 * lfo, struct.pack(">H", depth))
+        got = self.call(entry, d2=lfo, d4=pmtr, a0=record, a2=record, a4=self.sym["LFO_STATE"] + 8 * track)
+        return struct.unpack(">h", struct.pack(">H", got & 0xffff))[0] if got & 0xffff0000 in (0, 0xffff0000) else got
+
+    def call(self, name, *args, **regs):
+        if name != "fm_frame":
+            return super().call(name, *args, **regs)
+        # frame() stands at the masks: run the pass that works them out instead.
+        self.u.mem_write(REC, struct.pack(">6H", *(v << 8 for v in self.params)))
+        for track in range(7, -1, -1):
+            for lfo in (2, 1, 0):
+                depth = self.depth_read(track, lfo, self.pmtr[lfo] if track == T else 0)
+                if track != T or not depth:
+                    continue
+                depth += 256 if depth == 0x7f00 else 0
+                slot = self.pmtr[lfo]
+                at = REC + 2 * slot if slot < 12 else self.sym["DSP_REC"] + (self.ping << 9) + 64 * T + 2 * (slot - 12)
+                word = self.read(at, 2) + int(depth * self.wave[lfo])
+                self.u.mem_write(at, struct.pack(">H", max(0, min(0x7fff, word))))
+
+    def play(self, step=None, start=None):
+        if step is not None:
+            self.u.mem_write(self.sym["SEQ_STEP"], struct.pack(">H", step))
+        return self.render(start)
+
+    def notes(self):
+        """The sounding voices' target notes, semitones from C4, lowest first."""
+        track = self.sym["sy_state"] + 128 * T
+        word = lambda at: struct.unpack(">i", self.u.mem_read(at, 4))[0]
+        moved = word(track + self.sym["T_W"]) - word(track + self.sym["T_REF"])
+        voices = (self.sym["po_voices"] + 256 * T + 64 * i for i in range(4))
+        return sorted((word(v + self.sym["V_ROOT"]) + moved - 0x4000) / 1280 for v in voices if self.read(v + self.sym["V_STATE"], 1) == 1)
+
+    def sounding(self, most):
+        """Frames until the voice ends; most + 1 when it does not."""
+        for frame in range(most + 1):
+            if not self.on():
+                return frame
+            self.render()
+        return most + 1
+
+
+@unittest.skipUnless(TOOLS and importlib.util.find_spec("unicorn"), "needs Unicorn and ColdFire binutils")
+class Issues(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.engine = build([])
+
+    def test_590_the_first_chord_after_a_load_is_the_later_ones(self):
+        """CHRD's byte is LFO 3's depth to stock, and an unused LFO 3 points at PTCH, so it must be muted from the first
+        note on. The report: SCALE C LYDIAN, a G chord MI72, F# A# C D# on the first pass and G A C D on the later ones.
+        Those are the notes an LFO 3 six semitones off at the first START gives."""
+        for semitones in (6, -6, 3.4, 0):
+            m = Track(self.engine, 4, MI72, pitch=64 + 7)
+            m.answer(SCALE, LYDIAN)
+            m.wave[2] = semitones / MI72
+            passes = []
+            for _ in range(3):
+                m.render(0)
+                for _ in range(20):
+                    m.render()
+                passes.append(sorted(NOTES[round(n) % 12] for n in m.notes()))
+            self.assertEqual(passes, [sorted(["G", "A", "C", "D"])] * 3)
+
+    def test_710_the_first_trig_after_play_keeps_its_hold(self):
+        """HOLD counts in steps, and a step's length is measured between step changes: not across the time stopped."""
+        def steps(m, count, first=0):
+            for step in range(first, first + count):
+                for _ in range(64):
+                    m.play(step)
+        for voices in (1, 4):
+            m = Track(self.engine, voices, attack=0, hold=20, release=0)
+            m.transport(1)
+            m.play(0, 0)
+            steps(m, 4)
+            m.play(4, 0)
+            length = m.sounding(300)
+            self.assertLess(length, 130)  # 1.2 steps of 64 frames and a short fade
+            for state in (0, 2):  # STOP; pause or a MIDI stop
+                m.transport(state)
+                for _ in range(1500):
+                    m.play(0)
+                m.transport(1)
+                m.play(1, 0)
+                self.assertEqual(m.sounding(300), length)
+                steps(m, 4, 2)
+
+    def test_777_a_dropped_trig_starts_nothing_and_leaves_what_sounds(self):
+        for voices, chord in ((1, 0), (4, 0), (4, MI72)):
+            m, other = Track(self.engine, voices, chord), Track(self.engine, voices, chord)
+            m.answer(MUTED, 1 << T)
+            for start in (0, 7, None, 3):
+                self.assertFalse(any(m.render(start)))
+                self.assertFalse(m.on())
+            m.answer(MUTED, 0xff & ~(1 << T))  # the other tracks: this one plays
+            self.assertEqual(m.render(0), other.render(0))
+            for frame in range(60):
+                m.answer(MUTED, 1 << T)
+                # po_retrig sends a trig on a sounding voice at the frame's first sample
+                self.assertEqual(m.render(0 if frame % 9 == 3 else None), other.render())
+            self.assertTrue(m.on())
+            # STOP ends it, muted or not
+            m.transport(1); m.render(); m.transport(0)
+            self.assertLess(m.sounding(40), 40)
+
+    def test_777_a_muted_track_whose_note_has_ended_leaves_the_render_loop(self):
+        """A mute module drops the voice kill of a muted track (ev_voice_bind), the one a finished note asks for."""
+        for voices in (1, 4):
+            m = Track(self.engine, voices, hold=2, release=0)
+            m.render(0)
+            m.answer(MUTED, 1 << T)
+            m.u.mem_write(m.sym["VOICE_KILL"], bytes.fromhex("4e75"))
+            self.assertLess(m.sounding(200), 200)
+            self.assertFalse(any(m.render()))
+            self.assertFalse(m.read(m.sym["fm_fr"] + m.sym["FR_ROUTE"], 1) & 1 << T)
+
+    def test_777_a_key_pressed_while_muted_does_not_sound_later(self):
+        m = Track(self.engine, 4)
+        m.answer(MUTED, 1 << T)
+        m.u.mem_write(m.sym["KEYS_AT"] + T, b"\x0d")                      # key 13, held
+        m.u.mem_write(m.sym["KEYS_AT"] + 8 + 4 * T, struct.pack(">I", 1 << 12))
+        m.render(0)
+        self.assertEqual(m.read(m.sym["KEYS_AT"] + T, 1), 0)
+        self.assertFalse(m.on())
+
+    def test_883_scenes_and_lfos_reach_the_envelope(self):
+        """The frame builder puts them into the DSP voice record only; the lane keeps the knob or the lock."""
+        for voices in (1, 4):
+            def length(effective=(), wave=0.0, pmtr=0, depth=0):
+                m = Track(self.engine, voices, attack=0, hold=8, release=20)
+                m.u.mem_write(m.sym["po_clock"] + m.sym["CK_FPS"], struct.pack(">I", 64))
+                m.effective.update(effective)
+                m.pmtr[0], m.effective[9], m.wave[0] = pmtr, depth, wave
+                m.render(0)
+                return m.sounding(3000)
+            plain = length()
+            self.assertGreater(length({REL_SLOT: 80}), 5 * plain)
+            self.assertGreater(length({HOLD_SLOT: 40}), 3 * plain)
+            self.assertGreater(length(pmtr=REL_SLOT, depth=60, wave=0.999), 5 * plain)
+            self.assertGreater(length(pmtr=HOLD_SLOT, depth=40, wave=0.999), 3 * plain)
+            self.assertEqual(length({HOLD_SLOT: 127}), 3001)
+        gains = []
+        for attack in (0, 60):
+            m = Track(self.engine)
+            m.effective[12] = attack
+            for frame in range(20):
+                m.render(None if frame else 0)
+            gains.append(m.gain())
+        self.assertEqual(gains[0], 32768)
+        self.assertLess(gains[1], 2000)
+
+    def test_883_scenes_reach_voic_and_chrd(self):
+        """Between two scenes both pass through every value, rounded; each applies at the next note."""
+        MAJ = 2 << 2
+        for voic, chrd, expected in ((4, MAJ, [0, 4, 7, 12]), (2.4, MAJ, [0, 4]), (2.6, MAJ, [0, 4, 7]),
+                                     (4, MAJ + 0.6, [0, 3, 8, 12]), (4, 0, [0])):
+            m = Track(self.engine)  # the knobs: VOIC 1, CHRD ----
+            m.effective.update({8: voic, 11: chrd})
+            m.render(0)
+            self.assertEqual(m.notes(), expected, (voic, chrd))
+        m = Track(self.engine, 4, MAJ)
+        m.effective[8] = 1
+        m.render(0)
+        self.assertEqual(m.notes(), [])  # the mono voice
+        self.assertTrue(m.on())
+        for word in (0x7fff, 0x7f80, 0x7f00):  # an LFO at its ceiling: still the last value
+            self.assertEqual(m.call("fm_value", d0=word), 127)
+
+    def test_883_an_lfo_on_ptch_moves_as_far_as_on_flex(self):
+        FLEX_DEPTH, FULL = 10 << 8, 0x7f00
+        for entry in ("po_lfo3b", "po_lfo3"):
+            m = Track(self.engine)
+            m.u.mem_write(0x40003cac, bytes.fromhex("4e75"))
+            m.render(0)  # an FM voice on T
+            for lfo in (0, 1):
+                self.assertEqual(m.depth_read(T, lfo, PTCH, FLEX_DEPTH, entry), FLEX_DEPTH // 5)
+                self.assertEqual(m.depth_read(T, lfo, PTCH, FULL, entry), 0x8000 // 5)
+                self.assertEqual(m.depth_read(T, lfo, PTCH, 0, entry), 0)
+                for pmtr in (1, 3, 5, 14):  # any other destination
+                    self.assertEqual(m.depth_read(T, lfo, pmtr, FLEX_DEPTH, entry), FLEX_DEPTH)
+                self.assertEqual(m.depth_read(T + 1, lfo, PTCH, FLEX_DEPTH, entry), FLEX_DEPTH)  # any other track
+            self.assertEqual(m.depth_read(T, 2, PTCH, FLEX_DEPTH, entry), 0)  # LFO 3 is VOIC and CHRD there
+        # and on its very first note, before a frame knew the track
+        m = Track(self.engine, 4, 2 << 2)
+        m.effective[9], m.wave[0] = 10, 0.5
+        m.render(0)
+        self.assertEqual(m.notes(), [1, 5, 8, 13])  # 10 x 0.2 semitones x 0.5
+
+
+if __name__ == "__main__":
+    unittest.main()

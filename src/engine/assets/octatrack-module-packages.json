@@ -210,12 +210,12 @@
       "sites": 2,
       "copies": 38,
       "fills": 0,
-      "version": "0.1.7-experimental",
+      "version": "0.1.8-experimental",
       "name": "FM Synth",
       "module": "e8c3e4fa",
-      "bytes": 32268,
-      "sha256": "843bae95d77c04f15220e06cc4e394fe5647cd1c42bc55d5085c0489b62a865e",
-      "path": "octatrack-modules/synth/0.1.7-experimental.mwrm"
+      "bytes": 32488,
+      "sha256": "eff053e81a9e4d354c5df9b5417db8012d2a6efaeeeebc230cbc992afc6918e1",
+      "path": "octatrack-modules/synth/0.1.8-experimental.mwrm"
     },
     {
       "id": "quantizer",

@@ -1,6 +1,14 @@
-# FM Synth — 0.1.7 experimental
+# FM Synth — 0.1.8 experimental
 
-FM Synth 0.1.7 softens bass attacks, ends held notes on STOP and skips the oscillator loop when the last voice fades. This includes chords. It needs base 0.8.6 or later. On an MKII with HOLD and REL at INF, one STOP brought the FM render meter back to zero in mono and with a four-voice chord. See [TESTING.md](TESTING.md) for the comparison and remaining checks.
+FM Synth 0.1.8 fixes four reports. It needs base 0.8.6 or later, and nothing about its pages or saved data changes.
+
+- **The first chord plays the right notes ([#590](https://github.com/repeat98/modwerk/issues/590)).** With a scale on, the first chord of a track could start on other notes than every later one.
+- **The first note after PLAY follows HOLD and REL ([#710](https://github.com/repeat98/modwerk/issues/710)).** It rang on until the next trig. Keys played after STOP could end early for the same reason.
+- **LFOs and scenes reach the envelope and the chord ([#883](https://github.com/repeat98/modwerk/issues/883)).** LFO 1 and 2 and scene locks now shape AMP ATK, HOLD and REL, and VOIC and CHRD. The crossfader sweeps VOIC and CHRD through every value between two scenes, and each applies at the next note. Found, and first fixed, by Jan Kolkmeier.
+- **An LFO on PTCH moves as far as on FLEX (#883).** One unit of DEP is 0.2 semitone, as on FLEX; it was a whole semitone. **This changes a saved project that has an LFO on an FM track's PTCH: it now sweeps a fifth as far.** Set DEP five times as high to get the old sweep back, which reaches ±25 semitones at DEP 127. FLEX itself stops at ±12.8. PTCH's knob, trig locks and scene locks stay in semitones.
+- **A muted FM track is silent in Mute Modes' DT-T and OTFX-T ([#777](https://github.com/repeat98/modwerk/issues/777)).** Its trigs, keys and MIDI notes start nothing while it is muted. A note already sounding at the mute plays on to the end of its HOLD, then fades with REL in DT-T and quickly in OTFX-T. With HOLD at INF it sounds until you press STOP or unmute and play the next trig.
+
+FM Synth 0.1.7 softened bass attacks, ended held notes on STOP and skipped the oscillator loop when the last voice fades. This includes chords. On an MKII with HOLD and REL at INF, one STOP brought the FM render meter back to zero in mono and with a four-voice chord. See [TESTING.md](TESTING.md) for the comparison and remaining checks.
 
 **Two limits observed on base 0.8.8.** After switching to FM SYNTH, the live sound can retain FLEX values even when the Part shows FM defaults. Move the SRC knobs and return them to the intended values if the first note sounds off. An open USB Audio stream can also make the base mute FM SYNTH to protect playback. Close the stream if the display says USB AUDIO STREAM.
 
@@ -30,8 +38,8 @@ The dedicated machine plays without a sample. On an MKII at 140 BPM, installing 
 | SRC D | FINE | raw 64 = 0; −64…+63 cents | Fine pitch tuning. |
 | SRC E | FDBK | 0; 0…127 | Modulator feedback. |
 | SRC F | DEC | raw 40 ≈ 199 ms; 0…127 | Decay of modulation index, separate from amplitude. |
-| LFO C | VOIC | effective 1; 1…4 | Paraphonic voices. Inherited raw values outside 1…4 normalize to 1. |
-| LFO F | CHRD | ----; 32 shapes × 4 inversions | Chord shape and inversion; raw `shape<<2 | inversion`. |
+| LFO C | VOIC | effective 1; 1…4 | Paraphonic voices. Inherited raw values outside 1…4 normalize to 1. Applies at the next note, trig locks, scenes and LFOs included. |
+| LFO F | CHRD | ----; 32 shapes × 4 inversions | Chord shape and inversion; raw `shape<<2 | inversion`. Applies at the next note, as VOIC. |
 | AMP A | ATK | 4 · 0…127 | Fade-in time. The shortest ramp is about 6 ms at C4 and 16 ms at C2. |
 | AMP B | HOLD | 32 ≈ 2¼ steps · 0…127 | Gate time from the trig, including the attack. INF waits for a new trig, key release, MIDI note-off or transport stop. |
 | AMP C | REL | 64 ≈ 0.3 s · 0…127 | Fade after the gate closes. INF gives the longest fade, about 12 s from full level. |
@@ -69,7 +77,9 @@ The matching quantizer is bundled privately because FM shares its mailbox and sc
 
 One-track mono/four-voice playback and MIDI selector recovery pass in emulation. Eight simultaneous audio tracks, modulation, external MIDI note/CC traffic, parameter locks, neighbouring sample playback, Part/pattern changes, save/reload and real hardware beyond the MKII trial above are untested. Do not infer real-time headroom or project persistence from the UI/storage smoke.
 
-LFO1 and LFO2 list FLEX's destination names on an FM SYNTH track, because the machine's SRC page is a copy of FLEX's. Each name stands for the SRC knob in the same position: STRT is RATO, LEN is INDX, RATE is FINE, RTRG is FDBK and RTIM is DEC; PTCH is PTCH ([#589](https://github.com/repeat98/modwerk/issues/589)). Whether an LFO on these destinations changes the FM sound is not tested.
+LFO1 and LFO2 list FLEX's destination names on an FM SYNTH track, because the machine's SRC page is a copy of FLEX's. Each name stands for the SRC knob in the same position: STRT is RATO, LEN is INDX, RATE is FINE, RTRG is FDBK and RTIM is DEC; PTCH is PTCH ([#589](https://github.com/repeat98/modwerk/issues/589)). On the LFO page SPD3 is VOIC and DEP3 is CHRD. PTCH, SPD3 and the AMP page's ATK, HOLD and REL are tested in the emulator; the other SRC destinations are not.
+
+VOIC sweeps evenly between two scenes once you have set it: a track whose VOIC was never turned stores a value outside 1…4 that reads as 1, so the scene's voices come in only at the end of the crossfader.
 
 ## Tests and measurements
 
@@ -78,7 +88,7 @@ The shared native platform reserves 1,707 × 6,144 = 10,487,808 audio-arena byte
 
 ## Authorship and licences
 
-Tim Hastie: FM engine, voices/chords, MIDI/legato and matching quantizer, pinned to `525f4b19b04dc3ba3f3bae3b25abbf48df34a10a` (v2.9). Sam Banks: octabam wrapper/platform, pinned to `949f3be15eae5d3d16a7682b9e3218d42f6c1284`. Modwerk contributors: dedicated chooser and Part validation, sample-free source/START transport, verification, docs and original SVG. Full MIT terms are in [LICENSE](LICENSE), with the author originals retained. The original import inventory is [synth-949f3be.json](../../../imports/synth-949f3be.json). The pending adaptations are recorded in [synth-fixes-273-264.json](../../../imports/synth-fixes-273-264.json).
+Tim Hastie: FM engine, voices/chords, MIDI/legato and matching quantizer, pinned to `525f4b19b04dc3ba3f3bae3b25abbf48df34a10a` (v2.9). Sam Banks: octabam wrapper/platform, pinned to `949f3be15eae5d3d16a7682b9e3218d42f6c1284`. Jan Kolkmeier: the causes of #883 and their first fix ([#884](https://github.com/repeat98/modwerk/pull/884)), which 0.1.8's envelope, VOIC/CHRD and PTCH LFO changes follow. Modwerk contributors: dedicated chooser and Part validation, sample-free source/START transport, verification, docs and original SVG. Full MIT terms are in [LICENSE](LICENSE), with the author originals retained. The original import inventory is [synth-949f3be.json](../../../imports/synth-949f3be.json). The pending adaptations are recorded in [synth-fixes-273-264.json](../../../imports/synth-fixes-273-264.json).
 
 No firmware, extracted stock byte blobs/tables, cards, RAM dumps or compiled images are distributed. Stock expectations resolve lazily from the verified developer-owned OS by address, length and SHA-256.
 

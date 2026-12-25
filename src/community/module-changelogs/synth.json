@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.1.8-experimental",
+    "date": "2026-12-24",
+    "changes": [
+      "With a scale on, the first chord plays the same notes as later ones (#590).",
+      "The first note after PLAY and keys played after STOP follow HOLD. They could ring on or end early (#710).",
+      "LFOs and scene locks reach ATK, HOLD, REL, VOIC and CHRD. Found by Jan Kolkmeier (#883).",
+      "An LFO on PTCH moves as far as on FLEX. A saved one now sweeps a fifth as far: multiply its DEP by five to get it back.",
+      "In Mute Modes' DT-T and OTFX-T a muted FM track no longer plays its trigs. A note already sounding finishes (#777)."
+    ]
+  },
+  {
     "version": "0.1.7-experimental",
     "date": "2026-12-19",
     "changes": [

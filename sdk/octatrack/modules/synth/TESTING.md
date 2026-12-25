@@ -1,3 +1,97 @@
+# FM Synth 0.1.8 experimental
+
+## Four fixes, 24 December 2026
+
+**Not run on a unit.** Everything in this section comes from the module's own ColdFire tests and from ot_emu on a
+computer. Package `eff053e81a9e4d354c5df9b5417db8012d2a6efaeeeebc230cbc992afc6918e1` (32,488 bytes), Modwerk base 0.8.10 built from this repository (identity `0541c8f4`),
+OS 1.40C, MKII panel. The package was installed over the emulated USB link, the machine picked on the panel, and the
+eight track stems recorded before the mix. "0.1.7" is the published package `843bae95` on the same base.
+
+### What was wrong, and what changed in `upstream/synth/poly.s`
+
+| Report | Cause | Change |
+| --- | --- | --- |
+| #590, wrong first chord | CHRD's byte is LFO 3's depth to stock, and an unused LFO 3 points at PTCH. Up to 0.1.5 it was muted only while a note sounded, so the first note after each STOP started at another pitch and the chord was put on the scale from there. 0.1.6 muted it between notes too, but worked out which tracks are FM on track 1, which the LFO pass reaches last. So the first note of tracks 2 to 8 after a load or a machine pick was still wrong. | The masks are worked out on the pass's first call, track 8. |
+| #710, first trig after PLAY holds | HOLD counts in steps, and a step's length is measured between step changes. The first change of a PLAY spanned the time the sequencer had been stopped, and STOP itself measured part of a step. | No step is measured across a stop or pause. |
+| #883, LFOs and scenes | The engine read ATK, HOLD, REL, VOIC and CHRD from the live lane, which has the trig locks but neither the scene morph nor the LFOs. A PTCH LFO's depth went through the synth's own semitone scale. | It reads the values the frame builder made for the renderer and the DSP. LFO 1 and 2 on PTCH get a fifth of their depth. |
+| #777, muted trigs | The engine starts its note in its renderer, before stock reaches the voice bind where Mute Modes drops a muted trig. | A START asks the base's `ev_trig_muted` first. |
+
+The report in #590 names its notes: SCALE C LYDIAN, a G chord on MI72, F# A# C D# on the first pass and G A C D on the
+later ones. The ColdFire test gives exactly those four notes on 0.1.7's engine with LFO 3 six semitones off at the
+first START, and G A C D on every pass on 0.1.8's.
+
+### Measured in ot_emu, 0.1.7 beside 0.1.8
+
+| Case | 0.1.7 | 0.1.8 |
+| --- | --- | --- |
+| T3, SCALE C LYDIAN, VOIC 4, CHRD MI72, first note after the pick | C D# F G#, then C D E G | C D E G each time |
+| HOLD 20 at 120 BPM, the note on step 1 after PLAY | gate of 6,853 and 10,266 frames (2.5 and 3.7 s): it rang until the next trig | 421 frames (0.15 s), as on later passes |
+| HOLD 40 (0.4 s at 120 BPM), CHROMATIC keys after STOP | gate of about 0.2 s, depending on where STOP fell | 0.4 s |
+| LFO 1, square, on PTCH, DEP 10 | ±10.0 semitones | ±2.0, as the FLEX track beside it |
+| The same at DEP 127 | ±64 | ±25.6; FLEX stops at ±12.8 |
+| LFO 1 on HOLD, DEP 60 | no effect | the note grows from 30 ms to 1 s |
+| Scene A locks HOLD 40, crossfader on A (knob 10) | no effect | the note grows from 30 to 404 ms; on B it is 30 ms |
+| Scene A locks VOIC 4 and CHRD MI72, crossfader from B to A (knobs VOIC 1, CHRD MIN) | mono throughout | 1, 2, 3 and 4 voices, and the chord shapes in between |
+| LFO 1 on SPD3 (VOIC 2, DEP 2) | always 2 voices | 1, 2, 3 or 4 voices, each note its own |
+
+Mute Modes 0.2.5 installed beside it, T1 muted 0.7 s after PLAY, trigs on 1, 5, 9 and 13. Peak of T1's stem in each
+quarter second after the mute (full level is about 370 for one voice):
+
+| REL 90, so notes overlap | 0.1.7 | 0.1.8 |
+| --- | --- | --- |
+| DT-T, VOIC 1 | 374, 373, 375, 373, 376, 374, … | 266, 154, 91, 54, 34, 23, 15, 8, 1 |
+| OTFX-T, VOIC 1 | 374, 373, 375, 373, 376, 374, … | 159, 1, 1, … |
+| DT-T, VOIC 4 with a chord | 687, 701, 536, 545, … | 397, 296, 127, 76, 59, 41, 19, 1 |
+| OTFX-T, VOIC 4 with a chord | 687, 701, 536, 545, … | 205, 1, 1, … |
+
+With short notes 0.1.7 was already silent there: since 0.1.6 a finished note ends the DSP voice, and Mute Modes keeps a
+muted trig from starting it again. After the unmute the next trig plays at full level in every mode.
+
+**A note already sounding at the mute** plays on to the end of its HOLD. Then it fades with REL in DT-T, and within
+about 80 ms in OTFX-T, where Mute Modes asks stock for a note-off and stock shortens REL. A FLEX note is cut at once
+in OTFX-T (#777, 8 November 2026). With HOLD at INF an FM note sounds until STOP, which ends it in about 10 ms, or until the next trig after the
+unmute. `ev_trig_muted` says only that new trigs are dropped, so this needs a change to the base's hook.
+Once its last note has ended, a muted track leaves the render route. Mute Modes drops the voice kill a finished note asks
+for, so on 0.1.7 the track stayed routed, silent, until the unmute.
+
+### What stays as it was
+
+Three FM tracks (one, two and four voices, a scale on and off, GLIDE on, trig locks on PTCH, VOIC, CHRD, ATK, HOLD and
+REL, an LFO on INDX) and a FLEX track, 5 s each, no scene, no LFO on PTCH: apart from the first note after each PLAY,
+which the two fixes change, the stems of 0.1.7 and 0.1.8 are the same but for at most 6 samples a take, by 1 LSB.
+CHROMATIC keys with HOLD at INF (one and four voices, a chord, never played, playing and after STOP) are identical.
+
+### Cost
+
+Instructions of FM Synth's own code in one audio frame, 24 LFO reads, the masks and the render calls of one track, stock
+calls stubbed (`test_issues.py`'s model). The whole frame interrupt runs tens of thousands.
+
+| | 0.1.7 | 0.1.8 |
+| --- | ---: | ---: |
+| No FM track plays | 243 | 286 |
+| The same, LFO 1 on PTCH on seven sample tracks | 243 | 349 |
+| VOIC 1 sounding | 1,257 | 1,305 |
+| VOIC 4, a chord sounding | 3,760 | 3,808 |
+| VOIC 4, the frame of a trig | 5,462 | 5,553 |
+
+That is about 0.4 µs of a 363 µs frame by the base's 9.44 ns an instruction. No unit has timed it: the CPU price (12), the
+curve in `evidence/frame-cost.json` and `evidence/performance.json` are 0.1.7's.
+
+### Tests
+
+From the module folder, with Unicorn 2.1.4 and m68k-elf binutils: `python3 -B -m unittest test_issues test_envelope
+test_silence test_in_use`. The eight tests in `test_issues.py` put stock's LFO pass and the scene and LFO sums around the
+engine. All eight fail on 0.1.7's `poly.s`. The rig in `test_silence.py` now writes the packer's record and the DSP voice
+record as the frame builder does, because the engine reads them, and its comparison no longer stops on a call that
+neither build renders. The changed rig passes on 0.1.7's engine too.
+
+### Not tested
+
+- Anything on a unit: the sound, the CPU meter, an MKI, a restart with the module kept.
+- MIDI notes from outside, on a muted track or not. LEG on a muted track. Pattern Mute, the other module that answers `ev_trig_muted`.
+- LFOs on RATO, FINE, FDBK and DEC. A project saved and loaded again on this version.
+- The first note after a power-on takes its HOLD at 120 BPM, whatever the tempo, until one step has been played, as before.
+
 # FM Synth 0.1.7 experimental
 
 ## Render and AMP revision, 19 December 2026

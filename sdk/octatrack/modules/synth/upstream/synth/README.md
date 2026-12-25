@@ -1807,9 +1807,9 @@ byte and the stock "+7.0" display, byte for byte. What changes, and where:
   8 kHz safety net is 19.8 kHz now (PTCH +63 alone is 9,956 Hz); more than
   six octaves of folding (PTCH +63 with an octave shape) reads as "no
   note" and the net silences the voice.
-- **An LFO on PTCH sweeps ONE SEMITONE per unit of depth on a synth track**
-  -- five times what it does on a sample track (0.2 st a unit); DEP +-12 is
-  an octave. A PTCH lock, a scene, a MIDI CC on PTCH: the same units.
+- **An LFO on PTCH sweeps 0.2 semitone per unit of depth**, as on a sample
+  track (since Modwerk's 0.1.8, #883; one semitone a unit before). A PTCH
+  lock, a scene, a MIDI CC on PTCH: whole semitones, the knob's units.
 - **The CHROMATIC keyboard** (`modules/quantizer`): a key sets PTCH raw =
   64 + note, note = the key's semitone (key 13 = 0 = C4, key 1 = -12) + 12
   * octave, and the octave, FUNC + LEFT / RIGHT, runs **-4..+4** on a synth
@@ -2387,7 +2387,8 @@ of it live here. `po_tick` is the clock it reads: ticked once a frame from
 `po_lfo3b` (the frame builder's LFO pass runs for every track from boot,
 `sy_render` only once a FLEX voice has started), it counts frames and the
 changes of the sequencer's (step, tick) pair, keeps ticks a step and the
-frames a step measured between step changes, and publishes its address at
+frames a step measured between step changes (not across a stop or pause since
+Modwerk's 0.1.8, #710), and publishes its address at
 `qz_clock` (`KEYS_AT + 40`). And a **sequencer-started paraphonic voice is
 gated for the step's HOLD**: `po_start` reads the current HOLD byte
 (`0x80000810 + t*72 + 13`, the lock else the Part's byte), converts it
