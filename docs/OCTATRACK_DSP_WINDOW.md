@@ -61,7 +61,13 @@ one must keep it so. The frame recovery of dev builds (`--frame-recovery`) keeps
 
 Checked in `dsp_host` on 25 December 2026, with stock's own frame code run from the OS image before every block: after it all 256
 words from the block's start are as before on both cores, and E-Verb rendered there is bit-identical to a render without it, over
-48,000 frames on each core. With stock's restore cut, it is not. Not tested on a unit. What stock's
+48,000 frames on each core. With stock's restore cut, it is not.
+
+On the owner's MKII (25 and 26 December 2026, RAM-booted development twin `09e5b12b` of base 0.8.12, all tracks muted): Mini Verb,
+Echo Hall, Glitchbox, Scat Johnson and Dub Johnson each ran on FX2 of all eight tracks at once, with FILTER on every FX1; base
+0.8.11's twin admitted six Mini Verbs there. With Sidechain Compressor keyed on both cores the first three still ran on all eight.
+Eight Mini Verbs recorded over USB before the track levels: the four copies of T5-T8 are alike in level and tail, no click in the
+tails, and Main and Cue stayed at exact zero. Not tested: the metronome sounding with block 2 in use, and an MKI. What stock's
 effects on T3 and T7 risk too when core B runs late: core A copies core B's mailbox (`$9b`-`$a2`) before it waits for core B
 (`$a3`), so it can take 16 words of the buffer for the metronome's, and core B can read core A's staging after the restore.
 
@@ -74,7 +80,7 @@ comes, in the DSP's order. Stock's effects neither wait nor count. The last of e
 track plays without that effect until then. No DSP word changes.
 
 Percent of a frame (72,520 cycles), the most copies the base admits, all in the dearest trig-split block, stock's own work
-included. Cycle model of 25 December 2026, raised by an effect's unit reading where there is one; not tested on a unit:
+included. Cycle model of 25 December 2026, raised by an effect's unit reading where there is one:
 
 | | T5-T8 at once | T5-T8 one a frame | T1-T4 at once | T1-T4 one a frame |
 |---|---|---|---|---|
@@ -82,6 +88,9 @@ included. Cycle model of 25 December 2026, raised by an effect's unit reading wh
 | TZ Flanger 0.1.1, 8 | 68 | 47 | 65 | 44 |
 | Tuned Comb 0.1.0, 5 / 6 | 119 | 77 | 135 | 84 |
 | Cassettebox 0.1.0, 6 / 7 | 102 | 91 | 113 | 100 |
+
+On that twin, 180 Part changes while playing (60 each between stock and 16 Mackitys, stock and 16 Vibratos, 16 TZ Flangers and eight
+Mini Verbs) left no stop, no skipped frame and no new record. Tuned Comb and Cassettebox were not run.
 
 Cassettebox takes 89 and 98 % there with nothing starting: its price is too low, not its start too dear. After a late frame, which
 never reaches the DSP, two starts can share the next one.
