@@ -987,7 +987,8 @@ card, another unit) and change version, and old projects must keep loading:
   project names in any bank. The base hooks stock's project loader's head
   (`0x400866e2`), the loop's next line, where every line ends whoever skipped
   it (`0x40088224`), the writer after PATTERN_CHANGE_AUTO_SILENCE_TRACKS
-  (`0x400888c8`) and the end of the engine's project load (`0x4008540e`). The
+  (`0x400888c8`), the end of the engine's project load (`0x4008540e`) and the
+  end of its check of a project CHANGE PROJECT picked (`0x40085328`). The
   first three sit beside the seams PLAY MODES and SCALE QUANTIZER patch (until
   11 October the map took PLAY MODES' own, which would have refused PLAY MODES
   on this base; see "Old projects on the new base" below). A loaded project naming an installed module at

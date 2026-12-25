@@ -211,6 +211,7 @@ DYNLOAD_HOOKS = (
     (0x40088224, 6, '5cf9e6109ce8cb58a9bf4dc66339e546dd063412195eeb9d8290218748e8fdd2', 'mw_project_line'),
     (0x400888c8, 6, '456d2abcb4566bd836c3fca9361d944909299ab5f3722ff6ec74affc41e77689', 'mw_project_write'),
     (0x4008540e, 6, 'c607734f7f97b4a13e2047f38d5e2feace1aa3018ec9f19742f612139e7ac0bd', 'mw_project_end'),
+    (0x40085328, 6, '7a335e42e9bdbd93a167a55b42114f4ca244c8658613f269c85314d77361702d', 'mw_project_checked'),
     # Modwerk's: the shared wide dial for module pages' controls with more than five labels (fxpage.s).
     (0x40047a3c, 6, '9b2c003ba4d776237ad71bef15451bfea4447f2acca77ef6922dcea6ac52ca78', 'mw_wide_dial'),
     # Modwerk's: MODE renames follow the track being drawn (fxpage.s, issue #2042): the main page drawer right after

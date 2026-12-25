@@ -291,11 +291,11 @@ volatile uint32_t modwerk_fxmap_machines_read, modwerk_fxmap_machines_written; /
  * project's handles under the last project's map (dsp.c's MISSING popup waits). Another task reads it. */
 /* A completed project read, including a legacy project with no handles. A failed read keeps the old Part. */
 volatile uint32_t modwerk_project_loaded;
-static volatile int loading;
-int modwerk_fxmap_loading(void) { return loading; }
+volatile int modwerk_project_loading; /* fxmap.s clears it too: a project that failed its check is not loaded */
+int modwerk_fxmap_loading(void) { return modwerk_project_loading; }
 void modwerk_fxmap_begin(uint32_t storing)
 {
-    loading = 1;
+    modwerk_project_loading = 1;
     if (!storing) return;
     for (unsigned k = 0; k < MODWERK_FX_IDS; ++k) put(&staged[k], 0, 0, 0);
     staging = 1, lines = 0, machine_lines = 0;
@@ -341,16 +341,16 @@ void modwerk_fxmap_line(const char *line, uint32_t parse_only)
 }
 void modwerk_fxmap_loaded(int32_t result)
 {
-    if (!staging) { loading = 0; return; }
+    if (!staging) { modwerk_project_loading = 0; return; }
     staging = 0;
     modwerk_machine_map_loaded(result >= 0); /* its lines, then the installed machines the project names */
-    if (result < 0) { loading = 0; return; } /* a failed load keeps the project that is still there */
+    if (result < 0) { modwerk_project_loading = 0; return; } /* a failed load keeps the project that is still there */
     modwerk_fxmap_read = lines, modwerk_fxmap_machines_read = machine_lines;
     if (lines) for (unsigned k = 0; k < MODWERK_FX_IDS; ++k) put(&MAP->e[k], staged[k].module, staged[k].layout, staged[k].name);
     else catalogue();
     seal();
     ++modwerk_project_loaded;
-    loading = 0; /* after the seal: a tick between would see the old generation and a half-written map */
+    modwerk_project_loading = 0; /* after the seal: a tick between would see the old generation and a half-written map */
 }
 /* One line per handle the project uses: "#MODWERK_FX=27:873d83cc:1:E-Verb\r\n". */
 void modwerk_fxmap_write(uint32_t file)
