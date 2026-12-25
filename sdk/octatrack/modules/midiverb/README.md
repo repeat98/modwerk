@@ -58,7 +58,7 @@ The extractor, the DSP engine and the ColdFire streaming code are under the MIT 
 
 ## Screens and audio
 
-Real captures of the Octatrack MKII's LCD, read over USB on the 0.1.0 release build; the PROG message box is 0.2.0's, read from the emulator's LCD (media/capture.json).
+Real captures of the Octatrack MKII's LCD, read over USB with 0.2.1 (media/capture.json).
 
 ![Octatrack FX2 SETUP: the effect list from COMPRESSOR to MIDIVRB I/II, the cursor on MIDIVRB I/II.](media/midiverb-chooser.png)
 

@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.2.2-experimental",
+    "date": "2026-12-25",
+    "changes": [
+      "Costs the Octatrack almost nothing while no track uses REPITCH: it rests until a track does.",
+      "Any Part of the project with a track set to REPITCH keeps it awake, so Part and bank changes play as before.",
+      "Known issue: on TSTR AUTO, a sample whose own TIMESTRETCH is REPITCH may start at stock speed for a moment, on the first PLAY after loading a project or after a Part change while playing."
+    ]
+  },
+  {
     "version": "0.2.1-experimental",
     "date": "2026-11-14",
     "changes": [
