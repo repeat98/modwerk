@@ -1,7 +1,7 @@
 [
   {
     "version": "0.2.2-experimental",
-    "date": "2026-11-26",
+    "date": "2026-12-25",
     "changes": [
       "Costs the Octatrack almost nothing while no track uses REPITCH: it rests until a track does.",
       "Any Part of the project with a track set to REPITCH keeps it awake, so Part and bank changes play as before.",
