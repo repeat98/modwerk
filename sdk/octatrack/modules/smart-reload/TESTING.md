@@ -83,7 +83,10 @@ Not run there: the MKI panel with 0.2.0. Whether KIT RELOADED shows for a frame 
 
 Version 0.2.0-experimental, build `71f4b049`, before the message beside Kits: a temporary trial on the developer's MKII on 25
 December 2026, base `80cbb6d4` in RAM, beside nine modules with Kits. As reported: FUNC + CUE on a playing row brought the
-knobs back and kept the row's scenes. Build `1fcd881c` has not run on a unit. Everything below ran on 0.1.0-experimental, builds as named.
+knobs back and kept the row's scenes. Build `1fcd881c`, a temporary trial on the same unit
+and base the same day, beside Kits, as the developer reported it: a row with scenes 2 and 3 gave ROW SCENES RELOADED, playing and
+after STOP; a row with `--`/`--` and pattern mode gave KIT RELOADED. Not asked: whether KIT RELOADED shows for a moment first.
+Not run yet: base 0.8.11, `test:procedure`, the CPU price. Everything below ran on 0.1.0-experimental, builds as named.
 
 The developer's MKI (OS 1.40C), base `eb667962` (updated by the developer on 24 November 2026), Smart Reload the only
 module, kept over USB; as the developer reported it:
