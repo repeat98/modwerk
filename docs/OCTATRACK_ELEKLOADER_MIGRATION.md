@@ -995,8 +995,8 @@ card, another unit) and change version, and old projects must keep loading:
   another handle, or another module at one it holds, rebinds in two steps: the
   module lets go (its slots run dry while the manager retires its code), then
   takes its handle once the manager is idle.
-  - Host test (`test_dsp.c`): lines in and out, legacy defaults, a failed load
-    changes nothing, handles follow the map, the two-step rebind.
+  - Host test (`test_dsp.c`): lines in and out, legacy defaults, a failed check
+    changes nothing, handles follow the map, two-step rebind.
   - Emulator: E-Verb on both cores; an old project naming E-Verb without lines
     runs its slots dry and reports it (`module-set`); installing the ABI 6
     package restores both slots from init (`module-restored`).
