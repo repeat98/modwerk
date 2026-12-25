@@ -3,7 +3,7 @@
   "id": "threshold-slices",
   "key": "THRESHOLD",
   "name": "Threshold Slices",
-  "version": "0.1.4-experimental",
+  "version": "0.1.5-experimental",
   "category": "system",
   "author": {
     "github": "jonathanwardle1992-beep",
@@ -96,11 +96,11 @@
     "recorded": "2026-12-25",
     "storage": {
       "label": "ColdFire code",
-      "display": "9036 bytes",
+      "display": "11308 bytes",
       "value": null,
       "unit": "see display",
       "method": "static",
-      "conditions": "The USB package a3e8ec0d: 6416 bytes of ColdFire code and data and 2620 bytes of bss, from the package header. No DSP memory. The slice table it writes is the Part's own.",
+      "conditions": "The USB package 0f3c2f74: 6628 bytes of ColdFire code and data and 4680 bytes of bss, from the package header. No DSP memory. The slice table it writes is the Part's own.",
       "source": "TESTING.md"
     },
     "processing": {

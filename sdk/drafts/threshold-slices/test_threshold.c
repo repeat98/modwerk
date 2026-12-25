@@ -222,10 +222,71 @@ static void lower_threshold_never_fewer(void)
         sweep(frames,N,44100,loop%3u*20u,loop%2u?44u:1u);
     }
 }
+/* What a scan answers, compared field by field. */
+static int same_answer(const struct ts_scan *a, const struct ts_scan *b)
+{
+    uint32_t i;
+    if(a->phase!=2u || b->phase!=2u || a->status!=b->status || a->peak!=b->peak)return 0;
+    if(a->status==TS_TOO_MANY)return 1;
+    if(a->count!=b->count)return 0;
+    for(i=0;i<a->count;++i)if(a->starts[i]!=b->starts[i])return 0;
+    return 1;
+}
+/* The remembered hits answer like a second pass over the audio, for every
+ * threshold and gap, also when more hits pass than are remembered, and also
+ * when the knobs move while the first pass runs. */
+static void choose_matches_second_pass(void)
+{
+    enum { N=600000 };
+    static int32_t frames[N];
+    static struct ts_scan one, two, moved;
+    static const uint32_t gaps[4]={0,10,100,400};
+    uint32_t loop, i, seed=7u, percent, g, raised=0, placed=0;
+    for(loop=0;loop<12u;++loop) {
+        uint32_t at=0, step=loop<6u?900u:6000u;
+        for(i=0;i<N;++i)frames[i]=(int32_t)((i*2654435761u>>24)%20u);
+        while(at<N) {
+            uint32_t loud;
+            seed=seed*1664525u+1013904223u;loud=500u+(seed>>18);
+            /* Half the loops grow, so early hits fall under the peak's share. */
+            if(loop&1u)loud=loud/8u+(uint32_t)((uint64_t)loud*at/N);
+            for(i=0;i<300u && at+i<N;++i)frames[at+i]=(int32_t)(loud-loud*i/300u);
+            seed=seed*1664525u+1013904223u;at+=step+seed%step;
+        }
+        ts_scan_begin(&one,0,N,44100,40,50);
+        feed_windows(&one,frames,N,44u);
+        CHECK(one.phase==2u && one.measured && one.hits<=TS_HITS);
+        if(one.floor_percent>TS_FLOOR)++raised;
+        for(percent=1;percent<=100u;percent+=percent<10u?3u:10u)for(g=0;g<4u;++g) {
+            two=one;two.floor_percent=101u; /* nothing remembered counts: read again */
+            CHECK(ts_scan_choose(&two,percent,gaps[g]) && two.phase==1u);
+            feed_windows(&two,frames,N,44u);
+            CHECK(ts_scan_choose(&one,percent,gaps[g]));
+            if(one.phase==2u)++placed;
+            else feed_windows(&one,frames,N,44u);
+            CHECK(same_answer(&one,&two));
+            ts_scan_begin(&moved,0,N,44100,90,0);
+            ts_scan_feed(&moved,0,frames,1u,1u);
+            CHECK(ts_scan_choose(&moved,percent,gaps[g]) && !moved.phase && moved.cursor==1u);
+        }
+    }
+    CHECK(raised && placed);
+}
+static void nothing_to_choose_from(void)
+{
+    struct ts_scan s;
+    int32_t quiet=0;
+    ts_scan_begin(&s,0,40,44100,40,50);
+    CHECK(s.status==TS_SHORT && !ts_scan_choose(&s,50,50));
+    ts_scan_begin(&s,0,4000,44100,40,50);
+    ts_scan_feed(&s,9,&quiet,1u,1u);
+    CHECK(s.status==TS_FAILED && !ts_scan_choose(&s,50,50));
+}
 int main(void)
 {
     spikes();silence();too_many();within_limit();held();short_trim();tone_burst();windows_match_frames();
     busy_loop_low_threshold();lower_threshold_never_fewer();
+    choose_matches_second_pass();nothing_to_choose_from();
     if(fail)return 1;
     puts("PASS: threshold scan");
     return 0;

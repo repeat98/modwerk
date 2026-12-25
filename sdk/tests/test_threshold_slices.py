@@ -40,6 +40,20 @@ class ThresholdSlices(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             self.assertIn('PASS:', result.stdout)
 
+    def test_reads_are_spaced_and_not_repeated(self):
+        with tempfile.TemporaryDirectory() as folder:
+            executable = Path(folder) / 'reads'
+            result = subprocess.run([
+                shutil.which('cc'), '-std=gnu99', '-Wall', '-Wextra', '-Werror',
+                '-I', str(DRAFT),
+                *(str(DRAFT / name) for name in ('test_reads.c', 'threshold.c', 'device_font.c')),
+                '-o', str(executable),
+            ], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            result = subprocess.run([str(executable)], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIn('PASS:', result.stdout)
+
 
 if __name__ == '__main__':
     unittest.main()

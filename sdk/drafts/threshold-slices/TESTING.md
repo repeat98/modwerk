@@ -1,5 +1,12 @@
 # Threshold Slices testing
 
+0.1.5-experimental: a cheaper scan, not on a unit yet. Package sha256 `0f3c2f74…`, 6628 bytes of code and data and 4680 of bss.
+
+- Why 0.1.4 was dear, from the source: every call to the base's `read()` checks the whole source again, all 64 slice records included, and the base holds one block at a time, so the module mostly asked for blocks that were not ready. The sample was also read twice, once for the peak and once for the hits.
+- 0.1.5 remembers up to 256 hits while it finds the peak and applies THR and GAP at the end. It asks for one block of 32 ms every five ticks and leaves the engine alone in between: two calls a block. By that count the 16.5 MB sample of the timing run needs about 4 minutes; the unit has to confirm it.
+- When more than 256 hits could still pass, the quietest are dropped, and a THR under them reads the sample a second time.
+- Host checks (`sdk.tests.test_threshold_slices`): the remembered hits answer like a second pass for every threshold and gap on twelve random loops; against a model of the base that needs 1 to 9 ticks a block, a scan makes two calls a block while the engine keeps up, and THR and GAP make none after it. Seven deliberate faults were each caught. A one-off comparison with 0.1.4's scan (not committed) gave the same slices in 4,800 random runs, 723 of them through the second pass.
+
 0.1.4-experimental: only how the popup reaches the screen changes; the scan and what the popup shows are the same as 0.1.3. 0.1.3 drew the whole popup for every composed frame, about 2,100 single-pixel writes. 0.1.4 draws it into its own copy when something shown changes and otherwise copies 122 columns, two words each. Host check (`test_popup.c`, run by `sdk.tests.test_threshold_slices`): over 200,000 random state changes the copied popup equals the drawn one, with the rest of the screen untouched, and leaving any of six tested fields out of the change check fails it. The package builds (module `768a69b3`, sha256 `a3e8ec0d…`, 6416 bytes of code and data, 2620 of bss).
 
 0.1.4 timing run, the owner's MKII, 25 December 2026: package `a3e8ec0d…` on a RAM-booted development twin `e9794944` of base 0.8.11 (built from `86515a3e5` with `--dev --sample-editor`), no other module installed, two 1500 s `device test` runs, both rolled back. "Beat warp" (16.5 MB, Flex), pattern A01 playing, audio editor on the SLICE page, THR 100 GAP 400. The stream is about 1,000 USB MIDI messages a second (900 crossfader, unmapped CC and active sensing, 100 clock, which is 250 BPM). The meter is `stats` read once a second; every run is 30 or 40 readings.
@@ -14,7 +21,7 @@
 - A scan adds about 12 to 16 points to the meter, and 9 to 18 under the stream. The meter swings by more than 10 points between equal runs, so no single pair is a measurement. The finished popup costs nothing that shows above that.
 - `profile` puts the module runtime's part of the UI tick at 1.8 to 2.3 ms a tick during a scan (means over 5 or 10 s), against about 0.01 to 0.07 ms with the popup closed: 11 to 14 % of a 16.5 ms tick. That agrees with the meter. Under the stream it fell to about 0.4 ms. The dearest single tick was not measured, so there are no worst-case cycles.
 - The audio side does not change: the longest frame interrupt stays at 53 to 58 % of a frame in every state, 0 renders skipped, no entry later than 11 µs, no new crash or stall record.
-- The release audit refuses a module that takes more than 10 points of idle time from stock under the same stream (`perf:audit`, `idleFail`). This scan is at or over that, so `evidence/performance.json` is not written yet. Reading fewer peaks a tick (`READS_PER_TICK`) should lower it, for a longer scan.
+- The release audit refuses a module that takes more than 10 points of idle time from stock under the same stream (`perf:audit`, `idleFail`). This scan is at or over that, so `evidence/performance.json` is not written yet. `READS_PER_TICK` is not the cause: the base answers one block at a time, so the limit of 8 is not reached. 0.1.5 above changes how the module reads.
 - The same scan took about four and a half minutes here, once, with the stream running for part of it.
 - PLAY pressed with the popup open: the popup was closed when next looked at. Whether PLAY closes it was not tested on its own.
 - The Part's working and saved copies were byte-identical before and after. Notes and lost messages were not counted.
@@ -101,7 +108,7 @@ CPU price, measured on the owner's MKII on 19 December 2026 (`npm run device:pri
 
 ## Resources
 
-The 0.1.4 USB package `a3e8ec0d`: 6416 bytes of ColdFire code and data and 2620 bytes of bss, from its header. The popup's copy of the screen is 1024 bytes of that. No DSP memory.
+The 0.1.5 USB package `0f3c2f74`: 6628 bytes of ColdFire code and data and 4680 bytes of bss, from its header. The remembered hits are 2048 bytes of that. The popup's copy of the screen is 1024 bytes of that. No DSP memory.
 
 ## Hardware
 

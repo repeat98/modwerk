@@ -11,7 +11,10 @@
 #define NO 0x32
 #define UP 0x33
 #define DOWN 0x20
-#define READS_PER_TICK 8u
+/* The base reads a block on its engine task, and every call to read() checks
+ * the whole source again. So ask for one block, leave it alone while the
+ * engine works, and collect it READ_EVERY ticks later. */
+#define READ_EVERY 5u
 static const uint32_t levels[10]={10,20,30,40,50,60,70,80,90,100};
 static const uint32_t gaps[6]={10,20,50,100,200,400};
 static const struct modwerk_sample_editor_api *editor;
@@ -26,36 +29,27 @@ static int encoder_counts[3];
 static uint32_t consumed[2];
 #define COUNTS_PER_STEP 4
 
-static uint32_t saved_peak,peak_ready;
+static uint32_t asked,rest; /* the block asked for; ticks until read() is called again */
 static union ts_device_popup popup;
 static uint32_t popup_shown; /* shown() of what popup holds; 0: nothing drawn yet */
 static void close_editor(void)
 {
     if(active && editor)editor->cancel(token);
-    active=0;token=0;editor=0;reader=0;pending_confirm=0;unsupported=0;peak_ready=0;
+    active=0;token=0;editor=0;reader=0;pending_confirm=0;unsupported=0;
     encoder_counts[0]=encoder_counts[1]=encoder_counts[2]=0;
 }
 static int readable(void)
 {
     return active && reader && !unsupported && view.frames && view.trim_start<view.trim_end;
 }
-static void remember_peak(void)
-{
-    if(!peak_ready && scan.phase>=1u && scan.status!=TS_FAILED) {
-        saved_peak=scan.peak;peak_ready=1;
-    }
-}
-/* The loudest point depends on the channel only. Threshold and gap reuse it. */
-static void restart(int keep_peak)
+/* The hits depend on the channel only. Threshold and gap reuse them. */
+static void restart(int same_audio)
 {
     pending_confirm=0;reply=MODWERK_SAMPLE_OK;
     if(!readable())return;
-    if(keep_peak && peak_ready)
-        ts_scan_begin_peak(&scan,view.trim_start,view.trim_end,view.frame_rate,levels[level],gaps[gap],saved_peak);
-    else {
-        peak_ready=0;
+    if(!same_audio || !ts_scan_choose(&scan,levels[level],gaps[gap]))
         ts_scan_begin(&scan,view.trim_start,view.trim_end,view.frame_rate,levels[level],gaps[gap]);
-    }
+    asked=0xffffffffu;rest=0;
 }
 /* One peak per millisecond: a start lands within 1 ms of its rise, and a
  * request of 32 windows covers 32 ms of the sample. */
@@ -69,7 +63,8 @@ static void pull(void)
 {
     uint32_t step,span=window();
     if(!readable() || scan.phase>=2u)return;
-    for(step=0;step<READS_PER_TICK && scan.phase<2u;++step) {
+    if(rest){--rest;return;}
+    for(step=0;step<4u && scan.phase<2u;++step) { /* collect one block, ask for the next */
         uint32_t remain=scan.cursor<view.trim_end?view.trim_end-scan.cursor:0u,ask,why;
         if(!remain){ts_scan_feed(&scan,scan.cursor,0,0,span);break;}
         /* The base reads pairs. The last frame of the file has no partner, so
@@ -82,14 +77,17 @@ static void pull(void)
         ask=remain/span+(remain%span?1u:0u);
         if(ask>MODWERK_SAMPLE_READ_FRAMES)ask=MODWERK_SAMPLE_READ_FRAMES;
         why=reader->read(token,scan.cursor,ask,span,channel,block,MODWERK_SAMPLE_READ_FRAMES,&got_frames);
-        if(why==MODWERK_SAMPLE_BUSY){reply=MODWERK_SAMPLE_BUSY;return;}
+        if(why==MODWERK_SAMPLE_BUSY) {
+            /* A late block is asked for again every second tick: that call
+             * also restarts engine work the base had to put off. */
+            rest=asked==scan.cursor?1u:READ_EVERY-1u;asked=scan.cursor;
+            reply=MODWERK_SAMPLE_BUSY;return;
+        }
         reply=MODWERK_SAMPLE_OK;
         if(why==MODWERK_SAMPLE_STALE){close_editor();return;}
         if(why!=MODWERK_SAMPLE_OK || !got_frames){scan.phase=2;scan.status=TS_FAILED;return;}
         ts_scan_feed(&scan,scan.cursor,block,got_frames,span);
-        remember_peak();
     }
-    remember_peak();
 }
 static void confirm_when_ready(void)
 {
@@ -137,7 +135,6 @@ static int adjust(int encoder,int delta)
     if(encoder==0)level=(uint32_t)step_value((int)level,delta,(int)(sizeof levels/sizeof levels[0]));
     else if(encoder==1)gap=(uint32_t)step_value((int)gap,delta,(int)(sizeof gaps/sizeof gaps[0]));
     else channel=(uint32_t)step_value((int)channel,delta,3);
-    if(encoder==2)peak_ready=0;
     restart(encoder!=2);return 1;
 }
 int module_enc(int encoder,int delta)
@@ -196,11 +193,11 @@ static void right(unsigned char *frame,uint32_t edge,uint32_t y,const char *valu
 }
 static uint32_t progress(void)
 {
-    uint32_t span=view.trim_end-view.trim_start,into,pct;
+    uint32_t span=view.trim_end-view.trim_start,into;
     if(scan.phase>=2u)return 100u;
     if(!span || scan.cursor<view.trim_start)return 0;
     into=scan.cursor-view.trim_start;if(into>span)into=span;
-    pct=into*50u/span;return scan.phase?pct+50u:pct;
+    return into/(span/100u+1u);
 }
 /* Everything the popup shows, so an unchanged popup is copied, not drawn again. */
 static uint32_t shown(void)

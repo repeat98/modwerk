@@ -1,6 +1,6 @@
 # Threshold Slices
 
-Version: `0.1.4-experimental` · author: @jonathanwardle1992-beep · draft.
+Version: `0.1.5-experimental` · author: @jonathanwardle1992-beep · draft.
 
 ## Overview
 
@@ -25,7 +25,7 @@ The right side shows the scan as a percent, then CREATE or REPLACE, or EMPTY, SH
 ## Usage
 
 1. Stop recording into the buffer you are editing. Playback of the pattern can continue.
-2. Open the popup and set the threshold and the gap. A drum loop often starts well at 40 and 50 ms. Then wait for the result: a loop of a few seconds scans in a few seconds, but a long sample takes minutes: about two for one two-minute sample, and about six for another long one. Turning an encoder starts the scan again, so set the encoders first.
+2. Open the popup and set the threshold and the gap. A drum loop often starts well at 40 and 50 ms. Then wait for the result: a loop of a few seconds scans in a few seconds, but a long sample takes minutes: about two for one two-minute sample, and about six for another long one. Turning THR or GAP during a scan does not start it again, and after it the answer usually changes at once. Turning CH starts the scan again, and so can a low THR on a long, busy sample.
 3. Press YES, then YES at the stock question. Play the slices with slice mode on. DELETE SLICE and DELETE ALL SLICES clear them the usual way.
 
 ### Quick tutorial: chop a loop on its hits
@@ -41,7 +41,7 @@ The right side shows the scan as a percent, then CREATE or REPLACE, or EMPTY, SH
 - Replacing slices can change the slice numbers parameter locks point at, on every track that uses the sample.
 - Slices written while the sequencer plays don't reach that playback: the track keeps playing the old slices, also after STOP and PLAY. Stock's CREATE SLICE GRID does the same (MKII, base 0.8.7, 19 December 2026). Write slices with the transport stopped.
 - A start on a rise can still click. Nothing is saved on its own.
-- A scan is not free. On a MKII with a pattern playing, the CPU meter averages about 89 % during a scan, against about 75 % on the same editor page with the popup closed, so a heavy project has little room to spare. The panel can lag; the audio interrupt did not get longer and no fault was logged.
+- A scan is not free. 0.1.4 on a MKII with a pattern playing, the CPU meter averages about 89 % during a scan, against about 75 % on the same editor page with the popup closed, so a heavy project has little room to spare. The panel can lag; the audio interrupt did not get longer and no fault was logged. 0.1.5 reads the sample once instead of twice and asks the base less often; it has not been measured on a unit yet.
 - Tried by hand on a MKII only, never kept, and not on the MKI. Slices written and saved with the project were still there after a Part reload, a project reload and a power cycle (tester's report, 25 December 2026).
 
 ## Tests and measurements
